@@ -5,8 +5,6 @@ row; the email for the same reminder goes out regardless.
 """
 from __future__ import annotations
 
-from platform_shared.services.phone_number import to_e164
-
 from app.core.rent_reminder_constants import (
     ERROR_INVALID_PHONE,
     ERROR_NO_RECIPIENT,
@@ -26,9 +24,10 @@ async def text_recipient(outbound: ReminderOutbound) -> str:
         raise ReminderUndeliverable(ERROR_SMS_NOT_CONFIGURED)
     if not outbound.owner_may_text:
         raise ReminderUndeliverable(ERROR_SMS_NOT_ALLOWED)
-    if not (outbound.tenant_phone or "").strip():
+    recipients = outbound.recipients
+    if not (recipients.phone or "").strip():
         raise ReminderUndeliverable(ERROR_NO_RECIPIENT)
-    phone = to_e164(outbound.tenant_phone)
+    phone = recipients.sms_to
     if phone is None:
         raise ReminderUndeliverable(ERROR_INVALID_PHONE)
     # Checked here, right before the text goes out, so a "no" sent after the

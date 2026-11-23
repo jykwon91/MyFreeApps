@@ -18,10 +18,12 @@ _MBK_PII_INFO = b"mybookkeeper-pii-encryption"
 # welcome-manual PIN attempt is stored. Changing it (or ENCRYPTION_KEY) only
 # starts every network's attempt count afresh.
 _GUIDE_UNLOCK_NETWORK_INFO = b"mybookkeeper-guide-unlock-network"
-# Key family for phone-number lookup codes (``sms_consents.phone_hash``).
-# Changing it, or ENCRYPTION_KEY, makes every stored code stop matching: no
-# tenant's sign-up is found, so no rent reminder text goes out until each
-# tenant signs up again.
+# Key family for phone-number lookup codes (``sms_consents.phone_hash`` and
+# ``rent_reminder_sends.recipient_phone_hash``). Changing it, or
+# ENCRYPTION_KEY, makes every stored code stop matching: no tenant's sign-up
+# is found, so no rent reminder text goes out until each tenant signs up
+# again, and tenants' replies go unforwarded (never misrouted) until each
+# tenant's next reminder text stores a fresh code.
 _MBK_PHONE_LOOKUP_INFO = b"mybookkeeper-phone-lookup-v1"
 
 
@@ -100,9 +102,11 @@ def decrypt_pii(ciphertext: str) -> str:
 def phone_lookup_hash(e164: str) -> str:
     """The keyed one-way code for a phone number, given exactly as E.164.
 
-    Stored beside each text sign-up so a tenant's newest answer can be found
-    by number without decrypting anyone's phone number. Callers must pass the
-    E.164 form, or the same number gives different codes.
+    Stored beside each text sign-up, so a tenant's newest answer can be found
+    by number, and beside each reminder text, so a tenant's reply can be
+    matched to the texts sent to its number, without decrypting anyone's
+    phone number. Callers must pass the E.164 form, or the same number gives
+    different codes.
     """
     global _phone_lookup_key
     if _phone_lookup_key is None:

@@ -120,8 +120,12 @@ class RateLimiter:
         with self._lock:
             self._buckets.clear()
 
-    def check(self, key: str) -> None:
-        """Record an attempt and raise 429 if over limit."""
+    def try_acquire(self, key: str) -> bool:
+        """Record an attempt if ``key`` is under its limit. False (nothing recorded) when it isn't.
+
+        For limits that must not answer 429, such as capping work done for one
+        sender while still acknowledging the request.
+        """
         now = time.monotonic()
         with self._lock:
             bucket = self._buckets.get(key)
@@ -130,10 +134,7 @@ class RateLimiter:
                 self._buckets[key] = bucket
             self._cleanup_bucket(bucket, now)
             if len(bucket.timestamps) >= self._config.max_attempts:
-                raise HTTPException(
-                    status_code=429,
-                    detail=RATE_LIMIT_GENERIC_DETAIL,
-                )
+                return False
             bucket.timestamps.append(now)
 
             # Periodic cleanup of stale keys to bound memory.
@@ -144,6 +145,15 @@ class RateLimiter:
                 ]
                 for k in stale_keys:
                     del self._buckets[k]
+            return True
+
+    def check(self, key: str) -> None:
+        """Record an attempt and raise 429 if over limit."""
+        if not self.try_acquire(key):
+            raise HTTPException(
+                status_code=429,
+                detail=RATE_LIMIT_GENERIC_DETAIL,
+            )
 
 
 class ClientNetworkLimiter:
