@@ -20,6 +20,10 @@ def test_a_jwt_is_removed() -> None:
     assert scrub_client_error_text(f"bad token {_JWT} here") == f"bad token {REDACTED} here"
 
 
+def test_a_jwt_after_a_dot_or_before_a_full_stop_is_removed() -> None:
+    assert scrub_client_error_text(f"url.{_JWT}.") == f"url.{REDACTED}."
+
+
 def test_a_bearer_header_keeps_the_scheme_only() -> None:
     assert scrub_client_error_text("Authorization: Bearer abc.def-123") == f"Authorization: Bearer {REDACTED}"
 
@@ -171,6 +175,10 @@ _ADVERSARIAL = [
     "x=" * 4000,
     "eyJ" + "a." * 3998,
     "1-" * 4000,
+    "eyJ" * 2666,
+    ".eyJa" * 1600,
+    "%" * 8000,
+    " %" * 4000,
 ]
 
 

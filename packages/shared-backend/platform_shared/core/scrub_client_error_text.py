@@ -15,13 +15,16 @@ from __future__ import annotations
 import math
 import re
 from collections import Counter
+from collections.abc import Callable
 
 from platform_shared.core.mask_email_addresses import mask_email_addresses
 
 REDACTED = "[redacted]"
 
 # A JWT: base64url header and payload (the header always starts "eyJ"), then a signature.
-_JWT = re.compile(r"(?<![A-Za-z0-9_-])eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*")
+# Found by its start, then matched anchored there (see _sub_from_starts).
+_JWT_START = re.compile(r"(?<![A-Za-z0-9_-])eyJ")
+_JWT = re.compile(r"eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*")
 # The phone's refresh token: "<session uuid>.<secret>.<64 hex signature>".
 _REFRESH_TOKEN = re.compile(
     r"(?<![0-9a-fA-F-])[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}\.[A-Za-z0-9_-]{16,}\.[0-9a-fA-F]{64}(?![0-9a-fA-F])"
@@ -80,13 +83,35 @@ _LONG_BASE64URL = re.compile(r"(?<![A-Za-z0-9_-])[A-Za-z0-9_-]{32,}(?![A-Za-z0-9
 # Random text has at least this many bits of entropy per character; English
 # and code identifiers fall well below it.
 _RANDOM_ENTROPY_BITS = 3.5
-# "jane%40example.com", as it appears in a URL.
-_PERCENT_ENCODED_EMAIL = re.compile(
-    r"(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]+%40([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+)", re.IGNORECASE
-)
+# "jane%40example.com", as it appears in a URL. Matched anchored at the start
+# of each run of local-part characters (see _sub_from_starts).
+_PERCENT_ENCODED_EMAIL_START = re.compile(r"(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]")
+_PERCENT_ENCODED_EMAIL = re.compile(r"[A-Za-z0-9._%+-]+%40([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+)", re.IGNORECASE)
 # A US Social Security number or employer identification number.
 _SSN = re.compile(r"(?<![0-9-])\d{3}-\d{2}-\d{4}(?![0-9-])")
 _EIN = re.compile(r"(?<![0-9-])\d{2}-\d{7}(?![0-9-])")
+
+
+def _sub_from_starts(
+    text: str, starts: re.Pattern[str], pattern: re.Pattern[str], replace: Callable[[re.Match[str]], str]
+) -> str:
+    """``pattern.sub`` that tries ``pattern`` only where ``starts`` finds a start.
+
+    ``pattern`` is matched anchored at each start, so a run of characters is
+    scanned from its start once rather than from every position inside it.
+    """
+    pieces: list[str] = []
+    kept_from = 0
+    for start in starts.finditer(text):
+        if start.start() < kept_from:
+            continue
+        match = pattern.match(text, start.start())
+        if match:
+            pieces.append(text[kept_from : match.start()])
+            pieces.append(replace(match))
+            kept_from = match.end()
+    pieces.append(text[kept_from:])
+    return "".join(pieces)
 
 
 def _entropy_bits(text: str) -> float:
@@ -120,7 +145,7 @@ def _keep_name_and_scheme(match: re.Match[str]) -> str:
 
 def scrub_client_error_text(text: str) -> str:
     """``text`` with emails cut to their domain, secrets and SSN/EIN shapes replaced by ``[redacted]``. Idempotent."""
-    scrubbed = _JWT.sub(REDACTED, text)
+    scrubbed = _sub_from_starts(text, _JWT_START, _JWT, lambda _match: REDACTED)
     scrubbed = _REFRESH_TOKEN.sub(REDACTED, scrubbed)
     scrubbed = _KNOWN_KEY.sub(REDACTED, scrubbed)
     scrubbed = _LINE_SECRET.sub(_keep_name_and_scheme, scrubbed)
@@ -130,7 +155,9 @@ def scrub_client_error_text(text: str) -> str:
     scrubbed = _LONG_BASE64URL.sub(lambda match: REDACTED if _looks_random(match.group(0)) else match.group(0), scrubbed)
     scrubbed = _SSN.sub(REDACTED, scrubbed)
     scrubbed = _EIN.sub(REDACTED, scrubbed)
-    scrubbed = _PERCENT_ENCODED_EMAIL.sub(lambda match: f"***%40{match.group(1)}", scrubbed)
+    scrubbed = _sub_from_starts(
+        scrubbed, _PERCENT_ENCODED_EMAIL_START, _PERCENT_ENCODED_EMAIL, lambda match: f"***%40{match.group(1)}"
+    )
     return mask_email_addresses(scrubbed)
 
 
