@@ -5,6 +5,7 @@ import { professionName } from "@/games/wow-forever/lib/guild/guildRecipes";
 import { luaString } from "@/games/wow-forever/lib/auctionHouse/luaString";
 import { placeText } from "@/games/wow-forever/lib/dungeonQuestsAddon/placeText";
 import { objectiveText } from "@/games/wow-forever/lib/dungeonQuestsAddon/objectiveText";
+import { tierZeroLua } from "@/games/wow-forever/lib/dungeonQuestsAddon/tierZeroLua";
 import { travelDataLua } from "@/games/wow-forever/lib/dungeonQuestsAddon/travelDataLua";
 import { placedGiversByName, turnInGiver } from "@/games/wow-forever/lib/dungeonQuestsAddon/turnInGiver";
 import { questsForFaction } from "@/games/wow-forever/lib/dungeons/describeQuest";
@@ -191,7 +192,7 @@ function dungeonLua(dungeon: AddonDungeon, details: ReadonlyMap<number, QuestTur
  * MGA Dungeon Quests' `Data.lua`: per dungeon (lowest level first), its bosses and their loot, and each faction's quest lines — the
  * quests before each dungeon quest, then the dungeon quest — with who gives each, where and its map pin,
  * and its objectives and who takes it back (`details`: `loadDungeonQuestsAddonDetails`). The same
- * lines the dungeon page's "Before you go" builds (`questLines`). `addon/MGADungeonQuests/Data.lua` is
+ * lines the dungeon page's "Before you go" builds (`questLines`). Then each class's Tier 0 set (`tierZeroLua`). `addon/MGADungeonQuests/Data.lua` is
  * this text, kept in step by a file snapshot test (`npx vitest run -u` rewrites it).
  */
 export function dungeonQuestsAddonDataLua(
@@ -207,6 +208,7 @@ export function dungeonQuestsAddonDataLua(
     ...sorted.flatMap((d) => dungeonLua(d, details, givers)),
     "}",
     ...travelDataLua(),
+    ...tierZeroLua(),
     "",
   ].join("\n");
 }

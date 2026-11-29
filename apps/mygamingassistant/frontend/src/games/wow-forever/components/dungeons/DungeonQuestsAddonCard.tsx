@@ -29,7 +29,8 @@ export default function DungeonQuestsAddonCard() {
       <div className="space-y-3 pt-2">
         <p>
           Type <code>/mgadq</code> to open a dungeon journal in game: every dungeon, with how many of its quests you still need
-          to pick up. Open one for its bosses and what they drop, and each quest line in order, ticked from the quests the game
+          to pick up. Open one for its bosses and what they drop, with Tier 0 set pieces marked (<code>/mgadq t0</code> lists
+          yours: where each one drops and which you still need), and each quest line in order, ticked from the quests the game
           says you&apos;ve done, with what to do next: who to get it from and where, what to kill or collect, or who to turn it
           in to. Route shows the quickest way there from where you stand, by foot, flight path, boat or zeppelin, and moves the map pin along as you go. Any quest you&apos;ve finished, dungeon or not, gets a pin on your World Map at
           whoever takes it back, and <code>/mgadq turnin</code> (or the map&apos;s Route turn-ins button) takes you to them all in

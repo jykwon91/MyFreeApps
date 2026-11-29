@@ -203,10 +203,10 @@ function shownRows()
   end)
 end
 function shownBosses()
-  printShown("MGADungeonQuestsBoss", function(b) return "boss: " .. b.label.text .. " | portrait " .. tostring(b.portrait.file) end)
+  printShown("MGADungeonQuestsBoss", function(b) return "boss: " .. (plain(b.label.text):gsub("\\n", " // ")) .. " | portrait " .. tostring(b.portrait.file) end)
 end
 function shownLoot()
-  printShown("MGADungeonQuestsLoot", function(b) return "loot: " .. plain(b.label.text) .. " | " .. b.sub.text .. " | " .. b.chance.text end)
+  printShown("MGADungeonQuestsLoot", function(b) return "loot: " .. plain(b.label.text) .. " | " .. plain(b.sub.text) .. " | " .. b.chance.text end)
 end
 -- The loot names as drawn, colour codes kept.
 function shownLootColours()

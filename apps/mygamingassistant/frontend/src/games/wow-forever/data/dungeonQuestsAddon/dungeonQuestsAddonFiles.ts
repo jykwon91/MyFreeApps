@@ -1,3 +1,4 @@
+import addonTierZero from "../../../../../addon/MGADungeonQuests/TierZero.lua?raw";
 import addonData from "../../../../../addon/MGADungeonQuests/Data.lua?raw";
 import addonLua from "../../../../../addon/MGADungeonQuests/MGADungeonQuests.lua?raw";
 import addonToc from "../../../../../addon/MGADungeonQuests/MGADungeonQuests.toc?raw";
@@ -14,4 +15,5 @@ export const DUNGEON_QUESTS_ADDON_FILES: Readonly<Record<string, string>> = {
   "Data.lua": addonData,
   "TurnIns.lua": addonTurnIns,
   "MGADungeonQuests.lua": addonLua,
+  "TierZero.lua": addonTierZero,
 };

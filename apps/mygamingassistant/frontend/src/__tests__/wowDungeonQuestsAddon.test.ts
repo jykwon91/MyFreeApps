@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { strFromU8, unzipSync } from "fflate";
 import addonLua from "../../addon/MGADungeonQuests/MGADungeonQuests.lua?raw";
+import tierZeroLua from "../../addon/MGADungeonQuests/TierZero.lua?raw";
 import hubLua from "../../addon/MGAHub/MGAHub.lua?raw";
 import addonToc from "../../addon/MGADungeonQuests/MGADungeonQuests.toc?raw";
 import addonData from "../../addon/MGADungeonQuests/Data.lua?raw";
@@ -65,7 +66,7 @@ function run(script: string, setup = ""): string[] {
       ["Data.lua", FIXTURE],
       ["setup", setup],
       ["MGAHub.lua", hubLua],
-      ["MGADungeonQuests.lua", addonLua],
+      ["MGADungeonQuests.lua", addonLua], ["TierZero.lua", tierZeroLua],
       ["clear", "clear()"],
       ["test", script],
     ],
@@ -87,7 +88,7 @@ describe("MGA Dungeon Quests addon files", () => {
       [
         ["Data.lua", addonData],
         ["MGAHub.lua", hubLua],
-        ["MGADungeonQuests.lua", addonLua],
+        ["MGADungeonQuests.lua", addonLua], ["TierZero.lua", tierZeroLua],
         ["clear", "clear()"],
         ["test", 'slash("deadmines")'],
       ],
@@ -106,11 +107,13 @@ describe("MGA Dungeon Quests addon files", () => {
     expect(addonToc).not.toContain("MGAHub.lua");
     expect(addonToc.indexOf("Data.lua")).toBeLessThan(addonToc.indexOf("MGADungeonQuests.lua\n"));
     expect(addonToc.indexOf("TurnIns.lua")).toBeLessThan(addonToc.indexOf("MGADungeonQuests.lua\n"));
+    expect(addonToc.indexOf("MGADungeonQuests.lua\n")).toBeLessThan(addonToc.indexOf("TierZero.lua"));
     const files = unzipSync(dungeonQuestsAddonZip());
     expect(Object.keys(files).filter((name) => !name.endsWith("/")).sort()).toEqual([
       "MGADungeonQuests/Data.lua",
       "MGADungeonQuests/MGADungeonQuests.lua",
       "MGADungeonQuests/MGADungeonQuests.toc",
+      "MGADungeonQuests/TierZero.lua",
       "MGADungeonQuests/TurnIns.lua",
       ...HUB_ZIP_PATHS.filter((name) => !name.endsWith("/")),
     ].sort());
@@ -337,7 +340,7 @@ describe("MGA Dungeon Quests journal pages", () => {
       [
         ["Data.lua", addonData],
         ["MGAHub.lua", hubLua],
-        ["MGADungeonQuests.lua", addonLua],
+        ["MGADungeonQuests.lua", addonLua], ["TierZero.lua", tierZeroLua],
         ["clear", "clear()"],
         ["test", 'slash("list"); shownRows(); slash("deadmines"); shownBosses(); clickBoss(1); shownLoot()'],
       ],
@@ -360,7 +363,7 @@ describe("MGA Dungeon Quests routes", () => {
         ["Data.lua", addonData],
         ["setup", setup],
         ["MGAHub.lua", hubLua],
-        ["MGADungeonQuests.lua", addonLua],
+        ["MGADungeonQuests.lua", addonLua], ["TierZero.lua", tierZeroLua],
         ["clear", "clear()"],
         ["test", script],
       ],
@@ -582,7 +585,7 @@ describe("MGA Dungeon Quests dungeon focus", () => {
     const data = FIXTURE.replace('{id = 3, title = "The Defias Brotherhood", level = 22, minLevel = 14,', '{id = 3, title = "The Defias Brotherhood",');
     expect(data).not.toBe(FIXTURE);
     const lines = runAddonLua(
-      [["Data.lua", data], ["MGAHub.lua", hubLua], ["MGADungeonQuests.lua", addonLua], ["clear", "clear()"], ["test", 'slash("deadmines")']],
+      [["Data.lua", data], ["MGAHub.lua", hubLua], ["MGADungeonQuests.lua", addonLua], ["TierZero.lua", tierZeroLua], ["clear", "clear()"], ["test", 'slash("deadmines")']],
       WOW_DUNGEON_QUEST_STUBS,
     );
     expect(window(lines).some((l) => l.includes("The Defias Brotherhood") && !l.includes("(22)"))).toBe(true);
@@ -639,5 +642,119 @@ describe("MGA Dungeon Quests in the MGA hub", () => {
     const viaSlash = run('slash("pins off"); slash("remind off"); slash("focus off"); local s = MGADungeonQuestsSettings; table.insert(out, tostring(s.turnInPins) .. " " .. tostring(s.remind) .. " " .. tostring(s.focus))');
     expect(viaSettings.slice(-1)[0]).toBe("false false false");
     expect(viaSlash.slice(-1)[0]).toBe("false false false");
+  });
+});
+
+describe("MGA Dungeon Quests Tier 0", () => {
+  const only = (lines: string[], prefix: string) => lines.filter((l) => l.startsWith(prefix));
+  // A made-up warlock set over the fixture's drops: the Head is Rhahk'Zor's second item, the Chest VanCleef's,
+  // and no boss has the Waist. Rhahk'Zor's first item is a mage piece. Tests fill `worn`, `bags` and `bank`.
+  const TIER_ZERO = `
+    MGADungeonQuestsTierZeroData = {
+      warlock = {name = "Test Raiment", upgradeName = "Better Raiment", pieces = {
+        {id = 5187, name = "Test Hood", slot = "Head", upgrades = {9001}},
+        {id = 5191, name = "Test Robe", slot = "Chest", upgrades = {9002}},
+        {id = 9100, name = "Test Belt", slot = "Waist", bindOnEquip = true, upgrades = {9003}},
+      }},
+      mage = {name = "Other Regalia", upgradeName = "Other Better", pieces = {{id = 872, name = "Other Hat", slot = "Head", upgrades = {}}}},
+    }
+    worn, bags, bank, bankCounts = {}, {}, {}, true
+    function GetInventoryItemID(_, slot) return worn[slot] end
+    -- A client that counts the bank only while it can (bankCounts).
+    function GetItemCount(id, withBank) return (bags[id] or 0) + ((withBank and bankCounts and bank[id]) or 0) end
+  `;
+  const t0 = (script: string, setup = ""): string[] => run(script, `${TIER_ZERO}\n${setup}`);
+
+  it("puts your piece first on a boss's loot and marks it, and another class's piece with its class", () => {
+    expect(only(t0('slash("deadmines"); clickBoss(1); clear(); shownLoot()'), "loot: ")).toEqual([
+      "loot: Rhahk'Zor's Hammer | Your Tier 0: need - Two-Hand, Mace | 0.4%",
+      "loot: Rockslicer | Tier 0 (Mage) - Two-Hand, Axe | 16%",
+    ]);
+    // Over the whole dungeon the tag takes the slot's place, beside the boss.
+    expect(only(t0('slash("deadmines"); clickTab(3); clear(); shownLoot()'), "loot: ")).toEqual([
+      "loot: Rhahk'Zor's Hammer | Your Tier 0: need - Rhahk'Zor | 0.4%",
+      "loot: Rockslicer | Tier 0 (Mage) - Rhahk'Zor | 16%",
+      "loot: Cruel Barb | Your Tier 0: need - Edwin VanCleef | 20%",
+    ]);
+  });
+
+  it("says you have a piece you carry, and upgraded when you wear its upgrade", () => {
+    const lines = only(t0('bags[5187] = 1; worn[5] = 9002; slash("deadmines"); clickTab(3); clear(); shownLoot()'), "loot: ");
+    expect(lines[0]).toContain("Your Tier 0: have - Rhahk'Zor");
+    expect(lines[2]).toContain("Your Tier 0: upgraded - Edwin VanCleef");
+  });
+
+  it("names the slot on a boss's button only while you need it, redrawing when your bags change", () => {
+    const lines = t0('slash("deadmines"); clear(); shownBosses(); bags[5187] = 1; fire("BAG_UPDATE_DELAYED"); shownBosses()');
+    const bosses = only(lines, "boss: ");
+    expect(bosses[0]).toBe("boss: Rhahk'Zor // Your Tier 0: Head | portrait 522000");
+    expect(bosses[2]).toBe("boss: Edwin VanCleef // Your Tier 0: Chest | portrait 522001");
+    expect(bosses[3]).toBe("boss: Rhahk'Zor | portrait 522000");
+  });
+
+  it("opens your checklist: what to get by dungeon, what no boss drops, and what you have", () => {
+    const lines = t0('worn[1] = 5187; slash("t0"); shownBosses(); shownCrumbs()');
+    expect(window(lines)).toEqual([
+      "Test Raiment (Tier 0): you have 1 of 3",
+      "The Deadmines - 1 to get",
+      "Chest: Test Robe - Edwin VanCleef 20%",
+      "Not in any boss's loot",
+      "Waist: Test Belt (Bind on Equip)",
+      "In Classic these are random dungeon drops. They're Bind on Equip, so check the Auction House.",
+      "You have",
+      "Head: Test Hood (equipped)",
+      "Sources and drop chances are Classic's; Forever may differ. A Better Raiment piece counts for its slot. " +
+        "Your bank hasn't been checked yet: open it once so pieces stored there count.",
+    ]);
+    expect(only(lines, "boss: ")).toEqual(["boss: The Deadmines // 1 to get | portrait 521744"]);
+    expect(lines).toContain("crumbs: Home > Your Tier 0");
+  });
+
+  it("goes from a dungeon on the checklist to its loot", () => {
+    const lines = t0('slash("t0"); clear(); clickBoss(1); shownCrumbs()');
+    expect(window(lines)).toContain("The Deadmines loot");
+    expect(lines).toContain("crumbs: Home > The Deadmines");
+  });
+
+  it("remembers what was in your bank once you've opened it, and forgets what you took out and lost", () => {
+    const away = t0('bank[5187] = 1; fire("BANKFRAME_OPENED"); bankCounts = false; slash("t0")');
+    expect(window(away)).toContain("Head: Test Hood (bank)");
+    expect(window(away).join(" ")).not.toContain("hasn't been checked");
+    const gone = t0('bank[5187] = 1; fire("BANKFRAME_OPENED"); bank[5187] = nil; fire("PLAYERBANKSLOTS_CHANGED"); clear(); slash("t0")');
+    expect(window(gone)[0]).toBe("Test Raiment (Tier 0): you have 0 of 3");
+  });
+
+  it("follows pieces in and out of bank bags while the bank is open", () => {
+    const into = t0('fire("BANKFRAME_OPENED"); bank[5187] = 1; fire("BAG_UPDATE_DELAYED"); fire("BANKFRAME_CLOSED"); bankCounts = false; clear(); slash("t0")');
+    expect(window(into)).toContain("Head: Test Hood (bank)");
+    const out = t0('bank[5187] = 1; fire("BANKFRAME_OPENED"); bank[5187] = nil; fire("BAG_UPDATE_DELAYED"); fire("BANKFRAME_CLOSED"); clear(); slash("t0")');
+    expect(window(out)[0]).toBe("Test Raiment (Tier 0): you have 0 of 3");
+  });
+
+  it("keeps what it remembers when bank events arrive with the bank closed", () => {
+    const lines = t0(
+      'bank[5187] = 1; fire("BANKFRAME_OPENED"); fire("BANKFRAME_CLOSED"); bankCounts = false; ' +
+        'fire("PLAYERBANKSLOTS_CHANGED"); fire("BAG_UPDATE_DELAYED"); clear(); slash("t0")',
+    );
+    expect(window(lines)).toContain("Head: Test Hood (bank)");
+    // And a bank never opened stays unread, however many slot events arrive.
+    expect(window(t0('fire("PLAYERBANKSLOTS_CHANGED"); slash("t0")')).join(" ")).toContain("hasn't been checked");
+  });
+
+  it("says so when your class has no set listed", () => {
+    expect(t0('slash("t0")', 'player.class = "WARRIOR"')).toContain("chat: MGA Dungeon Quests: there's no Tier 0 set listed for your class.");
+  });
+
+  it("with the real data, a warlock's Dreadmist: six from bosses, the Belt and Bracers from none", () => {
+    const lines = window(
+      runAddonLua(
+        [["Data.lua", addonData], ["MGAHub.lua", hubLua], ["MGADungeonQuests.lua", addonLua], ["TierZero.lua", tierZeroLua], ["clear", "clear()"], ["test", 'slash("t0")']],
+        WOW_DUNGEON_QUEST_STUBS,
+      ),
+    );
+    expect(lines[0]).toBe("Dreadmist Raiment (Tier 0): you have 0 of 8");
+    expect(lines.filter((l) => l.endsWith(" to get"))).toEqual(["Scholomance - 3 to get", "Stratholme - 2 to get", "Blackrock Spire - 1 to get"]);
+    const loose = lines.indexOf("Not in any boss's loot");
+    expect(lines.slice(loose + 1, loose + 3)).toEqual(["Wrist: Dreadmist Bracers (Bind on Equip)", "Waist: Dreadmist Belt (Bind on Equip)"]);
   });
 });
