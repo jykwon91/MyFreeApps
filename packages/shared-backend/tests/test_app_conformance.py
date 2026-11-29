@@ -25,6 +25,7 @@ from pathlib import Path
 import pytest
 import yaml
 from platform_shared.core import client_error_constants as _client_errors
+from platform_shared.core.json_body_constants import JSON_BODY_MAX_BYTES
 from platform_shared.core.sql_in_list import sql_in_list
 from platform_shared.core.tracked_task_constants import (
     API_STOP_GRACE_PERIOD_SECONDS,
@@ -219,6 +220,68 @@ class TestLockCheckComesFromShared:
     def test_ip_limit_runs_first(self, parts: tuple[str, ...]) -> None:
         main = _read(*parts[:-2], "main.py")
         assert main.index("Depends(check_login_rate_limit)") < main.index("Depends(check_account_not_locked)")
+
+
+# Apps whose main.py does not install the JSON surrogate middleware yet. mygamingassistant builds
+# its FastAPI app inside a function (apps/mygamingassistant/backend/app/main.py), so its wiring needs
+# its own change. It also has to settle one thing first: its Discord interactions route verifies an
+# Ed25519 signature over the raw body, and the middleware hands that route the rewritten body of a
+# request that carried a lone surrogate (a 401, as for any tampered body). Remove it here once that lands;
+# its own body_size_cap.py buffering then becomes the shared read_request_body (root TECH_DEBT.md).
+_SURROGATE_MIDDLEWARE_PENDING = {"mygamingassistant"}
+_SURROGATE_MIDDLEWARE_MAINS = [
+    *((app, ("apps", app, "backend", "app", "main.py")) for app in _ALL_APPS if app not in _SURROGATE_MIDDLEWARE_PENDING),
+    ("scaffold", ("infra", "templates", "scaffold", "backend", "app", "main.py")),
+]
+
+
+@pytest.mark.parametrize(
+    "parts",
+    [parts for _, parts in _SURROGATE_MIDDLEWARE_MAINS],
+    ids=[name for name, _ in _SURROGATE_MIDDLEWARE_MAINS],
+)
+class TestJsonBodySurrogateMiddlewareInstalled:
+    """Without it, a JSON body with a lone surrogate (``"\\ud800"``) is a 500 wherever its text is quoted, validated or stored."""
+
+    def test_installs_the_shared_middleware(self, parts: tuple[str, ...]) -> None:
+        main_src = _read(*parts)
+        assert "app.add_middleware(JsonBodySurrogateMiddleware)" in main_src, (
+            f"{'/'.join(parts)} must add the shared middleware before CORSMiddleware: "
+            "app.add_middleware(JsonBodySurrogateMiddleware)"
+        )
+
+    def test_imports_it_from_shared(self, parts: tuple[str, ...]) -> None:
+        assert (
+            "from platform_shared.core.json_body_surrogate_middleware import JsonBodySurrogateMiddleware"
+            in _read(*parts)
+        )
+
+    def test_is_the_innermost_middleware_so_its_413_carries_cors_headers_and_a_log_line(self, parts: tuple[str, ...]) -> None:
+        """The first one added wraps the router most closely; every later one sits outside it."""
+        main_src = _read(*parts)
+        assert main_src.index("app.add_middleware(") == main_src.index("app.add_middleware(JsonBodySurrogateMiddleware)")
+
+    def test_is_given_no_options(self, parts: tuple[str, ...]) -> None:
+        """Its defaults are FastAPI's (strict content type) and the edge's body cap."""
+        assert "JsonBodySurrogateMiddleware," not in _read(*parts)
+
+
+def test_no_app_turns_off_fastapis_strict_content_type() -> None:
+    """The middleware leaves a body with no ``Content-Type`` alone, as strict FastAPI does; turning it off needs the middleware told."""
+    offenders = [
+        str(path.relative_to(_REPO_ROOT))
+        for path in sorted(_REPO_ROOT.glob("apps/*/backend/app/**/*.py")) + sorted(_REPO_ROOT.glob("packages/shared-backend/platform_shared/**/*.py"))
+        if "strict_content_type=False" in path.read_text(encoding="utf-8")
+    ]
+    assert not offenders, f"{offenders} set strict_content_type=False: pass strict_content_type=False to JsonBodySurrogateMiddleware too"
+
+
+@pytest.mark.parametrize("app", [name for name, _ in _SURROGATE_MIDDLEWARE_MAINS if name != "scaffold"])
+def test_the_json_body_cap_fits_inside_the_edges_body_cap(app: str) -> None:
+    """A JSON cap above the edge's would never be reached: the proxy would refuse first."""
+    match = _CADDY_MAX_SIZE.search(_read("apps", app, "docker", "Caddyfile.docker"))
+    assert match, f"{app} docker Caddyfile has no request_body max_size"
+    assert JSON_BODY_MAX_BYTES <= int(match.group(1)) * _CADDY_UNIT_BYTES[match.group(2)]
 
 
 @pytest.mark.parametrize("app", _APPS)

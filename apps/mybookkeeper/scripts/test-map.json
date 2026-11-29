@@ -157,7 +157,8 @@
         "test_totp_service.py",
         "test_totp_routes.py",
         "test_turnstile.py",
-        "test_auth_logs_no_email.py"
+        "test_auth_logs_no_email.py",
+        "test_validation_error_surrogate.py"
       ],
       "frontend_tests": [
         "Login.test.tsx",
@@ -947,7 +948,8 @@
         "test_gmail_service_send.py",
         "test_test_utils_routes.py",
         "test_inquiry_seed_routes.py",
-        "test_audited_writes_records.py"
+        "test_audited_writes_records.py",
+        "test_surrogate_json_bodies.py"
       ],
       "frontend_tests": [
         "Inquiries.test.tsx",
@@ -2505,7 +2507,8 @@
         "test_personal_finances_service.py",
         "test_personal_finances_routes.py",
         "test_self_transfer.py",
-        "test_monthly_expense_rules.py"
+        "test_monthly_expense_rules.py",
+        "test_plaid_webhook_body_bytes.py"
       ],
       "frontend_tests": [
         "ConnectedBanksSection.test.tsx",
@@ -2660,7 +2663,8 @@
         "test_payee_rules.py",
         "test_learned_payee_rules.py",
         "test_payee_key.py",
-        "test_rule_learning_service.py"
+        "test_rule_learning_service.py",
+        "test_surrogate_json_bodies.py"
       ],
       "frontend_tests": [
         "useClassificationRulesPanelMode.test.ts",

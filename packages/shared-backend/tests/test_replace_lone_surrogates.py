@@ -1,17 +1,16 @@
-"""``replace_lone_surrogates``: text JSON allows but UTF-8 can't encode."""
+"""``replace_lone_surrogates``: text a ``str`` can hold but UTF-8 can't encode."""
 from __future__ import annotations
 
-from platform_shared.core.replace_lone_surrogates import replace_lone_surrogates, replace_lone_surrogates_in
+from platform_shared.core.replace_lone_surrogates import replace_lone_surrogates
 
 
-def test_a_lone_surrogate_becomes_a_question_mark() -> None:
-    assert replace_lone_surrogates("a\ud83db") == "a?b"
+def test_a_lone_surrogate_becomes_the_replacement_character() -> None:
+    assert replace_lone_surrogates("a\ud83db\udc00c") == "a\ufffdb\ufffdc"
 
 
 def test_a_whole_emoji_is_kept() -> None:
-    assert replace_lone_surrogates("a😀b") == "a😀b"
+    assert replace_lone_surrogates("a\U0001f600b") == "a\U0001f600b"
 
 
-def test_every_string_in_parsed_json_is_replaced() -> None:
-    parsed = {"m\udc00": ["x\ud800", 1, None], "tags": {"k": "v\ud800"}}
-    assert replace_lone_surrogates_in(parsed) == {"m?": ["x?", 1, None], "tags": {"k": "v?"}}
+def test_the_result_encodes_as_utf_8() -> None:
+    replace_lone_surrogates("\udfff\ud800").encode("utf-8")

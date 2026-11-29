@@ -67,6 +67,26 @@ not a drive-by during a verification task).
 
 ---
 
+## MEDIUM — mygamingassistant buffers request bodies with its own copy of the shared reader
+
+**Logged:** 2026-11-29
+**Scope:** `apps/mygamingassistant/backend/app/core/body_size_cap.py` + `packages/shared-backend`
+
+`body_size_cap.py` repeats what `platform_shared.core.read_request_body`,
+`replayed_receive` and `declared_content_length` now do: read at most `max_bytes + 1`
+of the body, answer 413 early, replay what was read. It also parses `Content-Length`
+with `int()` (accepts `" 5"`, `"+5"`) where the shared helper takes plain ASCII digits.
+Per `rules/monorepo-parity-discipline.md` the app-local copy should be replaced by the
+shared pieces.
+
+The same change should install `JsonBodySurrogateMiddleware` in that app (the conformance
+test keeps it in `_SURROGATE_MIDDLEWARE_PENDING`). Settle first that its Discord
+interactions route verifies an Ed25519 signature over the raw body: a request that
+carried a lone surrogate reaches that check rewritten, so it is refused (401) rather than
+verified, which is the right outcome but should be confirmed with a test there.
+
+---
+
 ## LOW — Theme bootstrap script is copy-pasted per app, not rendered
 
 **Logged:** 2026-10-01

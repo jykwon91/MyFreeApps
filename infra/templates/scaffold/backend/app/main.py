@@ -23,6 +23,7 @@ from platform_shared.core.lifespan import create_app_lifespan
 from platform_shared.api.transparency_router import build_transparency_router
 from platform_shared.api.users_router import build_users_router
 from platform_shared.core.openapi import docs_kwargs
+from platform_shared.core.json_body_surrogate_middleware import JsonBodySurrogateMiddleware
 from platform_shared.core.logging_safety import install_crlf_safe_logging
 
 from app.api import account, admin, client_errors, health, totp
@@ -100,6 +101,9 @@ app = FastAPI(
     root_path="/api",
     **docs_kwargs(settings.environment),
 )
+
+# Innermost, so its 413 still gets CORS headers and an access-log line.
+app.add_middleware(JsonBodySurrogateMiddleware)
 
 app.add_middleware(
     CORSMiddleware,

@@ -12,11 +12,12 @@ from platform_shared.core.auth_events import AuthEventType
 from platform_shared.core.rate_limit import make_check_json_login_not_locked
 
 
-def _request(body: bytes) -> Request:
+def _request(body: bytes, content_type: bytes | None = b"application/json") -> Request:
     async def receive() -> dict[str, Any]:
         return {"type": "http.request", "body": body, "more_body": False}
 
-    return Request({"type": "http", "method": "POST", "headers": [], "path": "/"}, receive)
+    headers = [] if content_type is None else [(b"content-type", content_type)]
+    return Request({"type": "http", "method": "POST", "headers": headers, "path": "/"}, receive)
 
 
 @pytest.mark.parametrize(
@@ -55,3 +56,15 @@ async def test_an_account_that_isnt_locked_passes(user: Any) -> None:
     await make_check_json_login_not_locked(AsyncMock(return_value=user))(
         _request(b'{"email": "a@example.com"}'), MagicMock(),
     )
+
+
+@pytest.mark.parametrize("content_type", [None, b"text/plain", b"application/x-www-form-urlencoded", b"application/jsonl"])
+@pytest.mark.asyncio
+async def test_a_body_fastapi_would_not_parse_as_json_is_not_read(content_type: bytes | None) -> None:
+    """``text/plain`` (or no type) with a surrogate email was read by ``request.json()`` here and ended in a 500 at the lookup."""
+    lookup = AsyncMock()
+    body = ('{"email": "a' + chr(92) + 'ud800@example.com"}').encode()
+
+    await make_check_json_login_not_locked(lookup)(_request(body, content_type), MagicMock())
+
+    lookup.assert_not_awaited()
