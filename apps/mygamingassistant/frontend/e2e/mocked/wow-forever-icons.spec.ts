@@ -64,6 +64,8 @@ test("an icon that fails to load becomes a same-size placeholder, and the name s
   await page.goto("/wow-forever/professions?p=tailoring&skill=1");
 
   const firstRow = page.locator("li[id^='craft-']").first();
+  // The recipe name turns into a link once recipe data loads, which remounts its icon as an image again: wait for it.
+  await expect(firstRow.getByRole("link", { name: "Bolt of Linen Cloth" }).first()).toBeVisible();
   // Every image fails on its own clock: measure only once none is left, or a 16px material placeholder can come first.
   await expect(firstRow.getByTestId("game-icon")).toHaveCount(0);
   const placeholder = firstRow.getByTestId("game-icon-placeholder").first();
