@@ -103,6 +103,11 @@ on the full `get_client_ip(request)`, so an IPv6 client can rotate addresses
 inside its /64 for a fresh budget per address. MGA also keeps its own copy of
 `network_of` (`app/core/client_network.py`), a Tier 1 duplicate of the shared one.
 
+MGA's `login_limiter` / `totp_limiter` are plain `RateLimiter`s, so the shared
+login factory charges them per /64 only. Every other app passes a
+`ClientNetworkLimiter`, which also caps the IPv6 /48; `make_check_login_ip_limit`
+still accepts a `RateLimiter` only for MGA.
+
 `test_app_conformance.py::TestRateLimitsKeyOnClientNetwork` lists MGA in
 `_RAW_IP_LIMITER_EXEMPT_APPS`. `test_an_exempt_app_still_needs_its_exemption`
 fails once MGA is clean, so the exemption is removed then.
@@ -111,7 +116,9 @@ fails once MGA is clean, so the exemption is removed then.
 
 Route each MGA limiter key through `client_network_key`, import `network_of`
 from `platform_shared.core.client_network`, delete MGA's copy, and remove the
-exemption.
+exemption. Make MGA's login and TOTP limiters `ClientNetworkLimiter`s (with the
+exemption gone, `test_sign_in_limits_also_cap_the_ipv6_48` checks MGA too), and
+narrow `make_check_login_ip_limit` to take only a `ClientNetworkLimiter`.
 
 ### Why not done now
 

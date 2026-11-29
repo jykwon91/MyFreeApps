@@ -6,8 +6,8 @@ account-lockout dependency all live in ``platform_shared``. This module
 keeps the parts that legitimately depend on MBK config + MBK's user
 repository:
 
-  * pre-instantiated ``RateLimiter`` instances at MBK's policy thresholds
-    (``login``: 10 / 5 min, ``register``: 5 / 1 h, etc.)
+  * pre-instantiated ``RateLimiter`` / ``ClientNetworkLimiter`` instances at
+    MBK's policy thresholds (``login``: 10 / 5 min, ``register``: 5 / 1 h, etc.)
   * thin dependency bodies that close over MBK-local symbols
     (``verify_turnstile_token``, ``get_user_by_email``)
     so existing tests can keep monkeypatching them via
@@ -21,13 +21,14 @@ gates, tests) keep their imports — every public name from before M6
 still resolves here.
 """
 
-from fastapi import Depends, Request
+from fastapi import Depends, HTTPException, Request
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from platform_shared.core.auth_messages import RATE_LIMIT_GENERIC_DETAIL
 from platform_shared.core.client_network import client_network_key
 from platform_shared.core.rate_limit import (
+    ClientNetworkLimiter,
     RateLimiter,
     make_check_account_not_locked,
     make_check_login_ip_limit,
@@ -49,6 +50,7 @@ from app.repositories.user.user_repo import get_by_email_ci as get_user_by_email
 
 
 __all__ = [
+    "ClientNetworkLimiter",
     "RateLimiter",
     "RATE_LIMIT_GENERIC_DETAIL",
     "verify_turnstile_token",
@@ -81,10 +83,11 @@ __all__ = [
 # MBK rate-limit policy — pre-instantiated limiters
 # ---------------------------------------------------------------------------
 
-login_limiter = RateLimiter(max_attempts=10, window_seconds=300)
-totp_limiter = RateLimiter(max_attempts=20, window_seconds=300)
-register_limiter = RateLimiter(max_attempts=5, window_seconds=3600)
-password_reset_limiter = RateLimiter(max_attempts=5, window_seconds=3600)
+# Anonymous auth gates: per client network, plus 5x that shared by its IPv6 /48.
+login_limiter = ClientNetworkLimiter(max_attempts=10, window_seconds=300)
+totp_limiter = ClientNetworkLimiter(max_attempts=20, window_seconds=300)
+register_limiter = ClientNetworkLimiter(max_attempts=5, window_seconds=3600)
+password_reset_limiter = ClientNetworkLimiter(max_attempts=5, window_seconds=3600)
 export_limiter = RateLimiter(max_attempts=20, window_seconds=3600)
 # Above what working through a day's applicants takes, re-hiding included.
 reveal_limiter = RateLimiter(max_attempts=60, window_seconds=3600)
@@ -110,12 +113,16 @@ lease_placeholder_suggest_limiter = RateLimiter(max_attempts=30, window_seconds=
 # Re-reading a stored document is a paid model request that the upload cap
 # never sees, since the file is already stored.
 document_re_extract_limiter = RateLimiter(max_attempts=60, window_seconds=3600)
-# Guest welcome-manual PIN attempts. The per-manual lockout stops guessing one
-# guide; this stops one client sweeping many guides.
+# Wrong guest welcome-manual PINs, per client network. The per-manual lockout
+# stops guessing one guide; this stops one client sweeping many guides. Only
+# wrong PINs are recorded, so a guest reopening their guide is never slowed.
 welcome_manual_unlock_limiter = RateLimiter(max_attempts=20, window_seconds=900)
 # Wrong X-Admin-Api-Key attempts on /admin/db/*, per client network. Only failures
 # are recorded, so the operator's tooling is never slowed by correct requests.
-admin_db_key_failure_limiter = RateLimiter(max_attempts=10, window_seconds=900)
+# One operator never needs a neighbour's budget, so the /48 gets only 4x.
+admin_db_key_failure_limiter = ClientNetworkLimiter(
+    max_attempts=10, window_seconds=900, wide_max_attempts=40,
+)
 # Emailing a guide sends platform mail with a PDF to any address the host types.
 welcome_manual_email_user_limiter = RateLimiter(
     max_attempts=WELCOME_MANUAL_EMAIL_USER_MAX_PER_HOUR,
@@ -157,10 +164,17 @@ async def check_totp_rate_limit(
 
 
 async def check_password_reset_rate_limit(request: Request) -> None:
-    password_reset_limiter.check(client_network_key(request))
+    password_reset_limiter.check(request)
 
 
-async def check_welcome_manual_unlock_rate_limit(request: Request) -> None:
+async def check_welcome_manual_unlock_not_blocked(request: Request) -> None:
+    """Refuse a client that has used up its wrong-PIN budget. Records nothing."""
+    if welcome_manual_unlock_limiter.retry_after_seconds(client_network_key(request)) is not None:
+        raise HTTPException(status_code=429, detail=RATE_LIMIT_GENERIC_DETAIL)
+
+
+def record_failed_welcome_manual_unlock(request: Request) -> None:
+    """Charge one wrong PIN to the client's network (429 if that fills it mid-race)."""
     welcome_manual_unlock_limiter.check(client_network_key(request))
 
 
@@ -181,7 +195,7 @@ require_turnstile = make_require_turnstile(
 
 
 async def check_register_rate_limit(request: Request) -> None:
-    register_limiter.check(client_network_key(request))
+    register_limiter.check(request)
     await require_turnstile(request)
 
 

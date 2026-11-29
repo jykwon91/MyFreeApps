@@ -102,5 +102,5 @@ class TestPasswordResetRateLimiter:
     def test_password_reset_limiter_exists(self):
         from app.core.rate_limit import password_reset_limiter
 
-        assert password_reset_limiter._config.max_attempts == 5
-        assert password_reset_limiter._config.window_seconds == 3600
+        assert password_reset_limiter.max_attempts == 5
+        assert password_reset_limiter.window_seconds == 3600

@@ -23,9 +23,6 @@ async def reset_rate_limit() -> dict[str, str]:
     Only available when APP_ENABLE_TEST_HELPERS=1. Returns 404 in production.
     """
     _require_test_mode()
-    # Clear internal bucket dicts — thread-safe via the limiter's lock.
-    with login_limiter._lock:
-        login_limiter._buckets.clear()
-    with totp_limiter._lock:
-        totp_limiter._buckets.clear()
+    login_limiter.reset()
+    totp_limiter.reset()
     return {"status": "cleared"}

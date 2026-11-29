@@ -12,8 +12,8 @@ from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from platform_shared.core.auth_messages import RATE_LIMIT_GENERIC_DETAIL
-from platform_shared.core.client_network import client_network_key
 from platform_shared.core.rate_limit import (
+    ClientNetworkLimiter,
     RateLimiter,
     check_user_rate_limit,
     make_check_account_not_locked,
@@ -52,18 +52,18 @@ __all__ = [
 # Pre-instantiated limiters
 # ---------------------------------------------------------------------------
 
-login_limiter = RateLimiter(
+login_limiter = ClientNetworkLimiter(
     max_attempts=settings.login_rate_limit_threshold,
     window_seconds=settings.login_rate_limit_window_seconds,
 )
 
 # Mirrors MJH's totp_limiter (20 / 300s).
-totp_limiter = RateLimiter(max_attempts=20, window_seconds=300)
+totp_limiter = ClientNetworkLimiter(max_attempts=20, window_seconds=300)
 
 # Per-IP registration throttle (multi-user app). Registration is far rarer
 # than login, so the budget is tight — a burst of signups from one IP is
 # almost certainly abuse.
-register_limiter = RateLimiter(max_attempts=5, window_seconds=3600)
+register_limiter = ClientNetworkLimiter(max_attempts=5, window_seconds=3600)
 
 # Per-USER burst limiter on tutor turns (POST /sessions/{id}/turns). In-process
 # and per-worker, so it only smooths bursts -- the durable spend bound is the
@@ -113,7 +113,7 @@ async def check_register_rate_limit(request: Request) -> None:
     Raises HTTP 429 when the network's budget is exhausted. No DB write — unlike
     the login throttle there is no per-account audit dimension to record here.
     """
-    register_limiter.check(client_network_key(request))
+    register_limiter.check(request)
 
 
 _check_totp_ip_limit = make_check_login_ip_limit(totp_limiter, extra_metadata={"gate": "totp"})

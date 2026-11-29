@@ -3356,3 +3356,19 @@ class TestRateLimitsKeyOnClientNetwork:
         assert raw_ip_limiters_under(_REPO_ROOT / "apps" / app / "backend" / "app", _REPO_ROOT), (
             f"{app} no longer keys a limiter on the raw client IP: remove it from _RAW_IP_LIMITER_EXEMPT_APPS."
         )
+
+    @pytest.mark.parametrize(
+        "parts",
+        [("infra", "templates", "scaffold", "backend", "app", "core", "rate_limit.py")]
+        + [
+            ("apps", app, "backend", "app", "core", "rate_limit.py")
+            for app in _ALL_APPS
+            if app not in _RAW_IP_LIMITER_EXEMPT_APPS
+        ],
+        ids=lambda parts: parts[1] if parts[0] == "apps" else "scaffold",
+    )
+    def test_sign_in_limits_also_cap_the_ipv6_48(self, parts: tuple[str, ...]) -> None:
+        """A /48 holds 65,536 /64s; a per-/64 sign-in budget alone gives it 65,536 budgets."""
+        source = _read(*parts)
+        assert "login_limiter = ClientNetworkLimiter(" in source
+        assert "totp_limiter = ClientNetworkLimiter(" in source

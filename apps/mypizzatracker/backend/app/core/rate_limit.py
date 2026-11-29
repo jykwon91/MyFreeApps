@@ -12,8 +12,8 @@ from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from platform_shared.core.auth_messages import RATE_LIMIT_GENERIC_DETAIL
-from platform_shared.core.client_network import client_network_key
 from platform_shared.core.rate_limit import (
+    ClientNetworkLimiter,
     RateLimiter,
     make_check_account_not_locked,
     make_check_login_ip_limit,
@@ -36,6 +36,7 @@ __all__ = [
     "totp_limiter",
     "public_order_limiter",
     "public_lookup_limiter",
+    "public_lookup_global_limiter",
     "check_login_rate_limit",
     "check_totp_rate_limit",
     "check_account_not_locked",
@@ -51,27 +52,37 @@ __all__ = [
 # Pre-instantiated limiters
 # ---------------------------------------------------------------------------
 
-login_limiter = RateLimiter(
+login_limiter = ClientNetworkLimiter(
     max_attempts=settings.login_rate_limit_threshold,
     window_seconds=settings.login_rate_limit_window_seconds,
 )
 
 # Mirrors MJH's totp_limiter (20 / 300s).
-totp_limiter = RateLimiter(max_attempts=20, window_seconds=300)
+totp_limiter = ClientNetworkLimiter(max_attempts=20, window_seconds=300)
 
 # Anonymous customer-facing endpoints (app/api/public.py). These have no auth
-# and touch persistence, so they are per-IP throttled to blunt automated abuse:
+# and touch persistence, so they are throttled per client network (and its
+# IPv6 /48) to blunt automated abuse:
 #   - order placement: flood → slot-capacity exhaustion (business DoS) + junk
 #     customer rows. 8 / 5 min is generous for a real customer (1-3 orders).
 #   - phone lookup: a PII/existence oracle (name + order shape by phone). 12 /
 #     5 min covers a customer correcting a typo while blocking mass enumeration.
+#     Its /48 gets 4x rather than the usual 5x: neighbours rarely order at once.
+#     A ceiling across every client caps enumeration from many networks; going
+#     over it only skips the "welcome back" pre-fill, never blocks an order.
 # Turnstile is intentionally NOT wired on these anonymous customer routes: the
 # public order bundle sends no token, so gating them on the secret would break
 # ordering the moment TURNSTILE_SECRET_KEY is set. Bot management for anonymous
 # public traffic belongs at the Cloudflare edge; the per-IP throttle is the
 # proportionate in-app control.
-public_order_limiter = RateLimiter(max_attempts=8, window_seconds=300)
-public_lookup_limiter = RateLimiter(max_attempts=12, window_seconds=300)
+public_order_limiter = ClientNetworkLimiter(max_attempts=8, window_seconds=300)
+public_lookup_limiter = ClientNetworkLimiter(max_attempts=12, window_seconds=300, wide_max_attempts=48)
+public_lookup_global_limiter = RateLimiter(
+    max_attempts=settings.public_lookup_global_threshold,
+    window_seconds=settings.public_lookup_global_window_seconds,
+)
+# The ceiling's one bucket: it is shared by every client.
+_EVERY_CLIENT = "every-client"
 
 
 # ---------------------------------------------------------------------------
@@ -154,19 +165,22 @@ async def check_account_not_locked(
 
 
 async def check_public_order_rate_limit(request: Request) -> None:
-    """Per-IP throttle for anonymous order placement (POST /public/orders).
+    """Per-network throttle for anonymous order placement (POST /public/orders).
 
     Blunts order-flood → slot-capacity exhaustion and junk-customer-row
     writes. Raises the shared generic 429 on over-limit.
     """
-    public_order_limiter.check(client_network_key(request))
+    public_order_limiter.check(request)
 
 
 async def check_public_lookup_rate_limit(request: Request) -> None:
-    """Per-IP throttle for the anonymous phone lookup (GET /public/customers/lookup).
+    """Throttle the anonymous phone lookup (GET /public/customers/lookup).
 
     The lookup is an existence/PII oracle keyed on a low-entropy phone
-    number; this caps how fast a single source can enumerate. Raises the
-    shared generic 429 on over-limit.
+    number. The per-network budget caps how fast one source can enumerate;
+    the ceiling caps everyone together, for a botnet or proxy pool. The
+    network is checked first, so one source is refused by its own budget
+    before it can spend the ceiling. Raises the shared generic 429.
     """
-    public_lookup_limiter.check(client_network_key(request))
+    public_lookup_limiter.check(request)
+    public_lookup_global_limiter.check(_EVERY_CLIENT)

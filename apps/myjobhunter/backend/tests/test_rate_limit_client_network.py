@@ -1,4 +1,4 @@
-"""MJH's per-client limits give one IPv6 /64 one budget, so rotating addresses gets nothing."""
+"""MJH's per-client limits give one IPv6 /64 one budget, and its /48 one shared budget."""
 from __future__ import annotations
 
 from collections.abc import Iterator
@@ -6,16 +6,22 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 from fastapi import HTTPException, Request
-from platform_shared.testing.client_network_assertions import assert_one_budget_per_ipv6_64
+from platform_shared.testing.client_network_assertions import (
+    assert_one_budget_per_ipv6_48,
+    assert_one_budget_per_ipv6_64,
+)
 
 from app.api import admin_invites
 from app.services.platform.invite_service import InviteNotFoundError
 
 
 @pytest.fixture(autouse=True)
-def _fresh_invite_limiter() -> Iterator[None]:
+def _unknown_invites() -> Iterator[None]:
     admin_invites._INVITE_INFO_LIMITER.reset()
-    yield
+    with patch.object(
+        admin_invites.invite_service, "get_invite_info", new=AsyncMock(side_effect=InviteNotFoundError("nope")),
+    ):
+        yield
     admin_invites._INVITE_INFO_LIMITER.reset()
 
 
@@ -29,9 +35,8 @@ async def _probe_invite(request: Request) -> None:
 
 
 async def test_invite_preview_is_one_budget_per_64() -> None:
-    with patch.object(
-        admin_invites.invite_service, "get_invite_info", new=AsyncMock(side_effect=InviteNotFoundError("nope")),
-    ):
-        await assert_one_budget_per_ipv6_64(
-            _probe_invite, admin_invites._INVITE_INFO_LIMITER._config.max_attempts,
-        )
+    await assert_one_budget_per_ipv6_64(_probe_invite, admin_invites._INVITE_INFO_LIMITER.max_attempts)
+
+
+async def test_invite_preview_is_one_shared_budget_per_48() -> None:
+    await assert_one_budget_per_ipv6_48(_probe_invite, admin_invites._INVITE_INFO_LIMITER.wide_max_attempts)

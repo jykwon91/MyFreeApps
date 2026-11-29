@@ -330,8 +330,8 @@ class TestPerUserRateLimit:
 
         # Reset module-level limiter state — other tests may have populated
         # buckets and we want a clean window for this assertion.
-        _TRANSITION_LIMITER_PER_MIN._buckets.clear()
-        _TRANSITION_LIMITER_PER_HOUR._buckets.clear()
+        _TRANSITION_LIMITER_PER_MIN.reset()
+        _TRANSITION_LIMITER_PER_HOUR.reset()
 
         user = await user_factory()
         company = await _create_company(db, uuid.UUID(user["id"]), "Acme")
@@ -361,5 +361,5 @@ class TestPerUserRateLimit:
         assert blocked.status_code == 429
 
         # Cleanup so other tests that import the limiter aren't affected.
-        _TRANSITION_LIMITER_PER_MIN._buckets.clear()
-        _TRANSITION_LIMITER_PER_HOUR._buckets.clear()
+        _TRANSITION_LIMITER_PER_MIN.reset()
+        _TRANSITION_LIMITER_PER_HOUR.reset()

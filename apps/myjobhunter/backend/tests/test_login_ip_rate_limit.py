@@ -30,7 +30,7 @@ from platform_shared.core.auth_events import AuthEventType
 from platform_shared.core.auth_messages import RATE_LIMIT_GENERIC_DETAIL
 
 from app.core.rate_limit import (
-    RateLimiter,
+    ClientNetworkLimiter,
     check_account_not_locked,
     check_login_rate_limit,
     login_limiter,
@@ -131,7 +131,7 @@ class TestResponseBodyIndistinguishability:
         ``{"detail": <detail>}`` deterministically, so identical
         (status_code, detail) pairs guarantee byte-identical 429 bodies.
         """
-        scoped_limiter = RateLimiter(max_attempts=1, window_seconds=60)
+        scoped_limiter = ClientNetworkLimiter(max_attempts=1, window_seconds=60)
         request = _make_request(ip="9.9.9.9")
         with patch.object(login_limiter, "check", scoped_limiter.check):
             await check_login_rate_limit(request=request, db=db)
@@ -169,7 +169,7 @@ class TestPerIpBlockAuditEvent:
     ) -> None:
         """A per-IP block produces exactly one LOGIN_BLOCKED_RATE_LIMIT
         row with the IP in metadata and no full email anywhere."""
-        scoped_limiter = RateLimiter(max_attempts=1, window_seconds=60)
+        scoped_limiter = ClientNetworkLimiter(max_attempts=1, window_seconds=60)
         request = _make_request(ip="203.0.113.42")
 
         with patch.object(login_limiter, "check", scoped_limiter.check):
@@ -204,7 +204,7 @@ class TestPerIpBlockAuditEvent:
         """When ``request.state.login_email`` is set by an upstream layer,
         the audit row records ``metadata.email_domain`` (lowercase, no full
         email)."""
-        scoped_limiter = RateLimiter(max_attempts=1, window_seconds=60)
+        scoped_limiter = ClientNetworkLimiter(max_attempts=1, window_seconds=60)
         request = _make_request(ip="198.51.100.7")
         request.state = MagicMock(spec=["login_email"])
         request.state.login_email = "Stuffer@Example.COM"

@@ -142,7 +142,7 @@ class TestRegisterRateLimitStillVerifies:
         from app.core.rate_limit import check_register_rate_limit, register_limiter
 
         # Reset limiter state so we don't hit the rate cap
-        register_limiter._buckets.clear()
+        register_limiter.reset()
 
         with patch.object(settings, "turnstile_secret_key", "test-secret"):
             request = _make_request()
@@ -156,7 +156,7 @@ class TestRegisterRateLimitStillVerifies:
         """check_register_rate_limit passes when token verifies."""
         from app.core.rate_limit import check_register_rate_limit, register_limiter
 
-        register_limiter._buckets.clear()
+        register_limiter.reset()
 
         with patch.object(settings, "turnstile_secret_key", "test-secret"):
             with patch(

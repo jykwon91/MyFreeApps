@@ -233,9 +233,9 @@ def _reset_login_limiter():
     causing unrelated tests' login calls to receive 429.
     """
     from app.core.rate_limit import login_limiter
-    login_limiter._buckets.clear()
+    login_limiter.reset()
     yield
-    login_limiter._buckets.clear()
+    login_limiter.reset()
 
 
 # ---------------------------------------------------------------------------
