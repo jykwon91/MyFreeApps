@@ -30,6 +30,7 @@ RUN_EVERYTHING = (
 )
 
 _PHONE_FREE_WEB = ("package.json", "package-lock.json")
+_GENERATE_SCAFFOLD_ACTION = ".github/actions/generate-scaffold-app/**"
 
 
 def _web_app_rules(app: str, *, phone_excluded: bool = True) -> list[str]:
@@ -103,6 +104,16 @@ PATH_RULES: dict[str, list[str]] = {
         "infra/**",
         *_PHONE_FREE_WEB,
         ".github/workflows/ci-shared-frontend.yml",
+        _GENERATE_SCAFFOLD_ACTION,
+    ],
+    # The backend-scaffold job of ci-shared-backend.yml, the one job there that is not always
+    # run: it generates an app from the template and installs it with no lockfile, so it is
+    # kept to the changes that can break it. A schedule and every push to main cover the rest.
+    "backend_scaffold": [
+        "packages/shared-backend/**",
+        "infra/templates/scaffold/backend/**",
+        ".github/workflows/ci-shared-backend.yml",
+        _GENERATE_SCAFFOLD_ACTION,
     ],
 }
 

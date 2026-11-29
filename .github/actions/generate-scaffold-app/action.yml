@@ -1,0 +1,32 @@
+name: Generate a throwaway app from the scaffold
+description: >-
+  Generates apps/<slug> from infra/templates/scaffold/ the way new_app does, for the CI jobs that
+  run what every new app starts with (web-scaffold in ci-shared-frontend.yml, backend-scaffold in
+  ci-shared-backend.yml). The repository must already be checked out.
+
+inputs:
+  slug:
+    description: The generated app's slug, and so its apps/<slug> directory.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+      with:
+        python-version: '3.12'
+
+    - name: Generate the app
+      shell: bash
+      env:
+        SLUG: ${{ inputs.slug }}
+      # --skip-render: the deploy/CI files it would write aren't under test, and the app is gone
+      # when the job ends. --skip-uv and --skip-npm: each caller installs what it tests itself,
+      # where a failure shows. The pins must match packages/shared-backend/uv.lock, which
+      # test_generate_scaffold_app_action.py enforces, so a lock bump fails there first.
+      run: |
+        python -m pip install jinja2==3.1.6 pyyaml==6.0.3
+        (cd packages/shared-backend && python -m platform_shared.infra.new_app "$SLUG" \
+          --display-name "Scaffold Check" --api-port 8999 --caddy-port 8998 --frontend-port 5198 \
+          --skip-render --skip-uv --skip-npm)
