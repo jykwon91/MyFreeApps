@@ -14,7 +14,7 @@ added the constraint (``emailqueueretry261121``) spells the same list out.
   dismissed             dismissed by the user while it was being read; kept
                         only so the email is not fetched again
 """
-from app.core.sql_in_list import sql_in_list
+from platform_shared.core.sql_in_list import sql_in_list
 
 EMAIL_QUEUE_STATUSES: tuple[str, ...] = (
     "pending",

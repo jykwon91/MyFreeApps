@@ -25,7 +25,7 @@ from platform_shared.api.users_router import build_users_router
 from platform_shared.core.openapi import docs_kwargs
 from platform_shared.core.logging_safety import install_crlf_safe_logging
 
-from app.api import account, admin, health, totp
+from app.api import account, admin, client_errors, health, totp
 from app.core.audit import AUDIT_CONFIG, current_user_id
 from app.core.auth import auth_backend, fastapi_users
 from app.core.permissions import current_admin, current_strict_superuser
@@ -89,6 +89,7 @@ lifespan = create_app_lifespan(
     audit_config=AUDIT_CONFIG,
     init_sentry=init_sentry,
     bucket_init=ensure_bucket,
+    prune_client_errors=client_errors.prune_on_startup,
     on_startup=_on_startup,
 )
 
@@ -225,6 +226,9 @@ app.include_router(build_transparency_router(settings))
 
 # TOTP routes -- /auth/totp/login gets the per-IP throttle.
 app.include_router(totp.router)
+
+# Errors the website (and a phone app, once there is one) reports, signed in or not.
+app.include_router(client_errors.router)
 
 
 # Test helpers -- only mounted when APP_ENABLE_TEST_HELPERS=1.

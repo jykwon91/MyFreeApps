@@ -1,0 +1,132 @@
+"""``POST /errors`` on a real Postgres: what fits its columns, and how prunes share the table.
+
+Each test gets its own schema, dropped when it ends.
+"""
+from __future__ import annotations
+
+import asyncio
+import json
+import uuid
+from collections.abc import AsyncIterator
+from datetime import datetime, timedelta, timezone
+
+import pytest
+import pytest_asyncio
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import create_async_engine
+
+from platform_shared.api.client_errors_router import CLIENT_ERRORS_PATH
+from platform_shared.core.client_error_constants import (
+    CLIENT_ERROR_APP_VERSION_MAX_LENGTH,
+    CLIENT_ERROR_CODE_MAX_LENGTH,
+    CLIENT_ERROR_MESSAGE_MAX_LENGTH,
+    CLIENT_ERROR_PRUNE_BATCH_SIZE,
+    CLIENT_ERROR_RETENTION_DAYS,
+    CLIENT_ERROR_SCREEN_MAX_LENGTH,
+    CLIENT_ERROR_STACK_MAX_LENGTH,
+    CLIENT_ERROR_TAG_VALUE_MAX_LENGTH,
+)
+from platform_shared.core.scrub_client_error_text import REDACTED
+from platform_shared.repositories import client_error_report_repo
+from tests.client_errors_stack import ClientErrorsStack, PostgresBase, PostgresReport, report_body
+from tests.postgres_test_url import postgres_test_url
+
+
+@pytest_asyncio.fixture()
+async def stack() -> AsyncIterator[ClientErrorsStack]:
+    url = postgres_test_url()
+    schema = f"client_errors_{uuid.uuid4().hex[:12]}"
+    admin = create_async_engine(url)
+    async with admin.begin() as conn:
+        await conn.execute(text(f'CREATE SCHEMA "{schema}"'))
+    engine = create_async_engine(url, connect_args={"server_settings": {"search_path": schema}})
+    built = ClientErrorsStack(engine, PostgresReport)
+    try:
+        async with engine.begin() as conn:
+            await conn.run_sync(PostgresBase.metadata.create_all)
+        yield built
+    finally:
+        await built.close()
+        async with admin.begin() as conn:
+            await conn.execute(text(f'DROP SCHEMA "{schema}" CASCADE'))
+        await admin.dispose()
+
+
+def _repeat_to(piece: str, length: int) -> str:
+    return (piece * (length // len(piece) + 1))[:length]
+
+
+@pytest.mark.anyio
+async def test_every_field_at_its_cap_still_fits_after_scrubbing(stack: ClientErrorsStack) -> None:
+    # Scrubbing makes each of these longer: "token=a" becomes "token=[redacted]",
+    # "a@b.co" becomes "***@b.co".
+    body = report_body(
+        message=_repeat_to("token=a a@b.co é ", CLIENT_ERROR_MESSAGE_MAX_LENGTH),
+        stack=_repeat_to("token=a a@b.co 字\n", CLIENT_ERROR_STACK_MAX_LENGTH),
+        screen="/" + "a" * (CLIENT_ERROR_SCREEN_MAX_LENGTH - 1),
+        app_version="1" * CLIENT_ERROR_APP_VERSION_MAX_LENGTH,
+        error_code="a" * CLIENT_ERROR_CODE_MAX_LENGTH,
+        tags={"operation": _repeat_to("a@b.co ", CLIENT_ERROR_TAG_VALUE_MAX_LENGTH)},
+    )
+
+    response = await stack.client.post(CLIENT_ERRORS_PATH, json=body)
+
+    assert response.status_code == 204, response.text
+    [kept] = await stack.reports()
+    assert kept.message.startswith(f"token={REDACTED} ***@b.co é ")
+    assert len(kept.message.encode()) <= CLIENT_ERROR_MESSAGE_MAX_LENGTH
+    assert kept.stack is not None and len(kept.stack.encode()) <= CLIENT_ERROR_STACK_MAX_LENGTH
+    assert kept.screen is not None and len(kept.screen.encode()) <= CLIENT_ERROR_SCREEN_MAX_LENGTH
+    assert "a@b.co" not in kept.message and "a@b.co" not in kept.stack
+    assert len(kept.tags["operation"].encode()) <= CLIENT_ERROR_TAG_VALUE_MAX_LENGTH
+    assert "a@b.co" not in kept.tags["operation"]
+
+
+@pytest.mark.anyio
+async def test_a_nul_and_a_lone_surrogate_are_stored(stack: ClientErrorsStack) -> None:
+    # JSON carries both as escapes; httpx would refuse to encode the surrogate itself.
+    body = json.dumps(report_body(message="before\x00after \ud800 end"))
+
+    response = await stack.client.post(CLIENT_ERRORS_PATH, content=body, headers={"Content-Type": "application/json"})
+    assert response.status_code == 204, response.text
+    [kept] = await stack.reports()
+    assert kept.message == "before�after ? end"
+
+
+@pytest.mark.anyio
+async def test_two_prunes_at_once_split_the_rows_without_waiting(stack: ClientErrorsStack) -> None:
+    now = datetime.now(timezone.utc)
+    expired = now - timedelta(days=CLIENT_ERROR_RETENTION_DAYS, hours=1)
+    await stack.add_reports([expired - timedelta(minutes=minute) for minute in range(CLIENT_ERROR_PRUNE_BATCH_SIZE * 2)])
+    cutoff = now - timedelta(days=CLIENT_ERROR_RETENTION_DAYS)
+
+    async with stack.sessions() as first, stack.sessions() as second:
+        async with first.begin():
+            first_deleted = await client_error_report_repo.delete_batch_created_before(
+                first, stack.model, cutoff, CLIENT_ERROR_PRUNE_BATCH_SIZE,
+            )
+            # The first transaction still holds its rows: the second skips them.
+            async with second.begin():
+                second_deleted = await asyncio.wait_for(
+                    client_error_report_repo.delete_batch_created_before(
+                        second, stack.model, cutoff, CLIENT_ERROR_PRUNE_BATCH_SIZE,
+                    ),
+                    timeout=5,
+                )
+
+    assert (first_deleted, second_deleted) == (CLIENT_ERROR_PRUNE_BATCH_SIZE, CLIENT_ERROR_PRUNE_BATCH_SIZE)
+    assert await stack.reports() == []
+
+
+@pytest.mark.anyio
+async def test_the_error_code_index_holds_only_reports_with_a_code(stack: ClientErrorsStack) -> None:
+    async with stack.engine.connect() as conn:
+        definition = await conn.scalar(
+            text(
+                "SELECT indexdef FROM pg_indexes "
+                "WHERE indexname = 'ix_client_error_reports_error_code_created_at' "
+                "AND schemaname = current_schema()"
+            )
+        )
+    assert definition is not None
+    assert "WHERE (error_code IS NOT NULL)" in definition

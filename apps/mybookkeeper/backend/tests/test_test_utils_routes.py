@@ -7,6 +7,7 @@ import pytest_asyncio
 from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api import client_errors
 from app.core.config import settings
 from app.models.organization.organization_member import OrgRole
 from app.models.user.user import Role, User
@@ -411,6 +412,21 @@ class TestResetAuthRateLimitsHelper:
         for limiter in self.LIMITERS:
             limiter.check(ip)
             limiter.reset()
+
+    @pytest.mark.asyncio
+    async def test_clears_the_error_report_limits(self) -> None:
+        """A rerun of the error-reporting E2E spec, from the same IP, isn't refused."""
+        ip = "203.0.113.11"
+        limits = client_errors.limits
+        limits.reset()
+        while limits.anonymous.retry_after_seconds(ip) is None:
+            limits.anonymous.check(ip)
+
+        with patch.object(settings, "allow_test_admin_promotion", True):
+            await reset_auth_rate_limits()
+
+        assert limits.anonymous.retry_after_seconds(ip) is None
+        limits.reset()
 
 
 class TestPromoteSuperuserHelper:

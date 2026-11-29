@@ -75,9 +75,10 @@ class WelcomeManual(Base):
 
     # Guest-PIN brute-force lockout — mirrors the platform account-lockout
     # primitive (``users.failed_login_count`` / ``users.locked_until``) but
-    # keyed on the MANUAL (its share token), NOT the client IP. A per-IP key
-    # is bypassable because Caddy appends a guest-supplied ``X-Forwarded-For``,
-    # so an attacker rotating that header would get a fresh budget per value.
+    # keyed on the MANUAL (its share token), NOT the client IP. Caddy sets
+    # ``X-Forwarded-For`` to the real client IP, so the header can't be spoofed,
+    # but an attacker with many IPs (a botnet, an IPv6 range) would still get a
+    # fresh budget per address; the manual's counter is one budget for all.
     # The counter is incremented ONLY on a wrong PIN and reset to 0 on any
     # successful unlock, so a guest legitimately reopening the guide (v1
     # re-prompts on every refresh) can never lock themselves out with the

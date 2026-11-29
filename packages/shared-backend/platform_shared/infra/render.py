@@ -73,6 +73,13 @@ Request body cap (optional):
                                to the app's largest legitimate body plus multipart overhead
                                when that is well under the default.
 
+Computed keys (not set in app.yaml):
+  has_client_errors            bool  True when the app has ``app/api/client_errors.py``
+                                     (``POST /errors``). The Caddyfile then caps
+                                     ``/api/errors`` bodies at ``client_errors_body_max_size``.
+  client_errors_body_max_size  str   ``CLIENT_ERROR_BODY_MAX_SIZE`` from
+                                     ``platform_shared.core.client_error_constants``.
+
 Other keys:
   workers               list   Worker definitions, each with ``name`` and ``command``,
                                and optionally ``healthcheck`` (mapping: ``test`` list +
@@ -106,6 +113,7 @@ from typing import Any
 import yaml
 from jinja2 import Environment, FileSystemLoader, StrictUndefined
 
+from platform_shared.core.client_error_constants import CLIENT_ERROR_BODY_MAX_SIZE
 from platform_shared.core.tracked_task_constants import API_STOP_GRACE_PERIOD_SECONDS
 from platform_shared.infra.worker_healthcheck import normalize_worker_healthcheck
 from platform_shared.infra.worker_stop_grace_period import validate_worker_stop_grace_period
@@ -317,6 +325,9 @@ def render_app(repo_root: Path, app_slug: str, *, write: bool) -> dict[str, tupl
     # The web image builds from a subset of the workspace, so it has to copy this.
     ctx["api_stop_grace_period"] = f"{API_STOP_GRACE_PERIOD_SECONDS}s"
     ctx["has_api_client"] = (repo_root / "apps" / app_slug / "api-client" / "package.json").is_file()
+    # Apps that mount the shared ``POST /errors`` get its own body cap at the edge.
+    ctx["has_client_errors"] = (repo_root / "apps" / app_slug / "backend" / "app" / "api" / "client_errors.py").is_file()
+    ctx["client_errors_body_max_size"] = CLIENT_ERROR_BODY_MAX_SIZE
 
     env = Environment(
         loader=FileSystemLoader(str(repo_root / "infra" / "templates")),

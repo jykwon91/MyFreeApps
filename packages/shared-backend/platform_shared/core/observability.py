@@ -19,9 +19,10 @@ optional — ``init_sentry()`` exits silently when the DSN is empty.
 import logging
 
 import sentry_sdk
-from sentry_sdk.integrations.logging import LoggingIntegration
+from sentry_sdk.integrations.logging import LoggingIntegration, ignore_logger
 from sentry_sdk.types import Event, Hint
 
+from platform_shared.core.client_error_constants import CLIENT_ERROR_LOGGER_NAME
 from platform_shared.core.sentry_database_scrubbing import (
     scrub_breadcrumb,
     scrub_event,
@@ -124,6 +125,10 @@ def init_sentry(*, dsn: str, environment: str) -> None:
         level=logging.INFO,
         event_level=logging.WARNING,
     )
+    # One line per error report a phone or website sent. The reports are
+    # stored in the app's own table; as Sentry events or breadcrumbs they would
+    # only spend the free plan's quota, and anyone can send them.
+    ignore_logger(CLIENT_ERROR_LOGGER_NAME)
 
     try:
         sentry_sdk.init(

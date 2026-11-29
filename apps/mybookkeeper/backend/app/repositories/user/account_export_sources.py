@@ -86,6 +86,7 @@ from app.models.rent.rent_reminder_send import RentReminderSend
 from app.models.rent.rent_schedule import RentSchedule
 from app.models.savings.savings_idea import SavingsIdea
 from app.models.savings.savings_research_setting import SavingsResearchSetting
+from app.models.system.client_error_report import ClientErrorReport
 from app.models.tax.cost_basis_lot import CostBasisLot
 from app.models.tax.estimated_tax_payment import EstimatedTaxPayment
 from app.models.tax.tax_advisor_generation import TaxAdvisorGeneration
@@ -136,6 +137,8 @@ ACCOUNT_EXPORT_SOURCES: Final[tuple[Source, ...]] = (
     Source(ClassificationRuleSplitProperty, Scope.CHILD, ClassificationRule, "rule_id"),
     Source(Integration, Scope.WORKSPACE),
     Source(ExtractionPrompt, Scope.USER),
+    # Errors the user's phone and browser reported while signed in (signed-out reports have no user).
+    Source(ClientErrorReport, Scope.USER),
     # Properties
     Source(Property, Scope.WORKSPACE),
     Source(ActivityPeriod, Scope.CHILD, Property, "property_id"),

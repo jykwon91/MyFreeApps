@@ -7,7 +7,7 @@ source of truth — referenced from both the SQLAlchemy model
 
 Mirrors ``app/core/inquiry_enums.py`` (Phase 2) for consistency.
 """
-from app.core.sql_in_list import sql_in_list
+from platform_shared.core.sql_in_list import sql_in_list
 
 
 # Applicant pipeline stages. ``lead`` is the entry point (set when an

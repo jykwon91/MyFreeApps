@@ -4,7 +4,7 @@ Per RENTALS_PLAN.md §4.1: status / category columns use `String(N) + CheckConst
 never `SQLAlchemy Enum`. These tuples are the single source of truth — referenced from
 both the SQLAlchemy model `CheckConstraint`s and the Alembic migration DDL.
 """
-from app.core.sql_in_list import sql_in_list
+from platform_shared.core.sql_in_list import sql_in_list
 
 
 LISTING_ROOM_TYPES: tuple[str, ...] = ("private_room", "whole_unit", "shared")

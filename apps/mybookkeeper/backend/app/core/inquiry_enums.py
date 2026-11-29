@@ -5,7 +5,7 @@ Per RENTALS_PLAN.md §4.1: status / category columns use ``String(N)`` plus a
 source of truth — referenced from both the SQLAlchemy model
 ``CheckConstraint``s and the Alembic migration DDL.
 """
-from app.core.sql_in_list import sql_in_list
+from platform_shared.core.sql_in_list import sql_in_list
 
 
 INQUIRY_SOURCES: tuple[str, ...] = ("FF", "TNH", "direct", "other", "public_form")

@@ -10,7 +10,8 @@ from app.db.base import Base
 
 
 class ClientErrorReport(ClientErrorReportMixin, Base):
-    # NULL when sent signed out. Deleting the account deletes the reports it sent.
+    # NULL when sent signed out or with a refused token. Deleting the account deletes
+    # the reports tied to it; the signed-out ones go only with retention.
     user_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=True, index=True,
     )

@@ -111,6 +111,35 @@ class TestBootSequenceOrder:
         assert order == ["sentry", "audit", "bucket", "startup", "yielded", "shutdown"]
 
     @pytest.mark.asyncio
+    async def test_client_error_prune_runs_after_the_bucket_check(
+        self, app: FastAPI, monkeypatch,
+    ) -> None:
+        """The prune needs the DB and the audit listeners up, and runs before the app's own startup."""
+        order: list[str] = []
+        monkeypatch.setattr(
+            "platform_shared.core.lifespan.register_audit_listeners",
+            lambda _config: order.append("audit"),
+        )
+
+        async def _prune() -> None:
+            order.append("prune_client_errors")
+
+        lifespan = create_app_lifespan(
+            audit_config=_AUDIT_CONFIG,
+            settings=_settings(),
+            init_sentry=lambda: order.append("sentry"),
+            bucket_init=lambda: order.append("bucket"),
+            prune_client_errors=_prune,
+            seed_admin=lambda: order.append("seed_admin"),
+            on_startup=lambda: order.append("startup"),
+        )
+
+        async with lifespan(app):
+            pass
+
+        assert order == ["sentry", "audit", "bucket", "prune_client_errors", "seed_admin", "startup"]
+
+    @pytest.mark.asyncio
     async def test_seed_admin_runs_after_audit_before_startup(
         self, app: FastAPI, monkeypatch,
     ) -> None:

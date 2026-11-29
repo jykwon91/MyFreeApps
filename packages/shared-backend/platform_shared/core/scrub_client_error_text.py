@@ -1,45 +1,136 @@
-"""Take the obvious secrets and addresses out of client-sent error text before it is kept.
+"""Take the obvious secrets and personal numbers out of client-sent error text before it is kept.
 
 An error message or stack can quote whatever the app was handling: a request URL
-with a token in its query, an ``Authorization`` header, the email typed into a form.
-This removes the shapes that are recognisable. It can't find free-form user text,
-which is why reports are kept only for ``CLIENT_ERROR_RETENTION_DAYS``.
+with a token in its query, an ``Authorization`` header, a cookie, an API key, the
+email typed into a form. This removes the shapes that are recognisable. It can't
+find free-form user text, which is why reports are kept only for
+``CLIENT_ERROR_RETENTION_DAYS``.
+
+Every pattern runs in linear time: a name or value can only start where the
+previous character can't continue it, so no input makes a pattern rescan the
+text from every position (``tests/test_scrub_client_error_text.py`` times it).
 """
 from __future__ import annotations
 
+import math
 import re
+from collections import Counter
 
 from platform_shared.core.mask_email_addresses import mask_email_addresses
 
 REDACTED = "[redacted]"
 
 # A JWT: base64url header and payload (the header always starts "eyJ"), then a signature.
-_JWT = re.compile(r"\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*")
+_JWT = re.compile(r"(?<![A-Za-z0-9_-])eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*")
 # The phone's refresh token: "<session uuid>.<secret>.<64 hex signature>".
 _REFRESH_TOKEN = re.compile(
-    r"\b[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}\.[A-Za-z0-9_-]{16,}\.[0-9a-fA-F]{64}\b"
+    r"(?<![0-9a-fA-F-])[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}\.[A-Za-z0-9_-]{16,}\.[0-9a-fA-F]{64}(?![0-9a-fA-F])"
 )
-_BEARER = re.compile(r"(?i)\b(bearer)\s+[A-Za-z0-9._~+/=-]+")
-# "token=…", "password: …", '"refresh_token":"…"'. The name and separator are kept, so
-# the text still says what was there.
+# Keys whose prefix says what they are: OpenAI and Anthropic, GitHub, Stripe,
+# webhook signing secrets, Plaid, Slack, AWS, Google.
+_KNOWN_KEY = re.compile(
+    r"(?<![A-Za-z0-9_-])(?:"
+    r"sk-[A-Za-z0-9_-]{16,}"
+    r"|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}"
+    r"|(?:sk|pk|rk)_(?:live|test)_[A-Za-z0-9]{10,}"
+    r"|whsec_[A-Za-z0-9+/=]{16,}"
+    r"|(?:access|public|link|processor)-(?:production|sandbox|development)-[A-Za-z0-9-]{8,}"
+    r"|xox[abprs]-[A-Za-z0-9-]{10,}"
+    r"|AKIA[0-9A-Z]{16}"
+    r"|AIza[0-9A-Za-z_-]{35}"
+    r")"
+)
+
+# A header or field name: words joined by "_" or "-" ("x-api-key", "csrf_token").
+# The look-behind starts a name only where a name can start, so a long run of
+# words is matched once, not once per word.
+_NAME_START = r"(?<![A-Za-z0-9_-])"
+_NAME_WORDS = r"(?:[A-Za-z0-9]+[_-])*"
+# "Authorization", "Cookie", "Set-Cookie": the whole value is secret, every
+# cookie pair and whatever follows an auth scheme, up to the end of the line.
+_LINE_SECRET = re.compile(
+    rf"(?i){_NAME_START}(?P<name>{_NAME_WORDS}(?:authorization|cookie))"
+    r"(?P<sep>\"?'?\s*[:=]\s*)"
+    r"(?P<value>\"[^\"\r\n]*\"|'[^'\r\n]*'|[^\r\n\"']+)"
+)
+# "token=…", "client_secret: …", '"refresh_token":"…"', "x-api-key=…". The name
+# and separator are kept, so the text still says what was there.
 _NAMED_SECRET = re.compile(
-    r"(?i)\b("
-    r"access_token|refresh_token|id_token|token|password|passwd|secret|api_key|apikey"
-    r"|authorization|cookie|set-cookie|session_id|sessionid"
-    # "Authorization: Bearer …" keeps its scheme; _BEARER has taken the token already.
-    r")(\"?'?\s*[:=]\s*\"?'?)(?!bearer\s)[^\s\"'&,;}]+"
+    rf"(?i){_NAME_START}(?P<name>"
+    rf"{_NAME_WORDS}(?:token|secret|key|code|state|session|pin|otp|password|passwd|signature|credentials?)"
+    r"|apikey|sessionid|sid|auth|jwt"
+    r")(?![A-Za-z0-9])"
+    r"(?P<sep>\"?'?\s*[:=]\s*)"
+    r"(?P<value>\"[^\"\r\n]*\"|'[^'\r\n]*'|\[redacted\]|[^\s\"'&,;}\]>]+)"
+)
+# The scheme in front of an Authorization value, kept so the text says which one it was.
+_SCHEME_PREFIX = re.compile(r"(?i)(bearer|basic|digest|token)\s+")
+# "Bearer eyJ…", "Basic dXNlcjpwYXNz" outside a header. The credential must look
+# like one (8+ characters with a capital, a digit or a symbol), so "the bearer of"
+# and "basic authentication" stay as they are.
+_AUTH_SCHEME = re.compile(
+    r"(?<![A-Za-z0-9])((?i:bearer|basic|digest))\s+"
+    r"(?=[A-Za-z0-9._~+/=-]*[A-Z0-9._~+/=-])[A-Za-z0-9._~+/=-]{8,}"
 )
 # Hashes, signatures and other long hex secrets.
-_LONG_HEX = re.compile(r"\b[0-9a-fA-F]{40,}\b")
+_LONG_HEX = re.compile(r"(?<![0-9a-fA-F])[0-9a-fA-F]{40,}(?![0-9a-fA-F])")
+# Long base64url runs: session ids, API keys, signed URLs. Kept when they read
+# like an identifier (see _looks_random).
+_LONG_BASE64URL = re.compile(r"(?<![A-Za-z0-9_-])[A-Za-z0-9_-]{32,}(?![A-Za-z0-9_-])")
+# Random text has at least this many bits of entropy per character; English
+# and code identifiers fall well below it.
+_RANDOM_ENTROPY_BITS = 3.5
+# "jane%40example.com", as it appears in a URL.
+_PERCENT_ENCODED_EMAIL = re.compile(
+    r"(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]+%40([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+)", re.IGNORECASE
+)
+# A US Social Security number or employer identification number.
+_SSN = re.compile(r"(?<![0-9-])\d{3}-\d{2}-\d{4}(?![0-9-])")
+_EIN = re.compile(r"(?<![0-9-])\d{2}-\d{7}(?![0-9-])")
+
+
+def _entropy_bits(text: str) -> float:
+    counts = Counter(text)
+    return -sum(count / len(text) * math.log2(count / len(text)) for count in counts.values())
+
+
+def _looks_random(run: str) -> bool:
+    has_classes = any(c.isdigit() for c in run) and any(c.isupper() for c in run) and any(c.islower() for c in run)
+    return has_classes and _entropy_bits(run) >= _RANDOM_ENTROPY_BITS
+
+
+def _quoted(value: str) -> tuple[str, str]:
+    """The quote around ``value`` (or "") and what is inside it."""
+    if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
+        return value[0], value[1:-1]
+    return "", value
+
+
+def _keep_name(match: re.Match[str]) -> str:
+    quote, _ = _quoted(match.group("value"))
+    return f"{match.group('name')}{match.group('sep')}{quote}{REDACTED}{quote}"
+
+
+def _keep_name_and_scheme(match: re.Match[str]) -> str:
+    quote, inner = _quoted(match.group("value"))
+    scheme = _SCHEME_PREFIX.match(inner)
+    kept = f"{scheme.group(1)} " if scheme else ""
+    return f"{match.group('name')}{match.group('sep')}{quote}{kept}{REDACTED}{quote}"
 
 
 def scrub_client_error_text(text: str) -> str:
-    """``text`` with emails cut to their domain and tokens replaced by ``[redacted]``. Idempotent."""
+    """``text`` with emails cut to their domain, secrets and SSN/EIN shapes replaced by ``[redacted]``. Idempotent."""
     scrubbed = _JWT.sub(REDACTED, text)
     scrubbed = _REFRESH_TOKEN.sub(REDACTED, scrubbed)
-    scrubbed = _BEARER.sub(lambda match: f"{match.group(1)} {REDACTED}", scrubbed)
-    scrubbed = _NAMED_SECRET.sub(lambda match: f"{match.group(1)}{match.group(2)}{REDACTED}", scrubbed)
+    scrubbed = _KNOWN_KEY.sub(REDACTED, scrubbed)
+    scrubbed = _LINE_SECRET.sub(_keep_name_and_scheme, scrubbed)
+    scrubbed = _NAMED_SECRET.sub(_keep_name, scrubbed)
+    scrubbed = _AUTH_SCHEME.sub(lambda match: f"{match.group(1)} {REDACTED}", scrubbed)
     scrubbed = _LONG_HEX.sub(REDACTED, scrubbed)
+    scrubbed = _LONG_BASE64URL.sub(lambda match: REDACTED if _looks_random(match.group(0)) else match.group(0), scrubbed)
+    scrubbed = _SSN.sub(REDACTED, scrubbed)
+    scrubbed = _EIN.sub(REDACTED, scrubbed)
+    scrubbed = _PERCENT_ENCODED_EMAIL.sub(lambda match: f"***%40{match.group(1)}", scrubbed)
     return mask_email_addresses(scrubbed)
 
 

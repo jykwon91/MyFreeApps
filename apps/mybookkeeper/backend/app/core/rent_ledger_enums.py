@@ -7,7 +7,7 @@ source of truth — referenced from both the SQLAlchemy model
 
 Mirrors ``app/core/applicant_enums.py`` for consistency.
 """
-from app.core.sql_in_list import sql_in_list
+from platform_shared.core.sql_in_list import sql_in_list
 
 
 # How often a rent obligation recurs. This is the *obligation* cadence and is

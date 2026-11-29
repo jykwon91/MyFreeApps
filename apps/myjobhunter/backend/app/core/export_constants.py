@@ -12,6 +12,8 @@ model column is neither exported by its mapper nor listed here.
 """
 from typing import Final
 
+from platform_shared.core.client_error_constants import CLIENT_ERROR_EXPORT_EXCLUDED_COLUMNS
+
 EXPORTED_TABLE_SECTIONS: Final[dict[str, str]] = {
     "users": "user",
     "profiles": "profiles",
@@ -35,6 +37,7 @@ EXPORTED_TABLE_SECTIONS: Final[dict[str, str]] = {
     "discovered_jobs": "discovered_jobs",
     "resume_refinement_sessions": "resume_refinement_sessions",
     "resume_refinement_turns": "resume_refinement_turns",
+    "client_error_reports": "client_error_reports",
 }
 
 EXPORT_EXCLUDED_TABLES: Final[dict[str, str]] = {
@@ -42,13 +45,13 @@ EXPORT_EXCLUDED_TABLES: Final[dict[str, str]] = {
     "platform_invites": "Admin-issued invitation records keyed by recipient email and token hash, not user-owned data.",
     "auth_events": "Security audit trail written by the platform; not user content (no FK to users by design).",
     "audit_logs": "Security audit trail written by the platform; not user content.",
-    "client_error_reports": "Crash and error diagnostics the app sends on its own, not user content; deleted after 30 days and with the account.",
 }
 
 _OWNER_FK = "Owner foreign key; the export is already scoped to this one user."
 _EMBEDDING = "Derived vector embedding (or its bookkeeping); regenerable, not user-authored."
 
 EXPORT_EXCLUDED_COLUMNS: Final[dict[str, dict[str, str]]] = {
+    "client_error_reports": dict(CLIENT_ERROR_EXPORT_EXCLUDED_COLUMNS),
     "users": {
         "hashed_password": "Credential hash; a secret.",
         "totp_secret": "Encrypted 2FA secret; a credential.",

@@ -7,7 +7,7 @@ and mirrored as TypeScript unions in ``api-client/src/types/rent/``.
 from typing import get_args
 
 from app.core.rent_reminder_channel import RentReminderChannel
-from app.core.sql_in_list import sql_in_list
+from platform_shared.core.sql_in_list import sql_in_list
 
 
 # How often the tenant is reminded. Independent of the schedule's *obligation*

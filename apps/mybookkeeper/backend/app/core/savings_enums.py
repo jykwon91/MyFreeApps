@@ -8,7 +8,7 @@ models' checks, the migration, the research reply's JSON schema and the API.
 are mirrored in ``api-client/src/constants/savings.ts``: a value added here
 MUST be added there in the same PR.
 """
-from app.core.sql_in_list import sql_in_list
+from platform_shared.core.sql_in_list import sql_in_list
 
 CATEGORY_CREDIT_CARD = "credit_card"
 CATEGORY_BANK_BONUS = "bank_bonus"

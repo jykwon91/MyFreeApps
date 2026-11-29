@@ -1986,7 +1986,11 @@
         "backend/app/api/client_errors.py",
         "frontend/src/shared/lib/report-frontend-error.ts",
         "frontend/src/shared/lib/frontend-error-constants.ts",
-        "frontend/src/shared/types/system/frontend-error-report.ts",
+        "frontend/src/shared/types/system/frontend-error-input.ts",
+        "frontend/src/shared/components/ReportedRoutes.tsx",
+        "backend/app/repositories/system/client_error_report_lookup_repo.py",
+        "backend/app/test_helpers/client_error_seed.py",
+        "backend/app/mappers/export/system_export_mappers.py",
         "backend/app/core/system_event_enums.py",
         "backend/app/services/system/event_service.py",
         "frontend/src/shared/components/ErrorBoundary.tsx",
@@ -1994,6 +1998,9 @@
       ],
       "backend_tests": [
         "test_client_errors_wiring.py",
+        "test_client_errors_auth.py",
+        "test_client_error_seed_routes.py",
+        "test_data_export.py",
         "test_health_dashboard.py",
         "test_sql_in_list.py",
         "test_system_event_types.py",
@@ -2002,7 +2009,10 @@
       ],
       "frontend_tests": [
         "reportFrontendError.test.ts",
-        "errorBoundaryAnnouncesCrash.test.tsx"
+        "ReportedRoutes.test.tsx",
+        "errorBoundaryReportsCrash.test.tsx",
+        "errorBoundaryAnnouncesCrash.test.tsx",
+        "PrivacyPolicy.test.tsx"
       ],
       "e2e_specs": [
         "client-error-reporting.spec.ts",
@@ -3110,7 +3120,6 @@
     "backend/app/core/context.py",
     "backend/app/core/permissions.py",
     "backend/app/core/security.py",
-    "backend/app/core/sql_in_list.py",
     "backend/app/models/user/",
     "backend/app/main.py",
     "backend/tests/conftest.py",

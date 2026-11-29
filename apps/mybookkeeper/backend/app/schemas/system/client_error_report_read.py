@@ -1,4 +1,4 @@
-"""A stored client error report, as read back."""
+"""A stored client error report, as the E2E helpers read it back (`app/test_helpers/client_error_seed.py`)."""
 from __future__ import annotations
 
 import uuid

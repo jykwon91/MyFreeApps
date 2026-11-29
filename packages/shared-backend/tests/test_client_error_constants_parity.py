@@ -1,6 +1,6 @@
-"""The phone's error reporter cuts reports to the limits ``POST /errors`` enforces.
+"""The phone's and the website's error reporters cut reports to the limits ``POST /errors`` enforces.
 
-``packages/shared-mobile/src/constants/errorReporting.ts`` repeats them; a cap that
+``packages/shared-core/src/constants/clientErrors.ts`` repeats them; a cap that
 drifted would have the server refuse every report over it.
 """
 from __future__ import annotations
@@ -12,7 +12,9 @@ import pytest
 
 from platform_shared.core import client_error_constants as server
 
-_TS = Path(__file__).resolve().parents[2] / "shared-mobile" / "src" / "constants" / "errorReporting.ts"
+_PACKAGES = Path(__file__).resolve().parents[2]
+_TS = _PACKAGES / "shared-core" / "src" / "constants" / "clientErrors.ts"
+_MOBILE_TS = _PACKAGES / "shared-mobile" / "src" / "constants" / "errorReporting.ts"
 
 
 def _ts() -> str:
@@ -34,7 +36,12 @@ def _ts_strings(name: str) -> tuple[str, ...]:
 def _ts_regex(name: str) -> str:
     match = re.search(rf"export const {name} = /(.+)/;", _ts())
     assert match, f"{name} not found in {_TS}"
-    return match.group(1)
+    return _unescaped(match.group(1))
+
+
+def _unescaped(pattern: str) -> str:
+    """A JavaScript literal escapes its slashes, and Pydantic's engine a "[" in a class; neither changes what matches."""
+    return pattern.replace("\\/", "/").replace("\\[", "[")
 
 
 @pytest.mark.parametrize(
@@ -52,9 +59,11 @@ def test_caps_match(name: str) -> None:
     assert _ts_number(name) == getattr(server, name)
 
 
-@pytest.mark.parametrize("name", ["CLIENT_ERROR_CODE_PATTERN", "CLIENT_ERROR_APP_VERSION_PATTERN"])
+@pytest.mark.parametrize(
+    "name", ["CLIENT_ERROR_CODE_PATTERN", "CLIENT_ERROR_APP_VERSION_PATTERN", "CLIENT_ERROR_SCREEN_PATTERN"],
+)
 def test_patterns_match(name: str) -> None:
-    assert _ts_regex(name) == getattr(server, name)
+    assert _ts_regex(name) == _unescaped(getattr(server, name))
 
 
 def test_tag_keys_match() -> None:
@@ -68,6 +77,12 @@ def test_enums_match(name: str) -> None:
 
 def test_kept_reports_are_dropped_before_the_server_would_delete_them() -> None:
     """A fatal report kept on the phone past retention would be pruned on the next write anyway."""
-    match = re.search(r"export const PENDING_ERROR_REPORT_MAX_AGE_MS = (\d+) \* 24 \* 60 \* 60 \* 1000;", _ts())
+    mobile = _MOBILE_TS.read_text(encoding="utf-8")
+    match = re.search(r"export const PENDING_ERROR_REPORT_MAX_AGE_MS = (\d+) \* 24 \* 60 \* 60 \* 1000;", mobile)
     assert match
     assert int(match.group(1)) <= server.CLIENT_ERROR_RETENTION_DAYS
+
+
+def test_the_mobile_constants_dont_repeat_the_shared_ones() -> None:
+    """One copy of the server's shape, in @platform/core, for both reporters."""
+    assert "CLIENT_ERROR_" not in _MOBILE_TS.read_text(encoding="utf-8")

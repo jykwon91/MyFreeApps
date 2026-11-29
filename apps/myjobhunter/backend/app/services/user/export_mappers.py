@@ -14,6 +14,7 @@ from collections.abc import Callable
 from datetime import date, datetime
 
 from platform_shared.core.user_export import user_to_export_dict as shared_user_to_export_dict
+from platform_shared.mappers.client_error_report_mapper import client_error_report_to_export_dict
 
 from app.models.application.application import Application
 from app.models.application.application_contact import ApplicationContact
@@ -472,4 +473,5 @@ EXPORT_MAPPERS: dict[str, Callable[..., dict]] = {
     "discovered_jobs": discovered_job_to_export_dict,
     "resume_refinement_sessions": refinement_session_to_export_dict,
     "resume_refinement_turns": refinement_turn_to_export_dict,
+    "client_error_reports": client_error_report_to_export_dict,
 }

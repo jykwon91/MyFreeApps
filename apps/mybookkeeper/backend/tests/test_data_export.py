@@ -24,6 +24,7 @@ from app.models.documents.document import Document
 from app.models.organization.organization import Organization
 from app.models.organization.organization_member import OrganizationMember, OrgRole
 from app.models.properties.property import Property
+from app.models.system.client_error_report import ClientErrorReport
 from app.models.transactions.transaction import Transaction
 from app.models.user.user import User
 
@@ -321,3 +322,48 @@ async def test_unauthenticated_export_blocked() -> None:
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         response = await client.get("/users/me/export")
     assert response.status_code == 401
+
+
+# ---------------------------------------------------------------------------
+# Error reports the user's phone and browser sent
+# ---------------------------------------------------------------------------
+
+def _make_report(user_id: uuid.UUID | None, message: str) -> ClientErrorReport:
+    return ClientErrorReport(
+        id=uuid.uuid4(),
+        user_id=user_id,
+        platform="ios",
+        kind="handled",
+        message=message,
+        stack="at app.bundle:1:2",
+        screen="/documents/[id]",
+        error_code="upload_failed",
+        tags={"device": "Pixel 9"},
+    )
+
+
+@pytest.mark.anyio
+async def test_export_holds_the_users_own_error_reports_without_their_stack(db: AsyncSession) -> None:
+    user = _make_user()
+    other = _make_user(email="someone-else@example.com")
+    db.add_all([user, other])
+    org = _make_org(user.id)
+    db.add(org)
+    await db.flush()
+    db.add(OrganizationMember(organization_id=org.id, user_id=user.id, org_role="owner"))
+    db.add_all([
+        _make_report(user.id, "mine"),
+        _make_report(other.id, "theirs"),
+        _make_report(None, "signed out"),
+    ])
+    await db.commit()
+
+    data = await _export_as(db, user, _make_context(user, org))
+
+    [report] = data["client_error_reports"]
+    assert report["message"] == "mine"
+    assert report["user_id"] == str(user.id)
+    assert report["screen"] == "/documents/[id]"
+    assert report["error_code"] == "upload_failed"
+    assert report["tags"] == {"device": "Pixel 9"}
+    assert "stack" not in report

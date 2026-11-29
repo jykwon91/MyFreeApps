@@ -35,6 +35,7 @@ from app.models.resume_refinement.turn import ResumeRefinementTurn
 from app.models.profile.profile import Profile
 from app.models.profile.skill import Skill
 from app.models.system.auth_event import AuthEvent
+from app.models.system.client_error_report import ClientErrorReport
 from app.models.user.user import User
 
 
@@ -67,6 +68,7 @@ EXPECTED_TOP_LEVEL_KEYS: list[str] = [
     "discovered_jobs",
     "resume_refinement_sessions",
     "resume_refinement_turns",
+    "client_error_reports",
 ]
 
 
@@ -499,3 +501,44 @@ async def test_export_includes_previously_dropped_application_and_event_fields(d
 
     assert data["companies"][0]["external_ref"] == "co-ref"
     assert data["companies"][0]["external_source"] == "crunchbase"
+
+
+# ---------------------------------------------------------------------------
+# Error reports the user's phone and browser sent
+# ---------------------------------------------------------------------------
+
+
+def _make_report(user_id: uuid.UUID | None, message: str) -> ClientErrorReport:
+    return ClientErrorReport(
+        id=uuid.uuid4(),
+        user_id=user_id,
+        platform="android",
+        kind="handled",
+        message=message,
+        stack="at app.bundle:1:2",
+        screen="/applications/[id]",
+        error_code="upload_failed",
+        tags={"device": "Pixel 9"},
+    )
+
+
+@pytest.mark.asyncio
+async def test_export_holds_the_users_own_error_reports_without_their_stack(db: AsyncSession) -> None:
+    owner, other = _make_user(), _make_user()
+    db.add_all([owner, other])
+    await db.flush()
+    db.add_all([_make_report(owner.id, "mine"), _make_report(other.id, "theirs"), _make_report(None, "signed out")])
+    await db.flush()
+
+    _override_deps(owner, db)
+    try:
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+            response = await client.get("/users/me/export")
+    finally:
+        app.dependency_overrides.clear()
+
+    [report] = response.json()["client_error_reports"]
+    assert report["message"] == "mine"
+    assert report["user_id"] == str(owner.id)
+    assert report["screen"] == "/applications/[id]"
+    assert "stack" not in report

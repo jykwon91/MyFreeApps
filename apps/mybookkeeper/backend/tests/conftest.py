@@ -34,6 +34,7 @@ os.environ.setdefault("MINIO_SECRET_KEY", "test-secret-key")
 os.environ.setdefault("MINIO_BUCKET", "test-bucket")
 os.environ.setdefault("MINIO_PUBLIC_ENDPOINT", "test-minio:9000")
 import pytest_asyncio
+from platform_shared.services import client_error_report_service
 from platform_shared.testing.audit_erasure import audit_listener_attached
 from platform_shared.testing.factories import install_fast_password_helper, make_user_fixture
 from platform_shared.testing.sqlite_metadata import patch_metadata_for_sqlite
@@ -59,6 +60,22 @@ pytest_plugins = ["tests.receipt_seed", "tests.reply_seed"]
 @pytest.fixture(scope="session")
 def anyio_backend() -> str:
     return "asyncio"
+
+
+@pytest.fixture(autouse=True)
+def _skip_the_startup_error_prune(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Make the app's startup prune of expired error reports a no-op.
+
+    The app's own engine here is an empty in-memory SQLite with no tables, and
+    every ``TestClient(app)`` runs the startup. The prune is tested on real
+    tables in packages/shared-backend (test_client_errors_router.py,
+    test_client_errors_postgres.py).
+    """
+
+    async def _nothing_to_prune(**_kwargs: object) -> int:
+        return 0
+
+    monkeypatch.setattr(client_error_report_service, "prune_expired_client_errors", _nothing_to_prune)
 
 
 @pytest.fixture(autouse=True)

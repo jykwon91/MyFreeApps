@@ -63,6 +63,13 @@ class TestEscapeLogControls:
     def test_unicode_line_and_paragraph_separators_are_escaped(self) -> None:
         assert escape_log_controls("a\u2028b\u2029c") == "a\\u2028b\\u2029c"
 
+    def test_bidi_controls_are_escaped(self) -> None:
+        # An override shows "user=evil\u202enimda" as "user=eviladmin" in a terminal.
+        bidi = "\u061c\u200e\u200f\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069"
+        escaped = escape_log_controls(f"a{bidi}b")
+        assert escaped == "a" + "".join(f"\\u{ord(c):04x}" for c in bidi) + "b"
+        assert escape_log_controls(escaped) == escaped
+
     def test_nothing_left_splits_a_line(self) -> None:
         every_code_point = "".join(chr(c) for c in range(0x3000))
         assert len(escape_log_controls(every_code_point).splitlines()) == 1

@@ -9,19 +9,21 @@ the app's own user table (the ``RefreshSessionMixin`` shape)::
             nullable=True, index=True,
         )
 
-``user_id`` is NULL for reports sent signed out (sign-up, forgot password).
-It cascades: a report can quote what the user was doing, so deleting the
-account deletes their reports with it.
+``user_id`` is NULL for reports sent signed out (sign-up, forgot password),
+and for reports sent signed in whose token had expired or was refused. When it
+is set it cascades: a report can quote what the user was doing, so deleting the
+account deletes the reports tied to it. Reports kept as signed out can't be
+tied to anyone, and are deleted only by retention.
 
 Rows are written once and never changed, so there is no ``updated_at``
 (the ``auth_events`` shape). Rows older than ``CLIENT_ERROR_RETENTION_DAYS``
-are deleted as new reports arrive.
+are deleted a batch at a time as new reports arrive, and at startup.
 """
 from __future__ import annotations
 
 import uuid
 from datetime import datetime, timezone
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import CheckConstraint, DateTime, Index, String, Text, func, text
 from sqlalchemy.dialects.postgresql import JSONB, UUID
@@ -37,6 +39,7 @@ from platform_shared.core.client_error_constants import (
     CLIENT_ERROR_PLATFORMS,
     CLIENT_ERROR_SCREEN_MAX_LENGTH,
 )
+from platform_shared.core.sql_in_list import sql_in_list
 
 CLIENT_ERROR_REPORTS_TABLE = "client_error_reports"
 
@@ -45,12 +48,12 @@ def _now() -> datetime:
     return datetime.now(timezone.utc)
 
 
-def _sql_in_list(values: tuple[str, ...]) -> str:
-    return ", ".join(f"'{value}'" for value in values)
-
-
 class ClientErrorReportMixin:
     __tablename__ = CLIENT_ERROR_REPORTS_TABLE
+
+    if TYPE_CHECKING:
+        # Declared by each app's model, whose foreign key names its user table.
+        user_id: Mapped[uuid.UUID | None]
 
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
@@ -67,7 +70,7 @@ class ClientErrorReportMixin:
         JSONB, nullable=False, default=dict, server_default=text("'{}'"),
     )
     message: Mapped[str] = mapped_column(String(CLIENT_ERROR_MESSAGE_MAX_LENGTH), nullable=False)
-    # Capped at CLIENT_ERROR_STACK_MAX_LENGTH by the request schema.
+    # Cut to CLIENT_ERROR_STACK_MAX_LENGTH bytes before it is stored.
     stack: Mapped[str | None] = mapped_column(Text, nullable=True)
     # The phone's clock when it happened. A fatal error is sent on the next
     # launch, so this can be long before created_at. Untrusted: phones' clocks
@@ -82,17 +85,22 @@ class ClientErrorReportMixin:
         table = CLIENT_ERROR_REPORTS_TABLE
         return (
             CheckConstraint(
-                f"platform IN ({_sql_in_list(CLIENT_ERROR_PLATFORMS)})",
+                f"platform IN {sql_in_list(CLIENT_ERROR_PLATFORMS)}",
                 name=f"ck_{table}_platform",
             ),
             CheckConstraint(
-                f"kind IN ({_sql_in_list(CLIENT_ERROR_KINDS)})",
+                f"kind IN {sql_in_list(CLIENT_ERROR_KINDS)}",
                 name=f"ck_{table}_kind",
             ),
             # Recent errors, and the retention delete.
             Index(f"ix_{table}_created_at", "created_at"),
-            # Errors with one code, newest first.
-            Index(f"ix_{table}_error_code_created_at", "error_code", "created_at"),
+            # Errors with one code, newest first. Most reports have no code.
+            Index(
+                f"ix_{table}_error_code_created_at",
+                "error_code",
+                "created_at",
+                postgresql_where=text("error_code IS NOT NULL"),
+            ),
         )
 
 

@@ -6,7 +6,7 @@ The single source of truth for the model's CheckConstraint. A type written by
 ``tests/test_system_event_types.py`` fails when code writes a type not listed.
 Adding a type also needs a migration that widens ``ck_system_events_event_type``.
 """
-from app.core.sql_in_list import sql_in_list
+from platform_shared.core.sql_in_list import sql_in_list
 
 SYSTEM_EVENT_TYPES: tuple[str, ...] = (
     "rate_limited",

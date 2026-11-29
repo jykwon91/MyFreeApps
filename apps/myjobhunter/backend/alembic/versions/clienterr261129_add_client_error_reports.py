@@ -5,10 +5,12 @@ Revises: auditactorix261123
 Create Date: 2026-11-29
 
 One row per error a phone or the website reported (platform_shared's
-``POST /errors``). ``user_id`` is NULL for reports sent signed out and
-cascades from users, so deleting an account deletes its reports. Rows older
-than 30 days are deleted as new reports arrive. Purely additive: the table
-starts empty, and nothing existing changes.
+``POST /errors``). ``user_id`` is NULL for reports sent signed out, or
+signed in with a token the server refused; when set it cascades from users,
+so deleting an account deletes the reports tied to it. Reports kept as signed
+out are deleted only by retention: rows older than 30 days are deleted a
+batch at a time as new reports arrive, and at startup. Purely additive: the
+table starts empty, and nothing existing changes.
 """
 from collections.abc import Sequence
 
@@ -23,6 +25,9 @@ depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:
+    if op.get_bind().dialect.name == "postgresql":
+        # The users foreign key takes a lock on users; give up rather than queue behind a long transaction.
+        op.execute("SET LOCAL lock_timeout = '5s'")
     op.create_table(
         "client_error_reports",
         sa.Column(
@@ -62,10 +67,13 @@ def upgrade() -> None:
         "ix_client_error_reports_error_code_created_at",
         "client_error_reports",
         ["error_code", "created_at"],
+        postgresql_where=sa.text("error_code IS NOT NULL"),
     )
 
 
 def downgrade() -> None:
+    if op.get_bind().dialect.name == "postgresql":
+        op.execute("SET LOCAL lock_timeout = '5s'")
     op.drop_index("ix_client_error_reports_error_code_created_at", table_name="client_error_reports")
     op.drop_index("ix_client_error_reports_created_at", table_name="client_error_reports")
     op.drop_index("ix_client_error_reports_user_id", table_name="client_error_reports")

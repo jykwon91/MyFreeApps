@@ -3,6 +3,7 @@
 from fastapi import APIRouter, Body, Depends, HTTPException
 from pydantic import EmailStr
 
+from app.api import client_errors
 from app.core.auth import current_active_user
 from app.core.config import settings
 from app.core.rate_limit import login_limiter, password_reset_limiter, register_limiter, totp_limiter
@@ -69,11 +70,13 @@ async def force_verify_email(email: EmailStr = Body(..., embed=True)) -> None:
 
 @router.post("/test/reset-auth-rate-limits", status_code=204)
 async def reset_auth_rate_limits() -> None:
-    """Clear the per-IP sign-in, sign-up and password-reset limits.
+    """Clear the per-IP sign-in, sign-up and password-reset limits, and the error-report limits.
 
     Every E2E request comes from one IP, so without this a spec that signs in
-    a few times uses up the allowance of the specs that follow it.
+    a few times uses up the allowance of the specs that follow it, and a rerun
+    of the error-reporting spec is refused with a 429.
     """
     _require_test_mode()
     for limiter in (login_limiter, totp_limiter, register_limiter, password_reset_limiter):
         limiter.reset()
+    client_errors.limits.reset()

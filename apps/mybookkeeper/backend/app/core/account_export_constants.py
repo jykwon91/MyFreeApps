@@ -10,6 +10,8 @@ here, so new data cannot silently miss the export (or leak into it).
 """
 from typing import Final
 
+from platform_shared.core.client_error_constants import CLIENT_ERROR_EXPORT_EXCLUDED_COLUMNS
+
 EXPORT_USER_SECTION: Final = "user"
 
 _SYNC_BOOKKEEPING = (
@@ -21,10 +23,6 @@ EXPORT_EXCLUDED_TABLES: Final[dict[str, str]] = {
     "refresh_sessions": "Login-session credentials (secret hashes); a secret with no value to the user.",
     "auth_events": "Security audit trail written by the platform, not user content.",
     "audit_logs": "Security audit trail written by the platform, not user content.",
-    "client_error_reports": (
-        "Crash and error diagnostics the app sends on its own, not user content; "
-        "deleted after 30 days and with the account."
-    ),
     "organization_invites": (
         "Pending invitation tokens addressed to other people; membership administration, "
         "not the user's data. The user's own membership is exported."
@@ -57,6 +55,7 @@ _STORAGE_KEY = (
 )
 
 EXPORT_EXCLUDED_COLUMNS: Final[dict[str, dict[str, str]]] = {
+    "client_error_reports": dict(CLIENT_ERROR_EXPORT_EXCLUDED_COLUMNS),
     "users": {
         "hashed_password": "Credential hash; a secret.",
         "totp_secret": "Encrypted 2FA secret; a credential.",

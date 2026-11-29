@@ -38,6 +38,12 @@
     request_body {
         max_size 16MB
     }
+    # Error reports (`POST /api/errors`) are small and accepted signed out, so
+    # this cap is far below the general one. Matched before `uri strip_prefix`
+    # runs: Caddy orders `request_body` ahead of `uri`.
+    request_body /api/errors {
+        max_size 64KB
+    }
     # Compress text responses (JSON, HTML, JS, CSS) with zstd or gzip. Caddy
     # skips already-encoded responses and responses smaller than its minimum
     # (512 B by default), so this is safe to apply globally. ETag note:

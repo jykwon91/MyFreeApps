@@ -139,3 +139,45 @@ class TestDropKnownNoise:
         # ``googleapi`` is not on the allowlist; only ``googleapiclient`` is.
         event = {"logger": "googleapi"}
         assert _drop_known_noise(event, {}) is event
+
+
+class TestClientErrorReportsStayOutOfSentry:
+    """Each stored error report logs one line. As a Sentry event it would spend the free plan's quota."""
+
+    def test_the_client_error_logger_never_reaches_sentry(self) -> None:
+        import logging
+
+        import sentry_sdk
+        from sentry_sdk.envelope import Envelope
+        from sentry_sdk.transport import Transport
+
+        from platform_shared.core.client_error_constants import CLIENT_ERROR_LOGGER_NAME
+
+        sent: list[Envelope] = []
+
+        class _Capture(Transport):
+            def capture_envelope(self, envelope: Envelope) -> None:
+                sent.append(envelope)
+
+        real_init = sentry_sdk.init
+
+        def _init_with_capture(**kwargs: object) -> object:
+            return real_init(**kwargs, transport=_Capture)
+
+        with patch("platform_shared.core.observability.sentry_sdk.init", _init_with_capture):
+            init_sentry(dsn="https://abc@o123.ingest.sentry.io/456", environment="test")
+        try:
+            logging.getLogger(CLIENT_ERROR_LOGGER_NAME).error("Client error report id=1")
+            logging.getLogger("platform_shared.some_other_module").error("A real problem")
+            sentry_sdk.flush()
+        finally:
+            sentry_sdk.get_client().close()
+            real_init(dsn=None)
+
+        messages = [
+            (item.payload.json or {}).get("logentry", {}).get("message")
+            for envelope in sent
+            for item in envelope.items
+            if item.type == "event"
+        ]
+        assert messages == ["A real problem"]

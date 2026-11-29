@@ -10,7 +10,7 @@ model ``CheckConstraint``s and the Alembic migration DDL.
 list in ``api-client/src/constants/insurancePremiumFrequencies.ts``) — a value
 added here MUST be added there in the same PR.
 """
-from app.core.sql_in_list import sql_in_list
+from platform_shared.core.sql_in_list import sql_in_list
 
 
 # File kinds for insurance policy attachments.

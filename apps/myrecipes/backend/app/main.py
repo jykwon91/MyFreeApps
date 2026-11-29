@@ -62,6 +62,7 @@ install_crlf_safe_logging()
 lifespan = create_app_lifespan(
     settings=settings,
     audit_config=AUDIT_CONFIG,
+    prune_client_errors=client_errors.prune_on_startup,
     init_sentry=init_sentry,
     bucket_init=ensure_bucket,
     # Boot-seeded platform admin (SEED_ADMIN_EMAIL + SEED_ADMIN_PASSWORD_HASH).

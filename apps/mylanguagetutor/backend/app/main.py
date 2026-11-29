@@ -73,6 +73,7 @@ def _check_tutor_configured() -> None:
 lifespan = create_app_lifespan(
     settings=settings,
     audit_config=AUDIT_CONFIG,
+    prune_client_errors=client_errors.prune_on_startup,
     bucket_init=ensure_bucket,
     # Boot-seeded platform admin (SEED_ADMIN_EMAIL + SEED_ADMIN_PASSWORD_HASH).
     # required=True: production refuses to boot while the vars are blank —
