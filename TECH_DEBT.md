@@ -67,6 +67,52 @@ not a drive-by during a verification task).
 
 ---
 
+## MEDIUM — The scaffold backend has none of the phone's routes
+
+**Logged:** 2026-11-29
+**Scope:** `infra/templates/scaffold/backend` + `platform_shared.infra.new_mobile`
+**Effort:** Medium
+
+### Problem
+
+`new_mobile` gives an app a phone whose store installs the shared error reporter
+(`installErrorReporting`, posting to `POST /errors`), but the scaffold backend mounts
+neither `mobile_auth` nor `client_errors`, and has no `ClientErrorReport` model or
+migration. Every phone app so far had both wired in by hand, copying MyBookkeeper. A
+newly scaffolded phone can't sign in, and its error reports get a 404 (dropped, never
+retried) until someone does the same. `TestClientErrorReportingIsShared` and the
+phone sign-in checks in `test_app_conformance.py` then catch the missing wiring, but
+only once the app has `mobile: true`.
+
+### Recommendation
+
+Add `app/api/mobile_auth.py`, `app/api/client_errors.py`, the
+`app/models/system/client_error_report.py` model and both tables' migration to the
+scaffold backend, so `new_app` plus `new_mobile` gives a working phone with nothing
+copied by hand.
+
+---
+
+## LOW — Stored client error reports can only be read with psql or the API log
+
+**Logged:** 2026-11-29
+**Scope:** `packages/shared-backend` (`client_error_reports`), every app with a phone
+**Effort:** Small
+
+### Problem
+
+Phone and website errors are kept for 30 days in each app's `client_error_reports` and
+logged at WARNING, but there's no admin endpoint or page to list them. Looking into a
+report means `docker compose logs api` or psql on the VPS.
+
+### Recommendation
+
+A shared admin-only `GET /admin/client-errors?code=&platform=&since=` (reading
+`ix_client_error_reports_error_code_created_at`), returning `ClientErrorReportRead`,
+plus a small admin page in each app.
+
+---
+
 ## LOW — Theme bootstrap script is copy-pasted per app, not rendered
 
 **Logged:** 2026-10-01
