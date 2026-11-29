@@ -8,7 +8,8 @@ plain string, so they are removed explicitly by
 
 build_export: assembles the full per-user data export -- profile metadata, the
 tutor profile (onboarding language + level), plus every tutor session and
-its turns (decrypted transcript text; the export is the user's own data).
+its turns (decrypted transcript text; the export is the user's own data),
+and the error reports sent while signed in, without their stacks.
 Transcript text is never logged.
 """
 import uuid
@@ -19,9 +20,12 @@ from typing import Any
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from platform_shared.core.user_export import user_to_export_dict
+from platform_shared.mappers.client_error_report_mapper import client_error_report_to_export_dict
+from platform_shared.repositories import client_error_report_repo
 
 from app.models.tutor.tutor_profile import TutorProfile
 from app.models.tutor.tutor_turn import TutorTurn
+from app.models.system.client_error_report import ClientErrorReport
 from app.models.user.user import User
 from app.repositories.tutor import (
     tutor_profile_repository,
@@ -44,6 +48,7 @@ async def build_export(db: AsyncSession, user: User) -> dict[str, Any]:
     sessions = await tutor_session_repository.list_all_by_user(db, user.id)
     turns = await tutor_turn_repository.list_all_by_user(db, user.id)
     profile = await tutor_profile_repository.get(db, user.id)
+    client_error_reports = await client_error_report_repo.list_for_user(db, ClientErrorReport, user.id)
     turns_by_session: dict[uuid.UUID, list[TutorTurn]] = defaultdict(list)
     for turn in turns:
         turns_by_session[turn.session_id].append(turn)
@@ -58,4 +63,6 @@ async def build_export(db: AsyncSession, user: User) -> dict[str, Any]:
             )
             for session in sessions
         ],
+        # The errors the user's phone and browser reported while signed in; their stacks are left out.
+        "client_error_reports": [client_error_report_to_export_dict(r) for r in client_error_reports],
     }

@@ -1,5 +1,6 @@
 from app.models.user.user import User, Role  # noqa: F401
 from app.models.user.refresh_session import RefreshSession  # noqa: F401
+from app.models.system.client_error_report import ClientErrorReport  # noqa: F401
 from app.models.organization.organization import Organization  # noqa: F401
 from app.models.organization.organization_member import OrganizationMember, OrgRole  # noqa: F401
 from app.models.organization.organization_invite import OrganizationInvite  # noqa: F401

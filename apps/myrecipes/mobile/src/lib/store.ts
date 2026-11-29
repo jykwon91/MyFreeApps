@@ -2,7 +2,7 @@ import { DEFAULT_REQUEST_TIMEOUT_MS } from "@platform/core/constants/requestTime
 import { configurePlatform } from "@platform/core/platform/configurePlatform";
 import { recipesApi } from "@myrecipes/api-client/store/recipesApi";
 import { baseApi } from "@platform/core/store/baseApi";
-import { assertSecureApiUrl, clearDataExportFiles, onAccountLeft, refetchOnForeground, resetCacheOnAccountChange } from "@platform/mobile";
+import { assertSecureApiUrl, installErrorReporting, clearDataExportFiles, onAccountLeft, refetchOnForeground, resetCacheOnAccountChange } from "@platform/mobile";
 import { configureStore } from "@reduxjs/toolkit";
 import { API_BASE_URL } from "../constants/api";
 import { clearCookCopies } from "../features/cook/cookCopies";
@@ -13,6 +13,9 @@ import { cancelAllCookTimerAlerts } from "../services/cookTimerNotifications";
 import { session } from "./session";
 
 assertSecureApiUrl(API_BASE_URL);
+
+// First, so a failure anywhere after it reaches the app's own server, signed in or not.
+installErrorReporting({ baseUrl: API_BASE_URL, session });
 
 // Requests throw until the platform is configured, and nothing sends one without the store.
 configurePlatform({

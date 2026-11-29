@@ -6,7 +6,7 @@ The single source of truth for the model's CheckConstraint. A type written by
 ``tests/test_system_event_types.py`` fails when code writes a type not listed.
 Adding a type also needs a migration that widens ``ck_system_events_event_type``.
 """
-from app.core.sql_in_list import sql_in_list
+from platform_shared.core.sql_in_list import sql_in_list
 
 SYSTEM_EVENT_TYPES: tuple[str, ...] = (
     "rate_limited",
@@ -21,6 +21,8 @@ SYSTEM_EVENT_TYPES: tuple[str, ...] = (
     "db_connection_error",
     "api_usage_high",
     "cost_alert",
+    # No longer written: website errors go to client_error_reports (POST /errors).
+    # Kept so the rows written before stay valid under ck_system_events_event_type.
     "frontend_error",
     "lease_email_sent",
     "lease_email_failed",

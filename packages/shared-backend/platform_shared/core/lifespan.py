@@ -29,16 +29,19 @@ Boot order (rationale documented inline below):
                                     request handler can write
   5. bucket_init()                — verify MinIO reachable; refuse to
                                     boot if storage missing
-  6. seed_admin()                 — optional platform-admin seed for
+  6. prune_client_errors()        — optional: delete the error reports
+                                    past retention, in bounded batches, so a
+                                    table nothing pruned for a while catches up
+  7. seed_admin()                 — optional platform-admin seed for
                                     multi-user apps (see
                                     platform_shared.services.seed_admin_service);
                                     runs after register_audit_listeners
                                     so the seed's DB writes are audited
-  7. extra_startup()              — app-specific (e.g. MBK spawns the
+  8. extra_startup()              — app-specific (e.g. MBK spawns the
                                     upload worker; MJH has nothing yet)
-  8. yield                        — app handles requests
-  9. drain tracked background tasks (bounded)
- 10. extra_shutdown()             — app-specific cleanup (e.g. cancel
+  9. yield                        — app handles requests
+ 10. drain tracked background tasks (bounded)
+ 11. extra_shutdown()             — app-specific cleanup (e.g. cancel
                                     the upload worker task)
 
 Usage:
@@ -75,6 +78,7 @@ Usage:
 """
 from __future__ import annotations
 
+import inspect
 from collections.abc import AsyncGenerator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from typing import Any, Protocol
@@ -133,6 +137,12 @@ BucketInitFn = Callable[[], None]
 LifecycleHook = Callable[[], Awaitable[None] | None]
 
 
+async def _run_hook(hook: LifecycleHook) -> None:
+    result = hook()
+    if inspect.isawaitable(result):
+        await result
+
+
 def create_app_lifespan(
     *,
     settings: _SettingsProtocol,
@@ -142,6 +152,7 @@ def create_app_lifespan(
     turnstile_required: bool = True,
     email_required: bool = True,
     sms_required: bool = False,
+    prune_client_errors: LifecycleHook | None = None,
     seed_admin: LifecycleHook | None = None,
     on_startup: LifecycleHook | None = None,
     on_shutdown: LifecycleHook | None = None,
@@ -191,6 +202,10 @@ def create_app_lifespan(
             ``check_sms_configured()`` so the app fails loud in
             production if Twilio credentials are missing. Apps that
             never text users (MBK, MJH) leave this False.
+        prune_client_errors: Optional. The hook from
+            ``client_error_report_service.build_client_error_prune_hook`` for an
+            app that mounts ``POST /errors`` (its ``app/api/client_errors.py``
+            exports it as ``prune_on_startup``). Runs after the bucket check.
         seed_admin: Optional async or sync callable that seeds the
             platform-admin account for multi-user apps — build it with
             ``platform_shared.services.seed_admin_service.build_seed_admin_hook``.
@@ -263,20 +278,18 @@ def create_app_lifespan(
         verify_audit_baseline(config)
         register_audit_listeners(config)
         bucket_init()
+        if prune_client_errors is not None:
+            await _run_hook(prune_client_errors)
 
         # 4. Platform-admin seed (multi-user apps) — after the audit
         #    listeners so the seed's own DB writes are audited, before
         #    the app-specific startup hook.
         if seed_admin is not None:
-            result = seed_admin()
-            if hasattr(result, "__await__"):
-                await result  # type: ignore[misc]
+            await _run_hook(seed_admin)
 
         # 5. App-specific startup hook (workers, cron registration, etc.)
         if on_startup is not None:
-            result = on_startup()
-            if hasattr(result, "__await__"):
-                await result  # type: ignore[misc]
+            await _run_hook(on_startup)
 
         try:
             yield
@@ -287,8 +300,6 @@ def create_app_lifespan(
 
             # 7. App-specific shutdown hook
             if on_shutdown is not None:
-                result = on_shutdown()
-                if hasattr(result, "__await__"):
-                    await result  # type: ignore[misc]
+                await _run_hook(on_shutdown)
 
     return lifespan

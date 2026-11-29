@@ -19,6 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from platform_shared.core.auth_events import AuthEventType
 from platform_shared.db.session import unit_of_work_on_same_database
+from platform_shared.repositories import client_error_report_repo
 from platform_shared.services.auth_event_service import log_auth_event
 
 from app.models.application.application import Application
@@ -40,6 +41,7 @@ from app.models.profile.profile import Profile
 from app.models.profile.screening_answer import ScreeningAnswer
 from app.models.profile.skill import Skill
 from app.models.profile.work_history import WorkHistory
+from app.models.system.client_error_report import ClientErrorReport
 from app.models.system.extraction_log import ExtractionLog
 from app.models.user.user import User
 from app.repositories.user.export_repository import list_for_user, list_refinement_turns_for_user
@@ -86,6 +88,7 @@ async def build_export(db: AsyncSession, user: User) -> dict:
     discovered_jobs = await list_for_user(db, DiscoveredJob, user.id)
     refinement_sessions = await list_for_user(db, ResumeRefinementSession, user.id)
     refinement_turns = await list_refinement_turns_for_user(db, user.id)
+    client_error_reports = await client_error_report_repo.list_for_user(db, ClientErrorReport, user.id)
 
     async with unit_of_work_on_same_database(db) as audit_db:
         await log_auth_event(
@@ -121,4 +124,7 @@ async def build_export(db: AsyncSession, user: User) -> dict:
             export_mappers.refinement_session_to_export_dict(r) for r in refinement_sessions
         ],
         "resume_refinement_turns": [export_mappers.refinement_turn_to_export_dict(t) for t in refinement_turns],
+        "client_error_reports": [
+            export_mappers.client_error_report_to_export_dict(r) for r in client_error_reports
+        ],
     }

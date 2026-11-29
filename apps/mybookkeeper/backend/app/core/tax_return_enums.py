@@ -2,7 +2,7 @@
 ``tax_returns`` CheckConstraints and the request schemas that write them, so a
 value the table would reject is a 422, not a 500.
 """
-from app.core.sql_in_list import sql_in_list
+from platform_shared.core.sql_in_list import sql_in_list
 
 FILING_STATUSES: tuple[str, ...] = (
     "single",

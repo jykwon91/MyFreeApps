@@ -26,7 +26,10 @@ printable backslash form:
   ``str.splitlines`` and many log viewers, and U+009B (CSI) starts a terminal
   control sequence on its own, like ESC-bracket;
 - U+2028 and U+2029, the Unicode line and paragraph separators, which log
-  viewers and JSON-in-JavaScript tooling treat as line breaks.
+  viewers and JSON-in-JavaScript tooling treat as line breaks;
+- the bidirectional controls (U+061C, U+200E, U+200F, U+202A-U+202E,
+  U+2066-U+2069). An override can make a terminal show a value's characters in
+  a different order from the one they were logged in ("Trojan Source").
 
 Horizontal tab is left alone: it is common in legitimate log payloads and
 cannot forge a record boundary.
@@ -85,11 +88,13 @@ _MNEMONICS = {
 
 # LINE SEPARATOR and PARAGRAPH SEPARATOR: not controls, but line breaks.
 _UNICODE_LINE_BREAKS = (0x2028, 0x2029)
+# Marks, embeddings, overrides and isolates that reorder what a terminal shows.
+_BIDI_CONTROLS = (0x061C, 0x200E, 0x200F, *range(0x202A, 0x202F), *range(0x2066, 0x206A))
 
 
 def _build_translation_table() -> dict[int, str]:
-    """Map every C0 control (bar tab), DEL, every C1 control, and the
-    Unicode line and paragraph separators to a printable escape."""
+    """Map every C0 control (bar tab), DEL, every C1 control, the Unicode
+    line and paragraph separators and the bidi controls to a printable escape."""
     table: dict[int, str] = {}
     for code in [*range(0x20), 0x7F, *range(0x80, 0xA0)]:
         if code == 0x09:  # tab — legitimate in payloads, cannot break a record
@@ -99,7 +104,7 @@ def _build_translation_table() -> dict[int, str]:
             table[code] = _BACKSLASH + mnemonic
         else:
             table[code] = _BACKSLASH + "x" + format(code, "02x")
-    for code in _UNICODE_LINE_BREAKS:
+    for code in (*_UNICODE_LINE_BREAKS, *_BIDI_CONTROLS):
         table[code] = _BACKSLASH + "u" + format(code, "04x")
     return table
 

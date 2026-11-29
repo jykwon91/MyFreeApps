@@ -39,13 +39,13 @@ from app.api import (
     calendar,
     cash_flow,
     classification_rules,
+    client_errors,
     costs,
     db_admin,
     demo,
     documents,
     exports,
     financial_accounts,
-    frontend_errors,
     health_dashboard,
     holdings,
     imports,
@@ -172,6 +172,7 @@ async def _on_shutdown() -> None:
 lifespan = create_app_lifespan(
     settings=settings,
     audit_config=AUDIT_CONFIG,
+    prune_client_errors=client_errors.prune_on_startup,
     init_sentry=init_sentry,
     bucket_init=ensure_bucket,
     on_startup=_on_startup,
@@ -343,7 +344,8 @@ app.include_router(imports.router)
 app.include_router(classification_rules.router)
 app.include_router(costs.router)
 app.include_router(health_dashboard.router)
-app.include_router(frontend_errors.router)
+# Errors the phone app and the website report, signed in or not.
+app.include_router(client_errors.router)
 app.include_router(totp.router)
 app.include_router(mobile_auth.router)
 app.include_router(taxpayer_profiles.router)

@@ -1,5 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
 import { NewVersionPrompt, StandaloneMain, announceUnlessReloading, isChunkLoadError } from "@platform/ui";
+import { reportFrontendError } from "@/shared/lib/report-frontend-error";
 
 export interface ErrorBoundaryProps {
   children: ReactNode;
@@ -19,6 +20,7 @@ export default class ErrorBoundary extends Component<ErrorBoundaryProps, State> 
   componentDidCatch(error: Error, info: ErrorInfo): void {
     console.error("[ErrorBoundary]", error.message, info.componentStack);
     announceUnlessReloading("ErrorBoundary", error);
+    reportFrontendError({ kind: "handled", error, tags: { component: "ErrorBoundary" } });
   }
 
   render(): ReactNode {

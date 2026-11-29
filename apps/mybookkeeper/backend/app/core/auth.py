@@ -195,3 +195,9 @@ auth_backend = _jwt.auth_backend
 fastapi_users = FastAPIUsers[User, uuid.UUID](get_user_manager, [auth_backend])
 
 current_active_user = fastapi_users.current_user(active=True, verified=True)
+
+# The signed-in user, or None for a caller with no valid token. For routes open
+# to both, such as the error reports a phone sends before sign-in.
+current_user_optional = fastapi_users.current_user(
+    active=True, verified=True, optional=True,
+)

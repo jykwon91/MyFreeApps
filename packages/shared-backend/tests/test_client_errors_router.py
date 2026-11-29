@@ -1,0 +1,398 @@
+"""``POST /errors``: who may send, what is refused, what is kept and for how long."""
+from __future__ import annotations
+
+import logging
+import uuid
+from collections.abc import AsyncIterator
+from datetime import datetime, timedelta, timezone
+from typing import Any
+
+import pytest
+import pytest_asyncio
+
+from platform_shared.api.client_errors_router import CLIENT_ERRORS_PATH
+from platform_shared.core.client_error_constants import (
+    CLIENT_ERROR_ANONYMOUS_MAX_PER_HOUR,
+    CLIENT_ERROR_LOGGER_NAME,
+    CLIENT_ERROR_MESSAGE_MAX_LENGTH,
+    CLIENT_ERROR_PRUNE_BATCH_SIZE,
+    CLIENT_ERROR_RETENTION_DAYS,
+    CLIENT_ERROR_STACK_MAX_LENGTH,
+    CLIENT_ERROR_USER_MAX_PER_HOUR,
+)
+from platform_shared.core.scrub_client_error_text import REDACTED
+from platform_shared.services import client_error_report_service
+from platform_shared.services.client_error_report_service import (
+    build_client_error_prune_hook,
+    prune_expired_client_errors,
+)
+from tests.client_errors_stack import USER_HEADER, ClientErrorsStack, StackBase, report_body, sqlite_engine
+
+_JWT = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjMifQ.c2lnbmF0dXJl"
+_SERVICE_LOGGER = client_error_report_service.__name__
+
+
+def _ip(address: str) -> dict[str, str]:
+    return {"X-Forwarded-For": address}
+
+
+def _user(user_id: uuid.UUID | None = None) -> dict[str, str]:
+    return {USER_HEADER: str(user_id or uuid.uuid4())}
+
+
+def _expired(now: datetime, minutes: int = 0) -> datetime:
+    return now - timedelta(days=CLIENT_ERROR_RETENTION_DAYS, hours=1, minutes=minutes)
+
+
+@pytest.mark.anyio
+async def test_a_signed_out_report_is_kept_without_a_user(stack: ClientErrorsStack) -> None:
+    response = await stack.client.post(CLIENT_ERRORS_PATH, json=report_body())
+
+    assert response.status_code == 204
+    [kept] = await stack.reports()
+    assert kept.user_id is None
+    assert (kept.platform, kept.kind, kept.error_code, kept.screen) == ("android", "handled", "300030", "/register")
+    assert kept.tags == {"provider": "turnstile", "os_version": "15"}
+    assert kept.app_version == "1.4.2"
+    assert kept.created_at is not None
+
+
+@pytest.mark.anyio
+async def test_a_signed_in_report_names_the_user(stack: ClientErrorsStack) -> None:
+    user_id = uuid.uuid4()
+    response = await stack.client.post(CLIENT_ERRORS_PATH, json=report_body(), headers=_user(user_id))
+
+    assert response.status_code == 204
+    [kept] = await stack.reports()
+    assert kept.user_id == user_id
+
+
+@pytest.mark.anyio
+async def test_a_fatal_error_keeps_when_it_happened(stack: ClientErrorsStack) -> None:
+    happened = datetime(2026, 11, 1, 8, 30, tzinfo=timezone.utc)
+    body = report_body(kind="fatal", error_code=None, occurred_at=happened.isoformat(), stack="Error: boom\n at x")
+
+    assert (await stack.client.post(CLIENT_ERRORS_PATH, json=body)).status_code == 204
+    [kept] = await stack.reports()
+    assert kept.kind == "fatal"
+    assert kept.occurred_at is not None
+    assert kept.occurred_at.replace(tzinfo=timezone.utc) == happened
+    assert kept.stack == "Error: boom\n at x"
+
+
+@pytest.mark.anyio
+async def test_only_the_message_and_platform_and_kind_are_required(stack: ClientErrorsStack) -> None:
+    body = {"platform": "web", "kind": "uncaught", "message": "TypeError: x is undefined"}
+
+    assert (await stack.client.post(CLIENT_ERRORS_PATH, json=body)).status_code == 204
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("screen", ["/", "/invite/:token", "/recipes/[id]", "/docs/*"])
+async def test_a_route_pattern_is_a_screen(stack: ClientErrorsStack, screen: str) -> None:
+    assert (await stack.client.post(CLIENT_ERRORS_PATH, json=report_body(screen=screen))).status_code == 204
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(
+    "overrides",
+    [
+        {"platform": "windows"},
+        {"kind": "warning"},
+        {"message": ""},
+        {"message": "x" * (CLIENT_ERROR_MESSAGE_MAX_LENGTH + 1)},
+        {"stack": "x" * (CLIENT_ERROR_STACK_MAX_LENGTH + 1)},
+        {"screen": "/" + "x" * 200},
+        {"screen": "/reset?email=bob@example.org"},
+        {"screen": "/reset#token"},
+        {"screen": "register"},
+        {"screen": "/a b"},
+        {"screen": "/(tabs)/home"},
+        {"app_version": "1.0 beta"},
+        {"app_version": "1" * 33},
+        {"error_code": "has spaces"},
+        {"error_code": "x" * 65},
+        {"tags": {"email": "someone@example.com"}},
+        {"tags": {"provider": "x" * 101}},
+        {"tags": {"provider": ""}},
+        {"occurred_at": "2026-11-01T08:30:00"},
+        {"user_id": str(uuid.uuid4())},
+    ],
+    ids=lambda overrides: f"{next(iter(overrides))}={str(next(iter(overrides.values())))[:16]}",
+)
+async def test_a_report_outside_the_schema_is_refused_and_not_kept(
+    stack: ClientErrorsStack, overrides: dict[str, Any],
+) -> None:
+    response = await stack.client.post(CLIENT_ERRORS_PATH, json=report_body(**overrides))
+
+    assert response.status_code == 422
+    assert await stack.reports() == []
+
+
+@pytest.mark.anyio
+async def test_emails_and_tokens_are_scrubbed_before_they_are_kept(stack: ClientErrorsStack) -> None:
+    body = report_body(
+        message="Sign-up failed for jane.doe@example.com",
+        stack=f"Error: 401\n Authorization: Bearer {_JWT}\n at /auth?token=abc123secret",
+        error_code="sk-abcdefghijklmnop1234",
+        tags={"operation": "refresh for amy@example.net"},
+    )
+
+    assert (await stack.client.post(CLIENT_ERRORS_PATH, json=body)).status_code == 204
+    [kept] = await stack.reports()
+    assert kept.message == "Sign-up failed for ***@example.com"
+    assert kept.stack is not None
+    assert _JWT not in kept.stack and "abc123secret" not in kept.stack
+    assert REDACTED in kept.stack
+    assert kept.error_code == REDACTED
+    assert kept.tags == {"operation": "refresh for ***@example.net"}
+
+
+@pytest.mark.anyio
+async def test_a_message_of_wide_characters_is_cut_to_its_byte_cap(stack: ClientErrorsStack) -> None:
+    body = report_body(message="é" * CLIENT_ERROR_MESSAGE_MAX_LENGTH, stack="字" * CLIENT_ERROR_STACK_MAX_LENGTH)
+
+    assert (await stack.client.post(CLIENT_ERRORS_PATH, json=body)).status_code == 204
+    [kept] = await stack.reports()
+    assert kept.message == "é" * (CLIENT_ERROR_MESSAGE_MAX_LENGTH // 2)
+    assert kept.stack is not None
+    assert len(kept.stack.encode()) <= CLIENT_ERROR_STACK_MAX_LENGTH
+
+
+@pytest.mark.anyio
+async def test_each_report_is_logged_at_info_with_ids_only(
+    stack: ClientErrorsStack, caplog: pytest.LogCaptureFixture,
+) -> None:
+    caplog.set_level(logging.DEBUG, logger=CLIENT_ERROR_LOGGER_NAME)
+    user_id = uuid.uuid4()
+    body = report_body(message="Failed for jane.doe@example.com secret-words", tags={"operation": "tag-words"})
+
+    await stack.client.post(CLIENT_ERRORS_PATH, json=body, headers=_user(user_id))
+
+    [record] = [r for r in caplog.records if r.name == CLIENT_ERROR_LOGGER_NAME]
+    [kept] = await stack.reports()
+    assert record.levelno == logging.INFO
+    text = record.getMessage()
+    assert f"id={kept.id}" in text and f"user_id={user_id}" in text
+    assert "platform=android" in text and "kind=handled" in text and "error_code=300030" in text
+    for left_out in ("example.com", "secret-words", "tag-words", "/register", "1.4.2"):
+        assert left_out not in text
+
+
+@pytest.mark.anyio
+async def test_signed_out_reports_are_limited_per_client_ip(stack: ClientErrorsStack) -> None:
+    for _ in range(CLIENT_ERROR_ANONYMOUS_MAX_PER_HOUR):
+        assert (await stack.client.post(CLIENT_ERRORS_PATH, json=report_body(), headers=_ip("203.0.113.7"))).status_code == 204
+
+    refused = await stack.client.post(CLIENT_ERRORS_PATH, json=report_body(), headers=_ip("203.0.113.7"))
+    other_ip = await stack.client.post(CLIENT_ERRORS_PATH, json=report_body(), headers=_ip("198.51.100.9"))
+
+    assert refused.status_code == 429
+    assert other_ip.status_code == 204
+    assert len(await stack.reports()) == CLIENT_ERROR_ANONYMOUS_MAX_PER_HOUR + 1
+
+
+@pytest.mark.anyio
+async def test_signed_out_ipv6_reports_share_one_limit_per_64(stack: ClientErrorsStack) -> None:
+    for host in range(CLIENT_ERROR_ANONYMOUS_MAX_PER_HOUR):
+        address = f"2001:db8:1:2::{host + 1:x}"
+        assert (await stack.client.post(CLIENT_ERRORS_PATH, json=report_body(), headers=_ip(address))).status_code == 204
+
+    same_64 = await stack.client.post(CLIENT_ERRORS_PATH, json=report_body(), headers=_ip("2001:db8:1:2:ffff::1"))
+    other_64 = await stack.client.post(CLIENT_ERRORS_PATH, json=report_body(), headers=_ip("2001:db8:1:3::1"))
+
+    assert same_64.status_code == 429
+    assert other_64.status_code == 204
+
+
+@pytest.mark.anyio
+async def test_signed_in_reports_are_limited_per_user_not_per_ip(stack: ClientErrorsStack) -> None:
+    shared_ip = "203.0.113.7"
+    user = {**_user(), **_ip(shared_ip)}
+    for _ in range(CLIENT_ERROR_USER_MAX_PER_HOUR):
+        assert (await stack.client.post(CLIENT_ERRORS_PATH, json=report_body(), headers=user)).status_code == 204
+
+    refused = await stack.client.post(CLIENT_ERRORS_PATH, json=report_body(), headers=user)
+    # Another user on the same carrier IP, and a signed-out phone there, have their own buckets.
+    other_user = await stack.client.post(CLIENT_ERRORS_PATH, json=report_body(), headers={**_user(), **_ip(shared_ip)})
+    signed_out = await stack.client.post(CLIENT_ERRORS_PATH, json=report_body(), headers=_ip(shared_ip))
+
+    assert refused.status_code == 429
+    assert other_user.status_code == 204
+    assert signed_out.status_code == 204
+
+
+@pytest.mark.anyio
+async def test_the_signed_out_hourly_cap_refuses_every_signed_out_sender(
+    stack: ClientErrorsStack, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(client_error_report_service, "CLIENT_ERROR_SIGNED_OUT_MAX_PER_HOUR", 3)
+    for host in range(3):
+        assert (await stack.client.post(CLIENT_ERRORS_PATH, json=report_body(), headers=_ip(f"203.0.113.{host}"))).status_code == 204
+
+    fresh_ip = await stack.client.post(CLIENT_ERRORS_PATH, json=report_body(), headers=_ip("198.51.100.9"))
+    signed_in = await stack.client.post(CLIENT_ERRORS_PATH, json=report_body(), headers=_user())
+
+    assert fresh_ip.status_code == 429
+    assert signed_in.status_code == 204
+    assert len(await stack.reports()) == 4
+
+
+@pytest.mark.anyio
+async def test_the_signed_out_cap_counts_only_the_last_hour(
+    stack: ClientErrorsStack, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(client_error_report_service, "CLIENT_ERROR_SIGNED_OUT_MAX_PER_HOUR", 2)
+    now = datetime.now(timezone.utc)
+    for _ in range(2):
+        await stack.add_report(created_at=now - timedelta(minutes=61))
+
+    assert (await stack.client.post(CLIENT_ERRORS_PATH, json=report_body())).status_code == 204
+
+
+@pytest.mark.anyio
+async def test_the_signed_in_hourly_cap_refuses_every_signed_in_sender(
+    stack: ClientErrorsStack, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(client_error_report_service, "CLIENT_ERROR_SIGNED_IN_MAX_PER_HOUR", 2)
+    for _ in range(2):
+        assert (await stack.client.post(CLIENT_ERRORS_PATH, json=report_body(), headers=_user())).status_code == 204
+
+    another_user = await stack.client.post(CLIENT_ERRORS_PATH, json=report_body(), headers=_user())
+    signed_out = await stack.client.post(CLIENT_ERRORS_PATH, json=report_body())
+
+    assert another_user.status_code == 429
+    assert signed_out.status_code == 204
+
+
+@pytest.mark.anyio
+async def test_past_the_row_ceiling_only_signed_in_reports_are_kept(
+    stack: ClientErrorsStack, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(client_error_report_service, "CLIENT_ERROR_SIGNED_OUT_ROW_CEILING", 3)
+    now = datetime.now(timezone.utc)
+    for day in range(3):
+        await stack.add_report(created_at=now - timedelta(days=day + 1))
+
+    signed_out = await stack.client.post(CLIENT_ERRORS_PATH, json=report_body())
+    signed_in = await stack.client.post(CLIENT_ERRORS_PATH, json=report_body(), headers=_user())
+
+    assert signed_out.status_code == 429
+    assert signed_in.status_code == 204
+
+
+@pytest.mark.anyio
+async def test_a_report_the_cap_refuses_does_not_spend_its_senders_limit(
+    stack: ClientErrorsStack, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    sender = _ip("203.0.113.7")
+    monkeypatch.setattr(client_error_report_service, "CLIENT_ERROR_SIGNED_OUT_MAX_PER_HOUR", 0)
+    for _ in range(CLIENT_ERROR_ANONYMOUS_MAX_PER_HOUR + 5):
+        assert (await stack.client.post(CLIENT_ERRORS_PATH, json=report_body(), headers=sender)).status_code == 429
+
+    monkeypatch.undo()
+
+    for _ in range(CLIENT_ERROR_ANONYMOUS_MAX_PER_HOUR):
+        assert (await stack.client.post(CLIENT_ERRORS_PATH, json=report_body(), headers=sender)).status_code == 204
+    assert (await stack.client.post(CLIENT_ERRORS_PATH, json=report_body(), headers=sender)).status_code == 429
+
+
+@pytest.mark.anyio
+async def test_a_report_its_own_limit_refuses_does_not_spend_the_app_wide_budget(
+    stack: ClientErrorsStack, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(
+        client_error_report_service, "CLIENT_ERROR_SIGNED_OUT_MAX_PER_HOUR", CLIENT_ERROR_ANONYMOUS_MAX_PER_HOUR + 1,
+    )
+    noisy = _ip("203.0.113.7")
+    for _ in range(CLIENT_ERROR_ANONYMOUS_MAX_PER_HOUR):
+        assert (await stack.client.post(CLIENT_ERRORS_PATH, json=report_body(), headers=noisy)).status_code == 204
+    for _ in range(10):
+        assert (await stack.client.post(CLIENT_ERRORS_PATH, json=report_body(), headers=noisy)).status_code == 429
+
+    other = await stack.client.post(CLIENT_ERRORS_PATH, json=report_body(), headers=_ip("198.51.100.9"))
+
+    assert other.status_code == 204
+
+
+@pytest.mark.anyio
+async def test_a_tripped_cap_logs_one_warning_per_window_without_report_text(
+    stack: ClientErrorsStack, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture,
+) -> None:
+    caplog.set_level(logging.WARNING, logger=_SERVICE_LOGGER)
+    monkeypatch.setattr(client_error_report_service, "CLIENT_ERROR_SIGNED_OUT_MAX_PER_HOUR", 0)
+    for host in range(5):
+        body = report_body(message=f"flood text {host}")
+        await stack.client.post(CLIENT_ERRORS_PATH, json=body, headers=_ip(f"203.0.113.{host}"))
+
+    [warning] = [r for r in caplog.records if r.name == _SERVICE_LOGGER and r.levelno == logging.WARNING]
+    assert "signed_out_hourly" in warning.getMessage()
+    assert "flood" not in warning.getMessage()
+
+    stack.limits.reset()
+    await stack.client.post(CLIENT_ERRORS_PATH, json=report_body(), headers=_ip("198.51.100.9"))
+    assert len([r for r in caplog.records if r.name == _SERVICE_LOGGER and r.levelno == logging.WARNING]) == 2
+
+
+@pytest.mark.anyio
+async def test_reset_forgets_every_senders_attempts(stack: ClientErrorsStack) -> None:
+    sender = _ip("203.0.113.7")
+    for _ in range(CLIENT_ERROR_ANONYMOUS_MAX_PER_HOUR):
+        await stack.client.post(CLIENT_ERRORS_PATH, json=report_body(), headers=sender)
+    assert (await stack.client.post(CLIENT_ERRORS_PATH, json=report_body(), headers=sender)).status_code == 429
+
+    stack.limits.reset()
+
+    assert (await stack.client.post(CLIENT_ERRORS_PATH, json=report_body(), headers=sender)).status_code == 204
+
+
+@pytest.mark.anyio
+async def test_reports_past_retention_are_deleted_when_a_new_one_arrives(stack: ClientErrorsStack) -> None:
+    now = datetime.now(timezone.utc)
+    await stack.add_report(created_at=_expired(now))
+    await stack.add_report(created_at=now - timedelta(days=CLIENT_ERROR_RETENTION_DAYS - 1))
+
+    assert (await stack.client.post(CLIENT_ERRORS_PATH, json=report_body())).status_code == 204
+
+    kept = await stack.reports()
+    assert [report.message for report in kept] == ["old", "Turnstile error 300030"]
+
+
+@pytest.mark.anyio
+async def test_a_new_report_prunes_one_batch_oldest_first(stack: ClientErrorsStack) -> None:
+    now = datetime.now(timezone.utc)
+    extra = 30
+    await stack.add_reports([_expired(now, minutes=minute) for minute in range(CLIENT_ERROR_PRUNE_BATCH_SIZE + extra)])
+
+    assert (await stack.client.post(CLIENT_ERRORS_PATH, json=report_body())).status_code == 204
+
+    kept = await stack.reports()
+    assert len(kept) == extra + 1
+    # The oldest went; the newest expired ones wait for the next report.
+    assert max(report.created_at for report in kept[:extra]).replace(tzinfo=timezone.utc) == _expired(now)
+
+
+@pytest.mark.anyio
+async def test_the_startup_prune_deletes_batch_by_batch_up_to_its_bound(stack: ClientErrorsStack) -> None:
+    now = datetime.now(timezone.utc)
+    await stack.add_reports([_expired(now, minutes=minute) for minute in range(CLIENT_ERROR_PRUNE_BATCH_SIZE * 2 + 10)])
+    await stack.add_report(created_at=now)
+
+    bounded = await prune_expired_client_errors(
+        unit_of_work_factory=stack.unit_of_work, report_model=stack.model, max_batches=2,
+    )
+    assert bounded == CLIENT_ERROR_PRUNE_BATCH_SIZE * 2
+    assert len(await stack.reports()) == 11
+
+    await build_client_error_prune_hook(unit_of_work_factory=stack.unit_of_work, report_model=stack.model)()
+    [kept] = await stack.reports()
+    assert kept.created_at.replace(tzinfo=timezone.utc) == now
+
+
+@pytest_asyncio.fixture()
+async def stack() -> AsyncIterator[ClientErrorsStack]:
+    built = ClientErrorsStack(sqlite_engine())
+    async with built.engine.begin() as conn:
+        await conn.run_sync(StackBase.metadata.create_all)
+    yield built
+    await built.close()

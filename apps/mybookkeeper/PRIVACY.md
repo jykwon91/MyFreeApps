@@ -5,7 +5,7 @@ MyBookkeeper is a personal bookkeeping app. Your financial data is yours.
 ## Your rights
 
 **Right to export (data portability)**
-You can download a complete copy of all your data at any time from **Security → Download my data**. The export is a JSON file containing your properties, document metadata, transactions, and integration connection status. It never includes raw file content, OAuth tokens, or password hashes.
+You can download a complete copy of all your data at any time from **Security → Download my data**. The export is a JSON file containing your properties, document metadata, transactions, integration connection status, and the error reports tied to your account (without their code locations). It never includes raw file content, OAuth tokens, or password hashes.
 
 Endpoint: `GET /api/users/me/export`
 
@@ -24,4 +24,5 @@ Endpoint: `DELETE /api/users/me` (requires password + email confirmation; TOTP c
 
 - Active accounts: data retained indefinitely while the account is active.
 - Deleted accounts: all data is removed immediately upon deletion.
+- Error reports from the website and phone app: deleted after 30 days. Deleting your account deletes the ones tied to it at once; ones sent before you signed in aren't tied to anyone and are deleted only after the 30 days.
 - Automated daily database backups are retained for 30 days. A deleted user's data will be purged from backups within 30 days of deletion.

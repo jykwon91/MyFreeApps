@@ -11,7 +11,7 @@ pre-existing ``leases`` table (financial record under
 ``app/models/properties/lease.py``). See PR description for the naming
 rationale.
 """
-from app.core.sql_in_list import sql_in_list
+from platform_shared.core.sql_in_list import sql_in_list
 
 
 # Lease lifecycle states. ``draft`` = values being filled in;

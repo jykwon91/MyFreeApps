@@ -9,7 +9,9 @@ from platform_shared.core.mask_email import mask_email
 # whitespace, brackets, quotes, ``/`` and ``,;:=``, so SMTP replies
 # (``<bob@x.com>``), Python reprs (``'jos\xe9@x.com'``), labels
 # (``to=bob@x.com``) and URLs (``https://bob@x.com``) keep their punctuation.
-_LOCAL = r"(?:\"[^\"\r\n]*\"|[^\s@<>()\[\]\"',;:=/]+)"
+# An unquoted one starts only where such a run starts, so a long run with no
+# address in it is tried once, not once per character.
+_LOCAL = r"(?:\"[^\"\r\n]*\"|(?<![^\s@<>()\[\]\"',;:=/])[^\s@<>()\[\]\"',;:=/]+)"
 # A domain label is any run of non-separators, so non-ASCII domains
 # (``bücher.de``) and the ``\xc3\xbc`` escapes of a bytes repr both match.
 _LABEL = r"[^\s@<>()\[\]\"',;:=/?#.]+"

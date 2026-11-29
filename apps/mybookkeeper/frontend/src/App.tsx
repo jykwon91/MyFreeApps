@@ -1,5 +1,5 @@
 import { lazy, Suspense } from "react";
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter, Route, Navigate } from "react-router-dom";
 import { Provider } from "react-redux";
 import { store } from "@/shared/store";
 import { StandaloneLayout, StepUpModal, Support, useIsAuthenticated } from "@platform/ui";
@@ -9,6 +9,7 @@ import RequireRole from "@/shared/components/RequireRole";
 import RequireOrg from "@/shared/components/RequireOrg";
 import RequireOrgRole from "@/shared/components/RequireOrgRole";
 import ErrorBoundary from "@/shared/components/ErrorBoundary";
+import ReportedRoutes from "@/shared/components/ReportedRoutes";
 import { Toaster } from "@platform/ui";
 import Login from "@/app/pages/Login";
 import Register from "@/app/pages/Register";
@@ -92,7 +93,7 @@ export default function App() {
         <Toaster />
         <StepUpModal />
         <BrowserRouter>
-          <Routes>
+          <ReportedRoutes>
             {/* Pages outside Layout and AdminLayout. StandaloneLayout gives each its one main landmark. */}
             <Route element={<StandaloneLayout />}>
               <Route path="/login" element={<Login />} />
@@ -214,7 +215,7 @@ export default function App() {
               <Route path="user-activity" element={<UserActivity />} />
               <Route path="demo" element={<Demo />} />
             </Route>
-          </Routes>
+          </ReportedRoutes>
         </BrowserRouter>
       </ErrorBoundary>
     </Provider>

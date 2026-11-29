@@ -1,4 +1,4 @@
-import { clearDataExportFiles, RootProviders, TOAST_CLEARANCE, ToastProvider, useStackScreenOptions } from "@platform/mobile";
+import { clearDataExportFiles, RootProviders, TOAST_CLEARANCE, ToastProvider, useReportedScreen, useStackScreenOptions } from "@platform/mobile";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
@@ -16,6 +16,7 @@ showCookTimerAlertsInForeground();
 export const unstable_settings = { anchor: "(tabs)" };
 
 export default function RootLayout() {
+  useReportedScreen();
   const stackOptions = useStackScreenOptions();
   const insets = useSafeAreaInsets();
   useCookTimerAlertTaps();

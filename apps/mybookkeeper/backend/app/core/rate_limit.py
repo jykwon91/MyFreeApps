@@ -64,7 +64,6 @@ __all__ = [
     "utility_offer_search_limiter",
     "lease_placeholder_suggest_limiter",
     "document_re_extract_limiter",
-    "frontend_error_limiter",
     "admin_db_key_failure_limiter",
     "welcome_manual_email_user_limiter",
     "welcome_manual_email_org_limiter",
@@ -111,7 +110,6 @@ lease_placeholder_suggest_limiter = RateLimiter(max_attempts=30, window_seconds=
 # Re-reading a stored document is a paid model request that the upload cap
 # never sees, since the file is already stored.
 document_re_extract_limiter = RateLimiter(max_attempts=60, window_seconds=3600)
-frontend_error_limiter = RateLimiter(max_attempts=50, window_seconds=3600)
 # Guest welcome-manual PIN attempts. The per-manual lockout stops guessing one
 # guide; this stops one client sweeping many guides.
 welcome_manual_unlock_limiter = RateLimiter(max_attempts=20, window_seconds=900)

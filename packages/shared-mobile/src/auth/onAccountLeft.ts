@@ -1,6 +1,7 @@
 import type { MobileSession } from "../types/MobileSession";
 import type { SessionState } from "../types/SessionState";
 import { deleteLeftoversOwner, readLeftoversOwner, writeLeftoversOwner } from "./sessionStorage";
+import { reportClientError } from "../errorReporting/errorReporter";
 
 /**
  * Calls `listener` when someone signs out or a different account signs in. A session the
@@ -19,7 +20,7 @@ export function onAccountLeft(session: MobileSession, listener: () => void): () 
 
   function persist(write: () => Promise<void>): void {
     writes = writes.then(write).catch((error: unknown) => {
-      console.warn("Couldn't save whose things are on this phone", error);
+      reportClientError({ description: "Couldn't save whose things are on this phone", error, code: "account_owner_save_failed" });
     });
   }
 
@@ -44,7 +45,7 @@ export function onAccountLeft(session: MobileSession, listener: () => void): () 
   }
 
   readLeftoversOwner().then(known, (error: unknown) => {
-    console.warn("Couldn't tell whose things are on this phone", error);
+    reportClientError({ description: "Couldn't tell whose things are on this phone", error, code: "account_owner_read_failed" });
     known(null);
   });
 

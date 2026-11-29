@@ -1,7 +1,7 @@
 import { Component, type ErrorInfo, type ReactNode, useState } from "react";
 import { Coffee, ChevronDown, ChevronUp, Copy, Home, RotateCcw } from "lucide-react";
 import { Button, NewVersionPrompt, announceUnlessReloading, isChunkLoadError } from "@platform/ui";
-import api from "@/shared/lib/api";
+import { reportFrontendError } from "@/shared/lib/report-frontend-error";
 
 export interface PageErrorBoundaryProps {
   children: ReactNode;
@@ -100,15 +100,7 @@ export default class PageErrorBoundary extends Component<PageErrorBoundaryProps,
   componentDidCatch(error: Error, info: ErrorInfo): void {
     console.error("[PageErrorBoundary]", error.message, info.componentStack);
     announceUnlessReloading("PageErrorBoundary", error);
-    api
-      .post("/frontend-errors", {
-        message: error.message,
-        stack: error.stack ?? "",
-        component_stack: info.componentStack ?? "",
-        url: window.location.href,
-        timestamp: new Date().toISOString(),
-      })
-      .catch(() => {});
+    reportFrontendError({ kind: "handled", error, tags: { component: "PageErrorBoundary" } });
   }
 
   render(): ReactNode {

@@ -3,42 +3,12 @@ import ReactDOM from "react-dom/client";
 import posthog from "posthog-js";
 import { setupListeners } from "@reduxjs/toolkit/query";
 import { installStaleChunkRecovery } from "@platform/ui";
+import { installFrontendErrorReporting } from "@/shared/lib/report-frontend-error";
 import { store } from "@/shared/store";
 import App from "./App";
 import "./index.css";
 
-function reportFrontendError(payload: {
-  message: string;
-  stack?: string;
-  url?: string;
-  component?: string;
-}) {
-  const token = localStorage.getItem("token");
-  if (!token) return;
-  fetch("/api/errors", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
-    },
-    body: JSON.stringify(payload),
-  }).catch(() => {});
-}
-
-window.addEventListener("error", (event) => {
-  reportFrontendError({
-    message: event.message,
-    stack: event.error?.stack,
-    url: event.filename,
-  });
-});
-
-window.addEventListener("unhandledrejection", (event) => {
-  reportFrontendError({
-    message: String(event.reason),
-    stack: event.reason?.stack,
-  });
-});
+installFrontendErrorReporting();
 
 if (import.meta.env.PROD) {
   const posthogKey = import.meta.env.VITE_POSTHOG_KEY;

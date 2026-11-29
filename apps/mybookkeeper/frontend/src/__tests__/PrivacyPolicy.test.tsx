@@ -38,6 +38,14 @@ describe("PrivacyPolicy — rendering", () => {
     expect(screen.getByText(/A summary of your spending, if you turn on daily savings research/)).toBeInTheDocument();
   });
 
+  it("says what an error report holds, how long it's kept, and that it's in the export", () => {
+    renderPrivacyPolicy();
+    expect(screen.getByRole("heading", { name: /error reports$/i })).toBeInTheDocument();
+    expect(screen.getByText(/the kind of screen it happened on \(never its\s+address\)/)).toBeInTheDocument();
+    expect(screen.getByText(/so they're only deleted after the 30 days/)).toBeInTheDocument();
+    expect(screen.getByText(/error reports tied to your account \(without their code locations\)/)).toBeInTheDocument();
+  });
+
   it("covers tenant data and when deletion is refused", () => {
     renderPrivacyPolicy();
     expect(screen.getByRole("heading", { name: /people you rent to/i })).toBeInTheDocument();

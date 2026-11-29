@@ -10,6 +10,8 @@ here, so new data cannot silently miss the export (or leak into it).
 """
 from typing import Final
 
+from platform_shared.core.client_error_constants import CLIENT_ERROR_EXPORT_EXCLUDED_COLUMNS
+
 EXPORT_USER_SECTION: Final = "user"
 
 _SYNC_BOOKKEEPING = (
@@ -53,6 +55,7 @@ _STORAGE_KEY = (
 )
 
 EXPORT_EXCLUDED_COLUMNS: Final[dict[str, dict[str, str]]] = {
+    "client_error_reports": dict(CLIENT_ERROR_EXPORT_EXCLUDED_COLUMNS),
     "users": {
         "hashed_password": "Credential hash; a secret.",
         "totp_secret": "Encrypted 2FA secret; a credential.",

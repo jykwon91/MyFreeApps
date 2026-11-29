@@ -16,10 +16,11 @@ Security notes:
     digits one at a time.
   * Brute-force lockout is PER-MANUAL (keyed on the share token, persisted
     on the row as ``failed_unlock_count`` / ``unlock_locked_until``), NOT
-    per-client-IP. A per-IP key would be bypassable: Caddy appends a
-    guest-supplied ``X-Forwarded-For``, so an attacker rotating that header
-    would earn a fresh attempt budget per spoofed value and could exhaust
-    the 10,000-value PIN space. The DB counter can't be spoofed and survives
+    per-client-IP. Caddy overwrites ``X-Forwarded-For`` with the real client
+    IP (``{client_ip}``), so the header can't be spoofed, but a per-IP key
+    would still give an attacker with many addresses (a botnet, an IPv6
+    range) a fresh attempt budget per address, enough to exhaust the
+    10,000-value PIN space. The DB counter is one budget for all and survives
     worker restarts / multi-worker deployments (an in-memory limiter does
     neither). The counter is incremented ONLY on a wrong PIN and reset on
     any success — mirroring the platform account-lockout primitive
