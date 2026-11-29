@@ -108,6 +108,42 @@ class TestSharedPackageChange:
         assert json.loads(flags["codeql_languages"]) == ["python"]
 
 
+class TestBackendScaffold:
+    """The backend-scaffold job installs a generated app with no lockfile, so a pull request
+    runs it only where it can break; pushes to main and a weekly schedule cover the rest."""
+
+    @pytest.mark.parametrize(
+        "changed",
+        [
+            "packages/shared-backend/platform_shared/core/permissions.py",
+            "packages/shared-backend/uv.lock",
+            "infra/templates/scaffold/backend/app/core/permissions.py",
+            "infra/templates/scaffold/backend/tests/test_app_boot.py",
+            ".github/workflows/ci-shared-backend.yml",
+            ".github/actions/generate-scaffold-app/action.yml",
+        ],
+    )
+    def test_what_the_job_installs_or_runs_starts_it(self, changed: str) -> None:
+        assert _flags(changed)["backend_scaffold"] == "true"
+
+    @pytest.mark.parametrize(
+        "changed",
+        [
+            "apps/myjobhunter/backend/app/main.py",
+            "apps/mybookkeeper/frontend/src/App.tsx",
+            "infra/templates/scaffold/frontend/src/App.tsx",
+            "infra/templates/scaffold-mobile/package.json",
+            "packages/shared-frontend/src/index.ts",
+            "README.md",
+        ],
+    )
+    def test_an_unrelated_change_does_not(self, changed: str) -> None:
+        assert _flags(changed)["backend_scaffold"] == "false"
+
+    def test_the_action_both_scaffold_jobs_use_starts_the_web_one_too(self) -> None:
+        assert _flags(".github/actions/generate-scaffold-app/action.yml")["shared_frontend"] == "true"
+
+
 class TestDocsOnlyPr:
     @pytest.mark.parametrize("changed", ["README.md", "docs/guide/ci.md", "TECH_DEBT.md"])
     def test_documentation_starts_no_suite(self, changed: str) -> None:

@@ -106,20 +106,10 @@ jobs:
           cache: 'npm'
           cache-dependency-path: package-lock.json
 
-      - name: Set up Python
-        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
-        with:
-          python-version: '3.12'
-
       - name: Generate a throwaway app from the scaffold
-        # --skip-render: the deploy/CI files it would write aren't under test, and the
-        # app is gone when the job ends. --skip-uv: no backend runs here. The pins
-        # match packages/shared-backend/uv.lock.
-        run: |
-          python -m pip install jinja2==3.1.6 pyyaml==6.0.3
-          (cd packages/shared-backend && python -m platform_shared.infra.new_app "$SLUG" \
-            --display-name "Scaffold Check" --api-port 8999 --caddy-port 8998 --frontend-port 5198 \
-            --skip-render --skip-uv --skip-npm)
+        uses: ./.github/actions/generate-scaffold-app
+        with:
+          slug: ${{ env.SLUG }}
 
       # Before the install below rewrites package-lock.json, so the key matches the
       # app workflows' and this job shares their playwright-chromium-* cache.

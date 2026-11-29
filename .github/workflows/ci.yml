@@ -66,6 +66,7 @@ jobs:
       mobile_foundation: ${{ steps.filter.outputs.mobile_foundation }}
       shared_frontend: ${{ steps.filter.outputs.shared_frontend }}
       shared_backend: ${{ steps.filter.outputs.shared_backend }}
+      backend_scaffold: ${{ steps.filter.outputs.backend_scaffold }}
       python_lint: ${{ steps.filter.outputs.python_lint }}
       dependency_review: ${{ steps.filter.outputs.dependency_review }}
       codeql_languages: ${{ steps.filter.outputs.codeql_languages }}
@@ -169,6 +170,9 @@ jobs:
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.shared_backend != 'false' }}
     uses: ./.github/workflows/ci-shared-backend.yml
+    with:
+      # Its backend-scaffold job resolves dependencies afresh, so it runs only where it can break.
+      backend-scaffold: ${{ needs.changes.outputs.backend_scaffold != 'false' }}
 
   shared-frontend:
     needs: changes

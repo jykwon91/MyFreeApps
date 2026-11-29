@@ -198,7 +198,11 @@ updates:
 
   # GitHub Actions versions
   - package-ecosystem: "github-actions"
-    directory: "/"
+    # "/" covers .github/workflows; a composite action's own `uses:` lines are only read from
+    # the action's directory.
+    directories:
+      - "/"
+      - "/.github/actions/generate-scaffold-app"
     schedule:
       interval: "monthly"
     open-pull-requests-limit: 5

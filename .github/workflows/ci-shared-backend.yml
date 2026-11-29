@@ -16,13 +16,31 @@ name: Shared Backend CI
 # without ever running the guard, silently rotting it. The fix is to ALWAYS run
 # it, not to filter it.) Apps that consume this package have their own CI
 # workflows that re-run the consuming app's own tests.
+#
+# The one job that is NOT always run is `backend-scaffold`. It installs a generated app
+# with no lockfile, so it resolves its transitive dependencies afresh on every run, and
+# the flake that brings (a new release of any of them) must not land on unrelated PRs.
+# Pull requests run it only when ci.yml's `backend_scaffold` flag
+# (.github/scripts/ci_changes.py) says shared-backend, the template's backend, the
+# generate action or this workflow changed. That is an `if:` on the job, never a `paths:`
+# filter, so every other job here still reports on every PR. Pushes to main and a weekly
+# schedule always run it, which is what catches a transitive release that breaks the
+# template while no PR touches it.
 
 on:
   # Pull requests run this through ci.yml, which decides once (.github/scripts/ci_changes.py)
   # whether this area is affected and only then calls this workflow.
   workflow_call:
+    inputs:
+      backend-scaffold:
+        description: Run the backend-scaffold job. ci.yml passes the `backend_scaffold` flag.
+        type: boolean
+        default: true
   push:
     branches: [main]
+  schedule:
+    # Mondays 06:17 UTC: backend-scaffold resolves its dependencies afresh each run.
+    - cron: '17 6 * * 1'
 
 permissions:
   contents: read
@@ -83,6 +101,9 @@ jobs:
     name: backend-scaffold
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # Pull requests: only when ci.yml's flag says this job's inputs changed (see the header).
+    # Pushes to main and the weekly schedule: always.
+    if: ${{ github.event_name != 'pull_request' || inputs.backend-scaffold }}
     # Generates a throwaway app from infra/templates/scaffold/ the way new_app does and
     # runs what every new app's backend starts with: it must import, apply its migrations
     # and pass its own tests (which boot its real lifespan). The template is built on
@@ -113,27 +134,20 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Set up Python
-        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
-          python-version: '3.12'
+          persist-credentials: false
 
       - name: Set up uv
         uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7 # v10.2.0
 
       - name: Generate a throwaway app from the scaffold
-        # --skip-render: the deploy/CI files it would write aren't under test, and the app
-        # is gone when the job ends. --skip-uv and --skip-npm: the next step installs the
-        # backend where a failure shows, and the frontend is web-scaffold's. The pins match
-        # packages/shared-backend/uv.lock.
-        run: |
-          python -m pip install jinja2==3.1.6 pyyaml==6.0.3
-          (cd packages/shared-backend && python -m platform_shared.infra.new_app "$SLUG" \
-            --display-name "Scaffold Check" --api-port 8999 --caddy-port 8998 --frontend-port 5198 \
-            --skip-render --skip-uv --skip-npm)
+        uses: ./.github/actions/generate-scaffold-app
+        with:
+          slug: ${{ env.SLUG }}
 
       - name: Install the generated backend
+        # No --locked: the template ships no uv.lock (new_app resolves one when it generates an
+        # app), so this resolves the pinned direct dependencies and whatever they pull in.
         working-directory: apps/${{ env.SLUG }}/backend
         run: uv sync
 
