@@ -30,14 +30,16 @@ from app.services.listings.listing_not_found_error import ListingNotFoundError
 from app.services.system.inquiry_notification_email import (
     send_inquiry_notification,
 )
+from platform_shared.core.client_network import client_network_key
 from platform_shared.services.turnstile_service import (
     TURNSTILE_PROVIDER_UNAVAILABLE_CODE,
     verify_turnstile_token,
 )
 
-# Per-IP submission rate limiter — independent of the login limiter so a
-# spammer can't exhaust their IP's login budget by hammering the public form
-# (and vice versa). Configured from MBK settings so the operator can tune it.
+# Per-client-network submission rate limiter — independent of the login
+# limiter so a spammer can't exhaust their network's login budget by hammering
+# the public form (and vice versa). Configured from MBK settings so the
+# operator can tune it.
 public_inquiry_limiter = RateLimiter(
     max_attempts=settings.inquiry_public_rate_limit_max,
     window_seconds=settings.inquiry_public_rate_limit_window_seconds,
@@ -102,13 +104,9 @@ async def submit_public_inquiry(
     client_ip = get_client_ip(request)
     user_agent = request.headers.get("User-Agent", "")[:500] or None
 
-    # Step 1: per-IP rate limit (raises 429 internally).
-    try:
-        public_inquiry_limiter.check(client_ip or "unknown")
-        rate_limited = False
-    except HTTPException:
-        # Re-raise as the same 429 — the body is already the shared generic.
-        raise
+    # Step 1: per-client-network rate limit (raises the shared generic 429).
+    public_inquiry_limiter.check(client_network_key(request))
+    rate_limited = False
 
     # Step 2: Turnstile (no-op when secret is empty).
     # Don't reject on failure here — pass the result into the spam pipeline so

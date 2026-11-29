@@ -18,6 +18,7 @@ from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from platform_shared.core.auth_messages import RATE_LIMIT_GENERIC_DETAIL
+from platform_shared.core.client_network import client_network_key
 from platform_shared.core.rate_limit import (
     RateLimiter,
     check_user_rate_limit,
@@ -26,7 +27,6 @@ from platform_shared.core.rate_limit import (
     make_check_json_login_not_locked,
     make_require_turnstile,
 )
-from platform_shared.core.request_utils import get_client_ip
 from platform_shared.services.turnstile_service import verify_turnstile_token
 
 from app.core.auth import current_active_user
@@ -126,12 +126,12 @@ async def check_login_rate_limit(
 
 
 async def check_register_rate_limit(request: Request) -> None:
-    """Per-IP rate limit for the public registration endpoint.
+    """Per-client-network rate limit for the public registration endpoint.
 
-    Raises HTTP 429 when the per-IP budget is exhausted. No DB write — unlike
+    Raises HTTP 429 when the network's budget is exhausted. No DB write — unlike
     the login throttle there is no per-account audit dimension to record here.
     """
-    register_limiter.check(get_client_ip(request))
+    register_limiter.check(client_network_key(request))
 
 
 async def check_discovery_rate_limit(user: User = Depends(current_active_user)) -> None:

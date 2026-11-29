@@ -24,6 +24,7 @@ from platform_shared.auth.released_current_user import released_current_user
 from platform_shared.auth.totp_route_service import TotpRouteService
 from platform_shared.auth.user_manager import PlatformBaseUserManager
 from platform_shared.auth.verified_login import verify_login
+from platform_shared.core.client_network import client_network_key
 from platform_shared.core.rate_limit import RateLimiter
 from platform_shared.core.refresh_session_limits import (
     MOBILE_ACCESS_TOKEN_SECONDS,
@@ -32,7 +33,6 @@ from platform_shared.core.refresh_session_limits import (
     REFRESH_IP_WINDOW_SECONDS,
     REFRESH_SESSION_WINDOW_SECONDS,
 )
-from platform_shared.core.request_utils import get_client_ip
 from platform_shared.schemas.mobile_auth.device_session_read import DeviceSessionRead
 from platform_shared.schemas.mobile_auth.mobile_login_request import MobileLoginRequest
 from platform_shared.schemas.mobile_auth.mobile_login_response import MobileLoginResponse
@@ -114,7 +114,7 @@ def build_mobile_auth_router(
         Only a 401 ``refresh_invalid`` means the client should sign out.
         """
         response.headers["Cache-Control"] = "no-store"
-        ip_limiter.check(get_client_ip(request))
+        ip_limiter.check(client_network_key(request))
         session_id = session_service.session_id_of(body.refresh_token)
         if session_id is None:
             raise HTTPException(status.HTTP_401_UNAUTHORIZED, detail=REFRESH_INVALID_DETAIL)

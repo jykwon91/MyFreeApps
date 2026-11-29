@@ -11,6 +11,7 @@ import logging
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from platform_shared.core.auth_messages import RATE_LIMIT_GENERIC_DETAIL
+from platform_shared.core.client_network import client_network_key
 
 from app.core.config import settings
 from app.core.db_admin_query_error import DbAdminQueryError
@@ -40,11 +41,12 @@ async def _require_admin_access(
     """Require a valid static admin API key (compared in constant time).
 
     Wrong-key attempts are logged (client IP and path, never the key) and
-    counted per IP; once an IP is over the limit it gets 429 before any key
-    is compared, so the key cannot be guessed at speed.
+    counted per client network; once a network is over the limit it gets 429
+    before any key is compared, so the key cannot be guessed at speed.
     """
     client_ip = get_client_ip(request)
-    retry_after = admin_db_key_failure_limiter.retry_after_seconds(client_ip)
+    limit_key = client_network_key(request)
+    retry_after = admin_db_key_failure_limiter.retry_after_seconds(limit_key)
     if retry_after is not None:
         logger.warning(
             "Admin DB key attempt blocked by rate limit: ip=%s path=%s",
@@ -66,7 +68,7 @@ async def _require_admin_access(
         logger.warning(
             "Admin DB API key rejected: ip=%s path=%s", client_ip, request.url.path,
         )
-        admin_db_key_failure_limiter.check(client_ip)
+        admin_db_key_failure_limiter.check(limit_key)
         raise HTTPException(status_code=403, detail="Invalid admin API key")
 
 

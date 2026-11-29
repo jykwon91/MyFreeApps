@@ -15,6 +15,7 @@ from platform_shared.api.mobile_auth_router import build_mobile_auth_router
 from platform_shared.auth.refreshed_session import RefreshedSession
 from platform_shared.core.refresh_session_limits import (
     MOBILE_ACCESS_TOKEN_SECONDS,
+    REFRESH_ATTEMPTS_PER_IP,
     REFRESH_ATTEMPTS_PER_SESSION,
 )
 from platform_shared.services.guard_outcome import GuardOutcome
@@ -90,8 +91,8 @@ class _Harness:
         )
         self.client = TestClient(app)
 
-    def refresh(self) -> Any:
-        return self.client.post("/auth/mobile/refresh", json={"refresh_token": "old-refresh"})
+    def refresh(self, headers: dict[str, str] | None = None) -> Any:
+        return self.client.post("/auth/mobile/refresh", json={"refresh_token": "old-refresh"}, headers=headers)
 
 
 def _claims(token: str) -> dict[str, Any]:
@@ -193,6 +194,17 @@ def test_going_over_the_session_limit_gets_429_and_never_rotates() -> None:
     response = harness.refresh()
     assert response.status_code == 429
     assert harness.sessions.rotate.await_count == rotations
+
+
+def test_rotating_addresses_in_one_ipv6_64_share_the_refresh_limit() -> None:
+    harness = _Harness()
+    # A fresh session per call, so only the per-network limit can refuse.
+    harness.sessions.session_id_of.side_effect = lambda _token: uuid.uuid4()
+    for host in range(1, REFRESH_ATTEMPTS_PER_IP + 1):
+        assert harness.refresh({"X-Forwarded-For": f"2001:db8:1:2::{host:x}"}).status_code == 200
+
+    assert harness.refresh({"X-Forwarded-For": "2001:db8:1:2:ffff::1"}).status_code == 429
+    assert harness.refresh({"X-Forwarded-For": "2001:db8:1:3::1"}).status_code == 200
 
 
 def test_logout_ends_the_session_and_needs_no_access_token() -> None:

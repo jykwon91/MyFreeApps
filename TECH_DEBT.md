@@ -87,6 +87,39 @@ verified, which is the right outcome but should be confirmed with a test there.
 
 ---
 
+## MEDIUM — MGA rate limits key on the raw client IP
+
+**Logged:** 2026-11-29
+**Scope:** `apps/mygamingassistant/backend/app` (WoW endpoints) + `app/core/client_network.py`
+**Effort:** Small
+
+### Problem
+
+Every other app and `platform_shared` key their per-client limiters on
+`platform_shared.core.client_network.client_network_key(request)`: the IPv4
+address or the IPv6 /64. MGA's WoW limiters (raid page/plan, characters, chat,
+feature votes/submissions, guilds, items, price refresh: 16 call sites) still key
+on the full `get_client_ip(request)`, so an IPv6 client can rotate addresses
+inside its /64 for a fresh budget per address. MGA also keeps its own copy of
+`network_of` (`app/core/client_network.py`), a Tier 1 duplicate of the shared one.
+
+`test_app_conformance.py::TestRateLimitsKeyOnClientNetwork` lists MGA in
+`_RAW_IP_LIMITER_EXEMPT_APPS`. `test_an_exempt_app_still_needs_its_exemption`
+fails once MGA is clean, so the exemption is removed then.
+
+### Recommendation
+
+Route each MGA limiter key through `client_network_key`, import `network_of`
+from `platform_shared.core.client_network`, delete MGA's copy, and remove the
+exemption.
+
+### Why not done now
+
+The cross-app fix that introduced `client_network_key` was scoped to leave MGA
+untouched.
+
+---
+
 ## LOW — Theme bootstrap script is copy-pasted per app, not rendered
 
 **Logged:** 2026-10-01

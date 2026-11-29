@@ -12,6 +12,7 @@ from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from platform_shared.core.auth_messages import RATE_LIMIT_GENERIC_DETAIL
+from platform_shared.core.client_network import client_network_key
 from platform_shared.core.rate_limit import (
     RateLimiter,
     make_check_account_not_locked,
@@ -19,7 +20,6 @@ from platform_shared.core.rate_limit import (
     make_check_json_login_not_locked,
     make_require_turnstile,
 )
-from platform_shared.core.request_utils import get_client_ip
 from platform_shared.services.turnstile_service import verify_turnstile_token
 
 from app.core.config import settings
@@ -159,7 +159,7 @@ async def check_public_order_rate_limit(request: Request) -> None:
     Blunts order-flood → slot-capacity exhaustion and junk-customer-row
     writes. Raises the shared generic 429 on over-limit.
     """
-    public_order_limiter.check(get_client_ip(request))
+    public_order_limiter.check(client_network_key(request))
 
 
 async def check_public_lookup_rate_limit(request: Request) -> None:
@@ -169,4 +169,4 @@ async def check_public_lookup_rate_limit(request: Request) -> None:
     number; this caps how fast a single source can enumerate. Raises the
     shared generic 429 on over-limit.
     """
-    public_lookup_limiter.check(get_client_ip(request))
+    public_lookup_limiter.check(client_network_key(request))

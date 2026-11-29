@@ -1,7 +1,12 @@
-"""The network a client IP belongs to, for per-network rate limits."""
+"""The network a client IP belongs to, for per-client rate limits and lockouts."""
 from __future__ import annotations
 
 import ipaddress
+
+from fastapi import Request
+
+from platform_shared.core.client_network_constants import CLIENT_NETWORK_IPV6_PREFIX
+from platform_shared.core.request_utils import get_client_ip
 
 
 def network_of(ip: str, *, ipv6_prefix: int) -> str:
@@ -22,4 +27,14 @@ def network_of(ip: str, *, ipv6_prefix: int) -> str:
     return str(address)
 
 
-__all__ = ["network_of"]
+def client_network_key(request: Request) -> str:
+    """The key every per-client rate limit and lockout uses for ``request``.
+
+    The caller's IPv4 address or IPv6 /64, so rotating addresses inside one
+    network gets no fresh budget. Audit rows and logs keep the exact address
+    from ``get_client_ip``; only limiter keys use this.
+    """
+    return network_of(get_client_ip(request), ipv6_prefix=CLIENT_NETWORK_IPV6_PREFIX)
+
+
+__all__ = ["client_network_key", "network_of"]

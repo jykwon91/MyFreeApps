@@ -28,12 +28,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from platform_shared.auth.released_current_user import released_current_user
 from platform_shared.core.auth_messages import RATE_LIMIT_GENERIC_DETAIL
-from platform_shared.core.client_error_constants import CLIENT_ERROR_IPV6_PREFIX
 from platform_shared.core.client_error_limits import ClientErrorLimits
 from platform_shared.core.client_error_reporter import ClientErrorReporter
-from platform_shared.core.client_network import network_of
+from platform_shared.core.client_network import client_network_key
 from platform_shared.core.rate_limit import RateLimiter
-from platform_shared.core.request_utils import get_client_ip
 from platform_shared.db.models.client_error_report import ClientErrorReportMixin
 from platform_shared.schemas.client_error.client_error_report_create import ClientErrorReportCreate
 from platform_shared.services.client_error_report_service import record_client_error
@@ -81,7 +79,7 @@ def build_client_errors_router(
         if user is not None:
             limiter, key = limits.user, str(user.id)
         else:
-            limiter, key = limits.anonymous, network_of(get_client_ip(request), ipv6_prefix=CLIENT_ERROR_IPV6_PREFIX)
+            limiter, key = limits.anonymous, client_network_key(request)
         # A sender over their own limit is refused before the caps are counted.
         if limiter.retry_after_seconds(key) is not None:
             raise _too_many()

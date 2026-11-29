@@ -35,7 +35,7 @@ from __future__ import annotations
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
-from platform_shared.core.request_utils import get_client_ip
+from platform_shared.core.client_network import client_network_key
 
 from app.core.auth import current_active_user
 from app.core.permissions import current_superuser
@@ -158,7 +158,7 @@ async def get_invite_info(token: str, request: Request) -> InviteInfoResponse:
     validity oracle. Deliberately leaks no inviter identity / id /
     created_at — see ``InviteInfoResponse`` for the full reasoning.
     """
-    _INVITE_INFO_LIMITER.check(get_client_ip(request))
+    _INVITE_INFO_LIMITER.check(client_network_key(request))
     try:
         invite, computed_status = await invite_service.get_invite_info(token)
     except InviteNotFoundError as e:

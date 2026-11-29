@@ -29,14 +29,13 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Any, Awaitable, Callable, Mapping, Optional
 
-logger = logging.getLogger(__name__)
-
 from fastapi import HTTPException, Request
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from platform_shared.core.auth_events import AuthEventType
 from platform_shared.core.auth_messages import RATE_LIMIT_GENERIC_DETAIL
+from platform_shared.core.client_network import client_network_key
 from platform_shared.core.json_content_type import is_json_content_type
 from platform_shared.core.request_utils import get_client_ip
 from platform_shared.services.auth_event_service import log_auth_event
@@ -44,6 +43,8 @@ from platform_shared.services.turnstile_service import (
     TURNSTILE_PROVIDER_UNAVAILABLE_CODE,
     verify_turnstile_token,
 )
+
+logger = logging.getLogger(__name__)
 
 
 # ---------------------------------------------------------------------------
@@ -67,7 +68,7 @@ class RateLimiter:
     Usage::
 
         limiter = RateLimiter(max_attempts=10, window_seconds=300)
-        limiter.check("client-ip-or-key")  # raises HTTPException(429) on over-limit
+        limiter.check(client_network_key(request))  # raises HTTPException(429) on over-limit
 
     The 429 ``detail`` is intentionally generic
     (``RATE_LIMIT_GENERIC_DETAIL``) so callers cannot distinguish which
@@ -254,8 +255,9 @@ def make_check_login_ip_limit(
 ) -> Callable[[Request, AsyncSession], Awaitable[None]]:
     """Build the per-IP login dependency that audits every block.
 
-    The returned dependency reads the client IP, hits ``limiter.check``,
-    and on block writes a ``LOGIN_BLOCKED_RATE_LIMIT`` row to
+    The returned dependency charges the caller's network
+    (``client_network_key``: the IPv4 address or IPv6 /64) to
+    ``limiter``, and on block writes a ``LOGIN_BLOCKED_RATE_LIMIT`` row to
     ``auth_events`` (via ``log_event``) before re-raising the 429. This
     means SOC / admin tooling can spot credential-stuffing patterns.
 
@@ -268,11 +270,11 @@ def make_check_login_ip_limit(
         request: Request,
         db: AsyncSession,
     ) -> None:
-        ip = get_client_ip(request)
         try:
-            limiter.check(ip)
+            limiter.check(client_network_key(request))
         except HTTPException:
-            metadata: dict[str, str] = {"ip": ip, **(extra_metadata or {})}
+            # The audit row names the exact address, not the network it was counted under.
+            metadata: dict[str, str] = {"ip": get_client_ip(request), **(extra_metadata or {})}
             domain = email_domain_from_request(request)
             if domain is not None:
                 metadata["email_domain"] = domain

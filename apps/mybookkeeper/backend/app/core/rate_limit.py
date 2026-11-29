@@ -26,6 +26,7 @@ from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from platform_shared.core.auth_messages import RATE_LIMIT_GENERIC_DETAIL
+from platform_shared.core.client_network import client_network_key
 from platform_shared.core.rate_limit import (
     RateLimiter,
     make_check_account_not_locked,
@@ -36,7 +37,6 @@ from platform_shared.core.rate_limit import (
 from platform_shared.services.turnstile_service import verify_turnstile_token
 
 from app.core.config import settings
-from app.core.request_utils import get_client_ip
 from app.core.welcome_manual_constants import (
     WELCOME_MANUAL_EMAIL_ORG_MAX_PER_DAY,
     WELCOME_MANUAL_EMAIL_ORG_WINDOW_SECONDS,
@@ -113,7 +113,7 @@ document_re_extract_limiter = RateLimiter(max_attempts=60, window_seconds=3600)
 # Guest welcome-manual PIN attempts. The per-manual lockout stops guessing one
 # guide; this stops one client sweeping many guides.
 welcome_manual_unlock_limiter = RateLimiter(max_attempts=20, window_seconds=900)
-# Wrong X-Admin-Api-Key attempts on /admin/db/*, per client IP. Only failures
+# Wrong X-Admin-Api-Key attempts on /admin/db/*, per client network. Only failures
 # are recorded, so the operator's tooling is never slowed by correct requests.
 admin_db_key_failure_limiter = RateLimiter(max_attempts=10, window_seconds=900)
 # Emailing a guide sends platform mail with a PDF to any address the host types.
@@ -157,11 +157,11 @@ async def check_totp_rate_limit(
 
 
 async def check_password_reset_rate_limit(request: Request) -> None:
-    password_reset_limiter.check(get_client_ip(request))
+    password_reset_limiter.check(client_network_key(request))
 
 
 async def check_welcome_manual_unlock_rate_limit(request: Request) -> None:
-    welcome_manual_unlock_limiter.check(get_client_ip(request))
+    welcome_manual_unlock_limiter.check(client_network_key(request))
 
 
 async def _verify_turnstile(*args: object, **kwargs: object) -> tuple[bool, list[str]]:
@@ -181,7 +181,7 @@ require_turnstile = make_require_turnstile(
 
 
 async def check_register_rate_limit(request: Request) -> None:
-    register_limiter.check(get_client_ip(request))
+    register_limiter.check(client_network_key(request))
     await require_turnstile(request)
 
 

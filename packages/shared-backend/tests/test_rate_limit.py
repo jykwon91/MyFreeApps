@@ -486,6 +486,54 @@ class TestMakeCheckLoginIpLimit:
         assert ev.event_metadata.get("email_domain") == "example.com"
         assert ev.event_metadata.get("ip") == "198.51.100.7"
 
+    @pytest.mark.anyio
+    async def test_rotating_addresses_in_one_ipv6_64_share_one_login_budget(self, db: AsyncSession) -> None:
+        log_event = AsyncMock()
+        limiter = RateLimiter(max_attempts=3, window_seconds=60)
+        dep = make_check_login_ip_limit(limiter, log_event=log_event)
+
+        for host in range(1, 4):
+            await dep(_make_request(ip=f"2001:db8:1:2::{host}"), db)
+        with pytest.raises(HTTPException) as exc_info:
+            await dep(_make_request(ip="2001:db8:1:2:abcd::99"), db)
+
+        assert exc_info.value.status_code == 429
+        await dep(_make_request(ip="2001:db8:1:3::1"), db)  # another /64 has its own budget
+
+    @pytest.mark.anyio
+    async def test_totp_gate_shares_the_budget_across_one_64(self, db: AsyncSession) -> None:
+        log_event = AsyncMock()
+        limiter = RateLimiter(max_attempts=1, window_seconds=60)
+        dep = make_check_login_ip_limit(limiter, log_event=log_event, extra_metadata={"gate": "totp"})
+
+        await dep(_make_request(ip="2001:db8:5:6::1"), db)
+        with pytest.raises(HTTPException):
+            await dep(_make_request(ip="2001:db8:5:6::2"), db)
+
+    @pytest.mark.anyio
+    async def test_a_blocked_ipv6_login_audits_the_exact_address_not_the_network(self, db: AsyncSession) -> None:
+        limiter = RateLimiter(max_attempts=1, window_seconds=60)
+        dep = make_check_login_ip_limit(limiter)
+
+        await dep(_make_request(ip="2001:db8:1:2::1"), db)
+        with pytest.raises(HTTPException):
+            await dep(_make_request(ip="2001:db8:1:2::77"), db)
+
+        ev = next(r for r in await _events(db) if r.event_type == AuthEventType.LOGIN_BLOCKED_RATE_LIMIT)
+        assert ev.ip_address == "2001:db8:1:2::77"
+        assert ev.event_metadata.get("ip") == "2001:db8:1:2::77"
+
+    @pytest.mark.anyio
+    async def test_an_ipv4_mapped_address_counts_against_the_ipv4_client(self, db: AsyncSession) -> None:
+        log_event = AsyncMock()
+        limiter = RateLimiter(max_attempts=1, window_seconds=60)
+        dep = make_check_login_ip_limit(limiter, log_event=log_event)
+
+        await dep(_make_request(ip="203.0.113.5"), db)
+        with pytest.raises(HTTPException):
+            await dep(_make_request(ip="::ffff:203.0.113.5"), db)
+        await dep(_make_request(ip="::ffff:203.0.113.6"), db)  # a different IPv4 client
+
 
 # ---------------------------------------------------------------------------
 # make_check_account_not_locked factory
