@@ -21,10 +21,10 @@ from platform_shared.core.mask_email_addresses import mask_email_addresses
 
 REDACTED = "[redacted]"
 
-# A JWT: base64url header and payload (the header always starts "eyJ"), then a signature.
-# Found by its start, then matched anchored there (see _sub_from_starts).
-_JWT_START = re.compile(r"(?<![A-Za-z0-9_-])eyJ")
-_JWT = re.compile(r"eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*")
+# A run of base64url segments joined by dots, where a JWT can sit: a header
+# that starts "eyJ", a payload, then a signature (see _redact_jwts).
+_DOTTED_RUN = re.compile(r"[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]*)*")
+_JWT_HEADER_PREFIX = "eyJ"
 # The phone's refresh token: "<session uuid>.<secret>.<64 hex signature>".
 _REFRESH_TOKEN = re.compile(
     r"(?<![0-9a-fA-F-])[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}\.[A-Za-z0-9_-]{16,}\.[0-9a-fA-F]{64}(?![0-9a-fA-F])"
@@ -92,6 +92,32 @@ _SSN = re.compile(r"(?<![0-9-])\d{3}-\d{2}-\d{4}(?![0-9-])")
 _EIN = re.compile(r"(?<![0-9-])\d{2}-\d{7}(?![0-9-])")
 
 
+def _redact_jwt_segments(run: str) -> str:
+    segments = run.split(".")
+    kept: list[str] = []
+    index = 0
+    while index < len(segments):
+        header = segments[index]
+        is_jwt = (
+            header.startswith(_JWT_HEADER_PREFIX)
+            and len(header) > len(_JWT_HEADER_PREFIX)
+            and index + 2 < len(segments)
+            and segments[index + 1] != ""
+        )
+        if is_jwt:
+            kept.append(REDACTED)
+            index += 3
+        else:
+            kept.append(header)
+            index += 1
+    return ".".join(kept)
+
+
+def _redact_jwts(text: str) -> str:
+    """``text`` with every JWT replaced, checked segment by segment in one pass."""
+    return _DOTTED_RUN.sub(lambda match: _redact_jwt_segments(match.group(0)), text)
+
+
 def _sub_from_starts(
     text: str, starts: re.Pattern[str], pattern: re.Pattern[str], replace: Callable[[re.Match[str]], str]
 ) -> str:
@@ -145,7 +171,7 @@ def _keep_name_and_scheme(match: re.Match[str]) -> str:
 
 def scrub_client_error_text(text: str) -> str:
     """``text`` with emails cut to their domain, secrets and SSN/EIN shapes replaced by ``[redacted]``. Idempotent."""
-    scrubbed = _sub_from_starts(text, _JWT_START, _JWT, lambda _match: REDACTED)
+    scrubbed = _redact_jwts(text)
     scrubbed = _REFRESH_TOKEN.sub(REDACTED, scrubbed)
     scrubbed = _KNOWN_KEY.sub(REDACTED, scrubbed)
     scrubbed = _LINE_SECRET.sub(_keep_name_and_scheme, scrubbed)
