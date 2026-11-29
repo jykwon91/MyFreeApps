@@ -201,13 +201,48 @@ describe("MGA Loot verdicts", () => {
   });
 
   it("counts a chance once when the game gives it as a stat and a tooltip line", () => {
-    const both = run(
-      roll(
-        `${CHEST}, stats = { ITEM_MOD_STRENGTH_SHORT = 10, ITEM_MOD_HIT_RATING_SHORT = 1 }, lines = { "Equip: Improves your chance to hit by 1%." }`,
-        `items[5] = { ${CHEST}, stats = { ITEM_MOD_STRENGTH_SHORT = 10, ITEM_MOD_HIT_RATING_SHORT = 1 } }; equipped[5] = 5`,
-      ),
-    )[0];
-    expect(both).toContain("About the same as");
+    const RATED = "stats = { ITEM_MOD_STRENGTH_SHORT = 10, ITEM_MOD_HIT_RATING_SHORT = 10 }";
+    const LINE = 'lines = { "Equip: Improves your chance to hit by 1%." }';
+    // 10 hit rating and "1%" are the same 1%, whether an item gives both or only one of them.
+    for (const worn of [`${RATED}, ${LINE}`, RATED, `${strength(10)}, ${LINE}`]) {
+      const [line] = run(roll(`${CHEST}, ${RATED}, ${LINE}`, `items[5] = { ${CHEST}, ${worn} }; equipped[5] = 5`));
+      expect(line, worn).toContain("About the same as");
+    }
+  });
+
+  // A level 60 Arms chest with `extra`, against a plain 10-strength one.
+  const chanceChest = (extra: string): string =>
+    run(roll(`${CHEST}, ${extra}`, `items[5] = { ${CHEST}, ${strength(10)} }; equipped[5] = 5`))[0];
+  const crit = (pct: string): string => `lines = { "Equip: Improves your chance to get a critical strike by ${pct}%." }`;
+  const CRIT_14 = "stats = { ITEM_MOD_STRENGTH_SHORT = 10, ITEM_MOD_CRIT_RATING_SHORT = 14 }";
+
+  it("reads Forever's decimal percentages", () => {
+    const whole = chanceChest(`${strength(10)}, ${crit("1")}`);
+    expect(chanceChest(`${strength(10)}, ${crit("1.0")}`)).toBe(whole);
+    expect(chanceChest(`${strength(10)}, ${crit("1.5")}`)).not.toBe(whole);
+  });
+
+  it("turns a crit rating with no tooltip percent into a percent, 14 rating to 1%", () => {
+    expect(chanceChest(CRIT_14)).toBe(chanceChest(`${strength(10)}, ${crit("1")}`));
+  });
+
+  it("takes the tooltip's percent over the rating", () => {
+    expect(chanceChest(`${CRIT_14}, ${crit("0.5")}`)).toBe(chanceChest(`${strength(10)}, ${crit("0.5")}`));
+  });
+
+  it("counts a rating with no known percent as 0, and says so", () => {
+    const line = chanceChest("stats = { ITEM_MOD_STRENGTH_SHORT = 10, ITEM_MOD_DODGE_RATING_SHORT = 14 }");
+    expect(line).toContain("About the same as");
+    expect(line).toContain("ITEM_MOD_DODGE_RATING_SHORT has no known % value, so it counts 0");
+  });
+
+  it("counts plain crit for a caster, whose weights name spell crit", () => {
+    const stats = "stats = { ITEM_MOD_SPELL_POWER_SHORT = 20 }";
+    const [line] = run(
+      roll(`${RING}, ${stats}, ${crit("1.0")}`, `me.class = "WARLOCK"; me.level = 40; items[5] = { ${RING}, ${stats} }; equipped[11] = 5; equipped[12] = 5`),
+    );
+    // Warlock leveling: 20 x 0.9 = 18, and 1% crit adds spell crit's 3.
+    expect(line).toContain("Upgrade +17% over");
   });
 
   it("counts spell damage vs humanoids at the share of mobs your level that are humanoids (Courier's Clasp)", () => {
@@ -405,12 +440,117 @@ describe("MGA Loot verdicts", () => {
     const CANE = `items[18082] = { ${STAFF}, ${STATS}, lines = { "Equip: Chance on harmful spell cast to summon a Zombie Troll of Zum'rah for 20 sec." } }; rolls[1] = 18082; `;
     const WORN = `items[16] = { ${STAFF}, ${STATS} }; equipped[16] = 16`;
     const [warlock] = run(`${CANE}me.class = "WARLOCK"; me.level = 45; talents = { 31, 20, 0 }; ${WORN}`);
-    expect(warlock).toMatch(/Upgrade \+\d+% over/);
+    // The data has no chance for the summon, and only the summon separates these two: the verdict says so.
+    expect(warlock).toMatch(/^frame: Depends on the proc on .*\[Item 18082\]\S* \/\/ 0% without it, \+\d+% if it procs every cooldown/);
     expect(warlock).toContain("summons Zombie Troll of Zum'rah for 20s");
     expect(warlock).not.toContain("Can't judge");
     // A warrior weighs spell damage at nothing, so the zombie adds nothing for him.
     const [warrior] = run(`${CANE}me.level = 45; talents = { 31, 20, 0 }; ${WORN}`);
     expect(warrior).toContain("About the same");
+  });
+
+  // The staves from a real report: an Affliction warlock at 60, wearing Zum'rah's Vexing Cane, with Forever's talent API.
+  const FOREVER_TALENTS = [
+    "GetTalentTabInfo = nil",
+    "C_SpecializationInfo = { GetActiveSpecGroup = function() return 1 end, GetCombatConfigIDForSpecGroup = function(group) return 70 + group end }",
+    "C_Traits = {",
+    "  GetConfigInfo = function(config) assert(config == 71); return { treeIDs = { 900 } } end,",
+    // Out of order, as the client may list them: orderIndex is the talent window's order.
+    "  GetGroupDisplayInfoByTreeID = function(tree) assert(tree == 900); return {",
+    '    { groupID = 13, orderIndex = 3, displayName = "Destruction" }, { groupID = 11, orderIndex = 1, displayName = "Affliction" },',
+    '    { groupID = 12, orderIndex = 2, displayName = "Demonology" } } end,',
+    "  GetGroupCurrencyInfo = function(config, groups) local out = {}",
+    "    for _, g in ipairs(groups) do table.insert(out, 1, { traitNodeGroupID = g, currencyInfos = { { spent = talents[g - 10] } } }) end",
+    "    return out end,",
+    "}",
+  ].join("\n");
+  const staves = (gnarlySpirit: number): string => {
+    const STAFF = `loc = "INVTYPE_2HWEAPON", classID = 2, subclassID = 10`;
+    return (
+      `${FOREVER_TALENTS}\nme.class = "WARLOCK"; talents = { 40, 11, 0 }; ` +
+      `items[275648] = { ${STAFF}, stats = { ITEM_MOD_SPIRIT_SHORT = ${gnarlySpirit}, ITEM_MOD_SPELL_POWER_SHORT = 52, ITEM_MOD_CRIT_RATING_SHORT = 14 }, ` +
+      'lines = { "Equip: Improves your chance to get a critical strike by 1.0%." } }; rolls[1] = 275648; ' +
+      `items[18082] = { ${STAFF}, stats = { ITEM_MOD_STAMINA_SHORT = 10, ITEM_MOD_INTELLECT_SHORT = 10, ITEM_MOD_SPELL_POWER_SHORT = 54 } }; equipped[16] = 18082`
+    );
+  };
+
+  it("says the verdict depends on a proc with no known chance when it does (Gnarlybark vs Zum'rah's)", () => {
+    const [line] = run(staves(19));
+    // Without the troll 57.0 vs 59.0; with it every minute the cane is worth 112.8.
+    expect(line).toMatch(/^frame: Depends on the proc on .*\[Item 18082\]\S* \/\/ -3% without it, -49% if it procs every cooldown \/\/ /);
+    expect(line).toContain("Scored for Affliction (raid stat values, PvE)");
+  });
+
+  it("gives a plain verdict when the proc doesn't change it", () => {
+    // Far behind the cane even without the troll.
+    const [line] = run(`${staves(19)}; items[275648].stats = { ITEM_MOD_SPIRIT_SHORT = 19 }; items[275648].lines = {}`);
+    expect(line).toMatch(/^frame: Downgrade -\d+% vs/);
+  });
+
+  it("keeps a verdict that depends on a proc out of the bag upgrades", () => {
+    // 70 more spirit than the real staff is an upgrade only without the troll; 900 is one either way.
+    const bag = (spirit: number): string =>
+      run(
+        `${staves(spirit)}; C_Container = { GetContainerNumSlots = function(b) return b == 0 and 1 or 0 end, GetContainerItemLink = function() return link(275648) end }`,
+        'SlashCmdList.MGALOOT("bags")',
+      ).join("\n");
+    expect(run(staves(70))[0]).toMatch(/^frame: Depends on the proc on .*% without it, -\d+% if it procs every cooldown/);
+    expect(bag(70)).toContain("nothing in your bags is an upgrade");
+    expect(bag(900)).toContain("upgrades in your bags");
+  });
+
+  // Made-up items, to reach proc shapes no real item in the data has yet.
+  const PROC_RING = 'MGALootEffects[900001] = { { stat = "spell_dps", value = 10, note = "proc: test", ceiling = true } }';
+  // A level 60 Affliction warlock wearing a 20 spell power ring (900002) and 2 spell power + the proc (900001, 37 in all).
+  const rings = (newPower: number, proc = PROC_RING): string => {
+    const ring = (id: number, power: number): string => `items[${id}] = { ${RING}, stats = { ITEM_MOD_SPELL_POWER_SHORT = ${power} } }`;
+    return [
+      FOREVER_TALENTS, proc, 'me.class = "WARLOCK"; talents = { 40, 11, 0 }', ring(900001, 2), ring(900002, 20), ring(900003, newPower),
+      "rolls[1] = 900003; equipped[11] = 900001; equipped[12] = 900002",
+    ].join("\n");
+  };
+
+  it("swaps out a different ring without the proc, and says the verdict depends on it", () => {
+    // With the proc the 20 ring is the weaker one (9 vs 20: downgrade); without it the proc ring is (9 vs 2: upgrade).
+    const [line] = run(rings(9));
+    expect(line).toMatch(/^frame: Depends on the proc on .*\[Item 900001\]\S* \/\/ \+300%\+ without it, -55% if it procs every cooldown/);
+  });
+
+  it("depends on the proc when the proc is all the worn item has", () => {
+    const [line] = run(`${rings(9)}; items[900001].stats = {}; equipped[12] = nil; items[900003].loc = "INVTYPE_TRINKET"; items[900001].loc = "INVTYPE_TRINKET"; equipped[11] = nil; equipped[13] = 900001; equipped[14] = 900001`);
+    expect(line).toMatch(/^frame: Depends on the proc on .* \/\/ an upgrade without it, -\d+% if it procs every cooldown/);
+  });
+
+  it("lets the item-level estimate pay in full when the proc is left out", () => {
+    // The ring's proc covers the whole estimate; without the proc the estimate still stands.
+    const guessed =
+      'MGALootEffects[900001] = { { stat = "spell_dps", value = 10, note = "proc: test", ceiling = true }, ' +
+      '{ stat = "unresolved", value = 0, note = "Mystery: unknown" }, { stat = "budget", value = 40, note = "guess" } }';
+    // The estimate is 40 points x 0.1625 average weight = 6.5, so without the proc the ring is worth 8.5, not 2: 11 is +29%.
+    const [line] = run(`${rings(11, guessed)}; items[900002].stats = { ITEM_MOD_SPELL_POWER_SHORT = 100 }`);
+    expect(line).toMatch(/^frame: Depends on the proc on .* \/\/ \+29% without it, -70% if it procs every cooldown/);
+  });
+
+  it("asks GetTalentTabInfo too when the trait trees read as empty", () => {
+    const empty = `${FOREVER_TALENTS}\nC_Traits.GetGroupCurrencyInfo = function() return {} end`;
+    const [status] = run(
+      `${empty}\nfunction GetTalentTabInfo(tab) return "Tab", "icon", tab == 3 and 31 or 0 end; me.class = "WARLOCK"`,
+      'SlashCmdList.MGALOOT("")',
+    );
+    expect(status).toContain("scored for Destruction");
+    expect(run(`${empty}\nme.class = "WARLOCK"`, 'SlashCmdList.MGALOOT("")')[0]).toContain("(talent points read: 0/0/0)");
+  });
+
+  it("reads Forever's talent trees in the talent window's order, and says what it read", () => {
+    const [status] = run(`${FOREVER_TALENTS}\nme.class = "WARLOCK"; talents = { 4, 40, 7 }`, 'SlashCmdList.MGALOOT("")');
+    expect(status).toContain("scored for Demonology");
+    expect(status).toContain("(talent points read: 4/40/7)");
+  });
+
+  it("asks you to pick a spec when the game gives no talent points", () => {
+    const [status] = run("GetTalentTabInfo = nil", 'SlashCmdList.MGALOOT("")');
+    expect(status).toContain("pick your spec in the MGA settings");
+    expect(status).toContain("(the game gave no talent points)");
   });
 
   it("counts a change to class spells only for that class (Zandalarian Shadow Mastery Talisman's Kick)", () => {
@@ -570,7 +710,9 @@ describe("MGA Loot slash command", () => {
 
   it("reports the weights it's using, and the spec only at 60", () => {
     expect(run("me.level = 30", slash(""))[0]).toBe("chat: MGA Loot: level 30 warrior, scored with leveling stat values (PvE).");
-    expect(run("talents = { 31, 0, 0 }", slash(""))[0]).toBe("chat: MGA Loot: level 60 warrior, scored for Arms (raid stat values, PvE). Spec: auto from talents.");
+    expect(run("talents = { 31, 0, 0 }", slash(""))[0]).toBe(
+      "chat: MGA Loot: level 60 warrior, scored for Arms (raid stat values, PvE). Spec: auto from talents (talent points read: 31/0/0).",
+    );
   });
 });
 

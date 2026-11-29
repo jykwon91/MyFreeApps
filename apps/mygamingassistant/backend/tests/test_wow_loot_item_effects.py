@@ -213,6 +213,8 @@ def test_cast_proc_summon_the_classic_data_lacks_counts_at_the_median_mob() -> N
     assert entry.value == pytest.approx(46.1 * 20 / 60, abs=1e-3)
     assert "once every 1min (its cooldown; the chance per cast isn't in the data" in entry.note
     assert "counts as a normal level 40-49 mob (46.1 DPS, the median)" in entry.note
+    # With no chance in the data this is the most it can be worth, and MGA Loot is told so.
+    assert entry.ceiling
 
 
 def _fire_proc(spell_id: int, *, icd_ms: int, chance_worded: bool) -> tuple[Spell, Spell]:
@@ -236,6 +238,15 @@ def test_proc_at_100_its_tooltip_doesnt_call_a_chance_is_every_cast() -> None:
     aura, bolt = _fire_proc(62, icd_ms=0, chance_worded=False)
     [entry] = _entries(ARMOUR, ItemSpell(62, TRIGGER_ON_EQUIP), aura, bolt)
     assert (entry.stat, entry.value) == ("spell_dps", pytest.approx(100 / 2.5, abs=1e-3))
+
+
+def test_only_a_proc_with_no_chance_in_the_data_is_marked_as_a_ceiling() -> None:
+    aura, bolt = _fire_proc(62, icd_ms=60_000, chance_worded=True)
+    [unknown] = _entries(ARMOUR, ItemSpell(62, TRIGGER_ON_EQUIP), aura, bolt)
+    assert (unknown.stat, unknown.ceiling) == ("spell_dps", True)
+    # A chance the data does give, capped by the same cooldown or not, is a rate, not a ceiling.
+    rate = proc_rate(WEAPON, 100, 0, 20_000)
+    assert rate is not None and not rate.ceiling
 
 
 def test_cast_proc_chance_counts_casts_not_swings() -> None:
@@ -445,7 +456,8 @@ def test_committed_entries_are_well_formed() -> None:
     for item_id, entries in items.items():
         assert entries, item_id
         for entry in entries:
-            assert set(entry) <= {"stat", "value", "note", "pvp", "class"}, item_id
+            assert set(entry) <= {"stat", "value", "note", "pvp", "class", "ceiling"}, item_id
+            assert entry.get("ceiling", True) is True, item_id
             assert entry.get("pvp", True) is True, item_id
             assert entry["note"], item_id
             if entry["stat"] in (NONE, UNRESOLVED):

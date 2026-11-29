@@ -117,7 +117,8 @@ function itemEffectsLua(): string[] {
         .map((e) => {
           const pvp = e.pvp ? ", pvp = true" : "";
           const forClass = e.class ? `, class = ${luaString(e.class)}` : "";
-          return `{stat = ${luaString(e.stat)}, value = ${e.value}, note = ${luaString(e.note.replace(ARROW, "="))}${pvp}${forClass}}`;
+          const ceiling = e.ceiling ? ", ceiling = true" : "";
+          return `{stat = ${luaString(e.stat)}, value = ${e.value}, note = ${luaString(e.note.replace(ARROW, "="))}${pvp}${forClass}${ceiling}}`;
         })
         .join(", ");
       return `  [${id}] = {${list}},`;

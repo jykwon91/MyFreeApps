@@ -5,6 +5,8 @@
 -- under level 60 your class's leveling weights (an estimate); at 60 your
 -- spec's Pawn Classic scale. Your spec comes from the MGA settings (or /mgaloot spec), or else from
 -- the talent tab with the most points. It never rolls for you.
+-- An effect whose proc chance the data lacks is marked `ceiling`: the item is scored with it and without it,
+-- and when the two disagree the verdict is "Depends on the proc", with both percentages.
 -- Use, Chance on hit and Equip effects count at the stat they're worth on
 -- average (MGALootEffects in Data.lua, worked out from the game files), with
 -- a note saying how. An effect the data can't value is estimated from the
@@ -88,7 +90,8 @@ local STAT = {
   RESISTANCE5_NAME = "shadow_resistance",
   RESISTANCE6_NAME = "arcane_resistance",
 }
--- Classic's hit, crit, dodge, parry and block chance: GetItemStats may give it as a "rating" of 1 per 1%.
+-- Hit, crit, dodge, parry and block chance: GetItemStats gives Forever's ratings. The tooltip's percent, which
+-- the game works out itself, wins over the rating whenever the tooltip has it.
 local CHANCE_STAT = {
   ITEM_MOD_HIT_RATING_SHORT = "hit_pct",
   ITEM_MOD_CRIT_RATING_SHORT = "crit_pct",
@@ -98,15 +101,20 @@ local CHANCE_STAT = {
   ITEM_MOD_PARRY_RATING_SHORT = "parry_pct",
   ITEM_MOD_BLOCK_RATING_SHORT = "block_pct",
 }
+-- Rating for 1%, for when the tooltip has no percent. Crit is from a Forever tooltip (Purified Gnarlybark Staff:
+-- 14 rating, "1.0%"); hit is an unconfirmed estimate. Dodge, parry and block have no known figure.
+local RATING_PER_PCT = { crit_pct = 14, spell_crit_pct = 14, hit_pct = 10, spell_hit_pct = 10 }
+-- Forever's plain hit and crit count for spells too, so each is worth the better of the two weights.
+local ALSO_SPELL = { hit_pct = "spell_hit_pct", crit_pct = "spell_crit_pct" }
 -- The same chances as the tooltip writes them. Spell lines come first: "to hit with spells" also starts "to hit".
 local CHANCE_TEXT = {
-  { "^Equip: Improves your chance to hit with spells by (%d+)%%%.$", "spell_hit_pct" },
-  { "^Equip: Improves your chance to get a critical strike with spells by (%d+)%%%.$", "spell_crit_pct" },
-  { "^Equip: Improves your chance to hit by (%d+)%%%.$", "hit_pct" },
-  { "^Equip: Improves your chance to get a critical strike by (%d+)%%%.$", "crit_pct" },
-  { "^Equip: Increases your chance to dodge an attack by (%d+)%%%.$", "dodge_pct" },
-  { "^Equip: Increases your chance to parry an attack by (%d+)%%%.$", "parry_pct" },
-  { "^Equip: Increases your chance to block attacks with a shield by (%d+)%%%.$", "block_pct" },
+  { "^Equip: Improves your chance to hit with spells by ([%d%.]+)%%%.$", "spell_hit_pct" },
+  { "^Equip: Improves your chance to get a critical strike with spells by ([%d%.]+)%%%.$", "spell_crit_pct" },
+  { "^Equip: Improves your chance to hit by ([%d%.]+)%%%.$", "hit_pct" },
+  { "^Equip: Improves your chance to get a critical strike by ([%d%.]+)%%%.$", "crit_pct" },
+  { "^Equip: Increases your chance to dodge an attack by ([%d%.]+)%%%.$", "dodge_pct" },
+  { "^Equip: Increases your chance to parry an attack by ([%d%.]+)%%%.$", "parry_pct" },
+  { "^Equip: Increases your chance to block attacks with a shield by ([%d%.]+)%%%.$", "block_pct" },
 }
 -- MGALootEffects stat keys that are chances, merged with the item's own (the highest counts, never both).
 local EFFECT_CHANCE = {
@@ -284,11 +292,53 @@ local function specById(class, id)
   return nil
 end
 
+-- Points spent in each of Forever's three trees, in the talent window's order. Forever's trees are groups in one
+-- trait tree, read here the way Blizzard's talent window reads its tree headers.
+local function traitPoints()
+  local configId = C_SpecializationInfo.GetCombatConfigIDForSpecGroup(C_SpecializationInfo.GetActiveSpecGroup())
+  local treeId = C_Traits.GetConfigInfo(configId).treeIDs[1]
+  local trees, groupIds, spent, points = {}, {}, {}, {}
+  for _, tree in ipairs(C_Traits.GetGroupDisplayInfoByTreeID(treeId)) do table.insert(trees, tree) end
+  table.sort(trees, function(a, b) return a.orderIndex < b.orderIndex end)
+  for _, tree in ipairs(trees) do table.insert(groupIds, tree.groupID) end
+  for _, group in ipairs(C_Traits.GetGroupCurrencyInfo(configId, groupIds)) do
+    local currency = group.currencyInfos[1]
+    spent[group.traitNodeGroupID] = currency and currency.spent or 0
+  end
+  for tab, tree in ipairs(trees) do points[tab] = spent[tree.groupID] or 0 end
+  return points
+end
+
+local function anySpent(points)
+  for _, spent in ipairs(points) do
+    if spent > 0 then return true end
+  end
+  return false
+end
+
+-- {tree 1, tree 2, tree 3} points spent; nil when the client gives none. When the trait trees read as empty,
+-- GetTalentTabInfo is asked too.
+local function pointsByTree()
+  local traits
+  if C_Traits and C_SpecializationInfo then
+    local ok, points = pcall(traitPoints)
+    if ok and #points > 0 then traits = points end
+  end
+  if traits and anySpent(traits) then return traits end
+  local points = {}
+  for tab = 1, 3 do
+    points[tab] = talentPoints(tab)
+    if not points[tab] then return traits end
+  end
+  return points
+end
+
 -- The first spec on the tab with the most talent points (Feral = damage); nil with no points.
 local function talentSpec(class)
   local best, bestPoints = nil, 0
+  local byTree = pointsByTree() or {}
   for tab = 1, 3 do
-    local points = talentPoints(tab)
+    local points = byTree[tab]
     if points and points > bestPoints then
       for _, spec in ipairs(class.specs) do
         if spec.tab == tab then best, bestPoints = spec, points; break end
@@ -434,8 +484,8 @@ end
 
 -- Add MGALootEffects' values for this item (what its Use, Chance on hit and Equip lines are worth).
 -- Returns whether the data has the item, what its valued effects add, and the stat points its item-level
--- estimate gives (nil when every effect is valued).
-local function scoreEffects(id, stats, equipLoc, w, chance, notes, level, counted)
+-- estimate gives (nil when every effect is valued). `bare` leaves out the `ceiling` entries.
+local function scoreEffects(id, stats, equipLoc, w, chance, notes, level, counted, bare)
   local entries = MGALootEffects and id and MGALootEffects[id]
   if not entries then return false, 0 end
   -- The effects the item-level estimate stands in for, by name: the guess line names them, so their own
@@ -451,7 +501,9 @@ local function scoreEffects(id, stats, equipLoc, w, chance, notes, level, counte
     local ranged = EFFECT_RANGED[e.stat]
     local note = e.note
     local before = add
-    if e.class and e.class ~= myClass then
+    if bare and e.ceiling then
+      note = nil
+    elseif e.class and e.class ~= myClass then
       note = otherClassNote(note, e.class)
     elseif e.stat == "budget" then
       budget, note = e.value, nil
@@ -493,19 +545,20 @@ local function scoreEffects(id, stats, equipLoc, w, chance, notes, level, counte
 end
 
 -- Score with these weights. Also returns notes on how it counted creature-type stats, stats it has no
--- weight for and item effects.
-local function score(link, equipLoc, w, level)
+-- weight for and item effects. `bare` scores it without the procs counted at the most they could be worth.
+local function score(link, equipLoc, w, level, bare)
   -- The client has the item by now (judge checks GetItemInfo first); no stats table means no stats.
   local stats = statsApi()(link) or {}
   local total, notes = 0, {}
-  local chance = {}
+  -- Chances in percent: from effects, from GetItemStats' ratings, and as the tooltip writes them.
+  local chance, rated, written = {}, {}, {}
   local averageWeight = averageStatWeight(w)
   -- Weight keys already counted, so a tooltip line with the same stat never counts twice.
   local counted = {}
   for key in pairs(stats) do
     if STAT[key] then counted[STAT[key]] = true end
   end
-  local effectsCovered, effectsValue, budget, guessName = scoreEffects(itemId(link), stats, equipLoc, w, chance, notes, level, counted)
+  local effectsCovered, effectsValue, budget, guessName = scoreEffects(itemId(link), stats, equipLoc, w, chance, notes, level, counted, bare)
   -- The first effect line nothing counts ("Equip", "Use", "Chance on hit"), for the estimate's note.
   local uncountedLine
   local textPoints = 0
@@ -519,7 +572,7 @@ local function score(link, equipLoc, w, level)
     elseif STAT[key] then
       total = total + amount * (w.stats[STAT[key]] or 0)
     elseif CHANCE_STAT[key] then
-      chance[CHANCE_STAT[key]] = math.max(chance[CHANCE_STAT[key]] or 0, amount)
+      rated[CHANCE_STAT[key]] = { amount = amount, name = _G[key] or key }
     elseif vsStat and VS_BASE[vsStat] then
       local share = creatureShare(level, vsKind)
       total = total + amount * (w.stats[VS_BASE[vsStat]] or 0) * share
@@ -539,7 +592,7 @@ local function score(link, equipLoc, w, level)
     for _, c in ipairs(CHANCE_TEXT) do
       local n = line:match(c[1])
       if n then
-        chance[c[2]] = math.max(chance[c[2]] or 0, tonumber(n))
+        written[c[2]] = math.max(written[c[2]] or 0, tonumber(n) or 0)
         matched = true
         break
       end
@@ -560,8 +613,23 @@ local function score(link, equipLoc, w, level)
       uncountedLine = uncountedLine or line:match("^([^:]+):")
     end
   end
+  for stat, rating in pairs(rated) do
+    if not written[stat] then
+      if RATING_PER_PCT[stat] then
+        written[stat] = rating.amount / RATING_PER_PCT[stat]
+      elseif not chance[stat] then
+        table.insert(notes, { text = rating.name .. " has no known % value, so it counts 0", value = 0 })
+      end
+    end
+  end
+  -- The item's own chance and its effect's are the same one seen twice: the higher counts, never both.
+  for stat, pct in pairs(written) do
+    chance[stat] = math.max(chance[stat] or 0, pct)
+  end
   for stat, pct in pairs(chance) do
-    total = total + pct * (w.stats[stat] or 0)
+    local weight = w.stats[stat] or 0
+    if ALSO_SPELL[stat] then weight = math.max(weight, w.stats[ALSO_SPELL[stat]] or 0) end
+    total = total + pct * weight
   end
   if uncountedLine and not budget then
     budget = math.max(0, budgetPoints(itemInfo(link)) - statPoints(stats) - textPoints)
@@ -587,6 +655,16 @@ local function score(link, equipLoc, w, level)
   return total, notes
 end
 
+-- Whether a proc counted at the most it could be worth changes this item's score with these weights.
+local function procCounts(item, w, level)
+  local ceiling = false
+  for _, e in ipairs(MGALootEffects and MGALootEffects[itemId(item.link) or 0] or {}) do
+    ceiling = ceiling or e.ceiling
+  end
+  if not ceiling then return false end
+  return score(item.link, item.loc, w, level) ~= score(item.link, item.loc, w, level, true)
+end
+
 local function equipped(slot)
   local link = GetInventoryItemLink("player", slot)
   if not link then return nil end
@@ -606,8 +684,14 @@ local function candidateSlots(info, me)
 end
 
 -- What the new item would replace: {link, score} (nil link = empty slot), or a reason it can't be compared.
+-- `scored` gets each worn item it weighed; `bare` weighs them without their `ceiling` procs.
 -- For rings and dual-wielded weapons it's the weaker of the two you wear, and `other` is the stronger one.
-local function replaced(info, w, me, link)
+local function replaced(info, w, me, link, bare, scored)
+  local function worn(item)
+    table.insert(scored, item)
+    local total = score(item.link, item.loc, w, me.level, bare)
+    return { link = item.link, score = total }
+  end
   local main = equipped(MAIN_HAND)
   local slots = candidateSlots(info, me)
   local inHands = slots[1] == MAIN_HAND or slots[1] == OFF_HAND
@@ -616,13 +700,13 @@ local function replaced(info, w, me, link)
     if not main and not off then return { link = nil } end
     local total = 0
     for _, item in ipairs({ main or false, off or false }) do
-      if item then total = total + score(item.link, item.loc, w, me.level) end
+      if item then total = total + worn(item).score end
     end
     return { link = (main or off).link, score = total }
   end
   if inHands and main and main.loc == "INVTYPE_2HWEAPON" then
     if slots[1] == OFF_HAND then return { blocked = "you use a two-hander" } end
-    return { link = main.link, score = score(main.link, main.loc, w, me.level) }
+    return worn(main)
   end
   local held = {}
   for _, slot in ipairs(slots) do
@@ -634,9 +718,8 @@ local function replaced(info, w, me, link)
   local weakest, other
   for _, item in ipairs(held) do
     if itemId(item.link) == newId and isUnique(link) then return { blocked = "it's unique and you wear one" } end
-    local s = score(item.link, item.loc, w, me.level)
-    local this = { link = item.link, score = s }
-    if not weakest or s < weakest.score then
+    local this = worn(item)
+    if not weakest or this.score < weakest.score then
       other, weakest = weakest, this
     else
       other = this
@@ -667,8 +750,49 @@ local function greyLines(lines, full)
   return "\n" .. GREY .. table.concat(shown, "|r\n" .. GREY) .. "|r"
 end
 
+-- The verdict on a new score against a worn one (above 0): text, kind, pct.
+local function compare(new, old, link)
+  local pct, shown = percentText(new, old)
+  if pct >= SIDEGRADE_PCT then return GREEN .. "Upgrade " .. shown .. " over|r " .. link, "upgrade", pct end
+  if pct <= -SIDEGRADE_PCT then return RED .. "Downgrade " .. shown .. " vs|r " .. link, "downgrade", pct end
+  return YELLOW .. "About the same as|r " .. link, "same", pct
+end
+
+-- The verdict on a new score against what it would replace: text, kind, pct (no kind when it can't be compared).
+local function verdictOn(new, old)
+  if old.blocked then return GREY .. "Can't compare: " .. old.blocked .. "|r" end
+  if not old.link then return GREEN .. "Upgrade: your slot is empty|r", "upgrade", EMPTY_SLOT_PCT end
+  if old.score > 0 then return compare(new, old.score, old.link) end
+  if new > 0 then return GREEN .. "Upgrade over|r " .. old.link, "upgrade", EMPTY_SLOT_PCT end
+  return YELLOW .. "About the same as|r " .. old.link, "same", 0
+end
+
+-- One side of "X without it, Y if it procs": the percentage, or the verdict in words when there's none.
+local function sideText(new, old, kind)
+  if old.link and old.score > 0 then return select(2, percentText(new, old.score)) end
+  return kind == "upgrade" and "an upgrade" or "about the same"
+end
+
+-- When a proc counted at the most it could be worth decides the verdict, says so with both sides; nil when
+-- the verdict is the same with the proc and without it.
+local function dependsOnProc(item, w, me, new, old, kind, scored)
+  local procs = {}
+  for _, wornItem in ipairs(scored) do
+    if procCounts(wornItem, w, me.level) then table.insert(procs, wornItem.link) end
+  end
+  if procCounts(item, w, me.level) then table.insert(procs, item.link) end
+  if #procs == 0 then return nil end
+  local info = itemInfo(item.link)
+  local bare = score(item.link, item.loc, w, me.level, true)
+  local bareOld = replaced(info, w, me, item.link, true, {})
+  local _, bareKind = verdictOn(bare, bareOld)
+  if bareKind == kind then return nil end
+  return YELLOW .. "Depends on the proc on|r " .. table.concat(procs, " and ") .. "\n"
+    .. sideText(bare, bareOld, bareKind) .. " without it, " .. sideText(new, old, kind) .. " if it procs every cooldown"
+end
+
 -- The verdict for an item, as {text, kind, pct, needs, pending}; nil when it isn't gear.
--- kind is "upgrade", "downgrade", "same" or nil (can't use / can't compare);
+-- kind is "upgrade", "downgrade", "same", "depends" (on a proc) or nil (can't use / can't compare);
 -- `needs` is the level it needs when above yours. `brief` leaves out the binding and
 -- level line, for a tooltip that already shows them; `full` shows every grey line (/mgaloot check).
 local function judge(link, brief, full)
@@ -692,33 +816,15 @@ local function judge(link, brief, full)
   if not statsApi() then return { text = GREY .. "Can't compare: this client doesn't give addons item stats|r" } end
 
   local w, label = weightsFor(me)
-  local text, kind, pct
   local new, notes = score(link, info.equipLoc, w, me.level)
   local lines = { label }
   for _, note in ipairs(notes) do table.insert(lines, note.text) end
   table.insert(lines, factLine)
-  local old = replaced(info, w, me, link)
-  if old.blocked then
-    text = GREY .. "Can't compare: " .. old.blocked .. "|r"
-  elseif not old.link then
-    text, kind, pct = GREEN .. "Upgrade: your slot is empty|r", "upgrade", EMPTY_SLOT_PCT
-  elseif old.score <= 0 then
-    if new > 0 then
-      text, kind, pct = GREEN .. "Upgrade over|r " .. old.link, "upgrade", EMPTY_SLOT_PCT
-    else
-      text, kind, pct = YELLOW .. "About the same as|r " .. old.link, "same", 0
-    end
-  else
-    local shown
-    pct, shown = percentText(new, old.score)
-    if pct >= SIDEGRADE_PCT then
-      text, kind = GREEN .. "Upgrade " .. shown .. " over|r " .. old.link, "upgrade"
-    elseif pct <= -SIDEGRADE_PCT then
-      text, kind = RED .. "Downgrade " .. shown .. " vs|r " .. old.link, "downgrade"
-    else
-      text, kind = YELLOW .. "About the same as|r " .. old.link, "same"
-    end
-  end
+  local scored = {}
+  local old = replaced(info, w, me, link, false, scored)
+  local text, kind, pct = verdictOn(new, old)
+  local depends = kind and dependsOnProc({ link = link, loc = info.equipLoc }, w, me, new, old, kind, scored)
+  if depends then text, kind = depends, "depends" end
   -- Two rings: the verdict is against the one you'd swap out; this line shows the other too.
   local other = kind and old.link and old.other
   if other and other.score > 0 and new > 0 then
@@ -934,7 +1040,12 @@ local function status()
   local me = player()
   if not me.class then return say("doesn't know your class.") end
   local label = sentenceCase(select(2, weightsFor(me)))
-  local spec = me.level >= MAX_LEVEL and (" Spec: " .. (MGALootSettings.spec or "auto from talents") .. ".") or ""
+  local spec = ""
+  if me.level >= MAX_LEVEL then
+    local points = pointsByTree()
+    local read = points and ("talent points read: " .. table.concat(points, "/")) or "the game gave no talent points"
+    spec = " Spec: " .. (MGALootSettings.spec or "auto from talents") .. " (" .. read .. ")."
+  end
   say("level " .. me.level .. " " .. me.classId .. ", " .. label .. "." .. spec)
 end
 

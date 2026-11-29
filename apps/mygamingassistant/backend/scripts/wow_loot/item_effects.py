@@ -348,6 +348,8 @@ def entry_json(e: Entry) -> dict[str, object]:
         out["pvp"] = True
     if e.cls:
         out["class"] = e.cls
+    if e.ceiling:
+        out["ceiling"] = True
     return out
 
 
@@ -419,7 +421,9 @@ def main() -> None:
             f"(budget: group -> quality -> item level -> median stat points, at least {MIN_SAMPLE} items a cell), "
             "MGA Loot's estimate for the effects marked unresolved; pvp: true = worth more against players than this "
             "PvE value (control, immunities, damage shields and when-hit procs, armor and resistance cuts), a label only; "
-            "class = the class it counts for (a change to that class's spells), every other class counts it as 0. "
+            "class = the class it counts for (a change to that class's spells), every other class counts it as 0; "
+            "ceiling: true = the most it can be worth (the proc chance isn't in the data, so it counts one proc a "
+            "cooldown), and MGA Loot also scores the item without it. "
             f"A non-weapon's chance per hit assumes a hit every {ASSUMED_SECONDS_PER_HIT}s, "
             f"a chance per cast a cast every {ASSUMED_SECONDS_PER_CAST}s."
         ),
