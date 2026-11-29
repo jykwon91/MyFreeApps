@@ -1,4 +1,4 @@
-import { clearDataExportFiles, RootProviders } from "@platform/mobile";
+import { clearDataExportFiles, RootProviders, useReportedScreen } from "@platform/mobile";
 import { StatusBar } from "expo-status-bar";
 import { Provider } from "react-redux";
 import RootStack from "../src/features/account/RootStack";
@@ -9,6 +9,7 @@ import { store } from "../src/lib/store";
 import { useEffect } from "react";
 
 export default function RootLayout() {
+  useReportedScreen();
   useEffect(() => {
     clearHeldFiles();
     clearDocumentFiles();

@@ -21,6 +21,8 @@ SYSTEM_EVENT_TYPES: tuple[str, ...] = (
     "db_connection_error",
     "api_usage_high",
     "cost_alert",
+    # No longer written: website errors go to client_error_reports (POST /errors).
+    # Kept so the rows written before stay valid under ck_system_events_event_type.
     "frontend_error",
     "lease_email_sent",
     "lease_email_failed",

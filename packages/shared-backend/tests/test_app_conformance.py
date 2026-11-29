@@ -1743,6 +1743,54 @@ class TestTotpRoutesAreShared:
         assert any("totp_last_used_step" in path.read_text(encoding="utf-8") for path in versions.glob("*.py"))
 
 
+
+_PHONE_APP_MOBILE_DIRS = [("apps", app, "mobile") for app in _PHONE_SIGN_IN_APPS] + [("infra", "templates", "scaffold-mobile")]
+
+
+class TestClientErrorReportingIsShared:
+    """Every app with a phone stores the errors its phone (and website) report on its own server.
+
+    The route, model columns and phone reporter live in the shared packages; the apps only wire them in.
+    """
+
+    @pytest.mark.parametrize("app", _PHONE_SIGN_IN_APPS)
+    def test_app_mounts_the_error_route(self, app: str) -> None:
+        assert "app.include_router(client_errors.router)" in _read("apps", app, "backend", "app", "main.py")
+
+    @pytest.mark.parametrize(
+        "parts",
+        [("backend", "app", "api", "client_errors.py"), ("backend", "app", "models", "system", "client_error_report.py")],
+        ids="/".join,
+    )
+    @pytest.mark.parametrize("app", [app for app in _PHONE_SIGN_IN_APPS if app != "mybookkeeper"])
+    def test_error_wiring_matches_mybookkeeper(self, app: str, parts: tuple[str, ...]) -> None:
+        assert _read("apps", app, *parts) == _read("apps", "mybookkeeper", *parts)
+
+    @pytest.mark.parametrize("app", _PHONE_SIGN_IN_APPS)
+    def test_the_model_is_registered(self, app: str) -> None:
+        assert "from app.models.system.client_error_report import ClientErrorReport" in _read(
+            "apps", app, "backend", "app", "models", "__init__.py",
+        )
+
+    @pytest.mark.parametrize("app", _PHONE_SIGN_IN_APPS)
+    def test_a_migration_creates_the_table(self, app: str) -> None:
+        versions = _REPO_ROOT / "apps" / app / "backend" / "alembic" / "versions"
+        assert any('"client_error_reports"' in path.read_text(encoding="utf-8") for path in versions.glob("*.py"))
+
+    @pytest.mark.parametrize("mobile", _PHONE_APP_MOBILE_DIRS, ids="/".join)
+    def test_the_phone_installs_the_reporter_at_startup(self, mobile: tuple[str, ...]) -> None:
+        store = _read(*mobile, "src", "lib", "store.ts")
+        assert "installErrorReporting({ baseUrl: API_BASE_URL, accessToken: () => session.tokenStore.get() });" in store
+
+    @pytest.mark.parametrize("mobile", _PHONE_APP_MOBILE_DIRS, ids="/".join)
+    def test_the_phone_tells_reports_the_screen(self, mobile: tuple[str, ...]) -> None:
+        assert "  useReportedScreen();\n" in _read(*mobile, "app", "_layout.tsx")
+
+    @pytest.mark.parametrize("mobile", _PHONE_APP_MOBILE_DIRS, ids="/".join)
+    def test_phone_tests_never_send_reports(self, mobile: tuple[str, ...]) -> None:
+        """The store installs the reporter, so without this every app test would post to a real address."""
+        assert "packages/shared-mobile/jest/errorReporting.js" in _read(*mobile, "jest.config.js")
+
 def _workflow(name: str) -> dict:
     """Parse .github/workflows/<name>.yml. YAML 1.1 reads the bare key `on` as
     the boolean True, so it is put back under "on"."""

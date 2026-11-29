@@ -21,6 +21,10 @@ EXPORT_EXCLUDED_TABLES: Final[dict[str, str]] = {
     "refresh_sessions": "Login-session credentials (secret hashes); a secret with no value to the user.",
     "auth_events": "Security audit trail written by the platform, not user content.",
     "audit_logs": "Security audit trail written by the platform, not user content.",
+    "client_error_reports": (
+        "Crash and error diagnostics the app sends on its own, not user content; "
+        "deleted after 30 days and with the account."
+    ),
     "organization_invites": (
         "Pending invitation tokens addressed to other people; membership administration, "
         "not the user's data. The user's own membership is exported."

@@ -1983,14 +1983,17 @@
         "backend/app/repositories/system/",
         "backend/app/schemas/system/",
         "backend/app/api/health_dashboard.py",
-        "backend/app/api/frontend_errors.py",
+        "backend/app/api/client_errors.py",
+        "frontend/src/shared/lib/report-frontend-error.ts",
+        "frontend/src/shared/lib/frontend-error-constants.ts",
+        "frontend/src/shared/types/system/frontend-error-report.ts",
         "backend/app/core/system_event_enums.py",
         "backend/app/services/system/event_service.py",
         "frontend/src/shared/components/ErrorBoundary.tsx",
         "frontend/src/shared/components/PageErrorBoundary.tsx"
       ],
       "backend_tests": [
-        "test_frontend_errors.py",
+        "test_client_errors_wiring.py",
         "test_health_dashboard.py",
         "test_sql_in_list.py",
         "test_system_event_types.py",
@@ -1998,10 +2001,11 @@
         "test_cross_org_isolation_http_2.py"
       ],
       "frontend_tests": [
-        "frontendErrorReporting.test.ts",
+        "reportFrontendError.test.ts",
         "errorBoundaryAnnouncesCrash.test.tsx"
       ],
       "e2e_specs": [
+        "client-error-reporting.spec.ts",
         "api-validation.spec.ts",
         "data-validation.spec.ts"
       ]

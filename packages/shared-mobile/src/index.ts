@@ -9,6 +9,7 @@ export { createMobileSession } from "./auth/createMobileSession";
 export { onAccountLeft } from "./auth/onAccountLeft";
 export { resetCacheOnAccountChange } from "./auth/resetCacheOnAccountChange";
 export { signedInEmail } from "./auth/signedInEmail";
+export { installErrorReporting, reportClientError, setReportedScreen } from "./errorReporting/errorReporter";
 export { assertSecureApiUrl } from "./utils/assertSecureApiUrl";
 export { refetchOnForeground } from "./utils/refetchOnForeground";
 export { clearDownloadCopies } from "./utils/clearDownloadCopies";
@@ -224,3 +225,9 @@ export type { OwnerCheck } from "./types/OwnerCheck";
 export type { TwoStepSectionProps } from "./types/TwoStepSectionProps";
 export type { TwoStepStatus } from "./types/TwoStepStatus";
 export type { TwoStepTurnOnFlowProps } from "./types/TwoStepTurnOnFlowProps";
+// Not up with installErrorReporting: it imports expo-router, which some app tests mock by loading the app's store,
+// and the store needs installErrorReporting already exported.
+export { useReportedScreen } from "./errorReporting/useReportedScreen";
+export type { ClientErrorDetails } from "./types/ClientErrorDetails";
+export type { ClientErrorTags } from "./types/ClientErrorTags";
+export type { ErrorReportingConfig } from "./types/ErrorReportingConfig";

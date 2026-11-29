@@ -2,6 +2,7 @@ import * as Application from "expo-application";
 import * as SecureStore from "expo-secure-store";
 import { LEFTOVERS_OWNER_KEY, STORED_SESSION_KEY } from "../constants/session";
 import type { StoredSession } from "../types/StoredSession";
+import { reportClientError } from "../errorReporting/errorReporter";
 
 // Readable once the phone has been unlocked after a restart, so background work can use
 // it, and never copied to another device through a backup.
@@ -28,7 +29,7 @@ export async function readStoredSession(): Promise<StoredSession | null> {
   const raw = await SecureStore.getItemAsync(STORED_SESSION_KEY, OPTIONS);
   if (raw === null) return null;
   const session = parseStoredSession(raw);
-  if (!session) console.warn("The saved session is damaged, so this phone is signed out.");
+  if (!session) reportClientError({ description: "The saved session is damaged, so this phone is signed out.", code: "session_damaged" });
   return session;
 }
 

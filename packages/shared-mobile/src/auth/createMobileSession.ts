@@ -13,6 +13,7 @@ import {
   readStoredSession,
   writeStoredSession,
 } from "./sessionStorage";
+import { reportClientError } from "../errorReporting/errorReporter";
 
 /**
  * The access token stays in memory. The refresh token stays in the phone's secure
@@ -49,7 +50,7 @@ export function createMobileSession(): MobileSession {
 
   function forgetStoredSession(): void {
     enqueueWrite(deleteStoredSession).catch((error: unknown) => {
-      console.warn("Couldn't delete the stored session", error);
+      reportClientError({ description: "Couldn't delete the stored session", error, code: "session_delete_failed" });
     });
   }
 
@@ -107,7 +108,7 @@ export function createMobileSession(): MobileSession {
     // If this fails the phone still holds the previous token, which the server accepts
     // as a lost response for a day.
     await enqueueWrite(() => writeStoredSession(next)).catch((error: unknown) => {
-      console.warn("Couldn't store the new session", error);
+      reportClientError({ description: "Couldn't store the new session", error, code: "session_store_failed" });
     });
     if (generation !== generationAtStart) return "unavailable";
     setState({ status: "signedIn", email: current.email, sessionId: result.session_id });

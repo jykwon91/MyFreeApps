@@ -4,10 +4,14 @@ import { Linking } from "react-native";
 import TurnstileChallenge from "../components/TurnstileChallenge";
 import ToastProvider from "../components/ToastProvider";
 import { TURNSTILE_COPY } from "../constants/turnstile";
+import { installErrorReporting, resetErrorReporting } from "../errorReporting/errorReporter";
 import type { TurnstileChallengeHandle } from "../types/TurnstileChallengeHandle";
 import { webViewMounts } from "../../test-support/mockWebView";
 import { SHOWN } from "../../test-support/shown";
 import { FAKE_SITE_KEY, passChallenge, postFromChallenge } from "../../test-support/turnstile";
+
+// This file tests what is sent, so it sends, to a fake fetch.
+jest.unmock("../errorReporting/sendClientErrorReport");
 
 jest.mock("react-native-safe-area-context", () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0 }) }));
 
@@ -145,6 +149,30 @@ describe("TurnstileChallenge", () => {
     await postFromChallenge({ type: "error", code: "110200" });
     expect(screen.getByText(TURNSTILE_COPY.failed, SHOWN)).toBeTruthy();
     expect(warn).toHaveBeenCalledWith("Turnstile error 110200");
+  });
+
+  it("reports each error to the app's server with Cloudflare's code, so a failing check can be found", async () => {
+    jest.spyOn(console, "warn").mockImplementation(() => undefined);
+    const fetchMock = jest.fn(async () => new Response(null, { status: 204 }));
+    globalThis.fetch = fetchMock;
+    // Earlier tests' errors wait for a reporter too; start from none.
+    resetErrorReporting();
+    installErrorReporting({ baseUrl: `${WEBSITE}/api`, accessToken: () => null });
+    try {
+      await renderChallenge();
+      await postFromChallenge({ type: "error", code: "300030" });
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+      expect(url).toBe(`${WEBSITE}/api/errors`);
+      expect(JSON.parse(init.body as string)).toMatchObject({
+        kind: "handled",
+        error_code: "300030",
+        message: "Turnstile error 300030",
+        tags: { provider: "turnstile" },
+      });
+    } finally {
+      resetErrorReporting();
+    }
   });
 
   it("treats a page that couldn't load as a failed widget", async () => {

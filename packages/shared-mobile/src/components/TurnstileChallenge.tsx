@@ -17,6 +17,7 @@ import FieldError from "./FieldError";
 import LoadingButton from "./LoadingButton";
 import LoadingRegion from "./LoadingRegion";
 import Skeleton from "./Skeleton";
+import { reportClientError } from "../errorReporting/errorReporter";
 
 /**
  * Cloudflare Turnstile on the phone, which has no browser page to put it on: a small WebView showing a page of our
@@ -60,7 +61,7 @@ export default function TurnstileChallenge({ siteKey, baseUrl, onToken, onExpire
     if (message.type === "expired") onExpire();
     if (message.type === "error") {
       // The code is the only clue to why a check failed; Cloudflare documents each one.
-      console.warn(`Turnstile error ${message.code}`);
+      reportClientError({ description: `Turnstile error ${message.code}`, code: message.code, tags: { provider: "turnstile" } });
       // The widget is still there and tries again, so only any earlier token is gone.
       if (isSelfRetryingTurnstileError(message.code)) onExpire();
       else lose(message.code === TURNSTILE_CLOCK_ERROR_CODE ? "clockWrong" : "failed");

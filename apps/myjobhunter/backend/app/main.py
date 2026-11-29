@@ -15,7 +15,7 @@ from platform_shared.api.transparency_router import build_transparency_router
 from platform_shared.api.users_router import build_users_router
 from platform_shared.core.request_audit_middleware import RequestAuditMiddleware
 
-from app.api import account, admin, admin_invites, applications, applications_list, companies, demo, discover, documents, health, integrations, job_analysis, mobile_auth, profile, resume_refinement, resumes, totp
+from app.api import account, admin, admin_invites, applications, applications_list, client_errors, companies, demo, discover, documents, health, integrations, job_analysis, mobile_auth, profile, resume_refinement, resumes, totp
 from app.core.audit import AUDIT_CONFIG
 from app.core.auth import auth_backend, fastapi_users
 from app.core.permissions import current_admin, current_strict_superuser
@@ -205,6 +205,8 @@ app.include_router(build_transparency_router(settings))
 # OAuth2PasswordRequestForm body and the TOTP login endpoint accepts JSON.
 app.include_router(totp.router)
 app.include_router(mobile_auth.router)
+# Errors the phone app and the website report, signed in or not.
+app.include_router(client_errors.router)
 
 # Test-only helpers — mounted only when MYJOBHUNTER_ENABLE_TEST_HELPERS=1.
 # Used by the E2E suite to put the DB into deterministic states (e.g.

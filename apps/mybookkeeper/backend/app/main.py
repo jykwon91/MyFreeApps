@@ -39,13 +39,13 @@ from app.api import (
     calendar,
     cash_flow,
     classification_rules,
+    client_errors,
     costs,
     db_admin,
     demo,
     documents,
     exports,
     financial_accounts,
-    frontend_errors,
     health_dashboard,
     holdings,
     imports,
@@ -343,7 +343,8 @@ app.include_router(imports.router)
 app.include_router(classification_rules.router)
 app.include_router(costs.router)
 app.include_router(health_dashboard.router)
-app.include_router(frontend_errors.router)
+# Errors the phone app and the website report, signed in or not.
+app.include_router(client_errors.router)
 app.include_router(totp.router)
 app.include_router(mobile_auth.router)
 app.include_router(taxpayer_profiles.router)

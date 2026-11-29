@@ -42,6 +42,7 @@ EXPORT_EXCLUDED_TABLES: Final[dict[str, str]] = {
     "platform_invites": "Admin-issued invitation records keyed by recipient email and token hash, not user-owned data.",
     "auth_events": "Security audit trail written by the platform; not user content (no FK to users by design).",
     "audit_logs": "Security audit trail written by the platform; not user content.",
+    "client_error_reports": "Crash and error diagnostics the app sends on its own, not user content; deleted after 30 days and with the account.",
 }
 
 _OWNER_FK = "Owner foreign key; the export is already scoped to this one user."
