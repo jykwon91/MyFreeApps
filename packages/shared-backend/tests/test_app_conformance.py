@@ -1109,8 +1109,7 @@ class TestWorkerHealthchecksGateDeploy:
 # keep its push trigger.
 #
 # - mypizzatracker: paused until it is converted to a mobile app.
-# - myrecipes: paused until local development is complete.
-_NO_AUTO_DEPLOY = {"mypizzatracker", "myrecipes"}
+_NO_AUTO_DEPLOY = {"mypizzatracker"}
 
 
 class TestReactVersionAlignment:
