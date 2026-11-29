@@ -6,7 +6,8 @@ IP, directly, in an f-string, or through a variable assigned from one
 (including ``+=``). A raw client IP is:
 
 - a ``get_client_ip(...)`` call, under any name it was imported as;
-- ``<request>.client.host``;
+- ``<request>.client.host``, also as ``getattr(<request>.client, "host")``;
+- the ASGI scope's client, ``<request>.scope["client"]`` or ``.scope.get("client")``;
 - a read of the ``X-Forwarded-For`` or ``X-Real-IP`` header.
 
 Only ``client_network_key(...)`` and ``client_wide_network_key(...)`` (under any
@@ -60,24 +61,46 @@ def _called_name(call: ast.Call) -> str | None:
 
 
 def _is_headers(node: ast.AST) -> bool:
-    return isinstance(node, ast.Attribute) and node.attr == "headers"
+    return _is_attribute(node, "headers")
 
 
 def _names_a_raw_ip_header(node: ast.AST | None) -> bool:
     return isinstance(node, ast.Constant) and isinstance(node.value, str) and node.value.lower() in _RAW_IP_HEADERS
 
 
+def _is_attribute(node: ast.AST, attr: str) -> bool:
+    return isinstance(node, ast.Attribute) and node.attr == attr
+
+
+def _is_string(node: ast.AST | None, value: str) -> bool:
+    return isinstance(node, ast.Constant) and node.value == value
+
+
+def _is_client_host_getattr(call: ast.Call) -> bool:
+    return (
+        isinstance(call.func, ast.Name)
+        and call.func.id == "getattr"
+        and len(call.args) >= 2
+        and _is_attribute(call.args[0], "client")
+        and _is_string(call.args[1], "host")
+    )
+
+
 def _is_raw_ip_source(node: ast.AST, names: _Names) -> bool:
     if isinstance(node, ast.Call):
-        if _called_name(node) in names.raw:
+        if _called_name(node) in names.raw or _is_client_host_getattr(node):
             return True
         func = node.func
-        if isinstance(func, ast.Attribute) and func.attr in _HEADER_READS and _is_headers(func.value):
-            return bool(node.args) and _names_a_raw_ip_header(node.args[0])
-    if isinstance(node, ast.Subscript) and _is_headers(node.value):
-        return _names_a_raw_ip_header(node.slice)
+        if isinstance(func, ast.Attribute) and func.attr in _HEADER_READS and node.args:
+            if _is_headers(func.value):
+                return _names_a_raw_ip_header(node.args[0])
+            return _is_attribute(func.value, "scope") and _is_string(node.args[0], "client")
+    if isinstance(node, ast.Subscript):
+        if _is_headers(node.value):
+            return _names_a_raw_ip_header(node.slice)
+        return _is_attribute(node.value, "scope") and _is_string(node.slice, "client")
     if isinstance(node, ast.Attribute) and node.attr == "host":
-        return isinstance(node.value, ast.Attribute) and node.value.attr == "client"
+        return _is_attribute(node.value, "client")
     return False
 
 

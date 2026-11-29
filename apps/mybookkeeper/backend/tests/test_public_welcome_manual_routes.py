@@ -16,7 +16,7 @@ from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import rate_limit
-from app.core.rate_limit import RateLimiter
+from app.core.rate_limit import ClientNetworkLimiter
 from app.core.welcome_manual_constants import SHARE_UNLOCK_MAX_ATTEMPTS
 from app.main import app
 from app.models.organization.organization import Organization
@@ -103,7 +103,7 @@ class TestUnlock:
 
 
 class TestUnlockEndToEnd:
-    """Real service, real (in-memory) DB, real RateLimiter — exercises the
+    """Real service, real (in-memory) DB, real ClientNetworkLimiter — exercises the
     actual lockout behavior through the HTTP layer."""
 
     @staticmethod
@@ -248,7 +248,7 @@ class TestUnlockAttemptLimits:
         assert unlocked._for_update_arg is None  # type: ignore[attr-defined]
 
     def test_wrong_pins_across_guides_hit_the_network_limit(self) -> None:
-        limiter = RateLimiter(max_attempts=2, window_seconds=900)
+        limiter = ClientNetworkLimiter(max_attempts=2, window_seconds=900)
         client = TestClient(app)
         with patch.object(
             rate_limit, "welcome_manual_unlock_limiter", limiter,
@@ -266,7 +266,7 @@ class TestUnlockAttemptLimits:
 
     def test_correct_pins_are_not_counted(self) -> None:
         """A guest reopening their guide many times is never refused."""
-        limiter = RateLimiter(max_attempts=2, window_seconds=900)
+        limiter = ClientNetworkLimiter(max_attempts=2, window_seconds=900)
         fake = PublicWelcomeManualResponse(title="Cabin Guide", sections=[], places=[])
         client = TestClient(app)
         with patch.object(
@@ -283,7 +283,7 @@ class TestUnlockAttemptLimits:
     def test_unknown_tokens_are_not_counted(self) -> None:
         """Share tokens are unguessable and the gate check is unlimited, so a
         404 here is no PIN guess."""
-        limiter = RateLimiter(max_attempts=2, window_seconds=900)
+        limiter = ClientNetworkLimiter(max_attempts=2, window_seconds=900)
         client = TestClient(app)
         with patch.object(
             rate_limit, "welcome_manual_unlock_limiter", limiter,
@@ -300,7 +300,7 @@ class TestUnlockAttemptLimits:
         assert codes == [404, 404, 404]
 
     def test_a_full_network_is_refused_before_the_pin_is_checked(self) -> None:
-        limiter = RateLimiter(max_attempts=1, window_seconds=900)
+        limiter = ClientNetworkLimiter(max_attempts=1, window_seconds=900)
         fake = PublicWelcomeManualResponse(title="Cabin Guide", sections=[], places=[])
         client = TestClient(app)
         with patch.object(rate_limit, "welcome_manual_unlock_limiter", limiter):

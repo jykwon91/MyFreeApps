@@ -202,6 +202,14 @@ class ClientNetworkLimiter:
         ]
         return max(waits) if waits else None
 
+    def wide_network_is_full(self, request: Request) -> bool:
+        """True when ``request``'s /48 has used its shared budget. Records nothing.
+
+        Right after ``check`` raises, this tells which budget refused: the
+        network's own budget is read and charged only while the /48 has room.
+        """
+        return self._wide_network.retry_after_seconds(client_wide_network_key(request)) is not None
+
     def check(self, request: Request) -> None:
         """Record an attempt for the client's network and its /48; raise 429 if either is full.
 
@@ -211,11 +219,10 @@ class ClientNetworkLimiter:
         budget before it can spend the /48's, so filling the /48 takes about
         ``wide_max_attempts / max_attempts`` networks at full budget.
         """
-        wide_key = client_wide_network_key(request)
-        if self._wide_network.retry_after_seconds(wide_key) is not None:
+        if self.wide_network_is_full(request):
             raise HTTPException(status_code=429, detail=RATE_LIMIT_GENERIC_DETAIL)
         self._network.check(client_network_key(request))
-        self._wide_network.check(wide_key)
+        self._wide_network.check(client_wide_network_key(request))
 
     def reset(self) -> None:
         """Forget every recorded attempt in both budgets (test-mode helpers)."""
@@ -344,9 +351,13 @@ def make_check_login_ip_limit(
 
     The returned dependency charges the caller's network
     (``client_network_key``: the IPv4 address or IPv6 /64), and with a
-    ``ClientNetworkLimiter`` the /48 around it too, and on block writes a ``LOGIN_BLOCKED_RATE_LIMIT`` row to
-    ``auth_events`` (via ``log_event``) before re-raising the 429. This
-    means SOC / admin tooling can spot credential-stuffing patterns.
+    ``ClientNetworkLimiter`` the /48 around it too, and on block writes a
+    ``LOGIN_BLOCKED_RATE_LIMIT`` row to ``auth_events`` (via ``log_event``)
+    before re-raising the 429. The row names the exact address (``ip``), the
+    network it was counted under (``network``) and, when the /48's shared
+    budget refused it, that /48 (``wide_network``). This means SOC / admin
+    tooling can spot credential-stuffing patterns, including rotation across
+    /64s.
 
     The 429 body is the shared ``RATE_LIMIT_GENERIC_DETAIL`` — identical
     to the account-lockout body, so a caller cannot infer which gate
@@ -375,6 +386,8 @@ def make_check_login_ip_limit(
                 "network": client_network_key(request),
                 **(extra_metadata or {}),
             }
+            if isinstance(limiter, ClientNetworkLimiter) and limiter.wide_network_is_full(request):
+                metadata["wide_network"] = client_wide_network_key(request)
             domain = email_domain_from_request(request)
             if domain is not None:
                 metadata["email_domain"] = domain

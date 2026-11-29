@@ -25,7 +25,8 @@ Modules
 - ``client_network_assertions``: one-call checks that a per-client limit gives
   an IPv6 /64 one budget (``assert_one_budget_per_ipv6_64``) and an IPv6 /48
   one shared budget (``assert_one_budget_per_ipv6_48``), so rotating
-  addresses or /64s gets no fresh allowance.
+  addresses or /64s gets no fresh allowance, and that a set of limiters are
+  all two-tier (``assert_client_network_limiters``).
 
 See each module's docstring for full usage examples.
 """

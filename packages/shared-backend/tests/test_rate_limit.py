@@ -254,6 +254,16 @@ class TestClientNetworkLimiter:
         limiter.check(_from("2001:db8:1:2::1"))
         assert limiter.retry_after_seconds(_from("2001:db8:1:3::1")) is not None
 
+    def test_wide_network_is_full_only_when_the_48_refuses_and_records_nothing(self) -> None:
+        limiter = ClientNetworkLimiter(max_attempts=1, window_seconds=60, wide_max_attempts=2)
+        limiter.check(_from("2001:db8:1:1::1"))
+        assert limiter.wide_network_is_full(_from("2001:db8:1:1::1")) is False  # its /64 is full
+        limiter.check(_from("2001:db8:1:2::1"))
+        for _ in range(3):
+            assert limiter.wide_network_is_full(_from("2001:db8:1:3::1")) is True
+        assert limiter.wide_network_is_full(_from("2001:db8:2::1")) is False
+        limiter.check(_from("2001:db8:2::1"))
+
     def test_reset_clears_both_budgets(self) -> None:
         limiter = ClientNetworkLimiter(max_attempts=1, window_seconds=60, wide_max_attempts=2)
         limiter.check(_from("2001:db8:1:1::1"))
@@ -640,9 +650,26 @@ class TestMakeCheckLoginIpLimit:
         assert log_event.await_args.kwargs["metadata"] == {
             "ip": "2001:db8:1:ff::7",
             "network": "2001:db8:1:ff::/64",
+            "wide_network": "2001:db8:1::/48",
             "gate": "totp",
         }
         await dep(_make_request(ip="2001:db8:2::1"), db)  # another /48
+
+    @pytest.mark.anyio
+    async def test_a_block_by_the_networks_own_budget_names_no_48(self, db: AsyncSession) -> None:
+        log_event = AsyncMock()
+        limiter = ClientNetworkLimiter(max_attempts=2, window_seconds=60)
+        dep = make_check_login_ip_limit(limiter, log_event=log_event)
+
+        for host in range(1, 3):
+            await dep(_make_request(ip=f"2001:db8:1:2::{host}"), db)
+        with pytest.raises(HTTPException):
+            await dep(_make_request(ip="2001:db8:1:2::9"), db)
+
+        assert log_event.await_args.kwargs["metadata"] == {
+            "ip": "2001:db8:1:2::9",
+            "network": "2001:db8:1:2::/64",
+        }
 
     @pytest.mark.anyio
     async def test_an_ipv4_mapped_address_counts_against_the_ipv4_client(self, db: AsyncSession) -> None:

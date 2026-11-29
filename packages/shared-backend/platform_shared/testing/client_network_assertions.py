@@ -2,11 +2,12 @@
 from __future__ import annotations
 
 import ipaddress
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Mapping
 
 import pytest
 from fastapi import HTTPException, Request
 
+from platform_shared.core.rate_limit import ClientNetworkLimiter
 from platform_shared.testing.client_request import client_request
 
 _ONE_64 = ipaddress.ip_network("2001:db8:1:2::/64")
@@ -66,4 +67,19 @@ async def assert_one_budget_per_ipv6_48(
     await charge(client_request(forwarded_for=_address_in_64(_ANOTHER_48, 0)))
 
 
-__all__ = ["assert_one_budget_per_ipv6_48", "assert_one_budget_per_ipv6_64"]
+def assert_client_network_limiters(limiters: Mapping[str, object]) -> None:
+    """Assert each limiter, keyed by its name, is a ``ClientNetworkLimiter``.
+
+    A plain ``RateLimiter`` charged with ``client_network_key`` caps one /64
+    but not the /48 around it. ``test_app_conformance`` requires every app to
+    run this over its sign-in and anonymous public limiters.
+    """
+    plain = sorted(name for name, limiter in limiters.items() if not isinstance(limiter, ClientNetworkLimiter))
+    assert not plain, f"These limits must be ClientNetworkLimiter so they also cap the IPv6 /48: {plain}"
+
+
+__all__ = [
+    "assert_client_network_limiters",
+    "assert_one_budget_per_ipv6_48",
+    "assert_one_budget_per_ipv6_64",
+]

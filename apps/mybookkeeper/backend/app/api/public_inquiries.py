@@ -16,7 +16,7 @@ from __future__ import annotations
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Request
 
 from app.core.config import settings
-from app.core.rate_limit import RateLimiter
+from app.core.rate_limit import ClientNetworkLimiter
 from app.core.request_utils import get_client_ip
 from app.schemas.inquiries.public_inquiry_request import (
     PUBLIC_INQUIRY_FRIENDLY_ERROR_TELL_MORE,
@@ -30,17 +30,16 @@ from app.services.listings.listing_not_found_error import ListingNotFoundError
 from app.services.system.inquiry_notification_email import (
     send_inquiry_notification,
 )
-from platform_shared.core.client_network import client_network_key
 from platform_shared.services.turnstile_service import (
     TURNSTILE_PROVIDER_UNAVAILABLE_CODE,
     verify_turnstile_token,
 )
 
-# Per-client-network submission rate limiter — independent of the login
-# limiter so a spammer can't exhaust their network's login budget by hammering
-# the public form (and vice versa). Configured from MBK settings so the
-# operator can tune it.
-public_inquiry_limiter = RateLimiter(
+# Per-client-network submission rate limiter (plus 5x shared by the IPv6 /48) —
+# independent of the login limiter so a spammer can't exhaust their network's
+# login budget by hammering the public form (and vice versa). Configured from
+# MBK settings so the operator can tune it.
+public_inquiry_limiter = ClientNetworkLimiter(
     max_attempts=settings.inquiry_public_rate_limit_max,
     window_seconds=settings.inquiry_public_rate_limit_window_seconds,
 )
@@ -104,8 +103,8 @@ async def submit_public_inquiry(
     client_ip = get_client_ip(request)
     user_agent = request.headers.get("User-Agent", "")[:500] or None
 
-    # Step 1: per-client-network rate limit (raises the shared generic 429).
-    public_inquiry_limiter.check(client_network_key(request))
+    # Step 1: per-client-network and per-/48 rate limit (raises the shared generic 429).
+    public_inquiry_limiter.check(request)
 
     # Step 2: Turnstile (no-op when secret is empty).
     # Don't reject on failure here — pass the result into the spam pipeline so

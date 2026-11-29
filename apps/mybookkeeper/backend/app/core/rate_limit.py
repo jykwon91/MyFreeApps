@@ -26,7 +26,6 @@ from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from platform_shared.core.auth_messages import RATE_LIMIT_GENERIC_DETAIL
-from platform_shared.core.client_network import client_network_key
 from platform_shared.core.rate_limit import (
     ClientNetworkLimiter,
     RateLimiter,
@@ -113,10 +112,15 @@ lease_placeholder_suggest_limiter = RateLimiter(max_attempts=30, window_seconds=
 # Re-reading a stored document is a paid model request that the upload cap
 # never sees, since the file is already stored.
 document_re_extract_limiter = RateLimiter(max_attempts=60, window_seconds=3600)
-# Wrong guest welcome-manual PINs, per client network. The per-manual lockout
-# stops guessing one guide; this stops one client sweeping many guides. Only
-# wrong PINs are recorded, so a guest reopening their guide is never slowed.
-welcome_manual_unlock_limiter = RateLimiter(max_attempts=20, window_seconds=900)
+# Wrong guest welcome-manual PINs, per client network and its IPv6 /48. The
+# per-manual lockout stops guessing one guide; this stops one client sweeping
+# many guides. Only wrong PINs are recorded, so a guest reopening their guide is
+# never slowed.
+# Accepted: the budget is checked before the PIN is and charged after a wrong
+# one, so a concurrent burst can pass it by a few guesses. Each guide's own
+# lockout (row-locked, 5 wrong PINs) still bounds every guide, and share tokens
+# are 192-bit, so the extra guesses can't be aimed at an unknown guide.
+welcome_manual_unlock_limiter = ClientNetworkLimiter(max_attempts=20, window_seconds=900)
 # Wrong X-Admin-Api-Key attempts on /admin/db/*, per client network. Only failures
 # are recorded, so the operator's tooling is never slowed by correct requests.
 # One operator never needs a neighbour's budget, so the /48 gets only 4x.
@@ -169,13 +173,13 @@ async def check_password_reset_rate_limit(request: Request) -> None:
 
 async def check_welcome_manual_unlock_not_blocked(request: Request) -> None:
     """Refuse a client that has used up its wrong-PIN budget. Records nothing."""
-    if welcome_manual_unlock_limiter.retry_after_seconds(client_network_key(request)) is not None:
+    if welcome_manual_unlock_limiter.retry_after_seconds(request) is not None:
         raise HTTPException(status_code=429, detail=RATE_LIMIT_GENERIC_DETAIL)
 
 
 def record_failed_welcome_manual_unlock(request: Request) -> None:
-    """Charge one wrong PIN to the client's network (429 if that fills it mid-race)."""
-    welcome_manual_unlock_limiter.check(client_network_key(request))
+    """Charge one wrong PIN to the client's network and /48 (429 if that fills one mid-race)."""
+    welcome_manual_unlock_limiter.check(request)
 
 
 async def _verify_turnstile(*args: object, **kwargs: object) -> tuple[bool, list[str]]:

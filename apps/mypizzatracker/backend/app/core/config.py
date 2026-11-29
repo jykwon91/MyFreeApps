@@ -55,6 +55,9 @@ class Settings(BaseAppSettings):
     # ceiling is ~120 per 5 minutes: double that rush, and ~1,440 numbers an
     # hour for an enumerator, so a 10,000-number exchange takes ~7 hours.
     # Over the ceiling, only the name/usual pre-fill is skipped.
+    # Accepted: one client can use up the ceiling and so turn off the
+    # welcome-back pre-fill for every customer until the window passes.
+    # Ordering itself is never blocked by it.
     # ------------------------------------------------------------------
     public_lookup_global_threshold: int = 60
     public_lookup_global_window_seconds: int = 300

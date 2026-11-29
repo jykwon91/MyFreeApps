@@ -7,6 +7,7 @@ import ipaddress
 import pytest
 from fastapi import HTTPException
 from platform_shared.testing.client_network_assertions import (
+    assert_client_network_limiters,
     assert_one_budget_per_ipv6_48,
     assert_one_budget_per_ipv6_64,
 )
@@ -15,9 +16,11 @@ from platform_shared.testing.client_request import client_request
 from app.core.rate_limit import (
     check_public_lookup_rate_limit,
     check_public_order_rate_limit,
+    login_limiter,
     public_lookup_global_limiter,
     public_lookup_limiter,
     public_order_limiter,
+    totp_limiter,
 )
 
 # Enough distinct IPv4 clients to fill the ceiling many times over.
@@ -61,3 +64,14 @@ async def test_one_network_over_its_budget_does_not_spend_the_ceiling() -> None:
     others = public_lookup_global_limiter.max_attempts - public_lookup_limiter.max_attempts
     for host in range(1, others + 1):
         await check_public_lookup_rate_limit(client_request(forwarded_for=str(_MANY_CLIENTS[host])))
+
+
+def test_the_sign_in_and_anonymous_public_limits_also_cap_the_48() -> None:
+    assert_client_network_limiters(
+        {
+            "login_limiter": login_limiter,
+            "totp_limiter": totp_limiter,
+            "public_order_limiter": public_order_limiter,
+            "public_lookup_limiter": public_lookup_limiter,
+        },
+    )

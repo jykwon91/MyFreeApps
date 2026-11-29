@@ -95,11 +95,25 @@ def _lines(source: str) -> list[int]:
             key += get_client_ip(request)
             limiter.check(key)
         """,
+        """
+        async def dep(request):
+            host, _port = request.scope["client"]
+            limiter.check(host)
+        """,
+        """
+        async def dep(request):
+            limiter.check(request.scope.get("client", ("unknown", 0))[0])
+        """,
+        """
+        async def dep(request):
+            limiter.check(getattr(request.client, "host", "unknown"))
+        """,
     ],
     ids=[
         "direct", "f-string", "variable", "variable-chain", "tuple-into-lambda", "mga-helper", "keyword",
         "client-host", "client-host-variable", "forwarded-for-get", "real-ip-subscript", "import-alias",
         "network-of-128", "network-of-64", "module-level", "module-level-variable", "augmented-assignment",
+        "scope-client", "scope-get-client", "getattr-client-host",
     ],
 )
 def test_a_raw_ip_limiter_key_is_flagged(source: str) -> None:
@@ -164,10 +178,15 @@ def test_a_raw_ip_limiter_key_is_flagged(source: str) -> None:
             ip = get_client_ip(request)
             await service.submit(ip=ip)
         """,
+        """
+        async def dep(request):
+            limiter.check(f"{request.scope['path']}:{getattr(request.state, 'user_id')}")
+        """,
     ],
     ids=[
         "network-key", "wide-network-key", "safe-import-alias", "request-object", "other-header",
         "same-name-in-another-function", "audit-row", "log-and-turnstile", "user-key",
+        "other-scope-and-getattr",
     ],
 )
 def test_audit_logging_and_network_keys_are_not_flagged(source: str) -> None:

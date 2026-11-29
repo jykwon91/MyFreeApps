@@ -937,6 +937,7 @@
         "test_public_inquiry_request_schema.py",
         "test_public_inquiry_move_in_window_matches_form.py",
         "test_public_inquiries_api.py",
+        "test_rate_limit_client_network.py",
         "test_inquiry_notification_email.py",
         "test_inquiry_dates_migration.py",
         "test_listing_slug.py",

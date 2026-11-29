@@ -17,4 +17,8 @@ CLIENT_NETWORK_WIDE_IPV6_PREFIX: Final = 48
 # refuses, while 65,536 rotating /64s get five budgets instead of 65,536. Low
 # on purpose: each uvicorn worker keeps its own buckets, so with two workers a
 # client can get up to twice either budget.
+# Accepted: a mobile carrier can put many subscribers in one /48, and one
+# attacker holding about five of its /64s can keep that /48's budget full, so
+# co-subscribers get 429 until the window passes. A larger multiplier only
+# raises how many /64s that takes, not whether it can be done.
 CLIENT_NETWORK_WIDE_BUDGET_MULTIPLIER: Final = 5
