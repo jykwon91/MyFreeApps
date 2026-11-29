@@ -35,7 +35,9 @@ class JsonBodySurrogateMiddleware:
     body is buffered (FastAPI would do the same), refused with a 413 above
     ``max_body_bytes``, and handed on as one ``http.request`` message. A
     disconnect while it is read is passed on. A large body is scanned on a worker
-    thread so it does not hold up the event loop.
+    thread, which keeps escape scans off the event loop; the raw-byte pass runs in C
+    and holds the GIL, so a 4 MiB body of raw surrogate bytes still stalls the loop
+    for under 0.1 s, about what FastAPI's own ``json.loads`` of it costs.
 
     A body with no lone surrogate reaches the app byte for byte. One that has
     one reaches it rewritten, and that is what any verifier of the raw body

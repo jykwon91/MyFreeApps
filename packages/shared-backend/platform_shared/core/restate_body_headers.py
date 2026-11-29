@@ -5,7 +5,7 @@ import re
 
 from starlette.types import Scope
 
-_CHARSET_PARAM = re.compile(rb"(charset\s*=\s*)\"?[^;\"]*\"?", re.IGNORECASE)
+_CHARSET_PARAM = re.compile(rb"(\bcharset\s*=\s*)\"?[^;\"]*\"?", re.IGNORECASE)
 
 
 def restate_body_headers(scope: Scope, *, length: int) -> None:
@@ -13,7 +13,8 @@ def restate_body_headers(scope: Scope, *, length: int) -> None:
 
     ``scope`` is mutated and never copied: Starlette's router writes the matched
     route and path params into the scope it is given, and outer middleware (the
-    request log) reads them back from the scope they handed down.
+    request log) reads them back from the scope they handed down. The headers
+    list is the one ``Headers(scope=...)`` already made for this request.
     """
     restated = [
         (name, str(length).encode("latin-1"))
@@ -23,10 +24,7 @@ def restate_body_headers(scope: Scope, *, length: int) -> None:
         else (name, value)
         for name, value in scope["headers"]
     ]
-    if isinstance(scope["headers"], list):
-        scope["headers"][:] = restated
-    else:
-        scope["headers"] = restated
+    scope["headers"][:] = restated
 
 
 __all__ = ["restate_body_headers"]

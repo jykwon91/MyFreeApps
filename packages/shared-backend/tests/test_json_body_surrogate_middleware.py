@@ -432,7 +432,8 @@ async def test_a_body_the_middleware_did_not_change_leaves_every_header_alone() 
 
     await _call(JsonBodySurrogateMiddleware(probe), headers, [b"{}"])
 
-    assert headers == snapshot
+    assert probe.scope is not None
+    assert list(probe.scope["headers"]) == snapshot
 
 
 async def test_a_transcoded_body_states_its_new_length_and_charset() -> None:
