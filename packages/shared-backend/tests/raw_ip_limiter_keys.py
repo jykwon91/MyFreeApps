@@ -1,21 +1,54 @@
 """Find rate limiters keyed on the raw client IP, for the conformance test.
 
 A limiter call is ``<anything>.check(...)``, ``<anything>.retry_after_seconds(...)``
-or ``check_with_retry_after(...)``. Its key is raw when it holds a
-``get_client_ip(...)`` call that isn't wrapped in ``client_network_key`` /
-``network_of``, directly, in an f-string, or through a local variable assigned
-from one. ``get_client_ip`` anywhere else (audit rows, log lines, Turnstile's
-``remoteip``) is not a limiter key and is not reported.
+or ``check_with_retry_after(...)``. Its key is raw when it holds a raw client
+IP, directly, in an f-string, or through a variable assigned from one
+(including ``+=``). A raw client IP is:
+
+- a ``get_client_ip(...)`` call, under any name it was imported as;
+- ``<request>.client.host``;
+- a read of the ``X-Forwarded-For`` or ``X-Real-IP`` header.
+
+Only ``client_network_key(...)`` and ``client_wide_network_key(...)`` (under any
+import name) make a key safe. ``network_of`` doesn't: ``network_of(ip,
+ipv6_prefix=128)`` is the raw address again. A raw IP anywhere else (audit
+rows, log lines, Turnstile's ``remoteip``) is not a limiter key and is not
+reported. Module-level code is scanned as well as functions.
 """
 from __future__ import annotations
 
 import ast
+from collections.abc import Iterator
+from dataclasses import dataclass
 from pathlib import Path
 
 _LIMITER_METHODS = frozenset({"check", "retry_after_seconds"})
 _LIMITER_FUNCTIONS = frozenset({"check_with_retry_after"})
-_NETWORK_KEYS = frozenset({"client_network_key", "network_of"})
-_SCOPES = (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)
+_SAFE_KEYS = frozenset({"client_network_key", "client_wide_network_key"})
+_RAW_IP_FUNCTIONS = frozenset({"get_client_ip"})
+_RAW_IP_HEADERS = frozenset({"x-forwarded-for", "x-real-ip"})
+_HEADER_READS = frozenset({"get", "getlist"})
+_FUNCTION_SCOPES = (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)
+
+
+@dataclass(frozen=True)
+class _Names:
+    """What ``get_client_ip`` and the safe key functions are called in one module."""
+
+    raw: frozenset[str]
+    safe: frozenset[str]
+
+
+def _imported_names(module: ast.Module) -> _Names:
+    raw, safe = set(_RAW_IP_FUNCTIONS), set(_SAFE_KEYS)
+    for node in ast.walk(module):
+        if isinstance(node, ast.ImportFrom):
+            for alias in node.names:
+                if alias.name in _RAW_IP_FUNCTIONS:
+                    raw.add(alias.asname or alias.name)
+                elif alias.name in _SAFE_KEYS:
+                    safe.add(alias.asname or alias.name)
+    return _Names(raw=frozenset(raw), safe=frozenset(safe))
 
 
 def _called_name(call: ast.Call) -> str | None:
@@ -26,33 +59,70 @@ def _called_name(call: ast.Call) -> str | None:
     return None
 
 
-def _holds_raw_ip(node: ast.AST, tainted: set[str]) -> bool:
+def _is_headers(node: ast.AST) -> bool:
+    return isinstance(node, ast.Attribute) and node.attr == "headers"
+
+
+def _names_a_raw_ip_header(node: ast.AST | None) -> bool:
+    return isinstance(node, ast.Constant) and isinstance(node.value, str) and node.value.lower() in _RAW_IP_HEADERS
+
+
+def _is_raw_ip_source(node: ast.AST, names: _Names) -> bool:
     if isinstance(node, ast.Call):
-        name = _called_name(node)
-        if name in _NETWORK_KEYS:
-            return False
-        if name == "get_client_ip":
+        if _called_name(node) in names.raw:
             return True
+        func = node.func
+        if isinstance(func, ast.Attribute) and func.attr in _HEADER_READS and _is_headers(func.value):
+            return bool(node.args) and _names_a_raw_ip_header(node.args[0])
+    if isinstance(node, ast.Subscript) and _is_headers(node.value):
+        return _names_a_raw_ip_header(node.slice)
+    if isinstance(node, ast.Attribute) and node.attr == "host":
+        return isinstance(node.value, ast.Attribute) and node.value.attr == "client"
+    return False
+
+
+def _holds_raw_ip(node: ast.AST, tainted: set[str], names: _Names) -> bool:
+    if isinstance(node, ast.Call) and _called_name(node) in names.safe:
+        return False
+    if _is_raw_ip_source(node, names):
+        return True
     if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Load) and node.id in tainted:
         return True
-    return any(_holds_raw_ip(child, tainted) for child in ast.iter_child_nodes(node))
+    return any(_holds_raw_ip(child, tainted, names) for child in ast.iter_child_nodes(node))
 
 
 def _assigned_names(target: ast.AST) -> set[str]:
     return {n.id for n in ast.walk(target) if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store)}
 
 
-def _raw_ip_names(scope: ast.AST) -> set[str]:
-    """Local names that hold the raw client IP, followed through re-assignments."""
-    tainted: set[str] = set()
+def _own_nodes(module: ast.Module) -> Iterator[ast.AST]:
+    """Module-level nodes, without descending into function bodies."""
+    pending: list[ast.AST] = [module]
+    while pending:
+        node = pending.pop()
+        yield node
+        pending.extend(c for c in ast.iter_child_nodes(node) if not isinstance(c, _FUNCTION_SCOPES))
+
+
+def _nodes_of(scope: ast.AST) -> list[ast.AST]:
+    # A function sees its closures' names, so it is walked whole; the module
+    # is walked without its functions, whose locals aren't module names.
+    if isinstance(scope, ast.Module):
+        return list(_own_nodes(scope))
+    return list(ast.walk(scope))
+
+
+def _raw_ip_names(nodes: list[ast.AST], tainted: set[str], names: _Names) -> set[str]:
+    """Names that hold a raw client IP, followed through re-assignments."""
+    tainted = set(tainted)
     while True:
         before = len(tainted)
-        for node in ast.walk(scope):
-            if isinstance(node, ast.Assign) and _holds_raw_ip(node.value, tainted):
+        for node in nodes:
+            if isinstance(node, ast.Assign) and _holds_raw_ip(node.value, tainted, names):
                 for target in node.targets:
                     tainted |= _assigned_names(target)
-            elif isinstance(node, ast.AnnAssign | ast.NamedExpr) and node.value is not None:
-                if _holds_raw_ip(node.value, tainted):
+            elif isinstance(node, ast.AnnAssign | ast.NamedExpr | ast.AugAssign) and node.value is not None:
+                if _holds_raw_ip(node.value, tainted, names):
                     tainted |= _assigned_names(node.target)
         if len(tainted) == before:
             return tainted
@@ -66,15 +136,18 @@ def _is_limiter_call(call: ast.Call) -> bool:
 
 def raw_ip_limiter_lines(source: str) -> list[int]:
     """Line numbers in ``source`` of limiter calls keyed on the raw client IP."""
+    module = ast.parse(source)
+    names = _imported_names(module)
+    module_nodes = _nodes_of(module)
+    module_tainted = _raw_ip_names(module_nodes, set(), names)
     lines: set[int] = set()
-    for scope in ast.walk(ast.parse(source)):
-        if not isinstance(scope, _SCOPES):
-            continue
-        tainted = _raw_ip_names(scope)
-        for node in ast.walk(scope):
+    for scope in [module, *(n for n in ast.walk(module) if isinstance(n, _FUNCTION_SCOPES))]:
+        nodes = module_nodes if scope is module else _nodes_of(scope)
+        tainted = _raw_ip_names(nodes, module_tainted, names)
+        for node in nodes:
             if isinstance(node, ast.Call) and _is_limiter_call(node):
                 arguments = [*node.args, *(k.value for k in node.keywords)]
-                if any(_holds_raw_ip(argument, tainted) for argument in arguments):
+                if any(_holds_raw_ip(argument, tainted, names) for argument in arguments):
                     lines.add(node.lineno)
     return sorted(lines)
 
