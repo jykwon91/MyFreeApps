@@ -1,0 +1,788 @@
+{
+  "source": "wago.tools DB2 wowf 1.60.1.71037 with hotfixes, plus the Forever client hotfix cache (build 71139, 14,202 records)",
+  "sets": [
+    {
+      "class": "druid",
+      "name": "Wildheart Raiment",
+      "upgradeName": "Feralheart Raiment",
+      "pieces": [
+        {
+          "id": 16720,
+          "name": "Wildheart Cowl",
+          "slot": "Head",
+          "bindOnEquip": false,
+          "upgrades": [
+            22109,
+            226819
+          ]
+        },
+        {
+          "id": 16718,
+          "name": "Wildheart Spaulders",
+          "slot": "Shoulder",
+          "bindOnEquip": false,
+          "upgrades": [
+            22112,
+            226817
+          ]
+        },
+        {
+          "id": 16706,
+          "name": "Wildheart Vest",
+          "slot": "Chest",
+          "bindOnEquip": false,
+          "upgrades": [
+            22113,
+            226822
+          ]
+        },
+        {
+          "id": 16714,
+          "name": "Wildheart Bracers",
+          "slot": "Wrist",
+          "bindOnEquip": true,
+          "upgrades": [
+            22108,
+            226815
+          ]
+        },
+        {
+          "id": 16717,
+          "name": "Wildheart Gloves",
+          "slot": "Hands",
+          "bindOnEquip": true,
+          "upgrades": [
+            22110,
+            226820
+          ]
+        },
+        {
+          "id": 16716,
+          "name": "Wildheart Belt",
+          "slot": "Waist",
+          "bindOnEquip": true,
+          "upgrades": [
+            22106,
+            226816
+          ]
+        },
+        {
+          "id": 16719,
+          "name": "Wildheart Kilt",
+          "slot": "Legs",
+          "bindOnEquip": false,
+          "upgrades": [
+            22111,
+            226818
+          ]
+        },
+        {
+          "id": 16715,
+          "name": "Wildheart Boots",
+          "slot": "Feet",
+          "bindOnEquip": false,
+          "upgrades": [
+            22107,
+            226821
+          ]
+        }
+      ]
+    },
+    {
+      "class": "hunter",
+      "name": "Beaststalker Armor",
+      "upgradeName": "Beastmaster Armor",
+      "pieces": [
+        {
+          "id": 16677,
+          "name": "Beaststalker's Cap",
+          "slot": "Head",
+          "bindOnEquip": false,
+          "upgrades": [
+            22013,
+            226901
+          ]
+        },
+        {
+          "id": 16679,
+          "name": "Beaststalker's Mantle",
+          "slot": "Shoulder",
+          "bindOnEquip": false,
+          "upgrades": [
+            22016,
+            226899
+          ]
+        },
+        {
+          "id": 16674,
+          "name": "Beaststalker's Tunic",
+          "slot": "Chest",
+          "bindOnEquip": false,
+          "upgrades": [
+            22060,
+            226904
+          ]
+        },
+        {
+          "id": 16681,
+          "name": "Beaststalker's Bindings",
+          "slot": "Wrist",
+          "bindOnEquip": true,
+          "upgrades": [
+            22011,
+            226897
+          ]
+        },
+        {
+          "id": 16676,
+          "name": "Beaststalker's Gloves",
+          "slot": "Hands",
+          "bindOnEquip": true,
+          "upgrades": [
+            22015,
+            226902
+          ]
+        },
+        {
+          "id": 16680,
+          "name": "Beaststalker's Belt",
+          "slot": "Waist",
+          "bindOnEquip": true,
+          "upgrades": [
+            22010,
+            226898
+          ]
+        },
+        {
+          "id": 16678,
+          "name": "Beaststalker's Pants",
+          "slot": "Legs",
+          "bindOnEquip": false,
+          "upgrades": [
+            22017,
+            226900
+          ]
+        },
+        {
+          "id": 16675,
+          "name": "Beaststalker's Boots",
+          "slot": "Feet",
+          "bindOnEquip": false,
+          "upgrades": [
+            22061,
+            226903
+          ]
+        }
+      ]
+    },
+    {
+      "class": "mage",
+      "name": "Magister's Regalia",
+      "upgradeName": "Sorcerer's Regalia",
+      "pieces": [
+        {
+          "id": 16686,
+          "name": "Magister's Crown",
+          "slot": "Head",
+          "bindOnEquip": false,
+          "upgrades": [
+            22065,
+            226941
+          ]
+        },
+        {
+          "id": 16689,
+          "name": "Magister's Mantle",
+          "slot": "Shoulder",
+          "bindOnEquip": false,
+          "upgrades": [
+            22068,
+            226939
+          ]
+        },
+        {
+          "id": 16688,
+          "name": "Magister's Robes",
+          "slot": "Chest",
+          "bindOnEquip": false,
+          "upgrades": [
+            22069,
+            226944
+          ]
+        },
+        {
+          "id": 16683,
+          "name": "Magister's Bindings",
+          "slot": "Wrist",
+          "bindOnEquip": true,
+          "upgrades": [
+            22063,
+            226937
+          ]
+        },
+        {
+          "id": 16684,
+          "name": "Magister's Gloves",
+          "slot": "Hands",
+          "bindOnEquip": true,
+          "upgrades": [
+            22066,
+            226942
+          ]
+        },
+        {
+          "id": 16685,
+          "name": "Magister's Belt",
+          "slot": "Waist",
+          "bindOnEquip": true,
+          "upgrades": [
+            22062,
+            226938
+          ]
+        },
+        {
+          "id": 16687,
+          "name": "Magister's Leggings",
+          "slot": "Legs",
+          "bindOnEquip": false,
+          "upgrades": [
+            22067,
+            226940
+          ]
+        },
+        {
+          "id": 16682,
+          "name": "Magister's Boots",
+          "slot": "Feet",
+          "bindOnEquip": false,
+          "upgrades": [
+            22064,
+            226943
+          ]
+        }
+      ]
+    },
+    {
+      "class": "paladin",
+      "name": "Lightforge Armor",
+      "upgradeName": "Soulforge Armor",
+      "pieces": [
+        {
+          "id": 16727,
+          "name": "Lightforge Helm",
+          "slot": "Head",
+          "bindOnEquip": false,
+          "upgrades": [
+            22091,
+            226997
+          ]
+        },
+        {
+          "id": 16729,
+          "name": "Lightforge Spaulders",
+          "slot": "Shoulder",
+          "bindOnEquip": false,
+          "upgrades": [
+            22093,
+            226995
+          ]
+        },
+        {
+          "id": 16726,
+          "name": "Lightforge Breastplate",
+          "slot": "Chest",
+          "bindOnEquip": false,
+          "upgrades": [
+            22089,
+            227000
+          ]
+        },
+        {
+          "id": 16722,
+          "name": "Lightforge Bracers",
+          "slot": "Wrist",
+          "bindOnEquip": true,
+          "upgrades": [
+            22088,
+            226993
+          ]
+        },
+        {
+          "id": 16724,
+          "name": "Lightforge Gauntlets",
+          "slot": "Hands",
+          "bindOnEquip": true,
+          "upgrades": [
+            22090,
+            226998
+          ]
+        },
+        {
+          "id": 16723,
+          "name": "Lightforge Belt",
+          "slot": "Waist",
+          "bindOnEquip": true,
+          "upgrades": [
+            22086,
+            226994
+          ]
+        },
+        {
+          "id": 16728,
+          "name": "Lightforge Legplates",
+          "slot": "Legs",
+          "bindOnEquip": false,
+          "upgrades": [
+            22092,
+            226996
+          ]
+        },
+        {
+          "id": 16725,
+          "name": "Lightforge Boots",
+          "slot": "Feet",
+          "bindOnEquip": false,
+          "upgrades": [
+            22087,
+            226999
+          ]
+        }
+      ]
+    },
+    {
+      "class": "priest",
+      "name": "Vestments of the Devout",
+      "upgradeName": "Vestments of the Virtuous",
+      "pieces": [
+        {
+          "id": 16693,
+          "name": "Devout Crown",
+          "slot": "Head",
+          "bindOnEquip": false,
+          "upgrades": [
+            22080,
+            226965
+          ]
+        },
+        {
+          "id": 16695,
+          "name": "Devout Mantle",
+          "slot": "Shoulder",
+          "bindOnEquip": false,
+          "upgrades": [
+            22082,
+            226963
+          ]
+        },
+        {
+          "id": 16690,
+          "name": "Devout Robe",
+          "slot": "Chest",
+          "bindOnEquip": false,
+          "upgrades": [
+            22083,
+            226968
+          ]
+        },
+        {
+          "id": 16697,
+          "name": "Devout Bracers",
+          "slot": "Wrist",
+          "bindOnEquip": true,
+          "upgrades": [
+            22079,
+            226961
+          ]
+        },
+        {
+          "id": 16692,
+          "name": "Devout Gloves",
+          "slot": "Hands",
+          "bindOnEquip": true,
+          "upgrades": [
+            22081,
+            226966
+          ]
+        },
+        {
+          "id": 16696,
+          "name": "Devout Belt",
+          "slot": "Waist",
+          "bindOnEquip": true,
+          "upgrades": [
+            22078,
+            226962
+          ]
+        },
+        {
+          "id": 16694,
+          "name": "Devout Skirt",
+          "slot": "Legs",
+          "bindOnEquip": false,
+          "upgrades": [
+            22085,
+            226964
+          ]
+        },
+        {
+          "id": 16691,
+          "name": "Devout Sandals",
+          "slot": "Feet",
+          "bindOnEquip": false,
+          "upgrades": [
+            22084,
+            226967
+          ]
+        }
+      ]
+    },
+    {
+      "class": "rogue",
+      "name": "Shadowcraft Armor",
+      "upgradeName": "Darkmantle Armor",
+      "pieces": [
+        {
+          "id": 16707,
+          "name": "Shadowcraft Cap",
+          "slot": "Head",
+          "bindOnEquip": false,
+          "upgrades": [
+            22005,
+            226849
+          ]
+        },
+        {
+          "id": 16708,
+          "name": "Shadowcraft Spaulders",
+          "slot": "Shoulder",
+          "bindOnEquip": false,
+          "upgrades": [
+            22008,
+            226847
+          ]
+        },
+        {
+          "id": 16721,
+          "name": "Shadowcraft Tunic",
+          "slot": "Chest",
+          "bindOnEquip": false,
+          "upgrades": [
+            22009,
+            226852
+          ]
+        },
+        {
+          "id": 16710,
+          "name": "Shadowcraft Bracers",
+          "slot": "Wrist",
+          "bindOnEquip": true,
+          "upgrades": [
+            22004,
+            226845
+          ]
+        },
+        {
+          "id": 16712,
+          "name": "Shadowcraft Gloves",
+          "slot": "Hands",
+          "bindOnEquip": true,
+          "upgrades": [
+            22006,
+            226850
+          ]
+        },
+        {
+          "id": 16713,
+          "name": "Shadowcraft Belt",
+          "slot": "Waist",
+          "bindOnEquip": true,
+          "upgrades": [
+            22002,
+            226846
+          ]
+        },
+        {
+          "id": 16709,
+          "name": "Shadowcraft Pants",
+          "slot": "Legs",
+          "bindOnEquip": false,
+          "upgrades": [
+            22007,
+            226848
+          ]
+        },
+        {
+          "id": 16711,
+          "name": "Shadowcraft Boots",
+          "slot": "Feet",
+          "bindOnEquip": false,
+          "upgrades": [
+            22003,
+            226851
+          ]
+        }
+      ]
+    },
+    {
+      "class": "shaman",
+      "name": "The Elements",
+      "upgradeName": "The Five Thunders",
+      "pieces": [
+        {
+          "id": 16667,
+          "name": "Coif of Elements",
+          "slot": "Head",
+          "bindOnEquip": false,
+          "upgrades": [
+            22097,
+            227037
+          ]
+        },
+        {
+          "id": 16669,
+          "name": "Pauldrons of Elements",
+          "slot": "Shoulder",
+          "bindOnEquip": false,
+          "upgrades": [
+            22101,
+            227035
+          ]
+        },
+        {
+          "id": 16666,
+          "name": "Vest of Elements",
+          "slot": "Chest",
+          "bindOnEquip": false,
+          "upgrades": [
+            22102,
+            227040
+          ]
+        },
+        {
+          "id": 16671,
+          "name": "Bindings of Elements",
+          "slot": "Wrist",
+          "bindOnEquip": true,
+          "upgrades": [
+            22095,
+            227033
+          ]
+        },
+        {
+          "id": 16672,
+          "name": "Gauntlets of Elements",
+          "slot": "Hands",
+          "bindOnEquip": true,
+          "upgrades": [
+            22099,
+            227038
+          ]
+        },
+        {
+          "id": 16673,
+          "name": "Cord of Elements",
+          "slot": "Waist",
+          "bindOnEquip": true,
+          "upgrades": [
+            22098,
+            227034
+          ]
+        },
+        {
+          "id": 16668,
+          "name": "Kilt of Elements",
+          "slot": "Legs",
+          "bindOnEquip": false,
+          "upgrades": [
+            22100,
+            227036
+          ]
+        },
+        {
+          "id": 16670,
+          "name": "Boots of Elements",
+          "slot": "Feet",
+          "bindOnEquip": false,
+          "upgrades": [
+            22096,
+            227039
+          ]
+        }
+      ]
+    },
+    {
+      "class": "warlock",
+      "name": "Dreadmist Raiment",
+      "upgradeName": "Deathmist Raiment",
+      "pieces": [
+        {
+          "id": 16698,
+          "name": "Dreadmist Mask",
+          "slot": "Head",
+          "bindOnEquip": false,
+          "upgrades": [
+            22074,
+            226925
+          ]
+        },
+        {
+          "id": 16701,
+          "name": "Dreadmist Mantle",
+          "slot": "Shoulder",
+          "bindOnEquip": false,
+          "upgrades": [
+            22073,
+            226923
+          ]
+        },
+        {
+          "id": 16700,
+          "name": "Dreadmist Robe",
+          "slot": "Chest",
+          "bindOnEquip": false,
+          "upgrades": [
+            22075,
+            226928
+          ]
+        },
+        {
+          "id": 16703,
+          "name": "Dreadmist Bracers",
+          "slot": "Wrist",
+          "bindOnEquip": true,
+          "upgrades": [
+            22071,
+            226921
+          ]
+        },
+        {
+          "id": 16705,
+          "name": "Dreadmist Wraps",
+          "slot": "Hands",
+          "bindOnEquip": true,
+          "upgrades": [
+            22077,
+            226926
+          ]
+        },
+        {
+          "id": 16702,
+          "name": "Dreadmist Belt",
+          "slot": "Waist",
+          "bindOnEquip": true,
+          "upgrades": [
+            22070,
+            226922
+          ]
+        },
+        {
+          "id": 16699,
+          "name": "Dreadmist Leggings",
+          "slot": "Legs",
+          "bindOnEquip": false,
+          "upgrades": [
+            22072,
+            226924
+          ]
+        },
+        {
+          "id": 16704,
+          "name": "Dreadmist Sandals",
+          "slot": "Feet",
+          "bindOnEquip": false,
+          "upgrades": [
+            22076,
+            226927
+          ]
+        }
+      ]
+    },
+    {
+      "class": "warrior",
+      "name": "Battlegear of Valor",
+      "upgradeName": "Battlegear of Heroism",
+      "pieces": [
+        {
+          "id": 16731,
+          "name": "Helm of Valor",
+          "slot": "Head",
+          "bindOnEquip": false,
+          "upgrades": [
+            21999,
+            226877
+          ]
+        },
+        {
+          "id": 16733,
+          "name": "Spaulders of Valor",
+          "slot": "Shoulder",
+          "bindOnEquip": false,
+          "upgrades": [
+            22001,
+            226875
+          ]
+        },
+        {
+          "id": 16730,
+          "name": "Breastplate of Valor",
+          "slot": "Chest",
+          "bindOnEquip": false,
+          "upgrades": [
+            21997,
+            226880
+          ]
+        },
+        {
+          "id": 16735,
+          "name": "Bracers of Valor",
+          "slot": "Wrist",
+          "bindOnEquip": true,
+          "upgrades": [
+            21996,
+            226873
+          ]
+        },
+        {
+          "id": 16737,
+          "name": "Gauntlets of Valor",
+          "slot": "Hands",
+          "bindOnEquip": true,
+          "upgrades": [
+            21998,
+            226878
+          ]
+        },
+        {
+          "id": 16736,
+          "name": "Belt of Valor",
+          "slot": "Waist",
+          "bindOnEquip": true,
+          "upgrades": [
+            21994,
+            226874
+          ]
+        },
+        {
+          "id": 16732,
+          "name": "Legplates of Valor",
+          "slot": "Legs",
+          "bindOnEquip": false,
+          "upgrades": [
+            22000,
+            226876
+          ]
+        },
+        {
+          "id": 16734,
+          "name": "Boots of Valor",
+          "slot": "Feet",
+          "bindOnEquip": false,
+          "upgrades": [
+            21995,
+            226879
+          ]
+        }
+      ]
+    }
+  ]
+}

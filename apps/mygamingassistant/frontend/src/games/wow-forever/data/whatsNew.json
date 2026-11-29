@@ -1,6 +1,12 @@
 [
   {
     "date": "2026-11-28",
+    "title": "MGA Dungeon Quests marks your Tier 0 set",
+    "summary": "The in-game dungeon journal now marks Tier 0 (Dungeon Set 1) drops. Your class's pieces are listed first on each boss and say whether you need or have them, and a boss that drops one you need says so on its button. Other classes' pieces show the class. Your Tier 0, a button at the top of the journal or /mgadq t0, lists all eight pieces: which dungeon and boss to go to, the ones no boss drops (check the Auction House), and the ones you have. Download version 2.8.0 and restart the game, because it has a new file.",
+    "to": "/wow-forever/dungeons?addon=open"
+  },
+  {
+    "date": "2026-11-28",
     "title": "MGA Loot reads your talents, counts crit, and says when a proc decides it",
     "summary": "At 60, MGA Loot now reads your spec from Forever's talent trees; before, it fell back to leveling stat values and asked you to pick a spec. Tooltip chances with decimals, like \"critical strike by 1.0%\", are now counted, and plain crit and hit count for casters too. Crit rating is no longer read as 1% a point. Some procs, like the troll from Zum'rah's Vexing Cane, have no listed chance. When counting one every cooldown changes the answer, the verdict now reads Depends on the proc, with the percentage without it and with it. Download version 1.12.0 and type /reload.",
     "to": "/wow-forever/compare"

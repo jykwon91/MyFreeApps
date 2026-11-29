@@ -233,6 +233,7 @@ test("the addon link opens the Dungeons page with the MGA Dungeon Quests card op
     "MGADungeonQuests/Data.lua",
     "MGADungeonQuests/MGADungeonQuests.lua",
     "MGADungeonQuests/MGADungeonQuests.toc",
+    "MGADungeonQuests/TierZero.lua",
     "MGADungeonQuests/TurnIns.lua",
     "MGAHub/",
     "MGAHub/Bindings.xml",

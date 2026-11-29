@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import addonLua from "../../addon/MGADungeonQuests/MGADungeonQuests.lua?raw";
+import tierZeroLua from "../../addon/MGADungeonQuests/TierZero.lua?raw";
 import hubLua from "../../addon/MGAHub/MGAHub.lua?raw";
 import addonData from "../../addon/MGADungeonQuests/Data.lua?raw";
 import turnInsData from "../../addon/MGADungeonQuests/TurnIns.lua?raw";
@@ -79,7 +80,7 @@ describe("MGA Dungeon Quests turn-ins", () => {
         ["TurnIns.lua", SPOTS],
         ["setup", `${STORMWIND}; ${LOG}; ${setup}`],
         ["MGAHub.lua", hubLua],
-        ["MGADungeonQuests.lua", addonLua],
+        ["MGADungeonQuests.lua", addonLua], ["TierZero.lua", tierZeroLua],
         ["load", 'fire("PLAYER_ENTERING_WORLD", false, true)'],
         ["clear", "clear()"],
         ["test", script],

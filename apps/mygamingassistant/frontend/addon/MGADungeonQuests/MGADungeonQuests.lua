@@ -1,7 +1,7 @@
 -- MGA Dungeon Quests: a dungeon journal. Every dungeon on a grid; open one for its bosses, what they
 -- drop, and every quest to pick up for it, in order, with who gives each and where, ticked with the
 -- quests the game says you've done (or have in your log). The data comes from Data.lua
--- (MyGamingAssistant's dungeon pages). Every client API is feature-checked: Forever's are undocumented.
+-- (MyGamingAssistant's dungeon pages). TierZero.lua marks the Tier 0 set drops. Every client API is feature-checked: Forever's are undocumented.
 
 MGADungeonQuests = {}
 local M = MGADungeonQuests
@@ -882,14 +882,24 @@ local function chanceText(chance)
   return string.format(chance >= 10 and "%.0f%%" or "%.1f%%", chance)
 end
 
--- The Loot tab's rows: one boss's drops, or the whole dungeon's boss by boss.
+-- The Loot tab's rows: one boss's drops, or the whole dungeon's boss by boss. A boss's pieces of your Tier 0
+-- set come first, and a set piece's row says so.
 function M.LootRows(dungeon, boss)
   local rows = {}
   for _, b in ipairs(boss and { boss } or dungeon.bosses or {}) do
+    local mineAt = #rows + 1
     for _, item in ipairs(b.loot or {}) do
       local kind = item.kind and item.slot and (item.slot .. ", " .. item.kind) or item.slot or item.kind or ""
       local sub = boss and kind or (kind == "" and b.name or (kind .. " - " .. b.name))
-      rows[#rows + 1] = { id = item.id, name = item.name, sub = sub, chance = chanceText(item.chance) }
+      local tag, mine = M.TierZeroTag(item.id)
+      if tag then sub = tag .. " - " .. (boss and kind or b.name) end
+      local row = { id = item.id, name = item.name, sub = sub, chance = chanceText(item.chance) }
+      if mine then
+        table.insert(rows, mineAt, row)
+        mineAt = mineAt + 1
+      else
+        rows[#rows + 1] = row
+      end
     end
   end
   return rows
@@ -960,6 +970,8 @@ local dungeonButtons, bossButtons, lootButtons = {}, {}, {}
 local texts, pins = {}, {} -- pooled font strings and Route buttons for the right-hand page
 local doorButton
 local shown, shownBoss, shownTab = nil, nil, "quests" -- the dungeon on screen (nil = the grid), its boss, its tab
+local shownTierZero = false -- the "Your Tier 0" page is on screen instead
+local bookTitle
 local render
 
 local function fromSheet(parent, layer, coords)
@@ -1055,10 +1067,9 @@ local function newBook()
   local header = fromSheet(book, "BORDER", SHEET.pageHeader)
   header:SetSize(386, 39)
   header:SetPoint("TOPLEFT", 0, -11)
-  local title = book:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-  title:SetPoint("TOPLEFT", 24, -22)
-  title:SetTextColor(0.902, 0.788, 0.671)
-  title:SetText("Bosses")
+  bookTitle = book:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+  bookTitle:SetPoint("TOPLEFT", 24, -22)
+  bookTitle:SetTextColor(0.902, 0.788, 0.671)
 
   local bossScroll
   bossScroll, bossChild = MGAHub.UI.Scroll("MGADungeonQuestsBossScroll", book)
@@ -1093,10 +1104,13 @@ local function newFrame()
   crumbs.home = newCrumb("MGADungeonQuestsHome", 70, 12, function() M.Show(nil) end)
   crumbs.home:SetText("Home")
   crumbs.dungeon = newCrumb("MGADungeonQuestsCrumbDungeon", 190, 84, function()
+    if shownTierZero then return end
     shownBoss = nil
     openTab(shownTab)
   end)
   crumbs.boss = newCrumb("MGADungeonQuestsCrumbBoss", 210, 276, function() end)
+  crumbs.tierZero = newCrumb("MGADungeonQuestsTierZero", 120, 668, function() M.ShowTierZero() end)
+  crumbs.tierZero:SetText("Your Tier 0")
   newGrid()
   newBook()
   return f
@@ -1330,7 +1344,8 @@ local function renderBosses(dungeon)
   for i, boss in ipairs(list) do
     local b = bossButton(i)
     b.portrait:SetTexture(boss.portrait or ART.BOSS)
-    b.label:SetText(boss.name)
+    local need = M.TierZeroBossNeed(boss)
+    b.label:SetText(need and (boss.name .. "\n" .. need) or boss.name)
     if boss == shownBoss then b:LockHighlight() else b:UnlockHighlight() end
     b:SetScript("OnClick", function()
       shownBoss = boss
@@ -1341,9 +1356,29 @@ local function renderBosses(dungeon)
   bossChild:SetHeight(#list * 57 + 20)
 end
 
+-- The left page lists the dungeons that still hold a piece for you, each opening its loot; the right, the checklist.
+local function renderTierZero(page)
+  bookTitle:SetText("Dungeons")
+  for i, here in ipairs(page.dungeons) do
+    local b = bossButton(i)
+    b.portrait:SetTexture(ART.BOSS)
+    b.label:SetText(here.dungeon.name .. "\n" .. here.count .. " to get")
+    b:UnlockHighlight()
+    b:SetScript("OnClick", function()
+      M.Show(here.dungeon)
+      openTab("loot")
+    end)
+    b:Show()
+  end
+  bossChild:SetHeight(#page.dungeons * 57 + 20)
+  for _, tab in ipairs(tabs) do tab:Hide() end
+  renderChecklist(page)
+end
+
 local function renderTabs()
   for i, tab in ipairs(TABS) do
     local on, b = tab.key == shownTab, tabs[i]
+    b:Show()
     local back = on and SHEET.tabOn or SHEET.tabOff
     b.back:SetTexCoord(back[1], back[2], back[3], back[4])
     if tab.file then
@@ -1356,8 +1391,9 @@ local function renderTabs()
 end
 
 local function renderCrumbs()
-  if shown then
-    crumbs.dungeon:SetText(shown.name)
+  if M.TierZeroSet() then crumbs.tierZero:Show() else crumbs.tierZero:Hide() end
+  if shown or shownTierZero then
+    crumbs.dungeon:SetText(shown and shown.name or "Your Tier 0")
     crumbs.dungeon:Show()
   else
     crumbs.dungeon:Hide()
@@ -1373,6 +1409,13 @@ end
 render = function()
   hideAll()
   renderCrumbs()
+  local tierZero = shownTierZero and M.TierZeroPage()
+  if tierZero then
+    grid:Hide()
+    book:Show()
+    renderTierZero(tierZero)
+    return
+  end
   if not shown then
     book:Hide()
     grid:Show()
@@ -1381,6 +1424,7 @@ render = function()
   end
   grid:Hide()
   book:Show()
+  bookTitle:SetText("Bosses")
   renderBosses(shown)
   renderTabs()
   if shownTab == "overview" then
@@ -1395,10 +1439,25 @@ end
 -- Opens the journal on a dungeon's quests (nil = the grid of dungeons).
 function M.Show(dungeon)
   frame = frame or newFrame()
-  shown, shownBoss, shownTab = dungeon, nil, "quests"
+  shown, shownBoss, shownTab, shownTierZero = dungeon, nil, "quests", false
   render()
   resetScroll()
   frame:Show()
+end
+
+-- Opens the journal on your class's Tier 0 checklist.
+function M.ShowTierZero()
+  if not M.TierZeroSet() then return say("there's no Tier 0 set listed for your class.") end
+  frame = frame or newFrame()
+  shown, shownBoss, shownTierZero = nil, nil, true
+  render()
+  resetScroll()
+  frame:Show()
+end
+
+-- Draws the open window again, after something it shows has changed.
+function M.Redraw()
+  if frame and frame:IsShown() then render() end
 end
 
 -- Dungeon focus -------------------------------------------------------------------------------
@@ -1822,10 +1881,13 @@ SlashCmdList.MGADUNGEONQUESTS = function(msg)
   word = word and word:lower()
   if word == "help" then
     say("/mgadq opens the dungeon you're in, else the journal. /mgadq <dungeon> (deadmines, sfk, vc...) opens one. /mgadq list. " ..
+      "/mgadq t0: your Tier 0 set and where each piece drops. " ..
       "/mgadq turnin routes you through your finished quests. /mgadq pins on|off shows them on the World Map. /mgadq writs: the writs noted so far. /mgadq remind on|off. " ..
       "/mgadq focus on|off: inside a dungeon, track only its quests.")
   elseif word == "list" then
     M.Show(nil)
+  elseif word == "t0" or word == "tier0" then
+    M.ShowTierZero()
   elseif word == "writs" or word == "writ" then
     writsCommand()
   elseif word == "turnin" or word == "turnins" or word == "turn-in" or word == "turn-ins" then
@@ -1855,6 +1917,7 @@ MGAHub.Register({
   order = 10,
   menu = {
     { text = "Dungeon journal", func = function() M.Show(currentDungeon()) end },
+    { text = "Your Tier 0", func = function() M.ShowTierZero() end },
     { text = "Turn in finished quests", func = M.StartTurnIns },
     { text = "Crafting writs", func = writsCommand },
   },
@@ -1890,8 +1953,10 @@ local events = CreateFrame("Frame")
 for _, e in ipairs({ "PLAYER_ENTERING_WORLD", "ADDON_LOADED", "QUEST_ACCEPTED", "QUEST_TURNED_IN", "QUEST_REMOVED", "QUEST_LOG_UPDATE", "PLAYER_LEVEL_UP", "GET_ITEM_INFO_RECEIVED", "TAXIMAP_OPENED" }) do
   events:RegisterEvent(e)
 end
--- A boss kill; an event the client doesn't have is left out rather than erroring.
-pcall(events.RegisterEvent, events, "ENCOUNTER_END")
+-- A boss kill, and what you're carrying or wearing changing; an event the client doesn't have is left out rather than erroring.
+for _, e in ipairs({ "ENCOUNTER_END", "BAG_UPDATE_DELAYED", "PLAYER_EQUIPMENT_CHANGED" }) do
+  pcall(events.RegisterEvent, events, e)
+end
 local QUEST_EVENTS = { QUEST_ACCEPTED = true, QUEST_TURNED_IN = true, QUEST_REMOVED = true, QUEST_LOG_UPDATE = true }
 
 local function later(seconds, fn)
