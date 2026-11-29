@@ -37,6 +37,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from platform_shared.core.auth_events import AuthEventType
 from platform_shared.core.auth_messages import RATE_LIMIT_GENERIC_DETAIL
+from platform_shared.core.json_content_type import is_json_content_type
 from platform_shared.core.request_utils import get_client_ip
 from platform_shared.services.auth_event_service import log_auth_event
 from platform_shared.services.turnstile_service import (
@@ -350,8 +351,13 @@ async def _login_email_from_body(request: Request) -> str | None:
     None of those names an account, and the route's own validation owes the caller a
     422. Letting the parse raise here would turn that 422 into a 500.
 
+    Only a body FastAPI itself parses as JSON is read, so a login sent as
+    ``text/plain`` (which the route answers with a 422) never reaches the parser.
+
     Starlette caches the body on the request, so the route can still read it.
     """
+    if not is_json_content_type(request.headers.get("content-type"), strict=True):
+        return None
     try:
         body = await request.json()
     except (json.JSONDecodeError, UnicodeDecodeError):

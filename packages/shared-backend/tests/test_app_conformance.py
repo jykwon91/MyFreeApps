@@ -34,7 +34,6 @@ from platform_shared.core.tracked_task_constants import (
     UVICORN_GRACEFUL_SHUTDOWN_SECONDS,
 )
 from platform_shared.infra import render as _render
-from platform_shared.infra.render import DEFAULT_REQUEST_BODY_MAX_SIZE
 from platform_shared.infra import screen_map as _screen_map
 
 from tests.audit_config_source import audit_config_names
@@ -225,7 +224,10 @@ class TestLockCheckComesFromShared:
 
 # Apps whose main.py does not install the JSON surrogate middleware yet. mygamingassistant builds
 # its FastAPI app inside a function (apps/mygamingassistant/backend/app/main.py), so its wiring needs
-# its own change; remove it here once that lands.
+# its own change. It also has to settle one thing first: its Discord interactions route verifies an
+# Ed25519 signature over the raw body, and the middleware hands that route the rewritten body of a
+# request that carried a lone surrogate (a 401, as for any tampered body). Remove it here once that lands;
+# its own body_size_cap.py buffering then becomes the shared read_request_body (root TECH_DEBT.md).
 _SURROGATE_MIDDLEWARE_PENDING = {"mygamingassistant"}
 _SURROGATE_MIDDLEWARE_MAINS = [
     *((app, ("apps", app, "backend", "app", "main.py")) for app in _ALL_APPS if app not in _SURROGATE_MIDDLEWARE_PENDING),
@@ -254,9 +256,10 @@ class TestJsonBodySurrogateMiddlewareInstalled:
             in _read(*parts)
         )
 
-    def test_is_added_before_cors_so_its_413_carries_cors_headers(self, parts: tuple[str, ...]) -> None:
+    def test_is_the_innermost_middleware_so_its_413_carries_cors_headers_and_a_log_line(self, parts: tuple[str, ...]) -> None:
+        """The first one added wraps the router most closely; every later one sits outside it."""
         main_src = _read(*parts)
-        assert main_src.index("app.add_middleware(JsonBodySurrogateMiddleware)") < main_src.index("CORSMiddleware,")
+        assert main_src.index("app.add_middleware(") == main_src.index("app.add_middleware(JsonBodySurrogateMiddleware)")
 
     def test_is_given_no_options(self, parts: tuple[str, ...]) -> None:
         """Its defaults are FastAPI's (strict content type) and the edge's body cap."""
@@ -273,10 +276,12 @@ def test_no_app_turns_off_fastapis_strict_content_type() -> None:
     assert not offenders, f"{offenders} set strict_content_type=False: pass strict_content_type=False to JsonBodySurrogateMiddleware too"
 
 
-def test_the_json_body_cap_is_the_edges_default() -> None:
-    match = re.fullmatch(r"(\d+)(KB|MB|GB)", DEFAULT_REQUEST_BODY_MAX_SIZE)
-    assert match is not None
-    assert JSON_BODY_MAX_BYTES == int(match.group(1)) * _CADDY_UNIT_BYTES[match.group(2)]
+@pytest.mark.parametrize("app", [name for name, _ in _SURROGATE_MIDDLEWARE_MAINS if name != "scaffold"])
+def test_the_json_body_cap_fits_inside_the_edges_body_cap(app: str) -> None:
+    """A JSON cap above the edge's would never be reached: the proxy would refuse first."""
+    match = _CADDY_MAX_SIZE.search(_read("apps", app, "docker", "Caddyfile.docker"))
+    assert match, f"{app} docker Caddyfile has no request_body max_size"
+    assert JSON_BODY_MAX_BYTES <= int(match.group(1)) * _CADDY_UNIT_BYTES[match.group(2)]
 
 
 @pytest.mark.parametrize("app", _APPS)

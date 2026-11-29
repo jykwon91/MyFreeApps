@@ -3,12 +3,21 @@ from __future__ import annotations
 
 from typing import Final
 
-# The most JSON body the middleware buffers: the edge's default cap on a request
-# (``DEFAULT_REQUEST_BODY_MAX_SIZE`` in platform_shared.infra.render, Caddy's decimal MB).
-# FastAPI reads a whole JSON body into memory anyway, so this bounds nothing new.
-JSON_BODY_MAX_BYTES: Final = 30 * 1000 * 1000
+# The most JSON a request may carry; more is a 413. JSON is for small documents here
+# (uploads are multipart and never read), and the middleware buffers a body before
+# the app authenticates it, so this is far below the 16 to 30 MB the edge lets a request carry.
+# The largest body the apps accept is a 200,000-character inquiry message
+# (mybookkeeper ``inquiry_message_create_request``): 0.8 MB as UTF-8, 1.2 MB with
+# every character escaped as ``\uXXXX``, 2.4 MB with every one an escaped emoji pair.
+# Next come a 50,000-character job description (myjobhunter) and a bulk action of 500
+# ids (20 KB). 4 MiB leaves room over the worst case and stays small enough to scan
+# in tens of milliseconds.
+JSON_BODY_MAX_BYTES: Final = 4 * 1024 * 1024
+
+# A body larger than this is scanned on a worker thread, so a big one doesn't hold up the event loop.
+JSON_BODY_THREAD_THRESHOLD_BYTES: Final = 64 * 1024
 
 # What JSON carries a lone surrogate as, and its replacement (U+FFFD). Same length,
 # so the Content-Length of a rewritten body stays true.
 ESCAPED_REPLACEMENT: Final = rb"\ufffd"
-RAW_REPLACEMENT: Final = "�".encode("utf-8")
+RAW_REPLACEMENT: Final = b"\xef\xbf\xbd"

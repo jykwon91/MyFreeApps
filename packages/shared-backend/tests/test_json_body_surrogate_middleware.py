@@ -1,16 +1,23 @@
 """``JsonBodySurrogateMiddleware``: a JSON body is cleaned before it is parsed; nothing else is touched."""
 from __future__ import annotations
 
+import hashlib
 import json
+import logging
 from typing import Any
 
 import httpx
 import pytest
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.testclient import TestClient
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from starlette.types import Message, Receive, Scope, Send
 
+from platform_shared.core import json_body_surrogate_middleware
+from platform_shared.core.json_body_constants import JSON_BODY_MAX_BYTES, JSON_BODY_THREAD_THRESHOLD_BYTES
 from platform_shared.core.json_body_surrogate_middleware import JsonBodySurrogateMiddleware
+from platform_shared.core.request_audit_middleware import RequestAuditMiddleware
 
 BS = chr(92)
 FFFD = chr(0xFFFD)
@@ -45,9 +52,14 @@ class _Probe:
 
 
 async def _call(
-    app: Any, headers: list[tuple[bytes, bytes]], chunks: list[bytes], *, then_disconnect: bool = True,
+    app: Any,
+    headers: list[tuple[bytes, bytes]],
+    chunks: list[bytes],
+    *,
+    then_disconnect: bool = True,
+    scope: Scope | None = None,
 ) -> list[Message]:
-    """Drive ``app`` with one request made of ``chunks``; returns what it sent back."""
+    """Drive ``app`` with one request made of ``chunks`` (in ``scope``, if given); returns what it sent back."""
     inbound: list[Message] = [
         {"type": "http.request", "body": chunk, "more_body": index < len(chunks) - 1}
         for index, chunk in enumerate(chunks)
@@ -62,7 +74,8 @@ async def _call(
     async def send(message: Message) -> None:
         sent.append(message)
 
-    scope: Scope = {"type": "http", "method": "POST", "path": "/", "headers": headers, "query_string": b""}
+    if scope is None:
+        scope = {"type": "http", "method": "POST", "path": "/", "headers": headers, "query_string": b""}
     await app(scope, receive, send)
     return sent
 
@@ -394,3 +407,176 @@ async def test_the_unprotected_app_still_fails_on_the_same_body() -> None:
 
     assert refused.status_code == 500
     assert quoted.status_code == 500
+
+
+# -- the scope is the outer middleware's own, not a copy ---------------------------------------------------------
+
+
+@pytest.mark.parametrize("encoding", ["utf-8", "utf-16"])
+async def test_the_app_is_handed_the_scope_it_was_given_not_a_copy(encoding: str) -> None:
+    """Starlette's router writes ``route`` and ``path_params`` into the scope it gets; outer middleware reads them back."""
+    probe = _Probe()
+    body = json.dumps({"a": LONE_HIGH}).encode(encoding)
+    headers = [*JSON_HEADERS, (b"content-length", str(len(body)).encode())]
+    scope: Scope = {"type": "http", "method": "POST", "path": "/", "headers": headers, "query_string": b""}
+
+    await _call(JsonBodySurrogateMiddleware(probe), headers, [body], scope=scope)
+
+    assert probe.scope is scope
+
+
+async def test_a_body_the_middleware_did_not_change_leaves_every_header_alone() -> None:
+    probe = _Probe()
+    headers = [(b"content-type", b"application/json; charset=utf-16"), (b"content-length", b"2")]
+    snapshot = list(headers)
+
+    await _call(JsonBodySurrogateMiddleware(probe), headers, [b"{}"])
+
+    assert headers == snapshot
+
+
+async def test_a_transcoded_body_states_its_new_length_and_charset() -> None:
+    probe = _Probe()
+    body = json.dumps({"a": LONE_HIGH}).encode("utf-16")
+    headers = [
+        (b"content-type", b'Application/JSON; Charset="UTF-16"; boundary=x'),
+        (b"content-length", str(len(body)).encode()),
+        (b"x-other", b"kept"),
+    ]
+
+    await _call(JsonBodySurrogateMiddleware(probe), headers, [body])
+
+    assert probe.scope is not None
+    seen = dict(probe.scope["headers"])
+    assert seen[b"content-length"] == str(len(probe.body)).encode()
+    assert seen[b"content-type"] == b"Application/JSON; Charset=utf-8; boundary=x"
+    assert seen[b"x-other"] == b"kept"
+    assert json.loads(probe.body) == {"a": FFFD}
+
+
+def _route_app() -> FastAPI:
+    app = FastAPI()
+
+    @app.post("/items/{item_id}")
+    async def create(item_id: str, note: _Note) -> dict[str, str]:
+        return {"item": item_id}
+
+    return app
+
+
+@pytest.mark.parametrize("encoding", ["utf-8", "utf-16"])
+async def test_an_outer_middleware_still_sees_the_route_the_router_matched(encoding: str) -> None:
+    app = _route_app()
+    app.add_middleware(JsonBodySurrogateMiddleware)
+    seen: list[tuple[str | None, dict[str, str]]] = []
+
+    async def outer(scope: Scope, receive: Receive, send: Send) -> None:
+        await app(scope, receive, send)
+        seen.append((getattr(scope.get("route"), "path", None), scope.get("path_params", {})))
+
+    body = json.dumps({"title": "ok", "data": {"k": LONE_HIGH}}).encode(encoding)
+    headers = [(b"content-type", f"application/json; charset={encoding}".encode()), (b"content-length", str(len(body)).encode())]
+
+    sent = await _call(outer, headers, [body], scope={
+        "type": "http", "method": "POST", "path": "/items/abc", "raw_path": b"/items/abc", "root_path": "",
+        "headers": headers, "query_string": b"", "app": app,
+    })
+
+    assert _status(sent) == 200
+    assert seen == [("/items/{item_id}", {"item_id": "abc"})]
+
+
+def test_the_request_log_names_the_route_template_for_a_json_request(caplog: pytest.LogCaptureFixture) -> None:
+    """With the middleware in front of the router, as an app installs it (innermost, behind CORS and the request log)."""
+    app = _route_app()
+    app.add_middleware(JsonBodySurrogateMiddleware)
+    app.add_middleware(CORSMiddleware, allow_origins=["*"])
+    app.add_middleware(RequestAuditMiddleware, secret_key="s" * 32)
+
+    with caplog.at_level(logging.INFO, logger="platform_shared.core.request_audit_middleware"):
+        response = TestClient(app).post("/items/secret-token", json={"title": "ok", "data": {"k": "v"}})
+
+    assert response.status_code == 200
+    assert "POST /items/{item_id} 200" in caplog.text
+    assert "<unmatched route>" not in caplog.text
+    assert "secret-token" not in caplog.text
+
+
+# -- other ASGI scopes, size, threads, signatures -----------------------------------------------------------------
+
+
+async def test_a_websocket_scope_passes_straight_through() -> None:
+    seen: list[Scope] = []
+
+    async def app(scope: Scope, receive: Receive, send: Send) -> None:
+        seen.append(scope)
+
+    async def receive() -> Message:
+        raise AssertionError("a websocket is not read")
+
+    async def send(message: Message) -> None:
+        raise AssertionError("a websocket is not answered")
+
+    scope: Scope = {"type": "websocket", "path": "/ws", "headers": JSON_HEADERS}
+    await JsonBodySurrogateMiddleware(app)(scope, receive, send)
+
+    assert seen == [scope]
+
+
+async def test_the_default_cap_is_a_413_on_the_declared_length() -> None:
+    probe = _Probe()
+    headers = [*JSON_HEADERS, (b"content-length", str(JSON_BODY_MAX_BYTES + 1).encode())]
+
+    sent = await _call(JsonBodySurrogateMiddleware(probe), headers, [b"{}"])
+
+    assert _status(sent) == 413
+    assert probe.scope is None
+
+
+@pytest.mark.parametrize("declared", [b"abc", b"-5", b"1e9", b"", "\u0661\u0662".encode("utf-8")])
+async def test_a_content_length_that_is_not_a_plain_number_does_not_decide_the_cap(declared: bytes) -> None:
+    """The body that follows is still counted as it arrives."""
+    probe = _Probe()
+    headers = [*JSON_HEADERS, (b"content-length", declared)]
+
+    sent = await _call(JsonBodySurrogateMiddleware(probe, max_body_bytes=10), headers, [b"x" * 11])
+
+    assert _status(sent) == 413
+    assert probe.scope is None
+
+
+@pytest.mark.parametrize(
+    ("size", "on_a_thread"),
+    [(JSON_BODY_THREAD_THRESHOLD_BYTES, False), (JSON_BODY_THREAD_THRESHOLD_BYTES + 1, True)],
+)
+async def test_only_a_large_body_is_scanned_on_a_worker_thread(
+    monkeypatch: pytest.MonkeyPatch, size: int, on_a_thread: bool,
+) -> None:
+    calls: list[int] = []
+    real = json_body_surrogate_middleware.run_in_threadpool
+
+    async def spy(function: Any, *args: Any) -> Any:
+        calls.append(len(args[0]))
+        return await real(function, *args)
+
+    monkeypatch.setattr(json_body_surrogate_middleware, "run_in_threadpool", spy)
+    probe = _Probe()
+    padding = size - len(json.dumps({"a": LONE_HIGH, "p": ""}))
+    body = json.dumps({"a": LONE_HIGH, "p": "x" * padding}).encode()
+    assert len(body) == size
+
+    await _call(JsonBodySurrogateMiddleware(probe), JSON_HEADERS, [body])
+
+    assert json.loads(probe.body)["a"] == FFFD
+    assert calls == ([size] if on_a_thread else [])
+
+
+async def test_a_body_with_no_lone_surrogate_keeps_its_hash_whatever_the_case_of_its_escapes() -> None:
+    """Webhook signatures (Plaid's) cover the exact bytes; a real pair, written either way, must not be touched."""
+    pairs = [BS + "ud83d" + BS + "ude00", BS + "uD83D" + BS + "uDE00", BS + "ud83D" + BS + "uDe00"]
+    body = ('{"m":"caf' + BS + "u00e9 " + " ".join(pairs) + " a" + BS + '/b","n":"' + BS * 2 + 'ud800"}').encode()
+    probe = _Probe()
+
+    await _call(JsonBodySurrogateMiddleware(probe), JSON_HEADERS, [body])
+
+    assert hashlib.sha256(probe.body).hexdigest() == hashlib.sha256(body).hexdigest()

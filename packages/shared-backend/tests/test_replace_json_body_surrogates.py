@@ -2,9 +2,12 @@
 from __future__ import annotations
 
 import json
+import time
+from collections.abc import Callable
 
 import pytest
 
+from platform_shared.core.json_body_constants import JSON_BODY_MAX_BYTES
 from platform_shared.core.replace_json_body_surrogates import replace_json_body_surrogates
 
 EMOJI = chr(0x1F600)
@@ -138,3 +141,47 @@ def test_a_body_that_cannot_be_decoded_is_left_for_the_parser_to_refuse() -> Non
     body = b'\x00\x00\x00{"a": \xff\xff'
 
     assert replace_json_body_surrogates(body) is body
+
+
+# -- bodies shaped to be slow, at the largest size the middleware accepts -------------------------------------
+
+BS = chr(92).encode()
+CAP = JSON_BODY_MAX_BYTES
+# A body is scanned on a worker thread above a few dozen KB, but it must still finish quickly. Bounds are
+# generous for slow CI (the scan takes 0.02 to 0.2 s here); a Python call per match took 2.5 s at 30 MB.
+SCAN_BUDGET_SECONDS = 2.0
+
+_RAW_REPLACED = b"\xef\xbf\xbd"
+_ADVERSARIAL: dict[str, tuple[Callable[[], bytes], Callable[[bytes], bytes]]] = {
+    "one lone escape after a run of backslashes": (
+        lambda: BS * (CAP - 6) + BS + b"ud800",
+        lambda body: body.replace(b"ud800", b"ufffd"),
+    ),
+    "one lone escape after an even run": (
+        lambda: BS * (CAP - 6) + b"ud800",
+        lambda body: body,
+    ),
+    "nothing but lone escapes": (lambda: (BS + b"ud800") * (CAP // 6), lambda body: body.replace(b"ud800", b"ufffd")),
+    "nothing but real pairs": (lambda: (BS + b"ud83d" + BS + b"ude00") * (CAP // 12), lambda body: body),
+    "nothing but raw CESU-8 bytes": (lambda: b"\xed\xa0\x80" * (CAP // 3), lambda body: body.replace(b"\xed\xa0\x80", _RAW_REPLACED)),
+    "an escape prefix that never completes": ((lambda: (BS + b"ud") * (CAP // 3)), lambda body: body),
+    "odd backslash runs before a would-be escape": (lambda: (BS * 3 + b"ud83") * (CAP // 6), lambda body: body),
+    "a mix": (
+        lambda: (b"a" + BS + b"ud800" + BS * 2 + b"ud800\xed\xa0\x80") * (CAP // 20),
+        lambda body: body.replace(b"a" + BS + b"ud800", b"a" + BS + b"ufffd").replace(b"\xed\xa0\x80", _RAW_REPLACED),
+    ),
+}
+
+
+@pytest.mark.parametrize("shape", list(_ADVERSARIAL))
+def test_a_body_built_to_be_slow_is_scanned_quickly_at_the_cap(shape: str) -> None:
+    build, expected = _ADVERSARIAL[shape]
+    body = build()
+
+    started = time.perf_counter()
+    fixed = replace_json_body_surrogates(body)
+    elapsed = time.perf_counter() - started
+
+    assert elapsed < SCAN_BUDGET_SECONDS
+    assert len(fixed) == len(body)
+    assert fixed == expected(body)
