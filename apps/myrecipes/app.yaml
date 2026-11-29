@@ -8,9 +8,8 @@ has_minio_subdomain: false
 joins_minio_network: true
 block_api_docs: false
 include_bundle_tripwire: false
-# Manual-dispatch-only: no push-triggered auto-deploy. Not deployed until local
-# development is complete. Flip to true + re-render to re-enable auto-deploy.
-automated_deploy: false
+# Auto-deploys every commit that passes MyRecipes CI on main.
+automated_deploy: true
 # On-VPS Docker build (legacy path). Flip to true to build in CI + pull from
 # GHCR (needs GHCR_PULL_TOKEN secret + MYRECIPES_VITE_TURNSTILE_SITE_KEY var).
 # See apps/mybookkeeper/app.yaml — mbk is the first app on the registry path.

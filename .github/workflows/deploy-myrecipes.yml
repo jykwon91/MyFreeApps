@@ -29,6 +29,10 @@ on:
   #
   # A commit pushed with `[skip ci]` skips CI, so it no longer deploys either.
   # The next commit that passes CI ships it.
+  workflow_run:
+    workflows: ["MyRecipes CI"]
+    types: [completed]
+    branches: [main]
 
 jobs:
   # ONE job: build + push images, then SSH-deploy, on the same runner.
@@ -39,7 +43,10 @@ jobs:
     runs-on: ubuntu-latest
     # Manual runs deploy only from main: the VPS fetches main, so a commit from
     # another branch would fail there AFTER its images (and :latest) were pushed.
-    if: github.ref == 'refs/heads/main'
+    # Auto runs: only a CI run for a push to main that SUCCEEDED. A failed or
+    # cancelled run (cancelled = superseded by a newer pending run in the CI
+    # concurrency group) deploys nothing; the newer run deploys when it passes.
+    if: (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     # Job-level, NOT workflow-level: a run whose `if:` skips the job (a failed
     # or PR CI run) must never take the slot and cancel a pending real deploy.
     concurrency:
@@ -48,6 +55,8 @@ jobs:
     permissions:
       contents: read
       packages: write
+      # `gh run list` in the target step below.
+      actions: read
 
     steps:
       # Pick the ONE commit this run deploys; every later step uses
@@ -60,9 +69,36 @@ jobs:
       # runs are listed in. Any listing or API failure fails the deploy.
       - name: Choose the commit to deploy
         id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
           set -euo pipefail
           TARGET="$GITHUB_SHA"
+          if [ "$GITHUB_EVENT_NAME" = "workflow_run" ]; then
+            TARGET="$HEAD_SHA"
+            if ! RUNS=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci-myrecipes.yml \
+                --branch main --event push --status success --limit 20 --json headSha --jq '.[].headSha'); then
+              echo "::error::Could not list successful main runs of ci-myrecipes.yml; not deploying."
+              exit 1
+            fi
+            if [ -z "$RUNS" ]; then
+              echo "::error::No successful main run of ci-myrecipes.yml found (expected at least $TARGET); not deploying."
+              exit 1
+            fi
+            for SHA in $RUNS; do
+              if ! STATUS=$(gh api "repos/$GITHUB_REPOSITORY/compare/$TARGET...$SHA" --jq .status); then
+                echo "::error::Could not compare $TARGET with $SHA; not deploying."
+                exit 1
+              fi
+              if [ "$STATUS" = "ahead" ]; then
+                TARGET="$SHA"
+              fi
+            done
+            if [ "$TARGET" != "$HEAD_SHA" ]; then
+              echo "::notice::$TARGET passed CI after $HEAD_SHA and contains it; deploying $TARGET."
+            fi
+          fi
           echo "sha=$TARGET" >> "$GITHUB_OUTPUT"
 
       - name: Checkout code
