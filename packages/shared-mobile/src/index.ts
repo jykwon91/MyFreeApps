@@ -229,5 +229,5 @@ export type { TwoStepTurnOnFlowProps } from "./types/TwoStepTurnOnFlowProps";
 // and the store needs installErrorReporting already exported.
 export { useReportedScreen } from "./errorReporting/useReportedScreen";
 export type { ClientErrorDetails } from "./types/ClientErrorDetails";
-export type { ClientErrorTags } from "./types/ClientErrorTags";
+export type { ClientErrorTags } from "@platform/core/types/clientError/client-error-tags";
 export type { ErrorReportingConfig } from "./types/ErrorReportingConfig";

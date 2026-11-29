@@ -1,11 +1,7 @@
+import { CLIENT_ERRORS_PATH } from "@platform/core/constants/clientErrors";
+
 /** The shared error route (platform_shared's client_errors_router). Open to signed-out visitors too. */
-export const FRONTEND_ERRORS_PATH = "/api/errors";
+export const FRONTEND_ERRORS_PATH = `/api${CLIENT_ERRORS_PATH}`;
 
-// The route refuses a report over any of these, so a longer one is cut down first.
-// They match platform_shared/core/client_error_constants.py.
-export const FRONTEND_ERROR_MESSAGE_MAX_LENGTH = 1000;
-export const FRONTEND_ERROR_STACK_MAX_LENGTH = 8000;
-export const FRONTEND_ERROR_SCREEN_MAX_LENGTH = 200;
-
-/** Stand-in for an error with no message, since the route needs one. */
-export const FRONTEND_ERROR_NO_MESSAGE = "(no message)";
+/** No more than this many are sent per page load, so an error in a render loop can't flood the server. */
+export const FRONTEND_ERRORS_PER_PAGE_MAX = 20;

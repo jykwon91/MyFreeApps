@@ -9,16 +9,17 @@ import {
   CLIENT_ERROR_MESSAGE_MAX_LENGTH,
   CLIENT_ERROR_NO_MESSAGE,
   CLIENT_ERROR_SCREEN_MAX_LENGTH,
+  CLIENT_ERROR_SCREEN_PATTERN,
   CLIENT_ERROR_STACK_MAX_LENGTH,
   CLIENT_ERROR_TAG_VALUE_MAX_LENGTH,
-} from "../constants/errorReporting";
+} from "@platform/core/constants/clientErrors";
+import type { ClientErrorReport } from "@platform/core/types/clientError/client-error-report";
+import type { ClientErrorTags } from "@platform/core/types/clientError/client-error-tags";
+import { cutText } from "@platform/core/utils/cutText";
+import { describeError } from "@platform/core/utils/describeError";
+import { isClientErrorPlatform } from "@platform/core/utils/isClientErrorPlatform";
+import { textIfValid } from "@platform/core/utils/textIfValid";
 import type { ClientErrorInput } from "../types/ClientErrorInput";
-import type { ClientErrorReport } from "../types/ClientErrorReport";
-import type { ClientErrorTags } from "../types/ClientErrorTags";
-import { cutText } from "../utils/cutText";
-import { describeError } from "../utils/describeError";
-import { isClientErrorPlatform } from "../utils/isClientErrorPlatform";
-import { textIfValid } from "../utils/textIfValid";
 
 function deviceTags(): ClientErrorTags {
   return {
@@ -52,7 +53,7 @@ export function buildClientErrorReport(input: ClientErrorInput, screen: string |
     message: messageOf(input),
     stack: cutText(input.error instanceof Error ? input.error.stack : undefined, CLIENT_ERROR_STACK_MAX_LENGTH),
     app_version: textIfValid(Application.nativeApplicationVersion, CLIENT_ERROR_APP_VERSION_MAX_LENGTH, CLIENT_ERROR_APP_VERSION_PATTERN),
-    screen: cutText(screen, CLIENT_ERROR_SCREEN_MAX_LENGTH),
+    screen: textIfValid(screen, CLIENT_ERROR_SCREEN_MAX_LENGTH, CLIENT_ERROR_SCREEN_PATTERN),
     error_code: textIfValid(input.code, CLIENT_ERROR_CODE_MAX_LENGTH, CLIENT_ERROR_CODE_PATTERN),
     tags: cutTags({ ...deviceTags(), ...input.tags }),
     occurred_at: now.toISOString(),

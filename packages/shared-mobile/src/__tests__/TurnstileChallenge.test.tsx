@@ -157,7 +157,14 @@ describe("TurnstileChallenge", () => {
     globalThis.fetch = fetchMock;
     // Earlier tests' errors wait for a reporter too; start from none.
     resetErrorReporting();
-    installErrorReporting({ baseUrl: `${WEBSITE}/api`, accessToken: () => null });
+    installErrorReporting({
+      baseUrl: `${WEBSITE}/api`,
+      session: {
+        tokenStore: { get: () => null, set: () => undefined, clear: () => undefined },
+        getState: () => ({ status: "signedOut", endedByServer: false, lastEmail: null }),
+        subscribe: () => () => undefined,
+      },
+    });
     try {
       await renderChallenge();
       await postFromChallenge({ type: "error", code: "300030" });

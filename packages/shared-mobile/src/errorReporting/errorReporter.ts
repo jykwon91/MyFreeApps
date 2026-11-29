@@ -6,60 +6,78 @@
  * - failures the app handles itself, through `reportClientError`.
  * Reporting never throws, never blocks the caller, and reports nothing about its own failures.
  */
-import { EARLY_ERROR_REPORTS_MAX, ERROR_REPORTS_PER_LAUNCH_MAX, REPEATED_ERROR_WINDOW_MS } from "../constants/errorReporting";
+import { clientErrorRepeatKey } from "@platform/core/utils/clientErrorRepeatKey";
+import { createClientErrorGate } from "@platform/core/utils/createClientErrorGate";
+import type { ClientErrorReport } from "@platform/core/types/clientError/client-error-report";
+import {
+  EARLY_ERROR_REPORTS_MAX,
+  ERROR_REPORTS_PER_LAUNCH_MAX,
+  PENDING_ERROR_REPORTS_SESSION_WAIT_MS,
+} from "../constants/errorReporting";
 import type { ClientErrorDetails } from "../types/ClientErrorDetails";
 import type { ClientErrorInput } from "../types/ClientErrorInput";
-import type { ClientErrorReport } from "../types/ClientErrorReport";
 import type { ErrorReportingConfig } from "../types/ErrorReportingConfig";
 import type { ErrorReporterGlobals } from "../types/ErrorReporterGlobals";
 import type { ErrorReporterState } from "../types/ErrorReporterState";
 import { buildClientErrorReport } from "./buildClientErrorReport";
 import { keepErrorReports, takeKeptErrorReports } from "./pendingErrorReports";
 import { sendClientErrorReport } from "./sendClientErrorReport";
-
-const state: ErrorReporterState = { installed: false, config: null, previousHandler: null, screen: null, early: [], sentThisLaunch: 0, lastSeen: new Map(), busy: false };
+import { sessionSettled } from "./sessionSettled";
 
 function globals(): ErrorReporterGlobals {
   return globalThis as ErrorReporterGlobals;
 }
 
-function isRepeat(report: ClientErrorReport, now: number): boolean {
-  const key = `${report.kind}|${report.error_code ?? ""}|${report.message}`;
-  const last = state.lastSeen.get(key);
-  state.lastSeen.set(key, now);
-  return last !== undefined && now - last < REPEATED_ERROR_WINDOW_MS;
+function freshState(): ErrorReporterState {
+  return {
+    installed: false,
+    config: null,
+    previousHandler: null,
+    screen: null,
+    early: [],
+    gate: createClientErrorGate({ max: ERROR_REPORTS_PER_LAUNCH_MAX }),
+    busy: false,
+  };
+}
+
+function state(): ErrorReporterState {
+  globals().__platformErrorReporter ??= freshState();
+  return globals().__platformErrorReporter as ErrorReporterState;
 }
 
 function send(report: ClientErrorReport): void {
-  if (!state.config) {
-    if (state.early.length < EARLY_ERROR_REPORTS_MAX) state.early.push(report);
+  const current = state();
+  if (!current.config) {
+    if (current.early.length < EARLY_ERROR_REPORTS_MAX) current.early.push(report);
     return;
   }
-  if (state.sentThisLaunch >= ERROR_REPORTS_PER_LAUNCH_MAX) return;
-  state.sentThisLaunch += 1;
-  void sendClientErrorReport(state.config, report);
+  if (!current.gate.take()) return;
+  void sendClientErrorReport(current.config, report);
 }
 
 /** Makes the report and sends it, or keeps it on disk when the app is about to end. Never throws. */
 function record(input: ClientErrorInput): void {
-  if (state.busy) return;
-  state.busy = true;
+  const current = state();
+  if (current.busy) return;
+  // Past the launch's cap, nothing more is sent, so there's no report worth building. A fatal one is kept on disk.
+  if (input.kind !== "fatal" && current.gate.full()) return;
+  current.busy = true;
   try {
     const now = new Date();
-    const report = buildClientErrorReport(input, state.screen, now);
-    if (!report || isRepeat(report, now.getTime())) return;
+    const report = buildClientErrorReport(input, current.screen, now);
+    if (!report || current.gate.isRepeat(clientErrorRepeatKey(report), now.getTime())) return;
     if (input.kind === "fatal") keepErrorReports([report]);
     else send(report);
   } catch {
     // A report that can't be made is dropped; the error itself still reaches the previous handler.
   } finally {
-    state.busy = false;
+    current.busy = false;
   }
 }
 
 function handleGlobalError(error: unknown, isFatal?: boolean): void {
   record({ kind: isFatal ? "fatal" : "uncaught", error });
-  state.previousHandler?.(error, isFatal);
+  state().previousHandler?.(error, isFatal);
 }
 
 function handleUnhandledRejection(_id: number, rejection: unknown): void {
@@ -78,8 +96,12 @@ function trackRejections(): void {
   }
 }
 
-/** Sends the kept reports of the last launch. A send that fails for want of a network is kept for the next. */
+/**
+ * Sends the kept reports of the last launch, once the stored session has been read so they go with its token.
+ * A send that fails for want of a network is kept for the next launch.
+ */
 async function sendKeptReports(config: ErrorReportingConfig): Promise<void> {
+  await sessionSettled(config.session, PENDING_ERROR_REPORTS_SESSION_WAIT_MS);
   const kept = takeKeptErrorReports(new Date());
   const unsent: ClientErrorReport[] = [];
   for (const report of kept) {
@@ -89,20 +111,21 @@ async function sendKeptReports(config: ErrorReportingConfig): Promise<void> {
 }
 
 /**
- * Starts reporting. Call once, at startup, with the API base URL and the session's access token, before anything
- * that could fail. Calling it again only updates the config.
+ * Starts reporting. Call once, at startup, with the API base URL and the app's session, before anything
+ * that could fail. Calling it again (as a Fast Refresh does) only updates the config.
  */
 export function installErrorReporting(config: ErrorReportingConfig): void {
-  state.config = config;
-  if (state.installed) return;
-  state.installed = true;
+  const current = state();
+  current.config = config;
+  if (current.installed) return;
+  current.installed = true;
   const errorUtils = globals().ErrorUtils;
   if (errorUtils) {
-    state.previousHandler = errorUtils.getGlobalHandler();
+    current.previousHandler = errorUtils.getGlobalHandler();
     errorUtils.setGlobalHandler(handleGlobalError);
   }
   trackRejections();
-  state.early.splice(0).forEach(send);
+  current.early.splice(0).forEach(send);
   void sendKeptReports(config).catch(() => undefined);
 }
 
@@ -116,14 +139,15 @@ export function reportClientError(details: ClientErrorDetails): void {
   record({ kind: "handled", ...details });
 }
 
-/** The screen a report says the error happened on. `useReportedScreen` keeps it current. */
+/** The screen a report says the error happened on, as a route pattern. `useReportedScreen` keeps it current. */
 export function setReportedScreen(screen: string | null): void {
-  state.screen = screen;
+  state().screen = screen;
 }
 
 /** Puts the previous global handler back and forgets everything. For tests. */
 export function resetErrorReporting(): void {
+  const current = state();
   const errorUtils = globals().ErrorUtils;
-  if (errorUtils && state.previousHandler) errorUtils.setGlobalHandler(state.previousHandler);
-  Object.assign(state, { installed: false, config: null, previousHandler: null, screen: null, early: [], sentThisLaunch: 0, lastSeen: new Map(), busy: false });
+  if (errorUtils && current.previousHandler) errorUtils.setGlobalHandler(current.previousHandler);
+  globals().__platformErrorReporter = freshState();
 }

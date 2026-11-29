@@ -15,7 +15,7 @@ import { session } from "./session";
 assertSecureApiUrl(API_BASE_URL);
 
 // First, so a failure anywhere after it reaches the app's own server, signed in or not.
-installErrorReporting({ baseUrl: API_BASE_URL, accessToken: () => session.tokenStore.get() });
+installErrorReporting({ baseUrl: API_BASE_URL, session });
 
 // Requests throw until the platform is configured, and nothing sends one without the store.
 configurePlatform({

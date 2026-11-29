@@ -1,4 +1,4 @@
-import type { ClientErrorTags } from "./ClientErrorTags";
+import type { ClientErrorTags } from "@platform/core/types/clientError/client-error-tags";
 
 /** What a handled failure tells `reportClientError`. */
 export interface ClientErrorDetails {

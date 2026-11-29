@@ -1,6 +1,6 @@
+import type { ClientErrorReport } from "@platform/core/types/clientError/client-error-report";
 import { File, Paths } from "expo-file-system";
 import { PENDING_ERROR_REPORT_MAX_AGE_MS, PENDING_ERROR_REPORTS_FILE, PENDING_ERROR_REPORTS_MAX } from "../constants/errorReporting";
-import type { ClientErrorReport } from "../types/ClientErrorReport";
 
 function pendingFile(): File {
   return new File(Paths.cache, PENDING_ERROR_REPORTS_FILE);

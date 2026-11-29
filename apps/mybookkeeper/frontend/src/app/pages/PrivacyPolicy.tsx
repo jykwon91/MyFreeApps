@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 
-export const PRIVACY_LAST_UPDATED = "2026-11-27";
+export const PRIVACY_LAST_UPDATED = "2026-11-29";
 
 export default function PrivacyPolicy() {
   return (
@@ -107,6 +107,16 @@ export default function PrivacyPolicy() {
               analyze email content for any other purpose.
             </p>
 
+            <h3 className="font-semibold mt-4 mb-2">Error reports</h3>
+            <p>
+              When something goes wrong in the website or the phone app, it sends us a short report:
+              the error's message and code location, the kind of screen it happened on (never its
+              address), the app version, and your phone's model and system version. Email addresses,
+              passwords, tokens and ID numbers we can recognize are removed before it's stored. A
+              report sent while you're signed in is tied to your account; one sent before you sign in
+              isn't tied to anyone.
+            </p>
+
             <h3 className="font-semibold mt-4 mb-2">Server logs</h3>
             <p>
               Standard web server logs: IP address, browser/device info, timestamps, and which pages
@@ -164,6 +174,11 @@ export default function PrivacyPolicy() {
               <li>
                 <strong>Database backups</strong> — automated backups are retained for 30 days. Your
                 data will be purged from backups within 30 days of account deletion.
+              </li>
+              <li>
+                <strong>Error reports</strong> — deleted after 30 days. Deleting your account
+                deletes the ones tied to it at once; the ones sent before you signed in aren't tied to
+                anyone, so they're only deleted after the 30 days.
               </li>
               <li>
                 <strong>Server logs</strong> — retained indefinitely for security and debugging.
@@ -323,8 +338,9 @@ export default function PrivacyPolicy() {
                 <p>
                   You can download a full JSON export of your data at any time from{" "}
                   <strong>Settings → Security → Download my data</strong>. The export includes your
-                  properties, document metadata, transactions, and integration connection status. It
-                  never includes your password hash, TOTP secret, or OAuth tokens.
+                  properties, document metadata, transactions, integration connection status, and the
+                  error reports tied to your account (without their code locations). It never includes
+                  your password hash, TOTP secret, or OAuth tokens.
                 </p>
                 <p className="text-muted-foreground text-xs mt-1">
                   Endpoint: <code>GET /api/users/me/export</code>

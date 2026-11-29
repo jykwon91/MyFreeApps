@@ -1,13 +1,17 @@
+import { CLIENT_ERROR_MESSAGE_MAX_LENGTH } from "@platform/core/constants/clientErrors";
+import type { ClientErrorReport } from "@platform/core/types/clientError/client-error-report";
 import { File, Paths } from "expo-file-system";
 import {
-  CLIENT_ERROR_MESSAGE_MAX_LENGTH,
   ERROR_REPORTS_PER_LAUNCH_MAX,
   PENDING_ERROR_REPORT_MAX_AGE_MS,
   PENDING_ERROR_REPORTS_FILE,
+  PENDING_ERROR_REPORTS_SESSION_WAIT_MS,
 } from "../constants/errorReporting";
+import * as buildModule from "../errorReporting/buildClientErrorReport";
 import { installErrorReporting, reportClientError, resetErrorReporting, setReportedScreen } from "../errorReporting/errorReporter";
-import type { ClientErrorReport } from "../types/ClientErrorReport";
 import type { ErrorReporterGlobals } from "../types/ErrorReporterGlobals";
+import type { ErrorReportingConfig } from "../types/ErrorReportingConfig";
+import type { SessionState } from "../types/SessionState";
 import type { GlobalErrorHandler } from "../types/GlobalErrorHandler";
 import type { PromiseRejectionTrackerOptions } from "../types/PromiseRejectionTrackerOptions";
 import { resetFakeFiles } from "../../test-support/fakeFileSystem";
@@ -29,6 +33,22 @@ let previousHandler: jest.Mock;
 let tracker: PromiseRejectionTrackerOptions | null;
 let fetchMock: jest.Mock;
 let token: string | null;
+let sessionState: SessionState;
+let sessionListeners: Set<() => void>;
+
+const session: ErrorReportingConfig["session"] = {
+  tokenStore: { get: () => token, set: () => undefined, clear: () => undefined },
+  getState: () => sessionState,
+  subscribe: (listener) => {
+    sessionListeners.add(listener);
+    return () => sessionListeners.delete(listener);
+  },
+};
+
+function sessionBecomes(next: SessionState): void {
+  sessionState = next;
+  sessionListeners.forEach((listener) => listener());
+}
 
 function answer(status: number): void {
   fetchMock.mockImplementation(async () => new Response(null, { status }));
@@ -43,7 +63,7 @@ function kept(): ClientErrorReport[] {
 }
 
 function install(): void {
-  installErrorReporting({ baseUrl: API, accessToken: () => token });
+  installErrorReporting({ baseUrl: API, session });
 }
 
 /** The app was closed and opened again: the module starts over, the disk doesn't. */
@@ -59,6 +79,8 @@ async function settle(): Promise<void> {
 beforeEach(() => {
   resetFakeFiles();
   token = null;
+  sessionState = { status: "signedOut", endedByServer: false, lastEmail: null };
+  sessionListeners = new Set();
   tracker = null;
   previousHandler = jest.fn();
   let current: GlobalErrorHandler = previousHandler;
@@ -105,10 +127,18 @@ describe("uncaught errors", () => {
 
   it("say which screen was showing", async () => {
     install();
-    setReportedScreen("/recipes/42");
+    setReportedScreen("/recipes/[id]");
     installedHandler(new Error("boom"), false);
     await settle();
-    expect(sent()[0].screen).toBe("/recipes/42");
+    expect(sent()[0].screen).toBe("/recipes/[id]");
+  });
+
+  it("leave out a screen the server would refuse", async () => {
+    install();
+    setReportedScreen("/recipes/42?token=abc");
+    installedHandler(new Error("boom"), false);
+    await settle();
+    expect(sent()[0].screen).toBeUndefined();
   });
 
   it("go with the access token when signed in, and without one when not", async () => {
@@ -143,6 +173,32 @@ describe("uncaught errors", () => {
     await settle();
     expect(fetchMock).toHaveBeenCalledTimes(ERROR_REPORTS_PER_LAUNCH_MAX);
   });
+
+  it("aren't even made into reports once the launch's limit is reached", async () => {
+    install();
+    for (let i = 0; i < ERROR_REPORTS_PER_LAUNCH_MAX; i += 1) installedHandler(new Error(`error ${i}`), false);
+    const build = jest.spyOn(buildModule, "buildClientErrorReport");
+    installedHandler(new Error("one more"), false);
+    expect(build).not.toHaveBeenCalled();
+  });
+});
+
+describe("a second install, as after a Fast Refresh", () => {
+  it("doesn't wrap the global handler again", async () => {
+    install();
+    const first = installedHandler;
+    install();
+    expect(installedHandler).toBe(first);
+    installedHandler(new Error("once"), false);
+    await settle();
+    expect(previousHandler).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the reporter's state on globalThis", () => {
+    install();
+    expect(globals.__platformErrorReporter?.installed).toBe(true);
+  });
 });
 
 describe("a fatal error", () => {
@@ -165,6 +221,42 @@ describe("a fatal error", () => {
 
     expect(sent()).toEqual([expect.objectContaining({ kind: "fatal", message: "Error: fatal boom" })]);
     expect(pendingFile.exists).toBe(false);
+  });
+
+  it("waits for the stored session, so it goes signed in", async () => {
+    install();
+    await settle();
+    installedHandler(new Error("fatal boom"), true);
+    resetErrorReporting();
+    sessionState = { status: "restoring" };
+    install();
+    await settle();
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    token = "access-token";
+    sessionBecomes({ status: "signedIn", email: "a@b.co", sessionId: "s" });
+    await settle();
+    const [, init] = fetchMock.mock.calls[0];
+    expect(((init as RequestInit).headers as Record<string, string>).Authorization).toBe("Bearer access-token");
+    expect(pendingFile.exists).toBe(false);
+  });
+
+  it("goes signed out when the session takes too long to read", async () => {
+    install();
+    await settle();
+    installedHandler(new Error("fatal boom"), true);
+    resetErrorReporting();
+    sessionState = { status: "restoring" };
+    jest.useFakeTimers();
+    try {
+      install();
+      jest.advanceTimersByTime(PENDING_ERROR_REPORTS_SESSION_WAIT_MS);
+    } finally {
+      jest.useRealTimers();
+    }
+    await settle();
+    expect(sent()).toEqual([expect.objectContaining({ kind: "fatal" })]);
+    expect(sessionListeners.size).toBe(0);
   });
 
   it("is kept for the launch after when there's no network", async () => {

@@ -1,3 +1,4 @@
+import type { ErrorReporterState } from "./ErrorReporterState";
 import type { ErrorUtilsLike } from "./ErrorUtilsLike";
 import type { HermesInternalLike } from "./HermesInternalLike";
 
@@ -5,4 +6,9 @@ import type { HermesInternalLike } from "./HermesInternalLike";
 export interface ErrorReporterGlobals {
   ErrorUtils?: ErrorUtilsLike;
   HermesInternal?: HermesInternalLike;
+  /**
+   * The reporter's state. On `globalThis`, not in the module, so a Fast Refresh that runs the module again
+   * finds the reporter installed and doesn't wrap the global handler a second time.
+   */
+  __platformErrorReporter?: ErrorReporterState;
 }

@@ -9,11 +9,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CAUGHT_ERROR_EVENT, reloadOnceForStaleChunk, type CaughtErrorDetail } from "@platform/ui";
 import ErrorBoundary from "@/shared/components/ErrorBoundary";
 import PageErrorBoundary from "@/shared/components/PageErrorBoundary";
-import api from "@/shared/lib/api";
-
-vi.mock("@/shared/lib/api", () => ({
-  default: { post: vi.fn() },
-}));
 
 const CRASH = "Cannot convert undefined or null to object";
 
@@ -34,7 +29,6 @@ function record(event: Event): void {
 
 beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
-  vi.mocked(api.post).mockResolvedValue({});
   window.addEventListener(CAUGHT_ERROR_EVENT, record);
 });
 

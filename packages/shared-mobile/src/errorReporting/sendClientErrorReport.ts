@@ -1,5 +1,6 @@
-import { CLIENT_ERROR_SEND_TIMEOUT_MS, CLIENT_ERRORS_PATH } from "../constants/errorReporting";
-import type { ClientErrorReport } from "../types/ClientErrorReport";
+import { CLIENT_ERRORS_PATH } from "@platform/core/constants/clientErrors";
+import type { ClientErrorReport } from "@platform/core/types/clientError/client-error-report";
+import { ERROR_REPORT_SEND_TIMEOUT_MS } from "../constants/errorReporting";
 import type { ErrorReportingConfig } from "../types/ErrorReportingConfig";
 import type { ErrorReportSendOutcome } from "../types/ErrorReportSendOutcome";
 
@@ -18,9 +19,9 @@ function outcomeOf(status: number): ErrorReportSendOutcome {
  */
 export async function sendClientErrorReport(config: ErrorReportingConfig, report: ClientErrorReport): Promise<ErrorReportSendOutcome> {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), CLIENT_ERROR_SEND_TIMEOUT_MS);
+  const timer = setTimeout(() => controller.abort(), ERROR_REPORT_SEND_TIMEOUT_MS);
   try {
-    const token = config.accessToken();
+    const token = config.session.tokenStore.get();
     const response = await fetch(`${config.baseUrl}${CLIENT_ERRORS_PATH}`, {
       method: "POST",
       headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
