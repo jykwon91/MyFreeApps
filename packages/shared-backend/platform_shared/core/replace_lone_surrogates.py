@@ -14,13 +14,15 @@ def replace_lone_surrogates(text: str) -> str:
 
 
 def replace_lone_surrogates_in(value: object) -> object:
-    """``value`` with ``replace_lone_surrogates`` applied to every string in it, keys included (parsed JSON)."""
+    """``value`` with ``replace_lone_surrogates`` applied to every string in it, keys included (parsed JSON, validation errors)."""
     if isinstance(value, str):
         return replace_lone_surrogates(value)
     if isinstance(value, dict):
         return {replace_lone_surrogates_in(key): replace_lone_surrogates_in(item) for key, item in value.items()}
     if isinstance(value, list):
         return [replace_lone_surrogates_in(item) for item in value]
+    if isinstance(value, tuple):
+        return tuple(replace_lone_surrogates_in(item) for item in value)
     return value
 
 

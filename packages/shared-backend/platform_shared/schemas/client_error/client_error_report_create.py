@@ -60,7 +60,10 @@ class ClientErrorReportCreate(BaseModel):
     @model_validator(mode="before")
     @classmethod
     def _encodable_text(cls, data: object) -> object:
-        """Lone surrogates replaced first: a field with one is refused, and the 422 that quotes it can't be encoded."""
+        """Lone surrogates replaced first: a report is kept with a ``?`` in them, not refused (``string_unicode``).
+
+        A JavaScript string cut mid-emoji ends in one, and the report is worth more than the character.
+        """
         return replace_lone_surrogates_in(data)
 
     @field_validator("tags")

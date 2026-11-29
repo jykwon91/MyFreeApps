@@ -14,6 +14,7 @@ from datetime import datetime, timezone
 
 import jwt
 from fastapi import Depends, FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from jwt.exceptions import PyJWTError as JWTError
 
@@ -23,6 +24,7 @@ from platform_shared.core.lifespan import create_app_lifespan
 from platform_shared.api.transparency_router import build_transparency_router
 from platform_shared.api.users_router import build_users_router
 from platform_shared.core.openapi import docs_kwargs
+from platform_shared.core.request_validation_error_handler import request_validation_error_handler
 from platform_shared.core.logging_safety import install_crlf_safe_logging
 
 from app.api import account, admin, client_errors, health, totp
@@ -100,6 +102,8 @@ app = FastAPI(
     root_path="/api",
     **docs_kwargs(settings.environment),
 )
+
+app.add_exception_handler(RequestValidationError, request_validation_error_handler)
 
 app.add_middleware(
     CORSMiddleware,

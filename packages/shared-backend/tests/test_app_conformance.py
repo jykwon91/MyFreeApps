@@ -221,6 +221,43 @@ class TestLockCheckComesFromShared:
         assert main.index("Depends(check_login_rate_limit)") < main.index("Depends(check_account_not_locked)")
 
 
+# Apps whose main.py does not install the shared 422 handler yet. mygamingassistant builds its
+# FastAPI app inside a function (apps/mygamingassistant/backend/app/main.py), so its wiring needs
+# its own change; remove it here once that lands.
+_VALIDATION_HANDLER_PENDING = {"mygamingassistant"}
+_VALIDATION_HANDLER_MAINS = [
+    *((app, ("apps", app, "backend", "app", "main.py")) for app in _ALL_APPS if app not in _VALIDATION_HANDLER_PENDING),
+    ("scaffold", ("infra", "templates", "scaffold", "backend", "app", "main.py")),
+]
+
+
+@pytest.mark.parametrize(
+    "parts",
+    [parts for _, parts in _VALIDATION_HANDLER_MAINS],
+    ids=[name for name, _ in _VALIDATION_HANDLER_MAINS],
+)
+class TestValidationErrorHandlerInstalled:
+    """Without it, a refused body that holds a lone surrogate is a 500: FastAPI's 422 quotes it and can't encode it."""
+
+    def test_installs_the_shared_handler(self, parts: tuple[str, ...]) -> None:
+        main_src = _read(*parts)
+        assert "app.add_exception_handler(RequestValidationError, request_validation_error_handler)" in main_src, (
+            f"{'/'.join(parts)} must install the shared 422 handler right after FastAPI(...): "
+            "app.add_exception_handler(RequestValidationError, request_validation_error_handler)"
+        )
+
+    def test_imports_it_from_shared(self, parts: tuple[str, ...]) -> None:
+        main_src = _read(*parts)
+        assert (
+            "from platform_shared.core.request_validation_error_handler import request_validation_error_handler"
+            in main_src
+        )
+        assert "from fastapi.exceptions import RequestValidationError" in main_src
+
+    def test_has_no_validation_handler_of_its_own(self, parts: tuple[str, ...]) -> None:
+        assert "@app.exception_handler(RequestValidationError" not in _read(*parts)
+
+
 @pytest.mark.parametrize("app", _APPS)
 class TestLifespanUsesSharedFactory:
     """Each app's lifespan must be built via the shared

@@ -3,6 +3,7 @@ import logging
 from datetime import datetime, timezone
 
 from fastapi import Depends, FastAPI
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from platform_shared.api.admin_router import build_admin_router
@@ -13,6 +14,7 @@ from platform_shared.core.git import resolve_git_commit
 from platform_shared.core.lifespan import create_app_lifespan
 from platform_shared.core.logging_safety import install_crlf_safe_logging
 from platform_shared.core.openapi import docs_kwargs
+from platform_shared.core.request_validation_error_handler import request_validation_error_handler
 from platform_shared.core.request_audit_middleware import RequestAuditMiddleware
 from sqlalchemy import text
 
@@ -185,6 +187,8 @@ app = FastAPI(
     lifespan=lifespan,
     **docs_kwargs(settings.environment),
 )
+
+app.add_exception_handler(RequestValidationError, request_validation_error_handler)
 
 app.add_middleware(
     CORSMiddleware,
