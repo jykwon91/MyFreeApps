@@ -106,7 +106,6 @@ async def submit_public_inquiry(
 
     # Step 1: per-client-network rate limit (raises the shared generic 429).
     public_inquiry_limiter.check(client_network_key(request))
-    rate_limited = False
 
     # Step 2: Turnstile (no-op when secret is empty).
     # Don't reject on failure here — pass the result into the spam pipeline so
@@ -125,7 +124,6 @@ async def submit_public_inquiry(
         client_ip=client_ip,
         user_agent=user_agent,
         turnstile_passed=turnstile_passed,
-        rate_limited=rate_limited,
     )
 
     if result.outcome == PublicInquiryOutcome.LISTING_NOT_FOUND:

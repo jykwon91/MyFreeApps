@@ -145,7 +145,6 @@ class TestPublicInquiryHappyPath:
                 client_ip="1.2.3.4",
                 user_agent="Mozilla/5.0",
                 turnstile_passed=True,
-                rate_limited=False,
             )
 
         assert result.outcome == PublicInquiryOutcome.SUCCESS
@@ -191,7 +190,6 @@ class TestHoneypot:
             client_ip="1.2.3.4",
             user_agent="bot/1.0",
             turnstile_passed=True,
-            rate_limited=False,
         )
         # Bot must see success
         assert result.outcome == PublicInquiryOutcome.SUCCESS
@@ -223,7 +221,6 @@ class TestDisposableEmail:
             client_ip="1.2.3.4",
             user_agent="curl/8.0",
             turnstile_passed=True,
-            rate_limited=False,
         )
         assert result.outcome == PublicInquiryOutcome.SUCCESS
         assert result.spam_status == "spam"
@@ -249,7 +246,6 @@ class TestDisposableEmail:
                 client_ip="1.2.3.4",
                 user_agent="Mozilla/5.0",
                 turnstile_passed=True,
-                rate_limited=False,
             )
         assert result.spam_status == "clean"
 
@@ -268,7 +264,6 @@ class TestInputValidation:
             client_ip="1.2.3.4",
             user_agent="Mozilla/5.0",
             turnstile_passed=True,
-            rate_limited=False,
         )
         assert result.outcome == PublicInquiryOutcome.INVALID
         # No inquiry was created
@@ -285,7 +280,6 @@ class TestInputValidation:
             client_ip="1.2.3.4",
             user_agent="Mozilla/5.0",
             turnstile_passed=True,
-            rate_limited=False,
         )
         assert result.outcome == PublicInquiryOutcome.INVALID
 
@@ -319,7 +313,6 @@ class TestInputValidation:
                 client_ip="1.2.3.4",
                 user_agent="Mozilla/5.0",
                 turnstile_passed=True,
-                rate_limited=False,
             )
         assert result.outcome == outcome
 
@@ -332,7 +325,6 @@ class TestInputValidation:
             client_ip="1.2.3.4",
             user_agent="Mozilla/5.0",
             turnstile_passed=True,
-            rate_limited=False,
         )
         assert result.outcome == PublicInquiryOutcome.NEEDS_MORE_DETAIL
 
@@ -347,7 +339,6 @@ class TestListingResolution:
             client_ip="1.2.3.4",
             user_agent="Mozilla/5.0",
             turnstile_passed=True,
-            rate_limited=False,
         )
         assert result.outcome == PublicInquiryOutcome.LISTING_NOT_FOUND
 
@@ -369,7 +360,6 @@ class TestClaudeDegradation:
                 client_ip="1.2.3.4",
                 user_agent="Mozilla/5.0",
                 turnstile_passed=True,
-                rate_limited=False,
             )
         assert result.outcome == PublicInquiryOutcome.SUCCESS
         assert result.spam_status == "unscored"
@@ -421,7 +411,6 @@ class TestClaudeDegradation:
             client_ip="1.2.3.4",
             user_agent="Mozilla/5.0",
             turnstile_passed=True,
-            rate_limited=False,
         )
 
         assert open_during_call == [0]
@@ -446,7 +435,6 @@ class TestInquiryChangedWhileScored:
                 client_ip="1.2.3.4",
                 user_agent="Mozilla/5.0",
                 turnstile_passed=True,
-                rate_limited=False,
             )
 
     @staticmethod
@@ -517,7 +505,6 @@ class TestSubmitTiming:
                 client_ip="1.2.3.4",
                 user_agent="Mozilla/5.0",
                 turnstile_passed=True,
-                rate_limited=False,
             )
         assert result.outcome == PublicInquiryOutcome.SUCCESS
         # Still scored clean if Claude returns 85
@@ -552,7 +539,6 @@ class TestSpamScoreThreshold:
                 client_ip="1.2.3.4",
                 user_agent="Mozilla/5.0",
                 turnstile_passed=True,
-                rate_limited=False,
             )
         assert result.spam_status == "spam"
         assert result.notify_operator is False
@@ -575,7 +561,6 @@ class TestSpamScoreThreshold:
                 client_ip="1.2.3.4",
                 user_agent="Mozilla/5.0",
                 turnstile_passed=True,
-                rate_limited=False,
             )
         assert result.spam_status == "flagged"
         assert result.notify_operator is True
