@@ -454,6 +454,23 @@ async def test_a_transcoded_body_states_its_new_length_and_charset() -> None:
     assert json.loads(probe.body) == {"a": FFFD}
 
 
+async def test_a_transcoded_body_of_unchanged_length_still_states_utf_8() -> None:
+    probe = _Probe()
+    text = '{"a": "\\ud800", "b": "' + "\u4e2d" * 26 + '"}'
+    body = text.encode("utf-16")
+    headers = [
+        (b"content-type", b"application/json; charset=utf-16"),
+        (b"content-length", str(len(body)).encode()),
+    ]
+
+    await _call(JsonBodySurrogateMiddleware(probe), headers, [body])
+
+    assert len(probe.body) == len(body)
+    assert probe.scope is not None
+    assert dict(probe.scope["headers"])[b"content-type"] == b"application/json; charset=utf-8"
+    assert json.loads(probe.body) == {"a": FFFD, "b": "\u4e2d" * 26}
+
+
 def _route_app() -> FastAPI:
     app = FastAPI()
 

@@ -79,7 +79,7 @@ class JsonBodySurrogateMiddleware:
             return
 
         fixed = await self._replace(body)
-        if len(fixed) != len(body):
+        if fixed != body:
             restate_body_headers(scope, length=len(fixed))
         whole: Message = {"type": "http.request", "body": fixed, "more_body": False}
         del body
