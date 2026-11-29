@@ -15,7 +15,6 @@ from __future__ import annotations
 import math
 import re
 from collections import Counter
-from collections.abc import Callable
 
 from platform_shared.core.mask_email_addresses import mask_email_addresses
 
@@ -83,10 +82,11 @@ _LONG_BASE64URL = re.compile(r"(?<![A-Za-z0-9_-])[A-Za-z0-9_-]{32,}(?![A-Za-z0-9
 # Random text has at least this many bits of entropy per character; English
 # and code identifiers fall well below it.
 _RANDOM_ENTROPY_BITS = 3.5
-# "jane%40example.com", as it appears in a URL. Matched anchored at the start
-# of each run of local-part characters (see _sub_from_starts).
-_PERCENT_ENCODED_EMAIL_START = re.compile(r"(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]")
-_PERCENT_ENCODED_EMAIL = re.compile(r"[A-Za-z0-9._%+-]+%40([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+)", re.IGNORECASE)
+# "jane%40example.com", as it appears in a URL: a run of local-part characters
+# holding an encoded "@" followed by a dotted domain (see _mask_percent_encoded_emails).
+_PERCENT_ENCODED_EMAIL_RUN = re.compile(r"[A-Za-z0-9._%+-]+")
+_ENCODED_AT = "%40"
+_EMAIL_DOMAIN = re.compile(r"[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+")
 # A US Social Security number or employer identification number.
 _SSN = re.compile(r"(?<![0-9-])\d{3}-\d{2}-\d{4}(?![0-9-])")
 _EIN = re.compile(r"(?<![0-9-])\d{2}-\d{7}(?![0-9-])")
@@ -118,26 +118,19 @@ def _redact_jwts(text: str) -> str:
     return _DOTTED_RUN.sub(lambda match: _redact_jwt_segments(match.group(0)), text)
 
 
-def _sub_from_starts(
-    text: str, starts: re.Pattern[str], pattern: re.Pattern[str], replace: Callable[[re.Match[str]], str]
-) -> str:
-    """``pattern.sub`` that tries ``pattern`` only where ``starts`` finds a start.
+def _mask_percent_encoded_email_run(run: str) -> str:
+    """``run`` with its local part masked when it is an encoded email; the rightmost "%40" with a domain wins."""
+    at = run.rfind(_ENCODED_AT)
+    while at > 0:
+        domain = _EMAIL_DOMAIN.match(run, at + len(_ENCODED_AT))
+        if domain:
+            return f"***{_ENCODED_AT}{domain.group(0)}{run[domain.end():]}"
+        at = run.rfind(_ENCODED_AT, 0, at)
+    return run
 
-    ``pattern`` is matched anchored at each start, so a run of characters is
-    scanned from its start once rather than from every position inside it.
-    """
-    pieces: list[str] = []
-    kept_from = 0
-    for start in starts.finditer(text):
-        if start.start() < kept_from:
-            continue
-        match = pattern.match(text, start.start())
-        if match:
-            pieces.append(text[kept_from : match.start()])
-            pieces.append(replace(match))
-            kept_from = match.end()
-    pieces.append(text[kept_from:])
-    return "".join(pieces)
+
+def _mask_percent_encoded_emails(text: str) -> str:
+    return _PERCENT_ENCODED_EMAIL_RUN.sub(lambda match: _mask_percent_encoded_email_run(match.group(0)), text)
 
 
 def _entropy_bits(text: str) -> float:
@@ -181,9 +174,7 @@ def scrub_client_error_text(text: str) -> str:
     scrubbed = _LONG_BASE64URL.sub(lambda match: REDACTED if _looks_random(match.group(0)) else match.group(0), scrubbed)
     scrubbed = _SSN.sub(REDACTED, scrubbed)
     scrubbed = _EIN.sub(REDACTED, scrubbed)
-    scrubbed = _sub_from_starts(
-        scrubbed, _PERCENT_ENCODED_EMAIL_START, _PERCENT_ENCODED_EMAIL, lambda match: f"***%40{match.group(1)}"
-    )
+    scrubbed = _mask_percent_encoded_emails(scrubbed)
     return mask_email_addresses(scrubbed)
 
 
