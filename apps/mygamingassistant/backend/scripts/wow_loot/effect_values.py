@@ -150,6 +150,7 @@ def _amount_text(key: str, amount: float) -> str:
 class Rate:
     per_second: float
     text: str  # "1 PPM", "6% per hit", "1.8 PPM (Classic rate)"
+    ceiling: bool = False  # the chance isn't in the data: the most the cooldown allows
 
 
 def _hit_seconds(item: Item, cast: bool = False) -> tuple[float, str]:
@@ -184,7 +185,7 @@ def proc_rate(
         rate = Rate(classic_chance / 100 / seconds, f"{_num(classic_chance)}% per {per} (Classic rate){assumed}")
     elif chance_unknown and icd_ms >= MIN_CAP_EVENTS * _hit_seconds(item, cast)[0] * 1000:
         what = "per cast" if cast else "per hit"
-        return Rate(1000 / icd_ms, f"once every {_duration(icd_ms)} (its cooldown; the chance {what} isn't in the data, so it counts at the most it can proc)")
+        return Rate(1000 / icd_ms, f"once every {_duration(icd_ms)} (its cooldown; the chance {what} isn't in the data, so it counts at the most it can proc)", ceiling=True)
     else:
         return None
     if icd_ms > 0 and rate.per_second > 1000 / icd_ms:
@@ -239,6 +240,16 @@ def _passing_class_mod(part: ClassMod) -> Entry:
 
 
 def _proc_entries(
+    item: Item, parts: tuple | list, rate: Rate, prefix: str, world: World = World(), cast: bool = False,
+) -> list[Entry]:
+    """Entries for what a proc casts, at ``rate`` procs per second; valued ones are marked when that rate is a ceiling."""
+    entries = _entries_at_rate(item, parts, rate, prefix, world, cast)
+    if not rate.ceiling:
+        return entries
+    return [e if e.stat in (NONE, UNRESOLVED) else replace(e, ceiling=True) for e in entries]
+
+
+def _entries_at_rate(
     item: Item, parts: tuple | list, rate: Rate, prefix: str, world: World = World(), cast: bool = False,
 ) -> list[Entry]:
     """Entries for what a proc casts, at ``rate`` procs per second."""

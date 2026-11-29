@@ -1,5 +1,11 @@
 [
   {
+    "date": "2026-11-28",
+    "title": "MGA Loot reads your talents, counts crit, and says when a proc decides it",
+    "summary": "At 60, MGA Loot now reads your spec from Forever's talent trees; before, it fell back to leveling stat values and asked you to pick a spec. Tooltip chances with decimals, like \"critical strike by 1.0%\", are now counted, and plain crit and hit count for casters too. Crit rating is no longer read as 1% a point. Some procs, like the troll from Zum'rah's Vexing Cane, have no listed chance. When counting one every cooldown changes the answer, the verdict now reads Depends on the proc, with the percentage without it and with it. Download version 1.12.0 and type /reload.",
+    "to": "/wow-forever/compare"
+  },
+  {
     "date": "2026-11-25",
     "title": "World Map search finds any NPC or creature",
     "summary": "Search for Lady Katrana Prestor, a boar, a murloc or any other named creature and the World Map pins where it stands, with every spot in the zone. A typo or part of the name still finds it.",

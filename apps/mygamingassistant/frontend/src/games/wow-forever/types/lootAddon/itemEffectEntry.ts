@@ -7,4 +7,6 @@ export interface ItemEffectEntry {
   pvp?: true;
   /** A change to this class's spells (class token, e.g. "warlock"): every other class counts it as 0. */
   class?: string;
+  /** The most it can be worth (the data has no proc chance): the addon also scores the item without it. */
+  ceiling?: true;
 }

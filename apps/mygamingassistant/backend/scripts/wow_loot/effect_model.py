@@ -272,6 +272,9 @@ class Entry:
     pvp: bool = False
     # The class it counts for (a class-spell modifier); "" = everyone.
     cls: str = ""
+    # The value is the most the effect can be worth: the data has no proc chance, so it counts a proc every time its
+    # cooldown ends. MGA Loot also scores the item without it, and says when the verdict depends on it.
+    ceiling: bool = False
 
 
 NONE = "none"

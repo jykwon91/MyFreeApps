@@ -2055,8 +2055,19 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
   the average weight; mana and health count as 0. ProcChance 101 means "not set" and is never a number, and
   neither is 100 on a proc whose tooltip says "chance" (Forever's "Chance on harmful spell cast"
   auras): those count only at a long internal cooldown (≥ 10 hits/casts), the most they can
-  proc. A missing rate is unresolved, never guessed. Trinkets are scored like rings. Spec at 60 = `/mgaloot spec <id>`
-  (saved in `MGALootSettings`) else the talent tab with the most points.
+  proc, and the entry says so (`ceiling: true`). Since 1.12.0 the addon scores both sides with and without
+  ceiling values; when the verdicts differ it reads "Depends on the proc on <item>" with both percentages
+  (kind `depends`, never a bag upgrade). A missing rate is unresolved, never guessed. Trinkets are scored like
+  rings. Spec at 60 = `/mgaloot spec <id>` (saved in `MGALootSettings`) else the talent tree with the most points:
+  Forever is client game type `camelot`, whose UI source doesn't load the `GetTalentTabInfo` wrapper, so
+  `pointsByTree` reads `C_Traits` the way Blizzard's Forever talent window does (`GetGroupDisplayInfoByTreeID`
+  sorted by `orderIndex` + `GetGroupCurrencyInfo(...).currencyInfos[1].spent`, config from
+  `C_SpecializationInfo.GetCombatConfigIDForSpecGroup`), with `GetTalentTabInfo` as the fallback. `/mgaloot` prints
+  the points it read.
+  Hit and crit are ratings on Forever (stats 31 / 32). The tooltip's percent (decimals, "1.0%") wins; with none,
+  `RATING_PER_PCT` converts (crit 14 = 1%, from one Forever tooltip; hit 10 = 1% is unconfirmed); dodge / parry /
+  block ratings with no percent count 0 and say so. Plain hit / crit take the larger of the plain and spell weight
+  (Forever's character sheet shows one crit, the max of spell / ranged / melee).
   `/mgaloot check <link>` judges any item. Since 1.1.0 the same verdict (`judge(link, true)`:
   no bind/level tags, the tooltip has them) is added to every GameTooltip /
   ItemRefTooltip item via the MGA Prices hook trio (TooltipDataProcessor

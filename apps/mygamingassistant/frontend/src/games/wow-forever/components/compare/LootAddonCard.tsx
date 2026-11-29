@@ -22,8 +22,8 @@ export default function LootAddonCard() {
           class&apos;s leveling weights; at 60, your spec&apos;s, read from your talents. It never rolls for you.
         </p>
         <p className="text-muted-foreground">
-          The game doesn&apos;t give addons an item&apos;s Equip and Use effects (hit, crit and the like) as numbers, so it
-          can&apos;t score them. It says when an item has them: read the tooltip for those. Trinkets get no score.
+          Equip, Use and Chance on hit effects count at what they&apos;re worth on average. When the game files don&apos;t say
+          how often a proc happens and that decides the verdict, it says so and shows both answers.
         </p>
         <ol className="list-decimal space-y-1 pl-5">
           <li>Download the addon.</li>
