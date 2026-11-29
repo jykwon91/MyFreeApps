@@ -7,7 +7,8 @@ maps to an HTTP response — never letting the client distinguish honeypot
 trips, disposable-email blocks, or rate-limit hits beyond the generic 200/400/429.
 
 # Pipeline ordering rationale
-1. **Rate limit** — cheapest first; protects the rest of the stack from abuse.
+1. **Rate limit** — cheapest first, in the route, per client network; protects
+   the rest of the stack from abuse.
 2. **Turnstile** — verifies the request came from a browser session, not a bot
    running headless requests.
 3. **Honeypot** — instant short-circuit; bots that fill every field flip this.
@@ -106,13 +107,12 @@ async def submit_public_inquiry(
     client_ip: str | None,
     user_agent: str | None,
     turnstile_passed: bool,
-    rate_limited: bool,
 ) -> PublicInquiryResult:
-    """Run the full 11-step pipeline and persist the result.
+    """Run the pipeline after the rate limit and persist the result.
 
-    ``turnstile_passed`` and ``rate_limited`` are pre-computed by the route
-    (they're per-IP, not per-payload) — passing them in here keeps the
-    service pure-async and trivially unit-testable without a fake Request.
+    The route has already rate-limited the request and run Turnstile
+    (``turnstile_passed``) — both depend on the request, not the payload —
+    so the service stays testable without a fake Request.
 
     The Claude call (step 10) runs between two transactions, never inside one:
     this endpoint is unauthenticated, and holding a DB connection across a
@@ -125,7 +125,6 @@ async def submit_public_inquiry(
         client_ip=client_ip,
         user_agent=user_agent,
         turnstile_passed=turnstile_passed,
-        rate_limited=rate_limited,
     )
     if isinstance(prepared, PublicInquiryResult):
         return prepared
@@ -159,16 +158,8 @@ async def _run_pre_scoring_steps(
     client_ip: str | None,
     user_agent: str | None,
     turnstile_passed: bool,
-    rate_limited: bool,
 ) -> PublicInquiryResult | PendingClaudeScoring:
-    """Steps 1-9 in one transaction. Returns a final result, or the state needed to score."""
-    # --- Step 1: Rate limit ---
-    if rate_limited:
-        # Caller has not yet inserted an inquiry; we have no FK to attach
-        # the assessment to. Skip the audit row in this branch — the
-        # rate-limit hit is logged separately at the route level.
-        return PublicInquiryResult(outcome=PublicInquiryOutcome.INVALID)
-
+    """Steps 2-9 in one transaction. Returns a final result, or the state needed to score."""
     # Resolve listing — needed for everything downstream (listing_id FK,
     # Claude prompt context, organization_id for ownership).
     async with unit_of_work() as db:

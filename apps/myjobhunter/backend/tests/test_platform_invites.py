@@ -546,7 +546,7 @@ async def test_public_preview_rate_limit_blocks_after_threshold(
 
     # Save + reset — important because the limiter is process-global.
     saved = admin_invites._INVITE_INFO_LIMITER
-    fresh = admin_invites.RateLimiter(max_attempts=30, window_seconds=300)
+    fresh = admin_invites.ClientNetworkLimiter(max_attempts=30, window_seconds=300)
     admin_invites._INVITE_INFO_LIMITER = fresh
     try:
         rate_limited = False

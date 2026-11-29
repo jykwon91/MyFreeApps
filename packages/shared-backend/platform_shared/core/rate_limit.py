@@ -29,14 +29,14 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Any, Awaitable, Callable, Mapping, Optional
 
-logger = logging.getLogger(__name__)
-
 from fastapi import HTTPException, Request
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from platform_shared.core.auth_events import AuthEventType
 from platform_shared.core.auth_messages import RATE_LIMIT_GENERIC_DETAIL
+from platform_shared.core.client_network import client_network_key, client_wide_network_key
+from platform_shared.core.client_network_constants import CLIENT_NETWORK_WIDE_BUDGET_MULTIPLIER
 from platform_shared.core.json_content_type import is_json_content_type
 from platform_shared.core.request_utils import get_client_ip
 from platform_shared.services.auth_event_service import log_auth_event
@@ -44,6 +44,8 @@ from platform_shared.services.turnstile_service import (
     TURNSTILE_PROVIDER_UNAVAILABLE_CODE,
     verify_turnstile_token,
 )
+
+logger = logging.getLogger(__name__)
 
 
 # ---------------------------------------------------------------------------
@@ -67,7 +69,7 @@ class RateLimiter:
     Usage::
 
         limiter = RateLimiter(max_attempts=10, window_seconds=300)
-        limiter.check("client-ip-or-key")  # raises HTTPException(429) on over-limit
+        limiter.check(client_network_key(request))  # raises HTTPException(429) on over-limit
 
     The 429 ``detail`` is intentionally generic
     (``RATE_LIMIT_GENERIC_DETAIL``) so callers cannot distinguish which
@@ -78,6 +80,15 @@ class RateLimiter:
         self._config = _BucketConfig(max_attempts, window_seconds)
         self._buckets: dict[str, _Bucket] = {}
         self._lock = threading.Lock()
+
+    @property
+    def max_attempts(self) -> int:
+        """How many attempts a key gets per window."""
+        return self._config.max_attempts
+
+    @property
+    def window_seconds(self) -> int:
+        return self._config.window_seconds
 
     def _cleanup_bucket(self, bucket: _Bucket, now: float) -> None:
         cutoff = now - self._config.window_seconds
@@ -133,6 +144,90 @@ class RateLimiter:
                 ]
                 for k in stale_keys:
                     del self._buckets[k]
+
+
+class ClientNetworkLimiter:
+    """A per-client budget charged to the caller's network and to the /48 around it.
+
+    ``client_network_key`` (the IPv4 address or IPv6 /64) gets
+    ``max_attempts`` per window. A /48 holds 65,536 /64s, so it also shares
+    ``wide_max_attempts`` across all of them (``client_wide_network_key``),
+    by default ``CLIENT_NETWORK_WIDE_BUDGET_MULTIPLIER`` times as many. An
+    IPv4 client's two keys are the same address, and the wider budget is
+    never the one that refuses it.
+
+    Usage::
+
+        limiter = ClientNetworkLimiter(max_attempts=10, window_seconds=300)
+        limiter.check(request)  # raises HTTPException(429) on over-limit
+    """
+
+    def __init__(
+        self,
+        max_attempts: int,
+        window_seconds: int,
+        *,
+        wide_max_attempts: int | None = None,
+    ) -> None:
+        if wide_max_attempts is None:
+            wide_max_attempts = max_attempts * CLIENT_NETWORK_WIDE_BUDGET_MULTIPLIER
+        if wide_max_attempts < max_attempts:
+            raise ValueError("wide_max_attempts must be at least max_attempts")
+        self._network = RateLimiter(max_attempts, window_seconds)
+        self._wide_network = RateLimiter(wide_max_attempts, window_seconds)
+
+    @property
+    def max_attempts(self) -> int:
+        """How many attempts one network (IPv4 address or IPv6 /64) gets per window."""
+        return self._network.max_attempts
+
+    @property
+    def wide_max_attempts(self) -> int:
+        """How many attempts every /64 in one IPv6 /48 shares per window."""
+        return self._wide_network.max_attempts
+
+    @property
+    def window_seconds(self) -> int:
+        return self._network.window_seconds
+
+    def retry_after_seconds(self, request: Request) -> Optional[int]:
+        """Seconds until ``request``'s client may try again, or None. Records nothing."""
+        waits = [
+            wait
+            for wait in (
+                self._network.retry_after_seconds(client_network_key(request)),
+                self._wide_network.retry_after_seconds(client_wide_network_key(request)),
+            )
+            if wait is not None
+        ]
+        return max(waits) if waits else None
+
+    def wide_network_is_full(self, request: Request) -> bool:
+        """True when ``request``'s /48 has used its shared budget. Records nothing.
+
+        Right after ``check`` raises, this tells which budget refused: the
+        network's own budget is read and charged only while the /48 has room.
+        """
+        return self._wide_network.retry_after_seconds(client_wide_network_key(request)) is not None
+
+    def check(self, request: Request) -> None:
+        """Record an attempt for the client's network and its /48; raise 429 if either is full.
+
+        A full /48 refuses before anything is recorded, so a client refused for
+        its neighbours' traffic doesn't use up its own network's budget. The
+        network is charged first: one network hammering is refused by its own
+        budget before it can spend the /48's, so filling the /48 takes about
+        ``wide_max_attempts / max_attempts`` networks at full budget.
+        """
+        if self.wide_network_is_full(request):
+            raise HTTPException(status_code=429, detail=RATE_LIMIT_GENERIC_DETAIL)
+        self._network.check(client_network_key(request))
+        self._wide_network.check(client_wide_network_key(request))
+
+    def reset(self) -> None:
+        """Forget every recorded attempt in both budgets (test-mode helpers)."""
+        self._network.reset()
+        self._wide_network.reset()
 
 
 def check_user_rate_limit(user_id: uuid.UUID, *limiters: RateLimiter) -> None:
@@ -247,32 +342,52 @@ def make_require_turnstile(
 # ---------------------------------------------------------------------------
 
 def make_check_login_ip_limit(
-    limiter: RateLimiter,
+    limiter: ClientNetworkLimiter | RateLimiter,
     *,
     log_event: Callable[..., Awaitable[None]] = log_auth_event,
     extra_metadata: Mapping[str, str] | None = None,
 ) -> Callable[[Request, AsyncSession], Awaitable[None]]:
     """Build the per-IP login dependency that audits every block.
 
-    The returned dependency reads the client IP, hits ``limiter.check``,
-    and on block writes a ``LOGIN_BLOCKED_RATE_LIMIT`` row to
-    ``auth_events`` (via ``log_event``) before re-raising the 429. This
-    means SOC / admin tooling can spot credential-stuffing patterns.
+    The returned dependency charges the caller's network
+    (``client_network_key``: the IPv4 address or IPv6 /64), and with a
+    ``ClientNetworkLimiter`` the /48 around it too, and on block writes a
+    ``LOGIN_BLOCKED_RATE_LIMIT`` row to ``auth_events`` (via ``log_event``)
+    before re-raising the 429. The row names the exact address (``ip``), the
+    network it was counted under (``network``) and, when the /48's shared
+    budget refused it, that /48 (``wide_network``). This means SOC / admin
+    tooling can spot credential-stuffing patterns, including rotation across
+    /64s.
 
     The 429 body is the shared ``RATE_LIMIT_GENERIC_DETAIL`` — identical
     to the account-lockout body, so a caller cannot infer which gate
     fired.
+
+    A plain ``RateLimiter`` is charged per network only. Every app but
+    mygamingassistant passes a ``ClientNetworkLimiter`` (see TECH_DEBT.md).
     """
+
+    def _charge(request: Request) -> None:
+        if isinstance(limiter, ClientNetworkLimiter):
+            limiter.check(request)
+        else:
+            limiter.check(client_network_key(request))
 
     async def _check_login_ip_limit(
         request: Request,
         db: AsyncSession,
     ) -> None:
-        ip = get_client_ip(request)
         try:
-            limiter.check(ip)
+            _charge(request)
         except HTTPException:
-            metadata: dict[str, str] = {"ip": ip, **(extra_metadata or {})}
+            # The exact address, and the network it was counted under.
+            metadata: dict[str, str] = {
+                "ip": get_client_ip(request),
+                "network": client_network_key(request),
+                **(extra_metadata or {}),
+            }
+            if isinstance(limiter, ClientNetworkLimiter) and limiter.wide_network_is_full(request):
+                metadata["wide_network"] = client_wide_network_key(request)
             domain = email_domain_from_request(request)
             if domain is not None:
                 metadata["email_domain"] = domain

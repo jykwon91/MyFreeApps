@@ -57,10 +57,9 @@ CLIENT_ERROR_RETENTION_DAYS: Final = 30
 # Per signed-in user. A crash loop on launch sends one per launch.
 CLIENT_ERROR_USER_MAX_PER_HOUR: Final = 60
 # Per client network when signed out (sign-up, forgot password): the IPv4
-# address, or the IPv6 /64 one phone or home gets. Lower: anyone can send
-# these, and many phones can share a carrier IP.
+# address, or the IPv6 /64 one phone or home gets (``client_network_key``).
+# Lower: anyone can send these, and many phones can share a carrier IP.
 CLIENT_ERROR_ANONYMOUS_MAX_PER_HOUR: Final = 20
-CLIENT_ERROR_IPV6_PREFIX: Final = 64
 # The edge's cap on a ``POST /api/errors`` body (Caddy size syntax, decimal). A
 # report at every cap, each character sent as a six-byte JSON escape, is under 40 KB.
 CLIENT_ERROR_BODY_MAX_SIZE: Final = "64KB"

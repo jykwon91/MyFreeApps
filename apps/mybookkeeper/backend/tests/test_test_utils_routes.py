@@ -7,6 +7,8 @@ import pytest_asyncio
 from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from platform_shared.testing.client_request import client_request
+
 from app.api import client_errors
 from app.core.config import settings
 from app.models.organization.organization_member import OrgRole
@@ -387,30 +389,31 @@ class TestResetAuthRateLimitsHelper:
 
     @pytest.mark.asyncio
     async def test_gated_by_env_var(self) -> None:
+        request = client_request(forwarded_for="203.0.113.9")
         login_limiter.reset()
         for _ in range(10):
-            login_limiter.check("203.0.113.9")
+            login_limiter.check(request)
         with patch.object(settings, "allow_test_admin_promotion", False), pytest.raises(HTTPException) as exc_info:
             await reset_auth_rate_limits()
         assert exc_info.value.status_code == 404
         with pytest.raises(HTTPException):
-            login_limiter.check("203.0.113.9")
+            login_limiter.check(request)
         login_limiter.reset()
 
     @pytest.mark.asyncio
     async def test_clears_every_auth_limit(self) -> None:
-        ip = "203.0.113.10"
+        request = client_request(forwarded_for="203.0.113.10")
         for limiter in self.LIMITERS:
             limiter.reset()
             with pytest.raises(HTTPException):
                 while True:
-                    limiter.check(ip)
+                    limiter.check(request)
 
         with patch.object(settings, "allow_test_admin_promotion", True):
             await reset_auth_rate_limits()
 
         for limiter in self.LIMITERS:
-            limiter.check(ip)
+            limiter.check(request)
             limiter.reset()
 
     @pytest.mark.asyncio

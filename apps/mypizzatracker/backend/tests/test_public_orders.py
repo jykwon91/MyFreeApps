@@ -622,7 +622,7 @@ async def test_order_placement_is_rate_limited(
     rows. The slot has ample capacity, so the block is the rate limiter, not
     the capacity check.
     """
-    threshold = public_order_limiter._config.max_attempts
+    threshold = public_order_limiter.max_attempts
     drop_id, slot_id = await _create_active_drop(auth_client, max_pizzas=threshold + 5)
     pizza_id = await _create_pizza(auth_client, "La Clasica", "17.00")
 
@@ -647,7 +647,7 @@ async def test_order_placement_is_rate_limited(
 async def test_customer_lookup_is_rate_limited(client: AsyncClient):
     """The phone lookup is an existence/PII oracle — enumeration is throttled."""
     client.headers.pop("Authorization", None)
-    threshold = public_lookup_limiter._config.max_attempts
+    threshold = public_lookup_limiter.max_attempts
     for i in range(threshold):
         r = await client.get("/public/customers/lookup", params={"phone": f"512555{i:04d}"})
         # 404 (no such customer) is fine — the point is it is NOT yet 429.

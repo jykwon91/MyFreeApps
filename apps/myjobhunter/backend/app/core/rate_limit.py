@@ -22,6 +22,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from platform_shared.core.auth_messages import RATE_LIMIT_GENERIC_DETAIL
 from platform_shared.core.rate_limit import (
+    ClientNetworkLimiter,
     RateLimiter,
     check_user_rate_limit,
     make_check_account_not_locked,
@@ -38,6 +39,7 @@ from app.repositories.user.user_repo import get_by_email_ci as get_user_by_email
 
 
 __all__ = [
+    "ClientNetworkLimiter",
     "RateLimiter",
     "RATE_LIMIT_GENERIC_DETAIL",
     "get_user_by_email",
@@ -57,7 +59,7 @@ __all__ = [
 # Pre-instantiated limiters
 # ---------------------------------------------------------------------------
 
-login_limiter = RateLimiter(
+login_limiter = ClientNetworkLimiter(
     max_attempts=settings.login_rate_limit_threshold,
     window_seconds=settings.login_rate_limit_window_seconds,
 )
@@ -65,7 +67,7 @@ login_limiter = RateLimiter(
 # Mirrors MBK's totp_limiter (20 / 300s) — separate from login_limiter so
 # the TOTP path can be tuned independently. Hardcoded to match MBK exactly;
 # move to settings if MJH ever needs operator-tunable TOTP throttle.
-totp_limiter = RateLimiter(max_attempts=20, window_seconds=300)
+totp_limiter = ClientNetworkLimiter(max_attempts=20, window_seconds=300)
 
 
 # ---------------------------------------------------------------------------

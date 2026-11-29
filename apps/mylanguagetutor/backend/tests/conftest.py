@@ -69,10 +69,10 @@ def _reset_rate_limiters():
 
     limiters = (login_limiter, register_limiter, totp_limiter, turn_limiter)
     for limiter in limiters:
-        limiter._buckets.clear()
+        limiter.reset()
     yield
     for limiter in limiters:
-        limiter._buckets.clear()
+        limiter.reset()
 
 
 @pytest_asyncio.fixture(scope="session")

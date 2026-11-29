@@ -35,11 +35,10 @@ from __future__ import annotations
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
-from platform_shared.core.request_utils import get_client_ip
+from platform_shared.core.rate_limit import ClientNetworkLimiter
 
 from app.core.auth import current_active_user
 from app.core.permissions import current_superuser
-from app.core.rate_limit import RateLimiter
 from app.models.user.user import User
 from app.schemas.platform.invite_accept_response import InviteAcceptResponse
 from app.schemas.platform.invite_create_request import InviteCreateRequest
@@ -62,13 +61,13 @@ admin_router = APIRouter(prefix="/admin/invites", tags=["admin"])
 public_router = APIRouter(prefix="/invites", tags=["invites"])
 
 
-# Per-IP throttle on the unauthenticated invite-preview endpoint. 30
-# requests per 5 minutes is generous for a legitimate registration
-# flow (a user might refresh the page a handful of times) but tight
-# enough to make a 32-byte token brute-force economically infeasible
-# even before the entropy math kicks in. Pre-instantiated at module
+# Per-network throttle (plus 5x shared by the IPv6 /48) on the unauthenticated
+# invite-preview endpoint. 30 requests per 5 minutes is generous for a
+# legitimate registration flow (a user might refresh the page a handful of
+# times) but tight enough to make a 32-byte token brute-force economically
+# infeasible even before the entropy math kicks in. Pre-instantiated at module
 # import so all requests share the same sliding-window state.
-_INVITE_INFO_LIMITER = RateLimiter(max_attempts=30, window_seconds=300)
+_INVITE_INFO_LIMITER = ClientNetworkLimiter(max_attempts=30, window_seconds=300)
 
 
 def _to_read(invite) -> InviteRead:  # type: ignore[no-untyped-def]
@@ -154,11 +153,11 @@ async def cancel_invite(
 async def get_invite_info(token: str, request: Request) -> InviteInfoResponse:
     """Public — no auth. Returns email + computed status + expires_at.
 
-    Rate-limited per IP to prevent the endpoint becoming a token-
+    Rate-limited per client network to prevent the endpoint becoming a token-
     validity oracle. Deliberately leaks no inviter identity / id /
     created_at — see ``InviteInfoResponse`` for the full reasoning.
     """
-    _INVITE_INFO_LIMITER.check(get_client_ip(request))
+    _INVITE_INFO_LIMITER.check(request)
     try:
         invite, computed_status = await invite_service.get_invite_info(token)
     except InviteNotFoundError as e:

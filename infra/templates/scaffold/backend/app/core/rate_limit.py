@@ -13,6 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from platform_shared.core.auth_messages import RATE_LIMIT_GENERIC_DETAIL
 from platform_shared.core.rate_limit import (
+    ClientNetworkLimiter,
     RateLimiter,
     make_check_account_not_locked,
     make_check_login_ip_limit,
@@ -46,13 +47,13 @@ __all__ = [
 # Pre-instantiated limiters
 # ---------------------------------------------------------------------------
 
-login_limiter = RateLimiter(
+login_limiter = ClientNetworkLimiter(
     max_attempts=settings.login_rate_limit_threshold,
     window_seconds=settings.login_rate_limit_window_seconds,
 )
 
 # Mirrors MJH's totp_limiter (20 / 300s).
-totp_limiter = RateLimiter(max_attempts=20, window_seconds=300)
+totp_limiter = ClientNetworkLimiter(max_attempts=20, window_seconds=300)
 
 
 # ---------------------------------------------------------------------------

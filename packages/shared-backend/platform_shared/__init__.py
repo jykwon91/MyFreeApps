@@ -8,7 +8,8 @@ Modules:
     platform_shared.core.security            — create_fernet_suite(), create_pii_suite(), encrypt_pii(), decrypt_pii()
     platform_shared.core.encrypted_string_type — EncryptedString TypeDecorator, PIICodec
     platform_shared.core.storage             — StorageClient, get_storage()
-    platform_shared.core.rate_limit          — RateLimiter, email_domain_from_request,
+    platform_shared.core.rate_limit          — RateLimiter, ClientNetworkLimiter,
+                                                email_domain_from_request,
                                                 make_require_turnstile,
                                                 make_check_login_ip_limit,
                                                 make_check_account_not_locked

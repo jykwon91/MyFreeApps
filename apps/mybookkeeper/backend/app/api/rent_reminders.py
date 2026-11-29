@@ -11,13 +11,13 @@ import uuid
 from typing import Any
 
 from fastapi import APIRouter, Body, Depends, Header, HTTPException, Request, Response
+from platform_shared.core.client_network import client_network_key
 from platform_shared.services.httpsms_service import HttpSmsWebhookAuthError
 
 from app.core.context import RequestContext
 from app.core.permissions import current_org_member, reject_demo_org_write
 from app.core.rate_limit import RateLimiter
 from app.core.rent_reminder_constants import REMINDER_MAY_HAVE_BEEN_SENT_CODE
-from app.core.request_utils import get_client_ip
 from app.schemas.rent.rent_reminder_overview_response import RentReminderOverviewResponse
 from app.schemas.rent.rent_reminder_plan_request import RentReminderPlanRequest
 from app.schemas.rent.rent_reminder_plan_response import RentReminderPlanResponse
@@ -202,7 +202,7 @@ async def sms_webhook(
     x_event_type: str | None = Header(default=None),
 ) -> Response:
     """Delivery reports from httpSMS. Public; authenticated by its signed JWT."""
-    _webhook_limiter.check(f"httpsms-webhook:{get_client_ip(request)}")
+    _webhook_limiter.check(f"httpsms-webhook:{client_network_key(request)}")
     try:
         rent_reminder_webhook_service.verify(authorization)
     except HttpSmsWebhookAuthError as exc:

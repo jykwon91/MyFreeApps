@@ -30,7 +30,7 @@ from platform_shared.core.auth_events import AuthEventType
 from platform_shared.core.auth_messages import RATE_LIMIT_GENERIC_DETAIL
 
 from app.core.rate_limit import (
-    RateLimiter,
+    ClientNetworkLimiter,
     check_account_not_locked,
     check_login_rate_limit,
     check_totp_rate_limit,
@@ -105,7 +105,7 @@ class TestLockedFormLoginIsRecorded:
         await db.commit()
         email = locked_user.email.upper() if change_case else locked_user.email
 
-        with patch.object(login_limiter, "check", RateLimiter(max_attempts=10, window_seconds=60).check):
+        with patch.object(login_limiter, "check", ClientNetworkLimiter(max_attempts=10, window_seconds=60).check):
             async with AsyncClient(
                 transport=ASGITransport(app=app, client=("203.0.113.9", 1234)),
                 base_url="http://test",
@@ -157,7 +157,7 @@ class TestResponseBodyIndistinguishability:
         username corresponds to a currently-locked account.
         """
         # --- Trigger the per-IP gate by exhausting a tiny scoped limiter.
-        scoped_limiter = RateLimiter(max_attempts=1, window_seconds=60)
+        scoped_limiter = ClientNetworkLimiter(max_attempts=1, window_seconds=60)
 
         request = _make_request(ip="9.9.9.9")
         with patch.object(login_limiter, "check", scoped_limiter.check):
@@ -198,7 +198,7 @@ class TestPerIpBlockAuditEvent:
         """Hitting the per-IP gate must produce exactly one
         LOGIN_BLOCKED_RATE_LIMIT row in `auth_events`, with the IP in
         metadata and no full email (PII) anywhere on the row."""
-        scoped_limiter = RateLimiter(max_attempts=1, window_seconds=60)
+        scoped_limiter = ClientNetworkLimiter(max_attempts=1, window_seconds=60)
         request = _make_request(ip="203.0.113.42")
 
         with patch.object(login_limiter, "check", scoped_limiter.check):

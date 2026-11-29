@@ -29,7 +29,7 @@ from platform_shared.schemas.totp.totp_login_response import TotpLoginResponse
 from platform_shared.services.account_guard_service import AccountGuardService
 
 from app.api.totp import router as totp_router
-from app.core.rate_limit import RateLimiter, check_totp_rate_limit, login_limiter, totp_limiter
+from app.core.rate_limit import ClientNetworkLimiter, check_totp_rate_limit, login_limiter, totp_limiter
 from app.models.system.auth_event import AuthEvent
 from app.models.user.user import User
 
@@ -90,7 +90,7 @@ class TestTotpRateLimitEmitsAuditEvent:
         LOGIN_BLOCKED_RATE_LIMIT row with metadata.gate='totp'.
         Before Fix 1, the gate silently re-raised 429 without writing
         any audit row."""
-        scoped_limiter = RateLimiter(max_attempts=1, window_seconds=60)
+        scoped_limiter = ClientNetworkLimiter(max_attempts=1, window_seconds=60)
         request = _make_request(ip="10.0.0.1")
 
         with patch.object(totp_limiter, "check", scoped_limiter.check):
@@ -131,8 +131,8 @@ class TestTotpRateLimitEmitsAuditEvent:
         from platform_shared.core.auth_messages import RATE_LIMIT_GENERIC_DETAIL
         from app.core.rate_limit import check_login_rate_limit
 
-        scoped_totp_limiter = RateLimiter(max_attempts=1, window_seconds=60)
-        scoped_login_limiter = RateLimiter(max_attempts=1, window_seconds=60)
+        scoped_totp_limiter = ClientNetworkLimiter(max_attempts=1, window_seconds=60)
+        scoped_login_limiter = ClientNetworkLimiter(max_attempts=1, window_seconds=60)
         request = _make_request(ip="10.0.0.2")
 
         # Seed both buckets.

@@ -11,13 +11,13 @@ import logging
 import uuid
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException, Request, Response
+from platform_shared.core.client_network import client_network_key
 
 from app.core.context import RequestContext
 from app.core.permissions import current_org_member, reject_demo_org_write
 from app.core.plaid_constants import PLAID_ERROR_INVALID_PRODUCT
 from app.core.plaid_not_configured_error import PlaidNotConfiguredError
 from app.core.rate_limit import RateLimiter
-from app.core.request_utils import get_client_ip
 from app.schemas.plaid.plaid_item_create_request import PlaidItemCreateRequest
 from app.schemas.plaid.plaid_item_response import PlaidItemResponse
 from app.schemas.plaid.plaid_link_token_request import PlaidLinkTokenRequest
@@ -167,7 +167,7 @@ async def plaid_webhook(
 ) -> Response:
     """Webhooks from Plaid. Public; authenticated by Plaid's signed JWT over
     the exact body bytes."""
-    _webhook_limiter.check(f"plaid-webhook:{get_client_ip(request)}")
+    _webhook_limiter.check(f"plaid-webhook:{client_network_key(request)}")
     body = await request.body()
     try:
         await plaid_webhook_verifier.verify(body, plaid_verification)

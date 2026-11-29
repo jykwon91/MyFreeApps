@@ -11,13 +11,13 @@ from pydantic import EmailStr
 
 from app.api import admin_invites, applications, companies, discover, resume_refinement, resumes
 from app.core import rate_limit as rl
-from app.core.rate_limit import RateLimiter
+from app.core.rate_limit import ClientNetworkLimiter, RateLimiter
 from app.services.user import user_flag_service
 
 router = APIRouter()
 
 
-def _all_limiters() -> tuple[RateLimiter, ...]:
+def _all_limiters() -> tuple[RateLimiter | ClientNetworkLimiter, ...]:
     """Every module-level limiter, looked up at call time (tests may swap them)."""
     return (
         rl.login_limiter,

@@ -16,7 +16,7 @@ from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import rate_limit
-from app.core.rate_limit import RateLimiter
+from app.core.rate_limit import ClientNetworkLimiter
 from app.core.welcome_manual_constants import SHARE_UNLOCK_MAX_ATTEMPTS
 from app.main import app
 from app.models.organization.organization import Organization
@@ -103,7 +103,7 @@ class TestUnlock:
 
 
 class TestUnlockEndToEnd:
-    """Real service, real (in-memory) DB, real RateLimiter — exercises the
+    """Real service, real (in-memory) DB, real ClientNetworkLimiter — exercises the
     actual lockout behavior through the HTTP layer."""
 
     @staticmethod
@@ -247,8 +247,43 @@ class TestUnlockAttemptLimits:
         assert locked.get_execution_options()["populate_existing"] is True  # type: ignore[attr-defined]
         assert unlocked._for_update_arg is None  # type: ignore[attr-defined]
 
-    def test_per_ip_limit_returns_429(self) -> None:
-        limiter = RateLimiter(max_attempts=2, window_seconds=900)
+    def test_wrong_pins_across_guides_hit_the_network_limit(self) -> None:
+        limiter = ClientNetworkLimiter(max_attempts=2, window_seconds=900)
+        client = TestClient(app)
+        with patch.object(
+            rate_limit, "welcome_manual_unlock_limiter", limiter,
+        ), patch_share_service(
+            "unlock_public",
+            side_effect=welcome_manual_share_service.IncorrectPinError("wrong"),
+        ):
+            codes = [
+                client.post(
+                    f"/public/welcome-manuals/guide-{i}/unlock", json={"pin": "1234"},
+                ).status_code
+                for i in range(3)
+            ]
+        assert codes == [401, 401, 429]
+
+    def test_correct_pins_are_not_counted(self) -> None:
+        """A guest reopening their guide many times is never refused."""
+        limiter = ClientNetworkLimiter(max_attempts=2, window_seconds=900)
+        fake = PublicWelcomeManualResponse(title="Cabin Guide", sections=[], places=[])
+        client = TestClient(app)
+        with patch.object(
+            rate_limit, "welcome_manual_unlock_limiter", limiter,
+        ), patch_share_service("unlock_public", return_value=fake):
+            codes = [
+                client.post(
+                    "/public/welcome-manuals/some-token/unlock", json={"pin": "1234"},
+                ).status_code
+                for _ in range(5)
+            ]
+        assert codes == [200] * 5
+
+    def test_unknown_tokens_are_not_counted(self) -> None:
+        """Share tokens are unguessable and the gate check is unlimited, so a
+        404 here is no PIN guess."""
+        limiter = ClientNetworkLimiter(max_attempts=2, window_seconds=900)
         client = TestClient(app)
         with patch.object(
             rate_limit, "welcome_manual_unlock_limiter", limiter,
@@ -262,4 +297,19 @@ class TestUnlockAttemptLimits:
                 ).status_code
                 for _ in range(3)
             ]
-        assert codes == [404, 404, 429]
+        assert codes == [404, 404, 404]
+
+    def test_a_full_network_is_refused_before_the_pin_is_checked(self) -> None:
+        limiter = ClientNetworkLimiter(max_attempts=1, window_seconds=900)
+        fake = PublicWelcomeManualResponse(title="Cabin Guide", sections=[], places=[])
+        client = TestClient(app)
+        with patch.object(rate_limit, "welcome_manual_unlock_limiter", limiter):
+            with patch_share_service(
+                "unlock_public",
+                side_effect=welcome_manual_share_service.IncorrectPinError("wrong"),
+            ):
+                wrong = client.post("/public/welcome-manuals/t/unlock", json={"pin": "0000"})
+            with patch_share_service("unlock_public", return_value=fake) as unlock:
+                refused = client.post("/public/welcome-manuals/t/unlock", json={"pin": "1234"})
+        assert (wrong.status_code, refused.status_code) == (401, 429)
+        unlock.assert_not_called()

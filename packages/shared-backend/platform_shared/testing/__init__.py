@@ -18,8 +18,15 @@ Modules
 - ``sqlite_metadata``: makes PostgreSQL-only column types work in SQLite tests.
 - ``audited_write_case``: runs a repository write on a seeded row and checks
   the ``audit_logs`` rows it left (table, record id, operation, fields, actor).
-- ``streamed_response``:an ``httpx.Response`` with an unread body, for
+- ``streamed_response``: an ``httpx.Response`` with an unread body, for
   ``MockTransport`` tests of code that streams the raw body.
+- ``client_request``: a real Starlette ``Request`` from a given client address
+  or ``X-Forwarded-For`` value, for code that reads the caller's IP.
+- ``client_network_assertions``: one-call checks that a per-client limit gives
+  an IPv6 /64 one budget (``assert_one_budget_per_ipv6_64``) and an IPv6 /48
+  one shared budget (``assert_one_budget_per_ipv6_48``), so rotating
+  addresses or /64s gets no fresh allowance, and that a set of limiters are
+  all two-tier (``assert_client_network_limiters``).
 
 See each module's docstring for full usage examples.
 """

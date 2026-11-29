@@ -16,7 +16,7 @@ from __future__ import annotations
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Request
 
 from app.core.config import settings
-from app.core.rate_limit import RateLimiter
+from app.core.rate_limit import ClientNetworkLimiter
 from app.core.request_utils import get_client_ip
 from app.schemas.inquiries.public_inquiry_request import (
     PUBLIC_INQUIRY_FRIENDLY_ERROR_TELL_MORE,
@@ -35,10 +35,11 @@ from platform_shared.services.turnstile_service import (
     verify_turnstile_token,
 )
 
-# Per-IP submission rate limiter — independent of the login limiter so a
-# spammer can't exhaust their IP's login budget by hammering the public form
-# (and vice versa). Configured from MBK settings so the operator can tune it.
-public_inquiry_limiter = RateLimiter(
+# Per-client-network submission rate limiter (plus 5x shared by the IPv6 /48) —
+# independent of the login limiter so a spammer can't exhaust their network's
+# login budget by hammering the public form (and vice versa). Configured from
+# MBK settings so the operator can tune it.
+public_inquiry_limiter = ClientNetworkLimiter(
     max_attempts=settings.inquiry_public_rate_limit_max,
     window_seconds=settings.inquiry_public_rate_limit_window_seconds,
 )
@@ -102,13 +103,8 @@ async def submit_public_inquiry(
     client_ip = get_client_ip(request)
     user_agent = request.headers.get("User-Agent", "")[:500] or None
 
-    # Step 1: per-IP rate limit (raises 429 internally).
-    try:
-        public_inquiry_limiter.check(client_ip or "unknown")
-        rate_limited = False
-    except HTTPException:
-        # Re-raise as the same 429 — the body is already the shared generic.
-        raise
+    # Step 1: per-client-network and per-/48 rate limit (raises the shared generic 429).
+    public_inquiry_limiter.check(request)
 
     # Step 2: Turnstile (no-op when secret is empty).
     # Don't reject on failure here — pass the result into the spam pipeline so
@@ -127,7 +123,6 @@ async def submit_public_inquiry(
         client_ip=client_ip,
         user_agent=user_agent,
         turnstile_passed=turnstile_passed,
-        rate_limited=rate_limited,
     )
 
     if result.outcome == PublicInquiryOutcome.LISTING_NOT_FOUND:

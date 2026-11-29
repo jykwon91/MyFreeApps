@@ -69,6 +69,40 @@ def test_one_ips_failures_do_not_lock_out_another_ip() -> None:
         assert _post(_API_KEY, ip="198.51.100.9").status_code == 200
 
 
+def test_rotating_addresses_in_one_ipv6_64_share_the_failure_allowance() -> None:
+    for host in range(1, 11):
+        assert _post(_WRONG_KEY, ip=f"2001:db8:1:2::{host:x}").status_code == 403
+
+    assert _post(_WRONG_KEY, ip="2001:db8:1:2:ffff::1").status_code == 429
+    assert _post(_WRONG_KEY, ip="2001:db8:1:3::1").status_code == 403
+
+
+def test_a_blocked_ipv6_attempt_logs_the_exact_address(caplog: pytest.LogCaptureFixture) -> None:
+    for host in range(1, 11):
+        _post(_WRONG_KEY, ip=f"2001:db8:1:2::{host:x}")
+
+    with caplog.at_level(logging.WARNING, logger="app.api.db_admin"):
+        assert _post(_WRONG_KEY, ip="2001:db8:1:2::77").status_code == 429
+    assert "ip=2001:db8:1:2::77 network=2001:db8:1:2::/64" in caplog.text
+
+
+def test_rotating_64s_in_one_ipv6_48_share_a_wider_failure_allowance() -> None:
+    wide = admin_db_key_failure_limiter.wide_max_attempts
+    for subnet in range(wide):
+        assert _post(_WRONG_KEY, ip=f"2001:db8:7:{subnet:x}::1").status_code == 403
+
+    assert _post(_WRONG_KEY, ip="2001:db8:7:beef::1").status_code == 429
+    assert _post(_WRONG_KEY, ip="2001:db8:8::1").status_code == 403
+
+
+def test_a_rejected_key_logs_the_exact_address_and_its_network(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    with caplog.at_level(logging.WARNING, logger="app.api.db_admin"):
+        assert _post(_WRONG_KEY, ip="2001:db8:1:2::77").status_code == 403
+    assert "ip=2001:db8:1:2::77 network=2001:db8:1:2::/64" in caplog.text
+
+
 def test_right_key_still_works_and_uses_no_failure_allowance() -> None:
     with patch(_QUERY_FN, new=_ok_query()):
         assert {_post(_API_KEY).status_code for _ in range(15)} == {200}

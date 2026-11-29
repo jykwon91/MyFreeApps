@@ -37,6 +37,8 @@ from platform_shared.infra import render as _render
 from platform_shared.infra import screen_map as _screen_map
 
 from tests.audit_config_source import audit_config_names
+from tests.raw_ip_limiter_keys import raw_ip_limiters_under
+from tests.two_tier_limiter_checks import checked_two_tier_limiters
 
 # Repo root, relative to this test file: tests/ -> shared-backend/ -> packages/ -> repo/
 _REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -3315,3 +3317,95 @@ class TestEnvExampleSmtpHost:
             f"{'/'.join(env_example)} sets EMAIL_BACKEND=smtp, so it must set SMTP_HOST "
             "(e.g. SMTP_HOST=smtp.gmail.com)."
         )
+
+
+# Apps whose limiters may still key on the raw client IP, with the reason.
+# - mygamingassistant: its WoW endpoints key on the raw IP and it keeps its own
+#   copy of network_of; excluded from the IPv6 /64 change. See TECH_DEBT.md
+#   "MGA rate limits key on the raw client IP".
+_RAW_IP_LIMITER_EXEMPT_APPS = {"mygamingassistant"}
+
+_CORE_LIMITS = "app.core.rate_limit"
+# Sign-in, sign-up, password reset and anonymous public limits, as (module, name):
+# each must be a ClientNetworkLimiter so it caps the IPv6 /48 as well as the /64.
+_TWO_TIER_LIMITERS: dict[str, frozenset[tuple[str, str]]] = {
+    "scaffold": frozenset({(_CORE_LIMITS, "login_limiter"), (_CORE_LIMITS, "totp_limiter")}),
+    "mybookkeeper": frozenset({
+        (_CORE_LIMITS, "login_limiter"),
+        (_CORE_LIMITS, "totp_limiter"),
+        (_CORE_LIMITS, "register_limiter"),
+        (_CORE_LIMITS, "password_reset_limiter"),
+        (_CORE_LIMITS, "admin_db_key_failure_limiter"),
+        (_CORE_LIMITS, "welcome_manual_unlock_limiter"),
+        ("app.api.public_inquiries", "public_inquiry_limiter"),
+    }),
+    "myjobhunter": frozenset({
+        (_CORE_LIMITS, "login_limiter"),
+        (_CORE_LIMITS, "totp_limiter"),
+        ("app.api.admin_invites", "_INVITE_INFO_LIMITER"),
+    }),
+    "mylanguagetutor": frozenset({
+        (_CORE_LIMITS, "login_limiter"),
+        (_CORE_LIMITS, "totp_limiter"),
+        (_CORE_LIMITS, "register_limiter"),
+    }),
+    "mypizzatracker": frozenset({
+        (_CORE_LIMITS, "login_limiter"),
+        (_CORE_LIMITS, "totp_limiter"),
+        (_CORE_LIMITS, "public_order_limiter"),
+        (_CORE_LIMITS, "public_lookup_limiter"),
+    }),
+    "myrecipes": frozenset({
+        (_CORE_LIMITS, "login_limiter"),
+        (_CORE_LIMITS, "totp_limiter"),
+        (_CORE_LIMITS, "register_limiter"),
+    }),
+}
+
+
+class TestRateLimitsKeyOnClientNetwork:
+    """Every per-client limiter keys on ``client_network_key`` (IPv4 address or IPv6 /64).
+
+    One phone or home gets a whole IPv6 /64, so a limiter keyed on the full address
+    gives it a fresh budget per address. Audit rows and logs keep the exact address;
+    the scan (``tests/raw_ip_limiter_keys.py``) only looks at limiter keys.
+    """
+
+    @pytest.mark.parametrize(
+        "root",
+        [
+            ("packages", "shared-backend", "platform_shared"),
+            ("infra", "templates", "scaffold", "backend", "app"),
+            *(("apps", app, "backend", "app") for app in _ALL_APPS if app not in _RAW_IP_LIMITER_EXEMPT_APPS),
+        ],
+        ids="/".join,
+    )
+    def test_no_limiter_keys_on_the_raw_client_ip(self, root: tuple[str, ...]) -> None:
+        offenders = raw_ip_limiters_under(_REPO_ROOT.joinpath(*root), _REPO_ROOT)
+        assert not offenders, (
+            "These limiters key on the raw client IP, so an IPv6 client can rotate addresses "
+            "inside its /64 for a fresh budget. Key them on "
+            "platform_shared.core.client_network.client_network_key(request) instead:\n"
+            + "\n".join(offenders)
+        )
+
+    @pytest.mark.parametrize("app", sorted(_RAW_IP_LIMITER_EXEMPT_APPS))
+    def test_an_exempt_app_still_needs_its_exemption(self, app: str) -> None:
+        assert raw_ip_limiters_under(_REPO_ROOT / "apps" / app / "backend" / "app", _REPO_ROOT), (
+            f"{app} no longer keys a limiter on the raw client IP: remove it from _RAW_IP_LIMITER_EXEMPT_APPS."
+        )
+
+    def test_every_app_lists_its_two_tier_limiters(self) -> None:
+        assert set(_TWO_TIER_LIMITERS) == {"scaffold"} | (set(_ALL_APPS) - _RAW_IP_LIMITER_EXEMPT_APPS)
+
+    @pytest.mark.parametrize("app", sorted(_TWO_TIER_LIMITERS))
+    def test_sign_in_and_public_limits_also_cap_the_ipv6_48(self, app: str) -> None:
+        """A /48 holds 65,536 /64s; a per-/64 budget alone gives it 65,536 budgets.
+
+        The app's own suite asserts each limiter is a ``ClientNetworkLimiter``
+        (``assert_client_network_limiters``); this checks that test covers them all.
+        """
+        backend = _SCAFFOLD_BACKEND if app == "scaffold" else ("apps", app, "backend")
+        checked = checked_two_tier_limiters(_read(*backend, "tests", "test_rate_limit_client_network.py"))
+        missing = sorted(_TWO_TIER_LIMITERS[app] - checked)
+        assert not missing, f"{app}'s tests/test_rate_limit_client_network.py must check {missing}"

@@ -57,14 +57,16 @@ def _reset_login_limiter():
     """
     from app.core.rate_limit import (
         login_limiter,
+        public_lookup_global_limiter,
         public_lookup_limiter,
         public_order_limiter,
     )
-    for limiter in (login_limiter, public_order_limiter, public_lookup_limiter):
-        limiter._buckets.clear()
+    limiters = (login_limiter, public_order_limiter, public_lookup_limiter, public_lookup_global_limiter)
+    for limiter in limiters:
+        limiter.reset()
     yield
-    for limiter in (login_limiter, public_order_limiter, public_lookup_limiter):
-        limiter._buckets.clear()
+    for limiter in limiters:
+        limiter.reset()
 
 
 @pytest_asyncio.fixture(scope="session")

@@ -4,6 +4,7 @@ These tests cover the pure / app-agnostic surface promoted in PR M6:
 
   * ``RateLimiter`` token-bucket math, time-window expiry, generic 429
     body
+  * ``ClientNetworkLimiter`` — a budget per network plus one per IPv6 /48
   * ``email_domain_from_request`` PII-safe parsing
   * ``make_require_turnstile`` factory
   * ``make_check_login_ip_limit`` factory — including the
@@ -30,7 +31,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from platform_shared.core.auth_events import AuthEventType
 from platform_shared.core.auth_messages import RATE_LIMIT_GENERIC_DETAIL
+from platform_shared.core.client_network_constants import CLIENT_NETWORK_WIDE_BUDGET_MULTIPLIER
 from platform_shared.core.rate_limit import (
+    ClientNetworkLimiter,
     RateLimiter,
     check_user_rate_limit,
     email_domain_from_request,
@@ -174,6 +177,102 @@ class TestRateLimiter:
         limiter.check("b")
         with pytest.raises(HTTPException):
             limiter.check("a")
+
+    def test_its_budget_can_be_read(self) -> None:
+        limiter = RateLimiter(max_attempts=7, window_seconds=90)
+        assert (limiter.max_attempts, limiter.window_seconds) == (7, 90)
+
+
+def _from(ip: str) -> MagicMock:
+    return _make_request(ip=ip)
+
+
+class TestClientNetworkLimiter:
+    def test_the_wide_budget_defaults_to_a_multiple_of_the_network_budget(self) -> None:
+        limiter = ClientNetworkLimiter(max_attempts=4, window_seconds=60)
+        assert limiter.max_attempts == 4
+        assert limiter.wide_max_attempts == 4 * CLIENT_NETWORK_WIDE_BUDGET_MULTIPLIER
+        assert limiter.window_seconds == 60
+
+    def test_a_wide_budget_below_the_network_budget_is_refused(self) -> None:
+        with pytest.raises(ValueError):
+            ClientNetworkLimiter(max_attempts=5, window_seconds=60, wide_max_attempts=4)
+
+    def test_one_64_gets_its_own_budget(self) -> None:
+        limiter = ClientNetworkLimiter(max_attempts=2, window_seconds=60)
+        limiter.check(_from("2001:db8:1:2::1"))
+        limiter.check(_from("2001:db8:1:2::2"))
+        with pytest.raises(HTTPException) as refused:
+            limiter.check(_from("2001:db8:1:2::3"))
+        assert refused.value.status_code == 429
+        assert refused.value.detail == RATE_LIMIT_GENERIC_DETAIL
+
+    def test_rotating_64s_in_one_48_share_the_wide_budget(self) -> None:
+        limiter = ClientNetworkLimiter(max_attempts=2, window_seconds=60, wide_max_attempts=3)
+        for subnet in range(3):
+            limiter.check(_from(f"2001:db8:1:{subnet:x}::1"))
+        with pytest.raises(HTTPException) as refused:
+            limiter.check(_from("2001:db8:1:ff::1"))
+        assert refused.value.detail == RATE_LIMIT_GENERIC_DETAIL
+        limiter.check(_from("2001:db8:2::1"))  # another /48
+
+    def test_one_hammering_64_cannot_use_up_its_neighbours_wide_budget(self) -> None:
+        limiter = ClientNetworkLimiter(max_attempts=2, window_seconds=60, wide_max_attempts=4)
+        for _ in range(10):
+            try:
+                limiter.check(_from("2001:db8:1:1::1"))
+            except HTTPException:
+                pass
+        limiter.check(_from("2001:db8:1:2::1"))
+        limiter.check(_from("2001:db8:1:2::2"))
+
+    def test_a_refusal_for_a_full_48_does_not_spend_the_networks_budget(self) -> None:
+        limiter = ClientNetworkLimiter(max_attempts=2, window_seconds=60, wide_max_attempts=2)
+        limiter.check(_from("2001:db8:1:1::1"))
+        limiter.check(_from("2001:db8:1:2::1"))
+        for _ in range(5):
+            with pytest.raises(HTTPException):
+                limiter.check(_from("2001:db8:1:3::1"))
+        assert limiter.retry_after_seconds(_from("2001:db8:1:3::1")) is not None
+        assert limiter._network.retry_after_seconds("2001:db8:1:3::/64") is None
+
+    def test_an_ipv4_client_is_refused_by_its_own_budget_only(self) -> None:
+        limiter = ClientNetworkLimiter(max_attempts=2, window_seconds=60, wide_max_attempts=2)
+        limiter.check(_from("203.0.113.1"))
+        limiter.check(_from("203.0.113.1"))
+        with pytest.raises(HTTPException):
+            limiter.check(_from("203.0.113.1"))
+        limiter.check(_from("203.0.113.2"))
+        limiter.check(_from("203.0.113.2"))
+
+    def test_retry_after_is_none_until_either_budget_is_full_and_records_nothing(self) -> None:
+        limiter = ClientNetworkLimiter(max_attempts=1, window_seconds=60, wide_max_attempts=2)
+        assert limiter.retry_after_seconds(_from("2001:db8:1:1::1")) is None
+        limiter.check(_from("2001:db8:1:1::1"))
+        assert limiter.retry_after_seconds(_from("2001:db8:1:1::1")) is not None
+        assert limiter.retry_after_seconds(_from("2001:db8:1:2::1")) is None
+        limiter.check(_from("2001:db8:1:2::1"))
+        assert limiter.retry_after_seconds(_from("2001:db8:1:3::1")) is not None
+
+    def test_wide_network_is_full_only_when_the_48_refuses_and_records_nothing(self) -> None:
+        limiter = ClientNetworkLimiter(max_attempts=1, window_seconds=60, wide_max_attempts=2)
+        limiter.check(_from("2001:db8:1:1::1"))
+        assert limiter.wide_network_is_full(_from("2001:db8:1:1::1")) is False  # its /64 is full
+        limiter.check(_from("2001:db8:1:2::1"))
+        for _ in range(3):
+            assert limiter.wide_network_is_full(_from("2001:db8:1:3::1")) is True
+        assert limiter.wide_network_is_full(_from("2001:db8:2::1")) is False
+        limiter.check(_from("2001:db8:2::1"))
+
+    def test_reset_clears_both_budgets(self) -> None:
+        limiter = ClientNetworkLimiter(max_attempts=1, window_seconds=60, wide_max_attempts=2)
+        limiter.check(_from("2001:db8:1:1::1"))
+        limiter.check(_from("2001:db8:1:2::1"))
+
+        limiter.reset()
+
+        limiter.check(_from("2001:db8:1:1::1"))
+        limiter.check(_from("2001:db8:1:3::1"))
 
 
 class TestCheckUserRateLimit:
@@ -485,6 +584,103 @@ class TestMakeCheckLoginIpLimit:
         ev = next(r for r in rows if r.event_type == AuthEventType.LOGIN_BLOCKED_RATE_LIMIT)
         assert ev.event_metadata.get("email_domain") == "example.com"
         assert ev.event_metadata.get("ip") == "198.51.100.7"
+
+    @pytest.mark.anyio
+    async def test_rotating_addresses_in_one_ipv6_64_share_one_login_budget(self, db: AsyncSession) -> None:
+        log_event = AsyncMock()
+        limiter = RateLimiter(max_attempts=3, window_seconds=60)
+        dep = make_check_login_ip_limit(limiter, log_event=log_event)
+
+        for host in range(1, 4):
+            await dep(_make_request(ip=f"2001:db8:1:2::{host}"), db)
+        with pytest.raises(HTTPException) as exc_info:
+            await dep(_make_request(ip="2001:db8:1:2:abcd::99"), db)
+
+        assert exc_info.value.status_code == 429
+        await dep(_make_request(ip="2001:db8:1:3::1"), db)  # another /64 has its own budget
+
+    @pytest.mark.anyio
+    async def test_totp_gate_shares_the_budget_across_one_64(self, db: AsyncSession) -> None:
+        log_event = AsyncMock()
+        limiter = RateLimiter(max_attempts=1, window_seconds=60)
+        dep = make_check_login_ip_limit(limiter, log_event=log_event, extra_metadata={"gate": "totp"})
+
+        await dep(_make_request(ip="2001:db8:5:6::1"), db)
+        with pytest.raises(HTTPException):
+            await dep(_make_request(ip="2001:db8:5:6::2"), db)
+
+    @pytest.mark.anyio
+    async def test_a_blocked_ipv6_login_audits_the_exact_address_not_the_network(self, db: AsyncSession) -> None:
+        limiter = RateLimiter(max_attempts=1, window_seconds=60)
+        dep = make_check_login_ip_limit(limiter)
+
+        await dep(_make_request(ip="2001:db8:1:2::1"), db)
+        with pytest.raises(HTTPException):
+            await dep(_make_request(ip="2001:db8:1:2::77"), db)
+
+        ev = next(r for r in await _events(db) if r.event_type == AuthEventType.LOGIN_BLOCKED_RATE_LIMIT)
+        assert ev.ip_address == "2001:db8:1:2::77"
+        assert ev.event_metadata.get("ip") == "2001:db8:1:2::77"
+        assert ev.event_metadata.get("network") == "2001:db8:1:2::/64"
+
+    @pytest.mark.anyio
+    async def test_an_ipv4_block_audits_the_address_as_its_network(self, db: AsyncSession) -> None:
+        log_event = AsyncMock()
+        dep = make_check_login_ip_limit(RateLimiter(max_attempts=1, window_seconds=60), log_event=log_event)
+
+        await dep(_make_request(ip="203.0.113.9"), db)
+        with pytest.raises(HTTPException):
+            await dep(_make_request(ip="203.0.113.9"), db)
+
+        metadata = log_event.await_args.kwargs["metadata"]
+        assert (metadata["ip"], metadata["network"]) == ("203.0.113.9", "203.0.113.9")
+
+    @pytest.mark.anyio
+    async def test_a_client_network_limiter_also_limits_the_48(self, db: AsyncSession) -> None:
+        log_event = AsyncMock()
+        limiter = ClientNetworkLimiter(max_attempts=2, window_seconds=60, wide_max_attempts=3)
+        dep = make_check_login_ip_limit(limiter, log_event=log_event, extra_metadata={"gate": "totp"})
+
+        for subnet in range(3):
+            await dep(_make_request(ip=f"2001:db8:1:{subnet:x}::1"), db)
+        with pytest.raises(HTTPException) as refused:
+            await dep(_make_request(ip="2001:db8:1:ff::7"), db)
+
+        assert refused.value.detail == RATE_LIMIT_GENERIC_DETAIL
+        assert log_event.await_args.kwargs["metadata"] == {
+            "ip": "2001:db8:1:ff::7",
+            "network": "2001:db8:1:ff::/64",
+            "wide_network": "2001:db8:1::/48",
+            "gate": "totp",
+        }
+        await dep(_make_request(ip="2001:db8:2::1"), db)  # another /48
+
+    @pytest.mark.anyio
+    async def test_a_block_by_the_networks_own_budget_names_no_48(self, db: AsyncSession) -> None:
+        log_event = AsyncMock()
+        limiter = ClientNetworkLimiter(max_attempts=2, window_seconds=60)
+        dep = make_check_login_ip_limit(limiter, log_event=log_event)
+
+        for host in range(1, 3):
+            await dep(_make_request(ip=f"2001:db8:1:2::{host}"), db)
+        with pytest.raises(HTTPException):
+            await dep(_make_request(ip="2001:db8:1:2::9"), db)
+
+        assert log_event.await_args.kwargs["metadata"] == {
+            "ip": "2001:db8:1:2::9",
+            "network": "2001:db8:1:2::/64",
+        }
+
+    @pytest.mark.anyio
+    async def test_an_ipv4_mapped_address_counts_against_the_ipv4_client(self, db: AsyncSession) -> None:
+        log_event = AsyncMock()
+        limiter = RateLimiter(max_attempts=1, window_seconds=60)
+        dep = make_check_login_ip_limit(limiter, log_event=log_event)
+
+        await dep(_make_request(ip="203.0.113.5"), db)
+        with pytest.raises(HTTPException):
+            await dep(_make_request(ip="::ffff:203.0.113.5"), db)
+        await dep(_make_request(ip="::ffff:203.0.113.6"), db)  # a different IPv4 client
 
 
 # ---------------------------------------------------------------------------
