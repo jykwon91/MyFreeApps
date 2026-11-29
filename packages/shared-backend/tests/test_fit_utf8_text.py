@@ -25,7 +25,7 @@ def test_a_nul_becomes_the_replacement_character() -> None:
     assert fit_utf8_text("a\x00b", 10) == "a�b"
 
 
-def test_a_lone_surrogate_becomes_a_question_mark() -> None:
+def test_a_lone_surrogate_becomes_the_replacement_character() -> None:
     fitted = fit_utf8_text("a\ud800b", 10)
-    assert fitted == "a?b"
+    assert fitted == "a\ufffdb"
     fitted.encode("utf-8")

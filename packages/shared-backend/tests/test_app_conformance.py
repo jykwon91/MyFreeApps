@@ -25,6 +25,7 @@ from pathlib import Path
 import pytest
 import yaml
 from platform_shared.core import client_error_constants as _client_errors
+from platform_shared.core.json_body_constants import JSON_BODY_MAX_BYTES
 from platform_shared.core.sql_in_list import sql_in_list
 from platform_shared.core.tracked_task_constants import (
     API_STOP_GRACE_PERIOD_SECONDS,
@@ -33,6 +34,7 @@ from platform_shared.core.tracked_task_constants import (
     UVICORN_GRACEFUL_SHUTDOWN_SECONDS,
 )
 from platform_shared.infra import render as _render
+from platform_shared.infra.render import DEFAULT_REQUEST_BODY_MAX_SIZE
 from platform_shared.infra import screen_map as _screen_map
 
 from tests.audit_config_source import audit_config_names
@@ -221,41 +223,60 @@ class TestLockCheckComesFromShared:
         assert main.index("Depends(check_login_rate_limit)") < main.index("Depends(check_account_not_locked)")
 
 
-# Apps whose main.py does not install the shared 422 handler yet. mygamingassistant builds its
-# FastAPI app inside a function (apps/mygamingassistant/backend/app/main.py), so its wiring needs
+# Apps whose main.py does not install the JSON surrogate middleware yet. mygamingassistant builds
+# its FastAPI app inside a function (apps/mygamingassistant/backend/app/main.py), so its wiring needs
 # its own change; remove it here once that lands.
-_VALIDATION_HANDLER_PENDING = {"mygamingassistant"}
-_VALIDATION_HANDLER_MAINS = [
-    *((app, ("apps", app, "backend", "app", "main.py")) for app in _ALL_APPS if app not in _VALIDATION_HANDLER_PENDING),
+_SURROGATE_MIDDLEWARE_PENDING = {"mygamingassistant"}
+_SURROGATE_MIDDLEWARE_MAINS = [
+    *((app, ("apps", app, "backend", "app", "main.py")) for app in _ALL_APPS if app not in _SURROGATE_MIDDLEWARE_PENDING),
     ("scaffold", ("infra", "templates", "scaffold", "backend", "app", "main.py")),
 ]
 
 
 @pytest.mark.parametrize(
     "parts",
-    [parts for _, parts in _VALIDATION_HANDLER_MAINS],
-    ids=[name for name, _ in _VALIDATION_HANDLER_MAINS],
+    [parts for _, parts in _SURROGATE_MIDDLEWARE_MAINS],
+    ids=[name for name, _ in _SURROGATE_MIDDLEWARE_MAINS],
 )
-class TestValidationErrorHandlerInstalled:
-    """Without it, a refused body that holds a lone surrogate is a 500: FastAPI's 422 quotes it and can't encode it."""
+class TestJsonBodySurrogateMiddlewareInstalled:
+    """Without it, a JSON body with a lone surrogate (``"\\ud800"``) is a 500 wherever its text is quoted, validated or stored."""
 
-    def test_installs_the_shared_handler(self, parts: tuple[str, ...]) -> None:
+    def test_installs_the_shared_middleware(self, parts: tuple[str, ...]) -> None:
         main_src = _read(*parts)
-        assert "app.add_exception_handler(RequestValidationError, request_validation_error_handler)" in main_src, (
-            f"{'/'.join(parts)} must install the shared 422 handler right after FastAPI(...): "
-            "app.add_exception_handler(RequestValidationError, request_validation_error_handler)"
+        assert "app.add_middleware(JsonBodySurrogateMiddleware)" in main_src, (
+            f"{'/'.join(parts)} must add the shared middleware before CORSMiddleware: "
+            "app.add_middleware(JsonBodySurrogateMiddleware)"
         )
 
     def test_imports_it_from_shared(self, parts: tuple[str, ...]) -> None:
-        main_src = _read(*parts)
         assert (
-            "from platform_shared.core.request_validation_error_handler import request_validation_error_handler"
-            in main_src
+            "from platform_shared.core.json_body_surrogate_middleware import JsonBodySurrogateMiddleware"
+            in _read(*parts)
         )
-        assert "from fastapi.exceptions import RequestValidationError" in main_src
 
-    def test_has_no_validation_handler_of_its_own(self, parts: tuple[str, ...]) -> None:
-        assert "@app.exception_handler(RequestValidationError" not in _read(*parts)
+    def test_is_added_before_cors_so_its_413_carries_cors_headers(self, parts: tuple[str, ...]) -> None:
+        main_src = _read(*parts)
+        assert main_src.index("app.add_middleware(JsonBodySurrogateMiddleware)") < main_src.index("CORSMiddleware,")
+
+    def test_is_given_no_options(self, parts: tuple[str, ...]) -> None:
+        """Its defaults are FastAPI's (strict content type) and the edge's body cap."""
+        assert "JsonBodySurrogateMiddleware," not in _read(*parts)
+
+
+def test_no_app_turns_off_fastapis_strict_content_type() -> None:
+    """The middleware leaves a body with no ``Content-Type`` alone, as strict FastAPI does; turning it off needs the middleware told."""
+    offenders = [
+        str(path.relative_to(_REPO_ROOT))
+        for path in sorted(_REPO_ROOT.glob("apps/*/backend/app/**/*.py")) + sorted(_REPO_ROOT.glob("packages/shared-backend/platform_shared/**/*.py"))
+        if "strict_content_type=False" in path.read_text(encoding="utf-8")
+    ]
+    assert not offenders, f"{offenders} set strict_content_type=False: pass strict_content_type=False to JsonBodySurrogateMiddleware too"
+
+
+def test_the_json_body_cap_is_the_edges_default() -> None:
+    match = re.fullmatch(r"(\d+)(KB|MB|GB)", DEFAULT_REQUEST_BODY_MAX_SIZE)
+    assert match is not None
+    assert JSON_BODY_MAX_BYTES == int(match.group(1)) * _CADDY_UNIT_BYTES[match.group(2)]
 
 
 @pytest.mark.parametrize("app", _APPS)

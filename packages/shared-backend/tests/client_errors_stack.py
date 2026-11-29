@@ -1,4 +1,4 @@
-"""A FastAPI app with only ``POST /errors``, over an in-memory SQLite or a real Postgres."""
+"""A FastAPI app with only ``POST /errors`` (behind the apps' JSON surrogate middleware), over an in-memory SQLite or a real Postgres."""
 from __future__ import annotations
 
 import uuid
@@ -18,6 +18,7 @@ from sqlalchemy.pool import StaticPool
 
 from platform_shared.api.client_errors_router import build_client_errors_router
 from platform_shared.core.client_error_limits import ClientErrorLimits
+from platform_shared.core.json_body_surrogate_middleware import JsonBodySurrogateMiddleware
 from platform_shared.db.models.client_error_report import ClientErrorReportMixin
 from platform_shared.testing.sqlite_metadata import patch_metadata_for_sqlite
 
@@ -77,6 +78,7 @@ class ClientErrorsStack:
         self.sessions = async_sessionmaker(engine, expire_on_commit=False)
         self.limits = ClientErrorLimits()
         app = FastAPI()
+        app.add_middleware(JsonBodySurrogateMiddleware)
         app.include_router(
             build_client_errors_router(
                 current_user_optional=self._current_user_optional,

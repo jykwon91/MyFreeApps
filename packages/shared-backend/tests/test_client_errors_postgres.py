@@ -90,7 +90,7 @@ async def test_a_nul_and_a_lone_surrogate_are_stored(stack: ClientErrorsStack) -
     response = await stack.client.post(CLIENT_ERRORS_PATH, content=body, headers={"Content-Type": "application/json"})
     assert response.status_code == 204, response.text
     [kept] = await stack.reports()
-    assert kept.message == "before�after ? end"
+    assert kept.message == "before�after � end"
 
 
 @pytest.mark.anyio

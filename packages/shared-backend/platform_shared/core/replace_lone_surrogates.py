@@ -1,29 +1,20 @@
-"""Make text encodable as UTF-8 by replacing the lone surrogates JSON lets through."""
+"""Make text encodable as UTF-8 by replacing the lone surrogates a ``str`` can hold."""
 from __future__ import annotations
 
-_UTF8 = "utf-8"
+import re
+
+_LONE_SURROGATE = re.compile("[\ud800-\udfff]")
+_REPLACEMENT = "�"
 
 
 def replace_lone_surrogates(text: str) -> str:
-    """``text`` with each lone surrogate (``"\\ud800"``, valid in JSON, not in UTF-8) replaced by ``?``.
+    """``text`` with each lone surrogate (``"\\ud800"``, not encodable as UTF-8) replaced by U+FFFD.
 
-    A JavaScript string cut in the middle of an emoji ends in one, and
-    ``JSON.stringify`` sends it as an escape.
+    Text that did not come in through a request (those are cleaned before they
+    are parsed, see ``JsonBodySurrogateMiddleware``) can hold one too: a file
+    name Python decoded with ``surrogateescape``, say.
     """
-    return text.encode(_UTF8, errors="replace").decode(_UTF8)
+    return _LONE_SURROGATE.sub(_REPLACEMENT, text)
 
 
-def replace_lone_surrogates_in(value: object) -> object:
-    """``value`` with ``replace_lone_surrogates`` applied to every string in it, keys included (parsed JSON, validation errors)."""
-    if isinstance(value, str):
-        return replace_lone_surrogates(value)
-    if isinstance(value, dict):
-        return {replace_lone_surrogates_in(key): replace_lone_surrogates_in(item) for key, item in value.items()}
-    if isinstance(value, list):
-        return [replace_lone_surrogates_in(item) for item in value]
-    if isinstance(value, tuple):
-        return tuple(replace_lone_surrogates_in(item) for item in value)
-    return value
-
-
-__all__ = ["replace_lone_surrogates", "replace_lone_surrogates_in"]
+__all__ = ["replace_lone_surrogates"]

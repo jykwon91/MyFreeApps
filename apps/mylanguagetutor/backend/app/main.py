@@ -14,14 +14,13 @@ import logging
 from datetime import datetime, timezone
 
 from fastapi import Depends, FastAPI
-from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 
 from platform_shared.core.boot_guards import check_extraction_configured, check_test_mode_off
 from platform_shared.core.git import resolve_git_commit
 from platform_shared.core.lifespan import create_app_lifespan
 from platform_shared.core.openapi import docs_kwargs
-from platform_shared.core.request_validation_error_handler import request_validation_error_handler
+from platform_shared.core.json_body_surrogate_middleware import JsonBodySurrogateMiddleware
 from platform_shared.core.logging_safety import install_crlf_safe_logging
 from platform_shared.api.admin_router import build_admin_router
 from platform_shared.api.transparency_router import build_transparency_router
@@ -99,7 +98,8 @@ app = FastAPI(
     **docs_kwargs(settings.environment),
 )
 
-app.add_exception_handler(RequestValidationError, request_validation_error_handler)
+# Innermost, so its 413 still gets CORS headers and an access-log line.
+app.add_middleware(JsonBodySurrogateMiddleware)
 
 app.add_middleware(
     CORSMiddleware,
