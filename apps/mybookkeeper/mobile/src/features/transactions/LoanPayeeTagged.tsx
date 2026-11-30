@@ -1,6 +1,6 @@
 import { LOAN_PAYEE_LABELS as L } from "@mybookkeeper/api-client/constants/loanPayeeLabels";
 import { LoadingButton } from "@platform/mobile";
-import type { LoanPayeeTaggedProps } from "../../types/LoanPayeeSectionProps";
+import type { LoanPayeeTaggedProps } from "../../types/LoanPayeeTaggedProps";
 import TransactionFact from "./TransactionFact";
 
 /** The payee already counts as a mortgage or a loan; offers to take that back. */

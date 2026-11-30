@@ -2967,6 +2967,7 @@
         "api-client/src/constants/loanPayeeLabels.ts",
         "api-client/src/utils/canTagLoanPayee.ts",
         "mobile/src/constants/loanPayee.ts",
+        "mobile/src/features/transactions/LoanPayeeSkeleton.tsx",
         "mobile/src/features/transactions/LoanPayeeTagged.tsx",
         "mobile/src/features/transactions/LoanPayeeUntagged.tsx",
         "mobile/src/features/transactions/TransactionLoanPayeeSection.tsx",

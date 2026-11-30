@@ -3,13 +3,13 @@ import api from "@platform/core/lib/api";
 import { baseApi } from "@platform/core/store/baseApi";
 import { ToastProvider } from "@platform/mobile";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
-import type { AxiosAdapter } from "axios";
+import type { AxiosAdapter, AxiosRequestConfig } from "axios";
 import { Provider } from "react-redux";
 import TransactionDetailScreen from "../src/features/transactions/TransactionDetailScreen";
 import { workspaceChosen } from "../src/features/workspace/workspaceSlice";
 import { session } from "../src/lib/session";
 import { store } from "../src/lib/store";
-import { LOAN_PAYEE_UNTAG_FAILURE } from "../src/constants/loanPayee";
+import { LOAN_PAYEE_MESSAGES } from "../src/constants/loanPayee";
 import { aTransaction, startTransactionServer, type FakeTransactionServer } from "../test-support/transactionsServer";
 
 jest.mock("expo-router", () => ({ router: { push: jest.fn(), back: jest.fn(), canGoBack: () => true, setParams: jest.fn() } }));
@@ -28,14 +28,38 @@ afterEach(() => {
   api.defaults.adapter = originalAdapter;
 });
 
-async function renderScreen() {
-  await render(
+function screenFor(id: string) {
+  return (
     <Provider store={store}>
       <ToastProvider bottomOffset={0}>
-        <TransactionDetailScreen id="t1" reviewQueue={null} />
+        <TransactionDetailScreen id={id} reviewQueue={null} />
       </ToastProvider>
-    </Provider>,
+    </Provider>
   );
+}
+
+async function renderScreen() {
+  return render(screenFor("t1"));
+}
+
+/** Holds every loan-payee request that matches `matches` until the returned release is called. */
+function holdLoanPayee(matches: (config: AxiosRequestConfig) => boolean): () => void {
+  const answer = api.defaults.adapter as AxiosAdapter;
+  let release: () => void = () => undefined;
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  api.defaults.adapter = async (config) => {
+    if (config.url?.endsWith("/loan-payee") && matches(config)) await held;
+    return answer(config);
+  };
+  return release;
+}
+
+/** Answers every loan-payee write with `fail`, and everything else as the fake server does. */
+function failWritesWith(fail: (config: AxiosRequestConfig) => Promise<never>): void {
+  const answer = api.defaults.adapter as AxiosAdapter;
+  api.defaults.adapter = async (config) => (config.url?.endsWith("/loan-payee") && config.method !== "get" ? fail(config) : answer(config));
 }
 
 function serve(overrides: Partial<FakeTransactionServer> = {}, transaction = aTransaction()): FakeTransactionServer {
@@ -56,22 +80,56 @@ describe("the mortgage or loan section on a transaction", () => {
     expect(screen.getByRole("button", { name: L.tagLoan })).toBeTruthy();
   });
 
-  it("shows a skeleton while it checks the payee", async () => {
+  it("shows a skeleton that mirrors the section while it checks the payee", async () => {
     serve();
-    const answer = api.defaults.adapter as AxiosAdapter;
-    let release: () => void = () => undefined;
-    const held = new Promise<void>((resolve) => {
-      release = resolve;
-    });
-    api.defaults.adapter = async (config) => {
-      if (config.url?.endsWith("/loan-payee")) await held;
-      return answer(config);
-    };
+    const release = holdLoanPayee(() => true);
     await renderScreen();
     expect(await screen.findByTestId("loan-payee-skeleton")).toBeTruthy();
+    expect(screen.getByLabelText(LOAN_PAYEE_MESSAGES.checking)).toBeTruthy();
     release();
     expect(await screen.findByText(L.help("Home Depot"))).toBeTruthy();
     expect(screen.queryByTestId("loan-payee-skeleton")).toBeNull();
+  });
+
+  it("shows only the tapped button as saving and disables the other", async () => {
+    serve();
+    await renderScreen();
+    await screen.findByText(L.help("Home Depot"));
+    const release = holdLoanPayee((config) => config.method === "put");
+    await fireEvent.press(screen.getByRole("button", { name: L.tagLoan }));
+    expect(await screen.findByText(L.tagPending)).toBeTruthy();
+    expect(screen.getAllByText(L.tagPending)).toHaveLength(1);
+    expect(screen.getByText(L.tagMortgage)).toBeTruthy();
+    expect(screen.getByRole("button", { name: L.tagMortgage }).props.accessibilityState.disabled).toBe(true);
+    release();
+    expect(await screen.findByText(L.tagged("Home Depot", "loan"))).toBeTruthy();
+  });
+
+  it("shows nothing of the last transaction's payee while the next one loads", async () => {
+    const server = startTransactionServer([aTransaction({ id: "t1" }), aTransaction({ id: "t2", vendor: "Shell" })]);
+    server.loanPayee = { payee: "Home Depot", kind: null, can_tag: true };
+    const view = await renderScreen();
+    expect(await screen.findByText(L.help("Home Depot"))).toBeTruthy();
+    server.loanPayee = { payee: "Shell", kind: null, can_tag: true };
+    const release = holdLoanPayee(() => true);
+    await view.rerender(screenFor("t2"));
+    expect(await screen.findByTestId("loan-payee-skeleton")).toBeTruthy();
+    expect(screen.queryByText(L.help("Home Depot"))).toBeNull();
+    release();
+    expect(await screen.findByText(L.help("Shell"))).toBeTruthy();
+  });
+
+  it.each([
+    ["a 5xx with no detail", () => Promise.reject(Object.assign(new Error("502"), { isAxiosError: true, response: { status: 502, data: "<html>", headers: {} } }))],
+    ["no answer at all", () => Promise.reject(Object.assign(new Error("Network Error"), { isAxiosError: true }))],
+  ])("says trying again is safe after %s", async (_name, fail) => {
+    serve();
+    await renderScreen();
+    await screen.findByText(L.help("Home Depot"));
+    failWritesWith(fail);
+    await fireEvent.press(screen.getByRole("button", { name: L.tagMortgage }));
+    expect(await screen.findByText(/Trying again is safe\./)).toBeTruthy();
+    expect(screen.queryByText(L.tagFailed)).toBeNull();
   });
 
   it("tags the payee, says so, and then offers to take it back", async () => {
@@ -121,7 +179,6 @@ describe("the mortgage or loan section on a transaction", () => {
     server.failLoanPayeeWith = 400;
     await fireEvent.press(screen.getByRole("button", { name: L.untag }));
     expect(await screen.findByText(L.untagFailed)).toBeTruthy();
-    expect(LOAN_PAYEE_UNTAG_FAILURE.other).toBe(L.untagFailed);
     expect(screen.getByText(L.tagged("Home Depot", "mortgage"))).toBeTruthy();
   });
 
