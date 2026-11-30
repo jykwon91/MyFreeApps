@@ -1,7 +1,7 @@
 import { PERSONAL_TRANSACTION_SCOPE } from "@mybookkeeper/api-client/constants/transactionScopes";
 import type { ClassificationRuleCreate } from "@mybookkeeper/api-client/types/classification-rule/classification-rule-create";
 import type { Transaction } from "@mybookkeeper/api-client/types/transaction/transaction";
-import { canFilePayeeLikeThis } from "./can-file-payee-like-this";
+import { canFilePayeeLikeThis } from "./canFilePayeeLikeThis";
 
 const MIN_SPLIT_PROPERTIES = 2;
 

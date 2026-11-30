@@ -5,7 +5,7 @@ import ClassificationRulesPanel from "@/app/features/transactions/Classification
 import { showError, showSuccess } from "@platform/ui";
 import { useIsOrgAdmin } from "@/shared/hooks/useOrgRole";
 import { CLASSIFICATION_RULE_MESSAGES } from "@/shared/lib/classification-rule-messages";
-import { PAYEE_RULE_MESSAGES } from "@/shared/lib/payee-rule-messages";
+import { PAYEE_RULE_MESSAGES } from "@mybookkeeper/api-client/constants/payeeRuleMessages";
 import { WRITE_RATE_LIMITED_MESSAGE } from "@mybookkeeper/api-client/constants/writeFailureMessages";
 import type { ClassificationRule } from "@mybookkeeper/api-client/types/classification-rule/classification-rule";
 

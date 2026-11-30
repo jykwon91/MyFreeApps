@@ -1,8 +1,7 @@
 import { describe, it, expect } from "vitest";
-import { payeeRuleFromTransaction } from "@/shared/utils/payee-rule-from-transaction";
-import { ruleFilingFacts } from "@/shared/utils/rule-filing-facts";
-import type { ClassificationRule } from "@mybookkeeper/api-client/types/classification-rule/classification-rule";
-import type { Transaction } from "@mybookkeeper/api-client/types/transaction/transaction";
+import { canFilePayeeLikeThis } from "../utils/canFilePayeeLikeThis";
+import { payeeRuleFromTransaction } from "../utils/payeeRuleFromTransaction";
+import type { Transaction } from "../types/transaction/transaction";
 
 const base = {
   vendor: "  Zelle payment to Silvia ",
@@ -52,25 +51,14 @@ describe("payeeRuleFromTransaction", () => {
   });
 });
 
-describe("ruleFilingFacts", () => {
-  const rule = {
-    transaction_scope: null,
-    property_id: null,
-    split_property_ids: [],
-  } as unknown as ClassificationRule;
-  const names = new Map([["p-6732", "6732 Peerless"], ["p-6734", "6734 Peerless"]]);
-
-  it("says nothing for a rule that only sets a category", () => {
-    expect(ruleFilingFacts(rule, names)).toEqual([]);
+describe("canFilePayeeLikeThis", () => {
+  it("needs a payee name that isn't blank", () => {
+    expect(canFilePayeeLikeThis("Home Depot", "expense")).toBe(true);
+    expect(canFilePayeeLikeThis("   ", "expense")).toBe(false);
+    expect(canFilePayeeLikeThis(null, "expense")).toBe(false);
   });
 
-  it("names the scope and the property", () => {
-    expect(ruleFilingFacts({ ...rule, transaction_scope: "rental", property_id: "p-6734" }, names)).toEqual(["Rental", "6734 Peerless"]);
-  });
-
-  it("names every property of a split, an unknown one as such", () => {
-    expect(ruleFilingFacts({ ...rule, split_property_ids: ["p-6732", "gone"] }, names)).toEqual([
-      "Split evenly: 6732 Peerless, Unknown property",
-    ]);
+  it("never files a transfer", () => {
+    expect(canFilePayeeLikeThis("Savings", "transfer")).toBe(false);
   });
 });

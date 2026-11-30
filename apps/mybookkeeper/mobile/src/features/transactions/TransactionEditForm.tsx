@@ -19,6 +19,8 @@ import type { TransactionEditSheet } from "../../types/TransactionEditSheet";
 import type { TransactionEditValues } from "../../types/TransactionEditValues";
 import type { TransactionSaveAction } from "../../types/TransactionSaveAction";
 import type { TransactionSheetConfig } from "../../types/TransactionSheetConfig";
+import { useFilePayeeLikeThis } from "../vendorRules/useFilePayeeLikeThis";
+import { useIsAdmin } from "../workspace/useIsAdmin";
 import PagedChoicesFooter from "../shell/PagedChoicesFooter";
 import PeriodDateRow from "../shell/PeriodDateRow";
 import { useVendorChoices } from "../vendors/useVendorChoices";
@@ -29,6 +31,8 @@ import { PROPERTY_SPLIT_LABELS } from "@mybookkeeper/api-client/constants/proper
 import { categoryLabel, isReviewable, keepsSplit, propertyLabel } from "./transactionDisplay";
 import { amountError, categoryChoices, categoryFitsType, changedFields, selectableProperties, taxYearError, toEditValues } from "./transactionEditValues";
 import { othersUpdatedSentence, saveFailureMessage } from "./transactionMessages";
+import { canFilePayeeLikeThis } from "@mybookkeeper/api-client/utils/canFilePayeeLikeThis";
+import { PAYEE_RULE_MESSAGES } from "@mybookkeeper/api-client/constants/payeeRuleMessages";
 import { isCancelledRequest } from "@platform/core/utils/isCancelledRequest";
 
 export default function TransactionEditForm({ original }: { original: Transaction }) {
@@ -40,6 +44,9 @@ export default function TransactionEditForm({ original }: { original: Transactio
   const { vendors, hasData: vendorsLoaded, error: vendorsError, isLoading: vendorsLoading, refetch: refetchVendors } = vendorChoices;
   const vendorsFailed = !vendorsLoaded && Boolean(vendorsError);
   const [updateTransaction, { isLoading: isSaving }] = useUpdateTransactionMutation();
+  const payeeRule = useFilePayeeLikeThis();
+  const isAdmin = useIsAdmin();
+  const [alwaysFileLikeThis, setAlwaysFileLikeThis] = useState(false);
   const [decimalSeparator] = useState(deviceDecimalSeparator);
   const [values, setValues] = useState<TransactionEditValues>(() => toEditValues(original));
   const [showProblems, setShowProblems] = useState(false);
@@ -57,7 +64,9 @@ export default function TransactionEditForm({ original }: { original: Transactio
   const amountProblem = showProblems ? amountError(values, original, decimalSeparator) : undefined;
   const taxYearProblem = showProblems ? taxYearError(values, original) : undefined;
 
-  const locked = isSaving || isLeaving;
+  const showPayeeRuleOption = isAdmin && canFilePayeeLikeThis(original.vendor, original.transaction_type);
+  const wantsPayeeRule = showPayeeRuleOption && alwaysFileLikeThis;
+  const locked = isSaving || isLeaving || payeeRule.isBusy;
 
   useConfirmLeave(isDirty && !isLeaving, (leave) => {
     if (isSaving) return;
@@ -91,7 +100,7 @@ export default function TransactionEditForm({ original }: { original: Transactio
       return;
     }
     const approval: Partial<Transaction> = approve ? { ...changes, status: "approved" } : changes;
-    if (Object.keys(approval).length === 0) {
+    if (Object.keys(approval).length === 0 && !wantsPayeeRule) {
       setIsLeaving(true);
       return;
     }
@@ -102,9 +111,15 @@ export default function TransactionEditForm({ original }: { original: Transactio
     const data: Partial<Transaction> = choice === TAX_YEAR_CHOICE.move && newTaxYear !== null ? { ...approval, tax_year: newTaxYear } : approval;
     setSavingAction(approve ? TRANSACTION_SAVE_ACTION.approve : TRANSACTION_SAVE_ACTION.save);
     try {
-      const result = await updateTransaction({ id: original.id, data }).unwrap();
-      const learned = changes.category && vendor ? ` I'll file ${vendor} under ${categoryLabel(values.category)} from now on.` : "";
-      showToast(`Saved.${learned}${othersUpdatedSentence(result, vendor || null)}`);
+      let saved: Transaction = original;
+      if (Object.keys(data).length > 0) {
+        const result = await updateTransaction({ id: original.id, data }).unwrap();
+        saved = result;
+        // The payee rule's own message says what it learned.
+        const learned = changes.category && vendor && !wantsPayeeRule ? ` I'll file ${vendor} under ${categoryLabel(values.category)} from now on.` : "";
+        showToast(`Saved.${learned}${othersUpdatedSentence(result, vendor || null)}`);
+      }
+      if (wantsPayeeRule) await payeeRule.fileLikeThis(saved);
       setIsLeaving(true);
     } catch (error) {
       if (isCancelledRequest(error)) return;
@@ -230,6 +245,16 @@ export default function TransactionEditForm({ original }: { original: Transactio
             value={values.isCapitalImprovement}
           />
         )}
+
+        {showPayeeRuleOption ? (
+          <SwitchRow
+            disabled={locked}
+            label={PAYEE_RULE_MESSAGES.alwaysFileLabel}
+            note={PAYEE_RULE_MESSAGES.alwaysFileHint}
+            onValueChange={setAlwaysFileLikeThis}
+            value={alwaysFileLikeThis}
+          />
+        ) : null}
 
         {reviewable ? (
           <>

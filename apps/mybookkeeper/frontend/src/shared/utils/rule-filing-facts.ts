@@ -1,6 +1,6 @@
 import { TRANSACTION_SCOPE_LABELS } from "@mybookkeeper/api-client/constants/transactionScopes";
 import type { ClassificationRule } from "@mybookkeeper/api-client/types/classification-rule/classification-rule";
-import { PAYEE_RULE_MESSAGES as MSG } from "@/shared/lib/payee-rule-messages";
+import { PAYEE_RULE_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/payeeRuleMessages";
 
 /** What a rule files besides its category, in words: its scope, then its property or the properties it splits across. */
 export function ruleFilingFacts(rule: ClassificationRule, propertyMap: ReadonlyMap<string, string>): string[] {

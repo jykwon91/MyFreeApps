@@ -2,7 +2,7 @@ import { History, Loader2, Trash2 } from "lucide-react";
 import { matchTypeLabel } from "@mybookkeeper/api-client/utils/classificationRules";
 import { formatTag } from "@/shared/utils/tag";
 import { ruleFilingFacts } from "@/shared/utils/rule-filing-facts";
-import { PAYEE_RULE_MESSAGES } from "@/shared/lib/payee-rule-messages";
+import { PAYEE_RULE_MESSAGES } from "@mybookkeeper/api-client/constants/payeeRuleMessages";
 import type { ClassificationRule } from "@mybookkeeper/api-client/types/classification-rule/classification-rule";
 
 const PAYEE_MATCH_TYPE = "vendor";

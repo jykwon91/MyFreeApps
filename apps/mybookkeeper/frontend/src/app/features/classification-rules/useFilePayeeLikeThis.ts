@@ -2,9 +2,9 @@ import { useCreateClassificationRuleMutation } from "@mybookkeeper/api-client/st
 import type { Transaction } from "@mybookkeeper/api-client/types/transaction/transaction";
 import { writeFailure } from "@mybookkeeper/api-client/utils/writeFailure";
 import { showError, showSuccess } from "@platform/ui";
-import { PAYEE_RULE_MESSAGES as MSG, PAYEE_RULE_SAVE_FAILURE_MESSAGES } from "@/shared/lib/payee-rule-messages";
+import { PAYEE_RULE_MESSAGES as MSG, PAYEE_RULE_SAVE_FAILURE_MESSAGES } from "@mybookkeeper/api-client/constants/payeeRuleMessages";
 import type { FilePayeeLikeThis } from "@/shared/types/classification-rule/file-payee-like-this";
-import { payeeRuleFromTransaction } from "@/shared/utils/payee-rule-from-transaction";
+import { payeeRuleFromTransaction } from "@mybookkeeper/api-client/utils/payeeRuleFromTransaction";
 import { useApplyRuleToPast } from "./useApplyRuleToPast";
 
 /**

@@ -25,7 +25,7 @@ import type { TransactionPropertySplit } from "@mybookkeeper/api-client/types/tr
 import { useUpdateTransactionMutation, useDeleteTransactionMutation } from "@mybookkeeper/api-client/store/transactionsApi";
 import { rejectedWriteDetail } from "@mybookkeeper/api-client/utils/rejectedWriteDetail";
 import { useIsOrgAdmin } from "@/shared/hooks/useOrgRole";
-import { canFilePayeeLikeThis } from "@/shared/utils/can-file-payee-like-this";
+import { canFilePayeeLikeThis } from "@mybookkeeper/api-client/utils/canFilePayeeLikeThis";
 import { useFilePayeeLikeThis } from "@/app/features/classification-rules/useFilePayeeLikeThis";
 import TransactionPayeeRuleOption from "@/app/features/classification-rules/TransactionPayeeRuleOption";
 import ApplyRuleToPastDialog from "@/app/features/classification-rules/ApplyRuleToPastDialog";
