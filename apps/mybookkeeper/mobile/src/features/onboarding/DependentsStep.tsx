@@ -2,12 +2,23 @@ import { MAX_DEPENDENTS, MIN_DEPENDENTS, ONBOARDING_MESSAGES } from "@mybookkeep
 import { dependentsLabel } from "@mybookkeeper/api-client/utils/dependentsLabel";
 import { useTheme } from "@platform/mobile";
 import { Text, View } from "react-native";
-import { ONBOARDING_DEPENDENTS_FONT_SIZE, ONBOARDING_TEST_IDS } from "../../constants/onboarding";
+import { DEPENDENTS_ACTIONS, ONBOARDING_DEPENDENTS_FONT_SIZE, ONBOARDING_TEST_IDS } from "../../constants/onboarding";
 import type { DependentsStepProps } from "../../types/DependentsStepProps";
 import DependentsStepButton from "./DependentsStepButton";
 
+/**
+ * How many dependents, by − and + for a tap, and as one adjustable count for a screen reader, which swipes it
+ * up or down and hears the new value.
+ */
 export default function DependentsStep({ value, onChange, disabled }: DependentsStepProps) {
   const { colors, spacing, fontSize } = useTheme();
+
+  function adjust(action: string): void {
+    if (disabled) return;
+    if (action === "increment" && value < MAX_DEPENDENTS) onChange(value + 1);
+    if (action === "decrement" && value > MIN_DEPENDENTS) onChange(value - 1);
+  }
+
   return (
     <View style={{ gap: spacing.xl }}>
       <Text style={{ color: colors.mutedForeground, fontSize: fontSize.sm }}>{ONBOARDING_MESSAGES.dependentsIntro}</Text>
@@ -23,8 +34,13 @@ export default function DependentsStep({ value, onChange, disabled }: Dependents
             testID={ONBOARDING_TEST_IDS.decrease}
           />
           <Text
-            accessibilityElementsHidden
-            importantForAccessibility="no"
+            accessibilityActions={DEPENDENTS_ACTIONS}
+            accessibilityLabel={ONBOARDING_MESSAGES.dependentsQuestion}
+            accessibilityRole="adjustable"
+            accessibilityState={{ disabled }}
+            accessibilityValue={{ text: dependentsLabel(value) }}
+            accessible
+            onAccessibilityAction={({ nativeEvent }) => adjust(nativeEvent.actionName)}
             style={{ minWidth: spacing.xxl, textAlign: "center", color: colors.foreground, fontSize: ONBOARDING_DEPENDENTS_FONT_SIZE, fontWeight: "600", fontVariant: ["tabular-nums"] }}
             testID={ONBOARDING_TEST_IDS.dependentsCount}
           >

@@ -13,6 +13,8 @@ const sent: InternalAxiosRequestConfig[] = [];
 let completeStatus = 200;
 /** Reads answer with this, so a test can tell the finished profile came from the write and not a refetch. */
 let readAnswer: unknown = UNFINISHED;
+let openWorkspace = "w1";
+let completeAnswer: unknown = FINISHED;
 
 function makeStore() {
   return configureStore({
@@ -29,7 +31,7 @@ beforeAll(() => {
   configurePlatform({
     baseURL: "/api",
     tokenStore: { get: () => "token", set: () => {}, clear: () => {} },
-    orgStore: { get: () => "w1" },
+    orgStore: { get: () => openWorkspace },
     isOnLogin: () => false,
   });
   const adapter: AxiosAdapter = (config) => {
@@ -39,7 +41,7 @@ beforeAll(() => {
         const response = { data: { detail: "nope" }, status: completeStatus, statusText: "", headers: {}, config };
         return Promise.reject(Object.assign(new Error(String(completeStatus)), { config, response, isAxiosError: true }));
       }
-      return Promise.resolve({ data: FINISHED, status: 200, statusText: "", headers: {}, config });
+      return Promise.resolve({ data: completeAnswer, status: 200, statusText: "", headers: {}, config });
     }
     return Promise.resolve({ data: readAnswer, status: 200, statusText: "", headers: {}, config });
   };
@@ -50,6 +52,8 @@ beforeEach(() => {
   sent.length = 0;
   completeStatus = 200;
   readAnswer = UNFINISHED;
+  openWorkspace = "w1";
+  completeAnswer = FINISHED;
 });
 
 describe("taxProfileApi", () => {
@@ -72,6 +76,31 @@ describe("taxProfileApi", () => {
     expect(posted?.method).toBe("post");
     expect(JSON.parse(posted?.data as string)).toEqual(ANSWERS);
     expect(taxProfileApi.endpoints.getTaxProfile.select()(store.getState()).data).toEqual(FINISHED);
+  });
+
+  it("doesn't write another workspace's finished profile into the cache", async () => {
+    completeAnswer = { ...FINISHED, organization_id: "w2" };
+    const store = makeStore();
+    store.dispatch(taxProfileApi.endpoints.getTaxProfile.initiate());
+    await tick();
+    readAnswer = new Promise(() => undefined);
+    await store.dispatch(taxProfileApi.endpoints.completeOnboarding.initiate(ANSWERS));
+    await tick();
+
+    expect(taxProfileApi.endpoints.getTaxProfile.select()(store.getState()).data).toEqual(UNFINISHED);
+  });
+
+  it("doesn't write the finished profile when the workspace was switched while it saved", async () => {
+    const store = makeStore();
+    store.dispatch(taxProfileApi.endpoints.getTaxProfile.initiate());
+    await tick();
+    readAnswer = new Promise(() => undefined);
+    const saving = store.dispatch(taxProfileApi.endpoints.completeOnboarding.initiate(ANSWERS));
+    openWorkspace = "w2";
+    await saving;
+    await tick();
+
+    expect(taxProfileApi.endpoints.getTaxProfile.select()(store.getState()).data).toEqual(UNFINISHED);
   });
 
   it("keeps the unfinished profile when finishing fails", async () => {

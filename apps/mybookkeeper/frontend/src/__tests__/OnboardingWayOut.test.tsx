@@ -1,20 +1,14 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router-dom";
 import type { OrgWithRole } from "@mybookkeeper/api-client/types/organization/OrgWithRole";
 import OnboardingWayOut from "@/app/features/onboarding/OnboardingWayOut";
 import { ONBOARDING_WAY_OUT_TEST_IDS as TEST_IDS } from "@/shared/lib/onboarding-way-out";
 
 const mockDispatch = vi.fn();
-const mockNavigate = vi.fn();
 const mockLogout = vi.fn();
 
 vi.mock("react-redux", () => ({ useDispatch: () => mockDispatch }));
-vi.mock("react-router-dom", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("react-router-dom")>()),
-  useNavigate: () => mockNavigate,
-}));
 vi.mock("@mybookkeeper/api-client/store/organizationsApi", () => ({ useListOrganizationsQuery: vi.fn() }));
 vi.mock("@/shared/hooks/useCurrentOrg", () => ({ useActiveOrgId: () => "org-1" }));
 vi.mock("@/shared/store/organizationSlice", () => ({
@@ -38,7 +32,7 @@ function withOrganizations(organizations: OrgWithRole[]) {
 }
 
 function renderWayOut(disabled = false) {
-  return render(<MemoryRouter><OnboardingWayOut disabled={disabled} /></MemoryRouter>);
+  return render(<OnboardingWayOut disabled={disabled} />);
 }
 
 describe("the way out of the tax questions", () => {
@@ -58,7 +52,7 @@ describe("the way out of the tax questions", () => {
     expect(screen.queryByTestId(TEST_IDS.switchWorkspace)).not.toBeInTheDocument();
   });
 
-  it("switches to another workspace and goes to the app, which decides whether to ask again", async () => {
+  it("switches to another workspace and says so; the route guard decides whether to ask again", async () => {
     withOrganizations([org("org-1", "Mine", "owner"), org("org-2", "Theirs", "viewer")]);
     const user = userEvent.setup();
     renderWayOut();
@@ -67,7 +61,6 @@ describe("the way out of the tax questions", () => {
 
     expect(mockDispatch).toHaveBeenCalledWith({ type: "switchOrg", payload: "org-2" });
     expect(showSuccess).toHaveBeenCalledWith("You're now in Theirs.");
-    expect(mockNavigate).toHaveBeenCalledWith("/", { replace: true });
   });
 
   it("does nothing when the open workspace is picked", async () => {
@@ -78,7 +71,7 @@ describe("the way out of the tax questions", () => {
     await user.click(await screen.findByRole("menuitem", { name: /Mine/ }));
 
     expect(mockDispatch).not.toHaveBeenCalled();
-    expect(mockNavigate).not.toHaveBeenCalled();
+    expect(showSuccess).not.toHaveBeenCalled();
   });
 
   it("can't be used while the answers save", () => {

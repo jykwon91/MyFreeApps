@@ -7,21 +7,26 @@ import { useCompleteOnboardingMutation } from "@mybookkeeper/api-client/store/ta
 import type { OnboardingData } from "@mybookkeeper/api-client/types/tax-profile/OnboardingData";
 import { onboardingCanProceed } from "@mybookkeeper/api-client/utils/onboardingCanProceed";
 import { onboardingRequest } from "@mybookkeeper/api-client/utils/onboardingRequest";
+import { onboardingStepTitle } from "@mybookkeeper/api-client/utils/onboardingStepTitle";
+import { isNoResponse } from "@platform/core/utils/isNoResponse";
 import { type KeyboardAwareScrollRef, LoadingButton, PinnedBar, ScrollWithPinnedBar, useMotion, useTheme, useToast } from "@platform/mobile";
 import { useCallback, useRef, useState } from "react";
-import { Text, View } from "react-native";
+import { AccessibilityInfo, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ONBOARDING_TEST_IDS } from "../../constants/onboarding";
-import type { OnboardingScreenProps } from "../../types/OnboardingScreenProps";
 import DependentsStep from "./DependentsStep";
 import FilingStatusStep from "./FilingStatusStep";
 import OnboardingStepIndicator from "./OnboardingStepIndicator";
 import OnboardingWayOut from "./OnboardingWayOut";
+import OnboardingWorkspaceName from "./OnboardingWorkspaceName";
 import TaxSituationStep from "./TaxSituationStep";
 import { useStepBackHandler } from "./useStepBackHandler";
 
-/** The website's first-time tax questions, one step at a time: what applies, filing status, dependents. */
-export default function OnboardingScreen({ onFinished, showWayOut = false }: OnboardingScreenProps) {
+/**
+ * The website's first-time tax questions, one step at a time: what applies, filing status, dependents. Shown by
+ * OnboardingGate in place of the app, so it carries its own way out; saving lets the gate open the app.
+ */
+export default function OnboardingScreen() {
   const { colors, spacing, fontSize } = useTheme();
   const { top } = useSafeAreaInsets();
   const { isAnimated } = useMotion();
@@ -36,6 +41,8 @@ export default function OnboardingScreen({ onFinished, showWayOut = false }: Onb
     (next: number) => {
       setStep(next);
       scroller.current?.scrollTo({ y: 0, animated: isAnimated });
+      // Focus stays on the button pressed, so a screen reader wouldn't otherwise hear that the step changed.
+      AccessibilityInfo.announceForAccessibility(onboardingStepTitle(next));
     },
     [isAnimated],
   );
@@ -52,9 +59,8 @@ export default function OnboardingScreen({ onFinished, showWayOut = false }: Onb
     try {
       await completeOnboarding(request).unwrap();
       showToast(ONBOARDING_MESSAGES.success);
-      onFinished?.();
-    } catch {
-      showToast(ONBOARDING_MESSAGES.failure, "error");
+    } catch (error) {
+      showToast(isNoResponse(error) ? ONBOARDING_MESSAGES.offline : ONBOARDING_MESSAGES.failure, "error");
     }
   }
 
@@ -98,6 +104,7 @@ export default function OnboardingScreen({ onFinished, showWayOut = false }: Onb
           <Text accessibilityRole="header" style={{ color: colors.foreground, fontSize: fontSize.xl, fontWeight: "700" }}>
             {ONBOARDING_MESSAGES.title}
           </Text>
+          <OnboardingWorkspaceName />
           <Text style={{ color: colors.mutedForeground, fontSize: fontSize.sm }}>{ONBOARDING_MESSAGES.intro}</Text>
         </View>
         <OnboardingStepIndicator step={step} />
@@ -110,7 +117,7 @@ export default function OnboardingScreen({ onFinished, showWayOut = false }: Onb
         {step === 2 ? (
           <DependentsStep disabled={isLoading} onChange={(dependents_count) => setData((prev) => ({ ...prev, dependents_count }))} value={data.dependents_count} />
         ) : null}
-        {showWayOut ? <OnboardingWayOut disabled={isLoading} /> : null}
+        <OnboardingWayOut disabled={isLoading} />
       </ScrollWithPinnedBar>
     </View>
   );

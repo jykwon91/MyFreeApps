@@ -1,4 +1,6 @@
+import { getPlatform } from "@platform/core/platform/configurePlatform";
 import { baseApi } from "@platform/core/store/baseApi";
+import { patchCacheAfterSuccess } from "@platform/core/store/patchCacheAfterSuccess";
 import type { CompleteOnboardingArgs } from "../types/tax-profile/CompleteOnboardingArgs";
 import type { TaxProfile } from "../types/tax-profile/TaxProfile";
 
@@ -12,14 +14,13 @@ export const taxProfileApi = baseApi.enhanceEndpoints({ addTagTypes: ["TaxProfil
     completeOnboarding: build.mutation<TaxProfile, CompleteOnboardingArgs>({
       query: (data) => ({ url: "/tax-profile/complete-onboarding", method: "POST", data }),
       // The answer is the finished profile, so whatever sends people to onboarding lets them go at once,
-      // rather than after the refetch the tag starts.
+      // rather than after the refetch the tag starts. Only while that workspace is still the open one: the
+      // cache isn't keyed by workspace. A failure writes nothing; the caller reports it.
       async onQueryStarted(_data, { dispatch, queryFulfilled }) {
-        try {
-          const { data } = await queryFulfilled;
+        await patchCacheAfterSuccess(queryFulfilled, (data) => {
+          if (data.organization_id !== getPlatform().orgStore.get()) return;
           dispatch(taxProfileApi.util.upsertQueryData("getTaxProfile", undefined, data));
-        } catch {
-          // The caller reports the failure, and the cache still holds the unfinished profile.
-        }
+        });
       },
       invalidatesTags: ["TaxProfile"],
     }),

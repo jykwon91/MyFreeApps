@@ -1,14 +1,17 @@
 import { ONBOARDING_MESSAGES } from "@mybookkeeper/api-client/constants/onboarding";
 import { ORGANIZATION_HEADER } from "@platform/core/constants/organizationHeader";
 import api from "@platform/core/lib/api";
-import { SessionContext } from "@platform/mobile/src/auth/SessionContext";
-import type { MobileSession } from "@platform/mobile/src/types/MobileSession";
+import { resetFakeFiles } from "@platform/mobile/test-support/fakeFileSystem";
+import { File, Paths } from "expo-file-system";
 import { fireEvent, screen, waitFor } from "@testing-library/react-native";
 import { Text } from "react-native";
-import { ONBOARDING_TEST_IDS } from "../src/constants/onboarding";
+import { ONBOARDED_WORKSPACES_FILE, ONBOARDING_TEST_IDS } from "../src/constants/onboarding";
 import { WORKSPACE_MESSAGES } from "../src/constants/workspace";
 import OnboardingGate from "../src/features/onboarding/OnboardingGate";
 import WorkspaceGate from "../src/features/workspace/WorkspaceGate";
+import { session } from "../src/lib/session";
+import { isOnboardingRemembered } from "../src/features/onboarding/onboardedWorkspaces";
+import { withFakeSession } from "../test-support/fakeSession";
 import { serveOnboarding, type OnboardingServer, type OnboardingServerOptions } from "../test-support/onboardingServer";
 import { queriesSettled } from "../test-support/queriesSettled";
 import { renderScreen, resetSignedInStore } from "../test-support/renderScreen";
@@ -20,29 +23,39 @@ jest.mock("react-native-safe-area-context", () => ({ useSafeAreaInsets: () => ({
 
 const originalAdapter = api.defaults.adapter;
 const signOut = jest.fn();
-const SIGNED_IN = { status: "signedIn" };
-const fakeSession = { signOut, getState: () => SIGNED_IN, subscribe: () => () => {} } as unknown as MobileSession;
+const appRendered = jest.fn();
+const EMAIL = "me@example.com";
 
 beforeEach(() => {
+  resetFakeFiles([]);
   resetSignedInStore();
+  jest.spyOn(session, "getState").mockReturnValue({ status: "signedIn", email: EMAIL } as never);
   signOut.mockReset().mockResolvedValue({ serverReached: true });
   mockNavigate.mockReset();
 });
 
 afterEach(() => {
   api.defaults.adapter = originalAdapter;
+  jest.restoreAllMocks();
 });
+
+/** Stands in for the app's screens, and notes every time it's drawn. */
+function TheApp() {
+  appRendered();
+  return <Text>The app</Text>;
+}
 
 async function open(options: OnboardingServerOptions) {
   const server = serveOnboarding(options);
   await renderScreen(
-    <SessionContext.Provider value={fakeSession}>
+    withFakeSession(
       <WorkspaceGate>
         <OnboardingGate>
-          <Text>The app</Text>
+          <TheApp />
         </OnboardingGate>
-      </WorkspaceGate>
-    </SessionContext.Provider>,
+      </WorkspaceGate>,
+      signOut,
+    ),
   );
   return server;
 }
@@ -72,9 +85,50 @@ describe("who gets the first-time tax questions after signing in", () => {
     expect(screen.queryByTestId(ONBOARDING_TEST_IDS.screen)).toBeNull();
   });
 
-  it("doesn't hold the app up while the profile loads", async () => {
+  it("shows an owner a skeleton, never the app, while the profile loads, then the questions", async () => {
+    appRendered.mockClear();
+    await open({ role: "owner" });
+    expect(await screen.findByTestId(ONBOARDING_TEST_IDS.screen)).toBeOnTheScreen();
+    expect(appRendered).not.toHaveBeenCalled();
+  });
+
+  it("keeps the skeleton up for as long as the profile takes", async () => {
     await open({ role: "owner", profileReply: "never" });
+    expect(await screen.findByTestId(ONBOARDING_TEST_IDS.skeleton)).toBeOnTheScreen();
+    expect(screen.queryByText("The app")).toBeNull();
+  });
+
+  it("doesn't hold a viewer up, since they're never asked", async () => {
+    await open({ role: "viewer", profileReply: "never" });
     expect(await screen.findByText("The app")).toBeOnTheScreen();
+    expect(screen.queryByTestId(ONBOARDING_TEST_IDS.skeleton)).toBeNull();
+  });
+
+  it("remembers on this phone that a workspace is answered", async () => {
+    await open({ role: "owner", completed: true });
+    await screen.findByText("The app");
+    await waitFor(() => expect(isOnboardingRemembered("w1")).toBe(true));
+  });
+
+  it("opens a workspace remembered as answered at once, without reading the profile", async () => {
+    new File(Paths.document, ONBOARDED_WORKSPACES_FILE).write(JSON.stringify({ owner: EMAIL, workspaceIds: ["w1"] }));
+    const server = await open({ role: "owner", completed: false, profileReply: "never" });
+    expect(await screen.findByText("The app")).toBeOnTheScreen();
+    expect(screen.queryByTestId(ONBOARDING_TEST_IDS.skeleton)).toBeNull();
+    await queriesSettled();
+    expect(profileReads(server)).toHaveLength(0);
+  });
+
+  it("doesn't remember a workspace that's still unanswered", async () => {
+    await open({ role: "owner" });
+    await screen.findByTestId(ONBOARDING_TEST_IDS.screen);
+    expect(isOnboardingRemembered("w1")).toBe(false);
+  });
+
+  it("doesn't take another person's remembered workspaces", async () => {
+    new File(Paths.document, ONBOARDED_WORKSPACES_FILE).write(JSON.stringify({ owner: "someone@else.com", workspaceIds: ["w1"] }));
+    await open({ role: "owner", profileReply: "never" });
+    expect(await screen.findByTestId(ONBOARDING_TEST_IDS.skeleton)).toBeOnTheScreen();
   });
 
   it.each([
@@ -146,16 +200,19 @@ describe("the way out of the first-time tax questions", () => {
     expect(mockNavigate).not.toHaveBeenCalled();
   });
 
-  it("asks again in another unanswered workspace, starting over", async () => {
+  it("asks again in another unanswered workspace, starting over, with a skeleton and never the app between", async () => {
     const server = await open({ role: "owner", others: [{ id: "w2", name: "Also new", role: "admin", completed: false }] });
     await fireEvent.press(await screen.findByRole("checkbox", { name: "Rental Properties" }));
+    expect(screen.getByTestId(ONBOARDING_TEST_IDS.workspaceName)).toHaveTextContent("For Mine");
+    appRendered.mockClear();
     await fireEvent.press(screen.getByTestId(ONBOARDING_TEST_IDS.switchWorkspace));
     await fireEvent.press(screen.getByRole("radio", { name: "Also new, Admin" }));
 
-    await waitFor(() => expect(profileReads(server).some((request) => request.headers?.[ORGANIZATION_HEADER] === "w2")).toBe(true));
-    await queriesSettled();
-    expect(screen.getByTestId(ONBOARDING_TEST_IDS.screen)).toBeOnTheScreen();
+    expect(screen.getByTestId(ONBOARDING_TEST_IDS.skeleton)).toBeOnTheScreen();
+    expect(await screen.findByTestId(ONBOARDING_TEST_IDS.screen)).toBeOnTheScreen();
+    expect(appRendered).not.toHaveBeenCalled();
+    expect(profileReads(server).some((request) => request.headers?.[ORGANIZATION_HEADER] === "w2")).toBe(true);
+    expect(screen.getByTestId(ONBOARDING_TEST_IDS.workspaceName)).toHaveTextContent("For Also new");
     expect(screen.getByRole("checkbox", { name: "Rental Properties" })).not.toBeChecked();
-    expect(screen.queryByText("The app")).toBeNull();
   });
 });

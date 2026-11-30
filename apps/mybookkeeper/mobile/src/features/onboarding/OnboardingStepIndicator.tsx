@@ -1,4 +1,5 @@
-import { ONBOARDING_MESSAGES, ONBOARDING_STEP_LABELS, ONBOARDING_TOTAL_STEPS } from "@mybookkeeper/api-client/constants/onboarding";
+import { ONBOARDING_STEP_LABELS } from "@mybookkeeper/api-client/constants/onboarding";
+import { onboardingStepTitle } from "@mybookkeeper/api-client/utils/onboardingStepTitle";
 import { useTheme } from "@platform/mobile";
 import { Text, View } from "react-native";
 import { ONBOARDING_STEP_BAR_HEIGHT, ONBOARDING_TEST_IDS } from "../../constants/onboarding";
@@ -18,7 +19,7 @@ export default function OnboardingStepIndicator({ step }: OnboardingStepIndicato
         ))}
       </View>
       <Text style={{ color: colors.mutedForeground, fontSize: fontSize.xs }} testID={ONBOARDING_TEST_IDS.stepCounter}>
-        {`${ONBOARDING_MESSAGES.stepCounter(step + 1, ONBOARDING_TOTAL_STEPS)} · ${ONBOARDING_STEP_LABELS[step]}`}
+        {onboardingStepTitle(step)}
       </Text>
     </View>
   );

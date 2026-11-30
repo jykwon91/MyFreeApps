@@ -22,12 +22,9 @@ const REACHABLE = new Set(
 // Sign-in, and the sign-up and reset screens it opens, are before the app.
 const SIGNED_OUT_SCREENS = new Set(["sign-in", "register", "forgot-password"]);
 
-// Shown by a gate to whoever has to see it, never opened from a menu.
-const GATED_SCREENS = new Set(["(app)/onboarding"]);
-
 // A route with a parameter is opened from its list.
 const entries = Object.entries(SCREEN_MAP.routes).flatMap(([route, { screen }]) =>
-  screen && !route.includes(":") && !SIGNED_OUT_SCREENS.has(screen) && !GATED_SCREENS.has(screen) ? [[route, screen] as const] : [],
+  screen && !route.includes(":") && !SIGNED_OUT_SCREENS.has(screen) ? [[route, screen] as const] : [],
 );
 
 describe("screen-map.yaml against the All screen", () => {

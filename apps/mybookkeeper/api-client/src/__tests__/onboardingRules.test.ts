@@ -3,11 +3,13 @@ import { INITIAL_ONBOARDING_DATA, ONBOARDING_FILING_STATUS_OPTIONS } from "../co
 import { FILING_STATUSES } from "../constants/taxFilingStatuses";
 import type { OrgRole } from "../types/organization/OrgRole";
 import type { TaxProfile } from "../types/tax-profile/TaxProfile";
+import { awaitingOnboardingCheck } from "../utils/awaitingOnboardingCheck";
 import { canCompleteOnboarding } from "../utils/canCompleteOnboarding";
 import { dependentsLabel } from "../utils/dependentsLabel";
 import { needsOnboarding } from "../utils/needsOnboarding";
 import { onboardingCanProceed } from "../utils/onboardingCanProceed";
 import { onboardingRequest } from "../utils/onboardingRequest";
+import { onboardingStepTitle } from "../utils/onboardingStepTitle";
 import { toggleTaxSituation } from "../utils/toggleTaxSituation";
 
 function profile(onboarding_completed: boolean): TaxProfile {
@@ -90,5 +92,33 @@ describe("ONBOARDING_FILING_STATUS_OPTIONS", () => {
       FILING_STATUSES.map(({ value, label }) => ({ value, label })),
     );
     expect(ONBOARDING_FILING_STATUS_OPTIONS.every((option) => option.description.length > 0)).toBe(true);
+  });
+});
+
+describe("awaitingOnboardingCheck", () => {
+  const unfinished: TaxProfile = { id: "p1", organization_id: "w1", tax_situations: [], dependents_count: 0, onboarding_completed: false };
+
+  it.each(["owner", "admin"] as const)("waits for an %s's profile while it loads", (role) => {
+    expect(awaitingOnboardingCheck(undefined, role, false)).toBe(true);
+  });
+
+  it.each(["user", "viewer", null] as const)("never waits for %s, who isn't sent to the questions", (role) => {
+    expect(awaitingOnboardingCheck(undefined, role, false)).toBe(false);
+  });
+
+  it("stops waiting once the profile is in", () => {
+    expect(awaitingOnboardingCheck(unfinished, "owner", false)).toBe(false);
+  });
+
+  it("stops waiting when the profile can't be read, letting the app in", () => {
+    expect(awaitingOnboardingCheck(undefined, "owner", true)).toBe(false);
+  });
+});
+
+describe("onboardingStepTitle", () => {
+  it("names the step by number and name", () => {
+    expect(onboardingStepTitle(0)).toBe("Step 1 of 3 · Your situation");
+    expect(onboardingStepTitle(1)).toBe("Step 2 of 3 · Filing status");
+    expect(onboardingStepTitle(2)).toBe("Step 3 of 3 · Dependents");
   });
 });

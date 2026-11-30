@@ -1,9 +1,10 @@
 import { ONBOARDING_MESSAGES } from "@mybookkeeper/api-client/constants/onboarding";
 import api from "@platform/core/lib/api";
-import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
-import { BackHandler } from "react-native";
+import { act, fireEvent, screen } from "@testing-library/react-native";
+import { AccessibilityInfo, BackHandler } from "react-native";
 import { ONBOARDING_TEST_IDS } from "../src/constants/onboarding";
 import OnboardingScreen from "../src/features/onboarding/OnboardingScreen";
+import { withFakeSession } from "../test-support/fakeSession";
 import { serveOnboarding } from "../test-support/onboardingServer";
 import { renderScreen, resetSignedInStore } from "../test-support/renderScreen";
 
@@ -24,8 +25,8 @@ const next = () => screen.getByTestId(ONBOARDING_TEST_IDS.next);
 const sent = (index = 0) => JSON.parse(String(serverPosts()[index].data));
 let serverPosts: () => { data?: unknown }[] = () => [];
 
-async function show(onFinished?: () => void) {
-  await renderScreen(<OnboardingScreen onFinished={onFinished} />);
+async function show() {
+  await renderScreen(withFakeSession(<OnboardingScreen />));
 }
 
 async function answerAll() {
@@ -132,15 +133,60 @@ describe("the first-time tax questions", () => {
     expect(screen.getByText("19 dependents")).toBeOnTheScreen();
   });
 
-  it("sends the answers, says so and calls onFinished", async () => {
-    const onFinished = jest.fn();
-    await show(onFinished);
+  it("sends the answers and says so", async () => {
+    await show();
     await answerAll();
     await fireEvent.press(next());
-    await waitFor(() => expect(onFinished).toHaveBeenCalled());
+    expect(await screen.findByText(ONBOARDING_MESSAGES.success)).toBeOnTheScreen();
     expect(serverPosts()).toHaveLength(1);
     expect(sent()).toEqual({ tax_situations: ["rental_property", "investment"], filing_status: "head_of_household", dependents_count: 2 });
-    expect(await screen.findByText(ONBOARDING_MESSAGES.success)).toBeOnTheScreen();
+  });
+
+  it("tells a screen reader which step it's on after Next and Back, not on opening", async () => {
+    const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibility");
+    announce.mockClear();
+    await show();
+    expect(announce).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByRole("checkbox", { name: "Investments" }));
+    await fireEvent.press(next());
+    expect(announce).toHaveBeenLastCalledWith("Step 2 of 3 · Filing status");
+    await fireEvent.press(screen.getByTestId(ONBOARDING_TEST_IDS.back));
+    expect(announce).toHaveBeenLastCalledWith("Step 1 of 3 · Your situation");
+  });
+
+  it("groups the tax situations under one name", async () => {
+    await show();
+    expect(screen.getByTestId(ONBOARDING_TEST_IDS.situationGroup)).toHaveProp("accessibilityLabel", ONBOARDING_MESSAGES.situationGroup);
+  });
+
+  it("lets a screen reader swipe the dependents count up and down, within 0 to 20", async () => {
+    await show();
+    await fireEvent.press(screen.getByRole("checkbox", { name: "Investments" }));
+    await fireEvent.press(next());
+    await fireEvent.press(screen.getByRole("radio", { name: "Single" }));
+    await fireEvent.press(next());
+    const count = screen.getByRole("adjustable", { name: ONBOARDING_MESSAGES.dependentsQuestion });
+    expect(count).toHaveAccessibilityValue({ text: "No dependents" });
+    await fireEvent(count, "accessibilityAction", { nativeEvent: { actionName: "decrement" } });
+    expect(count).toHaveAccessibilityValue({ text: "No dependents" });
+    await fireEvent(count, "accessibilityAction", { nativeEvent: { actionName: "increment" } });
+    await fireEvent(count, "accessibilityAction", { nativeEvent: { actionName: "increment" } });
+    expect(screen.getByRole("adjustable", { name: ONBOARDING_MESSAGES.dependentsQuestion })).toHaveAccessibilityValue({ text: "2 dependents" });
+    await fireEvent(count, "accessibilityAction", { nativeEvent: { actionName: "decrement" } });
+    expect(screen.getByText("1 dependent")).toBeOnTheScreen();
+  });
+
+  it("names the workspace only when there's more than one", async () => {
+    await show();
+    expect(screen.queryByTestId(ONBOARDING_TEST_IDS.workspaceName)).toBeNull();
+  });
+});
+
+describe("which workspace the questions are for", () => {
+  it("names it when there's another the answers could be for", async () => {
+    serveOnboarding({ others: [{ id: "w2", name: "Lake House", role: "owner", completed: true }] });
+    await show();
+    expect(await screen.findByTestId(ONBOARDING_TEST_IDS.workspaceName)).toHaveTextContent("For Mine");
   });
 });
 
@@ -158,24 +204,22 @@ describe("finishing the tax questions", () => {
   });
 
   it.each([
-    ["a server error", { status: 500 }],
-    ["a refusal", { status: 403 }],
-    ["no connection", "offline" as const],
-  ])("on %s, says so and lets them try again", async (_case, reply) => {
-    const onFinished = jest.fn();
+    ["a server error", { status: 500 }, ONBOARDING_MESSAGES.failure],
+    ["a refusal", { status: 403 }, ONBOARDING_MESSAGES.failure],
+    ["no connection", "offline" as const, ONBOARDING_MESSAGES.offline],
+  ])("on %s, says so, keeps the answers and lets them try again", async (_case, reply, message) => {
     const server = serveOnboarding({ completeReply: reply });
     serverPosts = () => server.posts;
-    await show(onFinished);
+    await show();
     await answerAll();
     await fireEvent.press(next());
-    expect(await screen.findByText(ONBOARDING_MESSAGES.failure)).toBeOnTheScreen();
-    expect(onFinished).not.toHaveBeenCalled();
+    expect(await screen.findByText(message)).toBeOnTheScreen();
     expect(next()).toBeEnabled();
     expect(screen.getByText("2 dependents")).toBeOnTheScreen();
 
     server.setCompleteReply({ status: 200 });
     await fireEvent.press(next());
-    await waitFor(() => expect(onFinished).toHaveBeenCalled());
+    expect(await screen.findByText(ONBOARDING_MESSAGES.success)).toBeOnTheScreen();
     expect(server.posts).toHaveLength(2);
   });
 });

@@ -7,6 +7,8 @@ import TaxSituationStep from "@/app/features/onboarding/TaxSituationStep";
 import FilingStatusStep from "@/app/features/onboarding/FilingStatusStep";
 import DependentsStep from "@/app/features/onboarding/DependentsStep";
 import OnboardingWayOut from "@/app/features/onboarding/OnboardingWayOut";
+import OnboardingWorkspaceName from "@/app/features/onboarding/OnboardingWorkspaceName";
+import { isNoResponse } from "@platform/core/utils/isNoResponse";
 import {
   INITIAL_ONBOARDING_DATA,
   ONBOARDING_MESSAGES,
@@ -37,8 +39,8 @@ export default function Onboarding() {
       await completeOnboarding(request).unwrap();
       showSuccess(ONBOARDING_MESSAGES.success);
       navigate("/");
-    } catch {
-      showError(ONBOARDING_MESSAGES.failure);
+    } catch (error) {
+      showError(isNoResponse(error) ? ONBOARDING_MESSAGES.offline : ONBOARDING_MESSAGES.failure);
     }
   }
 
@@ -51,6 +53,7 @@ export default function Onboarding() {
       <div className="bg-card border rounded-lg shadow-sm w-full max-w-lg">
         <div className="p-6 pb-0">
           <h1 className="text-2xl font-semibold mb-1">{ONBOARDING_MESSAGES.title}</h1>
+          <OnboardingWorkspaceName />
           <p className="text-sm text-muted-foreground mb-6">{ONBOARDING_MESSAGES.intro}</p>
 
           <div className="flex items-center gap-2 mb-6">
@@ -96,7 +99,8 @@ export default function Onboarding() {
             ))}
           </div>
 
-          <p className="text-xs text-muted-foreground mb-4">
+          {/* Focus stays on Next or Back, so the new step is announced from here. */}
+          <p className="text-xs text-muted-foreground mb-4" aria-live="polite">
             {ONBOARDING_MESSAGES.stepCounter(step + 1, TOTAL_STEPS)}
           </p>
         </div>

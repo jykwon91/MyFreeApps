@@ -14,8 +14,12 @@ vi.mock("@mybookkeeper/api-client/store/organizationsApi", () => ({
   useListOrganizationsQuery: vi.fn(),
 }));
 
+// Answered unless a test says otherwise, so the pages open.
 vi.mock("@mybookkeeper/api-client/store/taxProfileApi", () => ({
-  useGetTaxProfileQuery: vi.fn().mockReturnValue({ data: undefined, isLoading: false }),
+  useGetTaxProfileQuery: vi.fn().mockReturnValue({
+    data: { id: "p1", organization_id: "org-1", tax_situations: [], dependents_count: 0, onboarding_completed: true },
+    isLoading: false,
+  }),
 }));
 
 vi.mock("@/app/features/organizations/CreateOrgPrompt", () => ({
@@ -277,6 +281,31 @@ describe("RequireOrg", () => {
 
     it("lets an owner in once they're answered", () => {
       renderAs("owner", true);
+      expect(screen.getByTestId("protected-content")).toBeInTheDocument();
+    });
+
+    function renderWhileProfile(role: OrgRole, profile: { data?: unknown; error?: unknown }) {
+      vi.mocked(useGetTaxProfileQuery).mockReturnValue({ ...profile, isLoading: profile.data === undefined && profile.error === undefined } as unknown as ReturnType<typeof useGetTaxProfileQuery>);
+      renderWithProviders(
+        { data: [{ id: "org-1", name: "Test Org", org_role: role, is_demo: false }], isLoading: false, isError: false, error: undefined, refetch: vi.fn() },
+        { activeOrgId: "org-1" },
+      );
+    }
+
+    it.each<OrgRole>(["owner", "admin"])("shows a %s the skeleton, not the pages, while the profile loads", (role) => {
+      renderWhileProfile(role, {});
+      expect(screen.getByRole("status")).toHaveTextContent("Loading your workspace…");
+      expect(screen.queryByTestId("protected-content")).not.toBeInTheDocument();
+      expect(screen.queryByTestId("onboarding-page")).not.toBeInTheDocument();
+    });
+
+    it.each<OrgRole>(["user", "viewer"])("doesn't hold a %s up, since they're never asked", (role) => {
+      renderWhileProfile(role, {});
+      expect(screen.getByTestId("protected-content")).toBeInTheDocument();
+    });
+
+    it("lets an owner in when the profile can't be read", () => {
+      renderWhileProfile("owner", { error: { status: 500 } });
       expect(screen.getByTestId("protected-content")).toBeInTheDocument();
     });
   });

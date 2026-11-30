@@ -78,4 +78,7 @@ export const ONBOARDING_MESSAGES = {
   finishing: "Setting up...",
   success: "You're all set! Let's get started.",
   failure: "Something went wrong. Want to try again?",
+  offline: "You're offline. I kept your answers — tap Finish setup again when you're back online.",
+  forWorkspace: (name: string) => `For ${name}`,
+  checking: "Getting your workspace ready",
 } as const;

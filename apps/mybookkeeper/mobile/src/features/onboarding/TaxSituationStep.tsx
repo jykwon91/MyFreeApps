@@ -11,17 +11,19 @@ export default function TaxSituationStep({ value, onChange, disabled }: TaxSitua
   return (
     <View style={{ gap: spacing.md }}>
       <Text style={{ color: colors.mutedForeground, fontSize: fontSize.sm }}>{ONBOARDING_MESSAGES.situationIntro}</Text>
-      {TAX_SITUATION_OPTIONS.map((option) => (
-        <OnboardingOptionTile
-          disabled={disabled}
-          isSelected={value.includes(option.value)}
-          key={option.value}
-          kind="checkbox"
-          onPress={() => onChange(toggleTaxSituation(value, option.value))}
-          option={option}
-          testID={ONBOARDING_TEST_IDS.situation(option.value)}
-        />
-      ))}
+      <View accessibilityLabel={ONBOARDING_MESSAGES.situationGroup} style={{ gap: spacing.md }} testID={ONBOARDING_TEST_IDS.situationGroup}>
+        {TAX_SITUATION_OPTIONS.map((option) => (
+          <OnboardingOptionTile
+            disabled={disabled}
+            isSelected={value.includes(option.value)}
+            key={option.value}
+            kind="checkbox"
+            onPress={() => onChange(toggleTaxSituation(value, option.value))}
+            option={option}
+            testID={ONBOARDING_TEST_IDS.situation(option.value)}
+          />
+        ))}
+      </View>
       {value.length === 0 ? (
         <Text style={{ color: colors.mutedForeground, fontSize: fontSize.xs }}>{ONBOARDING_MESSAGES.situationHint}</Text>
       ) : null}

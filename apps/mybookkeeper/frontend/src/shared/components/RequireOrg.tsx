@@ -4,6 +4,7 @@ import { Navigate } from "react-router-dom";
 import { LoadingButton, StandaloneMain } from "@platform/ui";
 import { useListOrganizationsQuery } from "@mybookkeeper/api-client/store/organizationsApi";
 import { useGetTaxProfileQuery } from "@mybookkeeper/api-client/store/taxProfileApi";
+import { awaitingOnboardingCheck } from "@mybookkeeper/api-client/utils/awaitingOnboardingCheck";
 import { canCompleteOnboarding } from "@mybookkeeper/api-client/utils/canCompleteOnboarding";
 import { needsOnboarding } from "@mybookkeeper/api-client/utils/needsOnboarding";
 import { setActiveOrg, setOrganizations } from "@/shared/store/organizationSlice";
@@ -30,7 +31,7 @@ export default function RequireOrg({ children }: RequireOrgProps) {
   const currentOrg = useCurrentOrg();
   const role = currentOrg?.org_role ?? null;
   // Only an owner or admin can finish the tax questions, so nobody else is sent to them.
-  const { data: taxProfile } = useGetTaxProfileQuery(undefined, {
+  const { data: taxProfile, error: taxProfileError } = useGetTaxProfileQuery(undefined, {
     skip: !canCompleteOnboarding(role),
   });
 
@@ -100,6 +101,12 @@ export default function RequireOrg({ children }: RequireOrgProps) {
 
   if (needsOnboarding(taxProfile, role)) {
     return <Navigate to="/onboarding" replace />;
+  }
+
+  // Until the profile says, so the app never opens only to be swapped for the questions. A profile
+  // that can't be read lets the app in.
+  if (awaitingOnboardingCheck(taxProfile, role, taxProfileError !== undefined)) {
+    return <RequireOrgSkeleton />;
   }
 
   return <>{children}</>;

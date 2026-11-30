@@ -9,6 +9,8 @@
  *   - A user or viewer, whom the server won't let answer them, opens the app instead,
  *     and the tax profile isn't even read for them.
  *   - Once answered, an owner opens the app.
+ *   - Typing /onboarding opens it only for whom RequireOrg would send there: a finished owner
+ *     or a viewer lands on / instead.
  *   - From the questions, which have no sidebar, they can sign out, or switch to another
  *     workspace: one that's answered opens the app.
  */
@@ -32,8 +34,8 @@ function profile(onboardingCompleted: boolean, organizationId: string = ORG_ID):
   };
 }
 
-/** Opens / as `role`; returns how many times the tax profile was read. */
-async function openAs(page: Page, role: OrgRole, onboardingCompleted: boolean): Promise<() => number> {
+/** Opens `path` (/ by default) as `role`; returns how many times the tax profile was read. */
+async function openAs(page: Page, role: OrgRole, onboardingCompleted: boolean, path = "/"): Promise<() => number> {
   let reads = 0;
   await plantAuth(page);
   await stubUnmatchedApi(page, { answer: "empty" });
@@ -42,7 +44,7 @@ async function openAs(page: Page, role: OrgRole, onboardingCompleted: boolean): 
     reads += 1;
     return route.fulfill(json(profile(onboardingCompleted)));
   });
-  await page.goto("/");
+  await page.goto(path);
   return () => reads;
 }
 
@@ -68,6 +70,27 @@ test.describe("Who is sent to the first-time tax questions", () => {
     await openAs(page, "owner", true);
     await expect(page.getByRole("navigation").first()).toBeVisible();
     await expect(page).not.toHaveURL(/\/onboarding/);
+  });
+});
+
+test.describe("Typing /onboarding", () => {
+  test("an owner of an answered workspace lands on the app, so the answers can't be overwritten", async ({ page }) => {
+    await openAs(page, "owner", true, "/onboarding");
+    await expect(page).not.toHaveURL(/\/onboarding/);
+    await expect(page.getByRole("navigation").first()).toBeVisible();
+  });
+
+  test("a viewer lands on the app, since the server won't take their answers", async ({ page }) => {
+    const reads = await openAs(page, "viewer", false, "/onboarding");
+    await expect(page).not.toHaveURL(/\/onboarding/);
+    await expect(page.getByRole("navigation").first()).toBeVisible();
+    expect(reads()).toBe(0);
+  });
+
+  test("an owner of an unanswered workspace gets the questions", async ({ page }) => {
+    await openAs(page, "owner", false, "/onboarding");
+    await expect(page).toHaveURL(/\/onboarding$/);
+    await expect(page.getByText("Step 1 of 3")).toBeVisible();
   });
 });
 

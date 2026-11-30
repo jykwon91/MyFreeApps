@@ -3125,6 +3125,12 @@
         "frontend/src/app/pages/Onboarding.tsx",
         "frontend/src/app/features/onboarding/",
         "frontend/src/shared/lib/onboarding-way-out.ts",
+        "frontend/src/shared/components/RequireOnboardingNeeded.tsx",
+        "frontend/src/shared/types/onboarding/",
+        "frontend/src/app/features/organizations/OrgMenuItems.tsx",
+        "frontend/src/shared/types/organization/org-menu-items-props.ts",
+        "api-client/src/utils/awaitingOnboardingCheck.ts",
+        "api-client/src/utils/onboardingStepTitle.ts",
         "api-client/src/store/taxProfileApi.ts",
         "api-client/src/types/tax-profile/",
         "api-client/src/constants/onboarding.ts",
@@ -3136,7 +3142,6 @@
         "api-client/src/utils/dependentsLabel.ts",
         "mobile/src/features/onboarding/",
         "mobile/src/constants/onboarding.ts",
-        "mobile/app/(app)/onboarding.tsx",
         "mobile/test-support/onboardingServer.ts"
       ],
       "backend_tests": [
@@ -3145,6 +3150,9 @@
       "frontend_tests": [
         "Onboarding.test.tsx",
         "OnboardingWayOut.test.tsx",
+        "RequireOnboardingNeeded.test.tsx",
+        "OrgMenuItems.test.tsx",
+        "OrgSwitcher.test.tsx",
         "RequireOrg.test.tsx"
       ],
       "e2e_specs": [
