@@ -19,8 +19,7 @@ def git(cwd: Path, *args: str) -> None:
     subprocess.run(["git", *args], cwd=cwd, check=True, capture_output=True)
 
 
-@pytest.fixture
-def main_checkout(tmp_path: Path) -> Path:
+def make_checkout(tmp_path: Path, with_workspace: bool = True) -> Path:
     """A clone of a bare origin with one workspace package, installed: node_modules links it, and holds a dependency."""
     origin = tmp_path / "origin.git"
     git(tmp_path, "init", "-q", "--bare", "-b", "main", str(origin))
@@ -30,6 +29,7 @@ def main_checkout(tmp_path: Path) -> Path:
     git(main, "config", "user.name", "Test")
     (main / "packages" / "shared").mkdir(parents=True)
     (main / "packages" / "shared" / "index.js").write_text("module.exports = 'main';\n")
+    (main / "packages" / "shared" / "package.json").write_text("{}")
     (main / "package.json").write_text(json.dumps({"workspaces": ["packages/shared"]}))
     (main / ".gitignore").write_text("node_modules\n")
     git(main, "add", "-A")
@@ -40,11 +40,20 @@ def main_checkout(tmp_path: Path) -> Path:
     (nm / "left-pad").mkdir(parents=True)
     (nm / "left-pad" / "index.js").write_text("module.exports = 'pad';\n")
     (nm / "@platform" / "other").mkdir(parents=True)
+    (nm / "@empty").mkdir()
     (nm / ".bin").mkdir()
-    (nm / "@platform" / "shared").symlink_to(Path("../../packages/shared"))
-    lock = {"packages": {"node_modules/@platform/shared": {"resolved": "packages/shared", "link": True}, "node_modules/left-pad": {}}}
-    (nm / ".package-lock.json").write_text(json.dumps(lock))
+    (main / "packages" / "shared" / "node_modules" / "dep").mkdir(parents=True)
+    lock: dict[str, dict[str, object]] = {"node_modules/left-pad": {}}
+    if with_workspace:
+        (nm / "@platform" / "shared").symlink_to(Path("../../packages/shared"))
+        lock["node_modules/@platform/shared"] = {"resolved": "packages/shared", "link": True}
+    (nm / ".package-lock.json").write_text(json.dumps({"packages": lock}))
     return main
+
+
+@pytest.fixture
+def main_checkout(tmp_path: Path) -> Path:
+    return make_checkout(tmp_path)
 
 
 def run(main: Path, tmp_path: Path, script: Path, *args: str) -> subprocess.CompletedProcess[str]:
@@ -82,3 +91,66 @@ def test_removing_the_worktree_leaves_the_main_checkouts_node_modules_alone(main
     assert (nm / "@platform" / "other").is_dir()
     assert (nm / "@platform" / "shared" / "index.js").read_text() == "module.exports = 'main';\n"
     assert (nm / ".package-lock.json").is_file()
+
+
+def test_a_repo_with_no_workspace_packages_still_gets_a_worktree(tmp_path: Path) -> None:
+    main = make_checkout(tmp_path, with_workspace=False)
+    out = run(main, tmp_path, NEW, "wt", "feature/wt")
+    assert out.returncode == 0, out.stderr
+    dest = Path(out.stdout.strip().splitlines()[-1])
+    assert (dest / "node_modules" / "left-pad").is_symlink()
+    assert (dest / "node_modules" / "@platform").is_symlink()
+
+
+def test_the_worktree_gets_a_real_root_node_modules_and_links_the_rest(main_checkout: Path, tmp_path: Path) -> None:
+    dest = Path(run(main_checkout, tmp_path, NEW, "wt", "feature/wt").stdout.strip().splitlines()[-1])
+    nm = dest / "node_modules"
+    assert nm.is_dir() and not nm.is_symlink()
+    assert (nm / "@platform").is_dir() and not (nm / "@platform").is_symlink()
+    assert not (nm / "@platform" / "*").exists()
+    assert (dest / "packages" / "shared" / "node_modules").resolve() == (main_checkout / "packages" / "shared" / "node_modules").resolve()
+
+
+def test_a_lockfile_link_outside_the_repo_stops_before_creating_the_worktree(main_checkout: Path, tmp_path: Path) -> None:
+    lock_file = main_checkout / "node_modules" / ".package-lock.json"
+    lock_file.write_text(json.dumps({"packages": {"node_modules/evil": {"resolved": "../elsewhere", "link": True}}}))
+    out = run(main_checkout, tmp_path, NEW, "wt", "feature/wt")
+    assert out.returncode != 0
+    assert "links outside the repo" in out.stderr
+    assert not (main_checkout.parent / "repo-worktrees" / "wt").exists()
+
+
+def test_remove_refuses_the_main_checkout(main_checkout: Path, tmp_path: Path) -> None:
+    out = run(main_checkout, tmp_path, REMOVE, str(main_checkout))
+    assert out.returncode != 0
+    assert "main checkout" in out.stderr
+    assert (main_checkout / "node_modules" / "left-pad" / "index.js").exists()
+
+
+def test_remove_refuses_a_folder_that_is_not_a_worktree(main_checkout: Path, tmp_path: Path) -> None:
+    stray = tmp_path / "stray"
+    (stray / "node_modules" / "pkg").mkdir(parents=True)
+    out = run(main_checkout, tmp_path, REMOVE, str(stray))
+    assert out.returncode != 0
+    assert (stray / "node_modules" / "pkg").is_dir()
+
+
+def test_remove_stops_at_a_real_folder_instead_of_emptying_it(main_checkout: Path, tmp_path: Path) -> None:
+    dest = Path(run(main_checkout, tmp_path, NEW, "wt", "feature/wt").stdout.strip().splitlines()[-1])
+    (dest / "node_modules" / "real-pkg").mkdir()
+    (dest / "node_modules" / "real-pkg" / "index.js").write_text("x")
+
+    out = run(main_checkout, tmp_path, REMOVE, "wt")
+    assert out.returncode != 0
+    assert (dest / "node_modules" / "real-pkg" / "index.js").exists()
+
+
+def test_remove_still_handles_an_old_worktree_whose_node_modules_is_one_link(main_checkout: Path, tmp_path: Path) -> None:
+    dest = main_checkout.parent / "repo-worktrees" / "old"
+    git(main_checkout, "worktree", "add", "-q", "-b", "feature/old", str(dest))
+    (dest / "node_modules").symlink_to(main_checkout / "node_modules")
+
+    out = run(main_checkout, tmp_path, REMOVE, "old")
+    assert out.returncode == 0, out.stderr
+    assert not dest.exists()
+    assert (main_checkout / "node_modules" / "left-pad" / "index.js").exists()

@@ -12,6 +12,8 @@ main="$(git rev-parse --path-format=absolute --git-common-dir)/.."
 main="$(cd "$main" && pwd)"
 if [ -d "$arg" ]; then dest="$(cd "$arg" && pwd)"; else dest="$(dirname "$main")/$(basename "$main")-worktrees/$arg"; fi
 [ -d "$dest" ] || { echo "no worktree at $dest" >&2; exit 1; }
+[ "$dest" != "$main" ] || { echo "$dest is the main checkout, not a worktree" >&2; exit 1; }
+git -C "$main" worktree list --porcelain | grep -qxF "worktree $dest" || { echo "$dest isn't one of this repo's worktrees" >&2; exit 1; }
 branch="$(git -C "$dest" branch --show-current)"
 
 unlink_nm() {
@@ -27,16 +29,19 @@ is_link() {
   [ -L "$1" ] || { [ -n "${WINDIR:-}" ] && [ -d "$1" ] && fsutil reparsepoint query "$(cygpath -w "$1")" >/dev/null 2>&1; }
 }
 
-# A folder of links (the root node_modules, and its scopes): remove each link, never what it points at.
+# The root node_modules worktree-new.sh builds: links, scope folders of links, and on Windows a copied
+# lockfile. Every entry goes through unlink_nm, which refuses a real folder (unlink on a directory, rmdir
+# on a non-empty one), so anything unexpected stops the removal instead of being emptied.
 unlink_folder() {
   local entry
   for entry in "$1"/* "$1"/.[!.]*; do
-    if is_link "$entry"; then
-      unlink_nm "$entry"
-    elif [ -d "$entry" ]; then
-      unlink_folder "$entry"
-    elif [ -f "$entry" ]; then
+    [ -e "$entry" ] || [ -L "$entry" ] || continue
+    if [ "$2" = root ] && [[ "${entry##*/}" == @* ]] && [ -d "$entry" ] && ! is_link "$entry"; then
+      unlink_folder "$entry" scope
+    elif [ "${entry##*/}" = .package-lock.json ] && [ -f "$entry" ] && ! [ -L "$entry" ]; then
       rm "$entry"
+    else
+      unlink_nm "$entry"
     fi
   done
   rmdir "$1"
@@ -46,7 +51,7 @@ for nm in "$dest"/node_modules "$dest"/packages/*/node_modules "$dest"/apps/*/*/
   if is_link "$nm"; then
     unlink_nm "$nm"
   elif [ "$nm" = "$dest/node_modules" ] && [ -d "$nm" ]; then
-    unlink_folder "$nm"
+    unlink_folder "$nm" root
   fi
 done
 
