@@ -86,6 +86,7 @@ function serve(items: AttributionReviewItem[]): Server {
       server.sent.push({ method: config.method ?? "", url, body: JSON.parse(String(config.data)) });
       return respond(200, { transaction_id: "tx1", status: "pending", back_in_review: true, forgotten_senders: 1 });
     }
+    if (url === "/personal-transfer-senders") return respond(200, []);
     return respond(200, {});
   };
   api.defaults.adapter = adapter;

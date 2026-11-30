@@ -3,7 +3,8 @@ import { EmptyState, StaleDataBanner, useRefresh, useTheme } from "@platform/mob
 import { FlatList, Text, View } from "react-native";
 import { PAYMENT_REVIEW_MESSAGES as MESSAGES } from "../../constants/paymentReview";
 import { useCanWrite } from "../workspace/useCanWrite";
-import { moreWaitingLine, queueCountLine } from "./paymentReviewDisplay";
+import { queueCountLine } from "./paymentReviewDisplay";
+import PaymentReviewFooter from "./PaymentReviewFooter";
 import PaymentReviewRow from "./PaymentReviewRow";
 import PaymentReviewSkeleton from "./PaymentReviewSkeleton";
 
@@ -30,11 +31,7 @@ export default function PaymentReviewScreen() {
   return (
     <FlatList
       ListEmptyComponent={emptyList}
-      ListFooterComponent={
-        rows.length > 0 && waiting > 0 ? (
-          <Text style={{ padding: spacing.lg, fontSize: fontSize.sm, color: colors.mutedForeground }}>{moreWaitingLine(waiting)}</Text>
-        ) : undefined
-      }
+      ListFooterComponent={<PaymentReviewFooter waiting={rows.length > 0 ? waiting : 0} />}
       ListHeaderComponent={
         rows.length > 0 ? (
           <View style={{ gap: spacing.sm, padding: spacing.lg }}>

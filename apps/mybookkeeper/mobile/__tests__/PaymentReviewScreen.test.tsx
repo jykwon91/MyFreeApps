@@ -35,6 +35,7 @@ jest.mock("react-native/Libraries/Modal/Modal", () => ({
 }));
 
 const QUEUE_URL = "/transactions/attribution-review-queue";
+const SENDERS_URL = "/personal-transfer-senders";
 const originalAdapter = api.defaults.adapter;
 
 function aRow(overrides: Partial<AttributionReviewItem> = {}): AttributionReviewItem {
@@ -150,6 +151,7 @@ function serve(queue: AttributionReviewQueueResponse): Server {
       server.queue = aQueue(server.queue.items.filter((item) => item.id !== id));
       return respond(200, { ok: true, transaction_id: "tx1" });
     }
+    if (url === SENDERS_URL) return respond(200, []);
     server.otherReads.push(url);
     return respond(200, {});
   };
