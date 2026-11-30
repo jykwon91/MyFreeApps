@@ -4,8 +4,8 @@ import type { ReviewQueueItem as ReviewQueueItemType } from "@mybookkeeper/api-c
 import { LoadingButton } from "@platform/ui";
 import ListingSelect from "@/app/features/listings/ListingSelect";
 import {
-  useResolveQueueItemMutation,
-  useIgnoreQueueItemMutation,
+  useResolveReviewQueueItemMutation,
+  useIgnoreReviewQueueItemMutation,
   useDismissReviewQueueItemMutation,
 } from "@mybookkeeper/api-client/store/calendarApi";
 import { reviewQueueChannelLabel } from "@mybookkeeper/api-client/constants/reviewQueueChannels";
@@ -45,8 +45,8 @@ export default function ReviewQueueItem({ item }: ReviewQueueItemProps) {
   const [selectedListingId, setSelectedListingId] = useState<string>("");
   const [error, setError] = useState<string | null>(null);
 
-  const [resolveItem, { isLoading: isResolving }] = useResolveQueueItemMutation();
-  const [ignoreItem, { isLoading: isIgnoring }] = useIgnoreQueueItemMutation();
+  const [resolveItem, { isLoading: isResolving }] = useResolveReviewQueueItemMutation();
+  const [ignoreItem, { isLoading: isIgnoring }] = useIgnoreReviewQueueItemMutation();
   const [dismissItem, { isLoading: isDismissing }] = useDismissReviewQueueItemMutation();
   const { showSuccess, showError } = useToast();
   const canWrite = useCanWrite();

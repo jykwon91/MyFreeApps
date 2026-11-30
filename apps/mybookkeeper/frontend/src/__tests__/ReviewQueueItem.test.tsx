@@ -67,11 +67,11 @@ vi.mock("@/shared/hooks/useToast", () => ({
 }));
 
 vi.mock("@mybookkeeper/api-client/store/calendarApi", () => ({
-  useResolveQueueItemMutation: vi.fn(() => [
+  useResolveReviewQueueItemMutation: vi.fn(() => [
     mockResolve,
     { isLoading: false },
   ]),
-  useIgnoreQueueItemMutation: vi.fn(() => [
+  useIgnoreReviewQueueItemMutation: vi.fn(() => [
     mockIgnore,
     { isLoading: false },
   ]),
@@ -96,8 +96,8 @@ vi.mock("@mybookkeeper/api-client/store/listingsApi", () => ({
 }));
 
 import {
-  useResolveQueueItemMutation,
-  useIgnoreQueueItemMutation,
+  useResolveReviewQueueItemMutation,
+  useIgnoreReviewQueueItemMutation,
   useDismissReviewQueueItemMutation,
 } from "@mybookkeeper/api-client/store/calendarApi";
 
@@ -116,13 +116,13 @@ function renderItem(item = mockItem) {
 describe("ReviewQueueItem", () => {
   beforeEach(() => {
     canWriteValue = true;
-    vi.mocked(useResolveQueueItemMutation).mockReturnValue([
+    vi.mocked(useResolveReviewQueueItemMutation).mockReturnValue([
       mockResolve,
-      { isLoading: false } as unknown as ReturnType<typeof useResolveQueueItemMutation>[1],
+      { isLoading: false } as unknown as ReturnType<typeof useResolveReviewQueueItemMutation>[1],
     ]);
-    vi.mocked(useIgnoreQueueItemMutation).mockReturnValue([
+    vi.mocked(useIgnoreReviewQueueItemMutation).mockReturnValue([
       mockIgnore,
-      { isLoading: false } as unknown as ReturnType<typeof useIgnoreQueueItemMutation>[1],
+      { isLoading: false } as unknown as ReturnType<typeof useIgnoreReviewQueueItemMutation>[1],
     ]);
     vi.mocked(useDismissReviewQueueItemMutation).mockReturnValue([
       mockDismiss,

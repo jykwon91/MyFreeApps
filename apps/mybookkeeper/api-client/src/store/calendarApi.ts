@@ -92,7 +92,7 @@ export const calendarApi = baseApi.enhanceEndpoints({
       providesTags: [{ type: "ReviewQueue", id: "LIST" }],
     }),
 
-    resolveQueueItem: builder.mutation<ResolveQueueItemResponse, { itemId: string; body: ResolveQueueItemRequest }>({
+    resolveReviewQueueItem: builder.mutation<ResolveQueueItemResponse, { itemId: string; body: ResolveQueueItemRequest }>({
       query: ({ itemId, body }) => ({
         url: `/calendar/review-queue/${itemId}/resolve`,
         method: "POST",
@@ -105,7 +105,7 @@ export const calendarApi = baseApi.enhanceEndpoints({
       ],
     }),
 
-    ignoreQueueItem: builder.mutation<ReviewQueueItem, { itemId: string; body: IgnoreQueueItemRequest }>({
+    ignoreReviewQueueItem: builder.mutation<ReviewQueueItem, { itemId: string; body: IgnoreQueueItemRequest }>({
       query: ({ itemId, body }) => ({
         url: `/calendar/review-queue/${itemId}/ignore`,
         method: "POST",
@@ -139,7 +139,7 @@ export const {
   useUploadBlackoutAttachmentMutation,
   useDeleteBlackoutAttachmentMutation,
   useGetReviewQueueQuery,
-  useResolveQueueItemMutation,
-  useIgnoreQueueItemMutation,
+  useResolveReviewQueueItemMutation,
+  useIgnoreReviewQueueItemMutation,
   useDismissReviewQueueItemMutation,
 } = calendarApi;

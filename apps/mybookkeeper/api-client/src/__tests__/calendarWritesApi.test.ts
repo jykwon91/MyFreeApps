@@ -65,13 +65,13 @@ describe("calendarApi writes and review queue", () => {
   });
 
   it("resolves a queue item onto a listing", async () => {
-    await newStore().dispatch(calendarApi.endpoints.resolveQueueItem.initiate({ itemId: "q1", body: { listing_id: "li1" } }));
+    await newStore().dispatch(calendarApi.endpoints.resolveReviewQueueItem.initiate({ itemId: "q1", body: { listing_id: "li1" } }));
     expect(seen[0]).toMatchObject({ method: "post", url: "/calendar/review-queue/q1/resolve" });
     expect(JSON.parse(String(seen[0].data))).toEqual({ listing_id: "li1" });
   });
 
   it("ignores a queue item's listing", async () => {
-    await newStore().dispatch(calendarApi.endpoints.ignoreQueueItem.initiate({ itemId: "q1", body: { source_listing_id: "air-77" } }));
+    await newStore().dispatch(calendarApi.endpoints.ignoreReviewQueueItem.initiate({ itemId: "q1", body: { source_listing_id: "air-77" } }));
     expect(seen[0]).toMatchObject({ method: "post", url: "/calendar/review-queue/q1/ignore" });
     expect(JSON.parse(String(seen[0].data))).toEqual({ source_listing_id: "air-77" });
   });

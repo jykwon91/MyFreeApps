@@ -61,8 +61,8 @@ vi.mock("@mybookkeeper/api-client/store/calendarApi", () => ({
     isLoading: false,
     isError: false,
   })),
-  useResolveQueueItemMutation: vi.fn(() => [vi.fn(), { isLoading: false }]),
-  useIgnoreQueueItemMutation: vi.fn(() => [vi.fn(), { isLoading: false }]),
+  useResolveReviewQueueItemMutation: vi.fn(() => [vi.fn(), { isLoading: false }]),
+  useIgnoreReviewQueueItemMutation: vi.fn(() => [vi.fn(), { isLoading: false }]),
   useDismissReviewQueueItemMutation: vi.fn(() => [vi.fn(), { isLoading: false }]),
 }));
 
