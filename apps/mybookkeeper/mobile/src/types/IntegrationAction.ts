@@ -1,4 +1,4 @@
 export interface IntegrationAction {
   isBusy: boolean;
-  run: () => Promise<void>;
+  run: () => Promise<unknown>;
 }

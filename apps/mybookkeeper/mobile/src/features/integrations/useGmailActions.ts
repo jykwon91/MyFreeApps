@@ -10,7 +10,7 @@ import { INTEGRATIONS_MESSAGES as MESSAGES } from "../../constants/integrations"
 import { useWrite } from "../../lib/useWrite";
 import { actionFailureCopy } from "../../lib/writeFailureCopy";
 import type { IntegrationActions } from "../../types/IntegrationActions";
-import { runIntegrationWrite } from "./runIntegrationWrite";
+import { runWrite } from "../../lib/runWrite";
 
 const SYNC_COPY = actionFailureCopy("start the sync", { checkFirst: "Pull down to see whether a sync started" }, {
   invalid: "I couldn't find the Gmail label you're filtering by. Change or clear it, then try again.",
@@ -38,35 +38,35 @@ export function useGmailActions(): IntegrationActions {
   return {
     sync: {
       isBusy: sync.isBusy,
-      run: () => runIntegrationWrite(sync, showToast, SYNC_COPY, () => syncGmail().unwrap(), () => MESSAGES.syncStarted),
+      run: () => runWrite(sync, showToast, SYNC_COPY, () => syncGmail().unwrap(), { success: () => MESSAGES.syncStarted }),
     },
     cancel: {
       isBusy: cancel.isBusy,
       run: (syncLogId) =>
-        runIntegrationWrite(cancel, showToast, CANCEL_COPY, () => cancelGmailSync(syncLogId === undefined ? undefined : { sync_log_id: syncLogId }).unwrap(), () => MESSAGES.cancelled),
+        runWrite(cancel, showToast, CANCEL_COPY, () => cancelGmailSync(syncLogId === undefined ? undefined : { sync_log_id: syncLogId }).unwrap(), { success: () => MESSAGES.cancelled }),
     },
     disconnect: {
       isBusy: disconnect.isBusy,
-      run: () => runIntegrationWrite(disconnect, showToast, DISCONNECT_COPY, () => disconnectGmail().unwrap(), () => MESSAGES.disconnected),
+      run: () => runWrite(disconnect, showToast, DISCONNECT_COPY, () => disconnectGmail().unwrap(), { success: () => MESSAGES.disconnected }),
     },
     extractAll: {
       isBusy: extract.isBusy,
       run: () => {
         let count = 0;
-        return runIntegrationWrite(
+        return runWrite(
           extract,
           showToast,
           EXTRACT_COPY,
           async () => {
             count = (await extractAll().unwrap()).count;
           },
-          () => MESSAGES.extracting(count),
+          { success: () => MESSAGES.extracting(count) },
         );
       },
     },
     retryAll: {
       isBusy: retryAll.isBusy,
-      run: () => runIntegrationWrite(retryAll, showToast, RETRY_ALL_COPY, () => retryAllFailed().unwrap(), () => MESSAGES.retriedAll),
+      run: () => runWrite(retryAll, showToast, RETRY_ALL_COPY, () => retryAllFailed().unwrap(), { success: () => MESSAGES.retriedAll }),
     },
   };
 }

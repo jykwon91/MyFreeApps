@@ -4,7 +4,7 @@ import { INTEGRATIONS_MESSAGES as MESSAGES } from "../../constants/integrations"
 import { useWrite } from "../../lib/useWrite";
 import { actionFailureCopy } from "../../lib/writeFailureCopy";
 import type { QueueItemActions } from "../../types/QueueItemActions";
-import { runIntegrationWrite } from "./runIntegrationWrite";
+import { runWrite } from "../../lib/runWrite";
 
 const RETRY_COPY = actionFailureCopy("retry that email", { checkFirst: "Pull down to see whether it's being read again" }, { gone: "That email is no longer in the queue. Pull down to refresh." });
 const DISMISS_COPY = actionFailureCopy("dismiss that email", "safe", { gone: "That email was already dismissed. Pull down to refresh." });
@@ -17,7 +17,7 @@ export function useQueueItemActions(itemId: string): QueueItemActions {
   const dismiss = useWrite();
 
   return {
-    retry: { isBusy: retry.isBusy, run: () => runIntegrationWrite(retry, showToast, RETRY_COPY, () => retryItem(itemId).unwrap(), () => MESSAGES.itemRetried) },
-    dismiss: { isBusy: dismiss.isBusy, run: () => runIntegrationWrite(dismiss, showToast, DISMISS_COPY, () => dismissItem(itemId).unwrap(), () => MESSAGES.dismissed) },
+    retry: { isBusy: retry.isBusy, run: () => runWrite(retry, showToast, RETRY_COPY, () => retryItem(itemId).unwrap(), { success: () => MESSAGES.itemRetried }) },
+    dismiss: { isBusy: dismiss.isBusy, run: () => runWrite(dismiss, showToast, DISMISS_COPY, () => dismissItem(itemId).unwrap(), { success: () => MESSAGES.dismissed }) },
   };
 }
