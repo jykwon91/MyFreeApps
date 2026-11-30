@@ -89,6 +89,8 @@ def generators(*, art: bool, hotfix_cache: Path, quest_cache: Path, creature_cac
         ["scripts.wow_professions.build"],
         # Blizzard recipe id -> recipe spell, for the character page (pinned client, like the build above).
         ["scripts.wow_professions.abilities"],
+        # Which mobs drop each recipe material: reads the Food and Professions output above and the World Map's dungeons.
+        ["scripts.wow_farm.build"],
         ["scripts.wow_gold.build"],
         ["scripts.wow_consumables.build"],
         ["scripts.wow_items.build", *cache],

@@ -96,7 +96,7 @@ appear where a map must be chosen.
 To add a companion game: a `kind: "companion"` row in `app/fixtures/games.json`,
 a registry entry, and a `src/games/<slug>/` folder (data, components, pages, routes).
 
-### WoW Forever (`/wow-forever`, `/wow-forever/items`, `/wow-forever/items/:id`, `/wow-forever/map`, `/wow-forever/professions`, `/wow-forever/recipes`, `/wow-forever/recipe-drops`, `/wow-forever/goal-planner`, `/wow-forever/food`, `/wow-forever/gold`, `/wow-forever/auction-house`, `/wow-forever/compare`, `/wow-forever/gear`, `/wow-forever/macros`, `/wow-forever/dungeons`, `/wow-forever/rares`, `/wow-forever/library`, `/wow-forever/legacy`, `/wow-forever/races`, `/wow-forever/races/:race`, `/wow-forever/talents`, `/wow-forever/spellbook`, `/wow-forever/trainers`, `/wow-forever/downrank`, `/wow-forever/changes`, `/wow-forever/server-status`, `/wow-forever/ask`)
+### WoW Forever (`/wow-forever`, `/wow-forever/items`, `/wow-forever/items/:id`, `/wow-forever/map`, `/wow-forever/professions`, `/wow-forever/recipes`, `/wow-forever/recipes/farm`, `/wow-forever/recipe-drops`, `/wow-forever/goal-planner`, `/wow-forever/food`, `/wow-forever/gold`, `/wow-forever/auction-house`, `/wow-forever/compare`, `/wow-forever/gear`, `/wow-forever/macros`, `/wow-forever/dungeons`, `/wow-forever/rares`, `/wow-forever/library`, `/wow-forever/legacy`, `/wow-forever/races`, `/wow-forever/races/:race`, `/wow-forever/talents`, `/wow-forever/spellbook`, `/wow-forever/trainers`, `/wow-forever/downrank`, `/wow-forever/changes`, `/wow-forever/server-status`, `/wow-forever/ask`)
 
 - All public, static, frontend-only. Content is typed data under
   `src/games/wow-forever/data/` — don't state Forever facts that aren't published.
@@ -303,6 +303,18 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
   (`RecipeCraftCost`, the item page's `CraftedPrices`; closed rows read no prices). Auction prices
   only: `sources.json` has no vendor price for reagents. With a material unpriced, `MaterialsCostValue`
   says "at least" and names it. Tests: `wowRecipeCraftCost.test.tsx`.
+- **Farm the materials** (`/wow-forever/recipes/farm?r=<recipe key>`, `&fit=1` = only mobs farmable at
+  the saved level): linked from every opened recipe (`RecipeFarmLink`). One section per material
+  (`lib/farm/buildFarmPlan.ts`); a crafted one is broken into its own sections when crafting is the only
+  way, or your profession makes it and it isn't a transmute, skinned or always sold (loop guard, depth
+  `MAX_FARM_DEPTH`). Creature drops come ONLY from `data/farm/classic/farmDrops.json`
+  (`python -m scripts.wow_farm.build`, in `wow_refresh`; rates from `wow_item_pages/loot_chances.py`,
+  world pools included), NOT from the professions `sources.json` mob rows, which are a trimmed per-zone
+  summary; vendors, gathering, skinning and the rest still come from `sources.json`. The generator ranks
+  open-world mobs by drop chance and keeps elites, rares, bosses, few / slow / scripted spawns, town
+  guards and reputation targets out of the ranking, counted and listed separately. Re-run it after the
+  professions, food or item-page generators. Tests: `test_wow_farm_generator.py`, `wowFarmPlan.test.ts`,
+  `wowFarmMaterialsPage.test.tsx`, `e2e/mocked/wow-forever-recipe-farm.spec.ts`.
 - **Drop-only recipes** (`/wow-forever/recipe-drops`, `?p=<profession>` default Enchanting, `&source=open-world|dungeon|raid|random`,
   `&sort=odds`, `&trade=ah|bop` = only tradeable / only bind-on-pickup by `bindOnPickup`): crafting recipes whose item no vendor sells and no quest gives (`lib/dropRecipes/buildDropRecipes.ts`,
   from `loadAllCraftingData`). Dungeon / raid drops come from `sources.json`'s `instance` + `instances` (the professions

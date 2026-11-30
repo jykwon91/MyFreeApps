@@ -1,6 +1,12 @@
 [
   {
     "date": "2026-11-30",
+    "title": "Farm a recipe's materials",
+    "summary": "Open a recipe and choose Want to farm the materials instead? to see, for every material, which mobs drop it most often, with their level, zone, coordinates and a map. Elites, rares, dungeon mobs and town guards are kept out of the ranking and listed separately. Materials you buy, gather or craft say so, and crafted ones list what goes into them.",
+    "to": "/wow-forever/recipes"
+  },
+  {
+    "date": "2026-11-30",
     "title": "Recipes show what they cost to make",
     "summary": "Open a recipe to see each material's auction price and what one craft costs, next to what the item and its recipe sell for. If a material has no auction price, the total says at least and names what isn't counted.",
     "to": "/wow-forever/recipes"

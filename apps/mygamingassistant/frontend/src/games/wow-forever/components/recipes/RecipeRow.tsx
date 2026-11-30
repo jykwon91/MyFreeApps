@@ -6,6 +6,7 @@ import SourceUnknownChip from "@/games/wow-forever/components/crafting/SourceUnk
 import { DETAIL_LINK } from "@/games/wow-forever/components/food/detail/detailStyles";
 import ItemNameLink from "@/games/wow-forever/components/itemPages/ItemNameLink";
 import RecipeCraftCost from "@/games/wow-forever/components/recipes/RecipeCraftCost";
+import RecipeFarmLink from "@/games/wow-forever/components/recipes/RecipeFarmLink";
 import RecipeLearnDetail from "@/games/wow-forever/components/recipes/RecipeLearnDetail";
 import RecipeReagentList from "@/games/wow-forever/components/recipes/RecipeReagentList";
 import RecipeSkillColors from "@/games/wow-forever/components/recipes/RecipeSkillColors";
@@ -83,6 +84,7 @@ export default function RecipeRow({ match, place, zoneId, level, defaultOpen = f
             </p>
           ) : null}
           {opened && entry.reagents.length ? <RecipeCraftCost entry={entry} /> : null}
+          {entry.reagents.length ? <RecipeFarmLink entry={entry} /> : null}
           <RecipeSkillColors entry={entry} />
           <div className="flex gap-2">
             <BookOpen className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
