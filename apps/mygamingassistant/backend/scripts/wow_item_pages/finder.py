@@ -15,7 +15,15 @@ from typing import Any
 
 from scripts.wow_food.recipe_sources import SHOWN_ZONES, ClassicSources
 from scripts.wow_gear.loot import creature_maps
-from scripts.wow_item_pages.drops import SHOWN_WORLD_MOBS, instance_drops, level_range, world_mobs
+from scripts.wow_item_pages.drops import (
+    INSTANCE_BATTLEGROUND,
+    INSTANCE_DUNGEON,
+    INSTANCE_RAID,
+    SHOWN_WORLD_MOBS,
+    instance_drops,
+    level_range,
+    world_mobs,
+)
 from scripts.wow_item_pages.loot_chances import as_int, drop_index, loot_index, pool_items, pool_users, world_pools
 from scripts.wow_world_map.coords import ZoneBounds
 from scripts.wow_world_map.map_art import WorldMapArt
@@ -43,12 +51,13 @@ class ItemSourceFinder(ClassicSources):
         instance_types: Mapping[int, int],
         encounters: Mapping[int, set[str]],
         wanted: set[int],
+        skip_world_pools: bool = True,
     ) -> None:
         super().__init__(zones, art)
         creature_loot = loot_index(tables["creature_loot_template"])
         references = loot_index(tables["reference_loot_template"])
         pools = world_pools(creature_loot)
-        self._chances = drop_index(creature_loot, references, pools, wanted)
+        self._chances = drop_index(creature_loot, references, pools if skip_world_pools else set(), wanted)
         self._pools_of = pool_items(references, pools, wanted)
         self._pool_users = pool_users(creature_loot, pools)
         self._maps_of = creature_maps(tables["creature"], encounters)
@@ -63,6 +72,11 @@ class ItemSourceFinder(ClassicSources):
             for npc in self._loot_owners.get(loot_id, []):
                 chances[npc] = max(chance, chances.get(npc, 0.0))
         return chances
+
+    def in_instance(self, template: Row) -> bool:
+        """Whether the creature stands inside a dungeon, raid or battleground."""
+        kinds = (INSTANCE_DUNGEON, INSTANCE_RAID, INSTANCE_BATTLEGROUND)
+        return any(self._instance_types.get(m) in kinds for m in self._maps_of(template))
 
     def _world_levels(self, item: int) -> list[int] | None:
         """Levels of the mobs whose shared world-drop loot can give it, or None when none does."""
@@ -193,8 +207,17 @@ class LoadedFinder:
     instance_types: Mapping[int, int]
 
 
-def load_finder(zones: list[ZoneBounds], wanted: set[int], extra_tables: frozenset[str] = frozenset()) -> LoadedFinder:
-    """Reads cmangos classic-db and the client's Map / DungeonEncounter tables into a finder for ``wanted`` items."""
+def load_finder(
+    zones: list[ZoneBounds],
+    wanted: set[int],
+    extra_tables: frozenset[str] = frozenset(),
+    skip_world_pools: bool = True,
+) -> LoadedFinder:
+    """Reads cmangos classic-db and the client's Map / DungeonEncounter tables into a finder for ``wanted`` items.
+
+    ``skip_world_pools=False`` counts the shared world-drop pools in each chance (the true chance per kill),
+    for callers asking about materials rather than a mob's own gear.
+    """
     tables = read_dump(cmangos_dump(), set(FINDER_TABLES | extra_tables))
     maps = wago_table("Map")
     instance_types = {as_int(r["ID"]): as_int(r["InstanceType"]) for r in maps}
@@ -202,5 +225,5 @@ def load_finder(zones: list[ZoneBounds], wanted: set[int], extra_tables: frozens
     encounters: dict[int, set[str]] = defaultdict(set)
     for row in wago_table("DungeonEncounter"):
         encounters[as_int(row["MapID"])].add(row["Name_lang"])
-    finder = ItemSourceFinder(zones, WorldMapArt(), tables, instance_types, encounters, wanted)
+    finder = ItemSourceFinder(zones, WorldMapArt(), tables, instance_types, encounters, wanted, skip_world_pools)
     return LoadedFinder(finder, tables, map_names, instance_types)

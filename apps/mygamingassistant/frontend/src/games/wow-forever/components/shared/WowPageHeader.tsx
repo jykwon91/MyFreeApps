@@ -9,13 +9,16 @@ interface WowPageHeaderProps {
   subtitle: string;
   backTo: string;
   backLabel: string;
+  /** `location.state` the back link carries (which recipe to open, say). */
+  backState?: unknown;
 }
 
-export default function WowPageHeader({ title, icon, subtitle, backTo, backLabel }: WowPageHeaderProps) {
+export default function WowPageHeader({ title, icon, subtitle, backTo, backLabel, backState }: WowPageHeaderProps) {
   return (
     <header className="flex items-start gap-3">
       <Link
         to={backTo}
+        state={backState}
         className="p-2 rounded-md hover:bg-muted/40 transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center"
         aria-label={backLabel}
       >

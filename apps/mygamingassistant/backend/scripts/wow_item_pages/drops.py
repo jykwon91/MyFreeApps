@@ -17,6 +17,8 @@ RANK_BOSS = 3
 RARE_RANKS = frozenset({2, 4})
 INSTANCE_DUNGEON = 1
 INSTANCE_RAID = 2
+# Map.InstanceType of a battleground (Alterac Valley).
+INSTANCE_BATTLEGROUND = 3
 
 # Chance bands (percent): near-equal chances stay in one band, so level or boss decides between them.
 CHANCE_BANDS = (15.0, 5.0)

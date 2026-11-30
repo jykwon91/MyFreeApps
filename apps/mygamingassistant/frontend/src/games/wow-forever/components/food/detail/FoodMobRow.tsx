@@ -3,7 +3,7 @@ import { describeMob, placeLabel } from "@/games/wow-forever/food/recipeSources"
 import type { DropMob } from "@/games/wow-forever/types/recipeSources";
 
 interface FoodMobRowProps {
-  mob: DropMob;
+  mob: Pick<DropMob, "name" | "minLevel" | "maxLevel" | "chance" | "spot">;
   /** e.g. "Horde territory" — the spot is on the other faction's ground. */
   warning?: string;
   /** e.g. "Too high for level 20" — shown after the chance. */

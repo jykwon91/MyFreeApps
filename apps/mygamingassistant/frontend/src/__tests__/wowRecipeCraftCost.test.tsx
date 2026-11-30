@@ -65,6 +65,15 @@ describe("a recipe's craft cost", { timeout: 30000 }, () => {
     usePricesQuery.mockReset();
   });
 
+  it("offers where to farm the materials once the recipe is open, priced or not", async () => {
+    usePricesQuery.mockReturnValue(pricesFailed());
+    const entry = await renderRow(true);
+    expect(screen.getByRole("link", { name: /Want to farm the materials instead\?/ })).toHaveAttribute(
+      "href",
+      `/wow-forever/recipes/farm?r=${encodeURIComponent(entry.key)}`,
+    );
+  });
+
   it("reads no prices until the row is opened, then shows the full cost", async () => {
     usePricesQuery.mockReturnValue(pricesReady(priceList(ROWS)));
     await renderRow();
