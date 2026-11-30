@@ -1,4 +1,5 @@
 export interface IntegrationAction {
   isBusy: boolean;
-  run: () => Promise<void>;
+  /** Resolves true when the action went through. */
+  run: () => Promise<boolean>;
 }

@@ -18,7 +18,7 @@ export function unsureSavedMessage(plural: string): string {
   return `I'm not sure that saved. Check your ${plural} before trying again, so you don't end up with two.`;
 }
 
-/** `noun` and `plural` read in a sentence, like "vendor" and "vendors". Fixed wording only: the server's own text is never shown. */
+/** `noun` and `plural` read in a sentence, like "vendor" and "vendors". Fixed wording, except that runWrite's `showServerReason` shows a 422's own text over `invalid`. */
 export function saveFailureCopy(noun: string, plural: string, isNew: boolean): WriteFailureCopy {
   const unsure = isNew ? unsureSavedMessage(plural) : unsureRepeatableMessage("that saved");
   const tryAgain = "I couldn't save that. Want to try again?";

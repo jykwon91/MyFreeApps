@@ -1,4 +1,4 @@
-import type { WelcomeManualsServer } from "./welcomeManualsServer";
+import type { AxiosRequestConfig } from "axios";
 
 export interface SentWrite {
   method: string;
@@ -7,7 +7,7 @@ export interface SentWrite {
 }
 
 /** The writes sent so far, in order, with their JSON bodies read. Uploads show an empty body. */
-export function writesTo(server: WelcomeManualsServer, urlEndsWith = ""): SentWrite[] {
+export function writesTo(server: { requests: AxiosRequestConfig[] }, urlEndsWith = ""): SentWrite[] {
   return server.requests
     .filter((request) => request.method?.toLowerCase() !== "get" && (request.url ?? "").endsWith(urlEndsWith))
     .map((request) => ({

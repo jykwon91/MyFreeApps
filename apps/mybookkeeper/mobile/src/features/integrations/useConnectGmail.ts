@@ -11,6 +11,7 @@ import { useWrite } from "../../lib/useWrite";
 import { actionFailureCopy } from "../../lib/writeFailureCopy";
 import type { IntegrationAction } from "../../types/IntegrationAction";
 import { gmailConnectOutcome } from "./gmailConnectOutcome";
+import { WRITE_RESULT } from "../../constants/writeResults";
 
 const START_COPY = actionFailureCopy("start connecting Gmail", "safe", { noResponse: MESSAGES.couldntReach, serverError: MESSAGES.couldntReach });
 
@@ -27,28 +28,31 @@ export function useConnectGmail(): IntegrationAction {
   const isSigningIn = useRef(false);
   const [isInBrowser, setIsInBrowser] = useState(false);
 
-  async function signIn(authUrl: string): Promise<void> {
+  /** True when Gmail ended up connected. */
+  async function signIn(authUrl: string): Promise<boolean> {
     isSigningIn.current = true;
     setIsInBrowser(true);
     try {
       const outcome = gmailConnectOutcome(await openAuthSessionAsync(authUrl, GMAIL_CONNECT_RETURN_URL));
       // Closing the browser is the person changing their mind, which needs no answer.
-      if (outcome.kind === "closed") return;
+      if (outcome.kind === "closed") return false;
       if (outcome.kind === "failed") {
         showToast(GMAIL_CONNECT_FAILURE_MESSAGES[outcome.reason], "error");
-        return;
+        return false;
       }
       try {
         await completeGmailConnect({ code: outcome.code, state: outcome.state }).unwrap();
       } catch (refusal) {
         showToast(GMAIL_CONNECT_FAILURE_MESSAGES[gmailConnectRefusalReason(refusal)], "error");
-        return;
+        return false;
       }
       dispatch(integrationsApi.util.invalidateTags(GMAIL_CONNECTED_TAGS));
       showToast(MESSAGES.connected);
+      return true;
     } catch (error) {
       console.error("Couldn't open Google's sign-in", error);
       showToast(MESSAGES.couldntOpen, "error");
+      return false;
     } finally {
       isSigningIn.current = false;
       setIsInBrowser(false);
@@ -58,17 +62,17 @@ export function useConnectGmail(): IntegrationAction {
   return {
     isBusy: start.isBusy || isInBrowser,
     run: async () => {
-      if (isSigningIn.current) return;
+      if (isSigningIn.current) return false;
       let authUrl = "";
       const result = await start.run(async () => {
         authUrl = (await connectGmail("mobile").unwrap()).auth_url;
       });
-      if (result === "busy" || result === "cancelled") return;
-      if (result !== "done") {
+      if (result === WRITE_RESULT.busy || result === WRITE_RESULT.cancelled) return false;
+      if (result !== WRITE_RESULT.done) {
         showToast(START_COPY[result], "error");
-        return;
+        return false;
       }
-      await signIn(authUrl);
+      return signIn(authUrl);
     },
   };
 }
