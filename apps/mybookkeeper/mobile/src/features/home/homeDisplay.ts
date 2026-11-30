@@ -2,6 +2,7 @@ import { formatCount } from "@platform/core/utils/count";
 import type { MonthSummary } from "@mybookkeeper/api-client/types/summary/MonthSummary";
 import type { UtilityPlanRenewalAlert } from "@mybookkeeper/api-client/types/utility/utility-plan-renewal-alert";
 import { HOME_PERIODS, type HomePeriod } from "../../constants/home";
+import { TRANSACTION_PERIOD } from "../../constants/transactionFilters";
 import { monthName } from "../../lib/localDate";
 import type { HomeAlertFailures } from "../../types/HomeAlertFailures";
 import { spokenSignedMoney } from "../transactions/transactionDisplay";
@@ -43,7 +44,7 @@ export function waitingFailedMessage(failed: { transactions: boolean; documents:
 
 /** A single month has nothing to compare against, so the chart only has a place in a longer period. */
 export function periodHasMonths(period: HomePeriod): boolean {
-  return period !== "thisMonth";
+  return period !== TRANSACTION_PERIOD.THIS_MONTH;
 }
 
 export function renewalAlertLabel(alert: UtilityPlanRenewalAlert): string {

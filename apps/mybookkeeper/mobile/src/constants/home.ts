@@ -1,10 +1,11 @@
 import type { TransactionPeriod } from "../types/TransactionPeriod";
+import { TRANSACTION_PERIOD } from "./transactionFilters";
 
-export type HomePeriod = Extract<TransactionPeriod, "thisMonth" | "thisYear">;
+export type HomePeriod = Extract<TransactionPeriod, typeof TRANSACTION_PERIOD.THIS_MONTH | typeof TRANSACTION_PERIOD.THIS_YEAR>;
 
 export const HOME_PERIODS: readonly { value: HomePeriod; label: string }[] = [
-  { value: "thisMonth", label: "This month" },
-  { value: "thisYear", label: "This year" },
+  { value: TRANSACTION_PERIOD.THIS_MONTH, label: "This month" },
+  { value: TRANSACTION_PERIOD.THIS_YEAR, label: "This year" },
 ];
 
 export const PROPERTIES_SHOWN_AT_FIRST = 5;

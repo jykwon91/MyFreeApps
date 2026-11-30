@@ -5,7 +5,7 @@ import type { Property } from "@mybookkeeper/api-client/types/property/property"
 import { LoadingButton, MIN_TOUCH_TARGET, OptionRow, SectionError, type SectionErrorProps, SheetModal, useTheme } from "@platform/mobile";
 import { useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
-import { STATUS_FILTER, TAX_FILTER, TRANSACTION_PERIODS, TRANSACTION_TYPES, UNASSIGNED_PROPERTY } from "../../constants/transactionFilters";
+import { STATUS_FILTER, TAX_FILTER, TRANSACTION_PERIOD, TRANSACTION_PERIOD_OPTIONS, TRANSACTION_TYPES, TRANSACTION_VIEW, UNASSIGNED_PROPERTY } from "../../constants/transactionFilters";
 import { isoFromDate, monthName } from "../../lib/localDate";
 import type { TransactionFilters } from "../../types/TransactionFilters";
 import FilterSheetSection from "../shell/FilterSheetSection";
@@ -19,7 +19,7 @@ import { useFilterCategories } from "./useFilterCategories";
 function customRangeStart(draft: TransactionFilters): Partial<TransactionFilters> {
   const today = new Date();
   return {
-    period: "custom",
+    period: TRANSACTION_PERIOD.CUSTOM,
     month: null,
     startDate: draft.startDate ?? isoFromDate(new Date(today.getFullYear(), today.getMonth(), 1)),
     endDate: draft.endDate ?? isoFromDate(today),
@@ -64,7 +64,7 @@ export default function TransactionFilterSheet({
         </Pressable>
       </View>
       <ScrollView>
-        {draft.view === "review" ? null : (
+        {draft.view === TRANSACTION_VIEW.REVIEW ? null : (
           <FilterSheetSection title="Period">
             {/* A month comes from a link, such as a bar on Home, so it's offered only when it was applied. */}
             {filters.month ? (
@@ -74,7 +74,7 @@ export default function TransactionFilterSheet({
                 onPress={() => update({ month: filters.month })}
               />
             ) : null}
-            {TRANSACTION_PERIODS.map((option) => (
+            {TRANSACTION_PERIOD_OPTIONS.map((option) => (
               <OptionRow
                 isSelected={draft.month === null && draft.period === option.value}
                 key={option.value}
@@ -83,11 +83,11 @@ export default function TransactionFilterSheet({
               />
             ))}
             <OptionRow
-              isSelected={draft.month === null && draft.period === "custom"}
+              isSelected={draft.month === null && draft.period === TRANSACTION_PERIOD.CUSTOM}
               label="Custom range"
               onPress={() => update(customRangeStart(draft))}
             />
-            {draft.month === null && draft.period === "custom" && draft.startDate && draft.endDate ? (
+            {draft.month === null && draft.period === TRANSACTION_PERIOD.CUSTOM && draft.startDate && draft.endDate ? (
               <CustomRangeFields
                 endDate={draft.endDate}
                 onChange={({ startDate, endDate }) => update({ startDate, endDate })}
@@ -97,7 +97,7 @@ export default function TransactionFilterSheet({
           </FilterSheetSection>
         )}
         {/* The review queue is the rows waiting for review, whatever their status. */}
-        {draft.view === "review" ? null : (
+        {draft.view === TRANSACTION_VIEW.REVIEW ? null : (
           <FilterSheetSection title={STATUS_FILTER.title}>
             <OptionRow isSelected={draft.status === null} label={STATUS_FILTER.any} onPress={() => update({ status: null })} />
             {TRANSACTION_STATUS_OPTIONS.map((option) => (
@@ -161,7 +161,7 @@ export default function TransactionFilterSheet({
           ))}
         </FilterSheetSection>
         {/* The review queue keeps its order, so approving walks on to the next one in it. */}
-        {draft.view === "review" ? null : (
+        {draft.view === TRANSACTION_VIEW.REVIEW ? null : (
           <SortSections
             direction={draft.sortDir}
             field={draft.sortBy}

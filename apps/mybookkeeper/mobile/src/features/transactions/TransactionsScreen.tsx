@@ -4,25 +4,26 @@ import PagedListFooter from "../shell/PagedListFooter";
 import { useGetPropertiesQuery } from "@mybookkeeper/api-client/store/propertiesApi";
 import { useListTransactionPagesInfiniteQuery } from "@mybookkeeper/api-client/store/transactionsApi";
 import { TRANSACTION_STATUS_OPTIONS } from "@mybookkeeper/api-client/constants/transactionStatusOptions";
-import { ClampedText, EmptyState, LoadingButton, OptionSheet, SearchField, SegmentedControl, StaleDataBanner, useRefresh, useTheme } from "@platform/mobile";
+import { EmptyState, LoadingButton, OptionSheet, SearchField, SegmentedControl, StaleDataBanner, useRefresh, useTheme } from "@platform/mobile";
 import { router } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import { FlatList, type ListRenderItem, View } from "react-native";
 import { BANK_IMPORT_MESSAGES as IMPORT_MESSAGES } from "../../constants/bankImport";
 import { PICKER_LOAD_MESSAGES } from "../../constants/pickerLoad";
 import { TRANSACTION_EXPORT_FORMATS, TRANSACTION_EXPORT_MESSAGES as EXPORT_MESSAGES } from "../../constants/transactionExport";
-import { TRANSACTION_PERIODS, TRANSACTION_VIEWS, TYPE_FILTER_SUMMARY, UNASSIGNED_PROPERTY } from "../../constants/transactionFilters";
-import { TRANSACTION_SELECTION_MESSAGES as SELECTION_MESSAGES } from "../../constants/transactionSelection";
-import { TRANSACTION_LIST_MESSAGES, transactionCountLabel } from "../../constants/transactionList";
+import { TRANSACTION_VIEW, TRANSACTION_VIEW_OPTIONS, TYPE_FILTER_SUMMARY, UNASSIGNED_PROPERTY } from "../../constants/transactionFilters";
+import { TRANSACTION_LIST_MESSAGES } from "../../constants/transactionList";
 import type { Transaction } from "@mybookkeeper/api-client/types/transaction/transaction";
 import type { TransactionFilters } from "../../types/TransactionFilters";
-import { monthName } from "../../lib/localDate";
 import { pickerLoadError } from "../../lib/pickerLoadError";
 import { useRefetchCount } from "../../lib/useRefetchCount";
 import { useToday } from "../../lib/useToday";
 import { useCanWrite } from "../workspace/useCanWrite";
-import { categoryLabel, customRangeLabel, propertyLabel, rowPropertyName, sortLabel, taxFilterLabel } from "./transactionDisplay";
+import { categoryLabel, periodSummaryLabel, propertyLabel, rowPropertyName, sortLabel, taxFilterLabel } from "./transactionDisplay";
 import TransactionSelectionBar from "./TransactionSelectionBar";
+import TransactionSelectToggle from "./TransactionSelectToggle";
+import TransactionsEmptyList from "./TransactionsEmptyList";
+import TransactionsSummaryLine from "./TransactionsSummaryLine";
 import { isBulkApprovable } from "./bulkApprovable";
 import TransactionFilterSheet from "./TransactionFilterSheet";
 import { activeFilterCount, clearedFilters, isSorted, reviewLink, toListParams } from "./transactionFilters";
@@ -44,7 +45,7 @@ export default function TransactionsScreen({
   onFiltersChange: (filters: TransactionFilters) => void;
   onVendorChange: (vendor: string) => void;
 }) {
-  const { colors, spacing, fontSize } = useTheme();
+  const { spacing } = useTheme();
   const canWrite = useCanWrite();
   const today = useToday();
   const { search, changeSearch, clearSearch } = useVendorSearch(filters.vendor, onVendorChange);
@@ -96,18 +97,10 @@ export default function TransactionsScreen({
     filters.propertyId === UNASSIGNED_PROPERTY ? "No property" : filters.propertyId ? propertyLabel(filters.propertyId, properties) : null,
     filters.category ? categoryLabel(filters.category) : null,
     filters.type ? TYPE_FILTER_SUMMARY[filters.type] : null,
-    filters.view === "review"
-      ? null
-      : filters.month
-        ? monthName(filters.month, "long")
-        : filters.period === "custom" && filters.startDate && filters.endDate
-          ? customRangeLabel(filters.startDate, filters.endDate)
-          : filters.period !== "all"
-            ? TRANSACTION_PERIODS.find((option) => option.value === filters.period)?.label
-            : null,
-    filters.status && filters.view !== "review" ? TRANSACTION_STATUS_OPTIONS.find((option) => option.value === filters.status)?.label : null,
+    periodSummaryLabel(filters),
+    filters.status && filters.view !== TRANSACTION_VIEW.REVIEW ? TRANSACTION_STATUS_OPTIONS.find((option) => option.value === filters.status)?.label : null,
     filters.taxRelevant ? taxFilterLabel(filters.taxRelevant) : null,
-    isSorted(filters) && filters.view !== "review" ? sortLabel(filters.sortBy, filters.sortDir) : null,
+    isSorted(filters) && filters.view !== TRANSACTION_VIEW.REVIEW ? sortLabel(filters.sortBy, filters.sortDir) : null,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -150,7 +143,7 @@ export default function TransactionsScreen({
   const openTransaction = useCallback(
     (transaction: Transaction) => {
       if (isSelecting) toggle(transaction);
-      else router.push(view === "review" ? reviewLink(transaction.id, filters) : `/transactions/${transaction.id}`);
+      else router.push(view === TRANSACTION_VIEW.REVIEW ? reviewLink(transaction.id, filters) : `/transactions/${transaction.id}`);
     },
     [isSelecting, toggle, view, filters],
   );
@@ -169,7 +162,7 @@ export default function TransactionsScreen({
   );
 
   if (isLoading) return <TransactionsSkeleton />;
-  if (rows.length === 0 && !isFetching && !error && !isNarrowed && filters.view === "all") {
+  if (rows.length === 0 && !isFetching && !error && !isNarrowed && filters.view === TRANSACTION_VIEW.ALL) {
     return (
       <EmptyState
         action={canWrite ? { label: "Take a photo", onPress: () => router.push("/camera") } : undefined}
@@ -179,22 +172,14 @@ export default function TransactionsScreen({
     );
   }
 
-  const emptyList = !currentData && isFetching ? (
-    <TransactionsSkeleton />
-  ) : error ? (
-    <EmptyState
-      action={{ label: "Try again", onPress: refresh }}
-      body="Want me to try again?"
-      heading="I couldn't load your transactions."
+  const emptyList = (
+    <TransactionsEmptyList
+      hasError={Boolean(error)}
+      isLoadingFirst={!currentData && isFetching}
+      isNarrowed={isNarrowed}
+      onClear={clearNarrowing}
+      onRetry={refresh}
     />
-  ) : isNarrowed ? (
-    <EmptyState
-      action={{ label: "Clear filters", onPress: clearNarrowing }}
-      body="Try a different search or clear the filters."
-      heading="Nothing matches that"
-    />
-  ) : (
-    <EmptyState body="Nothing is waiting for your review." heading="You're all caught up" />
   );
 
   return (
@@ -224,7 +209,7 @@ export default function TransactionsScreen({
             <SegmentedControl
               accessibilityLabel="Which transactions to show"
               onChange={(view) => onFiltersChange({ ...filters, view })}
-              segments={TRANSACTION_VIEWS}
+              segments={TRANSACTION_VIEW_OPTIONS}
               value={filters.view}
             />
             {canWrite && !selection.isSelecting ? (
@@ -257,37 +242,16 @@ export default function TransactionsScreen({
                 {EXPORT_MESSAGES.export}
               </LoadingButton>
               {canWrite && rows.length > 0 ? (
-                selection.isSelecting ? (
-                  <LoadingButton
-                    accessibilityLabel={SELECTION_MESSAGES.selectAllLabel}
-                    disabled={selection.isAllSelected}
-                    isLoading={selection.isSelectingAll}
-                    loadingText={SELECTION_MESSAGES.selectingAll}
-                    onPress={() => void selection.selectAll()}
-                    style={{ flex: 1 }}
-                    variant="secondary"
-                  >
-                    {SELECTION_MESSAGES.selectAll}
-                  </LoadingButton>
-                ) : (
-                  <LoadingButton accessibilityLabel="Select several transactions" onPress={() => selection.start()} style={{ flex: 1 }} variant="secondary">
-                    Select
-                  </LoadingButton>
-                )
+                <TransactionSelectToggle
+                  isAllSelected={selection.isAllSelected}
+                  isSelecting={selection.isSelecting}
+                  isSelectingAll={selection.isSelectingAll}
+                  onSelectAll={() => void selection.selectAll()}
+                  onStart={() => selection.start()}
+                />
               ) : null}
             </View>
-            {summary || total !== undefined ? (
-              <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
-                <ClampedText numberOfLines={1} style={{ flex: 1, fontSize: fontSize.sm, color: colors.mutedForeground }}>
-                  {[total === undefined ? null : transactionCountLabel(total), summary].filter(Boolean).join(" · ")}
-                </ClampedText>
-                {summary ? (
-                  <LoadingButton onPress={clearNarrowing} variant="ghost">
-                    Clear
-                  </LoadingButton>
-                ) : null}
-              </View>
-            ) : null}
+            {summary || total !== undefined ? <TransactionsSummaryLine onClear={clearNarrowing} summary={summary} total={total} /> : null}
           </View>
         }
         data={rows}
