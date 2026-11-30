@@ -11,16 +11,15 @@ import { FlatList, type ListRenderItem, View } from "react-native";
 import { BANK_IMPORT_MESSAGES as IMPORT_MESSAGES } from "../../constants/bankImport";
 import { PICKER_LOAD_MESSAGES } from "../../constants/pickerLoad";
 import { TRANSACTION_EXPORT_FORMATS, TRANSACTION_EXPORT_MESSAGES as EXPORT_MESSAGES } from "../../constants/transactionExport";
-import { TRANSACTION_PERIOD, TRANSACTION_PERIOD_OPTIONS, TRANSACTION_VIEW, TRANSACTION_VIEW_OPTIONS, TYPE_FILTER_SUMMARY, UNASSIGNED_PROPERTY } from "../../constants/transactionFilters";
+import { TRANSACTION_VIEW, TRANSACTION_VIEW_OPTIONS, TYPE_FILTER_SUMMARY, UNASSIGNED_PROPERTY } from "../../constants/transactionFilters";
 import { TRANSACTION_LIST_MESSAGES } from "../../constants/transactionList";
 import type { Transaction } from "@mybookkeeper/api-client/types/transaction/transaction";
 import type { TransactionFilters } from "../../types/TransactionFilters";
-import { monthName } from "../../lib/localDate";
 import { pickerLoadError } from "../../lib/pickerLoadError";
 import { useRefetchCount } from "../../lib/useRefetchCount";
 import { useToday } from "../../lib/useToday";
 import { useCanWrite } from "../workspace/useCanWrite";
-import { categoryLabel, customRangeLabel, propertyLabel, rowPropertyName, sortLabel, taxFilterLabel } from "./transactionDisplay";
+import { categoryLabel, periodSummaryLabel, propertyLabel, rowPropertyName, sortLabel, taxFilterLabel } from "./transactionDisplay";
 import TransactionSelectionBar from "./TransactionSelectionBar";
 import TransactionSelectToggle from "./TransactionSelectToggle";
 import TransactionsEmptyList from "./TransactionsEmptyList";
@@ -98,15 +97,7 @@ export default function TransactionsScreen({
     filters.propertyId === UNASSIGNED_PROPERTY ? "No property" : filters.propertyId ? propertyLabel(filters.propertyId, properties) : null,
     filters.category ? categoryLabel(filters.category) : null,
     filters.type ? TYPE_FILTER_SUMMARY[filters.type] : null,
-    filters.view === TRANSACTION_VIEW.REVIEW
-      ? null
-      : filters.month
-        ? monthName(filters.month, "long")
-        : filters.period === TRANSACTION_PERIOD.CUSTOM && filters.startDate && filters.endDate
-          ? customRangeLabel(filters.startDate, filters.endDate)
-          : filters.period !== TRANSACTION_PERIOD.ALL
-            ? TRANSACTION_PERIOD_OPTIONS.find((option) => option.value === filters.period)?.label
-            : null,
+    periodSummaryLabel(filters),
     filters.status && filters.view !== TRANSACTION_VIEW.REVIEW ? TRANSACTION_STATUS_OPTIONS.find((option) => option.value === filters.status)?.label : null,
     filters.taxRelevant ? taxFilterLabel(filters.taxRelevant) : null,
     isSorted(filters) && filters.view !== TRANSACTION_VIEW.REVIEW ? sortLabel(filters.sortBy, filters.sortDir) : null,

@@ -13,8 +13,9 @@ import type { TransactionStatus } from "@mybookkeeper/api-client/types/transacti
 import { formatCurrency } from "@platform/core/utils/currency";
 import { POSSIBLE_DUPLICATE_LABEL } from "../../constants/duplicates";
 import { SORT_DIRECTIONS } from "../../constants/sortSheet";
-import { TAX_FILTER } from "../../constants/transactionFilters";
-import { fullDateLabel } from "../../lib/localDate";
+import { TAX_FILTER, TRANSACTION_PERIOD, TRANSACTION_PERIOD_OPTIONS, TRANSACTION_VIEW } from "../../constants/transactionFilters";
+import { fullDateLabel, monthName } from "../../lib/localDate";
+import type { TransactionFilters } from "../../types/TransactionFilters";
 import { formatTag } from "@platform/core/utils/tag";
 
 const STATUS_LABELS: Record<TransactionStatus, string> = {
@@ -71,6 +72,15 @@ export function keepsSplit(original: Pick<Transaction, "property_splits">, prope
 /** "Mar 1, 2026 to Mar 31, 2026" */
 export function customRangeLabel(startDate: string, endDate: string): string {
   return `${fullDateLabel(startDate)} to ${fullDateLabel(endDate)}`;
+}
+
+/** How the list's summary line names the dates in force: nothing in the review queue or for all time. */
+export function periodSummaryLabel(filters: TransactionFilters): string | null {
+  if (filters.view === TRANSACTION_VIEW.REVIEW) return null;
+  if (filters.month) return monthName(filters.month, "long");
+  if (filters.period === TRANSACTION_PERIOD.CUSTOM && filters.startDate && filters.endDate) return customRangeLabel(filters.startDate, filters.endDate);
+  if (filters.period === TRANSACTION_PERIOD.ALL) return null;
+  return TRANSACTION_PERIOD_OPTIONS.find((option) => option.value === filters.period)?.label ?? null;
 }
 
 export function categoryLabel(category: string): string {

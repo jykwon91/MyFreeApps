@@ -18,6 +18,7 @@ beforeEach(() => jest.clearAllMocks());
 describe("TransactionSelectToggle", () => {
   it("starts selecting when not selecting", async () => {
     await render(<TransactionSelectToggle {...props({})} />);
+    expect(screen.getByRole("button", { name: "Select several transactions" })).toBeEnabled();
     expect(screen.queryByRole("button", { name: "Select every transaction that matches" })).toBeNull();
     await fireEvent.press(screen.getByRole("button", { name: "Select several transactions" }));
     expect(onStart).toHaveBeenCalledTimes(1);
@@ -25,14 +26,18 @@ describe("TransactionSelectToggle", () => {
 
   it("selects every match while selecting", async () => {
     await render(<TransactionSelectToggle {...props({ isSelecting: true })} />);
-    await fireEvent.press(screen.getByRole("button", { name: "Select every transaction that matches" }));
+    const button = screen.getByRole("button", { name: "Select every transaction that matches" });
+    expect(button).toBeEnabled();
+    await fireEvent.press(button);
     expect(onSelectAll).toHaveBeenCalledTimes(1);
     expect(onStart).not.toHaveBeenCalled();
   });
 
   it("is disabled once everything is selected", async () => {
     await render(<TransactionSelectToggle {...props({ isSelecting: true, isAllSelected: true })} />);
-    await fireEvent.press(screen.getByRole("button", { name: "Select every transaction that matches" }));
+    const button = screen.getByRole("button", { name: "Select every transaction that matches" });
+    expect(button).toBeDisabled();
+    await fireEvent.press(button);
     expect(onSelectAll).not.toHaveBeenCalled();
   });
 

@@ -1,4 +1,8 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
+import { DOCUMENTS_NEEDING_A_LOOK_LINK, INTEGRATIONS_LINK, PAYMENT_REVIEW_LINK, RECEIPTS_LINK } from "../src/constants/home";
+import { DUPLICATES_LINK } from "../src/constants/duplicates";
+import { NO_FILTERS, TRANSACTION_VIEW } from "../src/constants/transactionFilters";
+import { transactionsLink } from "../src/features/transactions/transactionFilters";
 import WaitingBody from "../src/features/home/WaitingBody";
 import type { WaitingBodyProps } from "../src/types/WaitingBodyProps";
 
@@ -36,15 +40,40 @@ describe("WaitingBody", () => {
     expect(screen.queryByRole("button")).toBeNull();
   });
 
-  it("shows a row for each kind of thing waiting, each opening its list", async () => {
+  it.each([
+    ["transactions", { transactionCount: 2 }, "2 transactions to review", transactionsLink({ ...NO_FILTERS, view: TRANSACTION_VIEW.REVIEW })],
+    ["documents", { documentCount: 3 }, "3 documents need a look", DOCUMENTS_NEEDING_A_LOOK_LINK],
+    ["receipts", { receiptCount: 4 }, "4 rent receipts waiting to send", RECEIPTS_LINK],
+    ["payments", { paymentCount: 5 }, "5 payments to match to a tenant", PAYMENT_REVIEW_LINK],
+    ["duplicates", { duplicateCount: 6 }, "6 possible duplicates", DUPLICATES_LINK],
+    ["Gmail reauth", { needsReauth: true }, "Gmail needs you to sign in again", INTEGRATIONS_LINK],
+  ] as const)("shows a %s row that opens its list", async (_name, overrides, label, path) => {
+    await render(<WaitingBody {...props(overrides)} />);
+    expect(screen.getAllByRole("button")).toHaveLength(1);
+    await fireEvent.press(screen.getByRole("button", { name: label }));
+    expect(mockNavigate).toHaveBeenCalledWith(path);
+  });
+
+  it("shows every row together", async () => {
     await render(
       <WaitingBody
         {...props({ transactionCount: 2, documentCount: 3, receiptCount: 4, paymentCount: 5, duplicateCount: 6, needsReauth: true })}
       />,
     );
     expect(screen.getAllByRole("button")).toHaveLength(6);
-    await fireEvent.press(screen.getAllByRole("button")[0]);
-    expect(mockNavigate).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows the skeleton rather than a failure while loading", async () => {
+    await render(<WaitingBody {...props({ isLoading: true, failedMessage: "I couldn't check your transactions." })} />);
+    expect(screen.getByLabelText("Loading what's waiting for you")).toBeTruthy();
+    expect(screen.queryByText("I couldn't check your transactions.")).toBeNull();
+  });
+
+  it("shows caught up rather than rows", async () => {
+    await render(<WaitingBody {...props({ isCaughtUp: true, duplicateCount: 6, failedMessage: "I couldn't check your documents." })} />);
+    expect(screen.getByText("You're all caught up.")).toBeTruthy();
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(screen.queryByText("I couldn't check your documents.")).toBeNull();
   });
 
   it("shows only the rows that have something", async () => {
