@@ -195,7 +195,7 @@ class TestFailOpen:
     def test_a_diff_failure_runs_everything(self, tmp_path: Path) -> None:
         output = tmp_path / "out"
         result = subprocess.run(
-            ["python", str(_SCRIPT)],
+            [sys.executable, str(_SCRIPT)],
             env={"BASE_SHA": "0" * 40, "HEAD_SHA": "1" * 40, "GITHUB_OUTPUT": str(output), "PATH": os.environ["PATH"]},
             cwd=tmp_path,
             capture_output=True,
