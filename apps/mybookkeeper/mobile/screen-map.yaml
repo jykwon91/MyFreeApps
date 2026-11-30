@@ -38,7 +38,7 @@ routes:
   /plaid-oauth:
     not_on_mobile: The return page of the website's bank-connect flow; bank linking is web-only for now.
   /spending-categories:
-    not_on_mobile: Category management is a one-time setup done on the web; the phone uses the categories when labelling transactions.
+    screen: (app)/spending-categories/index
   /forbidden:
     not_on_mobile: A web-only error page.
   # Opened from sign-in's "Forgot your password?". The emailed link opens /reset-password on the website.
