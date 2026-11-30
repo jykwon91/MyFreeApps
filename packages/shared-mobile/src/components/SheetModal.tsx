@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { Modal, Platform, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { SHEET_MODAL_ROOT_TEST_ID } from "../constants/sheetModal";
 import { useMotion } from "../hooks/useMotion";
 import { useTheme } from "../theme/useTheme";
@@ -8,9 +9,12 @@ import type { SheetModalProps } from "../types/SheetModalProps";
 /**
  * The page sheet every sheet opens in: it slides up, or appears at once when Reduce Motion is on. Back, the system's
  * dismiss and the screen reader's escape gesture all close it the one way, through onRequestClose.
+ * Android has no page sheet: the Modal fills the screen edge to edge, so the sheet starts below the status bar.
+ * An iOS page sheet already starts below it.
  */
 export default function SheetModal({ isOpen, onRequestClose, onClosed, testID, children }: SheetModalProps) {
   const { colors } = useTheme();
+  const { top } = useSafeAreaInsets();
   const { sheetAnimation } = useMotion();
   const wasOpen = useRef(isOpen);
 
@@ -29,7 +33,7 @@ export default function SheetModal({ isOpen, onRequestClose, onClosed, testID, c
       testID={testID}
       visible={isOpen}
     >
-      <View onAccessibilityEscape={onRequestClose} style={{ flex: 1, backgroundColor: colors.background }} testID={SHEET_MODAL_ROOT_TEST_ID}>
+      <View onAccessibilityEscape={onRequestClose} style={{ flex: 1, backgroundColor: colors.background, paddingTop: Platform.OS === "android" ? top : 0 }} testID={SHEET_MODAL_ROOT_TEST_ID}>
         {children}
       </View>
     </Modal>
