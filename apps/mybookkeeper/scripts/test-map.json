@@ -2542,7 +2542,11 @@
         "frontend/src/test/empty-spending-categories.ts",
         "api-client/src/store/spendingCategoriesApi.ts",
         "api-client/src/types/spending-category/",
-        "api-client/src/types/transaction/TransactionScope.ts"
+        "api-client/src/types/transaction/TransactionScope.ts",
+        "mobile/src/features/spendingCategories/",
+        "mobile/src/constants/spendingCategories.ts",
+        "mobile/test-support/spendingCategoriesServer.ts",
+        "mobile/app/(app)/spending-categories/"
       ],
       "backend_tests": [
         "test_spending_categories_service.py",

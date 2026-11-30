@@ -10,8 +10,8 @@ import { renamedTo } from "./spendingCategoryDisplay";
 import { useCategoryWrite } from "./useCategoryWrite";
 
 const RENAME_COPY = saveFailureCopy("category", "categories", false);
-const ARCHIVE_COPY = actionFailureCopy("archive that category", "safe");
-const RESTORE_COPY = actionFailureCopy("restore that category", "safe");
+const ARCHIVE_COPY = actionFailureCopy("archive that category", "safe", { conflict: SPENDING_CATEGORY_MESSAGES.archiveConflict });
+const RESTORE_COPY = actionFailureCopy("restore that category", "safe", { conflict: SPENDING_CATEGORY_MESSAGES.restoreConflict });
 
 /** The changes one category's row can make: rename it, archive it, or bring it back. */
 export function useSpendingCategoryActions(category: SpendingCategory) {

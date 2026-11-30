@@ -1,11 +1,11 @@
-import { Chip, ClampedText, LoadingButton, useTheme } from "@platform/mobile";
+import { ClampedText, LoadingButton, useTheme } from "@platform/mobile";
 import { View } from "react-native";
 import { restoreCategoryLabel, SPENDING_CATEGORY_MESSAGES as MESSAGES } from "../../constants/spendingCategories";
-import type { SpendingCategoryRowProps } from "../../types/SpendingCategoryRowProps";
+import type { ArchivedSpendingCategoryRowProps } from "../../types/ArchivedSpendingCategoryRowProps";
 import { useSpendingCategoryActions } from "./useSpendingCategoryActions";
 
-/** An archived category, set apart by its chip, with Restore for someone who can write. */
-export default function ArchivedSpendingCategoryRow({ category, canWrite }: SpendingCategoryRowProps) {
+/** An archived category, shown under the "Archived" heading, with Restore for someone who can write. */
+export default function ArchivedSpendingCategoryRow({ category, canWrite }: ArchivedSpendingCategoryRowProps) {
   const { colors, spacing, fontSize } = useTheme();
   const { restore, isRestoring } = useSpendingCategoryActions(category);
 
@@ -14,7 +14,6 @@ export default function ArchivedSpendingCategoryRow({ category, canWrite }: Spen
       <ClampedText numberOfLines={2} style={{ fontSize: fontSize.md, color: colors.mutedForeground }}>
         {category.name}
       </ClampedText>
-      <Chip label={MESSAGES.archived} />
       {canWrite ? (
         <View style={{ flexDirection: "row" }}>
           <LoadingButton

@@ -32,7 +32,7 @@ export default function SpendingCategoriesScreen() {
           <AddSpendingCategoryForm />
         </View>
       ) : null}
-      {isLoading ? <SpendingCategoriesSkeleton /> : null}
+      {isLoading ? <SpendingCategoriesSkeleton canWrite={canWrite} /> : null}
       {hasFailed ? (
         <EmptyState action={{ label: MESSAGES.tryAgain, onPress: refresh }} body={MESSAGES.tryAgainOffer} heading={MESSAGES.couldntLoadList} />
       ) : null}

@@ -8,7 +8,10 @@ export default function SpendingCategoryRenameForm({ initialName, isSaving, onSa
   const { spacing } = useTheme();
   const [name, setName] = useState(initialName);
 
+  const isBlank = name.trim() === "";
+
   async function save(): Promise<void> {
+    if (isBlank) return;
     if (await onSave(name)) onCancel();
   }
 
@@ -27,7 +30,7 @@ export default function SpendingCategoryRenameForm({ initialName, isSaving, onSa
         value={name}
       />
       <View style={{ flexDirection: "row", gap: spacing.md }}>
-        <LoadingButton isLoading={isSaving} loadingText={MESSAGES.saving} onPress={() => void save()} style={{ flex: 1 }}>
+        <LoadingButton disabled={isBlank} isLoading={isSaving} loadingText={MESSAGES.saving} onPress={() => void save()} style={{ flex: 1 }}>
           {MESSAGES.save}
         </LoadingButton>
         <LoadingButton disabled={isSaving} onPress={onCancel} style={{ flex: 1 }} variant="secondary">

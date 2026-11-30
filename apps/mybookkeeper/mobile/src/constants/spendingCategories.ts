@@ -1,15 +1,6 @@
-import type { WriteResult } from "../types/WriteResult";
-
 /** The longest name the server accepts, as the website's field allows. */
 export const SPENDING_CATEGORY_NAME_MAX_LENGTH = 100;
 export const SPENDING_CATEGORY_SKELETON_ROWS = ["a", "b", "c", "d", "e", "f"];
-
-/** The `useWrite` outcomes this feature branches on, named so none is compared as a bare string. */
-export const CATEGORY_WRITE_RESULT = {
-  done: "done",
-  busy: "busy",
-  cancelled: "cancelled",
-} as const satisfies Record<string, WriteResult>;
 
 export const SPENDING_CATEGORY_MESSAGES = {
   pageTitle: "Spending categories",
@@ -34,6 +25,8 @@ export const SPENDING_CATEGORY_MESSAGES = {
   archiving: "Archiving…",
   restore: "Restore",
   restoring: "Restoring…",
+  restoreConflict: "You already have a category with that name. Rename one of them, then restore this one.",
+  archiveConflict: "Built-in categories can't be archived. Pull down to refresh.",
   builtIn: "Built-in",
   archived: "Archived",
   added: "Category added.",
