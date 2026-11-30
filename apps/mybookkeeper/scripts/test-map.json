@@ -2690,6 +2690,7 @@
         "mobile/src/features/vendorRules/",
         "mobile/src/constants/vendorRules.ts",
         "mobile/test-support/classificationRulesServer.ts",
+        "mobile/test-support/serveRulesBesideTransactions.ts",
         "mobile/app/(app)/vendor-rules/"
       ],
       "backend_tests": [

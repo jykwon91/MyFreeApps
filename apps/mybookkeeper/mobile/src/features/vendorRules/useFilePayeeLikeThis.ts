@@ -1,10 +1,9 @@
-import { PAYEE_RULE_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/payeeRuleMessages";
+import { PAYEE_RULE_MESSAGES as MSG, PAYEE_RULE_SAVE_FAILURE_MESSAGES } from "@mybookkeeper/api-client/constants/payeeRuleMessages";
 import { useCreateClassificationRuleMutation } from "@mybookkeeper/api-client/store/classificationRulesApi";
 import type { ClassificationRule } from "@mybookkeeper/api-client/types/classification-rule/classification-rule";
 import type { Transaction } from "@mybookkeeper/api-client/types/transaction/transaction";
 import { payeeRuleFromTransaction } from "@mybookkeeper/api-client/utils/payeeRuleFromTransaction";
 import { useToast } from "@platform/mobile";
-import { PAYEE_RULE_SAVE_COPY } from "../../constants/payeeRules";
 import { runWrite } from "../../lib/runWrite";
 import { useWrite } from "../../lib/useWrite";
 import { useApplyRuleToPast } from "./useApplyRuleToPast";
@@ -27,7 +26,7 @@ export function useFilePayeeLikeThis() {
     const created = await runWrite(
       creation,
       showToast,
-      PAYEE_RULE_SAVE_COPY,
+      PAYEE_RULE_SAVE_FAILURE_MESSAGES,
       async () => {
         made.rule = await createRule(body).unwrap();
       },

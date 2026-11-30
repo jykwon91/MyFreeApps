@@ -23,7 +23,7 @@ export function useFilePayeeLikeThis(): FilePayeeLikeThis {
       rule = await createRule(body).unwrap();
     } catch (error) {
       const failure = writeFailure(error);
-      showError(failure === "gone" ? MSG.couldntSave : PAYEE_RULE_SAVE_FAILURE_MESSAGES[failure]);
+      showError(PAYEE_RULE_SAVE_FAILURE_MESSAGES[failure]);
       return;
     }
     showSuccess(MSG.saved(body.match_pattern));

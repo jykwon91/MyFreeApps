@@ -55,7 +55,7 @@ export function useApplyRuleToPast(): ApplyRuleToPast {
       settle();
     } catch (error) {
       const failure = writeFailure(error);
-      showError(failure === "gone" ? MSG.couldntApply : PAYEE_RULE_APPLY_FAILURE_MESSAGES[failure]);
+      showError(PAYEE_RULE_APPLY_FAILURE_MESSAGES[failure]);
       if (failure === "gone" || failure === "viewOnly" || failure === "demo") settle();
     } finally {
       applying.current = false;

@@ -7,7 +7,7 @@ import type { TransactionType } from "@mybookkeeper/api-client/types/transaction
 import { otherTaxYear } from "@mybookkeeper/api-client/utils/transactionTaxYear";
 import { isSplit } from "@mybookkeeper/api-client/utils/propertySplit";
 import { Banner, deviceDecimalSeparator, FIELD_PRESETS, FormField, goBackOr, KeyboardAwareScroll, LoadingButton, OptionSheet, PickerField, SegmentedControl, SwitchRow, useConfirmLeave, useFieldChain, useTheme, useToast } from "@platform/mobile";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Alert, Text } from "react-native";
 import { CHANNEL_OPTIONS, PAYMENT_METHOD_CHOICES } from "../../constants/transactionCreateOptions";
 import { PICKER_LOAD_MESSAGES } from "../../constants/pickerLoad";
@@ -66,10 +66,14 @@ export default function TransactionEditForm({ original }: { original: Transactio
 
   const showPayeeRuleOption = isAdmin && canFilePayeeLikeThis(original.vendor, original.transaction_type);
   const wantsPayeeRule = showPayeeRuleOption && alwaysFileLikeThis;
-  const locked = isSaving || isLeaving || payeeRule.isBusy;
+  const isSavingAnything = isSaving || savingAction !== null || payeeRule.isBusy;
+  const locked = isSavingAnything || isLeaving;
+  // A second tap lands before the first one's state has rendered, so the buttons' disabled state can't stop it.
+  const isSaveRunning = useRef(false);
 
-  useConfirmLeave(isDirty && !isLeaving, (leave) => {
-    if (isSaving) return;
+  // While saving, going back stays on the form: the row may already be saved, so "discard" would be wrong, and the questions that follow belong here.
+  useConfirmLeave((isDirty || isSavingAnything) && !isLeaving, (leave) => {
+    if (isSavingAnything) return;
     Alert.alert("Discard your changes?", "I haven't saved them yet.", [
       { text: "Keep editing", style: "cancel" },
       { text: "Discard", style: "destructive", onPress: leave },
@@ -95,6 +99,16 @@ export default function TransactionEditForm({ original }: { original: Transactio
   }
 
   async function save(approve: boolean): Promise<void> {
+    if (isSaveRunning.current) return;
+    isSaveRunning.current = true;
+    try {
+      await saveOnce(approve);
+    } finally {
+      isSaveRunning.current = false;
+    }
+  }
+
+  async function saveOnce(approve: boolean): Promise<void> {
     if (amountError(values, original, decimalSeparator) || taxYearError(values, original)) {
       setShowProblems(true);
       return;
@@ -111,15 +125,13 @@ export default function TransactionEditForm({ original }: { original: Transactio
     const data: Partial<Transaction> = choice === TAX_YEAR_CHOICE.move && newTaxYear !== null ? { ...approval, tax_year: newTaxYear } : approval;
     setSavingAction(approve ? TRANSACTION_SAVE_ACTION.approve : TRANSACTION_SAVE_ACTION.save);
     try {
-      let saved: Transaction = original;
-      if (Object.keys(data).length > 0) {
-        const result = await updateTransaction({ id: original.id, data }).unwrap();
-        saved = result;
+      const result = Object.keys(data).length > 0 ? await updateTransaction({ id: original.id, data }).unwrap() : null;
+      if (result) {
         // The payee rule's own message says what it learned.
         const learned = changes.category && vendor && !wantsPayeeRule ? ` I'll file ${vendor} under ${categoryLabel(values.category)} from now on.` : "";
         showToast(`Saved.${learned}${othersUpdatedSentence(result, vendor || null)}`);
       }
-      if (wantsPayeeRule) await payeeRule.fileLikeThis(saved);
+      if (wantsPayeeRule) await payeeRule.fileLikeThis(result ?? original);
       setIsLeaving(true);
     } catch (error) {
       if (isCancelledRequest(error)) return;

@@ -53,22 +53,24 @@ export default function VendorRuleDetailBody({ rule, propertyNames, propertyStat
       <TransactionFact label={MESSAGES.timesApplied} value={timesUsedText(rule.times_applied)} />
       <TransactionFact label={MESSAGES.active} value={rule.is_active ? MESSAGES.activeYes : MESSAGES.activeNo} />
       <TransactionFact label={MESSAGES.added} value={formatLongDate(rule.created_at)} />
-      {canManage ? <VendorRuleApplyButton rule={rule} /> : null}
       {canManage ? (
-        <LoadingButton
-          isLoading={actions.isDeleting}
-          loadingText={MESSAGES.deleting}
-          onPress={() =>
-            askOnce(asking, deleteVendorRuleTitle(rule.match_pattern), DELETE_VENDOR_RULE_BODY, {
-              text: MESSAGES.delete,
-              style: "destructive",
-              onPress: () => void actions.remove(),
-            })
-          }
-          variant="destructive"
-        >
-          {MESSAGES.delete}
-        </LoadingButton>
+        <>
+          <VendorRuleApplyButton rule={rule} />
+          <LoadingButton
+            isLoading={actions.isDeleting}
+            loadingText={MESSAGES.deleting}
+            onPress={() =>
+              askOnce(asking, deleteVendorRuleTitle(rule.match_pattern), DELETE_VENDOR_RULE_BODY, {
+                text: MESSAGES.delete,
+                style: "destructive",
+                onPress: () => void actions.remove(),
+              })
+            }
+            variant="destructive"
+          >
+            {MESSAGES.delete}
+          </LoadingButton>
+        </>
       ) : (
         <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>{MESSAGES.viewOnly}</Text>
       )}

@@ -2,7 +2,7 @@ import { PAYEE_RULE_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/p
 import api from "@platform/core/lib/api";
 import { baseApi } from "@platform/core/store/baseApi";
 import { ToastProvider } from "@platform/mobile";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { Alert } from "react-native";
 import { Provider } from "react-redux";
 import TransactionEditScreen from "../src/features/transactions/TransactionEditScreen";
@@ -10,14 +10,18 @@ import { workspaceChosen } from "../src/features/workspace/workspaceSlice";
 import { session } from "../src/lib/session";
 import { store } from "../src/lib/store";
 import { appliedTo, createdRules } from "../test-support/classificationRulesServer";
-import { pressAlertButton } from "../test-support/pressAlertButton";
+import { dismissAlert, pressAlertButton } from "../test-support/pressAlertButton";
 import { serveRulesBesideTransactions } from "../test-support/serveRulesBesideTransactions";
 import { aTransaction, lastPatch } from "../test-support/transactionsServer";
 
 const mockBack = jest.fn();
+const mockPreventRemove = { active: false, callback: null as null | ((event: { repeat: () => void }) => void) };
 jest.mock("expo-router", () => ({
   router: { back: () => mockBack(), canGoBack: () => true },
-  usePreventRemove: jest.fn(),
+  usePreventRemove: (active: boolean, callback: (event: { repeat: () => void }) => void) => {
+    mockPreventRemove.active = active;
+    mockPreventRemove.callback = callback;
+  },
 }));
 jest.mock("@react-native-community/datetimepicker", () => {
   const { View } = jest.requireActual("react-native");
@@ -162,5 +166,56 @@ describe("always file payments to this payee like this", () => {
     await fireEvent.press(await screen.findByRole("button", { name: "Save" }));
     await waitFor(() => expect(mockBack).toHaveBeenCalled());
     expect(alertSpy).not.toHaveBeenCalled();
+  });
+
+  it("puts into the rule what the save changed, not what the row had", async () => {
+    const { rules } = serveRulesBesideTransactions([aTransaction()]);
+    await renderScreen();
+    await fireEvent.press(await screen.findByLabelText("Category, Maintenance"));
+    await fireEvent.press(await screen.findByRole("radio", { name: "Utilities" }));
+    await fireEvent.press(await screen.findByLabelText("Property, Oak Street"));
+    await fireEvent.press(await screen.findByRole("radio", { name: "No property" }));
+    await tickAlwaysFile();
+    await fireEvent.press(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(mockBack).toHaveBeenCalled());
+    expect(createdRules(rules)).toEqual([expect.objectContaining({ match_pattern: "Home Depot", category: "utilities", property_id: null })]);
+  });
+
+  it("leaves and files nothing when the question is dismissed", async () => {
+    const { rules } = serveRulesBesideTransactions([aTransaction()]);
+    rules.pastMatchCount = 2;
+    await renderScreen();
+    await tickAlwaysFile();
+    await fireEvent.press(await screen.findByRole("button", { name: "Save" }));
+    await waitFor(() => expect(alertSpy).toHaveBeenCalled());
+    await dismissAlert(alertSpy);
+    await waitFor(() => expect(mockBack).toHaveBeenCalled());
+    expect(appliedTo(rules)).toHaveLength(0);
+  });
+
+  it("stays put, without a discard question, when back is pressed while the question is up", async () => {
+    const { rules } = serveRulesBesideTransactions([aTransaction()]);
+    rules.pastMatchCount = 2;
+    await renderScreen();
+    await fireEvent.changeText(await screen.findByLabelText("Description"), "Plywood");
+    await tickAlwaysFile();
+    await fireEvent.press(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(alertSpy).toHaveBeenCalledTimes(1));
+    expect(mockPreventRemove.active).toBe(true);
+    await act(async () => mockPreventRemove.callback?.({ repeat: jest.fn() }));
+    expect(alertSpy).toHaveBeenCalledTimes(1);
+    expect(mockBack).not.toHaveBeenCalled();
+  });
+
+  it("saves once when Save is tapped twice at once", async () => {
+    const { transactions, rules } = serveRulesBesideTransactions([aTransaction()]);
+    await renderScreen();
+    await fireEvent.changeText(await screen.findByLabelText("Description"), "Plywood");
+    await tickAlwaysFile();
+    const save = screen.getByRole("button", { name: "Save" });
+    await Promise.all([fireEvent.press(save), fireEvent.press(save)]);
+    await waitFor(() => expect(mockBack).toHaveBeenCalled());
+    expect(transactions.requests.filter((request) => request.method === "patch")).toHaveLength(1);
+    expect(createdRules(rules)).toHaveLength(1);
   });
 });

@@ -5,13 +5,12 @@ import { ToastProvider } from "@platform/mobile";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { Alert } from "react-native";
 import { Provider } from "react-redux";
-import { PAYEE_RULE_PHONE_MESSAGES } from "../src/constants/payeeRules";
 import VendorRuleDetailScreen from "../src/features/vendorRules/VendorRuleDetailScreen";
 import { workspaceChosen } from "../src/features/workspace/workspaceSlice";
 import { session } from "../src/lib/session";
 import { store } from "../src/lib/store";
 import { aRule, appliedTo, startClassificationRulesServer } from "../test-support/classificationRulesServer";
-import { pressAlertButton } from "../test-support/pressAlertButton";
+import { dismissAlert, pressAlertButton } from "../test-support/pressAlertButton";
 
 jest.mock("expo-router", () => ({
   useFocusEffect: () => undefined,
@@ -21,7 +20,7 @@ jest.mock("react-native-safe-area-context", () => ({ useSafeAreaInsets: () => ({
 
 const originalAdapter = api.defaults.adapter;
 let alertSpy: jest.SpiedFunction<typeof Alert.alert>;
-const APPLY_BUTTON = { name: PAYEE_RULE_PHONE_MESSAGES.applyToPast };
+const APPLY_BUTTON = { name: MSG.applyToPast };
 
 beforeEach(() => {
   session.tokenStore.set("token");
@@ -59,6 +58,12 @@ describe("applying a rule to past payments", () => {
     expect(screen.queryByRole("button", APPLY_BUTTON)).toBeNull();
   });
 
+  it("is not for a plain member either", async () => {
+    await showRule({ role: "user" });
+    await screen.findByText("Learned from your correction");
+    expect(screen.queryByRole("button", APPLY_BUTTON)).toBeNull();
+  });
+
   it("shows how many past payments it would refile, and files them on confirm", async () => {
     const server = await showRule();
     server.pastMatchCount = 3;
@@ -69,6 +74,16 @@ describe("applying a rule to past payments", () => {
     await pressAlertButton(alertSpy, MSG.pastConfirm(3));
     expect(await screen.findByText(MSG.applied(3, "home depot"))).toBeTruthy();
     expect(appliedTo(server)).toEqual(["/classification-rules/r1/apply-to-past"]);
+  });
+
+  it("files nothing, and the button is free again, when the question is dismissed", async () => {
+    const server = await showRule();
+    server.pastMatchCount = 2;
+    await fireEvent.press(await screen.findByRole("button", APPLY_BUTTON));
+    await alertShown();
+    await dismissAlert(alertSpy);
+    expect(await screen.findByRole("button", APPLY_BUTTON)).toBeTruthy();
+    expect(appliedTo(server)).toEqual([]);
   });
 
   it("files nothing when told not now", async () => {
