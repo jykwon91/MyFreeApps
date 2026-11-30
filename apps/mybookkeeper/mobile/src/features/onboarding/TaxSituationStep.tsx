@@ -11,7 +11,7 @@ export default function TaxSituationStep({ value, onChange, disabled }: TaxSitua
   return (
     <View style={{ gap: spacing.md }}>
       <Text style={{ color: colors.mutedForeground, fontSize: fontSize.sm }}>{ONBOARDING_MESSAGES.situationIntro}</Text>
-      <View accessibilityLabel={ONBOARDING_MESSAGES.situationGroup} style={{ gap: spacing.md }} testID={ONBOARDING_TEST_IDS.situationGroup}>
+      <View style={{ gap: spacing.md }}>
         {TAX_SITUATION_OPTIONS.map((option) => (
           <OnboardingOptionTile
             disabled={disabled}

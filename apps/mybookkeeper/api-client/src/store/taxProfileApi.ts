@@ -1,3 +1,4 @@
+import { DEFAULT_REQUEST_TIMEOUT_MS } from "@platform/core/constants/requestTimeouts";
 import { getPlatform } from "@platform/core/platform/configurePlatform";
 import { baseApi } from "@platform/core/store/baseApi";
 import { patchCacheAfterSuccess } from "@platform/core/store/patchCacheAfterSuccess";
@@ -8,7 +9,9 @@ import type { TaxProfile } from "../types/tax-profile/TaxProfile";
 export const taxProfileApi = baseApi.enhanceEndpoints({ addTagTypes: ["TaxProfile"] }).injectEndpoints({
   endpoints: (build) => ({
     getTaxProfile: build.query<TaxProfile, void>({
-      query: () => ({ url: "/tax-profile", method: "GET" }),
+      // Owners and admins see a skeleton until this answers or fails, and the web has no default
+      // timeout, so a request that never answers must still fail and let them in.
+      query: () => ({ url: "/tax-profile", method: "GET", timeout: DEFAULT_REQUEST_TIMEOUT_MS }),
       providesTags: ["TaxProfile"],
     }),
     completeOnboarding: build.mutation<TaxProfile, CompleteOnboardingArgs>({

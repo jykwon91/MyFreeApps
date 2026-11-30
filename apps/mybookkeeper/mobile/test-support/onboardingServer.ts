@@ -27,6 +27,8 @@ export interface OnboardingServerOptions {
   /** How the profile read is answered: a status, no answer at all (offline), or never. */
   profileReply?: OnboardingReply;
   completeReply?: OnboardingReply;
+  /** How the workspace list is answered; it lists every workspace by default. */
+  organizationsReply?: OnboardingReply;
 }
 
 function answer(config: InternalAxiosRequestConfig, reply: OnboardingReply, data: unknown) {
@@ -47,6 +49,7 @@ export function serveOnboarding({
   others = [],
   profileReply = { status: 200 },
   completeReply = { status: 200 },
+  organizationsReply = { status: 200 },
 }: OnboardingServerOptions = {}): OnboardingServer {
   const requests: AxiosRequestConfig[] = [];
   const posts: AxiosRequestConfig[] = [];
@@ -62,7 +65,7 @@ export function serveOnboarding({
   });
   const adapter: AxiosAdapter = (config) => {
     if (config.url === "/organizations") {
-      return answer(config, { status: 200 }, workspaces.map((workspace) => ({ id: workspace.id, name: workspace.name, org_role: workspace.role, is_demo: false })));
+      return answer(config, organizationsReply, workspaces.map((workspace) => ({ id: workspace.id, name: workspace.name, org_role: workspace.role, is_demo: false })));
     }
     requests.push(config);
     const workspace = workspaceFor(config);

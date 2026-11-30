@@ -23,6 +23,9 @@ import OnboardingScreen from "./OnboardingScreen";
 export default function OnboardingGate({ children }: OnboardingGateProps) {
   const role = useWorkspaceRole();
   const workspaceId = useSelector((state: RootState) => state.workspace.activeId);
+  // A workspace opened from this phone's memory means the server couldn't be reached, so the profile can't be read
+  // either: the app opens now rather than after a second timeout, keeping capture usable offline.
+  const isOffline = useSelector((state: RootState) => state.workspace.remembered !== null);
   const isRemembered = useMemo(() => workspaceId !== null && isOnboardingRemembered(workspaceId), [workspaceId]);
   const { data: profile, error } = useGetTaxProfileQuery(undefined, { skip: isRemembered || !canCompleteOnboarding(role) });
   const isAnswered = profile?.onboarding_completed === true;
@@ -33,7 +36,7 @@ export default function OnboardingGate({ children }: OnboardingGateProps) {
 
   if (isRemembered) return children;
   if (needsOnboarding(profile, role)) return <OnboardingScreen />;
-  if (awaitingOnboardingCheck(profile, role, error !== undefined)) {
+  if (awaitingOnboardingCheck(profile, role, error !== undefined || isOffline)) {
     return <AppLoadingSkeleton label={ONBOARDING_MESSAGES.checking} testID={ONBOARDING_TEST_IDS.skeleton} />;
   }
   return children;

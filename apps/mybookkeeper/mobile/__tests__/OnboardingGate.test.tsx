@@ -6,6 +6,7 @@ import { File, Paths } from "expo-file-system";
 import { fireEvent, screen, waitFor } from "@testing-library/react-native";
 import { Text } from "react-native";
 import { ONBOARDED_WORKSPACES_FILE, ONBOARDING_TEST_IDS } from "../src/constants/onboarding";
+import { saveWorkspace } from "../src/features/workspace/savedWorkspace";
 import { WORKSPACE_MESSAGES } from "../src/constants/workspace";
 import OnboardingGate from "../src/features/onboarding/OnboardingGate";
 import WorkspaceGate from "../src/features/workspace/WorkspaceGate";
@@ -123,6 +124,24 @@ describe("who gets the first-time tax questions after signing in", () => {
     await open({ role: "owner" });
     await screen.findByTestId(ONBOARDING_TEST_IDS.screen);
     expect(isOnboardingRemembered("w1")).toBe(false);
+  });
+
+  it.each([
+    ["isn't JSON", "not json"],
+    ["has no list", JSON.stringify({ owner: EMAIL })],
+    ["lists something other than ids", JSON.stringify({ owner: EMAIL, workspaceIds: [1, null] })],
+  ])("treats a remembered list that %s as empty", async (_case, contents) => {
+    new File(Paths.document, ONBOARDED_WORKSPACES_FILE).write(contents);
+    expect(isOnboardingRemembered("w1")).toBe(false);
+    await open({ role: "owner", profileReply: "never" });
+    expect(await screen.findByTestId(ONBOARDING_TEST_IDS.skeleton)).toBeOnTheScreen();
+  });
+
+  it("opens a workspace opened offline at once, without waiting on the profile", async () => {
+    saveWorkspace({ id: "w1", name: "Mine", org_role: "owner" });
+    await open({ role: "owner", organizationsReply: "offline", profileReply: "never" });
+    expect(await screen.findByText("The app")).toBeOnTheScreen();
+    expect(screen.queryByTestId(ONBOARDING_TEST_IDS.skeleton)).toBeNull();
   });
 
   it("doesn't take another person's remembered workspaces", async () => {

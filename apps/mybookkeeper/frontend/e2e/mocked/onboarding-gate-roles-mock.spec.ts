@@ -9,6 +9,8 @@
  *   - A user or viewer, whom the server won't let answer them, opens the app instead,
  *     and the tax profile isn't even read for them.
  *   - Once answered, an owner opens the app.
+ *   - While an owner's profile is on its way they see the workspace skeleton, never the app;
+ *     a profile that can't be read lets them in.
  *   - Typing /onboarding opens it only for whom RequireOrg would send there: a finished owner
  *     or a viewer lands on / instead.
  *   - From the questions, which have no sidebar, they can sign out, or switch to another
@@ -68,6 +70,39 @@ test.describe("Who is sent to the first-time tax questions", () => {
 
   test("an owner of an answered workspace opens the app", async ({ page }) => {
     await openAs(page, "owner", true);
+    await expect(page.getByRole("navigation").first()).toBeVisible();
+    await expect(page).not.toHaveURL(/\/onboarding/);
+  });
+});
+
+test.describe("While an owner's tax profile is on its way", () => {
+  test("they see the workspace skeleton, not the app, until it says they're set up", async ({ page }) => {
+    let answer: () => void = () => undefined;
+    const answered = new Promise<void>((resolve) => (answer = resolve));
+    await plantAuth(page);
+    await stubUnmatchedApi(page, { answer: "empty" });
+    await stubWorkspaceShell(page, "owner");
+    await page.route("**/api/tax-profile", async (route) => {
+      await answered;
+      await route.fulfill(json(profile(true)));
+    });
+    await page.goto("/");
+
+    await expect(page.getByLabel("Loading your workspace…")).toBeVisible();
+    await expect(page.getByRole("navigation")).toHaveCount(0);
+
+    answer();
+    await expect(page.getByRole("navigation").first()).toBeVisible();
+    await expect(page).not.toHaveURL(/\/onboarding/);
+  });
+
+  test("a profile that can't be read lets them into the app", async ({ page }) => {
+    await plantAuth(page);
+    await stubUnmatchedApi(page, { answer: "empty" });
+    await stubWorkspaceShell(page, "owner");
+    await page.route("**/api/tax-profile", (route) => route.fulfill({ status: 500, body: "" }));
+    await page.goto("/");
+
     await expect(page.getByRole("navigation").first()).toBeVisible();
     await expect(page).not.toHaveURL(/\/onboarding/);
   });

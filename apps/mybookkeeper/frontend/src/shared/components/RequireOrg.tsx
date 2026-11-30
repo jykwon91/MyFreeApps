@@ -44,8 +44,8 @@ export default function RequireOrg({ children }: RequireOrgProps) {
     }
   }, [orgs, dispatch, activeOrgId]);
 
-  // Only show the full-page loading skeleton on initial load (no orgs data yet).
-  // On org switches, let child pages handle their own loading states.
+  // The workspace list's skeleton shows only on first load. An owner or admin also waits behind it
+  // for the tax profile below, on first load and on every switch.
   if (orgsLoading && !orgs) {
     return <RequireOrgSkeleton />;
   }

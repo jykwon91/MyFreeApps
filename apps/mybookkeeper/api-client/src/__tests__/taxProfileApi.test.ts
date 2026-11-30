@@ -1,3 +1,4 @@
+import { DEFAULT_REQUEST_TIMEOUT_MS } from "@platform/core/constants/requestTimeouts";
 import api from "@platform/core/lib/api";
 import { configurePlatform } from "@platform/core/platform/configurePlatform";
 import { configureStore } from "@reduxjs/toolkit";
@@ -62,6 +63,12 @@ describe("taxProfileApi", () => {
     const result = await store.dispatch(taxProfileApi.endpoints.getTaxProfile.initiate());
     expect(result.data).toEqual(UNFINISHED);
     expect(sent.map((config) => `${config.method} ${config.url}`)).toEqual(["get /tax-profile"]);
+  });
+
+  it("gives up on the read in time, so a gate waiting on it can't wait forever where there's no default timeout", async () => {
+    const store = makeStore();
+    await store.dispatch(taxProfileApi.endpoints.getTaxProfile.initiate());
+    expect(sent[0]?.timeout).toBe(DEFAULT_REQUEST_TIMEOUT_MS);
   });
 
   it("posts the answers and holds the finished profile from the answer at once", async () => {

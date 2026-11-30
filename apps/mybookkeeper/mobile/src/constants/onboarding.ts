@@ -12,7 +12,6 @@ export const ONBOARDING_TEST_IDS = {
   skeleton: "onboarding-skeleton",
   workspaceName: "onboarding-workspace-name",
   stepCounter: "onboarding-step-counter",
-  situationGroup: "onboarding-situation-group",
   situation: (value: string) => `onboarding-situation-${value}`,
   filingStatus: (value: string) => `onboarding-filing-${value}`,
   dependentsCount: "onboarding-dependents-count",

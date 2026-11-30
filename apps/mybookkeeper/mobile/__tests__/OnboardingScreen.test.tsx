@@ -154,11 +154,6 @@ describe("the first-time tax questions", () => {
     expect(announce).toHaveBeenLastCalledWith("Step 1 of 3 · Your situation");
   });
 
-  it("groups the tax situations under one name", async () => {
-    await show();
-    expect(screen.getByTestId(ONBOARDING_TEST_IDS.situationGroup)).toHaveProp("accessibilityLabel", ONBOARDING_MESSAGES.situationGroup);
-  });
-
   it("lets a screen reader swipe the dependents count up and down, within 0 to 20", async () => {
     await show();
     await fireEvent.press(screen.getByRole("checkbox", { name: "Investments" }));
