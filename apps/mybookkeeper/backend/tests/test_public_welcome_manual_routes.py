@@ -519,3 +519,26 @@ class TestUnlockAttemptLimits:
                 refused = client.post("/public/welcome-manuals/t/unlock", json={"pin": "1234"})
         assert (wrong.status_code, refused.status_code) == (401, 429)
         unlock.assert_not_called()
+
+    @pytest.mark.parametrize("pin", ["é", "12ab", "１２３４５６", "", "1234567890123"])
+    def test_a_pin_that_is_not_1_to_12_digits_is_refused_and_not_counted(self, pin: str) -> None:
+        """Only ASCII digits reach the service: ``hmac.compare_digest`` raises on
+        non-ASCII text, so "é" was a 500. Neither the network limit nor the
+        service counts the refused body."""
+        limiter = ClientNetworkLimiter(max_attempts=1, window_seconds=900)
+        client = TestClient(app)
+        with patch.object(rate_limit, "welcome_manual_unlock_limiter", limiter):
+            with patch_share_service("unlock_public") as unlock:
+                codes = [
+                    client.post("/public/welcome-manuals/t/unlock", json={"pin": pin}).status_code
+                    for _ in range(2)
+                ]
+            # The network's one allowed wrong PIN is still unspent.
+            with patch_share_service(
+                "unlock_public",
+                side_effect=welcome_manual_share_service.IncorrectPinError("wrong"),
+            ):
+                wrong = client.post("/public/welcome-manuals/t/unlock", json={"pin": "000000"})
+        assert codes == [422, 422]
+        unlock.assert_not_called()
+        assert wrong.status_code == 401

@@ -216,6 +216,7 @@ EXPORT_EXCLUDED_COLUMNS: Final[dict[str, dict[str, str]]] = {
         "key_version": "Encryption key bookkeeping for the share PIN ciphertext.",
         "failed_unlock_count": "Share-link brute-force guess counter; security internals.",
         "share_frozen_at": "Share-link brute-force freeze state; security internals.",
+        "forgiven_unlock_count": "Share-link brute-force refund budget spent; security internals.",
     },
     "welcome_manual_rooms": {},
     "welcome_manual_sections": {},

@@ -139,6 +139,56 @@ class TestRotatePin:
         assert response.status_code == 404
 
 
+class TestRenew:
+    @pytest.mark.asyncio
+    async def test_renew_200_returns_the_new_link(self) -> None:
+        org_id, user_id, manual_id = (uuid.uuid4() for _ in range(3))
+        _override_auth(org_id, user_id)
+        try:
+            with patch_share_service(
+                "renew_share", return_value=_share_response(token="tok-new", pin="314159"),
+            ) as mock_renew:
+                client = TestClient(app)
+                response = client.post(f"/welcome-manuals/{manual_id}/share/renew")
+        finally:
+            app.dependency_overrides.clear()
+        assert response.status_code == 200
+        assert response.json() == {
+            "share_token": "tok-new",
+            "share_path": "/guide/tok-new",
+            "share_pin": "314159",
+            "share_paused": False,
+        }
+        mock_renew.assert_called_once_with(org_id, user_id, manual_id)
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "error",
+        [
+            welcome_manual_share_service.ManualNotFoundError("nope"),
+            welcome_manual_share_service.ShareNotEnabledError("nope"),
+        ],
+    )
+    async def test_renew_404(self, error: Exception) -> None:
+        org_id, user_id, manual_id = (uuid.uuid4() for _ in range(3))
+        _override_auth(org_id, user_id)
+        try:
+            with patch_share_service("renew_share", side_effect=error):
+                client = TestClient(app)
+                response = client.post(f"/welcome-manuals/{manual_id}/share/renew")
+        finally:
+            app.dependency_overrides.clear()
+        assert response.status_code == 404
+
+    def test_renew_needs_write_access(self) -> None:
+        """Registered behind ``require_write_access``, like the other share writes."""
+        route = next(
+            r for r in app.routes
+            if getattr(r, "path", "") == "/welcome-manuals/{manual_id}/share/renew"
+        )
+        assert require_write_access in [d.call for d in route.dependant.dependencies]
+
+
 class TestRevoke:
     @pytest.mark.asyncio
     async def test_revoke_204(self) -> None:

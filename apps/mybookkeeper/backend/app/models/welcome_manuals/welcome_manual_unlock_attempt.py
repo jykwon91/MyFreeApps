@@ -25,10 +25,11 @@ class WelcomeManualUnlockAttempt(Base):
         which even a correct PIN is rejected) and resets the count.
       * ``misses_since_success`` is never reset by the window or a lockout: it
         is what the network's next success takes back off the manual's
-        ``failed_unlock_count`` (up to ``SHARE_FORGIVE_CAP``).
+        ``failed_unlock_count`` (up to ``SHARE_FORGIVE_CAP``, within the PIN's
+        refund budget).
 
     The row is deleted on a successful unlock, when the host sets a new PIN or
-    link, and with the manual. While the PIN lives, rows are bounded by the
+    link or stops sharing, and when the manual is deleted (soft or hard). While the PIN lives, rows are bounded by the
     manual's freeze cap: each holds at least one miss still counted on the
     manual. Writers serialize on the manual's row lock
     (``welcome_manual_share_service.unlock_public``).

@@ -3,7 +3,8 @@
 The per-(manual, client network) lockout gives every network its own budget,
 so the manual also counts wrong PINs from all networks together for the life
 of its PIN and freezes the share at the cap. A network that gets in takes back
-its misses since its last success, up to ``SHARE_FORGIVE_CAP``. These tests run
+its misses since its last success, up to ``SHARE_FORGIVE_CAP``, within the PIN's
+refund budget (``SHARE_FORGIVE_BUDGET``). These tests run
 the real service on the in-memory SQLite session (patched in, as
 test_welcome_manual_share_service does) and stop the host email at
 ``email_service.send_email``; the email runs as a tracked background task, so
@@ -11,6 +12,8 @@ each guess waits for it (``drain_tracked``) before the session is used again.
 """
 from __future__ import annotations
 
+import logging
+import uuid
 from collections.abc import AsyncIterator, Coroutine
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
@@ -25,6 +28,8 @@ from platform_shared.core.tracked_task import drain_tracked
 
 from app.core.security import guide_unlock_network_digest
 from app.core.welcome_manual_constants import (
+    SHARE_FORGIVE_BUDGET,
+    SHARE_FORGIVE_BUDGET_SHORT_PIN,
     SHARE_FORGIVE_CAP,
     SHARE_FREEZE_AFTER_FAILURES,
     SHARE_FREEZE_AFTER_FAILURES_SHORT_PIN,
@@ -37,10 +42,12 @@ from app.models.welcome_manuals.welcome_manual import WelcomeManual
 from app.models.welcome_manuals.welcome_manual_unlock_attempt import WelcomeManualUnlockAttempt
 from app.repositories.welcome_manuals import welcome_manual_repo
 from app.schemas.welcome_manuals.welcome_manual_share_response import WelcomeManualShareResponse
+from app.services.welcome_manuals import welcome_manual_service
 from app.services.welcome_manuals import welcome_manual_share_service as service
 from app.services.welcome_manuals.welcome_manual_unlock_policy import (
     failures_in_force,
     forgivable_misses,
+    forgive_budget,
     freeze_after,
 )
 
@@ -67,6 +74,7 @@ async def _real_service(db: AsyncSession) -> AsyncIterator[AsyncMock]:
 
     send = AsyncMock(return_value=True)
     with patch.multiple(_SERVICE, AsyncSessionLocal=_session, unit_of_work=_session), \
+            patch.object(welcome_manual_service, "unit_of_work", _session), \
             patch(f"{_EMAIL}.AsyncSessionLocal", _session), \
             patch(f"{_EMAIL}.email_service.send_email", send):
         try:
@@ -375,12 +383,71 @@ class TestGuestsWhoGetInAreForgiven:
         assert row.network_hmac == guide_unlock_network_digest(ATTACKER)
         assert row.misses_since_success == 2 * SHARE_UNLOCK_MAX_ATTEMPTS
 
+    @pytest.mark.asyncio
+    async def test_refunds_stop_once_the_pins_budget_is_spent(
+        self, db: AsyncSession, test_user: User, test_org: Organization,
+    ) -> None:
+        """A guesser sharing a network with a guest who keeps coming back with
+        the right code is refunded only until the budget runs out; after that
+        every miss sticks, so the wrong PINs one PIN can meet stay bounded."""
+        per_round = SHARE_UNLOCK_MAX_ATTEMPTS - 1
+        rounds_to_spend = SHARE_FORGIVE_BUDGET // per_round
+        async with _real_service(db):
+            manual, enabled = await _shared(db, test_user, test_org)
+            for _ in range(rounds_to_spend + 2):
+                for _ in range(per_round):
+                    await _guess_wrong(enabled.share_token, enabled.share_pin, CLIENT)
+                await service.unlock_public(enabled.share_token, enabled.share_pin, CLIENT)
+        manual = await _reload(db, manual)
+        assert manual.forgiven_unlock_count == SHARE_FORGIVE_BUDGET
+        assert manual.failed_unlock_count == 2 * per_round
+        # Every wrong PIN either still counts or was refunded.
+        assert manual.failed_unlock_count + manual.forgiven_unlock_count == (rounds_to_spend + 2) * per_round
+
+    @pytest.mark.asyncio
+    async def test_the_last_refund_is_cut_to_what_is_left_of_the_budget(
+        self, db: AsyncSession, test_user: User, test_org: Organization,
+    ) -> None:
+        async with _real_service(db):
+            manual, enabled = await _shared(db, test_user, test_org)
+            await _set(db, manual, forgiven_unlock_count=SHARE_FORGIVE_BUDGET - 3)
+            for _ in range(4):
+                await _guess_wrong(enabled.share_token, enabled.share_pin, CLIENT)
+            await service.unlock_public(enabled.share_token, enabled.share_pin, CLIENT)
+        manual = await _reload(db, manual)
+        assert (manual.failed_unlock_count, manual.forgiven_unlock_count) == (1, SHARE_FORGIVE_BUDGET)
+
     def test_forgivable_misses(self) -> None:
-        assert forgivable_misses(None) == 0
-        assert forgivable_misses(WelcomeManualUnlockAttempt(misses_since_success=3)) == 3
+        six = "654321"
+        assert forgivable_misses(None, share_pin=six, already_forgiven=0) == 0
+        assert forgivable_misses(
+            WelcomeManualUnlockAttempt(misses_since_success=3), share_pin=six, already_forgiven=0,
+        ) == 3
         assert forgivable_misses(
             WelcomeManualUnlockAttempt(misses_since_success=SHARE_FORGIVE_CAP + 5),
+            share_pin=six,
+            already_forgiven=0,
         ) == SHARE_FORGIVE_CAP
+        assert forgivable_misses(
+            WelcomeManualUnlockAttempt(misses_since_success=8),
+            share_pin=six,
+            already_forgiven=SHARE_FORGIVE_BUDGET - 2,
+        ) == 2
+        assert forgivable_misses(
+            WelcomeManualUnlockAttempt(misses_since_success=8),
+            share_pin=six,
+            already_forgiven=SHARE_FORGIVE_BUDGET + 1,
+        ) == 0
+        assert forgivable_misses(
+            WelcomeManualUnlockAttempt(misses_since_success=8),
+            share_pin="4321",
+            already_forgiven=SHARE_FORGIVE_BUDGET_SHORT_PIN - 1,
+        ) == 1
+
+    def test_the_budget_matches_the_freeze_cap(self) -> None:
+        """So a PIN meets at most twice its freeze cap in wrong PINs."""
+        assert forgive_budget("654321") == SHARE_FORGIVE_BUDGET == SHARE_FREEZE_AFTER_FAILURES
+        assert forgive_budget("4321") == SHARE_FORGIVE_BUDGET_SHORT_PIN == SHARE_FREEZE_AFTER_FAILURES_SHORT_PIN
 
 
 class TestNewPinOrLinkStartsAfresh:
@@ -398,18 +465,76 @@ class TestNewPinOrLinkStartsAfresh:
     async def test_rotating_the_pin_lifts_the_freeze_and_every_lockout(
         self, db: AsyncSession, test_user: User, test_org: Organization,
     ) -> None:
+        """On a paused share a new code is a new link too: the old link stays
+        closed, as the host's email and both apps say."""
         async with _real_service(db):
             manual, enabled = await self._frozen_with_a_locked_network(db, test_user, test_org)
+            await _set(db, manual, forgiven_unlock_count=40)
             rotated = await service.rotate_pin(test_org.id, test_user.id, manual.id)
             await db.commit()
             manual = await _reload(db, manual)
-            assert (manual.failed_unlock_count, manual.share_frozen_at) == (0, None)
+            assert (manual.failed_unlock_count, manual.share_frozen_at, manual.forgiven_unlock_count) == (0, None, 0)
             assert await _attempt_rows(db, manual) == []
             assert rotated.share_paused is False
-            # The guest who had locked themselves out gets in with the new code.
+            assert rotated.share_token != enabled.share_token
+            assert rotated.share_path == f"/guide/{rotated.share_token}"
+            assert await service.get_public_gate(enabled.share_token) is False
+            with pytest.raises(service.ManualNotFoundError):
+                await service.unlock_public(enabled.share_token, rotated.share_pin, OTHER)
+            # The guest who had locked themselves out gets in with the new link and code.
             unlocked = await service.unlock_public(rotated.share_token, rotated.share_pin, CLIENT)
         assert unlocked.title == manual.title
+
+    @pytest.mark.asyncio
+    async def test_rotating_an_unpaused_share_keeps_the_link(
+        self, db: AsyncSession, test_user: User, test_org: Organization,
+    ) -> None:
+        async with _real_service(db):
+            manual, enabled = await _shared(db, test_user, test_org)
+            for _ in range(SHARE_UNLOCK_MAX_ATTEMPTS):
+                await _guess_wrong(enabled.share_token, enabled.share_pin, CLIENT)
+            await _set(db, manual, forgiven_unlock_count=40)
+            rotated = await service.rotate_pin(test_org.id, test_user.id, manual.id)
+            await db.commit()
+            manual = await _reload(db, manual)
+            assert (manual.failed_unlock_count, manual.forgiven_unlock_count) == (0, 0)
+            assert await _attempt_rows(db, manual) == []
+            unlocked = await service.unlock_public(enabled.share_token, rotated.share_pin, CLIENT)
         assert rotated.share_token == enabled.share_token
+        assert unlocked.title == manual.title
+
+    @pytest.mark.asyncio
+    async def test_renewing_replaces_the_link_and_code_and_clears_everything(
+        self, db: AsyncSession, test_user: User, test_org: Organization,
+    ) -> None:
+        async with _real_service(db):
+            manual, enabled = await self._frozen_with_a_locked_network(db, test_user, test_org)
+            await _set(db, manual, forgiven_unlock_count=40)
+            renewed = await service.renew_share(test_org.id, test_user.id, manual.id)
+            await db.commit()
+            manual = await _reload(db, manual)
+            assert (manual.failed_unlock_count, manual.share_frozen_at, manual.forgiven_unlock_count) == (0, None, 0)
+            assert await _attempt_rows(db, manual) == []
+            assert renewed.share_paused is False
+            assert renewed.share_token != enabled.share_token
+            assert (manual.share_token, manual.share_pin) == (renewed.share_token, renewed.share_pin)
+            assert await service.get_public_gate(enabled.share_token) is False
+            assert await service.get_public_gate(renewed.share_token) is True
+            unlocked = await service.unlock_public(renewed.share_token, renewed.share_pin, CLIENT)
+        assert unlocked.title == manual.title
+
+    @pytest.mark.asyncio
+    async def test_renewing_needs_a_shared_manual_in_the_callers_workspace(
+        self, db: AsyncSession, test_user: User, test_org: Organization,
+    ) -> None:
+        async with _real_service(db):
+            manual, _ = await _shared(db, test_user, test_org)
+            await service.revoke_share(test_org.id, test_user.id, manual.id)
+            await db.commit()
+            with pytest.raises(service.ShareNotEnabledError):
+                await service.renew_share(test_org.id, test_user.id, manual.id)
+            with pytest.raises(service.ManualNotFoundError):
+                await service.renew_share(uuid.uuid4(), test_user.id, manual.id)
 
     @pytest.mark.asyncio
     async def test_revoking_clears_the_freeze_and_a_new_link_starts_clean(
@@ -417,10 +542,11 @@ class TestNewPinOrLinkStartsAfresh:
     ) -> None:
         async with _real_service(db):
             manual, enabled = await self._frozen_with_a_locked_network(db, test_user, test_org)
+            await _set(db, manual, forgiven_unlock_count=40)
             await service.revoke_share(test_org.id, test_user.id, manual.id)
             await db.commit()
             manual = await _reload(db, manual)
-            assert (manual.failed_unlock_count, manual.share_frozen_at) == (0, None)
+            assert (manual.failed_unlock_count, manual.share_frozen_at, manual.forgiven_unlock_count) == (0, None, 0)
             assert await _attempt_rows(db, manual) == []
 
             fresh = await service.enable_share(test_org.id, test_user.id, manual.id)
@@ -440,13 +566,56 @@ class TestNewPinOrLinkStartsAfresh:
         )
         manual.failed_unlock_count = 9
         manual.share_frozen_at = datetime.now(timezone.utc)
+        manual.forgiven_unlock_count = 40
         await db.commit()
         await welcome_manual_repo.set_share(
             db, manual.id, test_org.id, share_token="tok-new", share_pin="123456",
         )
         await db.commit()
         manual = await _reload(db, manual)
-        assert (manual.failed_unlock_count, manual.share_frozen_at) == (0, None)
+        assert (manual.failed_unlock_count, manual.share_frozen_at, manual.forgiven_unlock_count) == (0, None, 0)
+
+    @pytest.mark.asyncio
+    async def test_deleting_the_manual_drops_its_attempt_rows(
+        self, db: AsyncSession, test_user: User, test_org: Organization,
+    ) -> None:
+        """Soft delete keeps the manual's row, so the cascade doesn't fire; the
+        service drops the rows in the same transaction."""
+        async with _real_service(db):
+            manual, enabled = await _shared(db, test_user, test_org)
+            await _guess_wrong(enabled.share_token, enabled.share_pin, CLIENT)
+            await _guess_wrong(enabled.share_token, enabled.share_pin, OTHER)
+            assert len(await _attempt_rows(db, manual)) == 2
+            await welcome_manual_service.soft_delete_manual(test_org.id, test_user.id, manual.id)
+            await db.commit()
+            assert await _attempt_rows(db, manual) == []
+            assert await service.get_public_gate(enabled.share_token) is False
+
+
+class TestLockoutIsLogged:
+    @pytest.mark.asyncio
+    async def test_a_network_locked_out_is_logged_once_without_its_address(
+        self, db: AsyncSession, test_user: User, test_org: Organization, caplog: pytest.LogCaptureFixture,
+    ) -> None:
+        async with _real_service(db):
+            manual, enabled = await _shared(db, test_user, test_org)
+            with caplog.at_level(logging.WARNING, logger=_SERVICE):
+                for _ in range(SHARE_UNLOCK_MAX_ATTEMPTS - 1):
+                    await _guess_wrong(enabled.share_token, enabled.share_pin, CLIENT)
+                assert [r for r in caplog.records if r.name == _SERVICE] == []
+                await _guess_wrong(enabled.share_token, enabled.share_pin, CLIENT)
+                with pytest.raises(HTTPException):
+                    await service.unlock_public(enabled.share_token, enabled.share_pin, CLIENT)
+
+        (record,) = [r for r in caplog.records if r.name == _SERVICE]
+        message = record.getMessage()
+        digest = guide_unlock_network_digest(CLIENT)
+        assert record.levelno == logging.WARNING
+        assert str(manual.id) in message
+        assert f"network {digest[:8]} " in message
+        assert digest not in message
+        assert CLIENT not in message
+        assert enabled.share_pin not in message
 
 
 class TestShortPinsSetBeforeTheLengthGrew:

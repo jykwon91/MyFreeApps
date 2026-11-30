@@ -51,8 +51,9 @@ async def record_failed_unlock(
     max_attempts: int,
     lockout_window_seconds: int,
     now: datetime,
-) -> None:
-    """Register one wrong-PIN attempt, creating the row on the network's first miss.
+) -> bool:
+    """Register one wrong-PIN attempt, creating the row on the network's first
+    miss. Returns True when this miss locked the network out.
 
     ``misses_since_success`` always goes up by one. ``prior_failures`` is the
     network's lockout count still in force (the caller drops a stale one to 0);
@@ -72,10 +73,12 @@ async def record_failed_unlock(
     attempt.failed_count = prior_failures + 1
     attempt.locked_until = None
     attempt.updated_at = now
-    if attempt.failed_count >= max_attempts:
+    locked = attempt.failed_count >= max_attempts
+    if locked:
         attempt.locked_until = now + timedelta(seconds=lockout_window_seconds)
         attempt.failed_count = 0
     await db.flush()
+    return locked
 
 
 async def reset_unlock_state(
@@ -93,7 +96,9 @@ async def reset_unlock_state(
 
 async def delete_for_manual(db: AsyncSession, manual_id: uuid.UUID) -> None:
     """Drop every network's attempts on ``manual_id``: a new PIN or link starts
-    every visitor afresh, so a host making one for a locked-out guest lets them in."""
+    every visitor afresh, so a host making one for a locked-out guest lets them
+    in; a deleted manual keeps none. The caller holds the manual's row lock (or
+    has just updated the row), so the lock order stays manual first."""
     await db.execute(
         delete(WelcomeManualUnlockAttempt).where(WelcomeManualUnlockAttempt.manual_id == manual_id)
     )

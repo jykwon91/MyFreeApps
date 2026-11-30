@@ -115,7 +115,12 @@ test.describe("Welcome manual guest unlock", () => {
       await expect(page.getByTestId("share-link-url-input")).toBeHidden();
       await expect(page.getByTestId("share-pin-input")).toBeHidden();
 
+      // One request replaces the link and code; the share is never stopped in between.
+      const renewed = page.waitForResponse(
+        (res) => res.request().method() === "POST" && res.url().endsWith(`/welcome-manuals/${id}/share/renew`),
+      );
       await page.getByTestId("make-new-share-link-button").click();
+      expect((await renewed).status()).toBe(200);
       await expect(page.getByText(WELCOME_MANUAL_SHARE_PAUSED_MESSAGES.made, { exact: true })).toBeVisible();
       await expect(banner).toBeHidden();
       await expect(page.getByTestId("share-link-url-input")).toBeVisible();

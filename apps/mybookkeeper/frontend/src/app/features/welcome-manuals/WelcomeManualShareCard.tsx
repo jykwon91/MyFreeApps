@@ -4,6 +4,7 @@ import { LoadingButton, ConfirmDialog, showError, showSuccess } from "@platform/
 import {
   useEnableWelcomeManualShareMutation,
   useUpdateWelcomeManualShareMutation,
+  useRenewWelcomeManualShareMutation,
   useRevokeWelcomeManualShareMutation,
 } from "@mybookkeeper/api-client/store/welcomeManualsApi";
 import { shareUrl } from "@mybookkeeper/api-client/utils/welcomeManualShare";
@@ -23,7 +24,7 @@ export interface WelcomeManualShareCardProps {
  * for a welcome manual (`/guide/:token`). The manual holds Wi-Fi / check-in
  * details, so guests must enter the current PIN before anything renders.
  * A paused link (too many wrong codes) hides the dead link and code and
- * offers "Make a new link": stop sharing, then share again.
+ * offers "Make a new link", which replaces the link and code in one request.
  */
 export default function WelcomeManualShareCard({
   manualId,
@@ -32,9 +33,9 @@ export default function WelcomeManualShareCard({
   sharePaused,
 }: WelcomeManualShareCardProps) {
   const [showRevokeConfirm, setShowRevokeConfirm] = useState(false);
-  const [isMakingNewLink, setIsMakingNewLink] = useState(false);
   const [enableShare, { isLoading: isEnabling }] = useEnableWelcomeManualShareMutation();
   const [updateShare, { isLoading: isRegenerating }] = useUpdateWelcomeManualShareMutation();
+  const [renewShare, { isLoading: isRenewing }] = useRenewWelcomeManualShareMutation();
   const [revokeShare, { isLoading: isRevoking }] = useRevokeWelcomeManualShareMutation();
 
   const guestUrl = shareToken ? shareUrl(window.location.origin, shareToken) : null;
@@ -67,15 +68,11 @@ export default function WelcomeManualShareCard({
   }
 
   async function handleMakeNewLink() {
-    setIsMakingNewLink(true);
     try {
-      await revokeShare(manualId).unwrap();
-      await enableShare(manualId).unwrap();
+      await renewShare(manualId).unwrap();
       showSuccess(PAUSED_MESSAGES.made);
     } catch {
       showError(PAUSED_MESSAGES.failed);
-    } finally {
-      setIsMakingNewLink(false);
     }
   }
 
@@ -116,7 +113,8 @@ export default function WelcomeManualShareCard({
         <>
           {sharePaused ? (
             <WelcomeManualSharePausedNotice
-              isMaking={isMakingNewLink}
+              isMaking={isRenewing}
+              disabled={isRevoking}
               onMakeNewLink={() => void handleMakeNewLink()}
             />
           ) : (
@@ -184,7 +182,7 @@ export default function WelcomeManualShareCard({
               variant="secondary"
               size="sm"
               isLoading={false}
-              disabled={isMakingNewLink}
+              disabled={isRenewing || isRevoking}
               className="text-red-600 border-red-200 hover:bg-red-50"
               onClick={() => setShowRevokeConfirm(true)}
               data-testid="revoke-share-link-button"

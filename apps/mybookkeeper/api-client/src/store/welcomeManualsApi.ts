@@ -89,6 +89,11 @@ export const welcomeManualsApi = baseApi.enhanceEndpoints({
       query: (manualId) => ({ url: `/welcome-manuals/${manualId}/share`, method: "PATCH" }),
       invalidatesTags: (_result, _err, manualId) => [{ type: "WelcomeManual", id: manualId }],
     }),
+    // A new link and code in one step; the old link stops working and a pause is lifted.
+    renewWelcomeManualShare: builder.mutation<WelcomeManualShareResponse, string>({
+      query: (manualId) => ({ url: `/welcome-manuals/${manualId}/share/renew`, method: "POST" }),
+      invalidatesTags: (_result, _err, manualId) => [{ type: "WelcomeManual", id: manualId }],
+    }),
     revokeWelcomeManualShare: builder.mutation<void, string>({
       query: (manualId) => ({ url: `/welcome-manuals/${manualId}/share`, method: "DELETE" }),
       invalidatesTags: (_result, _err, manualId) => [{ type: "WelcomeManual", id: manualId }],
@@ -336,6 +341,7 @@ export const {
   useEmailWelcomeManualMutation,
   useEnableWelcomeManualShareMutation,
   useUpdateWelcomeManualShareMutation,
+  useRenewWelcomeManualShareMutation,
   useRevokeWelcomeManualShareMutation,
   useCreateSectionMutation,
   useUpdateSectionMutation,

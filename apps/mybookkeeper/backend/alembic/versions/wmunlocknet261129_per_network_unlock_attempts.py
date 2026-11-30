@@ -11,7 +11,8 @@ manual's count. Because many networks would each get their own budget, the
 manual keeps one bound for all of them: ``failed_unlock_count`` now counts the
 wrong PINs since the PIN was set (no longer reset by a success), and reaching
 the cap sets the new ``share_frozen_at``, which refuses every unlock until the
-host makes a new link or code.
+host makes a new link or code. The new ``forgiven_unlock_count`` is how much of
+the PIN's refund budget successes have spent, so refunds stay bounded.
 
 Deploy order: the new image starts (``up -d``) and then runs ``alembic upgrade
 head`` inside its container, so for a few seconds the new image runs against
@@ -28,7 +29,12 @@ previous image on this schema (revert without downgrade) means:
     five-miss lockout reset by any success, so a count of 5 or more left here
     locks the manual for 15 minutes on its next wrong PIN, then starts at 0;
   * a share rotated or re-enabled meanwhile keeps any ``share_frozen_at``, so it
-    is frozen again after rolling forward and needs a new link then.
+    is frozen again after rolling forward and needs a new link then;
+  * its rotate doesn't delete attempt rows (it doesn't know the table) or zero
+    ``forgiven_unlock_count``, so after rolling forward a network's success can
+    take back misses it made against the previous PIN. That is bounded by the
+    per-success cap and the PIN's refund budget, and a new code or link from the
+    rolled-forward image clears both.
 Values left by the previous image hold at most four misses, a harmless start
 for the new count. Downgrade caps the count at four for the same reason.
 
@@ -89,6 +95,10 @@ def upgrade() -> None:
         "welcome_manuals",
         sa.Column("share_frozen_at", sa.DateTime(timezone=True), nullable=True),
     )
+    op.add_column(
+        "welcome_manuals",
+        sa.Column("forgiven_unlock_count", sa.SmallInteger(), nullable=False, server_default="0"),
+    )
 
 
 def downgrade() -> None:
@@ -96,5 +106,6 @@ def downgrade() -> None:
     # Back to the previous meaning (a five-miss lockout); a larger count would
     # lock the manual on its next wrong PIN.
     op.execute("UPDATE welcome_manuals SET failed_unlock_count = LEAST(failed_unlock_count, 4)")
+    op.drop_column("welcome_manuals", "forgiven_unlock_count")
     op.drop_column("welcome_manuals", "share_frozen_at")
     op.drop_table("welcome_manual_unlock_attempts")

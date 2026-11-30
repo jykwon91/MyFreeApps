@@ -3,12 +3,15 @@ import { WELCOME_MANUAL_SHARE_PAUSED_MESSAGES as MESSAGES } from "@mybookkeeper/
 
 export interface WelcomeManualSharePausedNoticeProps {
   isMaking: boolean;
+  /** Another change to the share (stopping it) is in flight. */
+  disabled: boolean;
   onMakeNewLink: () => void;
 }
 
 /** Tells the host their share link was paused by wrong codes, with the one action that ends it. */
 export default function WelcomeManualSharePausedNotice({
   isMaking,
+  disabled,
   onMakeNewLink,
 }: WelcomeManualSharePausedNoticeProps) {
   return (
@@ -22,6 +25,7 @@ export default function WelcomeManualSharePausedNotice({
         size="sm"
         isLoading={isMaking}
         loadingText={MESSAGES.making}
+        disabled={disabled}
         onClick={onMakeNewLink}
         className="min-h-[44px]"
         data-testid="make-new-share-link-button"

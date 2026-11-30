@@ -99,16 +99,21 @@ WELCOME_MANUAL_PRICE_TIERS: tuple[str, ...] = ("$", "$$", "$$$")
 #     wrong PINs (``SHARE_FREEZE_AFTER_FAILURES_SHORT_PIN`` for a PIN shorter
 #     than ``SHARE_PIN_LENGTH``) have been made from every network together, the
 #     share is frozen (``share_frozen_at``) and every unlock is refused until
-#     the host makes a new link. This bounds what any number of networks can
-#     guess against one PIN: 100 of 1,000,000 six-digit PINs (1 in 10,000), and
-#     25 of the 10,000 four-digit PINs still in use (1 in 400). The price is
-#     that anyone holding the link can pause the guide by guessing; the host is
-#     shown the pause and emailed, and a new link ends it.
+#     the host makes a new link. The price is that anyone holding the link can
+#     pause the guide by guessing; the host is shown the pause and emailed, and
+#     a new link ends it.
 # A network that gets in takes back its misses since its last success, however
-# old and whether or not they locked it out, but at most
-# ``SHARE_FORGIVE_CAP``: many guests can share one address (a carrier NAT, a
-# hotel), and a real guest's success must not refund much of an attacker's
-# guessing from the same address.
+# old and whether or not they locked it out, but at most ``SHARE_FORGIVE_CAP``
+# per success (many guests can share one address, a carrier NAT or a hotel, and
+# a real guest's success must not refund much of an attacker's guessing from the
+# same address), and at most ``SHARE_FORGIVE_BUDGET`` over the life of the PIN
+# (``SHARE_FORGIVE_BUDGET_SHORT_PIN`` for a short one), counted in
+# ``welcome_manuals.forgiven_unlock_count``, so a guesser sharing an address
+# with a guest who keeps coming back can't farm refunds. Every wrong PIN either
+# still counts toward the freeze or was refunded, so the wrong PINs any number
+# of networks can make against one PIN are at most the freeze cap plus the
+# budget: 200 of 1,000,000 six-digit PINs (1 in 5,000), and 50 of the 10,000
+# four-digit PINs still in use (1 in 200).
 SHARE_TOKEN_BYTES = 24
 SHARE_PIN_LENGTH = 6
 SHARE_UNLOCK_MAX_ATTEMPTS = 5
@@ -116,6 +121,15 @@ SHARE_UNLOCK_LOCKOUT_WINDOW_SECONDS = 900
 SHARE_FREEZE_AFTER_FAILURES = 100
 SHARE_FREEZE_AFTER_FAILURES_SHORT_PIN = 25
 SHARE_FORGIVE_CAP = 10
+SHARE_FORGIVE_BUDGET = SHARE_FREEZE_AFTER_FAILURES
+SHARE_FORGIVE_BUDGET_SHORT_PIN = SHARE_FREEZE_AFTER_FAILURES_SHORT_PIN
+# What a guest may submit as a PIN: digits only, so the constant-time compare
+# (which rejects non-ASCII text) only ever sees ASCII, and no longer than the
+# guest form allows.
+SHARE_UNLOCK_PIN_PATTERN = r"^[0-9]{1,12}$"
+# Hex characters of a network's keyed hash a lockout warning may show: enough to
+# tell repeat offenders apart, too few to be worth anything to a reader.
+SHARE_UNLOCK_LOG_NETWORK_PREFIX_LEN = 8
 
 # Emailing a manual sends mail from the platform's own sending domain, with a PDF
 # attached, to any address the caller types. Two limits bound that: a short

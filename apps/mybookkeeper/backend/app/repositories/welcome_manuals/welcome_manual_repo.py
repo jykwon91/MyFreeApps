@@ -171,9 +171,9 @@ async def set_share(
     share_token: str,
     share_pin: str,
 ) -> WelcomeManual | None:
-    """First-time share enable, starting the PIN's guess count afresh. Returns
-    None if the manual doesn't exist / is soft-deleted / belongs to a different
-    org."""
+    """Give the manual a share link and PIN (first enable, or a new link),
+    starting the guess counts afresh, which also lifts a freeze. Returns None if
+    the manual doesn't exist / is soft-deleted / belongs to a different org."""
     manual = await get_by_id(db, manual_id, organization_id)
     if manual is None:
         return None
@@ -230,6 +230,7 @@ async def clear_share(
             "share_pin": None,
             "failed_unlock_count": 0,
             "share_frozen_at": None,
+            "forgiven_unlock_count": 0,
         },
     ))
 
@@ -237,6 +238,7 @@ async def clear_share(
 def _clear_unlock_failures(manual: WelcomeManual) -> None:
     manual.failed_unlock_count = 0
     manual.share_frozen_at = None
+    manual.forgiven_unlock_count = 0
 
 
 async def record_failed_unlock(
@@ -266,14 +268,18 @@ async def forgive_failed_unlocks(
     count: int,
 ) -> None:
     """Take a guest's own misses back off the manual's count once they got in
-    (never below 0), so only failed guessing adds up toward the freeze. No
-    write when there is nothing to take off, the common repeat-visit path.
+    (never below 0), so only failed guessing adds up toward the freeze, and
+    add what was taken to ``forgiven_unlock_count``, the PIN's spent refund
+    budget. No write when there is nothing to take off, the common repeat-visit
+    path.
 
     ``manual`` must be the row the caller loaded with ``for_update=True``.
     """
-    if count <= 0 or manual.failed_unlock_count == 0:
+    taken = min(count, manual.failed_unlock_count)
+    if taken <= 0:
         return
-    manual.failed_unlock_count = max(0, manual.failed_unlock_count - count)
+    manual.failed_unlock_count -= taken
+    manual.forgiven_unlock_count += taken
     await db.flush()
 
 

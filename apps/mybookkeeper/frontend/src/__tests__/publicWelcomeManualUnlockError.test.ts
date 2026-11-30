@@ -13,6 +13,7 @@ describe("public welcome manual unlock errors", () => {
 
   it("maps the statuses the PIN form can explain", () => {
     expect(unlockErrorKind(401)).toBe("invalid");
+    expect(unlockErrorKind(422)).toBe("invalid");
     expect(unlockErrorKind(429)).toBe("rate-limited");
     expect(unlockErrorKind(500)).toBe("unknown");
     expect(unlockErrorKind(undefined)).toBe("unknown");

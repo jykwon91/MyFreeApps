@@ -5,6 +5,8 @@ from datetime import datetime, timedelta
 
 from app.core.datetime_utils import as_utc
 from app.core.welcome_manual_constants import (
+    SHARE_FORGIVE_BUDGET,
+    SHARE_FORGIVE_BUDGET_SHORT_PIN,
     SHARE_FORGIVE_CAP,
     SHARE_FREEZE_AFTER_FAILURES,
     SHARE_FREEZE_AFTER_FAILURES_SHORT_PIN,
@@ -46,11 +48,27 @@ def failures_in_force(attempt: WelcomeManualUnlockAttempt | None, now: datetime)
     return attempt.failed_count
 
 
-def forgivable_misses(attempt: WelcomeManualUnlockAttempt | None) -> int:
+def forgive_budget(share_pin: str) -> int:
+    """How many misses successes may take back off the manual's count over the
+    life of the PIN; with the freeze cap, it bounds the wrong PINs a PIN meets."""
+    if len(share_pin) < SHARE_PIN_LENGTH:
+        return SHARE_FORGIVE_BUDGET_SHORT_PIN
+    return SHARE_FORGIVE_BUDGET
+
+
+def forgivable_misses(
+    attempt: WelcomeManualUnlockAttempt | None,
+    *,
+    share_pin: str,
+    already_forgiven: int,
+) -> int:
     """How many of a network's misses its success takes back off the manual's
     count: all since its last success, however old and even if they locked it
-    out, up to ``SHARE_FORGIVE_CAP``. The cap bounds the refund when a real
-    guest shares an address (carrier NAT, hotel) with someone guessing."""
+    out, up to ``SHARE_FORGIVE_CAP``, and never past what is left of the PIN's
+    ``forgive_budget`` (``already_forgiven`` is spent). The cap bounds the
+    refund when a real guest shares an address (carrier NAT, hotel) with
+    someone guessing; the budget bounds them all, however often guests return."""
     if attempt is None:
         return 0
-    return min(attempt.misses_since_success, SHARE_FORGIVE_CAP)
+    left = max(0, forgive_budget(share_pin) - already_forgiven)
+    return min(attempt.misses_since_success, SHARE_FORGIVE_CAP, left)

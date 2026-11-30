@@ -118,7 +118,7 @@ function route(server: WelcomeManualsServer, method: string, url: string, config
     return respond(manual);
   }
   if (kind === "email") return respond({ id: nextId("send"), manual_id: manual.id, recipient_email: sent.recipient_email, recipient_name: sent.recipient_name ?? null, status: server.emailStatus, error_reason: null, created_at: manual.created_at });
-  if (kind === "share") return share(manual, method, respond);
+  if (kind === "share") return share(manual, method, kindId, respond, missing, nextId);
   if (kind === "rooms") return crud(manual.rooms, method, kindId, sent, respond, missing, (data) => aRoom({ id: nextId("room"), manual_id: manual.id, display_order: manual.rooms.length, ...data }), "Room");
   if (kind === "places") return crud(manual.places, method, kindId, sent, respond, missing, (data) => aPlace({ id: nextId("place"), manual_id: manual.id, display_order: manual.places.length, ...data }), "Place");
   if (kind !== "sections") return missing("Route");
@@ -177,17 +177,25 @@ function crud<T extends { id: string }>(held: T[], method: string, id: string | 
   return respond(row);
 }
 
-function share(manual: WelcomeManualResponse, method: string, respond: Respond): AxiosPromise {
+function share(manual: WelcomeManualResponse, method: string, action: string | undefined, respond: Respond, missing: (what: string) => AxiosPromise, nextId: (prefix: string) => string): AxiosPromise {
   if (method === "delete") {
     manual.share_token = null;
     manual.share_pin = null;
     manual.share_paused = false;
     return respond(undefined, 204);
   }
-  manual.share_token = manual.share_token ?? "tok123";
-  manual.share_pin = method === "patch" ? String(Number(manual.share_pin ?? "100000") + 111111).slice(-6) : "123456";
+  const nextPin = () => String(Number(manual.share_pin ?? "100000") + 111111).slice(-6);
+  if (action === "renew" || (method === "patch" && manual.share_paused)) {
+    // A new link and code (POST .../share/renew, or a new code on a paused share).
+    if (!manual.share_token) return missing("Share link");
+    manual.share_token = nextId("tok");
+    manual.share_pin = nextPin();
+  } else {
+    manual.share_token = manual.share_token ?? "tok123";
+    manual.share_pin = method === "patch" ? nextPin() : "123456";
+  }
   // A new code or link opens a share that wrong codes had paused.
-  if (method === "patch") manual.share_paused = false;
+  if (method === "patch" || action === "renew") manual.share_paused = false;
   return respond({ share_token: manual.share_token, share_path: `${WELCOME_MANUAL_GUIDE_PATH}/${manual.share_token}`, share_pin: manual.share_pin, share_paused: manual.share_paused });
 }
 

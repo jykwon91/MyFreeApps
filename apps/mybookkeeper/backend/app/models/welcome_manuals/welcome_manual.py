@@ -78,13 +78,20 @@ class WelcomeManual(Base):
     # is the wrong PINs made since this PIN / link was set, less those of guests
     # who then got in; it is never reset by a success. Reaching the cap sets
     # ``share_frozen_at``, after which every unlock is refused, the right PIN
-    # too. Setting, rotating or revoking the share zeroes both. Writers hold the
-    # manual's row lock (``welcome_manual_share_service.unlock_public``).
+    # too. Setting, rotating, renewing or revoking the share zeroes both (and the
+    # refund count below). Writers hold the manual's row lock
+    # (``welcome_manual_share_service.unlock_public``).
     failed_unlock_count: Mapped[int] = mapped_column(
         SmallInteger, nullable=False, default=0, server_default="0",
     )
     share_frozen_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True,
+    )
+    # Misses taken back off ``failed_unlock_count`` by guests who got in, over
+    # the life of this PIN / link; capped by ``forgive_budget`` so the wrong
+    # PINs a PIN can meet stay bounded. Zeroed with the two above.
+    forgiven_unlock_count: Mapped[int] = mapped_column(
+        SmallInteger, nullable=False, default=0, server_default="0",
     )
 
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

@@ -85,6 +85,14 @@ describe("welcomeManualsApi", () => {
     expect(sent[0].data).toBe(form);
   });
 
+  it("makes a new share link with one POST and no body", async () => {
+    await makeStore().dispatch(endpoints.renewWelcomeManualShare.initiate("m1"));
+    expect(sent).toHaveLength(1);
+    expect(sent[0].method).toBe("post");
+    expect(sent[0].url).toBe("/welcome-manuals/m1/share/renew");
+    expect(sent[0].data).toBeUndefined();
+  });
+
   it("sends the email request to the manual", async () => {
     await makeStore().dispatch(
       endpoints.emailWelcomeManual.initiate({ manualId: "m1", data: { recipient_email: "a@b.co" } }),

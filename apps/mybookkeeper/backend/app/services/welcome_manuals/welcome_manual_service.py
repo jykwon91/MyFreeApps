@@ -19,6 +19,7 @@ from app.repositories import (
     welcome_manual_section_field_repo,
     welcome_manual_section_image_repo,
     welcome_manual_section_repo,
+    welcome_manual_unlock_attempt_repo,
 )
 from app.schemas.welcome_manuals.welcome_manual_create_request import (
     WelcomeManualCreateRequest,
@@ -273,10 +274,16 @@ async def soft_delete_manual(
 ) -> None:
     """Soft-delete a manual scoped to the caller's organization.
 
+    Its share link stops resolving at once, and the guest-PIN attempt rows go
+    in the same transaction: a deleted manual keeps no record of its visitors'
+    networks.
+
     Raises ManualNotFoundError if no row was updated (missing, already
     deleted, or in a different org).
     """
     async with unit_of_work() as db:
         deleted = await welcome_manual_repo.soft_delete_by_id(db, manual_id, organization_id)
+        if deleted:
+            await welcome_manual_unlock_attempt_repo.delete_for_manual(db, manual_id)
     if not deleted:
         raise ManualNotFoundError(f"Welcome manual {manual_id} not found")

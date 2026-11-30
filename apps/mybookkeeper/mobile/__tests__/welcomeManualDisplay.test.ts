@@ -1,6 +1,6 @@
 import { WEB_BASE_URL } from "../src/constants/api";
 import { WELCOME_MANUAL_MESSAGES } from "../src/constants/welcomeManuals";
-import { manualPropertyName, manualShareLink, manualShareMessage, placeLine, sectionSummaryLine } from "../src/features/welcomeManuals/welcomeManualDisplay";
+import { manualPropertyName, manualShareLink, manualShareMessage, manualShareStatus, placeLine, sectionSummaryLine } from "../src/features/welcomeManuals/welcomeManualDisplay";
 
 const PROPERTIES = [{ id: "pr1", name: "Oak Street" }];
 
@@ -34,5 +34,13 @@ describe("placeLine", () => {
 describe("sectionSummaryLine", () => {
   it("counts fields and photos, in the singular for one", () => {
     expect(sectionSummaryLine({ fields: [], images: [] })).toBe("0 fields · 0 photos");
+  });
+});
+
+describe("manualShareStatus", () => {
+  it("says not shared, paused, or shared", () => {
+    expect(manualShareStatus({ share_token: null, share_paused: false })).toBe(WELCOME_MANUAL_MESSAGES.notShared);
+    expect(manualShareStatus({ share_token: "tok", share_paused: true })).toBe(WELCOME_MANUAL_MESSAGES.sharePaused);
+    expect(manualShareStatus({ share_token: "tok", share_paused: false })).toBe(WELCOME_MANUAL_MESSAGES.shared);
   });
 });

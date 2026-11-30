@@ -166,16 +166,14 @@ describe("sharing a manual", () => {
     }
   });
 
-  it("makes a new link for a paused share by stopping and turning sharing on again", async () => {
+  it("makes a new link for a paused share with one request", async () => {
     const server = startWelcomeManualsServer({ manuals: [paused()] });
     await open();
     await fireEvent.press(await screen.findByRole("button", { name: PAUSED.makeNewLink }));
     await screen.findByText(PAUSED.made);
-    expect(writesTo(server)).toEqual([
-      { method: "delete", url: "/welcome-manuals/m1/share", body: {} },
-      { method: "post", url: "/welcome-manuals/m1/share", body: {} },
-    ]);
-    await screen.findByText(/\/guide\/tok123$/);
+    expect(writesTo(server)).toEqual([{ method: "post", url: "/welcome-manuals/m1/share/renew", body: {} }]);
+    await screen.findByText(/\/guide\/tok1$/);
+    expect(screen.queryByText(/\/guide\/tok123$/)).toBeNull();
     expect(screen.queryByText(PAUSED.banner)).toBeNull();
     expect(button(SHARE.send)).toBeTruthy();
   });

@@ -47,6 +47,7 @@ vi.mock("@mybookkeeper/api-client/store/welcomeManualsApi", () => ({
   useDeleteWelcomeManualMutation: vi.fn(() => [vi.fn(), { isLoading: false }]),
   useEnableWelcomeManualShareMutation: vi.fn(() => [vi.fn(), { isLoading: false }]),
   useUpdateWelcomeManualShareMutation: vi.fn(() => [vi.fn(), { isLoading: false }]),
+  useRenewWelcomeManualShareMutation: vi.fn(() => [vi.fn(), { isLoading: false }]),
   useRevokeWelcomeManualShareMutation: vi.fn(() => [vi.fn(), { isLoading: false }]),
   useUpdateSectionMutation: vi.fn(() => [vi.fn(), { isLoading: false }]),
   useDeleteSectionMutation: vi.fn(() => [vi.fn(), { isLoading: false }]),
