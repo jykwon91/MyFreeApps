@@ -16,7 +16,7 @@ export default function AddSpendingCategoryForm() {
   async function submit(): Promise<void> {
     if (isBlank) return;
     const submitted = name.trim();
-    if (await add(name)) {
+    if (await add(submitted)) {
       if (latestName.current.trim() === submitted) edit("");
       inputRef.current?.focus();
     }

@@ -29,10 +29,11 @@ function wrapper({ children }: { children: ReactNode }) {
 
 async function connect() {
   const { result } = await renderHook(() => useConnectGmail(), { wrapper });
+  let connected = false;
   await act(async () => {
-    await result.current.run();
+    connected = await result.current.run();
   });
-  return result;
+  return connected;
 }
 
 /** The tags each Gmail-connected refresh asked to reload. */
@@ -61,7 +62,7 @@ describe("useConnectGmail", () => {
     openBrowser.mockResolvedValue(returned(GOOGLE_ANSWER_QUERY));
     const dispatch = jest.spyOn(store, "dispatch");
 
-    await connect();
+    expect(await connect()).toBe(true);
 
     expect(writesMade(server)).toEqual(["GET /integrations/gmail/connect", `POST ${GMAIL_COMPLETE_URL}`]);
     expect(server.requests[0].params).toEqual({ client: "mobile" });
@@ -76,7 +77,7 @@ describe("useConnectGmail", () => {
     openBrowser.mockResolvedValue({ type } as Awaited<ReturnType<typeof openAuthSessionAsync>>);
     const dispatch = jest.spyOn(store, "dispatch");
 
-    await connect();
+    expect(await connect()).toBe(false);
 
     expect(invalidations(dispatch)).toEqual([]);
     expect(screen.queryByText(MESSAGES.connected)).toBeNull();
@@ -88,7 +89,7 @@ describe("useConnectGmail", () => {
     openBrowser.mockResolvedValue(returned(`result=error&reason=${reason}`));
     const dispatch = jest.spyOn(store, "dispatch");
 
-    await connect();
+    expect(await connect()).toBe(false);
 
     expect(await screen.findByText(GMAIL_CONNECT_FAILURE_MESSAGES[reason])).toBeTruthy();
     expect(invalidations(dispatch)).toEqual([]);

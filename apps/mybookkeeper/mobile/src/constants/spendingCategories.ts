@@ -1,6 +1,10 @@
 /** The longest name the server accepts, as the website's field allows. */
 export const SPENDING_CATEGORY_NAME_MAX_LENGTH = 100;
 export const SPENDING_CATEGORY_SKELETON_ROWS = ["a", "b", "c", "d", "e", "f"];
+export const SPENDING_CATEGORY_SKELETON_LABEL_HEIGHT = 14;
+export const SPENDING_CATEGORY_SKELETON_NAME_HEIGHT = 20;
+export const SPENDING_CATEGORY_SKELETON_RENAME_WIDTH = 88;
+export const SPENDING_CATEGORY_SKELETON_ARCHIVE_WIDTH = 96;
 
 export const SPENDING_CATEGORY_MESSAGES = {
   pageTitle: "Spending categories",

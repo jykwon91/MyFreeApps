@@ -10,7 +10,8 @@ import { session } from "../src/lib/session";
 import { store } from "../src/lib/store";
 import { holdAndCountWrites, type HeldWrites } from "../test-support/holdAndCountWrites";
 import { holdReads } from "../test-support/holdReads";
-import { aCategory, categoryWrites, startSpendingCategoriesServer } from "../test-support/spendingCategoriesServer";
+import { aCategory, startSpendingCategoriesServer } from "../test-support/spendingCategoriesServer";
+import { writesTo } from "../test-support/writesTo";
 
 jest.mock("expo-router", () => ({
   useFocusEffect: () => undefined,
@@ -46,6 +47,7 @@ async function show() {
   );
 }
 
+const sentMethods = (writes: HeldWrites | null) => (writes?.attempts ?? []).map((attempt) => attempt.method?.toLowerCase());
 const button = (name: string) => screen.getByRole("button", { name });
 const groceries = aCategory({ id: "c1", name: "Groceries" });
 const builtIn = aCategory({ id: "c2", name: "Uncategorized", is_default: true });
@@ -153,7 +155,7 @@ describe("adding a category", () => {
     await fireEvent.changeText(screen.getByLabelText(MESSAGES.addLabel), "  Home improvement ");
     await fireEvent.press(button(MESSAGES.add));
     await screen.findByText(MESSAGES.added);
-    expect(categoryWrites(server)).toEqual([{ method: "post", url: "/spending-categories", body: { name: "Home improvement" } }]);
+    expect(writesTo(server)).toEqual([{ method: "post", url: "/spending-categories", body: { name: "Home improvement" } }]);
     await screen.findByText("Home improvement");
     expect(screen.getByLabelText(MESSAGES.addLabel).props.value).toBe("");
   });
@@ -167,9 +169,11 @@ describe("adding a category", () => {
     await fireEvent.press(button(MESSAGES.add));
     const busy = await screen.findByRole("button", { name: MESSAGES.adding });
     expect(busy.props.accessibilityState.disabled).toBe(true);
-    await fireEvent.press(busy);
-    await fireEvent.press(busy);
-    expect(held.attempts.map((attempt) => attempt.method?.toLowerCase())).toEqual(["post"]);
+    await fireEvent(screen.getByLabelText(MESSAGES.addLabel), "submitEditing");
+    await fireEvent(screen.getByLabelText(MESSAGES.addLabel), "submitEditing");
+    await act(async () => held?.release());
+    await screen.findByText(MESSAGES.added);
+    expect(sentMethods(held)).toEqual(["post"]);
   });
 
   it("keeps anything typed while the add was on its way", async () => {
@@ -223,7 +227,7 @@ describe("renaming a category", () => {
     await fireEvent.changeText(screen.getByLabelText(MESSAGES.renameLabel), "Food");
     await fireEvent.press(button(MESSAGES.cancel));
     expect(screen.getByText("Groceries")).toBeTruthy();
-    expect(categoryWrites(server)).toEqual([]);
+    expect(writesTo(server)).toEqual([]);
   });
 
   it("saves the trimmed name, says so and closes the field", async () => {
@@ -234,7 +238,7 @@ describe("renaming a category", () => {
     await fireEvent.changeText(screen.getByLabelText(MESSAGES.renameLabel), " Food ");
     await fireEvent.press(button(MESSAGES.save));
     await screen.findByText(MESSAGES.renamed);
-    expect(categoryWrites(server)).toEqual([{ method: "patch", url: "/spending-categories/c1", body: { name: "Food" } }]);
+    expect(writesTo(server)).toEqual([{ method: "patch", url: "/spending-categories/c1", body: { name: "Food" } }]);
     await screen.findByText("Food");
     expect(screen.queryByLabelText(MESSAGES.renameLabel)).toBeNull();
   });
@@ -259,7 +263,7 @@ describe("renaming, more", () => {
     await fireEvent.changeText(screen.getByLabelText(MESSAGES.renameLabel), " Groceries ");
     await fireEvent.press(button(MESSAGES.save));
     await waitFor(() => expect(screen.queryByLabelText(MESSAGES.renameLabel)).toBeNull());
-    expect(categoryWrites(server)).toEqual([]);
+    expect(writesTo(server)).toEqual([]);
   });
 
   it("disables Save while the name is blank", async () => {
@@ -279,8 +283,25 @@ describe("renaming, more", () => {
     await fireEvent.press(button(MESSAGES.save));
     const saving = await screen.findByRole("button", { name: MESSAGES.saving });
     expect(saving.props.accessibilityState.disabled).toBe(true);
-    await fireEvent.press(saving);
-    expect(held.attempts.map((attempt) => attempt.method?.toLowerCase())).toEqual(["patch"]);
+    await fireEvent(screen.getByLabelText(MESSAGES.renameLabel), "submitEditing");
+    await act(async () => held?.release());
+    await screen.findByText(MESSAGES.renamed);
+    expect(sentMethods(held)).toEqual(["patch"]);
+  });
+
+  it("keeps another row's rename field open when an earlier rename finishes", async () => {
+    startSpendingCategoriesServer({ categories: [groceries, aCategory({ id: "c4", name: "Travel" })] });
+    await show();
+    await fireEvent.press(await screen.findByRole("button", { name: renameCategoryLabel("Groceries") }));
+    held = holdAndCountWrites();
+    await fireEvent.changeText(screen.getByLabelText(MESSAGES.renameLabel), "Food");
+    await fireEvent.press(button(MESSAGES.save));
+    await screen.findByRole("button", { name: MESSAGES.saving });
+    await fireEvent.press(button(renameCategoryLabel("Travel")));
+    await act(async () => held?.release());
+    await screen.findByText(MESSAGES.renamed);
+    expect(screen.getAllByLabelText(MESSAGES.renameLabel)).toHaveLength(1);
+    expect(screen.getByLabelText(MESSAGES.renameLabel).props.value).toBe("Travel");
   });
 
   it("lets only one row be renamed at a time", async () => {
@@ -301,7 +322,7 @@ describe("archiving and restoring", () => {
     await show();
     await fireEvent.press(await screen.findByRole("button", { name: archiveCategoryLabel("Groceries") }));
     await screen.findByText(MESSAGES.archivedDone);
-    expect(categoryWrites(server)).toEqual([{ method: "post", url: "/spending-categories/c1/archive", body: {} }]);
+    expect(writesTo(server)).toEqual([{ method: "post", url: "/spending-categories/c1/archive", body: {} }]);
     await screen.findByRole("button", { name: restoreCategoryLabel("Groceries") });
     const names = screen.getAllByText(/^(Groceries|Travel)$/).map((node) => node.props.children);
     expect(names).toEqual(["Travel", "Groceries"]);
@@ -312,7 +333,7 @@ describe("archiving and restoring", () => {
     await show();
     await fireEvent.press(await screen.findByRole("button", { name: restoreCategoryLabel("Gym") }));
     await screen.findByText(MESSAGES.restored);
-    expect(categoryWrites(server)).toEqual([{ method: "post", url: "/spending-categories/c3/unarchive", body: {} }]);
+    expect(writesTo(server)).toEqual([{ method: "post", url: "/spending-categories/c3/unarchive", body: {} }]);
     await screen.findByRole("button", { name: archiveCategoryLabel("Gym") });
   });
 
@@ -326,7 +347,9 @@ describe("archiving and restoring", () => {
     expect(busy.props.accessibilityState.disabled).toBe(true);
     expect(button(renameCategoryLabel("Groceries")).props.accessibilityState.disabled).toBe(true);
     await fireEvent.press(busy);
-    expect(held.attempts).toHaveLength(1);
+    await act(async () => held?.release());
+    await screen.findByText(MESSAGES.archivedDone);
+    expect(sentMethods(held)).toEqual(["post"]);
   });
 
   it("locks Restore while the restore is on its way", async () => {
@@ -338,7 +361,9 @@ describe("archiving and restoring", () => {
     const busy = await screen.findByRole("button", { name: `${restoreCategoryLabel("Gym")}, ${MESSAGES.restoring}` });
     expect(busy.props.accessibilityState.disabled).toBe(true);
     await fireEvent.press(busy);
-    expect(held.attempts).toHaveLength(1);
+    await act(async () => held?.release());
+    await screen.findByText(MESSAGES.restored);
+    expect(sentMethods(held)).toEqual(["post"]);
   });
 
   it("says a built-in category can't be archived when the server refuses with a conflict", async () => {

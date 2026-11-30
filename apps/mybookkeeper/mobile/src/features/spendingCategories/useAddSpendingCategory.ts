@@ -11,7 +11,7 @@ export function useAddSpendingCategory() {
   const { isBusy, send } = useCategoryWrite(ADD_COPY);
 
   function add(name: string): Promise<boolean> {
-    return send(() => createCategory({ name: name.trim() }).unwrap(), SPENDING_CATEGORY_MESSAGES.added);
+    return send(() => createCategory({ name }).unwrap(), SPENDING_CATEGORY_MESSAGES.added);
   }
 
   return { add, isAdding: isBusy };

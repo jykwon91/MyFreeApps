@@ -1,14 +1,13 @@
-import { Chip, ClampedText, LoadingButton, useTheme } from "@platform/mobile";
+import { useTheme } from "@platform/mobile";
 import { View } from "react-native";
-import { archiveCategoryLabel, renameCategoryLabel, SPENDING_CATEGORY_MESSAGES as MESSAGES } from "../../constants/spendingCategories";
 import type { SpendingCategoryRowProps } from "../../types/SpendingCategoryRowProps";
-import { canArchive } from "./spendingCategoryDisplay";
 import SpendingCategoryRenameForm from "./SpendingCategoryRenameForm";
+import SpendingCategoryRowView from "./SpendingCategoryRowView";
 import { useSpendingCategoryActions } from "./useSpendingCategoryActions";
 
-/** A live category: its name and, for someone who can write, Rename and (unless it's built in) Archive. */
+/** A live category: its name and buttons, or its rename field while it's being renamed. */
 export default function SpendingCategoryRow({ category, canWrite, isEditing, onStartEditing, onStopEditing }: SpendingCategoryRowProps) {
-  const { colors, spacing, fontSize } = useTheme();
+  const { colors, spacing } = useTheme();
   const { rename, archive, isRenaming, isArchiving } = useSpendingCategoryActions(category);
 
   return (
@@ -16,32 +15,13 @@ export default function SpendingCategoryRow({ category, canWrite, isEditing, onS
       {isEditing ? (
         <SpendingCategoryRenameForm initialName={category.name} isSaving={isRenaming} onCancel={onStopEditing} onSave={rename} />
       ) : (
-        <>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
-            <ClampedText numberOfLines={2} style={{ flexShrink: 1, fontSize: fontSize.md, fontWeight: "600", color: colors.foreground }}>
-              {category.name}
-            </ClampedText>
-            {category.is_default ? <Chip label={MESSAGES.builtIn} /> : null}
-          </View>
-          {canWrite ? (
-            <View style={{ flexDirection: "row", gap: spacing.md }}>
-              <LoadingButton accessibilityLabel={renameCategoryLabel(category.name)} disabled={isArchiving} onPress={onStartEditing} variant="secondary">
-                {MESSAGES.rename}
-              </LoadingButton>
-              {canArchive(category) ? (
-                <LoadingButton
-                  accessibilityLabel={archiveCategoryLabel(category.name)}
-                  isLoading={isArchiving}
-                  loadingText={MESSAGES.archiving}
-                  onPress={() => void archive()}
-                  variant="secondary"
-                >
-                  {MESSAGES.archive}
-                </LoadingButton>
-              ) : null}
-            </View>
-          ) : null}
-        </>
+        <SpendingCategoryRowView
+          canWrite={canWrite}
+          category={category}
+          isArchiving={isArchiving}
+          onArchive={() => void archive()}
+          onRename={onStartEditing}
+        />
       )}
     </View>
   );

@@ -70,14 +70,3 @@ export function startSpendingCategoriesServer(initial: { categories?: SpendingCa
   }) as AxiosAdapter;
   return server;
 }
-
-/** The writes sent so far, in order, with their bodies read. */
-export function categoryWrites(server: SpendingCategoriesServer): { method: string; url: string; body: Record<string, unknown> }[] {
-  return server.requests
-    .filter((request) => request.method?.toLowerCase() !== "get")
-    .map((request) => ({
-      method: (request.method ?? "").toLowerCase(),
-      url: request.url ?? "",
-      body: request.data ? (JSON.parse(String(request.data)) as Record<string, unknown>) : {},
-    }));
-}

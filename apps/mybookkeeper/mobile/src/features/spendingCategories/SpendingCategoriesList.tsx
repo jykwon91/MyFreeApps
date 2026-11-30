@@ -24,7 +24,7 @@ export default function SpendingCategoriesList({ items, canWrite }: SpendingCate
           isEditing={editingId === category.id}
           key={category.id}
           onStartEditing={() => setEditingId(category.id)}
-          onStopEditing={() => setEditingId(null)}
+          onStopEditing={() => setEditingId((current) => (current === category.id ? null : current))}
         />
       ))}
       {archived.length > 0 ? (
