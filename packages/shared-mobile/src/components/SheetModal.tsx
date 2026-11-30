@@ -12,8 +12,8 @@ import type { SheetModalProps } from "../types/SheetModalProps";
  * dismiss and the screen reader's escape gesture all close it the one way, through onRequestClose.
  * Android has no page sheet: the Modal fills the screen edge to edge, so the sheet starts below the status bar.
  * An iOS page sheet already starts below it.
- * A sheet covers the tab bar, so it clears the tab bar's context: a screen's tab bar no longer pads for the
- * navigation bar under the sheet, and its scroll views do (useNavigationBarInset).
+ * A sheet covers the tab bar, so it clears the tab bar's context: KeyboardAwareScroll in the sheet then pads for
+ * Android's navigation bar instead of assuming the tab bar does.
  */
 export default function SheetModal({ isOpen, onRequestClose, onClosed, testID, children }: SheetModalProps) {
   const { colors } = useTheme();

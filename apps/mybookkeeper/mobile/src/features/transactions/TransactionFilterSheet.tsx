@@ -2,7 +2,7 @@ import { TAX_RELEVANT_OPTIONS } from "@mybookkeeper/api-client/constants/taxRele
 import { TRANSACTION_STATUS_OPTIONS } from "@mybookkeeper/api-client/constants/transactionStatusOptions";
 import { TRANSACTION_SORT_FIELDS } from "@mybookkeeper/api-client/constants/transactionSort";
 import type { Property } from "@mybookkeeper/api-client/types/property/property";
-import { LoadingButton, MIN_TOUCH_TARGET, OptionRow, SectionError, type SectionErrorProps, PinnedBar, ScrollWithPinnedBar, SheetModal, useTheme } from "@platform/mobile";
+import { LoadingButton, MIN_TOUCH_TARGET, OptionRow, PinnedBar, ScrollWithPinnedBar, SectionError, type SectionErrorProps, SheetModal, useTheme } from "@platform/mobile";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { STATUS_FILTER, TAX_FILTER, TRANSACTION_PERIOD, TRANSACTION_PERIOD_OPTIONS, TRANSACTION_TYPES, TRANSACTION_VIEW, UNASSIGNED_PROPERTY } from "../../constants/transactionFilters";

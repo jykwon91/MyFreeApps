@@ -1,14 +1,13 @@
 import { FlatList } from "react-native";
-import { useNavigationBarInset } from "../hooks/useNavigationBarInset";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { SheetFlatListProps } from "../types/SheetFlatListProps";
 import { withBottomInset } from "../utils/withBottomInset";
 
 /**
- * The list for a sheet: its content is padded on Android so the last row clears the navigation bar. It reads the
- * inset itself, inside SheetModal, where the tab bar's context is cleared; the component that renders the sheet sits
- * outside it, and from a tab screen it would still see the tab bar.
+ * The list for a sheet: its content is padded by the bottom inset, so the last row clears Android's navigation bar and
+ * the iPhone's home indicator, both of which a sheet reaches down to.
  */
 export default function SheetFlatList<Item>({ contentContainerStyle, ...props }: SheetFlatListProps<Item>) {
-  const inset = useNavigationBarInset();
-  return <FlatList contentContainerStyle={withBottomInset(contentContainerStyle, inset)} {...props} />;
+  const { bottom } = useSafeAreaInsets();
+  return <FlatList contentContainerStyle={withBottomInset(contentContainerStyle, bottom)} {...props} />;
 }

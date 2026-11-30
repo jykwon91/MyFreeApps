@@ -6,6 +6,7 @@ import { BottomTabBarHeightContext } from "expo-router/js-tabs";
 import { AccessibilityInfo, Platform, StyleSheet, Text } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { requestTwoStepDisable } from "../auth/twoStepApi";
+import KeyboardAwareScroll from "../components/KeyboardAwareScroll";
 import OptionSheet from "../components/OptionSheet";
 import SheetModal from "../components/SheetModal";
 import SheetScrollView from "../components/SheetScrollView";
@@ -134,12 +135,12 @@ describe("SheetModal's top edge", () => {
 });
 
 describe("SheetModal's bottom edge", () => {
-  const NAVIGATION_BAR_HEIGHT = 48;
+  const BOTTOM_INSET = 48;
   const TAB_BAR_HEIGHT = 56;
   const os = Platform.OS;
   const defaultInsets = jest.mocked(useSafeAreaInsets).getMockImplementation();
   beforeEach(() => {
-    jest.mocked(useSafeAreaInsets).mockReturnValue({ top: 0, bottom: NAVIGATION_BAR_HEIGHT, left: 0, right: 0 });
+    jest.mocked(useSafeAreaInsets).mockReturnValue({ top: 0, bottom: BOTTOM_INSET, left: 0, right: 0 });
   });
   afterEach(() => {
     Platform.OS = os;
@@ -152,30 +153,35 @@ describe("SheetModal's bottom edge", () => {
     return paddingBottom ?? padding ?? 0;
   }
 
-  /** A sheet opened from a tab screen: the tab bar's context surrounds it, though the sheet covers the tab bar. */
-  function fromATabScreen(sheet: React.JSX.Element): React.JSX.Element {
-    return <BottomTabBarHeightContext.Provider value={TAB_BAR_HEIGHT}>{sheet}</BottomTabBarHeightContext.Provider>;
-  }
-
   it.each([
-    ["clears Android's navigation bar, even opened from a tab screen", "android", 16 + NAVIGATION_BAR_HEIGHT],
-    ["adds nothing on iOS", "ios", 16],
-  ] as const)("a sheet's scroll view %s", async (_case, platform, paddingBottom) => {
+    ["clears Android's navigation bar", "android"],
+    ["clears the iPhone's home indicator", "ios"],
+  ] as const)("a sheet's scroll view %s", async (_case, platform) => {
     Platform.OS = platform;
     await render(
-      fromATabScreen(
-        <SheetModal isOpen onRequestClose={jest.fn()}>
-          <SheetScrollView contentContainerStyle={{ padding: 16 }} testID="sheet-scroll" />
-        </SheetModal>,
-      ),
+      <SheetModal isOpen onRequestClose={jest.fn()}>
+        <SheetScrollView contentContainerStyle={{ padding: 16 }} testID="sheet-scroll" />
+      </SheetModal>,
     );
-    expect(bottomPadding("sheet-scroll")).toBe(paddingBottom);
+    expect(bottomPadding("sheet-scroll")).toBe(16 + BOTTOM_INSET);
   });
 
-  it("OptionSheet's list clears Android's navigation bar", async () => {
+  it.each(["android", "ios"] as const)("OptionSheet's list clears the bottom edge on %s", async (platform) => {
+    Platform.OS = platform;
+    await render(<OptionSheet isOpen onClose={jest.fn()} onSelect={jest.fn()} options={[{ value: "a", label: "A" }]} title="Pick" value="a" />);
+    expect(bottomPadding(OPTION_SHEET_LIST_TEST_ID)).toBe(BOTTOM_INSET);
+  });
+
+  it("a form in a sheet opened from a tab screen clears Android's navigation bar, which the tab bar no longer covers", async () => {
     Platform.OS = "android";
-    await render(fromATabScreen(<OptionSheet isOpen onClose={jest.fn()} onSelect={jest.fn()} options={[{ value: "a", label: "A" }]} title="Pick" value="a" />));
-    expect(bottomPadding(OPTION_SHEET_LIST_TEST_ID)).toBe(NAVIGATION_BAR_HEIGHT);
+    await render(
+      <BottomTabBarHeightContext.Provider value={TAB_BAR_HEIGHT}>
+        <SheetModal isOpen onRequestClose={jest.fn()}>
+          <KeyboardAwareScroll contentContainerStyle={{ padding: 16 }} testID="sheet-form" />
+        </SheetModal>
+      </BottomTabBarHeightContext.Provider>,
+    );
+    expect(bottomPadding("sheet-form")).toBe(16 + BOTTOM_INSET);
   });
 });
 
