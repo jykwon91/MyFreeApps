@@ -13,6 +13,10 @@ jest.mock("expo-router", () => {
 });
 jest.mock("../src/features/capture/useResumeUploads", () => ({ useResumeUploads: jest.fn() }));
 jest.mock("../src/features/shell/PrivacyCover", () => ({ __esModule: true, default: () => null }));
+jest.mock("../src/features/onboarding/OnboardingGate", () => ({
+  __esModule: true,
+  default: ({ children }: { children: React.ReactNode }) => children,
+}));
 jest.mock("../src/features/workspace/WorkspaceGate", () => ({
   __esModule: true,
   default: ({ children }: { children: React.ReactNode }) => children,

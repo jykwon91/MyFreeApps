@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { BrowserRouter } from "react-router-dom";
 import Onboarding from "@/app/pages/Onboarding";
 
-vi.mock("@/shared/store/taxProfileApi", () => ({
+vi.mock("@mybookkeeper/api-client/store/taxProfileApi", () => ({
   useCompleteOnboardingMutation: vi.fn(),
 }));
 
@@ -14,7 +14,7 @@ vi.mock("@platform/ui", async (importOriginal) => ({
   showError: vi.fn(),
 }));
 
-import { useCompleteOnboardingMutation } from "@/shared/store/taxProfileApi";
+import { useCompleteOnboardingMutation } from "@mybookkeeper/api-client/store/taxProfileApi";
 import { showSuccess, showError } from "@platform/ui";
 
 const mockNavigate = vi.fn();

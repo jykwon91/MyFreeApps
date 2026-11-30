@@ -80,8 +80,10 @@ routes:
     screen: (app)/mortgages/index
   /oauth-callback:
     not_on_mobile: The website's Gmail sign-in popup. The app connects Gmail with its own return path (mybookkeeper://oauth-callback).
+  # Shown in place of the app by OnboardingGate to an owner or admin whose workspace hasn't answered
+  # the first-time tax questions, as the website's RequireOrg sends them to /onboarding.
   /onboarding:
-    not_on_mobile: The app never asks for the first-time tax questions. The website asks anyone who hasn't finished them the first time they open it; the answers feed the Tax Advisor's suggestions.
+    screen: (app)/onboarding
   /payment-review:
     screen: (app)/payment-review/index
   /privacy:
