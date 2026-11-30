@@ -1,7 +1,7 @@
 import {
   useDismissReviewQueueItemMutation,
-  useIgnoreQueueItemMutation,
-  useResolveQueueItemMutation,
+  useIgnoreReviewQueueItemMutation,
+  useResolveReviewQueueItemMutation,
 } from "@mybookkeeper/api-client/store/calendarApi";
 import type { ReviewQueueItem } from "@mybookkeeper/api-client/types/calendar/review-queue-item";
 import { LoadingButton, useTheme, useToast } from "@platform/mobile";
@@ -25,8 +25,8 @@ export default function ReviewQueueCard({ item, canWrite }: ReviewQueueCardProps
   const { showToast } = useToast();
   const [isChoosing, setIsChoosing] = useState(false);
   const listingSheet = useAfterSheetCloses(() => setIsChoosing(false));
-  const [resolve, { isLoading: isAdding }] = useResolveQueueItemMutation();
-  const [ignore, { isLoading: isIgnoring }] = useIgnoreQueueItemMutation();
+  const [resolve, { isLoading: isAdding }] = useResolveReviewQueueItemMutation();
+  const [ignore, { isLoading: isIgnoring }] = useIgnoreReviewQueueItemMutation();
   const [dismiss, { isLoading: isDismissing }] = useDismissReviewQueueItemMutation();
   const isBusy = isAdding || isIgnoring || isDismissing;
 
