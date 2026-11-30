@@ -102,6 +102,7 @@ export default function TransactionDetailScreen({ id, reviewQueue }: { id: strin
       <KeyboardAwareScroll
         contentContainerStyle={{ gap: spacing.lg, padding: spacing.lg }}
         contentInsetAdjustmentBehavior="automatic"
+        padForNavigationBar={false}
         refreshControl={refreshControl}
       >
         {waitingCount ? <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>{waitingCount} to review</Text> : null}
@@ -144,7 +145,12 @@ export default function TransactionDetailScreen({ id, reviewQueue }: { id: strin
         <TransactionFact label="Date" value={spokenDate(transaction.transaction_date)} />
         <TransactionFact label="Category" value={categoryLabel(transaction.category)} />
         <TransactionFact label="Property" value={transactionPropertyLabel(transaction, properties)} />
-        <TransactionPropertySplitSection key={transaction.id} properties={properties} transaction={transaction} />
+        <TransactionPropertySplitSection
+          key={transaction.id}
+          loadError={pickerLoadError({ hasLoaded: loadedProperties !== undefined, error: propertiesError, refetch: refetchProperties }, PICKER_LOAD_MESSAGES.propertiesFailed)}
+          properties={loadedProperties}
+          transaction={transaction}
+        />
         <TransactionTaxFacts transaction={transaction} />
         {transaction.transaction_type === "income" ? <TransactionTenantLink canWrite={canWrite} transaction={transaction} /> : null}
         <TransactionLoanPayeeSection canWrite={canWrite} transaction={transaction} />

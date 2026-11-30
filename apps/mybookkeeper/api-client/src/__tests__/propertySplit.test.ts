@@ -120,3 +120,38 @@ describe("selection refs", () => {
     expect(hasProperty({ ...split, is_split: false, property_id: "p1" })).toBe(true);
   });
 });
+
+describe("on a phone that types a comma for cents", () => {
+  it("reads the amounts the server fills in, and what is typed", () => {
+    expect(checkDraft(rows("60.00", "40.00", null), 10000, ",").canSave).toBe(true);
+    expect(checkDraft(rows("33,34", "33,33", "33,33"), 10000, ",").canSave).toBe(true);
+    expect(checkDraft(rows("1.234,56", "0,44", null), 123500, ",").canSave).toBe(true);
+    expect(draftShares(rows("33,34", "66,66", null), ",")).toEqual([
+      { property_id: "p1", amount: "33.34" },
+      { property_id: "p2", amount: "66.66" },
+    ]);
+  });
+
+  it("refuses 1,234, which could be 1.23 or 1234", () => {
+    const check = checkDraft(rows("1,234", "10", null), 10000, ",");
+    expect(check.hasBadShare).toBe(true);
+    expect(check.badShareMessage).toBe("Use dollars and cents, like 84,20.");
+  });
+});
+
+describe("why a share can't be saved", () => {
+  it("says an unreadable share needs dollars and cents", () => {
+    const check = checkDraft(rows("100", "abc", null), 10000, ".");
+    expect(draftStatus(check, "100.00")).toBe("Use dollars and cents, like 84.20.");
+  });
+
+  it("says a zero share must be above zero", () => {
+    expect(draftStatus(checkDraft(rows("100", "0", null), 10000, "."), "100.00")).toBe("Enter an amount above $0.");
+  });
+
+  it("leaves a blank share as what's left to assign", () => {
+    const check = checkDraft(rows("60", "", null), 10000, ".");
+    expect(check.badShareMessage).toBeUndefined();
+    expect(draftStatus(check, "100.00")).toBe("$40.00 left to assign");
+  });
+});

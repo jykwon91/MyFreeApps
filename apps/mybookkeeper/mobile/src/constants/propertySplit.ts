@@ -7,7 +7,7 @@ import type { WriteFailureCopy } from "../types/WriteFailureCopy";
 export const PROPERTY_SPLIT_MESSAGES = {
   confirmRemoveTitle: "Remove this split?",
   confirmRemoveAction: "Remove split",
-  statusAccessibilityLabel: "Split total",
+  amountLabel: "Amount",
 } as const;
 
 /** Saving and removing replace the whole split, so trying again is always safe, even when no answer came back. */

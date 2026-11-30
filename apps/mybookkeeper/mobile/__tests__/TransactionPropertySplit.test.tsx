@@ -5,6 +5,7 @@ import { ToastProvider } from "@platform/mobile";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import { Alert } from "react-native";
 import { Provider } from "react-redux";
+import { PICKER_LOAD_MESSAGES } from "../src/constants/pickerLoad";
 import { PROPERTY_SPLIT_MESSAGES } from "../src/constants/propertySplit";
 import TransactionDetailScreen from "../src/features/transactions/TransactionDetailScreen";
 import { workspaceChosen } from "../src/features/workspace/workspaceSlice";
@@ -39,7 +40,7 @@ async function renderScreen() {
 }
 
 async function tick(name: string) {
-  await fireEvent.press(await screen.findByRole("switch", { name }));
+  await fireEvent.press(await screen.findByRole("switch", { name: L.includeAria(name) }));
 }
 
 async function openEditor() {
@@ -175,6 +176,18 @@ describe("a split that can't be saved", () => {
     expect(screen.getByRole("button", { name: L.save })).toBeDisabled();
   });
 
+  it("says an unreadable share needs dollars and cents, and a zero share must be above zero", async () => {
+    startTransactionServer([unsplit()], HOUSES);
+    await renderScreen();
+    await openEditor();
+    await tick("Oak Street");
+    await tick("Elm Street");
+    await fireEvent.changeText(screen.getByLabelText(L.shareAmountAria("Elm Street")), "abc");
+    expect(screen.getByText(/^Use dollars and cents, like 84[.,]20\.$/)).toBeTruthy();
+    await fireEvent.changeText(screen.getByLabelText(L.shareAmountAria("Elm Street")), "0");
+    expect(screen.getByText("Enter an amount above $0.")).toBeTruthy();
+  });
+
   it("needs two properties ticked before it offers to split evenly", async () => {
     startTransactionServer([unsplit()], HOUSES);
     await renderScreen();
@@ -231,6 +244,21 @@ describe("who can split", () => {
     expect(screen.queryByTestId("property-split-section")).toBeNull();
   });
 
+  it("offers every property the workspace has, retired ones too", async () => {
+    const retired = aProperty({ id: "p4", name: "Old House", is_active: false });
+    const server = startTransactionServer([unsplit()], [HOUSES[0], retired]);
+    await renderScreen();
+    await openEditor();
+    await tick("Old House");
+    await tick("Oak Street");
+    await fireEvent.press(screen.getByRole("button", { name: L.splitEvenly }));
+    await fireEvent.press(screen.getByRole("button", { name: L.save }));
+    expect(await screen.findByText(L.saved(2))).toBeTruthy();
+    expect(writesTo(server, "/property-splits")[0].body).toEqual({
+      shares: [{ property_id: "p1", amount: "50.00" }, { property_id: "p4", amount: "50.00" }],
+    });
+  });
+
   it("offers nothing when there is only one property to share between", async () => {
     startTransactionServer([unsplit()], [HOUSES[0]]);
     await renderScreen();
@@ -244,6 +272,29 @@ describe("who can split", () => {
     ["a duplicate", { status: "duplicate" }],
   ])("offers nothing for %s", async (_label, overrides) => {
     startTransactionServer([unsplit(overrides)], HOUSES);
+    await renderScreen();
+    expect(await screen.findByText("Lumber")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: L.start })).toBeNull();
+  });
+});
+
+describe("while the properties load", () => {
+  it("names no share as a deleted property until it knows the names", async () => {
+    const server = startTransactionServer([unsplit({ property_splits: SPLIT_ROWS })], HOUSES);
+    server.failPropertiesWith = 500;
+    await renderScreen();
+    expect(await screen.findByText(PICKER_LOAD_MESSAGES.propertiesFailed)).toBeTruthy();
+    expect(screen.queryByText(L.unassignedShare)).toBeNull();
+    expect(screen.queryByRole("button", { name: L.remove })).toBeNull();
+    server.failPropertiesWith = null;
+    await fireEvent.press(screen.getAllByRole("button", { name: PICKER_LOAD_MESSAGES.retry })[0]);
+    expect(await screen.findByText(L.splitAcross(2))).toBeTruthy();
+    expect(screen.getByText("Oak Street")).toBeTruthy();
+  });
+
+  it("offers no split when the properties couldn't load for an unsplit transaction", async () => {
+    const server = startTransactionServer([unsplit()], HOUSES);
+    server.failPropertiesWith = 500;
     await renderScreen();
     expect(await screen.findByText("Lumber")).toBeTruthy();
     expect(screen.queryByRole("button", { name: L.start })).toBeNull();

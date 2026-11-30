@@ -115,10 +115,28 @@ export const transactionsApi = baseApi.enhanceEndpoints({
     // A split moves per-property and Schedule E totals, never the row's own category or vendor.
     setPropertySplit: builder.mutation<Transaction, { id: string; data: TransactionPropertySplitRequest }>({
       query: ({ id, data }) => ({ url: `/transactions/${id}/property-splits`, method: "PUT", data }),
+      // The response is the whole row, so a screen already showing it flips to the new split without waiting for the refetch.
+      async onQueryStarted({ id }, { dispatch, queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          dispatch(transactionsApi.util.updateQueryData("getTransaction", id, () => data));
+        } catch {
+          // The caller reports the failure, and the cache still holds the old row.
+        }
+      },
       invalidatesTags: ["Transaction", "Summary", "TaxReturn"],
     }),
     removePropertySplit: builder.mutation<Transaction, string>({
       query: (id) => ({ url: `/transactions/${id}/property-splits`, method: "DELETE" }),
+      // The response is the whole row, so a screen already showing it flips to the new split without waiting for the refetch.
+      async onQueryStarted(id, { dispatch, queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          dispatch(transactionsApi.util.updateQueryData("getTransaction", id, () => data));
+        } catch {
+          // The caller reports the failure, and the cache still holds the old row.
+        }
+      },
       invalidatesTags: ["Transaction", "Summary", "TaxReturn"],
     }),
     deleteTransaction: builder.mutation<void, string>({

@@ -6,6 +6,7 @@ import { checkDraft, draftFromSplits, draftShares, draftStatus, evenDraft } from
 import { deviceDecimalSeparator, FIELD_PRESETS, FormField, LoadingButton, SwitchRow, useTheme } from "@platform/mobile";
 import { useState } from "react";
 import { Text, View } from "react-native";
+import { PROPERTY_SPLIT_MESSAGES } from "../../constants/propertySplit";
 import type { PropertySplitEditorProps } from "../../types/PropertySplitEditorProps";
 
 /** Tick the properties sharing the transaction and give each its amount, or split it evenly. */
@@ -36,7 +37,7 @@ export default function PropertySplitEditor({ amount, properties, splits, isSavi
           <View key={row.property_id} style={{ gap: spacing.xs }}>
             <SwitchRow
               disabled={isSaving}
-              label={name}
+              label={L.includeAria(name)}
               onValueChange={(included) => updateRow(row.property_id, { included, amount: included ? row.amount : "" })}
               value={row.included}
             />
@@ -45,9 +46,9 @@ export default function PropertySplitEditor({ amount, properties, splits, isSavi
                 {...FIELD_PRESETS.decimal}
                 accessibilityLabel={L.shareAmountAria(name)}
                 editable={!isSaving}
-                label="Amount"
+                label={PROPERTY_SPLIT_MESSAGES.amountLabel}
                 onChangeText={(text) => updateRow(row.property_id, { amount: text })}
-                placeholder="0.00"
+                placeholder={`0${decimalSeparator}00`}
                 value={row.amount}
               />
             ) : null}

@@ -7,5 +7,7 @@ export interface PropertySplitDraftCheck {
   remainingCents: number;
   /** A ticked share that is blank, unreadable, or not more than zero. */
   hasBadShare: boolean;
+  /** Why the first unreadable or zero share can't be saved; undefined when none is, and for one left blank. */
+  badShareMessage: string | undefined;
   canSave: boolean;
 }
