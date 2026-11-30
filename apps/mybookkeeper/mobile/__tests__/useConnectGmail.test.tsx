@@ -169,7 +169,7 @@ describe("useConnectGmail", () => {
     openBrowser.mockReturnValue(new Promise((resolve) => (close = resolve)));
     const { result } = await renderHook(() => useConnectGmail(), { wrapper });
 
-    let first: Promise<unknown> = Promise.resolve();
+    let first: Promise<boolean> = Promise.resolve(false);
     await act(async () => {
       first = result.current.run();
     });

@@ -5,4 +5,5 @@ export const WRITE_RESULT = {
   done: "done",
   busy: "busy",
   cancelled: "cancelled",
+  gone: "gone",
 } as const satisfies Record<string, WriteResult>;

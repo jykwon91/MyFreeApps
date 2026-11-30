@@ -4,6 +4,7 @@ import { useToast } from "@platform/mobile";
 import { PROPERTY_MESSAGES } from "../../constants/properties";
 import { deleteFailureCopy, saveFailureCopy } from "../../lib/writeFailureCopy";
 import { useWrite } from "../../lib/useWrite";
+import { WRITE_RESULT } from "../../constants/writeResults";
 
 const SAVE_COPY = saveFailureCopy("property", "properties", false);
 const DELETE_COPY = deleteFailureCopy("property");
@@ -19,16 +20,16 @@ export function usePropertyActions(property: Property, onDeleted: () => void) {
   async function toggleActive(): Promise<void> {
     const nextActive = !property.is_active;
     const result = await toggle.run(() => updateProperty({ id: property.id, data: { is_active: nextActive } }).unwrap());
-    if (result === "done") showToast(nextActive ? PROPERTY_MESSAGES.activated : PROPERTY_MESSAGES.deactivated);
+    if (result === WRITE_RESULT.done) showToast(nextActive ? PROPERTY_MESSAGES.activated : PROPERTY_MESSAGES.deactivated);
   }
 
   async function remove(): Promise<void> {
     const result = await removal.run(() => deleteProperty(property.id).unwrap(), { staysLocked: true });
-    if (result !== "done" && result !== "gone") return;
+    if (result !== WRITE_RESULT.done && result !== WRITE_RESULT.gone) return;
     onDeleted();
-    showToast(result === "done" ? PROPERTY_MESSAGES.deleted : PROPERTY_MESSAGES.alreadyDeleted);
+    showToast(result === WRITE_RESULT.done ? PROPERTY_MESSAGES.deleted : PROPERTY_MESSAGES.alreadyDeleted);
   }
 
-  const failure = toggle.failure ? SAVE_COPY[toggle.failure] : removal.failure && removal.failure !== "gone" ? DELETE_COPY[removal.failure] : null;
+  const failure = toggle.failure ? SAVE_COPY[toggle.failure] : removal.failure && removal.failure !== WRITE_RESULT.gone ? DELETE_COPY[removal.failure] : null;
   return { toggleActive, remove, isToggling: toggle.isBusy, isDeleting: removal.isBusy, failure };
 }

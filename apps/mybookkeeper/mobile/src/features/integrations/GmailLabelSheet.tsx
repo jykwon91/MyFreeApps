@@ -4,6 +4,7 @@ import { useState } from "react";
 import { INTEGRATIONS_MESSAGES as MESSAGES } from "../../constants/integrations";
 import { useWrite } from "../../lib/useWrite";
 import { actionFailureCopy } from "../../lib/writeFailureCopy";
+import { WRITE_RESULT } from "../../constants/writeResults";
 
 const COPY = actionFailureCopy("save the label", "safe", { invalid: "Gmail didn't accept that label. Check the name and try again." });
 
@@ -25,7 +26,7 @@ export default function GmailLabelSheet({ saved, onClose }: GmailLabelSheetProps
 
   async function save(): Promise<void> {
     const result = await write.run(() => updateLabel({ label }).unwrap());
-    if (result !== "done") return;
+    if (result !== WRITE_RESULT.done) return;
     onClose();
     showToast(MESSAGES.labelSaved(label));
   }

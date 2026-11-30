@@ -6,6 +6,7 @@ import { askOnce } from "../../lib/askOnce";
 import { leaveToMortgages } from "./mortgageNavigation";
 import { mortgageRemoveFailure } from "./mortgageRemoveFailure";
 import { isCancelledRequest } from "@platform/core/utils/isCancelledRequest";
+import { WRITE_RESULT } from "../../constants/writeResults";
 
 interface RemoveMortgageButtonProps {
   mortgageId: string;
@@ -28,7 +29,7 @@ export default function RemoveMortgageButton({ mortgageId, title, onRemoved }: R
     } catch (error) {
       if (isCancelledRequest(error)) return;
       const outcome = mortgageRemoveFailure(error);
-      if (outcome === "gone") {
+      if (outcome === WRITE_RESULT.gone) {
         onRemoved();
         showToast(MESSAGES.alreadyRemoved);
         leaveToMortgages();
