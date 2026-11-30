@@ -1,5 +1,5 @@
 -- MGA PvP Log: logs the enemy players who fight or kill you, and the ones you kill. Open the window from the
--- MGA menu ("PvP log") or with /mgapvp. When you die to an enemy player it prints one chat line:
+-- MGA menu ("PvP log") or with /mgapvp. When you die it prints one chat line, naming the enemy player or saying why not:
 --   MGA PvP Log: Killed by <Name> (<Race> <Class> <level if known>) with <Spell> in <Zone>
 -- The killer comes from the death recap; when the recap can't be read it says "Probably killed by" instead.
 --
@@ -30,7 +30,7 @@ end
 
 local function buildOptions(section, top)
   local UI = MGAHub.UI
-  local chat = UI.Check(section, "MGAPvPLogOptions_chat", "Say it in chat when an enemy player kills you", nil, top, -10, setChat)
+  local chat = UI.Check(section, "MGAPvPLogOptions_chat", "Say in chat who killed you, or why I can't tell", nil, top, -10, setChat)
   local auto = UI.Check(section, "MGAPvPLogOptions_autoTrack", "Track whoever kills you (kill-on-sight list)", nil, chat, -6, setting("autoTrack"))
   local fx = UI.Check(section, "MGAPvPLogOptions_alertFx", "Sound and banner when a tracked player is near", nil, auto, -6, setting("alertFx"))
   function section.refresh()
@@ -75,6 +75,7 @@ events:SetScript("OnUpdate", function(_, elapsed)
   sinceTick = sinceTick + elapsed
   if sinceTick >= TICK_SECONDS then
     sinceTick = 0
+    M.WatchFights()
     M.ResolveDeath(time())
   end
   sinceSweep = sinceSweep + elapsed

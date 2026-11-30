@@ -7,12 +7,15 @@
 --   * a fight: a sighting of a hostile player who is in combat while you are, and is your target or is targeting you;
 --   * your killer: the game's death recap names whoever landed the killing blow. When the recap can't be read, the
 --     hostile player you saw fighting you last is named instead, and always as "probably".
+-- No event fires while a fight just goes on, so your target and the nameplates are looked at again every second.
 --
 -- Saved per character in MGAPvPLogDB = { version, settings = { chat }, log = { entry... }, enemies = { [guid] = enemy } }.
 --   enemy: name, race, class, classFile, level, guild (only what the game told us), firstSeen, lastSeen,
 --          killedYou, youKilled, fights.
 --   entry: guid, outcome ("killedMe" | "iKilled" | "fought"), spell (the killing blow, from the recap), probable
 --          (true when the killer is a guess), zone, time.
+--   deaths: the last MAX_DEATHS deaths and why each did or didn't get a name: time, zone, recap (what recapKiller
+--          answered), source (who the recap named), killer (who was logged), probable.
 -- The log keeps the last MAX_LOG entries; an enemy with no entry left in it is forgotten, totals included.
 
 MGAPvPLog = MGAPvPLog or {}
@@ -23,6 +26,8 @@ M.FIGHT_WINDOW = 60 -- seconds without a sighting before a fight counts as over
 M.KILL_WINDOW = 10 -- with no readable recap, a death is blamed on whoever was fighting you in the last this many seconds
 M.RECAP_WAIT = 3 -- seconds to wait for the death recap before guessing
 M.SEEN_KEEP = 600 -- seconds a sighted player is remembered, for matching the recap's killer by name
+M.MAX_DEATHS = 20
+M.NAMEPLATES = 40
 local DEATH_DEBOUNCE = 5 -- a second death event this close to the first is the same death
 
 local sighted = {} -- guid -> { guid, name, level, guild, race, class, classFile, first, last, seq, engagedAt }
@@ -134,9 +139,20 @@ function M.Sight(unit)
   if type(guild) == "string" and guild ~= "" then s.guild = guild end
   readClassAndRace(guid, s)
   if fightingMe(unit) then
-    s.engagedAt = now
+    s.engagedAt, s.onMe = now, open(UnitIsUnit(unit .. "target", "player")) == true
     M.Flush(now)
     fightWith(guid, now)
+  end
+end
+
+-- Your target and every nameplate, looked at again so a long fight with the same player stays current. Only players
+-- fighting you are sighted here: one who merely stays on screen must not look newly seen to the "probably" guess.
+function M.WatchFights()
+  if awaiting or open(UnitAffectingCombat("player")) ~= true then return end
+  if fightingMe("target") then M.Sight("target") end
+  for i = 1, M.NAMEPLATES do
+    local unit = "nameplate" .. i
+    if fightingMe(unit) then M.Sight(unit) end
   end
 end
 
@@ -221,27 +237,26 @@ local function deathLine(enemy, entry)
   return line
 end
 
--- The death recap's killing blow (its first event): the killer's name and the spell. Returns
---   name, spell  the recap names who landed it;
---   false        the recap is readable but names nobody (the environment, or a hidden source);
---   nil          nothing readable yet: no recap, a secret one, or the previous death's still showing.
+-- The death recap's killing blow (its first event). Returns a state, then for "named" the killer's name and the
+-- spell. "unnamed": readable, but names nobody (the environment, or a hidden source). Every other state means nothing
+-- readable yet: "noApi", "noRecap", "unreadable", "secretSource", or "previousDeath" (still showing).
 local function recapKiller()
-  if not (C_DeathRecap and C_DeathRecap.HasRecapEvents and C_DeathRecap.GetRecapEvents) then return nil end
+  if not (C_DeathRecap and C_DeathRecap.HasRecapEvents and C_DeathRecap.GetRecapEvents) then return "noApi" end
   local ok, has = pcall(C_DeathRecap.HasRecapEvents)
-  if not ok or open(has) ~= true then return nil end
+  if not ok or open(has) ~= true then return "noRecap" end
   local got, events = pcall(C_DeathRecap.GetRecapEvents)
   events = got and open(events) or nil
   local blow = type(events) == "table" and events[1] or nil
-  if type(blow) ~= "table" then return nil end
-  if issecretvalue and issecretvalue(blow.sourceName) then return nil end
+  if type(blow) ~= "table" then return "unreadable" end
+  if issecretvalue and issecretvalue(blow.sourceName) then return "secretSource" end
   local signature = table.concat({ tostring(open(blow.timestamp)), tostring(open(blow.spellId)), tostring(blow.sourceName), tostring(open(blow.amount)) }, "|")
-  if signature == lastRecapSig then return nil end
+  if signature == lastRecapSig then return "previousDeath" end
   lastRecapSig = signature
   local name = blow.sourceName
-  if open(blow.hideCaster) == true or type(name) ~= "string" or name == "" then return false end
+  if open(blow.hideCaster) == true or type(name) ~= "string" or name == "" then return "unnamed" end
   local event, spell = open(blow.event), open(blow.spellName)
   if event == "SWING_DAMAGE" then spell = "Melee" end
-  return cleanName(name), type(spell) == "string" and spell or nil
+  return "named", cleanName(name), type(spell) == "string" and spell or nil
 end
 
 -- The sighted (else already logged) player with this name.
@@ -257,32 +272,62 @@ local function guidNamed(name)
   return nil
 end
 
+-- Whether candidate `a` is the better guess than `b`: fighting you, then fighting you most recently, then targeting
+-- you (not just your target), then seen most recently.
+local function likelier(a, b)
+  if a.fighting ~= b.fighting then return a.fighting end
+  if a.fighting then
+    if a.s.engagedAt ~= b.s.engagedAt then return a.s.engagedAt > b.s.engagedAt end
+    if a.s.onMe ~= b.s.onMe then return a.s.onMe end
+  end
+  return a.s.seq > b.s.seq
+end
+
 -- With no readable recap: the hostile player who was fighting you most recently, within KILL_WINDOW seconds of the
 -- death; failing that, the hostile player seen most recently in that time.
 local function probableKiller(at)
-  local best, bestFighting, bestSeq
-  for guid, s in pairs(sighted) do
+  local best
+  for _, s in pairs(sighted) do
     if s.last <= at and at - s.last <= M.KILL_WINDOW then
-      local fighting = s.engagedAt ~= nil and at - s.engagedAt <= M.KILL_WINDOW
-      if not best or (fighting and not bestFighting) or (fighting == bestFighting and s.seq > bestSeq) then
-        best, bestFighting, bestSeq = guid, fighting, s.seq
-      end
+      local candidate = { s = s, fighting = s.engagedAt ~= nil and at - s.engagedAt <= M.KILL_WINDOW }
+      if not best or likelier(candidate, best) then best = candidate end
     end
   end
-  return best
+  return best and best.s.guid or nil
 end
 
-local function finishDeath(guid, spell, probable, at)
+local function say(line)
+  if M.DB().settings.chat then DEFAULT_CHAT_FRAME:AddMessage(PREFIX .. line) end
+end
+
+local function noteDeath(death)
+  local d = M.DB()
+  d.deaths = d.deaths or {}
+  table.insert(d.deaths, death)
+  while #d.deaths > M.MAX_DEATHS do table.remove(d.deaths, 1) end
+end
+
+-- Why a death got no name: never silent, so an empty "Killed me" tab explains itself.
+local function nobodyLine(death)
+  if death.recap == "named" then
+    return "You died. The death recap blames " .. death.source .. ", who isn't an enemy player I saw, so nothing was logged."
+  end
+  if death.recap == "unnamed" then return "You died. The death recap names nobody, so nothing was logged." end
+  return "You died. I couldn't read a death recap and saw no enemy player in the last " .. M.KILL_WINDOW .. " seconds, so nothing was logged."
+end
+
+local function logKiller(guid, spell, probable, at)
   local entry, enemy = commit(guid, "killedMe", at, spell, probable)
   if not probable and M.AutoTrack then M.AutoTrack(enemy) end -- a guess never goes on the kill-on-sight list
-  if M.DB().settings.chat then DEFAULT_CHAT_FRAME:AddMessage(PREFIX .. deathLine(enemy, entry)) end
+  say(deathLine(enemy, entry))
+  return enemy
 end
 
 -- You died: the recap may take a moment to fill in, so ResolveDeath is asked again until it does (or RECAP_WAIT passes).
 function M.Died(now)
   if awaiting or (resolvedAt and now - resolvedAt < DEATH_DEBOUNCE) then return end
   M.Flush(now)
-  awaiting = { at = now }
+  awaiting = { at = now, zone = currentZone() }
   M.ResolveDeath(now)
 end
 
@@ -290,17 +335,25 @@ end
 -- could as well be a creature. Without a readable recap the guess is made after RECAP_WAIT seconds.
 function M.ResolveDeath(now)
   if not awaiting then return end
-  local at = awaiting.at
-  local killer, spell = recapKiller()
-  if killer == nil and now - at < M.RECAP_WAIT then return end
+  local at, zone = awaiting.at, awaiting.zone
+  local state, killer, spell = recapKiller()
+  local readable = state == "named" or state == "unnamed"
+  if not readable and now - at < M.RECAP_WAIT then return end
   awaiting, resolvedAt = nil, at
-  if killer then
-    local guid = guidNamed(killer)
-    if guid then finishDeath(guid, spell, false, at) end
-  elseif killer == nil then
-    local guid = probableKiller(at)
-    if guid then finishDeath(guid, nil, true, at) end
+  local guid
+  if state == "named" then
+    guid = guidNamed(killer)
+  elseif not readable then
+    guid = probableKiller(at)
   end
+  local death = { time = at, zone = zone, recap = state, source = killer }
+  if guid then
+    death.killer = logKiller(guid, spell, not readable, at).name
+    death.probable = not readable or nil
+  else
+    say(nobodyLine(death))
+  end
+  noteDeath(death)
 end
 
 -- Your kill: PARTY_KILL with you as the attacker and a hostile player you have seen as the target. A secret
@@ -380,7 +433,7 @@ end
 
 function M.Clear()
   local d = M.DB()
-  d.log, d.enemies = {}, {}
+  d.log, d.enemies, d.deaths = {}, {}, nil
   for guid in pairs(pending) do pending[guid] = nil end
   for guid in pairs(sighted) do sighted[guid] = nil end
   awaiting, resolvedAt, lastRecapSig = nil, nil, nil

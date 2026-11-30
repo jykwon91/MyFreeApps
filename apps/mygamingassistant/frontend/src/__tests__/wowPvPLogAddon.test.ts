@@ -118,15 +118,66 @@ describe("MGA PvP Log deaths", () => {
     expect(chat(lines)).toEqual([`Killed by Gorak (Orc Warrior) with Cleave in ${ZONE}`]);
   });
 
-  it("does not blame a player when the recap names something nobody saw, or hides its source", () => {
+  it("does not blame a player when the recap names something nobody saw, or hides its source, and says why", () => {
     const lines = run(`${GORAK}
       fighter("nameplate1", "G1", "Gorak")
       clock = clock + 1; recap("Defias Thug", "Strike"); fire("PLAYER_DEAD")
       clock = clock + 30; fighter("nameplate1", "G1", "Gorak"); recap(nil, "Fall", "ENVIRONMENTAL_DAMAGE", { hideCaster = true }); fire("PLAYER_DEAD")
       clock = clock + 10; tick()
       ${say("#MGAPvPLogDB.log")}`);
-    expect(chat(lines)).toEqual([]);
+    expect(chat(lines)).toEqual([
+      "You died. The death recap blames Defias Thug, who isn't an enemy player I saw, so nothing was logged.",
+      "You died. The death recap names nobody, so nothing was logged.",
+    ]);
     expect(values(lines)).toEqual(["0"]);
+  });
+
+  it("still names the player you were fighting after a long fight in which no new event fired", () => {
+    const lines = run(`${GORAK}
+      fighter("nameplate1", "G1", "Gorak")
+      for _ = 1, 90 do clock = clock + 1; tick() end
+      fire("PLAYER_DEAD"); clock = clock + 3; tick()
+      ${printRows()}`);
+    expect(chat(lines)).toEqual([`Probably killed by Gorak (Orc Warrior) in ${ZONE}`]);
+    expect(rowsOf(lines)).toHaveLength(1);
+  });
+
+  it("notices a nameplate that joins the fight later, and prefers who is targeting you over who you target", () => {
+    const joined = run(`${GORAK}
+      sight("nameplate7", { guid = "G1", name = "Gorak" })
+      clock = clock + 60; playerCombat = true; units.nameplate7.combat = true; units.nameplate7.targetsMe = true; tick()
+      fire("PLAYER_DEAD"); clock = clock + 3; tick()`);
+    expect(chat(joined)).toEqual([`Probably killed by Gorak (Orc Warrior) in ${ZONE}`]);
+
+    const two = run(`${GORAK}
+      fighter("nameplate1", "G1", "Gorak"); fighter("target", "G2", "Vex", { targetsMe = false })
+      clock = clock + 20; tick(); fire("PLAYER_DEAD"); clock = clock + 3; tick()`);
+    expect(chat(two)).toEqual([`Probably killed by Gorak (Orc Warrior) in ${ZONE}`]);
+  });
+
+  it("does not treat a player who only stays on screen as newly seen", () => {
+    const lines = run(`
+      sight("nameplate1", { guid = "G1", name = "Gorak" })
+      for _ = 1, 30 do clock = clock + 1; tick() end
+      playerCombat = true; for _ = 1, 3 do clock = clock + 1; tick() end
+      fire("PLAYER_DEAD"); clock = clock + 3; tick()
+      ${say("#MGAPvPLogDB.log")}`);
+    expect(values(lines)).toEqual(["0"]);
+    expect(chat(lines)).toEqual([
+      "You died. I couldn't read a death recap and saw no enemy player in the last 10 seconds, so nothing was logged.",
+    ]);
+  });
+
+  it("saves why each of the last 20 deaths did or didn't get a name", () => {
+    const lines = run(`${GORAK}
+      fighter("nameplate1", "G1", "Gorak"); recap("Defias Thug", "Strike"); fire("PLAYER_DEAD")
+      clock = clock + 30; fighter("nameplate1", "G1", "Gorak"); recapEvents = nil; fire("PLAYER_DEAD"); clock = clock + 3; tick()
+      local a, b = MGAPvPLogDB.deaths[1], MGAPvPLogDB.deaths[2]
+      ${say("a.recap .. ' ' .. a.source .. ' ' .. tostring(a.killer)")}
+      ${say("b.recap .. ' ' .. b.killer .. ' ' .. tostring(b.probable)")}
+      for _ = 1, 25 do clock = clock + 30; fire("PLAYER_DEAD"); clock = clock + 3; tick() end
+      ${say("#MGAPvPLogDB.deaths")} MGAPvPLog.Clear(); ${say("MGAPvPLogDB.deaths")}`);
+    expect(values(lines)).toEqual(["named Defias Thug nil", "noRecap Gorak true", "20", "nil"]);
   });
 
   it("falls back to the hostile player who was fighting you last, labelled probably, when no recap can be read", () => {
@@ -152,7 +203,7 @@ describe("MGA PvP Log deaths", () => {
       fighter("nameplate1", "G1", "Gorak"); clock = clock + 11
       fire("PLAYER_DEAD"); clock = clock + 3; tick()
       ${say("#MGAPvPLogDB.log")}`);
-    expect(chat(stale)).toEqual([]);
+    expect(chat(stale)).toEqual([expect.stringContaining("nothing was logged")]);
     expect(values(stale)).toEqual(["0"]);
   });
 
@@ -186,10 +237,10 @@ describe("MGA PvP Log deaths", () => {
       playerCombat = true
       sight("nameplate1", { guid = "F1", name = "Friend", enemy = false, combat = true, targetsMe = true })
       sight("nameplate2", { guid = "M1", name = "Guard", player = false, combat = true, targetsMe = true })
-      playerDead = true; sight("nameplate3", { guid = "G9", name = "Ghosty", combat = true, targetsMe = true }); playerDead = false
+      playerDead = true; sight("nameplate3", { guid = "G9", name = "Ghosty", combat = true, targetsMe = true }); playerDead = false; units.nameplate3 = nil
       fire("PLAYER_DEAD"); clock = clock + 3; tick(); MGAPvPLog.Flush(clock + 1000)
       ${printRows()} ${say("#MGAPvPLogDB.log")}`);
-    expect(chat(lines)).toEqual([]);
+    expect(chat(lines)).toEqual([expect.stringContaining("nothing was logged")]);
     expect(rowsOf(lines)).toEqual([]);
     expect(values(lines)).toEqual(["0"]);
   });
@@ -204,7 +255,7 @@ describe("MGA PvP Log values the client hides", () => {
       fire("PARTY_KILL", "G9", "G8")
       fire("PLAYER_DEAD"); clock = clock + 3; tick(); MGAPvPLog.Flush(clock + 1000)
       ${say("#MGAPvPLogDB.log")}`);
-    expect(chat(lines)).toEqual([]);
+    expect(chat(lines)).toEqual([expect.stringContaining("nothing was logged")]);
     expect(values(lines)).toEqual(["0"]);
   });
 });
