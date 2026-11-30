@@ -164,7 +164,8 @@ describe("property split writes", () => {
     // The refetch a write triggers never answers, so only the write's own response can change what the screen reads.
     api.defaults.adapter = (config) =>
       config.method === "get" ? new Promise(() => undefined) : Promise.resolve({ data: answers.shift(), status: 200, statusText: "", headers: {}, config });
-    const read = () => transactionsApi.endpoints.getTransaction.select("t1")(store.getState()).data as unknown as typeof row;
+    const selectOpen = transactionsApi.endpoints.getTransaction.select("t1");
+    const read = () => selectOpen(store.getState() as Parameters<typeof selectOpen>[0]).data as unknown as typeof row;
 
     await store.dispatch(
       transactionsApi.endpoints.setPropertySplit.initiate({ id: "t1", data: { shares: [{ property_id: "p1", amount: "60.00" }, { property_id: "p2", amount: "40.00" }] } }),
