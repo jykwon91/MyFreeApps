@@ -5,6 +5,7 @@
  * shares always add up to the total. The server checks every split again.
  */
 import { PROPERTY_SPLIT_LABELS } from "../constants/propertySplitLabels";
+import { MONEY_INPUT_MESSAGES } from "../constants/moneyInput";
 import { MIN_SPLIT_PROPERTIES, NOT_SPLITTABLE_STATUSES } from "../constants/propertySplitLimits";
 import { formatCurrency } from "@platform/core/utils/currency";
 import type { DecimalSeparator } from "@platform/core/types/text/decimal-separator";
@@ -50,6 +51,13 @@ export function evenDraft(rows: readonly PropertySplitDraftRow[], totalCents: nu
   return rows.map((row) => (row.included ? { ...row, amount: centsToAmount(shares[next++]) } : { ...row, amount: "" }));
 }
 
+/** What's wrong with the first share that is typed but unreadable or not above zero. A blank one is only "left to assign". */
+function badShareMessage(cents: readonly (number | null | undefined)[], decimalSeparator: DecimalSeparator): string | undefined {
+  if (cents.includes(undefined)) return MONEY_INPUT_MESSAGES.notDollarsAndCents(decimalSeparator);
+  if (cents.some((value) => typeof value === "number" && value <= 0)) return MONEY_INPUT_MESSAGES.notPositive;
+  return undefined;
+}
+
 export function checkDraft(
   rows: readonly PropertySplitDraftRow[],
   totalCents: number,
@@ -61,6 +69,7 @@ export function checkDraft(
   const hasBadShare = cents.some((value) => typeof value !== "number" || value <= 0);
   const remainingCents = totalCents - assignedCents;
   return {
+    badShareMessage: badShareMessage(cents, decimalSeparator),
     includedCount: included.length,
     assignedCents,
     remainingCents,
@@ -89,6 +98,7 @@ export function splitDetail(splits: readonly TransactionPropertySplit[], propert
 /** What the editor says under the shares: what's missing, or that they add up. */
 export function draftStatus(check: PropertySplitDraftCheck, amount: string): string {
   if (check.includedCount < MIN_SPLIT_PROPERTIES) return PROPERTY_SPLIT_LABELS.pickProperties;
+  if (check.badShareMessage) return check.badShareMessage;
   const remaining = formatCurrency(centsToAmount(Math.abs(check.remainingCents)));
   if (check.remainingCents > 0) return PROPERTY_SPLIT_LABELS.leftToAssign(remaining);
   if (check.remainingCents < 0) return PROPERTY_SPLIT_LABELS.overAssigned(remaining);

@@ -149,3 +149,32 @@ describe("listTransactionSelection", () => {
     expect(sent.map((request) => request.url)).toEqual(["/transactions/selection?vendor=A%26B&categories=rent&categories=utilities"]);
   });
 });
+
+describe("property split writes", () => {
+  it("show the saved row at once, in the open transaction, for a save and a removal", async () => {
+    const store = makeStore();
+    const open = store.dispatch(transactionsApi.endpoints.getTransaction.initiate("t1"));
+    await open;
+    const row = { id: "t1", property_splits: [] as unknown[] };
+    const answers = [
+      { ...row, property_splits: [{ property_id: "p1", amount: "60.00" }, { property_id: "p2", amount: "40.00" }] },
+      row,
+    ];
+    const previous = api.defaults.adapter as AxiosAdapter;
+    // The refetch a write triggers never answers, so only the write's own response can change what the screen reads.
+    api.defaults.adapter = (config) =>
+      config.method === "get" ? new Promise(() => undefined) : Promise.resolve({ data: answers.shift(), status: 200, statusText: "", headers: {}, config });
+    const selectOpen = transactionsApi.endpoints.getTransaction.select("t1");
+    const read = () => selectOpen(store.getState() as Parameters<typeof selectOpen>[0]).data as unknown as typeof row;
+
+    await store.dispatch(
+      transactionsApi.endpoints.setPropertySplit.initiate({ id: "t1", data: { shares: [{ property_id: "p1", amount: "60.00" }, { property_id: "p2", amount: "40.00" }] } }),
+    );
+    expect(read().property_splits).toHaveLength(2);
+
+    await store.dispatch(transactionsApi.endpoints.removePropertySplit.initiate("t1"));
+    expect(read().property_splits).toEqual([]);
+    api.defaults.adapter = previous;
+    open.unsubscribe();
+  });
+});

@@ -2,10 +2,10 @@ import { TRANSACTION_TYPE_LABELS } from "@mybookkeeper/api-client/constants/tran
 import { useGetPropertiesQuery } from "@mybookkeeper/api-client/store/propertiesApi";
 import type { TransactionListParams } from "@mybookkeeper/api-client/types/transaction/TransactionListParams";
 import { useDeleteTransactionMutation, useGetTransactionQuery } from "@mybookkeeper/api-client/store/transactionsApi";
-import { Banner, EmptyState, goBackOr, LoadingButton, LoadingRegion, OptionSheet, Skeleton, useRefresh, useTheme, useToast } from "@platform/mobile";
+import { Banner, EmptyState, goBackOr, KeyboardAwareScroll, LoadingButton, LoadingRegion, OptionSheet, Skeleton, useRefresh, useTheme, useToast } from "@platform/mobile";
 import { router } from "expo-router";
 import { useState } from "react";
-import { Alert, ScrollView, Text, View } from "react-native";
+import { Alert, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { DUPLICATES_LINK } from "../../constants/duplicates";
 import { PICKER_LOAD_MESSAGES } from "../../constants/pickerLoad";
@@ -21,6 +21,8 @@ import TransactionFact from "./TransactionFact";
 import TransactionTaxFacts from "./TransactionTaxFacts";
 import { deleteFailureMessage } from "./transactionMessages";
 import TransactionLoanPayeeSection from "./TransactionLoanPayeeSection";
+import TransactionPropertySplitSection from "./TransactionPropertySplitSection";
+import TransactionReviewAction from "./TransactionReviewAction";
 import TransactionTenantLink from "./TransactionTenantLink";
 import { httpStatus } from "@mybookkeeper/api-client/utils/httpStatus";
 import { isSplit } from "@mybookkeeper/api-client/utils/propertySplit";
@@ -98,9 +100,10 @@ export default function TransactionDetailScreen({ id, reviewQueue }: { id: strin
 
   return (
     <View style={{ flex: 1 }}>
-      <ScrollView
+      <KeyboardAwareScroll
         contentContainerStyle={{ gap: spacing.lg, padding: spacing.lg }}
         contentInsetAdjustmentBehavior="automatic"
+        padForNavigationBar={false}
         refreshControl={refreshControl}
       >
         {waitingCount ? <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>{waitingCount} to review</Text> : null}
@@ -143,6 +146,12 @@ export default function TransactionDetailScreen({ id, reviewQueue }: { id: strin
         <TransactionFact label="Date" value={spokenDate(transaction.transaction_date)} />
         <TransactionFact label="Category" value={categoryLabel(transaction.category)} />
         <TransactionFact label="Property" value={transactionPropertyLabel(transaction, properties)} />
+        <TransactionPropertySplitSection
+          key={transaction.id}
+          loadError={pickerLoadError({ hasLoaded: loadedProperties !== undefined, error: propertiesError, refetch: refetchProperties }, PICKER_LOAD_MESSAGES.propertiesFailed)}
+          properties={loadedProperties}
+          transaction={transaction}
+        />
         <TransactionTaxFacts transaction={transaction} />
         {transaction.transaction_type === "income" ? <TransactionTenantLink canWrite={canWrite} transaction={transaction} /> : null}
         <TransactionLoanPayeeSection canWrite={canWrite} transaction={transaction} />
@@ -162,7 +171,7 @@ export default function TransactionDetailScreen({ id, reviewQueue }: { id: strin
             Delete
           </LoadingButton>
         ) : null}
-      </ScrollView>
+      </KeyboardAwareScroll>
 
       {canWrite ? (
         <View
@@ -180,20 +189,14 @@ export default function TransactionDetailScreen({ id, reviewQueue }: { id: strin
           <LoadingButton onPress={() => router.push(`/transactions/${id}/edit`)} style={{ flex: 1 }} variant="secondary">
             Edit
           </LoadingButton>
-          {reviewable ? (
-            <LoadingButton
-              isLoading={isApproving}
-              loadingText="Approving…"
-              onPress={() => (transaction.property_id || isSplit(transaction) ? approve() : setIsPropertySheetOpen(true))}
-              style={{ flex: 2 }}
-            >
-              Approve
-            </LoadingButton>
-          ) : reviewQueue ? (
-            <LoadingButton isLoading={isAdvancing} loadingText="Finding the next one…" onPress={goToNext} style={{ flex: 2 }}>
-              Next to review
-            </LoadingButton>
-          ) : null}
+          <TransactionReviewAction
+            isAdvancing={isAdvancing}
+            isApproving={isApproving}
+            onApprove={() => (transaction.property_id || isSplit(transaction) ? approve() : setIsPropertySheetOpen(true))}
+            onNext={goToNext}
+            reviewable={reviewable}
+            reviewQueue={reviewQueue !== null}
+          />
         </View>
       ) : null}
 

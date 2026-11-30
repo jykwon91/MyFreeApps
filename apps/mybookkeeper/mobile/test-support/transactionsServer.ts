@@ -353,6 +353,7 @@ export function startTransactionServer(transactions: Transaction[], properties: 
     const index = server.transactions.findIndex((row) => row.id === id);
     if (config.method !== "get" && server.failWritesWith !== null) return respond({ detail: "nope" }, server.failWritesWith);
     if (index === -1) return respond({ detail: "Transaction not found" }, 404);
+    if (config.url?.endsWith("/property-splits")) return answerPropertySplit(server, index, config, respond);
     if (config.method === "delete") {
       server.transactions.splice(index, 1);
       return respond(null, 204);
@@ -366,6 +367,26 @@ export function startTransactionServer(transactions: Transaction[], properties: 
   };
   api.defaults.adapter = adapter;
   return server;
+}
+
+/** The server's rules for a split: a viewer can't write one, and the shares have to add up to the amount. Rows are replaced, not edited: the store freezes what it was served. */
+function answerPropertySplit(
+  server: FakeTransactionServer,
+  index: number,
+  config: AxiosRequestConfig,
+  respond: (data: unknown, status?: number) => ReturnType<AxiosAdapter>,
+): ReturnType<AxiosAdapter> {
+  if (server.role === "viewer") return respond({ detail: "Viewers have read-only access" }, 403);
+  const row = server.transactions[index];
+  if (config.method === "delete") {
+    server.transactions[index] = { ...row, property_splits: [] } as Transaction;
+    return respond(server.transactions[index]);
+  }
+  const { shares = [] } = JSON.parse(String(config.data)) as { shares?: { property_id: string; amount: string }[] };
+  const total = shares.reduce((sum, share) => sum + amountToCents(share.amount), 0);
+  if (shares.length < 2 || total !== amountToCents(row.amount)) return respond({ detail: "The shares must add up to the transaction amount." }, 422);
+  server.transactions[index] = { ...row, property_id: null, property_splits: shares } as Transaction;
+  return respond(server.transactions[index]);
 }
 
 export const lastPatch = (server: FakeTransactionServer): Partial<Transaction> => {
