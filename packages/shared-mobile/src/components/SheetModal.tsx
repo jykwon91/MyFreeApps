@@ -1,3 +1,4 @@
+import { BottomTabBarHeightContext } from "expo-router/js-tabs";
 import { useEffect, useRef } from "react";
 import { Modal, Platform, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -11,6 +12,8 @@ import type { SheetModalProps } from "../types/SheetModalProps";
  * dismiss and the screen reader's escape gesture all close it the one way, through onRequestClose.
  * Android has no page sheet: the Modal fills the screen edge to edge, so the sheet starts below the status bar.
  * An iOS page sheet already starts below it.
+ * A sheet covers the tab bar, so it clears the tab bar's context: a screen's tab bar no longer pads for the
+ * navigation bar under the sheet, and its scroll views do (useNavigationBarInset).
  */
 export default function SheetModal({ isOpen, onRequestClose, onClosed, testID, children }: SheetModalProps) {
   const { colors } = useTheme();
@@ -34,7 +37,7 @@ export default function SheetModal({ isOpen, onRequestClose, onClosed, testID, c
       visible={isOpen}
     >
       <View onAccessibilityEscape={onRequestClose} style={{ flex: 1, backgroundColor: colors.background, paddingTop: Platform.OS === "android" ? top : 0 }} testID={SHEET_MODAL_ROOT_TEST_ID}>
-        {children}
+        <BottomTabBarHeightContext.Provider value={undefined}>{children}</BottomTabBarHeightContext.Provider>
       </View>
     </Modal>
   );

@@ -1,7 +1,7 @@
 import { CALENDAR_FILTER_SOURCES } from "@mybookkeeper/api-client/constants/calendarFilterSources";
 import { getSourceLabel } from "@mybookkeeper/api-client/constants/calendarSources";
-import { LoadingButton, MIN_TOUCH_TARGET, OptionRow, SheetModal, useTheme } from "@platform/mobile";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { LoadingButton, MIN_TOUCH_TARGET, OptionRow, SheetModal, SheetScrollView, useTheme } from "@platform/mobile";
+import { Pressable, Text, View } from "react-native";
 import { FILTER_MESSAGES } from "../../constants/calendarFilters";
 import type { CalendarFilters } from "../../types/CalendarFilters";
 import { hasCalendarFilters, NO_CALENDAR_FILTERS, toggleValue } from "./calendarFilters";
@@ -33,7 +33,7 @@ export default function CalendarFilterSheet({ isOpen, filters, properties, onCha
           <Text style={{ fontSize: fontSize.md, color: colors.primary }}>{FILTER_MESSAGES.done}</Text>
         </Pressable>
       </View>
-      <ScrollView contentContainerStyle={{ paddingBottom: spacing.xl }}>
+      <SheetScrollView contentContainerStyle={{ paddingBottom: spacing.xl }}>
         {properties.length > 1 ? (
           <View accessibilityLabel={FILTER_MESSAGES.properties} accessibilityRole="list">
             <Text accessibilityRole="header" style={sectionTitle}>
@@ -69,7 +69,7 @@ export default function CalendarFilterSheet({ isOpen, filters, properties, onCha
             {FILTER_MESSAGES.clear}
           </LoadingButton>
         </View>
-      </ScrollView>
+      </SheetScrollView>
     </SheetModal>
   );
 }

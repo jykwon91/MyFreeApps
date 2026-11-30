@@ -1,7 +1,7 @@
 import { isValidPropertyPnlRange } from "@mybookkeeper/api-client/utils/propertyPnlRange";
-import { LoadingButton, MIN_TOUCH_TARGET, OptionRow, SheetModal, useTheme } from "@platform/mobile";
+import { LoadingButton, MIN_TOUCH_TARGET, OptionRow, PinnedBar, ScrollWithPinnedBar, SheetModal, useTheme } from "@platform/mobile";
 import { useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import { isoFromDate } from "../../lib/localDate";
 import type { PeriodSheetProps } from "../../types/PeriodSheetProps";
 import CustomRangeFields from "../transactions/CustomRangeFields";
@@ -14,6 +14,17 @@ export default function PeriodSheet<K extends string>({ choices, selection, toda
   const todayIso = isoFromDate(today);
   const customRange = draft.range ?? { since: todayIso, until: todayIso };
 
+  const bar = (
+    <PinnedBar
+      bottomSpacing={spacing.lg}
+      style={{ paddingHorizontal: spacing.lg, paddingTop: spacing.lg, borderTopWidth: 1, borderTopColor: colors.border }}
+    >
+      <LoadingButton disabled={draft.range !== null && !isValidPropertyPnlRange(draft.range)} onPress={() => onApply(draft)}>
+        {messages.showResults}
+      </LoadingButton>
+    </PinnedBar>
+  );
+
   return (
     <SheetModal isOpen onRequestClose={onClose}>
       <View style={{ flexDirection: "row", alignItems: "center", paddingLeft: spacing.lg, paddingTop: spacing.sm }}>
@@ -24,7 +35,7 @@ export default function PeriodSheet<K extends string>({ choices, selection, toda
           <Text style={{ fontSize: fontSize.md, color: colors.primary }}>{messages.close}</Text>
         </Pressable>
       </View>
-      <ScrollView>
+      <ScrollWithPinnedBar bar={bar}>
         {choices.map((choice) => (
           <OptionRow isSelected={draft.key === choice.key} key={choice.key} label={choice.label} onPress={() => setDraft({ key: choice.key, range: choice.range })} />
         ))}
@@ -36,12 +47,7 @@ export default function PeriodSheet<K extends string>({ choices, selection, toda
             startDate={customRange.since}
           />
         ) : null}
-      </ScrollView>
-      <View style={{ padding: spacing.lg, borderTopWidth: 1, borderTopColor: colors.border }}>
-        <LoadingButton disabled={draft.range !== null && !isValidPropertyPnlRange(draft.range)} onPress={() => onApply(draft)}>
-          {messages.showResults}
-        </LoadingButton>
-      </View>
+      </ScrollWithPinnedBar>
     </SheetModal>
   );
 }

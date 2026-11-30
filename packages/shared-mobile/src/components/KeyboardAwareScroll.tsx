@@ -1,9 +1,6 @@
-import { BottomTabBarHeightContext } from "expo-router/js-tabs";
-import { useContext } from "react";
-import { Platform } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { KEYBOARD_FIELD_CLEARANCE } from "../constants/keyboard";
+import { useNavigationBarInset } from "../hooks/useNavigationBarInset";
 import type { KeyboardAwareScrollProps } from "../types/KeyboardAwareScrollProps";
 import { withBottomInset } from "../utils/withBottomInset";
 
@@ -25,10 +22,7 @@ export default function KeyboardAwareScroll({
   padForNavigationBar = true,
   ...props
 }: KeyboardAwareScrollProps) {
-  const { bottom: navigationBar } = useSafeAreaInsets();
-  // Undefined outside the tab navigator; inside it, the tab bar already sits above the navigation bar.
-  const isInTabs = useContext(BottomTabBarHeightContext) !== undefined;
-  const inset = Platform.OS === "android" && padForNavigationBar && !isInTabs ? navigationBar : 0;
+  const inset = useNavigationBarInset(padForNavigationBar);
   return (
     <KeyboardAwareScrollView
       bottomOffset={bottomOffset}
