@@ -1,4 +1,5 @@
 import base64
+import hashlib
 import hmac
 
 from cryptography.fernet import Fernet, InvalidToken
@@ -15,6 +16,10 @@ HKDF_SALT = b"mybookkeeper-v1"
 # other. MUST stay byte-identical to what's baked into existing production
 # PII columns; changing it would silently make every PII row unreadable.
 _MBK_PII_INFO = b"mybookkeeper-pii-encryption"
+# HKDF info string for the key that hashes a guest's network before a
+# welcome-manual PIN attempt is stored. Changing it (or ENCRYPTION_KEY) only
+# starts every network's attempt count afresh.
+_GUIDE_UNLOCK_NETWORK_INFO = b"mybookkeeper-guide-unlock-network"
 
 
 def _derive_fernet(salt: bytes | None, info: bytes = b"mybookkeeper-token-encryption") -> Fernet:
@@ -31,6 +36,7 @@ def _derive_fernet(salt: bytes | None, info: bytes = b"mybookkeeper-token-encryp
 _fernet = None
 _fernet_legacy = None
 _pii_suite: FernetSuite | None = None
+_guide_unlock_network_key: bytes | None = None
 
 
 def get_fernet() -> Fernet:
@@ -100,3 +106,15 @@ def admin_api_key_matches(provided: str, configured: str) -> bool:
     non-ASCII header values instead of raising ``TypeError``.
     """
     return hmac.compare_digest(provided.encode(), configured.encode())
+
+
+def guide_unlock_network_digest(network_key: str) -> str:
+    """Keyed SHA-256 (hex) of a ``client_network_key``, so stored welcome-manual
+    PIN attempts don't hold guests' addresses. Deterministic, so the attempt
+    row is still found by equality; keyed, so the 2**32 IPv4 addresses can't be
+    hashed back from a database copy without ENCRYPTION_KEY."""
+    global _guide_unlock_network_key
+    if _guide_unlock_network_key is None:
+        hkdf = HKDF(algorithm=hashes.SHA256(), length=32, salt=HKDF_SALT, info=_GUIDE_UNLOCK_NETWORK_INFO)
+        _guide_unlock_network_key = hkdf.derive(settings.encryption_key.encode())
+    return hmac.new(_guide_unlock_network_key, network_key.encode(), hashlib.sha256).hexdigest()

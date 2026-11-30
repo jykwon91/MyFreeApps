@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from typing import Any
 
 from platform_shared.repositories.audited_writes import update_rows
@@ -171,13 +171,15 @@ async def set_share(
     share_token: str,
     share_pin: str,
 ) -> WelcomeManual | None:
-    """First-time share enable. Returns None if the manual doesn't exist /
-    is soft-deleted / belongs to a different org."""
+    """Give the manual a share link and PIN (first enable, or a new link),
+    starting the guess counts afresh, which also lifts a freeze. Returns None if
+    the manual doesn't exist / is soft-deleted / belongs to a different org."""
     manual = await get_by_id(db, manual_id, organization_id)
     if manual is None:
         return None
     manual.share_token = share_token
     manual.share_pin = share_pin
+    _clear_unlock_failures(manual)
     await db.flush()
     return manual
 
@@ -189,8 +191,9 @@ async def rotate_pin(
     *,
     share_pin: str,
 ) -> WelcomeManual | None:
-    """Rotate the PIN of an already-shared manual. Returns None if the
-    manual doesn't exist / is soft-deleted / belongs to a different org.
+    """Rotate the PIN of an already-shared manual, starting its guess count
+    afresh (which also lifts a freeze). Returns None if the manual doesn't
+    exist / is soft-deleted / belongs to a different org.
 
     Does NOT check ``share_token is not None`` — the caller (service layer)
     is responsible for raising ``ShareNotEnabledError`` before calling this,
@@ -200,6 +203,7 @@ async def rotate_pin(
     if manual is None:
         return None
     manual.share_pin = share_pin
+    _clear_unlock_failures(manual)
     await db.flush()
     return manual
 
@@ -209,7 +213,8 @@ async def clear_share(
     manual_id: uuid.UUID,
     organization_id: uuid.UUID,
 ) -> bool:
-    """Revoke the share link — clears BOTH ``share_token`` and ``share_pin``.
+    """Revoke the share link — clears BOTH ``share_token`` and ``share_pin``,
+    and the PIN's guess count and freeze with them.
 
     Returns True if a row was updated (manual existed, was not soft-deleted,
     and belonged to the org), False otherwise.
@@ -220,45 +225,61 @@ async def clear_share(
         WelcomeManual.id == manual_id,
         WelcomeManual.organization_id == organization_id,
         WelcomeManual.deleted_at.is_(None),
-        values={"share_token": None, "share_pin": None},
+        values={
+            "share_token": None,
+            "share_pin": None,
+            "failed_unlock_count": 0,
+            "share_frozen_at": None,
+            "forgiven_unlock_count": 0,
+        },
     ))
+
+
+def _clear_unlock_failures(manual: WelcomeManual) -> None:
+    manual.failed_unlock_count = 0
+    manual.share_frozen_at = None
+    manual.forgiven_unlock_count = 0
 
 
 async def record_failed_unlock(
     db: AsyncSession,
     manual: WelcomeManual,
     *,
-    max_attempts: int,
-    lockout_window_seconds: int,
+    freeze_after: int,
     now: datetime,
-) -> None:
-    """Register one wrong-PIN unlock attempt on ``manual``.
+) -> bool:
+    """Count one wrong PIN against the manual, from any network, and freeze the
+    share once ``freeze_after`` have been counted. Returns True only for the
+    miss that froze it, so the host is told once.
 
-    Increments ``failed_unlock_count``; once it reaches ``max_attempts`` the
-    manual is locked for ``lockout_window_seconds`` and the counter resets to
-    0 so the next window starts clean. Mutates the already-loaded object (the
-    public unlock path holds it) rather than re-querying — matches the
-    ``set_share`` / ``rotate_pin`` style and keeps the value fresh in-session.
+    ``manual`` must be the row the caller loaded with ``for_update=True``.
     """
     manual.failed_unlock_count += 1
-    if manual.failed_unlock_count >= max_attempts:
-        manual.unlock_locked_until = now + timedelta(seconds=lockout_window_seconds)
-        manual.failed_unlock_count = 0
+    froze = manual.share_frozen_at is None and manual.failed_unlock_count >= freeze_after
+    if froze:
+        manual.share_frozen_at = now
     await db.flush()
+    return froze
 
 
-async def reset_unlock_state(
+async def forgive_failed_unlocks(
     db: AsyncSession,
     manual: WelcomeManual,
+    count: int,
 ) -> None:
-    """Clear the brute-force lockout counters after a successful unlock, so a
-    guest reopening the guide with the correct PIN never accumulates toward a
-    lockout. No-op (no flush) when already clean to avoid a needless write on
-    the common repeat-visit path."""
-    if manual.failed_unlock_count == 0 and manual.unlock_locked_until is None:
+    """Take a guest's own misses back off the manual's count once they got in
+    (never below 0), so only failed guessing adds up toward the freeze, and
+    add what was taken to ``forgiven_unlock_count``, the PIN's spent refund
+    budget. No write when there is nothing to take off, the common repeat-visit
+    path.
+
+    ``manual`` must be the row the caller loaded with ``for_update=True``.
+    """
+    taken = min(count, manual.failed_unlock_count)
+    if taken <= 0:
         return
-    manual.failed_unlock_count = 0
-    manual.unlock_locked_until = None
+    manual.failed_unlock_count -= taken
+    manual.forgiven_unlock_count += taken
     await db.flush()
 
 
@@ -273,7 +294,7 @@ async def get_by_share_token(
     deleted manual's stale token can never resolve.
 
     ``for_update=True`` row-locks the manual until the transaction ends and
-    reloads it (``populate_existing``) so the lockout counters the caller reads
+    reloads it (``populate_existing``) so the guess counts the caller reads
     are the committed ones. Concurrent PIN guesses then queue behind each other
     and each sees the previous guess's increment. SQLite ignores FOR UPDATE;
     Postgres honours it.

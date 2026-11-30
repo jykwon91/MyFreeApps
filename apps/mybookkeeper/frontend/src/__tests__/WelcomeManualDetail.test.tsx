@@ -47,6 +47,7 @@ vi.mock("@mybookkeeper/api-client/store/welcomeManualsApi", () => ({
   useDeleteWelcomeManualMutation: vi.fn(() => [vi.fn(), { isLoading: false }]),
   useEnableWelcomeManualShareMutation: vi.fn(() => [vi.fn(), { isLoading: false }]),
   useUpdateWelcomeManualShareMutation: vi.fn(() => [vi.fn(), { isLoading: false }]),
+  useRenewWelcomeManualShareMutation: vi.fn(() => [vi.fn(), { isLoading: false }]),
   useRevokeWelcomeManualShareMutation: vi.fn(() => [vi.fn(), { isLoading: false }]),
   useUpdateSectionMutation: vi.fn(() => [vi.fn(), { isLoading: false }]),
   useDeleteSectionMutation: vi.fn(() => [vi.fn(), { isLoading: false }]),
@@ -115,6 +116,7 @@ function makeManual(
     places: [],
     share_token: null,
     share_pin: null,
+    share_paused: false,
     created_at: "2026-01-01T00:00:00Z",
     updated_at: "2026-01-01T00:00:00Z",
   };
@@ -192,6 +194,13 @@ describe("WelcomeManualDetail", () => {
     renderDetail();
     expect(screen.getByTestId("add-welcome-manual-section-button")).not.toBeDisabled();
     expect(screen.queryByTestId("welcome-manual-sections-cap-note")).not.toBeInTheDocument();
+  });
+
+  it("shows the host a share link paused by wrong codes", () => {
+    mockManual = { ...makeManual([makeSection("sec-1")]), share_token: "tok", share_pin: "123456", share_paused: true };
+    renderDetail();
+    expect(screen.getByTestId("share-paused-banner")).toBeInTheDocument();
+    expect(screen.queryByTestId("share-link-url-input")).not.toBeInTheDocument();
   });
 
   it("renders a guest preview panel beside the editor", () => {

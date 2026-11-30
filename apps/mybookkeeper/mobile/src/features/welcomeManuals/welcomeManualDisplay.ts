@@ -1,4 +1,5 @@
 import { formatCount } from "@platform/core/utils/count";
+import type { WelcomeManualResponse } from "@mybookkeeper/api-client/types/welcome-manual/welcome-manual-response";
 import type { WelcomeManualPlaceResponse } from "@mybookkeeper/api-client/types/welcome-manual/welcome-manual-place-response";
 import type { WelcomeManualSummary } from "@mybookkeeper/api-client/types/welcome-manual/welcome-manual-summary";
 import { shareUrl } from "@mybookkeeper/api-client/utils/welcomeManualShare";
@@ -44,4 +45,10 @@ export function placeMapLabel(placeName: string): string {
 export function sectionSummaryLine(section: Pick<WelcomeManualSectionResponse, "fields" | "images">): string {
   const parts = [formatCount(section.fields.length, "field", "fields"), formatCount(section.images.length, "photo", "photos")];
   return parts.join(" · ");
+}
+
+export function manualShareStatus(manual: Pick<WelcomeManualResponse, "share_token" | "share_paused">): string {
+  if (!manual.share_token) return MESSAGES.notShared;
+  if (manual.share_paused) return MESSAGES.sharePaused;
+  return MESSAGES.shared;
 }

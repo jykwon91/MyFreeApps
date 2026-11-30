@@ -213,7 +213,7 @@ export function deletePlaceTitle(name: string): string {
 export const WELCOME_MANUAL_SHARE_MESSAGES = {
   heading: "Share with guests",
   off: "This manual isn't shared yet.",
-  offBody: "Sharing makes a link and a 4-digit code guests need to open it.",
+  offBody: "Sharing makes a link and a 6-digit code guests need to open it.",
   enable: "Create share link",
   enabling: "Creating…",
   enabled: "Share link created.",

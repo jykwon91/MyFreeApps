@@ -43,6 +43,7 @@ from app.repositories.listings import channel_listing_repo  # noqa: F401
 from app.repositories.listings import listing_blackout_repo  # noqa: F401
 from app.repositories.listings import listing_blackout_attachment_repo  # noqa: F401
 from app.repositories.welcome_manuals import welcome_manual_repo  # noqa: F401
+from app.repositories.welcome_manuals import welcome_manual_unlock_attempt_repo  # noqa: F401
 from app.repositories.welcome_manuals import welcome_manual_room_repo  # noqa: F401
 from app.repositories.welcome_manuals import welcome_manual_section_repo  # noqa: F401
 from app.repositories.welcome_manuals import welcome_manual_section_image_repo  # noqa: F401

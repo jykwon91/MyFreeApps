@@ -32,6 +32,9 @@ class WelcomeManualResponse(BaseModel):
     # This is the AUTHENTICATED response — never exposed on the public routes.
     share_token: str | None = None
     share_pin: str | None = None
+    # True once too many wrong codes froze the share link; guests can't open
+    # it until the host makes a new link (or code).
+    share_paused: bool = False
 
     # Empty for a whole-property manual. Non-empty when the host rents this
     # property by the room — see ``WelcomeManualSectionResponse.room_id``.

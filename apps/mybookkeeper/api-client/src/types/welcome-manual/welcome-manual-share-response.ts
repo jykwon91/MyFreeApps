@@ -8,4 +8,6 @@ export interface WelcomeManualShareResponse {
   share_token: string;
   share_path: string;
   share_pin: string;
+  /** True once too many wrong codes paused the link; only a new link opens it again. */
+  share_paused: boolean;
 }

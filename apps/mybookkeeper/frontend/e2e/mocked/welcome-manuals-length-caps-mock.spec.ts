@@ -71,6 +71,7 @@ async function stubManual(page: Page): Promise<void> {
         ],
         share_token: null,
         share_pin: null,
+        share_paused: false,
         created_at: STAMP,
         updated_at: STAMP,
       }),

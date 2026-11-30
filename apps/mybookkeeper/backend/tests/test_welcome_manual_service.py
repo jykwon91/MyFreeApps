@@ -7,9 +7,11 @@ from __future__ import annotations
 
 import uuid
 from contextlib import asynccontextmanager
+from datetime import datetime, timezone
 from unittest.mock import patch
 
 import pytest
+from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.welcome_manual_constants import (
@@ -19,6 +21,7 @@ from app.core.welcome_manual_constants import (
 from app.models.organization.organization import Organization
 from app.models.properties.property import Property
 from app.models.user.user import User
+from app.models.welcome_manuals.welcome_manual import WelcomeManual
 from app.schemas.welcome_manuals.welcome_manual_create_request import (
     WelcomeManualCreateRequest,
 )
@@ -130,6 +133,24 @@ class TestGetListUpdateDelete:
             fetched = await welcome_manual_service.get_manual(test_org.id, test_user.id, created.id)
         assert fetched.id == created.id
         assert len(fetched.sections) == len(DEFAULT_WELCOME_MANUAL_SECTIONS)
+
+    @pytest.mark.asyncio
+    async def test_get_reports_a_paused_share(self, db: AsyncSession, test_user: User, test_org: Organization) -> None:
+        """The host's editor is told when guessing paused the share link, without the timestamp."""
+        with _patch(db):
+            created = await welcome_manual_service.create_manual(
+                test_org.id, test_user.id, WelcomeManualCreateRequest(title="G", seed_default_sections=False),
+            )
+            await db.commit()
+            assert created.share_paused is False
+            await db.execute(
+                update(WelcomeManual).where(WelcomeManual.id == created.id)
+                .values(share_token="tok", share_pin="123456", share_frozen_at=datetime.now(timezone.utc))
+            )
+            await db.commit()
+            fetched = await welcome_manual_service.get_manual(test_org.id, test_user.id, created.id)
+        assert fetched.share_paused is True
+        assert "share_frozen_at" not in fetched.model_dump()
 
     @pytest.mark.asyncio
     async def test_get_cross_org_raises(self, db: AsyncSession, test_user: User, test_org: Organization) -> None:

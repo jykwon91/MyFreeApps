@@ -238,7 +238,7 @@ describe("changing a manual", () => {
 
 describe("a manual at a glance", () => {
   it("shows the manual and a row for each part, with what is behind it", async () => {
-    startWelcomeManualsServer({ manuals: [aManual({ property_id: "pr1", sections: [aSection()], share_token: "t", share_pin: "1234" })] });
+    startWelcomeManualsServer({ manuals: [aManual({ property_id: "pr1", sections: [aSection()], share_token: "t", share_pin: "123456" })] });
     await renderScreen(<WelcomeManualDetailScreen id="m1" />);
     await screen.findByText("Beach House guide");
     await screen.findByText("Oak Street");
@@ -247,6 +247,13 @@ describe("a manual at a glance", () => {
     expect(screen.getByRole("button", { name: "Rooms, 0 rooms" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Where to eat, 0 places" })).toBeTruthy();
     expect(screen.getByRole("button", { name: `${WELCOME_MANUAL_MESSAGES.shareRow}, ${WELCOME_MANUAL_MESSAGES.shared}` })).toBeTruthy();
+  });
+
+  it("says on the share row when wrong codes paused the link", async () => {
+    startWelcomeManualsServer({ manuals: [aManual({ share_token: "t", share_pin: "123456", share_paused: true })] });
+    await renderScreen(<WelcomeManualDetailScreen id="m1" />);
+    await screen.findByText("Beach House guide");
+    expect(screen.getByRole("button", { name: `${WELCOME_MANUAL_MESSAGES.shareRow}, ${WELCOME_MANUAL_MESSAGES.sharePaused}` })).toBeTruthy();
   });
 
   it.each([

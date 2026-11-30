@@ -42,6 +42,10 @@ EXPORT_EXCLUDED_TABLES: Final[dict[str, str]] = {
     "usage_logs": "AI usage metering for cost control; internal, not user content.",
     "system_events": "Internal operational events and alerts; not user content.",
     "rent_receipt_sequences": "Internal counter that numbers rent receipts; not user content.",
+    "welcome_manual_unlock_attempts": (
+        "Wrong guest-PIN counts per keyed hash of a visitor network, for share-link brute-force limits; "
+        "security internals about other people's networks, not user content."
+    ),
     "savings_research_runs": (
         "AI research run log (status, token and search counts); what the runs found is "
         "exported as savings_ideas."
@@ -210,8 +214,9 @@ EXPORT_EXCLUDED_COLUMNS: Final[dict[str, dict[str, str]]] = {
         "share_token": "Bearer secret of the guest share link; a credential.",
         "share_pin": "PIN that unlocks the guest share link; a credential.",
         "key_version": "Encryption key bookkeeping for the share PIN ciphertext.",
-        "failed_unlock_count": "Share-link brute-force lockout counter; security internals.",
-        "unlock_locked_until": "Share-link brute-force lockout state; security internals.",
+        "failed_unlock_count": "Share-link brute-force guess counter; security internals.",
+        "share_frozen_at": "Share-link brute-force freeze state; security internals.",
+        "forgiven_unlock_count": "Share-link brute-force refund budget spent; security internals.",
     },
     "welcome_manual_rooms": {},
     "welcome_manual_sections": {},

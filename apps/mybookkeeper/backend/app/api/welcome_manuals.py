@@ -33,9 +33,6 @@ from app.schemas.welcome_manuals.welcome_manual_section_response import (
 from app.schemas.welcome_manuals.welcome_manual_section_update_request import (
     WelcomeManualSectionUpdateRequest,
 )
-from app.schemas.welcome_manuals.welcome_manual_share_pin_update_request import (
-    WelcomeManualSharePinUpdateRequest,
-)
 from app.schemas.welcome_manuals.welcome_manual_share_response import (
     WelcomeManualShareResponse,
 )
@@ -273,15 +270,31 @@ async def enable_share(
 @router.patch("/{manual_id}/share", response_model=WelcomeManualShareResponse)
 async def rotate_share_pin(
     manual_id: uuid.UUID,
-    payload: WelcomeManualSharePinUpdateRequest,
     ctx: RequestContext = Depends(require_write_access),
 ) -> WelcomeManualShareResponse:
-    """Rotate the PIN for an already-shared manual. Body ``pin`` set ->
-    use it (validated digit/length by the schema); omitted/null ->
-    generate a fresh random PIN."""
+    """Give an already-shared manual a new random PIN (and, if guessing paused
+    the share, a new link). The PIN is always server-generated; there is no
+    request body."""
     try:
         return await welcome_manual_share_service.rotate_pin(
-            ctx.organization_id, ctx.user_id, manual_id, payload.pin,
+            ctx.organization_id, ctx.user_id, manual_id,
+        )
+    except welcome_manual_share_service.ManualNotFoundError as exc:
+        raise HTTPException(status_code=404, detail="Welcome manual not found") from exc
+    except welcome_manual_share_service.ShareNotEnabledError as exc:
+        raise HTTPException(status_code=404, detail="Share link is not enabled") from exc
+
+
+@router.post("/{manual_id}/share/renew", response_model=WelcomeManualShareResponse)
+async def renew_share(
+    manual_id: uuid.UUID,
+    ctx: RequestContext = Depends(require_write_access),
+) -> WelcomeManualShareResponse:
+    """Replace an already-shared manual's link and PIN in one step; the old
+    link stops working and a pause is lifted."""
+    try:
+        return await welcome_manual_share_service.renew_share(
+            ctx.organization_id, ctx.user_id, manual_id,
         )
     except welcome_manual_share_service.ManualNotFoundError as exc:
         raise HTTPException(status_code=404, detail="Welcome manual not found") from exc

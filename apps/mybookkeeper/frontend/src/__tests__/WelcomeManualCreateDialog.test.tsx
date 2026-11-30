@@ -49,6 +49,7 @@ const CREATED: WelcomeManualResponse = {
   places: [],
   share_token: null,
   share_pin: null,
+  share_paused: false,
   created_at: "2026-01-01T00:00:00Z",
   updated_at: "2026-01-01T00:00:00Z",
 };

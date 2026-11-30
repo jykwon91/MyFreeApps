@@ -28,6 +28,7 @@ from app.models.welcome_manuals.welcome_manual_section_image import WelcomeManua
 from app.models.welcome_manuals.welcome_manual_section_field import WelcomeManualSectionField  # noqa: F401
 from app.models.welcome_manuals.welcome_manual_place import WelcomeManualPlace  # noqa: F401
 from app.models.welcome_manuals.welcome_manual_send import WelcomeManualSend  # noqa: F401
+from app.models.welcome_manuals.welcome_manual_unlock_attempt import WelcomeManualUnlockAttempt  # noqa: F401
 from app.models.calendar.calendar_email_review_queue import CalendarEmailReviewQueue  # noqa: F401
 from app.models.calendar.calendar_listing_blocklist import CalendarListingBlocklist  # noqa: F401
 from app.models.inquiries.inquiry import Inquiry  # noqa: F401

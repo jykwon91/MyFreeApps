@@ -15,19 +15,17 @@ import {
   GATE_PHASE,
   type GatePhase,
 } from "@/app/features/welcome-manuals/public-welcome-manual-gate-phase";
-
-function unlockErrorKind(err: unknown): "invalid" | "rate-limited" | "unknown" {
-  const status = (err as { response?: { status?: number } })?.response?.status;
-  if (status === 401) return "invalid";
-  if (status === 429) return "rate-limited";
-  return "unknown";
-}
+import {
+  unlockErrorKind,
+  unlockFailureStatus,
+} from "@/app/features/welcome-manuals/public-welcome-manual-unlock-error";
 
 /**
  * Public, unauthenticated guest page for a shared welcome manual. The manual
  * holds Wi-Fi / check-in details, so nothing beyond the PIN form renders
  * until the guest submits the correct code. v1 intentionally has no guest
- * session — a page refresh re-prompts for the PIN.
+ * session — a page refresh re-prompts for the PIN. A link that was revoked,
+ * or paused after too many wrong codes, shows the "ask your host" state.
  */
 export default function PublicWelcomeManual() {
   const { token = "" } = useParams<{ token: string }>();
@@ -58,7 +56,14 @@ export default function PublicWelcomeManual() {
       setManual(data);
       return { success: true };
     } catch (err) {
-      return { success: false, error: unlockErrorKind(err) };
+      const status = unlockFailureStatus(err);
+      if (status === 404) {
+        // Revoked, or paused after too many wrong codes, since the page opened:
+        // no retry helps, so leave the form for the same "ask your host" state as the gate.
+        setPhase(GATE_PHASE.NOT_ACTIVE);
+        return { success: false };
+      }
+      return { success: false, error: unlockErrorKind(status) };
     }
   }
 
