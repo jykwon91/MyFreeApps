@@ -13,7 +13,6 @@ import { chooseHeldFile } from "../uploads/pickHeldFile";
 import { useHeldFiles } from "../uploads/useHeldFiles";
 import { useHeldPhotoPicker } from "../uploads/useHeldPhotoPicker";
 import { uploadFailure } from "./welcomeManualFailure";
-import { WRITE_RESULT } from "../../constants/writeResults";
 
 /** Photos are picked, held, and sent together in one request. */
 export default function WelcomeManualPhotoUploadSheet({ manualId, sectionId, existingCount, onClose }: WelcomeManualPhotoUploadSheetProps) {
@@ -58,7 +57,7 @@ export default function WelcomeManualPhotoUploadSheet({ manualId, sectionId, exi
     const form = new FormData();
     for (const { file } of valid) form.append("files", filePart(file));
     const result = await held.whileSending(() => write.run(() => uploadImages({ manualId, sectionId, form }).unwrap()));
-    if (result !== WRITE_RESULT.done) return;
+    if (result !== "done") return;
     const count = valid.length;
     held.forgetAll();
     onClose();

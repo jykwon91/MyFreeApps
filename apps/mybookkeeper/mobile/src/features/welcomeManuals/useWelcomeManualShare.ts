@@ -4,7 +4,6 @@ import { useState } from "react";
 import { WELCOME_MANUAL_SHARE_MESSAGES as MESSAGES } from "../../constants/welcomeManualForms";
 import { useWrite } from "../../lib/useWrite";
 import { shareFailure } from "./welcomeManualFailure";
-import { WRITE_RESULT } from "../../constants/writeResults";
 
 type Doing = "turn on sharing" | "make a new code" | "stop sharing";
 
@@ -19,7 +18,7 @@ export function useWelcomeManualShare(manualId: string) {
 
   async function run(what: Doing, action: () => Promise<unknown>, done: string): Promise<void> {
     setDoing(what);
-    if ((await write.run(action)) === WRITE_RESULT.done) showToast(done);
+    if ((await write.run(action)) === "done") showToast(done);
   }
 
   return {

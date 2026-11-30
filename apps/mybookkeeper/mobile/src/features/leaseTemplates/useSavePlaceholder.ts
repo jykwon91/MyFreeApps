@@ -5,7 +5,6 @@ import { useLeaveWhenSaved, useToast } from "@platform/mobile";
 import { PLACEHOLDER_MESSAGES } from "../../constants/leasePlaceholderEdit";
 import { PLACEHOLDER_SAVE_COPY } from "../../constants/leaseTemplateFailures";
 import { useLeaseTemplateWrite } from "../../lib/useLeaseTemplateWrite";
-import { WRITE_RESULT } from "../../constants/writeResults";
 
 /** Saves only what changed from `started` on one placeholder, and goes back when it's done. */
 export function useSavePlaceholder(templateId: string, placeholderId: string, started: LeasePlaceholderFormValues) {
@@ -21,7 +20,7 @@ export function useSavePlaceholder(templateId: string, placeholderId: string, st
       return;
     }
     const result = await write.run(() => updatePlaceholder({ templateId, placeholderId, data: placeholderUpdateRequest(values, dirty) }).unwrap(), { staysLocked: true });
-    if (result !== WRITE_RESULT.done) return;
+    if (result !== "done") return;
     showToast(PLACEHOLDER_MESSAGES.saved);
     leave();
   }

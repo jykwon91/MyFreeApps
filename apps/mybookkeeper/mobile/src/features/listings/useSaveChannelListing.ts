@@ -6,7 +6,6 @@ import { useLeaveWhenSaved, useToast } from "@platform/mobile";
 import { LISTING_CHANNEL_MESSAGES } from "../../constants/listingChannels";
 import { useWrite } from "../../lib/useWrite";
 import { saveFailureCopy } from "../../lib/writeFailureCopy";
-import { WRITE_RESULT } from "../../constants/writeResults";
 
 /** Adds a channel to a listing, or saves `original`, and goes back when it's done. */
 export function useSaveChannelListing(listingId: string, original: ChannelListing | null) {
@@ -25,7 +24,7 @@ export function useSaveChannelListing(listingId: string, original: ChannelListin
           : createChannel({ listingId, data: channelListingToCreateRequest(values) }).unwrap(),
       { staysLocked: true },
     );
-    if (result !== WRITE_RESULT.done) return;
+    if (result !== "done") return;
     showToast(original ? LISTING_CHANNEL_MESSAGES.saved : LISTING_CHANNEL_MESSAGES.added);
     leave();
   }

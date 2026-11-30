@@ -7,7 +7,6 @@ import { useState } from "react";
 import { LISTING_PHOTO_MESSAGES as MESSAGES, partialRemoveNote } from "../../constants/listingPhotos";
 import { useWrite } from "../../lib/useWrite";
 import { actionFailureCopy, deleteFailureCopy } from "../../lib/writeFailureCopy";
-import { WRITE_RESULT } from "../../constants/writeResults";
 
 const DELETE_COPY = deleteFailureCopy("photo");
 const ORDER_COPY = actionFailureCopy("change the order", "safe", { conflict: MESSAGES.orderStale });
@@ -39,7 +38,7 @@ export function useListingPhotoActions(listing: ListingResponse) {
         } catch (error) {
           // Called off by a cache reset: the rest would go out for whoever is signed in now.
           if (isCancelledRequest(error)) throw error;
-          if (writeFailure(error) === WRITE_RESULT.gone) {
+          if (writeFailure(error) === "gone") {
             missing += 1;
           } else {
             stillThere.push(photoId);
@@ -51,8 +50,8 @@ export function useListingPhotoActions(listing: ListingResponse) {
       void refetch();
       if (firstError) throw firstError.error;
     });
-    if (result === WRITE_RESULT.busy || result === WRITE_RESULT.cancelled) return null;
-    if (result === WRITE_RESULT.done) {
+    if (result === "busy" || result === "cancelled") return null;
+    if (result === "done") {
       showToast(missing === photoIds.length ? MESSAGES.alreadyRemoved : photoIds.length === 1 ? MESSAGES.removed : MESSAGES.removedMany);
     } else if (stillThere.length < photoIds.length) {
       setPartial(partialRemoveNote(photoIds.length - stillThere.length, photoIds.length));
@@ -64,15 +63,15 @@ export function useListingPhotoActions(listing: ListingResponse) {
   async function reorder(orderedIds: readonly string[]): Promise<boolean> {
     setPartial(null);
     const result = await ordering.run(() => reorderPhotos({ listingId: listing.id, photoIds: orderedIds }).unwrap());
-    if (result === WRITE_RESULT.done) showToast(MESSAGES.moved);
+    if (result === "done") showToast(MESSAGES.moved);
     // Another device added, removed or moved photos: show what is there now.
     else if (result === "conflict") void refetch();
-    return result === WRITE_RESULT.done;
+    return result === "done";
   }
 
   const failure =
     partial ??
-    (removal.failure && removal.failure !== WRITE_RESULT.gone ? DELETE_COPY[removal.failure] : null) ??
+    (removal.failure && removal.failure !== "gone" ? DELETE_COPY[removal.failure] : null) ??
     (ordering.failure ? ORDER_COPY[ordering.failure] : null);
   return { remove, reorder, refresh: () => void refetch(), isRemoving: removal.isBusy, isReordering: ordering.isBusy, isRefreshing: isFetching, failure };
 }

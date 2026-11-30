@@ -15,7 +15,6 @@ import PlaceholderField from "../newLease/PlaceholderField";
 import { ADD_DOCUMENT_COPY } from "./addDocumentFailure";
 import { documentValue, documentValuesChanged, documentValues } from "./documentValues";
 import { useLeaveToLease } from "./useLeaveToLease";
-import { WRITE_RESULT } from "../../constants/writeResults";
 
 interface AddDocumentFormProps {
   leaseId: string;
@@ -63,7 +62,7 @@ export default function AddDocumentForm({ leaseId, templateIds, isRemake, items,
           }),
       { staysLocked: true },
     );
-    if (result !== WRITE_RESULT.done) return;
+    if (result !== "done") return;
     showToast(documentsMade(templateIds.length, isRemake));
     leave();
   }

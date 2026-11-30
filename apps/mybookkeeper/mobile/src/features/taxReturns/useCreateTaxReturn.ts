@@ -6,7 +6,6 @@ import { TAX_RETURN_CREATE_MESSAGES as MESSAGES } from "../../constants/taxRetur
 import type { CreateTarget } from "../../types/CreateTarget";
 import { useWrite } from "../../lib/useWrite";
 import { saveFailureCopy } from "../../lib/writeFailureCopy";
-import { WRITE_RESULT } from "../../constants/writeResults";
 
 /** Starts a return and opens it once it exists. */
 export function useCreateTaxReturn() {
@@ -30,7 +29,7 @@ export function useCreateTaxReturn() {
       },
       { staysLocked: true },
     );
-    if (result !== WRITE_RESULT.done) return;
+    if (result !== "done") return;
     showToast(MESSAGES.created(taxYear), "success");
     setCreated(id);
   }

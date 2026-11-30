@@ -14,7 +14,6 @@ import { isLostAnswer } from "./replyTemplateFailure";
 import { changedFields } from "./replyTemplateFormValues";
 import { leaveToList } from "./replyTemplateNavigation";
 import { isCancelledRequest } from "@platform/core/utils/isCancelledRequest";
-import { WRITE_RESULT } from "../../constants/writeResults";
 
 /** Creates a template, or saves what changed on `original`, and leaves when it's done. */
 export function useSaveReplyTemplate(original: ReplyTemplate | null) {
@@ -80,7 +79,7 @@ export function useSaveReplyTemplate(original: ReplyTemplate | null) {
       }
       const reason = saveFailure(error);
       const outcome = !original && AMBIGUOUS_CREATE.has(reason) ? await whatHappened(values) : "missing";
-      if (reason === WRITE_RESULT.gone) {
+      if (reason === "gone") {
         finish(REPLY_TEMPLATE_MESSAGES.goneAnymore, "error");
         // The list still has it.
         void refetch();

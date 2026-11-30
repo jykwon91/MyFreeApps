@@ -6,7 +6,6 @@ import type { WelcomeManualItemMessages } from "../../types/WelcomeManualItemMes
 import type { WelcomeManualItemWords } from "../../types/WelcomeManualItemWords";
 import { useWrite } from "../../lib/useWrite";
 import { removeFailure, saveFailure } from "./welcomeManualFailure";
-import { WRITE_RESULT } from "../../constants/writeResults";
 
 interface Options {
   words: WelcomeManualItemWords;
@@ -33,7 +32,7 @@ export function useWelcomeManualItemWrites({ words, isNew, hasChanges, messages,
     }
     setLastAction(WELCOME_MANUAL_ITEM_ACTION.save);
     const result = await write.run(isNew ? create : update);
-    if (result !== WRITE_RESULT.done) return;
+    if (result !== "done") return;
     onDone();
     showToast(isNew ? messages.added : messages.saved);
   }
@@ -42,9 +41,9 @@ export function useWelcomeManualItemWrites({ words, isNew, hasChanges, messages,
   async function destroy(): Promise<void> {
     setLastAction(WELCOME_MANUAL_ITEM_ACTION.remove);
     const result = await write.run(remove);
-    if (result !== WRITE_RESULT.done && result !== WRITE_RESULT.gone) return;
+    if (result !== "done" && result !== "gone") return;
     onDone();
-    showToast(result === WRITE_RESULT.done ? messages.deleted : messages.alreadyDeleted);
+    showToast(result === "done" ? messages.deleted : messages.alreadyDeleted);
   }
 
   const failure = write.error ? (lastAction === WELCOME_MANUAL_ITEM_ACTION.save ? saveFailure(write.error, words, isNew) : removeFailure(write.error, words)) : null;

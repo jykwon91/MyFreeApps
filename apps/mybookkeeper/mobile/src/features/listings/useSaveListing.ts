@@ -6,7 +6,6 @@ import { useLeaveWhenSaved, useToast } from "@platform/mobile";
 import { LISTING_FORM_MESSAGES } from "../../constants/listingForm";
 import { useWrite } from "../../lib/useWrite";
 import { saveFailureCopy } from "../../lib/writeFailureCopy";
-import { WRITE_RESULT } from "../../constants/writeResults";
 
 /** Adds a listing, or saves only what changed since the form opened on `original`, and goes back when it's done. */
 export function useSaveListing(original: ListingResponse | null) {
@@ -31,7 +30,7 @@ export function useSaveListing(original: ListingResponse | null) {
           : createListing(formValuesToCreateRequest(values)).unwrap(),
       { staysLocked: true },
     );
-    if (result !== WRITE_RESULT.done) return;
+    if (result !== "done") return;
     showToast(original ? LISTING_FORM_MESSAGES.saved : LISTING_FORM_MESSAGES.added);
     leave();
   }

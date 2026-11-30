@@ -7,7 +7,6 @@ import { TAX_FIELD_OVERRIDE_MESSAGES as MESSAGES } from "../../constants/taxFiel
 import type { OverrideTarget } from "../../types/OverrideTarget";
 import { useWrite } from "../../lib/useWrite";
 import { saveFailureCopy } from "../../lib/writeFailureCopy";
-import { WRITE_RESULT } from "../../constants/writeResults";
 
 /** Overrides one field of a return and leaves the screen once it landed. */
 export function useOverrideTaxField(returnId: string) {
@@ -32,7 +31,7 @@ export function useOverrideTaxField(returnId: string) {
       },
       { staysLocked: true },
     );
-    if (result !== WRITE_RESULT.done) return;
+    if (result !== "done") return;
     showToast(MESSAGES.saved, "success");
     leave();
   }

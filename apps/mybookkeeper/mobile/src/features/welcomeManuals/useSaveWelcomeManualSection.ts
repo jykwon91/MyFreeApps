@@ -7,7 +7,6 @@ import { WELCOME_MANUAL_SECTION_MESSAGES } from "../../constants/welcomeManualFo
 import { useWrite } from "../../lib/useWrite";
 import { saveFailure } from "./welcomeManualFailure";
 import { SECTION_WORDS } from "../../constants/welcomeManualSheets";
-import { WRITE_RESULT } from "../../constants/writeResults";
 
 /** Adds a section, or saves what changed on one, and goes back. */
 export function useSaveWelcomeManualSection(manualId: string, sectionId: string | null) {
@@ -29,7 +28,7 @@ export function useSaveWelcomeManualSection(manualId: string, sectionId: string 
           : updateSection({ manualId, sectionId, data: sectionFormUpdateRequest(values, dirty) }).unwrap(),
       { staysLocked: true },
     );
-    if (result !== WRITE_RESULT.done) return;
+    if (result !== "done") return;
     showToast(sectionId === null ? WELCOME_MANUAL_SECTION_MESSAGES.added : WELCOME_MANUAL_SECTION_MESSAGES.saved);
     leave();
   }

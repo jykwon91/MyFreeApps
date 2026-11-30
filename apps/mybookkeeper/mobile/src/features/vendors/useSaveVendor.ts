@@ -7,7 +7,6 @@ import { useLeaveWhenSaved, useToast } from "@platform/mobile";
 import { VENDOR_FORM_MESSAGES } from "../../constants/vendorForm";
 import { useWrite } from "../../lib/useWrite";
 import { saveFailureCopy } from "../../lib/writeFailureCopy";
-import { WRITE_RESULT } from "../../constants/writeResults";
 
 /** Adds a vendor, or saves what changed on `original`, and goes back when it's done. */
 export function useSaveVendor(original: VendorResponse | null, decimalSeparator: DecimalSeparator) {
@@ -31,7 +30,7 @@ export function useSaveVendor(original: VendorResponse | null, decimalSeparator:
           : createVendor(formValuesToCreateRequest(values, decimalSeparator)).unwrap(),
       { staysLocked: true },
     );
-    if (result !== WRITE_RESULT.done) return;
+    if (result !== "done") return;
     showToast(original ? VENDOR_FORM_MESSAGES.saved : VENDOR_FORM_MESSAGES.added);
     leave();
   }

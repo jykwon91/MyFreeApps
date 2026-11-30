@@ -2,7 +2,6 @@ import { useRestoreReplyTemplate } from "@mybookkeeper/api-client/hooks/useResto
 import { LoadingButton, useToast } from "@platform/mobile";
 import { REPLY_TEMPLATE_MESSAGES as MESSAGES, RESTORE_FAILURE_MESSAGES } from "../../constants/replyTemplates";
 import { leaveToArchived } from "./replyTemplateNavigation";
-import { WRITE_RESULT } from "../../constants/writeResults";
 
 interface RestoreReplyTemplateButtonProps {
   id: string;
@@ -13,7 +12,7 @@ interface RestoreReplyTemplateButtonProps {
 export default function RestoreReplyTemplateButton({ id, onRestored }: RestoreReplyTemplateButtonProps) {
   const { showToast } = useToast();
   const { restore, isBusy } = useRestoreReplyTemplate(id, (outcome) => {
-    if (outcome === WRITE_RESULT.done) {
+    if (outcome === "done") {
       onRestored();
       showToast(MESSAGES.restored);
       // Back to where it was restored from: opening it here would leave the archived list under it.
@@ -21,7 +20,7 @@ export default function RestoreReplyTemplateButton({ id, onRestored }: RestoreRe
       return;
     }
     showToast(RESTORE_FAILURE_MESSAGES[outcome], "error");
-    if (outcome === WRITE_RESULT.gone) leaveToArchived();
+    if (outcome === "gone") leaveToArchived();
   });
 
   return (
