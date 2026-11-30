@@ -5,7 +5,7 @@ import { TRANSACTION_SORT_FIELDS } from "@mybookkeeper/api-client/constants/tran
 import type { TransactionListParams } from "@mybookkeeper/api-client/types/transaction/TransactionListParams";
 import { taxRelevantParam } from "@mybookkeeper/api-client/utils/taxRelevantParam";
 import { SORT_DIRECTIONS } from "../../constants/sortSheet";
-import { DAY_PATTERN, MONTH_PATTERN, NO_FILTERS, TRANSACTION_PERIOD, TRANSACTION_PERIODS, TRANSACTION_VIEW, UNASSIGNED_PROPERTY } from "../../constants/transactionFilters";
+import { DAY_PATTERN, MONTH_PATTERN, NO_FILTERS, TRANSACTION_PERIOD, TRANSACTION_PERIOD_OPTIONS, TRANSACTION_VIEW, UNASSIGNED_PROPERTY } from "../../constants/transactionFilters";
 import { monthBounds } from "../../lib/localDate";
 import type { MoneyParams } from "../../types/MoneyParams";
 import type { TransactionFilters } from "../../types/TransactionFilters";
@@ -82,7 +82,7 @@ export function activeFilterCount(filters: TransactionFilters): number {
 }
 
 export function filtersFromParams(params: Partial<MoneyParams>): TransactionFilters {
-  const period = TRANSACTION_PERIODS.find((option) => option.value === params.period)?.value;
+  const period = TRANSACTION_PERIOD_OPTIONS.find((option) => option.value === params.period)?.value;
   const { from, to } = params;
   const isCustom = params.period === TRANSACTION_PERIOD.CUSTOM && isDay(from) && isDay(to) && from <= to;
   return {

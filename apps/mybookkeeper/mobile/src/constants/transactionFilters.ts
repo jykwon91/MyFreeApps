@@ -50,12 +50,12 @@ export const TAX_FILTER = {
   leftOut: "Not in tax report",
 } as const;
 
-export const TRANSACTION_VIEWS: readonly { value: TransactionView; label: string }[] = [
+export const TRANSACTION_VIEW_OPTIONS: readonly { value: TransactionView; label: string }[] = [
   { value: TRANSACTION_VIEW.ALL, label: "All" },
   { value: TRANSACTION_VIEW.REVIEW, label: "To review" },
 ];
 
-export const TRANSACTION_PERIODS: readonly { value: TransactionPeriod; label: string }[] = [
+export const TRANSACTION_PERIOD_OPTIONS: readonly { value: TransactionPeriod; label: string }[] = [
   { value: TRANSACTION_PERIOD.ALL, label: "All time" },
   { value: TRANSACTION_PERIOD.THIS_MONTH, label: "This month" },
   { value: TRANSACTION_PERIOD.LAST_MONTH, label: "Last month" },

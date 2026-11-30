@@ -5,7 +5,7 @@ import type { Property } from "@mybookkeeper/api-client/types/property/property"
 import { LoadingButton, MIN_TOUCH_TARGET, OptionRow, SectionError, type SectionErrorProps, SheetModal, useTheme } from "@platform/mobile";
 import { useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
-import { STATUS_FILTER, TAX_FILTER, TRANSACTION_PERIOD, TRANSACTION_PERIODS, TRANSACTION_TYPES, TRANSACTION_VIEW, UNASSIGNED_PROPERTY } from "../../constants/transactionFilters";
+import { STATUS_FILTER, TAX_FILTER, TRANSACTION_PERIOD, TRANSACTION_PERIOD_OPTIONS, TRANSACTION_TYPES, TRANSACTION_VIEW, UNASSIGNED_PROPERTY } from "../../constants/transactionFilters";
 import { isoFromDate, monthName } from "../../lib/localDate";
 import type { TransactionFilters } from "../../types/TransactionFilters";
 import FilterSheetSection from "../shell/FilterSheetSection";
@@ -74,7 +74,7 @@ export default function TransactionFilterSheet({
                 onPress={() => update({ month: filters.month })}
               />
             ) : null}
-            {TRANSACTION_PERIODS.map((option) => (
+            {TRANSACTION_PERIOD_OPTIONS.map((option) => (
               <OptionRow
                 isSelected={draft.month === null && draft.period === option.value}
                 key={option.value}

@@ -11,7 +11,7 @@ import { FlatList, type ListRenderItem, View } from "react-native";
 import { BANK_IMPORT_MESSAGES as IMPORT_MESSAGES } from "../../constants/bankImport";
 import { PICKER_LOAD_MESSAGES } from "../../constants/pickerLoad";
 import { TRANSACTION_EXPORT_FORMATS, TRANSACTION_EXPORT_MESSAGES as EXPORT_MESSAGES } from "../../constants/transactionExport";
-import { TRANSACTION_PERIOD, TRANSACTION_PERIODS, TRANSACTION_VIEW, TRANSACTION_VIEWS, TYPE_FILTER_SUMMARY, UNASSIGNED_PROPERTY } from "../../constants/transactionFilters";
+import { TRANSACTION_PERIOD, TRANSACTION_PERIOD_OPTIONS, TRANSACTION_VIEW, TRANSACTION_VIEW_OPTIONS, TYPE_FILTER_SUMMARY, UNASSIGNED_PROPERTY } from "../../constants/transactionFilters";
 import { TRANSACTION_SELECTION_MESSAGES as SELECTION_MESSAGES } from "../../constants/transactionSelection";
 import { TRANSACTION_LIST_MESSAGES, transactionCountLabel } from "../../constants/transactionList";
 import type { Transaction } from "@mybookkeeper/api-client/types/transaction/transaction";
@@ -103,7 +103,7 @@ export default function TransactionsScreen({
         : filters.period === TRANSACTION_PERIOD.CUSTOM && filters.startDate && filters.endDate
           ? customRangeLabel(filters.startDate, filters.endDate)
           : filters.period !== TRANSACTION_PERIOD.ALL
-            ? TRANSACTION_PERIODS.find((option) => option.value === filters.period)?.label
+            ? TRANSACTION_PERIOD_OPTIONS.find((option) => option.value === filters.period)?.label
             : null,
     filters.status && filters.view !== TRANSACTION_VIEW.REVIEW ? TRANSACTION_STATUS_OPTIONS.find((option) => option.value === filters.status)?.label : null,
     filters.taxRelevant ? taxFilterLabel(filters.taxRelevant) : null,
@@ -224,7 +224,7 @@ export default function TransactionsScreen({
             <SegmentedControl
               accessibilityLabel="Which transactions to show"
               onChange={(view) => onFiltersChange({ ...filters, view })}
-              segments={TRANSACTION_VIEWS}
+              segments={TRANSACTION_VIEW_OPTIONS}
               value={filters.view}
             />
             {canWrite && !selection.isSelecting ? (

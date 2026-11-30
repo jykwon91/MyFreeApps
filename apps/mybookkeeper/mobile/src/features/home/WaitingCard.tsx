@@ -7,7 +7,7 @@ import { router } from "expo-router";
 import { Text, View } from "react-native";
 import { DUPLICATES_LINK } from "../../constants/duplicates";
 import { DOCUMENTS_NEEDING_A_LOOK_LINK, GMAIL_REAUTH_WAITING, HOME_PAYMENT_REVIEW_ARGS, HOME_RECEIPTS_ARGS, HOME_SECTION_RETRY, INTEGRATIONS_LINK, PAYMENT_REVIEW_LINK, RECEIPTS_LINK } from "../../constants/home";
-import { NO_FILTERS } from "../../constants/transactionFilters";
+import { NO_FILTERS, TRANSACTION_VIEW } from "../../constants/transactionFilters";
 import { duplicateCountLine } from "../duplicates/duplicateDisplay";
 import { gmailConnection, gmailIntegration } from "../integrations/gmailConnection";
 import { useDocumentSummaryWithPolling } from "../documents/useDocumentSummaryWithPolling";
@@ -75,7 +75,7 @@ export default function WaitingCard() {
           {transactionCount ? (
             <HomeLinkRow
               label={transactionsWaiting(transactionCount)}
-              onPress={() => router.navigate(transactionsLink({ ...NO_FILTERS, view: "review" }))}
+              onPress={() => router.navigate(transactionsLink({ ...NO_FILTERS, view: TRANSACTION_VIEW.REVIEW }))}
             />
           ) : null}
           {documentCount ? (

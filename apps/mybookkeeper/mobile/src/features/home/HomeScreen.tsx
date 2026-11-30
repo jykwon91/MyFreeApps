@@ -12,6 +12,7 @@ import { router } from "expo-router";
 import { useMemo, useState } from "react";
 import { ScrollView, View } from "react-native";
 import { HOME_PERIODS, HOME_RECEIPTS_ARGS, HOME_SECTION_RETRY, MONEY_ANALYSIS_LINK, type HomePeriod } from "../../constants/home";
+import { TRANSACTION_PERIOD } from "../../constants/transactionFilters";
 import { MONEY_ANALYSIS_MESSAGES } from "../../constants/moneyAnalysis";
 import { useToday } from "../../lib/useToday";
 import type { AnalysisScope } from "../../types/AnalysisScope";
@@ -40,7 +41,7 @@ export default function HomeScreen() {
   const { spacing } = useTheme();
   const canWrite = useCanWrite();
   const today = useToday();
-  const [period, setPeriod] = useState<HomePeriod>("thisMonth");
+  const [period, setPeriod] = useState<HomePeriod>(TRANSACTION_PERIOD.THIS_MONTH);
   // Not kept between visits, as on the web Dashboard.
   const [propertyIds, setPropertyIds] = useState<string[]>([]);
   const [categories, setCategories] = useState<Set<string>>(() => new Set(ALL_SUMMARY_CATEGORIES));
