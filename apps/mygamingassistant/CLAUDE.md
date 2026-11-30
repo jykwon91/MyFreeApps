@@ -299,7 +299,10 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
   item's game class (`creates.itemClass`, written by the professions generator — weapons vs armor,
   which the Auction house folds into one "gear" place) and its Auction house place
   (`recipeCategory`), never from the name. Forever-only recipes reuse `sourceUnknown` + its chip;
-  recipe-item sources are Classic data with the provenance badge.
+  recipe-item sources are Classic data with the provenance badge. An opened row prices the craft
+  (`RecipeCraftCost`, the item page's `CraftedPrices`; closed rows read no prices). Auction prices
+  only: `sources.json` has no vendor price for reagents. With a material unpriced, `MaterialsCostValue`
+  says "at least" and names it. Tests: `wowRecipeCraftCost.test.tsx`.
 - **Drop-only recipes** (`/wow-forever/recipe-drops`, `?p=<profession>` default Enchanting, `&source=open-world|dungeon|raid|random`,
   `&sort=odds`, `&trade=ah|bop` = only tradeable / only bind-on-pickup by `bindOnPickup`): crafting recipes whose item no vendor sells and no quest gives (`lib/dropRecipes/buildDropRecipes.ts`,
   from `loadAllCraftingData`). Dungeon / raid drops come from `sources.json`'s `instance` + `instances` (the professions

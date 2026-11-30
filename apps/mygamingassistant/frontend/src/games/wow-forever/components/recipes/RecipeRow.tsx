@@ -1,9 +1,11 @@
 import { BookOpen, ChevronDown, Package, TrendingUp } from "lucide-react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import CraftSpecChip from "@/games/wow-forever/components/crafting/CraftSpecChip";
 import SourceUnknownChip from "@/games/wow-forever/components/crafting/SourceUnknownChip";
 import { DETAIL_LINK } from "@/games/wow-forever/components/food/detail/detailStyles";
 import ItemNameLink from "@/games/wow-forever/components/itemPages/ItemNameLink";
+import RecipeCraftCost from "@/games/wow-forever/components/recipes/RecipeCraftCost";
 import RecipeLearnDetail from "@/games/wow-forever/components/recipes/RecipeLearnDetail";
 import RecipeReagentList from "@/games/wow-forever/components/recipes/RecipeReagentList";
 import RecipeSkillColors from "@/games/wow-forever/components/recipes/RecipeSkillColors";
@@ -31,9 +33,11 @@ export default function RecipeRow({ match, place, zoneId, level, defaultOpen = f
   const nameClass = entry.makes ? QUALITY_TEXT_CLASSES[entry.makes.quality] : "text-foreground";
   const count = entry.makes && entry.makes.count > 1 ? ` ×${entry.makes.count}` : "";
   const summary = learnSummary(entry);
+  // A list shows many closed rows, so a row reads prices only once it has been opened.
+  const [opened, setOpened] = useState(defaultOpen);
   return (
     <li className="rounded-lg border bg-card" data-testid="recipe-row">
-      <details className="group" open={defaultOpen}>
+      <details className="group" open={defaultOpen} onToggle={(e) => setOpened((was) => was || (e.target as HTMLDetailsElement).open)}>
         <summary className="flex min-h-[44px] cursor-pointer list-none items-start gap-2 rounded-lg p-3 hover:bg-muted/40 [&::-webkit-details-marker]:hidden">
           <GameIcon icon={entry.icon} size={32} smSize={40} alt="" className="shrink-0" />
           <span className="min-w-0 flex-1 space-y-0.5">
@@ -78,6 +82,7 @@ export default function RecipeRow({ match, place, zoneId, level, defaultOpen = f
               {count}
             </p>
           ) : null}
+          {opened && entry.reagents.length ? <RecipeCraftCost entry={entry} /> : null}
           <RecipeSkillColors entry={entry} />
           <div className="flex gap-2">
             <BookOpen className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />

@@ -86,8 +86,8 @@ describe("item page", () => {
     renderAt("/wow-forever/items/14152");
     await screen.findByRole("heading", { level: 1, name: "Robe of the Archmage" });
     const prices = within(howToGet()).getByTestId("crafted-prices");
-    expect(within(prices).getByText("~46s")).toBeInTheDocument();
-    expect(within(prices).getByText("plus Viridian Dye (no auction price)")).toBeInTheDocument();
+    expect(within(prices).getByText("Materials for one craft").nextSibling).toHaveTextContent("at least ~46s");
+    expect(within(prices).getByText("Not the full cost. Not counted, no auction price: Viridian Dye")).toBeInTheDocument();
     expect(within(prices).queryByText(/^Cheaper to/)).not.toBeInTheDocument();
   });
 
