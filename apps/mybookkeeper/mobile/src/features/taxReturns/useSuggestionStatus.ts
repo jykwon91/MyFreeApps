@@ -4,6 +4,7 @@ import { useToast } from "@platform/mobile";
 import { useState } from "react";
 import { TAX_ADVISOR_MESSAGES as MESSAGES } from "../../constants/taxAdvisor";
 import { useWrite } from "../../lib/useWrite";
+import { WRITE_RESULT } from "../../constants/writeResults";
 
 /** Marks one suggestion resolved or dismissed. Remembers which of the two is in flight, so only that button shows busy. */
 export function useSuggestionStatus(returnId: string, suggestionId: string) {
@@ -17,7 +18,7 @@ export function useSuggestionStatus(returnId: string, suggestionId: string) {
     const result = await write.run(() => updateStatus({ returnId, suggestionId, status }).unwrap());
     setPending(null);
     // The advisor reloads on success and the card moves with it, so only a failure needs saying.
-    if (result !== "done" && result !== "busy" && result !== "cancelled") showToast(MESSAGES.couldntUpdate, "error");
+    if (result !== WRITE_RESULT.done && result !== WRITE_RESULT.busy && result !== WRITE_RESULT.cancelled) showToast(MESSAGES.couldntUpdate, "error");
   }
 
   return { update, pending, isBusy: write.isBusy };

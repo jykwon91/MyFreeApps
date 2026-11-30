@@ -8,6 +8,7 @@ import { templateCreated } from "../../constants/leaseTemplateForm";
 import { useLeaseTemplateWrite } from "../../lib/useLeaseTemplateWrite";
 import { holdSuggestions } from "./leaseTemplateSuggestions";
 import type { NewLeaseTemplate } from "../../types/NewLeaseTemplate";
+import { WRITE_RESULT } from "../../constants/writeResults";
 
 /**
  * Uploads a new template, then has the AI read it for placeholders before opening it. The read is
@@ -40,7 +41,7 @@ export function useCreateLeaseTemplate(onUploaded: () => void) {
       },
       { staysLocked: true },
     );
-    if (result !== "done" || !created) return;
+    if (result !== WRITE_RESULT.done || !created) return;
     const template: LeaseTemplateDetail = created;
     savedId.current = template.id;
     onUploaded();

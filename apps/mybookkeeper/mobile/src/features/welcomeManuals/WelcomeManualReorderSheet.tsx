@@ -8,6 +8,7 @@ import { HELD_THUMBNAIL_SIZE } from "../../constants/uploads";
 import { WELCOME_MANUAL_REORDER_MESSAGES as MESSAGES, moveDownLabel, moveUpLabel } from "../../constants/welcomeManualForms";
 import { useWrite } from "../../lib/useWrite";
 import { reorderFailure } from "./welcomeManualFailure";
+import { WRITE_RESULT } from "../../constants/writeResults";
 
 interface WelcomeManualReorderSheetProps {
   title: string;
@@ -34,7 +35,7 @@ export default function WelcomeManualReorderSheet({ title, words, items, reorder
 
   async function save(): Promise<void> {
     const result = await write.run(() => reorder(order));
-    if (result === "done") {
+    if (result === WRITE_RESULT.done) {
       onClose();
       showToast(MESSAGES.saved);
     } else if (result === "conflict") {

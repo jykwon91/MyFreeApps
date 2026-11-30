@@ -10,6 +10,7 @@ import { WELCOME_MANUAL_FORM_MESSAGES } from "../../constants/welcomeManualForms
 import { useWrite } from "../../lib/useWrite";
 import { saveFailure } from "./welcomeManualFailure";
 import { MANUAL_WORDS } from "../../constants/welcomeManualSheets";
+import { WRITE_RESULT } from "../../constants/writeResults";
 
 /** Makes a manual and opens it, or saves what changed on one and goes back. */
 export function useSaveWelcomeManual(manualId: string | null) {
@@ -32,7 +33,7 @@ export function useSaveWelcomeManual(manualId: string | null) {
     const result = await write.run(async () => {
       made = (await createManual(manualCreateRequest(values)).unwrap()).id;
     }, { staysLocked: true });
-    if (result !== "done") return;
+    if (result !== WRITE_RESULT.done) return;
     showToast(WELCOME_MANUAL_FORM_MESSAGES.created);
     setCreatedId(made);
   }
@@ -44,7 +45,7 @@ export function useSaveWelcomeManual(manualId: string | null) {
       return;
     }
     const result = await write.run(() => updateManual({ id: manualId, data: manualUpdateRequest(values, dirty) }).unwrap(), { staysLocked: true });
-    if (result !== "done") return;
+    if (result !== WRITE_RESULT.done) return;
     showToast(WELCOME_MANUAL_FORM_MESSAGES.saved);
     leave();
   }

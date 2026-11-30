@@ -5,6 +5,7 @@ import { useToast } from "@platform/mobile";
 import { LISTING_MESSAGES } from "../../constants/listings";
 import { useWrite } from "../../lib/useWrite";
 import { deleteFailureCopy, saveFailureCopy } from "../../lib/writeFailureCopy";
+import { WRITE_RESULT } from "../../constants/writeResults";
 
 const SAVE_COPY = saveFailureCopy("listing", "listings", false);
 const DELETE_COPY = deleteFailureCopy("listing");
@@ -20,16 +21,16 @@ export function useListingActions(listing: ListingResponse, onDeleted: () => voi
   async function setStatus(status: ListingStatus): Promise<void> {
     if (status === listing.status) return;
     const result = await statusChange.run(() => updateListing({ id: listing.id, data: { status } }).unwrap());
-    if (result === "done") showToast(LISTING_MESSAGES.statusChanged);
+    if (result === WRITE_RESULT.done) showToast(LISTING_MESSAGES.statusChanged);
   }
 
   async function remove(): Promise<void> {
     const result = await removal.run(() => deleteListing(listing.id).unwrap(), { staysLocked: true });
-    if (result !== "done" && result !== "gone") return;
+    if (result !== WRITE_RESULT.done && result !== WRITE_RESULT.gone) return;
     onDeleted();
-    showToast(result === "done" ? LISTING_MESSAGES.deleted : LISTING_MESSAGES.alreadyDeleted);
+    showToast(result === WRITE_RESULT.done ? LISTING_MESSAGES.deleted : LISTING_MESSAGES.alreadyDeleted);
   }
 
-  const failure = statusChange.failure ? SAVE_COPY[statusChange.failure] : removal.failure && removal.failure !== "gone" ? DELETE_COPY[removal.failure] : null;
+  const failure = statusChange.failure ? SAVE_COPY[statusChange.failure] : removal.failure && removal.failure !== WRITE_RESULT.gone ? DELETE_COPY[removal.failure] : null;
   return { setStatus, remove, isChangingStatus: statusChange.isBusy, isDeleting: removal.isBusy, failure };
 }

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { LEASE_DETAIL_MESSAGES as MESSAGES } from "../../constants/leaseDetails";
 import { useWrite } from "../../lib/useWrite";
 import { saveFailureCopy } from "../../lib/writeFailureCopy";
+import { WRITE_RESULT } from "../../constants/writeResults";
 
 const NOTES_MIN_HEIGHT = 144;
 const COPY = saveFailureCopy("lease", "leases", false);
@@ -28,7 +29,7 @@ export default function LeaseNotesSheet({ leaseId, notes, onClose }: LeaseNotesS
       return;
     }
     const result = await write.run(() => updateLease({ leaseId, data: { notes: text.trim() } }).unwrap());
-    if (result !== "done") return;
+    if (result !== WRITE_RESULT.done) return;
     onClose();
     showToast(MESSAGES.notesSaved);
   }
