@@ -7,6 +7,7 @@ import { useLeaveWhenSaved, useToast } from "@platform/mobile";
 import { PROPERTY_FORM_MESSAGES } from "../../constants/propertyForm";
 import { useWrite } from "../../lib/useWrite";
 import { saveFailureCopy } from "../../lib/writeFailureCopy";
+import { WRITE_RESULT } from "../../constants/writeResults";
 
 /** Extra fields that can be patched onto a property update beyond the core form. */
 interface PropertyExtraFields extends DepreciationInputChanges {
@@ -38,7 +39,7 @@ export function useSaveProperty(original: Property | null) {
           : createProperty(toPropertyWrite(trimmedForm(form), extra.purchase_price ?? null)).unwrap(),
       { staysLocked: true },
     );
-    if (result !== "done") return;
+    if (result !== WRITE_RESULT.done) return;
     showToast(original ? PROPERTY_FORM_MESSAGES.saved : PROPERTY_FORM_MESSAGES.added);
     leave();
   }

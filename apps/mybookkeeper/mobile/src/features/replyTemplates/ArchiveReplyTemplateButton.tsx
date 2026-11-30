@@ -4,6 +4,7 @@ import { useRef } from "react";
 import { ARCHIVE_FAILURE_MESSAGES, archiveTemplateTitle, REPLY_TEMPLATE_MESSAGES as MESSAGES } from "../../constants/replyTemplates";
 import { askOnce } from "../../lib/askOnce";
 import { leaveToList } from "./replyTemplateNavigation";
+import { WRITE_RESULT } from "../../constants/writeResults";
 
 interface ArchiveReplyTemplateButtonProps {
   id: string;
@@ -16,9 +17,9 @@ export default function ArchiveReplyTemplateButton({ id, name, onArchived }: Arc
   const { showToast } = useToast();
   const asking = useRef(false);
   const { archive, isBusy } = useArchiveReplyTemplate((outcome) => {
-    if (outcome === "done" || outcome === "gone") {
+    if (outcome === WRITE_RESULT.done || outcome === WRITE_RESULT.gone) {
       onArchived();
-      showToast(outcome === "done" ? MESSAGES.archived : MESSAGES.alreadyGone);
+      showToast(outcome === WRITE_RESULT.done ? MESSAGES.archived : MESSAGES.alreadyGone);
       leaveToList();
       return;
     }

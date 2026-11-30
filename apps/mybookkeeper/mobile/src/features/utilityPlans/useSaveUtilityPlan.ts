@@ -7,6 +7,7 @@ import { useLeaveWhenSaved, useToast } from "@platform/mobile";
 import { UTILITY_PLAN_FORM_MESSAGES as MESSAGES } from "../../constants/utilityPlanForm";
 import { useWrite } from "../../lib/useWrite";
 import { saveFailureCopy } from "../../lib/writeFailureCopy";
+import { WRITE_RESULT } from "../../constants/writeResults";
 
 interface SaveTarget {
   values: UtilityPlanFormValues;
@@ -37,7 +38,7 @@ export function useSaveUtilityPlan(original: UtilityPlanDetail | null) {
           : createPlan({ property_id: propertyId, ...fields, ...(sourceDocumentId ? { source_document_id: sourceDocumentId } : {}) }).unwrap(),
       { staysLocked: true },
     );
-    if (result !== "done") return;
+    if (result !== WRITE_RESULT.done) return;
     showToast(original ? MESSAGES.updated : MESSAGES.added);
     leave();
   }

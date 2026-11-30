@@ -8,6 +8,7 @@ import { useState } from "react";
 import { MARKET_RATE_MESSAGES as MESSAGES } from "../../constants/marketRates";
 import { useWrite } from "../../lib/useWrite";
 import { deleteFailureCopy, saveFailureCopy } from "../../lib/writeFailureCopy";
+import { WRITE_RESULT } from "../../constants/writeResults";
 
 const REMOVE_COPY = deleteFailureCopy("market rate");
 
@@ -25,7 +26,7 @@ export function useSaveMarketRate(serviceType: UtilityServiceType, isNew: boolea
   async function save(values: MarketRateFormValues, decimalSeparator: DecimalSeparator): Promise<void> {
     setAction("save");
     const result = await write.run(() => upsert({ serviceType, data: toMarketRateUpsert(serviceType, values, decimalSeparator) }).unwrap(), { staysLocked: true });
-    if (result !== "done") return;
+    if (result !== WRITE_RESULT.done) return;
     showToast(MESSAGES.saved);
     leave();
   }
@@ -33,11 +34,11 @@ export function useSaveMarketRate(serviceType: UtilityServiceType, isNew: boolea
   async function remove(): Promise<void> {
     setAction("remove");
     const result = await write.run(() => deleteRate(serviceType).unwrap(), { staysLocked: true });
-    if (result !== "done" && result !== "gone") return;
-    showToast(result === "done" ? MESSAGES.removed : MESSAGES.alreadyRemoved);
+    if (result !== WRITE_RESULT.done && result !== WRITE_RESULT.gone) return;
+    showToast(result === WRITE_RESULT.done ? MESSAGES.removed : MESSAGES.alreadyRemoved);
     leave();
   }
 
-  const failure = !write.failure ? null : action === "save" ? saveCopy[write.failure] : write.failure === "gone" ? null : REMOVE_COPY[write.failure];
+  const failure = !write.failure ? null : action === "save" ? saveCopy[write.failure] : write.failure === WRITE_RESULT.gone ? null : REMOVE_COPY[write.failure];
   return { save, remove, isSaving: write.isBusy && action === "save", isRemoving: write.isBusy && action === "remove", isLeaving, failure };
 }

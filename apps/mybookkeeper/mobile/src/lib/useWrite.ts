@@ -3,6 +3,7 @@ import { writeFailure } from "@mybookkeeper/api-client/utils/writeFailure";
 import { isCancelledRequest } from "@platform/core/utils/isCancelledRequest";
 import { useRef, useState } from "react";
 import type { WriteResult } from "../types/WriteResult";
+import { WRITE_RESULT } from "../constants/writeResults";
 
 interface RunOptions {
   /** For a write after which the screen goes away: it can still be tapped while it slides off. */
@@ -21,7 +22,7 @@ export function useWrite() {
    * "cancelled" when a cache reset called it off (nothing is recorded, so nothing is shown), or why it failed.
    */
   async function run(action: () => Promise<unknown>, { staysLocked = false }: RunOptions = {}): Promise<WriteResult> {
-    if (isSending.current) return "busy";
+    if (isSending.current) return WRITE_RESULT.busy;
     isSending.current = true;
     setIsBusy(true);
     setFailure(null);
@@ -29,10 +30,10 @@ export function useWrite() {
     try {
       await action();
       if (!staysLocked) isSending.current = false;
-      return "done";
+      return WRITE_RESULT.done;
     } catch (caught) {
       isSending.current = false;
-      if (isCancelledRequest(caught)) return "cancelled";
+      if (isCancelledRequest(caught)) return WRITE_RESULT.cancelled;
       const reason = writeFailure(caught);
       setFailure(reason);
       setError(caught);

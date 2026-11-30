@@ -4,6 +4,7 @@ import type { LeaseTemplateWriteResult } from "../types/LeaseTemplateWriteResult
 import { leaseTemplateFailureMessage } from "@mybookkeeper/api-client/utils/leaseTemplateFailureMessage";
 import { isCancelledRequest } from "@platform/core/utils/isCancelledRequest";
 import type { LeaseTemplateWriteOptions } from "../types/LeaseTemplateWriteOptions";
+import { WRITE_RESULT } from "../constants/writeResults";
 
 /** Runs one template write at a time, tracking whether it's in flight and what to tell the person if it failed. */
 export function useLeaseTemplateWrite(copy: LeaseTemplateFailureCopy) {
@@ -12,18 +13,18 @@ export function useLeaseTemplateWrite(copy: LeaseTemplateFailureCopy) {
   const isSending = useRef(false);
 
   async function run(action: () => Promise<unknown>, { staysLocked = false }: LeaseTemplateWriteOptions = {}): Promise<LeaseTemplateWriteResult> {
-    if (isSending.current) return "busy";
+    if (isSending.current) return WRITE_RESULT.busy;
     isSending.current = true;
     setIsBusy(true);
     setMessage(null);
     try {
       await action();
       if (!staysLocked) isSending.current = false;
-      return "done";
+      return WRITE_RESULT.done;
     } catch (error) {
       isSending.current = false;
       // A cache reset called it off: nobody is left to tell.
-      if (isCancelledRequest(error)) return "cancelled";
+      if (isCancelledRequest(error)) return WRITE_RESULT.cancelled;
       const failed = leaseTemplateFailureMessage(error, copy);
       setMessage(failed.message);
       return failed.failure;

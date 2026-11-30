@@ -6,6 +6,7 @@ import { useLeaveWhenSaved, useToast } from "@platform/mobile";
 import { LISTING_LINK_MESSAGES } from "../../constants/listingLinks";
 import { useWrite } from "../../lib/useWrite";
 import { saveFailureCopy } from "../../lib/writeFailureCopy";
+import { WRITE_RESULT } from "../../constants/writeResults";
 
 /** Adds a link to another site, or saves `original`, and goes back when it's done. */
 export function useSaveListingLink(listingId: string, original: ListingExternalId | null) {
@@ -29,7 +30,7 @@ export function useSaveListingLink(listingId: string, original: ListingExternalI
           : createLink({ listingId, data: { source, ...body } }).unwrap(),
       { staysLocked: true },
     );
-    if (result !== "done") return;
+    if (result !== WRITE_RESULT.done) return;
     showToast(original ? LISTING_LINK_MESSAGES.saved : LISTING_LINK_MESSAGES.added);
     leave();
   }

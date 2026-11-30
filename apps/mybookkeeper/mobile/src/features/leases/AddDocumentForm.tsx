@@ -1,10 +1,10 @@
 import { useAddSignedLeaseTemplatesMutation, useGetSignedLeaseByIdQuery } from "@mybookkeeper/api-client/store/signedLeasesApi";
 import type { SignedLeaseTemplatePrefillItem } from "@mybookkeeper/api-client/types/lease/signed-lease-template-prefill";
-import { LEASE_DOCUMENTS_LOCKED_MESSAGE, LEASE_VALUE_LOCKED_MESSAGE, LEASE_VALUE_READ_ONLY_NOTE } from "@mybookkeeper/api-client/constants/leaseDocumentsLocked";
+import { LEASE_VALUE_READ_ONLY_NOTE } from "@mybookkeeper/api-client/constants/leaseDocumentsLocked";
 import { isLeaseDocumentsLockedFailure } from "@mybookkeeper/api-client/utils/isLeaseDocumentsLockedFailure";
 import { isLeaseValueLockedFailure } from "@mybookkeeper/api-client/utils/isLeaseValueLockedFailure";
 import { prefillItemsToAsk, prefillProblems, prefillProvenanceLabel } from "@mybookkeeper/api-client/utils/leasePrefill";
-import { Banner, deviceDecimalSeparator, LoadingButton, PinnedBar, ScrollWithPinnedBar, useDiscardPrompt, useFieldChain, useTheme, useToast, goBackOr } from "@platform/mobile";
+import { deviceDecimalSeparator, LoadingButton, PinnedBar, ScrollWithPinnedBar, useDiscardPrompt, useFieldChain, useTheme, useToast } from "@platform/mobile";
 import { useState } from "react";
 import { Text, View } from "react-native";
 import { documentsMade, LEASE_DOCUMENT_MESSAGES as MESSAGES, prefillCaption } from "../../constants/leaseDocuments";
@@ -12,9 +12,10 @@ import { PLACEHOLDER_PROBLEM_MESSAGES } from "../../constants/placeholderProblem
 import { useWrite } from "../../lib/useWrite";
 import type { PlaceholderEdits } from "@mybookkeeper/api-client/types/lease/placeholder-edits";
 import PlaceholderField from "../newLease/PlaceholderField";
-import { ADD_DOCUMENT_COPY } from "./addDocumentFailure";
+import AddDocumentFailureBanner from "./AddDocumentFailureBanner";
 import { documentValue, documentValuesChanged, documentValues } from "./documentValues";
 import { useLeaveToLease } from "./useLeaveToLease";
+import { WRITE_RESULT } from "../../constants/writeResults";
 
 interface AddDocumentFormProps {
   leaseId: string;
@@ -62,7 +63,7 @@ export default function AddDocumentForm({ leaseId, templateIds, isRemake, items,
           }),
       { staysLocked: true },
     );
-    if (result !== "done") return;
+    if (result !== WRITE_RESULT.done) return;
     showToast(documentsMade(templateIds.length, isRemake));
     leave();
   }
@@ -96,16 +97,7 @@ export default function AddDocumentForm({ leaseId, templateIds, isRemake, items,
         </Text>
         <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>{asked.length === 0 ? MESSAGES.nothingToFill : MESSAGES.fillBody}</Text>
       </View>
-      {write.failure ? (
-        isLeaseDocumentsLockedFailure(write.error) ? (
-          // The picker behind this screen has caught up with the lock, so going back shows what can still be picked.
-          <Banner actions={[{ label: MESSAGES.backToPicking, onPress: () => goBackOr(`/leases/${leaseId}/add-document`) }]} message={LEASE_DOCUMENTS_LOCKED_MESSAGE} />
-        ) : isLeaseValueLockedFailure(write.error) ? (
-          <Banner message={LEASE_VALUE_LOCKED_MESSAGE} />
-        ) : (
-          <Banner message={ADD_DOCUMENT_COPY[write.failure]} />
-        )
-      ) : null}
+      {write.failure ? <AddDocumentFailureBanner error={write.error} failure={write.failure} leaseId={leaseId} /> : null}
       {asked.map((item) => {
         const provenance = prefillProvenanceLabel(item);
         const isEdited = documentValue(item, edits) !== item.value;

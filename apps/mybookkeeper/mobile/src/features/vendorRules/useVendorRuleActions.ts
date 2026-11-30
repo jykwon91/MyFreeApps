@@ -3,6 +3,7 @@ import { useToast } from "@platform/mobile";
 import { VENDOR_RULE_MESSAGES } from "../../constants/vendorRules";
 import { useWrite } from "../../lib/useWrite";
 import { deleteFailureCopy } from "../../lib/writeFailureCopy";
+import { WRITE_RESULT } from "../../constants/writeResults";
 
 const DELETE_COPY = deleteFailureCopy("rule");
 
@@ -14,11 +15,11 @@ export function useVendorRuleActions(ruleId: string, onDeleted: () => void) {
 
   async function remove(): Promise<void> {
     const result = await removal.run(() => deleteRule(ruleId).unwrap(), { staysLocked: true });
-    if (result !== "done" && result !== "gone") return;
+    if (result !== WRITE_RESULT.done && result !== WRITE_RESULT.gone) return;
     onDeleted();
-    showToast(result === "done" ? VENDOR_RULE_MESSAGES.deleted : VENDOR_RULE_MESSAGES.alreadyDeleted);
+    showToast(result === WRITE_RESULT.done ? VENDOR_RULE_MESSAGES.deleted : VENDOR_RULE_MESSAGES.alreadyDeleted);
   }
 
-  const failure = removal.failure && removal.failure !== "gone" ? DELETE_COPY[removal.failure] : null;
+  const failure = removal.failure && removal.failure !== WRITE_RESULT.gone ? DELETE_COPY[removal.failure] : null;
   return { remove, isDeleting: removal.isBusy, failure };
 }
