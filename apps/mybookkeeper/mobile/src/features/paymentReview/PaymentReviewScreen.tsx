@@ -1,9 +1,11 @@
 import { useGetAttributionReviewQueueQuery } from "@mybookkeeper/api-client/store/attributionApi";
+import { useGetPersonalTransferSendersQuery } from "@mybookkeeper/api-client/store/personalTransferApi";
 import { EmptyState, StaleDataBanner, useRefresh, useTheme } from "@platform/mobile";
 import { FlatList, Text, View } from "react-native";
 import { PAYMENT_REVIEW_MESSAGES as MESSAGES } from "../../constants/paymentReview";
 import { useCanWrite } from "../workspace/useCanWrite";
-import { moreWaitingLine, queueCountLine } from "./paymentReviewDisplay";
+import { queueCountLine } from "./paymentReviewDisplay";
+import PaymentReviewFooter from "./PaymentReviewFooter";
 import PaymentReviewRow from "./PaymentReviewRow";
 import PaymentReviewSkeleton from "./PaymentReviewSkeleton";
 
@@ -11,9 +13,10 @@ export default function PaymentReviewScreen() {
   const { colors, spacing, fontSize } = useTheme();
   const canWrite = useCanWrite();
   const { currentData, error, isFetching, refetch } = useGetAttributionReviewQueueQuery();
+  const { error: sendersError, refetch: refetchSenders } = useGetPersonalTransferSendersQuery();
   const { refresh, refreshControl } = useRefresh(async () => {
-    await refetch();
-  }, error);
+    await Promise.all([refetch(), refetchSenders()]);
+  }, [error, sendersError]);
   const rows = currentData?.items ?? [];
   const waiting = (currentData?.pending_count ?? 0) - rows.length;
 
@@ -30,11 +33,7 @@ export default function PaymentReviewScreen() {
   return (
     <FlatList
       ListEmptyComponent={emptyList}
-      ListFooterComponent={
-        rows.length > 0 && waiting > 0 ? (
-          <Text style={{ padding: spacing.lg, fontSize: fontSize.sm, color: colors.mutedForeground }}>{moreWaitingLine(waiting)}</Text>
-        ) : undefined
-      }
+      ListFooterComponent={<PaymentReviewFooter waiting={rows.length > 0 ? waiting : 0} />}
       ListHeaderComponent={
         rows.length > 0 ? (
           <View style={{ gap: spacing.sm, padding: spacing.lg }}>
