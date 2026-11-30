@@ -3,6 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "fs";
 import { tmpdir } from "os";
 import { join } from "path";
 import { AccessibilityInfo, Platform, Text } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { requestTwoStepDisable } from "../auth/twoStepApi";
 import OptionSheet from "../components/OptionSheet";
 import SheetModal from "../components/SheetModal";
@@ -103,6 +104,28 @@ describe("SheetModal", () => {
       expect(onClosed).toHaveBeenCalledTimes(1);
       expect(mockModal.onDismiss).toBeUndefined();
     });
+  });
+});
+
+describe("SheetModal's top edge", () => {
+  const os = Platform.OS;
+  beforeEach(() => {
+    jest.mocked(useSafeAreaInsets).mockReturnValue({ top: 24, bottom: 0, left: 0, right: 0 });
+  });
+  afterEach(() => {
+    Platform.OS = os;
+  });
+
+  it("starts below the status bar on Android, where the sheet fills the screen", async () => {
+    Platform.OS = "android";
+    await render(<SheetModal isOpen onRequestClose={jest.fn()}><Text>Inside</Text></SheetModal>);
+    expect(screen.getByTestId(SHEET_MODAL_ROOT_TEST_ID)).toHaveStyle({ paddingTop: 24 });
+  });
+
+  it("adds nothing on iOS, whose page sheet already starts below it", async () => {
+    Platform.OS = "ios";
+    await render(<SheetModal isOpen onRequestClose={jest.fn()}><Text>Inside</Text></SheetModal>);
+    expect(screen.getByTestId(SHEET_MODAL_ROOT_TEST_ID)).toHaveStyle({ paddingTop: 0 });
   });
 });
 
