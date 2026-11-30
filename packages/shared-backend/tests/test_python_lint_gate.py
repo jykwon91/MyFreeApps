@@ -47,3 +47,17 @@ def test_shared_backend_and_scaffold_templates_are_linted() -> None:
     text = _workflow_text()
     assert "packages/shared-backend" in text
     assert "infra/templates" in text
+
+
+def test_the_ruff_step_keeps_the_shape_lint_changed_reads() -> None:
+    """scripts/agent/lint-changed.sh reads the pin, --select and the backslash-continued paths from this step."""
+    lines = _WORKFLOW.read_text(encoding="utf-8").splitlines()
+    starts = [i for i, line in enumerate(lines) if re.match(r"\s+ruff check --select [A-Z0-9,]+ \\$", line)]
+    assert len(starts) == 1, "expected one `ruff check --select ... \\` line in the run step"
+    paths = []
+    for line in lines[starts[0] + 1:]:
+        paths.append(line.strip().rstrip("\\").strip())
+        if not line.rstrip().endswith("\\"):
+            break
+    assert "packages/shared-backend" in paths
+    assert "infra/templates" in paths
