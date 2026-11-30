@@ -85,18 +85,31 @@ WELCOME_MANUAL_PRICE_TIERS: tuple[str, ...] = ("$", "$$", "$$$")
 
 # Public PIN-protected share link. ``SHARE_TOKEN_BYTES`` is the
 # ``secrets.token_urlsafe`` input size (not the resulting string length —
-# base64 expands it by ~4/3). ``SHARE_PIN_LENGTH`` is a 4-digit numeric PIN
-# (10,000-value space) gating ALL guest-visible manual content (Wi-Fi,
-# check-in, etc.). ``SHARE_UNLOCK_MAX_ATTEMPTS`` /
-# ``SHARE_UNLOCK_LOCKOUT_WINDOW_SECONDS`` bound the brute-force surface a
-# 10k-space PIN would otherwise present: after this many WRONG PINs the
-# manual (keyed on its share token, persisted on the row — NOT the spoofable
-# client IP) locks for the window; a correct PIN resets the counter. See
-# ``welcome_manual_share_service`` for why the key is the manual, not the IP.
+# base64 expands it by ~4/3). ``SHARE_PIN_LENGTH`` is the length of a new
+# numeric PIN (1,000,000 values) gating ALL guest-visible manual content
+# (Wi-Fi, check-in, etc.). PINs set before it rose from 4 keep working.
+#
+# Two limits on wrong PINs, both persisted (see ``welcome_manual_share_service``):
+#   * Per (manual, client network): after ``SHARE_UNLOCK_MAX_ATTEMPTS`` wrong
+#     PINs the network (IPv4 address or IPv6 /64) is locked out of that manual
+#     for ``SHARE_UNLOCK_LOCKOUT_WINDOW_SECONDS``. A network whose last miss is
+#     older than the window starts again from zero. This is what a guest who
+#     mistypes meets, and it never locks out anyone else.
+#   * Per manual, for the life of the PIN: once ``SHARE_FREEZE_AFTER_FAILURES``
+#     wrong PINs (``SHARE_FREEZE_AFTER_FAILURES_SHORT_PIN`` for a PIN shorter
+#     than ``SHARE_PIN_LENGTH``) have been made from every network together, the
+#     share is frozen (``share_frozen_at``) and every unlock is refused until
+#     the host sets a new PIN or link. This bounds what any number of
+#     networks can guess against one PIN: 100 of 1,000,000 six-digit PINs
+#     (1 in 10,000), and 25 of the 10,000 four-digit PINs still in use (1 in
+#     400). A guest who gets in takes their own misses back off the count, so
+#     only failed guessing adds up.
 SHARE_TOKEN_BYTES = 24
-SHARE_PIN_LENGTH = 4
+SHARE_PIN_LENGTH = 6
 SHARE_UNLOCK_MAX_ATTEMPTS = 5
 SHARE_UNLOCK_LOCKOUT_WINDOW_SECONDS = 900
+SHARE_FREEZE_AFTER_FAILURES = 100
+SHARE_FREEZE_AFTER_FAILURES_SHORT_PIN = 25
 
 # Emailing a manual sends mail from the platform's own sending domain, with a PDF
 # attached, to any address the caller types. Two limits bound that: a short

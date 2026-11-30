@@ -11,13 +11,16 @@ Exposes:
 Mirrors ``public_inquiries.py``'s registration style: no ``/api`` prefix
 (Caddy / the Vite dev proxy strip ``/api`` before requests reach FastAPI —
 see the detailed comment in that module), and no ``current_org_member`` /
-auth dependency. Defense-in-depth is the PIN itself, the per-manual unlock
-lockout in ``welcome_manual_share_service``, and a per-network limit on wrong
-PINs across guides.
+auth dependency. Defense-in-depth is the PIN itself and three limits on wrong
+PINs (see ``welcome_manual_share_service``): a lockout per (manual, client
+network), a per-network limit across guides, and a freeze of the share once
+wrong PINs from every network add up to the manual's cap.
 """
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException, Request
+
+from platform_shared.core.client_network import client_network_key
 
 from app.core.rate_limit import (
     check_welcome_manual_unlock_not_blocked,
@@ -58,13 +61,19 @@ async def unlock_share(
     payload: WelcomeManualUnlockRequest,
 ) -> PublicWelcomeManualResponse:
     """Verify the PIN and, on success, return the guest-safe manual
-    projection. Brute-force lockout is per-manual (persisted on the row) —
-    see ``welcome_manual_share_service.unlock_public`` — plus a per-network
-    limit that counts only wrong PINs. A locked manual surfaces as the
-    service's ``HTTPException(429)``, which propagates unchanged."""
+    projection. See ``welcome_manual_share_service.unlock_public`` for the
+    limits. A locked-out client surfaces as the service's
+    ``HTTPException(429)``, which propagates unchanged. A frozen share answers
+    404 like a revoked one: no retry helps, the guest needs a new link from the
+    host, and the guide page says so for either."""
     try:
-        return await welcome_manual_share_service.unlock_public(token, payload.pin)
-    except welcome_manual_share_service.ManualNotFoundError as exc:
+        return await welcome_manual_share_service.unlock_public(
+            token, payload.pin, client_network_key(request),
+        )
+    except (
+        welcome_manual_share_service.ManualNotFoundError,
+        welcome_manual_share_service.ShareFrozenError,
+    ) as exc:
         raise HTTPException(status_code=404, detail="Guide not found") from exc
     except welcome_manual_share_service.IncorrectPinError as exc:
         record_failed_welcome_manual_unlock(request)

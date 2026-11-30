@@ -6,6 +6,8 @@
  * - Gate 404 (or any gate failure) shows the "not active" state.
  * - Wrong PIN (401) shows an inline error and clears the field.
  * - Rate-limited (429) shows the rate-limit message.
+ * - A link revoked or paused since the page opened (unlock 404) shows the
+ *   "not active" state.
  * - Correct PIN renders the read-only preview + Where to Eat directory.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
@@ -103,6 +105,20 @@ describe("PublicWelcomeManual — unlock", () => {
     expect(await screen.findByTestId("public-welcome-manual-pin-error")).toHaveTextContent(
       /Too many attempts/i,
     );
+  });
+
+  it("shows the not-active state when the link stopped working since the page opened", async () => {
+    (api.get as ReturnType<typeof vi.fn>).mockResolvedValueOnce({ data: { requires_pin: true } });
+    (api.post as ReturnType<typeof vi.fn>).mockRejectedValueOnce({ response: { status: 404 } });
+    const user = userEvent.setup();
+    renderPage();
+
+    await screen.findByTestId("public-welcome-manual-pin-form");
+    await user.type(screen.getByTestId("public-welcome-manual-pin-input"), "123456");
+    await user.click(screen.getByTestId("public-welcome-manual-pin-submit"));
+
+    expect(await screen.findByTestId("public-welcome-manual-not-active")).toBeInTheDocument();
+    expect(screen.queryByTestId("public-welcome-manual-pin-form")).not.toBeInTheDocument();
   });
 
   it("renders the read-only preview and Where to Eat directory on a correct PIN", async () => {

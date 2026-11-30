@@ -1,7 +1,7 @@
 """Every part of a scheduler tick contains its own failure.
 
-One org's Gmail (in its own task, see test_scheduler_worker_gmail_task), the channel-iCal poll, the utility-plan check, the bank sync, the net worth snapshot, lease
-hand-over and the rent reminders each log what went wrong and never skip the
+One org's Gmail (in its own task, see test_scheduler_worker_gmail_task), the channel-iCal poll, the utility-plan check, the bank sync, the net worth snapshot, the
+sweep of stale guest-guide PIN attempts, lease hand-over and the rent reminders each log what went wrong and never skip the
 parts after them — a single bad mailbox or DB blip must not cost every other
 org its sync or a tenant their reminder.
 """
@@ -34,6 +34,7 @@ def _cycle(
     plans: AsyncMock | None = None,
     plaid: AsyncMock | None = None,
     net_worth: AsyncMock | None = None,
+    sweep: AsyncMock | None = None,
 ) -> Iterator[dict[str, AsyncMock]]:
     mocks = {
         "targets": targets or AsyncMock(return_value=[]),
@@ -43,6 +44,7 @@ def _cycle(
         "plans": plans or AsyncMock(return_value=[]),
         "plaid": plaid or AsyncMock(return_value=0),
         "net_worth": net_worth or AsyncMock(return_value=0),
+        "sweep": sweep or AsyncMock(return_value=0),
     }
     with (
         patch(f"{_WORKER}.get_gmail_sync_targets", mocks["targets"]),
@@ -52,6 +54,7 @@ def _cycle(
         patch(f"{_WORKER}.utility_plan_service.sweep_plans_needing_renewal", mocks["plans"]),
         patch(f"{_WORKER}.plaid_sync_service.sync_all_active", mocks["plaid"]),
         patch(f"{_WORKER}.net_worth_service.record_all_today", mocks["net_worth"]),
+        patch(f"{_WORKER}.welcome_manual_share_service.sweep_stale_unlock_attempts", mocks["sweep"]),
     ):
         yield mocks
 
@@ -61,6 +64,7 @@ def _assert_later_steps_ran(mocks: dict[str, AsyncMock]) -> None:
     mocks["plans"].assert_awaited_once()
     mocks["plaid"].assert_awaited_once()
     mocks["net_worth"].assert_awaited_once()
+    mocks["sweep"].assert_awaited_once()
 
 
 async def test_one_orgs_gmail_failure_does_not_skip_other_orgs_or_steps(
@@ -123,8 +127,15 @@ async def test_bank_sync_failure_is_logged_not_raised(caplog: pytest.LogCaptureF
 async def test_net_worth_snapshot_failure_is_logged_not_raised(caplog: pytest.LogCaptureFixture) -> None:
     with _cycle(net_worth=AsyncMock(side_effect=RuntimeError("db blip"))) as mocks:
         await scheduler_worker.run_sync_cycle()
-    mocks["net_worth"].assert_awaited_once()
+    mocks["sweep"].assert_awaited_once()
     assert "Daily net worth snapshot failed" in caplog.text
+
+
+async def test_guide_unlock_attempt_sweep_failure_is_logged_not_raised(caplog: pytest.LogCaptureFixture) -> None:
+    with _cycle(sweep=AsyncMock(side_effect=RuntimeError("db blip"))) as mocks:
+        await scheduler_worker.run_sync_cycle()
+    mocks["sweep"].assert_awaited_once()
+    assert "Guide unlock attempt sweep failed" in caplog.text
 
 
 async def test_reminders_still_run_after_every_cycle_step_failed() -> None:
@@ -133,7 +144,7 @@ async def test_reminders_still_run_after_every_cycle_step_failed() -> None:
     with (
         _cycle(
             targets=failing, channels=failing, leases=failing, plans=failing, plaid=failing,
-            net_worth=failing,
+            net_worth=failing, sweep=failing,
         ),
         patch(f"{_WORKER}.rent_reminder_dispatch_service.run_tick", reminders),
     ):

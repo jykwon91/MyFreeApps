@@ -15,7 +15,7 @@ import pytest
 from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.welcome_manual_constants import SHARE_UNLOCK_MAX_ATTEMPTS
+from app.core.welcome_manual_constants import SHARE_PIN_LENGTH, SHARE_UNLOCK_MAX_ATTEMPTS
 from app.models.organization.organization import Organization
 from app.models.user.user import User
 from app.repositories.welcome_manuals import (
@@ -26,6 +26,10 @@ from app.repositories.welcome_manuals import (
     welcome_manual_section_repo,
 )
 from app.services.welcome_manuals import welcome_manual_share_service
+
+# Values of ``client_network_key``: an IPv4 address and an IPv6 /64.
+CLIENT_NETWORK = "198.51.100.10"
+OTHER_NETWORK = "2001:db8:1:2::/64"
 
 
 def _patch(db: AsyncSession):
@@ -41,10 +45,11 @@ def _patch(db: AsyncSession):
 
 
 def _wrong_pin(correct: str) -> str:
-    """A 4-digit PIN guaranteed to differ from ``correct`` (avoids the
-    ~1-in-10000 flake risk of a hardcoded guess colliding with the randomly
-    generated real PIN)."""
-    return "0000" if correct != "0000" else "1111"
+    """A PIN of the same length guaranteed to differ from ``correct`` (avoids
+    the flake risk of a hardcoded guess colliding with the randomly generated
+    real PIN)."""
+    zeros = "0" * len(correct)
+    return zeros if correct != zeros else "1" * len(correct)
 
 
 async def _make_manual(db: AsyncSession, org: Organization, user: User, *, title: str = "Cabin Guide"):
@@ -70,7 +75,7 @@ class TestEnableShare:
         assert resp.share_token
         assert resp.share_path == f"/guide/{resp.share_token}"
         assert resp.share_pin.isdigit()
-        assert len(resp.share_pin) == 4
+        assert len(resp.share_pin) == SHARE_PIN_LENGTH == 6
 
     @pytest.mark.asyncio
     async def test_enable_is_idempotent(
@@ -130,15 +135,16 @@ class TestRotatePin:
             await db.commit()
             assert rotated.share_token == enabled.share_token
             assert rotated.share_pin != enabled.share_pin
+            assert rotated.share_pin.isdigit() and len(rotated.share_pin) == SHARE_PIN_LENGTH
 
             # Old PIN no longer unlocks.
             with pytest.raises(welcome_manual_share_service.IncorrectPinError):
                 await welcome_manual_share_service.unlock_public(
-                    rotated.share_token, enabled.share_pin,
+                    rotated.share_token, enabled.share_pin, CLIENT_NETWORK,
                 )
             # New PIN does.
             unlocked = await welcome_manual_share_service.unlock_public(
-                rotated.share_token, rotated.share_pin,
+                rotated.share_token, rotated.share_pin, CLIENT_NETWORK,
             )
         assert unlocked.title == manual.title
 
@@ -154,9 +160,9 @@ class TestRotatePin:
             )
             await db.commit()
             rotated = await welcome_manual_share_service.rotate_pin(
-                test_org.id, test_user.id, manual.id, "1234",
+                test_org.id, test_user.id, manual.id, "123456",
             )
-        assert rotated.share_pin == "1234"
+        assert rotated.share_pin == "123456"
 
     @pytest.mark.asyncio
     async def test_rotate_not_shared_raises(
@@ -202,7 +208,7 @@ class TestRevoke:
 
             with pytest.raises(welcome_manual_share_service.ManualNotFoundError):
                 await welcome_manual_share_service.unlock_public(
-                    enabled.share_token, enabled.share_pin,
+                    enabled.share_token, enabled.share_pin, CLIENT_NETWORK,
                 )
 
     @pytest.mark.asyncio
@@ -272,7 +278,7 @@ class TestUnlockPublic:
             unit_of_work=tracked,
             attach_presigned_urls=sign,
         ):
-            await welcome_manual_share_service.unlock_public(enabled.share_token, enabled.share_pin)
+            await welcome_manual_share_service.unlock_public(enabled.share_token, enabled.share_pin, CLIENT_NETWORK)
 
         assert open_while_signing == [0]
 
@@ -300,7 +306,7 @@ class TestUnlockPublic:
             )
             await db.commit()
             unlocked = await welcome_manual_share_service.unlock_public(
-                enabled.share_token, enabled.share_pin,
+                enabled.share_token, enabled.share_pin, CLIENT_NETWORK,
             )
 
         assert unlocked.title == manual.title
@@ -325,7 +331,7 @@ class TestUnlockPublic:
             )
             await db.commit()
             unlocked = await welcome_manual_share_service.unlock_public(
-                enabled.share_token, enabled.share_pin,
+                enabled.share_token, enabled.share_pin, CLIENT_NETWORK,
             )
         dumped = unlocked.model_dump()
         forbidden = {
@@ -350,7 +356,7 @@ class TestUnlockPublic:
             await db.commit()
             with pytest.raises(welcome_manual_share_service.IncorrectPinError):
                 await welcome_manual_share_service.unlock_public(
-                    enabled.share_token, _wrong_pin(enabled.share_pin),
+                    enabled.share_token, _wrong_pin(enabled.share_pin), CLIENT_NETWORK,
                 )
 
     @pytest.mark.asyncio
@@ -358,7 +364,7 @@ class TestUnlockPublic:
         with _patch(db):
             with pytest.raises(welcome_manual_share_service.ManualNotFoundError):
                 await welcome_manual_share_service.unlock_public(
-                    "no-such-token", "0000",
+                    "no-such-token", "000000", CLIENT_NETWORK,
                 )
 
     @pytest.mark.asyncio
@@ -377,28 +383,22 @@ class TestUnlockPublic:
             for _ in range(SHARE_UNLOCK_MAX_ATTEMPTS):
                 with pytest.raises(welcome_manual_share_service.IncorrectPinError):
                     await welcome_manual_share_service.unlock_public(
-                        enabled.share_token, wrong,
+                        enabled.share_token, wrong, CLIENT_NETWORK,
                     )
 
             # Cap reached — even the CORRECT pin is now rejected until the
             # lockout window elapses.
             with pytest.raises(HTTPException) as exc_info:
                 await welcome_manual_share_service.unlock_public(
-                    enabled.share_token, enabled.share_pin,
+                    enabled.share_token, enabled.share_pin, CLIENT_NETWORK,
                 )
             assert exc_info.value.status_code == 429
 
     @pytest.mark.asyncio
-    async def test_lockout_is_scoped_per_manual_not_global(
+    async def test_lockout_on_one_manual_does_not_lock_another(
         self, db: AsyncSession, test_user: User, test_org: Organization,
     ) -> None:
-        """The lockout is keyed on the manual (its share token), persisted on
-        the row — so it can't be escaped by rotating the client IP / any
-        request header (finding #1: a per-IP key was spoofable via
-        ``X-Forwarded-For``), yet it also doesn't spill onto OTHER manuals.
-
-        Lock manual A with wrong PINs; manual B (independent share) is still
-        unlockable, and A stays locked regardless of who's asking."""
+        """A lockout earned on manual A never spills onto manual B for the same network."""
         manual_a = await _make_manual(db, test_org, test_user, title="Guide A")
         manual_b = await _make_manual(db, test_org, test_user, title="Guide B")
         await db.commit()
@@ -414,22 +414,111 @@ class TestUnlockPublic:
             for _ in range(SHARE_UNLOCK_MAX_ATTEMPTS):
                 with pytest.raises(welcome_manual_share_service.IncorrectPinError):
                     await welcome_manual_share_service.unlock_public(
-                        enabled_a.share_token, _wrong_pin(enabled_a.share_pin),
+                        enabled_a.share_token, _wrong_pin(enabled_a.share_pin), CLIENT_NETWORK,
                     )
 
-            # A is locked — correct PIN still 429 (spoofing IP can't help; the
-            # key is the token, and there is no IP input anymore).
+            # A is locked for this network — correct PIN still 429.
             with pytest.raises(HTTPException) as exc_info:
                 await welcome_manual_share_service.unlock_public(
-                    enabled_a.share_token, enabled_a.share_pin,
+                    enabled_a.share_token, enabled_a.share_pin, CLIENT_NETWORK,
                 )
             assert exc_info.value.status_code == 429
 
             # B is untouched by A's lockout.
             unlocked_b = await welcome_manual_share_service.unlock_public(
-                enabled_b.share_token, enabled_b.share_pin,
+                enabled_b.share_token, enabled_b.share_pin, CLIENT_NETWORK,
             )
         assert unlocked_b.title == manual_b.title
+
+    @pytest.mark.asyncio
+    async def test_one_network_burning_attempts_does_not_lock_out_another(
+        self, db: AsyncSession, test_user: User, test_org: Organization,
+    ) -> None:
+        """Someone holding the link (a former guest) who burns the attempts is
+        locked out alone; a real guest on another network can still unlock."""
+        manual = await _make_manual(db, test_org, test_user)
+        await db.commit()
+        with _patch(db):
+            enabled = await welcome_manual_share_service.enable_share(
+                test_org.id, test_user.id, manual.id,
+            )
+            await db.commit()
+
+            for _ in range(SHARE_UNLOCK_MAX_ATTEMPTS):
+                with pytest.raises(welcome_manual_share_service.IncorrectPinError):
+                    await welcome_manual_share_service.unlock_public(
+                        enabled.share_token, _wrong_pin(enabled.share_pin), OTHER_NETWORK,
+                    )
+            with pytest.raises(HTTPException) as exc_info:
+                await welcome_manual_share_service.unlock_public(
+                    enabled.share_token, enabled.share_pin, OTHER_NETWORK,
+                )
+            assert exc_info.value.status_code == 429
+
+            unlocked = await welcome_manual_share_service.unlock_public(
+                enabled.share_token, enabled.share_pin, CLIENT_NETWORK,
+            )
+        assert unlocked.title == manual.title
+
+    @pytest.mark.asyncio
+    async def test_failures_from_other_networks_do_not_add_up_against_one(
+        self, db: AsyncSession, test_user: User, test_org: Organization,
+    ) -> None:
+        """The budget is per network: each gets the full cap of wrong guesses."""
+        manual = await _make_manual(db, test_org, test_user)
+        await db.commit()
+        with _patch(db):
+            enabled = await welcome_manual_share_service.enable_share(
+                test_org.id, test_user.id, manual.id,
+            )
+            await db.commit()
+            wrong = _wrong_pin(enabled.share_pin)
+
+            for network in (CLIENT_NETWORK, OTHER_NETWORK):
+                for _ in range(SHARE_UNLOCK_MAX_ATTEMPTS):
+                    with pytest.raises(welcome_manual_share_service.IncorrectPinError):
+                        await welcome_manual_share_service.unlock_public(
+                            enabled.share_token, wrong, network,
+                        )
+
+    @pytest.mark.asyncio
+    async def test_success_resets_only_that_networks_counter(
+        self, db: AsyncSession, test_user: User, test_org: Organization,
+    ) -> None:
+        manual = await _make_manual(db, test_org, test_user)
+        await db.commit()
+        with _patch(db):
+            enabled = await welcome_manual_share_service.enable_share(
+                test_org.id, test_user.id, manual.id,
+            )
+            await db.commit()
+            wrong = _wrong_pin(enabled.share_pin)
+
+            for network in (CLIENT_NETWORK, OTHER_NETWORK):
+                for _ in range(SHARE_UNLOCK_MAX_ATTEMPTS - 1):
+                    with pytest.raises(welcome_manual_share_service.IncorrectPinError):
+                        await welcome_manual_share_service.unlock_public(
+                            enabled.share_token, wrong, network,
+                        )
+            await welcome_manual_share_service.unlock_public(
+                enabled.share_token, enabled.share_pin, CLIENT_NETWORK,
+            )
+
+            # CLIENT_NETWORK is back to a full budget; OTHER_NETWORK is one miss from lockout.
+            for _ in range(SHARE_UNLOCK_MAX_ATTEMPTS - 1):
+                with pytest.raises(welcome_manual_share_service.IncorrectPinError):
+                    await welcome_manual_share_service.unlock_public(
+                        enabled.share_token, wrong, CLIENT_NETWORK,
+                    )
+            with pytest.raises(welcome_manual_share_service.IncorrectPinError):
+                await welcome_manual_share_service.unlock_public(
+                    enabled.share_token, wrong, OTHER_NETWORK,
+                )
+            with pytest.raises(HTTPException) as exc_info:
+                await welcome_manual_share_service.unlock_public(
+                    enabled.share_token, enabled.share_pin, OTHER_NETWORK,
+                )
+            assert exc_info.value.status_code == 429
 
     @pytest.mark.asyncio
     async def test_successful_unlocks_never_lock_out(
@@ -449,7 +538,7 @@ class TestUnlockPublic:
             # Far more correct unlocks than the wrong-PIN cap — all succeed.
             for _ in range(SHARE_UNLOCK_MAX_ATTEMPTS + 3):
                 unlocked = await welcome_manual_share_service.unlock_public(
-                    enabled.share_token, enabled.share_pin,
+                    enabled.share_token, enabled.share_pin, CLIENT_NETWORK,
                 )
                 assert unlocked.title == manual.title
 
@@ -474,10 +563,10 @@ class TestUnlockPublic:
             for _ in range(SHARE_UNLOCK_MAX_ATTEMPTS - 1):
                 with pytest.raises(welcome_manual_share_service.IncorrectPinError):
                     await welcome_manual_share_service.unlock_public(
-                        enabled.share_token, wrong,
+                        enabled.share_token, wrong, CLIENT_NETWORK,
                     )
             reset = await welcome_manual_share_service.unlock_public(
-                enabled.share_token, enabled.share_pin,
+                enabled.share_token, enabled.share_pin, CLIENT_NETWORK,
             )
             assert reset.title == manual.title
 
@@ -486,7 +575,7 @@ class TestUnlockPublic:
             for _ in range(SHARE_UNLOCK_MAX_ATTEMPTS - 1):
                 with pytest.raises(welcome_manual_share_service.IncorrectPinError):
                     await welcome_manual_share_service.unlock_public(
-                        enabled.share_token, wrong,
+                        enabled.share_token, wrong, CLIENT_NETWORK,
                     )
 
 
@@ -522,7 +611,7 @@ class TestPublicResponseExcludesRoomSections:
             )
             await db.commit()
             unlocked = await welcome_manual_share_service.unlock_public(
-                enabled.share_token, enabled.share_pin,
+                enabled.share_token, enabled.share_pin, CLIENT_NETWORK,
             )
 
         titles = [section.title for section in unlocked.sections]

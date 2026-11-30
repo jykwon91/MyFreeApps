@@ -122,6 +122,9 @@ MBK_SKIP_TABLES: frozenset[str] = frozenset({
     # The research job's own run log (status, token counts); the ideas it
     # writes and the person's on/off choice are audited.
     "savings_research_runs",
+    # Anonymous guests' wrong share-link PIN counts. Every guess would write an
+    # audit row holding the guesser's network; the lockout itself is the record.
+    "welcome_manual_unlock_attempts",
 })
 
 # Large-binary columns where neither the value nor a masked stub is useful.

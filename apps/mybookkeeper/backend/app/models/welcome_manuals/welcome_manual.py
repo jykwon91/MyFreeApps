@@ -73,23 +73,17 @@ class WelcomeManual(Base):
         SmallInteger, nullable=False, default=1, server_default="1",
     )
 
-    # Guest-PIN brute-force lockout — mirrors the platform account-lockout
-    # primitive (``users.failed_login_count`` / ``users.locked_until``) but
-    # keyed on the MANUAL (its share token), NOT the client IP. Caddy sets
-    # ``X-Forwarded-For`` to the real client IP, so the header can't be spoofed,
-    # but an attacker with many IPs (a botnet, an IPv6 range) would still get a
-    # fresh budget per address; the manual's counter is one budget for all.
-    # The counter is incremented ONLY on a wrong PIN and reset to 0 on any
-    # successful unlock, so a guest legitimately reopening the guide (v1
-    # re-prompts on every refresh) can never lock themselves out with the
-    # correct code. Once ``failed_unlock_count`` reaches
-    # ``SHARE_UNLOCK_MAX_ATTEMPTS`` the row is locked until
-    # ``unlock_locked_until`` — during which even a correct PIN is rejected,
-    # so there is no timing/oracle side-channel.
+    # Guest-PIN guessing bound across every client network (the per-network
+    # lockout lives in ``welcome_manual_unlock_attempts``). ``failed_unlock_count``
+    # is the wrong PINs made since this PIN / link was set, less those of guests
+    # who then got in; it is never reset by a success. Reaching the cap sets
+    # ``share_frozen_at``, after which every unlock is refused, the right PIN
+    # too. Setting, rotating or revoking the share zeroes both. Writers hold the
+    # manual's row lock (``welcome_manual_share_service.unlock_public``).
     failed_unlock_count: Mapped[int] = mapped_column(
         SmallInteger, nullable=False, default=0, server_default="0",
     )
-    unlock_locked_until: Mapped[datetime | None] = mapped_column(
+    share_frozen_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True,
     )
 

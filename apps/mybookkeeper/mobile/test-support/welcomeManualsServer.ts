@@ -184,7 +184,7 @@ function share(manual: WelcomeManualResponse, method: string, respond: Respond):
     return respond(undefined, 204);
   }
   manual.share_token = manual.share_token ?? "tok123";
-  manual.share_pin = method === "patch" ? String(Number(manual.share_pin ?? "1000") + 1111).slice(-4) : "1234";
+  manual.share_pin = method === "patch" ? String(Number(manual.share_pin ?? "100000") + 111111).slice(-6) : "123456";
   return respond({ share_token: manual.share_token, share_path: `${WELCOME_MANUAL_GUIDE_PATH}/${manual.share_token}`, share_pin: manual.share_pin });
 }
 

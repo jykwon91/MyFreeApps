@@ -7,6 +7,7 @@ projection.
 """
 from __future__ import annotations
 
+import uuid
 from contextlib import asynccontextmanager
 from unittest.mock import MagicMock, patch
 
@@ -21,16 +22,31 @@ from app.core.welcome_manual_constants import SHARE_UNLOCK_MAX_ATTEMPTS
 from app.main import app
 from app.models.organization.organization import Organization
 from app.models.user.user import User
-from app.models.welcome_manuals.welcome_manual import WelcomeManual
-from app.repositories.welcome_manuals import welcome_manual_repo
+from app.models.welcome_manuals.welcome_manual_unlock_attempt import (
+    WelcomeManualUnlockAttempt,
+)
+from app.repositories.welcome_manuals import (
+    welcome_manual_repo,
+    welcome_manual_unlock_attempt_repo,
+)
 from app.schemas.welcome_manuals.public_welcome_manual_response import (
     PublicWelcomeManualResponse,
 )
+from app.schemas.welcome_manuals.welcome_manual_share_response import (
+    WelcomeManualShareResponse,
+)
 from app.services.welcome_manuals import welcome_manual_share_service
+
+CLIENT_NETWORK = "198.51.100.10"
 
 
 def patch_share_service(name: str, **kwargs):
     return patch.object(welcome_manual_share_service, name, **kwargs)
+
+
+def _wrong_pin(pin: str) -> str:
+    zeros = "0" * len(pin)
+    return zeros if pin != zeros else "1" * len(pin)
 
 
 @pytest.fixture(autouse=True)
@@ -91,6 +107,20 @@ class TestUnlock:
             )
         assert response.status_code == 404
 
+    def test_frozen_share_answers_like_a_revoked_one(self) -> None:
+        """No retry helps a frozen share, so it is not a 429; the guest page
+        shows its "ask your host for an updated link" state for a 404."""
+        with patch_share_service(
+            "unlock_public",
+            side_effect=welcome_manual_share_service.ShareFrozenError("frozen"),
+        ):
+            client = TestClient(app)
+            response = client.post(
+                "/public/welcome-manuals/some-token/unlock", json={"pin": "123456"},
+            )
+        assert response.status_code == 404
+        assert response.json() == {"detail": "Guide not found"}
+
     def test_pin_not_in_query_string(self) -> None:
         """The PIN must travel in the body — a query-string variant is not a
         registered route at all (422/404, never processed as the PIN)."""
@@ -134,7 +164,7 @@ class TestUnlockEndToEnd:
             )
             await db.commit()
 
-            wrong = "0000" if enabled.share_pin != "0000" else "1111"
+            wrong = _wrong_pin(enabled.share_pin)
             client = TestClient(app)
             for _ in range(SHARE_UNLOCK_MAX_ATTEMPTS):
                 r = client.post(
@@ -149,44 +179,109 @@ class TestUnlockEndToEnd:
             )
         assert locked.status_code == 429
 
-    @pytest.mark.asyncio
-    async def test_lockout_not_escapable_by_rotating_xforwarded_for(
-        self, db: AsyncSession, test_user: User, test_org: Organization,
-    ) -> None:
-        """Regression for the spoofable-lockout finding: the lockout is keyed
-        on the manual (persisted on the row), NOT on the client IP. An
-        attacker rotating ``X-Forwarded-For`` (which Caddy appends, so it's
-        guest-controlled) must NOT earn a fresh attempt budget."""
+    @staticmethod
+    async def _shared_manual(
+        db: AsyncSession, test_user: User, test_org: Organization, title: str = "Cabin Guide",
+    ) -> WelcomeManualShareResponse:
         manual = await welcome_manual_repo.create_manual(
             db, organization_id=test_org.id, user_id=test_user.id,
-            property_id=None, title="Cabin Guide", intro_text=None,
+            property_id=None, title=title, intro_text=None,
         )
         await db.commit()
+        enabled = await welcome_manual_share_service.enable_share(
+            test_org.id, test_user.id, manual.id,
+        )
+        await db.commit()
+        return enabled
 
+    @pytest.mark.asyncio
+    async def test_one_visitor_locked_out_does_not_lock_out_another(
+        self, db: AsyncSession, test_user: User, test_org: Organization,
+    ) -> None:
+        """Someone with the link burning their guesses must not lock the manual
+        for every other guest: the lockout is keyed on (manual, client network)."""
         with self._patch_db(db):
-            enabled = await welcome_manual_share_service.enable_share(
-                test_org.id, test_user.id, manual.id,
-            )
-            await db.commit()
-
-            wrong = "0000" if enabled.share_pin != "0000" else "1111"
+            enabled = await self._shared_manual(db, test_user, test_org)
+            wrong = _wrong_pin(enabled.share_pin)
+            url = f"/public/welcome-manuals/{enabled.share_token}/unlock"
             client = TestClient(app)
-            # Exhaust the budget, each request from a DIFFERENT spoofed IP.
+            for _ in range(SHARE_UNLOCK_MAX_ATTEMPTS):
+                r = client.post(url, json={"pin": wrong}, headers={"X-Forwarded-For": "9.9.9.9"})
+                assert r.status_code == 401
+            # The burning visitor stays locked, even with the right PIN.
+            burned = client.post(
+                url, json={"pin": enabled.share_pin}, headers={"X-Forwarded-For": "9.9.9.9"},
+            )
+            # A different guest on the same manual is unaffected.
+            other = client.post(
+                url, json={"pin": enabled.share_pin}, headers={"X-Forwarded-For": "203.0.113.7"},
+            )
+        assert burned.status_code == 429
+        assert other.status_code == 200
+
+    @pytest.mark.asyncio
+    async def test_addresses_in_one_ipv6_64_share_one_lockout(
+        self, db: AsyncSession, test_user: User, test_org: Organization,
+    ) -> None:
+        """The visitor is the /64, as for every per-client limit: rotating
+        addresses inside it gets no fresh budget, but the next /64 is someone else."""
+        with self._patch_db(db):
+            enabled = await self._shared_manual(db, test_user, test_org)
+            wrong = _wrong_pin(enabled.share_pin)
+            url = f"/public/welcome-manuals/{enabled.share_token}/unlock"
+            client = TestClient(app)
             for i in range(SHARE_UNLOCK_MAX_ATTEMPTS):
                 r = client.post(
-                    f"/public/welcome-manuals/{enabled.share_token}/unlock",
-                    json={"pin": wrong},
-                    headers={"X-Forwarded-For": f"9.9.9.{i}"},
+                    url, json={"pin": wrong}, headers={"X-Forwarded-For": f"2001:db8:1:2::{i + 1}"},
                 )
                 assert r.status_code == 401
-
-            # A brand-new spoofed IP does not reset the budget — still locked.
-            locked = client.post(
-                f"/public/welcome-manuals/{enabled.share_token}/unlock",
-                json={"pin": enabled.share_pin},
-                headers={"X-Forwarded-For": "203.0.113.7"},
+            same_64 = client.post(
+                url, json={"pin": enabled.share_pin}, headers={"X-Forwarded-For": "2001:db8:1:2::ffff"},
             )
-        assert locked.status_code == 429
+            next_64 = client.post(
+                url, json={"pin": enabled.share_pin}, headers={"X-Forwarded-For": "2001:db8:1:3::1"},
+            )
+        assert same_64.status_code == 429
+        assert next_64.status_code == 200
+
+    @pytest.mark.asyncio
+    async def test_network_limit_across_guides_still_applies_with_per_visitor_lockout(
+        self, db: AsyncSession, test_user: User, test_org: Organization,
+    ) -> None:
+        """A visitor locked out of guide A who moves on to guide B is stopped by
+        the per-network limit, even with B's correct PIN."""
+        limiter = ClientNetworkLimiter(max_attempts=SHARE_UNLOCK_MAX_ATTEMPTS + 1, window_seconds=900)
+        headers = {"X-Forwarded-For": "9.9.9.9"}
+        with self._patch_db(db), patch.object(rate_limit, "welcome_manual_unlock_limiter", limiter):
+            guide_a = await self._shared_manual(db, test_user, test_org, title="Guide A")
+            guide_b = await self._shared_manual(db, test_user, test_org, title="Guide B")
+            client = TestClient(app)
+            url_a = f"/public/welcome-manuals/{guide_a.share_token}/unlock"
+            url_b = f"/public/welcome-manuals/{guide_b.share_token}/unlock"
+            codes = [
+                client.post(url_a, json={"pin": _wrong_pin(guide_a.share_pin)}, headers=headers).status_code
+                for _ in range(SHARE_UNLOCK_MAX_ATTEMPTS)
+            ]
+            codes.append(
+                client.post(url_b, json={"pin": _wrong_pin(guide_b.share_pin)}, headers=headers).status_code,
+            )
+            refused = client.post(url_b, json={"pin": guide_b.share_pin}, headers=headers)
+            elsewhere = client.post(
+                url_b, json={"pin": guide_b.share_pin}, headers={"X-Forwarded-For": "203.0.113.7"},
+            )
+        assert codes == [401] * (SHARE_UNLOCK_MAX_ATTEMPTS + 1)
+        assert refused.status_code == 429
+        assert elsewhere.status_code == 200
+
+    def test_route_passes_the_client_network_key(self) -> None:
+        fake = PublicWelcomeManualResponse(title="Cabin Guide", sections=[], places=[])
+        client = TestClient(app)
+        with patch_share_service("unlock_public", return_value=fake) as unlock:
+            client.post(
+                "/public/welcome-manuals/tok/unlock", json={"pin": "1234"},
+                headers={"X-Forwarded-For": "2001:db8:1:2::abcd"},
+            )
+        unlock.assert_awaited_once_with("tok", "1234", "2001:db8:1:2::/64")
 
 
 class TestUnlockAttemptLimits:
@@ -211,23 +306,28 @@ class TestUnlockAttemptLimits:
                 test_org.id, test_user.id, manual.id,
             )
             await db.commit()
-            assert manual.failed_unlock_count == 0  # stale copy now in the identity map
+            db.add(WelcomeManualUnlockAttempt(
+                manual_id=manual.id, client_network=CLIENT_NETWORK, failed_count=0,
+            ))
+            await db.commit()
+            attempt = await welcome_manual_unlock_attempt_repo.get(db, manual.id, CLIENT_NETWORK)
+            assert attempt is not None and attempt.failed_count == 0  # stale copy now in the identity map
 
             await db.execute(
-                update(WelcomeManual)
-                .where(WelcomeManual.id == manual.id)
-                .values(failed_unlock_count=SHARE_UNLOCK_MAX_ATTEMPTS - 1)
+                update(WelcomeManualUnlockAttempt)
+                .where(WelcomeManualUnlockAttempt.manual_id == manual.id)
+                .values(failed_count=SHARE_UNLOCK_MAX_ATTEMPTS - 1)
                 .execution_options(synchronize_session=False)
             )
             await db.commit()
 
-            wrong = "0000" if enabled.share_pin != "0000" else "1111"
+            wrong = _wrong_pin(enabled.share_pin)
             with pytest.raises(welcome_manual_share_service.IncorrectPinError):
-                await welcome_manual_share_service.unlock_public(enabled.share_token, wrong)
+                await welcome_manual_share_service.unlock_public(enabled.share_token, wrong, CLIENT_NETWORK)
 
-            locked = await welcome_manual_repo.get_by_share_token(db, enabled.share_token)
+            locked = await welcome_manual_unlock_attempt_repo.get(db, manual.id, CLIENT_NETWORK)
         assert locked is not None
-        assert locked.unlock_locked_until is not None
+        assert locked.locked_until is not None
 
     @pytest.mark.asyncio
     async def test_lookup_for_update_emits_row_lock(self) -> None:
@@ -246,6 +346,65 @@ class TestUnlockAttemptLimits:
         assert locked._for_update_arg is not None  # type: ignore[attr-defined]
         assert locked.get_execution_options()["populate_existing"] is True  # type: ignore[attr-defined]
         assert unlocked._for_update_arg is None  # type: ignore[attr-defined]
+
+    @pytest.mark.asyncio
+    async def test_attempt_lookup_rereads_the_committed_row(self) -> None:
+        """Under the manual's row lock, the visitor's count must be read fresh, not
+        from a copy an earlier statement left in the session."""
+        statements: list[object] = []
+
+        class _Recorder:
+            async def execute(self, query: object) -> MagicMock:
+                statements.append(query)
+                result = MagicMock()
+                result.scalar_one_or_none.return_value = None
+                return result
+
+        await welcome_manual_unlock_attempt_repo.get(_Recorder(), uuid.uuid4(), CLIENT_NETWORK)  # type: ignore[arg-type]
+        (query,) = statements
+        assert query.get_execution_options()["populate_existing"] is True  # type: ignore[attr-defined]
+
+    @pytest.mark.asyncio
+    async def test_unlock_locks_the_manual_row_before_reading_the_visitor_count(
+        self, db: AsyncSession, test_user: User, test_org: Organization,
+    ) -> None:
+        """Concurrent guesses serialize on the manual's row lock, which must be
+        taken before the counts that get bumped are read. Otherwise two guesses
+        could both read the same count (or both insert the first row) and let
+        extra guesses through. A plain read comes first, only to refuse a
+        blocked guess without queueing on the lock. SQLite can't lock, so this
+        checks the order and arguments of the calls."""
+        calls: list[tuple[str, dict[str, object]]] = []
+        real_manual_lookup = welcome_manual_repo.get_by_share_token
+        real_attempt_lookup = welcome_manual_unlock_attempt_repo.get
+        real_record = welcome_manual_unlock_attempt_repo.record_failed_unlock
+
+        async def manual_lookup(*args: object, **kwargs: object) -> object:
+            calls.append(("manual", kwargs))
+            return await real_manual_lookup(*args, **kwargs)  # type: ignore[arg-type]
+
+        async def attempt_lookup(*args: object, **kwargs: object) -> object:
+            calls.append(("attempt", kwargs))
+            return await real_attempt_lookup(*args, **kwargs)  # type: ignore[arg-type]
+
+        async def record(*args: object, **kwargs: object) -> None:
+            calls.append(("record", {}))
+            await real_record(*args, **kwargs)  # type: ignore[arg-type]
+
+        with TestUnlockEndToEnd._patch_db(db):
+            enabled = await TestUnlockEndToEnd._shared_manual(db, test_user, test_org)
+            with patch.object(welcome_manual_repo, "get_by_share_token", side_effect=manual_lookup), \
+                    patch.object(welcome_manual_unlock_attempt_repo, "get", side_effect=attempt_lookup), \
+                    patch.object(
+                        welcome_manual_unlock_attempt_repo, "record_failed_unlock", side_effect=record,
+                    ):
+                with pytest.raises(welcome_manual_share_service.IncorrectPinError):
+                    await welcome_manual_share_service.unlock_public(
+                        enabled.share_token, _wrong_pin(enabled.share_pin), CLIENT_NETWORK,
+                    )
+        assert [name for name, _ in calls] == ["manual", "attempt", "manual", "attempt", "record"]
+        assert calls[0][1] == {}
+        assert calls[2][1] == {"for_update": True}
 
     def test_wrong_pins_across_guides_hit_the_network_limit(self) -> None:
         limiter = ClientNetworkLimiter(max_attempts=2, window_seconds=900)

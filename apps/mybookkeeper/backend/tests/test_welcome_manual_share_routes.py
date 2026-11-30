@@ -94,16 +94,32 @@ class TestRotatePin:
         _override_auth(org_id, user_id)
         try:
             with patch_share_service(
-                "rotate_pin", return_value=_share_response(pin="1111"),
+                "rotate_pin", return_value=_share_response(pin="111111"),
             ) as mock_rotate:
+                client = TestClient(app)
+                response = client.patch(
+                    f"/welcome-manuals/{manual_id}/share", json={"pin": "111111"},
+                )
+        finally:
+            app.dependency_overrides.clear()
+        assert response.status_code == 200
+        assert mock_rotate.call_args.args[-1] == "111111"
+
+    @pytest.mark.asyncio
+    async def test_rotate_rejects_a_four_digit_pin(self) -> None:
+        """A host can't set a new short PIN; only PINs set before the length grew stay short."""
+        org_id, user_id, manual_id = (uuid.uuid4() for _ in range(3))
+        _override_auth(org_id, user_id)
+        try:
+            with patch_share_service("rotate_pin") as mock_rotate:
                 client = TestClient(app)
                 response = client.patch(
                     f"/welcome-manuals/{manual_id}/share", json={"pin": "1111"},
                 )
         finally:
             app.dependency_overrides.clear()
-        assert response.status_code == 200
-        assert mock_rotate.call_args.args[-1] == "1111"
+        assert response.status_code == 422
+        mock_rotate.assert_not_called()
 
     @pytest.mark.asyncio
     async def test_rotate_invalid_pin_format_422(self) -> None:

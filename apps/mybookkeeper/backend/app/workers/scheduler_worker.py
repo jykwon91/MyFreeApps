@@ -41,8 +41,9 @@ Savings research runs the same way, as its own task started on each tick
 (``savings_research_task``); it researches only for people who are due.
 
 Every part of a tick is isolated: each org's Gmail sync, the channel-iCal
-poll, lease auto-end, the utility-plan check, the rent reminders and the cost
-sync each log their own failure and never stop the parts after them — and a
+poll, lease auto-end, the utility-plan check, the daily sweep of stale
+guest-guide PIN attempts, the rent reminders and the cost sync each log their
+own failure and never stop the parts after them — and a
 tick that still raises is logged and the loop carries on. Nothing here exits
 the worker on a job failure: a restart would re-run the full Gmail sync and
 the cost sync (both run on the first tick), so the loop survives instead.
@@ -103,6 +104,7 @@ from app.services.plaid import plaid_sync_service
 from app.services.listings.channel_sync_service import poll_all as poll_all_channels
 from app.services.properties import utility_plan_service
 from app.services.rent import rent_reminder_dispatch_service
+from app.services.welcome_manuals import welcome_manual_share_service
 from app.workers.email_sync_worker import sync_gmail_connection
 from app.workers.savings_research_task import start_savings_research, stop_savings_research
 
@@ -285,6 +287,19 @@ async def record_net_worth_snapshots() -> int:
         return 0
 
 
+async def sweep_stale_guide_unlock_attempts() -> int:
+    """Delete guest-guide PIN attempt rows that no longer count for anything
+    (no lockout running, no miss inside the lockout window). Returns how many.
+
+    Never raises: a failure must not stop the steps after it.
+    """
+    try:
+        return await welcome_manual_share_service.sweep_stale_unlock_attempts()
+    except Exception:  # noqa: BLE001 — must not skip the steps after it
+        logger.exception("Guide unlock attempt sweep failed")
+        return 0
+
+
 async def run_sync_cycle() -> None:
     """Run the in-tick part of a full sync cycle (Gmail runs as its own task).
 
@@ -295,6 +310,7 @@ async def run_sync_cycle() -> None:
     await flag_expiring_utility_plans()
     await sync_plaid_items()
     await record_net_worth_snapshots()
+    await sweep_stale_guide_unlock_attempts()
 
 
 async def send_due_rent_reminders() -> None:

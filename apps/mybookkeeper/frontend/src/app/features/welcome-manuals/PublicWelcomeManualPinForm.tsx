@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { LoadingButton } from "@platform/ui";
 
-export type PublicWelcomeManualUnlockError = "invalid" | "rate-limited" | "unknown";
+export type PublicWelcomeManualUnlockError = "invalid" | "rate-limited" | "not-active" | "unknown";
 
 export interface PublicWelcomeManualUnlockResult {
   success: boolean;
@@ -15,6 +15,7 @@ export interface PublicWelcomeManualPinFormProps {
 const ERROR_MESSAGES: Record<PublicWelcomeManualUnlockError, string> = {
   invalid: "Incorrect code — try again.",
   "rate-limited": "Too many attempts. Try again in a few minutes.",
+  "not-active": "This guide link isn't active. Ask your host for an updated link.",
   unknown: "Something went wrong. Please try again.",
 };
 

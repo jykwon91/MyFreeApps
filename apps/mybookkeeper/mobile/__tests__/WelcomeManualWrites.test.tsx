@@ -238,7 +238,7 @@ describe("changing a manual", () => {
 
 describe("a manual at a glance", () => {
   it("shows the manual and a row for each part, with what is behind it", async () => {
-    startWelcomeManualsServer({ manuals: [aManual({ property_id: "pr1", sections: [aSection()], share_token: "t", share_pin: "1234" })] });
+    startWelcomeManualsServer({ manuals: [aManual({ property_id: "pr1", sections: [aSection()], share_token: "t", share_pin: "123456" })] });
     await renderScreen(<WelcomeManualDetailScreen id="m1" />);
     await screen.findByText("Beach House guide");
     await screen.findByText("Oak Street");

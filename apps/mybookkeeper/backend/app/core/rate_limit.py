@@ -112,14 +112,17 @@ lease_placeholder_suggest_limiter = RateLimiter(max_attempts=30, window_seconds=
 # Re-reading a stored document is a paid model request that the upload cap
 # never sees, since the file is already stored.
 document_re_extract_limiter = RateLimiter(max_attempts=60, window_seconds=3600)
-# Wrong guest welcome-manual PINs, per client network and its IPv6 /48. The
-# per-manual lockout stops guessing one guide; this stops one client sweeping
-# many guides. Only wrong PINs are recorded, so a guest reopening their guide is
-# never slowed.
-# Accepted: the budget is checked before the PIN is and charged after a wrong
-# one, so a concurrent burst can pass it by a few guesses. Each guide's own
-# lockout (row-locked, 5 wrong PINs) still bounds every guide, and share tokens
-# are 192-bit, so the extra guesses can't be aimed at an unknown guide.
+# Wrong guest welcome-manual PINs, per client network and its IPv6 /48: the
+# middle of three limits (see welcome_manual_share_service). The lockout per
+# (guide, client network) stops one client guessing one guide; this stops it
+# sweeping many guides; each guide's freeze caps the wrong PINs every network
+# together can make against its PIN, so holding many networks doesn't buy an
+# unbounded number of guesses. Only wrong PINs are recorded, so a guest
+# reopening their guide is never slowed.
+# The budget is checked before the PIN is and charged after a wrong one, so a
+# concurrent burst can pass it by a few guesses; the two per-guide limits are
+# row-locked and exact, and share tokens are 192-bit, so the extra guesses
+# can't be aimed at an unknown guide.
 welcome_manual_unlock_limiter = ClientNetworkLimiter(max_attempts=20, window_seconds=900)
 # Wrong X-Admin-Api-Key attempts on /admin/db/*, per client network. Only failures
 # are recorded, so the operator's tooling is never slowed by correct requests.

@@ -14,34 +14,47 @@ Security notes:
   * Guest-submitted PINs are verified with ``hmac.compare_digest``
     (constant-time) so a timing side-channel can't narrow down correct
     digits one at a time.
-  * Brute-force lockout is PER-MANUAL (keyed on the share token, persisted
-    on the row as ``failed_unlock_count`` / ``unlock_locked_until``), NOT
-    per-client-IP. Caddy overwrites ``X-Forwarded-For`` with the real client
-    IP (``{client_ip}``), so the header can't be spoofed, but a per-IP key
-    would still give an attacker with many addresses (a botnet, an IPv6
-    range) a fresh attempt budget per address, enough to exhaust the
-    10,000-value PIN space. The DB counter is one budget for all and survives
-    worker restarts / multi-worker deployments (an in-memory limiter does
-    neither). The counter is incremented ONLY on a wrong PIN and reset on
-    any success — mirroring the platform account-lockout primitive
-    (``users.failed_login_count`` is bumped only on a real password
-    failure) — so a guest legitimately reopening the guide (v1 re-prompts on
-    every refresh) can never self-lock with the correct code. While locked,
-    even a correct PIN is rejected with 429, so there is no oracle.
+  * Guessing is bounded in three layers, all counting wrong PINs only, so a
+    guest reopening the guide with the right code (v1 re-prompts on every
+    refresh) is never slowed:
+      1. Per (manual, client network), persisted in
+         ``welcome_manual_unlock_attempts``: ``SHARE_UNLOCK_MAX_ATTEMPTS``
+         misses lock that network out of that manual for the window. This is
+         what a guest who mistypes meets, and it locks out only them — keying
+         on the manual alone let anyone holding the link (a former guest) keep
+         every real guest out. The network is ``client_network_key`` (the IPv4
+         address or IPv6 /64), from the ``X-Forwarded-For`` Caddy overwrites,
+         so it can't be spoofed and rotating inside a /64 gains nothing.
+      2. Per client network across manuals: ``welcome_manual_unlock_limiter``
+         (which also charges the IPv6 /48) stops one client sweeping guides.
+      3. Per manual, across every network, for the life of the PIN:
+         ``welcome_manuals.failed_unlock_count``. Layers 1 and 2 give each
+         network its own budget, so someone with many networks (IPv6 /48s,
+         residential proxies, a botnet) could otherwise guess without end.
+         Once ``freeze_after`` misses add up (100 for a six-digit PIN, 25 for
+         a four-digit one set before PINs grew), the share is frozen
+         (``share_frozen_at``) and refuses every unlock, the right PIN too,
+         until the host makes a new PIN or link; the host is emailed once. A
+         guest who gets in takes their network's misses back off the count, so
+         only failed guessing adds up, and a success never resets it.
+    Every refusal (frozen, network locked out) is decided before the PIN is
+    compared, so it says nothing about whether the PIN was right. The counts
+    live in the database, so they hold across workers and restarts.
   * The PIN itself is never logged.
 """
 from __future__ import annotations
 
 import hmac
+import logging
 import secrets
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from fastapi import HTTPException
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from platform_shared.core.auth_messages import RATE_LIMIT_GENERIC_DETAIL
 
-from app.core.datetime_utils import as_utc
 from app.core.welcome_manual_constants import (
     SHARE_PIN_LENGTH,
     SHARE_TOKEN_BYTES,
@@ -50,12 +63,14 @@ from app.core.welcome_manual_constants import (
 )
 from app.db.session import AsyncSessionLocal, unit_of_work
 from app.models.welcome_manuals.welcome_manual import WelcomeManual
+from app.models.welcome_manuals.welcome_manual_unlock_attempt import WelcomeManualUnlockAttempt
 from app.repositories import (
     welcome_manual_place_repo,
     welcome_manual_repo,
     welcome_manual_section_field_repo,
     welcome_manual_section_image_repo,
     welcome_manual_section_repo,
+    welcome_manual_unlock_attempt_repo,
 )
 from app.schemas.welcome_manuals.public_welcome_manual_place_response import (
     PublicWelcomeManualPlaceResponse,
@@ -81,9 +96,19 @@ from app.schemas.welcome_manuals.welcome_manual_share_response import (
 from app.services.welcome_manuals.section_image_response_builder import (
     attach_presigned_urls,
 )
+from app.services.welcome_manuals.welcome_manual_frozen_email import (
+    send_share_frozen_email,
+)
 from app.services.welcome_manuals.welcome_manual_section_service import (
     ManualNotFoundError,  # noqa: F401 — re-exported for the route
 )
+from app.services.welcome_manuals.welcome_manual_unlock_policy import (
+    failures_in_force,
+    freeze_after,
+    is_network_locked,
+)
+
+logger = logging.getLogger(__name__)
 
 
 class ShareNotEnabledError(LookupError):
@@ -92,6 +117,10 @@ class ShareNotEnabledError(LookupError):
 
 class IncorrectPinError(Exception):
     """The submitted PIN did not match (-> HTTP 401)."""
+
+
+class ShareFrozenError(Exception):
+    """Guessing froze the share; only a new PIN or link from the host revives it."""
 
 
 def _generate_pin() -> str:
@@ -120,7 +149,9 @@ async def enable_share(
     Raises ManualNotFoundError: scope failure.
     """
     async with unit_of_work() as db:
-        manual = await welcome_manual_repo.get_by_id(db, manual_id, organization_id)
+        # Row-locked, like every write to the share, so it can't interleave
+        # with a guest's unlock and leave a count behind for the new PIN.
+        manual = await welcome_manual_repo.get_by_id(db, manual_id, organization_id, for_update=True)
         if manual is None:
             raise ManualNotFoundError(f"Welcome manual {manual_id} not found")
 
@@ -132,6 +163,7 @@ async def enable_share(
         manual = await welcome_manual_repo.set_share(
             db, manual_id, organization_id, share_token=token, share_pin=pin,
         )
+        await welcome_manual_unlock_attempt_repo.delete_for_manual(db, manual_id)
         return _share_response(manual)
 
 
@@ -144,14 +176,16 @@ async def rotate_pin(
     """Rotate a shared manual's PIN.
 
     Uses ``pin`` if supplied (already digit/length-validated by the
-    schema); otherwise generates a fresh random PIN.
+    schema); otherwise generates a fresh random PIN. Every network's lockout
+    and the manual's guess count start afresh, which also lifts a freeze, so a
+    host can let a locked-out guest in with a new code.
 
     Raises:
         ManualNotFoundError: scope failure.
         ShareNotEnabledError: the manual is not currently shared.
     """
     async with unit_of_work() as db:
-        manual = await welcome_manual_repo.get_by_id(db, manual_id, organization_id)
+        manual = await welcome_manual_repo.get_by_id(db, manual_id, organization_id, for_update=True)
         if manual is None:
             raise ManualNotFoundError(f"Welcome manual {manual_id} not found")
         if manual.share_token is None:
@@ -161,6 +195,7 @@ async def rotate_pin(
         manual = await welcome_manual_repo.rotate_pin(
             db, manual_id, organization_id, share_pin=new_pin,
         )
+        await welcome_manual_unlock_attempt_repo.delete_for_manual(db, manual_id)
         return _share_response(manual)
 
 
@@ -169,25 +204,28 @@ async def revoke_share(
     user_id: uuid.UUID,  # noqa: ARG001 — accepted for audit context
     manual_id: uuid.UUID,
 ) -> None:
-    """Revoke the share link — clears both the token and PIN.
+    """Revoke the share link — clears the token and PIN, and with them every
+    guess count and a freeze.
 
     Raises ManualNotFoundError: scope failure.
     """
     async with unit_of_work() as db:
-        manual = await welcome_manual_repo.get_by_id(db, manual_id, organization_id)
+        manual = await welcome_manual_repo.get_by_id(db, manual_id, organization_id, for_update=True)
         if manual is None:
             raise ManualNotFoundError(f"Welcome manual {manual_id} not found")
         await welcome_manual_repo.clear_share(db, manual_id, organization_id)
+        await welcome_manual_unlock_attempt_repo.delete_for_manual(db, manual_id)
 
 
 async def get_public_gate(token: str) -> bool:
-    """True iff an active (non-revoked, non-deleted) share link exists for
-    ``token``. Reveals nothing about the manual beyond existence — callers
-    must not leak the title or any content before the PIN is verified.
+    """True iff an active (non-revoked, non-deleted, not frozen) share link
+    exists for ``token``. Reveals nothing about the manual beyond existence —
+    callers must not leak the title or any content before the PIN is verified.
+    A frozen share reads as inactive: the guest needs a new link from the host.
     """
     async with AsyncSessionLocal() as db:
         manual = await welcome_manual_repo.get_by_share_token(db, token)
-    return manual is not None and manual.share_pin is not None
+    return manual is not None and manual.share_pin is not None and manual.share_frozen_at is None
 
 
 async def _public_response(token: str) -> PublicWelcomeManualResponse:
@@ -254,59 +292,116 @@ async def _public_response(token: str) -> PublicWelcomeManualResponse:
 async def unlock_public(
     token: str,
     pin: str,
+    client_network: str,
 ) -> PublicWelcomeManualResponse:
     """Verify a guest-submitted PIN and, on success, return the guest-safe
     manual projection.
 
-    Brute-force lockout is per-manual (see the module docstring): the manual
-    is locked once ``SHARE_UNLOCK_MAX_ATTEMPTS`` wrong PINs accumulate, and
-    the counter resets on any success. Ordering mirrors the account-lockout
-    dependency — the lock is checked BEFORE the PIN comparison, so a correct
-    PIN submitted during an active lockout is still rejected with 429 (no
-    oracle), and the failure counter is only ever bumped on a real mismatch.
+    ``client_network`` is the caller's ``client_network_key`` (IPv4 address or
+    IPv6 /64). See the module docstring for the layers. Each refusal is
+    decided before the PIN is compared, so a correct PIN is refused like a
+    wrong one (no oracle), and only a real mismatch is counted. A wrong PIN
+    counts against both the network and the manual in one transaction; the
+    miss that freezes the share is still answered as a wrong PIN, and the host
+    is emailed after it commits.
+
+    A frozen manual or locked-out network is refused from a plain read first,
+    so a guesser can't keep queueing on the manual's row lock; the same checks
+    are made again under the lock, which is what makes them exact.
 
     Raises:
         ManualNotFoundError: unknown token, or the manual's share was
             revoked (indistinguishable from unknown -> HTTP 404).
+        ShareFrozenError: guessing froze the share.
         IncorrectPinError: the PIN did not match (-> HTTP 401).
-        fastapi.HTTPException(429): the manual is currently locked out.
+        fastapi.HTTPException(429): ``client_network`` is currently locked out of the manual.
 
     Never logs the submitted or stored PIN.
     """
     async with unit_of_work() as db:
-        # Row-lock for the whole verify path: concurrent guesses serialize, so
-        # the lockout check and the failure increment can't both read the same
-        # stale count and let extra guesses through.
-        manual = await welcome_manual_repo.get_by_share_token(db, token, for_update=True)
-        if manual is None or manual.share_pin is None:
-            raise ManualNotFoundError("Share token not found")
-
         now = datetime.now(timezone.utc)
-        if manual.unlock_locked_until is not None and as_utc(manual.unlock_locked_until) > now:
-            # Locked — reject before comparing, so a correct guess during the
-            # lockout window is indistinguishable from a wrong one.
-            raise HTTPException(status_code=429, detail=RATE_LIMIT_GENERIC_DETAIL)
+        manual = await welcome_manual_repo.get_by_share_token(db, token)
+        await _refuse_if_blocked(db, manual, client_network, now)
 
+        # Row-lock the manual for the verify path: every guess on this manual
+        # serializes here, so the manual's count and the network's attempt row
+        # are read, created and bumped by one transaction at a time. Two
+        # concurrent guesses can't both read the same stale count (or both
+        # insert the visitor's first row) and let extra guesses through.
+        manual = await welcome_manual_repo.get_by_share_token(db, token, for_update=True)
+        attempt = await _refuse_if_blocked(db, manual, client_network, now)
+        assert manual is not None and manual.share_pin is not None
+
+        froze = False
         unlocked = hmac.compare_digest(pin, manual.share_pin)
         if unlocked:
-            # Correct PIN — clear any accumulated failures so repeat visits
-            # with the right code can never trip the lockout.
-            await welcome_manual_repo.reset_unlock_state(db, manual)
+            # Correct PIN — this guest's misses were not guessing: take them
+            # back off the manual's count, then forget them, so repeat visits
+            # with the right code can never trip a lockout.
+            await welcome_manual_repo.forgive_failed_unlocks(
+                db, manual, failures_in_force(attempt, now),
+            )
+            await welcome_manual_unlock_attempt_repo.reset_unlock_state(db, attempt)
         else:
             # Wrong PIN — record the failure and let the transaction COMMIT
-            # the increment. Raising here would let ``unit_of_work`` roll back
-            # on the exception, discarding the increment and defeating the
-            # lockout. The raise happens below, after the write is committed.
-            await welcome_manual_repo.record_failed_unlock(
+            # it. Raising here would let ``unit_of_work`` roll back on the
+            # exception, discarding the count and defeating the limits. The
+            # raise happens below, after the write is committed.
+            await welcome_manual_unlock_attempt_repo.record_failed_unlock(
                 db,
-                manual,
+                manual.id,
+                client_network,
+                attempt,
+                prior_failures=failures_in_force(attempt, now),
                 max_attempts=SHARE_UNLOCK_MAX_ATTEMPTS,
                 lockout_window_seconds=SHARE_UNLOCK_LOCKOUT_WINDOW_SECONDS,
                 now=now,
             )
+            froze = await welcome_manual_repo.record_failed_unlock(
+                db, manual, freeze_after=freeze_after(manual.share_pin), now=now,
+            )
+        manual_id, owner_id, title = manual.id, manual.user_id, manual.title
 
+    if froze:
+        await _tell_host_share_froze(manual_id, owner_id, title)
     if not unlocked:
         raise IncorrectPinError("Incorrect PIN")
     # Built after the commit, so the manual's row lock isn't held while the
     # images are checked in storage.
     return await _public_response(token)
+
+
+async def _refuse_if_blocked(
+    db: AsyncSession,
+    manual: WelcomeManual | None,
+    client_network: str,
+    now: datetime,
+) -> WelcomeManualUnlockAttempt | None:
+    """Raise if this unlock must be refused before the PIN is looked at;
+    otherwise return the network's attempt row (``None`` if it has none)."""
+    if manual is None or manual.share_pin is None:
+        raise ManualNotFoundError("Share token not found")
+    if manual.share_frozen_at is not None:
+        raise ShareFrozenError("Share frozen")
+    attempt = await welcome_manual_unlock_attempt_repo.get(db, manual.id, client_network)
+    if is_network_locked(attempt, now):
+        raise HTTPException(status_code=429, detail=RATE_LIMIT_GENERIC_DETAIL)
+    return attempt
+
+
+async def _tell_host_share_froze(manual_id: uuid.UUID, owner_id: uuid.UUID, title: str) -> None:
+    """Log the freeze and email the host. Never raises: the guest's answer
+    (a wrong PIN) and the committed freeze stand whatever the mail does."""
+    logger.warning("Welcome manual %s share frozen after repeated wrong PINs", manual_id)
+    try:
+        await send_share_frozen_email(manual_id=manual_id, user_id=owner_id, title=title)
+    except Exception:  # noqa: BLE001 — a mail failure must not change the response
+        logger.exception("Emailing the owner of welcome manual %s about the freeze failed", manual_id)
+
+
+async def sweep_stale_unlock_attempts() -> int:
+    """Delete attempt rows with no lockout running and no miss inside the
+    lockout window; they no longer count for anything. Returns how many."""
+    older_than = datetime.now(timezone.utc) - timedelta(seconds=SHARE_UNLOCK_LOCKOUT_WINDOW_SECONDS)
+    async with unit_of_work() as db:
+        return await welcome_manual_unlock_attempt_repo.delete_stale(db, older_than)

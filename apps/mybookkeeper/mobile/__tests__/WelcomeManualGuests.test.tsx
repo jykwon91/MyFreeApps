@@ -54,7 +54,7 @@ afterEach(() => {
 });
 
 const button = (name: string) => screen.getByRole("button", { name });
-const shared = () => aManual({ share_token: "tok123", share_pin: "1234" });
+const shared = () => aManual({ share_token: "tok123", share_pin: "123456" });
 
 describe("sharing a manual", () => {
   const open = () => renderScreen(<WelcomeManualShareScreen manualId="m1" />);
@@ -66,9 +66,9 @@ describe("sharing a manual", () => {
     await fireEvent.press(button(SHARE.enable));
     await screen.findByText(/\/guide\/tok123$/);
     expect(writesTo(server)).toEqual([{ method: "post", url: "/welcome-manuals/m1/share", body: {} }]);
-    expect(screen.queryByText("1234")).toBeNull();
+    expect(screen.queryByText("123456")).toBeNull();
     await fireEvent.press(button("Show the full access code"));
-    expect(screen.getByText("1234")).toBeTruthy();
+    expect(screen.getByText("123456")).toBeTruthy();
   });
 
   it("lists the not-shared title as a heading, with the enable button still reachable", async () => {
@@ -86,7 +86,7 @@ describe("sharing a manual", () => {
     expect(Clipboard.setStringAsync).toHaveBeenCalledWith(expect.stringMatching(/\/guide\/tok123$/));
     await fireEvent.press(button(SHARE.copyCode));
     await screen.findByText(SHARE.copiedCode);
-    expect(Clipboard.setStringAsync).toHaveBeenLastCalledWith("1234");
+    expect(Clipboard.setStringAsync).toHaveBeenLastCalledWith("123456");
   });
 
   it("says when the phone wouldn't take the copy", async () => {
@@ -101,7 +101,7 @@ describe("sharing a manual", () => {
     startWelcomeManualsServer({ manuals: [shared()] });
     await open();
     await fireEvent.press(await screen.findByRole("button", { name: SHARE.send }));
-    expect(shareSpy).toHaveBeenCalledWith({ message: expect.stringContaining("Access code: 1234") });
+    expect(shareSpy).toHaveBeenCalledWith({ message: expect.stringContaining("Access code: 123456") });
   });
 
   it("says when the share sheet won't open", async () => {

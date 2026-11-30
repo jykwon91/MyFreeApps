@@ -13,7 +13,7 @@ import WelcomeManualShareCard from "@/app/features/welcome-manuals/WelcomeManual
 
 const enableShareMock = vi.fn(() => ({ unwrap: () => Promise.resolve({}) }));
 const updateShareMock = vi.fn(() => ({
-  unwrap: () => Promise.resolve({ share_token: "tok", share_path: "/guide/tok", share_pin: "5678" }),
+  unwrap: () => Promise.resolve({ share_token: "tok", share_path: "/guide/tok", share_pin: "567890" }),
 }));
 const revokeShareMock = vi.fn(() => ({ unwrap: () => Promise.resolve(undefined) }));
 
