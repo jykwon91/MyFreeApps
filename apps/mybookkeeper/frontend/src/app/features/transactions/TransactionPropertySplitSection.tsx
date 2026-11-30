@@ -6,13 +6,13 @@ import type { Property } from "@mybookkeeper/api-client/types/property/property"
 import type { Transaction } from "@mybookkeeper/api-client/types/transaction/transaction";
 import type { TransactionPropertySplit } from "@mybookkeeper/api-client/types/transaction/TransactionPropertySplit";
 import type { TransactionPropertySplitRequest } from "@mybookkeeper/api-client/types/transaction/TransactionPropertySplitRequest";
+import { SPLIT_SECTION_MODE } from "@mybookkeeper/api-client/constants/splitSectionModes";
 import { canSplit } from "@mybookkeeper/api-client/utils/propertySplit";
+import { splitSectionMode } from "@mybookkeeper/api-client/utils/splitSectionMode";
 import { useCanWrite } from "@/shared/hooks/useOrgRole";
 import PropertySplitEditor from "./PropertySplitEditor";
 import PropertySplitSummary from "./PropertySplitSummary";
 import { usePropertySplitActions } from "./usePropertySplitActions";
-import { splitSectionMode } from "./splitSectionMode";
-import { SPLIT_SECTION_MODE } from "@/shared/lib/split-section-modes";
 
 export interface TransactionPropertySplitSectionProps {
   transaction: Transaction;

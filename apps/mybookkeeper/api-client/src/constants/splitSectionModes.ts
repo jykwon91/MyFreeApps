@@ -1,4 +1,4 @@
-import type { SplitSectionMode } from "@/shared/types/transaction/split-section-mode";
+import type { SplitSectionMode } from "../types/transaction/SplitSectionMode";
 
 /** The property split section's modes by name, so a component switches on constants rather than bare strings. */
 export const SPLIT_SECTION_MODE = {
