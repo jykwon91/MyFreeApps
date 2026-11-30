@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Remove a worktree made by worktree-new.sh: unlink its node_modules links (the
-# link only, never the main checkout's folder), then remove the worktree and,
+# link only, never the main checkout's folder; the root node_modules is a folder
+# of links, removed link by link), then remove the worktree and,
 # when it's merged into origin/main or its PR is merged, the local branch.
 #
 #   scripts/agent/worktree-remove.sh <name or path>
@@ -11,6 +12,8 @@ main="$(git rev-parse --path-format=absolute --git-common-dir)/.."
 main="$(cd "$main" && pwd)"
 if [ -d "$arg" ]; then dest="$(cd "$arg" && pwd)"; else dest="$(dirname "$main")/$(basename "$main")-worktrees/$arg"; fi
 [ -d "$dest" ] || { echo "no worktree at $dest" >&2; exit 1; }
+[ "$dest" != "$main" ] || { echo "$dest is the main checkout, not a worktree" >&2; exit 1; }
+git -C "$main" worktree list --porcelain | grep -qxF "worktree $dest" || { echo "$dest isn't one of this repo's worktrees" >&2; exit 1; }
 branch="$(git -C "$dest" branch --show-current)"
 
 unlink_nm() {
@@ -22,9 +25,33 @@ unlink_nm() {
   fi
 }
 
+is_link() {
+  [ -L "$1" ] || { [ -n "${WINDIR:-}" ] && [ -d "$1" ] && fsutil reparsepoint query "$(cygpath -w "$1")" >/dev/null 2>&1; }
+}
+
+# The root node_modules worktree-new.sh builds: links, scope folders of links, and on Windows a copied
+# lockfile. Every entry goes through unlink_nm, which refuses a real folder (unlink on a directory, rmdir
+# on a non-empty one), so anything unexpected stops the removal instead of being emptied.
+unlink_folder() {
+  local entry
+  for entry in "$1"/* "$1"/.[!.]*; do
+    [ -e "$entry" ] || [ -L "$entry" ] || continue
+    if [ "$2" = root ] && [[ "${entry##*/}" == @* ]] && [ -d "$entry" ] && ! is_link "$entry"; then
+      unlink_folder "$entry" scope
+    elif [ "${entry##*/}" = .package-lock.json ] && [ -f "$entry" ] && ! [ -L "$entry" ]; then
+      rm "$entry"
+    else
+      unlink_nm "$entry"
+    fi
+  done
+  rmdir "$1"
+}
+
 for nm in "$dest"/node_modules "$dest"/packages/*/node_modules "$dest"/apps/*/*/node_modules; do
-  if [ -L "$nm" ] || { [ -n "${WINDIR:-}" ] && [ -d "$nm" ] && fsutil reparsepoint query "$(cygpath -w "$nm")" >/dev/null 2>&1; }; then
+  if is_link "$nm"; then
     unlink_nm "$nm"
+  elif [ "$nm" = "$dest/node_modules" ] && [ -d "$nm" ]; then
+    unlink_folder "$nm" root
   fi
 done
 

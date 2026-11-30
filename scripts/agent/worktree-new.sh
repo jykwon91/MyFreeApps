@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Create a worktree for one PR, branched from fresh origin/main, with the main
-# checkout's node_modules linked in so vitest/tsc run without an `npm ci`.
+# checkout's node_modules linked in so vitest/tsc run without an `npm ci`. The
+# workspace packages link to the worktree's own copies, so tests run its code.
 #
 #   scripts/agent/worktree-new.sh <name> [branch]     (branch defaults to feature/<name>)
 #
@@ -14,12 +15,32 @@ main="$(git rev-parse --path-format=absolute --git-common-dir)/.."
 main="$(cd "$main" && pwd)"
 dest="$(dirname "$main")/$(basename "$main")-worktrees/$name"
 
+# The npm workspace packages (@platform/*, each app's api-client, ...) as "name<TAB>dir" lines, read
+# before the worktree exists so a missing or unreadable lockfile stops here with nothing to clean up.
+main_nm="$main/node_modules"
+workspaces=""
+if [ -d "$main_nm" ]; then
+  workspaces="$(MSYS2_ARG_CONV_EXCL="*" node -e '
+    const packages = require(process.argv[1]).packages;
+    for (const [key, entry] of Object.entries(packages)) {
+      if (!entry.link || !/^node_modules\/(@[^/]+\/)?[^/]+$/.test(key)) continue;
+      if (entry.resolved.split("/").includes("..")) throw new Error(`${key} links outside the repo: ${entry.resolved}`);
+      console.log(key.slice("node_modules/".length) + "\t" + entry.resolved);
+    }' "$main_nm/.package-lock.json")"
+fi
+NL=$'\n'
+names="$NL$(printf '%s\n' "$workspaces" | cut -f1)$NL"
+is_workspace() { case "$names" in *"$NL$1$NL"*) return 0 ;; *) return 1 ;; esac; }
+has_workspace_in() { case "$names" in *"$NL$1/"*) return 0 ;; *) return 1 ;; esac; }
+
 git -C "$main" fetch -q origin main
 git -C "$main" worktree add -q -b "$branch" "$dest" origin/main
 [ "$(git -C "$dest" branch --show-current)" = "$branch" ] || { echo "worktree is not on $branch" >&2; exit 1; }
 
 link() {
-  if [ -n "${WINDIR:-}" ]; then
+  if [ -n "${WINDIR:-}" ] && [ -f "$1" ]; then
+    cp "$1" "$2"
+  elif [ -n "${WINDIR:-}" ]; then
     # Without the exclusion MSYS rewrites /J into a path.
     MSYS2_ARG_CONV_EXCL="*" cmd /c mklink /J "$(cygpath -w "$2")" "$(cygpath -w "$1")" >/dev/null
   else
@@ -27,8 +48,37 @@ link() {
   fi
 }
 
-# Every node_modules in the main checkout that sits next to a package.json.
-for nm in "$main"/node_modules "$main"/packages/*/node_modules "$main"/apps/*/*/node_modules; do
+# The root node_modules is a folder of its own: each entry links to the main checkout's, except the
+# workspace packages, which link to this worktree's copies. Linked whole, they would resolve to the
+# main checkout's packages, and tests would run its code. A scope holding a workspace package is a
+# folder too; any other scope is one link.
+if [ -d "$main_nm" ]; then
+  mkdir "$dest/node_modules"
+  for entry in "$main_nm"/* "$main_nm"/.[!.]*; do
+    [ -e "$entry" ] || continue
+    pkg="${entry##*/}"
+    if [[ "$pkg" == @* ]] && has_workspace_in "$pkg"; then
+      mkdir "$dest/node_modules/$pkg"
+      for member in "$entry"/* "$entry"/.[!.]*; do
+        [ -e "$member" ] || continue
+        is_workspace "$pkg/${member##*/}" || link "$member" "$dest/node_modules/$pkg/${member##*/}"
+      done
+    elif ! is_workspace "$pkg"; then
+      link "$entry" "$dest/node_modules/$pkg"
+    fi
+  done
+  while IFS=$'\t' read -r pkg dir; do
+    [ -n "$pkg" ] || continue
+    if [ -d "$dest/$dir" ]; then
+      link "$dest/$dir" "$dest/node_modules/$pkg"
+    else
+      echo "warning: workspace $pkg ($dir) isn't on this branch; not linked" >&2
+    fi
+  done <<< "$workspaces"
+fi
+
+# Every other node_modules in the main checkout that sits next to a package.json.
+for nm in "$main"/packages/*/node_modules "$main"/apps/*/*/node_modules; do
   [ -d "$nm" ] || continue
   rel="${nm#"$main"/}"
   target="$dest/$rel"
