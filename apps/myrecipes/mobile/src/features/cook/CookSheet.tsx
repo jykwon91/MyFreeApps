@@ -19,7 +19,8 @@ export default function CookSheet({
 
   return (
     <SheetModal isOpen onRequestClose={onClose} testID={testID}>
-      <SafeAreaView style={{ flex: 1 }}>
+      {/* SheetModal clears the top edge; this clears the navigation bar. */}
+      <SafeAreaView edges={["bottom"]} style={{ flex: 1 }}>
         <View
           style={{
             flexDirection: "row",

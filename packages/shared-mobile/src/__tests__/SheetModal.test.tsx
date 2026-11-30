@@ -108,24 +108,25 @@ describe("SheetModal", () => {
 });
 
 describe("SheetModal's top edge", () => {
+  const STATUS_BAR_HEIGHT = 24;
   const os = Platform.OS;
+  const defaultInsets = jest.mocked(useSafeAreaInsets).getMockImplementation();
   beforeEach(() => {
-    jest.mocked(useSafeAreaInsets).mockReturnValue({ top: 24, bottom: 0, left: 0, right: 0 });
+    jest.mocked(useSafeAreaInsets).mockReturnValue({ top: STATUS_BAR_HEIGHT, bottom: 0, left: 0, right: 0 });
   });
   afterEach(() => {
     Platform.OS = os;
+    jest.mocked(useSafeAreaInsets).mockReset();
+    if (defaultInsets) jest.mocked(useSafeAreaInsets).mockImplementation(defaultInsets);
   });
 
-  it("starts below the status bar on Android, where the sheet fills the screen", async () => {
-    Platform.OS = "android";
+  it.each([
+    ["starts below the status bar on Android, where the sheet fills the screen", "android", STATUS_BAR_HEIGHT],
+    ["adds nothing on iOS, whose page sheet already starts below it", "ios", 0],
+  ] as const)("%s", async (_case, platform, paddingTop) => {
+    Platform.OS = platform;
     await render(<SheetModal isOpen onRequestClose={jest.fn()}><Text>Inside</Text></SheetModal>);
-    expect(screen.getByTestId(SHEET_MODAL_ROOT_TEST_ID)).toHaveStyle({ paddingTop: 24 });
-  });
-
-  it("adds nothing on iOS, whose page sheet already starts below it", async () => {
-    Platform.OS = "ios";
-    await render(<SheetModal isOpen onRequestClose={jest.fn()}><Text>Inside</Text></SheetModal>);
-    expect(screen.getByTestId(SHEET_MODAL_ROOT_TEST_ID)).toHaveStyle({ paddingTop: 0 });
+    expect(screen.getByTestId(SHEET_MODAL_ROOT_TEST_ID)).toHaveStyle({ paddingTop });
   });
 });
 
