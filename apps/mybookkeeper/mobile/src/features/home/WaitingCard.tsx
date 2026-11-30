@@ -2,24 +2,16 @@ import { useGetAttributionReviewQueueQuery } from "@mybookkeeper/api-client/stor
 import { useGetIntegrationsQuery } from "@mybookkeeper/api-client/store/integrationsApi";
 import { useGetPendingReceiptsQuery } from "@mybookkeeper/api-client/store/rentReceiptsApi";
 import { useGetDuplicatesQuery, useGetTransactionReviewCountQuery } from "@mybookkeeper/api-client/store/transactionsApi";
-import { LoadingRegion, SectionError, Skeleton, useTheme } from "@platform/mobile";
-import { router } from "expo-router";
-import { Text, View } from "react-native";
-import { DUPLICATES_LINK } from "../../constants/duplicates";
-import { DOCUMENTS_NEEDING_A_LOOK_LINK, GMAIL_REAUTH_WAITING, HOME_PAYMENT_REVIEW_ARGS, HOME_RECEIPTS_ARGS, HOME_SECTION_RETRY, INTEGRATIONS_LINK, PAYMENT_REVIEW_LINK, RECEIPTS_LINK } from "../../constants/home";
-import { NO_FILTERS, TRANSACTION_VIEW } from "../../constants/transactionFilters";
-import { duplicateCountLine } from "../duplicates/duplicateDisplay";
+import { HOME_PAYMENT_REVIEW_ARGS, HOME_RECEIPTS_ARGS } from "../../constants/home";
 import { gmailConnection, gmailIntegration } from "../integrations/gmailConnection";
 import { useDocumentSummaryWithPolling } from "../documents/useDocumentSummaryWithPolling";
-import { transactionsLink } from "../transactions/transactionFilters";
 import { useCanWrite } from "../workspace/useCanWrite";
 import HomeCard from "./HomeCard";
-import { documentsWaiting, paymentsWaiting, receiptsWaiting, transactionsWaiting, waitingFailedMessage } from "./homeDisplay";
-import HomeLinkRow from "./HomeLinkRow";
+import { waitingFailedMessage } from "./homeDisplay";
 import { useRegisterHomeRefetch } from "./useRegisterHomeRefetch";
+import WaitingBody from "./WaitingBody";
 
 export default function WaitingCard() {
-  const { colors, spacing, fontSize } = useTheme();
   const reviewCount = useGetTransactionReviewCountQuery();
   const documents = useDocumentSummaryWithPolling();
   // Only worth a row when there are some: failing to find out is no reason to hold up the rest.
@@ -58,36 +50,27 @@ export default function WaitingCard() {
   }
   useRegisterHomeRefetch(retry);
 
+  const hasNothingWaiting = transactionCount === 0 && documentCount === 0 && receiptCount === 0 && paymentCount === 0 && duplicateCount === 0 && !needsReauth;
+  const isLoading =
+    (reviewCount.isLoading && documents.isLoading) ||
+    (canWrite && receipts.isLoading && !transactionCount && !documentCount) ||
+    (canWrite && payments.isLoading && !transactionCount && !documentCount && !receiptCount) ||
+    (duplicates.isLoading && !transactionCount && !documentCount && !receiptCount && !paymentCount);
+
   return (
     <HomeCard title="Waiting for you">
-      {(reviewCount.isLoading && documents.isLoading) ||
-      (canWrite && receipts.isLoading && !transactionCount && !documentCount) ||
-      (canWrite && payments.isLoading && !transactionCount && !documentCount && !receiptCount) ||
-      (duplicates.isLoading && !transactionCount && !documentCount && !receiptCount && !paymentCount) ? (
-        <LoadingRegion label="Loading what's waiting for you" style={{ gap: spacing.sm }}>
-          <Skeleton height={20} width="60%" />
-          <Skeleton height={20} width="50%" />
-        </LoadingRegion>
-      ) : transactionCount === 0 && documentCount === 0 && receiptCount === 0 && paymentCount === 0 && duplicateCount === 0 && !needsReauth ? (
-        <Text style={{ fontSize: fontSize.md, color: colors.mutedForeground }}>You're all caught up.</Text>
-      ) : (
-        <View style={{ gap: spacing.sm }}>
-          {transactionCount ? (
-            <HomeLinkRow
-              label={transactionsWaiting(transactionCount)}
-              onPress={() => router.navigate(transactionsLink({ ...NO_FILTERS, view: TRANSACTION_VIEW.REVIEW }))}
-            />
-          ) : null}
-          {documentCount ? (
-            <HomeLinkRow label={documentsWaiting(documentCount)} onPress={() => router.navigate(DOCUMENTS_NEEDING_A_LOOK_LINK)} />
-          ) : null}
-          {receiptCount ? <HomeLinkRow label={receiptsWaiting(receiptCount)} onPress={() => router.navigate(RECEIPTS_LINK)} /> : null}
-          {paymentCount ? <HomeLinkRow label={paymentsWaiting(paymentCount)} onPress={() => router.navigate(PAYMENT_REVIEW_LINK)} /> : null}
-          {duplicateCount ? <HomeLinkRow label={duplicateCountLine(duplicateCount)} onPress={() => router.navigate(DUPLICATES_LINK)} /> : null}
-          {needsReauth ? <HomeLinkRow label={GMAIL_REAUTH_WAITING} onPress={() => router.navigate(INTEGRATIONS_LINK)} /> : null}
-          {failedMessage ? <SectionError message={failedMessage} onRetry={retry} retryLabel={HOME_SECTION_RETRY} /> : null}
-        </View>
-      )}
+      <WaitingBody
+        documentCount={documentCount}
+        duplicateCount={duplicateCount}
+        failedMessage={failedMessage}
+        isCaughtUp={hasNothingWaiting}
+        isLoading={isLoading}
+        needsReauth={needsReauth}
+        onRetry={retry}
+        paymentCount={paymentCount}
+        receiptCount={receiptCount}
+        transactionCount={transactionCount}
+      />
     </HomeCard>
   );
 }
