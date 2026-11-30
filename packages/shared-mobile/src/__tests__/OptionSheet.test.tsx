@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { FlatList, Platform, StyleSheet, Text } from "react-native";
 import OptionSheet from "../components/OptionSheet";
+import { OPTION_SHEET_LIST_TEST_ID } from "../constants/optionSheet";
 import { MIN_TOUCH_TARGET } from "../theme/touchTarget";
 
 const mockModal: { onDismiss?: () => void } = {};
@@ -95,6 +96,12 @@ describe("OptionSheet", () => {
     );
     expect(screen.getByText("Still loading")).toBeTruthy();
     expect(screen.queryByText("Nothing here.")).toBeNull();
+  });
+
+  it("shows an empty list with no text when it's given none", async () => {
+    await render(<OptionSheet isOpen onClose={jest.fn()} onSelect={jest.fn()} options={[]} title="Property" value={null} />);
+    expect(screen.getByTestId(OPTION_SHEET_LIST_TEST_ID)).toBeTruthy();
+    expect(screen.queryByRole("radio")).toBeNull();
   });
 
   it("says the options couldn't load, with a retry, instead of an empty list", async () => {
