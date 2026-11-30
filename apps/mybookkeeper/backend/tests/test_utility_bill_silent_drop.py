@@ -28,12 +28,12 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.mappers.document_type_mapper import has_recordable_expense
 from app.models.extraction.extraction_types import ExtractionData, ExtractionResult
 from app.models.organization.organization import Organization
 from app.models.transactions.transaction import Transaction
 from app.models.user.user import User
 from app.services.extraction.extraction_persistence import (
-    _has_recordable_expense,
     save_email_extraction,
 )
 
@@ -91,30 +91,30 @@ def _utility_bill_data(
 
 class TestHasRecordableExpense:
     def test_valid_date_and_positive_amount(self) -> None:
-        assert _has_recordable_expense(_utility_bill_data()) is True
+        assert has_recordable_expense(_utility_bill_data()) is True
 
     def test_null_amount_not_recordable(self) -> None:
         d = _utility_bill_data()
         d["amount"] = None
-        assert _has_recordable_expense(d) is False
+        assert has_recordable_expense(d) is False
 
     def test_zero_amount_not_recordable(self) -> None:
         d = _utility_bill_data(amount="0.00")
-        assert _has_recordable_expense(d) is False
+        assert has_recordable_expense(d) is False
 
     def test_missing_date_not_recordable(self) -> None:
         d = _utility_bill_data()
         d["date"] = None
-        assert _has_recordable_expense(d) is False
+        assert has_recordable_expense(d) is False
 
     def test_numeric_amount_coerced(self) -> None:
         d = _utility_bill_data()
         d["amount"] = 232.84  # Claude sometimes emits a number, not a string
-        assert _has_recordable_expense(d) is True
+        assert has_recordable_expense(d) is True
 
     def test_garbage_amount_degrades_to_false(self) -> None:
         d = _utility_bill_data(amount="not-a-number")
-        assert _has_recordable_expense(d) is False
+        assert has_recordable_expense(d) is False
 
 
 class TestUtilityBillImports:

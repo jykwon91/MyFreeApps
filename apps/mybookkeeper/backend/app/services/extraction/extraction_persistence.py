@@ -10,6 +10,7 @@ from app.core.parsers import safe_date, safe_decimal
 from app.core.tags import transaction_type_for_category
 from app.core.trusted_email_senders import is_trusted_sender
 from app.mappers.booking_statement_mapper import build_booking_statement_from_line_item
+from app.mappers.document_type_mapper import has_recordable_expense, normalize_document_type
 from app.mappers.extraction_mapper import (
     derive_category,
     derive_transaction_type,
@@ -94,7 +95,7 @@ async def save_email_extraction(
 
     # Extraction record is created on the first non-skipped, non-duplicate doc
     ext_confidence = documents_data[0].get("confidence") if documents_data else None
-    ext_doc_type = _normalize_document_type(
+    ext_doc_type = normalize_document_type(
         documents_data[0].get("document_type", "invoice") if documents_data else "invoice",
         documents_data[0] if documents_data else None,
     )
@@ -113,7 +114,7 @@ async def save_email_extraction(
     #      will ever arrive). The "payment confirmation" framing must not drop
     #      a batch that contains a recordable amount.
     has_p2p = any(_looks_like_p2p_payment(d) for d in documents_data)
-    has_recordable_amount = any(_has_recordable_expense(d) for d in documents_data)
+    has_recordable_amount = any(has_recordable_expense(d) for d in documents_data)
     if not has_p2p and not has_recordable_amount and (
         ext_doc_type == "payment_confirmation" or _is_payment_confirmation(documents_data)
     ):
@@ -132,7 +133,7 @@ async def save_email_extraction(
 
         if data.get("confidence") == "low" and (
             not doc_tags or doc_tags == ["uncategorized"]
-        ) and not _has_recordable_expense(data):
+        ) and not has_recordable_expense(data):
             logger.warning(
                 "Skipping document: low confidence + uncategorized + no amount "
                 "(vendor=%r)",
@@ -151,7 +152,7 @@ async def save_email_extraction(
         vendor = data.get("vendor")
         doc_date = safe_date(data.get("date"))
         amount = safe_decimal(data.get("amount"))
-        doc_type = _normalize_document_type(data.get("document_type", "invoice"), data)
+        doc_type = normalize_document_type(data.get("document_type", "invoice"), data)
         raw_payer = data.get("payer_name")
 
         decision = await evaluate_dedup(
@@ -326,70 +327,6 @@ _PAYMENT_CONFIRMATION_PATTERNS = re.compile(
 _P2P_PLATFORM_VENDORS = frozenset({
     "zelle", "venmo", "cash app", "cashapp", "paypal", "apple pay", "google pay",
 })
-
-
-# Document types that the Extraction.document_type CHECK constraint accepts.
-# A "payment_confirmation" is NOT a valid stored document_type — it is a
-# routing signal only. When such a document actually carries a recordable
-# amount (a utility "bill ready" notification that states an amount due), it
-# is a real invoice and must be stored as one, both to satisfy the DB
-# constraint and because that is what it is.
-_VALID_STORED_DOCUMENT_TYPES = frozenset({
-    "invoice", "statement", "lease", "insurance_policy", "tax_form",
-    "contract", "year_end_statement", "receipt", "1099", "other",
-    "w2", "1099_int", "1099_div", "1099_b", "1099_k",
-    "1099_misc", "1099_nec", "1099_r", "1098", "k1",
-})
-
-
-def _normalize_document_type(doc_type: str, data: dict | None) -> str:
-    """Coerce a Claude document_type to one the DB accepts.
-
-    ``payment_confirmation`` is a routing label, not a storable type. When the
-    document carries a recordable amount (a utility bill notification stating
-    an amount due) it is a real invoice — store it as ``invoice``. An
-    amount-less payment_confirmation is left untouched so the upstream
-    payment-confirmation skip still fires before any persistence happens. Any
-    other unknown type degrades to ``other`` rather than crashing the insert.
-    """
-    if doc_type == "payment_confirmation":
-        if data is not None and _has_recordable_expense(data):
-            return "invoice"
-        return doc_type
-    if doc_type in _VALID_STORED_DOCUMENT_TYPES:
-        return doc_type
-    return "other"
-
-
-def _has_recordable_expense(data: dict) -> bool:
-    """Return True if the extraction carries a real, recordable charge.
-
-    A document with a valid transaction_date AND a positive amount is a real
-    expense/income record that must never be silently dropped — not by the
-    payment-confirmation skip and not by the low-confidence skip. This is the
-    structural guarantee behind the utility-bill fix: a Constellation /
-    CenterPoint / City-of-Houston-Water "bill ready" or "Auto Pay" email that
-    states an amount due is the ONLY record of that charge, so the batch must
-    survive even if Claude mis-tags the document_type as payment_confirmation.
-
-    Claude output is untrusted — a malformed amount/date degrades to "not
-    recordable", never raises.
-    """
-    if not safe_date(data.get("date")):
-        return False
-    amount = safe_decimal(_amount_str(data.get("amount")))
-    return amount is not None and abs(amount) > 0
-
-
-def _amount_str(value: object) -> str | None:
-    """Coerce a Claude amount field to the str safe_decimal expects, or None."""
-    if value is None:
-        return None
-    if isinstance(value, str):
-        return value
-    if isinstance(value, (int, float)):
-        return str(value)
-    return None
 
 
 def _looks_like_p2p_payment(data: dict) -> bool:

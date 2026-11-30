@@ -1,12 +1,17 @@
 """Extraction orchestrator — coordinates load → extract → map → persist pipeline."""
 import logging
 import uuid
+from dataclasses import replace
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from platform_shared.core import async_storage
 
 from app.core.context import RequestContext, worker_context
+from app.core.document_constants import (
+    HELD_CONFIRMATION_SOURCE_TYPE,
+    PAYMENT_CONFIRMATION_DOCUMENT_TYPE,
+)
 from app.core.storage import get_storage
 from app.core.tags import schedule_e_line_after_category_change, transaction_type_for_category
 from app.db.session import AsyncSessionLocal, unit_of_work
@@ -29,6 +34,12 @@ from app.services.extraction.extractor_service import (
 from app.core.tax_return_enums import TAX_RETURN_STATUS_FILED
 from platform_shared.extraction import ExtractionParseError, ExtractionTruncatedError
 from app.mappers.booking_statement_mapper import build_booking_statements_from_line_items
+from app.mappers.document_type_mapper import (
+    extraction_record_type,
+    has_recordable_expense,
+    hold_confirmation_for_review,
+    is_payment_confirmation_item,
+)
 from app.mappers.tax_form_mapper import normalize_tax_doc_type, build_tax_form_data
 from app.mappers.transaction_mapper import build_transaction_from_mapped_item
 from app.mappers.cost_basis_lot_mapper import build_cost_basis_lot_from_mapped_item
@@ -246,9 +257,13 @@ async def process_document(document_id: uuid.UUID) -> UploadResult:
             return UploadResult(discarded=True)
 
         ext_confidence = extraction.get("data", [{}])[0].get("confidence") if extraction.get("data") else None
-        ext_doc_type = extraction.get("document_type") or (
-            extraction.get("data", [{}])[0].get("document_type", "invoice") if extraction.get("data") else "invoice"
-        )
+        reading_type: str | None = extraction.get("document_type")
+        readings: list[dict] = extraction.get("data", [])
+        # A payment confirmation with no charge adds nothing to the books.
+        items = [
+            data for data in readings
+            if has_recordable_expense(data) or not is_payment_confirmation_item(data, reading_type)
+        ]
         ext_record = Extraction(
             document_id=document_id,
             organization_id=ctx.organization_id,
@@ -256,20 +271,22 @@ async def process_document(document_id: uuid.UUID) -> UploadResult:
             status="completed",
             raw_response=extraction,
             confidence=ext_confidence,
-            document_type=ext_doc_type,
+            document_type=extraction_record_type(reading_type, items),
             tokens_used=extraction.get("tokens", 0),
         )
         await extraction_repo.create(db, ext_record)
 
-        # Payment confirmations: mark document as skipped, no transactions
-        if ext_doc_type == "payment_confirmation":
-            doc.document_type = "payment_confirmation"
+        only_confirmations = reading_type == PAYMENT_CONFIRMATION_DOCUMENT_TYPE or (
+            bool(readings) and reading_type != "year_end_statement"
+        )
+        if only_confirmations and not items:
+            doc.document_type = PAYMENT_CONFIRMATION_DOCUMENT_TYPE
             doc.status = "skipped"
             await _record_usage(db, ctx, file_type, extraction)
             logger.info("Skipped payment confirmation document %s", document_id)
             return UploadResult()
 
-        if extraction.get("document_type") == "year_end_statement":
+        if reading_type == "year_end_statement":
             reconciliation = await reconcile_year_end(
                 extraction.get("reservations", []),
                 ctx.organization_id,
@@ -290,7 +307,11 @@ async def process_document(document_id: uuid.UUID) -> UploadResult:
         linked_existing = False
         is_spreadsheet = file_type == "spreadsheet"
 
-        for data in extraction["data"]:
+        for data in items:
+            held = is_payment_confirmation_item(data, reading_type)
+            if held:
+                data = data | {"document_type": "invoice"}
+
             # Resolve property (needs tags first for auto-creation check)
             doc_tags = sanitize_extraction_tags(data.get("tags"))
             resolved_property_id = await resolve_property_id(
@@ -300,6 +321,8 @@ async def process_document(document_id: uuid.UUID) -> UploadResult:
 
             # Map extraction item (pure)
             item = map_single_item(data, resolved_property_id)
+            if held:
+                item = hold_confirmation_for_review(item)
 
             # Dedup evaluation
             raw_payer = data.get("payer_name")
@@ -308,9 +331,12 @@ async def process_document(document_id: uuid.UUID) -> UploadResult:
                 item.line_items, item.property_id,
                 exclude_id=document_id,
                 file_type=file_type,
-                new_document_type=item.document_type,
+                new_document_type=HELD_CONFIRMATION_SOURCE_TYPE if held else item.document_type,
                 payer_name=raw_payer if isinstance(raw_payer, str) else None,
             )
+            if held and decision.action == "replace":
+                # An unapproved row must not take a recorded transaction's place.
+                decision = replace(decision, action="skip")
 
             # Handle document creation/assignment
             if decision.action == "skip":
@@ -397,7 +423,7 @@ async def process_document(document_id: uuid.UUID) -> UploadResult:
 
         # Process tax documents
         tax_forms_linked = False
-        for doc_data in extraction.get("data", []):
+        for doc_data in items:
             doc_type = doc_data.get("document_type", "")
             tax_form_data = doc_data.get("tax_form_data")
 
@@ -428,7 +454,7 @@ async def process_document(document_id: uuid.UUID) -> UploadResult:
             # Only a document nothing cites is housekeeping. One that produced
             # transactions, corroborates an existing one, or backs a tax form
             # stays live: its file is the source for that data.
-            cited = skipped < len(extraction["data"]) or linked_existing or tax_forms_linked
+            cited = skipped < len(items) or linked_existing or tax_forms_linked
             if cited:
                 doc.status = "completed"
             else:
