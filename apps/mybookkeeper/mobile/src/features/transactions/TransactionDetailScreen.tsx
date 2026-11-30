@@ -20,6 +20,7 @@ import { categoryLabel, displayAmount, isMoneyIn, isReviewable, spokenDate, tran
 import TransactionFact from "./TransactionFact";
 import TransactionTaxFacts from "./TransactionTaxFacts";
 import { deleteFailureMessage } from "./transactionMessages";
+import TransactionLoanPayeeSection from "./TransactionLoanPayeeSection";
 import TransactionTenantLink from "./TransactionTenantLink";
 import { httpStatus } from "@mybookkeeper/api-client/utils/httpStatus";
 import { isSplit } from "@mybookkeeper/api-client/utils/propertySplit";
@@ -144,6 +145,7 @@ export default function TransactionDetailScreen({ id, reviewQueue }: { id: strin
         <TransactionFact label="Property" value={transactionPropertyLabel(transaction, properties)} />
         <TransactionTaxFacts transaction={transaction} />
         {transaction.transaction_type === "income" ? <TransactionTenantLink canWrite={canWrite} transaction={transaction} /> : null}
+        <TransactionLoanPayeeSection canWrite={canWrite} transaction={transaction} />
         {transaction.description ? <TransactionFact label="Description" value={transaction.description} /> : null}
         {transaction.source_document_id ? (
           <LoadingButton

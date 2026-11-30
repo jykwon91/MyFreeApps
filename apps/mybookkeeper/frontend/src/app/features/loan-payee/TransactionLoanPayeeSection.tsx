@@ -2,6 +2,7 @@ import { Landmark } from "lucide-react";
 import { LoadingButton, Skeleton } from "@platform/ui";
 import { LOAN_PAYEE_LABELS as L } from "@mybookkeeper/api-client/constants/loanPayeeLabels";
 import { useGetLoanPayeeQuery } from "@mybookkeeper/api-client/store/loanPayeeApi";
+import { canTagLoanPayee } from "@mybookkeeper/api-client/utils/canTagLoanPayee";
 import type { Transaction } from "@mybookkeeper/api-client/types/transaction/transaction";
 import { useCanWrite } from "@/shared/hooks/useOrgRole";
 import { useLoanPayeeActions } from "./useLoanPayeeActions";
@@ -13,12 +14,7 @@ export interface TransactionLoanPayeeSectionProps {
 /** On the transaction panel: count every payment to this payee as a mortgage or a loan, or take that back. */
 export default function TransactionLoanPayeeSection({ transaction }: TransactionLoanPayeeSectionProps) {
   const canWrite = useCanWrite();
-  // Money in, a duplicate and a personal transfer are never money out.
-  const eligible =
-    canWrite &&
-    transaction.transaction_type !== "income" &&
-    transaction.status !== "duplicate" &&
-    transaction.status !== "personal_transfer";
+  const eligible = canTagLoanPayee(transaction, canWrite);
   const { data, isLoading, isError } = useGetLoanPayeeQuery(transaction.id, { skip: !eligible });
   const { tag, untag, pendingKind, isUntagging } = useLoanPayeeActions();
 
