@@ -3017,7 +3017,6 @@
         "MonthlyExpenseCategoryRow.test.tsx",
         "monthlyExpensesSearchParams.test.ts",
         "TransactionLoanPayeeSection.test.tsx",
-        "canTagLoanPayee.test.ts",
         "MonthlyChartColours.test.tsx",
         "PersonalFinancesBody.test.tsx",
         "personalFinancesSearchParams.test.ts",
