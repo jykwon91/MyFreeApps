@@ -257,7 +257,7 @@ test("a food with an ingredient the auction house doesn't price labels it", asyn
   await stubPrices(page, FOOD_ROWS);
   await page.goto("/wow-forever/food/2680"); // Spiced Wolf Meat: Stringy Wolf Meat + Mild Spices
   const prices = page.getByTestId("food-prices");
-  await expect(prices).toContainText("plus Mild Spices (no auction price)");
+  await expect(prices).toContainText("Not counted, no auction price: Mild Spices");
   await expect(prices).toContainText("Buy Spiced Wolf Meat at the auction houseno auction price");
 });
 

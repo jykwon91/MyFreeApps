@@ -50,7 +50,7 @@ describe("Buy or cook?", () => {
     usePricesQuery.mockReturnValue(pricesReady(priceList([[2672, 15, "Stringy Wolf Meat"]])));
     render(<FoodPriceSection food={SPICED_WOLF} />);
     const prices = screen.getByTestId("food-prices");
-    expect(within(prices).getByText("plus Mild Spices (no auction price)")).toBeInTheDocument();
+    expect(within(prices).getByText("Not the full cost. Not counted, no auction price: Mild Spices")).toBeInTheDocument();
     expect(within(prices).getByText("Buy Spiced Wolf Meat at the auction house").nextSibling).toHaveTextContent("no auction price");
     expect(within(prices).queryByText(/^Cheaper to/)).toBeNull();
   });

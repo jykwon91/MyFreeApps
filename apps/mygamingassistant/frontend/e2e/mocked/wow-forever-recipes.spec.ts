@@ -90,6 +90,35 @@ test("opening a recipe shows what it makes, where to learn it and the leveling g
   await expect(page.locator('a[href*="wowhead"]')).toHaveCount(0);
 });
 
+test("an opened recipe shows its craft cost, and never passes a partial sum off as the whole", async ({ page }) => {
+  // Every Robe of the Void material at 1s, except Demonic Rune, which nobody is selling.
+  const items = [14048, 14256, 7078, 12808, 14341, 249431].map((id) => [id, 100, 100, 40, 5, ""]);
+  await page.route(
+    (url) => url.pathname.endsWith("/wow/prices"),
+    (route) =>
+      route.fulfill({
+        json: {
+          region: "us",
+          server: "pvp",
+          faction: "alliance",
+          source_updated_at: new Date().toISOString(),
+          fetched_at: new Date().toISOString(),
+          columns: ["item_id", "market_value", "min_buyout", "quantity", "listings", "name"],
+          items,
+        },
+      }),
+  );
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.goto(`${RECIPES}?q=robe+of+the+void`);
+  const row = page.getByTestId("recipe-row").filter({ hasText: "Robe of the Void" }).first();
+  await row.locator("summary").click();
+  const cost = row.getByTestId("recipe-craft-cost");
+  // 12 + 40 + 8 + 8 + 2 + 10 priced materials at 1s.
+  await expect(cost.getByText("at least ~80s")).toBeVisible();
+  await expect(cost.getByText("Not the full cost. Not counted, no auction price: Demonic Rune")).toBeVisible();
+  expect(await noSideways(page)).toBeLessThanOrEqual(0);
+});
+
 test("a trainer recipe names the trainers who teach it, where they stand, with a map link", async ({ page }) => {
   await page.goto(`${RECIPES}?q=bolt+of+runecloth`);
   const row = page.getByTestId("recipe-row").filter({ hasText: "Bolt of Runecloth" }).first();
