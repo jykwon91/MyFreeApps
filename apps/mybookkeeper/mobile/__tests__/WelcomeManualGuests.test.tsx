@@ -125,6 +125,18 @@ describe("sharing a manual", () => {
     await screen.findByText(SHARE.newCodeMade);
   });
 
+  it("says a new link was made when the share paused after the screen loaded", async () => {
+    const manual = shared();
+    startWelcomeManualsServer({ manuals: [manual] });
+    await open();
+    await fireEvent.press(await screen.findByRole("button", { name: SHARE.newCode }));
+    manual.share_paused = true;
+    pressAlertButton(alertSpy, SHARE.newCodeConfirm);
+    await screen.findByText(PAUSED.made);
+    expect(screen.queryByText(SHARE.newCodeMade)).toBeNull();
+    await screen.findByText(/\/guide\/tok1$/);
+  });
+
   it("stops sharing only after asking", async () => {
     const server = startWelcomeManualsServer({ manuals: [shared()] });
     await open();

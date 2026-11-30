@@ -73,10 +73,19 @@ describe("WelcomeManualShareCard", () => {
     expect(screen.queryByTestId("create-share-link-button")).not.toBeInTheDocument();
   });
 
-  it("calls the regenerate mutation when Regenerate code is clicked", () => {
-    render(<WelcomeManualShareCard manualId="m-1" shareToken="tok-123" sharePin="4321" sharePaused={false} />);
+  it("regenerates the code and shows it when the link stays the same", async () => {
+    render(<WelcomeManualShareCard manualId="m-1" shareToken="tok" sharePin="4321" sharePaused={false} />);
     fireEvent.click(screen.getByTestId("regenerate-share-pin-button"));
     expect(updateShareMock).toHaveBeenCalledWith("m-1");
+    await waitFor(() => expect(showSuccess).toHaveBeenCalledWith("New code: 567890"));
+  });
+
+  it("says a new link was made when the share paused after the page loaded", async () => {
+    render(<WelcomeManualShareCard manualId="m-1" shareToken="tok-old" sharePin="4321" sharePaused={false} />);
+    fireEvent.click(screen.getByTestId("regenerate-share-pin-button"));
+    await waitFor(() => expect(showSuccess).toHaveBeenCalledWith(
+      "New link made. Send your guests the new link and code.",
+    ));
   });
 
   it("opens the confirm dialog instead of revoking immediately", () => {

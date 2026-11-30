@@ -192,7 +192,7 @@ async def rotate_pin(
     lockout, the manual's guess count and its refund budget start afresh, so a
     host can let a locked-out guest in with a new code. On a frozen share the
     link is replaced too, so the old link stays closed as the host was told
-    (``renew_share`` with a different name; older phone builds offer only
+    (the same as ``renew_share``, since older phone builds offer only
     "new code"). An unfrozen share keeps its link.
 
     Raises:

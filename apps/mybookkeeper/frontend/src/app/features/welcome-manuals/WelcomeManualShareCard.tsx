@@ -61,7 +61,8 @@ export default function WelcomeManualShareCard({
   async function handleRegenerate() {
     try {
       const result = await updateShare(manualId).unwrap();
-      showSuccess(`New code: ${result.share_pin}`);
+      // A share paused since this page loaded gets a new link with its new code.
+      showSuccess(result.share_token === shareToken ? `New code: ${result.share_pin}` : PAUSED_MESSAGES.made);
     } catch {
       showError("I couldn't regenerate the code. Want to try again?");
     }

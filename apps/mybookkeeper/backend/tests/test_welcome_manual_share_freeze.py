@@ -519,6 +519,8 @@ class TestNewPinOrLinkStartsAfresh:
             assert renewed.share_token != enabled.share_token
             assert (manual.share_token, manual.share_pin) == (renewed.share_token, renewed.share_pin)
             assert await service.get_public_gate(enabled.share_token) is False
+            with pytest.raises(service.ManualNotFoundError):
+                await service.unlock_public(enabled.share_token, renewed.share_pin, OTHER)
             assert await service.get_public_gate(renewed.share_token) is True
             unlocked = await service.unlock_public(renewed.share_token, renewed.share_pin, CLIENT)
         assert unlocked.title == manual.title
