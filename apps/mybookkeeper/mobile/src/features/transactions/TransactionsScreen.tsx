@@ -11,7 +11,7 @@ import { FlatList, type ListRenderItem, View } from "react-native";
 import { BANK_IMPORT_MESSAGES as IMPORT_MESSAGES } from "../../constants/bankImport";
 import { PICKER_LOAD_MESSAGES } from "../../constants/pickerLoad";
 import { TRANSACTION_EXPORT_FORMATS, TRANSACTION_EXPORT_MESSAGES as EXPORT_MESSAGES } from "../../constants/transactionExport";
-import { TRANSACTION_PERIODS, TRANSACTION_VIEWS, TYPE_FILTER_SUMMARY, UNASSIGNED_PROPERTY } from "../../constants/transactionFilters";
+import { TRANSACTION_PERIOD, TRANSACTION_PERIODS, TRANSACTION_VIEW, TRANSACTION_VIEWS, TYPE_FILTER_SUMMARY, UNASSIGNED_PROPERTY } from "../../constants/transactionFilters";
 import { TRANSACTION_SELECTION_MESSAGES as SELECTION_MESSAGES } from "../../constants/transactionSelection";
 import { TRANSACTION_LIST_MESSAGES, transactionCountLabel } from "../../constants/transactionList";
 import type { Transaction } from "@mybookkeeper/api-client/types/transaction/transaction";
@@ -96,18 +96,18 @@ export default function TransactionsScreen({
     filters.propertyId === UNASSIGNED_PROPERTY ? "No property" : filters.propertyId ? propertyLabel(filters.propertyId, properties) : null,
     filters.category ? categoryLabel(filters.category) : null,
     filters.type ? TYPE_FILTER_SUMMARY[filters.type] : null,
-    filters.view === "review"
+    filters.view === TRANSACTION_VIEW.REVIEW
       ? null
       : filters.month
         ? monthName(filters.month, "long")
-        : filters.period === "custom" && filters.startDate && filters.endDate
+        : filters.period === TRANSACTION_PERIOD.CUSTOM && filters.startDate && filters.endDate
           ? customRangeLabel(filters.startDate, filters.endDate)
-          : filters.period !== "all"
+          : filters.period !== TRANSACTION_PERIOD.ALL
             ? TRANSACTION_PERIODS.find((option) => option.value === filters.period)?.label
             : null,
-    filters.status && filters.view !== "review" ? TRANSACTION_STATUS_OPTIONS.find((option) => option.value === filters.status)?.label : null,
+    filters.status && filters.view !== TRANSACTION_VIEW.REVIEW ? TRANSACTION_STATUS_OPTIONS.find((option) => option.value === filters.status)?.label : null,
     filters.taxRelevant ? taxFilterLabel(filters.taxRelevant) : null,
-    isSorted(filters) && filters.view !== "review" ? sortLabel(filters.sortBy, filters.sortDir) : null,
+    isSorted(filters) && filters.view !== TRANSACTION_VIEW.REVIEW ? sortLabel(filters.sortBy, filters.sortDir) : null,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -150,7 +150,7 @@ export default function TransactionsScreen({
   const openTransaction = useCallback(
     (transaction: Transaction) => {
       if (isSelecting) toggle(transaction);
-      else router.push(view === "review" ? reviewLink(transaction.id, filters) : `/transactions/${transaction.id}`);
+      else router.push(view === TRANSACTION_VIEW.REVIEW ? reviewLink(transaction.id, filters) : `/transactions/${transaction.id}`);
     },
     [isSelecting, toggle, view, filters],
   );
@@ -169,7 +169,7 @@ export default function TransactionsScreen({
   );
 
   if (isLoading) return <TransactionsSkeleton />;
-  if (rows.length === 0 && !isFetching && !error && !isNarrowed && filters.view === "all") {
+  if (rows.length === 0 && !isFetching && !error && !isNarrowed && filters.view === TRANSACTION_VIEW.ALL) {
     return (
       <EmptyState
         action={canWrite ? { label: "Take a photo", onPress: () => router.push("/camera") } : undefined}

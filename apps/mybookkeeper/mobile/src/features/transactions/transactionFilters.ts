@@ -5,7 +5,7 @@ import { TRANSACTION_SORT_FIELDS } from "@mybookkeeper/api-client/constants/tran
 import type { TransactionListParams } from "@mybookkeeper/api-client/types/transaction/TransactionListParams";
 import { taxRelevantParam } from "@mybookkeeper/api-client/utils/taxRelevantParam";
 import { SORT_DIRECTIONS } from "../../constants/sortSheet";
-import { DAY_PATTERN, MONTH_PATTERN, NO_FILTERS, TRANSACTION_PERIODS, UNASSIGNED_PROPERTY } from "../../constants/transactionFilters";
+import { DAY_PATTERN, MONTH_PATTERN, NO_FILTERS, TRANSACTION_PERIOD, TRANSACTION_PERIODS, TRANSACTION_VIEW, UNASSIGNED_PROPERTY } from "../../constants/transactionFilters";
 import { monthBounds } from "../../lib/localDate";
 import type { MoneyParams } from "../../types/MoneyParams";
 import type { TransactionFilters } from "../../types/TransactionFilters";
@@ -25,16 +25,16 @@ export function periodRange(period: TransactionPeriod, today: Date): { start_dat
   const year = today.getFullYear();
   const month = today.getMonth();
   switch (period) {
-    case "thisMonth":
+    case TRANSACTION_PERIOD.THIS_MONTH:
       return { start_date: isoDate(new Date(year, month, 1)), end_date: isoDate(new Date(year, month + 1, 0)) };
-    case "lastMonth":
+    case TRANSACTION_PERIOD.LAST_MONTH:
       return { start_date: isoDate(new Date(year, month - 1, 1)), end_date: isoDate(new Date(year, month, 0)) };
-    case "thisYear":
+    case TRANSACTION_PERIOD.THIS_YEAR:
       return { start_date: `${year}-01-01`, end_date: `${year}-12-31` };
-    case "lastYear":
+    case TRANSACTION_PERIOD.LAST_YEAR:
       return { start_date: `${year - 1}-01-01`, end_date: `${year - 1}-12-31` };
-    case "all":
-    case "custom":
+    case TRANSACTION_PERIOD.ALL:
+    case TRANSACTION_PERIOD.CUSTOM:
       return {};
   }
 }
@@ -46,12 +46,12 @@ export function isSorted(filters: TransactionFilters): boolean {
 
 export function toListParams(filters: TransactionFilters, today: Date): TransactionListParams {
   const params: TransactionListParams = {};
-  if (filters.view === "review") {
+  if (filters.view === TRANSACTION_VIEW.REVIEW) {
     // Something waiting for review is waiting whatever month it's from.
     params.to_review = true;
   } else {
     Object.assign(params, filters.month ? monthBounds(filters.month) : periodRange(filters.period, today));
-    if (filters.period === "custom" && filters.startDate && filters.endDate && !filters.month) {
+    if (filters.period === TRANSACTION_PERIOD.CUSTOM && filters.startDate && filters.endDate && !filters.month) {
       params.start_date = filters.startDate;
       params.end_date = filters.endDate;
     }
@@ -73,21 +73,21 @@ export function toListParams(filters: TransactionFilters, today: Date): Transact
 
 /** Everything back to its default, but the view stays, and so does the order on the review queue, where it can't be picked and so can't be put back. */
 export function clearedFilters(filters: TransactionFilters): TransactionFilters {
-  const order = filters.view === "review" ? { sortBy: filters.sortBy, sortDir: filters.sortDir } : {};
+  const order = filters.view === TRANSACTION_VIEW.REVIEW ? { sortBy: filters.sortBy, sortDir: filters.sortDir } : {};
   return { ...NO_FILTERS, view: filters.view, ...order };
 }
 
 export function activeFilterCount(filters: TransactionFilters): number {
-  return [filters.view !== "review" && (filters.period !== "all" || filters.month !== null), filters.view !== "review" && filters.status, filters.type, filters.propertyId, filters.category, filters.taxRelevant].filter(Boolean).length;
+  return [filters.view !== TRANSACTION_VIEW.REVIEW && (filters.period !== TRANSACTION_PERIOD.ALL || filters.month !== null), filters.view !== TRANSACTION_VIEW.REVIEW && filters.status, filters.type, filters.propertyId, filters.category, filters.taxRelevant].filter(Boolean).length;
 }
 
 export function filtersFromParams(params: Partial<MoneyParams>): TransactionFilters {
   const period = TRANSACTION_PERIODS.find((option) => option.value === params.period)?.value;
   const { from, to } = params;
-  const isCustom = params.period === "custom" && isDay(from) && isDay(to) && from <= to;
+  const isCustom = params.period === TRANSACTION_PERIOD.CUSTOM && isDay(from) && isDay(to) && from <= to;
   return {
-    view: params.view === "review" ? "review" : "all",
-    period: isCustom ? "custom" : (period ?? NO_FILTERS.period),
+    view: params.view === TRANSACTION_VIEW.REVIEW ? TRANSACTION_VIEW.REVIEW : TRANSACTION_VIEW.ALL,
+    period: isCustom ? TRANSACTION_PERIOD.CUSTOM : (period ?? NO_FILTERS.period),
     month: params.month && MONTH_PATTERN.test(params.month) ? params.month : null,
     startDate: isCustom ? from : null,
     endDate: isCustom ? to : null,
@@ -107,8 +107,8 @@ export function filtersToParams(filters: TransactionFilters): Omit<MoneyParams, 
     view: filters.view,
     period: filters.period,
     month: filters.month ?? "",
-    from: filters.period === "custom" ? (filters.startDate ?? "") : "",
-    to: filters.period === "custom" ? (filters.endDate ?? "") : "",
+    from: filters.period === TRANSACTION_PERIOD.CUSTOM ? (filters.startDate ?? "") : "",
+    to: filters.period === TRANSACTION_PERIOD.CUSTOM ? (filters.endDate ?? "") : "",
     type: filters.type ?? "",
     property: filters.propertyId ?? "",
     category: filters.category ?? "",
@@ -132,7 +132,7 @@ export function reviewLink(id: string, filters: TransactionFilters): string {
 }
 
 export function reviewQueueParams(params: Partial<MoneyParams>, today: Date): TransactionListParams {
-  return toListParams({ ...filtersFromParams(params), view: "review" }, today);
+  return toListParams({ ...filtersFromParams(params), view: TRANSACTION_VIEW.REVIEW }, today);
 }
 
 export function isWholeReviewQueue(params: TransactionListParams): boolean {

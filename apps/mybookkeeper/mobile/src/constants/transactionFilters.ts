@@ -5,6 +5,16 @@ import type { TransactionFilters } from "../types/TransactionFilters";
 import type { TransactionPeriod } from "../types/TransactionPeriod";
 import type { TransactionView } from "../types/TransactionView";
 
+export const TRANSACTION_VIEW = { ALL: "all", REVIEW: "review" } as const satisfies Record<string, TransactionView>;
+export const TRANSACTION_PERIOD = {
+  ALL: "all",
+  THIS_MONTH: "thisMonth",
+  LAST_MONTH: "lastMonth",
+  THIS_YEAR: "thisYear",
+  LAST_YEAR: "lastYear",
+  CUSTOM: "custom",
+} as const satisfies Record<string, TransactionPeriod>;
+
 export const UNASSIGNED_PROPERTY = "unassigned";
 /** A day as the API writes it, "YYYY-MM-DD". */
 export const DAY_PATTERN = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
@@ -13,8 +23,8 @@ export const SEARCH_DEBOUNCE_MS = 300;
 export const MONTH_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/;
 
 export const NO_FILTERS: TransactionFilters = {
-  view: "all",
-  period: "all",
+  view: TRANSACTION_VIEW.ALL,
+  period: TRANSACTION_PERIOD.ALL,
   month: null,
   startDate: null,
   endDate: null,
@@ -41,16 +51,16 @@ export const TAX_FILTER = {
 } as const;
 
 export const TRANSACTION_VIEWS: readonly { value: TransactionView; label: string }[] = [
-  { value: "all", label: "All" },
-  { value: "review", label: "To review" },
+  { value: TRANSACTION_VIEW.ALL, label: "All" },
+  { value: TRANSACTION_VIEW.REVIEW, label: "To review" },
 ];
 
 export const TRANSACTION_PERIODS: readonly { value: TransactionPeriod; label: string }[] = [
-  { value: "all", label: "All time" },
-  { value: "thisMonth", label: "This month" },
-  { value: "lastMonth", label: "Last month" },
-  { value: "thisYear", label: "This year" },
-  { value: "lastYear", label: "Last year" },
+  { value: TRANSACTION_PERIOD.ALL, label: "All time" },
+  { value: TRANSACTION_PERIOD.THIS_MONTH, label: "This month" },
+  { value: TRANSACTION_PERIOD.LAST_MONTH, label: "Last month" },
+  { value: TRANSACTION_PERIOD.THIS_YEAR, label: "This year" },
+  { value: TRANSACTION_PERIOD.LAST_YEAR, label: "Last year" },
 ];
 
 /** How the list's summary line names a type filter. */
