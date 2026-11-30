@@ -184,6 +184,7 @@ test("the Macros page downloads the MGA PvP Log addon", async ({ page }) => {
   await page.goto("/wow-forever/macros");
   const card = page.getByTestId("pvplog-addon");
   await card.getByText("PvP log addon: who killed you, and who you killed").click();
+  await expect(card).toContainText("when it can't tell who did, a line saying why");
   await expect(card).toContainText(String.raw`World of Warcraft\_forever_\Interface\AddOns`);
   const [download] = await Promise.all([page.waitForEvent("download"), card.getByTestId("pvplog-addon-download").click()]);
   expect(download.suggestedFilename()).toBe("MGAPvPLog.zip");
