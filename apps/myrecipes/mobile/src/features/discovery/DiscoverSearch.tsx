@@ -1,5 +1,4 @@
 import {
-  DISCOVERY_NO_RESULTS_COPY,
   DISCOVERY_QUERY_MAX_LENGTH,
   DISCOVERY_QUERY_MIN_LENGTH,
   DISCOVERY_QUERY_PLACEHOLDER,
@@ -8,7 +7,7 @@ import {
 import { DISCOVERY_RESULTS_SUMMARY } from "@myrecipes/api-client/constants/discoveryResultsSummary";
 import { searchDiscoveredRecipes } from "@myrecipes/api-client/store/searchDiscoveredRecipes";
 import type { DiscoveredRecipe } from "@myrecipes/api-client/types/recipe/discovery";
-import { Banner, EmptyState, ListSeparator, LoadingButton, SearchField, useScreenFocused, useTheme, useToast } from "@platform/mobile";
+import { Banner, ListSeparator, LoadingButton, SearchField, useScreenFocused, useTheme, useToast } from "@platform/mobile";
 import { useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { FlatList, Keyboard, ScrollView, Text, View } from "react-native";
@@ -17,6 +16,7 @@ import { DISCOVER_ROUTE, DISCOVERY_DETAIL_PATHNAME, DISCOVERY_MESSAGES } from ".
 import type { AppStore, RootState } from "../../lib/store";
 import { formatCount } from "@platform/core/utils/count";
 import DiscoverIdle from "./DiscoverIdle";
+import DiscoverNoResults from "./DiscoverNoResults";
 import DiscoveryCard from "./DiscoveryCard";
 import DiscoveryResultsSkeleton from "./DiscoveryResultsSkeleton";
 import DiscoveryStatus from "./DiscoveryStatus";
@@ -89,9 +89,7 @@ export default function DiscoverSearch() {
     return (
       <FlatList
         ItemSeparatorComponent={ListSeparator}
-        ListEmptyComponent={
-          <EmptyState body={DISCOVERY_NO_RESULTS_COPY.body} heading={DISCOVERY_NO_RESULTS_COPY.heading(results.query)} />
-        }
+        ListEmptyComponent={<DiscoverNoResults onSuggestion={(suggestion) => void runSearch(suggestion)} query={results.query} />}
         ListHeaderComponent={
           results.recipes.length > 0 ? (
             <Text style={{ marginBottom: spacing.md, color: colors.mutedForeground, fontSize: fontSize.sm }}>

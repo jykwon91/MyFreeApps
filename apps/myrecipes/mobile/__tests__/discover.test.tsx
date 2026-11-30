@@ -1,5 +1,5 @@
 import { CONNECTION_MESSAGES } from "@myrecipes/api-client/constants/connectionCopy";
-import { DISCOVERY_EMPTY_COPY, DISCOVERY_READ_STAGES, DISCOVERY_SEARCH_STAGES } from "@myrecipes/api-client/constants/discovery";
+import { DISCOVERY_EMPTY_COPY, DISCOVERY_NO_RESULTS_COPY, DISCOVERY_READ_STAGES, DISCOVERY_SEARCH_STAGES, DISCOVERY_SUGGESTIONS } from "@myrecipes/api-client/constants/discovery";
 import { RECIPE_FORM_PROBLEMS } from "@myrecipes/api-client/constants/recipeForm";
 import type { DiscoveredDetail, DiscoveredRecipe } from "@myrecipes/api-client/types/recipe/discovery";
 import { baseApi } from "@platform/core/store/baseApi";
@@ -229,6 +229,20 @@ describe("searching", () => {
 
     expect(await screen.findByText(/2 versions of/)).toBeTruthy();
     expect(sent).toContainEqual(expect.objectContaining({ route: "POST /discovery/search", body: { query: "Carbonara" } }));
+  });
+
+  it("offers dishes to try when a search finds nothing, and runs one as a new search", async () => {
+    const sent = discoveryRoutes({
+      "POST /discovery/search": (body) => reply(200, { query: body.query, recipes: body.query === "zzqx" ? [] : [FLAN, THREAD] }),
+    });
+    await openDiscover();
+    await search("zzqx");
+
+    expect(await screen.findByText(DISCOVERY_NO_RESULTS_COPY.heading("zzqx"))).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: DISCOVERY_SUGGESTIONS[0] }));
+
+    expect(await screen.findByText(/2 versions of/)).toBeTruthy();
+    expect(sent).toContainEqual(expect.objectContaining({ route: "POST /discovery/search", body: { query: DISCOVERY_SUGGESTIONS[0] } }));
   });
 
   it.each([

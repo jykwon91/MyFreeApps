@@ -1,4 +1,4 @@
-import { DISCOVERY_SUGGESTIONS } from "@myrecipes/api-client/constants/discovery";
+import { DISCOVERY_SUGGESTIONS, DISCOVERY_SUGGESTIONS_LABEL } from "@myrecipes/api-client/constants/discovery";
 
 interface Props {
   onPick: (query: string) => void;
@@ -8,7 +8,7 @@ interface Props {
 export default function DiscoverySuggestions({ onPick }: Props) {
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <span className="text-sm text-muted-foreground">Try:</span>
+      <span className="text-sm text-muted-foreground">{DISCOVERY_SUGGESTIONS_LABEL}</span>
       {DISCOVERY_SUGGESTIONS.map((suggestion) => (
         <button
           key={suggestion}
