@@ -1,10 +1,13 @@
 import { useRef } from "react";
-import { FlatList, Pressable, Text, View } from "react-native";
+import { type FlatList, Pressable, Text, View } from "react-native";
+import { OPTION_SHEET_LIST_TEST_ID } from "../constants/optionSheet";
 import { MIN_TOUCH_TARGET } from "../theme/touchTarget";
 import { useTheme } from "../theme/useTheme";
 import type { OptionSheetProps } from "../types/OptionSheetProps";
 import OptionRow from "./OptionRow";
+import OptionSheetEmpty from "./OptionSheetEmpty";
 import SectionError from "./SectionError";
+import SheetFlatList from "./SheetFlatList";
 import SheetModal from "./SheetModal";
 
 /** A list to pick one thing from, sliding up over the current screen. */
@@ -56,15 +59,9 @@ export default function OptionSheet<Value extends string>({
           <SectionError {...loadError} />
         </View>
       ) : (
-        <FlatList
+        <SheetFlatList
           ListFooterComponent={footer ? <>{footer}</> : undefined}
-          ListEmptyComponent={
-            emptyContent ? (
-              <>{emptyContent}</>
-            ) : emptyText ? (
-              <Text style={{ padding: spacing.lg, fontSize: fontSize.md, color: colors.mutedForeground }}>{emptyText}</Text>
-            ) : undefined
-          }
+          ListEmptyComponent={<OptionSheetEmpty emptyContent={emptyContent} emptyText={emptyText} />}
           accessibilityRole="radiogroup"
           data={options}
           keyExtractor={(option) => option.value}
@@ -76,6 +73,7 @@ export default function OptionSheet<Value extends string>({
           renderItem={({ item }) => (
             <OptionRow isSelected={item.value === value} label={item.label} onPress={() => onSelect(item.value)} />
           )}
+          testID={OPTION_SHEET_LIST_TEST_ID}
         />
       )}
     </SheetModal>

@@ -1,7 +1,6 @@
 import { SheetModal, useTheme } from "@platform/mobile";
 import type { ReactNode } from "react";
 import { Text, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
 import CookBarButton from "./CookBarButton";
 
 export default function CookSheet({
@@ -19,27 +18,24 @@ export default function CookSheet({
 
   return (
     <SheetModal isOpen onRequestClose={onClose} testID={testID}>
-      {/* SheetModal clears the top edge; this clears the navigation bar. */}
-      <SafeAreaView edges={["bottom"]} style={{ flex: 1 }}>
-        <View
-          style={{
-            flexDirection: "row",
-            alignItems: "center",
-            justifyContent: "space-between",
-            paddingLeft: spacing.lg,
-            paddingRight: spacing.sm,
-          }}
+      <View
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "space-between",
+          paddingLeft: spacing.lg,
+          paddingRight: spacing.sm,
+        }}
+      >
+        <Text
+          accessibilityRole="header"
+          style={{ flex: 1, flexShrink: 1, color: colors.foreground, fontSize: fontSize.lg, fontWeight: "600" }}
         >
-          <Text
-            accessibilityRole="header"
-            style={{ flex: 1, flexShrink: 1, color: colors.foreground, fontSize: fontSize.lg, fontWeight: "600" }}
-          >
-            {title}
-          </Text>
-          <CookBarButton label="Close" onPress={onClose} />
-        </View>
-        {children}
-      </SafeAreaView>
+          {title}
+        </Text>
+        <CookBarButton label="Close" onPress={onClose} />
+      </View>
+      {children}
     </SheetModal>
   );
 }

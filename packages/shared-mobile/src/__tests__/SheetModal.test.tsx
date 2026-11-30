@@ -2,12 +2,16 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "fs";
 import { tmpdir } from "os";
 import { join } from "path";
-import { AccessibilityInfo, Platform, Text } from "react-native";
+import { BottomTabBarHeightContext } from "expo-router/js-tabs";
+import { AccessibilityInfo, Platform, StyleSheet, Text } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { requestTwoStepDisable } from "../auth/twoStepApi";
+import KeyboardAwareScroll from "../components/KeyboardAwareScroll";
 import OptionSheet from "../components/OptionSheet";
 import SheetModal from "../components/SheetModal";
+import SheetScrollView from "../components/SheetScrollView";
 import TwoStepTurnOffSheet from "../components/TwoStepTurnOffSheet";
+import { OPTION_SHEET_LIST_TEST_ID } from "../constants/optionSheet";
 import { SHEET_MODAL_ROOT_TEST_ID } from "../constants/sheetModal";
 import { TWO_STEP_MESSAGES } from "../constants/twoStep";
 import type { TwoStepDisableResult } from "../types/TwoStepDisableResult";
@@ -127,6 +131,57 @@ describe("SheetModal's top edge", () => {
     Platform.OS = platform;
     await render(<SheetModal isOpen onRequestClose={jest.fn()}><Text>Inside</Text></SheetModal>);
     expect(screen.getByTestId(SHEET_MODAL_ROOT_TEST_ID)).toHaveStyle({ paddingTop });
+  });
+});
+
+describe("SheetModal's bottom edge", () => {
+  const BOTTOM_INSET = 48;
+  const TAB_BAR_HEIGHT = 56;
+  const os = Platform.OS;
+  const defaultInsets = jest.mocked(useSafeAreaInsets).getMockImplementation();
+  beforeEach(() => {
+    jest.mocked(useSafeAreaInsets).mockReturnValue({ top: 0, bottom: BOTTOM_INSET, left: 0, right: 0 });
+  });
+  afterEach(() => {
+    Platform.OS = os;
+    jest.mocked(useSafeAreaInsets).mockReset();
+    if (defaultInsets) jest.mocked(useSafeAreaInsets).mockImplementation(defaultInsets);
+  });
+
+  function bottomPadding(testID: string): unknown {
+    const { paddingBottom, padding } = StyleSheet.flatten(screen.getByTestId(testID).props.contentContainerStyle) ?? {};
+    return paddingBottom ?? padding ?? 0;
+  }
+
+  it.each([
+    ["clears Android's navigation bar", "android"],
+    ["clears the iPhone's home indicator", "ios"],
+  ] as const)("a sheet's scroll view %s", async (_case, platform) => {
+    Platform.OS = platform;
+    await render(
+      <SheetModal isOpen onRequestClose={jest.fn()}>
+        <SheetScrollView contentContainerStyle={{ padding: 16 }} testID="sheet-scroll" />
+      </SheetModal>,
+    );
+    expect(bottomPadding("sheet-scroll")).toBe(16 + BOTTOM_INSET);
+  });
+
+  it.each(["android", "ios"] as const)("OptionSheet's list clears the bottom edge on %s", async (platform) => {
+    Platform.OS = platform;
+    await render(<OptionSheet isOpen onClose={jest.fn()} onSelect={jest.fn()} options={[{ value: "a", label: "A" }]} title="Pick" value="a" />);
+    expect(bottomPadding(OPTION_SHEET_LIST_TEST_ID)).toBe(BOTTOM_INSET);
+  });
+
+  it("a form in a sheet opened from a tab screen clears Android's navigation bar, which the tab bar no longer covers", async () => {
+    Platform.OS = "android";
+    await render(
+      <BottomTabBarHeightContext.Provider value={TAB_BAR_HEIGHT}>
+        <SheetModal isOpen onRequestClose={jest.fn()}>
+          <KeyboardAwareScroll contentContainerStyle={{ padding: 16 }} testID="sheet-form" />
+        </SheetModal>
+      </BottomTabBarHeightContext.Provider>,
+    );
+    expect(bottomPadding("sheet-form")).toBe(16 + BOTTOM_INSET);
   });
 });
 

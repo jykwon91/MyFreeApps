@@ -1,5 +1,5 @@
-import { MIN_TOUCH_TARGET, OptionRow, SheetModal, useTheme } from "@platform/mobile";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { MIN_TOUCH_TARGET, OptionRow, SheetModal, SheetScrollView, useTheme } from "@platform/mobile";
+import { Pressable, Text, View } from "react-native";
 import { CALENDAR_JUMP_YEARS_AHEAD, CALENDAR_JUMP_YEARS_BACK, CALENDAR_MONTH_NUMBERS, FILTER_MESSAGES } from "../../constants/calendarFilters";
 import { monthFromParts, monthLabelFor, yearBounds } from "./calendarJump";
 import CalendarMonthArrow from "./CalendarMonthArrow";
@@ -50,7 +50,7 @@ export default function CalendarJumpSheet({ isOpen, month, thisMonth, onJump, on
           symbol="›"
         />
       </View>
-      <ScrollView accessibilityRole="radiogroup">
+      <SheetScrollView accessibilityRole="radiogroup">
         {CALENDAR_MONTH_NUMBERS.map((number) => (
           <OptionRow
             isSelected={number === shownMonth}
@@ -62,7 +62,7 @@ export default function CalendarJumpSheet({ isOpen, month, thisMonth, onJump, on
             }}
           />
         ))}
-      </ScrollView>
+      </SheetScrollView>
     </SheetModal>
   );
 }

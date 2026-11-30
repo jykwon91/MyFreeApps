@@ -6,8 +6,8 @@ import type { ScrollWithPinnedBarProps } from "../types/ScrollWithPinnedBarProps
 import KeyboardAwareScroll from "./KeyboardAwareScroll";
 
 /**
- * A scrolling form with a bar pinned below it (a save or send button): the bar rides on top of the keyboard and the
- * focused field is scrolled into view above the bar.
+ * A scroll view with a bar of buttons pinned below it (save, send, show results), with or without fields: the bar
+ * rides on top of the keyboard and the focused field is scrolled into view above the bar.
  *
  * This is the keyboard controller's pattern for a scroll view with a footer. The scroll view fills the screen and the
  * bar sits in a KeyboardStickyView below it, which moves up by the keyboard's height. The scroll view pads its content

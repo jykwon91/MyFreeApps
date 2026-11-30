@@ -2,9 +2,9 @@ import { TAX_RELEVANT_OPTIONS } from "@mybookkeeper/api-client/constants/taxRele
 import { TRANSACTION_STATUS_OPTIONS } from "@mybookkeeper/api-client/constants/transactionStatusOptions";
 import { TRANSACTION_SORT_FIELDS } from "@mybookkeeper/api-client/constants/transactionSort";
 import type { Property } from "@mybookkeeper/api-client/types/property/property";
-import { LoadingButton, MIN_TOUCH_TARGET, OptionRow, SectionError, type SectionErrorProps, SheetModal, useTheme } from "@platform/mobile";
+import { LoadingButton, MIN_TOUCH_TARGET, OptionRow, PinnedBar, ScrollWithPinnedBar, SectionError, type SectionErrorProps, SheetModal, useTheme } from "@platform/mobile";
 import { useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import { STATUS_FILTER, TAX_FILTER, TRANSACTION_PERIOD, TRANSACTION_PERIOD_OPTIONS, TRANSACTION_TYPES, TRANSACTION_VIEW, UNASSIGNED_PROPERTY } from "../../constants/transactionFilters";
 import { isoFromDate, monthName } from "../../lib/localDate";
 import type { TransactionFilters } from "../../types/TransactionFilters";
@@ -49,6 +49,24 @@ export default function TransactionFilterSheet({
   const update = (change: Partial<TransactionFilters>) => setDraft((current) => ({ ...current, ...change }));
   const categories = useFilterCategories(draft, today);
 
+  const bar = (
+    <PinnedBar
+      bottomSpacing={spacing.lg}
+      style={{ flexDirection: "row", gap: spacing.sm, paddingHorizontal: spacing.lg, paddingTop: spacing.lg, borderTopWidth: 1, borderTopColor: colors.border }}
+    >
+      <LoadingButton
+        onPress={() => setDraft({ ...clearedFilters(draft), vendor: draft.vendor })}
+        style={{ flex: 1 }}
+        variant="secondary"
+      >
+        Clear all
+      </LoadingButton>
+      <LoadingButton onPress={() => onApply(draft)} style={{ flex: 2 }}>
+        Show results
+      </LoadingButton>
+    </PinnedBar>
+  );
+
   return (
     <SheetModal isOpen onRequestClose={onClose}>
       <View style={{ flexDirection: "row", alignItems: "center", paddingLeft: spacing.lg, paddingTop: spacing.sm }}>
@@ -63,7 +81,7 @@ export default function TransactionFilterSheet({
           <Text style={{ fontSize: fontSize.md, color: colors.primary }}>Close</Text>
         </Pressable>
       </View>
-      <ScrollView>
+      <ScrollWithPinnedBar bar={bar}>
         {draft.view === TRANSACTION_VIEW.REVIEW ? null : (
           <FilterSheetSection title="Period">
             {/* A month comes from a link, such as a bar on Home, so it's offered only when it was applied. */}
@@ -170,19 +188,7 @@ export default function TransactionFilterSheet({
             onFieldChange={(sortBy) => update({ sortBy })}
           />
         )}
-      </ScrollView>
-      <View style={{ flexDirection: "row", gap: spacing.sm, padding: spacing.lg, borderTopWidth: 1, borderTopColor: colors.border }}>
-        <LoadingButton
-          onPress={() => setDraft({ ...clearedFilters(draft), vendor: draft.vendor })}
-          style={{ flex: 1 }}
-          variant="secondary"
-        >
-          Clear all
-        </LoadingButton>
-        <LoadingButton onPress={() => onApply(draft)} style={{ flex: 2 }}>
-          Show results
-        </LoadingButton>
-      </View>
+      </ScrollWithPinnedBar>
     </SheetModal>
   );
 }

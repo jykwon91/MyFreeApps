@@ -1,8 +1,8 @@
 import { EXPENSE_CATEGORY_LIST, REVENUE_CATEGORIES } from "@mybookkeeper/api-client/constants/transactionCategories";
 import type { CategoryPreset } from "@mybookkeeper/api-client/types/analytics/category-preset";
 import { categoriesForPreset, detectCategoryPreset, isCategoryFilterActive, toggleCategory } from "@mybookkeeper/api-client/utils/categoryFilter";
-import { MIN_TOUCH_TARGET, OptionRow, SheetModal, useTheme } from "@platform/mobile";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { MIN_TOUCH_TARGET, OptionRow, SheetModal, SheetScrollView, useTheme } from "@platform/mobile";
+import { Pressable, Text, View } from "react-native";
 import { MONEY_ANALYSIS_MESSAGES as MESSAGES } from "../../constants/moneyAnalysis";
 import { categoryLabel } from "../transactions/transactionDisplay";
 import { CATEGORY_PRESETS } from "./categoryFilterDisplay";
@@ -36,7 +36,7 @@ export default function CategoryFilterSheet({ isOpen, selected, onChange, onClos
           <Text style={{ fontSize: fontSize.md, color: colors.primary }}>{MESSAGES.done}</Text>
         </Pressable>
       </View>
-      <ScrollView contentContainerStyle={{ paddingBottom: spacing.xl }}>
+      <SheetScrollView contentContainerStyle={{ paddingBottom: spacing.xl }}>
         {CATEGORY_PRESETS.map((option) => (
           <OptionRow isSelected={presetIsExact && preset === option.key} key={option.key} label={option.label} onPress={() => onChange(categoriesForPreset(option.key))} />
         ))}
@@ -63,7 +63,7 @@ export default function CategoryFilterSheet({ isOpen, selected, onChange, onClos
             ))}
           </View>
         ))}
-      </ScrollView>
+      </SheetScrollView>
     </SheetModal>
   );
 }

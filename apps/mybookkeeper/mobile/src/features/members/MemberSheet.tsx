@@ -1,8 +1,8 @@
 import { ASSIGNABLE_ROLE_OPTIONS } from "@mybookkeeper/api-client/constants/orgRoles";
 import type { AssignableRole } from "@mybookkeeper/api-client/types/organization/AssignableRole";
 import type { OrgMember } from "@mybookkeeper/api-client/types/organization/OrgMember";
-import { LoadingButton, SheetModal, useTheme } from "@platform/mobile";
-import { ScrollView, Text, View } from "react-native";
+import { LoadingButton, SheetModal, SheetScrollView, useTheme } from "@platform/mobile";
+import { Text, View } from "react-native";
 import { MEMBERS_MESSAGES as MESSAGES } from "../../constants/members";
 import { memberName } from "./membersDisplay";
 import RoleChoiceRow from "./RoleChoiceRow";
@@ -19,7 +19,7 @@ export default function MemberSheet({ member, orgName, onChooseRole, onRemove, o
   const { colors, spacing, fontSize } = useTheme();
   return (
     <SheetModal isOpen onRequestClose={onClose}>
-      <ScrollView contentContainerStyle={{ gap: spacing.md, padding: spacing.lg }} style={{ flex: 1 }}>
+      <SheetScrollView contentContainerStyle={{ gap: spacing.md, padding: spacing.lg }} style={{ flex: 1 }}>
         <View style={{ gap: spacing.xs }}>
           <Text accessibilityRole="header" style={{ fontSize: fontSize.lg, fontWeight: "600", color: colors.foreground }}>
             {memberName(member)}
@@ -46,7 +46,7 @@ export default function MemberSheet({ member, orgName, onChooseRole, onRemove, o
         <LoadingButton onPress={onClose} variant="ghost">
           {MESSAGES.close}
         </LoadingButton>
-      </ScrollView>
+      </SheetScrollView>
     </SheetModal>
   );
 }

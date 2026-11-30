@@ -1,5 +1,5 @@
-import { useTheme } from "@platform/mobile";
-import { ScrollView, Text, View } from "react-native";
+import { SheetScrollView, useTheme } from "@platform/mobile";
+import { Text, View } from "react-native";
 import type { CookTimer } from "../../types/CookTimer";
 import { formatTimerDuration } from "../../utils/formatCookTimer";
 import CookSheet from "./CookSheet";
@@ -18,7 +18,7 @@ export default function CookTimersSheet({
 
   return (
     <CookSheet onClose={onClose} testID="cook-timers-sheet" title="Timers">
-      <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: spacing.md }}>
+      <SheetScrollView contentContainerStyle={{ padding: spacing.lg, gap: spacing.md }}>
         {timers.map((timer) => (
           <View key={timer.id} style={{ gap: spacing.xs }}>
             <Text style={{ color: colors.foreground, fontSize: fontSize.md }}>
@@ -27,7 +27,7 @@ export default function CookTimersSheet({
             <CookTimerButton onRemove={onRemove} seconds={timer.seconds} timer={timer} />
           </View>
         ))}
-      </ScrollView>
+      </SheetScrollView>
     </CookSheet>
   );
 }

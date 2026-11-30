@@ -5,9 +5,9 @@ import {
 } from "@mybookkeeper/api-client/constants/documentFilterOptions";
 import { DEFAULT_DOCUMENT_VIEW, DOCUMENT_SORT_FIELDS } from "@mybookkeeper/api-client/constants/documentListView";
 import type { DocumentListView } from "@mybookkeeper/api-client/types/document/DocumentListView";
-import { LoadingButton, MIN_TOUCH_TARGET, SheetModal, useTheme } from "@platform/mobile";
+import { LoadingButton, MIN_TOUCH_TARGET, PinnedBar, ScrollWithPinnedBar, SheetModal, useTheme } from "@platform/mobile";
 import { useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import { DOCUMENT_FILTER_SHEET as SHEET } from "../../constants/documentFilters";
 import ChoiceRows from "./ChoiceRows";
 import FilterSheetSection from "../shell/FilterSheetSection";
@@ -27,6 +27,24 @@ export default function DocumentFilterSheet({
   const [draft, setDraft] = useState(view);
   const update = (change: Partial<DocumentListView>) => setDraft((current) => ({ ...current, ...change }));
 
+  const bar = (
+    <PinnedBar
+      bottomSpacing={spacing.lg}
+      style={{ flexDirection: "row", gap: spacing.sm, paddingHorizontal: spacing.lg, paddingTop: spacing.lg, borderTopWidth: 1, borderTopColor: colors.border }}
+    >
+      <LoadingButton
+        onPress={() => setDraft({ ...DEFAULT_DOCUMENT_VIEW, search: draft.search })}
+        style={{ flex: 1 }}
+        variant="secondary"
+      >
+        {SHEET.clearAll}
+      </LoadingButton>
+      <LoadingButton onPress={() => onApply(draft)} style={{ flex: 2 }}>
+        {SHEET.apply}
+      </LoadingButton>
+    </PinnedBar>
+  );
+
   return (
     <SheetModal isOpen onRequestClose={onClose}>
       <View style={{ flexDirection: "row", alignItems: "center", paddingLeft: spacing.lg, paddingTop: spacing.sm }}>
@@ -41,7 +59,7 @@ export default function DocumentFilterSheet({
           <Text style={{ fontSize: fontSize.md, color: colors.primary }}>{SHEET.close}</Text>
         </Pressable>
       </View>
-      <ScrollView>
+      <ScrollWithPinnedBar bar={bar}>
         <FilterSheetSection title={SHEET.status}>
           <ChoiceRows chosen={draft.statuses} onChange={(statuses) => update({ statuses })} options={DOCUMENT_STATUS_OPTIONS} />
         </FilterSheetSection>
@@ -58,19 +76,7 @@ export default function DocumentFilterSheet({
           onDirectionChange={(sortDirection) => update({ sortDirection })}
           onFieldChange={(sortField) => update({ sortField })}
         />
-      </ScrollView>
-      <View style={{ flexDirection: "row", gap: spacing.sm, padding: spacing.lg, borderTopWidth: 1, borderTopColor: colors.border }}>
-        <LoadingButton
-          onPress={() => setDraft({ ...DEFAULT_DOCUMENT_VIEW, search: draft.search })}
-          style={{ flex: 1 }}
-          variant="secondary"
-        >
-          {SHEET.clearAll}
-        </LoadingButton>
-        <LoadingButton onPress={() => onApply(draft)} style={{ flex: 2 }}>
-          {SHEET.apply}
-        </LoadingButton>
-      </View>
+      </ScrollWithPinnedBar>
     </SheetModal>
   );
 }

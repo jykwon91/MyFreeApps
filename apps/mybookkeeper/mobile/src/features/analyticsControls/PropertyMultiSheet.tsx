@@ -1,5 +1,5 @@
-import { LoadingButton, MIN_TOUCH_TARGET, OptionRow, SheetModal, useAnnouncement, useTheme } from "@platform/mobile";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { LoadingButton, MIN_TOUCH_TARGET, OptionRow, SheetModal, SheetScrollView, useAnnouncement, useTheme } from "@platform/mobile";
+import { Pressable, Text, View } from "react-native";
 import { MONEY_ANALYSIS_MESSAGES as MESSAGES } from "../../constants/moneyAnalysis";
 
 interface PropertyMultiSheetProps {
@@ -39,7 +39,7 @@ export default function PropertyMultiSheet({ isOpen, properties, selectedIds, on
           {limitNotice}
         </Text>
       ) : null}
-      <ScrollView contentContainerStyle={{ paddingBottom: spacing.xl }}>
+      <SheetScrollView contentContainerStyle={{ paddingBottom: spacing.xl }}>
         {properties.map((property) => (
           <OptionRow
             disabled={isAtLimit && !selectedIds.includes(property.id)}
@@ -55,7 +55,7 @@ export default function PropertyMultiSheet({ isOpen, properties, selectedIds, on
             {MESSAGES.allProperties}
           </LoadingButton>
         </View>
-      </ScrollView>
+      </SheetScrollView>
     </SheetModal>
   );
 }

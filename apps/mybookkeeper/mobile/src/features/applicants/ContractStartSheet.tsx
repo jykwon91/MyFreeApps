@@ -1,7 +1,7 @@
 import { useUpdateApplicantContractDatesMutation } from "@mybookkeeper/api-client/store/applicantsApi";
-import { Banner, LoadingButton, SheetModal, useTheme, useToast } from "@platform/mobile";
+import { Banner, LoadingButton, SheetModal, SheetScrollView, useTheme, useToast } from "@platform/mobile";
 import { useRef, useState } from "react";
-import { ScrollView, Text } from "react-native";
+import { Text } from "react-native";
 import { isoFromDate } from "../../lib/localDate";
 import DatePicker from "../shell/DatePicker";
 import { contractStartFailure } from "./applicantFailures";
@@ -53,7 +53,7 @@ export default function ContractStartSheet({
 
   return (
     <SheetModal isOpen={isOpen} onRequestClose={close}>
-      <ScrollView contentContainerStyle={{ gap: spacing.md, padding: spacing.lg }}>
+      <SheetScrollView contentContainerStyle={{ gap: spacing.md, padding: spacing.lg }}>
         <Text accessibilityRole="header" style={{ fontSize: fontSize.lg, fontWeight: "600", color: colors.foreground }}>
           Contract start
         </Text>
@@ -70,7 +70,7 @@ export default function ContractStartSheet({
         <LoadingButton disabled={isLoading} onPress={close} variant="ghost">
           Cancel
         </LoadingButton>
-      </ScrollView>
+      </SheetScrollView>
     </SheetModal>
   );
 }
