@@ -2,6 +2,7 @@ import { MAX_BULK_TRANSACTION_IDS } from "@mybookkeeper/api-client/constants/tra
 import { EXPENSE_CATEGORY_SET, REVENUE_CATEGORY_SET } from "@mybookkeeper/api-client/constants/summaryCategorySets";
 import { amountToCents } from "@mybookkeeper/api-client/utils/amountToCents";
 import api from "@platform/core/lib/api";
+import type { LoanPayee } from "@mybookkeeper/api-client/types/loan-payee/loan-payee";
 import type { InsurancePremiumComparison } from "@mybookkeeper/api-client/types/insurance/insurance-premium-comparison";
 import type { Property } from "@mybookkeeper/api-client/types/property/property";
 import type { SummaryResponse } from "@mybookkeeper/api-client/types/summary/summary";
@@ -60,6 +61,10 @@ export interface FakeTransactionServer {
   vendors: VendorSummary[];
   role: string;
   offline: boolean;
+  /** What the payee's mortgage-or-loan tag reads as; a tag or untag changes it. Nothing can be tagged until a test says so. */
+  loanPayee: LoanPayee;
+  /** The status every loan-payee request (read, tag, untag) fails with, while set. */
+  failLoanPayeeWith: number | null;
   /** The status every transaction write fails with, while set. */
   failWritesWith: number | null;
   /** Lets this many bulk-delete requests through, then fails the rest with a 500, while set. */
@@ -146,6 +151,8 @@ export function startTransactionServer(transactions: Transaction[], properties: 
     vendors: [],
     role: "owner",
     offline: false,
+    loanPayee: { payee: "Home Depot", kind: null, can_tag: false },
+    failLoanPayeeWith: null,
     failWritesWith: null,
     bulkDeletesBeforeFailing: null,
     bulkApprovesBeforeFailing: null,
@@ -335,6 +342,12 @@ export function startTransactionServer(transactions: Transaction[], properties: 
       if (server.failListFromOffset !== null && offset >= server.failListFromOffset) return respond({ detail: "nope" }, 500);
       const matches = matching();
       return respond(inListOrder(matches, config.params as TransactionListParams | undefined).slice(offset, offset + Number(listParams.limit ?? 1000)));
+    }
+    if (config.url?.endsWith("/loan-payee")) {
+      if (server.failLoanPayeeWith !== null) return respond({ detail: "nope" }, server.failLoanPayeeWith);
+      if (config.method === "put") server.loanPayee = { ...server.loanPayee, kind: (JSON.parse(String(config.data)) as { kind: LoanPayee["kind"] }).kind };
+      if (config.method === "delete") server.loanPayee = { ...server.loanPayee, kind: null };
+      return respond(server.loanPayee);
     }
     const id = config.url?.split("/")[2];
     const index = server.transactions.findIndex((row) => row.id === id);
