@@ -3118,6 +3118,48 @@
       "e2e_specs": [
         "mocked/savings-mock.spec.ts"
       ]
+    },
+    "onboarding": {
+      "source_paths": [
+        "backend/app/api/tax_profile.py",
+        "frontend/src/app/pages/Onboarding.tsx",
+        "frontend/src/app/features/onboarding/",
+        "frontend/src/shared/lib/onboarding-way-out.ts",
+        "frontend/src/shared/components/RequireOnboardingNeeded.tsx",
+        "frontend/src/shared/types/onboarding/",
+        "frontend/src/app/features/organizations/OrgMenuItems.tsx",
+        "frontend/src/shared/types/organization/org-menu-items-props.ts",
+        "api-client/src/utils/awaitingOnboardingCheck.ts",
+        "api-client/src/utils/onboardingStepTitle.ts",
+        "api-client/src/store/taxProfileApi.ts",
+        "api-client/src/types/tax-profile/",
+        "api-client/src/constants/onboarding.ts",
+        "api-client/src/utils/canCompleteOnboarding.ts",
+        "api-client/src/utils/needsOnboarding.ts",
+        "api-client/src/utils/onboardingCanProceed.ts",
+        "api-client/src/utils/onboardingRequest.ts",
+        "api-client/src/utils/toggleTaxSituation.ts",
+        "api-client/src/utils/dependentsLabel.ts",
+        "mobile/src/features/onboarding/",
+        "mobile/src/constants/onboarding.ts",
+        "mobile/test-support/onboardingServer.ts"
+      ],
+      "backend_tests": [
+        "test_update_allowlist_parity.py"
+      ],
+      "frontend_tests": [
+        "Onboarding.test.tsx",
+        "OnboardingWayOut.test.tsx",
+        "RequireOnboardingNeeded.test.tsx",
+        "OrgMenuItems.test.tsx",
+        "OrgSwitcher.test.tsx",
+        "RequireOrg.test.tsx"
+      ],
+      "e2e_specs": [
+        "onboarding.spec.ts",
+        "mocked/onboarding-choice-state-mock.spec.ts",
+        "mocked/onboarding-gate-roles-mock.spec.ts"
+      ]
     }
   },
   "shared_paths": [

@@ -12,6 +12,7 @@ import calendarFilters, { calendarFiltersChanged } from "../features/calendar/ca
 import { clearDocumentFiles } from "../features/documents/openDocumentFile";
 import { clearReplyDrafts } from "../features/inquiries/replyDrafts";
 import { clearReplyRequestIds } from "../features/inquiries/replyRequestIds";
+import { clearOnboardedWorkspaces } from "../features/onboarding/onboardedWorkspaces";
 import { clearSavedWorkspace } from "../features/workspace/savedWorkspace";
 import workspace, { workspaceChosen, workspaceLost } from "../features/workspace/workspaceSlice";
 import { clearHeldFiles } from "../features/uploads/heldFile";
@@ -51,7 +52,7 @@ onAccountLeft(session, () => {
   store.dispatch(calendarFiltersChanged(NO_CALENDAR_FILTERS));
   // Each has to run whatever the others do: these are someone's records. Nothing may
   // escape either, or the session's next listener, which clears the cache, never runs.
-  for (const clear of [clearDocumentFiles, clearDataExportFiles, clearUploadQueue, clearReplyDrafts, clearReplyRequestIds, clearHeldFiles, clearSavedWorkspace, stopAi]) {
+  for (const clear of [clearDocumentFiles, clearDataExportFiles, clearUploadQueue, clearReplyDrafts, clearReplyRequestIds, clearHeldFiles, clearSavedWorkspace, clearOnboardedWorkspaces, stopAi]) {
     try {
       clear();
     } catch (error) {

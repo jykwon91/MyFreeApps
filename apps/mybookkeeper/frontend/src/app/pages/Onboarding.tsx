@@ -2,11 +2,21 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { cn } from "@/shared/utils/cn";
 import { showError, showSuccess, Button, LoadingButton } from "@platform/ui";
-import { useCompleteOnboardingMutation } from "@/shared/store/taxProfileApi";
+import { useCompleteOnboardingMutation } from "@mybookkeeper/api-client/store/taxProfileApi";
 import TaxSituationStep from "@/app/features/onboarding/TaxSituationStep";
 import FilingStatusStep from "@/app/features/onboarding/FilingStatusStep";
 import DependentsStep from "@/app/features/onboarding/DependentsStep";
-import { STEP_LABELS, TOTAL_STEPS, INITIAL_ONBOARDING_DATA } from "@/shared/lib/onboarding-config";
+import OnboardingWayOut from "@/app/features/onboarding/OnboardingWayOut";
+import OnboardingWorkspaceName from "@/app/features/onboarding/OnboardingWorkspaceName";
+import { isNoResponse } from "@platform/core/utils/isNoResponse";
+import {
+  INITIAL_ONBOARDING_DATA,
+  ONBOARDING_MESSAGES,
+  ONBOARDING_STEP_LABELS as STEP_LABELS,
+  ONBOARDING_TOTAL_STEPS as TOTAL_STEPS,
+} from "@mybookkeeper/api-client/constants/onboarding";
+import { onboardingCanProceed } from "@mybookkeeper/api-client/utils/onboardingCanProceed";
+import { onboardingRequest } from "@mybookkeeper/api-client/utils/onboardingRequest";
 
 export default function Onboarding() {
   const navigate = useNavigate();
@@ -14,12 +24,7 @@ export default function Onboarding() {
   const [data, setData] = useState(INITIAL_ONBOARDING_DATA);
   const [completeOnboarding, { isLoading }] = useCompleteOnboardingMutation();
 
-  const canProceed =
-    step === 0
-      ? data.tax_situations.length > 0
-      : step === 1
-      ? !!data.filing_status
-      : true;
+  const canProceed = onboardingCanProceed(step, data);
 
   async function handleNext() {
     if (step < TOTAL_STEPS - 1) {
@@ -27,18 +32,15 @@ export default function Onboarding() {
       return;
     }
 
-    if (!data.filing_status) return;
+    const request = onboardingRequest(data);
+    if (!request) return;
 
     try {
-      await completeOnboarding({
-        tax_situations: data.tax_situations,
-        filing_status: data.filing_status,
-        dependents_count: data.dependents_count,
-      }).unwrap();
-      showSuccess("You're all set! Let's get started.");
+      await completeOnboarding(request).unwrap();
+      showSuccess(ONBOARDING_MESSAGES.success);
       navigate("/");
-    } catch {
-      showError("Something went wrong. Want to try again?");
+    } catch (error) {
+      showError(isNoResponse(error) ? ONBOARDING_MESSAGES.offline : ONBOARDING_MESSAGES.failure);
     }
   }
 
@@ -50,10 +52,9 @@ export default function Onboarding() {
     <div className="min-h-screen flex items-center justify-center bg-muted px-4 py-8">
       <div className="bg-card border rounded-lg shadow-sm w-full max-w-lg">
         <div className="p-6 pb-0">
-          <h1 className="text-2xl font-semibold mb-1">MyBookkeeper</h1>
-          <p className="text-sm text-muted-foreground mb-6">
-            Let me ask you a few quick questions so I can set things up correctly for you.
-          </p>
+          <h1 className="text-2xl font-semibold mb-1">{ONBOARDING_MESSAGES.title}</h1>
+          <OnboardingWorkspaceName />
+          <p className="text-sm text-muted-foreground mb-6">{ONBOARDING_MESSAGES.intro}</p>
 
           <div className="flex items-center gap-2 mb-6">
             {STEP_LABELS.map((label, i) => (
@@ -98,8 +99,9 @@ export default function Onboarding() {
             ))}
           </div>
 
-          <p className="text-xs text-muted-foreground mb-4">
-            Step {step + 1} of {TOTAL_STEPS}
+          {/* Focus stays on Next or Back, so the new step is announced from here. */}
+          <p className="text-xs text-muted-foreground mb-4" aria-live="polite">
+            {ONBOARDING_MESSAGES.stepCounter(step + 1, TOTAL_STEPS)}
           </p>
         </div>
 
@@ -126,7 +128,7 @@ export default function Onboarding() {
           <div className="flex items-center justify-between pt-2">
             {step > 0 ? (
               <Button variant="secondary" onClick={handleBack} disabled={isLoading}>
-                Back
+                {ONBOARDING_MESSAGES.back}
               </Button>
             ) : (
               <div />
@@ -135,12 +137,13 @@ export default function Onboarding() {
               onClick={handleNext}
               disabled={!canProceed}
               isLoading={isLoading}
-              loadingText={step === TOTAL_STEPS - 1 ? "Setting up..." : undefined}
+              loadingText={step === TOTAL_STEPS - 1 ? ONBOARDING_MESSAGES.finishing : undefined}
             >
-              {step === TOTAL_STEPS - 1 ? "Finish setup" : "Next"}
+              {step === TOTAL_STEPS - 1 ? ONBOARDING_MESSAGES.finish : ONBOARDING_MESSAGES.next}
             </LoadingButton>
           </div>
         </div>
+        <OnboardingWayOut disabled={isLoading} />
       </div>
     </div>
   );

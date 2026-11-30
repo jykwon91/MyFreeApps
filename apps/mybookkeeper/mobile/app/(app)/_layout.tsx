@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { SINGLE_COPY_SCREENS } from "../../src/constants/singleCopyScreens";
 import { useResumeUploads } from "../../src/features/capture/useResumeUploads";
 import GmailSyncWatcher from "../../src/features/integrations/GmailSyncWatcher";
+import OnboardingGate from "../../src/features/onboarding/OnboardingGate";
 import PrivacyCover from "../../src/features/shell/PrivacyCover";
 import WorkspaceGate from "../../src/features/workspace/WorkspaceGate";
 import WorkspaceLostToast from "../../src/features/workspace/WorkspaceLostToast";
@@ -22,12 +23,14 @@ export default function AppLayout() {
         <WorkspaceGate>
           <WorkspaceLostToast />
           <GmailSyncWatcher />
-          <Stack screenOptions={{ ...stackOptions, headerShown: false }}>
-            <Stack.Screen name="(tabs)" options={{ title: "Home" }} />
-            {SINGLE_COPY_SCREENS.map((name) => (
-              <Stack.Screen dangerouslySingular key={name} name={name} options={name === "camera" ? { presentation: "fullScreenModal" } : undefined} />
-            ))}
-          </Stack>
+          <OnboardingGate>
+            <Stack screenOptions={{ ...stackOptions, headerShown: false }}>
+              <Stack.Screen name="(tabs)" options={{ title: "Home" }} />
+              {SINGLE_COPY_SCREENS.map((name) => (
+                <Stack.Screen dangerouslySingular key={name} name={name} options={name === "camera" ? { presentation: "fullScreenModal" } : undefined} />
+              ))}
+            </Stack>
+          </OnboardingGate>
         </WorkspaceGate>
       </ToastProvider>
       {/* After the toast provider, so a toast (which can name a tenant) is covered in the app switcher too. */}

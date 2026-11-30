@@ -4,9 +4,16 @@ import userEvent from "@testing-library/user-event";
 import { BrowserRouter } from "react-router-dom";
 import Onboarding from "@/app/pages/Onboarding";
 
-vi.mock("@/shared/store/taxProfileApi", () => ({
+vi.mock("@mybookkeeper/api-client/store/taxProfileApi", () => ({
   useCompleteOnboardingMutation: vi.fn(),
 }));
+
+// The way out has its own tests (OnboardingWayOut.test.tsx); here it only needs to render.
+vi.mock("@mybookkeeper/api-client/store/organizationsApi", () => ({
+  useListOrganizationsQuery: vi.fn(() => ({ data: [] })),
+}));
+vi.mock("react-redux", () => ({ useDispatch: () => vi.fn() }));
+vi.mock("@/shared/hooks/useCurrentOrg", () => ({ useActiveOrgId: () => "org-1" }));
 
 vi.mock("@platform/ui", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@platform/ui")>()),
@@ -14,7 +21,9 @@ vi.mock("@platform/ui", async (importOriginal) => ({
   showError: vi.fn(),
 }));
 
-import { useCompleteOnboardingMutation } from "@/shared/store/taxProfileApi";
+import { useCompleteOnboardingMutation } from "@mybookkeeper/api-client/store/taxProfileApi";
+import { useListOrganizationsQuery } from "@mybookkeeper/api-client/store/organizationsApi";
+import { ONBOARDING_MESSAGES } from "@mybookkeeper/api-client/constants/onboarding";
 import { showSuccess, showError } from "@platform/ui";
 
 const mockNavigate = vi.fn();
@@ -322,6 +331,18 @@ describe("Onboarding \u2014 final submission", () => {
     });
   });
 
+  it("says they're offline and their answers are kept when there's no answer", async () => {
+    const unwrap = vi.fn().mockRejectedValue({ status: "FETCH_ERROR", error: "TypeError: Failed to fetch" });
+    makeMutation({ fn: vi.fn().mockReturnValue({ unwrap }) });
+    const user = userEvent.setup();
+    renderOnboarding();
+    await completeWizard(user);
+    await waitFor(() => {
+      expect(showError).toHaveBeenCalledWith(ONBOARDING_MESSAGES.offline);
+    });
+    expect(screen.getByRole("button", { name: ONBOARDING_MESSAGES.finish })).toBeEnabled();
+  });
+
   it("does not navigate when submission fails", async () => {
     const unwrap = vi.fn().mockRejectedValue(new Error("Server error"));
     makeMutation({ fn: vi.fn().mockReturnValue({ unwrap }) });
@@ -332,5 +353,55 @@ describe("Onboarding \u2014 final submission", () => {
       expect(showError).toHaveBeenCalled();
     });
     expect(mockNavigate).not.toHaveBeenCalled();
+  });
+});
+
+describe("Onboarding \u2014 way out", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("offers sign out, since the questions are shown without the sidebar", () => {
+    makeMutation();
+    renderOnboarding();
+    expect(screen.getByTestId("onboarding-sign-out")).toBeEnabled();
+  });
+
+  it("can't sign out while the answers save", () => {
+    makeMutation({ isLoading: true });
+    renderOnboarding();
+    expect(screen.getByTestId("onboarding-sign-out")).toBeDisabled();
+  });
+});
+
+describe("Onboarding \u2014 which workspace, and screen readers", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    makeMutation();
+  });
+
+  it("doesn't name the workspace when there's only one", () => {
+    renderOnboarding();
+    expect(screen.queryByTestId("onboarding-workspace-name")).not.toBeInTheDocument();
+  });
+
+  it("names the workspace the answers are for when there's more than one", () => {
+    vi.mocked(useListOrganizationsQuery).mockReturnValueOnce({
+      data: [
+        { id: "org-1", name: "Lake House", org_role: "owner", is_demo: false, created_at: "2024-01-01T00:00:00Z" },
+        { id: "org-2", name: "City Flat", org_role: "owner", is_demo: false, created_at: "2024-01-01T00:00:00Z" },
+      ],
+    } as unknown as ReturnType<typeof useListOrganizationsQuery>);
+    renderOnboarding();
+    expect(screen.getByTestId("onboarding-workspace-name")).toHaveTextContent("For Lake House");
+  });
+
+  it("announces the step from a live region, since focus stays on Next", async () => {
+    renderOnboarding();
+    const counter = screen.getByText("Step 1 of 3");
+    expect(counter).toHaveAttribute("aria-live", "polite");
+    await userEvent.setup().click(screen.getByRole("button", { name: /Rental Properties/ }));
+    await userEvent.setup().click(screen.getByRole("button", { name: "Next" }));
+    expect(counter).toHaveTextContent("Step 2 of 3");
   });
 });

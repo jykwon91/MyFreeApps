@@ -1,14 +1,15 @@
 import { useListOrganizationsQuery } from "@mybookkeeper/api-client/store/organizationsApi";
 import type { OrgWithRole } from "@mybookkeeper/api-client/types/organization/OrgWithRole";
 import { baseApi } from "@platform/core/store/baseApi";
-import { LoadingRegion, Skeleton, useTheme } from "@platform/mobile";
-import { type ReactNode, useEffect, useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { AppState } from "react-native";
 import { useDispatch, useSelector } from "react-redux";
 import { OFFLINE_RETRY_MS, WORKSPACE_MESSAGES } from "../../constants/workspace";
 import type { AppDispatch, RootState } from "../../lib/store";
+import type { WorkspaceGateProps } from "../../types/WorkspaceGateProps";
 import { isNoResponse } from "@platform/core/utils/isNoResponse";
 import { uploadsReset } from "../capture/uploadsSlice";
+import AppLoadingSkeleton from "./AppLoadingSkeleton";
 import { readSavedWorkspace, saveWorkspace } from "./savedWorkspace";
 import NoWorkspaceMessage from "./NoWorkspaceMessage";
 import WorkspaceMessage from "./WorkspaceMessage";
@@ -19,13 +20,12 @@ import { workspaceChosen, workspaceLost, workspaceRemembered } from "./workspace
  * workspaces gets no answer, the one saved on this phone opens instead, so photos can still be taken
  * and queued, until the list loads and takes over.
  */
-export default function WorkspaceGate({ children }: { children: ReactNode }) {
+export default function WorkspaceGate({ children }: WorkspaceGateProps) {
   const remembered = useSelector((state: RootState) => state.workspace.remembered);
   // Nothing tells the phone when it's back online, so the list is asked for again while it's missing.
   const { data, error, refetch } = useListOrganizationsQuery(undefined, { pollingInterval: remembered ? OFFLINE_RETRY_MS : 0, skipPollingIfUnfocused: true });
   const activeId = useSelector((state: RootState) => state.workspace.activeId);
   const dispatch = useDispatch<AppDispatch>();
-  const { colors, spacing } = useTheme();
   const active = data?.find((workspace) => workspace.id === activeId);
   const isActiveKnown = active !== undefined;
   const lastActive = useRef<OrgWithRole | null>(null);
@@ -112,13 +112,7 @@ export default function WorkspaceGate({ children }: { children: ReactNode }) {
     return <NoWorkspaceMessage />;
   }
   if (!isActiveKnown) {
-    return (
-      <LoadingRegion label={WORKSPACE_MESSAGES.loading} style={{ flex: 1, gap: spacing.md, padding: spacing.lg, backgroundColor: colors.background }} testID="workspace-skeleton">
-        <Skeleton height={32} />
-        <Skeleton height={120} />
-        <Skeleton height={120} />
-      </LoadingRegion>
-    );
+    return <AppLoadingSkeleton label={WORKSPACE_MESSAGES.loading} testID="workspace-skeleton" />;
   }
   return children;
 }

@@ -1,6 +1,6 @@
 import { useSelector, useDispatch } from "react-redux";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
-import { ChevronDown, Plus, Check } from "lucide-react";
+import { ChevronDown, Plus } from "lucide-react";
 import type { RootState, AppDispatch } from "@/shared/store";
 import { switchOrg } from "@/shared/store/organizationSlice";
 import { useCurrentOrg } from "@/shared/hooks/useCurrentOrg";
@@ -9,6 +9,7 @@ import { useCreateOrganizationMutation } from "@mybookkeeper/api-client/store/or
 import { showError, MENU_ITEM_FOCUS_CLASS } from "@platform/ui";
 import { getApiErrorDetail } from "@/shared/lib/api-error-detail";
 import { CREATE_ORGANIZATION_MESSAGES } from "@/shared/lib/organization-messages";
+import OrgMenuItems from "@/app/features/organizations/OrgMenuItems";
 
 import { ROLE_LABELS } from "@mybookkeeper/api-client/constants/orgRoles";
 import { ORGANIZATION_NAME_MAX_LENGTH } from "@mybookkeeper/api-client/constants/organizationName";
@@ -60,20 +61,10 @@ export default function OrgSwitcher() {
             sideOffset={4}
             align="start"
           >
-            {organizations.map((org) => (
-              <DropdownMenu.Item
-                key={org.id}
-                className={`flex items-center gap-2 px-3 py-2 text-sm rounded-md cursor-pointer ${MENU_ITEM_FOCUS_CLASS}`}
-                onSelect={() => handleSwitch(org.id)}
-              >
-                <span className="flex-1 truncate">{org.name}</span>
-                <span className="text-xs text-muted-foreground">{ROLE_LABELS[org.org_role]}</span>
-                {org.id === currentOrg.id ? <Check size={14} className="text-primary shrink-0" /> : null}
-              </DropdownMenu.Item>
-            ))}
+            <OrgMenuItems organizations={organizations} activeOrgId={currentOrg.id} onSelect={handleSwitch} />
             <DropdownMenu.Separator className="h-px bg-border my-1" />
             <DropdownMenu.Item
-              className={`flex items-center gap-2 px-3 py-2 text-sm rounded-md cursor-pointer text-muted-foreground ${MENU_ITEM_FOCUS_CLASS}`}
+              className={`flex items-center gap-2 px-3 py-2 min-h-[44px] text-sm rounded-md cursor-pointer text-muted-foreground ${MENU_ITEM_FOCUS_CLASS}`}
               onSelect={() => setShowCreate(true)}
             >
               <Plus size={14} />

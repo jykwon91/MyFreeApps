@@ -1,5 +1,5 @@
 import { TilePicker } from "@platform/ui";
-import { FILING_STATUS_OPTIONS } from "@/shared/lib/tax-config";
+import { ONBOARDING_FILING_STATUS_OPTIONS, ONBOARDING_MESSAGES } from "@mybookkeeper/api-client/constants/onboarding";
 
 export interface FilingStatusStepProps {
   value: string | null;
@@ -9,12 +9,10 @@ export interface FilingStatusStepProps {
 export default function FilingStatusStep({ value, onChange }: FilingStatusStepProps) {
   return (
     <div className="space-y-3">
-      <p className="text-sm text-muted-foreground">
-        Your filing status affects your tax brackets and deductions. Pick the one that matches your situation.
-      </p>
+      <p className="text-sm text-muted-foreground">{ONBOARDING_MESSAGES.filingIntro}</p>
       <TilePicker
-        ariaLabel="Filing status"
-        options={FILING_STATUS_OPTIONS}
+        ariaLabel={ONBOARDING_MESSAGES.filingGroup}
+        options={ONBOARDING_FILING_STATUS_OPTIONS}
         value={value ?? ""}
         onChange={onChange}
       />

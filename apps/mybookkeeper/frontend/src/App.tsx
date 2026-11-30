@@ -7,6 +7,7 @@ import Layout from "@/app/components/Layout";
 import RouteLoadingFallback from "@/shared/components/RouteLoadingFallback";
 import RequireRole from "@/shared/components/RequireRole";
 import RequireOrg from "@/shared/components/RequireOrg";
+import RequireOnboardingNeeded from "@/shared/components/RequireOnboardingNeeded";
 import RequireOrgRole from "@/shared/components/RequireOrgRole";
 import ErrorBoundary from "@/shared/components/ErrorBoundary";
 import ReportedRoutes from "@/shared/components/ReportedRoutes";
@@ -114,9 +115,11 @@ export default function App() {
                 path="/onboarding"
                 element={
                   <RequireAuth>
-                    <Suspense fallback={<RouteLoadingFallback />}>
-                      <Onboarding />
-                    </Suspense>
+                    <RequireOnboardingNeeded>
+                      <Suspense fallback={<RouteLoadingFallback />}>
+                        <Onboarding />
+                      </Suspense>
+                    </RequireOnboardingNeeded>
                   </RequireAuth>
                 }
               />

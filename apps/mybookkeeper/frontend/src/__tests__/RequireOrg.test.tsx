@@ -14,8 +14,12 @@ vi.mock("@mybookkeeper/api-client/store/organizationsApi", () => ({
   useListOrganizationsQuery: vi.fn(),
 }));
 
-vi.mock("@/shared/store/taxProfileApi", () => ({
-  useGetTaxProfileQuery: vi.fn().mockReturnValue({ data: undefined, isLoading: false }),
+// Answered unless a test says otherwise, so the pages open.
+vi.mock("@mybookkeeper/api-client/store/taxProfileApi", () => ({
+  useGetTaxProfileQuery: vi.fn().mockReturnValue({
+    data: { id: "p1", organization_id: "org-1", tax_situations: [], dependents_count: 0, onboarding_completed: true },
+    isLoading: false,
+  }),
 }));
 
 vi.mock("@/app/features/organizations/CreateOrgPrompt", () => ({
@@ -23,6 +27,7 @@ vi.mock("@/app/features/organizations/CreateOrgPrompt", () => ({
 }));
 
 import { useListOrganizationsQuery } from "@mybookkeeper/api-client/store/organizationsApi";
+import { useGetTaxProfileQuery } from "@mybookkeeper/api-client/store/taxProfileApi";
 
 const seenRoles: (OrgRole | null)[] = [];
 
@@ -247,5 +252,61 @@ describe("RequireOrg", () => {
     expect(screen.getByText("Something went wrong loading your organizations.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Retrying..." })).toBeDisabled();
     expect(screen.queryByTestId("protected-content")).not.toBeInTheDocument();
+  });
+
+  describe("sending people to the first-time tax questions", () => {
+    function renderAs(role: OrgRole, onboardingCompleted: boolean) {
+      vi.mocked(useGetTaxProfileQuery).mockImplementation(((_arg: unknown, options?: { skip?: boolean }) => ({
+        data: options?.skip
+          ? undefined
+          : { id: "p1", organization_id: "org-1", tax_situations: [], dependents_count: 0, onboarding_completed: onboardingCompleted },
+        isLoading: false,
+      })) as unknown as typeof useGetTaxProfileQuery);
+      renderWithProviders(
+        { data: [{ id: "org-1", name: "Test Org", org_role: role, is_demo: false }], isLoading: false, isError: false, error: undefined, refetch: vi.fn() },
+        { activeOrgId: "org-1" },
+      );
+    }
+
+    it.each<OrgRole>(["owner", "admin"])("sends a %s of an unanswered workspace there", (role) => {
+      renderAs(role, false);
+      expect(screen.getByTestId("onboarding-page")).toBeInTheDocument();
+    });
+
+    it.each<OrgRole>(["user", "viewer"])("lets a %s in, since only an owner or admin can answer them", (role) => {
+      renderAs(role, false);
+      expect(screen.getByTestId("protected-content")).toBeInTheDocument();
+      expect(vi.mocked(useGetTaxProfileQuery)).toHaveBeenLastCalledWith(undefined, { skip: true });
+    });
+
+    it("lets an owner in once they're answered", () => {
+      renderAs("owner", true);
+      expect(screen.getByTestId("protected-content")).toBeInTheDocument();
+    });
+
+    function renderWhileProfile(role: OrgRole, profile: { data?: unknown; error?: unknown }) {
+      vi.mocked(useGetTaxProfileQuery).mockReturnValue({ ...profile, isLoading: profile.data === undefined && profile.error === undefined } as unknown as ReturnType<typeof useGetTaxProfileQuery>);
+      renderWithProviders(
+        { data: [{ id: "org-1", name: "Test Org", org_role: role, is_demo: false }], isLoading: false, isError: false, error: undefined, refetch: vi.fn() },
+        { activeOrgId: "org-1" },
+      );
+    }
+
+    it.each<OrgRole>(["owner", "admin"])("shows a %s the skeleton, not the pages, while the profile loads", (role) => {
+      renderWhileProfile(role, {});
+      expect(screen.getByRole("status")).toHaveTextContent("Loading your workspace…");
+      expect(screen.queryByTestId("protected-content")).not.toBeInTheDocument();
+      expect(screen.queryByTestId("onboarding-page")).not.toBeInTheDocument();
+    });
+
+    it.each<OrgRole>(["user", "viewer"])("doesn't hold a %s up, since they're never asked", (role) => {
+      renderWhileProfile(role, {});
+      expect(screen.getByTestId("protected-content")).toBeInTheDocument();
+    });
+
+    it("lets an owner in when the profile can't be read", () => {
+      renderWhileProfile("owner", { error: { status: 500 } });
+      expect(screen.getByTestId("protected-content")).toBeInTheDocument();
+    });
   });
 });

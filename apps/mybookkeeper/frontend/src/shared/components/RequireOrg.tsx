@@ -3,7 +3,10 @@ import { useDispatch } from "react-redux";
 import { Navigate } from "react-router-dom";
 import { LoadingButton, StandaloneMain } from "@platform/ui";
 import { useListOrganizationsQuery } from "@mybookkeeper/api-client/store/organizationsApi";
-import { useGetTaxProfileQuery } from "@/shared/store/taxProfileApi";
+import { useGetTaxProfileQuery } from "@mybookkeeper/api-client/store/taxProfileApi";
+import { awaitingOnboardingCheck } from "@mybookkeeper/api-client/utils/awaitingOnboardingCheck";
+import { canCompleteOnboarding } from "@mybookkeeper/api-client/utils/canCompleteOnboarding";
+import { needsOnboarding } from "@mybookkeeper/api-client/utils/needsOnboarding";
 import { setActiveOrg, setOrganizations } from "@/shared/store/organizationSlice";
 import { useActiveOrgId, useCurrentOrg } from "@/shared/hooks/useCurrentOrg";
 import type { AppDispatch } from "@/shared/store";
@@ -24,11 +27,13 @@ export default function RequireOrg({ children }: RequireOrgProps) {
     error,
     refetch,
   } = useListOrganizationsQuery();
-  const { data: taxProfile } = useGetTaxProfileQuery(undefined, {
-    skip: !orgs || orgs.length === 0,
-  });
   const activeOrgId = useActiveOrgId();
   const currentOrg = useCurrentOrg();
+  const role = currentOrg?.org_role ?? null;
+  // Only an owner or admin can finish the tax questions, so nobody else is sent to them.
+  const { data: taxProfile, error: taxProfileError } = useGetTaxProfileQuery(undefined, {
+    skip: !canCompleteOnboarding(role),
+  });
 
   // Layout effect: sync before paint, so a refetched role never shows stale.
   useLayoutEffect(() => {
@@ -39,8 +44,8 @@ export default function RequireOrg({ children }: RequireOrgProps) {
     }
   }, [orgs, dispatch, activeOrgId]);
 
-  // Only show the full-page loading skeleton on initial load (no orgs data yet).
-  // On org switches, let child pages handle their own loading states.
+  // The workspace list's skeleton shows only on first load. An owner or admin also waits behind it
+  // for the tax profile below, on first load and on every switch.
   if (orgsLoading && !orgs) {
     return <RequireOrgSkeleton />;
   }
@@ -94,8 +99,14 @@ export default function RequireOrg({ children }: RequireOrgProps) {
     return <RequireOrgSkeleton />;
   }
 
-  if (taxProfile && !taxProfile.onboarding_completed) {
+  if (needsOnboarding(taxProfile, role)) {
     return <Navigate to="/onboarding" replace />;
+  }
+
+  // Until the profile says, so the app never opens only to be swapped for the questions. A profile
+  // that can't be read lets the app in.
+  if (awaitingOnboardingCheck(taxProfile, role, taxProfileError !== undefined)) {
+    return <RequireOrgSkeleton />;
   }
 
   return <>{children}</>;
