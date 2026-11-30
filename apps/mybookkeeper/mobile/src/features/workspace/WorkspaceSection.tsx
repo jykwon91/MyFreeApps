@@ -1,6 +1,6 @@
 import { ROLE_LABELS } from "@mybookkeeper/api-client/constants/orgRoles";
 import { useListOrganizationsQuery } from "@mybookkeeper/api-client/store/organizationsApi";
-import { OptionSheet, useTheme, useToast } from "@platform/mobile";
+import { useTheme } from "@platform/mobile";
 import { useState } from "react";
 import { Text, View } from "react-native";
 import { useSelector } from "react-redux";
@@ -11,6 +11,7 @@ import { useActiveWorkspace } from "./useActiveWorkspace";
 import { useCreateWorkspace } from "./useCreateWorkspace";
 import { useSwitchWorkspace } from "./useSwitchWorkspace";
 import WorkspaceActionRow from "./WorkspaceActionRow";
+import WorkspaceSwitchSheet from "./WorkspaceSwitchSheet";
 
 /** The workspace that's open, a way to another when there is one, and a way to make one. */
 export default function WorkspaceSection() {
@@ -20,7 +21,6 @@ export default function WorkspaceSection() {
   const remembered = useSelector((state: RootState) => state.workspace.remembered);
   const switchTo = useSwitchWorkspace();
   const createWorkspace = useCreateWorkspace();
-  const { showToast } = useToast();
   const [isSwitching, setIsSwitching] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
   // Offline there's no list to switch from, so the saved one is named and nothing else is offered.
@@ -30,14 +30,6 @@ export default function WorkspaceSection() {
       ? MESSAGES.currentOffline(remembered.name)
       : undefined;
   const canSwitch = workspaces.length > 1;
-
-  function choose(workspaceId: string): void {
-    setIsSwitching(false);
-    const chosen = workspaces.find((workspace) => workspace.id === workspaceId);
-    if (!chosen || chosen.id === active?.id) return;
-    switchTo(chosen.id, workspaces);
-    showToast(MESSAGES.switched(chosen.name));
-  }
 
   return (
     <View testID="workspace-section">
@@ -51,15 +43,7 @@ export default function WorkspaceSection() {
       )}
       <WorkspaceActionRow hint={MESSAGES.newWorkspaceHint} label={MESSAGES.newWorkspace} onPress={() => setIsCreating(true)} />
       {canSwitch ? (
-        <OptionSheet
-          description={MESSAGES.switchDescription}
-          isOpen={isSwitching}
-          onClose={() => setIsSwitching(false)}
-          onSelect={choose}
-          options={workspaces.map((workspace) => ({ value: workspace.id, label: MESSAGES.current(workspace.name, ROLE_LABELS[workspace.org_role]) }))}
-          title={MESSAGES.switchTitle}
-          value={active?.id ?? null}
-        />
+        <WorkspaceSwitchSheet isOpen={isSwitching} onClose={() => setIsSwitching(false)} switchTo={switchTo} />
       ) : null}
       {isCreating ? <CreateWorkspaceSheet onClose={() => setIsCreating(false)} onCreate={createWorkspace} /> : null}
     </View>

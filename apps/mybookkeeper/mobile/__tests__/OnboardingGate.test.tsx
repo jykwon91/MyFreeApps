@@ -1,22 +1,32 @@
 import { ONBOARDING_MESSAGES } from "@mybookkeeper/api-client/constants/onboarding";
+import { ORGANIZATION_HEADER } from "@platform/core/constants/organizationHeader";
 import api from "@platform/core/lib/api";
+import { SessionContext } from "@platform/mobile/src/auth/SessionContext";
+import type { MobileSession } from "@platform/mobile/src/types/MobileSession";
 import { fireEvent, screen, waitFor } from "@testing-library/react-native";
 import { Text } from "react-native";
 import { ONBOARDING_TEST_IDS } from "../src/constants/onboarding";
+import { WORKSPACE_MESSAGES } from "../src/constants/workspace";
 import OnboardingGate from "../src/features/onboarding/OnboardingGate";
 import WorkspaceGate from "../src/features/workspace/WorkspaceGate";
-import { serveOnboarding, type OnboardingServerOptions } from "../test-support/onboardingServer";
+import { serveOnboarding, type OnboardingServer, type OnboardingServerOptions } from "../test-support/onboardingServer";
 import { queriesSettled } from "../test-support/queriesSettled";
 import { renderScreen, resetSignedInStore } from "../test-support/renderScreen";
 
-jest.mock("expo-router", () => ({ router: { navigate: jest.fn(), replace: jest.fn() } }));
+const mockNavigate = jest.fn();
+jest.mock("expo-router", () => ({ router: { navigate: (path: string) => mockNavigate(path), replace: jest.fn() } }));
 jest.mock("expo-file-system", () => jest.requireActual("@platform/mobile/test-support/fakeFileSystem"));
 jest.mock("react-native-safe-area-context", () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 
 const originalAdapter = api.defaults.adapter;
+const signOut = jest.fn();
+const SIGNED_IN = { status: "signedIn" };
+const fakeSession = { signOut, getState: () => SIGNED_IN, subscribe: () => () => {} } as unknown as MobileSession;
 
 beforeEach(() => {
   resetSignedInStore();
+  signOut.mockReset().mockResolvedValue({ serverReached: true });
+  mockNavigate.mockReset();
 });
 
 afterEach(() => {
@@ -26,16 +36,18 @@ afterEach(() => {
 async function open(options: OnboardingServerOptions) {
   const server = serveOnboarding(options);
   await renderScreen(
-    <WorkspaceGate>
-      <OnboardingGate>
-        <Text>The app</Text>
-      </OnboardingGate>
-    </WorkspaceGate>,
+    <SessionContext.Provider value={fakeSession}>
+      <WorkspaceGate>
+        <OnboardingGate>
+          <Text>The app</Text>
+        </OnboardingGate>
+      </WorkspaceGate>
+    </SessionContext.Provider>,
   );
   return server;
 }
 
-const profileReads = (server: { requests: { url?: string }[] }) => server.requests.filter((request) => request.url === "/tax-profile");
+const profileReads = (server: OnboardingServer) => server.requests.filter((request) => request.url === "/tax-profile");
 
 describe("who gets the first-time tax questions after signing in", () => {
   it.each(["owner", "admin"] as const)("an %s of an unanswered workspace gets them instead of the app", async (role) => {
@@ -101,6 +113,49 @@ describe("who gets the first-time tax questions after signing in", () => {
 
     expect(await screen.findByText(ONBOARDING_MESSAGES.failure)).toBeOnTheScreen();
     expect(screen.getByTestId(ONBOARDING_TEST_IDS.screen)).toBeOnTheScreen();
+    expect(screen.queryByText("The app")).toBeNull();
+  });
+});
+
+describe("the way out of the first-time tax questions", () => {
+  it("signs out from the questions, since More can't be reached there", async () => {
+    await open({ role: "owner" });
+    await fireEvent.press(await screen.findByTestId(ONBOARDING_TEST_IDS.signOut));
+    expect(await screen.findByText("You're signed out.")).toBeOnTheScreen();
+    expect(signOut).toHaveBeenCalledTimes(1);
+  });
+
+  it("offers no switch when there's only the one workspace", async () => {
+    await open({ role: "owner" });
+    await screen.findByTestId(ONBOARDING_TEST_IDS.signOut);
+    expect(screen.queryByTestId(ONBOARDING_TEST_IDS.switchWorkspace)).toBeNull();
+  });
+
+  it.each([
+    ["one that's answered", { id: "w2", name: "Answered", role: "owner", completed: true }, "Answered, Owner"],
+    ["one where they can't answer them", { id: "w2", name: "Theirs", role: "viewer", completed: false }, "Theirs, Viewer"],
+  ] as const)("switching to %s lets them into the app", async (_case, other, label) => {
+    const server = await open({ role: "owner", others: [other] });
+    await fireEvent.press(await screen.findByTestId(ONBOARDING_TEST_IDS.switchWorkspace));
+    await fireEvent.press(screen.getByRole("radio", { name: label }));
+
+    expect(await screen.findByText("The app")).toBeOnTheScreen();
+    expect(screen.queryByTestId(ONBOARDING_TEST_IDS.screen)).toBeNull();
+    expect(screen.getByText(WORKSPACE_MESSAGES.switched(other.name))).toBeOnTheScreen();
+    expect(server.posts).toHaveLength(0);
+    expect(mockNavigate).not.toHaveBeenCalled();
+  });
+
+  it("asks again in another unanswered workspace, starting over", async () => {
+    const server = await open({ role: "owner", others: [{ id: "w2", name: "Also new", role: "admin", completed: false }] });
+    await fireEvent.press(await screen.findByRole("checkbox", { name: "Rental Properties" }));
+    await fireEvent.press(screen.getByTestId(ONBOARDING_TEST_IDS.switchWorkspace));
+    await fireEvent.press(screen.getByRole("radio", { name: "Also new, Admin" }));
+
+    await waitFor(() => expect(profileReads(server).some((request) => request.headers?.[ORGANIZATION_HEADER] === "w2")).toBe(true));
+    await queriesSettled();
+    expect(screen.getByTestId(ONBOARDING_TEST_IDS.screen)).toBeOnTheScreen();
+    expect(screen.getByRole("checkbox", { name: "Rental Properties" })).not.toBeChecked();
     expect(screen.queryByText("The app")).toBeNull();
   });
 });

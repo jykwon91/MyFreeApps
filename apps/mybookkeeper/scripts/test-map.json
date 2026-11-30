@@ -3124,6 +3124,7 @@
         "backend/app/api/tax_profile.py",
         "frontend/src/app/pages/Onboarding.tsx",
         "frontend/src/app/features/onboarding/",
+        "frontend/src/shared/lib/onboarding-way-out.ts",
         "api-client/src/store/taxProfileApi.ts",
         "api-client/src/types/tax-profile/",
         "api-client/src/constants/onboarding.ts",
@@ -3143,6 +3144,7 @@
       ],
       "frontend_tests": [
         "Onboarding.test.tsx",
+        "OnboardingWayOut.test.tsx",
         "RequireOrg.test.tsx"
       ],
       "e2e_specs": [

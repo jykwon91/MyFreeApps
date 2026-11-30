@@ -14,6 +14,8 @@ export const ONBOARDING_TEST_IDS = {
   increase: "onboarding-dependents-increase",
   back: "onboarding-back",
   next: "onboarding-next",
+  signOut: "onboarding-sign-out",
+  switchWorkspace: "onboarding-switch-workspace",
 } as const;
 
 /** The step indicator's segment thickness. */

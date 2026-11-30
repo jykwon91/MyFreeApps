@@ -6,6 +6,7 @@ import { useCompleteOnboardingMutation } from "@mybookkeeper/api-client/store/ta
 import TaxSituationStep from "@/app/features/onboarding/TaxSituationStep";
 import FilingStatusStep from "@/app/features/onboarding/FilingStatusStep";
 import DependentsStep from "@/app/features/onboarding/DependentsStep";
+import OnboardingWayOut from "@/app/features/onboarding/OnboardingWayOut";
 import {
   INITIAL_ONBOARDING_DATA,
   ONBOARDING_MESSAGES,
@@ -138,6 +139,7 @@ export default function Onboarding() {
             </LoadingButton>
           </div>
         </div>
+        <OnboardingWayOut disabled={isLoading} />
       </div>
     </div>
   );

@@ -4,4 +4,6 @@ export interface OnboardingScreenProps {
    * opened directly, goes home.
    */
   onFinished?: () => void;
+  /** Sign out and Switch workspace, for the gate, where More can't be reached. */
+  showWayOut?: boolean;
 }

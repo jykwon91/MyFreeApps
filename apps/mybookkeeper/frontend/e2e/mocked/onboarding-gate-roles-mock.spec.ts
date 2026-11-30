@@ -9,6 +9,8 @@
  *   - A user or viewer, whom the server won't let answer them, opens the app instead,
  *     and the tax profile isn't even read for them.
  *   - Once answered, an owner opens the app.
+ *   - From the questions, which have no sidebar, they can sign out, or switch to another
+ *     workspace: one that's answered opens the app.
  */
 import type { OrgRole } from "@mybookkeeper/api-client/types/organization/OrgRole";
 import type { TaxProfile } from "@mybookkeeper/api-client/types/tax-profile/TaxProfile";
@@ -16,12 +18,14 @@ import type { Page } from "@playwright/test";
 import { test, expect } from "@platform/ui/test-support/crashGuard";
 import { json } from "@platform/ui/test-support/mockResponse";
 import { stubUnmatchedApi } from "@platform/ui/test-support/mockSession";
-import { ORG_ID, plantAuth, stubWorkspaceShell } from "./fixtures/mockSession";
+import { ORG_ID, plantAuth, stubWorkspaceShell, workspaceOf } from "./fixtures/mockSession";
 
-function profile(onboardingCompleted: boolean): TaxProfile {
+const ANSWERED_ORG_ID = "00000000-0000-0000-0000-000000000020";
+
+function profile(onboardingCompleted: boolean, organizationId: string = ORG_ID): TaxProfile {
   return {
     id: "00000000-0000-0000-0000-000000000011",
-    organization_id: ORG_ID,
+    organization_id: organizationId,
     tax_situations: [],
     dependents_count: 0,
     onboarding_completed: onboardingCompleted,
@@ -64,5 +68,42 @@ test.describe("Who is sent to the first-time tax questions", () => {
     await openAs(page, "owner", true);
     await expect(page.getByRole("navigation").first()).toBeVisible();
     await expect(page).not.toHaveURL(/\/onboarding/);
+  });
+});
+
+test.describe("The way out of the first-time tax questions", () => {
+  test("signing out from them goes to sign-in", async ({ page }) => {
+    await openAs(page, "owner", false);
+    await page.getByTestId("onboarding-sign-out").click();
+    await expect(page).toHaveURL(/\/login$/);
+    await expect(page.getByRole("main")).toBeVisible();
+  });
+
+  test("there's no switch with only the one workspace", async ({ page }) => {
+    await openAs(page, "owner", false);
+    await expect(page.getByTestId("onboarding-sign-out")).toBeVisible();
+    await expect(page.getByTestId("onboarding-switch-workspace")).toHaveCount(0);
+  });
+
+  test("switching to an answered workspace opens the app", async ({ page }) => {
+    await plantAuth(page);
+    await stubUnmatchedApi(page, { answer: "empty" });
+    await stubWorkspaceShell(page, "owner");
+    await page.route("**/api/organizations", (route) =>
+      route.fulfill(json([workspaceOf(ORG_ID, "Test Workspace", "owner"), workspaceOf(ANSWERED_ORG_ID, "Answered Workspace", "owner")])),
+    );
+    await page.route("**/api/tax-profile", (route) => {
+      const organizationId = route.request().headers()["x-organization-id"];
+      return route.fulfill(json(profile(organizationId === ANSWERED_ORG_ID, organizationId)));
+    });
+    await page.goto("/");
+    await expect(page).toHaveURL(/\/onboarding$/);
+
+    await page.getByTestId("onboarding-switch-workspace").click();
+    await page.getByRole("menuitem", { name: /Answered Workspace/ }).click();
+
+    await expect(page.getByRole("navigation").first()).toBeVisible();
+    await expect(page).not.toHaveURL(/\/onboarding/);
+    await expect(page.getByRole("region", { name: "Notifications" }).getByText("You're now in Answered Workspace.")).toBeVisible();
   });
 });

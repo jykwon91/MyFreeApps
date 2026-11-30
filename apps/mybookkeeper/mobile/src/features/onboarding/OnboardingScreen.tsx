@@ -16,11 +16,12 @@ import type { OnboardingScreenProps } from "../../types/OnboardingScreenProps";
 import DependentsStep from "./DependentsStep";
 import FilingStatusStep from "./FilingStatusStep";
 import OnboardingStepIndicator from "./OnboardingStepIndicator";
+import OnboardingWayOut from "./OnboardingWayOut";
 import TaxSituationStep from "./TaxSituationStep";
 import { useStepBackHandler } from "./useStepBackHandler";
 
 /** The website's first-time tax questions, one step at a time: what applies, filing status, dependents. */
-export default function OnboardingScreen({ onFinished }: OnboardingScreenProps) {
+export default function OnboardingScreen({ onFinished, showWayOut = false }: OnboardingScreenProps) {
   const { colors, spacing, fontSize } = useTheme();
   const { top } = useSafeAreaInsets();
   const { isAnimated } = useMotion();
@@ -109,6 +110,7 @@ export default function OnboardingScreen({ onFinished }: OnboardingScreenProps) 
         {step === 2 ? (
           <DependentsStep disabled={isLoading} onChange={(dependents_count) => setData((prev) => ({ ...prev, dependents_count }))} value={data.dependents_count} />
         ) : null}
+        {showWayOut ? <OnboardingWayOut disabled={isLoading} /> : null}
       </ScrollWithPinnedBar>
     </View>
   );

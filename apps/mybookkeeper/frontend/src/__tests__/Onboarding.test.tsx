@@ -8,6 +8,12 @@ vi.mock("@mybookkeeper/api-client/store/taxProfileApi", () => ({
   useCompleteOnboardingMutation: vi.fn(),
 }));
 
+// The way out has its own tests (OnboardingWayOut.test.tsx); here it only needs to render.
+vi.mock("@mybookkeeper/api-client/store/organizationsApi", () => ({
+  useListOrganizationsQuery: () => ({ data: [] }),
+}));
+vi.mock("react-redux", () => ({ useDispatch: () => vi.fn(), useSelector: () => null }));
+
 vi.mock("@platform/ui", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@platform/ui")>()),
   showSuccess: vi.fn(),
@@ -332,5 +338,23 @@ describe("Onboarding \u2014 final submission", () => {
       expect(showError).toHaveBeenCalled();
     });
     expect(mockNavigate).not.toHaveBeenCalled();
+  });
+});
+
+describe("Onboarding \u2014 way out", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("offers sign out, since the questions are shown without the sidebar", () => {
+    makeMutation();
+    renderOnboarding();
+    expect(screen.getByTestId("onboarding-sign-out")).toBeEnabled();
+  });
+
+  it("can't sign out while the answers save", () => {
+    makeMutation({ isLoading: true });
+    renderOnboarding();
+    expect(screen.getByTestId("onboarding-sign-out")).toBeDisabled();
   });
 });
