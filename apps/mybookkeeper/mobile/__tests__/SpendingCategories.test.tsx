@@ -172,6 +172,20 @@ describe("adding a category", () => {
     expect(held.attempts.map((attempt) => attempt.method?.toLowerCase())).toEqual(["post"]);
   });
 
+  it("keeps anything typed while the add was on its way", async () => {
+    startSpendingCategoriesServer({ categories: [groceries] });
+    await show();
+    await screen.findByText("Groceries");
+    held = holdAndCountWrites();
+    await fireEvent.changeText(screen.getByLabelText(MESSAGES.addLabel), "Travel");
+    await fireEvent.press(button(MESSAGES.add));
+    await screen.findByRole("button", { name: MESSAGES.adding });
+    await fireEvent.changeText(screen.getByLabelText(MESSAGES.addLabel), "Travel and fun");
+    await act(async () => held?.release());
+    await screen.findByText(MESSAGES.added);
+    expect(screen.getByLabelText(MESSAGES.addLabel).props.value).toBe("Travel and fun");
+  });
+
   it("keeps the keyboard open after Return so the next name can be typed", async () => {
     startSpendingCategoriesServer({ categories: [groceries] });
     await show();
