@@ -26,6 +26,9 @@ from fastapi import HTTPException
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
+from platform_shared.core.tracked_task import drain_tracked
+
+from app.core.security import guide_unlock_network_digest
 from app.core.welcome_manual_constants import SHARE_FREEZE_AFTER_FAILURES, SHARE_UNLOCK_MAX_ATTEMPTS
 from app.models.organization.organization import Organization
 from app.models.user.user import User
@@ -117,7 +120,8 @@ async def test_concurrent_wrong_guesses_from_one_visitor_stop_at_the_limit() -> 
             )).scalar_one()
 
     assert sorted(outcomes) == sorted(["wrong"] * SHARE_UNLOCK_MAX_ATTEMPTS + ["429"] * EXTRA_GUESSES)
-    assert attempt.client_network == NETWORK
+    assert attempt.network_hmac == guide_unlock_network_digest(NETWORK)
+    assert attempt.misses_since_success == SHARE_UNLOCK_MAX_ATTEMPTS
     assert attempt.locked_until is not None
 
 
@@ -134,6 +138,7 @@ async def test_concurrent_wrong_guesses_from_many_networks_stop_at_the_freeze() 
             outcomes = await asyncio.gather(
                 *(_guess(shared.token, "000000", f"198.51.100.{i}") for i in range(CONCURRENT_NETWORKS)),
             )
+            await drain_tracked()
         async with shared.unit_of_work() as db:
             manual = (await db.execute(
                 select(WelcomeManual).where(WelcomeManual.id == shared.manual_id),

@@ -56,7 +56,7 @@ export default function WelcomeManualDetailBody({ manual, refreshControl, onDele
           <WelcomeManualNavRow label={MESSAGES.roomsRow} onPress={() => router.push(`${base}/rooms`)} value={formatCount(manual.rooms.length, "room", "rooms")} />
         ) : null}
         <WelcomeManualNavRow label={MESSAGES.placesRow} onPress={() => router.push(`${base}/places`)} value={formatCount(manual.places.length, "place", "places")} />
-        <WelcomeManualNavRow label={MESSAGES.shareRow} onPress={() => router.push(`${base}/share`)} value={manual.share_token ? MESSAGES.shared : MESSAGES.notShared} />
+        <WelcomeManualNavRow label={MESSAGES.shareRow} onPress={() => router.push(`${base}/share`)} value={!manual.share_token ? MESSAGES.notShared : manual.share_paused ? MESSAGES.sharePaused : MESSAGES.shared} />
         <WelcomeManualNavRow label={MESSAGES.previewRow} onPress={() => router.push(`${base}/preview`)} />
         {canWrite ? <WelcomeManualEmailRow base={base} hasSections={!lockEmail} /> : null}
       </View>

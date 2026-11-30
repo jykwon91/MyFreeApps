@@ -43,7 +43,7 @@ EXPORT_EXCLUDED_TABLES: Final[dict[str, str]] = {
     "system_events": "Internal operational events and alerts; not user content.",
     "rent_receipt_sequences": "Internal counter that numbers rent receipts; not user content.",
     "welcome_manual_unlock_attempts": (
-        "Wrong guest-PIN counts per visitor network for share-link brute-force lockout; "
+        "Wrong guest-PIN counts per keyed hash of a visitor network, for share-link brute-force limits; "
         "security internals about other people's networks, not user content."
     ),
     "savings_research_runs": (

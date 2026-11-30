@@ -1,4 +1,5 @@
 import { WELCOME_MANUAL_EMAIL_TOO_MANY } from "@mybookkeeper/api-client/constants/welcomeManualLimits";
+import { WELCOME_MANUAL_SHARE_PAUSED_MESSAGES as PAUSED } from "@mybookkeeper/api-client/constants/welcomeManualSharePaused";
 import api from "@platform/core/lib/api";
 import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
 import { Alert, Share } from "react-native";
@@ -55,6 +56,7 @@ afterEach(() => {
 
 const button = (name: string) => screen.getByRole("button", { name });
 const shared = () => aManual({ share_token: "tok123", share_pin: "123456" });
+const paused = () => aManual({ share_token: "tok123", share_pin: "123456", share_paused: true });
 
 describe("sharing a manual", () => {
   const open = () => renderScreen(<WelcomeManualShareScreen manualId="m1" />);
@@ -148,6 +150,51 @@ describe("sharing a manual", () => {
     await screen.findByRole("button", { name: SHARE.copyLink });
     expect(screen.getByRole("button", { name: SHARE.send })).toBeTruthy();
     expect(screen.queryByRole("button", { name: SHARE.newCode })).toBeNull();
+    expect(screen.queryByRole("button", { name: SHARE.revoke })).toBeNull();
+  });
+
+  it("shows a link paused by wrong codes without the dead link, code or ways to send them", async () => {
+    startWelcomeManualsServer({ manuals: [paused()] });
+    await open();
+    await screen.findByText(PAUSED.banner);
+    expect(button(PAUSED.makeNewLink)).toBeTruthy();
+    expect(button(SHARE.revoke)).toBeTruthy();
+    expect(screen.queryByText(/\/guide\/tok123$/)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Show the full access code" })).toBeNull();
+    for (const hidden of [SHARE.send, SHARE.copyLink, SHARE.copyCode, SHARE.newCode]) {
+      expect(screen.queryByRole("button", { name: hidden })).toBeNull();
+    }
+  });
+
+  it("makes a new link for a paused share by stopping and turning sharing on again", async () => {
+    const server = startWelcomeManualsServer({ manuals: [paused()] });
+    await open();
+    await fireEvent.press(await screen.findByRole("button", { name: PAUSED.makeNewLink }));
+    await screen.findByText(PAUSED.made);
+    expect(writesTo(server)).toEqual([
+      { method: "delete", url: "/welcome-manuals/m1/share", body: {} },
+      { method: "post", url: "/welcome-manuals/m1/share", body: {} },
+    ]);
+    await screen.findByText(/\/guide\/tok123$/);
+    expect(screen.queryByText(PAUSED.banner)).toBeNull();
+    expect(button(SHARE.send)).toBeTruthy();
+  });
+
+  it("explains a new link that couldn't be made, and keeps the way to try again", async () => {
+    const server = startWelcomeManualsServer({ manuals: [paused()] });
+    server.failWhen = () => ({ status: 500, detail: "boom" });
+    await open();
+    await fireEvent.press(await screen.findByRole("button", { name: PAUSED.makeNewLink }));
+    await screen.findByText("I couldn't make a new link. Want to try again?");
+    expect(screen.getByText(PAUSED.banner)).toBeTruthy();
+    expect(button(PAUSED.makeNewLink)).toBeTruthy();
+  });
+
+  it("tells a viewer the link is paused, with nothing to press", async () => {
+    startWelcomeManualsServer({ manuals: [paused()], role: "viewer" });
+    await open();
+    await screen.findByText(PAUSED.banner);
+    expect(screen.queryByRole("button", { name: PAUSED.makeNewLink })).toBeNull();
     expect(screen.queryByRole("button", { name: SHARE.revoke })).toBeNull();
   });
 

@@ -1,9 +1,11 @@
-"""Tell the host, once, that guessing froze their guide's share link.
+"""Tell the host, once, that too many wrong codes paused their guide's share link.
 
-Sent by ``welcome_manual_share_service.unlock_public`` after the freeze has
-committed. Best effort, like every host notification: a missing address or a
-failed send is logged and the freeze stands either way (the host also sees the
-guide stop opening for guests).
+Started by ``welcome_manual_share_service.unlock_public`` as a tracked
+background task after the freeze has committed. Best effort, like every host
+notification: a missing address or a failed send is logged (the mailer logs
+its own failures) and the freeze stands either way. The email is a heads-up,
+not the only signal: the guide's share card and the phone's guests screen show
+the link as paused with a "Make a new link" action.
 """
 from __future__ import annotations
 
@@ -34,13 +36,13 @@ def _body_html(*, title: str, manual_url: str) -> str:
 </div>"""
 
 
-async def send_share_frozen_email(*, manual_id: uuid.UUID, user_id: uuid.UUID, title: str) -> bool:
-    """Email the manual's owner that its share link is frozen. Returns whether it was sent."""
+async def send_share_frozen_email(*, manual_id: uuid.UUID, user_id: uuid.UUID, title: str) -> None:
+    """Email the manual's owner that its share link is paused."""
     async with AsyncSessionLocal() as db:
         user = await user_repo.get_by_id(db, user_id)
     if user is None or not user.email:
         logger.warning("Welcome manual %s share frozen and its owner has no email", manual_id)
-        return False
+        return
     base_url = (settings.app_url or settings.frontend_url).rstrip("/")
     sent = await email_service.send_email(
         [user.email],
@@ -49,4 +51,3 @@ async def send_share_frozen_email(*, manual_id: uuid.UUID, user_id: uuid.UUID, t
     )
     if not sent:
         logger.warning("Could not email the owner of welcome manual %s that its share froze", manual_id)
-    return sent

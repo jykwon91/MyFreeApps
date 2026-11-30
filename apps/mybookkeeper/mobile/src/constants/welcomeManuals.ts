@@ -32,6 +32,7 @@ export const WELCOME_MANUAL_MESSAGES = {
   emailRow: "Email to a guest",
   shared: "Shared",
   notShared: "Not shared",
+  sharePaused: "Paused",
   noEmailWithoutSections: "Add a section before emailing the guide.",
   hasStaleData: "I couldn't refresh this, so I'm showing what I loaded earlier.",
 } as const;

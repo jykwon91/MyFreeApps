@@ -130,7 +130,7 @@ class TestRotatePin:
             )
             await db.commit()
             rotated = await welcome_manual_share_service.rotate_pin(
-                test_org.id, test_user.id, manual.id, None,
+                test_org.id, test_user.id, manual.id,
             )
             await db.commit()
             assert rotated.share_token == enabled.share_token
@@ -149,22 +149,6 @@ class TestRotatePin:
         assert unlocked.title == manual.title
 
     @pytest.mark.asyncio
-    async def test_rotate_with_explicit_pin(
-        self, db: AsyncSession, test_user: User, test_org: Organization,
-    ) -> None:
-        manual = await _make_manual(db, test_org, test_user)
-        await db.commit()
-        with _patch(db):
-            await welcome_manual_share_service.enable_share(
-                test_org.id, test_user.id, manual.id,
-            )
-            await db.commit()
-            rotated = await welcome_manual_share_service.rotate_pin(
-                test_org.id, test_user.id, manual.id, "123456",
-            )
-        assert rotated.share_pin == "123456"
-
-    @pytest.mark.asyncio
     async def test_rotate_not_shared_raises(
         self, db: AsyncSession, test_user: User, test_org: Organization,
     ) -> None:
@@ -173,7 +157,7 @@ class TestRotatePin:
         with _patch(db):
             with pytest.raises(welcome_manual_share_service.ShareNotEnabledError):
                 await welcome_manual_share_service.rotate_pin(
-                    test_org.id, test_user.id, manual.id, None,
+                    test_org.id, test_user.id, manual.id,
                 )
 
     @pytest.mark.asyncio
@@ -183,7 +167,7 @@ class TestRotatePin:
         with _patch(db):
             with pytest.raises(welcome_manual_share_service.ManualNotFoundError):
                 await welcome_manual_share_service.rotate_pin(
-                    test_org.id, uuid.uuid4(), uuid.uuid4(), None,
+                    test_org.id, uuid.uuid4(), uuid.uuid4(),
                 )
 
 

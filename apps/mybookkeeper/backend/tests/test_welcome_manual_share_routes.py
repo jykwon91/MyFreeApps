@@ -31,7 +31,7 @@ def _override_auth(org_id: uuid.UUID, user_id: uuid.UUID) -> None:
 
 def _share_response(token: str = "tok-abc", pin: str = "1234") -> WelcomeManualShareResponse:
     return WelcomeManualShareResponse(
-        share_token=token, share_path=f"/guide/{token}", share_pin=pin,
+        share_token=token, share_path=f"/guide/{token}", share_pin=pin, share_paused=False,
     )
 
 
@@ -55,6 +55,7 @@ class TestEnableShare:
         assert body["share_token"] == "tok-abc"
         assert body["share_path"] == "/guide/tok-abc"
         assert body["share_pin"] == "1234"
+        assert body["share_paused"] is False
 
     @pytest.mark.asyncio
     async def test_enable_manual_404(self) -> None:
@@ -89,12 +90,13 @@ class TestRotatePin:
         assert response.json()["share_pin"] == "9999"
 
     @pytest.mark.asyncio
-    async def test_rotate_with_explicit_pin(self) -> None:
+    async def test_rotate_ignores_a_requested_pin(self) -> None:
+        """PINs are always server-generated; a ``pin`` in the body is not passed on."""
         org_id, user_id, manual_id = (uuid.uuid4() for _ in range(3))
         _override_auth(org_id, user_id)
         try:
             with patch_share_service(
-                "rotate_pin", return_value=_share_response(pin="111111"),
+                "rotate_pin", return_value=_share_response(pin="482913"),
             ) as mock_rotate:
                 client = TestClient(app)
                 response = client.patch(
@@ -103,36 +105,8 @@ class TestRotatePin:
         finally:
             app.dependency_overrides.clear()
         assert response.status_code == 200
-        assert mock_rotate.call_args.args[-1] == "111111"
-
-    @pytest.mark.asyncio
-    async def test_rotate_rejects_a_four_digit_pin(self) -> None:
-        """A host can't set a new short PIN; only PINs set before the length grew stay short."""
-        org_id, user_id, manual_id = (uuid.uuid4() for _ in range(3))
-        _override_auth(org_id, user_id)
-        try:
-            with patch_share_service("rotate_pin") as mock_rotate:
-                client = TestClient(app)
-                response = client.patch(
-                    f"/welcome-manuals/{manual_id}/share", json={"pin": "1111"},
-                )
-        finally:
-            app.dependency_overrides.clear()
-        assert response.status_code == 422
-        mock_rotate.assert_not_called()
-
-    @pytest.mark.asyncio
-    async def test_rotate_invalid_pin_format_422(self) -> None:
-        org_id, user_id, manual_id = (uuid.uuid4() for _ in range(3))
-        _override_auth(org_id, user_id)
-        try:
-            client = TestClient(app)
-            response = client.patch(
-                f"/welcome-manuals/{manual_id}/share", json={"pin": "12"},
-            )
-        finally:
-            app.dependency_overrides.clear()
-        assert response.status_code == 422
+        assert response.json()["share_pin"] == "482913"
+        mock_rotate.assert_called_once_with(org_id, user_id, manual_id)
 
     @pytest.mark.asyncio
     async def test_rotate_manual_404(self) -> None:

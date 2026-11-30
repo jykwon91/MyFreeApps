@@ -24,6 +24,7 @@ const MANUAL: WelcomeManualResponse = {
   places: [],
   share_token: null,
   share_pin: null,
+  share_paused: false,
   created_at: TIMESTAMP,
   updated_at: TIMESTAMP,
 };

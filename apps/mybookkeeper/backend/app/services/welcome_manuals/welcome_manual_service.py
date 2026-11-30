@@ -100,6 +100,7 @@ def _to_response(
             "rooms": list(room_responses),
             "sections": list(section_responses),
             "places": list(place_responses),
+            "share_paused": manual.share_frozen_at is not None,
         },
     )
 

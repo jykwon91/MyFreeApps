@@ -1,3 +1,4 @@
+import { WELCOME_MANUAL_SHARE_PAUSED_MESSAGES as PAUSED } from "@mybookkeeper/api-client/constants/welcomeManualSharePaused";
 import { useEnableWelcomeManualShareMutation, useRevokeWelcomeManualShareMutation, useUpdateWelcomeManualShareMutation } from "@mybookkeeper/api-client/store/welcomeManualsApi";
 import { useToast } from "@platform/mobile";
 import { useState } from "react";
@@ -6,9 +7,12 @@ import { useWrite } from "../../lib/useWrite";
 import { shareFailure } from "./welcomeManualFailure";
 import { WRITE_RESULT } from "../../constants/writeResults";
 
-type Doing = "turn on sharing" | "make a new code" | "stop sharing";
+type Doing = "turn on sharing" | "make a new code" | "make a new link" | "stop sharing";
 
-/** Turning a manual's share link on and off, and making a new code. Each is one request, never retried by itself. */
+/**
+ * Turning a manual's share link on and off, and making a new code or link. Each is sent once, never retried by itself.
+ * A new link (for a link paused by wrong codes) is stopping and then turning on sharing: a new link and code.
+ */
 export function useWelcomeManualShare(manualId: string) {
   const { showToast } = useToast();
   const [enableShare] = useEnableWelcomeManualShareMutation();
@@ -24,7 +28,11 @@ export function useWelcomeManualShare(manualId: string) {
 
   return {
     enable: () => run("turn on sharing", () => enableShare(manualId).unwrap(), MESSAGES.enabled),
-    newCode: () => run("make a new code", () => updateShare({ manualId, data: {} }).unwrap(), MESSAGES.newCodeMade),
+    newCode: () => run("make a new code", () => updateShare(manualId).unwrap(), MESSAGES.newCodeMade),
+    newLink: () => run("make a new link", async () => {
+      await revokeShare(manualId).unwrap();
+      await enableShare(manualId).unwrap();
+    }, PAUSED.made),
     revoke: () => run("stop sharing", () => revokeShare(manualId).unwrap(), MESSAGES.revoked),
     isBusy: write.isBusy,
     doing: write.isBusy ? doing : null,

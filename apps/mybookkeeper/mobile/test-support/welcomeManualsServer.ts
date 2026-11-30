@@ -158,7 +158,7 @@ function route(server: WelcomeManualsServer, method: string, url: string, config
 
 function sentManual(sent: Body): Partial<WelcomeManualResponse> {
   const { seed_default_sections: _seed, ...rest } = sent;
-  return { organization_id: "o1", user_id: "u1", property_id: null, intro_text: null, rooms: [], sections: [], places: [], share_token: null, share_pin: null, created_at: "2026-01-01T12:00:00Z", updated_at: "2026-01-01T12:00:00Z", ...(rest as Partial<WelcomeManualResponse>) };
+  return { organization_id: "o1", user_id: "u1", property_id: null, intro_text: null, rooms: [], sections: [], places: [], share_token: null, share_pin: null, share_paused: false, created_at: "2026-01-01T12:00:00Z", updated_at: "2026-01-01T12:00:00Z", ...(rest as Partial<WelcomeManualResponse>) };
 }
 
 function crud<T extends { id: string }>(held: T[], method: string, id: string | undefined, sent: Body, respond: Respond, missing: (what: string) => AxiosPromise, make: (data: Body) => T, what: string): AxiosPromise {
@@ -181,11 +181,14 @@ function share(manual: WelcomeManualResponse, method: string, respond: Respond):
   if (method === "delete") {
     manual.share_token = null;
     manual.share_pin = null;
+    manual.share_paused = false;
     return respond(undefined, 204);
   }
   manual.share_token = manual.share_token ?? "tok123";
   manual.share_pin = method === "patch" ? String(Number(manual.share_pin ?? "100000") + 111111).slice(-6) : "123456";
-  return respond({ share_token: manual.share_token, share_path: `${WELCOME_MANUAL_GUIDE_PATH}/${manual.share_token}`, share_pin: manual.share_pin });
+  // A new code or link opens a share that wrong codes had paused.
+  if (method === "patch") manual.share_paused = false;
+  return respond({ share_token: manual.share_token, share_path: `${WELCOME_MANUAL_GUIDE_PATH}/${manual.share_token}`, share_pin: manual.share_pin, share_paused: manual.share_paused });
 }
 
 function images(server: WelcomeManualsServer, section: ReturnType<typeof aSection>, method: string, subId: string | undefined, sent: Body, config: AxiosRequestConfig, respond: Respond, missing: (what: string) => AxiosPromise, nextId: (prefix: string) => string): AxiosPromise {

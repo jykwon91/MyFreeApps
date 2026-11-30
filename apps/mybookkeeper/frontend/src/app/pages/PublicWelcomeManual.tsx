@@ -15,15 +15,10 @@ import {
   GATE_PHASE,
   type GatePhase,
 } from "@/app/features/welcome-manuals/public-welcome-manual-gate-phase";
-import type { PublicWelcomeManualUnlockError } from "@/app/features/welcome-manuals/PublicWelcomeManualPinForm";
-
-function unlockErrorKind(err: unknown): PublicWelcomeManualUnlockError {
-  const status = (err as { response?: { status?: number } })?.response?.status;
-  if (status === 401) return "invalid";
-  if (status === 404) return "not-active";
-  if (status === 429) return "rate-limited";
-  return "unknown";
-}
+import {
+  unlockErrorKind,
+  unlockFailureStatus,
+} from "@/app/features/welcome-manuals/public-welcome-manual-unlock-error";
 
 /**
  * Public, unauthenticated guest page for a shared welcome manual. The manual
@@ -61,11 +56,14 @@ export default function PublicWelcomeManual() {
       setManual(data);
       return { success: true };
     } catch (err) {
-      const error = unlockErrorKind(err);
-      // Revoked, or paused after too many wrong codes, since the page opened:
-      // no retry helps, so show the same "ask your host" state as the gate.
-      if (error === "not-active") setPhase(GATE_PHASE.NOT_ACTIVE);
-      return { success: false, error };
+      const status = unlockFailureStatus(err);
+      if (status === 404) {
+        // Revoked, or paused after too many wrong codes, since the page opened:
+        // no retry helps, so leave the form for the same "ask your host" state as the gate.
+        setPhase(GATE_PHASE.NOT_ACTIVE);
+        return { success: false };
+      }
+      return { success: false, error: unlockErrorKind(status) };
     }
   }
 

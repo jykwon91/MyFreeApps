@@ -9,6 +9,7 @@ from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import async_engine_from_config
 from alembic import context
 from app.core.config import settings
+from app.db.autogenerate_filter import include_object
 from app.db.base import Base
 import app.models  # noqa: F401 — ensure all models are registered
 
@@ -25,7 +26,9 @@ target_metadata = Base.metadata
 
 def run_migrations_offline() -> None:
     url = config.get_main_option("sqlalchemy.url")
-    context.configure(url=url, target_metadata=target_metadata, literal_binds=True)
+    context.configure(
+        url=url, target_metadata=target_metadata, literal_binds=True, include_object=include_object,
+    )
     with context.begin_transaction():
         context.run_migrations()
 
@@ -33,7 +36,11 @@ def run_migrations_offline() -> None:
 def do_run_migrations(connection: Connection) -> None:
     connection.execute(text(f"SELECT pg_advisory_lock({MIGRATION_LOCK_ID}::bigint)"))
     try:
-        context.configure(connection=connection, target_metadata=target_metadata)
+        # include_object keeps autogenerate from dropping columns kept for a
+        # revert deploy (app/core/autogenerate_constants.py).
+        context.configure(
+            connection=connection, target_metadata=target_metadata, include_object=include_object,
+        )
         with context.begin_transaction():
             context.run_migrations()
     finally:

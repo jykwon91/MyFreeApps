@@ -5,6 +5,7 @@ from datetime import datetime, timedelta
 
 from app.core.datetime_utils import as_utc
 from app.core.welcome_manual_constants import (
+    SHARE_FORGIVE_CAP,
     SHARE_FREEZE_AFTER_FAILURES,
     SHARE_FREEZE_AFTER_FAILURES_SHORT_PIN,
     SHARE_PIN_LENGTH,
@@ -43,3 +44,13 @@ def failures_in_force(attempt: WelcomeManualUnlockAttempt | None, now: datetime)
     if as_utc(attempt.updated_at) <= now - timedelta(seconds=SHARE_UNLOCK_LOCKOUT_WINDOW_SECONDS):
         return 0
     return attempt.failed_count
+
+
+def forgivable_misses(attempt: WelcomeManualUnlockAttempt | None) -> int:
+    """How many of a network's misses its success takes back off the manual's
+    count: all since its last success, however old and even if they locked it
+    out, up to ``SHARE_FORGIVE_CAP``. The cap bounds the refund when a real
+    guest shares an address (carrier NAT, hotel) with someone guessing."""
+    if attempt is None:
+        return 0
+    return min(attempt.misses_since_success, SHARE_FORGIVE_CAP)

@@ -10,7 +10,7 @@ const WHEN = "2026-01-01T12:00:00Z";
 export function aManual(overrides: Partial<WelcomeManualResponse> = {}): WelcomeManualResponse {
   return {
     id: "m1", organization_id: "o1", user_id: "u1", property_id: null, title: "Beach House guide", intro_text: "Welcome to the beach house.",
-    rooms: [], sections: [], places: [], share_token: null, share_pin: null, created_at: WHEN, updated_at: WHEN, ...overrides,
+    rooms: [], sections: [], places: [], share_token: null, share_pin: null, share_paused: false, created_at: WHEN, updated_at: WHEN, ...overrides,
   };
 }
 

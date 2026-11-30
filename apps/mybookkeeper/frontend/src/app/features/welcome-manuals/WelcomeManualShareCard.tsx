@@ -7,24 +7,32 @@ import {
   useRevokeWelcomeManualShareMutation,
 } from "@mybookkeeper/api-client/store/welcomeManualsApi";
 import { shareUrl } from "@mybookkeeper/api-client/utils/welcomeManualShare";
+import { WELCOME_MANUAL_SHARE_PAUSED_MESSAGES as PAUSED_MESSAGES } from "@mybookkeeper/api-client/constants/welcomeManualSharePaused";
+import WelcomeManualSharePausedNotice from "@/app/features/welcome-manuals/WelcomeManualSharePausedNotice";
 
 export interface WelcomeManualShareCardProps {
   manualId: string;
   shareToken: string | null;
   sharePin: string | null;
+  /** Too many wrong codes paused the link; only a new link opens it again. */
+  sharePaused: boolean;
 }
 
 /**
  * Lets a host create, rotate, or revoke a PIN-protected public share link
  * for a welcome manual (`/guide/:token`). The manual holds Wi-Fi / check-in
  * details, so guests must enter the current PIN before anything renders.
+ * A paused link (too many wrong codes) hides the dead link and code and
+ * offers "Make a new link": stop sharing, then share again.
  */
 export default function WelcomeManualShareCard({
   manualId,
   shareToken,
   sharePin,
+  sharePaused,
 }: WelcomeManualShareCardProps) {
   const [showRevokeConfirm, setShowRevokeConfirm] = useState(false);
+  const [isMakingNewLink, setIsMakingNewLink] = useState(false);
   const [enableShare, { isLoading: isEnabling }] = useEnableWelcomeManualShareMutation();
   const [updateShare, { isLoading: isRegenerating }] = useUpdateWelcomeManualShareMutation();
   const [revokeShare, { isLoading: isRevoking }] = useRevokeWelcomeManualShareMutation();
@@ -51,10 +59,23 @@ export default function WelcomeManualShareCard({
 
   async function handleRegenerate() {
     try {
-      const result = await updateShare({ manualId, data: {} }).unwrap();
+      const result = await updateShare(manualId).unwrap();
       showSuccess(`New code: ${result.share_pin}`);
     } catch {
       showError("I couldn't regenerate the code. Want to try again?");
+    }
+  }
+
+  async function handleMakeNewLink() {
+    setIsMakingNewLink(true);
+    try {
+      await revokeShare(manualId).unwrap();
+      await enableShare(manualId).unwrap();
+      showSuccess(PAUSED_MESSAGES.made);
+    } catch {
+      showError(PAUSED_MESSAGES.failed);
+    } finally {
+      setIsMakingNewLink(false);
     }
   }
 
@@ -93,65 +114,77 @@ export default function WelcomeManualShareCard({
         </>
       ) : (
         <>
-          <p className="text-xs text-muted-foreground">
-            Give guests the link + this code. Rotate it per guest below.
-          </p>
-
-          <div className="flex items-stretch gap-2 flex-wrap">
-            <input
-              readOnly
-              value={guestUrl ?? ""}
-              className="flex-1 min-w-0 border rounded-md px-3 py-2 text-sm bg-muted/40 font-mono"
-              aria-label="Share link URL"
-              data-testid="share-link-url-input"
+          {sharePaused ? (
+            <WelcomeManualSharePausedNotice
+              isMaking={isMakingNewLink}
+              onMakeNewLink={() => void handleMakeNewLink()}
             />
-            <LoadingButton
-              variant="secondary"
-              size="sm"
-              isLoading={false}
-              onClick={() => void copyToClipboard(guestUrl ?? "", "Link")}
-              data-testid="copy-share-link-button"
-            >
-              <Copy className="h-4 w-4 mr-1" aria-hidden="true" />
-              Copy link
-            </LoadingButton>
-          </div>
+          ) : (
+            <>
+              <p className="text-xs text-muted-foreground">
+                Give guests the link + this code. Rotate it per guest below.
+              </p>
 
-          <div className="flex items-stretch gap-2 flex-wrap">
-            <input
-              readOnly
-              value={sharePin ?? ""}
-              className="flex-1 min-w-0 border rounded-md px-3 py-2 text-sm bg-muted/40 font-mono"
-              aria-label="Share access code"
-              data-testid="share-pin-input"
-            />
-            <LoadingButton
-              variant="secondary"
-              size="sm"
-              isLoading={false}
-              onClick={() => void copyToClipboard(sharePin ?? "", "Code")}
-              data-testid="copy-share-pin-button"
-            >
-              <Copy className="h-4 w-4 mr-1" aria-hidden="true" />
-              Copy code
-            </LoadingButton>
-          </div>
+              <div className="flex items-stretch gap-2 flex-wrap">
+                <input
+                  readOnly
+                  value={guestUrl ?? ""}
+                  className="flex-1 min-w-0 border rounded-md px-3 py-2 text-sm bg-muted/40 font-mono"
+                  aria-label="Share link URL"
+                  data-testid="share-link-url-input"
+                />
+                <LoadingButton
+                  variant="secondary"
+                  size="sm"
+                  isLoading={false}
+                  onClick={() => void copyToClipboard(guestUrl ?? "", "Link")}
+                  data-testid="copy-share-link-button"
+                >
+                  <Copy className="h-4 w-4 mr-1" aria-hidden="true" />
+                  Copy link
+                </LoadingButton>
+              </div>
+
+              <div className="flex items-stretch gap-2 flex-wrap">
+                <input
+                  readOnly
+                  value={sharePin ?? ""}
+                  className="flex-1 min-w-0 border rounded-md px-3 py-2 text-sm bg-muted/40 font-mono"
+                  aria-label="Share access code"
+                  data-testid="share-pin-input"
+                />
+                <LoadingButton
+                  variant="secondary"
+                  size="sm"
+                  isLoading={false}
+                  onClick={() => void copyToClipboard(sharePin ?? "", "Code")}
+                  data-testid="copy-share-pin-button"
+                >
+                  <Copy className="h-4 w-4 mr-1" aria-hidden="true" />
+                  Copy code
+                </LoadingButton>
+              </div>
+            </>
+          )}
 
           <div className="flex gap-2 flex-wrap">
-            <LoadingButton
-              variant="secondary"
-              size="sm"
-              isLoading={isRegenerating}
-              loadingText="Regenerating..."
-              onClick={() => void handleRegenerate()}
-              data-testid="regenerate-share-pin-button"
-            >
-              Regenerate code
-            </LoadingButton>
+            {!sharePaused && (
+              <LoadingButton
+                variant="secondary"
+                size="sm"
+                isLoading={isRegenerating}
+                loadingText="Regenerating..."
+                onClick={() => void handleRegenerate()}
+                data-testid="regenerate-share-pin-button"
+              >
+                Regenerate code
+              </LoadingButton>
+            )}
             <LoadingButton
               variant="secondary"
               size="sm"
               isLoading={false}
+              disabled={isMakingNewLink}
               className="text-red-600 border-red-200 hover:bg-red-50"
               onClick={() => setShowRevokeConfirm(true)}
               data-testid="revoke-share-link-button"

@@ -249,6 +249,13 @@ describe("a manual at a glance", () => {
     expect(screen.getByRole("button", { name: `${WELCOME_MANUAL_MESSAGES.shareRow}, ${WELCOME_MANUAL_MESSAGES.shared}` })).toBeTruthy();
   });
 
+  it("says on the share row when wrong codes paused the link", async () => {
+    startWelcomeManualsServer({ manuals: [aManual({ share_token: "t", share_pin: "123456", share_paused: true })] });
+    await renderScreen(<WelcomeManualDetailScreen id="m1" />);
+    await screen.findByText("Beach House guide");
+    expect(screen.getByRole("button", { name: `${WELCOME_MANUAL_MESSAGES.shareRow}, ${WELCOME_MANUAL_MESSAGES.sharePaused}` })).toBeTruthy();
+  });
+
   it.each([
     [WELCOME_MANUAL_MESSAGES.sectionsRow, "sections"],
     [WELCOME_MANUAL_MESSAGES.roomsRow, "rooms"],

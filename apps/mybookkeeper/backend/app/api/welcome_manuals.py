@@ -33,9 +33,6 @@ from app.schemas.welcome_manuals.welcome_manual_section_response import (
 from app.schemas.welcome_manuals.welcome_manual_section_update_request import (
     WelcomeManualSectionUpdateRequest,
 )
-from app.schemas.welcome_manuals.welcome_manual_share_pin_update_request import (
-    WelcomeManualSharePinUpdateRequest,
-)
 from app.schemas.welcome_manuals.welcome_manual_share_response import (
     WelcomeManualShareResponse,
 )
@@ -273,15 +270,13 @@ async def enable_share(
 @router.patch("/{manual_id}/share", response_model=WelcomeManualShareResponse)
 async def rotate_share_pin(
     manual_id: uuid.UUID,
-    payload: WelcomeManualSharePinUpdateRequest,
     ctx: RequestContext = Depends(require_write_access),
 ) -> WelcomeManualShareResponse:
-    """Rotate the PIN for an already-shared manual. Body ``pin`` set ->
-    use it (validated digit/length by the schema); omitted/null ->
-    generate a fresh random PIN."""
+    """Give an already-shared manual a new random PIN. The PIN is always
+    server-generated; there is no request body."""
     try:
         return await welcome_manual_share_service.rotate_pin(
-            ctx.organization_id, ctx.user_id, manual_id, payload.pin,
+            ctx.organization_id, ctx.user_id, manual_id,
         )
     except welcome_manual_share_service.ManualNotFoundError as exc:
         raise HTTPException(status_code=404, detail="Welcome manual not found") from exc

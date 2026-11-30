@@ -1,3 +1,4 @@
+import { WELCOME_MANUAL_SHARE_PAUSED_MESSAGES as PAUSED } from "@mybookkeeper/api-client/constants/welcomeManualSharePaused";
 import { Banner, LoadingButton, useTheme, useToast } from "@platform/mobile";
 import { useRef } from "react";
 import { ScrollView, Share, Text, View } from "react-native";
@@ -10,7 +11,10 @@ import { useCanWrite } from "../workspace/useCanWrite";
 import { manualShareLink, manualShareMessage } from "./welcomeManualDisplay";
 import { useWelcomeManualShare } from "./useWelcomeManualShare";
 
-/** The share link and access code of a manual, with the ways to hand them to a guest. */
+/**
+ * The share link and access code of a manual, with the ways to hand them to a guest. A link paused by too many
+ * wrong codes no longer opens, so it and its code are hidden behind the pause notice and "Make a new link".
+ */
 export default function WelcomeManualShareBody({ manual, refreshControl }: WelcomeManualView) {
   const { colors, spacing, fontSize } = useTheme();
   const { showToast } = useToast();
@@ -36,7 +40,32 @@ export default function WelcomeManualShareBody({ manual, refreshControl }: Welco
   return (
     <ScrollView contentContainerStyle={{ gap: spacing.lg, padding: spacing.lg }} contentInsetAdjustmentBehavior="automatic" refreshControl={refreshControl}>
       {share.failure ? <Banner message={share.failure} /> : null}
-      {token ? (
+      {token && manual.share_paused ? (
+        <>
+          <Banner message={PAUSED.banner} tone="info" />
+          {canWrite ? (
+            <View style={{ gap: spacing.sm }}>
+              <LoadingButton
+                disabled={share.isBusy}
+                isLoading={share.doing === "make a new link"}
+                loadingText={PAUSED.making}
+                onPress={() => void share.newLink()}
+              >
+                {PAUSED.makeNewLink}
+              </LoadingButton>
+              <LoadingButton
+                disabled={share.isBusy}
+                isLoading={share.doing === "stop sharing"}
+                loadingText={MESSAGES.working}
+                onPress={() => askOnce(asking, MESSAGES.revokeTitle, MESSAGES.revokeBody, { text: MESSAGES.revokeConfirm, style: "destructive", onPress: () => void share.revoke() })}
+                variant="destructive"
+              >
+                {MESSAGES.revoke}
+              </LoadingButton>
+            </View>
+          ) : null}
+        </>
+      ) : token ? (
         <>
           <View style={{ gap: spacing.xs }}>
             <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>{MESSAGES.link}</Text>

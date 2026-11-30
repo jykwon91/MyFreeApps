@@ -9,19 +9,22 @@ from __future__ import annotations
 
 import uuid
 from contextlib import asynccontextmanager
+from datetime import datetime, timezone
 from unittest.mock import MagicMock, patch
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import update
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import rate_limit
 from app.core.rate_limit import ClientNetworkLimiter
+from app.core.security import guide_unlock_network_digest
 from app.core.welcome_manual_constants import SHARE_UNLOCK_MAX_ATTEMPTS
 from app.main import app
 from app.models.organization.organization import Organization
 from app.models.user.user import User
+from app.models.welcome_manuals.welcome_manual import WelcomeManual
 from app.models.welcome_manuals.welcome_manual_unlock_attempt import (
     WelcomeManualUnlockAttempt,
 )
@@ -38,6 +41,7 @@ from app.schemas.welcome_manuals.welcome_manual_share_response import (
 from app.services.welcome_manuals import welcome_manual_share_service
 
 CLIENT_NETWORK = "198.51.100.10"
+CLIENT_DIGEST = guide_unlock_network_digest(CLIENT_NETWORK)
 
 
 def patch_share_service(name: str, **kwargs):
@@ -241,8 +245,42 @@ class TestUnlockEndToEnd:
             next_64 = client.post(
                 url, json={"pin": enabled.share_pin}, headers={"X-Forwarded-For": "2001:db8:1:3::1"},
             )
+            rows = (await db.execute(
+                select(WelcomeManualUnlockAttempt).execution_options(populate_existing=True)
+            )).scalars().all()
         assert same_64.status_code == 429
         assert next_64.status_code == 200
+        # Every address in the /64 went to one row, stored as a keyed hash of
+        # the network, never the network or an address itself.
+        (row,) = rows
+        assert row.network_hmac == guide_unlock_network_digest("2001:db8:1:2::/64")
+        assert len(row.network_hmac) == 64
+        assert "2001" not in row.network_hmac
+        assert row.network_hmac != guide_unlock_network_digest("2001:db8:1:2::1")
+
+    @pytest.mark.asyncio
+    async def test_a_frozen_share_link_is_not_found(
+        self, db: AsyncSession, test_user: User, test_org: Organization,
+    ) -> None:
+        """Through the real gate route: a frozen share answers like a revoked one."""
+        with self._patch_db(db):
+            enabled = await self._shared_manual(db, test_user, test_org)
+            client = TestClient(app)
+            url = f"/public/welcome-manuals/{enabled.share_token}"
+            before = client.get(url)
+            await db.execute(
+                update(WelcomeManual)
+                .where(WelcomeManual.share_token == enabled.share_token)
+                .values(share_frozen_at=datetime.now(timezone.utc))
+            )
+            await db.commit()
+            gate = await welcome_manual_share_service.get_public_gate(enabled.share_token)
+            after = client.get(url)
+            unlock = client.post(f"{url}/unlock", json={"pin": enabled.share_pin})
+        assert before.status_code == 200
+        assert gate is False
+        assert after.status_code == 404
+        assert unlock.status_code == 404
 
     @pytest.mark.asyncio
     async def test_network_limit_across_guides_still_applies_with_per_visitor_lockout(
@@ -307,10 +345,10 @@ class TestUnlockAttemptLimits:
             )
             await db.commit()
             db.add(WelcomeManualUnlockAttempt(
-                manual_id=manual.id, client_network=CLIENT_NETWORK, failed_count=0,
+                manual_id=manual.id, network_hmac=CLIENT_DIGEST, failed_count=0,
             ))
             await db.commit()
-            attempt = await welcome_manual_unlock_attempt_repo.get(db, manual.id, CLIENT_NETWORK)
+            attempt = await welcome_manual_unlock_attempt_repo.get(db, manual.id, CLIENT_DIGEST)
             assert attempt is not None and attempt.failed_count == 0  # stale copy now in the identity map
 
             await db.execute(
@@ -325,7 +363,7 @@ class TestUnlockAttemptLimits:
             with pytest.raises(welcome_manual_share_service.IncorrectPinError):
                 await welcome_manual_share_service.unlock_public(enabled.share_token, wrong, CLIENT_NETWORK)
 
-            locked = await welcome_manual_unlock_attempt_repo.get(db, manual.id, CLIENT_NETWORK)
+            locked = await welcome_manual_unlock_attempt_repo.get(db, manual.id, CLIENT_DIGEST)
         assert locked is not None
         assert locked.locked_until is not None
 
@@ -360,9 +398,15 @@ class TestUnlockAttemptLimits:
                 result.scalar_one_or_none.return_value = None
                 return result
 
-        await welcome_manual_unlock_attempt_repo.get(_Recorder(), uuid.uuid4(), CLIENT_NETWORK)  # type: ignore[arg-type]
-        (query,) = statements
-        assert query.get_execution_options()["populate_existing"] is True  # type: ignore[attr-defined]
+        await welcome_manual_unlock_attempt_repo.get(_Recorder(), uuid.uuid4(), CLIENT_DIGEST)  # type: ignore[arg-type]
+        await welcome_manual_unlock_attempt_repo.get(  # type: ignore[arg-type]
+            _Recorder(), uuid.uuid4(), CLIENT_DIGEST, for_update=True,
+        )
+        plain, locked = statements
+        assert plain.get_execution_options()["populate_existing"] is True  # type: ignore[attr-defined]
+        assert plain._for_update_arg is None  # type: ignore[attr-defined]
+        assert locked.get_execution_options()["populate_existing"] is True  # type: ignore[attr-defined]
+        assert locked._for_update_arg is not None  # type: ignore[attr-defined]
 
     @pytest.mark.asyncio
     async def test_unlock_locks_the_manual_row_before_reading_the_visitor_count(
@@ -403,8 +447,11 @@ class TestUnlockAttemptLimits:
                         enabled.share_token, _wrong_pin(enabled.share_pin), CLIENT_NETWORK,
                     )
         assert [name for name, _ in calls] == ["manual", "attempt", "manual", "attempt", "record"]
-        assert calls[0][1] == {}
-        assert calls[2][1] == {"for_update": True}
+        # Manual first, then its attempt row: the plain pre-read locks neither,
+        # the re-read locks both, the manual first (the other order could deadlock).
+        assert [kwargs for _, kwargs in calls[:4]] == [
+            {}, {"for_update": False}, {"for_update": True}, {"for_update": True},
+        ]
 
     def test_wrong_pins_across_guides_hit_the_network_limit(self) -> None:
         limiter = ClientNetworkLimiter(max_attempts=2, window_seconds=900)

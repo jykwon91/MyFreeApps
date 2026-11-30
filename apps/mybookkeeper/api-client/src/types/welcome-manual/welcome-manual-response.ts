@@ -22,6 +22,8 @@ export interface WelcomeManualResponse {
   share_token: string | null;
   /** Current access PIN for the share link. Null when not shared. */
   share_pin: string | null;
+  /** True once too many wrong codes paused the share link; guests can't open it until the host makes a new link. */
+  share_paused: boolean;
   created_at: string;
   updated_at: string;
 }

@@ -253,6 +253,7 @@ export default function WelcomeManualDetail() {
                 manualId={manual.id}
                 shareToken={manual.share_token}
                 sharePin={manual.share_pin}
+                sharePaused={manual.share_paused}
               />
 
               <WelcomeManualRoomManager

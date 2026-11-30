@@ -21,7 +21,6 @@ import type { WelcomeManualSectionResponse } from "../types/welcome-manual/welco
 import type { WelcomeManualSectionUpdateRequest } from "../types/welcome-manual/welcome-manual-section-update-request";
 import type { WelcomeManualSendResponse } from "../types/welcome-manual/welcome-manual-send-response";
 import type { WelcomeManualShareResponse } from "../types/welcome-manual/welcome-manual-share-response";
-import type { WelcomeManualShareUpdateRequest } from "../types/welcome-manual/welcome-manual-share-update-request";
 import type { WelcomeManualUpdateRequest } from "../types/welcome-manual/welcome-manual-update-request";
 
 export const welcomeManualsApi = baseApi.enhanceEndpoints({
@@ -85,16 +84,10 @@ export const welcomeManualsApi = baseApi.enhanceEndpoints({
       query: (manualId) => ({ url: `/welcome-manuals/${manualId}/share`, method: "POST" }),
       invalidatesTags: (_result, _err, manualId) => [{ type: "WelcomeManual", id: manualId }],
     }),
-    updateWelcomeManualShare: builder.mutation<
-      WelcomeManualShareResponse,
-      { manualId: string; data: WelcomeManualShareUpdateRequest }
-    >({
-      query: ({ manualId, data }) => ({
-        url: `/welcome-manuals/${manualId}/share`,
-        method: "PATCH",
-        data,
-      }),
-      invalidatesTags: (_result, _err, arg) => [{ type: "WelcomeManual", id: arg.manualId }],
+    // A new server-generated PIN for the same link; there is no request body.
+    updateWelcomeManualShare: builder.mutation<WelcomeManualShareResponse, string>({
+      query: (manualId) => ({ url: `/welcome-manuals/${manualId}/share`, method: "PATCH" }),
+      invalidatesTags: (_result, _err, manualId) => [{ type: "WelcomeManual", id: manualId }],
     }),
     revokeWelcomeManualShare: builder.mutation<void, string>({
       query: (manualId) => ({ url: `/welcome-manuals/${manualId}/share`, method: "DELETE" }),
