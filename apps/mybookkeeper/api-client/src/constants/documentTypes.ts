@@ -42,4 +42,6 @@ export const DOCUMENT_TYPE_LABELS: Record<string, string> = {
   "1098": "1098",
   k1: "K-1",
   other: "Other",
+  // Shown on a skipped document. Not in DOCUMENT_TYPES: nothing can be filed as one.
+  payment_confirmation: "Payment Confirmation",
 };

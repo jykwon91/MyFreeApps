@@ -2,60 +2,23 @@
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
-from unittest.mock import AsyncMock, patch
+from unittest.mock import patch
 
 import pytest
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.context import RequestContext
 from app.core.document_constants import EXTRACTION_TIMEOUT_SECONDS, STALE_EXTRACTION_MARGIN_SECONDS
 from app.models.documents.document import Document
 from app.models.extraction.extraction import Extraction
-from app.models.organization.organization_member import OrgRole
 from app.models.system.usage_log import UsageLog
 from app.models.transactions.transaction import Transaction
 from app.services.documents import document_service
 from app.services.extraction.dedup_service import DedupDecision
-from app.services.extraction.document_extraction_service import process_document
-from tests.document_support import (
-    make_document,
-    mock_session_factory,
-    setup_org_and_user,
-    single_invoice_extraction,
-)
+from tests.document_extraction_support import CREATE, add_document, process_with_reading
+from tests.document_support import mock_session_factory, single_invoice_extraction
 
-MODULE = "app.services.extraction.document_extraction_service"
-CREATE = DedupDecision(action="create", reason="new")
 SKIP = DedupDecision(action="skip", reason="same as an existing record")
-
-
-async def _process(db: AsyncSession, doc_id, *, during_read=None, extraction=None, decisions=(CREATE,)):
-    """Run process_document, calling ``during_read`` while Claude 'is reading'."""
-    fake_session, fake_uow = mock_session_factory(db)
-
-    async def claude(*_args, **_kwargs) -> dict:
-        if during_read:
-            await during_read()
-        return extraction or single_invoice_extraction()
-
-    with (
-        patch(f"{MODULE}.AsyncSessionLocal", fake_session),
-        patch(f"{MODULE}.unit_of_work", fake_uow),
-        patch(f"{MODULE}.extract_text_from_pdf", new_callable=AsyncMock, return_value="x" * 80),
-        patch(f"{MODULE}.extract_from_text", side_effect=claude),
-        patch(f"{MODULE}.resolve_property_id", new_callable=AsyncMock, return_value=None),
-        patch(f"{MODULE}.evaluate_dedup", new_callable=AsyncMock, side_effect=list(decisions)),
-    ):
-        return await process_document(doc_id)
-
-
-async def _add_document(db: AsyncSession, status: str) -> tuple[Document, RequestContext]:
-    user, org_id = await setup_org_and_user(db)
-    doc = make_document(org_id, user.id, status=status)
-    db.add(doc)
-    await db.commit()
-    return doc, RequestContext(organization_id=org_id, user_id=user.id, org_role=OrgRole.OWNER)
 
 
 async def _row(db: AsyncSession, doc_id, *columns):
@@ -64,7 +27,7 @@ async def _row(db: AsyncSession, doc_id, *columns):
 
 @pytest.mark.asyncio
 async def test_results_are_discarded_for_a_document_deleted_mid_read(db: AsyncSession) -> None:
-    doc, ctx = await _add_document(db, "extracting")
+    doc, ctx = await add_document(db, "extracting")
     stale = datetime.now(timezone.utc) - timedelta(
         seconds=EXTRACTION_TIMEOUT_SECONDS + STALE_EXTRACTION_MARGIN_SECONDS + 60,
     )
@@ -78,7 +41,7 @@ async def test_results_are_discarded_for_a_document_deleted_mid_read(db: AsyncSe
         assert result.deleted == [doc.id]
         await db.commit()
 
-    result = await _process(db, doc.id, during_read=delete_through_the_service)
+    result = await process_with_reading(db, doc.id, during_read=delete_through_the_service)
 
     assert result.discarded
     status, deleted_at = await _row(db, doc.id, Document.status, Document.deleted_at)
@@ -91,7 +54,7 @@ async def test_results_are_discarded_for_a_document_deleted_mid_read(db: AsyncSe
 
 @pytest.mark.asyncio
 async def test_a_document_deleted_before_the_worker_starts_is_skipped(db: AsyncSession) -> None:
-    doc, _ = await _add_document(db, "processing")
+    doc, _ = await add_document(db, "processing")
     await db.execute(update(Document).where(Document.id == doc.id).values(
         status="deleted", deleted_at=datetime.now(timezone.utc),
     ))
@@ -100,7 +63,7 @@ async def test_a_document_deleted_before_the_worker_starts_is_skipped(db: AsyncS
     async def never() -> None:
         raise AssertionError("Claude must not be called for a deleted document")
 
-    result = await _process(db, doc.id, during_read=never)
+    result = await process_with_reading(db, doc.id, during_read=never)
 
     assert result.discarded
     assert (await db.execute(select(Transaction))).scalars().all() == []
@@ -108,13 +71,13 @@ async def test_a_document_deleted_before_the_worker_starts_is_skipped(db: AsyncS
 
 @pytest.mark.asyncio
 async def test_results_are_discarded_for_a_document_marked_reference_only_mid_read(db: AsyncSession) -> None:
-    doc, _ = await _add_document(db, "extracting")
+    doc, _ = await add_document(db, "extracting")
 
     async def mark_it() -> None:
         await db.execute(update(Document).where(Document.id == doc.id).values(is_escrow_paid=True))
         await db.commit()
 
-    result = await _process(db, doc.id, during_read=mark_it)
+    result = await process_with_reading(db, doc.id, during_read=mark_it)
 
     assert result.discarded
     status, escrow_paid = await _row(db, doc.id, Document.status, Document.is_escrow_paid)
@@ -133,9 +96,9 @@ def _two_invoice_extraction() -> dict:
 
 @pytest.mark.asyncio
 async def test_a_pure_duplicate_is_hidden_without_wiping_its_bytes(db: AsyncSession) -> None:
-    doc, _ = await _add_document(db, "extracting")
+    doc, _ = await add_document(db, "extracting")
 
-    result = await _process(db, doc.id, decisions=(SKIP,))
+    result = await process_with_reading(db, doc.id, decisions=(SKIP,))
 
     assert not result.discarded
     status, deleted_at, content = await _row(
@@ -147,9 +110,9 @@ async def test_a_pure_duplicate_is_hidden_without_wiping_its_bytes(db: AsyncSess
 
 @pytest.mark.asyncio
 async def test_a_mixed_extraction_keeps_its_document_live_and_readable(db: AsyncSession) -> None:
-    doc, _ = await _add_document(db, "extracting")
+    doc, _ = await add_document(db, "extracting")
 
-    await _process(db, doc.id, extraction=_two_invoice_extraction(), decisions=(SKIP, CREATE))
+    await process_with_reading(db, doc.id, extraction=_two_invoice_extraction(), decisions=(SKIP, CREATE))
 
     status, deleted_at, content = await _row(
         db, doc.id, Document.status, Document.deleted_at, Document.file_content,
