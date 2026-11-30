@@ -1690,6 +1690,7 @@
         "mobile/src/constants/leaseTemplateForm.ts",
         "mobile/src/constants/leaseTemplates.ts",
         "mobile/src/lib/useLeaseTemplateWrite.ts",
+        "mobile/src/types/AddDocumentFailureBannerProps.ts",
         "mobile/src/constants/leaseDetails.ts",
         "mobile/src/constants/leaseDocuments.ts",
         "mobile/src/constants/leaseFiles.ts",
