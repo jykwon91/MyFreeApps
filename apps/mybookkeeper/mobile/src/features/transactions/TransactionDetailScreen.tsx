@@ -22,6 +22,7 @@ import TransactionTaxFacts from "./TransactionTaxFacts";
 import { deleteFailureMessage } from "./transactionMessages";
 import TransactionLoanPayeeSection from "./TransactionLoanPayeeSection";
 import TransactionPropertySplitSection from "./TransactionPropertySplitSection";
+import TransactionReviewAction from "./TransactionReviewAction";
 import TransactionTenantLink from "./TransactionTenantLink";
 import { httpStatus } from "@mybookkeeper/api-client/utils/httpStatus";
 import { isSplit } from "@mybookkeeper/api-client/utils/propertySplit";
@@ -188,20 +189,14 @@ export default function TransactionDetailScreen({ id, reviewQueue }: { id: strin
           <LoadingButton onPress={() => router.push(`/transactions/${id}/edit`)} style={{ flex: 1 }} variant="secondary">
             Edit
           </LoadingButton>
-          {reviewable ? (
-            <LoadingButton
-              isLoading={isApproving}
-              loadingText="Approving…"
-              onPress={() => (transaction.property_id || isSplit(transaction) ? approve() : setIsPropertySheetOpen(true))}
-              style={{ flex: 2 }}
-            >
-              Approve
-            </LoadingButton>
-          ) : reviewQueue ? (
-            <LoadingButton isLoading={isAdvancing} loadingText="Finding the next one…" onPress={goToNext} style={{ flex: 2 }}>
-              Next to review
-            </LoadingButton>
-          ) : null}
+          <TransactionReviewAction
+            isAdvancing={isAdvancing}
+            isApproving={isApproving}
+            onApprove={() => (transaction.property_id || isSplit(transaction) ? approve() : setIsPropertySheetOpen(true))}
+            onNext={goToNext}
+            reviewable={reviewable}
+            reviewQueue={reviewQueue !== null}
+          />
         </View>
       ) : null}
 
