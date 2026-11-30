@@ -56,6 +56,9 @@ export const DISCOVERY_EMPTY_COPY = {
   body: "Search recipe sites, food blogs, YouTube and Reddit at once, compare what makes each version different, and save the one you want to cook.",
 } as const;
 
+/** Leads the row of seed queries. */
+export const DISCOVERY_SUGGESTIONS_LABEL = "Try:";
+
 /** Seed queries for an idle Discover, so it is never a dead end. */
 export const DISCOVERY_SUGGESTIONS = [
   "Mexican flan",
