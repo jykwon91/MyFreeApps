@@ -34,6 +34,8 @@ export default function FarmRankedMobs({ material, drop, farm, faction, level, f
     );
   }
   const map = farmMapLink(material.id, mobs);
+  const pinned = map?.pins === 1 ? "it" : `${map?.pins} of these`;
+  const lower = drop.lower === 1 ? "1 more mob drops it at a lower chance." : `${drop.lower} more mobs drop it at lower chances.`;
   return (
     <div className="space-y-2">
       <p className="text-xs text-muted-foreground">
@@ -45,10 +47,10 @@ export default function FarmRankedMobs({ material, drop, farm, faction, level, f
       {map ? (
         <Link to={map.href} className={`gap-1.5 ${DETAIL_LINK}`}>
           <MapIcon className="h-4 w-4" aria-hidden />
-          Show {map.pins === 1 ? "it" : `${map.pins} of these`} on the World Map: {map.zoneName}
+          Show {pinned} on the World Map: {map.zoneName}
         </Link>
       ) : null}
-      {drop.lower > 0 ? <p className="text-xs text-muted-foreground">{drop.lower === 1 ? "1 more mob drops it at a lower chance." : `${drop.lower} more mobs drop it at lower chances.`}</p> : null}
+      {drop.lower > 0 ? <p className="text-xs text-muted-foreground">{lower}</p> : null}
     </div>
   );
 }
