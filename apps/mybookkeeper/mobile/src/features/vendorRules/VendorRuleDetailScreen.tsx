@@ -9,7 +9,7 @@ import VendorRuleDetailSkeleton from "./VendorRuleDetailSkeleton";
 
 /** The server has no single-rule read, so the rule comes from the same list the previous screen shows. */
 export default function VendorRuleDetailScreen({ id }: { id: string }) {
-  const canDelete = useIsAdmin();
+  const canManage = useIsAdmin();
   const { currentData: rules, error, isFetching, refetch } = useListClassificationRulesQuery();
   const { data: loadedProperties, isLoading: propertiesLoading, isError: propertiesFailed, refetch: refetchProperties } = useGetPropertiesQuery();
   const { refresh, refreshControl } = useRefresh(async () => {
@@ -41,7 +41,7 @@ export default function VendorRuleDetailScreen({ id }: { id: string }) {
   }
   return (
     <VendorRuleDetailBody
-      canDelete={canDelete}
+      canManage={canManage}
       hasStaleData={Boolean(error)}
       onDeleted={leave}
       onRetryProperties={() => refetchProperties()}

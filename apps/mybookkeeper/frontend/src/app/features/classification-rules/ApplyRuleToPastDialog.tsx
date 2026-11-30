@@ -1,5 +1,5 @@
 import { ConfirmDialog } from "@platform/ui";
-import { PAYEE_RULE_MESSAGES as MSG } from "@/shared/lib/payee-rule-messages";
+import { PAYEE_RULE_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/payeeRuleMessages";
 import type { ApplyRuleToPast } from "@/shared/types/classification-rule/apply-rule-to-past";
 
 export interface ApplyRuleToPastDialogProps {

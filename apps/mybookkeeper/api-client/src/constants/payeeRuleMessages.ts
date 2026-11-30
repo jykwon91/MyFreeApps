@@ -23,10 +23,11 @@ export const PAYEE_RULE_MESSAGES = {
   unknownProperty: "Unknown property",
 } as const;
 
-const failed = (message: string): Record<Exclude<WriteFailure, "gone">, string> => ({
+const failed = (message: string): Record<WriteFailure, string> => ({
   viewOnly: PAYEE_RULE_MESSAGES.viewOnly,
   demo: DEMO_WORKSPACE_REFUSED,
   noResponse: message,
+  gone: message,
   conflict: message,
   invalid: message,
   serverError: message,

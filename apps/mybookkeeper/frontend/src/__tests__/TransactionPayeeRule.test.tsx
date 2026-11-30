@@ -5,7 +5,7 @@ import { Provider } from "react-redux";
 import type { UseFormRegister } from "react-hook-form";
 import { store } from "@/shared/store";
 import TransactionPanel from "@/app/features/transactions/TransactionPanel";
-import { PAYEE_RULE_MESSAGES as MSG } from "@/shared/lib/payee-rule-messages";
+import { PAYEE_RULE_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/payeeRuleMessages";
 import { useIsOrgAdmin } from "@/shared/hooks/useOrgRole";
 import type { Transaction } from "@mybookkeeper/api-client/types/transaction/transaction";
 import type { TransactionFormValues } from "@/shared/types/transaction/transaction-form-values";

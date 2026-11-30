@@ -20,6 +20,14 @@ export interface ClassificationRulesServer {
   holdReads: boolean;
   /** Only property reads never answer. */
   holdProperties: boolean;
+  /** How many past payments the rule would refile. */
+  pastMatchCount: number;
+  /** Counting the past payments fails with this status. */
+  failPastMatchesWith: number | null;
+  /** Filing the past payments fails with this status. */
+  failApplyWith: number | null;
+  /** Creating a rule fails with this status. */
+  failCreatesWith: number | null;
 }
 
 export function aRule(overrides: Partial<ClassificationRule> = {}): ClassificationRule {
@@ -56,6 +64,10 @@ export function startClassificationRulesServer(initial: { rules?: Classification
     failPropertiesWith: null,
     holdReads: false,
     holdProperties: false,
+    pastMatchCount: 0,
+    failPastMatchesWith: null,
+    failApplyWith: null,
+    failCreatesWith: null,
   };
   const adapter: AxiosAdapter = (config) => {
     const respond = (data: unknown, status = 200) => {
@@ -66,6 +78,12 @@ export function startClassificationRulesServer(initial: { rules?: Classification
     if (config.url === "/organizations") return respond([{ id: "w1", name: "Mine", org_role: server.role, is_demo: false }]);
     server.requests.push(config);
     const method = (config.method ?? "get").toLowerCase();
+    const pastMatchesPath = /^\/classification-rules\/([^/]+)\/past-matches$/.exec(config.url ?? "");
+    if (pastMatchesPath && method === "get") {
+      if (server.role !== "owner" && server.role !== "admin") return respond({ detail: "nope" }, 403);
+      if (server.failPastMatchesWith) return respond({ detail: "nope" }, server.failPastMatchesWith);
+      return respond({ count: server.pastMatchCount });
+    }
     if (method === "get") {
       const isProperties = config.url === "/properties";
       if (server.holdReads || (isProperties && server.holdProperties)) return new Promise<AxiosResponse>(() => undefined);
@@ -74,6 +92,16 @@ export function startClassificationRulesServer(initial: { rules?: Classification
       return respond(config.url === "/properties" ? server.properties : server.rules);
     }
     if (server.role !== "owner" && server.role !== "admin") return respond({ detail: "nope" }, 403);
+    if (method === "post" && config.url === "/classification-rules") {
+      if (server.failCreatesWith) return respond({ detail: "nope" }, server.failCreatesWith);
+      const created = aRule({ id: `r${server.rules.length + 1}`, ...JSON.parse(String(config.data)), source: "manual", times_applied: 0 });
+      server.rules = [...server.rules, created];
+      return respond(created, 201);
+    }
+    if (method === "post" && /\/apply-to-past$/.test(config.url ?? "")) {
+      if (server.failApplyWith) return respond({ detail: "nope" }, server.failApplyWith);
+      return respond({ applied: server.pastMatchCount });
+    }
     if (server.deletesLoseConnection) return Promise.reject(Object.assign(new Error("Network Error"), { config }));
     if (server.failDeletesWith) return respond({ detail: "nope" }, server.failDeletesWith);
     const id = (config.url ?? "").split("/")[2];
@@ -88,4 +116,14 @@ export function startClassificationRulesServer(initial: { rules?: Classification
 
 export function deletesOf(server: ClassificationRulesServer): string[] {
   return server.requests.filter((request) => request.method?.toLowerCase() === "delete").map((request) => request.url ?? "");
+}
+
+export function createdRules(server: ClassificationRulesServer): unknown[] {
+  return server.requests
+    .filter((request) => request.method?.toLowerCase() === "post" && request.url === "/classification-rules")
+    .map((request) => JSON.parse(String(request.data)));
+}
+
+export function appliedTo(server: ClassificationRulesServer): string[] {
+  return server.requests.filter((request) => request.url?.endsWith("/apply-to-past")).map((request) => request.url ?? "");
 }

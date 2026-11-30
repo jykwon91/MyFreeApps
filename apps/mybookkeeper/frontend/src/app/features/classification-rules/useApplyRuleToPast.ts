@@ -5,7 +5,7 @@ import {
 } from "@mybookkeeper/api-client/store/classificationRulesApi";
 import { writeFailure } from "@mybookkeeper/api-client/utils/writeFailure";
 import { showError, showSuccess } from "@platform/ui";
-import { PAYEE_RULE_APPLY_FAILURE_MESSAGES, PAYEE_RULE_MESSAGES as MSG } from "@/shared/lib/payee-rule-messages";
+import { PAYEE_RULE_APPLY_FAILURE_MESSAGES, PAYEE_RULE_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/payeeRuleMessages";
 import type { ApplyRuleToPast } from "@/shared/types/classification-rule/apply-rule-to-past";
 import type { PastRulePrompt } from "@/shared/types/classification-rule/past-rule-prompt";
 
@@ -55,7 +55,7 @@ export function useApplyRuleToPast(): ApplyRuleToPast {
       settle();
     } catch (error) {
       const failure = writeFailure(error);
-      showError(failure === "gone" ? MSG.couldntApply : PAYEE_RULE_APPLY_FAILURE_MESSAGES[failure]);
+      showError(PAYEE_RULE_APPLY_FAILURE_MESSAGES[failure]);
       if (failure === "gone" || failure === "viewOnly" || failure === "demo") settle();
     } finally {
       applying.current = false;

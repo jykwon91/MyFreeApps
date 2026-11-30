@@ -2693,9 +2693,10 @@
         "backend/app/schemas/classification/",
         "api-client/src/store/classificationRulesApi.ts",
         "frontend/src/app/features/classification-rules/",
-        "frontend/src/shared/lib/payee-rule-messages.ts",
-        "frontend/src/shared/utils/payee-rule-from-transaction.ts",
-        "frontend/src/shared/utils/can-file-payee-like-this.ts",
+        "api-client/src/constants/payeeRuleMessages.ts",
+        "api-client/src/utils/payeeRuleFromTransaction.ts",
+        "api-client/src/utils/canFilePayeeLikeThis.ts",
+        "mobile/src/constants/payeeRules.ts",
         "frontend/src/shared/utils/rule-filing-facts.ts",
         "frontend/src/app/features/transactions/ClassificationRulesPanel.tsx",
         "frontend/src/shared/lib/classification-rule-messages.ts",
@@ -2705,6 +2706,7 @@
         "mobile/src/features/vendorRules/",
         "mobile/src/constants/vendorRules.ts",
         "mobile/test-support/classificationRulesServer.ts",
+        "mobile/test-support/serveRulesBesideTransactions.ts",
         "mobile/app/(app)/vendor-rules/"
       ],
       "backend_tests": [
@@ -2720,7 +2722,7 @@
         "useClassificationRulesPanelMode.test.ts",
         "ClassificationRulesPanel.test.tsx",
         "TransactionPayeeRule.test.tsx",
-        "payeeRuleFromTransaction.test.ts"
+        "ruleFilingFacts.test.ts"
       ],
       "e2e_specs": [
         "classification-rules.spec.ts",
