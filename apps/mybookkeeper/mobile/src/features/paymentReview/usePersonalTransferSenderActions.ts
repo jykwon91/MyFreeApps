@@ -10,12 +10,13 @@ import { runWrite } from "../../lib/runWrite";
 import { useWrite } from "../../lib/useWrite";
 
 /** Forgetting a remembered sender: asks first, then tells how it went in a toast. */
-export function usePersonalTransferSenderActions() {
+export function usePersonalTransferSenderActions(refetchSenders: () => unknown) {
   const { showToast } = useToast();
   const write = useWrite();
   const [forget] = useForgetPersonalTransferSenderMutation();
   const [forgettingId, setForgettingId] = useState<string | null>(null);
   const asking = useRef(false);
+  // useWrite only locks the write itself; this also covers the moment before it starts, and tells the row which sender is going.
   const isForgetting = useRef(false);
 
   async function forgetNow(sender: PersonalTransferSender): Promise<void> {
@@ -23,9 +24,11 @@ export function usePersonalTransferSenderActions() {
     isForgetting.current = true;
     setForgettingId(sender.id);
     try {
-      await runWrite(write, showToast, FORGET_SENDER_FAILURE, () => forget(sender.id).unwrap(), {
+      const didForget = await runWrite(write, showToast, FORGET_SENDER_FAILURE, () => forget(sender.id).unwrap(), {
         success: () => personalSenderForgottenMessage(sender),
       });
+      // A refused forget (already gone, say) leaves a stale row, so reload the list to show what's really there.
+      if (!didForget) await refetchSenders();
     } finally {
       isForgetting.current = false;
       setForgettingId(null);

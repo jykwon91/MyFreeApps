@@ -13,7 +13,7 @@ export default function PersonalTransferSendersBody() {
   const { colors, spacing, fontSize } = useTheme();
   const canWrite = useCanWrite();
   const { currentData, error, isFetching, refetch } = useGetPersonalTransferSendersQuery();
-  const { forgettingId, askToForget } = usePersonalTransferSenderActions();
+  const { forgettingId, askToForget } = usePersonalTransferSenderActions(refetch);
   const [showAll, setShowAll] = useState(false);
   const noteStyle = { fontSize: fontSize.md, color: colors.mutedForeground };
 
@@ -32,6 +32,7 @@ export default function PersonalTransferSendersBody() {
 
   const visible = showAll ? currentData : currentData.slice(0, PERSONAL_TRANSFER_SENDERS_COLLAPSED);
   const hasMore = currentData.length > PERSONAL_TRANSFER_SENDERS_COLLAPSED;
+  const toggleLabel = showAll ? L.sendersShowFewer : L.sendersShowAll(currentData.length);
   return (
     <View>
       {visible.map((sender) => (
@@ -46,7 +47,7 @@ export default function PersonalTransferSendersBody() {
       ))}
       {hasMore ? (
         <LoadingButton onPress={() => setShowAll((value) => !value)} variant="ghost">
-          {showAll ? L.sendersShowFewer : L.sendersShowAll(currentData.length)}
+          {toggleLabel}
         </LoadingButton>
       ) : null}
     </View>

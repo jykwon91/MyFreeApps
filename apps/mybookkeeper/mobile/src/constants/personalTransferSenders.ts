@@ -11,8 +11,11 @@ export const PERSONAL_TRANSFER_SENDER_MESSAGES = {
 
 export const PERSONAL_TRANSFER_SENDER_SKELETON_ROWS = ["a", "b", "c"];
 
+export const SENDER_ALREADY_REMOVED = "That sender was already removed.";
+
 /** Stopping a skip that already went through just answers "gone", so sending it again is safe. */
 export const FORGET_SENDER_FAILURE = actionFailureCopy("stop skipping that sender", "safe", {
   invalid: L.forgetFailed,
   other: L.forgetFailed,
+  gone: SENDER_ALREADY_REMOVED,
 });

@@ -1,4 +1,5 @@
 import { useGetAttributionReviewQueueQuery } from "@mybookkeeper/api-client/store/attributionApi";
+import { useGetPersonalTransferSendersQuery } from "@mybookkeeper/api-client/store/personalTransferApi";
 import { EmptyState, StaleDataBanner, useRefresh, useTheme } from "@platform/mobile";
 import { FlatList, Text, View } from "react-native";
 import { PAYMENT_REVIEW_MESSAGES as MESSAGES } from "../../constants/paymentReview";
@@ -12,9 +13,10 @@ export default function PaymentReviewScreen() {
   const { colors, spacing, fontSize } = useTheme();
   const canWrite = useCanWrite();
   const { currentData, error, isFetching, refetch } = useGetAttributionReviewQueueQuery();
+  const { error: sendersError, refetch: refetchSenders } = useGetPersonalTransferSendersQuery();
   const { refresh, refreshControl } = useRefresh(async () => {
-    await refetch();
-  }, error);
+    await Promise.all([refetch(), refetchSenders()]);
+  }, [error, sendersError]);
   const rows = currentData?.items ?? [];
   const waiting = (currentData?.pending_count ?? 0) - rows.length;
 
