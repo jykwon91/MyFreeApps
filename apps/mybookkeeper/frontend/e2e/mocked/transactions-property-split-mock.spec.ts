@@ -191,6 +191,31 @@ test.describe("Transaction editor: split across properties", () => {
     ]);
   });
 
+  test("a share that can't be read or is zero says why and can't be saved", async ({ page }) => {
+    const server = await stubApi(page);
+    const panel = await openTransaction(page);
+    const section = panel.getByRole("region", { name: "Split across properties" });
+
+    await section.getByRole("button", { name: "Split across properties" }).click();
+    await section.getByRole("textbox", { name: "Amount for 6732 Peerless" }).fill("100");
+    await section.getByRole("textbox", { name: "Amount for 6734 Peerless" }).fill("abc");
+    await expect(section.getByRole("status")).toHaveText("Use dollars and cents, like 84.20.");
+    await expect(section.getByRole("button", { name: "Save split" })).toBeDisabled();
+
+    await section.getByRole("textbox", { name: "Amount for 6734 Peerless" }).fill("0");
+    await expect(section.getByRole("status")).toHaveText("Enter an amount above $0.");
+    await expect(section.getByRole("button", { name: "Save split" })).toBeDisabled();
+
+    await section.getByRole("textbox", { name: "Amount for 6732 Peerless" }).fill("60");
+    await section.getByRole("textbox", { name: "Amount for 6734 Peerless" }).fill("40");
+    await section.getByRole("button", { name: "Save split" }).click();
+
+    await expect(section.getByText("Split across 2 properties")).toBeVisible();
+    expect(server.puts).toEqual([
+      { shares: [{ property_id: HOUSES[0].id, amount: "60.00" }, { property_id: HOUSES[1].id, amount: "40.00" }] },
+    ]);
+  });
+
   test("removing a split leaves the row with no property", async ({ page }) => {
     const server = await stubApi(page, HOUSES.map((house, index) => ({ property_id: house.id, amount: index === 0 ? "33.34" : "33.33" })));
     await page.goto("/transactions");
