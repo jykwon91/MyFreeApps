@@ -129,6 +129,9 @@ MBK_SKIP_TABLES: frozenset[str] = frozenset({
     # Anonymous guests' wrong share-link PIN counts. Every guess would write an
     # audit row holding the guesser's network; the lockout itself is the record.
     "welcome_manual_unlock_attempts",
+    # Anonymous callers send these: free text and stacks that would outlive the 30-day
+    # prune (a Core delete, which audits nothing) and the account's deletion.
+    "client_error_reports",
 })
 
 # Large-binary columns where neither the value nor a masked stub is useful.

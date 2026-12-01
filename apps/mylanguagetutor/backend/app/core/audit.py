@@ -31,6 +31,9 @@ APP_SENSITIVE_FIELDS: frozenset[str] = frozenset({
 APP_SKIP_TABLES: frozenset[str] = frozenset({
     "auth_events",
     "refresh_sessions",
+    # Anonymous callers send these: free text and stacks that would outlive the 30-day
+    # prune (a Core delete, which audits nothing) and the account's deletion.
+    "client_error_reports",
 })
 
 APP_SKIP_FIELDS: frozenset[str] = frozenset()

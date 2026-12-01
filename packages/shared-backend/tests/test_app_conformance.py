@@ -1820,6 +1820,19 @@ _ERROR_BACKENDS = [
     ("apps", app, "backend") for app in ["mybookkeeper", *(a for a in _PHONE_SIGN_IN_APPS if a != "mybookkeeper")]
 ] + [_SCAFFOLD_BACKEND]
 
+
+def _defines_the_report_model(backend: tuple[str, ...]) -> bool:
+    models = _REPO_ROOT.joinpath(*backend, "app", "models")
+    return any("ClientErrorReportMixin" in path.read_text(encoding="utf-8") for path in models.rglob("*.py"))
+
+
+# Every backend that has the table, wired to POST /errors or not.
+_REPORT_TABLE_BACKENDS = [
+    backend
+    for backend in [("apps", app, "backend") for app in _ALL_APPS] + [_SCAFFOLD_BACKEND]
+    if _defines_the_report_model(backend)
+]
+
 # Routes that serve signed-out callers on purpose, besides POST /errors.
 _OPTIONAL_SIGN_IN_ROUTES = {
     # Public recipes are readable signed out; the owner sees their private ones too.
@@ -1872,6 +1885,17 @@ class TestClientErrorReportingIsShared:
         assert "from app.models.system.client_error_report import ClientErrorReport" in _read(
             *backend, "app", "models", "__init__.py",
         )
+
+    def test_every_error_backend_has_the_table(self) -> None:
+        """Guards ``_REPORT_TABLE_BACKENDS``, which the audit test below follows: an empty one checks nothing."""
+        assert set(_ERROR_BACKENDS) <= set(_REPORT_TABLE_BACKENDS)
+
+    @pytest.mark.parametrize("backend", _REPORT_TABLE_BACKENDS, ids="/".join)
+    def test_reports_are_never_audited(self, backend: tuple[str, ...]) -> None:
+        """Anyone can send one signed out. An audit row would copy the free text and stack past the
+        30-day prune (a Core delete, which audits nothing) and past the account's deletion."""
+        skipped = audit_config_names(_REPO_ROOT.joinpath(*backend, "app", "core", "audit.py"), "_SKIP_TABLES")
+        assert "client_error_reports" in skipped
 
     @pytest.mark.parametrize("backend", _ERROR_BACKENDS, ids="/".join)
     def test_startup_prunes_expired_reports(self, backend: tuple[str, ...]) -> None:
