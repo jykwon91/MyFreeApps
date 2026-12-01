@@ -3267,7 +3267,8 @@
         "SmsSignup.test.tsx",
         "SmsConsents.test.tsx",
         "us-mobile-number.test.ts",
-        "TextSignupsLink.test.tsx"
+        "TextSignupsLink.test.tsx",
+        "appPagesMatchRoutes.test.ts"
       ],
       "e2e_specs": [
         "sms-signup.spec.ts"
