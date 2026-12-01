@@ -280,7 +280,7 @@ requests==2.34.2
     #   requests-oauthlib
 requests-oauthlib==2.0.0
     # via google-auth-oauthlib
-sentry-sdk==2.70.0
+sentry-sdk==3.0.1
     # via
     #   mybookkeeper-backend
     #   platform-shared
