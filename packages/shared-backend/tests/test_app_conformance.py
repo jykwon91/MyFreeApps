@@ -122,6 +122,11 @@ def _has_phone_sign_in(app: str) -> bool:
 _PHONE_APPS = [app for app in _ALL_APPS if _render.is_mobile_app(_app_config(app))]
 _PHONE_SIGN_IN_APPS = [app for app in _ALL_APPS if _has_phone_sign_in(app)]
 _PHONE_APPS_WITHOUT_SIGN_IN = [app for app in _PHONE_APPS if app not in _PHONE_SIGN_IN_APPS]
+# Apps that take POST /errors: every phone app, and any app that ships the route file must wire it fully.
+_ERROR_ROUTE_APPS = [
+    app for app in _ALL_APPS
+    if app in _PHONE_APPS or (_REPO_ROOT / "apps" / app / "backend" / "app" / "api" / "client_errors.py").exists()
+]
 
 
 def _mobile_manifests() -> list[Path]:
@@ -1824,7 +1829,7 @@ _PHONE_APP_MOBILE_DIRS = [("apps", app, "mobile") for app in _PHONE_APPS] + [("i
 # Where POST /errors is wired: the canonical app first, then the other phone apps and the scaffold.
 _SCAFFOLD_BACKEND = ("infra", "templates", "scaffold", "backend")
 _ERROR_BACKENDS = [
-    ("apps", app, "backend") for app in ["mybookkeeper", *(a for a in _PHONE_APPS if a != "mybookkeeper")]
+    ("apps", app, "backend") for app in ["mybookkeeper", *(a for a in _ERROR_ROUTE_APPS if a != "mybookkeeper")]
 ] + [_SCAFFOLD_BACKEND]
 
 
@@ -1957,7 +1962,7 @@ class TestClientErrorReportingIsShared:
     def test_the_edge_caps_error_report_bodies(self, app: str) -> None:
         caddy = _read("apps", app, "docker", "Caddyfile.docker")
         block = f"    request_body /api/errors {{\n        max_size {_client_errors.CLIENT_ERROR_BODY_MAX_SIZE}\n    }}\n"
-        if app in _PHONE_APPS:
+        if app in _ERROR_ROUTE_APPS:
             # At site level, after the general cap, so it covers both /api/* handlers.
             assert block in caddy
             assert caddy.index("    request_body {\n") < caddy.index(block)
