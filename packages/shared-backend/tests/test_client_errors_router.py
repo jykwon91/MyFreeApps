@@ -9,6 +9,7 @@ from typing import Any
 
 import pytest
 import pytest_asyncio
+from sqlalchemy import text
 
 from platform_shared.api.client_errors_router import CLIENT_ERRORS_PATH
 from platform_shared.core.api_worker_constants import API_UVICORN_WORKERS
@@ -25,6 +26,7 @@ from platform_shared.core.client_error_constants import (
 )
 from platform_shared.core.client_error_limits import ClientErrorLimits
 from platform_shared.core.scrub_client_error_text import REDACTED
+from platform_shared.db.models.client_error_report import ClientErrorReportMixin
 from platform_shared.services import client_error_report_service
 from platform_shared.services.client_error_report_service import (
     build_client_error_prune_hook,
@@ -43,6 +45,11 @@ def _ip(address: str) -> dict[str, str]:
 
 def _user(user_id: uuid.UUID | None = None) -> dict[str, str]:
     return {USER_HEADER: str(user_id or uuid.uuid4())}
+
+
+def _stored_at(report: ClientErrorReportMixin) -> datetime:
+    """``created_at`` with its zone: SQLite hands it back naive."""
+    return report.created_at.replace(tzinfo=timezone.utc)
 
 
 def _expired(now: datetime, minutes: int = 0) -> datetime:
@@ -310,19 +317,120 @@ async def test_the_signed_in_hourly_cap_refuses_every_signed_in_sender(
 
 
 @pytest.mark.anyio
-async def test_past_the_row_ceiling_only_signed_in_reports_are_kept(
+async def test_at_the_ceiling_a_signed_out_report_replaces_the_oldest_signed_out_one(
     stack: ClientErrorsStack, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(client_error_report_service, "CLIENT_ERROR_SIGNED_OUT_ROW_CEILING", 3)
     now = datetime.now(timezone.utc)
-    for day in range(3):
-        await stack.add_report(created_at=now - timedelta(days=day + 1))
+    member = uuid.uuid4()
+    # Signed in and older than every signed-out report, so first in line if eviction ignored who sent it.
+    signed_in_at = [now - timedelta(days=10), now - timedelta(days=9)]
+    await stack.add_reports(signed_in_at, user_id=member)
+    await stack.add_reports([now - timedelta(days=day) for day in (3, 2, 1)])
 
-    signed_out = await stack.client.post(CLIENT_ERRORS_PATH, json=report_body())
-    signed_in = await stack.client.post(CLIENT_ERRORS_PATH, json=report_body(), headers=_user())
+    response = await stack.client.post(CLIENT_ERRORS_PATH, json=report_body())
 
-    assert signed_out.status_code == 429
-    assert signed_in.status_code == 204
+    assert response.status_code == 204
+    kept = await stack.reports()
+    signed_out = [report for report in kept if report.user_id is None]
+    assert [_stored_at(report) for report in signed_out[:2]] == [now - timedelta(days=2), now - timedelta(days=1)]
+    assert [report.message for report in signed_out] == ["old", "old", "Turnstile error 300030"]
+    assert [_stored_at(report) for report in kept if report.user_id == member] == signed_in_at
+
+
+@pytest.mark.anyio
+async def test_signed_in_reports_do_not_count_toward_the_signed_out_ceiling(
+    stack: ClientErrorsStack, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(client_error_report_service, "CLIENT_ERROR_SIGNED_OUT_ROW_CEILING", 2)
+    now = datetime.now(timezone.utc)
+    await stack.add_reports([now - timedelta(days=day) for day in range(1, 6)], user_id=uuid.uuid4())
+    await stack.add_report(created_at=now - timedelta(days=1))
+
+    assert (await stack.client.post(CLIENT_ERRORS_PATH, json=report_body())).status_code == 204
+
+    assert len(await stack.reports()) == 7
+
+
+@pytest.mark.anyio
+async def test_a_signed_in_report_at_the_signed_out_ceiling_evicts_nothing(
+    stack: ClientErrorsStack, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(client_error_report_service, "CLIENT_ERROR_SIGNED_OUT_ROW_CEILING", 2)
+    now = datetime.now(timezone.utc)
+    await stack.add_reports([now - timedelta(days=2), now - timedelta(days=1)])
+
+    assert (await stack.client.post(CLIENT_ERRORS_PATH, json=report_body(), headers=_user())).status_code == 204
+
+    assert len([report for report in await stack.reports() if report.user_id is None]) == 2
+
+
+@pytest.mark.anyio
+async def test_past_the_ceiling_one_report_brings_the_signed_out_rows_back_to_it(
+    stack: ClientErrorsStack, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Two workers storing at once can each pass the count and overshoot by a row.
+    monkeypatch.setattr(client_error_report_service, "CLIENT_ERROR_SIGNED_OUT_ROW_CEILING", 3)
+    now = datetime.now(timezone.utc)
+    await stack.add_reports([now - timedelta(days=day) for day in range(6, 0, -1)])
+
+    assert (await stack.client.post(CLIENT_ERRORS_PATH, json=report_body())).status_code == 204
+
+    kept = await stack.reports()
+    assert [_stored_at(report) for report in kept[:2]] == [now - timedelta(days=2), now - timedelta(days=1)]
+    assert len(kept) == 3
+
+
+@pytest.mark.anyio
+async def test_one_report_evicts_at_most_one_batch(stack: ClientErrorsStack, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(client_error_report_service, "CLIENT_ERROR_SIGNED_OUT_ROW_CEILING", 1)
+    monkeypatch.setattr(client_error_report_service, "CLIENT_ERROR_PRUNE_BATCH_SIZE", 2)
+    now = datetime.now(timezone.utc)
+    await stack.add_reports([now - timedelta(days=day) for day in range(5, 0, -1)])
+
+    assert (await stack.client.post(CLIENT_ERRORS_PATH, json=report_body())).status_code == 204
+
+    kept = await stack.reports()
+    assert [_stored_at(report) for report in kept[:3]] == [now - timedelta(days=day) for day in (3, 2, 1)]
+    assert len(kept) == 4
+
+
+@pytest.mark.anyio
+async def test_a_report_an_hourly_cap_refuses_at_the_ceiling_evicts_nothing(
+    stack: ClientErrorsStack, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(client_error_report_service, "CLIENT_ERROR_SIGNED_OUT_ROW_CEILING", 2)
+    monkeypatch.setattr(client_error_report_service, "CLIENT_ERROR_SIGNED_OUT_MAX_PER_HOUR", 0)
+    now = datetime.now(timezone.utc)
+    await stack.add_reports([now - timedelta(days=2), now - timedelta(days=1)])
+
+    assert (await stack.client.post(CLIENT_ERRORS_PATH, json=report_body())).status_code == 429
+
+    assert len(await stack.reports()) == 2
+
+
+@pytest.mark.anyio
+async def test_a_cycling_signed_out_buffer_logs_one_warning_per_window(
+    stack: ClientErrorsStack, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture,
+) -> None:
+    caplog.set_level(logging.WARNING, logger=_SERVICE_LOGGER)
+    monkeypatch.setattr(client_error_report_service, "CLIENT_ERROR_SIGNED_OUT_ROW_CEILING", 1)
+    await stack.add_report(created_at=datetime.now(timezone.utc) - timedelta(days=1))
+    for host in range(3):
+        body = report_body(message=f"flood text {host}")
+        assert (await stack.client.post(CLIENT_ERRORS_PATH, json=body, headers=_ip(f"203.0.113.{host}"))).status_code == 204
+
+    [warning] = [r for r in caplog.records if r.name == _SERVICE_LOGGER and r.levelno == logging.WARNING]
+    assert "signed_out_rows" in warning.getMessage()
+    assert "flood" not in warning.getMessage()
+
+    stack.limits.reset()
+    after_reset = await stack.client.post(CLIENT_ERRORS_PATH, json=report_body(), headers=_ip("198.51.100.9"))
+
+    assert after_reset.status_code == 204
+    warnings = [r for r in caplog.records if r.name == _SERVICE_LOGGER and r.levelno == logging.WARNING]
+    assert len(warnings) == 2
+    assert "signed_out_rows" in warnings[1].getMessage()
 
 
 @pytest.mark.anyio
@@ -431,6 +539,23 @@ async def test_the_startup_prune_deletes_batch_by_batch_up_to_its_bound(stack: C
     await build_client_error_prune_hook(unit_of_work_factory=stack.unit_of_work, report_model=stack.model)()
     [kept] = await stack.reports()
     assert kept.created_at.replace(tzinfo=timezone.utc) == now
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(
+    ("index", "where"),
+    [
+        ("ix_client_error_reports_signed_out_created_at", "user_id IS NULL"),
+        ("ix_client_error_reports_error_code_created_at", "error_code IS NOT NULL"),
+    ],
+)
+async def test_the_partial_indexes_are_partial_on_sqlite_too(stack: ClientErrorsStack, index: str, where: str) -> None:
+    async with stack.engine.connect() as conn:
+        definition = await conn.scalar(
+            text("SELECT sql FROM sqlite_master WHERE type = 'index' AND name = :name"), {"name": index},
+        )
+    assert definition is not None
+    assert definition.endswith(f"WHERE {where}")
 
 
 @pytest_asyncio.fixture()

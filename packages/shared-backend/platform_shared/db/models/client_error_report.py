@@ -13,7 +13,8 @@ the app's own user table (the ``RefreshSessionMixin`` shape)::
 and for reports sent signed in whose token had expired or was refused. When it
 is set it cascades: a report can quote what the user was doing, so deleting the
 account deletes the reports tied to it. Reports kept as signed out can't be
-tied to anyone, and are deleted only by retention.
+tied to anyone. They are deleted by retention, or sooner, oldest first, when
+there are ``CLIENT_ERROR_SIGNED_OUT_ROW_CEILING`` of them and another arrives.
 
 Rows are written once and never changed, so there is no ``updated_at``
 (the ``auth_events`` shape). Rows older than ``CLIENT_ERROR_RETENTION_DAYS``
@@ -94,12 +95,22 @@ class ClientErrorReportMixin:
             ),
             # Recent errors, and the retention delete.
             Index(f"ix_{table}_created_at", "created_at"),
+            # The signed-out reports by age: deleting the oldest to make room at
+            # the signed-out ceiling, without walking past every older signed-in
+            # report in the created_at index, and the signed-out hourly count.
+            Index(
+                f"ix_{table}_signed_out_created_at",
+                "created_at",
+                postgresql_where=text("user_id IS NULL"),
+                sqlite_where=text("user_id IS NULL"),
+            ),
             # Errors with one code, newest first. Most reports have no code.
             Index(
                 f"ix_{table}_error_code_created_at",
                 "error_code",
                 "created_at",
                 postgresql_where=text("error_code IS NOT NULL"),
+                sqlite_where=text("error_code IS NOT NULL"),
             ),
         )
 

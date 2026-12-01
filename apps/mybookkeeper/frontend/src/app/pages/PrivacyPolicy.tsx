@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 
-export const PRIVACY_LAST_UPDATED = "2026-11-30";
+export const PRIVACY_LAST_UPDATED = "2026-12-01";
 
 export default function PrivacyPolicy() {
   return (
@@ -122,8 +122,8 @@ export default function PrivacyPolicy() {
               the error's message and code location, the kind of screen it happened on (never its
               address), the app version, and your phone's model and system version. Email addresses,
               passwords, tokens and ID numbers we can recognize are removed before it's stored. A
-              report sent while you're signed in is tied to your account; one sent before you sign in
-              isn't tied to anyone.
+              report sent while you're signed in is tied to your account; one sent before you sign in,
+              or after your sign-in has lapsed, isn't tied to anyone.
             </p>
 
             <h3 className="font-semibold mt-4 mb-2">Server logs</h3>
@@ -191,8 +191,9 @@ export default function PrivacyPolicy() {
               </li>
               <li>
                 <strong>Error reports</strong> — deleted after 30 days. Deleting your account
-                deletes the ones tied to it at once; the ones sent before you signed in aren't tied to
-                anyone, so they're only deleted after the 30 days.
+                deletes the ones tied to it at once. Reports that aren't tied to an account (sent
+                before you signed in, or when sign-in had lapsed) are deleted after 30 days, or sooner
+                when the oldest make room for new ones.
               </li>
               <li>
                 <strong>Server logs</strong> — retained indefinitely for security and debugging.

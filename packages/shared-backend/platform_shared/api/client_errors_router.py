@@ -14,8 +14,10 @@ Each app mounts it from ``app/api/client_errors.py``::
 Signed out is allowed on purpose: the sign-up and forgot-password captcha fail
 before anyone is signed in. A missing, expired or rejected token is not a 401;
 the report is kept as signed out. Limited per user when signed in; when not,
-per client network (IPv4 address or IPv6 /64) and per IPv6 /48 (``limits``);
-and app-wide by what the table already holds (``client_error_report_service``).
+per client network (IPv4 address or IPv6 /64) and per IPv6 /48 (``limits``, per
+API worker); and app-wide by hourly caps counted in the table
+(``client_error_report_service``), which also keeps at most a fixed number of
+signed-out reports, the oldest making room for new ones.
 Host Caddy strips ``/api``, so the path carries none.
 """
 from __future__ import annotations
