@@ -14,6 +14,7 @@ from app.models.transactions.transaction import Transaction
 from app.repositories import extraction_repo, tax_return_repo, transaction_repo
 from app.services.extraction.dedup_service import DedupDecision
 from app.services.transactions.personal_transfer_status import carry_personal_transfer, set_status
+from app.services.transactions.scope_rules import apply_scope_rules
 
 logger = logging.getLogger(__name__)
 
@@ -150,6 +151,14 @@ def _copy_user_edits(old: Transaction, new: Transaction) -> None:
     if old.service_period_start and not new.service_period_start:
         new.service_period_start = old.service_period_start
         new.service_period_end = old.service_period_end
+    # A row read from a document has no scope until it is saved (the column's
+    # default), so a personal or business filing carries over, and with it what
+    # that scope rules out — a personal row's property and tax line.
+    if new.transaction_scope is None:
+        new.transaction_scope = old.transaction_scope
+    if old.spending_category_id and not new.spending_category_id:
+        new.spending_category_id = old.spending_category_id
+    apply_scope_rules(new)
 
 
 async def _get_document_id_from_extraction(

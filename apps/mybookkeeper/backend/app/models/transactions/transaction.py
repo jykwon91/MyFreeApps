@@ -358,6 +358,11 @@ class Transaction(Base):
             ")",
             name="chk_txn_personal_not_tax",
         ),
+        # Nor is it rental finance: a personal row is never filed under a property.
+        CheckConstraint(
+            "transaction_scope <> 'personal' OR property_id IS NULL",
+            name="chk_txn_personal_no_property",
+        ),
         CheckConstraint(
             "spending_category_id IS NULL OR transaction_scope = 'personal'",
             name="chk_txn_spending_category_personal",

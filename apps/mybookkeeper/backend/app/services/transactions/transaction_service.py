@@ -24,7 +24,11 @@ from app.services.transactions.metered_usage_check import assert_metered_usage_c
 from app.services.transactions.personal_transfer_status import assert_status_editable
 from app.services.transactions.property_split_service import keep_split_consistent
 from app.services.transactions.reference_ownership import assert_references_owned
-from app.services.transactions.scope_rules import apply_scope_rules, scope_overrides
+from app.services.transactions.scope_rules import (
+    apply_scope_rules,
+    assert_no_property_named,
+    scope_overrides,
+)
 from app.services.transactions.transfer_rules import transfer_overrides
 
 # Union of all possible value types in a Transaction field dict
@@ -160,8 +164,10 @@ async def create_manual_transaction(
         ),
     ))
     spending_category_id = data.get("spending_category_id")
+    transaction_scope = str(data.get("transaction_scope") or TRANSACTION_SCOPE_RENTAL)
+    assert_no_property_named(transaction_scope=transaction_scope, property_id=data.get("property_id"))
     data.update(scope_overrides(
-        transaction_scope=str(data.get("transaction_scope") or TRANSACTION_SCOPE_RENTAL),
+        transaction_scope=transaction_scope,
         spending_category_id=(
             spending_category_id if isinstance(spending_category_id, uuid.UUID) else None
         ),
@@ -220,6 +226,10 @@ async def update_transaction(
                 raise ValueError(f"Cannot update field: {field}")
         if "status" in updates:
             assert_status_editable(txn, updates["status"])
+        assert_no_property_named(
+            transaction_scope=str(updates.get("transaction_scope", txn.transaction_scope)),
+            property_id=updates.get("property_id"),
+        )
         await assert_references_owned(
             db, organization_id=ctx.organization_id, user_id=ctx.user_id, fields=updates,
         )

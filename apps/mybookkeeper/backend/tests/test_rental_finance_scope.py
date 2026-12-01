@@ -23,6 +23,7 @@ from app.models.organization.organization import Organization
 from app.models.properties.property import Property, PropertyType
 from app.models.tax.tax_return import TaxReturn
 from app.models.transactions.transaction import Transaction
+from app.models.transactions.transaction_property_split import TransactionPropertySplit
 from app.models.user.user import User
 from app.repositories import transaction_repo
 from app.repositories.analytics import utility_trends_repo
@@ -104,14 +105,15 @@ class TestRentalFinanceFilters:
 
 
 class TestSummaryByProperty:
-    async def test_personal_income_with_property_is_not_counted(
+    async def test_personal_income_is_not_counted(
         self, db: AsyncSession, test_org: Organization, test_user: User,
     ) -> None:
         prop = await _property(db, test_org, test_user, "Rental A")
         db.add_all([
             _txn(test_org.id, test_user.id, property_id=prop.id, transaction_type="income",
                  category="rental_revenue", amount=Decimal("200.00")),
-            _txn(test_org.id, test_user.id, scope=TRANSACTION_SCOPE_PERSONAL, property_id=prop.id,
+            # Never under a property (chk_txn_personal_no_property), nor in the unassigned bucket.
+            _txn(test_org.id, test_user.id, scope=TRANSACTION_SCOPE_PERSONAL,
                  transaction_type="income", category="rental_revenue", amount=Decimal("999.00")),
         ])
         await db.commit()
@@ -123,9 +125,9 @@ class TestSummaryByProperty:
     async def test_personal_only_income_does_not_hide_missing_income(
         self, db: AsyncSession, test_org: Organization, test_user: User,
     ) -> None:
-        prop = await _property(db, test_org, test_user, "Rental A")
+        await _property(db, test_org, test_user, "Rental A")
         db.add(_txn(
-            test_org.id, test_user.id, scope=TRANSACTION_SCOPE_PERSONAL, property_id=prop.id,
+            test_org.id, test_user.id, scope=TRANSACTION_SCOPE_PERSONAL,
             transaction_type="income", category="rental_revenue",
         ))
         await db.commit()
@@ -183,15 +185,20 @@ class TestDistinctVendorsByCategory:
 
 
 class TestDistinctPropertyIdsByCategory:
-    async def test_personal_rows_with_a_leftover_property_are_left_out(
+    async def test_personal_rows_with_leftover_split_shares_are_left_out(
         self, db: AsyncSession, test_org: Organization, test_user: User,
     ) -> None:
+        # chk_txn_personal_no_property keeps a property off a personal row, but
+        # shares live in their own table, which no check on the row can see.
         rental_prop = await _property(db, test_org, test_user, "Rental A")
         other_prop = await _property(db, test_org, test_user, "Home")
+        personal = _txn(test_org.id, test_user.id, scope=TRANSACTION_SCOPE_PERSONAL, category="mortgage_interest")
+        personal.property_splits = [
+            TransactionPropertySplit(property_id=other_prop.id, amount=Decimal("100.00")),
+        ]
         db.add_all([
             _txn(test_org.id, test_user.id, property_id=rental_prop.id, category="mortgage_interest"),
-            _txn(test_org.id, test_user.id, scope=TRANSACTION_SCOPE_PERSONAL,
-                 property_id=other_prop.id, category="mortgage_interest"),
+            personal,
         ])
         await db.commit()
 
@@ -297,19 +304,6 @@ class TestDuplicateScanMatrix:
         db.add_all([
             _txn(test_org.id, test_user.id, transaction_date=date(2025, 6, 1)),
             _txn(test_org.id, test_user.id, scope=TRANSACTION_SCOPE_PERSONAL, transaction_date=date(2025, 6, 5)),
-        ])
-        await db.commit()
-
-        assert await self._flagged(db, test_org) == 0
-
-    async def test_personal_with_leftover_property_next_to_rental_is_not_flagged(
-        self, db: AsyncSession, test_org: Organization, test_user: User,
-    ) -> None:
-        prop = await _property(db, test_org, test_user, "Rental A")
-        db.add_all([
-            _txn(test_org.id, test_user.id, property_id=prop.id, transaction_date=date(2025, 6, 1)),
-            _txn(test_org.id, test_user.id, scope=TRANSACTION_SCOPE_PERSONAL,
-                 property_id=prop.id, transaction_date=date(2025, 6, 5)),
         ])
         await db.commit()
 

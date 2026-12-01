@@ -10,6 +10,7 @@ from app.schemas.transactions.transaction import TransactionScope
 from app.services.transactions.bank_csv_account_scope import dedupe_keys, scoped_external_id
 from app.services.transactions.bank_csv_parser import detect_bank_format, parse_bank_csv
 from app.services.transactions.reference_ownership import assert_references_owned
+from app.services.transactions.scope_rules import assert_no_property_named
 
 MAX_CSV_SIZE = 5 * 1024 * 1024  # 5 MB
 
@@ -35,8 +36,10 @@ async def import_bank_csv_file(
 
     Raises:
         ForeignReferenceError: If ``property_id`` or ``account_id`` is not the caller's.
+        PersonalPropertyError: If a property is named for a personal import.
         ValueError: If file is too large, not a CSV, unrecognized format, or empty.
     """
+    assert_no_property_named(transaction_scope=transaction_scope, property_id=property_id)
     if not filename.lower().endswith(".csv"):
         raise ValueError("File must be a CSV")
 

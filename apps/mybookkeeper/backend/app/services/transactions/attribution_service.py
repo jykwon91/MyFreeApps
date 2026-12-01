@@ -350,12 +350,13 @@ async def confirm_review(
             if not prop:
                 raise ValueError("Property not found")
 
+            # Rent, even off a personal account: rental scope, on the rents line.
+            file_as_rent(txn)
             txn.property_id = prop.id
             # An Airbnb payout has no tenant — re-attributing to a property
             # must not leave a stale applicant link on the transaction.
             txn.applicant_id = None
             txn.attribution_source = "manual"
-            txn.category = "rental_revenue"
             # Confirming the payout against a property verifies it.
             txn.status = "approved"
             await attribution_repo.resolve(db, row, "confirmed")

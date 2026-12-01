@@ -107,3 +107,31 @@ class TestCopyUserEdits:
         assert new.usage_quantity is None
         assert new.usage_unit is None
         assert new.service_period_start is None
+
+
+class TestCopyUserEditsKeepsTheScope:
+    """A re-read document carries no scope of its own; the row it replaces does."""
+
+    def test_a_personal_row_stays_personal_with_its_spending_category(self) -> None:
+        groceries = uuid.uuid4()
+        old = _txn(transaction_scope="personal", spending_category_id=groceries, tax_relevant=False)
+        # As the extraction builds it: no scope yet, a property and a tax line from the document.
+        new = _txn(property_id=uuid.uuid4(), tax_relevant=True, schedule_e_line="line_17_utilities")
+        _copy_user_edits(old, new)
+        assert new.transaction_scope == "personal"
+        assert new.spending_category_id == groceries
+        assert new.property_id is None
+        assert (new.tax_relevant, new.schedule_e_line) == (False, None)
+
+    def test_a_business_row_stays_business(self) -> None:
+        old = _txn(transaction_scope="business")
+        new = _txn()
+        _copy_user_edits(old, new)
+        assert new.transaction_scope == "business"
+
+    def test_a_scope_the_replacement_already_has_is_kept(self) -> None:
+        old = _txn(transaction_scope="personal")
+        new = _txn(transaction_scope="rental", property_id=uuid.uuid4())
+        _copy_user_edits(old, new)
+        assert new.transaction_scope == "rental"
+        assert new.property_id is not None

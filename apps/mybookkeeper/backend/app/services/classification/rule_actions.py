@@ -31,7 +31,7 @@ from app.models.transactions.transaction import Transaction
 from app.repositories.tax import tax_return_repo
 from app.repositories.transactions import property_split_repo
 from app.services.transactions.property_split_math import even_shares
-from app.services.transactions.property_split_service import apply_split
+from app.services.transactions.property_split_service import apply_split, keep_split_consistent
 from app.services.transactions.scope_rules import apply_scope_rules
 
 _UNCATEGORIZED = "uncategorized"
@@ -111,14 +111,13 @@ async def file_by_rule(db: AsyncSession, txn: Transaction, rule: ClassificationR
             else schedule_e_line_after_category_change(txn.schedule_e_line, old_category, rule.category)
         )
         txn.tax_relevant = rule.category != _UNCATEGORIZED
+    # Filed as personal, the row loses its tax fields, property and split here.
     apply_scope_rules(txn)
+    keep_split_consistent(txn)
 
     shares = _target_shares(rule, txn)
     if shares is not None:
         await apply_split(db, txn, shares)
-    elif txn.transaction_scope == TRANSACTION_SCOPE_PERSONAL:
-        txn.property_id = None
-        property_split_repo.clear_shares(txn)
     else:
         target = _target_property(rule, txn)
         if target is not None:

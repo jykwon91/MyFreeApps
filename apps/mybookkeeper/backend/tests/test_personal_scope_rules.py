@@ -37,10 +37,11 @@ _DATE = _dt.date(2026, 10, 5)
 
 
 class TestScopeRules:
-    def test_a_personal_row_has_its_tax_fields_forced_off(self) -> None:
+    def test_a_personal_row_has_its_tax_fields_and_property_forced_off(self) -> None:
         assert scope_overrides(
             transaction_scope="personal", spending_category_id=uuid.uuid4(),
         ) == {
+            "property_id": None,
             "tax_relevant": False,
             "schedule_e_line": None,
             "is_capital_improvement": False,

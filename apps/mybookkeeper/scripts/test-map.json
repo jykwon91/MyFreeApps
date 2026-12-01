@@ -33,7 +33,8 @@
         "test_db_admin_service.py",
         "test_seed_applicant_request.py",
         "test_seed_lease_template.py",
-        "test_cleanup_seed_routes.py"
+        "test_cleanup_seed_routes.py",
+        "test_personal_no_property_postgres.py"
       ],
       "frontend_tests": [
         "UserActivity.test.tsx"
@@ -2374,7 +2375,9 @@
         "test_bank_csv_account_import.py",
         "test_property_split.py",
         "test_property_split_math.py",
-        "test_property_split_api.py"
+        "test_property_split_api.py",
+        "test_personal_scope_no_property.py",
+        "test_personal_no_property_postgres.py"
       ],
       "frontend_tests": [
         "Transactions.test.tsx",

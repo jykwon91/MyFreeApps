@@ -2,8 +2,9 @@
 
 A split transaction has no ``property_id`` of its own; its shares are the only
 record of which properties it belongs to. Picking a single property for it
-again, or turning it into a transfer, removes the split. Changing its amount
-keeps the shares in proportion. See ``property_split_math`` for the cents.
+again, or turning it into a transfer or personal spending, removes the split
+(neither is ever filed under a property). Changing its amount keeps the shares
+in proportion. See ``property_split_math`` for the cents.
 """
 import uuid
 from decimal import Decimal
@@ -11,7 +12,12 @@ from decimal import Decimal
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.context import RequestContext
-from app.core.property_split_constants import SPLIT_NOT_FOR_TRANSFERS, SPLIT_PROPERTY_NOT_FOUND
+from app.core.property_split_constants import (
+    SPLIT_NOT_FOR_PERSONAL,
+    SPLIT_NOT_FOR_TRANSFERS,
+    SPLIT_PROPERTY_NOT_FOUND,
+)
+from app.core.spending_category_enums import TRANSACTION_SCOPE_PERSONAL
 from app.core.tags import TRANSACTION_TYPE_TRANSFER
 from app.core.tax_total_inputs import tax_total_inputs
 from app.db.session import unit_of_work
@@ -52,6 +58,8 @@ async def apply_split(
     """Split ``txn`` into these (already checked) shares, replacing its property and any split it had."""
     if txn.transaction_type == TRANSACTION_TYPE_TRANSFER:
         raise PropertySplitError(SPLIT_NOT_FOR_TRANSFERS)
+    if txn.transaction_scope == TRANSACTION_SCOPE_PERSONAL:
+        raise PropertySplitError(SPLIT_NOT_FOR_PERSONAL)
     await _assert_properties_owned(db, txn.organization_id, [property_id for property_id, _ in shares])
     txn.property_id = None
     await property_split_repo.replace_shares(db, txn, shares)
@@ -88,10 +96,14 @@ async def remove_split(ctx: RequestContext, transaction_id: uuid.UUID) -> Transa
 
 
 def keep_split_consistent(txn: Transaction) -> None:
-    """After an edit: a property of its own or a transfer ends the split; a new amount rescales it."""
+    """After an edit: a property of its own, a transfer or personal scope ends the split; a new amount rescales it."""
     if not txn.property_splits:
         return
-    if txn.property_id is not None or txn.transaction_type == TRANSACTION_TYPE_TRANSFER:
+    if (
+        txn.property_id is not None
+        or txn.transaction_type == TRANSACTION_TYPE_TRANSFER
+        or txn.transaction_scope == TRANSACTION_SCOPE_PERSONAL
+    ):
         property_split_repo.clear_shares(txn)
         return
     shares = [share.amount for share in txn.property_splits]
