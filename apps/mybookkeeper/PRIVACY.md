@@ -19,10 +19,12 @@ Endpoint: `DELETE /api/users/me` (requires password + email confirmation; TOTP c
 - We use your data solely to provide the bookkeeping service.
 - We do not sell your data to third parties.
 - We do not share your data except as required to operate the service (e.g. Anthropic API for AI extraction, Google for Gmail OAuth).
+- Mobile numbers and text-message consent are never sold or shared with third parties or affiliates for marketing or promotional purposes.
 
 ## Data retention
 
 - Active accounts: data retained indefinitely while the account is active.
 - Deleted accounts: all data is removed immediately upon deletion.
 - Error reports from the website and phone app: deleted after 30 days. Deleting your account deletes the ones tied to it at once; ones sent before you signed in aren't tied to anyone and are deleted only after the 30 days.
+- Text message sign-ups (from `/sms-signup`): kept as the record of each answer, including a no, for as long as MyBookkeeper sends texts. They aren't part of a landlord's account, so deleting one doesn't remove them.
 - Automated daily database backups are retained for 30 days. A deleted user's data will be purged from backups within 30 days of deletion.

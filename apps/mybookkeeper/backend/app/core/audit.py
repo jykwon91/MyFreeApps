@@ -57,6 +57,10 @@ MBK_SENSITIVE_FIELDS: frozenset[str] = frozenset({
     # Rent-reminder send log — the rendered reminder names the tenant, and is
     # encrypted at rest via EncryptedString.
     "message_body",
+    # Public text sign-up page — the tenant's name and mobile number,
+    # encrypted at rest via EncryptedString.
+    "signup_name",
+    "signup_phone",
     # Insurance domain PII — policy numbers are PII-adjacent (can identify
     # individuals with insurers), encrypted at rest via EncryptedString.
     "policy_number",

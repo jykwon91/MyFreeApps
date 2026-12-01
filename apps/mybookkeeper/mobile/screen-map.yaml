@@ -1,6 +1,8 @@
 routes:
   /:
     screen: (app)/(tabs)/index
+  /about:
+    not_on_mobile: A public page about MyBookkeeper, on the website.
   /admin:
     not_on_mobile: Operator dashboards, for the website.
   /analytics:
@@ -103,6 +105,10 @@ routes:
     not_on_mobile: Opened from the link in the password-reset email, which goes to the website.
   /security:
     screen: (app)/security/index
+  /sms-consents:
+    not_on_mobile: The texting account's list of text sign-ups, on the website.
+  /sms-signup:
+    not_on_mobile: A public page for tenants, on the website.
   /support-myfreeapps:
     not_on_mobile: Opens on the website.
   /system-health:

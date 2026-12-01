@@ -4,6 +4,7 @@ import { useTenantsPages } from "@mybookkeeper/api-client/hooks/useTenantsPages"
 import { localToday } from "@platform/core/utils/localToday";
 import { pagedListView } from "@/shared/lib/paged-list-view";
 import TenantsListBody from "@/app/features/tenants/TenantsListBody";
+import TextSignupsLink from "@/app/features/tenants/TextSignupsLink";
 import ListPagesErrorAlert from "@/shared/components/ui/ListPagesErrorAlert";
 
 export default function Tenants() {
@@ -22,6 +23,7 @@ export default function Tenants() {
       <SectionHeader
         title="Tenants"
         subtitle="Applicants you've moved to lease_signed stage. Manage active tenancies here."
+        actions={<TextSignupsLink />}
       />
 
       <div className="flex items-center gap-3">

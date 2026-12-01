@@ -32,6 +32,7 @@ export const APP_PAGES = [
   "/reply-templates",
   "/savings",
   "/security",
+  "/sms-consents",
   "/spending-categories",
   "/tax",
   "/tax-documents",

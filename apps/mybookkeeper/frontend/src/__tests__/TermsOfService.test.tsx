@@ -55,6 +55,9 @@ describe("TermsOfService — rendering", () => {
     expect(text).toMatch(/message frequency varies/i);
     expect(text).toMatch(/message and data rates may apply/i);
     expect(text).toMatch(/never shared/i);
+    expect(text).toMatch(/one reminder before each rent\s+due date, usually 1 to 5 messages a month/);
+    expect(text).toMatch(/Agreeing is optional and is never a\s+condition of renting/);
+    expect(screen.getByRole("link", { name: /text sign-up page/i })).toHaveAttribute("href", "/sms-signup");
   });
 
   it("renders the Intellectual property section", () => {

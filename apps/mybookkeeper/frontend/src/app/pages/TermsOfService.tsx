@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 
-export const TERMS_LAST_UPDATED = "2026-11-25";
+export const TERMS_LAST_UPDATED = "2026-11-30";
 
 export default function TermsOfService() {
   return (
@@ -89,17 +89,20 @@ export default function TermsOfService() {
             </p>
             <ul className="list-disc list-inside space-y-2 ml-2">
               <li>
-                <strong>Who gets them</strong> — only tenants who gave their landlord a mobile number
-                and agreed to receive rent reminders by text, usually when signing the lease. The
-                landlord turns texts on for each tenant.
+                <strong>Who gets them</strong> — only tenants who agreed to receive texts, on the{" "}
+                <Link to="/sms-signup" className="text-primary hover:underline">
+                  text sign-up page
+                </Link>{" "}
+                or with their landlord when signing the lease. Agreeing is optional and is never a
+                condition of renting. The landlord turns texts on for each tenant.
               </li>
               <li>
-                <strong>What they say</strong> — rent due dates and amounts due
-                for the tenant's own lease. No marketing.
+                <strong>What they say</strong> — rent reminders (due dates and amounts due) and
+                related account messages about the tenant's own tenancy. No marketing.
               </li>
               <li>
-                <strong>How often</strong> — message frequency varies, usually a few messages a
-                month around the rent due date.
+                <strong>How often</strong> — message frequency varies: one reminder before each rent
+                due date, usually 1 to 5 messages a month.
               </li>
               <li>
                 <strong>Cost</strong> — message and data rates may apply.

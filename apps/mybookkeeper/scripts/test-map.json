@@ -1089,10 +1089,12 @@
         "TenantStatusBadge.test.tsx",
         "EndTenancyDialog.test.tsx",
         "list-load-mode.test.ts",
-        "ListPagesPaging.test.tsx"
+        "ListPagesPaging.test.tsx",
+        "TextSignupsLink.test.tsx"
       ],
       "e2e_specs": [
-        "mocked/list-pages-retry-mock.spec.ts"
+        "mocked/list-pages-retry-mock.spec.ts",
+        "sms-signup.spec.ts"
       ]
     },
     "rent_ledger": {
@@ -2793,16 +2795,21 @@
         "frontend/src/app/pages/PrivacyPolicy.tsx",
         "frontend/src/app/pages/TermsOfService.tsx",
         "frontend/src/app/components/LegalFooter.tsx",
-        "frontend/src/app/pages/Register.tsx"
+        "frontend/src/app/pages/Register.tsx",
+        "frontend/src/app/pages/About.tsx",
+        "frontend/src/app/features/about/",
+        "PRIVACY.md"
       ],
       "backend_tests": [],
       "frontend_tests": [
         "PrivacyPolicy.test.tsx",
         "TermsOfService.test.tsx",
-        "Register.test.tsx"
+        "Register.test.tsx",
+        "About.test.tsx"
       ],
       "e2e_specs": [
-        "legal-pages.spec.ts"
+        "legal-pages.spec.ts",
+        "sms-signup.spec.ts"
       ]
     },
     "client_dates": {
@@ -3216,6 +3223,55 @@
         "onboarding.spec.ts",
         "mocked/onboarding-choice-state-mock.spec.ts",
         "mocked/onboarding-gate-roles-mock.spec.ts"
+      ]
+    },
+    "sms_consents": {
+      "source_paths": [
+        "backend/app/models/rent/sms_consent.py",
+        "backend/app/repositories/rent/sms_consent_repo.py",
+        "backend/app/mappers/sms_consent_mapper.py",
+        "backend/app/services/rent/sms_consent_service.py",
+        "backend/app/services/rent/sms_consent_access.py",
+        "backend/app/services/rent/sms_consents_not_allowed_error.py",
+        "backend/app/services/rent/sms_signup_version_mismatch_error.py",
+        "backend/app/schemas/rent/sms_signup_request.py",
+        "backend/app/schemas/rent/sms_signup_response.py",
+        "backend/app/schemas/rent/sms_consent_response.py",
+        "backend/app/schemas/rent/sms_consent_access_response.py",
+        "backend/app/schemas/rent/sms_consent_stored.py",
+        "backend/app/api/sms_consents.py",
+        "backend/app/core/sms_consent_constants.py",
+        "backend/app/core/sms_sender.py",
+        "backend/app/core/us_mobile_number.py",
+        "backend/app/test_helpers/sms_consent_seed.py",
+        "backend/alembic/versions/smsconsent261130_add_sms_consents.py",
+        "api-client/src/constants/smsConsent.ts",
+        "api-client/src/types/sms/",
+        "api-client/src/store/smsConsentsApi.ts",
+        "frontend/src/app/pages/SmsSignup.tsx",
+        "frontend/src/app/pages/SmsConsents.tsx",
+        "frontend/src/app/features/sms-signup/",
+        "frontend/src/app/features/sms-consents/",
+        "frontend/src/shared/types/sms/",
+        "frontend/src/shared/utils/us-mobile-number.ts"
+      ],
+      "backend_tests": [
+        "test_sms_consents_api.py",
+        "test_sms_consent_service.py",
+        "test_sms_consent_seed_routes.py",
+        "test_sms_consent_matches_api_client.py",
+        "test_us_mobile_number.py",
+        "test_rate_limit_client_network.py"
+      ],
+      "frontend_tests": [
+        "SmsSignup.test.tsx",
+        "SmsConsents.test.tsx",
+        "us-mobile-number.test.ts",
+        "TextSignupsLink.test.tsx",
+        "appPagesMatchRoutes.test.ts"
+      ],
+      "e2e_specs": [
+        "sms-signup.spec.ts"
       ]
     }
   },

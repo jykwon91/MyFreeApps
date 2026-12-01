@@ -81,6 +81,7 @@ from app.api import (
     screening,
     signed_lease_attachments,
     signed_leases,
+    sms_consents,
     spending_categories,
     summary,
     tax_completeness,
@@ -278,6 +279,8 @@ app.include_router(public_inquiries.router)
 # Public welcome-manual share link — unauthenticated, PIN-protected. Same
 # no-/api-prefix reasoning as public_inquiries above.
 app.include_router(public_welcome_manuals.router)
+# The public text sign-up page posts here, signed out; the texting account reads it.
+app.include_router(sms_consents.router)
 app.include_router(applicants.router)
 app.include_router(lease_templates.router)
 app.include_router(signed_leases.router)

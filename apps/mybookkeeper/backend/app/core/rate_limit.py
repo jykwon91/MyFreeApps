@@ -37,6 +37,10 @@ from platform_shared.core.rate_limit import (
 from platform_shared.services.turnstile_service import verify_turnstile_token
 
 from app.core.config import settings
+from app.core.sms_consent_constants import (
+    SMS_SIGNUP_RATE_LIMIT_MAX,
+    SMS_SIGNUP_RATE_LIMIT_WINDOW_SECONDS,
+)
 from app.core.welcome_manual_constants import (
     WELCOME_MANUAL_EMAIL_ORG_MAX_PER_DAY,
     WELCOME_MANUAL_EMAIL_ORG_WINDOW_SECONDS,
@@ -66,6 +70,7 @@ __all__ = [
     "lease_placeholder_suggest_limiter",
     "document_re_extract_limiter",
     "admin_db_key_failure_limiter",
+    "sms_signup_limiter",
     "welcome_manual_email_user_limiter",
     "welcome_manual_email_org_limiter",
     "require_turnstile",
@@ -129,6 +134,11 @@ welcome_manual_unlock_limiter = ClientNetworkLimiter(max_attempts=20, window_sec
 # One operator never needs a neighbour's budget, so the /48 gets only 4x.
 admin_db_key_failure_limiter = ClientNetworkLimiter(
     max_attempts=10, window_seconds=900, wide_max_attempts=40,
+)
+# The public text sign-up page (``POST /sms-consents/public``), per client network.
+sms_signup_limiter = ClientNetworkLimiter(
+    max_attempts=SMS_SIGNUP_RATE_LIMIT_MAX,
+    window_seconds=SMS_SIGNUP_RATE_LIMIT_WINDOW_SECONDS,
 )
 # Emailing a guide sends platform mail with a PDF to any address the host types.
 welcome_manual_email_user_limiter = RateLimiter(

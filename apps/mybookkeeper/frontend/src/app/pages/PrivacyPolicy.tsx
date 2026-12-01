@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 
-export const PRIVACY_LAST_UPDATED = "2026-11-29";
+export const PRIVACY_LAST_UPDATED = "2026-11-30";
 
 export default function PrivacyPolicy() {
   return (
@@ -76,6 +76,15 @@ export default function PrivacyPolicy() {
               and the message), applicant details such as legal name, date of birth and employer,
               screening results, leases and signed lease documents, tenant payments, and the messages
               you send. Sensitive applicant details are encrypted at rest.
+            </p>
+
+            <h3 className="font-semibold mt-4 mb-2">Text message sign-ups</h3>
+            <p>
+              The <Link to="/sms-signup" className="text-primary hover:underline">text sign-up
+              page</Link> stores your name, mobile number, whether you agreed to texts (a no is kept
+              too), the exact wording you were shown, the time, and your IP address and browser. Your
+              name and number are encrypted at rest, and only the account that sends MyBookkeeper's
+              texts can see sign-ups.
             </p>
 
             <h3 className="font-semibold mt-4 mb-2">The phone app</h3>
@@ -170,6 +179,11 @@ export default function PrivacyPolicy() {
                 use a workspace you created, or you added records to someone else's workspace, we
                 can't delete the account yet, because that would remove or break their records. The
                 app tells you when this applies.
+              </li>
+              <li>
+                <strong>Text message sign-ups</strong> — kept as the record of each answer, including
+                a no, for as long as MyBookkeeper sends texts. They aren't part of a landlord's
+                account, so deleting one doesn't remove them.
               </li>
               <li>
                 <strong>Database backups</strong> — automated backups are retained for 30 days. Your
@@ -278,7 +292,7 @@ export default function PrivacyPolicy() {
               <div>
                 <h3 className="font-semibold mb-1">Cloudflare (Turnstile CAPTCHA)</h3>
                 <p>
-                  Cloudflare Turnstile is used on the registration and forgot-password pages to
+                  Cloudflare Turnstile is used on the registration, forgot-password and text sign-up pages to
                   prevent bots. Cloudflare sees your IP address and browser fingerprint during those
                   interactions. Cloudflare's{" "}
                   <a
@@ -307,7 +321,9 @@ export default function PrivacyPolicy() {
                     privacy policy
                   </a>{" "}
                   applies. Mobile numbers and text-message consent are never sold, rented or shared
-                  with anyone for their marketing. See{" "}
+                  with anyone for their marketing. No mobile information is shared with third parties
+                  or affiliates for marketing or promotional purposes, and text messaging opt-in data
+                  and consent are not shared with any third parties. See{" "}
                   <Link to="/terms#text-messages" className="text-primary hover:underline">
                     Text messages
                   </Link>{" "}
@@ -394,7 +410,7 @@ export default function PrivacyPolicy() {
               </li>
               <li>Two-factor authentication (TOTP) is available in Settings → Security</li>
               <li>Accounts lock after 5 consecutive failed login attempts</li>
-              <li>Cloudflare Turnstile protects registration and forgot-password from bots</li>
+              <li>Cloudflare Turnstile protects registration, forgot-password and text sign-up from bots</li>
             </ul>
             <p className="mt-3">
               That said, no system is perfectly secure. If you find a vulnerability, a dedicated

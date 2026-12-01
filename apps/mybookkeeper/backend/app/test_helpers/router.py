@@ -1,6 +1,6 @@
 """Unified test-helpers router.
 
-Aggregates the sub-routers (auth, client_error_seed, seed, attribution_seed, lease_template_seed, document_seed, extraction_seed, gmail_seed, gmail_sync_seed, rent_seed, tax_seed, tax_advisor_seed, mocks) into a single router
+Aggregates the sub-routers (auth, client_error_seed, seed, attribution_seed, lease_template_seed, document_seed, extraction_seed, gmail_seed, gmail_sync_seed, rent_seed, sms_consent_seed, tax_seed, tax_advisor_seed, mocks) into a single router
 suitable for conditional mounting in ``app/main.py``.
 """
 
@@ -19,6 +19,7 @@ from app.test_helpers import (
     mocks,
     rent_seed,
     seed,
+    sms_consent_seed,
     tax_advisor_seed,
     tax_seed,
 )
@@ -36,6 +37,7 @@ router.include_router(member_seed.router)
 router.include_router(gmail_seed.router)
 router.include_router(gmail_sync_seed.router)
 router.include_router(rent_seed.router)
+router.include_router(sms_consent_seed.router)
 router.include_router(tax_seed.router)
 router.include_router(tax_advisor_seed.router)
 router.include_router(mocks.router)
