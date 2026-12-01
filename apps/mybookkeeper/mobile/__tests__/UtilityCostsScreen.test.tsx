@@ -223,7 +223,9 @@ describe("UtilityCostsScreen", () => {
     await fireEvent.press(await screen.findByText(ANALYSIS.customRange));
     await fireEvent.press(screen.getByRole("button", { name: ANALYSIS.showResults }));
     const day = `${NOW.getFullYear()}-${String(NOW.getMonth() + 1).padStart(2, "0")}-${String(NOW.getDate()).padStart(2, "0")}`;
-    await waitFor(() => expect(server.reads.at(-1)).toMatchObject({ start_date: "2025-12-01", end_date: day }));
+    const twelveMonthsBack = new Date(NOW.getFullYear(), NOW.getMonth() - 11, 1);
+    const firstDay = `${twelveMonthsBack.getFullYear()}-${String(twelveMonthsBack.getMonth() + 1).padStart(2, "0")}-01`;
+    await waitFor(() => expect(server.reads.at(-1)).toMatchObject({ start_date: firstDay, end_date: day }));
     await screen.findByText(/I've seen/);
     await choosePeriod("All time");
     await waitFor(() => expect(server.reads.at(-1)?.start_date).toBeUndefined());
