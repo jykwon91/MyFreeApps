@@ -210,7 +210,7 @@ pyasn1-modules==0.4.2
     # via google-auth
 pycparser==3.12 ; implementation_name != 'PyPy'
     # via cffi
-pycryptodome==3.23.0
+pycryptodome==4.7.0
     # via minio
 pydantic==2.14.4
     # via
