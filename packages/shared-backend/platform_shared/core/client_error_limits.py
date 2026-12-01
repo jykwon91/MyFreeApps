@@ -1,8 +1,9 @@
 """The in-process state of one app's ``POST /errors``: each sender's limit, and when a cap was last logged.
 
 Each app makes one in ``app/api/client_errors.py`` and hands it to
-``build_client_errors_router``; test helpers call ``reset``. The app-wide caps
-are counted in the table, not here (``client_error_report_service``).
+``build_client_errors_router``; test helpers call ``reset``. Every API worker
+has its own, so a sender's limit and the once-an-hour warnings are per worker.
+The app-wide caps are counted in the table, not here (``client_error_report_service``).
 """
 from __future__ import annotations
 
@@ -48,8 +49,8 @@ class ClientErrorLimits:
         else:
             self.anonymous.check(request)
 
-    def first_refusal_this_window(self, cap: ClientErrorCap) -> bool:
-        """True once per rate window per cap, so a flood logs one warning, not one per request."""
+    def first_time_this_window(self, cap: ClientErrorCap) -> bool:
+        """True the first time ``cap`` trips in each rate window, so a flood logs one warning, not one per request."""
         now = time.monotonic()
         with self._lock:
             logged_at = self._cap_logged_at.get(cap)

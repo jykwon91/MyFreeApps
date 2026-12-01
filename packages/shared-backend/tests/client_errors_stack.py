@@ -109,16 +109,34 @@ class ClientErrorsStack:
         async with self.sessions() as session:
             return list((await session.execute(select(self.model).order_by(self.model.created_at))).scalars())
 
-    async def add_report(self, *, created_at: datetime) -> None:
-        await self.add_reports([created_at])
+    async def add_report(self, *, created_at: datetime, user_id: uuid.UUID | None = None) -> None:
+        await self.add_reports([created_at], user_id=user_id)
 
-    async def add_reports(self, created: Sequence[datetime]) -> None:
+    async def add_reports(self, created: Sequence[datetime], *, user_id: uuid.UUID | None = None) -> None:
+        """Stored reports with message "old", signed out unless ``user_id`` is given.
+
+        SQLite doesn't enforce the users foreign key; on Postgres, ``add_user`` first.
+        """
         rows = [
-            {"id": uuid.uuid4(), "platform": "ios", "kind": "handled", "message": "old", "tags": {}, "created_at": at}
+            {
+                "id": uuid.uuid4(),
+                "platform": "ios",
+                "kind": "handled",
+                "message": "old",
+                "tags": {},
+                "created_at": at,
+                "user_id": user_id,
+            }
             for at in created
         ]
         async with self.unit_of_work() as session:
             await session.execute(insert(self.model), rows)
+
+    async def add_user(self) -> uuid.UUID:
+        user_id = uuid.uuid4()
+        async with self.unit_of_work() as session:
+            await session.execute(insert(self.model.metadata.tables["users"]).values(id=user_id))
+        return user_id
 
     async def close(self) -> None:
         await self.client.aclose()

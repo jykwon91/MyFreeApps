@@ -54,6 +54,11 @@ CLIENT_ERROR_KIND_COLUMN_LENGTH: Final = 20
 # and how long the user text a stack can carry is kept.
 CLIENT_ERROR_RETENTION_DAYS: Final = 30
 
+# The two per-sender limits below are counted in each API worker's memory
+# (``ClientErrorLimits``), and the apps run ``uvicorn --workers 2``. A request
+# goes to whichever worker takes it, so a sender gets up to this many an hour
+# from each worker: up to twice as many in all. The app-wide hourly caps further
+# down are counted in the table, so those hold across workers.
 # Per signed-in user. A crash loop on launch sends one per launch.
 CLIENT_ERROR_USER_MAX_PER_HOUR: Final = 60
 # Per client network when signed out (sign-up, forgot password): the IPv4
@@ -82,13 +87,18 @@ CLIENT_ERROR_SIGNED_IN_MAX_PER_HOUR: Final = 600
 # Above API_UVICORN_WORKERS x CLIENT_ERROR_ANONYMOUS_WIDE_MAX_PER_HOUR (the most
 # one IPv6 /48 can send across every worker), so no one /48 can use it all.
 CLIENT_ERROR_SIGNED_OUT_MAX_PER_HOUR: Final = 200
-# Above this many stored reports, signed-out ones are refused, so however long
-# a flood lasts the table stays small (each row is at most about 6 KB).
+# At most this many signed-out reports are kept, a ring buffer: at the ceiling,
+# a new one first deletes the oldest signed-out reports (never signed-in ones)
+# to make room. However long a flood lasts, the signed-out rows stay this few
+# (each row is at most about 6 KB), and signed-out reporting never switches
+# off. Two workers storing at once can overshoot by a row or so; the next
+# report takes it back. Reaching it logs a warning, once an hour per worker.
 CLIENT_ERROR_SIGNED_OUT_ROW_CEILING: Final = 20_000
 
 # Old reports are deleted this many at a time, so no delete holds many row
-# locks or runs long. One batch per stored report; at startup, up to
-# CLIENT_ERROR_STARTUP_PRUNE_MAX_BATCHES batches.
+# locks or runs long. One batch of expired reports per stored report, plus, at
+# the signed-out ceiling, at most one batch of the oldest signed-out ones; at
+# startup, up to CLIENT_ERROR_STARTUP_PRUNE_MAX_BATCHES batches.
 CLIENT_ERROR_PRUNE_BATCH_SIZE: Final = 200
 CLIENT_ERROR_STARTUP_PRUNE_MAX_BATCHES: Final = 50
 

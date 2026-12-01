@@ -1,4 +1,9 @@
-"""Keep an error a phone or website reported: scrub it, check the app-wide caps, store it, prune old ones."""
+"""Keep an error a phone or website reported: scrub it, check the app-wide caps, store it, prune old ones.
+
+Signed-out reports are a ring buffer of ``CLIENT_ERROR_SIGNED_OUT_ROW_CEILING``
+rows: at the ceiling the oldest make room, so reporting never switches off and
+the newest are kept.
+"""
 from __future__ import annotations
 
 import logging
@@ -38,7 +43,7 @@ UnitOfWorkFactory = Callable[[], AbstractAsyncContextManager[AsyncSession]]
 
 # One line per stored report, ids only: Sentry ignores this logger (observability.init_sentry).
 report_logger = logging.getLogger(CLIENT_ERROR_LOGGER_NAME)
-# Problems with reporting itself, such as a cap tripping. These do reach Sentry, at most once an hour per cap.
+# Problems with reporting itself, such as a cap tripping. These do reach Sentry, at most once an hour per cap per worker.
 logger = logging.getLogger(__name__)
 
 _NO_MESSAGE = "(no message)"
@@ -67,7 +72,7 @@ def prepare_report(report: ClientErrorReportCreate) -> ClientErrorReportCreate:
     )
 
 
-async def _cap_reached(
+async def _hourly_cap_reached(
     db: AsyncSession, report_model: type[ClientErrorReportMixin], *, signed_in: bool, now: datetime,
 ) -> ClientErrorCap | None:
     hour_ago = now - timedelta(seconds=CLIENT_ERROR_RATE_WINDOW_SECONDS)
@@ -79,10 +84,32 @@ async def _cap_reached(
     stored = await client_error_report_repo.count_created_since(
         db, report_model, hour_ago, signed_in=False, limit=CLIENT_ERROR_SIGNED_OUT_MAX_PER_HOUR,
     )
-    if stored >= CLIENT_ERROR_SIGNED_OUT_MAX_PER_HOUR:
-        return ClientErrorCap.SIGNED_OUT_HOURLY
-    rows = await client_error_report_repo.count_up_to(db, report_model, CLIENT_ERROR_SIGNED_OUT_ROW_CEILING)
-    return ClientErrorCap.SIGNED_OUT_ROWS if rows >= CLIENT_ERROR_SIGNED_OUT_ROW_CEILING else None
+    return ClientErrorCap.SIGNED_OUT_HOURLY if stored >= CLIENT_ERROR_SIGNED_OUT_MAX_PER_HOUR else None
+
+
+async def _make_room_for_signed_out(
+    db: AsyncSession, report_model: type[ClientErrorReportMixin], limits: ClientErrorLimits,
+) -> None:
+    """At the signed-out ceiling, delete the oldest signed-out reports so one more fits: a ring buffer.
+
+    Counting a batch past the ceiling lets one report take back the few rows two
+    workers storing at once can overshoot by. Signed-in reports are never touched.
+    """
+    ceiling = CLIENT_ERROR_SIGNED_OUT_ROW_CEILING
+    stored = await client_error_report_repo.count_signed_out_up_to(
+        db, report_model, ceiling + CLIENT_ERROR_PRUNE_BATCH_SIZE,
+    )
+    if stored < ceiling:
+        return
+    await client_error_report_repo.delete_oldest_signed_out(
+        db, report_model, min(stored - ceiling + 1, CLIENT_ERROR_PRUNE_BATCH_SIZE),
+    )
+    if limits.first_time_this_window(ClientErrorCap.SIGNED_OUT_ROWS):
+        logger.warning(
+            "Client error reports: the %s cap (%d) is reached, so the oldest signed-out reports are deleted to make room",
+            ClientErrorCap.SIGNED_OUT_ROWS.value,
+            ceiling,
+        )
 
 
 async def record_client_error(
@@ -97,21 +124,24 @@ async def record_client_error(
 ) -> uuid.UUID | None:
     """Store one report and prune a batch of expired ones, in one transaction.
 
-    Returns the new report's id, or None when an app-wide cap refused it. The
+    Returns the new report's id, or None when an hourly cap refused it. The
     caps are counted in the table, so they hold across workers and restarts.
     ``charge_sender`` runs only once the caps have passed, so a refused report
     doesn't spend its sender's own limit; when it raises (the sender is over
-    their limit), nothing is written.
+    their limit), nothing is written. A signed-out report at the signed-out
+    ceiling is still stored: the oldest signed-out reports make room for it.
     """
     moment = now or datetime.now(timezone.utc)
     prepared = prepare_report(report)
     async with unit_of_work_factory() as db:
-        cap = await _cap_reached(db, report_model, signed_in=user_id is not None, now=moment)
+        cap = await _hourly_cap_reached(db, report_model, signed_in=user_id is not None, now=moment)
         if cap is not None:
-            if limits.first_refusal_this_window(cap):
+            if limits.first_time_this_window(cap):
                 logger.warning("Client error reports refused: the %s cap is reached", cap.value)
             return None
         charge_sender()
+        if user_id is None:
+            await _make_room_for_signed_out(db, report_model, limits)
         row = to_client_error_report_row(report_model, prepared, user_id=user_id)
         # Read before the commit, which expires the row's attributes.
         report_id = row.id

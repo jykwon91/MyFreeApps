@@ -1,4 +1,4 @@
-"""``POST /errors`` on a real Postgres: what fits its columns, and how prunes share the table.
+"""``POST /errors`` on a real Postgres: what fits its columns, and how prunes and evictions share the table.
 
 Each test gets its own schema, dropped when it ends.
 """
@@ -28,6 +28,7 @@ from platform_shared.core.client_error_constants import (
 )
 from platform_shared.core.scrub_client_error_text import REDACTED
 from platform_shared.repositories import client_error_report_repo
+from platform_shared.services import client_error_report_service
 from tests.client_errors_stack import ClientErrorsStack, PostgresBase, PostgresReport, report_body
 from tests.postgres_test_url import postgres_test_url
 
@@ -116,6 +117,73 @@ async def test_two_prunes_at_once_split_the_rows_without_waiting(stack: ClientEr
 
     assert (first_deleted, second_deleted) == (CLIENT_ERROR_PRUNE_BATCH_SIZE, CLIENT_ERROR_PRUNE_BATCH_SIZE)
     assert await stack.reports() == []
+
+
+@pytest.mark.anyio
+async def test_at_the_ceiling_a_signed_out_report_replaces_the_oldest_signed_out_one(
+    stack: ClientErrorsStack, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(client_error_report_service, "CLIENT_ERROR_SIGNED_OUT_ROW_CEILING", 2)
+    now = datetime.now(timezone.utc)
+    member = await stack.add_user()
+    await stack.add_report(created_at=now - timedelta(days=10), user_id=member)
+    await stack.add_reports([now - timedelta(days=2), now - timedelta(days=1)])
+
+    response = await stack.client.post(CLIENT_ERRORS_PATH, json=report_body())
+
+    assert response.status_code == 204, response.text
+    kept = await stack.reports()
+    assert [(report.user_id, report.message) for report in kept] == [
+        (member, "old"), (None, "old"), (None, "Turnstile error 300030"),
+    ]
+    assert kept[1].created_at == now - timedelta(days=1)
+
+
+@pytest.mark.anyio
+async def test_two_evictions_at_once_take_different_rows_without_waiting(stack: ClientErrorsStack) -> None:
+    now = datetime.now(timezone.utc)
+    member = await stack.add_user()
+    await stack.add_report(created_at=now - timedelta(days=10), user_id=member)
+    await stack.add_reports([now - timedelta(days=day) for day in (3, 2, 1)])
+
+    async with stack.sessions() as first, stack.sessions() as second:
+        async with first.begin():
+            first_deleted = await client_error_report_repo.delete_oldest_signed_out(first, stack.model, 1)
+            # The first transaction still holds the oldest signed-out row: the second takes the next one.
+            async with second.begin():
+                second_deleted = await asyncio.wait_for(
+                    client_error_report_repo.delete_oldest_signed_out(second, stack.model, 1), timeout=5,
+                )
+
+    assert (first_deleted, second_deleted) == (1, 1)
+    kept = await stack.reports()
+    assert [(report.user_id, report.created_at) for report in kept] == [
+        (member, now - timedelta(days=10)), (None, now - timedelta(days=1)),
+    ]
+
+
+@pytest.mark.anyio
+async def test_reports_arriving_together_at_the_ceiling_are_all_stored_and_the_next_one_restores_it(
+    stack: ClientErrorsStack, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    ceiling = 3
+    together = 4
+    monkeypatch.setattr(client_error_report_service, "CLIENT_ERROR_SIGNED_OUT_ROW_CEILING", ceiling)
+    now = datetime.now(timezone.utc)
+    await stack.add_reports([now - timedelta(days=day) for day in range(ceiling, 0, -1)])
+
+    responses = await asyncio.wait_for(
+        asyncio.gather(*(
+            stack.client.post(CLIENT_ERRORS_PATH, json=report_body(), headers={"X-Forwarded-For": f"203.0.113.{host}"})
+            for host in range(together)
+        )),
+        timeout=10,
+    )
+
+    assert [response.status_code for response in responses] == [204] * together
+    assert ceiling <= len(await stack.reports()) < ceiling + together
+    assert (await stack.client.post(CLIENT_ERRORS_PATH, json=report_body())).status_code == 204
+    assert len(await stack.reports()) == ceiling
 
 
 @pytest.mark.anyio
