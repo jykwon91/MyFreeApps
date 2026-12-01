@@ -6,7 +6,7 @@ requires-python = "==3.12.*"
 dependencies = [
     "fastapi==0.165.0",
     "uvicorn[standard]==0.54.0",
-    "anthropic==1.8.0",
+    "anthropic==2.16.0",
     "sqlalchemy==2.0.58",
     "alembic==1.20.1",
     "asyncpg==0.32.0",

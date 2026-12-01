@@ -8,7 +8,7 @@ annotated-doc==0.0.7
     # via fastapi
 annotated-types==0.8.0
     # via pydantic
-anthropic==1.8.0
+anthropic==2.16.0
     # via myrecipes-backend
 anyio==4.16.0
     # via
@@ -118,7 +118,9 @@ minio==7.2.20
     #   myrecipes-backend
     #   platform-shared
 opentelemetry-api==1.45.3
-    # via fastapi
+    # via
+    #   anthropic
+    #   fastapi
 packaging==26.4
     # via pytest
 passlib==1.9.5
