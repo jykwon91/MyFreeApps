@@ -1,7 +1,7 @@
 // Loaded by vite.config.ts as well as the app, so imports here are relative: Vite's config loader
 // doesn't apply the `@/` alias.
 import { GUILD_PAGE_PATH, GUILD_SLUG } from "../games/wow-forever/data/guild/guildConfig";
-import { COMPANION_GAMES, WOW_FOREVER_SLUG } from "../games/registry";
+import { COMPANION_GAMES, WOW_FOREVER_SLUG } from "../../../api-client/src/constants/companionGames";
 import type { LinkPreviewConfig } from "../../../../../packages/shared-frontend/src/vite/linkPreview/types/LinkPreviewConfig";
 import type { LinkPreviewRoute } from "../../../../../packages/shared-frontend/src/vite/linkPreview/types/LinkPreviewRoute";
 

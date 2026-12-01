@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
-import { COMPANION_GAMES, WOW_FOREVER_SLUG } from "@/games/registry";
+import { COMPANION_GAMES, WOW_FOREVER_SLUG } from "@mygamingassistant/api-client/constants/companionGames";
 import { WHATS_NEW } from "@/games/wow-forever/data/whatsNew";
 import { WHATS_NEW_HUB_COUNT } from "@/games/wow-forever/data/whatsNewSettings";
 

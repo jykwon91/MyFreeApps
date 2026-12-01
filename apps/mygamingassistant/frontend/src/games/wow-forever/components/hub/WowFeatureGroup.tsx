@@ -1,7 +1,7 @@
 import WowFeatureTile from "@/games/wow-forever/components/hub/WowFeatureTile";
 import WowFeatureIcon from "@/games/wow-forever/components/shared/WowFeatureIcon";
-import type { GameFeature } from "@/games/registry";
-import type { FeatureCategory } from "@/types/featureCategory";
+import type { GameFeature } from "@mygamingassistant/api-client/types/gameFeature";
+import type { FeatureCategory } from "@mygamingassistant/api-client/types/featureCategory";
 
 interface WowFeatureGroupProps {
   category: FeatureCategory;

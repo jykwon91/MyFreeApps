@@ -1,4 +1,4 @@
-import type { FeatureCategoryId } from "@/types/featureCategoryId";
+import type { FeatureCategoryId } from "./featureCategoryId";
 
 /** A named group of a companion game's pages: a sidebar heading and a hub section. */
 export interface FeatureCategory {

@@ -88,7 +88,7 @@ Domain: `mygamingassistant.myfreeapps.org`
 ## Per-game features (game registry)
 
 A lineup game uses the generic pages under `/:gameSlug`. A companion game owns its
-own pages, registered in `frontend/src/games/registry.ts` and routed by
+own pages, registered in `api-client/src/constants/companionGames.ts` (shared with the phone app; `frontend/src/games/registry.ts` has its lookups) and routed by
 `frontend/src/games/<slug>/routes.tsx`, which `src/routes.tsx` mounts BEFORE
 `/:gameSlug`. `GameGrid` links every card through `getGameLandingPath()`. Game
 pickers in the lineup library use `useLineupGames()` so companion games never
@@ -2837,8 +2837,8 @@ pages (`/login`, `/sources`, `/review`, `/settings`, `/security`, the lineup and
 stay on the website, and `/live/cs2` on the desktop app: `mobile/screen-map.yaml` says so for each.
 Tabs follow the website's public nav (`frontend/src/constants/nav.ts` `PUBLIC_NAV_PATHS`): Games, Packages and More.
 Games and Packages open their website page until the app has the screen. More lists every WoW Forever page grouped as
-the registry groups it (`mobile/src/constants/moreMenu.ts`; `moreMenu.test.ts` reads
-`frontend/src/games/registry.ts` and fails when they drift, so a new WoW page needs its row there and an entry in
+the registry groups it (`mobile/src/constants/moreMenu.ts` builds the menu from the same
+`api-client/src/constants/companionGames.ts` the website reads, so a new WoW page shows up in both; it needs an entry in
 `screen-map.yaml`), then Support MyFreeApps and the app version. Each opens the website.
 
 ## Architecture Rules

@@ -45,12 +45,12 @@ class TestPhoneOnlyChanges:
     """Phone code has its own workflows (ci-mobile-<app>.yml): a PR that only changes it must not
     run the website/backend CI of the apps whose gates carve it out."""
 
-    @pytest.mark.parametrize("app", [*_GATED_APPS, "mylanguagetutor", "myrecipes"])
+    @pytest.mark.parametrize("app", [*_GATED_APPS, "mygamingassistant", "mylanguagetutor", "myrecipes"])
     def test_phone_only_change_is_not_relevant(self, app: str) -> None:
         flags = _flags(f"apps/{app}/mobile/src/App.tsx", "packages/shared-mobile/src/theme.ts")
         assert flags[app] == "false"
 
-    @pytest.mark.parametrize("app", _GATED_APPS)
+    @pytest.mark.parametrize("app", [*_GATED_APPS, "mygamingassistant"])
     @pytest.mark.parametrize(
         "changed",
         [
@@ -75,6 +75,16 @@ class TestPhoneOnlyChanges:
     def test_phone_change_still_runs_that_apps_mobile_ci(self) -> None:
         assert _flags("apps/myjobhunter/mobile/src/App.tsx")["mobile_myjobhunter"] == "true"
         assert _flags("apps/myjobhunter/mobile/src/App.tsx")["mobile_myrecipes"] == "false"
+
+    def test_a_mygamingassistant_phone_change_runs_its_mobile_ci_and_no_other_apps(self) -> None:
+        flags = _flags("apps/mygamingassistant/mobile/src/features/more/MoreScreen.tsx")
+        assert flags["mobile_mygamingassistant"] == "true"
+        assert flags["mobile_myjobhunter"] == "false"
+
+    def test_a_mygamingassistant_api_client_change_runs_its_mobile_ci_and_its_website_ci(self) -> None:
+        flags = _flags("apps/mygamingassistant/api-client/src/constants/companionGames.ts")
+        assert flags["mobile_mygamingassistant"] == "true"
+        assert flags["mygamingassistant"] == "true"
 
     def test_phone_source_change_runs_the_shared_scans_that_read_it(self) -> None:
         assert _flags("apps/mybookkeeper/mobile/src/features/x/Row.tsx")["mobile_foundation"] == "true"

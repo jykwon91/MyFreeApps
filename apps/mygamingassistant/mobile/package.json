@@ -12,6 +12,7 @@
     "export": "expo export --platform ios --platform android"
   },
   "dependencies": {
+    "@mygamingassistant/api-client": "*",
     "@platform/core": "*",
     "@platform/mobile": "*",
     "@react-native-community/netinfo": "12.0.1",

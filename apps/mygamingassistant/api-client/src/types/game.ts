@@ -1,7 +1,7 @@
 /**
  * What a game offers. MUST match `ck_game_kind` on the backend `game` table.
  * - `lineups` — the map/lineup library (Valorant, CS2); has maps and side labels.
- * - `companion` — static feature pages owned by `src/games/registry.ts` (WoW Forever); no maps.
+ * - `companion` — static feature pages owned by `constants/companionGames.ts` (WoW Forever); no maps.
  */
 export type GameKind = "lineups" | "companion";
 

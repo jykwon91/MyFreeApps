@@ -2,7 +2,7 @@ import { ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import UpdateDot from "@/games/wow-forever/components/shared/UpdateDot";
 import WowFeatureIcon from "@/games/wow-forever/components/shared/WowFeatureIcon";
-import type { GameFeature } from "@/games/registry";
+import type { GameFeature } from "@mygamingassistant/api-client/types/gameFeature";
 
 interface WowFeatureTileProps {
   feature: GameFeature;

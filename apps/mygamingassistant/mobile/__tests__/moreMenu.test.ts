@@ -1,34 +1,18 @@
-/// <reference types="node" />
-import fs from "fs";
-import path from "path";
+import { COMPANION_GAMES, WOW_FOREVER_SLUG } from "@mygamingassistant/api-client/constants/companionGames";
+import { DESCRIBED_PAGES } from "../src/constants/companionMenu";
 import { MORE_MENU, SUPPORT_MENU, WOW_FOREVER_MENU } from "../src/constants/moreMenu";
 
-const REGISTRY = fs.readFileSync(path.join(__dirname, "..", "..", "frontend", "src", "games", "registry.ts"), "utf8");
-const OVERVIEW = { path: "/wow-forever", category: "start", title: "Overview" };
-const MENU_TITLE_PREFIX = "WoW Forever · ";
-
-const CATEGORY_TITLES = new Map([...REGISTRY.matchAll(/\{ id: "(\w+)", title: "([^"]+)", iconName/g)].map((match) => [match[1], match[2]]));
-const FEATURES = [...REGISTRY.matchAll(/path: "([^"]+)",\s*category: "(\w+)",\s*title: "([^"]+)"/g)].map((match) => ({
-  path: match[1],
-  category: match[2],
-  title: match[3],
-}));
+const WOW = COMPANION_GAMES[WOW_FOREVER_SLUG];
 
 describe("the More menu", () => {
-  it("reads the website's registry", () => {
-    expect(FEATURES.length).toBeGreaterThan(20);
-    expect(CATEGORY_TITLES.size).toBe(7);
+  it("lists every page of the website's WoW Forever menu, plus its Overview", () => {
+    const paths = WOW_FOREVER_MENU.flatMap((group) => group.items).map((item) => item.webPath);
+    expect(paths.sort()).toEqual([WOW.landingPath, ...WOW.features.map((feature) => feature.path)].sort());
   });
 
-  it("lists every WoW Forever page the website's menu does, in its groups and order", () => {
-    const expected = [...CATEGORY_TITLES].map(([id, title]) => ({
-      title: `${MENU_TITLE_PREFIX}${title}`,
-      items: [...(id === OVERVIEW.category ? [OVERVIEW] : []), ...FEATURES.filter((feature) => feature.category === id)].map((feature) => ({
-        label: feature.title,
-        webPath: feature.path,
-      })),
-    }));
-    expect(WOW_FOREVER_MENU).toEqual(expected);
+  it("only describes pages the website's registry has", () => {
+    const paths: readonly string[] = WOW.features.map((feature) => feature.path);
+    expect(DESCRIBED_PAGES.filter((path) => !paths.includes(path))).toEqual([]);
   });
 
   it("ends with Support MyFreeApps", () => {

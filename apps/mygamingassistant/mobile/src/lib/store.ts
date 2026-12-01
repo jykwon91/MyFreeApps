@@ -4,6 +4,7 @@ import { baseApi } from "@platform/core/store/baseApi";
 import { assertSecureApiUrl, installErrorReporting } from "@platform/mobile";
 import { configureStore } from "@reduxjs/toolkit";
 import { API_BASE_URL } from "../constants/api";
+import { noTokenStore } from "./noTokenStore";
 
 assertSecureApiUrl(API_BASE_URL);
 
@@ -15,7 +16,7 @@ installErrorReporting({ baseUrl: API_BASE_URL });
 configurePlatform({
   baseURL: API_BASE_URL,
   requestTimeoutMs: DEFAULT_REQUEST_TIMEOUT_MS,
-  tokenStore: { get: () => null, set: () => undefined, clear: () => undefined },
+  tokenStore: noTokenStore,
   orgStore: { get: () => null },
   isOnLogin: () => false,
 });

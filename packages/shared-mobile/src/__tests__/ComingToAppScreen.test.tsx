@@ -3,10 +3,10 @@ import { Linking } from "react-native";
 import ComingToAppScreen from "../components/ComingToAppScreen";
 import ToastProvider from "../components/ToastProvider";
 
-async function renderScreen() {
+async function renderScreen(extra: { heading?: string; body?: string } = {}) {
   await render(
     <ToastProvider bottomOffset={0}>
-      <ComingToAppScreen title="Applications" webBaseUrl="https://web.test" webPath="/applications" />
+      <ComingToAppScreen title="Applications" webBaseUrl="https://web.test" webPath="/applications" {...extra} />
     </ToastProvider>,
   );
 }
@@ -21,6 +21,13 @@ describe("ComingToAppScreen", () => {
     expect(screen.getByRole("header", { name: "Applications" })).toBeTruthy();
     await fireEvent.press(screen.getByRole("button", { name: "Open on the website" }));
     expect(open).toHaveBeenCalledWith("https://web.test/applications");
+  });
+
+  it("says what the screen will have under a heading of its own", async () => {
+    await renderScreen({ heading: "Your applications", body: "Track every application." });
+    expect(screen.getByRole("header", { name: "Your applications" })).toBeTruthy();
+    expect(screen.getByText("Track every application.")).toBeTruthy();
+    expect(screen.queryByRole("header", { name: "Applications" })).toBeNull();
   });
 
   it("says so when the phone can't open the website", async () => {

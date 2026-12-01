@@ -916,7 +916,7 @@ class TestMgaLinkPreviewConfigured:
 
     def test_config_lists_the_wow_forever_landing_page(self) -> None:
         config = _read("apps", "mygamingassistant", "frontend", "src", "constants", "linkPreview.ts")
-        registry = _read("apps", "mygamingassistant", "frontend", "src", "games", "registry.ts")
+        registry = _read("apps", "mygamingassistant", "api-client", "src", "constants", "companionGames.ts")
         assert "path: wowForever.landingPath" in config and "...wowFeatureRoutes" in config, (
             "MGA_LINK_PREVIEW must list the WoW Forever landing page and every "
             "registry feature page."
