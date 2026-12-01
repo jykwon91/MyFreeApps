@@ -32,9 +32,12 @@ MGA_SENSITIVE_FIELDS: frozenset[str] = frozenset({
 # MGA skip-tables — high-volume / secret-bearing tables we don't audit.
 # The WoW feature-request submission + vote tables hold anonymous visitors'
 # raw text and IP/browser hashes, which must never be copied into audit_logs.
+# client_error_reports holds anonymous phone/browser error text and stacks, and its
+# retention prune deletes outside the ORM, so audit rows would outlive the prune.
 # (wow_feature_story IS audited — triage edits keep their before/after.)
 MGA_SKIP_TABLES: frozenset[str] = frozenset({
     "auth_events",
+    "client_error_reports",
     "refresh_sessions",
     "wow_feature_submission",
     "wow_feature_vote",

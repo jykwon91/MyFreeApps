@@ -2901,6 +2901,11 @@ once on the router. This is the no-bandaid approach (see
 | `/api/wow/items/extract` | POST, both modes (Claude reads an item screenshot/text; Turnstile + per-IP limit + durable daily cap; 503 `item_reader_unavailable` when unconfigured) | — |
 | `/api/wow/feature-requests` | GET board + `/{id}` (public stories only), POST submit (Turnstile + per-IP + inbox guard + daily cap; 503 `feature_requests_unavailable` when unconfigured), POST/DELETE `/{id}/vote` — both modes | — |
 | `/api/wow/chat/turn` | POST, both modes (the "Ask" chat relay: 64 KB body cap, signed ticket, per-IP limits, Turnstile on new messages, durable token budgets; 503 `chat_unavailable` when unconfigured) | — |
+| `/api/errors` | POST, both modes (error reports from the phone app only; MGA's web frontend sends none. Reads a token if sent but never needs one, so the signed-out phone app works; limits per signed-out IPv4 address / IPv6 /64, per IPv6 /48, app-wide hourly caps, and a 20,000-row signed-out ring buffer (oldest deleted to make room); a 64 KB body cap at Caddy; no Turnstile because a crash reporter can't show one; stored in `client_error_reports`, skipped by the audit log, pruned after 30 days. **Report text is untrusted anonymous input:** any future reader must render it only as escaped text (never as HTML or a link), neutralise leading `=` `+` `-` `@` in CSV exports, and treat it as untrusted data if an agent/LLM reads the table. Sort/triage by `created_at`, not the sender-supplied `occurred_at`) | — |
+| `/api/wow/guilds/{slug}/refresh` | POST, both modes ("Refresh now" for the operator's one guild; any other slug is a 404; per-IP look-up limit plus 5 refreshes / 10 min per IP; one refresh per cooldown per guild, 202 started / 200 cooldown; the re-pull runs in the background) | — |
+| `/api/donations/kofi-webhook` | POST, both modes (shared transparency router; Ko-fi's form body must carry the configured `KOFI_VERIFICATION_TOKEN`, else 401 `invalid_verification_token`; MGA has no token set, so it answers 404 `transparency_writer_not_configured` and records nothing) | — |
+| `/api/discord/interactions` | POST, only with `DISCORD_ENABLED=true` (absent, 404, otherwise). Discord's calls, gated by Ed25519: the `X-Signature-Ed25519` signature over timestamp + raw body must verify against `DISCORD_PUBLIC_KEY`, and the timestamp must be within 300 s of the server clock, else 401. Nothing is read from an unsigned body | — |
+| `/api/wow/raids/{web_id}/plan` | GET, and PUT save, only with `DISCORD_ENABLED=true`. The raid leader's signed, expiring per-raid plan link (Authorization header; 403 invalid / expired) is required; 60 requests / min per IP | — |
 | `/api/wow/feature-requests/triage/*` | — | Superuser (`current_superuser`), BOTH modes. The one operator write surface in serve-only prod |
 | `/api/wow/map-captures` | GET, both modes (World Map locations captured in Forever) | POST import (full-auth only; prod gets captures via the committed pack) |
 | `/api/wow/prices` | GET, both modes (one US auction house's prices from Blizzard, `?server=pvp&faction=alliance\|horde\|neutral`, default PvP · Alliance; only mapped servers; refreshed by the scheduler; per-house ETag + 10-min cache) | — |
@@ -2926,8 +2931,9 @@ forgot/reset/verify, or lineup/source write routers. Login needs no Turnstile
 (full mode only puts it on forgot-password). The only operator API on top is
 triage. In the serve-only frontend `/login` is reachable but linked from
 nowhere; signed in, the guest shell stays and adds only Triage, Two-factor
-(`/security`, 2FA only) and Sign out (`ServeOnlyOperatorActions`). Don't add
-write routers to serve-only; use full-auth mode.
+(`/security`, 2FA only) and Sign out (`ServeOnlyOperatorActions`). No content or
+auth write routers in serve-only; any public input sink must be listed in the inventory above with its
+limits, and in `tests/test_serve_only_write_routes.py`, which walks the mounted routes (including those hidden from the OpenAPI schema) and fails on any new write route or sub-app.
 
 The public `GET /api/lineups/{id}` returns 404 on `pending_review` or `hidden`
 lineups so their presigned screenshot URLs don't leak before the operator

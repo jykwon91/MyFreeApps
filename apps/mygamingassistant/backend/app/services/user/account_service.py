@@ -18,6 +18,11 @@ from datetime import datetime, timezone
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from platform_shared.mappers.client_error_report_mapper import client_error_report_to_export_dict
+from platform_shared.repositories import client_error_report_repo
+
+from app.models.system.client_error_report import ClientErrorReport
+
 logger = logging.getLogger(__name__)
 
 
@@ -39,6 +44,7 @@ async def build_export(db: AsyncSession, user) -> dict:
 
     Never includes hashed_password, TOTP secret, or recovery codes.
     """
+    client_error_reports = await client_error_report_repo.list_for_user(db, ClientErrorReport, user.id)
     return {
         "exported_at": datetime.now(timezone.utc).isoformat(),
         "user": {
@@ -51,4 +57,6 @@ async def build_export(db: AsyncSession, user) -> dict:
         "lineups": [],   # TODO Phase 2: populate from lineup repo
         "sources": [],   # TODO Phase 2: populate from source repo
         "packages": [],  # TODO Phase 4: populate from lineup_package repo
+        # The errors the user's phone and browser reported while signed in; their stacks are left out.
+        "client_error_reports": [client_error_report_to_export_dict(r) for r in client_error_reports],
     }
