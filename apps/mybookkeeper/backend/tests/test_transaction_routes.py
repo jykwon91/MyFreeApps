@@ -677,18 +677,22 @@ class TestApprovingPersonalSpendingWithoutAProperty:
 
     @pytest.mark.asyncio
     async def test_bulk_approve_takes_it_and_still_skips_rental_and_business_without_one(
-        self, client: AsyncClient, db: AsyncSession, org: Organization, owner: User,
+        self, client: AsyncClient, db: AsyncSession, org: Organization, owner: User, prop: Property,
     ) -> None:
         personal = await _seed_transaction(db, org, owner, status="pending", transaction_scope="personal")
+        rental_with_property = await _seed_transaction(db, org, owner, status="pending", property_id=prop.id)
         rental = await _seed_transaction(db, org, owner, status="pending")
         business = await _seed_transaction(db, org, owner, status="pending", transaction_scope="business")
 
         resp = await client.post(
-            "/transactions/bulk-approve", json={"ids": [str(t.id) for t in (personal, rental, business)]},
+            "/transactions/bulk-approve",
+            json={"ids": [str(t.id) for t in (personal, rental_with_property, rental, business)]},
         )
 
-        assert resp.json() == {"approved": 1, "skipped": 2}
-        for txn, expected in ((personal, "approved"), (rental, "pending"), (business, "pending")):
+        assert resp.json() == {"approved": 2, "skipped": 2}
+        for txn, expected in (
+            (personal, "approved"), (rental_with_property, "approved"), (rental, "pending"), (business, "pending"),
+        ):
             await db.refresh(txn)
             assert txn.status == expected
 

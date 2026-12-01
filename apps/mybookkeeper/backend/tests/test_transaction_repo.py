@@ -300,6 +300,51 @@ class TestBulkApprove:
         assert count == 0
 
 
+    @pytest.mark.asyncio
+    async def test_personal_path_skips_a_row_from_another_org(
+        self, db: AsyncSession, test_user: User, test_org: Organization
+    ) -> None:
+        txn = _make_transaction(test_org.id, test_user.id, status="pending", transaction_scope="personal")
+        await transaction_repo.create(db, txn)
+        await db.commit()
+
+        assert await transaction_repo.bulk_approve(db, [txn.id], uuid.uuid4()) == 0
+        await db.refresh(txn)
+        assert txn.status == "pending"
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("status", ["duplicate", "personal_transfer"])
+    async def test_personal_path_skips_non_reviewable_statuses(
+        self, db: AsyncSession, test_user: User, test_org: Organization, status: str
+    ) -> None:
+        txn = _make_transaction(test_org.id, test_user.id, status=status, transaction_scope="personal")
+        if status == "personal_transfer":
+            txn.status_before_personal_transfer = "pending"
+        await transaction_repo.create(db, txn)
+        await db.commit()
+
+        assert await transaction_repo.bulk_approve(db, [txn.id], test_org.id) == 0
+        await db.refresh(txn)
+        assert txn.status == status
+
+
+class TestListSelectionRefs:
+    @pytest.mark.asyncio
+    async def test_returns_each_rows_transaction_scope(
+        self, db: AsyncSession, test_user: User, test_org: Organization
+    ) -> None:
+        personal = _make_transaction(test_org.id, test_user.id, transaction_scope="personal")
+        rental = _make_transaction(test_org.id, test_user.id)
+        await transaction_repo.create(db, personal)
+        await transaction_repo.create(db, rental)
+        await db.commit()
+
+        refs = {row.id: row for row in await transaction_repo.list_selection_refs(db, test_org.id)}
+
+        assert refs[personal.id].transaction_scope == "personal"
+        assert refs[rental.id].transaction_scope == "rental"
+
+
 class TestBulkDelete:
     @pytest.mark.asyncio
     async def test_soft_deletes(

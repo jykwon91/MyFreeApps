@@ -12,7 +12,7 @@ export function hasProperty(ref: TransactionSelectionRef): boolean {
   return ref.property_id !== null || ref.is_split;
 }
 
-/** Whether the row is filed as approving needs: under a property, or split across several; personal spending needs neither. */
+/** Whether approving can proceed: it has a property or a split, or it's personal. */
 export function isFiledForApproval(ref: TransactionSelectionRef): boolean {
   return !needsPropertyToApprove(ref.transaction_scope) || hasProperty(ref);
 }

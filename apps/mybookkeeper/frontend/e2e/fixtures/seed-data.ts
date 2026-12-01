@@ -10,6 +10,7 @@ interface TransactionInput {
   transaction_date: string;
   property_id?: string;
   tax_relevant?: boolean;
+  transaction_scope?: "rental" | "business" | "personal";
 }
 
 interface PropertyInput {

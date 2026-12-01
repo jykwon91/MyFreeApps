@@ -6,7 +6,7 @@ from app.schemas.transactions.transaction import TransactionScope
 
 
 class TransactionSelectionRef(BaseModel):
-    """What the web table needs to tick a row it hasn't loaded: its id, and whether bulk Approve applies to it."""
+    """What the web table and the phone need to tick a row they haven't loaded: its id, and whether bulk Approve applies to it."""
 
     model_config = ConfigDict(from_attributes=True)
 
