@@ -11,6 +11,14 @@ export default function MoreMenuGroups<Item extends MoreMenuItem>({ groups, webB
     <>
       {groups.map((group) => (
         <View key={group.title}>
+          {group.heading ? (
+            <Text
+              accessibilityRole="header"
+              style={{ color: colors.foreground, fontSize: fontSize.lg, fontWeight: "700", marginBottom: spacing.sm }}
+            >
+              {group.heading}
+            </Text>
+          ) : null}
           <Text
             accessibilityRole="header"
             style={{ color: colors.mutedForeground, fontSize: fontSize.sm, fontWeight: "700", marginBottom: spacing.xs }}
