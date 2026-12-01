@@ -6,6 +6,7 @@ packages/shared-backend/tests/test_client_errors_router.py.
 import httpx
 import pytest
 
+from app.core.config import settings
 from app.main import app
 from app.models.system.client_error_report import ClientErrorReport
 from platform_shared.api.client_errors_router import CLIENT_ERRORS_PATH
@@ -26,6 +27,27 @@ async def test_a_signed_out_phone_is_not_turned_away(headers: dict[str, str]) ->
     async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
         response = await client.post(CLIENT_ERRORS_PATH, json={}, headers=headers)
     assert response.status_code == 422
+
+
+@pytest.mark.parametrize(
+    ("headers", "expected"),
+    [
+        ({}, 415),
+        ({"Content-Type": "text/plain"}, 415),
+        ({"Content-Type": "application/json", "Origin": "https://elsewhere.example"}, 403),
+        ({"Content-Type": "application/json", "Origin": settings.cors_origins[0]}, 422),
+    ],
+    ids=["no content type", "text", "another site", "the app's website"],
+)
+async def test_only_json_from_the_apps_own_website_gets_through(headers: dict[str, str], expected: int) -> None:
+    """A page on another site could post a body that isn't JSON with no CORS preflight.
+
+    The app's own website gets as far as validation: its empty body is refused there, so nothing is written.
+    """
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+        response = await client.post(CLIENT_ERRORS_PATH, content=b"{}", headers=headers)
+    assert response.status_code == expected
 
 
 def test_reports_name_the_user_and_go_with_their_account() -> None:
