@@ -8,7 +8,7 @@ annotated-doc==0.0.7
     # via fastapi
 annotated-types==0.8.0
     # via pydantic
-anthropic==1.13.0
+anthropic==2.16.0
     # via myjobhunter-backend
 anyio==4.16.0
     # via
@@ -170,6 +170,8 @@ numpy==2.5.5
     #   onnxruntime
 onnxruntime==1.32.0
     # via fastembed
+opentelemetry-api==1.45.3
+    # via anthropic
 packaging==26.4
     # via
     #   huggingface-hub
@@ -290,6 +292,7 @@ typing-extensions==4.16.0
     #   httpx2
     #   huggingface-hub
     #   minio
+    #   opentelemetry-api
     #   pydantic
     #   pydantic-core
     #   pydantic-settings

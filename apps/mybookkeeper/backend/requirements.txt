@@ -11,7 +11,7 @@ annotated-doc==0.0.7
     # via fastapi
 annotated-types==0.8.0
     # via pydantic
-anthropic==1.8.0
+anthropic==2.16.0
     # via mybookkeeper-backend
 anyio==4.16.0
     # via
@@ -179,7 +179,9 @@ oauthlib==4.0.1
 openpyxl==3.1.5
     # via mybookkeeper-backend
 opentelemetry-api==1.45.3
-    # via google-api-core
+    # via
+    #   anthropic
+    #   google-api-core
 packaging==26.4
     # via pytest
 passlib==1.9.5
