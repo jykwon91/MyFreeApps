@@ -1,8 +1,9 @@
 """Keep an error a phone or website reported: scrub it, check the app-wide caps, store it, prune old ones.
 
 Signed-out reports are a ring buffer of ``CLIENT_ERROR_SIGNED_OUT_ROW_CEILING``
-rows: at the ceiling the oldest make room, so reporting never switches off and
-the newest are kept.
+rows: at the ceiling the oldest make room, so the newest are kept and the
+ceiling never switches signed-out reporting off (the signed-out hourly cap
+still can, for the rest of its hour).
 """
 from __future__ import annotations
 
@@ -92,8 +93,10 @@ async def _make_room_for_signed_out(
 ) -> None:
     """At the signed-out ceiling, delete the oldest signed-out reports so one more fits: a ring buffer.
 
-    Counting a batch past the ceiling lets one report take back the few rows two
-    workers storing at once can overshoot by. Signed-in reports are never touched.
+    Reports stored at the same moment can each pass the count before any commits,
+    overshooting by up to one row per concurrent request (see the ceiling's
+    constant); counting a batch past the ceiling lets the next report take that
+    back. Signed-in reports are never touched.
     """
     ceiling = CLIENT_ERROR_SIGNED_OUT_ROW_CEILING
     stored = await client_error_report_repo.count_signed_out_up_to(

@@ -95,6 +95,14 @@ class ClientErrorReportMixin:
             ),
             # Recent errors, and the retention delete.
             Index(f"ix_{table}_created_at", "created_at"),
+            # The signed-out reports oldest first, for deleting the oldest to
+            # make room at the signed-out ceiling without walking past every
+            # older signed-in report in the created_at index.
+            Index(
+                f"ix_{table}_signed_out_created_at",
+                "created_at",
+                postgresql_where=text("user_id IS NULL"),
+            ),
             # Errors with one code, newest first. Most reports have no code.
             Index(
                 f"ix_{table}_error_code_created_at",

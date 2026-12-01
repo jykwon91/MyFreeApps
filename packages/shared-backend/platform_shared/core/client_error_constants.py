@@ -90,9 +90,13 @@ CLIENT_ERROR_SIGNED_OUT_MAX_PER_HOUR: Final = 200
 # At most this many signed-out reports are kept, a ring buffer: at the ceiling,
 # a new one first deletes the oldest signed-out reports (never signed-in ones)
 # to make room. However long a flood lasts, the signed-out rows stay this few
-# (each row is at most about 6 KB), and signed-out reporting never switches
-# off. Two workers storing at once can overshoot by a row or so; the next
-# report takes it back. Reaching it logs a warning, once an hour per worker.
+# (each row is at most about 6 KB), and the ceiling never switches signed-out
+# reporting off; the signed-out hourly cap above still can, for the rest of its
+# hour. Reports stored at the same moment can each pass the count before any of
+# them commits, so the table can overshoot by up to one row per concurrent
+# request: about 30 (2 workers x 15 pooled database connections,
+# ``platform_shared.db.session``). The next report takes the overshoot back.
+# Reaching the ceiling logs a warning, once an hour per worker.
 CLIENT_ERROR_SIGNED_OUT_ROW_CEILING: Final = 20_000
 
 # Old reports are deleted this many at a time, so no delete holds many row

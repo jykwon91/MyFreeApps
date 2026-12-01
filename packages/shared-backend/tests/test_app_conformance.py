@@ -38,6 +38,7 @@ from platform_shared.infra import render as _render
 from platform_shared.infra import screen_map as _screen_map
 
 from tests.audit_config_source import audit_config_names
+from tests.client_errors_stack import PostgresReport
 from tests.raw_ip_limiter_keys import raw_ip_limiters_under
 from tests.two_tier_limiter_checks import checked_two_tier_limiters
 
@@ -1927,6 +1928,20 @@ class TestClientErrorReportingIsShared:
         assert migration.count("op.execute(\"SET LOCAL lock_timeout = '5s'\")") == 2
         assert max(len(kind) for kind in c.CLIENT_ERROR_KINDS) <= c.CLIENT_ERROR_KIND_COLUMN_LENGTH
         assert max(len(platform) for platform in c.CLIENT_ERROR_PLATFORMS) <= c.CLIENT_ERROR_PLATFORM_COLUMN_LENGTH
+
+    @pytest.mark.parametrize("backend", _ERROR_BACKENDS, ids="/".join)
+    def test_every_index_the_shared_model_declares_is_migrated(self, backend: tuple[str, ...]) -> None:
+        """An index added to ``ClientErrorReportMixin`` needs a migration in every app, with the same partial predicate."""
+        migrations = "\n".join(
+            text
+            for path in _REPO_ROOT.joinpath(*backend, "alembic", "versions").glob("*.py")
+            if "client_error_reports" in (text := path.read_text(encoding="utf-8"))
+        )
+        for index in PostgresReport.__table__.indexes:
+            assert f'"{index.name}"' in migrations, index.name
+            where = index.dialect_options["postgresql"]["where"]
+            if where is not None:
+                assert f'postgresql_where=sa.text("{where}")' in migrations, index.name
 
     @pytest.mark.parametrize("app", _APPS)
     def test_the_edge_caps_error_report_bodies(self, app: str) -> None:

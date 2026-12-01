@@ -73,6 +73,8 @@ async def _delete_oldest(
     Rows another transaction is deleting are skipped (``FOR UPDATE SKIP
     LOCKED``), so two deletes at once split the work instead of waiting on each
     other, and can't deadlock. SQLite has no row locks and ignores the clause.
+    On Postgres the batch is a MATERIALIZED CTE, so it is picked and locked
+    exactly once, never re-run inside the delete's plan.
     """
     batch = (
         select(report_model.id)
@@ -80,7 +82,9 @@ async def _delete_oldest(
         .order_by(report_model.created_at)
         .limit(limit)
         .with_for_update(skip_locked=True)
+        .cte("batch")
+        .prefix_with("MATERIALIZED", dialect="postgresql")
     )
-    result = await db.execute(delete(report_model).where(report_model.id.in_(batch)))
+    result = await db.execute(delete(report_model).where(report_model.id.in_(select(batch.c.id))))
     return result.rowcount if isinstance(result, CursorResult) else 0
 

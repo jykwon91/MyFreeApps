@@ -9,6 +9,7 @@ import json
 import uuid
 from collections.abc import AsyncIterator
 from datetime import datetime, timedelta, timezone
+from typing import Any
 
 import pytest
 import pytest_asyncio
@@ -163,7 +164,7 @@ async def test_two_evictions_at_once_take_different_rows_without_waiting(stack: 
 
 
 @pytest.mark.anyio
-async def test_reports_arriving_together_at_the_ceiling_are_all_stored_and_the_next_one_restores_it(
+async def test_reports_that_all_count_before_any_evicts_overshoot_and_the_next_one_restores_the_ceiling(
     stack: ClientErrorsStack, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     ceiling = 3
@@ -171,17 +172,27 @@ async def test_reports_arriving_together_at_the_ceiling_are_all_stored_and_the_n
     monkeypatch.setattr(client_error_report_service, "CLIENT_ERROR_SIGNED_OUT_ROW_CEILING", ceiling)
     now = datetime.now(timezone.utc)
     await stack.add_reports([now - timedelta(days=day) for day in range(ceiling, 0, -1)])
+    counted = asyncio.Barrier(together)
+    count = client_error_report_repo.count_signed_out_up_to
 
-    responses = await asyncio.wait_for(
-        asyncio.gather(*(
-            stack.client.post(CLIENT_ERRORS_PATH, json=report_body(), headers={"X-Forwarded-For": f"203.0.113.{host}"})
-            for host in range(together)
-        )),
-        timeout=10,
-    )
+    async def count_then_wait_for_the_others(*args: Any, **kwargs: Any) -> int:
+        stored = await count(*args, **kwargs)
+        await counted.wait()
+        return stored
 
+    with pytest.MonkeyPatch.context() as race:
+        race.setattr(client_error_report_repo, "count_signed_out_up_to", count_then_wait_for_the_others)
+        responses = await asyncio.wait_for(
+            asyncio.gather(*(
+                stack.client.post(CLIENT_ERRORS_PATH, json=report_body(), headers={"X-Forwarded-For": f"203.0.113.{host}"})
+                for host in range(together)
+            )),
+            timeout=10,
+        )
+
+    # Each counted the ceiling and evicted one; the old rows ran out, so one more row than the ceiling is kept.
     assert [response.status_code for response in responses] == [204] * together
-    assert ceiling <= len(await stack.reports()) < ceiling + together
+    assert [report.message for report in await stack.reports()] == ["Turnstile error 300030"] * together
     assert (await stack.client.post(CLIENT_ERRORS_PATH, json=report_body())).status_code == 204
     assert len(await stack.reports()) == ceiling
 
@@ -198,3 +209,17 @@ async def test_the_error_code_index_holds_only_reports_with_a_code(stack: Client
         )
     assert definition is not None
     assert "WHERE (error_code IS NOT NULL)" in definition
+
+
+@pytest.mark.anyio
+async def test_the_signed_out_index_holds_only_signed_out_reports_by_age(stack: ClientErrorsStack) -> None:
+    async with stack.engine.connect() as conn:
+        definition = await conn.scalar(
+            text(
+                "SELECT indexdef FROM pg_indexes "
+                "WHERE indexname = 'ix_client_error_reports_signed_out_created_at' "
+                "AND schemaname = current_schema()"
+            )
+        )
+    assert definition is not None
+    assert "(created_at) WHERE (user_id IS NULL)" in definition

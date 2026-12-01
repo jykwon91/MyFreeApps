@@ -424,8 +424,12 @@ async def test_a_cycling_signed_out_buffer_logs_one_warning_per_window(
     assert "flood" not in warning.getMessage()
 
     stack.limits.reset()
-    await stack.client.post(CLIENT_ERRORS_PATH, json=report_body(), headers=_ip("198.51.100.9"))
-    assert len([r for r in caplog.records if r.name == _SERVICE_LOGGER and r.levelno == logging.WARNING]) == 2
+    after_reset = await stack.client.post(CLIENT_ERRORS_PATH, json=report_body(), headers=_ip("198.51.100.9"))
+
+    assert after_reset.status_code == 204
+    warnings = [r for r in caplog.records if r.name == _SERVICE_LOGGER and r.levelno == logging.WARNING]
+    assert len(warnings) == 2
+    assert "signed_out_rows" in warnings[1].getMessage()
 
 
 @pytest.mark.anyio
