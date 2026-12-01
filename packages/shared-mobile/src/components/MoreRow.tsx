@@ -41,7 +41,7 @@ export default function MoreRow({ item, webBaseUrl, secondary, onPress }: MoreRo
         alignItems: "center",
         gap: spacing.sm,
         paddingVertical: spacing.xs,
-        backgroundColor: pressed ? colors.muted : colors.background,
+        backgroundColor: pressed ? colors.muted : undefined,
       })}
     >
       <View style={{ flex: 1 }}>

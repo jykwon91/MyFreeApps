@@ -56,10 +56,20 @@ describe("MoreRow", () => {
     expect(await screen.findByText("I couldn't open that on this phone.")).toBeTruthy();
   });
 
+  it("opens again after a failed open", async () => {
+    const open = jest.spyOn(Linking, "openURL").mockRejectedValueOnce(new Error("no browser")).mockResolvedValueOnce(undefined);
+    await renderRow({ item: { label: "Documents", webPath: "/documents" } });
+    const row = screen.getByRole("link", { name: "Documents" });
+    await fireEvent.press(row);
+    await screen.findByText("I couldn't open that on this phone.");
+    await fireEvent.press(row);
+    expect(open).toHaveBeenCalledTimes(2);
+  });
+
   it("shades the row while a finger is on it", async () => {
     await renderRow({ item: { label: "Documents", webPath: "/documents" } });
     const background = () => StyleSheet.flatten(screen.getByRole("link", { name: "Documents" }).props.style).backgroundColor;
-    expect(background()).toBe(lightColors.background);
+    expect(background()).toBeUndefined();
     await fireEvent(screen.getByRole("link", { name: "Documents" }), "responderGrant", TOUCH);
     expect(background()).toBe(lightColors.muted);
   });

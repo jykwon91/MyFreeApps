@@ -9,8 +9,8 @@ export default function MoreMenuGroups<Item extends MoreMenuItem>({ groups, webB
   const { colors, fontSize, spacing } = useTheme();
   return (
     <>
-      {groups.map((group) => (
-        <View key={group.title}>
+      {groups.map((group, index) => (
+        <View key={`${index}-${group.title}`}>
           {group.heading ? (
             <Text
               accessibilityRole="header"
