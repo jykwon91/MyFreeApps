@@ -47,16 +47,17 @@ unlink_folder() {
   rmdir "$1"
 }
 
-# A worktree-new.sh --install worktree has its own install, with no links into the main checkout.
-if [ ! -f "$dest/node_modules/.worktree-own-install" ]; then
-  for nm in "$dest"/node_modules "$dest"/packages/*/node_modules "$dest"/apps/*/*/node_modules; do
-    if is_link "$nm"; then
-      unlink_nm "$nm"
-    elif [ "$nm" = "$dest/node_modules" ] && [ -d "$nm" ]; then
-      unlink_folder "$nm" root
-    fi
-  done
-fi
+# A worktree-new.sh --install worktree has its own install: its root node_modules is real packages, not
+# links, so only stray links are unlinked. git worktree remove deletes the rest without following links.
+own_install=false
+[ ! -f "$(git -C "$dest" rev-parse --absolute-git-dir)/own-install" ] || own_install=true
+for nm in "$dest"/node_modules "$dest"/packages/*/node_modules "$dest"/apps/*/*/node_modules; do
+  if is_link "$nm"; then
+    unlink_nm "$nm"
+  elif [ "$own_install" = false ] && [ "$nm" = "$dest/node_modules" ] && [ -d "$nm" ]; then
+    unlink_folder "$nm" root
+  fi
+done
 
 git -C "$main" worktree remove -f -f "$dest"
 git -C "$main" worktree prune

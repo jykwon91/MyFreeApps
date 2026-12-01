@@ -13,15 +13,19 @@
 # which unlinks node_modules first so the main checkout's copy is never touched.
 set -euo pipefail
 
+usage() { echo "usage: worktree-new.sh <name> [branch] [--install]" >&2; exit 2; }
 install=false
-positional=""
+name=""
+branch=""
 for arg in "$@"; do
-  if [ "$arg" = --install ]; then install=true; else positional="$positional $arg"; fi
+  case "$arg" in
+    --install) install=true ;;
+    -*) usage ;;
+    *) if [ -z "$name" ]; then name="$arg"; elif [ -z "$branch" ]; then branch="$arg"; else usage; fi ;;
+  esac
 done
-# shellcheck disable=SC2086 # names and branches have no spaces
-set -- $positional
-name="${1:?usage: worktree-new.sh <name> [branch] [--install]}"
-branch="${2:-feature/$name}"
+[ -n "$name" ] || usage
+branch="${branch:-feature/$name}"
 main="$(git rev-parse --path-format=absolute --git-common-dir)/.."
 main="$(cd "$main" && pwd)"
 dest="$(dirname "$main")/$(basename "$main")-worktrees/$name"
@@ -30,7 +34,7 @@ dest="$(dirname "$main")/$(basename "$main")-worktrees/$name"
 # before the worktree exists so a missing or unreadable lockfile stops here with nothing to clean up.
 main_nm="$main/node_modules"
 workspaces=""
-if [ -d "$main_nm" ]; then
+if [ "$install" = false ] && [ -d "$main_nm" ]; then
   workspaces="$(MSYS2_ARG_CONV_EXCL="*" node -e '
     const packages = require(process.argv[1]).packages;
     for (const [key, entry] of Object.entries(packages)) {
@@ -51,17 +55,16 @@ git -C "$main" worktree add -q -b "$branch" "$dest" origin/main
 if [ "$install" = true ]; then
   npm_ok=true
   (cd "$dest" && npm ci --no-audit --no-fund >&2) || npm_ok=false
-  # worktree-remove.sh reads this: an install of its own has no links to unlink.
-  mkdir -p "$dest/node_modules"
-  touch "$dest/node_modules/.worktree-own-install"
+  # worktree-remove.sh reads this. It lives in the worktree's git folder, which `npm ci` doesn't empty.
+  touch "$(git -C "$dest" rev-parse --absolute-git-dir)/own-install"
   [ "$npm_ok" = true ] || { echo "npm ci failed in $dest; fix it and run npm ci there again" >&2; exit 1; }
   echo "$dest"
   exit 0
 fi
 
 link() {
-  # A file is copied: npm rewrites node_modules/.package-lock.json even with --package-lock-only, and
-  # through a link it would write the main checkout's.
+  # A file is copied (in practice only node_modules/.package-lock.json): npm rewrites it even with
+  # --package-lock-only, and through a link it would write the main checkout's.
   if [ -f "$1" ]; then
     cp "$1" "$2"
   elif [ -n "${WINDIR:-}" ]; then

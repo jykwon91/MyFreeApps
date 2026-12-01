@@ -250,3 +250,37 @@ def test_a_failed_install_says_so_and_the_worktree_still_removes(
     assert run(main_checkout, tmp_path, REMOVE, "wt").returncode == 0
     assert not dest.exists()
     assert (main_checkout / "node_modules" / "left-pad" / "index.js").exists()
+
+
+def test_install_first_and_npm_ci_run_again_still_remove_cleanly(
+    main_checkout: Path, tmp_path: Path, fake_npm: Callable[[str], None]
+) -> None:
+    """`npm ci` empties node_modules, so what marks an install of its own can't live there."""
+    fake_npm(FAKE_NPM)
+    out = run(main_checkout, tmp_path, NEW, "--install", "wt")
+    assert out.returncode == 0, out.stderr
+    dest = Path(out.stdout.strip().splitlines()[-1])
+    assert subprocess.run(["git", "branch", "--show-current"], cwd=dest, capture_output=True, text=True).stdout.strip() == "feature/wt"
+    subprocess.run(["bash", str(tmp_path / "bin" / "npm"), "ci"], cwd=dest, env={**os.environ}, check=True)
+
+    out = run(main_checkout, tmp_path, REMOVE, "wt")
+    assert out.returncode == 0, out.stderr
+    assert not dest.exists()
+    assert (main_checkout / "node_modules" / "left-pad" / "index.js").read_text() == "module.exports = 'pad';\n"
+
+
+@pytest.mark.parametrize("args", [(), ("--instal", "wt"), ("wt", "feature/wt", "extra")])
+def test_bad_arguments_print_the_usage_and_create_nothing(main_checkout: Path, tmp_path: Path, args: tuple[str, ...]) -> None:
+    out = run(main_checkout, tmp_path, NEW, *args)
+    assert out.returncode == 2
+    assert "usage: worktree-new.sh" in out.stderr
+    assert not (main_checkout.parent / "repo-worktrees").exists()
+
+
+def test_install_ignores_the_main_checkouts_lockfile(
+    main_checkout: Path, tmp_path: Path, fake_npm: Callable[[str], None]
+) -> None:
+    fake_npm(FAKE_NPM)
+    (main_checkout / "node_modules" / ".package-lock.json").write_text("not json")
+    out = run(main_checkout, tmp_path, NEW, "wt", "--install")
+    assert out.returncode == 0, out.stderr
