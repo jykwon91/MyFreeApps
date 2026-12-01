@@ -3,6 +3,7 @@ import json
 import os
 import stat
 import subprocess
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
@@ -180,3 +181,106 @@ def test_remove_still_handles_an_old_worktree_whose_node_modules_is_one_link(mai
     assert out.returncode == 0, out.stderr
     assert not dest.exists()
     assert (main_checkout / "node_modules" / "left-pad" / "index.js").exists()
+
+
+def test_npm_in_a_linked_worktree_cannot_rewrite_the_main_checkouts_lockfile(main_checkout: Path, tmp_path: Path) -> None:
+    """npm rewrites node_modules/.package-lock.json even with --package-lock-only."""
+    dest = Path(run(main_checkout, tmp_path, NEW, "wt", "feature/wt").stdout.strip().splitlines()[-1])
+    copy = dest / "node_modules" / ".package-lock.json"
+    assert copy.is_file() and not copy.is_symlink()
+    before = (main_checkout / "node_modules" / ".package-lock.json").read_text()
+    copy.write_text("{}")
+    assert (main_checkout / "node_modules" / ".package-lock.json").read_text() == before
+
+
+# Records its arguments and installs as `npm ci` would: real packages, and the workspace as a link.
+FAKE_NPM = """#!/usr/bin/env bash
+echo "$*" >> "$NPM_LOG"
+rm -rf node_modules
+mkdir -p node_modules/left-pad node_modules/@platform
+echo "module.exports = 'own';" > node_modules/left-pad/index.js
+ln -s ../../packages/shared node_modules/@platform/shared
+"""
+
+
+@pytest.fixture
+def fake_npm(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Callable[[str], None]:
+    """Puts an npm on run()'s PATH that logs its arguments to tmp_path/npm.log."""
+    monkeypatch.setenv("NPM_LOG", str(tmp_path / "npm.log"))
+
+    def install(script: str = FAKE_NPM) -> None:
+        bin_dir = tmp_path / "bin"
+        bin_dir.mkdir(exist_ok=True)
+        fake = bin_dir / "npm"
+        fake.write_text(script, newline="\n")
+        fake.chmod(fake.stat().st_mode | stat.S_IEXEC)
+
+    return install
+
+
+def test_install_gives_the_worktree_its_own_packages_and_removes_cleanly(
+    main_checkout: Path, tmp_path: Path, fake_npm: Callable[[str], None]
+) -> None:
+    fake_npm(FAKE_NPM)
+    out = run(main_checkout, tmp_path, NEW, "wt", "feature/wt", "--install")
+    assert out.returncode == 0, out.stderr
+    dest = Path(out.stdout.strip().splitlines()[-1])
+    assert (tmp_path / "npm.log").read_text() == "ci --no-audit --no-fund\n"
+    assert subprocess.run(["git", "branch", "--show-current"], cwd=dest, capture_output=True, text=True).stdout.strip() == "feature/wt"
+    nm = dest / "node_modules"
+    assert not nm.is_symlink() and not (nm / "left-pad").is_symlink()
+    assert (nm / "left-pad" / "index.js").read_text() == "module.exports = 'own';\n"
+    assert not (dest / "packages" / "shared" / "node_modules").exists()
+
+    out = run(main_checkout, tmp_path, REMOVE, "wt")
+    assert out.returncode == 0, out.stderr
+    assert not dest.exists()
+    assert (main_checkout / "node_modules" / "left-pad" / "index.js").read_text() == "module.exports = 'pad';\n"
+    assert (main_checkout / "packages" / "shared" / "index.js").exists()
+
+
+def test_a_failed_install_says_so_and_the_worktree_still_removes(
+    main_checkout: Path, tmp_path: Path, fake_npm: Callable[[str], None]
+) -> None:
+    fake_npm(FAKE_NPM + "exit 1\n")
+    out = run(main_checkout, tmp_path, NEW, "wt", "--install")
+    assert out.returncode == 1
+    assert "npm ci failed" in out.stderr
+    dest = main_checkout.parent / "repo-worktrees" / "wt"
+    assert run(main_checkout, tmp_path, REMOVE, "wt").returncode == 0
+    assert not dest.exists()
+    assert (main_checkout / "node_modules" / "left-pad" / "index.js").exists()
+
+
+def test_install_first_and_npm_ci_run_again_still_remove_cleanly(
+    main_checkout: Path, tmp_path: Path, fake_npm: Callable[[str], None]
+) -> None:
+    """`npm ci` empties node_modules, so what marks an install of its own can't live there."""
+    fake_npm(FAKE_NPM)
+    out = run(main_checkout, tmp_path, NEW, "--install", "wt")
+    assert out.returncode == 0, out.stderr
+    dest = Path(out.stdout.strip().splitlines()[-1])
+    assert subprocess.run(["git", "branch", "--show-current"], cwd=dest, capture_output=True, text=True).stdout.strip() == "feature/wt"
+    subprocess.run(["bash", str(tmp_path / "bin" / "npm"), "ci"], cwd=dest, env={**os.environ}, check=True)
+
+    out = run(main_checkout, tmp_path, REMOVE, "wt")
+    assert out.returncode == 0, out.stderr
+    assert not dest.exists()
+    assert (main_checkout / "node_modules" / "left-pad" / "index.js").read_text() == "module.exports = 'pad';\n"
+
+
+@pytest.mark.parametrize("args", [(), ("--instal", "wt"), ("wt", "feature/wt", "extra")])
+def test_bad_arguments_print_the_usage_and_create_nothing(main_checkout: Path, tmp_path: Path, args: tuple[str, ...]) -> None:
+    out = run(main_checkout, tmp_path, NEW, *args)
+    assert out.returncode == 2
+    assert "usage: worktree-new.sh" in out.stderr
+    assert not (main_checkout.parent / "repo-worktrees").exists()
+
+
+def test_install_ignores_the_main_checkouts_lockfile(
+    main_checkout: Path, tmp_path: Path, fake_npm: Callable[[str], None]
+) -> None:
+    fake_npm(FAKE_NPM)
+    (main_checkout / "node_modules" / ".package-lock.json").write_text("not json")
+    out = run(main_checkout, tmp_path, NEW, "wt", "--install")
+    assert out.returncode == 0, out.stderr

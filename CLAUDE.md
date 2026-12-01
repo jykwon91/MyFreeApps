@@ -95,6 +95,7 @@ An app with a mobile version keeps its API types and endpoints in `apps/<slug>/a
 ## Workflow
 
 - Mechanical steps have scripts in `scripts/agent/` (worktree setup/teardown, wait for checks and merge, wait for deploys, install the WoW addons). Use them, and brief subagents to use them, instead of running the steps by hand.
+- Never run `npm install`/`npm ci` in a worktree from `scripts/agent/worktree-new.sh`: its `node_modules` links to the main checkout's, and npm renames the packages there. A branch that adds or changes a workspace or dependency uses `worktree-new.sh <name> <branch> --install`, which gives the worktree its own install.
 - Branch naming: `feature/<name>`, `fix/<name>`
 - PRs required before merging to main
 - One feature per PR — never combine multiple features

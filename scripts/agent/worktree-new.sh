@@ -3,14 +3,29 @@
 # checkout's node_modules linked in so vitest/tsc run without an `npm ci`. The
 # workspace packages link to the worktree's own copies, so tests run its code.
 #
-#   scripts/agent/worktree-new.sh <name> [branch]     (branch defaults to feature/<name>)
+#   scripts/agent/worktree-new.sh <name> [branch] [--install]     (branch defaults to feature/<name>)
+#
+# --install gives the worktree its own `npm ci` instead of links, for a branch that adds or changes a
+# workspace (a new app, a dependency). Never run npm in a linked worktree: through the links it renames
+# the main checkout's packages.
 #
 # Prints the worktree path on the last line. Remove it with worktree-remove.sh,
 # which unlinks node_modules first so the main checkout's copy is never touched.
 set -euo pipefail
 
-name="${1:?usage: worktree-new.sh <name> [branch]}"
-branch="${2:-feature/$name}"
+usage() { echo "usage: worktree-new.sh <name> [branch] [--install]" >&2; exit 2; }
+install=false
+name=""
+branch=""
+for arg in "$@"; do
+  case "$arg" in
+    --install) install=true ;;
+    -*) usage ;;
+    *) if [ -z "$name" ]; then name="$arg"; elif [ -z "$branch" ]; then branch="$arg"; else usage; fi ;;
+  esac
+done
+[ -n "$name" ] || usage
+branch="${branch:-feature/$name}"
 main="$(git rev-parse --path-format=absolute --git-common-dir)/.."
 main="$(cd "$main" && pwd)"
 dest="$(dirname "$main")/$(basename "$main")-worktrees/$name"
@@ -19,7 +34,7 @@ dest="$(dirname "$main")/$(basename "$main")-worktrees/$name"
 # before the worktree exists so a missing or unreadable lockfile stops here with nothing to clean up.
 main_nm="$main/node_modules"
 workspaces=""
-if [ -d "$main_nm" ]; then
+if [ "$install" = false ] && [ -d "$main_nm" ]; then
   workspaces="$(MSYS2_ARG_CONV_EXCL="*" node -e '
     const packages = require(process.argv[1]).packages;
     for (const [key, entry] of Object.entries(packages)) {
@@ -37,8 +52,20 @@ git -C "$main" fetch -q origin main
 git -C "$main" worktree add -q -b "$branch" "$dest" origin/main
 [ "$(git -C "$dest" branch --show-current)" = "$branch" ] || { echo "worktree is not on $branch" >&2; exit 1; }
 
+if [ "$install" = true ]; then
+  npm_ok=true
+  (cd "$dest" && npm ci --no-audit --no-fund >&2) || npm_ok=false
+  # worktree-remove.sh reads this. It lives in the worktree's git folder, which `npm ci` doesn't empty.
+  touch "$(git -C "$dest" rev-parse --absolute-git-dir)/own-install"
+  [ "$npm_ok" = true ] || { echo "npm ci failed in $dest; fix it and run npm ci there again" >&2; exit 1; }
+  echo "$dest"
+  exit 0
+fi
+
 link() {
-  if [ -n "${WINDIR:-}" ] && [ -f "$1" ]; then
+  # A file is copied (in practice only node_modules/.package-lock.json): npm rewrites it even with
+  # --package-lock-only, and through a link it would write the main checkout's.
+  if [ -f "$1" ]; then
     cp "$1" "$2"
   elif [ -n "${WINDIR:-}" ]; then
     # Without the exclusion MSYS rewrites /J into a path.
