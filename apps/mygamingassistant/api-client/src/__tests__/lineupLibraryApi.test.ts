@@ -58,6 +58,19 @@ describe("the lineup library endpoints", () => {
     expect(sent[0].params).toMatchObject({ limit: 50, offset: 0, confidence_max: 0 });
   });
 
+  it("passes a comma list of utilities through as one value", async () => {
+    const store = makeStore();
+    await store.dispatch(lineupsApi.endpoints.getLineups.initiate({ game_slug: "cs2", utility_type_slugs: "smoke,flash" }));
+    expect(sent[0].params).toMatchObject({ game_slug: "cs2", utility_type_slugs: "smoke,flash" });
+  });
+
+  it("sends zone density's side and utility only when set", async () => {
+    const store = makeStore();
+    await store.dispatch(lineupsApi.endpoints.getZoneDensity.initiate({ game_slug: "cs2", map_slug: "mirage", side: "t", util: "" }));
+    expect(sent[0].url).toBe("/games/cs2/maps/mirage/zone-density");
+    expect(sent[0].params).toEqual({ side: "t", util: undefined });
+  });
+
   it("asks for a map's maps and a package list by their own paths", async () => {
     const store = makeStore();
     await store.dispatch(gamesApi.endpoints.getMaps.initiate("valorant"));
