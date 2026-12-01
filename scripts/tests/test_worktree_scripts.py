@@ -80,6 +80,25 @@ def test_workspace_packages_resolve_to_the_worktrees_own_copy(main_checkout: Pat
     assert (nm / ".bin").resolve() == (main_checkout / "node_modules" / ".bin").resolve()
 
 
+def test_a_workspace_in_a_scope_main_has_no_folder_for_still_links(tmp_path: Path) -> None:
+    main = make_checkout(tmp_path)
+    (main / "packages" / "client").mkdir()
+    (main / "packages" / "client" / "package.json").write_text("{}")
+    git(main, "add", "-A")
+    git(main, "commit", "-q", "-m", "client")
+    git(main, "push", "-q", "origin", "main")
+    lock_file = main / "node_modules" / ".package-lock.json"
+    lock = json.loads(lock_file.read_text())
+    lock["packages"]["node_modules/@newapp/client"] = {"resolved": "packages/client", "link": True}
+    lock_file.write_text(json.dumps(lock))
+
+    out = run(main, tmp_path, NEW, "wt", "feature/wt")
+    assert out.returncode == 0, out.stderr
+    dest = Path(out.stdout.strip().splitlines()[-1])
+    assert (dest / "node_modules" / "@newapp" / "client").resolve() == (dest / "packages" / "client").resolve()
+    assert (dest / "packages" / "shared" / "node_modules" / "dep").exists()
+
+
 def test_removing_the_worktree_leaves_the_main_checkouts_node_modules_alone(main_checkout: Path, tmp_path: Path) -> None:
     dest = Path(run(main_checkout, tmp_path, NEW, "wt", "feature/wt").stdout.strip().splitlines()[-1])
 
