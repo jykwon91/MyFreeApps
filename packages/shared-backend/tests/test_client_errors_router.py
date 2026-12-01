@@ -11,21 +11,26 @@ import pytest
 import pytest_asyncio
 
 from platform_shared.api.client_errors_router import CLIENT_ERRORS_PATH
+from platform_shared.core.api_worker_constants import API_UVICORN_WORKERS
 from platform_shared.core.client_error_constants import (
     CLIENT_ERROR_ANONYMOUS_MAX_PER_HOUR,
+    CLIENT_ERROR_ANONYMOUS_WIDE_MAX_PER_HOUR,
     CLIENT_ERROR_LOGGER_NAME,
     CLIENT_ERROR_MESSAGE_MAX_LENGTH,
     CLIENT_ERROR_PRUNE_BATCH_SIZE,
     CLIENT_ERROR_RETENTION_DAYS,
+    CLIENT_ERROR_SIGNED_OUT_MAX_PER_HOUR,
     CLIENT_ERROR_STACK_MAX_LENGTH,
     CLIENT_ERROR_USER_MAX_PER_HOUR,
 )
+from platform_shared.core.client_error_limits import ClientErrorLimits
 from platform_shared.core.scrub_client_error_text import REDACTED
 from platform_shared.services import client_error_report_service
 from platform_shared.services.client_error_report_service import (
     build_client_error_prune_hook,
     prune_expired_client_errors,
 )
+from platform_shared.testing.client_network_assertions import assert_client_network_limiters
 from tests.client_errors_stack import USER_HEADER, ClientErrorsStack, StackBase, report_body, sqlite_engine
 
 _JWT = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjMifQ.c2lnbmF0dXJl"
@@ -203,6 +208,45 @@ async def test_signed_out_ipv6_reports_share_one_limit_per_64(stack: ClientError
 
     assert same_64.status_code == 429
     assert other_64.status_code == 204
+
+
+@pytest.mark.anyio
+async def test_signed_out_ipv6_reports_share_one_budget_per_48(stack: ClientErrorsStack) -> None:
+    """A /48 holds 65,536 /64s, so rotating /64s inside it gets no fresh budget."""
+    full_64s = CLIENT_ERROR_ANONYMOUS_WIDE_MAX_PER_HOUR // CLIENT_ERROR_ANONYMOUS_MAX_PER_HOUR
+    for subnet in range(full_64s):
+        for _ in range(CLIENT_ERROR_ANONYMOUS_MAX_PER_HOUR):
+            sent = await stack.client.post(CLIENT_ERRORS_PATH, json=report_body(), headers=_ip(f"2001:db8:a:{subnet:x}::1"))
+            assert sent.status_code == 204
+
+    fresh_64_same_48 = await stack.client.post(CLIENT_ERRORS_PATH, json=report_body(), headers=_ip("2001:db8:a:ffff::1"))
+    other_48 = await stack.client.post(CLIENT_ERRORS_PATH, json=report_body(), headers=_ip("2001:db8:b::1"))
+
+    assert fresh_64_same_48.status_code == 429
+    assert other_48.status_code == 204
+    assert len(await stack.reports()) == CLIENT_ERROR_ANONYMOUS_WIDE_MAX_PER_HOUR + 1
+
+
+@pytest.mark.anyio
+async def test_neighbouring_ipv4_addresses_keep_their_own_signed_out_limits(stack: ClientErrorsStack) -> None:
+    """IPv4 has no /48: more addresses than one /48's share of /64s each use their whole limit."""
+    addresses = CLIENT_ERROR_ANONYMOUS_WIDE_MAX_PER_HOUR // CLIENT_ERROR_ANONYMOUS_MAX_PER_HOUR + 1
+    for host in range(1, addresses + 1):
+        for _ in range(CLIENT_ERROR_ANONYMOUS_MAX_PER_HOUR):
+            sent = await stack.client.post(CLIENT_ERRORS_PATH, json=report_body(), headers=_ip(f"203.0.113.{host}"))
+            assert sent.status_code == 204
+        refused = await stack.client.post(CLIENT_ERRORS_PATH, json=report_body(), headers=_ip(f"203.0.113.{host}"))
+        assert refused.status_code == 429
+
+
+def test_the_signed_out_limit_also_caps_the_ipv6_48() -> None:
+    assert_client_network_limiters({"anonymous": ClientErrorLimits().anonymous})
+
+
+def test_one_48_cannot_fill_the_signed_out_cap_alone() -> None:
+    """Buckets are per uvicorn worker, so a /48 can send the wide budget once per worker."""
+    assert ClientErrorLimits().anonymous.wide_max_attempts == CLIENT_ERROR_ANONYMOUS_WIDE_MAX_PER_HOUR
+    assert API_UVICORN_WORKERS * CLIENT_ERROR_ANONYMOUS_WIDE_MAX_PER_HOUR < CLIENT_ERROR_SIGNED_OUT_MAX_PER_HOUR
 
 
 @pytest.mark.anyio
