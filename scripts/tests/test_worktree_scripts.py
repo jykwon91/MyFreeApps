@@ -98,6 +98,13 @@ def test_a_workspace_in_a_scope_main_has_no_folder_for_still_links(tmp_path: Pat
     assert (dest / "node_modules" / "@newapp" / "client").resolve() == (dest / "packages" / "client").resolve()
     assert (dest / "packages" / "shared" / "node_modules" / "dep").exists()
 
+    out = run(main, tmp_path, REMOVE, "wt")
+    assert out.returncode == 0, out.stderr
+    assert not dest.exists()
+    assert (main / "packages" / "client" / "package.json").exists()
+    assert (main / "node_modules" / "left-pad" / "index.js").exists()
+    assert (main / "packages" / "shared" / "node_modules" / "dep").is_dir()
+
 
 def test_removing_the_worktree_leaves_the_main_checkouts_node_modules_alone(main_checkout: Path, tmp_path: Path) -> None:
     dest = Path(run(main_checkout, tmp_path, NEW, "wt", "feature/wt").stdout.strip().splitlines()[-1])
