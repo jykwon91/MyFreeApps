@@ -1,8 +1,8 @@
 import type { TransactionSelectionRef } from "@mybookkeeper/api-client/types/transaction/TransactionSelectionRef";
-import { hasProperty } from "@mybookkeeper/api-client/utils/transactionSelectionRef";
+import { isFiledForApproval } from "@mybookkeeper/api-client/utils/transactionSelectionRef";
 import { isReviewable } from "./transactionDisplay";
 
-/** The website's rule: waiting for review, and a property, or a split across several, to file it under. */
+/** The website's rule: waiting for review, and filed as approving needs: a property or a split, unless it's personal. */
 export function isBulkApprovable(transaction: TransactionSelectionRef): boolean {
-  return hasProperty(transaction) && isReviewable(transaction.status);
+  return isFiledForApproval(transaction) && isReviewable(transaction.status);
 }

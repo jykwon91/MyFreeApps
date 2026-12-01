@@ -20,6 +20,7 @@ import TransactionTypeBadge from "@/app/features/transactions/TransactionTypeBad
 import CapitalImprovementBadge from "@/app/features/transactions/CapitalImprovementBadge";
 import SplitWaysBadge from "@/app/features/transactions/SplitWaysBadge";
 import { isSplit, splitDetail } from "@mybookkeeper/api-client/utils/propertySplit";
+import { isFiledForApproval, toSelectionRef } from "@mybookkeeper/api-client/utils/transactionSelectionRef";
 import TransactionRowCheckbox from "@/app/features/transactions/TransactionRowCheckbox";
 import IndeterminateCheckbox from "@/shared/components/ui/IndeterminateCheckbox";
 
@@ -173,7 +174,7 @@ export function useTransactionColumns(
         if (!canWrite) return null;
         return (
           <div className="flex items-center justify-end gap-1" onClick={(e) => e.stopPropagation()}>
-            {isApprovable && (row.original.property_id || isSplit(row.original)) && (
+            {isApprovable && isFiledForApproval(toSelectionRef(row.original)) && (
               <Button
                 variant="ghost"
                 size="sm"

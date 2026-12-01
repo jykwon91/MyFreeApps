@@ -10,7 +10,7 @@ import {
   evenShareCents,
   splitDetail,
 } from "../utils/propertySplit";
-import { hasProperty, toSelectionRef } from "../utils/transactionSelectionRef";
+import { hasProperty, isFiledForApproval, toSelectionRef } from "../utils/transactionSelectionRef";
 import type { PropertySplitDraftRow } from "../types/transaction/PropertySplitDraftRow";
 import type { Transaction } from "../types/transaction/transaction";
 
@@ -118,12 +118,23 @@ describe("selection refs", () => {
       id: "t1",
       status: "pending",
       property_id: null,
+      transaction_scope: "rental",
       property_splits: [{ property_id: "p1", amount: "50.00" }, { property_id: "p2", amount: "50.00" }],
     } as Transaction);
     expect(split.is_split).toBe(true);
+    expect(split.transaction_scope).toBe("rental");
     expect(hasProperty(split)).toBe(true);
     expect(hasProperty({ ...split, is_split: false })).toBe(false);
     expect(hasProperty({ ...split, is_split: false, property_id: "p1" })).toBe(true);
+  });
+
+  it("are filed for approval by a property, a split, or by being personal", () => {
+    const unfiled = { id: "t1", status: "pending", property_id: null, is_split: false, transaction_scope: "rental" } as const;
+    expect(isFiledForApproval(unfiled)).toBe(false);
+    expect(isFiledForApproval({ ...unfiled, transaction_scope: "business" })).toBe(false);
+    expect(isFiledForApproval({ ...unfiled, property_id: "p1" })).toBe(true);
+    expect(isFiledForApproval({ ...unfiled, is_split: true })).toBe(true);
+    expect(isFiledForApproval({ ...unfiled, transaction_scope: "personal" })).toBe(true);
   });
 });
 

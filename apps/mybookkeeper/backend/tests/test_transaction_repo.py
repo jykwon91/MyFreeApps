@@ -41,12 +41,14 @@ def _make_transaction(
     tax_relevant: bool = False,
     tax_year: int = 2025,
     schedule_e_line: str | None = None,
+    transaction_scope: str = "rental",
 ) -> Transaction:
     return Transaction(
         id=uuid.uuid4(),
         organization_id=org_id,
         user_id=user_id,
         property_id=property_id,
+        transaction_scope=transaction_scope,
         vendor=vendor,
         amount=amount,
         transaction_date=transaction_date,
@@ -261,6 +263,29 @@ class TestBulkApprove:
 
         count = await transaction_repo.bulk_approve(db, [txn.id], test_org.id)
         assert count == 0
+
+    @pytest.mark.asyncio
+    async def test_approves_personal_without_property(
+        self, db: AsyncSession, test_user: User, test_org: Organization
+    ) -> None:
+        txn = _make_transaction(test_org.id, test_user.id, status="pending", transaction_scope="personal", tax_relevant=False)
+        await transaction_repo.create(db, txn)
+        await db.commit()
+
+        count = await transaction_repo.bulk_approve(db, [txn.id], test_org.id)
+        assert count == 1
+        await db.refresh(txn)
+        assert txn.status == "approved"
+
+    @pytest.mark.asyncio
+    async def test_skips_business_without_property(
+        self, db: AsyncSession, test_user: User, test_org: Organization
+    ) -> None:
+        txn = _make_transaction(test_org.id, test_user.id, status="pending", transaction_scope="business")
+        await transaction_repo.create(db, txn)
+        await db.commit()
+
+        assert await transaction_repo.bulk_approve(db, [txn.id], test_org.id) == 0
 
     @pytest.mark.asyncio
     async def test_skips_wrong_org(

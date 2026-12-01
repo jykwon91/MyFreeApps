@@ -12,6 +12,11 @@ export function spendingCategoryFor(scope: TransactionScope, spendingCategoryId:
   return showsSpendingCategory(scope) ? spendingCategoryId || null : null;
 }
 
+/** Personal spending is never filed under a property, so only rental and business rows need one to be approved. */
+export function needsPropertyToApprove(scope: TransactionScope): boolean {
+  return scope !== PERSONAL_TRANSACTION_SCOPE;
+}
+
 /** Transfers and personal spending never reach a tax report, so the switch isn't offered for them. */
 export function showsTaxRelevant(type: TransactionType, scope: TransactionScope): boolean {
   return type !== "transfer" && scope !== PERSONAL_TRANSACTION_SCOPE;

@@ -117,6 +117,33 @@ describe("TransactionEditScreen", () => {
     expect(lastPatch(server)).toEqual({ vendor: "Lowes", status: "approved" });
   });
 
+  it("approves personal spending without a property", async () => {
+    const server = startTransactionServer([aTransaction({ status: "pending", property_id: null, transaction_scope: "personal", tax_relevant: false })]);
+    await renderScreen();
+    await screen.findByLabelText("Scope, Personal");
+    expect(screen.queryByText("Choose a property to approve.")).toBeNull();
+    await fireEvent.changeText(screen.getByLabelText("Vendor"), "Lowes");
+    await fireEvent.press(screen.getByRole("button", { name: "Save and approve" }));
+    await waitFor(() => expect(mockBack).toHaveBeenCalled());
+    expect(lastPatch(server)).toEqual({ vendor: "Lowes", status: "approved" });
+  });
+
+  it("lets a row with no property be approved as soon as its scope is changed to personal", async () => {
+    startTransactionServer([aTransaction({ status: "pending", property_id: null })]);
+    await renderScreen();
+    expect(await screen.findByText("Choose a property to approve.")).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText("Scope, Rental"));
+    await fireEvent.press(await screen.findByRole("radio", { name: "Personal" }));
+    expect(screen.queryByText("Choose a property to approve.")).toBeNull();
+    expect(screen.getByRole("button", { name: "Save and approve" }).props.accessibilityState.disabled).toBeFalsy();
+  });
+
+  it("keeps asking for a property on a business row", async () => {
+    startTransactionServer([aTransaction({ status: "pending", property_id: null, transaction_scope: "business" })]);
+    await renderScreen();
+    expect(await screen.findByText("Choose a property to approve.")).toBeTruthy();
+  });
+
   it("won't approve without a property, but will save", async () => {
     const server = startTransactionServer([aTransaction({ status: "pending", property_id: null })]);
     await renderScreen();

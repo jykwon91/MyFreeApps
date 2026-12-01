@@ -26,7 +26,7 @@ import TransactionScopeFacts from "./TransactionScopeFacts";
 import TransactionReviewAction from "./TransactionReviewAction";
 import TransactionTenantLink from "./TransactionTenantLink";
 import { httpStatus } from "@mybookkeeper/api-client/utils/httpStatus";
-import { isSplit } from "@mybookkeeper/api-client/utils/propertySplit";
+import { isFiledForApproval, toSelectionRef } from "@mybookkeeper/api-client/utils/transactionSelectionRef";
 import { useApproveTransaction } from "./useApproveTransaction";
 import { isCancelledRequest } from "@platform/core/utils/isCancelledRequest";
 
@@ -194,7 +194,7 @@ export default function TransactionDetailScreen({ id, reviewQueue }: { id: strin
           <TransactionReviewAction
             isAdvancing={isAdvancing}
             isApproving={isApproving}
-            onApprove={() => (transaction.property_id || isSplit(transaction) ? approve() : setIsPropertySheetOpen(true))}
+            onApprove={() => (isFiledForApproval(toSelectionRef(transaction)) ? approve() : setIsPropertySheetOpen(true))}
             onNext={goToNext}
             reviewable={reviewable}
             reviewQueue={reviewQueue !== null}

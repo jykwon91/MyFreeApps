@@ -388,6 +388,14 @@ describe("bulk approve", () => {
     expect(isBulkApprovable(ref({ status: "duplicate" }))).toBe(false);
   });
 
+  it("never asks personal spending for a property, but still asks rental and business", () => {
+    const ref = (overrides: Partial<Transaction>) => toSelectionRef(aTransaction({ status: "pending", property_id: null, ...overrides }));
+    expect(isBulkApprovable(ref({ transaction_scope: "personal" }))).toBe(true);
+    expect(isBulkApprovable(ref({ transaction_scope: "rental" }))).toBe(false);
+    expect(isBulkApprovable(ref({ transaction_scope: "business" }))).toBe(false);
+    expect(isBulkApprovable(ref({ transaction_scope: "personal", status: "approved" }))).toBe(false);
+  });
+
   it("counts a split across properties as having a property", () => {
     const split = aTransaction({ status: "pending", property_id: null, property_splits: HALVES });
     expect(isBulkApprovable(toSelectionRef(split))).toBe(true);

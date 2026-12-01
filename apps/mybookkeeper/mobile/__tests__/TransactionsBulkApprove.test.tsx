@@ -109,6 +109,20 @@ describe("approving several transactions at once", () => {
     await waitFor(() => expect(screen.queryByText(/selected$/)).toBeNull());
   });
 
+  it("approves personal spending that has no property, and skips the rental and business rows that have none", async () => {
+    const server = startTransactionServer([
+      aTransaction({ id: "a", vendor: "Acme", status: "pending", property_id: null, transaction_scope: "personal", tax_relevant: false }),
+      aTransaction({ id: "f", vendor: "Fern", status: "pending", property_id: null }),
+      aTransaction({ id: "g", vendor: "Gold", status: "pending", property_id: null, transaction_scope: "business" }),
+    ]);
+    await renderScreen();
+    await selectAll();
+    expect(await screen.findByText(/2 of these can't be approved here/)).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: "Approve 1 selected" }));
+    await waitFor(() => expect(server.transactions.find((row) => row.id === "a")?.status).toBe("approved"));
+    expect(server.transactions.filter((row) => row.status === "pending").map((row) => row.id)).toEqual(["f", "g"]);
+  });
+
   it("keeps Cancel above the Delete and Approve pair, so their busy labels have half the width each", async () => {
     startTransactionServer(makeRows());
     await renderScreen();

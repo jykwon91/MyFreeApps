@@ -397,6 +397,13 @@ describe("Transactions — approve affordance for unverified rows", () => {
     property_id: null,
   };
 
+  const personalNoProperty: Transaction = {
+    ...unverifiedNoProperty,
+    id: "txn-personal-np",
+    transaction_scope: "personal",
+    tax_relevant: false,
+  };
+
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(useCanWrite).mockReturnValue(true);
@@ -456,5 +463,32 @@ describe("Transactions — approve affordance for unverified rows", () => {
     await user.click(screen.getByText("Approve"));
 
     expect(bulkTrigger).toHaveBeenCalledWith(["txn-unverified"]);
+  });
+
+  it("shows the inline Approve button for personal spending with no property", () => {
+    mockPage([personalNoProperty], false);
+
+    renderWithProviders(<Transactions />);
+
+    expect(screen.getAllByTitle("Approve").length).toBeGreaterThan(0);
+  });
+
+  it("bulk-approves selected personal spending that has no property", async () => {
+    const user = userEvent.setup();
+    const bulkTrigger = vi.fn(() => ({
+      unwrap: () => Promise.resolve({ approved: 1, skipped: 0 }),
+    }));
+    mockPage([personalNoProperty], false);
+    vi.mocked(useBulkApproveTransactionsMutation).mockReturnValue([
+      bulkTrigger,
+      { isLoading: false },
+    ] as unknown as ReturnType<typeof useBulkApproveTransactionsMutation>);
+
+    renderWithProviders(<Transactions />);
+
+    await user.click(screen.getAllByRole("checkbox")[1]);
+    await user.click(screen.getByText("Approve"));
+
+    expect(bulkTrigger).toHaveBeenCalledWith(["txn-personal-np"]);
   });
 });

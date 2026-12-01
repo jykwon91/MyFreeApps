@@ -127,12 +127,14 @@ async def _seed_transaction(
     vendor: str = "Test Vendor",
     tax_relevant: bool = False,
     schedule_e_line: str | None = None,
+    transaction_scope: str = "rental",
 ) -> Transaction:
     txn = Transaction(
         id=uuid.uuid4(),
         organization_id=org.id,
         user_id=owner.id,
         property_id=property_id,
+        transaction_scope=transaction_scope,
         transaction_date=date(2025, 6, 15),
         tax_year=tax_year,
         vendor=vendor,
@@ -657,6 +659,38 @@ class TestBulkLocking:
         # SQLite ignores FOR UPDATE, so assert on the Postgres rendering.
         assert sql.rstrip().endswith("FOR UPDATE")
         assert "ORDER BY transactions.id" in sql
+
+
+class TestApprovingPersonalSpendingWithoutAProperty:
+    """Personal spending is never filed under a property, so approving it never asks for one."""
+
+    @pytest.mark.asyncio
+    async def test_a_single_approve_takes_it(
+        self, client: AsyncClient, db: AsyncSession, org: Organization, owner: User,
+    ) -> None:
+        txn = await _seed_transaction(db, org, owner, status="pending", transaction_scope="personal")
+
+        resp = await client.patch(f"/transactions/{txn.id}", json={"status": "approved"})
+
+        assert resp.status_code == 200
+        assert resp.json()["status"] == "approved"
+
+    @pytest.mark.asyncio
+    async def test_bulk_approve_takes_it_and_still_skips_rental_and_business_without_one(
+        self, client: AsyncClient, db: AsyncSession, org: Organization, owner: User,
+    ) -> None:
+        personal = await _seed_transaction(db, org, owner, status="pending", transaction_scope="personal")
+        rental = await _seed_transaction(db, org, owner, status="pending")
+        business = await _seed_transaction(db, org, owner, status="pending", transaction_scope="business")
+
+        resp = await client.post(
+            "/transactions/bulk-approve", json={"ids": [str(t.id) for t in (personal, rental, business)]},
+        )
+
+        assert resp.json() == {"approved": 1, "skipped": 2}
+        for txn, expected in ((personal, "approved"), (rental, "pending"), (business, "pending")):
+            await db.refresh(txn)
+            assert txn.status == expected
 
 
 class TestBulkApproveLimits:
