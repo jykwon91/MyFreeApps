@@ -59,7 +59,7 @@ dnspython==2.9.2
     # via email-validator
 docstring-parser==0.18.0
     # via anthropic
-email-validator==2.3.0
+email-validator==2.4.0
     # via
     #   fastapi-users
     #   myrecipes-backend
@@ -132,7 +132,7 @@ pluggy==1.7.0
     # via pytest
 psycopg2-binary==2.9.13
     # via myrecipes-backend
-pwdlib==0.3.0
+pwdlib==0.4.2
     # via fastapi-users
 pycparser==3.12 ; implementation_name != 'PyPy'
     # via cffi
@@ -224,7 +224,7 @@ urllib3==2.8.0
     #   minio
     #   platform-shared
     #   sentry-sdk
-uvicorn==0.54.0
+uvicorn==0.55.0
     # via myrecipes-backend
 uvloop==0.23.0 ; platform_python_implementation != 'PyPy' and sys_platform != 'cygwin' and sys_platform != 'win32'
     # via uvicorn
