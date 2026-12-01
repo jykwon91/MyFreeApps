@@ -67,11 +67,6 @@ from app.core.rate_limit import (
     require_turnstile,
 )
 from app.core.body_size_cap import BodySizeCapMiddleware
-from app.core.client_error_body_cap import (
-    CLIENT_ERRORS_BODY_PATH,
-    CLIENT_ERRORS_MAX_BODY_BYTES,
-    DETAIL_CLIENT_ERROR_BODY_TOO_LARGE,
-)
 from app.core.wow_chat_limits import CHAT_TURN_PATH, DETAIL_BODY_TOO_LARGE, MAX_BODY_BYTES
 from app.schemas.user.user_base import UserRead, UserUpdate
 from app.services.discord.startup import start_discord
@@ -395,13 +390,6 @@ def create_app(settings: Settings = settings) -> FastAPI:
     # The Ask chat relay reads at most 64 KB before anything parses the body.
     app.add_middleware(
         BodySizeCapMiddleware, path=CHAT_TURN_PATH, max_bytes=MAX_BODY_BYTES, detail=DETAIL_BODY_TOO_LARGE
-    )
-    # Phone error reports: the edge's 64 KB cap, held here too if Caddy is bypassed.
-    app.add_middleware(
-        BodySizeCapMiddleware,
-        path=CLIENT_ERRORS_BODY_PATH,
-        max_bytes=CLIENT_ERRORS_MAX_BODY_BYTES,
-        detail=DETAIL_CLIENT_ERROR_BODY_TOO_LARGE,
     )
 
     @app.middleware("http")

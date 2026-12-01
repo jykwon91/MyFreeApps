@@ -6,11 +6,13 @@ apps/mygamingassistant/CLAUDE.md -> serve_only contract. Content and auth writes
 editing, sources, scheduler, admin, register, reset, account) must never appear here.
 """
 import pytest
+from fastapi.routing import APIRoute, iter_route_contexts
+from starlette.routing import Host, Mount
 
 from app.core.config import settings
 from app.main import create_app
 
-READ_METHODS = frozenset({"get", "head", "options"})
+READ_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
 
 # Anonymous public input sinks, each with its own limits (Turnstile, per-IP, daily caps or body cap).
 PUBLIC_WRITES = frozenset({
@@ -61,10 +63,16 @@ def test_serve_only_mounts_exactly_the_known_write_routes(
     # global settings for the Discord routers; monkeypatch restores the value afterwards.
     monkeypatch.setattr(settings, "discord_enabled", discord_enabled)
     serve_app = create_app(settings.model_copy(update={"serve_only": True}))
-    mounted = {
-        (method.upper(), path)
-        for path, operations in serve_app.openapi()["paths"].items()
-        for method in operations
-        if method not in READ_METHODS
-    }
+    # Walk the real route table (nested routers flattened), not the OpenAPI schema, so routes with
+    # ``include_in_schema=False`` are covered too. HEAD/OPTIONS are not writes.
+    mounted: set[tuple[str, str]] = set()
+    for context in iter_route_contexts(serve_app.routes):
+        route = context.original_route
+        if isinstance(route, APIRoute):
+            mounted.update((method, context.path_format) for method in context.methods if method not in READ_METHODS)
+            continue
+        # Docs/openapi are plain read-only ``Route``s; a sub-app or websocket can hide writes.
+        assert not isinstance(route, (Mount, Host)), f"sub-app mounted at {context.path}"
+        writes = {method for method in (context.methods or set()) if method not in READ_METHODS}
+        assert not writes, f"non-APIRoute {context.path} accepts {sorted(writes)}"
     assert mounted == expected, f"new: {sorted(mounted - expected)}; gone: {sorted(expected - mounted)}"
