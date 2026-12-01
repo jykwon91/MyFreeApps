@@ -31,6 +31,6 @@ export function useTransactionScopeSheets(
       value: spendingCategoryId ?? NONE_OPTION_VALUE,
       apply: (value) => update({ spendingCategoryId: fromChoice(value) || null }),
     },
-    spendingCategoryLabel: spendingCategoryLabel(spendingCategoryId, categories),
+    spendingCategoryLabel: spendingCategoryLabel(spendingCategoryId, categories, error !== undefined),
   };
 }

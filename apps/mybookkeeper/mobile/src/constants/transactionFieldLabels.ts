@@ -32,7 +32,6 @@ export const TAX_REPORT_FACT = {
 
 /** What the personal-category picker says around its choices. */
 export const SPENDING_CATEGORY_PICKER = {
-  none: "None",
   loading: "Loading your categories…",
   archived: "An archived category",
 } as const;

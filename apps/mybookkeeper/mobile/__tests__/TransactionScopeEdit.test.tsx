@@ -136,8 +136,9 @@ describe("editing a transaction's scope", () => {
     const server = startTransactionServer([aTransaction(personalRow)]);
     server.failSpendingCategoriesWith = 500;
     await renderScreen();
+    expect(await screen.findByLabelText("Personal category, I couldn't load your personal categories.")).toBeTruthy();
     await fireEvent.press(await screen.findByLabelText(/^Personal category/));
-    expect(await screen.findByText("I couldn't load your personal categories.")).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Try again" })).toBeTruthy();
     server.failSpendingCategoriesWith = null;
     await fireEvent.press(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByRole("radio", { name: "None" })).toBeTruthy();

@@ -1,12 +1,12 @@
 import type { Transaction } from "@mybookkeeper/api-client/types/transaction/transaction";
 import { DEFAULT_TRANSACTION_SCOPE } from "@mybookkeeper/api-client/constants/transactionScopes";
 import { DEFAULT_CATEGORY_FOR_TYPE } from "@mybookkeeper/api-client/constants/transactionTypes";
+import { spendingCategoryFor, taxRelevantFor } from "@mybookkeeper/api-client/utils/transactionScopeRules";
 import { NONE_CHOICE } from "../../constants/transactionCreateOptions";
 import { NONE_OPTION_VALUE } from "../../constants/transactionEdit";
 import { isoFromDate } from "../../lib/localDate";
 import type { TransactionChoice } from "../../types/TransactionChoice";
 import type { TransactionCreateValues } from "../../types/TransactionCreateValues";
-import { spendingCategoryFor, taxRelevantFor } from "@mybookkeeper/api-client/utils/transactionScopeRules";
 import { moneyInputError } from "@mybookkeeper/api-client/utils/moneyInputError";
 import { normalizeMoneyText } from "@mybookkeeper/api-client/utils/normalizeMoneyText";
 import type { DecimalSeparator } from "@platform/core/types/text/decimal-separator";

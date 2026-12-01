@@ -134,6 +134,25 @@ describe("TransactionDetailScreen", () => {
     expect(screen.getByText("Personal category")).toBeTruthy();
   });
 
+  it("says it couldn't load the personal categories, and tries again on tap", async () => {
+    const server = startTransactionServer([aTransaction({ transaction_scope: "personal", spending_category_id: "c1", tax_relevant: false })]);
+    server.spendingCategories = [aCategory({ id: "c1", name: "Groceries" })];
+    server.failSpendingCategoriesWith = 500;
+    await renderScreen();
+    expect(await screen.findByText("I couldn't load your personal categories.")).toBeTruthy();
+    server.failSpendingCategoriesWith = null;
+    await fireEvent.press(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("Groceries")).toBeTruthy();
+  });
+
+  it("shows None for a personal row with no category, without looking any up", async () => {
+    const server = startTransactionServer([aTransaction({ transaction_scope: "personal", spending_category_id: null, tax_relevant: false })]);
+    await renderScreen();
+    expect(await screen.findByText("Personal category")).toBeTruthy();
+    expect(screen.getByText("None")).toBeTruthy();
+    expect(server.requests.some((request) => request.url === "/spending-categories")).toBe(false);
+  });
+
   it("never shows a linked saved vendor as none, even when its name can't be loaded", async () => {
     startTransactionServer([aTransaction({ vendor_id: "gone" })]);
     await renderScreen();
