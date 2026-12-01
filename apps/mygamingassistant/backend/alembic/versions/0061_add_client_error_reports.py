@@ -69,11 +69,18 @@ def upgrade() -> None:
         ["error_code", "created_at"],
         postgresql_where=sa.text("error_code IS NOT NULL"),
     )
+    op.create_index(
+        "ix_client_error_reports_signed_out_created_at",
+        "client_error_reports",
+        ["created_at"],
+        postgresql_where=sa.text("user_id IS NULL"),
+    )
 
 
 def downgrade() -> None:
     if op.get_bind().dialect.name == "postgresql":
         op.execute("SET LOCAL lock_timeout = '5s'")
+    op.drop_index("ix_client_error_reports_signed_out_created_at", table_name="client_error_reports")
     op.drop_index("ix_client_error_reports_error_code_created_at", table_name="client_error_reports")
     op.drop_index("ix_client_error_reports_created_at", table_name="client_error_reports")
     op.drop_index("ix_client_error_reports_user_id", table_name="client_error_reports")

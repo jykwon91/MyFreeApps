@@ -92,8 +92,7 @@ def test_parsers_find_the_names() -> None:
     assert {"auth_events", "refresh_sessions", "usage_logs", "client_error_reports"} <= model_table_names(
         _model_dirs(mbk),
     )
-    for app in ("mygamingassistant", "mypizzatracker"):
-        assert "client_error_reports" not in model_table_names(_model_dirs(_BACKENDS[app])), app
+    assert "client_error_reports" not in model_table_names(_model_dirs(_BACKENDS["mypizzatracker"]))
     assert {"file_content", "totp_secret", "current_secret_hash"} <= model_attribute_names(_model_dirs(mbk))
     assert "hashed_password" in _FASTAPI_USERS_COLUMNS
     assert "file_content" in _config_names(mbk, "_SKIP_FIELDS")
