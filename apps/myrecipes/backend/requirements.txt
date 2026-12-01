@@ -37,6 +37,7 @@ certifi==2026.10.23
     #   httpcore
     #   httpx
     #   minio
+    #   platform-shared
     #   sentry-sdk
 cffi==2.1.1
     # via
@@ -131,7 +132,7 @@ pwdlib==0.3.0
     # via fastapi-users
 pycparser==3.0 ; implementation_name != 'PyPy'
     # via cffi
-pycryptodome==3.23.0
+pycryptodome==4.7.0
     # via minio
 pydantic==2.13.5
     # via
@@ -215,6 +216,7 @@ typing-inspection==0.4.4
 urllib3==2.8.0
     # via
     #   minio
+    #   platform-shared
     #   sentry-sdk
 uvicorn==0.54.0
     # via myrecipes-backend
