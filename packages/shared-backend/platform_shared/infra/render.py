@@ -52,6 +52,10 @@ Boolean flags (optional, all default false/disabled when absent):
                                  mobile CI workflow and turns on the screen map check
                                  (see platform_shared.infra.screen_map). Set by
                                  platform_shared.infra.new_mobile.
+  mobile_sign_in          bool   False for a phone app with no sign-in (MGA: a public
+                                 read-only library). Default true. Only with ``mobile:
+                                 true``. Without sign-in the backend needs no
+                                 /auth/mobile routes (test_app_conformance.py).
 
 Permissions-Policy (optional):
   permissions_policy_self  list[str]   Features to allow for the app's own origin.
@@ -260,6 +264,16 @@ def is_mobile_app(config: dict[str, Any]) -> bool:
     return enabled
 
 
+def has_phone_sign_in(config: dict[str, Any]) -> bool:
+    """Whether the app's phone app signs in: ``mobile`` and ``mobile_sign_in``, which defaults to true."""
+    enabled = config.get("mobile_sign_in", True)
+    if not isinstance(enabled, bool):
+        raise ValueError(f"mobile_sign_in must be true/false, got {enabled!r}")
+    if "mobile_sign_in" in config and not is_mobile_app(config):
+        raise ValueError("mobile_sign_in is only for an app with mobile: true")
+    return is_mobile_app(config) and enabled
+
+
 def _load_app_config(repo_root: Path, app_slug: str) -> dict[str, Any]:
     path = repo_root / "apps" / app_slug / "app.yaml"
     if not path.exists():
@@ -337,6 +351,7 @@ def render_app(repo_root: Path, app_slug: str, *, write: bool) -> dict[str, tupl
     )
 
     results: dict[str, tuple[str, str]] = {}
+    has_phone_sign_in(ctx)  # Validates mobile_sign_in where it's documented.
     template_map = TEMPLATE_MAP + (MOBILE_TEMPLATE_MAP if is_mobile_app(ctx) else [])
     for tmpl_rel, dest_pattern in template_map:
         dest_rel = dest_pattern.format(app_slug=app_slug)

@@ -19,6 +19,7 @@ import json
 import re
 import shutil
 from pathlib import Path
+from typing import Any
 
 import pytest
 import yaml
@@ -39,6 +40,7 @@ from tests.audit_config_source import audit_config_names
 from tests.client_error_migrations import app_report_table, migrated_indexes
 from tests.migrated_index import MigratedIndex
 from tests.raw_ip_limiter_keys import raw_ip_limiters_under
+from tests.session_bound_exports import barrel_imports, session_bound_exports
 from tests.two_tier_limiter_checks import checked_two_tier_limiters
 
 # Repo root, relative to this test file: tests/ -> shared-backend/ -> packages/ -> repo/
@@ -108,14 +110,25 @@ def _read(*parts: str) -> str:
     return (_REPO_ROOT.joinpath(*parts)).read_text(encoding="utf-8")
 
 
+def _app_config(app: str) -> dict[str, Any]:
+    return yaml.safe_load(_read("apps", app, "app.yaml"))
+
+
 def _has_phone_sign_in(app: str) -> bool:
-    """A mobile app needs the routes; an app that ships the wiring file must mount it."""
-    config = yaml.safe_load(_read("apps", app, "app.yaml"))
+    """A phone app that signs in needs the routes; an app that ships the wiring file must mount it."""
     wiring = _REPO_ROOT / "apps" / app / "backend" / "app" / "api" / "mobile_auth.py"
-    return _render.is_mobile_app(config) or wiring.exists()
+    return _render.has_phone_sign_in(_app_config(app)) or wiring.exists()
 
 
+# Every app with a phone app; the ones without sign-in (`mobile_sign_in: false`) still report errors.
+_PHONE_APPS = [app for app in _ALL_APPS if _render.is_mobile_app(_app_config(app))]
 _PHONE_SIGN_IN_APPS = [app for app in _ALL_APPS if _has_phone_sign_in(app)]
+_PHONE_APPS_WITHOUT_SIGN_IN = [app for app in _PHONE_APPS if app not in _PHONE_SIGN_IN_APPS]
+# Apps that take POST /errors: every phone app, and any app that ships the route file must wire it fully.
+_ERROR_ROUTE_APPS = [
+    app for app in _ALL_APPS
+    if app in _PHONE_APPS or (_REPO_ROOT / "apps" / app / "backend" / "app" / "api" / "client_errors.py").exists()
+]
 
 
 def _mobile_manifests() -> list[Path]:
@@ -1812,14 +1825,17 @@ class TestTotpRoutesAreShared:
 
 
 
-_PHONE_APP_MOBILE_DIRS = [("apps", app, "mobile") for app in _PHONE_SIGN_IN_APPS] + [("infra", "templates", "scaffold-mobile")]
+_PHONE_APP_MOBILE_DIRS = [("apps", app, "mobile") for app in _PHONE_APPS] + [("infra", "templates", "scaffold-mobile")]
 
 
-# Where POST /errors is wired: the canonical app first, then the other phone apps and the scaffold.
+# Where POST /errors is wired: the canonical app first, then every other app that takes it, and the scaffold.
 _SCAFFOLD_BACKEND = ("infra", "templates", "scaffold", "backend")
 _ERROR_BACKENDS = [
-    ("apps", app, "backend") for app in ["mybookkeeper", *(a for a in _PHONE_SIGN_IN_APPS if a != "mybookkeeper")]
+    ("apps", app, "backend") for app in ["mybookkeeper", *(a for a in _ERROR_ROUTE_APPS if a != "mybookkeeper")]
 ] + [_SCAFFOLD_BACKEND]
+# MyBookkeeper's sign-in chain tests have their own fixtures, so the others are compared with this one, named so a
+# copy that drifts fails under its own name rather than whichever app sorts first.
+_ERROR_TESTS_REFERENCE = ("apps", "myjobhunter", "backend")
 
 
 def _defines_the_report_model(backend: tuple[str, ...]) -> bool:
@@ -1842,7 +1858,7 @@ _OPTIONAL_SIGN_IN_ROUTES = {
 
 
 class TestClientErrorReportingIsShared:
-    """Every app with a phone stores the errors its phone (and website) report on its own server.
+    """Every app with a phone, or that ships the route, stores the errors its phone (and website) report on its own server.
 
     The route, model columns and phone reporter live in the shared packages; the apps only wire them in.
     New apps get the same wiring from the scaffold.
@@ -1868,18 +1884,20 @@ class TestClientErrorReportingIsShared:
             wiring = wiring.replace('ForeignKey("user.id"', 'ForeignKey("users.id"')
         assert wiring == _read(*_ERROR_BACKENDS[0], *parts)
 
-    @pytest.mark.parametrize("backend", _ERROR_BACKENDS[2:], ids="/".join)
+    @pytest.mark.parametrize(
+        "backend", [b for b in _ERROR_BACKENDS[1:] if b != _ERROR_TESTS_REFERENCE], ids="/".join,
+    )
     def test_the_sign_in_chain_tests_are_the_same_everywhere(self, backend: tuple[str, ...]) -> None:
         """MyBookkeeper's copy differs only in its fixtures: its unit tests have no migrated app database."""
         parts = ("tests", "test_client_errors_auth.py")
-        assert _read(*backend, *parts) == _read(*_ERROR_BACKENDS[1], *parts)
+        assert _read(*backend, *parts) == _read(*_ERROR_TESTS_REFERENCE, *parts)
 
     def test_mybookkeepers_sign_in_chain_tests_match_the_others(self) -> None:
         parts = ("tests", "test_client_errors_auth.py")
         tests_from = "\nasync def _send("
         mbk = _read(*_ERROR_BACKENDS[0], *parts)
         assert tests_from in mbk
-        assert mbk.split(tests_from, 1)[1] == _read(*_ERROR_BACKENDS[1], *parts).split(tests_from, 1)[1]
+        assert mbk.split(tests_from, 1)[1] == _read(*_ERROR_TESTS_REFERENCE, *parts).split(tests_from, 1)[1]
 
     @pytest.mark.parametrize("backend", _ERROR_BACKENDS, ids="/".join)
     def test_the_model_is_registered(self, backend: tuple[str, ...]) -> None:
@@ -1951,7 +1969,7 @@ class TestClientErrorReportingIsShared:
     def test_the_edge_caps_error_report_bodies(self, app: str) -> None:
         caddy = _read("apps", app, "docker", "Caddyfile.docker")
         block = f"    request_body /api/errors {{\n        max_size {_client_errors.CLIENT_ERROR_BODY_MAX_SIZE}\n    }}\n"
-        if app in _PHONE_SIGN_IN_APPS:
+        if app in _ERROR_ROUTE_APPS:
             # At site level, after the general cap, so it covers both /api/* handlers.
             assert block in caddy
             assert caddy.index("    request_body {\n") < caddy.index(block)
@@ -1973,7 +1991,33 @@ class TestClientErrorReportingIsShared:
     @pytest.mark.parametrize("mobile", _PHONE_APP_MOBILE_DIRS, ids="/".join)
     def test_the_phone_installs_the_reporter_at_startup(self, mobile: tuple[str, ...]) -> None:
         store = _read(*mobile, "src", "lib", "store.ts")
-        assert "installErrorReporting({ baseUrl: API_BASE_URL, session });" in store
+        signs_in = mobile[:2] not in [("apps", app) for app in _PHONE_APPS_WITHOUT_SIGN_IN]
+        call = "installErrorReporting({ baseUrl: API_BASE_URL, session });" if signs_in else (
+            "installErrorReporting({ baseUrl: API_BASE_URL });"
+        )
+        assert call in store
+
+    @pytest.mark.parametrize("app", _PHONE_APPS_WITHOUT_SIGN_IN)
+    def test_a_phone_app_without_sign_in_has_no_sign_in_code(self, app: str) -> None:
+        """`mobile_sign_in: false` drops the backend's phone sign-in checks, so the phone app must match it."""
+        mobile = _REPO_ROOT / "apps" / app / "mobile"
+        assert not (mobile / "app" / "sign-in.tsx").exists()
+        assert not (_REPO_ROOT / "apps" / app / "backend" / "app" / "api" / "mobile_auth.py").exists(), (
+            "mobile_sign_in: false, but the backend ships mobile_auth.py; drop one or the other."
+        )
+        # These throw without a SessionProvider, and an app without sign-in has none.
+        needs_session = session_bound_exports(_REPO_ROOT / "packages" / "shared-mobile" / "src") | {"createMobileSession"}
+        for path in (p for folder in ("app", "src") for p in (mobile / folder).rglob("*.ts*")):
+            used = barrel_imports(path.read_text(encoding="utf-8")) & needs_session
+            assert not used, f"{path.relative_to(mobile).as_posix()} imports {sorted(used)}"
+
+    @pytest.mark.parametrize(
+        "mobile", [d for d in _PHONE_APP_MOBILE_DIRS if d[:2] not in [("apps", a) for a in _PHONE_APPS_WITHOUT_SIGN_IN]],
+        ids="/".join,
+    )
+    def test_a_phone_app_that_signs_in_gives_the_root_its_session(self, mobile: tuple[str, ...]) -> None:
+        """RootProviders' session is optional for apps without sign-in, so TypeScript no longer insists on it."""
+        assert re.search(r"<RootProviders\s+session=\{session\}>", _read(*mobile, "app", "_layout.tsx"))
 
     @pytest.mark.parametrize("mobile", _PHONE_APP_MOBILE_DIRS, ids="/".join)
     def test_the_phone_tells_reports_the_screen(self, mobile: tuple[str, ...]) -> None:

@@ -69,6 +69,11 @@ For those, the `mobile-sync` check fails a PR that changes `apps/<slug>/frontend
 app has a built screen, unless the PR also changes `apps/<slug>/mobile` or its description has a
 `Mobile: <why not>` line. It proves a decision was made, not that the two apps match.
 
+A phone app with no sign-in (MGA, a public read-only library) sets `mobile_sign_in: false` in app.yaml: its
+backend then needs no `/auth/mobile` routes, but still takes `POST /errors`, and the phone app must have no sign-in
+screen or session (`test_app_conformance.py` checks both). `RootProviders` and `installErrorReporting` take no
+`session` there.
+
 Mobile versions move only with an Expo SDK upgrade (`expo install --fix`), so CI's `expo-doctor`
 skips its version check, which would otherwise fail on every Expo patch release. React and
 react-native stay exact. Web Dockerfiles leave `packages/shared-mobile` out on purpose: that

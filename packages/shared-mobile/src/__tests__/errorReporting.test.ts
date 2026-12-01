@@ -306,6 +306,27 @@ describe("a fatal error", () => {
   });
 });
 
+describe("an app without sign-in", () => {
+  it("sends reports signed out, and kept ones without waiting for a session", async () => {
+    installErrorReporting({ baseUrl: API });
+    installedHandler(new Error("fatal boom"), true);
+    resetErrorReporting();
+    installErrorReporting({ baseUrl: API });
+    installedHandler(new Error("boom"), false);
+    await settle();
+
+    expect(sent()).toHaveLength(2);
+    expect(sent()).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ kind: "fatal", message: "Error: fatal boom" }),
+        expect.objectContaining({ kind: "uncaught", message: "Error: boom" }),
+      ]),
+    );
+    const headers = fetchMock.mock.calls.map(([, init]) => (init as RequestInit).headers as Record<string, string>);
+    expect(headers.every((h) => h.Authorization === undefined)).toBe(true);
+  });
+});
+
 describe("a failing send", () => {
   it("is never reported itself, and never reaches the app", async () => {
     install();

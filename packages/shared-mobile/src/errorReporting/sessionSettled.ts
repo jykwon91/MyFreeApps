@@ -1,7 +1,7 @@
 import type { ErrorReportingConfig } from "../types/ErrorReportingConfig";
 
 /** Resolves once the stored session has been read, or after `timeoutMs`, whichever is first. Never rejects. */
-export function sessionSettled(session: ErrorReportingConfig["session"], timeoutMs: number): Promise<void> {
+export function sessionSettled(session: NonNullable<ErrorReportingConfig["session"]>, timeoutMs: number): Promise<void> {
   return new Promise((resolve) => {
     let unsubscribe: () => void = () => undefined;
     let timer: ReturnType<typeof setTimeout> | undefined;
