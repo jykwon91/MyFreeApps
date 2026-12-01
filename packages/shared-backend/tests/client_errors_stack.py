@@ -2,24 +2,27 @@
 from __future__ import annotations
 
 import uuid
-from collections.abc import AsyncIterator, Sequence
-from contextlib import asynccontextmanager
+from collections.abc import AsyncIterator, Iterator, Sequence
+from contextlib import asynccontextmanager, contextmanager
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any
 
 import httpx
 from fastapi import FastAPI, Request
-from sqlalchemy import ForeignKey, insert, select
+from sqlalchemy import DateTime, Dialect, ForeignKey, event, insert, select
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 from sqlalchemy.pool import StaticPool
+from sqlalchemy.types import TypeDecorator
 
 from platform_shared.api.client_errors_router import build_client_errors_router
 from platform_shared.core.client_error_limits import ClientErrorLimits
 from platform_shared.core.json_body_surrogate_middleware import JsonBodySurrogateMiddleware
 from platform_shared.db.models.client_error_report import ClientErrorReportMixin
+from platform_shared.schemas.client_error.client_error_report_create import ClientErrorReportCreate
+from platform_shared.services.client_error_report_service import record_client_error
 from platform_shared.testing.sqlite_metadata import patch_metadata_for_sqlite
 
 USER_HEADER = "X-Test-User"
@@ -40,7 +43,28 @@ class StackReport(ClientErrorReportMixin, StackBase):
     )
 
 
+class _UtcDateTime(TypeDecorator[datetime]):
+    """A zoned timestamp SQLite hands back in UTC, as Postgres's ``timestamptz`` does: SQLite keeps no zone."""
+
+    impl = DateTime
+    cache_ok = True
+
+    def process_bind_param(self, value: datetime | None, dialect: Dialect) -> datetime | None:
+        return None if value is None else value.astimezone(timezone.utc).replace(tzinfo=None)
+
+    def process_result_value(self, value: datetime | None, dialect: Dialect) -> datetime | None:
+        return None if value is None else value.replace(tzinfo=timezone.utc)
+
+
+def _zoned_timestamps_in_utc(base: type[DeclarativeBase]) -> None:
+    for table in base.metadata.tables.values():
+        for column in table.columns:
+            if isinstance(column.type, DateTime) and column.type.timezone:
+                column.type = _UtcDateTime()
+
+
 patch_metadata_for_sqlite(StackBase.metadata)
+_zoned_timestamps_in_utc(StackBase)
 
 
 class PostgresBase(DeclarativeBase):
@@ -104,6 +128,38 @@ class ClientErrorsStack:
         async with self.sessions() as session:
             async with session.begin():
                 yield session
+
+    @contextmanager
+    def database_work(self) -> Iterator[list[str]]:
+        """Every connection checked out of the pool, and every statement sent, while open."""
+        work: list[str] = []
+
+        def on_checkout(_dbapi_connection: Any, _record: Any, _proxy: Any) -> None:
+            work.append("checkout")
+
+        def on_statement(_conn: Any, _cursor: Any, statement: str, _parameters: Any, _context: Any, _many: bool) -> None:
+            work.append(statement)
+
+        engine = self.engine.sync_engine
+        event.listen(engine, "checkout", on_checkout)
+        event.listen(engine, "before_cursor_execute", on_statement)
+        try:
+            yield work
+        finally:
+            event.remove(engine, "checkout", on_checkout)
+            event.remove(engine, "before_cursor_execute", on_statement)
+
+    async def record_at(self, now: datetime, *, user_id: uuid.UUID | None = None) -> uuid.UUID | None:
+        """One report straight through the service as if it were ``now``, charging no sender."""
+        return await record_client_error(
+            unit_of_work_factory=self.unit_of_work,
+            report_model=self.model,
+            report=ClientErrorReportCreate.model_validate(report_body()),
+            user_id=user_id,
+            limits=self.limits,
+            charge_sender=lambda: None,
+            now=now,
+        )
 
     async def reports(self) -> list[ClientErrorReportMixin]:
         async with self.sessions() as session:
