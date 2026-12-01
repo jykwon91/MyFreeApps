@@ -1874,6 +1874,13 @@ class TestClientErrorReportingIsShared:
         )
 
     @pytest.mark.parametrize("backend", _ERROR_BACKENDS, ids="/".join)
+    def test_reports_are_never_audited(self, backend: tuple[str, ...]) -> None:
+        """Anyone can send one signed out. An audit row would copy the free text and stack past the
+        30-day prune (a Core delete, which audits nothing) and past the account's deletion."""
+        skipped = audit_config_names(_REPO_ROOT.joinpath(*backend, "app", "core", "audit.py"), "_SKIP_TABLES")
+        assert "client_error_reports" in skipped
+
+    @pytest.mark.parametrize("backend", _ERROR_BACKENDS, ids="/".join)
     def test_startup_prunes_expired_reports(self, backend: tuple[str, ...]) -> None:
         """Nothing else prunes a table that stopped getting reports."""
         assert "prune_client_errors=client_errors.prune_on_startup," in _read(*backend, "app", "main.py")

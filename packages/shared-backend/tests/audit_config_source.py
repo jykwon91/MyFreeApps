@@ -31,16 +31,37 @@ def _model_classes(model_dirs: list[Path]) -> Iterator[ast.ClassDef]:
                     yield node
 
 
-def model_table_names(model_dirs: list[Path]) -> set[str]:
-    """Every literal ``__tablename__`` in the classes under ``model_dirs``."""
+def _string_constants(model_dirs: list[Path]) -> dict[str, str]:
+    """Module-level ``NAME = "text"`` assignments under ``model_dirs``, for a ``__tablename__`` that names one."""
     return {
-        stmt.value.value
-        for cls in _model_classes(model_dirs)
-        for stmt in cls.body
-        if isinstance(stmt, ast.Assign)
-        and any(isinstance(t, ast.Name) and t.id == "__tablename__" for t in stmt.targets)
-        and isinstance(stmt.value, ast.Constant)
+        node.targets[0].id: node.value.value
+        for path in sorted(d_path for d in model_dirs for d_path in d.rglob("*.py"))
+        for node in ast.parse(path.read_text(encoding="utf-8")).body
+        if isinstance(node, ast.Assign)
+        and len(node.targets) == 1
+        and isinstance(node.targets[0], ast.Name)
+        and isinstance(node.value, ast.Constant)
+        and isinstance(node.value.value, str)
     }
+
+
+def model_table_names(model_dirs: list[Path]) -> set[str]:
+    """Every ``__tablename__`` in the classes under ``model_dirs``: a string literal,
+    or a module-level string constant such as the shared mixins' ``CLIENT_ERROR_REPORTS_TABLE``."""
+    constants = _string_constants(model_dirs)
+    names: set[str] = set()
+    for cls in _model_classes(model_dirs):
+        for stmt in cls.body:
+            if not (
+                isinstance(stmt, ast.Assign)
+                and any(isinstance(t, ast.Name) and t.id == "__tablename__" for t in stmt.targets)
+            ):
+                continue
+            if isinstance(stmt.value, ast.Constant):
+                names.add(stmt.value.value)
+            elif isinstance(stmt.value, ast.Name) and stmt.value.id in constants:
+                names.add(constants[stmt.value.id])
+    return names
 
 
 def model_attribute_names(model_dirs: list[Path]) -> set[str]:

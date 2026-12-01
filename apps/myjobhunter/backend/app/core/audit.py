@@ -33,11 +33,13 @@ MJH_SENSITIVE_FIELDS: frozenset[str] = frozenset({
 # - ``auth_events``: separate audit channel with its own retention policy
 # - ``extraction_logs``: token + cost metering, write-heavy and no PII
 # - ``resume_upload_jobs``: worker job state churn, not user-facing data
+# - ``client_error_reports``: anonymous free text and stacks, pruned outside the ORM
 MJH_SKIP_TABLES: frozenset[str] = frozenset({
     "auth_events",
     "refresh_sessions",
     "extraction_logs",
     "resume_upload_jobs",
+    "client_error_reports",
 })
 
 # Large-binary / blob columns where neither the value nor a masked stub is

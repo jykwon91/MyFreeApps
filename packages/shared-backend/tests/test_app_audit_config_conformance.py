@@ -87,7 +87,10 @@ class TestAuditConfigPassesTheBootCheck:
 def test_parsers_find_the_names() -> None:
     # Guards the parsers: finding nothing would let every check above pass.
     mbk = _BACKENDS["mybookkeeper"]
-    assert {"auth_events", "refresh_sessions", "usage_logs"} <= model_table_names(_model_dirs(mbk))
+    # client_error_reports is named by a constant in the shared mixin, not a literal.
+    assert {"auth_events", "refresh_sessions", "usage_logs", "client_error_reports"} <= model_table_names(
+        _model_dirs(mbk),
+    )
     assert {"file_content", "totp_secret", "current_secret_hash"} <= model_attribute_names(_model_dirs(mbk))
     assert "hashed_password" in _FASTAPI_USERS_COLUMNS
     assert "file_content" in _config_names(mbk, "_SKIP_FIELDS")
