@@ -12,6 +12,8 @@
 # Adding a new app:
 #   1. Append a new <hostname> { ... reverse_proxy 127.0.0.1:<port> } block.
 #   2. Pick a unique loopback port (8094 = MBK, 8092 = MJH, 8096 = MGA, 9000 = MinIO).
+#      Server-managed sites (below) use ports this repo can't see, so also check
+#      `ss -tlnp` on the server.
 #   3. Make sure the app's docker compose binds that port on 127.0.0.1.
 #
 #   4. Add the app's card to the landing page (sites/landing/public/index.html)
@@ -29,6 +31,30 @@
 # The ONE exception to "thin proxy" is the myfreeapps.org landing page at the
 # bottom: a static page with no docker Caddy behind it, so host Caddy serves
 # the files and carries the full security-header set itself.
+#
+# Server-managed sites: a site that isn't part of this repo goes in a file
+# /etc/caddy/sites.d/<name>.caddy on the server; the `import` at the end of this
+# file loads them. A hand edit to /etc/caddy/Caddyfile itself is overwritten.
+# The deploy creates the directory if it's missing and never changes the files in
+# it. This repo and its Actions logs are public: never put those sites'
+# hostnames, file names or contents in the repo, the landing page or a test, and
+# never print caddy's output in a workflow.
+#   - Each file holds complete `<address> { ... }` blocks, no global options.
+#   - Keep files readable by the `caddy` user (mode 644) in a directory it can
+#     enter (mode 755). Root can read a file that host Caddy can't, which then
+#     stops it from starting on reboot. The deploy validates as `caddy`, so such
+#     a file fails the deploy, but only on a deploy that changes this file.
+#   - Don't reuse a hostname from this file in any form (with `http://`, another
+#     scheme or a `:port` too), or one of its loopback ports.
+#   - A deploy reloads only when this file changes, so apply your own edit:
+#       sudo -u caddy caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+#       sudo systemctl reload caddy
+#   - A file that doesn't validate fails the next deploy that changes this file,
+#     which keeps the installed config.
+#   - Every app deploy runs `docker image prune -af` and `docker builder prune -af`
+#     for the whole server (not filtered to this repo's apps), so a stack outside
+#     this repo loses its unused images (no container references them) and its
+#     build cache too. Images of running or stopped containers are kept.
 
 # MyBookkeeper — primary domain.
 # Both addresses listed during the myfreeapps.org cutover so existing
@@ -149,3 +175,9 @@ www.myfreeapps.org {
 
     redir https://myfreeapps.org{uri} permanent
 }
+
+# Sites managed on the server, outside this repo (see the header). The wildcard
+# matters: Caddy accepts a pattern that matches nothing, including a missing
+# directory, with only a warning. The path stays absolute so that a copy of this
+# file validated anywhere loads the same server-managed sites.
+import /etc/caddy/sites.d/*.caddy
