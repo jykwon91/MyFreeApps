@@ -39,12 +39,27 @@ OPERATOR_WRITES = frozenset({
     ("POST", "/wow/feature-requests/triage/submissions/mark-triaged"),
 })
 
+# Mounted only when the raid bot is enabled (``discord_enabled``): Discord's signed interactions
+# webhook, and the raid planner's save (a signed per-raid link in the Authorization header).
+DISCORD_WRITES = frozenset({
+    ("POST", "/discord/interactions"),
+    ("PUT", "/wow/raids/{web_id}/plan"),
+})
+
 SERVE_ONLY_WRITE_ROUTES = PUBLIC_WRITES | OPERATOR_WRITES
 
 
-def test_serve_only_mounts_exactly_the_known_write_routes(monkeypatch: pytest.MonkeyPatch) -> None:
-    # Discord's interactions webhook mounts only when enabled; production's list is the disabled shape.
-    monkeypatch.setattr(settings, "discord_enabled", False)
+@pytest.mark.parametrize(
+    ("discord_enabled", "expected"),
+    [(False, SERVE_ONLY_WRITE_ROUTES), (True, SERVE_ONLY_WRITE_ROUTES | DISCORD_WRITES)],
+    ids=["discord off", "discord on"],
+)
+def test_serve_only_mounts_exactly_the_known_write_routes(
+    monkeypatch: pytest.MonkeyPatch, discord_enabled: bool, expected: frozenset[tuple[str, str]],
+) -> None:
+    # Production's setting is not assumed: both shapes are checked. ``create_app`` reads the
+    # global settings for the Discord routers; monkeypatch restores the value afterwards.
+    monkeypatch.setattr(settings, "discord_enabled", discord_enabled)
     serve_app = create_app(settings.model_copy(update={"serve_only": True}))
     mounted = {
         (method.upper(), path)
@@ -52,6 +67,4 @@ def test_serve_only_mounts_exactly_the_known_write_routes(monkeypatch: pytest.Mo
         for method in operations
         if method not in READ_METHODS
     }
-    assert mounted == SERVE_ONLY_WRITE_ROUTES, (
-        f"new: {sorted(mounted - SERVE_ONLY_WRITE_ROUTES)}; gone: {sorted(SERVE_ONLY_WRITE_ROUTES - mounted)}"
-    )
+    assert mounted == expected, f"new: {sorted(mounted - expected)}; gone: {sorted(expected - mounted)}"
