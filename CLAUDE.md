@@ -50,6 +50,8 @@ pytest                 # Run shared package tests
 ```bash
 npm install            # Install via workspaces (run from monorepo root)
 ```
+Never run `npm install`/`npm ci` in a worktree from `scripts/agent/worktree-new.sh`: its `node_modules` links
+to the main checkout's, and npm renames the packages there. Use `worktree-new.sh <name> <branch> --install`.
 
 **Shared mobile package** (from `packages/shared-mobile/`; needs Node 22):
 ```bash

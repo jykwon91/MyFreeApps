@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Remove a worktree made by worktree-new.sh: unlink its node_modules links (the
 # link only, never the main checkout's folder; the root node_modules is a folder
-# of links, removed link by link), then remove the worktree and,
+# of links, removed link by link; a --install worktree has none), then remove the worktree and,
 # when it's merged into origin/main or its PR is merged, the local branch.
 #
 #   scripts/agent/worktree-remove.sh <name or path>
@@ -29,7 +29,7 @@ is_link() {
   [ -L "$1" ] || { [ -n "${WINDIR:-}" ] && [ -d "$1" ] && fsutil reparsepoint query "$(cygpath -w "$1")" >/dev/null 2>&1; }
 }
 
-# The root node_modules worktree-new.sh builds: links, scope folders of links, and on Windows a copied
+# The root node_modules worktree-new.sh builds: links, scope folders of links, and a copied
 # lockfile. Every entry goes through unlink_nm, which refuses a real folder (unlink on a directory, rmdir
 # on a non-empty one), so anything unexpected stops the removal instead of being emptied.
 unlink_folder() {
@@ -47,13 +47,16 @@ unlink_folder() {
   rmdir "$1"
 }
 
-for nm in "$dest"/node_modules "$dest"/packages/*/node_modules "$dest"/apps/*/*/node_modules; do
-  if is_link "$nm"; then
-    unlink_nm "$nm"
-  elif [ "$nm" = "$dest/node_modules" ] && [ -d "$nm" ]; then
-    unlink_folder "$nm" root
-  fi
-done
+# A worktree-new.sh --install worktree has its own install, with no links into the main checkout.
+if [ ! -f "$dest/node_modules/.worktree-own-install" ]; then
+  for nm in "$dest"/node_modules "$dest"/packages/*/node_modules "$dest"/apps/*/*/node_modules; do
+    if is_link "$nm"; then
+      unlink_nm "$nm"
+    elif [ "$nm" = "$dest/node_modules" ] && [ -d "$nm" ]; then
+      unlink_folder "$nm" root
+    fi
+  done
+fi
 
 git -C "$main" worktree remove -f -f "$dest"
 git -C "$main" worktree prune
