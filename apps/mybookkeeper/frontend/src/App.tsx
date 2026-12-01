@@ -31,6 +31,7 @@ import InquiryDetail from "@/app/pages/InquiryDetail";
 import Applicants from "@/app/pages/Applicants";
 import ApplicantDetail from "@/app/pages/ApplicantDetail";
 import Tenants from "@/app/pages/Tenants";
+import SmsConsents from "@/app/pages/SmsConsents";
 import Leases from "@/app/pages/Leases";
 import LeaseDetail from "@/app/pages/LeaseDetail";
 import LeaseNew from "@/app/pages/LeaseNew";
@@ -71,6 +72,8 @@ import PublicInquiryForm from "@/app/pages/PublicInquiryForm";
 import PublicWelcomeManual from "@/app/pages/PublicWelcomeManual";
 
 import PrivacyPolicy from "@/app/pages/PrivacyPolicy";
+import About from "@/app/pages/About";
+import SmsSignup from "@/app/pages/SmsSignup";
 import TermsOfService from "@/app/pages/TermsOfService";
 import AdminSkeleton from "@/admin/components/AdminSkeleton";
 const AdminLayout = lazy(() => import("@/admin/components/AdminLayout"));
@@ -101,6 +104,8 @@ export default function App() {
               <Route path="/register" element={<Register />} />
               <Route path="/privacy" element={<PrivacyPolicy />} />
               <Route path="/terms" element={<TermsOfService />} />
+              <Route path="/about" element={<About />} />
+              <Route path="/sms-signup" element={<SmsSignup />} />
               <Route path="/support-myfreeapps" element={<Support appName="MyBookkeeper" />} />
               <Route path="/forgot-password" element={<ForgotPassword />} />
               <Route path="/reset-password" element={<ResetPassword />} />
@@ -149,6 +154,7 @@ export default function App() {
               <Route path="applicants/:applicantId" element={<ApplicantDetail />} />
               <Route path="tenants" element={<Tenants />} />
               <Route path="tenants/:applicantId" element={<ApplicantDetail />} />
+              <Route path="sms-consents" element={<SmsConsents />} />
               <Route path="leases" element={<Leases />} />
               <Route path="leases/new" element={<LeaseNew />} />
               <Route path="leases/:leaseId" element={<LeaseDetail />} />

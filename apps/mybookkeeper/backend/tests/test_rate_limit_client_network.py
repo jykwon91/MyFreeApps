@@ -25,6 +25,7 @@ from app.core.rate_limit import (
     password_reset_limiter,
     record_failed_welcome_manual_unlock,
     register_limiter,
+    sms_signup_limiter,
     totp_limiter,
     welcome_manual_unlock_limiter,
 )
@@ -145,5 +146,6 @@ def test_the_sign_in_and_anonymous_public_limits_also_cap_the_48() -> None:
             "admin_db_key_failure_limiter": admin_db_key_failure_limiter,
             "welcome_manual_unlock_limiter": welcome_manual_unlock_limiter,
             "public_inquiry_limiter": public_inquiry_limiter,
+            "sms_signup_limiter": sms_signup_limiter,
         },
     )

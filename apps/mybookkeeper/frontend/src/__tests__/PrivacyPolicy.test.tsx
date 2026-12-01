@@ -86,6 +86,25 @@ describe("PrivacyPolicy — rendering", () => {
     expect(link).toHaveAttribute("href", "/terms#text-messages");
   });
 
+  it("says what a text sign-up stores, who sees it and how long it's kept", () => {
+    renderPrivacyPolicy();
+    const heading = screen.getByRole("heading", { name: /^text message sign-ups$/i });
+    const paragraph = heading.nextElementSibling?.textContent ?? "";
+    expect(paragraph).toMatch(/a no is kept\s+too/);
+    expect(paragraph).toMatch(/the exact wording you were shown/);
+    expect(paragraph).toMatch(/only the account that sends MyBookkeeper's\s+texts can see/);
+    expect(screen.getByRole("link", { name: /text sign-up\s+page/i })).toHaveAttribute("href", "/sms-signup");
+    expect(screen.getByText(/kept as the record of each answer/)).toBeInTheDocument();
+  });
+
+  it("never shares mobile numbers or text consent for marketing", () => {
+    renderPrivacyPolicy();
+    const block = screen.getByRole("heading", { name: /twilio \(text messages\)/i }).parentElement;
+    const text = block?.textContent ?? "";
+    expect(text).toMatch(/No mobile information is shared with third parties\s+or affiliates for marketing/);
+    expect(text).toMatch(/opt-in data\s+and consent are not shared with any third parties/);
+  });
+
   it("renders the Who we share your data with section", () => {
     renderPrivacyPolicy();
     expect(screen.getByRole("heading", { name: /who we share/i })).toBeInTheDocument();

@@ -1,0 +1,57 @@
+"""The words a tenant agrees to on the public text sign-up page (``/sms-signup``).
+
+Each sign-up stores ``SMS_CONSENT_VERSION`` and ``SMS_CONSENT_TEXT`` exactly as
+the page showed them, so a record proves what was agreed to. The page repeats
+these words in ``api-client/src/constants/smsConsent.ts``;
+``tests/test_sms_consent_matches_api_client.py`` fails if the two drift.
+
+Change any wording here and there together, and give it a new version: the
+server refuses a sign-up sent from a page showing another version.
+
+Frequency is what the reminder code sends: one reminder per rent due date
+(``UNIQUE (plan_id, due_date, channel)`` on ``rent_reminder_sends``), with
+weekly or monthly due dates, so at most five in a month.
+"""
+from typing import Final
+
+SMS_CONSENT_VERSION: Final = "2026-11-30"
+
+SMS_CONSENT_CHECKBOX_LABEL: Final = "I agree to receive SMS messages from MyBookkeeper"
+
+SMS_CONSENT_DISCLOSURE: Final[tuple[str, ...]] = (
+    "MyBookkeeper texts rent reminders and related account messages about your tenancy, "
+    "for your landlord.",
+    "Message frequency varies: one reminder before each rent due date, usually 1 to 5 "
+    "messages a month.",
+    "Message and data rates may apply.",
+    "Reply STOP to opt out, HELP for help.",
+    "Agreeing is optional. You don't have to agree to rent or to send this form.",
+)
+
+SMS_CONSENT_PRIVACY_PATH: Final = "/privacy"
+SMS_CONSENT_TERMS_PATH: Final = "/terms#text-messages"
+
+SMS_CONSENT_TEXT: Final = "\n".join((
+    SMS_CONSENT_CHECKBOX_LABEL,
+    " ".join(SMS_CONSENT_DISCLOSURE),
+    f"Privacy Policy: {SMS_CONSENT_PRIVACY_PATH}",
+    f"Terms of Service: {SMS_CONSENT_TERMS_PATH}",
+))
+
+SMS_SIGNUP_NAME_MAX_LENGTH: Final = 200
+SMS_SIGNUP_PHONE_INPUT_MAX_LENGTH: Final = 32
+SMS_CONSENT_VERSION_MAX_LENGTH: Final = 32
+SMS_CONSENT_TEXT_MAX_LENGTH: Final = 2000
+SMS_SIGNUP_USER_AGENT_MAX_LENGTH: Final = 500
+
+# Per client network (and 5x per IPv6 /48). A household signs up a few people;
+# this stops a script from filling the table.
+SMS_SIGNUP_RATE_LIMIT_MAX: Final = 10
+SMS_SIGNUP_RATE_LIMIT_WINDOW_SECONDS: Final = 3600
+
+SMS_SIGNUP_VERSION_MISMATCH_DETAIL: Final = (
+    "This page is out of date. Reload it, then send the form again."
+)
+SMS_CONSENTS_NOT_ALLOWED_DETAIL: Final = (
+    "Only the account that sends MyBookkeeper's texts can see text sign-ups."
+)

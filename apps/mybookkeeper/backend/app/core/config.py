@@ -138,6 +138,14 @@ class Settings(BaseAppSettings):
     plaid_secret: str = ""
 
     # ------------------------------------------------------------------
+    # Texts go out from the operator's own number, so one account owns
+    # texting: the only one that can see SMS sign-ups
+    # (``sms_consent_access``). Empty means nobody can. A string, not a
+    # UUID, so an empty env value parses.
+    # ------------------------------------------------------------------
+    sms_sender_user_id: str = ""
+
+    # ------------------------------------------------------------------
     # Analytics
     # ------------------------------------------------------------------
     posthog_api_key: str = ""
