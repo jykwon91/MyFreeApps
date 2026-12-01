@@ -3,8 +3,9 @@
 List/filter queries:        transaction_list_repo
 Bulk operations:            transaction_bulk_repo
 Reconciliation/dedup:       transaction_reconciliation_repo
+Tax-check category reads:   rental_finance_category_repo
 
-All three modules are re-exported here so existing callers
+All of these modules are re-exported here so existing callers
 (`transaction_repo.<fn>`) continue to work without changes.
 """
 import uuid
@@ -47,10 +48,13 @@ from app.repositories.transactions.transaction_bulk_repo import (
     soft_delete_by_document_id,
     transfer_document_links,
 )
-from app.repositories.transactions.transaction_reconciliation_repo import (
+from app.repositories.transactions.rental_finance_category_repo import (
     count_by_category,
     distinct_property_ids_by_category,
     distinct_vendors_by_category,
+    sum_counted_by_category,
+)
+from app.repositories.transactions.transaction_reconciliation_repo import (
     find_duplicate_by_vendor_date,
     find_duplicate_pairs,
     find_exact_duplicate,
@@ -59,7 +63,6 @@ from app.repositories.transactions.transaction_reconciliation_repo import (
     mark_duplicate_reviewed,
     schedule_e_report,
     sum_by_category,
-    sum_counted_by_category,
     sum_by_normalized_vendor_year,
     sum_expenses_by_year,
     summary_by_property,
