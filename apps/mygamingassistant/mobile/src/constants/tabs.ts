@@ -1,0 +1,9 @@
+import type { AppTab } from "@platform/mobile";
+
+export const GAMES_TAB: AppTab = { name: "index", title: "Games", webPath: "/" };
+export const PACKAGES_TAB: AppTab = { name: "packages", title: "Packages", webPath: "/packages" };
+/** More has no page of its own: it stands in for the WoW Forever hub, which leads its menu. */
+export const MORE_TAB: AppTab = { name: "more", title: "More", webPath: "/wow-forever" };
+
+/** In the order the tab bar shows them: the website's public pages, then the rest. */
+export const TABS: readonly AppTab[] = [GAMES_TAB, PACKAGES_TAB, MORE_TAB];

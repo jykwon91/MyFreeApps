@@ -2,5 +2,5 @@
 export const API_BASE_URL =
   process.env.EXPO_PUBLIC_API_BASE_URL ?? "https://mygamingassistant.myfreeapps.org/api";
 
-/** Registration and password resets happen on the website. */
+/** The website: every page the app doesn't have a screen for yet opens there. */
 export const WEB_BASE_URL = process.env.EXPO_PUBLIC_WEB_BASE_URL ?? "https://mygamingassistant.myfreeapps.org";

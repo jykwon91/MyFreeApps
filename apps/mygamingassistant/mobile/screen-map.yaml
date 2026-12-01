@@ -2,43 +2,43 @@ routes:
   /:
     not_on_mobile: Not built yet.
   /${GUILD_LEGACY_PATH}/:slug:
-    not_on_mobile: Not built yet.
+    not_on_mobile: A redirect on the website, not a page.
   /:gameSlug:
     not_on_mobile: Not built yet.
   /:gameSlug/:mapSlug:
     not_on_mobile: Not built yet.
   /:gameSlug/:mapSlug/zones/edit:
-    not_on_mobile: Not built yet.
+    not_on_mobile: Operator-only; the public app has no sign-in.
   /forgot-password:
-    not_on_mobile: Not built yet.
+    not_on_mobile: Operator-only; the public app has no sign-in.
   /lineups/:id:
     not_on_mobile: Not built yet.
   /lineups/new:
-    not_on_mobile: Not built yet.
+    not_on_mobile: Operator-only; the public app has no sign-in.
   /live/cs2:
-    not_on_mobile: Not built yet.
+    not_on_mobile: Desktop app only.
   /live/cs2/calibrate:
-    not_on_mobile: Not built yet.
+    not_on_mobile: Operator-only; the public app has no sign-in.
   /live/cs2/setup:
-    not_on_mobile: Not built yet.
+    not_on_mobile: Operator-only; the public app has no sign-in.
   /login:
-    not_on_mobile: Not built yet.
+    not_on_mobile: Operator-only; the public app has no sign-in.
   /packages:
     not_on_mobile: Not built yet.
   /reset-password:
-    not_on_mobile: Not built yet.
+    not_on_mobile: Operator-only; the public app has no sign-in.
   /review:
-    not_on_mobile: Not built yet.
+    not_on_mobile: Operator-only; the public app has no sign-in.
   /security:
-    not_on_mobile: Not built yet.
+    not_on_mobile: Operator-only; the public app has no sign-in.
   /settings:
-    not_on_mobile: Not built yet.
+    not_on_mobile: Operator-only; the public app has no sign-in.
   /sources:
-    not_on_mobile: Not built yet.
+    not_on_mobile: Operator-only; the public app has no sign-in.
   /support-myfreeapps:
     not_on_mobile: Not built yet.
   /verify-email:
-    not_on_mobile: Not built yet.
+    not_on_mobile: Operator-only; the public app has no sign-in.
   /wow-forever:
     not_on_mobile: Not built yet.
   /wow-forever/ask:
@@ -74,7 +74,7 @@ routes:
   /wow-forever/gold:
     not_on_mobile: Not built yet.
   /wow-forever/guide:
-    not_on_mobile: Not built yet.
+    not_on_mobile: A redirect on the website, not a page.
   /wow-forever/hunter-pets:
     not_on_mobile: Not built yet.
   /wow-forever/items:
@@ -110,7 +110,7 @@ routes:
   /wow-forever/recipes:
     not_on_mobile: Not built yet.
   /wow-forever/recipes/farm:
-    not_on_mobile: Not built yet.
+    not_on_mobile: Not built yet; opened from a recipe.
   /wow-forever/server-status:
     not_on_mobile: Not built yet.
   /wow-forever/spellbook:
@@ -128,14 +128,14 @@ routes:
   /wow-forever/trainers/:subject:
     not_on_mobile: Not built yet.
   /wow-forever/triage:
-    not_on_mobile: Not built yet.
+    not_on_mobile: Operator-only; the public app has no sign-in.
   /wow-forever/warlock-macros:
-    not_on_mobile: Not built yet.
+    not_on_mobile: A redirect on the website, not a page.
   /wow-forever/writs:
     not_on_mobile: Not built yet.
   GOAL_PLANNER_PATH:
     not_on_mobile: Not built yet.
   GUILD_LEGACY_PATH:
-    not_on_mobile: Not built yet.
+    not_on_mobile: A redirect on the website, not a page.
   GUILD_PAGE_PATH:
     not_on_mobile: Not built yet.

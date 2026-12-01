@@ -2821,6 +2821,26 @@ must stay platform-neutral (no DOM, `window`, `URLSearchParams`; query strings g
 File uploads (the presigned PUT) stay in the web hooks. `sourcesApi`, `schedulerApi` and their types
 (`types/source`, `types/scheduler`) are operator-only and stay in `frontend/`.
 
+**Mobile** (from `apps/mygamingassistant/mobile/`; needs Node 22):
+```bash
+npx expo run:android   # or run:ios: a development build, once per device; not Expo Go (see the root CLAUDE.md)
+npx expo start         # serves the development build, against the live API; set EXPO_PUBLIC_API_BASE_URL / EXPO_PUBLIC_WEB_BASE_URL for a local backend
+npm run typecheck
+npm run lint
+npm test
+EXPO_DOCTOR_SKIP_DEPENDENCY_VERSION_CHECK=1 npm run doctor
+```
+The phone app is the public library with **no sign-in** (`mobile_sign_in: false` in `app.yaml`), like the
+production website (`SERVE_ONLY=true`): no `/auth/mobile` routes, no `app/sign-in.tsx`, no session, and
+`test_app_conformance.py` fails if any of them comes back. It still reports crashes to `POST /errors`. The operator's
+pages (`/login`, `/sources`, `/review`, `/settings`, `/security`, the lineup and zone editors, the CS2 setup pages)
+stay on the website, and `/live/cs2` on the desktop app: `mobile/screen-map.yaml` says so for each.
+Tabs follow the website's public nav (`frontend/src/constants/nav.ts` `PUBLIC_NAV_PATHS`): Games, Packages and More.
+Games and Packages open their website page until the app has the screen. More lists every WoW Forever page grouped as
+the registry groups it (`mobile/src/constants/moreMenu.ts`; `moreMenu.test.ts` reads
+`frontend/src/games/registry.ts` and fails when they drift, so a new WoW page needs its row there and an entry in
+`screen-map.yaml`), then Support MyFreeApps and the app version. Each opens the website.
+
 ## Architecture Rules
 
 **No register route.** `fastapi_users.get_register_router()` is never mounted.

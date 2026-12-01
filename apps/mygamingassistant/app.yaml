@@ -115,3 +115,4 @@ post_deploy_verifications:
         esac
       fi
 mobile: true
+mobile_sign_in: false

@@ -8,7 +8,7 @@ jest.mock("react-native-safe-area-context", () => jest.requireActual("react-nati
 jest.mock("react-native/Libraries/Utilities/useColorScheme", () => ({ __esModule: true, default: jest.fn() }));
 jest.mock("expo-router", () => ({ Stack: jest.fn(() => null) }));
 
-describe("the signed-in layout header", () => {
+describe("the app layout header", () => {
   it.each([
     ["dark", darkColors],
     ["light", lightColors],

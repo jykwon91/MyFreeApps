@@ -2,6 +2,9 @@ import { TOAST_CLEARANCE, ToastProvider, useStackScreenOptions } from "@platform
 import { Stack } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+// A cold deep link to a screen above the tabs still has the tabs underneath.
+export const unstable_settings = { anchor: "(tabs)" };
+
 export default function AppLayout() {
   const stackOptions = useStackScreenOptions();
   const insets = useSafeAreaInsets();

@@ -15,7 +15,7 @@ function Sender() {
   );
 }
 
-describe("the signed-in layout", () => {
+describe("the app layout", () => {
   it("lets every screen in it show a toast", async () => {
     await renderRouter({ "(app)/_layout": AppLayout, "(app)/index": Sender }, { initialUrl: "/" });
     await fireEvent.press(screen.getByText("Send"));

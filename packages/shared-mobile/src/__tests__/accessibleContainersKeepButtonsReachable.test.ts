@@ -3,7 +3,7 @@ import { readFileSync, readdirSync } from "fs";
 import { join } from "path";
 
 const REPO_ROOT = join(__dirname, "../../../..");
-const SOURCE_ROOTS = ["apps/mybookkeeper/mobile/src", "apps/myjobhunter/mobile/src", "apps/mylanguagetutor/mobile/src", "apps/myrecipes/mobile/src", "packages/shared-mobile/src"].map((root) => join(REPO_ROOT, root));
+const SOURCE_ROOTS = ["apps/mybookkeeper/mobile/src", "apps/mygamingassistant/mobile/src", "apps/myjobhunter/mobile/src", "apps/mylanguagetutor/mobile/src", "apps/myrecipes/mobile/src", "packages/shared-mobile/src"].map((root) => join(REPO_ROOT, root));
 
 /** What a screen reader user has to be able to reach on its own: a button, or a photo that turns into a retry button. */
 const ACTION = /<(?:Pressable|LoadingButton|Button|TouchableOpacity|TouchableHighlight)(?=[\s/>])|<Thumbnail(?=[\s/>])[^>]*\bonRetry\b/;
