@@ -12,6 +12,16 @@ export function spendingCategoryFor(scope: TransactionScope, spendingCategoryId:
   return showsSpendingCategory(scope) ? spendingCategoryId || null : null;
 }
 
+/** Personal spending is never filed under a property, so the picker is only offered on rental and business rows. */
+export function showsProperty(scope: TransactionScope): boolean {
+  return scope !== PERSONAL_TRANSACTION_SCOPE;
+}
+
+/** The property a scope keeps: the one picked on a rental or business transaction, none on a personal one. */
+export function propertyFor(scope: TransactionScope, propertyId: string | null): string | null {
+  return showsProperty(scope) ? propertyId || null : null;
+}
+
 /** Personal spending is never filed under a property, so only rental and business rows need one to be approved. */
 export function needsPropertyToApprove(scope: TransactionScope): boolean {
   return scope !== PERSONAL_TRANSACTION_SCOPE;

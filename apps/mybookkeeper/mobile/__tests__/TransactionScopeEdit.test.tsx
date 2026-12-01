@@ -45,7 +45,7 @@ async function renderScreen() {
 
 const groceries = aCategory({ id: "c1", name: "Groceries" });
 const dining = aCategory({ id: "c2", name: "Dining out" });
-const personalRow = { transaction_scope: "personal", spending_category_id: "c1", tax_relevant: false } as const;
+const personalRow = { transaction_scope: "personal", spending_category_id: "c1", tax_relevant: false, property_id: null } as const;
 
 describe("editing a transaction's scope", () => {
   it("offers the three scopes, and sends only the scope that changed", async () => {
@@ -82,7 +82,7 @@ describe("editing a transaction's scope", () => {
     await fireEvent.press(await screen.findByRole("radio", { name: "Dining out" }));
     await fireEvent.press(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(mockBack).toHaveBeenCalled());
-    expect(lastPatch(server)).toEqual({ transaction_scope: "personal", spending_category_id: "c2" });
+    expect(lastPatch(server)).toEqual({ transaction_scope: "personal", spending_category_id: "c2", property_id: null });
   });
 
   it("shows a personal row's category and changes it alone", async () => {
@@ -148,5 +148,39 @@ describe("editing a transaction's scope", () => {
     startTransactionServer([aTransaction(personalRow)]);
     await renderScreen();
     expect(await screen.findByLabelText("Personal category, An archived category")).toBeTruthy();
+  });
+
+  it("offers the property on a rental row and asks for none on a personal row", async () => {
+    startTransactionServer([aTransaction()]);
+    await renderScreen();
+    expect(await screen.findByLabelText("Property, Oak Street")).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText("Scope, Rental"));
+    await fireEvent.press(await screen.findByRole("radio", { name: "Personal" }));
+    expect(screen.queryByLabelText(/^Property,/)).toBeNull();
+    await fireEvent.press(screen.getByLabelText("Scope, Personal"));
+    await fireEvent.press(await screen.findByRole("radio", { name: "Business" }));
+    expect(await screen.findByLabelText("Property, Oak Street")).toBeTruthy();
+  });
+
+  it("takes the property off a row that moves to personal, so the server is never asked to keep one", async () => {
+    const server = startTransactionServer([aTransaction()]);
+    await renderScreen();
+    await fireEvent.press(await screen.findByLabelText("Scope, Rental"));
+    await fireEvent.press(await screen.findByRole("radio", { name: "Personal" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(mockBack).toHaveBeenCalled());
+    expect(lastPatch(server)).toEqual({ transaction_scope: "personal", property_id: null });
+  });
+
+  it("sends nothing for the property when a row goes personal and back", async () => {
+    const server = startTransactionServer([aTransaction()]);
+    await renderScreen();
+    await fireEvent.press(await screen.findByLabelText("Scope, Rental"));
+    await fireEvent.press(await screen.findByRole("radio", { name: "Personal" }));
+    await fireEvent.press(await screen.findByLabelText("Scope, Personal"));
+    await fireEvent.press(await screen.findByRole("radio", { name: "Rental" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(mockBack).toHaveBeenCalled());
+    expect(server.requests.some((request) => request.method === "patch")).toBe(false);
   });
 });

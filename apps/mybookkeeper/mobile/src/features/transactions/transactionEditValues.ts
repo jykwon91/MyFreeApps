@@ -2,7 +2,7 @@ import { MAX_TAX_RETURN_YEAR, MIN_TAX_RETURN_YEAR } from "@mybookkeeper/api-clie
 import type { Property } from "@mybookkeeper/api-client/types/property/property";
 import type { Transaction } from "@mybookkeeper/api-client/types/transaction/transaction";
 import type { TransactionType } from "@mybookkeeper/api-client/types/transaction/TransactionType";
-import { spendingCategoryFor } from "@mybookkeeper/api-client/utils/transactionScopeRules";
+import { propertyFor, spendingCategoryFor } from "@mybookkeeper/api-client/utils/transactionScopeRules";
 import { categoriesForType } from "@mybookkeeper/api-client/utils/categoriesForType";
 import { isAllowedTaxYear } from "@mybookkeeper/api-client/utils/transactionTaxYear";
 import { moneyInputError } from "@mybookkeeper/api-client/utils/moneyInputError";
@@ -76,7 +76,9 @@ export function changedFields(values: TransactionEditValues, original: Transacti
   if (!isSameAmount(values.amount, original, decimalSeparator)) changes.amount = normalizeMoneyText(values.amount, decimalSeparator) ?? "";
   if (values.type !== original.transaction_type) changes.transaction_type = values.type;
   if (values.category !== original.category) changes.category = values.category;
-  if (values.propertyId !== original.property_id) changes.property_id = values.propertyId;
+  // A personal row has no property, so one picked before the scope changed is never sent.
+  const propertyId = propertyFor(values.scope, values.propertyId);
+  if (propertyId !== original.property_id) changes.property_id = propertyId;
   // Empty goes as null, the way the website sends a cleared choice.
   if (values.channel !== (original.channel ?? "")) changes.channel = values.channel || null;
   if (values.paymentMethod !== (original.payment_method ?? "")) changes.payment_method = values.paymentMethod || null;

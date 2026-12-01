@@ -34,6 +34,7 @@ from app.services.transactions.attribution_helpers import (
 from app.services.transactions import personal_transfer_service
 from app.services.transactions.attribution_matcher import find_best_match, resolve_alias
 from app.services.transactions.personal_transfer_status import is_personal_transfer
+from app.services.transactions.property_split_service import keep_split_consistent
 from app.services.transactions.rent_payment_rules import file_as_rent
 
 logger = logging.getLogger(__name__)
@@ -159,6 +160,7 @@ async def _attribute_payment(
             txn.status = "approved"
             if property_id and txn.property_id is None:
                 txn.property_id = property_id
+                keep_split_consistent(txn)
             logger.info(
                 "Auto-attributed transaction %s to applicant %s via learned "
                 "payer alias", txn.id, applicant.id,
@@ -202,6 +204,7 @@ async def _attribute_payment(
         txn.status = "approved"
         if property_id and txn.property_id is None:
             txn.property_id = property_id
+            keep_split_consistent(txn)
         logger.info(
             "Auto-attributed transaction %s to applicant %s (exact match)",
             txn.id, best.id,
@@ -315,6 +318,7 @@ async def confirm_review(
                 )
                 if resolved_property_id:
                     txn.property_id = resolved_property_id
+                    keep_split_consistent(txn)
 
             await attribution_repo.resolve(db, row, "confirmed")
             await receipt_service.create_pending_receipt_in_session(
@@ -353,6 +357,7 @@ async def confirm_review(
             # Rent, even off a personal account: rental scope, on the rents line.
             file_as_rent(txn)
             txn.property_id = prop.id
+            keep_split_consistent(txn)
             # An Airbnb payout has no tenant — re-attributing to a property
             # must not leave a stale applicant link on the transaction.
             txn.applicant_id = None
@@ -423,6 +428,7 @@ async def attribute_manually(
             property_id = await _get_property_id_for_applicant(db, applicant, organization_id)
             if property_id:
                 txn.property_id = property_id
+                keep_split_consistent(txn)
 
         review_row = await attribution_repo.get_by_transaction_id(
             db, transaction_id, organization_id

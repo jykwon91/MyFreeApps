@@ -2,7 +2,7 @@ import { useGetPropertiesQuery } from "@mybookkeeper/api-client/store/properties
 import { DEFAULT_CATEGORY_FOR_TYPE } from "@mybookkeeper/api-client/constants/transactionTypes";
 import { useCreateTransactionMutation } from "@mybookkeeper/api-client/store/transactionsApi";
 import type { TransactionType } from "@mybookkeeper/api-client/types/transaction/TransactionType";
-import { showsTaxRelevant } from "@mybookkeeper/api-client/utils/transactionScopeRules";
+import { showsProperty, showsTaxRelevant } from "@mybookkeeper/api-client/utils/transactionScopeRules";
 import { deviceDecimalSeparator, FIELD_PRESETS, FormField, goBackOr, KeyboardAwareScroll, LoadingButton, OptionSheet, PickerField, SegmentedControl, SwitchRow, useConfirmLeave, useFieldChain, useTheme, useToast } from "@platform/mobile";
 import { useEffect, useState } from "react";
 import { Alert, View } from "react-native";
@@ -147,7 +147,9 @@ export default function NewTransactionForm() {
           <FormField {...fields.target("description")} label="Description" multiline onChangeText={(description) => update({ description })} placeholder="Optional details" value={values.description} />
           <TransactionScopeFields onOpenSheet={setOpenSheet} scope={values.scope} spendingCategoryLabel={scopeSheets.spendingCategoryLabel} />
           <PickerField label="Category" onPress={() => setOpenSheet("category")} valueLabel={categoryLabel(values.category)} />
-          <PickerField label="Property" onPress={() => setOpenSheet("property")} valueLabel={propertyLabel(values.propertyId, properties)} />
+          {showsProperty(values.scope) ? (
+            <PickerField label="Property" onPress={() => setOpenSheet("property")} valueLabel={propertyLabel(values.propertyId, properties)} />
+          ) : null}
           <PickerField label={LABELS.channel} onPress={() => setOpenSheet("channel")} valueLabel={choiceLabel(CHANNEL_OPTIONS, values.channel)} />
           <PickerField label={LABELS.paymentMethod} onPress={() => setOpenSheet("paymentMethod")} valueLabel={choiceLabel(PAYMENT_METHOD_CHOICES, values.paymentMethod)} />
           {showsTaxRelevant(values.type, values.scope) ? (

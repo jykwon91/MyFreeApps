@@ -5,7 +5,7 @@ import { formatTag } from "@/shared/utils/tag";
 import { PAYMENT_METHODS, CHANNELS } from "@/shared/lib/constants";
 import { DEFAULT_CATEGORY_FOR_TYPE, TRANSACTION_TYPES, TRANSACTION_TYPE_LABELS } from "@mybookkeeper/api-client/constants/transactionTypes";
 import { categoriesForType } from "@mybookkeeper/api-client/utils/categoriesForType";
-import { showsSpendingCategory, showsTaxRelevant, spendingCategoryFor, taxRelevantFor } from "@mybookkeeper/api-client/utils/transactionScopeRules";
+import { propertyFor, showsProperty, showsSpendingCategory, showsTaxRelevant, spendingCategoryFor, taxRelevantFor } from "@mybookkeeper/api-client/utils/transactionScopeRules";
 import type { TransactionType } from "@mybookkeeper/api-client/types/transaction/TransactionType";
 import type { Property } from "@mybookkeeper/api-client/types/property/property";
 import type { Transaction } from "@mybookkeeper/api-client/types/transaction/transaction";
@@ -83,7 +83,7 @@ export default function ManualEntryForm({ properties, onClose, onSuccess, onErro
         amount: data.amount,
         transaction_type: data.transaction_type,
         category: data.category,
-        property_id: data.property_id || null,
+        property_id: propertyFor(data.transaction_scope, data.property_id),
         tax_relevant: taxRelevantFor(data.transaction_type, data.transaction_scope, data.tax_relevant),
         account_id: data.account_id || null,
         transfer_to_account_id: isTransfer ? data.transfer_to_account_id || null : null,
@@ -209,18 +209,20 @@ export default function ManualEntryForm({ properties, onClose, onSuccess, onErro
           )}
         </FormField>
 
-        <FormField label="Property">
-          {(field) => (
-            <Select {...register("property_id")} className="w-full"
-              {...field}
-            >
-              <option value="">No property</option>
-              {properties.map((p) => (
-                <option key={p.id} value={p.id}>{p.name}</option>
-              ))}
-            </Select>
-          )}
-        </FormField>
+        {showsProperty(transactionScope) ? (
+          <FormField label="Property">
+            {(field) => (
+              <Select {...register("property_id")} className="w-full"
+                {...field}
+              >
+                <option value="">No property</option>
+                {properties.map((p) => (
+                  <option key={p.id} value={p.id}>{p.name}</option>
+                ))}
+              </Select>
+            )}
+          </FormField>
+        ) : null}
 
         <FormField label="Channel">
           {(field) => (
