@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Iterator
 from contextlib import contextmanager
 from unittest.mock import patch
 
 import sentry_sdk
 from sentry_sdk.envelope import Envelope
+from sentry_sdk.integrations.logging import LoggingIntegration
 from sentry_sdk.transport import Transport
 from sentry_sdk.types import Event
 
@@ -32,9 +34,10 @@ class CapturingTransport(Transport):
 def captured_sentry() -> Iterator[CapturingTransport]:
     """``init_sentry``'s configuration with an in-memory transport, in a fresh scope.
 
-    Two options are added to what ``init_sentry`` passes. ``enable_logs`` opens
-    the Sentry Logs channel, which production keeps closed for now, so its hook
-    is exercised too. ``default_integrations=False`` stops the SDK patching
+    Two options differ from what ``init_sentry`` passes. Its logging
+    integration also sends INFO+ as Sentry logs, a channel production keeps
+    closed for now, so that hook is exercised too; events and breadcrumbs
+    keep production's levels. ``default_integrations=False`` stops the SDK patching
     libraries for the rest of the test session; none of those integrations
     reach a database error's text. Call ``sentry_sdk.flush()`` before reading
     the envelopes: logs are sent in batches.
@@ -42,11 +45,15 @@ def captured_sentry() -> Iterator[CapturingTransport]:
     real_init = sentry_sdk.init
 
     def init_capturing(**options: object) -> object:
+        logging_with_sentry_logs = LoggingIntegration(
+            level=logging.INFO,
+            event_level=logging.WARNING,
+            breadcrumb_level=logging.INFO,
+        )
         return real_init(
-            **options,
+            **{**options, "integrations": [logging_with_sentry_logs]},
             transport=CapturingTransport,
             default_integrations=False,
-            enable_logs=True,
         )
 
     with patch.object(sentry_sdk, "init", init_capturing):

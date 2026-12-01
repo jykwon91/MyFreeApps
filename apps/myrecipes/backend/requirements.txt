@@ -69,7 +69,6 @@ fastapi==0.165.0
     #   fastapi-users
     #   myrecipes-backend
     #   platform-shared
-    #   sentry-sdk
 fastapi-users==15.0.5
     # via
     #   fastapi-users-db-sqlalchemy
@@ -181,7 +180,7 @@ qrcode==8.2
     # via
     #   myrecipes-backend
     #   platform-shared
-sentry-sdk==2.70.0
+sentry-sdk==3.0.2
     # via
     #   myrecipes-backend
     #   platform-shared
