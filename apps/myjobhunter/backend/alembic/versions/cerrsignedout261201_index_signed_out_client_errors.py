@@ -9,8 +9,9 @@ reports to make room (platform_shared's ``client_error_report_service``):
 ``WHERE user_id IS NULL ORDER BY created_at LIMIT n``. With only the full
 ``created_at`` index, that walks past every signed-in report older than the
 oldest signed-out one, so its cost grew with the signed-in rows. This partial
-index holds only the signed-out reports, oldest first. (Counting them needs
-nothing new: the ``user_id`` index holds the NULLs.)
+index holds only the signed-out reports, oldest first. It also serves the
+signed-out hourly count (``user_id IS NULL AND created_at >= since``); the
+count against the ceiling reads the ``user_id`` index, which holds NULLs.
 
 A plain CREATE INDEX, not CONCURRENTLY: alembic runs each upgrade in a
 transaction, where CONCURRENTLY can't run, and no migration here uses it.

@@ -37,8 +37,9 @@ async def count_created_since(
 ) -> int:
     """Reports created at or after ``since``, signed in or not, counted up to ``limit``.
 
-    Reads ``ix_client_error_reports_created_at``; the limit bounds the scan to
-    what the caller compares against.
+    Signed out, it reads ``ix_client_error_reports_signed_out_created_at``;
+    signed in, ``ix_client_error_reports_created_at``. The limit bounds the scan
+    to what the caller compares against.
     """
     signed = report_model.user_id.is_not(None) if signed_in else report_model.user_id.is_(None)
     rows = select(literal(1)).where(report_model.created_at >= since, signed).limit(limit).subquery()
@@ -46,7 +47,11 @@ async def count_created_since(
 
 
 async def count_signed_out_up_to(db: AsyncSession, report_model: type[ClientErrorReportMixin], limit: int) -> int:
-    """Reports sent signed out, counted up to ``limit``. Can read ``ix_client_error_reports_user_id``, which holds NULLs too."""
+    """Reports sent signed out, counted up to ``limit``.
+
+    Served by ``ix_client_error_reports_user_id``, which holds NULLs too (Postgres
+    prefers it here), or by ``ix_client_error_reports_signed_out_created_at``.
+    """
     rows = select(literal(1)).where(report_model.user_id.is_(None)).limit(limit).subquery()
     return int(await db.scalar(select(func.count()).select_from(rows)) or 0)
 

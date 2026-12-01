@@ -38,7 +38,8 @@ from platform_shared.infra import render as _render
 from platform_shared.infra import screen_map as _screen_map
 
 from tests.audit_config_source import audit_config_names
-from tests.client_errors_stack import PostgresReport
+from tests.client_error_migrations import app_report_table, migrated_indexes
+from tests.migrated_index import MigratedIndex
 from tests.raw_ip_limiter_keys import raw_ip_limiters_under
 from tests.two_tier_limiter_checks import checked_two_tier_limiters
 
@@ -1930,18 +1931,23 @@ class TestClientErrorReportingIsShared:
         assert max(len(platform) for platform in c.CLIENT_ERROR_PLATFORMS) <= c.CLIENT_ERROR_PLATFORM_COLUMN_LENGTH
 
     @pytest.mark.parametrize("backend", _ERROR_BACKENDS, ids="/".join)
-    def test_every_index_the_shared_model_declares_is_migrated(self, backend: tuple[str, ...]) -> None:
-        """An index added to ``ClientErrorReportMixin`` needs a migration in every app, with the same partial predicate."""
-        migrations = "\n".join(
-            text
-            for path in _REPO_ROOT.joinpath(*backend, "alembic", "versions").glob("*.py")
-            if "client_error_reports" in (text := path.read_text(encoding="utf-8"))
-        )
-        for index in PostgresReport.__table__.indexes:
-            assert f'"{index.name}"' in migrations, index.name
+    def test_the_migrations_leave_exactly_the_models_indexes(self, backend: tuple[str, ...]) -> None:
+        """Replaying the migrations' upgrades leaves the indexes the app's own model declares, no more and no fewer.
+
+        Each with the model's columns, partial predicate and uniqueness, so an index added to
+        ``ClientErrorReportMixin`` can't ship without a migration in every app.
+        """
+        model = app_report_table(_REPO_ROOT.joinpath(*backend))
+        migrated = migrated_indexes(_REPO_ROOT.joinpath(*backend, "alembic", "versions"), model.name)
+
+        assert set(migrated) == {index.name for index in model.indexes}
+        for index in model.indexes:
             where = index.dialect_options["postgresql"]["where"]
-            if where is not None:
-                assert f'postgresql_where=sa.text("{where}")' in migrations, index.name
+            assert migrated[index.name] == MigratedIndex(
+                columns=tuple(column.name for column in index.columns),
+                postgresql_where=None if where is None else str(where),
+                unique=bool(index.unique),
+            ), index.name
 
     @pytest.mark.parametrize("app", _APPS)
     def test_the_edge_caps_error_report_bodies(self, app: str) -> None:

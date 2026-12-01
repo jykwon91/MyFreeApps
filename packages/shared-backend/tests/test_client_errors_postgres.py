@@ -13,7 +13,7 @@ from typing import Any
 
 import pytest
 import pytest_asyncio
-from sqlalchemy import text
+from sqlalchemy import event, text
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from platform_shared.api.client_errors_router import CLIENT_ERRORS_PATH
@@ -223,3 +223,32 @@ async def test_the_signed_out_index_holds_only_signed_out_reports_by_age(stack: 
         )
     assert definition is not None
     assert "(created_at) WHERE (user_id IS NULL)" in definition
+
+
+@pytest.mark.anyio
+async def test_making_room_reads_the_signed_out_index(stack: ClientErrorsStack) -> None:
+    """The eviction's plan walks only signed-out reports, not every older signed-in one in the created_at index."""
+    now = datetime.now(timezone.utc)
+    user_id = await stack.add_user()
+    await stack.add_reports([now - timedelta(minutes=minute) for minute in range(3000)], user_id=user_id)
+    await stack.add_reports([now - timedelta(minutes=minute, seconds=30) for minute in range(0, 3000, 3)])
+    evictions: list[tuple[str, Any]] = []
+
+    def capture(_conn: Any, _cursor: Any, statement: str, parameters: Any, _context: Any, _many: bool) -> None:
+        if statement.startswith("WITH batch AS MATERIALIZED"):
+            evictions.append((statement, parameters))
+
+    event.listen(stack.engine.sync_engine, "before_cursor_execute", capture)
+    try:
+        async with stack.sessions() as session:
+            await client_error_report_repo.delete_oldest_signed_out(session, PostgresReport, 1)
+            await session.rollback()
+    finally:
+        event.remove(stack.engine.sync_engine, "before_cursor_execute", capture)
+    [(statement, parameters)] = evictions
+
+    async with stack.engine.connect() as conn:
+        await conn.execute(text("ANALYZE client_error_reports"))
+        plan = "\n".join(row[0] for row in await conn.exec_driver_sql(f"EXPLAIN {statement}", parameters))
+
+    assert "ix_client_error_reports_signed_out_created_at" in plan, plan

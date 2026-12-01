@@ -9,6 +9,7 @@ from typing import Any
 
 import pytest
 import pytest_asyncio
+from sqlalchemy import text
 
 from platform_shared.api.client_errors_router import CLIENT_ERRORS_PATH
 from platform_shared.core.api_worker_constants import API_UVICORN_WORKERS
@@ -538,6 +539,23 @@ async def test_the_startup_prune_deletes_batch_by_batch_up_to_its_bound(stack: C
     await build_client_error_prune_hook(unit_of_work_factory=stack.unit_of_work, report_model=stack.model)()
     [kept] = await stack.reports()
     assert kept.created_at.replace(tzinfo=timezone.utc) == now
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(
+    ("index", "where"),
+    [
+        ("ix_client_error_reports_signed_out_created_at", "user_id IS NULL"),
+        ("ix_client_error_reports_error_code_created_at", "error_code IS NOT NULL"),
+    ],
+)
+async def test_the_partial_indexes_are_partial_on_sqlite_too(stack: ClientErrorsStack, index: str, where: str) -> None:
+    async with stack.engine.connect() as conn:
+        definition = await conn.scalar(
+            text("SELECT sql FROM sqlite_master WHERE type = 'index' AND name = :name"), {"name": index},
+        )
+    assert definition is not None
+    assert definition.endswith(f"WHERE {where}")
 
 
 @pytest_asyncio.fixture()
