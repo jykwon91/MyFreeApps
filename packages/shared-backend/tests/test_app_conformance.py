@@ -25,6 +25,7 @@ from pathlib import Path
 import pytest
 import yaml
 from platform_shared.core import client_error_constants as _client_errors
+from platform_shared.core.api_worker_constants import API_UVICORN_WORKERS
 from platform_shared.core.json_body_constants import JSON_BODY_MAX_BYTES
 from platform_shared.core.sql_in_list import sql_in_list
 from platform_shared.core.tracked_task_constants import (
@@ -3412,3 +3413,34 @@ class TestRateLimitsKeyOnClientNetwork:
         checked = checked_two_tier_limiters(_read(*backend, "tests", "test_rate_limit_client_network.py"))
         missing = sorted(_TWO_TIER_LIMITERS[app] - checked)
         assert not missing, f"{app}'s tests/test_rate_limit_client_network.py must check {missing}"
+
+
+# The value of uvicorn's ``--workers`` in an exec-form CMD: ``"--workers", "2"``.
+_UVICORN_WORKERS_FLAG = re.compile(r'"--workers",\s*"(\d+)"')
+
+
+class TestApiWorkerCount:
+    """Every API runs ``API_UVICORN_WORKERS`` uvicorn workers.
+
+    In-process rate limits are per worker, so their budgets are sized against
+    this count (e.g. the signed-out ``POST /errors`` /48 budget must stay under
+    the app-wide signed-out cap across every worker). More workers would
+    multiply each of them past what it was sized for.
+    """
+
+    @pytest.mark.parametrize(
+        "dockerfile",
+        [
+            *(("apps", app, "docker", "backend.Dockerfile") for app in _ALL_APPS),
+            ("infra", "templates", "scaffold", "docker", "backend.Dockerfile"),
+        ],
+        ids=[*_ALL_APPS, "scaffold"],
+    )
+    def test_uvicorn_runs_the_worker_count_limits_are_sized_for(self, dockerfile: tuple[str, ...]) -> None:
+        source = _read(*dockerfile)
+        assert '"uvicorn"' in source, f"{'/'.join(dockerfile)} no longer runs uvicorn in exec form"
+        assert _UVICORN_WORKERS_FLAG.findall(source) == [str(API_UVICORN_WORKERS)], (
+            f"{'/'.join(dockerfile)} must run uvicorn with exactly \"--workers\", \"{API_UVICORN_WORKERS}\" "
+            "(platform_shared.core.api_worker_constants.API_UVICORN_WORKERS). Per-worker rate-limit "
+            "budgets are sized for that count; change the constant and re-check them together."
+        )

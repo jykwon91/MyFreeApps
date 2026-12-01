@@ -11,6 +11,7 @@ import pytest
 import pytest_asyncio
 
 from platform_shared.api.client_errors_router import CLIENT_ERRORS_PATH
+from platform_shared.core.api_worker_constants import API_UVICORN_WORKERS
 from platform_shared.core.client_error_constants import (
     CLIENT_ERROR_ANONYMOUS_MAX_PER_HOUR,
     CLIENT_ERROR_ANONYMOUS_WIDE_MAX_PER_HOUR,
@@ -243,8 +244,9 @@ def test_the_signed_out_limit_also_caps_the_ipv6_48() -> None:
 
 
 def test_one_48_cannot_fill_the_signed_out_cap_alone() -> None:
+    """Buckets are per uvicorn worker, so a /48 can send the wide budget once per worker."""
     assert ClientErrorLimits().anonymous.wide_max_attempts == CLIENT_ERROR_ANONYMOUS_WIDE_MAX_PER_HOUR
-    assert CLIENT_ERROR_ANONYMOUS_WIDE_MAX_PER_HOUR < CLIENT_ERROR_SIGNED_OUT_MAX_PER_HOUR
+    assert API_UVICORN_WORKERS * CLIENT_ERROR_ANONYMOUS_WIDE_MAX_PER_HOUR < CLIENT_ERROR_SIGNED_OUT_MAX_PER_HOUR
 
 
 @pytest.mark.anyio
