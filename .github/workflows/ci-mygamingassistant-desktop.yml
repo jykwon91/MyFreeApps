@@ -84,7 +84,7 @@ jobs:
           sudo apt-get install -y ${{ matrix.platform.apt-deps }}
 
       - name: Set up Node
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '22'
           cache: 'npm'
@@ -99,7 +99,7 @@ jobs:
         uses: dtolnay/rust-toolchain@29eef336d9b2848a0b548edc03f92a220660cdb8 # stable as of 2026-05-13
 
       - name: Cache Rust build artifacts
-        uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           # Cache key is partitioned by platform so a Windows build doesn't
           # pollute the Linux cache and vice-versa.
@@ -138,7 +138,7 @@ jobs:
 
       - name: Upload Linux bundles
         if: matrix.platform.runner == 'ubuntu-22.04'
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: mygamingassistant-${{ matrix.platform.name }}-${{ github.sha }}
           # Linux outputs both .deb and .AppImage by default; .rpm if rpmbuild
@@ -153,7 +153,7 @@ jobs:
 
       - name: Upload macOS bundles
         if: matrix.platform.runner == 'macos-latest'
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: mygamingassistant-${{ matrix.platform.name }}-${{ github.sha }}
           path: |
@@ -164,7 +164,7 @@ jobs:
 
       - name: Upload Windows bundles
         if: matrix.platform.runner == 'windows-latest'
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: mygamingassistant-${{ matrix.platform.name }}-${{ github.sha }}
           path: |
@@ -208,7 +208,7 @@ jobs:
         # Tauri's `generate_context!()` macro validates that the configured
         # `frontendDist` directory exists at compile time. We need to build
         # the SPA before running clippy (which expands the macro).
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '22'
           cache: 'npm'
@@ -223,7 +223,7 @@ jobs:
         run: npm run build --workspace=apps/mygamingassistant/frontend
 
       - name: Cache Rust build artifacts
-        uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: apps/mygamingassistant/desktop/src-tauri -> target
           key: linux-x64-checks
