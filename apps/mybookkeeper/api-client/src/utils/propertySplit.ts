@@ -10,6 +10,7 @@ import { MIN_SPLIT_PROPERTIES, NOT_SPLITTABLE_STATUSES } from "../constants/prop
 import { formatCurrency } from "@platform/core/utils/currency";
 import type { DecimalSeparator } from "@platform/core/types/text/decimal-separator";
 import type { PropertySplitDraftCheck } from "../types/transaction/PropertySplitDraftCheck";
+import type { PropertySplitStatusKind } from "../types/transaction/PropertySplitStatusKind";
 import type { PropertySplitDraftRow } from "../types/transaction/PropertySplitDraftRow";
 import type { TransactionPropertyShare } from "../types/transaction/TransactionPropertyShare";
 import type { Transaction } from "../types/transaction/transaction";
@@ -93,6 +94,15 @@ export function splitDetail(splits: readonly TransactionPropertySplit[], propert
       return `${name ?? PROPERTY_SPLIT_LABELS.unassignedShare} ${formatCurrency(split.amount)}`;
     })
     .join(", ");
+}
+
+/** Which message draftStatus gives. It changes only when the situation does, not with each keystroke's amount. */
+export function draftStatusKind(check: PropertySplitDraftCheck): PropertySplitStatusKind {
+  if (check.includedCount < MIN_SPLIT_PROPERTIES) return "pickProperties";
+  if (check.badShareMessage) return "badShare";
+  if (check.remainingCents > 0) return "leftToAssign";
+  if (check.remainingCents < 0) return "overAssigned";
+  return "assigned";
 }
 
 /** What the editor says under the shares: what's missing, or that they add up. */

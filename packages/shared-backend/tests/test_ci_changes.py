@@ -76,6 +76,16 @@ class TestPhoneOnlyChanges:
         assert _flags("apps/myjobhunter/mobile/src/App.tsx")["mobile_myjobhunter"] == "true"
         assert _flags("apps/myjobhunter/mobile/src/App.tsx")["mobile_myrecipes"] == "false"
 
+    def test_phone_source_change_runs_the_shared_scans_that_read_it(self) -> None:
+        assert _flags("apps/mybookkeeper/mobile/src/features/x/Row.tsx")["mobile_foundation"] == "true"
+        assert _flags("apps/mybookkeeper/mobile/__tests__/Row.test.tsx")["mobile_foundation"] == "false"
+
+    def test_main_pushes_run_the_foundation_checks_on_the_same_paths_prs_do(self) -> None:
+        workflow = yaml.safe_load((_WORKFLOWS / "ci-mobile.yml").read_text())
+        # PyYAML reads the bare key `on` as True.
+        push_paths = workflow[True]["push"]["paths"]
+        assert sorted(push_paths) == sorted(_ci.PATH_RULES["mobile_foundation"])
+
 
 class TestGitHubPathSemantics:
     def test_a_later_negation_carves_a_file_out(self) -> None:

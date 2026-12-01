@@ -5,6 +5,7 @@ import {
   draftFromSplits,
   draftShares,
   draftStatus,
+  draftStatusKind,
   evenDraft,
   evenShareCents,
   splitDetail,
@@ -56,10 +57,15 @@ describe("drafts", () => {
 
     const over = checkDraft(rows("60", "50", null), 10000, ".");
     expect(draftStatus(over, "100.00")).toBe("$10.00 more than the transaction");
+    expect([draftStatusKind(short), draftStatusKind(over)]).toEqual(["leftToAssign", "overAssigned"]);
+    expect(draftStatusKind(checkDraft(rows("45", "40", null), 10000, "."))).toBe("leftToAssign");
+    expect(draftStatusKind(checkDraft(rows("50", "50", null), 10000, "."))).toBe("assigned");
 
     const one = checkDraft(rows("100", null, null), 10000, ".");
     expect(one.canSave).toBe(false);
     expect(draftStatus(one, "100.00")).toBe("Tick at least two properties.");
+    expect(draftStatusKind(one)).toBe("pickProperties");
+    expect(draftStatusKind(checkDraft(rows("abc", "50", null), 10000, "."))).toBe("badShare");
 
     expect(draftStatus(checkDraft(rows("70", "30", null), 10000, "."), "100.00")).toBe("$100.00 of $100.00 assigned");
   });

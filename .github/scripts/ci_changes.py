@@ -86,6 +86,8 @@ PATH_RULES: dict[str, list[str]] = {
     "mobile_foundation": [
         "packages/shared-core/**",
         "packages/shared-mobile/**",
+        # shared-mobile's accessibility scans read every app's phone source, so a change there must run them.
+        "apps/*/mobile/src/**",
         "infra/templates/scaffold-mobile/**",
         "packages/shared-backend/platform_shared/infra/new_app.py",
         "packages/shared-backend/platform_shared/infra/mobile_lock.py",
