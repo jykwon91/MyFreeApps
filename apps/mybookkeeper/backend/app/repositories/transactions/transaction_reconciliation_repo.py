@@ -13,6 +13,7 @@ from app.core.tags import DEDUCTIBLE_TAGS, NEUTRAL_TAGS, NON_DEDUCTIBLE_TAGS
 from app.core.vendors import normalize_vendor
 from app.models.extraction.extraction import Extraction
 from app.models.transactions.transaction import Transaction
+from app.repositories.transactions.counted_filters import rental_finance_filters
 from app.repositories.transactions.payer_alias_repo import normalize_payer_name
 from app.repositories.transactions.property_allocation import ALLOCATED_AMOUNT, ALLOCATED_PROPERTY_ID, allocated
 
@@ -301,11 +302,7 @@ async def summary_by_property(
             Transaction.category,
             func.sum(ALLOCATED_AMOUNT).label("total_amount"),
         ).select_from(Transaction))
-        .where(
-            Transaction.organization_id == organization_id,
-            Transaction.deleted_at.is_(None),
-            Transaction.status == "approved",
-        )
+        .where(*rental_finance_filters(organization_id))
         .group_by(ALLOCATED_PROPERTY_ID, Transaction.transaction_type, Transaction.category)
     )
 
@@ -375,16 +372,14 @@ async def count_by_category(
     tax_year: int,
     category: str,
 ) -> int:
-    """Count approved, non-deleted transactions for a given category and tax year."""
+    """Count counted rental-finance transactions (no personal spending) for a category and tax year."""
     stmt = (
         select(func.count())
         .select_from(Transaction)
         .where(
-            Transaction.organization_id == organization_id,
+            *rental_finance_filters(organization_id),
             Transaction.tax_year == tax_year,
             Transaction.category == category,
-            Transaction.status == "approved",
-            Transaction.deleted_at.is_(None),
         )
     )
     result = await db.execute(stmt)
@@ -397,15 +392,13 @@ async def distinct_vendors_by_category(
     tax_year: int,
     category: str,
 ) -> list[str]:
-    """Return distinct non-null vendor values for a given category and tax year."""
+    """Return distinct non-null vendors on counted rental-finance rows for a category and tax year."""
     stmt = (
         select(Transaction.vendor)
         .where(
-            Transaction.organization_id == organization_id,
+            *rental_finance_filters(organization_id),
             Transaction.tax_year == tax_year,
             Transaction.category == category,
-            Transaction.status == "approved",
-            Transaction.deleted_at.is_(None),
             Transaction.vendor.isnot(None),
         )
         .group_by(Transaction.vendor)
@@ -424,11 +417,9 @@ async def distinct_property_ids_by_category(
     stmt = (
         allocated(select(ALLOCATED_PROPERTY_ID).select_from(Transaction))
         .where(
-            Transaction.organization_id == organization_id,
+            *rental_finance_filters(organization_id),
             Transaction.tax_year == tax_year,
             Transaction.category == category,
-            Transaction.status == "approved",
-            Transaction.deleted_at.is_(None),
             ALLOCATED_PROPERTY_ID.isnot(None),
         )
         .group_by(ALLOCATED_PROPERTY_ID)

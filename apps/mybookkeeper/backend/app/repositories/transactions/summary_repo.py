@@ -11,10 +11,9 @@ from datetime import date, datetime
 from sqlalchemy import ColumnElement, select, func, and_, extract, Row
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.spending_category_enums import TRANSACTION_SCOPE_PERSONAL
 from app.models.properties.property import Property
 from app.models.transactions.transaction import Transaction
-from app.repositories.transactions.counted_filters import counted_transaction_filters
+from app.repositories.transactions.counted_filters import rental_finance_filters
 from app.repositories.transactions.property_allocation import (
     ALLOCATED_AMOUNT,
     ALLOCATED_PROPERTY_ID,
@@ -32,15 +31,9 @@ def _build_txn_filters(
     tax_relevant_only: bool = False,
     exclude_capital_improvements: bool = False,
 ) -> list[ColumnElement[bool]]:
-    filters = [
-        # Category-set sums would skip transfers anyway; leaving them out here
-        # keeps every figure built on these filters (by-tag, by-month, years
-        # with data) honest too.
-        *counted_transaction_filters(organization_id),
-        # Personal spending is never on a tax form; exclude it from every
-        # financial summary and analytics figure.
-        Transaction.transaction_scope != TRANSACTION_SCOPE_PERSONAL,
-    ]
+    # Transfers and personal spending stay out of every figure built on these
+    # filters (by-tag, by-month, years with data).
+    filters = rental_finance_filters(organization_id)
     if start_date is not None:
         filters.append(Transaction.transaction_date >= start_date)
     if end_date is not None:

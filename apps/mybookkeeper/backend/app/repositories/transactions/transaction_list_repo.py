@@ -20,6 +20,7 @@ from app.models.extraction.extraction import Extraction
 from app.models.properties.property import Property
 from app.models.transactions.transaction import Transaction
 from app.models.transactions.transaction_document import TransactionDocument
+from app.repositories.transactions.counted_filters import rental_finance_filters
 from app.repositories.transactions.property_allocation import (
     ALLOCATED_AMOUNT,
     ALLOCATED_PROPERTY_ID,
@@ -370,10 +371,8 @@ async def list_for_duplicate_scan(
             Transaction.transaction_date,
         )
         .where(
-            Transaction.organization_id == organization_id,
+            *rental_finance_filters(organization_id),
             Transaction.tax_year == tax_year,
-            Transaction.status == "approved",
-            Transaction.deleted_at.is_(None),
             Transaction.normalized_vendor.isnot(None),
         )
         .order_by(Transaction.normalized_vendor, Transaction.amount, Transaction.transaction_date)
