@@ -3,7 +3,7 @@ import { MIN_SPLIT_PROPERTIES } from "@mybookkeeper/api-client/constants/propert
 import type { PropertySplitDraftRow } from "@mybookkeeper/api-client/types/transaction/PropertySplitDraftRow";
 import { amountToCents } from "@mybookkeeper/api-client/utils/amountToCents";
 import { checkDraft, draftFromSplits, draftShares, draftStatus, evenDraft } from "@mybookkeeper/api-client/utils/propertySplit";
-import { deviceDecimalSeparator, FIELD_PRESETS, FormField, LoadingButton, SwitchRow, useTheme } from "@platform/mobile";
+import { deviceDecimalSeparator, FIELD_PRESETS, FormField, LoadingButton, SwitchRow, useAnnouncement, useTheme } from "@platform/mobile";
 import { useState } from "react";
 import { Text, View } from "react-native";
 import { PROPERTY_SPLIT_MESSAGES } from "../../constants/propertySplit";
@@ -20,6 +20,8 @@ export default function PropertySplitEditor({ amount, properties, splits, isSavi
   const check = checkDraft(rows, totalCents, decimalSeparator);
   const tooFew = check.includedCount < MIN_SPLIT_PROPERTIES;
   const isProblem = !check.canSave && !tooFew;
+  const status = draftStatus(check, amount);
+  useAnnouncement(status, "polite", { onChangeOnly: true });
 
   function updateRow(propertyId: string, change: Partial<PropertySplitDraftRow>): void {
     setRows((current) => current.map((row) => (row.property_id === propertyId ? { ...row, ...change } : row)));
@@ -56,11 +58,10 @@ export default function PropertySplitEditor({ amount, properties, splits, isSavi
         );
       })}
       <Text
-        accessibilityLiveRegion="polite"
         accessibilityRole="text"
         style={{ fontSize: fontSize.sm, color: isProblem ? colors.destructiveText : colors.mutedForeground }}
       >
-        {draftStatus(check, amount)}
+        {status}
       </Text>
       <LoadingButton disabled={isSaving || tooFew} onPress={() => setRows(evenDraft(rows, totalCents))} variant="secondary">
         {L.splitEvenly}

@@ -3,7 +3,7 @@ import api from "@platform/core/lib/api";
 import { baseApi } from "@platform/core/store/baseApi";
 import { ToastProvider } from "@platform/mobile";
 import { fireEvent, render, screen } from "@testing-library/react-native";
-import { Alert } from "react-native";
+import { AccessibilityInfo, Alert } from "react-native";
 import { Provider } from "react-redux";
 import { PICKER_LOAD_MESSAGES } from "../src/constants/pickerLoad";
 import { PROPERTY_SPLIT_MESSAGES } from "../src/constants/propertySplit";
@@ -149,6 +149,7 @@ describe("splitting a transaction across properties", () => {
 describe("a split that can't be saved", () => {
   it("says how much is left and won't save until the shares add up", async () => {
     const server = startTransactionServer([unsplit()], HOUSES);
+    const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibilityWithOptions").mockClear().mockImplementation(() => undefined);
     await renderScreen();
     await openEditor();
     await tick("Oak Street");
@@ -160,6 +161,7 @@ describe("a split that can't be saved", () => {
     expect(writesTo(server, "/property-splits")).toEqual([]);
     await fireEvent.changeText(screen.getByLabelText(L.shareAmountAria("Elm Street")), "80");
     expect(screen.getByText(L.overAssigned("$10.00"))).toBeTruthy();
+    expect(announce).toHaveBeenCalledWith(L.overAssigned("$10.00"), { queue: true });
     expect(screen.getByRole("button", { name: L.save })).toBeDisabled();
   });
 
