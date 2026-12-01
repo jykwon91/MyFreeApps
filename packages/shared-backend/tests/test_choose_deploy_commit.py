@@ -33,8 +33,13 @@ _HTTP_500 = "gh: Server Error: Sorry, this diff is temporarily unavailable due t
 _STUB_GH = """#!{python}
 import json
 import os
+import subprocess
 import sys
 
+hook = os.environ.get("STUB_HOOK")
+if hook:
+    sys.stdout.write(subprocess.run([hook], capture_output=True, text=True, check=True).stdout)
+    sys.exit(0)
 with open(os.environ["STUB_LOG"], "a", encoding="utf-8") as log:
     log.write(" ".join(sys.argv[1:]) + "\\n")
 with open(os.environ["STUB_LOG"], encoding="utf-8") as log:
@@ -86,6 +91,7 @@ class Gate:
     checkout, which only has the first two commits, as when newer ones landed while it was queued."""
 
     work: Path
+    seed: Path
     shas: dict[str, str]
     side: str
     log: Path
@@ -160,7 +166,7 @@ def gate(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Gate:
     monkeypatch.chdir(work)
     sleeps: list[float] = []
     monkeypatch.setattr(_gate.time, "sleep", sleeps.append)
-    return Gate(work=work, shas=shas, side=side, log=log, output=output, sleeps=sleeps, respond=respond)
+    return Gate(work=work, seed=seed, shas=shas, side=side, log=log, output=output, sleeps=sleeps, respond=respond)
 
 
 class TestChoosesTheNewestPassedCommitThatContainsTheTestedOne:
@@ -191,6 +197,17 @@ class TestChoosesTheNewestPassedCommitThatContainsTheTestedOne:
         assert code == 0
         assert chosen == gate.shas["c2"]
 
+    def test_a_passed_commit_on_another_branch_is_skipped_even_though_it_contains_the_tested_one(
+        self, gate: Gate, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        """A full-history checkout holds every branch, so being present (and a descendant) is not
+        being on main: the VPS fetches main, so such a commit can't be deployed."""
+        subprocess.run(["git", "fetch", "origin", "side"], check=True, capture_output=True)
+        code, chosen = gate.run("c1", [gate.side])
+        assert code == 0
+        assert chosen == gate.shas["c1"]
+        assert f"::warning::Skipping {gate.side}: not in main's history." in capsys.readouterr().out
+
     def test_a_listed_commit_missing_from_mains_history_is_skipped_with_a_warning(
         self, gate: Gate, capsys: pytest.CaptureFixture[str]
     ) -> None:
@@ -202,6 +219,25 @@ class TestChoosesTheNewestPassedCommitThatContainsTheTestedOne:
     def test_announces_the_move(self, gate: Gate, capsys: pytest.CaptureFixture[str]) -> None:
         gate.run("c2", ["c3", "c2"])
         assert f"::notice::{gate.shas['c3']} passed CI after {gate.shas['c2']}" in capsys.readouterr().out
+
+    def test_fetches_main_after_listing_so_a_commit_that_lands_meanwhile_is_found(self, gate: Gate, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        """While GitHub answers the listing, a new commit reaches main and passes CI. A fetch made
+        before the listing would not have it, and the gate would deploy the older commit."""
+        hook = tmp_path / "hook.sh"
+        hook.write_text(
+            "#!/usr/bin/env bash\nset -e\n"
+            f"git -C {gate.seed} checkout -q main\n"
+            f"git -C {gate.seed} commit -q --allow-empty -m late\n"
+            f"git -C {gate.seed} push -q origin main\n"
+            f"git -C {gate.seed} rev-parse HEAD\n",
+            encoding="utf-8",
+        )
+        hook.chmod(0o755)
+        monkeypatch.setenv("STUB_HOOK", str(hook))
+        assert gate.call("c2") == 0
+        late = _git(gate.seed, "rev-parse", "main")
+        assert late not in gate.shas.values()
+        assert gate.chosen() == late
 
     def test_lists_the_apps_ci_runs_on_main(self, gate: Gate) -> None:
         gate.run("c2", ["c2"])
@@ -295,6 +331,12 @@ class TestRetriesTransientGitHubFailures:
             ("error: RPC failed; curl 56 OpenSSL SSL_read: Connection reset by peer", True),
             ("fatal: early EOF", True),
             ("error connecting to api.github.com", True),
+            ("fatal: unable to access 'https://github.com/o/r/': Failed to connect to github.com port 443 after 21 ms", True),
+            ("fatal: unable to access 'https://github.com/o/r/': Couldn't connect to server", True),
+            ("fatal: unable to access 'https://github.com/o/r/': OpenSSL SSL_connect: Connection reset by peer", True),
+            ("fatal: unable to access 'https://github.com/o/r/': OpenSSL SSL_read: SSL_ERROR_SYSCALL, errno 54", True),
+            ("gh: Too Many Requests (HTTP 429)", True),
+            ("gh: You have exceeded a secondary rate limit. Please wait a few minutes before you try again. (HTTP 403)", True),
             ("gh: Not Found (HTTP 404)", False),
             ("gh: Forbidden (HTTP 403)", False),
             ("fatal: unable to access 'https://github.com/o/r/': The requested URL returned error: 403", False),
@@ -321,6 +363,13 @@ class TestFailsClosed:
         assert "::error::Could not fetch main's history" in capsys.readouterr().out
 
     def test_a_tested_commit_outside_mains_history_fails_the_deploy(self, gate: Gate, capsys: pytest.CaptureFixture[str]) -> None:
+        code, chosen = gate.run(gate.side, [gate.side])
+        assert code == 1
+        assert chosen == ""
+        assert f"::error::Commit {gate.side} is not in main's history" in capsys.readouterr().out
+
+    def test_a_tested_commit_on_another_branch_fails_the_deploy(self, gate: Gate, capsys: pytest.CaptureFixture[str]) -> None:
+        subprocess.run(["git", "fetch", "origin", "side"], check=True, capture_output=True)
         code, chosen = gate.run(gate.side, [gate.side])
         assert code == 1
         assert chosen == ""

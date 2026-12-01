@@ -72,11 +72,13 @@ jobs:
       # Full history for the gate below, which asks git (not GitHub's compare
       # API, which 500s under load) whether one commit contains another. It
       # also provides .github/scripts/choose_deploy_commit.py. The chosen
-      # commit is checked out by "Checkout code" after the gate.
+      # commit is checked out by "Checkout code" after the gate. blob:none
+      # skips file contents: ancestry needs only commits.
       - name: Check out history for the commit choice
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          filter: blob:none
 {% endif %}
       # Pick the ONE commit this run deploys; every later step uses
       # steps.gate.outputs.sha. Under workflow_run, github.sha is main's

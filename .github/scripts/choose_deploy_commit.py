@@ -36,8 +36,10 @@ from collections.abc import Mapping, Sequence
 # Seconds to wait before each retry, so a call is tried len(...) + 1 times in all.
 RETRY_DELAYS_SECONDS: tuple[int, ...] = (5, 15, 45)
 
-# stderr of gh / git for a failure that is the server or the network, not the request. A 4xx
-# (bad token, missing workflow) never matches: retrying cannot fix it.
+# stderr of gh / git for a failure that is the server or the network, not the request. A plain
+# 4xx (bad token, missing workflow, forbidden) never matches: retrying cannot fix it. The
+# exceptions are the 4xx GitHub sends to say "slow down": 429 and the secondary rate limit
+# (a 403 whose text says so), which clear within the backoff window.
 _TRANSIENT = re.compile(
     r"HTTP 5\d\d"
     r"|returned error: 5\d\d"
@@ -53,7 +55,13 @@ _TRANSIENT = re.compile(
     r"|unexpected EOF"
     r"|RPC failed"
     r"|hung up unexpectedly"
-    r"|Temporary failure",
+    r"|Temporary failure"
+    r"|Failed to connect to .* port 443"
+    r"|Couldn't connect to server"
+    r"|SSL_ERROR_SYSCALL"
+    r"|SSL_connect"
+    r"|HTTP 429"
+    r"|secondary rate limit",
     re.IGNORECASE,
 )
 
@@ -90,6 +98,9 @@ def run_with_retry(command: Sequence[str], failure: str) -> str:
         time.sleep(delay)
 
 
+_MAIN_REF = "refs/remotes/origin/main"
+
+
 def _has_commit(sha: str) -> bool:
     return subprocess.run(["git", "cat-file", "-e", f"{sha}^{{commit}}"], capture_output=True, check=False).returncode == 0
 
@@ -100,6 +111,12 @@ def _is_ancestor(ancestor: str, descendant: str) -> bool:
     if proc.returncode > 1:
         raise GateError(f"Could not compare {ancestor} with {descendant}; not deploying. Last error: {' '.join(proc.stderr.split())}")
     return proc.returncode == 0
+
+
+def _on_main(sha: str) -> bool:
+    """True when `sha` is in main's history. A full-history checkout holds every branch, so a
+    commit being present proves nothing: only reachability from main does."""
+    return _has_commit(sha) and _is_ancestor(sha, _MAIN_REF)
 
 
 def choose_commit(ci_workflow: str, repository: str, head_sha: str) -> str:
@@ -118,17 +135,20 @@ def choose_commit(ci_workflow: str, repository: str, head_sha: str) -> str:
 
     # The job may have waited behind another deploy while newer commits landed on main and
     # passed CI, so fetch main AFTER listing: every listed commit is then in the history.
-    run_with_retry(["git", "fetch", "--no-tags", "origin", "main"], "Could not fetch main's history to compare commits; not deploying.")
-    if not _has_commit(head_sha):
+    run_with_retry(
+        ["git", "fetch", "--no-tags", "origin", f"+refs/heads/main:{_MAIN_REF}"],
+        "Could not fetch main's history to compare commits; not deploying.",
+    )
+    if not _on_main(head_sha):
         raise GateError(f"Commit {head_sha} is not in main's history; not deploying.")
 
     target = head_sha
     for sha in runs:
         if sha == target:
             continue
-        if not _has_commit(sha):
-            # A run for a commit that is no longer on main (main was rewritten) can't be deployed:
-            # the VPS fetches main.
+        if not _on_main(sha):
+            # A run for a commit that is not on main (main was rewritten) can't be deployed: the
+            # VPS fetches main.
             _annotate("warning", f"Skipping {sha}: not in main's history.")
             continue
         if _is_ancestor(target, sha):

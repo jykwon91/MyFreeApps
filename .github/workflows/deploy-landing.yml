@@ -43,11 +43,13 @@ jobs:
     steps:
       # Full history for the gate below, which asks git (not GitHub's compare
       # API, which 500s under load) whether one commit contains another. It
-      # also provides .github/scripts/choose_deploy_commit.py.
+      # also provides .github/scripts/choose_deploy_commit.py. blob:none skips
+      # file contents: ancestry needs only commits.
       - name: Check out history for the commit choice
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          filter: blob:none
 
       # Pick the ONE commit this run deploys: the commit Landing CI tested,
       # moved to the newest commit that has since passed Landing CI on main

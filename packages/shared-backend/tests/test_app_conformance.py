@@ -2100,7 +2100,9 @@ class TestDeployRunsOnlyAfterMainCiPasses:
         steps = _deploy_job(deploy)["steps"]
         history, gate = steps[0], steps[1]
         assert history["uses"].startswith("actions/checkout@")
-        assert history["with"] == {"fetch-depth": 0}, f"{deploy}.yml: the gate needs full history and the default ref."
+        assert history["with"] == {"fetch-depth": 0, "filter": "blob:none"}, (
+            f"{deploy}.yml: the gate needs full history (commits only, no blobs) and the default ref."
+        )
         assert gate["id"] == "gate"
         assert gate["run"] == f"python3 .github/scripts/choose_deploy_commit.py {_AUTO_DEPLOYS[deploy]}.yml"
         assert gate["env"] == {
