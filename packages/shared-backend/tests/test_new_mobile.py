@@ -398,10 +398,20 @@ class TestLockfileStep:
             seen.append(f"apps/{_SLUG}/mobile" in packages)
             return True
 
-        monkeypatch.setattr(new_app, "_maybe_npm_install", fake_install)
+        monkeypatch.setattr(new_app, "_update_root_lockfile", fake_install)
         summary = scaffold_mobile(slug=_SLUG, repo_root=repo, skip_render=True, skip_npm=False)
         assert seen == [True]
-        assert summary["npm_install_succeeded"] is True
+        assert summary["lockfile_updated"] is True
+
+    def test_npm_updates_only_the_lockfile_and_never_installs(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """A full install in a linked worktree renames the main checkout's packages through its links."""
+        calls: list[list[str]] = []
+        monkeypatch.setattr(new_app.shutil, "which", lambda name: "/usr/bin/npm")
+        monkeypatch.setattr(new_app.subprocess, "run", lambda args, **kwargs: calls.append(args))
+        assert new_app._update_root_lockfile(tmp_path) is True
+        assert calls == [["/usr/bin/npm", "install", "--package-lock-only", "--ignore-scripts", "--no-audit", "--no-fund"]]
 
     @pytest.mark.parametrize("content", [None, "<<<<<<< HEAD", '{"packages": {}}'])
     def test_a_bad_lockfile_undoes_everything_so_a_rerun_works(
@@ -409,7 +419,7 @@ class TestLockfileStep:
     ) -> None:
         app_yaml = repo / "apps" / _SLUG / "app.yaml"
         before = app_yaml.read_text("utf-8")
-        monkeypatch.setattr(new_app, "_maybe_npm_install", lambda root: True)
+        monkeypatch.setattr(new_app, "_update_root_lockfile", lambda root: True)
         if content is not None:
             (repo / "package-lock.json").write_text(content, "utf-8")
 
@@ -435,3 +445,9 @@ class TestLockfileWarnings:
         assert self._run(repo, monkeypatch, "--skip-npm") == 0
         out = capsys.readouterr().out
         assert out.index("platform_shared.infra.mobile_lock") < out.index("npm install")
+
+    def test_says_packages_are_not_installed_and_where_not_to_install_them(
+        self, repo: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        assert self._run(repo, monkeypatch, "--skip-npm") == 0
+        assert new_app.INSTALL_HINT in capsys.readouterr().out

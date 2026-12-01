@@ -3,8 +3,9 @@
 The web side of the app must already exist: this reads ``apps/<slug>/app.yaml`` and the
 web routes, and writes ``apps/<slug>/mobile``. Then it sets ``mobile: true`` in app.yaml,
 renders the app's mobile CI workflow and copies the template's locked versions into the
-root lockfile. If any of that fails, everything it did is undone. A failed ``npm install``
-only warns: the generated app is complete, and needs that command run again.
+root lockfile. If any of that fails, everything it did is undone. A failed lockfile update
+(``npm install --package-lock-only``) only warns: the generated app is complete, and needs that
+command run again. It never installs packages; see ``new_app._update_root_lockfile``.
 
 CLI::
 
@@ -13,7 +14,7 @@ CLI::
 Optional flags::
 
     --skip-render   Don't render the mobile CI workflow (needs a complete app.yaml).
-    --skip-npm      Don't touch the root lockfile or run `npm install`.
+    --skip-npm      Don't touch the root lockfile.
 """
 
 from __future__ import annotations
@@ -193,15 +194,15 @@ def scaffold_mobile(
         _restore(saved)
         raise ScaffoldError(f"Couldn't generate apps/{slug}/mobile, so nothing changed: {exc}") from exc
 
-    npm_ok = False
+    lockfile_ok = False
     if not skip_npm:
-        npm_ok = _new_app._maybe_npm_install(root)
+        lockfile_ok = _new_app._update_root_lockfile(root)
 
     return {
         "mobile_dir": str(mobile_dir),
         "files_written": file_count + 1,
         "rendered": rendered,
-        "npm_install_succeeded": npm_ok,
+        "lockfile_updated": lockfile_ok,
     }
 
 
@@ -214,7 +215,7 @@ def _cli() -> int:
     parser.add_argument("--skip-render", action="store_true",
                         help="Don't render the mobile CI workflow (needs a complete app.yaml).")
     parser.add_argument("--skip-npm", action="store_true",
-                        help="Don't touch the root lockfile or run `npm install`.")
+                        help="Don't touch the root lockfile.")
     args = parser.parse_args()
 
     try:
@@ -244,14 +245,15 @@ def _cli() -> int:
         print(
             "WARNING: the root lockfile wasn't updated. From packages/shared-backend, run\n"
             f"  python -m platform_shared.infra.mobile_lock {args.slug}\n"
-            "then `npm install` from the monorepo root, in that order: without the first, npm "
-            "picks whatever was published since the template was locked."
+            "then `npm install --package-lock-only` from the monorepo root, in that order: without "
+            "the first, npm picks whatever was published since the template was locked."
         )
-    elif not summary["npm_install_succeeded"]:
+    elif not summary["lockfile_updated"]:
         print(
-            "WARNING: npm install at the monorepo root failed. The locked versions are already "
-            "in the lockfile, so run `npm install` again before pushing."
+            "WARNING: `npm install --package-lock-only` at the monorepo root failed. The locked "
+            "versions are already in the lockfile, so run it again before pushing."
         )
+    print(_new_app.INSTALL_HINT)
     return 0
 
 
