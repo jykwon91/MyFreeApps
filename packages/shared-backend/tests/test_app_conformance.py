@@ -1883,6 +1883,8 @@ class TestClientErrorReportingIsShared:
         # The scaffold's and MyGamingAssistant's user table is "user"; MyBookkeeper's is "users".
         wiring = _read(*backend, *parts)
         if backend in _SINGULAR_USER_TABLE_BACKENDS:
+            if 'ForeignKey("users.id"' in _read(*_ERROR_BACKENDS[0], *parts):
+                assert 'ForeignKey("user.id"' in wiring, "this backend's user table is named user"
             wiring = wiring.replace('ForeignKey("user.id"', 'ForeignKey("users.id"')
         assert wiring == _read(*_ERROR_BACKENDS[0], *parts)
 

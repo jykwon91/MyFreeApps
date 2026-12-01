@@ -2901,6 +2901,7 @@ once on the router. This is the no-bandaid approach (see
 | `/api/wow/items/extract` | POST, both modes (Claude reads an item screenshot/text; Turnstile + per-IP limit + durable daily cap; 503 `item_reader_unavailable` when unconfigured) | — |
 | `/api/wow/feature-requests` | GET board + `/{id}` (public stories only), POST submit (Turnstile + per-IP + inbox guard + daily cap; 503 `feature_requests_unavailable` when unconfigured), POST/DELETE `/{id}/vote` — both modes | — |
 | `/api/wow/chat/turn` | POST, both modes (the "Ask" chat relay: 64 KB body cap, signed ticket, per-IP limits, Turnstile on new messages, durable token budgets; 503 `chat_unavailable` when unconfigured) | — |
+| `/api/errors` | POST, both modes (phone and browser error reports; reads a token if sent but never needs one, so the signed-out phone app works; per-network limits (IPv4 address / IPv6 /64) and app-wide stored-report caps, a 64 KB body cap at Caddy and again in the app (`BodySizeCapMiddleware`, 413), no Turnstile because a crash reporter can't show one; stored in `client_error_reports`, skipped by the audit log, pruned after 30 days) | — |
 | `/api/wow/feature-requests/triage/*` | — | Superuser (`current_superuser`), BOTH modes. The one operator write surface in serve-only prod |
 | `/api/wow/map-captures` | GET, both modes (World Map locations captured in Forever) | POST import (full-auth only; prod gets captures via the committed pack) |
 | `/api/wow/prices` | GET, both modes (one US auction house's prices from Blizzard, `?server=pvp&faction=alliance\|horde\|neutral`, default PvP · Alliance; only mapped servers; refreshed by the scheduler; per-house ETag + 10-min cache) | — |
@@ -2926,8 +2927,9 @@ forgot/reset/verify, or lineup/source write routers. Login needs no Turnstile
 (full mode only puts it on forgot-password). The only operator API on top is
 triage. In the serve-only frontend `/login` is reachable but linked from
 nowhere; signed in, the guest shell stays and adds only Triage, Two-factor
-(`/security`, 2FA only) and Sign out (`ServeOnlyOperatorActions`). Don't add
-write routers to serve-only; use full-auth mode.
+(`/security`, 2FA only) and Sign out (`ServeOnlyOperatorActions`). No content or
+auth write routers in serve-only; any public input sink must be listed in the inventory above with its
+limits, and in `tests/test_serve_only_write_routes.py`, which fails on any new write route.
 
 The public `GET /api/lineups/{id}` returns 404 on `pending_review` or `hidden`
 lineups so their presigned screenshot URLs don't leak before the operator

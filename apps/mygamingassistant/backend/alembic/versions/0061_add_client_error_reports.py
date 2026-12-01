@@ -6,7 +6,7 @@ Create Date: 2026-12-01
 
 One row per error a phone or the website reported (platform_shared's
 ``POST /errors``). ``user_id`` is NULL for reports sent signed out, or
-signed in with a token the server refused; when set it cascades from users,
+signed in with a token the server refused; when set it cascades from "user",
 so deleting an account deletes the reports tied to it. Reports kept as signed
 out are deleted only by retention: rows older than 30 days are deleted a
 batch at a time as new reports arrive, and at startup. Purely additive: the
