@@ -61,6 +61,7 @@ jobs:
       myjobhunter_integration: ${{ steps.filter.outputs.myjobhunter_integration }}
       mobile_mybookkeeper: ${{ steps.filter.outputs.mobile_mybookkeeper }}
       mobile_myjobhunter: ${{ steps.filter.outputs.mobile_myjobhunter }}
+      mobile_mygamingassistant: ${{ steps.filter.outputs.mobile_mygamingassistant }}
       mobile_mylanguagetutor: ${{ steps.filter.outputs.mobile_mylanguagetutor }}
       mobile_myrecipes: ${{ steps.filter.outputs.mobile_myrecipes }}
       mobile_foundation: ${{ steps.filter.outputs.mobile_foundation }}
@@ -239,6 +240,11 @@ jobs:
     if: ${{ !cancelled() && needs.changes.outputs.mobile_myjobhunter != 'false' }}
     uses: ./.github/workflows/ci-mobile-myjobhunter.yml
 
+  mobile-mygamingassistant:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.mobile_mygamingassistant != 'false' }}
+    uses: ./.github/workflows/ci-mobile-mygamingassistant.yml
+
   mobile-mylanguagetutor:
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.mobile_mylanguagetutor != 'false' }}
@@ -276,6 +282,7 @@ jobs:
       - mobile-foundation
       - mobile-mybookkeeper
       - mobile-myjobhunter
+      - mobile-mygamingassistant
       - mobile-mylanguagetutor
       - mobile-myrecipes
     if: ${{ always() }}

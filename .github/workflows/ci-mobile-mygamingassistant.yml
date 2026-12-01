@@ -1,0 +1,36 @@
+# GENERATED FROM infra/templates/.github/workflows/ci-mobile.yml.j2 — DO NOT EDIT.
+# Edit the template + apps/<app>/app.yaml; re-render via:
+#   python -m platform_shared.infra.render --app mygamingassistant
+
+name: MyGamingAssistant Mobile CI
+
+on:
+  # Pull requests run this through ci.yml, which decides once (.github/scripts/ci_changes.py)
+  # whether this area is affected and only then calls this workflow.
+  workflow_call:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/mygamingassistant/mobile/**'
+      - 'apps/mygamingassistant/api-client/**'
+      - 'packages/shared-core/**'
+      - 'packages/shared-mobile/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/_mobile-checks.yml'
+      - '.github/workflows/ci-mobile-mygamingassistant.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-mobile-mygamingassistant-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  mobile:
+    name: mobile-checks / mygamingassistant
+    uses: ./.github/workflows/_mobile-checks.yml
+    with:
+      project: apps/mygamingassistant/mobile
+      expo-app: true

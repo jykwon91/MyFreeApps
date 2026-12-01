@@ -51,8 +51,7 @@ _MOBILE_PATHS = (
 PATH_RULES: dict[str, list[str]] = {
     "mybookkeeper": _web_app_rules("mybookkeeper"),
     "myjobhunter": _web_app_rules("myjobhunter"),
-    # MGA's pull_request filter never excluded phone paths (its push filter does).
-    "mygamingassistant": _web_app_rules("mygamingassistant", phone_excluded=False),
+    "mygamingassistant": _web_app_rules("mygamingassistant"),
     "mylanguagetutor": _web_app_rules("mylanguagetutor"),
     "myrecipes": _web_app_rules("myrecipes"),
     # No mobile app yet, so only the shared phone package is carved out.
@@ -70,6 +69,12 @@ PATH_RULES: dict[str, list[str]] = {
         "apps/myjobhunter/api-client/**",
         *_MOBILE_PATHS,
         ".github/workflows/ci-mobile-myjobhunter.yml",
+    ],
+    "mobile_mygamingassistant": [
+        "apps/mygamingassistant/mobile/**",
+        "apps/mygamingassistant/api-client/**",
+        *_MOBILE_PATHS,
+        ".github/workflows/ci-mobile-mygamingassistant.yml",
     ],
     "mobile_mylanguagetutor": [
         "apps/mylanguagetutor/mobile/**",

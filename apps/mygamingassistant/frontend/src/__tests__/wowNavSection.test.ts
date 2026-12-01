@@ -10,7 +10,7 @@
  *   - The registry is the single source of truth (hub tile count === section item count)
  */
 import { describe, expect, it } from "vitest";
-import { COMPANION_GAMES, WOW_FOREVER_SLUG } from "@/games/registry";
+import { COMPANION_GAMES, WOW_FOREVER_SLUG } from "@mygamingassistant/api-client/constants/companionGames";
 import { wowForeverRoutes } from "@/games/wow-forever/routes";
 import { FEATURE_ICONS } from "@/games/wow-forever/data/featureIcons";
 

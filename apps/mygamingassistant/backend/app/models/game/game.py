@@ -3,7 +3,7 @@
 ``kind`` says which feature family a game uses:
   lineups:   map/lineup library (CS2, Valorant) — maps, zones, utilities, sides
   companion: static guides + tools with no maps (WoW Forever). The frontend
-             game registry (src/games/registry.ts) owns the feature pages.
+             game registry (api-client/src/constants/companionGames.ts) owns the feature pages.
 
 side_a_label / side_b_label carry game-specific terminology for lineup games:
   CS2:      side_a='T',        side_b='CT'

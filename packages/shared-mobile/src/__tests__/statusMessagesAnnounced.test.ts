@@ -3,7 +3,7 @@ import { readFileSync, readdirSync } from "fs";
 import { join } from "path";
 
 const REPO_ROOT = join(__dirname, "../../../..");
-const SOURCE_ROOTS = ["apps/mybookkeeper/mobile/src", "apps/myjobhunter/mobile/src", "apps/mylanguagetutor/mobile/src", "apps/myrecipes/mobile/src", "packages/shared-mobile/src"].map((root) => join(REPO_ROOT, root));
+const SOURCE_ROOTS = ["apps/mybookkeeper/mobile/src", "apps/mygamingassistant/mobile/src", "apps/myjobhunter/mobile/src", "apps/mylanguagetutor/mobile/src", "apps/myrecipes/mobile/src", "packages/shared-mobile/src"].map((root) => join(REPO_ROOT, root));
 
 /**
  * Files that still use a live region, and why. A live region is read only by TalkBack; VoiceOver

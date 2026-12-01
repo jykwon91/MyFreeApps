@@ -3,7 +3,7 @@ import { readFileSync, readdirSync } from "fs";
 import { join } from "path";
 
 const REPO_ROOT = join(__dirname, "../../../..");
-const SOURCE_ROOTS = ["apps/mybookkeeper/mobile/src", "apps/myjobhunter/mobile/src", "apps/mylanguagetutor/mobile/src", "apps/myrecipes/mobile/src", "packages/shared-mobile/src"].map((root) => join(REPO_ROOT, root));
+const SOURCE_ROOTS = ["apps/mybookkeeper/mobile/src", "apps/mygamingassistant/mobile/src", "apps/myjobhunter/mobile/src", "apps/mylanguagetutor/mobile/src", "apps/myrecipes/mobile/src", "packages/shared-mobile/src"].map((root) => join(REPO_ROOT, root));
 
 /**
  * Files that render a Skeleton outside a LoadingRegion on purpose, and why. Each is shown only

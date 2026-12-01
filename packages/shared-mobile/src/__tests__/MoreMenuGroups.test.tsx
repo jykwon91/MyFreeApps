@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react-native";
+import { fireEvent, render, screen } from "@testing-library/react-native";
 import { router } from "expo-router";
 import { Linking } from "react-native";
 import MoreMenuGroups from "../components/MoreMenuGroups";
@@ -32,13 +32,19 @@ describe("MoreMenuGroups", () => {
     expect(headings[0]).toHaveStyle({ color: lightColors.mutedForeground, fontWeight: "700" });
   });
 
+  it("puts a group's larger heading above its title", async () => {
+    await render(
+      <ToastProvider bottomOffset={0}>
+        <MoreMenuGroups groups={[{ heading: "WoW Forever", title: "You", items: [{ label: "Legacy", webPath: "/legacy" }] }]} webBaseUrl="https://web.test" />
+      </ToastProvider>,
+    );
+    expect(screen.getAllByRole("header").map((heading) => heading.props.children)).toEqual(["WoW Forever", "You"]);
+  });
+
   it("lists each group's places under it", async () => {
     await renderGroups();
     expect(screen.getByRole("button", { name: "Companies" })).toBeTruthy();
-    expect(screen.getAllByRole("link").map((link) => within(link).getByText(/./).props.children)).toEqual([
-      "Security",
-      "Support MyFreeApps",
-    ]);
+    expect(screen.getAllByRole("link").map((link) => link.props.accessibilityLabel)).toEqual(["Security", "Support MyFreeApps"]);
   });
 
   it("opens the app's screen for a place it has and the website for the rest", async () => {

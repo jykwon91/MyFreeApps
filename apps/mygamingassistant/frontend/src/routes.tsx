@@ -69,7 +69,7 @@ export const routes: RouteObject[] = [
       // operator can also reach pending_review/hidden via the admin fallback.
       // Must come BEFORE /:gameSlug so "/lineups/..." doesn't match as a game slug.
       { path: "/lineups/:id", element: <LineupDetail /> },
-      // Companion-game pages (src/games/registry.ts) — also BEFORE /:gameSlug.
+      // Companion-game pages (api-client constants/companionGames.ts) — also BEFORE /:gameSlug.
       ...wowForeverRoutes,
       { path: "/:gameSlug", element: <MapGrid /> },
       { path: "/:gameSlug/:mapSlug", element: <MapPage /> },

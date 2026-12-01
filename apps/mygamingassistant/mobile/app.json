@@ -1,0 +1,20 @@
+{
+  "expo": {
+    "name": "MyGamingAssistant",
+    "slug": "mygamingassistant",
+    "scheme": "mygamingassistant",
+    "version": "0.0.1",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "platforms": ["ios", "android"],
+    "ios": {
+      "config": { "usesNonExemptEncryption": false },
+      "bundleIdentifier": "org.myfreeapps.mygamingassistant"
+    },
+    "android": {
+      "allowBackup": false,
+      "package": "org.myfreeapps.mygamingassistant"
+    },
+    "plugins": ["expo-router"]
+  }
+}
