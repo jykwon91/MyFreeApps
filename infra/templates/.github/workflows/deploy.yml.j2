@@ -335,8 +335,12 @@ jobs:
             # dangling + unreferenced images (never the running one). Run on
             # every app's deploy; the first one to fire after a fan-out reclaims
             # the shared layers, the rest are cheap no-ops.
-            docker image prune -af || true
-            docker builder prune -af || true
+            # Output is discarded: the prune covers the whole server and names
+            # every image it removes, including stacks managed outside this
+            # repo, and this log is public. A failure still warns, and doesn't
+            # fail a deploy that is already healthy.
+            docker image prune -af > /dev/null 2>&1 || echo "::warning::docker image prune failed; run it on the server to see why."
+            docker builder prune -af > /dev/null 2>&1 || echo "::warning::docker builder prune failed; run it on the server to see why."
 
             echo "--- Clean up GHCR credentials ---"
             docker logout ghcr.io || true

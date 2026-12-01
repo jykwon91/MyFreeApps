@@ -24,9 +24,9 @@ dependencies = [
     "pydantic-settings>=2.14.2",
     "httpx>=0.27.0",
     # 2.69.1 is the oldest version core/sentry_database_scrubbing.py was
-    # tested on (jkwon-clipper pins it), and 2.59 and older cut strings to
-    # 100,000 characters before before_send, so a longer database error
-    # couldn't be matched and replaced.
+    # tested on, and 2.59 and older cut strings to 100,000 characters before
+    # before_send, so a longer database error couldn't be matched and
+    # replaced.
     # Below 3: core/observability.py passes send_default_pii and
     # include_local_variables, which 3.0 replaced with data_collection (its
     # init raises TypeError on them).
