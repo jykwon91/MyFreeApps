@@ -30,7 +30,7 @@ dependencies = [
     # Below 3: core/observability.py passes send_default_pii and
     # include_local_variables, which 3.0 replaced with data_collection (its
     # init raises TypeError on them).
-    "sentry-sdk>=2.69.1,<3",
+    "sentry-sdk>=2.69.1,<4",
 ]
 
 [project.optional-dependencies]
