@@ -240,7 +240,7 @@ pyotp==2.12.2
     #   platform-shared
 pyparsing==3.3.3
     # via httplib2
-pypdf==7.2.0
+pypdf==6.21.4
     # via mybookkeeper-backend
 pytest==9.2.0
     # via
