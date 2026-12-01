@@ -409,9 +409,9 @@ class TestLockfileStep:
         """A full install in a linked worktree renames the main checkout's packages through its links."""
         calls: list[list[str]] = []
         monkeypatch.setattr(new_app.shutil, "which", lambda name: "/usr/bin/npm")
-        monkeypatch.setattr(new_app.subprocess, "run", lambda args, **kwargs: calls.append(args))
+        monkeypatch.setattr(new_app.subprocess, "run", lambda args, **kwargs: calls.append([*args, kwargs["cwd"]]))
         assert new_app._update_root_lockfile(tmp_path) is True
-        assert calls == [["/usr/bin/npm", "install", "--package-lock-only", "--ignore-scripts", "--no-audit", "--no-fund"]]
+        assert calls == [["/usr/bin/npm", "install", "--package-lock-only", "--ignore-scripts", "--no-audit", "--no-fund", tmp_path]]
 
     @pytest.mark.parametrize("content", [None, "<<<<<<< HEAD", '{"packages": {}}'])
     def test_a_bad_lockfile_undoes_everything_so_a_rerun_works(
@@ -451,3 +451,18 @@ class TestLockfileWarnings:
     ) -> None:
         assert self._run(repo, monkeypatch, "--skip-npm") == 0
         assert new_app.INSTALL_HINT in capsys.readouterr().out
+
+
+def test_new_app_says_the_lockfile_was_not_updated_and_packages_are_not_installed(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    summary = {"app_dir": "apps/demo", "files_written": 1, "rendered": [], "uv_export_succeeded": True, "lockfile_updated": False}
+    monkeypatch.setattr(new_app, "scaffold_app", lambda **kwargs: summary)
+    monkeypatch.setattr("sys.argv", [
+        "new_app", "demo", "--display-name", "Demo", "--api-port", "8100", "--caddy-port", "8101",
+        "--frontend-port", "5200", "--skip-npm",
+    ])
+    assert new_app._cli() == 0
+    out = capsys.readouterr().out
+    assert "npm install --package-lock-only" in out
+    assert new_app.INSTALL_HINT in out

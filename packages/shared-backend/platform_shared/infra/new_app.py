@@ -65,18 +65,18 @@ _MOCKED_PORT_OFFSET = 1
 # no trailing hyphen; reasonable length.
 _SLUG_RE = re.compile(r"^[a-z][a-z0-9-]{1,38}[a-z0-9]$")
 
-INSTALL_HINT = (
-    "Packages weren't installed. Run `npm install` at the root of a checkout with its own "
-    "node_modules, never in a worktree from scripts/agent/worktree-new.sh: its node_modules links to "
-    "the main checkout's, and npm would rename the packages there."
-)
-
 # Slugs that would collide with monorepo / Python / npm conventions.
 _RESERVED_SLUGS: frozenset[str] = frozenset({
     "packages", "infra", "docker", "scripts", "tests",
     "node", "node_modules", "src", "app", "api",
     "test", "tmp", "build", "dist", "lib",
 })
+
+INSTALL_HINT = (
+    "Packages weren't installed. Run `npm install` at the root of a checkout with its own node_modules. "
+    "For a worktree, make it with `scripts/agent/worktree-new.sh <name> <branch> --install`; never run npm "
+    "in a linked one: its node_modules links to the main checkout's, and npm would rename the packages there."
+)
 
 
 class ScaffoldError(RuntimeError):
@@ -289,7 +289,7 @@ def _update_root_lockfile(repo_root: Path) -> bool:
 
     Without this step, the first CI run after every scaffold fails with
     ``npm ci EUSAGE -- Missing: <slug>-frontend@0.0.1 from lock file``.
-    Hit on PR #624; see project_platform_shared_real_platform.md.
+    Hit on PR #624.
 
     Lockfile only, never node_modules: in a worktree from scripts/agent/worktree-new.sh, node_modules
     links to the main checkout's, and a full `npm install` renames the main checkout's packages
