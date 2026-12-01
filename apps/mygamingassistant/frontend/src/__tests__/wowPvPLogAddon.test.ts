@@ -108,6 +108,20 @@ describe("MGA PvP Log deaths", () => {
     expect(chat(lines)).toEqual([`Killed by Gorak (Orc Warrior) with Melee in ${ZONE}`, `Killed by Vex-Mograine with Melee in ${ZONE}`]);
   });
 
+  it("matches the recap's \"First Surname\" to a player UnitName gave as first name and surname", () => {
+    const lines = run(`
+      fighter("nameplate1", "G1", "Certified", { realm = "Adorable" })
+      recap("Certified Adorable", "Backstab"); fire("PLAYER_DEAD")
+      clock = clock + 700; MGAPvPLog.Flush(clock)
+      units.nameplate1 = nil; recap("certified adorable", "Eviscerate"); fire("PLAYER_DEAD")
+      ${say("#MGAPvPLogDB.log")} ${say("MGAPvPLogDB.enemies.G1.killedYou")}`);
+    expect(chat(lines)).toEqual([
+      `Killed by Certified-Adorable with Backstab in ${ZONE}`,
+      `Killed by Certified-Adorable with Eviscerate in ${ZONE}`,
+    ]);
+    expect(values(lines)).toEqual(["2", "2"]);
+  });
+
   it("waits for a recap that is not there yet and names the real killer when it arrives, not a guess", () => {
     const lines = run(`${GORAK}
       fighter("nameplate1", "G1", "Gorak"); fighter("nameplate2", "G2", "Vex")

@@ -259,15 +259,21 @@ local function recapKiller()
   return "named", cleanName(name), type(spell) == "string" and spell or nil
 end
 
+-- A name as it is compared. A Forever player has a first name and a surname: UnitName gives them separately (joined
+-- here with "-"), the death recap gives "First Surname".
+local function matchName(name)
+  return (name:lower():gsub(" ", "-"))
+end
+
 -- The sighted (else already logged) player with this name.
 local function guidNamed(name)
-  local wanted, best, bestSeq = name:lower(), nil, -1
+  local wanted, best, bestSeq = matchName(name), nil, -1
   for guid, s in pairs(sighted) do
-    if s.name:lower() == wanted and s.seq > bestSeq then best, bestSeq = guid, s.seq end
+    if matchName(s.name) == wanted and s.seq > bestSeq then best, bestSeq = guid, s.seq end
   end
   if best then return best end
   for guid, enemy in pairs(M.DB().enemies) do
-    if enemy.name:lower() == wanted then return guid end
+    if matchName(enemy.name) == wanted then return guid end
   end
   return nil
 end
