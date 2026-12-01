@@ -5,32 +5,33 @@
  *   LineupPackage     — individual package by id
  *   LineupPackageList — list queries (invalidated by create/patch/delete)
  */
-import { baseApi } from "@platform/ui";
+import { baseApi } from "@platform/core/store/baseApi";
 import type {
   LineupPackage,
   LineupPackageCreate,
   LineupPackagePatch,
   PinAllResponse,
-} from "@/types/game";
+} from "../types/game";
 
 const lineupPackagesBaseApi = baseApi.enhanceEndpoints({
   addTagTypes: ["LineupPackage", "LineupPackageList"],
 });
 
-const lineupPackagesApi = lineupPackagesBaseApi.injectEndpoints({
+export const lineupPackagesApi = lineupPackagesBaseApi.injectEndpoints({
   endpoints: (build) => ({
     getLineupPackages: build.query<
       LineupPackage[],
       { game_id?: string; map_id?: string; side?: string }
     >({
-      query: (params) => {
-        const search = new URLSearchParams();
-        if (params.game_id) search.set("game_id", params.game_id);
-        if (params.map_id) search.set("map_id", params.map_id);
-        if (params.side) search.set("side", params.side);
-        const qs = search.toString();
-        return { url: `/lineup-packages${qs ? `?${qs}` : ""}`, method: "GET" };
-      },
+      query: (params) => ({
+        url: "/lineup-packages",
+        method: "GET",
+        params: {
+          game_id: params.game_id || undefined,
+          map_id: params.map_id || undefined,
+          side: params.side || undefined,
+        },
+      }),
       providesTags: ["LineupPackageList"],
     }),
 

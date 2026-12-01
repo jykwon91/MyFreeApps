@@ -19,6 +19,7 @@
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
     "@floating-ui/react-dom": "^2.1.8",
+    "@mygamingassistant/api-client": "*",
     "@platform/ui": "*",
     "@reduxjs/toolkit": "^2.11.2",
     "@tauri-apps/api": "^2.11.0",

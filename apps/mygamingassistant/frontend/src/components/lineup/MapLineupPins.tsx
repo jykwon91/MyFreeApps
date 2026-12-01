@@ -16,7 +16,7 @@
  * seed data where multiple lineups fall on the same zone centroid.
  */
 import { useMemo, useState } from "react";
-import type { Lineup } from "@/types/game";
+import type { Lineup } from "@mygamingassistant/api-client/types/game";
 
 export type PinMode = "stand" | "target" | "both";
 

@@ -19,7 +19,7 @@
 import { render, screen, act } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import GlanceBoardStoryboard from "@/components/lineup/GlanceBoardStoryboard";
-import type { Lineup } from "@/types/game";
+import type { Lineup } from "@mygamingassistant/api-client/types/game";
 
 function makeLineup(over: Partial<Lineup> = {}): Lineup {
   return {

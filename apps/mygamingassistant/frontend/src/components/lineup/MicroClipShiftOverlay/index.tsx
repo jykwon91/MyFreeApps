@@ -37,7 +37,7 @@ import {
 import {
   useLazyGetLineupAdminQuery,
   useWidenPaneSourceMutation,
-} from "@/store/lineupsApi";
+} from "@mygamingassistant/api-client/store/lineupsApi";
 import ShiftSliderPanel from "./ShiftSliderPanel";
 import ApplyingScrim from "./ApplyingScrim";
 import ErrorScrim from "./ErrorScrim";

@@ -1,6 +1,6 @@
 import type { FeatureCategory } from "@/types/featureCategory";
 import type { FeatureCategoryId } from "@/types/featureCategoryId";
-import type { Game } from "@/types/game";
+import type { Game } from "@mygamingassistant/api-client/types/game";
 
 /**
  * Per-game feature registry.

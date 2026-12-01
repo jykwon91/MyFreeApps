@@ -16,7 +16,7 @@
  *     flight and there is no throw beat to film. The lineup is COMPLETE at
  *     three beats; "No clip yet" would be a standing lie about missing work.
  */
-import type { UtilityPlacement } from "../../types/game";
+import type { UtilityPlacement } from "@mygamingassistant/api-client/types/game";
 import { CornerLabel } from "./CornerLabel";
 
 export interface ThrowPlaceholderProps {

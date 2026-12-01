@@ -13,7 +13,7 @@
 import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 import { useZoneEditorDraft } from "@/hooks/useZoneEditorDraft";
-import type { MapZone } from "@/types/game";
+import type { MapZone } from "@mygamingassistant/api-client/types/game";
 
 const MAP_ID = "11111111-1111-1111-1111-111111111111";
 

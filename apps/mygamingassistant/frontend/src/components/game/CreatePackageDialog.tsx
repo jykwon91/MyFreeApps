@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { showError, showSuccess } from "@platform/ui";
-import { useCreateLineupPackageMutation } from "@/store/lineupPackagesApi";
-import { useGetLineupsQuery } from "@/store/lineupsApi";
+import { useCreateLineupPackageMutation } from "@mygamingassistant/api-client/store/lineupPackagesApi";
+import { useGetLineupsQuery } from "@mygamingassistant/api-client/store/lineupsApi";
 
 export interface CreatePackageDialogProps {
   gameId: string;

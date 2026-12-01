@@ -19,7 +19,7 @@ import { useCallback, useRef, useState } from "react";
 import {
   useConfirmPaneUploadMutation,
   useRequestPaneUploadUrlMutation,
-} from "@/store/lineupsApi";
+} from "@mygamingassistant/api-client/store/lineupsApi";
 
 export type PanePosition = "stand" | "aim" | "throw" | "landing";
 export type PaneKind = "still" | "clip";

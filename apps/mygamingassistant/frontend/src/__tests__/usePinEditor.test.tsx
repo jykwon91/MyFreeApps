@@ -10,12 +10,12 @@ import { renderHook, act } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { usePinEditor, isLineupConfirmed } from "@/hooks/usePinEditor";
-import type { Lineup } from "@/types/game";
+import type { Lineup } from "@mygamingassistant/api-client/types/game";
 
 // --- Mocks -----------------------------------------------------------------
 
 const updateTrigger = vi.fn();
-vi.mock("@/store/lineupsApi", () => ({
+vi.mock("@mygamingassistant/api-client/store/lineupsApi", () => ({
   useUpdateLineupMutation: () => [updateTrigger, { isLoading: false }],
 }));
 

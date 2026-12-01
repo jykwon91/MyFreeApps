@@ -11,10 +11,10 @@
  */
 import { useState } from "react";
 import { Package, Plus } from "lucide-react";
-import { useGetMapsQuery } from "@/store/gamesApi";
+import { useGetMapsQuery } from "@mygamingassistant/api-client/store/gamesApi";
 import { useLineupGames } from "@/hooks/useLineupGames";
-import { useGetLineupPackagesQuery } from "@/store/lineupPackagesApi";
-import type { GameMap } from "@/types/game";
+import { useGetLineupPackagesQuery } from "@mygamingassistant/api-client/store/lineupPackagesApi";
+import type { GameMap } from "@mygamingassistant/api-client/types/game";
 import CreatePackageDialog from "@/components/game/CreatePackageDialog";
 import PackageRow from "@/components/game/PackageRow";
 

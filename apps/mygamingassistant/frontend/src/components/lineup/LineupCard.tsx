@@ -15,7 +15,7 @@
  *   The button appears in the card header (expanded) or top-right corner (thumbnail).
  */
 import { Clock } from "lucide-react";
-import type { Lineup } from "@/types/game";
+import type { Lineup } from "@mygamingassistant/api-client/types/game";
 import PinButton from "./PinButton";
 import { AimPane } from "./AimPane";
 import { ClipView } from "./ClipView";

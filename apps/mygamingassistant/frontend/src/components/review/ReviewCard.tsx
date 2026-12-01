@@ -22,10 +22,10 @@ import {
   useAcceptLineupMutation,
   useHideLineupMutation,
   useReclassifyLineupMutation,
-} from "@/store/lineupsApi";
-import { useGetMapsQuery, useGetMapDetailQuery } from "@/store/gamesApi";
+} from "@mygamingassistant/api-client/store/lineupsApi";
+import { useGetMapsQuery, useGetMapDetailQuery } from "@mygamingassistant/api-client/store/gamesApi";
 import { useLineupGames } from "@/hooks/useLineupGames";
-import type { Lineup, LineupAcceptBody } from "@/types/game";
+import type { Lineup, LineupAcceptBody } from "@mygamingassistant/api-client/types/game";
 import ConfidenceBadge from "./ConfidenceBadge";
 import { confidenceBorderClass } from "./confidenceUtils";
 import ReviewScreenshot from "./ReviewScreenshot";

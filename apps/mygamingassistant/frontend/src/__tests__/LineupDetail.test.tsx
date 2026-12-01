@@ -9,7 +9,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
-import type { Lineup } from "@/types/game";
+import type { Lineup } from "@mygamingassistant/api-client/types/game";
 
 // ---------------------------------------------------------------------------
 // Fixtures
@@ -87,12 +87,12 @@ const mockGamesQuery = vi.fn();
 const mockMapsQuery = vi.fn();
 const mockIsSuperuser = vi.fn(() => ({ isSuperuser: false }));
 
-vi.mock("@/store/lineupsApi", () => ({
+vi.mock("@mygamingassistant/api-client/store/lineupsApi", () => ({
   useGetLineupQuery: (...args: unknown[]) => mockPublicQuery(...args),
   useGetLineupAdminQuery: (...args: unknown[]) => mockAdminQuery(...args),
 }));
 
-vi.mock("@/store/gamesApi", () => ({
+vi.mock("@mygamingassistant/api-client/store/gamesApi", () => ({
   useGetGamesQuery: () => mockGamesQuery(),
   useGetMapsQuery: (...args: unknown[]) => mockMapsQuery(...args),
 }));

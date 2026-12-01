@@ -21,7 +21,7 @@ import {
   showError,
 } from "@platform/ui";
 import { isTauri, invokeTauri } from "@/lib/tauri";
-import { useGetMapsQuery, useGetMapDetailQuery } from "@/store/gamesApi";
+import { useGetMapsQuery, useGetMapDetailQuery } from "@mygamingassistant/api-client/store/gamesApi";
 import { useCalibrationDraft } from "@/hooks/useCalibrationDraft";
 import { useCaptureSnapshot } from "@/hooks/useCaptureSnapshot";
 import { useCvState } from "@/lib/cv";

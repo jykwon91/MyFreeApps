@@ -20,7 +20,7 @@
  * onZoneClick is provided, scroll otherwise).
  */
 import { useState } from "react";
-import type { Lineup, MapZone, ZoneDensity } from "@/types/game";
+import type { Lineup, MapZone, ZoneDensity } from "@mygamingassistant/api-client/types/game";
 import { zoneAnchorId } from "./glanceBoardUtils";
 import MapLineupPins, { type PinMode } from "./MapLineupPins";
 

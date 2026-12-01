@@ -7,7 +7,7 @@
 import { render, screen, fireEvent } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import LineupListRow from "@/components/lineup/LineupListRow";
-import type { Lineup, Game } from "@/types/game";
+import type { Lineup, Game } from "@mygamingassistant/api-client/types/game";
 
 function makeLineup(over: Partial<Lineup> = {}): Lineup {
   return {

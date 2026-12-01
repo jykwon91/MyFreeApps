@@ -186,6 +186,14 @@ jobs:
       - name: Run frontend unit tests
         run: npm test --workspace=mygamingassistant-frontend
 
+      - name: Check API client
+        # Runs even when the website tests fail, so one red run shows both problems.
+        if: ${{ !cancelled() }}
+        run: |
+          npm run typecheck --workspace=@mygamingassistant/api-client
+          npm run lint --workspace=@mygamingassistant/api-client
+          npm test --workspace=@mygamingassistant/api-client
+
   frontend-build:
     name: frontend-build / mygamingassistant
     runs-on: ubuntu-latest

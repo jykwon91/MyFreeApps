@@ -11,7 +11,7 @@ import LiveOverridePanel from "@/components/live/LiveOverridePanel";
 import type { Cs2UtilitySlug, GsiSide } from "@/types/desktop";
 
 // Mock the gamesApi hook the panel calls.
-vi.mock("@/store/gamesApi", () => ({
+vi.mock("@mygamingassistant/api-client/store/gamesApi", () => ({
   useGetMapsQuery: () => ({
     data: [
       { slug: "mirage", name: "Mirage" },

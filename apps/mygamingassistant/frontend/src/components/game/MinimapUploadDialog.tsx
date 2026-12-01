@@ -3,7 +3,7 @@ import { FileUploadDropzone, LoadingButton, showError, showSuccess } from "@plat
 import {
   useGetMinimapUploadUrlMutation,
   useConfirmMinimapUploadMutation,
-} from "@/store/gamesApi";
+} from "@mygamingassistant/api-client/store/gamesApi";
 import { uploadFileToPresignedUrl } from "@/lib/storage";
 
 export interface MinimapUploadDialogProps {

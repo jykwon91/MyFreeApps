@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { MemoryRouter } from "react-router-dom";
 import RoundMode from "@/pages/RoundMode";
 import type { UsePinsReturn } from "@/hooks/usePins";
-import type { Lineup, MapDetail } from "@/types/game";
+import type { Lineup, MapDetail } from "@mygamingassistant/api-client/types/game";
 
 function makeLineup(over: Partial<Lineup> = {}): Lineup {
   return {

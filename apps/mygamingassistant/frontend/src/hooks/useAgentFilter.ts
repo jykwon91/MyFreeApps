@@ -23,7 +23,7 @@
  */
 import { useCallback, useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
-import type { Agent, Lineup, UtilityType } from "@/types/game";
+import type { Agent, Lineup, UtilityType } from "@mygamingassistant/api-client/types/game";
 import { groupAgentsByRole, type AgentGroup } from "@/constants/agentDisplay";
 
 interface UseAgentFilterArgs {

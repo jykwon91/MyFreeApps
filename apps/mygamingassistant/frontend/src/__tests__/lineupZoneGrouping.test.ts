@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Lineup } from "@/types/game";
+import type { Lineup } from "@mygamingassistant/api-client/types/game";
 import { compareZones } from "@/lib/lineup/compareZones";
 import { compareLineups } from "@/lib/lineup/compareLineups";
 import { groupByZone } from "@/lib/lineup/groupByZone";

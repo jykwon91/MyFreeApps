@@ -24,8 +24,8 @@
  */
 import { Link, Navigate, useParams } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
-import { useGetLineupQuery, useGetLineupAdminQuery } from "@/store/lineupsApi";
-import { useGetGamesQuery, useGetMapsQuery } from "@/store/gamesApi";
+import { useGetLineupQuery, useGetLineupAdminQuery } from "@mygamingassistant/api-client/store/lineupsApi";
+import { useGetGamesQuery, useGetMapsQuery } from "@mygamingassistant/api-client/store/gamesApi";
 import { useIsSuperuser } from "@/hooks/useIsSuperuser";
 import LineupDetailSkeleton from "@/components/lineup/LineupDetailSkeleton";
 

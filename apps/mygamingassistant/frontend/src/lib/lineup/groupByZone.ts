@@ -1,4 +1,4 @@
-import type { Lineup } from "@/types/game";
+import type { Lineup } from "@mygamingassistant/api-client/types/game";
 import type { ZoneGroup } from "@/types/lineup/zoneGroup";
 import { compareLineups } from "./compareLineups";
 import { compareZones } from "./compareZones";

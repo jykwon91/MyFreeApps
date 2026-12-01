@@ -2,7 +2,7 @@ import { useParams, useNavigate } from "react-router-dom";
 import { ArrowLeft, Map } from "lucide-react";
 import LoadErrorRetry from "@/components/game/LoadErrorRetry";
 import MapGridCard from "@/components/map/MapGridCard";
-import { useGetGamesQuery, useGetMapsQuery } from "@/store/gamesApi";
+import { useGetGamesQuery, useGetMapsQuery } from "@mygamingassistant/api-client/store/gamesApi";
 
 /**
  * Map selection grid for a specific game.

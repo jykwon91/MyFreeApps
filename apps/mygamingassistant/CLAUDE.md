@@ -48,6 +48,7 @@ apps/mygamingassistant/
 │   │   ├── schemas/           Domain-per-directory Pydantic schemas
 │   │   └── services/          Business logic services
 │   └── tests/
+├── api-client/                @mygamingassistant/api-client — platform-neutral lineup-library API layer
 ├── desktop/                   Reserved — Tauri shell (Phase 7)
 ├── docker/
 ├── docker-compose.yml
@@ -2805,6 +2806,20 @@ npm run test:e2e                                                 # the rest of e
 ```
 A spec goes in `e2e/mocked/` when every request it makes is stubbed. Specs that sign in, seed through
 `/api/_test/*`, or check a live endpoint stay in `e2e/`.
+
+**API client** (from the monorepo root):
+```bash
+npm run typecheck --workspace=@mygamingassistant/api-client
+npm run lint --workspace=@mygamingassistant/api-client
+npm test --workspace=@mygamingassistant/api-client
+```
+The lineup library's RTK Query slices (`gamesApi`, `lineupsApi`, `lineupPackagesApi`) and their
+types (`types/game`) live in `apps/mygamingassistant/api-client`, for the website and a later phone app.
+Import them as `@mygamingassistant/api-client/<dir>/<file>`. They inject into `@platform/core`'s
+`baseApi`, the same instance `@platform/ui` re-exports, so the web store needs no change. The package
+must stay platform-neutral (no DOM, `window`, `URLSearchParams`; query strings go in axios `params`).
+File uploads (the presigned PUT) stay in the web hooks. `sourcesApi`, `schedulerApi` and their types
+(`types/source`, `types/scheduler`) are operator-only and stay in `frontend/`.
 
 ## Architecture Rules
 

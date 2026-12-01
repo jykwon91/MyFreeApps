@@ -12,7 +12,7 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 
 const unwrap = vi.fn();
 const trimPaneMutation = vi.fn(() => ({ unwrap }));
-vi.mock("@/store/lineupsApi", () => ({
+vi.mock("@mygamingassistant/api-client/store/lineupsApi", () => ({
   useTrimPaneMutation: () => [trimPaneMutation, {}],
 }));
 

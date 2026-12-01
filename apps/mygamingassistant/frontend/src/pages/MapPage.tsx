@@ -32,8 +32,8 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, X } from "lucide-react";
 import { isDiscordActivity } from "@platform/ui/discord-activity";
-import { useGetGamesQuery, useGetMapDetailQuery } from "@/store/gamesApi";
-import { useGetLineupsQuery, useGetZoneDensityQuery } from "@/store/lineupsApi";
+import { useGetGamesQuery, useGetMapDetailQuery } from "@mygamingassistant/api-client/store/gamesApi";
+import { useGetLineupsQuery, useGetZoneDensityQuery } from "@mygamingassistant/api-client/store/lineupsApi";
 import { countUnplaceableLineups } from "@/components/lineup/MapLineupPins";
 import KeyboardShortcutsHelp from "@/components/lineup/KeyboardShortcutsHelp";
 import MapBoardBody from "@/components/lineup/MapBoardBody";
@@ -53,7 +53,7 @@ import { useAgentFilter } from "@/hooks/useAgentFilter";
 import { useMapKeyboardShortcuts } from "@/hooks/useMapKeyboardShortcuts";
 import { useIsSuperuser } from "@/hooks/useIsSuperuser";
 import { buildUtilOptions } from "@/constants/utilityDisplay";
-import type { ZoneDensity } from "@/types/game";
+import type { ZoneDensity } from "@mygamingassistant/api-client/types/game";
 
 export default function MapPage() {
   const { gameSlug, mapSlug } = useParams<{ gameSlug: string; mapSlug: string }>();

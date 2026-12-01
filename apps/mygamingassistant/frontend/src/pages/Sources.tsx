@@ -18,7 +18,7 @@ import {
   MapScopePicker,
   type MapScopeValue,
 } from "@/components/sources/MapScopePicker";
-import type { Source, SourceKind } from "@/types/game";
+import type { Source, SourceKind } from "@/types/source";
 
 // ---------------------------------------------------------------------------
 // Sync-status tracking

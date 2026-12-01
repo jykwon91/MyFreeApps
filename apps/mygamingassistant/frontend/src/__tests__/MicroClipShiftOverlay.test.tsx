@@ -31,7 +31,7 @@ let adminQueryResult: {
   originalArgs: string | undefined;
 };
 
-vi.mock("@/store/lineupsApi", () => ({
+vi.mock("@mygamingassistant/api-client/store/lineupsApi", () => ({
   useShiftPaneWindowMutation: () => [shiftMutation, {}],
   useWidenPaneSourceMutation: () => [widenMutation, {}],
   useLazyGetLineupAdminQuery: () => [triggerAdmin, adminQueryResult],

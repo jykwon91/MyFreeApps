@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { Package } from "lucide-react";
 import { usePins } from "@/hooks/usePins";
-import { usePinAllLineupPackageMutation } from "@/store/lineupPackagesApi";
-import type { LineupPackage } from "@/types/game";
+import { usePinAllLineupPackageMutation } from "@mygamingassistant/api-client/store/lineupPackagesApi";
+import type { LineupPackage } from "@mygamingassistant/api-client/types/game";
 
 export interface PackagesDropdownProps {
   packages: LineupPackage[];

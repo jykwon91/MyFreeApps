@@ -1,4 +1,4 @@
-import { baseApi } from "@platform/ui";
+import { baseApi } from "@platform/core/store/baseApi";
 import type {
   BulkUpdateZonesBody,
   BulkUpdateZonesResult,
@@ -7,9 +7,9 @@ import type {
   MapDetail,
   MinimapUploadUrlResponse,
   MapMinimapUpdated,
-} from "@/types/game";
+} from "../types/game";
 
-const gamesApi = baseApi.injectEndpoints({
+export const gamesApi = baseApi.injectEndpoints({
   endpoints: (build) => ({
     getGames: build.query<Game[], void>({
       query: () => ({ url: "/games", method: "GET" }),

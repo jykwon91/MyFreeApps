@@ -26,8 +26,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { ChevronDown, Crosshair } from "lucide-react";
-import type { Lineup } from "@/types/game";
-import type { Game } from "@/types/game";
+import type { Game, Lineup } from "@mygamingassistant/api-client/types/game";
 import { lineupUtilDisplay } from "@/constants/agentDisplay";
 import { sideDisplay } from "@/constants/sideDisplay";
 import GlanceBoardStoryboard from "./GlanceBoardStoryboard";

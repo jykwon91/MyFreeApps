@@ -10,7 +10,7 @@ import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import LineupResultsPanel from "@/components/map/LineupResultsPanel";
-import type { Lineup } from "@/types/game";
+import type { Lineup } from "@mygamingassistant/api-client/types/game";
 
 // Minimal Lineup shape needed by the panel's child components
 function makeLineup(id: string): Lineup {

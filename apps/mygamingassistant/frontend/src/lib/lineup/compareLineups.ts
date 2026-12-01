@@ -1,4 +1,4 @@
-import type { Lineup } from "@/types/game";
+import type { Lineup } from "@mygamingassistant/api-client/types/game";
 import { utilDisplay } from "@/constants/utilityDisplay";
 import { SIDE_ORDER } from "@/constants/lineupOrdering";
 
