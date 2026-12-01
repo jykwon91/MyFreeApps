@@ -327,6 +327,8 @@ Conflicts between top-level pins and transitive requirements (the `python-multip
 - **Backend**: pytest + pytest-asyncio (`backend/tests/`)
   - Run: `pytest` (from `backend/` with venv active)
   - When modifying any file under `backend/app/`, always write or update the corresponding test file
+- **E2E**: Playwright (`frontend/e2e/`), against the Vite dev server on `PW_PORT` (default 5173)
+  - The website's error reports (`POST /api/errors`) carry the page's `Origin`, and the backend refuses (403) any origin not in `CORS_ORIGINS`, even through the Vite proxy. Put the dev server's origin in `CORS_ORIGINS`, including a worktree's offset port (e.g. `["http://localhost:5173","http://localhost:5174"]`), or `client-error-reporting.spec.ts` fails
 - **Targeted test runner**: `bash scripts/run-affected-tests.sh`
   - Reads git diff, maps changed files to affected tests via `scripts/test-map.json`, runs only those
   - Use this instead of running the full suite during development

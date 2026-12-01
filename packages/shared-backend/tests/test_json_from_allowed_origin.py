@@ -79,3 +79,20 @@ async def test_an_empty_list_refuses_every_browser() -> None:
 @pytest.mark.anyio
 async def test_a_star_allows_every_origin_as_cors_middleware_reads_it() -> None:
     assert await _status(["*"], {"Content-Type": "application/json", "Origin": "https://elsewhere.example"}) == 204
+
+
+@pytest.mark.parametrize(
+    "entry",
+    ["https://app.example.org/", "https://App.example.org", "https://app.example.org:443", "app.example.org"],
+)
+def test_an_origin_a_browser_would_never_send_fails_at_build_time(entry: str) -> None:
+    """A trailing slash or capital would refuse every report from the app's own website, silently."""
+    with pytest.raises(ValueError) as raised:
+        json_from_allowed_origin(["https://other.example.org", entry])
+
+    assert repr(entry) in str(raised.value)
+    assert "'https://other.example.org'" not in str(raised.value)
+
+
+def test_bare_origins_and_a_star_build() -> None:
+    json_from_allowed_origin([_SITE, "http://localhost:5173", "*"])

@@ -229,6 +229,30 @@ async def test_a_report_with_no_origin_as_a_phone_sends_is_kept(stack: ClientErr
 
 
 @pytest.mark.anyio
+@pytest.mark.parametrize(
+    ("headers", "refused_with"),
+    [
+        ({"Content-Type": "text/plain"}, 415),
+        ({"Content-Type": "application/json", "Origin": "https://elsewhere.example"}, 403),
+    ],
+    ids=["not json", "another site"],
+)
+async def test_a_refused_request_never_looks_up_who_is_signed_in(
+    stack: ClientErrorsStack, headers: dict[str, str], refused_with: int,
+) -> None:
+    """The sign-in lookup holds a database connection; a refused request must not cost one."""
+    refused = await stack.client.post(
+        CLIENT_ERRORS_PATH, content=json.dumps(report_body()), headers={**headers, **_user()},
+    )
+    assert refused.status_code == refused_with
+    assert stack.sign_in_lookups == 0
+
+    kept = await stack.client.post(CLIENT_ERRORS_PATH, json=report_body(), headers=_user())
+    assert kept.status_code == 204
+    assert stack.sign_in_lookups == 1
+
+
+@pytest.mark.anyio
 async def test_a_refused_origin_does_not_spend_the_senders_limit(stack: ClientErrorsStack) -> None:
     for _ in range(CLIENT_ERROR_ANONYMOUS_MAX_PER_HOUR):
         await stack.client.post(CLIENT_ERRORS_PATH, json=report_body(), headers={"Origin": "https://elsewhere.example"})

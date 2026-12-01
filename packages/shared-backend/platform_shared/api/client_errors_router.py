@@ -75,7 +75,10 @@ def build_client_errors_router(
         report_model: The app's ``ClientErrorReport`` (``ClientErrorReportMixin`` plus ``user_id``).
         limits: The app's ``ClientErrorLimits``, which its test helpers can reset.
         allowed_origins: The app's ``settings.cors_origins``: its website, the only
-            browser origin that may send reports.
+            browser origin that may send reports. Each must be a bare origin (the
+            build raises ``ValueError`` otherwise). The app's CORS ``allow_origin_regex``
+            is not honoured: MyBookkeeper's matches its Chrome extension, which never
+            sends an error report.
     """
     router = APIRouter(tags=["errors"])
     reporter = released_current_user(current_user_optional, get_db)

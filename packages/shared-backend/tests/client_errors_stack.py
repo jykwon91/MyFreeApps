@@ -110,6 +110,8 @@ class ClientErrorsStack:
         self.model = model
         self.sessions = async_sessionmaker(engine, expire_on_commit=False)
         self.limits = ClientErrorLimits()
+        # How many times the route asked who is signed in.
+        self.sign_in_lookups = 0
         app = FastAPI(strict_content_type=strict_content_type)
         app.add_middleware(JsonBodySurrogateMiddleware, strict_content_type=strict_content_type)
         app.include_router(
@@ -124,8 +126,8 @@ class ClientErrorsStack:
         )
         self.client = httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test")
 
-    @staticmethod
-    async def _current_user_optional(request: Request) -> _Reporter | None:
+    async def _current_user_optional(self, request: Request) -> _Reporter | None:
+        self.sign_in_lookups += 1
         raw = request.headers.get(USER_HEADER)
         return _Reporter(id=uuid.UUID(raw)) if raw else None
 
