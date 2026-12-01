@@ -35,7 +35,7 @@ dependencies = [
     "httpx==0.29.0",
     "minio==7.2.20",
     "reportlab==5.1.2",
-    "sentry-sdk[fastapi]==2.70.0",
+    "sentry-sdk==3.0.2",
     "pyotp==2.12.2",
     "qrcode[pil]==8.2",
     "pyjwt[crypto]>=2.10",

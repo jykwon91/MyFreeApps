@@ -2,8 +2,8 @@
 
 A database error's message holds row values (``DETAIL:  Key (email)=(...)``,
 ``Failing row contains (...)``, the argument a driver rejected), and
-SQLAlchemy appends the bound parameters. ``send_default_pii`` and
-``include_local_variables`` don't cover exception messages, so every event,
+SQLAlchemy appends the bound parameters. ``data_collection`` (see
+``sentry_constants``) doesn't cover exception messages, so every event,
 breadcrumb and log goes through one of these hooks.
 
 Each hook gathers the exceptions it can reach: the hint's ``exc_info``, the

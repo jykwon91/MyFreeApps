@@ -19,15 +19,21 @@ optional — ``init_sentry()`` exits silently when the DSN is empty.
 import logging
 
 import sentry_sdk
-from sentry_sdk.integrations.logging import LoggingIntegration, ignore_logger
+from sentry_sdk.integrations.logging import (
+    LoggingIntegration,
+    ignore_logger,
+    ignore_logger_for_events,
+)
 from sentry_sdk.types import Event, Hint
 
 from platform_shared.core.client_error_constants import CLIENT_ERROR_LOGGER_NAME
+from platform_shared.core.sentry_constants import SENTRY_DATA_COLLECTION
 from platform_shared.core.sentry_database_scrubbing import (
     scrub_breadcrumb,
     scrub_event,
     scrub_log,
 )
+from platform_shared.core.sentry_sampling import sample_trace
 
 logger = logging.getLogger(__name__)
 
@@ -108,10 +114,12 @@ def init_sentry(*, dsn: str, environment: str) -> None:
         return
 
     # LoggingIntegration:
-    # - level=INFO         → INFO+ logs ride along as breadcrumbs on
-    #                        later events (debug context).
-    # - event_level=WARNING → only WARNING+ logs become standalone
-    #                        Sentry events.
+    # - breadcrumb_level=INFO → INFO+ logs ride along as breadcrumbs on
+    #                           later events (debug context).
+    # - event_level=WARNING   → only WARNING+ logs become standalone
+    #                           Sentry events.
+    # - level=None            → no Sentry Logs. 3.x sends INFO+ as Sentry
+    #                           Logs by default; that channel stays closed.
     #
     # Was previously event_level=INFO, which forwarded every /health
     # request log as its own Sentry event. That blew through the
@@ -122,23 +130,22 @@ def init_sentry(*, dsn: str, environment: str) -> None:
     # boot-guard, and silent-fail warnings reach Sentry; quiet enough
     # that request-log noise doesn't burn the quota.
     logging_integration = LoggingIntegration(
-        level=logging.INFO,
+        level=None,
         event_level=logging.WARNING,
+        breadcrumb_level=logging.INFO,
     )
     # One line per error report a phone or website sent. The reports are
-    # stored in the app's own table; as Sentry events or breadcrumbs they would
-    # only spend the free plan's quota, and anyone can send them.
+    # stored in the app's own table; as Sentry events, breadcrumbs or logs they
+    # would only spend the free plan's quota, and anyone can send them.
+    ignore_logger_for_events(CLIENT_ERROR_LOGGER_NAME)
     ignore_logger(CLIENT_ERROR_LOGGER_NAME)
 
     try:
         sentry_sdk.init(
             dsn=dsn,
-            send_default_pii=False,
-            # send_default_pii doesn't cover frame locals, and those hold
-            # addresses, subjects, email bodies and tokens.
-            include_local_variables=False,
+            data_collection=SENTRY_DATA_COLLECTION,
             max_request_body_size="never",
-            traces_sample_rate=0.1,
+            traces_sampler=sample_trace,
             environment=environment,
             integrations=[logging_integration],
             # Database error messages carry row values and bound parameters:

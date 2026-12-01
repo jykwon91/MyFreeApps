@@ -1,0 +1,43 @@
+"""Sentry options: what its integrations may collect, and which traces it keeps.
+
+sentry-sdk 3's ``data_collection`` defaults collect user identity, request
+bodies, cookies, more headers, SQL parameters, queue payloads and AI prompts
+and responses. ``SENTRY_DATA_COLLECTION`` keeps to what
+``send_default_pii=False`` sent in 2.x. Frame locals stay off too: they hold
+addresses, subjects, email bodies and tokens.
+"""
+
+from __future__ import annotations
+
+from typing import Final
+
+from sentry_sdk.consts import OP
+from sentry_sdk.types import DataCollectionUserOptions
+
+# Header and query-string names Sentry filters on top of its own sensitive-key
+# list (auth, token, secret, password, key, session, ...): the ones that carry
+# a client's address or identity.
+_IDENTITY_KEY_TERMS: Final = ["forwarded", "-ip", "remote-", "via", "-user"]
+# Referer holds the full URL of the page that sent the request, and the
+# reset-password and verify-email pages carry ?token=...&email=... in theirs.
+_HEADER_KEY_TERMS: Final = [*_IDENTITY_KEY_TERMS, "referer"]
+
+SENTRY_DATA_COLLECTION: Final[DataCollectionUserOptions] = {
+    "user_info": False,
+    "http_bodies": [],
+    "graphql": {"document": False, "variables": False},
+    "gen_ai": {"inputs": False, "outputs": False},
+    "mcp": {"inputs": False, "outputs": False},
+    "database_query_data": False,
+    "queues": False,
+    "http_headers": {"request": {"mode": "denylist", "terms": _HEADER_KEY_TERMS}},
+    # 2.x sent no cookies. A denylist would send every cookie it doesn't
+    # name, such as Cloudflare's _cfuvid, cf_clearance and __cf_bm.
+    "cookies": {"mode": "off"},
+    "url_query_params": {"mode": "denylist", "terms": _IDENTITY_KEY_TERMS},
+    "stack_frame_variables": False,
+}
+
+# Only a request or websocket starts a new trace, and one in ten is kept.
+TRACE_ROOT_OPS: Final = frozenset({OP.HTTP_SERVER, OP.WEBSOCKET_SERVER})
+TRACE_ROOT_SAMPLE_RATE: Final = 0.1
