@@ -43,6 +43,8 @@ describe("reportFrontendError", () => {
     reportFrontendError({ kind: "handled", message: "Captcha failed" });
 
     expect(fetchMock).toHaveBeenCalledWith(FRONTEND_ERRORS_PATH, expect.objectContaining({ method: "POST" }));
+    // The server refuses any other body: one a page on another site could post with no CORS preflight.
+    expect(sentHeaders()["Content-Type"]).toBe("application/json");
     expect(sentHeaders().Authorization).toBeUndefined();
     expect(sentBodies()[0]).toEqual({
       platform: "web",

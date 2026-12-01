@@ -153,6 +153,15 @@ describe("uncaught errors", () => {
     expect(headers[1].Authorization).toBe("Bearer access-token");
   });
 
+  it("are sent as JSON, since the server refuses any other body", async () => {
+    install();
+    installedHandler(new Error("boom"), false);
+    await settle();
+
+    const [, init] = fetchMock.mock.calls[0];
+    expect(((init as RequestInit).headers as Record<string, string>)["Content-Type"]).toBe("application/json");
+  });
+
   it("are cut to what the server accepts", async () => {
     install();
     installedHandler(new Error("x".repeat(CLIENT_ERROR_MESSAGE_MAX_LENGTH * 2)), false);
