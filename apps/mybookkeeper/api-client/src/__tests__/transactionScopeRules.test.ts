@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { TRANSACTION_SCOPE_CHOICES } from "../constants/transactionScopes";
-import { showsCapitalImprovement, showsSpendingCategory, showsTaxRelevant, spendingCategoryFor, taxRelevantFor } from "../utils/transactionScopeRules";
+import { needsPropertyToApprove, showsCapitalImprovement, showsSpendingCategory, showsTaxRelevant, spendingCategoryFor, taxRelevantFor } from "../utils/transactionScopeRules";
 
 describe("transactionScopeRules", () => {
   it("lists the scopes in the order the website's form does", () => {
@@ -9,6 +9,12 @@ describe("transactionScopeRules", () => {
       { value: "business", label: "Business" },
       { value: "personal", label: "Personal" },
     ]);
+  });
+
+  it("asks for a property to approve on rental and business rows, never on personal spending", () => {
+    expect(needsPropertyToApprove("rental")).toBe(true);
+    expect(needsPropertyToApprove("business")).toBe(true);
+    expect(needsPropertyToApprove("personal")).toBe(false);
   });
 
   it("offers a spending category only on a personal transaction", () => {

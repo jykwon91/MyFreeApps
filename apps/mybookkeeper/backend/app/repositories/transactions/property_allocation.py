@@ -11,7 +11,7 @@ split row comes back once per share, any other row once. Summing
 every property is unchanged, because the shares add up to the amount. Never
 count rows (``COUNT(*)``) over an allocated select: a split row is several rows.
 
-The predicates (``has_property``, ``on_any_property``) filter whole
+The predicates (``has_property``, ``filed_for_approval``, ``on_any_property``) filter whole
 transactions, for lists, without the join; ``amount_on_properties`` is what
 such a filtered row adds to a total of those properties.
 """
@@ -22,6 +22,7 @@ from typing import Any, TypeVar
 from sqlalchemy import ColumnElement, Select, case, exists, func, or_, select
 from sqlalchemy.orm import aliased
 
+from app.core.spending_category_enums import TRANSACTION_SCOPE_PERSONAL
 from app.models.transactions.transaction import Transaction
 from app.models.transactions.transaction_property_split import TransactionPropertySplit
 
@@ -55,6 +56,11 @@ def is_split() -> ColumnElement[bool]:
 def has_property() -> ColumnElement[bool]:
     """A property of its own, or a split across properties."""
     return or_(Transaction.property_id.is_not(None), is_split())
+
+
+def filed_for_approval() -> ColumnElement[bool]:
+    """Filed as approving needs: under a property or split, unless personal spending, which is never filed under one."""
+    return or_(has_property(), Transaction.transaction_scope == TRANSACTION_SCOPE_PERSONAL)
 
 
 def on_any_property(property_ids: Sequence[uuid.UUID]) -> ColumnElement[bool]:

@@ -41,12 +41,14 @@ def _make_transaction(
     tax_relevant: bool = False,
     tax_year: int = 2025,
     schedule_e_line: str | None = None,
+    transaction_scope: str = "rental",
 ) -> Transaction:
     return Transaction(
         id=uuid.uuid4(),
         organization_id=org_id,
         user_id=user_id,
         property_id=property_id,
+        transaction_scope=transaction_scope,
         vendor=vendor,
         amount=amount,
         transaction_date=transaction_date,
@@ -263,6 +265,29 @@ class TestBulkApprove:
         assert count == 0
 
     @pytest.mark.asyncio
+    async def test_approves_personal_without_property(
+        self, db: AsyncSession, test_user: User, test_org: Organization
+    ) -> None:
+        txn = _make_transaction(test_org.id, test_user.id, status="pending", transaction_scope="personal", tax_relevant=False)
+        await transaction_repo.create(db, txn)
+        await db.commit()
+
+        count = await transaction_repo.bulk_approve(db, [txn.id], test_org.id)
+        assert count == 1
+        await db.refresh(txn)
+        assert txn.status == "approved"
+
+    @pytest.mark.asyncio
+    async def test_skips_business_without_property(
+        self, db: AsyncSession, test_user: User, test_org: Organization
+    ) -> None:
+        txn = _make_transaction(test_org.id, test_user.id, status="pending", transaction_scope="business")
+        await transaction_repo.create(db, txn)
+        await db.commit()
+
+        assert await transaction_repo.bulk_approve(db, [txn.id], test_org.id) == 0
+
+    @pytest.mark.asyncio
     async def test_skips_wrong_org(
         self, db: AsyncSession, test_user: User, test_org: Organization
     ) -> None:
@@ -273,6 +298,51 @@ class TestBulkApprove:
 
         count = await transaction_repo.bulk_approve(db, [txn.id], uuid.uuid4())
         assert count == 0
+
+
+    @pytest.mark.asyncio
+    async def test_personal_path_skips_a_row_from_another_org(
+        self, db: AsyncSession, test_user: User, test_org: Organization
+    ) -> None:
+        txn = _make_transaction(test_org.id, test_user.id, status="pending", transaction_scope="personal")
+        await transaction_repo.create(db, txn)
+        await db.commit()
+
+        assert await transaction_repo.bulk_approve(db, [txn.id], uuid.uuid4()) == 0
+        await db.refresh(txn)
+        assert txn.status == "pending"
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("status", ["duplicate", "personal_transfer"])
+    async def test_personal_path_skips_non_reviewable_statuses(
+        self, db: AsyncSession, test_user: User, test_org: Organization, status: str
+    ) -> None:
+        txn = _make_transaction(test_org.id, test_user.id, status=status, transaction_scope="personal")
+        if status == "personal_transfer":
+            txn.status_before_personal_transfer = "pending"
+        await transaction_repo.create(db, txn)
+        await db.commit()
+
+        assert await transaction_repo.bulk_approve(db, [txn.id], test_org.id) == 0
+        await db.refresh(txn)
+        assert txn.status == status
+
+
+class TestListSelectionRefs:
+    @pytest.mark.asyncio
+    async def test_returns_each_rows_transaction_scope(
+        self, db: AsyncSession, test_user: User, test_org: Organization
+    ) -> None:
+        personal = _make_transaction(test_org.id, test_user.id, transaction_scope="personal")
+        rental = _make_transaction(test_org.id, test_user.id)
+        await transaction_repo.create(db, personal)
+        await transaction_repo.create(db, rental)
+        await db.commit()
+
+        refs = {row.id: row for row in await transaction_repo.list_selection_refs(db, test_org.id)}
+
+        assert refs[personal.id].transaction_scope == "personal"
+        assert refs[rental.id].transaction_scope == "rental"
 
 
 class TestBulkDelete:

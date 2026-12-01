@@ -192,10 +192,16 @@ async def list_selection_refs(
     db: AsyncSession,
     organization_id: uuid.UUID,
     **filters: Unpack[TransactionFilterArgs],
-) -> Sequence[Row[tuple[uuid.UUID, uuid.UUID | None, str]]]:
-    """(id, property_id, status, is_split) of every row the filters match: what "select all" ticks."""
+) -> Sequence[Row[tuple[uuid.UUID, uuid.UUID | None, str, str, bool]]]:
+    """(id, property_id, status, transaction_scope, is_split) of every row the filters match: what "select all" ticks."""
     stmt = _filtered(
-        select(Transaction.id, Transaction.property_id, Transaction.status, is_split().label("is_split")),
+        select(
+            Transaction.id,
+            Transaction.property_id,
+            Transaction.status,
+            Transaction.transaction_scope,
+            is_split().label("is_split"),
+        ),
         organization_id,
         **filters,
     )

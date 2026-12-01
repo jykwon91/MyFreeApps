@@ -312,6 +312,20 @@ class TestSelectionAndCategories:
         assert {(ref["property_id"], ref["status"]) for ref in body} == {(str(prop.id), "pending")}
 
     @pytest.mark.asyncio
+    async def test_selection_carries_each_rows_scope(
+        self, client: AsyncClient, db: AsyncSession, org: Organization, owner: User,
+    ) -> None:
+        personal = await _seed_transaction(db, org, owner, status="pending", transaction_scope="personal")
+        rental = await _seed_transaction(db, org, owner, status="pending")
+
+        response = await client.get("/transactions/selection", params={"statuses": ["pending"]})
+
+        assert {ref["id"]: ref["transaction_scope"] for ref in response.json()} == {
+            str(personal.id): "personal",
+            str(rental.id): "rental",
+        }
+
+    @pytest.mark.asyncio
     async def test_categories_lists_each_matching_category_once(
         self, client: AsyncClient, db: AsyncSession, org: Organization, owner: User,
     ) -> None:

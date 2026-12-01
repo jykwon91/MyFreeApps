@@ -120,7 +120,13 @@ async def list_selection_refs(ctx: RequestContext, filters: TransactionFilters) 
     async with AsyncSessionLocal() as db:
         rows = await transaction_repo.list_selection_refs(db, ctx.organization_id, **filters.filter_args())
     return [
-        TransactionSelectionRef(id=row.id, property_id=row.property_id, status=row.status, is_split=row.is_split)
+        TransactionSelectionRef(
+            id=row.id,
+            property_id=row.property_id,
+            status=row.status,
+            transaction_scope=row.transaction_scope,
+            is_split=row.is_split,
+        )
         for row in rows
     ]
 

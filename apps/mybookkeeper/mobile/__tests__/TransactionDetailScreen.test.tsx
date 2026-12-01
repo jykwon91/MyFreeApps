@@ -194,6 +194,24 @@ describe("TransactionDetailScreen", () => {
     expect(screen.queryByRole("button", { name: "Approve" })).toBeNull();
   });
 
+  it("approves personal spending without asking for a property", async () => {
+    const server = startTransactionServer([aTransaction({ status: "pending", property_id: null, transaction_scope: "personal", tax_relevant: false })]);
+    await renderScreen();
+    await fireEvent.press(await screen.findByRole("button", { name: "Approve" }));
+    expect(await screen.findByText("Approved.")).toBeTruthy();
+    expect(screen.queryByText(APPROVAL_PROPERTY_MESSAGES.title)).toBeNull();
+    expect(lastPatch(server)).toEqual({ status: "approved" });
+    expect(await screen.findByText("\u2713 Approved")).toBeTruthy();
+  });
+
+  it("still asks a business transaction for a property before approving it", async () => {
+    const server = startTransactionServer([aTransaction({ status: "pending", property_id: null, transaction_scope: "business" })]);
+    await renderScreen();
+    await fireEvent.press(await screen.findByRole("button", { name: "Approve" }));
+    expect(await screen.findByText(APPROVAL_PROPERTY_MESSAGES.title)).toBeTruthy();
+    expect(server.requests.filter((request) => request.method === "patch")).toEqual([]);
+  });
+
   it("asks for a property first when there isn't one, and sends it with the approval", async () => {
     const server = startTransactionServer([aTransaction({ status: "pending", property_id: null })], [aProperty(), aProperty({ id: "p2", name: "Retired", is_active: false })]);
     await renderScreen();

@@ -15,7 +15,7 @@ import type { UtilityPlanRateComparison } from "@mybookkeeper/api-client/types/u
 import type { UtilityPlanRenewalAlert } from "@mybookkeeper/api-client/types/utility/utility-plan-renewal-alert";
 import type { VendorSummary } from "@mybookkeeper/api-client/types/vendor/vendor-summary";
 import type { AxiosAdapter, AxiosRequestConfig } from "axios";
-import { toSelectionRef } from "@mybookkeeper/api-client/utils/transactionSelectionRef";
+import { isFiledForApproval, toSelectionRef } from "@mybookkeeper/api-client/utils/transactionSelectionRef";
 import { inListOrder } from "./transactionListOrder";
 import { withTransactionListQuery } from "./withTransactionListQuery";
 import { answerDocumentList } from "./documentPages";
@@ -276,10 +276,9 @@ export function startTransactionServer(transactions: Transaction[], properties: 
         if (server.bulkApprovesBeforeFailing <= 0) return respond({ detail: "nope" }, 500);
         server.bulkApprovesBeforeFailing -= 1;
       }
-      const approvable = server.transactions.filter((row) => ids.includes(row.id) && REVIEWABLE.includes(row.status) && row.property_id);
-      approvable.forEach((row) => {
-        row.status = "approved";
-      });
+      const approvable = server.transactions.filter((row) => ids.includes(row.id) && REVIEWABLE.includes(row.status) && isFiledForApproval(toSelectionRef(row)));
+      // Rows are replaced, not edited: the store freezes what it was served.
+      server.transactions = server.transactions.map((row) => (approvable.includes(row) ? { ...row, status: "approved" } : row));
       return respond({ approved: approvable.length, skipped: ids.length - approvable.length });
     }
     if (config.url === "/transactions/bulk-capital-improvement") {

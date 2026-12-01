@@ -4,7 +4,7 @@ import { useUpdateTransactionMutation } from "@mybookkeeper/api-client/store/tra
 import { TAX_YEAR_CHOICE } from "@mybookkeeper/api-client/constants/taxYearChange";
 import type { Transaction } from "@mybookkeeper/api-client/types/transaction/transaction";
 import type { TransactionType } from "@mybookkeeper/api-client/types/transaction/TransactionType";
-import { showsCapitalImprovement, showsTaxRelevant } from "@mybookkeeper/api-client/utils/transactionScopeRules";
+import { needsPropertyToApprove, showsCapitalImprovement, showsTaxRelevant } from "@mybookkeeper/api-client/utils/transactionScopeRules";
 import { otherTaxYear } from "@mybookkeeper/api-client/utils/transactionTaxYear";
 import { isSplit } from "@mybookkeeper/api-client/utils/propertySplit";
 import { Banner, deviceDecimalSeparator, FIELD_PRESETS, FormField, goBackOr, KeyboardAwareScroll, LoadingButton, OptionSheet, PickerField, SegmentedControl, SwitchRow, useConfirmLeave, useFieldChain, useTheme, useToast } from "@platform/mobile";
@@ -145,6 +145,8 @@ export default function TransactionEditForm({ original }: { original: Transactio
   }
 
   const stillSplit = keepsSplit(original, values.propertyId);
+  // The scope as edited: re-scoping to personal here is enough to approve without a property.
+  const lacksPropertyToApprove = needsPropertyToApprove(values.scope) && !values.propertyId && !stillSplit;
   const splitLabel = isSplit(original) ? PROPERTY_SPLIT_LABELS.splitAcross(original.property_splits.length) : null;
   const scopeSheets = useTransactionScopeSheets(values.scope, values.spendingCategoryId, update);
   const sheets: Record<TransactionEditSheet, TransactionSheetConfig> = {
@@ -277,9 +279,9 @@ export default function TransactionEditForm({ original }: { original: Transactio
 
         {reviewable ? (
           <>
-            {values.propertyId || stillSplit ? null : <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>Choose a property to approve.</Text>}
+            {lacksPropertyToApprove ? <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>Choose a property to approve.</Text> : null}
             <LoadingButton
-              disabled={!(values.propertyId || stillSplit) || locked}
+              disabled={lacksPropertyToApprove || locked}
               isLoading={savingAction === TRANSACTION_SAVE_ACTION.approve}
               loadingText="Saving…"
               onPress={() => save(true)}

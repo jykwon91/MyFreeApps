@@ -14,6 +14,7 @@ interface MockRow {
   property_id: string | null;
   property_splits?: readonly unknown[];
   status: string;
+  transaction_scope?: string;
 }
 
 function matching<T extends MockRow>(rows: readonly T[], params: URLSearchParams): readonly T[] {
@@ -48,7 +49,7 @@ export async function stubTransactionSelection<T extends MockRow>(
   await page.route(/\/api\/transactions\/selection(\?|$)/, (route) => {
     const params = new URL(route.request().url()).searchParams;
     requests.push(params);
-    return route.fulfill(json(matching(rows, params).map(({ id, property_id, property_splits, status }) => ({ id, property_id, is_split: Boolean(property_splits?.length), status }))));
+    return route.fulfill(json(matching(rows, params).map(({ id, property_id, property_splits, status, transaction_scope }) => ({ id, property_id, is_split: Boolean(property_splits?.length), status, transaction_scope: transaction_scope ?? "rental" }))));
   });
   return requests;
 }

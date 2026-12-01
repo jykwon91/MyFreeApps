@@ -126,7 +126,7 @@ function pageFor(query: URLSearchParams): TransactionListPage {
 }
 
 export function selectionFor(query: URLSearchParams): TransactionSelectionRef[] {
-  return matchingRows(query).map(({ id, property_id, status }) => ({ id, property_id, is_split: false, status }));
+  return matchingRows(query).map(({ id, property_id, transaction_scope, status }) => ({ id, property_id, is_split: false, transaction_scope, status }));
 }
 
 function isIdsBody(body: unknown): body is { ids: string[] } {
