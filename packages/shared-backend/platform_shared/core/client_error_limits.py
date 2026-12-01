@@ -8,22 +8,45 @@ from __future__ import annotations
 
 import threading
 import time
+import uuid
+
+from fastapi import Request
 
 from platform_shared.core.client_error_cap import ClientErrorCap
 from platform_shared.core.client_error_constants import (
     CLIENT_ERROR_ANONYMOUS_MAX_PER_HOUR,
+    CLIENT_ERROR_ANONYMOUS_WIDE_MAX_PER_HOUR,
     CLIENT_ERROR_RATE_WINDOW_SECONDS,
     CLIENT_ERROR_USER_MAX_PER_HOUR,
 )
-from platform_shared.core.rate_limit import RateLimiter
+from platform_shared.core.rate_limit import ClientNetworkLimiter, RateLimiter
 
 
 class ClientErrorLimits:
+    """Per user when signed in; per client network, and the IPv6 /48 around it, when signed out."""
+
     def __init__(self) -> None:
         self.user = RateLimiter(CLIENT_ERROR_USER_MAX_PER_HOUR, CLIENT_ERROR_RATE_WINDOW_SECONDS)
-        self.anonymous = RateLimiter(CLIENT_ERROR_ANONYMOUS_MAX_PER_HOUR, CLIENT_ERROR_RATE_WINDOW_SECONDS)
+        self.anonymous = ClientNetworkLimiter(
+            CLIENT_ERROR_ANONYMOUS_MAX_PER_HOUR,
+            CLIENT_ERROR_RATE_WINDOW_SECONDS,
+            wide_max_attempts=CLIENT_ERROR_ANONYMOUS_WIDE_MAX_PER_HOUR,
+        )
         self._cap_logged_at: dict[ClientErrorCap, float] = {}
         self._lock = threading.Lock()
+
+    def sender_is_limited(self, user_id: uuid.UUID | None, request: Request) -> bool:
+        """True while the sender has used their own limit. Records nothing."""
+        if user_id is not None:
+            return self.user.retry_after_seconds(str(user_id)) is not None
+        return self.anonymous.retry_after_seconds(request) is not None
+
+    def charge_sender(self, user_id: uuid.UUID | None, request: Request) -> None:
+        """Count one report against the sender's own limit; raise 429 when it is full."""
+        if user_id is not None:
+            self.user.check(str(user_id))
+        else:
+            self.anonymous.check(request)
 
     def first_refusal_this_window(self, cap: ClientErrorCap) -> bool:
         """True once per rate window per cap, so a flood logs one warning, not one per request."""

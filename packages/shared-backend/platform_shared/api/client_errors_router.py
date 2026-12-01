@@ -13,10 +13,10 @@ Each app mounts it from ``app/api/client_errors.py``::
 
 Signed out is allowed on purpose: the sign-up and forgot-password captcha fail
 before anyone is signed in. A missing, expired or rejected token is not a 401;
-the report is kept as signed out. Limited per user when signed in, per client
-network when not (``limits``), and app-wide by what the table already holds
-(``client_error_report_service``). Host Caddy strips ``/api``, so the path
-carries none.
+the report is kept as signed out. Limited per user when signed in; when not,
+per client network (IPv4 address or IPv6 /64) and per IPv6 /48 (``limits``);
+and app-wide by what the table already holds (``client_error_report_service``).
+Host Caddy strips ``/api``, so the path carries none.
 """
 from __future__ import annotations
 
@@ -30,8 +30,6 @@ from platform_shared.auth.released_current_user import released_current_user
 from platform_shared.core.auth_messages import RATE_LIMIT_GENERIC_DETAIL
 from platform_shared.core.client_error_limits import ClientErrorLimits
 from platform_shared.core.client_error_reporter import ClientErrorReporter
-from platform_shared.core.client_network import client_network_key
-from platform_shared.core.rate_limit import RateLimiter
 from platform_shared.db.models.client_error_report import ClientErrorReportMixin
 from platform_shared.schemas.client_error.client_error_report_create import ClientErrorReportCreate
 from platform_shared.services.client_error_report_service import record_client_error
@@ -75,21 +73,17 @@ def build_client_errors_router(
         request: Request,
         user: ClientErrorReporter | None = Depends(reporter),
     ) -> None:
-        limiter: RateLimiter
-        if user is not None:
-            limiter, key = limits.user, str(user.id)
-        else:
-            limiter, key = limits.anonymous, client_network_key(request)
+        user_id = user.id if user is not None else None
         # A sender over their own limit is refused before the caps are counted.
-        if limiter.retry_after_seconds(key) is not None:
+        if limits.sender_is_limited(user_id, request):
             raise _too_many()
         stored = await record_client_error(
             unit_of_work_factory=unit_of_work_factory,
             report_model=report_model,
             report=body,
-            user_id=user.id if user is not None else None,
+            user_id=user_id,
             limits=limits,
-            charge_sender=lambda: limiter.check(key),
+            charge_sender=lambda: limits.charge_sender(user_id, request),
         )
         if stored is None:
             raise _too_many()

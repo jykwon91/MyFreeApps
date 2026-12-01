@@ -60,6 +60,11 @@ CLIENT_ERROR_USER_MAX_PER_HOUR: Final = 60
 # address, or the IPv6 /64 one phone or home gets (``client_network_key``).
 # Lower: anyone can send these, and many phones can share a carrier IP.
 CLIENT_ERROR_ANONYMOUS_MAX_PER_HOUR: Final = 20
+# Shared by every /64 in one IPv6 /48 when signed out (``client_wide_network_key``).
+# A /48 holds 65,536 /64s (a /56, 256), so without it one site could fill the
+# signed-out cap alone; this keeps any one /48 to half of it. An IPv4 client is
+# never refused by it: its address is both keys, and it gets the lower budget.
+CLIENT_ERROR_ANONYMOUS_WIDE_MAX_PER_HOUR: Final = 100
 # The edge's cap on a ``POST /api/errors`` body (Caddy size syntax, decimal). A
 # report at every cap, each character sent as a six-byte JSON escape, is under 40 KB.
 CLIENT_ERROR_BODY_MAX_SIZE: Final = "64KB"
@@ -69,6 +74,7 @@ CLIENT_ERROR_RATE_WINDOW_SECONDS: Final = 3600
 # holds across workers and restarts. Signed in and signed out have their own
 # budgets, so a flood of signed-out reports can't crowd out real users'.
 CLIENT_ERROR_SIGNED_IN_MAX_PER_HOUR: Final = 600
+# Above CLIENT_ERROR_ANONYMOUS_WIDE_MAX_PER_HOUR, so no one IPv6 /48 can use it all.
 CLIENT_ERROR_SIGNED_OUT_MAX_PER_HOUR: Final = 200
 # Above this many stored reports, signed-out ones are refused, so however long
 # a flood lasts the table stays small (each row is at most about 6 KB).

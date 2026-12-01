@@ -3328,6 +3328,8 @@ _RAW_IP_LIMITER_EXEMPT_APPS = {"mygamingassistant"}
 _CORE_LIMITS = "app.core.rate_limit"
 # Sign-in, sign-up, password reset and anonymous public limits, as (module, name):
 # each must be a ClientNetworkLimiter so it caps the IPv6 /48 as well as the /64.
+# The shared signed-out POST /errors limit (ClientErrorLimits.anonymous) is not
+# an app's own; test_client_errors_router.py checks it.
 _TWO_TIER_LIMITERS: dict[str, frozenset[tuple[str, str]]] = {
     "scaffold": frozenset({(_CORE_LIMITS, "login_limiter"), (_CORE_LIMITS, "totp_limiter")}),
     "mybookkeeper": frozenset({

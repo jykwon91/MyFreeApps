@@ -419,16 +419,16 @@ class TestResetAuthRateLimitsHelper:
     @pytest.mark.asyncio
     async def test_clears_the_error_report_limits(self) -> None:
         """A rerun of the error-reporting E2E spec, from the same IP, isn't refused."""
-        ip = "203.0.113.11"
+        request = client_request(forwarded_for="203.0.113.11")
         limits = client_errors.limits
         limits.reset()
-        while limits.anonymous.retry_after_seconds(ip) is None:
-            limits.anonymous.check(ip)
+        while not limits.sender_is_limited(None, request):
+            limits.charge_sender(None, request)
 
         with patch.object(settings, "allow_test_admin_promotion", True):
             await reset_auth_rate_limits()
 
-        assert limits.anonymous.retry_after_seconds(ip) is None
+        assert not limits.sender_is_limited(None, request)
         limits.reset()
 
 
