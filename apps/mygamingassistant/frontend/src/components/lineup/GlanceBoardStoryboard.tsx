@@ -29,7 +29,7 @@
  * detail-panel.
  */
 import type { ReactNode } from "react";
-import type { Lineup } from "@/types/game";
+import type { Lineup } from "@mygamingassistant/api-client/types/game";
 import { AimPane } from "./AimPane";
 import { ClipView } from "./ClipView";
 import { LandingPane } from "./LandingPane";

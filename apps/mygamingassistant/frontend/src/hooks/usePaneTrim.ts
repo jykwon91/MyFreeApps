@@ -17,7 +17,7 @@
  * the trimmed clip and the slider closes on its own.
  */
 import { useCallback, useRef, useState } from "react";
-import { useTrimPaneMutation } from "@/store/lineupsApi";
+import { useTrimPaneMutation } from "@mygamingassistant/api-client/store/lineupsApi";
 
 export type TrimmablePane = "throw" | "landing";
 

@@ -25,8 +25,8 @@
 import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { showError, showSuccess, extractErrorMessage } from "@platform/ui";
-import { useUpdateLineupMutation } from "@/store/lineupsApi";
-import type { Lineup, LineupPatch } from "@/types/game";
+import { useUpdateLineupMutation } from "@mygamingassistant/api-client/store/lineupsApi";
+import type { Lineup, LineupPatch } from "@mygamingassistant/api-client/types/game";
 
 /** number|null → field string ("" when null, so MinimapPinEditor shows the fallback). */
 function toFieldStr(v: number | null | undefined): string {

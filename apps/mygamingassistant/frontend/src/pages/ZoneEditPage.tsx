@@ -17,11 +17,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useBlocker } from "react-router-dom";
 import { ConfirmDialog, showError, showSuccess } from "@platform/ui";
-import { useGetMapDetailQuery, useBulkUpdateMapZonesMutation } from "@/store/gamesApi";
+import { useGetMapDetailQuery, useBulkUpdateMapZonesMutation } from "@mygamingassistant/api-client/store/gamesApi";
 import { useZoneEditorDraft } from "@/hooks/useZoneEditorDraft";
 import { tuplesToObjects, objectsToTuples } from "@/lib/zonePolygon";
 import type { CvZonePolygon } from "@/types/desktop";
-import type { ZonePolygonUpdate } from "@/types/game";
+import type { ZonePolygonUpdate } from "@mygamingassistant/api-client/types/game";
 import ZoneEditorCanvas, { type EditorMode } from "@/components/calibrate/zones/ZoneEditorCanvas";
 import ZoneEditorTopBar from "@/components/zone-editor/ZoneEditorTopBar";
 import ZoneEditorLeftRail from "@/components/zone-editor/ZoneEditorLeftRail";

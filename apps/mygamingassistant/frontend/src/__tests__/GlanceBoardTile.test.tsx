@@ -25,7 +25,7 @@
 import { render, screen, fireEvent } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import GlanceBoardTile from "@/components/lineup/GlanceBoardTile";
-import type { Lineup } from "@/types/game";
+import type { Lineup } from "@mygamingassistant/api-client/types/game";
 import type { DesignKnobs } from "@/hooks/useDesignKnobs";
 
 function makeLineup(over: Partial<Lineup> = {}): Lineup {

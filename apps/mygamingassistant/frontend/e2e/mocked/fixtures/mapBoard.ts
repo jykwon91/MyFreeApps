@@ -9,7 +9,7 @@ import type { Page } from "@playwright/test";
 import { apiPath } from "@platform/ui/test-support/apiPath";
 import { PIXEL_PNG } from "@platform/ui/test-support/constants/pixelPng";
 import { json } from "@platform/ui/test-support/mockResponse";
-import type { Game, Lineup, MapDetail, MapZone, UtilityType, UtilityTypeRead, ZoneDensity, ZoneRead } from "@/types/game";
+import type { Game, Lineup, MapDetail, MapZone, UtilityType, UtilityTypeRead, ZoneDensity, ZoneRead } from "@mygamingassistant/api-client/types/game";
 
 export const GAME_SLUG = "cs2";
 export const MAP_SLUG = "mirage";

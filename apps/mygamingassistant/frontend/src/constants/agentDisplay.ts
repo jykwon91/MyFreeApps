@@ -14,7 +14,7 @@
  * CS2 has no agent dimension — every helper here degrades to the CS2 path when
  * the utility has no agent.
  */
-import type { Agent, UtilityTypeRead } from "@/types/game";
+import type { Agent, UtilityTypeRead } from "@mygamingassistant/api-client/types/game";
 import { utilDisplay, type UtilDisplay } from "@/constants/utilityDisplay";
 
 // Valorant's canonical role order — drives the agent <select> grouping.

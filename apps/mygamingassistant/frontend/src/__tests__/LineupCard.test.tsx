@@ -14,7 +14,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import LineupCard from "@/components/lineup/LineupCard";
-import type { Lineup } from "@/types/game";
+import type { Lineup } from "@mygamingassistant/api-client/types/game";
 
 // jsdom doesn't implement HTMLMediaElement.play/pause — when the expanded
 // variant mounts ClipView (for the THROW pane on a lineup with clip_url),

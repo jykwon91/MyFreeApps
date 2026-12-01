@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { usePins } from "@/hooks/usePins";
-import type { Lineup } from "@/types/game";
+import type { Lineup } from "@mygamingassistant/api-client/types/game";
 import PlanModeExpandedResults from "./PlanModeExpandedResults";
 import PlanModeThumbnailResults from "./PlanModeThumbnailResults";
 

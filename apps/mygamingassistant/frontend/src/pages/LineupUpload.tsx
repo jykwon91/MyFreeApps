@@ -19,10 +19,10 @@ import {
   showError,
   showSuccess,
 } from "@platform/ui";
-import { useGetMapDetailQuery, useGetMapsQuery } from "@/store/gamesApi";
+import { useGetMapDetailQuery, useGetMapsQuery } from "@mygamingassistant/api-client/store/gamesApi";
 import { useLineupGames } from "@/hooks/useLineupGames";
-import { useCreateLineupMutation, useGetUploadUrlMutation } from "@/store/lineupsApi";
-import type { LineupCreate } from "@/types/game";
+import { useCreateLineupMutation, useGetUploadUrlMutation } from "@mygamingassistant/api-client/store/lineupsApi";
+import type { LineupCreate } from "@mygamingassistant/api-client/types/game";
 import { uploadFileToPresignedUrl } from "@/lib/storage";
 import StandScreenshotPanel from "@/components/lineup/StandScreenshotPanel";
 import AimScreenshotPanel from "@/components/lineup/AimScreenshotPanel";

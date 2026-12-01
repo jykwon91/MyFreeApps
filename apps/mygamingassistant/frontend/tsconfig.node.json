@@ -27,7 +27,7 @@
     "src/games/wow-forever/data/guild/guildConfig.ts",
     "src/types/featureCategory.ts",
     "src/types/featureCategoryId.ts",
-    "src/types/game.ts",
+    "../api-client/src/types/game.ts",
     "../../../packages/shared-frontend/src/vite/linkPreview/**/*.ts"
   ]
 }

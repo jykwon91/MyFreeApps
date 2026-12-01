@@ -9,7 +9,7 @@
  * Hover zone → shows tooltip with lineup count + by_utility breakdown.
  */
 import { useState } from "react";
-import type { MapZone, ZoneDensity } from "@/types/game";
+import type { MapZone, ZoneDensity } from "@mygamingassistant/api-client/types/game";
 
 interface Props {
   zones: MapZone[];

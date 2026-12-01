@@ -18,7 +18,7 @@ import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import MinimapPinEditor from "@/components/review/MinimapPinEditor";
-import type { Lineup } from "@/types/game";
+import type { Lineup } from "@mygamingassistant/api-client/types/game";
 
 // ---------------------------------------------------------------------------
 // Fixture helpers

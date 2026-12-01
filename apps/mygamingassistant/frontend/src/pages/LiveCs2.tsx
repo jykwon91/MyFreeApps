@@ -37,14 +37,14 @@ import {
   useGsiState,
 } from "@/lib/gsi";
 import { useCvState } from "@/lib/cv";
-import { useGetLineupsQuery } from "@/store/lineupsApi";
+import { useGetLineupsQuery } from "@mygamingassistant/api-client/store/lineupsApi";
 import { isTauri } from "@/lib/tauri";
 import LineupCard from "@/components/lineup/LineupCard";
 import LiveTopBar from "@/components/live/LiveTopBar";
 import LiveOverridePanel from "@/components/live/LiveOverridePanel";
 import LiveStripSkeleton from "@/components/live/LiveStripSkeleton";
 import type { Cs2UtilitySlug, GsiSide } from "@/types/desktop";
-import type { Lineup } from "@/types/game";
+import type { Lineup } from "@mygamingassistant/api-client/types/game";
 
 const GAME_SLUG_CS2 = "cs2";
 

@@ -11,7 +11,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import PinEditPanel from "@/components/lineup/PinEditPanel";
 import type { PinEditor } from "@/hooks/usePinEditor";
-import type { Lineup } from "@/types/game";
+import type { Lineup } from "@mygamingassistant/api-client/types/game";
 
 /** Minimal lineup — PinEditPanel/MinimapPinEditor only read these fields. */
 function fakeLineup(): Lineup {

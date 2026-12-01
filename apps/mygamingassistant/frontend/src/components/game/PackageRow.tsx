@@ -5,9 +5,9 @@ import {
   usePatchLineupPackageMutation,
   useDeleteLineupPackageMutation,
   usePinAllLineupPackageMutation,
-} from "@/store/lineupPackagesApi";
+} from "@mygamingassistant/api-client/store/lineupPackagesApi";
 import { usePins } from "@/hooks/usePins";
-import type { Game, LineupPackage } from "@/types/game";
+import type { Game, LineupPackage } from "@mygamingassistant/api-client/types/game";
 
 function sideLabel(side: string, game?: Game): string {
   if (side === "any") return "Any side";

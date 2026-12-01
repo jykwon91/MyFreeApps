@@ -1,6 +1,6 @@
 import { useMemo } from "react";
-import { useGetGamesQuery } from "@/store/gamesApi";
-import type { Game } from "@/types/game";
+import { useGetGamesQuery } from "@mygamingassistant/api-client/store/gamesApi";
+import type { Game } from "@mygamingassistant/api-client/types/game";
 
 /** Companion games (WoW Forever) have no maps or lineups. */
 export function isLineupGame(game: Game): boolean {

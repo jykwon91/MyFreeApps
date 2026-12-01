@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { summarizeSkips } from "@/pages/Review";
-import type { BulkAcceptSkip } from "@/types/game";
+import type { BulkAcceptSkip } from "@mygamingassistant/api-client/types/game";
 
 const skip = (lineup_id: string, reason: string): BulkAcceptSkip => ({
   lineup_id,

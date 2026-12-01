@@ -6,7 +6,7 @@
  *   LineupList    — list queries (invalidated by create/update/delete)
  *   ZoneDensity   — per-map zone counts (invalidated when lineups change)
  */
-import { baseApi } from "@platform/ui";
+import { baseApi } from "@platform/core/store/baseApi";
 import type {
   BulkAcceptBody,
   BulkAcceptResult,
@@ -18,7 +18,7 @@ import type {
   PendingLineupsResponse,
   UploadUrlResponse,
   ZoneDensity,
-} from "@/types/game";
+} from "../types/game";
 
 // Register lineup-specific tag types on the shared api instance.
 const lineupsBaseApi = baseApi.enhanceEndpoints({
@@ -44,7 +44,7 @@ export interface ZoneDensityParams {
   util?: string;
 }
 
-const lineupsApi = lineupsBaseApi.injectEndpoints({
+export const lineupsApi = lineupsBaseApi.injectEndpoints({
   endpoints: (build) => ({
     // ------------------------------------------------------------------
     // Upload URL — presigned PUT URLs for screenshot upload
@@ -57,18 +57,19 @@ const lineupsApi = lineupsBaseApi.injectEndpoints({
     // CRUD
     // ------------------------------------------------------------------
     getLineups: build.query<Lineup[], ListLineupsParams>({
-      query: (params) => {
-        const searchParams = new URLSearchParams();
-        if (params.game_slug) searchParams.set("game_slug", params.game_slug);
-        if (params.map_slug) searchParams.set("map_slug", params.map_slug);
-        if (params.target_zone_slug) searchParams.set("target_zone_slug", params.target_zone_slug);
-        if (params.side) searchParams.set("side", params.side);
-        if (params.utility_type_slugs) searchParams.set("utility_type_slugs", params.utility_type_slugs);
-        if (params.agent_slugs) searchParams.set("agent_slugs", params.agent_slugs);
-        if (params.status) searchParams.set("status", params.status);
-        const qs = searchParams.toString();
-        return { url: `/lineups${qs ? `?${qs}` : ""}`, method: "GET" };
-      },
+      query: (params) => ({
+        url: "/lineups",
+        method: "GET",
+        params: {
+          game_slug: params.game_slug || undefined,
+          map_slug: params.map_slug || undefined,
+          target_zone_slug: params.target_zone_slug || undefined,
+          side: params.side || undefined,
+          utility_type_slugs: params.utility_type_slugs || undefined,
+          agent_slugs: params.agent_slugs || undefined,
+          status: params.status || undefined,
+        },
+      }),
       providesTags: ["LineupList"],
     }),
 
@@ -130,15 +131,17 @@ const lineupsApi = lineupsBaseApi.injectEndpoints({
       PendingLineupsResponse,
       { limit?: number; offset?: number; source_id?: string; confidence_max?: number; game_slug?: string }
     >({
-      query: ({ limit = 50, offset = 0, source_id, confidence_max, game_slug }) => {
-        const sp = new URLSearchParams();
-        sp.set("limit", String(limit));
-        sp.set("offset", String(offset));
-        if (source_id) sp.set("source_id", source_id);
-        if (confidence_max !== undefined) sp.set("confidence_max", String(confidence_max));
-        if (game_slug) sp.set("game_slug", game_slug);
-        return { url: `/lineups/pending?${sp.toString()}`, method: "GET" };
-      },
+      query: ({ limit = 50, offset = 0, source_id, confidence_max, game_slug }) => ({
+        url: "/lineups/pending",
+        method: "GET",
+        params: {
+          limit,
+          offset,
+          source_id: source_id || undefined,
+          confidence_max,
+          game_slug: game_slug || undefined,
+        },
+      }),
       providesTags: ["PendingLineups"],
     }),
 
@@ -312,16 +315,11 @@ const lineupsApi = lineupsBaseApi.injectEndpoints({
     // Zone density (map-level aggregate for density coloring)
     // ------------------------------------------------------------------
     getZoneDensity: build.query<ZoneDensity, ZoneDensityParams>({
-      query: ({ game_slug, map_slug, side, util }) => {
-        const searchParams = new URLSearchParams();
-        if (side) searchParams.set("side", side);
-        if (util) searchParams.set("util", util);
-        const qs = searchParams.toString();
-        return {
-          url: `/games/${game_slug}/maps/${map_slug}/zone-density${qs ? `?${qs}` : ""}`,
-          method: "GET",
-        };
-      },
+      query: ({ game_slug, map_slug, side, util }) => ({
+        url: `/games/${game_slug}/maps/${map_slug}/zone-density`,
+        method: "GET",
+        params: { side: side || undefined, util: util || undefined },
+      }),
       providesTags: ["ZoneDensity"],
     }),
   }),

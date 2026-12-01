@@ -10,7 +10,7 @@
  * Reused at source-create time and to edit an existing source's scope. Reads
  * the game/map taxonomy from the shared gamesApi (public endpoints).
  */
-import { useGetMapsQuery } from "@/store/gamesApi";
+import { useGetMapsQuery } from "@mygamingassistant/api-client/store/gamesApi";
 import { useLineupGames } from "@/hooks/useLineupGames";
 
 export interface MapScopeValue {

@@ -2,7 +2,7 @@
  * RTK Query slice for scheduler admin endpoints.
  */
 import { baseApi } from "@platform/ui";
-import type { SchedulerStatusResponse, TriggerResponse } from "@/types/game";
+import type { SchedulerStatusResponse, TriggerResponse } from "@/types/scheduler";
 
 const schedulerBaseApi = baseApi.enhanceEndpoints({
   addTagTypes: ["SchedulerStatus"],

@@ -12,7 +12,7 @@
  *   <GlanceBoard lineups={allLineups} isFetching={...} mapName={...} />
  */
 import { useMemo } from "react";
-import type { Lineup } from "@/types/game";
+import type { Lineup } from "@mygamingassistant/api-client/types/game";
 import { zoneAnchorId } from "./glanceBoardUtils";
 import { groupByZone } from "@/lib/lineup/groupByZone";
 import LineupBoardEmpty from "./LineupBoardEmpty";

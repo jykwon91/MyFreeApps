@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { Gamepad2 } from "lucide-react";
 import LoadErrorRetry from "@/components/game/LoadErrorRetry";
 import { getGameLandingPath, getGameTagline } from "@/games/registry";
-import { useGetGamesQuery } from "@/store/gamesApi";
+import { useGetGamesQuery } from "@mygamingassistant/api-client/store/gamesApi";
 
 /**
  * Landing page — shows all available games as a selection grid. Also the

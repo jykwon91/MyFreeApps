@@ -15,7 +15,7 @@
  */
 import { Link } from "react-router-dom";
 import { X } from "lucide-react";
-import type { Game, MapDetail, Lineup } from "@/types/game";
+import type { Game, MapDetail, Lineup } from "@mygamingassistant/api-client/types/game";
 import type { UsePinsReturn } from "@/hooks/usePins";
 import RoundModeBody from "@/components/roundMode/RoundModeBody";
 

@@ -36,7 +36,7 @@
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import ReviewCard from "@/components/review/ReviewCard";
-import type { Lineup, ClassifyResponse } from "@/types/game";
+import type { Lineup, ClassifyResponse } from "@mygamingassistant/api-client/types/game";
 
 // ---------------------------------------------------------------------------
 // Fixtures
@@ -164,7 +164,7 @@ const mockMapDetailQuery = vi.fn().mockReturnValue({
   isError: false,
 });
 
-vi.mock("@/store/gamesApi", () => ({
+vi.mock("@mygamingassistant/api-client/store/gamesApi", () => ({
   useGetGamesQuery: () => mockGamesQuery(),
   useGetMapsQuery: (..._args: unknown[]) => mockMapsQuery(..._args),
   useGetMapDetailQuery: (..._args: unknown[]) => mockMapDetailQuery(..._args),
@@ -189,7 +189,7 @@ const mockReclassifyMutation = vi.fn().mockReturnValue([
   { isLoading: false },
 ]);
 
-vi.mock("@/store/lineupsApi", () => ({
+vi.mock("@mygamingassistant/api-client/store/lineupsApi", () => ({
   useAcceptLineupMutation: () => mockAcceptMutation(),
   useHideLineupMutation: () => mockHideMutation(),
   useReclassifyLineupMutation: () => mockReclassifyMutation(),

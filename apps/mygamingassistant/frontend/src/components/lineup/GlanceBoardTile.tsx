@@ -24,7 +24,7 @@
  */
 import { useState } from "react";
 import { Clock, Maximize2, Minimize2 } from "lucide-react";
-import type { Lineup } from "@/types/game";
+import type { Lineup } from "@mygamingassistant/api-client/types/game";
 import { lineupUtilDisplay } from "@/constants/agentDisplay";
 import { sideDisplay } from "@/constants/sideDisplay";
 import LineupStillPreview from "./LineupStillPreview";

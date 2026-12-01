@@ -24,9 +24,9 @@ import { showError, showSuccess } from "@platform/ui";
 import {
   useGetPendingLineupsQuery,
   useBulkAcceptLineupsMutation,
-} from "@/store/lineupsApi";
-import { useGetGamesQuery } from "@/store/gamesApi";
-import type { BulkAcceptSkip } from "@/types/game";
+} from "@mygamingassistant/api-client/store/lineupsApi";
+import { useGetGamesQuery } from "@mygamingassistant/api-client/store/gamesApi";
+import type { BulkAcceptSkip } from "@mygamingassistant/api-client/types/game";
 import ReviewCard from "@/components/review/ReviewCard";
 import ReviewSkeletonCard from "@/components/review/ReviewSkeletonCard";
 

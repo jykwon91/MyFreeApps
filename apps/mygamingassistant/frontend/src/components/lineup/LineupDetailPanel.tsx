@@ -10,7 +10,7 @@
  */
 import { X } from "lucide-react";
 import { Panel, PanelTitle } from "@platform/ui";
-import { useGetLineupQuery } from "@/store/lineupsApi";
+import { useGetLineupQuery } from "@mygamingassistant/api-client/store/lineupsApi";
 import LineupCard from "@/components/lineup/LineupCard";
 import type { usePins } from "@/hooks/usePins";
 

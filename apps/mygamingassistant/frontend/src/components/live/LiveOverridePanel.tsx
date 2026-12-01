@@ -14,7 +14,7 @@
  * non-pool maps aren't surfaced — the operator can still navigate to plan
  * mode via F1 for those.
  */
-import { useGetMapsQuery } from "@/store/gamesApi";
+import { useGetMapsQuery } from "@mygamingassistant/api-client/store/gamesApi";
 import type { Cs2UtilitySlug, GsiSide } from "@/types/desktop";
 import { CS2_UTILITY_LABELS, CS2_UTILITY_SLUGS } from "@/types/desktop";
 

@@ -18,7 +18,7 @@
  * reset the baseline and clear localStorage.
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
-import type { MapZone } from "@/types/game";
+import type { MapZone } from "@mygamingassistant/api-client/types/game";
 import type { PointObject } from "@/lib/zonePolygon";
 
 const STORAGE_KEY_PREFIX = "mga_zone_draft_";

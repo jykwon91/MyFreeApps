@@ -11,7 +11,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { countUnplaceableLineups } from "@/components/lineup/MapLineupPins";
-import type { Lineup } from "@/types/game";
+import type { Lineup } from "@mygamingassistant/api-client/types/game";
 
 function makeLineup(overrides: Partial<Lineup>): Lineup {
   return {

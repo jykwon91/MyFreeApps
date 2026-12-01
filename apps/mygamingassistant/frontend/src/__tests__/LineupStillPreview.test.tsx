@@ -6,7 +6,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import LineupStillPreview, { MiniPosterThumb } from "@/components/lineup/LineupStillPreview";
-import type { Lineup } from "@/types/game";
+import type { Lineup } from "@mygamingassistant/api-client/types/game";
 
 function makeLineup(over: Partial<Lineup> = {}): Lineup {
   return {

@@ -15,7 +15,7 @@
 import { render, screen, fireEvent } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import GlanceBoardMinimapSidebar from "@/components/lineup/GlanceBoardMinimapSidebar";
-import type { MapZone, ZoneDensity } from "@/types/game";
+import type { MapZone, ZoneDensity } from "@mygamingassistant/api-client/types/game";
 
 const ZONES: MapZone[] = [
   {

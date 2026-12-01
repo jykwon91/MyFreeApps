@@ -23,7 +23,7 @@ import PinModeToggle from "./PinModeToggle";
 import PinEditPanel from "./PinEditPanel";
 import { usePinEditor } from "@/hooks/usePinEditor";
 import type { PinMode } from "./MapLineupPins";
-import type { Lineup, MapZone, ZoneDensity } from "@/types/game";
+import type { Lineup, MapZone, ZoneDensity } from "@mygamingassistant/api-client/types/game";
 
 interface Props {
   minimapUrl: string | null;

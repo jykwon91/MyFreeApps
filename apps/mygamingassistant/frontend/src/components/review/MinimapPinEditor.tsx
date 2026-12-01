@@ -21,7 +21,7 @@
  *   - useSvgDrag shared-hook extraction
  */
 import { useRef, useState } from "react";
-import type { Lineup } from "@/types/game";
+import type { Lineup } from "@mygamingassistant/api-client/types/game";
 import { PinGroup } from "./PinGroup";
 import { useMinimapZoomPan } from "@/hooks/useMinimapZoomPan";
 

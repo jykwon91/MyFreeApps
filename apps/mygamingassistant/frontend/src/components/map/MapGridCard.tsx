@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Map } from "lucide-react";
-import type { GameMap } from "@/types/game";
+import type { GameMap } from "@mygamingassistant/api-client/types/game";
 
 interface MapGridCardProps {
   map: GameMap;

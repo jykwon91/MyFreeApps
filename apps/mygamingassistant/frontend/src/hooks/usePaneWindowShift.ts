@@ -19,7 +19,7 @@
  */
 import { useCallback, useRef, useState } from "react";
 
-import { useShiftPaneWindowMutation } from "@/store/lineupsApi";
+import { useShiftPaneWindowMutation } from "@mygamingassistant/api-client/store/lineupsApi";
 
 export type ShiftablePane = "stand" | "aim";
 

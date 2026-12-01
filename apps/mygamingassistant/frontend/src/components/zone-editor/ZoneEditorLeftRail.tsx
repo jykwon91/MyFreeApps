@@ -10,7 +10,7 @@
  * the parent can auto-enter `new` mode — saves 3 clicks per zone over a
  * "click zone, look at right rail, click Draw" flow.
  */
-import type { MapZone } from "@/types/game";
+import type { MapZone } from "@mygamingassistant/api-client/types/game";
 import type { PointObject } from "@/lib/zonePolygon";
 
 export interface ZoneEditorLeftRailProps {

@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { MemoryRouter } from "react-router-dom";
 import type { ReactElement } from "react";
 import LineupListBoard from "@/components/lineup/LineupListBoard";
-import type { Lineup, Game } from "@/types/game";
+import type { Lineup, Game } from "@mygamingassistant/api-client/types/game";
 
 // LineupListBoard reads ?lineup / writes ?edit via useSearchParams, so every
 // render needs a router context.

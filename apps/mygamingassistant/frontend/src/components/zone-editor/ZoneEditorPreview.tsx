@@ -7,7 +7,7 @@
  * areas land", not "how does the live coloring look".
  */
 import MapZoneOverlay from "@/components/lineup/MapZoneOverlay";
-import type { MapZone } from "@/types/game";
+import type { MapZone } from "@mygamingassistant/api-client/types/game";
 import type { PointObject } from "@/lib/zonePolygon";
 
 export interface ZoneEditorPreviewProps {

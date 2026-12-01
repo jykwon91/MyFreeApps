@@ -1,6 +1,6 @@
 import LineupCard from "@/components/lineup/LineupCard";
 import { usePins } from "@/hooks/usePins";
-import type { Lineup } from "@/types/game";
+import type { Lineup } from "@mygamingassistant/api-client/types/game";
 
 export interface PlanModeThumbnailResultsProps {
   lineups: Lineup[];

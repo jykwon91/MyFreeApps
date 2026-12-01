@@ -12,7 +12,7 @@ import type {
   SourceCreate,
   SourceUpdate,
   SyncJobResponse,
-} from "@/types/game";
+} from "@/types/source";
 
 // "PendingLineups" is owned by lineupsApi; we declare it here too so the bulk
 // reclassify mutation can invalidate the review queue across slices.

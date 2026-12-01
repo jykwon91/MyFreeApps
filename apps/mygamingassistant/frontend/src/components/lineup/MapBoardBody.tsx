@@ -8,7 +8,7 @@
  */
 import GlanceBoard from "@/components/lineup/GlanceBoard";
 import LineupListBoard from "@/components/lineup/LineupListBoard";
-import type { Lineup, Game } from "@/types/game";
+import type { Lineup, Game } from "@mygamingassistant/api-client/types/game";
 import type { DesignKnobs } from "@/hooks/useDesignKnobs";
 
 interface Props {

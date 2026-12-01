@@ -18,7 +18,7 @@
  * text).
  */
 import { ImageOff } from "lucide-react";
-import type { Lineup } from "@/types/game";
+import type { Lineup } from "@mygamingassistant/api-client/types/game";
 import { CornerLabel } from "./CornerLabel";
 import { ScreenshotHalf } from "./ScreenshotHalf";
 
