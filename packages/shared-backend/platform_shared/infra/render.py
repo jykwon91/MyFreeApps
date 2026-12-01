@@ -351,6 +351,7 @@ def render_app(repo_root: Path, app_slug: str, *, write: bool) -> dict[str, tupl
     )
 
     results: dict[str, tuple[str, str]] = {}
+    has_phone_sign_in(ctx)  # Validates mobile_sign_in where it's documented.
     template_map = TEMPLATE_MAP + (MOBILE_TEMPLATE_MAP if is_mobile_app(ctx) else [])
     for tmpl_rel, dest_pattern in template_map:
         dest_rel = dest_pattern.format(app_slug=app_slug)

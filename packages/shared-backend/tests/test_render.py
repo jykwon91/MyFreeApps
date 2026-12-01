@@ -112,7 +112,7 @@ class TestHasPhoneSignIn:
             ({"mobile": True, "mobile_sign_in": False}, False),
         ],
     )
-    def test_reads_the_flags(self, config: dict, expected: bool) -> None:
+    def test_reads_the_flags(self, config: dict[str, object], expected: bool) -> None:
         assert has_phone_sign_in(config) is expected
 
     def test_a_non_bool_is_a_typo(self) -> None:

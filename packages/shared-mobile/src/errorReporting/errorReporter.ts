@@ -97,7 +97,8 @@ function trackRejections(): void {
 }
 
 /**
- * Sends the kept reports of the last launch, once the stored session has been read so they go with its token.
+ * Sends the kept reports of the last launch, once the stored session (if the app has one) has been read so they
+ * go with its token.
  * A send that fails for want of a network is kept for the next launch.
  */
 async function sendKeptReports(config: ErrorReportingConfig): Promise<void> {
@@ -111,8 +112,8 @@ async function sendKeptReports(config: ErrorReportingConfig): Promise<void> {
 }
 
 /**
- * Starts reporting. Call once, at startup, with the API base URL and the app's session, before anything
- * that could fail. Calling it again (as a Fast Refresh does) only updates the config.
+ * Starts reporting. Call once, at startup, with the API base URL and the app's session (none in an app without
+ * sign-in), before anything that could fail. Calling it again (as a Fast Refresh does) only updates the config.
  */
 export function installErrorReporting(config: ErrorReportingConfig): void {
   const current = state();
