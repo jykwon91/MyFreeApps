@@ -50,4 +50,14 @@ describe("RootProviders", () => {
     );
     expect(await screen.findByText("dark")).toBeTruthy();
   });
+
+  it("needs no session in an app without sign-in", async () => {
+    await render(
+      <RootProviders>
+        <Text>public</Text>
+      </RootProviders>,
+    );
+    const [outermost] = nodesOfType(screen.toJSON() as RenderedNode | null, "KeyboardProvider");
+    expect(nodesOfType(outermost, "Text").map((node) => node.children)).toEqual([["public"]]);
+  });
 });

@@ -108,14 +108,20 @@ def _read(*parts: str) -> str:
     return (_REPO_ROOT.joinpath(*parts)).read_text(encoding="utf-8")
 
 
+def _app_config(app: str) -> dict:
+    return yaml.safe_load(_read("apps", app, "app.yaml"))
+
+
 def _has_phone_sign_in(app: str) -> bool:
-    """A mobile app needs the routes; an app that ships the wiring file must mount it."""
-    config = yaml.safe_load(_read("apps", app, "app.yaml"))
+    """A phone app that signs in needs the routes; an app that ships the wiring file must mount it."""
     wiring = _REPO_ROOT / "apps" / app / "backend" / "app" / "api" / "mobile_auth.py"
-    return _render.is_mobile_app(config) or wiring.exists()
+    return _render.has_phone_sign_in(_app_config(app)) or wiring.exists()
 
 
+# Every app with a phone app; the ones without sign-in (`mobile_sign_in: false`) still report errors.
+_PHONE_APPS = [app for app in _ALL_APPS if _render.is_mobile_app(_app_config(app))]
 _PHONE_SIGN_IN_APPS = [app for app in _ALL_APPS if _has_phone_sign_in(app)]
+_PHONE_APPS_WITHOUT_SIGN_IN = [app for app in _PHONE_APPS if app not in _PHONE_SIGN_IN_APPS]
 
 
 def _mobile_manifests() -> list[Path]:
@@ -1812,13 +1818,13 @@ class TestTotpRoutesAreShared:
 
 
 
-_PHONE_APP_MOBILE_DIRS = [("apps", app, "mobile") for app in _PHONE_SIGN_IN_APPS] + [("infra", "templates", "scaffold-mobile")]
+_PHONE_APP_MOBILE_DIRS = [("apps", app, "mobile") for app in _PHONE_APPS] + [("infra", "templates", "scaffold-mobile")]
 
 
 # Where POST /errors is wired: the canonical app first, then the other phone apps and the scaffold.
 _SCAFFOLD_BACKEND = ("infra", "templates", "scaffold", "backend")
 _ERROR_BACKENDS = [
-    ("apps", app, "backend") for app in ["mybookkeeper", *(a for a in _PHONE_SIGN_IN_APPS if a != "mybookkeeper")]
+    ("apps", app, "backend") for app in ["mybookkeeper", *(a for a in _PHONE_APPS if a != "mybookkeeper")]
 ] + [_SCAFFOLD_BACKEND]
 
 
@@ -1951,7 +1957,7 @@ class TestClientErrorReportingIsShared:
     def test_the_edge_caps_error_report_bodies(self, app: str) -> None:
         caddy = _read("apps", app, "docker", "Caddyfile.docker")
         block = f"    request_body /api/errors {{\n        max_size {_client_errors.CLIENT_ERROR_BODY_MAX_SIZE}\n    }}\n"
-        if app in _PHONE_SIGN_IN_APPS:
+        if app in _PHONE_APPS:
             # At site level, after the general cap, so it covers both /api/* handlers.
             assert block in caddy
             assert caddy.index("    request_body {\n") < caddy.index(block)
@@ -1973,7 +1979,21 @@ class TestClientErrorReportingIsShared:
     @pytest.mark.parametrize("mobile", _PHONE_APP_MOBILE_DIRS, ids="/".join)
     def test_the_phone_installs_the_reporter_at_startup(self, mobile: tuple[str, ...]) -> None:
         store = _read(*mobile, "src", "lib", "store.ts")
-        assert "installErrorReporting({ baseUrl: API_BASE_URL, session });" in store
+        signs_in = mobile[1] not in _PHONE_APPS_WITHOUT_SIGN_IN
+        call = "installErrorReporting({ baseUrl: API_BASE_URL, session });" if signs_in else (
+            "installErrorReporting({ baseUrl: API_BASE_URL });"
+        )
+        assert call in store
+
+    @pytest.mark.parametrize("app", _PHONE_APPS_WITHOUT_SIGN_IN)
+    def test_a_phone_app_without_sign_in_has_no_sign_in_code(self, app: str) -> None:
+        """`mobile_sign_in: false` drops the backend's phone sign-in checks, so the phone app must match it."""
+        mobile = _REPO_ROOT / "apps" / app / "mobile"
+        assert not (mobile / "app" / "sign-in.tsx").exists()
+        sources = [p for folder in ("app", "src") for p in (mobile / folder).rglob("*.ts*")]
+        for name in ("RequiredSignInScreen", "useSession", "createMobileSession"):
+            users = sorted(p.relative_to(mobile).as_posix() for p in sources if name in p.read_text(encoding="utf-8"))
+            assert not users, f"{name} in {users}"
 
     @pytest.mark.parametrize("mobile", _PHONE_APP_MOBILE_DIRS, ids="/".join)
     def test_the_phone_tells_reports_the_screen(self, mobile: tuple[str, ...]) -> None:

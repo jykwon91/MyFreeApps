@@ -14,6 +14,7 @@ import pytest
 from platform_shared.infra.render import (
     _PERMISSIONS_POLICY_FEATURES,
     _build_permissions_policy,
+    has_phone_sign_in,
     render_app,
 )
 
@@ -98,3 +99,27 @@ def test_render_refuses_an_on_vps_build(tmp_path: Path) -> None:
     )
     with pytest.raises(ValueError, match="registry_images must be true"):
         render_app(tmp_path, "myrecipes", write=False)
+
+
+class TestHasPhoneSignIn:
+    @pytest.mark.parametrize(
+        ("config", "expected"),
+        [
+            ({}, False),
+            ({"mobile": False}, False),
+            ({"mobile": True}, True),
+            ({"mobile": True, "mobile_sign_in": True}, True),
+            ({"mobile": True, "mobile_sign_in": False}, False),
+        ],
+    )
+    def test_reads_the_flags(self, config: dict, expected: bool) -> None:
+        assert has_phone_sign_in(config) is expected
+
+    def test_a_non_bool_is_a_typo(self) -> None:
+        with pytest.raises(ValueError, match="mobile_sign_in must be true/false"):
+            has_phone_sign_in({"mobile": True, "mobile_sign_in": "no"})
+
+    @pytest.mark.parametrize("value", [True, False])
+    def test_means_nothing_without_a_phone_app(self, value: bool) -> None:
+        with pytest.raises(ValueError, match="only for an app with mobile: true"):
+            has_phone_sign_in({"mobile_sign_in": value})

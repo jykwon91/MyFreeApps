@@ -101,7 +101,7 @@ function trackRejections(): void {
  * A send that fails for want of a network is kept for the next launch.
  */
 async function sendKeptReports(config: ErrorReportingConfig): Promise<void> {
-  await sessionSettled(config.session, PENDING_ERROR_REPORTS_SESSION_WAIT_MS);
+  if (config.session) await sessionSettled(config.session, PENDING_ERROR_REPORTS_SESSION_WAIT_MS);
   const kept = takeKeptErrorReports(new Date());
   const unsent: ClientErrorReport[] = [];
   for (const report of kept) {

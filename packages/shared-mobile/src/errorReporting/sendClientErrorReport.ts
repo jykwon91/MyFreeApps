@@ -21,7 +21,7 @@ export async function sendClientErrorReport(config: ErrorReportingConfig, report
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), ERROR_REPORT_SEND_TIMEOUT_MS);
   try {
-    const token = config.session.tokenStore.get();
+    const token = config.session?.tokenStore.get() ?? null;
     const response = await fetch(`${config.baseUrl}${CLIENT_ERRORS_PATH}`, {
       method: "POST",
       headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
