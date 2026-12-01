@@ -112,7 +112,10 @@ async def test_a_full_cap_is_refused_without_a_connection_until_the_report_that_
         for _ in range(30):
             assert (await stack.client.post(CLIENT_ERRORS_PATH, json=report_body(), headers=sender)).status_code == 429
         assert await stack.record_at(now + timedelta(seconds=59), user_id=user_id) is None
-    assert work == []
+        assert work == []
+        # A control: this setup does record database work, so the empty list above means something.
+        await stack.reports()
+    assert work
 
     assert await stack.record_at(now + timedelta(minutes=1, seconds=1), user_id=user_id) is not None
 

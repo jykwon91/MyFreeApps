@@ -35,7 +35,6 @@ from platform_shared.auth.released_current_user import released_current_user
 from platform_shared.core.auth_messages import RATE_LIMIT_GENERIC_DETAIL
 from platform_shared.core.client_error_limits import ClientErrorLimits
 from platform_shared.core.client_error_reporter import ClientErrorReporter
-from platform_shared.core.client_error_sender_limit import ClientErrorSenderLimit
 from platform_shared.db.models.client_error_report import ClientErrorReportMixin
 from platform_shared.schemas.client_error.client_error_report_create import ClientErrorReportCreate
 from platform_shared.services.client_error_report_service import record_client_error
@@ -85,7 +84,7 @@ def build_client_errors_router(
         user_id = user.id if user is not None else None
         # A sender over their own limit is refused before the caps are counted.
         if limits.sender_is_limited(user_id, request):
-            sender_limit = ClientErrorSenderLimit.SIGNED_IN if user_id is not None else ClientErrorSenderLimit.SIGNED_OUT
+            sender_limit = limits.sender_limit_kind(user_id)
             if limits.first_time_this_window(sender_limit):
                 # Names no sender: it would name only a window's first, and it reaches Sentry.
                 logger.warning("Client error reports refused: a sender used up its own %s limit", sender_limit.value)

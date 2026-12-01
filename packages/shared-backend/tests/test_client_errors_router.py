@@ -22,11 +22,14 @@ from platform_shared.core.client_error_constants import (
     CLIENT_ERROR_MESSAGE_MAX_LENGTH,
     CLIENT_ERROR_PRUNE_BATCH_SIZE,
     CLIENT_ERROR_RETENTION_DAYS,
+    CLIENT_ERROR_SIGNED_IN_MAX_PER_HOUR,
     CLIENT_ERROR_SIGNED_OUT_MAX_PER_HOUR,
     CLIENT_ERROR_STACK_MAX_LENGTH,
     CLIENT_ERROR_USER_MAX_PER_HOUR,
 )
+from platform_shared.core.client_error_cap import ClientErrorCap
 from platform_shared.core.client_error_limits import ClientErrorLimits
+from platform_shared.core.client_error_sender_limit import ClientErrorSenderLimit
 from platform_shared.core.scrub_client_error_text import REDACTED
 from platform_shared.db.models.client_error_report import ClientErrorReportMixin
 from platform_shared.repositories import client_error_report_repo
@@ -521,6 +524,21 @@ async def test_a_full_cap_reopens_once_the_report_that_filled_it_is_an_hour_old(
     assert await stack.record_at(now + timedelta(minutes=1, seconds=1), user_id=user_id) is not None
 
 
+def test_both_hourly_caps_allow_at_least_one_report() -> None:
+    assert CLIENT_ERROR_SIGNED_IN_MAX_PER_HOUR >= 1
+    assert CLIENT_ERROR_SIGNED_OUT_MAX_PER_HOUR >= 1
+
+
+def test_a_cap_and_a_sender_limit_never_share_a_value() -> None:
+    """Both key the one once-a-window warning dict."""
+    assert {c.value for c in ClientErrorCap}.isdisjoint({s.value for s in ClientErrorSenderLimit})
+
+
+def test_the_signed_out_row_ceiling_is_never_remembered_as_full() -> None:
+    with pytest.raises(ValueError, match="never remembered"):
+        ClientErrorLimits().remember_full_cap(ClientErrorCap.SIGNED_OUT_ROWS, datetime.now(timezone.utc))
+
+
 @pytest.mark.anyio
 async def test_the_cap_query_needs_a_cap_of_at_least_one_report(stack: ClientErrorsStack) -> None:
     async with stack.sessions() as session:
@@ -586,18 +604,44 @@ async def test_a_tripped_cap_logs_one_warning_per_window_without_report_text(
     stack: ClientErrorsStack, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture,
 ) -> None:
     caplog.set_level(logging.WARNING, logger=_SERVICE_LOGGER)
+
+    def warnings() -> list[logging.LogRecord]:
+        return [r for r in caplog.records if r.name == _SERVICE_LOGGER and r.levelno == logging.WARNING]
+
     await _fill_hourly_cap(stack, monkeypatch, signed_in=False)
     for host in range(5):
         body = report_body(message=f"flood text {host}")
         await stack.client.post(CLIENT_ERRORS_PATH, json=body, headers=_ip(f"203.0.113.{host}"))
 
-    [warning] = [r for r in caplog.records if r.name == _SERVICE_LOGGER and r.levelno == logging.WARNING]
+    [warning] = warnings()
     assert "signed_out_hourly" in warning.getMessage()
     assert "flood" not in warning.getMessage()
 
     stack.limits.reset()
     await stack.client.post(CLIENT_ERRORS_PATH, json=report_body(), headers=_ip("198.51.100.9"))
-    assert len([r for r in caplog.records if r.name == _SERVICE_LOGGER and r.levelno == logging.WARNING]) == 2
+    assert len(warnings()) == 2
+
+
+@pytest.mark.anyio
+async def test_the_table_refusing_twice_in_one_window_logs_one_warning(
+    stack: ClientErrorsStack, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture,
+) -> None:
+    """The second refusal reaches the table, not the remembered cap, so only the once-a-window guard keeps it quiet."""
+    caplog.set_level(logging.WARNING, logger=_SERVICE_LOGGER)
+    monkeypatch.setattr(client_error_report_service, "CLIENT_ERROR_SIGNED_OUT_MAX_PER_HOUR", 2)
+    now = datetime.now(timezone.utc)
+    await stack.add_reports([now - timedelta(minutes=30), now - timedelta(minutes=5)])
+
+    # Refused by the table: full until the 2nd-newest report (now - 5 minutes) is an hour old.
+    assert await stack.record_at(now) is None
+    # Two more land meanwhile, so the cap is full again once that moment has passed.
+    await stack.add_reports([now + timedelta(minutes=10), now + timedelta(minutes=20)])
+    # Past the remembered moment, so the table is asked again, and refuses again.
+    with stack.database_work() as work:
+        assert await stack.record_at(now + timedelta(minutes=56)) is None
+    assert work
+
+    assert len([r for r in caplog.records if r.name == _SERVICE_LOGGER and r.levelno == logging.WARNING]) == 1
 
 
 @pytest.mark.anyio

@@ -47,6 +47,11 @@ class ClientErrorLimits:
             return self.user.retry_after_seconds(str(user_id)) is not None
         return self.anonymous.retry_after_seconds(request) is not None
 
+    @staticmethod
+    def sender_limit_kind(user_id: uuid.UUID | None) -> ClientErrorSenderLimit:
+        """Which of the two sender limits applies to a report from ``user_id`` (None when signed out)."""
+        return ClientErrorSenderLimit.SIGNED_OUT if user_id is None else ClientErrorSenderLimit.SIGNED_IN
+
     def charge_sender(self, user_id: uuid.UUID | None, request: Request) -> None:
         """Count one report against the sender's own limit; raise 429 when it is full."""
         if user_id is not None:
@@ -61,7 +66,12 @@ class ClientErrorLimits:
         return full_until is not None and now <= full_until
 
     def remember_full_cap(self, cap: ClientErrorCap, until: datetime) -> None:
-        """Remember that the table says ``cap`` is full through ``until``. Only for the hourly caps."""
+        """Remember that the table says ``cap`` is full through ``until``.
+
+        Raises ``ValueError`` for ``SIGNED_OUT_ROWS``: the row ceiling is never refused, so there is nothing to remember.
+        """
+        if cap is ClientErrorCap.SIGNED_OUT_ROWS:
+            raise ValueError(f"The {cap.value} cap makes room instead of refusing, so it is never remembered as full")
         with self._lock:
             self._full_until[cap] = until
 
