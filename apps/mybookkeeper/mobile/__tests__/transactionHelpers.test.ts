@@ -360,6 +360,8 @@ describe("adding by hand", () => {
       channel: "airbnb",
       payment_method: null,
       is_manual: true,
+      transaction_scope: "rental",
+      spending_category_id: null,
     });
   });
 

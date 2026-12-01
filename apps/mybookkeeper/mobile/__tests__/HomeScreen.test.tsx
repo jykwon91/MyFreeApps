@@ -82,7 +82,7 @@ describe("HomeScreen", () => {
     server.documents = [{ id: "d1", status: "failed" }, { id: "d2", status: "completed" }];
     await renderScreen();
     await fireEvent.press(await screen.findByRole("button", { name: "2 transactions to review" }));
-    expect(mockNavigate).toHaveBeenLastCalledWith("/money?segment=transactions&view=review&period=all&month=&from=&to=&type=&property=&category=&vendor=&status=&tax=&sort=&order=");
+    expect(mockNavigate).toHaveBeenLastCalledWith("/money?segment=transactions&view=review&period=all&month=&from=&to=&type=&property=&category=&vendor=&status=&tax=&scope=&sort=&order=");
     await fireEvent.press(screen.getByRole("button", { name: "1 document needs a look" }));
     expect(mockNavigate).toHaveBeenLastCalledWith("/money?segment=documents&filter=needsALook");
   });
@@ -172,7 +172,7 @@ describe("HomeScreen", () => {
     };
     await renderScreen();
     await fireEvent.press(await screen.findByLabelText(/^Unassigned, net/));
-    expect(mockNavigate).toHaveBeenCalledWith("/money?segment=transactions&view=all&period=thisMonth&month=&from=&to=&type=&property=unassigned&category=&vendor=&status=approved&tax=&sort=&order=");
+    expect(mockNavigate).toHaveBeenCalledWith("/money?segment=transactions&view=all&period=thisMonth&month=&from=&to=&type=&property=unassigned&category=&vendor=&status=approved&tax=&scope=&sort=&order=");
   });
 
   it("hides the breakdown for a single property", async () => {

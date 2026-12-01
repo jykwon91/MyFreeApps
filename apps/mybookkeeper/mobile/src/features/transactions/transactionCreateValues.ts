@@ -1,16 +1,18 @@
 import type { Transaction } from "@mybookkeeper/api-client/types/transaction/transaction";
+import { DEFAULT_TRANSACTION_SCOPE } from "@mybookkeeper/api-client/constants/transactionScopes";
 import { DEFAULT_CATEGORY_FOR_TYPE } from "@mybookkeeper/api-client/constants/transactionTypes";
 import { NONE_CHOICE } from "../../constants/transactionCreateOptions";
 import { NONE_OPTION_VALUE } from "../../constants/transactionEdit";
 import { isoFromDate } from "../../lib/localDate";
 import type { TransactionChoice } from "../../types/TransactionChoice";
 import type { TransactionCreateValues } from "../../types/TransactionCreateValues";
+import { spendingCategoryFor, taxRelevantFor } from "@mybookkeeper/api-client/utils/transactionScopeRules";
 import { moneyInputError } from "@mybookkeeper/api-client/utils/moneyInputError";
 import { normalizeMoneyText } from "@mybookkeeper/api-client/utils/normalizeMoneyText";
 import type { DecimalSeparator } from "@platform/core/types/text/decimal-separator";
 import { taxYearOf } from "@mybookkeeper/api-client/utils/transactionTaxYear";
 
-/** What the website opens its form with: today, an expense, maintenance. */
+/** What the website opens its form with: today, an expense, maintenance, a rental. */
 export function blankCreateValues(today: Date): TransactionCreateValues {
   return {
     date: isoFromDate(today),
@@ -23,6 +25,8 @@ export function blankCreateValues(today: Date): TransactionCreateValues {
     channel: "",
     paymentMethod: "",
     taxRelevant: false,
+    scope: DEFAULT_TRANSACTION_SCOPE,
+    spendingCategoryId: null,
   };
 }
 
@@ -44,10 +48,12 @@ export function createPayload(values: TransactionCreateValues, decimalSeparator:
     transaction_type: values.type,
     category: values.category,
     property_id: values.propertyId,
-    tax_relevant: values.taxRelevant,
+    tax_relevant: taxRelevantFor(values.type, values.scope, values.taxRelevant),
     channel: values.channel || null,
     payment_method: values.paymentMethod || null,
     is_manual: true,
+    transaction_scope: values.scope,
+    spending_category_id: spendingCategoryFor(values.scope, values.spendingCategoryId),
   };
 }
 

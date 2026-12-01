@@ -1,5 +1,6 @@
 import type { UseFormRegister } from "react-hook-form";
 import { FormField } from "@platform/ui";
+import { TRANSACTION_SCOPE_FIELD_LABELS } from "@mybookkeeper/api-client/constants/transactionScopes";
 import { useListSpendingCategoriesQuery } from "@mybookkeeper/api-client/store/spendingCategoriesApi";
 import type { TransactionFormValues } from "@/shared/types/transaction/transaction-form-values";
 import Select from "@/shared/components/ui/Select";
@@ -18,7 +19,7 @@ export default function PersonalCategorySelect({ register, value, dirty }: Perso
   const { data, isLoading } = useListSpendingCategoriesQuery();
 
   return (
-    <FormField label="Personal category" dirty={dirty}>
+    <FormField label={TRANSACTION_SCOPE_FIELD_LABELS.spendingCategory} dirty={dirty}>
       {(field) => (
         <Select
           {...register("spending_category_id")}

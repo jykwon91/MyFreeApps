@@ -96,7 +96,7 @@ describe("always file payments to this payee like this", () => {
     await fireEvent.press(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(mockBack).toHaveBeenCalled());
     expect(lastPatch(transactions)).toEqual({ description: "Plywood" });
-    expect(createdRules(rules)).toEqual([{ match_type: "vendor", match_pattern: "Home Depot", category: "maintenance", transaction_scope: undefined, property_id: "p1" }]);
+    expect(createdRules(rules)).toEqual([{ match_type: "vendor", match_pattern: "Home Depot", category: "maintenance", transaction_scope: "rental", property_id: "p1" }]);
     expect(await screen.findByText(MSG.saved("Home Depot"))).toBeTruthy();
   });
 

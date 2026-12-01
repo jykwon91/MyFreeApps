@@ -4,6 +4,7 @@ import { amountToCents } from "@mybookkeeper/api-client/utils/amountToCents";
 import api from "@platform/core/lib/api";
 import type { LoanPayee } from "@mybookkeeper/api-client/types/loan-payee/loan-payee";
 import type { InsurancePremiumComparison } from "@mybookkeeper/api-client/types/insurance/insurance-premium-comparison";
+import type { SpendingCategory } from "@mybookkeeper/api-client/types/spending-category/SpendingCategory";
 import type { Property } from "@mybookkeeper/api-client/types/property/property";
 import type { SummaryResponse } from "@mybookkeeper/api-client/types/summary/summary";
 import type { DuplicatePair } from "@mybookkeeper/api-client/types/transaction/DuplicatePair";
@@ -42,6 +43,8 @@ export function aTransaction(overrides: Partial<Transaction> = {}): Transaction 
     review_reason: null,
     source_document_id: null,
     source_file_name: null,
+    transaction_scope: "rental",
+    spending_category_id: null,
     ...overrides,
   } as Transaction;
 }
@@ -59,6 +62,10 @@ export interface FakeTransactionServer {
   properties: Property[];
   /** The saved vendors a transaction can be linked to. */
   vendors: VendorSummary[];
+  /** The personal spending categories a personal transaction can be filed under. */
+  spendingCategories: SpendingCategory[];
+  /** The status every spending-category read fails with, while set. */
+  failSpendingCategoriesWith: number | null;
   role: string;
   offline: boolean;
   /** What the payee's mortgage-or-loan tag reads as; a tag or untag changes it. Nothing can be tagged until a test says so. */
@@ -149,6 +156,8 @@ export function startTransactionServer(transactions: Transaction[], properties: 
     transactions,
     properties,
     vendors: [],
+    spendingCategories: [],
+    failSpendingCategoriesWith: null,
     role: "owner",
     offline: false,
     loanPayee: { payee: "Home Depot", kind: null, can_tag: false },
@@ -198,6 +207,10 @@ export function startTransactionServer(transactions: Transaction[], properties: 
     server.requests.push(config);
     if (server.offline) return Promise.reject(Object.assign(new Error("Network Error"), { config }));
     if (config.url === "/properties") return server.failPropertiesWith === null ? respond(server.properties) : respond({ detail: "nope" }, server.failPropertiesWith);
+    if (config.url === "/spending-categories") {
+      if (server.failSpendingCategoriesWith !== null) return respond({ detail: "nope" }, server.failSpendingCategoriesWith);
+      return respond({ items: server.spendingCategories.filter((row) => row.archived_at === null) });
+    }
     if (server.failVendorsWith !== null && config.url?.startsWith("/vendors")) return respond({ detail: "nope" }, server.failVendorsWith);
     if (config.url === "/vendors") {
       const { limit = 25, offset = 0 } = (config.params ?? {}) as { limit?: number; offset?: number };
@@ -316,6 +329,7 @@ export function startTransactionServer(transactions: Transaction[], properties: 
           anyOf("categories", row.category) &&
           anyOf("property_ids", row.property_id) &&
           (!listParams.status || row.status === listParams.status) &&
+          (!listParams.transaction_scope || row.transaction_scope === listParams.transaction_scope) &&
           (!listParams.start_date || row.transaction_date >= String(listParams.start_date)) &&
           (!listParams.end_date || row.transaction_date <= String(listParams.end_date)) &&
           (!listParams.vendor || (row.vendor ?? "").toLowerCase().includes(String(listParams.vendor).toLowerCase())) &&

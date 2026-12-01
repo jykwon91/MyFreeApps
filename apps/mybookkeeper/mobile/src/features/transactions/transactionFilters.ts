@@ -1,4 +1,5 @@
 import { TRANSACTION_TYPES as ALL_TRANSACTION_TYPES } from "@mybookkeeper/api-client/constants/transactionTypes";
+import { TRANSACTION_SCOPES } from "@mybookkeeper/api-client/constants/transactionScopes";
 import { TAX_RELEVANT_OPTIONS } from "@mybookkeeper/api-client/constants/taxRelevantOptions";
 import { TRANSACTION_STATUS_OPTIONS } from "@mybookkeeper/api-client/constants/transactionStatusOptions";
 import { TRANSACTION_SORT_FIELDS } from "@mybookkeeper/api-client/constants/transactionSort";
@@ -64,6 +65,7 @@ export function toListParams(filters: TransactionFilters, today: Date): Transact
   if (filters.type) params.transaction_type = filters.type;
   if (filters.category) params.category = filters.category;
   if (filters.taxRelevant) params.tax_relevant = taxRelevantParam(filters.taxRelevant);
+  if (filters.scope) params.transaction_scope = filters.scope;
   if (filters.propertyId === UNASSIGNED_PROPERTY) params.unassigned = true;
   else if (filters.propertyId) params.property_id = filters.propertyId;
   const term = filters.vendor.trim();
@@ -78,7 +80,7 @@ export function clearedFilters(filters: TransactionFilters): TransactionFilters 
 }
 
 export function activeFilterCount(filters: TransactionFilters): number {
-  return [filters.view !== TRANSACTION_VIEW.REVIEW && (filters.period !== TRANSACTION_PERIOD.ALL || filters.month !== null), filters.view !== TRANSACTION_VIEW.REVIEW && filters.status, filters.type, filters.propertyId, filters.category, filters.taxRelevant].filter(Boolean).length;
+  return [filters.view !== TRANSACTION_VIEW.REVIEW && (filters.period !== TRANSACTION_PERIOD.ALL || filters.month !== null), filters.view !== TRANSACTION_VIEW.REVIEW && filters.status, filters.type, filters.propertyId, filters.category, filters.taxRelevant, filters.scope].filter(Boolean).length;
 }
 
 export function filtersFromParams(params: Partial<MoneyParams>): TransactionFilters {
@@ -97,6 +99,7 @@ export function filtersFromParams(params: Partial<MoneyParams>): TransactionFilt
     vendor: params.vendor ?? "",
     status: TRANSACTION_STATUS_OPTIONS.find((option) => option.value === params.status)?.value ?? null,
     taxRelevant: TAX_RELEVANT_OPTIONS.find((option) => option.value === params.tax)?.value ?? null,
+    scope: TRANSACTION_SCOPES.find((scope) => scope === params.scope) ?? null,
     sortBy: TRANSACTION_SORT_FIELDS.find((option) => option.value === params.sort)?.value ?? NO_FILTERS.sortBy,
     sortDir: SORT_DIRECTIONS.find((option) => option.value === params.order)?.value ?? NO_FILTERS.sortDir,
   };
@@ -115,6 +118,7 @@ export function filtersToParams(filters: TransactionFilters): Omit<MoneyParams, 
     vendor: filters.vendor,
     status: filters.status ?? "",
     tax: filters.taxRelevant ?? "",
+    scope: filters.scope ?? "",
     sort: isSorted(filters) ? filters.sortBy : "",
     order: isSorted(filters) ? filters.sortDir : "",
   };
@@ -127,6 +131,7 @@ export function reviewLink(id: string, filters: TransactionFilters): string {
   if (filters.propertyId) query.set("property", filters.propertyId);
   if (filters.category) query.set("category", filters.category);
   if (filters.taxRelevant) query.set("tax", filters.taxRelevant);
+  if (filters.scope) query.set("scope", filters.scope);
   if (filters.vendor.trim()) query.set("vendor", filters.vendor.trim());
   return `/transactions/${id}?${query.toString()}`;
 }

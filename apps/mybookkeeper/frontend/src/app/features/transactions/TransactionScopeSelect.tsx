@@ -1,13 +1,8 @@
 import type { UseFormRegister } from "react-hook-form";
 import { FormField } from "@platform/ui";
+import { TRANSACTION_SCOPE_CHOICES, TRANSACTION_SCOPE_FIELD_LABELS } from "@mybookkeeper/api-client/constants/transactionScopes";
 import type { TransactionFormValues } from "@/shared/types/transaction/transaction-form-values";
 import Select from "@/shared/components/ui/Select";
-
-const SCOPE_OPTIONS = [
-  { value: "rental", label: "Rental" },
-  { value: "business", label: "Business" },
-  { value: "personal", label: "Personal" },
-] as const;
 
 export interface TransactionScopeSelectProps {
   register: UseFormRegister<TransactionFormValues>;
@@ -17,7 +12,7 @@ export interface TransactionScopeSelectProps {
 
 export default function TransactionScopeSelect({ register, value, dirty }: TransactionScopeSelectProps) {
   return (
-    <FormField label="Scope" dirty={dirty}>
+    <FormField label={TRANSACTION_SCOPE_FIELD_LABELS.scope} dirty={dirty}>
       {(field) => (
         <Select
           {...register("transaction_scope")}
@@ -25,7 +20,7 @@ export default function TransactionScopeSelect({ register, value, dirty }: Trans
           data-testid="transaction-scope-select"
           {...field}
         >
-          {SCOPE_OPTIONS.map((opt) => (
+          {TRANSACTION_SCOPE_CHOICES.map((opt) => (
             <option key={opt.value} value={opt.value}>{opt.label}</option>
           ))}
         </Select>

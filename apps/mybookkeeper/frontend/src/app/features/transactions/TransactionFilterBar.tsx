@@ -2,6 +2,7 @@ import { formatTag } from "@/shared/utils/tag";
 import type { Property } from "@mybookkeeper/api-client/types/property/property";
 import type { FinancialAccount } from "@mybookkeeper/api-client/types/financial-account/financial-account";
 import { TRANSACTION_TYPE_LABELS } from "@mybookkeeper/api-client/constants/transactionTypes";
+import { TRANSACTION_SCOPE_CHOICES } from "@mybookkeeper/api-client/constants/transactionScopes";
 import { financialAccountLabel } from "@mybookkeeper/api-client/utils/financialAccountLabel";
 import { TRANSACTION_ACCOUNT_MESSAGES as ACCOUNT_MSG } from "@/shared/lib/transaction-account-messages";
 import type { Filters } from "@/shared/types/transaction/transaction-filters";
@@ -66,9 +67,9 @@ export default function TransactionFilterBar({ filters, onChange, properties, ac
 
       <Select aria-label="Filter by scope" value={filters.transaction_scope} onChange={(e) => update("transaction_scope", e.target.value)} className="text-xs py-1.5">
         <option value="">All Scopes</option>
-        <option value="rental">Rental</option>
-        <option value="business">Business</option>
-        <option value="personal">Personal</option>
+        {TRANSACTION_SCOPE_CHOICES.map((option) => (
+          <option key={option.value} value={option.value}>{option.label}</option>
+        ))}
       </Select>
 
       <input

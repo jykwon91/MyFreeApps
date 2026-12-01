@@ -12,6 +12,7 @@ export default function TransactionRoute() {
     category?: string;
     vendor?: string;
     tax?: string;
+    scope?: string;
   }>();
   return (
     <>

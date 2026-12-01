@@ -3,6 +3,7 @@ import { useDuplicateTransactionIds } from "../duplicates/useDuplicateTransactio
 import PagedListFooter from "../shell/PagedListFooter";
 import { useGetPropertiesQuery } from "@mybookkeeper/api-client/store/propertiesApi";
 import { useListTransactionPagesInfiniteQuery } from "@mybookkeeper/api-client/store/transactionsApi";
+import { TRANSACTION_SCOPE_LABELS } from "@mybookkeeper/api-client/constants/transactionScopes";
 import { TRANSACTION_STATUS_OPTIONS } from "@mybookkeeper/api-client/constants/transactionStatusOptions";
 import { EmptyState, LoadingButton, OptionSheet, SearchField, SegmentedControl, StaleDataBanner, useRefresh, useTheme } from "@platform/mobile";
 import { router } from "expo-router";
@@ -100,6 +101,7 @@ export default function TransactionsScreen({
     periodSummaryLabel(filters),
     filters.status && filters.view !== TRANSACTION_VIEW.REVIEW ? TRANSACTION_STATUS_OPTIONS.find((option) => option.value === filters.status)?.label : null,
     filters.taxRelevant ? taxFilterLabel(filters.taxRelevant) : null,
+    filters.scope ? TRANSACTION_SCOPE_LABELS[filters.scope] : null,
     isSorted(filters) && filters.view !== TRANSACTION_VIEW.REVIEW ? sortLabel(filters.sortBy, filters.sortDir) : null,
   ]
     .filter(Boolean)

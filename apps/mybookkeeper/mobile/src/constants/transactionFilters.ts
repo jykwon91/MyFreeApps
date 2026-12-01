@@ -34,6 +34,7 @@ export const NO_FILTERS: TransactionFilters = {
   vendor: "",
   status: null,
   taxRelevant: null,
+  scope: null,
   sortBy: DEFAULT_TRANSACTION_SORT_FIELD,
   sortDir: DEFAULT_TRANSACTION_SORT_DIRECTION,
 };
@@ -41,6 +42,11 @@ export const NO_FILTERS: TransactionFilters = {
 export const STATUS_FILTER = {
   title: "Status",
   any: "Any status",
+} as const;
+
+export const SCOPE_FILTER = {
+  title: "Scope",
+  any: "All scopes",
 } as const;
 
 export const TAX_FILTER = {
