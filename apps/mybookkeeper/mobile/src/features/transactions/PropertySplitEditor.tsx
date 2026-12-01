@@ -2,7 +2,7 @@ import { PROPERTY_SPLIT_LABELS as L } from "@mybookkeeper/api-client/constants/p
 import { MIN_SPLIT_PROPERTIES } from "@mybookkeeper/api-client/constants/propertySplitLimits";
 import type { PropertySplitDraftRow } from "@mybookkeeper/api-client/types/transaction/PropertySplitDraftRow";
 import { amountToCents } from "@mybookkeeper/api-client/utils/amountToCents";
-import { checkDraft, draftFromSplits, draftShares, draftStatus, evenDraft } from "@mybookkeeper/api-client/utils/propertySplit";
+import { checkDraft, draftFromSplits, draftShares, draftStatus, draftStatusKind, evenDraft } from "@mybookkeeper/api-client/utils/propertySplit";
 import { deviceDecimalSeparator, FIELD_PRESETS, FormField, LoadingButton, SwitchRow, useAnnouncement, useTheme } from "@platform/mobile";
 import { useState } from "react";
 import { Text, View } from "react-native";
@@ -21,7 +21,11 @@ export default function PropertySplitEditor({ amount, properties, splits, isSavi
   const tooFew = check.includedCount < MIN_SPLIT_PROPERTIES;
   const isProblem = !check.canSave && !tooFew;
   const status = draftStatus(check, amount);
-  useAnnouncement(status, "polite", { onChangeOnly: true });
+  const statusKind = draftStatusKind(check);
+  // The status carries the running amount, so it's spoken when its kind changes, not on every keystroke.
+  const [spoken, setSpoken] = useState({ kind: statusKind, status });
+  if (spoken.kind !== statusKind) setSpoken({ kind: statusKind, status });
+  useAnnouncement(spoken.status, "polite", { onChangeOnly: true });
 
   function updateRow(propertyId: string, change: Partial<PropertySplitDraftRow>): void {
     setRows((current) => current.map((row) => (row.property_id === propertyId ? { ...row, ...change } : row)));
