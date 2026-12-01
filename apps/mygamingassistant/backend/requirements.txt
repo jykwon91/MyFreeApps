@@ -8,7 +8,7 @@ annotated-doc==0.0.7
     # via fastapi
 annotated-types==0.8.0
     # via pydantic
-anthropic==2.14.0
+anthropic==1.13.0
     # via mygamingassistant-backend
 anyio==4.16.0
     # via
