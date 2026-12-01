@@ -45,6 +45,7 @@ certifi==2026.10.23
     #   httpcore
     #   httpx
     #   minio
+    #   platform-shared
     #   requests
     #   sentry-sdk
 cffi==2.1.1
@@ -120,7 +121,7 @@ minio==7.2.20
     # via
     #   mypizzatracker-backend
     #   platform-shared
-multidict==6.9.1
+multidict==7.2.1
     # via
     #   aiohttp
     #   yarl
@@ -224,6 +225,7 @@ typing-inspection==0.4.4
 urllib3==2.8.0
     # via
     #   minio
+    #   platform-shared
     #   requests
     #   sentry-sdk
 uvicorn==0.54.0
