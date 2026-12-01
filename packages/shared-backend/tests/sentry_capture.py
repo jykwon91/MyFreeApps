@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import logging
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
+from typing import cast
 from unittest.mock import patch
 
 import sentry_sdk
 from sentry_sdk.envelope import Envelope
+from sentry_sdk.integrations import Integration
 from sentry_sdk.integrations.logging import LoggingIntegration
 from sentry_sdk.transport import Transport
 from sentry_sdk.types import Event
@@ -31,27 +33,37 @@ class CapturingTransport(Transport):
 
 
 @contextmanager
-def captured_sentry() -> Iterator[CapturingTransport]:
+def captured_sentry(
+    *,
+    sentry_logs: bool = True,
+    extra_integrations: Sequence[Integration] = (),
+) -> Iterator[CapturingTransport]:
     """``init_sentry``'s configuration with an in-memory transport, in a fresh scope.
 
-    Two options differ from what ``init_sentry`` passes. Its logging
-    integration also sends INFO+ as Sentry logs, a channel production keeps
-    closed for now, so that hook is exercised too; events and breadcrumbs
-    keep production's levels. ``default_integrations=False`` stops the SDK patching
-    libraries for the rest of the test session; none of those integrations
-    reach a database error's text. Call ``sentry_sdk.flush()`` before reading
-    the envelopes: logs are sent in batches.
+    With ``sentry_logs`` (the default), its logging integration also sends
+    INFO+ as Sentry logs, a channel production keeps closed for now, so that
+    hook is exercised too; events and breadcrumbs keep production's levels.
+    Without it, the logging integration is production's own.
+    ``extra_integrations`` are added to it (a web framework's, say).
+    ``default_integrations=False`` stops the SDK patching every library it
+    knows for the rest of the test session; none of those integrations reach a
+    database error's text. Call ``sentry_sdk.flush()`` before reading the
+    envelopes: logs are sent in batches.
     """
     real_init = sentry_sdk.init
 
     def init_capturing(**options: object) -> object:
-        logging_with_sentry_logs = LoggingIntegration(
-            level=logging.INFO,
-            event_level=logging.WARNING,
-            breadcrumb_level=logging.INFO,
-        )
+        integrations = cast(list[Integration], options["integrations"])
+        if sentry_logs:
+            integrations = [
+                LoggingIntegration(
+                    level=logging.INFO,
+                    event_level=logging.WARNING,
+                    breadcrumb_level=logging.INFO,
+                )
+            ]
         return real_init(
-            **{**options, "integrations": [logging_with_sentry_logs]},
+            **{**options, "integrations": [*integrations, *extra_integrations]},
             transport=CapturingTransport,
             default_integrations=False,
         )
@@ -81,6 +93,21 @@ def sent_events(transport: CapturingTransport) -> list[Event]:
         for envelope in transport.envelopes
         for item in envelope.items
         if item.type == "event"
+    ]
+
+
+def sent_item_types(transport: CapturingTransport) -> list[str]:
+    return [item.type for envelope in transport.envelopes for item in envelope.items]
+
+
+def sent_span_names(transport: CapturingTransport) -> list[str]:
+    """The names of the spans sent (they travel in batches, several per item)."""
+    return [
+        span["name"]
+        for envelope in transport.envelopes
+        for item in envelope.items
+        if item.type == "span"
+        for span in item.payload.json["items"]
     ]
 
 

@@ -33,6 +33,7 @@ from platform_shared.core.sentry_database_scrubbing import (
     scrub_event,
     scrub_log,
 )
+from platform_shared.core.sentry_sampling import sample_trace
 
 logger = logging.getLogger(__name__)
 
@@ -144,7 +145,7 @@ def init_sentry(*, dsn: str, environment: str) -> None:
             dsn=dsn,
             data_collection=SENTRY_DATA_COLLECTION,
             max_request_body_size="never",
-            traces_sample_rate=0.1,
+            traces_sampler=sample_trace,
             environment=environment,
             integrations=[logging_integration],
             # Database error messages carry row values and bound parameters:
