@@ -4,6 +4,7 @@ from platform_shared.core.client_error_limits import ClientErrorLimits
 from platform_shared.services.client_error_report_service import build_client_error_prune_hook
 
 from app.core.auth import current_user_optional
+from app.core.config import settings
 from app.db.session import get_db, unit_of_work
 from app.models.system.client_error_report import ClientErrorReport
 
@@ -16,6 +17,8 @@ router = build_client_errors_router(
     unit_of_work_factory=unit_of_work,
     report_model=ClientErrorReport,
     limits=limits,
+    # A browser may send reports only from the app's own website; phones send no Origin.
+    allowed_origins=settings.cors_origins,
 )
 
 # Passed to create_app_lifespan as prune_client_errors.

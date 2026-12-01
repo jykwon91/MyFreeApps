@@ -26,6 +26,8 @@ from platform_shared.services.client_error_report_service import record_client_e
 from platform_shared.testing.sqlite_metadata import patch_metadata_for_sqlite
 
 USER_HEADER = "X-Test-User"
+# The app's website, the only origin a browser may send reports from.
+ALLOWED_ORIGIN = "https://app.example.org"
 
 
 class StackBase(DeclarativeBase):
@@ -96,13 +98,22 @@ def sqlite_engine() -> AsyncEngine:
 class ClientErrorsStack:
     """The router over ``engine``. ``X-Test-User: <uuid>`` signs the request in."""
 
-    def __init__(self, engine: AsyncEngine, model: type[StackReport] | type[PostgresReport] = StackReport) -> None:
+    def __init__(
+        self,
+        engine: AsyncEngine,
+        model: type[StackReport] | type[PostgresReport] = StackReport,
+        *,
+        strict_content_type: bool = True,
+    ) -> None:
+        """``strict_content_type=False`` reads a body with no ``Content-Type`` as JSON, as FastAPI did before the option."""
         self.engine = engine
         self.model = model
         self.sessions = async_sessionmaker(engine, expire_on_commit=False)
         self.limits = ClientErrorLimits()
-        app = FastAPI()
-        app.add_middleware(JsonBodySurrogateMiddleware)
+        # How many times the route asked who is signed in.
+        self.sign_in_lookups = 0
+        app = FastAPI(strict_content_type=strict_content_type)
+        app.add_middleware(JsonBodySurrogateMiddleware, strict_content_type=strict_content_type)
         app.include_router(
             build_client_errors_router(
                 current_user_optional=self._current_user_optional,
@@ -110,12 +121,13 @@ class ClientErrorsStack:
                 unit_of_work_factory=self.unit_of_work,
                 report_model=model,
                 limits=self.limits,
+                allowed_origins=[ALLOWED_ORIGIN],
             )
         )
         self.client = httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test")
 
-    @staticmethod
-    async def _current_user_optional(request: Request) -> _Reporter | None:
+    async def _current_user_optional(self, request: Request) -> _Reporter | None:
+        self.sign_in_lookups += 1
         raw = request.headers.get(USER_HEADER)
         return _Reporter(id=uuid.UUID(raw)) if raw else None
 

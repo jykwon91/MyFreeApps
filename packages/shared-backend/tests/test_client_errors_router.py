@@ -1,6 +1,7 @@
 """``POST /errors``: who may send, what is refused, what is kept and for how long."""
 from __future__ import annotations
 
+import json
 import logging
 import uuid
 from collections.abc import AsyncIterator
@@ -40,7 +41,7 @@ from platform_shared.services.client_error_report_service import (
 )
 from platform_shared.testing.client_network_assertions import assert_client_network_limiters
 from platform_shared.testing.client_request import client_request
-from tests.client_errors_stack import USER_HEADER, ClientErrorsStack, StackBase, report_body, sqlite_engine
+from tests.client_errors_stack import ALLOWED_ORIGIN, USER_HEADER, ClientErrorsStack, StackBase, report_body, sqlite_engine
 
 _JWT = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjMifQ.c2lnbmF0dXJl"
 _SERVICE_LOGGER = client_error_report_service.__name__
@@ -156,6 +157,107 @@ async def test_a_report_outside_the_schema_is_refused_and_not_kept(
 
     assert response.status_code == 422
     assert await stack.reports() == []
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(
+    "content_type",
+    [None, "text/plain", "text/plain;charset=UTF-8", "application/x-www-form-urlencoded", "multipart/form-data"],
+)
+async def test_a_body_a_page_can_send_without_a_preflight_is_refused(
+    stack: ClientErrorsStack, content_type: str | None,
+) -> None:
+    """A page on any site can post these with no CORS preflight; only JSON makes the browser ask first."""
+    headers = {} if content_type is None else {"Content-Type": content_type}
+    response = await stack.client.post(CLIENT_ERRORS_PATH, content=json.dumps(report_body()), headers=headers)
+
+    assert response.status_code == 415
+    assert await stack.reports() == []
+
+
+@pytest.mark.anyio
+async def test_a_body_with_no_content_type_is_refused_even_where_fastapi_would_read_it_as_json() -> None:
+    """The route doesn't lean on FastAPI's ``strict_content_type`` default; ``platform_shared`` allows a FastAPI without it."""
+    lenient = ClientErrorsStack(sqlite_engine(), strict_content_type=False)
+    async with lenient.engine.begin() as conn:
+        await conn.run_sync(StackBase.metadata.create_all)
+    try:
+        response = await lenient.client.post(CLIENT_ERRORS_PATH, content=json.dumps(report_body()))
+
+        assert response.status_code == 415
+        assert await lenient.reports() == []
+    finally:
+        await lenient.close()
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("content_type", ["application/json", "application/json; charset=utf-8"])
+async def test_a_json_body_is_kept(stack: ClientErrorsStack, content_type: str) -> None:
+    response = await stack.client.post(
+        CLIENT_ERRORS_PATH, content=json.dumps(report_body()), headers={"Content-Type": content_type},
+    )
+
+    assert response.status_code == 204
+    assert len(await stack.reports()) == 1
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("origin", ["https://elsewhere.example", "http://app.example.org", "null"])
+async def test_a_report_from_another_sites_page_is_refused(stack: ClientErrorsStack, origin: str) -> None:
+    response = await stack.client.post(CLIENT_ERRORS_PATH, json=report_body(), headers={"Origin": origin})
+
+    assert response.status_code == 403
+    assert await stack.reports() == []
+
+
+@pytest.mark.anyio
+async def test_a_report_from_the_apps_own_website_is_kept(stack: ClientErrorsStack) -> None:
+    response = await stack.client.post(CLIENT_ERRORS_PATH, json=report_body(), headers={"Origin": ALLOWED_ORIGIN})
+
+    assert response.status_code == 204
+    assert len(await stack.reports()) == 1
+
+
+@pytest.mark.anyio
+async def test_a_report_with_no_origin_as_a_phone_sends_is_kept(stack: ClientErrorsStack) -> None:
+    """React Native's fetch sends no ``Origin``."""
+    response = await stack.client.post(CLIENT_ERRORS_PATH, json=report_body())
+
+    assert "origin" not in response.request.headers
+    assert response.status_code == 204
+    assert len(await stack.reports()) == 1
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(
+    ("headers", "refused_with"),
+    [
+        ({"Content-Type": "text/plain"}, 415),
+        ({"Content-Type": "application/json", "Origin": "https://elsewhere.example"}, 403),
+    ],
+    ids=["not json", "another site"],
+)
+async def test_a_refused_request_never_looks_up_who_is_signed_in(
+    stack: ClientErrorsStack, headers: dict[str, str], refused_with: int,
+) -> None:
+    """The sign-in lookup holds a database connection; a refused request must not cost one."""
+    refused = await stack.client.post(
+        CLIENT_ERRORS_PATH, content=json.dumps(report_body()), headers={**headers, **_user()},
+    )
+    assert refused.status_code == refused_with
+    assert stack.sign_in_lookups == 0
+
+    kept = await stack.client.post(CLIENT_ERRORS_PATH, json=report_body(), headers=_user())
+    assert kept.status_code == 204
+    assert stack.sign_in_lookups == 1
+
+
+@pytest.mark.anyio
+async def test_a_refused_origin_does_not_spend_the_senders_limit(stack: ClientErrorsStack) -> None:
+    for _ in range(CLIENT_ERROR_ANONYMOUS_MAX_PER_HOUR):
+        await stack.client.post(CLIENT_ERRORS_PATH, json=report_body(), headers={"Origin": "https://elsewhere.example"})
+
+    assert (await stack.client.post(CLIENT_ERRORS_PATH, json=report_body())).status_code == 204
 
 
 @pytest.mark.anyio

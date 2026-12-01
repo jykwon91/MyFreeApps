@@ -9,7 +9,12 @@ Each app mounts it from ``app/api/client_errors.py``::
         unit_of_work_factory=unit_of_work,
         report_model=ClientErrorReport,
         limits=limits,
+        allowed_origins=settings.cors_origins,
     )
+
+Only a JSON body is taken (415 otherwise; see ``json_from_allowed_origin``), and a
+request with an ``Origin`` only from ``allowed_origins`` (403 otherwise): a page on
+another site could otherwise post one with no CORS preflight. Phones send no ``Origin``.
 
 Signed out is allowed on purpose: the sign-up and forgot-password captcha fail
 before anyone is signed in. A missing, expired or rejected token is not a 401;
@@ -25,7 +30,7 @@ Host Caddy strips ``/api``, so the path carries none.
 from __future__ import annotations
 
 import logging
-from collections.abc import AsyncIterator, Awaitable, Callable
+from collections.abc import AsyncIterator, Awaitable, Callable, Sequence
 from contextlib import AbstractAsyncContextManager
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
@@ -35,6 +40,7 @@ from platform_shared.auth.released_current_user import released_current_user
 from platform_shared.core.auth_messages import RATE_LIMIT_GENERIC_DETAIL
 from platform_shared.core.client_error_limits import ClientErrorLimits
 from platform_shared.core.client_error_reporter import ClientErrorReporter
+from platform_shared.core.json_from_allowed_origin import json_from_allowed_origin
 from platform_shared.db.models.client_error_report import ClientErrorReportMixin
 from platform_shared.schemas.client_error.client_error_report_create import ClientErrorReportCreate
 from platform_shared.services.client_error_report_service import record_client_error
@@ -56,6 +62,7 @@ def build_client_errors_router(
     unit_of_work_factory: Callable[[], AbstractAsyncContextManager[AsyncSession]],
     report_model: type[ClientErrorReportMixin],
     limits: ClientErrorLimits,
+    allowed_origins: Sequence[str],
 ) -> APIRouter:
     """Build the router.
 
@@ -67,14 +74,21 @@ def build_client_errors_router(
         unit_of_work_factory: The app's ``unit_of_work``.
         report_model: The app's ``ClientErrorReport`` (``ClientErrorReportMixin`` plus ``user_id``).
         limits: The app's ``ClientErrorLimits``, which its test helpers can reset.
+        allowed_origins: The app's ``settings.cors_origins``: its website, the only
+            browser origin that may send reports. Each must be a bare origin (the
+            build raises ``ValueError`` otherwise). The app's CORS ``allow_origin_regex``
+            is not honoured: MyBookkeeper's matches its Chrome extension, which never
+            sends an error report.
     """
     router = APIRouter(tags=["errors"])
     reporter = released_current_user(current_user_optional, get_db)
 
+    # A route dependency runs before the sign-in lookup and the limits, so a refused request costs neither.
     @router.post(
         CLIENT_ERRORS_PATH,
         status_code=status.HTTP_204_NO_CONTENT,
         response_class=Response,
+        dependencies=[Depends(json_from_allowed_origin(allowed_origins))],
     )
     async def report_client_error(
         body: ClientErrorReportCreate,
