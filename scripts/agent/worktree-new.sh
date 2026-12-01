@@ -70,6 +70,8 @@ if [ -d "$main_nm" ]; then
   while IFS=$'\t' read -r pkg dir; do
     [ -n "$pkg" ] || continue
     if [ -d "$dest/$dir" ]; then
+      # A scope main's node_modules doesn't have yet (a workspace added since its last install) has no folder.
+      mkdir -p "$(dirname "$dest/node_modules/$pkg")"
       link "$dest/$dir" "$dest/node_modules/$pkg"
     else
       echo "warning: workspace $pkg ($dir) isn't on this branch; not linked" >&2
