@@ -9,8 +9,10 @@ from typing import Any
 
 import pytest
 import pytest_asyncio
+from fastapi import HTTPException
 from sqlalchemy import text
 
+from platform_shared.api import client_errors_router
 from platform_shared.api.client_errors_router import CLIENT_ERRORS_PATH
 from platform_shared.core.api_worker_constants import API_UVICORN_WORKERS
 from platform_shared.core.client_error_constants import (
@@ -27,16 +29,19 @@ from platform_shared.core.client_error_constants import (
 from platform_shared.core.client_error_limits import ClientErrorLimits
 from platform_shared.core.scrub_client_error_text import REDACTED
 from platform_shared.db.models.client_error_report import ClientErrorReportMixin
+from platform_shared.repositories import client_error_report_repo
 from platform_shared.services import client_error_report_service
 from platform_shared.services.client_error_report_service import (
     build_client_error_prune_hook,
     prune_expired_client_errors,
 )
 from platform_shared.testing.client_network_assertions import assert_client_network_limiters
+from platform_shared.testing.client_request import client_request
 from tests.client_errors_stack import USER_HEADER, ClientErrorsStack, StackBase, report_body, sqlite_engine
 
 _JWT = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjMifQ.c2lnbmF0dXJl"
 _SERVICE_LOGGER = client_error_report_service.__name__
+_ROUTER_LOGGER = client_errors_router.__name__
 
 
 def _ip(address: str) -> dict[str, str]:
@@ -54,6 +59,15 @@ def _stored_at(report: ClientErrorReportMixin) -> datetime:
 
 def _expired(now: datetime, minutes: int = 0) -> datetime:
     return now - timedelta(days=CLIENT_ERROR_RETENTION_DAYS, hours=1, minutes=minutes)
+
+
+async def _fill_hourly_cap(stack: ClientErrorsStack, monkeypatch: pytest.MonkeyPatch, *, signed_in: bool) -> None:
+    """Make the signed-in or signed-out hourly cap one report, and store one five minutes ago."""
+    cap = "CLIENT_ERROR_SIGNED_IN_MAX_PER_HOUR" if signed_in else "CLIENT_ERROR_SIGNED_OUT_MAX_PER_HOUR"
+    monkeypatch.setattr(client_error_report_service, cap, 1)
+    await stack.add_report(
+        created_at=datetime.now(timezone.utc) - timedelta(minutes=5), user_id=uuid.uuid4() if signed_in else None,
+    )
 
 
 @pytest.mark.anyio
@@ -400,9 +414,9 @@ async def test_a_report_an_hourly_cap_refuses_at_the_ceiling_evicts_nothing(
     stack: ClientErrorsStack, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(client_error_report_service, "CLIENT_ERROR_SIGNED_OUT_ROW_CEILING", 2)
-    monkeypatch.setattr(client_error_report_service, "CLIENT_ERROR_SIGNED_OUT_MAX_PER_HOUR", 0)
+    monkeypatch.setattr(client_error_report_service, "CLIENT_ERROR_SIGNED_OUT_MAX_PER_HOUR", 1)
     now = datetime.now(timezone.utc)
-    await stack.add_reports([now - timedelta(days=2), now - timedelta(days=1)])
+    await stack.add_reports([now - timedelta(days=1), now - timedelta(minutes=5)])
 
     assert (await stack.client.post(CLIENT_ERRORS_PATH, json=report_body())).status_code == 429
 
@@ -434,19 +448,119 @@ async def test_a_cycling_signed_out_buffer_logs_one_warning_per_window(
 
 
 @pytest.mark.anyio
+@pytest.mark.parametrize("signed_in", [False, True])
 async def test_a_report_the_cap_refuses_does_not_spend_its_senders_limit(
-    stack: ClientErrorsStack, monkeypatch: pytest.MonkeyPatch,
+    stack: ClientErrorsStack, monkeypatch: pytest.MonkeyPatch, signed_in: bool,
 ) -> None:
-    sender = _ip("203.0.113.7")
-    monkeypatch.setattr(client_error_report_service, "CLIENT_ERROR_SIGNED_OUT_MAX_PER_HOUR", 0)
-    for _ in range(CLIENT_ERROR_ANONYMOUS_MAX_PER_HOUR + 5):
+    user_id = uuid.uuid4() if signed_in else None
+    sender = {**_ip("203.0.113.7"), **(_user(user_id) if user_id else {})}
+    own_limit = CLIENT_ERROR_USER_MAX_PER_HOUR if signed_in else CLIENT_ERROR_ANONYMOUS_MAX_PER_HOUR
+    await _fill_hourly_cap(stack, monkeypatch, signed_in=signed_in)
+    for _ in range(own_limit + 5):
         assert (await stack.client.post(CLIENT_ERRORS_PATH, json=report_body(), headers=sender)).status_code == 429
 
-    monkeypatch.undo()
+    request = client_request(forwarded_for="203.0.113.7")
+    for _ in range(own_limit):
+        stack.limits.charge_sender(user_id, request)
+    with pytest.raises(HTTPException):
+        stack.limits.charge_sender(user_id, request)
 
-    for _ in range(CLIENT_ERROR_ANONYMOUS_MAX_PER_HOUR):
-        assert (await stack.client.post(CLIENT_ERRORS_PATH, json=report_body(), headers=sender)).status_code == 204
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("signed_in", [False, True])
+async def test_a_flood_at_a_full_hourly_cap_does_no_database_work(
+    stack: ClientErrorsStack, monkeypatch: pytest.MonkeyPatch, signed_in: bool,
+) -> None:
+    """Refused reports spend no sender's limit, so only this worker remembering the full cap keeps them off the pool."""
+    sender = {**_ip("203.0.113.7"), **(_user() if signed_in else {})}
+    await _fill_hourly_cap(stack, monkeypatch, signed_in=signed_in)
+    # The table says the cap is full.
     assert (await stack.client.post(CLIENT_ERRORS_PATH, json=report_body(), headers=sender)).status_code == 429
+
+    with stack.database_work() as work:
+        for _ in range(CLIENT_ERROR_USER_MAX_PER_HOUR + 5):
+            assert (await stack.client.post(CLIENT_ERRORS_PATH, json=report_body(), headers=sender)).status_code == 429
+
+    assert work == []
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("full_signed_in", [False, True])
+async def test_a_full_hourly_cap_refuses_only_its_own_kind_of_report(
+    stack: ClientErrorsStack, monkeypatch: pytest.MonkeyPatch, full_signed_in: bool,
+) -> None:
+    await _fill_hourly_cap(stack, monkeypatch, signed_in=full_signed_in)
+    full = _user() if full_signed_in else _ip("203.0.113.7")
+    assert (await stack.client.post(CLIENT_ERRORS_PATH, json=report_body(), headers=full)).status_code == 429
+
+    other = _ip("198.51.100.9") if full_signed_in else _user()
+    with stack.database_work() as work:
+        assert (await stack.client.post(CLIENT_ERRORS_PATH, json=report_body(), headers=other)).status_code == 204
+
+    assert work
+    assert len(await stack.reports()) == 2
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("signed_in", [False, True])
+async def test_a_full_cap_reopens_once_the_report_that_filled_it_is_an_hour_old(
+    stack: ClientErrorsStack, monkeypatch: pytest.MonkeyPatch, signed_in: bool,
+) -> None:
+    """Remembered no longer than the table would refuse: the 2nd-newest report of a cap of 2 leaves the hour at now + 1 minute."""
+    cap = "CLIENT_ERROR_SIGNED_IN_MAX_PER_HOUR" if signed_in else "CLIENT_ERROR_SIGNED_OUT_MAX_PER_HOUR"
+    monkeypatch.setattr(client_error_report_service, cap, 2)
+    user_id = uuid.uuid4() if signed_in else None
+    now = datetime.now(timezone.utc)
+    await stack.add_reports([now - timedelta(minutes=59), now - timedelta(minutes=10)], user_id=user_id)
+
+    assert await stack.record_at(now, user_id=user_id) is None
+    with stack.database_work() as work:
+        assert await stack.record_at(now + timedelta(seconds=59), user_id=user_id) is None
+    assert work == []
+
+    assert await stack.record_at(now + timedelta(minutes=1, seconds=1), user_id=user_id) is not None
+
+
+@pytest.mark.anyio
+async def test_the_cap_query_needs_a_cap_of_at_least_one_report(stack: ClientErrorsStack) -> None:
+    async with stack.sessions() as session:
+        with pytest.raises(ValueError, match="at least 1"):
+            await client_error_report_repo.nth_newest_created_since(
+                session, stack.model, datetime.now(timezone.utc), signed_in=False, n=0,
+            )
+
+
+@pytest.mark.anyio
+async def test_a_sender_over_its_own_limit_logs_one_warning_per_window_without_report_text(
+    stack: ClientErrorsStack, caplog: pytest.LogCaptureFixture,
+) -> None:
+    caplog.set_level(logging.WARNING, logger=_ROUTER_LOGGER)
+
+    def warnings() -> list[logging.LogRecord]:
+        return [r for r in caplog.records if r.name == _ROUTER_LOGGER and r.levelno == logging.WARNING]
+
+    noisy = _ip("203.0.113.7")
+    for attempt in range(CLIENT_ERROR_ANONYMOUS_MAX_PER_HOUR + 5):
+        await stack.client.post(CLIENT_ERRORS_PATH, json=report_body(message=f"flood text {attempt}"), headers=noisy)
+
+    [signed_out] = warnings()
+    assert "signed_out_sender" in signed_out.getMessage()
+    for left_out in ("flood", "203.0.113"):
+        assert left_out not in signed_out.getMessage()
+
+    member = uuid.uuid4()
+    for _ in range(CLIENT_ERROR_USER_MAX_PER_HOUR + 3):
+        await stack.client.post(CLIENT_ERRORS_PATH, json=report_body(), headers=_user(member))
+
+    assert len(warnings()) == 2
+    assert "signed_in_sender" in warnings()[1].getMessage()
+    assert str(member) not in warnings()[1].getMessage()
+
+    stack.limits.reset()
+    for _ in range(CLIENT_ERROR_ANONYMOUS_MAX_PER_HOUR + 1):
+        await stack.client.post(CLIENT_ERRORS_PATH, json=report_body(), headers=noisy)
+
+    assert len(warnings()) == 3
 
 
 @pytest.mark.anyio
@@ -472,7 +586,7 @@ async def test_a_tripped_cap_logs_one_warning_per_window_without_report_text(
     stack: ClientErrorsStack, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture,
 ) -> None:
     caplog.set_level(logging.WARNING, logger=_SERVICE_LOGGER)
-    monkeypatch.setattr(client_error_report_service, "CLIENT_ERROR_SIGNED_OUT_MAX_PER_HOUR", 0)
+    await _fill_hourly_cap(stack, monkeypatch, signed_in=False)
     for host in range(5):
         body = report_body(message=f"flood text {host}")
         await stack.client.post(CLIENT_ERRORS_PATH, json=body, headers=_ip(f"203.0.113.{host}"))

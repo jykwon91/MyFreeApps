@@ -1,15 +1,18 @@
-"""The in-process state of one app's ``POST /errors``: each sender's limit, and when a cap was last logged.
+"""The in-process state of one app's ``POST /errors``: each sender's limit, which hourly caps are full, and when a warning was last logged.
 
 Each app makes one in ``app/api/client_errors.py`` and hands it to
 ``build_client_errors_router``; test helpers call ``reset``. Every API worker
-has its own, so a sender's limit and the once-an-hour warnings are per worker.
-The app-wide caps are counted in the table, not here (``client_error_report_service``).
+has its own, so a sender's limit, the remembered caps and the once-an-hour
+warnings are per worker. The app-wide caps are counted in the table, not here
+(``client_error_report_service``): this only remembers, once the table says a
+cap is full, until when it stays full, so a flood is refused without a query.
 """
 from __future__ import annotations
 
 import threading
 import time
 import uuid
+from datetime import datetime
 
 from fastapi import Request
 
@@ -20,6 +23,7 @@ from platform_shared.core.client_error_constants import (
     CLIENT_ERROR_RATE_WINDOW_SECONDS,
     CLIENT_ERROR_USER_MAX_PER_HOUR,
 )
+from platform_shared.core.client_error_sender_limit import ClientErrorSenderLimit
 from platform_shared.core.rate_limit import ClientNetworkLimiter, RateLimiter
 
 
@@ -33,7 +37,8 @@ class ClientErrorLimits:
             CLIENT_ERROR_RATE_WINDOW_SECONDS,
             wide_max_attempts=CLIENT_ERROR_ANONYMOUS_WIDE_MAX_PER_HOUR,
         )
-        self._cap_logged_at: dict[ClientErrorCap, float] = {}
+        self._full_until: dict[ClientErrorCap, datetime] = {}
+        self._logged_at: dict[ClientErrorCap | ClientErrorSenderLimit, float] = {}
         self._lock = threading.Lock()
 
     def sender_is_limited(self, user_id: uuid.UUID | None, request: Request) -> bool:
@@ -49,22 +54,34 @@ class ClientErrorLimits:
         else:
             self.anonymous.check(request)
 
-    def first_time_this_window(self, cap: ClientErrorCap) -> bool:
-        """True the first time ``cap`` trips in each rate window, so a flood logs one warning, not one per request."""
+    def cap_is_full(self, cap: ClientErrorCap, now: datetime) -> bool:
+        """True while ``now`` is no later than the moment ``remember_full_cap`` last gave for ``cap``."""
+        with self._lock:
+            full_until = self._full_until.get(cap)
+        return full_until is not None and now <= full_until
+
+    def remember_full_cap(self, cap: ClientErrorCap, until: datetime) -> None:
+        """Remember that the table says ``cap`` is full through ``until``. Only for the hourly caps."""
+        with self._lock:
+            self._full_until[cap] = until
+
+    def first_time_this_window(self, limit: ClientErrorCap | ClientErrorSenderLimit) -> bool:
+        """True the first time ``limit`` trips in each rate window, so a flood logs one warning, not one per request."""
         now = time.monotonic()
         with self._lock:
-            logged_at = self._cap_logged_at.get(cap)
+            logged_at = self._logged_at.get(limit)
             if logged_at is not None and now - logged_at < CLIENT_ERROR_RATE_WINDOW_SECONDS:
                 return False
-            self._cap_logged_at[cap] = now
+            self._logged_at[limit] = now
             return True
 
     def reset(self) -> None:
-        """Forget every sender's attempts and every logged cap. For test-mode helpers."""
+        """Forget every sender's attempts, every remembered cap and every logged warning. For test-mode helpers."""
         self.user.reset()
         self.anonymous.reset()
         with self._lock:
-            self._cap_logged_at.clear()
+            self._full_until.clear()
+            self._logged_at.clear()
 
 
 __all__ = ["ClientErrorLimits"]

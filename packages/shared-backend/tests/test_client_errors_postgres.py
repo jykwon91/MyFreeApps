@@ -30,7 +30,7 @@ from platform_shared.core.client_error_constants import (
 from platform_shared.core.scrub_client_error_text import REDACTED
 from platform_shared.repositories import client_error_report_repo
 from platform_shared.services import client_error_report_service
-from tests.client_errors_stack import ClientErrorsStack, PostgresBase, PostgresReport, report_body
+from tests.client_errors_stack import USER_HEADER, ClientErrorsStack, PostgresBase, PostgresReport, report_body
 from tests.postgres_test_url import postgres_test_url
 
 
@@ -93,6 +93,28 @@ async def test_a_nul_and_a_lone_surrogate_are_stored(stack: ClientErrorsStack) -
     assert response.status_code == 204, response.text
     [kept] = await stack.reports()
     assert kept.message == "before�after � end"
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("signed_in", [False, True])
+async def test_a_full_cap_is_refused_without_a_connection_until_the_report_that_filled_it_is_an_hour_old(
+    stack: ClientErrorsStack, monkeypatch: pytest.MonkeyPatch, signed_in: bool,
+) -> None:
+    cap = "CLIENT_ERROR_SIGNED_IN_MAX_PER_HOUR" if signed_in else "CLIENT_ERROR_SIGNED_OUT_MAX_PER_HOUR"
+    monkeypatch.setattr(client_error_report_service, cap, 2)
+    user_id = await stack.add_user() if signed_in else None
+    sender = {USER_HEADER: str(user_id)} if user_id else {}
+    now = datetime.now(timezone.utc)
+    await stack.add_reports([now - timedelta(minutes=59), now - timedelta(minutes=10)], user_id=user_id)
+    assert (await stack.client.post(CLIENT_ERRORS_PATH, json=report_body(), headers=sender)).status_code == 429
+
+    with stack.database_work() as work:
+        for _ in range(30):
+            assert (await stack.client.post(CLIENT_ERRORS_PATH, json=report_body(), headers=sender)).status_code == 429
+        assert await stack.record_at(now + timedelta(seconds=59), user_id=user_id) is None
+    assert work == []
+
+    assert await stack.record_at(now + timedelta(minutes=1, seconds=1), user_id=user_id) is not None
 
 
 @pytest.mark.anyio

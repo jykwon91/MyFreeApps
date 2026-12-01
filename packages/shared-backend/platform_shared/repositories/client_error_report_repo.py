@@ -27,23 +27,33 @@ def add(db: AsyncSession, report: ClientErrorReportMixin) -> None:
     db.add(report)
 
 
-async def count_created_since(
+async def nth_newest_created_since(
     db: AsyncSession,
     report_model: type[ClientErrorReportMixin],
     since: datetime,
     *,
     signed_in: bool,
-    limit: int,
-) -> int:
-    """Reports created at or after ``since``, signed in or not, counted up to ``limit``.
+    n: int,
+) -> datetime | None:
+    """When the ``n``-th newest report created at or after ``since``, signed in or not, was created; None when there are fewer.
 
     Signed out, it reads ``ix_client_error_reports_signed_out_created_at``;
-    signed in, ``ix_client_error_reports_created_at``. The limit bounds the scan
-    to what the caller compares against.
+    signed in, ``ix_client_error_reports_created_at``. The scan stops at the
+    ``n``-th row.
+
+    Raises:
+        ValueError: If ``n`` is less than 1.
     """
+    if n < 1:
+        raise ValueError(f"n must be at least 1, got {n}")
     signed = report_model.user_id.is_not(None) if signed_in else report_model.user_id.is_(None)
-    rows = select(literal(1)).where(report_model.created_at >= since, signed).limit(limit).subquery()
-    return int(await db.scalar(select(func.count()).select_from(rows)) or 0)
+    return await db.scalar(
+        select(report_model.created_at)
+        .where(report_model.created_at >= since, signed)
+        .order_by(report_model.created_at.desc())
+        .offset(n - 1)
+        .limit(1)
+    )
 
 
 async def count_signed_out_up_to(db: AsyncSession, report_model: type[ClientErrorReportMixin], limit: int) -> int:
