@@ -31,6 +31,7 @@ from platform_shared.api.users_router import build_users_router
 from app.api import (
     account,
     admin,
+    client_errors,
     current_user,
     discord_public,
     games,
@@ -210,6 +211,7 @@ def _mount_public_routes(app: FastAPI) -> None:
     """
     app.include_router(health.router, tags=["health"])
     app.include_router(games.router)
+    app.include_router(client_errors.router)  # phone error reports, accepted signed out
     app.include_router(lineups.public_router)
     app.include_router(lineup_packages.public_router)
     app.include_router(wow_items.router)  # Turnstile + per-IP + daily-capped
@@ -364,6 +366,7 @@ def create_app(settings: Settings = settings) -> FastAPI:
         turnstile_required=turnstile_required,
         email_required=email_required,
         on_startup=_on_startup,
+        prune_client_errors=client_errors.prune_on_startup,
     )
 
     app = FastAPI(

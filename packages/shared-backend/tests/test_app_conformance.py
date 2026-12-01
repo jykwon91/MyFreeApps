@@ -1849,6 +1849,8 @@ _REPORT_TABLE_BACKENDS = [
     for backend in [("apps", app, "backend") for app in _ALL_APPS] + [_SCAFFOLD_BACKEND]
     if _defines_the_report_model(backend)
 ]
+# Backends whose user table is "user", not MBK's "users".
+_SINGULAR_USER_TABLE_BACKENDS = [_SCAFFOLD_BACKEND, ("apps", "mygamingassistant", "backend")]
 
 # Routes that serve signed-out callers on purpose, besides POST /errors.
 _OPTIONAL_SIGN_IN_ROUTES = {
@@ -1878,9 +1880,9 @@ class TestClientErrorReportingIsShared:
     )
     @pytest.mark.parametrize("backend", _ERROR_BACKENDS[1:], ids="/".join)
     def test_error_wiring_matches_mybookkeeper(self, backend: tuple[str, ...], parts: tuple[str, ...]) -> None:
-        # The scaffold's user table is "user"; MyBookkeeper's is "users".
+        # The scaffold's and MyGamingAssistant's user table is "user"; MyBookkeeper's is "users".
         wiring = _read(*backend, *parts)
-        if backend == _SCAFFOLD_BACKEND:
+        if backend in _SINGULAR_USER_TABLE_BACKENDS:
             wiring = wiring.replace('ForeignKey("user.id"', 'ForeignKey("users.id"')
         assert wiring == _read(*_ERROR_BACKENDS[0], *parts)
 

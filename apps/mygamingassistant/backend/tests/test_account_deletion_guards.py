@@ -17,7 +17,8 @@ from platform_shared.testing.model_loading import load_all_models
 load_all_models(app.models)
 
 USER_TABLE = User.__table__.name
-TABLES_OWNED_BY_THE_USER = {"refresh_sessions"}
+# Error reports the user's phone sent while signed in: deleted with the account (ON DELETE CASCADE).
+TABLES_OWNED_BY_THE_USER = {"refresh_sessions", "client_error_reports"}
 
 SHARED_LINEUP_MEDIA = "Shared lineup media, not user-owned; outlives the account"
 
@@ -47,7 +48,7 @@ def test_account_deletion_cannot_leave_data_behind() -> None:
     )
 
 
-def test_only_refresh_sessions_reference_the_user() -> None:
+def test_only_the_users_own_tables_reference_the_user() -> None:
     referencing = tables_referencing(Base.metadata, USER_TABLE)
     assert referencing == TABLES_OWNED_BY_THE_USER, (
         f"Tables referencing {USER_TABLE} changed to {sorted(referencing)}. Adding "
