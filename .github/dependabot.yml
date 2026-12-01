@@ -26,6 +26,12 @@ updates:
       # fastapi-users-db-sqlalchemy supports 2.1.
       - dependency-name: "sqlalchemy"
         versions: [">=2.1"]
+      # huggingface-hub held < 2: fastembed 0.9.1 (latest release) requires
+      # huggingface-hub<2.0, so a 2.x bump can't resolve (#1463). fastembed's
+      # main branch already allows <3.0; drop this once a release after 0.9.1
+      # ships it.
+      - dependency-name: "huggingface-hub"
+        versions: [">=2"]
 
   - package-ecosystem: "pip"
     directory: "/packages/shared-backend"
