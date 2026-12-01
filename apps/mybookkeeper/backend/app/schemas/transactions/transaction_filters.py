@@ -42,6 +42,8 @@ class TransactionFilters(BaseModel):
     transaction_scope: TransactionScope | None = None
     # Narrow to a specific personal spending category.
     spending_category_id: uuid.UUID | None = None
+    # Leave out personal-scope rows, as every rental figure on the dashboard does.
+    rental_finance: bool = False
     # Opt-in: only the categories the dashboard summary adds up as revenue or as expenses.
     summary_kind: Literal["revenue", "expenses"] | None = None
     # Any-of filters (the web table's column filters). Each narrows on top of the single-value

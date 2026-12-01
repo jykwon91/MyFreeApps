@@ -106,8 +106,8 @@ async def _mortgage_item(
     """One row for all 1098s, counted against properties with mortgage interest.
 
     A 1098 isn't linked to a property, so when some are missing there's no telling
-    which, and naming one property as received would be a guess. For the same reason
-    a 1098 for a home that isn't a rental counts here too.
+    which, and naming one property as received would be a guess. Personal rows are
+    left out, so a home that isn't a rental never adds to the count.
     """
     property_ids = await transaction_repo.distinct_property_ids_by_category(
         db, organization_id, tax_year, "mortgage_interest",

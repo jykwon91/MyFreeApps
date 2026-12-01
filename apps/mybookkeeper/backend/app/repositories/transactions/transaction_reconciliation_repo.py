@@ -294,7 +294,10 @@ async def summary_by_property(
     end_date: date | None = None,
     tax_year: int | None = None,
 ) -> list[Row]:
-    """Totals by property, type and category; a split transaction counts each share for its property."""
+    """Totals by property, type and category; a split transaction counts each share for its property.
+
+    Personal rows and transfers are left out.
+    """
     stmt = (
         allocated(select(
             ALLOCATED_PROPERTY_ID.label("property_id"),
@@ -366,6 +369,25 @@ async def sum_by_category(
     return result.scalar_one_or_none() or Decimal("0")
 
 
+async def sum_counted_by_category(
+    db: AsyncSession,
+    organization_id: uuid.UUID,
+    tax_year: int,
+    category: str,
+) -> Decimal:
+    """Sum the rows ``count_by_category`` counts: counted rental-finance transactions, tax-relevant or not."""
+    stmt = (
+        select(func.sum(Transaction.amount))
+        .where(
+            *rental_finance_filters(organization_id),
+            Transaction.tax_year == tax_year,
+            Transaction.category == category,
+        )
+    )
+    result = await db.execute(stmt)
+    return result.scalar_one_or_none() or Decimal("0")
+
+
 async def count_by_category(
     db: AsyncSession,
     organization_id: uuid.UUID,
@@ -413,7 +435,10 @@ async def distinct_property_ids_by_category(
     tax_year: int,
     category: str,
 ) -> list[uuid.UUID]:
-    """Return distinct non-null property_ids (a split's included) for a given category and tax year."""
+    """Return distinct non-null property_ids (a split's included) for a given category and tax year.
+
+    Personal rows and transfers are left out.
+    """
     stmt = (
         allocated(select(ALLOCATED_PROPERTY_ID).select_from(Transaction))
         .where(

@@ -7,7 +7,7 @@ must stay out) with a rental or business row (which must still count).
 from __future__ import annotations
 
 import uuid
-from datetime import date
+from datetime import date, datetime, timezone
 from decimal import Decimal
 
 import pytest
@@ -29,7 +29,7 @@ from app.repositories.analytics import utility_trends_repo
 from app.repositories.transactions import summary_repo
 from app.repositories.transactions.counted_filters import rental_finance_filters
 from app.services.tax import discrepancy_scanner_service
-from app.services.tax.tax_validation import general_rules
+from app.services.tax.tax_validation import general_rules, rental_rules
 
 pytestmark = pytest.mark.asyncio
 
@@ -87,7 +87,13 @@ class TestRentalFinanceFilters:
         personal = _txn(test_org.id, test_user.id, scope=TRANSACTION_SCOPE_PERSONAL)
         transfer = _txn(test_org.id, test_user.id, transaction_type="transfer", category="transfer")
         pending = _txn(test_org.id, test_user.id, status="pending")
-        db.add_all([rental, business, personal, transfer, pending])
+        other_org = Organization(id=uuid.uuid4(), name="Other", created_by=test_user.id)
+        db.add(other_org)
+        await db.flush()
+        other_org_row = _txn(other_org.id, test_user.id)
+        deleted = _txn(test_org.id, test_user.id)
+        deleted.deleted_at = datetime.now(timezone.utc)
+        db.add_all([rental, business, personal, transfer, pending, other_org_row, deleted])
         await db.commit()
 
         rows = (await db.execute(
@@ -319,6 +325,82 @@ class TestDuplicateScanMatrix:
         await db.commit()
 
         assert await self._flagged(db, test_org) == 1
+
+
+    async def test_rental_next_to_business_on_the_same_property_is_flagged(
+        self, db: AsyncSession, test_org: Organization, test_user: User,
+    ) -> None:
+        prop = await _property(db, test_org, test_user, "Rental A")
+        db.add_all([
+            _txn(test_org.id, test_user.id, property_id=prop.id, transaction_date=date(2025, 6, 1)),
+            _txn(test_org.id, test_user.id, scope=TRANSACTION_SCOPE_BUSINESS,
+                 property_id=prop.id, transaction_date=date(2025, 6, 5)),
+        ])
+        await db.commit()
+
+        assert await self._flagged(db, test_org) == 1
+
+    async def test_transfer_pair_is_not_flagged(
+        self, db: AsyncSession, test_org: Organization, test_user: User,
+    ) -> None:
+        # Transfers can't be tax-relevant; find_duplicate_pairs still catches them on the review screen.
+        db.add_all([
+            _txn(test_org.id, test_user.id, transaction_type="transfer", category="transfer", transaction_date=date(2025, 6, 1)),
+            _txn(test_org.id, test_user.id, transaction_type="transfer", category="transfer", transaction_date=date(2025, 6, 5)),
+        ])
+        await db.commit()
+
+        assert await self._flagged(db, test_org) == 0
+
+    async def test_approved_next_to_pending_is_not_flagged(
+        self, db: AsyncSession, test_org: Organization, test_user: User,
+    ) -> None:
+        db.add_all([
+            _txn(test_org.id, test_user.id, transaction_date=date(2025, 6, 1)),
+            _txn(test_org.id, test_user.id, status="pending", transaction_date=date(2025, 6, 5)),
+        ])
+        await db.commit()
+
+        assert await self._flagged(db, test_org) == 0
+
+
+class TestRule10AndRule18ReadTheSameRowsForCountAndTotal:
+    async def test_uncategorized_total_covers_the_counted_rows_even_when_not_tax_relevant(
+        self, db: AsyncSession, test_org: Organization, test_user: User,
+    ) -> None:
+        irrelevant = _txn(test_org.id, test_user.id, category="uncategorized", amount=Decimal("40.00"))
+        irrelevant.tax_relevant = False
+        db.add_all([
+            irrelevant,
+            _txn(test_org.id, test_user.id, scope=TRANSACTION_SCOPE_PERSONAL, category="uncategorized", amount=Decimal("999.00")),
+        ])
+        await db.commit()
+        tax_return = TaxReturn(id=uuid.uuid4(), organization_id=test_org.id, tax_year=TAX_YEAR, filing_status="single")
+
+        results = await general_rules._validate_uncategorized_transactions(db, tax_return)
+
+        assert len(results) == 1
+        assert "1 approved transaction(s) totaling $40.00" in results[0].message
+
+    async def test_security_deposit_total_covers_the_counted_rows_even_when_not_tax_relevant(
+        self, db: AsyncSession, test_org: Organization, test_user: User,
+    ) -> None:
+        deposit = _txn(
+            test_org.id, test_user.id, category="security_deposit", transaction_type="income", amount=Decimal("2000.00"),
+        )
+        deposit.tax_relevant = False
+        db.add_all([
+            deposit,
+            _txn(test_org.id, test_user.id, scope=TRANSACTION_SCOPE_PERSONAL,
+                 category="security_deposit", transaction_type="income", amount=Decimal("500.00")),
+        ])
+        await db.commit()
+        tax_return = TaxReturn(id=uuid.uuid4(), organization_id=test_org.id, tax_year=TAX_YEAR, filing_status="single")
+
+        results = await rental_rules._validate_security_deposits(db, tax_return)
+
+        assert len(results) == 1
+        assert "1 security deposit transaction(s) totaling $2,000.00" in results[0].message
 
 
 class TestUtilityTrends:

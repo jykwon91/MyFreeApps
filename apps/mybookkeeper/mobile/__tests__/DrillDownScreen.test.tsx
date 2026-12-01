@@ -52,7 +52,7 @@ describe("DrillDownScreen", () => {
     await show();
     await screen.findByText("Guest");
     const asked = server.requests.find((request) => request.url === "/transactions/page")?.params as Record<string, unknown>;
-    expect(asked).toMatchObject({ summary_kind: "revenue" });
+    expect(asked).toMatchObject({ summary_kind: "revenue", rental_finance: "true" });
     expect(asked).not.toHaveProperty("active_properties_only");
   });
 
@@ -109,6 +109,17 @@ describe("DrillDownScreen", () => {
     await fireEvent(screen.getByTestId("drill-down-list"), "onEndReached");
     await waitFor(() => expect(screen.getByRole("button", { name: /try again/i })).toBeTruthy());
     expect(screen.getByText("Guest 0")).toBeTruthy();
+  });
+
+  it("leaves personal spending out of the list and its total, as the dashboard figure does", async () => {
+    startTransactionServer([
+      aTransaction({ id: "in1", transaction_type: "income", category: "rental_revenue", vendor: "Guest A", amount: "100.00" }),
+      aTransaction({ id: "own", transaction_type: "income", category: "rental_revenue", vendor: "Own Stuff", amount: "900.00", transaction_scope: "personal" }),
+    ]);
+    await show();
+    expect(await screen.findByText("Guest A")).toBeTruthy();
+    expect(screen.queryByText("Own Stuff")).toBeNull();
+    expect(screen.getByText("1 transaction · $100.00")).toBeTruthy();
   });
 
   it("lists only the kind that was tapped, with how many and what they add up to", async () => {

@@ -167,7 +167,7 @@ async def _validate_security_deposits(
     if count == 0:
         return []
 
-    total = await transaction_repo.sum_by_category(
+    total = await transaction_repo.sum_counted_by_category(
         db, tax_return.organization_id, tax_return.tax_year, "security_deposit"
     )
 

@@ -7,7 +7,6 @@ from sqlalchemy import ColumnElement, Row, Select, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased, selectinload
 
-from app.core.spending_category_enums import TRANSACTION_SCOPE_PERSONAL
 from app.core.property_constants import UNASSIGNED_PROPERTY_ID
 from app.core.tags import EXPENSE_TAGS, NON_DEDUCTIBLE_TAGS, REVENUE_TAGS
 from app.core.transaction_sort_constants import (
@@ -20,7 +19,7 @@ from app.models.extraction.extraction import Extraction
 from app.models.properties.property import Property
 from app.models.transactions.transaction import Transaction
 from app.models.transactions.transaction_document import TransactionDocument
-from app.repositories.transactions.counted_filters import rental_finance_filters
+from app.repositories.transactions.counted_filters import not_personal, rental_finance_filters
 from app.repositories.transactions.property_allocation import (
     ALLOCATED_AMOUNT,
     ALLOCATED_PROPERTY_ID,
@@ -128,6 +127,8 @@ def _filtered(
         stmt = stmt.where(_any_property(property_ids))
     if (transaction_scope := filters.get("transaction_scope")) is not None:
         stmt = stmt.where(Transaction.transaction_scope == transaction_scope)
+    if filters.get("rental_finance"):
+        stmt = stmt.where(not_personal())
     if (spending_category_id := filters.get("spending_category_id")) is not None:
         stmt = stmt.where(Transaction.spending_category_id == spending_category_id)
     return stmt
@@ -361,7 +362,10 @@ async def list_for_duplicate_scan(
     organization_id: uuid.UUID,
     tax_year: int,
 ) -> list[Row]:
-    """Return (id, normalized_vendor, amount, property_id, transaction_date) for duplicate scanning."""
+    """Return (id, normalized_vendor, amount, property_id, transaction_date) for duplicate scanning.
+
+    Counted rows only: personal rows and transfers are left out.
+    """
     stmt = (
         select(
             Transaction.id,
@@ -404,7 +408,7 @@ async def find_by_vendor_for_retroactive(
             Transaction.deleted_at.is_(None),
             Transaction.filed_by_person_at.is_(None),
             Transaction.id != exclude_id,
-            Transaction.transaction_scope != TRANSACTION_SCOPE_PERSONAL,
+            not_personal(),
         )
         .limit(limit)
     )

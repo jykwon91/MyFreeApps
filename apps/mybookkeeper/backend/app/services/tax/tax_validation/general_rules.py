@@ -80,7 +80,7 @@ async def _validate_uncategorized_transactions(
     if count == 0:
         return []
 
-    total = await transaction_repo.sum_by_category(
+    total = await transaction_repo.sum_counted_by_category(
         db, tax_return.organization_id, tax_return.tax_year, "uncategorized"
     )
 

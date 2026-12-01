@@ -59,6 +59,7 @@ describe("listDrillDownPages", () => {
     expect(queries[0].searchParams.getAll("property_ids")).toEqual(["p1"]);
     expect(queries[0].searchParams.getAll("categories")).toEqual(["utilities"]);
     expect(queries[0].searchParams.get("summary_kind")).toBe("expenses");
+    expect(queries[0].searchParams.get("rental_finance")).toBe("true");
     expect(last.hasNextPage).toBe(false);
     const pages = last.data?.pages ?? [];
     expect(pages.flatMap((page) => page.items)).toHaveLength(ROW_COUNT);

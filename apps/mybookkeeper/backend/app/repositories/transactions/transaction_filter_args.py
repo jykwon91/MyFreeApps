@@ -26,4 +26,5 @@ class TransactionFilterArgs(TypedDict, total=False):
     categories: list[str]
     property_ids: list[uuid.UUID | UnassignedPropertyId]
     transaction_scope: str | None
+    rental_finance: bool
     spending_category_id: uuid.UUID | None

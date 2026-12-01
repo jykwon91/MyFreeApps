@@ -27,6 +27,7 @@ export function transactionListQuery(params: TransactionListParams): string {
     end_date: params.end_date,
     tax_year: optionalString(params.tax_year),
     tax_relevant: optionalString(params.tax_relevant),
+    rental_finance: params.rental_finance ? "true" : undefined,
     summary_kind: params.summary_kind,
     statuses: params.statuses,
     transaction_types: params.transaction_types,

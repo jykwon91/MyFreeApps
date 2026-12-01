@@ -7,7 +7,7 @@ import uuid
 from collections.abc import Sequence
 from datetime import date
 
-from sqlalchemy import select, func, and_, Row, case
+from sqlalchemy import ColumnElement, select, func, and_, Row, case
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.sql.elements import Label
 
@@ -32,7 +32,7 @@ def _build_utility_filters(
     start_date: date | None = None,
     end_date: date | None = None,
     property_ids: list[uuid.UUID] | None = None,
-) -> list:
+) -> list[ColumnElement[bool]]:
     filters = [
         *rental_finance_filters(organization_id),
         Transaction.category == "utilities",
