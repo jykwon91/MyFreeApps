@@ -6,6 +6,8 @@ export const TRANSACTION_EDIT_SHEET = {
   savedVendor: "savedVendor",
   channel: "channel",
   paymentMethod: "paymentMethod",
+  scope: "scope",
+  spendingCategory: "spendingCategory",
 } as const;
 
 export const TRANSACTION_SAVE_ACTION = { approve: "approve", save: "save" } as const;

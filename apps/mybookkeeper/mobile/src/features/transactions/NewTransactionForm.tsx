@@ -2,6 +2,7 @@ import { useGetPropertiesQuery } from "@mybookkeeper/api-client/store/properties
 import { DEFAULT_CATEGORY_FOR_TYPE } from "@mybookkeeper/api-client/constants/transactionTypes";
 import { useCreateTransactionMutation } from "@mybookkeeper/api-client/store/transactionsApi";
 import type { TransactionType } from "@mybookkeeper/api-client/types/transaction/TransactionType";
+import { showsTaxRelevant } from "@mybookkeeper/api-client/utils/transactionScopeRules";
 import { deviceDecimalSeparator, FIELD_PRESETS, FormField, goBackOr, KeyboardAwareScroll, LoadingButton, OptionSheet, PickerField, SegmentedControl, SwitchRow, useConfirmLeave, useFieldChain, useTheme, useToast } from "@platform/mobile";
 import { useEffect, useState } from "react";
 import { Alert, View } from "react-native";
@@ -11,6 +12,7 @@ import { NONE_OPTION_VALUE } from "../../constants/transactionEdit";
 import { TRANSACTION_FIELD_LABELS as LABELS, TRANSACTION_SHEET_TITLES } from "../../constants/transactionFieldLabels";
 import { TRANSACTION_TYPES } from "../../constants/transactionFilters";
 import { pickerLoadError } from "../../lib/pickerLoadError";
+import type { TransactionEditSheet } from "../../types/TransactionEditSheet";
 import type { TransactionChoice } from "../../types/TransactionChoice";
 import type { TransactionSheetConfig } from "../../types/TransactionSheetConfig";
 import type { TransactionCreateValues } from "../../types/TransactionCreateValues";
@@ -18,10 +20,12 @@ import PeriodDateRow from "../shell/PeriodDateRow";
 import { categoryLabel, propertyLabel } from "./transactionDisplay";
 import { blankCreateValues, choiceLabel, createAmountError, createPayload, fromChoice } from "./transactionCreateValues";
 import { categoryChoices, selectableProperties } from "./transactionEditValues";
+import TransactionScopeFields from "./TransactionScopeFields";
+import { useTransactionScopeSheets } from "./useTransactionScopeSheets";
 import { createFailureMessage } from "./transactionMessages";
 import { isCancelledRequest } from "@platform/core/utils/isCancelledRequest";
 
-type SheetName = "category" | "property" | "channel" | "paymentMethod";
+type SheetName = Exclude<TransactionEditSheet, "savedVendor">;
 
 /** Adds a transaction by hand, with the same fields and the same request as the website's form. */
 export default function NewTransactionForm() {
@@ -79,7 +83,10 @@ export default function NewTransactionForm() {
   const propertyChoices: TransactionChoice[] = loadedProperties
     ? [{ value: NONE_OPTION_VALUE, label: "No property" }, ...selectableProperties(properties, null).map((property) => ({ value: property.id, label: property.name }))]
     : [];
+  const scopeSheets = useTransactionScopeSheets(values.scope, values.spendingCategoryId, update);
   const sheets: Record<SheetName, TransactionSheetConfig> = {
+    scope: scopeSheets.scope,
+    spendingCategory: scopeSheets.spendingCategory,
     category: {
       options: categoryChoices(values.type, values.category).map((category) => ({ value: category, label: categoryLabel(category) })),
       value: values.category,
@@ -138,13 +145,14 @@ export default function NewTransactionForm() {
           />
           <FormField {...fields.field("vendor")} label="Vendor" onChangeText={(vendor) => update({ vendor })} placeholder="e.g. Home Depot" value={values.vendor} />
           <FormField {...fields.target("description")} label="Description" multiline onChangeText={(description) => update({ description })} placeholder="Optional details" value={values.description} />
+          <TransactionScopeFields onOpenSheet={setOpenSheet} scope={values.scope} spendingCategoryLabel={scopeSheets.spendingCategoryLabel} />
           <PickerField label="Category" onPress={() => setOpenSheet("category")} valueLabel={categoryLabel(values.category)} />
           <PickerField label="Property" onPress={() => setOpenSheet("property")} valueLabel={propertyLabel(values.propertyId, properties)} />
           <PickerField label={LABELS.channel} onPress={() => setOpenSheet("channel")} valueLabel={choiceLabel(CHANNEL_OPTIONS, values.channel)} />
           <PickerField label={LABELS.paymentMethod} onPress={() => setOpenSheet("paymentMethod")} valueLabel={choiceLabel(PAYMENT_METHOD_CHOICES, values.paymentMethod)} />
-          {values.type === "transfer" ? null : (
+          {showsTaxRelevant(values.type, values.scope) ? (
             <SwitchRow label={LABELS.taxRelevant} onValueChange={(taxRelevant) => update({ taxRelevant })} value={values.taxRelevant} />
-          )}
+          ) : null}
         </View>
         <LoadingButton disabled={locked} isLoading={isSaving} loadingText="Adding…" onPress={save}>
           Add transaction

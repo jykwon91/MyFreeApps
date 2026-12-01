@@ -38,7 +38,7 @@ describe("transaction sort and tax filter helpers", () => {
   it("keeps the tax choice and the order in the address, and ignores what it can't read", () => {
     const filters = { ...NO_FILTERS, taxRelevant: "false" as const, sortBy: "category" as const, sortDir: "asc" as const };
     expect(filtersFromParams(filtersToParams(filters))).toEqual(filters);
-    expect(transactionsLink(filters)).toContain("tax=false&sort=category&order=asc");
+    expect(transactionsLink(filters)).toContain("tax=false&scope=&sort=category&order=asc");
     expect(filtersFromParams({ tax: "maybe", sort: "description", order: "sideways" })).toEqual(NO_FILTERS);
   });
 

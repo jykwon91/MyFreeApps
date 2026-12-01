@@ -1,3 +1,4 @@
+import type { TransactionScope } from "@mybookkeeper/api-client/types/transaction/TransactionScope";
 import type { TransactionType } from "@mybookkeeper/api-client/types/transaction/TransactionType";
 
 export interface TransactionCreateValues {
@@ -14,4 +15,7 @@ export interface TransactionCreateValues {
   /** Empty when there is none. */
   paymentMethod: string;
   taxRelevant: boolean;
+  scope: TransactionScope;
+  /** Only meaningful while the scope is personal. */
+  spendingCategoryId: string | null;
 }

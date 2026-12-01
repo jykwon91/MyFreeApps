@@ -5,6 +5,7 @@ import { formatTag } from "@/shared/utils/tag";
 import { PAYMENT_METHODS, CHANNELS } from "@/shared/lib/constants";
 import { DEFAULT_CATEGORY_FOR_TYPE, TRANSACTION_TYPES, TRANSACTION_TYPE_LABELS } from "@mybookkeeper/api-client/constants/transactionTypes";
 import { categoriesForType } from "@mybookkeeper/api-client/utils/categoriesForType";
+import { showsSpendingCategory, showsTaxRelevant, spendingCategoryFor, taxRelevantFor } from "@mybookkeeper/api-client/utils/transactionScopeRules";
 import type { TransactionType } from "@mybookkeeper/api-client/types/transaction/TransactionType";
 import type { Property } from "@mybookkeeper/api-client/types/property/property";
 import type { Transaction } from "@mybookkeeper/api-client/types/transaction/transaction";
@@ -69,7 +70,7 @@ export default function ManualEntryForm({ properties, onClose, onSuccess, onErro
 
   const categories = categoriesForType(transactionType);
   const isTransfer = transactionType === "transfer";
-  const isPersonal = transactionScope === "personal";
+  const isPersonal = showsSpendingCategory(transactionScope);
   const isValid = moneyInputError(amount, NUMBER_INPUT_DECIMAL_SEPARATOR) === undefined && transactionDate && category;
 
   async function onSubmit(data: TransactionFormValues) {
@@ -83,14 +84,14 @@ export default function ManualEntryForm({ properties, onClose, onSuccess, onErro
         transaction_type: data.transaction_type,
         category: data.category,
         property_id: data.property_id || null,
-        tax_relevant: isTransfer || isPersonal ? false : data.tax_relevant,
+        tax_relevant: taxRelevantFor(data.transaction_type, data.transaction_scope, data.tax_relevant),
         account_id: data.account_id || null,
         transfer_to_account_id: isTransfer ? data.transfer_to_account_id || null : null,
         channel: data.channel || null,
         payment_method: data.payment_method || null,
         is_manual: true,
         transaction_scope: data.transaction_scope,
-        spending_category_id: isPersonal ? (data.spending_category_id || null) : null,
+        spending_category_id: spendingCategoryFor(data.transaction_scope, data.spending_category_id),
       } as Partial<Transaction>).unwrap();
 
       onSuccess();
@@ -248,7 +249,7 @@ export default function ManualEntryForm({ properties, onClose, onSuccess, onErro
         </FormField>
 
         {/* Transfers and personal spending never reach a tax report. */}
-        {!isTransfer && !isPersonal && (
+        {showsTaxRelevant(transactionType, transactionScope) && (
           <FormField label="Tax Relevant" group>
             <label className="flex items-center gap-2 text-sm">
               <input

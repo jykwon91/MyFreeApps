@@ -14,6 +14,7 @@ export interface MoneyParams extends Record<string, string> {
   vendor: string;
   status: string;
   tax: string;
+  scope: string;
   sort: string;
   order: string;
 }

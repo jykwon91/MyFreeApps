@@ -2,6 +2,7 @@ import { MAX_TAX_RETURN_YEAR, MIN_TAX_RETURN_YEAR } from "@mybookkeeper/api-clie
 import type { Property } from "@mybookkeeper/api-client/types/property/property";
 import type { Transaction } from "@mybookkeeper/api-client/types/transaction/transaction";
 import type { TransactionType } from "@mybookkeeper/api-client/types/transaction/TransactionType";
+import { spendingCategoryFor } from "@mybookkeeper/api-client/utils/transactionScopeRules";
 import { categoriesForType } from "@mybookkeeper/api-client/utils/categoriesForType";
 import { isAllowedTaxYear } from "@mybookkeeper/api-client/utils/transactionTaxYear";
 import { moneyInputError } from "@mybookkeeper/api-client/utils/moneyInputError";
@@ -26,6 +27,8 @@ export function toEditValues(transaction: Transaction): TransactionEditValues {
     paymentMethod: transaction.payment_method ?? "",
     taxRelevant: transaction.tax_relevant,
     isCapitalImprovement: transaction.is_capital_improvement ?? false,
+    scope: transaction.transaction_scope,
+    spendingCategoryId: transaction.spending_category_id ?? null,
   };
 }
 
@@ -79,6 +82,10 @@ export function changedFields(values: TransactionEditValues, original: Transacti
   if (values.paymentMethod !== (original.payment_method ?? "")) changes.payment_method = values.paymentMethod || null;
   if (values.taxRelevant !== original.tax_relevant) changes.tax_relevant = values.taxRelevant;
   if (values.isCapitalImprovement !== (original.is_capital_improvement ?? false)) changes.is_capital_improvement = values.isCapitalImprovement;
+  if (values.scope !== original.transaction_scope) changes.transaction_scope = values.scope;
+  // A category only belongs to a personal row, so a row moved out of personal sends its category cleared along with the scope.
+  const spendingCategoryId = spendingCategoryFor(values.scope, values.spendingCategoryId);
+  if (spendingCategoryId !== (original.spending_category_id ?? null)) changes.spending_category_id = spendingCategoryId;
   return changes;
 }
 

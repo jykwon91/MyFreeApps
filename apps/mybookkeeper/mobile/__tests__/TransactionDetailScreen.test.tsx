@@ -11,6 +11,7 @@ import { session } from "../src/lib/session";
 import { store } from "../src/lib/store";
 import { APPROVAL_PROPERTY_MESSAGES } from "../src/constants/transactionApproval";
 import { aDuplicatePair } from "../test-support/aDuplicatePair";
+import { aCategory } from "../test-support/spendingCategoriesServer";
 import { aProperty, aSavedVendor, aTransaction, lastPatch, startTransactionServer } from "../test-support/transactionsServer";
 import { isInsideAccessibleParent } from "../test-support/isInsideAccessibleParent";
 import { queriesSettled } from "../test-support/queriesSettled";
@@ -113,6 +114,43 @@ describe("TransactionDetailScreen", () => {
     expect(screen.queryByText("Channel")).toBeNull();
     expect(screen.queryByText("Payment method")).toBeNull();
     expect(screen.queryByText("Schedule E line")).toBeNull();
+  });
+
+  it("shows a rental row's scope, with no personal category and no category lookup", async () => {
+    const server = startTransactionServer([aTransaction()]);
+    await renderScreen();
+    expect(await screen.findByText("Scope")).toBeTruthy();
+    expect(screen.getByText("Rental")).toBeTruthy();
+    expect(screen.queryByText("Personal category")).toBeNull();
+    expect(server.requests.some((request) => request.url === "/spending-categories")).toBe(false);
+  });
+
+  it("shows a personal row's scope and its personal category by name", async () => {
+    const server = startTransactionServer([aTransaction({ transaction_scope: "personal", spending_category_id: "c1", tax_relevant: false })]);
+    server.spendingCategories = [aCategory({ id: "c1", name: "Groceries" })];
+    await renderScreen();
+    expect(await screen.findByText("Groceries")).toBeTruthy();
+    expect(screen.getByText("Personal")).toBeTruthy();
+    expect(screen.getByText("Personal category")).toBeTruthy();
+  });
+
+  it("says it couldn't load the personal categories, and tries again on tap", async () => {
+    const server = startTransactionServer([aTransaction({ transaction_scope: "personal", spending_category_id: "c1", tax_relevant: false })]);
+    server.spendingCategories = [aCategory({ id: "c1", name: "Groceries" })];
+    server.failSpendingCategoriesWith = 500;
+    await renderScreen();
+    expect(await screen.findByText("I couldn't load your personal categories.")).toBeTruthy();
+    server.failSpendingCategoriesWith = null;
+    await fireEvent.press(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("Groceries")).toBeTruthy();
+  });
+
+  it("shows None for a personal row with no category, without looking any up", async () => {
+    const server = startTransactionServer([aTransaction({ transaction_scope: "personal", spending_category_id: null, tax_relevant: false })]);
+    await renderScreen();
+    expect(await screen.findByText("Personal category")).toBeTruthy();
+    expect(screen.getByText("None")).toBeTruthy();
+    expect(server.requests.some((request) => request.url === "/spending-categories")).toBe(false);
   });
 
   it("never shows a linked saved vendor as none, even when its name can't be loaded", async () => {

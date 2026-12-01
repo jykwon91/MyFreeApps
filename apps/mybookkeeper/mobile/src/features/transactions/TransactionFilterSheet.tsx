@@ -1,3 +1,4 @@
+import { TRANSACTION_SCOPE_CHOICES } from "@mybookkeeper/api-client/constants/transactionScopes";
 import { TAX_RELEVANT_OPTIONS } from "@mybookkeeper/api-client/constants/taxRelevantOptions";
 import { TRANSACTION_STATUS_OPTIONS } from "@mybookkeeper/api-client/constants/transactionStatusOptions";
 import { TRANSACTION_SORT_FIELDS } from "@mybookkeeper/api-client/constants/transactionSort";
@@ -5,7 +6,7 @@ import type { Property } from "@mybookkeeper/api-client/types/property/property"
 import { LoadingButton, MIN_TOUCH_TARGET, OptionRow, PinnedBar, ScrollWithPinnedBar, SectionError, type SectionErrorProps, SheetModal, useTheme } from "@platform/mobile";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
-import { STATUS_FILTER, TAX_FILTER, TRANSACTION_PERIOD, TRANSACTION_PERIOD_OPTIONS, TRANSACTION_TYPES, TRANSACTION_VIEW, UNASSIGNED_PROPERTY } from "../../constants/transactionFilters";
+import { SCOPE_FILTER, STATUS_FILTER, TAX_FILTER, TRANSACTION_PERIOD, TRANSACTION_PERIOD_OPTIONS, TRANSACTION_TYPES, TRANSACTION_VIEW, UNASSIGNED_PROPERTY } from "../../constants/transactionFilters";
 import { isoFromDate, monthName } from "../../lib/localDate";
 import type { TransactionFilters } from "../../types/TransactionFilters";
 import FilterSheetSection from "../shell/FilterSheetSection";
@@ -164,6 +165,17 @@ export default function TransactionFilterSheet({
               key={category}
               label={categoryLabel(category)}
               onPress={() => update({ category })}
+            />
+          ))}
+        </FilterSheetSection>
+        <FilterSheetSection title={SCOPE_FILTER.title}>
+          <OptionRow isSelected={draft.scope === null} label={SCOPE_FILTER.any} onPress={() => update({ scope: null })} />
+          {TRANSACTION_SCOPE_CHOICES.map((option) => (
+            <OptionRow
+              isSelected={draft.scope === option.value}
+              key={option.value}
+              label={option.label}
+              onPress={() => update({ scope: option.value })}
             />
           ))}
         </FilterSheetSection>

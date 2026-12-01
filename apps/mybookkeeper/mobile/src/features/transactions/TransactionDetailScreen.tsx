@@ -22,6 +22,7 @@ import TransactionTaxFacts from "./TransactionTaxFacts";
 import { deleteFailureMessage } from "./transactionMessages";
 import TransactionLoanPayeeSection from "./TransactionLoanPayeeSection";
 import TransactionPropertySplitSection from "./TransactionPropertySplitSection";
+import TransactionScopeFacts from "./TransactionScopeFacts";
 import TransactionReviewAction from "./TransactionReviewAction";
 import TransactionTenantLink from "./TransactionTenantLink";
 import { httpStatus } from "@mybookkeeper/api-client/utils/httpStatus";
@@ -144,6 +145,7 @@ export default function TransactionDetailScreen({ id, reviewQueue }: { id: strin
         {reviewable && transaction.review_reason ? <TransactionFact label="Why I flagged this" value={transaction.review_reason} /> : null}
 
         <TransactionFact label="Date" value={spokenDate(transaction.transaction_date)} />
+        <TransactionScopeFacts transaction={transaction} />
         <TransactionFact label="Category" value={categoryLabel(transaction.category)} />
         <TransactionFact label="Property" value={transactionPropertyLabel(transaction, properties)} />
         <TransactionPropertySplitSection

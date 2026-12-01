@@ -4,6 +4,7 @@ import { useUpdateTransactionMutation } from "@mybookkeeper/api-client/store/tra
 import { TAX_YEAR_CHOICE } from "@mybookkeeper/api-client/constants/taxYearChange";
 import type { Transaction } from "@mybookkeeper/api-client/types/transaction/transaction";
 import type { TransactionType } from "@mybookkeeper/api-client/types/transaction/TransactionType";
+import { showsCapitalImprovement, showsTaxRelevant } from "@mybookkeeper/api-client/utils/transactionScopeRules";
 import { otherTaxYear } from "@mybookkeeper/api-client/utils/transactionTaxYear";
 import { isSplit } from "@mybookkeeper/api-client/utils/propertySplit";
 import { Banner, deviceDecimalSeparator, FIELD_PRESETS, FormField, goBackOr, KeyboardAwareScroll, LoadingButton, OptionSheet, PickerField, SegmentedControl, SwitchRow, useConfirmLeave, useFieldChain, useTheme, useToast } from "@platform/mobile";
@@ -31,6 +32,8 @@ import { PROPERTY_SPLIT_LABELS } from "@mybookkeeper/api-client/constants/proper
 import { categoryLabel, isReviewable, keepsSplit, propertyLabel } from "./transactionDisplay";
 import { amountError, categoryChoices, categoryFitsType, changedFields, selectableProperties, taxYearError, toEditValues } from "./transactionEditValues";
 import { othersUpdatedSentence, saveFailureMessage } from "./transactionMessages";
+import TransactionScopeFields from "./TransactionScopeFields";
+import { useTransactionScopeSheets } from "./useTransactionScopeSheets";
 import { canFilePayeeLikeThis } from "@mybookkeeper/api-client/utils/canFilePayeeLikeThis";
 import { PAYEE_RULE_MESSAGES } from "@mybookkeeper/api-client/constants/payeeRuleMessages";
 import { isCancelledRequest } from "@platform/core/utils/isCancelledRequest";
@@ -143,7 +146,10 @@ export default function TransactionEditForm({ original }: { original: Transactio
 
   const stillSplit = keepsSplit(original, values.propertyId);
   const splitLabel = isSplit(original) ? PROPERTY_SPLIT_LABELS.splitAcross(original.property_splits.length) : null;
+  const scopeSheets = useTransactionScopeSheets(values.scope, values.spendingCategoryId, update);
   const sheets: Record<TransactionEditSheet, TransactionSheetConfig> = {
+    scope: scopeSheets.scope,
+    spendingCategory: scopeSheets.spendingCategory,
     category: {
       options: categoryChoices(values.type, values.category).map((category) => ({ value: category, label: categoryLabel(category) })),
       value: values.category,
@@ -230,6 +236,7 @@ export default function TransactionEditForm({ original }: { original: Transactio
           value={values.amount}
         />
         <SegmentedControl accessibilityLabel="Type" onChange={changeType} segments={TRANSACTION_TYPES} value={values.type} />
+        <TransactionScopeFields onOpenSheet={setOpenSheet} scope={values.scope} spendingCategoryLabel={scopeSheets.spendingCategoryLabel} />
         <PickerField hint={categoryHint} label="Category" onPress={() => setOpenSheet(TRANSACTION_EDIT_SHEET.category)} valueLabel={categoryLabel(values.category)} />
         <PickerField hint={propertyHint} label="Property" onPress={() => setOpenSheet(TRANSACTION_EDIT_SHEET.property)} valueLabel={stillSplit && splitLabel ? splitLabel : propertyLabel(values.propertyId, properties)} />
         <FormField
@@ -245,18 +252,18 @@ export default function TransactionEditForm({ original }: { original: Transactio
           onPress={() => setOpenSheet(TRANSACTION_EDIT_SHEET.paymentMethod)}
           valueLabel={choiceLabel(PAYMENT_METHOD_CHOICES, values.paymentMethod)}
         />
-        {values.type === "transfer" ? null : (
+        {showsTaxRelevant(values.type, values.scope) ? (
           <SwitchRow label={LABELS.taxRelevant} onValueChange={(taxRelevant) => update({ taxRelevant })} value={values.taxRelevant} />
-        )}
+        ) : null}
 
-        {values.type === "expense" && (
+        {showsCapitalImprovement(values.type, values.scope) ? (
           <SwitchRow
             label={LABELS.capitalImprovement}
             note={LABELS.capitalImprovementNote}
             onValueChange={(isCapitalImprovement) => update({ isCapitalImprovement })}
             value={values.isCapitalImprovement}
           />
-        )}
+        ) : null}
 
         {showPayeeRuleOption ? (
           <SwitchRow

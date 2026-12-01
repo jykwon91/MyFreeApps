@@ -1,5 +1,6 @@
 import type { SortDirection } from "@mybookkeeper/api-client/types/sort/SortDirection";
 import type { TaxRelevantChoice } from "@mybookkeeper/api-client/types/transaction/TaxRelevantChoice";
+import type { TransactionScope } from "@mybookkeeper/api-client/types/transaction/TransactionScope";
 import type { TransactionStatus } from "@mybookkeeper/api-client/types/transaction/TransactionStatus";
 import type { TransactionSortField } from "@mybookkeeper/api-client/types/transaction/TransactionSortField";
 import type { TransactionType } from "@mybookkeeper/api-client/types/transaction/TransactionType";
@@ -23,6 +24,8 @@ export interface TransactionFilters {
   status: TransactionStatus | null;
   /** Only rows in the tax report, or only rows left out of it. */
   taxRelevant: TaxRelevantChoice | null;
+  /** Only rows in this scope. */
+  scope: TransactionScope | null;
   /** How the "All" view is ordered; the review queue is always newest first. */
   sortBy: TransactionSortField;
   sortDir: SortDirection;

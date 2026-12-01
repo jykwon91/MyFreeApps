@@ -8,6 +8,7 @@ import { formatTag } from "@/shared/utils/tag";
 import { PAYMENT_METHODS, CHANNELS } from "@/shared/lib/constants";
 import { DEFAULT_CATEGORY_FOR_TYPE, TRANSACTION_TYPES, TRANSACTION_TYPE_LABELS } from "@mybookkeeper/api-client/constants/transactionTypes";
 import { categoriesForType } from "@mybookkeeper/api-client/utils/categoriesForType";
+import { showsCapitalImprovement, showsSpendingCategory, showsTaxRelevant } from "@mybookkeeper/api-client/utils/transactionScopeRules";
 import type { TransactionType } from "@mybookkeeper/api-client/types/transaction/TransactionType";
 import type { Transaction } from "@mybookkeeper/api-client/types/transaction/transaction";
 import type { Property } from "@mybookkeeper/api-client/types/property/property";
@@ -69,8 +70,7 @@ export default function TransactionForm({
   const transactionType = watch("transaction_type");
   const transactionScope = watch("transaction_scope");
   const categories = categoriesForType(transactionType);
-  const isTransfer = transactionType === "transfer";
-  const isPersonal = transactionScope === "personal";
+  const isPersonal = showsSpendingCategory(transactionScope);
 
   // PR 4.2: vendor rolodex for the "Assign vendor" dropdown, every vendor a page at a time.
   const { pages: vendorPages, mode: vendorsMode, options: vendorOptions } = useVendorSelectOptions(transaction.vendor_id ?? null);
@@ -320,7 +320,7 @@ export default function TransactionForm({
       </FormField>
 
       {/* Transfers and personal spending never reach a tax report; the server forces it off. */}
-      {!isTransfer && !isPersonal && (
+      {showsTaxRelevant(transactionType, transactionScope) && (
         <FormField label="Tax Relevant" group dirty={!!dirtyFields.tax_relevant}>
           <label className={`flex items-center gap-2 text-sm ${dirtyFields.tax_relevant ? "text-primary font-medium" : ""}`}>
             <input
@@ -333,7 +333,7 @@ export default function TransactionForm({
         </FormField>
       )}
 
-      {transactionType === "expense" && !isPersonal && (
+      {showsCapitalImprovement(transactionType, transactionScope) && (
         <FormField label={MSG.capitalImprovement} group dirty={!!dirtyFields.is_capital_improvement}>
           <label className={`flex items-center gap-2 text-sm min-h-[44px] ${dirtyFields.is_capital_improvement ? "text-primary font-medium" : ""}`}>
             <input

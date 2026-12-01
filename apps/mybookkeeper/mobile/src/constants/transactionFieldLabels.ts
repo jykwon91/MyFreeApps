@@ -1,3 +1,4 @@
+import { TRANSACTION_SCOPE_FIELD_LABELS } from "@mybookkeeper/api-client/constants/transactionScopes";
 import type { TransactionEditSheet } from "../types/TransactionEditSheet";
 
 /** Field names the add and edit forms and the detail screen share. */
@@ -20,11 +21,19 @@ export const TRANSACTION_SHEET_TITLES: Record<TransactionEditSheet, string> = {
   savedVendor: TRANSACTION_FIELD_LABELS.savedVendor,
   channel: TRANSACTION_FIELD_LABELS.channel,
   paymentMethod: TRANSACTION_FIELD_LABELS.paymentMethod,
+  scope: TRANSACTION_SCOPE_FIELD_LABELS.scope,
+  spendingCategory: TRANSACTION_SCOPE_FIELD_LABELS.spendingCategory,
 };
 
 export const TAX_REPORT_FACT = {
   included: "Included",
   excluded: "Left out",
+} as const;
+
+/** What the personal-category picker says around its choices. */
+export const SPENDING_CATEGORY_PICKER = {
+  loading: "Loading your categories…",
+  archived: "An archived category",
 } as const;
 
 export const SAVED_VENDOR_MESSAGES = {
