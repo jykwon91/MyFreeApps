@@ -42,7 +42,9 @@ describe("PrivacyPolicy — rendering", () => {
     renderPrivacyPolicy();
     expect(screen.getByRole("heading", { name: /error reports$/i })).toBeInTheDocument();
     expect(screen.getByText(/the kind of screen it happened on \(never its\s+address\)/)).toBeInTheDocument();
-    expect(screen.getByText(/so they're only deleted after the 30 days/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/so they're deleted after the 30 days, or sooner when the oldest make room\s+for\s+new ones/),
+    ).toBeInTheDocument();
     expect(screen.getByText(/error reports tied to your account \(without their code locations\)/)).toBeInTheDocument();
   });
 

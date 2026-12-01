@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 
-export const PRIVACY_LAST_UPDATED = "2026-11-30";
+export const PRIVACY_LAST_UPDATED = "2026-12-01";
 
 export default function PrivacyPolicy() {
   return (
@@ -192,7 +192,8 @@ export default function PrivacyPolicy() {
               <li>
                 <strong>Error reports</strong> — deleted after 30 days. Deleting your account
                 deletes the ones tied to it at once; the ones sent before you signed in aren't tied to
-                anyone, so they're only deleted after the 30 days.
+                anyone, so they're deleted after the 30 days, or sooner when the oldest make room for
+                new ones.
               </li>
               <li>
                 <strong>Server logs</strong> — retained indefinitely for security and debugging.

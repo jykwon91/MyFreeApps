@@ -25,6 +25,6 @@ Endpoint: `DELETE /api/users/me` (requires password + email confirmation; TOTP c
 
 - Active accounts: data retained indefinitely while the account is active.
 - Deleted accounts: all data is removed immediately upon deletion.
-- Error reports from the website and phone app: deleted after 30 days. Deleting your account deletes the ones tied to it at once; ones sent before you signed in aren't tied to anyone and are deleted only after the 30 days.
+- Error reports from the website and phone app: deleted after 30 days. Deleting your account deletes the ones tied to it at once; ones sent before you signed in aren't tied to anyone and are deleted after the 30 days, or sooner when the oldest make room for new ones.
 - Text message sign-ups (from `/sms-signup`): kept as the record of each answer, including a no, for as long as MyBookkeeper sends texts. They aren't part of a landlord's account, so deleting one doesn't remove them.
 - Automated daily database backups are retained for 30 days. A deleted user's data will be purged from backups within 30 days of deletion.
