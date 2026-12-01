@@ -59,6 +59,15 @@ jobs:
       actions: read
 
     steps:
+      # Full history for the gate below, which asks git (not GitHub's compare
+      # API, which 500s under load) whether one commit contains another. It
+      # also provides .github/scripts/choose_deploy_commit.py. The chosen
+      # commit is checked out by "Checkout code" after the gate.
+      - name: Check out history for the commit choice
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
       # Pick the ONE commit this run deploys; every later step uses
       # steps.gate.outputs.sha. Under workflow_run, github.sha is main's
       # current head — possibly untested — so start from the commit the CI
@@ -66,40 +75,17 @@ jobs:
       # same CI on main and contains it. Re-running an older commit's CI
       # therefore deploys the newest passed commit instead of rolling
       # production back past migrations already applied, whatever order the
-      # runs are listed in. Any listing or API failure fails the deploy.
+      # runs are listed in.
+      # The logic is .github/scripts/choose_deploy_commit.py, shared with
+      # deploy-landing.yml: it retries transient GitHub failures (5xx,
+      # network); anything else, or a failure that outlasts the retries, fails
+      # the deploy.
       - name: Choose the commit to deploy
         id: gate
         env:
           GH_TOKEN: ${{ github.token }}
           HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
-        run: |
-          set -euo pipefail
-          TARGET="$GITHUB_SHA"
-          if [ "$GITHUB_EVENT_NAME" = "workflow_run" ]; then
-            TARGET="$HEAD_SHA"
-            if ! RUNS=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci-mylanguagetutor.yml \
-                --branch main --event push --status success --limit 20 --json headSha --jq '.[].headSha'); then
-              echo "::error::Could not list successful main runs of ci-mylanguagetutor.yml; not deploying."
-              exit 1
-            fi
-            if [ -z "$RUNS" ]; then
-              echo "::error::No successful main run of ci-mylanguagetutor.yml found (expected at least $TARGET); not deploying."
-              exit 1
-            fi
-            for SHA in $RUNS; do
-              if ! STATUS=$(gh api "repos/$GITHUB_REPOSITORY/compare/$TARGET...$SHA" --jq .status); then
-                echo "::error::Could not compare $TARGET with $SHA; not deploying."
-                exit 1
-              fi
-              if [ "$STATUS" = "ahead" ]; then
-                TARGET="$SHA"
-              fi
-            done
-            if [ "$TARGET" != "$HEAD_SHA" ]; then
-              echo "::notice::$TARGET passed CI after $HEAD_SHA and contains it; deploying $TARGET."
-            fi
-          fi
-          echo "sha=$TARGET" >> "$GITHUB_OUTPUT"
+        run: python3 .github/scripts/choose_deploy_commit.py ci-mylanguagetutor.yml
 
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

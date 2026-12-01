@@ -16,10 +16,8 @@ from __future__ import annotations
 
 import ast
 import json
-import os
 import re
 import shutil
-import subprocess
 from pathlib import Path
 
 import pytest
@@ -2008,33 +2006,9 @@ _MAIN_CI_PASSED = (
 )
 _CHOSEN = "${{ steps.gate.outputs.sha }}"
 
-# Stand-ins for the GitHub CLI and git, so the deploy's commit-choosing script
-# runs for real. `gh run list` prints $STUB_RUNS (one SHA per line, in the order
-# the API would list them). `gh api .../compare/BASE...HEAD` answers from
-# $STUB_ORDER, main's history oldest first: "ahead" when HEAD is newer.
-# Every call is logged to $STUB_LOG. git must not be needed at all.
-_STUB_GH = r"""#!/usr/bin/env bash
-echo "$*" >> "$STUB_LOG"
-[ -n "${STUB_LIST_FAIL:-}" ] && [ "$1" = run ] && { echo "HTTP 502" >&2; exit 1; }
-[ -n "${STUB_COMPARE_FAIL:-}" ] && [ "$1" = api ] && { echo "HTTP 404: Not Found" >&2; exit 1; }
-position() { n=0; for c in $STUB_ORDER; do [ "$c" = "$1" ] && { echo "$n"; return; }; n=$((n+1)); done; echo -1; }
-case "$1 $2" in
-  "run list") [ -n "$STUB_RUNS" ] && printf '%s\n' "$STUB_RUNS"; exit 0 ;;
-  "api repos/"*)
-    pair="${2##*/compare/}"; base=$(position "${pair%%...*}"); head=$(position "${pair##*...}")
-    if [ "$head" -gt "$base" ]; then echo ahead; elif [ "$head" -eq "$base" ]; then echo identical; else echo behind; fi ;;
-  *) echo "unexpected gh call: $*" >&2; exit 2 ;;
-esac
-"""
-_STUB_GIT = '#!/usr/bin/env bash\necho "git must not be called: $*" >&2\nexit 3\n'
-
 
 def _deploy_job(deploy: str) -> dict:
     return _workflow(deploy)["jobs"]["deploy"]
-
-
-def _gate_step(deploy: str) -> dict:
-    return next(step for step in _deploy_job(deploy)["steps"] if step.get("id") == "gate")
 
 
 def _ssh_step(deploy: str) -> dict:
@@ -2043,48 +2017,6 @@ def _ssh_step(deploy: str) -> dict:
 
 def _code_lines(text: str) -> list[str]:
     return [line for line in text.splitlines() if not line.lstrip().startswith("#")]
-
-
-def _run_gate(
-    deploy: str,
-    tmp_path: Path,
-    *,
-    event: str = "workflow_run",
-    head: str = "",
-    runs: list[str] | None = None,
-    order: str = "",
-    **flags: str,
-) -> tuple[subprocess.CompletedProcess[str], str, str]:
-    """Run the deploy's "Choose the commit to deploy" script under bash -e with
-    the stubs on PATH. Returns the process, the chosen sha and the gh call log."""
-    gate = _gate_step(deploy)
-    assert "${{" not in gate["run"], "The gate script must read its inputs from env, not expressions."
-    stubs = tmp_path / "bin"
-    stubs.mkdir()
-    for name, body in (("gh", _STUB_GH), ("git", _STUB_GIT)):
-        (stubs / name).write_text(body, encoding="utf-8")
-        (stubs / name).chmod(0o755)
-    script = tmp_path / "gate.sh"
-    script.write_text(gate["run"], encoding="utf-8")
-    output, log = tmp_path / "output", tmp_path / "log"
-    output.touch()
-    log.touch()
-    env = {
-        "PATH": f"{stubs}{os.pathsep}/usr/bin{os.pathsep}/bin",
-        "GITHUB_EVENT_NAME": event,
-        "GITHUB_SHA": "mainhead",
-        "GITHUB_REPOSITORY": "owner/repo",
-        "GITHUB_OUTPUT": str(output),
-        "GH_TOKEN": "token",
-        "HEAD_SHA": head,
-        "STUB_RUNS": "\n".join(runs or []),
-        "STUB_ORDER": order,
-        "STUB_LOG": str(log),
-        **flags,
-    }
-    proc = subprocess.run([shutil.which("bash") or "bash", "-e", str(script)], env=env, capture_output=True, text=True, check=False)
-    chosen = dict(line.split("=", 1) for line in output.read_text().splitlines()).get("sha", "")
-    return proc, chosen, log.read_text()
 
 
 class TestDeployRunsOnlyAfterMainCiPasses:
@@ -2131,9 +2063,14 @@ class TestDeployRunsOnlyAfterMainCiPasses:
         wf = _workflow(deploy)
         assert "env" not in wf, f"{deploy}.yml: the gate step's output is the only definition of the commit."
         steps = _deploy_job(deploy)["steps"]
-        assert steps[0].get("id") == "gate", f"{deploy}.yml must choose the commit before anything else."
-        checkout = next(step for step in steps if step.get("uses", "").startswith("actions/checkout@"))
-        assert checkout.get("with", {}).get("ref") == _CHOSEN, f"{deploy}.yml must check out the chosen commit."
+        gate_at = next(i for i, step in enumerate(steps) if step.get("id") == "gate")
+        assert all(step.get("uses", "").startswith("actions/checkout@") for step in steps[:gate_at]), (
+            f"{deploy}.yml must choose the commit before anything but the checkout that gives the gate its history."
+        )
+        for step in steps[gate_at + 1 :]:
+            if step.get("uses", "").startswith("actions/checkout@"):
+                assert step.get("with", {}).get("ref") == _CHOSEN, f"{deploy}.yml must check out the chosen commit."
+        assert any(step.get("uses", "").startswith("actions/checkout@") for step in steps[gate_at + 1 :])
         code = "\n".join(_code_lines(_read(".github", "workflows", f"{deploy}.yml")))
         assert "github.sha" not in code, f"{deploy}.yml uses github.sha; use {_CHOSEN}."
         for image in ("backend", "caddy"):
@@ -2149,51 +2086,39 @@ class TestDeployRunsOnlyAfterMainCiPasses:
 
     def test_landing_chooses_its_commit_like_the_apps(self) -> None:
         app = _AUTO_DEPLOY_APPS[0]
-        app_gate, landing_gate = _gate_step(f"deploy-{app}"), _gate_step("deploy-landing")
-        assert landing_gate["run"] == app_gate["run"].replace(f"ci-{app}.yml", "ci-landing.yml")
-        assert landing_gate["env"] == app_gate["env"]
+        app_steps, landing_steps = _deploy_job(f"deploy-{app}")["steps"], _deploy_job("deploy-landing")["steps"]
+        assert landing_steps[0] == app_steps[0]
+        assert landing_steps[1]["env"] == app_steps[1]["env"]
+        assert landing_steps[1]["run"] == app_steps[1]["run"].replace(f"ci-{app}.yml", "ci-landing.yml")
         assert _deploy_job("deploy-landing")["permissions"] == {"contents": "read", "actions": "read"}
 
     @pytest.mark.parametrize("deploy", sorted(_AUTO_DEPLOYS))
-    def test_gate_moves_to_a_newer_passed_commit(self, deploy: str, tmp_path: Path) -> None:
-        proc, chosen, log = _run_gate(deploy, tmp_path, head="a", runs=["c", "b", "a"], order="a b c")
-        assert proc.returncode == 0, proc.stderr
-        assert chosen == "c", "A newer commit that passed the same CI must be deployed instead."
-        ci = _AUTO_DEPLOYS[deploy]
-        assert f"run list --repo owner/repo --workflow {ci}.yml --branch main --event push --status success" in log
+    def test_gate_runs_the_one_shared_script_on_full_history(self, deploy: str) -> None:
+        """The choice is made by .github/scripts/choose_deploy_commit.py (tested in
+        test_choose_deploy_commit.py) from a checkout with full history, so ancestry
+        comes from git. No workflow carries its own copy of the logic."""
+        steps = _deploy_job(deploy)["steps"]
+        history, gate = steps[0], steps[1]
+        assert history["uses"].startswith("actions/checkout@")
+        assert history["with"] == {"fetch-depth": 0}, f"{deploy}.yml: the gate needs full history and the default ref."
+        assert gate["id"] == "gate"
+        assert gate["run"] == f"python3 .github/scripts/choose_deploy_commit.py {_AUTO_DEPLOYS[deploy]}.yml"
+        assert gate["env"] == {
+            "GH_TOKEN": "${{ github.token }}",
+            "HEAD_SHA": "${{ github.event.workflow_run.head_sha }}",
+        }
 
-    @pytest.mark.parametrize("deploy", sorted(_AUTO_DEPLOYS))
-    def test_gate_deploys_the_tested_commit_when_it_is_newest(self, deploy: str, tmp_path: Path) -> None:
-        proc, chosen, _ = _run_gate(deploy, tmp_path, head="c", runs=["c", "b", "a"], order="a b c")
-        assert proc.returncode == 0, proc.stderr
-        assert chosen == "c"
+    @pytest.mark.parametrize("app", sorted(_NO_AUTO_DEPLOY))
+    def test_manual_only_gate_just_uses_the_commit_it_started_on(self, app: str) -> None:
+        steps = _deploy_job(f"deploy-{app}")["steps"]
+        assert steps[0]["id"] == "gate"
+        assert steps[0]["run"] == 'echo "sha=$GITHUB_SHA" >> "$GITHUB_OUTPUT"'
 
-    @pytest.mark.parametrize("deploy", sorted(_AUTO_DEPLOYS))
-    def test_gate_ignores_list_order_on_a_rerun(self, deploy: str, tmp_path: Path) -> None:
-        """A re-run of an old commit's CI can be listed first. The gate must still
-        land on the newest commit, never the re-run one."""
-        proc, chosen, _ = _run_gate(deploy, tmp_path, head="b", runs=["b", "a", "d", "c"], order="a b c d")
-        assert proc.returncode == 0, proc.stderr
-        assert chosen == "d"
-
-    @pytest.mark.parametrize("deploy", sorted(_AUTO_DEPLOYS))
-    @pytest.mark.parametrize(
-        ("flags", "runs"),
-        [({}, []), ({"STUB_LIST_FAIL": "1"}, ["a"]), ({"STUB_COMPARE_FAIL": "1"}, ["a"])],
-        ids=["no-runs", "list-fails", "compare-fails"],
-    )
-    def test_gate_fails_closed(self, deploy: str, flags: dict[str, str], runs: list[str], tmp_path: Path) -> None:
-        proc, chosen, _ = _run_gate(deploy, tmp_path, head="a", runs=runs, order="a", **flags)
-        assert proc.returncode != 0, "The deploy must fail, not guess, when the runs can't be read."
-        assert "::error::" in proc.stdout
-        assert chosen == ""
-
-    @pytest.mark.parametrize("deploy", _ALL_DEPLOYS)
-    def test_manual_dispatch_deploys_the_commit_it_was_started_on(self, deploy: str, tmp_path: Path) -> None:
-        proc, chosen, log = _run_gate(deploy, tmp_path, event="workflow_dispatch", STUB_LIST_FAIL="1")
-        assert proc.returncode == 0, proc.stderr
-        assert chosen == "mainhead"
-        assert log == "", "A manual deploy is not retargeted, so it must not query runs."
+    def test_no_workflow_asks_githubs_compare_api(self) -> None:
+        """The compare endpoint computes a diff, which GitHub refuses with an HTTP 500 under load
+        ("this diff is temporarily unavailable") and failed two production deploys. Ask git."""
+        offenders = [name for name, commands in _all_workflow_commands().items() if "/compare/" in commands]
+        assert not offenders, f"{offenders} call the compare API; use git merge-base --is-ancestor on a full-history checkout."
 
     @pytest.mark.parametrize("app", sorted(_NO_AUTO_DEPLOY))
     def test_manual_only_app_has_no_auto_trigger(self, app: str) -> None:
@@ -2398,7 +2323,6 @@ class TestScaffolderProducesBootableApp:
     """
 
     def test_scaffolds_complete_substituted_skeleton(self, tmp_path) -> None:
-        import shutil
         try:
             import yaml
         except ModuleNotFoundError as e:
@@ -2494,7 +2418,6 @@ class TestScaffolderProducesBootableApp:
         `new_app` at its final render step -- exactly what happened when
         mylanguagetutor was scaffolded. Render against the REAL templates.
         """
-        import shutil
         try:
             from platform_shared.infra import new_app as _new_app
             from platform_shared.infra import render as _render
@@ -2570,7 +2493,6 @@ class TestScaffolderProducesBootableApp:
         Guards against a future template edit silently dropping the support
         wiring from every app scaffolded thereafter.
         """
-        import shutil
         try:
             import yaml
         except ModuleNotFoundError as e:

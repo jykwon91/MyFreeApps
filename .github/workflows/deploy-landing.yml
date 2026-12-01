@@ -41,44 +41,27 @@ jobs:
       # `gh run list` in the target step below.
       actions: read
     steps:
+      # Full history for the gate below, which asks git (not GitHub's compare
+      # API, which 500s under load) whether one commit contains another. It
+      # also provides .github/scripts/choose_deploy_commit.py.
+      - name: Check out history for the commit choice
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
       # Pick the ONE commit this run deploys: the commit Landing CI tested,
       # moved to the newest commit that has since passed Landing CI on main
       # and contains it, so re-running an older run never ships older files.
       # Same logic as the app deploys (infra/templates/.github/workflows/
-      # deploy.yml.j2). Any listing or API failure fails the deploy.
+      # deploy.yml.j2): .github/scripts/choose_deploy_commit.py retries
+      # transient GitHub failures (5xx, network); anything else, or a failure
+      # that outlasts the retries, fails the deploy.
       - name: Choose the commit to deploy
         id: gate
         env:
           GH_TOKEN: ${{ github.token }}
           HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
-        run: |
-          set -euo pipefail
-          TARGET="$GITHUB_SHA"
-          if [ "$GITHUB_EVENT_NAME" = "workflow_run" ]; then
-            TARGET="$HEAD_SHA"
-            if ! RUNS=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci-landing.yml \
-                --branch main --event push --status success --limit 20 --json headSha --jq '.[].headSha'); then
-              echo "::error::Could not list successful main runs of ci-landing.yml; not deploying."
-              exit 1
-            fi
-            if [ -z "$RUNS" ]; then
-              echo "::error::No successful main run of ci-landing.yml found (expected at least $TARGET); not deploying."
-              exit 1
-            fi
-            for SHA in $RUNS; do
-              if ! STATUS=$(gh api "repos/$GITHUB_REPOSITORY/compare/$TARGET...$SHA" --jq .status); then
-                echo "::error::Could not compare $TARGET with $SHA; not deploying."
-                exit 1
-              fi
-              if [ "$STATUS" = "ahead" ]; then
-                TARGET="$SHA"
-              fi
-            done
-            if [ "$TARGET" != "$HEAD_SHA" ]; then
-              echo "::notice::$TARGET passed CI after $HEAD_SHA and contains it; deploying $TARGET."
-            fi
-          fi
-          echo "sha=$TARGET" >> "$GITHUB_OUTPUT"
+        run: python3 .github/scripts/choose_deploy_commit.py ci-landing.yml
 
       - name: Deploy to VPS
         uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
