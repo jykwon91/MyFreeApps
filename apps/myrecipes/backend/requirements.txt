@@ -37,6 +37,7 @@ certifi==2026.10.23
     #   httpcore
     #   httpx
     #   minio
+    #   platform-shared
     #   sentry-sdk
 cffi==2.1.1
     # via
@@ -215,6 +216,7 @@ typing-inspection==0.4.4
 urllib3==2.8.0
     # via
     #   minio
+    #   platform-shared
     #   sentry-sdk
 uvicorn==0.54.0
     # via myrecipes-backend
