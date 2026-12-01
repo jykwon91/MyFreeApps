@@ -29,6 +29,9 @@ vi.mock("@platform/ui", async (importOriginal) => {
 
 const TOTAL = 60;
 
+// Faking every timer API leaves jsdom 31's async focus handling stuck after a click, which stalls the next test's renders.
+const FAKED_TIMERS: ("setTimeout" | "clearTimeout" | "Date")[] = ["setTimeout", "clearTimeout", "Date"];
+
 function summary(n: number, prefix = "Recipe"): RecipeSummary {
   return {
     id: `${prefix}-${n}`,
@@ -147,7 +150,7 @@ describe("Recipes", () => {
   });
 
   it("starts a search from the first page", async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.useFakeTimers({ shouldAdvanceTime: true, toFake: FAKED_TIMERS });
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     renderRecipes();
     await screen.findByRole("heading", { name: "Recipe 1" });
@@ -204,7 +207,7 @@ describe("Recipes", () => {
   });
 
   it("has a polite live region that stays quiet until a search settles, then counts the results", async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.useFakeTimers({ shouldAdvanceTime: true, toFake: FAKED_TIMERS });
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     renderRecipes();
     await screen.findByRole("heading", { name: "Recipe 1" });
@@ -287,7 +290,7 @@ describe("Recipes", () => {
   });
 
   it("leaves the box alone while the user types, even after the search reaches the URL", async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.useFakeTimers({ shouldAdvanceTime: true, toFake: FAKED_TIMERS });
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     renderRecipes();
     await screen.findByRole("heading", { name: "Recipe 1" });
