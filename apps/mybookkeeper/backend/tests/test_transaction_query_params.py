@@ -60,6 +60,14 @@ class TestListRoutes:
         assert _filters(service).sort_keys() == [TransactionSortKey("amount", "asc")]
         assert service.await_args.kwargs == {"limit": 7, "offset": 3}
 
+    def test_the_rental_finance_flag_is_read_and_defaults_off(self, client: TestClient) -> None:
+        with patch.object(transactions.transaction_service, "list_transaction_page", AsyncMock(return_value=_EMPTY_PAGE)) as service:
+            assert client.get("/transactions/page", params={"rental_finance": "true"}).status_code == 200
+            assert _filters(service).filter_args()["rental_finance"] is True
+            assert client.get("/transactions/page").status_code == 200
+            assert _filters(service).filter_args()["rental_finance"] is False
+            assert client.get("/transactions/page", params={"rental_finance": "maybe"}).status_code == 422
+
     @pytest.mark.parametrize(
         ("path", "params"),
         [

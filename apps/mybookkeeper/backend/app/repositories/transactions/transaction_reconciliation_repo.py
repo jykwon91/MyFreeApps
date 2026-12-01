@@ -13,6 +13,7 @@ from app.core.tags import DEDUCTIBLE_TAGS, NEUTRAL_TAGS, NON_DEDUCTIBLE_TAGS
 from app.core.vendors import normalize_vendor
 from app.models.extraction.extraction import Extraction
 from app.models.transactions.transaction import Transaction
+from app.repositories.transactions.counted_filters import rental_finance_filters
 from app.repositories.transactions.payer_alias_repo import normalize_payer_name
 from app.repositories.transactions.property_allocation import ALLOCATED_AMOUNT, ALLOCATED_PROPERTY_ID, allocated
 
@@ -293,7 +294,10 @@ async def summary_by_property(
     end_date: date | None = None,
     tax_year: int | None = None,
 ) -> list[Row]:
-    """Totals by property, type and category; a split transaction counts each share for its property."""
+    """Totals by property, type and category; a split transaction counts each share for its property.
+
+    Personal rows and transfers are left out.
+    """
     stmt = (
         allocated(select(
             ALLOCATED_PROPERTY_ID.label("property_id"),
@@ -301,11 +305,7 @@ async def summary_by_property(
             Transaction.category,
             func.sum(ALLOCATED_AMOUNT).label("total_amount"),
         ).select_from(Transaction))
-        .where(
-            Transaction.organization_id == organization_id,
-            Transaction.deleted_at.is_(None),
-            Transaction.status == "approved",
-        )
+        .where(*rental_finance_filters(organization_id))
         .group_by(ALLOCATED_PROPERTY_ID, Transaction.transaction_type, Transaction.category)
     )
 
@@ -367,74 +367,6 @@ async def sum_by_category(
     )
     result = await db.execute(stmt)
     return result.scalar_one_or_none() or Decimal("0")
-
-
-async def count_by_category(
-    db: AsyncSession,
-    organization_id: uuid.UUID,
-    tax_year: int,
-    category: str,
-) -> int:
-    """Count approved, non-deleted transactions for a given category and tax year."""
-    stmt = (
-        select(func.count())
-        .select_from(Transaction)
-        .where(
-            Transaction.organization_id == organization_id,
-            Transaction.tax_year == tax_year,
-            Transaction.category == category,
-            Transaction.status == "approved",
-            Transaction.deleted_at.is_(None),
-        )
-    )
-    result = await db.execute(stmt)
-    return result.scalar_one()
-
-
-async def distinct_vendors_by_category(
-    db: AsyncSession,
-    organization_id: uuid.UUID,
-    tax_year: int,
-    category: str,
-) -> list[str]:
-    """Return distinct non-null vendor values for a given category and tax year."""
-    stmt = (
-        select(Transaction.vendor)
-        .where(
-            Transaction.organization_id == organization_id,
-            Transaction.tax_year == tax_year,
-            Transaction.category == category,
-            Transaction.status == "approved",
-            Transaction.deleted_at.is_(None),
-            Transaction.vendor.isnot(None),
-        )
-        .group_by(Transaction.vendor)
-    )
-    result = await db.execute(stmt)
-    return [row[0] for row in result.all()]
-
-
-async def distinct_property_ids_by_category(
-    db: AsyncSession,
-    organization_id: uuid.UUID,
-    tax_year: int,
-    category: str,
-) -> list[uuid.UUID]:
-    """Return distinct non-null property_ids (a split's included) for a given category and tax year."""
-    stmt = (
-        allocated(select(ALLOCATED_PROPERTY_ID).select_from(Transaction))
-        .where(
-            Transaction.organization_id == organization_id,
-            Transaction.tax_year == tax_year,
-            Transaction.category == category,
-            Transaction.status == "approved",
-            Transaction.deleted_at.is_(None),
-            ALLOCATED_PROPERTY_ID.isnot(None),
-        )
-        .group_by(ALLOCATED_PROPERTY_ID)
-    )
-    result = await db.execute(stmt)
-    return [row[0] for row in result.all()]
 
 
 async def sum_by_normalized_vendor_year(

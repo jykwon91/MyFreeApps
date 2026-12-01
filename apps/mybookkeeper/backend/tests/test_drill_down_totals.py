@@ -2,7 +2,7 @@
 
 The drill-down asks the list for the rows behind a summary number with the filters the clients send
 (api-client ``drillDownListParams``): approved rows in the range, in every property, revenue or
-expenses told apart by category, narrowed to a category, a property or a set of either. Its total comes
+expenses told apart by category, personal-scope rows left out like the dashboard does, narrowed to a category, a property or a set of either. Its total comes
 from the server across every page, so it must match ``summary_service.get_summary`` for the same inputs,
 whatever rows the two would treat differently if their filters drifted: other statuses, deleted rows,
 another organization, rows with no property, neutral categories, other dates. A deactivated property's
@@ -37,7 +37,12 @@ from tests.test_transaction_routes import (  # noqa: F401  (fixtures)
 START = date(2025, 3, 1)
 END = date(2025, 3, 31)
 # What every drill-down asks for, beside its own narrowing (api-client drillDownListParams).
-DRILL_DOWN_BASE = {"status": "approved", "start_date": START.isoformat(), "end_date": END.isoformat()}
+DRILL_DOWN_BASE = {
+    "status": "approved",
+    "start_date": START.isoformat(),
+    "end_date": END.isoformat(),
+    "rental_finance": "true",
+}
 
 
 @pytest.fixture(autouse=True)
@@ -67,6 +72,7 @@ def _txn(
     on: date = date(2025, 3, 15),
     status: str = "approved",
     deleted: bool = False,
+    scope: str = "rental",
 ) -> Transaction:
     return Transaction(
         id=uuid.uuid4(),
@@ -81,6 +87,7 @@ def _txn(
         category=category,
         tags=[category],
         status=status,
+        transaction_scope=scope,
         deleted_at=datetime.now(timezone.utc) if deleted else None,
     )
 
@@ -109,6 +116,10 @@ async def seeded(db: AsyncSession, org: Organization, owner: User) -> dict[str, 
         # A property sold and deactivated still has its history counted.
         _txn(org.id, owner, "410.00", "rental_revenue", property_id=sold.id),
         _txn(org.id, owner, "33.33", "maintenance", property_id=sold.id),
+        # Business rows count; personal rows (even with a leftover property) never do.
+        _txn(org.id, owner, "40.00", "maintenance", property_id=beach.id, scope="business"),
+        _txn(org.id, owner, "2222.00", "rental_revenue", property_id=beach.id, scope="personal"),
+        _txn(org.id, owner, "888.00", "utilities", property_id=None, scope="personal"),
         # Neither revenue nor expenses.
         _txn(org.id, owner, "500.00", "security_deposit", property_id=beach.id),
         # Left out by status, deletion, date or another organization.
@@ -153,8 +164,8 @@ class TestDrillDownTotalMatchesTheDashboard:
         expenses, expenses_count = await _drill_down_total(client, {"summary_kind": "expenses"})
 
         assert revenue == _money(summary["revenue"]) == Decimal("2940.10")
-        assert expenses == _money(summary["expenses"]) == Decimal("283.87")
-        assert (revenue_count, expenses_count) == (5, 5)
+        assert expenses == _money(summary["expenses"]) == Decimal("323.87")
+        assert (revenue_count, expenses_count) == (5, 6)
 
     @pytest.mark.asyncio
     async def test_a_deactivated_property(self, client: AsyncClient, org: Organization, owner: User, seeded: dict[str, Property]) -> None:
@@ -205,7 +216,7 @@ class TestDrillDownTotalMatchesTheDashboard:
             client, {"summary_kind": "expenses", "property_ids": [str(beach.id)], "categories": ["utilities"]},
         )
 
-        assert expenses == _money(summary["expenses"]) == Decimal("170.35")
+        assert expenses == _money(summary["expenses"]) == Decimal("210.35")
         assert utilities_only == _money(by_month_expense["utilities"]) == Decimal("45.00")
 
     @pytest.mark.asyncio
@@ -236,3 +247,12 @@ class TestDrillDownTotalMatchesTheDashboard:
         total, count = await _drill_down_total(client, {"summary_kind": "revenue", "categories": ["maintenance"]})
 
         assert (total, count) == (Decimal("0"), 0)
+
+    @pytest.mark.asyncio
+    async def test_without_the_flag_personal_rows_are_listed(self, client: AsyncClient, seeded: dict[str, Property]) -> None:
+        response = await client.get(
+            "/transactions/page",
+            params={"status": "approved", "start_date": START.isoformat(), "end_date": END.isoformat(), "summary_kind": "revenue"},
+        )
+
+        assert Decimal(response.json()["amount_total"]) == Decimal("2940.10") + Decimal("2222.00")

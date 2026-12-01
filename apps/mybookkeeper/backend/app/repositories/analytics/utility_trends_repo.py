@@ -7,13 +7,14 @@ import uuid
 from collections.abc import Sequence
 from datetime import date
 
-from sqlalchemy import select, func, and_, Row, case
+from sqlalchemy import ColumnElement, select, func, and_, Row, case
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.sql.elements import Label
 
 from app.core.tags import UTILITY_UNTYPED_BUCKET
 from app.models.properties.property import Property
 from app.models.transactions.transaction import Transaction
+from app.repositories.transactions.counted_filters import rental_finance_filters
 from app.repositories.transactions.property_allocation import (
     ALLOCATED_AMOUNT,
     ALLOCATED_PROPERTY_ID,
@@ -31,11 +32,9 @@ def _build_utility_filters(
     start_date: date | None = None,
     end_date: date | None = None,
     property_ids: list[uuid.UUID] | None = None,
-) -> list:
+) -> list[ColumnElement[bool]]:
     filters = [
-        Transaction.organization_id == organization_id,
-        Transaction.deleted_at.is_(None),
-        Transaction.status == "approved",
+        *rental_finance_filters(organization_id),
         Transaction.category == "utilities",
     ]
     if start_date is not None:

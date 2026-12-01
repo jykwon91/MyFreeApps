@@ -2577,6 +2577,7 @@
         "backend/app/services/spending_categories/",
         "backend/app/api/spending_categories.py",
         "backend/app/core/spending_category_enums.py",
+        "backend/app/repositories/transactions/counted_filters.py",
         "backend/app/mappers/spending_category_mapper.py",
         "backend/app/mappers/export/spending_category_export_mappers.py",
         "backend/alembic/versions/perscat261123_personal_spending_categories.py",
@@ -2609,6 +2610,7 @@
         "test_spending_categories_service.py",
         "test_spending_categories_api.py",
         "test_personal_scope_tax_exclusion.py",
+        "test_rental_finance_scope.py",
         "test_account_export_completeness.py"
       ],
       "frontend_tests": [

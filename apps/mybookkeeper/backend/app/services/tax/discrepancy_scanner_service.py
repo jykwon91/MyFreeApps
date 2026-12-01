@@ -65,6 +65,7 @@ async def _scan_duplicates(db: AsyncSession, organization_id: uuid.UUID, tax_yea
     """Group approved transactions by (normalized_vendor, amount, property_id).
 
     Within each group, cluster by 14-day windows and flag clusters of 2 or more.
+    Personal rows and transfers are never scanned; transfer pairs still show on the review screen.
     """
     rows = await transaction_repo.list_for_duplicate_scan(db, organization_id, tax_year)
     if not rows:

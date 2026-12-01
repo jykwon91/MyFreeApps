@@ -18,7 +18,12 @@ describe("drillDownListParams", () => {
       end_date: "2026-01-31",
       status: "approved",
       summary_kind: undefined,
+      rental_finance: true,
     });
+  });
+
+  it("leaves personal-scope rows out, as the dashboard figure does", () => {
+    expect(drillDownListParams({}).rental_finance).toBe(true);
   });
 
   it("asks the server for only the revenue or expense categories", () => {

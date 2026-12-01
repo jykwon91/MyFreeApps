@@ -329,6 +329,7 @@ export function startTransactionServer(transactions: Transaction[], properties: 
           anyOf("categories", row.category) &&
           anyOf("property_ids", row.property_id) &&
           (!listParams.status || row.status === listParams.status) &&
+          (!listParams.rental_finance || row.transaction_scope !== "personal") &&
           (!listParams.transaction_scope || row.transaction_scope === listParams.transaction_scope) &&
           (!listParams.start_date || row.transaction_date >= String(listParams.start_date)) &&
           (!listParams.end_date || row.transaction_date <= String(listParams.end_date)) &&

@@ -22,6 +22,8 @@ export interface TransactionListParams {
   tax_year?: number;
   /** Only rows that count towards the tax report, or only rows that don't. */
   tax_relevant?: boolean;
+  /** Leave out personal-scope rows, as every rental figure on the dashboard does. */
+  rental_finance?: boolean;
   /** Only the categories the dashboard summary adds up as revenue, or as expenses. */
   summary_kind?: "revenue" | "expenses";
   /**
