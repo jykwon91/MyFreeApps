@@ -72,6 +72,12 @@ _RESERVED_SLUGS: frozenset[str] = frozenset({
     "test", "tmp", "build", "dist", "lib",
 })
 
+INSTALL_HINT = (
+    "Packages weren't installed. Run `npm install` at the root of a checkout with its own node_modules. "
+    "For a worktree, make it with `scripts/agent/worktree-new.sh <name> <branch> --install`; never run npm "
+    "in a linked one: its node_modules links to the main checkout's, and npm would rename the packages there."
+)
+
 
 class ScaffoldError(RuntimeError):
     """Raised when scaffolding inputs are invalid or the target exists."""
@@ -278,15 +284,18 @@ def _maybe_regenerate_requirements(backend_dir: Path) -> bool:
         return False
 
 
-def _maybe_npm_install(repo_root: Path) -> bool:
-    """Best-effort: run `npm install` at monorepo root so the new frontend
-    workspace lands in the root `package-lock.json`.
+def _update_root_lockfile(repo_root: Path) -> bool:
+    """Best-effort: add the new workspace to the root `package-lock.json`.
 
     Without this step, the first CI run after every scaffold fails with
     ``npm ci EUSAGE -- Missing: <slug>-frontend@0.0.1 from lock file``.
-    Hit on PR #624; see project_platform_shared_real_platform.md.
+    Hit on PR #624.
 
-    Returns True if npm install succeeded; False if npm is missing or failed.
+    Lockfile only, never node_modules: in a worktree from scripts/agent/worktree-new.sh, node_modules
+    links to the main checkout's, and a full `npm install` renames the main checkout's packages
+    through those links.
+
+    Returns True if the lockfile was updated; False if npm is missing or failed.
     """
     npm_path = shutil.which("npm")
     if npm_path is None:
@@ -294,7 +303,7 @@ def _maybe_npm_install(repo_root: Path) -> bool:
 
     try:
         subprocess.run(
-            [npm_path, "install"],
+            [npm_path, "install", "--package-lock-only", "--ignore-scripts", "--no-audit", "--no-fund"],
             cwd=repo_root,
             check=True,
             capture_output=True,
@@ -366,9 +375,9 @@ def scaffold_app(
     if not skip_uv:
         uv_ok = _maybe_regenerate_requirements(app_dir / "backend")
 
-    npm_ok = False
+    lockfile_ok = False
     if not skip_npm:
-        npm_ok = _maybe_npm_install(root)
+        lockfile_ok = _update_root_lockfile(root)
 
     return {
         "app_dir": str(app_dir),
@@ -376,7 +385,7 @@ def scaffold_app(
         "app_yaml": str(app_yaml_path),
         "rendered": rendered_paths,
         "uv_export_succeeded": uv_ok,
-        "npm_install_succeeded": npm_ok,
+        "lockfile_updated": lockfile_ok,
     }
 
 
@@ -403,7 +412,7 @@ def _cli() -> int:
     parser.add_argument("--skip-uv", action="store_true",
                         help="Skip uv sync/export after scaffolding (advanced).")
     parser.add_argument("--skip-npm", action="store_true",
-                        help="Skip npm install at monorepo root after scaffolding (advanced).")
+                        help="Skip adding the new workspace to the root lockfile (advanced).")
     args = parser.parse_args()
 
     try:
@@ -438,12 +447,13 @@ def _cli() -> int:
             "uv export --format requirements-txt --no-hashes --no-emit-project "
             "--output-file requirements.txt"
         )
-    if not summary["npm_install_succeeded"]:
+    if not summary["lockfile_updated"]:
         print(
-            "WARNING: npm install at monorepo root was skipped or failed.\n"
-            "  Run `npm install` from the monorepo root before pushing — "
+            "WARNING: the root lockfile wasn't updated (skipped, or npm failed).\n"
+            "  Run `npm install --package-lock-only` from the monorepo root before pushing — "
             "without it, CI fails on `npm ci EUSAGE` for the new workspace."
         )
+    print(INSTALL_HINT)
     return 0
 
 
