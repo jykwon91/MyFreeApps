@@ -18,7 +18,7 @@ def test_finds_what_reads_the_session_directly_and_through_imports() -> None:
 
 def test_leaves_out_what_works_signed_out() -> None:
     names = session_bound_exports(_SHARED_MOBILE_SRC)
-    assert not {"RootProviders", "ComingToAppScreen", "useReportedScreen", "installErrorReporting"} & names
+    assert not {"RootProviders", "Banner", "useReportedScreen", "installErrorReporting"} & names
 
 
 def test_reads_the_names_imported_from_the_barrel() -> None:

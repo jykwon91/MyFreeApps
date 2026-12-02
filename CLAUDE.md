@@ -69,6 +69,13 @@ For those, the `mobile-sync` check fails a PR that changes `apps/<slug>/frontend
 app has a built screen, unless the PR also changes `apps/<slug>/mobile` or its description has a
 `Mobile: <why not>` line. It proves a decision was made, not that the two apps match.
 
+A phone app never has a screen, tab, menu row or link that just opens that app's own website: build the
+screen in the app, or leave the page off the phone with a `not_on_mobile:` reason. `@platform/mobile` has no
+website hand-off (no `ComingToAppScreen`, `WebLink`, `useOpenWebsite` or `webPath`), sign-in needs an
+`onForgotPassword` plus either an `onCreateAccount` or `registration="invite_only"`, and `test_app_conformance.py`
+fails if any of those come back. Opening another site (an authenticator app, a donation page through
+`useOpenLink`) is fine, and so is the Turnstile WebView loading the website's origin for the captcha.
+
 A phone app with no sign-in (MGA, a public read-only library) sets `mobile_sign_in: false` in app.yaml: its
 backend then needs no `/auth/mobile` routes, but still takes `POST /errors`, and the phone app must have no sign-in
 screen or session (`test_app_conformance.py` checks both). `RootProviders` and `installErrorReporting` take no

@@ -4,17 +4,11 @@ import { useSession } from "../hooks/useSession";
 import { useTheme } from "../theme/useTheme";
 import AccountDeletedBanner from "./AccountDeletedBanner";
 import Banner from "./Banner";
-import type { SignInScreenProps } from "../types/SignInScreenProps";
+import type { RequiredSignInScreenProps } from "../types/RequiredSignInScreenProps";
 import SignInScreen from "./SignInScreen";
 
 /** Sign-in for an app that can't be used without it, so there's nothing to cancel back to. */
-export default function RequiredSignInScreen({
-  appName,
-  webBaseUrl,
-  registration,
-  onCreateAccount,
-  onForgotPassword,
-}: Omit<SignInScreenProps, "onSignedIn">) {
+export default function RequiredSignInScreen(props: RequiredSignInScreenProps) {
   const { state } = useSession();
   const { colors, spacing } = useTheme();
   const { top } = useSafeAreaInsets();
@@ -28,13 +22,7 @@ export default function RequiredSignInScreen({
         />
       ) : null}
       <AccountDeletedBanner style={{ marginHorizontal: spacing.lg, marginTop: spacing.md }} />
-      <SignInScreen
-        appName={appName}
-        onCreateAccount={onCreateAccount}
-        onForgotPassword={onForgotPassword}
-        registration={registration}
-        webBaseUrl={webBaseUrl}
-      />
+      <SignInScreen {...props} />
     </View>
   );
 }

@@ -17,7 +17,7 @@ const ENDED = "You've been signed out on this device. Sign in again to continue.
 
 describe("RequiredSignInScreen", () => {
   it("says why when the server ended the session", async () => {
-    await renderWith(<RequiredSignInScreen appName="App" webBaseUrl="https://x" />, {
+    await renderWith(<RequiredSignInScreen appName="App" onCreateAccount={jest.fn()} onForgotPassword={jest.fn()} />, {
       status: "signedOut",
       endedByServer: true,
       lastEmail: "a@example.com",
@@ -26,7 +26,7 @@ describe("RequiredSignInScreen", () => {
   });
 
   it("has nothing extra for someone who signed out themselves", async () => {
-    await renderWith(<RequiredSignInScreen appName="App" webBaseUrl="https://x" />, {
+    await renderWith(<RequiredSignInScreen appName="App" onCreateAccount={jest.fn()} onForgotPassword={jest.fn()} />, {
       status: "signedOut",
       endedByServer: false,
       lastEmail: null,
@@ -42,7 +42,6 @@ describe("RequiredSignInScreen", () => {
         appName="App"
         onCreateAccount={onCreateAccount}
         onForgotPassword={onForgotPassword}
-        webBaseUrl="https://x"
       />,
       { status: "signedOut", endedByServer: false, lastEmail: null },
     );

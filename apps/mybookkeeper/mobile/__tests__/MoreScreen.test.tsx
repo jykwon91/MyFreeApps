@@ -200,7 +200,6 @@ describe("More menu legal and support screens", () => {
   ])("opens %s as a screen in the app, not the website", async (label, route) => {
     const item = MORE_MENU.flatMap((group) => group.items).find((entry) => entry.label === label);
     expect(item?.screen).toBe(route);
-    expect(item?.webPath).toBeUndefined();
 
     await show();
     await fireEvent.press(screen.getByRole("button", { name: new RegExp(`^${label}`) }));

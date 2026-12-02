@@ -5,7 +5,7 @@ import type { MoreMenuItem } from "../types/MoreMenuItem";
 import MoreRow from "./MoreRow";
 
 /** A More or Settings menu: each group's heading, then its places. */
-export default function MoreMenuGroups<Item extends MoreMenuItem>({ groups, webBaseUrl }: MoreMenuGroupsProps<Item>) {
+export default function MoreMenuGroups<Item extends MoreMenuItem>({ groups }: MoreMenuGroupsProps<Item>) {
   const { colors, fontSize, spacing } = useTheme();
   return (
     <>
@@ -26,7 +26,7 @@ export default function MoreMenuGroups<Item extends MoreMenuItem>({ groups, webB
             {group.title}
           </Text>
           {group.items.map((item) => (
-            <MoreRow item={item} key={item.label} webBaseUrl={webBaseUrl} />
+            <MoreRow item={item} key={item.label} />
           ))}
         </View>
       ))}

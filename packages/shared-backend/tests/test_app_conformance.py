@@ -2093,6 +2093,61 @@ class TestClientErrorReportingIsShared:
         """The store installs the reporter, so without this every app test would post to a real address."""
         assert "packages/shared-mobile/jest/errorReporting.js" in _read(*mobile, "jest.config.js")
 
+# What a phone app that sends people to its own website was built from. Opening any other site is fine.
+_OWN_WEBSITE_PIECES = re.compile(r"\b(ComingToApp\w*|COMING_TO_APP\w*|WebLink\w*|useOpenWebsite|[wW]ebPath)\b")
+
+
+def _phone_source_files() -> list[Path]:
+    """Every phone app's code, the shared phone package's, and the scaffold's: tests left out."""
+    roots = [
+        _REPO_ROOT.joinpath(*mobile, folder)
+        for mobile in _PHONE_APP_MOBILE_DIRS
+        for folder in ("app", "src")
+    ] + [_REPO_ROOT / "packages" / "shared-mobile" / "src"]
+    return sorted(
+        path
+        for root in roots
+        if root.is_dir()
+        for path in root.rglob("*.ts*")
+        if "__tests__" not in path.parts and "node_modules" not in path.parts
+    )
+
+
+class TestPhoneAppsNeverOpenTheirOwnWebsite:
+    """A phone app never has a screen, tab, menu row or link that just opens that app's own website.
+
+    Every app builds the screen natively or leaves it out. ComingToAppScreen, WebLink, useOpenWebsite
+    and the `webPath` on a tab or menu row were how an app handed a page to the website, so none may
+    come back. The Turnstile WebView loading the website's origin for the captcha is not a hand-off.
+    """
+
+    def test_the_scan_reaches_the_code_it_guards(self) -> None:
+        scanned = {path.relative_to(_REPO_ROOT).parts[:2] for path in _phone_source_files()}
+        assert {("packages", "shared-mobile"), ("infra", "templates")} <= scanned
+        assert {("apps", app) for app in _PHONE_APPS} <= scanned
+
+    def test_the_scan_recognises_what_it_forbids(self) -> None:
+        for pieces in (
+            "<ComingToAppScreen title={x} />",
+            "<WebLink label={x} />",
+            "const open = useOpenWebsite();",
+            "{ name: 'index', title: 'Home', webPath: '/' }",
+        ):
+            assert _OWN_WEBSITE_PIECES.search(pieces), pieces
+
+    def test_no_phone_code_hands_a_page_to_the_website(self) -> None:
+        found = {
+            path.relative_to(_REPO_ROOT).as_posix(): sorted(set(_OWN_WEBSITE_PIECES.findall(path.read_text(encoding="utf-8"))))
+            for path in _phone_source_files()
+        }
+        found = {path: names for path, names in found.items() if names}
+        assert not found, (
+            f"{found}: a phone app must never have a screen, tab, menu row or link that just opens that "
+            "app's own website. Build the screen in the app, or leave the page out of the phone and say why "
+            "in screen-map.yaml. Opening another site (an authenticator app, a donation page) is fine."
+        )
+
+
 def _workflow(name: str) -> dict:
     """Parse .github/workflows/<name>.yml. YAML 1.1 reads the bare key `on` as
     the boolean True, so it is put back under "on"."""

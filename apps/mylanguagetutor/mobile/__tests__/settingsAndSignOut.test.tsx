@@ -3,7 +3,6 @@ import { storedItems } from "@platform/mobile/test-support/memorySecureStore";
 import { ACCOUNT_EMAIL, storeSession, storedSession, tokens } from "@platform/mobile/test-support/storedSession";
 import { fireEvent, screen, waitFor } from "@testing-library/react-native";
 import { Linking } from "react-native";
-import { WEB_BASE_URL } from "../src/constants/api";
 import { SETTINGS_MENU } from "../src/constants/settingsMenu";
 import { TABS } from "../src/constants/tabs";
 import { THEME_MESSAGES, THEME_OPTIONS, type AppTab } from "@platform/mobile";
@@ -56,17 +55,16 @@ describe("the signed-in shell", () => {
     expect(TABS.filter((tab) => !screen.queryByRole("button", { name: tabBarName(tab) })).map((tab) => tab.title)).toEqual([]);
   });
 
-  it("links the rest of the website from Settings, with this account's devices", async () => {
+  it("lists every Settings page as a screen in the app, with this account's devices", async () => {
     serve({ "GET /auth/mobile/sessions": () => ({ status: 200, data: DEVICES }) });
     await renderApp("/settings");
 
     expect(await screen.findByText(`Signed in as ${ACCOUNT_EMAIL}`)).toBeTruthy();
     expect(await screen.findByText("Old iPad")).toBeTruthy();
-    // Security has a screen of its own (security.test.tsx); the rest open on the website.
-    for (const item of SETTINGS_MENU.flatMap((group) => group.items).filter((item) => !item.screen)) {
-      await fireEvent.press(screen.getByRole("link", { name: item.label }));
-      expect(openURL).toHaveBeenLastCalledWith(`${WEB_BASE_URL}${item.webPath}`);
-    }
+    const labels = SETTINGS_MENU.flatMap((group) => group.items).map((item) => item.label);
+    expect(labels.filter((label) => !screen.queryByRole("button", { name: label }))).toEqual([]);
+    expect(screen.queryAllByRole("link")).toEqual([]);
+    expect(openURL).not.toHaveBeenCalled();
   });
 
   it("offers the website's Light / Dark / System theme choice on Settings", async () => {

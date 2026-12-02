@@ -4,13 +4,11 @@ import path from "path";
 import { listRouteFiles } from "@platform/mobile/test-support/listRouteFiles";
 import type { ScreenMap } from "@platform/mobile/test-support/types/ScreenMap";
 import { parse } from "yaml";
-import { SETTINGS_MENU } from "../src/constants/settingsMenu";
 import { TABS } from "../src/constants/tabs";
 import { APP_ROUTES } from "../test-support/renderApp";
 
 const SCREEN_MAP = parse(fs.readFileSync(path.join(__dirname, "..", "screen-map.yaml"), "utf8")) as ScreenMap;
 const ROUTES = Object.entries(SCREEN_MAP.routes);
-const SETTINGS_WEB_PATHS = SETTINGS_MENU.flatMap((group) => group.items.flatMap((item) => (item.webPath ? [item.webPath] : [])));
 
 describe("the app the tests render", () => {
   it("is every route file under app/, so no screen goes untested", () => {
@@ -37,16 +35,8 @@ describe("screen-map.yaml", () => {
     },
   );
 
-  it("links Settings only to pages the website has", () => {
-    const missing = SETTINGS_WEB_PATHS.filter((webPath) => !(webPath in SCREEN_MAP.routes));
-    expect(missing).toEqual([]);
-  });
-
-  it("sends every page that isn't built yet somewhere: a tab or a link on Settings", () => {
-    const linked = new Set<string>([...SETTINGS_WEB_PATHS, ...TABS.map((tab) => tab.webPath)]);
-    const unreachable = ROUTES.filter(
-      ([route, { not_on_mobile }]) => not_on_mobile === "Not built yet." && !route.includes(":") && route !== "/" && !linked.has(route),
-    ).map(([route]) => route);
-    expect(unreachable).toEqual([]);
+  it("leaves no page as a placeholder, since the phone has no link that sends anyone to the website for it", () => {
+    const placeholders = ROUTES.filter(([, route]) => route.not_on_mobile === "Not built yet.").map(([route]) => route);
+    expect(placeholders).toEqual([]);
   });
 });

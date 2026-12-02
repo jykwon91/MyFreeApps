@@ -10,7 +10,6 @@ import * as Sharing from "expo-sharing";
 import { Linking } from "react-native";
 import { Provider } from "react-redux";
 import type { AxiosAdapter, AxiosRequestConfig } from "axios";
-import { WEB_BASE_URL } from "../src/constants/api";
 import { leaseCountdown, leaseTerm, sortLeaseFiles } from "../src/features/leases/leaseDisplay";
 import LeaseDetailScreen from "../src/features/leases/LeaseDetailScreen";
 import LeaseValuesScreen from "../src/features/leases/LeaseValuesScreen";
@@ -437,19 +436,12 @@ describe("leases", () => {
   });
 
   describe("in More", () => {
-    it("opens the app's screen when it has one", async () => {
+    it("opens the app's screen, never the browser", async () => {
       const openURL = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
-      await renderIn(<MoreRow item={{ label: "Leases", webPath: "/leases", screen: "/leases" }} webBaseUrl={WEB_BASE_URL} />);
+      await renderIn(<MoreRow item={{ label: "Leases", screen: "/leases" }} />);
       await fireEvent.press(screen.getByRole("button", { name: "Leases" }));
       expect(mockPush).toHaveBeenCalledWith("/leases");
       expect(openURL).not.toHaveBeenCalled();
-    });
-
-    it("opens the website otherwise", async () => {
-      const openURL = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
-      await renderIn(<MoreRow item={{ label: "Vendors", webPath: "/vendors" }} webBaseUrl={WEB_BASE_URL} />);
-      await fireEvent.press(screen.getByRole("link", { name: "Vendors" }));
-      expect(openURL).toHaveBeenCalledWith(`${WEB_BASE_URL}/vendors`);
     });
   });
 
