@@ -31,7 +31,7 @@ from app.repositories.classification import classification_rule_repo
 from app.schemas.classification.rule_filing import RuleFiling
 from app.schemas.transactions.duplicate import DuplicateMergeFieldSource, DuplicateMergeOverrides
 from app.services.classification import rule_actions, rule_learning_service
-from app.services.extraction.dedup_category_carry import carry_category
+from app.services.extraction.dedup_resolution_service import _copy_user_edits
 from app.services.transactions import duplicate_service, transaction_service
 from app.services.transactions.category_tax_fields import refile_tax_fields
 from tests.document_extraction_support import add_document, process_with_reading
@@ -173,7 +173,7 @@ class TestRefileTaxFields:
         row = Transaction(
             category="cleaning_expense", transaction_scope="rental", tax_relevant=False, schedule_e_line=None,
         )
-        refile_tax_fields(row, old_category="cleaning_expense", property_classification=None, was_personal=True)
+        refile_tax_fields(row, old_category="cleaning_expense", property_classification=None, rescoped=True)
         assert (row.tax_relevant, row.schedule_e_line) == (True, LINE_7)
 
     def test_a_personal_row_stays_off(self) -> None:
@@ -454,7 +454,7 @@ class TestDedupReplace:
             category="uncategorized", transaction_type="expense", tax_relevant=not tax_relevant,
             schedule_e_line=None, transaction_scope=None,
         )
-        carry_category(old, new, property_classification=None)
+        _copy_user_edits(old, new, {})
         assert (new.category, new.tax_relevant, new.schedule_e_line) == ("cleaning_expense", tax_relevant, LINE_7)
 
     def test_a_business_row_that_takes_a_persons_category_gets_no_schedule_e_line(self) -> None:
@@ -466,7 +466,7 @@ class TestDedupReplace:
             category="uncategorized", transaction_type="expense", tax_relevant=False,
             schedule_e_line=None, transaction_scope="business",
         )
-        carry_category(old, new, property_classification=None)
+        _copy_user_edits(old, new, {})
         assert (new.category, new.tax_relevant, new.schedule_e_line) == ("cleaning_expense", True, None)
 
     def test_a_category_that_does_not_move_leaves_the_documents_tax_relevant(self) -> None:
@@ -478,7 +478,7 @@ class TestDedupReplace:
             category="maintenance", transaction_type="expense", tax_relevant=False,
             schedule_e_line=CATEGORY_TO_SCHEDULE_E["maintenance"], transaction_scope="rental",
         )
-        carry_category(old, new, property_classification=None)
+        _copy_user_edits(old, new, {})
         assert new.tax_relevant is False
 
 

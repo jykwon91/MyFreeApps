@@ -425,6 +425,7 @@
         "test_dedup_copy_user_edits.py",
         "test_category_tax_fields.py",
         "test_tax_field_carry.py",
+        "test_tax_fields_on_rescope.py",
         "test_email_extraction_retry.py",
         "test_pdf_unreadable_text_reply.py",
         "test_claude_service_legacy_mapping.py",
@@ -2383,6 +2384,7 @@
         "test_transaction_service.py",
         "test_category_tax_fields.py",
         "test_tax_field_carry.py",
+        "test_tax_fields_on_rescope.py",
         "test_tax_fields_repair_migration.py",
         "test_tax_fields_repair_postgres.py",
         "test_capital_improvement_save.py",
@@ -2697,6 +2699,7 @@
       "backend_tests": [
         "test_attribution_matcher.py",
         "test_rent_payment_rules.py",
+        "test_tax_fields_on_rescope.py",
         "test_bank_payer_name_parser.py",
         "test_plaid_rent_attribution.py",
         "test_attribution_repo.py",
@@ -2773,6 +2776,7 @@
         "test_rule_learning_service.py",
         "test_category_tax_fields.py",
         "test_tax_field_carry.py",
+        "test_tax_fields_on_rescope.py",
         "test_retroactive_property_fix_splits.py",
         "test_surrogate_json_bodies.py"
       ],

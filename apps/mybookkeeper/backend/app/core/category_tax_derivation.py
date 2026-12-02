@@ -5,6 +5,8 @@ the bank-row classifier, a document read) and frozen into the data migration
 ``taxfollowcat261201``, so the application, the repair and the extraction
 prompt's property context (``claude_service.PROPERTY_CONTEXT_ADDENDUMS``) agree.
 """
+from collections.abc import Iterable
+
 from app.core.property_classification_constants import PERSONAL_HOME_CLASSIFICATIONS
 from app.core.spending_category_enums import TRANSACTION_SCOPE_PERSONAL, TRANSACTION_SCOPE_RENTAL
 from app.core.tags import (
@@ -49,26 +51,41 @@ def schedule_e_line_for_category(category: str, transaction_scope: str | None) -
     return CATEGORY_TO_SCHEDULE_E.get(category)
 
 
-def carried_tax_relevant(
-    *,
-    source_tax_relevant: bool,
-    source_scope: str | None,
+def tax_relevant_vote(
+    tax_relevant: bool,
     category: str,
-    target_scope: str | None,
-    target_classification: PropertyClassification | None,
-) -> bool:
-    """``tax_relevant`` for a row that took another row's category (a merge, a dedup).
+    transaction_scope: str | None,
+    property_classification: PropertyClassification | None,
+) -> bool | None:
+    """What a row's own ``tax_relevant`` says when its fields go to another row.
 
-    The source's value was decided for that category, so its False carries (a
-    person's, or its reading's), but a carried True can't count what the rules
-    for the target's scope and property leave out. A source that was personal
-    had its False forced by its scope, which nobody chose for the target, so
-    the value is derived instead.
+    True: count it. False: someone chose to leave it out (a person, a reading)
+    where its category, scope and property would count it. None: a False those
+    forced (uncategorized, personal, an expense on the owner's home), which
+    nobody chose and which says nothing about where the fields land.
     """
-    derived = tax_relevant_for_category(category, target_scope, target_classification)
-    if source_scope == TRANSACTION_SCOPE_PERSONAL:
-        return derived
-    return source_tax_relevant and derived
+    if tax_relevant:
+        return True
+    return False if tax_relevant_for_category(category, transaction_scope, property_classification) else None
+
+
+def settled_tax_relevant(
+    votes: Iterable[bool | None],
+    category: str,
+    transaction_scope: str | None,
+    property_classification: PropertyClassification | None,
+) -> bool:
+    """``tax_relevant`` for a row that ends up with other rows' fields (a merge, a dedup).
+
+    ``votes`` are the ``tax_relevant_vote`` of each row whose value applies,
+    taken with that row's own fields. The row counts where its final category,
+    scope and property allow it, unless a vote chose to leave it out and none
+    chose to count it (a True is never lost to a False, as a merge always
+    worked). A True can't count what the final row's rules leave out.
+    """
+    cast = list(votes)
+    chosen_out = False in cast and True not in cast
+    return tax_relevant_for_category(category, transaction_scope, property_classification) and not chosen_out
 
 
 def carried_schedule_e_line(source_line: str | None, category: str, target_scope: str | None) -> str | None:

@@ -18,7 +18,7 @@ from app.models.transactions.transaction import Transaction
 from app.repositories import extraction_repo, tax_return_repo, transaction_repo
 from app.services.extraction.dedup_category_carry import carry_category
 from app.services.extraction.dedup_service import DedupDecision
-from app.services.transactions.category_tax_fields import property_classifications
+from app.services.transactions.category_tax_fields import property_classifications, settle_tax_relevant, tax_vote
 from app.services.transactions.filed_by_person import carry_filed_by_person
 from app.services.transactions.personal_transfer_status import carry_personal_transfer, set_status
 from app.services.transactions.placement_precedence import placement_rank
@@ -148,10 +148,13 @@ def _copy_user_edits(
     over the document's guess: its category, sub-category, Schedule E line,
     scope and spending category. Otherwise the old value only fills a gap the
     document left. ``classifications`` holds the classification of the
-    properties either row is filed under, for the tax fields of the one
-    ``new`` ends up under.
+    properties either row is filed under. ``tax_relevant`` is settled from the
+    vote of the row whose category ``new`` keeps (``settle_tax_relevant``),
+    taken before anything changes, for the scope and property ``new`` ends up
+    under.
     """
     person_filed = old.filed_by_person_at is not None
+    old_vote, new_vote = tax_vote(old, classifications), tax_vote(new, classifications)
     carry_personal_transfer(old, new)
     _carry_placement(old, new)
     carry_filed_by_person(new, old)
@@ -163,10 +166,8 @@ def _copy_user_edits(
     # category, whose tax fields depend on the scope.
     if new.transaction_scope is None and (person_filed or old.transaction_scope != TRANSACTION_SCOPE_PERSONAL):
         new.transaction_scope = old.transaction_scope
-    carry_category(
-        old, new,
-        property_classification=classifications.get(new.property_id) if new.property_id else None,
-    )
+    took_category = carry_category(old, new)
+    settle_tax_relevant(new, [old_vote if took_category else new_vote], classifications)
     if old.tags and not new.tags:
         new.tags = old.tags
     # Quantity and unit move together or not at all — chk_txn_usage_paired

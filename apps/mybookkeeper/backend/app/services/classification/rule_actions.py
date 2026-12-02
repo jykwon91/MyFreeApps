@@ -111,7 +111,7 @@ async def file_by_rule(
     if not rule_applies_to(rule, txn):
         return False
     old_tax_inputs = tax_total_inputs(txn)
-    was_personal = txn.transaction_scope == TRANSACTION_SCOPE_PERSONAL
+    old_scope = txn.transaction_scope
     old_category = txn.category
     shares = _target_shares(rule, txn)
     target = None if shares is not None else _target_property(rule, txn)
@@ -125,11 +125,12 @@ async def file_by_rule(
     if rule.activity_id is not None:
         txn.activity_id = rule.activity_id
     txn.transaction_scope = _target_scope(rule, txn)
-    if txn.transaction_scope != TRANSACTION_SCOPE_PERSONAL and (was_personal or old_category != rule.category):
+    rescoped = txn.transaction_scope != old_scope
+    if txn.transaction_scope != TRANSACTION_SCOPE_PERSONAL and (rescoped or old_category != rule.category):
         # The bank-row classifier's defaults, which the row had or would have had.
         refile_tax_fields(
             txn, old_category=old_category, property_classification=property_classification,
-            was_personal=was_personal,
+            rescoped=rescoped,
         )
     # Filed as personal, the row loses its tax fields, property and split here.
     enforce_row_invariants(txn)

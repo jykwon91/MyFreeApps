@@ -243,13 +243,14 @@ async def update_transaction(
         )
 
         category_changed = "category" in updates and txn.category != old_category
-        left_personal = old_scope == TRANSACTION_SCOPE_PERSONAL and txn.transaction_scope != TRANSACTION_SCOPE_PERSONAL
-        if category_changed or left_personal:
+        # Rental, business and personal rows each have their own tax rules, so a
+        # scope change refiles the row as much as a category change does.
+        rescoped = txn.transaction_scope != old_scope
+        if category_changed or rescoped:
             # What the editor sent for either field wins over the derived value.
             refile_tax_fields(
                 txn, old_category=old_category, property_classification=property_classification,
-                was_personal=old_scope == TRANSACTION_SCOPE_PERSONAL,
-                chosen=updates.keys(),
+                rescoped=rescoped, chosen=updates.keys(),
             )
         # After the category's tax fields are worked out, before anything
         # queries (and so flushes) the row.

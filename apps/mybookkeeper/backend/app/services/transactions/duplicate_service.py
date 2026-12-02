@@ -13,7 +13,12 @@ from app.models.transactions.transaction import Transaction
 from app.repositories import transaction_repo
 from app.repositories.tax import tax_return_repo
 from app.schemas.transactions.duplicate import DuplicateMergeFieldSource, DuplicateMergeOverrides, DuplicatePair
-from app.services.transactions.category_tax_fields import carry_tax_fields, property_classification_of
+from app.services.transactions.category_tax_fields import (
+    carry_schedule_e_line,
+    property_classifications,
+    settle_tax_relevant,
+    tax_vote,
+)
 from app.services.transactions.duplicate_absorb import absorb_duplicates
 from app.services.transactions.merge_placement import (
     assert_placement_fits_scope,
@@ -95,10 +100,11 @@ async def merge_transactions(
     otherwise fall back to auto_pick_defaults heuristics. Tags are always unioned
     from both transactions regardless of overrides. transaction_type follows the
     merged category; tax_year follows the date only when it changed and wasn't
-    chosen by hand. A category taken from the other copy brings that copy's
-    tax_relevant and schedule_e_line with it, as far as the survivor's scope
-    and final property allow (``carry_tax_fields``), and a line chosen by hand
-    on the survivor stays. The property field moves the picked row's whole
+    chosen by hand. tax_relevant is settled from the copies' votes
+    (``settle_tax_relevant``): a category taken from the other copy brings that
+    copy's vote and its schedule_e_line (a line chosen by hand on the survivor
+    stays), a kept one keeps both copies' votes, and a True counts only as far
+    as the survivor's final scope and property allow. The property field moves the picked row's whole
     placement, a property or its split shares (see ``merge_placement``). The
     non-surviving transaction is folded into the survivor by
     ``absorb_duplicates``.
@@ -147,7 +153,14 @@ async def merge_transactions(
             # the rows still have the placements they came with.
             picked_by_hand = placement_picked_by_hand(txn_a, txn_b, field_overrides.property_id)
 
-        # First, so a conflicting tenant, vendor or activity refuses before anything changes.
+        # Read while both rows are as they came: the survivor ends up under one of
+        # their properties (or neither), and each copy's tax vote is for its own fields.
+        classifications = await property_classifications(
+            db, ctx.organization_id, (survivor.property_id, loser.property_id),
+        )
+        survivor_vote, loser_vote = tax_vote(survivor, classifications), tax_vote(loser, classifications)
+
+        # First change, so a conflicting tenant, vendor or activity refuses before anything else.
         await absorb_duplicates(db, survivor, [loser])
 
         for field in MERGEABLE_FIELDS:
@@ -184,15 +197,13 @@ async def merge_transactions(
         picked_row = txn_a if placement_source == "a" else txn_b
         await take_placement(db, survivor, picked_row)
         carry_filing(survivor, loser, picked_by_hand=picked_by_hand)
-        if survivor.category != old_category:
-            # The category came from the other copy, with the tax fields it holds for
-            # it, as far as the property the survivor ended up under allows.
-            carry_tax_fields(
-                survivor, loser, old_category=old_category,
-                property_classification=await property_classification_of(
-                    db, ctx.organization_id, survivor.property_id,
-                ),
-            )
+        # A category from the other copy comes with that copy's choice and line;
+        # a kept one with both copies' choices, as absorbing them settled it.
+        # Either way only as far as the survivor's final scope and property allow.
+        category_taken = survivor.category != old_category
+        settle_tax_relevant(survivor, [loser_vote] if category_taken else [survivor_vote, loser_vote], classifications)
+        if category_taken:
+            carry_schedule_e_line(survivor, loser, old_category=old_category)
         # The shares just taken follow the survivor's amount, scope and type.
         enforce_row_invariants(survivor)
 

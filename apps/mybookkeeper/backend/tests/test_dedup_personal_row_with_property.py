@@ -77,8 +77,8 @@ async def _resolve(db: AsyncSession, org: Organization, user: User, decision: De
     new = Transaction(
         id=uuid.uuid4(), organization_id=org.id, user_id=user.id, vendor="Home Depot",
         transaction_date=date(2025, 6, 15), tax_year=2025, amount=Decimal("80.00"),
-        transaction_type="expense", category="uncategorized", status="approved",
-        property_id=prop.id, tax_relevant=True,
+        transaction_type="expense", category="maintenance", status="approved",
+        property_id=prop.id, tax_relevant=True, schedule_e_line="line_7_cleaning_maintenance",
     )
     saved = await resolve_and_link(db, decision, new, uuid.uuid4())
     assert saved is not None

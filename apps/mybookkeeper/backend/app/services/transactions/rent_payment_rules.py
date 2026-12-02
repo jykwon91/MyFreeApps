@@ -24,7 +24,9 @@ def file_as_rent(txn: Transaction) -> None:
     old_category = txn.category
     txn.category = RENT_CATEGORY
     txn.tags = [RENT_CATEGORY if tag == old_category else tag for tag in (txn.tags or [])]
+    # A business row has no Schedule E line either, so it takes rent's own as a personal one does.
+    rescoped = txn.transaction_scope != TRANSACTION_SCOPE_RENTAL
     txn.transaction_scope = TRANSACTION_SCOPE_RENTAL
     txn.spending_category_id = None
     # Rent is income, which no property's classification turns off.
-    refile_tax_fields(txn, old_category=old_category, property_classification=None, was_personal=was_personal)
+    refile_tax_fields(txn, old_category=old_category, property_classification=None, rescoped=rescoped)
