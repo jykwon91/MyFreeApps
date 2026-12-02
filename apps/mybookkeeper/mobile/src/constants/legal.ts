@@ -15,8 +15,5 @@ export const LEGAL_SECTION_PARAM = "section";
 /** The route parameter that changes with each link, so a second link to the same section scrolls again. */
 export const LEGAL_REQUEST_PARAM = "request";
 
-/** The title of the More tab, which names the back button of a screen opened from it. */
-export const LEGAL_BACK_TITLE_DEFAULT = "More";
-
 /** The route name of the tabs, which sit under a screen opened from a tab. */
 export const TABS_ROUTE_NAME = "(tabs)";

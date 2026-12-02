@@ -10,7 +10,6 @@ import TermsRoute from "../app/(app)/terms";
 const mockPush = jest.fn();
 let mockParams: Record<string, string> = {};
 let mockScreenOptions: Record<string, unknown> = {};
-let mockUnderneath: string | undefined = "(tabs)";
 jest.mock("expo-router", () => ({
   router: { push: (href: unknown) => mockPush(href) },
   Stack: {
@@ -20,10 +19,9 @@ jest.mock("expo-router", () => ({
     },
   },
   useLocalSearchParams: () => mockParams,
-  useNavigation: () => ({
-    getState: () => ({ index: 1, routes: [{ name: mockUnderneath }, { name: "terms" }] }),
-  }),
 }));
+
+jest.mock("../src/features/legal/useLegalBackTitle", () => ({ useLegalBackTitle: () => undefined }));
 
 // The document's padding, which the scroll leaves above the section heading.
 const LAYOUT_PADDING = spacing.lg;
@@ -36,7 +34,6 @@ beforeEach(() => {
   jest.clearAllMocks();
   mockParams = {};
   mockScreenOptions = {};
-  mockUnderneath = "(tabs)";
   global.fetch = jest.fn().mockResolvedValue({ ok: true, status: 200, json: async () => ({ configured: false }) }) as unknown as typeof fetch;
 });
 
@@ -65,17 +62,6 @@ describe("the legal and support screens", () => {
     await fireEvent(screen.getByRole("header", { name: "Text messages" }).parent!, "layout", { nativeEvent: { layout: { x: 0, y: 900, width: 300, height: 200 } } });
     expect(scrollTo).toHaveBeenCalledWith({ y: 900 - LAYOUT_PADDING, animated: false });
     scrollTo.mockRestore();
-  });
-
-  it("names More on the back button when the tabs are underneath", async () => {
-    await render(wrapped(<TermsRoute />));
-    expect(mockScreenOptions).toMatchObject({ title: TERMS_OF_SERVICE.title, headerBackTitle: "More" });
-  });
-
-  it("leaves the back title to the screen underneath, like the AI-permission panel or the other document", async () => {
-    mockUnderneath = "ai-permission";
-    await render(wrapped(<PrivacyRoute />));
-    expect(mockScreenOptions.headerBackTitle).toBeUndefined();
   });
 
   it("never offers the website's text sign-up page as a link", async () => {

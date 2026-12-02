@@ -9,7 +9,7 @@ export default function ProgressBar({ completed, total, accessibilityLabel, valu
   // Primary is the theme's own colour; the others are painted as a Chip of that tone paints them.
   const toned = useToneColor(tone === "primary" ? "neutral" : tone);
   const hasRange = total > 0;
-  const now = hasRange ? Math.min(Math.max(completed, 0), total) : 0;
+  const now = hasRange && completed > 0 ? Math.min(completed, total) : 0;
   const share = hasRange ? now / total : 0;
   return (
     <View
