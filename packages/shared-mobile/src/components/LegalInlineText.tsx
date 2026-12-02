@@ -28,7 +28,7 @@ export default function LegalInlineText({ inline, onOpenDocument }: LegalInlineT
     );
   }
   return (
-    <Text accessibilityRole="link" onPress={() => onOpenDocument(link.document, link.anchor)} style={linkStyle}>
+    <Text accessibilityRole="link" onPress={() => onOpenDocument(link.documentId, link.anchor)} style={linkStyle}>
       {text}
     </Text>
   );

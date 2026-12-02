@@ -20,7 +20,7 @@ export default function LegalInlineView({ inline }: Props) {
       </a>
     );
   }
-  const to = link.kind === "document" ? legalDocumentPath(link.document, link.anchor) : link.path;
+  const to = link.kind === "document" ? legalDocumentPath(link.documentId, link.anchor) : link.path;
   return (
     <Link to={to} className={LINK_CLASS}>
       {text}

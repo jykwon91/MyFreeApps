@@ -15,8 +15,8 @@ export function externalLink(text: string, url: string): LegalLink {
   return { link: { kind: "external", url }, text };
 }
 
-export function documentLink(text: string, document: LegalDocumentId, anchor?: string): LegalLink {
-  return { link: { kind: "document", document, anchor }, text };
+export function documentLink(text: string, documentId: LegalDocumentId, anchor?: string): LegalLink {
+  return { link: { kind: "document", documentId, anchor }, text };
 }
 
 export function pageLink(text: string, path: string): LegalLink {

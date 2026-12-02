@@ -25,7 +25,7 @@ describe.each(Object.entries(DOCUMENTS))("the %s document", (_id, document) => {
   it("only links to sections that exist, and to outside sites over https", () => {
     for (const link of linkTargets(document)) {
       if (link.kind === "document" && link.anchor) {
-        expect(DOCUMENTS[link.document].sections.map((section) => section.id)).toContain(link.anchor);
+        expect(DOCUMENTS[link.documentId].sections.map((section) => section.id)).toContain(link.anchor);
       }
       if (link.kind === "external") expect(link.url).toMatch(/^https:\/\//);
     }

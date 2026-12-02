@@ -6,7 +6,7 @@ import { youtubeWatchUrl } from "../utils/support/youtubeWatchUrl";
 describe("legal inline runs", () => {
   it("builds each kind of link with its target", () => {
     expect(externalLink("a", "https://x.test")).toEqual({ text: "a", link: { kind: "external", url: "https://x.test" } });
-    expect(documentLink("b", "terms", "sms")).toEqual({ text: "b", link: { kind: "document", document: "terms", anchor: "sms" } });
+    expect(documentLink("b", "terms", "sms")).toEqual({ text: "b", link: { kind: "document", documentId: "terms", anchor: "sms" } });
     expect(pageLink("c", "/sms-signup")).toEqual({ text: "c", link: { kind: "page", path: "/sms-signup" } });
   });
 
