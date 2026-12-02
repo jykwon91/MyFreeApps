@@ -262,13 +262,15 @@ class TestPersonFilingBeatsTheDocumentsGuess:
 
         assert (new.category, new.schedule_e_line) == ("supplies", "line_19_other")
 
-    def test_tax_relevance_follows_the_category_the_person_filed(self) -> None:
-        old = _txn(filed_by_person_at=FILED_AT, category="security_deposit", transaction_type="income", tax_relevant=False)
-        new = _txn(category="maintenance", schedule_e_line="line_14_repairs", tax_relevant=True)
+    def test_the_documents_tax_relevance_is_kept_when_the_person_filed_another_category(self) -> None:
+        # The old row's flag may be stale: a bank row filed uncategorized says False, and
+        # an edit that sets its category does not re-derive it.
+        old = _txn(filed_by_person_at=FILED_AT, category="contract_work", tax_relevant=False)
+        new = _txn(category="maintenance", schedule_e_line="line_7_cleaning_maintenance", tax_relevant=True)
 
         _copy_user_edits(old, new)
 
-        assert (new.category, new.schedule_e_line, new.tax_relevant) == ("security_deposit", None, False)
+        assert (new.category, new.schedule_e_line, new.tax_relevant) == ("contract_work", "line_14_repairs", True)
 
     def test_tax_relevance_stays_with_a_category_that_does_not_move(self) -> None:
         old = _txn(filed_by_person_at=FILED_AT, category="maintenance", tax_relevant=False)
@@ -315,13 +317,13 @@ class TestAnUncategorizedDocumentTakesTheOldCategory:
 
         assert (new.category, new.transaction_type) == ("rental_revenue", "income")
 
-    def test_tax_relevance_comes_with_the_category(self) -> None:
+    def test_the_documents_tax_relevance_is_kept(self) -> None:
         old = _txn(category="maintenance", tax_relevant=True)
         new = _txn(category="uncategorized", tax_relevant=False)
 
         _copy_user_edits(old, new)
 
-        assert (new.category, new.tax_relevant) == ("maintenance", True)
+        assert (new.category, new.tax_relevant) == ("maintenance", False)
 
     def test_the_documents_own_line_is_kept(self) -> None:
         old = _txn(category="utilities", sub_category="water", schedule_e_line="line_17_utilities")

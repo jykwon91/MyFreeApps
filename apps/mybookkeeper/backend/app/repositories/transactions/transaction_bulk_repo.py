@@ -23,10 +23,14 @@ def _live_org_transactions_for_update_stmt(
 ) -> Select[tuple[Transaction]]:
     """The org's live transactions matching the criteria, locked in id order and reloaded.
 
-    Every transaction-locking path uses this order, so overlapping callers queue instead of deadlocking.
+    Each call takes its rows in id order, so callers that lock a set in one call queue instead of
+    deadlocking; locks taken in separate calls are not ordered against each other.
     ``populate_existing`` refreshes rows already in the session, so checks made on them after
     the lock see the committed values, not what the session read earlier. Pending edits are
     flushed first by autoflush, so callers must not hold edits the database can't take yet.
+    It also resets relationships this statement doesn't load, so a row that will be serialized
+    for a response and is already in the session must be locked again with ``response_loaders()``
+    (``lock_live_transaction`` does), or reading them after the session closes will fail.
     """
     return (
         select(Transaction)

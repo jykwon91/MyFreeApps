@@ -94,10 +94,12 @@ async def mark(
                     sender, payer_name=card.transaction.payer_name, payer_handle=card.transaction.payer_handle,
                 )
             ]
-            # One lock for all of them, taken in id order.
-            for locked in await transaction_repo.lock_live_transactions(db, other_ids, organization_id):
-                await _mark_one(db, locked, organization_id)
-                also_cleared += 1
+            # The marked row is locked first, above; these others follow in one id-ordered
+            # batch. The two groups are not ordered against each other.
+            if other_ids:
+                for locked in await transaction_repo.lock_live_transactions(db, other_ids, organization_id):
+                    await _mark_one(db, locked, organization_id)
+                    also_cleared += 1
         return PersonalTransferMarkResult(
             transaction_id=txn.id, remembered_sender=remembered, also_cleared=also_cleared,
         )

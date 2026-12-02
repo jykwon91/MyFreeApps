@@ -31,13 +31,17 @@ def carry_category(old: Transaction, new: Transaction) -> None:
     """Take ``old``'s category, sub-category and Schedule E line where they beat the document's.
 
     A category a person chose (see ``person_chose_category``) replaces the
-    document's guess, and everything the guess implied goes with it: the
-    sub-category, the Schedule E line and whether the row is tax relevant are
-    the person's (their line, or the new category's default when they set none),
-    never the document's, which no one chose. Otherwise ``old`` only fills what
-    the document left empty: an uncategorized row (which brings its tax
-    relevance), or a missing sub-category or line. A sub-category or line only
-    means something within its own category, so neither crosses categories.
+    document's guess, and the sub-category and Schedule E line the guess implied
+    go with it: they are the person's (their line, or the new category's default
+    when they set none), never the document's, which no one chose. Otherwise
+    ``old`` only fills what the document left empty: an uncategorized row, or a
+    missing sub-category or line. A document is read with its line derived from
+    its category, so an uncategorized one has none, and a line or sub-category it
+    does carry is kept. Neither crosses categories.
+
+    ``tax_relevant`` is not carried: it stays the document's, because an edit
+    that changes a category does not re-derive it, so the old row's value can be
+    stale for the category it holds.
     """
     person_chose = person_chose_category(old, new)
     if old.category not in (UNCATEGORIZED_CATEGORY, TRANSFER_CATEGORY, new.category) and (
@@ -45,7 +49,6 @@ def carry_category(old: Transaction, new: Transaction) -> None:
     ):
         new.category = old.category
         new.transaction_type = transaction_type_for_category(old.category)
-        new.tax_relevant = old.tax_relevant
         if person_chose:
             new.schedule_e_line = old.schedule_e_line or CATEGORY_TO_SCHEDULE_E.get(old.category)
             new.sub_category = None

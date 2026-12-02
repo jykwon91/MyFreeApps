@@ -12,7 +12,7 @@ from app.mappers.duplicate_pair_mapper import to_duplicate_pair
 from app.models.transactions.transaction import Transaction
 from app.repositories import transaction_repo
 from app.repositories.tax import tax_return_repo
-from app.schemas.transactions.duplicate import DuplicateMergeOverrides, DuplicatePair
+from app.schemas.transactions.duplicate import DuplicateMergeFieldSource, DuplicateMergeOverrides, DuplicatePair
 from app.services.transactions.duplicate_absorb import absorb_duplicates
 from app.services.transactions.merge_placement import (
     assert_placement_fits_scope,
@@ -133,15 +133,15 @@ async def merge_transactions(
         # A property picked by hand for a personal survivor is refused, not
         # dropped, and before anything changes.
         picked_by_hand = False
-        if "property_id" in overrides_dict:
-            picked = txn_a if overrides_dict["property_id"] == "a" else txn_b
+        if field_overrides.property_id is not None:
+            picked = txn_a if field_overrides.property_id == DuplicateMergeFieldSource.a else txn_b
             assert_placement_fits_scope(survivor, picked)
             # The dialog sends the side it previewed, so a pick is "by hand" only when it
             # names a row filed differently from the one the placements make the default
             # now: not when the rows changed since the dialog loaded and its pick has
             # become the default, and not when both are filed alike. Decided here, while
             # the rows still have the placements they came with.
-            picked_by_hand = placement_picked_by_hand(txn_a, txn_b, overrides_dict["property_id"])
+            picked_by_hand = placement_picked_by_hand(txn_a, txn_b, field_overrides.property_id)
 
         # First, so a conflicting tenant, vendor or activity refuses before anything changes.
         await absorb_duplicates(db, survivor, [loser])

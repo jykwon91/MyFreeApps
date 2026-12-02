@@ -30,9 +30,9 @@ def preferred_placement(txn_a: Transaction, txn_b: Transaction) -> DuplicateMerg
 
 
 def placement_picked_by_hand(
-    txn_a: Transaction, txn_b: Transaction, picked: str,
+    txn_a: Transaction, txn_b: Transaction, picked: DuplicateMergeFieldSource,
 ) -> bool:
-    """True when ``picked`` (the side, "a" or "b") names a row filed differently from the one the default keeps.
+    """True when ``picked`` names a row filed differently from the one the default keeps.
 
     Naming the default row, or the other row when both are filed alike, changes
     nothing, so it is not the person's choice.
