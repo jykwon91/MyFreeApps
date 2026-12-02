@@ -3,8 +3,8 @@ import { Chip, MIN_TOUCH_TARGET, useTheme } from "@platform/mobile";
 import { Pressable, Text, View } from "react-native";
 import { IN_APP_LINK_GLYPH } from "../../constants/gameBoard";
 import { lineupExtraTitle, sideLabel, utilityLabel } from "@mygamingassistant/api-client/utils/lineupLabels";
-import { SIDE_TONE } from "../../constants/mapBoardLayout";
 import { lineupHeading } from "../../utils/lineupLabels";
+import { sideTone } from "../../utils/sideTone";
 import LineupThumb from "./LineupThumb";
 
 interface LineupRowProps {
@@ -43,7 +43,7 @@ export default function LineupRow({ lineup, game, onPress }: LineupRowProps) {
       <View style={{ flex: 1, gap: spacing.xs }}>
         <Text style={{ fontSize: fontSize.md, fontWeight: "600", color: colors.foreground }}>{heading}</Text>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.xs }}>
-          <Chip label={side} tone={lineup.side && lineup.side !== "any" ? SIDE_TONE[lineup.side] : "neutral"} />
+          <Chip label={side} tone={sideTone(lineup.side)} />
           <Chip label={utility} />
         </View>
         {technique ? <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>{technique}</Text> : null}

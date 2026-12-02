@@ -1,6 +1,6 @@
 export type LineupPaneKey = "stand" | "aim" | "throw" | "landing";
 
-/** What a pane shows when it has neither a picture nor a clip: a short line, and an optional smaller one under it. */
+/** What a pane says when it has no picture or clip to show: a short line, and an optional bolder one under it. */
 export interface LineupPaneNote {
   title: string;
   caption: string | null;
@@ -14,6 +14,6 @@ export interface LineupPaneSpec {
   imageUrl: string | null;
   clipUrl: string | null;
   isZoomed: boolean;
-  /** Set only when there is nothing to show. */
+  /** Shown when neither the clip nor the still can be. */
   note: LineupPaneNote | null;
 }

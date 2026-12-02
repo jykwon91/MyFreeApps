@@ -8,8 +8,13 @@ export const AIM_ZOOM_SCALE = 2;
 export const PANE_LABEL_BACKGROUND = "rgba(0, 0, 0, 0.6)";
 export const PANE_LABEL_COLOR = "#ffffff";
 
-/** How many stand-ins the loading screen draws for the chips under the heading. */
+/** What the loading screen draws: chips under the heading, and the four panes. */
 export const LINEUP_SKELETON_CHIPS = 3;
+export const LINEUP_SKELETON_CHIP_WIDTH = 72;
+export const LINEUP_SKELETON_PANES = 4;
+
+/** A pane counts as on screen, and so plays its clip, once this share of it shows. */
+export const PANE_VISIBLE_PERCENT = 25;
 
 export const LINEUP_DETAIL_MESSAGES = {
   fallbackTitle: "Lineup",
@@ -24,4 +29,8 @@ export const LINEUP_DETAIL_MESSAGES = {
   landsIn: "Lands in",
   unknownZone: "—",
   clipSuffix: "looping clip",
+  standLabel: "STAND",
+  aimLabel: "AIM",
+  throwLabel: "THROW",
+  landingLabel: "LANDING",
 } as const;

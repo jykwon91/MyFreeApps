@@ -100,6 +100,7 @@ describe("a lineup with clips", () => {
     await act(async () => emitClipStatus(THROW_CLIP, "error"));
     expect(within(screen.getByTestId("lineup-pane-throw")).queryByTestId(`clip:${THROW_CLIP}`)).toBeNull();
     expect(within(screen.getByTestId("lineup-pane-stand")).getByTestId(`clip:${STAND_CLIP}`)).toBeTruthy();
+    expect(screen.getByLabelText("Pop it just before the push, throw")).toBeTruthy();
   });
 });
 
@@ -119,6 +120,8 @@ describe("a placed utility's lineup, which has no throw clip", () => {
     expect(within(landing).getByText("Lands in")).toBeTruthy();
     expect(within(landing).getByText("A Site")).toBeTruthy();
     expect(screen.getByText("Atk")).toBeTruthy();
+    expect(screen.getByLabelText("landing: Lands in A Site")).toBeTruthy();
+    expect(screen.getByLabelText("throw: Placed, no throw Mounted in place")).toBeTruthy();
     expect(screen.queryByText("Notes")).toBeNull();
   });
 });
