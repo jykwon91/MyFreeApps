@@ -35,6 +35,7 @@ vi.mock("@mygamingassistant/api-client/store/lineupPackagesApi", () => ({
 vi.mock("@platform/ui", () => ({ showError: vi.fn(), showSuccess: vi.fn() }));
 
 import PackageRow from "@/components/game/PackageRow";
+import { PIN_ALL_TITLE } from "@/constants/pinAll";
 
 function storedPins(key: string): string[] {
   const raw = localStorage.getItem(key);
@@ -59,10 +60,36 @@ describe("PackageRow Pin all", () => {
     expect(mockPinAll).toHaveBeenCalledWith("p1");
   });
 
+  it("pins a both-sides package under the map page's Both key", async () => {
+    mockMapsQuery.mockReturnValue({ data: [MIRAGE] });
+    render(<PackageRow game={GAME} pkg={{ ...PKG, side: "any" }} />);
+
+    fireEvent.click(screen.getByRole("button", { name: /Pin all/ }));
+
+    await waitFor(() => expect(storedPins("mga.pins.cs2.mirage.any")).toEqual(["l1", "l2"]));
+  });
+
+  it("says why it can't pin when the package's map isn't found", () => {
+    mockMapsQuery.mockReturnValue({ data: [ANCIENT] });
+    render(<PackageRow game={GAME} pkg={PKG} />);
+
+    expect(screen.getByRole("button", { name: /Pin all/ })).toBeDisabled();
+    expect(screen.getByText(PIN_ALL_TITLE.failed)).toBeInTheDocument();
+  });
+
+  it("says why it can't pin when the maps don't load", () => {
+    mockMapsQuery.mockReturnValue({ data: undefined, isError: true });
+    render(<PackageRow game={GAME} pkg={PKG} />);
+
+    expect(screen.getByRole("button", { name: /Pin all/ })).toHaveAttribute("title", PIN_ALL_TITLE.failed);
+  });
+
   it("waits for the package's map before it can pin", () => {
     mockMapsQuery.mockReturnValue({ data: undefined });
     render(<PackageRow game={GAME} pkg={PKG} />);
 
-    expect(screen.getByRole("button", { name: /Pin all/ })).toBeDisabled();
+    const button = screen.getByRole("button", { name: /Pin all/ });
+    expect(button).toBeDisabled();
+    expect(button).toHaveAttribute("title", PIN_ALL_TITLE.loading);
   });
 });

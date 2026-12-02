@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { skipToken } from "@reduxjs/toolkit/query";
 import { Package, Pin, Pencil, Trash2 } from "lucide-react";
 import { showError, showSuccess } from "@platform/ui";
 import {
@@ -7,7 +6,8 @@ import {
   useDeleteLineupPackageMutation,
   usePinAllLineupPackageMutation,
 } from "@mygamingassistant/api-client/store/lineupPackagesApi";
-import { useGetMapsQuery } from "@mygamingassistant/api-client/store/gamesApi";
+import { usePackageMap } from "@mygamingassistant/api-client/hooks/usePackageMap";
+import { PIN_ALL_TITLE } from "@/constants/pinAll";
 import { usePins } from "@/hooks/usePins";
 import { packageSideLabel } from "@mygamingassistant/api-client/utils/lineupLabels";
 import type { Game, LineupPackage } from "@mygamingassistant/api-client/types/game";
@@ -25,8 +25,7 @@ export default function PackageRow({ pkg, game }: PackageRowProps) {
   const [pinAll, { isLoading: isPinning }] = usePinAllLineupPackageMutation();
 
   // Pins are kept per game, map and side, so they go where the package's own map page reads them.
-  const { data: maps } = useGetMapsQuery(game?.slug ?? skipToken);
-  const map = maps?.find((each) => each.id === pkg.map_id);
+  const { map, failed: mapFailed } = usePackageMap(pkg, game);
   const pins = usePins(game?.slug ?? "", map?.slug ?? "", pkg.side);
 
   async function handlePinAll() {
@@ -111,6 +110,7 @@ export default function PackageRow({ pkg, game }: PackageRowProps) {
             <span>
               {pkg.lineup_ids.length} lineup{pkg.lineup_ids.length !== 1 ? "s" : ""}
             </span>
+            {mapFailed && <span className="text-destructive">{PIN_ALL_TITLE.failed}</span>}
           </div>
         </div>
       </div>
@@ -119,7 +119,7 @@ export default function PackageRow({ pkg, game }: PackageRowProps) {
         <button
           onClick={handlePinAll}
           disabled={isPinning || !map || pkg.lineup_ids.length === 0}
-          title="Pin all lineups in this package"
+          title={map ? PIN_ALL_TITLE.ready : mapFailed ? PIN_ALL_TITLE.failed : PIN_ALL_TITLE.loading}
           className="inline-flex items-center gap-1.5 rounded-md border px-3 h-8 text-xs font-medium disabled:opacity-50 hover:bg-muted/40"
         >
           <Pin className="w-3.5 h-3.5" aria-hidden />
