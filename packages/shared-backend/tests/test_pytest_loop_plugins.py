@@ -6,21 +6,23 @@ Whichever registers last wraps the other, and plugin registration follows the or
 filesystem lists site-packages in. On some CI runners anyio won: the fixtures of the marked tests ran on
 anyio's loop, the tests on pytest-asyncio's, and every asyncpg connection a fixture opened failed with
 "attached to a different loop". SQLite-backed tests never noticed, since aiosqlite binds no loop.
+
+The package config turns the anyio plugin off and ``--strict-markers`` makes a ``@pytest.mark.anyio`` mark a
+collection error. These tests run a small suite in a subprocess, with ``-p asyncio`` registering
+pytest-asyncio first: the order that exposed the flake.
 """
 from __future__ import annotations
 
-import ast
 import subprocess
 import sys
 import textwrap
 from pathlib import Path
 from typing import Final
 
-TESTS_DIR: Final = Path(__file__).resolve().parent
-PACKAGE_CONFIG: Final = TESTS_DIR.parent / "pyproject.toml"
+PACKAGE_CONFIG: Final = Path(__file__).resolve().parent.parent / "pyproject.toml"
 
-# The marked-test pattern the flake hit: an async fixture that holds a loop-bound resource, a test using it.
-MARKED_TEST_WITH_ASYNC_FIXTURE: Final = textwrap.dedent(
+# The pattern the flake hit: an async fixture that holds a loop-bound resource, and a test that uses it.
+_SUITE: Final = textwrap.dedent(
     '''
     import asyncio
 
@@ -33,44 +35,43 @@ MARKED_TEST_WITH_ASYNC_FIXTURE: Final = textwrap.dedent(
         yield asyncio.get_running_loop()
 
 
-    @pytest.mark.anyio
+    {mark}
     async def test_the_fixture_ran_on_the_tests_loop(loop_of_fixture):
         assert asyncio.get_running_loop() is loop_of_fixture
     '''
 )
+UNMARKED_SUITE: Final = _SUITE.format(mark="")
+ANYIO_MARKED_SUITE: Final = _SUITE.format(mark="@pytest.mark.anyio")
 
 
-def _uses_anyio_marker(tree: ast.AST) -> bool:
-    return any(
-        isinstance(node, ast.Attribute)
-        and node.attr == "anyio"
-        and isinstance(node.value, ast.Attribute)
-        and node.value.attr == "mark"
-        for node in ast.walk(tree)
-    )
-
-
-def test_a_fixture_and_its_test_share_a_loop_whichever_plugin_registers_first(tmp_path: Path) -> None:
-    """``-p asyncio`` registers pytest-asyncio before the entry-point plugins, the order that exposed the flake."""
-    (tmp_path / "test_marked.py").write_text(MARKED_TEST_WITH_ASYNC_FIXTURE)
-
-    result = subprocess.run(
+def _run_pytest(tmp_path: Path, suite: str, *config_args: str) -> subprocess.CompletedProcess[str]:
+    (tmp_path / "test_suite.py").write_text(suite)
+    return subprocess.run(
         [
             sys.executable, "-m", "pytest", "-c", str(PACKAGE_CONFIG), "--rootdir", str(tmp_path),
-            "-p", "no:cacheprovider", "-p", "asyncio", str(tmp_path / "test_marked.py"),
+            "-p", "no:cacheprovider", "-p", "asyncio", *config_args, str(tmp_path / "test_suite.py"),
         ],
         capture_output=True, text=True, cwd=tmp_path, check=False,
     )
 
+
+def test_a_fixture_and_its_test_share_a_loop_when_pytest_asyncio_registers_first(tmp_path: Path) -> None:
+    result = _run_pytest(tmp_path, UNMARKED_SUITE)
+
     assert result.returncode == 0, result.stdout + result.stderr
+    assert "1 passed" in result.stdout, result.stdout + result.stderr
 
 
-def test_no_test_is_marked_for_the_anyio_plugin() -> None:
-    """pytest-asyncio runs the async tests; a ``@pytest.mark.anyio`` mark would mean nothing and invite the flake back."""
-    marked = sorted(
-        path.name
-        for path in TESTS_DIR.glob("test_*.py")
-        if path.name != Path(__file__).name and _uses_anyio_marker(ast.parse(path.read_text(encoding="utf-8")))
-    )
+def test_the_same_suite_splits_its_loops_when_the_anyio_plugin_is_on(tmp_path: Path) -> None:
+    """The control: with the package's addopts removed, the marked suite fails. If this passes, the run above proves nothing."""
+    result = _run_pytest(tmp_path, ANYIO_MARKED_SUITE, "-o", "addopts=")
 
-    assert marked == []
+    assert result.returncode != 0, result.stdout + result.stderr
+    assert "1 failed" in result.stdout, result.stdout + result.stderr
+
+
+def test_an_anyio_mark_is_a_collection_error(tmp_path: Path) -> None:
+    result = _run_pytest(tmp_path, ANYIO_MARKED_SUITE)
+
+    assert result.returncode != 0, result.stdout + result.stderr
+    assert "'anyio' not found in `markers` configuration option" in result.stdout + result.stderr
