@@ -137,7 +137,7 @@ export function usePracticeSession(config: PracticeSessionConfig): PracticeSessi
   const limitBlock: SessionBlock | null = limitResetsAt !== null && !limitLifted ? "daily_limit" : null;
   const tutorBack =
     unavailableSince !== null && usageAnsweredSince(usage, unavailableSince) && usage.data?.tutor_available === true;
-  // Cleared during render too, once the tutor is back.
+  // Also cleared during render, not in an effect, once the tutor is back.
   if (tutorBack) setUnavailableSince(null);
   const unavailableBlock: SessionBlock | null = unavailableSince !== null && !tutorBack ? "unavailable" : null;
   const block = turnBlock ?? unavailableBlock ?? limitBlock ?? usageBlock(usage.data);

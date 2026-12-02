@@ -81,6 +81,8 @@ describe("useDiscoveryDefaultsPrefill", () => {
     rerender();
 
     expect(onPrefill).toHaveBeenCalledTimes(2);
+    // Delivery is keyed on the patch object, so each prefill must build a new one.
+    expect(onPrefill.mock.calls[1][0]).not.toBe(onPrefill.mock.calls[0][0]);
   });
 
   it("never re-applies the prefill when a hidden screen is shown again", () => {
