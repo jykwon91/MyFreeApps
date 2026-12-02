@@ -1491,7 +1491,7 @@ class TestSharedHooksAreHookLinted:
         config = (package / "eslint.config.mjs").read_text(encoding="utf-8")
         manifest = json.loads((package / "package.json").read_text(encoding="utf-8"))
         assert "eslint-plugin-react-hooks" in manifest.get("devDependencies", {}), (
-            f"{package.name}/package.json needs eslint-plugin-react-hooks in devDependencies."
+            f"{package.relative_to(_REPO_ROOT)}/package.json needs eslint-plugin-react-hooks in devDependencies."
         )
         assert "...reactHooks.configs.recommended.rules" in config, (
             f"{package.relative_to(_REPO_ROOT)}/eslint.config.mjs must spread "

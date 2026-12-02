@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useMemo, useState } from "react";
+import { useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useGetProfileQuery } from "../store/profileApi";
 import { useListSkillsQuery } from "../store/skillsApi";
 import { useListWorkHistoryQuery } from "../store/workHistoryApi";
@@ -34,10 +34,15 @@ export function useDiscoveryDefaultsPrefill(
     setPatch(discoveryPrefill(profile, roles));
   }
 
-  // An effect event, so a new onPrefill identity each render never fills the form again: each patch is handed over once.
+  // Each patch is handed over once: an effect event, so a new onPrefill identity never fills the form again, and a
+  // ref, so effects run again (Fast Refresh, a hidden screen shown again) never re-apply it over what was typed.
+  // A layout effect, so the form is filled before the screen shows didPrefill's note.
   const deliver = useEffectEvent(onPrefill);
-  useEffect(() => {
-    if (patch) deliver(patch);
+  const delivered = useRef<Partial<JSearchFormValues> | null>(null);
+  useLayoutEffect(() => {
+    if (!patch || delivered.current === patch) return;
+    delivered.current = patch;
+    deliver(patch);
   }, [patch]);
 
   return {
