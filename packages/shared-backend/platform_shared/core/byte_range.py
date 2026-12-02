@@ -19,36 +19,18 @@ which):
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
 
 from platform_shared.core.byte_range_constants import (
     BYTE_RANGE_MAX_CHUNK_BYTES,
     BYTE_RANGE_MAX_DIGITS,
 )
 from platform_shared.core.byte_range_error import ByteRangeError
+from platform_shared.core.byte_range_value import ByteRange
 
 _RANGE_SPEC = re.compile(
     rf"bytes=([0-9]{{0,{BYTE_RANGE_MAX_DIGITS}}})-([0-9]{{0,{BYTE_RANGE_MAX_DIGITS}}})",
     re.ASCII | re.IGNORECASE,
 )
-
-
-@dataclass(frozen=True, slots=True)
-class ByteRange:
-    """An inclusive byte span of an object of ``size`` bytes."""
-
-    start: int
-    end: int
-    size: int
-
-    @property
-    def length(self) -> int:
-        return self.end - self.start + 1
-
-    @property
-    def content_range(self) -> str:
-        """The ``Content-Range`` header value for a ``206`` response."""
-        return f"bytes {self.start}-{self.end}/{self.size}"
 
 
 def unsatisfied_content_range(size: int) -> str:

@@ -4,12 +4,12 @@ from __future__ import annotations
 import pytest
 
 from platform_shared.core.byte_range import (
-    ByteRange,
     parse_byte_range,
     unsatisfied_content_range,
 )
 from platform_shared.core.byte_range_constants import BYTE_RANGE_MAX_CHUNK_BYTES
 from platform_shared.core.byte_range_error import ByteRangeError
+from platform_shared.core.byte_range_value import ByteRange
 
 _SIZE = 1000
 _CAP = BYTE_RANGE_MAX_CHUNK_BYTES
@@ -110,3 +110,9 @@ def test_content_range_strings() -> None:
     assert parsed is not None
     assert parsed.content_range == "bytes 10-19/1000"
     assert unsatisfied_content_range(_SIZE) == "bytes */1000"
+
+
+def test_content_range_of_a_capped_range_reports_the_bytes_actually_served() -> None:
+    parsed = parse_byte_range("bytes=0-", _BIG)
+    assert parsed is not None
+    assert parsed.content_range == f"bytes 0-{_CAP - 1}/{_BIG}"
