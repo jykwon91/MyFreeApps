@@ -75,10 +75,12 @@ describe("a link to a companion game", () => {
 });
 
 describe("a link to a lineup", () => {
-  it("hands it to the website", async () => {
-    serve(API);
+  it("says so, with a way back, when the server has no such lineup", async () => {
+    serve({ ...API, [`GET /lineups/${LINEUP_ID}`]: missing });
     await renderApp(`/lineups/${LINEUP_ID}`);
-    await waitFor(() => expect(openURL).toHaveBeenCalledWith(`${WEB_BASE_URL}/lineups/${LINEUP_ID}`));
+    expect(await screen.findByText("We couldn't find that lineup")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+    expect(openURL).not.toHaveBeenCalled();
   });
 
   it("says when the link isn't a lineup's", async () => {

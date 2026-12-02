@@ -7,14 +7,14 @@ routes:
   # A game's maps, opened from its card on the Games tab.
   /:gameSlug:
     screen: (app)/[gameSlug]/index
-  # A map and its lineups. A lineup opens /lineups/:id on the website until it has a screen.
+  # A map and its lineups; a lineup opens its own screen.
   /:gameSlug/:mapSlug:
     screen: (app)/[gameSlug]/[mapSlug]
   /:gameSlug/:mapSlug/zones/edit:
     not_on_mobile: Operator-only; the public app has no sign-in.
   /forgot-password:
     not_on_mobile: Operator-only; the public app has no sign-in.
-  # The phone has no lineup page yet: this hands the link to the website.
+  # A lineup: its stand, aim, throw and landing pictures and clips.
   /lineups/:id:
     screen: (app)/lineups/[id]
   /lineups/new:

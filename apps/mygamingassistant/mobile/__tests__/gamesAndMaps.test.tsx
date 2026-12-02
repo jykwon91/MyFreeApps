@@ -4,7 +4,7 @@ import { fireEvent, screen } from "@testing-library/react-native";
 import { Linking } from "react-native";
 import { WEB_BASE_URL } from "../src/constants/api";
 import { store } from "../src/lib/store";
-import { GAMES, LINEUPS, MAPS, MIRAGE } from "../test-support/gameFixtures";
+import { GAMES, LINEUP_IDS, LINEUPS, MAPS, MIRAGE } from "../test-support/gameFixtures";
 import { renderApp } from "../test-support/renderApp";
 
 jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
@@ -91,15 +91,16 @@ describe("a map's lineups", () => {
     await renderApp("/cs2/mirage");
     expect(await screen.findByRole("header", { name: "A Site (2)" })).toBeTruthy();
     expect(screen.getByRole("header", { name: "Mid (1)" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "A Site from Ramp, Smoke, T, Jumpthrow" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "A Site from Palace, Flash, CT" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "A Site from Ramp, Smoke, T, Jumpthrow" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "A Site from Palace, Flash, CT" })).toBeTruthy();
   });
 
-  it("opens a lineup on the website until the app has its own screen", async () => {
-    serve(API);
+  it("opens a lineup on its own screen", async () => {
+    serve({ ...API, [`GET /lineups/${LINEUP_IDS[2]}`]: ok(LINEUPS[2]) });
     await renderApp("/cs2/mirage");
-    await fireEvent.press(await screen.findByRole("link", { name: /^Mid from Spawn/ }));
-    expect(openURL).toHaveBeenLastCalledWith(`${WEB_BASE_URL}/lineups/l-3`);
+    await fireEvent.press(await screen.findByRole("button", { name: /^Mid from Spawn/ }));
+    expect(await screen.findByTestId("lineup-detail")).toBeTruthy();
+    expect(openURL).not.toHaveBeenCalled();
   });
 
   it("asks the server for one side when a side is picked, as the website does", async () => {

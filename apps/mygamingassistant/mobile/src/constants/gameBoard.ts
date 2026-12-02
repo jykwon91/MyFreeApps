@@ -48,7 +48,7 @@ export const MAP_BOARD_MESSAGES = {
   agentHint: "Pick an agent to filter by ability",
   clearFilters: "Clear filters",
   pictureFailed: "Picture didn't load",
-  lineupHint: `Tap a lineup to watch it on the website ${EXTERNAL_LINK_GLYPH}`,
+  lineupHint: "Tap a lineup to see how to throw it",
   filters: "Filters",
   clear: "Clear",
   done: "Done",

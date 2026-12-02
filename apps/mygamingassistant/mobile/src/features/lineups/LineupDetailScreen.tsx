@@ -1,10 +1,10 @@
 import { ValidRouteParams } from "@platform/mobile";
 import { Stack, useLocalSearchParams } from "expo-router";
 import { LINEUP_MESSAGES } from "../../constants/gameBoard";
-import LineupHandoff from "./LineupHandoff";
+import LineupDetail from "./LineupDetail";
 
-/** A lineup's link, such as one shared from the website: the phone has no lineup page yet, so the website shows it. */
-export default function LineupHandoffScreen() {
+/** The route's screen: the lineup in the link, once the link is known to hold a well-formed id. */
+export default function LineupDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   return (
     <>
@@ -16,7 +16,7 @@ export default function LineupHandoffScreen() {
         heading={LINEUP_MESSAGES.notFoundHeading}
         uuids={["id"]}
       >
-        <LineupHandoff id={id} />
+        <LineupDetail id={id} />
       </ValidRouteParams>
     </>
   );

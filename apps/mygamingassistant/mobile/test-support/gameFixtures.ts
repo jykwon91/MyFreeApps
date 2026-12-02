@@ -41,6 +41,8 @@ interface LineupSpec {
 export function lineup({ id, target, stand, side, utility, technique, title }: LineupSpec): Lineup {
   return makeLineup({
     id,
+    game_id: CS2.id,
+    map_id: MIRAGE.id,
     title: title ?? `${target} ${stand}`,
     side,
     technique: technique ?? null,
@@ -51,10 +53,13 @@ export function lineup({ id, target, stand, side, utility, technique, title }: L
   });
 }
 
+/** The lineups' ids, which the app only opens when they look like the server's. */
+export const LINEUP_IDS = ["7c1f0a52-62f4-4f0c-9c0f-6a1d2f6d3a01", "7c1f0a52-62f4-4f0c-9c0f-6a1d2f6d3a02", "7c1f0a52-62f4-4f0c-9c0f-6a1d2f6d3a03"] as const;
+
 export const LINEUPS: Lineup[] = [
-  lineup({ id: "l-1", target: "A Site", stand: "Ramp", side: "side_a", utility: "smoke", technique: "Jumpthrow" }),
-  lineup({ id: "l-2", target: "A Site", stand: "Palace", side: "side_b", utility: "flash" }),
-  lineup({ id: "l-3", target: "Mid", stand: "Spawn", side: "side_a", utility: "smoke" }),
+  lineup({ id: LINEUP_IDS[0], target: "A Site", stand: "Ramp", side: "side_a", utility: "smoke", technique: "Jumpthrow" }),
+  lineup({ id: LINEUP_IDS[1], target: "A Site", stand: "Palace", side: "side_b", utility: "flash" }),
+  lineup({ id: LINEUP_IDS[2], target: "Mid", stand: "Spawn", side: "side_a", utility: "smoke" }),
 ];
 
 export const SOVA: Agent = agentRead("sova", "Initiator", "Sova");
