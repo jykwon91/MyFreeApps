@@ -9,6 +9,7 @@ import { useMemo } from "react";
 import { FlatList, Text } from "react-native";
 import { MAP_BOARD_MESSAGES } from "../../constants/gameBoard";
 import { PACKAGES_MESSAGES } from "../../constants/packages";
+import { PACKAGES_TAB } from "../../constants/tabs";
 import { useRefetchLineups } from "../../hooks/useRefetchLineups";
 import { isNotFound } from "../../utils/apiErrors";
 import { packageDetails } from "../../utils/packageDetails";
@@ -49,7 +50,7 @@ export default function PackageDetail({ id }: { id: string }) {
     errors,
   );
   const title = pkg?.name ?? (typeof linkedName === "string" && linkedName ? linkedName : PACKAGES_MESSAGES.fallbackTitle);
-  const header = <Stack.Screen options={{ headerShown: true, title }} />;
+  const header = <Stack.Screen options={{ headerShown: true, title, headerBackTitle: PACKAGES_TAB.title }} />;
 
   if (isNotFound(packageQuery.error)) {
     return (
