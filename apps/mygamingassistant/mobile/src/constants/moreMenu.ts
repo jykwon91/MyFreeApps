@@ -1,6 +1,5 @@
 import { COMPANION_GAMES, WOW_FOREVER_SLUG } from "@mygamingassistant/api-client/constants/companionGames";
-import type { MoreMenuGroup } from "@platform/mobile";
-import { SUPPORT_MENU_ITEM } from "./support";
+import { type MoreMenuGroup, SUPPORT_MENU_ITEM } from "@platform/mobile";
 import { companionGameMenu } from "../utils/companionGameMenu";
 
 /** Every WoW Forever page the website's menu lists, built from the same registry, each opening the website. */

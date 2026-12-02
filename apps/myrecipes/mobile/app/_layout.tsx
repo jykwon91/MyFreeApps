@@ -1,4 +1,4 @@
-import { clearDataExportFiles, RootProviders, TOAST_CLEARANCE, ToastProvider, useReportedScreen, useStackScreenOptions } from "@platform/mobile";
+import { clearDataExportFiles, RootProviders, SUPPORT_SCREEN_TITLE, TOAST_CLEARANCE, ToastProvider, useReportedScreen, useStackScreenOptions } from "@platform/mobile";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
@@ -6,7 +6,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Provider } from "react-redux";
 import AccountNotice from "../src/features/account/AccountNotice";
 import { useCookTimerAlertTaps } from "../src/features/cook/useCookTimerAlertTaps";
-import { SUPPORT_BACK_TITLE, SUPPORT_SCREEN_TITLE } from "../src/constants/support";
 import { session } from "../src/lib/session";
 import { store } from "../src/lib/store";
 import { showCookTimerAlertsInForeground } from "../src/services/cookTimerNotifications";
@@ -38,7 +37,7 @@ export default function RootLayout() {
             {/* Opened from sign-in, so they push inside its modal and go back to it. */}
             <Stack.Screen name="register" options={{ title: "", headerBackTitle: "Sign in" }} />
             <Stack.Screen name="forgot-password" options={{ title: "", headerBackTitle: "Sign in" }} />
-            <Stack.Screen name="support-myfreeapps" options={{ title: SUPPORT_SCREEN_TITLE, headerBackTitle: SUPPORT_BACK_TITLE }} />
+            <Stack.Screen name="support-myfreeapps" options={{ title: SUPPORT_SCREEN_TITLE }} />
             <Stack.Screen name="+not-found" options={{ headerShown: false }} />
           </Stack>
           <AccountNotice />

@@ -1,11 +1,10 @@
-import { AccountSettings, AppVersion, LoadingButton, LoadingRegion, MoreRow, Skeleton, ThemeSettings, UnreadableSession, useSession, useTheme } from "@platform/mobile";
+import { AccountSettings, AppVersion, LoadingButton, LoadingRegion, MoreRow, Skeleton, SUPPORT_MENU_ITEM, SUPPORT_ROUTE, ThemeSettings, UnreadableSession, useSession, useTheme } from "@platform/mobile";
 import { useRouter } from "expo-router";
 import { ScrollView, Text, View } from "react-native";
 import { SESSION_RESTORING_LABEL } from "../../constants/account";
 import { WEB_BASE_URL } from "../../constants/api";
 import { APP_NAME } from "../../constants/app";
 import { DELETE_ACCOUNT_ROUTE, SECURITY_MENU_ITEM, SECURITY_ROUTE } from "../../constants/security";
-import { SUPPORT_MENU_ITEM, SUPPORT_ROUTE } from "../../constants/support";
 
 export default function SettingsScreen() {
   const { colors, spacing, fontSize } = useTheme();

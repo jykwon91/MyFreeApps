@@ -1,7 +1,8 @@
 import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { BrowserRouter } from "react-router-dom";
-import PrivacyPolicy, { PRIVACY_LAST_UPDATED } from "@/app/pages/PrivacyPolicy";
+import { PRIVACY_POLICY } from "@mybookkeeper/api-client/constants/legal/privacyPolicy";
+import PrivacyPolicy from "@/app/pages/PrivacyPolicy";
 
 function renderPrivacyPolicy() {
   return render(
@@ -19,8 +20,8 @@ describe("PrivacyPolicy — rendering", () => {
 
   it("renders the last-updated date", () => {
     renderPrivacyPolicy();
-    expect(screen.getByText(new RegExp(PRIVACY_LAST_UPDATED))).toBeInTheDocument();
-    expect(PRIVACY_LAST_UPDATED).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(screen.getByText(new RegExp(PRIVACY_POLICY.lastUpdated))).toBeInTheDocument();
+    expect(PRIVACY_POLICY.lastUpdated).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
 
   it("says the phone app asks before sending documents to Anthropic", () => {

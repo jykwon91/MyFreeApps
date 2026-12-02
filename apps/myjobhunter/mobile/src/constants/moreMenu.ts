@@ -1,5 +1,4 @@
-import type { MoreMenuGroup } from "@platform/mobile";
-import { SUPPORT_MENU_ITEM } from "./support";
+import { type MoreMenuGroup, SUPPORT_MENU_ITEM } from "@platform/mobile";
 
 export const MORE_MENU: readonly MoreMenuGroup[] = [
   {

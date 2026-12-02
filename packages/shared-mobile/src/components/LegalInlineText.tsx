@@ -1,8 +1,10 @@
-import { Text } from "react-native";
+import { Platform, Text } from "react-native";
 import { LINK_MESSAGES } from "../constants/links";
 import { useOpenLink } from "../hooks/useOpenLink";
 import { useTheme } from "../theme/useTheme";
 import type { LegalInlineTextProps } from "../types/LegalInlineTextProps";
+
+const CODE_FONT = Platform.select({ ios: "Menlo", default: "monospace" });
 
 /** One run of a legal document's text, set inside its paragraph. */
 export default function LegalInlineText({ inline, onOpenDocument }: LegalInlineTextProps) {
@@ -11,7 +13,7 @@ export default function LegalInlineText({ inline, onOpenDocument }: LegalInlineT
 
   if (typeof inline === "string") return <>{inline}</>;
   if ("bold" in inline) return <Text style={{ fontWeight: "700" }}>{inline.bold}</Text>;
-  if ("code" in inline) return <Text style={{ fontFamily: "monospace" }}>{inline.code}</Text>;
+  if ("code" in inline) return <Text style={{ fontFamily: CODE_FONT }}>{inline.code}</Text>;
 
   const { link, text } = inline;
   // A page that lives only on the website isn't a place the phone app sends people; it reads as plain text.
@@ -26,7 +28,7 @@ export default function LegalInlineText({ inline, onOpenDocument }: LegalInlineT
     );
   }
   return (
-    <Text accessibilityRole="link" onPress={() => onOpenDocument(link.document)} style={linkStyle}>
+    <Text accessibilityRole="link" onPress={() => onOpenDocument(link.document, link.anchor)} style={linkStyle}>
       {text}
     </Text>
   );

@@ -59,7 +59,10 @@ describe("SupportScreen", () => {
     expect(await screen.findByText(TRANSPARENCY_MESSAGES.runningCosts("June 2026"))).toBeTruthy();
     expect(screen.getByText("$47.00")).toBeTruthy();
     expect(screen.getByText("$82.00")).toBeTruthy();
-    expect(screen.getAllByText("57% of this month's costs covered.").length).toBeGreaterThan(0);
+    // The bar speaks the status line as its value, so the printed copy is hidden from a screen reader.
+    const bar = screen.getByRole("progressbar");
+    expect(bar.props.accessibilityValue.text).toBe("57% of this month's costs covered.");
+    expect(screen.getByText("57% of this month's costs covered.", { includeHiddenElements: true }).props.importantForAccessibility).toBe("no");
     expect(fetchMock).toHaveBeenCalledWith("https://api.test/api/transparency", expect.objectContaining({ credentials: "omit" }));
   });
 
@@ -69,10 +72,21 @@ describe("SupportScreen", () => {
     expect(await screen.findByText(TRANSPARENCY_MESSAGES.goalMet)).toBeTruthy();
   });
 
-  it("stays quiet when the figures can't be read", async () => {
-    answerFigures({}, false);
+  it("shows a card the size of the loaded one while the figures load", async () => {
+    global.fetch = jest.fn(() => new Promise(() => undefined)) as unknown as typeof fetch;
+    await renderScreen();
+    expect(screen.getByRole("progressbar", { busy: true })).toBeTruthy();
+  });
+
+  it("says so when the figures can't be read, and asks again on Try again", async () => {
+    const fetchMock = answerFigures({}, false);
     await renderScreen();
     expect(await screen.findByText(TRANSPARENCY_MESSAGES.unavailable)).toBeTruthy();
+
+    fetchMock.mockResolvedValue({ ok: true, status: 200, json: async () => FIGURES });
+    await fireEvent.press(screen.getByRole("button", { name: TRANSPARENCY_MESSAGES.retry }));
+    expect(await screen.findByText(TRANSPARENCY_MESSAGES.runningCosts("June 2026"))).toBeTruthy();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
   it("leaves the figures out for an app that can't read them", async () => {

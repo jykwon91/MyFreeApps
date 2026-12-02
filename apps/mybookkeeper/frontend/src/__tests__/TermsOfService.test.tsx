@@ -1,7 +1,8 @@
 import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { BrowserRouter } from "react-router-dom";
-import TermsOfService, { TERMS_LAST_UPDATED } from "@/app/pages/TermsOfService";
+import { TERMS_OF_SERVICE } from "@mybookkeeper/api-client/constants/legal/termsOfService";
+import TermsOfService from "@/app/pages/TermsOfService";
 
 function renderTermsOfService() {
   return render(
@@ -19,8 +20,8 @@ describe("TermsOfService — rendering", () => {
 
   it("renders the last-updated date", () => {
     renderTermsOfService();
-    expect(screen.getByText(new RegExp(TERMS_LAST_UPDATED))).toBeInTheDocument();
-    expect(TERMS_LAST_UPDATED).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(screen.getByText(new RegExp(TERMS_OF_SERVICE.lastUpdated))).toBeInTheDocument();
+    expect(TERMS_OF_SERVICE.lastUpdated).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
 
   it("renders the Acceptance section", () => {

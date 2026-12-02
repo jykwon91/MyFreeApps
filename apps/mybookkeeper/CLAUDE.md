@@ -411,7 +411,7 @@ dedicated refactor PRs.
 - `/support-myfreeapps` (shared Support page) → phone screen `mobile/app/(app)/support-myfreeapps.tsx`
 
 **Last-updated dates:**
-- `lastUpdated` on each document; `PRIVACY_LAST_UPDATED` / `TERMS_LAST_UPDATED` re-export it from the page files.
+- `lastUpdated` on each document.
 - When revising either policy, bump `lastUpdated` and update the date in the commit message.
 
 **Registration acceptance checkbox:**

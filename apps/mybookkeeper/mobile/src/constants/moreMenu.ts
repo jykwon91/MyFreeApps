@@ -1,6 +1,6 @@
-import type { MoreMenuGroup } from "@platform/mobile";
+import { type MoreMenuGroup, SUPPORT_MENU_ITEM } from "@platform/mobile";
 import type { MoreDestination } from "../types/MoreDestination";
-import { PRIVACY_ROUTE, SUPPORT_ROUTE, TERMS_ROUTE } from "./legal";
+import { PRIVACY_ROUTE, TERMS_ROUTE } from "./legal";
 
 export const MORE_MENU: readonly MoreMenuGroup<MoreDestination>[] = [
   {
@@ -61,7 +61,7 @@ export const MORE_MENU: readonly MoreMenuGroup<MoreDestination>[] = [
       { label: "Integrations", screen: "/integrations", keywords: ["gmail", "email", "connect", "sync", "accounts"] },
       { label: "Members", screen: "/members", access: "admin", keywords: ["team", "invite", "users", "roles", "access", "co-owner"] },
       { label: "Security", screen: "/security", keywords: ["two-factor", "2fa", "totp", "password", "recovery codes", "sign in", "passkey", "export", "data", "download", "name"] },
-      { label: "Support MyFreeApps", screen: SUPPORT_ROUTE, keywords: ["donate", "tip", "contribute", "sponsor", "help"] },
+      { ...SUPPORT_MENU_ITEM, keywords: ["donate", "tip", "contribute", "sponsor", "help"] },
     ],
   },
 ];
