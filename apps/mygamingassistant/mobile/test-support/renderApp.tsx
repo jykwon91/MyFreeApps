@@ -4,7 +4,7 @@ import AppLayout, { unstable_settings as appSettings } from "../app/(app)/_layou
 import TabsLayout from "../app/(app)/(tabs)/_layout";
 import Maps from "../app/(app)/[gameSlug]/index";
 import MapDetail from "../app/(app)/[gameSlug]/[mapSlug]";
-import LineupHandoff from "../app/(app)/lineups/[id]";
+import LineupDetail from "../app/(app)/lineups/[id]";
 import Games from "../app/(app)/(tabs)/index";
 import More from "../app/(app)/(tabs)/more";
 import Packages from "../app/(app)/(tabs)/packages";
@@ -21,7 +21,7 @@ export const APP_ROUTES = {
   "(app)/(tabs)/more": More,
   "(app)/[gameSlug]/index": Maps,
   "(app)/[gameSlug]/[mapSlug]": MapDetail,
-  "(app)/lineups/[id]": LineupHandoff,
+  "(app)/lineups/[id]": LineupDetail,
 };
 
 export function renderApp(initialUrl = "/") {

@@ -15,6 +15,6 @@
       "allowBackup": false,
       "package": "org.myfreeapps.mygamingassistant"
     },
-    "plugins": ["expo-router"]
+    "plugins": ["expo-router", "expo-video"]
   }
 }

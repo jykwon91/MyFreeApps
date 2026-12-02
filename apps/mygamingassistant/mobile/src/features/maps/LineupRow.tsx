@@ -1,7 +1,7 @@
 import type { Game, Lineup } from "@mygamingassistant/api-client/types/game";
-import { Chip, LINK_MESSAGES, MIN_TOUCH_TARGET, useTheme } from "@platform/mobile";
+import { Chip, MIN_TOUCH_TARGET, useTheme } from "@platform/mobile";
 import { Pressable, Text, View } from "react-native";
-import { EXTERNAL_LINK_GLYPH } from "../../constants/gameBoard";
+import { IN_APP_LINK_GLYPH } from "../../constants/gameBoard";
 import { lineupExtraTitle, sideLabel, utilityLabel } from "@mygamingassistant/api-client/utils/lineupLabels";
 import { SIDE_TONE } from "../../constants/mapBoardLayout";
 import { lineupHeading } from "../../utils/lineupLabels";
@@ -10,7 +10,7 @@ import LineupThumb from "./LineupThumb";
 interface LineupRowProps {
   lineup: Lineup;
   game: Game | undefined;
-  /** Opens the lineup on the website. */
+  /** Opens the lineup's screen. */
   onPress: () => void;
 }
 
@@ -24,9 +24,8 @@ export default function LineupRow({ lineup, game, onPress }: LineupRowProps) {
   const extraTitle = lineupExtraTitle(lineup);
   return (
     <Pressable
-      accessibilityHint={LINK_MESSAGES.opensBrowser}
       accessibilityLabel={`${heading}, ${utility}, ${side}${technique ? `, ${technique}` : ""}${extraTitle ? `, ${extraTitle}` : ""}`}
-      accessibilityRole="link"
+      accessibilityRole="button"
       onPress={onPress}
       style={({ pressed }) => ({
         minHeight: MIN_TOUCH_TARGET,
@@ -51,7 +50,7 @@ export default function LineupRow({ lineup, game, onPress }: LineupRowProps) {
         {extraTitle ? <Text style={{ fontSize: fontSize.sm, fontStyle: "italic", color: colors.mutedForeground }}>{extraTitle}</Text> : null}
       </View>
       <Text importantForAccessibility="no" style={{ fontSize: fontSize.md, color: colors.mutedForeground }}>
-        {EXTERNAL_LINK_GLYPH}
+        {IN_APP_LINK_GLYPH}
       </Text>
     </Pressable>
   );

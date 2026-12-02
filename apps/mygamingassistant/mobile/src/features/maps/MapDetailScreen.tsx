@@ -4,11 +4,10 @@ import type { SideFilter } from "@mygamingassistant/api-client/types/sideFilter"
 import { filterByAgent, filterByZone } from "@mygamingassistant/api-client/utils/lineupFilters";
 import { groupByZone } from "@mygamingassistant/api-client/utils/groupByZone";
 import { sideLabel } from "@mygamingassistant/api-client/utils/lineupLabels";
-import { EmptyState, goBackOr, ListSeparator, SectionError, StaleDataBanner, useOpenWebsite, useRefresh, useTheme } from "@platform/mobile";
-import { Stack, useLocalSearchParams } from "expo-router";
+import { EmptyState, goBackOr, ListSeparator, SectionError, StaleDataBanner, useRefresh, useTheme } from "@platform/mobile";
+import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useMemo, useState } from "react";
 import { SectionList, Text, View } from "react-native";
-import { WEB_BASE_URL } from "../../constants/api";
 import { GAMES_MESSAGES, MAP_BOARD_MESSAGES } from "../../constants/gameBoard";
 import { useMapBoardFilters } from "../../hooks/useMapBoardFilters";
 import type { ActiveFilterChip } from "../../types/ActiveFilterChip";
@@ -31,7 +30,7 @@ import ZoneHeading from "./ZoneHeading";
  */
 export default function MapDetailScreen() {
   const { colors, spacing, fontSize } = useTheme();
-  const openWebsite = useOpenWebsite();
+  const router = useRouter();
   const { gameSlug, mapSlug } = useLocalSearchParams<{ gameSlug: string; mapSlug: string }>();
   const [isSheetOpen, setIsSheetOpen] = useState(false);
 
@@ -165,7 +164,7 @@ export default function MapDetailScreen() {
         contentContainerStyle={{ flexGrow: 1, padding: spacing.lg }}
         keyExtractor={(lineup) => lineup.id}
         refreshControl={refreshControl}
-        renderItem={({ item }) => <LineupRow game={game} lineup={item} onPress={() => void openWebsite(WEB_BASE_URL, `/lineups/${item.id}`)} />}
+        renderItem={({ item }) => <LineupRow game={game} lineup={item} onPress={() => router.push({ pathname: "/lineups/[id]", params: { id: item.id } })} />}
         renderSectionHeader={({ section }) => <ZoneHeading count={section.data.length} name={section.zoneName} />}
         sections={sections}
         stickySectionHeadersEnabled

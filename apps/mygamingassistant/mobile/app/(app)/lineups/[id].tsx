@@ -1,1 +1,1 @@
-export { default } from "../../../src/features/lineups/LineupHandoffScreen";
+export { default } from "../../../src/features/lineups/LineupDetailScreen";
