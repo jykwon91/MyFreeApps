@@ -29,9 +29,19 @@ is_link() {
   [ -L "$1" ] || { [ -n "${WINDIR:-}" ] && [ -d "$1" ] && fsutil reparsepoint query "$(cygpath -w "$1")" >/dev/null 2>&1; }
 }
 
-# The root node_modules worktree-new.sh builds: links, scope folders of links, and a copied
-# lockfile. Every entry goes through unlink_nm, which refuses a real folder (unlink on a directory, rmdir
-# on a non-empty one), so anything unexpected stops the removal instead of being emptied.
+# Caches tools write into the worktree's own root node_modules when they run there (Vite's
+# config bundle and dep optimizer). They hold nothing of the main checkout's, so they are deleted.
+TOOL_CACHES=(.vite .vite-temp)
+
+is_tool_cache() {
+  local name
+  for name in "${TOOL_CACHES[@]}"; do [ "${1##*/}" = "$name" ] && return 0; done
+  return 1
+}
+
+# The root node_modules worktree-new.sh builds: links, scope folders of links, a copied lockfile, and
+# tool caches. Every other entry goes through unlink_nm, which refuses a real folder (unlink on a
+# directory, rmdir on a non-empty one), so anything unexpected stops the removal instead of being emptied.
 unlink_folder() {
   local entry
   for entry in "$1"/* "$1"/.[!.]*; do
@@ -40,6 +50,8 @@ unlink_folder() {
       unlink_folder "$entry" scope
     elif [ "${entry##*/}" = .package-lock.json ] && [ -f "$entry" ] && ! [ -L "$entry" ]; then
       rm "$entry"
+    elif [ "$2" = root ] && is_tool_cache "$entry" && [ -d "$entry" ] && ! is_link "$entry"; then
+      rm -r "$entry"
     else
       unlink_nm "$entry"
     fi

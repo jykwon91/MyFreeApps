@@ -172,6 +172,30 @@ def test_remove_stops_at_a_real_folder_instead_of_emptying_it(main_checkout: Pat
     assert (dest / "node_modules" / "real-pkg" / "index.js").exists()
 
 
+@pytest.mark.parametrize("cache", [".vite", ".vite-temp"])
+def test_remove_deletes_a_tool_cache_vite_left_in_the_worktree(main_checkout: Path, tmp_path: Path, cache: str) -> None:
+    dest = Path(run(main_checkout, tmp_path, NEW, "wt", "feature/wt").stdout.strip().splitlines()[-1])
+    (dest / "node_modules" / cache / "deps").mkdir(parents=True)
+    (dest / "node_modules" / cache / "deps" / "chunk.js").write_text("x")
+
+    out = run(main_checkout, tmp_path, REMOVE, "wt")
+    assert out.returncode == 0, out.stderr
+    assert not dest.exists()
+    assert (main_checkout / "node_modules" / "left-pad" / "index.js").exists()
+
+
+def test_a_linked_tool_cache_is_unlinked_not_emptied(main_checkout: Path, tmp_path: Path) -> None:
+    dest = Path(run(main_checkout, tmp_path, NEW, "wt", "feature/wt").stdout.strip().splitlines()[-1])
+    target = main_checkout / "node_modules" / ".vite"
+    (target / "deps").mkdir(parents=True)
+    (target / "deps" / "chunk.js").write_text("x")
+    (dest / "node_modules" / ".vite").symlink_to(target)
+
+    out = run(main_checkout, tmp_path, REMOVE, "wt")
+    assert out.returncode == 0, out.stderr
+    assert (target / "deps" / "chunk.js").exists()
+
+
 def test_remove_still_handles_an_old_worktree_whose_node_modules_is_one_link(main_checkout: Path, tmp_path: Path) -> None:
     dest = main_checkout.parent / "repo-worktrees" / "old"
     git(main_checkout, "worktree", "add", "-q", "-b", "feature/old", str(dest))
