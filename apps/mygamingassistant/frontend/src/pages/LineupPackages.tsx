@@ -20,6 +20,7 @@ import CreatePackageDialog from "@/components/game/CreatePackageDialog";
 import PackageRow from "@/components/game/PackageRow";
 import LoadErrorRetry from "@/components/game/LoadErrorRetry";
 import { packagesLoadError } from "@/lib/packagesLoadError";
+import { packageGame } from "@/lib/packageGame";
 
 export default function LineupPackages() {
   const [filterGameId, setFilterGameId] = useState<string>("");
@@ -34,7 +35,8 @@ export default function LineupPackages() {
     refetch: refetchGames,
   } = useLineupGames();
   const games = gamesData ?? [];
-  const { data: maps = [] } = useGetMapsQuery(
+  // currentData, so a game switch never offers the last game's maps.
+  const { currentData: maps = [] } = useGetMapsQuery(
     games.find((g) => g.id === filterGameId)?.slug ?? "",
     { skip: !filterGameId },
   );
@@ -194,7 +196,7 @@ export default function LineupPackages() {
               <PackageRow
                 key={pkg.id}
                 pkg={pkg}
-                game={gamesData ? (games.find((g) => g.id === pkg.game_id) ?? null) : gamesFailed ? null : undefined}
+                game={packageGame(pkg.game_id, gamesData, gamesFailed)}
               />
             ))}
           </div>

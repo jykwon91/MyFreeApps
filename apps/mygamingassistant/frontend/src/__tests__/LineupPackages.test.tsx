@@ -12,8 +12,9 @@ const refetchPackages = vi.fn();
 
 vi.mock("@/hooks/useLineupGames", () => ({ useLineupGames: () => mockGames() }));
 
+const mockMaps = vi.fn();
 vi.mock("@mygamingassistant/api-client/store/gamesApi", () => ({
-  useGetMapsQuery: () => ({ data: undefined }),
+  useGetMapsQuery: () => mockMaps(),
 }));
 
 vi.mock("@mygamingassistant/api-client/store/lineupPackagesApi", () => ({
@@ -46,6 +47,7 @@ const EMPTY_STATE = /No packages yet/;
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mockMaps.mockReturnValue({ data: undefined, currentData: undefined });
   mockGames.mockReturnValue({ data: [], isError: false, isFetching: false, refetch: refetchGames });
   mockPackages.mockReturnValue({
     currentData: [],
@@ -169,5 +171,20 @@ describe("LineupPackages load failures", () => {
     mockGames.mockReturnValue({ data: [], isError: false, isFetching: false, refetch: refetchGames });
     render(<LineupPackages />);
     expect(packageRowProps).toHaveBeenLastCalledWith(expect.objectContaining({ game: null }));
+  });
+
+  it("never offers the last game's maps while the picked game's maps load", () => {
+    const valorant = { ...GAME, id: "g-val", slug: "valorant", name: "VALORANT" };
+    mockGames.mockReturnValue({ data: [GAME, valorant], isError: false, isFetching: false, refetch: refetchGames });
+    mockMaps.mockReturnValue({
+      data: [{ id: "m-mirage", slug: "mirage", name: "Mirage", minimap_url: null }],
+      currentData: undefined,
+    });
+    render(<LineupPackages />);
+
+    fireEvent.change(screen.getByLabelText("Game"), { target: { value: "g-val" } });
+
+    expect(screen.queryByRole("option", { name: "Mirage" })).toBeNull();
+    expect(screen.getByRole("option", { name: "All maps" })).toBeInTheDocument();
   });
 });
