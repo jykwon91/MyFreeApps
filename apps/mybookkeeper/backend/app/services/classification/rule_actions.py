@@ -25,7 +25,7 @@ from app.models.classification.classification_rule import ClassificationRule
 from app.models.transactions.transaction import Transaction
 from app.repositories.tax import tax_return_repo
 from app.repositories.transactions import property_split_repo
-from app.services.transactions.category_tax_fields import refile_tax_fields
+from app.services.transactions.category_tax_fields import refile_tax_fields, tax_vote
 from app.services.transactions.property_split_math import even_shares
 from app.services.transactions.property_split_service import apply_split
 from app.services.transactions.row_invariants import enforce_row_invariants
@@ -91,6 +91,7 @@ async def file_by_rule(db: AsyncSession, txn: Transaction, rule: ClassificationR
     old_tax_inputs = tax_total_inputs(txn)
     old_scope = txn.transaction_scope
     old_category = txn.category
+    old_tax_vote = tax_vote(txn)
 
     txn.category = rule.category
     txn.transaction_type = transaction_type_for_category(rule.category)
@@ -101,7 +102,7 @@ async def file_by_rule(db: AsyncSession, txn: Transaction, rule: ClassificationR
     rescoped = txn.transaction_scope != old_scope
     if txn.transaction_scope != TRANSACTION_SCOPE_PERSONAL and (rescoped or old_category != rule.category):
         # The bank-row classifier's defaults, which the row had or would have had.
-        refile_tax_fields(txn, old_category=old_category, rescoped=rescoped)
+        refile_tax_fields(txn, old_category=old_category, rescoped=rescoped, prior_vote=old_tax_vote)
     # Filed as personal, the row loses its tax fields, property and split here.
     enforce_row_invariants(txn)
 

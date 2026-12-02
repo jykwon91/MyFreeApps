@@ -140,9 +140,11 @@ def _copy_user_edits(old: Transaction, new: Transaction) -> None:
     Where a person filed ``old`` (``filed_by_person_at``), what they chose wins
     over the document's guess: its category, sub-category, Schedule E line,
     scope and spending category. Otherwise the old value only fills a gap the
-    document left. ``tax_relevant`` is settled from the vote of the row whose
-    category ``new`` keeps (``settle_tax_relevant``), taken before anything
-    changes, for the scope ``new`` ends up with.
+    document left. ``tax_relevant`` follows the same precedence
+    (``settle_tax_relevant``, votes taken before anything changes): a person's
+    vote on ``old`` decides, otherwise the document's, falling back to
+    ``old``'s where the document's has no say (its category was uncategorized,
+    say). Either way for the category and scope ``new`` ends up with.
     """
     person_filed = old.filed_by_person_at is not None
     old_vote, new_vote = tax_vote(old), tax_vote(new)
@@ -157,8 +159,11 @@ def _copy_user_edits(old: Transaction, new: Transaction) -> None:
     # category, whose tax fields depend on the scope.
     if new.transaction_scope is None and (person_filed or old.transaction_scope != TRANSACTION_SCOPE_PERSONAL):
         new.transaction_scope = old.transaction_scope
-    took_category = carry_category(old, new)
-    settle_tax_relevant(new, [old_vote if took_category else new_vote])
+    carry_category(old, new)
+    if person_filed:
+        settle_tax_relevant(new, old_vote, [new_vote])
+    else:
+        settle_tax_relevant(new, new_vote, [old_vote])
     if old.tags and not new.tags:
         new.tags = old.tags
     # Quantity and unit move together or not at all — chk_txn_usage_paired

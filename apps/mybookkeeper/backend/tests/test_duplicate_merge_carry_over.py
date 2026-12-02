@@ -98,12 +98,13 @@ async def _keep(
 
 
 # Each case: what only the removed row holds, which the survivor must end up with.
+# tax_relevant is no such field: the survivor's own value is a vote that decides
+# (see test_tax_field_carry).
 CARRIED_FIELDS: list[dict[str, object]] = [
     {"applicant_id": TENANT, "attribution_source": "auto_exact"},
     {"vendor_id": VENDOR},
     {"activity_id": ACTIVITY},
     {"is_capital_improvement": True, "placed_in_service_date": date(2025, 6, 1)},
-    {"tax_relevant": True},
     {"sub_category": "electricity"},
     {"usage_quantity": Decimal("0.000"), "usage_unit": "kwh"},
     {"service_period_start": date(2025, 5, 1), "service_period_end": date(2025, 5, 31)},
@@ -355,7 +356,7 @@ class TestKeepCarriesFields:
             test_org, test_user, applicant_id=TENANT, attribution_source="auto_exact",
             is_capital_improvement=False, tax_relevant=True,
         )
-        kept = _payment(test_org, test_user, description="Zelle from Jane")
+        kept = _payment(test_org, test_user, description="Zelle from Jane", tax_relevant=True)
         receipt = _receipt(test_org, test_user, removed, "pending")
         db.add_all([removed, kept])
         await db.flush()

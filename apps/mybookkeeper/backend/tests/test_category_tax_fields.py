@@ -19,7 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.category_tax_derivation import schedule_e_line_for_category, tax_relevant_for_category
 from app.core.category_tax_field_constants import SCHEDULE_E_LINE_FIELD, TAX_RELEVANT_FIELD
 from app.core.context import RequestContext
-from app.core.tags import CATEGORY_TO_SCHEDULE_E, transaction_type_for_category
+from app.core.tags import transaction_type_for_category
 from app.models.organization.organization import Organization
 from app.models.properties.property import Property, PropertyType
 from app.models.properties.property_classification import PropertyClassification
@@ -417,18 +417,6 @@ class TestDedupReplace:
         )
         _copy_user_edits(old, new)
         assert (new.category, new.tax_relevant, new.schedule_e_line) == ("cleaning_expense", True, None)
-
-    def test_a_category_that_does_not_move_leaves_the_documents_tax_relevant(self) -> None:
-        old = Transaction(
-            category="maintenance", transaction_type="expense", tax_relevant=True,
-            schedule_e_line=CATEGORY_TO_SCHEDULE_E["maintenance"], filed_by_person_at=PERSON_FILED_AT,
-        )
-        new = Transaction(
-            category="maintenance", transaction_type="expense", tax_relevant=False,
-            schedule_e_line=CATEGORY_TO_SCHEDULE_E["maintenance"], transaction_scope="rental",
-        )
-        _copy_user_edits(old, new)
-        assert new.tax_relevant is False
 
 
 class TestPayeeRuleOnADocument:

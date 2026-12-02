@@ -11,8 +11,8 @@ different values for a field in ``CONFLICTING_LINK_LABELS``, neither is picked:
 choosing silently would drop a tenant's payment from their rent ledger, or a
 vendor's from their history, so the merge is refused instead.
 
-``tax_relevant`` is no group: it depends on the survivor's own category, scope
-and property, so ``absorb_duplicates`` settles it from every row's value.
+``tax_relevant`` is no group: it depends on the survivor's own category and
+scope, so ``absorb_duplicates`` settles it from the rows' votes.
 """
 
 CARRY_OVER_FIELD_GROUPS: tuple[tuple[str, ...], ...] = (

@@ -19,7 +19,7 @@ from app.schemas.transactions.transaction_list_page import TransactionListPage
 from app.schemas.transactions.transaction_selection_ref import TransactionSelectionRef
 from app.services.classification import rule_learning_service
 from app.services.transactions.capital_improvement import placed_in_service_date_for
-from app.services.transactions.category_tax_fields import refile_tax_fields
+from app.services.transactions.category_tax_fields import refile_tax_fields, tax_vote
 from app.services.transactions.filed_by_person import mark_filed_by_person
 from app.services.transactions.metered_usage_check import assert_metered_usage_consistent
 from app.services.transactions.personal_transfer_status import assert_status_editable
@@ -216,6 +216,7 @@ async def update_transaction(
         old_category = txn.category
         old_property_id = txn.property_id
         old_scope = txn.transaction_scope
+        old_tax_vote = tax_vote(txn)
         old_tax_inputs = tax_total_inputs(txn)
         for field in updates:
             if field not in UPDATABLE_FIELDS:
@@ -242,7 +243,9 @@ async def update_transaction(
         rescoped = txn.transaction_scope != old_scope
         if category_changed or rescoped:
             # What the editor sent for either field wins over the derived value.
-            refile_tax_fields(txn, old_category=old_category, rescoped=rescoped, chosen=updates.keys())
+            refile_tax_fields(
+                txn, old_category=old_category, rescoped=rescoped, prior_vote=old_tax_vote, chosen=updates.keys(),
+            )
         # After the category's tax fields are worked out, before anything
         # queries (and so flushes) the row.
         enforce_row_invariants(txn)

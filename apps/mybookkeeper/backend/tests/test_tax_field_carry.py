@@ -1,20 +1,23 @@
 """A row that ends up with another copy's fields counts only where it lands, and only by choice.
 
 A merge survivor, a kept row or a dedup ``replace`` row settles ``tax_relevant``
-from the copies' values: what its final category and scope allow, unless a
-copy chose to leave it out. A copy's ``False`` is a choice only where its own
-category and scope would have counted it; one they forced (personal,
-uncategorized, a loan repayment) says nothing about where the row lands. A
-``True`` never counts what the landing row's rules leave out.
+from the copies' votes, taken before anything changes. The vote of the row
+whose value applies decides: the survivor's own, the copy whose category a
+merge took, or a dedup's person-filed old row, else the document. The others
+count only where that row has no vote. A copy's ``False`` is a choice only
+where its own category and scope would have counted it; one they forced
+(personal, uncategorized, a loan repayment) is no vote. Whatever decides, a
+row never counts what its final category and scope leave out.
 """
 import uuid
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.category_tax_derivation import carried_schedule_e_line, settled_tax_relevant, tax_relevant_vote
+from app.core.tags import transaction_type_for_category
 from app.models.organization.organization import Organization
 from app.models.transactions.transaction import Transaction
 from app.models.user.user import User
@@ -50,23 +53,28 @@ def test_tax_relevant_vote(tax_relevant: bool, category: str, scope: str | None,
 
 
 @pytest.mark.parametrize(
-    "votes,category,scope,expected",
+    "own,others,category,scope,expected",
     [
-        ([None], "cleaning_expense", "rental", True),
-        ([False], "cleaning_expense", "rental", False),
-        ([True], "cleaning_expense", None, True),
-        # A True on any copy is never lost to another's False.
-        ([False, True], "cleaning_expense", "rental", True),
-        ([False, None], "cleaning_expense", "rental", False),
-        # A True can't beat what the final category or scope allow.
-        ([True], "cleaning_expense", "personal", False),
-        ([True], "uncategorized", "rental", False),
-        ([True], "mortgage_principal", "rental", False),
-        ([None], "utilities", "business", True),
+        (None, [], "cleaning_expense", "rental", True),
+        (False, [], "cleaning_expense", "rental", False),
+        (True, [], "cleaning_expense", None, True),
+        # The deciding vote beats the others either way.
+        (False, [True], "cleaning_expense", "rental", False),
+        (True, [False], "cleaning_expense", "rental", True),
+        # With no vote of its own, the others count: a True among them first.
+        (None, [False, True], "cleaning_expense", "rental", True),
+        (None, [False, None], "cleaning_expense", "rental", False),
+        # Nothing beats what the final category or scope allow.
+        (True, [], "cleaning_expense", "personal", False),
+        (None, [True], "uncategorized", "rental", False),
+        (True, [], "mortgage_principal", "rental", False),
+        (None, [None], "utilities", "business", True),
     ],
 )
-def test_settled_tax_relevant(votes: list[bool | None], category: str, scope: str | None, expected: bool) -> None:
-    assert settled_tax_relevant(votes, category, scope) is expected
+def test_settled_tax_relevant(
+    own: bool | None, others: list[bool | None], category: str, scope: str | None, expected: bool,
+) -> None:
+    assert settled_tax_relevant(own, others, category, scope) is expected
 
 
 @pytest.mark.parametrize(
@@ -184,19 +192,67 @@ class TestMerge:
 
         assert (survivor.category, survivor.tax_relevant, survivor.schedule_e_line) == ("utilities", True, LINE_17)
 
+    @pytest.mark.asyncio
+    async def test_a_survivors_chosen_false_outlasts_the_copys_true_on_a_kept_category(
+        self, db: AsyncSession, test_user: User, test_org: Organization,
+    ) -> None:
+        survivor_row = _row(test_org, test_user, category="maintenance", tax_relevant=False, schedule_e_line=LINE_7)
+        email = _row(test_org, test_user, category="maintenance", tax_relevant=True, schedule_e_line=LINE_7)
+        await _seed(db, survivor_row, email)
+
+        survivor = await _merge(db, test_org, test_user, survivor_row, email)
+
+        assert (survivor.category, survivor.tax_relevant, survivor.schedule_e_line) == ("maintenance", False, LINE_7)
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "survivor_scope,copy_scope,copy_tax_relevant,copy_line,expected",
+        [
+            # A taken category comes with the copy's choice, held to the survivor's scope.
+            ("rental", "business", False, None, (False, LINE_7)),
+            ("business", "rental", True, LINE_7, (True, None)),
+        ],
+    )
+    async def test_a_taken_category_brings_the_copys_vote(
+        self, db: AsyncSession, test_user: User, test_org: Organization, survivor_scope: str, copy_scope: str,
+        copy_tax_relevant: bool, copy_line: str | None, expected: tuple[bool, str | None],
+    ) -> None:
+        survivor_row = _row(test_org, test_user, transaction_scope=survivor_scope)
+        copy = _row(
+            test_org, test_user, category="maintenance", transaction_scope=copy_scope,
+            tax_relevant=copy_tax_relevant, schedule_e_line=copy_line,
+        )
+        await _seed(db, survivor_row, copy)
+
+        survivor = await _merge(
+            db, test_org, test_user, survivor_row, copy, DuplicateMergeOverrides(category=DuplicateMergeFieldSource.b),
+        )
+
+        assert (survivor.transaction_scope, survivor.category) == (survivor_scope, "maintenance")
+        assert (survivor.tax_relevant, survivor.schedule_e_line) == expected
+
 
 class TestKeep:
     @pytest.mark.asyncio
-    async def test_a_kept_row_takes_a_true_where_it_counts(
+    @pytest.mark.parametrize(
+        "kept_tax_relevant,copy_category,copy_tax_relevant,expected",
+        [
+            # The kept row's own choice decides, either way.
+            (False, "maintenance", True, False),
+            (True, "utilities", False, True),
+        ],
+    )
+    async def test_the_kept_rows_own_vote_decides(
         self, db: AsyncSession, test_user: User, test_org: Organization,
+        kept_tax_relevant: bool, copy_category: str, copy_tax_relevant: bool, expected: bool,
     ) -> None:
-        bank = _row(test_org, test_user, category="maintenance", schedule_e_line=LINE_7)
-        email = _row(test_org, test_user, category="maintenance", tax_relevant=True, schedule_e_line=LINE_7)
+        bank = _row(test_org, test_user, category="maintenance", tax_relevant=kept_tax_relevant, schedule_e_line=LINE_7)
+        email = _row(test_org, test_user, category=copy_category, tax_relevant=copy_tax_relevant)
         await _seed(db, bank, email)
 
         await _keep(db, test_org, test_user, bank, email)
 
-        assert (bank.deleted_at, bank.tax_relevant) == (None, True)
+        assert (bank.deleted_at, bank.category, bank.tax_relevant) == (None, "maintenance", expected)
 
     @pytest.mark.asyncio
     async def test_a_kept_uncategorized_row_does_not_take_the_copys_true(
@@ -277,6 +333,71 @@ class TestDedupReplace:
         assert (new.transaction_scope, new.category, new.tax_relevant, new.schedule_e_line) == (
             "business", "cleaning_expense", True, None,
         )
+
+    @pytest.mark.parametrize(
+        "old,new,expected",
+        [
+            # A person filed the old row: its vote decides.
+            pytest.param(
+                ("maintenance", "rental", True, LINE_7, PERSON_FILED_AT), ("maintenance", False, LINE_7),
+                ("rental", "maintenance", True, LINE_7), id="person-true-beats-document-false",
+            ),
+            pytest.param(
+                ("maintenance", "rental", False, LINE_7, PERSON_FILED_AT), ("maintenance", True, LINE_7),
+                ("rental", "maintenance", False, LINE_7), id="person-false-beats-document-true",
+            ),
+            pytest.param(
+                ("maintenance", "business", False, None, PERSON_FILED_AT), ("uncategorized", False, None),
+                ("business", "maintenance", False, None), id="person-false-comes-with-their-category",
+            ),
+            pytest.param(
+                ("maintenance", "rental", True, LINE_7, PERSON_FILED_AT), ("utilities", False, LINE_17),
+                ("rental", "maintenance", True, LINE_7), id="person-category-and-vote-beat-the-documents",
+            ),
+            # The person's row has no vote (uncategorized): the document's counts.
+            pytest.param(
+                ("uncategorized", "rental", False, None, PERSON_FILED_AT), ("maintenance", True, LINE_7),
+                ("rental", "maintenance", True, LINE_7), id="no-person-vote-document-decides",
+            ),
+            # Nobody filed the old row: the document's vote decides.
+            pytest.param(
+                ("maintenance", "rental", True, LINE_7, None), ("utilities", True, LINE_17),
+                ("rental", "utilities", True, LINE_17), id="document-category-and-vote",
+            ),
+            pytest.param(
+                ("maintenance", "rental", True, LINE_7, None), ("maintenance", False, LINE_7),
+                ("rental", "maintenance", False, LINE_7), id="document-false-beats-unfiled-true",
+            ),
+            # The document has no vote (uncategorized): the old row's fills in.
+            pytest.param(
+                ("maintenance", "rental", False, LINE_7, None), ("uncategorized", False, None),
+                ("rental", "maintenance", False, LINE_7), id="no-document-vote-old-row-decides",
+            ),
+            pytest.param(
+                ("transfer", "rental", False, None, None), ("uncategorized", False, None),
+                ("rental", "uncategorized", False, None), id="a-transfer-carries-nothing",
+            ),
+        ],
+    )
+    def test_whose_vote_decides(
+        self, old: tuple[str, str, bool, str | None, datetime | None], new: tuple[str, bool, str | None],
+        expected: tuple[str, str, bool, str | None],
+    ) -> None:
+        old_category, old_scope, old_tax_relevant, old_line, filed_at = old
+        new_category, new_tax_relevant, new_line = new
+        old_row = Transaction(
+            category=old_category, transaction_type=transaction_type_for_category(old_category),
+            tax_relevant=old_tax_relevant, schedule_e_line=old_line, transaction_scope=old_scope,
+            filed_by_person_at=filed_at, tags=[old_category],
+        )
+        new_row = Transaction(
+            category=new_category, transaction_type=transaction_type_for_category(new_category),
+            tax_relevant=new_tax_relevant, schedule_e_line=new_line, transaction_scope=None, tags=[new_category],
+        )
+
+        _copy_user_edits(old_row, new_row)
+
+        assert (new_row.transaction_scope, new_row.category, new_row.tax_relevant, new_row.schedule_e_line) == expected
 
     @pytest.mark.asyncio
     async def test_a_replace_on_the_owners_primary_residence_counts_the_expense(

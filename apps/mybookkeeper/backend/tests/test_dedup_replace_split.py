@@ -272,13 +272,13 @@ class TestPersonFilingBeatsTheDocumentsGuess:
 
         assert (new.category, new.schedule_e_line, new.tax_relevant) == ("contract_work", "line_14_repairs", False)
 
-    def test_tax_relevance_stays_with_a_category_that_does_not_move(self) -> None:
+    def test_the_persons_tax_relevance_wins_on_a_category_that_does_not_move(self) -> None:
         old = _txn(filed_by_person_at=FILED_AT, category="maintenance", tax_relevant=False)
         new = _txn(category="maintenance", tax_relevant=True)
 
         _copy_user_edits(old, new)
 
-        assert new.tax_relevant is True
+        assert new.tax_relevant is False
 
     def test_the_person_filed_sub_category_and_line_win_over_the_documents(self) -> None:
         old = _txn(

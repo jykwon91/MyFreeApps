@@ -38,15 +38,26 @@ def test_other_tags_are_kept() -> None:
     assert row.tags == ["rental_revenue", "zelle"]
 
 
-def test_a_row_already_filed_as_rent_keeps_how_it_was_filed() -> None:
+def test_a_rental_row_already_filed_as_rent_keeps_how_it_was_filed() -> None:
+    row = _row(
+        category="rental_revenue", tags=["rental_revenue"], tax_relevant=False,
+        schedule_e_line="line_19_other", transaction_scope="rental",
+    )
+    file_as_rent(row)
+    assert row.tax_relevant is False
+    assert row.schedule_e_line == "line_19_other"
+    assert row.transaction_scope == "rental"
+
+
+def test_a_business_rent_row_moves_to_rental_and_keeps_a_chosen_exclusion() -> None:
     row = _row(
         category="rental_revenue", tags=["rental_revenue"], tax_relevant=False,
         schedule_e_line=None, transaction_scope="business",
     )
     file_as_rent(row)
+    assert row.transaction_scope == "rental"
+    assert row.schedule_e_line == "line_3_rents_received"
     assert row.tax_relevant is False
-    assert row.schedule_e_line is None
-    assert row.transaction_scope == "business"
 
 
 def test_a_line_someone_chose_is_kept() -> None:

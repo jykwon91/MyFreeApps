@@ -1,8 +1,8 @@
 """Which category a dedup ``replace`` keeps: the old row's, or the document's.
 
 The category brings its transaction type, Schedule E line and sub-category
-with it, so they move together; the caller settles ``tax_relevant`` from the
-row the category came from. ``old`` is soft-deleted and ``new`` is kept.
+with it, so they move together; the caller settles ``tax_relevant``. ``old``
+is soft-deleted and ``new`` is kept.
 """
 from app.core.category_tax_derivation import carried_schedule_e_line
 from app.core.spending_category_enums import TRANSACTION_SCOPE_PERSONAL
@@ -29,7 +29,7 @@ def person_chose_category(old: Transaction, new: Transaction) -> bool:
     )
 
 
-def carry_category(old: Transaction, new: Transaction) -> bool:
+def carry_category(old: Transaction, new: Transaction) -> None:
     """Take ``old``'s category, sub-category and Schedule E line where they beat the document's.
 
     A category a person chose (see ``person_chose_category``) replaces the
@@ -43,8 +43,7 @@ def carry_category(old: Transaction, new: Transaction) -> bool:
     fills nothing unless a person filed it: the bank classifier forces one on
     every personal row, which says nothing about the payment.
 
-    Call it once ``new``'s scope is final. Returns whether ``new`` took
-    ``old``'s category, which decides whose ``tax_relevant`` vote applies.
+    Call it once ``new``'s scope is final.
     """
     person_chose = person_chose_category(old, new)
     took_category = (
@@ -60,9 +59,8 @@ def carry_category(old: Transaction, new: Transaction) -> bool:
         if person_chose:
             new.sub_category = None
     if old.category != new.category:
-        return took_category
+        return
     if old.sub_category and (person_chose or not new.sub_category):
         new.sub_category = old.sub_category
     if not took_category and old.schedule_e_line and (person_chose or not new.schedule_e_line):
         new.schedule_e_line = old.schedule_e_line
-    return took_category

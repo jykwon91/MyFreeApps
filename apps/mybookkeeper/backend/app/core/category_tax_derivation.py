@@ -42,18 +42,23 @@ def tax_relevant_vote(tax_relevant: bool, category: str, transaction_scope: str 
     return False if tax_relevant_for_category(category, transaction_scope) else None
 
 
-def settled_tax_relevant(votes: Iterable[bool | None], category: str, transaction_scope: str | None) -> bool:
-    """``tax_relevant`` for a row that ends up with other rows' fields (a merge, a dedup).
+def settled_tax_relevant(
+    own_vote: bool | None, other_votes: Iterable[bool | None], category: str, transaction_scope: str | None,
+) -> bool:
+    """``tax_relevant`` for a row whose fields changed hands or scope (a merge, a dedup, a rescope).
 
-    ``votes`` are the ``tax_relevant_vote`` of each row whose value applies,
-    taken with that row's own fields. The row counts where its final category
-    and scope allow it, unless a vote chose to leave it out and none chose to
-    count it (a True is never lost to a False, as a merge always worked). A
-    True can't count what the final row's rules leave out.
+    Votes are ``tax_relevant_vote``s, each taken with its row's fields before
+    anything changed. ``own_vote`` is the one that decides when it has a say:
+    the receiving row's own, or the row whose fields it took. Only when it has
+    none (its False was forced, or it never had a value) do ``other_votes``
+    count: a True among them counts the row, else a False leaves it out. With
+    no vote at all the row is derived. Whatever decides, the row never counts
+    what its final category and scope leave out.
     """
-    cast = list(votes)
-    chosen_out = False in cast and True not in cast
-    return tax_relevant_for_category(category, transaction_scope) and not chosen_out
+    if own_vote is None:
+        others = set(other_votes)
+        own_vote = True if True in others else (False if False in others else None)
+    return tax_relevant_for_category(category, transaction_scope) and own_vote is not False
 
 
 def carried_schedule_e_line(source_line: str | None, category: str, target_scope: str | None) -> str | None:
