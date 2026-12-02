@@ -64,12 +64,27 @@ describe("a link to a map that doesn't exist", () => {
 });
 
 describe("a link to a companion game", () => {
-  it("says it couldn't find the game, asks for no maps and opens no website", async () => {
+  it("says the game isn't in the app yet, asks for no maps and opens no website", async () => {
     const sent = serve(API);
     await renderApp("/wow-forever");
-    expect(await screen.findByText("We couldn't find that game")).toBeTruthy();
+    expect(await screen.findByText("WoW Forever isn't in the app yet")).toBeTruthy();
+    expect(propValues(screen.toJSON(), "title")).toContain("WoW Forever");
+    expect(screen.getByText("The app has utility lineups for now.")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Back to games" })).toBeTruthy();
+    expect(screen.queryByText("We couldn't find that game")).toBeNull();
     expect(sent.some((request) => request.route.includes("/games/wow-forever/maps"))).toBe(false);
+    expect(openURL).not.toHaveBeenCalled();
+  });
+
+  it("says the same for a page inside it, without asking for a map or lineups", async () => {
+    const sent = serve(API);
+    await renderApp("/wow-forever/items");
+    expect(await screen.findByText("WoW Forever isn't in the app yet")).toBeTruthy();
+    expect(screen.getByText("The app has utility lineups for now.")).toBeTruthy();
+    expect(screen.queryByText("We couldn't find that map")).toBeNull();
+    expect(sent.some((request) => request.route.startsWith("GET /games/wow-forever") || request.route === "GET /lineups")).toBe(false);
+    await fireEvent.press(screen.getByRole("button", { name: "Back to games" }));
+    expect(await screen.findByRole("button", { name: "Counter-Strike 2, Utility lineups by map" })).toBeTruthy();
     expect(openURL).not.toHaveBeenCalled();
   });
 });

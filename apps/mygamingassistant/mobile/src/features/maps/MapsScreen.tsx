@@ -7,11 +7,12 @@ import { FlatList, View } from "react-native";
 import { GAMES_MESSAGES, MAPS_MESSAGES } from "../../constants/gameBoard";
 import { MAP_COLUMNS } from "../../constants/mapBoardLayout";
 import { isNotFound } from "../../utils/apiErrors";
-import { isCompanionSlug } from "../../utils/phoneGames";
+import { isCompanionSlug } from "@mygamingassistant/api-client/utils/isCompanionSlug";
+import CompanionGameNotice from "./CompanionGameNotice";
 import MapCard from "./MapCard";
 import MapsSkeleton from "./MapsSkeleton";
 
-/** A lineup game's maps, two to a row: the website's /:gameSlug page. A companion game has no maps here, so its slug gets the not-found state. */
+/** A lineup game's maps, two to a row: the website's /:gameSlug page. A companion game's slug says it isn't in the app yet. */
 export default function MapsScreen() {
   const { colors, spacing } = useTheme();
   const router = useRouter();
@@ -26,8 +27,9 @@ export default function MapsScreen() {
   const items: (GameMap | null)[] = maps && maps.length % MAP_COLUMNS ? [...maps, null] : (maps ?? []);
 
   function renderEmpty() {
+    if (hasNoMaps) return <CompanionGameNotice game={game} />;
     if (isFetching && !isRefreshing) return <MapsSkeleton />;
-    if (hasNoMaps || isNotFound(error)) {
+    if (isNotFound(error)) {
       return (
         <EmptyState
           action={{ label: MAPS_MESSAGES.backToGames, onPress: () => goBackOr("/") }}
