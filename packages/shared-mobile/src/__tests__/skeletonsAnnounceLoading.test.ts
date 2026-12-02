@@ -36,6 +36,7 @@ const ANNOUNCED_ELSEWHERE: Record<string, string> = {
   "apps/myjobhunter/mobile/src/features/analyze/AnalysisSkeleton.tsx": "Hidden on purpose: rendered only by AnalyzeProgress, which announces what the AI is doing and labels its spinner.",
   "apps/myjobhunter/mobile/src/features/documents/DocumentSkeletonCard.tsx": "Card; rendered only inside DocumentsSkeleton's LoadingRegion.",
   "apps/myjobhunter/mobile/src/features/companies/CompanySkeletonRow.tsx": "Row; rendered only inside CompaniesSkeleton's LoadingRegion.",
+  "apps/mygamingassistant/mobile/src/features/maps/LineupSkeletonRows.tsx": "Rows; rendered only inside LineupRowsSkeleton's and MapBoardSkeleton's LoadingRegions.",
   "apps/myrecipes/mobile/src/features/versions/VersionHistoryScreen.tsx": "The compare bar's stand-in shows only while the list below shows VersionListSkeleton, whose LoadingRegion announces the load.",
   "apps/myrecipes/mobile/src/features/versions/DiffSkeletonRow.tsx": "Row; rendered only inside VersionDiffSkeleton's LoadingRegion.",
   "apps/myrecipes/mobile/src/features/recipes/RecipeTitleBlock.tsx": "The title's stand-in shows only above RecipeDetailSkeleton, whose LoadingRegion announces the load.",

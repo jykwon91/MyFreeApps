@@ -2,11 +2,6 @@ import type { AppTab } from "@platform/mobile";
 
 export const GAMES_TAB: AppTab = { name: "index", title: "Games", webPath: "/" };
 
-export const GAMES_COMING = {
-  heading: "Valorant and CS2 lineups",
-  body: "Grenade and utility lineups for every map are coming to the app. They're on the website now. The WoW Forever guides are already here, under More.",
-} as const;
-
 export const PACKAGES_COMING = {
   heading: "Lineup packages",
   body: "Your saved sets of lineups are coming to the app. They're on the website now.",

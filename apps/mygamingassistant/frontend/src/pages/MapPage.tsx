@@ -52,7 +52,7 @@ import { useLoadout, computeEffectiveUtilFilter } from "@/hooks/useLoadout";
 import { useAgentFilter } from "@/hooks/useAgentFilter";
 import { useMapKeyboardShortcuts } from "@/hooks/useMapKeyboardShortcuts";
 import { useIsSuperuser } from "@/hooks/useIsSuperuser";
-import { buildUtilOptions } from "@/constants/utilityDisplay";
+import { filterByZone, utilityOptions } from "@mygamingassistant/api-client/utils/lineupFilters";
 import type { ZoneDensity } from "@mygamingassistant/api-client/types/game";
 
 export default function MapPage() {
@@ -150,28 +150,19 @@ export default function MapPage() {
   const {
     selectedAgent,
     agentGroups,
-    agentUtilSlugs,
     onAgentChange,
     filterByAgent,
   } = useAgentFilter({
     isValorant,
     agents:       mapDetail?.agents ?? [],
-    utilityTypes: mapDetail?.utility_types ?? [],
     lineups:      allMapLineups,
   });
 
-  // Utility-chip options — see buildUtilOptions (Valorant agent-scoped chips /
+  // Utility-chip options — see utilityOptions (Valorant agent-scoped chips /
   // CS2 present-utilities-only, both display-ordered).
   const utilOptions = useMemo(
-    () =>
-      buildUtilOptions({
-        isValorant,
-        hasSelectedAgent: Boolean(selectedAgent),
-        agentUtilSlugs,
-        utilityTypes: mapDetail?.utility_types ?? [],
-        presentSlugs: mapDetail?.present_utility_type_slugs ?? [],
-      }),
-    [mapDetail, isValorant, selectedAgent, agentUtilSlugs],
+    () => (mapDetail ? utilityOptions(mapDetail, isValorant, selectedAgent) : []),
+    [mapDetail, isValorant, selectedAgent],
   );
 
   // ---------------------------------------------------------------------------
@@ -238,9 +229,7 @@ export default function MapPage() {
   // filtering is cheaper than another round-trip + a slug→ID resolver per
   // click. Lineups whose target_zone is null never match a zone filter.
   const visibleLineups = useMemo(() => {
-    let list = filterByAgent(allMapLineups);
-    if (zoneFilter) list = list.filter((l) => l.target_zone?.slug === zoneFilter);
-    return list;
+    return filterByZone(filterByAgent(allMapLineups), zoneFilter || null);
   }, [allMapLineups, filterByAgent, zoneFilter]);
 
   const activeZone = zoneFilter

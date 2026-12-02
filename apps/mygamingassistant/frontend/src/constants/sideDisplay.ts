@@ -17,6 +17,8 @@
  * has no `game` prop) get the CS2-style "T"/"CT" fallback.
  */
 
+import { sideLabel } from "@mygamingassistant/api-client/utils/lineupLabels";
+
 export interface SideDisplay {
   bg: string;
   text: string;
@@ -54,9 +56,5 @@ export function sideDisplay(
   const key: "side_a" | "side_b" | "any" =
     side === "side_a" || side === "side_b" ? side : "any";
   const tokens = SIDE_TOKENS[key];
-  const label =
-    key === "side_a" ? (labels?.side_a_label ?? "T") :
-    key === "side_b" ? (labels?.side_b_label ?? "CT") :
-    "Both";
-  return { ...tokens, label };
+  return { ...tokens, label: sideLabel(key, labels) };
 }

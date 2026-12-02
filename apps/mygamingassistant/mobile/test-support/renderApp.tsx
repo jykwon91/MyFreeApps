@@ -2,6 +2,9 @@ import { renderRouter } from "expo-router/testing-library";
 import RootLayout from "../app/_layout";
 import AppLayout, { unstable_settings as appSettings } from "../app/(app)/_layout";
 import TabsLayout from "../app/(app)/(tabs)/_layout";
+import Maps from "../app/(app)/[gameSlug]/index";
+import MapDetail from "../app/(app)/[gameSlug]/[mapSlug]";
+import LineupHandoff from "../app/(app)/lineups/[id]";
 import Games from "../app/(app)/(tabs)/index";
 import More from "../app/(app)/(tabs)/more";
 import Packages from "../app/(app)/(tabs)/packages";
@@ -16,6 +19,9 @@ export const APP_ROUTES = {
   "(app)/(tabs)/index": Games,
   "(app)/(tabs)/packages": Packages,
   "(app)/(tabs)/more": More,
+  "(app)/[gameSlug]/index": Maps,
+  "(app)/[gameSlug]/[mapSlug]": MapDetail,
+  "(app)/lineups/[id]": LineupHandoff,
 };
 
 export function renderApp(initialUrl = "/") {

@@ -6,7 +6,7 @@ jest.mock("react-native-safe-area-context", () => jest.requireActual("react-nati
 
 describe("not-found screen", () => {
   it("shows the copy for an unknown address", async () => {
-    await renderApp("/no-such-page");
+    await renderApp("/no/such/page");
 
     expect(await screen.findByText(NOT_FOUND_HEADING)).toBeTruthy();
     expect(screen.getByText(NOT_FOUND_BODY)).toBeTruthy();

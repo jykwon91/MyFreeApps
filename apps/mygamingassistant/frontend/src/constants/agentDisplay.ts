@@ -15,11 +15,9 @@
  * the utility has no agent.
  */
 import type { Agent, UtilityTypeRead } from "@mygamingassistant/api-client/types/game";
-import { utilDisplay, type UtilDisplay } from "@/constants/utilityDisplay";
-
-// Valorant's canonical role order — drives the agent <select> grouping.
-export const ROLE_ORDER = ["Duelist", "Initiator", "Controller", "Sentinel"] as const;
-export type AgentRole = (typeof ROLE_ORDER)[number];
+import { ROLE_ORDER } from "@mygamingassistant/api-client/constants/agentRoles";
+import { utilityLabel } from "@mygamingassistant/api-client/utils/lineupLabels";
+import { utilBadge, type UtilDisplay } from "@/constants/utilityDisplay";
 
 interface RoleColor {
   badgeBg: string;
@@ -76,24 +74,12 @@ export function groupAgentsByRole(agents: Agent[]): AgentGroup[] {
 /**
  * Resolve a lineup's utility_type to display metadata.
  *
- * Valorant (utility has an agent): use the backend `name` for the label and
- * color the badge by the agent's role — the slug-keyed utilityDisplay map only
- * covers a few abilities, so without this Shock Bolt et al. render as gray
- * "Util". The within-zone sortOrder still comes from utilityDisplay so any
- * CS2-style ordering of shared concepts is preserved.
- *
- * CS2 (no agent): the existing slug-keyed utilityDisplay, unchanged.
+ * Valorant (utility has an agent): the badge is coloured by the agent's role, since the
+ * slug-keyed badge map covers only a few abilities. Anything else: the slug-keyed badge.
+ * The label is the shared one (the server's name for an ability or a utility with no short name).
  */
 export function lineupUtilDisplay(ut: UtilityTypeRead | null | undefined): UtilDisplay {
-  if (ut?.agent) {
-    const color = agentRoleColor(ut.agent.role);
-    return {
-      label: ut.name,
-      chipLabel: ut.name,
-      badgeBg: color.badgeBg,
-      badgeText: color.badgeText,
-      sortOrder: utilDisplay(ut.slug).sortOrder,
-    };
-  }
-  return utilDisplay(ut?.slug);
+  const label = utilityLabel(ut);
+  if (ut?.agent) return { label, ...agentRoleColor(ut.agent.role) };
+  return { label, ...utilBadge(ut?.slug) };
 }
