@@ -62,7 +62,7 @@ describe("keyboard insets", () => {
   it("the sign-in screen lets its scroll view track the keyboard", async () => {
     await render(
       <SessionContext.Provider value={session}>
-        <SignInScreen appName="MyRecipes" onSignedIn={jest.fn()} webBaseUrl="https://web.test" />
+        <SignInScreen appName="MyRecipes" onCreateAccount={jest.fn()} onForgotPassword={jest.fn()} onSignedIn={jest.fn()} />
       </SessionContext.Provider>,
     );
     expectsScrollViewToTrackKeyboard();

@@ -18,16 +18,8 @@ import LoadingButton from "./LoadingButton";
 import PasswordVisibilityToggle from "./PasswordVisibilityToggle";
 import ResendVerificationEmail from "./ResendVerificationEmail";
 import SecondFactorForm from "./SecondFactorForm";
-import WebLink from "./WebLink";
 
-export default function SignInScreen({
-  appName,
-  webBaseUrl,
-  registration = "open",
-  onSignedIn,
-  onForgotPassword,
-  onCreateAccount,
-}: SignInScreenProps) {
+export default function SignInScreen({ appName, registration, onSignedIn, onForgotPassword, onCreateAccount }: SignInScreenProps) {
   const { colors, spacing, fontSize } = useTheme();
   const { session, state } = useSession();
   const [email, setEmail] = useState(state.status === "signedOut" ? (state.lastEmail ?? "") : "");
@@ -143,19 +135,13 @@ export default function SignInScreen({
             You'll stay signed in on this phone until you sign out.
           </Text>
           <View>
-            {onForgotPassword ? (
-              <InAppLink label={SIGN_IN_LINKS.forgotPassword} onPress={onForgotPassword} />
-            ) : (
-              <WebLink label={SIGN_IN_LINKS.forgotPasswordOnWebsite} webPath="/forgot-password" webBaseUrl={webBaseUrl} />
-            )}
+            <InAppLink label={SIGN_IN_LINKS.forgotPassword} onPress={onForgotPassword} />
             {registration === "invite_only" ? (
               <Text style={{ color: colors.mutedForeground, fontSize: fontSize.sm, paddingVertical: spacing.sm }}>
                 {appName} is invite-only. Use the link in your invite email to create an account.
               </Text>
-            ) : onCreateAccount ? (
-              <InAppLink label={SIGN_IN_LINKS.createAccount} onPress={onCreateAccount} />
             ) : (
-              <WebLink label={SIGN_IN_LINKS.createAccountOnWebsite} webPath="/register" webBaseUrl={webBaseUrl} />
+              <InAppLink label={SIGN_IN_LINKS.createAccount} onPress={onCreateAccount} />
             )}
           </View>
         </>

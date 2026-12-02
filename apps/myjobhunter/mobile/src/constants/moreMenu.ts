@@ -4,22 +4,22 @@ export const MORE_MENU: readonly MoreMenuGroup[] = [
   {
     title: "Job search",
     items: [
-      { label: "Analyze a job", webPath: "/analyze", screen: "/analyze" },
-      { label: "Discovery", webPath: "/discover", screen: "/discover" },
-      { label: "Companies", webPath: "/companies", screen: "/companies" },
+      { label: "Analyze a job", screen: "/analyze" },
+      { label: "Discovery", screen: "/discover" },
+      { label: "Companies", screen: "/companies" },
     ],
   },
   {
     title: "Your materials",
     items: [
-      { label: "Documents", webPath: "/documents", screen: "/documents" },
-      { label: "Resume", webPath: "/resume", screen: "/resume" },
+      { label: "Documents", screen: "/documents" },
+      { label: "Resume", screen: "/resume" },
     ],
   },
   {
     title: "Account",
     items: [
-      { label: "Security", webPath: "/security", screen: "/security" },
+      { label: "Security", screen: "/security" },
       SUPPORT_MENU_ITEM,
     ],
   },

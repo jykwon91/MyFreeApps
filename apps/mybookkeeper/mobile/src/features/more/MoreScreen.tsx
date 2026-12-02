@@ -2,7 +2,6 @@ import { AccountSettings, KeyboardAwareScroll, MoreMenuGroups, SearchField, Them
 import { router } from "expo-router";
 import { useMemo, useState } from "react";
 import { View } from "react-native";
-import { WEB_BASE_URL } from "../../constants/api";
 import { ALL_DESTINATIONS } from "../../constants/allDestinations";
 import { MORE_MENU } from "../../constants/moreMenu";
 import { MORE_SEARCH_ANNOUNCE_DELAY_MS, MORE_SEARCH_MESSAGES } from "../../constants/moreSearch";
@@ -44,7 +43,7 @@ export default function MoreScreen() {
         </View>
         {isSearching ? <MoreSearchResults onShowAccount={() => setQuery("")} query={query} results={results} /> : null}
         {isSearching ? null : <WorkspaceSection />}
-        {isSearching ? null : <MoreMenuGroups groups={visibleGroups(MORE_MENU, viewer)} webBaseUrl={WEB_BASE_URL} />}
+        {isSearching ? null : <MoreMenuGroups groups={visibleGroups(MORE_MENU, viewer)} />}
         {isSearching ? null : (
           <>
             <ThemeSettings />

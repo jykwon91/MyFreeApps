@@ -2093,6 +2093,127 @@ class TestClientErrorReportingIsShared:
         """The store installs the reporter, so without this every app test would post to a real address."""
         assert "packages/shared-mobile/jest/errorReporting.js" in _read(*mobile, "jest.config.js")
 
+# What a phone app that sends people to its own website was built from. Opening any other site is fine.
+_OWN_WEBSITE_PIECES = re.compile(r"\b(?:ComingToApp\w*|COMING_TO_APP\w*|WebLink\w*|useOpenWebsite|[wW]ebPath)\b")
+# The website's URL written straight into a call to one of the phone's browser openers. A grep: a URL
+# built into a variable first, or behind a nested call's ")", isn't seen.
+_OPENS_OWN_WEBSITE = re.compile(
+    r"\b(?:openLink|openURL|openWebsite|openBrowserAsync|openAuthSessionAsync)\s*\([^)]*\b(?:WEB_BASE_URL|webBaseUrl)\b"
+)
+# A public Turnstile site key: Cloudflare's, `0x` and then at least 16 letters, digits, - or _.
+_TURNSTILE_SITE_KEY = re.compile(r"0x[A-Za-z0-9_-]{16,}")
+# The default of the phone's site key, as written in mobile/src/constants/api.ts.
+_TURNSTILE_DEFAULT = re.compile(r'\bTURNSTILE_SITE_KEY\s*=\s*process\.env\.EXPO_PUBLIC_TURNSTILE_SITE_KEY\s*\?\?\s*"([^"]*)"')
+
+
+def _phone_source_files() -> list[Path]:
+    """Every phone app's code, the shared phone package's, and the scaffold's: tests left out."""
+    roots = [
+        _REPO_ROOT.joinpath(*mobile, folder)
+        for mobile in _PHONE_APP_MOBILE_DIRS
+        for folder in ("app", "src")
+    ] + [_REPO_ROOT / "packages" / "shared-mobile" / "src"]
+    return sorted(
+        path
+        for root in roots
+        if root.is_dir()
+        for path in root.rglob("*.ts*")
+        if "__tests__" not in path.parts and "node_modules" not in path.parts
+    )
+
+
+class TestPhoneAppsNeverOpenTheirOwnWebsite:
+    """A phone app never has a screen, tab, menu row or link that just opens that app's own website.
+
+    Every app builds the screen natively or leaves it out. ComingToAppScreen, WebLink, useOpenWebsite
+    and the `webPath` on a tab or menu row were how an app handed a page to the website, so none may
+    come back, and neither may handing the website's URL to the browser. The Turnstile WebView loading
+    the website's origin for the captcha is not a hand-off. (Sign-in's props make TypeScript refuse a
+    sign-in screen with no in-app path; that is checked by `tsc`, not here.)
+    """
+
+    _RULE = (
+        "a phone app must never have a screen, tab, menu row or link that just opens that app's own "
+        "website. Build the screen in the app, or leave the page out of the phone and say why in "
+        "screen-map.yaml. Opening another site (an authenticator app, a donation page) is fine."
+    )
+
+    def test_the_scan_reaches_the_code_it_guards(self) -> None:
+        scanned = {path.relative_to(_REPO_ROOT).parts[:2] for path in _phone_source_files()}
+        assert {("packages", "shared-mobile"), ("infra", "templates")} <= scanned
+        assert {("apps", app) for app in _PHONE_APPS} <= scanned
+
+    @pytest.mark.parametrize(
+        "pattern, source",
+        [
+            (_OWN_WEBSITE_PIECES, "<ComingToAppScreen title={x} />"),
+            (_OWN_WEBSITE_PIECES, "<WebLink label={x} />"),
+            (_OWN_WEBSITE_PIECES, "const open = useOpenWebsite();"),
+            (_OWN_WEBSITE_PIECES, "{ name: 'index', title: 'Home', webPath: '/' }"),
+            (_OWN_WEBSITE_PIECES, "webPath?: WebPath;"),
+            (_OWN_WEBSITE_PIECES, '<MenuRow webPath="/x" />'),
+            (_OWN_WEBSITE_PIECES, "const { webPath } = row;"),
+            (_OPENS_OWN_WEBSITE, "await WebBrowser.openBrowserAsync(`${WEB_BASE_URL}/settings`);"),
+            (_OPENS_OWN_WEBSITE, "await openLink(`${WEB_BASE_URL}/documents`);"),
+            (_OPENS_OWN_WEBSITE, "void Linking.openURL(buildUrl(webBaseUrl, path))"),
+        ],
+    )
+    def test_the_scan_recognises_what_it_forbids(self, pattern: re.Pattern[str], source: str) -> None:
+        assert pattern.search(source), source
+
+    @pytest.mark.parametrize(
+        "source",
+        [
+            "const webPaths = routes;",
+            "openLink(provider.external_url);",
+            "turnstile(TURNSTILE_SITE_KEY, WEB_BASE_URL);",
+            "const link = buildApplyUrl(WEB_BASE_URL, slug);",
+        ],
+    )
+    def test_the_scan_leaves_other_code_alone(self, source: str) -> None:
+        assert not _OWN_WEBSITE_PIECES.search(source)
+        assert not _OPENS_OWN_WEBSITE.search(source)
+
+    def test_no_phone_code_hands_a_page_to_the_website(self) -> None:
+        found: dict[str, list[str]] = {}
+        for path in _phone_source_files():
+            text = path.read_text(encoding="utf-8")
+            hits = sorted({m.group(0) for pattern in (_OWN_WEBSITE_PIECES, _OPENS_OWN_WEBSITE) for m in pattern.finditer(text)})
+            if hits:
+                found[path.relative_to(_REPO_ROOT).as_posix()] = hits
+        assert not found, f"{found}: {self._RULE}"
+
+
+class TestPhoneSignInHasItsTurnstileSiteKey:
+    """The phone's sign-up and password reset show Turnstile, and the backend's boot guard forces a secret on
+    every app that signs in, so an empty site key means no captcha and a 400 in production. The scaffold
+    ships an empty default on purpose (a new app has no key yet); an app that signs in must have set its own."""
+
+    _SIGN_IN_APPS = [app for app in _PHONE_APPS if app in _PHONE_SIGN_IN_APPS]
+
+    def test_there_are_apps_to_check(self) -> None:
+        assert self._SIGN_IN_APPS
+
+    @pytest.mark.parametrize("app", _SIGN_IN_APPS)
+    def test_the_default_is_a_real_site_key(self, app: str) -> None:
+        match = _TURNSTILE_DEFAULT.search(_read("apps", app, "mobile", "src", "constants", "api.ts"))
+        assert match, f"apps/{app}/mobile/src/constants/api.ts has no `TURNSTILE_SITE_KEY = process.env.EXPO_PUBLIC_TURNSTILE_SITE_KEY ?? \"0x...\"`."
+        assert _TURNSTILE_SITE_KEY.fullmatch(match.group(1)), (
+            f"apps/{app}/mobile/src/constants/api.ts defaults TURNSTILE_SITE_KEY to {match.group(1)!r}. "
+            "Set it to the website's Turnstile site key (the public `0x...` value: TURNSTILE_SITE_KEY in the "
+            f"backend's apps/{app}/backend/.env.docker, or the widget in the Cloudflare dashboard). "
+            "Empty means the phone sends no captcha token and the backend rejects sign-up and password reset."
+        )
+
+    @pytest.mark.parametrize("value", ["0x4AAAAAAFKb87tduSPLSZ88", "0x4AAAAAAA_a-Bcdefgh"])
+    def test_a_site_key_is_accepted(self, value: str) -> None:
+        assert _TURNSTILE_SITE_KEY.fullmatch(value)
+
+    @pytest.mark.parametrize("value", ["", "0x", "0x1", "TODO", "1x4AAAAAAAAAAAAAAAAA"])
+    def test_anything_else_is_refused(self, value: str) -> None:
+        assert not _TURNSTILE_SITE_KEY.fullmatch(value)
+
+
 def _workflow(name: str) -> dict:
     """Parse .github/workflows/<name>.yml. YAML 1.1 reads the bare key `on` as
     the boolean True, so it is put back under "on"."""

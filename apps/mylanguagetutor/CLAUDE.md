@@ -246,7 +246,7 @@ EXPO_DOCTOR_SKIP_DEPENDENCY_VERSION_CHECK=1 npm run doctor
 ```
 
 The phone app signs in through the shared `/auth/mobile/*` routes. Email verification
-stays on the website, which the sign-in screen links to. `mobile/screen-map.yaml` gives every
+is the link in the email, which opens the website. `mobile/screen-map.yaml` gives every
 web route a phone screen or a reason it isn't on the phone -- update it when adding or renaming a page.
 
 **Phone sign-up and password reset** are screens in the mobile app (`app/register.tsx`,

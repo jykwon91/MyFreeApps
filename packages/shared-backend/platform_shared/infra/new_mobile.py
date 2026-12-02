@@ -42,6 +42,13 @@ _MOBILE_FLAG = re.compile(r"^mobile:.*$", re.MULTILINE)
 
 _SEED_REASON = "Not built yet."
 
+# Web routes whose screen the template already ships, so a new app's map starts with them built.
+_TEMPLATE_SCREENS: dict[str, str] = {
+    "/login": "sign-in",
+    "/register": "register",
+    "/forgot-password": "forgot-password",
+}
+
 _TOKENS: tuple[str, ...] = ("__APP_DISPLAY_NAME__", "__APP_SLUG__", "__APP_SCHEME__")
 
 # Reserved in Java, so they can't be a segment of an Android package name.
@@ -174,7 +181,7 @@ def scaffold_mobile(
         )
         _set_package_name(staging, slug)
         (staging / _screen_map.SCREEN_MAP_FILENAME).write_text(
-            _screen_map.render_seed(routes, _SEED_REASON), encoding="utf-8", newline="\n"
+            _screen_map.render_seed(routes, _SEED_REASON, _TEMPLATE_SCREENS), encoding="utf-8", newline="\n"
         )
         staging.chmod(0o755)
         staging.rename(mobile_dir)
@@ -235,6 +242,11 @@ def _cli() -> int:
         f"Next: add a Dependabot entry for /apps/{args.slug}/mobile (copy "
         "/infra/templates/scaffold-mobile in .github/dependabot.yml), and fill in "
         f"apps/{args.slug}/mobile/screen-map.yaml as screens get built."
+    )
+    print(
+        f"Set TURNSTILE_SITE_KEY in apps/{args.slug}/mobile/src/constants/api.ts to the website's public "
+        "0x... site key (TURNSTILE_SITE_KEY in the backend's .env.docker): phone sign-up and password "
+        "reset need it, and test_app_conformance.py fails until it's set."
     )
     print(
         "Before the first TestFlight build: add a 1024x1024 assets/icon.png with no "

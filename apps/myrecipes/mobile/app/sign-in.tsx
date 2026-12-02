@@ -1,7 +1,6 @@
 import { MIN_TOUCH_TARGET, SignInScreen, useTheme } from "@platform/mobile";
 import { Stack, useRouter } from "expo-router";
 import { Pressable, Text } from "react-native";
-import { WEB_BASE_URL } from "../src/constants/api";
 
 export default function SignInRoute() {
   const router = useRouter();
@@ -35,7 +34,6 @@ export default function SignInRoute() {
         onCreateAccount={() => router.push("/register")}
         onForgotPassword={() => router.push("/forgot-password")}
         onSignedIn={close}
-        webBaseUrl={WEB_BASE_URL}
       />
     </>
   );

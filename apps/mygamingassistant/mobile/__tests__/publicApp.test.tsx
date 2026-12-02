@@ -44,10 +44,9 @@ describe("the public app", () => {
     expect(screen.getByText("Version 1.2.3")).toBeTruthy();
   });
 
-  it("lists only Support MyFreeApps in More, with no row that opens the website", async () => {
+  it("lists only Support MyFreeApps in More, as a screen in the app", async () => {
     await renderApp(`/${MORE_TAB.name}`);
     const items = MORE_MENU.flatMap((group) => group.items);
-    expect(items.filter((entry) => entry.webPath)).toEqual([]);
     expect(items.map((entry) => entry.label)).toEqual(["Support MyFreeApps"]);
     expect(await screen.findByRole("button", { name: "Support MyFreeApps" })).toBeTruthy();
     expect(screen.queryByRole("link")).toBeNull();

@@ -2,7 +2,6 @@ import { fakeFiles, resetFakeFiles } from "@platform/mobile/test-support/fakeFil
 import { fireEvent, screen, waitFor } from "@testing-library/react-native";
 import { Directory, File, Paths } from "expo-file-system";
 import { Linking } from "react-native";
-import { WEB_BASE_URL } from "../src/constants/api";
 import { MORE_MENU } from "../src/constants/moreMenu";
 import { DASHBOARD_MESSAGES } from "../src/constants/dashboard";
 import { DASHBOARD_FOLDS_KEY } from "../src/constants/dashboard";
@@ -79,16 +78,16 @@ describe("the signed-in shell", () => {
     expect(openURL).not.toHaveBeenCalled();
   });
 
-  it("lists the rest of the website on More, with this account's devices", async () => {
+  it("lists every More page as a screen in the app, with this account's devices", async () => {
     serve({ "GET /auth/mobile/sessions": () => ({ status: 200, data: DEVICES }) });
     await renderApp("/more");
 
     expect(await screen.findByText(`Signed in as ${ACCOUNT_EMAIL}`)).toBeTruthy();
     expect(await screen.findByText("Old iPad")).toBeTruthy();
-    for (const item of MORE_MENU.flatMap((group) => group.items).filter((each) => !each.screen)) {
-      await fireEvent.press(screen.getByRole("link", { name: item.label }));
-      expect(openURL).toHaveBeenLastCalledWith(`${WEB_BASE_URL}${item.webPath}`);
-    }
+    const labels = MORE_MENU.flatMap((group) => group.items).map((item) => item.label);
+    expect(labels.filter((label) => !screen.queryByRole("button", { name: label }))).toEqual([]);
+    expect(screen.queryAllByRole("link")).toEqual([]);
+    expect(openURL).not.toHaveBeenCalled();
   });
 
   it("offers the website's Light / Dark / System theme choice on More", async () => {

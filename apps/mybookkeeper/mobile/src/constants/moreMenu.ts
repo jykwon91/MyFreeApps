@@ -6,7 +6,7 @@ export const MORE_MENU: readonly MoreMenuGroup<MoreDestination>[] = [
   {
     title: "Rentals",
     items: [
-      { label: "Calendar", webPath: "/calendar", screen: "/calendar", keywords: ["bookings", "airbnb", "availability", "schedule", "stays"] },
+      { label: "Calendar", screen: "/calendar", keywords: ["bookings", "airbnb", "availability", "schedule", "stays"] },
       { label: "Listings", screen: "/listings", keywords: ["rooms", "vacancy", "rental ads", "photos", "airbnb", "furnished finder"] },
       { label: "Properties", screen: "/properties", keywords: ["houses", "buildings", "addresses", "units"] },
       { label: "Welcome Manuals", screen: "/welcome-manuals", keywords: ["guide", "guest", "house rules", "wifi", "check in"] },
@@ -16,7 +16,7 @@ export const MORE_MENU: readonly MoreMenuGroup<MoreDestination>[] = [
   {
     title: "Leasing",
     items: [
-      { label: "Leases", webPath: "/leases", screen: "/leases", keywords: ["rent", "agreements", "tenancy", "contracts", "signed", "renewal"] },
+      { label: "Leases", screen: "/leases", keywords: ["rent", "agreements", "tenancy", "contracts", "signed", "renewal"] },
       { label: "Lease Templates", screen: "/lease-templates", keywords: ["contracts", "agreements", "placeholders", "rent"] },
       { label: "Payment Review", screen: "/payment-review", keywords: ["attribution", "rent payments", "venmo", "zelle", "who paid", "rent"] },
       { label: "Rent Receipts", screen: "/receipts", keywords: ["pending receipts", "payments", "tenant paid", "proof of payment"] },

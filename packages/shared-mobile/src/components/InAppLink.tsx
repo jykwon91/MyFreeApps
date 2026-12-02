@@ -3,7 +3,7 @@ import { MIN_TOUCH_TARGET } from "../theme/touchTarget";
 import { useTheme } from "../theme/useTheme";
 import type { InAppLinkProps } from "../types/InAppLinkProps";
 
-/** A text link to another screen of the app, drawn like WebLink but without its "Opens your browser". */
+/** A text link to another screen of the app. */
 export default function InAppLink({ label, onPress }: InAppLinkProps) {
   const { colors, fontSize } = useTheme();
   return (

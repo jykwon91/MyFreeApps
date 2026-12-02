@@ -1,11 +1,10 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
-import { Linking } from "react-native";
 import { resendVerificationEmail } from "../auth/mobileAuthApi";
 import { SessionContext } from "../auth/SessionContext";
 import SignInScreen from "../components/SignInScreen";
 import { SIGN_IN_LINKS } from "../constants/signInLinks";
 import type { MobileSession } from "../types/MobileSession";
-import type { RegistrationMode } from "../types/RegistrationMode";
+import type { SignInRegistrationProps } from "../types/SignInRegistrationProps";
 import type { SessionState } from "../types/SessionState";
 import type { SignInResult } from "../types/SignInResult";
 import { forgetFocusedFields, lastFocusedField } from "../../test-support/focusedField";
@@ -45,11 +44,11 @@ async function renderScreen(
   signIn: jest.Mock<Promise<SignInResult>>,
   onSignedIn = jest.fn(),
   initial: SessionState = SIGNED_OUT,
-  registration?: RegistrationMode,
+  registration: SignInRegistrationProps = { onCreateAccount: jest.fn() },
 ) {
   await render(
     <SessionContext.Provider value={fakeSession(signIn, initial)}>
-      <SignInScreen appName="MyRecipes" onSignedIn={onSignedIn} registration={registration} webBaseUrl="https://web.test" />
+      <SignInScreen appName="MyRecipes" onForgotPassword={jest.fn()} onSignedIn={onSignedIn} {...registration} />
     </SessionContext.Provider>,
   );
   return onSignedIn;
@@ -198,64 +197,45 @@ describe("SignInScreen", () => {
     });
   });
 
-  it("opens the website for what the app doesn't do", async () => {
-    const open = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
-    await renderScreen(jest.fn());
-    await fireEvent.press(screen.getByRole("link", { name: /Forgot your password/ }));
-    await fireEvent.press(screen.getByRole("link", { name: /Create an account/ }));
-    expect(open.mock.calls).toEqual([["https://web.test/forgot-password"], ["https://web.test/register"]]);
-  });
-
   it("explains an invite-only app instead of linking to a sign-up page", async () => {
-    await renderScreen(jest.fn(), jest.fn(), SIGNED_OUT, "invite_only");
+    await renderScreen(jest.fn(), jest.fn(), SIGNED_OUT, { registration: "invite_only" });
     expect(screen.getByText("MyRecipes is invite-only. Use the link in your invite email to create an account.")).toBeTruthy();
     expect(screen.queryByRole("link", { name: /Create an account/ })).toBeNull();
     expect(screen.getByRole("link", { name: /Forgot your password/ })).toBeTruthy();
   });
 
-  describe("when the app has its own sign-up and reset screens", () => {
-    async function renderWithScreens(registration?: RegistrationMode) {
+  describe("the app's own sign-up and reset screens", () => {
+    async function renderWithScreens(registration: SignInRegistrationProps) {
       const onForgotPassword = jest.fn();
-      const onCreateAccount = jest.fn();
       await render(
         <SessionContext.Provider value={fakeSession(jest.fn(), SIGNED_OUT)}>
-          <SignInScreen
-            appName="MyRecipes"
-            onCreateAccount={onCreateAccount}
-            onForgotPassword={onForgotPassword}
-            onSignedIn={jest.fn()}
-            registration={registration}
-            webBaseUrl="https://web.test"
-          />
+          <SignInScreen appName="MyRecipes" onForgotPassword={onForgotPassword} onSignedIn={jest.fn()} {...registration} />
         </SessionContext.Provider>,
       );
-      return { onForgotPassword, onCreateAccount };
+      return onForgotPassword;
     }
 
-    it("opens them in the app, not the website", async () => {
-      const open = jest.spyOn(Linking, "openURL").mockClear().mockResolvedValue(undefined);
-      const { onForgotPassword, onCreateAccount } = await renderWithScreens();
+    it("opens them in the app", async () => {
+      const onCreateAccount = jest.fn();
+      const onForgotPassword = await renderWithScreens({ onCreateAccount });
       await fireEvent.press(screen.getByRole("link", { name: SIGN_IN_LINKS.forgotPassword }));
       await fireEvent.press(screen.getByRole("link", { name: SIGN_IN_LINKS.createAccount }));
       expect(onForgotPassword).toHaveBeenCalledTimes(1);
       expect(onCreateAccount).toHaveBeenCalledTimes(1);
-      expect(open).not.toHaveBeenCalled();
-      expect(screen.queryByRole("link", { name: /on the website/ })).toBeNull();
     });
 
     it("still explains an invite-only app instead of offering sign-up", async () => {
-      await renderWithScreens("invite_only");
+      await renderWithScreens({ registration: "invite_only" });
       expect(screen.getByText("MyRecipes is invite-only. Use the link in your invite email to create an account.")).toBeTruthy();
       expect(screen.queryByRole("link", { name: /Create an account/ })).toBeNull();
       expect(screen.getByRole("link", { name: SIGN_IN_LINKS.forgotPassword })).toBeTruthy();
     });
-  });
 
-  it("says so when the phone can't open the website", async () => {
-    jest.spyOn(Linking, "openURL").mockRejectedValue(new Error("no browser"));
-    await renderScreen(jest.fn());
-    await fireEvent.press(screen.getByRole("link", { name: /Forgot your password/ }));
-    expect(await screen.findByText("I couldn't open that on this phone.")).toBeTruthy();
+    it("has no link that leaves the app", async () => {
+      await renderWithScreens({ onCreateAccount: jest.fn() });
+      expect(screen.getAllByRole("link")).toHaveLength(2);
+      expect(screen.queryByText(/on the website/)).toBeNull();
+    });
   });
 
   describe("second factor", () => {
