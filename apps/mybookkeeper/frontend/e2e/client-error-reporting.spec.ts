@@ -1,6 +1,6 @@
-import { randomUUID } from "crypto";
 import { test, expect } from "./fixtures/auth";
 import { deleteClientErrorReports as deleteReports, reportSent, storedClientErrorReports as storedReports } from "./fixtures/client-error-reports";
+import { scrubProofMarker } from "./fixtures/scrub-proof-marker";
 
 /**
  * The website reports its own errors to POST /api/errors, signed in or not, and the server keeps them.
@@ -9,7 +9,7 @@ import { deleteClientErrorReports as deleteReports, reportSent, storedClientErro
 
 test.describe("website error reporting", () => {
   test("a signed-out visitor's uncaught error is stored without a user", async ({ page, api }) => {
-    const marker = `e2e-uncaught-${randomUUID()}`;
+    const marker = scrubProofMarker("browser-uncaught");
     await page.goto("/login");
     await page.waitForLoadState("domcontentloaded");
 
@@ -32,7 +32,7 @@ test.describe("website error reporting", () => {
   });
 
   test("a signed-in user's unhandled rejection is stored under their account", async ({ authedPage, api }) => {
-    const marker = `e2e-rejection-${randomUUID()}`;
+    const marker = scrubProofMarker("browser-rejection");
     const me = (await (await api.get("/users/me")).json()) as { id: string };
 
     const sent = reportSent(authedPage);
@@ -50,7 +50,7 @@ test.describe("website error reporting", () => {
   });
 
   test("an email in the error is scrubbed before it is stored", async ({ page, api }) => {
-    const marker = `e2e-scrub-${randomUUID()}`;
+    const marker = scrubProofMarker("browser-scrub");
     await page.goto("/login");
     await page.waitForLoadState("domcontentloaded");
 

@@ -15,6 +15,7 @@ import pytest
 import pytest_asyncio
 from fastapi_users.jwt import generate_jwt
 from httpx import ASGITransport, AsyncClient
+from platform_shared.testing.scrub_proof_marker import scrub_proof_marker
 from sqlalchemy import delete, select
 
 from app.api import client_errors
@@ -63,19 +64,14 @@ async def make_user(http: AsyncClient) -> AsyncIterator[_MakeUser]:
         await db.execute(delete(User).where(User.id.in_(created)))
 
 
-async def _send(http: AsyncClient, token: str | None) -> str:
-    """Sends a report with a unique message, and returns the message."""
-    marker = f"auth-chain-{uuid.uuid4()}"
+async def _stored_user_id(http: AsyncClient, token: str | None) -> uuid.UUID | None:
+    """Sends a report with a unique message and returns the user it was stored under. Deletes it, so nothing is left behind."""
+    marker = scrub_proof_marker("auth-chain")
     headers = {"Authorization": f"Bearer {token}"} if token else {}
     response = await http.post(
         _ERRORS_PATH, json={"platform": "ios", "kind": "handled", "message": marker}, headers=headers,
     )
     assert response.status_code == 204, response.text
-    return marker
-
-
-async def _stored_user_id(marker: str) -> uuid.UUID | None:
-    """The user the report was stored under. Deletes it, so nothing is left behind."""
     async with unit_of_work() as db:
         [user_id] = (await db.execute(
             select(ClientErrorReport.user_id).where(ClientErrorReport.message == marker)
@@ -87,18 +83,18 @@ async def _stored_user_id(marker: str) -> uuid.UUID | None:
 async def test_a_valid_token_ties_the_report_to_the_user(http: AsyncClient, make_user: _MakeUser) -> None:
     user = await make_user()
     token = await get_jwt_strategy().write_token(user)
-    assert await _stored_user_id(await _send(http, token)) == user.id
+    assert await _stored_user_id(http, token) == user.id
 
 
 async def test_no_token_is_stored_signed_out(http: AsyncClient) -> None:
-    assert await _stored_user_id(await _send(http, None)) is None
+    assert await _stored_user_id(http, None) is None
 
 
 async def test_an_expired_token_is_stored_signed_out(http: AsyncClient, make_user: _MakeUser) -> None:
     user = await make_user()
     strategy = get_jwt_strategy()
     expired = generate_jwt({"sub": str(user.id), "aud": strategy.token_audience}, strategy.encode_key, -60)
-    assert await _stored_user_id(await _send(http, expired)) is None
+    assert await _stored_user_id(http, expired) is None
 
 
 @pytest.mark.parametrize(("is_active", "is_verified"), [(False, True), (True, False)], ids=["inactive", "unverified"])
@@ -107,7 +103,7 @@ async def test_a_user_who_cant_sign_in_is_stored_signed_out(
 ) -> None:
     user = await make_user(is_active=is_active, is_verified=is_verified)
     token = await get_jwt_strategy().write_token(user)
-    assert await _stored_user_id(await _send(http, token)) is None
+    assert await _stored_user_id(http, token) is None
 
 
 async def test_a_phone_token_whose_session_was_signed_out_is_stored_signed_out(http: AsyncClient, make_user: _MakeUser) -> None:
@@ -115,4 +111,4 @@ async def test_a_phone_token_whose_session_was_signed_out_is_stored_signed_out(h
     token = await get_jwt_strategy().write_session_token(
         user, auth_time=datetime.now(timezone.utc), session_id=uuid.uuid4(),
     )
-    assert await _stored_user_id(await _send(http, token)) is None
+    assert await _stored_user_id(http, token) is None
