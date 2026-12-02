@@ -28,5 +28,4 @@ def file_as_rent(txn: Transaction) -> None:
     rescoped = txn.transaction_scope != TRANSACTION_SCOPE_RENTAL
     txn.transaction_scope = TRANSACTION_SCOPE_RENTAL
     txn.spending_category_id = None
-    # Rent is income, which no property's classification turns off.
-    refile_tax_fields(txn, old_category=old_category, property_classification=None, rescoped=rescoped)
+    refile_tax_fields(txn, old_category=old_category, rescoped=rescoped)

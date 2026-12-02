@@ -17,10 +17,9 @@ created with, by a document reading, a bank import or the person who entered
 it, and is left alone however it was edited since.
 
 - ``tax_relevant`` false becomes true, where the category reaches a tax form:
-  not uncategorized, a transfer, loan principal or a deposit, and for a rental
-  row on a home the owner lives in (primary residence, second home) only
-  mortgage interest and property taxes, as the extraction prompt reads them. A
-  business row there (a home office, supplies) counts, on Schedule C.
+  not uncategorized, a transfer, loan principal or a deposit. Which property
+  the row is filed under doesn't matter: a rental expense on a home the owner
+  lives in and rents part of counts like any other rental expense.
 - A missing ``schedule_e_line`` becomes the category's own line, on rental rows
   only (business rows are reported on Schedule C).
 
@@ -111,16 +110,12 @@ _LINE_BY_CATEGORY: dict[str, str] = {
 }
 # Never on a tax form (NOT_TAX_RELEVANT_CATEGORIES as of this revision).
 _NEVER_TAX_RELEVANT = ("uncategorized", "transfer", "mortgage_principal", "security_deposit")
-# The only expenses a home the owner lives in deducts (its Schedule A lines).
-_HOME_DEDUCTIBLE = ("mortgage_interest", "taxes")
-_HOME_CLASSIFICATIONS = ("PRIMARY_RESIDENCE", "SECOND_HOME")
 
 _TRANSACTIONS = sa.table(
     "transactions",
     sa.column("id", sa.Uuid()),
     sa.column("organization_id", sa.Uuid()),
     sa.column("tax_year", sa.Integer()),
-    sa.column("property_id", sa.Uuid()),
     sa.column("category", sa.String()),
     sa.column("status", sa.String()),
     sa.column("tax_relevant", sa.Boolean()),
@@ -128,11 +123,6 @@ _TRANSACTIONS = sa.table(
     sa.column("transaction_scope", sa.String()),
     sa.column("transaction_type", sa.String()),
     sa.column("deleted_at", sa.DateTime(timezone=True)),
-)
-_PROPERTIES = sa.table(
-    "properties",
-    sa.column("id", sa.Uuid()),
-    sa.column("classification", sa.String()),
 )
 _AUDIT_LOGS = sa.table(
     "audit_logs",
@@ -256,18 +246,7 @@ def _selections(
         ~moved_to_personal_or_transfer,
         ~refiled_since,
     )
-    on_a_home = _exists(
-        _PROPERTIES.c.id == t.c.property_id,
-        sa.cast(_PROPERTIES.c.classification, sa.String).in_(_HOME_CLASSIFICATIONS),
-    )
-    not_deductible_on_a_home = sa.and_(
-        t.c.transaction_scope == "rental", t.c.transaction_type == "expense",
-        t.c.category.notin_(_HOME_DEDUCTIBLE), on_a_home,
-    )
-
-    tax_relevant = sa.and_(
-        *repairable, t.c.tax_relevant.is_(False), ~not_deductible_on_a_home, ~person_turned_it_off,
-    )
+    tax_relevant = sa.and_(*repairable, t.c.tax_relevant.is_(False), ~person_turned_it_off)
     line = sa.and_(
         *repairable,
         t.c.schedule_e_line.is_(None),

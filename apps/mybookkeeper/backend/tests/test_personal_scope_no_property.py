@@ -240,8 +240,7 @@ class TestPayeeRuleFilingAsPersonal:
         await apply_split(db, split, [(h.id, Decimal("30.00")) for h in houses])
 
         for txn in (on_one, split):
-            classifications = await rule_actions.landing_classifications(db, rule, [txn])
-            assert await rule_actions.file_by_rule(db, txn, rule, classifications) is True
+            assert await rule_actions.file_by_rule(db, txn, rule) is True
         await db.flush()
 
         for txn in (on_one, split):

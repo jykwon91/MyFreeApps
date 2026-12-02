@@ -111,8 +111,7 @@ class TestFileByRule:
         db.add(txn)
         await db.flush()
 
-        classifications = await rule_actions.landing_classifications(db, rule, [txn])
-        assert await rule_actions.file_by_rule(db, txn, rule, classifications) is True
+        assert await rule_actions.file_by_rule(db, txn, rule) is True
 
         assert (txn.category, txn.transaction_scope, txn.property_id) == ("maintenance", "rental", None)
         assert txn.tax_relevant is True
@@ -131,8 +130,7 @@ class TestFileByRule:
         db.add(txn)
         await db.flush()
 
-        classifications = await rule_actions.landing_classifications(db, rule, [txn])
-        await rule_actions.file_by_rule(db, txn, rule, classifications)
+        await rule_actions.file_by_rule(db, txn, rule)
 
         assert (txn.category, txn.property_id, txn.property_splits) == ("cleaning_expense", houses[1].id, [])
 
@@ -160,8 +158,7 @@ class TestFileByRule:
         db.add(txn)
         await db.flush()
 
-        classifications = await rule_actions.landing_classifications(db, rule, [txn])
-        await rule_actions.file_by_rule(db, txn, rule, classifications)
+        await rule_actions.file_by_rule(db, txn, rule)
 
         assert txn.category == "maintenance"
         assert txn.property_splits == []

@@ -1,10 +1,9 @@
 """A row moved between rental, business and personal is refiled as much as one whose category changed.
 
 Each scope has its own tax rules: only a rental row has a Schedule E line, and
-an expense on the owner's home counts as a business expense (Schedule C) but not
-as a rental one. A scope change that left ``tax_relevant`` and the line as they
-were kept a rental line on a business row, or kept a home expense out of the
-business totals.
+a personal row counts nowhere. A scope change that left ``tax_relevant`` and
+the line as they were kept a rental line on a business row, or left a business
+row without the rental line it needs once it is filed as rental.
 """
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -17,7 +16,7 @@ from app.repositories.classification import classification_rule_repo
 from app.schemas.classification.rule_filing import RuleFiling
 from app.services.classification import rule_actions
 from app.services.transactions.rent_payment_rules import file_as_rent
-from tests.test_category_tax_fields import HOME, LINE_7, _house, _patch_row, _row, _seed
+from tests.test_category_tax_fields import LINE_7, _patch_row, _row, _seed
 
 RENT_LINE = CATEGORY_TO_SCHEDULE_E["rental_revenue"]
 
@@ -35,16 +34,15 @@ class TestEditorScopeChange:
         assert (updated.transaction_scope, updated.tax_relevant, updated.schedule_e_line) == ("business", True, None)
 
     @pytest.mark.asyncio
-    async def test_a_home_expense_moved_to_business_counts(
+    async def test_a_personal_row_moved_to_business_counts(
         self, db: AsyncSession, test_user: User, test_org: Organization,
     ) -> None:
-        home = _house(test_org, test_user, HOME)
-        txn = _row(test_org, test_user, property_id=home.id, category="utilities", schedule_e_line=None)
-        await _seed(db, home, txn)
+        txn = _row(test_org, test_user, category="utilities", transaction_scope="personal")
+        await _seed(db, txn)
 
         updated = await _patch_row(db, test_org, test_user, txn, {"transaction_scope": "business"})
 
-        assert (updated.property_id, updated.tax_relevant, updated.schedule_e_line) == (home.id, True, None)
+        assert (updated.transaction_scope, updated.tax_relevant, updated.schedule_e_line) == ("business", True, None)
 
     @pytest.mark.asyncio
     async def test_a_business_row_moved_to_rental_takes_the_categorys_line(
@@ -100,8 +98,7 @@ class TestPayeeRuleScopeChange:
             filing=RuleFiling(transaction_scope="business", split_property_ids=[]),
         )
 
-        classifications = await rule_actions.landing_classifications(db, rule, [txn])
-        assert await rule_actions.file_by_rule(db, txn, rule, classifications) is True
+        assert await rule_actions.file_by_rule(db, txn, rule) is True
 
         assert (txn.transaction_scope, txn.tax_relevant, txn.schedule_e_line) == ("business", True, None)
 

@@ -13,12 +13,7 @@ from app.models.transactions.transaction import Transaction
 from app.repositories import transaction_repo
 from app.repositories.tax import tax_return_repo
 from app.schemas.transactions.duplicate import DuplicateMergeFieldSource, DuplicateMergeOverrides, DuplicatePair
-from app.services.transactions.category_tax_fields import (
-    carry_schedule_e_line,
-    property_classifications,
-    settle_tax_relevant,
-    tax_vote,
-)
+from app.services.transactions.category_tax_fields import carry_schedule_e_line, settle_tax_relevant, tax_vote
 from app.services.transactions.duplicate_absorb import absorb_duplicates
 from app.services.transactions.merge_placement import (
     assert_placement_fits_scope,
@@ -104,10 +99,10 @@ async def merge_transactions(
     (``settle_tax_relevant``): a category taken from the other copy brings that
     copy's vote and its schedule_e_line (a line chosen by hand on the survivor
     stays), a kept one keeps both copies' votes, and a True counts only as far
-    as the survivor's final scope and property allow. The property field moves the picked row's whole
-    placement, a property or its split shares (see ``merge_placement``). The
-    non-surviving transaction is folded into the survivor by
-    ``absorb_duplicates``.
+    as the survivor's final category and scope allow. The property field moves
+    the picked row's whole placement, a property or its split shares (see
+    ``merge_placement``). The non-surviving transaction is folded into the
+    survivor by ``absorb_duplicates``.
     """
     if transaction_a_id == transaction_b_id:
         raise ValueError("A transaction can't be merged with itself")
@@ -153,12 +148,8 @@ async def merge_transactions(
             # the rows still have the placements they came with.
             picked_by_hand = placement_picked_by_hand(txn_a, txn_b, field_overrides.property_id)
 
-        # Read while both rows are as they came: the survivor ends up under one of
-        # their properties (or neither), and each copy's tax vote is for its own fields.
-        classifications = await property_classifications(
-            db, ctx.organization_id, (survivor.property_id, loser.property_id),
-        )
-        survivor_vote, loser_vote = tax_vote(survivor, classifications), tax_vote(loser, classifications)
+        # Each copy's tax vote is for its own fields, so read before anything changes.
+        survivor_vote, loser_vote = tax_vote(survivor), tax_vote(loser)
 
         # First change, so a conflicting tenant, vendor or activity refuses before anything else.
         await absorb_duplicates(db, survivor, [loser])
@@ -199,9 +190,9 @@ async def merge_transactions(
         carry_filing(survivor, loser, picked_by_hand=picked_by_hand)
         # A category from the other copy comes with that copy's choice and line;
         # a kept one with both copies' choices, as absorbing them settled it.
-        # Either way only as far as the survivor's final scope and property allow.
+        # Either way only as far as the survivor's final scope allows.
         category_taken = survivor.category != old_category
-        settle_tax_relevant(survivor, [loser_vote] if category_taken else [survivor_vote, loser_vote], classifications)
+        settle_tax_relevant(survivor, [loser_vote] if category_taken else [survivor_vote, loser_vote])
         if category_taken:
             carry_schedule_e_line(survivor, loser, old_category=old_category)
         # The shares just taken follow the survivor's amount, scope and type.

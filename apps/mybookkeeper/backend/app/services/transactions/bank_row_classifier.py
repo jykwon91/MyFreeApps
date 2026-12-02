@@ -36,7 +36,6 @@ def classify_bank_row(
         transaction_type=transaction_type,
         category=category,
         amount=abs(signed_amount),
-        # A bank row has no property yet.
-        tax_relevant=tax_relevant_for_category(category, transaction_scope, None),
+        tax_relevant=tax_relevant_for_category(category, transaction_scope),
         schedule_e_line=schedule_e_line_for_category(category, transaction_scope),
     )

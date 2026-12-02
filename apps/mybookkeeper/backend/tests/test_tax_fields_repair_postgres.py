@@ -3,7 +3,7 @@
 ``test_tax_fields_repair_migration`` runs the migration on SQLite. This runs the
 same histories on Postgres, where ``record_id`` is matched against the id cast
 to text on ``ix_audit_table_record``, the side-effect window is an interval,
-``classification`` is a native enum, rows have the split-consistency triggers
+rows have the split-consistency triggers
 and ``chk_txn_personal_not_tax`` / ``chk_txn_transfer_not_tax`` hold personal
 rows and transfers off.
 
@@ -82,10 +82,6 @@ async def test_the_repair_follows_the_audit_trail_on_postgres(workspace: Workspa
     off_long_after_a_move = stale_row(ws.org_id, ws.user_id)
     off_in_the_refiling_edit = stale_row(ws.org_id, ws.user_id)
     on_the_home = stale_row(ws.org_id, ws.user_id, property_id=home.id, category="maintenance", tags=["maintenance"])
-    business_on_the_home = stale_row(
-        ws.org_id, ws.user_id, property_id=home.id, transaction_scope="business",
-        category="utilities", tags=["utilities"],
-    )
     personal = stale_row(ws.org_id, ws.user_id, transaction_scope="personal")
     transfer = stale_row(ws.org_id, ws.user_id, transaction_type="transfer", category="transfer")
     split = stale_row(ws.org_id, ws.user_id)
@@ -95,7 +91,7 @@ async def test_the_repair_follows_the_audit_trail_on_postgres(workspace: Workspa
     other_year = TaxReturn(organization_id=ws.org_id, tax_year=2024, needs_recompute=False)
     rows = (
         refiled_row, filed_property_only, back_from_transfer, turned_off, off_by_a_move, off_long_after_a_move,
-        off_in_the_refiling_edit, on_the_home, business_on_the_home, personal, transfer, split,
+        off_in_the_refiling_edit, on_the_home, personal, transfer, split,
     )
     returns = (draft, filed, other_year)
     async with ws.sessions() as db, db.begin():
@@ -127,7 +123,6 @@ async def test_the_repair_follows_the_audit_trail_on_postgres(workspace: Workspa
             audit(off_in_the_refiling_edit, "tax_relevant", "True", "False", at(10), ws.user_id),
             refiled(off_in_the_refiling_edit, at(10 + 1 / 60), ws.user_id),
             refiled(on_the_home),
-            refiled(business_on_the_home),
             refiled(personal, old_category="other_expense"),
             refiled(transfer, old_category="other_expense"),
             refiled(split),
@@ -151,13 +146,12 @@ async def test_the_repair_follows_the_audit_trail_on_postgres(workspace: Workspa
         off_by_a_move.id: (True, LINE_7),
         off_long_after_a_move.id: (False, LINE_7),
         off_in_the_refiling_edit.id: (False, LINE_7),
-        on_the_home.id: (False, LINE_7),
-        business_on_the_home.id: (True, None),
+        on_the_home.id: (True, LINE_7),
         personal.id: (False, None),
         transfer.id: (False, None),
         split.id: (True, LINE_7),
     }
-    # Two values on each of four rows, the line on four more, tax_relevant on one.
+    # Two values on each of five rows, the line on three more.
     assert entries == entries_after_second_run == 13
     # Only the year the repaired rows are in.
     assert flags == {draft.id: True, filed.id: False, other_year.id: False}

@@ -44,7 +44,7 @@ class TestSplitCarriesOver:
     def test_the_replacement_takes_the_shares(self) -> None:
         old, new = _split_row(), _txn()
 
-        _copy_user_edits(old, new, {})
+        _copy_user_edits(old, new)
 
         assert new.property_id is None
         assert _shares_of(new) == {ONE: Decimal("60.00"), TWO: Decimal("40.00")}
@@ -52,21 +52,21 @@ class TestSplitCarriesOver:
     def test_the_replacement_gets_its_own_share_rows(self) -> None:
         old, new = _split_row(), _txn()
 
-        _copy_user_edits(old, new, {})
+        _copy_user_edits(old, new)
 
         assert {id(share) for share in new.property_splits}.isdisjoint({id(s) for s in old.property_splits})
 
     def test_shares_follow_the_replacements_amount(self) -> None:
         old, new = _split_row(), _txn(amount=Decimal("250.00"))
 
-        _copy_user_edits(old, new, {})
+        _copy_user_edits(old, new)
 
         assert _shares_of(new) == {ONE: Decimal("150.00"), TWO: Decimal("100.00")}
 
     def test_the_split_outranks_a_property_the_document_named(self) -> None:
         old, new = _split_row(), _txn(property_id=THREE)
 
-        _copy_user_edits(old, new, {})
+        _copy_user_edits(old, new)
 
         assert new.property_id is None
         assert _shares_of(new) == {ONE: Decimal("60.00"), TWO: Decimal("40.00")}
@@ -75,7 +75,7 @@ class TestSplitCarriesOver:
         old = _split_row()
         new = _txn(transaction_type="transfer", category="transfer")
 
-        _copy_user_edits(old, new, {})
+        _copy_user_edits(old, new)
 
         assert new.property_splits == []
 
@@ -84,7 +84,7 @@ class TestFilingCarriesOver:
     def test_a_person_filed_row_stays_filed(self) -> None:
         old, new = _txn(filed_by_person_at=FILED_AT, property_id=ONE), _txn()
 
-        _copy_user_edits(old, new, {})
+        _copy_user_edits(old, new)
 
         assert new.filed_by_person_at == FILED_AT
         assert new.property_id == ONE
@@ -92,21 +92,21 @@ class TestFilingCarriesOver:
     def test_a_row_nobody_filed_stays_unfiled(self) -> None:
         old, new = _txn(property_id=ONE), _txn()
 
-        _copy_user_edits(old, new, {})
+        _copy_user_edits(old, new)
 
         assert new.filed_by_person_at is None
 
     def test_a_split_row_is_filed_by_its_person_after_the_replace(self) -> None:
         old, new = _split_row(), _txn()
 
-        _copy_user_edits(old, new, {})
+        _copy_user_edits(old, new)
 
         assert new.filed_by_person_at == FILED_AT
 
     def test_an_unsplit_old_row_leaves_the_replacements_own_property_alone(self) -> None:
         old, new = _txn(property_id=ONE), _txn(property_id=THREE)
 
-        _copy_user_edits(old, new, {})
+        _copy_user_edits(old, new)
 
         assert new.property_id == THREE
         assert new.property_splits == []
@@ -125,7 +125,7 @@ class TestPlacementPrecedence:
     def test_a_rule_split_beats_a_property_the_document_named_and_is_not_filed(self) -> None:
         old, new = _rule_split_row(), _txn(property_id=THREE)
 
-        _copy_user_edits(old, new, {})
+        _copy_user_edits(old, new)
 
         assert new.property_id is None
         assert _shares_of(new) == {ONE: Decimal("60.00"), TWO: Decimal("40.00")}
@@ -134,7 +134,7 @@ class TestPlacementPrecedence:
     def test_a_person_filed_single_property_beats_the_documents_and_stays_filed(self) -> None:
         old, new = _txn(filed_by_person_at=FILED_AT, property_id=ONE), _txn(property_id=THREE)
 
-        _copy_user_edits(old, new, {})
+        _copy_user_edits(old, new)
 
         assert new.property_id == ONE
         assert new.filed_by_person_at == FILED_AT
@@ -142,7 +142,7 @@ class TestPlacementPrecedence:
     def test_a_person_filed_split_beats_the_documents_property_and_stays_filed(self) -> None:
         old, new = _split_row(), _txn(property_id=THREE)
 
-        _copy_user_edits(old, new, {})
+        _copy_user_edits(old, new)
 
         assert new.property_id is None
         assert _shares_of(new) == {ONE: Decimal("60.00"), TWO: Decimal("40.00")}
@@ -151,7 +151,7 @@ class TestPlacementPrecedence:
     def test_a_rule_filed_single_property_does_not_beat_the_documents(self) -> None:
         old, new = _txn(property_id=ONE), _txn(property_id=THREE)
 
-        _copy_user_edits(old, new, {})
+        _copy_user_edits(old, new)
 
         assert new.property_id == THREE
         assert new.filed_by_person_at is None
@@ -159,7 +159,7 @@ class TestPlacementPrecedence:
     def test_a_property_is_taken_when_the_document_named_none_and_stays_unfiled(self) -> None:
         old, new = _txn(property_id=ONE), _txn()
 
-        _copy_user_edits(old, new, {})
+        _copy_user_edits(old, new)
 
         assert new.property_id == ONE
         assert new.filed_by_person_at is None
@@ -169,7 +169,7 @@ class TestPlacementPrecedence:
         # differs from the document); the property is the document's because the person placed none.
         old, new = _txn(filed_by_person_at=FILED_AT), _txn(property_id=THREE)
 
-        _copy_user_edits(old, new, {})
+        _copy_user_edits(old, new)
 
         assert new.property_id == THREE
         assert new.filed_by_person_at == FILED_AT
@@ -178,14 +178,14 @@ class TestPlacementPrecedence:
         later = datetime(2026, 6, 1, tzinfo=timezone.utc)
         old, new = _txn(filed_by_person_at=FILED_AT), _txn(filed_by_person_at=later)
 
-        _copy_user_edits(old, new, {})
+        _copy_user_edits(old, new)
 
         assert new.filed_by_person_at == later
 
     def test_a_person_filed_row_with_no_placement_on_either_stays_filed(self) -> None:
         old, new = _txn(filed_by_person_at=FILED_AT), _txn()
 
-        _copy_user_edits(old, new, {})
+        _copy_user_edits(old, new)
 
         assert new.filed_by_person_at == FILED_AT
 
@@ -195,7 +195,7 @@ class TestPersonFilingBeatsTheDocumentsGuess:
         old = _txn(filed_by_person_at=FILED_AT, category="utilities", sub_category="water", schedule_e_line="line_17_utilities")
         new = _txn(category="maintenance", schedule_e_line="line_7_cleaning_maintenance")
 
-        _copy_user_edits(old, new, {})
+        _copy_user_edits(old, new)
 
         assert new.category == "utilities"
         assert new.sub_category == "water"
@@ -205,7 +205,7 @@ class TestPersonFilingBeatsTheDocumentsGuess:
         old = _txn(filed_by_person_at=FILED_AT, category="rental_revenue", transaction_type="income")
         new = _txn(category="maintenance", transaction_type="expense")
 
-        _copy_user_edits(old, new, {})
+        _copy_user_edits(old, new)
 
         assert new.category == "rental_revenue"
         assert new.transaction_type == "income"
@@ -214,7 +214,7 @@ class TestPersonFilingBeatsTheDocumentsGuess:
         old = _txn(category="utilities", sub_category="water", schedule_e_line="line_17_utilities")
         new = _txn(category="maintenance", schedule_e_line="line_7_cleaning_maintenance")
 
-        _copy_user_edits(old, new, {})
+        _copy_user_edits(old, new)
 
         assert new.category == "maintenance"
         assert new.sub_category is None
@@ -224,7 +224,7 @@ class TestPersonFilingBeatsTheDocumentsGuess:
         old = _txn(filed_by_person_at=FILED_AT, category="security_deposit", transaction_type="income")
         new = _txn(category="utilities", sub_category="water", schedule_e_line="line_17_utilities")
 
-        _copy_user_edits(old, new, {})
+        _copy_user_edits(old, new)
 
         assert (new.category, new.transaction_type) == ("security_deposit", "income")
         assert new.schedule_e_line is None
@@ -234,7 +234,7 @@ class TestPersonFilingBeatsTheDocumentsGuess:
         old = _txn(filed_by_person_at=FILED_AT, category="mortgage_interest")
         new = _txn(category="utilities", schedule_e_line="line_17_utilities")
 
-        _copy_user_edits(old, new, {})
+        _copy_user_edits(old, new)
 
         assert new.category == "mortgage_interest"
         assert new.schedule_e_line == "line_12_mortgage_interest"
@@ -250,7 +250,7 @@ class TestPersonFilingBeatsTheDocumentsGuess:
             old = _txn(filed_by_person_at=FILED_AT, category=person_category, transaction_type=person_type)
             new = _txn(category="maintenance", schedule_e_line=document_line)
 
-            _copy_user_edits(old, new, {})
+            _copy_user_edits(old, new)
 
             assert new.schedule_e_line == expected, person_category
 
@@ -258,7 +258,7 @@ class TestPersonFilingBeatsTheDocumentsGuess:
         old = _txn(filed_by_person_at=FILED_AT, category="supplies", schedule_e_line="line_19_other")
         new = _txn(category="maintenance", schedule_e_line="line_14_repairs")
 
-        _copy_user_edits(old, new, {})
+        _copy_user_edits(old, new)
 
         assert (new.category, new.schedule_e_line) == ("supplies", "line_19_other")
 
@@ -268,7 +268,7 @@ class TestPersonFilingBeatsTheDocumentsGuess:
         old = _txn(filed_by_person_at=FILED_AT, category="contract_work", tax_relevant=False)
         new = _txn(category="maintenance", schedule_e_line="line_7_cleaning_maintenance", tax_relevant=True)
 
-        _copy_user_edits(old, new, {})
+        _copy_user_edits(old, new)
 
         assert (new.category, new.schedule_e_line, new.tax_relevant) == ("contract_work", "line_14_repairs", False)
 
@@ -276,7 +276,7 @@ class TestPersonFilingBeatsTheDocumentsGuess:
         old = _txn(filed_by_person_at=FILED_AT, category="maintenance", tax_relevant=False)
         new = _txn(category="maintenance", tax_relevant=True)
 
-        _copy_user_edits(old, new, {})
+        _copy_user_edits(old, new)
 
         assert new.tax_relevant is True
 
@@ -286,7 +286,7 @@ class TestPersonFilingBeatsTheDocumentsGuess:
         )
         new = _txn(category="maintenance", schedule_e_line="line_7_cleaning_maintenance")
 
-        _copy_user_edits(old, new, {})
+        _copy_user_edits(old, new)
 
         assert (new.category, new.sub_category, new.schedule_e_line) == ("utilities", "water", "line_19_other")
 
@@ -294,7 +294,7 @@ class TestPersonFilingBeatsTheDocumentsGuess:
         old = _txn(filed_by_person_at=FILED_AT, category="uncategorized", schedule_e_line="line_14_repairs")
         new = _txn(category="maintenance")
 
-        _copy_user_edits(old, new, {})
+        _copy_user_edits(old, new)
 
         assert new.category == "maintenance"
         assert new.schedule_e_line is None
@@ -305,7 +305,7 @@ class TestAnUncategorizedDocumentTakesTheOldCategory:
         old = _txn(category="rental_revenue", transaction_type="income")
         new = _txn(category="uncategorized", transaction_type="expense")
 
-        _copy_user_edits(old, new, {})
+        _copy_user_edits(old, new)
 
         assert (new.category, new.transaction_type) == ("rental_revenue", "income")
 
@@ -313,7 +313,7 @@ class TestAnUncategorizedDocumentTakesTheOldCategory:
         old = _txn(filed_by_person_at=FILED_AT, category="rental_revenue", transaction_type="income")
         new = _txn(category="uncategorized", transaction_type="expense")
 
-        _copy_user_edits(old, new, {})
+        _copy_user_edits(old, new)
 
         assert (new.category, new.transaction_type) == ("rental_revenue", "income")
 
@@ -321,7 +321,7 @@ class TestAnUncategorizedDocumentTakesTheOldCategory:
         old = _txn(category="maintenance", tax_relevant=True)
         new = _txn(category="uncategorized", tax_relevant=False)
 
-        _copy_user_edits(old, new, {})
+        _copy_user_edits(old, new)
 
         assert (new.category, new.tax_relevant) == ("maintenance", True)
 
@@ -329,7 +329,7 @@ class TestAnUncategorizedDocumentTakesTheOldCategory:
         old = _txn(category="utilities", sub_category="water", schedule_e_line="line_17_utilities")
         new = _txn(category="uncategorized", schedule_e_line="line_19_other")
 
-        _copy_user_edits(old, new, {})
+        _copy_user_edits(old, new)
 
         assert (new.category, new.schedule_e_line) == ("utilities", "line_19_other")
 
@@ -337,7 +337,7 @@ class TestAnUncategorizedDocumentTakesTheOldCategory:
         old = _txn(category="utilities", sub_category="water")
         new = _txn(category="uncategorized", sub_category="gas")
 
-        _copy_user_edits(old, new, {})
+        _copy_user_edits(old, new)
 
         assert (new.category, new.sub_category) == ("utilities", "gas")
 
@@ -345,7 +345,7 @@ class TestAnUncategorizedDocumentTakesTheOldCategory:
         old = _txn(category="utilities", sub_category="water", schedule_e_line="line_17_utilities")
         new = _txn(category="uncategorized")
 
-        _copy_user_edits(old, new, {})
+        _copy_user_edits(old, new)
 
         assert (new.category, new.sub_category, new.schedule_e_line) == ("utilities", "water", "line_17_utilities")
 
@@ -353,7 +353,7 @@ class TestAnUncategorizedDocumentTakesTheOldCategory:
         old = _txn(category="utilities", sub_category="water", schedule_e_line="line_17_utilities")
         new = _txn(category="maintenance")
 
-        _copy_user_edits(old, new, {})
+        _copy_user_edits(old, new)
 
         assert (new.category, new.sub_category, new.schedule_e_line) == ("maintenance", None, None)
 
@@ -362,7 +362,7 @@ class TestAnUncategorizedDocumentTakesTheOldCategory:
         old = _txn(category="transfer", transaction_type="transfer")
         new = _txn(category="uncategorized", transaction_type="expense")
 
-        _copy_user_edits(old, new, {})
+        _copy_user_edits(old, new)
 
         assert (new.category, new.transaction_type) == ("uncategorized", "expense")
 
@@ -370,7 +370,7 @@ class TestAnUncategorizedDocumentTakesTheOldCategory:
         old = _txn(filed_by_person_at=FILED_AT, category="transfer", transaction_type="transfer")
         new = _txn(category="maintenance", transaction_type="expense")
 
-        _copy_user_edits(old, new, {})
+        _copy_user_edits(old, new)
 
         assert (new.category, new.transaction_type) == ("maintenance", "expense")
 
@@ -379,7 +379,7 @@ class TestSplitThatCannotFollowTheNewAmount:
     def test_the_split_is_dropped_and_the_row_goes_to_review(self) -> None:
         old, new = _split_row(), _txn(amount=Decimal("0.01"))
 
-        _copy_user_edits(old, new, {})
+        _copy_user_edits(old, new)
 
         assert new.property_splits == []
         assert new.property_id is None

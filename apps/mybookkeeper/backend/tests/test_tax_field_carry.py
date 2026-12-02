@@ -1,11 +1,11 @@
 """A row that ends up with another copy's fields counts only where it lands, and only by choice.
 
 A merge survivor, a kept row or a dedup ``replace`` row settles ``tax_relevant``
-from the copies' values: what its final category, scope and property allow,
-unless a copy chose to leave it out. A copy's ``False`` is a choice only where
-its own category, scope and property would have counted it; one they forced
-(personal, uncategorized, an expense on the owner's home) says nothing about
-where the row lands. A ``True`` never counts what the landing row's rules leave out.
+from the copies' values: what its final category and scope allow, unless a
+copy chose to leave it out. A copy's ``False`` is a choice only where its own
+category and scope would have counted it; one they forced (personal,
+uncategorized, a loan repayment) says nothing about where the row lands. A
+``True`` never counts what the landing row's rules leave out.
 """
 import uuid
 from datetime import date
@@ -16,7 +16,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.category_tax_derivation import carried_schedule_e_line, settled_tax_relevant, tax_relevant_vote
 from app.models.organization.organization import Organization
-from app.models.properties.property_classification import PropertyClassification
 from app.models.transactions.transaction import Transaction
 from app.models.user.user import User
 from app.schemas.transactions.duplicate import DuplicateMergeFieldSource, DuplicateMergeOverrides
@@ -25,17 +24,7 @@ from app.services.extraction.dedup_service import DedupDecision
 from app.services.transactions import duplicate_service
 from app.services.transactions.bank_row_classifier import classify_bank_row
 from app.services.transactions.category_tax_fields import carry_schedule_e_line
-from tests.test_category_tax_fields import (
-    HOME,
-    INVESTMENT,
-    LINE_7,
-    PERSON_FILED_AT,
-    _ctx,
-    _house,
-    _patched,
-    _row,
-    _seed,
-)
+from tests.test_category_tax_fields import LINE_7, PERSON_FILED_AT, _ctx, _home, _patched, _row, _seed
 
 LINE_17 = "line_17_utilities"
 LINE_19 = "line_19_other"
@@ -43,55 +32,41 @@ DUPLICATE_SERVICE = "app.services.transactions.duplicate_service"
 
 
 @pytest.mark.parametrize(
-    "tax_relevant,category,scope,classification,expected",
+    "tax_relevant,category,scope,expected",
     [
-        (True, "maintenance", "rental", HOME, True),
+        (True, "maintenance", "rental", True),
         # Left out where it would have counted: someone chose that.
-        (False, "cleaning_expense", "rental", None, False),
-        (False, "utilities", "business", HOME, False),
+        (False, "cleaning_expense", "rental", False),
+        (False, "maintenance", None, False),
+        (False, "utilities", "business", False),
         # Left out by the rules: nobody chose it.
-        (False, "utilities", "personal", None, None),
-        (False, "uncategorized", "rental", None, None),
-        (False, "maintenance", "rental", HOME, None),
-        (False, "maintenance", None, HOME, None),
+        (False, "utilities", "personal", None),
+        (False, "uncategorized", "rental", None),
+        (False, "mortgage_principal", "rental", None),
     ],
 )
-def test_tax_relevant_vote(
-    tax_relevant: bool,
-    category: str,
-    scope: str | None,
-    classification: PropertyClassification | None,
-    expected: bool | None,
-) -> None:
-    assert tax_relevant_vote(tax_relevant, category, scope, classification) is expected
+def test_tax_relevant_vote(tax_relevant: bool, category: str, scope: str | None, expected: bool | None) -> None:
+    assert tax_relevant_vote(tax_relevant, category, scope) is expected
 
 
 @pytest.mark.parametrize(
-    "votes,category,scope,classification,expected",
+    "votes,category,scope,expected",
     [
-        ([None], "cleaning_expense", "rental", None, True),
-        ([False], "cleaning_expense", "rental", None, False),
-        ([True], "cleaning_expense", None, INVESTMENT, True),
+        ([None], "cleaning_expense", "rental", True),
+        ([False], "cleaning_expense", "rental", False),
+        ([True], "cleaning_expense", None, True),
         # A True on any copy is never lost to another's False.
-        ([False, True], "cleaning_expense", "rental", None, True),
-        ([False, None], "cleaning_expense", "rental", None, False),
-        # A True can't beat what the final category, scope or property allow.
-        ([True], "maintenance", "rental", HOME, False),
-        ([True], "mortgage_interest", "rental", HOME, True),
-        ([True], "cleaning_expense", "personal", None, False),
-        ([True], "uncategorized", "rental", None, False),
-        # A business row on the owner's home counts, on Schedule C.
-        ([None], "utilities", "business", HOME, True),
+        ([False, True], "cleaning_expense", "rental", True),
+        ([False, None], "cleaning_expense", "rental", False),
+        # A True can't beat what the final category or scope allow.
+        ([True], "cleaning_expense", "personal", False),
+        ([True], "uncategorized", "rental", False),
+        ([True], "mortgage_principal", "rental", False),
+        ([None], "utilities", "business", True),
     ],
 )
-def test_settled_tax_relevant(
-    votes: list[bool | None],
-    category: str,
-    scope: str | None,
-    classification: PropertyClassification | None,
-    expected: bool,
-) -> None:
-    assert settled_tax_relevant(votes, category, scope, classification) is expected
+def test_settled_tax_relevant(votes: list[bool | None], category: str, scope: str | None, expected: bool) -> None:
+    assert settled_tax_relevant(votes, category, scope) is expected
 
 
 @pytest.mark.parametrize(
@@ -140,6 +115,13 @@ async def _merge(
         )
 
 
+async def _keep(db: AsyncSession, org: Organization, user: User, keep: Transaction, delete: Transaction) -> None:
+    first, second = _patched(db, DUPLICATE_SERVICE)
+    with first, second:
+        await duplicate_service.keep_transaction(_ctx(org, user), keep.id, [delete.id])
+    await db.refresh(keep)
+
+
 class TestMerge:
     @pytest.mark.asyncio
     async def test_a_rental_survivor_taking_a_personal_copys_category_counts_on_schedule_e(
@@ -160,50 +142,32 @@ class TestMerge:
         ) == ("rental", "approved", "utilities", True, LINE_17)
 
     @pytest.mark.asyncio
-    async def test_a_survivor_on_the_owners_home_does_not_count_a_carried_expense(
+    async def test_a_false_the_copy_chose_follows_its_category(
         self, db: AsyncSession, test_user: User, test_org: Organization,
     ) -> None:
-        home = _house(test_org, test_user, HOME)
-        await _seed(db, home)
-        bank = _row(test_org, test_user, property_id=home.id)
-        email = _row(test_org, test_user, category="maintenance", tax_relevant=True, schedule_e_line=LINE_7)
+        bank = _row(test_org, test_user)
+        email = _row(test_org, test_user, category="cleaning_expense", tax_relevant=False, schedule_e_line=LINE_7)
         await _seed(db, bank, email)
 
         survivor = await _merge(db, test_org, test_user, bank, email)
 
-        assert (survivor.property_id, survivor.category, survivor.tax_relevant) == (home.id, "maintenance", False)
+        assert (survivor.category, survivor.tax_relevant, survivor.schedule_e_line) == (
+            "cleaning_expense", False, LINE_7,
+        )
 
     @pytest.mark.asyncio
-    async def test_a_same_category_survivor_on_the_owners_home_does_not_take_the_copys_true(
+    async def test_a_survivor_that_stays_uncategorized_does_not_take_the_copys_true(
         self, db: AsyncSession, test_user: User, test_org: Organization,
     ) -> None:
-        home = _house(test_org, test_user, HOME)
-        await _seed(db, home)
-        bank = _row(test_org, test_user, property_id=home.id, category="maintenance", schedule_e_line=LINE_7)
+        bank = _row(test_org, test_user)
         email = _row(test_org, test_user, category="maintenance", tax_relevant=True, schedule_e_line=LINE_7)
         await _seed(db, bank, email)
-
-        survivor = await _merge(db, test_org, test_user, bank, email)
-
-        assert (survivor.property_id, survivor.category, survivor.tax_relevant) == (home.id, "maintenance", False)
-
-    @pytest.mark.asyncio
-    async def test_a_false_the_owners_home_forced_does_not_follow_the_category_off_it(
-        self, db: AsyncSession, test_user: User, test_org: Organization,
-    ) -> None:
-        home = _house(test_org, test_user, HOME)
-        await _seed(db, home)
-        document = _row(test_org, test_user)
-        bank = _row(test_org, test_user, property_id=home.id, category="maintenance", schedule_e_line=LINE_7)
-        await _seed(db, document, bank)
 
         survivor = await _merge(
-            db, test_org, test_user, document, bank, DuplicateMergeOverrides(property_id=DuplicateMergeFieldSource.a),
+            db, test_org, test_user, bank, email, DuplicateMergeOverrides(category=DuplicateMergeFieldSource.a),
         )
 
-        assert (survivor.property_id, survivor.category, survivor.tax_relevant, survivor.schedule_e_line) == (
-            None, "maintenance", True, LINE_7,
-        )
+        assert (survivor.category, survivor.tax_relevant) == ("uncategorized", False)
 
     @pytest.mark.asyncio
     async def test_a_survivor_with_no_line_takes_the_carried_categorys_line(
@@ -223,23 +187,6 @@ class TestMerge:
 
 class TestKeep:
     @pytest.mark.asyncio
-    async def test_a_kept_row_on_the_owners_home_does_not_take_the_copys_true(
-        self, db: AsyncSession, test_user: User, test_org: Organization,
-    ) -> None:
-        home = _house(test_org, test_user, HOME)
-        await _seed(db, home)
-        bank = _row(test_org, test_user, property_id=home.id, category="maintenance", schedule_e_line=LINE_7)
-        email = _row(test_org, test_user, category="maintenance", tax_relevant=True, schedule_e_line=LINE_7)
-        await _seed(db, bank, email)
-
-        first, second = _patched(db, DUPLICATE_SERVICE)
-        with first, second:
-            await duplicate_service.keep_transaction(_ctx(test_org, test_user), bank.id, [email.id])
-        await db.refresh(bank)
-
-        assert (bank.deleted_at, bank.tax_relevant) == (None, False)
-
-    @pytest.mark.asyncio
     async def test_a_kept_row_takes_a_true_where_it_counts(
         self, db: AsyncSession, test_user: User, test_org: Organization,
     ) -> None:
@@ -247,12 +194,21 @@ class TestKeep:
         email = _row(test_org, test_user, category="maintenance", tax_relevant=True, schedule_e_line=LINE_7)
         await _seed(db, bank, email)
 
-        first, second = _patched(db, DUPLICATE_SERVICE)
-        with first, second:
-            await duplicate_service.keep_transaction(_ctx(test_org, test_user), bank.id, [email.id])
-        await db.refresh(bank)
+        await _keep(db, test_org, test_user, bank, email)
 
-        assert bank.tax_relevant is True
+        assert (bank.deleted_at, bank.tax_relevant) == (None, True)
+
+    @pytest.mark.asyncio
+    async def test_a_kept_uncategorized_row_does_not_take_the_copys_true(
+        self, db: AsyncSession, test_user: User, test_org: Organization,
+    ) -> None:
+        bank = _row(test_org, test_user)
+        email = _row(test_org, test_user, category="maintenance", tax_relevant=True, schedule_e_line=LINE_7)
+        await _seed(db, bank, email)
+
+        await _keep(db, test_org, test_user, bank, email)
+
+        assert (bank.category, bank.tax_relevant) == ("uncategorized", False)
 
 
 class TestDedupReplace:
@@ -268,7 +224,7 @@ class TestDedupReplace:
             schedule_e_line=None, transaction_scope=None, tags=["uncategorized"],
         )
 
-        _copy_user_edits(old, new, {})
+        _copy_user_edits(old, new)
 
         assert (new.transaction_scope, new.category, new.tax_relevant, new.schedule_e_line) == (
             None, "uncategorized", False, None,
@@ -284,58 +240,25 @@ class TestDedupReplace:
             schedule_e_line=None, transaction_scope=None,
         )
 
-        _copy_user_edits(old, new, {})
+        _copy_user_edits(old, new)
 
         assert (new.transaction_scope, new.category, new.tax_relevant, new.schedule_e_line) == (
             "personal", "utilities", False, None,
         )
 
-    def test_a_false_the_owners_home_forced_does_not_follow_the_category_to_a_rental(self) -> None:
-        home_id, rental_id = uuid.uuid4(), uuid.uuid4()
+    def test_the_documents_own_true_is_held_to_the_scope_a_person_chose(self) -> None:
         old = Transaction(
-            category="maintenance", transaction_type="expense", tax_relevant=False, schedule_e_line=LINE_7,
-            transaction_scope="rental", property_id=home_id, filed_by_person_at=None, tags=["maintenance"],
-        )
-        new = Transaction(
-            category="uncategorized", transaction_type="expense", tax_relevant=False, schedule_e_line=None,
-            transaction_scope=None, property_id=rental_id, tags=["uncategorized"],
-        )
-
-        _copy_user_edits(old, new, {home_id: HOME, rental_id: INVESTMENT})
-
-        assert (new.property_id, new.category, new.tax_relevant, new.schedule_e_line) == (
-            rental_id, "maintenance", True, LINE_7,
-        )
-
-    def test_a_carried_true_does_not_count_an_expense_on_the_owners_home(self) -> None:
-        home_id = uuid.uuid4()
-        old = Transaction(
-            category="maintenance", transaction_type="expense", tax_relevant=True, schedule_e_line=LINE_7,
-            transaction_scope="rental", property_id=home_id, filed_by_person_at=PERSON_FILED_AT,
-        )
-        new = Transaction(
-            category="uncategorized", transaction_type="expense", tax_relevant=False,
-            schedule_e_line=None, transaction_scope=None,
-        )
-
-        _copy_user_edits(old, new, {home_id: HOME})
-
-        assert (new.property_id, new.category, new.tax_relevant) == (home_id, "maintenance", False)
-
-    def test_the_documents_own_true_is_held_to_the_property_it_lands_on(self) -> None:
-        home_id = uuid.uuid4()
-        old = Transaction(
-            category="maintenance", transaction_type="expense", tax_relevant=False, schedule_e_line=LINE_7,
-            transaction_scope="rental", property_id=home_id, filed_by_person_at=PERSON_FILED_AT,
+            category="maintenance", transaction_type="expense", tax_relevant=False, schedule_e_line=None,
+            transaction_scope="personal", filed_by_person_at=PERSON_FILED_AT,
         )
         new = Transaction(
             category="maintenance", transaction_type="expense", tax_relevant=True,
             schedule_e_line=LINE_7, transaction_scope=None,
         )
 
-        _copy_user_edits(old, new, {home_id: HOME})
+        _copy_user_edits(old, new)
 
-        assert (new.property_id, new.category, new.tax_relevant) == (home_id, "maintenance", False)
+        assert (new.transaction_scope, new.category, new.tax_relevant) == ("personal", "maintenance", False)
 
     def test_the_scope_carried_over_decides_the_line(self) -> None:
         # The business scope comes over before the category, so the category's
@@ -349,17 +272,17 @@ class TestDedupReplace:
             schedule_e_line=None, transaction_scope=None,
         )
 
-        _copy_user_edits(old, new, {})
+        _copy_user_edits(old, new)
 
         assert (new.transaction_scope, new.category, new.tax_relevant, new.schedule_e_line) == (
             "business", "cleaning_expense", True, None,
         )
 
     @pytest.mark.asyncio
-    async def test_a_replace_looks_up_the_property_the_row_lands_on(
+    async def test_a_replace_on_the_owners_primary_residence_counts_the_expense(
         self, db: AsyncSession, test_user: User, test_org: Organization,
     ) -> None:
-        home = _house(test_org, test_user, HOME)
+        home = _home(test_org, test_user)
         await _seed(db, home)
         old = _row(
             test_org, test_user, category="maintenance", tax_relevant=True, schedule_e_line=LINE_7,
@@ -379,4 +302,6 @@ class TestDedupReplace:
         await db.commit()
 
         assert saved is not None
-        assert (saved.property_id, saved.category, saved.tax_relevant) == (home.id, "maintenance", False)
+        assert (saved.property_id, saved.category, saved.tax_relevant, saved.schedule_e_line) == (
+            home.id, "maintenance", True, LINE_7,
+        )

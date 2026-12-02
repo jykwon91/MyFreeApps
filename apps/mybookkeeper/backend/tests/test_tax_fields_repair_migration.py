@@ -16,7 +16,7 @@ from sqlalchemy import inspect, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.organization.organization import Organization
-from app.models.properties.property import Property, PropertyType
+from app.models.properties.property import Property
 from app.models.properties.property_classification import PropertyClassification
 from app.models.tax.tax_return import TaxReturn
 from app.models.transactions.transaction import Transaction
@@ -61,14 +61,6 @@ async def _repair_trail(db: AsyncSession, txn: Transaction) -> list[tuple[str | 
         .order_by(AuditLog.field_name)
     )
     return [tuple(row) for row in rows]
-
-
-def _home(org: Organization, user: User, classification: PropertyClassification) -> Property:
-    rental_type = PropertyType.SHORT_TERM if classification is PropertyClassification.INVESTMENT else None
-    return Property(
-        id=uuid.uuid4(), organization_id=org.id, user_id=user.id, name=f"{classification.value} house",
-        classification=classification, type=rental_type,
-    )
 
 
 def test_the_migration_continues_the_revision_chain() -> None:
@@ -198,45 +190,21 @@ class TestWhatIsRepaired:
         assert await _fields(db, txn) == (True, None)
 
     @pytest.mark.asyncio
-    @pytest.mark.parametrize(
-        "classification,category,expected",
-        [
-            (PropertyClassification.PRIMARY_RESIDENCE, "maintenance", False),
-            (PropertyClassification.SECOND_HOME, "utilities", False),
-            (PropertyClassification.PRIMARY_RESIDENCE, "mortgage_interest", True),
-            (PropertyClassification.SECOND_HOME, "taxes", True),
-            (PropertyClassification.INVESTMENT, "maintenance", True),
-        ],
-    )
-    async def test_on_a_home_only_mortgage_interest_and_taxes_become_tax_relevant(
-        self, db: AsyncSession, test_user: User, test_org: Organization,
-        classification: PropertyClassification, category: str, expected: bool,
-    ) -> None:
-        house = _home(test_org, test_user, classification)
-        txn = stale_row(test_org.id, test_user.id, property_id=house.id, category=category, tags=[category])
-        db.add_all([house, txn, refiled(txn)])
-        await db.commit()
-
-        await run_repair(db)
-
-        assert (await _fields(db, txn))[0] is expected
-
-    @pytest.mark.asyncio
-    async def test_a_business_row_on_a_home_becomes_tax_relevant(
+    async def test_a_rental_expense_on_the_owners_primary_residence_is_repaired_with_its_line(
         self, db: AsyncSession, test_user: User, test_org: Organization,
     ) -> None:
-        # A home office's utilities count on Schedule C; the home rule is for rental rows.
-        house = _home(test_org, test_user, PropertyClassification.PRIMARY_RESIDENCE)
-        txn = stale_row(
-            test_org.id, test_user.id, property_id=house.id, transaction_scope="business",
-            category="utilities", tags=["utilities"],
+        # The owner rents part of the home they live in: its rental expenses count like any rental's.
+        home = Property(
+            id=uuid.uuid4(), organization_id=test_org.id, user_id=test_user.id, name="Home",
+            classification=PropertyClassification.PRIMARY_RESIDENCE,
         )
-        db.add_all([house, txn, refiled(txn)])
+        txn = stale_row(test_org.id, test_user.id, property_id=home.id, category="maintenance", tags=["maintenance"])
+        db.add_all([home, txn, refiled(txn)])
         await db.commit()
 
         await run_repair(db)
 
-        assert await _fields(db, txn) == (True, None)
+        assert await _fields(db, txn) == (True, LINE_7)
 
 
 class TestWhatIsLeftAlone:

@@ -106,9 +106,7 @@ async def apply_to_past(rule_id: uuid.UUID, organization_id: uuid.UUID) -> int |
         if rule is None:
             return None
         applied = 0
-        rows = await _past_rows_to_refile(db, rule, lock=True)
-        classifications = await rule_actions.landing_classifications(db, rule, rows)
-        for row in rows:
-            if await rule_actions.file_by_rule(db, row, rule, classifications):
+        for row in await _past_rows_to_refile(db, rule, lock=True):
+            if await rule_actions.file_by_rule(db, row, rule):
                 applied += 1
         return applied

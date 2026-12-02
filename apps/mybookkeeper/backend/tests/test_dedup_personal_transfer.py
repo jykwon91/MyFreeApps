@@ -28,7 +28,7 @@ def test_an_amount_conflict_flags_review_for_after_unmarking() -> None:
 
 def test_a_replacement_read_stays_a_personal_transfer() -> None:
     new = Transaction(status="unverified", category="uncategorized")
-    _copy_user_edits(_personal(), new, {})
+    _copy_user_edits(_personal(), new)
     assert new.status == "personal_transfer"
     assert new.status_before_personal_transfer == "unverified"
 

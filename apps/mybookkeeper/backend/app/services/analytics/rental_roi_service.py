@@ -9,7 +9,6 @@ from datetime import date
 from decimal import Decimal
 
 from app.core.context import RequestContext
-from app.core.property_classification_constants import PERSONAL_HOME_CLASSIFICATIONS
 from app.core.rental_roi_enums import WINDOW_MONTHS
 from app.core.tags import RENTAL_ROI_REVENUE_TAGS
 from app.db.session import AsyncSessionLocal
@@ -21,6 +20,12 @@ from app.repositories.transactions import summary_repo
 from app.schemas.analytics.rental_roi_response import RentalRoiResponse
 from app.services.analytics import rental_roi_math
 from app.services.analytics.rental_roi_loan import RentalRoiLoan
+
+
+_PERSONAL_HOME_CLASSIFICATIONS = frozenset({
+    PropertyClassification.PRIMARY_RESIDENCE,
+    PropertyClassification.SECOND_HOME,
+})
 
 
 async def get_rental_roi(
@@ -88,7 +93,7 @@ async def get_rental_roi(
                 purchase_price=prop.purchase_price,
                 target_return_pct=target_return_pct,
             ),
-            is_personal_home=prop.classification in PERSONAL_HOME_CLASSIFICATIONS,
+            is_personal_home=prop.classification in _PERSONAL_HOME_CLASSIFICATIONS,
         )
         for prop in rentals
     ]

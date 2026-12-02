@@ -5,7 +5,6 @@ Links documents via transaction_documents junction table.
 """
 import logging
 import uuid
-from collections.abc import Mapping
 from datetime import datetime, timezone
 from decimal import Decimal
 
@@ -13,12 +12,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.spending_category_enums import TRANSACTION_SCOPE_PERSONAL
 from app.mappers.property_split_mapper import copied_shares
-from app.models.properties.property_classification import PropertyClassification
 from app.models.transactions.transaction import Transaction
 from app.repositories import extraction_repo, tax_return_repo, transaction_repo
 from app.services.extraction.dedup_category_carry import carry_category
 from app.services.extraction.dedup_service import DedupDecision
-from app.services.transactions.category_tax_fields import property_classifications, settle_tax_relevant, tax_vote
+from app.services.transactions.category_tax_fields import settle_tax_relevant, tax_vote
 from app.services.transactions.filed_by_person import carry_filed_by_person
 from app.services.transactions.personal_transfer_status import carry_personal_transfer, set_status
 from app.services.transactions.placement_precedence import placement_rank
@@ -73,10 +71,7 @@ async def resolve_and_link(
         existing = decision.existing_transaction
         if existing and new_transaction:
             # Copy user edits from old to new
-            classifications = await property_classifications(
-                db, existing.organization_id, (existing.property_id, new_transaction.property_id),
-            )
-            _copy_user_edits(existing, new_transaction, classifications)
+            _copy_user_edits(existing, new_transaction)
 
             # Soft-delete existing
             await tax_return_repo.flag_unfiled_where_counted(db, [existing])
@@ -133,9 +128,7 @@ async def _link_document(
     )
 
 
-def _copy_user_edits(
-    old: Transaction, new: Transaction, classifications: Mapping[uuid.UUID, PropertyClassification],
-) -> None:
+def _copy_user_edits(old: Transaction, new: Transaction) -> None:
     """Copy user edits from old transaction to new one.
 
     A ``replace`` decision soft-deletes ``old`` and keeps ``new``. Every field
@@ -147,14 +140,12 @@ def _copy_user_edits(
     Where a person filed ``old`` (``filed_by_person_at``), what they chose wins
     over the document's guess: its category, sub-category, Schedule E line,
     scope and spending category. Otherwise the old value only fills a gap the
-    document left. ``classifications`` holds the classification of the
-    properties either row is filed under. ``tax_relevant`` is settled from the
-    vote of the row whose category ``new`` keeps (``settle_tax_relevant``),
-    taken before anything changes, for the scope and property ``new`` ends up
-    under.
+    document left. ``tax_relevant`` is settled from the vote of the row whose
+    category ``new`` keeps (``settle_tax_relevant``), taken before anything
+    changes, for the scope ``new`` ends up with.
     """
     person_filed = old.filed_by_person_at is not None
-    old_vote, new_vote = tax_vote(old, classifications), tax_vote(new, classifications)
+    old_vote, new_vote = tax_vote(old), tax_vote(new)
     carry_personal_transfer(old, new)
     _carry_placement(old, new)
     carry_filed_by_person(new, old)
@@ -167,7 +158,7 @@ def _copy_user_edits(
     if new.transaction_scope is None and (person_filed or old.transaction_scope != TRANSACTION_SCOPE_PERSONAL):
         new.transaction_scope = old.transaction_scope
     took_category = carry_category(old, new)
-    settle_tax_relevant(new, [old_vote if took_category else new_vote], classifications)
+    settle_tax_relevant(new, [old_vote if took_category else new_vote])
     if old.tags and not new.tags:
         new.tags = old.tags
     # Quantity and unit move together or not at all — chk_txn_usage_paired
