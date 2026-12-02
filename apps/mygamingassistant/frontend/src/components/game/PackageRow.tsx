@@ -6,25 +6,28 @@ import {
   useDeleteLineupPackageMutation,
   usePinAllLineupPackageMutation,
 } from "@mygamingassistant/api-client/store/lineupPackagesApi";
+import { usePackageMap } from "@mygamingassistant/api-client/hooks/usePackageMap";
+import { PIN_ALL_TITLE } from "@/constants/pinAll";
 import { usePins } from "@/hooks/usePins";
 import { packageSideLabel } from "@mygamingassistant/api-client/utils/lineupLabels";
 import type { Game, LineupPackage } from "@mygamingassistant/api-client/types/game";
 
 export interface PackageRowProps {
   pkg: LineupPackage;
-  game?: Game;
-  gameSlug: string;
-  mapSlug: string;
+  /** Undefined while the games load; null once they have and this package's game isn't among them. */
+  game: Game | null | undefined;
 }
 
-export default function PackageRow({ pkg, game, gameSlug, mapSlug }: PackageRowProps) {
+export default function PackageRow({ pkg, game }: PackageRowProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [editName, setEditName] = useState(pkg.name);
   const [patchPackage, { isLoading: isPatching }] = usePatchLineupPackageMutation();
   const [deletePackage, { isLoading: isDeleting }] = useDeleteLineupPackageMutation();
   const [pinAll, { isLoading: isPinning }] = usePinAllLineupPackageMutation();
 
-  const pins = usePins(gameSlug, mapSlug, pkg.side);
+  // Pins are kept per game, map and side, so they go where the package's own map page reads them.
+  const { map, failed: mapFailed } = usePackageMap(pkg, game);
+  const pins = usePins(game?.slug ?? "", map?.slug ?? "", pkg.side);
 
   async function handlePinAll() {
     try {
@@ -104,10 +107,11 @@ export default function PackageRow({ pkg, game, gameSlug, mapSlug }: PackageRowP
             <p className="text-sm font-medium truncate">{pkg.name}</p>
           )}
           <div className="mt-1 text-xs text-muted-foreground space-x-3">
-            <span>{packageSideLabel(pkg.side, game)}</span>
+            <span>{packageSideLabel(pkg.side, game ?? undefined)}</span>
             <span>
               {pkg.lineup_ids.length} lineup{pkg.lineup_ids.length !== 1 ? "s" : ""}
             </span>
+            {mapFailed && <span className="text-destructive">{PIN_ALL_TITLE.failed}</span>}
           </div>
         </div>
       </div>
@@ -115,8 +119,8 @@ export default function PackageRow({ pkg, game, gameSlug, mapSlug }: PackageRowP
       <div className="flex items-center gap-2 shrink-0">
         <button
           onClick={handlePinAll}
-          disabled={isPinning || pkg.lineup_ids.length === 0}
-          title="Pin all lineups in this package"
+          disabled={isPinning || !map || pkg.lineup_ids.length === 0}
+          title={map ? PIN_ALL_TITLE.ready : mapFailed ? PIN_ALL_TITLE.failed : PIN_ALL_TITLE.loading}
           className="inline-flex items-center gap-1.5 rounded-md border px-3 h-8 text-xs font-medium disabled:opacity-50 hover:bg-muted/40"
         >
           <Pin className="w-3.5 h-3.5" aria-hidden />

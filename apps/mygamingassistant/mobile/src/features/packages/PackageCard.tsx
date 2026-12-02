@@ -3,7 +3,7 @@ import { packageSideLabel } from "@mygamingassistant/api-client/utils/lineupLabe
 import { MIN_TOUCH_TARGET, useTheme } from "@platform/mobile";
 import { Pressable, Text, View } from "react-native";
 import { IN_APP_LINK_GLYPH } from "../../constants/gameBoard";
-import { usePackageMapName } from "../../hooks/usePackageMapName";
+import { usePackageMap } from "@mygamingassistant/api-client/hooks/usePackageMap";
 import { packageDetails } from "../../utils/packageDetails";
 
 interface PackageCardProps {
@@ -17,7 +17,7 @@ interface PackageCardProps {
 /** One package: its name, then its map, side and how many lineups it holds. */
 export default function PackageCard({ pkg, game, showGame, onPress }: PackageCardProps) {
   const { colors, spacing, radius, fontSize } = useTheme();
-  const mapName = usePackageMapName(pkg, game);
+  const mapName = usePackageMap(pkg, game).map?.name;
   const details = packageDetails({
     gameName: showGame ? game?.name : undefined,
     mapName,
