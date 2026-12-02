@@ -1,5 +1,6 @@
 import { useGetGamesQuery, useGetMapsQuery } from "@mygamingassistant/api-client/store/gamesApi";
 import type { GameMap } from "@mygamingassistant/api-client/types/game";
+import { isCompanionSlug } from "@mygamingassistant/api-client/utils/isCompanionSlug";
 import { EmptyState, goBackOr, ListSeparator, StaleDataBanner, useRefresh, useTheme } from "@platform/mobile";
 import { skipToken } from "@reduxjs/toolkit/query";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
@@ -7,7 +8,6 @@ import { FlatList, View } from "react-native";
 import { GAMES_MESSAGES, MAPS_MESSAGES } from "../../constants/gameBoard";
 import { MAP_COLUMNS } from "../../constants/mapBoardLayout";
 import { isNotFound } from "../../utils/apiErrors";
-import { isCompanionSlug } from "@mygamingassistant/api-client/utils/isCompanionSlug";
 import CompanionGameNotice from "./CompanionGameNotice";
 import MapCard from "./MapCard";
 import MapsSkeleton from "./MapsSkeleton";
@@ -27,7 +27,6 @@ export default function MapsScreen() {
   const items: (GameMap | null)[] = maps && maps.length % MAP_COLUMNS ? [...maps, null] : (maps ?? []);
 
   function renderEmpty() {
-    if (hasNoMaps) return <CompanionGameNotice game={game} />;
     if (isFetching && !isRefreshing) return <MapsSkeleton />;
     if (isNotFound(error)) {
       return (
@@ -48,6 +47,15 @@ export default function MapsScreen() {
       );
     }
     return <EmptyState body={MAPS_MESSAGES.emptyBody} heading={MAPS_MESSAGES.emptyHeading} />;
+  }
+
+  if (hasNoMaps) {
+    return (
+      <>
+        <Stack.Screen options={{ headerShown: true, title }} />
+        <CompanionGameNotice game={game} />
+      </>
+    );
   }
 
   return (

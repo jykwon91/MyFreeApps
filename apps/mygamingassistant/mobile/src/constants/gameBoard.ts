@@ -26,8 +26,7 @@ export const MAPS_MESSAGES = {
   notFoundHeading: "We couldn't find that game",
   notFoundBody: "The link may be out of date, or the game may have moved.",
   backToGames: "Back to games",
-  companionHeadingSuffix: "isn't in the app yet",
-  companionFallbackName: "That game",
+  companionHeading: (name: string | undefined) => `${name ?? "That game"} isn't in the app yet`,
   companionBody: "The app has utility lineups for now.",
 } as const;
 

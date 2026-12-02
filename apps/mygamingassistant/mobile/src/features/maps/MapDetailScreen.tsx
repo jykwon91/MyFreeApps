@@ -10,7 +10,7 @@ import { skipToken } from "@reduxjs/toolkit/query";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useMemo, useState } from "react";
 import { SectionList, Text, View } from "react-native";
-import { GAMES_MESSAGES, MAP_BOARD_MESSAGES } from "../../constants/gameBoard";
+import { GAMES_MESSAGES, MAP_BOARD_MESSAGES, MAPS_MESSAGES } from "../../constants/gameBoard";
 import { useMapBoardFilters } from "../../hooks/useMapBoardFilters";
 import type { ActiveFilterChip } from "../../types/ActiveFilterChip";
 import type { SideSegment } from "../../types/SideSegment";
@@ -71,7 +71,7 @@ export default function MapDetailScreen() {
     [lineups, filters.agent, filters.zone, isValorant],
   );
 
-  const title = detail?.name ?? cachedName ?? MAP_BOARD_MESSAGES.fallbackTitle;
+  const title = isCompanion ? (game?.name ?? MAPS_MESSAGES.fallbackTitle) : (detail?.name ?? cachedName ?? MAP_BOARD_MESSAGES.fallbackTitle);
   const filterCount = activeFilterCount(filters);
   const header = (
     <Stack.Screen

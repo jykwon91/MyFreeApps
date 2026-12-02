@@ -5,13 +5,16 @@ import { Linking } from "react-native";
 import { store } from "../src/lib/store";
 import { GAMES, LINEUPS, MAPS, MIRAGE } from "../test-support/gameFixtures";
 import { renderApp } from "../test-support/renderApp";
-import { propValues } from "../test-support/renderedProps";
+import { countHostType, propValues } from "../test-support/renderedProps";
 
 jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
 
 const openURL = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
 const ok = (data: unknown) => () => ({ status: 200, data });
 const missing = () => ({ status: 404, data: { detail: "Not found" } });
+const REFRESH_CONTROL = "RCTRefreshControl";
+// The Games tab stays mounted under whatever opens above it, and its list pulls to refresh.
+const GAMES_TAB_REFRESH_CONTROLS = 1;
 const LINEUP_ID = "0b0e7a52-62f4-4f0c-9c0f-6a1d2f6d3a11";
 
 const API = {
@@ -64,11 +67,19 @@ describe("a link to a map that doesn't exist", () => {
 });
 
 describe("a link to a companion game", () => {
+  it("a lineup game's maps pull to refresh (the control the companion notice must not have)", async () => {
+    serve(API);
+    await renderApp("/cs2");
+    await screen.findByRole("button", { name: "Mirage" });
+    expect(countHostType(screen.toJSON(), REFRESH_CONTROL)).toBe(GAMES_TAB_REFRESH_CONTROLS + 1);
+  });
+
   it("says the game isn't in the app yet, asks for no maps and opens no website", async () => {
     const sent = serve(API);
     await renderApp("/wow-forever");
     expect(await screen.findByText("WoW Forever isn't in the app yet")).toBeTruthy();
     expect(propValues(screen.toJSON(), "title")).toContain("WoW Forever");
+    expect(countHostType(screen.toJSON(), REFRESH_CONTROL)).toBe(GAMES_TAB_REFRESH_CONTROLS);
     expect(screen.getByText("The app has utility lineups for now.")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Back to games" })).toBeTruthy();
     expect(screen.queryByText("We couldn't find that game")).toBeNull();
@@ -76,10 +87,32 @@ describe("a link to a companion game", () => {
     expect(openURL).not.toHaveBeenCalled();
   });
 
+  it("names the game generically until the games list has loaded", async () => {
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    serve({
+      ...API,
+      "GET /games": async () => {
+        await gate;
+        return { status: 200, data: GAMES };
+      },
+    });
+    await renderApp("/wow-forever");
+    expect(await screen.findByText("That game isn't in the app yet")).toBeTruthy();
+    expect(propValues(screen.toJSON(), "title")).toContain("Maps");
+    release();
+    expect(await screen.findByText("WoW Forever isn't in the app yet")).toBeTruthy();
+  });
+
   it("says the same for a page inside it, without asking for a map or lineups", async () => {
     const sent = serve(API);
     await renderApp("/wow-forever/items");
     expect(await screen.findByText("WoW Forever isn't in the app yet")).toBeTruthy();
+    expect(propValues(screen.toJSON(), "title")).toContain("WoW Forever");
+    expect(propValues(screen.toJSON(), "title")).not.toContain("Map");
+    expect(countHostType(screen.toJSON(), REFRESH_CONTROL)).toBe(GAMES_TAB_REFRESH_CONTROLS);
     expect(screen.getByText("The app has utility lineups for now.")).toBeTruthy();
     expect(screen.queryByText("We couldn't find that map")).toBeNull();
     expect(sent.some((request) => request.route.startsWith("GET /games/wow-forever") || request.route === "GET /lineups")).toBe(false);

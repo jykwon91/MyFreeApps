@@ -12,7 +12,7 @@ export default function CompanionGameNotice({ game }: CompanionGameNoticeProps) 
     <EmptyState
       action={{ label: MAPS_MESSAGES.backToGames, onPress: () => goBackOr("/") }}
       body={MAPS_MESSAGES.companionBody}
-      heading={`${game?.name ?? MAPS_MESSAGES.companionFallbackName} ${MAPS_MESSAGES.companionHeadingSuffix}`}
+      heading={MAPS_MESSAGES.companionHeading(game?.name)}
     />
   );
 }
