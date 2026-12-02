@@ -46,7 +46,6 @@ def _assert_no_token(caplog: pytest.LogCaptureFixture) -> None:
         assert _APP not in record.getMessage()
 
 
-@pytest.mark.anyio
 async def test_a_refused_followup_logs_the_template(caplog: pytest.LogCaptureFixture) -> None:
     def handler(_: httpx.Request) -> httpx.Response:
         return httpx.Response(404, json={"code": 10015, "message": "Unknown Webhook"})
@@ -60,7 +59,6 @@ async def test_a_refused_followup_logs_the_template(caplog: pytest.LogCaptureFix
     assert any("discord.com" in r.getMessage() for r in caplog.records if r.name == "httpx")
 
 
-@pytest.mark.anyio
 async def test_a_rate_limited_edit_logs_the_template(caplog: pytest.LogCaptureFixture) -> None:
     responses = iter([httpx.Response(429, json={"retry_after": 0.0}), httpx.Response(200, json={"id": "m"})])
 
@@ -77,7 +75,6 @@ async def test_a_rate_limited_edit_logs_the_template(caplog: pytest.LogCaptureFi
     )
 
 
-@pytest.mark.anyio
 async def test_a_refused_file_edit_logs_the_template(caplog: pytest.LogCaptureFixture) -> None:
     def handler(_: httpx.Request) -> httpx.Response:
         return httpx.Response(403, json={"code": 50013, "message": "Missing Permissions"})

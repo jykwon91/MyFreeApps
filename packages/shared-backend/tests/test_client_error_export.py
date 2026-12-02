@@ -4,7 +4,6 @@ from __future__ import annotations
 import uuid
 from collections.abc import AsyncIterator
 
-import pytest
 import pytest_asyncio
 
 from platform_shared.api.client_errors_router import CLIENT_ERRORS_PATH
@@ -29,7 +28,6 @@ async def _send(stack: ClientErrorsStack, message: str, user_id: uuid.UUID | Non
     assert response.status_code == 204, response.text
 
 
-@pytest.mark.anyio
 async def test_only_the_users_own_reports_are_listed_oldest_first(stack: ClientErrorsStack) -> None:
     me, someone = uuid.uuid4(), uuid.uuid4()
     await _send(stack, "first", me)
@@ -43,7 +41,6 @@ async def test_only_the_users_own_reports_are_listed_oldest_first(stack: ClientE
     assert [report.message for report in mine] == ["first", "second"]
 
 
-@pytest.mark.anyio
 async def test_an_exported_report_has_every_column_but_the_stack(stack: ClientErrorsStack) -> None:
     me = uuid.uuid4()
     await _send(stack, "mine", me)

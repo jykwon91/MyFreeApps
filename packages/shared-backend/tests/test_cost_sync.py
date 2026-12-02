@@ -53,7 +53,6 @@ def _stub_fetch(monkeypatch: pytest.MonkeyPatch, value: int) -> None:
 
 
 class TestRunCostSync:
-    @pytest.mark.anyio
     async def test_storage_round_trip_runs_off_the_event_loop(
         self, monkeypatch: pytest.MonkeyPatch, fake_storage: FakeStorageClient,
     ) -> None:
@@ -78,7 +77,6 @@ class TestRunCostSync:
         assert threads["load"] != loop_thread
         assert threads["save"] != loop_thread
 
-    @pytest.mark.anyio
     async def test_computes_and_persists_costs(
         self, monkeypatch: pytest.MonkeyPatch, fake_storage: FakeStorageClient,
     ) -> None:
@@ -91,7 +89,6 @@ class TestRunCostSync:
         assert loaded.months["2026-06"].costs_cents == 6000
         assert loaded.updated_at == _NOW.isoformat()
 
-    @pytest.mark.anyio
     async def test_preserves_existing_donations(
         self, monkeypatch: pytest.MonkeyPatch, fake_storage: FakeStorageClient,
     ) -> None:
@@ -109,7 +106,6 @@ class TestRunCostSync:
         assert donation_store.donation_exists(_settings(), "2026-06", "m1")
         assert loaded.months["2026-06"].costs_cents == 1500  # 1000 + 500 + 0
 
-    @pytest.mark.anyio
     async def test_no_anthropic_key_uses_constants_only(
         self, monkeypatch: pytest.MonkeyPatch, fake_storage: FakeStorageClient,
     ) -> None:
@@ -119,7 +115,6 @@ class TestRunCostSync:
         )
         assert costs == 1500
 
-    @pytest.mark.anyio
     async def test_anthropic_failure_aborts_write(
         self, monkeypatch: pytest.MonkeyPatch, fake_storage: FakeStorageClient,
     ) -> None:
@@ -156,7 +151,6 @@ class TestLegacyDonationMigration:
             ),
         )
 
-    @pytest.mark.anyio
     async def test_first_poll_moves_every_id_out_and_keeps_totals(
         self, monkeypatch: pytest.MonkeyPatch, fake_storage: FakeStorageClient,
     ) -> None:
@@ -174,7 +168,6 @@ class TestLegacyDonationMigration:
         assert _total("2026-05") == 700
         assert _total("2026-06") == 900
 
-    @pytest.mark.anyio
     async def test_second_poll_changes_nothing(
         self, monkeypatch: pytest.MonkeyPatch, fake_storage: FakeStorageClient,
     ) -> None:
@@ -185,7 +178,6 @@ class TestLegacyDonationMigration:
         assert _total("2026-06") == 900
         assert len(donation_store.load_month_donations(_settings(), "2026-06")) == 2
 
-    @pytest.mark.anyio
     async def test_failure_midway_neither_loses_nor_double_counts(
         self, monkeypatch: pytest.MonkeyPatch, fake_storage: FakeStorageClient,
     ) -> None:
@@ -215,7 +207,6 @@ class TestLegacyDonationMigration:
         assert _total("2026-05") == 700
         assert _total("2026-06") == 900
 
-    @pytest.mark.anyio
     async def test_redelivered_legacy_donation_is_not_counted_again(
         self, monkeypatch: pytest.MonkeyPatch, fake_storage: FakeStorageClient,
     ) -> None:
@@ -233,7 +224,6 @@ class TestLegacyDonationMigration:
 
 
 class TestDonationPruning:
-    @pytest.mark.anyio
     async def test_poll_deletes_donations_older_than_retention(
         self, monkeypatch: pytest.MonkeyPatch, fake_storage: FakeStorageClient,
     ) -> None:

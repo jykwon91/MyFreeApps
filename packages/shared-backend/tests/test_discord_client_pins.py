@@ -61,7 +61,6 @@ def test_pin_messages_is_bit_51_with_its_label() -> None:
     assert permission_labels([PIN_MESSAGES]) == ["Pin Messages"]
 
 
-@pytest.mark.anyio
 async def test_pin_puts_the_message_on_the_new_route() -> None:
     recorder = _Recorder()
     async with _client(recorder) as client:
@@ -69,7 +68,6 @@ async def test_pin_puts_the_message_on_the_new_route() -> None:
     assert recorder.requests == [("PUT", _ROUTE, b"")]
 
 
-@pytest.mark.anyio
 async def test_unpin_deletes_the_message_on_the_same_route() -> None:
     recorder = _Recorder()
     async with _client(recorder) as client:
@@ -77,7 +75,6 @@ async def test_unpin_deletes_the_message_on_the_same_route() -> None:
     assert recorder.requests == [("DELETE", _ROUTE, b"")]
 
 
-@pytest.mark.anyio
 @pytest.mark.parametrize(
     ("status", "code"),
     [(403, MISSING_PERMISSIONS), (400, MAX_PINS), (404, UNKNOWN_MESSAGE)],

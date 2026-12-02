@@ -58,7 +58,6 @@ def _repeat_to(piece: str, length: int) -> str:
     return (piece * (length // len(piece) + 1))[:length]
 
 
-@pytest.mark.anyio
 async def test_every_field_at_its_cap_still_fits_after_scrubbing(stack: ClientErrorsStack) -> None:
     # Scrubbing makes each of these longer: "token=a" becomes "token=[redacted]",
     # "a@b.co" becomes "***@b.co".
@@ -84,7 +83,6 @@ async def test_every_field_at_its_cap_still_fits_after_scrubbing(stack: ClientEr
     assert "a@b.co" not in kept.tags["operation"]
 
 
-@pytest.mark.anyio
 async def test_a_nul_and_a_lone_surrogate_are_stored(stack: ClientErrorsStack) -> None:
     # JSON carries both as escapes; httpx would refuse to encode the surrogate itself.
     body = json.dumps(report_body(message="before\x00after \ud800 end"))
@@ -95,7 +93,6 @@ async def test_a_nul_and_a_lone_surrogate_are_stored(stack: ClientErrorsStack) -
     assert kept.message == "before�after � end"
 
 
-@pytest.mark.anyio
 @pytest.mark.parametrize("signed_in", [False, True])
 async def test_a_full_cap_is_refused_without_a_connection_until_the_report_that_filled_it_is_an_hour_old(
     stack: ClientErrorsStack, monkeypatch: pytest.MonkeyPatch, signed_in: bool,
@@ -120,7 +117,6 @@ async def test_a_full_cap_is_refused_without_a_connection_until_the_report_that_
     assert await stack.record_at(now + timedelta(minutes=1, seconds=1), user_id=user_id) is not None
 
 
-@pytest.mark.anyio
 async def test_two_prunes_at_once_split_the_rows_without_waiting(stack: ClientErrorsStack) -> None:
     now = datetime.now(timezone.utc)
     expired = now - timedelta(days=CLIENT_ERROR_RETENTION_DAYS, hours=1)
@@ -145,7 +141,6 @@ async def test_two_prunes_at_once_split_the_rows_without_waiting(stack: ClientEr
     assert await stack.reports() == []
 
 
-@pytest.mark.anyio
 async def test_at_the_ceiling_a_signed_out_report_replaces_the_oldest_signed_out_one(
     stack: ClientErrorsStack, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -165,7 +160,6 @@ async def test_at_the_ceiling_a_signed_out_report_replaces_the_oldest_signed_out
     assert kept[1].created_at == now - timedelta(days=1)
 
 
-@pytest.mark.anyio
 async def test_two_evictions_at_once_take_different_rows_without_waiting(stack: ClientErrorsStack) -> None:
     now = datetime.now(timezone.utc)
     member = await stack.add_user()
@@ -188,7 +182,6 @@ async def test_two_evictions_at_once_take_different_rows_without_waiting(stack: 
     ]
 
 
-@pytest.mark.anyio
 async def test_reports_that_all_count_before_any_evicts_overshoot_and_the_next_one_restores_the_ceiling(
     stack: ClientErrorsStack, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -222,7 +215,6 @@ async def test_reports_that_all_count_before_any_evicts_overshoot_and_the_next_o
     assert len(await stack.reports()) == ceiling
 
 
-@pytest.mark.anyio
 async def test_the_error_code_index_holds_only_reports_with_a_code(stack: ClientErrorsStack) -> None:
     async with stack.engine.connect() as conn:
         definition = await conn.scalar(
@@ -236,7 +228,6 @@ async def test_the_error_code_index_holds_only_reports_with_a_code(stack: Client
     assert "WHERE (error_code IS NOT NULL)" in definition
 
 
-@pytest.mark.anyio
 async def test_the_signed_out_index_holds_only_signed_out_reports_by_age(stack: ClientErrorsStack) -> None:
     async with stack.engine.connect() as conn:
         definition = await conn.scalar(
@@ -250,7 +241,6 @@ async def test_the_signed_out_index_holds_only_signed_out_reports_by_age(stack: 
     assert "(created_at) WHERE (user_id IS NULL)" in definition
 
 
-@pytest.mark.anyio
 async def test_making_room_reads_the_signed_out_index(stack: ClientErrorsStack) -> None:
     """The eviction's plan walks only signed-out reports, not every older signed-in one in the created_at index."""
     now = datetime.now(timezone.utc)

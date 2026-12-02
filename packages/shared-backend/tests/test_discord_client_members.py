@@ -40,7 +40,6 @@ def test_the_client_has_the_mixin() -> None:
     assert issubclass(DiscordRestClient, GuildMembers)
 
 
-@pytest.mark.anyio
 async def test_the_first_page_asks_for_a_thousand_from_the_start() -> None:
     recorder = _Recorder([_MEMBER])
     async with _client(recorder) as client:
@@ -49,7 +48,6 @@ async def test_the_first_page_asks_for_a_thousand_from_the_start() -> None:
     assert recorder.requests == [("GET", f"/guilds/{_GUILD}/members", {"limit": "1000", "after": "0"})]
 
 
-@pytest.mark.anyio
 async def test_a_later_page_starts_after_the_id_given() -> None:
     recorder = _Recorder([])
     async with _client(recorder) as client:
@@ -58,7 +56,6 @@ async def test_a_later_page_starts_after_the_id_given() -> None:
     assert recorder.requests == [("GET", f"/guilds/{_GUILD}/members", {"limit": "2", "after": "500000000000000002"})]
 
 
-@pytest.mark.anyio
 async def test_the_intent_switched_off_raises_missing_access() -> None:
     recorder = _Recorder({"code": MISSING_ACCESS, "message": "Missing Access"}, status=403)
     async with _client(recorder) as client:

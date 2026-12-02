@@ -241,7 +241,6 @@ class TestKofiWebhookConcurrency:
         monkeypatch.setattr(transparency_store, "get_shared_storage", lambda s: fake)
         return fake
 
-    @pytest.mark.anyio
     async def test_two_concurrent_donations_are_both_kept(
         self, racing_storage: FakeStorageClient,
     ) -> None:
@@ -263,7 +262,6 @@ class TestKofiWebhookConcurrency:
         assert second.json()["status"] == "ok"
         assert _donations_now(_settings()) == 800
 
-    @pytest.mark.anyio
     async def test_donation_during_cost_sync_is_kept(
         self, monkeypatch: pytest.MonkeyPatch, racing_storage: FakeStorageClient,
     ) -> None:

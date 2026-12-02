@@ -40,7 +40,6 @@ def _bucket(*amounts: str) -> dict:
 
 
 class TestNoKey:
-    @pytest.mark.anyio
     async def test_empty_key_returns_zero_without_network(self, monkeypatch: pytest.MonkeyPatch) -> None:
         hit = {"n": 0}
 
@@ -55,7 +54,6 @@ class TestNoKey:
 
 
 class TestSummation:
-    @pytest.mark.anyio
     async def test_sums_amounts_as_cents(self, monkeypatch: pytest.MonkeyPatch) -> None:
         def handler(_: httpx.Request) -> httpx.Response:
             return httpx.Response(
@@ -67,7 +65,6 @@ class TestSummation:
         # amounts are already in cents → 12345 + 67 = 12412
         assert await fetch_cost_cents(api_key="sk-ant-admin-x", starting_at=_MONTH_START) == 12412
 
-    @pytest.mark.anyio
     async def test_multiple_results_in_one_bucket_sum(self, monkeypatch: pytest.MonkeyPatch) -> None:
         def handler(_: httpx.Request) -> httpx.Response:
             return httpx.Response(
@@ -77,7 +74,6 @@ class TestSummation:
         _install_mock_transport(monkeypatch, handler)
         assert await fetch_cost_cents(api_key="sk-ant-admin-x", starting_at=_MONTH_START) == 175
 
-    @pytest.mark.anyio
     async def test_fractional_cents_round_half_up(self, monkeypatch: pytest.MonkeyPatch) -> None:
         def handler(_: httpx.Request) -> httpx.Response:
             return httpx.Response(200, json={"data": [_bucket("100.50")], "has_more": False})
@@ -85,7 +81,6 @@ class TestSummation:
         _install_mock_transport(monkeypatch, handler)
         assert await fetch_cost_cents(api_key="sk-ant-admin-x", starting_at=_MONTH_START) == 101
 
-    @pytest.mark.anyio
     async def test_empty_data_is_zero(self, monkeypatch: pytest.MonkeyPatch) -> None:
         def handler(_: httpx.Request) -> httpx.Response:
             return httpx.Response(200, json={"data": [], "has_more": False})
@@ -95,7 +90,6 @@ class TestSummation:
 
 
 class TestRequestShape:
-    @pytest.mark.anyio
     async def test_headers_and_params(self, monkeypatch: pytest.MonkeyPatch) -> None:
         captured: dict = {}
 
@@ -117,7 +111,6 @@ class TestRequestShape:
 
 
 class TestPagination:
-    @pytest.mark.anyio
     async def test_follows_next_page(self, monkeypatch: pytest.MonkeyPatch) -> None:
         seen_pages: list[str | None] = []
 
@@ -138,7 +131,6 @@ class TestPagination:
         assert total == 300
         assert seen_pages == [None, "PAGE2"]
 
-    @pytest.mark.anyio
     async def test_stops_when_next_page_missing(self, monkeypatch: pytest.MonkeyPatch) -> None:
         calls = {"n": 0}
 
@@ -154,7 +146,6 @@ class TestPagination:
 
 
 class TestErrors:
-    @pytest.mark.anyio
     async def test_non_200_raises_and_logs_error_type(
         self, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture,
     ) -> None:
@@ -171,7 +162,6 @@ class TestErrors:
         assert any("authentication_error" in r.message for r in caplog.records)
         assert any(r.levelno == logging.WARNING for r in caplog.records)
 
-    @pytest.mark.anyio
     async def test_network_error_raises(self, monkeypatch: pytest.MonkeyPatch) -> None:
         def handler(request: httpx.Request) -> httpx.Response:
             raise httpx.ConnectError("connection refused", request=request)

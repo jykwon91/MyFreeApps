@@ -89,7 +89,6 @@ class TestIsDailySyncDue:
 
 
 class TestRunCostSyncOnce:
-    @pytest.mark.anyio
     async def test_runs_sync_and_reports_success(self, monkeypatch: pytest.MonkeyPatch) -> None:
         calls: list[SimpleNamespace] = []
 
@@ -102,7 +101,6 @@ class TestRunCostSyncOnce:
         assert await run_cost_sync_once(sentinel) is True
         assert calls == [sentinel]
 
-    @pytest.mark.anyio
     async def test_failure_is_logged_and_reported_not_raised(
         self, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture,
     ) -> None:

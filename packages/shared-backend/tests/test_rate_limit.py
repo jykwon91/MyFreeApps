@@ -346,7 +346,6 @@ class TestEmailDomainFromRequest:
 # ---------------------------------------------------------------------------
 
 class TestMakeRequireTurnstile:
-    @pytest.mark.anyio
     async def test_binding_forwarded_to_verify_only_when_set(self) -> None:
         verify = AsyncMock(return_value=(True, []))
         hosts = frozenset({"a.example"})
@@ -365,7 +364,6 @@ class TestMakeRequireTurnstile:
         assert "expected_action" not in plain.await_args.kwargs
         assert "expected_hostnames" not in plain.await_args.kwargs
 
-    @pytest.mark.anyio
     async def test_binding_mismatch_returns_400(self) -> None:
         verify = AsyncMock(return_value=(False, ["action-mismatch"]))
         dep = make_require_turnstile(lambda: "secret", verify=verify, expected_action="act")
@@ -374,7 +372,6 @@ class TestMakeRequireTurnstile:
         assert exc_info.value.status_code == 400
         assert exc_info.value.detail == "captcha_verification_failed"
 
-    @pytest.mark.anyio
     async def test_provider_outage_raises_503_unavailable(self) -> None:
         verify = AsyncMock(return_value=(False, ["provider-unavailable"]))
         dep = make_require_turnstile(lambda: "secret", verify=verify)
@@ -384,7 +381,6 @@ class TestMakeRequireTurnstile:
         assert exc_info.value.status_code == 503
         assert exc_info.value.detail == "captcha_service_unavailable"
 
-    @pytest.mark.anyio
     async def test_dev_mode_passes_without_token(self) -> None:
         """Empty secret_key (dev / CI) skips the check entirely."""
         verify = AsyncMock(return_value=(True, []))
@@ -394,7 +390,6 @@ class TestMakeRequireTurnstile:
         await dep(request)  # must not raise
         verify.assert_not_awaited()
 
-    @pytest.mark.anyio
     async def test_missing_token_header_raises_400(self) -> None:
         verify = AsyncMock(return_value=(True, []))
         dep = make_require_turnstile(lambda: "secret", verify=verify)
@@ -406,7 +401,6 @@ class TestMakeRequireTurnstile:
         assert exc_info.value.detail == "Captcha token required"
         verify.assert_not_awaited()
 
-    @pytest.mark.anyio
     async def test_invalid_token_raises_400(self) -> None:
         verify = AsyncMock(return_value=(False, []))
         dep = make_require_turnstile(lambda: "secret", verify=verify)
@@ -417,7 +411,6 @@ class TestMakeRequireTurnstile:
         assert exc_info.value.status_code == 400
         assert exc_info.value.detail == "captcha_verification_failed"
 
-    @pytest.mark.anyio
     async def test_misconfigured_secret_raises_503(self) -> None:
         """``invalid-input-secret`` is a config bug, not a user failure —
         surface as 503 so ops gets paged instead of blaming the visitor."""
@@ -430,7 +423,6 @@ class TestMakeRequireTurnstile:
         assert exc_info.value.status_code == 503
         assert exc_info.value.detail == "captcha_service_misconfigured"
 
-    @pytest.mark.anyio
     async def test_expired_token_raises_400_retry(self) -> None:
         """``timeout-or-duplicate`` is user-recoverable — retry with a
         fresh token."""
@@ -443,7 +435,6 @@ class TestMakeRequireTurnstile:
         assert exc_info.value.status_code == 400
         assert exc_info.value.detail == "captcha_expired_please_retry"
 
-    @pytest.mark.anyio
     async def test_valid_token_passes(self) -> None:
         verify = AsyncMock(return_value=(True, []))
         dep = make_require_turnstile(lambda: "secret", verify=verify)
@@ -454,7 +445,6 @@ class TestMakeRequireTurnstile:
             "good", "1.2.3.4", secret_key="secret",
         )
 
-    @pytest.mark.anyio
     async def test_secret_key_provider_is_called_per_request(self) -> None:
         """The provider is read on every request so callers can dynamically
         toggle Turnstile (e.g. tests that ``patch.object(settings, …)``)."""
@@ -475,7 +465,6 @@ class TestMakeRequireTurnstile:
 
         assert provider_calls == 3
 
-    @pytest.mark.anyio
     async def test_uses_x_forwarded_for_as_remote_ip(self) -> None:
         """Reverse-proxy deployments rely on ``X-Forwarded-For`` for the
         real caller IP — that's what gets sent to Cloudflare."""
@@ -499,7 +488,6 @@ class TestMakeRequireTurnstile:
 # ---------------------------------------------------------------------------
 
 class TestMakeCheckLoginIpLimit:
-    @pytest.mark.anyio
     async def test_under_limit_does_not_block_or_log(self, db: AsyncSession) -> None:
         log_event = AsyncMock()
         limiter = RateLimiter(max_attempts=5, window_seconds=60)
@@ -511,7 +499,6 @@ class TestMakeCheckLoginIpLimit:
         log_event.assert_not_awaited()
         assert (await _events(db)) == []
 
-    @pytest.mark.anyio
     async def test_over_limit_raises_429_with_generic_detail(self, db: AsyncSession) -> None:
         log_event = AsyncMock()
         limiter = RateLimiter(max_attempts=1, window_seconds=60)
@@ -525,7 +512,6 @@ class TestMakeCheckLoginIpLimit:
         assert exc_info.value.status_code == 429
         assert exc_info.value.detail == RATE_LIMIT_GENERIC_DETAIL
 
-    @pytest.mark.anyio
     async def test_extra_metadata_goes_on_the_row(self, db: AsyncSession) -> None:
         log_event = AsyncMock()
         limiter = RateLimiter(max_attempts=1, window_seconds=60)
@@ -539,7 +525,6 @@ class TestMakeCheckLoginIpLimit:
         assert log_event.await_args.kwargs["metadata"]["gate"] == "totp"
         assert log_event.await_args.kwargs["metadata"]["ip"] == "9.9.9.9"
 
-    @pytest.mark.anyio
     async def test_block_writes_audit_event_with_ip_metadata(self, db: AsyncSession) -> None:
         """Using the real ``log_auth_event`` (default seam) — verifies the
         full row shape, including the ``LOGIN_BLOCKED_RATE_LIMIT`` event
@@ -570,7 +555,6 @@ class TestMakeCheckLoginIpLimit:
         assert "email" not in ev.event_metadata
         assert "password" not in ev.event_metadata
 
-    @pytest.mark.anyio
     async def test_block_includes_email_domain_when_stashed(self, db: AsyncSession) -> None:
         limiter = RateLimiter(max_attempts=1, window_seconds=60)
         dep = make_check_login_ip_limit(limiter)
@@ -585,7 +569,6 @@ class TestMakeCheckLoginIpLimit:
         assert ev.event_metadata.get("email_domain") == "example.com"
         assert ev.event_metadata.get("ip") == "198.51.100.7"
 
-    @pytest.mark.anyio
     async def test_rotating_addresses_in_one_ipv6_64_share_one_login_budget(self, db: AsyncSession) -> None:
         log_event = AsyncMock()
         limiter = RateLimiter(max_attempts=3, window_seconds=60)
@@ -599,7 +582,6 @@ class TestMakeCheckLoginIpLimit:
         assert exc_info.value.status_code == 429
         await dep(_make_request(ip="2001:db8:1:3::1"), db)  # another /64 has its own budget
 
-    @pytest.mark.anyio
     async def test_totp_gate_shares_the_budget_across_one_64(self, db: AsyncSession) -> None:
         log_event = AsyncMock()
         limiter = RateLimiter(max_attempts=1, window_seconds=60)
@@ -609,7 +591,6 @@ class TestMakeCheckLoginIpLimit:
         with pytest.raises(HTTPException):
             await dep(_make_request(ip="2001:db8:5:6::2"), db)
 
-    @pytest.mark.anyio
     async def test_a_blocked_ipv6_login_audits_the_exact_address_not_the_network(self, db: AsyncSession) -> None:
         limiter = RateLimiter(max_attempts=1, window_seconds=60)
         dep = make_check_login_ip_limit(limiter)
@@ -623,7 +604,6 @@ class TestMakeCheckLoginIpLimit:
         assert ev.event_metadata.get("ip") == "2001:db8:1:2::77"
         assert ev.event_metadata.get("network") == "2001:db8:1:2::/64"
 
-    @pytest.mark.anyio
     async def test_an_ipv4_block_audits_the_address_as_its_network(self, db: AsyncSession) -> None:
         log_event = AsyncMock()
         dep = make_check_login_ip_limit(RateLimiter(max_attempts=1, window_seconds=60), log_event=log_event)
@@ -635,7 +615,6 @@ class TestMakeCheckLoginIpLimit:
         metadata = log_event.await_args.kwargs["metadata"]
         assert (metadata["ip"], metadata["network"]) == ("203.0.113.9", "203.0.113.9")
 
-    @pytest.mark.anyio
     async def test_a_client_network_limiter_also_limits_the_48(self, db: AsyncSession) -> None:
         log_event = AsyncMock()
         limiter = ClientNetworkLimiter(max_attempts=2, window_seconds=60, wide_max_attempts=3)
@@ -655,7 +634,6 @@ class TestMakeCheckLoginIpLimit:
         }
         await dep(_make_request(ip="2001:db8:2::1"), db)  # another /48
 
-    @pytest.mark.anyio
     async def test_a_block_by_the_networks_own_budget_names_no_48(self, db: AsyncSession) -> None:
         log_event = AsyncMock()
         limiter = ClientNetworkLimiter(max_attempts=2, window_seconds=60)
@@ -671,7 +649,6 @@ class TestMakeCheckLoginIpLimit:
             "network": "2001:db8:1:2::/64",
         }
 
-    @pytest.mark.anyio
     async def test_an_ipv4_mapped_address_counts_against_the_ipv4_client(self, db: AsyncSession) -> None:
         log_event = AsyncMock()
         limiter = RateLimiter(max_attempts=1, window_seconds=60)
@@ -696,7 +673,6 @@ class _FakeUser:
 
 
 class TestMakeCheckAccountNotLocked:
-    @pytest.mark.anyio
     async def test_locked_account_raises_429(self) -> None:
         future = datetime.now(tz=timezone.utc) + timedelta(minutes=5)
         locked_user = _FakeUser(locked_until=future)
@@ -719,7 +695,6 @@ class TestMakeCheckAccountNotLocked:
         )
         db.commit.assert_awaited_once()
 
-    @pytest.mark.anyio
     async def test_unlocked_account_does_not_raise(self) -> None:
         unlocked = _FakeUser(locked_until=None)
         lookup = AsyncMock(return_value=unlocked)
@@ -727,7 +702,6 @@ class TestMakeCheckAccountNotLocked:
 
         await dep(_make_credentials("user@example.com"), MagicMock(), MagicMock())  # must not raise
 
-    @pytest.mark.anyio
     async def test_unknown_email_does_not_raise(self) -> None:
         """Unknown email must not raise — leaves it to the auth flow so
         the response is timing-safe with the 'wrong password' branch."""
@@ -736,7 +710,6 @@ class TestMakeCheckAccountNotLocked:
 
         await dep(_make_credentials("ghost@example.com"), MagicMock(), MagicMock())  # must not raise
 
-    @pytest.mark.anyio
     async def test_expired_lock_does_not_raise(self) -> None:
         past = datetime.now(tz=timezone.utc) - timedelta(seconds=1)
         user = _FakeUser(locked_until=past)
@@ -745,7 +718,6 @@ class TestMakeCheckAccountNotLocked:
 
         await dep(_make_credentials("user@example.com"), MagicMock(), MagicMock())  # must not raise
 
-    @pytest.mark.anyio
     async def test_user_lookup_called_with_session_and_username(self) -> None:
         unlocked = _FakeUser(locked_until=None)
         lookup = AsyncMock(return_value=unlocked)
