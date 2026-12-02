@@ -7,7 +7,7 @@ import type { SheetHeaderProps } from "../types/SheetHeaderProps";
 export default function SheetHeader({ title, actions }: SheetHeaderProps) {
   const { colors, spacing, fontSize } = useTheme();
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", paddingLeft: spacing.lg, paddingTop: spacing.sm }}>
+    <View style={{ flexDirection: "row", alignItems: "center", paddingLeft: spacing.lg, paddingRight: spacing.xs, paddingTop: spacing.sm }}>
       <Text accessibilityRole="header" style={{ flex: 1, fontSize: fontSize.lg, fontWeight: "600", color: colors.foreground }}>
         {title}
       </Text>

@@ -1,6 +1,6 @@
 import { baseApi } from "@platform/core/store/baseApi";
 import { serve } from "@platform/mobile/test-support/fakeServer";
-import { fireEvent, screen } from "@testing-library/react-native";
+import { fireEvent, screen, waitFor } from "@testing-library/react-native";
 import { Linking } from "react-native";
 import { WEB_BASE_URL } from "../src/constants/api";
 import { store } from "../src/lib/store";
@@ -104,7 +104,9 @@ describe("a link's filters the map doesn't have", () => {
     await open("/cs2/mirage?util=bogus&zone=nowhere&agent=sova");
     expect(await screen.findByRole("button", { name: "Filters" })).toBeTruthy();
     expect(screen.queryByTestId("active-filters")).toBeNull();
-    expect(sent.some((request) => request.route === "GET /lineups")).toBe(true);
+    const lineupRequests = sent.filter((request) => request.route === "GET /lineups");
+    expect(lineupRequests.length).toBeGreaterThan(0);
+    expect(lineupRequests[lineupRequests.length - 1].params.utility_type_slugs).toBeUndefined();
   });
 });
 
@@ -116,6 +118,17 @@ describe("the map picture", () => {
     await fireEvent(await screen.findByTestId("minimap-thumb"), "error");
     expect(screen.queryByRole("imagebutton", { name: "Mirage minimap" })).toBeNull();
     expect(await screen.findByRole("button", { name: /Map picture didn't load/ })).toBeTruthy();
+  });
+
+  it("shows the full-screen map's own failure, and retries by refetching the map", async () => {
+    const sent = serve(API);
+    await open("/cs2/mirage");
+    await fireEvent.press(await screen.findByRole("imagebutton", { name: "Mirage minimap" }));
+    const detailRequests = () => sent.filter((request) => request.route === "GET /games/cs2/maps/mirage").length;
+    const before = detailRequests();
+    await fireEvent(await screen.findByTestId("minimap-viewer-image"), "error");
+    await fireEvent.press(await screen.findByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(detailRequests()).toBeGreaterThan(before));
   });
 
   it("loads a minimap the server gave as a path on the website", async () => {

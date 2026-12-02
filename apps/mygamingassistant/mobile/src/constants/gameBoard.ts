@@ -1,6 +1,3 @@
-/** What the tab screen is called to a pushed screen's back button (iOS), so its route name never shows. */
-export const ROOT_TAB_TITLE = "Games";
-
 /** Trails a row that leaves the app for the website. */
 export const EXTERNAL_LINK_GLYPH = "↗";
 

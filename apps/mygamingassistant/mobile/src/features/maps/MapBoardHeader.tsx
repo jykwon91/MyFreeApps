@@ -35,7 +35,7 @@ export default function MapBoardHeader({ detail, side, sideSegments, onSideChang
         </View>
       </View>
       <ActiveFilters chips={activeChips} onRemove={onRemoveChip} />
-      {minimapUrl ? <MinimapViewer isOpen={isMapOpen} mapName={detail.name} onClose={() => setIsMapOpen(false)} url={minimapUrl} /> : null}
+      {minimapUrl ? <MinimapViewer isOpen={isMapOpen} mapName={detail.name} onClose={() => setIsMapOpen(false)} onRetry={onRetryPicture} url={minimapUrl} /> : null}
     </View>
   );
 }
