@@ -514,6 +514,33 @@ async def test_the_marked_payment_deleted_before_the_lock_raises_not_found(db: A
 
 
 @pytest.mark.asyncio
+async def test_a_payment_that_cannot_be_marked_is_refused_before_its_sender_is_remembered(
+    db: AsyncSession, org,
+) -> None:
+    """The test session never rolls back, so a sender saved before the refusal would still be here."""
+    org_id, user_id = org
+    folded = await _payment(db, org_id, user_id, queued=False, status="duplicate")
+
+    with pytest.raises(ValueError, match="can't be marked"):
+        await personal_transfer_service.mark(transaction_id=folded.id, organization_id=org_id, user_id=user_id)
+
+    assert folded.status == "duplicate"
+    assert await _senders(db, org_id) == []
+
+
+@pytest.mark.asyncio
+async def test_marking_an_already_marked_payment_is_not_refused(db: AsyncSession, org) -> None:
+    org_id, user_id = org
+    txn = await _payment(db, org_id, user_id, queued=False, status="approved")
+    await personal_transfer_service.mark(transaction_id=txn.id, organization_id=org_id, user_id=user_id)
+
+    result = await personal_transfer_service.mark(transaction_id=txn.id, organization_id=org_id, user_id=user_id)
+
+    assert txn.status == "personal_transfer"
+    assert result.remembered_sender is not None
+
+
+@pytest.mark.asyncio
 async def test_marking_an_already_deleted_transaction_raises_not_found(db: AsyncSession, org) -> None:
     org_id, user_id = org
     txn = await _payment(db, org_id, user_id)

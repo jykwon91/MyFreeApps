@@ -11,14 +11,13 @@ import {
   personalTransferMarkedMessage,
   personalTransferUnmarkedMessage,
 } from "@mybookkeeper/api-client/utils/personalTransferMessages";
-import { rejectedWriteDetail } from "@mybookkeeper/api-client/utils/rejectedWriteDetail";
 import { useToast } from "@platform/mobile";
 import { useRef } from "react";
 import { PAYMENT_REVIEW_MESSAGES as MESSAGES } from "../../constants/paymentReview";
 import type { TenantChoice } from "../../types/TenantChoice";
 import { askOnce } from "../../lib/askOnce";
 import { linkExplanation, linkQuestion, propertyBookedMessage, tenantLinkedMessage } from "./paymentReviewDisplay";
-import { reviewFailureMessage, wasAlreadyHandled } from "./paymentReviewFailure";
+import { reviewFailureMessage, reviewRejectionMessage, wasAlreadyHandled } from "./paymentReviewFailure";
 import { isCancelledRequest } from "@platform/core/utils/isCancelledRequest";
 
 export function usePaymentReviewActions(item: AttributionReviewItem) {
@@ -92,8 +91,7 @@ export function usePaymentReviewActions(item: AttributionReviewItem) {
           accessibilityHint: MESSAGES.undoHint,
           onPress: () => void undoPersonal(transactionId),
         }),
-      // A refusal (422) says what to do next ("this payment was just linked to a tenant").
-      (error) => rejectedWriteDetail(error, reviewFailureMessage(error)),
+      reviewRejectionMessage,
     );
   }
 

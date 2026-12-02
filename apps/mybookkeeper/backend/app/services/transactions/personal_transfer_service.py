@@ -34,6 +34,7 @@ from app.schemas.transactions.personal_transfer_unmark_result import PersonalTra
 from app.services.transactions.personal_sender_matcher import find_matching_sender, key_matches, sender_matches
 from app.services.transactions.personal_transfer_status import (
     can_mark,
+    is_personal_transfer,
     mark_personal_transfer,
     unmark_personal_transfer,
 )
@@ -72,15 +73,15 @@ async def mark(
     Any live row can be marked (paying a friend back is a personal transfer
     too); only a payment that names its sender teaches a rule.
 
-    Locks are taken in the order every writer of these rows uses: the transaction rows
-    (one id-ordered batch), then the sender row, then everything else (cards, receipts,
-    tax returns). Unmark, confirm and link take a transaction, then the sender, then tax
-    returns too, so concurrent writers queue instead of deadlocking. What was read before
-    the locks is checked again once they are held: another writer may have changed a
-    row in between.
+    Locks are taken transaction rows first (one id-ordered batch), then the sender row,
+    then the rest (cards, receipts, tax returns). Unmark, confirm and link also reach the
+    sender row before the tax returns, and their transaction rows are locked before either,
+    so concurrent writers queue instead of deadlocking. What was read before the locks is
+    checked again once they are held, and every refusal is raised before the sender is
+    remembered: another writer may have changed a row in between.
 
-    Raises ``ValueError`` when the transaction is missing or deleted, or when it
-    changed or was linked to a tenant while it was being marked.
+    Raises ``ValueError`` when the transaction is missing or deleted, can't be marked
+    (a duplicate), or changed or was linked to a tenant while it was being marked.
     """
     async with unit_of_work() as db:
         seen = await transaction_repo.get_live_by_id(db, transaction_id, organization_id)
@@ -101,6 +102,8 @@ async def mark(
             raise ValueError("This payment changed while it was being marked. Please try again")
         if was_unlinked and txn.applicant_id is not None:
             raise ValueError("This payment was just linked to a tenant. Check it before marking it personal")
+        if not is_personal_transfer(txn) and not can_mark(txn):
+            raise ValueError("This transaction can't be marked as a personal transfer")
 
         remembered = None
         clearable: list[Transaction] = []
