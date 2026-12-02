@@ -1,6 +1,8 @@
 """Tests for what a category correction teaches about a vendor's other rows."""
 import uuid
-from datetime import date
+from collections.abc import Iterator
+from contextlib import contextmanager
+from datetime import date, datetime, timezone
 from decimal import Decimal
 from unittest.mock import AsyncMock, patch
 
@@ -146,24 +148,12 @@ class TestRetroactivePropertyFix:
     async def test_a_row_re_scoped_to_personal_after_the_read_is_skipped(
         self, db: AsyncSession, test_user: User, test_org: Organization,
     ) -> None:
-        corrected = _txn(test_org, test_user, "utilities", None, vendor="Acme", address="12 Main St")
-        sibling = _txn(test_org, test_user, "utilities", None, vendor="Acme", address="12 Main St")
-        raced = _txn(test_org, test_user, "utilities", None, vendor="Acme", address="12 Main St")
+        corrected, sibling, raced = _address_trio(test_org, test_user)
         db.add_all([corrected, sibling, raced])
         await db.flush()
-        real_read = transaction_repo.find_by_vendor_for_retroactive
-
-        async def read_then_rescope(*args, **kwargs):
-            candidates = await real_read(*args, **kwargs)
-            await db.execute(
-                update(Transaction).where(Transaction.id == raced.id)
-                .values(transaction_scope="personal", tax_relevant=False)
-                .execution_options(synchronize_session=False),
-            )
-            return candidates
-
         new_property = uuid.uuid4()
-        with patch.object(transaction_repo, "find_by_vendor_for_retroactive", read_then_rescope):
+
+        with _change_after_read(db, raced.id, transaction_scope="personal", tax_relevant=False):
             count = await rule_learning_service._retroactive_property_fix(
                 db, test_org.id, "Acme", "12 Main St", new_property, corrected.id,
             )
@@ -171,6 +161,126 @@ class TestRetroactivePropertyFix:
         assert count == 1
         assert sibling.property_id == new_property
         assert raced.property_id is None
+
+    @pytest.mark.asyncio
+    async def test_a_row_hand_filed_after_the_read_is_skipped(
+        self, db: AsyncSession, test_user: User, test_org: Organization,
+    ) -> None:
+        corrected, sibling, raced = _address_trio(test_org, test_user)
+        db.add_all([corrected, sibling, raced])
+        await db.flush()
+
+        with _change_after_read(db, raced.id, filed_by_person_at=datetime(2025, 7, 1, tzinfo=timezone.utc)):
+            count = await rule_learning_service._retroactive_property_fix(
+                db, test_org.id, "Acme", "12 Main St", uuid.uuid4(), corrected.id,
+            )
+
+        assert count == 1
+        assert raced.property_id is None
+
+    @pytest.mark.asyncio
+    async def test_the_checks_after_the_lock_see_the_fresh_property(
+        self, db: AsyncSession, test_user: User, test_org: Organization,
+    ) -> None:
+        corrected, sibling, raced = _address_trio(test_org, test_user)
+        db.add_all([corrected, sibling, raced])
+        await db.flush()
+        new_property = uuid.uuid4()
+
+        # Already on the new property by the time the lock reloads it: nothing to change.
+        with _change_after_read(db, raced.id, property_id=new_property):
+            count = await rule_learning_service._retroactive_property_fix(
+                db, test_org.id, "Acme", "12 Main St", new_property, corrected.id,
+            )
+
+        assert count == 1
+        assert raced.property_id == new_property
+
+
+class TestRetroactiveCategoryFixRaces:
+    @pytest.mark.asyncio
+    async def test_a_row_re_scoped_to_personal_after_the_read_is_skipped(
+        self, db: AsyncSession, test_user: User, test_org: Organization,
+    ) -> None:
+        corrected, sibling, raced = _category_trio(test_org, test_user)
+        db.add_all([corrected, sibling, raced])
+        await db.flush()
+
+        with _change_after_read(
+            db, raced.id, transaction_scope="personal", tax_relevant=False, schedule_e_line=None,
+        ):
+            count = await rule_learning_service._retroactive_category_fix(
+                db, test_org.id, "Acme", "insurance", "other_expense", None, corrected.id,
+            )
+
+        assert count == 1
+        assert sibling.category == "insurance"
+        assert raced.category == "other_expense"
+
+    @pytest.mark.asyncio
+    async def test_a_row_hand_filed_after_the_read_is_skipped(
+        self, db: AsyncSession, test_user: User, test_org: Organization,
+    ) -> None:
+        corrected, sibling, raced = _category_trio(test_org, test_user)
+        db.add_all([corrected, sibling, raced])
+        await db.flush()
+
+        with _change_after_read(db, raced.id, filed_by_person_at=datetime(2025, 7, 1, tzinfo=timezone.utc)):
+            count = await rule_learning_service._retroactive_category_fix(
+                db, test_org.id, "Acme", "insurance", "other_expense", None, corrected.id,
+            )
+
+        assert count == 1
+        assert raced.category == "other_expense"
+
+    @pytest.mark.asyncio
+    async def test_the_checks_after_the_lock_see_the_fresh_category(
+        self, db: AsyncSession, test_user: User, test_org: Organization,
+    ) -> None:
+        corrected, sibling, raced = _category_trio(test_org, test_user)
+        db.add_all([corrected, sibling, raced])
+        await db.flush()
+
+        # Recategorised by someone else to a line the rule doesn't fix, before the lock.
+        with _change_after_read(db, raced.id, category="maintenance", schedule_e_line="line_14_repairs"):
+            count = await rule_learning_service._retroactive_category_fix(
+                db, test_org.id, "Acme", "insurance", "other_expense", None, corrected.id,
+            )
+
+        assert count == 1
+        assert raced.category == "maintenance"
+
+
+def _address_trio(org: Organization, user: User) -> tuple[Transaction, Transaction, Transaction]:
+    return tuple(  # type: ignore[return-value]
+        _txn(org, user, "utilities", None, vendor="Acme", address="12 Main St") for _ in range(3)
+    )
+
+
+def _category_trio(org: Organization, user: User) -> tuple[Transaction, Transaction, Transaction]:
+    corrected = _txn(org, user, "insurance", "line_9_insurance", vendor="Acme")
+    return (
+        corrected,
+        _txn(org, user, "other_expense", "line_19_other", vendor="Acme"),
+        _txn(org, user, "other_expense", "line_19_other", vendor="Acme"),
+    )
+
+
+@contextmanager
+def _change_after_read(db: AsyncSession, txn_id: uuid.UUID, **values: object) -> Iterator[None]:
+    """Run the retroactive read, then change a row in the database before the rule locks it."""
+    real_read = transaction_repo.find_by_vendor_for_retroactive
+
+    async def read_then_change(*args: object, **kwargs: object) -> list[Transaction]:
+        candidates = await real_read(*args, **kwargs)
+        await db.execute(
+            update(Transaction).where(Transaction.id == txn_id).values(**values)
+            .execution_options(synchronize_session=False),
+        )
+        return candidates
+
+    with patch.object(transaction_repo, "find_by_vendor_for_retroactive", read_then_change):
+        yield
 
 
 class TestLineAfterCategoryChange:

@@ -20,6 +20,7 @@ from app.models.properties.property import Property
 from app.models.transactions.transaction import Transaction
 from app.models.transactions.transaction_document import TransactionDocument
 from app.repositories.transactions.counted_filters import not_personal, rental_finance_filters
+from app.repositories.transactions.retroactive_filters import retroactive_eligibility_filters
 from app.repositories.transactions.property_allocation import (
     ALLOCATED_AMOUNT,
     ALLOCATED_PROPERTY_ID,
@@ -402,19 +403,15 @@ async def find_by_vendor_for_retroactive(
 ) -> list[Transaction]:
     """Find non-deleted transactions for retroactive rule application.
 
-    Personal rows are left out: classification rules carry tax categories and
-    properties, and personal spending is never filed under either. So are rows
-    a person filed: a rule never undoes someone's own choice.
+    Only rows ``retroactive_eligibility_filters`` allows: no personal rows, no
+    rows a person filed.
     """
     stmt = (
         select(Transaction)
         .where(
-            Transaction.organization_id == organization_id,
+            *retroactive_eligibility_filters(organization_id),
             Transaction.vendor.isnot(None),
-            Transaction.deleted_at.is_(None),
-            Transaction.filed_by_person_at.is_(None),
             Transaction.id != exclude_id,
-            not_personal(),
         )
         .limit(limit)
     )

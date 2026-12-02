@@ -211,11 +211,16 @@ async def _retroactive_category_fix(
     candidates = await transaction_repo.find_by_vendor_for_retroactive(
         db, organization_id, exclude_id, categories=fixable_categories,
     )
+    matched_ids = [txn.id for txn in candidates if payee_key(txn.vendor, None) == normalized]
+    if not matched_ids:
+        return 0
 
+    # Lock only the matches and act on the locked, reloaded rows: one hand-filed
+    # or re-scoped to personal since the read is not rewritten.
     updated = 0
     totals_moved = False
-    for txn in candidates:
-        if payee_key(txn.vendor, None) == normalized:
+    for txn in await transaction_repo.lock_retroactive_candidates(db, matched_ids, organization_id):
+        if payee_key(txn.vendor, None) == normalized and txn.category in fixable_categories:
             old_tax_inputs = tax_total_inputs(txn)
             txn.schedule_e_line = schedule_e_line_after_category_change(
                 txn.schedule_e_line, txn.category, new_category,
@@ -257,11 +262,11 @@ async def _retroactive_property_fix(
     if not matched_ids:
         return 0
 
-    # Lock only the matches, and let the locking query drop any that were
-    # re-scoped to personal since the read: a personal row has no property.
+    # Lock only the matches and act on the locked, reloaded rows: one hand-filed
+    # or re-scoped to personal since the read is not rewritten.
     updated = 0
     totals_moved = False
-    for txn in await transaction_repo.lock_live_non_personal_transactions(db, matched_ids, organization_id):
+    for txn in await transaction_repo.lock_retroactive_candidates(db, matched_ids, organization_id):
         if txn.property_id != new_property_id:
             totals_moved = totals_moved or tax_total_inputs(txn) is not None
             txn.property_id = new_property_id

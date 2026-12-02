@@ -38,7 +38,7 @@ from app.repositories.transactions.transaction_list_repo import (
 from app.repositories.transactions.transaction_bulk_repo import (
     bulk_approve,
     bulk_delete,
-    lock_live_non_personal_transactions,
+    lock_retroactive_candidates,
     lock_live_transactions,
     mark_deleted,
     soft_delete_transactions,
@@ -95,7 +95,7 @@ __all__ = [
     # bulk
     "bulk_approve",
     "bulk_delete",
-    "lock_live_non_personal_transactions",
+    "lock_retroactive_candidates",
     "lock_live_transactions",
     "soft_delete_transactions",
     "create_transaction_document_link",

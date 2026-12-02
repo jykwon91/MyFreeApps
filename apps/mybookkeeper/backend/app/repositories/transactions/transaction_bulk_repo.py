@@ -12,8 +12,8 @@ from app.models.extraction.extraction import Extraction
 from app.repositories.leases import pending_rent_receipt_repo
 from app.repositories.tax import tax_return_repo
 from app.repositories.transactions import attribution_repo
-from app.repositories.transactions.counted_filters import not_personal
 from app.repositories.transactions.property_allocation import filed_for_approval
+from app.repositories.transactions.retroactive_filters import retroactive_eligibility_filters
 
 
 def _live_org_transactions_for_update_stmt(
@@ -70,17 +70,26 @@ async def lock_live_transactions(
     return list(result.scalars().all())
 
 
-async def lock_live_non_personal_transactions(
+async def lock_retroactive_candidates(
     db: AsyncSession, transaction_ids: list[uuid.UUID], organization_id: uuid.UUID,
 ) -> list[Transaction]:
-    """Lock the org's live, non-personal transactions among the ids, in id order.
+    """Lock the ids a rule is about to rewrite, in id order, keeping only rows still eligible.
 
-    The scope is checked by the locking query itself, so a row re-scoped to
-    personal since it was read drops out instead of being written to.
+    A row hand-filed, re-scoped to personal or deleted since the read drops out
+    of the result. ``populate_existing`` reloads the rows already in the session,
+    so checks made on them afterwards see the committed values.
     """
-    result = await db.execute(
-        live_transactions_for_update_stmt(transaction_ids, organization_id, not_personal()),
+    stmt = (
+        select(Transaction)
+        .where(
+            *retroactive_eligibility_filters(organization_id),
+            Transaction.id.in_(transaction_ids),
+        )
+        .order_by(Transaction.id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
     )
+    result = await db.execute(stmt)
     return list(result.scalars().all())
 
 
