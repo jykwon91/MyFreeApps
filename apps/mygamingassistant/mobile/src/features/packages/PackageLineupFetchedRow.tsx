@@ -37,5 +37,9 @@ export default function PackageLineupFetchedRow({ lineupId, game }: PackageLineu
       </View>
     );
   }
-  return <PackageLineupSkeletonRow />;
+  return (
+    <View accessibilityLabel={PACKAGES_MESSAGES.lineupLoading} accessible>
+      <PackageLineupSkeletonRow />
+    </View>
+  );
 }

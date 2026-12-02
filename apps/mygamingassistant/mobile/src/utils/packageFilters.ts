@@ -6,8 +6,7 @@ import { PACKAGE_PARAM, PACKAGE_SIDES } from "../constants/packages";
 import type { PackageFilterChip } from "../types/PackageFilterChip";
 import type { PackageFilters } from "../types/PackageFilters";
 import type { PackageRouteParams } from "../types/PackageRouteParams";
-
-type RawParam = string | string[] | undefined;
+import type { RawParam } from "../types/RawParam";
 
 export const NO_PACKAGE_FILTERS: PackageFilters = { gameId: "", mapId: "", side: "" };
 
@@ -40,7 +39,7 @@ export function parsePackageParams(params: Partial<Record<keyof PackageRoutePara
 
 /** The address params for some filters; each one that is off is undefined, which removes it from the address. */
 export function toPackageParams(filters: PackageFilters): PackageRouteParams {
-  return { game: filters.gameId || undefined, map: filters.mapId || undefined, side: filters.side || undefined };
+  return { [PACKAGE_PARAM.game]: filters.gameId || undefined, [PACKAGE_PARAM.map]: filters.mapId || undefined, [PACKAGE_PARAM.side]: filters.side || undefined };
 }
 
 /** Once the games and the game's maps have loaded, a game or map the address names that doesn't exist is dropped. */

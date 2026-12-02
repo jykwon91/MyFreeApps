@@ -7,6 +7,7 @@ import { skipToken } from "@reduxjs/toolkit/query";
 import { Stack, useLocalSearchParams } from "expo-router";
 import { useMemo } from "react";
 import { FlatList, Text } from "react-native";
+import { useRefetchLineups } from "../../hooks/useRefetchLineups";
 import { MAP_BOARD_MESSAGES } from "../../constants/gameBoard";
 import { PACKAGES_MESSAGES } from "../../constants/packages";
 import { isNotFound } from "../../utils/apiErrors";
@@ -32,9 +33,19 @@ export default function PackageDetail({ id }: { id: string }) {
   const lineupsQuery = useGetLineupsQuery(game && map && hasLineups ? { game_slug: game.slug, map_slug: map.slug } : skipToken);
   const lineupsById = useMemo(() => new Map((lineupsQuery.data ?? []).map((lineup) => [lineup.id, lineup])), [lineupsQuery.data]);
 
+  const refetchLineups = useRefetchLineups();
   const errors = [packageQuery.error, gamesQuery.error, mapsQuery.error, lineupsQuery.error];
+  // Lineups the map's list lacks load one by one; refreshing asks for those again too, but only once the list has answered (or had no map to ask about).
+  const strays = lineupsQuery.isUninitialized || lineupsQuery.data ? (pkg?.lineup_ids ?? []).filter((lineupId) => !lineupsById.has(lineupId)) : [];
   const { refresh, refreshControl, isRefreshing } = useRefresh(
-    () => Promise.all([packageQuery.refetch(), gamesQuery.refetch(), game ? mapsQuery.refetch() : undefined, game && map && hasLineups ? lineupsQuery.refetch() : undefined]),
+    () =>
+      Promise.all([
+        packageQuery.refetch(),
+        gamesQuery.refetch(),
+        game ? mapsQuery.refetch() : undefined,
+        game && map && hasLineups ? lineupsQuery.refetch() : undefined,
+        refetchLineups(strays),
+      ]),
     errors,
   );
   const title = pkg?.name ?? (typeof linkedName === "string" && linkedName ? linkedName : PACKAGES_MESSAGES.fallbackTitle);
@@ -62,7 +73,7 @@ export default function PackageDetail({ id }: { id: string }) {
     );
   }
   const failed = !pkg || (gamesQuery.error && !gamesQuery.data) || (mapsQuery.error && !mapsQuery.data) || (lineupsQuery.error && !lineupsQuery.data);
-  if (!pkg || failed) {
+  if (failed) {
     return (
       <>
         {header}

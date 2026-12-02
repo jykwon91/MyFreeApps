@@ -29,6 +29,7 @@ export const PACKAGES_MESSAGES = {
   lineupsLoadFailed: "Couldn't load this package's lineups.",
   noLineupsHeading: "No lineups",
   noLineupsBody: "This package has no lineups yet.",
+  lineupLoading: "Loading lineup",
   lineupFailed: "Couldn't load this lineup.",
   lineupGone: "This lineup is no longer available.",
 } as const;

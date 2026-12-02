@@ -1,6 +1,6 @@
 import { baseApi } from "@platform/core/store/baseApi";
 import { serve } from "@platform/mobile/test-support/fakeServer";
-import { fireEvent, screen } from "@testing-library/react-native";
+import { act, fireEvent, screen } from "@testing-library/react-native";
 import { store } from "../src/lib/store";
 import { CS2, GAMES, LINEUP_IDS, LINEUPS, MAPS, MIRAGE, PACKAGE_IDS, PACKAGES, VALORANT, VALORANT_MAPS } from "../test-support/gameFixtures";
 import { renderApp } from "../test-support/renderApp";
@@ -116,6 +116,14 @@ describe("the Packages tab", () => {
     expect(screen.queryByRole("button", { name: /^Filters/ })).toBeNull();
   });
 
+  it("shows every package, with All games picked, for a link naming a game that doesn't exist", async () => {
+    const sent = serve(API);
+    await renderApp("/packages?game=00000000-0000-4000-8000-0000000000ff&map=00000000-0000-4000-8000-0000000000e1");
+    expect(await screen.findByRole("checkbox", { name: "Game: All games", checked: true })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: A_EXEC_CARD })).toBeTruthy();
+    expect(sent.filter((request) => request.route === "GET /lineup-packages").pop()?.params).toEqual({});
+  });
+
   it("says when the maps can't load, rather than showing none", async () => {
     serve({ ...API, "GET /games/cs2/maps": () => ({ status: 500, data: null }) });
     await renderApp(`/packages?game=${CS2.id}`);
@@ -213,6 +221,40 @@ describe("a package", () => {
     serve({ ...API, "GET /lineups": () => (++attempts === 1 ? { status: 500, data: null } : { status: 200, data: LINEUPS }) });
     await renderApp(`/packages/${PACKAGE_IDS[0]}`);
     await fireEvent.press(await screen.findByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("button", { name: /^Mid from Spawn/ })).toBeTruthy();
+  });
+
+  it("offers a retry when the games can't load", async () => {
+    let attempts = 0;
+    serve({ ...API, "GET /games": () => (++attempts === 1 ? { status: 500, data: null } : { status: 200, data: GAMES }) });
+    await renderApp(`/packages/${PACKAGE_IDS[0]}`);
+    await fireEvent.press(await screen.findByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("button", { name: /^Mid from Spawn/ })).toBeTruthy();
+  });
+
+  it("offers a retry when the game's maps can't load", async () => {
+    let attempts = 0;
+    serve({ ...API, "GET /games/cs2/maps": () => (++attempts === 1 ? { status: 500, data: null } : { status: 200, data: MAPS }) });
+    await renderApp(`/packages/${PACKAGE_IDS[0]}`);
+    await fireEvent.press(await screen.findByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("button", { name: /^Mid from Spawn/ })).toBeTruthy();
+  });
+
+  it("labels a lineup that is still loading by itself", async () => {
+    serve({ ...API, "GET /lineups": ok([LINEUPS[0]]), [`GET /lineups/${LINEUP_IDS[2]}`]: () => new Promise(() => undefined) });
+    await renderApp(`/packages/${PACKAGE_IDS[0]}`);
+    expect(await screen.findByLabelText("Loading lineup")).toBeTruthy();
+    expect(screen.queryByRole("progressbar", { name: "Loading lineup" })).toBeNull();
+  });
+
+  it("asks again for a lineup that failed to load when the screen is pulled to refresh", async () => {
+    let attempts = 0;
+    serve({ ...API, "GET /lineups": ok([LINEUPS[0]]), [`GET /lineups/${LINEUP_IDS[2]}`]: () => (++attempts === 1 ? { status: 500, data: null } : { status: 200, data: LINEUPS[2] }) });
+    await renderApp(`/packages/${PACKAGE_IDS[0]}`);
+    await screen.findByText("Couldn't load this lineup.");
+    await act(async () => {
+      await screen.getByTestId("package-detail").props.refreshControl.props.onRefresh();
+    });
     expect(await screen.findByRole("button", { name: /^Mid from Spawn/ })).toBeTruthy();
   });
 

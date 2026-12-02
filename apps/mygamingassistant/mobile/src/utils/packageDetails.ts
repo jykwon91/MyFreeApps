@@ -1,11 +1,4 @@
-interface PackageDetailsParts {
-  /** Left out where the game is already clear, such as under a game filter. */
-  gameName?: string;
-  /** Left out while the map's name loads. */
-  mapName?: string;
-  sideLabel: string;
-  lineupCount: number;
-}
+import type { PackageDetailsParts } from "../types/PackageDetailsParts";
 
 /** "Ascent · Attack · 4 lineups": what a package is for and how much it holds. */
 export function packageDetails({ gameName, mapName, sideLabel, lineupCount }: PackageDetailsParts): string {
