@@ -29,6 +29,9 @@ _REQUIRED_FILES = (
     ".gitignore",
     "app/_layout.tsx",
     "app/sign-in.tsx",
+    "app/register.tsx",
+    "app/forgot-password.tsx",
+    "src/constants/app.ts",
     "app/(app)/index.tsx",
     "eas.json",
     "src/lib/store.ts",
@@ -205,7 +208,7 @@ class TestDisplayNameEscaping:
     def test_app_json_keeps_the_name(self, generated: Path) -> None:
         assert json.loads((generated / "app.json").read_text("utf-8"))["expo"]["name"] == self._NAME
 
-    @pytest.mark.parametrize("file", ["app/(app)/index.tsx", "app/sign-in.tsx", "__tests__/index.test.tsx"])
+    @pytest.mark.parametrize("file", ["app/(app)/index.tsx", "src/constants/app.ts", "__tests__/index.test.tsx"])
     def test_source_holds_it_as_one_js_string(self, generated: Path, file: str) -> None:
         # A JSON string is a valid JS string, so this reads it back the way JS would.
         source = (generated / file).read_text("utf-8")

@@ -12,12 +12,16 @@ import re
 from pathlib import Path
 
 import pytest
+import yaml
+from platform_shared.infra.render import has_phone_sign_in
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 _TEMPLATE = _REPO_ROOT / "infra" / "templates" / "scaffold-mobile" / "jest.config.js"
 _APP_CONFIGS = sorted(_REPO_ROOT.glob("apps/*/mobile/jest.config.js"))
 _SHARED_SETUP = re.compile(r"packages/shared-mobile/(?:jest|test-support)/[\w./-]+")
 _COMMENT = re.compile(r"/\*.*?\*/|//[^\n]*", re.DOTALL)
+# Mocks for the sign-in screens' native WebView (the captcha), which an app with no phone sign-in never loads.
+_SIGN_IN_ONLY_SETUP = {"packages/shared-mobile/jest/webview.js"}
 
 
 def _listed_setup_files(source: str) -> set[str]:
@@ -77,7 +81,10 @@ def test_there_are_phone_apps_to_check() -> None:
 
 @pytest.mark.parametrize("config", _APP_CONFIGS, ids=lambda path: path.parents[1].name)
 def test_app_lists_every_shared_setup_file_the_template_does(config: Path) -> None:
-    missing = _shared_setup_files(_TEMPLATE) - _shared_setup_files(config)
+    app_yaml = config.parents[1] / "app.yaml"
+    signs_in = has_phone_sign_in(yaml.safe_load(app_yaml.read_text(encoding="utf-8")))
+    expected = _shared_setup_files(_TEMPLATE) - (set() if signs_in else _SIGN_IN_ONLY_SETUP)
+    missing = expected - _shared_setup_files(config)
     assert not missing, (
         f"{config.relative_to(_REPO_ROOT)} is missing shared jest setup that "
         f"infra/templates/scaffold-mobile/jest.config.js lists: {sorted(missing)}. "
