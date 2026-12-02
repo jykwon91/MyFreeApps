@@ -8,8 +8,9 @@ from __future__ import annotations
 
 from decimal import Decimal
 
+from app.core.category_tax_derivation import schedule_e_line_for_category, tax_relevant_for_category
 from app.core.spending_category_enums import TRANSACTION_SCOPE_PERSONAL
-from app.core.tags import CATEGORY_TO_SCHEDULE_E, EXPENSE_TAGS, REVENUE_TAGS
+from app.core.tags import EXPENSE_TAGS, REVENUE_TAGS
 from app.schemas.transactions.bank_row_classification import BankRowClassification
 from app.services.extraction.sender_category_service import match_sender_category
 
@@ -35,6 +36,6 @@ def classify_bank_row(
         transaction_type=transaction_type,
         category=category,
         amount=abs(signed_amount),
-        tax_relevant=category != "uncategorized",
-        schedule_e_line=CATEGORY_TO_SCHEDULE_E.get(category),
+        tax_relevant=tax_relevant_for_category(category, transaction_scope),
+        schedule_e_line=schedule_e_line_for_category(category, transaction_scope),
     )

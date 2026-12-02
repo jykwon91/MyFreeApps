@@ -5,6 +5,7 @@ from app.models.transactions.transaction import Transaction
 from app.repositories import transaction_repo
 from app.repositories.leases import pending_rent_receipt_repo
 from app.repositories.transactions import attribution_repo
+from app.services.transactions.category_tax_fields import settle_tax_relevant, tax_vote
 from app.services.transactions.duplicate_carry_over import carry_over_fields
 from app.services.transactions.row_invariants import enforce_row_invariants
 
@@ -17,11 +18,17 @@ async def absorb_duplicates(db: AsyncSession, survivor: Transaction, removed: li
     document links, rent receipts and an open attribution review move across
     (the review is closed instead when the survivor already has a tenant).
     Rent allocation is derived from each payment's ``applicant_id``, so carrying
-    the tenant link is what keeps the payment on the tenant's ledger. The
-    survivor keeps its own scope, so a personal survivor takes no tax flag
-    from a rental copy.
+    the tenant link is what keeps the payment on the tenant's ledger.
+
+    ``tax_relevant`` is the survivor's own (``tax_vote``, taken before
+    anything changes), so a False a person chose on it outlasts a copy's
+    True, held to what its category and scope allow. The survivor keeps its
+    own category and scope here, so the copies' values can't change it: a
+    personal survivor takes no tax flag from a rental copy.
     """
+    survivor_vote = tax_vote(survivor)
     carry_over_fields(survivor, removed)
+    settle_tax_relevant(survivor, survivor_vote)
     enforce_row_invariants(survivor)
     for txn in removed:
         await transaction_repo.transfer_document_links(db, txn.id, survivor.id)

@@ -18,23 +18,17 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.property_split_constants import MIN_SPLIT_SHARES
 from app.core.spending_category_enums import TRANSACTION_SCOPE_PERSONAL
-from app.core.tags import (
-    CATEGORY_TO_SCHEDULE_E,
-    TRANSACTION_TYPE_TRANSFER,
-    schedule_e_line_after_category_change,
-    transaction_type_for_category,
-)
+from app.core.tags import TRANSACTION_TYPE_TRANSFER, transaction_type_for_category
 from app.core.tax_total_inputs import tax_total_inputs
 from app.core.transaction_statuses import NOT_MONEY_STATUSES
 from app.models.classification.classification_rule import ClassificationRule
 from app.models.transactions.transaction import Transaction
 from app.repositories.tax import tax_return_repo
 from app.repositories.transactions import property_split_repo
+from app.services.transactions.category_tax_fields import refile_tax_fields, tax_vote
 from app.services.transactions.property_split_math import even_shares
 from app.services.transactions.property_split_service import apply_split
 from app.services.transactions.row_invariants import enforce_row_invariants
-
-_UNCATEGORIZED = "uncategorized"
 
 
 def rule_applies_to(rule: ClassificationRule, txn: Transaction) -> bool:
@@ -95,8 +89,9 @@ async def file_by_rule(db: AsyncSession, txn: Transaction, rule: ClassificationR
     if not rule_applies_to(rule, txn):
         return False
     old_tax_inputs = tax_total_inputs(txn)
-    was_personal = txn.transaction_scope == TRANSACTION_SCOPE_PERSONAL
+    old_scope = txn.transaction_scope
     old_category = txn.category
+    old_tax_vote = tax_vote(txn)
 
     txn.category = rule.category
     txn.transaction_type = transaction_type_for_category(rule.category)
@@ -104,13 +99,10 @@ async def file_by_rule(db: AsyncSession, txn: Transaction, rule: ClassificationR
     if rule.activity_id is not None:
         txn.activity_id = rule.activity_id
     txn.transaction_scope = _target_scope(rule, txn)
-    if txn.transaction_scope != TRANSACTION_SCOPE_PERSONAL and (was_personal or old_category != rule.category):
+    rescoped = txn.transaction_scope != old_scope
+    if txn.transaction_scope != TRANSACTION_SCOPE_PERSONAL and (rescoped or old_category != rule.category):
         # The bank-row classifier's defaults, which the row had or would have had.
-        txn.schedule_e_line = (
-            CATEGORY_TO_SCHEDULE_E.get(rule.category) if was_personal
-            else schedule_e_line_after_category_change(txn.schedule_e_line, old_category, rule.category)
-        )
-        txn.tax_relevant = rule.category != _UNCATEGORIZED
+        refile_tax_fields(txn, old_category=old_category, rescoped=rescoped, prior_vote=old_tax_vote)
     # Filed as personal, the row loses its tax fields, property and split here.
     enforce_row_invariants(txn)
 

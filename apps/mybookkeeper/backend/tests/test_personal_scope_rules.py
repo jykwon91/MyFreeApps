@@ -117,6 +117,17 @@ class TestThroughTheService:
         assert txn.is_capital_improvement is False
 
     @pytest.mark.asyncio
+    @pytest.mark.parametrize("scope,line", [(None, "line_7_cleaning_maintenance"), ("business", None)])
+    async def test_only_a_rental_expense_gets_its_categorys_schedule_e_line(
+        self, db: AsyncSession, test_user: User, test_org: Organization, scope: str | None, line: str | None,
+    ) -> None:
+        with _service_session(db):
+            txn = await transaction_service.create_manual_transaction(
+                _ctx(test_org, test_user), _manual(transaction_scope=scope),
+            )
+        assert (txn.schedule_e_line, txn.tax_relevant) == (line, True)
+
+    @pytest.mark.asyncio
     async def test_rescoping_a_rental_expense_as_personal_clears_its_tax_fields(
         self, db: AsyncSession, test_user: User, test_org: Organization,
     ) -> None:

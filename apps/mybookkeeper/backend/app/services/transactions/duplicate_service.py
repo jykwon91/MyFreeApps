@@ -3,7 +3,7 @@ import uuid
 from datetime import datetime, timezone
 
 from app.core.context import RequestContext
-from app.core.tags import schedule_e_line_after_category_change, transaction_type_for_category
+from app.core.tags import transaction_type_for_category
 from app.core.tax_total_inputs import tax_total_inputs
 from app.core.tax_year_after_date_change import tax_year_after_date_change
 from app.core.transaction_statuses import COUNTED_STATUS
@@ -13,6 +13,7 @@ from app.models.transactions.transaction import Transaction
 from app.repositories import transaction_repo
 from app.repositories.tax import tax_return_repo
 from app.schemas.transactions.duplicate import DuplicateMergeFieldSource, DuplicateMergeOverrides, DuplicatePair
+from app.services.transactions.category_tax_fields import carry_schedule_e_line, settle_tax_relevant, tax_vote
 from app.services.transactions.duplicate_absorb import absorb_duplicates
 from app.services.transactions.merge_placement import (
     assert_placement_fits_scope,
@@ -93,11 +94,15 @@ async def merge_transactions(
     Field values are chosen per MERGEABLE_FIELDS: use the override when provided,
     otherwise fall back to auto_pick_defaults heuristics. Tags are always unioned
     from both transactions regardless of overrides. transaction_type follows the
-    merged category; tax_year and schedule_e_line follow the date and category
-    only when those changed and weren't chosen by hand. The property field moves
+    merged category; tax_year follows the date only when it changed and wasn't
+    chosen by hand. tax_relevant is settled from the copies' votes
+    (``settle_tax_relevant``): a category taken from the other copy brings that
+    copy's vote and its schedule_e_line (a line chosen by hand on the survivor
+    stays); a kept category keeps the survivor's own vote; and a True counts
+    only as far as the survivor's final category and scope allow. The property field moves
     the picked row's whole placement, a property or its split shares (see
-    ``merge_placement``). The non-surviving
-    transaction is folded into the survivor by ``absorb_duplicates``.
+    ``merge_placement``). The non-surviving transaction is folded into the
+    survivor by ``absorb_duplicates``.
     """
     if transaction_a_id == transaction_b_id:
         raise ValueError("A transaction can't be merged with itself")
@@ -143,7 +148,10 @@ async def merge_transactions(
             # the rows still have the placements they came with.
             picked_by_hand = placement_picked_by_hand(txn_a, txn_b, field_overrides.property_id)
 
-        # First, so a conflicting tenant, vendor or activity refuses before anything changes.
+        # Each copy's tax vote is for its own fields, so read before anything changes.
+        survivor_vote, loser_vote = tax_vote(survivor), tax_vote(loser)
+
+        # First change, so a conflicting tenant, vendor or activity refuses before anything else.
         await absorb_duplicates(db, survivor, [loser])
 
         for field in MERGEABLE_FIELDS:
@@ -163,9 +171,6 @@ async def merge_transactions(
             survivor.tax_year, old_date, survivor.transaction_date,
         )
         survivor.transaction_type = transaction_type_for_category(survivor.category)
-        survivor.schedule_e_line = schedule_e_line_after_category_change(
-            survivor.schedule_e_line, old_category, survivor.category,
-        )
         # Two copies of one payment ran through the same account, so whichever
         # copy knows the account keeps it — the same "prefer non-null" the
         # other merge fields follow.
@@ -183,6 +188,16 @@ async def merge_transactions(
         picked_row = txn_a if placement_source == "a" else txn_b
         await take_placement(db, survivor, picked_row)
         carry_filing(survivor, loser, picked_by_hand=picked_by_hand)
+        # Absorbing settled tax_relevant for the survivor's category as it was;
+        # the category picked since may be the other copy's, so it is settled
+        # again for the final row, from the votes taken before either. A taken
+        # category comes with that copy's choice and line; a kept one keeps
+        # the survivor's own choice.
+        if survivor.category != old_category:
+            settle_tax_relevant(survivor, loser_vote)
+            carry_schedule_e_line(survivor, loser, old_category=old_category)
+        else:
+            settle_tax_relevant(survivor, survivor_vote)
         # The shares just taken follow the survivor's amount, scope and type.
         enforce_row_invariants(survivor)
 

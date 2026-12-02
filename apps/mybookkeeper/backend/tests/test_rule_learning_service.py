@@ -10,7 +10,7 @@ import pytest
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.tags import schedule_e_line_after_category_change
+from app.core.category_tax_derivation import schedule_e_line_after_category_change
 from app.models.classification.classification_rule import ClassificationRule
 from app.models.organization.organization import Organization
 from app.models.transactions.transaction import Transaction
@@ -304,13 +304,18 @@ def _change_after_read(db: AsyncSession, txn_id: uuid.UUID, **values: object) ->
 class TestLineAfterCategoryChange:
     def test_follows_the_category(self) -> None:
         assert schedule_e_line_after_category_change(
-            "line_12_mortgage_interest", "mortgage_interest", "mortgage_principal",
+            "line_12_mortgage_interest", "mortgage_interest", "mortgage_principal", "rental",
         ) is None
         assert schedule_e_line_after_category_change(
-            None, "uncategorized", "mortgage_interest",
+            None, "uncategorized", "mortgage_interest", "rental",
         ) == "line_12_mortgage_interest"
 
     def test_keeps_a_line_that_was_not_the_categorys_own(self) -> None:
         assert schedule_e_line_after_category_change(
-            "line_13_other_interest", "other_expense", "insurance",
+            "line_13_other_interest", "other_expense", "insurance", "rental",
         ) == "line_13_other_interest"
+
+    def test_a_business_row_gets_no_schedule_e_line(self) -> None:
+        assert schedule_e_line_after_category_change(
+            None, "uncategorized", "insurance", "business",
+        ) is None

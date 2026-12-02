@@ -10,6 +10,9 @@ A group moves only when the survivor's key field is empty. When both rows hold
 different values for a field in ``CONFLICTING_LINK_LABELS``, neither is picked:
 choosing silently would drop a tenant's payment from their rent ledger, or a
 vendor's from their history, so the merge is refused instead.
+
+``tax_relevant`` is no group: it depends on the survivor's own category and
+scope, so ``absorb_duplicates`` settles it from the survivor's own vote.
 """
 
 CARRY_OVER_FIELD_GROUPS: tuple[tuple[str, ...], ...] = (
@@ -17,7 +20,6 @@ CARRY_OVER_FIELD_GROUPS: tuple[tuple[str, ...], ...] = (
     ("vendor_id",),
     ("activity_id",),
     ("is_capital_improvement", "placed_in_service_date"),
-    ("tax_relevant",),
     ("sub_category",),
     ("spending_category_id",),
     ("usage_quantity", "usage_unit"),

@@ -1,10 +1,12 @@
 """Which category a dedup ``replace`` keeps: the old row's, or the document's.
 
-The category brings its transaction type, Schedule E line and sub-category with
-it, so they move together. ``old`` is soft-deleted and ``new`` is kept.
+The category brings its transaction type, Schedule E line and sub-category
+with it, so they move together; the caller settles ``tax_relevant``. ``old``
+is soft-deleted and ``new`` is kept.
 """
+from app.core.category_tax_derivation import carried_schedule_e_line
+from app.core.spending_category_enums import TRANSACTION_SCOPE_PERSONAL
 from app.core.tags import (
-    CATEGORY_TO_SCHEDULE_E,
     TRANSACTION_TYPE_TRANSFER,
     TRANSFER_CATEGORY,
     UNCATEGORIZED_CATEGORY,
@@ -37,24 +39,28 @@ def carry_category(old: Transaction, new: Transaction) -> None:
     ``old`` only fills what the document left empty: an uncategorized row, or a
     missing sub-category or line. A document is read with its line derived from
     its category, so an uncategorized one has none, and a line or sub-category it
-    does carry is kept. Neither crosses categories.
+    does carry is kept. Neither crosses categories. A personal row's category
+    fills nothing unless a person filed it: the bank classifier forces one on
+    every personal row, which says nothing about the payment.
 
-    ``tax_relevant`` is not carried: it stays the document's, because an edit
-    that changes a category does not re-derive it, so the old row's value can be
-    stale for the category it holds.
+    Call it once ``new``'s scope is final.
     """
     person_chose = person_chose_category(old, new)
-    if old.category not in (UNCATEGORIZED_CATEGORY, TRANSFER_CATEGORY, new.category) and (
-        person_chose or new.category == UNCATEGORIZED_CATEGORY
-    ):
+    took_category = (
+        old.category not in (UNCATEGORIZED_CATEGORY, TRANSFER_CATEGORY, new.category)
+        and (person_chose or new.category == UNCATEGORIZED_CATEGORY)
+        and (old.transaction_scope != TRANSACTION_SCOPE_PERSONAL or old.filed_by_person_at is not None)
+    )
+    if took_category:
         new.category = old.category
         new.transaction_type = transaction_type_for_category(old.category)
+        if person_chose or not new.schedule_e_line:
+            new.schedule_e_line = carried_schedule_e_line(old.schedule_e_line, old.category, new.transaction_scope)
         if person_chose:
-            new.schedule_e_line = old.schedule_e_line or CATEGORY_TO_SCHEDULE_E.get(old.category)
             new.sub_category = None
     if old.category != new.category:
         return
     if old.sub_category and (person_chose or not new.sub_category):
         new.sub_category = old.sub_category
-    if old.schedule_e_line and (person_chose or not new.schedule_e_line):
+    if not took_category and old.schedule_e_line and (person_chose or not new.schedule_e_line):
         new.schedule_e_line = old.schedule_e_line

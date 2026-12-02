@@ -5,8 +5,8 @@ from decimal import Decimal
 
 from sqlalchemy import Row
 
+from app.core.category_tax_derivation import schedule_e_line_for_category
 from app.core.context import RequestContext
-from app.core.tags import CATEGORY_TO_SCHEDULE_E, schedule_e_line_after_category_change
 from app.core.spending_category_enums import TRANSACTION_SCOPE_PERSONAL, TRANSACTION_SCOPE_RENTAL
 from app.core.tax_total_inputs import tax_total_inputs
 from app.db.session import AsyncSessionLocal, unit_of_work
@@ -19,6 +19,7 @@ from app.schemas.transactions.transaction_list_page import TransactionListPage
 from app.schemas.transactions.transaction_selection_ref import TransactionSelectionRef
 from app.services.classification import rule_learning_service
 from app.services.transactions.capital_improvement import placed_in_service_date_for
+from app.services.transactions.category_tax_fields import refile_tax_fields, tax_vote
 from app.services.transactions.filed_by_person import mark_filed_by_person
 from app.services.transactions.metered_usage_check import assert_metered_usage_consistent
 from app.services.transactions.personal_transfer_status import assert_status_editable
@@ -147,8 +148,9 @@ async def create_manual_transaction(
 ) -> Transaction:
     if "tax_year" not in data or data["tax_year"] is None:
         data["tax_year"] = data["transaction_date"].year
+    transaction_scope = str(data.get("transaction_scope") or TRANSACTION_SCOPE_RENTAL)
     if data.get("schedule_e_line") is None:
-        data["schedule_e_line"] = CATEGORY_TO_SCHEDULE_E.get(data["category"])
+        data["schedule_e_line"] = schedule_e_line_for_category(str(data["category"]), transaction_scope)
     account_id = data.get("account_id")
     transfer_to_account_id = data.get("transfer_to_account_id")
     data.update(transfer_overrides(
@@ -160,7 +162,6 @@ async def create_manual_transaction(
         ),
     ))
     spending_category_id = data.get("spending_category_id")
-    transaction_scope = str(data.get("transaction_scope") or TRANSACTION_SCOPE_RENTAL)
     assert_no_property_named(transaction_scope=transaction_scope, property_id=data.get("property_id"))
     data.update(scope_overrides(
         transaction_scope=transaction_scope,
@@ -213,9 +214,9 @@ async def update_transaction(
         if txn is None:
             return None
         old_category = txn.category
-        old_schedule_e_line = txn.schedule_e_line
         old_property_id = txn.property_id
         old_scope = txn.transaction_scope
+        old_tax_vote = tax_vote(txn)
         old_tax_inputs = tax_total_inputs(txn)
         for field in updates:
             if field not in UPDATABLE_FIELDS:
@@ -237,11 +238,15 @@ async def update_transaction(
         )
 
         category_changed = "category" in updates and txn.category != old_category
-        if category_changed and "schedule_e_line" not in updates:
-            txn.schedule_e_line = schedule_e_line_after_category_change(
-                old_schedule_e_line, old_category, txn.category,
+        # Rental, business and personal rows each have their own tax rules, so a
+        # scope change refiles the row as much as a category change does.
+        rescoped = txn.transaction_scope != old_scope
+        if category_changed or rescoped:
+            # What the editor sent for either field wins over the derived value.
+            refile_tax_fields(
+                txn, old_category=old_category, rescoped=rescoped, prior_vote=old_tax_vote, chosen=updates.keys(),
             )
-        # After the category's Schedule E line is worked out, before anything
+        # After the category's tax fields are worked out, before anything
         # queries (and so flushes) the row.
         enforce_row_invariants(txn)
         if (txn.category, txn.transaction_scope, txn.property_id) != (old_category, old_scope, old_property_id):

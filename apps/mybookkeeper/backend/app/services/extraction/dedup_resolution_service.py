@@ -16,6 +16,7 @@ from app.models.transactions.transaction import Transaction
 from app.repositories import extraction_repo, tax_return_repo, transaction_repo
 from app.services.extraction.dedup_category_carry import carry_category
 from app.services.extraction.dedup_service import DedupDecision
+from app.services.transactions.category_tax_fields import settle_tax_relevant, tax_vote
 from app.services.transactions.filed_by_person import carry_filed_by_person
 from app.services.transactions.personal_transfer_status import carry_personal_transfer, set_status
 from app.services.transactions.placement_precedence import placement_rank
@@ -139,13 +140,30 @@ def _copy_user_edits(old: Transaction, new: Transaction) -> None:
     Where a person filed ``old`` (``filed_by_person_at``), what they chose wins
     over the document's guess: its category, sub-category, Schedule E line,
     scope and spending category. Otherwise the old value only fills a gap the
-    document left.
+    document left. ``tax_relevant`` follows the same precedence
+    (``settle_tax_relevant``, votes taken before anything changes): a person's
+    vote on ``old`` decides, otherwise the document's, falling back to
+    ``old``'s where the document's has no say (its category was uncategorized,
+    say). Either way for the category and scope ``new`` ends up with.
     """
     person_filed = old.filed_by_person_at is not None
+    old_vote, new_vote = tax_vote(old), tax_vote(new)
     carry_personal_transfer(old, new)
     _carry_placement(old, new)
     carry_filed_by_person(new, old)
+    # A row read from a document has no scope until it is saved (the column's
+    # default). A personal scope carries over only when a person chose it: most
+    # personal rows are personal just by their bank account's default, and the
+    # document's property and tax line must not be wiped for that. Any other
+    # scope carries over, or a business row would turn into rental. Before the
+    # category, whose tax fields depend on the scope.
+    if new.transaction_scope is None and (person_filed or old.transaction_scope != TRANSACTION_SCOPE_PERSONAL):
+        new.transaction_scope = old.transaction_scope
     carry_category(old, new)
+    if person_filed:
+        settle_tax_relevant(new, old_vote, [new_vote])
+    else:
+        settle_tax_relevant(new, new_vote, [old_vote])
     if old.tags and not new.tags:
         new.tags = old.tags
     # Quantity and unit move together or not at all — chk_txn_usage_paired
@@ -157,13 +175,6 @@ def _copy_user_edits(old: Transaction, new: Transaction) -> None:
     if old.service_period_start and not new.service_period_start:
         new.service_period_start = old.service_period_start
         new.service_period_end = old.service_period_end
-    # A row read from a document has no scope until it is saved (the column's
-    # default). A personal scope carries over only when a person chose it: most
-    # personal rows are personal just by their bank account's default, and the
-    # document's property and tax line must not be wiped for that. Any other
-    # scope carries over, or a business row would turn into rental.
-    if new.transaction_scope is None and (person_filed or old.transaction_scope != TRANSACTION_SCOPE_PERSONAL):
-        new.transaction_scope = old.transaction_scope
     if person_filed and old.spending_category_id and not new.spending_category_id:
         new.spending_category_id = old.spending_category_id
     enforce_row_invariants_in_batch(new)
