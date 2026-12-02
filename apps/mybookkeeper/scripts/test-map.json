@@ -422,6 +422,7 @@
         "test_utility_account_link_repo.py",
         "test_metered_usage_extraction.py",
         "test_dedup_copy_user_edits.py",
+        "test_category_tax_fields.py",
         "test_email_extraction_retry.py",
         "test_pdf_unreadable_text_reply.py",
         "test_claude_service_legacy_mapping.py",
@@ -2342,7 +2343,9 @@
         "frontend/src/test/transactions-page-harness.tsx",
         "frontend/src/shared/types/select-all-control.ts",
         "api-client/src/types/selection/",
-        "backend/tests/audited_row_factory.py"
+        "backend/tests/audited_row_factory.py",
+        "backend/tests/tax_fields_repair_support.py",
+        "backend/alembic/versions/taxfollowcat261201_repair_tax_fields_of_refiled_rows.py"
       ],
       "backend_tests": [
         "test_bank_csv_parser.py",
@@ -2373,6 +2376,9 @@
         "test_transaction_document_path_soft_delete.py",
         "test_transaction_schema.py",
         "test_transaction_service.py",
+        "test_category_tax_fields.py",
+        "test_tax_fields_repair_migration.py",
+        "test_tax_fields_repair_postgres.py",
         "test_capital_improvement_save.py",
         "test_bulk_capital_improvement.py",
         "test_capital_improvements_not_deducted.py",
@@ -2758,6 +2764,7 @@
         "test_learned_payee_rules.py",
         "test_payee_key.py",
         "test_rule_learning_service.py",
+        "test_category_tax_fields.py",
         "test_retroactive_property_fix_splits.py",
         "test_surrogate_json_bodies.py"
       ],

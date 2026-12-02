@@ -11,6 +11,7 @@ from app.core.tags import (
     transaction_type_for_category,
 )
 from app.models.transactions.transaction import Transaction
+from app.services.transactions.category_tax_fields import tax_relevant_for_category
 
 
 def person_chose_category(old: Transaction, new: Transaction) -> bool:
@@ -39,9 +40,10 @@ def carry_category(old: Transaction, new: Transaction) -> None:
     its category, so an uncategorized one has none, and a line or sub-category it
     does carry is kept. Neither crosses categories.
 
-    ``tax_relevant`` is not carried: it stays the document's, because an edit
-    that changes a category does not re-derive it, so the old row's value can be
-    stale for the category it holds.
+    ``tax_relevant`` is not carried from ``old``: when the category moves, it is
+    derived from the category the row now holds (``tax_relevant_for_category``),
+    since the document's value was read for a different one. Otherwise it stays
+    the document's.
     """
     person_chose = person_chose_category(old, new)
     if old.category not in (UNCATEGORIZED_CATEGORY, TRANSFER_CATEGORY, new.category) and (
@@ -49,6 +51,7 @@ def carry_category(old: Transaction, new: Transaction) -> None:
     ):
         new.category = old.category
         new.transaction_type = transaction_type_for_category(old.category)
+        new.tax_relevant = tax_relevant_for_category(new.category, new.transaction_scope)
         if person_chose:
             new.schedule_e_line = old.schedule_e_line or CATEGORY_TO_SCHEDULE_E.get(old.category)
             new.sub_category = None

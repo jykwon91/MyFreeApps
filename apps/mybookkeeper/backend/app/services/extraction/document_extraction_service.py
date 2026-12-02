@@ -13,7 +13,7 @@ from app.core.document_constants import (
     PAYMENT_CONFIRMATION_DOCUMENT_TYPE,
 )
 from app.core.storage import get_storage
-from app.core.tags import schedule_e_line_after_category_change, transaction_type_for_category
+from app.core.tags import transaction_type_for_category
 from app.db.session import AsyncSessionLocal, unit_of_work
 from app.models.documents.document import Document
 from app.models.extraction.extraction import Extraction
@@ -48,6 +48,7 @@ from app.services.transactions.reconciliation_service import reconcile_year_end
 from app.services.tax.tax_extraction_service import is_tax_source_document, process_tax_document
 from app.services.tax.tax_recompute_service import recompute as recompute_tax_return
 from app.services.classification.rule_engine import classify
+from app.services.transactions.category_tax_fields import refile_tax_fields
 
 logger = logging.getLogger(__name__)
 
@@ -384,11 +385,11 @@ async def process_document(document_id: uuid.UUID) -> UploadResult:
                     address=txn.address,
                 )
                 if override:
-                    txn.schedule_e_line = schedule_e_line_after_category_change(
-                        txn.schedule_e_line, txn.category, override[0],
-                    )
+                    read_category = txn.category
                     txn.category = override[0]
                     txn.transaction_type = transaction_type_for_category(txn.category)
+                    if txn.category != read_category:
+                        refile_tax_fields(txn, old_category=read_category)
                     if override[1] and not txn.property_id:
                         txn.property_id = override[1]
                     if override[2] and not txn.activity_id:

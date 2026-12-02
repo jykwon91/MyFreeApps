@@ -317,13 +317,13 @@ class TestAnUncategorizedDocumentTakesTheOldCategory:
 
         assert (new.category, new.transaction_type) == ("rental_revenue", "income")
 
-    def test_the_documents_tax_relevance_is_kept(self) -> None:
+    def test_tax_relevance_follows_the_category_it_takes(self) -> None:
         old = _txn(category="maintenance", tax_relevant=True)
         new = _txn(category="uncategorized", tax_relevant=False)
 
         _copy_user_edits(old, new)
 
-        assert (new.category, new.tax_relevant) == ("maintenance", False)
+        assert (new.category, new.tax_relevant) == ("maintenance", True)
 
     def test_the_documents_own_line_is_kept(self) -> None:
         old = _txn(category="utilities", sub_category="water", schedule_e_line="line_17_utilities")

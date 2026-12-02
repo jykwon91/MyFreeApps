@@ -12,9 +12,9 @@ carry the property rent is filed under.
 from __future__ import annotations
 
 from app.core.spending_category_enums import TRANSACTION_SCOPE_PERSONAL, TRANSACTION_SCOPE_RENTAL
-from app.core.tags import CATEGORY_TO_SCHEDULE_E, schedule_e_line_after_category_change
 from app.core.tags import RENTAL_REVENUE_CATEGORY as RENT_CATEGORY
 from app.models.transactions.transaction import Transaction
+from app.services.transactions.category_tax_fields import refile_tax_fields
 
 
 def file_as_rent(txn: Transaction) -> None:
@@ -22,13 +22,8 @@ def file_as_rent(txn: Transaction) -> None:
     if txn.category == RENT_CATEGORY and not was_personal:
         return
     old_category = txn.category
-    # A personal row's line was forced off, which is not a line someone chose.
-    txn.schedule_e_line = (
-        CATEGORY_TO_SCHEDULE_E.get(RENT_CATEGORY) if was_personal
-        else schedule_e_line_after_category_change(txn.schedule_e_line, old_category, RENT_CATEGORY)
-    )
     txn.category = RENT_CATEGORY
     txn.tags = [RENT_CATEGORY if tag == old_category else tag for tag in (txn.tags or [])]
-    txn.tax_relevant = True
     txn.transaction_scope = TRANSACTION_SCOPE_RENTAL
     txn.spending_category_id = None
+    refile_tax_fields(txn, old_category=old_category, was_personal=was_personal)

@@ -7,7 +7,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.tags import (
     TRANSFER_CATEGORY,
     VENDOR_SPLIT_CATEGORIES,
-    schedule_e_line_after_category_change,
     transaction_type_for_category,
 )
 from app.core.tax_total_inputs import tax_total_inputs
@@ -19,6 +18,7 @@ from app.repositories import transaction_repo
 from app.repositories.classification import classification_rule_repo
 from app.repositories.tax import tax_return_repo
 from app.services.system.event_service import record_event
+from app.services.transactions.category_tax_fields import refile_tax_fields
 
 logger = logging.getLogger(__name__)
 
@@ -222,11 +222,11 @@ async def _retroactive_category_fix(
     for txn in await transaction_repo.lock_retroactive_candidates(db, matched_ids, organization_id):
         if payee_key(txn.vendor, None) == normalized and txn.category in fixable_categories:
             old_tax_inputs = tax_total_inputs(txn)
-            txn.schedule_e_line = schedule_e_line_after_category_change(
-                txn.schedule_e_line, txn.category, new_category,
-            )
+            old_row_category = txn.category
             txn.category = new_category
             txn.transaction_type = transaction_type_for_category(new_category)
+            # Eligible rows are never personal, so their scope needs no re-check.
+            refile_tax_fields(txn, old_category=old_row_category)
             txn.activity_id = new_activity_id
             totals_moved = totals_moved or tax_total_inputs(txn) != old_tax_inputs
             updated += 1

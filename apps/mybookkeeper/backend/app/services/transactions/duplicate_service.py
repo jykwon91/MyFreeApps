@@ -3,7 +3,7 @@ import uuid
 from datetime import datetime, timezone
 
 from app.core.context import RequestContext
-from app.core.tags import schedule_e_line_after_category_change, transaction_type_for_category
+from app.core.tags import transaction_type_for_category
 from app.core.tax_total_inputs import tax_total_inputs
 from app.core.tax_year_after_date_change import tax_year_after_date_change
 from app.core.transaction_statuses import COUNTED_STATUS
@@ -13,6 +13,7 @@ from app.models.transactions.transaction import Transaction
 from app.repositories import transaction_repo
 from app.repositories.tax import tax_return_repo
 from app.schemas.transactions.duplicate import DuplicateMergeFieldSource, DuplicateMergeOverrides, DuplicatePair
+from app.services.transactions.category_tax_fields import refile_tax_fields
 from app.services.transactions.duplicate_absorb import absorb_duplicates
 from app.services.transactions.merge_placement import (
     assert_placement_fits_scope,
@@ -163,9 +164,8 @@ async def merge_transactions(
             survivor.tax_year, old_date, survivor.transaction_date,
         )
         survivor.transaction_type = transaction_type_for_category(survivor.category)
-        survivor.schedule_e_line = schedule_e_line_after_category_change(
-            survivor.schedule_e_line, old_category, survivor.category,
-        )
+        if survivor.category != old_category:
+            refile_tax_fields(survivor, old_category=old_category)
         # Two copies of one payment ran through the same account, so whichever
         # copy knows the account keeps it — the same "prefer non-null" the
         # other merge fields follow.
