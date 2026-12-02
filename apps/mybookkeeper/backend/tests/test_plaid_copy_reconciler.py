@@ -324,3 +324,22 @@ class TestAlreadyStored:
         await _sync(db, item, _batch())
 
         assert len(_live(await _rows(db, test_org))) == 2
+
+    async def test_a_tenants_rent_is_not_folded_into_a_personal_row(
+        self, db: AsyncSession, test_user: User, test_org: Organization,
+    ) -> None:
+        item, _, synced, _ = await self._stored_pair(db, test_org, test_user)
+        tenant = await _tenant(db, test_org, test_user)
+        copy = await _get(db, synced.id)
+        copy.applicant_id = tenant.id
+        copy.attribution_source = "manual"
+        emailed = (await _rows(db, test_org))[1]
+        emailed.transaction_scope = "personal"
+        emailed.tax_relevant = False
+        await db.commit()
+
+        await _sync(db, item, _batch())
+
+        assert len(_live(await _rows(db, test_org))) == 2
+        assert (await _get(db, emailed.id)).applicant_id is None
+        assert (await _get(db, synced.id)).applicant_id == tenant.id

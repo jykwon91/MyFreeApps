@@ -1,7 +1,7 @@
 import type { Transaction } from "@mybookkeeper/api-client/types/transaction/transaction";
 import { DEFAULT_TRANSACTION_SCOPE } from "@mybookkeeper/api-client/constants/transactionScopes";
 import { DEFAULT_CATEGORY_FOR_TYPE } from "@mybookkeeper/api-client/constants/transactionTypes";
-import { spendingCategoryFor, taxRelevantFor } from "@mybookkeeper/api-client/utils/transactionScopeRules";
+import { propertyFor, spendingCategoryFor, taxRelevantFor } from "@mybookkeeper/api-client/utils/transactionScopeRules";
 import { NONE_CHOICE } from "../../constants/transactionCreateOptions";
 import { NONE_OPTION_VALUE } from "../../constants/transactionEdit";
 import { isoFromDate } from "../../lib/localDate";
@@ -47,7 +47,7 @@ export function createPayload(values: TransactionCreateValues, decimalSeparator:
     amount: normalizeMoneyText(values.amount, decimalSeparator) ?? "",
     transaction_type: values.type,
     category: values.category,
-    property_id: values.propertyId,
+    property_id: propertyFor(values.scope, values.propertyId),
     tax_relevant: taxRelevantFor(values.type, values.scope, values.taxRelevant),
     channel: values.channel || null,
     payment_method: values.paymentMethod || null,

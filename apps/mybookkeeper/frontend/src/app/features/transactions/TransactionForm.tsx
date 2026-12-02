@@ -8,7 +8,7 @@ import { formatTag } from "@/shared/utils/tag";
 import { PAYMENT_METHODS, CHANNELS } from "@/shared/lib/constants";
 import { DEFAULT_CATEGORY_FOR_TYPE, TRANSACTION_TYPES, TRANSACTION_TYPE_LABELS } from "@mybookkeeper/api-client/constants/transactionTypes";
 import { categoriesForType } from "@mybookkeeper/api-client/utils/categoriesForType";
-import { showsCapitalImprovement, showsSpendingCategory, showsTaxRelevant } from "@mybookkeeper/api-client/utils/transactionScopeRules";
+import { showsCapitalImprovement, showsProperty, showsSpendingCategory, showsTaxRelevant } from "@mybookkeeper/api-client/utils/transactionScopeRules";
 import type { TransactionType } from "@mybookkeeper/api-client/types/transaction/TransactionType";
 import type { Transaction } from "@mybookkeeper/api-client/types/transaction/transaction";
 import type { Property } from "@mybookkeeper/api-client/types/property/property";
@@ -279,19 +279,23 @@ export default function TransactionForm({
         )}
       </FormField>
 
-      <FormField label="Property" dirty={!!dirtyFields.property_id}>
-        {(field) => (
-          <Select {...register("property_id")} className={selectClass("property_id")}
-            {...field}
-          >
-            <option value="">{splitWays > 0 ? SPLIT.splitAcross(splitWays) : "No property"}</option>
-            {properties.map((p) => (
-              <option key={p.id} value={p.id}>{p.name}</option>
-            ))}
-          </Select>
-        )}
-      </FormField>
-      {splitWays > 0 ? <p className="-mt-2 text-xs text-muted-foreground" data-testid="property-split-hint">{SPLIT.propertyHint}</p> : null}
+      {showsProperty(transactionScope) ? (
+        <>
+          <FormField label="Property" dirty={!!dirtyFields.property_id}>
+            {(field) => (
+              <Select {...register("property_id")} className={selectClass("property_id")}
+                {...field}
+              >
+                <option value="">{splitWays > 0 ? SPLIT.splitAcross(splitWays) : "No property"}</option>
+                {properties.map((p) => (
+                  <option key={p.id} value={p.id}>{p.name}</option>
+                ))}
+              </Select>
+            )}
+          </FormField>
+          {splitWays > 0 ? <p className="-mt-2 text-xs text-muted-foreground" data-testid="property-split-hint">{SPLIT.propertyHint}</p> : null}
+        </>
+      ) : null}
 
       <FormField label="Channel" dirty={!!dirtyFields.channel}>
         {(field) => (

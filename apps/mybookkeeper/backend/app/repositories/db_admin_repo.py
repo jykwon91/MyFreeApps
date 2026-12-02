@@ -50,7 +50,11 @@ async def bulk_update_property(
     filename_pattern: str,
     target_property_id: str,
 ) -> int:
-    """Reassign transactions to a different property based on vendor + source filename."""
+    """Reassign transactions to a different property based on vendor + source filename.
+
+    Personal rows are never filed under a property (chk_txn_personal_no_property),
+    so they are left out rather than failing the whole update.
+    """
     result = await db.execute(
         text("""
             UPDATE transactions SET property_id = :prop_id
@@ -60,6 +64,7 @@ async def bulk_update_property(
                 JOIN documents d ON d.id = e.document_id
                 WHERE t.vendor ILIKE :vendor
                   AND t.deleted_at IS NULL
+                  AND t.transaction_scope <> 'personal'
                   AND t.organization_id = :org_id
                   AND d.file_name LIKE :pattern
             )

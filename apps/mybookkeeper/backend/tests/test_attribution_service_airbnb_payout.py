@@ -272,3 +272,40 @@ async def test_res_code_outranks_single_listing(db: AsyncSession):
     assert refreshed.property_id == res_prop.id
     assert refreshed.attribution_source == "auto_exact"
     assert await _review_for(db, txn.id) is None
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("category", ["uncategorized", "rental_revenue"])
+async def test_a_personal_payout_auto_attributed_becomes_rental_rent(db: AsyncSession, category: str):
+    """A payout that landed on a personal account and auto-attributes to a
+    property is rent: rental scope, tax-relevant, on the rents line."""
+    org_id, user_id = uuid.uuid4(), uuid.uuid4()
+    prop = _property(org_id, user_id)
+    stmt = _booking_statement(org_id, "HM77777", prop.id)
+    txn = _txn(org_id, user_id, description="Payout for reservation HM77777")
+    txn.category = category
+    txn.tags = [category]
+    txn.transaction_scope = "personal"
+    txn.tax_relevant = False
+    db.add_all([prop, stmt, txn])
+    await db.flush()
+
+    with _patch_listings([]):
+        await maybe_attribute_payment(
+            db,
+            txn=txn,
+            payer_name=None,
+            organization_id=org_id,
+            user_id=user_id,
+            is_airbnb_payout=True,
+        )
+    await db.flush()
+
+    refreshed = (
+        await db.execute(select(Transaction).where(Transaction.id == txn.id))
+    ).scalar_one()
+    assert refreshed.property_id == prop.id
+    assert refreshed.transaction_scope == "rental"
+    assert refreshed.category == "rental_revenue"
+    assert refreshed.tax_relevant is True
+    assert refreshed.schedule_e_line == "line_3_rents_received"

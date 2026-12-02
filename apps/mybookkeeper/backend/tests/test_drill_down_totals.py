@@ -116,9 +116,9 @@ async def seeded(db: AsyncSession, org: Organization, owner: User) -> dict[str, 
         # A property sold and deactivated still has its history counted.
         _txn(org.id, owner, "410.00", "rental_revenue", property_id=sold.id),
         _txn(org.id, owner, "33.33", "maintenance", property_id=sold.id),
-        # Business rows count; personal rows (even with a leftover property) never do.
+        # Business rows count; personal rows (never under a property) never do.
         _txn(org.id, owner, "40.00", "maintenance", property_id=beach.id, scope="business"),
-        _txn(org.id, owner, "2222.00", "rental_revenue", property_id=beach.id, scope="personal"),
+        _txn(org.id, owner, "2222.00", "rental_revenue", property_id=None, scope="personal"),
         _txn(org.id, owner, "888.00", "utilities", property_id=None, scope="personal"),
         # Neither revenue nor expenses.
         _txn(org.id, owner, "500.00", "security_deposit", property_id=beach.id),

@@ -53,3 +53,18 @@ def test_a_line_someone_chose_is_kept() -> None:
     row = _row(transaction_scope="rental", schedule_e_line="line_19_other", tax_relevant=True)
     file_as_rent(row)
     assert row.schedule_e_line == "line_19_other"
+
+
+def test_a_personal_row_already_called_rent_still_becomes_rental_rent() -> None:
+    row = _row(category="rental_revenue", tags=["rental_revenue"])
+    file_as_rent(row)
+    assert row.transaction_scope == "rental"
+    assert row.tax_relevant is True
+    assert row.schedule_e_line == "line_3_rents_received"
+
+
+def test_a_personal_rows_forced_off_line_is_not_kept_as_a_choice() -> None:
+    # A personal row's line is forced off, so None doesn't mean someone chose no line.
+    row = _row(category="utilities", tags=["utilities"], transaction_type="income")
+    file_as_rent(row)
+    assert row.schedule_e_line == "line_3_rents_received"

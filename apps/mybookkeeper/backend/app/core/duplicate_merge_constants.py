@@ -19,6 +19,7 @@ CARRY_OVER_FIELD_GROUPS: tuple[tuple[str, ...], ...] = (
     ("is_capital_improvement", "placed_in_service_date"),
     ("tax_relevant",),
     ("sub_category",),
+    ("spending_category_id",),
     ("usage_quantity", "usage_unit"),
     ("service_period_start", "service_period_end"),
     ("payer_name",),

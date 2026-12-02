@@ -13,6 +13,7 @@ from app.repositories.leases import pending_rent_receipt_repo
 from app.repositories.tax import tax_return_repo
 from app.repositories.transactions import attribution_repo
 from app.repositories.transactions.property_allocation import filed_for_approval
+from app.repositories.transactions.retroactive_filters import retroactive_row_filters
 
 
 def _live_org_transactions_for_update_stmt(
@@ -66,6 +67,32 @@ async def lock_live_transactions(
 ) -> list[Transaction]:
     """Lock and return the org's live transactions among the ids, in id order."""
     result = await db.execute(live_transactions_for_update_stmt(transaction_ids, organization_id))
+    return list(result.scalars().all())
+
+
+def retroactive_candidates_for_update_stmt(
+    transaction_ids: list[uuid.UUID], organization_id: uuid.UUID,
+) -> Select[tuple[Transaction]]:
+    """The ids' live rows a rule may still rewrite, locked in id order and reloaded.
+
+    ``populate_existing`` refreshes rows already in the session, so checks made
+    on them after the lock see the committed values.
+    """
+    return live_transactions_for_update_stmt(
+        transaction_ids, organization_id, *retroactive_row_filters(),
+    ).execution_options(populate_existing=True)
+
+
+async def lock_retroactive_candidates(
+    db: AsyncSession, transaction_ids: list[uuid.UUID], organization_id: uuid.UUID,
+) -> list[Transaction]:
+    """Lock the ids a rule is about to rewrite, keeping only rows still eligible.
+
+    A row hand-filed, re-scoped to personal or deleted since the read drops out
+    of the result. Callers must not hold unflushed edits to the ids they pass:
+    the reload relies on autoflush.
+    """
+    result = await db.execute(retroactive_candidates_for_update_stmt(transaction_ids, organization_id))
     return list(result.scalars().all())
 
 

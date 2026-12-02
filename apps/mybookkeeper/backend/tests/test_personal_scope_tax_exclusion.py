@@ -64,9 +64,9 @@ async def test_personal_expense_excluded_from_summary(
     # Rental expense: should count toward tax totals
     db.add(_txn(test_org.id, test_user.id, prop.id, amount=Decimal("200.00"), category="maintenance"))
 
-    # Personal expense: must NOT count
+    # Personal expense: must NOT count (and is never under a property)
     db.add(_txn(
-        test_org.id, test_user.id, prop.id,
+        test_org.id, test_user.id, None,
         amount=Decimal("500.00"), category="other_expense",
         scope="personal", tax_relevant=False, schedule_e_line=None,
     ))

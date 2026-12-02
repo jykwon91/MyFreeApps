@@ -117,4 +117,29 @@ describe("adding a transaction with a scope", () => {
     expect(await screen.findByText("I couldn't load your personal categories.")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
   });
+
+  it("offers the property for a rental and sends the one picked", async () => {
+    const server = startTransactionServer([]);
+    await renderScreen();
+    await fireEvent.changeText(await screen.findByLabelText("Amount (USD), required"), "5");
+    await fireEvent.press(await screen.findByLabelText("Property, No property"));
+    await fireEvent.press(await screen.findByRole("radio", { name: "Oak Street" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Add transaction" }));
+    await waitFor(() => expect(mockBack).toHaveBeenCalled());
+    expect(lastPost(server.requests)).toMatchObject({ transaction_scope: "rental", property_id: "p1" });
+  });
+
+  it("has no property for a personal transaction, even if one was picked as a rental first", async () => {
+    const server = startTransactionServer([]);
+    await renderScreen();
+    await fireEvent.changeText(await screen.findByLabelText("Amount (USD), required"), "5");
+    await fireEvent.press(await screen.findByLabelText("Property, No property"));
+    await fireEvent.press(await screen.findByRole("radio", { name: "Oak Street" }));
+    await fireEvent.press(screen.getByLabelText("Scope, Rental"));
+    await fireEvent.press(await screen.findByRole("radio", { name: "Personal" }));
+    expect(screen.queryByLabelText(/^Property,/)).toBeNull();
+    await fireEvent.press(screen.getByRole("button", { name: "Add transaction" }));
+    await waitFor(() => expect(mockBack).toHaveBeenCalled());
+    expect(lastPost(server.requests)).toMatchObject({ transaction_scope: "personal", property_id: null });
+  });
 });

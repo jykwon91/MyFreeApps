@@ -10,10 +10,12 @@ from decimal import Decimal
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.spending_category_enums import TRANSACTION_SCOPE_PERSONAL
 from app.models.transactions.transaction import Transaction
 from app.repositories import extraction_repo, tax_return_repo, transaction_repo
 from app.services.extraction.dedup_service import DedupDecision
 from app.services.transactions.personal_transfer_status import carry_personal_transfer, set_status
+from app.services.transactions.scope_rules import apply_scope_rules
 
 logger = logging.getLogger(__name__)
 
@@ -150,6 +152,17 @@ def _copy_user_edits(old: Transaction, new: Transaction) -> None:
     if old.service_period_start and not new.service_period_start:
         new.service_period_start = old.service_period_start
         new.service_period_end = old.service_period_end
+    # A row read from a document has no scope until it is saved (the column's
+    # default). A personal scope carries over only when a person chose it: most
+    # personal rows are personal just by their bank account's default, and the
+    # document's property and tax line must not be wiped for that. Any other
+    # scope carries over, or a business row would turn into rental.
+    person_filed = old.filed_by_person_at is not None
+    if new.transaction_scope is None and (person_filed or old.transaction_scope != TRANSACTION_SCOPE_PERSONAL):
+        new.transaction_scope = old.transaction_scope
+    if person_filed and old.spending_category_id and not new.spending_category_id:
+        new.spending_category_id = old.spending_category_id
+    apply_scope_rules(new)
 
 
 async def _get_document_id_from_extraction(

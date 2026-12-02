@@ -24,6 +24,7 @@ import TransactionPropertySplitSection from "@/app/features/transactions/Transac
 import type { TransactionPropertySplit } from "@mybookkeeper/api-client/types/transaction/TransactionPropertySplit";
 import { useUpdateTransactionMutation, useDeleteTransactionMutation } from "@mybookkeeper/api-client/store/transactionsApi";
 import { rejectedWriteDetail } from "@mybookkeeper/api-client/utils/rejectedWriteDetail";
+import { propertyFor } from "@mybookkeeper/api-client/utils/transactionScopeRules";
 import { useIsOrgAdmin } from "@/shared/hooks/useOrgRole";
 import { canFilePayeeLikeThis } from "@mybookkeeper/api-client/utils/canFilePayeeLikeThis";
 import { useFilePayeeLikeThis } from "@/app/features/classification-rules/useFilePayeeLikeThis";
@@ -71,6 +72,8 @@ function buildPayload(data: TransactionFormValues, dirty: Partial<Record<keyof T
   for (const key of Object.keys(dirty) as (keyof TransactionFormValues)[]) {
     payload[key] = data[key] === "" ? null : data[key];
   }
+  // A personal row has no property, so one picked before the scope changed is never sent.
+  if (dirty.property_id) payload.property_id = propertyFor(data.transaction_scope, data.property_id);
   return payload;
 }
 

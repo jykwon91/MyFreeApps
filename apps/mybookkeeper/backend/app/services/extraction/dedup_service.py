@@ -10,6 +10,7 @@ from decimal import Decimal
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.spending_category_enums import TRANSACTION_SCOPE_PERSONAL
 from app.core.source_quality import QUALITY_GAP_THRESHOLD, source_quality_rank
 from app.core.vendors import normalize_vendor
 from app.models.transactions.transaction import Transaction
@@ -116,6 +117,13 @@ async def evaluate_dedup(
             exclude_id=exclude_id,
         )
         if existing:
+            if property_id and _is_person_filed_personal(existing):
+                return DedupDecision(
+                    action="review",
+                    existing_transaction=existing,
+                    reason="Matches a personal transaction you filed, but the document names a property",
+                    confidence="medium",
+                )
             amounts_match = (
                 amount is not None
                 and existing.amount is not None
@@ -200,6 +208,17 @@ async def evaluate_dedup(
                     confidence="low",
                 )
 
+            # A personal row someone filed can't take the document's property
+            # (a personal row has none), so let them decide instead of
+            # dropping the property or replacing their filing.
+            if property_id and _is_person_filed_personal(possible):
+                return DedupDecision(
+                    action="review",
+                    existing_transaction=possible,
+                    reason=f"Matches a personal transaction you filed, but the document names a property, {date_diff} days apart",
+                    confidence="medium",
+                )
+
             # No property on either → review
             if not property_id and not possible.property_id:
                 return DedupDecision(
@@ -282,6 +301,11 @@ def _file_type_to_doc_type(file_type: str | None) -> str | None:
     if file_type == "spreadsheet":
         return "statement"
     return None
+
+
+def _is_person_filed_personal(txn: Transaction) -> bool:
+    """A personal row someone filed: it has no property to give, and the filing is theirs to change."""
+    return txn.transaction_scope == TRANSACTION_SCOPE_PERSONAL and txn.filed_by_person_at is not None
 
 
 def _has_user_edits(txn: Transaction) -> bool:

@@ -15,7 +15,7 @@ from app.schemas.transactions.duplicate import DuplicateMergeOverrides
 from app.services.transactions.duplicate_absorb import absorb_duplicates
 from app.services.transactions.merge_strategy import MERGEABLE_FIELDS, auto_pick_defaults
 from app.services.transactions.personal_transfer_status import set_status
-from app.services.transactions.scope_rules import apply_scope_rules
+from app.services.transactions.scope_rules import apply_scope_rules, assert_no_property_named
 from app.services.transactions.transfer_rules import transfer_overrides
 
 
@@ -115,6 +115,14 @@ async def merge_transactions(
 
         overrides_dict = field_overrides.model_dump(exclude_none=True)
         auto_picks = auto_pick_defaults(txn_a, txn_b)
+
+        # A property picked by hand for a personal survivor is refused, not
+        # dropped, and before anything changes.
+        if "property_id" in overrides_dict:
+            picked = txn_a if overrides_dict["property_id"] == "a" else txn_b
+            assert_no_property_named(
+                transaction_scope=survivor.transaction_scope, property_id=picked.property_id,
+            )
 
         # First, so a conflicting tenant, vendor or activity refuses before anything changes.
         await absorb_duplicates(db, survivor, [loser])

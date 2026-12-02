@@ -4,7 +4,7 @@ import { useUpdateTransactionMutation } from "@mybookkeeper/api-client/store/tra
 import { TAX_YEAR_CHOICE } from "@mybookkeeper/api-client/constants/taxYearChange";
 import type { Transaction } from "@mybookkeeper/api-client/types/transaction/transaction";
 import type { TransactionType } from "@mybookkeeper/api-client/types/transaction/TransactionType";
-import { needsPropertyToApprove, showsCapitalImprovement, showsTaxRelevant } from "@mybookkeeper/api-client/utils/transactionScopeRules";
+import { needsPropertyToApprove, showsCapitalImprovement, showsProperty, showsTaxRelevant } from "@mybookkeeper/api-client/utils/transactionScopeRules";
 import { otherTaxYear } from "@mybookkeeper/api-client/utils/transactionTaxYear";
 import { isSplit } from "@mybookkeeper/api-client/utils/propertySplit";
 import { Banner, deviceDecimalSeparator, FIELD_PRESETS, FormField, goBackOr, KeyboardAwareScroll, LoadingButton, OptionSheet, PickerField, SegmentedControl, SwitchRow, useConfirmLeave, useFieldChain, useTheme, useToast } from "@platform/mobile";
@@ -240,7 +240,9 @@ export default function TransactionEditForm({ original }: { original: Transactio
         <SegmentedControl accessibilityLabel="Type" onChange={changeType} segments={TRANSACTION_TYPES} value={values.type} />
         <TransactionScopeFields onOpenSheet={setOpenSheet} scope={values.scope} spendingCategoryLabel={scopeSheets.spendingCategoryLabel} />
         <PickerField hint={categoryHint} label="Category" onPress={() => setOpenSheet(TRANSACTION_EDIT_SHEET.category)} valueLabel={categoryLabel(values.category)} />
-        <PickerField hint={propertyHint} label="Property" onPress={() => setOpenSheet(TRANSACTION_EDIT_SHEET.property)} valueLabel={stillSplit && splitLabel ? splitLabel : propertyLabel(values.propertyId, properties)} />
+        {showsProperty(values.scope) ? (
+          <PickerField hint={propertyHint} label="Property" onPress={() => setOpenSheet(TRANSACTION_EDIT_SHEET.property)} valueLabel={stillSplit && splitLabel ? splitLabel : propertyLabel(values.propertyId, properties)} />
+        ) : null}
         <FormField
           {...fields.target("description")}
           label="Description"

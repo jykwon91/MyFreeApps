@@ -6,7 +6,7 @@ across is lost with no error and no log line — the analytics queries filter on
 function a standing data-loss risk for every column added to Transaction.
 """
 import uuid
-from datetime import date
+from datetime import date, datetime, timezone
 from decimal import Decimal
 
 from app.models.transactions.transaction import Transaction
@@ -107,3 +107,42 @@ class TestCopyUserEdits:
         assert new.usage_quantity is None
         assert new.usage_unit is None
         assert new.service_period_start is None
+
+
+class TestCopyUserEditsKeepsTheScope:
+    """A re-read document carries no scope of its own; the row it replaces does."""
+
+    def test_a_person_filed_personal_row_stays_personal_with_its_spending_category(self) -> None:
+        groceries = uuid.uuid4()
+        old = _txn(
+            transaction_scope="personal", spending_category_id=groceries, tax_relevant=False,
+            filed_by_person_at=datetime(2025, 8, 2, tzinfo=timezone.utc),
+        )
+        new = _txn(tax_relevant=True, schedule_e_line="line_17_utilities")
+        _copy_user_edits(old, new)
+        assert new.transaction_scope == "personal"
+        assert new.spending_category_id == groceries
+        assert (new.tax_relevant, new.schedule_e_line) == (False, None)
+
+    def test_a_default_personal_row_does_not_strip_the_documents_property_and_line(self) -> None:
+        pid = uuid.uuid4()
+        old = _txn(transaction_scope="personal", spending_category_id=uuid.uuid4(), tax_relevant=False)
+        new = _txn(property_id=pid, tax_relevant=True, schedule_e_line="line_17_utilities")
+        _copy_user_edits(old, new)
+        assert new.transaction_scope is None
+        assert new.spending_category_id is None
+        assert new.property_id == pid
+        assert (new.tax_relevant, new.schedule_e_line) == (True, "line_17_utilities")
+
+    def test_a_business_row_stays_business(self) -> None:
+        old = _txn(transaction_scope="business")
+        new = _txn()
+        _copy_user_edits(old, new)
+        assert new.transaction_scope == "business"
+
+    def test_a_scope_the_replacement_already_has_is_kept(self) -> None:
+        old = _txn(transaction_scope="personal", filed_by_person_at=datetime(2025, 8, 2, tzinfo=timezone.utc))
+        new = _txn(transaction_scope="rental", property_id=uuid.uuid4())
+        _copy_user_edits(old, new)
+        assert new.transaction_scope == "rental"
+        assert new.property_id is not None

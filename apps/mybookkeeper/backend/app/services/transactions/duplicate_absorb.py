@@ -6,6 +6,7 @@ from app.repositories import transaction_repo
 from app.repositories.leases import pending_rent_receipt_repo
 from app.repositories.transactions import attribution_repo
 from app.services.transactions.duplicate_carry_over import carry_over_fields
+from app.services.transactions.scope_rules import apply_scope_rules
 
 
 async def absorb_duplicates(db: AsyncSession, survivor: Transaction, removed: list[Transaction]) -> None:
@@ -16,9 +17,12 @@ async def absorb_duplicates(db: AsyncSession, survivor: Transaction, removed: li
     document links, rent receipts and an open attribution review move across
     (the review is closed instead when the survivor already has a tenant).
     Rent allocation is derived from each payment's ``applicant_id``, so carrying
-    the tenant link is what keeps the payment on the tenant's ledger.
+    the tenant link is what keeps the payment on the tenant's ledger. The
+    survivor keeps its own scope, so a personal survivor takes no tax flag
+    from a rental copy.
     """
     carry_over_fields(survivor, removed)
+    apply_scope_rules(survivor)
     for txn in removed:
         await transaction_repo.transfer_document_links(db, txn.id, survivor.id)
         await pending_rent_receipt_repo.move_to_transaction(

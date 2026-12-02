@@ -11,6 +11,7 @@ from app.schemas.transactions.imports import ImportResult
 from app.schemas.transactions.transaction import TransactionScope
 from app.services.transactions import import_service
 from app.services.transactions.foreign_reference_error import ForeignReferenceError
+from app.services.transactions.personal_property_error import PersonalPropertyError
 
 router = APIRouter(prefix="/imports", tags=["imports"])
 
@@ -36,7 +37,7 @@ async def import_bank_csv(
             transaction_scope=transaction_scope,
             spending_category_id=spending_category_id,
         )
-    except ForeignReferenceError as e:
+    except (ForeignReferenceError, PersonalPropertyError) as e:
         raise HTTPException(status_code=422, detail=str(e))
     except ValueError as e:
         status = 413 if "too large" in str(e) else 422 if "format" in str(e) or "No transactions" in str(e) else 400

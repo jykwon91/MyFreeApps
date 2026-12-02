@@ -350,3 +350,41 @@ async def test_confirm_applicant_promotes_unverified_to_approved(db: AsyncSessio
     ).scalar_one()
     assert refreshed_txn.applicant_id == applicant.id
     assert refreshed_txn.status == "approved"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("category", ["uncategorized", "rental_revenue"])
+async def test_confirming_a_personal_payout_files_it_as_rental_rent(db: AsyncSession, category: str):
+    """A payout on a personal account, confirmed against a property, is rent: it
+    leaves personal scope and lands on Schedule E's rents line, whatever it was
+    called before. A personal row never carries a property."""
+    org_id, user_id = uuid.uuid4(), uuid.uuid4()
+    prop = _property(org_id, user_id)
+    txn = _txn(org_id, user_id)
+    txn.category = category
+    txn.tags = [category]
+    txn.transaction_scope = "personal"
+    txn.tax_relevant = False
+    review = _review(org_id, user_id, txn.id, proposed_property_id=prop.id)
+    db.add_all([prop, txn, review])
+    await db.flush()
+
+    with patch(
+        "app.services.transactions.attribution_service.unit_of_work",
+        _make_fake_uow(db),
+    ), patch(
+        "app.services.transactions.attribution_service.receipt_service.create_pending_receipt_in_session",
+        new_callable=AsyncMock,
+    ):
+        await confirm_review(review_id=review.id, organization_id=org_id, user_id=user_id)
+    await db.flush()
+
+    refreshed = (
+        await db.execute(select(Transaction).where(Transaction.id == txn.id))
+    ).scalar_one()
+    assert refreshed.property_id == prop.id
+    assert refreshed.transaction_scope == "rental"
+    assert refreshed.category == "rental_revenue"
+    assert refreshed.tags == ["rental_revenue"]
+    assert refreshed.tax_relevant is True
+    assert refreshed.schedule_e_line == "line_3_rents_received"
