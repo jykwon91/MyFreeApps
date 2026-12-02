@@ -166,8 +166,6 @@ export default function LineupPackages() {
                 key={pkg.id}
                 pkg={pkg}
                 game={games.find((g) => g.id === pkg.game_id)}
-                gameSlug={selectedGame?.slug ?? ""}
-                mapSlug={selectedMap?.slug ?? ""}
               />
             ))}
           </div>

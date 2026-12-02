@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { skipToken } from "@reduxjs/toolkit/query";
 import { Package, Pin, Pencil, Trash2 } from "lucide-react";
 import { showError, showSuccess } from "@platform/ui";
 import {
@@ -6,6 +7,7 @@ import {
   useDeleteLineupPackageMutation,
   usePinAllLineupPackageMutation,
 } from "@mygamingassistant/api-client/store/lineupPackagesApi";
+import { useGetMapsQuery } from "@mygamingassistant/api-client/store/gamesApi";
 import { usePins } from "@/hooks/usePins";
 import { packageSideLabel } from "@mygamingassistant/api-client/utils/lineupLabels";
 import type { Game, LineupPackage } from "@mygamingassistant/api-client/types/game";
@@ -13,18 +15,19 @@ import type { Game, LineupPackage } from "@mygamingassistant/api-client/types/ga
 export interface PackageRowProps {
   pkg: LineupPackage;
   game?: Game;
-  gameSlug: string;
-  mapSlug: string;
 }
 
-export default function PackageRow({ pkg, game, gameSlug, mapSlug }: PackageRowProps) {
+export default function PackageRow({ pkg, game }: PackageRowProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [editName, setEditName] = useState(pkg.name);
   const [patchPackage, { isLoading: isPatching }] = usePatchLineupPackageMutation();
   const [deletePackage, { isLoading: isDeleting }] = useDeleteLineupPackageMutation();
   const [pinAll, { isLoading: isPinning }] = usePinAllLineupPackageMutation();
 
-  const pins = usePins(gameSlug, mapSlug, pkg.side);
+  // Pins are kept per game, map and side, so they go where the package's own map page reads them.
+  const { data: maps } = useGetMapsQuery(game?.slug ?? skipToken);
+  const map = maps?.find((each) => each.id === pkg.map_id);
+  const pins = usePins(game?.slug ?? "", map?.slug ?? "", pkg.side);
 
   async function handlePinAll() {
     try {
@@ -115,7 +118,7 @@ export default function PackageRow({ pkg, game, gameSlug, mapSlug }: PackageRowP
       <div className="flex items-center gap-2 shrink-0">
         <button
           onClick={handlePinAll}
-          disabled={isPinning || pkg.lineup_ids.length === 0}
+          disabled={isPinning || !map || pkg.lineup_ids.length === 0}
           title="Pin all lineups in this package"
           className="inline-flex items-center gap-1.5 rounded-md border px-3 h-8 text-xs font-medium disabled:opacity-50 hover:bg-muted/40"
         >
