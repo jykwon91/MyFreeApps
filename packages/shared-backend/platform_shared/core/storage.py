@@ -15,7 +15,9 @@ Per-request paths therefore never see ``None`` — silent degradation
 postmortem for the bug trail this pattern caused.
 
 ``download_range`` reads part of an object, for serving media through an API
-in answer to an HTTP ``Range`` request. Async code calls the client through ``platform_shared.core.async_storage``,
+in answer to an HTTP ``Range`` request.
+
+Async code calls the client through ``platform_shared.core.async_storage``,
 which keeps these blocking calls off the event loop.
 
 Apps thin-wrap this module with their own ``app/core/storage.py``:
@@ -226,7 +228,15 @@ class StorageClient:
         raises ``S3Error`` (``NoSuchKey``), as ``download_file`` does. Used to
         serve media through an API in answer to an HTTP ``Range`` request (see
         ``platform_shared.core.byte_range``).
+
+        Raises ``ValueError`` for a negative ``offset`` or a ``length`` below 1:
+        minio sends no ``Range`` header for a zero length and would return the
+        whole object, and a negative offset makes an invalid header.
         """
+        if offset < 0:
+            raise ValueError(f"offset must be 0 or more, got {offset}")
+        if length <= 0:
+            raise ValueError(f"length must be 1 or more, got {length}")
         response = self._client.get_object(self._bucket, key, offset=offset, length=length)
         try:
             return response.read()

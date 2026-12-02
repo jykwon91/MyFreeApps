@@ -58,3 +58,13 @@ def test_a_missing_object_raises_no_such_key() -> None:
         client.download_range("k", 0, 3)
 
     assert exc_info.value.code == "NoSuchKey"
+
+
+@pytest.mark.parametrize(("offset", "length"), [(-1, 3), (0, 0), (0, -5)], ids=["negative-offset", "zero-length", "negative-length"])
+def test_an_invalid_offset_or_length_raises_before_any_request(offset: int, length: int) -> None:
+    client, minio = _client(MagicMock())
+
+    with pytest.raises(ValueError):
+        client.download_range("k", offset, length)
+
+    minio.get_object.assert_not_called()

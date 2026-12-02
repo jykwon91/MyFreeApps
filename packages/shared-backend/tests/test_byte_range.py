@@ -8,11 +8,13 @@ from platform_shared.core.byte_range import (
     parse_byte_range,
     unsatisfied_content_range,
 )
-from platform_shared.core.byte_range_constants import BYTE_RANGE_MAX_OPEN_CHUNK_BYTES
+from platform_shared.core.byte_range_constants import BYTE_RANGE_MAX_CHUNK_BYTES
 from platform_shared.core.byte_range_error import ByteRangeError
 
 _SIZE = 1000
-_BIG = 10 * BYTE_RANGE_MAX_OPEN_CHUNK_BYTES
+_CAP = BYTE_RANGE_MAX_CHUNK_BYTES
+_BIG = 10 * _CAP
+_HUGE_NUMBER = "9" * 5000
 
 
 @pytest.mark.parametrize(
@@ -27,20 +29,53 @@ _BIG = 10 * BYTE_RANGE_MAX_OPEN_CHUNK_BYTES
         ("bytes=-100", _SIZE, 900, 999),
         ("bytes=-1", _SIZE, 999, 999),
         ("bytes=-5000", _SIZE, 0, 999),
+        ("bytes=-99999999", _BIG, _BIG - _CAP, _BIG - 1),
         ("bytes=500-", _SIZE, 500, 999),
-        ("bytes=0-", _BIG, 0, BYTE_RANGE_MAX_OPEN_CHUNK_BYTES - 1),
-        ("bytes=100-", _BIG, 100, 100 + BYTE_RANGE_MAX_OPEN_CHUNK_BYTES - 1),
+        ("bytes=0-", _BIG, 0, _CAP - 1),
+        ("bytes=100-", _BIG, 100, 100 + _CAP - 1),
         ("bytes=0-5000", _SIZE, 0, 999),
-        ("bytes=0-99999999", _BIG, 0, _BIG - 1),
+        ("bytes=0-99999999", _BIG, 0, _CAP - 1),
+        ("bytes=0-99999999", _CAP, 0, _CAP - 1),
+        (f"bytes=0-{_CAP - 1}", _BIG, 0, _CAP - 1),
     ],
     ids=[
         "closed", "closed-middle", "first-byte", "last-byte", "unit-case", "padded",
-        "suffix", "suffix-one", "suffix-longer-than-object", "open-to-end",
-        "open-capped", "open-capped-from-offset", "end-beyond-size", "closed-not-capped",
+        "suffix", "suffix-one", "suffix-longer-than-object", "suffix-capped",
+        "open-to-end", "open-capped", "open-capped-from-offset", "end-beyond-size",
+        "closed-capped", "closed-object-is-one-chunk", "closed-exactly-one-chunk",
     ],
 )
 def test_valid_ranges(header: str, size: int, start: int, end: int) -> None:
     assert parse_byte_range(header, size) == ByteRange(start=start, end=end, size=size)
+
+
+@pytest.mark.parametrize(
+    "header",
+    [
+        "bytes=50-10",
+        "bytes=-",
+        "bytes=",
+        "",
+        "garbage",
+        "items=0-5",
+        "bytes=a-b",
+        "bytes=-5-10",
+        "bytes=0-5,10-15",
+        "bytes=0-5, 10-15",
+        "bytes=0-5,-3",
+        f"bytes={_HUGE_NUMBER}-",
+        f"bytes=1-{_HUGE_NUMBER}",
+        f"bytes=-{_HUGE_NUMBER}",
+        f"bytes={_HUGE_NUMBER}-{_HUGE_NUMBER}",
+    ],
+    ids=[
+        "reversed", "dash-only", "no-spec", "empty", "garbage", "unknown-unit",
+        "non-numeric", "double-dash", "multi-range", "multi-range-spaced",
+        "multi-range-suffix", "huge-start", "huge-end", "huge-suffix", "huge-both",
+    ],
+)
+def test_headers_to_ignore_return_none(header: str) -> None:
+    assert parse_byte_range(header, _SIZE) is None
 
 
 @pytest.mark.parametrize(
@@ -49,41 +84,29 @@ def test_valid_ranges(header: str, size: int, start: int, end: int) -> None:
         ("bytes=1000-", _SIZE),
         ("bytes=1000-1500", _SIZE),
         ("bytes=5000-", _SIZE),
-        ("bytes=50-10", _SIZE),
         ("bytes=-0", _SIZE),
-        ("bytes=-", _SIZE),
-        ("bytes=", _SIZE),
-        ("", _SIZE),
-        ("garbage", _SIZE),
-        ("items=0-5", _SIZE),
-        ("bytes=a-b", _SIZE),
-        ("bytes=-5-10", _SIZE),
-        ("bytes=0-5,10-15", _SIZE),
-        ("bytes=0-5, 10-15", _SIZE),
-        ("bytes=0-5,-3", _SIZE),
         ("bytes=0-0", 0),
         ("bytes=0-", 0),
         ("bytes=-5", 0),
     ],
     ids=[
-        "start-at-size", "start-at-size-closed", "start-beyond-size", "reversed",
-        "zero-suffix", "dash-only", "no-spec", "empty", "garbage", "wrong-unit",
-        "non-numeric", "double-dash", "multi-range", "multi-range-spaced",
-        "multi-range-suffix", "empty-object-closed", "empty-object-open",
-        "empty-object-suffix",
+        "start-at-size", "start-at-size-closed", "start-beyond-size", "zero-suffix",
+        "empty-object-closed", "empty-object-open", "empty-object-suffix",
     ],
 )
-def test_unsatisfiable_or_malformed_ranges_raise(header: str, size: int) -> None:
+def test_unsatisfiable_ranges_raise(header: str, size: int) -> None:
     with pytest.raises(ByteRangeError):
         parse_byte_range(header, size)
 
 
 def test_length_is_inclusive() -> None:
-    assert parse_byte_range("bytes=0-0", _SIZE).length == 1
-    assert parse_byte_range("bytes=10-19", _SIZE).length == 10
-    assert parse_byte_range("bytes=-100", _SIZE).length == 100
+    assert parse_byte_range("bytes=0-0", _SIZE).length == 1  # type: ignore[union-attr]
+    assert parse_byte_range("bytes=10-19", _SIZE).length == 10  # type: ignore[union-attr]
+    assert parse_byte_range("bytes=-100", _SIZE).length == 100  # type: ignore[union-attr]
 
 
 def test_content_range_strings() -> None:
-    assert parse_byte_range("bytes=10-19", _SIZE).content_range == "bytes 10-19/1000"
+    parsed = parse_byte_range("bytes=10-19", _SIZE)
+    assert parsed is not None
+    assert parsed.content_range == "bytes 10-19/1000"
     assert unsatisfied_content_range(_SIZE) == "bytes */1000"
