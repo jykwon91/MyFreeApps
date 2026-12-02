@@ -22,7 +22,7 @@ from typing import Final
 PACKAGE_CONFIG: Final = Path(__file__).resolve().parent.parent / "pyproject.toml"
 
 # The pattern the flake hit: an async fixture that holds a loop-bound resource, and a test that uses it.
-_SUITE: Final = textwrap.dedent(
+ANYIO_MARKED_SUITE: Final = textwrap.dedent(
     '''
     import asyncio
 
@@ -35,13 +35,11 @@ _SUITE: Final = textwrap.dedent(
         yield asyncio.get_running_loop()
 
 
-    {mark}
+    @pytest.mark.anyio
     async def test_the_fixture_ran_on_the_tests_loop(loop_of_fixture):
         assert asyncio.get_running_loop() is loop_of_fixture
     '''
 )
-UNMARKED_SUITE: Final = _SUITE.format(mark="")
-ANYIO_MARKED_SUITE: Final = _SUITE.format(mark="@pytest.mark.anyio")
 
 
 def _run_pytest(tmp_path: Path, suite: str, *config_args: str) -> subprocess.CompletedProcess[str]:
@@ -56,22 +54,24 @@ def _run_pytest(tmp_path: Path, suite: str, *config_args: str) -> subprocess.Com
 
 
 def test_a_fixture_and_its_test_share_a_loop_when_pytest_asyncio_registers_first(tmp_path: Path) -> None:
-    result = _run_pytest(tmp_path, UNMARKED_SUITE)
+    """The marked suite under the package's config. Registering the mark lets --strict-markers collect it."""
+    result = _run_pytest(tmp_path, ANYIO_MARKED_SUITE, "-o", "markers=anyio: probe")
 
     assert result.returncode == 0, result.stdout + result.stderr
     assert "1 passed" in result.stdout, result.stdout + result.stderr
 
 
 def test_the_same_suite_splits_its_loops_when_the_anyio_plugin_is_on(tmp_path: Path) -> None:
-    """The control: with the package's addopts removed, the marked suite fails. If this passes, the run above proves nothing."""
+    """The control: the same suite with the package's addopts removed. If it stops failing, the run above proves nothing."""
     result = _run_pytest(tmp_path, ANYIO_MARKED_SUITE, "-o", "addopts=")
 
-    assert result.returncode != 0, result.stdout + result.stderr
+    assert result.returncode == 1, result.stdout + result.stderr
     assert "1 failed" in result.stdout, result.stdout + result.stderr
+    assert "test_the_fixture_ran_on_the_tests_loop" in result.stdout, result.stdout + result.stderr
 
 
 def test_an_anyio_mark_is_a_collection_error(tmp_path: Path) -> None:
     result = _run_pytest(tmp_path, ANYIO_MARKED_SUITE)
 
-    assert result.returncode != 0, result.stdout + result.stderr
+    assert result.returncode == 2, result.stdout + result.stderr
     assert "'anyio' not found in `markers` configuration option" in result.stdout + result.stderr
