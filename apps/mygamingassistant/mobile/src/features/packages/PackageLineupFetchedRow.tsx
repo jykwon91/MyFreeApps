@@ -38,7 +38,7 @@ export default function PackageLineupFetchedRow({ lineupId, game }: PackageLineu
     );
   }
   return (
-    <View accessibilityLabel={PACKAGES_MESSAGES.lineupLoading} accessible>
+    <View accessibilityLabel={PACKAGES_MESSAGES.lineupLoading} accessibilityState={{ busy: true }} accessible>
       <PackageLineupSkeletonRow />
     </View>
   );

@@ -226,10 +226,11 @@ describe("a package", () => {
 
   it("offers a retry when the games can't load", async () => {
     let attempts = 0;
-    serve({ ...API, "GET /games": () => (++attempts === 1 ? { status: 500, data: null } : { status: 200, data: GAMES }) });
+    const sent = serve({ ...API, "GET /games": () => (++attempts === 1 ? { status: 500, data: null } : { status: 200, data: GAMES }) });
     await renderApp(`/packages/${PACKAGE_IDS[0]}`);
     await fireEvent.press(await screen.findByRole("button", { name: "Try again" }));
     expect(await screen.findByRole("button", { name: /^Mid from Spawn/ })).toBeTruthy();
+    expect(sent.some((request) => request.route.startsWith("GET /lineups/"))).toBe(false);
   });
 
   it("offers a retry when the game's maps can't load", async () => {
@@ -253,7 +254,7 @@ describe("a package", () => {
     await renderApp(`/packages/${PACKAGE_IDS[0]}`);
     await screen.findByText("Couldn't load this lineup.");
     await act(async () => {
-      await screen.getByTestId("package-detail").props.refreshControl.props.onRefresh();
+      screen.getByTestId("package-detail").props.refreshControl.props.onRefresh();
     });
     expect(await screen.findByRole("button", { name: /^Mid from Spawn/ })).toBeTruthy();
   });

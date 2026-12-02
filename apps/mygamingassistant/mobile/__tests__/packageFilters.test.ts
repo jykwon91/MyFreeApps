@@ -1,4 +1,3 @@
-import type { GameMap } from "@mygamingassistant/api-client/types/game";
 import type { PackageFilters } from "../src/types/PackageFilters";
 import { knownPackageFilters, NO_PACKAGE_FILTERS, parsePackageParams, toggleSide, toPackageParams } from "../src/utils/packageFilters";
 import { CS2, GAMES, MAPS, MIRAGE, VALORANT, WOW } from "../test-support/gameFixtures";
@@ -23,14 +22,14 @@ describe("parsePackageParams", () => {
   it("takes the first of a repeated param", () => {
     expect(parsePackageParams({ game: [CS2.id, VALORANT.id], map: [MIRAGE.id], side: ["any", "side_a"] })).toEqual({ gameId: CS2.id, mapId: MIRAGE.id, side: "any" });
   });
+});
 
+describe("knownPackageFilters", () => {
   it("keeps the filters before the games and maps have loaded, since it can't know yet", () => {
     expect(knownPackageFilters(PICKED, undefined, undefined)).toEqual(PICKED);
     expect(knownPackageFilters(PICKED, GAMES, undefined)).toEqual(PICKED);
   });
-});
 
-describe("knownPackageFilters", () => {
   it("drops every filter when the game is unknown once the games have loaded", () => {
     expect(knownPackageFilters({ ...PICKED, gameId: UNKNOWN_ID }, GAMES, undefined)).toEqual(NO_PACKAGE_FILTERS);
   });
@@ -41,8 +40,7 @@ describe("knownPackageFilters", () => {
   });
 
   it("drops only the map when it isn't one of the game's maps once they have loaded", () => {
-    const maps: GameMap[] = MAPS;
-    expect(knownPackageFilters({ ...PICKED, mapId: UNKNOWN_ID }, GAMES, maps)).toEqual({ gameId: CS2.id, mapId: "", side: "side_a" });
+    expect(knownPackageFilters({ ...PICKED, mapId: UNKNOWN_ID }, GAMES, MAPS)).toEqual({ gameId: CS2.id, mapId: "", side: "side_a" });
   });
 
   it("keeps a game and map that exist", () => {

@@ -7,9 +7,9 @@ import { skipToken } from "@reduxjs/toolkit/query";
 import { Stack, useLocalSearchParams } from "expo-router";
 import { useMemo } from "react";
 import { FlatList, Text } from "react-native";
-import { useRefetchLineups } from "../../hooks/useRefetchLineups";
 import { MAP_BOARD_MESSAGES } from "../../constants/gameBoard";
 import { PACKAGES_MESSAGES } from "../../constants/packages";
+import { useRefetchLineups } from "../../hooks/useRefetchLineups";
 import { isNotFound } from "../../utils/apiErrors";
 import { packageDetails } from "../../utils/packageDetails";
 import PackageDetailSkeleton from "./PackageDetailSkeleton";
@@ -35,8 +35,8 @@ export default function PackageDetail({ id }: { id: string }) {
 
   const refetchLineups = useRefetchLineups();
   const errors = [packageQuery.error, gamesQuery.error, mapsQuery.error, lineupsQuery.error];
-  // Lineups the map's list lacks load one by one; refreshing asks for those again too, but only once the list has answered (or had no map to ask about).
-  const strays = lineupsQuery.isUninitialized || lineupsQuery.data ? (pkg?.lineup_ids ?? []).filter((lineupId) => !lineupsById.has(lineupId)) : [];
+  // Lineups the map's list lacks load one by one; refreshing asks again for those a row is showing.
+  const strays = (pkg?.lineup_ids ?? []).filter((lineupId) => !lineupsById.has(lineupId));
   const { refresh, refreshControl, isRefreshing } = useRefresh(
     () =>
       Promise.all([
