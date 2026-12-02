@@ -12,4 +12,10 @@ export const DOCUMENT_FILE_TYPES: Readonly<Record<string, DocumentFileType>> = {
   "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": { extension: ".xlsx", UTI: "org.openxmlformats.spreadsheetml.sheet" },
   "text/csv": { extension: ".csv", UTI: "public.comma-separated-values-text" },
   "text/plain": { extension: ".txt", UTI: "public.plain-text" },
+  "image/jpeg": { extension: ".jpg", UTI: "public.jpeg" },
+  "image/png": { extension: ".png", UTI: "public.png" },
+  "image/gif": { extension: ".gif", UTI: "com.compuserve.gif" },
+  "image/webp": { extension: ".webp", UTI: "org.webmproject.webp" },
+  "image/heic": { extension: ".heic", UTI: "public.heic" },
+  "image/heif": { extension: ".heif", UTI: "public.heif" },
 };

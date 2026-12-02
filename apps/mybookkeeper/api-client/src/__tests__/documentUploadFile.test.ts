@@ -47,6 +47,19 @@ describe("the document upload allowlist", () => {
     expect(fileExtension("Q1.Statement.XLSX")).toBe(".xlsx");
     expect(fileExtension("README")).toBe("");
   });
+
+  it.each([
+    ["no dot", "scan", ""],
+    ["a trailing dot", "report.", ""],
+    ["a dotted folder in a path", "dir.d/file", ""],
+    ["a dotted folder with a file extension", "dir.d/file.pdf", ".pdf"],
+    ["upper case", "PHOTO.JPG", ".jpg"],
+    ["an over-long extension", "file.abcdefghi", ""],
+    ["an extension of exactly 8 characters", "file.abcdefgh", ".abcdefgh"],
+    ["an empty string", "", ""],
+  ])("handles %s", (_label, name, expected) => {
+    expect(fileExtension(name)).toBe(expected);
+  });
 });
 
 describe("the document upload size limit", () => {

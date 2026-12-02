@@ -1,3 +1,4 @@
+import { fileExtension } from "@mybookkeeper/api-client/utils/documentUploadFile";
 import { clearDownloadCopies, shareDownloadedFile, type ShareDownloadOptions } from "@platform/mobile";
 import { Directory, File, Paths } from "expo-file-system";
 import { DOCUMENT_FILES_DIRECTORY } from "../../constants/documentFiles";
@@ -22,15 +23,16 @@ export async function openDocumentFile(
   documentId: string,
   mimeType: string,
   headers: Record<string, string>,
+  fileName?: string | null,
 ): Promise<void> {
   const type = DOCUMENT_FILE_TYPES[mimeType.split(";")[0].trim().toLowerCase()];
-  await openCopy(url, `${documentId}${type?.extension ?? ""}`, { headers, share: { mimeType, UTI: type?.UTI } });
+  const extension = type?.extension ?? fileExtension(fileName ?? "");
+  await openCopy(url, `${documentId}${extension}`, { headers, share: { mimeType: mimeType || undefined, UTI: type?.UTI } });
 }
 
 /** The same for a file on a signed link, which needs no sign-in. The extension tells the viewer what it is. */
 export async function openAttachmentFile(url: string, file: { id: string; filename: string; content_type: string }): Promise<void> {
-  const extension = /\.[a-z0-9]{1,8}$/i.exec(file.filename)?.[0] ?? "";
-  await openCopy(url, `${file.id}${extension}`, { share: { mimeType: file.content_type } });
+  await openCopy(url, `${file.id}${fileExtension(file.filename)}`, { share: { mimeType: file.content_type } });
 }
 
 /** A report the server builds on request, a PDF or a CSV by its name. It's removed once shared. */

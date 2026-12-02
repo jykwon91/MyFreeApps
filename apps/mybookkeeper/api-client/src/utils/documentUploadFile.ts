@@ -3,10 +3,11 @@ import type { DocumentUploadProblem } from "../types/document/DocumentUploadProb
 
 const SUPPORTED: ReadonlySet<string> = new Set(DOCUMENT_UPLOAD_EXTENSIONS);
 
-/** The extension, lower case and with its dot; empty when there isn't one. */
+const EXTENSION_PATTERN = /\.[a-z0-9]{1,8}$/i;
+
+/** The extension, lower case and with its dot; empty when there isn't a plain one (no dot, a trailing dot, a dotted folder, over 8 characters). */
 export function fileExtension(name: string): string {
-  const dot = name.lastIndexOf(".");
-  return dot === -1 ? "" : name.slice(dot).toLowerCase();
+  return EXTENSION_PATTERN.exec(name)?.[0].toLowerCase() ?? "";
 }
 
 export function isSupportedDocumentUpload(name: string): boolean {

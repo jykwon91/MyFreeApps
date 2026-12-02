@@ -112,7 +112,49 @@ describe("DocumentDetailScreen", () => {
     await act(async () => {
       screen.getByLabelText(/^Photo of/).props.onError();
     });
-    expect(await screen.findByText("Open on the website")).toBeTruthy();
+    expect(screen.queryByText("Open on the website")).toBeNull();
+    await fireEvent.press(await screen.findByRole("button", { name: "Open photo" }));
+    await waitFor(() => expect(mockShare).toHaveBeenCalled());
+    expect(mockShare.mock.calls[0][0]).toBe("file:///cache/d1.jpg");
+    expect(mockShare.mock.calls[0][1]).toEqual({ mimeType: "image/jpeg", UTI: "public.jpeg" });
+    await waitFor(() => expect(mockDelete).toHaveBeenCalledWith("file:///cache/d1.jpg"));
+  });
+
+  it("tries the download for a document with no name or type, and says if the file is gone", async () => {
+    mockDownload.mockRejectedValue(new Error("response has status: 404"));
+    startFakeServer([aDocument({ file_mime_type: null, file_name: null })]);
+    await renderDetail();
+    await fireEvent.press(screen.getByRole("button", { name: "Open file" }));
+    expect(await screen.findByText("I couldn't find that file. It may have been removed.")).toBeTruthy();
+    expect(screen.queryByText(/try again/i)).toBeNull();
+    expect(mockShare).not.toHaveBeenCalled();
+  });
+
+  it("says a PDF is gone, without suggesting another try, when the server has no file", async () => {
+    mockDownload.mockRejectedValue(new Error("response has status: 404"));
+    startFakeServer([aDocument()]);
+    await renderDetail();
+    await fireEvent.press(screen.getByRole("button", { name: "Open PDF" }));
+    expect(await screen.findByText("I couldn't find that file. It may have been removed.")).toBeTruthy();
+    expect(screen.queryByText(/try again/i)).toBeNull();
+  });
+
+  it("names the copy from the file name when the type is unknown, and sends no type", async () => {
+    startFakeServer([aDocument({ file_mime_type: null, file_name: "scan.jpg" })]);
+    await renderDetail();
+    await fireEvent.press(screen.getByRole("button", { name: "Open file" }));
+    await waitFor(() => expect(mockShare).toHaveBeenCalled());
+    expect(mockShare.mock.calls[0][0]).toBe("file:///cache/d1.jpg");
+    expect(mockShare.mock.calls[0][1]).toEqual({ mimeType: undefined, UTI: undefined });
+  });
+
+  it("opens a file with no recorded type, and says so when that fails", async () => {
+    mockDownload.mockRejectedValue(new Error("offline"));
+    startFakeServer([aDocument({ file_mime_type: null, file_name: "scan" })]);
+    await renderDetail();
+    await fireEvent.press(screen.getByRole("button", { name: "Open file" }));
+    expect(await screen.findByText(/couldn't/i)).toBeTruthy();
+    expect(mockShare).not.toHaveBeenCalled();
   });
 
   it("removes every leftover copy when asked", async () => {
@@ -129,6 +171,14 @@ describe("DocumentDetailScreen", () => {
     expect(url).not.toContain("the-token");
     expect(options.headers).toEqual({ Authorization: "Bearer the-token", "X-Organization-Id": "w1" });
     expect(mockShare.mock.calls[0][0]).toBe("file:///cache/d1.pdf");
+  });
+
+  it("shows the button working while the file downloads", async () => {
+    mockDownload.mockReturnValue(new Promise(() => {}));
+    startFakeServer([aDocument()]);
+    await renderDetail();
+    await fireEvent.press(screen.getByRole("button", { name: "Open PDF" }));
+    expect(await screen.findByText("Opening…")).toBeTruthy();
   });
 
   it("says so when a PDF won't open, and still removes the copy", async () => {
