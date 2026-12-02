@@ -25,7 +25,7 @@ export default function DocumentFileView({ document, refreshDocument, onError }:
   async function openFile(): Promise<void> {
     try {
       await refreshDocument();
-      await openDocumentFile(url, document.id, mimeType, headers());
+      await openDocumentFile(url, document.id, mimeType, headers(), document.file_name);
     } catch (error) {
       if (isCancelledRequest(error)) return;
       onError(downloadFailureMessage(error, "I couldn't open that file. Want to try again?"));
@@ -66,9 +66,6 @@ export default function DocumentFileView({ document, refreshDocument, onError }:
         The original email isn't saved, but what I pulled from it is in your transactions.
       </Text>
     );
-  }
-  if (!mimeType && !document.file_name) {
-    return <Text style={{ fontSize: fontSize.md, color: colors.foreground }}>No file was saved for this document.</Text>;
   }
   // Anything the screen can't draw itself (a PDF, Word or Excel file, a photo the phone couldn't render)
   // goes to the phone's own viewer through the share sheet.
