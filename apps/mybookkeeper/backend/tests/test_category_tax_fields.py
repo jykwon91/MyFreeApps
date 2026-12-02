@@ -136,7 +136,7 @@ class TestRefileTaxFields:
         row = Transaction(
             category="cleaning_expense", transaction_scope="rental", tax_relevant=False, schedule_e_line=None,
         )
-        refile_tax_fields(row, old_category="uncategorized")
+        refile_tax_fields(row, old_category="uncategorized", prior_vote=None)
         assert (row.tax_relevant, row.schedule_e_line) == (True, LINE_7)
 
     def test_values_named_as_chosen_are_left_alone(self) -> None:
@@ -144,7 +144,7 @@ class TestRefileTaxFields:
             category="cleaning_expense", transaction_scope="rental", tax_relevant=False, schedule_e_line="line_19_other",
         )
         refile_tax_fields(
-            row, old_category="uncategorized",
+            row, old_category="uncategorized", prior_vote=None,
             chosen=[TAX_RELEVANT_FIELD, SCHEDULE_E_LINE_FIELD],
         )
         assert (row.tax_relevant, row.schedule_e_line) == (False, "line_19_other")
@@ -153,28 +153,28 @@ class TestRefileTaxFields:
         row = Transaction(
             category="maintenance", transaction_scope="rental", tax_relevant=True, schedule_e_line="line_14_repairs",
         )
-        refile_tax_fields(row, old_category="cleaning_expense")
+        refile_tax_fields(row, old_category="cleaning_expense", prior_vote=None)
         assert row.schedule_e_line == "line_14_repairs"
 
     def test_a_row_that_was_personal_takes_the_categorys_own_line(self) -> None:
         row = Transaction(
             category="cleaning_expense", transaction_scope="rental", tax_relevant=False, schedule_e_line=None,
         )
-        refile_tax_fields(row, old_category="cleaning_expense", rescoped=True)
+        refile_tax_fields(row, old_category="cleaning_expense", prior_vote=None, rescoped=True)
         assert (row.tax_relevant, row.schedule_e_line) == (True, LINE_7)
 
     def test_a_personal_row_stays_off(self) -> None:
         row = Transaction(
             category="cleaning_expense", transaction_scope="personal", tax_relevant=False, schedule_e_line=None,
         )
-        refile_tax_fields(row, old_category="uncategorized")
+        refile_tax_fields(row, old_category="uncategorized", prior_vote=None)
         assert row.tax_relevant is False
 
     def test_a_business_row_gets_no_schedule_e_line(self) -> None:
         row = Transaction(
             category="cleaning_expense", transaction_scope="business", tax_relevant=False, schedule_e_line=None,
         )
-        refile_tax_fields(row, old_category="uncategorized")
+        refile_tax_fields(row, old_category="uncategorized", prior_vote=None)
         assert (row.tax_relevant, row.schedule_e_line) == (True, None)
 
 
@@ -350,6 +350,27 @@ class TestRetroactiveCorrection:
             assert (row.category, row.tax_relevant, row.schedule_e_line) == ("cleaning_expense", True, LINE_7)
         await db.refresh(personal)
         assert (personal.category, personal.tax_relevant, personal.schedule_e_line) == ("uncategorized", False, None)
+
+    @pytest.mark.asyncio
+    async def test_a_row_already_on_the_new_category_keeps_a_chosen_exclusion(
+        self, db: AsyncSession, test_user: User, test_org: Organization,
+    ) -> None:
+        corrected = _row(test_org, test_user, category="other_expense", tax_relevant=True)
+        excluded = _row(test_org, test_user, category="other_expense", tax_relevant=False)
+        bank_row = _row(test_org, test_user)
+        await _seed(db, corrected, excluded, bank_row)
+
+        with patch.object(rule_learning_service, "record_event", AsyncMock()):
+            count = await rule_learning_service.learn_from_correction(
+                db, organization_id=test_org.id, user_id=test_user.id,
+                transaction=corrected, old_category="cleaning_expense",
+            )
+
+        assert count == 2
+        await db.refresh(excluded)
+        await db.refresh(bank_row)
+        assert (excluded.category, excluded.tax_relevant) == ("other_expense", False)
+        assert (bank_row.category, bank_row.tax_relevant) == ("other_expense", True)
 
 
 class TestMerge:

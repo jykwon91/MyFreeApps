@@ -98,9 +98,8 @@ async def merge_transactions(
     chosen by hand. tax_relevant is settled from the copies' votes
     (``settle_tax_relevant``): a category taken from the other copy brings that
     copy's vote and its schedule_e_line (a line chosen by hand on the survivor
-    stays); with a kept category the survivor's own vote decides and the
-    copy's counts only where it has none; and a True counts only as far as the
-    survivor's final category and scope allow. The property field moves
+    stays); a kept category keeps the survivor's own vote; and a True counts
+    only as far as the survivor's final category and scope allow. The property field moves
     the picked row's whole placement, a property or its split shares (see
     ``merge_placement``). The non-surviving transaction is folded into the
     survivor by ``absorb_duplicates``.
@@ -189,18 +188,16 @@ async def merge_transactions(
         picked_row = txn_a if placement_source == "a" else txn_b
         await take_placement(db, survivor, picked_row)
         carry_filing(survivor, loser, picked_by_hand=picked_by_hand)
-        # Absorbing settled tax_relevant for the survivor's fields as they were;
-        # the fields picked since can change its category and scope, so it is
-        # settled again for the final row, from the votes taken before either.
-        # A category from the other copy comes with that copy's choice and
-        # line; a kept one with the survivor's own choice first, then the copy's.
-        category_taken = survivor.category != old_category
-        if category_taken:
+        # Absorbing settled tax_relevant for the survivor's category as it was;
+        # the category picked since may be the other copy's, so it is settled
+        # again for the final row, from the votes taken before either. A taken
+        # category comes with that copy's choice and line; a kept one keeps
+        # the survivor's own choice.
+        if survivor.category != old_category:
             settle_tax_relevant(survivor, loser_vote)
-        else:
-            settle_tax_relevant(survivor, survivor_vote, [loser_vote])
-        if category_taken:
             carry_schedule_e_line(survivor, loser, old_category=old_category)
+        else:
+            settle_tax_relevant(survivor, survivor_vote)
         # The shares just taken follow the survivor's amount, scope and type.
         enforce_row_invariants(survivor)
 

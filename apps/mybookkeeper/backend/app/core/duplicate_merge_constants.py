@@ -12,7 +12,7 @@ choosing silently would drop a tenant's payment from their rent ledger, or a
 vendor's from their history, so the merge is refused instead.
 
 ``tax_relevant`` is no group: it depends on the survivor's own category and
-scope, so ``absorb_duplicates`` settles it from the rows' votes.
+scope, so ``absorb_duplicates`` settles it from the survivor's own vote.
 """
 
 CARRY_OVER_FIELD_GROUPS: tuple[tuple[str, ...], ...] = (

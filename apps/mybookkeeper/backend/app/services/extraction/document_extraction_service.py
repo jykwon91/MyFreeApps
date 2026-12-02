@@ -48,7 +48,7 @@ from app.services.transactions.reconciliation_service import reconcile_year_end
 from app.services.tax.tax_extraction_service import is_tax_source_document, process_tax_document
 from app.services.tax.tax_recompute_service import recompute as recompute_tax_return
 from app.services.classification.rule_engine import classify
-from app.services.transactions.category_tax_fields import refile_tax_fields
+from app.services.transactions.category_tax_fields import refile_tax_fields, tax_vote
 
 logger = logging.getLogger(__name__)
 
@@ -386,6 +386,7 @@ async def process_document(document_id: uuid.UUID) -> UploadResult:
                 )
                 if override:
                     read_category = txn.category
+                    read_vote = tax_vote(txn)
                     txn.category = override[0]
                     txn.transaction_type = transaction_type_for_category(txn.category)
                     if override[1] and not txn.property_id:
@@ -393,7 +394,7 @@ async def process_document(document_id: uuid.UUID) -> UploadResult:
                     if override[2] and not txn.activity_id:
                         txn.activity_id = override[2]
                     if txn.category != read_category:
-                        refile_tax_fields(txn, old_category=read_category)
+                        refile_tax_fields(txn, old_category=read_category, prior_vote=read_vote)
 
                 # Dedup resolution: creates, replaces, or flags for review
                 surviving = await resolve_and_link(

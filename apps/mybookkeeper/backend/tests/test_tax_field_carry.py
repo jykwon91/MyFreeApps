@@ -3,8 +3,8 @@
 A merge survivor, a kept row or a dedup ``replace`` row settles ``tax_relevant``
 from the copies' votes, taken before anything changes. The vote of the row
 whose value applies decides: the survivor's own, the copy whose category a
-merge took, or a dedup's person-filed old row, else the document. The others
-count only where that row has no vote. A copy's ``False`` is a choice only
+merge took, or a dedup's person-filed old row, else the document. A dedup
+falls back to the other row's vote where that one has none. A ``False`` is a choice only
 where its own category and scope would have counted it; one they forced
 (personal, uncategorized, a loan repayment) is no vote. Whatever decides, a
 row never counts what its final category and scope leave out.
@@ -17,6 +17,7 @@ import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.category_tax_derivation import carried_schedule_e_line, settled_tax_relevant, tax_relevant_vote
+from app.core.plaid_constants import PLAID_EXTERNAL_SOURCE
 from app.core.tags import transaction_type_for_category
 from app.models.organization.organization import Organization
 from app.models.transactions.transaction import Transaction
@@ -24,6 +25,7 @@ from app.models.user.user import User
 from app.schemas.transactions.duplicate import DuplicateMergeFieldSource, DuplicateMergeOverrides
 from app.services.extraction.dedup_resolution_service import _copy_user_edits, resolve_and_link
 from app.services.extraction.dedup_service import DedupDecision
+from app.services.plaid import plaid_copy_reconciler
 from app.services.transactions import duplicate_service
 from app.services.transactions.bank_row_classifier import classify_bank_row
 from app.services.transactions.category_tax_fields import carry_schedule_e_line
@@ -265,6 +267,32 @@ class TestKeep:
         await _keep(db, test_org, test_user, bank, email)
 
         assert (bank.category, bank.tax_relevant) == ("uncategorized", False)
+
+
+class TestPlaidCopyFold:
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "on_file_tax_relevant,synced_tax_relevant",
+        [(False, True), (True, False)],
+    )
+    async def test_the_row_on_file_keeps_its_own_vote(
+        self, db: AsyncSession, test_user: User, test_org: Organization,
+        on_file_tax_relevant: bool, synced_tax_relevant: bool,
+    ) -> None:
+        on_file = _row(test_org, test_user, category="maintenance", tax_relevant=on_file_tax_relevant)
+        synced = _row(
+            test_org, test_user, category="maintenance", tax_relevant=synced_tax_relevant,
+            external_source=PLAID_EXTERNAL_SOURCE, external_id="plaid-copy-1",
+        )
+        await _seed(db, on_file, synced)
+
+        merged = await plaid_copy_reconciler.merge_stored_copies(db, organization_id=test_org.id)
+
+        assert merged == 1
+        assert synced.deleted_at is not None
+        assert (on_file.deleted_at, on_file.external_id, on_file.tax_relevant) == (
+            None, "plaid-copy-1", on_file_tax_relevant,
+        )
 
 
 class TestDedupReplace:

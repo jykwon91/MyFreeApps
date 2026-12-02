@@ -20,17 +20,15 @@ async def absorb_duplicates(db: AsyncSession, survivor: Transaction, removed: li
     Rent allocation is derived from each payment's ``applicant_id``, so carrying
     the tenant link is what keeps the payment on the tenant's ledger.
 
-    ``tax_relevant`` is settled from the rows' votes (``tax_vote``), taken
-    before anything changes: the survivor's own decides, so a False a person
-    chose on it outlasts a copy's True; the copies' count only where the
-    survivor has none. Either way only where the survivor's category and scope
-    allow. The survivor keeps its own scope, so a personal survivor takes no
-    tax flag from a rental copy.
+    ``tax_relevant`` is the survivor's own (``tax_vote``, taken before
+    anything changes), so a False a person chose on it outlasts a copy's
+    True, held to what its category and scope allow. The survivor keeps its
+    own category and scope here, so the copies' values can't change it: a
+    personal survivor takes no tax flag from a rental copy.
     """
     survivor_vote = tax_vote(survivor)
-    removed_votes = [tax_vote(txn) for txn in removed]
     carry_over_fields(survivor, removed)
-    settle_tax_relevant(survivor, survivor_vote, removed_votes)
+    settle_tax_relevant(survivor, survivor_vote)
     enforce_row_invariants(survivor)
     for txn in removed:
         await transaction_repo.transfer_document_links(db, txn.id, survivor.id)

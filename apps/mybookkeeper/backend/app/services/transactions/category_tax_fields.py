@@ -11,8 +11,9 @@ category or scope calls ``refile_tax_fields``.
 A row that ends up with other rows' fields (a merge, "keep this one", a dedup
 replace) settles ``tax_relevant`` from the rows' votes (``tax_vote``,
 ``settle_tax_relevant``), taken before anything changes: the vote of the row
-whose value applies decides, and the others count only where it has none. It
-takes a carried line with ``carry_schedule_e_line``.
+whose value applies decides (a survivor's own, or the copy whose category a
+merge took), and a dedup replace falls back to the other row's where that one
+has none. It takes a carried line with ``carry_schedule_e_line``.
 
 Transfers and personal rows are forced off afterwards by
 ``row_invariants.enforce_row_invariants``; the derivation agrees with that, so
@@ -36,17 +37,19 @@ def refile_tax_fields(
     txn: Transaction,
     *,
     old_category: str,
+    prior_vote: bool | None,
     rescoped: bool = False,
-    prior_vote: bool | None = None,
     chosen: Collection[str] = (),
 ) -> None:
     """Bring ``tax_relevant`` and ``schedule_e_line`` in line with the row's new category or scope.
 
     Call it after the row's category and scope are set. A new category
-    derives ``tax_relevant`` afresh. Where the category stayed and only the
-    scope moved, the row's own ``prior_vote`` (``tax_vote``, taken before the
-    change) still decides: a False someone chose survives a move between
-    rental and business, and one that personal forced is no choice at all.
+    derives ``tax_relevant`` afresh. Where the category stayed (only the
+    scope moved, or the row was already on the category it is filed under),
+    the row's own ``prior_vote`` (``tax_vote``, taken before the change) still
+    decides: a False someone chose survives, and one that personal forced is
+    no choice at all. Every caller passes it, so none can lose a choice by
+    leaving it out.
 
     The line moves with the category unless someone chose a different one
     (``schedule_e_line_after_category_change``). A row whose scope changed
