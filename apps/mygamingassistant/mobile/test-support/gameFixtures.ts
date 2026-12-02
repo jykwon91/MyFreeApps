@@ -1,4 +1,4 @@
-import type { Agent, Game, GameMap, Lineup, MapDetail } from "@mygamingassistant/api-client/types/game";
+import type { Agent, Game, GameMap, Lineup, LineupPackage, MapDetail } from "@mygamingassistant/api-client/types/game";
 import { agentRead, makeLineup, utilityTypeRead, zoneRead } from "@mygamingassistant/api-client/testSupport/lineupFixtures";
 
 export const CS2: Game = { id: "g-cs2", slug: "cs2", name: "Counter-Strike 2", kind: "lineups", side_a_label: "T", side_b_label: "CT" };
@@ -97,4 +97,11 @@ export const VALORANT_LINEUPS: Lineup[] = [
   valorantLineup("v-1", "A Site", "recon-bolt", SOVA),
   valorantLineup("v-2", "B Site", "shock-bolt", SOVA),
   valorantLineup("v-3", "A Site", "nanoswarm", KILLJOY),
+];
+
+export const PACKAGE_IDS = ["5b1f0a52-62f4-4f0c-9c0f-6a1d2f6d3b01", "5b1f0a52-62f4-4f0c-9c0f-6a1d2f6d3b02"] as const;
+
+export const PACKAGES: LineupPackage[] = [
+  { id: PACKAGE_IDS[0], name: "Full A exec", game_id: CS2.id, map_id: MIRAGE.id, side: "side_a", created_at: "2026-01-01T00:00:00Z", lineup_ids: [LINEUP_IDS[0], LINEUP_IDS[2]] },
+  { id: PACKAGE_IDS[1], name: "Pistol round", game_id: VALORANT.id, map_id: ASCENT.id, side: "any", created_at: "2026-01-02T00:00:00Z", lineup_ids: [] },
 ];

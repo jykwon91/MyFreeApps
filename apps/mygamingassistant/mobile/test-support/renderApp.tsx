@@ -8,6 +8,7 @@ import LineupDetail from "../app/(app)/lineups/[id]";
 import Games from "../app/(app)/(tabs)/index";
 import More from "../app/(app)/(tabs)/more";
 import Packages from "../app/(app)/(tabs)/packages";
+import PackageDetail from "../app/(app)/packages/[id]";
 import SupportRoute from "../app/(app)/support-myfreeapps";
 import NotFoundRoute from "../app/+not-found";
 
@@ -23,6 +24,7 @@ export const APP_ROUTES = {
   "(app)/[gameSlug]/index": Maps,
   "(app)/[gameSlug]/[mapSlug]": MapDetail,
   "(app)/lineups/[id]": LineupDetail,
+  "(app)/packages/[id]": PackageDetail,
   "(app)/support-myfreeapps": SupportRoute,
 };
 

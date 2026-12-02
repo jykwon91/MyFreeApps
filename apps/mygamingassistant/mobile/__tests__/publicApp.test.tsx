@@ -3,7 +3,7 @@ import { fireEvent, screen } from "@testing-library/react-native";
 import { Linking } from "react-native";
 import { WEB_BASE_URL } from "../src/constants/api";
 import { MORE_MENU } from "../src/constants/moreMenu";
-import { MORE_TAB, PACKAGES_COMING, PACKAGES_TAB, TABS } from "../src/constants/tabs";
+import { MORE_TAB, TABS } from "../src/constants/tabs";
 import { GAMES } from "../test-support/gameFixtures";
 import { renderApp } from "../test-support/renderApp";
 
@@ -16,7 +16,6 @@ jest.mock("expo-constants", () => {
 });
 
 const openURL = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
-const OPEN_ON_WEBSITE = "Open on the website";
 
 // How iOS reads out a tab bar item, such as "Games, tab, 1 of 3".
 function tabBar(title: string): RegExp {
@@ -38,14 +37,6 @@ describe("the public app", () => {
     await renderApp();
     expect(await screen.findByText("Counter-Strike 2")).toBeTruthy();
     expect(TABS.filter((tab) => !screen.queryByRole("button", { name: tabBar(tab.title) })).map((tab) => tab.title)).toEqual([]);
-  });
-
-  it("sends Packages to the website until it has a screen", async () => {
-    openURL.mockClear();
-    await renderApp(PACKAGES_TAB.webPath);
-    expect(await screen.findByRole("header", { name: PACKAGES_COMING.heading })).toBeTruthy();
-    await fireEvent.press(screen.getByRole("button", { name: OPEN_ON_WEBSITE }));
-    expect(openURL).toHaveBeenLastCalledWith(`${WEB_BASE_URL}${PACKAGES_TAB.webPath}`);
   });
 
   it("shows the app's version, and the theme choice above it, on More", async () => {
