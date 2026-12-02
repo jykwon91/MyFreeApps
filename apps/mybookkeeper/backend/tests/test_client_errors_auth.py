@@ -20,6 +20,7 @@ import pytest
 import pytest_asyncio
 from fastapi_users.jwt import generate_jwt
 from httpx import ASGITransport, AsyncClient
+from platform_shared.testing.scrub_proof_marker import scrub_proof_marker
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import create_async_engine
 
@@ -78,7 +79,7 @@ async def make_user(http: AsyncClient) -> AsyncIterator[_MakeUser]:
 
 async def _send(http: AsyncClient, token: str | None) -> str:
     """Sends a report with a unique message, and returns the message."""
-    marker = f"auth-chain-{uuid.uuid4()}"
+    marker = scrub_proof_marker("auth-chain")
     headers = {"Authorization": f"Bearer {token}"} if token else {}
     response = await http.post(
         _ERRORS_PATH, json={"platform": "ios", "kind": "handled", "message": marker}, headers=headers,

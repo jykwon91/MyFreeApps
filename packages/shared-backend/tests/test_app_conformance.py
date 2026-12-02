@@ -1904,6 +1904,21 @@ class TestClientErrorReportingIsShared:
         assert mbk.split(tests_from, 1)[1] == _read(*_ERROR_TESTS_REFERENCE, *parts).split(tests_from, 1)[1]
 
     @pytest.mark.parametrize("backend", _ERROR_BACKENDS, ids="/".join)
+    def test_a_report_looked_up_by_its_text_is_sent_with_a_scrub_proof_marker(self, backend: tuple[str, ...]) -> None:
+        """Scrubbing rewrites text shaped like an EIN, and about one hyphenated uuid4 in 470 has such a run
+        ("ae32-2060678d2f12"), so a test that sends one and selects the stored report by it fails at random."""
+        lookups = [
+            path
+            for path in _REPO_ROOT.joinpath(*backend, "tests").glob("test_*.py")
+            if "ClientErrorReport.message ==" in path.read_text(encoding="utf-8")
+        ]
+        assert lookups, "no test looks a report up by its text, so this guard checks nothing here"
+        for path in lookups:
+            text = path.read_text(encoding="utf-8")
+            assert "scrub_proof_marker(" in text, f"{path.name} must make its marker with scrub_proof_marker"
+            assert "{uuid.uuid4()}" not in text, f"{path.name} sends a hyphenated uuid4 in a report's text"
+
+    @pytest.mark.parametrize("backend", _ERROR_BACKENDS, ids="/".join)
     def test_the_model_is_registered(self, backend: tuple[str, ...]) -> None:
         assert "from app.models.system.client_error_report import ClientErrorReport" in _read(
             *backend, "app", "models", "__init__.py",

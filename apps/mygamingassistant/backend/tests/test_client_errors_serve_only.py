@@ -1,9 +1,9 @@
 """Production runs SERVE_ONLY=true and its phone app has no sign-in: reports still have to arrive."""
-import uuid
 from collections.abc import AsyncIterator
 
 import pytest_asyncio
 from httpx import AsyncClient
+from platform_shared.testing.scrub_proof_marker import scrub_proof_marker
 from sqlalchemy import delete, select
 
 from app.api import client_errors
@@ -20,7 +20,7 @@ async def _fresh_limits() -> AsyncIterator[None]:
 
 async def test_a_signed_out_report_is_stored_in_serve_only_mode(serve_only_client: AsyncClient) -> None:
     """The router holds the real unit_of_work, so the row is committed: read it back, then delete it."""
-    marker = f"serve-only-{uuid.uuid4()}"
+    marker = scrub_proof_marker("serve-only")
     response = await serve_only_client.post(
         "/errors", json={"platform": "android", "kind": "handled", "message": marker},
     )

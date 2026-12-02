@@ -11,12 +11,12 @@ report and every audit row written are deleted at the end.
 from __future__ import annotations
 
 import dataclasses
-import uuid
 
 from httpx import ASGITransport, AsyncClient
 from platform_shared.core.audit_config import AuditConfig
 from platform_shared.db.models.audit_log import AuditLog
 from platform_shared.testing.audit_erasure import audit_listener_attached
+from platform_shared.testing.scrub_proof_marker import scrub_proof_marker
 from sqlalchemy import delete, func, select
 
 from app.api import client_errors
@@ -41,7 +41,7 @@ async def _send_one_report_with_listener(config: AuditConfig) -> tuple[int, int]
 
     Returns how many reports it stored and how many ``audit_logs`` rows for the table appeared.
     """
-    marker = f"audit-skip-{uuid.uuid4()}"
+    marker = scrub_proof_marker("audit-skip")
     async with unit_of_work() as db:
         last_audit_id = (await db.execute(select(func.coalesce(func.max(AuditLog.id), 0)))).scalar_one()
     client_errors.limits.reset()
