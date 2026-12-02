@@ -2094,13 +2094,16 @@ class TestClientErrorReportingIsShared:
         assert "packages/shared-mobile/jest/errorReporting.js" in _read(*mobile, "jest.config.js")
 
 # What a phone app that sends people to its own website was built from. Opening any other site is fine.
-_OWN_WEBSITE_PIECES = re.compile(r"\b(?:ComingToApp\w*|COMING_TO_APP\w*|WebLink\w*|useOpenWebsite|webPath\s*\??\s*:)")
-# The website's URL handed to the phone's browser opener, however the screen got there.
-_OPENS_OWN_WEBSITE = re.compile(r"\b(?:openLink|openURL|openWebsite)\s*\([^)]*\b(?:WEB_BASE_URL|webBaseUrl)\b")
-# A public Turnstile site key: Cloudflare's, `0x` and then letters, digits, - or _.
-_TURNSTILE_SITE_KEY = re.compile(r"0x[A-Za-z0-9_-]+")
+_OWN_WEBSITE_PIECES = re.compile(r"\b(?:ComingToApp\w*|COMING_TO_APP\w*|WebLink\w*|useOpenWebsite|[wW]ebPath)\b")
+# The website's URL written straight into a call to one of the phone's browser openers. A grep: a URL
+# built into a variable first, or behind a nested call's ")", isn't seen.
+_OPENS_OWN_WEBSITE = re.compile(
+    r"\b(?:openLink|openURL|openWebsite|openBrowserAsync|openAuthSessionAsync)\s*\([^)]*\b(?:WEB_BASE_URL|webBaseUrl)\b"
+)
+# A public Turnstile site key: Cloudflare's, `0x` and then at least 16 letters, digits, - or _.
+_TURNSTILE_SITE_KEY = re.compile(r"0x[A-Za-z0-9_-]{16,}")
 # The default of the phone's site key, as written in mobile/src/constants/api.ts.
-_TURNSTILE_DEFAULT = re.compile(r'TURNSTILE_SITE_KEY\s*=\s*process\.env\.EXPO_PUBLIC_TURNSTILE_SITE_KEY\s*\?\?\s*"([^"]*)"')
+_TURNSTILE_DEFAULT = re.compile(r'\bTURNSTILE_SITE_KEY\s*=\s*process\.env\.EXPO_PUBLIC_TURNSTILE_SITE_KEY\s*\?\?\s*"([^"]*)"')
 
 
 def _phone_source_files() -> list[Path]:
@@ -2148,6 +2151,9 @@ class TestPhoneAppsNeverOpenTheirOwnWebsite:
             (_OWN_WEBSITE_PIECES, "const open = useOpenWebsite();"),
             (_OWN_WEBSITE_PIECES, "{ name: 'index', title: 'Home', webPath: '/' }"),
             (_OWN_WEBSITE_PIECES, "webPath?: WebPath;"),
+            (_OWN_WEBSITE_PIECES, '<MenuRow webPath="/x" />'),
+            (_OWN_WEBSITE_PIECES, "const { webPath } = row;"),
+            (_OPENS_OWN_WEBSITE, "await WebBrowser.openBrowserAsync(`${WEB_BASE_URL}/settings`);"),
             (_OPENS_OWN_WEBSITE, "await openLink(`${WEB_BASE_URL}/documents`);"),
             (_OPENS_OWN_WEBSITE, "void Linking.openURL(buildUrl(webBaseUrl, path))"),
         ],
@@ -2199,11 +2205,11 @@ class TestPhoneSignInHasItsTurnstileSiteKey:
             "Empty means the phone sends no captcha token and the backend rejects sign-up and password reset."
         )
 
-    @pytest.mark.parametrize("value", ["0x4AAAAAAFKb87tduSPLSZ88", "0x4AAA_a-B"])
+    @pytest.mark.parametrize("value", ["0x4AAAAAAFKb87tduSPLSZ88", "0x4AAAAAAA_a-Bcdefgh"])
     def test_a_site_key_is_accepted(self, value: str) -> None:
         assert _TURNSTILE_SITE_KEY.fullmatch(value)
 
-    @pytest.mark.parametrize("value", ["", "0x", "TODO", "1x4AAA"])
+    @pytest.mark.parametrize("value", ["", "0x", "0x1", "TODO", "1x4AAAAAAAAAAAAAAAAA"])
     def test_anything_else_is_refused(self, value: str) -> None:
         assert not _TURNSTILE_SITE_KEY.fullmatch(value)
 

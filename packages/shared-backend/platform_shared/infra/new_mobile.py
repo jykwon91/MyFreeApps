@@ -244,6 +244,11 @@ def _cli() -> int:
         f"apps/{args.slug}/mobile/screen-map.yaml as screens get built."
     )
     print(
+        f"Set TURNSTILE_SITE_KEY in apps/{args.slug}/mobile/src/constants/api.ts to the website's public "
+        "0x... site key (TURNSTILE_SITE_KEY in the backend's .env.docker): phone sign-up and password "
+        "reset need it, and test_app_conformance.py fails until it's set."
+    )
+    print(
         "Before the first TestFlight build: add a 1024x1024 assets/icon.png with no "
         'transparency, point "icon" at it in app.json (Apple rejects an app with no '
         "icon), and run `npx eas-cli init` in the mobile directory."
