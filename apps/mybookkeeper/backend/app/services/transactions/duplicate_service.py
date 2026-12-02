@@ -116,6 +116,14 @@ async def merge_transactions(
         overrides_dict = field_overrides.model_dump(exclude_none=True)
         auto_picks = auto_pick_defaults(txn_a, txn_b)
 
+        # A property picked by hand for a personal survivor is refused, not
+        # dropped, and before anything changes.
+        if "property_id" in overrides_dict:
+            picked = txn_a if overrides_dict["property_id"] == "a" else txn_b
+            assert_no_property_named(
+                transaction_scope=survivor.transaction_scope, property_id=picked.property_id,
+            )
+
         # First, so a conflicting tenant, vendor or activity refuses before anything changes.
         await absorb_duplicates(db, survivor, [loser])
 
@@ -130,8 +138,6 @@ async def merge_transactions(
 
             source = overrides_dict.get(field) or auto_picks[field]
             value = getattr(txn_a, field) if source == "a" else getattr(txn_b, field)
-            if field == "property_id" and field in overrides_dict:
-                assert_no_property_named(transaction_scope=survivor.transaction_scope, property_id=value)
             setattr(survivor, field, value)
 
         survivor.tax_year = tax_year_after_date_change(

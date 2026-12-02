@@ -54,4 +54,6 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
+    if op.get_bind().dialect.name == "postgresql":
+        op.execute("SET LOCAL lock_timeout = '5s'")
     op.drop_constraint("chk_txn_personal_no_property", "transactions", type_="check")

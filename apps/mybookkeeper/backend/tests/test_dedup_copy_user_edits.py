@@ -135,7 +135,7 @@ class TestCopyUserEditsKeepsTheScope:
         assert (new.tax_relevant, new.schedule_e_line) == (True, "line_17_utilities")
 
     def test_a_business_row_stays_business(self) -> None:
-        old = _txn(transaction_scope="business", filed_by_person_at=datetime(2025, 8, 2, tzinfo=timezone.utc))
+        old = _txn(transaction_scope="business")
         new = _txn()
         _copy_user_edits(old, new)
         assert new.transaction_scope == "business"

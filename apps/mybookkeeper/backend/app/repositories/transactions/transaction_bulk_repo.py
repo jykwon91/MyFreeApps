@@ -12,6 +12,7 @@ from app.models.extraction.extraction import Extraction
 from app.repositories.leases import pending_rent_receipt_repo
 from app.repositories.tax import tax_return_repo
 from app.repositories.transactions import attribution_repo
+from app.repositories.transactions.counted_filters import not_personal
 from app.repositories.transactions.property_allocation import filed_for_approval
 
 
@@ -66,6 +67,20 @@ async def lock_live_transactions(
 ) -> list[Transaction]:
     """Lock and return the org's live transactions among the ids, in id order."""
     result = await db.execute(live_transactions_for_update_stmt(transaction_ids, organization_id))
+    return list(result.scalars().all())
+
+
+async def lock_live_non_personal_transactions(
+    db: AsyncSession, transaction_ids: list[uuid.UUID], organization_id: uuid.UUID,
+) -> list[Transaction]:
+    """Lock the org's live, non-personal transactions among the ids, in id order.
+
+    The scope is checked by the locking query itself, so a row re-scoped to
+    personal since it was read drops out instead of being written to.
+    """
+    result = await db.execute(
+        live_transactions_for_update_stmt(transaction_ids, organization_id, not_personal()),
+    )
     return list(result.scalars().all())
 
 

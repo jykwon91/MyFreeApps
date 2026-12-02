@@ -246,17 +246,23 @@ async def _retroactive_property_fix(
         return 0
 
     candidates = await transaction_repo.find_by_vendor_for_retroactive(
-        db, organization_id, exclude_id, require_address=True, lock=True,
+        db, organization_id, exclude_id, require_address=True,
     )
+    matched_ids = [
+        txn.id for txn in candidates
+        if payee_key(txn.vendor, None) == normalized_vendor
+        and normalize_address(txn.address) == normalized_addr
+        and txn.property_id != new_property_id
+    ]
+    if not matched_ids:
+        return 0
 
+    # Lock only the matches, and let the locking query drop any that were
+    # re-scoped to personal since the read: a personal row has no property.
     updated = 0
     totals_moved = False
-    for txn in candidates:
-        if (
-            payee_key(txn.vendor, None) == normalized_vendor
-            and normalize_address(txn.address) == normalized_addr
-            and txn.property_id != new_property_id
-        ):
+    for txn in await transaction_repo.lock_live_non_personal_transactions(db, matched_ids, organization_id):
+        if txn.property_id != new_property_id:
             totals_moved = totals_moved or tax_total_inputs(txn) is not None
             txn.property_id = new_property_id
             updated += 1

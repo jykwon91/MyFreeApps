@@ -228,6 +228,8 @@ class TestMergePropertyOverrideOntoAPersonalSurvivor:
                 DuplicateMergeOverrides(property_id=DuplicateMergeFieldSource.a),
             )
 
+        assert rental.deleted_at is None
+
     @pytest.mark.anyio
     async def test_the_merge_route_answers_422(
         self, db: AsyncSession, test_org: Organization, test_user: User,

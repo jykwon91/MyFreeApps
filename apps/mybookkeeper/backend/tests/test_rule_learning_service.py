@@ -5,7 +5,7 @@ from decimal import Decimal
 from unittest.mock import AsyncMock, patch
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.tags import schedule_e_line_after_category_change
@@ -13,6 +13,7 @@ from app.models.classification.classification_rule import ClassificationRule
 from app.models.organization.organization import Organization
 from app.models.transactions.transaction import Transaction
 from app.models.user.user import User
+from app.repositories import transaction_repo
 from app.services.classification import rule_learning_service
 
 
@@ -140,6 +141,36 @@ class TestRetroactivePropertyFix:
         assert count == 1
         assert sibling.property_id == new_property
         assert elsewhere.property_id is None
+
+    @pytest.mark.asyncio
+    async def test_a_row_re_scoped_to_personal_after_the_read_is_skipped(
+        self, db: AsyncSession, test_user: User, test_org: Organization,
+    ) -> None:
+        corrected = _txn(test_org, test_user, "utilities", None, vendor="Acme", address="12 Main St")
+        sibling = _txn(test_org, test_user, "utilities", None, vendor="Acme", address="12 Main St")
+        raced = _txn(test_org, test_user, "utilities", None, vendor="Acme", address="12 Main St")
+        db.add_all([corrected, sibling, raced])
+        await db.flush()
+        real_read = transaction_repo.find_by_vendor_for_retroactive
+
+        async def read_then_rescope(*args, **kwargs):
+            candidates = await real_read(*args, **kwargs)
+            await db.execute(
+                update(Transaction).where(Transaction.id == raced.id)
+                .values(transaction_scope="personal", tax_relevant=False)
+                .execution_options(synchronize_session=False),
+            )
+            return candidates
+
+        new_property = uuid.uuid4()
+        with patch.object(transaction_repo, "find_by_vendor_for_retroactive", read_then_rescope):
+            count = await rule_learning_service._retroactive_property_fix(
+                db, test_org.id, "Acme", "12 Main St", new_property, corrected.id,
+            )
+
+        assert count == 1
+        assert sibling.property_id == new_property
+        assert raced.property_id is None
 
 
 class TestLineAfterCategoryChange:
