@@ -71,6 +71,12 @@ async def download_file(storage: StorageClient, key: str) -> bytes:
     return await _run(lambda: storage.download_file(key))
 
 
+async def download_range(
+    storage: StorageClient, key: str, offset: int, length: int,
+) -> bytes:
+    return await _run(lambda: storage.download_range(key, offset, length))
+
+
 async def delete_file(storage: StorageClient, key: str) -> None:
     await _run(lambda: storage.delete_file(key))
 
@@ -110,6 +116,7 @@ __all__ = [
     "delete_file",
     "delete_files",
     "download_file",
+    "download_range",
     "objects_exist",
     "upload_file",
 ]

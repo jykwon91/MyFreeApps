@@ -7,6 +7,7 @@ import time
 from unittest.mock import MagicMock
 
 import pytest
+from minio.error import S3Error
 
 from platform_shared.core import async_storage
 from platform_shared.core.storage import StorageClient
@@ -31,6 +32,7 @@ def _slow_storage() -> MagicMock:
     storage.upload_file.side_effect = lambda key, *_: (slow(), key)[1]
     storage.object_exists.side_effect = slow
     storage.download_file.side_effect = lambda _key: (slow(), b"data")[1]
+    storage.download_range.side_effect = lambda _key, _offset, _length: (slow(), b"da")[1]
     storage.delete_file.side_effect = lambda _key: (slow(), None)[1]
     storage.bucket_exists.side_effect = slow
     return storage
@@ -62,11 +64,12 @@ async def _loop_ticks_during(call: asyncio.Future[object] | object) -> int:
     [
         lambda s: async_storage.upload_file(s, "k", b"x", "text/plain"),
         lambda s: async_storage.download_file(s, "k"),
+        lambda s: async_storage.download_range(s, "k", 0, 2),
         lambda s: async_storage.delete_file(s, "k"),
         lambda s: async_storage.objects_exist(s, ["a", "b"]),
         lambda s: async_storage.bucket_exists(s),
     ],
-    ids=["upload", "download", "delete", "objects_exist", "bucket_exists"],
+    ids=["upload", "download", "download_range", "delete", "objects_exist", "bucket_exists"],
 )
 async def test_the_event_loop_keeps_running_during_a_slow_call(call) -> None:
     ticks = await _loop_ticks_during(call(_slow_storage()))
@@ -78,14 +81,34 @@ async def test_returns_what_the_client_returns() -> None:
     storage = MagicMock(spec=StorageClient)
     storage.upload_file.return_value = "k"
     storage.download_file.return_value = b"data"
+    storage.download_range.return_value = b"at"
     storage.delete_files.return_value = ["b"]
     storage.bucket_exists.return_value = True
 
     assert await async_storage.upload_file(storage, "k", b"x", "text/plain") == "k"
     storage.upload_file.assert_called_once_with("k", b"x", "text/plain")
     assert await async_storage.download_file(storage, "k") == b"data"
+    assert await async_storage.download_range(storage, "k", 1, 2) == b"at"
+    storage.download_range.assert_called_once_with("k", 1, 2)
     assert await async_storage.delete_files(storage, ["a", "b"]) == ["b"]
     assert await async_storage.bucket_exists(storage) is True
+
+
+async def test_download_range_runs_on_a_storage_pool_thread_and_propagates_errors() -> None:
+    thread_names: list[str] = []
+
+    def read(_key: str, _offset: int, _length: int) -> bytes:
+        thread_names.append(threading.current_thread().name)
+        raise make_s3_error("NoSuchKey")
+
+    storage = MagicMock(spec=StorageClient)
+    storage.download_range.side_effect = read
+
+    with pytest.raises(S3Error) as exc_info:
+        await async_storage.download_range(storage, "k", 0, 5)
+
+    assert exc_info.value.code == "NoSuchKey"
+    assert thread_names and thread_names[0].startswith("storage")
 
 
 async def test_objects_exist_keeps_the_order_of_the_keys() -> None:

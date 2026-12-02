@@ -14,7 +14,8 @@ Per-request paths therefore never see ``None`` — silent degradation
 (``presigned_url=None`` placeholders) is gone. See the MBK PR #201–#204
 postmortem for the bug trail this pattern caused.
 
-Async code calls the client through ``platform_shared.core.async_storage``,
+``download_range`` reads part of an object, for serving media through an API
+in answer to an HTTP ``Range`` request. Async code calls the client through ``platform_shared.core.async_storage``,
 which keeps these blocking calls off the event loop.
 
 Apps thin-wrap this module with their own ``app/core/storage.py``:
@@ -212,6 +213,21 @@ class StorageClient:
 
     def download_file(self, key: str) -> bytes:
         response = self._client.get_object(self._bucket, key)
+        try:
+            return response.read()
+        finally:
+            response.close()
+            response.release_conn()
+
+    def download_range(self, key: str, offset: int, length: int) -> bytes:
+        """Read ``length`` bytes of the object starting at ``offset``.
+
+        Fewer bytes come back when the object ends first. A missing object
+        raises ``S3Error`` (``NoSuchKey``), as ``download_file`` does. Used to
+        serve media through an API in answer to an HTTP ``Range`` request (see
+        ``platform_shared.core.byte_range``).
+        """
+        response = self._client.get_object(self._bucket, key, offset=offset, length=length)
         try:
             return response.read()
         finally:
