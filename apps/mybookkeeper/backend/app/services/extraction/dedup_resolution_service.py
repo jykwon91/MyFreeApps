@@ -13,11 +13,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.spending_category_enums import TRANSACTION_SCOPE_PERSONAL
 from app.models.transactions.transaction import Transaction
 from app.repositories import extraction_repo, tax_return_repo, transaction_repo
-from app.repositories.transactions import property_split_repo
+from app.mappers.property_split_mapper import copied_shares
 from app.services.extraction.dedup_service import DedupDecision
 from app.services.transactions.personal_transfer_status import carry_personal_transfer, set_status
-from app.services.transactions.property_split_service import keep_split_consistent
-from app.services.transactions.scope_rules import apply_scope_rules
+from app.services.transactions.placement_precedence import is_placed, placement_rank
+from app.services.transactions.row_invariants import enforce_row_invariants_in_batch
 
 logger = logging.getLogger(__name__)
 
@@ -135,15 +135,7 @@ def _copy_user_edits(old: Transaction, new: Transaction) -> None:
     better source can supply, has to be carried here.
     """
     carry_personal_transfer(old, new)
-    if old.property_splits:
-        # A split is the person's allocation (or their payee rule's); it outranks
-        # the single property a document named.
-        property_split_repo.copy_shares(old, new)
-        new.property_id = None
-    elif old.property_id and not new.property_id:
-        new.property_id = old.property_id
-    if old.filed_by_person_at and not new.filed_by_person_at:
-        new.filed_by_person_at = old.filed_by_person_at
+    _carry_placement(old, new)
     if old.category != "uncategorized" and new.category == "uncategorized":
         new.category = old.category
     if old.sub_category and not new.sub_category:
@@ -171,8 +163,26 @@ def _copy_user_edits(old: Transaction, new: Transaction) -> None:
         new.transaction_scope = old.transaction_scope
     if person_filed and old.spending_category_id and not new.spending_category_id:
         new.spending_category_id = old.spending_category_id
-    apply_scope_rules(new)
-    keep_split_consistent(new)
+    enforce_row_invariants_in_batch(new)
+
+
+def _carry_placement(old: Transaction, new: Transaction) -> None:
+    """Keep the old row's property or split when it outranks what the document named.
+
+    The order is ``placement_precedence``: a placement a person filed, then a
+    split (a person's allocation or a payee rule's, which beats a property a
+    document guessed), then a single property, then none. The person's filing
+    mark moves only with their placement, so a rule's split is not frozen as
+    theirs, and a document's property never gets stamped as the person's.
+    """
+    if placement_rank(old) > placement_rank(new):
+        new.property_splits = copied_shares(old)
+        new.property_id = old.property_id
+        if old.filed_by_person_at is not None:
+            new.filed_by_person_at = old.filed_by_person_at
+    elif old.filed_by_person_at is not None and new.filed_by_person_at is None and not is_placed(new):
+        # Nothing was placed on either row, so the person's filing (a category or scope they chose) stays theirs.
+        new.filed_by_person_at = old.filed_by_person_at
 
 
 async def _get_document_id_from_extraction(

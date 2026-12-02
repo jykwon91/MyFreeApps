@@ -33,6 +33,20 @@ describe("duplicate display", () => {
     expect(duplicateFieldValue("channel", side, properties)).toBe("airbnb");
   });
 
+  it("writes a split as each property's share, not as no property", () => {
+    const properties = [aProperty({ id: "p1", name: "Oak Street" }), aProperty({ id: "p2", name: "Elm Street" })];
+    const split = aDuplicateSide({
+      property_id: null,
+      property_splits: [
+        { property_id: "p1", amount: "50.52" },
+        { property_id: "p2", amount: "33.68" },
+      ],
+    });
+    expect(duplicateFieldValue("property_id", split, properties)).toBe("Split: Oak Street 60% / Elm Street 40%");
+    const orphaned = aDuplicateSide({ property_id: null, property_splits: [{ property_id: null, amount: "42.10" }, { property_id: "p2", amount: "42.10" }] });
+    expect(duplicateFieldValue("property_id", orphaned, properties)).toBe("Split: Deleted property 50% / Elm Street 50%");
+  });
+
   it("labels each side with where it came from", () => {
     expect(duplicateSideLabel("b", aDuplicateSide({ source_file_name: "jan.csv" }))).toBe("Record B: Bank import");
   });

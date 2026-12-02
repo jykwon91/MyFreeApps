@@ -403,6 +403,7 @@
       "backend_tests": [
         "test_dedup_resolution.py",
         "test_dedup_replace_split.py",
+        "test_dedup_replace_integration.py",
         "test_dedup_service.py",
         "test_dedup_service_payer.py",
         "test_duplicates.py",
@@ -2379,7 +2380,8 @@
         "test_property_split_math.py",
         "test_property_split_api.py",
         "test_personal_scope_no_property.py",
-        "test_personal_no_property_postgres.py"
+        "test_personal_no_property_postgres.py",
+        "test_split_consistency_trigger_postgres.py"
       ],
       "frontend_tests": [
         "Transactions.test.tsx",
@@ -2679,6 +2681,7 @@
         "test_attribution_service_payer_alias.py",
         "test_attribution_service_auto_verifies.py",
         "test_attribution_service_income_guard.py",
+        "test_attribution_keeps_splits.py",
         "test_cleanup_seed_routes.py",
         "test_audited_writes_records.py"
       ],

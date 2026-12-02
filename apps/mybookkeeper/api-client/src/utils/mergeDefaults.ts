@@ -2,8 +2,11 @@ import { MERGEABLE_FIELDS } from "../constants/mergeableTransactionFields";
 import type { DuplicateTransaction } from "../types/transaction/DuplicateTransaction";
 import type { MergeableField } from "../types/transaction/MergeableField";
 import type { MergeFieldSide } from "../types/transaction/MergeFieldSide";
+import { placementKey, preferredPlacementSide } from "./duplicatePlacement";
 
+/** A field's value as text, or null when the row has none. The property field is the row's whole placement, a split's shares included. */
 export function getRawValue(field: MergeableField, txn: DuplicateTransaction): string | null {
+  if (field === "property_id") return placementKey(txn);
   return txn[field] as string | null;
 }
 
@@ -52,7 +55,10 @@ export function computeDefaults(
         else result[field] = valA ? "a" : "b";
         break;
       }
-      case "property_id":
+      case "property_id": {
+        result[field] = preferredPlacementSide(txnA, txnB);
+        break;
+      }
       case "payment_method":
       case "channel": {
         result[field] = valA ? "a" : "b";

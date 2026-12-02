@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { X, ArrowRight, AlertTriangle, AlertCircle, CheckCircle, GitMerge, ChevronUp } from "lucide-react";
 import type { DuplicatePair } from "@mybookkeeper/api-client/types/transaction/DuplicatePair";
+import type { MergeFieldOverrides } from "@mybookkeeper/api-client/types/transaction/MergeFieldOverrides";
 import type { MergeFieldSide } from "@mybookkeeper/api-client/types/transaction/MergeFieldSide";
 import Badge from "@/shared/components/ui/Badge";
 import { LoadingButton } from "@platform/ui";
@@ -8,6 +9,7 @@ import TransactionSide from "@/app/features/transactions/TransactionSide";
 import MergeFieldPicker from "@/app/features/transactions/MergeFieldPicker";
 import MergePreview from "@/app/features/transactions/MergePreview";
 import DocumentViewer from "@/app/features/documents/DocumentViewer";
+import { mergeOverrides } from "@mybookkeeper/api-client/utils/duplicatePlacement";
 import { computeDefaults, computeSurvivingId } from "@mybookkeeper/api-client/utils/mergeDefaults";
 import { duplicateConfidenceLabel, duplicateHeadline, duplicateSourceLabel } from "@mybookkeeper/api-client/utils/duplicatePairLabels";
 import type { MergeableField } from "@mybookkeeper/api-client/types/transaction/MergeableField";
@@ -19,7 +21,7 @@ export interface DuplicateCardProps {
     transactionAId: string,
     transactionBId: string,
     survivingId: string,
-    fieldOverrides: Record<string, MergeFieldSide>,
+    fieldOverrides: MergeFieldOverrides,
   ) => Promise<void>;
   onDismiss: (ids: string[]) => Promise<void>;
 }
@@ -72,7 +74,7 @@ export default function DuplicateCard({ pair, propertyMap, onMerge, onDismiss }:
         pair.transaction_a.id,
         pair.transaction_b.id,
         survivingId,
-        selections as Record<string, MergeFieldSide>,
+        mergeOverrides(pair.transaction_a, pair.transaction_b, selections),
       );
     } finally {
       setBusy(null);

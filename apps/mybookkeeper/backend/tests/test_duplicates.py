@@ -16,7 +16,9 @@ from app.main import app
 from app.models.documents.document import Document
 from app.models.extraction.extraction import Extraction
 from app.models.organization.organization import Organization
+from app.models.properties.property import Property
 from app.models.transactions.transaction import Transaction
+from app.models.transactions.transaction_property_split import TransactionPropertySplit
 from app.models.user.user import User
 from app.repositories.transactions import transaction_repo
 
@@ -254,6 +256,40 @@ class TestDuplicatesAPI:
         assert "transaction_a" in pair
         assert "transaction_b" in pair
         assert "date_diff_days" in pair
+
+    @pytest.mark.anyio
+    async def test_a_split_row_reports_its_shares_and_who_filed_it(
+        self, db: AsyncSession, org: Organization, owner: User, ctx: RequestContext,
+    ):
+        one = Property(id=uuid.uuid4(), organization_id=org.id, user_id=owner.id, name="Beach House", address="1")
+        two = Property(id=uuid.uuid4(), organization_id=org.id, user_id=owner.id, name="City Loft", address="2")
+        db.add_all([one, two])
+        await db.flush()
+        filed_at = datetime(2025, 6, 16, tzinfo=timezone.utc)
+        split = _make_transaction(org.id, owner.id)
+        split.filed_by_person_at = filed_at
+        split.property_splits = [
+            TransactionPropertySplit(property_id=one.id, amount=Decimal("300.00")),
+            TransactionPropertySplit(property_id=two.id, amount=Decimal("200.00")),
+        ]
+        plain = _make_transaction(org.id, owner.id)
+        db.add_all([split, plain])
+        await db.commit()
+
+        app.dependency_overrides[current_org_member] = lambda: ctx
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+            resp = await client.get("/transactions/duplicates")
+        del app.dependency_overrides[current_org_member]
+
+        pair = resp.json()["pairs"][0]
+        sides = {side["id"]: side for side in (pair["transaction_a"], pair["transaction_b"])}
+        assert sides[str(plain.id)]["property_splits"] == []
+        assert sides[str(plain.id)]["filed_by_person_at"] is None
+        assert [(s["property_id"], s["amount"]) for s in sides[str(split.id)]["property_splits"]] == [
+            (str(one.id), "300.00"), (str(two.id), "200.00"),
+        ]
+        assert sides[str(split.id)]["property_id"] is None
+        assert sides[str(split.id)]["filed_by_person_at"] is not None
 
     @pytest.mark.anyio
     async def test_dismiss_duplicates(self, db: AsyncSession, org: Organization, owner: User, ctx: RequestContext):

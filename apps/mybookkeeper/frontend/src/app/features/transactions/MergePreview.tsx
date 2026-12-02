@@ -3,6 +3,7 @@ import { formatTag } from "@/shared/utils/tag";
 import type { DuplicateTransaction } from "@mybookkeeper/api-client/types/transaction/DuplicateTransaction";
 import type { MergeFieldSide } from "@mybookkeeper/api-client/types/transaction/MergeFieldSide";
 import { FIELD_LABELS } from "@mybookkeeper/api-client/constants/mergeableTransactionFields";
+import { placementLabel } from "@mybookkeeper/api-client/utils/duplicatePlacement";
 import { differingFields } from "@mybookkeeper/api-client/utils/mergeDefaults";
 import type { MergeableField } from "@mybookkeeper/api-client/types/transaction/MergeableField";
 
@@ -19,7 +20,7 @@ function formatResolvedValue(
     case "category":
       return txn.category ? formatTag(txn.category) : "—";
     case "property_id":
-      return txn.property_id ? (propertyMap.get(txn.property_id) ?? "Unknown") : "—";
+      return placementLabel(txn, (id) => propertyMap.get(id) ?? "Unknown") ?? "—";
     default: {
       const val = txn[field] as string | null;
       return val ?? "—";

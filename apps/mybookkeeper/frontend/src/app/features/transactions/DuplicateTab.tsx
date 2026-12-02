@@ -2,7 +2,7 @@ import DuplicateCard from "@/app/features/transactions/DuplicateCard";
 import DuplicateReviewSkeleton from "@/app/features/transactions/DuplicateReviewSkeleton";
 import EmptyState from "@/shared/components/ui/EmptyState";
 import type { DuplicatePair } from "@mybookkeeper/api-client/types/transaction/DuplicatePair";
-import type { MergeFieldSide } from "@mybookkeeper/api-client/types/transaction/MergeFieldSide";
+import type { MergeFieldOverrides } from "@mybookkeeper/api-client/types/transaction/MergeFieldOverrides";
 
 interface DuplicateTabProps {
   duplicatePairs: DuplicatePair[];
@@ -12,7 +12,7 @@ interface DuplicateTabProps {
     transactionAId: string,
     transactionBId: string,
     survivingId: string,
-    fieldOverrides: Record<string, MergeFieldSide>,
+    fieldOverrides: MergeFieldOverrides,
   ) => Promise<void>;
   onDismiss: (ids: string[]) => Promise<void>;
 }

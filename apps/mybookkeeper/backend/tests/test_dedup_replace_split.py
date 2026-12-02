@@ -110,3 +110,83 @@ class TestFilingCarriesOver:
 
         assert new.property_id == THREE
         assert new.property_splits == []
+
+
+def _rule_split_row(**overrides: object) -> Transaction:
+    """A split a payee rule made: placed, but not filed by a person."""
+    txn = _split_row(**overrides)
+    txn.filed_by_person_at = None
+    return txn
+
+
+class TestPlacementPrecedence:
+    """A placement a person filed, then a split, then a single property, then none."""
+
+    def test_a_rule_split_beats_a_property_the_document_named_and_is_not_filed(self) -> None:
+        old, new = _rule_split_row(), _txn(property_id=THREE)
+
+        _copy_user_edits(old, new)
+
+        assert new.property_id is None
+        assert _shares_of(new) == {ONE: Decimal("60.00"), TWO: Decimal("40.00")}
+        assert new.filed_by_person_at is None
+
+    def test_a_person_filed_single_property_beats_the_documents_and_stays_filed(self) -> None:
+        old, new = _txn(filed_by_person_at=FILED_AT, property_id=ONE), _txn(property_id=THREE)
+
+        _copy_user_edits(old, new)
+
+        assert new.property_id == ONE
+        assert new.filed_by_person_at == FILED_AT
+
+    def test_a_person_filed_split_beats_the_documents_property_and_stays_filed(self) -> None:
+        old, new = _split_row(), _txn(property_id=THREE)
+
+        _copy_user_edits(old, new)
+
+        assert new.property_id is None
+        assert _shares_of(new) == {ONE: Decimal("60.00"), TWO: Decimal("40.00")}
+        assert new.filed_by_person_at == FILED_AT
+
+    def test_a_rule_filed_single_property_does_not_beat_the_documents(self) -> None:
+        old, new = _txn(property_id=ONE), _txn(property_id=THREE)
+
+        _copy_user_edits(old, new)
+
+        assert new.property_id == THREE
+        assert new.filed_by_person_at is None
+
+    def test_a_property_is_taken_when_the_document_named_none_and_stays_unfiled(self) -> None:
+        old, new = _txn(property_id=ONE), _txn()
+
+        _copy_user_edits(old, new)
+
+        assert new.property_id == ONE
+        assert new.filed_by_person_at is None
+
+    def test_a_person_filed_row_with_no_placement_does_not_stamp_the_documents_property(self) -> None:
+        old, new = _txn(filed_by_person_at=FILED_AT), _txn(property_id=THREE)
+
+        _copy_user_edits(old, new)
+
+        assert new.property_id == THREE
+        assert new.filed_by_person_at is None
+
+    def test_a_person_filed_row_with_no_placement_on_either_stays_filed(self) -> None:
+        old, new = _txn(filed_by_person_at=FILED_AT), _txn()
+
+        _copy_user_edits(old, new)
+
+        assert new.filed_by_person_at == FILED_AT
+
+
+class TestSplitThatCannotFollowTheNewAmount:
+    def test_the_split_is_dropped_and_the_row_goes_to_review(self) -> None:
+        old, new = _split_row(), _txn(amount=Decimal("0.01"))
+
+        _copy_user_edits(old, new)
+
+        assert new.property_splits == []
+        assert new.property_id is None
+        assert new.status == "needs_review"
+        assert "property" in (new.review_fields or [])

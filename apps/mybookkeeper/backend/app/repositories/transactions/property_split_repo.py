@@ -29,14 +29,6 @@ async def replace_shares(
     await db.flush()
 
 
-def copy_shares(source: Transaction, target: Transaction) -> None:
-    """Give a row not yet saved its own rows for each of ``source``'s shares."""
-    target.property_splits = [
-        TransactionPropertySplit(property_id=share.property_id, amount=share.amount)
-        for share in source.property_splits
-    ]
-
-
 def clear_shares(txn: Transaction) -> None:
     """Remove every share; deleted at the next flush."""
     txn.property_splits.clear()

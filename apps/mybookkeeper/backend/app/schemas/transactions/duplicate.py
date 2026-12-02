@@ -6,6 +6,7 @@ from enum import Enum
 from pydantic import BaseModel, Field, model_validator
 
 from app.core.transaction_bulk_constants import MAX_BULK_TRANSACTION_IDS
+from app.schemas.transactions.transaction_property_split_read import TransactionPropertySplitRead
 
 
 class DuplicateTransactionRead(BaseModel):
@@ -17,6 +18,10 @@ class DuplicateTransactionRead(BaseModel):
     transaction_type: str
     category: str
     property_id: uuid.UUID | None = None
+    # A split row has no property_id: its shares are its placement in a merge.
+    property_splits: list[TransactionPropertySplitRead] = []
+    # Set when a person filed the row, which decides whose placement wins a merge.
+    filed_by_person_at: datetime | None = None
     payment_method: str | None = None
     channel: str | None = None
     tags: list[str] = []

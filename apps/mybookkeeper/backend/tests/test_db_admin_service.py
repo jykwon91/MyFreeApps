@@ -28,6 +28,7 @@ from app.schemas.system.db_admin import (
     ReExtractDocumentsRequest,
 )
 from app.repositories import db_admin_repo
+from app.schemas.system.property_reassign_counts import PropertyReassignCounts
 from app.services.system import db_admin_service
 
 _API_KEY = "test-admin-key"
@@ -107,7 +108,7 @@ class TestDbAdminService:
         with (
             patch.object(
                 db_admin_service.db_admin_repo, "bulk_update_property",
-                new=AsyncMock(return_value=3),
+                new=AsyncMock(return_value=PropertyReassignCounts(updated=3, skipped_split=2, skipped_personal=1)),
             ) as repo,
             caplog.at_level(logging.INFO, logger="app.services.system.db_admin_service"),
         ):
@@ -116,8 +117,11 @@ class TestDbAdminService:
         repo.assert_awaited_once_with(
             sessions["write"], str(org_id), "ACME", "%inv%", str(prop_id),
         )
-        assert result == BulkUpdateResponse(updated=3)
-        assert f"ADMIN_DB reassign_property org={org_id} target={prop_id} count=3" in caplog.text
+        assert result == BulkUpdateResponse(updated=3, skipped_split=2, skipped_personal=1)
+        assert (
+            f"ADMIN_DB reassign_property org={org_id} target={prop_id} count=3 skipped_split=2 skipped_personal=1"
+            in caplog.text
+        )
         # Payee and file-name patterns stay out of the log, which reaches Sentry.
         assert "ACME" not in caplog.text and "%inv%" not in caplog.text
 
@@ -286,7 +290,7 @@ class TestDbAdminRoutes:
                 path, json=body, headers={"X-Admin-Api-Key": _API_KEY},
             )
         assert response.status_code == 200
-        assert response.json() == {"updated": 5}
+        assert response.json() == {"updated": 5, "skipped_split": 0, "skipped_personal": 0}
         svc.assert_awaited_once()
         assert str(svc.await_args.args[0].organization_id) == body["organization_id"]
 

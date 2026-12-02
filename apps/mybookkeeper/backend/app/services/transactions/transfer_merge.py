@@ -12,8 +12,7 @@ import uuid
 
 from app.core.tags import TRANSACTION_TYPE_EXPENSE, TRANSACTION_TYPE_TRANSFER, TRANSFER_CATEGORY
 from app.models.transactions.transaction import Transaction
-from app.services.transactions.property_split_service import keep_split_consistent
-from app.services.transactions.transfer_rules import transfer_overrides
+from app.services.transactions.row_invariants import enforce_row_invariants
 
 
 def merge_into_transfer(
@@ -32,11 +31,4 @@ def merge_into_transfer(
     kept_leg.spending_category_id = None
     kept_leg.account_id = from_account_id
     kept_leg.transfer_to_account_id = to_account_id
-    for field, value in transfer_overrides(
-        transaction_type=TRANSACTION_TYPE_TRANSFER,
-        category=TRANSFER_CATEGORY,
-        account_id=from_account_id,
-        transfer_to_account_id=to_account_id,
-    ).items():
-        setattr(kept_leg, field, value)
-    keep_split_consistent(kept_leg)
+    enforce_row_invariants(kept_leg)

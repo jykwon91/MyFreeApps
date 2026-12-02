@@ -5,6 +5,7 @@ import type { TransactionStatus } from "@mybookkeeper/api-client/types/transacti
 import type { MergeableField } from "@mybookkeeper/api-client/types/transaction/MergeableField";
 import type { MergeFieldSide } from "@mybookkeeper/api-client/types/transaction/MergeFieldSide";
 import { duplicateSourceLabel } from "@mybookkeeper/api-client/utils/duplicatePairLabels";
+import { placementLabel } from "@mybookkeeper/api-client/utils/duplicatePlacement";
 import type { DuplicateMergeMode } from "../../types/DuplicateMergeMode";
 import { formatCurrency } from "@platform/core/utils/currency";
 import { fullDateLabel } from "../../lib/localDate";
@@ -24,7 +25,7 @@ export function duplicateFieldValue(field: MergeableField, txn: DuplicateTransac
     case "category":
       return txn.category ? categoryLabel(txn.category) : null;
     case "property_id":
-      return txn.property_id ? propertyLabel(txn.property_id, properties) : null;
+      return placementLabel(txn, (id) => propertyLabel(id, properties));
     case "vendor":
     case "description":
     case "payment_method":

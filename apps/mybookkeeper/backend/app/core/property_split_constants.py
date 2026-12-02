@@ -13,3 +13,4 @@ SPLIT_NOT_FOR_TRANSFERS: Final = "A transfer between your own accounts can't be 
 SPLIT_REQUEST_ONE_FORM: Final = "Send either the shares or the properties to split evenly across, not both."
 SPLIT_PROPERTY_NOT_FOUND: Final = "One of those properties isn't in this workspace."
 SPLIT_NOT_FOR_PERSONAL: Final = "Personal spending isn't split across properties. Change it to rental or business first."
+SPLIT_DROPPED_FOR_REVIEW: Final = "The amount changed too much to keep your property split. Pick the property again."

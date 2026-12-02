@@ -533,3 +533,64 @@ class TestModifiedSplitRow:
         assert {share.property_id: share.amount for share in row.property_splits} == {
             houses[0].id: Decimal("90.00"), houses[1].id: Decimal("60.00"),
         }
+
+    async def test_a_lopsided_split_still_rescales_to_a_tiny_amount(
+        self, db: AsyncSession, test_user: User, test_org: Organization,
+    ) -> None:
+        item = await _item(db, test_org, test_user)
+        await _account(db, test_org, test_user, item, scope="rental")
+        await _sync(db, item, _batch(added=[_txn("t-1", amount="100.00")]))
+        houses = [
+            Property(id=uuid.uuid4(), organization_id=test_org.id, user_id=test_user.id, name=name, address=name)
+            for name in ("6732 Peerless", "6734 Peerless")
+        ]
+        db.add_all(houses)
+        await db.flush()
+        row = (await _rows(db, test_org))[0]
+        row.property_splits = [
+            TransactionPropertySplit(property_id=houses[0].id, amount=Decimal("99.99")),
+            TransactionPropertySplit(property_id=houses[1].id, amount=Decimal("0.01")),
+        ]
+        await db.commit()
+
+        await _sync(db, item, _batch(modified=[_txn("t-1", amount="50.00")]))
+
+        row = (await _rows(db, test_org))[0]
+        assert {share.property_id: share.amount for share in row.property_splits} == {
+            houses[0].id: Decimal("49.99"), houses[1].id: Decimal("0.01"),
+        }
+
+    async def test_an_amount_below_one_cent_a_share_flags_the_row_and_the_batch_still_commits(
+        self, db: AsyncSession, test_user: User, test_org: Organization,
+    ) -> None:
+        item = await _item(db, test_org, test_user)
+        await _account(db, test_org, test_user, item, scope="rental")
+        await _sync(db, item, _batch(added=[_txn("t-1", amount="100.00"), _txn("t-2", amount="20.00")]))
+        houses = [
+            Property(id=uuid.uuid4(), organization_id=test_org.id, user_id=test_user.id, name=name, address=name)
+            for name in ("6732 Peerless", "6734 Peerless")
+        ]
+        db.add_all(houses)
+        await db.flush()
+        split_row = next(r for r in await _rows(db, test_org) if r.amount == Decimal("100.00"))
+        split_row.status = "approved"
+        split_row.property_splits = [
+            TransactionPropertySplit(property_id=houses[0].id, amount=Decimal("60.00")),
+            TransactionPropertySplit(property_id=houses[1].id, amount=Decimal("40.00")),
+        ]
+        await db.commit()
+
+        await _sync(
+            db, item,
+            _batch(modified=[_txn("t-1", amount="0.01"), _txn("t-2", amount="25.00")], cursor="cursor-B"),
+        )
+
+        rows = {r.amount: r for r in await _rows(db, test_org)}
+        flagged = rows[Decimal("0.01")]
+        assert flagged.property_splits == []
+        assert flagged.property_id is None
+        assert flagged.status == "needs_review"
+        assert "property" in (flagged.review_fields or [])
+        assert Decimal("25.00") in rows
+        await db.refresh(item)
+        assert item.transactions_cursor == "cursor-B"

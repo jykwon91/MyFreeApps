@@ -7,7 +7,7 @@ three ways is $33.34, $33.33, $33.33. The frontend mirrors ``even_shares`` in
 server saves.
 """
 from collections.abc import Sequence
-from decimal import ROUND_FLOOR, Decimal
+from decimal import ROUND_FLOOR, ROUND_HALF_UP, Decimal
 
 from app.core.property_split_constants import (
     MIN_SPLIT_SHARES,
@@ -24,7 +24,8 @@ CENT = Decimal("0.01")
 
 
 def _to_cents(amount: Decimal) -> int:
-    return int((amount / CENT).to_integral_value())
+    # Half-up, as Postgres rounds a value into Numeric(12,2).
+    return int((amount / CENT).to_integral_value(rounding=ROUND_HALF_UP))
 
 
 def _from_cents(cents: int) -> Decimal:
@@ -47,18 +48,38 @@ def even_shares(total: Decimal, count: int) -> list[Decimal]:
     return _spread(total_cents, [total_cents // count] * count)
 
 
+def _floored(cents: Sequence[int], budget: int, old_total: int) -> list[int]:
+    """Each old share's proportion of ``budget`` cents, rounded down."""
+    return [int((Decimal(c) * budget / old_total).to_integral_value(rounding=ROUND_FLOOR)) for c in cents]
+
+
+def _one_cent_each(old_cents: Sequence[int], new_cents: int) -> list[Decimal]:
+    """Every share gets a cent; the rest go in proportion, the odd cents to the biggest remainders."""
+    budget = new_cents - len(old_cents)
+    old_total = sum(old_cents)
+    floors = _floored(old_cents, budget, old_total)
+    remainders = [Decimal(c) * budget / old_total - floor for c, floor in zip(old_cents, floors, strict=True)]
+    by_remainder = sorted(range(len(floors)), key=lambda i: (-remainders[i], i))
+    leftover = budget - sum(floors)
+    extra = set(by_remainder[:leftover])
+    return [_from_cents(1 + floor + (1 if i in extra else 0)) for i, floor in enumerate(floors)]
+
+
 def rescaled_shares(shares: Sequence[Decimal], new_total: Decimal) -> list[Decimal]:
-    """The shares kept in proportion when the transaction's amount changes to ``new_total``."""
+    """The shares kept in proportion when the transaction's amount changes to ``new_total``.
+
+    Proportional to the cent. When a share would round to nothing (a $0.01 share
+    of a much smaller total), every share keeps at least a cent instead and only
+    the rest is divided in proportion. Raises only when ``new_total`` has fewer
+    cents than there are shares.
+    """
     old_cents = [_to_cents(share) for share in shares]
     new_cents = _to_cents(new_total)
-    old_total = sum(old_cents)
-    floors = [
-        int((Decimal(cents) * new_cents / old_total).to_integral_value(rounding=ROUND_FLOOR))
-        for cents in old_cents
-    ]
-    result = _spread(new_cents, floors)
-    if any(share <= 0 for share in result):
+    if new_cents < len(old_cents):
         raise PropertySplitError(SPLIT_TOO_SMALL)
+    result = _spread(new_cents, _floored(old_cents, new_cents, sum(old_cents)))
+    if any(share <= 0 for share in result):
+        return _one_cent_each(old_cents, new_cents)
     return result
 
 

@@ -3,6 +3,7 @@ import { format, parseISO } from "date-fns";
 import { formatTag } from "@/shared/utils/tag";
 import type { DuplicateTransaction } from "@mybookkeeper/api-client/types/transaction/DuplicateTransaction";
 import type { MergeFieldSide } from "@mybookkeeper/api-client/types/transaction/MergeFieldSide";
+import { placementLabel } from "@mybookkeeper/api-client/utils/duplicatePlacement";
 import { differingFields } from "@mybookkeeper/api-client/utils/mergeDefaults";
 import type { MergeableField } from "@mybookkeeper/api-client/types/transaction/MergeableField";
 import { useMergeFieldPickerMode } from "./useMergeFieldPickerMode";
@@ -25,7 +26,7 @@ function formatFieldValue(
     case "category":
       return txn.category ? formatTag(txn.category) : null;
     case "property_id":
-      return txn.property_id ? (propertyMap.get(txn.property_id) ?? "Unknown") : null;
+      return placementLabel(txn, (id) => propertyMap.get(id) ?? "Unknown");
     case "payment_method":
       return txn.payment_method;
     case "channel":

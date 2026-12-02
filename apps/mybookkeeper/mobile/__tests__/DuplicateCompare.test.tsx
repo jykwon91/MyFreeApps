@@ -105,9 +105,23 @@ describe("comparing a suspected duplicate", () => {
       transaction_a_id: "a1",
       transaction_b_id: "b1",
       surviving_id: "a1",
-      field_overrides: { vendor: "a", transaction_date: "a", property_id: "a", description: "a" },
+      field_overrides: { vendor: "a", transaction_date: "a", description: "a" },
     });
+    // The property stayed on the merge's own pick, so the person is not recorded as having filed it.
+    expect(body.field_overrides).not.toHaveProperty("property_id");
     expect(mockBack).toHaveBeenCalled();
+  });
+
+  it("sends the property pick only when the person chose the other record's placement", async () => {
+    const server = serve();
+    answerAlert("Merge");
+    await renderScreen();
+    const property = await screen.findByLabelText("Property");
+    await fireEvent.press(within(property).getByRole("radio", { name: /Record B/ }));
+    await fireEvent.press(screen.getByRole("button", { name: "Merge these two into one transaction" }));
+    expect(await screen.findByText("Transactions merged successfully")).toBeTruthy();
+    const body = JSON.parse(String(writes(server).at(-1)?.data)) as { field_overrides: Record<string, string> };
+    expect(body.field_overrides.property_id).toBe("b");
   });
 
   it("merges nothing when the confirmation is cancelled", async () => {

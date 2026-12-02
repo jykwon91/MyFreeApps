@@ -43,3 +43,6 @@ class ReExtractDocumentsRequest(BaseModel):
 
 class BulkUpdateResponse(BaseModel):
     updated: int
+    # Only a property reassign skips rows it matched: split rows keep their shares and personal rows take no property.
+    skipped_split: int = 0
+    skipped_personal: int = 0

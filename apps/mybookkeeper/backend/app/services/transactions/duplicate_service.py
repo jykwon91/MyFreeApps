@@ -13,12 +13,10 @@ from app.repositories import transaction_repo
 from app.repositories.tax import tax_return_repo
 from app.schemas.transactions.duplicate import DuplicateMergeOverrides
 from app.services.transactions.duplicate_absorb import absorb_duplicates
-from app.services.transactions.merge_placement import named_property, take_placement
+from app.services.transactions.merge_placement import assert_placement_fits_scope, carry_filing, take_placement
 from app.services.transactions.merge_strategy import MERGEABLE_FIELDS, auto_pick_defaults
 from app.services.transactions.personal_transfer_status import set_status
-from app.services.transactions.property_split_service import keep_split_consistent
-from app.services.transactions.scope_rules import apply_scope_rules, assert_no_property_named
-from app.services.transactions.transfer_rules import transfer_overrides
+from app.services.transactions.row_invariants import enforce_row_invariants
 
 
 async def get_duplicate_pairs(
@@ -124,9 +122,7 @@ async def merge_transactions(
         # dropped, and before anything changes.
         if "property_id" in overrides_dict:
             picked = txn_a if overrides_dict["property_id"] == "a" else txn_b
-            assert_no_property_named(
-                transaction_scope=survivor.transaction_scope, property_id=named_property(picked),
-            )
+            assert_placement_fits_scope(survivor, picked)
 
         # First, so a conflicting tenant, vendor or activity refuses before anything changes.
         await absorb_duplicates(db, survivor, [loser])
@@ -144,13 +140,6 @@ async def merge_transactions(
             value = getattr(txn_a, field) if source == "a" else getattr(txn_b, field)
             setattr(survivor, field, value)
 
-        # The property field moved the picked row's property over; its shares go with it.
-        placement_source = overrides_dict.get("property_id") or auto_picks["property_id"]
-        await take_placement(db, survivor, txn_a if placement_source == "a" else txn_b)
-        # A row either copy of which a person filed stays theirs, so no payee rule refiles it.
-        if survivor.filed_by_person_at is None:
-            survivor.filed_by_person_at = loser.filed_by_person_at
-
         survivor.tax_year = tax_year_after_date_change(
             survivor.tax_year, old_date, survivor.transaction_date,
         )
@@ -165,15 +154,16 @@ async def merge_transactions(
             survivor.account_id = loser.account_id
         if survivor.transfer_to_account_id is None:
             survivor.transfer_to_account_id = loser.transfer_to_account_id
-        for field, value in transfer_overrides(
-            transaction_type=survivor.transaction_type,
-            category=survivor.category,
-            account_id=survivor.account_id,
-            transfer_to_account_id=survivor.transfer_to_account_id,
-        ).items():
-            setattr(survivor, field, value)
-        apply_scope_rules(survivor)
-        keep_split_consistent(survivor)
+        # The row is consistent (type, transfer, scope) before anything flushes,
+        # so moving the picked row's shares over can't trip a CHECK.
+        enforce_row_invariants(survivor)
+        # The property field moved the picked row's property over; its shares go with it.
+        placement_source = overrides_dict.get("property_id") or auto_picks["property_id"]
+        picked_row = txn_a if placement_source == "a" else txn_b
+        await take_placement(db, survivor, picked_row)
+        carry_filing(survivor, picked_row, picked_by_hand="property_id" in overrides_dict)
+        # The shares just taken follow the survivor's amount, scope and type.
+        enforce_row_invariants(survivor)
 
         # Mark the survivor as approved and reviewed (a personal transfer stays one)
         set_status(survivor, COUNTED_STATUS)

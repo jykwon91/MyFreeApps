@@ -46,7 +46,7 @@ import type { DuplicatePair } from "@mybookkeeper/api-client/types/transaction/D
 import { runBulkCounts } from "@mybookkeeper/api-client/utils/runBulkCounts";
 import { transactionExportPath } from "@mybookkeeper/api-client/utils/transactionExportPath";
 import { transactionListQuery } from "@mybookkeeper/api-client/utils/transactionListQuery";
-import type { MergeFieldSide } from "@mybookkeeper/api-client/types/transaction/MergeFieldSide";
+import type { MergeFieldOverrides } from "@mybookkeeper/api-client/types/transaction/MergeFieldOverrides";
 import { duplicateConflictMessage } from "@mybookkeeper/api-client/utils/duplicateConflictMessage";
 import { resolveListLoadMode } from "@/shared/lib/list-load-mode";
 import type { ListLoadMode } from "@/shared/types/list-load-mode";
@@ -134,7 +134,7 @@ export interface TransactionPageState {
     transactionAId: string,
     transactionBId: string,
     survivingId: string,
-    fieldOverrides: Record<string, MergeFieldSide>,
+    fieldOverrides: MergeFieldOverrides,
   ) => Promise<void>;
 }
 
@@ -418,7 +418,7 @@ export function useTransactionPageState(): TransactionPageState {
       transactionAId: string,
       transactionBId: string,
       survivingId: string,
-      fieldOverrides: Record<string, MergeFieldSide>,
+      fieldOverrides: MergeFieldOverrides,
     ) => {
       try {
         await mergeDuplicates({

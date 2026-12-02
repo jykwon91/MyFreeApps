@@ -61,9 +61,46 @@ class TestRescaledShares:
         result = rescaled_shares([Decimal("10.01"), Decimal("20.02"), Decimal("30.03")], Decimal("77.77"))
         assert sum(result) == Decimal("77.77")
 
-    def test_rejects_a_share_rounded_to_nothing(self) -> None:
+    @pytest.mark.parametrize(
+        ("old", "new_total", "expected"),
+        [
+            (["99.99", "0.01"], "50.00", ["49.99", "0.01"]),
+            (["999.99", "0.01"], "999.00", ["998.98", "0.02"]),
+            (["99.99", "0.01"], "1.00", ["0.99", "0.01"]),
+            (["0.02", "0.01"], "0.02", ["0.01", "0.01"]),
+        ],
+    )
+    def test_a_share_that_would_round_to_nothing_keeps_a_cent(
+        self, old: list[str], new_total: str, expected: list[str],
+    ) -> None:
+        result = rescaled_shares([Decimal(s) for s in old], Decimal(new_total))
+        assert result == [Decimal(s) for s in expected]
+        assert sum(result) == Decimal(new_total)
+
+    def test_a_total_down_to_one_cent_per_share_gives_each_exactly_a_cent(self) -> None:
+        assert rescaled_shares(
+            [Decimal("50.00"), Decimal("30.00"), Decimal("20.00")], Decimal("0.03"),
+        ) == [Decimal("0.01")] * 3
+
+    def test_three_ways_with_an_uneven_remainder_adds_up_and_stays_positive(self) -> None:
+        result = rescaled_shares([Decimal("0.01"), Decimal("0.01"), Decimal("99.98")], Decimal("0.10"))
+        assert sum(result) == Decimal("0.10")
+        assert all(share >= Decimal("0.01") for share in result)
+        assert result == [Decimal("0.01"), Decimal("0.01"), Decimal("0.08")]
+
+    def test_rejects_a_total_with_fewer_cents_than_shares(self) -> None:
         with pytest.raises(PropertySplitError, match=re.escape(SPLIT_TOO_SMALL)):
-            rescaled_shares([Decimal("99.99"), Decimal("0.01")], Decimal("1.00"))
+            rescaled_shares([Decimal("0.02"), Decimal("0.01")], Decimal("0.01"))
+
+    def test_proportions_are_untouched_when_every_share_survives(self) -> None:
+        assert rescaled_shares([Decimal("1.00"), Decimal("3.00")], Decimal("8.00")) == [
+            Decimal("2.00"), Decimal("6.00"),
+        ]
+
+    def test_cents_round_half_up_like_numeric_12_2(self) -> None:
+        assert rescaled_shares([Decimal("0.50"), Decimal("0.50")], Decimal("1.005")) == [
+            Decimal("0.51"), Decimal("0.50"),
+        ]
 
 
 class TestValidateShares:

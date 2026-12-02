@@ -11,6 +11,8 @@ export function aDuplicateSide(overrides: Partial<DuplicateTransaction> = {}): D
     transaction_type: "expense",
     category: "maintenance",
     property_id: "p1",
+    property_splits: [],
+    filed_by_person_at: null,
     payment_method: null,
     channel: null,
     tags: [],

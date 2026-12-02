@@ -399,12 +399,14 @@ async def find_by_vendor_for_retroactive(
     *,
     categories: set[str] | None = None,
     require_address: bool = False,
+    exclude_split: bool = False,
     limit: int = 500,
 ) -> list[Transaction]:
     """Find non-deleted transactions for retroactive rule application.
 
     Only rows ``retroactive_eligibility_filters`` allows: no personal rows, no
-    rows a person filed.
+    rows a person filed. ``exclude_split`` also leaves out split rows, which have
+    no single property for a property rule to change.
     """
     stmt = (
         select(Transaction)
@@ -419,6 +421,8 @@ async def find_by_vendor_for_retroactive(
         stmt = stmt.where(Transaction.category.in_(categories))
     if require_address:
         stmt = stmt.where(Transaction.address.isnot(None))
+    if exclude_split:
+        stmt = stmt.where(~is_split())
     result = await db.execute(stmt)
     return list(result.scalars().all())
 
