@@ -1,7 +1,7 @@
-import { Banner, LoadingButton, useTheme, useToast, WebLink } from "@platform/mobile";
+import { Banner, InAppLink, LoadingButton, useTheme, useToast } from "@platform/mobile";
+import { router } from "expo-router";
 import { ScrollView, Text, View } from "react-native";
 import { useDispatch, useSelector } from "react-redux";
-import { WEB_BASE_URL } from "../../constants/api";
 import {
   AI_PERMISSION_ALLOWED_STATE,
   AI_PERMISSION_ALLOWED_TITLE,
@@ -10,8 +10,8 @@ import {
   AI_PERMISSION_NOT_ALLOWED_STATE,
   AI_PERMISSION_NOT_COVERED,
   AI_PERMISSION_WHAT_IS_SENT,
-  PRIVACY_POLICY_PATH,
 } from "../../constants/aiPermission";
+import { PRIVACY_ROUTE } from "../../constants/legal";
 import type { AppDispatch, RootState } from "../../lib/store";
 import { drainUploadQueue } from "../capture/drainUploadQueue";
 import { pendingUploads } from "../capture/uploadQueueFiles";
@@ -75,7 +75,7 @@ export default function AiPermissionPanel({ onAllowed, onNotNow }: AiPermissionP
             {paragraph}
           </Text>
         ))}
-        <WebLink label="Read the privacy policy" webBaseUrl={WEB_BASE_URL} webPath={PRIVACY_POLICY_PATH} />
+        <InAppLink label="Read the privacy policy" onPress={() => router.push(PRIVACY_ROUTE)} />
       </ScrollView>
       <View style={{ gap: spacing.sm, padding: spacing.lg }}>
         {isAllowed ? (

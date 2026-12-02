@@ -7,6 +7,7 @@ import Settings from "../app/(tabs)/settings";
 import DeleteAccountRoute from "../app/delete-account";
 import SecurityRoute from "../app/security/index";
 import SecurityTurnOnRoute from "../app/security/turn-on";
+import SupportRoute from "../app/support-myfreeapps";
 import NotFoundRoute from "../app/+not-found";
 import SignInRoute from "../app/sign-in";
 import RegisterRoute from "../app/register";
@@ -22,6 +23,7 @@ export const APP_ROUTES = {
   "delete-account": DeleteAccountRoute,
   "security/index": SecurityRoute,
   "security/turn-on": SecurityTurnOnRoute,
+  "support-myfreeapps": SupportRoute,
   "(tabs)/_layout": TabsLayout,
   "(tabs)/index": Recipes,
   "(tabs)/discover": Discover,

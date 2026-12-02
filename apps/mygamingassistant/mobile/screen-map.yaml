@@ -40,7 +40,7 @@ routes:
   /sources:
     not_on_mobile: Operator-only; the public app has no sign-in.
   /support-myfreeapps:
-    not_on_mobile: Not built yet.
+    screen: (app)/support-myfreeapps
   /verify-email:
     not_on_mobile: Operator-only; the public app has no sign-in.
   /wow-forever:

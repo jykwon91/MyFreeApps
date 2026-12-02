@@ -192,20 +192,18 @@ describe("MoreScreen search", () => {
   });
 });
 
-describe("More menu website links", () => {
-  const webPaths = MORE_MENU.flatMap((group) => group.items).flatMap((item) => ("webPath" in item && item.webPath ? [[item.label, item.webPath]] : []));
+describe("More menu legal and support screens", () => {
+  it.each([
+    ["Privacy policy", "/privacy"],
+    ["Terms of service", "/terms"],
+    ["Support MyFreeApps", "/support-myfreeapps"],
+  ])("opens %s as a screen in the app, not the website", async (label, route) => {
+    const item = MORE_MENU.flatMap((group) => group.items).find((entry) => entry.label === label);
+    expect(item?.screen).toBe(route);
+    expect(item?.webPath).toBeUndefined();
 
-  it("links Terms of service and Support MyFreeApps to the website, next to the privacy policy", () => {
-    expect(webPaths).toEqual(expect.arrayContaining([
-      ["Privacy policy", "/privacy"],
-      ["Terms of service", "/terms"],
-      ["Support MyFreeApps", "/support-myfreeapps"],
-    ]));
-  });
-
-  it("shows both entries on the screen", async () => {
     await show();
-    expect(screen.getByText("Terms of service")).toBeTruthy();
-    expect(screen.getByText("Support MyFreeApps")).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: new RegExp(`^${label}`) }));
+    expect(mockPush).toHaveBeenCalledWith(route);
   });
 });

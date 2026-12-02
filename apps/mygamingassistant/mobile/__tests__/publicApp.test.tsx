@@ -54,12 +54,22 @@ describe("the public app", () => {
     expect(screen.getByText("Version 1.2.3")).toBeTruthy();
   });
 
-  it("opens every page in More on the website", async () => {
+  it("opens every page in More on the website, except Support, which is a screen in the app", async () => {
     await renderApp(`/${MORE_TAB.name}`);
-    for (const item of MORE_MENU.flatMap((group) => group.items)) {
+    const items = MORE_MENU.flatMap((group) => group.items);
+    for (const item of items.filter((entry) => entry.webPath)) {
       openURL.mockClear();
       await fireEvent.press(await screen.findByRole("link", { name: item.description ? `${item.label}, ${item.description}` : item.label }));
       expect(openURL).toHaveBeenLastCalledWith(`${WEB_BASE_URL}${item.webPath}`);
     }
+    expect(items.filter((entry) => !entry.webPath).map((entry) => entry.label)).toEqual(["Support MyFreeApps"]);
+  });
+
+  it("opens Support MyFreeApps as a screen in the app, not the website", async () => {
+    await renderApp(`/${MORE_TAB.name}`);
+    openURL.mockClear();
+    await fireEvent.press(await screen.findByRole("button", { name: "Support MyFreeApps" }));
+    expect(await screen.findByRole("header", { name: "Please support MyFreeApps!" })).toBeTruthy();
+    expect(openURL).not.toHaveBeenCalled();
   });
 });

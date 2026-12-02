@@ -87,7 +87,7 @@ routes:
   /payment-review:
     screen: (app)/payment-review/index
   /privacy:
-    not_on_mobile: Opens on the website.
+    screen: (app)/privacy
   # Adding is (app)/properties/new, a property opens (app)/properties/[id]/index, and
   # changing one is (app)/properties/[id]/edit. The web page has all of these inline.
   /properties:
@@ -110,7 +110,7 @@ routes:
   /sms-signup:
     not_on_mobile: A public page for tenants, on the website.
   /support-myfreeapps:
-    not_on_mobile: Opens on the website.
+    screen: (app)/support-myfreeapps
   /system-health:
     not_on_mobile: Operator dashboards, for the website.
   /tax:
@@ -128,7 +128,7 @@ routes:
   /tenants/:applicantId:
     screen: (app)/applicants/[id]
   /terms:
-    not_on_mobile: Opens on the website.
+    screen: (app)/terms
   # Adding by hand is (app)/transactions/new and import is (app)/transactions/import;
   # bulk approve and delete, a custom date range, sorting, the tax filter and export
   # are on the Money tab; vendor rules are (app)/vendor-rules; the duplicates tab is

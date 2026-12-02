@@ -1,6 +1,7 @@
+// @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { renderHook, waitFor } from "@testing-library/react";
-import { useTransparency } from "../components/widgets/useTransparency";
+import { useTransparency } from "../hooks/useTransparency";
 
 const DATA = {
   month: "June 2026",

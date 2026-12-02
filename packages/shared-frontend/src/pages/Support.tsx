@@ -1,3 +1,4 @@
+import { SUPPORT_MESSAGES } from "@platform/core/constants/support";
 import { Link } from "react-router-dom";
 import Button from "../components/ui/Button";
 import YouTubeEmbed from "../components/embed/YouTubeEmbed";
@@ -48,12 +49,12 @@ export default function Support({
           </Link>
         </div>
 
-        <h1 className="text-3xl font-bold mb-8">Please support MyFreeApps!</h1>
+        <h1 className="text-3xl font-bold mb-8">{SUPPORT_MESSAGES.heading}</h1>
 
         <div className="space-y-10">
           <section>
-            <h2 className="sr-only">The story behind these apps</h2>
-            <YouTubeEmbed videoId={youtubeVideoId} title="Why I built MyFreeApps" />
+            <h2 className="sr-only">{SUPPORT_MESSAGES.storyHeading}</h2>
+            <YouTubeEmbed videoId={youtubeVideoId} title={SUPPORT_MESSAGES.videoTitle} />
           </section>
 
           {showTransparency && (
@@ -63,23 +64,23 @@ export default function Support({
           )}
 
           <section className="flex flex-col items-center gap-3 text-center">
-            <h2 className="sr-only">Support these apps</h2>
+            <h2 className="sr-only">{SUPPORT_MESSAGES.donateHeading}</h2>
             <p className="text-sm text-muted-foreground">
-              Donations help cover the server and API costs that keep these apps running.
+              {SUPPORT_MESSAGES.donateBlurb}
             </p>
             {kofiUrl ? (
               <>
                 <KofiButton url={kofiUrl} />
                 <p className="text-xs text-muted-foreground">
-                  Donations are handled securely by Ko-fi — you don't need an account.
+                  {SUPPORT_MESSAGES.donateNote}
                 </p>
               </>
             ) : (
               <>
                 <Button variant="primary" disabled>
-                  Support on Ko-fi
+                  {SUPPORT_MESSAGES.donateLabel}
                 </Button>
-                <p className="text-xs text-muted-foreground">Donations coming soon.</p>
+                <p className="text-xs text-muted-foreground">{SUPPORT_MESSAGES.donateComingSoon}</p>
               </>
             )}
           </section>

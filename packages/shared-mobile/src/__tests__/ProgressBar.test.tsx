@@ -2,6 +2,12 @@ import { render, screen } from "@testing-library/react-native";
 import { StyleSheet, type StyleProp, type ViewStyle } from "react-native";
 import type { ReactTestInstance } from "react-test-renderer";
 import ProgressBar from "../components/ProgressBar";
+import { lightToneColors } from "../theme/toneColors";
+
+function fillColor(): unknown {
+  const [fill] = screen.getByRole("progressbar").children as unknown as ReactTestInstance[];
+  return StyleSheet.flatten(fill.props.style as StyleProp<ViewStyle>)?.backgroundColor;
+}
 
 function fillWidth(): unknown {
   const [fill] = screen.getByRole("progressbar").children as unknown as ReactTestInstance[];
@@ -28,5 +34,27 @@ describe("ProgressBar", () => {
     expect(fillWidth()).toBe("100%");
     await render(<ProgressBar accessibilityLabel="y" completed={0} total={0} />);
     expect(fillWidth()).toBe("0%");
+  });
+
+  it("paints the fill in its tone, and in the theme's primary colour without one", async () => {
+    await render(<ProgressBar accessibilityLabel="x" completed={3} total={10} />);
+    const primary = fillColor();
+    await render(<ProgressBar accessibilityLabel="y" completed={3} total={10} tone="warning" />);
+    expect(fillColor()).toBe(lightToneColors.warning.foreground);
+    expect(fillColor()).not.toBe(primary);
+  });
+
+  it("keeps the spoken value inside 0 to the total, however far over or under the count is", async () => {
+    await render(<ProgressBar accessibilityLabel="x" completed={12} total={10} />);
+    expect(screen.getByRole("progressbar").props.accessibilityValue).toEqual({ min: 0, max: 10, now: 10, text: undefined });
+    await render(<ProgressBar accessibilityLabel="y" completed={-2} total={10} />);
+    expect(screen.getByRole("progressbar").props.accessibilityValue.now).toBe(0);
+    await render(<ProgressBar accessibilityLabel="z" completed={Number.NaN} total={10} />);
+    expect(screen.getByRole("progressbar").props.accessibilityValue.now).toBe(0);
+  });
+
+  it("gives a bar with nothing to measure against no range at all", async () => {
+    await render(<ProgressBar accessibilityLabel="x" completed={3} total={0} valueText="Waiting" />);
+    expect(screen.getByRole("progressbar").props.accessibilityValue).toEqual({ text: "Waiting" });
   });
 });

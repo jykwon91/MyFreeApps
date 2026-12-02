@@ -1,4 +1,4 @@
-import { clearDataExportFiles, RootProviders, TOAST_CLEARANCE, ToastProvider, useReportedScreen, useStackScreenOptions } from "@platform/mobile";
+import { clearDataExportFiles, RootProviders, SUPPORT_SCREEN_TITLE, TOAST_CLEARANCE, ToastProvider, useReportedScreen, useStackScreenOptions } from "@platform/mobile";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
@@ -37,6 +37,7 @@ export default function RootLayout() {
             {/* Opened from sign-in, so they push inside its modal and go back to it. */}
             <Stack.Screen name="register" options={{ title: "", headerBackTitle: "Sign in" }} />
             <Stack.Screen name="forgot-password" options={{ title: "", headerBackTitle: "Sign in" }} />
+            <Stack.Screen name="support-myfreeapps" options={{ title: SUPPORT_SCREEN_TITLE, headerBackTitle: "Settings" }} />
             <Stack.Screen name="+not-found" options={{ headerShown: false }} />
           </Stack>
           <AccountNotice />

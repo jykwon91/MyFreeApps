@@ -1,7 +1,6 @@
 export const AI_PERMISSION_FILE = "ai-permission.json";
 /** Raise this when what goes to the AI changes, so everyone is asked again. */
 export const AI_PERMISSION_VERSION = 1;
-export const PRIVACY_POLICY_PATH = "/privacy";
 
 export const AI_PERMISSION_ASK_TITLE = "Let Claude read your documents?";
 export const AI_PERMISSION_ALLOWED_TITLE = "Claude reads your documents";

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { deriveBreakEven, breakEvenStatusLine } from "../components/widgets/breakEven";
+import { deriveBreakEven, breakEvenStatusLine } from "../utils/support/breakEven";
 
 describe("deriveBreakEven", () => {
   it("returns 0% / warning when there are no donations", () => {

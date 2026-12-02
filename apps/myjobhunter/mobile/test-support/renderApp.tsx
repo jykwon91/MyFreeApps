@@ -17,6 +17,7 @@ import DocumentsRoute from "../app/(app)/documents";
 import ResumeRoute from "../app/(app)/resume";
 import SecurityRoute from "../app/(app)/security/index";
 import SecurityTurnOnRoute from "../app/(app)/security/turn-on";
+import SupportRoute from "../app/(app)/support-myfreeapps";
 import NotFoundRoute from "../app/+not-found";
 import SignInRoute from "../app/sign-in";
 import ForgotPasswordRoute from "../app/forgot-password";
@@ -39,6 +40,7 @@ export const APP_ROUTES = {
   "(app)/resume": ResumeRoute,
   "(app)/security/index": SecurityRoute,
   "(app)/security/turn-on": SecurityTurnOnRoute,
+  "(app)/support-myfreeapps": SupportRoute,
   "(app)/(tabs)/_layout": TabsLayout,
   "(app)/(tabs)/index": Dashboard,
   "(app)/(tabs)/applications": Applications,

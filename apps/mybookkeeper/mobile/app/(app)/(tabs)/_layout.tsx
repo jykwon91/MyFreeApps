@@ -1,5 +1,6 @@
 import { useTabScreenOptions } from "@platform/mobile";
 import { router, Tabs } from "expo-router";
+import { MORE_TAB } from "../../../src/constants/tabs";
 import { newInquiryBadge, peopleTabLabel } from "../../../src/features/inquiries/newInquiryBadge";
 import { useNewInquiryCount } from "../../../src/features/inquiries/useNewInquiryCount";
 import { tabBarIcon } from "../../../src/features/shell/tabBarIcon";
@@ -37,7 +38,7 @@ export default function TabsLayout() {
           tabBarIcon: tabBarIcon("people", "people-outline"),
         }}
       />
-      <Tabs.Screen name="more" options={{ title: "More", tabBarIcon: tabBarIcon("ellipsis-horizontal") }} />
+      <Tabs.Screen name={MORE_TAB.name} options={{ title: MORE_TAB.title, tabBarIcon: tabBarIcon("ellipsis-horizontal") }} />
     </Tabs>
   );
 }
