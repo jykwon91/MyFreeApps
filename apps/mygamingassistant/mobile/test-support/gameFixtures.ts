@@ -1,8 +1,10 @@
-import type { Game, GameMap, Lineup, MapDetail } from "@mygamingassistant/api-client/types/game";
+import type { Agent, Game, GameMap, Lineup, MapDetail } from "@mygamingassistant/api-client/types/game";
+import { agentRead, makeLineup, utilityTypeRead, zoneRead } from "@mygamingassistant/api-client/__tests__/support/lineupFixtures";
 
 export const CS2: Game = { id: "g-cs2", slug: "cs2", name: "Counter-Strike 2", kind: "lineups", side_a_label: "T", side_b_label: "CT" };
 export const WOW: Game = { id: "g-wow", slug: "wow-forever", name: "WoW Forever", kind: "companion", side_a_label: null, side_b_label: null };
-export const GAMES: Game[] = [CS2, WOW];
+export const VALORANT: Game = { id: "g-val", slug: "valorant", name: "Valorant", kind: "lineups", side_a_label: "Atk", side_b_label: "Def" };
+export const GAMES: Game[] = [CS2, VALORANT, WOW];
 
 export const MAPS: GameMap[] = [
   { id: "m-mirage", slug: "mirage", name: "mirage", minimap_url: "https://img.example/mirage.png" },
@@ -32,26 +34,62 @@ interface LineupSpec {
   side: Lineup["side"];
   utility: "smoke" | "flash";
   technique?: string;
+  title?: string;
 }
 
-/** A lineup with only what the screens read; the rest of the server's fields stay unset. */
-export function lineup({ id, target, stand, side, utility, technique }: LineupSpec): Lineup {
-  const zone = (name: string) => ({ id: `z-${name}`, slug: name.toLowerCase().replace(" ", "-"), name, polygon_points: [] });
-  return {
+/** A CS2 lineup with only what the screens read; the rest keeps its default. */
+export function lineup({ id, target, stand, side, utility, technique, title }: LineupSpec): Lineup {
+  return makeLineup({
     id,
-    title: `${target} ${stand}`,
+    title: title ?? `${target} ${stand}`,
     side,
     technique: technique ?? null,
     stand_screenshot_url: `https://img.example/${id}-stand.webp`,
-    landing_screenshot_url: null,
-    target_zone: zone(target),
-    stand_zone: zone(stand),
-    utility_type: { id: `u-${utility}`, slug: utility, name: utility, placement: "thrown", agent: null },
-  } as unknown as Lineup;
+    target_zone: zoneRead(target),
+    stand_zone: zoneRead(stand),
+    utility_type: utilityTypeRead(utility),
+  });
 }
 
 export const LINEUPS: Lineup[] = [
   lineup({ id: "l-1", target: "A Site", stand: "Ramp", side: "side_a", utility: "smoke", technique: "Jumpthrow" }),
   lineup({ id: "l-2", target: "A Site", stand: "Palace", side: "side_b", utility: "flash" }),
   lineup({ id: "l-3", target: "Mid", stand: "Spawn", side: "side_a", utility: "smoke" }),
+];
+
+export const SOVA: Agent = agentRead("sova", "Initiator", "Sova");
+export const KILLJOY: Agent = agentRead("killjoy", "Sentinel", "Killjoy");
+
+export const ASCENT: MapDetail = {
+  id: "m-ascent",
+  slug: "ascent",
+  name: "Ascent",
+  minimap_url: "/minimaps/valorant/ascent.png",
+  zones: [],
+  sites: [],
+  utility_types: [
+    { id: "u-recon", slug: "recon-bolt", name: "Recon Bolt", agent_slug: "sova", placement: "thrown" },
+    { id: "u-shock", slug: "shock-bolt", name: "Shock Bolt", agent_slug: "sova", placement: "thrown" },
+    { id: "u-nano", slug: "nanoswarm", name: "Nanoswarm", agent_slug: "killjoy", placement: "placed" },
+  ],
+  agents: [SOVA, KILLJOY],
+  present_utility_type_slugs: ["recon-bolt", "shock-bolt", "nanoswarm"],
+};
+
+function valorantLineup(id: string, target: string, ability: "recon-bolt" | "shock-bolt" | "nanoswarm", agent: Agent): Lineup {
+  const name = ASCENT.utility_types.find((utility) => utility.slug === ability)?.name ?? ability;
+  return makeLineup({
+    id,
+    title: `${target} ${name}`,
+    side: "side_b",
+    target_zone: zoneRead(target),
+    stand_zone: zoneRead("Spawn"),
+    utility_type: utilityTypeRead(ability, { name, agent }),
+  });
+}
+
+export const VALORANT_LINEUPS: Lineup[] = [
+  valorantLineup("v-1", "A Site", "recon-bolt", SOVA),
+  valorantLineup("v-2", "B Site", "shock-bolt", SOVA),
+  valorantLineup("v-3", "A Site", "nanoswarm", KILLJOY),
 ];

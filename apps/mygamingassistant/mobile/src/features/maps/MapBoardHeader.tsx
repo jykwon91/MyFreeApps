@@ -1,30 +1,41 @@
-import type { Agent, MapDetail } from "@mygamingassistant/api-client/types/game";
+import type { MapDetail } from "@mygamingassistant/api-client/types/game";
+import type { SideFilter } from "@mygamingassistant/api-client/types/sideFilter";
 import { useTheme } from "@platform/mobile";
+import { useState } from "react";
 import { View } from "react-native";
-import type { MapBoardFilters } from "../../types/MapBoardFilters";
-import type { SideFilter } from "../../types/SideFilter";
-import type { UtilityOption } from "../../types/UtilityOption";
-import MapFilters from "./MapFilters";
+import type { ActiveFilterChip } from "../../types/ActiveFilterChip";
+import type { SideSegment } from "../../types/SideSegment";
+import { resolveMediaUrl } from "../../utils/mediaUrl";
+import ActiveFilters from "./ActiveFilters";
 import MapMinimap from "./MapMinimap";
+import MinimapViewer from "./MinimapViewer";
+import SideSwitch from "./SideSwitch";
 
 interface MapBoardHeaderProps {
   detail: MapDetail;
-  filters: MapBoardFilters;
-  onChange: (filters: MapBoardFilters) => void;
-  sideSegments: readonly { value: SideFilter; label: string }[];
-  agents: readonly Agent[];
-  utilities: readonly UtilityOption[];
-  zones: readonly UtilityOption[];
+  side: SideFilter;
+  sideSegments: readonly SideSegment[];
+  onSideChange: (side: SideFilter) => void;
+  activeChips: readonly ActiveFilterChip[];
+  onRemoveChip: (chip: ActiveFilterChip) => void;
   onRetryPicture: () => void;
 }
 
-/** Above a map's lineups: its minimap, then what narrows them. */
-export default function MapBoardHeader({ detail, onRetryPicture, ...filterProps }: MapBoardHeaderProps) {
+/** Above a map's lineups: a small minimap with the side switch beside it, then the filters that are on. */
+export default function MapBoardHeader({ detail, side, sideSegments, onSideChange, activeChips, onRemoveChip, onRetryPicture }: MapBoardHeaderProps) {
   const { spacing } = useTheme();
+  const [isMapOpen, setIsMapOpen] = useState(false);
+  const minimapUrl = resolveMediaUrl(detail.minimap_url);
   return (
-    <View style={{ gap: spacing.lg }}>
-      {detail.minimap_url ? <MapMinimap mapName={detail.name} onRetry={onRetryPicture} url={detail.minimap_url} /> : null}
-      <MapFilters {...filterProps} />
+    <View style={{ gap: spacing.md }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
+        {minimapUrl ? <MapMinimap mapName={detail.name} onOpen={() => setIsMapOpen(true)} onRetry={onRetryPicture} url={minimapUrl} /> : null}
+        <View style={{ flex: 1 }}>
+          <SideSwitch onChange={onSideChange} segments={sideSegments} value={side} />
+        </View>
+      </View>
+      <ActiveFilters chips={activeChips} onRemove={onRemoveChip} />
+      {minimapUrl ? <MinimapViewer isOpen={isMapOpen} mapName={detail.name} onClose={() => setIsMapOpen(false)} url={minimapUrl} /> : null}
     </View>
   );
 }

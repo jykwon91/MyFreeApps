@@ -1,17 +1,24 @@
-import { useGetGamesQuery, useGetMapDetailQuery } from "@mygamingassistant/api-client/store/gamesApi";
+import { gamesApi, useGetGamesQuery, useGetMapDetailQuery } from "@mygamingassistant/api-client/store/gamesApi";
 import { useGetLineupsQuery } from "@mygamingassistant/api-client/store/lineupsApi";
-import type { Lineup } from "@mygamingassistant/api-client/types/game";
-import { EmptyState, ListSeparator, SectionError, StaleDataBanner, useOpenWebsite, useRefresh, useTheme } from "@platform/mobile";
+import type { SideFilter } from "@mygamingassistant/api-client/types/sideFilter";
+import { filterByAgent, filterByZone } from "@mygamingassistant/api-client/utils/lineupFilters";
+import { groupByZone } from "@mygamingassistant/api-client/utils/groupByZone";
+import { sideLabel } from "@mygamingassistant/api-client/utils/lineupLabels";
+import { EmptyState, goBackOr, ListSeparator, SectionError, StaleDataBanner, useOpenWebsite, useRefresh, useTheme } from "@platform/mobile";
 import { Stack, useLocalSearchParams } from "expo-router";
 import { useMemo, useState } from "react";
-import { SectionList, View } from "react-native";
+import { SectionList, Text, View } from "react-native";
 import { WEB_BASE_URL } from "../../constants/api";
 import { GAMES_MESSAGES, MAP_BOARD_MESSAGES, VALORANT_SLUG } from "../../constants/gameBoard";
-import type { MapBoardFilters } from "../../types/MapBoardFilters";
-import type { SideFilter } from "../../types/SideFilter";
-import { groupLineupsByZone } from "../../utils/lineupOrdering";
-import { noLineupsMessage, sideLabel } from "../../utils/lineupLabels";
-import { filterLineups, hasActiveFilter, NO_FILTERS, presentAgents, utilityOptions } from "../../utils/mapFilters";
+import { useMapBoardFilters } from "../../hooks/useMapBoardFilters";
+import type { ActiveFilterChip } from "../../types/ActiveFilterChip";
+import type { SideSegment } from "../../types/SideSegment";
+import { isNotFound } from "../../utils/apiErrors";
+import { activeFilterChips, boardChipOptions, zoneNameOf } from "../../utils/chipOptions";
+import { noLineupsMessage } from "../../utils/lineupLabels";
+import { activeFilterCount, hasActiveFilter, NO_FILTERS, toggleAgent, toggleUtility, toggleZone, withSide } from "../../utils/mapFilters";
+import FiltersButton from "./FiltersButton";
+import FiltersSheet from "./FiltersSheet";
 import LineupRow from "./LineupRow";
 import LineupRowsSkeleton from "./LineupRowsSkeleton";
 import MapBoardHeader from "./MapBoardHeader";
@@ -20,17 +27,22 @@ import ZoneHeading from "./ZoneHeading";
 
 /**
  * A map and its lineups: the website's /:gameSlug/:mapSlug page. Side and utility narrow the list on the server, as on
- * the website; the agent and the zone narrow what's loaded. The zone chips stand in for tapping a zone on the minimap.
+ * the website; the agent and the zone narrow what's loaded. The filters live in the address, so Back returns to them.
  */
 export default function MapDetailScreen() {
-  const { colors, spacing } = useTheme();
+  const { colors, spacing, fontSize } = useTheme();
   const openWebsite = useOpenWebsite();
   const { gameSlug, mapSlug } = useLocalSearchParams<{ gameSlug: string; mapSlug: string }>();
-  const [filters, setFilters] = useState<MapBoardFilters>(NO_FILTERS);
+  const [isSheetOpen, setIsSheetOpen] = useState(false);
 
   const { data: games } = useGetGamesQuery();
   const game = games?.find((each) => each.slug === gameSlug);
   const isValorant = game?.slug === VALORANT_SLUG;
+  const { filters, setFilters } = useMapBoardFilters(isValorant);
+
+  // The maps list is usually cached from the screen before, so the title needn't wait for the map itself.
+  const { data: maps } = gamesApi.endpoints.getMaps.useQueryState(gameSlug);
+  const cachedName = maps?.find((each) => each.slug === mapSlug)?.name;
 
   const detailQuery = useGetMapDetailQuery({ gameSlug, mapSlug });
   const detail = detailQuery.data;
@@ -40,28 +52,38 @@ export default function MapDetailScreen() {
     side: filters.side === "any" ? undefined : filters.side,
     utility_type_slugs: filters.utilities.length ? filters.utilities.join(",") : undefined,
   });
-  // currentData is empty while a changed filter loads, where data would still hold the last filter's lineups.
-  const lineups: Lineup[] | undefined = lineupsQuery.currentData;
+  // currentData is empty while a changed filter loads, so the list shows a skeleton; the chips use data, the last answer, so they stay put.
+  const lineups = lineupsQuery.currentData;
 
-  const refetchAll = () => Promise.all([detailQuery.refetch(), lineupsQuery.refetch()]);
-  const { refresh, refreshControl } = useRefresh(refetchAll, [detailQuery.error, lineupsQuery.error]);
+  const { refresh, refreshControl, isRefreshing } = useRefresh(() => Promise.all([detailQuery.refetch(), lineupsQuery.refetch()]), [detailQuery.error, lineupsQuery.error]);
 
-  const agentScoped = useMemo(() => filterLineups(lineups ?? [], { ...filters, zone: null }, isValorant), [lineups, filters, isValorant]);
+  const options = useMemo(() => (detail ? boardChipOptions(detail, lineupsQuery.data, filters, isValorant) : null), [detail, lineupsQuery.data, filters, isValorant]);
   const sections = useMemo(
-    () => groupLineupsByZone(filterLineups(lineups ?? [], filters, isValorant)).map((group) => ({ ...group, data: group.lineups })),
-    [lineups, filters, isValorant],
-  );
-  const utilities = useMemo(() => (detail ? utilityOptions(detail, isValorant, filters.agent) : []), [detail, isValorant, filters.agent]);
-  const agents = useMemo(() => presentAgents(isValorant ? (detail?.agents ?? []) : [], lineups ?? []), [detail, isValorant, lineups]);
-  const zones = useMemo(
-    () => groupLineupsByZone(agentScoped).flatMap((group) => (group.lineups[0]?.target_zone ? [{ value: group.zoneSlug, label: `${group.zoneName} (${group.lineups.length})` }] : [])),
-    [agentScoped],
+    () => groupByZone(filterByZone(filterByAgent(lineups ?? [], filters.agent, isValorant), filters.zone)).map((group) => ({ ...group, data: group.lineups })),
+    [lineups, filters.agent, filters.zone, isValorant],
   );
 
-  const title = detail?.name ?? mapSlug;
-  const header = <Stack.Screen options={{ headerShown: true, title, headerBackTitle: MAP_BOARD_MESSAGES.backTitle }} />;
+  const title = detail?.name ?? cachedName ?? MAP_BOARD_MESSAGES.fallbackTitle;
+  const filterCount = activeFilterCount(filters);
+  const header = (
+    <Stack.Screen
+      options={{ headerShown: true, headerBackButtonDisplayMode: "minimal", title, headerRight: detail ? () => <FiltersButton count={filterCount} onPress={() => setIsSheetOpen(true)} /> : undefined }}
+    />
+  );
 
-  if (detailQuery.isFetching && !detail) {
+  if (isNotFound(detailQuery.error) || isNotFound(lineupsQuery.error)) {
+    return (
+      <>
+        {header}
+        <EmptyState
+          action={{ label: MAP_BOARD_MESSAGES.backToMaps, onPress: () => goBackOr({ pathname: "/[gameSlug]", params: { gameSlug } }) }}
+          body={MAP_BOARD_MESSAGES.notFoundBody}
+          heading={MAP_BOARD_MESSAGES.notFoundHeading}
+        />
+      </>
+    );
+  }
+  if (detailQuery.isFetching && !detail && !isRefreshing) {
     return (
       <>
         {header}
@@ -69,7 +91,7 @@ export default function MapDetailScreen() {
       </>
     );
   }
-  if (!detail) {
+  if (!detail || !options) {
     return (
       <>
         {header}
@@ -82,12 +104,14 @@ export default function MapDetailScreen() {
     );
   }
 
-  const sideSegments: { value: SideFilter; label: string }[] = [
-    { value: "side_a", label: sideLabel("side_a", game) },
-    { value: "side_b", label: sideLabel("side_b", game) },
-    { value: "any", label: sideLabel("any", game) },
-  ];
-  const zoneName = filters.zone ? (detail.zones.find((zone) => zone.slug === filters.zone)?.name ?? null) : null;
+  const sideSegments: SideSegment[] = (["side_a", "side_b", "any"] as const).map((value) => ({ value, label: sideLabel(value, game) }));
+  const zoneName = filters.zone ? zoneNameOf(detail, filters.zone) : null;
+
+  function removeChip(chip: ActiveFilterChip): void {
+    if (chip.kind === "agent") setFilters(toggleAgent(filters, chip.value));
+    else if (chip.kind === "utility") setFilters(toggleUtility(filters, chip.value));
+    else setFilters(toggleZone(filters, chip.value));
+  }
 
   function renderEmpty() {
     if (!lineups) {
@@ -101,8 +125,8 @@ export default function MapDetailScreen() {
     return (
       <EmptyState
         action={hasActiveFilter(filters) ? { label: MAP_BOARD_MESSAGES.clearFilters, onPress: () => setFilters(NO_FILTERS) } : undefined}
-        body=""
-        heading={noLineupsMessage(detail?.name ?? "", filters, utilities, game, zoneName)}
+        body={noLineupsMessage(detail?.name ?? "", filters, options?.utilities ?? [], game, zoneName)}
+        heading={MAP_BOARD_MESSAGES.noLineupsHeading}
       />
     );
   }
@@ -110,6 +134,15 @@ export default function MapDetailScreen() {
   return (
     <>
       {header}
+      <FiltersSheet
+        activeCount={filterCount}
+        filters={filters}
+        isOpen={isSheetOpen}
+        isValorant={isValorant}
+        onChange={setFilters}
+        onClose={() => setIsSheetOpen(false)}
+        options={options}
+      />
       <SectionList
         ItemSeparatorComponent={ListSeparator}
         ListEmptyComponent={renderEmpty()}
@@ -117,15 +150,15 @@ export default function MapDetailScreen() {
           <View style={{ gap: spacing.md }}>
             <StaleDataBanner isShown={Boolean(detailQuery.error || lineupsQuery.error) && Boolean(lineups)} />
             <MapBoardHeader
-              agents={agents}
+              activeChips={activeFilterChips(filters, options, zoneName)}
               detail={detail}
-              filters={filters}
-              onChange={setFilters}
+              onRemoveChip={removeChip}
               onRetryPicture={() => void detailQuery.refetch()}
+              onSideChange={(side: SideFilter) => setFilters(withSide(filters, side))}
+              side={filters.side}
               sideSegments={sideSegments}
-              utilities={utilities}
-              zones={zones}
             />
+            {sections.length > 0 ? <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>{MAP_BOARD_MESSAGES.lineupHint}</Text> : null}
           </View>
         }
         contentContainerStyle={{ flexGrow: 1, padding: spacing.lg }}
@@ -134,7 +167,7 @@ export default function MapDetailScreen() {
         renderItem={({ item }) => <LineupRow game={game} lineup={item} onPress={() => void openWebsite(WEB_BASE_URL, `/lineups/${item.id}`)} />}
         renderSectionHeader={({ section }) => <ZoneHeading count={section.data.length} name={section.zoneName} />}
         sections={sections}
-        stickySectionHeadersEnabled={false}
+        stickySectionHeadersEnabled
         style={{ backgroundColor: colors.background }}
         testID="map-board"
       />

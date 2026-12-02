@@ -14,8 +14,9 @@ routes:
     not_on_mobile: Operator-only; the public app has no sign-in.
   /forgot-password:
     not_on_mobile: Operator-only; the public app has no sign-in.
+  # The phone has no lineup page yet: this hands the link to the website.
   /lineups/:id:
-    not_on_mobile: Not built yet.
+    screen: (app)/lineups/[id]
   /lineups/new:
     not_on_mobile: Operator-only; the public app has no sign-in.
   /live/cs2:

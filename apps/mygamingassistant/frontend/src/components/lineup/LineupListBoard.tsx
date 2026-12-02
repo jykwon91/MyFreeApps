@@ -16,7 +16,7 @@ import { useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
 import type { Lineup, Game } from "@mygamingassistant/api-client/types/game";
 import { zoneAnchorId } from "./glanceBoardUtils";
-import { groupByZone } from "@/lib/lineup/groupByZone";
+import { groupByZone } from "@mygamingassistant/api-client/utils/groupByZone";
 import LineupBoardEmpty from "./LineupBoardEmpty";
 import LineupListRow from "./LineupListRow";
 import LineupListSkeleton from "./LineupListSkeleton";

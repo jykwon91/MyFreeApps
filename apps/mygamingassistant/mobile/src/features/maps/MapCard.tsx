@@ -2,8 +2,8 @@ import type { GameMap } from "@mygamingassistant/api-client/types/game";
 import { MIN_TOUCH_TARGET, Thumbnail, useTheme } from "@platform/mobile";
 import { Pressable, Text, View } from "react-native";
 import { MAPS_MESSAGES } from "../../constants/gameBoard";
-
-const THUMBNAIL_SIZE = 48;
+import { MAP_CARD_PICTURE_SIZE } from "../../constants/mapBoardLayout";
+import { resolveMediaUrl } from "../../utils/mediaUrl";
 
 interface MapCardProps {
   map: GameMap;
@@ -13,7 +13,8 @@ interface MapCardProps {
 /** One map on a game's map grid: its minimap picture, when it has one, and its name. */
 export default function MapCard({ map, onPress }: MapCardProps) {
   const { colors, spacing, radius, fontSize } = useTheme();
-  const pictureStyle = { width: THUMBNAIL_SIZE, height: THUMBNAIL_SIZE, borderRadius: radius.sm };
+  const pictureUrl = resolveMediaUrl(map.minimap_url);
+  const pictureStyle = { width: MAP_CARD_PICTURE_SIZE, height: MAP_CARD_PICTURE_SIZE, borderRadius: radius.sm };
   return (
     <Pressable
       accessibilityLabel={map.name}
@@ -32,10 +33,10 @@ export default function MapCard({ map, onPress }: MapCardProps) {
         backgroundColor: pressed ? colors.muted : colors.card,
       })}
     >
-      {map.minimap_url ? (
-        <Thumbnail failedMessage={MAPS_MESSAGES.imageFailed} hideFailedText source={{ uri: map.minimap_url }} style={pictureStyle} />
+      {pictureUrl ? (
+        <Thumbnail failedMessage={MAPS_MESSAGES.imageFailed} hideFailedText source={{ uri: pictureUrl }} style={pictureStyle} />
       ) : (
-        <View style={[pictureStyle, { backgroundColor: colors.muted }]} />
+        <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[pictureStyle, { backgroundColor: colors.muted }]} />
       )}
       <Text style={{ fontSize: fontSize.md, fontWeight: "500", color: colors.foreground, textTransform: "capitalize", textAlign: "center" }}>{map.name}</Text>
     </Pressable>

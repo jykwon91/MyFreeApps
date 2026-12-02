@@ -14,7 +14,7 @@
 import { useMemo } from "react";
 import type { Lineup } from "@mygamingassistant/api-client/types/game";
 import { zoneAnchorId } from "./glanceBoardUtils";
-import { groupByZone } from "@/lib/lineup/groupByZone";
+import { groupByZone } from "@mygamingassistant/api-client/utils/groupByZone";
 import LineupBoardEmpty from "./LineupBoardEmpty";
 import GlanceBoardTile from "./GlanceBoardTile";
 import GlanceBoardSkeleton from "./GlanceBoardSkeleton";

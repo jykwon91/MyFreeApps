@@ -216,6 +216,7 @@ export { SHEET_MODAL_ROOT_TEST_ID } from "./constants/sheetModal";
 export { fieldErrorsSummary } from "./constants/formField";
 export { FIELD_PRESETS } from "./constants/fieldPresets";
 export { LINK_MESSAGES } from "./constants/links";
+export { SEGMENT_ROLE } from "./constants/segmentRole";
 export { THEME_MESSAGES, THEME_OPTIONS } from "./constants/themePreference";
 export { SHOWING_LAST_LOADED_MESSAGE } from "./constants/offline";
 export { CHIP_HEIGHT } from "./constants/chip";

@@ -1,6 +1,6 @@
-import type { SideFilter } from "./SideFilter";
+import type { SideFilter } from "@mygamingassistant/api-client/types/sideFilter";
 
-/** What narrows the lineups on a map. The website keeps these in the address; the phone keeps them with the screen. */
+/** What narrows the lineups on a map. They live in the screen's address params, as on the website. */
 export interface MapBoardFilters {
   side: SideFilter;
   /** The selected agent's slug; empty when none is (always empty outside Valorant). */

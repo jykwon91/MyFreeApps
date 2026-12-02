@@ -1,28 +1,37 @@
+import type { ChipOption } from "@mygamingassistant/api-client/types/chipOption";
 import { ChipButton, useTheme } from "@platform/mobile";
-import { ScrollView, Text, View } from "react-native";
-import type { UtilityOption } from "../../types/UtilityOption";
+import { Text, View } from "react-native";
 
 interface FilterChipRowProps {
   label: string;
-  options: readonly UtilityOption[];
+  options: readonly ChipOption[];
   selected: readonly string[];
   onToggle: (value: string) => void;
+  /** A muted line under the chips, such as what to do before there is anything to pick. */
+  hint?: string;
 }
 
-/** A labelled row of chips that scrolls sideways, each a switch for one value. */
-export default function FilterChipRow({ label, options, selected, onToggle }: FilterChipRowProps) {
+/** A labelled group of chips that wraps onto more lines, so none is hidden off the edge. Each is a switch for one value. */
+export default function FilterChipRow({ label, options, selected, onToggle, hint }: FilterChipRowProps) {
   const { colors, spacing, fontSize } = useTheme();
-  if (options.length === 0) return null;
+  if (options.length === 0 && !hint) return null;
   return (
-    <View style={{ gap: spacing.xs }}>
-      <Text accessibilityRole="header" style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>
+    <View style={{ gap: spacing.sm }}>
+      <Text accessibilityRole="header" style={{ fontSize: fontSize.sm, fontWeight: "600", color: colors.mutedForeground }}>
         {label}
       </Text>
-      <ScrollView contentContainerStyle={{ gap: spacing.sm }} horizontal showsHorizontalScrollIndicator={false}>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
         {options.map((option) => (
-          <ChipButton isChecked={selected.includes(option.value)} key={option.value} label={option.label} onPress={() => onToggle(option.value)} />
+          <ChipButton
+            accessibilityLabel={`${label}: ${option.label}`}
+            isChecked={selected.includes(option.value)}
+            key={option.value}
+            label={option.label}
+            onPress={() => onToggle(option.value)}
+          />
         ))}
-      </ScrollView>
+      </View>
+      {hint ? <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>{hint}</Text> : null}
     </View>
   );
 }

@@ -1,4 +1,4 @@
-import type { Lineup } from "@mygamingassistant/api-client/types/game";
+import type { Lineup } from "./game";
 
 /** The lineups that land in one target zone, in the order the board shows them. */
 export interface ZoneGroup {

@@ -1,0 +1,146 @@
+import { baseApi } from "@platform/core/store/baseApi";
+import { serve } from "@platform/mobile/test-support/fakeServer";
+import { fireEvent, screen } from "@testing-library/react-native";
+import { Linking } from "react-native";
+import { WEB_BASE_URL } from "../src/constants/api";
+import { store } from "../src/lib/store";
+import { ASCENT, GAMES, LINEUPS, MAPS, MIRAGE, VALORANT_LINEUPS } from "../test-support/gameFixtures";
+import { renderApp } from "../test-support/renderApp";
+import { propValues } from "../test-support/renderedProps";
+
+jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
+
+jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
+const ok = (data: unknown) => () => ({ status: 200, data });
+
+const API = {
+  "GET /games": ok(GAMES),
+  "GET /games/cs2/maps": ok(MAPS),
+  "GET /games/cs2/maps/mirage": ok(MIRAGE),
+  "GET /lineups": ok(LINEUPS),
+  "GET /games/valorant/maps/ascent": ok(ASCENT),
+};
+
+/** The filters in the address; a cleared one is left out, as setParams leaves it undefined. */
+function addressFilters(): Record<string, unknown> {
+  const { side, util, zone, agent } = app.getSearchParams();
+  return Object.fromEntries(Object.entries({ side, util, zone, agent }).filter(([, value]) => value !== undefined));
+}
+
+let app: Awaited<ReturnType<typeof renderApp>>;
+
+async function open(url: string): Promise<void> {
+  app = await renderApp(url);
+}
+
+const openFilters = async () => fireEvent.press(await screen.findByRole("button", { name: /^Filters/ }));
+
+beforeEach(() => {
+  store.dispatch(baseApi.util.resetApiState());
+});
+
+describe("a map's filters sheet", () => {
+  it("counts the filters on in the header button, and clears them", async () => {
+    serve(API);
+    await open("/cs2/mirage");
+    await openFilters();
+    await fireEvent.press(await screen.findByRole("checkbox", { name: "Utility: Flash" }));
+    await fireEvent.press(await screen.findByRole("checkbox", { name: "Area: Mid (1)" }));
+    expect(await screen.findByRole("button", { name: "Filters (2)" })).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: "Clear" }));
+    expect(await screen.findByRole("button", { name: "Filters" })).toBeTruthy();
+    expect(screen.queryByTestId("active-filters")).toBeNull();
+  });
+
+  it("keeps the filters in the address, so they come back with the screen", async () => {
+    serve(API);
+    await open("/cs2/mirage");
+    await openFilters();
+    await fireEvent.press(await screen.findByRole("checkbox", { name: "Utility: Flash" }));
+    await fireEvent.press(await screen.findByRole("radio", { name: "CT" }));
+    expect(addressFilters()).toEqual({ util: "flash", side: "side_b" });
+    await fireEvent.press(screen.getByRole("button", { name: "Clear" }));
+    await fireEvent.press(screen.getByRole("radio", { name: "Both" }));
+    expect(addressFilters()).toEqual({});
+  });
+
+  it("opens with the filters a link names, as the website does", async () => {
+    const sent = serve(API);
+    await open("/cs2/mirage?side=side_b&util=flash");
+    expect(await screen.findByRole("radio", { name: "CT", checked: true })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Remove filter: Flash" })).toBeTruthy();
+    expect(sent.some((request) => request.route === "GET /lineups" && request.params.side === "side_b" && request.params.utility_type_slugs === "flash")).toBe(true);
+  });
+
+  it("removes a filter from its chip under the header", async () => {
+    serve(API);
+    await open("/cs2/mirage?util=flash");
+    await fireEvent.press(await screen.findByRole("button", { name: "Remove filter: Flash" }));
+    expect(addressFilters()).toEqual({});
+  });
+
+  it("always offers a selected zone as a chip, so it can be turned off", async () => {
+    serve(API);
+    await open("/cs2/mirage?zone=b-site");
+    await openFilters();
+    expect(await screen.findByRole("checkbox", { name: "Area: b-site (0)", checked: true })).toBeTruthy();
+    await fireEvent.press(screen.getByRole("checkbox", { name: "Area: b-site (0)" }));
+    expect(addressFilters()).toEqual({});
+  });
+
+  it("keeps the chips on screen while a changed filter loads", async () => {
+    serve(API);
+    await open("/cs2/mirage");
+    await openFilters();
+    await fireEvent.press(await screen.findByRole("checkbox", { name: "Utility: Smoke" }));
+    expect(screen.getByRole("checkbox", { name: "Area: Mid (1)" })).toBeTruthy();
+    expect(screen.getByRole("checkbox", { name: "Area: A Site (2)" })).toBeTruthy();
+  });
+});
+
+describe("the map picture", () => {
+  it("loads a minimap the server gave as a path on the website", async () => {
+    serve({ ...API, "GET /lineups": ok(VALORANT_LINEUPS), "GET /games/valorant/maps": ok([]) });
+    await open("/valorant/ascent");
+    await screen.findByRole("imagebutton", { name: "Ascent minimap" });
+    expect(JSON.stringify(propValues(screen.toJSON(), "source"))).toContain(`${WEB_BASE_URL}/minimaps/valorant/ascent.png`);
+  });
+
+  it("opens the map full screen from its thumbnail", async () => {
+    serve(API);
+    await open("/cs2/mirage");
+    await fireEvent.press(await screen.findByRole("imagebutton", { name: "Mirage minimap" }));
+    expect(await screen.findByRole("button", { name: "Close the map" })).toBeTruthy();
+  });
+});
+
+describe("a Valorant map", () => {
+  const VAL_API = { ...API, "GET /lineups": ok(VALORANT_LINEUPS) };
+
+  it("offers its agents, and tells what to do before abilities show", async () => {
+    serve(VAL_API);
+    await open("/valorant/ascent");
+    await openFilters();
+    expect(await screen.findByRole("checkbox", { name: "Agent: Sova" })).toBeTruthy();
+    expect(screen.getByRole("checkbox", { name: "Agent: Killjoy" })).toBeTruthy();
+    expect(screen.getByText("Pick an agent to filter by ability")).toBeTruthy();
+    expect(screen.getByRole("radio", { name: "Atk" })).toBeTruthy();
+  });
+
+  it("clears the picked abilities when the agent changes", async () => {
+    serve(VAL_API);
+    await open("/valorant/ascent");
+    await openFilters();
+    await fireEvent.press(await screen.findByRole("checkbox", { name: "Agent: Sova" }));
+    await fireEvent.press(await screen.findByRole("checkbox", { name: "Utility: Recon Bolt" }));
+    expect(addressFilters()).toEqual({ agent: "sova", util: "recon-bolt" });
+    await fireEvent.press(screen.getByRole("checkbox", { name: "Agent: Killjoy" }));
+    expect(addressFilters()).toEqual({ agent: "killjoy" });
+  });
+
+  it("says no lineups match when only an agent was picked", async () => {
+    serve({ ...VAL_API, "GET /lineups": ok(VALORANT_LINEUPS.filter((lineup) => lineup.utility_type?.agent?.slug === "sova")) });
+    await open("/valorant/ascent?agent=killjoy");
+    expect(await screen.findByText("No lineups match these filters.")).toBeTruthy();
+  });
+});

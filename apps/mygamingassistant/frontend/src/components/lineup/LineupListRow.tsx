@@ -27,6 +27,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ChevronDown, Crosshair } from "lucide-react";
 import type { Game, Lineup } from "@mygamingassistant/api-client/types/game";
+import { lineupExtraTitle } from "@mygamingassistant/api-client/utils/lineupLabels";
 import { lineupUtilDisplay } from "@/constants/agentDisplay";
 import { sideDisplay } from "@/constants/sideDisplay";
 import GlanceBoardStoryboard from "./GlanceBoardStoryboard";
@@ -90,16 +91,8 @@ export default function LineupListRow({
   const technique = lineup.technique?.trim() || null;
   const sideCfg = sideDisplay(lineup.side, game ?? undefined);
 
-  // Title is treated as supplementary — many ingested lineups inherit the
-  // chapter title which restates target/stand. Only render it if it adds
-  // something beyond the zone names.
-  const titleAddsContext = (() => {
-    if (!lineup.title) return false;
-    const lower = lineup.title.toLowerCase();
-    if (target && lower.includes(target.toLowerCase())) return false;
-    if (stand && lower.includes(stand.toLowerCase())) return false;
-    return true;
-  })();
+  // Title is supplementary: many ingested lineups inherit a chapter title that restates the zones.
+  const extraTitle = lineupExtraTitle(lineup);
 
   return (
     <div
@@ -128,7 +121,7 @@ export default function LineupListRow({
           if (next && onEditPin) onEditPin(lineup.id);
         }}
         aria-expanded={expanded}
-        aria-label={`${target}${stand ? ` from ${stand}` : ""} — ${util.chipLabel} — ${sideCfg.label} side.${isEditing ? " Currently open in the pin editor." : ""} Click to ${expanded ? "collapse" : "expand"} storyboard.`}
+        aria-label={`${target}${stand ? ` from ${stand}` : ""} — ${util.label} — ${sideCfg.label} side.${isEditing ? " Currently open in the pin editor." : ""} Click to ${expanded ? "collapse" : "expand"} storyboard.`}
         className="w-full flex items-center gap-2 px-3 py-2 text-left transition-colors min-h-[44px] hover:bg-muted/30"
       >
         {/* "EDITING" pill — only on the row bound to the open pin editor, so
@@ -147,10 +140,10 @@ export default function LineupListRow({
             "shrink-0 w-2.5 h-2.5 rounded-full",
             util.badgeBg,
           ].join(" ")}
-          title={util.chipLabel}
+          title={util.label}
         />
         {/* Visually-hidden text for screen readers / typeahead */}
-        <span className="sr-only">{util.chipLabel}: </span>
+        <span className="sr-only">{util.label}: </span>
 
         {/* STAND → LANDING mini thumbnails — the same "instant glance"
             information the glance-board tile shows, compressed for the list
@@ -187,7 +180,7 @@ export default function LineupListRow({
         {/* Util label (text — duplicates the icon for accessibility / when
             the operator doesn't know the icon glyph) */}
         <span className="shrink-0 text-xs text-muted-foreground">
-          {util.chipLabel}
+          {util.label}
         </span>
 
         {/* Technique (when present) */}
@@ -198,9 +191,9 @@ export default function LineupListRow({
         )}
 
         {/* Title (only when it adds context beyond zone names) */}
-        {titleAddsContext && (
+        {extraTitle && (
           <span className="shrink-0 text-xs text-muted-foreground italic truncate max-w-[160px]">
-            · {lineup.title}
+            · {extraTitle}
           </span>
         )}
 

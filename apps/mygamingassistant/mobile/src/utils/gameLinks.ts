@@ -16,3 +16,9 @@ export function gameTagline(game: Pick<Game, "slug" | "kind">): string {
   if (game.kind === "companion") return COMPANION_GAMES[game.slug]?.tagline ?? "";
   return LINEUP_TAGLINE;
 }
+
+/** The website page for a game slug in the address when it is a companion game, whether or not the games list has loaded. */
+export function companionPathForSlug(slug: string, game: Pick<Game, "slug" | "kind"> | undefined): WebPath | null {
+  if (game) return companionLandingPath(game);
+  return COMPANION_GAMES[slug]?.landingPath ?? null;
+}

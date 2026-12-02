@@ -13,6 +13,10 @@ const openURL = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
 const CS2_CARD = "Counter-Strike 2, Utility lineups by map";
 const ok = (data: unknown) => () => ({ status: 200, data });
 
+async function openFilters(): Promise<void> {
+  await fireEvent.press(await screen.findByRole("button", { name: /^Filters/ }));
+}
+
 const API = {
   "GET /games": ok(GAMES),
   "GET /games/cs2/maps": ok(MAPS),
@@ -100,7 +104,7 @@ describe("a map's lineups", () => {
   it("asks the server for one side when a side is picked, as the website does", async () => {
     const sent = serve({ ...API, "GET /lineups": (_body, params) => ({ status: 200, data: params.side === "side_b" ? [LINEUPS[1]] : LINEUPS }) });
     await renderApp("/cs2/mirage");
-    await fireEvent.press(await screen.findByRole("tab", { name: "CT" }));
+    await fireEvent.press(await screen.findByRole("radio", { name: "CT" }));
     expect(await screen.findByRole("header", { name: "A Site (1)" })).toBeTruthy();
     expect(screen.queryByRole("header", { name: "Mid (1)" })).toBeNull();
     expect(sent.filter((request) => request.route === "GET /lineups").some((request) => request.params.side === "side_b")).toBe(true);
@@ -109,25 +113,27 @@ describe("a map's lineups", () => {
   it("asks for one utility when its chip is picked", async () => {
     const sent = serve(API);
     await renderApp("/cs2/mirage");
-    await fireEvent.press(await screen.findByRole("checkbox", { name: "Flash" }));
-    await screen.findByRole("checkbox", { name: "Flash", checked: true });
+    await openFilters();
+    await fireEvent.press(await screen.findByRole("checkbox", { name: "Utility: Flash" }));
+    await screen.findByRole("checkbox", { name: "Utility: Flash", checked: true });
     expect(sent.some((request) => request.route === "GET /lineups" && request.params.utility_type_slugs === "flash")).toBe(true);
   });
 
   it("narrows to one zone from its chip and clears it again", async () => {
     serve(API);
     await renderApp("/cs2/mirage");
-    await fireEvent.press(await screen.findByRole("checkbox", { name: "Mid (1)" }));
+    await openFilters();
+    await fireEvent.press(await screen.findByRole("checkbox", { name: "Area: Mid (1)" }));
     expect(screen.queryByRole("header", { name: "A Site (2)" })).toBeNull();
     expect(screen.getByRole("header", { name: "Mid (1)" })).toBeTruthy();
-    await fireEvent.press(screen.getByRole("checkbox", { name: "Mid (1)" }));
+    await fireEvent.press(screen.getByRole("checkbox", { name: "Area: Mid (1)" }));
     expect(await screen.findByRole("header", { name: "A Site (2)" })).toBeTruthy();
   });
 
   it("says why nothing shows, and clears the filters", async () => {
     serve({ ...API, "GET /lineups": (_body, params) => ({ status: 200, data: params.side === "side_b" ? [] : LINEUPS }) });
     await renderApp("/cs2/mirage");
-    await fireEvent.press(await screen.findByRole("tab", { name: "CT" }));
+    await fireEvent.press(await screen.findByRole("radio", { name: "CT" }));
     expect(await screen.findByText("No CT lineups on this map.")).toBeTruthy();
     await fireEvent.press(screen.getByRole("button", { name: "Clear filters" }));
     expect(await screen.findByRole("header", { name: "A Site (2)" })).toBeTruthy();
@@ -151,6 +157,6 @@ describe("a map's lineups", () => {
     serve({ ...API, "GET /lineups": () => ({ status: 500, data: null }) });
     await renderApp("/cs2/mirage");
     expect(await screen.findByText("Couldn't load the lineups.")).toBeTruthy();
-    expect(screen.getByRole("tab", { name: "CT" })).toBeTruthy();
+    expect(screen.getByRole("radio", { name: "CT" })).toBeTruthy();
   });
 });

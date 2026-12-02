@@ -2,30 +2,30 @@ import type { Game, Lineup } from "@mygamingassistant/api-client/types/game";
 import { Chip, LINK_MESSAGES, MIN_TOUCH_TARGET, useTheme } from "@platform/mobile";
 import { Pressable, Text, View } from "react-native";
 import { EXTERNAL_LINK_GLYPH } from "../../constants/gameBoard";
-import { lineupExtraTitle, lineupHeading, sideLabel, utilityLabel } from "../../utils/lineupLabels";
+import { lineupExtraTitle, sideLabel, utilityLabel } from "@mygamingassistant/api-client/utils/lineupLabels";
+import { SIDE_TONE } from "../../constants/mapBoardLayout";
+import { lineupHeading } from "../../utils/lineupLabels";
 import LineupThumb from "./LineupThumb";
 
 interface LineupRowProps {
   lineup: Lineup;
   game: Game | undefined;
-  /** Opens the lineup. Its own screen isn't built yet, so this goes to the website. */
+  /** Opens the lineup on the website. */
   onPress: () => void;
 }
-
-const SIDE_TONE = { side_a: "warning", side_b: "info" } as const;
 
 /** One lineup: where it's thrown from and lands, its side and utility, and the stand and landing stills. */
 export default function LineupRow({ lineup, game, onPress }: LineupRowProps) {
   const { colors, spacing, fontSize } = useTheme();
   const heading = lineupHeading(lineup);
   const side = sideLabel(lineup.side, game);
-  const utility = utilityLabel(lineup);
+  const utility = utilityLabel(lineup.utility_type);
   const technique = lineup.technique?.trim() || null;
   const extraTitle = lineupExtraTitle(lineup);
   return (
     <Pressable
       accessibilityHint={LINK_MESSAGES.opensBrowser}
-      accessibilityLabel={`${heading}, ${utility}, ${side}${technique ? `, ${technique}` : ""}`}
+      accessibilityLabel={`${heading}, ${utility}, ${side}${technique ? `, ${technique}` : ""}${extraTitle ? `, ${extraTitle}` : ""}`}
       accessibilityRole="link"
       onPress={onPress}
       style={({ pressed }) => ({

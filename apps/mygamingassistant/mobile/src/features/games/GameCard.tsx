@@ -1,7 +1,7 @@
 import type { Game } from "@mygamingassistant/api-client/types/game";
 import { LINK_MESSAGES, MIN_TOUCH_TARGET, useTheme } from "@platform/mobile";
 import { Pressable, Text, View } from "react-native";
-import { EXTERNAL_LINK_GLYPH } from "../../constants/gameBoard";
+import { EXTERNAL_LINK_GLYPH, GAMES_MESSAGES, IN_APP_LINK_GLYPH } from "../../constants/gameBoard";
 import { gameTagline } from "../../utils/gameLinks";
 
 interface GameCardProps {
@@ -36,12 +36,11 @@ export default function GameCard({ game, opensWebsite, onPress }: GameCardProps)
       <View style={{ flex: 1, gap: spacing.xs }}>
         <Text style={{ fontSize: fontSize.lg, fontWeight: "600", color: colors.foreground }}>{game.name}</Text>
         {tagline ? <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>{tagline}</Text> : null}
+        {opensWebsite ? <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>{GAMES_MESSAGES.opensWebsiteCaption}</Text> : null}
       </View>
-      {opensWebsite ? (
-        <Text importantForAccessibility="no" style={{ fontSize: fontSize.md, color: colors.mutedForeground }}>
-          {EXTERNAL_LINK_GLYPH}
-        </Text>
-      ) : null}
+      <Text importantForAccessibility="no" style={{ fontSize: fontSize.md, color: colors.mutedForeground }}>
+        {opensWebsite ? EXTERNAL_LINK_GLYPH : IN_APP_LINK_GLYPH}
+      </Text>
     </Pressable>
   );
 }

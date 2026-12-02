@@ -1,28 +1,43 @@
 import { useGetGamesQuery, useGetMapsQuery } from "@mygamingassistant/api-client/store/gamesApi";
 import type { GameMap } from "@mygamingassistant/api-client/types/game";
-import { EmptyState, ListSeparator, StaleDataBanner, useRefresh, useTheme } from "@platform/mobile";
+import { EmptyState, goBackOr, ListSeparator, StaleDataBanner, useRefresh, useTheme } from "@platform/mobile";
+import { skipToken } from "@reduxjs/toolkit/query";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { FlatList, View } from "react-native";
 import { GAMES_MESSAGES, MAPS_MESSAGES } from "../../constants/gameBoard";
+import { MAP_COLUMNS } from "../../constants/mapBoardLayout";
+import { useCompanionHandoff } from "../../hooks/useCompanionHandoff";
+import { isNotFound } from "../../utils/apiErrors";
+import { companionPathForSlug } from "../../utils/gameLinks";
 import MapCard from "./MapCard";
 import MapsSkeleton from "./MapsSkeleton";
 
-const COLUMNS = 2;
-
-/** A lineup game's maps, two to a row: the website's /:gameSlug page. */
+/** A lineup game's maps, two to a row: the website's /:gameSlug page. A companion game's slug opens its website page instead. */
 export default function MapsScreen() {
   const { colors, spacing } = useTheme();
   const router = useRouter();
   const { gameSlug } = useLocalSearchParams<{ gameSlug: string }>();
   const { data: games } = useGetGamesQuery();
-  const { data: maps, error, isFetching, refetch } = useGetMapsQuery(gameSlug);
-  const { refresh, refreshControl } = useRefresh(refetch, error);
-  const title = games?.find((game) => game.slug === gameSlug)?.name ?? gameSlug;
+  const game = games?.find((each) => each.slug === gameSlug);
+  const companionPath = companionPathForSlug(gameSlug, game);
+  useCompanionHandoff(companionPath);
+  const { data: maps, error, isFetching, refetch } = useGetMapsQuery(companionPath ? skipToken : gameSlug);
+  const { refresh, refreshControl, isRefreshing } = useRefresh(refetch, error);
+  const title = game?.name ?? MAPS_MESSAGES.fallbackTitle;
   // An odd map out takes half a row, not the whole of it.
-  const items: (GameMap | null)[] = maps && maps.length % COLUMNS ? [...maps, null] : (maps ?? []);
+  const items: (GameMap | null)[] = maps && maps.length % MAP_COLUMNS ? [...maps, null] : (maps ?? []);
 
   function renderEmpty() {
-    if (isFetching) return <MapsSkeleton />;
+    if (companionPath || (isFetching && !isRefreshing)) return <MapsSkeleton />;
+    if (isNotFound(error)) {
+      return (
+        <EmptyState
+          action={{ label: MAPS_MESSAGES.backToGames, onPress: () => goBackOr("/") }}
+          body={MAPS_MESSAGES.notFoundBody}
+          heading={MAPS_MESSAGES.notFoundHeading}
+        />
+      );
+    }
     if (error) {
       return (
         <EmptyState
@@ -37,7 +52,7 @@ export default function MapsScreen() {
 
   return (
     <>
-      <Stack.Screen options={{ headerShown: true, title, headerBackTitle: MAPS_MESSAGES.backTitle }} />
+      <Stack.Screen options={{ headerShown: true, headerBackButtonDisplayMode: "minimal", title }} />
       <FlatList
         ItemSeparatorComponent={ListSeparator}
         ListEmptyComponent={renderEmpty()}
@@ -46,7 +61,7 @@ export default function MapsScreen() {
         contentContainerStyle={{ flexGrow: 1, padding: spacing.lg }}
         data={items}
         keyExtractor={(map, index) => map?.id ?? `spacer-${index}`}
-        numColumns={COLUMNS}
+        numColumns={MAP_COLUMNS}
         refreshControl={refreshControl}
         renderItem={({ item }) =>
           item ? <MapCard map={item} onPress={() => router.push({ pathname: "/[gameSlug]/[mapSlug]", params: { gameSlug, mapSlug: item.slug } })} /> : <View style={{ flex: 1 }} />
