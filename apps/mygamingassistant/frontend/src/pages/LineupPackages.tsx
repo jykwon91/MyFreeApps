@@ -18,6 +18,7 @@ import { PACKAGE_BOTH_SIDES_LABEL } from "@mygamingassistant/api-client/constant
 import type { GameMap } from "@mygamingassistant/api-client/types/game";
 import CreatePackageDialog from "@/components/game/CreatePackageDialog";
 import PackageRow from "@/components/game/PackageRow";
+import LoadErrorRetry from "@/components/game/LoadErrorRetry";
 
 export default function LineupPackages() {
   const [filterGameId, setFilterGameId] = useState<string>("");
@@ -25,13 +26,18 @@ export default function LineupPackages() {
   const [filterSide, setFilterSide] = useState<string>("");
   const [showCreateDialog, setShowCreateDialog] = useState(false);
 
-  const { data: games = [] } = useLineupGames();
+  const {
+    data: games = [],
+    isError: gamesFailed,
+    isFetching: gamesRetrying,
+    refetch: refetchGames,
+  } = useLineupGames();
   const { data: maps = [] } = useGetMapsQuery(
     games.find((g) => g.id === filterGameId)?.slug ?? "",
     { skip: !filterGameId },
   );
 
-  const { data: packages = [], isLoading, isError } = useGetLineupPackagesQuery({
+  const { data: packages = [], isLoading, isError, isFetching: packagesRetrying, refetch: refetchPackages } = useGetLineupPackagesQuery({
     game_id: filterGameId || undefined,
     map_id: filterMapId || undefined,
     side: filterSide || undefined,
@@ -144,8 +150,12 @@ export default function LineupPackages() {
           </div>
         )}
 
+        {gamesFailed && (
+          <LoadErrorRetry message="Couldn't load games." onRetry={refetchGames} retrying={gamesRetrying} />
+        )}
+
         {isError && (
-          <p className="text-sm text-destructive">Failed to load packages. Please refresh.</p>
+          <LoadErrorRetry message="Couldn't load packages." onRetry={refetchPackages} retrying={packagesRetrying} />
         )}
 
         {!isLoading && !isError && packages.length === 0 && (

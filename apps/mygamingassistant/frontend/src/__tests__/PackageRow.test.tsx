@@ -73,7 +73,9 @@ describe("PackageRow Pin all", () => {
     mockMapsQuery.mockReturnValue({ data: [ANCIENT] });
     render(<PackageRow game={GAME} pkg={PKG} />);
 
-    expect(screen.getByRole("button", { name: /Pin all/ })).toBeDisabled();
+    const button = screen.getByRole("button", { name: /Pin all/ });
+    expect(button).toBeDisabled();
+    expect(button).toHaveAttribute("title", PIN_ALL_TITLE.failed);
     expect(screen.getByText(PIN_ALL_TITLE.failed)).toBeInTheDocument();
   });
 
@@ -81,7 +83,20 @@ describe("PackageRow Pin all", () => {
     mockMapsQuery.mockReturnValue({ data: undefined, isError: true });
     render(<PackageRow game={GAME} pkg={PKG} />);
 
-    expect(screen.getByRole("button", { name: /Pin all/ })).toHaveAttribute("title", PIN_ALL_TITLE.failed);
+    const button = screen.getByRole("button", { name: /Pin all/ });
+    expect(button).toBeDisabled();
+    expect(button).toHaveAttribute("title", PIN_ALL_TITLE.failed);
+    expect(screen.getByText(PIN_ALL_TITLE.failed)).toBeInTheDocument();
+  });
+
+  it("still pins when a refetch fails but the map was already loaded", () => {
+    mockMapsQuery.mockReturnValue({ data: [MIRAGE], isError: true });
+    render(<PackageRow game={GAME} pkg={PKG} />);
+
+    const button = screen.getByRole("button", { name: /Pin all/ });
+    expect(button).toBeEnabled();
+    expect(button).toHaveAttribute("title", PIN_ALL_TITLE.ready);
+    expect(screen.queryByText(PIN_ALL_TITLE.failed)).toBeNull();
   });
 
   it("waits for the package's map before it can pin", () => {

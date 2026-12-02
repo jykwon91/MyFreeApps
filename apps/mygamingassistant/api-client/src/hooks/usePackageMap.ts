@@ -7,5 +7,5 @@ import type { PackageMapLookup } from "../types/packageMapLookup";
 export function usePackageMap(pkg: LineupPackage, game: Game | undefined): PackageMapLookup {
   const { data: maps, isError } = useGetMapsQuery(game?.slug ?? skipToken);
   const map = maps?.find((each) => each.id === pkg.map_id);
-  return { map, failed: isError || (maps !== undefined && map === undefined) };
+  return { map, failed: map === undefined && (isError || maps !== undefined) };
 }
