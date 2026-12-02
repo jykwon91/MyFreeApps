@@ -9,11 +9,17 @@ from app.core.tax_year_after_date_change import tax_year_after_date_change
 from app.core.transaction_statuses import COUNTED_STATUS
 from app.db.session import AsyncSessionLocal, unit_of_work
 from app.models.transactions.transaction import Transaction
+from app.mappers.duplicate_pair_mapper import to_duplicate_pair
 from app.repositories import transaction_repo
 from app.repositories.tax import tax_return_repo
-from app.schemas.transactions.duplicate import DuplicateMergeOverrides
+from app.schemas.transactions.duplicate import DuplicateMergeOverrides, DuplicatePair
 from app.services.transactions.duplicate_absorb import absorb_duplicates
-from app.services.transactions.merge_placement import assert_placement_fits_scope, carry_filing, take_placement
+from app.services.transactions.merge_placement import (
+    assert_placement_fits_scope,
+    carry_filing,
+    preferred_placement,
+    take_placement,
+)
 from app.services.transactions.merge_strategy import MERGEABLE_FIELDS, auto_pick_defaults
 from app.services.transactions.personal_transfer_status import set_status
 from app.services.transactions.row_invariants import enforce_row_fields, enforce_row_invariants
@@ -23,12 +29,17 @@ async def get_duplicate_pairs(
     ctx: RequestContext,
     *,
     limit: int = 100,
-) -> list[tuple]:
-    """Find suspected duplicate transaction pairs."""
+) -> list[DuplicatePair]:
+    """Suspected duplicate transaction pairs, each naming the side whose placement a merge keeps by default."""
     async with AsyncSessionLocal() as db:
-        return await transaction_repo.find_duplicate_pairs(
-            db, ctx.organization_id, limit=limit,
+        found = await transaction_repo.find_duplicate_pairs(db, ctx.organization_id, limit=limit)
+        linked_documents = await transaction_repo.get_linked_document_ids(
+            db, [txn.id for txn_a, txn_b, _ in found for txn in (txn_a, txn_b)],
         )
+        return [
+            to_duplicate_pair(txn_a, txn_b, date_diff, linked_documents, preferred_placement(txn_a, txn_b))
+            for txn_a, txn_b, date_diff in found
+        ]
 
 
 async def keep_transaction(
@@ -160,10 +171,13 @@ async def merge_transactions(
         # ones that are about to go could refuse a merge that needs no split.
         enforce_row_fields(survivor)
         # The property field moved the picked row's property over; its shares go with it.
+        # The dialog sends the side it previewed, so a pick is "by hand" only when it
+        # differs from what the rows' placements make the default now, not when the
+        # rows changed since the dialog loaded and its pick has become the default.
         placement_source = overrides_dict.get("property_id") or auto_picks["property_id"]
         picked_row = txn_a if placement_source == "a" else txn_b
         await take_placement(db, survivor, picked_row)
-        carry_filing(survivor, loser, picked_by_hand="property_id" in overrides_dict)
+        carry_filing(survivor, loser, picked_by_hand=placement_source != auto_picks["property_id"])
         # The shares just taken follow the survivor's amount, scope and type.
         enforce_row_invariants(survivor)
 

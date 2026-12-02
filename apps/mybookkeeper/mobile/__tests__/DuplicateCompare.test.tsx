@@ -107,12 +107,13 @@ describe("comparing a suspected duplicate", () => {
       surviving_id: "a1",
       field_overrides: { vendor: "a", transaction_date: "a", description: "a" },
     });
-    // The property stayed on the merge's own pick, so the person is not recorded as having filed it.
-    expect(body.field_overrides).not.toHaveProperty("property_id");
+    // The placement the preview showed goes too, so rows that changed meanwhile cannot swap it;
+    // the server decides whether that was a hand pick.
+    expect(body.field_overrides).toHaveProperty("property_id", "a");
     expect(mockBack).toHaveBeenCalled();
   });
 
-  it("sends the property pick only when the person chose the other record's placement", async () => {
+  it("sends the property pick when the person chose the other record's placement", async () => {
     const server = serve();
     answerAlert("Merge");
     await renderScreen();

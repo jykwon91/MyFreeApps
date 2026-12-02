@@ -81,7 +81,7 @@ describe("DuplicateCard with a split row", () => {
     expect(screen.getAllByText(SPLIT_TEXT).length).toBeGreaterThanOrEqual(3);
   });
 
-  it("leaves the property pick out when the person keeps the default, so the merge is not filed as theirs", async () => {
+  it("sends the previewed property pick even when the person keeps the default, so a change to the rows meanwhile cannot swap it", async () => {
     const user = userEvent.setup();
     const onMerge = renderCard();
 
@@ -89,7 +89,7 @@ describe("DuplicateCard with a split row", () => {
     await user.click(screen.getByRole("button", { name: /Confirm Merge/ }));
 
     expect(onMerge).toHaveBeenCalledTimes(1);
-    expect(onMerge.mock.calls[0][3]).not.toHaveProperty("property_id");
+    expect(onMerge.mock.calls[0][3]).toHaveProperty("property_id", "b");
   });
 
   it("sends the pick naming the single property's row when the person chooses it over the split", async () => {

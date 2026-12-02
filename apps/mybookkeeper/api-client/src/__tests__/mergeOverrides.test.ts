@@ -58,17 +58,17 @@ describe("mergeOverrides", () => {
   const single = aSide({ property_id: "p3" });
   const pair = aPair(single, split, { default_property_side: "b" });
 
-  it("leaves the property pick out when it is the server's default, so a merge the person did not touch is not filed as theirs", () => {
-    expect(mergeOverrides(pair, selections("b"))).not.toHaveProperty("property_id");
+  it("sends the previewed property pick even when it is the server's default, so rows that changed since the dialog loaded cannot swap it", () => {
+    expect(mergeOverrides(pair, selections("b"))).toHaveProperty("property_id", "b");
   });
 
   it("sends the property pick when the person chose the other row's placement", () => {
     expect(mergeOverrides(pair, selections("a"))).toHaveProperty("property_id", "a");
   });
 
-  it("compares with whatever the server chose, not with a rule of its own", () => {
+  it("sends the pick whichever side the server prefers; the server decides whether it was by hand", () => {
     const serverPrefersA = aPair(single, split, { default_property_side: "a" });
-    expect(mergeOverrides(serverPrefersA, selections("a"))).not.toHaveProperty("property_id");
+    expect(mergeOverrides(serverPrefersA, selections("a"))).toHaveProperty("property_id", "a");
     expect(mergeOverrides(serverPrefersA, selections("b"))).toHaveProperty("property_id", "b");
   });
 
@@ -86,6 +86,13 @@ describe("mergeOverrides", () => {
 
   it("always sends every other pick", () => {
     expect(mergeOverrides(pair, selections("b"))).toEqual({
+      transaction_date: "a", vendor: "a", description: "a", amount: "a", category: "a", property_id: "b", payment_method: "a", channel: "a",
+    });
+  });
+
+  it("sends every pick but the property when both rows are placed alike", () => {
+    const same = aPair(aSide({ property_id: "p1" }), aSide({ id: "b", property_id: "p1" }));
+    expect(mergeOverrides(same, selections("a"))).toEqual({
       transaction_date: "a", vendor: "a", description: "a", amount: "a", category: "a", payment_method: "a", channel: "a",
     });
   });

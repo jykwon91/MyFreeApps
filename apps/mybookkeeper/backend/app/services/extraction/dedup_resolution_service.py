@@ -11,6 +11,7 @@ from decimal import Decimal
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.spending_category_enums import TRANSACTION_SCOPE_PERSONAL
+from app.core.tags import TRANSACTION_TYPE_TRANSFER, transaction_type_for_category
 from app.models.transactions.transaction import Transaction
 from app.repositories import extraction_repo, tax_return_repo, transaction_repo
 from app.mappers.property_split_mapper import copied_shares
@@ -134,17 +135,30 @@ def _copy_user_edits(old: Transaction, new: Transaction) -> None:
     ``deleted_at IS NULL``, so the value simply stops existing with no error and
     no log line. Any column added to Transaction that a user can set, or that a
     better source can supply, has to be carried here.
+
+    Where a person filed ``old`` (``filed_by_person_at``), what they chose wins
+    over the document's guess: its category, sub-category, Schedule E line,
+    scope and spending category. Otherwise the old value only fills a gap the
+    document left.
     """
+    # Whether a payment is a transfer is the document's and the account's call, not a
+    # category a person picked, so a transfer on either side keeps the gap-filling rules.
+    person_filed = old.filed_by_person_at is not None
+    person_chose_category = person_filed and TRANSACTION_TYPE_TRANSFER not in (
+        old.transaction_type, new.transaction_type,
+    )
     carry_personal_transfer(old, new)
     _carry_placement(old, new)
     carry_filed_by_person(new, old)
-    if old.category != "uncategorized" and new.category == "uncategorized":
-        new.category = old.category
-    if old.sub_category and not new.sub_category:
+    if old.category != "uncategorized" and (person_chose_category or new.category == "uncategorized"):
+        if new.category != old.category:
+            new.category = old.category
+            new.transaction_type = transaction_type_for_category(new.category)
+    if old.sub_category and (person_chose_category or not new.sub_category):
         new.sub_category = old.sub_category
     if old.tags and not new.tags:
         new.tags = old.tags
-    if old.schedule_e_line and not new.schedule_e_line and old.category == new.category:
+    if old.schedule_e_line and old.category == new.category and (person_chose_category or not new.schedule_e_line):
         new.schedule_e_line = old.schedule_e_line
     # Quantity and unit move together or not at all — chk_txn_usage_paired
     # rejects half a pair, so copying one without the other would turn a silent
@@ -160,7 +174,6 @@ def _copy_user_edits(old: Transaction, new: Transaction) -> None:
     # personal rows are personal just by their bank account's default, and the
     # document's property and tax line must not be wiped for that. Any other
     # scope carries over, or a business row would turn into rental.
-    person_filed = old.filed_by_person_at is not None
     if new.transaction_scope is None and (person_filed or old.transaction_scope != TRANSACTION_SCOPE_PERSONAL):
         new.transaction_scope = old.transaction_scope
     if person_filed and old.spending_category_id and not new.spending_category_id:

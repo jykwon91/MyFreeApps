@@ -272,7 +272,9 @@ class TestPickedByHand:
     ) -> None:
         survivor = _row(test_org, test_user)
         loser = _row(test_org, test_user)
-        one, _ = await _seed(db, test_org, test_user, survivor, loser)
+        one, two = await _seed(db, test_org, test_user, survivor, loser)
+        # Both are placed alike, so the default keeps the survivor's: taking the other's is a hand pick.
+        survivor.property_id = two.id
         loser.property_id = one.id
         await db.commit()
 
@@ -306,6 +308,30 @@ class TestPickedByHand:
 
         assert merged.property_id is None
         assert _shares_of(merged) == {one.id: Decimal("70.00"), two.id: Decimal("30.00")}
+        # The split is also what the rows make the default, so sending it is not a hand pick.
+        assert merged.filed_by_person_at is None
+
+    @pytest.mark.asyncio
+    async def test_a_pick_made_against_older_rows_is_applied_as_chosen_and_filed(
+        self, db: AsyncSession, test_org: Organization, test_user: User,
+    ) -> None:
+        one, two = _house(test_org, test_user, "6732 Peerless"), _house(test_org, test_user, "6734 Peerless")
+        three = _house(test_org, test_user, "6738 Peerless")
+        db.add_all([one, two, three])
+        await db.flush()
+        survivor = _row(test_org, test_user, property_id=three.id)
+        # The dialog previewed the survivor's property; the other row was split since.
+        loser = _shared(_row(test_org, test_user), [(one.id, "70.00"), (two.id, "30.00")])
+        db.add_all([survivor, loser])
+        await db.commit()
+
+        merged = await _merge(
+            db, test_org, test_user, survivor, loser, survivor,
+            DuplicateMergeOverrides(property_id=DuplicateMergeFieldSource.a),
+        )
+
+        assert merged.property_id == three.id
+        assert not merged.property_splits
         assert merged.filed_by_person_at is not None
 
     @pytest.mark.asyncio

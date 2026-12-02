@@ -69,12 +69,18 @@ async def apply_split(
         await tax_return_repo.flag_unfiled_for_recompute(db, txn.organization_id)
 
 
+async def _lock_live(db: AsyncSession, ctx: RequestContext, transaction_id: uuid.UUID) -> Transaction | None:
+    """The org's live transaction, row-locked before its shares are read or written, or None."""
+    locked = await transaction_repo.lock_live_transactions(db, [transaction_id], ctx.organization_id)
+    return locked[0] if locked else None
+
+
 async def set_split(
     ctx: RequestContext, transaction_id: uuid.UUID, request: TransactionPropertySplitRequest,
 ) -> Transaction | None:
     async with unit_of_work() as db:
-        txn = await transaction_repo.get_by_id(db, transaction_id, ctx.organization_id)
-        if txn is None or txn.deleted_at is not None:
+        txn = await _lock_live(db, ctx, transaction_id)
+        if txn is None:
             return None
         await apply_split(db, txn, requested_shares(txn.amount, request))
         mark_filed_by_person(txn)
@@ -84,8 +90,8 @@ async def set_split(
 async def remove_split(ctx: RequestContext, transaction_id: uuid.UUID) -> Transaction | None:
     """Undo a split; the transaction is left with no property, for the person to pick one."""
     async with unit_of_work() as db:
-        txn = await transaction_repo.get_by_id(db, transaction_id, ctx.organization_id)
-        if txn is None or txn.deleted_at is not None:
+        txn = await _lock_live(db, ctx, transaction_id)
+        if txn is None:
             return None
         if txn.property_splits:
             property_split_repo.clear_shares(txn)

@@ -344,12 +344,3 @@ async def get_schedule_e_report(
         return await transaction_repo.schedule_e_report(
             db, ctx.organization_id, tax_year,
         )
-
-
-async def get_linked_document_ids(
-    ctx: RequestContext,
-    transaction_ids: list[uuid.UUID],
-) -> dict[uuid.UUID, list[uuid.UUID]]:
-    """Get linked document IDs for a list of transactions."""
-    async with AsyncSessionLocal() as db:
-        return await transaction_repo.get_linked_document_ids(db, transaction_ids)

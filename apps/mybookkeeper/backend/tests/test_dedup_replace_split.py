@@ -165,7 +165,8 @@ class TestPlacementPrecedence:
         assert new.filed_by_person_at is None
 
     def test_a_person_filed_row_with_no_placement_keeps_the_documents_property_and_its_filing(self) -> None:
-        # The person filed the row's category or scope, which the mark protects, even though they placed nothing.
+        # The mark stays on the replacement because the person filed something about the row (here, nothing
+        # differs from the document); the property is the document's because the person placed none.
         old, new = _txn(filed_by_person_at=FILED_AT), _txn(property_id=THREE)
 
         _copy_user_edits(old, new)
@@ -187,6 +188,46 @@ class TestPlacementPrecedence:
         _copy_user_edits(old, new)
 
         assert new.filed_by_person_at == FILED_AT
+
+
+class TestPersonFilingBeatsTheDocumentsGuess:
+    def test_a_person_filed_category_beats_the_documents(self) -> None:
+        old = _txn(filed_by_person_at=FILED_AT, category="repairs", sub_category="plumbing", schedule_e_line="line_14_repairs")
+        new = _txn(category="maintenance", sub_category="parts", schedule_e_line="line_7_cleaning_maintenance")
+
+        _copy_user_edits(old, new)
+
+        assert new.category == "repairs"
+        assert new.sub_category == "plumbing"
+        assert new.schedule_e_line == "line_14_repairs"
+
+    def test_the_type_follows_a_category_the_person_filed(self) -> None:
+        old = _txn(filed_by_person_at=FILED_AT, category="rental_revenue", transaction_type="income")
+        new = _txn(category="maintenance", transaction_type="expense")
+
+        _copy_user_edits(old, new)
+
+        assert new.category == "rental_revenue"
+        assert new.transaction_type == "income"
+
+    def test_a_category_nobody_filed_only_fills_a_gap(self) -> None:
+        old = _txn(category="repairs", sub_category="plumbing", schedule_e_line="line_14_repairs")
+        new = _txn(category="maintenance", sub_category="parts", schedule_e_line="line_7_cleaning_maintenance")
+
+        _copy_user_edits(old, new)
+
+        assert new.category == "maintenance"
+        assert new.sub_category == "parts"
+        assert new.schedule_e_line == "line_7_cleaning_maintenance"
+
+    def test_a_person_filed_row_the_person_never_categorized_keeps_the_documents_category(self) -> None:
+        old = _txn(filed_by_person_at=FILED_AT, category="uncategorized", schedule_e_line="line_14_repairs")
+        new = _txn(category="maintenance")
+
+        _copy_user_edits(old, new)
+
+        assert new.category == "maintenance"
+        assert new.schedule_e_line is None
 
 
 class TestSplitThatCannotFollowTheNewAmount:
