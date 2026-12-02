@@ -5,7 +5,7 @@ import { SESSION_RESTORING_LABEL } from "../../constants/account";
 import { WEB_BASE_URL } from "../../constants/api";
 import { APP_NAME } from "../../constants/app";
 import { DELETE_ACCOUNT_ROUTE, SECURITY_MENU_ITEM, SECURITY_ROUTE } from "../../constants/security";
-import { SUPPORT_MENU_ITEM } from "../../constants/support";
+import { SUPPORT_MENU_ITEM, SUPPORT_ROUTE } from "../../constants/support";
 
 export default function SettingsScreen() {
   const { colors, spacing, fontSize } = useTheme();
@@ -42,8 +42,8 @@ export default function SettingsScreen() {
         ) : null}
         {/* The theme is this phone's, so it can be chosen signed in or out. */}
         <ThemeSettings />
-        {/* The website's support page is public, so this shows signed in or out. */}
-        <MoreRow item={SUPPORT_MENU_ITEM} webBaseUrl={WEB_BASE_URL} />
+        {/* The Support screen is public, so this shows signed in or out. */}
+        <MoreRow item={SUPPORT_MENU_ITEM} onPress={() => router.push(SUPPORT_ROUTE)} webBaseUrl={WEB_BASE_URL} />
         <AppVersion />
       </ScrollView>
     </View>

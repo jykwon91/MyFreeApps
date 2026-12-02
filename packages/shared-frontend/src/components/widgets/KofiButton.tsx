@@ -1,3 +1,4 @@
+import { SUPPORT_MESSAGES } from "@platform/core/constants/support";
 import { cn } from "../../utils/cn";
 import ExternalLink from "../icons/ExternalLink";
 
@@ -14,7 +15,7 @@ interface Props {
  * `Button` primary variant's classes — Button renders a `<button>` and can't be
  * an anchor; a future `as` prop on Button could de-duplicate this.
  */
-export default function KofiButton({ url, label = "Support on Ko-fi", className }: Props) {
+export default function KofiButton({ url, label = SUPPORT_MESSAGES.donateLabel, className }: Props) {
   return (
     <a
       href={url}

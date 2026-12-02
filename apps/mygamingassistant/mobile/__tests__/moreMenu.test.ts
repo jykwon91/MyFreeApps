@@ -17,6 +17,7 @@ describe("the More menu", () => {
 
   it("ends with Support MyFreeApps", () => {
     expect(MORE_MENU[MORE_MENU.length - 1]).toBe(SUPPORT_MENU);
-    expect(SUPPORT_MENU.items).toEqual([{ label: "Support MyFreeApps", webPath: "/support-myfreeapps" }]);
+    // Its own screen in the app, never the website.
+    expect(SUPPORT_MENU.items).toEqual([{ label: "Support MyFreeApps", screen: "/support-myfreeapps" }]);
   });
 });

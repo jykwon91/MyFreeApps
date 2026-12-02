@@ -32,6 +32,6 @@ routes:
   /settings:
     screen: (app)/(tabs)/settings
   /support-myfreeapps:
-    not_on_mobile: Opens on the website.
+    screen: (app)/support-myfreeapps
   /verify-email:
     not_on_mobile: Opened from the link in the verification email, which goes to the website. Sign-in can resend that email.

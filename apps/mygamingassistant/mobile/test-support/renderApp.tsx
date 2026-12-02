@@ -8,6 +8,7 @@ import LineupDetail from "../app/(app)/lineups/[id]";
 import Games from "../app/(app)/(tabs)/index";
 import More from "../app/(app)/(tabs)/more";
 import Packages from "../app/(app)/(tabs)/packages";
+import SupportRoute from "../app/(app)/support-myfreeapps";
 import NotFoundRoute from "../app/+not-found";
 
 /** The app's own layouts and screens, as expo-router would find them under app/. */
@@ -22,6 +23,7 @@ export const APP_ROUTES = {
   "(app)/[gameSlug]/index": Maps,
   "(app)/[gameSlug]/[mapSlug]": MapDetail,
   "(app)/lineups/[id]": LineupDetail,
+  "(app)/support-myfreeapps": SupportRoute,
 };
 
 export function renderApp(initialUrl = "/") {

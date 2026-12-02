@@ -1,12 +1,7 @@
-import type { ProgressTone } from "../ui/ProgressBar";
+import type { BreakEvenState } from "../../types/support/break-even-state";
+import type { BreakEvenTone } from "../../types/support/break-even-tone";
 
-export interface BreakEvenState {
-  /** Donations as a percentage of costs (0–∞; the bar clamps the visual to 100). */
-  pct: number;
-  tone: ProgressTone;
-  goalMet: boolean;
-  noDonations: boolean;
-}
+const HALFWAY_PCT = 50;
 
 /** Pure derivation of the break-even state from raw cent amounts. */
 export function deriveBreakEven(donationsCents: number, costsCents: number): BreakEvenState {
@@ -14,9 +9,9 @@ export function deriveBreakEven(donationsCents: number, costsCents: number): Bre
   const goalMet = costsCents > 0 && donationsCents >= costsCents;
   const noDonations = donationsCents === 0;
 
-  let tone: ProgressTone = "warning";
+  let tone: BreakEvenTone = "warning";
   if (goalMet) tone = "success";
-  else if (pct >= 50) tone = "primary";
+  else if (pct >= HALFWAY_PCT) tone = "primary";
 
   return { pct, tone, goalMet, noDonations };
 }

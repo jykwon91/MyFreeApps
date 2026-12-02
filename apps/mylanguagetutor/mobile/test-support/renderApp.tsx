@@ -10,6 +10,7 @@ import OnboardingLevelRoute from "../app/(app)/onboarding/level";
 import PracticeRoute from "../app/(app)/practice";
 import SecurityRoute from "../app/(app)/security/index";
 import SecurityTurnOnRoute from "../app/(app)/security/turn-on";
+import SupportRoute from "../app/(app)/support-myfreeapps";
 import NotFoundRoute from "../app/+not-found";
 import SignInRoute from "../app/sign-in";
 import RegisterRoute from "../app/register";
@@ -29,6 +30,7 @@ export const APP_ROUTES = {
   "(app)/practice": PracticeRoute,
   "(app)/security/index": SecurityRoute,
   "(app)/security/turn-on": SecurityTurnOnRoute,
+  "(app)/support-myfreeapps": SupportRoute,
   "(app)/(tabs)/_layout": TabsLayout,
   "(app)/(tabs)/index": Practice,
   "(app)/(tabs)/settings": Settings,

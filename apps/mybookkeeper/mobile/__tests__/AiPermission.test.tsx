@@ -4,7 +4,6 @@ import { baseApi } from "@platform/core/store/baseApi";
 import { onAccountLeft, ToastProvider } from "@platform/mobile";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import type { AxiosAdapter } from "axios";
-import { Linking } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { Provider } from "react-redux";
 import CameraRoute from "../app/(app)/camera";
@@ -216,12 +215,11 @@ describe("the camera", () => {
   });
 
   it("names who gets what, and links the policy", async () => {
-    const open = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
     await render(wrapped(<CameraRoute />));
     expect(screen.getByText(/send it to Claude, an AI made by Anthropic/)).toBeTruthy();
     expect(screen.getByText(/names, addresses and amounts/)).toBeTruthy();
     await fireEvent.press(screen.getByRole("link", { name: "Read the privacy policy" }));
-    expect(open.mock.calls[0]?.[0]).toMatch(/\/privacy$/);
+    expect(mockPush).toHaveBeenCalledWith("/privacy");
   });
 });
 

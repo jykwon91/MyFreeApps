@@ -1,3 +1,4 @@
+import { SUPPORT_MESSAGES } from "@platform/core/constants/support";
 import { cn } from "../../utils/cn";
 
 interface Props {
@@ -20,7 +21,7 @@ export default function YouTubeEmbed({ videoId, title = "Inspiration video", cla
           className,
         )}
       >
-        Video coming soon
+        {SUPPORT_MESSAGES.videoComingSoon}
       </div>
     );
   }

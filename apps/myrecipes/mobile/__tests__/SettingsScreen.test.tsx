@@ -3,7 +3,6 @@ import api from "@platform/core/lib/api";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import type { AxiosAdapter } from "axios";
 import { Linking } from "react-native";
-import { WEB_BASE_URL } from "../src/constants/api";
 import SettingsScreen from "../src/features/settings/SettingsScreen";
 import "../src/lib/store";
 
@@ -101,12 +100,12 @@ describe("SettingsScreen", () => {
     await waitFor(() => expect(screen.getByText("You're signed out.")).toBeTruthy());
   });
 
-  it("opens the website's support page in the browser when signed in", async () => {
+  it("opens the Support screen in the app, not the website, when signed in", async () => {
     api.defaults.adapter = async (config) => ({ status: 200, statusText: "", headers: {}, config, data: [] });
     await renderWith(fakeSession({ status: "signedIn", email: "me@example.com", sessionId: "s1" }));
-    await fireEvent.press(screen.getByRole("link", { name: "Support MyFreeApps" }));
-    expect(openURL).toHaveBeenCalledWith(`${WEB_BASE_URL}/support-myfreeapps`);
-    expect(mockPush).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByRole("button", { name: "Support MyFreeApps" }));
+    expect(mockPush).toHaveBeenCalledWith("/support-myfreeapps");
+    expect(openURL).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -123,9 +122,10 @@ describe("SettingsScreen", () => {
     expect(screen.getByRole("radio", { name: "System", checked: true })).toBeTruthy();
   });
 
-  it("offers the support page when signed out too", async () => {
+  it("opens the Support screen when signed out too", async () => {
     await renderWith(fakeSession({ status: "signedOut", endedByServer: false, lastEmail: null }));
-    await fireEvent.press(screen.getByRole("link", { name: "Support MyFreeApps" }));
-    expect(openURL).toHaveBeenCalledWith(`${WEB_BASE_URL}/support-myfreeapps`);
+    await fireEvent.press(screen.getByRole("button", { name: "Support MyFreeApps" }));
+    expect(mockPush).toHaveBeenCalledWith("/support-myfreeapps");
+    expect(openURL).not.toHaveBeenCalled();
   });
 });

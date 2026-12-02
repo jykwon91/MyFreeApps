@@ -403,14 +403,16 @@ dedicated refactor PRs.
 
 ## Legal
 
-**Routes (public, no auth required):**
-- `/privacy` → `frontend/src/app/pages/PrivacyPolicy.tsx`
-- `/terms` → `frontend/src/app/pages/TermsOfService.tsx`
+**The text lives in one place, as data:** `api-client/src/constants/legal/privacyPolicy.ts` (`PRIVACY_POLICY`) and `termsOfService.ts` (`TERMS_OF_SERVICE`), shaped by `@platform/core`'s `LegalDocument`. The website renders them with `frontend/src/app/features/legal/LegalDocumentPage.tsx`, the phone app with `LegalDocumentScreen` from `@platform/mobile`. Edit the text there, never in a page or screen, so the two can't drift. A link to a website-only page (`pageLink`, like `/sms-signup`) shows as plain text on the phone.
 
-**Last-updated constants:**
-- `PRIVACY_LAST_UPDATED` exported from `PrivacyPolicy.tsx`
-- `TERMS_LAST_UPDATED` exported from `TermsOfService.tsx`
-- When revising either policy, bump the constant and update the date in the commit message.
+**Routes (public, no auth required):**
+- `/privacy` → `frontend/src/app/pages/PrivacyPolicy.tsx`; phone screen `mobile/app/(app)/privacy.tsx`
+- `/terms` → `frontend/src/app/pages/TermsOfService.tsx`; phone screen `mobile/app/(app)/terms.tsx`
+- `/support-myfreeapps` (shared Support page) → phone screen `mobile/app/(app)/support-myfreeapps.tsx`
+
+**Last-updated dates:**
+- `lastUpdated` on each document; `PRIVACY_LAST_UPDATED` / `TERMS_LAST_UPDATED` re-export it from the page files.
+- When revising either policy, bump `lastUpdated` and update the date in the commit message.
 
 **Registration acceptance checkbox:**
 - Located in `frontend/src/app/pages/Register.tsx`

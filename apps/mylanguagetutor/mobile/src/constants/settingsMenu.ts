@@ -1,11 +1,12 @@
 import type { MoreMenuGroup } from "@platform/mobile";
+import { SUPPORT_MENU_ITEM } from "./support";
 
 export const SETTINGS_MENU: readonly MoreMenuGroup[] = [
   {
     title: "Account",
     items: [
       { label: "Security", webPath: "/security", screen: "/security" },
-      { label: "Support MyFreeApps", webPath: "/support-myfreeapps" },
+      SUPPORT_MENU_ITEM,
     ],
   },
 ];

@@ -1,13 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import TransparencyWidget from "../components/widgets/TransparencyWidget";
-import {
-  useTransparency,
-  type TransparencyData,
-  type TransparencyResult,
-} from "../components/widgets/useTransparency";
+import { useTransparency } from "@platform/core/hooks/useTransparency";
+import type { TransparencyData } from "@platform/core/types/support/transparency-data";
+import type { TransparencyResult } from "@platform/core/types/support/transparency-result";
 
-vi.mock("../components/widgets/useTransparency", () => ({
+vi.mock("@platform/core/hooks/useTransparency", () => ({
   useTransparency: vi.fn(),
 }));
 
