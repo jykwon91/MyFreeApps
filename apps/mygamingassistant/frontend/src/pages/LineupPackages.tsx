@@ -15,12 +15,12 @@ import { useGetMapsQuery } from "@mygamingassistant/api-client/store/gamesApi";
 import { useLineupGames } from "@/hooks/useLineupGames";
 import { useGetLineupPackagesQuery } from "@mygamingassistant/api-client/store/lineupPackagesApi";
 import { PACKAGE_BOTH_SIDES_LABEL } from "@mygamingassistant/api-client/constants/sideLabels";
-import type { GameMap } from "@mygamingassistant/api-client/types/game";
 import CreatePackageDialog from "@/components/game/CreatePackageDialog";
 import PackageRow from "@/components/game/PackageRow";
 import LoadErrorRetry from "@/components/game/LoadErrorRetry";
 import { packagesLoadError } from "@/lib/packagesLoadError";
 import { packageGame } from "@/lib/packageGame";
+import { PACKAGES_LOAD_ERROR } from "@/constants/packagesLoadErrors";
 
 export default function LineupPackages() {
   const [filterGameId, setFilterGameId] = useState<string>("");
@@ -36,10 +36,17 @@ export default function LineupPackages() {
   } = useLineupGames();
   const games = gamesData ?? [];
   // currentData, so a game switch never offers the last game's maps.
-  const { currentData: maps = [] } = useGetMapsQuery(
+  const {
+    currentData: mapsData,
+    isError: mapsError,
+    isFetching: mapsFetching,
+    refetch: refetchMaps,
+  } = useGetMapsQuery(
     games.find((g) => g.id === filterGameId)?.slug ?? "",
     { skip: !filterGameId },
   );
+  const maps = mapsData ?? [];
+  const mapsFailed = mapsError && mapsData === undefined;
 
   // currentData, not data: data keeps the last filter's packages while another filter loads or fails.
   const {
@@ -69,7 +76,7 @@ export default function LineupPackages() {
   }
 
   const selectedGame = games.find((g) => g.id === filterGameId);
-  const selectedMap = (maps as GameMap[]).find((m) => m.id === filterMapId);
+  const selectedMap = maps.find((m) => m.id === filterMapId);
 
   const sideOptions: Array<{ value: string; label: string }> = [
     { value: "", label: "Any side" },
@@ -132,15 +139,22 @@ export default function LineupPackages() {
               id="filter-map"
               value={filterMapId}
               onChange={(e) => setFilterMapId(e.target.value)}
-              className="h-9 rounded-md border border-input bg-background px-3 text-sm"
+              disabled={mapsData === undefined}
+              className="h-9 rounded-md border border-input bg-background px-3 text-sm disabled:opacity-50"
             >
               <option value="">All maps</option>
-              {(maps as GameMap[]).map((m) => (
+              {maps.map((m) => (
                 <option key={m.id} value={m.id}>
                   {m.name}
                 </option>
               ))}
             </select>
+          </div>
+        )}
+
+        {filterGameId && mapsFailed && (
+          <div className="basis-full">
+            <LoadErrorRetry message={PACKAGES_LOAD_ERROR.maps} onRetry={refetchMaps} retrying={mapsFetching} />
           </div>
         )}
 

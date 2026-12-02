@@ -187,4 +187,18 @@ describe("LineupPackages load failures", () => {
     expect(screen.queryByRole("option", { name: "Mirage" })).toBeNull();
     expect(screen.getByRole("option", { name: "All maps" })).toBeInTheDocument();
   });
+
+  it("offers to retry when the picked game's maps don't load", () => {
+    const refetchMaps = vi.fn();
+    mockGames.mockReturnValue({ data: [GAME], isError: false, isFetching: false, refetch: refetchGames });
+    mockMaps.mockReturnValue({ currentData: undefined, isError: true, isFetching: false, refetch: refetchMaps });
+    render(<LineupPackages />);
+
+    fireEvent.change(screen.getByLabelText("Game"), { target: { value: GAME.id } });
+
+    expect(screen.getByLabelText("Map")).toBeDisabled();
+    expect(screen.getByText(PACKAGES_LOAD_ERROR.maps)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(refetchMaps).toHaveBeenCalledOnce();
+  });
 });
