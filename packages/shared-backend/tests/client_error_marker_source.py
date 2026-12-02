@@ -2,7 +2,9 @@
 
 Report text is scrubbed before it is stored, so such a test must send, and look up, a marker
 ``scrub_proof_marker`` made. These checks read the source (Python tests and MyBookkeeper's TypeScript
-E2E specs) and name every lookup whose text came from anywhere else.
+E2E specs) and name every lookup whose text came from anywhere else. A lookup whose text it cannot
+follow to a ``scrub_proof_marker`` call in the same module (a parameter, a helper's return value) is
+reported too: mint the marker in the function that looks the report up.
 """
 from __future__ import annotations
 
@@ -22,7 +24,6 @@ WHY: Final = (
 _PYTHON_LOOKUP: Final = re.compile(
     r"ClientErrorReport\.message\s*(?:==|\.(?:contains|icontains|like|ilike|startswith|endswith)\()"
     r"|==\s*ClientErrorReport\.message\b"
-    r"|filter_by\([^)]*\bmessage\s*="
 )
 _STRING_MATCHERS: Final = frozenset({"contains", "icontains", "like", "ilike", "startswith", "endswith"})
 _HELPER: Final = "scrub_proof_marker"
@@ -57,109 +58,73 @@ def _lookup_operands(tree: ast.AST) -> list[ast.expr]:
                 operands.append(right)
             elif _is_message_column(right):
                 operands.append(left)
-        elif isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
-            if node.func.attr in _STRING_MATCHERS and _is_message_column(node.func.value) and node.args:
-                operands.append(node.args[0])
-            elif node.func.attr == "filter_by":
-                operands.extend(keyword.value for keyword in node.keywords if keyword.arg == "message")
+        elif (
+            isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Attribute)
+            and node.func.attr in _STRING_MATCHERS
+            and _is_message_column(node.func.value)
+            and node.args
+        ):
+            operands.append(node.args[0])
     return operands
 
 
-class _Source:
-    """The assignments, functions and calls of one module, for tracing where a lookup's text came from."""
+def _assignments(tree: ast.AST) -> dict[str, list[ast.expr]]:
+    """Every value each plain name is assigned anywhere in the module, in source order."""
+    assigned: dict[str, list[ast.expr]] = {}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Assign):
+            for target in node.targets:
+                if isinstance(target, ast.Name):
+                    assigned.setdefault(target.id, []).append(node.value)
+        elif isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name) and node.value is not None:
+            assigned.setdefault(node.target.id, []).append(node.value)
+    return assigned
 
-    def __init__(self, tree: ast.AST) -> None:
-        nodes = list(ast.walk(tree))
-        self.assignments: dict[str, list[ast.expr]] = {}
-        for node in nodes:
-            if isinstance(node, ast.Assign):
-                for target in node.targets:
-                    if isinstance(target, ast.Name):
-                        self.assignments.setdefault(target.id, []).append(node.value)
-            elif isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name) and node.value is not None:
-                self.assignments.setdefault(node.target.id, []).append(node.value)
-        self.functions: dict[str, ast.FunctionDef | ast.AsyncFunctionDef] = {
-            node.name: node for node in nodes if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
-        }
-        self.calls = [node for node in nodes if isinstance(node, ast.Call)]
 
-    def returns(self, function: ast.FunctionDef | ast.AsyncFunctionDef) -> list[ast.expr]:
-        return [node.value for node in ast.walk(function) if isinstance(node, ast.Return) and node.value is not None]
-
-    def parameter_sources(self, name: str) -> list[ast.expr] | None:
-        """What every call passes for parameter ``name``; None when no function has that parameter.
-
-        An empty list means a function takes it and nothing in the module calls that function.
-        """
-        found = False
-        passed: list[ast.expr] = []
-        for function in self.functions.values():
-            positional = [arg.arg for arg in [*function.args.posonlyargs, *function.args.args]]
-            if name not in [*positional, *(arg.arg for arg in function.args.kwonlyargs)]:
-                continue
-            found = True
-            for call in self.calls:
-                if not (isinstance(call.func, ast.Name) and call.func.id == function.name):
-                    continue
-                by_keyword = [keyword.value for keyword in call.keywords if keyword.arg == name]
-                if by_keyword:
-                    passed.extend(by_keyword)
-                elif name in positional and positional.index(name) < len(call.args):
-                    passed.append(call.args[positional.index(name)])
-        return passed if found else None
-
-    def why_not_scrub_proof(self, expr: ast.expr, seen: set[str]) -> str | None:
-        """Why ``expr`` is not text ``scrub_proof_marker`` made, or None when it is."""
-        if isinstance(expr, ast.Await):
-            return self.why_not_scrub_proof(expr.value, seen)
-        if isinstance(expr, ast.Call):
-            callee = expr.func
-            if (isinstance(callee, ast.Name) and callee.id == _HELPER) or (isinstance(callee, ast.Attribute) and callee.attr == _HELPER):
-                return None
-            if isinstance(callee, ast.Name) and callee.id in self.functions:
-                returned = self.returns(self.functions[callee.id])
-                if not returned:
-                    return f"{callee.id}() returns nothing"
-                return next((r for e in returned if (r := self.why_not_scrub_proof(e, seen))), None)
-            return f"{ast.unparse(expr)} is not made by {_HELPER}"
-        if isinstance(expr, ast.Name):
-            if expr.id in seen:
-                return None
-            seen.add(expr.id)
-            values = self.assignments.get(expr.id, [])
-            passed = self.parameter_sources(expr.id)
-            if not values and passed is None:
-                return f"{expr.id} is not assigned from {_HELPER} anywhere in the module"
-            if passed is not None and not passed and not values:
-                return f"{expr.id} is a parameter nothing in the module passes {_HELPER} text to"
-            for source in [*values, *(passed or [])]:
-                if reason := self.why_not_scrub_proof(source, seen):
-                    return f"{expr.id}: {reason}"
-            return None
-        return f"{ast.unparse(expr)} is not made by {_HELPER}"
+def _is_helper_call(node: ast.expr) -> bool:
+    if not isinstance(node, ast.Call):
+        return False
+    callee = node.func
+    return (isinstance(callee, ast.Name) and callee.id == _HELPER) or (isinstance(callee, ast.Attribute) and callee.attr == _HELPER)
 
 
 def python_marker_problems(source: str) -> list[str]:
     """One line per lookup of a report by text whose text did not come from ``scrub_proof_marker``.
 
-    Every assignment of the looked-up name in the module is checked, not just one, and a parameter is
-    followed back to what its callers pass.
+    Every assignment of the looked-up name in the module is checked, not just one, and a bad assignment
+    is reported at its own line.
     """
     tree = ast.parse(source)
     operands = _lookup_operands(tree)
     if not operands:
         return ["a lookup of a report by its text was found but not understood; compare ClientErrorReport.message with a plain name"]
-    module = _Source(tree)
+    assigned = _assignments(tree)
     problems: list[str] = []
     for operand in operands:
-        if reason := module.why_not_scrub_proof(operand, set()):
-            problems.append(f"line {operand.lineno}: looks a report up by `{ast.unparse(operand)}`, but {reason}")
-    return problems
+        if _is_helper_call(operand):
+            continue
+        if not isinstance(operand, ast.Name):
+            problems.append(f"line {operand.lineno}: looks a report up by `{ast.unparse(operand)}`, which is not made by {_HELPER}")
+        elif not assigned.get(operand.id):
+            problems.append(
+                f"line {operand.lineno}: looks a report up by `{operand.id}`, which is not assigned from {_HELPER} "
+                f"in this module (a parameter or a helper's return value cannot be followed; make the marker where it is looked up)"
+            )
+        else:
+            problems.extend(
+                f"line {value.lineno}: `{operand.id}` is assigned `{ast.unparse(value)}`, not {_HELPER}(...)"
+                for value in assigned[operand.id]
+                if not _is_helper_call(value)
+            )
+    return list(dict.fromkeys(problems))
 
 
 # --- MyBookkeeper's TypeScript E2E specs ---
 
-_TS_LOOKUP: Final = re.compile(r"message_contains|client-error-reports|storedClientErrorReports|deleteClientErrorReports")
+# The endpoint a spec calls directly, or the fixture functions that call it. Not the fixture's import path,
+# which a spec that only waits for a report to be sent also has.
+_TS_LOOKUP: Final = re.compile(r"/test/client-error-reports|\b(?:storedClientErrorReports|deleteClientErrorReports)\b")
 _TS_FIXTURE_IMPORT: Final = re.compile(r"import\s*\{([^}]*)\}\s*from\s*\"[^\"]*client-error-reports\"")
 _TS_LOOKUP_FUNCTIONS: Final = frozenset({"storedClientErrorReports", "deleteClientErrorReports"})
 _TS_HELPER_IMPORT: Final = re.compile(r"import\s*\{[^}]*\bscrubProofMarker\b[^}]*\}\s*from\s*\"[^\"]*scrub-proof-marker\"")

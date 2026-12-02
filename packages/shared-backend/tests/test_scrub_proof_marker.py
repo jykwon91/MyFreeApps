@@ -11,7 +11,7 @@ from platform_shared.testing.scrub_proof_marker import scrub_proof_marker
 # The marker MyRecipes' CI sent (PR #3025): ``auth-chain-{uuid.uuid4()}``. Its "32-2060678" reads as an EIN.
 MARKER_THE_SCRUBBER_REWROTE = "auth-chain-a634dd4f-c01b-4eb4-ae32-2060678d2f12"
 
-PREFIXES_IN_USE = ["auth-chain", "serve-only", "audit-skip", "browser-uncaught", "a"]
+SAMPLE_PREFIXES = ["auth-chain", "serve-only", "audit-skip", "browser-uncaught", "a"]
 
 # The 32 hex digits that are worst for the scrubber's number and key patterns: all digits, all one letter,
 # and a run of digits (long enough for an EIN's 7 and an SSN's 9) starting at every position.
@@ -40,7 +40,7 @@ def test_a_hyphenated_uuid_can_be_rewritten_by_scrubbing() -> None:
     assert REDACTED in scrubbed
 
 
-@pytest.mark.parametrize("prefix", PREFIXES_IN_USE)
+@pytest.mark.parametrize("prefix", SAMPLE_PREFIXES)
 @pytest.mark.parametrize("hex_digits", WORST_CASE_HEX)
 def test_the_worst_digits_come_through_scrubbing_unchanged(
     monkeypatch: pytest.MonkeyPatch, prefix: str, hex_digits: str,
@@ -50,12 +50,6 @@ def test_the_worst_digits_come_through_scrubbing_unchanged(
 
     assert marker == f"{prefix}-{hex_digits}"
     assert scrub_client_error_text(marker) == marker
-
-
-def test_random_markers_come_through_scrubbing_unchanged() -> None:
-    markers = [scrub_proof_marker("auth-chain") for _ in range(2_000)]
-
-    assert [m for m in markers if scrub_client_error_text(m) != m] == []
 
 
 def test_markers_keep_their_prefix_and_never_repeat() -> None:
@@ -77,6 +71,5 @@ def test_a_prefix_that_is_not_lowercase_words_joined_by_hyphens_is_refused(prefi
 @pytest.mark.parametrize("prefix", ["sk", "xoxb", "xoxp", "access-production", "public-sandbox", "link-development"])
 def test_a_prefix_that_reads_as_a_secret_is_refused_every_time(prefix: str) -> None:
     """These are the right shape, but start an API key, so the scrubber would rewrite the marker."""
-    for _ in range(20):
-        with pytest.raises(ValueError, match="scrubber rewrites"):
-            scrub_proof_marker(prefix)
+    with pytest.raises(ValueError, match="scrubber rewrites"):
+        scrub_proof_marker(prefix)

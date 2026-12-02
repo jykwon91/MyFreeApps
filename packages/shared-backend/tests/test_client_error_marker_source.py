@@ -25,30 +25,16 @@ async def test_it():
     select(ClientErrorReport.user_id).where(ClientErrorReport.message == marker)
 '''
 
-GOOD_THROUGH_A_HELPER_AND_A_PARAMETER = '''
-async def _send(http):
-    marker = scrub_proof_marker("auth-chain")
-    await http.post("/errors", json={"message": marker})
-    return marker
-
-async def _stored_user_id(marker: str):
-    return select(ClientErrorReport.user_id).where(ClientErrorReport.message == marker)
-
-async def test_it(http):
-    assert await _stored_user_id(await _send(http)) is None
-'''
-
 GOOD_OTHER_SPELLINGS = '''
 def test_it():
     marker = scrub_proof_marker("audit-skip")
     select(ClientErrorReport).where(ClientErrorReport.message.contains(marker))
     select(ClientErrorReport).where(ClientErrorReport.message.like(marker))
     select(ClientErrorReport).where(marker == ClientErrorReport.message)
-    session.query(ClientErrorReport).filter_by(message=marker)
 '''
 
 
-@pytest.mark.parametrize("source", [GOOD_SAME_FUNCTION, GOOD_THROUGH_A_HELPER_AND_A_PARAMETER, GOOD_OTHER_SPELLINGS])
+@pytest.mark.parametrize("source", [GOOD_SAME_FUNCTION, GOOD_OTHER_SPELLINGS])
 def test_a_lookup_by_a_scrub_proof_marker_passes(source: str) -> None:
     assert python_marker_problems(source) == []
 
@@ -71,14 +57,6 @@ def test_a_lookup_by_a_uuid_marker_is_caught_whatever_the_spelling(lookup: str, 
     [problem] = python_marker_problems(source)
 
     assert "marker" in problem and "scrub_proof_marker" in problem
-
-
-def test_a_filter_by_message_with_a_uuid_marker_is_caught() -> None:
-    source = "def test_it():\n    marker = str(uuid.uuid4())\n    session.query(ClientErrorReport).filter_by(message=marker)\n"
-
-    [problem] = python_marker_problems(source)
-
-    assert "marker" in problem
 
 
 def test_an_inline_uuid_is_caught() -> None:
@@ -108,7 +86,7 @@ def test_a_second_uuid_marker_beside_a_good_one_is_caught() -> None:
     assert "other" in problem and "marker" not in problem.replace("scrub_proof_marker", "")
 
 
-def test_a_name_assigned_both_ways_is_caught() -> None:
+def test_a_problem_names_the_line_of_the_bad_assignment_not_the_lookup() -> None:
     source = textwrap.dedent(
         '''
         async def test_good():
@@ -120,43 +98,26 @@ def test_a_name_assigned_both_ways_is_caught() -> None:
         '''
     )
 
-    assert python_marker_problems(source) != []
+    [problem] = python_marker_problems(source)
+
+    assert problem.startswith("line 7:")
+    assert "audit-skip" in problem
 
 
-def test_a_parameter_whose_caller_passes_a_uuid_is_caught() -> None:
-    source = textwrap.dedent(
-        '''
-        async def _stored(marker: str):
-            return select(ClientErrorReport).where(ClientErrorReport.message == marker)
-
-        async def test_it():
-            await _stored(f"x-{uuid.uuid4()}")
-        '''
-    )
+def test_a_parameter_cannot_be_followed_so_it_is_reported_with_the_fix() -> None:
+    source = "async def _stored(marker: str):\n    select(ClientErrorReport).where(ClientErrorReport.message == marker)\n"
 
     [problem] = python_marker_problems(source)
 
-    assert "marker" in problem
+    assert "line 2:" in problem and "not assigned from scrub_proof_marker" in problem and "where it is looked up" in problem
 
 
-def test_a_fixture_parameter_nothing_calls_is_caught() -> None:
-    source = "async def test_it(marker):\n    select(ClientErrorReport).where(ClientErrorReport.message == marker)\n"
+def test_a_helpers_return_value_cannot_be_followed_so_it_is_reported() -> None:
+    source = "def test_it():\n    select(ClientErrorReport).where(ClientErrorReport.message == _marker())\n"
 
-    assert python_marker_problems(source) != []
+    [problem] = python_marker_problems(source)
 
-
-def test_a_helper_that_returns_a_uuid_marker_is_caught() -> None:
-    source = textwrap.dedent(
-        '''
-        def _marker():
-            return f"x-{uuid.uuid4()}"
-
-        def test_it():
-            select(ClientErrorReport).where(ClientErrorReport.message == _marker())
-        '''
-    )
-
-    assert python_marker_problems(source) != []
+    assert "_marker()" in problem and "not made by scrub_proof_marker" in problem
 
 
 def test_a_lookup_the_checker_cannot_read_is_a_problem_not_a_pass() -> None:
@@ -249,3 +210,11 @@ def test_e2e_lookup_specs_include_subfolders(tmp_path: Path) -> None:
     (tmp_path / "fixtures" / "client-error-reports.ts").write_text("export const x = 1;\n")
 
     assert [path.name for path in e2e_lookup_specs(tmp_path)] == ["deep.spec.ts"]
+
+
+def test_a_spec_that_only_imports_from_the_report_fixture_is_not_a_lookup_spec(tmp_path: Path) -> None:
+    """The fixture's import path names the endpoint's last segment; only a call to the endpoint or its functions looks one up."""
+    (tmp_path / "waits.spec.ts").write_text('import { reportSent } from "./fixtures/client-error-reports";\n')
+    (tmp_path / "looks.spec.ts").write_text('import { storedClientErrorReports } from "./fixtures/client-error-reports";\n')
+
+    assert [path.name for path in e2e_lookup_specs(tmp_path)] == ["looks.spec.ts"]

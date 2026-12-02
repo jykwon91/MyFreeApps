@@ -1910,7 +1910,7 @@ class TestClientErrorReportingIsShared:
 
     def test_mybookkeepers_sign_in_chain_tests_match_the_others(self) -> None:
         parts = ("tests", "test_client_errors_auth.py")
-        tests_from = "\nasync def _send("
+        tests_from = "\nasync def _stored_user_id("
         mbk = _read(*_ERROR_BACKENDS[0], *parts)
         assert tests_from in mbk
         assert mbk.split(tests_from, 1)[1] == _read(*_ERROR_TESTS_REFERENCE, *parts).split(tests_from, 1)[1]
