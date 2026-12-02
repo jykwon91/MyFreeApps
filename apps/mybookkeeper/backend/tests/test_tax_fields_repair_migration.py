@@ -221,6 +221,23 @@ class TestWhatIsRepaired:
 
         assert (await _fields(db, txn))[0] is expected
 
+    @pytest.mark.asyncio
+    async def test_a_business_row_on_a_home_becomes_tax_relevant(
+        self, db: AsyncSession, test_user: User, test_org: Organization,
+    ) -> None:
+        # A home office's utilities count on Schedule C; the home rule is for rental rows.
+        house = _home(test_org, test_user, PropertyClassification.PRIMARY_RESIDENCE)
+        txn = stale_row(
+            test_org.id, test_user.id, property_id=house.id, transaction_scope="business",
+            category="utilities", tags=["utilities"],
+        )
+        db.add_all([house, txn, refiled(txn)])
+        await db.commit()
+
+        await run_repair(db)
+
+        assert await _fields(db, txn) == (True, None)
+
 
 class TestWhatIsLeftAlone:
     @pytest.mark.asyncio
@@ -275,6 +292,23 @@ class TestWhatIsLeftAlone:
             txn,
             refiled(txn, at(5), test_user.id),
             audit(txn, "tax_relevant", "True", "False", at(10), test_user.id if person else None),
+        ])
+        await db.commit()
+
+        await run_repair(db)
+
+        assert await _fields(db, txn) == (False, LINE_7)
+
+    @pytest.mark.asyncio
+    async def test_a_false_in_the_same_edit_as_the_refile_stands_whichever_was_stamped_first(
+        self, db: AsyncSession, test_user: User, test_org: Organization,
+    ) -> None:
+        # One edit set the category and turned tax_relevant off; the off was stamped a second earlier.
+        txn = stale_row(test_org.id, test_user.id)
+        db.add_all([
+            txn,
+            audit(txn, "tax_relevant", "True", "False", at(10), test_user.id),
+            refiled(txn, at(10 + 1 / 60), test_user.id),
         ])
         await db.commit()
 
@@ -408,3 +442,18 @@ class TestWhichReturnsAreFlagged:
         assert {org_id: await _needs_recompute(db, r) for org_id, r in returns.items()} == {
             counted_org: True, line_only_org: False, pending_org: False,
         }
+
+    @pytest.mark.asyncio
+    async def test_a_line_filled_on_a_tax_relevant_row_flags_only_its_years_return(
+        self, db: AsyncSession, test_user: User, test_org: Organization,
+    ) -> None:
+        txn = stale_row(test_org.id, test_user.id, tax_relevant=True)
+        this_year = TaxReturn(organization_id=test_org.id, tax_year=2026, needs_recompute=False)
+        last_year = TaxReturn(organization_id=test_org.id, tax_year=2025, needs_recompute=False)
+        db.add_all([txn, this_year, last_year, refiled(txn)])
+        await db.commit()
+
+        await run_repair(db)
+
+        assert await _fields(db, txn) == (True, LINE_7)
+        assert (await _needs_recompute(db, this_year), await _needs_recompute(db, last_year)) == (True, False)

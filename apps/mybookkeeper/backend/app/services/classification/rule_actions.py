@@ -12,6 +12,7 @@ means nothing for personal spending.
 from __future__ import annotations
 
 import uuid
+from collections.abc import Mapping, Sequence
 from decimal import Decimal
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -22,10 +23,11 @@ from app.core.tags import TRANSACTION_TYPE_TRANSFER, transaction_type_for_catego
 from app.core.tax_total_inputs import tax_total_inputs
 from app.core.transaction_statuses import NOT_MONEY_STATUSES
 from app.models.classification.classification_rule import ClassificationRule
+from app.models.properties.property_classification import PropertyClassification
 from app.models.transactions.transaction import Transaction
 from app.repositories.tax import tax_return_repo
 from app.repositories.transactions import property_split_repo
-from app.services.transactions.category_tax_fields import property_classification_of, refile_tax_fields
+from app.services.transactions.category_tax_fields import property_classifications, refile_tax_fields
 from app.services.transactions.property_split_math import even_shares
 from app.services.transactions.property_split_service import apply_split
 from app.services.transactions.row_invariants import enforce_row_invariants
@@ -84,8 +86,28 @@ def would_refile(rule: ClassificationRule, txn: Transaction) -> bool:
     return target is not None and (txn.property_id != target or bool(txn.property_splits))
 
 
-async def file_by_rule(db: AsyncSession, txn: Transaction, rule: ClassificationRule) -> bool:
-    """File the row as the rule says. Returns whether the rule applied."""
+async def landing_classifications(
+    db: AsyncSession, rule: ClassificationRule, rows: Sequence[Transaction],
+) -> dict[uuid.UUID, PropertyClassification]:
+    """The classification of every property the rule can file these rows under: its own, or each row's.
+
+    Load it once for a batch, before any row changes (a query flushes them).
+    """
+    return await property_classifications(
+        db, rule.organization_id, (rule.property_id, *rule.split_property_ids, *(row.property_id for row in rows)),
+    )
+
+
+async def file_by_rule(
+    db: AsyncSession,
+    txn: Transaction,
+    rule: ClassificationRule,
+    classifications: Mapping[uuid.UUID, PropertyClassification],
+) -> bool:
+    """File the row as the rule says. Returns whether the rule applied.
+
+    ``classifications`` comes from ``landing_classifications``.
+    """
     if not rule_applies_to(rule, txn):
         return False
     old_tax_inputs = tax_total_inputs(txn)
@@ -93,11 +115,9 @@ async def file_by_rule(db: AsyncSession, txn: Transaction, rule: ClassificationR
     old_category = txn.category
     shares = _target_shares(rule, txn)
     target = None if shares is not None else _target_property(rule, txn)
-    # Read while the row is unchanged (a query flushes it): the property it ends
-    # up under, where a split has no single one.
-    property_classification = await property_classification_of(
-        db, txn.organization_id, None if shares is not None else target or txn.property_id,
-    )
+    # The property the row ends up under; a split has no single one.
+    landing = None if shares is not None else target or txn.property_id
+    property_classification = classifications.get(landing) if landing else None
 
     txn.category = rule.category
     txn.transaction_type = transaction_type_for_category(rule.category)

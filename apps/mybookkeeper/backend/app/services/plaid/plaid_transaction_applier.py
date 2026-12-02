@@ -187,7 +187,9 @@ async def _apply_added(
     await transaction_repo.create(db, row)
     counts.added += 1
     rule = await rule_engine.find_vendor_rule(db, item.organization_id, row.vendor)
-    if rule is not None and await rule_actions.file_by_rule(db, row, rule):
+    if rule is not None and await rule_actions.file_by_rule(
+        db, row, rule, await rule_actions.landing_classifications(db, rule, [row]),
+    ):
         counts.filed_by_rule += 1
 
 

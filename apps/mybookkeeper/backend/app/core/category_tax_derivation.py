@@ -24,24 +24,63 @@ def tax_relevant_for_category(
     """Whether a row filed under this category, scope and property reaches a tax form.
 
     Uncategorized rows, transfers, loan principal and deposits never do, and
-    personal spending is tracked, not taxed. On a home the owner lives in
-    (``PERSONAL_HOME_CLASSIFICATIONS``) an expense counts only when Schedule A
-    has a line for it: mortgage interest and property taxes. ``None`` scope is
-    a row not saved yet, which has the column's default, rental; ``None``
-    classification is a row with no single property.
+    personal spending is tracked, not taxed. A rental expense on a home the
+    owner lives in (``PERSONAL_HOME_CLASSIFICATIONS``) counts only when
+    Schedule A has a line for it: mortgage interest and property taxes. A
+    business expense there (a home office, supplies) still counts, on
+    Schedule C. ``None`` scope is a row not saved yet, which has the column's
+    default, rental; ``None`` classification is a row with no single property.
     """
     if category in NOT_TAX_RELEVANT_CATEGORIES or transaction_scope == TRANSACTION_SCOPE_PERSONAL:
         return False
-    if property_classification in PERSONAL_HOME_CLASSIFICATIONS and category in EXPENSE_TAGS:
+    if (
+        _is_rental(transaction_scope)
+        and property_classification in PERSONAL_HOME_CLASSIFICATIONS
+        and category in EXPENSE_TAGS
+    ):
         return CATEGORY_TO_SCHEDULE_A.get(category) is not None
     return True
 
 
 def schedule_e_line_for_category(category: str, transaction_scope: str | None) -> str | None:
     """The category's own Schedule E line for a rental row; a business or personal row has none."""
-    if transaction_scope not in (None, TRANSACTION_SCOPE_RENTAL):
+    if not _is_rental(transaction_scope):
         return None
     return CATEGORY_TO_SCHEDULE_E.get(category)
+
+
+def carried_tax_relevant(
+    *,
+    source_tax_relevant: bool,
+    source_scope: str | None,
+    category: str,
+    target_scope: str | None,
+    target_classification: PropertyClassification | None,
+) -> bool:
+    """``tax_relevant`` for a row that took another row's category (a merge, a dedup).
+
+    The source's value was decided for that category, so its False carries (a
+    person's, or its reading's), but a carried True can't count what the rules
+    for the target's scope and property leave out. A source that was personal
+    had its False forced by its scope, which nobody chose for the target, so
+    the value is derived instead.
+    """
+    derived = tax_relevant_for_category(category, target_scope, target_classification)
+    if source_scope == TRANSACTION_SCOPE_PERSONAL:
+        return derived
+    return source_tax_relevant and derived
+
+
+def carried_schedule_e_line(source_line: str | None, category: str, target_scope: str | None) -> str | None:
+    """``schedule_e_line`` for a row that took another row's category.
+
+    A rental target takes the source's line, or the category's own where the
+    source has none: nobody can clear a line, so a missing one (a personal or
+    business source's) was never chosen. Other scopes have no line.
+    """
+    if not _is_rental(target_scope):
+        return None
+    return source_line or CATEGORY_TO_SCHEDULE_E.get(category)
 
 
 def schedule_e_line_after_category_change(
@@ -51,3 +90,7 @@ def schedule_e_line_after_category_change(
     if current_line != CATEGORY_TO_SCHEDULE_E.get(old_category):
         return current_line
     return schedule_e_line_for_category(new_category, transaction_scope)
+
+
+def _is_rental(transaction_scope: str | None) -> bool:
+    return transaction_scope in (None, TRANSACTION_SCOPE_RENTAL)

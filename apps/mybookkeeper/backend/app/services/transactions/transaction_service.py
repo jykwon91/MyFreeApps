@@ -5,8 +5,8 @@ from decimal import Decimal
 
 from sqlalchemy import Row
 
+from app.core.category_tax_derivation import schedule_e_line_for_category
 from app.core.context import RequestContext
-from app.core.tags import CATEGORY_TO_SCHEDULE_E
 from app.core.spending_category_enums import TRANSACTION_SCOPE_PERSONAL, TRANSACTION_SCOPE_RENTAL
 from app.core.tax_total_inputs import tax_total_inputs
 from app.db.session import AsyncSessionLocal, unit_of_work
@@ -148,8 +148,9 @@ async def create_manual_transaction(
 ) -> Transaction:
     if "tax_year" not in data or data["tax_year"] is None:
         data["tax_year"] = data["transaction_date"].year
+    transaction_scope = str(data.get("transaction_scope") or TRANSACTION_SCOPE_RENTAL)
     if data.get("schedule_e_line") is None:
-        data["schedule_e_line"] = CATEGORY_TO_SCHEDULE_E.get(data["category"])
+        data["schedule_e_line"] = schedule_e_line_for_category(str(data["category"]), transaction_scope)
     account_id = data.get("account_id")
     transfer_to_account_id = data.get("transfer_to_account_id")
     data.update(transfer_overrides(
@@ -161,7 +162,6 @@ async def create_manual_transaction(
         ),
     ))
     spending_category_id = data.get("spending_category_id")
-    transaction_scope = str(data.get("transaction_scope") or TRANSACTION_SCOPE_RENTAL)
     assert_no_property_named(transaction_scope=transaction_scope, property_id=data.get("property_id"))
     data.update(scope_overrides(
         transaction_scope=transaction_scope,

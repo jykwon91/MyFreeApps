@@ -17,9 +17,10 @@ created with, by a document reading, a bank import or the person who entered
 it, and is left alone however it was edited since.
 
 - ``tax_relevant`` false becomes true, where the category reaches a tax form:
-  not uncategorized, a transfer, loan principal or a deposit, and on a home the
-  owner lives in (primary residence, second home) only mortgage interest and
-  property taxes, as the extraction prompt reads them.
+  not uncategorized, a transfer, loan principal or a deposit, and for a rental
+  row on a home the owner lives in (primary residence, second home) only
+  mortgage interest and property taxes, as the extraction prompt reads them. A
+  business row there (a home office, supplies) counts, on Schedule C.
 - A missing ``schedule_e_line`` becomes the category's own line, on rental rows
   only (business rows are reported on Schedule C).
 
@@ -28,14 +29,24 @@ What it leaves alone:
 - Deleted rows, personal rows and transfers (``chk_txn_personal_not_tax`` and
   ``chk_txn_transfer_not_tax`` hold the last two off).
 - ``tax_relevant`` a person turned off after the row's latest category change:
-  an audited change of it to ``False`` that is not older than that change. A
-  ``False`` written within two seconds of the row moving to personal or to a
-  transfer is that move's side effect, not a person's choice, and is ignored.
-  ``changed_by`` doesn't tell them apart: workers write under the user they act
-  for.
+  an audited change of it to ``False`` with no category change on record more
+  than two seconds after it. One edit stamps its fields a moment apart in no
+  set order, so a category change and an explicit ``False`` in the same edit
+  count as the person's choice, whichever was stamped first.
 - A line that is set, even one that doesn't match the category: it may be the
   person's choice. (Nobody can clear a line through the API, so a missing line
   is never a choice.)
+
+A ``False`` written within two seconds of the row moving to personal or to a
+transfer is that move's side effect, not a person's choice. Moving back out
+re-derives the field in the application today, but the audit trail cannot
+show whether a move back did: the window keeps such a row from passing for one
+a person turned off. ``changed_by`` doesn't tell them apart: workers write
+under the user they act for.
+
+A merge survivor whose category came from its other copy is repaired by
+deriving its fields like any other refiled row, not by copying the other
+copy's: nothing in the database links a survivor to the row it absorbed.
 
 Every value it changes gets an ``audit_logs`` UPDATE row in the same
 transaction, with ``changed_by`` = ``migration:taxfollowcat261201`` and the old
@@ -44,12 +55,13 @@ shows exactly what changed. Each UPDATE carries its whole selection in its
 WHERE clause, so a row is changed only if it still qualifies at that moment,
 and the audit rows are built from what the UPDATE returned.
 
-Unfiled tax returns of every workspace where an approved row ended up
-tax-relevant are flagged ``needs_recompute``, the flag the editor sets. Nothing
-recomputes on read: the return shows a badge until the person recomputes it or
-the next document extraction does. Filed returns are never touched. It is
-idempotent (a second run finds nothing) and prints what it changed.
-``updated_at`` is left alone: this corrects derived values, it is not an edit.
+Where an approved, tax-relevant row changed (either field), the unfiled tax
+returns of its workspace and tax year are flagged ``needs_recompute``, the flag
+the editor sets. Nothing recomputes on read: the return shows a badge until the
+person recomputes it or the next document extraction does. Filed returns are
+never touched. It is idempotent (a second run finds nothing) and prints what it
+changed. ``updated_at`` is left alone: this corrects derived values, it is not
+an edit.
 
 The downgrade does nothing: turning the fields back off would reintroduce the
 bug, and the audit rows record what was changed. The category lists are copies
@@ -107,6 +119,7 @@ _TRANSACTIONS = sa.table(
     "transactions",
     sa.column("id", sa.Uuid()),
     sa.column("organization_id", sa.Uuid()),
+    sa.column("tax_year", sa.Integer()),
     sa.column("property_id", sa.Uuid()),
     sa.column("category", sa.String()),
     sa.column("status", sa.String()),
@@ -135,12 +148,14 @@ _AUDIT_LOGS = sa.table(
 _TAX_RETURNS = sa.table(
     "tax_returns",
     sa.column("organization_id", sa.Uuid()),
+    sa.column("tax_year", sa.Integer()),
     sa.column("status", sa.String()),
     sa.column("needs_recompute", sa.Boolean()),
 )
 _RETURNED = (
     _TRANSACTIONS.c.id,
     _TRANSACTIONS.c.organization_id,
+    _TRANSACTIONS.c.tax_year,
     _TRANSACTIONS.c.status,
     _TRANSACTIONS.c.tax_relevant,
     _TRANSACTIONS.c.schedule_e_line,
@@ -173,11 +188,22 @@ def _refiles(entry: sa.TableClause) -> sa.ColumnElement[bool]:
 def _within_window(
     at: sa.ColumnElement[datetime], of: sa.ColumnElement[datetime], dialect: str,
 ) -> sa.ColumnElement[bool]:
+    """``at`` is no more than the window before or after ``of``: the same edit."""
     if dialect == "postgresql":
         window = sa.literal(_SIDE_EFFECT_WINDOW, sa.Interval())
         return at.between(of - window, of + window)
     seconds_apart = sa.func.abs(sa.func.julianday(at) - sa.func.julianday(of)) * 86400
     return seconds_apart <= _SIDE_EFFECT_WINDOW.total_seconds()
+
+
+def _after_window(
+    at: sa.ColumnElement[datetime], of: sa.ColumnElement[datetime], dialect: str,
+) -> sa.ColumnElement[bool]:
+    """``at`` is more than the window after ``of``: a later edit."""
+    if dialect == "postgresql":
+        return at > of + sa.literal(_SIDE_EFFECT_WINDOW, sa.Interval())
+    seconds_after = (sa.func.julianday(at) - sa.func.julianday(of)) * 86400
+    return seconds_after > _SIDE_EFFECT_WINDOW.total_seconds()
 
 
 def _exists(*conditions: sa.ColumnElement[bool], outer: tuple[sa.TableClause, ...] = ()) -> sa.Exists:
@@ -219,7 +245,8 @@ def _selections(
         outer=(turned_off,),
     )
     refiled_since = _exists(
-        _entry_of_row(later, dialect), _refiles(later), later.c.changed_at > turned_off.c.changed_at,
+        _entry_of_row(later, dialect), _refiles(later),
+        _after_window(later.c.changed_at, turned_off.c.changed_at, dialect),
         outer=(turned_off,),
     )
     person_turned_it_off = _exists(
@@ -234,7 +261,8 @@ def _selections(
         sa.cast(_PROPERTIES.c.classification, sa.String).in_(_HOME_CLASSIFICATIONS),
     )
     not_deductible_on_a_home = sa.and_(
-        t.c.transaction_type == "expense", t.c.category.notin_(_HOME_DEDUCTIBLE), on_a_home,
+        t.c.transaction_scope == "rental", t.c.transaction_type == "expense",
+        t.c.category.notin_(_HOME_DEDUCTIBLE), on_a_home,
     )
 
     tax_relevant = sa.and_(
@@ -291,15 +319,18 @@ def repair_tax_fields(bind: sa.Connection, *, organization_id: uuid.UUID | None 
     if trail:
         bind.execute(sa.insert(_AUDIT_LOGS), trail)
 
-    counted_organizations = sorted(
-        {row.organization_id for row in (*tax_fixed, *line_fixed) if row.tax_relevant and row.status == _COUNTED_STATUS},
+    counted_years = sorted(
+        {
+            (row.organization_id, row.tax_year) for row in (*tax_fixed, *line_fixed)
+            if row.tax_relevant and row.status == _COUNTED_STATUS
+        },
         key=str,
     )
     flagged = 0
-    if counted_organizations:
+    if counted_years:
         flagged = bind.execute(
             sa.update(_TAX_RETURNS).where(
-                _TAX_RETURNS.c.organization_id.in_(counted_organizations),
+                sa.tuple_(_TAX_RETURNS.c.organization_id, _TAX_RETURNS.c.tax_year).in_(counted_years),
                 _TAX_RETURNS.c.status != "filed",
                 _TAX_RETURNS.c.needs_recompute.is_(False),
             ).values(needs_recompute=True)

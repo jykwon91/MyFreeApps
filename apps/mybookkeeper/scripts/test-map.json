@@ -424,6 +424,7 @@
         "test_metered_usage_extraction.py",
         "test_dedup_copy_user_edits.py",
         "test_category_tax_fields.py",
+        "test_tax_field_carry.py",
         "test_email_extraction_retry.py",
         "test_pdf_unreadable_text_reply.py",
         "test_claude_service_legacy_mapping.py",
@@ -2381,6 +2382,7 @@
         "test_transaction_schema.py",
         "test_transaction_service.py",
         "test_category_tax_fields.py",
+        "test_tax_field_carry.py",
         "test_tax_fields_repair_migration.py",
         "test_tax_fields_repair_postgres.py",
         "test_capital_improvement_save.py",
@@ -2770,6 +2772,7 @@
         "test_payee_key.py",
         "test_rule_learning_service.py",
         "test_category_tax_fields.py",
+        "test_tax_field_carry.py",
         "test_retroactive_property_fix_splits.py",
         "test_surrogate_json_bodies.py"
       ],

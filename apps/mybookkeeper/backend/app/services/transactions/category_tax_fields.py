@@ -19,6 +19,8 @@ from collections.abc import Collection, Iterable
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.category_tax_derivation import (
+    carried_schedule_e_line,
+    carried_tax_relevant,
     schedule_e_line_after_category_change,
     schedule_e_line_for_category,
     tax_relevant_for_category,
@@ -78,13 +80,28 @@ def refile_tax_fields(
         )
 
 
-def carry_tax_fields(target: Transaction, source: Transaction, *, old_category: str) -> None:
+def carry_tax_fields(
+    target: Transaction,
+    source: Transaction,
+    *,
+    old_category: str,
+    property_classification: PropertyClassification | None,
+) -> None:
     """``target`` took ``source``'s category, so it takes the tax fields ``source`` holds for it.
 
-    ``source``'s values were decided for that category (by a reading, a person
-    or a rule), so they travel with it instead of being derived again. A line
-    someone chose on ``target`` (one that isn't ``old_category``'s own) stays.
+    Call it once ``target``'s scope and property are final, with that
+    property's classification. ``source``'s values were decided for that
+    category (by a reading, a person or a rule), so they travel with it, within
+    what ``target``'s scope and property allow (``carried_tax_relevant``,
+    ``carried_schedule_e_line``). A line someone chose on ``target`` (one that
+    isn't ``old_category``'s own) stays.
     """
-    target.tax_relevant = source.tax_relevant
+    target.tax_relevant = carried_tax_relevant(
+        source_tax_relevant=source.tax_relevant, source_scope=source.transaction_scope,
+        category=target.category, target_scope=target.transaction_scope,
+        target_classification=property_classification,
+    )
     if target.schedule_e_line == CATEGORY_TO_SCHEDULE_E.get(old_category):
-        target.schedule_e_line = source.schedule_e_line
+        target.schedule_e_line = carried_schedule_e_line(
+            source.schedule_e_line, target.category, target.transaction_scope,
+        )

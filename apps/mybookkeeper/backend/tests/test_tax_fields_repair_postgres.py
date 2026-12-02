@@ -78,18 +78,30 @@ async def test_the_repair_follows_the_audit_trail_on_postgres(workspace: Workspa
     filed_property_only = stale_row(ws.org_id, ws.user_id, extraction_id=ws.extraction_id, property_id=ws.old_house)
     back_from_transfer = stale_row(ws.org_id, ws.user_id)
     turned_off = stale_row(ws.org_id, ws.user_id)
+    off_by_a_move = stale_row(ws.org_id, ws.user_id)
+    off_long_after_a_move = stale_row(ws.org_id, ws.user_id)
+    off_in_the_refiling_edit = stale_row(ws.org_id, ws.user_id)
     on_the_home = stale_row(ws.org_id, ws.user_id, property_id=home.id, category="maintenance", tags=["maintenance"])
+    business_on_the_home = stale_row(
+        ws.org_id, ws.user_id, property_id=home.id, transaction_scope="business",
+        category="utilities", tags=["utilities"],
+    )
     personal = stale_row(ws.org_id, ws.user_id, transaction_scope="personal")
     transfer = stale_row(ws.org_id, ws.user_id, transaction_type="transfer", category="transfer")
     split = stale_row(ws.org_id, ws.user_id)
     split.property_splits = an_even_split(ws, split.amount)
     draft = TaxReturn(organization_id=ws.org_id, tax_year=2026, needs_recompute=False)
     filed = TaxReturn(organization_id=ws.org_id, tax_year=2025, status="filed", needs_recompute=False)
-    rows = (refiled_row, filed_property_only, back_from_transfer, turned_off, on_the_home, personal, transfer, split)
+    other_year = TaxReturn(organization_id=ws.org_id, tax_year=2024, needs_recompute=False)
+    rows = (
+        refiled_row, filed_property_only, back_from_transfer, turned_off, off_by_a_move, off_long_after_a_move,
+        off_in_the_refiling_edit, on_the_home, business_on_the_home, personal, transfer, split,
+    )
+    returns = (draft, filed, other_year)
     async with ws.sessions() as db, db.begin():
         db.add(home)
         await db.flush()
-        db.add_all([*rows, draft, filed])
+        db.add_all([*rows, *returns])
     ids = [row.id for row in rows]
 
     # audit_logs is append-only, so these histories exist only in the session that is
@@ -105,7 +117,17 @@ async def test_the_repair_follows_the_audit_trail_on_postgres(workspace: Workspa
             audit(back_from_transfer, "category", "transfer", "cleaning_expense", at(20), ws.user_id),
             refiled(turned_off, at(5), ws.user_id),
             audit(turned_off, "tax_relevant", "True", "False", at(10), ws.user_id),
+            # Moved to personal (and back, with no trail), its False a second after the move.
+            refiled(off_by_a_move, at(5), ws.user_id),
+            audit(off_by_a_move, "transaction_scope", "rental", "personal", at(10), ws.user_id),
+            audit(off_by_a_move, "tax_relevant", "True", "False", at(10 + 1 / 60), ws.user_id),
+            refiled(off_long_after_a_move, at(5), ws.user_id),
+            audit(off_long_after_a_move, "transaction_type", "expense", "transfer", at(10), ws.user_id),
+            audit(off_long_after_a_move, "tax_relevant", "True", "False", at(10.5), ws.user_id),
+            audit(off_in_the_refiling_edit, "tax_relevant", "True", "False", at(10), ws.user_id),
+            refiled(off_in_the_refiling_edit, at(10 + 1 / 60), ws.user_id),
             refiled(on_the_home),
+            refiled(business_on_the_home),
             refiled(personal, old_category="other_expense"),
             refiled(transfer, old_category="other_expense"),
             refiled(split),
@@ -117,7 +139,7 @@ async def test_the_repair_follows_the_audit_trail_on_postgres(workspace: Workspa
         await run_repair_for(db, ws.org_id)
         entries_after_second_run = await _repair_entries(db, *ids)
         flags = dict((await db.execute(
-            select(TaxReturn.id, TaxReturn.needs_recompute).where(TaxReturn.id.in_([draft.id, filed.id]))
+            select(TaxReturn.id, TaxReturn.needs_recompute).where(TaxReturn.id.in_([r.id for r in returns]))
         )).all())
         await db.rollback()
 
@@ -126,13 +148,18 @@ async def test_the_repair_follows_the_audit_trail_on_postgres(workspace: Workspa
         filed_property_only.id: (False, None),
         back_from_transfer.id: (True, LINE_7),
         turned_off.id: (False, LINE_7),
+        off_by_a_move.id: (True, LINE_7),
+        off_long_after_a_move.id: (False, LINE_7),
+        off_in_the_refiling_edit.id: (False, LINE_7),
         on_the_home.id: (False, LINE_7),
+        business_on_the_home.id: (True, None),
         personal.id: (False, None),
         transfer.id: (False, None),
         split.id: (True, LINE_7),
     }
-    # Two values on each of three rows, the line on two more.
-    assert entries == entries_after_second_run == 8
-    assert flags == {draft.id: True, filed.id: False}
+    # Two values on each of four rows, the line on four more, tax_relevant on one.
+    assert entries == entries_after_second_run == 13
+    # Only the year the repaired rows are in.
+    assert flags == {draft.id: True, filed.id: False, other_year.id: False}
     async with ws.sessions() as db:
         assert set((await _fields(db, *ids)).values()) == {(False, None)}

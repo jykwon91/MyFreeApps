@@ -120,6 +120,7 @@ def _house(org: Organization, user: User, classification: PropertyClassification
         ("mortgage_interest", "rental", HOME, True),
         ("taxes", "rental", SECOND_HOME, True),
         ("rental_revenue", "rental", HOME, True),
+        ("utilities", "business", HOME, True),
         ("maintenance", "rental", PropertyClassification.UNCLASSIFIED, True),
     ],
 )
@@ -352,7 +353,8 @@ class TestPayeeRuleOnTheOwnersHome:
             filing=RuleFiling(transaction_scope="rental", split_property_ids=[]),
         )
 
-        assert await rule_actions.file_by_rule(db, txn, rule) is True
+        classifications = await rule_actions.landing_classifications(db, rule, [txn])
+        assert await rule_actions.file_by_rule(db, txn, rule, classifications) is True
 
         assert (txn.category, txn.property_id, txn.tax_relevant) == ("maintenance", home.id, False)
 
@@ -452,7 +454,7 @@ class TestDedupReplace:
             category="uncategorized", transaction_type="expense", tax_relevant=not tax_relevant,
             schedule_e_line=None, transaction_scope=None,
         )
-        carry_category(old, new)
+        carry_category(old, new, property_classification=None)
         assert (new.category, new.tax_relevant, new.schedule_e_line) == ("cleaning_expense", tax_relevant, LINE_7)
 
     def test_a_business_row_that_takes_a_persons_category_gets_no_schedule_e_line(self) -> None:
@@ -464,7 +466,7 @@ class TestDedupReplace:
             category="uncategorized", transaction_type="expense", tax_relevant=False,
             schedule_e_line=None, transaction_scope="business",
         )
-        carry_category(old, new)
+        carry_category(old, new, property_classification=None)
         assert (new.category, new.tax_relevant, new.schedule_e_line) == ("cleaning_expense", True, None)
 
     def test_a_category_that_does_not_move_leaves_the_documents_tax_relevant(self) -> None:
@@ -476,7 +478,7 @@ class TestDedupReplace:
             category="maintenance", transaction_type="expense", tax_relevant=False,
             schedule_e_line=CATEGORY_TO_SCHEDULE_E["maintenance"], transaction_scope="rental",
         )
-        carry_category(old, new)
+        carry_category(old, new, property_classification=None)
         assert new.tax_relevant is False
 
 
