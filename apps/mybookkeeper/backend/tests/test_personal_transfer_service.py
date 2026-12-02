@@ -3,7 +3,8 @@ from __future__ import annotations
 
 import datetime as _dt
 import uuid
-from contextlib import asynccontextmanager
+from collections.abc import Awaitable, Callable, Iterator
+from contextlib import asynccontextmanager, contextmanager
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -14,8 +15,9 @@ from app.models.applicants.applicant import Applicant
 from app.models.transactions.personal_transfer_sender import PersonalTransferSender
 from app.models.transactions.rent_attribution_review_queue import RentAttributionReviewQueue
 from app.models.transactions.transaction import Transaction
-from app.repositories.transactions import attribution_repo, personal_transfer_sender_repo
+from app.repositories.transactions import attribution_repo, personal_transfer_sender_repo, transaction_repo
 from app.repositories.transactions.transaction_bulk_repo import soft_delete_transactions
+from app.schemas.transactions.personal_transfer_mark_result import PersonalTransferMarkResult
 from app.services.transactions import attribution_service, personal_transfer_service
 
 _SERVICE = "app.services.transactions.personal_transfer_service"
@@ -309,3 +311,240 @@ async def test_deleting_a_payment_dismisses_its_card(db: AsyncSession, org) -> N
     card = await _card(db, txn)
     assert card.status == "dismissed"
     assert card.resolved_at is not None
+
+
+@contextmanager
+def _before_the_lock(change: Callable[[], Awaitable[None]], calls: list[list[uuid.UUID]] | None = None) -> Iterator[None]:
+    """Run ``change`` just before ``mark`` locks its rows: another writer getting there first."""
+    real = transaction_repo.lock_live_transactions
+
+    async def lock(db: AsyncSession, ids: list[uuid.UUID], organization_id: uuid.UUID) -> list[Transaction]:
+        if calls is not None:
+            calls.append(list(ids))
+        await change()
+        return await real(db, ids, organization_id)
+
+    with patch(f"{_SERVICE}.transaction_repo.lock_live_transactions", lock):
+        yield
+
+
+async def _mark_with_change(
+    db: AsyncSession, org, txn: Transaction, change: Callable[[], Awaitable[None]],
+) -> PersonalTransferMarkResult:
+    org_id, user_id = org
+    with _before_the_lock(change):
+        return await personal_transfer_service.mark(transaction_id=txn.id, organization_id=org_id, user_id=user_id)
+
+
+@pytest.mark.asyncio
+async def test_mark_locks_every_row_in_one_batch_before_it_remembers_the_sender(db: AsyncSession, org) -> None:
+    org_id, user_id = org
+    first = await _payment(db, org_id, user_id)
+    second = await _payment(db, org_id, user_id)
+    calls: list[list[uuid.UUID]] = []
+    senders_at_lock: list[int] = []
+
+    async def note_senders() -> None:
+        senders_at_lock.append(len(await _senders(db, org_id)))
+
+    with _before_the_lock(note_senders, calls):
+        await personal_transfer_service.mark(transaction_id=first.id, organization_id=org_id, user_id=user_id)
+
+    assert calls == [[first.id, second.id]]
+    assert senders_at_lock == [0]
+    assert second.status == "personal_transfer"
+
+
+@pytest.mark.asyncio
+async def test_a_card_confirmed_to_a_tenant_before_the_lock_is_left_alone(db: AsyncSession, org) -> None:
+    org_id, user_id = org
+    first = await _payment(db, org_id, user_id)
+    confirmed = await _payment(db, org_id, user_id)
+    tenant = Applicant(
+        id=uuid.uuid4(), organization_id=org_id, user_id=user_id, stage="lease_signed", legal_name="Dao Nguyen",
+    )
+    db.add(tenant)
+    await db.flush()
+
+    async def confirm() -> None:
+        confirmed.applicant_id = tenant.id
+        confirmed.status = "approved"
+        await attribution_repo.resolve_pending_for_transaction(
+            db, transaction_id=confirmed.id, organization_id=org_id, status="confirmed",
+        )
+
+    result = await _mark_with_change(db, org, first, confirm)
+
+    assert result.also_cleared == 0
+    assert (confirmed.status, confirmed.applicant_id) == ("approved", tenant.id)
+    assert (await _card(db, confirmed)).status == "confirmed"
+    assert first.status == "personal_transfer"
+
+
+@pytest.mark.asyncio
+async def test_a_card_resolved_before_the_lock_is_left_alone(db: AsyncSession, org) -> None:
+    org_id, user_id = org
+    first = await _payment(db, org_id, user_id)
+    rejected = await _payment(db, org_id, user_id)
+
+    async def reject() -> None:
+        await attribution_repo.resolve_pending_for_transaction(
+            db, transaction_id=rejected.id, organization_id=org_id, status="rejected",
+        )
+
+    result = await _mark_with_change(db, org, first, reject)
+
+    assert result.also_cleared == 0
+    assert rejected.status == "unverified"
+    assert (await _card(db, rejected)).status == "rejected"
+
+
+@pytest.mark.asyncio
+async def test_a_payment_renamed_before_the_lock_is_no_longer_the_senders(db: AsyncSession, org) -> None:
+    org_id, user_id = org
+    first = await _payment(db, org_id, user_id)
+    renamed = await _payment(db, org_id, user_id)
+
+    async def rename() -> None:
+        renamed.payer_name = "Kim Tran"
+
+    result = await _mark_with_change(db, org, first, rename)
+
+    assert result.also_cleared == 0
+    assert renamed.status == "unverified"
+    assert (await _card(db, renamed)).status == "pending"
+
+
+@pytest.mark.asyncio
+async def test_a_payment_that_can_no_longer_be_marked_is_skipped_not_fatal(db: AsyncSession, org) -> None:
+    org_id, user_id = org
+    first = await _payment(db, org_id, user_id)
+    folded = await _payment(db, org_id, user_id)
+
+    async def fold_into_another() -> None:
+        folded.status = "duplicate"
+
+    result = await _mark_with_change(db, org, first, fold_into_another)
+
+    assert result.also_cleared == 0
+    assert folded.status == "duplicate"
+    assert first.status == "personal_transfer"
+
+
+@pytest.mark.asyncio
+async def test_a_payment_deleted_before_the_lock_is_not_marked(db: AsyncSession, org) -> None:
+    org_id, user_id = org
+    first = await _payment(db, org_id, user_id)
+    deleted = await _payment(db, org_id, user_id)
+
+    async def delete() -> None:
+        deleted.deleted_at = _dt.datetime.now(_dt.timezone.utc)
+
+    result = await _mark_with_change(db, org, first, delete)
+
+    assert result.also_cleared == 0
+    assert deleted.status == "unverified"
+
+
+@pytest.mark.asyncio
+async def test_the_marked_payment_changed_before_the_lock_is_refused(db: AsyncSession, org) -> None:
+    org_id, user_id = org
+    txn = await _payment(db, org_id, user_id)
+
+    async def rename() -> None:
+        txn.payer_name = "Kim Tran"
+
+    with pytest.raises(ValueError, match="changed while it was being marked"):
+        await _mark_with_change(db, org, txn, rename)
+
+    assert txn.status == "unverified"
+    assert await _senders(db, org_id) == []
+
+
+@pytest.mark.asyncio
+async def test_the_marked_payment_linked_to_a_tenant_before_the_lock_is_refused(db: AsyncSession, org) -> None:
+    org_id, user_id = org
+    txn = await _payment(db, org_id, user_id)
+    tenant = Applicant(
+        id=uuid.uuid4(), organization_id=org_id, user_id=user_id, stage="lease_signed", legal_name="Dao Nguyen",
+    )
+    db.add(tenant)
+    await db.flush()
+
+    async def link() -> None:
+        txn.applicant_id = tenant.id
+        txn.status = "approved"
+
+    with pytest.raises(ValueError, match="linked to a tenant"):
+        await _mark_with_change(db, org, txn, link)
+
+    assert txn.status == "approved"
+    assert await _senders(db, org_id) == []
+
+
+@pytest.mark.asyncio
+async def test_a_payment_already_linked_to_a_tenant_can_still_be_marked_by_hand(db: AsyncSession, org) -> None:
+    """Marking from the transaction panel is the person's own call; only a link made mid-mark is refused."""
+    org_id, user_id = org
+    txn = await _payment(db, org_id, user_id, queued=False, status="approved")
+    tenant = Applicant(
+        id=uuid.uuid4(), organization_id=org_id, user_id=user_id, stage="lease_signed", legal_name="Dao Nguyen",
+    )
+    db.add(tenant)
+    await db.flush()
+    txn.applicant_id = tenant.id
+
+    await personal_transfer_service.mark(transaction_id=txn.id, organization_id=org_id, user_id=user_id)
+
+    assert txn.status == "personal_transfer"
+
+
+@pytest.mark.asyncio
+async def test_the_marked_payment_deleted_before_the_lock_raises_not_found(db: AsyncSession, org) -> None:
+    org_id, user_id = org
+    txn = await _payment(db, org_id, user_id)
+
+    async def delete() -> None:
+        txn.deleted_at = _dt.datetime.now(_dt.timezone.utc)
+
+    with pytest.raises(ValueError, match="not found"):
+        await _mark_with_change(db, org, txn, delete)
+
+    assert await _senders(db, org_id) == []
+
+
+@pytest.mark.asyncio
+async def test_a_payment_that_cannot_be_marked_is_refused_before_its_sender_is_remembered(
+    db: AsyncSession, org,
+) -> None:
+    """The test session never rolls back, so a sender saved before the refusal would still be here."""
+    org_id, user_id = org
+    folded = await _payment(db, org_id, user_id, queued=False, status="duplicate")
+
+    with pytest.raises(ValueError, match="can't be marked"):
+        await personal_transfer_service.mark(transaction_id=folded.id, organization_id=org_id, user_id=user_id)
+
+    assert folded.status == "duplicate"
+    assert await _senders(db, org_id) == []
+
+
+@pytest.mark.asyncio
+async def test_marking_an_already_marked_payment_is_not_refused(db: AsyncSession, org) -> None:
+    org_id, user_id = org
+    txn = await _payment(db, org_id, user_id, queued=False, status="approved")
+    await personal_transfer_service.mark(transaction_id=txn.id, organization_id=org_id, user_id=user_id)
+
+    result = await personal_transfer_service.mark(transaction_id=txn.id, organization_id=org_id, user_id=user_id)
+
+    assert txn.status == "personal_transfer"
+    assert result.remembered_sender is not None
+
+
+@pytest.mark.asyncio
+async def test_marking_an_already_deleted_transaction_raises_not_found(db: AsyncSession, org) -> None:
+    org_id, user_id = org
+    txn = await _payment(db, org_id, user_id)
+    txn.deleted_at = _dt.datetime.now(_dt.timezone.utc)
+    await db.flush()
+    with pytest.raises(ValueError, match="not found"):
+        await personal_transfer_service.mark(transaction_id=txn.id, organization_id=org_id, user_id=user_id)

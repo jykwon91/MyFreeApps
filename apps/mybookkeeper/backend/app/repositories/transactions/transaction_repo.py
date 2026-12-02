@@ -182,6 +182,23 @@ async def get_by_id(
     return result.scalar_one_or_none()
 
 
+async def get_live_by_id(
+    db: AsyncSession, transaction_id: uuid.UUID, organization_id: uuid.UUID
+) -> Transaction | None:
+    """The org's live transaction as committed now, unlocked and without what a response reads.
+
+    For a read that decides what to lock; lock the row before acting on what it says.
+    """
+    result = await db.execute(
+        select(Transaction).where(
+            Transaction.id == transaction_id,
+            Transaction.organization_id == organization_id,
+            Transaction.deleted_at.is_(None),
+        )
+    )
+    return result.scalar_one_or_none()
+
+
 async def update(db: AsyncSession, transaction: Transaction) -> Transaction:
     await db.flush()
     return transaction

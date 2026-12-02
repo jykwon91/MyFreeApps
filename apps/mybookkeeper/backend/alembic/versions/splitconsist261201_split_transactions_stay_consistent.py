@@ -37,9 +37,10 @@ locking the transaction row first (``lock_live_transaction(s)``, which the
 property-split endpoints, a PATCH edit, a merge and a personal-transfer mark
 use; the Plaid sync's ``lock_live_by_plaid_ids``; a payee rule's refile; and
 ``property_split_repo.replace_shares``). Rows taken in one call are locked in
-id order. A writer that locks in several steps is not ordered across them: a
-personal-transfer mark locks the marked row, then the other matching rows in
-one id-ordered batch.
+id order. A writer that locks in several steps is not ordered across them, so
+each writer takes all its transaction rows in one call: a personal-transfer
+mark locks the marked row and the other matching rows in one id-ordered batch,
+before it touches the sender row.
 
 The trigger on ``transaction_property_splits`` looks the parent up and does
 nothing when it is gone, so deleting a transaction (which cascades to its

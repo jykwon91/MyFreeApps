@@ -40,6 +40,11 @@ def assert_status_editable(txn: Transaction, new_status: object) -> None:
         raise ValueError("This is marked as a personal transfer. Use \"Not a personal transfer\" first")
 
 
+def can_mark(txn: Transaction) -> bool:
+    """Whether ``txn``'s status is one a personal transfer can be marked from (not a duplicate)."""
+    return txn.status in PERSONAL_TRANSFER_PRIOR_STATUSES
+
+
 def mark_personal_transfer(txn: Transaction) -> None:
     """Make ``txn`` a personal transfer, remembering its status. A no-op if it is one.
 
@@ -47,7 +52,7 @@ def mark_personal_transfer(txn: Transaction) -> None:
     """
     if is_personal_transfer(txn):
         return
-    if txn.status not in PERSONAL_TRANSFER_PRIOR_STATUSES:
+    if not can_mark(txn):
         raise ValueError("This transaction can't be marked as a personal transfer")
     txn.status_before_personal_transfer = txn.status
     txn.status = PERSONAL_TRANSFER_STATUS

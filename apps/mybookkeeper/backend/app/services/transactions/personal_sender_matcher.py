@@ -20,13 +20,23 @@ def handles_compatible(stored_handle: str, incoming_handle: str) -> bool:
     return not stored_handle or not incoming_handle or stored_handle == incoming_handle
 
 
+def key_matches(
+    *, sender_name: str, sender_handle: str, payer_name: str | None, payer_handle: str | None,
+) -> bool:
+    """``sender_matches`` for a sender given as its normalized name and handle, before any row exists."""
+    name = normalize_sender_name(payer_name)
+    if not name or name != sender_name:
+        return False
+    return handles_compatible(sender_handle, normalize_sender_handle(payer_handle))
+
+
 def sender_matches(
     sender: PersonalTransferSender, *, payer_name: str | None, payer_handle: str | None,
 ) -> bool:
-    name = normalize_sender_name(payer_name)
-    if not name or name != sender.normalized_payer_name:
-        return False
-    return handles_compatible(sender.payer_handle, normalize_sender_handle(payer_handle))
+    return key_matches(
+        sender_name=sender.normalized_payer_name, sender_handle=sender.payer_handle,
+        payer_name=payer_name, payer_handle=payer_handle,
+    )
 
 
 def find_matching_sender(

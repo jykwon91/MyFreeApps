@@ -60,10 +60,11 @@ interface Server {
   queue: AttributionReviewQueueResponse;
   sent: { method: string; url: string; body: unknown }[];
   markStatus: number;
+  markDetail: string | undefined;
 }
 
 function serve(items: AttributionReviewItem[]): Server {
-  const server: Server = { queue: { items, total: items.length, pending_count: items.length }, sent: [], markStatus: 200 };
+  const server: Server = { queue: { items, total: items.length, pending_count: items.length }, sent: [], markStatus: 200, markDetail: undefined };
   const adapter: AxiosAdapter = async (config: AxiosRequestConfig & { url?: string }) => {
     const url = config.url ?? "";
     const respond = (status: number, data: unknown) => {
@@ -74,7 +75,7 @@ function serve(items: AttributionReviewItem[]): Server {
     if (url === QUEUE_URL) return respond(200, server.queue);
     if (url.endsWith("/personal-transfer")) {
       server.sent.push({ method: config.method ?? "", url, body: null });
-      if (server.markStatus !== 200) return respond(server.markStatus, {});
+      if (server.markStatus !== 200) return respond(server.markStatus, { detail: server.markDetail });
       server.queue = { items: [], total: 0, pending_count: 0 };
       return respond(200, {
         transaction_id: "tx1",
@@ -157,6 +158,20 @@ describe("Personal transfer on Payment Review", () => {
       fireEvent.press(screen.getByLabelText(personalTransferActionLabel(aRent())));
     });
     expect(await screen.findByText(MESSAGES.couldntSave)).toBeTruthy();
+    expect(screen.getByLabelText(personalTransferActionLabel(aRent()))).toBeTruthy();
+  });
+
+  it("shows the server's reason when it refuses the mark, and keeps the row", async () => {
+    const reason = "This payment was just linked to a tenant. Check it before marking it personal";
+    const server = serve([aRent()]);
+    server.markStatus = 422;
+    server.markDetail = reason;
+    await showScreen();
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText(personalTransferActionLabel(aRent())));
+    });
+    expect(await screen.findByText(reason)).toBeTruthy();
+    expect(screen.queryByText(MESSAGES.couldntSave)).toBeNull();
     expect(screen.getByLabelText(personalTransferActionLabel(aRent()))).toBeTruthy();
   });
 

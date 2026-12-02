@@ -97,6 +97,33 @@ class TestGetById:
         assert found is None
 
 
+class TestGetLiveById:
+    @pytest.mark.asyncio
+    async def test_returns_a_live_transaction_scoped_to_org(
+        self, db: AsyncSession, test_user: User, test_org: Organization
+    ) -> None:
+        txn = _make_transaction(test_org.id, test_user.id)
+        await transaction_repo.create(db, txn)
+        await db.commit()
+
+        found = await transaction_repo.get_live_by_id(db, txn.id, test_org.id)
+        assert found is not None
+        assert found.id == txn.id
+        assert await transaction_repo.get_live_by_id(db, txn.id, uuid.uuid4()) is None
+
+    @pytest.mark.asyncio
+    async def test_returns_none_for_a_deleted_transaction(
+        self, db: AsyncSession, test_user: User, test_org: Organization
+    ) -> None:
+        txn = _make_transaction(test_org.id, test_user.id)
+        await transaction_repo.create(db, txn)
+        await transaction_repo.mark_deleted(db, txn)
+        await db.commit()
+
+        assert await transaction_repo.get_live_by_id(db, txn.id, test_org.id) is None
+        assert await transaction_repo.get_by_id(db, txn.id, test_org.id) is not None
+
+
 class TestListFiltered:
     @pytest.mark.asyncio
     async def test_excludes_deleted(

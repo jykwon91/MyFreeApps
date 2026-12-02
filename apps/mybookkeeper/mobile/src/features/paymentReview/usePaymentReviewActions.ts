@@ -17,7 +17,7 @@ import { PAYMENT_REVIEW_MESSAGES as MESSAGES } from "../../constants/paymentRevi
 import type { TenantChoice } from "../../types/TenantChoice";
 import { askOnce } from "../../lib/askOnce";
 import { linkExplanation, linkQuestion, propertyBookedMessage, tenantLinkedMessage } from "./paymentReviewDisplay";
-import { reviewFailureMessage, wasAlreadyHandled } from "./paymentReviewFailure";
+import { reviewFailureMessage, reviewRejectionMessage, wasAlreadyHandled } from "./paymentReviewFailure";
 import { isCancelledRequest } from "@platform/core/utils/isCancelledRequest";
 
 export function usePaymentReviewActions(item: AttributionReviewItem) {
@@ -29,8 +29,12 @@ export function usePaymentReviewActions(item: AttributionReviewItem) {
   const isActing = useRef(false);
   const asking = useRef(false);
 
-  /** `done` is the toast to show, or what to do with the result. */
-  async function run<T>(send: () => { unwrap: () => Promise<T> }, done: string | ((result: T) => void)): Promise<void> {
+  /** `done` is the toast to show, or what to do with the result; `failureMessage` words a failure. */
+  async function run<T>(
+    send: () => { unwrap: () => Promise<T> },
+    done: string | ((result: T) => void),
+    failureMessage: (error: unknown) => string = reviewFailureMessage,
+  ): Promise<void> {
     if (isActing.current) return;
     isActing.current = true;
     try {
@@ -39,7 +43,7 @@ export function usePaymentReviewActions(item: AttributionReviewItem) {
       else done(result);
     } catch (error) {
       if (isCancelledRequest(error)) return;
-      showToast(reviewFailureMessage(error), wasAlreadyHandled(error) ? "success" : "error");
+      showToast(failureMessage(error), wasAlreadyHandled(error) ? "success" : "error");
     } finally {
       isActing.current = false;
     }
@@ -87,6 +91,7 @@ export function usePaymentReviewActions(item: AttributionReviewItem) {
           accessibilityHint: MESSAGES.undoHint,
           onPress: () => void undoPersonal(transactionId),
         }),
+      reviewRejectionMessage,
     );
   }
 

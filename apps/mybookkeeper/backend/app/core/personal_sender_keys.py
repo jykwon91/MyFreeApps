@@ -13,3 +13,9 @@ def normalize_sender_name(payer_name: str | None) -> str:
 
 def normalize_sender_handle(payer_handle: str | None) -> str:
     return (payer_handle or "").lower().strip()
+
+
+def sender_key(payer_name: str | None, payer_handle: str | None) -> tuple[str, str] | None:
+    """The normalized ``(name, handle)`` a payment would teach, or None when it names no sender."""
+    name = normalize_sender_name(payer_name)
+    return (name, normalize_sender_handle(payer_handle)) if name else None
