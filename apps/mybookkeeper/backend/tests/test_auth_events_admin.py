@@ -63,7 +63,6 @@ async def _seed_events(db: AsyncSession, user_id: uuid.UUID, count: int = 3) -> 
 # Tests
 # ---------------------------------------------------------------------------
 
-@pytest.mark.anyio
 async def test_admin_can_list_events(db: AsyncSession) -> None:
     admin = _make_user(role=Role.ADMIN)
     db.add(admin)
@@ -87,7 +86,6 @@ async def test_admin_can_list_events(db: AsyncSession) -> None:
     assert len(data) == 3
 
 
-@pytest.mark.anyio
 async def test_non_admin_blocked(db: AsyncSession) -> None:
     regular_user = _make_user(role=Role.USER)
     db.add(regular_user)
@@ -105,7 +103,6 @@ async def test_non_admin_blocked(db: AsyncSession) -> None:
     assert resp.status_code == 403
 
 
-@pytest.mark.anyio
 async def test_filter_by_event_type(db: AsyncSession) -> None:
     admin = _make_user(role=Role.ADMIN)
     db.add(admin)
@@ -133,7 +130,6 @@ async def test_filter_by_event_type(db: AsyncSession) -> None:
     assert len(data) == 2
 
 
-@pytest.mark.anyio
 async def test_filter_by_user_id(db: AsyncSession) -> None:
     admin = _make_user(role=Role.ADMIN)
     db.add(admin)
@@ -162,7 +158,6 @@ async def test_filter_by_user_id(db: AsyncSession) -> None:
     assert all(ev["user_id"] == str(user_a) for ev in data)
 
 
-@pytest.mark.anyio
 async def test_unauthenticated_blocked() -> None:
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as client:

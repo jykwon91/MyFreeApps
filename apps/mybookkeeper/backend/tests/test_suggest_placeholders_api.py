@@ -241,7 +241,6 @@ class TestSuggestPlaceholdersAccessAndLimit:
 class TestSuggestPlaceholdersExtractor:
     """Unit tests for the AI extraction service in isolation."""
 
-    @pytest.mark.anyio
     async def test_happy_path_returns_suggestions(self) -> None:
         ai_response_json = """[
             {"key": "TENANT FULL NAME", "description": "Legal name.", "input_type": "text"},
@@ -264,7 +263,6 @@ class TestSuggestPlaceholdersExtractor:
         assert result.suggestions[1].input_type == "date"
         assert result.truncated is False
 
-    @pytest.mark.anyio
     async def test_token_budget_cap_truncates_large_text(self) -> None:
         """Oversized text is truncated; the truncated flag is set."""
         oversized_text = "A" * (MAX_TEMPLATE_CHARS + 100)
@@ -293,7 +291,6 @@ class TestSuggestPlaceholdersExtractor:
         sent_text: str = captured_kwargs["messages"][0]["content"]
         assert len(sent_text) < len(oversized_text)
 
-    @pytest.mark.anyio
     async def test_claude_api_failure_returns_empty_list(self) -> None:
         """Claude failure is swallowed; an empty list is returned."""
         import anthropic
@@ -311,7 +308,6 @@ class TestSuggestPlaceholdersExtractor:
 
         assert result.suggestions == []
 
-    @pytest.mark.anyio
     async def test_invalid_json_response_returns_empty_list(self) -> None:
         """Malformed JSON from Claude returns empty list, no crash."""
         mock_message = MagicMock()
@@ -328,7 +324,6 @@ class TestSuggestPlaceholdersExtractor:
 
         assert result.suggestions == []
 
-    @pytest.mark.anyio
     async def test_unknown_input_type_coerced_to_text(self) -> None:
         ai_response_json = """[
             {"key": "WEIRD FIELD", "description": "Something.", "input_type": "fax_number"}
@@ -348,7 +343,6 @@ class TestSuggestPlaceholdersExtractor:
         assert len(result.suggestions) == 1
         assert result.suggestions[0].input_type == "text"
 
-    @pytest.mark.anyio
     async def test_duplicate_keys_deduplicated(self) -> None:
         ai_response_json = """[
             {"key": "TENANT NAME", "description": "First.", "input_type": "text"},
@@ -369,7 +363,6 @@ class TestSuggestPlaceholdersExtractor:
         assert len(result.suggestions) == 1
         assert result.suggestions[0].description == "First."
 
-    @pytest.mark.anyio
     async def test_empty_text_skips_claude_call(self) -> None:
         """Blank template text returns empty result without calling Claude."""
         with patch(
@@ -383,7 +376,6 @@ class TestSuggestPlaceholdersExtractor:
         mock_client.messages.create.assert_not_called()
         assert result.suggestions == []
 
-    @pytest.mark.anyio
     async def test_markdown_fenced_json_parsed_correctly(self) -> None:
         """Claude sometimes wraps JSON in markdown code fences — strip and parse."""
         ai_response = """Here are the placeholders:

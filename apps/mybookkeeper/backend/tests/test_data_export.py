@@ -11,7 +11,6 @@ Tests cover:
 import uuid
 from datetime import date
 
-import pytest
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -133,7 +132,6 @@ async def _export_as(db: AsyncSession, user: User, ctx: RequestContext) -> dict:
 # GET /users/me/export — returns expected structure
 # ---------------------------------------------------------------------------
 
-@pytest.mark.anyio
 async def test_export_returns_user_data(db: AsyncSession) -> None:
     user = _make_user()
     db.add(user)
@@ -205,7 +203,6 @@ async def test_export_returns_user_data(db: AsyncSession) -> None:
 # GET /users/me/export — excludes sensitive fields
 # ---------------------------------------------------------------------------
 
-@pytest.mark.anyio
 async def test_export_excludes_sensitive_fields(db: AsyncSession) -> None:
     user = _make_user()
     user.totp_secret = "FAKESECRET"
@@ -244,7 +241,6 @@ async def test_export_excludes_sensitive_fields(db: AsyncSession) -> None:
 # GET /users/me/export — data isolation (no cross-user leakage)
 # ---------------------------------------------------------------------------
 
-@pytest.mark.anyio
 async def test_export_only_returns_own_data(db: AsyncSession) -> None:
     user_a = _make_user(email="user-a@example.com")
     user_b = _make_user(email="user-b@example.com")
@@ -293,7 +289,6 @@ async def test_export_only_returns_own_data(db: AsyncSession) -> None:
 # GET /users/me/export — org scoping (removed members, current members)
 # ---------------------------------------------------------------------------
 
-@pytest.mark.anyio
 async def test_removed_member_export_excludes_former_org_data(db: AsyncSession) -> None:
     user, org_a, _org_b = await _seed_two_org_user(db, still_member_of_b=False)
 
@@ -303,7 +298,6 @@ async def test_removed_member_export_excludes_former_org_data(db: AsyncSession) 
     assert [t["vendor"] for t in data["transactions"]] == ["Org A Vendor"]
 
 
-@pytest.mark.anyio
 async def test_current_member_export_of_org_includes_their_data_there(db: AsyncSession) -> None:
     user, _org_a, org_b = await _seed_two_org_user(db, still_member_of_b=True)
 
@@ -317,7 +311,6 @@ async def test_current_member_export_of_org_includes_their_data_there(db: AsyncS
 # GET /users/me/export — unauthenticated
 # ---------------------------------------------------------------------------
 
-@pytest.mark.anyio
 async def test_unauthenticated_export_blocked() -> None:
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         response = await client.get("/users/me/export")
@@ -342,7 +335,6 @@ def _make_report(user_id: uuid.UUID | None, message: str) -> ClientErrorReport:
     )
 
 
-@pytest.mark.anyio
 async def test_export_holds_the_users_own_error_reports_without_their_stack(db: AsyncSession) -> None:
     user = _make_user()
     other = _make_user(email="someone-else@example.com")

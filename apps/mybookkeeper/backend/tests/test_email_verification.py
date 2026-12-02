@@ -151,7 +151,6 @@ class TestSendVerificationEmail:
 # ---------------------------------------------------------------------------
 
 class TestOnAfterRequestVerify:
-    @pytest.mark.anyio
     @patch("app.core.auth.send_verification_email")
     async def test_sends_verification_email_with_token(self, mock_send):
         mock_send.return_value = True
@@ -163,7 +162,6 @@ class TestOnAfterRequestVerify:
 
         mock_send.assert_called_once_with("test@example.com", "verifytoken123")
 
-    @pytest.mark.anyio
     @patch("app.core.auth.send_verification_email")
     async def test_raises_on_send_failure(self, mock_send):
         """Send failure must propagate so the registration HTTP request
@@ -186,7 +184,6 @@ class TestOnAfterRequestVerify:
 # ---------------------------------------------------------------------------
 
 class TestOnAfterVerify:
-    @pytest.mark.anyio
     async def test_logs_verified_user_id_not_email(self, caplog):
         manager = UserManager.__new__(UserManager)
         manager.user_db = MagicMock()
@@ -213,7 +210,6 @@ def _allowing_guard() -> MagicMock:
 
 
 class TestLoginGating:
-    @pytest.mark.anyio
     async def test_unverified_user_returns_none_from_authenticate(self):
         """authenticate() should return None for unverified users after password match.
 
@@ -251,7 +247,6 @@ class TestLoginGating:
 
         assert result is None
 
-    @pytest.mark.anyio
     async def test_verified_user_can_authenticate(self):
         """authenticate() should return the user when is_verified=True."""
         from fastapi.security import OAuth2PasswordRequestForm
@@ -343,7 +338,6 @@ class TestCurrentActiveUserConfig:
 # ---------------------------------------------------------------------------
 
 class TestTotpLoginUnverified:
-    @pytest.mark.anyio
     async def test_unverified_user_returns_400(self):
         """The /auth/totp/login endpoint returns LOGIN_USER_NOT_VERIFIED for unverified users."""
         from httpx import AsyncClient, ASGITransport

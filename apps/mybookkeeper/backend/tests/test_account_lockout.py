@@ -75,7 +75,6 @@ class TestLockDurationFor:
 # ---------------------------------------------------------------------------
 
 class TestCheckAccountNotLocked:
-    @pytest.mark.anyio
     async def test_locked_account_raises_429(self) -> None:
         from app.core.rate_limit import check_account_not_locked
 
@@ -96,7 +95,6 @@ class TestCheckAccountNotLocked:
         assert exc_info.value.status_code == 429
         assert "Too many" in exc_info.value.detail
 
-    @pytest.mark.anyio
     async def test_unlocked_account_does_not_raise(self) -> None:
         from app.core.rate_limit import check_account_not_locked
 
@@ -112,7 +110,6 @@ class TestCheckAccountNotLocked:
             # Should not raise
             await check_account_not_locked(request=MagicMock(), credentials=credentials, db=mock_db)
 
-    @pytest.mark.anyio
     async def test_unknown_email_does_not_raise(self) -> None:
         from app.core.rate_limit import check_account_not_locked
 
@@ -127,7 +124,6 @@ class TestCheckAccountNotLocked:
             # Unknown email — must not raise
             await check_account_not_locked(request=MagicMock(), credentials=credentials, db=mock_db)
 
-    @pytest.mark.anyio
     async def test_expired_lock_does_not_raise(self) -> None:
         from app.core.rate_limit import check_account_not_locked
 

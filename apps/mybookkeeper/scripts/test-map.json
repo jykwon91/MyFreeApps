@@ -3349,6 +3349,7 @@
     "backend/app/models/user/",
     "backend/app/main.py",
     "backend/tests/conftest.py",
+    "backend/pytest.ini",
     "frontend/src/shared/lib/api.ts",
     "frontend/src/shared/lib/constants.ts",
     "frontend/src/App.tsx",

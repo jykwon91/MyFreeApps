@@ -3,7 +3,6 @@ import uuid
 from datetime import date
 from decimal import Decimal
 
-import pytest
 import pytest_asyncio
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -79,7 +78,6 @@ class TestSourceQualityRank:
 
 
 class TestResolveAndLinkCreate:
-    @pytest.mark.anyio
     async def test_create_adds_transaction_and_link(self, db: AsyncSession, user: User, org: Organization) -> None:
         decision = DedupDecision(action="create", reason="No match")
         doc_id = uuid.uuid4()
@@ -101,7 +99,6 @@ class TestResolveAndLinkCreate:
 
 
 class TestResolveAndLinkSkip:
-    @pytest.mark.anyio
     async def test_skip_links_doc_to_existing(self, db: AsyncSession, user: User, org: Organization) -> None:
         existing = make_txn(org, user, vendor="Existing")
         db.add(existing)
@@ -128,7 +125,6 @@ class TestResolveAndLinkSkip:
 
 
 class TestResolveAndLinkReplace:
-    @pytest.mark.anyio
     async def test_replace_soft_deletes_and_creates_new(self, db: AsyncSession, user: User, org: Organization) -> None:
         existing = make_txn(org, user, vendor="Old Vendor", category="utilities")
         db.add(existing)
@@ -154,7 +150,6 @@ class TestResolveAndLinkReplace:
 
 
 class TestResolveAndLinkReview:
-    @pytest.mark.anyio
     async def test_review_creates_with_needs_review(self, db: AsyncSession, user: User, org: Organization) -> None:
         existing = make_txn(org, user, vendor="Ambiguous")
         db.add(existing)
@@ -177,7 +172,6 @@ class TestResolveAndLinkReview:
 
 
 class TestTransactionDocumentModel:
-    @pytest.mark.anyio
     async def test_junction_table_roundtrip(self, db: AsyncSession, user: User, org: Organization) -> None:
         txn = make_txn(org, user)
         db.add(txn)

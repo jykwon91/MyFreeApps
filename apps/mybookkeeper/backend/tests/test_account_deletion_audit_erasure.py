@@ -64,7 +64,6 @@ async def _workspace(db: AsyncSession, owner: User, tag: str) -> Organization:
     return workspace
 
 
-@pytest.mark.anyio
 async def test_deleting_an_account_erases_its_audit_history(db: AsyncSession) -> None:
     leaver, stayer = _user("Leaver"), _user("Stayer")
     await write_as(db, leaver, leaver)

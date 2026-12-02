@@ -3,7 +3,6 @@ import uuid
 from datetime import date
 from decimal import Decimal
 
-import pytest
 import pytest_asyncio
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -67,7 +66,6 @@ class TestFilingStatusDedup:
     def test_tax_profile_no_filing_status(self) -> None:
         assert not hasattr(TaxProfile, "filing_status") or "filing_status" not in TaxProfile.__table__.columns
 
-    @pytest.mark.anyio
     async def test_tax_year_profile_has_filing_status(self, db: AsyncSession, user: User, org: Organization) -> None:
         typ = TaxYearProfile(
             organization_id=org.id,
@@ -79,7 +77,6 @@ class TestFilingStatusDedup:
         await db.refresh(typ)
         assert typ.filing_status == "married_filing_jointly"
 
-    @pytest.mark.anyio
     async def test_tax_return_has_filing_status(self, db: AsyncSession, org: Organization) -> None:
         tr = TaxReturn(
             organization_id=org.id,
@@ -96,7 +93,6 @@ class TestFilingStatusDedup:
 class TestTaxReturnJurisdiction:
     """TaxReturn has jurisdiction column with federal default."""
 
-    @pytest.mark.anyio
     async def test_default_jurisdiction(self, db: AsyncSession, org: Organization) -> None:
         tr = TaxReturn(organization_id=org.id, tax_year=2025)
         db.add(tr)
@@ -104,7 +100,6 @@ class TestTaxReturnJurisdiction:
         await db.refresh(tr)
         assert tr.jurisdiction == "federal"
 
-    @pytest.mark.anyio
     async def test_state_jurisdiction(self, db: AsyncSession, org: Organization) -> None:
         tr = TaxReturn(
             organization_id=org.id,
@@ -120,7 +115,6 @@ class TestTaxReturnJurisdiction:
 class TestOrganizationIdNotNull:
     """organization_id is NOT NULL on key tables."""
 
-    @pytest.mark.anyio
     async def test_document_requires_org_id(self, db: AsyncSession, user: User, org: Organization) -> None:
         doc = Document(
             organization_id=org.id,
@@ -132,7 +126,6 @@ class TestOrganizationIdNotNull:
         await db.refresh(doc)
         assert doc.organization_id == org.id
 
-    @pytest.mark.anyio
     async def test_property_requires_org_id(self, db: AsyncSession, user: User, org: Organization) -> None:
         prop = Property(
             organization_id=org.id,
@@ -149,7 +142,6 @@ class TestOrganizationIdNotNull:
 class TestCostBasisLot:
     """CostBasisLot model for investment tracking."""
 
-    @pytest.mark.anyio
     async def test_create_lot(self, db: AsyncSession, user: User, org: Organization) -> None:
         lot = CostBasisLot(
             organization_id=org.id,
@@ -169,7 +161,6 @@ class TestCostBasisLot:
         assert lot.shares == Decimal("10.0")
         assert lot.sale_date is None
 
-    @pytest.mark.anyio
     async def test_sold_lot_with_gain(self, db: AsyncSession, user: User, org: Organization) -> None:
         lot = CostBasisLot(
             organization_id=org.id,
@@ -196,7 +187,6 @@ class TestCostBasisLot:
 class TestEstimatedTaxPayment:
     """EstimatedTaxPayment model for quarterly payments."""
 
-    @pytest.mark.anyio
     async def test_create_payment(self, db: AsyncSession, user: User, org: Organization) -> None:
         payment = EstimatedTaxPayment(
             organization_id=org.id,
@@ -213,7 +203,6 @@ class TestEstimatedTaxPayment:
         assert payment.quarter == 1
         assert payment.amount == Decimal("2500.00")
 
-    @pytest.mark.anyio
     async def test_state_estimated_payment(self, db: AsyncSession, user: User, org: Organization) -> None:
         payment = EstimatedTaxPayment(
             organization_id=org.id,
@@ -233,7 +222,6 @@ class TestEstimatedTaxPayment:
 class TestTaxCarryforward:
     """TaxCarryforward model for loss carryforwards."""
 
-    @pytest.mark.anyio
     async def test_create_carryforward(self, db: AsyncSession, org: Organization) -> None:
         cf = TaxCarryforward(
             organization_id=org.id,
@@ -250,7 +238,6 @@ class TestTaxCarryforward:
         assert cf.carryforward_type == "capital_loss"
         assert cf.remaining == Decimal("3000.00")
 
-    @pytest.mark.anyio
     async def test_partial_use(self, db: AsyncSession, org: Organization) -> None:
         cf = TaxCarryforward(
             organization_id=org.id,

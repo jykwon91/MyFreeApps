@@ -95,7 +95,6 @@ def _make_transaction(
 
 
 class TestFindDuplicatePairs:
-    @pytest.mark.anyio
     async def test_finds_same_amount_same_date(self, db: AsyncSession, org: Organization, owner: User):
         """Two transactions with identical amount and date are detected."""
         t1 = _make_transaction(org.id, owner.id)
@@ -109,7 +108,6 @@ class TestFindDuplicatePairs:
         assert ids == {t1.id, t2.id}
         assert pairs[0][2] == 0  # date_diff = 0
 
-    @pytest.mark.anyio
     async def test_finds_same_amount_within_window(self, db: AsyncSession, org: Organization, owner: User):
         """Transactions 10 days apart with same amount are detected."""
         t1 = _make_transaction(org.id, owner.id, txn_date=date(2025, 6, 1))
@@ -121,7 +119,6 @@ class TestFindDuplicatePairs:
         assert len(pairs) == 1
         assert pairs[0][2] == 10
 
-    @pytest.mark.anyio
     async def test_ignores_outside_window(self, db: AsyncSession, org: Organization, owner: User):
         """Transactions 20 days apart are NOT detected."""
         t1 = _make_transaction(org.id, owner.id, txn_date=date(2025, 6, 1))
@@ -132,7 +129,6 @@ class TestFindDuplicatePairs:
         pairs = await transaction_repo.find_duplicate_pairs(db, org.id)
         assert len(pairs) == 0
 
-    @pytest.mark.anyio
     async def test_ignores_different_amounts(self, db: AsyncSession, org: Organization, owner: User):
         """Different amounts are NOT duplicates."""
         t1 = _make_transaction(org.id, owner.id, amount=Decimal("500.00"))
@@ -143,7 +139,6 @@ class TestFindDuplicatePairs:
         pairs = await transaction_repo.find_duplicate_pairs(db, org.id)
         assert len(pairs) == 0
 
-    @pytest.mark.anyio
     async def test_ignores_different_types(self, db: AsyncSession, org: Organization, owner: User):
         """Income vs expense with same amount are NOT duplicates."""
         t1 = _make_transaction(org.id, owner.id, txn_type="expense", category="maintenance")
@@ -154,7 +149,6 @@ class TestFindDuplicatePairs:
         pairs = await transaction_repo.find_duplicate_pairs(db, org.id)
         assert len(pairs) == 0
 
-    @pytest.mark.anyio
     async def test_ignores_deleted(self, db: AsyncSession, org: Organization, owner: User):
         """Soft-deleted transactions are excluded."""
         t1 = _make_transaction(org.id, owner.id)
@@ -167,7 +161,6 @@ class TestFindDuplicatePairs:
         pairs = await transaction_repo.find_duplicate_pairs(db, org.id)
         assert len(pairs) == 0
 
-    @pytest.mark.anyio
     async def test_ignores_reviewed(self, db: AsyncSession, org: Organization, owner: User):
         """Already-reviewed transactions are excluded."""
         t1 = _make_transaction(org.id, owner.id)
@@ -179,7 +172,6 @@ class TestFindDuplicatePairs:
         pairs = await transaction_repo.find_duplicate_pairs(db, org.id)
         assert len(pairs) == 0
 
-    @pytest.mark.anyio
     async def test_null_property_matches(self, db: AsyncSession, org: Organization, owner: User):
         """Transaction with null property matches one with a property."""
         prop_id = uuid.uuid4()
@@ -193,7 +185,6 @@ class TestFindDuplicatePairs:
 
 
 class TestMarkDuplicateReviewed:
-    @pytest.mark.anyio
     async def test_marks_reviewed(self, db: AsyncSession, org: Organization, owner: User):
         t1 = _make_transaction(org.id, owner.id)
         t2 = _make_transaction(org.id, owner.id)
@@ -231,7 +222,6 @@ def _patch_sessions(db: AsyncSession):
 
 
 class TestDuplicatesAPI:
-    @pytest.mark.anyio
     async def test_get_duplicates(self, db: AsyncSession, org: Organization, owner: User, ctx: RequestContext):
         t1 = _make_transaction(org.id, owner.id)
         t2 = _make_transaction(org.id, owner.id)
@@ -259,7 +249,6 @@ class TestDuplicatesAPI:
         assert pair["default_property_side"] in ("a", "b")
         assert pair["transaction_a"]["transaction_scope"] == "rental"
 
-    @pytest.mark.anyio
     async def test_the_pair_names_the_side_whose_placement_a_merge_keeps(
         self, db: AsyncSession, org: Organization, owner: User, ctx: RequestContext,
     ):
@@ -281,7 +270,6 @@ class TestDuplicatesAPI:
         winner = pair["transaction_a"] if pair["default_property_side"] == "a" else pair["transaction_b"]
         assert winner["id"] == str(placed.id)
 
-    @pytest.mark.anyio
     async def test_a_split_row_reports_its_shares_and_who_filed_it(
         self, db: AsyncSession, org: Organization, owner: User, ctx: RequestContext,
     ):
@@ -315,7 +303,6 @@ class TestDuplicatesAPI:
         assert sides[str(split.id)]["property_id"] is None
         assert sides[str(split.id)]["filed_by_person_at"] is not None
 
-    @pytest.mark.anyio
     async def test_dismiss_duplicates(self, db: AsyncSession, org: Organization, owner: User, ctx: RequestContext):
         t1 = _make_transaction(org.id, owner.id)
         t2 = _make_transaction(org.id, owner.id)
@@ -342,7 +329,6 @@ class TestDuplicatesAPI:
         pairs = await transaction_repo.find_duplicate_pairs(db, org.id)
         assert len(pairs) == 0
 
-    @pytest.mark.anyio
     async def test_keep_duplicate(self, db: AsyncSession, org: Organization, owner: User, ctx: RequestContext):
         t1 = _make_transaction(org.id, owner.id)
         t2 = _make_transaction(org.id, owner.id)
@@ -372,7 +358,6 @@ class TestDuplicatesAPI:
 
 
 class TestCleanReExtract:
-    @pytest.mark.anyio
     async def test_clean_re_extract(self, db: AsyncSession, org: Organization, owner: User):
         doc = Document(
             id=uuid.uuid4(),
@@ -433,7 +418,6 @@ class TestCleanReExtract:
         await db.refresh(doc)
         assert doc.status == "processing"
 
-    @pytest.mark.anyio
     async def test_clean_re_extract_no_match(self, db: AsyncSession, org: Organization, owner: User):
         app.dependency_overrides[current_admin] = lambda: owner
 

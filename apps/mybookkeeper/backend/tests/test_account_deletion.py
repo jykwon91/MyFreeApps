@@ -87,7 +87,6 @@ def _patch_session(db: AsyncSession):
 # DELETE /users/me — wrong password
 # ---------------------------------------------------------------------------
 
-@pytest.mark.anyio
 async def test_delete_requires_correct_password(db: AsyncSession) -> None:
     user = _make_user()
     db.add(user)
@@ -125,7 +124,6 @@ async def _try_to_delete(db: AsyncSession, user: User, *, password_ok: bool, cod
             )
 
 
-@pytest.mark.anyio
 async def test_wrong_passwords_lock_the_account_like_wrong_logins(db: AsyncSession) -> None:
     user = _make_user()
     user.failed_login_count = settings.lockout_threshold - 1
@@ -139,7 +137,6 @@ async def test_wrong_passwords_lock_the_account_like_wrong_logins(db: AsyncSessi
     assert user.locked_until is not None
 
 
-@pytest.mark.anyio
 async def test_wrong_code_counts_toward_the_lockout(db: AsyncSession) -> None:
     user = _make_user(totp_enabled=True)
     db.add(user)
@@ -151,7 +148,6 @@ async def test_wrong_code_counts_toward_the_lockout(db: AsyncSession) -> None:
     assert user.failed_login_count == 1
 
 
-@pytest.mark.anyio
 async def test_locked_account_is_refused_even_with_the_right_password(db: AsyncSession) -> None:
     user = _make_user()
     db.add(user)
@@ -170,7 +166,6 @@ async def test_locked_account_is_refused_even_with_the_right_password(db: AsyncS
 # DELETE /users/me — wrong email confirmation
 # ---------------------------------------------------------------------------
 
-@pytest.mark.anyio
 async def test_delete_requires_email_confirmation(db: AsyncSession) -> None:
     user = _make_user()
     db.add(user)
@@ -198,7 +193,6 @@ async def test_delete_requires_email_confirmation(db: AsyncSession) -> None:
 # DELETE /users/me — TOTP enabled, code missing
 # ---------------------------------------------------------------------------
 
-@pytest.mark.anyio
 async def test_delete_requires_totp_when_enabled_missing_code(db: AsyncSession) -> None:
     user = _make_user(totp_enabled=True)
     db.add(user)
@@ -227,7 +221,6 @@ async def test_delete_requires_totp_when_enabled_missing_code(db: AsyncSession) 
 # DELETE /users/me — TOTP enabled, wrong code
 # ---------------------------------------------------------------------------
 
-@pytest.mark.anyio
 async def test_delete_requires_totp_when_enabled_wrong_code(db: AsyncSession) -> None:
     user = _make_user(totp_enabled=True)
     db.add(user)
@@ -259,7 +252,6 @@ async def test_delete_requires_totp_when_enabled_wrong_code(db: AsyncSession) ->
 # DELETE /users/me — success, user row deleted
 # ---------------------------------------------------------------------------
 
-@pytest.mark.anyio
 async def test_delete_succeeds_with_correct_creds(db: AsyncSession) -> None:
     user = _make_user()
     db.add(user)
@@ -304,7 +296,6 @@ async def test_delete_succeeds_with_correct_creds(db: AsyncSession) -> None:
 # DELETE /users/me — unauthenticated
 # ---------------------------------------------------------------------------
 
-@pytest.mark.anyio
 async def test_unauthenticated_delete_blocked() -> None:
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         response = await client.request(

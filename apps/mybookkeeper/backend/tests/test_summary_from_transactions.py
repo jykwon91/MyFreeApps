@@ -995,7 +995,6 @@ class TestDistinctTransactionYears:
 
 
 class TestTaxSummaryDeductions:
-    @pytest.mark.anyio
     async def test_mortgage_principal_is_listed_but_not_deducted(self) -> None:
         property_id = uuid.uuid4()
         by_category = [
@@ -1031,7 +1030,6 @@ class TestTaxSummaryDeductions:
 
 
 class TestSummaryRevenueByMonth:
-    @pytest.mark.anyio
     async def test_by_month_revenue_splits_revenue_categories_per_month(self) -> None:
         month_rows = [
             SimpleNamespace(year=2025, month=1, tag="rental_revenue", total=Decimal("900.00")),

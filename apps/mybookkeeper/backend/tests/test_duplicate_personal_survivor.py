@@ -122,7 +122,6 @@ class TestTenantLinkOntoAPersonalSurvivor:
 
         assert result.applicant_id == TENANT
 
-    @pytest.mark.anyio
     async def test_keep_route_answers_409(
         self, db: AsyncSession, test_org: Organization, test_user: User,
     ) -> None:
@@ -145,7 +144,6 @@ class TestTenantLinkOntoAPersonalSurvivor:
         assert resp.status_code == 409
         assert "personal spending" in resp.json()["detail"]
 
-    @pytest.mark.anyio
     async def test_merge_route_answers_409(
         self, db: AsyncSession, test_org: Organization, test_user: User,
     ) -> None:
@@ -230,7 +228,6 @@ class TestMergePropertyOverrideOntoAPersonalSurvivor:
 
         assert rental.deleted_at is None
 
-    @pytest.mark.anyio
     async def test_the_merge_route_answers_422(
         self, db: AsyncSession, test_org: Organization, test_user: User,
     ) -> None:

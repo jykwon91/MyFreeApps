@@ -57,11 +57,6 @@ from app.models.user.user import User
 pytest_plugins = ["tests.receipt_seed", "tests.reply_seed"]
 
 
-@pytest.fixture(scope="session")
-def anyio_backend() -> str:
-    return "asyncio"
-
-
 @pytest.fixture(autouse=True)
 def _skip_the_startup_error_prune(monkeypatch: pytest.MonkeyPatch) -> None:
     """Make the app's startup prune of expired error reports a no-op.

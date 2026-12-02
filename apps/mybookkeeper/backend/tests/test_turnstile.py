@@ -43,14 +43,12 @@ def _make_request(headers: dict[str, str] | None = None, client_host: str = "1.2
 # ---------------------------------------------------------------------------
 
 class TestRequireTurnstile:
-    @pytest.mark.anyio
     async def test_dev_mode_passes_without_token(self) -> None:
         """When turnstile_secret_key is empty, verification is skipped."""
         with patch.object(settings, "turnstile_secret_key", ""):
             request = _make_request()
             await require_turnstile(request)  # must not raise
 
-    @pytest.mark.anyio
     async def test_missing_token_raises_400(self) -> None:
         """Missing X-Turnstile-Token header raises 400 when key is configured."""
         with patch.object(settings, "turnstile_secret_key", "test-secret"):
@@ -60,7 +58,6 @@ class TestRequireTurnstile:
             assert exc_info.value.status_code == 400
             assert exc_info.value.detail == "Captcha token required"
 
-    @pytest.mark.anyio
     async def test_invalid_token_raises_400(self) -> None:
         """A token that fails Cloudflare verification raises 400."""
         with patch.object(settings, "turnstile_secret_key", "test-secret"):
@@ -74,7 +71,6 @@ class TestRequireTurnstile:
                 assert exc_info.value.status_code == 400
                 assert exc_info.value.detail == "captcha_verification_failed"
 
-    @pytest.mark.anyio
     async def test_valid_token_passes(self) -> None:
         """A token that passes Cloudflare verification does not raise."""
         with patch.object(settings, "turnstile_secret_key", "test-secret"):
@@ -85,7 +81,6 @@ class TestRequireTurnstile:
                 request = _make_request({"x-turnstile-token": "good-token"})
                 await require_turnstile(request)  # must not raise
 
-    @pytest.mark.anyio
     async def test_valid_token_passes_client_ip_forwarded(self) -> None:
         """X-Forwarded-For header is used as the remote IP."""
         with patch.object(settings, "turnstile_secret_key", "test-secret"):
@@ -102,7 +97,6 @@ class TestRequireTurnstile:
                     "good-token", "9.9.9.9", secret_key="test-secret",
                 )
 
-    @pytest.mark.anyio
     async def test_invalid_input_secret_raises_503(self) -> None:
         """Config bug (invalid-input-secret) surfaces as 503, not a user-facing 400."""
         with patch.object(settings, "turnstile_secret_key", "test-secret"):
@@ -116,7 +110,6 @@ class TestRequireTurnstile:
                 assert exc_info.value.status_code == 503
                 assert exc_info.value.detail == "captcha_service_misconfigured"
 
-    @pytest.mark.anyio
     async def test_timeout_or_duplicate_raises_400_retry(self) -> None:
         """Token reuse / expiry surfaces as 400 with a user-actionable detail."""
         with patch.object(settings, "turnstile_secret_key", "test-secret"):
@@ -136,7 +129,6 @@ class TestRequireTurnstile:
 # ---------------------------------------------------------------------------
 
 class TestRegisterRateLimitStillVerifies:
-    @pytest.mark.anyio
     async def test_register_rate_limit_rejects_missing_token(self) -> None:
         """check_register_rate_limit still enforces CAPTCHA after refactor."""
         from app.core.rate_limit import check_register_rate_limit, register_limiter
@@ -151,7 +143,6 @@ class TestRegisterRateLimitStillVerifies:
             assert exc_info.value.status_code == 400
             assert exc_info.value.detail == "Captcha token required"
 
-    @pytest.mark.anyio
     async def test_register_rate_limit_passes_with_valid_token(self) -> None:
         """check_register_rate_limit passes when token verifies."""
         from app.core.rate_limit import check_register_rate_limit, register_limiter

@@ -16,14 +16,12 @@ class TestMinLengthConstant:
 
 
 class TestPasswordLengthValidation:
-    @pytest.mark.anyio
     async def test_short_password_rejected(self) -> None:
         manager = UserManager.__new__(UserManager)
         with pytest.raises(InvalidPasswordException) as exc_info:
             await manager.validate_password("short", user=None)
         assert "at least" in exc_info.value.reason
 
-    @pytest.mark.anyio
     async def test_eleven_char_password_rejected(self) -> None:
         """11 characters is one short of the new minimum — must be rejected."""
         manager = UserManager.__new__(UserManager)
@@ -32,14 +30,12 @@ class TestPasswordLengthValidation:
         assert "at least" in exc_info.value.reason
         assert "12" in exc_info.value.reason
 
-    @pytest.mark.anyio
     async def test_empty_password_rejected(self) -> None:
         manager = UserManager.__new__(UserManager)
         with pytest.raises(InvalidPasswordException) as exc_info:
             await manager.validate_password("", user=None)
         assert "at least" in exc_info.value.reason
 
-    @pytest.mark.anyio
     @patch("platform_shared.auth.user_manager.is_password_pwned", new_callable=AsyncMock)
     @patch("app.core.auth.settings")
     async def test_exactly_min_length_accepted_when_not_pwned(
@@ -52,7 +48,6 @@ class TestPasswordLengthValidation:
         await manager.validate_password("a" * MIN_PASSWORD_LENGTH, user=None)
         mock_hibp.assert_awaited_once()
 
-    @pytest.mark.anyio
     @patch("platform_shared.auth.user_manager.is_password_pwned", new_callable=AsyncMock)
     @patch("app.core.auth.settings")
     async def test_long_password_accepted_when_not_pwned(
@@ -65,7 +60,6 @@ class TestPasswordLengthValidation:
 
 
 class TestHIBPCheck:
-    @pytest.mark.anyio
     @patch("platform_shared.auth.user_manager.is_password_pwned", new_callable=AsyncMock)
     @patch("app.core.auth.settings")
     async def test_pwned_password_rejected(
@@ -81,7 +75,6 @@ class TestHIBPCheck:
         assert "anonymously" in exc_info.value.reason
         mock_hibp.assert_awaited_once_with("P@ssw0rd1234")
 
-    @pytest.mark.anyio
     @patch("platform_shared.auth.user_manager.is_password_pwned", new_callable=AsyncMock)
     @patch("app.core.auth.settings")
     async def test_hibp_failure_fails_open(
@@ -96,7 +89,6 @@ class TestHIBPCheck:
             await manager.validate_password("ValidLongPass99", user=None)
         assert any("HIBP check failed" in r.message for r in caplog.records)
 
-    @pytest.mark.anyio
     @patch("platform_shared.auth.user_manager.is_password_pwned", new_callable=AsyncMock)
     @patch("app.core.auth.settings")
     async def test_hibp_disabled_skips_check(
@@ -116,7 +108,6 @@ class TestHIBPRealAPI:
     Run with: pytest -m integration
     """
 
-    @pytest.mark.anyio
     async def test_well_known_pwned_password_detected(self) -> None:
         """'P@ssw0rd1234' is heavily pwned — HIBP must return True for it."""
         from platform_shared.services.hibp_service import is_password_pwned
@@ -124,7 +115,6 @@ class TestHIBPRealAPI:
         result = await is_password_pwned("P@ssw0rd1234")
         assert result is True, "Expected 'P@ssw0rd1234' to be flagged as pwned by HIBP"
 
-    @pytest.mark.anyio
     async def test_unique_random_password_not_pwned(self) -> None:
         """A cryptographically random 32-char password should not appear in HIBP."""
         import secrets

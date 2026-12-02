@@ -340,7 +340,6 @@ def _live(data: dict, section: str, key: str) -> list:
     return [row[key] for row in data[section] if row["deleted_at"] is None]
 
 
-@pytest.mark.anyio
 async def test_export_includes_every_new_domain_with_real_values(db: AsyncSession) -> None:
     me, ws = await _seed(db)
     data, _ = await _export(db, me, ws)
@@ -376,7 +375,6 @@ async def test_export_includes_every_new_domain_with_real_values(db: AsyncSessio
     assert _values(data, "organizations", "name") == ["Shared Workspace"]
 
 
-@pytest.mark.anyio
 async def test_export_includes_teammates_workspace_wide_rows(db: AsyncSession) -> None:
     me, ws = await _seed(db)
     data, _ = await _export(db, me, ws)
@@ -385,7 +383,6 @@ async def test_export_includes_teammates_workspace_wide_rows(db: AsyncSession) -
     assert _values(data, "payer_alias", "normalized_payer_name") == ["teammate payer"]
 
 
-@pytest.mark.anyio
 async def test_export_includes_soft_deleted_rows_marked_deleted(db: AsyncSession) -> None:
     me, ws = await _seed(db)
     data, _ = await _export(db, me, ws)
@@ -400,7 +397,6 @@ async def test_export_includes_soft_deleted_rows_marked_deleted(db: AsyncSession
     assert [row["listing_id"] for row in children] == [deleted_listings["Retired Attic Room"]["id"]]
 
 
-@pytest.mark.anyio
 async def test_export_excludes_teammates_per_user_rows(db: AsyncSession) -> None:
     me, ws = await _seed(db)
     _, body = await _export(db, me, ws)
@@ -413,7 +409,6 @@ async def test_export_excludes_teammates_per_user_rows(db: AsyncSession) -> None
         assert teammate_value not in body
 
 
-@pytest.mark.anyio
 async def test_export_excludes_other_workspaces_rows(db: AsyncSession) -> None:
     me, ws = await _seed(db)
     data, body = await _export(db, me, ws)
@@ -426,7 +421,6 @@ async def test_export_excludes_other_workspaces_rows(db: AsyncSession) -> None:
     assert _values(data, "tax_returns", "tax_year") == [2025]
 
 
-@pytest.mark.anyio
 async def test_export_contains_no_secret(db: AsyncSession) -> None:
     me, ws = await _seed(db)
     data, body = await _export(db, me, ws)
@@ -443,7 +437,6 @@ async def test_export_contains_no_secret(db: AsyncSession) -> None:
     assert data["documents"][0]["file_name"] == "receipt.pdf"
 
 
-@pytest.mark.anyio
 async def test_export_masks_tax_ids_as_the_app_shows_them(db: AsyncSession) -> None:
     me, ws = await _seed(db)
     data, _ = await _export(db, me, ws)
@@ -454,7 +447,6 @@ async def test_export_masks_tax_ids_as_the_app_shows_them(db: AsyncSession) -> N
     assert fields["employee_ssn"] == "***4321"
 
 
-@pytest.mark.anyio
 @pytest.mark.parametrize("org_role", [OrgRole.USER, OrgRole.VIEWER])
 async def test_taxpayer_profiles_are_left_out_for_roles_the_app_denies(
     db: AsyncSession, org_role: OrgRole,
@@ -467,7 +459,6 @@ async def test_taxpayer_profiles_are_left_out_for_roles_the_app_denies(
     assert _values(data, "tax_returns", "tax_year") == [2025]
 
 
-@pytest.mark.anyio
 @pytest.mark.parametrize("org_role", [OrgRole.OWNER, OrgRole.ADMIN])
 async def test_taxpayer_profiles_are_exported_to_owners_and_admins(
     db: AsyncSession, org_role: OrgRole,

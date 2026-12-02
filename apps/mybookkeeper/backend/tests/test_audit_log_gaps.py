@@ -82,7 +82,6 @@ def _make_active_user(*, is_active: bool = True) -> MagicMock:
 
 
 class TestTotpRateLimitEmitsAuditEvent:
-    @pytest.mark.anyio
     async def test_totp_gate_block_writes_login_blocked_rate_limit(
         self, db: AsyncSession,
     ) -> None:
@@ -121,7 +120,6 @@ class TestTotpRateLimitEmitsAuditEvent:
         )
         assert ev.event_metadata.get("ip") == "10.0.0.1"
 
-    @pytest.mark.anyio
     async def test_totp_gate_block_body_is_generic(
         self, db: AsyncSession,
     ) -> None:
@@ -160,7 +158,6 @@ class TestTotpRateLimitEmitsAuditEvent:
 
 
 class TestLockedLoginEventCapturesRequestContext:
-    @pytest.mark.anyio
     async def test_emit_locked_login_event_with_request_sets_ip_and_ua(
         self, db: AsyncSession,
     ) -> None:
@@ -189,7 +186,6 @@ class TestLockedLoginEventCapturesRequestContext:
             "user_agent must be captured from request when request is provided"
         )
 
-    @pytest.mark.anyio
     async def test_emit_locked_login_event_without_request_is_backwards_compatible(
         self, db: AsyncSession,
     ) -> None:
@@ -205,7 +201,6 @@ class TestLockedLoginEventCapturesRequestContext:
         assert len(blocked) == 1
         assert blocked[0].user_id == user_id
 
-    @pytest.mark.anyio
     async def test_authenticate_accepts_request_parameter(self) -> None:
         """emit_locked_login_event now accepts an optional request parameter
         so callers can supply it. Verify the function signature accepts request=...
@@ -226,7 +221,6 @@ class TestLockedLoginEventCapturesRequestContext:
 
 
 class TestInactiveUserTotpLoginAudit:
-    @pytest.mark.anyio
     async def test_inactive_user_audit_event_has_user_id_and_account_inactive(
         self, db: AsyncSession,
     ) -> None:
@@ -276,7 +270,6 @@ class TestInactiveUserTotpLoginAudit:
             "the user is known, just inactive"
         )
 
-    @pytest.mark.anyio
     async def test_a_refused_password_adds_no_row_of_its_own(
         self, db: AsyncSession,
     ) -> None:
