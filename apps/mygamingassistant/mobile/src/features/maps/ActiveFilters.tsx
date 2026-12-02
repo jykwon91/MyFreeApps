@@ -1,6 +1,6 @@
 import { ChipButton, useTheme } from "@platform/mobile";
 import { View } from "react-native";
-import { MAP_BOARD_MESSAGES } from "../../constants/gameBoard";
+import { MAP_BOARD_MESSAGES, REMOVE_GLYPH } from "../../constants/gameBoard";
 import type { ActiveFilterChip } from "../../types/ActiveFilterChip";
 
 interface ActiveFiltersProps {
@@ -18,7 +18,7 @@ export default function ActiveFilters({ chips, onRemove }: ActiveFiltersProps) {
         <ChipButton
           accessibilityLabel={`${MAP_BOARD_MESSAGES.removeFilter}: ${chip.label}`}
           key={`${chip.kind}:${chip.value}`}
-          label={`${chip.label} ×`}
+          label={`${chip.label} ${REMOVE_GLYPH}`}
           onPress={() => onRemove(chip)}
         />
       ))}

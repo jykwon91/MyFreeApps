@@ -132,7 +132,7 @@ export default function LineupListRow({
             Editing
           </span>
         )}
-        {/* Utility color dot — reuses the badge tokens from utilDisplay so
+        {/* Utility color dot — reuses the badge tokens from lineupUtilDisplay so
             row color-coding matches the storyboard tile's header chip. */}
         <span
           aria-hidden

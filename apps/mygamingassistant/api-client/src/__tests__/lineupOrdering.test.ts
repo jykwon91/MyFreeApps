@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Lineup } from "../types/game";
 import { groupByZone } from "../utils/groupByZone";
 import { compareLineups, compareZones } from "../utils/lineupOrdering";
-import { makeLineup, utilityTypeRead, zoneRead } from "./support/lineupFixtures";
+import { makeLineup, utilityTypeRead, zoneRead } from "../testSupport/lineupFixtures";
 
 interface Spec {
   id: string;
@@ -54,8 +54,12 @@ describe("compareLineups", () => {
     expect([both, second, first].sort(compareLineups).map((each) => each.id)).toEqual(["t", "ct", "b"]);
   });
 
-  it("treats a null side as both", () => {
-    expect(compareLineups(lineup({ id: "n", util: "smoke", side: null }), lineup({ id: "a", util: "smoke", side: "any" }))).toBe(0);
+  it("treats a null side as both and an unknown side last", () => {
+    const none = lineup({ id: "n", util: "smoke", side: null });
+    const both = lineup({ id: "a", util: "smoke", side: "any" });
+    const odd = lineup({ id: "o", util: "smoke", side: "weird" as unknown as Lineup["side"] });
+    expect(compareLineups(none, both)).toBe(0);
+    expect(compareLineups(both, odd)).toBeLessThan(0);
   });
 
   it("sorts an unknown or missing utility last", () => {

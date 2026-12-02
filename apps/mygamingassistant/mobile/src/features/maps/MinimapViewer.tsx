@@ -1,5 +1,6 @@
-import { MIN_TOUCH_TARGET, SheetModal, useTheme } from "@platform/mobile";
-import { Image, Pressable, Text, View } from "react-native";
+import { SectionError, SheetHeader, SheetModal, useTheme } from "@platform/mobile";
+import { useState } from "react";
+import { Image, View } from "react-native";
 import { MAP_BOARD_MESSAGES } from "../../constants/gameBoard";
 
 interface MinimapViewerProps {
@@ -11,23 +12,33 @@ interface MinimapViewerProps {
 
 /** The minimap at the size of the screen, for reading the zones the thumbnail is too small for. */
 export default function MinimapViewer({ isOpen, onClose, mapName, url }: MinimapViewerProps) {
-  const { colors, spacing, fontSize } = useTheme();
+  const { spacing } = useTheme();
+  const [hasFailed, setHasFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+
+  function retry(): void {
+    setHasFailed(false);
+    setAttempt((current) => current + 1);
+  }
+
   return (
     <SheetModal isOpen={isOpen} onRequestClose={onClose}>
-      <View style={{ flexDirection: "row", alignItems: "center", paddingLeft: spacing.lg, paddingTop: spacing.sm }}>
-        <Text accessibilityRole="header" style={{ flex: 1, fontSize: fontSize.lg, fontWeight: "600", color: colors.foreground }}>
-          {mapName}
-        </Text>
-        <Pressable
-          accessibilityLabel={MAP_BOARD_MESSAGES.closeMap}
-          accessibilityRole="button"
-          onPress={onClose}
-          style={{ minHeight: MIN_TOUCH_TARGET, minWidth: MIN_TOUCH_TARGET, alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.md }}
-        >
-          <Text style={{ fontSize: fontSize.md, color: colors.primary }}>{MAP_BOARD_MESSAGES.done}</Text>
-        </Pressable>
-      </View>
-      <Image accessibilityLabel={`${mapName} minimap`} resizeMode="contain" source={{ uri: url }} style={{ flex: 1, margin: spacing.lg }} />
+      <SheetHeader actions={[{ label: MAP_BOARD_MESSAGES.done, accessibilityLabel: MAP_BOARD_MESSAGES.closeMap, onPress: onClose }]} title={mapName} />
+      {hasFailed ? (
+        <View style={{ padding: spacing.lg }}>
+          <SectionError message={MAP_BOARD_MESSAGES.minimapFailed} onRetry={retry} retryLabel={MAP_BOARD_MESSAGES.retry} retryingLabel={MAP_BOARD_MESSAGES.retrying} />
+        </View>
+      ) : (
+        <Image
+          accessibilityLabel={`${mapName} minimap`}
+          accessible
+          key={attempt}
+          onError={() => setHasFailed(true)}
+          resizeMode="contain"
+          source={{ uri: url }}
+          style={{ flex: 1, margin: spacing.lg }}
+        />
+      )}
     </SheetModal>
   );
 }

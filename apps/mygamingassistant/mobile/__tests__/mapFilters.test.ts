@@ -1,6 +1,7 @@
+import { ASCENT, MIRAGE } from "../test-support/gameFixtures";
 import type { MapBoardFilters } from "../src/types/MapBoardFilters";
 import { noLineupsMessage } from "../src/utils/lineupLabels";
-import { activeFilterCount, hasActiveFilter, NO_FILTERS, toggleAgent, toggleUtility, toggleZone, withoutSheetFilters } from "../src/utils/mapFilters";
+import { activeFilterCount, hasActiveFilter, knownFilters, NO_FILTERS, toggleAgent, toggleUtility, toggleZone, withoutSheetFilters } from "../src/utils/mapFilters";
 
 const on: MapBoardFilters = { side: "side_b", agent: "sova", utilities: ["recon-bolt"], zone: "a-site" };
 
@@ -44,5 +45,17 @@ describe("noLineupsMessage", () => {
 
   it("does not claim the map is empty when only an agent is filtered", () => {
     expect(noLineupsMessage("Ascent", { ...NO_FILTERS, agent: "killjoy" }, [], labels)).toBe("No lineups match these filters.");
+  });
+});
+
+describe("knownFilters", () => {
+  it("keeps what the map has", () => {
+    const filters: MapBoardFilters = { side: "side_a", agent: "sova", utilities: ["recon-bolt"], zone: null };
+    expect(knownFilters(filters, ASCENT)).toEqual(filters);
+  });
+
+  it("drops an agent, utilities and zone the map lacks, and keeps the side", () => {
+    const filters: MapBoardFilters = { side: "side_b", agent: "sova", utilities: ["flash", "bogus"], zone: "nowhere" };
+    expect(knownFilters(filters, MIRAGE)).toEqual({ side: "side_b", agent: "", utilities: ["flash"], zone: null });
   });
 });

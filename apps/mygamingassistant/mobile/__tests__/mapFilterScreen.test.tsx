@@ -83,8 +83,8 @@ describe("a map's filters sheet", () => {
     serve(API);
     await open("/cs2/mirage?zone=b-site");
     await openFilters();
-    expect(await screen.findByRole("checkbox", { name: "Area: b-site (0)", checked: true })).toBeTruthy();
-    await fireEvent.press(screen.getByRole("checkbox", { name: "Area: b-site (0)" }));
+    expect(await screen.findByRole("checkbox", { name: "Area: B Site (0)", checked: true })).toBeTruthy();
+    await fireEvent.press(screen.getByRole("checkbox", { name: "Area: B Site (0)" }));
     expect(addressFilters()).toEqual({});
   });
 
@@ -98,7 +98,26 @@ describe("a map's filters sheet", () => {
   });
 });
 
+describe("a link's filters the map doesn't have", () => {
+  it("are left out, so nothing shows as on while nothing is filtered", async () => {
+    const sent = serve(API);
+    await open("/cs2/mirage?util=bogus&zone=nowhere&agent=sova");
+    expect(await screen.findByRole("button", { name: "Filters" })).toBeTruthy();
+    expect(screen.queryByTestId("active-filters")).toBeNull();
+    expect(sent.some((request) => request.route === "GET /lineups")).toBe(true);
+  });
+});
+
 describe("the map picture", () => {
+  it("stops opening the viewer when it failed, and offers its own retry", async () => {
+    serve(API);
+    await open("/cs2/mirage");
+    expect(await screen.findByRole("imagebutton", { name: "Mirage minimap" })).toBeTruthy();
+    await fireEvent(await screen.findByTestId("minimap-thumb"), "error");
+    expect(screen.queryByRole("imagebutton", { name: "Mirage minimap" })).toBeNull();
+    expect(await screen.findByRole("button", { name: /Map picture didn't load/ })).toBeTruthy();
+  });
+
   it("loads a minimap the server gave as a path on the website", async () => {
     serve({ ...API, "GET /lineups": ok(VALORANT_LINEUPS), "GET /games/valorant/maps": ok([]) });
     await open("/valorant/ascent");
@@ -136,6 +155,21 @@ describe("a Valorant map", () => {
     expect(addressFilters()).toEqual({ agent: "sova", util: "recon-bolt" });
     await fireEvent.press(screen.getByRole("checkbox", { name: "Agent: Killjoy" }));
     expect(addressFilters()).toEqual({ agent: "killjoy" });
+  });
+
+  it("keeps the agent in the address when the games list fails to load", async () => {
+    serve({ ...VAL_API, "GET /games": () => ({ status: 500, data: null }) });
+    await open("/valorant/ascent?agent=sova");
+    await fireEvent.press(await screen.findByRole("radio", { name: "T" }));
+    expect(addressFilters()).toEqual({ side: "side_a", agent: "sova" });
+  });
+
+  it("leaves out the agent hint when no agent has a lineup on the map", async () => {
+    serve({ ...VAL_API, "GET /lineups": ok([]) });
+    await open("/valorant/ascent");
+    await openFilters();
+    expect(await screen.findByRole("button", { name: "Done" })).toBeTruthy();
+    expect(screen.queryByText("Pick an agent to filter by ability")).toBeNull();
   });
 
   it("says no lineups match when only an agent was picked", async () => {

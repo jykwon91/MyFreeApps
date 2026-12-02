@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { MapDetail, UtilityType } from "../types/game";
 import { filterByAgent, filterByZone, presentAgents, utilityOptions } from "../utils/lineupFilters";
-import { agentRead, makeLineup, utilityTypeRead, zoneRead } from "./support/lineupFixtures";
+import { agentRead, makeLineup, utilityTypeRead, zoneRead } from "../testSupport/lineupFixtures";
 
 function utility(slug: string, name: string, agentSlug: string | null = null): UtilityType {
   return { id: `u-${slug}`, slug, name, agent_slug: agentSlug, placement: "thrown" };

@@ -13,7 +13,6 @@ export const MAP_COLUMNS = 2;
 export const GAME_SKELETON_CARDS = 2;
 export const MAP_SKELETON_ROWS = 3;
 export const LINEUP_SKELETON_ROWS = 4;
-export const FILTER_SKELETON_CHIPS = 3;
 
 /** The chip that names a lineup's side, by which side it is. */
 export const SIDE_TONE = { side_a: "warning", side_b: "info" } as const;

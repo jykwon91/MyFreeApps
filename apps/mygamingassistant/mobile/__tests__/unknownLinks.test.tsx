@@ -47,7 +47,7 @@ describe("a link to a game that doesn't exist", () => {
 
 describe("a link to a map that doesn't exist", () => {
   it("says so, with a way back and no connection advice", async () => {
-    serve({ ...API, "GET /games/cs2/maps/nope": missing, "GET /lineups": missing });
+    serve({ ...API, "GET /games/cs2/maps/nope": missing });
     await renderApp("/cs2/nope");
     expect(await screen.findByText("We couldn't find that map")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Back to maps" })).toBeTruthy();
@@ -55,11 +55,11 @@ describe("a link to a map that doesn't exist", () => {
   });
 
   it("titles the map from the maps list the app already has, not from its address", async () => {
-    serve({ ...API, "GET /games/cs2/maps/mirage": () => ({ status: 500, data: null }) });
+    serve({ ...API, "GET /games/cs2/maps/dust2": () => ({ status: 500, data: null }) });
     await renderApp("/cs2");
-    await fireEvent.press(await screen.findByRole("button", { name: "mirage" }));
+    await fireEvent.press(await screen.findByRole("button", { name: "Dust II" }));
     expect(await screen.findByRole("button", { name: "Try again" })).toBeTruthy();
-    expect(propValues(screen.toJSON(), "title")).toContain("mirage");
+    expect(propValues(screen.toJSON(), "title")).toContain("Dust II");
     expect(screen.queryByText("Map")).toBeNull();
   });
 });

@@ -52,7 +52,7 @@ export default function MapsScreen() {
 
   return (
     <>
-      <Stack.Screen options={{ headerShown: true, headerBackButtonDisplayMode: "minimal", title }} />
+      <Stack.Screen options={{ headerShown: true, title }} />
       <FlatList
         ItemSeparatorComponent={ListSeparator}
         ListEmptyComponent={renderEmpty()}

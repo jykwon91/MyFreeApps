@@ -1,4 +1,4 @@
-import type { Agent, Lineup, UtilityTypeRead, ZoneRead } from "../../types/game";
+import type { Agent, Lineup, UtilityTypeRead, ZoneRead } from "../types/game";
 
 export function zoneRead(name: string, slug = name.toLowerCase().replace(/\s+/g, "-")): ZoneRead {
   return { id: `z-${slug}`, slug, name, polygon_points: [] };

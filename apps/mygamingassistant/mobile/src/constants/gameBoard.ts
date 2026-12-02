@@ -1,10 +1,14 @@
-export const VALORANT_SLUG = "valorant";
+/** What the tab screen is called to a pushed screen's back button (iOS), so its route name never shows. */
+export const ROOT_TAB_TITLE = "Games";
 
 /** Trails a row that leaves the app for the website. */
 export const EXTERNAL_LINK_GLYPH = "↗";
 
 /** Trails a row that opens another screen of the app. */
 export const IN_APP_LINK_GLYPH = "›";
+
+/** Trails an active-filter chip: tapping it removes the filter. */
+export const REMOVE_GLYPH = "×";
 
 export const LINEUP_TAGLINE = "Utility lineups by map";
 

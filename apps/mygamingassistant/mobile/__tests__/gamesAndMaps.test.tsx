@@ -64,9 +64,10 @@ describe("a game's maps", () => {
     serve(API);
     await renderApp();
     await fireEvent.press(await screen.findByRole("button", { name: CS2_CARD }));
-    expect(await screen.findByRole("button", { name: "mirage" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "dust2" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "nuke" })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Mirage" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Dust II" })).toBeTruthy();
+    expect(screen.getByText("Dust II")).not.toHaveStyle({ textTransform: "capitalize" });
+    expect(screen.getByRole("button", { name: "Nuke" })).toBeTruthy();
   });
 
   it("says so when the game has no maps", async () => {
@@ -80,7 +81,7 @@ describe("a game's maps", () => {
     serve({ ...API, "GET /games/cs2/maps": () => (++attempts === 1 ? { status: 500, data: null } : { status: 200, data: MAPS }) });
     await renderApp("/cs2");
     await fireEvent.press(await screen.findByRole("button", { name: "Try again" }));
-    expect(await screen.findByRole("button", { name: "mirage" })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Mirage" })).toBeTruthy();
   });
 });
 

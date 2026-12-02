@@ -1,6 +1,7 @@
 import { BOTH_SIDES_LABEL, DEFAULT_SIDE_A_LABEL, DEFAULT_SIDE_B_LABEL } from "../constants/sideLabels";
 import { NO_UTILITY_LABEL, UTILITY_LABELS } from "../constants/utilityLabels";
 import type { Game, Lineup } from "../types/game";
+import type { LabelledUtility } from "../types/labelledUtility";
 
 type SideLabels = Partial<Pick<Game, "side_a_label" | "side_b_label">>;
 
@@ -12,9 +13,9 @@ export function sideLabel(side: string | null | undefined, labels?: SideLabels |
 }
 
 /** A Valorant ability or a utility we have no short name for keeps the server's name; a grenade gets its short one. */
-export function utilityLabel(utility: { slug: string; name: string; agent?: unknown } | null | undefined): string {
+export function utilityLabel(utility: LabelledUtility | null | undefined): string {
   if (!utility) return NO_UTILITY_LABEL;
-  if (utility.agent) return utility.name;
+  if (utility.agent || utility.agent_slug) return utility.name;
   return UTILITY_LABELS[utility.slug]?.label ?? utility.name;
 }
 

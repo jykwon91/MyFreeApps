@@ -18,7 +18,7 @@ export default function FiltersButton({ count, onPress }: FiltersButtonProps) {
       onPress={onPress}
       style={{ minHeight: MIN_TOUCH_TARGET, minWidth: MIN_TOUCH_TARGET, alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.sm }}
     >
-      <Text style={{ fontSize: fontSize.md, color: colors.primary }}>{label}</Text>
+      <Text style={{ fontSize: fontSize.md, color: colors.foreground, fontWeight: "600" }}>{label}</Text>
     </Pressable>
   );
 }

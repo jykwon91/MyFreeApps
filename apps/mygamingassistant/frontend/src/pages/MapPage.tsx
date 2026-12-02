@@ -158,7 +158,7 @@ export default function MapPage() {
     lineups:      allMapLineups,
   });
 
-  // Utility-chip options — see buildUtilOptions (Valorant agent-scoped chips /
+  // Utility-chip options — see utilityOptions (Valorant agent-scoped chips /
   // CS2 present-utilities-only, both display-ordered).
   const utilOptions = useMemo(
     () => (mapDetail ? utilityOptions(mapDetail, isValorant, selectedAgent) : []),

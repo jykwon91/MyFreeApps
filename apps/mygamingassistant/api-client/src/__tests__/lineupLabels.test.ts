@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { lineupExtraTitle, sideLabel, utilityLabel } from "../utils/lineupLabels";
-import { agentRead, makeLineup, zoneRead } from "./support/lineupFixtures";
+import { agentRead, makeLineup, zoneRead } from "../testSupport/lineupFixtures";
 
 describe("sideLabel", () => {
   it("uses the game's own names for the sides", () => {
@@ -25,6 +25,10 @@ describe("utilityLabel", () => {
 
   it("keeps the server's name for a Valorant ability", () => {
     expect(utilityLabel({ slug: "recon", name: "Recon Bolt", agent: agentRead("sova", "Initiator") })).toBe("Recon Bolt");
+  });
+
+  it("keeps the server's name for a map's catalog entry that names an agent", () => {
+    expect(utilityLabel({ slug: "shock", name: "Shock Bolt", agent_slug: "sova" })).toBe("Shock Bolt");
   });
 
   it("keeps the server's name for a utility with no short name", () => {

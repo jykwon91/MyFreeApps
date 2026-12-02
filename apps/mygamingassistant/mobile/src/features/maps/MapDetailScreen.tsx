@@ -9,7 +9,7 @@ import { Stack, useLocalSearchParams } from "expo-router";
 import { useMemo, useState } from "react";
 import { SectionList, Text, View } from "react-native";
 import { WEB_BASE_URL } from "../../constants/api";
-import { GAMES_MESSAGES, MAP_BOARD_MESSAGES, VALORANT_SLUG } from "../../constants/gameBoard";
+import { GAMES_MESSAGES, MAP_BOARD_MESSAGES } from "../../constants/gameBoard";
 import { useMapBoardFilters } from "../../hooks/useMapBoardFilters";
 import type { ActiveFilterChip } from "../../types/ActiveFilterChip";
 import type { SideSegment } from "../../types/SideSegment";
@@ -37,8 +37,6 @@ export default function MapDetailScreen() {
 
   const { data: games } = useGetGamesQuery();
   const game = games?.find((each) => each.slug === gameSlug);
-  const isValorant = game?.slug === VALORANT_SLUG;
-  const { filters, setFilters } = useMapBoardFilters(isValorant);
 
   // The maps list is usually cached from the screen before, so the title needn't wait for the map itself.
   const { data: maps } = gamesApi.endpoints.getMaps.useQueryState(gameSlug);
@@ -46,6 +44,9 @@ export default function MapDetailScreen() {
 
   const detailQuery = useGetMapDetailQuery({ gameSlug, mapSlug });
   const detail = detailQuery.data;
+  // Only a game with agents (Valorant) has the agent filter.
+  const isValorant = (detail?.agents.length ?? 0) > 0;
+  const { filters, setFilters } = useMapBoardFilters(detail);
   const lineupsQuery = useGetLineupsQuery({
     game_slug: gameSlug,
     map_slug: mapSlug,
@@ -67,11 +68,11 @@ export default function MapDetailScreen() {
   const filterCount = activeFilterCount(filters);
   const header = (
     <Stack.Screen
-      options={{ headerShown: true, headerBackButtonDisplayMode: "minimal", title, headerRight: detail ? () => <FiltersButton count={filterCount} onPress={() => setIsSheetOpen(true)} /> : undefined }}
+      options={{ headerShown: true, title, headerRight: detail ? () => <FiltersButton count={filterCount} onPress={() => setIsSheetOpen(true)} /> : undefined }}
     />
   );
 
-  if (isNotFound(detailQuery.error) || isNotFound(lineupsQuery.error)) {
+  if (isNotFound(detailQuery.error)) {
     return (
       <>
         {header}

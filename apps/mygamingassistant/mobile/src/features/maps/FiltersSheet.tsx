@@ -1,5 +1,4 @@
-import { MIN_TOUCH_TARGET, SheetModal, SheetScrollView, useTheme } from "@platform/mobile";
-import { Pressable, Text, View } from "react-native";
+import { SheetHeader, SheetModal, SheetScrollView, useTheme } from "@platform/mobile";
 import { MAP_BOARD_MESSAGES } from "../../constants/gameBoard";
 import type { BoardChipOptions } from "../../types/BoardChipOptions";
 import type { MapBoardFilters } from "../../types/MapBoardFilters";
@@ -18,34 +17,21 @@ interface FiltersSheetProps {
   isValorant: boolean;
 }
 
-function SheetButton({ label, onPress }: { label: string; onPress: () => void }) {
-  const { colors, spacing, fontSize } = useTheme();
-  return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={onPress}
-      style={{ minHeight: MIN_TOUCH_TARGET, minWidth: MIN_TOUCH_TARGET, alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.md }}
-    >
-      <Text style={{ fontSize: fontSize.md, color: colors.primary }}>{label}</Text>
-    </Pressable>
-  );
-}
-
 /** The filters beyond the side switch (agent, utility, area) in a sheet, so they don't push the lineups down. They apply as they're picked. */
 export default function FiltersSheet({ isOpen, onClose, filters, onChange, options, activeCount, isValorant }: FiltersSheetProps) {
-  const { colors, spacing, fontSize } = useTheme();
+  const { spacing } = useTheme();
   return (
     <SheetModal isOpen={isOpen} onRequestClose={onClose}>
-      <View style={{ flexDirection: "row", alignItems: "center", paddingLeft: spacing.lg, paddingTop: spacing.sm }}>
-        <Text accessibilityRole="header" style={{ flex: 1, fontSize: fontSize.lg, fontWeight: "600", color: colors.foreground }}>
-          {MAP_BOARD_MESSAGES.filters}
-        </Text>
-        {activeCount > 0 ? <SheetButton label={MAP_BOARD_MESSAGES.clear} onPress={() => onChange(withoutSheetFilters(filters))} /> : null}
-        <SheetButton label={MAP_BOARD_MESSAGES.done} onPress={onClose} />
-      </View>
+      <SheetHeader
+        actions={[
+          ...(activeCount > 0 ? [{ label: MAP_BOARD_MESSAGES.clear, onPress: () => onChange(withoutSheetFilters(filters)) }] : []),
+          { label: MAP_BOARD_MESSAGES.done, onPress: onClose },
+        ]}
+        title={MAP_BOARD_MESSAGES.filters}
+      />
       <SheetScrollView contentContainerStyle={{ gap: spacing.xl, padding: spacing.lg }}>
         <FilterChipRow
-          hint={isValorant && !filters.agent ? MAP_BOARD_MESSAGES.agentHint : undefined}
+          hint={isValorant && !filters.agent && options.agents.length > 0 ? MAP_BOARD_MESSAGES.agentHint : undefined}
           label={MAP_BOARD_MESSAGES.agentFilter}
           onToggle={(agent) => onChange(toggleAgent(filters, agent))}
           options={options.agents}

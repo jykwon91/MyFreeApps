@@ -1,5 +1,5 @@
 import type { Agent, Game, GameMap, Lineup, MapDetail } from "@mygamingassistant/api-client/types/game";
-import { agentRead, makeLineup, utilityTypeRead, zoneRead } from "@mygamingassistant/api-client/__tests__/support/lineupFixtures";
+import { agentRead, makeLineup, utilityTypeRead, zoneRead } from "@mygamingassistant/api-client/testSupport/lineupFixtures";
 
 export const CS2: Game = { id: "g-cs2", slug: "cs2", name: "Counter-Strike 2", kind: "lineups", side_a_label: "T", side_b_label: "CT" };
 export const WOW: Game = { id: "g-wow", slug: "wow-forever", name: "WoW Forever", kind: "companion", side_a_label: null, side_b_label: null };
@@ -7,9 +7,9 @@ export const VALORANT: Game = { id: "g-val", slug: "valorant", name: "Valorant",
 export const GAMES: Game[] = [CS2, VALORANT, WOW];
 
 export const MAPS: GameMap[] = [
-  { id: "m-mirage", slug: "mirage", name: "mirage", minimap_url: "https://img.example/mirage.png" },
-  { id: "m-dust2", slug: "dust2", name: "dust2", minimap_url: null },
-  { id: "m-nuke", slug: "nuke", name: "nuke", minimap_url: null },
+  { id: "m-mirage", slug: "mirage", name: "Mirage", minimap_url: "https://img.example/mirage.png" },
+  { id: "m-dust2", slug: "dust2", name: "Dust II", minimap_url: null },
+  { id: "m-nuke", slug: "nuke", name: "Nuke", minimap_url: null },
 ];
 
 export const MIRAGE: MapDetail = {
@@ -17,7 +17,7 @@ export const MIRAGE: MapDetail = {
   slug: "mirage",
   name: "Mirage",
   minimap_url: "https://img.example/mirage.png",
-  zones: [],
+  zones: [zoneRead("A Site"), zoneRead("B Site"), zoneRead("Mid")],
   sites: [],
   utility_types: [
     { id: "u-smoke", slug: "smoke", name: "Smoke Grenade", agent_slug: null, placement: "thrown" },

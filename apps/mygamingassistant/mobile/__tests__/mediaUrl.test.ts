@@ -15,6 +15,10 @@ describe("resolveMediaUrl", () => {
     expect(resolveMediaUrl("https://img.example/a.png", BASE)).toBe("https://img.example/a.png");
   });
 
+  it("gives a host-only address the website's scheme", () => {
+    expect(resolveMediaUrl("//cdn.example/a.png", BASE)).toBe("https://cdn.example/a.png");
+  });
+
   it("gives nothing for no picture", () => {
     expect(resolveMediaUrl(null, BASE)).toBeNull();
     expect(resolveMediaUrl(undefined, BASE)).toBeNull();

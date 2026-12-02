@@ -38,7 +38,7 @@ export default function MapCard({ map, onPress }: MapCardProps) {
       ) : (
         <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[pictureStyle, { backgroundColor: colors.muted }]} />
       )}
-      <Text style={{ fontSize: fontSize.md, fontWeight: "500", color: colors.foreground, textTransform: "capitalize", textAlign: "center" }}>{map.name}</Text>
+      <Text style={{ fontSize: fontSize.md, fontWeight: "500", color: colors.foreground, textAlign: "center" }}>{map.name}</Text>
     </Pressable>
   );
 }
