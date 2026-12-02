@@ -87,16 +87,17 @@ async def mark(
                 payer_handle=txn.payer_handle,
             )
             remembered = PersonalTransferSenderRead.model_validate(sender)
-            for card in await attribution_repo.list_open_with_payer(db, organization_id):
-                other = card.transaction
-                if other.id == txn.id or not sender_matches(
-                    sender, payer_name=other.payer_name, payer_handle=other.payer_handle,
-                ):
-                    continue
-                locked = await transaction_repo.lock_live_transaction(db, other.id, organization_id)
-                if locked is not None:
-                    await _mark_one(db, locked, organization_id)
-                    also_cleared += 1
+            cards = await attribution_repo.list_open_with_payer(db, organization_id)
+            other_ids = [
+                card.transaction.id for card in cards
+                if card.transaction.id != txn.id and sender_matches(
+                    sender, payer_name=card.transaction.payer_name, payer_handle=card.transaction.payer_handle,
+                )
+            ]
+            # One lock for all of them, taken in id order.
+            for locked in await transaction_repo.lock_live_transactions(db, other_ids, organization_id):
+                await _mark_one(db, locked, organization_id)
+                also_cleared += 1
         return PersonalTransferMarkResult(
             transaction_id=txn.id, remembered_sender=remembered, also_cleared=also_cleared,
         )
@@ -139,10 +140,10 @@ async def forget_sender(*, sender_id: uuid.UUID, organization_id: uuid.UUID) -> 
 
 
 async def _lock_live(db: AsyncSession, transaction_id: uuid.UUID, organization_id: uuid.UUID) -> Transaction:
-    txn = await transaction_repo.lock_live_transaction(db, transaction_id, organization_id)
-    if txn is None:
+    locked = await transaction_repo.lock_live_transactions(db, [transaction_id], organization_id)
+    if not locked:
         raise ValueError("Transaction not found")
-    return txn
+    return locked[0]
 
 
 async def _mark_one(db: AsyncSession, txn: Transaction, organization_id: uuid.UUID) -> None:

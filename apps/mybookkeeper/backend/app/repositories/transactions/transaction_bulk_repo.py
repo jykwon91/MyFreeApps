@@ -21,9 +21,12 @@ from app.repositories.transactions.retroactive_filters import retroactive_row_fi
 def _live_org_transactions_for_update_stmt(
     organization_id: uuid.UUID, *criteria: ColumnElement[bool],
 ) -> Select[tuple[Transaction]]:
-    """The org's live transactions matching the criteria, locked in id order.
+    """The org's live transactions matching the criteria, locked in id order and reloaded.
 
     Every transaction-locking path uses this order, so overlapping callers queue instead of deadlocking.
+    ``populate_existing`` refreshes rows already in the session, so checks made on them after
+    the lock see the committed values, not what the session read earlier. Pending edits are
+    flushed first by autoflush, so callers must not hold edits the database can't take yet.
     """
     return (
         select(Transaction)
@@ -34,6 +37,7 @@ def _live_org_transactions_for_update_stmt(
         )
         .order_by(Transaction.id)
         .with_for_update()
+        .execution_options(populate_existing=True)
     )
 
 
@@ -91,14 +95,8 @@ async def lock_live_transaction(
 def retroactive_candidates_for_update_stmt(
     transaction_ids: list[uuid.UUID], organization_id: uuid.UUID,
 ) -> Select[tuple[Transaction]]:
-    """The ids' live rows a rule may still rewrite, locked in id order and reloaded.
-
-    ``populate_existing`` refreshes rows already in the session, so checks made
-    on them after the lock see the committed values.
-    """
-    return live_transactions_for_update_stmt(
-        transaction_ids, organization_id, *retroactive_row_filters(),
-    ).execution_options(populate_existing=True)
+    """The ids' live rows a rule may still rewrite, locked in id order and reloaded."""
+    return live_transactions_for_update_stmt(transaction_ids, organization_id, *retroactive_row_filters())
 
 
 async def lock_retroactive_candidates(

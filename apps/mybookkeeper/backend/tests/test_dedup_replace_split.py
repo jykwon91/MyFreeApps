@@ -192,14 +192,14 @@ class TestPlacementPrecedence:
 
 class TestPersonFilingBeatsTheDocumentsGuess:
     def test_a_person_filed_category_beats_the_documents(self) -> None:
-        old = _txn(filed_by_person_at=FILED_AT, category="repairs", sub_category="plumbing", schedule_e_line="line_14_repairs")
-        new = _txn(category="maintenance", sub_category="parts", schedule_e_line="line_7_cleaning_maintenance")
+        old = _txn(filed_by_person_at=FILED_AT, category="utilities", sub_category="water", schedule_e_line="line_17_utilities")
+        new = _txn(category="maintenance", schedule_e_line="line_7_cleaning_maintenance")
 
         _copy_user_edits(old, new)
 
-        assert new.category == "repairs"
-        assert new.sub_category == "plumbing"
-        assert new.schedule_e_line == "line_14_repairs"
+        assert new.category == "utilities"
+        assert new.sub_category == "water"
+        assert new.schedule_e_line == "line_17_utilities"
 
     def test_the_type_follows_a_category_the_person_filed(self) -> None:
         old = _txn(filed_by_person_at=FILED_AT, category="rental_revenue", transaction_type="income")
@@ -211,18 +211,18 @@ class TestPersonFilingBeatsTheDocumentsGuess:
         assert new.transaction_type == "income"
 
     def test_a_category_nobody_filed_only_fills_a_gap(self) -> None:
-        old = _txn(category="repairs", sub_category="plumbing", schedule_e_line="line_14_repairs")
-        new = _txn(category="maintenance", sub_category="parts", schedule_e_line="line_7_cleaning_maintenance")
+        old = _txn(category="utilities", sub_category="water", schedule_e_line="line_17_utilities")
+        new = _txn(category="maintenance", schedule_e_line="line_7_cleaning_maintenance")
 
         _copy_user_edits(old, new)
 
         assert new.category == "maintenance"
-        assert new.sub_category == "parts"
+        assert new.sub_category is None
         assert new.schedule_e_line == "line_7_cleaning_maintenance"
 
-    def test_the_documents_line_and_sub_category_follow_a_category_the_person_filed(self) -> None:
+    def test_the_documents_line_follows_a_category_the_person_filed(self) -> None:
         old = _txn(filed_by_person_at=FILED_AT, category="security_deposit", transaction_type="income")
-        new = _txn(category="maintenance", sub_category="parts", schedule_e_line="line_7_cleaning_maintenance")
+        new = _txn(category="utilities", sub_category="water", schedule_e_line="line_17_utilities")
 
         _copy_user_edits(old, new)
 
@@ -230,7 +230,7 @@ class TestPersonFilingBeatsTheDocumentsGuess:
         assert new.schedule_e_line is None
         assert new.sub_category is None
 
-    def test_the_documents_line_moves_to_the_category_the_person_filed(self) -> None:
+    def test_the_new_category_brings_its_default_line_when_the_person_set_none(self) -> None:
         old = _txn(filed_by_person_at=FILED_AT, category="mortgage_interest")
         new = _txn(category="utilities", schedule_e_line="line_17_utilities")
 
@@ -239,19 +239,50 @@ class TestPersonFilingBeatsTheDocumentsGuess:
         assert new.category == "mortgage_interest"
         assert new.schedule_e_line == "line_12_mortgage_interest"
 
-    def test_a_line_chosen_on_the_document_row_stays_when_the_category_moves(self) -> None:
-        old = _txn(filed_by_person_at=FILED_AT, category="mortgage_interest")
-        new = _txn(category="utilities", schedule_e_line="line_19_other")
+    def test_a_line_on_the_document_row_never_survives_a_category_the_person_filed(self) -> None:
+        # A document's line is never anyone's choice, however far from its category's default.
+        for person_category, person_type, document_line, expected in (
+            ("security_deposit", "income", "line_14_repairs", None),
+            ("supplies", "expense", "line_19_other", None),
+            ("meals", "expense", "line_7_cleaning_maintenance", None),
+            ("mortgage_interest", "expense", "line_19_other", "line_12_mortgage_interest"),
+        ):
+            old = _txn(filed_by_person_at=FILED_AT, category=person_category, transaction_type=person_type)
+            new = _txn(category="maintenance", schedule_e_line=document_line)
+
+            _copy_user_edits(old, new)
+
+            assert new.schedule_e_line == expected, person_category
+
+    def test_the_persons_own_line_wins_even_when_it_is_not_the_categorys_default(self) -> None:
+        old = _txn(filed_by_person_at=FILED_AT, category="supplies", schedule_e_line="line_19_other")
+        new = _txn(category="maintenance", schedule_e_line="line_14_repairs")
 
         _copy_user_edits(old, new)
 
-        assert new.schedule_e_line == "line_19_other"
+        assert (new.category, new.schedule_e_line) == ("supplies", "line_19_other")
+
+    def test_tax_relevance_follows_the_category_the_person_filed(self) -> None:
+        old = _txn(filed_by_person_at=FILED_AT, category="security_deposit", transaction_type="income", tax_relevant=False)
+        new = _txn(category="maintenance", schedule_e_line="line_14_repairs", tax_relevant=True)
+
+        _copy_user_edits(old, new)
+
+        assert (new.category, new.schedule_e_line, new.tax_relevant) == ("security_deposit", None, False)
+
+    def test_tax_relevance_stays_with_a_category_that_does_not_move(self) -> None:
+        old = _txn(filed_by_person_at=FILED_AT, category="maintenance", tax_relevant=False)
+        new = _txn(category="maintenance", tax_relevant=True)
+
+        _copy_user_edits(old, new)
+
+        assert new.tax_relevant is True
 
     def test_the_person_filed_sub_category_and_line_win_over_the_documents(self) -> None:
         old = _txn(
             filed_by_person_at=FILED_AT, category="utilities", sub_category="water", schedule_e_line="line_19_other",
         )
-        new = _txn(category="maintenance", sub_category="parts", schedule_e_line="line_7_cleaning_maintenance")
+        new = _txn(category="maintenance", schedule_e_line="line_7_cleaning_maintenance")
 
         _copy_user_edits(old, new)
 
@@ -284,13 +315,29 @@ class TestAnUncategorizedDocumentTakesTheOldCategory:
 
         assert (new.category, new.transaction_type) == ("rental_revenue", "income")
 
-    def test_the_documents_own_line_and_sub_category_are_kept(self) -> None:
-        old = _txn(category="utilities", sub_category="water", schedule_e_line="line_17_utilities")
-        new = _txn(category="uncategorized", sub_category="bill", schedule_e_line="line_19_other")
+    def test_tax_relevance_comes_with_the_category(self) -> None:
+        old = _txn(category="maintenance", tax_relevant=True)
+        new = _txn(category="uncategorized", tax_relevant=False)
 
         _copy_user_edits(old, new)
 
-        assert (new.category, new.sub_category, new.schedule_e_line) == ("utilities", "bill", "line_19_other")
+        assert (new.category, new.tax_relevant) == ("maintenance", True)
+
+    def test_the_documents_own_line_is_kept(self) -> None:
+        old = _txn(category="utilities", sub_category="water", schedule_e_line="line_17_utilities")
+        new = _txn(category="uncategorized", schedule_e_line="line_19_other")
+
+        _copy_user_edits(old, new)
+
+        assert (new.category, new.schedule_e_line) == ("utilities", "line_19_other")
+
+    def test_the_documents_own_sub_category_is_kept(self) -> None:
+        old = _txn(category="utilities", sub_category="water")
+        new = _txn(category="uncategorized", sub_category="gas")
+
+        _copy_user_edits(old, new)
+
+        assert (new.category, new.sub_category) == ("utilities", "gas")
 
     def test_the_old_line_and_sub_category_fill_what_the_document_left_empty(self) -> None:
         old = _txn(category="utilities", sub_category="water", schedule_e_line="line_17_utilities")
@@ -299,6 +346,14 @@ class TestAnUncategorizedDocumentTakesTheOldCategory:
         _copy_user_edits(old, new)
 
         assert (new.category, new.sub_category, new.schedule_e_line) == ("utilities", "water", "line_17_utilities")
+
+    def test_a_sub_category_does_not_cross_categories(self) -> None:
+        old = _txn(category="utilities", sub_category="water", schedule_e_line="line_17_utilities")
+        new = _txn(category="maintenance")
+
+        _copy_user_edits(old, new)
+
+        assert (new.category, new.sub_category, new.schedule_e_line) == ("maintenance", None, None)
 
     def test_a_transfer_category_is_never_copied_onto_a_row_that_is_not_a_transfer(self) -> None:
         # A transfer needs the transfer type and its accounts too, which a category copy cannot give.

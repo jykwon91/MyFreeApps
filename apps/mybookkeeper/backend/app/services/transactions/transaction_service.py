@@ -207,10 +207,10 @@ async def update_transaction(
     updates: dict[str, TransactionFieldValue],
 ) -> tuple[Transaction, int] | None:
     async with unit_of_work() as db:
-        txn = await transaction_repo.get_by_id(
-            db, transaction_id, ctx.organization_id,
-        )
-        if not txn or txn.deleted_at is not None:
+        # Locked before it is read: this edit rescales or clears the row's shares, so another
+        # writer must not change them (or the row) between the read and the write.
+        txn = await transaction_repo.lock_live_transaction(db, transaction_id, ctx.organization_id)
+        if txn is None:
             return None
         old_category = txn.category
         old_schedule_e_line = txn.schedule_e_line

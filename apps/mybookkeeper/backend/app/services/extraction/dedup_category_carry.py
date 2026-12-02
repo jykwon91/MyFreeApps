@@ -4,10 +4,10 @@ The category brings its transaction type, Schedule E line and sub-category with
 it, so they move together. ``old`` is soft-deleted and ``new`` is kept.
 """
 from app.core.tags import (
+    CATEGORY_TO_SCHEDULE_E,
     TRANSACTION_TYPE_TRANSFER,
     TRANSFER_CATEGORY,
     UNCATEGORIZED_CATEGORY,
-    schedule_e_line_after_category_change,
     transaction_type_for_category,
 )
 from app.models.transactions.transaction import Transaction
@@ -31,25 +31,27 @@ def carry_category(old: Transaction, new: Transaction) -> None:
     """Take ``old``'s category, sub-category and Schedule E line where they beat the document's.
 
     A category a person chose (see ``person_chose_category``) replaces the
-    document's guess, and the guess's sub-category goes with it. Otherwise
-    ``old`` only fills what the document left empty: an uncategorized row, or a
-    missing sub-category or line.
+    document's guess, and everything the guess implied goes with it: the
+    sub-category, the Schedule E line and whether the row is tax relevant are
+    the person's (their line, or the new category's default when they set none),
+    never the document's, which no one chose. Otherwise ``old`` only fills what
+    the document left empty: an uncategorized row (which brings its tax
+    relevance), or a missing sub-category or line. A sub-category or line only
+    means something within its own category, so neither crosses categories.
     """
     person_chose = person_chose_category(old, new)
-    moves = (
-        old.category not in (UNCATEGORIZED_CATEGORY, TRANSFER_CATEGORY, new.category)
-        and (person_chose or new.category == UNCATEGORIZED_CATEGORY)
-    )
-    if moves:
-        document_category = new.category
+    if old.category not in (UNCATEGORIZED_CATEGORY, TRANSFER_CATEGORY, new.category) and (
+        person_chose or new.category == UNCATEGORIZED_CATEGORY
+    ):
         new.category = old.category
         new.transaction_type = transaction_type_for_category(old.category)
+        new.tax_relevant = old.tax_relevant
         if person_chose:
-            new.schedule_e_line = schedule_e_line_after_category_change(
-                new.schedule_e_line, document_category, old.category,
-            )
+            new.schedule_e_line = old.schedule_e_line or CATEGORY_TO_SCHEDULE_E.get(old.category)
             new.sub_category = None
+    if old.category != new.category:
+        return
     if old.sub_category and (person_chose or not new.sub_category):
         new.sub_category = old.sub_category
-    if old.schedule_e_line and old.category == new.category and (person_chose or not new.schedule_e_line):
+    if old.schedule_e_line and (person_chose or not new.schedule_e_line):
         new.schedule_e_line = old.schedule_e_line

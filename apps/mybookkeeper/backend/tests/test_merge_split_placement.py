@@ -32,6 +32,11 @@ def _house(org: Organization, user: User, name: str) -> Property:
     return Property(id=uuid.uuid4(), organization_id=org.id, user_id=user.id, name=name, address=name)
 
 
+def _naive(moment: datetime) -> datetime:
+    """SQLite hands a reloaded timestamp back without its zone; Postgres keeps it."""
+    return moment.replace(tzinfo=None)
+
+
 def _row(org: Organization, user: User, **fields: object) -> Transaction:
     values: dict[str, object] = {
         "id": uuid.uuid4(), "organization_id": org.id, "user_id": user.id,
@@ -168,7 +173,7 @@ class TestAutoPickedPlacement:
 
         merged = await _merge(db, test_org, test_user, survivor, loser, survivor)
 
-        assert merged.filed_by_person_at == FILED_AT
+        assert _naive(merged.filed_by_person_at) == _naive(FILED_AT)
 
     @pytest.mark.asyncio
     async def test_two_plain_properties_still_prefer_the_one_that_is_set(
@@ -562,7 +567,7 @@ class TestPlacementPrecedence:
 
         assert merged.property_id == three.id
         assert merged.property_splits == []
-        assert merged.filed_by_person_at == FILED_AT
+        assert _naive(merged.filed_by_person_at) == _naive(FILED_AT)
 
     @pytest.mark.asyncio
     async def test_the_later_of_two_person_filed_placements_wins(
@@ -584,7 +589,7 @@ class TestPlacementPrecedence:
 
         assert merged.property_id is None
         assert _shares_of(merged) == {one.id: Decimal("50.00"), two.id: Decimal("50.00")}
-        assert merged.filed_by_person_at == later
+        assert _naive(merged.filed_by_person_at) == _naive(later)
 
     @pytest.mark.asyncio
     async def test_the_earlier_placement_loses_even_when_it_is_a_split(
@@ -606,7 +611,7 @@ class TestPlacementPrecedence:
 
         assert merged.property_id == three.id
         assert merged.property_splits == []
-        assert merged.filed_by_person_at == later
+        assert _naive(merged.filed_by_person_at) == _naive(later)
 
     @pytest.mark.asyncio
     async def test_a_rule_split_beats_a_rule_single_property_and_stays_unfiled(
@@ -660,7 +665,7 @@ class TestPlacementPrecedence:
 
         assert merged.category == "maintenance"
         assert merged.property_id == one.id
-        assert merged.filed_by_person_at == FILED_AT
+        assert _naive(merged.filed_by_person_at) == _naive(FILED_AT)
 
     @pytest.mark.asyncio
     async def test_a_person_filed_survivor_stays_filed_when_the_loser_was_not(
@@ -672,7 +677,7 @@ class TestPlacementPrecedence:
 
         merged = await _merge(db, test_org, test_user, survivor, loser, survivor)
 
-        assert merged.filed_by_person_at == FILED_AT
+        assert _naive(merged.filed_by_person_at) == _naive(FILED_AT)
 
     @pytest.mark.asyncio
     async def test_a_person_filed_single_property_beats_a_person_filed_split_filed_earlier(
@@ -694,4 +699,4 @@ class TestPlacementPrecedence:
 
         assert merged.property_id == three.id
         assert merged.property_splits == []
-        assert merged.filed_by_person_at == later
+        assert _naive(merged.filed_by_person_at) == _naive(later)
