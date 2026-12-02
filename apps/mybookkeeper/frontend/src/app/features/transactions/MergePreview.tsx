@@ -52,7 +52,7 @@ export default function MergePreview({ txnA, txnB, selections, propertyMap }: Me
         return (
           <div key={field} className="flex justify-between items-baseline gap-4 text-sm">
             <span className="text-muted-foreground shrink-0">{FIELD_LABELS[field]}</span>
-            <span className="text-right font-medium truncate">{resolvedValue}</span>
+            <span className="min-w-0 text-right font-medium break-words">{resolvedValue}</span>
           </div>
         );
       })}

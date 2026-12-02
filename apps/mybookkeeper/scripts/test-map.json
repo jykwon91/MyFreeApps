@@ -2261,6 +2261,12 @@
         "api-client/src/constants/splitSectionModes.ts",
         "api-client/src/types/transaction/SplitSectionMode.ts",
         "api-client/src/utils/splitSectionMode.ts",
+        "api-client/src/utils/duplicatePlacement.ts",
+        "api-client/src/utils/mergeDefaults.ts",
+        "api-client/src/utils/mergeOverrides.ts",
+        "api-client/src/types/transaction/DuplicatePair.ts",
+        "api-client/src/types/transaction/DuplicateTransaction.ts",
+        "mobile/src/features/duplicates/",
         "mobile/src/features/transactions/NewTransactionForm.tsx",
         "mobile/src/features/transactions/TransactionSelectionBar.tsx",
         "mobile/src/features/transactions/useBulkApprove.ts",
@@ -2425,7 +2431,8 @@
         "TransactionPanelTaxYear.test.tsx",
         "TransactionAccountFields.test.tsx",
         "TransactionTypeBadge.test.tsx",
-        "TransactionPropertySplitSection.test.tsx"
+        "TransactionPropertySplitSection.test.tsx",
+        "DuplicateCardSplit.test.tsx"
       ],
       "e2e_specs": [
         "transactions.spec.ts",
@@ -2437,7 +2444,8 @@
         "mocked/transactions-tax-year-mock.spec.ts",
         "analytics.spec.ts",
         "tax-return-detail.spec.ts",
-        "bank-statement-import.spec.ts"
+        "bank-statement-import.spec.ts",
+        "mocked/duplicates-merge-conflict-mock.spec.ts"
       ]
     },
     "financial_accounts": {

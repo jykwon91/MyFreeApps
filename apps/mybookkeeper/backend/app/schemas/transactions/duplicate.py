@@ -9,6 +9,11 @@ from app.core.transaction_bulk_constants import MAX_BULK_TRANSACTION_IDS
 from app.schemas.transactions.transaction_property_split_read import TransactionPropertySplitRead
 
 
+class DuplicateMergeFieldSource(str, Enum):
+    a = "a"
+    b = "b"
+
+
 class DuplicateTransactionRead(BaseModel):
     id: uuid.UUID
     transaction_date: date
@@ -22,6 +27,8 @@ class DuplicateTransactionRead(BaseModel):
     property_splits: list[TransactionPropertySplitRead] = []
     # Set when a person filed the row, which decides whose placement wins a merge.
     filed_by_person_at: datetime | None = None
+    # A personal row has no property, so a merge into one keeps no placement.
+    transaction_scope: str
     payment_method: str | None = None
     channel: str | None = None
     tags: list[str] = []
@@ -42,6 +49,9 @@ class DuplicatePair(BaseModel):
     date_diff_days: int
     property_match: bool
     confidence: str = "medium"
+    # Whose property or split a merge keeps when nobody picks: the server's call
+    # (``placement_precedence``), so the dialog previews exactly what it will do.
+    default_property_side: DuplicateMergeFieldSource
 
 
 class DuplicatePairsResponse(BaseModel):
@@ -62,11 +72,6 @@ class DuplicateKeepRequest(BaseModel):
 
 class DuplicateDismissRequest(BaseModel):
     transaction_ids: list[uuid.UUID]
-
-
-class DuplicateMergeFieldSource(str, Enum):
-    a = "a"
-    b = "b"
 
 
 class DuplicateMergeOverrides(BaseModel):

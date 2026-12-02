@@ -26,6 +26,7 @@ from app.schemas.transactions.transaction_property_split_request import Transact
 from app.schemas.transactions.transaction_selection_ref import TransactionSelectionRef
 from app.services.transactions import duplicate_service, property_split_service, transaction_service
 from app.services.transactions.merge_conflict_error import MergeConflictError
+from app.services.transactions.merge_placement import preferred_placement
 
 router = APIRouter(prefix="/transactions", tags=["transactions"])
 
@@ -117,6 +118,7 @@ async def get_duplicates(
             date_diff_days=date_diff,
             property_match=prop_match,
             confidence=confidence,
+            default_property_side=preferred_placement(txn_a, txn_b),
         ))
     return DuplicatePairsResponse(pairs=pairs, total=len(pairs))
 

@@ -9,7 +9,7 @@ import TransactionSide from "@/app/features/transactions/TransactionSide";
 import MergeFieldPicker from "@/app/features/transactions/MergeFieldPicker";
 import MergePreview from "@/app/features/transactions/MergePreview";
 import DocumentViewer from "@/app/features/documents/DocumentViewer";
-import { mergeOverrides } from "@mybookkeeper/api-client/utils/duplicatePlacement";
+import { mergeOverrides } from "@mybookkeeper/api-client/utils/mergeOverrides";
 import { computeDefaults, computeSurvivingId } from "@mybookkeeper/api-client/utils/mergeDefaults";
 import { duplicateConfidenceLabel, duplicateHeadline, duplicateSourceLabel } from "@mybookkeeper/api-client/utils/duplicatePairLabels";
 import type { MergeableField } from "@mybookkeeper/api-client/types/transaction/MergeableField";
@@ -45,7 +45,7 @@ export default function DuplicateCard({ pair, propertyMap, onMerge, onDismiss }:
   const [mergeOpen, setMergeOpen] = useState(false);
   const [viewingDocId, setViewingDocId] = useState<string | null>(null);
 
-  const defaults = computeDefaults(pair.transaction_a, pair.transaction_b);
+  const defaults = computeDefaults(pair);
   const [selections, setSelections] = useState<Record<MergeableField, MergeFieldSide>>(defaults);
 
   const labelA = duplicateSourceLabel(pair.transaction_a);
@@ -62,7 +62,7 @@ export default function DuplicateCard({ pair, propertyMap, onMerge, onDismiss }:
 
   function handleOpenMerge() {
     // Reset defaults each time we open
-    setSelections(computeDefaults(pair.transaction_a, pair.transaction_b));
+    setSelections(computeDefaults(pair));
     setMergeOpen(true);
   }
 
@@ -74,7 +74,7 @@ export default function DuplicateCard({ pair, propertyMap, onMerge, onDismiss }:
         pair.transaction_a.id,
         pair.transaction_b.id,
         survivingId,
-        mergeOverrides(pair.transaction_a, pair.transaction_b, selections),
+        mergeOverrides(pair, selections),
       );
     } finally {
       setBusy(null);

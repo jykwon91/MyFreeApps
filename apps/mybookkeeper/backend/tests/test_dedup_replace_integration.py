@@ -12,6 +12,7 @@ import pytest_asyncio
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.property_split_constants import SPLIT_DROPPED_FOR_REVIEW
 from app.models.organization.organization import Organization
 from app.models.properties.property import Property
 from app.models.transactions.transaction import Transaction
@@ -127,6 +128,39 @@ class TestReplaceSavesTheSplit:
         assert saved.property_id is None
         assert saved.filed_by_person_at is None
         assert await _shares_in_db(db, saved.id) == {houses[0].id: Decimal("60.00"), houses[1].id: Decimal("40.00")}
+
+
+class TestSplitThatCannotFollowTheNewAmount:
+    @pytest.mark.asyncio
+    async def test_the_saved_row_has_no_shares_and_waits_for_review(
+        self, db: AsyncSession, org: Organization, owner: User, houses: list[Property],
+    ) -> None:
+        old = await _old_split_row(db, org, owner, houses, filed_by_person_at=FILED_AT)
+        new = _txn(org, owner, amount=Decimal("0.01"))
+
+        saved = await _replace(db, old, new)
+
+        row = (await db.execute(select(Transaction).where(Transaction.id == saved.id))).scalar_one()
+        assert row.property_id is None
+        assert await _shares_in_db(db, saved.id) == {}
+        assert row.status == "needs_review"
+        assert row.review_fields == ["property"]
+        assert row.review_reason == SPLIT_DROPPED_FOR_REVIEW
+        # The old row still holds the person's split: nothing was lost from it.
+        assert old.deleted_at is not None
+        assert await _shares_in_db(db, old.id) == {houses[0].id: Decimal("60.00"), houses[1].id: Decimal("40.00")}
+
+    @pytest.mark.asyncio
+    async def test_an_existing_review_reason_is_kept(
+        self, db: AsyncSession, org: Organization, owner: User, houses: list[Property],
+    ) -> None:
+        old = await _old_split_row(db, org, owner, houses)
+        new = _txn(org, owner, amount=Decimal("0.01"), review_reason="Total is hard to read")
+
+        saved = await _replace(db, old, new)
+
+        row = (await db.execute(select(Transaction).where(Transaction.id == saved.id))).scalar_one()
+        assert row.review_reason == f"Total is hard to read | {SPLIT_DROPPED_FOR_REVIEW}"
 
 
 class TestTotalsCountThePaymentOnce:

@@ -164,13 +164,22 @@ class TestPlacementPrecedence:
         assert new.property_id == ONE
         assert new.filed_by_person_at is None
 
-    def test_a_person_filed_row_with_no_placement_does_not_stamp_the_documents_property(self) -> None:
+    def test_a_person_filed_row_with_no_placement_keeps_the_documents_property_and_its_filing(self) -> None:
+        # The person filed the row's category or scope, which the mark protects, even though they placed nothing.
         old, new = _txn(filed_by_person_at=FILED_AT), _txn(property_id=THREE)
 
         _copy_user_edits(old, new)
 
         assert new.property_id == THREE
-        assert new.filed_by_person_at is None
+        assert new.filed_by_person_at == FILED_AT
+
+    def test_the_later_filing_wins_when_both_copies_were_filed(self) -> None:
+        later = datetime(2026, 6, 1, tzinfo=timezone.utc)
+        old, new = _txn(filed_by_person_at=FILED_AT), _txn(filed_by_person_at=later)
+
+        _copy_user_edits(old, new)
+
+        assert new.filed_by_person_at == later
 
     def test_a_person_filed_row_with_no_placement_on_either_stays_filed(self) -> None:
         old, new = _txn(filed_by_person_at=FILED_AT), _txn()

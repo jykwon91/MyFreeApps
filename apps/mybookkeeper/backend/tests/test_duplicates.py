@@ -256,6 +256,30 @@ class TestDuplicatesAPI:
         assert "transaction_a" in pair
         assert "transaction_b" in pair
         assert "date_diff_days" in pair
+        assert pair["default_property_side"] in ("a", "b")
+        assert pair["transaction_a"]["transaction_scope"] == "rental"
+
+    @pytest.mark.anyio
+    async def test_the_pair_names_the_side_whose_placement_a_merge_keeps(
+        self, db: AsyncSession, org: Organization, owner: User, ctx: RequestContext,
+    ):
+        beach = Property(id=uuid.uuid4(), organization_id=org.id, user_id=owner.id, name="Beach House", address="1")
+        db.add(beach)
+        await db.flush()
+        placed = _make_transaction(org.id, owner.id)
+        placed.property_id = beach.id
+        bare = _make_transaction(org.id, owner.id)
+        db.add_all([placed, bare])
+        await db.commit()
+
+        app.dependency_overrides[current_org_member] = lambda: ctx
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+            resp = await client.get("/transactions/duplicates")
+        del app.dependency_overrides[current_org_member]
+
+        pair = resp.json()["pairs"][0]
+        winner = pair["transaction_a"] if pair["default_property_side"] == "a" else pair["transaction_b"]
+        assert winner["id"] == str(placed.id)
 
     @pytest.mark.anyio
     async def test_a_split_row_reports_its_shares_and_who_filed_it(

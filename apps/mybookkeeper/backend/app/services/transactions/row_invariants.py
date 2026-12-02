@@ -27,8 +27,14 @@ logger = logging.getLogger(__name__)
 _REVIEW_FIELD = "property"
 
 
-def enforce_row_invariants(txn: Transaction) -> None:
-    """Transfer overrides, then scope rules, then the split. Raises ``TransferRuleError`` or ``PropertySplitError``."""
+def enforce_row_fields(txn: Transaction) -> None:
+    """Transfer overrides, then scope rules: the row's own fields, with its shares left as they are.
+
+    A merge needs this alone first, so the row satisfies its CHECK constraints
+    before another row's shares are moved onto it, and its old shares (which
+    that move is about to replace) are not rescaled, which could refuse them.
+    Raises ``TransferRuleError``.
+    """
     for field, value in transfer_overrides(
         transaction_type=txn.transaction_type,
         category=txn.category,
@@ -37,6 +43,11 @@ def enforce_row_invariants(txn: Transaction) -> None:
     ).items():
         setattr(txn, field, value)
     apply_scope_rules(txn)
+
+
+def enforce_row_invariants(txn: Transaction) -> None:
+    """The row's fields, then its split. Raises ``TransferRuleError`` or ``PropertySplitError``."""
+    enforce_row_fields(txn)
     keep_split_consistent(txn)
 
 
@@ -53,5 +64,5 @@ def enforce_row_invariants_in_batch(txn: Transaction) -> None:
         property_split_repo.clear_shares(txn)
         set_status(txn, "needs_review")
         txn.review_fields = list(dict.fromkeys([*(txn.review_fields or []), _REVIEW_FIELD]))
-        txn.review_reason = SPLIT_DROPPED_FOR_REVIEW
+        txn.review_reason = f"{txn.review_reason} | {SPLIT_DROPPED_FOR_REVIEW}" if txn.review_reason else SPLIT_DROPPED_FOR_REVIEW
         logger.warning("Transaction %s no longer fits its property split at its new amount; sent for review", txn.id)

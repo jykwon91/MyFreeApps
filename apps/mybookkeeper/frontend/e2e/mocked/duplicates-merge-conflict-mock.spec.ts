@@ -34,6 +34,9 @@ function side(id: string, description: string | null) {
     transaction_type: "income",
     category: "rental_revenue",
     property_id: null,
+    property_splits: [],
+    filed_by_person_at: null,
+    transaction_scope: "rental",
     payment_method: null,
     channel: null,
     tags: [],
@@ -53,6 +56,7 @@ const PAIR = {
   date_diff_days: 0,
   property_match: true,
   confidence: "high",
+  default_property_side: "a",
 };
 
 interface FakeServer {

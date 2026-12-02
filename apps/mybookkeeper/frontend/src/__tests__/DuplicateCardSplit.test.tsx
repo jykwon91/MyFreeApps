@@ -24,6 +24,7 @@ function aSide(overrides: Partial<DuplicateTransaction>): DuplicateTransaction {
     property_id: null,
     property_splits: [],
     filed_by_person_at: null,
+    transaction_scope: "rental",
     payment_method: null,
     channel: null,
     tags: [],
@@ -51,10 +52,11 @@ const pair: DuplicatePair = {
   date_diff_days: 0,
   property_match: true,
   confidence: "high",
+  default_property_side: "b",
 };
 
-function renderCard(onMerge = vi.fn().mockResolvedValue(undefined)) {
-  render(<DuplicateCard pair={pair} propertyMap={propertyMap} onMerge={onMerge} onDismiss={vi.fn()} />);
+function renderCard(onMerge = vi.fn().mockResolvedValue(undefined), card: DuplicatePair = pair) {
+  render(<DuplicateCard pair={card} propertyMap={propertyMap} onMerge={onMerge} onDismiss={vi.fn()} />);
   return onMerge;
 }
 
@@ -100,5 +102,30 @@ describe("DuplicateCard with a split row", () => {
     await user.click(screen.getByRole("button", { name: /Confirm Merge/ }));
 
     expect(onMerge.mock.calls[0][3]).toHaveProperty("property_id", "a");
+  });
+
+  it("previews the side the server says wins, not one the page works out itself", async () => {
+    const user = userEvent.setup();
+    renderCard(undefined, { ...pair, default_property_side: "a" });
+
+    await user.click(screen.getByRole("button", { name: /^Merge$/ }));
+
+    const property = within(screen.getByRole("radiogroup", { name: "Property" }));
+    expect(property.getAllByRole("radio")[0]).toHaveAttribute("aria-checked", "true");
+  });
+
+  it("offers no property choice, and sends none, when the merged row is personal", async () => {
+    const user = userEvent.setup();
+    const personalPair: DuplicatePair = {
+      ...pair,
+      transaction_a: { ...pair.transaction_a, transaction_scope: "personal" },
+    };
+    const onMerge = renderCard(undefined, personalPair);
+
+    await user.click(screen.getByRole("button", { name: /^Merge$/ }));
+    expect(screen.queryByRole("radiogroup", { name: "Property" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /Confirm Merge/ }));
+
+    expect(onMerge.mock.calls[0][3]).not.toHaveProperty("property_id");
   });
 });

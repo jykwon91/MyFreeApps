@@ -16,7 +16,7 @@ from app.services.transactions.duplicate_absorb import absorb_duplicates
 from app.services.transactions.merge_placement import assert_placement_fits_scope, carry_filing, take_placement
 from app.services.transactions.merge_strategy import MERGEABLE_FIELDS, auto_pick_defaults
 from app.services.transactions.personal_transfer_status import set_status
-from app.services.transactions.row_invariants import enforce_row_invariants
+from app.services.transactions.row_invariants import enforce_row_fields, enforce_row_invariants
 
 
 async def get_duplicate_pairs(
@@ -155,13 +155,15 @@ async def merge_transactions(
         if survivor.transfer_to_account_id is None:
             survivor.transfer_to_account_id = loser.transfer_to_account_id
         # The row is consistent (type, transfer, scope) before anything flushes,
-        # so moving the picked row's shares over can't trip a CHECK.
-        enforce_row_invariants(survivor)
+        # so moving the picked row's shares over can't trip a CHECK. Its own
+        # shares are left alone: the move below replaces them, and rescaling
+        # ones that are about to go could refuse a merge that needs no split.
+        enforce_row_fields(survivor)
         # The property field moved the picked row's property over; its shares go with it.
         placement_source = overrides_dict.get("property_id") or auto_picks["property_id"]
         picked_row = txn_a if placement_source == "a" else txn_b
         await take_placement(db, survivor, picked_row)
-        carry_filing(survivor, picked_row, picked_by_hand="property_id" in overrides_dict)
+        carry_filing(survivor, loser, picked_by_hand="property_id" in overrides_dict)
         # The shares just taken follow the survivor's amount, scope and type.
         enforce_row_invariants(survivor)
 

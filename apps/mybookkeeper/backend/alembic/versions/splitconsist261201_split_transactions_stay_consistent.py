@@ -15,7 +15,11 @@ breaks the rule fails the commit with SQLSTATE 23514 (check_violation).
 
 The trigger on ``transaction_property_splits`` looks the parent up and does
 nothing when it is gone, so deleting a transaction (which cascades to its
-shares) never trips it. Soft-deleted transactions are not checked.
+shares) never trips it. Soft-deleted transactions are not checked. A share
+moved to another transaction checks both its old and its new parent. The
+parent row is read ``FOR NO KEY UPDATE``, so two commits touching the same
+split transaction are checked one after the other, each against the other's
+result, never both against stale data.
 
 The upgrade first counts live split transactions that already break the rule
 and stops if there are any. Such rows are never repaired automatically: which
@@ -62,52 +66,63 @@ _COUNT_VIOLATIONS = sa.text(
 _CREATE_FUNCTION = f"""
 CREATE OR REPLACE FUNCTION {_FUNCTION}() RETURNS trigger AS $body$
 DECLARE
+    txn_ids uuid[];
     txn_id uuid;
     txn record;
     share_count integer;
     share_total numeric;
 BEGIN
+    -- A share moved to another transaction changes both parents, so both are
+    -- checked. Sorted, so two sessions locking the same pair never deadlock.
     IF TG_TABLE_NAME = 'transactions' THEN
-        txn_id := NEW.id;
+        txn_ids := ARRAY[NEW.id];
     ELSIF TG_OP = 'DELETE' THEN
-        txn_id := OLD.transaction_id;
+        txn_ids := ARRAY[OLD.transaction_id];
+    ELSIF TG_OP = 'UPDATE' THEN
+        txn_ids := ARRAY(
+            SELECT id FROM unnest(ARRAY[OLD.transaction_id, NEW.transaction_id]) AS id GROUP BY id ORDER BY id
+        );
     ELSE
-        txn_id := COALESCE(NEW.transaction_id, OLD.transaction_id);
+        txn_ids := ARRAY[NEW.transaction_id];
     END IF;
 
-    SELECT property_id, transaction_scope, transaction_type, amount, deleted_at
-      INTO txn FROM transactions WHERE id = txn_id;
-    IF NOT FOUND OR txn.deleted_at IS NOT NULL THEN
-        RETURN NULL;
-    END IF;
+    FOREACH txn_id IN ARRAY txn_ids LOOP
+        -- The parent row stays locked until commit, so a concurrent commit that
+        -- changes it (its amount, its property) is seen here or waits for this one.
+        SELECT property_id, transaction_scope, transaction_type, amount, deleted_at
+          INTO txn FROM transactions WHERE id = txn_id FOR NO KEY UPDATE;
+        IF NOT FOUND OR txn.deleted_at IS NOT NULL THEN
+            CONTINUE;
+        END IF;
 
-    SELECT count(*), COALESCE(sum(amount), 0) INTO share_count, share_total
-      FROM transaction_property_splits WHERE transaction_id = txn_id;
-    IF share_count = 0 THEN
-        RETURN NULL;
-    END IF;
+        SELECT count(*), COALESCE(sum(amount), 0) INTO share_count, share_total
+          FROM transaction_property_splits WHERE transaction_id = txn_id;
+        IF share_count = 0 THEN
+            CONTINUE;
+        END IF;
 
-    IF txn.property_id IS NOT NULL THEN
-        RAISE EXCEPTION 'split transaction % has a property_id beside its shares', txn_id
-            USING ERRCODE = 'check_violation';
-    END IF;
-    IF txn.transaction_scope = 'personal' THEN
-        RAISE EXCEPTION 'personal transaction % cannot be split across properties', txn_id
-            USING ERRCODE = 'check_violation';
-    END IF;
-    IF txn.transaction_type = 'transfer' THEN
-        RAISE EXCEPTION 'transfer % cannot be split across properties', txn_id
-            USING ERRCODE = 'check_violation';
-    END IF;
-    IF share_count < 2 THEN
-        RAISE EXCEPTION 'split transaction % has fewer than two shares', txn_id
-            USING ERRCODE = 'check_violation';
-    END IF;
-    IF share_total <> txn.amount THEN
-        RAISE EXCEPTION 'split transaction % has shares adding up to % instead of %',
-            txn_id, share_total, txn.amount
-            USING ERRCODE = 'check_violation';
-    END IF;
+        IF txn.property_id IS NOT NULL THEN
+            RAISE EXCEPTION 'split transaction % has a property_id beside its shares', txn_id
+                USING ERRCODE = 'check_violation';
+        END IF;
+        IF txn.transaction_scope = 'personal' THEN
+            RAISE EXCEPTION 'personal transaction % cannot be split across properties', txn_id
+                USING ERRCODE = 'check_violation';
+        END IF;
+        IF txn.transaction_type = 'transfer' THEN
+            RAISE EXCEPTION 'transfer % cannot be split across properties', txn_id
+                USING ERRCODE = 'check_violation';
+        END IF;
+        IF share_count < 2 THEN
+            RAISE EXCEPTION 'split transaction % has fewer than two shares', txn_id
+                USING ERRCODE = 'check_violation';
+        END IF;
+        IF share_total <> txn.amount THEN
+            RAISE EXCEPTION 'split transaction % has shares adding up to % instead of %',
+                txn_id, share_total, txn.amount
+                USING ERRCODE = 'check_violation';
+        END IF;
+    END LOOP;
     RETURN NULL;
 END;
 $body$ LANGUAGE plpgsql
@@ -136,6 +151,9 @@ def upgrade() -> None:
         return
     # Give up rather than queue behind a long transaction on either table.
     op.execute("SET LOCAL lock_timeout = '5s'")
+    # Writers wait while the rows are counted and the triggers are added, so a
+    # row cannot become inconsistent between the count and the triggers existing.
+    op.execute("LOCK TABLE transactions, transaction_property_splits IN SHARE ROW EXCLUSIVE MODE")
     violations = bind.execute(_COUNT_VIOLATIONS).scalar_one()
     if violations:
         raise RuntimeError(

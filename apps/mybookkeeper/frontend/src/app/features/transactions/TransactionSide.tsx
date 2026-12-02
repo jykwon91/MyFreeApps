@@ -48,7 +48,7 @@ export default function TransactionSide({ txn, propertyMap, label, onViewSource 
         </div>
         <div className="flex justify-between">
           <span className="text-muted-foreground">Property</span>
-          <span className="truncate ml-2 text-right">{propertyName}</span>
+          <span className="ml-2 min-w-0 text-right break-words">{propertyName}</span>
         </div>
         {txn.source_file_name ? (
           <div className="flex justify-between items-center">

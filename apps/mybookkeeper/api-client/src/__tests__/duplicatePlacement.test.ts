@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { DuplicateTransaction } from "../types/transaction/DuplicateTransaction";
-import type { MergeableField } from "../types/transaction/MergeableField";
-import type { MergeFieldSide } from "../types/transaction/MergeFieldSide";
-import { mergeOverrides, placementKey, placementLabel, preferredPlacementSide } from "../utils/duplicatePlacement";
+import { placementKey, placementLabel } from "../utils/duplicatePlacement";
 
 const NAMES: Record<string, string> = { p1: "Beach House", p2: "City Loft", p3: "Lake Cabin" };
 const nameOf = (id: string): string => NAMES[id] ?? "Unknown";
@@ -37,19 +35,6 @@ const SPLIT = [
   { property_id: "p2", amount: "40.00" },
 ];
 
-function selections(property: MergeFieldSide): Record<MergeableField, MergeFieldSide> {
-  return {
-    transaction_date: "a",
-    vendor: "a",
-    description: "a",
-    amount: "a",
-    category: "a",
-    property_id: property,
-    payment_method: "a",
-    channel: "a",
-  };
-}
-
 describe("placementLabel", () => {
   it("names a single property, and nothing for a row with no placement", () => {
     expect(placementLabel(aSide({ property_id: "p1" }), nameOf)).toBe("Beach House");
@@ -75,6 +60,11 @@ describe("placementLabel", () => {
     const orphaned = [{ property_id: null, amount: "50.00" }, { property_id: "p2", amount: "50.00" }];
     expect(placementLabel(aSide({ property_splits: orphaned }), nameOf)).toBe("Split: Deleted property 50% / City Loft 50%");
   });
+
+  it("reads a row from a server that sends no shares as its property, without throwing", () => {
+    const { property_splits: _shares, ...old } = aSide({ property_id: "p1" });
+    expect(placementLabel(old, nameOf)).toBe("Beach House");
+  });
 });
 
 describe("placementKey", () => {
@@ -83,34 +73,9 @@ describe("placementKey", () => {
     expect(placementKey(aSide({ property_splits: SPLIT }))).toBe(placementKey(aSide({ property_splits: [...SPLIT].reverse() })));
     expect(placementKey(aSide())).toBeNull();
   });
-});
 
-describe("preferredPlacementSide", () => {
-  it("keeps side A on a tie", () => {
-    expect(preferredPlacementSide(aSide({ property_id: "p1" }), aSide({ id: "b", property_id: "p2" }))).toBe("a");
-    expect(preferredPlacementSide(aSide(), aSide({ id: "b" }))).toBe("a");
-  });
-});
-
-describe("mergeOverrides", () => {
-  const split = aSide({ id: "b", property_splits: SPLIT });
-  const single = aSide({ property_id: "p3" });
-
-  it("leaves the property pick out when it is the default, so a merge the person did not touch is not filed as theirs", () => {
-    expect(mergeOverrides(single, split, selections("b"))).not.toHaveProperty("property_id");
-  });
-
-  it("sends the property pick when the person chose the other row's placement", () => {
-    expect(mergeOverrides(single, split, selections("a"))).toHaveProperty("property_id", "a");
-  });
-
-  it("leaves the property pick out when both rows are filed the same way", () => {
-    expect(mergeOverrides(aSide({ property_id: "p1" }), aSide({ id: "b", property_id: "p1" }), selections("b"))).not.toHaveProperty("property_id");
-  });
-
-  it("always sends every other pick", () => {
-    expect(mergeOverrides(single, split, selections("b"))).toEqual({
-      transaction_date: "a", vendor: "a", description: "a", amount: "a", category: "a", payment_method: "a", channel: "a",
-    });
+  it("reads a row from a server that sends no shares as its property, without throwing", () => {
+    const { property_splits: _shares, ...old } = aSide({ property_id: "p2" });
+    expect(placementKey(old)).toBe("p2");
   });
 });

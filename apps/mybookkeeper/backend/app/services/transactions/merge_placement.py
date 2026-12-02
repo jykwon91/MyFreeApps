@@ -4,8 +4,8 @@ A row's placement is its ``property_id`` or, when it is split, its shares: a
 split row has no property of its own. The merge picks one row's placement for
 the survivor, so the survivor takes that row's whole placement, never a
 property laid over its own shares and never a split lost with the removed row.
-Who wins when nobody picks is ``placement_precedence``; the filing mark moves
-only with a placement a person filed, or when the person picks in the dialog.
+Who wins when nobody picks is ``placement_precedence``. The survivor is marked
+filed by a person when either copy was, or when the person picks in the dialog.
 """
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -15,9 +15,9 @@ from app.core.transaction_scope_messages import PERSONAL_HAS_NO_PROPERTY
 from app.models.transactions.transaction import Transaction
 from app.repositories.tax import tax_return_repo
 from app.repositories.transactions import property_split_repo
-from app.services.transactions.filed_by_person import mark_filed_by_person
+from app.services.transactions.filed_by_person import carry_filed_by_person, mark_filed_by_person
 from app.services.transactions.personal_property_error import PersonalPropertyError
-from app.services.transactions.placement_precedence import is_placed, placement_rank
+from app.services.transactions.placement_precedence import placement_rank
 from app.services.transactions.scope_rules import assert_no_property_named
 
 
@@ -57,9 +57,9 @@ async def take_placement(db: AsyncSession, survivor: Transaction, picked: Transa
         await tax_return_repo.flag_unfiled_for_recompute(db, survivor.organization_id)
 
 
-def carry_filing(survivor: Transaction, picked: Transaction, *, picked_by_hand: bool) -> None:
-    """The survivor is the person's when they picked in the dialog, or the picked placement was theirs."""
+def carry_filing(survivor: Transaction, loser: Transaction, *, picked_by_hand: bool) -> None:
+    """The survivor is the person's when they picked in the dialog, or when either copy was."""
     if picked_by_hand:
         mark_filed_by_person(survivor)
-    elif picked is not survivor and picked.filed_by_person_at is not None and is_placed(picked):
-        survivor.filed_by_person_at = picked.filed_by_person_at
+    else:
+        carry_filed_by_person(survivor, loser)

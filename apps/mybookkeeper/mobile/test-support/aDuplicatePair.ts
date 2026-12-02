@@ -13,6 +13,7 @@ export function aDuplicateSide(overrides: Partial<DuplicateTransaction> = {}): D
     property_id: "p1",
     property_splits: [],
     filed_by_person_at: null,
+    transaction_scope: "rental",
     payment_method: null,
     channel: null,
     tags: [],
@@ -29,5 +30,5 @@ export function aDuplicateSide(overrides: Partial<DuplicateTransaction> = {}): D
 export function aDuplicatePair(overrides: Partial<DuplicatePair> = {}): DuplicatePair {
   const a = overrides.transaction_a ?? aDuplicateSide({ id: "a1", source_file_name: "invoice.pdf", source_document_id: "d1" });
   const b = overrides.transaction_b ?? aDuplicateSide({ id: "b1", transaction_date: "2026-03-16", vendor: "HOME DEPOT #4410", source_file_name: "bank.csv" });
-  return { id: `${a.id}_${b.id}`, transaction_a: a, transaction_b: b, date_diff_days: 2, property_match: true, confidence: "high", ...overrides };
+  return { id: `${a.id}_${b.id}`, transaction_a: a, transaction_b: b, date_diff_days: 2, property_match: true, confidence: "high", default_property_side: "a", ...overrides };
 }

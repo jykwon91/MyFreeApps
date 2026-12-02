@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
+import type { DuplicatePair } from "../types/transaction/DuplicatePair";
 import type { DuplicateTransaction } from "../types/transaction/DuplicateTransaction";
-import { computeDefaults, computeSurvivingId, differingFields } from "../utils/mergeDefaults";
+import { computeDefaults, computeSurvivingId, defaultPropertySide, differingFields } from "../utils/mergeDefaults";
 
 const SHARES = [
   { property_id: "p1", amount: "60.00" },
@@ -19,6 +20,7 @@ function aSide(overrides: Partial<DuplicateTransaction> = {}): DuplicateTransact
     property_id: "p1",
     property_splits: [],
     filed_by_person_at: null,
+    transaction_scope: "rental",
     payment_method: null,
     channel: null,
     tags: [],
@@ -32,6 +34,10 @@ function aSide(overrides: Partial<DuplicateTransaction> = {}): DuplicateTransact
   };
 }
 
+function aPair(a: DuplicateTransaction, b: DuplicateTransaction, overrides: Partial<DuplicatePair> = {}): DuplicatePair {
+  return { id: "a_b", transaction_a: a, transaction_b: b, date_diff_days: 0, property_match: true, confidence: "high", ...overrides };
+}
+
 describe("differingFields", () => {
   it("lists only the fields the two sides disagree on", () => {
     expect(differingFields(aSide(), aSide({ id: "b", vendor: "Lowes", description: "Lumber" }))).toEqual(["vendor", "description"]);
@@ -40,50 +46,7 @@ describe("differingFields", () => {
   it("skips a field both sides leave empty", () => {
     expect(differingFields(aSide(), aSide({ id: "b" }))).toEqual([]);
   });
-});
 
-describe("computeDefaults", () => {
-  it("prefers the earlier date and the longer text", () => {
-    const defaults = computeDefaults(aSide({ transaction_date: "2026-03-16", vendor: "HD" }), aSide({ id: "b", vendor: "Home Depot" }));
-    expect(defaults.transaction_date).toBe("b");
-    expect(defaults.vendor).toBe("b");
-  });
-
-  it("prefers a real category over uncategorized and a filled value over an empty one", () => {
-    const defaults = computeDefaults(aSide({ category: "uncategorized", channel: null }), aSide({ id: "b", channel: "airbnb" }));
-    expect(defaults.category).toBe("b");
-    expect(defaults.channel).toBe("b");
-  });
-
-  it("keeps the first amount", () => {
-    expect(computeDefaults(aSide({ amount: "1.00" }), aSide({ id: "b", amount: "2.00" })).amount).toBe("a");
-  });
-
-  it("treats a split as that row's placement, not as no property", () => {
-    const split = aSide({ id: "b", property_id: null, property_splits: SHARES });
-    const defaults = computeDefaults(aSide({ property_id: null }), split);
-    expect(defaults.property_id).toBe("b");
-    expect(computeDefaults(split, aSide({ id: "a", property_id: null })).property_id).toBe("a");
-  });
-
-  it("prefers a split over a single property, and a placement over none", () => {
-    expect(computeDefaults(aSide(), aSide({ id: "b", property_id: null, property_splits: SHARES })).property_id).toBe("b");
-    expect(computeDefaults(aSide({ property_id: null }), aSide({ id: "b" })).property_id).toBe("b");
-  });
-
-  it("prefers a placement a person filed, the later one when both were", () => {
-    const early = "2026-05-01T00:00:00Z";
-    const late = "2026-06-01T00:00:00Z";
-    const filedSingle = aSide({ id: "b", filed_by_person_at: late });
-    const ruleSplit = aSide({ property_id: null, property_splits: SHARES });
-    expect(computeDefaults(ruleSplit, filedSingle).property_id).toBe("b");
-    const earlyFiledSplit = aSide({ property_id: null, property_splits: SHARES, filed_by_person_at: early });
-    expect(computeDefaults(earlyFiledSplit, filedSingle).property_id).toBe("b");
-    expect(computeDefaults(aSide({ filed_by_person_at: late }), aSide({ id: "b", property_id: null, property_splits: SHARES, filed_by_person_at: early })).property_id).toBe("a");
-  });
-});
-
-describe("differingFields with a split", () => {
   it("lists the property when one side is split and the other is not", () => {
     expect(differingFields(aSide({ property_id: null }), aSide({ id: "b", property_id: null, property_splits: SHARES }))).toEqual(["property_id"]);
   });
@@ -95,6 +58,59 @@ describe("differingFields with a split", () => {
 
   it("skips the property when both sides carry the same split", () => {
     expect(differingFields(aSide({ property_id: null, property_splits: SHARES }), aSide({ id: "b", property_id: null, property_splits: [...SHARES].reverse() }))).toEqual([]);
+  });
+
+  it("leaves the property out when the merged row will be personal, which has none", () => {
+    const personal = aSide({ transaction_scope: "personal", property_id: null, vendor: "A", description: "x" });
+    const rental = aSide({ id: "b", property_id: "p2", vendor: "B" });
+    expect(computeSurvivingId(personal, rental)).toBe("a");
+    expect(differingFields(personal, rental)).toEqual(["vendor", "description"]);
+  });
+
+  it("still offers the property when the personal row is not the one that survives", () => {
+    const personal = aSide({ transaction_scope: "personal", property_id: null });
+    const rental = aSide({ id: "b", property_id: "p2", channel: "airbnb" });
+    expect(computeSurvivingId(personal, rental)).toBe("b");
+    expect(differingFields(personal, rental)).toEqual(["property_id", "channel"]);
+  });
+
+  it("copes with a server that sends no shares, filing mark or scope", () => {
+    const old = (id: string, propertyId: string | null): DuplicateTransaction => {
+      const { property_splits: _shares, filed_by_person_at: _filed, transaction_scope: _scope, ...rest } = aSide({ id, property_id: propertyId });
+      return rest;
+    };
+    expect(differingFields(old("a", "p1"), old("b", "p2"))).toEqual(["property_id"]);
+    expect(differingFields(old("a", null), old("b", null))).toEqual([]);
+  });
+});
+
+describe("computeDefaults", () => {
+  it("prefers the earlier date and the longer text", () => {
+    const defaults = computeDefaults(aPair(aSide({ transaction_date: "2026-03-16", vendor: "HD" }), aSide({ id: "b", vendor: "Home Depot" })));
+    expect(defaults.transaction_date).toBe("b");
+    expect(defaults.vendor).toBe("b");
+  });
+
+  it("prefers a real category over uncategorized and a filled value over an empty one", () => {
+    const defaults = computeDefaults(aPair(aSide({ category: "uncategorized", channel: null }), aSide({ id: "b", channel: "airbnb" })));
+    expect(defaults.category).toBe("b");
+    expect(defaults.channel).toBe("b");
+  });
+
+  it("keeps the first amount", () => {
+    expect(computeDefaults(aPair(aSide({ amount: "1.00" }), aSide({ id: "b", amount: "2.00" }))).amount).toBe("a");
+  });
+
+  it("takes the property side the server chose, a split's shares included", () => {
+    const split = aSide({ id: "b", property_id: null, property_splits: SHARES });
+    expect(computeDefaults(aPair(aSide(), split, { default_property_side: "b" })).property_id).toBe("b");
+    expect(computeDefaults(aPair(aSide(), split, { default_property_side: "a" })).property_id).toBe("a");
+  });
+
+  it("reads a server that names no default as side A", () => {
+    const pair = aPair(aSide(), aSide({ id: "b", property_id: "p2" }));
+    expect(defaultPropertySide(pair)).toBe("a");
+    expect(computeDefaults(pair).property_id).toBe("a");
   });
 });
 

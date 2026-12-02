@@ -433,6 +433,30 @@ class TestRowIsConsistentBeforeSharesMove:
         assert loser.deleted_at is not None
 
 
+class TestSharesTheMergeDiscards:
+    @pytest.mark.asyncio
+    async def test_a_survivor_split_too_small_for_the_new_amount_is_not_refused_when_its_shares_are_replaced(
+        self, db: AsyncSession, test_org: Organization, test_user: User,
+    ) -> None:
+        one, two = _house(test_org, test_user, "6732 Peerless"), _house(test_org, test_user, "6734 Peerless")
+        three = _house(test_org, test_user, "6738 Peerless")
+        db.add_all([one, two, three])
+        await db.flush()
+        survivor = _shared(_row(test_org, test_user, amount=Decimal("0.02")), [(one.id, "0.01"), (two.id, "0.01")])
+        loser = _row(test_org, test_user, amount=Decimal("0.01"), property_id=three.id, filed_by_person_at=FILED_AT)
+        db.add_all([survivor, loser])
+        await db.commit()
+
+        merged = await _merge(
+            db, test_org, test_user, survivor, loser, survivor,
+            DuplicateMergeOverrides(amount=DuplicateMergeFieldSource.b),
+        )
+
+        assert merged.amount == Decimal("0.01")
+        assert merged.property_id == three.id
+        assert merged.property_splits == []
+
+
 class TestPlacementPrecedence:
     """A placement a person filed, then a split, then a single property, then none."""
 
@@ -534,6 +558,36 @@ class TestPlacementPrecedence:
 
         assert _shares_of(merged) == {one.id: Decimal("150.00"), two.id: Decimal("150.00")}
         assert merged.filed_by_person_at is None
+
+    @pytest.mark.asyncio
+    async def test_a_person_filed_loser_with_no_placement_files_the_survivor(
+        self, db: AsyncSession, test_org: Organization, test_user: User,
+    ) -> None:
+        # The person chose the loser's category; the mark that protects it must reach the survivor
+        # whose property came from elsewhere, or a payee rule could refile the merged row.
+        survivor = _row(test_org, test_user, category="uncategorized")
+        loser = _row(test_org, test_user, category="maintenance", filed_by_person_at=FILED_AT)
+        one, _ = await _seed(db, test_org, test_user, survivor, loser)
+        survivor.property_id = one.id
+        await db.commit()
+
+        merged = await _merge(db, test_org, test_user, survivor, loser, survivor)
+
+        assert merged.category == "maintenance"
+        assert merged.property_id == one.id
+        assert merged.filed_by_person_at == FILED_AT
+
+    @pytest.mark.asyncio
+    async def test_a_person_filed_survivor_stays_filed_when_the_loser_was_not(
+        self, db: AsyncSession, test_org: Organization, test_user: User,
+    ) -> None:
+        survivor = _row(test_org, test_user, filed_by_person_at=FILED_AT)
+        loser = _row(test_org, test_user)
+        await _seed(db, test_org, test_user, survivor, loser)
+
+        merged = await _merge(db, test_org, test_user, survivor, loser, survivor)
+
+        assert merged.filed_by_person_at == FILED_AT
 
     @pytest.mark.asyncio
     async def test_a_person_filed_single_property_beats_a_person_filed_split_filed_earlier(

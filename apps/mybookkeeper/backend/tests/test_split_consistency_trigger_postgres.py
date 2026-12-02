@@ -19,11 +19,12 @@ import pytest
 import pytest_asyncio
 from alembic.migration import MigrationContext
 from alembic.operations import Operations
-from sqlalchemy import select
+from sqlalchemy import select, text, update
 from sqlalchemy.engine import Connection
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.models.properties.property import Property
 from app.models.transactions.transaction import Transaction
 from app.models.transactions.transaction_property_split import TransactionPropertySplit
 from app.repositories.transactions import property_split_repo
@@ -237,6 +238,96 @@ async def test_deleting_a_split_row_takes_its_shares_without_tripping_the_check(
             select(TransactionPropertySplit.id).where(TransactionPropertySplit.transaction_id == txn_id)
         )).all()
         assert left == []
+
+
+async def _a_third_house(ws: Workspace) -> uuid.UUID:
+    house_id = uuid.uuid4()
+    async with ws.sessions() as db, db.begin():
+        db.add(Property(id=house_id, organization_id=ws.org_id, user_id=ws.user_id, name="6736 Peerless"))
+    return house_id
+
+
+async def _split_of_two(ws: Workspace) -> tuple[uuid.UUID, uuid.UUID]:
+    """A split of $100.00 across the old and the new house (and the id of the new house's share)."""
+    txn = a_transaction(ws, amount=Decimal("100.00"))
+    txn.property_splits = [
+        TransactionPropertySplit(property_id=ws.old_house, amount=Decimal("50.00")),
+        TransactionPropertySplit(property_id=ws.new_house, amount=Decimal("50.00")),
+    ]
+    async with ws.sessions() as db, db.begin():
+        db.add(txn)
+    return txn.id, txn.property_splits[1].id
+
+
+async def _a_split_for_a_third_house(ws: Workspace, third_house: uuid.UUID) -> uuid.UUID:
+    """A split of $100.00 across the third house and the old house, ready to take the new house's share."""
+    txn = a_transaction(ws, amount=Decimal("100.00"))
+    txn.property_splits = [
+        TransactionPropertySplit(property_id=third_house, amount=Decimal("50.00")),
+        TransactionPropertySplit(property_id=ws.old_house, amount=Decimal("50.00")),
+    ]
+    async with ws.sessions() as db, db.begin():
+        db.add(txn)
+    return txn.id
+
+
+async def _move_share(db: AsyncSession, share_id: uuid.UUID, to_txn_id: uuid.UUID, new_amount: Decimal) -> None:
+    """Hand a share to another transaction, and raise that transaction's amount to match."""
+    await db.execute(
+        update(TransactionPropertySplit).where(TransactionPropertySplit.id == share_id).values(transaction_id=to_txn_id)
+    )
+    await db.execute(update(Transaction).where(Transaction.id == to_txn_id).values(amount=new_amount))
+
+
+@pytest.mark.asyncio
+async def test_moving_a_share_off_a_split_row_is_refused_even_though_the_receiving_row_stays_valid(
+    workspace: Workspace,
+) -> None:
+    third = await _a_third_house(workspace)
+    losing_id, moving_share_id = await _split_of_two(workspace)
+    receiving_id = await _a_split_for_a_third_house(workspace, third)
+    async with workspace.sessions() as db:
+        # The receiving row now has three shares adding up to its raised amount, so only the row
+        # the share left is broken: one share, $50.00 of $100.00. Only a check on the share's old
+        # transaction sees that.
+        await _move_share(db, moving_share_id, receiving_id, Decimal("150.00"))
+        await _commit_refused(db, f"split transaction {losing_id}")
+
+
+@pytest.mark.asyncio
+async def test_moving_a_share_between_rows_that_both_stay_valid_commits(workspace: Workspace) -> None:
+    third = await _a_third_house(workspace)
+    # A $150.00 split of three, one share of which moves to a $50.00 split of two (the old house and the third).
+    giving = a_transaction(workspace, amount=Decimal("150.00"))
+    giving.property_splits = [
+        TransactionPropertySplit(property_id=workspace.old_house, amount=Decimal("50.00")),
+        TransactionPropertySplit(property_id=workspace.new_house, amount=Decimal("50.00")),
+        TransactionPropertySplit(property_id=third, amount=Decimal("50.00")),
+    ]
+    receiving = a_transaction(workspace, amount=Decimal("50.00"))
+    receiving.property_splits = [
+        TransactionPropertySplit(property_id=workspace.old_house, amount=Decimal("25.00")),
+        TransactionPropertySplit(property_id=workspace.new_house, amount=Decimal("25.00")),
+    ]
+    async with workspace.sessions() as db, db.begin():
+        db.add_all([giving, receiving])
+    async with workspace.sessions() as db, db.begin():
+        await db.execute(
+            update(TransactionPropertySplit)
+            .where(TransactionPropertySplit.id == giving.property_splits[2].id)
+            .values(transaction_id=receiving.id)
+        )
+        await db.execute(update(Transaction).where(Transaction.id == giving.id).values(amount=Decimal("100.00")))
+        await db.execute(update(Transaction).where(Transaction.id == receiving.id).values(amount=Decimal("100.00")))
+
+
+@pytest.mark.asyncio
+async def test_the_function_reads_the_parent_row_with_a_lock(workspace: Workspace) -> None:
+    async with workspace.sessions() as db:
+        definition = (await db.execute(
+            text("SELECT pg_get_functiondef('check_split_transaction_consistent'::regproc)")
+        )).scalar_one()
+    assert "FOR NO KEY UPDATE" in definition
 
 
 def _migration() -> ModuleType:
