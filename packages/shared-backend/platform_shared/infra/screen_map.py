@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import argparse
 import sys
+from collections.abc import Mapping
 from pathlib import Path
 
 import yaml
@@ -155,9 +156,13 @@ def check_app(repo_root: Path, slug: str) -> list[str]:
     return errors
 
 
-def render_seed(routes: set[str], reason: str) -> str:
-    """Return the initial map for a new mobile app: every web route, none built yet."""
-    entries = {route: {"not_on_mobile": reason} for route in sorted(routes)}
+def render_seed(routes: set[str], reason: str, built: Mapping[str, str] | None = None) -> str:
+    """Return the initial map for a new mobile app: the web routes in ``built`` map to the screen the
+    template already ships for them, and every other web route is marked not built yet."""
+    built = built or {}
+    entries = {
+        route: {"screen": built[route]} if route in built else {"not_on_mobile": reason} for route in sorted(routes)
+    }
     return yaml.safe_dump({"routes": entries}, sort_keys=False, allow_unicode=True)
 
 

@@ -130,12 +130,12 @@ class TestGeneratedFiles:
 
 
 class TestScreenMapSeed:
-    def test_lists_every_web_route_as_not_built(self, repo: Path) -> None:
+    def test_maps_the_template_screens_and_lists_every_other_route_as_not_built(self, repo: Path) -> None:
         _generate(repo)
         data = yaml.safe_load((_mobile_dir(repo) / "screen-map.yaml").read_text("utf-8"))
         assert data == {
             "routes": {
-                "/login": {"not_on_mobile": "Not built yet."},
+                "/login": {"screen": "sign-in"},
                 "/recipes/:id": {"not_on_mobile": "Not built yet."},
             }
         }
