@@ -59,7 +59,7 @@ const POLICY_A: InsurancePolicySummary = {
   policy_name: "Landlord Insurance",
   carrier: "State Farm",
   effective_date: "2025-01-01",
-  expiration_date: "2027-01-01",
+  expiration_date: new Date(Date.now() + 365 * 86400000).toISOString().split("T")[0], // never "expiring soon"
   coverage_amount_cents: 50000000,
   premium_cents: 11200,
   premium_frequency: "monthly",
