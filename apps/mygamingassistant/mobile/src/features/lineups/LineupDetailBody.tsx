@@ -1,11 +1,11 @@
 import type { Game, Lineup } from "@mygamingassistant/api-client/types/game";
 import { StaleDataBanner, useTheme } from "@platform/mobile";
+import { useIsFocused } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import type { ReactElement } from "react";
 import { FlatList, View } from "react-native";
 import type { FlatListProps } from "react-native";
 import { PANE_VISIBLE_PERCENT } from "../../constants/lineupDetail";
-import { useIsScreenFocused } from "../../hooks/useIsScreenFocused";
 import type { LineupPaneKey, LineupPaneSpec } from "../../types/LineupPaneSpec";
 import { lineupHeading } from "../../utils/lineupLabels";
 import { lineupPanes } from "../../utils/lineupPanes";
@@ -27,7 +27,7 @@ interface LineupDetailBodyProps {
 /** A loaded lineup: what it is and where, its four beats one under the other, then its notes. A clip plays only while its pane is on screen. */
 export default function LineupDetailBody({ lineup, game, mapName, isStale, refreshControl }: LineupDetailBodyProps) {
   const { colors, spacing } = useTheme();
-  const isFocused = useIsScreenFocused();
+  const isFocused = useIsFocused();
   const [visibleKeys, setVisibleKeys] = useState<ReadonlySet<LineupPaneKey>>(new Set());
   // FlatList wants one handler for its whole life.
   const onViewableItemsChanged = useCallback<NonNullable<FlatListProps<LineupPaneSpec>["onViewableItemsChanged"]>>(({ viewableItems }) => {
@@ -49,6 +49,8 @@ export default function LineupDetailBody({ lineup, game, mapName, isStale, refre
       keyExtractor={(pane) => pane.key}
       onViewableItemsChanged={onViewableItemsChanged}
       refreshControl={refreshControl}
+      // Android detaches off-screen rows, so a clip scrolled into view had no surface to draw on and stayed black. Four rows gain nothing from it.
+      removeClippedSubviews={false}
       renderItem={({ item }) => (
         <View style={{ marginBottom: spacing.md }}>
           <LineupPane isVisible={isFocused && visibleKeys.has(item.key)} pane={item} title={lineup.title || lineupHeading(lineup)} />

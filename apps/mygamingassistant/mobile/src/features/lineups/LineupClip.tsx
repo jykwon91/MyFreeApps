@@ -23,7 +23,7 @@ export default function LineupClip({ url, isPlaying, onFail }: LineupClipProps) 
   // The player may already have failed before the listener was attached.
   useEffect(() => {
     if (player.status === "error") onFail();
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [player]); // eslint-disable-line react-hooks/exhaustive-deps -- onFail is a fresh closure each render; only a new player needs a fresh check
   useEffect(() => {
     // replay() starts it over, so a clip that left the screen begins again from the top, like a gif.
     if (isPlaying) player.replay();

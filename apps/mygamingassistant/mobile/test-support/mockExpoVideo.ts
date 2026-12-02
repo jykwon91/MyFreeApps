@@ -5,7 +5,7 @@ jest.mock("expo-video", () => {
   const players = new Map<string, { source: string; play: jest.Mock; pause: jest.Mock; replay: jest.Mock; currentTime: number; status: string }>();
   return {
     useVideoPlayer: (source: string, setup?: (player: object) => void) => {
-      // The real hook gives the same player on every render; so does this.
+      // The real hook gives the same player on every render; so does this. Unlike the real one, it keys players by address, so a test that changes a clip's address gets a new player.
       const known = players.get(source);
       if (known) return known;
       const player = {

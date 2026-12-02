@@ -13,8 +13,8 @@ export const LINEUP_SKELETON_CHIPS = 3;
 export const LINEUP_SKELETON_CHIP_WIDTH = 72;
 export const LINEUP_SKELETON_PANES = 4;
 
-/** A pane counts as on screen, and so plays its clip, once this share of it shows. */
-export const PANE_VISIBLE_PERCENT = 25;
+/** A pane counts as on screen, and so plays its clip, once this share of it shows. Half keeps it to two or three clips at once, which a cheap phone's video decoders can manage. */
+export const PANE_VISIBLE_PERCENT = 50;
 
 export const LINEUP_DETAIL_MESSAGES = {
   fallbackTitle: "Lineup",
