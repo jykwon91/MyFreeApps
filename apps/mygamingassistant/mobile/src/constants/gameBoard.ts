@@ -1,6 +1,3 @@
-/** Trails a row that leaves the app for the website. */
-export const EXTERNAL_LINK_GLYPH = "↗";
-
 /** Trails a row that opens another screen of the app. */
 export const IN_APP_LINK_GLYPH = "›";
 
@@ -17,7 +14,6 @@ export const GAMES_MESSAGES = {
   retrying: "Trying again…",
   emptyHeading: "No games yet",
   emptyBody: "There are no games to show right now.",
-  opensWebsiteCaption: "Opens the website",
 } as const;
 
 export const MAPS_MESSAGES = {

@@ -44,102 +44,102 @@ routes:
   /verify-email:
     not_on_mobile: Operator-only; the public app has no sign-in.
   /wow-forever:
-    not_on_mobile: Not built yet.
+    not_on_mobile: Not built for the phone yet.
   /wow-forever/ask:
-    not_on_mobile: Not built yet.
+    not_on_mobile: Not built for the phone yet.
   /wow-forever/auction-house:
-    not_on_mobile: Not built yet.
+    not_on_mobile: Not built for the phone yet.
   /wow-forever/changes:
-    not_on_mobile: Not built yet.
+    not_on_mobile: Not built for the phone yet.
   /wow-forever/character:
-    not_on_mobile: Not built yet.
+    not_on_mobile: Not built for the phone yet.
   /wow-forever/character/:slug:
-    not_on_mobile: Not built yet.
+    not_on_mobile: Not built for the phone yet.
   /wow-forever/classes:
-    not_on_mobile: Not built yet.
+    not_on_mobile: Not built for the phone yet.
   /wow-forever/classes/:class:
-    not_on_mobile: Not built yet.
+    not_on_mobile: Not built for the phone yet.
   /wow-forever/compare:
-    not_on_mobile: Not built yet.
+    not_on_mobile: Not built for the phone yet.
   /wow-forever/crates:
-    not_on_mobile: Not built yet.
+    not_on_mobile: Not built for the phone yet.
   /wow-forever/downrank:
-    not_on_mobile: Not built yet.
+    not_on_mobile: Not built for the phone yet.
   /wow-forever/dungeons:
-    not_on_mobile: Not built yet.
+    not_on_mobile: Not built for the phone yet.
   /wow-forever/dungeons/:slug:
-    not_on_mobile: Not built yet.
+    not_on_mobile: Not built for the phone yet.
   /wow-forever/food:
-    not_on_mobile: Not built yet.
+    not_on_mobile: Not built for the phone yet.
   /wow-forever/food/:foodId:
-    not_on_mobile: Not built yet.
+    not_on_mobile: Not built for the phone yet.
   /wow-forever/gear:
-    not_on_mobile: Not built yet.
+    not_on_mobile: Not built for the phone yet.
   /wow-forever/gold:
-    not_on_mobile: Not built yet.
+    not_on_mobile: Not built for the phone yet.
   /wow-forever/guide:
     not_on_mobile: A redirect on the website, not a page.
   /wow-forever/hunter-pets:
-    not_on_mobile: Not built yet.
+    not_on_mobile: Not built for the phone yet.
   /wow-forever/items:
-    not_on_mobile: Not built yet.
+    not_on_mobile: Not built for the phone yet.
   /wow-forever/items/:id:
-    not_on_mobile: Not built yet.
+    not_on_mobile: Not built for the phone yet.
   /wow-forever/legacy:
-    not_on_mobile: Not built yet.
+    not_on_mobile: Not built for the phone yet.
   /wow-forever/library:
-    not_on_mobile: Not built yet.
+    not_on_mobile: Not built for the phone yet.
   /wow-forever/macros:
-    not_on_mobile: Not built yet.
+    not_on_mobile: Not built for the phone yet.
   /wow-forever/map:
-    not_on_mobile: Not built yet.
+    not_on_mobile: Not built for the phone yet.
   /wow-forever/professions:
-    not_on_mobile: Not built yet.
+    not_on_mobile: Not built for the phone yet.
   /wow-forever/quests:
-    not_on_mobile: Not built yet.
+    not_on_mobile: Not built for the phone yet.
   /wow-forever/quests/:id:
-    not_on_mobile: Not built yet.
+    not_on_mobile: Not built for the phone yet.
   /wow-forever/races:
-    not_on_mobile: Not built yet.
+    not_on_mobile: Not built for the phone yet.
   /wow-forever/races/:race:
-    not_on_mobile: Not built yet.
+    not_on_mobile: Not built for the phone yet.
   /wow-forever/raids/:webId:
-    not_on_mobile: Not built yet.
+    not_on_mobile: Not built for the phone yet.
   /wow-forever/raids/:webId/plan:
-    not_on_mobile: Not built yet.
+    not_on_mobile: Not built for the phone yet.
   /wow-forever/rares:
-    not_on_mobile: Not built yet.
+    not_on_mobile: Not built for the phone yet.
   /wow-forever/recipe-drops:
-    not_on_mobile: Not built yet.
+    not_on_mobile: Not built for the phone yet.
   /wow-forever/recipes:
-    not_on_mobile: Not built yet.
+    not_on_mobile: Not built for the phone yet.
   /wow-forever/recipes/farm:
-    not_on_mobile: Not built yet; opened from a recipe.
+    not_on_mobile: Not built for the phone yet; opened from a recipe.
   /wow-forever/server-status:
-    not_on_mobile: Not built yet.
+    not_on_mobile: Not built for the phone yet.
   /wow-forever/spellbook:
-    not_on_mobile: Not built yet.
+    not_on_mobile: Not built for the phone yet.
   /wow-forever/spellbook/:class:
-    not_on_mobile: Not built yet.
+    not_on_mobile: Not built for the phone yet.
   /wow-forever/suggest:
-    not_on_mobile: Not built yet.
+    not_on_mobile: Not built for the phone yet.
   /wow-forever/talents:
-    not_on_mobile: Not built yet.
+    not_on_mobile: Not built for the phone yet.
   /wow-forever/talents/:class:
-    not_on_mobile: Not built yet.
+    not_on_mobile: Not built for the phone yet.
   /wow-forever/trainers:
-    not_on_mobile: Not built yet.
+    not_on_mobile: Not built for the phone yet.
   /wow-forever/trainers/:subject:
-    not_on_mobile: Not built yet.
+    not_on_mobile: Not built for the phone yet.
   /wow-forever/triage:
     not_on_mobile: Operator-only; the public app has no sign-in.
   /wow-forever/warlock-macros:
     not_on_mobile: A redirect on the website, not a page.
   /wow-forever/writs:
-    not_on_mobile: Not built yet.
+    not_on_mobile: Not built for the phone yet.
   GOAL_PLANNER_PATH:
-    not_on_mobile: Not built yet.
+    not_on_mobile: Not built for the phone yet.
   GUILD_LEGACY_PATH:
     not_on_mobile: A redirect on the website, not a page.
   GUILD_PAGE_PATH:
-    not_on_mobile: Not built yet.
+    not_on_mobile: Not built for the phone yet.

@@ -2,7 +2,6 @@ import { baseApi } from "@platform/core/store/baseApi";
 import { serve } from "@platform/mobile/test-support/fakeServer";
 import { fireEvent, screen } from "@testing-library/react-native";
 import { Linking } from "react-native";
-import { WEB_BASE_URL } from "../src/constants/api";
 import { store } from "../src/lib/store";
 import { GAMES, LINEUP_IDS, LINEUPS, MAPS, MIRAGE } from "../test-support/gameFixtures";
 import { renderApp } from "../test-support/renderApp";
@@ -34,14 +33,16 @@ describe("the Games tab", () => {
     serve(API);
     await renderApp();
     expect(await screen.findByRole("button", { name: CS2_CARD })).toBeTruthy();
-    expect(screen.getByRole("link", { name: /^WoW Forever/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Valorant, Utility lineups by map" })).toBeTruthy();
   });
 
-  it("opens a companion game's section on the website, as More does", async () => {
+  it("leaves out a companion game: it has no screens on the phone", async () => {
     serve(API);
     await renderApp();
-    await fireEvent.press(await screen.findByRole("link", { name: /^WoW Forever/ }));
-    expect(openURL).toHaveBeenLastCalledWith(`${WEB_BASE_URL}/wow-forever`);
+    await screen.findByRole("button", { name: CS2_CARD });
+    expect(screen.queryByText("WoW Forever")).toBeNull();
+    expect(screen.queryByRole("link")).toBeNull();
+    expect(openURL).not.toHaveBeenCalled();
   });
 
   it("says when the games can't load, and tries again on request", async () => {

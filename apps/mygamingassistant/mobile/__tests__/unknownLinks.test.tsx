@@ -1,8 +1,7 @@
 import { baseApi } from "@platform/core/store/baseApi";
 import { serve } from "@platform/mobile/test-support/fakeServer";
-import { fireEvent, screen, waitFor } from "@testing-library/react-native";
+import { fireEvent, screen } from "@testing-library/react-native";
 import { Linking } from "react-native";
-import { WEB_BASE_URL } from "../src/constants/api";
 import { store } from "../src/lib/store";
 import { GAMES, LINEUPS, MAPS, MIRAGE } from "../test-support/gameFixtures";
 import { renderApp } from "../test-support/renderApp";
@@ -65,12 +64,13 @@ describe("a link to a map that doesn't exist", () => {
 });
 
 describe("a link to a companion game", () => {
-  it("opens its website page instead of an empty maps screen", async () => {
+  it("says it couldn't find the game, asks for no maps and opens no website", async () => {
     const sent = serve(API);
     await renderApp("/wow-forever");
-    await waitFor(() => expect(openURL).toHaveBeenCalledWith(`${WEB_BASE_URL}/wow-forever`));
+    expect(await screen.findByText("We couldn't find that game")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Back to games" })).toBeTruthy();
     expect(sent.some((request) => request.route.includes("/games/wow-forever/maps"))).toBe(false);
-    expect(await screen.findByRole("link", { name: /^WoW Forever/ })).toBeTruthy();
+    expect(openURL).not.toHaveBeenCalled();
   });
 });
 

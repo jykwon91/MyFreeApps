@@ -6,30 +6,28 @@ import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { FlatList, View } from "react-native";
 import { GAMES_MESSAGES, MAPS_MESSAGES } from "../../constants/gameBoard";
 import { MAP_COLUMNS } from "../../constants/mapBoardLayout";
-import { useCompanionHandoff } from "../../hooks/useCompanionHandoff";
 import { isNotFound } from "../../utils/apiErrors";
-import { companionPathForSlug } from "../../utils/gameLinks";
+import { isCompanionSlug } from "../../utils/phoneGames";
 import MapCard from "./MapCard";
 import MapsSkeleton from "./MapsSkeleton";
 
-/** A lineup game's maps, two to a row: the website's /:gameSlug page. A companion game's slug opens its website page instead. */
+/** A lineup game's maps, two to a row: the website's /:gameSlug page. A companion game has no maps here, so its slug gets the not-found state. */
 export default function MapsScreen() {
   const { colors, spacing } = useTheme();
   const router = useRouter();
   const { gameSlug } = useLocalSearchParams<{ gameSlug: string }>();
   const { data: games } = useGetGamesQuery();
   const game = games?.find((each) => each.slug === gameSlug);
-  const companionPath = companionPathForSlug(gameSlug, game);
-  useCompanionHandoff(companionPath);
-  const { data: maps, error, isFetching, refetch } = useGetMapsQuery(companionPath ? skipToken : gameSlug);
+  const hasNoMaps = isCompanionSlug(gameSlug, game);
+  const { data: maps, error, isFetching, refetch } = useGetMapsQuery(hasNoMaps ? skipToken : gameSlug);
   const { refresh, refreshControl, isRefreshing } = useRefresh(refetch, error);
   const title = game?.name ?? MAPS_MESSAGES.fallbackTitle;
   // An odd map out takes half a row, not the whole of it.
   const items: (GameMap | null)[] = maps && maps.length % MAP_COLUMNS ? [...maps, null] : (maps ?? []);
 
   function renderEmpty() {
-    if (companionPath || (isFetching && !isRefreshing)) return <MapsSkeleton />;
-    if (isNotFound(error)) {
+    if (isFetching && !isRefreshing) return <MapsSkeleton />;
+    if (hasNoMaps || isNotFound(error)) {
       return (
         <EmptyState
           action={{ label: MAPS_MESSAGES.backToGames, onPress: () => goBackOr("/") }}

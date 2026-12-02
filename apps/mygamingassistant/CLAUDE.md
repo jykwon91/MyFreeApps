@@ -2836,10 +2836,10 @@ production website (`SERVE_ONLY=true`): no `/auth/mobile` routes, no `app/sign-i
 pages (`/login`, `/sources`, `/review`, `/settings`, `/security`, the lineup and zone editors, the CS2 setup pages)
 stay on the website, and `/live/cs2` on the desktop app: `mobile/screen-map.yaml` says so for each.
 Tabs follow the website's public nav (`frontend/src/constants/nav.ts` `PUBLIC_NAV_PATHS`): Games, Packages and More.
-Games and Packages open their website page until the app has the screen. More lists every WoW Forever page grouped as
-the registry groups it (`mobile/src/constants/moreMenu.ts` builds the menu from the same
-`api-client/src/constants/companionGames.ts` the website reads, so a new WoW page shows up in both; it needs an entry in
-`screen-map.yaml`), then Support MyFreeApps and the app version. Each opens the website.
+The phone app never has a screen, tab, menu row or card that just opens the app's own website: build it natively or leave it out.
+The Games tab lists only games with maps (`mobile/src/utils/phoneGames.ts` drops companion games), a companion game's slug reached by
+a link gets the maps screen's not-found state, and More lists Support MyFreeApps and the app version. WoW Forever pages are
+`not_on_mobile: Not built for the phone yet.` in `screen-map.yaml` until they get native screens.
 
 ## Architecture Rules
 
