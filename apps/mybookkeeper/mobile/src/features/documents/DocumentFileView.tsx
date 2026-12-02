@@ -1,8 +1,8 @@
 import type { Document } from "@mybookkeeper/api-client/types/document/document";
-import { downloadFailureMessage, LoadingButton, useTheme, WebLink } from "@platform/mobile";
+import { downloadFailureMessage, LoadingButton, useTheme } from "@platform/mobile";
 import { useState } from "react";
-import { Image, Text, View } from "react-native";
-import { API_BASE_URL, WEB_BASE_URL } from "../../constants/api";
+import { Image, Text } from "react-native";
+import { API_BASE_URL } from "../../constants/api";
 import { openDocumentFile } from "./openDocumentFile";
 import { useFileRequestHeaders } from "./useFileRequestHeaders";
 import { isCancelledRequest } from "@platform/core/utils/isCancelledRequest";
@@ -15,7 +15,7 @@ interface DocumentFileViewProps {
 }
 
 export default function DocumentFileView({ document, refreshDocument, onError }: DocumentFileViewProps) {
-  const { colors, spacing, radius, fontSize } = useTheme();
+  const { colors, radius, fontSize } = useTheme();
   const headers = useFileRequestHeaders();
   const [imageFailed, setImageFailed] = useState(false);
   const [imageAttempt, setImageAttempt] = useState(0);
@@ -60,13 +60,6 @@ export default function DocumentFileView({ document, refreshDocument, onError }:
       />
     );
   }
-  if (mimeType && !mimeType.startsWith("image/")) {
-    return (
-      <LoadingButton loadingText="Opening…" onPress={openFile} variant="secondary">
-        {mimeType === "application/pdf" ? "Open PDF" : "Open file"}
-      </LoadingButton>
-    );
-  }
   if (!mimeType && document.source === "email") {
     return (
       <Text style={{ fontSize: fontSize.md, color: colors.foreground }}>
@@ -74,10 +67,19 @@ export default function DocumentFileView({ document, refreshDocument, onError }:
       </Text>
     );
   }
+  if (!mimeType && !document.file_name) {
+    return <Text style={{ fontSize: fontSize.md, color: colors.foreground }}>No file was saved for this document.</Text>;
+  }
+  // Anything the screen can't draw itself (a PDF, Word or Excel file, a photo the phone couldn't render)
+  // goes to the phone's own viewer through the share sheet.
   return (
-    <View style={{ gap: spacing.sm }}>
-      <Text style={{ fontSize: fontSize.md, color: colors.foreground }}>I can't show this file on the phone.</Text>
-      <WebLink label="Open on the website" webBaseUrl={WEB_BASE_URL} webPath="/documents" />
-    </View>
+    <LoadingButton loadingText="Opening…" onPress={openFile} variant="secondary">
+      {openLabel(mimeType)}
+    </LoadingButton>
   );
+}
+
+function openLabel(mimeType: string): string {
+  if (mimeType === "application/pdf") return "Open PDF";
+  return mimeType.startsWith("image/") ? "Open photo" : "Open file";
 }

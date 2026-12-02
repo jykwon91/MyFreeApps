@@ -112,7 +112,27 @@ describe("DocumentDetailScreen", () => {
     await act(async () => {
       screen.getByLabelText(/^Photo of/).props.onError();
     });
-    expect(await screen.findByText("Open on the website")).toBeTruthy();
+    expect(screen.queryByText("Open on the website")).toBeNull();
+    await fireEvent.press(await screen.findByRole("button", { name: "Open photo" }));
+    await waitFor(() => expect(mockShare).toHaveBeenCalled());
+    expect(mockShare.mock.calls[0][0]).toBe("file:///cache/d1");
+    await waitFor(() => expect(mockDelete).toHaveBeenCalledWith("file:///cache/d1"));
+  });
+
+  it("explains a document with no saved file, with no link to the website", async () => {
+    startFakeServer([aDocument({ file_mime_type: null, file_name: null })]);
+    await renderDetail();
+    expect(screen.getByText("No file was saved for this document.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^Open/ })).toBeNull();
+  });
+
+  it("opens a file with no recorded type, and says so when that fails", async () => {
+    mockDownload.mockRejectedValue(new Error("offline"));
+    startFakeServer([aDocument({ file_mime_type: null, file_name: "scan" })]);
+    await renderDetail();
+    await fireEvent.press(screen.getByRole("button", { name: "Open file" }));
+    expect(await screen.findByText(/couldn't/i)).toBeTruthy();
+    expect(mockShare).not.toHaveBeenCalled();
   });
 
   it("removes every leftover copy when asked", async () => {
@@ -129,6 +149,14 @@ describe("DocumentDetailScreen", () => {
     expect(url).not.toContain("the-token");
     expect(options.headers).toEqual({ Authorization: "Bearer the-token", "X-Organization-Id": "w1" });
     expect(mockShare.mock.calls[0][0]).toBe("file:///cache/d1.pdf");
+  });
+
+  it("shows the button working while the file downloads", async () => {
+    mockDownload.mockReturnValue(new Promise(() => {}));
+    startFakeServer([aDocument()]);
+    await renderDetail();
+    await fireEvent.press(screen.getByRole("button", { name: "Open PDF" }));
+    expect(await screen.findByText("Opening…")).toBeTruthy();
   });
 
   it("says so when a PDF won't open, and still removes the copy", async () => {
