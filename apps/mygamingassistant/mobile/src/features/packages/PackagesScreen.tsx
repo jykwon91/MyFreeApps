@@ -1,5 +1,6 @@
 import { useGetGamesQuery, useGetMapsQuery } from "@mygamingassistant/api-client/store/gamesApi";
 import { useGetLineupPackagesQuery } from "@mygamingassistant/api-client/store/lineupPackagesApi";
+import { isLineupGame } from "@mygamingassistant/api-client/utils/isLineupGame";
 import { EmptyState, ListSeparator, StaleDataBanner, useRefresh, useTheme } from "@platform/mobile";
 import { skipToken } from "@reduxjs/toolkit/query";
 import { useRouter } from "expo-router";
@@ -8,7 +9,7 @@ import { FlatList } from "react-native";
 import { PACKAGES_MESSAGES } from "../../constants/packages";
 import { usePackageFilters } from "../../hooks/usePackageFilters";
 import { loadHint } from "../../utils/loadHint";
-import { hasPackageFilter, isLineupGame, knownPackageFilters, NO_PACKAGE_FILTERS, packageFilterChips, sheetFilterCount } from "../../utils/packageFilters";
+import { hasPackageFilter, knownPackageFilters, NO_PACKAGE_FILTERS, packageFilterChips, sheetFilterCount } from "../../utils/packageFilters";
 import PackageCard from "./PackageCard";
 import PackageFilterBar from "./PackageFilterBar";
 import PackageFiltersSheet from "./PackageFiltersSheet";

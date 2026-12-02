@@ -10,11 +10,6 @@ import type { RawParam } from "../types/RawParam";
 
 export const NO_PACKAGE_FILTERS: PackageFilters = { gameId: "", mapId: "", side: "" };
 
-/** A companion game (WoW Forever) has no maps or lineups, so it is never a package's game. */
-export function isLineupGame(game: Game): boolean {
-  return game.kind !== "companion";
-}
-
 export function hasPackageFilter(filters: PackageFilters): boolean {
   return Boolean(filters.gameId || filters.mapId || filters.side);
 }

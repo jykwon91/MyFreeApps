@@ -1,7 +1,6 @@
 import { serve } from "@platform/mobile/test-support/fakeServer";
 import { fireEvent, screen } from "@testing-library/react-native";
 import { Linking } from "react-native";
-import { WEB_BASE_URL } from "../src/constants/api";
 import { MORE_MENU } from "../src/constants/moreMenu";
 import { MORE_TAB, TABS } from "../src/constants/tabs";
 import { GAMES } from "../test-support/gameFixtures";
