@@ -8,27 +8,39 @@ from app.core.tax_total_inputs import tax_total_inputs
 from app.core.tax_year_after_date_change import tax_year_after_date_change
 from app.core.transaction_statuses import COUNTED_STATUS
 from app.db.session import AsyncSessionLocal, unit_of_work
+from app.mappers.duplicate_pair_mapper import to_duplicate_pair
 from app.models.transactions.transaction import Transaction
 from app.repositories import transaction_repo
 from app.repositories.tax import tax_return_repo
-from app.schemas.transactions.duplicate import DuplicateMergeOverrides
+from app.schemas.transactions.duplicate import DuplicateMergeFieldSource, DuplicateMergeOverrides, DuplicatePair
 from app.services.transactions.duplicate_absorb import absorb_duplicates
+from app.services.transactions.merge_placement import (
+    assert_placement_fits_scope,
+    carry_filing,
+    placement_picked_by_hand,
+    preferred_placement,
+    take_placement,
+)
 from app.services.transactions.merge_strategy import MERGEABLE_FIELDS, auto_pick_defaults
 from app.services.transactions.personal_transfer_status import set_status
-from app.services.transactions.scope_rules import apply_scope_rules, assert_no_property_named
-from app.services.transactions.transfer_rules import transfer_overrides
+from app.services.transactions.row_invariants import enforce_row_fields, enforce_row_invariants
 
 
 async def get_duplicate_pairs(
     ctx: RequestContext,
     *,
     limit: int = 100,
-) -> list[tuple]:
-    """Find suspected duplicate transaction pairs."""
+) -> list[DuplicatePair]:
+    """Suspected duplicate transaction pairs, each naming the side whose placement a merge keeps by default."""
     async with AsyncSessionLocal() as db:
-        return await transaction_repo.find_duplicate_pairs(
-            db, ctx.organization_id, limit=limit,
+        found = await transaction_repo.find_duplicate_pairs(db, ctx.organization_id, limit=limit)
+        linked_documents = await transaction_repo.get_linked_document_ids(
+            db, [txn.id for txn_a, txn_b, _ in found for txn in (txn_a, txn_b)],
         )
+        return [
+            to_duplicate_pair(txn_a, txn_b, date_diff, linked_documents, preferred_placement(txn_a, txn_b))
+            for txn_a, txn_b, date_diff in found
+        ]
 
 
 async def keep_transaction(
@@ -82,7 +94,9 @@ async def merge_transactions(
     otherwise fall back to auto_pick_defaults heuristics. Tags are always unioned
     from both transactions regardless of overrides. transaction_type follows the
     merged category; tax_year and schedule_e_line follow the date and category
-    only when those changed and weren't chosen by hand. The non-surviving
+    only when those changed and weren't chosen by hand. The property field moves
+    the picked row's whole placement, a property or its split shares (see
+    ``merge_placement``). The non-surviving
     transaction is folded into the survivor by ``absorb_duplicates``.
     """
     if transaction_a_id == transaction_b_id:
@@ -118,11 +132,16 @@ async def merge_transactions(
 
         # A property picked by hand for a personal survivor is refused, not
         # dropped, and before anything changes.
-        if "property_id" in overrides_dict:
-            picked = txn_a if overrides_dict["property_id"] == "a" else txn_b
-            assert_no_property_named(
-                transaction_scope=survivor.transaction_scope, property_id=picked.property_id,
-            )
+        picked_by_hand = False
+        if field_overrides.property_id is not None:
+            picked = txn_a if field_overrides.property_id == DuplicateMergeFieldSource.a else txn_b
+            assert_placement_fits_scope(survivor, picked)
+            # The dialog sends the side it previewed, so a pick is "by hand" only when it
+            # names a row filed differently from the one the placements make the default
+            # now: not when the rows changed since the dialog loaded and its pick has
+            # become the default, and not when both are filed alike. Decided here, while
+            # the rows still have the placements they came with.
+            picked_by_hand = placement_picked_by_hand(txn_a, txn_b, field_overrides.property_id)
 
         # First, so a conflicting tenant, vendor or activity refuses before anything changes.
         await absorb_duplicates(db, survivor, [loser])
@@ -154,14 +173,18 @@ async def merge_transactions(
             survivor.account_id = loser.account_id
         if survivor.transfer_to_account_id is None:
             survivor.transfer_to_account_id = loser.transfer_to_account_id
-        for field, value in transfer_overrides(
-            transaction_type=survivor.transaction_type,
-            category=survivor.category,
-            account_id=survivor.account_id,
-            transfer_to_account_id=survivor.transfer_to_account_id,
-        ).items():
-            setattr(survivor, field, value)
-        apply_scope_rules(survivor)
+        # The row is consistent (type, transfer, scope) before anything flushes,
+        # so moving the picked row's shares over can't trip a CHECK. Its own
+        # shares are left alone: the move below replaces them, and rescaling
+        # ones that are about to go could refuse a merge that needs no split.
+        enforce_row_fields(survivor)
+        # The property field moved the picked row's property over; its shares go with it.
+        placement_source = overrides_dict.get("property_id") or auto_picks["property_id"]
+        picked_row = txn_a if placement_source == "a" else txn_b
+        await take_placement(db, survivor, picked_row)
+        carry_filing(survivor, loser, picked_by_hand=picked_by_hand)
+        # The shares just taken follow the survivor's amount, scope and type.
+        enforce_row_invariants(survivor)
 
         # Mark the survivor as approved and reviewed (a personal transfer stays one)
         set_status(survivor, COUNTED_STATUS)

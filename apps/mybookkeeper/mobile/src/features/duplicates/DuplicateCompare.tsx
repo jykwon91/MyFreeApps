@@ -32,7 +32,7 @@ export default function DuplicateCompare({
 }) {
   const { colors, spacing, fontSize } = useTheme();
   const { transaction_a: a, transaction_b: b } = pair;
-  const [choices, setChoices] = useState<MergeChoices>(() => computeDefaults(a, b));
+  const [choices, setChoices] = useState<MergeChoices>(() => computeDefaults(pair));
   const actions = useDuplicateActions(pair);
   const differing = differingFields(a, b);
   const differingSet: ReadonlySet<MergeableField> = new Set(differing);

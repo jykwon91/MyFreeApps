@@ -7,6 +7,7 @@ import {
 import type { DuplicatePair } from "@mybookkeeper/api-client/types/transaction/DuplicatePair";
 import type { MergeFieldSide } from "@mybookkeeper/api-client/types/transaction/MergeFieldSide";
 import { isCancelledRequest } from "@platform/core/utils/isCancelledRequest";
+import { mergeOverrides } from "@mybookkeeper/api-client/utils/mergeOverrides";
 import { computeSurvivingId } from "@mybookkeeper/api-client/utils/mergeDefaults";
 import { writeOutcome } from "@platform/core/utils/writeOutcome";
 import { useToast } from "@platform/mobile";
@@ -73,7 +74,7 @@ export function useDuplicateActions(pair: DuplicatePair) {
           transaction_a_id: a.id,
           transaction_b_id: b.id,
           surviving_id: survivingSide === "a" ? a.id : b.id,
-          field_overrides: choices,
+          field_overrides: mergeOverrides(pair, choices),
         }).unwrap();
         return MESSAGES.merged;
       }),

@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.db_admin_query_error import DbAdminQueryError
 from app.core.db_admin_query_messages import SELECT_ONLY_MESSAGE
 from app.repositories.tax import tax_return_repo
+from app.schemas.system.property_reassign_counts import PropertyReassignCounts
 
 
 _FORBIDDEN_KEYWORDS = re.compile(
@@ -49,25 +50,42 @@ async def bulk_update_property(
     vendor: str,
     filename_pattern: str,
     target_property_id: str,
-) -> int:
+) -> PropertyReassignCounts:
     """Reassign transactions to a different property based on vendor + source filename.
 
     Personal rows are never filed under a property (chk_txn_personal_no_property),
-    so they are left out rather than failing the whole update.
+    so they are left out rather than failing the whole update. So are split rows:
+    a row with a property and shares at once is inconsistent, and the shares are
+    a deliberate allocation this bulk guess has no business replacing. Every
+    matched row is counted as updated or as skipped, and why, so the caller can
+    see what the guess left alone.
     """
     result = await db.execute(
         text("""
-            UPDATE transactions SET property_id = :prop_id
-            WHERE id IN (
-                SELECT t.id FROM transactions t
+            WITH matched AS (
+                SELECT t.id, t.transaction_scope,
+                       EXISTS (
+                           SELECT 1 FROM transaction_property_splits s WHERE s.transaction_id = t.id
+                       ) AS is_split
+                FROM transactions t
                 JOIN extractions e ON e.id = t.extraction_id
                 JOIN documents d ON d.id = e.document_id
                 WHERE t.vendor ILIKE :vendor
                   AND t.deleted_at IS NULL
-                  AND t.transaction_scope <> 'personal'
                   AND t.organization_id = :org_id
                   AND d.file_name LIKE :pattern
+            ), updated AS (
+                UPDATE transactions SET property_id = :prop_id
+                WHERE id IN (
+                    SELECT id FROM matched WHERE NOT is_split AND transaction_scope <> 'personal'
+                )
+                RETURNING id
             )
+            SELECT
+                (SELECT count(*) FROM updated) AS updated,
+                (SELECT count(*) FROM matched WHERE is_split) AS skipped_split,
+                (SELECT count(*) FROM matched
+                 WHERE NOT is_split AND transaction_scope = 'personal') AS skipped_personal
         """),
         {
             "prop_id": target_property_id,
@@ -76,8 +94,9 @@ async def bulk_update_property(
             "org_id": organization_id,
         },
     )
-    await _flag_unfiled_if_any(db, organization_id, result.rowcount)
-    return result.rowcount
+    counts = PropertyReassignCounts.model_validate(result.one()._mapping)
+    await _flag_unfiled_if_any(db, organization_id, counts.updated)
+    return counts
 
 
 async def bulk_update_sub_category(

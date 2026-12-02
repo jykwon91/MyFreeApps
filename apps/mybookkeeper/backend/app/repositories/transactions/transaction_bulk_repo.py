@@ -4,6 +4,8 @@ from datetime import datetime, timezone
 from platform_shared.repositories.audited_writes import delete_rows
 from sqlalchemy import ColumnElement, Select, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
+from sqlalchemy.sql.base import ExecutableOption
 
 from app.core.transaction_statuses import COUNTED_STATUS, DUPLICATE_STATUS, REVIEWABLE_STATUSES
 from app.models.transactions.transaction import Transaction
@@ -19,9 +21,16 @@ from app.repositories.transactions.retroactive_filters import retroactive_row_fi
 def _live_org_transactions_for_update_stmt(
     organization_id: uuid.UUID, *criteria: ColumnElement[bool],
 ) -> Select[tuple[Transaction]]:
-    """The org's live transactions matching the criteria, locked in id order.
+    """The org's live transactions matching the criteria, locked in id order and reloaded.
 
-    Every transaction-locking path uses this order, so overlapping callers queue instead of deadlocking.
+    Each call takes its rows in id order, so callers that lock a set in one call queue instead of
+    deadlocking; locks taken in separate calls are not ordered against each other.
+    ``populate_existing`` refreshes rows already in the session, so checks made on them after
+    the lock see the committed values, not what the session read earlier. Pending edits are
+    flushed first by autoflush, so callers must not hold edits the database can't take yet.
+    It also resets relationships this statement doesn't load, so a row that will be serialized
+    for a response and is already in the session must be locked again with ``response_loaders()``
+    (``lock_live_transaction`` does), or reading them after the session closes will fail.
     """
     return (
         select(Transaction)
@@ -32,6 +41,7 @@ def _live_org_transactions_for_update_stmt(
         )
         .order_by(Transaction.id)
         .with_for_update()
+        .execution_options(populate_existing=True)
     )
 
 
@@ -70,17 +80,27 @@ async def lock_live_transactions(
     return list(result.scalars().all())
 
 
+def response_loaders() -> tuple[ExecutableOption, ...]:
+    """What ``TransactionRead`` reads beyond the row itself, loaded up front so it can be built once the session is closed."""
+    return (
+        selectinload(Transaction.extraction).selectinload(Extraction.document),
+        selectinload(Transaction.linked_documents).selectinload(TransactionDocument.document),
+    )
+
+
+async def lock_live_transaction(
+    db: AsyncSession, transaction_id: uuid.UUID, organization_id: uuid.UUID,
+) -> Transaction | None:
+    """Lock the org's live transaction and return it ready to serialize, or None when it is missing, deleted or another org's."""
+    stmt = live_transactions_for_update_stmt([transaction_id], organization_id).options(*response_loaders())
+    return (await db.execute(stmt)).scalar_one_or_none()
+
+
 def retroactive_candidates_for_update_stmt(
     transaction_ids: list[uuid.UUID], organization_id: uuid.UUID,
 ) -> Select[tuple[Transaction]]:
-    """The ids' live rows a rule may still rewrite, locked in id order and reloaded.
-
-    ``populate_existing`` refreshes rows already in the session, so checks made
-    on them after the lock see the committed values.
-    """
-    return live_transactions_for_update_stmt(
-        transaction_ids, organization_id, *retroactive_row_filters(),
-    ).execution_options(populate_existing=True)
+    """The ids' live rows a rule may still rewrite, locked in id order and reloaded."""
+    return live_transactions_for_update_stmt(transaction_ids, organization_id, *retroactive_row_filters())
 
 
 async def lock_retroactive_candidates(

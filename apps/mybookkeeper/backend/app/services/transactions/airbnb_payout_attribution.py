@@ -17,7 +17,8 @@ from app.services.transactions.airbnb_payout_matcher import (
     decide_airbnb_attribution,
     parse_res_code,
 )
-from app.services.transactions.property_split_service import keep_split_consistent
+from app.services.transactions.placement_precedence import is_placed
+from app.services.transactions.row_invariants import enforce_row_invariants
 from app.services.transactions.rent_payment_rules import file_as_rent
 
 logger = logging.getLogger(__name__)
@@ -62,9 +63,9 @@ async def attribute_airbnb_payout(
         # Preserve the idempotency guard — never overwrite a set property_id.
         # Rent, even off a personal account: rental scope, on the rents line.
         file_as_rent(txn)
-        if txn.property_id is None:
+        if not is_placed(txn):
             txn.property_id = match.property_id
-            keep_split_consistent(txn)
+            enforce_row_invariants(txn)
         txn.attribution_source = "auto_exact"
         # Auto-attributing a payout to a property verifies it (see the tenant
         # auto-attribution branches in maybe_attribute_payment).

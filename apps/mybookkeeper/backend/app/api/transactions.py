@@ -7,7 +7,7 @@ from app.core.context import RequestContext
 from app.core.permissions import current_org_member, require_write_access
 from app.schemas.transactions.bulk_capital_improvement_request import BulkCapitalImprovementRequest
 from app.schemas.transactions.bulk_transaction_ids_request import BulkTransactionIdsRequest
-from app.schemas.transactions.duplicate import DuplicateDismissRequest, DuplicateKeepRequest, DuplicateMergeRequest, DuplicatePair, DuplicatePairsResponse, DuplicateTransactionRead
+from app.schemas.transactions.duplicate import DuplicateDismissRequest, DuplicateKeepRequest, DuplicateMergeRequest, DuplicatePairsResponse
 from app.schemas.transactions.operation_responses import (
     BulkApproveResponse,
     BulkCapitalImprovementResponse,
@@ -90,34 +90,7 @@ async def get_duplicates(
     limit: int = Query(default=100, le=500),
     ctx: RequestContext = Depends(current_org_member),
 ) -> DuplicatePairsResponse:
-    pairs_raw = await duplicate_service.get_duplicate_pairs(ctx, limit=limit)
-
-    all_ids = [t.id for triple in pairs_raw for t in (triple[0], triple[1])]
-    linked_docs = await transaction_service.get_linked_document_ids(ctx, all_ids)
-
-    pairs = []
-    for txn_a, txn_b, date_diff in pairs_raw:
-        pair_id = f"{txn_a.id}_{txn_b.id}"
-        prop_match = (
-            txn_a.property_id == txn_b.property_id
-            or txn_a.property_id is None
-            or txn_b.property_id is None
-        )
-        confidence = "high" if date_diff <= 3 else "medium" if date_diff <= 10 else "low"
-
-        a_data = DuplicateTransactionRead.model_validate(txn_a)
-        a_data.linked_document_ids = linked_docs.get(txn_a.id, [])
-        b_data = DuplicateTransactionRead.model_validate(txn_b)
-        b_data.linked_document_ids = linked_docs.get(txn_b.id, [])
-
-        pairs.append(DuplicatePair(
-            id=pair_id,
-            transaction_a=a_data,
-            transaction_b=b_data,
-            date_diff_days=date_diff,
-            property_match=prop_match,
-            confidence=confidence,
-        ))
+    pairs = await duplicate_service.get_duplicate_pairs(ctx, limit=limit)
     return DuplicatePairsResponse(pairs=pairs, total=len(pairs))
 
 

@@ -22,13 +22,9 @@ from app.services.transactions.capital_improvement import placed_in_service_date
 from app.services.transactions.filed_by_person import mark_filed_by_person
 from app.services.transactions.metered_usage_check import assert_metered_usage_consistent
 from app.services.transactions.personal_transfer_status import assert_status_editable
-from app.services.transactions.property_split_service import keep_split_consistent
 from app.services.transactions.reference_ownership import assert_references_owned
-from app.services.transactions.scope_rules import (
-    apply_scope_rules,
-    assert_no_property_named,
-    scope_overrides,
-)
+from app.services.transactions.row_invariants import enforce_row_invariants
+from app.services.transactions.scope_rules import assert_no_property_named, scope_overrides
 from app.services.transactions.transfer_rules import transfer_overrides
 
 # Union of all possible value types in a Transaction field dict
@@ -211,10 +207,10 @@ async def update_transaction(
     updates: dict[str, TransactionFieldValue],
 ) -> tuple[Transaction, int] | None:
     async with unit_of_work() as db:
-        txn = await transaction_repo.get_by_id(
-            db, transaction_id, ctx.organization_id,
-        )
-        if not txn or txn.deleted_at is not None:
+        # Locked before it is read: this edit rescales or clears the row's shares, so another
+        # writer must not change them (or the row) between the read and the write.
+        txn = await transaction_repo.lock_live_transaction(db, transaction_id, ctx.organization_id)
+        if txn is None:
             return None
         old_category = txn.category
         old_schedule_e_line = txn.schedule_e_line
@@ -235,13 +231,6 @@ async def update_transaction(
         )
         for field, value in updates.items():
             setattr(txn, field, value)
-        for field, value in transfer_overrides(
-            transaction_type=txn.transaction_type,
-            category=txn.category,
-            account_id=txn.account_id,
-            transfer_to_account_id=txn.transfer_to_account_id,
-        ).items():
-            setattr(txn, field, value)
         assert_metered_usage_consistent(txn)
         txn.placed_in_service_date = placed_in_service_date_for(
             txn.is_capital_improvement, txn.placed_in_service_date, txn.transaction_date,
@@ -254,8 +243,7 @@ async def update_transaction(
             )
         # After the category's Schedule E line is worked out, before anything
         # queries (and so flushes) the row.
-        apply_scope_rules(txn)
-        keep_split_consistent(txn)
+        enforce_row_invariants(txn)
         if (txn.category, txn.transaction_scope, txn.property_id) != (old_category, old_scope, old_property_id):
             mark_filed_by_person(txn)
         # A personal row's tax category and property mean nothing, so a
@@ -356,12 +344,3 @@ async def get_schedule_e_report(
         return await transaction_repo.schedule_e_report(
             db, ctx.organization_id, tax_year,
         )
-
-
-async def get_linked_document_ids(
-    ctx: RequestContext,
-    transaction_ids: list[uuid.UUID],
-) -> dict[uuid.UUID, list[uuid.UUID]]:
-    """Get linked document IDs for a list of transactions."""
-    async with AsyncSessionLocal() as db:
-        return await transaction_repo.get_linked_document_ids(db, transaction_ids)

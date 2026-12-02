@@ -34,7 +34,8 @@ from app.services.transactions.attribution_helpers import (
 from app.services.transactions import personal_transfer_service
 from app.services.transactions.attribution_matcher import find_best_match, resolve_alias
 from app.services.transactions.personal_transfer_status import is_personal_transfer
-from app.services.transactions.property_split_service import keep_split_consistent
+from app.services.transactions.placement_precedence import is_placed
+from app.services.transactions.row_invariants import enforce_row_invariants
 from app.services.transactions.rent_payment_rules import file_as_rent
 
 logger = logging.getLogger(__name__)
@@ -158,9 +159,9 @@ async def _attribute_payment(
             # unverified state so it counts in the dashboard, exactly as the
             # manual confirm/link paths do.
             txn.status = "approved"
-            if property_id and txn.property_id is None:
+            if property_id and not is_placed(txn):
                 txn.property_id = property_id
-                keep_split_consistent(txn)
+                enforce_row_invariants(txn)
             logger.info(
                 "Auto-attributed transaction %s to applicant %s via learned "
                 "payer alias", txn.id, applicant.id,
@@ -202,9 +203,9 @@ async def _attribute_payment(
         file_as_rent(txn)
         # Auto-attributing a payment verifies it (see auto_alias branch above).
         txn.status = "approved"
-        if property_id and txn.property_id is None:
+        if property_id and not is_placed(txn):
             txn.property_id = property_id
-            keep_split_consistent(txn)
+            enforce_row_invariants(txn)
         logger.info(
             "Auto-attributed transaction %s to applicant %s (exact match)",
             txn.id, best.id,
@@ -312,13 +313,13 @@ async def confirm_review(
             txn.status = "approved"
 
             # Resolve property from applicant's active lease if not already set
-            if txn.property_id is None:
+            if not is_placed(txn):
                 resolved_property_id = await _get_property_id_for_applicant(
                     db, applicant, organization_id
                 )
                 if resolved_property_id:
                     txn.property_id = resolved_property_id
-                    keep_split_consistent(txn)
+                    enforce_row_invariants(txn)
 
             await attribution_repo.resolve(db, row, "confirmed")
             await receipt_service.create_pending_receipt_in_session(
@@ -357,7 +358,7 @@ async def confirm_review(
             # Rent, even off a personal account: rental scope, on the rents line.
             file_as_rent(txn)
             txn.property_id = prop.id
-            keep_split_consistent(txn)
+            enforce_row_invariants(txn)
             # An Airbnb payout has no tenant — re-attributing to a property
             # must not leave a stale applicant link on the transaction.
             txn.applicant_id = None
@@ -424,11 +425,11 @@ async def attribute_manually(
         # approved so it counts in the dashboard.
         txn.status = "approved"
 
-        if txn.property_id is None:
+        if not is_placed(txn):
             property_id = await _get_property_id_for_applicant(db, applicant, organization_id)
             if property_id:
                 txn.property_id = property_id
-                keep_split_consistent(txn)
+                enforce_row_invariants(txn)
 
         review_row = await attribution_repo.get_by_transaction_id(
             db, transaction_id, organization_id

@@ -7,7 +7,7 @@ three ways is $33.34, $33.33, $33.33. The frontend mirrors ``even_shares`` in
 server saves.
 """
 from collections.abc import Sequence
-from decimal import ROUND_FLOOR, Decimal
+from decimal import ROUND_FLOOR, ROUND_HALF_UP, Decimal
 
 from app.core.property_split_constants import (
     MIN_SPLIT_SHARES,
@@ -24,7 +24,8 @@ CENT = Decimal("0.01")
 
 
 def _to_cents(amount: Decimal) -> int:
-    return int((amount / CENT).to_integral_value())
+    # Half-up, as Postgres rounds a value into Numeric(12,2).
+    return int((amount / CENT).to_integral_value(rounding=ROUND_HALF_UP))
 
 
 def _from_cents(cents: int) -> Decimal:
@@ -47,19 +48,37 @@ def even_shares(total: Decimal, count: int) -> list[Decimal]:
     return _spread(total_cents, [total_cents // count] * count)
 
 
+def _floor_cents(ideal: Decimal) -> int:
+    return int(ideal.to_integral_value(rounding=ROUND_FLOOR))
+
+
+def _largest_remainder(ideals: Sequence[Decimal], total_cents: int) -> list[Decimal]:
+    """Each ideal rounded down, then the cents still missing to the biggest remainders (the first on a tie)."""
+    floors = [_floor_cents(ideal) for ideal in ideals]
+    by_remainder = sorted(range(len(ideals)), key=lambda i: (floors[i] - ideals[i], i))
+    extra = set(by_remainder[: total_cents - sum(floors)])
+    return [_from_cents(floor + (1 if i in extra else 0)) for i, floor in enumerate(floors)]
+
+
 def rescaled_shares(shares: Sequence[Decimal], new_total: Decimal) -> list[Decimal]:
-    """The shares kept in proportion when the transaction's amount changes to ``new_total``."""
+    """The shares kept in proportion when the transaction's amount changes to ``new_total``.
+
+    Proportional to the cent, the cents that don't divide going to the shares
+    that lost the most to rounding down. When a share would still round to
+    nothing (a $0.01 share of a much smaller total), every share keeps a cent
+    first and only the rest is divided in proportion. Raises only when
+    ``new_total`` has fewer cents than there are shares.
+    """
     old_cents = [_to_cents(share) for share in shares]
     new_cents = _to_cents(new_total)
-    old_total = sum(old_cents)
-    floors = [
-        int((Decimal(cents) * new_cents / old_total).to_integral_value(rounding=ROUND_FLOOR))
-        for cents in old_cents
-    ]
-    result = _spread(new_cents, floors)
-    if any(share <= 0 for share in result):
+    if new_cents < len(old_cents):
         raise PropertySplitError(SPLIT_TOO_SMALL)
-    return result
+    old_total = sum(old_cents)
+    result = _largest_remainder([Decimal(cents) * new_cents / old_total for cents in old_cents], new_cents)
+    if all(share > 0 for share in result):
+        return result
+    spare_cents = new_cents - len(old_cents)
+    return _largest_remainder([1 + Decimal(cents) * spare_cents / old_total for cents in old_cents], new_cents)
 
 
 def validate_shares(total: Decimal, shares: Sequence[tuple[object, Decimal]]) -> None:

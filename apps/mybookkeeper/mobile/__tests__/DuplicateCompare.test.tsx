@@ -105,9 +105,48 @@ describe("comparing a suspected duplicate", () => {
       transaction_a_id: "a1",
       transaction_b_id: "b1",
       surviving_id: "a1",
-      field_overrides: { vendor: "a", transaction_date: "a", property_id: "a", description: "a" },
+      field_overrides: { vendor: "a", transaction_date: "a", description: "a" },
     });
+    // The placement the preview showed goes too, so rows that changed meanwhile cannot swap it;
+    // the server decides whether that was a hand pick.
+    expect(body.field_overrides).toHaveProperty("property_id", "a");
     expect(mockBack).toHaveBeenCalled();
+  });
+
+  it("sends the property pick when the person chose the other record's placement", async () => {
+    const server = serve();
+    answerAlert("Merge");
+    await renderScreen();
+    const property = await screen.findByLabelText("Property");
+    await fireEvent.press(within(property).getByRole("radio", { name: /Record B/ }));
+    await fireEvent.press(screen.getByRole("button", { name: "Merge these two into one transaction" }));
+    expect(await screen.findByText("Transactions merged successfully")).toBeTruthy();
+    const body = JSON.parse(String(writes(server).at(-1)?.data)) as { field_overrides: Record<string, string> };
+    expect(body.field_overrides.property_id).toBe("b");
+  });
+
+  it("starts the property on the side the server says wins", async () => {
+    const server = serve();
+    server.duplicates = server.duplicates.map((pair) => ({ ...pair, default_property_side: "b" }));
+    await renderScreen();
+    const property = await screen.findByLabelText("Property");
+    expect(within(property).getByRole("radio", { name: /Record B/ }).props.accessibilityState).toMatchObject({ checked: true });
+  });
+
+  it("offers no property choice, and sends none, when the merged record is personal", async () => {
+    const server = serve();
+    server.duplicates = server.duplicates.map((pair) => ({
+      ...pair,
+      transaction_a: { ...pair.transaction_a, transaction_scope: "personal" },
+    }));
+    answerAlert("Merge");
+    await renderScreen();
+    expect(await screen.findByLabelText("Vendor")).toBeTruthy();
+    expect(screen.queryByLabelText("Property")).toBeNull();
+    await fireEvent.press(screen.getByRole("button", { name: "Merge these two into one transaction" }));
+    expect(await screen.findByText("Transactions merged successfully")).toBeTruthy();
+    const body = JSON.parse(String(writes(server).at(-1)?.data)) as { field_overrides: Record<string, string> };
+    expect(body.field_overrides).not.toHaveProperty("property_id");
   });
 
   it("merges nothing when the confirmation is cancelled", async () => {

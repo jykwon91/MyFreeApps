@@ -241,6 +241,22 @@ def _is_payee_at_address(txn: Transaction, vendor_key: str, address_key: str) ->
     return payee_key(txn.vendor, None) == vendor_key and normalize_address(txn.address) == address_key
 
 
+def _is_filed_under_another_property(
+    txn: Transaction, vendor_key: str, address_key: str, new_property_id: uuid.UUID | None,
+) -> bool:
+    """Same payee at the same address, filed under a different single property.
+
+    A split row is never one: its shares are a deliberate allocation (a person's,
+    or a payee rule's) and have no property_id to disagree with, so rewriting it
+    would drop the allocation or leave the row with both a property and shares.
+    """
+    return (
+        _is_payee_at_address(txn, vendor_key, address_key)
+        and not txn.property_splits
+        and txn.property_id != new_property_id
+    )
+
+
 async def _retroactive_property_fix(
     db: AsyncSession,
     organization_id: uuid.UUID,
@@ -249,19 +265,18 @@ async def _retroactive_property_fix(
     new_property_id: uuid.UUID | None,
     exclude_id: uuid.UUID,
 ) -> int:
-    """Update other transactions to the same payee+address with a different property_id."""
+    """Update other transactions to the same payee+address with a different property_id; split rows are left alone."""
     normalized_vendor = payee_key(vendor, None)
     normalized_addr = normalize_address(address)
     if not normalized_vendor or not normalized_addr:
         return 0
 
     candidates = await transaction_repo.find_by_vendor_for_retroactive(
-        db, organization_id, exclude_id, require_address=True,
+        db, organization_id, exclude_id, require_address=True, exclude_split=True,
     )
     matched_ids = [
         txn.id for txn in candidates
-        if _is_payee_at_address(txn, normalized_vendor, normalized_addr)
-        and txn.property_id != new_property_id
+        if _is_filed_under_another_property(txn, normalized_vendor, normalized_addr, new_property_id)
     ]
     if not matched_ids:
         return 0
@@ -271,7 +286,7 @@ async def _retroactive_property_fix(
     updated = 0
     totals_moved = False
     for txn in await transaction_repo.lock_retroactive_candidates(db, matched_ids, organization_id):
-        if _is_payee_at_address(txn, normalized_vendor, normalized_addr) and txn.property_id != new_property_id:
+        if _is_filed_under_another_property(txn, normalized_vendor, normalized_addr, new_property_id):
             totals_moved = totals_moved or tax_total_inputs(txn) is not None
             txn.property_id = new_property_id
             updated += 1

@@ -42,15 +42,16 @@ async def run_readonly_query(sql: str) -> DbQueryResponse:
 
 async def reassign_property(body: BulkPropertyReassignRequest) -> BulkUpdateResponse:
     async with unit_of_work() as db:
-        count = await db_admin_repo.bulk_update_property(
+        counts = await db_admin_repo.bulk_update_property(
             db, str(body.organization_id),
             body.vendor, body.filename_pattern, str(body.target_property_id),
         )
     logger.info(
-        "ADMIN_DB reassign_property org=%s target=%s count=%d",
-        body.organization_id, body.target_property_id, count,
+        "ADMIN_DB reassign_property org=%s target=%s count=%d skipped_split=%d skipped_personal=%d",
+        body.organization_id, body.target_property_id,
+        counts.updated, counts.skipped_split, counts.skipped_personal,
     )
-    return BulkUpdateResponse(updated=count)
+    return BulkUpdateResponse(**counts.model_dump())
 
 
 async def fix_sub_category(body: BulkSubCategoryFixRequest) -> BulkUpdateResponse:

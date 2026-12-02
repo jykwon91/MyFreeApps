@@ -11,11 +11,15 @@ from decimal import Decimal
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.spending_category_enums import TRANSACTION_SCOPE_PERSONAL
+from app.mappers.property_split_mapper import copied_shares
 from app.models.transactions.transaction import Transaction
 from app.repositories import extraction_repo, tax_return_repo, transaction_repo
+from app.services.extraction.dedup_category_carry import carry_category
 from app.services.extraction.dedup_service import DedupDecision
+from app.services.transactions.filed_by_person import carry_filed_by_person
 from app.services.transactions.personal_transfer_status import carry_personal_transfer, set_status
-from app.services.transactions.scope_rules import apply_scope_rules
+from app.services.transactions.placement_precedence import placement_rank
+from app.services.transactions.row_invariants import enforce_row_invariants_in_batch
 
 logger = logging.getLogger(__name__)
 
@@ -131,18 +135,19 @@ def _copy_user_edits(old: Transaction, new: Transaction) -> None:
     ``deleted_at IS NULL``, so the value simply stops existing with no error and
     no log line. Any column added to Transaction that a user can set, or that a
     better source can supply, has to be carried here.
+
+    Where a person filed ``old`` (``filed_by_person_at``), what they chose wins
+    over the document's guess: its category, sub-category, Schedule E line,
+    scope and spending category. Otherwise the old value only fills a gap the
+    document left.
     """
+    person_filed = old.filed_by_person_at is not None
     carry_personal_transfer(old, new)
-    if old.property_id and not new.property_id:
-        new.property_id = old.property_id
-    if old.category != "uncategorized" and new.category == "uncategorized":
-        new.category = old.category
-    if old.sub_category and not new.sub_category:
-        new.sub_category = old.sub_category
+    _carry_placement(old, new)
+    carry_filed_by_person(new, old)
+    carry_category(old, new)
     if old.tags and not new.tags:
         new.tags = old.tags
-    if old.schedule_e_line and not new.schedule_e_line and old.category == new.category:
-        new.schedule_e_line = old.schedule_e_line
     # Quantity and unit move together or not at all — chk_txn_usage_paired
     # rejects half a pair, so copying one without the other would turn a silent
     # data loss into a failed insert.
@@ -157,12 +162,25 @@ def _copy_user_edits(old: Transaction, new: Transaction) -> None:
     # personal rows are personal just by their bank account's default, and the
     # document's property and tax line must not be wiped for that. Any other
     # scope carries over, or a business row would turn into rental.
-    person_filed = old.filed_by_person_at is not None
     if new.transaction_scope is None and (person_filed or old.transaction_scope != TRANSACTION_SCOPE_PERSONAL):
         new.transaction_scope = old.transaction_scope
     if person_filed and old.spending_category_id and not new.spending_category_id:
         new.spending_category_id = old.spending_category_id
-    apply_scope_rules(new)
+    enforce_row_invariants_in_batch(new)
+
+
+def _carry_placement(old: Transaction, new: Transaction) -> None:
+    """Keep the old row's property or split when it outranks what the document named.
+
+    The order is ``placement_precedence``: a placement a person filed, then a
+    split (a person's allocation or a payee rule's, which beats a property a
+    document guessed), then a single property, then none. Only the placement
+    moves here; the person's filing mark follows separately, whichever copy
+    they filed (``carry_filed_by_person``).
+    """
+    if placement_rank(old) > placement_rank(new):
+        new.property_splits = copied_shares(old)
+        new.property_id = old.property_id
 
 
 async def _get_document_id_from_extraction(

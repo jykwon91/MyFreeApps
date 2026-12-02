@@ -1,6 +1,7 @@
 import { format, parseISO } from "date-fns";
 import { FileText, Eye } from "lucide-react";
 import type { DuplicateTransaction } from "@mybookkeeper/api-client/types/transaction/DuplicateTransaction";
+import { placementLabel } from "@mybookkeeper/api-client/utils/duplicatePlacement";
 import Badge from "@/shared/components/ui/Badge";
 import { formatTag } from "@/shared/utils/tag";
 
@@ -12,7 +13,7 @@ export interface TransactionSideProps {
 }
 
 export default function TransactionSide({ txn, propertyMap, label, onViewSource }: TransactionSideProps) {
-  const propertyName = txn.property_id ? propertyMap.get(txn.property_id) ?? "Unknown" : "No property";
+  const propertyName = placementLabel(txn, (id) => propertyMap.get(id) ?? "Unknown") ?? "No property";
   const sourceCount = (txn.linked_document_ids?.length ?? 0) + (txn.source_document_id ? 1 : 0);
 
   return (
@@ -47,7 +48,7 @@ export default function TransactionSide({ txn, propertyMap, label, onViewSource 
         </div>
         <div className="flex justify-between">
           <span className="text-muted-foreground">Property</span>
-          <span className="truncate ml-2 text-right">{propertyName}</span>
+          <span className="ml-2 min-w-0 text-right break-words">{propertyName}</span>
         </div>
         {txn.source_file_name ? (
           <div className="flex justify-between items-center">

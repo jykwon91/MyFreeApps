@@ -402,6 +402,8 @@
       ],
       "backend_tests": [
         "test_dedup_resolution.py",
+        "test_dedup_replace_split.py",
+        "test_dedup_replace_integration.py",
         "test_dedup_service.py",
         "test_dedup_service_payer.py",
         "test_duplicates.py",
@@ -2259,6 +2261,12 @@
         "api-client/src/constants/splitSectionModes.ts",
         "api-client/src/types/transaction/SplitSectionMode.ts",
         "api-client/src/utils/splitSectionMode.ts",
+        "api-client/src/utils/duplicatePlacement.ts",
+        "api-client/src/utils/mergeDefaults.ts",
+        "api-client/src/utils/mergeOverrides.ts",
+        "api-client/src/types/transaction/DuplicatePair.ts",
+        "api-client/src/types/transaction/DuplicateTransaction.ts",
+        "mobile/src/features/duplicates/",
         "mobile/src/features/transactions/NewTransactionForm.tsx",
         "mobile/src/features/transactions/TransactionSelectionBar.tsx",
         "mobile/src/features/transactions/useBulkApprove.ts",
@@ -2340,6 +2348,7 @@
         "test_property_reference_ownership.py",
         "test_merge_transactions.py",
         "test_duplicate_merge_carry_over.py",
+        "test_merge_split_placement.py",
         "test_reconciliation_repo.py",
         "test_reconciliation_routes.py",
         "test_booking_statement_query_service.py",
@@ -2377,7 +2386,11 @@
         "test_property_split_math.py",
         "test_property_split_api.py",
         "test_personal_scope_no_property.py",
-        "test_personal_no_property_postgres.py"
+        "test_personal_no_property_postgres.py",
+        "test_split_consistency_trigger_postgres.py",
+        "test_transaction_update_locks_postgres.py",
+        "test_property_split_serialized_after_close.py",
+        "test_plaid_transaction_repo_lock_order.py"
       ],
       "frontend_tests": [
         "Transactions.test.tsx",
@@ -2421,7 +2434,8 @@
         "TransactionPanelTaxYear.test.tsx",
         "TransactionAccountFields.test.tsx",
         "TransactionTypeBadge.test.tsx",
-        "TransactionPropertySplitSection.test.tsx"
+        "TransactionPropertySplitSection.test.tsx",
+        "DuplicateCardSplit.test.tsx"
       ],
       "e2e_specs": [
         "transactions.spec.ts",
@@ -2433,7 +2447,8 @@
         "mocked/transactions-tax-year-mock.spec.ts",
         "analytics.spec.ts",
         "tax-return-detail.spec.ts",
-        "bank-statement-import.spec.ts"
+        "bank-statement-import.spec.ts",
+        "mocked/duplicates-merge-conflict-mock.spec.ts"
       ]
     },
     "financial_accounts": {
@@ -2552,6 +2567,7 @@
         "test_plaid_copy_matcher.py",
         "test_plaid_copy_reconciler.py",
         "test_plaid_transfer_reconciler.py",
+        "test_transfer_merge_splits.py",
         "test_personal_finances_figures.py",
         "test_personal_finances_income_kinds.py",
         "test_cash_flow_income_rules.py",
@@ -2676,6 +2692,7 @@
         "test_attribution_service_payer_alias.py",
         "test_attribution_service_auto_verifies.py",
         "test_attribution_service_income_guard.py",
+        "test_attribution_keeps_splits.py",
         "test_cleanup_seed_routes.py",
         "test_audited_writes_records.py"
       ],
@@ -2731,9 +2748,12 @@
         "test_vendor_normalization.py",
         "test_logs_carry_no_personal_details.py",
         "test_payee_rules.py",
+        "test_payee_rule_match_repo.py",
+        "test_payee_rule_match_repo_postgres.py",
         "test_learned_payee_rules.py",
         "test_payee_key.py",
         "test_rule_learning_service.py",
+        "test_retroactive_property_fix_splits.py",
         "test_surrogate_json_bodies.py"
       ],
       "frontend_tests": [
