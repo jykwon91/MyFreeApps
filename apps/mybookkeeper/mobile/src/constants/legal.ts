@@ -14,6 +14,3 @@ export const LEGAL_SECTION_PARAM = "section";
 
 /** The route parameter that changes with each link, so a second link to the same section scrolls again. */
 export const LEGAL_REQUEST_PARAM = "request";
-
-/** The route name of the tabs, which sit under a screen opened from a tab. */
-export const TABS_ROUTE_NAME = "(tabs)";

@@ -1,7 +1,7 @@
-import { useNavigationState } from "expo-router/react-navigation";
 import { useRoute } from "expo-router";
-import { TABS_ROUTE_NAME } from "../../constants/legal";
-import { MORE_TAB } from "../../constants/tabs";
+import { useNavigationState } from "expo-router/react-navigation";
+import { TABS_ROUTE_NAME, MORE_TAB } from "../../constants/tabs";
+import { routeUnderneath } from "./routeUnderneath";
 
 /**
  * The back button's title for a legal document: "More" when the tabs are right underneath, since a tab's
@@ -11,6 +11,6 @@ import { MORE_TAB } from "../../constants/tabs";
  */
 export function useLegalBackTitle(): string | undefined {
   const { key } = useRoute();
-  const underneath = useNavigationState((state) => state.routes[state.routes.findIndex((route) => route.key === key) - 1]?.name);
+  const underneath = useNavigationState((state) => routeUnderneath(state, key));
   return underneath === TABS_ROUTE_NAME ? MORE_TAB.title : undefined;
 }

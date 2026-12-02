@@ -21,7 +21,8 @@ jest.mock("expo-router", () => ({
   useLocalSearchParams: () => mockParams,
 }));
 
-jest.mock("../src/features/legal/useLegalBackTitle", () => ({ useLegalBackTitle: () => undefined }));
+const mockBackTitle = jest.fn<string | undefined, []>(() => undefined);
+jest.mock("../src/features/legal/useLegalBackTitle", () => ({ useLegalBackTitle: () => mockBackTitle() }));
 
 // The document's padding, which the scroll leaves above the section heading.
 const LAYOUT_PADDING = spacing.lg;
@@ -34,6 +35,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   mockParams = {};
   mockScreenOptions = {};
+  mockBackTitle.mockReturnValue(undefined);
   global.fetch = jest.fn().mockResolvedValue({ ok: true, status: 200, json: async () => ({ configured: false }) }) as unknown as typeof fetch;
 });
 
@@ -62,6 +64,12 @@ describe("the legal and support screens", () => {
     await fireEvent(screen.getByRole("header", { name: "Text messages" }).parent!, "layout", { nativeEvent: { layout: { x: 0, y: 900, width: 300, height: 200 } } });
     expect(scrollTo).toHaveBeenCalledWith({ y: 900 - LAYOUT_PADDING, animated: false });
     scrollTo.mockRestore();
+  });
+
+  it("passes the back title on to the screen's header", async () => {
+    mockBackTitle.mockReturnValue("More");
+    await render(wrapped(<TermsRoute />));
+    expect(mockScreenOptions).toMatchObject({ title: TERMS_OF_SERVICE.title, headerBackTitle: "More" });
   });
 
   it("never offers the website's text sign-up page as a link", async () => {

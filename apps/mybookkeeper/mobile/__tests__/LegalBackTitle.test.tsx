@@ -7,7 +7,7 @@ import { useLegalBackTitle } from "../src/features/legal/useLegalBackTitle";
 // The latest back title each legal screen computed on its last render.
 const latest: Record<string, string | undefined> = {};
 
-function document(name: string) {
+function legalScreen(name: string) {
   return function Document() {
     latest[name] = useLegalBackTitle();
     return <Text>{name}</Text>;
@@ -33,8 +33,8 @@ describe("the back title of the legal screens", () => {
         ),
         "(tabs)/_layout": () => <Stack />,
         "(tabs)/index": () => <Text>home</Text>,
-        privacy: document("privacy"),
-        terms: document("terms"),
+        privacy: legalScreen("privacy"),
+        terms: legalScreen("terms"),
       },
       { initialUrl: "/" },
     );
