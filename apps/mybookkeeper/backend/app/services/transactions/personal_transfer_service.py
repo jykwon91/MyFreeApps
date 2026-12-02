@@ -17,7 +17,9 @@ from datetime import datetime, timezone
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.attribution_review_statuses import REVIEW_PERSONAL
+from app.core.personal_sender_keys import sender_key
 from app.core.tax_total_inputs import tax_total_inputs
+from app.core.transaction_statuses import PERSONAL_TRANSFER_PRIOR_STATUSES
 from app.db.session import AsyncSessionLocal, unit_of_work
 from app.models.transactions.transaction import Transaction
 from app.repositories.leases import pending_rent_receipt_repo
@@ -30,7 +32,7 @@ from app.repositories.transactions import (
 from app.schemas.transactions.personal_transfer_mark_result import PersonalTransferMarkResult
 from app.schemas.transactions.personal_transfer_sender_read import PersonalTransferSenderRead
 from app.schemas.transactions.personal_transfer_unmark_result import PersonalTransferUnmarkResult
-from app.services.transactions.personal_sender_matcher import find_matching_sender, sender_matches
+from app.services.transactions.personal_sender_matcher import find_matching_sender, key_matches, sender_matches
 from app.services.transactions.personal_transfer_status import (
     mark_personal_transfer,
     unmark_personal_transfer,
@@ -70,15 +72,46 @@ async def mark(
     Any live row can be marked (paying a friend back is a personal transfer
     too); only a payment that names its sender teaches a rule.
 
-    Raises ``ValueError`` when the transaction is missing or deleted.
+    Every row lock is taken first, in one id-ordered batch, and only then the sender
+    row, so concurrent marks, merges and confirmations queue instead of deadlocking
+    (a writer holding the sender row never waits for a payment). What was read before
+    the locks is checked again once they are held: another writer may have changed a
+    row in between.
+
+    Raises ``ValueError`` when the transaction is missing or deleted, or when it
+    changed or was linked to a tenant while it was being marked.
     """
     async with unit_of_work() as db:
-        txn = await _lock_live(db, transaction_id, organization_id)
+        seen = await transaction_repo.get_by_id(db, transaction_id, organization_id)
+        if seen is None or seen.deleted_at is not None:
+            raise ValueError("Transaction not found")
+        key = sender_key(seen.payer_name, seen.payer_handle)
+        was_unlinked = seen.applicant_id is None
+        other_ids = await _other_open_cards_of(db, seen, key, organization_id)
+
+        locked = {
+            t.id: t
+            for t in await transaction_repo.lock_live_transactions(db, [transaction_id, *other_ids], organization_id)
+        }
+        txn = locked.pop(transaction_id, None)
+        if txn is None:
+            raise ValueError("Transaction not found")
+        if sender_key(txn.payer_name, txn.payer_handle) != key:
+            raise ValueError("This payment changed while it was being marked. Please try again")
+        if was_unlinked and txn.applicant_id is not None:
+            raise ValueError("This payment was just linked to a tenant. Check it before marking it personal")
+
         await _mark_one(db, txn, organization_id)
+        also_cleared = 0
+        if key is not None:
+            open_cards = await attribution_repo.open_card_transaction_ids(db, organization_id, list(locked))
+            for other in locked.values():
+                if _still_clearable(other, key, open_cards):
+                    await _mark_one(db, other, organization_id)
+                    also_cleared += 1
 
         remembered = None
-        also_cleared = 0
-        if txn.payer_name and txn.payer_name.strip():
+        if key is not None and txn.payer_name:
             sender = await personal_transfer_sender_repo.remember(
                 db,
                 organization_id=organization_id,
@@ -87,19 +120,6 @@ async def mark(
                 payer_handle=txn.payer_handle,
             )
             remembered = PersonalTransferSenderRead.model_validate(sender)
-            cards = await attribution_repo.list_open_with_payer(db, organization_id)
-            other_ids = [
-                card.transaction.id for card in cards
-                if card.transaction.id != txn.id and sender_matches(
-                    sender, payer_name=card.transaction.payer_name, payer_handle=card.transaction.payer_handle,
-                )
-            ]
-            # The marked row is locked first, above; these others follow in one id-ordered
-            # batch. The two groups are not ordered against each other.
-            if other_ids:
-                for locked in await transaction_repo.lock_live_transactions(db, other_ids, organization_id):
-                    await _mark_one(db, locked, organization_id)
-                    also_cleared += 1
         return PersonalTransferMarkResult(
             transaction_id=txn.id, remembered_sender=remembered, also_cleared=also_cleared,
         )
@@ -146,6 +166,34 @@ async def _lock_live(db: AsyncSession, transaction_id: uuid.UUID, organization_i
     if not locked:
         raise ValueError("Transaction not found")
     return locked[0]
+
+
+async def _other_open_cards_of(
+    db: AsyncSession, txn: Transaction, key: tuple[str, str] | None, organization_id: uuid.UUID,
+) -> list[uuid.UUID]:
+    """The ids of the other payments the same sender has open Payment Review cards for, read without locking."""
+    if key is None:
+        return []
+    cards = await attribution_repo.list_open_with_payer(db, organization_id)
+    return [
+        card.transaction.id for card in cards
+        if card.transaction.id != txn.id and key_matches(
+            sender_name=key[0], sender_handle=key[1],
+            payer_name=card.transaction.payer_name, payer_handle=card.transaction.payer_handle,
+        )
+    ]
+
+
+def _still_clearable(txn: Transaction, key: tuple[str, str], open_cards: set[uuid.UUID]) -> bool:
+    """Whether a locked row is still what it looked like when picked: this sender's, in review, not a tenant's."""
+    return (
+        txn.id in open_cards
+        and txn.applicant_id is None
+        and txn.status in PERSONAL_TRANSFER_PRIOR_STATUSES
+        and key_matches(
+            sender_name=key[0], sender_handle=key[1], payer_name=txn.payer_name, payer_handle=txn.payer_handle,
+        )
+    )
 
 
 async def _mark_one(db: AsyncSession, txn: Transaction, organization_id: uuid.UUID) -> None:

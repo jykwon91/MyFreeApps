@@ -290,3 +290,28 @@ async def test_get_by_transaction_id(db: AsyncSession, seed):
     fetched = await attribution_repo.get_by_transaction_id(db, txn.id, org.id)
     assert fetched is not None
     assert fetched.id == row.id
+
+
+@pytest.mark.asyncio
+async def test_open_card_transaction_ids_names_only_payments_with_an_open_card(db: AsyncSession, seed):
+    user = seed["user"]
+    org = seed["org"]
+    open_txn = seed["txn"]
+    resolved, personal, no_card = (_txn(user, org) for _ in range(3))
+    personal.status_before_personal_transfer = personal.status
+    personal.status = "personal_transfer"
+    db.add_all([resolved, personal, no_card])
+    await db.flush()
+    for txn in (open_txn, resolved, personal):
+        await attribution_repo.create(
+            db, user_id=user.id, organization_id=org.id, transaction_id=txn.id,
+            proposed_applicant_id=None, confidence="unmatched",
+        )
+    await attribution_repo.resolve_pending_for_transaction(
+        db, transaction_id=resolved.id, organization_id=org.id, status="rejected",
+    )
+    ids = [open_txn.id, resolved.id, personal.id, no_card.id]
+
+    assert await attribution_repo.open_card_transaction_ids(db, org.id, ids) == {open_txn.id}
+    assert await attribution_repo.open_card_transaction_ids(db, uuid.uuid4(), ids) == set()
+    assert await attribution_repo.open_card_transaction_ids(db, org.id, []) == set()

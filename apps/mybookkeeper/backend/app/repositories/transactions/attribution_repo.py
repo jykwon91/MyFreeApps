@@ -217,6 +217,24 @@ async def list_open_with_payer(
     return result.scalars().all()
 
 
+async def open_card_transaction_ids(
+    db: AsyncSession, organization_id: uuid.UUID, transaction_ids: Sequence[uuid.UUID],
+) -> set[uuid.UUID]:
+    """Which of the transactions still have an open card, as committed right now."""
+    if not transaction_ids:
+        return set()
+    result = await db.execute(
+        select(RentAttributionReviewQueue.transaction_id)
+        .join(Transaction, Transaction.id == RentAttributionReviewQueue.transaction_id)
+        .where(
+            RentAttributionReviewQueue.organization_id == organization_id,
+            RentAttributionReviewQueue.transaction_id.in_(list(transaction_ids)),
+            *_OPEN_CARD,
+        )
+    )
+    return set(result.scalars().all())
+
+
 async def dismiss_pending_for_transactions(
     db: AsyncSession,
     *,

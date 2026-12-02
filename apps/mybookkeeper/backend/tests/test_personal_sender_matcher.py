@@ -8,11 +8,12 @@ import uuid
 
 import pytest
 
-from app.core.personal_sender_keys import normalize_sender_handle, normalize_sender_name
+from app.core.personal_sender_keys import normalize_sender_handle, normalize_sender_name, sender_key
 from app.models.transactions.personal_transfer_sender import PersonalTransferSender
 from app.services.transactions.personal_sender_matcher import (
     find_matching_sender,
     handles_compatible,
+    key_matches,
     sender_matches,
 )
 
@@ -66,6 +67,33 @@ def test_different_name_same_handle_does_not_match() -> None:
 def test_nameless_payment_never_matches() -> None:
     assert not sender_matches(_sender(), payer_name=None, payer_handle="dao@example.com")
     assert not sender_matches(_sender(), payer_name="  ", payer_handle=None)
+
+
+def test_sender_key_is_the_normalized_name_and_handle_or_none_for_a_nameless_payment() -> None:
+    assert sender_key(" DAO  Nguyen ", " Dao@Example.com ") == ("dao nguyen", "dao@example.com")
+    assert sender_key("Dao Nguyen", None) == ("dao nguyen", "")
+    assert sender_key(None, "dao@example.com") is None
+    assert sender_key("   ", None) is None
+
+
+@pytest.mark.parametrize(
+    ("sender_handle", "payer_name", "payer_handle", "expected"),
+    [
+        ("", "DAO  Nguyen", None, True),
+        ("", "Dao Nguyen", "any@example.com", True),
+        ("dao@example.com", "Dao Nguyen", None, True),
+        ("dao@example.com", "Dao Nguyen", "DAO@example.com", True),
+        ("dao@example.com", "Dao Nguyen", "other@example.com", False),
+        ("", "Kim Tran", None, False),
+        ("", None, None, False),
+    ],
+)
+def test_a_key_matches_exactly_as_the_stored_sender_does(
+    sender_handle: str, payer_name: str | None, payer_handle: str | None, expected: bool,
+) -> None:
+    kwargs = {"payer_name": payer_name, "payer_handle": payer_handle}
+    assert key_matches(sender_name="dao nguyen", sender_handle=sender_handle, **kwargs) is expected
+    assert sender_matches(_sender(handle=sender_handle), **kwargs) is expected
 
 
 def test_any_compatible_row_matches_whatever_the_order() -> None:
