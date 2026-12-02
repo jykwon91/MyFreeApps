@@ -27,6 +27,10 @@ Modules
   one shared budget (``assert_one_budget_per_ipv6_48``), so rotating
   addresses or /64s gets no fresh allowance, and that a set of limiters are
   all two-tier (``assert_client_network_limiters``).
+- ``scrub_proof_marker``: a unique text (``scrub_proof_marker("auth-chain")``) for a test to send in
+  a client error report and find the stored report by. Reports are scrubbed before they are stored,
+  and a hyphenated ``uuid4`` is sometimes rewritten (it can read as an EIN), so never build the
+  marker from one.
 
 See each module's docstring for full usage examples.
 """

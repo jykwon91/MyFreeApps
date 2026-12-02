@@ -35,8 +35,18 @@ from platform_shared.core.tracked_task_constants import (
 )
 from platform_shared.infra import render as _render
 from platform_shared.infra import screen_map as _screen_map
+from platform_shared.testing.scrub_proof_marker import MARKER_PREFIX, scrub_proof_marker
 
 from tests.audit_config_source import audit_config_names
+from tests.client_error_marker_source import (
+    WHY as MARKER_WHY,
+    e2e_lookup_specs,
+    e2e_marker_prefixes,
+    e2e_marker_problems,
+    marker_problem_report,
+    python_lookup_files,
+    python_marker_problems,
+)
 from tests.client_error_migrations import app_report_table, migrated_indexes
 from tests.migrated_index import MigratedIndex
 from tests.raw_ip_limiter_keys import raw_ip_limiters_under
@@ -1849,6 +1859,8 @@ _REPORT_TABLE_BACKENDS = [
     for backend in [("apps", app, "backend") for app in _ALL_APPS] + [_SCAFFOLD_BACKEND]
     if _defines_the_report_model(backend)
 ]
+# Every app's E2E specs that look a client error report up by its text.
+_E2E_LOOKUP_SPECS = [spec for e2e_dir in sorted(_REPO_ROOT.glob("apps/*/frontend/e2e")) for spec in e2e_lookup_specs(e2e_dir)]
 # Backends whose user table is "user", not MBK's "users".
 _SINGULAR_USER_TABLE_BACKENDS = [_SCAFFOLD_BACKEND, ("apps", "mygamingassistant", "backend")]
 
@@ -1904,19 +1916,32 @@ class TestClientErrorReportingIsShared:
         assert mbk.split(tests_from, 1)[1] == _read(*_ERROR_TESTS_REFERENCE, *parts).split(tests_from, 1)[1]
 
     @pytest.mark.parametrize("backend", _ERROR_BACKENDS, ids="/".join)
-    def test_a_report_looked_up_by_its_text_is_sent_with_a_scrub_proof_marker(self, backend: tuple[str, ...]) -> None:
-        """Scrubbing rewrites text shaped like an EIN, and about one hyphenated uuid4 in 470 has such a run
-        ("ae32-2060678d2f12"), so a test that sends one and selects the stored report by it fails at random."""
-        lookups = [
-            path
-            for path in _REPO_ROOT.joinpath(*backend, "tests").glob("test_*.py")
-            if "ClientErrorReport.message ==" in path.read_text(encoding="utf-8")
-        ]
+    def test_a_report_looked_up_by_its_text_is_looked_up_by_a_scrub_proof_marker(self, backend: tuple[str, ...]) -> None:
+        lookups = python_lookup_files(_REPO_ROOT.joinpath(*backend, "tests"))
         assert lookups, "no test looks a report up by its text, so this guard checks nothing here"
-        for path in lookups:
-            text = path.read_text(encoding="utf-8")
-            assert "scrub_proof_marker(" in text, f"{path.name} must make its marker with scrub_proof_marker"
-            assert "{uuid.uuid4()}" not in text, f"{path.name} sends a hyphenated uuid4 in a report's text"
+        problems = {
+            path.relative_to(_REPO_ROOT).as_posix(): found
+            for path in lookups
+            if (found := python_marker_problems(path.read_text(encoding="utf-8")))
+        }
+        assert not problems, f"{marker_problem_report(problems)}\n\n{MARKER_WHY}"
+
+    @pytest.mark.parametrize("spec", _E2E_LOOKUP_SPECS, ids=lambda spec: spec.relative_to(_REPO_ROOT).as_posix())
+    def test_an_e2e_spec_that_looks_a_report_up_by_its_text_uses_the_scrub_proof_marker_fixture(self, spec: Path) -> None:
+        source = spec.read_text(encoding="utf-8")
+        problems = e2e_marker_problems(source)
+        assert not problems, f"{marker_problem_report({spec.relative_to(_REPO_ROOT).as_posix(): problems})}\n\n{MARKER_WHY}"
+        for prefix in e2e_marker_prefixes(source):
+            scrub_proof_marker(prefix)  # raises when the Python rule or the scrubber would refuse this prefix
+
+    def test_the_e2e_guard_has_a_spec_to_check(self) -> None:
+        assert _E2E_LOOKUP_SPECS, "no E2E spec looks a client error report up by its text, so the guard above checks nothing"
+
+    def test_the_e2e_marker_fixture_makes_the_same_markers_as_the_python_helper(self) -> None:
+        fixture = _read("apps", "mybookkeeper", "frontend", "e2e", "fixtures", "scrub-proof-marker.ts")
+        assert f"/^{MARKER_PREFIX.pattern}$/" in fixture, "the fixture's prefix rule differs from scrub_proof_marker's"
+        assert 'randomUUID().replace(/-/g, "")' in fixture, "the fixture's digits are not a uuid's 32 hex digits without hyphens"
+        assert "${prefix}-${" in fixture, "the fixture's marker is not the prefix, a hyphen and the digits"
 
     @pytest.mark.parametrize("backend", _ERROR_BACKENDS, ids="/".join)
     def test_the_model_is_registered(self, backend: tuple[str, ...]) -> None:
