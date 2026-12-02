@@ -21,7 +21,7 @@ async function push(href: string): Promise<void> {
 }
 
 describe("the back title of the legal screens", () => {
-  it("follows the screen underneath, as the stack reorders its single-copy screens", async () => {
+  it("follows the screen underneath, as a link back to an open document dismisses to it", async () => {
     await renderRouter(
       {
         _layout: () => (
@@ -48,9 +48,10 @@ describe("the back title of the legal screens", () => {
     expect(latest.terms).toBeUndefined();
     expect(latest.privacy).toBe("More");
 
-    // Back to Privacy from Terms puts Terms directly over the tabs, so it now says More.
-    await push("/privacy");
-    expect(latest.terms).toBe("More");
-    expect(latest.privacy).toBeUndefined();
+    // A link back to Privacy dismisses to it, dropping Terms, so Privacy is over the tabs again.
+    await act(async () => {
+      router.dismissTo("/privacy");
+    });
+    expect(latest.privacy).toBe("More");
   });
 });

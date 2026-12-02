@@ -1,7 +1,7 @@
 import type { LegalDocumentId } from "@platform/core/types/legal/legal-document-id";
 import { router, useRoute } from "expo-router";
 import { useNavigationState } from "expo-router/react-navigation";
-import { LEGAL_DOCUMENT_ROUTES } from "../../constants/legal";
+import { LEGAL_DOCUMENT_SCREENS } from "../../constants/legal";
 import { legalDocumentHref } from "./legalDocumentHref";
 import { routeNamesBeneath } from "./routeNamesBeneath";
 
@@ -15,7 +15,7 @@ export function useOpenLegalDocument(): (document: LegalDocumentId, anchor?: str
   const beneath = useNavigationState((state) => routeNamesBeneath(state, key));
   return (document, anchor) => {
     const href = legalDocumentHref(document, anchor);
-    const isOpenBeneath = beneath.includes(LEGAL_DOCUMENT_ROUTES[document].slice(1));
+    const isOpenBeneath = beneath.includes(LEGAL_DOCUMENT_SCREENS[document]);
     if (isOpenBeneath) router.dismissTo(href);
     else router.push(href);
   };

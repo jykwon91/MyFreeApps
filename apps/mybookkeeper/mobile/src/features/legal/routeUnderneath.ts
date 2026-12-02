@@ -1,6 +1,7 @@
 import type { NavigationState } from "expo-router/react-navigation";
+import { routeNamesBeneath } from "./routeNamesBeneath";
 
 /** The name of the route right under the one with this key in a stack, or undefined for the first. */
 export function routeUnderneath(state: NavigationState, key: string): string | undefined {
-  return state.routes[state.routes.findIndex((route) => route.key === key) - 1]?.name;
+  return routeNamesBeneath(state, key).at(-1);
 }
