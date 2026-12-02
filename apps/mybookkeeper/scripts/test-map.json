@@ -2164,6 +2164,9 @@
         "backend/app/api/transactions.py",
         "backend/app/api/reconciliation.py",
         "backend/app/api/summary.py",
+        "backend/alembic/versions/splitconsist261201_split_transactions_stay_consistent.py",
+        "backend/tests/private_postgres_database.py",
+        "backend/tests/transaction_postgres_support.py",
         "frontend/src/app/pages/Transactions.tsx",
         "frontend/src/shared/hooks/useTransactionColumns.tsx",
         "frontend/src/shared/lib/transaction-config.ts",
@@ -2818,10 +2821,13 @@
     },
     "migrations": {
       "source_paths": [
-        "backend/alembic/"
+        "backend/alembic/",
+        "backend/tests/shared_postgres_ddl.py",
+        "backend/tests/private_postgres_database.py"
       ],
       "backend_tests": [
         "test_alembic_chain.py",
+        "test_shared_postgres_ddl.py",
         "test_integration_org_key_migration.py",
         "test_integration_cleanup_migration.py"
       ],

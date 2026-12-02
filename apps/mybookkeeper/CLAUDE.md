@@ -327,7 +327,7 @@ Conflicts between top-level pins and transitive requirements (the `python-multip
 - **Backend**: pytest + pytest-asyncio (`backend/tests/`)
   - Run: `pytest` (from `backend/` with venv active)
   - When modifying any file under `backend/app/`, always write or update the corresponding test file
-  - Postgres-only tests (`MBK_TEST_POSTGRES_URL`) share one database across the xdist workers. A test that runs DDL (a migration's upgrade/downgrade, CREATE/DROP TRIGGER, ALTER, LOCK TABLE) deadlocks with other workers' writes there, even inside a rolled-back transaction, so it runs in its own database from `tests/private_postgres_database.py` (see `test_split_consistency_migration_postgres.py`)
+  - Postgres-only tests (`MBK_TEST_POSTGRES_URL`) share one database across the xdist workers. A test that runs DDL (a migration's upgrade/downgrade, CREATE/DROP TRIGGER, ALTER TABLE, CREATE/DROP INDEX, LOCK TABLE in SHARE mode or stronger) deadlocks with other workers' writes there, even inside a rolled-back transaction, so it runs in its own database from `tests/private_postgres_database.py` (see `test_split_consistency_migration_postgres.py`). `tests/test_shared_postgres_ddl.py` fails a test file that does it on the shared database
 - **E2E**: Playwright (`frontend/e2e/`), against the Vite dev server on `PW_PORT` (default 5173)
   - The website's error reports (`POST /api/errors`) carry the page's `Origin`, and the backend refuses (403) any origin not in `CORS_ORIGINS`, even through the Vite proxy. Put the dev server's origin in `CORS_ORIGINS`, including a worktree's offset port (e.g. `["http://localhost:5173","http://localhost:5174"]`), or `client-error-reporting.spec.ts` fails
 - **Targeted test runner**: `bash scripts/run-affected-tests.sh`

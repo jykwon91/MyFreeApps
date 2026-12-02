@@ -77,7 +77,7 @@ async def _function_count(db: AsyncSession) -> int:
 
 
 @pytest.mark.asyncio
-async def test_the_migration_never_waits_for_a_writer_of_the_shared_database(private_workspace: Workspace) -> None:
+async def test_the_downgrade_never_waits_for_a_writer_of_the_shared_database(private_workspace: Workspace) -> None:
     migration = _migration()
     shared = create_async_engine(POSTGRES_URL or "")
     try:
