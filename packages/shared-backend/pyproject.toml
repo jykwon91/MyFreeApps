@@ -59,6 +59,11 @@ dev = [
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
+# pytest-asyncio runs every async test; anyio's pytest plugin would also wrap the async fixtures of any
+# test marked @pytest.mark.anyio, and depending on which registers last, a fixture and its test land on
+# different event loops (asyncpg: "attached to a different loop"). With the plugin off, --strict-markers
+# makes an anyio mark a collection error. tests/test_pytest_loop_plugins.py.
+addopts = "-p no:anyio --strict-markers"
 
 # Empty on purpose: the table makes ruff (which CI runs from the repo root) read
 # this file, and so take its target version from requires-python. Without it,

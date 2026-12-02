@@ -59,7 +59,6 @@ def test_the_client_has_the_mixin() -> None:
     assert issubclass(DiscordRestClient, ScheduledEventsAndThreads)
 
 
-@pytest.mark.anyio
 async def test_create_event_posts_the_payload() -> None:
     recorder = _Recorder({"id": _EVENT, "creator_id": "1"})
     payload = {"name": "Onyxia", "entity_type": 3, "privacy_level": 2}
@@ -69,7 +68,6 @@ async def test_create_event_posts_the_payload() -> None:
     assert recorder.requests == [("POST", f"/guilds/{_GUILD}/scheduled-events", payload)]
 
 
-@pytest.mark.anyio
 async def test_list_events_gets_the_guild_route() -> None:
     recorder = _Recorder([{"id": _EVENT}])
     async with _client(recorder) as client:
@@ -78,7 +76,6 @@ async def test_list_events_gets_the_guild_route() -> None:
     assert recorder.requests == [("GET", f"/guilds/{_GUILD}/scheduled-events", None)]
 
 
-@pytest.mark.anyio
 async def test_modify_event_patches_only_the_fields_given() -> None:
     recorder = _Recorder({"id": _EVENT})
     async with _client(recorder) as client:
@@ -86,7 +83,6 @@ async def test_modify_event_patches_only_the_fields_given() -> None:
     assert recorder.requests == [("PATCH", f"/guilds/{_GUILD}/scheduled-events/{_EVENT}", {"name": "Onyxia's Lair"})]
 
 
-@pytest.mark.anyio
 async def test_delete_event_hits_the_event_route() -> None:
     recorder = _Recorder(status=204)
     async with _client(recorder) as client:
@@ -94,7 +90,6 @@ async def test_delete_event_hits_the_event_route() -> None:
     assert recorder.requests == [("DELETE", f"/guilds/{_GUILD}/scheduled-events/{_EVENT}", None)]
 
 
-@pytest.mark.anyio
 async def test_a_gone_event_raises_its_code() -> None:
     recorder = _Recorder(
         {"code": UNKNOWN_GUILD_SCHEDULED_EVENT, "message": "Unknown Guild Scheduled Event"}, status=404
@@ -106,7 +101,6 @@ async def test_a_gone_event_raises_its_code() -> None:
     assert caught.value.code == 10070
 
 
-@pytest.mark.anyio
 async def test_start_thread_posts_on_the_message() -> None:
     recorder = _Recorder({"id": _MESSAGE, "owner_id": "1"})
     payload = {"name": "Onyxia's Lair · Sat Oct 10", "auto_archive_duration": 10080}
@@ -116,7 +110,6 @@ async def test_start_thread_posts_on_the_message() -> None:
     assert recorder.requests == [("POST", f"/channels/{_CHANNEL}/messages/{_MESSAGE}/threads", payload)]
 
 
-@pytest.mark.anyio
 async def test_a_second_thread_raises_already_created() -> None:
     recorder = _Recorder({"code": THREAD_ALREADY_CREATED, "message": "A thread has already been created"}, status=400)
     async with _client(recorder) as client:
@@ -125,7 +118,6 @@ async def test_a_second_thread_raises_already_created() -> None:
     assert caught.value.code == 160004
 
 
-@pytest.mark.anyio
 async def test_modify_thread_patches_the_channel() -> None:
     recorder = _Recorder({"id": _MESSAGE})
     async with _client(recorder) as client:

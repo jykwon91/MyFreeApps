@@ -2,7 +2,6 @@
 import uuid
 from unittest.mock import MagicMock
 
-import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -26,7 +25,6 @@ def _make_request(
     return request
 
 
-@pytest.mark.anyio
 async def test_log_auth_event_writes_row(db: AsyncSession) -> None:
     user_id = uuid.uuid4()
     request = _make_request(ip="10.0.0.1", user_agent="Mozilla/5.0")
@@ -52,7 +50,6 @@ async def test_log_auth_event_writes_row(db: AsyncSession) -> None:
     assert ev.event_metadata == {"extra": "data"}
 
 
-@pytest.mark.anyio
 async def test_log_auth_event_handles_no_request(db: AsyncSession) -> None:
     user_id = uuid.uuid4()
 
@@ -71,7 +68,6 @@ async def test_log_auth_event_handles_no_request(db: AsyncSession) -> None:
     assert ev.succeeded is False
 
 
-@pytest.mark.anyio
 async def test_log_auth_event_truncates_long_user_agent(db: AsyncSession) -> None:
     long_ua = "A" * 600  # exceeds 500-char limit
 
@@ -90,7 +86,6 @@ async def test_log_auth_event_truncates_long_user_agent(db: AsyncSession) -> Non
     assert ev.user_agent == "A" * 500
 
 
-@pytest.mark.anyio
 async def test_log_auth_event_extracts_real_ip_from_forwarded_for(db: AsyncSession) -> None:
     request = _make_request(
         ip="172.16.0.1",  # proxy IP
@@ -110,7 +105,6 @@ async def test_log_auth_event_extracts_real_ip_from_forwarded_for(db: AsyncSessi
     assert ev.ip_address == "203.0.113.5"
 
 
-@pytest.mark.anyio
 async def test_log_auth_event_no_user_id(db: AsyncSession) -> None:
     """Events for unknown-user attempts are allowed with user_id=None.
 
@@ -131,7 +125,6 @@ async def test_log_auth_event_no_user_id(db: AsyncSession) -> None:
     assert ev.event_metadata["email_domain"] == "example.com"
 
 
-@pytest.mark.anyio
 async def test_log_auth_event_does_not_flush(db: AsyncSession) -> None:
     """The helper adds the row but never flushes — caller's tx commits."""
     await log_auth_event(

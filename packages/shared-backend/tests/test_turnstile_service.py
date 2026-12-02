@@ -29,7 +29,6 @@ def _install_mock_transport(monkeypatch: pytest.MonkeyPatch, handler) -> None:
 
 
 class TestNoOpDevMode:
-    @pytest.mark.anyio
     async def test_empty_secret_returns_true_without_network(
         self, monkeypatch: pytest.MonkeyPatch,
     ) -> None:
@@ -46,7 +45,6 @@ class TestNoOpDevMode:
         assert result == (True, [])
         assert called["hit"] is False, "Empty secret must not contact Cloudflare"
 
-    @pytest.mark.anyio
     async def test_none_secret_returns_true_without_network(
         self, monkeypatch: pytest.MonkeyPatch,
     ) -> None:
@@ -64,7 +62,6 @@ class TestNoOpDevMode:
 
 
 class TestVerification:
-    @pytest.mark.anyio
     async def test_success_response(self, monkeypatch: pytest.MonkeyPatch) -> None:
         captured: dict = {}
 
@@ -85,7 +82,6 @@ class TestVerification:
         assert "response=abc123" in captured["body"]
         assert "remoteip=9.9.9.9" in captured["body"]
 
-    @pytest.mark.anyio
     async def test_failure_response_with_error_codes(
         self, monkeypatch: pytest.MonkeyPatch,
     ) -> None:
@@ -101,7 +97,6 @@ class TestVerification:
         assert success is False
         assert error_codes == ["invalid-input-response"]
 
-    @pytest.mark.anyio
     async def test_failure_response_without_error_codes_field(
         self, monkeypatch: pytest.MonkeyPatch,
     ) -> None:
@@ -114,7 +109,6 @@ class TestVerification:
         assert success is False
         assert error_codes == []
 
-    @pytest.mark.anyio
     async def test_failure_emits_warning_log(
         self, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture,
     ) -> None:
@@ -137,7 +131,6 @@ class TestVerification:
         assert any("timeout-or-duplicate" in r.message for r in caplog.records)
         assert any(r.levelno == logging.WARNING for r in caplog.records)
 
-    @pytest.mark.anyio
     async def test_remote_ip_optional(self, monkeypatch: pytest.MonkeyPatch) -> None:
         """When remote_ip is None, the body must omit the remoteip field."""
         captured: dict = {}
@@ -150,7 +143,6 @@ class TestVerification:
         await verify_turnstile_token("abc", secret_key="real-secret")
         assert "remoteip" not in captured["body"]
 
-    @pytest.mark.anyio
     async def test_response_without_success_field_returns_false(
         self, monkeypatch: pytest.MonkeyPatch,
     ) -> None:
@@ -166,7 +158,6 @@ class TestVerification:
 
 
 class TestProviderOutage:
-    @pytest.mark.anyio
     @pytest.mark.parametrize(
         "handler",
         [
@@ -196,7 +187,6 @@ class TestActionAndHostnameBinding:
     def _respond(monkeypatch: pytest.MonkeyPatch, body: dict) -> None:
         _install_mock_transport(monkeypatch, lambda _: httpx.Response(200, json=body))
 
-    @pytest.mark.anyio
     async def test_matching_action_and_hostname_pass(self, monkeypatch: pytest.MonkeyPatch) -> None:
         self._respond(monkeypatch, {"success": True, "action": "feature_request", "hostname": "a.example"})
         result = await verify_turnstile_token(
@@ -205,7 +195,6 @@ class TestActionAndHostnameBinding:
         )
         assert result == (True, [])
 
-    @pytest.mark.anyio
     async def test_mismatched_action_fails_and_logs(
         self, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture,
     ) -> None:
@@ -218,7 +207,6 @@ class TestActionAndHostnameBinding:
         assert codes == ["action-mismatch"]
         assert "observed_action=login" in caplog.text
 
-    @pytest.mark.anyio
     async def test_mismatched_hostname_fails(
         self, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture,
     ) -> None:
@@ -231,7 +219,6 @@ class TestActionAndHostnameBinding:
         assert codes == ["hostname-mismatch"]
         assert "observed_hostname=evil.example" in caplog.text
 
-    @pytest.mark.anyio
     async def test_none_ignores_action_and_hostname(self, monkeypatch: pytest.MonkeyPatch) -> None:
         self._respond(monkeypatch, {"success": True, "action": "anything", "hostname": "any.example"})
         assert await verify_turnstile_token("t", secret_key="s") == (True, [])

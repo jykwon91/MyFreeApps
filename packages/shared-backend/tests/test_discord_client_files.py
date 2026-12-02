@@ -70,7 +70,6 @@ def test_a_file_defaults_to_csv_and_is_frozen() -> None:
         file.filename = "other.csv"  # type: ignore[misc]
 
 
-@pytest.mark.anyio
 async def test_files_go_up_as_multipart_on_the_original_response() -> None:
     requests: list[httpx.Request] = []
 
@@ -103,7 +102,6 @@ async def test_files_go_up_as_multipart_on_the_original_response() -> None:
     assert parts["files[1]"] == ("notes.txt", "text/plain", b"hi")
 
 
-@pytest.mark.anyio
 async def test_the_callers_allowed_mentions_are_kept() -> None:
     requests: list[httpx.Request] = []
 
@@ -121,7 +119,6 @@ async def test_the_callers_allowed_mentions_are_kept() -> None:
     assert payload["allowed_mentions"] == mentions
 
 
-@pytest.mark.anyio
 async def test_a_429_sends_the_same_parts_again() -> None:
     requests: list[httpx.Request] = []
 
@@ -144,7 +141,6 @@ async def test_a_429_sends_the_same_parts_again() -> None:
     assert _parts(requests[1])["files[0]"][2] == _CSV
 
 
-@pytest.mark.anyio
 async def test_a_missing_permission_raises_with_its_code() -> None:
     def handler(_request: httpx.Request) -> httpx.Response:
         return httpx.Response(403, json={"code": MISSING_PERMISSIONS, "message": "Missing Permissions"})

@@ -100,7 +100,6 @@ def _client(api: _FakeCommandsApi) -> DiscordRestClient:
 
 
 class TestListGlobalCommands:
-    @pytest.mark.anyio
     async def test_requests_full_localizations_by_default(self) -> None:
         api = _FakeCommandsApi([_FETCHED_ENTRY_POINT])
         async with _client(api) as client:
@@ -109,7 +108,6 @@ class TestListGlobalCommands:
         assert result == [_FETCHED_ENTRY_POINT]
         assert api.calls == [("GET", _COMMANDS_PATH, {"with_localizations": "true"})]
 
-    @pytest.mark.anyio
     async def test_can_skip_localizations(self) -> None:
         api = _FakeCommandsApi([])
         async with _client(api) as client:
@@ -120,7 +118,6 @@ class TestListGlobalCommands:
 
 
 class TestOverwritePreservingEntryPoint:
-    @pytest.mark.anyio
     async def test_existing_entry_point_is_carried_with_its_fields(self) -> None:
         api = _FakeCommandsApi([_FETCHED_SLASH_COMMAND, _FETCHED_ENTRY_POINT])
         async with _client(api) as client:
@@ -140,7 +137,6 @@ class TestOverwritePreservingEntryPoint:
         assert api.put_body == [*_DESIRED, expected_entry_point]
         assert [cmd["name"] for cmd in registered] == ["raid", "raid-admin", "launch"]
 
-    @pytest.mark.anyio
     async def test_no_entry_point_sends_the_desired_list_unchanged(self) -> None:
         api = _FakeCommandsApi([_FETCHED_SLASH_COMMAND])
         async with _client(api) as client:
@@ -152,7 +148,6 @@ class TestOverwritePreservingEntryPoint:
         assert api.put_body == _DESIRED
         assert not any(cmd.get("type") == COMMAND_TYPE_PRIMARY_ENTRY_POINT for cmd in registered)
 
-    @pytest.mark.anyio
     async def test_empty_registration_sends_the_desired_list_unchanged(self) -> None:
         api = _FakeCommandsApi([])
         async with _client(api) as client:
@@ -160,7 +155,6 @@ class TestOverwritePreservingEntryPoint:
 
         assert api.put_body == _DESIRED
 
-    @pytest.mark.anyio
     async def test_caller_declared_entry_point_is_not_duplicated(self) -> None:
         own_entry_point = {
             "name": "play",
@@ -176,7 +170,6 @@ class TestOverwritePreservingEntryPoint:
 
         assert api.put_body == [*_DESIRED, own_entry_point]
 
-    @pytest.mark.anyio
     async def test_failed_listing_aborts_before_any_write(self) -> None:
         api = _FakeCommandsApi([_FETCHED_ENTRY_POINT], list_status=403)
         async with _client(api) as client:

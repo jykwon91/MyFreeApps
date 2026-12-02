@@ -95,12 +95,6 @@ def fake_storage(monkeypatch: pytest.MonkeyPatch) -> FakeStorageClient:
     return fake
 
 
-@pytest.fixture
-def anyio_backend() -> str:
-    """Force ``anyio``-marked tests onto asyncio (no Trio in our test deps)."""
-    return "asyncio"
-
-
 @pytest.fixture(autouse=True)
 def _isolate_audit_registry() -> Iterator[None]:
     """Give every test a clean audit registry and leave none behind.

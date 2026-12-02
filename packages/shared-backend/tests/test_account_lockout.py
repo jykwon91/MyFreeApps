@@ -243,7 +243,6 @@ class TestAutoresetIfStale:
 
 
 class TestRecordFailedLogin:
-    @pytest.mark.anyio
     async def test_below_threshold_increments_no_lock(self, db: AsyncSession) -> None:
         """Failures below the threshold bump the counter without applying a lock."""
         account = _FakeAccount(failed_login_count=2)
@@ -257,7 +256,6 @@ class TestRecordFailedLogin:
         assert update["last_failed_login_at"] is not None
         assert "locked_until" not in update
 
-    @pytest.mark.anyio
     async def test_threshold_attempt_applies_first_lock(self, db: AsyncSession) -> None:
         """The threshold-th consecutive failure triggers the 1-minute lock."""
         # 4 prior failures → this attempt is the 5th.
@@ -273,7 +271,6 @@ class TestRecordFailedLogin:
         assert update["failed_login_count"] == 5
         assert update["locked_until"] == anchor + timedelta(minutes=1)
 
-    @pytest.mark.anyio
     async def test_escalates_to_5_minutes_on_next_failure(self, db: AsyncSession) -> None:
         account = _FakeAccount(failed_login_count=5)
         anchor = datetime(2026, 1, 1, 12, tzinfo=timezone.utc)
@@ -283,7 +280,6 @@ class TestRecordFailedLogin:
         assert update["failed_login_count"] == 6
         assert update["locked_until"] == anchor + timedelta(minutes=5)
 
-    @pytest.mark.anyio
     async def test_persists_audit_row_with_user_id(self, db: AsyncSession) -> None:
         """LOGIN_FAILURE row contains user_id when known."""
         account = _FakeAccount(failed_login_count=0)
@@ -305,7 +301,6 @@ class TestRecordFailedLogin:
         assert "password" not in ev.event_metadata
         assert "email" not in ev.event_metadata
 
-    @pytest.mark.anyio
     async def test_anonymous_failure_writes_user_id_none(self, db: AsyncSession) -> None:
         """When user_id is None (unknown email path), the audit row stays anonymous.
 
@@ -327,7 +322,6 @@ class TestRecordFailedLogin:
         assert failure_rows[0].user_id is None
         assert failure_rows[0].event_metadata.get("email_domain") == "example.com"
 
-    @pytest.mark.anyio
     async def test_threshold_attempt_does_not_emit_blocked_locked_event(
         self, db: AsyncSession,
     ) -> None:
@@ -351,7 +345,6 @@ class TestRecordFailedLogin:
         assert types.count(AuthEventType.LOGIN_FAILURE) == 1
         assert AuthEventType.LOGIN_BLOCKED_LOCKED not in types
 
-    @pytest.mark.anyio
     async def test_below_threshold_does_not_emit_blocked_event(self, db: AsyncSession) -> None:
         """Sub-threshold failures only emit LOGIN_FAILURE, not LOGIN_BLOCKED_LOCKED."""
         account = _FakeAccount(failed_login_count=0)
@@ -362,7 +355,6 @@ class TestRecordFailedLogin:
         assert AuthEventType.LOGIN_FAILURE in types
         assert AuthEventType.LOGIN_BLOCKED_LOCKED not in types
 
-    @pytest.mark.anyio
     async def test_custom_threshold_respected(self, db: AsyncSession) -> None:
         """Passing a tighter threshold locks earlier."""
         account = _FakeAccount(failed_login_count=2)
@@ -375,7 +367,6 @@ class TestRecordFailedLogin:
         assert "locked_until" in update
         assert update["failed_login_count"] == 3
 
-    @pytest.mark.anyio
     async def test_log_event_seam_can_be_overridden(self, db: AsyncSession) -> None:
         """Tests / per-app overrides can swap the audit writer entirely."""
         called: list[dict[str, Any]] = []
@@ -397,7 +388,6 @@ class TestRecordFailedLogin:
 
 
 class TestEmitLockedLoginEvent:
-    @pytest.mark.anyio
     async def test_writes_blocked_locked_audit_row(self, db: AsyncSession) -> None:
         user_id = uuid.uuid4()
         await emit_locked_login_event(db=db, user_id=user_id)

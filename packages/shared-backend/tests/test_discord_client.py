@@ -66,7 +66,6 @@ def _json_response(data: Any, *, status: int = 200) -> httpx.Response:
 # ---------------------------------------------------------------------------
 
 class TestRateLimit:
-    @pytest.mark.anyio
     async def test_retries_on_429_then_succeeds(self) -> None:
         """First 429 triggers a sleep; second call returns 200."""
         call_count = 0
@@ -87,7 +86,6 @@ class TestRateLimit:
         assert len(slept) == 1
         assert slept[0] == pytest.approx(0.5, abs=0.01)
 
-    @pytest.mark.anyio
     async def test_retry_after_capped_at_max_sleep(self) -> None:
         """retry_after values above MAX_SLEEP_CAP_S must be clamped."""
         slept: list[float] = []
@@ -111,7 +109,6 @@ class TestRateLimit:
 
         assert slept[0] <= DiscordRestClient.MAX_SLEEP_CAP_S
 
-    @pytest.mark.anyio
     async def test_exhausted_retries_raises_discord_api_error(self) -> None:
         """MAX_RETRIES consecutive 429 responses must raise DiscordApiError."""
         def handler(_: httpx.Request) -> httpx.Response:
@@ -123,7 +120,6 @@ class TestRateLimit:
 
         assert exc_info.value.status == 429
 
-    @pytest.mark.anyio
     async def test_global_rate_limit_logged(
         self, caplog: pytest.LogCaptureFixture
     ) -> None:
@@ -148,7 +144,6 @@ class TestRateLimit:
 # ---------------------------------------------------------------------------
 
 class TestErrorCodeParsing:
-    @pytest.mark.anyio
     async def test_403_raises_with_discord_code(self) -> None:
         """A 403 with a Discord error code must surface in DiscordApiError."""
         def handler(_: httpx.Request) -> httpx.Response:
@@ -166,7 +161,6 @@ class TestErrorCodeParsing:
         assert err.code == MISSING_PERMISSIONS
         assert "Missing Permissions" in err.message
 
-    @pytest.mark.anyio
     async def test_404_unknown_message_code(self) -> None:
         def handler(_: httpx.Request) -> httpx.Response:
             return _json_response(
@@ -180,7 +174,6 @@ class TestErrorCodeParsing:
 
         assert exc_info.value.code == UNKNOWN_MESSAGE
 
-    @pytest.mark.anyio
     async def test_cannot_send_to_user_code(self) -> None:
         def handler(_: httpx.Request) -> httpx.Response:
             return _json_response(
@@ -194,7 +187,6 @@ class TestErrorCodeParsing:
 
         assert exc_info.value.code == CANNOT_SEND_MESSAGES_TO_USER
 
-    @pytest.mark.anyio
     async def test_non_json_error_body_still_raises(self) -> None:
         """A non-JSON 500 body must still raise DiscordApiError (code=None)."""
         def handler(_: httpx.Request) -> httpx.Response:
@@ -207,7 +199,6 @@ class TestErrorCodeParsing:
         assert exc_info.value.status == 500
         assert exc_info.value.code is None
 
-    @pytest.mark.anyio
     async def test_error_logged_with_status_and_code(
         self, caplog: pytest.LogCaptureFixture
     ) -> None:
@@ -229,7 +220,6 @@ class TestErrorCodeParsing:
 # ---------------------------------------------------------------------------
 
 class TestAllowedMentions:
-    @pytest.mark.anyio
     async def test_default_safe_mentions_injected(self) -> None:
         """When the caller omits allowed_mentions, parse=[] must be injected."""
         captured: dict = {}
@@ -243,7 +233,6 @@ class TestAllowedMentions:
 
         assert captured["body"]["allowed_mentions"] == {"parse": []}
 
-    @pytest.mark.anyio
     async def test_caller_supplied_mentions_preserved(self) -> None:
         """An explicit allowed_mentions from the caller must be passed through unchanged."""
         captured: dict = {}
@@ -262,7 +251,6 @@ class TestAllowedMentions:
 
         assert captured["body"]["allowed_mentions"] == custom_mentions
 
-    @pytest.mark.anyio
     async def test_safe_mentions_on_edit_message(self) -> None:
         captured: dict = {}
 
@@ -275,7 +263,6 @@ class TestAllowedMentions:
 
         assert captured["body"]["allowed_mentions"] == {"parse": []}
 
-    @pytest.mark.anyio
     async def test_safe_mentions_on_followup(self) -> None:
         captured: dict = {}
 
@@ -294,7 +281,6 @@ class TestAllowedMentions:
 # ---------------------------------------------------------------------------
 
 class TestSendDm:
-    @pytest.mark.anyio
     async def test_send_dm_creates_channel_then_posts_message(self) -> None:
         """send_dm must first POST /users/@me/channels, then POST /channels/{id}/messages.
 
@@ -321,7 +307,6 @@ class TestSendDm:
         assert requests_seen[0].endswith("/users/@me/channels")
         assert requests_seen[1].endswith("/channels/dm-channel-42/messages")
 
-    @pytest.mark.anyio
     async def test_send_dm_propagates_channel_error(self) -> None:
         """An error from create_dm_channel must propagate before the message send."""
         call_count = {"n": 0}
@@ -354,7 +339,6 @@ class TestTokenSafety:
         assert _SECRET_TOKEN not in representation
         assert "redacted" in representation
 
-    @pytest.mark.anyio
     async def test_token_absent_from_logs_on_error(
         self, caplog: pytest.LogCaptureFixture
     ) -> None:
@@ -372,7 +356,6 @@ class TestTokenSafety:
                 f"Token leaked in log record: {record.getMessage()!r}"
             )
 
-    @pytest.mark.anyio
     async def test_token_absent_from_logs_on_rate_limit(
         self, caplog: pytest.LogCaptureFixture
     ) -> None:
@@ -398,7 +381,6 @@ class TestTokenSafety:
 # ---------------------------------------------------------------------------
 
 class TestBulkOverwriteCommands:
-    @pytest.mark.anyio
     async def test_bulk_overwrite_global_commands(self) -> None:
         captured: dict = {}
 
@@ -417,7 +399,6 @@ class TestBulkOverwriteCommands:
         assert captured["body"] == commands
         assert result[0]["name"] == "ping"
 
-    @pytest.mark.anyio
     async def test_bulk_overwrite_guild_commands(self) -> None:
         captured: dict = {}
 
@@ -442,7 +423,6 @@ class TestBulkOverwriteCommands:
 # ---------------------------------------------------------------------------
 
 class TestContextManagerGuard:
-    @pytest.mark.anyio
     async def test_raises_if_not_entered(self) -> None:
         """Calling a method before entering the context manager must raise RuntimeError."""
         client = DiscordRestClient("token-x", transport=httpx.MockTransport(lambda _: httpx.Response(200)))
@@ -455,7 +435,6 @@ class TestContextManagerGuard:
 # ---------------------------------------------------------------------------
 
 class TestReadEndpoints:
-    @pytest.mark.anyio
     async def test_get_channel_member_and_roles_hit_expected_routes(self) -> None:
         seen: list[tuple[str, str]] = []
 
@@ -479,7 +458,6 @@ class TestReadEndpoints:
         assert roles == [{"id": "g1", "permissions": "0"}]
         assert [method for method, _ in seen] == ["GET", "GET", "GET"]
 
-    @pytest.mark.anyio
     async def test_get_channel_raises_with_discord_code(self) -> None:
         def handler(_: httpx.Request) -> httpx.Response:
             return _json_response({"code": 50001, "message": "Missing Access"}, status=403)
@@ -495,7 +473,6 @@ class TestReadEndpoints:
 # ---------------------------------------------------------------------------
 
 class TestDeleteMessage:
-    @pytest.mark.anyio
     async def test_delete_hits_message_route(self) -> None:
         seen: list[tuple[str, str]] = []
 
@@ -508,7 +485,6 @@ class TestDeleteMessage:
 
         assert seen == [("DELETE", "/api/v10/channels/ch1/messages/msg1")]
 
-    @pytest.mark.anyio
     async def test_delete_of_a_gone_message_raises_unknown_message(self) -> None:
         def handler(_: httpx.Request) -> httpx.Response:
             return _json_response({"code": UNKNOWN_MESSAGE, "message": "Unknown Message"}, status=404)
@@ -524,7 +500,6 @@ class TestDeleteMessage:
 # ---------------------------------------------------------------------------
 
 class TestApplicationEmojis:
-    @pytest.mark.anyio
     async def test_list_unwraps_items(self) -> None:
         seen: list[tuple[str, str]] = []
 
@@ -538,12 +513,10 @@ class TestApplicationEmojis:
         assert seen == [("GET", "/api/v10/applications/app-123/emojis")]
         assert emojis == [{"id": "e1", "name": "class_mage"}]
 
-    @pytest.mark.anyio
     async def test_list_tolerates_missing_items(self) -> None:
         async with _make_client(lambda _: _json_response({})) as client:
             assert await client.list_application_emojis("app-123") == []
 
-    @pytest.mark.anyio
     async def test_create_posts_name_and_image(self) -> None:
         captured: dict[str, Any] = {}
 
@@ -561,7 +534,6 @@ class TestApplicationEmojis:
         assert captured["body"] == {"name": "tile_a", "image": "data:image/png;base64,AAAA"}
         assert emoji["id"] == "e9"
 
-    @pytest.mark.anyio
     async def test_create_raises_with_discord_code(self) -> None:
         def handler(_: httpx.Request) -> httpx.Response:
             return _json_response({"code": 50035, "message": "Invalid Form Body"}, status=400)
@@ -571,7 +543,6 @@ class TestApplicationEmojis:
                 await client.create_application_emoji("app-123", "tile_a", "data:image/png;base64,AAAA")
         assert exc_info.value.code == 50035
 
-    @pytest.mark.anyio
     async def test_delete_hits_emoji_route(self) -> None:
         seen: list[tuple[str, str]] = []
 

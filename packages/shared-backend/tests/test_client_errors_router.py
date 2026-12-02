@@ -74,7 +74,6 @@ async def _fill_hourly_cap(stack: ClientErrorsStack, monkeypatch: pytest.MonkeyP
     )
 
 
-@pytest.mark.anyio
 async def test_a_signed_out_report_is_kept_without_a_user(stack: ClientErrorsStack) -> None:
     response = await stack.client.post(CLIENT_ERRORS_PATH, json=report_body())
 
@@ -87,7 +86,6 @@ async def test_a_signed_out_report_is_kept_without_a_user(stack: ClientErrorsSta
     assert kept.created_at is not None
 
 
-@pytest.mark.anyio
 async def test_a_signed_in_report_names_the_user(stack: ClientErrorsStack) -> None:
     user_id = uuid.uuid4()
     response = await stack.client.post(CLIENT_ERRORS_PATH, json=report_body(), headers=_user(user_id))
@@ -97,7 +95,6 @@ async def test_a_signed_in_report_names_the_user(stack: ClientErrorsStack) -> No
     assert kept.user_id == user_id
 
 
-@pytest.mark.anyio
 async def test_a_fatal_error_keeps_when_it_happened(stack: ClientErrorsStack) -> None:
     happened = datetime(2026, 11, 1, 8, 30, tzinfo=timezone.utc)
     body = report_body(kind="fatal", error_code=None, occurred_at=happened.isoformat(), stack="Error: boom\n at x")
@@ -110,20 +107,17 @@ async def test_a_fatal_error_keeps_when_it_happened(stack: ClientErrorsStack) ->
     assert kept.stack == "Error: boom\n at x"
 
 
-@pytest.mark.anyio
 async def test_only_the_message_and_platform_and_kind_are_required(stack: ClientErrorsStack) -> None:
     body = {"platform": "web", "kind": "uncaught", "message": "TypeError: x is undefined"}
 
     assert (await stack.client.post(CLIENT_ERRORS_PATH, json=body)).status_code == 204
 
 
-@pytest.mark.anyio
 @pytest.mark.parametrize("screen", ["/", "/invite/:token", "/recipes/[id]", "/docs/*"])
 async def test_a_route_pattern_is_a_screen(stack: ClientErrorsStack, screen: str) -> None:
     assert (await stack.client.post(CLIENT_ERRORS_PATH, json=report_body(screen=screen))).status_code == 204
 
 
-@pytest.mark.anyio
 @pytest.mark.parametrize(
     "overrides",
     [
@@ -159,7 +153,6 @@ async def test_a_report_outside_the_schema_is_refused_and_not_kept(
     assert await stack.reports() == []
 
 
-@pytest.mark.anyio
 @pytest.mark.parametrize(
     "content_type",
     [None, "text/plain", "text/plain;charset=UTF-8", "application/x-www-form-urlencoded", "multipart/form-data"],
@@ -175,7 +168,6 @@ async def test_a_body_a_page_can_send_without_a_preflight_is_refused(
     assert await stack.reports() == []
 
 
-@pytest.mark.anyio
 async def test_a_body_with_no_content_type_is_refused_even_where_fastapi_would_read_it_as_json() -> None:
     """The route doesn't lean on FastAPI's ``strict_content_type`` default; ``platform_shared`` allows a FastAPI without it."""
     lenient = ClientErrorsStack(sqlite_engine(), strict_content_type=False)
@@ -190,7 +182,6 @@ async def test_a_body_with_no_content_type_is_refused_even_where_fastapi_would_r
         await lenient.close()
 
 
-@pytest.mark.anyio
 @pytest.mark.parametrize("content_type", ["application/json", "application/json; charset=utf-8"])
 async def test_a_json_body_is_kept(stack: ClientErrorsStack, content_type: str) -> None:
     response = await stack.client.post(
@@ -201,7 +192,6 @@ async def test_a_json_body_is_kept(stack: ClientErrorsStack, content_type: str) 
     assert len(await stack.reports()) == 1
 
 
-@pytest.mark.anyio
 @pytest.mark.parametrize("origin", ["https://elsewhere.example", "http://app.example.org", "null"])
 async def test_a_report_from_another_sites_page_is_refused(stack: ClientErrorsStack, origin: str) -> None:
     response = await stack.client.post(CLIENT_ERRORS_PATH, json=report_body(), headers={"Origin": origin})
@@ -210,7 +200,6 @@ async def test_a_report_from_another_sites_page_is_refused(stack: ClientErrorsSt
     assert await stack.reports() == []
 
 
-@pytest.mark.anyio
 async def test_a_report_from_the_apps_own_website_is_kept(stack: ClientErrorsStack) -> None:
     response = await stack.client.post(CLIENT_ERRORS_PATH, json=report_body(), headers={"Origin": ALLOWED_ORIGIN})
 
@@ -218,7 +207,6 @@ async def test_a_report_from_the_apps_own_website_is_kept(stack: ClientErrorsSta
     assert len(await stack.reports()) == 1
 
 
-@pytest.mark.anyio
 async def test_a_report_with_no_origin_as_a_phone_sends_is_kept(stack: ClientErrorsStack) -> None:
     """React Native's fetch sends no ``Origin``."""
     response = await stack.client.post(CLIENT_ERRORS_PATH, json=report_body())
@@ -228,7 +216,6 @@ async def test_a_report_with_no_origin_as_a_phone_sends_is_kept(stack: ClientErr
     assert len(await stack.reports()) == 1
 
 
-@pytest.mark.anyio
 @pytest.mark.parametrize(
     ("headers", "refused_with"),
     [
@@ -252,7 +239,6 @@ async def test_a_refused_request_never_looks_up_who_is_signed_in(
     assert stack.sign_in_lookups == 1
 
 
-@pytest.mark.anyio
 async def test_a_refused_origin_does_not_spend_the_senders_limit(stack: ClientErrorsStack) -> None:
     for _ in range(CLIENT_ERROR_ANONYMOUS_MAX_PER_HOUR):
         await stack.client.post(CLIENT_ERRORS_PATH, json=report_body(), headers={"Origin": "https://elsewhere.example"})
@@ -260,7 +246,6 @@ async def test_a_refused_origin_does_not_spend_the_senders_limit(stack: ClientEr
     assert (await stack.client.post(CLIENT_ERRORS_PATH, json=report_body())).status_code == 204
 
 
-@pytest.mark.anyio
 async def test_emails_and_tokens_are_scrubbed_before_they_are_kept(stack: ClientErrorsStack) -> None:
     body = report_body(
         message="Sign-up failed for jane.doe@example.com",
@@ -279,7 +264,6 @@ async def test_emails_and_tokens_are_scrubbed_before_they_are_kept(stack: Client
     assert kept.tags == {"operation": "refresh for ***@example.net"}
 
 
-@pytest.mark.anyio
 async def test_a_message_of_wide_characters_is_cut_to_its_byte_cap(stack: ClientErrorsStack) -> None:
     body = report_body(message="é" * CLIENT_ERROR_MESSAGE_MAX_LENGTH, stack="字" * CLIENT_ERROR_STACK_MAX_LENGTH)
 
@@ -290,7 +274,6 @@ async def test_a_message_of_wide_characters_is_cut_to_its_byte_cap(stack: Client
     assert len(kept.stack.encode()) <= CLIENT_ERROR_STACK_MAX_LENGTH
 
 
-@pytest.mark.anyio
 async def test_each_report_is_logged_at_info_with_ids_only(
     stack: ClientErrorsStack, caplog: pytest.LogCaptureFixture,
 ) -> None:
@@ -310,7 +293,6 @@ async def test_each_report_is_logged_at_info_with_ids_only(
         assert left_out not in text
 
 
-@pytest.mark.anyio
 async def test_signed_out_reports_are_limited_per_client_ip(stack: ClientErrorsStack) -> None:
     for _ in range(CLIENT_ERROR_ANONYMOUS_MAX_PER_HOUR):
         assert (await stack.client.post(CLIENT_ERRORS_PATH, json=report_body(), headers=_ip("203.0.113.7"))).status_code == 204
@@ -323,7 +305,6 @@ async def test_signed_out_reports_are_limited_per_client_ip(stack: ClientErrorsS
     assert len(await stack.reports()) == CLIENT_ERROR_ANONYMOUS_MAX_PER_HOUR + 1
 
 
-@pytest.mark.anyio
 async def test_signed_out_ipv6_reports_share_one_limit_per_64(stack: ClientErrorsStack) -> None:
     for host in range(CLIENT_ERROR_ANONYMOUS_MAX_PER_HOUR):
         address = f"2001:db8:1:2::{host + 1:x}"
@@ -336,7 +317,6 @@ async def test_signed_out_ipv6_reports_share_one_limit_per_64(stack: ClientError
     assert other_64.status_code == 204
 
 
-@pytest.mark.anyio
 async def test_signed_out_ipv6_reports_share_one_budget_per_48(stack: ClientErrorsStack) -> None:
     """A /48 holds 65,536 /64s, so rotating /64s inside it gets no fresh budget."""
     full_64s = CLIENT_ERROR_ANONYMOUS_WIDE_MAX_PER_HOUR // CLIENT_ERROR_ANONYMOUS_MAX_PER_HOUR
@@ -353,7 +333,6 @@ async def test_signed_out_ipv6_reports_share_one_budget_per_48(stack: ClientErro
     assert len(await stack.reports()) == CLIENT_ERROR_ANONYMOUS_WIDE_MAX_PER_HOUR + 1
 
 
-@pytest.mark.anyio
 async def test_neighbouring_ipv4_addresses_keep_their_own_signed_out_limits(stack: ClientErrorsStack) -> None:
     """IPv4 has no /48: more addresses than one /48's share of /64s each use their whole limit."""
     addresses = CLIENT_ERROR_ANONYMOUS_WIDE_MAX_PER_HOUR // CLIENT_ERROR_ANONYMOUS_MAX_PER_HOUR + 1
@@ -375,7 +354,6 @@ def test_one_48_cannot_fill_the_signed_out_cap_alone() -> None:
     assert API_UVICORN_WORKERS * CLIENT_ERROR_ANONYMOUS_WIDE_MAX_PER_HOUR < CLIENT_ERROR_SIGNED_OUT_MAX_PER_HOUR
 
 
-@pytest.mark.anyio
 async def test_signed_in_reports_are_limited_per_user_not_per_ip(stack: ClientErrorsStack) -> None:
     shared_ip = "203.0.113.7"
     user = {**_user(), **_ip(shared_ip)}
@@ -392,7 +370,6 @@ async def test_signed_in_reports_are_limited_per_user_not_per_ip(stack: ClientEr
     assert signed_out.status_code == 204
 
 
-@pytest.mark.anyio
 async def test_the_signed_out_hourly_cap_refuses_every_signed_out_sender(
     stack: ClientErrorsStack, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -408,7 +385,6 @@ async def test_the_signed_out_hourly_cap_refuses_every_signed_out_sender(
     assert len(await stack.reports()) == 4
 
 
-@pytest.mark.anyio
 async def test_the_signed_out_cap_counts_only_the_last_hour(
     stack: ClientErrorsStack, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -420,7 +396,6 @@ async def test_the_signed_out_cap_counts_only_the_last_hour(
     assert (await stack.client.post(CLIENT_ERRORS_PATH, json=report_body())).status_code == 204
 
 
-@pytest.mark.anyio
 async def test_the_signed_in_hourly_cap_refuses_every_signed_in_sender(
     stack: ClientErrorsStack, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -435,7 +410,6 @@ async def test_the_signed_in_hourly_cap_refuses_every_signed_in_sender(
     assert signed_out.status_code == 204
 
 
-@pytest.mark.anyio
 async def test_at_the_ceiling_a_signed_out_report_replaces_the_oldest_signed_out_one(
     stack: ClientErrorsStack, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -457,7 +431,6 @@ async def test_at_the_ceiling_a_signed_out_report_replaces_the_oldest_signed_out
     assert [_stored_at(report) for report in kept if report.user_id == member] == signed_in_at
 
 
-@pytest.mark.anyio
 async def test_signed_in_reports_do_not_count_toward_the_signed_out_ceiling(
     stack: ClientErrorsStack, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -471,7 +444,6 @@ async def test_signed_in_reports_do_not_count_toward_the_signed_out_ceiling(
     assert len(await stack.reports()) == 7
 
 
-@pytest.mark.anyio
 async def test_a_signed_in_report_at_the_signed_out_ceiling_evicts_nothing(
     stack: ClientErrorsStack, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -484,7 +456,6 @@ async def test_a_signed_in_report_at_the_signed_out_ceiling_evicts_nothing(
     assert len([report for report in await stack.reports() if report.user_id is None]) == 2
 
 
-@pytest.mark.anyio
 async def test_past_the_ceiling_one_report_brings_the_signed_out_rows_back_to_it(
     stack: ClientErrorsStack, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -500,7 +471,6 @@ async def test_past_the_ceiling_one_report_brings_the_signed_out_rows_back_to_it
     assert len(kept) == 3
 
 
-@pytest.mark.anyio
 async def test_one_report_evicts_at_most_one_batch(stack: ClientErrorsStack, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(client_error_report_service, "CLIENT_ERROR_SIGNED_OUT_ROW_CEILING", 1)
     monkeypatch.setattr(client_error_report_service, "CLIENT_ERROR_PRUNE_BATCH_SIZE", 2)
@@ -514,7 +484,6 @@ async def test_one_report_evicts_at_most_one_batch(stack: ClientErrorsStack, mon
     assert len(kept) == 4
 
 
-@pytest.mark.anyio
 async def test_a_report_an_hourly_cap_refuses_at_the_ceiling_evicts_nothing(
     stack: ClientErrorsStack, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -528,7 +497,6 @@ async def test_a_report_an_hourly_cap_refuses_at_the_ceiling_evicts_nothing(
     assert len(await stack.reports()) == 2
 
 
-@pytest.mark.anyio
 async def test_a_cycling_signed_out_buffer_logs_one_warning_per_window(
     stack: ClientErrorsStack, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture,
 ) -> None:
@@ -552,7 +520,6 @@ async def test_a_cycling_signed_out_buffer_logs_one_warning_per_window(
     assert "signed_out_rows" in warnings[1].getMessage()
 
 
-@pytest.mark.anyio
 @pytest.mark.parametrize("signed_in", [False, True])
 async def test_a_report_the_cap_refuses_does_not_spend_its_senders_limit(
     stack: ClientErrorsStack, monkeypatch: pytest.MonkeyPatch, signed_in: bool,
@@ -571,7 +538,6 @@ async def test_a_report_the_cap_refuses_does_not_spend_its_senders_limit(
         stack.limits.charge_sender(user_id, request)
 
 
-@pytest.mark.anyio
 @pytest.mark.parametrize("signed_in", [False, True])
 async def test_a_flood_at_a_full_hourly_cap_does_no_database_work(
     stack: ClientErrorsStack, monkeypatch: pytest.MonkeyPatch, signed_in: bool,
@@ -589,7 +555,6 @@ async def test_a_flood_at_a_full_hourly_cap_does_no_database_work(
     assert work == []
 
 
-@pytest.mark.anyio
 @pytest.mark.parametrize("full_signed_in", [False, True])
 async def test_a_full_hourly_cap_refuses_only_its_own_kind_of_report(
     stack: ClientErrorsStack, monkeypatch: pytest.MonkeyPatch, full_signed_in: bool,
@@ -606,7 +571,6 @@ async def test_a_full_hourly_cap_refuses_only_its_own_kind_of_report(
     assert len(await stack.reports()) == 2
 
 
-@pytest.mark.anyio
 @pytest.mark.parametrize("signed_in", [False, True])
 async def test_a_full_cap_reopens_once_the_report_that_filled_it_is_an_hour_old(
     stack: ClientErrorsStack, monkeypatch: pytest.MonkeyPatch, signed_in: bool,
@@ -641,7 +605,6 @@ def test_the_signed_out_row_ceiling_is_never_remembered_as_full() -> None:
         ClientErrorLimits().remember_full_cap(ClientErrorCap.SIGNED_OUT_ROWS, datetime.now(timezone.utc))
 
 
-@pytest.mark.anyio
 async def test_the_cap_query_needs_a_cap_of_at_least_one_report(stack: ClientErrorsStack) -> None:
     async with stack.sessions() as session:
         with pytest.raises(ValueError, match="at least 1"):
@@ -650,7 +613,6 @@ async def test_the_cap_query_needs_a_cap_of_at_least_one_report(stack: ClientErr
             )
 
 
-@pytest.mark.anyio
 async def test_a_sender_over_its_own_limit_logs_one_warning_per_window_without_report_text(
     stack: ClientErrorsStack, caplog: pytest.LogCaptureFixture,
 ) -> None:
@@ -683,7 +645,6 @@ async def test_a_sender_over_its_own_limit_logs_one_warning_per_window_without_r
     assert len(warnings()) == 3
 
 
-@pytest.mark.anyio
 async def test_a_report_its_own_limit_refuses_does_not_spend_the_app_wide_budget(
     stack: ClientErrorsStack, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -701,7 +662,6 @@ async def test_a_report_its_own_limit_refuses_does_not_spend_the_app_wide_budget
     assert other.status_code == 204
 
 
-@pytest.mark.anyio
 async def test_a_tripped_cap_logs_one_warning_per_window_without_report_text(
     stack: ClientErrorsStack, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture,
 ) -> None:
@@ -724,7 +684,6 @@ async def test_a_tripped_cap_logs_one_warning_per_window_without_report_text(
     assert len(warnings()) == 2
 
 
-@pytest.mark.anyio
 async def test_the_table_refusing_twice_in_one_window_logs_one_warning(
     stack: ClientErrorsStack, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture,
 ) -> None:
@@ -746,7 +705,6 @@ async def test_the_table_refusing_twice_in_one_window_logs_one_warning(
     assert len([r for r in caplog.records if r.name == _SERVICE_LOGGER and r.levelno == logging.WARNING]) == 1
 
 
-@pytest.mark.anyio
 async def test_reset_forgets_every_senders_attempts(stack: ClientErrorsStack) -> None:
     sender = _ip("203.0.113.7")
     for _ in range(CLIENT_ERROR_ANONYMOUS_MAX_PER_HOUR):
@@ -758,7 +716,6 @@ async def test_reset_forgets_every_senders_attempts(stack: ClientErrorsStack) ->
     assert (await stack.client.post(CLIENT_ERRORS_PATH, json=report_body(), headers=sender)).status_code == 204
 
 
-@pytest.mark.anyio
 async def test_reports_past_retention_are_deleted_when_a_new_one_arrives(stack: ClientErrorsStack) -> None:
     now = datetime.now(timezone.utc)
     await stack.add_report(created_at=_expired(now))
@@ -770,7 +727,6 @@ async def test_reports_past_retention_are_deleted_when_a_new_one_arrives(stack: 
     assert [report.message for report in kept] == ["old", "Turnstile error 300030"]
 
 
-@pytest.mark.anyio
 async def test_a_new_report_prunes_one_batch_oldest_first(stack: ClientErrorsStack) -> None:
     now = datetime.now(timezone.utc)
     extra = 30
@@ -784,7 +740,6 @@ async def test_a_new_report_prunes_one_batch_oldest_first(stack: ClientErrorsSta
     assert max(report.created_at for report in kept[:extra]).replace(tzinfo=timezone.utc) == _expired(now)
 
 
-@pytest.mark.anyio
 async def test_the_startup_prune_deletes_batch_by_batch_up_to_its_bound(stack: ClientErrorsStack) -> None:
     now = datetime.now(timezone.utc)
     await stack.add_reports([_expired(now, minutes=minute) for minute in range(CLIENT_ERROR_PRUNE_BATCH_SIZE * 2 + 10)])
@@ -801,7 +756,6 @@ async def test_the_startup_prune_deletes_batch_by_batch_up_to_its_bound(stack: C
     assert kept.created_at.replace(tzinfo=timezone.utc) == now
 
 
-@pytest.mark.anyio
 @pytest.mark.parametrize(
     ("index", "where"),
     [

@@ -64,7 +64,6 @@ class TestConstants:
 # ---------------------------------------------------------------------------
 
 class TestKAnonymityContract:
-    @pytest.mark.anyio
     async def test_only_prefix_is_sent(self, monkeypatch: pytest.MonkeyPatch) -> None:
         """The plaintext password must never appear in the outgoing request."""
         password = "P@ssw0rd1234"
@@ -92,7 +91,6 @@ class TestKAnonymityContract:
 # ---------------------------------------------------------------------------
 
 class TestResultInterpretation:
-    @pytest.mark.anyio
     async def test_pwned_password_returns_true(self, monkeypatch: pytest.MonkeyPatch) -> None:
         password = "P@ssw0rd1234"
         _, suffix = _sha1(password)
@@ -104,7 +102,6 @@ class TestResultInterpretation:
         _install_mock_transport(monkeypatch, handler)
         assert await is_password_pwned(password) is True
 
-    @pytest.mark.anyio
     async def test_unseen_password_returns_false(self, monkeypatch: pytest.MonkeyPatch) -> None:
         password = "this-is-a-very-unique-string-99"
 
@@ -115,7 +112,6 @@ class TestResultInterpretation:
         _install_mock_transport(monkeypatch, handler)
         assert await is_password_pwned(password) is False
 
-    @pytest.mark.anyio
     async def test_threshold_filters_low_count_matches(
         self, monkeypatch: pytest.MonkeyPatch,
     ) -> None:
@@ -131,7 +127,6 @@ class TestResultInterpretation:
         # And inversely, a low threshold catches the same record.
         assert await is_password_pwned(password, threshold=1) is True
 
-    @pytest.mark.anyio
     async def test_garbage_count_lines_skipped(self, monkeypatch: pytest.MonkeyPatch) -> None:
         """A non-integer count line must be skipped, not crash the lookup."""
         password = "ExampleX99Z!!"
@@ -151,7 +146,6 @@ class TestResultInterpretation:
 # ---------------------------------------------------------------------------
 
 class TestErrorHandling:
-    @pytest.mark.anyio
     async def test_http_500_raises_check_error(self, monkeypatch: pytest.MonkeyPatch) -> None:
         def handler(_: httpx.Request) -> httpx.Response:
             return httpx.Response(500, text="server error")
@@ -160,7 +154,6 @@ class TestErrorHandling:
         with pytest.raises(HIBPCheckError):
             await is_password_pwned("anything-99-99-99")
 
-    @pytest.mark.anyio
     async def test_network_failure_raises_check_error(
         self, monkeypatch: pytest.MonkeyPatch,
     ) -> None:
