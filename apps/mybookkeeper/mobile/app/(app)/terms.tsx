@@ -2,5 +2,5 @@ import { TERMS_OF_SERVICE } from "@mybookkeeper/api-client/constants/legal/terms
 import LegalRoute from "../../src/features/legal/LegalRoute";
 
 export default function TermsRoute() {
-  return <LegalRoute id="terms" document={TERMS_OF_SERVICE} />;
+  return <LegalRoute document={TERMS_OF_SERVICE} />;
 }

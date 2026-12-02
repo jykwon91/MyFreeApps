@@ -2,5 +2,5 @@ import { PRIVACY_POLICY } from "@mybookkeeper/api-client/constants/legal/privacy
 import LegalRoute from "../../src/features/legal/LegalRoute";
 
 export default function PrivacyRoute() {
-  return <LegalRoute id="privacy" document={PRIVACY_POLICY} />;
+  return <LegalRoute document={PRIVACY_POLICY} />;
 }

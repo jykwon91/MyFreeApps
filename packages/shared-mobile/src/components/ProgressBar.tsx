@@ -8,13 +8,15 @@ export default function ProgressBar({ completed, total, accessibilityLabel, valu
   const { colors, radius } = useTheme();
   // Primary is the theme's own colour; the others are painted as a Chip of that tone paints them.
   const toned = useToneColor(tone === "primary" ? "neutral" : tone);
-  const share = total > 0 ? Math.min(completed / total, 1) : 0;
+  const hasRange = total > 0;
+  const now = hasRange ? Math.min(Math.max(completed, 0), total) : 0;
+  const share = hasRange ? now / total : 0;
   return (
     <View
       accessible
       accessibilityLabel={accessibilityLabel}
       accessibilityRole="progressbar"
-      accessibilityValue={{ min: 0, max: total, now: completed, text: valueText }}
+      accessibilityValue={hasRange ? { min: 0, max: total, now, text: valueText } : { text: valueText }}
       style={{ height: 6, borderRadius: radius.full, backgroundColor: colors.muted, overflow: "hidden" }}
     >
       <View style={{ width: `${share * 100}%`, height: "100%", backgroundColor: tone === "primary" ? colors.primary : toned?.foreground }} />

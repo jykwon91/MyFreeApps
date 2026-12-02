@@ -5,6 +5,7 @@ import { fireEvent, render, screen } from "@testing-library/react-native";
 import { Linking, ScrollView } from "react-native";
 import LegalDocumentScreen from "../components/LegalDocumentScreen";
 import ToastProvider from "../components/ToastProvider";
+import { spacing } from "../theme/spacing";
 
 const DOCUMENT: LegalDocument = {
   title: "Privacy Policy",
@@ -25,7 +26,8 @@ const DOCUMENT: LegalDocument = {
   ],
 };
 
-const LAYOUT_PADDING = 16;
+// The document's padding, which the scroll leaves above the section heading.
+const LAYOUT_PADDING = spacing.lg;
 
 async function renderDocument(onOpenDocument = jest.fn(), scrollToSection?: string, scrollRequest?: string) {
   await render(

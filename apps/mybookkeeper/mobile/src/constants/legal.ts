@@ -12,15 +12,11 @@ export const LEGAL_DOCUMENT_ROUTES = {
 /** The route parameter that names the section of a legal document to scroll to. */
 export const LEGAL_SECTION_PARAM = "section";
 
-/** The route parameters that name the section to scroll to, a request id so asking again scrolls again, and where the reader came from. */
+/** The route parameter that changes with each link, so a second link to the same section scrolls again. */
 export const LEGAL_REQUEST_PARAM = "request";
-export const LEGAL_FROM_PARAM = "from";
 
-/** Where a legal document was opened from, other than the More menu, which is the default. */
-export const LEGAL_FROM_AI_PERMISSION = "ai-permission";
+/** The title of the More tab, which names the back button of a screen opened from it. */
 export const LEGAL_BACK_TITLE_DEFAULT = "More";
-export const LEGAL_BACK_TITLES: Readonly<Record<string, string>> = {
-  privacy: "Privacy",
-  terms: "Terms",
-  [LEGAL_FROM_AI_PERMISSION]: "Back",
-};
+
+/** The route name of the tabs, which sit under a screen opened from a tab. */
+export const TABS_ROUTE_NAME = "(tabs)";

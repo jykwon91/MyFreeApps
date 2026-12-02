@@ -3,7 +3,15 @@ import { render, screen } from "@testing-library/react-native";
 import SupportRoute from "../app/(app)/support-myfreeapps";
 import { MORE_MENU } from "../src/constants/moreMenu";
 
-jest.mock("expo-router", () => ({ Stack: { Screen: () => null } }));
+let mockScreenOptions: Record<string, unknown> = {};
+jest.mock("expo-router", () => ({
+  Stack: {
+    Screen: ({ options }: { options: Record<string, unknown> }) => {
+      mockScreenOptions = options;
+      return null;
+    },
+  },
+}));
 
 describe("Support MyFreeApps", () => {
   it("is a screen in the app on More, not a page of the website", () => {
@@ -19,6 +27,7 @@ describe("Support MyFreeApps", () => {
       </ToastProvider>,
     );
     expect(screen.getByRole("header", { name: "Please support MyFreeApps!" })).toBeTruthy();
+    expect(mockScreenOptions).toMatchObject({ title: "Support MyFreeApps", headerBackTitle: "More" });
     expect(global.fetch).not.toHaveBeenCalled();
   });
 });

@@ -43,4 +43,16 @@ describe("ProgressBar", () => {
     expect(fillColor()).toBe(lightToneColors.warning.foreground);
     expect(fillColor()).not.toBe(primary);
   });
+
+  it("keeps the spoken value inside 0 to the total, however far over or under the count is", async () => {
+    await render(<ProgressBar accessibilityLabel="x" completed={12} total={10} />);
+    expect(screen.getByRole("progressbar").props.accessibilityValue).toEqual({ min: 0, max: 10, now: 10, text: undefined });
+    await render(<ProgressBar accessibilityLabel="y" completed={-2} total={10} />);
+    expect(screen.getByRole("progressbar").props.accessibilityValue.now).toBe(0);
+  });
+
+  it("gives a bar with nothing to measure against no range at all", async () => {
+    await render(<ProgressBar accessibilityLabel="x" completed={3} total={0} valueText="Waiting" />);
+    expect(screen.getByRole("progressbar").props.accessibilityValue).toEqual({ text: "Waiting" });
+  });
 });
