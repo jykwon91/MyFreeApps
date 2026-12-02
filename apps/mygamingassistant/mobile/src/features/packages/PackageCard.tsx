@@ -1,19 +1,29 @@
 import type { Game, LineupPackage } from "@mygamingassistant/api-client/types/game";
+import { packageSideLabel } from "@mygamingassistant/api-client/utils/lineupLabels";
 import { MIN_TOUCH_TARGET, useTheme } from "@platform/mobile";
 import { Pressable, Text, View } from "react-native";
 import { IN_APP_LINK_GLYPH } from "../../constants/gameBoard";
-import { lineupCountLabel, packageSideLabel } from "../../utils/packageFilters";
+import { usePackageMapName } from "../../hooks/usePackageMapName";
+import { packageDetails } from "../../utils/packageDetails";
 
 interface PackageCardProps {
   pkg: LineupPackage;
   game: Game | undefined;
+  /** Whether to name the game: only while the list isn't already narrowed to one. */
+  showGame: boolean;
   onPress: () => void;
 }
 
-/** One package: its name, then its game, side and how many lineups it holds. */
-export default function PackageCard({ pkg, game, onPress }: PackageCardProps) {
+/** One package: its name, then its map, side and how many lineups it holds. */
+export default function PackageCard({ pkg, game, showGame, onPress }: PackageCardProps) {
   const { colors, spacing, radius, fontSize } = useTheme();
-  const details = [game?.name, packageSideLabel(pkg.side, game), lineupCountLabel(pkg.lineup_ids.length)].filter(Boolean).join(" · ");
+  const mapName = usePackageMapName(pkg, game);
+  const details = packageDetails({
+    gameName: showGame ? game?.name : undefined,
+    mapName,
+    sideLabel: packageSideLabel(pkg.side, game),
+    lineupCount: pkg.lineup_ids.length,
+  });
   return (
     <Pressable
       accessibilityLabel={`${pkg.name}, ${details}`}

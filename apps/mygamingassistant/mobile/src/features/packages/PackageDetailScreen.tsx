@@ -8,7 +8,7 @@ export default function PackageDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   return (
     <>
-      <Stack.Screen options={{ headerShown: true, title: "" }} />
+      <Stack.Screen options={{ headerShown: true, title: PACKAGES_MESSAGES.fallbackTitle }} />
       <ValidRouteParams
         backLabel={PACKAGES_MESSAGES.backToPackages}
         body={PACKAGES_MESSAGES.notFoundBody}

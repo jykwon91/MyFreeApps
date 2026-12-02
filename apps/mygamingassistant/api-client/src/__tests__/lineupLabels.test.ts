@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { lineupExtraTitle, sideLabel, utilityLabel } from "../utils/lineupLabels";
+import { lineupExtraTitle, packageSideLabel, sideLabel, utilityLabel } from "../utils/lineupLabels";
 import { agentRead, makeLineup, zoneRead } from "../testSupport/lineupFixtures";
 
 describe("sideLabel", () => {
@@ -15,6 +15,16 @@ describe("sideLabel", () => {
     expect(sideLabel("any")).toBe("Both");
     expect(sideLabel(null)).toBe("Both");
     expect(sideLabel("bogus")).toBe("Both");
+  });
+});
+
+describe("packageSideLabel", () => {
+  it("names a package for either side Both sides, and the others as the game does", () => {
+    const labels = { side_a_label: "Atk", side_b_label: "Def" };
+    expect(packageSideLabel("any", labels)).toBe("Both sides");
+    expect(packageSideLabel("side_a", labels)).toBe("Atk");
+    expect(packageSideLabel("side_b", labels)).toBe("Def");
+    expect(packageSideLabel("side_b")).toBe("CT");
   });
 });
 

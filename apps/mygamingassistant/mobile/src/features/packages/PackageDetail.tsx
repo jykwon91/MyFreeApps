@@ -1,25 +1,46 @@
-import { useGetGamesQuery } from "@mygamingassistant/api-client/store/gamesApi";
+import { useGetGamesQuery, useGetMapsQuery } from "@mygamingassistant/api-client/store/gamesApi";
 import { useGetLineupPackageQuery } from "@mygamingassistant/api-client/store/lineupPackagesApi";
+import { useGetLineupsQuery } from "@mygamingassistant/api-client/store/lineupsApi";
+import { packageSideLabel } from "@mygamingassistant/api-client/utils/lineupLabels";
 import { EmptyState, goBackOr, ListSeparator, StaleDataBanner, useRefresh, useTheme } from "@platform/mobile";
-import { Stack } from "expo-router";
+import { skipToken } from "@reduxjs/toolkit/query";
+import { Stack, useLocalSearchParams } from "expo-router";
+import { useMemo } from "react";
 import { FlatList, Text } from "react-native";
-import { GAMES_MESSAGES } from "../../constants/gameBoard";
+import { MAP_BOARD_MESSAGES } from "../../constants/gameBoard";
 import { PACKAGES_MESSAGES } from "../../constants/packages";
 import { isNotFound } from "../../utils/apiErrors";
-import { lineupCountLabel, packageSideLabel } from "../../utils/packageFilters";
+import { packageDetails } from "../../utils/packageDetails";
 import PackageDetailSkeleton from "./PackageDetailSkeleton";
 import PackageLineupRow from "./PackageLineupRow";
 
-/** A package and its lineups, in the order the package keeps them. A lineup opens its own screen. */
+/**
+ * A package and its lineups, in the order the package keeps them. A package has one game and map, so its lineups come
+ * from that map's list (the same request the map screen makes); any the list lacks are loaded by id. A lineup opens its own screen.
+ */
 export default function PackageDetail({ id }: { id: string }) {
   const { colors, spacing, fontSize } = useTheme();
-  const { data: games } = useGetGamesQuery();
-  const { data: pkg, error, isFetching, refetch } = useGetLineupPackageQuery(id);
-  const { refresh, refreshControl, isRefreshing } = useRefresh(refetch, error);
-  const game = games?.find((each) => each.id === pkg?.game_id);
-  const header = <Stack.Screen options={{ headerShown: true, title: pkg?.name ?? PACKAGES_MESSAGES.fallbackTitle }} />;
+  const { name: linkedName } = useLocalSearchParams<{ name?: string }>();
+  const packageQuery = useGetLineupPackageQuery(id);
+  const pkg = packageQuery.data;
+  const gamesQuery = useGetGamesQuery();
+  const game = gamesQuery.data?.find((each) => each.id === pkg?.game_id);
+  const mapsQuery = useGetMapsQuery(game?.slug ?? skipToken);
+  const map = mapsQuery.data?.find((each) => each.id === pkg?.map_id);
+  // Same arguments as the map screen's unfiltered request, so its answer is shared. A package with no lineups needn't ask.
+  const hasLineups = Boolean(pkg?.lineup_ids.length);
+  const lineupsQuery = useGetLineupsQuery(game && map && hasLineups ? { game_slug: game.slug, map_slug: map.slug } : skipToken);
+  const lineupsById = useMemo(() => new Map((lineupsQuery.data ?? []).map((lineup) => [lineup.id, lineup])), [lineupsQuery.data]);
 
-  if (isNotFound(error)) {
+  const errors = [packageQuery.error, gamesQuery.error, mapsQuery.error, lineupsQuery.error];
+  const { refresh, refreshControl, isRefreshing } = useRefresh(
+    () => Promise.all([packageQuery.refetch(), gamesQuery.refetch(), game ? mapsQuery.refetch() : undefined, game && map && hasLineups ? lineupsQuery.refetch() : undefined]),
+    errors,
+  );
+  const title = pkg?.name ?? (typeof linkedName === "string" && linkedName ? linkedName : PACKAGES_MESSAGES.fallbackTitle);
+  const header = <Stack.Screen options={{ headerShown: true, title }} />;
+
+  if (isNotFound(packageQuery.error)) {
     return (
       <>
         {header}
@@ -31,7 +52,8 @@ export default function PackageDetail({ id }: { id: string }) {
       </>
     );
   }
-  if (isFetching && !pkg && !isRefreshing) {
+  const isResolving = packageQuery.isLoading || gamesQuery.isLoading || mapsQuery.isLoading || lineupsQuery.isLoading;
+  if (isResolving && !isRefreshing) {
     return (
       <>
         {header}
@@ -39,20 +61,21 @@ export default function PackageDetail({ id }: { id: string }) {
       </>
     );
   }
-  if (!pkg) {
+  const failed = !pkg || (gamesQuery.error && !gamesQuery.data) || (mapsQuery.error && !mapsQuery.data) || (lineupsQuery.error && !lineupsQuery.data);
+  if (!pkg || failed) {
     return (
       <>
         {header}
         <EmptyState
           action={{ label: PACKAGES_MESSAGES.retry, loadingText: PACKAGES_MESSAGES.retrying, onPress: refresh }}
-          body={GAMES_MESSAGES.checkConnection}
-          heading={PACKAGES_MESSAGES.detailLoadFailed}
+          body={PACKAGES_MESSAGES.checkConnection}
+          heading={pkg ? PACKAGES_MESSAGES.lineupsLoadFailed : PACKAGES_MESSAGES.detailLoadFailed}
         />
       </>
     );
   }
 
-  const details = [game?.name, packageSideLabel(pkg.side, game), lineupCountLabel(pkg.lineup_ids.length)].filter(Boolean).join(" · ");
+  const details = packageDetails({ gameName: game?.name, mapName: map?.name, sideLabel: packageSideLabel(pkg.side, game), lineupCount: pkg.lineup_ids.length });
   return (
     <>
       {header}
@@ -61,9 +84,9 @@ export default function PackageDetail({ id }: { id: string }) {
         ListEmptyComponent={<EmptyState body={PACKAGES_MESSAGES.noLineupsBody} heading={PACKAGES_MESSAGES.noLineupsHeading} />}
         ListHeaderComponent={
           <>
-            <StaleDataBanner isShown={Boolean(error)} style={{ marginBottom: spacing.md }} />
+            <StaleDataBanner isShown={errors.some(Boolean)} style={{ marginBottom: spacing.md }} />
             <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>{details}</Text>
-            {pkg.lineup_ids.length > 0 ? <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>{PACKAGES_MESSAGES.lineupHint}</Text> : null}
+            {pkg.lineup_ids.length > 0 ? <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>{MAP_BOARD_MESSAGES.lineupHint}</Text> : null}
           </>
         }
         ListHeaderComponentStyle={{ gap: spacing.xs, marginBottom: spacing.md }}
@@ -71,7 +94,7 @@ export default function PackageDetail({ id }: { id: string }) {
         data={pkg.lineup_ids}
         keyExtractor={(lineupId) => lineupId}
         refreshControl={refreshControl}
-        renderItem={({ item }) => <PackageLineupRow game={game} lineupId={item} />}
+        renderItem={({ item }) => <PackageLineupRow game={game} lineup={lineupsById.get(item)} lineupId={item} />}
         style={{ backgroundColor: colors.background }}
         testID="package-detail"
       />

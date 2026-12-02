@@ -8,12 +8,17 @@ export const PACKAGES_MESSAGES = {
   retrying: "Trying again…",
   emptyHeading: "No packages yet",
   emptyBody: "There are no lineup packages to show right now.",
-  emptyFilteredHeading: "No packages",
-  emptyFilteredBody: "No packages match these filters.",
+  emptyFilteredHeading: "No matching packages",
+  emptyFilteredBody: "Try another map or side, or clear the filters.",
   clearFilters: "Clear filters",
+  allGames: "All games",
   gameFilter: "Game",
   mapFilter: "Map",
   sideFilter: "Side",
+  loadingGames: "Loading games…",
+  gamesFailed: "Couldn't load games. Pull down to try again.",
+  loadingMaps: "Loading maps…",
+  mapsFailed: "Couldn't load maps. Pull down to try again.",
   hint: "Named bundles of lineups. Tap one to see its lineups.",
   fallbackTitle: "Package",
   notFoundHeading: "We couldn't find that package",
@@ -21,17 +26,19 @@ export const PACKAGES_MESSAGES = {
   backToPackages: "Back to packages",
   detailLoading: "Loading package",
   detailLoadFailed: "Couldn't load this package.",
+  lineupsLoadFailed: "Couldn't load this package's lineups.",
   noLineupsHeading: "No lineups",
   noLineupsBody: "This package has no lineups yet.",
-  lineupLoading: "Loading lineup",
   lineupFailed: "Couldn't load this lineup.",
   lineupGone: "This lineup is no longer available.",
-  lineupHint: "Tap a lineup to see how to throw it",
 } as const;
 
 /** How many stand-ins the loading screens draw. */
 export const PACKAGE_SKELETON_CARDS = 3;
 export const PACKAGE_LINEUP_SKELETON_ROWS = 3;
 
-/** The side a package can be for, other than "any side" which is no filter. */
+/** The sides a package can be for, in the order the side filter lists them. Exactly one of these, or none picked for any package. */
 export const PACKAGE_SIDES: readonly LineupPackage["side"][] = ["side_a", "side_b", "any"];
+
+/** The address params that carry the package filters. */
+export const PACKAGE_PARAM = { game: "game", map: "map", side: "side" } as const;

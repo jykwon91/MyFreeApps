@@ -6,22 +6,28 @@ import { useRouter } from "expo-router";
 import { useMemo, useState } from "react";
 import { FlatList } from "react-native";
 import { PACKAGES_MESSAGES } from "../../constants/packages";
-import type { PackageFilters } from "../../types/PackageFilters";
-import { hasPackageFilter, isLineupGame, NO_PACKAGE_FILTERS } from "../../utils/packageFilters";
+import { usePackageFilters } from "../../hooks/usePackageFilters";
+import { loadHint } from "../../utils/loadHint";
+import { hasPackageFilter, isLineupGame, knownPackageFilters, NO_PACKAGE_FILTERS, packageFilterChips, sheetFilterCount } from "../../utils/packageFilters";
 import PackageCard from "./PackageCard";
 import PackageFilterBar from "./PackageFilterBar";
+import PackageFiltersSheet from "./PackageFiltersSheet";
 import PackagesSkeleton from "./PackagesSkeleton";
 
 /** The Packages tab: the website's /packages page. Named bundles of lineups, narrowed by game, map and side; one opens its lineups. */
 export default function PackagesScreen() {
   const { colors, spacing } = useTheme();
   const router = useRouter();
-  const [filters, setFilters] = useState<PackageFilters>(NO_PACKAGE_FILTERS);
+  const [isSheetOpen, setIsSheetOpen] = useState(false);
+  const { filters: addressFilters, setFilters } = usePackageFilters();
 
-  const { data: allGames } = useGetGamesQuery();
-  const games = useMemo(() => allGames?.filter(isLineupGame) ?? [], [allGames]);
-  const selectedGame = games.find((game) => game.id === filters.gameId);
-  const { data: maps } = useGetMapsQuery(selectedGame?.slug ?? skipToken);
+  const gamesQuery = useGetGamesQuery();
+  const games = useMemo(() => gamesQuery.data?.filter(isLineupGame) ?? [], [gamesQuery.data]);
+  const selectedGame = games.find((game) => game.id === addressFilters.gameId);
+  const mapsQuery = useGetMapsQuery(selectedGame?.slug ?? skipToken);
+  const maps = mapsQuery.currentData;
+  // A game or map the address names that doesn't exist is dropped once they've loaded.
+  const filters = knownPackageFilters(addressFilters, gamesQuery.data && games, maps);
 
   const { currentData: packages, error, isFetching, refetch } = useGetLineupPackagesQuery({
     game_id: filters.gameId,
@@ -29,7 +35,13 @@ export default function PackagesScreen() {
     side: filters.side,
   });
   // currentData is empty while a changed filter loads, so the list shows a skeleton rather than the last filter's packages.
-  const { refresh, refreshControl, isRefreshing } = useRefresh(refetch, error);
+  const { refresh, refreshControl, isRefreshing } = useRefresh(
+    () => Promise.all([refetch(), gamesQuery.refetch(), selectedGame ? mapsQuery.refetch() : undefined]),
+    [error, gamesQuery.error, mapsQuery.error],
+  );
+
+  const gamesHint = loadHint(gamesQuery.isLoading, Boolean(gamesQuery.error) && !gamesQuery.data, PACKAGES_MESSAGES.loadingGames, PACKAGES_MESSAGES.gamesFailed);
+  const mapsHint = loadHint(mapsQuery.isFetching && !maps, Boolean(mapsQuery.error) && !maps, PACKAGES_MESSAGES.loadingMaps, PACKAGES_MESSAGES.mapsFailed);
 
   function renderEmpty() {
     if (isFetching && !isRefreshing) return <PackagesSkeleton />;
@@ -55,29 +67,50 @@ export default function PackagesScreen() {
   }
 
   return (
-    <FlatList
-      ItemSeparatorComponent={ListSeparator}
-      ListEmptyComponent={renderEmpty()}
-      ListHeaderComponent={
-        <>
-          <StaleDataBanner isShown={Boolean(error) && Boolean(packages)} style={{ marginBottom: spacing.md }} />
-          <PackageFilterBar filters={filters} games={games} maps={maps ?? []} onChange={setFilters} selectedGame={selectedGame} />
-        </>
-      }
-      ListHeaderComponentStyle={{ marginBottom: spacing.lg }}
-      contentContainerStyle={{ flexGrow: 1, padding: spacing.lg }}
-      data={packages ?? []}
-      keyExtractor={(pkg) => pkg.id}
-      refreshControl={refreshControl}
-      renderItem={({ item }) => (
-        <PackageCard
-          game={games.find((game) => game.id === item.game_id)}
-          onPress={() => router.push({ pathname: "/packages/[id]", params: { id: item.id } })}
-          pkg={item}
-        />
-      )}
-      style={{ backgroundColor: colors.background }}
-      testID="packages-list"
-    />
+    <>
+      <PackageFiltersSheet
+        activeCount={sheetFilterCount(filters)}
+        filters={filters}
+        game={selectedGame}
+        isOpen={isSheetOpen}
+        maps={maps ?? []}
+        mapsHint={mapsHint}
+        onChange={setFilters}
+        onClose={() => setIsSheetOpen(false)}
+      />
+      <FlatList
+        ItemSeparatorComponent={ListSeparator}
+        ListEmptyComponent={renderEmpty()}
+        ListHeaderComponent={
+          <>
+            <StaleDataBanner isShown={Boolean(error) && Boolean(packages)} style={{ marginBottom: spacing.md }} />
+            <PackageFilterBar
+              chips={packageFilterChips(filters, selectedGame, maps)}
+              filters={filters}
+              games={games}
+              gamesHint={gamesHint}
+              onChange={setFilters}
+              onOpenSheet={() => setIsSheetOpen(true)}
+              sheetCount={sheetFilterCount(filters)}
+            />
+          </>
+        }
+        ListHeaderComponentStyle={{ marginBottom: spacing.lg }}
+        contentContainerStyle={{ flexGrow: 1, padding: spacing.lg }}
+        data={packages ?? []}
+        keyExtractor={(pkg) => pkg.id}
+        refreshControl={refreshControl}
+        renderItem={({ item }) => (
+          <PackageCard
+            game={games.find((game) => game.id === item.game_id)}
+            onPress={() => router.push({ pathname: "/packages/[id]", params: { id: item.id, name: item.name } })}
+            pkg={item}
+            showGame={!filters.gameId}
+          />
+        )}
+        style={{ backgroundColor: colors.background }}
+        testID="packages-list"
+      />
+    </>
   );
 }

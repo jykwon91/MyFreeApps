@@ -1,49 +1,49 @@
 import type { ChipOption } from "@mygamingassistant/api-client/types/chipOption";
-import type { Game, GameMap } from "@mygamingassistant/api-client/types/game";
+import type { Game } from "@mygamingassistant/api-client/types/game";
 import { useTheme } from "@platform/mobile";
 import { Text, View } from "react-native";
 import { PACKAGES_MESSAGES } from "../../constants/packages";
+import type { PackageFilterChip } from "../../types/PackageFilterChip";
 import type { PackageFilters } from "../../types/PackageFilters";
-import { sideOptions, toggleValue, withGame } from "../../utils/packageFilters";
+import { toggleMap, withGame } from "../../utils/packageFilters";
+import ActiveFilters from "../maps/ActiveFilters";
 import FilterChipRow from "../maps/FilterChipRow";
+import FiltersButton from "../maps/FiltersButton";
 
 interface PackageFilterBarProps {
   filters: PackageFilters;
   games: readonly Game[];
-  maps: readonly GameMap[];
-  selectedGame: Game | undefined;
+  /** Says why there are no games to pick from yet: loading, or failed. */
+  gamesHint: string | undefined;
+  chips: readonly PackageFilterChip[];
+  /** How many of the sheet's filters (map and side) are on. */
+  sheetCount: number;
   onChange: (filters: PackageFilters) => void;
+  onOpenSheet: () => void;
 }
 
-/** The website's game, map and side selects, as chips. Map and side wait for a game, as there. */
-export default function PackageFilterBar({ filters, games, maps, selectedGame, onChange }: PackageFilterBarProps) {
+/** Above the packages: which game, then (once one is picked) the Filters button for its map and side and the filters that are on. */
+export default function PackageFilterBar({ filters, games, gamesHint, chips, sheetCount, onChange, onOpenSheet }: PackageFilterBarProps) {
   const { colors, spacing, fontSize } = useTheme();
-  const gameOptions: ChipOption[] = games.map((game) => ({ value: game.id, label: game.name }));
-  const mapOptions: ChipOption[] = maps.map((map) => ({ value: map.id, label: map.name }));
+  const gameOptions: ChipOption[] = [{ value: "", label: PACKAGES_MESSAGES.allGames }, ...games.map((game) => ({ value: game.id, label: game.name }))];
   return (
     <View style={{ gap: spacing.md }}>
       <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>{PACKAGES_MESSAGES.hint}</Text>
       <FilterChipRow
+        hint={gamesHint}
         label={PACKAGES_MESSAGES.gameFilter}
-        onToggle={(value) => onChange(withGame(filters, value))}
+        onToggle={(gameId) => onChange(withGame(filters, gameId === filters.gameId ? "" : gameId))}
         options={gameOptions}
         selected={[filters.gameId]}
       />
-      {selectedGame ? (
-        <>
-          <FilterChipRow
-            label={PACKAGES_MESSAGES.mapFilter}
-            onToggle={(value) => onChange({ ...filters, mapId: toggleValue(filters.mapId, value) })}
-            options={mapOptions}
-            selected={[filters.mapId]}
+      {filters.gameId ? (
+        <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing.sm }}>
+          <FiltersButton count={sheetCount} onPress={onOpenSheet} />
+          <ActiveFilters
+            chips={chips}
+            onRemove={(chip) => onChange(chip.kind === "map" ? toggleMap(filters, chip.value) : { ...filters, side: "" })}
           />
-          <FilterChipRow
-            label={PACKAGES_MESSAGES.sideFilter}
-            onToggle={(value) => onChange({ ...filters, side: toggleValue(filters.side, value as PackageFilters["side"]) })}
-            options={sideOptions(selectedGame)}
-            selected={[filters.side]}
-          />
-        </>
+        </View>
       ) : null}
     </View>
   );
