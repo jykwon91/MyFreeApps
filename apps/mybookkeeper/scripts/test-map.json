@@ -402,6 +402,7 @@
       ],
       "backend_tests": [
         "test_dedup_resolution.py",
+        "test_dedup_replace_split.py",
         "test_dedup_service.py",
         "test_dedup_service_payer.py",
         "test_duplicates.py",
@@ -2340,6 +2341,7 @@
         "test_property_reference_ownership.py",
         "test_merge_transactions.py",
         "test_duplicate_merge_carry_over.py",
+        "test_merge_split_placement.py",
         "test_reconciliation_repo.py",
         "test_reconciliation_routes.py",
         "test_booking_statement_query_service.py",
@@ -2552,6 +2554,7 @@
         "test_plaid_copy_matcher.py",
         "test_plaid_copy_reconciler.py",
         "test_plaid_transfer_reconciler.py",
+        "test_transfer_merge_splits.py",
         "test_personal_finances_figures.py",
         "test_personal_finances_income_kinds.py",
         "test_cash_flow_income_rules.py",
@@ -2734,6 +2737,7 @@
         "test_learned_payee_rules.py",
         "test_payee_key.py",
         "test_rule_learning_service.py",
+        "test_retroactive_property_fix_splits.py",
         "test_surrogate_json_bodies.py"
       ],
       "frontend_tests": [

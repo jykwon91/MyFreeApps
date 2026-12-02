@@ -25,9 +25,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.financial_accounts.financial_account import FinancialAccount
 from app.models.integrations.plaid_item import PlaidItem
 from app.models.organization.organization import Organization
+from app.models.properties.property import Property
 from app.models.tax.tax_return import TaxReturn
 from app.models.transactions.spending_category import SpendingCategory
 from app.models.transactions.transaction import Transaction
+from app.models.transactions.transaction_property_split import TransactionPropertySplit
 from app.models.user.user import User
 from app.schemas.plaid.plaid_sync_batch import PlaidSyncBatch
 from app.schemas.plaid.wire.plaid_wire_account import PlaidWireAccount
@@ -502,3 +504,32 @@ class TestErrors:
             attempted = await svc.sync_all_active()
         assert attempted == 1
         sync.assert_awaited_once_with(active.id)
+
+
+class TestModifiedSplitRow:
+    async def test_a_new_bank_amount_rescales_the_persons_split(
+        self, db: AsyncSession, test_user: User, test_org: Organization,
+    ) -> None:
+        item = await _item(db, test_org, test_user)
+        await _account(db, test_org, test_user, item, scope="rental")
+        await _sync(db, item, _batch(added=[_txn("t-1", amount="100.00")]))
+        houses = [
+            Property(id=uuid.uuid4(), organization_id=test_org.id, user_id=test_user.id, name=name, address=name)
+            for name in ("6732 Peerless", "6734 Peerless")
+        ]
+        db.add_all(houses)
+        await db.flush()
+        row = (await _rows(db, test_org))[0]
+        row.property_splits = [
+            TransactionPropertySplit(property_id=houses[0].id, amount=Decimal("60.00")),
+            TransactionPropertySplit(property_id=houses[1].id, amount=Decimal("40.00")),
+        ]
+        await db.commit()
+
+        await _sync(db, item, _batch(modified=[_txn("t-1", amount="150.00")]))
+
+        row = (await _rows(db, test_org))[0]
+        assert row.amount == Decimal("150.00")
+        assert {share.property_id: share.amount for share in row.property_splits} == {
+            houses[0].id: Decimal("90.00"), houses[1].id: Decimal("60.00"),
+        }

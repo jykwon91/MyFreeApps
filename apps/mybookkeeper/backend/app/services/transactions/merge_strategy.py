@@ -1,4 +1,5 @@
 from app.models.transactions.transaction import Transaction
+from app.services.transactions.merge_placement import preferred_placement
 
 MERGEABLE_FIELDS = [
     "transaction_date",
@@ -22,7 +23,7 @@ def auto_pick_defaults(txn_a: Transaction, txn_b: Transaction) -> dict[str, str]
       description      — prefer non-null, then longer string
       amount           — prefer from txn with non-null extraction_id; fallback to "a"
       category         — prefer non-"uncategorized"
-      property_id      — prefer non-null
+      property_id      — prefer non-null; a split's shares count as set and outrank a single property
       tags             — always "both" (union handled by caller)
       payment_method   — prefer non-null
       channel          — prefer non-null
@@ -69,11 +70,8 @@ def auto_pick_defaults(txn_a: Transaction, txn_b: Transaction) -> dict[str, str]
     else:
         picks["category"] = "a"
 
-    # property_id: prefer non-null
-    if txn_a.property_id is None and txn_b.property_id is not None:
-        picks["property_id"] = "b"
-    else:
-        picks["property_id"] = "a"
+    # property_id: prefer a placed row, a split over a single property
+    picks["property_id"] = preferred_placement(txn_a, txn_b)
 
     # tags: always union (caller is responsible for merging)
     picks["tags"] = "both"

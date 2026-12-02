@@ -53,7 +53,9 @@ async def bulk_update_property(
     """Reassign transactions to a different property based on vendor + source filename.
 
     Personal rows are never filed under a property (chk_txn_personal_no_property),
-    so they are left out rather than failing the whole update.
+    so they are left out rather than failing the whole update. So are split rows:
+    a row with a property and shares at once is inconsistent, and the shares are
+    a deliberate allocation this bulk guess has no business replacing.
     """
     result = await db.execute(
         text("""
@@ -65,6 +67,9 @@ async def bulk_update_property(
                 WHERE t.vendor ILIKE :vendor
                   AND t.deleted_at IS NULL
                   AND t.transaction_scope <> 'personal'
+                  AND NOT EXISTS (
+                      SELECT 1 FROM transaction_property_splits s WHERE s.transaction_id = t.id
+                  )
                   AND t.organization_id = :org_id
                   AND d.file_name LIKE :pattern
             )

@@ -56,6 +56,7 @@ from app.services.classification import rule_actions, rule_engine
 from app.services.net_worth import net_worth_service
 from app.services.plaid import plaid_copy_reconciler, plaid_rent_attribution, plaid_transfer_reconciler
 from app.services.transactions.bank_row_classifier import classify_bank_row
+from app.services.transactions.property_split_service import keep_split_consistent
 from app.services.transactions.transfer_merge import merge_into_transfer
 
 logger = logging.getLogger(__name__)
@@ -238,6 +239,7 @@ async def _apply_modified(
     row.amount = abs(txn.amount)
     row.vendor = plaid_transaction_mapper.vendor_for(txn)
     row.description = plaid_transaction_mapper.description_for(txn) or None
+    keep_split_consistent(row)
     await transaction_repo.update(db, row)
     await tax_return_repo.flag_unfiled_if_totals_moved(db, row, old_tax_inputs)
     return True

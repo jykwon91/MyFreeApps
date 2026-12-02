@@ -2,7 +2,8 @@
 
 The migration's ``chk_txn_personal_no_property`` refuses one, and the admin
 "reassign property" bulk update (raw SQL with ``ILIKE``, which SQLite can't
-run) leaves personal rows out instead of failing on the constraint.
+run) leaves personal rows out instead of failing on the constraint, and split rows
+out instead of giving them a property beside their shares.
 
 Needs Postgres: set ``MBK_TEST_POSTGRES_URL`` to an asyncpg URL of a database
 migrated with ``alembic upgrade head``. Skipped otherwise. Rows are committed,
@@ -26,6 +27,7 @@ from app.models.extraction.extraction import Extraction
 from app.models.organization.organization import Organization
 from app.models.properties.property import Property
 from app.models.transactions.transaction import Transaction
+from app.models.transactions.transaction_property_split import TransactionPropertySplit
 from app.models.user.user import User
 from app.repositories import db_admin_repo
 from platform_shared.testing.audit_erasure import TEST_ACCOUNT_PASSWORD_HASH
@@ -113,3 +115,31 @@ async def test_admin_reassign_moves_rental_rows_and_leaves_personal_ones(workspa
             select(Transaction.id, Transaction.property_id).where(Transaction.id.in_([rental.id, personal.id]))
         )).all())
     assert rows == {rental.id: workspace.new_house, personal.id: None}
+
+
+@pytest.mark.asyncio
+async def test_admin_reassign_leaves_split_rows_alone(workspace: Workspace) -> None:
+    single = _txn(workspace, scope="rental", property_id=workspace.old_house)
+    split = _txn(workspace, scope="rental", property_id=None)
+    split.property_splits = [
+        TransactionPropertySplit(property_id=workspace.old_house, amount=Decimal("60.25")),
+        TransactionPropertySplit(property_id=workspace.new_house, amount=Decimal("60.25")),
+    ]
+    async with workspace.sessions() as db, db.begin():
+        db.add_all([single, split])
+
+    async with workspace.sessions() as db, db.begin():
+        updated = await db_admin_repo.bulk_update_property(
+            db, str(workspace.org_id), "centerpoint", "centerpoint-aug", str(workspace.new_house),
+        )
+
+    assert updated == 1
+    async with workspace.sessions() as db:
+        rows = dict((await db.execute(
+            select(Transaction.id, Transaction.property_id).where(Transaction.id.in_([single.id, split.id]))
+        )).all())
+        shares = (await db.execute(
+            select(TransactionPropertySplit.transaction_id).where(TransactionPropertySplit.transaction_id == split.id)
+        )).all()
+    assert rows == {single.id: workspace.new_house, split.id: None}
+    assert len(shares) == 2

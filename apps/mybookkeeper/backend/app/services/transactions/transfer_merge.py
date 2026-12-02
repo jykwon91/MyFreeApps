@@ -3,7 +3,7 @@
 The ledger keeps one row per transfer, never one per leg, so nothing that
 counts rows can count it twice. The kept row goes from the account the money
 left to the account it arrived in, dated when it left, with what a transfer
-rules out (tax fields) forced off. Pure: changes the row in memory only.
+rules out (tax fields, a property split) forced off. Pure: changes the row in memory only.
 """
 from __future__ import annotations
 
@@ -12,6 +12,7 @@ import uuid
 
 from app.core.tags import TRANSACTION_TYPE_EXPENSE, TRANSACTION_TYPE_TRANSFER, TRANSFER_CATEGORY
 from app.models.transactions.transaction import Transaction
+from app.services.transactions.property_split_service import keep_split_consistent
 from app.services.transactions.transfer_rules import transfer_overrides
 
 
@@ -38,3 +39,4 @@ def merge_into_transfer(
         transfer_to_account_id=to_account_id,
     ).items():
         setattr(kept_leg, field, value)
+    keep_split_consistent(kept_leg)

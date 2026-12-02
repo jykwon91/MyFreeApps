@@ -13,8 +13,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.spending_category_enums import TRANSACTION_SCOPE_PERSONAL
 from app.models.transactions.transaction import Transaction
 from app.repositories import extraction_repo, tax_return_repo, transaction_repo
+from app.repositories.transactions import property_split_repo
 from app.services.extraction.dedup_service import DedupDecision
 from app.services.transactions.personal_transfer_status import carry_personal_transfer, set_status
+from app.services.transactions.property_split_service import keep_split_consistent
 from app.services.transactions.scope_rules import apply_scope_rules
 
 logger = logging.getLogger(__name__)
@@ -133,8 +135,15 @@ def _copy_user_edits(old: Transaction, new: Transaction) -> None:
     better source can supply, has to be carried here.
     """
     carry_personal_transfer(old, new)
-    if old.property_id and not new.property_id:
+    if old.property_splits:
+        # A split is the person's allocation (or their payee rule's); it outranks
+        # the single property a document named.
+        property_split_repo.copy_shares(old, new)
+        new.property_id = None
+    elif old.property_id and not new.property_id:
         new.property_id = old.property_id
+    if old.filed_by_person_at and not new.filed_by_person_at:
+        new.filed_by_person_at = old.filed_by_person_at
     if old.category != "uncategorized" and new.category == "uncategorized":
         new.category = old.category
     if old.sub_category and not new.sub_category:
@@ -163,6 +172,7 @@ def _copy_user_edits(old: Transaction, new: Transaction) -> None:
     if person_filed and old.spending_category_id and not new.spending_category_id:
         new.spending_category_id = old.spending_category_id
     apply_scope_rules(new)
+    keep_split_consistent(new)
 
 
 async def _get_document_id_from_extraction(
