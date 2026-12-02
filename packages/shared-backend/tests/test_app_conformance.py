@@ -1478,6 +1478,27 @@ class TestApiClientsGetDependabotUpdates:
         ), f".github/dependabot.yml has no npm entry for {directory}."
 
 
+class TestSharedHooksAreHookLinted:
+    """@platform/core and each app's API client hold React hooks shared by web and phone,
+    and only their own lint runs over them, so it has to apply React's hook rules."""
+
+    @pytest.mark.parametrize(
+        "package",
+        [_REPO_ROOT / "packages" / "shared-core", *sorted((_REPO_ROOT / "apps").glob("*/api-client"))],
+        ids=lambda path: path.relative_to(_REPO_ROOT).as_posix(),
+    )
+    def test_lint_applies_hook_rules(self, package: Path) -> None:
+        config = (package / "eslint.config.mjs").read_text(encoding="utf-8")
+        manifest = json.loads((package / "package.json").read_text(encoding="utf-8"))
+        assert "eslint-plugin-react-hooks" in manifest.get("devDependencies", {}), (
+            f"{package.relative_to(_REPO_ROOT)}/package.json needs eslint-plugin-react-hooks in devDependencies."
+        )
+        assert "...reactHooks.configs.recommended.rules" in config, (
+            f"{package.relative_to(_REPO_ROOT)}/eslint.config.mjs must spread "
+            "reactHooks.configs.recommended.rules, as packages/shared-core does."
+        )
+
+
 class TestReactTypesHeldWithReact:
     """Root overrides pin @types/react alongside react, so a Dependabot entry holding one
     has to hold the other, or it opens PRs the override makes meaningless."""

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 // renderHook needs a DOM; the package's own code still runs DOM-free in every other test.
-import { renderHook } from "@testing-library/react";
+import { act, render, renderHook } from "@testing-library/react";
+import { Activity, createElement } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useDiscoveryDefaultsPrefill } from "../hooks/useDiscoveryDefaultsPrefill";
 import type { Profile } from "../types/profile/profile";
@@ -51,5 +52,52 @@ describe("useDiscoveryDefaultsPrefill", () => {
 
     expect(onPrefill).toHaveBeenCalledTimes(1);
     expect(onPrefill.mock.calls[0][0]).not.toHaveProperty("roles");
+  });
+
+  it("never fills in again for a new onPrefill on each render", () => {
+    const calls = vi.fn();
+    queries.profile = { data: PROFILE, isLoading: false };
+    queries.workHistory = { data: { items: [], total: 0 }, isLoading: false };
+    const { rerender } = renderHook(() => useDiscoveryDefaultsPrefill(true, (patch) => calls(patch)));
+    rerender();
+    rerender();
+
+    expect(calls).toHaveBeenCalledTimes(1);
+  });
+
+  it("fills in again after resetPrefill, even with the same profile", () => {
+    const onPrefill = vi.fn();
+    queries.profile = { data: PROFILE, isLoading: false };
+    queries.workHistory = { data: { items: [], total: 0 }, isLoading: false };
+    let open = true;
+    const { result, rerender } = renderHook(() => useDiscoveryDefaultsPrefill(open, onPrefill));
+
+    act(() => {
+      result.current.resetPrefill();
+      open = false;
+    });
+    rerender();
+    open = true;
+    rerender();
+
+    expect(onPrefill).toHaveBeenCalledTimes(2);
+    // Delivery is keyed on the patch object, so each prefill must build a new one.
+    expect(onPrefill.mock.calls[1][0]).not.toBe(onPrefill.mock.calls[0][0]);
+  });
+
+  it("never re-applies the prefill when a hidden screen is shown again", () => {
+    const onPrefill = vi.fn();
+    queries.profile = { data: PROFILE, isLoading: false };
+    queries.workHistory = { data: { items: [], total: 0 }, isLoading: false };
+    function Probe() {
+      useDiscoveryDefaultsPrefill(true, onPrefill);
+      return null;
+    }
+    const view = (mode: "visible" | "hidden") => createElement(Activity, { mode, children: createElement(Probe) });
+    const { rerender } = render(view("visible"));
+    act(() => rerender(view("hidden")));
+    act(() => rerender(view("visible")));
+
+    expect(onPrefill).toHaveBeenCalledTimes(1);
   });
 });

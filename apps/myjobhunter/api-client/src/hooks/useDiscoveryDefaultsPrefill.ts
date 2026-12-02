@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useGetProfileQuery } from "../store/profileApi";
 import { useListSkillsQuery } from "../store/skillsApi";
 import { useListWorkHistoryQuery } from "../store/workHistoryApi";
@@ -25,13 +25,25 @@ export function useDiscoveryDefaultsPrefill(
   const roles = useMemo(() => recentRoleSuggestions(workHistory?.items), [workHistory]);
   const skillNames = useMemo(() => skillSuggestions(skills?.items), [skills]);
 
-  useEffect(() => {
-    // Work history gives the role to start with, so it is waited for; filling in without it would leave no role.
-    if (!open || didPrefill || !profile || isWorkHistoryLoading) return;
-    onPrefill(discoveryPrefill(profile, roles));
+  const [patch, setPatch] = useState<Partial<JSearchFormValues> | null>(null);
+
+  // Work history gives the role to start with, so it is waited for; filling in without it would leave no role.
+  // Decided during render (React's pattern for state that follows other state); the effect below only hands it over.
+  if (open && !didPrefill && profile && !isWorkHistoryLoading) {
     setDidPrefill(true);
-    // Once per opening: a new onPrefill identity each render mustn't fill the form again.
-  }, [open, didPrefill, profile, isWorkHistoryLoading, roles]);
+    setPatch(discoveryPrefill(profile, roles));
+  }
+
+  // Each patch is handed over once: an effect event, so a new onPrefill identity never fills the form again, and a
+  // ref, so effects run again (Fast Refresh, a hidden screen shown again) never re-apply it over what was typed.
+  // A layout effect, so the form is filled before the screen shows didPrefill's note.
+  const deliver = useEffectEvent(onPrefill);
+  const delivered = useRef<Partial<JSearchFormValues> | null>(null);
+  useLayoutEffect(() => {
+    if (!patch || delivered.current === patch) return;
+    delivered.current = patch;
+    deliver(patch);
+  }, [patch]);
 
   return {
     profile,
