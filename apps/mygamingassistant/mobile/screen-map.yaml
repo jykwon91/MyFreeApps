@@ -1,12 +1,15 @@
 routes:
+  # The Games tab.
   /:
-    not_on_mobile: Not built yet.
+    screen: (app)/(tabs)/index
   /${GUILD_LEGACY_PATH}/:slug:
     not_on_mobile: A redirect on the website, not a page.
+  # A game's maps, opened from its card on the Games tab.
   /:gameSlug:
-    not_on_mobile: Not built yet.
+    screen: (app)/[gameSlug]/index
+  # A map and its lineups. A lineup opens /lineups/:id on the website until it has a screen.
   /:gameSlug/:mapSlug:
-    not_on_mobile: Not built yet.
+    screen: (app)/[gameSlug]/[mapSlug]
   /:gameSlug/:mapSlug/zones/edit:
     not_on_mobile: Operator-only; the public app has no sign-in.
   /forgot-password:

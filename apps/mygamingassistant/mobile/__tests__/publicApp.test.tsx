@@ -3,7 +3,8 @@ import { fireEvent, screen } from "@testing-library/react-native";
 import { Linking } from "react-native";
 import { WEB_BASE_URL } from "../src/constants/api";
 import { MORE_MENU } from "../src/constants/moreMenu";
-import { GAMES_COMING, GAMES_TAB, MORE_TAB, PACKAGES_COMING, PACKAGES_TAB, TABS } from "../src/constants/tabs";
+import { MORE_TAB, PACKAGES_COMING, PACKAGES_TAB, TABS } from "../src/constants/tabs";
+import { GAMES } from "../test-support/gameFixtures";
 import { renderApp } from "../test-support/renderApp";
 
 jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
@@ -23,26 +24,20 @@ function tabBar(title: string): RegExp {
 }
 
 describe("the public app", () => {
-  it("opens straight on Games, with no sign-in, and asks the server for nothing", async () => {
-    const sent = serve({});
+  it("opens straight on Games, with no sign-in, and asks only for the games", async () => {
+    const sent = serve({ "GET /games": () => ({ status: 200, data: GAMES }) });
     await renderApp();
 
-    expect(await screen.findByRole("header", { name: GAMES_COMING.heading })).toBeTruthy();
+    expect(await screen.findByText("Counter-Strike 2")).toBeTruthy();
     expect(screen.queryByText(/sign in/i)).toBeNull();
-    expect(sent).toEqual([]);
+    expect(sent.map((request) => request.route)).toEqual(["GET /games"]);
   });
 
   it("has a tab for each public page of the website", async () => {
+    serve({ "GET /games": () => ({ status: 200, data: GAMES }) });
     await renderApp();
-    expect(await screen.findByRole("header", { name: GAMES_COMING.heading })).toBeTruthy();
+    expect(await screen.findByText("Counter-Strike 2")).toBeTruthy();
     expect(TABS.filter((tab) => !screen.queryByRole("button", { name: tabBar(tab.title) })).map((tab) => tab.title)).toEqual([]);
-  });
-
-  it("sends Games to the website until it has a screen", async () => {
-    openURL.mockClear();
-    await renderApp();
-    await fireEvent.press(await screen.findByRole("button", { name: OPEN_ON_WEBSITE }));
-    expect(openURL).toHaveBeenLastCalledWith(`${WEB_BASE_URL}${GAMES_TAB.webPath}`);
   });
 
   it("sends Packages to the website until it has a screen", async () => {

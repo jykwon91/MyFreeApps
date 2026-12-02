@@ -1,0 +1,156 @@
+import { baseApi } from "@platform/core/store/baseApi";
+import { serve } from "@platform/mobile/test-support/fakeServer";
+import { fireEvent, screen } from "@testing-library/react-native";
+import { Linking } from "react-native";
+import { WEB_BASE_URL } from "../src/constants/api";
+import { store } from "../src/lib/store";
+import { GAMES, LINEUPS, MAPS, MIRAGE } from "../test-support/gameFixtures";
+import { renderApp } from "../test-support/renderApp";
+
+jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
+
+const openURL = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
+const CS2_CARD = "Counter-Strike 2, Utility lineups by map";
+const ok = (data: unknown) => () => ({ status: 200, data });
+
+const API = {
+  "GET /games": ok(GAMES),
+  "GET /games/cs2/maps": ok(MAPS),
+  "GET /games/cs2/maps/mirage": ok(MIRAGE),
+  "GET /lineups": ok(LINEUPS),
+};
+
+beforeEach(() => {
+  openURL.mockClear();
+  store.dispatch(baseApi.util.resetApiState());
+});
+
+describe("the Games tab", () => {
+  it("lists every game with what it offers", async () => {
+    serve(API);
+    await renderApp();
+    expect(await screen.findByRole("button", { name: CS2_CARD })).toBeTruthy();
+    expect(screen.getByRole("link", { name: /^WoW Forever/ })).toBeTruthy();
+  });
+
+  it("opens a companion game's section on the website, as More does", async () => {
+    serve(API);
+    await renderApp();
+    await fireEvent.press(await screen.findByRole("link", { name: /^WoW Forever/ }));
+    expect(openURL).toHaveBeenLastCalledWith(`${WEB_BASE_URL}/wow-forever`);
+  });
+
+  it("says when the games can't load, and tries again on request", async () => {
+    let attempts = 0;
+    serve({ ...API, "GET /games": () => (++attempts === 1 ? { status: 500, data: null } : { status: 200, data: GAMES }) });
+    await renderApp();
+    await fireEvent.press(await screen.findByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("button", { name: CS2_CARD })).toBeTruthy();
+  });
+
+  it("says so when there are no games", async () => {
+    serve({ ...API, "GET /games": ok([]) });
+    await renderApp();
+    expect(await screen.findByText("No games yet")).toBeTruthy();
+  });
+});
+
+describe("a game's maps", () => {
+  it("shows its maps under the game's name", async () => {
+    serve(API);
+    await renderApp();
+    await fireEvent.press(await screen.findByRole("button", { name: CS2_CARD }));
+    expect(await screen.findByRole("button", { name: "mirage" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "dust2" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "nuke" })).toBeTruthy();
+  });
+
+  it("says so when the game has no maps", async () => {
+    serve({ ...API, "GET /games/cs2/maps": ok([]) });
+    await renderApp("/cs2");
+    expect(await screen.findByText("No maps yet")).toBeTruthy();
+  });
+
+  it("offers a retry when the maps can't load", async () => {
+    let attempts = 0;
+    serve({ ...API, "GET /games/cs2/maps": () => (++attempts === 1 ? { status: 500, data: null } : { status: 200, data: MAPS }) });
+    await renderApp("/cs2");
+    await fireEvent.press(await screen.findByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("button", { name: "mirage" })).toBeTruthy();
+  });
+});
+
+describe("a map's lineups", () => {
+  it("groups them by the zone they land in, A Site before Mid", async () => {
+    serve(API);
+    await renderApp("/cs2/mirage");
+    expect(await screen.findByRole("header", { name: "A Site (2)" })).toBeTruthy();
+    expect(screen.getByRole("header", { name: "Mid (1)" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "A Site from Ramp, Smoke, T, Jumpthrow" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "A Site from Palace, Flash, CT" })).toBeTruthy();
+  });
+
+  it("opens a lineup on the website until the app has its own screen", async () => {
+    serve(API);
+    await renderApp("/cs2/mirage");
+    await fireEvent.press(await screen.findByRole("link", { name: /^Mid from Spawn/ }));
+    expect(openURL).toHaveBeenLastCalledWith(`${WEB_BASE_URL}/lineups/l-3`);
+  });
+
+  it("asks the server for one side when a side is picked, as the website does", async () => {
+    const sent = serve({ ...API, "GET /lineups": (_body, params) => ({ status: 200, data: params.side === "side_b" ? [LINEUPS[1]] : LINEUPS }) });
+    await renderApp("/cs2/mirage");
+    await fireEvent.press(await screen.findByRole("tab", { name: "CT" }));
+    expect(await screen.findByRole("header", { name: "A Site (1)" })).toBeTruthy();
+    expect(screen.queryByRole("header", { name: "Mid (1)" })).toBeNull();
+    expect(sent.filter((request) => request.route === "GET /lineups").some((request) => request.params.side === "side_b")).toBe(true);
+  });
+
+  it("asks for one utility when its chip is picked", async () => {
+    const sent = serve(API);
+    await renderApp("/cs2/mirage");
+    await fireEvent.press(await screen.findByRole("checkbox", { name: "Flash" }));
+    await screen.findByRole("checkbox", { name: "Flash", checked: true });
+    expect(sent.some((request) => request.route === "GET /lineups" && request.params.utility_type_slugs === "flash")).toBe(true);
+  });
+
+  it("narrows to one zone from its chip and clears it again", async () => {
+    serve(API);
+    await renderApp("/cs2/mirage");
+    await fireEvent.press(await screen.findByRole("checkbox", { name: "Mid (1)" }));
+    expect(screen.queryByRole("header", { name: "A Site (2)" })).toBeNull();
+    expect(screen.getByRole("header", { name: "Mid (1)" })).toBeTruthy();
+    await fireEvent.press(screen.getByRole("checkbox", { name: "Mid (1)" }));
+    expect(await screen.findByRole("header", { name: "A Site (2)" })).toBeTruthy();
+  });
+
+  it("says why nothing shows, and clears the filters", async () => {
+    serve({ ...API, "GET /lineups": (_body, params) => ({ status: 200, data: params.side === "side_b" ? [] : LINEUPS }) });
+    await renderApp("/cs2/mirage");
+    await fireEvent.press(await screen.findByRole("tab", { name: "CT" }));
+    expect(await screen.findByText("No CT lineups on this map.")).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: "Clear filters" }));
+    expect(await screen.findByRole("header", { name: "A Site (2)" })).toBeTruthy();
+  });
+
+  it("says so when the map has no lineups yet", async () => {
+    serve({ ...API, "GET /lineups": ok([]) });
+    await renderApp("/cs2/mirage");
+    expect(await screen.findByText("No lineups on Mirage yet.")).toBeTruthy();
+  });
+
+  it("offers a retry when the map can't load", async () => {
+    let attempts = 0;
+    serve({ ...API, "GET /games/cs2/maps/mirage": () => (++attempts === 1 ? { status: 500, data: null } : { status: 200, data: MIRAGE }) });
+    await renderApp("/cs2/mirage");
+    await fireEvent.press(await screen.findByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("header", { name: "A Site (2)" })).toBeTruthy();
+  });
+
+  it("keeps the map and its filters when only the lineups fail", async () => {
+    serve({ ...API, "GET /lineups": () => ({ status: 500, data: null }) });
+    await renderApp("/cs2/mirage");
+    expect(await screen.findByText("Couldn't load the lineups.")).toBeTruthy();
+    expect(screen.getByRole("tab", { name: "CT" })).toBeTruthy();
+  });
+});
