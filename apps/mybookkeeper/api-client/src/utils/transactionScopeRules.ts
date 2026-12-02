@@ -24,7 +24,7 @@ export function propertyFor(scope: TransactionScope, propertyId: string | null):
 
 /** Personal spending is never filed under a property, so only rental and business rows need one to be approved. */
 export function needsPropertyToApprove(scope: TransactionScope): boolean {
-  return scope !== PERSONAL_TRANSACTION_SCOPE;
+  return showsProperty(scope);
 }
 
 /** Transfers and personal spending never reach a tax report, so the switch isn't offered for them. */

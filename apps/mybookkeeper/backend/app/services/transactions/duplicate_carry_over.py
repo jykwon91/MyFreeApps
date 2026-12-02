@@ -3,6 +3,8 @@
 Pure: it reads and sets attributes on already-loaded rows and touches no session.
 """
 from app.core.duplicate_merge_constants import CARRY_OVER_FIELD_GROUPS, CONFLICTING_LINK_LABELS
+from app.core.spending_category_enums import TRANSACTION_SCOPE_PERSONAL
+from app.core.transaction_scope_messages import PERSONAL_TAKES_NO_TENANT_LINK
 from app.models.transactions.transaction import Transaction
 from app.services.transactions.merge_conflict_error import MergeConflictError
 from app.services.transactions.personal_transfer_status import carry_personal_transfer
@@ -26,7 +28,8 @@ def carry_over_fields(survivor: Transaction, removed: list[Transaction]) -> None
     """Copy each field group the survivor lacks from the first removed row that has it.
 
     Raises ``MergeConflictError`` before changing anything when two rows hold
-    different tenants, vendors or activities. A removed row's personal-transfer
+    different tenants, vendors or activities, or when a tenant's rent link
+    would land on a personal survivor. A removed row's personal-transfer
     mark moves to the survivor, so merging never puts that money back in the totals.
     """
     updates: dict[str, object] = {}
@@ -46,6 +49,8 @@ def carry_over_fields(survivor: Transaction, removed: list[Transaction]) -> None
                 break
     if conflicts:
         raise MergeConflictError(_conflict_message(conflicts))
+    if "applicant_id" in updates and survivor.transaction_scope == TRANSACTION_SCOPE_PERSONAL:
+        raise MergeConflictError(PERSONAL_TAKES_NO_TENANT_LINK)
     for field, value in updates.items():
         setattr(survivor, field, value)
     for txn in removed:

@@ -15,7 +15,7 @@ from app.schemas.transactions.duplicate import DuplicateMergeOverrides
 from app.services.transactions.duplicate_absorb import absorb_duplicates
 from app.services.transactions.merge_strategy import MERGEABLE_FIELDS, auto_pick_defaults
 from app.services.transactions.personal_transfer_status import set_status
-from app.services.transactions.scope_rules import apply_scope_rules
+from app.services.transactions.scope_rules import apply_scope_rules, assert_no_property_named
 from app.services.transactions.transfer_rules import transfer_overrides
 
 
@@ -130,6 +130,8 @@ async def merge_transactions(
 
             source = overrides_dict.get(field) or auto_picks[field]
             value = getattr(txn_a, field) if source == "a" else getattr(txn_b, field)
+            if field == "property_id" and field in overrides_dict:
+                assert_no_property_named(transaction_scope=survivor.transaction_scope, property_id=value)
             setattr(survivor, field, value)
 
         survivor.tax_year = tax_year_after_date_change(

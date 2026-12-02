@@ -121,6 +121,27 @@ class TestRetroactiveLine:
         assert chosen.schedule_e_line == "line_13_other_interest"
 
 
+class TestRetroactivePropertyFix:
+    @pytest.mark.asyncio
+    async def test_siblings_at_the_same_address_move_to_the_new_property(
+        self, db: AsyncSession, test_user: User, test_org: Organization,
+    ) -> None:
+        corrected = _txn(test_org, test_user, "utilities", None, vendor="Acme", address="12 Main St")
+        sibling = _txn(test_org, test_user, "utilities", None, vendor="Acme", address="12 Main St")
+        elsewhere = _txn(test_org, test_user, "utilities", None, vendor="Acme", address="9 Oak Ave")
+        db.add_all([corrected, sibling, elsewhere])
+        await db.flush()
+        new_property = uuid.uuid4()
+
+        count = await rule_learning_service._retroactive_property_fix(
+            db, test_org.id, "Acme", "12 Main St", new_property, corrected.id,
+        )
+
+        assert count == 1
+        assert sibling.property_id == new_property
+        assert elsewhere.property_id is None
+
+
 class TestLineAfterCategoryChange:
     def test_follows_the_category(self) -> None:
         assert schedule_e_line_after_category_change(

@@ -229,6 +229,20 @@ class TestRetroactiveRulesSkipPersonalRows:
         assert rental.id in ids
         assert personal.id not in ids
 
+    @pytest.mark.asyncio
+    async def test_locking_returns_the_same_candidates(
+        self, db: AsyncSession, test_user: User, test_org: Organization,
+    ) -> None:
+        rental = _row(test_org, test_user)
+        personal = _row(test_org, test_user, transaction_scope="personal")
+        db.add_all([rental, personal])
+        await db.commit()
+
+        candidates = await transaction_list_repo.find_by_vendor_for_retroactive(
+            db, test_org.id, uuid.uuid4(), categories={"other_expense"}, lock=True,
+        )
+        assert [c.id for c in candidates] == [rental.id]
+
 
 class TestDatabaseConstraints:
     @pytest.mark.asyncio

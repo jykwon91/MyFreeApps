@@ -152,12 +152,14 @@ def _copy_user_edits(old: Transaction, new: Transaction) -> None:
         new.service_period_start = old.service_period_start
         new.service_period_end = old.service_period_end
     # A row read from a document has no scope until it is saved (the column's
-    # default), so a personal or business filing carries over, and with it what
-    # that scope rules out — a personal row's property and tax line.
-    if new.transaction_scope is None:
-        new.transaction_scope = old.transaction_scope
-    if old.spending_category_id and not new.spending_category_id:
-        new.spending_category_id = old.spending_category_id
+    # default). Only a scope a person chose carries over: most personal rows are
+    # personal just by their bank account's default, and the document's
+    # property and tax line must not be wiped for that.
+    if old.filed_by_person_at:
+        if new.transaction_scope is None:
+            new.transaction_scope = old.transaction_scope
+        if old.spending_category_id and not new.spending_category_id:
+            new.spending_category_id = old.spending_category_id
     apply_scope_rules(new)
 
 

@@ -46,7 +46,7 @@ def scope_overrides(
     }
 
 
-def assert_no_property_named(*, transaction_scope: str, property_id: object) -> None:
+def assert_no_property_named(*, transaction_scope: str, property_id: uuid.UUID | None) -> None:
     """Refuse a property named for a row that is, or is becoming, personal.
 
     Raises ``PersonalPropertyError``.

@@ -246,7 +246,7 @@ async def _retroactive_property_fix(
         return 0
 
     candidates = await transaction_repo.find_by_vendor_for_retroactive(
-        db, organization_id, exclude_id, require_address=True,
+        db, organization_id, exclude_id, require_address=True, lock=True,
     )
 
     updated = 0

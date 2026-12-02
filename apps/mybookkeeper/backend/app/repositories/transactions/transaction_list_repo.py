@@ -399,8 +399,12 @@ async def find_by_vendor_for_retroactive(
     categories: set[str] | None = None,
     require_address: bool = False,
     limit: int = 500,
+    lock: bool = False,
 ) -> list[Transaction]:
     """Find non-deleted transactions for retroactive rule application.
+
+    ``lock`` holds them for an update, in id order, so a concurrent re-scope
+    can't turn one personal between the read and the write.
 
     Personal rows are left out: classification rules carry tax categories and
     properties, and personal spending is never filed under either. So are rows
@@ -422,6 +426,8 @@ async def find_by_vendor_for_retroactive(
         stmt = stmt.where(Transaction.category.in_(categories))
     if require_address:
         stmt = stmt.where(Transaction.address.isnot(None))
+    if lock:
+        stmt = stmt.order_by(Transaction.id).with_for_update(of=Transaction)
     result = await db.execute(stmt)
     return list(result.scalars().all())
 

@@ -10,6 +10,7 @@ from decimal import Decimal
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.spending_category_enums import TRANSACTION_SCOPE_PERSONAL
 from app.core.source_quality import QUALITY_GAP_THRESHOLD, source_quality_rank
 from app.core.vendors import normalize_vendor
 from app.models.transactions.transaction import Transaction
@@ -198,6 +199,17 @@ async def evaluate_dedup(
                     existing_transaction=possible,
                     reason=f"Same amount but different properties, {date_diff} days apart",
                     confidence="low",
+                )
+
+            # A personal row someone filed can't take the document's property
+            # (a personal row has none), so let them decide instead of
+            # dropping the property or replacing their filing.
+            if property_id and possible.filed_by_person_at and possible.transaction_scope == TRANSACTION_SCOPE_PERSONAL:
+                return DedupDecision(
+                    action="review",
+                    existing_transaction=possible,
+                    reason=f"Matches a personal transaction you filed, but the document names a property, {date_diff} days apart",
+                    confidence="medium",
                 )
 
             # No property on either → review
