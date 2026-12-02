@@ -14,7 +14,8 @@ import type { Game, LineupPackage } from "@mygamingassistant/api-client/types/ga
 
 export interface PackageRowProps {
   pkg: LineupPackage;
-  game?: Game;
+  /** Undefined while the games load; null once they have and this package's game isn't among them. */
+  game: Game | null | undefined;
 }
 
 export default function PackageRow({ pkg, game }: PackageRowProps) {
@@ -106,7 +107,7 @@ export default function PackageRow({ pkg, game }: PackageRowProps) {
             <p className="text-sm font-medium truncate">{pkg.name}</p>
           )}
           <div className="mt-1 text-xs text-muted-foreground space-x-3">
-            <span>{packageSideLabel(pkg.side, game)}</span>
+            <span>{packageSideLabel(pkg.side, game ?? undefined)}</span>
             <span>
               {pkg.lineup_ids.length} lineup{pkg.lineup_ids.length !== 1 ? "s" : ""}
             </span>

@@ -19,6 +19,7 @@ import type { GameMap } from "@mygamingassistant/api-client/types/game";
 import CreatePackageDialog from "@/components/game/CreatePackageDialog";
 import PackageRow from "@/components/game/PackageRow";
 import LoadErrorRetry from "@/components/game/LoadErrorRetry";
+import { packagesLoadError } from "@/lib/packagesLoadError";
 
 export default function LineupPackages() {
   const [filterGameId, setFilterGameId] = useState<string>("");
@@ -27,21 +28,41 @@ export default function LineupPackages() {
   const [showCreateDialog, setShowCreateDialog] = useState(false);
 
   const {
-    data: games = [],
-    isError: gamesFailed,
-    isFetching: gamesRetrying,
+    data: gamesData,
+    isError: gamesError,
+    isFetching: gamesFetching,
     refetch: refetchGames,
   } = useLineupGames();
+  const games = gamesData ?? [];
   const { data: maps = [] } = useGetMapsQuery(
     games.find((g) => g.id === filterGameId)?.slug ?? "",
     { skip: !filterGameId },
   );
 
-  const { data: packages = [], isLoading, isError, isFetching: packagesRetrying, refetch: refetchPackages } = useGetLineupPackagesQuery({
+  const {
+    data: packagesData,
+    isError: packagesError,
+    isFetching: packagesFetching,
+    refetch: refetchPackages,
+  } = useGetLineupPackagesQuery({
     game_id: filterGameId || undefined,
     map_id: filterMapId || undefined,
     side: filterSide || undefined,
   });
+  const packages = packagesData ?? [];
+
+  // A failed refetch keeps the data it had, so only a request with nothing to show has failed.
+  // While a retry runs the error clears, so the skeleton shows instead of the empty state.
+  const loadError = packagesLoadError({
+    gamesFailed: gamesError && gamesData === undefined,
+    packagesFailed: packagesError && packagesData === undefined,
+  });
+  const showSkeleton = packagesData === undefined && packagesFetching;
+
+  function retryLoad() {
+    if (gamesError) refetchGames();
+    if (packagesError) refetchPackages();
+  }
 
   const selectedGame = games.find((g) => g.id === filterGameId);
   const selectedMap = (maps as GameMap[]).find((m) => m.id === filterMapId);
@@ -142,7 +163,7 @@ export default function LineupPackages() {
 
       {/* Package list */}
       <section aria-label="Packages">
-        {isLoading && (
+        {showSkeleton && (
           <div className="space-y-3">
             {[1, 2].map((i) => (
               <div key={i} className="h-20 rounded-lg bg-muted animate-pulse" aria-hidden />
@@ -150,15 +171,11 @@ export default function LineupPackages() {
           </div>
         )}
 
-        {gamesFailed && (
-          <LoadErrorRetry message="Couldn't load games." onRetry={refetchGames} retrying={gamesRetrying} />
+        {loadError && (
+          <LoadErrorRetry message={loadError} onRetry={retryLoad} retrying={gamesFetching || packagesFetching} />
         )}
 
-        {isError && (
-          <LoadErrorRetry message="Couldn't load packages." onRetry={refetchPackages} retrying={packagesRetrying} />
-        )}
-
-        {!isLoading && !isError && packages.length === 0 && (
+        {packagesData?.length === 0 && !loadError && (
           <div className="text-center py-8 text-muted-foreground text-sm space-y-2">
             <Package className="w-8 h-8 mx-auto opacity-30" />
             <p>
@@ -169,13 +186,13 @@ export default function LineupPackages() {
           </div>
         )}
 
-        {!isLoading && !isError && packages.length > 0 && (
+        {packages.length > 0 && (
           <div className="space-y-3">
             {packages.map((pkg) => (
               <PackageRow
                 key={pkg.id}
                 pkg={pkg}
-                game={games.find((g) => g.id === pkg.game_id)}
+                game={gamesData && (games.find((g) => g.id === pkg.game_id) ?? null)}
               />
             ))}
           </div>

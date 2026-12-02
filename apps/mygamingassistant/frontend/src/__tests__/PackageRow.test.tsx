@@ -99,6 +99,16 @@ describe("PackageRow Pin all", () => {
     expect(screen.queryByText(PIN_ALL_TITLE.failed)).toBeNull();
   });
 
+  it("says why it can't pin when the package's game isn't available", () => {
+    mockMapsQuery.mockReturnValue({ data: undefined });
+    render(<PackageRow game={null} pkg={PKG} />);
+
+    const button = screen.getByRole("button", { name: /Pin all/ });
+    expect(button).toBeDisabled();
+    expect(button).toHaveAttribute("title", PIN_ALL_TITLE.failed);
+    expect(screen.getByText(PIN_ALL_TITLE.failed)).toBeInTheDocument();
+  });
+
   it("waits for the package's map before it can pin", () => {
     mockMapsQuery.mockReturnValue({ data: undefined });
     render(<PackageRow game={GAME} pkg={PKG} />);
