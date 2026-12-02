@@ -1,7 +1,9 @@
-/** What the Packages page says when its games, packages or a game's maps didn't load. */
-export const PACKAGES_LOAD_ERROR = {
-  games: "Couldn't load games.",
-  packages: "Couldn't load packages.",
-  both: "Couldn't load games or packages.",
-  maps: "Couldn't load this game's maps.",
+/** What the Packages page names in its one load-error banner, in the order it names them. */
+export const PACKAGES_LOAD_PARTS = {
+  games: "games",
+  maps: "this game's maps",
+  packages: "packages",
 } as const;
+
+/** The Map filter's placeholder while the picked game's maps load. */
+export const MAPS_LOADING_LABEL = "Loading maps…";

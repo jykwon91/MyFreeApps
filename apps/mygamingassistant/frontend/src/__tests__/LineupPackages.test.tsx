@@ -31,7 +31,7 @@ vi.mock("@/components/game/PackageRow", () => ({
 }));
 
 import LineupPackages from "@/pages/LineupPackages";
-import { PACKAGES_LOAD_ERROR } from "@/constants/packagesLoadErrors";
+import { MAPS_LOADING_LABEL } from "@/constants/packagesLoadErrors";
 
 const GAME = { id: "g-cs2", slug: "cs2", name: "CS2", kind: "lineups", side_a_label: "T", side_b_label: "CT" };
 const PKG = {
@@ -62,7 +62,7 @@ describe("LineupPackages load failures", () => {
     mockGames.mockReturnValue({ data: undefined, isError: true, isFetching: false, refetch: refetchGames });
     render(<LineupPackages />);
 
-    expect(screen.getByText(PACKAGES_LOAD_ERROR.games)).toBeInTheDocument();
+    expect(screen.getByText("Couldn't load games.")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(refetchGames).toHaveBeenCalledOnce();
   });
@@ -76,7 +76,7 @@ describe("LineupPackages load failures", () => {
     });
     render(<LineupPackages />);
 
-    expect(screen.getByText(PACKAGES_LOAD_ERROR.packages)).toBeInTheDocument();
+    expect(screen.getByText("Couldn't load packages.")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(refetchPackages).toHaveBeenCalledOnce();
   });
@@ -98,7 +98,7 @@ describe("LineupPackages load failures", () => {
     });
     render(<LineupPackages />);
 
-    expect(screen.getByText(PACKAGES_LOAD_ERROR.both)).toBeInTheDocument();
+    expect(screen.getByText("Couldn't load games or packages.")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(refetchGames).toHaveBeenCalledOnce();
     expect(refetchPackages).toHaveBeenCalledOnce();
@@ -121,7 +121,7 @@ describe("LineupPackages load failures", () => {
     mockGames.mockReturnValue({ data: [GAME], isError: true, isFetching: false, refetch: refetchGames });
     render(<LineupPackages />);
 
-    expect(screen.queryByText(PACKAGES_LOAD_ERROR.games)).toBeNull();
+    expect(screen.queryByText("Couldn't load games.")).toBeNull();
   });
 
   it("shows the error, not the last filter's packages, when a new filter fails", () => {
@@ -134,7 +134,7 @@ describe("LineupPackages load failures", () => {
     });
     render(<LineupPackages />);
 
-    expect(screen.getByText(PACKAGES_LOAD_ERROR.packages)).toBeInTheDocument();
+    expect(screen.getByText("Couldn't load packages.")).toBeInTheDocument();
     expect(packageRowProps).not.toHaveBeenCalled();
   });
 
@@ -185,7 +185,7 @@ describe("LineupPackages load failures", () => {
     fireEvent.change(screen.getByLabelText("Game"), { target: { value: "g-val" } });
 
     expect(screen.queryByRole("option", { name: "Mirage" })).toBeNull();
-    expect(screen.getByRole("option", { name: "All maps" })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: MAPS_LOADING_LABEL })).toBeInTheDocument();
   });
 
   it("offers to retry when the picked game's maps don't load", () => {
@@ -197,8 +197,29 @@ describe("LineupPackages load failures", () => {
     fireEvent.change(screen.getByLabelText("Game"), { target: { value: GAME.id } });
 
     expect(screen.getByLabelText("Map")).toBeDisabled();
-    expect(screen.getByText(PACKAGES_LOAD_ERROR.maps)).toBeInTheDocument();
+    expect(screen.getByText("Couldn't load this game's maps.")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(refetchMaps).toHaveBeenCalledOnce();
+  });
+
+  it("shows one banner that retries both when the maps and the packages fail", () => {
+    const refetchMaps = vi.fn();
+    mockGames.mockReturnValue({ data: [GAME], isError: false, isFetching: false, refetch: refetchGames });
+    mockMaps.mockReturnValue({ currentData: undefined, isError: true, isFetching: false, refetch: refetchMaps });
+    mockPackages.mockReturnValue({
+      currentData: undefined,
+      isError: true,
+      isFetching: false,
+      refetch: refetchPackages,
+    });
+    render(<LineupPackages />);
+
+    fireEvent.change(screen.getByLabelText("Game"), { target: { value: GAME.id } });
+
+    expect(screen.getByText("Couldn't load this game's maps or packages.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(refetchMaps).toHaveBeenCalledOnce();
+    expect(refetchPackages).toHaveBeenCalledOnce();
+    expect(refetchGames).not.toHaveBeenCalled();
   });
 });

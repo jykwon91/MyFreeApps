@@ -20,7 +20,7 @@ import PackageRow from "@/components/game/PackageRow";
 import LoadErrorRetry from "@/components/game/LoadErrorRetry";
 import { packagesLoadError } from "@/lib/packagesLoadError";
 import { packageGame } from "@/lib/packageGame";
-import { PACKAGES_LOAD_ERROR } from "@/constants/packagesLoadErrors";
+import { MAPS_LOADING_LABEL } from "@/constants/packagesLoadErrors";
 
 export default function LineupPackages() {
   const [filterGameId, setFilterGameId] = useState<string>("");
@@ -65,13 +65,15 @@ export default function LineupPackages() {
   // While a retry runs the error clears, so the skeleton shows instead of the empty state.
   const gamesFailed = gamesError && gamesData === undefined;
   const loadError = packagesLoadError({
-    gamesFailed,
-    packagesFailed: packagesError && packagesData === undefined,
+    games: gamesFailed,
+    maps: Boolean(filterGameId) && mapsFailed,
+    packages: packagesError && packagesData === undefined,
   });
   const showSkeleton = packagesData === undefined && packagesFetching;
 
   function retryLoad() {
     if (gamesError) refetchGames();
+    if (mapsFailed) refetchMaps();
     if (packagesError) refetchPackages();
   }
 
@@ -142,19 +144,13 @@ export default function LineupPackages() {
               disabled={mapsData === undefined}
               className="h-9 rounded-md border border-input bg-background px-3 text-sm disabled:opacity-50"
             >
-              <option value="">All maps</option>
+              <option value="">{mapsData === undefined && !mapsFailed ? MAPS_LOADING_LABEL : "All maps"}</option>
               {maps.map((m) => (
                 <option key={m.id} value={m.id}>
                   {m.name}
                 </option>
               ))}
             </select>
-          </div>
-        )}
-
-        {filterGameId && mapsFailed && (
-          <div className="basis-full">
-            <LoadErrorRetry message={PACKAGES_LOAD_ERROR.maps} onRetry={refetchMaps} retrying={mapsFetching} />
           </div>
         )}
 
@@ -190,7 +186,7 @@ export default function LineupPackages() {
         )}
 
         {loadError && (
-          <LoadErrorRetry message={loadError} onRetry={retryLoad} retrying={gamesFetching || packagesFetching} />
+          <LoadErrorRetry message={loadError} onRetry={retryLoad} retrying={gamesFetching || mapsFetching || packagesFetching} />
         )}
 
         {packagesData?.length === 0 && !loadError && (
