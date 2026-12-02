@@ -2388,6 +2388,7 @@
         "test_personal_scope_no_property.py",
         "test_personal_no_property_postgres.py",
         "test_split_consistency_trigger_postgres.py",
+        "test_split_consistency_migration_postgres.py",
         "test_transaction_update_locks_postgres.py",
         "test_personal_transfer_mark_locks_postgres.py",
         "test_property_split_serialized_after_close.py",

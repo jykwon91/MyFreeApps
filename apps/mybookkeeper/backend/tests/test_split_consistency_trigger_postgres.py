@@ -7,21 +7,19 @@ amount. SQLite has no constraint triggers, so this needs Postgres: set
 ``MBK_TEST_POSTGRES_URL`` to an asyncpg URL of a database migrated with
 ``alembic upgrade head``. Skipped otherwise. Rows are committed, so everything
 is deleted again at the end.
+
+Nothing here changes the schema: other xdist workers write these tables at the
+same time. The migration's own upgrade and downgrade are tested in a private
+database (``test_split_consistency_migration_postgres``).
 """
 import asyncio
-import importlib.util
 import uuid
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncIterator
 from decimal import Decimal
-from pathlib import Path
-from types import ModuleType
 
 import pytest
 import pytest_asyncio
-from alembic.migration import MigrationContext
-from alembic.operations import Operations
 from sqlalchemy import delete, select, text, update
-from sqlalchemy.engine import Connection
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -41,10 +39,6 @@ from tests.transaction_postgres_support import (
 pytestmark = requires_postgres
 
 CHECK_VIOLATION = "23514"
-MIGRATION_FILE = (
-    Path(__file__).resolve().parents[1] / "alembic" / "versions"
-    / "splitconsist261201_split_transactions_stay_consistent.py"
-)
 
 
 @pytest_asyncio.fixture()
@@ -445,79 +439,3 @@ async def test_the_function_pins_its_search_path(workspace: Workspace) -> None:
             text("SELECT proconfig FROM pg_proc WHERE proname = 'check_split_transaction_consistent'")
         )).scalar_one()
     assert settings == ["search_path=public, pg_catalog"]
-
-
-def _migration() -> ModuleType:
-    spec = importlib.util.spec_from_file_location("splitconsist261201", MIGRATION_FILE)
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
-
-def _run_in_migration_context(connection: Connection, step: Callable[[], None]) -> None:
-    with Operations.context(MigrationContext.configure(connection)):
-        step()
-
-
-@pytest.mark.asyncio
-async def test_the_upgrade_refuses_when_a_split_row_already_breaks_the_rule(workspace: Workspace) -> None:
-    migration = _migration()
-    bad = a_transaction(workspace, property_id=workspace.old_house)
-    bad.property_splits = an_even_split(workspace)
-    async with workspace.sessions() as db:
-        connection = await db.connection()
-        # DDL is transactional on Postgres: take the triggers away, add the
-        # bad row, then try the upgrade, and roll all of it back.
-        await connection.run_sync(_run_in_migration_context, migration.downgrade)
-        db.add(bad)
-        await db.flush()
-        with pytest.raises(RuntimeError, match=rf"1 live split transaction\(s\) already break.*{bad.id}"):
-            await connection.run_sync(_run_in_migration_context, migration.upgrade)
-        await db.rollback()
-
-
-@pytest.mark.asyncio
-async def test_the_upgrade_names_at_most_twenty_of_the_rows_that_break_the_rule(workspace: Workspace) -> None:
-    migration = _migration()
-    broken = []
-    for _ in range(22):
-        txn = a_transaction(workspace, property_id=workspace.old_house)
-        txn.property_splits = an_even_split(workspace)
-        broken.append(txn)
-    async with workspace.sessions() as db:
-        connection = await db.connection()
-        await connection.run_sync(_run_in_migration_context, migration.downgrade)
-        db.add_all(broken)
-        await db.flush()
-        with pytest.raises(RuntimeError, match=r"22 live split transaction\(s\) already break") as refused:
-            await connection.run_sync(_run_in_migration_context, migration.upgrade)
-        named = str(refused.value).split("them: ", 1)[1].split(", ")
-        assert len(named) == 20
-        assert set(named) <= {str(txn.id) for txn in broken}
-        await db.rollback()
-
-
-@pytest.mark.asyncio
-async def test_a_downgrade_then_an_upgrade_restores_both_triggers_and_the_function(workspace: Workspace) -> None:
-    migration = _migration()
-    async with workspace.sessions() as db:
-        connection = await db.connection()
-        await connection.run_sync(_run_in_migration_context, migration.downgrade)
-        assert await _trigger_names(db) == []
-        assert await _function_count(db) == 0
-        await connection.run_sync(_run_in_migration_context, migration.upgrade)
-        assert await _trigger_names(db) == ["trg_txn_split_consistent", "trg_txn_split_shares_consistent"]
-        assert await _function_count(db) == 1
-        await db.rollback()
-
-
-async def _trigger_names(db: AsyncSession) -> list[str]:
-    rows = await db.execute(text("SELECT tgname FROM pg_trigger WHERE tgname LIKE 'trg_txn_split%' ORDER BY tgname"))
-    return [name for (name,) in rows.all()]
-
-
-async def _function_count(db: AsyncSession) -> int:
-    return (await db.execute(
-        text("SELECT count(*) FROM pg_proc WHERE proname = 'check_split_transaction_consistent'")
-    )).scalar_one()

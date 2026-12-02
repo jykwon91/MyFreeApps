@@ -59,7 +59,9 @@ jobs:
     timeout-minutes: 10
     # The suite runs on in-memory SQLite. Tests of what only Postgres has (the
     # audit_logs immutability trigger) run against this database, migrated to
-    # head, through MBK_TEST_POSTGRES_URL; they are skipped without it.
+    # head, through MBK_TEST_POSTGRES_URL; they are skipped without it. Tests
+    # that change the schema create (and drop) a database of their own on this
+    # server, so the role needs CREATEDB (POSTGRES_USER is a superuser).
     services:
       postgres:
         image: postgres:16-alpine
