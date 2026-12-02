@@ -39,8 +39,9 @@ export default function LineupPackages() {
     { skip: !filterGameId },
   );
 
+  // currentData, not data: data keeps the last filter's packages while another filter loads or fails.
   const {
-    data: packagesData,
+    currentData: packagesData,
     isError: packagesError,
     isFetching: packagesFetching,
     refetch: refetchPackages,
@@ -53,8 +54,9 @@ export default function LineupPackages() {
 
   // A failed refetch keeps the data it had, so only a request with nothing to show has failed.
   // While a retry runs the error clears, so the skeleton shows instead of the empty state.
+  const gamesFailed = gamesError && gamesData === undefined;
   const loadError = packagesLoadError({
-    gamesFailed: gamesError && gamesData === undefined,
+    gamesFailed,
     packagesFailed: packagesError && packagesData === undefined,
   });
   const showSkeleton = packagesData === undefined && packagesFetching;
@@ -192,7 +194,7 @@ export default function LineupPackages() {
               <PackageRow
                 key={pkg.id}
                 pkg={pkg}
-                game={gamesData && (games.find((g) => g.id === pkg.game_id) ?? null)}
+                game={gamesData ? (games.find((g) => g.id === pkg.game_id) ?? null) : gamesFailed ? null : undefined}
               />
             ))}
           </div>

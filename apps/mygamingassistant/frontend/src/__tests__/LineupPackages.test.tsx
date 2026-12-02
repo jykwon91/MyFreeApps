@@ -48,7 +48,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   mockGames.mockReturnValue({ data: [], isError: false, isFetching: false, refetch: refetchGames });
   mockPackages.mockReturnValue({
-    data: [],
+    currentData: [],
     isError: false,
     isFetching: false,
     refetch: refetchPackages,
@@ -67,7 +67,7 @@ describe("LineupPackages load failures", () => {
 
   it("offers to retry when the packages don't load", () => {
     mockPackages.mockReturnValue({
-      data: undefined,
+      currentData: undefined,
       isError: true,
       isFetching: false,
       refetch: refetchPackages,
@@ -89,7 +89,7 @@ describe("LineupPackages load failures", () => {
   it("shows one banner that retries both when games and packages fail", () => {
     mockGames.mockReturnValue({ data: undefined, isError: true, isFetching: false, refetch: refetchGames });
     mockPackages.mockReturnValue({
-      data: undefined,
+      currentData: undefined,
       isError: true,
       isFetching: false,
       refetch: refetchPackages,
@@ -104,7 +104,7 @@ describe("LineupPackages load failures", () => {
 
   it("shows the skeleton, not the empty state, while a retry is in flight", () => {
     mockPackages.mockReturnValue({
-      data: undefined,
+      currentData: undefined,
       isError: false,
       isFetching: true,
       refetch: refetchPackages,
@@ -122,8 +122,44 @@ describe("LineupPackages load failures", () => {
     expect(screen.queryByText(PACKAGES_LOAD_ERROR.games)).toBeNull();
   });
 
+  it("shows the error, not the last filter's packages, when a new filter fails", () => {
+    mockPackages.mockReturnValue({
+      data: [PKG],
+      currentData: undefined,
+      isError: true,
+      isFetching: false,
+      refetch: refetchPackages,
+    });
+    render(<LineupPackages />);
+
+    expect(screen.getByText(PACKAGES_LOAD_ERROR.packages)).toBeInTheDocument();
+    expect(packageRowProps).not.toHaveBeenCalled();
+  });
+
+  it("shows the skeleton, not the last filter's packages, while a new filter loads", () => {
+    mockPackages.mockReturnValue({
+      data: [PKG],
+      currentData: undefined,
+      isError: false,
+      isFetching: true,
+      refetch: refetchPackages,
+    });
+    const { container } = render(<LineupPackages />);
+
+    expect(container.querySelectorAll(".animate-pulse")).toHaveLength(2);
+    expect(packageRowProps).not.toHaveBeenCalled();
+  });
+
+  it("tells rows their game is unavailable when the games fail", () => {
+    mockPackages.mockReturnValue({ currentData: [PKG], isError: false, isFetching: false, refetch: refetchPackages });
+    mockGames.mockReturnValue({ data: undefined, isError: true, isFetching: false, refetch: refetchGames });
+    render(<LineupPackages />);
+
+    expect(packageRowProps).toHaveBeenLastCalledWith(expect.objectContaining({ game: null }));
+  });
+
   it("tells a row its game is unavailable only once the games have loaded", () => {
-    mockPackages.mockReturnValue({ data: [PKG], isError: false, isFetching: false, refetch: refetchPackages });
+    mockPackages.mockReturnValue({ currentData: [PKG], isError: false, isFetching: false, refetch: refetchPackages });
 
     mockGames.mockReturnValue({ data: undefined, isError: false, isFetching: true, refetch: refetchGames });
     const { unmount } = render(<LineupPackages />);
