@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useEffectEvent } from "react";
 import { DAILY_RESET_MARGIN_MS } from "../constants/dailyReset";
 import { nextUtcMidnight } from "../utils/nextUtcMidnight";
 
@@ -8,13 +8,12 @@ import { nextUtcMidnight } from "../utils/nextUtcMidnight";
  * cleared when ``active`` ends or the screen unmounts.
  */
 export function useAtDailyReset(active: boolean, onReset: () => void): void {
-  const latest = useRef(onReset);
-  latest.current = onReset;
+  const reset = useEffectEvent(onReset);
 
   useEffect(() => {
     if (!active) return;
     const delay = nextUtcMidnight(new Date()).getTime() - Date.now() + DAILY_RESET_MARGIN_MS;
-    const timer = setTimeout(() => latest.current(), delay);
+    const timer = setTimeout(() => reset(), delay);
     return () => clearTimeout(timer);
   }, [active]);
 }

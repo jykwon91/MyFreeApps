@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useState } from "react";
 import { useGetProfileQuery } from "../store/profileApi";
 import { useListSkillsQuery } from "../store/skillsApi";
 import { useListWorkHistoryQuery } from "../store/workHistoryApi";
@@ -25,13 +25,20 @@ export function useDiscoveryDefaultsPrefill(
   const roles = useMemo(() => recentRoleSuggestions(workHistory?.items), [workHistory]);
   const skillNames = useMemo(() => skillSuggestions(skills?.items), [skills]);
 
-  useEffect(() => {
-    // Work history gives the role to start with, so it is waited for; filling in without it would leave no role.
-    if (!open || didPrefill || !profile || isWorkHistoryLoading) return;
-    onPrefill(discoveryPrefill(profile, roles));
+  const [patch, setPatch] = useState<Partial<JSearchFormValues> | null>(null);
+
+  // Work history gives the role to start with, so it is waited for; filling in without it would leave no role.
+  // Decided during render (React's pattern for state that follows other state); the effect below only hands it over.
+  if (open && !didPrefill && profile && !isWorkHistoryLoading) {
     setDidPrefill(true);
-    // Once per opening: a new onPrefill identity each render mustn't fill the form again.
-  }, [open, didPrefill, profile, isWorkHistoryLoading, roles]);
+    setPatch(discoveryPrefill(profile, roles));
+  }
+
+  // An effect event, so a new onPrefill identity each render never fills the form again: each patch is handed over once.
+  const deliver = useEffectEvent(onPrefill);
+  useEffect(() => {
+    if (patch) deliver(patch);
+  }, [patch]);
 
   return {
     profile,

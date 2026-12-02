@@ -132,15 +132,12 @@ export function usePracticeSession(config: PracticeSessionConfig): PracticeSessi
   );
 
   const limitLifted = limitResetsAt !== null && usageAnsweredSince(usage, limitResetsAt);
-  useEffect(() => {
-    if (limitLifted) setLimitResetsAt(null);
-  }, [limitLifted]);
+  // Cleared during render, React's pattern for state that a newer answer makes stale.
+  if (limitLifted) setLimitResetsAt(null);
   const limitBlock: SessionBlock | null = limitResetsAt !== null && !limitLifted ? "daily_limit" : null;
   const tutorBack =
     unavailableSince !== null && usageAnsweredSince(usage, unavailableSince) && usage.data?.tutor_available === true;
-  useEffect(() => {
-    if (tutorBack) setUnavailableSince(null);
-  }, [tutorBack]);
+  if (tutorBack) setUnavailableSince(null);
   const unavailableBlock: SessionBlock | null = unavailableSince !== null && !tutorBack ? "unavailable" : null;
   const block = turnBlock ?? unavailableBlock ?? limitBlock ?? usageBlock(usage.data);
   // Nothing else asks again at the reset: refresh usage then, so a daily-limit block lifts in place, as
