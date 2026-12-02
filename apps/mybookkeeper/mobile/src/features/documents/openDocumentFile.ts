@@ -1,3 +1,4 @@
+import { fileExtension } from "@mybookkeeper/api-client/utils/documentUploadFile";
 import { clearDownloadCopies, shareDownloadedFile, type ShareDownloadOptions } from "@platform/mobile";
 import { Directory, File, Paths } from "expo-file-system";
 import { DOCUMENT_FILES_DIRECTORY } from "../../constants/documentFiles";
@@ -27,10 +28,6 @@ export async function openDocumentFile(
   const type = DOCUMENT_FILE_TYPES[mimeType.split(";")[0].trim().toLowerCase()];
   const extension = type?.extension ?? fileExtension(fileName ?? "");
   await openCopy(url, `${documentId}${extension}`, { headers, share: { mimeType: mimeType || undefined, UTI: type?.UTI } });
-}
-
-function fileExtension(fileName: string): string {
-  return /\.[a-z0-9]{1,8}$/i.exec(fileName)?.[0] ?? "";
 }
 
 /** The same for a file on a signed link, which needs no sign-in. The extension tells the viewer what it is. */

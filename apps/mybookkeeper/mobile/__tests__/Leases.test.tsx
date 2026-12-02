@@ -325,7 +325,7 @@ describe("leases", () => {
       const before = (await screen.findByRole("button", { name: "Open Dana Reed lease.PDF" }));
       const reads = server.requests.filter((request) => request.url === "/signed-leases/l1").length;
       await fireEvent.press(before);
-      await waitFor(() => expect(Sharing.shareAsync).toHaveBeenCalledWith("cache:/documents/f1.PDF", { mimeType: "application/pdf" }));
+      await waitFor(() => expect(Sharing.shareAsync).toHaveBeenCalledWith("cache:/documents/f1.pdf", { mimeType: "application/pdf" }));
       expect(server.requests.filter((request) => request.url === "/signed-leases/l1").length).toBe(reads + 1);
       expect(fakeDownloads()).toEqual(["https://files.example/fresh"]);
       await waitFor(() => expect(fakeFiles()).toEqual([]));
