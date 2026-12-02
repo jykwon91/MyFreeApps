@@ -8,7 +8,8 @@ or deadlocks with, another worker's delete cascading through it. Such a test
 runs here instead: a database created on the same server, migrated with
 ``alembic upgrade head`` as CI migrates the shared one, and dropped on exit.
 The role in the URL needs ``CREATEDB``. ``test_shared_postgres_ddl`` fails a
-test file that runs DDL on the shared database instead.
+test file that runs DDL on the shared database instead; a file that uses this
+database is listed in ``shared_postgres_ddl``'s exemptions.
 
 A test run killed outright (SIGKILL, a closed terminal) leaves its database
 behind. Nothing drops those automatically; list them on that server with::
@@ -33,6 +34,11 @@ BACKEND_DIR = Path(__file__).resolve().parents[1]
 MIGRATION_TIMEOUT_SECONDS = 120
 
 
+def _captured(output: bytes | str | None) -> str:
+    # On a timeout POSIX hands back the raw bytes read so far, even with text=True.
+    return output.decode(errors="replace") if isinstance(output, bytes) else output or ""
+
+
 def _upgrade_to_head(url: str) -> None:
     # A subprocess, as the deploy runs it: alembic/env.py reads the URL from the
     # app's settings and runs its own event loop.
@@ -45,7 +51,7 @@ def _upgrade_to_head(url: str) -> None:
     except subprocess.TimeoutExpired as stuck:
         raise RuntimeError(
             f"alembic upgrade head did not finish on the private test database within "
-            f"{MIGRATION_TIMEOUT_SECONDS}s:\n{stuck.stdout}\n{stuck.stderr}"
+            f"{MIGRATION_TIMEOUT_SECONDS}s:\n{_captured(stuck.stdout)}\n{_captured(stuck.stderr)}"
         ) from stuck
     if migrated.returncode != 0:
         raise RuntimeError(
