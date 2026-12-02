@@ -13,7 +13,6 @@ import uuid
 from contextlib import asynccontextmanager
 from unittest.mock import AsyncMock, MagicMock, patch
 
-import pytest
 
 from app.core.context import RequestContext
 from app.models.organization.organization_member import OrgRole
@@ -122,7 +121,6 @@ def _base_patches(
 # ---------------------------------------------------------------------------
 
 class TestRecordSkip:
-    @pytest.mark.anyio
     async def test_creates_row_with_correct_fields(self) -> None:
         from app.repositories.email.gmail_skipped_message_repo import record_skip
         from app.models.email.gmail_skipped_message import GmailSkippedMessage
@@ -152,7 +150,6 @@ class TestRecordSkip:
         db.add.assert_called_once_with(result)
         db.flush.assert_awaited_once()
 
-    @pytest.mark.anyio
     async def test_exception_message_capped_at_2000_chars(self) -> None:
         from app.repositories.email.gmail_skipped_message_repo import record_skip
 
@@ -172,7 +169,6 @@ class TestRecordSkip:
 
         assert len(result.exception_message) == 2000
 
-    @pytest.mark.anyio
     async def test_exception_type_uses_class_name(self) -> None:
         from app.repositories.email.gmail_skipped_message_repo import record_skip
 
@@ -208,7 +204,6 @@ _GOOD_SOURCES = {
 
 
 class TestDiscoveryWithSkip:
-    @pytest.mark.anyio
     async def test_one_failure_in_3_message_batch_calls_record_skip_once(self) -> None:
         """When message 2 of 3 raises, record_skip is called once and the other two proceed."""
         integration = _make_integration()
@@ -253,7 +248,6 @@ class TestDiscoveryWithSkip:
         assert skipped["gmail_message_id"] == "msg-2"
         assert skipped["exc"] is boom
 
-    @pytest.mark.anyio
     async def test_record_skip_receives_correct_org_and_user(self) -> None:
         org_id = uuid.uuid4()
         user_id = uuid.uuid4()
@@ -296,7 +290,6 @@ class TestDiscoveryWithSkip:
         assert record_skip_calls[0]["organization_id"] == org_id
         assert record_skip_calls[0]["user_id"] == user_id
 
-    @pytest.mark.anyio
     async def test_no_record_skip_when_all_messages_succeed(self) -> None:
         integration = _make_integration()
         ctx = _make_ctx()

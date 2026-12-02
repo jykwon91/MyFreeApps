@@ -105,7 +105,6 @@ async def _events(db: AsyncSession) -> list[AuthEvent]:
 # Registration
 # ---------------------------------------------------------------------------
 
-@pytest.mark.anyio
 async def test_register_creates_event(db: AsyncSession) -> None:
     """Successful registration logs REGISTER_SUCCESS."""
     from app.core.rate_limit import check_register_rate_limit
@@ -141,7 +140,6 @@ async def test_register_creates_event(db: AsyncSession) -> None:
 # Email verification
 # ---------------------------------------------------------------------------
 
-@pytest.mark.anyio
 async def test_email_verify_resend_creates_event(db: AsyncSession) -> None:
     """Requesting a new verification token logs EMAIL_VERIFY_RESEND."""
     user = _make_user(is_verified=False)
@@ -168,7 +166,6 @@ async def test_email_verify_resend_creates_event(db: AsyncSession) -> None:
 # Password reset
 # ---------------------------------------------------------------------------
 
-@pytest.mark.anyio
 async def test_password_reset_request_creates_event(db: AsyncSession) -> None:
     """forgot-password call logs PASSWORD_RESET_REQUEST."""
     user = _make_user()
@@ -197,7 +194,6 @@ async def test_password_reset_request_creates_event(db: AsyncSession) -> None:
     assert ev.user_id == user.id
 
 
-@pytest.mark.anyio
 async def test_forgot_password_answers_the_same_for_a_known_and_an_unknown_address_when_smtp_fails(
     db: AsyncSession, caplog: pytest.LogCaptureFixture,
 ) -> None:
@@ -232,7 +228,6 @@ async def test_forgot_password_answers_the_same_for_a_known_and_an_unknown_addre
     assert failed[0].event_metadata == {"failure_kind": "transient"}
 
 
-@pytest.mark.anyio
 async def test_forgot_password_does_not_wait_for_the_reset_email(db: AsyncSession) -> None:
     """The response is sent before SMTP finishes, so timing cannot reveal the account."""
     user = _make_user()
@@ -265,7 +260,6 @@ async def test_forgot_password_does_not_wait_for_the_reset_email(db: AsyncSessio
 # TOTP enable
 # ---------------------------------------------------------------------------
 
-@pytest.mark.anyio
 async def test_totp_enable_creates_event(db: AsyncSession) -> None:
     """Completing TOTP setup (verify endpoint) logs TOTP_ENABLED."""
     import pyotp
@@ -300,7 +294,6 @@ async def test_totp_enable_creates_event(db: AsyncSession) -> None:
 # TOTP login — success and failure
 # ---------------------------------------------------------------------------
 
-@pytest.mark.anyio
 async def test_totp_login_success_creates_event(db: AsyncSession) -> None:
     """Successful TOTP login logs LOGIN_SUCCESS."""
     from app.core.rate_limit import check_login_rate_limit, check_totp_rate_limit
@@ -338,7 +331,6 @@ async def test_totp_login_success_creates_event(db: AsyncSession) -> None:
     assert ev.succeeded is True
 
 
-@pytest.mark.anyio
 async def test_totp_login_failure_creates_event(db: AsyncSession) -> None:
     """Failed authentication (unknown email) logs one LOGIN_FAILURE."""
     from app.core.rate_limit import check_login_rate_limit, check_totp_rate_limit
@@ -366,7 +358,6 @@ async def test_totp_login_failure_creates_event(db: AsyncSession) -> None:
 # Account deletion
 # ---------------------------------------------------------------------------
 
-@pytest.mark.anyio
 async def test_account_delete_creates_event(db: AsyncSession) -> None:
     """Account deletion logs ACCOUNT_DELETED before the cascade."""
     user = _make_user()
@@ -408,7 +399,6 @@ async def test_account_delete_creates_event(db: AsyncSession) -> None:
 # Data export
 # ---------------------------------------------------------------------------
 
-@pytest.mark.anyio
 async def test_data_export_creates_event(db: AsyncSession) -> None:
     """Data export logs DATA_EXPORTED."""
     from app.core.context import RequestContext

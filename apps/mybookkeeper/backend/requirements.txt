@@ -18,7 +18,6 @@ anyio==4.16.0
     #   anthropic
     #   httpx
     #   httpx2
-    #   pytest-anyio
     #   starlette
     #   watchfiles
 argon2-cffi==25.1.0
@@ -243,10 +242,8 @@ pypdf==6.21.4
     # via mybookkeeper-backend
 pytest==9.2.0
     # via
-    #   pytest-anyio
     #   pytest-asyncio
     #   pytest-xdist
-pytest-anyio==0.0.0
 pytest-asyncio==1.5.0
 pytest-xdist==3.8.0
 python-dateutil==4.0.0

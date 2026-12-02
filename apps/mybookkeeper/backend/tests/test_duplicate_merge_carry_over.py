@@ -201,7 +201,6 @@ class TestMergeRefusesConflictingLinks:
 
         assert result.applicant_id == TENANT
 
-    @pytest.mark.anyio
     async def test_merge_route_answers_409_with_the_reason(
         self, db: AsyncSession, test_org: Organization, test_user: User,
     ) -> None:
@@ -227,7 +226,6 @@ class TestMergeRefusesConflictingLinks:
         assert resp.status_code == 409
         assert "linked to different tenants" in resp.json()["detail"]
 
-    @pytest.mark.anyio
     async def test_keep_route_answers_409_with_the_reason(
         self, db: AsyncSession, test_org: Organization, test_user: User,
     ) -> None:

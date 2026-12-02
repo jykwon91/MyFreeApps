@@ -67,7 +67,6 @@ class TestEmailDiscoveryServiceExcInfo:
     bubbles up from list_email_document_sources.
     """
 
-    @pytest.mark.anyio
     async def test_per_message_warning_carries_exc_info(
         self, caplog: pytest.LogCaptureFixture
     ) -> None:

@@ -37,13 +37,11 @@ async def _stored(db: AsyncSession, result: dict) -> Document:
 
 
 class TestAcceptUploadValidation:
-    @pytest.mark.anyio
     async def test_empty_file_rejected(self) -> None:
         ctx = _make_ctx()
         with pytest.raises(ValueError, match="File is empty"):
             await accept_upload(ctx, content=b"", filename="test.pdf", content_type="application/pdf")
 
-    @pytest.mark.anyio
     async def test_legacy_doc_rejected_with_save_as_docx_message(self) -> None:
         ctx = _make_ctx()
         with pytest.raises(ValueError, match=r"Unsupported file type.*\.docx") as exc:

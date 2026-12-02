@@ -171,7 +171,6 @@ class TestExtractionMapperSubCategory:
 # ---------------------------------------------------------------------------
 
 class TestGetUtilityTrendsRepo:
-    @pytest.mark.anyio
     async def test_returns_grouped_monthly_rows(self, db: AsyncSession) -> None:
         user, org_id = await _setup_org_and_user(db)
         txn1 = _make_transaction(org_id, user.id, sub_category="electricity", amount=Decimal("100.00"), txn_date=date(2025, 1, 10))
@@ -187,7 +186,6 @@ class TestGetUtilityTrendsRepo:
         assert totals.get(("electricity", 2025, 1)) == pytest.approx(150.0)
         assert totals.get(("water", 2025, 1)) == pytest.approx(30.0)
 
-    @pytest.mark.anyio
     async def test_excludes_non_utility_transactions(self, db: AsyncSession) -> None:
         user, org_id = await _setup_org_and_user(db)
         utility_txn = _make_transaction(org_id, user.id, sub_category="gas", amount=Decimal("80.00"))
@@ -202,7 +200,6 @@ class TestGetUtilityTrendsRepo:
         assert "gas" in sub_cats
         assert None not in sub_cats
 
-    @pytest.mark.anyio
     async def test_counts_transactions_without_sub_category_as_other(self, db: AsyncSession) -> None:
         user, org_id = await _setup_org_and_user(db)
         # Utility with no sub_category (ambiguous municipal bill)
@@ -217,7 +214,6 @@ class TestGetUtilityTrendsRepo:
         summary = await utility_trends_repo.get_utility_summary(db, org_id)
         assert {row.sub_category: row.total for row in summary} == {"other": Decimal("100.00"), "water": Decimal("5.00")}
 
-    @pytest.mark.anyio
     async def test_excludes_soft_deleted_transactions(self, db: AsyncSession) -> None:
         user, org_id = await _setup_org_and_user(db)
         deleted_txn = _make_transaction(org_id, user.id, sub_category="electricity")
@@ -228,7 +224,6 @@ class TestGetUtilityTrendsRepo:
         rows = await utility_trends_repo.get_utility_trends(db, org_id)
         assert len(rows) == 0
 
-    @pytest.mark.anyio
     async def test_excludes_pending_and_needs_review_transactions(self, db: AsyncSession) -> None:
         user, org_id = await _setup_org_and_user(db)
         pending = _make_transaction(org_id, user.id, sub_category="water", status="pending")
@@ -241,7 +236,6 @@ class TestGetUtilityTrendsRepo:
         assert len(rows) == 1
         assert float(rows[0].total) == pytest.approx(40.0)
 
-    @pytest.mark.anyio
     async def test_filters_by_date_range(self, db: AsyncSession) -> None:
         user, org_id = await _setup_org_and_user(db)
         jan_txn = _make_transaction(org_id, user.id, sub_category="electricity", amount=Decimal("100.00"), txn_date=date(2025, 1, 15))
@@ -257,7 +251,6 @@ class TestGetUtilityTrendsRepo:
         assert len(rows) == 1
         assert float(rows[0].total) == pytest.approx(90.0)
 
-    @pytest.mark.anyio
     async def test_filters_by_property_ids(self, db: AsyncSession) -> None:
         user, org_id = await _setup_org_and_user(db)
         prop = Property(id=uuid.uuid4(), organization_id=org_id, user_id=user.id, name="Beach House")
@@ -273,7 +266,6 @@ class TestGetUtilityTrendsRepo:
         assert len(rows) == 1
         assert float(rows[0].total) == pytest.approx(120.0)
 
-    @pytest.mark.anyio
     async def test_quarterly_granularity_groups_months(self, db: AsyncSession) -> None:
         user, org_id = await _setup_org_and_user(db)
         jan = _make_transaction(org_id, user.id, sub_category="electricity", amount=Decimal("100.00"), txn_date=date(2025, 1, 15))
@@ -289,7 +281,6 @@ class TestGetUtilityTrendsRepo:
         assert totals[1] == pytest.approx(180.0)
         assert totals[2] == pytest.approx(60.0)
 
-    @pytest.mark.anyio
     async def test_isolates_by_organization(self, db: AsyncSession) -> None:
         user1, org1_id = await _setup_org_and_user(db)
         user2, org2_id = await _setup_org_and_user(db)
@@ -308,7 +299,6 @@ class TestGetUtilityTrendsRepo:
 # ---------------------------------------------------------------------------
 
 class TestGetUtilitySummaryRepo:
-    @pytest.mark.anyio
     async def test_returns_total_per_sub_category(self, db: AsyncSession) -> None:
         user, org_id = await _setup_org_and_user(db)
         db.add_all([
@@ -323,7 +313,6 @@ class TestGetUtilitySummaryRepo:
         assert totals["electricity"] == pytest.approx(150.0)
         assert totals["water"] == pytest.approx(30.0)
 
-    @pytest.mark.anyio
     async def test_no_time_dimension(self, db: AsyncSession) -> None:
         """Summary collapses all months into a single row per sub_category."""
         user, org_id = await _setup_org_and_user(db)
