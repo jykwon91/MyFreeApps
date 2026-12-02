@@ -19,7 +19,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.attribution_review_statuses import REVIEW_PERSONAL
 from app.core.personal_sender_keys import sender_key
 from app.core.tax_total_inputs import tax_total_inputs
-from app.core.transaction_statuses import PERSONAL_TRANSFER_PRIOR_STATUSES
 from app.db.session import AsyncSessionLocal, unit_of_work
 from app.models.transactions.transaction import Transaction
 from app.repositories.leases import pending_rent_receipt_repo
@@ -34,6 +33,7 @@ from app.schemas.transactions.personal_transfer_sender_read import PersonalTrans
 from app.schemas.transactions.personal_transfer_unmark_result import PersonalTransferUnmarkResult
 from app.services.transactions.personal_sender_matcher import find_matching_sender, key_matches, sender_matches
 from app.services.transactions.personal_transfer_status import (
+    can_mark,
     mark_personal_transfer,
     unmark_personal_transfer,
 )
@@ -72,9 +72,10 @@ async def mark(
     Any live row can be marked (paying a friend back is a personal transfer
     too); only a payment that names its sender teaches a rule.
 
-    Every row lock is taken first, in one id-ordered batch, and only then the sender
-    row, so concurrent marks, merges and confirmations queue instead of deadlocking
-    (a writer holding the sender row never waits for a payment). What was read before
+    Locks are taken in the order every writer of these rows uses: the transaction rows
+    (one id-ordered batch), then the sender row, then everything else (cards, receipts,
+    tax returns). Unmark, confirm and link take a transaction, then the sender, then tax
+    returns too, so concurrent writers queue instead of deadlocking. What was read before
     the locks is checked again once they are held: another writer may have changed a
     row in between.
 
@@ -82,8 +83,8 @@ async def mark(
     changed or was linked to a tenant while it was being marked.
     """
     async with unit_of_work() as db:
-        seen = await transaction_repo.get_by_id(db, transaction_id, organization_id)
-        if seen is None or seen.deleted_at is not None:
+        seen = await transaction_repo.get_live_by_id(db, transaction_id, organization_id)
+        if seen is None:
             raise ValueError("Transaction not found")
         key = sender_key(seen.payer_name, seen.payer_handle)
         was_unlinked = seen.applicant_id is None
@@ -101,16 +102,8 @@ async def mark(
         if was_unlinked and txn.applicant_id is not None:
             raise ValueError("This payment was just linked to a tenant. Check it before marking it personal")
 
-        await _mark_one(db, txn, organization_id)
-        also_cleared = 0
-        if key is not None:
-            open_cards = await attribution_repo.open_card_transaction_ids(db, organization_id, list(locked))
-            for other in locked.values():
-                if _still_clearable(other, key, open_cards):
-                    await _mark_one(db, other, organization_id)
-                    also_cleared += 1
-
         remembered = None
+        clearable: list[Transaction] = []
         if key is not None and txn.payer_name:
             sender = await personal_transfer_sender_repo.remember(
                 db,
@@ -120,8 +113,15 @@ async def mark(
                 payer_handle=txn.payer_handle,
             )
             remembered = PersonalTransferSenderRead.model_validate(sender)
+            open_cards = await attribution_repo.open_card_transaction_ids(db, organization_id, list(locked))
+            clearable = [other for other in locked.values() if _still_clearable(other, key, open_cards)]
+
+        # Only now the tax returns, after the sender row: unmark and confirm reach them in that order.
+        await _mark_one(db, txn, organization_id)
+        for other in clearable:
+            await _mark_one(db, other, organization_id)
         return PersonalTransferMarkResult(
-            transaction_id=txn.id, remembered_sender=remembered, also_cleared=also_cleared,
+            transaction_id=txn.id, remembered_sender=remembered, also_cleared=len(clearable),
         )
 
 
@@ -189,7 +189,7 @@ def _still_clearable(txn: Transaction, key: tuple[str, str], open_cards: set[uui
     return (
         txn.id in open_cards
         and txn.applicant_id is None
-        and txn.status in PERSONAL_TRANSFER_PRIOR_STATUSES
+        and can_mark(txn)
         and key_matches(
             sender_name=key[0], sender_handle=key[1], payer_name=txn.payer_name, payer_handle=txn.payer_handle,
         )

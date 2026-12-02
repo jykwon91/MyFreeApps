@@ -11,6 +11,7 @@ import {
   personalTransferMarkedMessage,
   personalTransferUnmarkedMessage,
 } from "@mybookkeeper/api-client/utils/personalTransferMessages";
+import { rejectedWriteDetail } from "@mybookkeeper/api-client/utils/rejectedWriteDetail";
 import { useToast } from "@platform/mobile";
 import { useRef } from "react";
 import { PAYMENT_REVIEW_MESSAGES as MESSAGES } from "../../constants/paymentReview";
@@ -29,8 +30,12 @@ export function usePaymentReviewActions(item: AttributionReviewItem) {
   const isActing = useRef(false);
   const asking = useRef(false);
 
-  /** `done` is the toast to show, or what to do with the result. */
-  async function run<T>(send: () => { unwrap: () => Promise<T> }, done: string | ((result: T) => void)): Promise<void> {
+  /** `done` is the toast to show, or what to do with the result; `failureMessage` words a failure. */
+  async function run<T>(
+    send: () => { unwrap: () => Promise<T> },
+    done: string | ((result: T) => void),
+    failureMessage: (error: unknown) => string = reviewFailureMessage,
+  ): Promise<void> {
     if (isActing.current) return;
     isActing.current = true;
     try {
@@ -39,7 +44,7 @@ export function usePaymentReviewActions(item: AttributionReviewItem) {
       else done(result);
     } catch (error) {
       if (isCancelledRequest(error)) return;
-      showToast(reviewFailureMessage(error), wasAlreadyHandled(error) ? "success" : "error");
+      showToast(failureMessage(error), wasAlreadyHandled(error) ? "success" : "error");
     } finally {
       isActing.current = false;
     }
@@ -87,6 +92,8 @@ export function usePaymentReviewActions(item: AttributionReviewItem) {
           accessibilityHint: MESSAGES.undoHint,
           onPress: () => void undoPersonal(transactionId),
         }),
+      // A refusal (422) says what to do next ("this payment was just linked to a tenant").
+      (error) => rejectedWriteDetail(error, reviewFailureMessage(error)),
     );
   }
 

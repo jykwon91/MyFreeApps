@@ -4,6 +4,7 @@ import pytest
 from app.models.transactions.transaction import Transaction
 from app.services.transactions.personal_transfer_status import (
     assert_status_editable,
+    can_mark,
     carry_personal_transfer,
     mark_personal_transfer,
     set_status,
@@ -36,6 +37,24 @@ def test_marking_twice_keeps_the_first_prior_status() -> None:
 def test_a_duplicate_cannot_be_marked() -> None:
     with pytest.raises(ValueError):
         mark_personal_transfer(_txn("duplicate"))
+
+
+@pytest.mark.parametrize(
+    ("status", "expected"),
+    [
+        ("pending", True), ("needs_review", True), ("unverified", True), ("approved", True),
+        ("duplicate", False), ("personal_transfer", False),
+    ],
+)
+def test_can_mark_is_the_rule_mark_personal_transfer_enforces(status: str, expected: bool) -> None:
+    txn = _txn(status)
+    assert can_mark(txn) is expected
+    if status != "personal_transfer":
+        if expected:
+            mark_personal_transfer(txn)
+        else:
+            with pytest.raises(ValueError):
+                mark_personal_transfer(txn)
 
 
 def test_unmarking_an_unmarked_row_raises() -> None:

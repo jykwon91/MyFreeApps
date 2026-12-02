@@ -89,6 +89,24 @@ describe("PersonalTransferButton", () => {
     expect(showSuccess).not.toHaveBeenCalled();
   });
 
+  it("shows the server's reason when it refuses the mark", async () => {
+    const reason = "This payment was just linked to a tenant. Check it before marking it personal";
+    markTrigger = vi.fn(() => ({ unwrap: () => Promise.reject({ status: 422, data: { detail: reason } }) }));
+    setMark(false);
+    render(<MarkHarness transactionId="txn-1" />);
+    fireEvent.click(screen.getByRole("button", { name: /personal transfer/i }));
+    await waitFor(() => expect(showError).toHaveBeenCalledWith(reason));
+    expect(showSuccess).not.toHaveBeenCalled();
+  });
+
+  it("keeps the generic message when a server error carries a developer string", async () => {
+    markTrigger = vi.fn(() => ({ unwrap: () => Promise.reject({ status: 500, data: { detail: "deadlock detected" } }) }));
+    setMark(false);
+    render(<MarkHarness transactionId="txn-1" />);
+    fireEvent.click(screen.getByRole("button", { name: /personal transfer/i }));
+    await waitFor(() => expect(showError).toHaveBeenCalledWith("I couldn't mark that as a personal transfer. Want to try again?"));
+  });
+
   it("shows it's working and can't be clicked twice", () => {
     setMark(true);
     render(<MarkHarness transactionId="txn-1" />);

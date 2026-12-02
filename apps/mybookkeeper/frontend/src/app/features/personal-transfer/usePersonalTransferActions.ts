@@ -8,6 +8,7 @@ import {
   personalTransferMarkedMessage,
   personalTransferUnmarkedMessage,
 } from "@mybookkeeper/api-client/utils/personalTransferMessages";
+import { rejectedWriteDetail } from "@mybookkeeper/api-client/utils/rejectedWriteDetail";
 import type { TransactionStatus } from "@mybookkeeper/api-client/types/transaction/TransactionStatus";
 
 export interface PersonalTransferActions {
@@ -51,8 +52,9 @@ export function usePersonalTransferActions(
         },
       });
       return true;
-    } catch {
-      showError(L.markFailed);
+    } catch (error) {
+      // A refusal (422) says what to do next ("this payment was just linked to a tenant"); anything else is generic.
+      showError(rejectedWriteDetail(error, L.markFailed));
       return false;
     }
   }
