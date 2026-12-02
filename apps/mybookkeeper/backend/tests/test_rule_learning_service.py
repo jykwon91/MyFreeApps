@@ -197,6 +197,24 @@ class TestRetroactivePropertyFix:
         assert raced.property_id == new_property
 
 
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("change", [{"address": "9 Oak Ave"}, {"vendor": "Other Co"}])
+    async def test_a_row_whose_address_or_vendor_changed_after_the_read_is_skipped(
+        self, db: AsyncSession, test_user: User, test_org: Organization, change: dict[str, str],
+    ) -> None:
+        corrected, sibling, raced = _address_trio(test_org, test_user)
+        db.add_all([corrected, sibling, raced])
+        await db.flush()
+
+        with _change_after_read(db, raced.id, **change):
+            count = await rule_learning_service._retroactive_property_fix(
+                db, test_org.id, "Acme", "12 Main St", uuid.uuid4(), corrected.id,
+            )
+
+        assert count == 1
+        assert raced.property_id is None
+
+
 class TestRetroactiveCategoryFixRaces:
     @pytest.mark.asyncio
     async def test_a_row_re_scoped_to_personal_after_the_read_is_skipped(

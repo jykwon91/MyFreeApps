@@ -236,6 +236,11 @@ async def _retroactive_category_fix(
     return updated
 
 
+def _is_payee_at_address(txn: Transaction, vendor_key: str, address_key: str) -> bool:
+    """Vendor and address are editable, so this is asked again after the lock."""
+    return payee_key(txn.vendor, None) == vendor_key and normalize_address(txn.address) == address_key
+
+
 async def _retroactive_property_fix(
     db: AsyncSession,
     organization_id: uuid.UUID,
@@ -255,8 +260,7 @@ async def _retroactive_property_fix(
     )
     matched_ids = [
         txn.id for txn in candidates
-        if payee_key(txn.vendor, None) == normalized_vendor
-        and normalize_address(txn.address) == normalized_addr
+        if _is_payee_at_address(txn, normalized_vendor, normalized_addr)
         and txn.property_id != new_property_id
     ]
     if not matched_ids:
@@ -267,7 +271,7 @@ async def _retroactive_property_fix(
     updated = 0
     totals_moved = False
     for txn in await transaction_repo.lock_retroactive_candidates(db, matched_ids, organization_id):
-        if txn.property_id != new_property_id:
+        if _is_payee_at_address(txn, normalized_vendor, normalized_addr) and txn.property_id != new_property_id:
             totals_moved = totals_moved or tax_total_inputs(txn) is not None
             txn.property_id = new_property_id
             updated += 1

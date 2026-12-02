@@ -20,7 +20,6 @@ from app.models.properties.property import Property
 from app.models.transactions.transaction import Transaction
 from app.models.transactions.transaction_document import TransactionDocument
 from app.repositories.transactions.counted_filters import not_personal, rental_finance_filters
-from app.repositories.transactions.retroactive_filters import retroactive_eligibility_filters
 from app.repositories.transactions.property_allocation import (
     ALLOCATED_AMOUNT,
     ALLOCATED_PROPERTY_ID,
@@ -30,6 +29,7 @@ from app.repositories.transactions.property_allocation import (
     is_split,
     on_any_property,
 )
+from app.repositories.transactions.retroactive_filters import retroactive_eligibility_filters
 from app.repositories.transactions.transaction_filter_args import TransactionFilterArgs
 from app.repositories.transactions.transaction_totals import TransactionTotals
 from app.schemas.transactions.transaction_sort_key import TransactionSortKey
