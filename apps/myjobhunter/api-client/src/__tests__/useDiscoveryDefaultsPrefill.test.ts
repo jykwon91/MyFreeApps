@@ -93,7 +93,7 @@ describe("useDiscoveryDefaultsPrefill", () => {
       useDiscoveryDefaultsPrefill(true, onPrefill);
       return null;
     }
-    const view = (mode: "visible" | "hidden") => createElement(Activity, { mode }, createElement(Probe));
+    const view = (mode: "visible" | "hidden") => createElement(Activity, { mode, children: createElement(Probe) });
     const { rerender } = render(view("visible"));
     act(() => rerender(view("hidden")));
     act(() => rerender(view("visible")));
