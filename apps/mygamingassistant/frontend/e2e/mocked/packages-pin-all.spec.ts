@@ -31,7 +31,9 @@ test.beforeEach(async ({ page }) => {
   await page.route(apiPath(new RegExp(`^/games/${GAME_SLUG}/maps$`)), (route) => route.fulfill(json([MIRAGE_MAP])));
   await page.route(apiPath(/^\/lineup-packages$/), (route) => route.fulfill(json([PACKAGE])));
   await page.route(apiPath(new RegExp(`^/lineup-packages/${PACKAGE.id}/pin$`)), (route) =>
-    route.fulfill(json({ lineup_ids: PACKAGE.lineup_ids } satisfies PinAllResponse)),
+    route.fulfill(
+      json({ package_id: PACKAGE.id, lineup_ids: PACKAGE.lineup_ids, message: "Pinned" } satisfies PinAllResponse),
+    ),
   );
 });
 
