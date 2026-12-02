@@ -54,6 +54,7 @@
         "backend/app/schemas/analytics/",
         "backend/app/mappers/rental_roi_mapper.py",
         "backend/app/core/rental_roi_enums.py",
+        "backend/app/core/property_classification_constants.py",
         "frontend/src/app/pages/Analytics.tsx",
         "frontend/src/app/features/analytics/",
         "api-client/src/store/analyticsApi.ts",
@@ -2345,6 +2346,9 @@
         "api-client/src/types/selection/",
         "backend/tests/audited_row_factory.py",
         "backend/tests/tax_fields_repair_support.py",
+        "backend/app/core/category_tax_derivation.py",
+        "backend/app/core/category_tax_field_constants.py",
+        "backend/app/core/property_classification_constants.py",
         "backend/alembic/versions/taxfollowcat261201_repair_tax_fields_of_refiled_rows.py"
       ],
       "backend_tests": [
@@ -2729,6 +2733,7 @@
         "backend/app/models/classification/classification_rule.py",
         "backend/app/api/classification_rules.py",
         "backend/app/services/classification/rule_actions.py",
+        "backend/app/core/category_tax_derivation.py",
         "backend/app/core/payee_keys.py",
         "backend/app/core/payment_reference_patterns.py",
         "backend/app/services/classification/payee_rule_error.py",

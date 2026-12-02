@@ -25,7 +25,7 @@ from app.models.classification.classification_rule import ClassificationRule
 from app.models.transactions.transaction import Transaction
 from app.repositories.tax import tax_return_repo
 from app.repositories.transactions import property_split_repo
-from app.services.transactions.category_tax_fields import refile_tax_fields
+from app.services.transactions.category_tax_fields import property_classification_of, refile_tax_fields
 from app.services.transactions.property_split_math import even_shares
 from app.services.transactions.property_split_service import apply_split
 from app.services.transactions.row_invariants import enforce_row_invariants
@@ -91,6 +91,13 @@ async def file_by_rule(db: AsyncSession, txn: Transaction, rule: ClassificationR
     old_tax_inputs = tax_total_inputs(txn)
     was_personal = txn.transaction_scope == TRANSACTION_SCOPE_PERSONAL
     old_category = txn.category
+    shares = _target_shares(rule, txn)
+    target = None if shares is not None else _target_property(rule, txn)
+    # Read while the row is unchanged (a query flushes it): the property it ends
+    # up under, where a split has no single one.
+    property_classification = await property_classification_of(
+        db, txn.organization_id, None if shares is not None else target or txn.property_id,
+    )
 
     txn.category = rule.category
     txn.transaction_type = transaction_type_for_category(rule.category)
@@ -100,18 +107,18 @@ async def file_by_rule(db: AsyncSession, txn: Transaction, rule: ClassificationR
     txn.transaction_scope = _target_scope(rule, txn)
     if txn.transaction_scope != TRANSACTION_SCOPE_PERSONAL and (was_personal or old_category != rule.category):
         # The bank-row classifier's defaults, which the row had or would have had.
-        refile_tax_fields(txn, old_category=old_category, was_personal=was_personal)
+        refile_tax_fields(
+            txn, old_category=old_category, property_classification=property_classification,
+            was_personal=was_personal,
+        )
     # Filed as personal, the row loses its tax fields, property and split here.
     enforce_row_invariants(txn)
 
-    shares = _target_shares(rule, txn)
     if shares is not None:
         await apply_split(db, txn, shares)
-    else:
-        target = _target_property(rule, txn)
-        if target is not None:
-            txn.property_id = target
-            property_split_repo.clear_shares(txn)
+    elif target is not None:
+        txn.property_id = target
+        property_split_repo.clear_shares(txn)
 
     await tax_return_repo.flag_unfiled_if_totals_moved(db, txn, old_tax_inputs)
     rule.times_applied = (rule.times_applied or 0) + 1

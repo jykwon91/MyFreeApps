@@ -1,46 +1,60 @@
-"""Repair the tax fields of rows filed under a category without them following it.
+"""Repair the tax fields of rows whose category changed without them following it.
 
 ``tax_relevant`` and ``schedule_e_line`` are derived from a row's category. A
 bank row arrives ``uncategorized`` (not tax-relevant, no line); when a person
-filed it under a real category in the editor, or a payee rule did it to the
-vendor's other rows, the category moved but ``tax_relevant`` stayed off, and
-often so did the line, so the approved expense dropped out of the Schedule E
-totals (which sum only tax-relevant rows that have a line). The application now
-re-derives both on every category change (``category_tax_fields``); this brings
-the rows already filed that way into line.
+filed it under a real category in the editor, or a payee rule did, the category
+moved but ``tax_relevant`` stayed off, and often so did the line, so the
+approved expense dropped out of the Schedule E totals (which sum only
+tax-relevant rows that have a line). The application now re-derives both on
+every category change (``core.category_tax_derivation``); this brings the rows
+already refiled that way into line.
 
-What it repairs: live rows that are not personal and not transfers, filed under
-a real category, that either a person filed (``filed_by_person_at``) or are bank
-rows no document ever described (no extraction, not hand-entered), because a
-bank row's two fields are always derived from its category. A document's own
-``tax_relevant`` is the reading's, and a hand-entered row's is the person's, so
-neither is touched unless a person has since filed it.
+What it repairs: a live row whose category is on record as changed after the
+row was created, that is the audit log holds an UPDATE of its ``category``, or
+of its ``transaction_scope`` away from ``personal`` (leaving personal refiles
+the tax fields too). A row with no such entry still has the tax fields it was
+created with, by a document reading, a bank import or the person who entered
+it, and is left alone however it was edited since.
 
-- ``tax_relevant`` false becomes true.
-- A missing ``schedule_e_line`` becomes the category's own line, where it has one.
+- ``tax_relevant`` false becomes true, where the category reaches a tax form:
+  not uncategorized, a transfer, loan principal or a deposit, and on a home the
+  owner lives in (primary residence, second home) only mortgage interest and
+  property taxes, as the extraction prompt reads them.
+- A missing ``schedule_e_line`` becomes the category's own line, on rental rows
+  only (business rows are reported on Schedule C).
 
-What it leaves alone, so no data someone chose is overwritten:
+What it leaves alone:
 
-- Personal rows and transfers (``chk_txn_personal_not_tax`` and
-  ``chk_txn_transfer_not_tax`` hold them off), and ``uncategorized`` rows.
-- ``mortgage_principal`` and ``security_deposit``: not deductible, so a false
-  ``tax_relevant`` is a reading's call and moves no total.
-- A row whose audit trail shows a person setting ``tax_relevant`` to false (for
-  that field) or clearing ``schedule_e_line`` (for that field): it may be a
-  deliberate exclusion. Such a row is left as it is, and the person can fix it.
+- Deleted rows, personal rows and transfers (``chk_txn_personal_not_tax`` and
+  ``chk_txn_transfer_not_tax`` hold the last two off).
+- ``tax_relevant`` a person turned off after the row's latest category change:
+  an audited change of it to ``False`` that is not older than that change. A
+  ``False`` written within two seconds of the row moving to personal or to a
+  transfer is that move's side effect, not a person's choice, and is ignored.
+  ``changed_by`` doesn't tell them apart: workers write under the user they act
+  for.
 - A line that is set, even one that doesn't match the category: it may be the
-  person's choice.
+  person's choice. (Nobody can clear a line through the API, so a missing line
+  is never a choice.)
 
-Unfiled tax returns of every workspace with a repaired approved row are flagged
-``needs_recompute``, the same flag the editor sets, so the next read recomputes
-their totals; filed returns are never touched. It is idempotent (a second run
-finds nothing to repair) and logs what it changed. ``updated_at`` is left alone:
-this corrects derived values, it is not an edit.
+Every value it changes gets an ``audit_logs`` UPDATE row in the same
+transaction, with ``changed_by`` = ``migration:taxfollowcat261201`` and the old
+and new values written the way the audit listener writes them, so the trail
+shows exactly what changed. Each UPDATE carries its whole selection in its
+WHERE clause, so a row is changed only if it still qualifies at that moment,
+and the audit rows are built from what the UPDATE returned.
 
-The downgrade does nothing: which rows were repaired is not recorded, and
-turning the fields back off would reintroduce the bug. The category-to-line map
-is a copy as of this revision, so later changes to the application's map never
-change what this migration does.
+Unfiled tax returns of every workspace where an approved row ended up
+tax-relevant are flagged ``needs_recompute``, the flag the editor sets. Nothing
+recomputes on read: the return shows a badge until the person recomputes it or
+the next document extraction does. Filed returns are never touched. It is
+idempotent (a second run finds nothing) and prints what it changed.
+``updated_at`` is left alone: this corrects derived values, it is not an edit.
+
+The downgrade does nothing: turning the fields back off would reintroduce the
+bug, and the audit rows record what was changed. The category lists are copies
+as of this revision, so later changes to the application's never change what
+this migration does.
 
 Revision ID: taxfollowcat261201
 Revises: splitconsist261201
@@ -49,8 +63,8 @@ Create Date: 2026-12-01
 from __future__ import annotations
 
 import uuid
-from collections import defaultdict
-from collections.abc import Iterable, Iterator
+from collections.abc import Sequence
+from datetime import datetime, timedelta, timezone
 
 import sqlalchemy as sa
 from alembic import op
@@ -60,8 +74,9 @@ down_revision = "splitconsist261201"
 branch_labels = None
 depends_on = None
 
-_CHUNK = 500
+AUDIT_ACTOR = "migration:taxfollowcat261201"
 _COUNTED_STATUS = "approved"
+_SIDE_EFFECT_WINDOW = timedelta(seconds=2)
 
 # Categories with a Schedule E line, as of this revision.
 _LINE_BY_CATEGORY: dict[str, str] = {
@@ -82,24 +97,29 @@ _LINE_BY_CATEGORY: dict[str, str] = {
     "furnishings": "line_19_other",
     "other_expense": "line_19_other",
 }
-# Never repaired: nothing to derive, or not deductible.
-_NOT_REPAIRED_CATEGORIES = ("uncategorized", "transfer", "mortgage_principal", "security_deposit")
-_FALSE_AUDIT_VALUES = ("False", "false", "0", "f")
+# Never on a tax form (NOT_TAX_RELEVANT_CATEGORIES as of this revision).
+_NEVER_TAX_RELEVANT = ("uncategorized", "transfer", "mortgage_principal", "security_deposit")
+# The only expenses a home the owner lives in deducts (its Schedule A lines).
+_HOME_DEDUCTIBLE = ("mortgage_interest", "taxes")
+_HOME_CLASSIFICATIONS = ("PRIMARY_RESIDENCE", "SECOND_HOME")
 
 _TRANSACTIONS = sa.table(
     "transactions",
     sa.column("id", sa.Uuid()),
     sa.column("organization_id", sa.Uuid()),
+    sa.column("property_id", sa.Uuid()),
     sa.column("category", sa.String()),
     sa.column("status", sa.String()),
     sa.column("tax_relevant", sa.Boolean()),
     sa.column("schedule_e_line", sa.String()),
     sa.column("transaction_scope", sa.String()),
     sa.column("transaction_type", sa.String()),
-    sa.column("extraction_id", sa.Uuid()),
-    sa.column("is_manual", sa.Boolean()),
-    sa.column("filed_by_person_at", sa.DateTime(timezone=True)),
     sa.column("deleted_at", sa.DateTime(timezone=True)),
+)
+_PROPERTIES = sa.table(
+    "properties",
+    sa.column("id", sa.Uuid()),
+    sa.column("classification", sa.String()),
 )
 _AUDIT_LOGS = sa.table(
     "audit_logs",
@@ -107,8 +127,10 @@ _AUDIT_LOGS = sa.table(
     sa.column("record_id", sa.String()),
     sa.column("operation", sa.String()),
     sa.column("field_name", sa.String()),
+    sa.column("old_value", sa.Text()),
     sa.column("new_value", sa.Text()),
     sa.column("changed_by", sa.String()),
+    sa.column("changed_at", sa.DateTime(timezone=True)),
 )
 _TAX_RETURNS = sa.table(
     "tax_returns",
@@ -116,139 +138,181 @@ _TAX_RETURNS = sa.table(
     sa.column("status", sa.String()),
     sa.column("needs_recompute", sa.Boolean()),
 )
+_RETURNED = (
+    _TRANSACTIONS.c.id,
+    _TRANSACTIONS.c.organization_id,
+    _TRANSACTIONS.c.status,
+    _TRANSACTIONS.c.tax_relevant,
+    _TRANSACTIONS.c.schedule_e_line,
+)
 
-# A row the repair may change at all, re-checked by every UPDATE so a row that
-# changed since it was read (or a CHECK constraint) is never hit.
-_REPAIRABLE = sa.and_(
-    _TRANSACTIONS.c.deleted_at.is_(None),
-    _TRANSACTIONS.c.transaction_scope != "personal",
-    _TRANSACTIONS.c.transaction_type != "transfer",
-    _TRANSACTIONS.c.category.notin_(_NOT_REPAIRED_CATEGORIES),
-)
-_FILED_BY_PERSON_OR_BANK_ROW = sa.or_(
-    _TRANSACTIONS.c.filed_by_person_at.isnot(None),
-    sa.and_(_TRANSACTIONS.c.extraction_id.is_(None), _TRANSACTIONS.c.is_manual.is_(False)),
-)
-_LINE_MISSING_AND_DERIVABLE = sa.and_(
-    _TRANSACTIONS.c.schedule_e_line.is_(None),
-    _TRANSACTIONS.c.category.in_(tuple(_LINE_BY_CATEGORY)),
-)
-_CANDIDATES = (
-    sa.select(
-        _TRANSACTIONS.c.id,
-        _TRANSACTIONS.c.organization_id,
-        _TRANSACTIONS.c.category,
-        _TRANSACTIONS.c.status,
-        _TRANSACTIONS.c.tax_relevant,
-        _TRANSACTIONS.c.schedule_e_line,
+
+def _entry_of_row(entry: sa.TableClause, dialect: str) -> sa.ColumnElement[bool]:
+    """``entry`` is an audited UPDATE of the transaction being repaired.
+
+    Postgres matches ``record_id`` (the id as text) on ``ix_audit_table_record``.
+    SQLite, where the test schema keeps a UUID as 32 hex digits, compares
+    without the dashes.
+    """
+    t = _TRANSACTIONS
+    same_row = (
+        entry.c.record_id == sa.cast(t.c.id, sa.Text) if dialect == "postgresql"
+        else sa.func.replace(entry.c.record_id, "-", "") == t.c.id
     )
-    .where(
-        _REPAIRABLE,
-        _FILED_BY_PERSON_OR_BANK_ROW,
-        sa.or_(_TRANSACTIONS.c.tax_relevant.is_(False), _LINE_MISSING_AND_DERIVABLE),
+    return sa.and_(entry.c.table_name == "transactions", same_row, entry.c.operation == "UPDATE")
+
+
+def _refiles(entry: sa.TableClause) -> sa.ColumnElement[bool]:
+    """The entry changed the category, or moved the row out of personal."""
+    return sa.or_(
+        entry.c.field_name == "category",
+        sa.and_(entry.c.field_name == "transaction_scope", entry.c.old_value == "personal"),
     )
-    .order_by(_TRANSACTIONS.c.id)
-)
 
-_SET_TAX_RELEVANT_OF = (
-    sa.update(_TRANSACTIONS)
-    .where(
-        _REPAIRABLE,
-        _TRANSACTIONS.c.tax_relevant.is_(False),
-        _TRANSACTIONS.c.id.in_(sa.bindparam("ids", expanding=True)),
+
+def _within_window(
+    at: sa.ColumnElement[datetime], of: sa.ColumnElement[datetime], dialect: str,
+) -> sa.ColumnElement[bool]:
+    if dialect == "postgresql":
+        window = sa.literal(_SIDE_EFFECT_WINDOW, sa.Interval())
+        return at.between(of - window, of + window)
+    seconds_apart = sa.func.abs(sa.func.julianday(at) - sa.func.julianday(of)) * 86400
+    return seconds_apart <= _SIDE_EFFECT_WINDOW.total_seconds()
+
+
+def _exists(*conditions: sa.ColumnElement[bool], outer: tuple[sa.TableClause, ...] = ()) -> sa.Exists:
+    """EXISTS correlated to the transaction being updated (and ``outer``), at any depth.
+
+    Left to itself SQLAlchemy correlates only to the immediately enclosing
+    query, and a nested EXISTS would cross-join ``transactions`` instead.
+    """
+    return sa.exists().where(*conditions).correlate(_TRANSACTIONS, *outer)
+
+
+def _selections(
+    dialect: str, organization_id: uuid.UUID | None,
+) -> tuple[sa.ColumnElement[bool], sa.ColumnElement[bool]]:
+    """The rows whose ``tax_relevant``, and whose ``schedule_e_line``, are repaired."""
+    t = _TRANSACTIONS
+    refile = _AUDIT_LOGS.alias("refile")
+    category_changed = _exists(_entry_of_row(refile, dialect), _refiles(refile))
+    repairable = [
+        t.c.deleted_at.is_(None),
+        t.c.transaction_scope != "personal",
+        t.c.transaction_type != "transfer",
+        t.c.category.notin_(_NEVER_TAX_RELEVANT),
+        category_changed,
+    ]
+    if organization_id is not None:
+        repairable.append(t.c.organization_id == organization_id)
+
+    turned_off = _AUDIT_LOGS.alias("turned_off")
+    side_effect = _AUDIT_LOGS.alias("side_effect")
+    later = _AUDIT_LOGS.alias("later_refile")
+    moved_to_personal_or_transfer = _exists(
+        _entry_of_row(side_effect, dialect),
+        sa.or_(
+            sa.and_(side_effect.c.field_name == "transaction_scope", side_effect.c.new_value == "personal"),
+            sa.and_(side_effect.c.field_name == "transaction_type", side_effect.c.new_value == "transfer"),
+        ),
+        _within_window(side_effect.c.changed_at, turned_off.c.changed_at, dialect),
+        outer=(turned_off,),
     )
-    .values(tax_relevant=True)
-)
-_SET_LINE_OF = (
-    sa.update(_TRANSACTIONS)
-    .where(
-        _REPAIRABLE,
-        _TRANSACTIONS.c.schedule_e_line.is_(None),
-        _TRANSACTIONS.c.id.in_(sa.bindparam("ids", expanding=True)),
+    refiled_since = _exists(
+        _entry_of_row(later, dialect), _refiles(later), later.c.changed_at > turned_off.c.changed_at,
+        outer=(turned_off,),
     )
-    .values(schedule_e_line=sa.bindparam("line"))
-)
-_FLAG_UNFILED_RETURNS = (
-    sa.update(_TAX_RETURNS)
-    .where(
-        _TAX_RETURNS.c.organization_id.in_(sa.bindparam("organization_ids", expanding=True)),
-        _TAX_RETURNS.c.status != "filed",
-        _TAX_RETURNS.c.needs_recompute.is_(False),
+    person_turned_it_off = _exists(
+        _entry_of_row(turned_off, dialect),
+        turned_off.c.field_name == "tax_relevant",
+        turned_off.c.new_value == str(False),
+        ~moved_to_personal_or_transfer,
+        ~refiled_since,
     )
-    .values(needs_recompute=True)
-)
-
-
-def _audited_ids(bind: sa.Connection, field: str, new_value_condition: sa.ColumnElement[bool]) -> set[str]:
-    """Rows a person is on record as having set ``field`` to the 'off' value."""
-    rows = bind.execute(
-        sa.select(_AUDIT_LOGS.c.record_id).distinct().where(
-            _AUDIT_LOGS.c.table_name == "transactions",
-            _AUDIT_LOGS.c.operation == "UPDATE",
-            _AUDIT_LOGS.c.field_name == field,
-            _AUDIT_LOGS.c.changed_by.isnot(None),
-            new_value_condition,
-        )
+    on_a_home = _exists(
+        _PROPERTIES.c.id == t.c.property_id,
+        sa.cast(_PROPERTIES.c.classification, sa.String).in_(_HOME_CLASSIFICATIONS),
     )
-    return {record_id for (record_id,) in rows}
+    not_deductible_on_a_home = sa.and_(
+        t.c.transaction_type == "expense", t.c.category.notin_(_HOME_DEDUCTIBLE), on_a_home,
+    )
+
+    tax_relevant = sa.and_(
+        *repairable, t.c.tax_relevant.is_(False), ~not_deductible_on_a_home, ~person_turned_it_off,
+    )
+    line = sa.and_(
+        *repairable,
+        t.c.schedule_e_line.is_(None),
+        t.c.transaction_scope == "rental",
+        t.c.category.in_(tuple(_LINE_BY_CATEGORY)),
+    )
+    return tax_relevant, line
 
 
-def _chunks(ids: list[uuid.UUID]) -> Iterator[list[uuid.UUID]]:
-    for start in range(0, len(ids), _CHUNK):
-        yield ids[start:start + _CHUNK]
+def _audit_rows(
+    rows: Sequence[sa.Row], field: str, old_value: str | None, new_value_of: str, at: datetime,
+) -> list[dict[str, object]]:
+    return [
+        {
+            "table_name": "transactions", "record_id": str(row.id), "operation": "UPDATE",
+            "field_name": field, "old_value": old_value, "new_value": str(getattr(row, new_value_of)),
+            "changed_by": AUDIT_ACTOR, "changed_at": at,
+        }
+        for row in rows
+    ]
 
 
-def _repair(bind: sa.Connection, ids: Iterable[uuid.UUID], statement: sa.Update, **params: object) -> int:
-    changed = 0
-    for chunk in _chunks(list(ids)):
-        changed += bind.execute(statement, {"ids": chunk, **params}).rowcount
-    return changed
+def repair_tax_fields(bind: sa.Connection, *, organization_id: uuid.UUID | None = None) -> None:
+    """Run the repair on ``bind``'s transaction.
 
-
-def upgrade() -> None:
-    bind = op.get_bind()
-    if bind.dialect.name == "postgresql":
+    ``organization_id`` limits it to one workspace (the Postgres test passes
+    its own, so it never touches another test's rows); the upgrade repairs all.
+    """
+    dialect = bind.dialect.name
+    if dialect == "postgresql":
         # Give up rather than queue behind a long transaction on a row.
-        op.execute("SET LOCAL lock_timeout = '5s'")
-    excluded_tax = _audited_ids(
-        bind, "tax_relevant", _AUDIT_LOGS.c.new_value.in_(_FALSE_AUDIT_VALUES),
+        bind.exec_driver_sql("SET LOCAL lock_timeout = '5s'")
+    tax_relevant, line = _selections(dialect, organization_id)
+    t = _TRANSACTIONS
+
+    tax_fixed = bind.execute(
+        sa.update(t).where(tax_relevant).values(tax_relevant=True).returning(*_RETURNED)
+    ).all()
+    line_fixed = bind.execute(
+        sa.update(t).where(line).values(schedule_e_line=sa.case(_LINE_BY_CATEGORY, value=t.c.category))
+        .returning(*_RETURNED)
+    ).all()
+
+    now = datetime.now(timezone.utc)
+    trail = [
+        *_audit_rows(tax_fixed, "tax_relevant", str(False), "tax_relevant", now),
+        *_audit_rows(line_fixed, "schedule_e_line", None, "schedule_e_line", now),
+    ]
+    if trail:
+        bind.execute(sa.insert(_AUDIT_LOGS), trail)
+
+    counted_organizations = sorted(
+        {row.organization_id for row in (*tax_fixed, *line_fixed) if row.tax_relevant and row.status == _COUNTED_STATUS},
+        key=str,
     )
-    excluded_line = _audited_ids(bind, "schedule_e_line", _AUDIT_LOGS.c.new_value.is_(None))
-
-    tax_ids: list[uuid.UUID] = []
-    line_ids: dict[str, list[uuid.UUID]] = defaultdict(list)
-    counted_organizations: set[uuid.UUID] = set()
-    left_for_a_person = 0
-    for row in bind.execute(_CANDIDATES):
-        changed = False
-        if not row.tax_relevant:
-            if str(row.id) in excluded_tax:
-                left_for_a_person += 1
-            else:
-                tax_ids.append(row.id)
-                changed = True
-        line = _LINE_BY_CATEGORY.get(row.category)
-        if row.schedule_e_line is None and line is not None:
-            if str(row.id) in excluded_line:
-                left_for_a_person += 1
-            else:
-                line_ids[line].append(row.id)
-                changed = True
-        if changed and row.status == _COUNTED_STATUS:
-            counted_organizations.add(row.organization_id)
-
-    tax_fixed = _repair(bind, tax_ids, _SET_TAX_RELEVANT_OF)
-    line_fixed = sum(_repair(bind, ids, _SET_LINE_OF, line=line) for line, ids in line_ids.items())
     flagged = 0
     if counted_organizations:
         flagged = bind.execute(
-            _FLAG_UNFILED_RETURNS, {"organization_ids": sorted(counted_organizations)},
+            sa.update(_TAX_RETURNS).where(
+                _TAX_RETURNS.c.organization_id.in_(counted_organizations),
+                _TAX_RETURNS.c.status != "filed",
+                _TAX_RETURNS.c.needs_recompute.is_(False),
+            ).values(needs_recompute=True)
         ).rowcount
     print(
-        f"taxfollowcat261201: tax_relevant set on {tax_fixed} row(s), schedule_e_line set on {line_fixed} row(s), "
-        f"{flagged} unfiled return(s) flagged for recompute, {left_for_a_person} field(s) left for a person's decision"
+        f"taxfollowcat261201: tax_relevant set on {len(tax_fixed)} row(s), schedule_e_line set on "
+        f"{len(line_fixed)} row(s), {flagged} unfiled return(s) flagged for recompute"
     )
 
 
+def upgrade() -> None:
+    repair_tax_fields(op.get_bind())
+
+
 def downgrade() -> None:
-    """Nothing to undo: the repaired rows are not recorded, and the old values were the bug."""
+    """Nothing to undo: the old values were the bug, and audit_logs records what changed."""

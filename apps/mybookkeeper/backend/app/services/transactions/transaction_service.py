@@ -19,7 +19,7 @@ from app.schemas.transactions.transaction_list_page import TransactionListPage
 from app.schemas.transactions.transaction_selection_ref import TransactionSelectionRef
 from app.services.classification import rule_learning_service
 from app.services.transactions.capital_improvement import placed_in_service_date_for
-from app.services.transactions.category_tax_fields import refile_tax_fields
+from app.services.transactions.category_tax_fields import property_classification_of, refile_tax_fields
 from app.services.transactions.filed_by_person import mark_filed_by_person
 from app.services.transactions.metered_usage_check import assert_metered_usage_consistent
 from app.services.transactions.personal_transfer_status import assert_status_editable
@@ -229,6 +229,12 @@ async def update_transaction(
         await assert_references_owned(
             db, organization_id=ctx.organization_id, user_id=ctx.user_id, fields=updates,
         )
+        # Read while the row is unchanged: a query flushes it, and half an edit can fail a CHECK.
+        filed_under = updates["property_id"] if "property_id" in updates else txn.property_id
+        property_classification = (
+            await property_classification_of(db, ctx.organization_id, filed_under)
+            if "category" in updates or "transaction_scope" in updates else None
+        )
         for field, value in updates.items():
             setattr(txn, field, value)
         assert_metered_usage_consistent(txn)
@@ -241,7 +247,8 @@ async def update_transaction(
         if category_changed or left_personal:
             # What the editor sent for either field wins over the derived value.
             refile_tax_fields(
-                txn, old_category=old_category, was_personal=old_scope == TRANSACTION_SCOPE_PERSONAL,
+                txn, old_category=old_category, property_classification=property_classification,
+                was_personal=old_scope == TRANSACTION_SCOPE_PERSONAL,
                 chosen=updates.keys(),
             )
         # After the category's tax fields are worked out, before anything

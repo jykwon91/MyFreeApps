@@ -26,4 +26,5 @@ def file_as_rent(txn: Transaction) -> None:
     txn.tags = [RENT_CATEGORY if tag == old_category else tag for tag in (txn.tags or [])]
     txn.transaction_scope = TRANSACTION_SCOPE_RENTAL
     txn.spending_category_id = None
-    refile_tax_fields(txn, old_category=old_category, was_personal=was_personal)
+    # Rent is income, which no property's classification turns off.
+    refile_tax_fields(txn, old_category=old_category, property_classification=None, was_personal=was_personal)

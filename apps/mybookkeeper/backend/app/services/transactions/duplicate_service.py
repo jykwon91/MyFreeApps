@@ -13,7 +13,7 @@ from app.models.transactions.transaction import Transaction
 from app.repositories import transaction_repo
 from app.repositories.tax import tax_return_repo
 from app.schemas.transactions.duplicate import DuplicateMergeFieldSource, DuplicateMergeOverrides, DuplicatePair
-from app.services.transactions.category_tax_fields import refile_tax_fields
+from app.services.transactions.category_tax_fields import carry_tax_fields
 from app.services.transactions.duplicate_absorb import absorb_duplicates
 from app.services.transactions.merge_placement import (
     assert_placement_fits_scope,
@@ -94,8 +94,10 @@ async def merge_transactions(
     Field values are chosen per MERGEABLE_FIELDS: use the override when provided,
     otherwise fall back to auto_pick_defaults heuristics. Tags are always unioned
     from both transactions regardless of overrides. transaction_type follows the
-    merged category; tax_year and schedule_e_line follow the date and category
-    only when those changed and weren't chosen by hand. The property field moves
+    merged category; tax_year follows the date only when it changed and wasn't
+    chosen by hand. A category taken from the other copy brings that copy's
+    tax_relevant and schedule_e_line with it, unless the survivor's line was
+    chosen by hand. The property field moves
     the picked row's whole placement, a property or its split shares (see
     ``merge_placement``). The non-surviving
     transaction is folded into the survivor by ``absorb_duplicates``.
@@ -165,7 +167,8 @@ async def merge_transactions(
         )
         survivor.transaction_type = transaction_type_for_category(survivor.category)
         if survivor.category != old_category:
-            refile_tax_fields(survivor, old_category=old_category)
+            # The category came from the other copy, with the tax fields it holds for it.
+            carry_tax_fields(survivor, loser, old_category=old_category)
         # Two copies of one payment ran through the same account, so whichever
         # copy knows the account keeps it — the same "prefer non-null" the
         # other merge fields follow.
