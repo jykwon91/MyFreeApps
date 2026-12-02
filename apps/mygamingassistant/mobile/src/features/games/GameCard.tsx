@@ -1,25 +1,20 @@
 import type { Game } from "@mygamingassistant/api-client/types/game";
-import { LINK_MESSAGES, MIN_TOUCH_TARGET, useTheme } from "@platform/mobile";
+import { MIN_TOUCH_TARGET, useTheme } from "@platform/mobile";
 import { Pressable, Text, View } from "react-native";
-import { EXTERNAL_LINK_GLYPH, GAMES_MESSAGES, IN_APP_LINK_GLYPH } from "../../constants/gameBoard";
-import { gameTagline } from "../../utils/gameLinks";
+import { IN_APP_LINK_GLYPH, LINEUP_TAGLINE } from "../../constants/gameBoard";
 
 interface GameCardProps {
   game: Game;
-  /** True when the card leaves the app for the website, as a companion game's does. */
-  opensWebsite: boolean;
   onPress: () => void;
 }
 
 /** One game on the Games tab: its name and what it offers. */
-export default function GameCard({ game, opensWebsite, onPress }: GameCardProps) {
+export default function GameCard({ game, onPress }: GameCardProps) {
   const { colors, spacing, radius, fontSize } = useTheme();
-  const tagline = gameTagline(game);
   return (
     <Pressable
-      accessibilityHint={opensWebsite ? LINK_MESSAGES.opensBrowser : undefined}
-      accessibilityLabel={tagline ? `${game.name}, ${tagline}` : game.name}
-      accessibilityRole={opensWebsite ? "link" : "button"}
+      accessibilityLabel={`${game.name}, ${LINEUP_TAGLINE}`}
+      accessibilityRole="button"
       onPress={onPress}
       style={({ pressed }) => ({
         minHeight: MIN_TOUCH_TARGET,
@@ -35,11 +30,10 @@ export default function GameCard({ game, opensWebsite, onPress }: GameCardProps)
     >
       <View style={{ flex: 1, gap: spacing.xs }}>
         <Text style={{ fontSize: fontSize.lg, fontWeight: "600", color: colors.foreground }}>{game.name}</Text>
-        {tagline ? <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>{tagline}</Text> : null}
-        {opensWebsite ? <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>{GAMES_MESSAGES.opensWebsiteCaption}</Text> : null}
+        <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>{LINEUP_TAGLINE}</Text>
       </View>
       <Text importantForAccessibility="no" style={{ fontSize: fontSize.md, color: colors.mutedForeground }}>
-        {opensWebsite ? EXTERNAL_LINK_GLYPH : IN_APP_LINK_GLYPH}
+        {IN_APP_LINK_GLYPH}
       </Text>
     </Pressable>
   );

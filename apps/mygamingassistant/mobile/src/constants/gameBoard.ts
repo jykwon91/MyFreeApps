@@ -1,6 +1,3 @@
-/** Trails a row that leaves the app for the website. */
-export const EXTERNAL_LINK_GLYPH = "↗";
-
 /** Trails a row that opens another screen of the app. */
 export const IN_APP_LINK_GLYPH = "›";
 
@@ -17,7 +14,6 @@ export const GAMES_MESSAGES = {
   retrying: "Trying again…",
   emptyHeading: "No games yet",
   emptyBody: "There are no games to show right now.",
-  opensWebsiteCaption: "Opens the website",
 } as const;
 
 export const MAPS_MESSAGES = {
@@ -30,6 +26,8 @@ export const MAPS_MESSAGES = {
   notFoundHeading: "We couldn't find that game",
   notFoundBody: "The link may be out of date, or the game may have moved.",
   backToGames: "Back to games",
+  companionHeading: (name: string | undefined) => `${name ?? "That game"} isn't in the app yet`,
+  companionBody: "The app has utility lineups for now.",
 } as const;
 
 export const MAP_BOARD_MESSAGES = {

@@ -1,14 +1,16 @@
 import { gamesApi, useGetGamesQuery, useGetMapDetailQuery } from "@mygamingassistant/api-client/store/gamesApi";
 import { useGetLineupsQuery } from "@mygamingassistant/api-client/store/lineupsApi";
 import type { SideFilter } from "@mygamingassistant/api-client/types/sideFilter";
+import { isCompanionSlug } from "@mygamingassistant/api-client/utils/isCompanionSlug";
 import { filterByAgent, filterByZone } from "@mygamingassistant/api-client/utils/lineupFilters";
 import { groupByZone } from "@mygamingassistant/api-client/utils/groupByZone";
 import { sideLabel } from "@mygamingassistant/api-client/utils/lineupLabels";
 import { EmptyState, goBackOr, ListSeparator, SectionError, StaleDataBanner, useRefresh, useTheme } from "@platform/mobile";
+import { skipToken } from "@reduxjs/toolkit/query";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useMemo, useState } from "react";
 import { SectionList, Text, View } from "react-native";
-import { GAMES_MESSAGES, MAP_BOARD_MESSAGES } from "../../constants/gameBoard";
+import { GAMES_MESSAGES, MAP_BOARD_MESSAGES, MAPS_MESSAGES } from "../../constants/gameBoard";
 import { useMapBoardFilters } from "../../hooks/useMapBoardFilters";
 import type { ActiveFilterChip } from "../../types/ActiveFilterChip";
 import type { SideSegment } from "../../types/SideSegment";
@@ -16,6 +18,7 @@ import { isNotFound } from "../../utils/apiErrors";
 import { activeFilterChips, boardChipOptions, zoneNameOf } from "../../utils/chipOptions";
 import { noLineupsMessage } from "../../utils/lineupLabels";
 import { activeFilterCount, hasActiveFilter, NO_FILTERS, toggleAgent, toggleUtility, toggleZone, withSide } from "../../utils/mapFilters";
+import CompanionGameNotice from "./CompanionGameNotice";
 import FiltersButton from "./FiltersButton";
 import FiltersSheet from "./FiltersSheet";
 import LineupRow from "./LineupRow";
@@ -36,22 +39,27 @@ export default function MapDetailScreen() {
 
   const { data: games } = useGetGamesQuery();
   const game = games?.find((each) => each.slug === gameSlug);
+  const isCompanion = isCompanionSlug(gameSlug, game);
 
   // The maps list is usually cached from the screen before, so the title needn't wait for the map itself.
   const { data: maps } = gamesApi.endpoints.getMaps.useQueryState(gameSlug);
   const cachedName = maps?.find((each) => each.slug === mapSlug)?.name;
 
-  const detailQuery = useGetMapDetailQuery({ gameSlug, mapSlug });
+  const detailQuery = useGetMapDetailQuery(isCompanion ? skipToken : { gameSlug, mapSlug });
   const detail = detailQuery.data;
   // Only a game with agents (Valorant) has the agent filter.
   const isValorant = (detail?.agents.length ?? 0) > 0;
   const { filters, setFilters } = useMapBoardFilters(detail);
-  const lineupsQuery = useGetLineupsQuery({
-    game_slug: gameSlug,
-    map_slug: mapSlug,
-    side: filters.side === "any" ? undefined : filters.side,
-    utility_type_slugs: filters.utilities.length ? filters.utilities.join(",") : undefined,
-  });
+  const lineupsQuery = useGetLineupsQuery(
+    isCompanion
+      ? skipToken
+      : {
+          game_slug: gameSlug,
+          map_slug: mapSlug,
+          side: filters.side === "any" ? undefined : filters.side,
+          utility_type_slugs: filters.utilities.length ? filters.utilities.join(",") : undefined,
+        },
+  );
   // currentData is empty while a changed filter loads, so the list shows a skeleton; the chips use data, the last answer, so they stay put.
   const lineups = lineupsQuery.currentData;
 
@@ -63,7 +71,7 @@ export default function MapDetailScreen() {
     [lineups, filters.agent, filters.zone, isValorant],
   );
 
-  const title = detail?.name ?? cachedName ?? MAP_BOARD_MESSAGES.fallbackTitle;
+  const title = isCompanion ? (game?.name ?? MAPS_MESSAGES.fallbackTitle) : (detail?.name ?? cachedName ?? MAP_BOARD_MESSAGES.fallbackTitle);
   const filterCount = activeFilterCount(filters);
   const header = (
     <Stack.Screen
@@ -71,6 +79,14 @@ export default function MapDetailScreen() {
     />
   );
 
+  if (isCompanion) {
+    return (
+      <>
+        {header}
+        <CompanionGameNotice game={game} />
+      </>
+    );
+  }
   if (isNotFound(detailQuery.error)) {
     return (
       <>
