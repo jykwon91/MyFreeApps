@@ -16,8 +16,8 @@ const LANDING_CLIP = "https://clips.example/landing.mp4";
 
 const THROWN = makeLineup({
   id: LINEUP_IDS[0],
-  game_id: "g-cs2",
-  map_id: "m-mirage",
+  game_id: "00000000-0000-4000-8000-0000000000c2",
+  map_id: "00000000-0000-4000-8000-0000000000e1",
   title: "Pop it just before the push",
   side: "side_b",
   notes: "Stand on the box.\nAim at the antenna.",
@@ -36,8 +36,8 @@ const THROWN = makeLineup({
 
 const PLACED = makeLineup({
   id: LINEUP_IDS[1],
-  game_id: "g-val",
-  map_id: "m-ascent",
+  game_id: "00000000-0000-4000-8000-0000000000a1",
+  map_id: "00000000-0000-4000-8000-0000000000e2",
   title: "Cam over A",
   side: "side_a",
   stand_screenshot_url: "https://img.example/p-stand.webp",
@@ -51,7 +51,7 @@ function api(lineup: typeof THROWN) {
   return {
     "GET /games": ok(GAMES),
     "GET /games/cs2/maps": ok(MAPS),
-    "GET /games/valorant/maps": ok([{ id: "m-ascent", slug: "ascent", name: "Ascent", minimap_url: null }]),
+    "GET /games/valorant/maps": ok([{ id: "00000000-0000-4000-8000-0000000000e2", slug: "ascent", name: "Ascent", minimap_url: null }]),
     [`GET /lineups/${lineup.id}`]: ok(lineup),
   };
 }

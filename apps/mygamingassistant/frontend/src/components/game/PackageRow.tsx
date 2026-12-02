@@ -7,14 +7,8 @@ import {
   usePinAllLineupPackageMutation,
 } from "@mygamingassistant/api-client/store/lineupPackagesApi";
 import { usePins } from "@/hooks/usePins";
+import { packageSideLabel } from "@mygamingassistant/api-client/utils/lineupLabels";
 import type { Game, LineupPackage } from "@mygamingassistant/api-client/types/game";
-
-function sideLabel(side: string, game?: Game): string {
-  if (side === "any") return "Any side";
-  if (side === "side_a") return game?.side_a_label ?? "Side A";
-  if (side === "side_b") return game?.side_b_label ?? "Side B";
-  return side;
-}
 
 export interface PackageRowProps {
   pkg: LineupPackage;
@@ -110,7 +104,7 @@ export default function PackageRow({ pkg, game, gameSlug, mapSlug }: PackageRowP
             <p className="text-sm font-medium truncate">{pkg.name}</p>
           )}
           <div className="mt-1 text-xs text-muted-foreground space-x-3">
-            <span>{sideLabel(pkg.side, game)}</span>
+            <span>{packageSideLabel(pkg.side, game)}</span>
             <span>
               {pkg.lineup_ids.length} lineup{pkg.lineup_ids.length !== 1 ? "s" : ""}
             </span>

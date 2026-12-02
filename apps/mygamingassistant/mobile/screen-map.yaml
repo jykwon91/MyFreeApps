@@ -27,8 +27,9 @@ routes:
     not_on_mobile: Operator-only; the public app has no sign-in.
   /login:
     not_on_mobile: Operator-only; the public app has no sign-in.
+  # Lineup packages, read-only. The website has no page for one package; the phone opens its lineups from the row.
   /packages:
-    not_on_mobile: Not built yet.
+    screen: (app)/(tabs)/packages
   /reset-password:
     not_on_mobile: Operator-only; the public app has no sign-in.
   /review:

@@ -1,4 +1,4 @@
-import { BOTH_SIDES_LABEL, DEFAULT_SIDE_A_LABEL, DEFAULT_SIDE_B_LABEL } from "../constants/sideLabels";
+import { BOTH_SIDES_LABEL, DEFAULT_SIDE_A_LABEL, DEFAULT_SIDE_B_LABEL, PACKAGE_BOTH_SIDES_LABEL } from "../constants/sideLabels";
 import { NO_UTILITY_LABEL, UTILITY_LABELS } from "../constants/utilityLabels";
 import type { Game, Lineup } from "../types/game";
 import type { LabelledUtility } from "../types/labelledUtility";
@@ -10,6 +10,11 @@ export function sideLabel(side: string | null | undefined, labels?: SideLabels |
   if (side === "side_a") return labels?.side_a_label ?? DEFAULT_SIDE_A_LABEL;
   if (side === "side_b") return labels?.side_b_label ?? DEFAULT_SIDE_B_LABEL;
   return BOTH_SIDES_LABEL;
+}
+
+/** A package's side as the game names it; a package for either side is "Both sides". */
+export function packageSideLabel(side: string | null | undefined, labels?: SideLabels | null): string {
+  return side === "any" ? PACKAGE_BOTH_SIDES_LABEL : sideLabel(side, labels);
 }
 
 /** A Valorant ability or a utility we have no short name for keeps the server's name; a grenade gets its short one. */

@@ -14,6 +14,7 @@ import { Package, Plus } from "lucide-react";
 import { useGetMapsQuery } from "@mygamingassistant/api-client/store/gamesApi";
 import { useLineupGames } from "@/hooks/useLineupGames";
 import { useGetLineupPackagesQuery } from "@mygamingassistant/api-client/store/lineupPackagesApi";
+import { PACKAGE_BOTH_SIDES_LABEL } from "@mygamingassistant/api-client/constants/sideLabels";
 import type { GameMap } from "@mygamingassistant/api-client/types/game";
 import CreatePackageDialog from "@/components/game/CreatePackageDialog";
 import PackageRow from "@/components/game/PackageRow";
@@ -43,7 +44,7 @@ export default function LineupPackages() {
     { value: "", label: "Any side" },
     { value: "side_a", label: selectedGame?.side_a_label ?? "Side A" },
     { value: "side_b", label: selectedGame?.side_b_label ?? "Side B" },
-    { value: "any", label: "Any (both)" },
+    { value: "any", label: PACKAGE_BOTH_SIDES_LABEL },
   ];
 
   return (
@@ -164,7 +165,7 @@ export default function LineupPackages() {
               <PackageRow
                 key={pkg.id}
                 pkg={pkg}
-                game={selectedGame}
+                game={games.find((g) => g.id === pkg.game_id)}
                 gameSlug={selectedGame?.slug ?? ""}
                 mapSlug={selectedMap?.slug ?? ""}
               />

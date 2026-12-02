@@ -1,15 +1,15 @@
 import { ChipButton, useTheme } from "@platform/mobile";
 import { View } from "react-native";
 import { MAP_BOARD_MESSAGES, REMOVE_GLYPH } from "../../constants/gameBoard";
-import type { ActiveFilterChip } from "../../types/ActiveFilterChip";
+import type { FilterChipSpec } from "../../types/FilterChipSpec";
 
-interface ActiveFiltersProps {
-  chips: readonly ActiveFilterChip[];
-  onRemove: (chip: ActiveFilterChip) => void;
+interface ActiveFiltersProps<T extends FilterChipSpec> {
+  chips: readonly T[];
+  onRemove: (chip: T) => void;
 }
 
 /** The filters that are on, each a chip that removes itself when tapped. */
-export default function ActiveFilters({ chips, onRemove }: ActiveFiltersProps) {
+export default function ActiveFilters<T extends FilterChipSpec>({ chips, onRemove }: ActiveFiltersProps<T>) {
   const { spacing } = useTheme();
   if (chips.length === 0) return null;
   return (
