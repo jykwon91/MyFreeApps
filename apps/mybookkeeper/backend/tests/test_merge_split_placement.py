@@ -287,6 +287,65 @@ class TestPickedByHand:
         assert merged.filed_by_person_at is not None
 
     @pytest.mark.asyncio
+    async def test_naming_the_other_row_when_both_are_filed_alike_is_not_a_hand_pick(
+        self, db: AsyncSession, test_org: Organization, test_user: User,
+    ) -> None:
+        survivor = _row(test_org, test_user)
+        loser = _row(test_org, test_user)
+        one, _ = await _seed(db, test_org, test_user, survivor, loser)
+        survivor.property_id = one.id
+        loser.property_id = one.id
+        await db.commit()
+
+        merged = await _merge(
+            db, test_org, test_user, survivor, loser, survivor,
+            DuplicateMergeOverrides(property_id=DuplicateMergeFieldSource.b),
+        )
+
+        assert merged.property_id == one.id
+        assert merged.filed_by_person_at is None
+
+    @pytest.mark.asyncio
+    async def test_naming_the_other_row_when_both_are_split_alike_is_not_a_hand_pick(
+        self, db: AsyncSession, test_org: Organization, test_user: User,
+    ) -> None:
+        one, two = _house(test_org, test_user, "6732 Peerless"), _house(test_org, test_user, "6734 Peerless")
+        db.add_all([one, two])
+        await db.flush()
+        survivor = _shared(_row(test_org, test_user), [(one.id, "60.00"), (two.id, "40.00")])
+        loser = _shared(_row(test_org, test_user), [(two.id, "40.00"), (one.id, "60.00")])
+        db.add_all([survivor, loser])
+        await db.commit()
+
+        merged = await _merge(
+            db, test_org, test_user, survivor, loser, survivor,
+            DuplicateMergeOverrides(property_id=DuplicateMergeFieldSource.b),
+        )
+
+        assert _shares_of(merged) == {one.id: Decimal("60.00"), two.id: Decimal("40.00")}
+        assert merged.filed_by_person_at is None
+
+    @pytest.mark.asyncio
+    async def test_two_splits_with_different_amounts_are_filed_differently(
+        self, db: AsyncSession, test_org: Organization, test_user: User,
+    ) -> None:
+        one, two = _house(test_org, test_user, "6732 Peerless"), _house(test_org, test_user, "6734 Peerless")
+        db.add_all([one, two])
+        await db.flush()
+        survivor = _shared(_row(test_org, test_user), [(one.id, "60.00"), (two.id, "40.00")])
+        loser = _shared(_row(test_org, test_user), [(one.id, "50.00"), (two.id, "50.00")])
+        db.add_all([survivor, loser])
+        await db.commit()
+
+        merged = await _merge(
+            db, test_org, test_user, survivor, loser, survivor,
+            DuplicateMergeOverrides(property_id=DuplicateMergeFieldSource.b),
+        )
+
+        assert _shares_of(merged) == {one.id: Decimal("50.00"), two.id: Decimal("50.00")}
+        assert merged.filed_by_person_at is not None
+
+    @pytest.mark.asyncio
     async def test_the_dialogs_full_override_set_can_name_the_split_row(
         self, db: AsyncSession, test_org: Organization, test_user: User,
     ) -> None:

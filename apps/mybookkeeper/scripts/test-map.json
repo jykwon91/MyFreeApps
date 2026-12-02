@@ -2387,7 +2387,9 @@
         "test_property_split_api.py",
         "test_personal_scope_no_property.py",
         "test_personal_no_property_postgres.py",
-        "test_split_consistency_trigger_postgres.py"
+        "test_split_consistency_trigger_postgres.py",
+        "test_property_split_serialized_after_close.py",
+        "test_plaid_transaction_repo_lock_order.py"
       ],
       "frontend_tests": [
         "Transactions.test.tsx",
@@ -2745,6 +2747,8 @@
         "test_vendor_normalization.py",
         "test_logs_carry_no_personal_details.py",
         "test_payee_rules.py",
+        "test_payee_rule_match_repo.py",
+        "test_payee_rule_match_repo_postgres.py",
         "test_learned_payee_rules.py",
         "test_payee_key.py",
         "test_rule_learning_service.py",

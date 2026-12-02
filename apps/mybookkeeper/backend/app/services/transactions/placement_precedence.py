@@ -16,6 +16,7 @@ person filed by hand. Equal ranks keep the first row (a merge's "a", a replace's
 new row).
 """
 from datetime import datetime
+from decimal import Decimal
 
 from app.models.transactions.transaction import Transaction
 
@@ -24,6 +25,15 @@ _NEVER = datetime.min
 
 def is_placed(txn: Transaction) -> bool:
     return txn.property_id is not None or bool(txn.property_splits)
+
+
+def same_placement(txn_a: Transaction, txn_b: Transaction) -> bool:
+    """True when both rows are filed alike: the same property, or the same properties with the same amounts."""
+
+    def _shares(txn: Transaction) -> list[tuple[str, Decimal]]:
+        return sorted((str(share.property_id), share.amount) for share in txn.property_splits)
+
+    return txn_a.property_id == txn_b.property_id and _shares(txn_a) == _shares(txn_b)
 
 
 def placement_rank(txn: Transaction) -> tuple[int, datetime]:

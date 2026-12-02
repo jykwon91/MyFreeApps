@@ -8,8 +8,8 @@ from app.core.tax_total_inputs import tax_total_inputs
 from app.core.tax_year_after_date_change import tax_year_after_date_change
 from app.core.transaction_statuses import COUNTED_STATUS
 from app.db.session import AsyncSessionLocal, unit_of_work
-from app.models.transactions.transaction import Transaction
 from app.mappers.duplicate_pair_mapper import to_duplicate_pair
+from app.models.transactions.transaction import Transaction
 from app.repositories import transaction_repo
 from app.repositories.tax import tax_return_repo
 from app.schemas.transactions.duplicate import DuplicateMergeOverrides, DuplicatePair
@@ -17,6 +17,7 @@ from app.services.transactions.duplicate_absorb import absorb_duplicates
 from app.services.transactions.merge_placement import (
     assert_placement_fits_scope,
     carry_filing,
+    placement_picked_by_hand,
     preferred_placement,
     take_placement,
 )
@@ -131,9 +132,16 @@ async def merge_transactions(
 
         # A property picked by hand for a personal survivor is refused, not
         # dropped, and before anything changes.
+        picked_by_hand = False
         if "property_id" in overrides_dict:
             picked = txn_a if overrides_dict["property_id"] == "a" else txn_b
             assert_placement_fits_scope(survivor, picked)
+            # The dialog sends the side it previewed, so a pick is "by hand" only when it
+            # names a row filed differently from the one the placements make the default
+            # now: not when the rows changed since the dialog loaded and its pick has
+            # become the default, and not when both are filed alike. Decided here, while
+            # the rows still have the placements they came with.
+            picked_by_hand = placement_picked_by_hand(txn_a, txn_b, overrides_dict["property_id"])
 
         # First, so a conflicting tenant, vendor or activity refuses before anything changes.
         await absorb_duplicates(db, survivor, [loser])
@@ -171,13 +179,10 @@ async def merge_transactions(
         # ones that are about to go could refuse a merge that needs no split.
         enforce_row_fields(survivor)
         # The property field moved the picked row's property over; its shares go with it.
-        # The dialog sends the side it previewed, so a pick is "by hand" only when it
-        # differs from what the rows' placements make the default now, not when the
-        # rows changed since the dialog loaded and its pick has become the default.
         placement_source = overrides_dict.get("property_id") or auto_picks["property_id"]
         picked_row = txn_a if placement_source == "a" else txn_b
         await take_placement(db, survivor, picked_row)
-        carry_filing(survivor, loser, picked_by_hand=placement_source != auto_picks["property_id"])
+        carry_filing(survivor, loser, picked_by_hand=picked_by_hand)
         # The shares just taken follow the survivor's amount, scope and type.
         enforce_row_invariants(survivor)
 

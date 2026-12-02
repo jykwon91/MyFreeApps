@@ -1,17 +1,15 @@
 """Two suspected-duplicate transactions as the pair the merge dialog compares."""
 import uuid
 
+from app.core.duplicate_pair_constants import HIGH_CONFIDENCE_MAX_DAYS, MEDIUM_CONFIDENCE_MAX_DAYS
 from app.models.transactions.transaction import Transaction
 from app.schemas.transactions.duplicate import DuplicateMergeFieldSource, DuplicatePair, DuplicateTransactionRead
 
-_HIGH_CONFIDENCE_DAYS = 3
-_MEDIUM_CONFIDENCE_DAYS = 10
-
 
 def _confidence(date_diff_days: int) -> str:
-    if date_diff_days <= _HIGH_CONFIDENCE_DAYS:
+    if date_diff_days <= HIGH_CONFIDENCE_MAX_DAYS:
         return "high"
-    return "medium" if date_diff_days <= _MEDIUM_CONFIDENCE_DAYS else "low"
+    return "medium" if date_diff_days <= MEDIUM_CONFIDENCE_MAX_DAYS else "low"
 
 
 def _side(txn: Transaction, linked_document_ids: list[uuid.UUID]) -> DuplicateTransactionRead:
@@ -25,7 +23,7 @@ def to_duplicate_pair(
     txn_b: Transaction,
     date_diff_days: int,
     linked_documents: dict[uuid.UUID, list[uuid.UUID]],
-    default_property_side: str,
+    default_property_side: DuplicateMergeFieldSource,
 ) -> DuplicatePair:
     """``default_property_side`` is the side whose property or split a merge keeps when nobody picks."""
     property_match = (
@@ -40,5 +38,5 @@ def to_duplicate_pair(
         date_diff_days=date_diff_days,
         property_match=property_match,
         confidence=_confidence(date_diff_days),
-        default_property_side=DuplicateMergeFieldSource(default_property_side),
+        default_property_side=default_property_side,
     )

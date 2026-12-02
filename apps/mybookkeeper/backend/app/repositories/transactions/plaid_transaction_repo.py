@@ -45,6 +45,7 @@ async def lock_live_by_plaid_ids(
             Transaction.external_id.in_(list(transaction_ids)),
             Transaction.deleted_at.is_(None),
         )
+        .order_by(Transaction.id)
         .with_for_update(),
     )
     return list(result.scalars().all())

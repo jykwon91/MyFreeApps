@@ -12,11 +12,8 @@ import uuid
 
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import selectinload
 
-from app.models.extraction.extraction import Extraction
 from app.models.transactions.transaction import Transaction
-from app.models.transactions.transaction_document import TransactionDocument
 from app.repositories.tax import tax_return_repo
 
 # -- re-exports for back-compat ------------------------------------------
@@ -39,8 +36,10 @@ from app.repositories.transactions.transaction_bulk_repo import (
     bulk_approve,
     bulk_delete,
     lock_retroactive_candidates,
+    lock_live_transaction,
     lock_live_transactions,
     mark_deleted,
+    response_loaders,
     soft_delete_transactions,
     create_transaction_document_link,
     delete_by_extraction_ids,
@@ -96,6 +95,7 @@ __all__ = [
     "bulk_approve",
     "bulk_delete",
     "lock_retroactive_candidates",
+    "lock_live_transaction",
     "lock_live_transactions",
     "soft_delete_transactions",
     "create_transaction_document_link",
@@ -173,10 +173,7 @@ async def get_by_id(
 ) -> Transaction | None:
     result = await db.execute(
         select(Transaction)
-        .options(
-            selectinload(Transaction.extraction).selectinload(Extraction.document),
-            selectinload(Transaction.linked_documents).selectinload(TransactionDocument.document),
-        )
+        .options(*response_loaders())
         .where(
             Transaction.id == transaction_id,
             Transaction.organization_id == organization_id,

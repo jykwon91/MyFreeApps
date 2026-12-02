@@ -15,15 +15,32 @@ from app.core.transaction_scope_messages import PERSONAL_HAS_NO_PROPERTY
 from app.models.transactions.transaction import Transaction
 from app.repositories.tax import tax_return_repo
 from app.repositories.transactions import property_split_repo
+from app.schemas.transactions.duplicate import DuplicateMergeFieldSource
 from app.services.transactions.filed_by_person import carry_filed_by_person, mark_filed_by_person
 from app.services.transactions.personal_property_error import PersonalPropertyError
-from app.services.transactions.placement_precedence import placement_rank
+from app.services.transactions.placement_precedence import placement_rank, same_placement
 from app.services.transactions.scope_rules import assert_no_property_named
 
 
-def preferred_placement(txn_a: Transaction, txn_b: Transaction) -> str:
-    """``"a"`` or ``"b"``: the row whose placement the survivor takes when nobody picks."""
-    return "b" if placement_rank(txn_b) > placement_rank(txn_a) else "a"
+def preferred_placement(txn_a: Transaction, txn_b: Transaction) -> DuplicateMergeFieldSource:
+    """The row whose placement the survivor takes when nobody picks."""
+    if placement_rank(txn_b) > placement_rank(txn_a):
+        return DuplicateMergeFieldSource.b
+    return DuplicateMergeFieldSource.a
+
+
+def placement_picked_by_hand(
+    txn_a: Transaction, txn_b: Transaction, picked: DuplicateMergeFieldSource,
+) -> bool:
+    """True when ``picked`` names a row filed differently from the one the default keeps.
+
+    Naming the default row, or the other row when both are filed alike, changes
+    nothing, so it is not the person's choice.
+    """
+    default = preferred_placement(txn_a, txn_b)
+    if DuplicateMergeFieldSource(picked) == default:
+        return False
+    return not same_placement(txn_a, txn_b)
 
 
 def assert_placement_fits_scope(survivor: Transaction, picked: Transaction) -> None:

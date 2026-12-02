@@ -4,6 +4,8 @@ from datetime import datetime, timezone
 from platform_shared.repositories.audited_writes import delete_rows
 from sqlalchemy import ColumnElement, Select, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
+from sqlalchemy.sql.base import ExecutableOption
 
 from app.core.transaction_statuses import COUNTED_STATUS, DUPLICATE_STATUS, REVIEWABLE_STATUSES
 from app.models.transactions.transaction import Transaction
@@ -68,6 +70,22 @@ async def lock_live_transactions(
     """Lock and return the org's live transactions among the ids, in id order."""
     result = await db.execute(live_transactions_for_update_stmt(transaction_ids, organization_id))
     return list(result.scalars().all())
+
+
+def response_loaders() -> tuple[ExecutableOption, ...]:
+    """What ``TransactionRead`` reads beyond the row itself, loaded up front so it can be built once the session is closed."""
+    return (
+        selectinload(Transaction.extraction).selectinload(Extraction.document),
+        selectinload(Transaction.linked_documents).selectinload(TransactionDocument.document),
+    )
+
+
+async def lock_live_transaction(
+    db: AsyncSession, transaction_id: uuid.UUID, organization_id: uuid.UUID,
+) -> Transaction | None:
+    """Lock the org's live transaction and return it ready to serialize, or None when it is missing, deleted or another org's."""
+    stmt = live_transactions_for_update_stmt([transaction_id], organization_id).options(*response_loaders())
+    return (await db.execute(stmt)).scalar_one_or_none()
 
 
 def retroactive_candidates_for_update_stmt(

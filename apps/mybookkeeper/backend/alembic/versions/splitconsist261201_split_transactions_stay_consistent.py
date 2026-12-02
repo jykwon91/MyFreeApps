@@ -33,7 +33,8 @@ transactions trigger takes no lock: its row is already locked by the update
 that fired it. A share moved to another transaction checks both its old and its
 new parent; the ids are sorted, but that orders the locks only within one
 event. Across sessions, safety rests on every writer of a transaction's shares
-locking the transaction row first (``lock_live_transactions``, and
+locking the transaction row first (``lock_live_transaction(s)``, the Plaid
+sync's ``lock_live_by_plaid_ids``, a payee rule's refile, and
 ``property_split_repo.replace_shares``), in id order when it takes several.
 
 The trigger on ``transaction_property_splits`` looks the parent up and does

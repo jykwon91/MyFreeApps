@@ -11,10 +11,10 @@ from decimal import Decimal
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.spending_category_enums import TRANSACTION_SCOPE_PERSONAL
-from app.core.tags import TRANSACTION_TYPE_TRANSFER, transaction_type_for_category
+from app.mappers.property_split_mapper import copied_shares
 from app.models.transactions.transaction import Transaction
 from app.repositories import extraction_repo, tax_return_repo, transaction_repo
-from app.mappers.property_split_mapper import copied_shares
+from app.services.extraction.dedup_category_carry import carry_category
 from app.services.extraction.dedup_service import DedupDecision
 from app.services.transactions.filed_by_person import carry_filed_by_person
 from app.services.transactions.personal_transfer_status import carry_personal_transfer, set_status
@@ -141,25 +141,13 @@ def _copy_user_edits(old: Transaction, new: Transaction) -> None:
     scope and spending category. Otherwise the old value only fills a gap the
     document left.
     """
-    # Whether a payment is a transfer is the document's and the account's call, not a
-    # category a person picked, so a transfer on either side keeps the gap-filling rules.
     person_filed = old.filed_by_person_at is not None
-    person_chose_category = person_filed and TRANSACTION_TYPE_TRANSFER not in (
-        old.transaction_type, new.transaction_type,
-    )
     carry_personal_transfer(old, new)
     _carry_placement(old, new)
     carry_filed_by_person(new, old)
-    if old.category != "uncategorized" and (person_chose_category or new.category == "uncategorized"):
-        if new.category != old.category:
-            new.category = old.category
-            new.transaction_type = transaction_type_for_category(new.category)
-    if old.sub_category and (person_chose_category or not new.sub_category):
-        new.sub_category = old.sub_category
+    carry_category(old, new)
     if old.tags and not new.tags:
         new.tags = old.tags
-    if old.schedule_e_line and old.category == new.category and (person_chose_category or not new.schedule_e_line):
-        new.schedule_e_line = old.schedule_e_line
     # Quantity and unit move together or not at all — chk_txn_usage_paired
     # rejects half a pair, so copying one without the other would turn a silent
     # data loss into a failed insert.
