@@ -15,7 +15,6 @@ export const SUPPORT_MESSAGES = {
 export const TRANSPARENCY_MESSAGES = {
   unavailable: "Cost and donation data is temporarily unavailable.",
   retry: "Try again",
-  retrying: "Trying again...",
   goalMet: "Goal met this month",
   donations: "Donations",
   serverCosts: "Server costs",

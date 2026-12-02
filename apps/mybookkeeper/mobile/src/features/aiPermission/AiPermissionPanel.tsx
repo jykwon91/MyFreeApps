@@ -11,7 +11,8 @@ import {
   AI_PERMISSION_NOT_COVERED,
   AI_PERMISSION_WHAT_IS_SENT,
 } from "../../constants/aiPermission";
-import { PRIVACY_ROUTE } from "../../constants/legal";
+import { LEGAL_FROM_AI_PERMISSION } from "../../constants/legal";
+import { legalDocumentHref } from "../legal/legalDocumentHref";
 import type { AppDispatch, RootState } from "../../lib/store";
 import { drainUploadQueue } from "../capture/drainUploadQueue";
 import { pendingUploads } from "../capture/uploadQueueFiles";
@@ -75,7 +76,7 @@ export default function AiPermissionPanel({ onAllowed, onNotNow }: AiPermissionP
             {paragraph}
           </Text>
         ))}
-        <InAppLink label="Read the privacy policy" onPress={() => router.push(PRIVACY_ROUTE)} />
+        <InAppLink label="Read the privacy policy" onPress={() => router.push(legalDocumentHref("privacy", LEGAL_FROM_AI_PERMISSION))} />
       </ScrollView>
       <View style={{ gap: spacing.sm, padding: spacing.lg }}>
         {isAllowed ? (

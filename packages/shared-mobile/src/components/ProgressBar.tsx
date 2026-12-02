@@ -17,7 +17,7 @@ export default function ProgressBar({ completed, total, accessibilityLabel, valu
       accessibilityValue={{ min: 0, max: total, now: completed, text: valueText }}
       style={{ height: 6, borderRadius: radius.full, backgroundColor: colors.muted, overflow: "hidden" }}
     >
-      <View style={{ width: `${share * 100}%`, height: "100%", backgroundColor: toned?.foreground ?? colors.primary }} />
+      <View style={{ width: `${share * 100}%`, height: "100%", backgroundColor: tone === "primary" ? colors.primary : toned?.foreground }} />
     </View>
   );
 }

@@ -59,10 +59,9 @@ describe("SupportScreen", () => {
     expect(await screen.findByText(TRANSPARENCY_MESSAGES.runningCosts("June 2026"))).toBeTruthy();
     expect(screen.getByText("$47.00")).toBeTruthy();
     expect(screen.getByText("$82.00")).toBeTruthy();
-    // The bar speaks the status line as its value, so the printed copy is hidden from a screen reader.
-    const bar = screen.getByRole("progressbar");
-    expect(bar.props.accessibilityValue.text).toBe("57% of this month's costs covered.");
-    expect(screen.getByText("57% of this month's costs covered.", { includeHiddenElements: true }).props.importantForAccessibility).toBe("no");
+    // The bar's value stays numeric; the sentence is its own readable line, so it is heard once.
+    expect(screen.getByRole("progressbar").props.accessibilityValue.text).toBeUndefined();
+    expect(screen.getAllByText("57% of this month's costs covered.")).toHaveLength(1);
     expect(fetchMock).toHaveBeenCalledWith("https://api.test/api/transparency", expect.objectContaining({ credentials: "omit" }));
   });
 

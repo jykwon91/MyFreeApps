@@ -5,7 +5,7 @@ import { API_BASE_URL } from "../../src/constants/api";
 export default function SupportRoute() {
   return (
     <>
-      <Stack.Screen options={{ headerShown: true, title: SUPPORT_SCREEN_TITLE }} />
+      <Stack.Screen options={{ headerShown: true, title: SUPPORT_SCREEN_TITLE, headerBackTitle: "Settings" }} />
       <SupportScreen apiBaseUrl={API_BASE_URL} />
     </>
   );

@@ -219,7 +219,7 @@ describe("the camera", () => {
     expect(screen.getByText(/send it to Claude, an AI made by Anthropic/)).toBeTruthy();
     expect(screen.getByText(/names, addresses and amounts/)).toBeTruthy();
     await fireEvent.press(screen.getByRole("link", { name: "Read the privacy policy" }));
-    expect(mockPush).toHaveBeenCalledWith("/privacy");
+    expect(mockPush).toHaveBeenCalledWith({ pathname: "/privacy", params: { from: "ai-permission" } });
   });
 });
 

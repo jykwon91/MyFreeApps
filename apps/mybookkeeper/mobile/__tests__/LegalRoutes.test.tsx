@@ -7,6 +7,7 @@ import PrivacyRoute from "../app/(app)/privacy";
 import SupportRoute from "../app/(app)/support-myfreeapps";
 import TermsRoute from "../app/(app)/terms";
 
+const LAYOUT_PADDING = 16;
 const mockPush = jest.fn();
 let mockParams: Record<string, string> = {};
 jest.mock("expo-router", () => ({
@@ -32,7 +33,7 @@ describe("the legal and support screens", () => {
     expect(screen.getByText(`Last updated: ${PRIVACY_POLICY.lastUpdated}`)).toBeTruthy();
     expect(screen.getByRole("header", { name: "Who we share your data with" })).toBeTruthy();
     await fireEvent.press(screen.getByRole("link", { name: "Text messages" }));
-    expect(mockPush).toHaveBeenCalledWith({ pathname: "/terms", params: { section: "text-messages" } });
+    expect(mockPush).toHaveBeenCalledWith({ pathname: "/terms", params: { from: "privacy", section: "text-messages", request: expect.any(String) } });
   });
 
   it("shows the terms' text in the app, and opens the Privacy Policy from its link", async () => {
@@ -40,7 +41,7 @@ describe("the legal and support screens", () => {
     expect(screen.getByRole("header", { name: TERMS_OF_SERVICE.title })).toBeTruthy();
     expect(screen.getByRole("header", { name: "Limitation of liability" })).toBeTruthy();
     await fireEvent.press(screen.getByRole("link", { name: "Privacy Policy" }));
-    expect(mockPush).toHaveBeenCalledWith("/privacy");
+    expect(mockPush).toHaveBeenCalledWith({ pathname: "/privacy", params: { from: "terms" } });
   });
 
   it("opens at the section the link named", async () => {
@@ -48,7 +49,7 @@ describe("the legal and support screens", () => {
     const scrollTo = jest.spyOn(ScrollView.prototype, "scrollTo").mockImplementation(() => undefined);
     await render(wrapped(<TermsRoute />));
     await fireEvent(screen.getByRole("header", { name: "Text messages" }).parent!, "layout", { nativeEvent: { layout: { x: 0, y: 900, width: 300, height: 200 } } });
-    expect(scrollTo).toHaveBeenCalledWith({ y: 900, animated: false });
+    expect(scrollTo).toHaveBeenCalledWith({ y: 900 - LAYOUT_PADDING, animated: false });
     scrollTo.mockRestore();
   });
 

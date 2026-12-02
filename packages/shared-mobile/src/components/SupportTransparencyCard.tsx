@@ -27,7 +27,6 @@ export default function SupportTransparencyCard({ apiBaseUrl, onRetry }: Support
           message={TRANSPARENCY_MESSAGES.unavailable}
           onRetry={onRetry}
           retryLabel={TRANSPARENCY_MESSAGES.retry}
-          retryingLabel={TRANSPARENCY_MESSAGES.retrying}
         />
       </SettingsCard>
     );
@@ -62,12 +61,9 @@ export default function SupportTransparencyCard({ apiBaseUrl, onRetry }: Support
         completed={data.donations_cents}
         tone={state.tone}
         total={data.costs_cents}
-        valueText={statusLine}
       />
-      {/* The bar speaks this as its value, so a screen reader skips the printed copy. */}
-      <Text accessibilityElementsHidden importantForAccessibility="no" style={mutedStyle}>
-        {statusLine}
-      </Text>
+      {/* The bar's value stays numeric, since Android doesn't reliably speak a sentence there; this line says it in words. */}
+      <Text style={mutedStyle}>{statusLine}</Text>
       {data.updated_at ? <Text style={{ ...mutedStyle, fontSize: fontSize.xs }}>{TRANSPARENCY_MESSAGES.lastSynced(timeAgo(data.updated_at))}</Text> : null}
     </SettingsCard>
   );
