@@ -39,17 +39,30 @@ async function phoneOnRecord(api: APIRequestContext, applicantId: string): Promi
   return ((await response.json()) as { contact_phone: string | null }).contact_phone;
 }
 
+async function textSignupStatus(api: APIRequestContext, applicantId: string): Promise<string> {
+  const overview = await api.get(`/rent-reminders/tenants/${applicantId}`);
+  expect(overview.ok()).toBe(true);
+  return ((await overview.json()) as { text_signup: string }).text_signup;
+}
+
 async function removeTenant(api: APIRequestContext, applicantId: string): Promise<void> {
   await deleteLinkedSmsConsents(api, applicantId);
   await deleteApplicant(api, applicantId);
 }
 
 test.describe("a tenant's own text sign-up link", () => {
-  // One test makes the E2E account the texting account for the whole server, so none run alongside another.
+  // Only the texting account can make a link. Which account that is is a
+  // server-wide setting, so these specs run one at a time
+  // (playwright.config.ts, TEXTING_ACCOUNT_SPECS).
   test.describe.configure({ mode: "serial" });
 
   test.beforeEach(async ({ api }) => {
     await resetSmsSignupLimit(api);
+    await becomeSmsSender(api);
+  });
+
+  test.afterEach(async ({ api }) => {
+    await restoreSmsSender(api);
   });
 
   test("a tenant on a phone agrees with a new number: the answer is theirs and their number is updated", async ({ page, api }) => {
@@ -57,6 +70,7 @@ test.describe("a tenant's own text sign-up link", () => {
     try {
       await setPhone(api, applicantId, "(713) 555-0111");
       const token = await createSignupLink(api, applicantId);
+      const otherLink = await createSignupLink(api, applicantId);
 
       await page.setViewportSize(PHONE_VIEWPORT);
       await page.goto(`/sms-signup/${token}`);
@@ -85,19 +99,13 @@ test.describe("a tenant's own text sign-up link", () => {
       expect(stored.consent_text).toContain(SMS_CONSENT_CHECKBOX_LABEL);
       expect(await phoneOnRecord(api, applicantId)).toBe("+17135550122");
 
-      // A yes uses the link up.
+      // A yes uses up every link the tenant was sent, not only this one.
       await page.reload();
       await expect(page.getByTestId("sms-signup-link-invalid")).toContainText(SMS_SIGNUP_LINK_INVALID_MESSAGE);
       await expect(page.getByTestId("sms-signup-form")).toHaveCount(0);
+      expect((await api.get(`/sms-consents/public/${otherLink}`)).status()).toBe(404);
 
-      await becomeSmsSender(api);
-      try {
-        const overview = await api.get(`/rent-reminders/tenants/${applicantId}`);
-        expect(overview.ok()).toBe(true);
-        expect(((await overview.json()) as { text_signup: string }).text_signup).toBe("signed_up");
-      } finally {
-        await restoreSmsSender(api);
-      }
+      expect(await textSignupStatus(api, applicantId)).toBe("signed_up");
     } finally {
       await removeTenant(api, applicantId);
     }
@@ -118,6 +126,8 @@ test.describe("a tenant's own text sign-up link", () => {
       expect(stored).toMatchObject({ applicant_id: applicantId, consented: false, signup_phone: "+18325550144" });
       expect(await phoneOnRecord(api, applicantId)).toBe("+17135550133");
       expect((await api.get(`/sms-consents/public/${token}`)).status()).toBe(200);
+      // A no through their link is the tenant's answer, whichever number they typed.
+      expect(await textSignupStatus(api, applicantId)).toBe("declined");
     } finally {
       await removeTenant(api, applicantId);
     }
@@ -136,9 +146,10 @@ test.describe("a tenant's own text sign-up link", () => {
     expect(await refused.json()).toEqual({ detail: SMS_SIGNUP_LINK_INVALID_MESSAGE });
   });
 
-  test("the landlord adds the tenant's phone on the tenant page", async ({ authedPage: page, api }) => {
+  test("the landlord adds the tenant's phone on the tenant page, which retires the links already sent", async ({ authedPage: page, api }) => {
     const applicantId = await seedTenant(api, `E2E Phone Edit ${randomUUID()}`);
     try {
+      const token = await createSignupLink(api, applicantId);
       await page.goto(`/applicants/${applicantId}`);
       await page.getByTestId("sensitive-data-toggle").click();
       const phone = page.getByTestId("sensitive-contact-phone");
@@ -151,6 +162,7 @@ test.describe("a tenant's own text sign-up link", () => {
       await expect(page.getByText("Phone saved")).toBeVisible();
       await expect(phone.getByRole("link", { name: "(713) 555-0166" })).toBeVisible();
       expect(await phoneOnRecord(api, applicantId)).toBe("+17135550166");
+      expect((await api.get(`/sms-consents/public/${token}`)).status()).toBe(404);
     } finally {
       await removeTenant(api, applicantId);
     }

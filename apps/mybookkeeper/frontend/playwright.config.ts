@@ -3,11 +3,16 @@ import { defineConfig, devices } from "@playwright/test";
 const frontendPort = process.env.PW_PORT ?? "5173";
 const frontendURL = `http://localhost:${frontendPort}`;
 
+// Mocked specs run under playwright.layout.config.ts, without a backend.
+// Regexes, because Playwright matches globs anywhere in the absolute path.
+const MOCKED_SPECS = /[\\/]e2e[\\/]mocked[\\/]/;
+// Specs that change which account sends texts, a setting of the whole server.
+// They run one at a time, so none changes it while another depends on it.
+const TEXTING_ACCOUNT_SPECS = /[\\/]e2e[\\/]sms-signup(-link)?\.spec\.ts$/;
+
 export default defineConfig({
   testDir: "./e2e",
-  // Mocked specs run under playwright.layout.config.ts, without a backend.
-  // A regex, because Playwright matches globs anywhere in the absolute path.
-  testIgnore: /[\\/]e2e[\\/]mocked[\\/]/,
+  testIgnore: MOCKED_SPECS,
   outputDir: "./e2e/test-results",
   globalSetup: "./e2e/global-setup.ts",
   globalTeardown: "./e2e/global-teardown.ts",
@@ -32,6 +37,13 @@ export default defineConfig({
     {
       name: "chromium",
       use: { ...devices["Desktop Chrome"] },
+      testIgnore: [MOCKED_SPECS, TEXTING_ACCOUNT_SPECS],
+    },
+    {
+      name: "chromium-texting-account",
+      use: { ...devices["Desktop Chrome"] },
+      testMatch: TEXTING_ACCOUNT_SPECS,
+      workers: 1,
     },
   ],
   webServer: {
