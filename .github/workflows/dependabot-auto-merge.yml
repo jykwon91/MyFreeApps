@@ -29,17 +29,24 @@ name: Dependabot auto-merge
 # github-actions PRs that edit workflow files — which an OAuth/PAT token cannot
 # merge without the `workflow` scope.
 #
-# Security: pull_request_target runs in base context with a write token, but this
-# job NEVER checks out or executes PR code — it only reads Dependabot metadata and
-# calls the gh API. Gated to first-party dependabot[bot] PRs.
+# Trigger: `pull_request`, not `pull_request_target`, which GitHub blocks by
+# default in public repositories (since 2026-12-02 every run ended in
+# startup_failure). On a Dependabot PR the `permissions` block below raises the
+# otherwise read-only GITHUB_TOKEN.
+#
+# Security: `pull_request` runs the workflow as it is on the PR branch, so the
+# gates below are not a boundary against someone who can edit this file. What
+# protects main is its branch rules: code-owner review on workflow changes,
+# approval of the last push, and `ci-gate`. A fork only gets a read-only token.
+# Third-party action code runs only in the read-only `metadata` job, because a
+# Dependabot bump of that action runs before anyone reviews it. No job checks
+# out PR code. Gated to first-party dependabot[bot] PRs.
 
-on: pull_request_target
+on: pull_request
 
 permissions:
-  contents: write
-  pull-requests: write
-  # Read the workflow runs on the head commit (the green gate below).
-  actions: read
+  contents: read
+  pull-requests: read
 
 # One gate per PR. A new push (Dependabot rebase, relock commit) supersedes the
 # in-flight wait for the old commit, which could never be merged anyway.
@@ -48,8 +55,27 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  metadata:
+    name: dependabot metadata
+    runs-on: ubuntu-latest
+    if: ${{ github.event.pull_request.user.login == 'dependabot[bot]' }}
+    outputs:
+      update-type: ${{ steps.meta.outputs.update-type }}
+    steps:
+      - name: Fetch Dependabot metadata
+        id: meta
+        uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
   auto-merge:
     name: auto-merge
+    needs: metadata
+    permissions:
+      contents: write
+      pull-requests: write
+      # Read the workflow runs on the head commit (the green gate below).
+      actions: read
     runs-on: ubuntu-latest
     # Bounded by the slowest CI a Dependabot PR can trigger (sharded backend
     # tests + the Playwright layout e2e), with headroom for runner queueing.
@@ -69,12 +95,6 @@ jobs:
     # The bot-authorship check below closes that hole.
     if: ${{ github.event.pull_request.user.login == 'dependabot[bot]' }}
     steps:
-      - name: Fetch Dependabot metadata
-        id: meta
-        uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
-        with:
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-
       - name: Verify every commit is bot-authored
         id: authors
         env:
@@ -98,7 +118,7 @@ jobs:
           fi
 
       - name: Hold majors for manual review
-        if: ${{ steps.meta.outputs.update-type == 'version-update:semver-major' }}
+        if: ${{ needs.metadata.outputs.update-type == 'version-update:semver-major' }}
         env:
           PR_URL: ${{ github.event.pull_request.html_url }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -108,7 +128,7 @@ jobs:
             "🚧 Major version bump — held for manual review, not auto-merged. Merge deliberately once you've assessed the breaking changes."
 
       - name: Revoke auto-merge enabled for an earlier commit
-        if: ${{ steps.meta.outputs.update-type != 'version-update:semver-major' && steps.authors.outputs.safe == 'true' }}
+        if: ${{ needs.metadata.outputs.update-type != 'version-update:semver-major' && steps.authors.outputs.safe == 'true' }}
         env:
           PR_URL: ${{ github.event.pull_request.html_url }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -122,7 +142,7 @@ jobs:
           fi
 
       - name: Wait for every workflow on this commit to finish green
-        if: ${{ steps.meta.outputs.update-type != 'version-update:semver-major' && steps.authors.outputs.safe == 'true' }}
+        if: ${{ needs.metadata.outputs.update-type != 'version-update:semver-major' && steps.authors.outputs.safe == 'true' }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
@@ -169,7 +189,7 @@ jobs:
           done
 
       - name: Approve the verified commit
-        if: ${{ steps.meta.outputs.update-type != 'version-update:semver-major' && steps.authors.outputs.safe == 'true' }}
+        if: ${{ needs.metadata.outputs.update-type != 'version-update:semver-major' && steps.authors.outputs.safe == 'true' }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
@@ -188,7 +208,7 @@ jobs:
             -f commit_id="$HEAD_SHA" -f event=APPROVE --silent
 
       - name: Enable auto-merge for the verified commit
-        if: ${{ steps.meta.outputs.update-type != 'version-update:semver-major' && steps.authors.outputs.safe == 'true' }}
+        if: ${{ needs.metadata.outputs.update-type != 'version-update:semver-major' && steps.authors.outputs.safe == 'true' }}
         env:
           PR_URL: ${{ github.event.pull_request.html_url }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
