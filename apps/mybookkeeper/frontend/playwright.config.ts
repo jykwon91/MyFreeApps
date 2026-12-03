@@ -19,13 +19,15 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
-  // Two everywhere: the full real-stack suite (760+ specs) passes at two
-  // locally, and one worker takes over 45 minutes on a GitHub runner.
+  // Two everywhere: the full real-stack suite (860+ tests) passes at two
+  // locally. On GitHub it takes over half an hour at two, so CI also splits it
+  // into shards (the matrix in e2e-mybookkeeper.yml), each about a third.
   workers: 2,
-  // Ends a CI run cleanly, with its HTML report, before the workflow step's
-  // 55-minute timeout kills it.
-  globalTimeout: process.env.CI ? 50 * 60_000 : 0,
-  reporter: "html",
+  // Ends a CI shard cleanly, with its report, before the workflow step's
+  // 35-minute timeout kills it. A green shard needs well under half of this.
+  globalTimeout: process.env.CI ? 30 * 60_000 : 0,
+  // CI shards write blob reports, which the workflow merges into one HTML report.
+  reporter: process.env.CI ? [["dot"], ["blob"]] : "html",
   use: {
     baseURL: frontendURL,
     // Tracing every attempt ("retain-on-failure") made the CI suite ~30% slower

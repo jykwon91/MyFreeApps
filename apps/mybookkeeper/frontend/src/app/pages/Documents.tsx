@@ -279,9 +279,10 @@ export default function Documents() {
 
       <ListPagesErrorAlert pages={pages} noun="documents" />
 
-      <DocumentsListBody mode={mode} canWrite={canWrite}>
+      <DocumentsListBody mode={mode} isFiltering={pages.isFiltering} canWrite={canWrite}>
         <DocumentTable
           table={table}
+          isLoadingRows={pages.isFiltering}
           colCount={colCount}
           filterOptions={filterOptions}
           onRowClick={openDocument}

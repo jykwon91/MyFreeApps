@@ -3,6 +3,7 @@ import { test, expect } from "./fixtures/auth";
 import { resetAuthRateLimits } from "./fixtures/auth-rate-limits";
 import { BACKEND_URL } from "./fixtures/config";
 import { totpCode } from "@platform/ui/test-support/totpCode";
+import { TOKEN_STORAGE_KEY } from "../src/shared/lib/session-storage-keys";
 
 test.describe("Security page — layout", () => {
   test.beforeEach(async ({ authedPage: page }) => {
@@ -56,7 +57,7 @@ test.describe("Security page — 2FA enable flow", () => {
   // same time, and would be stuck behind two-step sign-in if this failed midway.
   const password = "E2eTwoStepT3st!Secure";
 
-  async function signUpAndSignIn(page: Page, email: string): Promise<string> {
+  async function signUpAndSignIn(page: Page, email: string): Promise<void> {
     const json = { "Content-Type": "application/json" };
     const post = (path: string, body: unknown, headers: Record<string, string> = {}) =>
       fetch(`${BACKEND_URL}${path}`, {
@@ -90,12 +91,11 @@ test.describe("Security page — 2FA enable flow", () => {
       },
       [token, orgId],
     );
-    return token;
   }
 
   test("enabling asks for the password, then turning on and off works", async ({ page }) => {
     const email = `e2e-two-step-${Date.now()}@example.com`;
-    const token = await signUpAndSignIn(page, email);
+    await signUpAndSignIn(page, email);
     let secret = "";
     let setupCalls = 0;
     page.on("request", (r) => {
@@ -138,6 +138,8 @@ test.describe("Security page — 2FA enable flow", () => {
       await page.getByRole("button", { name: /disable 2fa/i }).last().click();
       await expect(page.getByRole("button", { name: /enable 2fa/i })).toBeVisible({ timeout: 10000 });
     } finally {
+      // Turning two-step sign-in on or off ends older sessions; the page holds the current one.
+      const token = await page.evaluate((key) => localStorage.getItem(key), TOKEN_STORAGE_KEY);
       const deleted = await fetch(`${BACKEND_URL}/users/me`, {
         method: "DELETE",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },

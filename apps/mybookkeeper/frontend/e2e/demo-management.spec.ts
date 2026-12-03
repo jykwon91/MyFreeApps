@@ -66,9 +66,9 @@ test.describe("Demo management (super admin)", () => {
       await expect(shown.locator("[data-credential-password]")).toHaveText(credentials.password);
       await shown.getByRole("button", { name: "Copy credentials" }).click();
       await expect(shown.getByRole("button", { name: "Copied" })).toBeVisible();
-      expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
-        `Email: ${credentials.email}\nPassword: ${credentials.password}`,
-      );
+      // A Windows clipboard hands lines back ending in CRLF.
+      const copied = await page.evaluate(() => navigator.clipboard.readText());
+      expect(copied.replace(/\r\n/g, "\n")).toBe(`Email: ${credentials.email}\nPassword: ${credentials.password}`);
       await shown.getByRole("button", { name: "Close" }).click();
       await expect(shown).toBeHidden();
 

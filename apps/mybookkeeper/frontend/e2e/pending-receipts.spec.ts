@@ -1,4 +1,5 @@
 import { test, expect } from "./fixtures/auth";
+import { toastRegion } from "@platform/ui/test-support/toast";
 import { deleteInquiry } from "./fixtures/inquiries";
 import { localToday } from "./fixtures/local-today";
 import { deleteApplicant } from "./fixtures/applicants";
@@ -360,7 +361,7 @@ test.describe.serial("Pending Receipts — behavioral: send receipt chain", () =
       await page.getByTestId("receipt-send-btn").click();
       expect((await sendResponse).status()).toBe(503);
 
-      await expect(page.getByText(/Go to Integrations → Reconnect Gmail/)).toBeVisible({ timeout: 5000 });
+      await expect(toastRegion(page).getByText(/Go to Integrations → Reconnect Gmail/)).toBeVisible({ timeout: 5000 });
       // Nothing went, so the dialog stays open to cancel or retry.
       await expect(page.getByTestId("send-receipt-dialog")).toBeVisible();
     } finally {

@@ -10,6 +10,7 @@
  */
 import { test, expect, type APIRequestContext, type Page } from "@playwright/test";
 import { SUGGESTION_STATUS_UPDATE_FAILED } from "@mybookkeeper/api-client/constants/taxAdvisor";
+import { toastRegion } from "@platform/ui/test-support/toast";
 import { seededOrg } from "./fixtures/seeded-org";
 
 const FAKE_ID = "00000000-0000-0000-0000-000000000000";
@@ -260,7 +261,7 @@ test.describe("Tax advisor panel", () => {
     await expect(high.locator('button[title="Mark as resolved"]')).toBeDisabled();
     release();
 
-    await expect(page.getByText(SUGGESTION_STATUS_UPDATE_FAILED)).toBeVisible();
+    await expect(toastRegion(page).getByText(SUGGESTION_STATUS_UPDATE_FAILED)).toBeVisible();
     await expect(high).toContainText(HIGH.description);
     await expect(high.locator('button[title="Dismiss"]')).toBeEnabled();
     expect(suggestionNamed(await getAdvice(org().api, returnId), HIGH.title).status).toBe("active");
