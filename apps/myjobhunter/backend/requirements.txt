@@ -145,7 +145,7 @@ iniconfig==2.3.1
     # via pytest
 jiter==0.19.0
     # via anthropic
-loguru==0.7.3
+loguru==0.8.0
     # via fastembed
 lxml==6.2.1
     # via myjobhunter-backend
@@ -224,7 +224,7 @@ pyotp==2.12.2
     # via platform-shared
 pypdf==6.21.4
     # via myjobhunter-backend
-pyphen==0.18.1
+pyphen==0.19.0
     # via weasyprint
 pytest==9.2.0
     # via
@@ -314,7 +314,7 @@ urllib3==2.8.0
     #   platform-shared
     #   requests
     #   sentry-sdk
-uvicorn==0.54.0
+uvicorn==0.55.0
     # via myjobhunter-backend
 uvloop==0.23.0 ; platform_python_implementation != 'PyPy' and sys_platform != 'cygwin' and sys_platform != 'win32'
     # via uvicorn
