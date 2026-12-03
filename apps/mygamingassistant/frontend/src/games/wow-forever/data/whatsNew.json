@@ -1,6 +1,12 @@
 [
   {
     "date": "2026-12-02",
+    "title": "Reputation rewards",
+    "summary": "A new page lists every item and recipe you can only get at a certain standing with a faction. Each one shows the standing it needs, its price, who sells it with the zone, coordinates and directions on the World Map, and how to earn that reputation. A tag says whether it's good for your class, one of your professions, anyone, or not for you; pick your professions and filter by tag or faction. Rewards only the other side can earn are hidden.",
+    "to": "/wow-forever/reputation"
+  },
+  {
+    "date": "2026-12-02",
     "title": "Playstyle builds",
     "summary": "Pick how you want to play, such as the tankiest Warlock, or pick one stat. You get the best gear for every slot at your level, your top picks grouped by where to get them (dungeon, quest, vendor, crafting or drop), and for Warlocks a suggested talent build.",
     "to": "/wow-forever/builds"
