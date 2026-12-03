@@ -2,13 +2,14 @@
 
 The suite builds its schema from the models with ``create_all``, so the
 model's checks and unique index are exercised on SQLite here. The migration
-is run against a mocked ``op`` and held to the model's exact CHECK SQL, so
-the two can't drift apart; it was also run up, down and up again on a
-throwaway Postgres 18 cluster.
+is run against a mocked ``op`` and held to the CHECK SQL the next revision
+(``smslink261204``) replaces, so the two can't drift apart; it was also run
+up, down and up again on a throwaway Postgres 18 cluster.
 """
 from __future__ import annotations
 
 import importlib.util
+import uuid
 from pathlib import Path
 from types import ModuleType
 from unittest.mock import MagicMock, patch
@@ -22,10 +23,9 @@ from app.core.security import phone_lookup_hash
 from app.core.sms_consent_constants import SMS_CONSENT_TEXT, SMS_CONSENT_VERSION
 from app.models.rent.sms_consent import SmsConsent
 
-MIGRATION_FILE = (
-    Path(__file__).resolve().parent.parent
-    / "alembic" / "versions" / "smsconsentsrc261203_add_sms_consent_source.py"
-)
+_VERSIONS = Path(__file__).resolve().parent.parent / "alembic" / "versions"
+MIGRATION_FILE = _VERSIONS / "smsconsentsrc261203_add_sms_consent_source.py"
+NEXT_MIGRATION_FILE = _VERSIONS / "smslink261204_add_sms_signup_links.py"
 _TABLE = SmsConsent.__table__
 _PHONE = "+17135550100"
 _SID = "SM" + "c" * 32
@@ -69,7 +69,6 @@ class TestModelRules:
     @pytest.mark.parametrize(
         "row",
         [
-            _web_form(signup_name=None),
             _web_form(consent_version=None),
             _web_form(consent_text=None),
             _web_form(provider_message_id=_SID),
@@ -79,12 +78,13 @@ class TestModelRules:
             _text_reply(consent_text=SMS_CONSENT_TEXT),
             _text_reply(client_ip="203.0.113.7"),
             _text_reply(user_agent="browser"),
+            _text_reply(applicant_id=uuid.uuid4()),
             _text_reply(source="carrier"),
         ],
         ids=[
-            "web_without_name", "web_without_version", "web_without_wording", "web_with_sid",
+            "web_without_version", "web_without_wording", "web_with_sid",
             "reply_without_sid", "reply_with_name", "reply_with_version", "reply_with_wording",
-            "reply_with_ip", "reply_with_browser", "unknown_source",
+            "reply_with_ip", "reply_with_browser", "reply_with_tenant", "unknown_source",
         ],
     )
     async def test_refused(self, db: AsyncSession, row: SmsConsent) -> None:
@@ -103,13 +103,17 @@ class TestModelRules:
         await db.rollback()
 
 
-@pytest.fixture(scope="module")
-def migration() -> ModuleType:
-    spec = importlib.util.spec_from_file_location(MIGRATION_FILE.stem, MIGRATION_FILE)
+def _load(path: Path) -> ModuleType:
+    spec = importlib.util.spec_from_file_location(path.stem, path)
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
+
+
+@pytest.fixture(scope="module")
+def migration() -> ModuleType:
+    return _load(MIGRATION_FILE)
 
 
 def _run(migration: ModuleType, step: str, *, text_replies: int = 0) -> MagicMock:
@@ -136,14 +140,14 @@ class TestMigration:
             "smsconsentsrc261203", "rentremphonehash261123",
         )
 
-    def test_its_checks_are_the_models(self, migration: ModuleType) -> None:
+    def test_its_checks_are_the_ones_the_next_revision_replaces(self, migration: ModuleType) -> None:
         calls = {
             call.args[0]: call.args[2]
             for call in _run(migration, "upgrade").create_check_constraint.call_args_list
         }
         assert calls == {
             "chk_sms_consents_source": _model_check("chk_sms_consents_source"),
-            "chk_sms_consents_source_fields": _model_check("chk_sms_consents_source_fields"),
+            "chk_sms_consents_source_fields": _load(NEXT_MIGRATION_FILE)._PREVIOUS_FIELDS_CHECK_SQL,
         }
 
     def test_existing_rows_become_web_form_rows(self, migration: ModuleType) -> None:

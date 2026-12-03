@@ -18,7 +18,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import settings
 from app.core.security import phone_lookup_hash
 from app.core.sms_consent_constants import SMS_CONSENT_VERSION
-from app.mappers.sms_consent_mapper import to_sms_consent
+from app.mappers.sms_consent_mapper import (
+    to_linked_sms_consent,
+    to_sms_consent,
+    to_text_reply_consent,
+)
+from app.schemas.rent.sms_signup_link_request import SmsSignupLinkRequest
 from app.schemas.rent.sms_signup_request import SmsSignupRequest
 from app.services.rent import rent_reminder_dispatch_service as dispatch
 from app.services.rent import rent_reminder_service, rent_reminder_text_recipient, sms_consent_gate
@@ -77,6 +82,23 @@ async def _answer(db: AsyncSession, typed_phone: str, *, consent: bool, minutes:
             consent=consent,
             consent_version=SMS_CONSENT_VERSION,
         ),
+        client_ip=None,
+        user_agent=None,
+    )
+    consent_row.created_at = _SIGNED_UP_AT + _dt.timedelta(minutes=minutes)
+    db.add(consent_row)
+    await db.flush()
+
+
+async def _linked_answer(
+    db: AsyncSession, applicant_id, typed_phone: str, *, consent: bool, minutes: int = 0,
+) -> None:
+    """One answer through the tenant's own sign-up link, ``minutes`` after the first."""
+    consent_row = to_linked_sms_consent(
+        SmsSignupLinkRequest(
+            mobile_phone=typed_phone, consent=consent, consent_version=SMS_CONSENT_VERSION,
+        ),
+        applicant_id=applicant_id,
         client_ip=None,
         user_agent=None,
     )
@@ -296,4 +318,48 @@ class TestOverview:
         )
 
         assert overview.tenant_signed_up_for_texts is False
+        assert overview.text_signup == "not_yet"
         wired["consented"].assert_not_called()
+
+    async def _status(self, applicant_id) -> str:
+        overview = await rent_reminder_service.get_overview(
+            organization_id=ORG, user_id=USER, applicant_id=applicant_id,
+        )
+        return overview.text_signup
+
+    @pytest.mark.asyncio
+    async def test_text_signup_follows_the_newest_answer_for_the_number_on_file(
+        self, db: AsyncSession, wired,  # noqa: F811
+    ) -> None:
+        applicant_id = await _tenant(db)
+        assert await self._status(applicant_id) == "not_yet"
+
+        await _answer(db, "713-555-0100", consent=True)
+        assert await self._status(applicant_id) == "signed_up"
+
+        db.add(to_text_reply_consent(e164=TENANT_E164, consented=False, message_sid="SM" + "d" * 32))
+        await db.flush()
+        assert await self._status(applicant_id) == "declined"
+
+    @pytest.mark.asyncio
+    async def test_text_signup_counts_an_answer_through_the_link_from_another_number(
+        self, db: AsyncSession, wired,  # noqa: F811
+    ) -> None:
+        applicant_id = await _tenant(db)
+
+        await _linked_answer(db, applicant_id, "(281) 555-0100", consent=False)
+        assert await self._status(applicant_id) == "declined"
+
+        await _linked_answer(db, applicant_id, "(281) 555-0100", consent=True, minutes=1)
+        assert await self._status(applicant_id) == "signed_up"
+
+    @pytest.mark.asyncio
+    async def test_text_signup_ignores_another_tenant_s_link(
+        self, db: AsyncSession, wired,  # noqa: F811
+    ) -> None:
+        applicant_id = await _tenant(db)
+        other_tenant = await _tenant(db)
+
+        await _linked_answer(db, other_tenant, "(281) 555-0100", consent=True)
+
+        assert await self._status(applicant_id) == "not_yet"

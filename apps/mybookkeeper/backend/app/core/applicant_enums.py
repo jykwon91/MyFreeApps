@@ -39,6 +39,7 @@ APPLICANT_EVENT_TYPES: tuple[str, ...] = APPLICANT_STAGES + (
     "extension_undone",
     "sensitive_revealed",
     "contact_email_changed",
+    "contact_phone_changed",
 )
 
 # Written for the audit trail, never shown on the applicant's history: looking

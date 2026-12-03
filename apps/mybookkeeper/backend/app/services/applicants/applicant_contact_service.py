@@ -1,28 +1,28 @@
-"""Service for changing an applicant's contact email.
+"""Service for changing an applicant's contact email and phone.
 
-The address is PII (encrypted at rest), so the ``contact_email_changed``
-event records only whether an address was added, changed or removed —
-never the address itself.
+Both are PII (encrypted at rest), so the ``contact_email_changed`` /
+``contact_phone_changed`` events record only whether a value was added,
+changed or removed — never the value itself.
+
+A phone change is written by the host here, and by the tenant through their
+own text sign-up link (``sms_signup_link_service``); both go through
+``change_contact_phone`` so the stored form and the event are the same.
 """
 from __future__ import annotations
 
 import datetime as _dt
 import uuid
 
+from platform_shared.services.phone_number import to_e164
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.sms_signup_link_constants import CONTACT_PHONE_CHANGED_EVENT
 from app.db.session import unit_of_work
+from app.models.applicants.applicant import Applicant
 from app.repositories.applicants import applicant_event_repo, applicant_repo
 from app.schemas.applicants.applicant_detail_response import ApplicantDetailResponse
 from app.services.applicants import applicant_service
-
-
-def _change_kind(old: str | None, new: str | None) -> str | None:
-    if old == new:
-        return None
-    if old is None:
-        return "added"
-    if new is None:
-        return "removed"
-    return "changed"
+from app.services.applicants.contact_change_kind import contact_change_kind
 
 
 async def update_contact_email(
@@ -49,7 +49,7 @@ async def update_contact_email(
         if applicant is None:
             raise LookupError(f"Applicant {applicant_id} not found")
 
-        change = _change_kind(applicant.contact_email or None, contact_email)
+        change = contact_change_kind(applicant.contact_email or None, contact_email)
         if change is not None:
             await applicant_repo.update_contact_email(
                 db, applicant=applicant, contact_email=contact_email, now=now,
@@ -62,6 +62,72 @@ async def update_contact_email(
                 occurred_at=now,
                 payload={"change": change},
             )
+
+    return await applicant_service.get_applicant(
+        organization_id, user_id, applicant_id,
+    )
+
+
+async def change_contact_phone(
+    db: AsyncSession,
+    *,
+    applicant: Applicant,
+    contact_phone: str | None,
+    actor: str,
+    now: _dt.datetime,
+) -> str | None:
+    """Store ``contact_phone`` (already E.164, or None to remove it) and record the change.
+
+    The same number typed another way ("(713) 555-0100" on file, "+17135550100"
+    now) is no change. Returns what changed (``added`` / ``changed`` /
+    ``removed``), or None when nothing did.
+    """
+    old = applicant.contact_phone or None
+    change = contact_change_kind(to_e164(old) or old, contact_phone)
+    if change is None:
+        return None
+    await applicant_repo.update_contact_phone(
+        db, applicant=applicant, contact_phone=contact_phone, now=now,
+    )
+    await applicant_event_repo.append(
+        db,
+        applicant_id=applicant.id,
+        event_type=CONTACT_PHONE_CHANGED_EVENT,
+        actor=actor,
+        occurred_at=now,
+        payload={"change": change},
+    )
+    return change
+
+
+async def update_contact_phone(
+    *,
+    organization_id: uuid.UUID,
+    user_id: uuid.UUID,
+    applicant_id: uuid.UUID,
+    contact_phone: str | None,
+) -> ApplicantDetailResponse:
+    """Set or clear the applicant's phone, as the host typed it (already E.164).
+
+    Raises:
+        LookupError: applicant not found for (organization_id, user_id).
+    """
+    async with unit_of_work() as db:
+        applicant = await applicant_repo.get(
+            db,
+            applicant_id=applicant_id,
+            organization_id=organization_id,
+            user_id=user_id,
+        )
+        if applicant is None:
+            raise LookupError(f"Applicant {applicant_id} not found")
+        await change_contact_phone(
+            db,
+            applicant=applicant,
+            contact_phone=contact_phone,
+            actor="host",
+            now=_dt.datetime.now(_dt.UTC),
+        )
 
     return await applicant_service.get_applicant(
         organization_id, user_id, applicant_id,

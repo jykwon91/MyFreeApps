@@ -10,10 +10,16 @@ import uuid
 
 from platform_shared.services.phone_number import to_e164
 
+from app.core.security import phone_lookup_hash
 from app.core.sms_signup_url import sms_signup_url
+from app.core.text_signup_status import TextSignupStatus
 from app.db.session import unit_of_work
 from app.repositories.applicants import applicant_repo
-from app.repositories.rent import rent_reminder_plan_repo, rent_reminder_send_repo
+from app.repositories.rent import (
+    rent_reminder_plan_repo,
+    rent_reminder_send_repo,
+    sms_consent_repo,
+)
 from app.schemas.rent.rent_reminder_overview_response import RentReminderOverviewResponse
 from app.schemas.rent.rent_reminder_plan_request import RentReminderPlanRequest
 from app.schemas.rent.rent_reminder_plan_response import RentReminderPlanResponse
@@ -82,6 +88,24 @@ async def _signed_up_for_texts(*, owner_may_text: bool, contact_phone: str | Non
     return phone is not None and await number_has_consented(phone)
 
 
+async def _text_signup(
+    db, *, owner_may_text: bool, applicant_id: uuid.UUID, contact_phone: str | None,
+) -> TextSignupStatus:
+    """The newest answer about the tenant, through their link or for their number.
+    Never looked up for an owner who can't text."""
+    if not owner_may_text:
+        return "not_yet"
+    phone = to_e164(contact_phone)
+    choice = await sms_consent_repo.newest_choice_for_tenant(
+        db,
+        applicant_id=applicant_id,
+        phone_hash=phone_lookup_hash(phone) if phone is not None else None,
+    )
+    if choice is None:
+        return "not_yet"
+    return "signed_up" if choice else "declined"
+
+
 async def require_tenant(db, *, organization_id, user_id, applicant_id):
     applicant = await applicant_repo.get(
         db, applicant_id=applicant_id, organization_id=organization_id, user_id=user_id,
@@ -130,6 +154,12 @@ async def get_overview(
             tenant_has_phone=bool((applicant.contact_phone or "").strip()),
             tenant_signed_up_for_texts=await _signed_up_for_texts(
                 owner_may_text=owner_may_text, contact_phone=applicant.contact_phone,
+            ),
+            text_signup=await _text_signup(
+                db,
+                owner_may_text=owner_may_text,
+                applicant_id=applicant.id,
+                contact_phone=applicant.contact_phone,
             ),
         )
 

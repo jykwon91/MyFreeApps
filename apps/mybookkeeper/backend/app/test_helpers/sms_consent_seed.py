@@ -8,18 +8,23 @@
 - Make the caller the texting account (``SMS_SENDER_USER_ID``) for this
   process, and put the original back afterwards, so a spec can open the
   signed-in list of sign-ups.
-- Reset the sign-up page's per-network limit: every E2E request comes from one IP.
+- Read and delete the answers sent through one tenant's own sign-up link, and
+  that tenant's links, by the tenant's id. The answers outlive the tenant, so
+  a spec deletes them before deleting the tenant.
+- Reset the sign-up page's per-network limits: every E2E request comes from one IP.
 """
+import uuid
+
 from fastapi import APIRouter, Depends, HTTPException, Query
 from platform_shared.services.phone_number import parse_e164
 
 from app.core.auth import current_active_user
 from app.core.config import settings
-from app.core.rate_limit import sms_signup_limiter
+from app.core.rate_limit import sms_signup_limiter, sms_signup_link_check_limiter
 from app.db.session import AsyncSessionLocal, unit_of_work
 from app.models.rent.sms_consent import SmsConsent
 from app.models.user.user import User
-from app.repositories.rent import sms_consent_repo
+from app.repositories.rent import sms_consent_repo, sms_signup_link_repo
 from app.schemas.rent.sms_consent_stored import SmsConsentStored
 from app.schemas.rent.sms_text_reply_seed_request import SmsTextReplySeedRequest
 from app.schemas.rent.sms_text_reply_seed_response import SmsTextReplySeedResponse
@@ -93,6 +98,25 @@ async def delete_text_replies(message_sid: list[str] = Query(min_length=1)) -> N
         await sms_consent_repo.delete_by_ids(db, [consent.id for consent in matched])
 
 
+@router.get("/test/sms-consents/applicant/{applicant_id}", response_model=list[SmsConsentStored])
+async def list_linked_sms_consents(applicant_id: uuid.UUID) -> list[SmsConsentStored]:
+    _require_test_mode()
+    async with AsyncSessionLocal() as db:
+        consents = await sms_consent_repo.list_for_applicant(db, applicant_id)
+    return [SmsConsentStored.model_validate(consent) for consent in consents]
+
+
+@router.delete("/test/sms-consents/applicant/{applicant_id}", status_code=204)
+async def delete_linked_sms_consents(applicant_id: uuid.UUID) -> None:
+    """Deletes the tenant's linked answers and links; none recorded is no error."""
+    _require_test_mode()
+    async with unit_of_work() as db:
+        consents = await sms_consent_repo.list_for_applicant(db, applicant_id)
+        await sms_consent_repo.delete_by_ids(db, [consent.id for consent in consents])
+        links = await sms_signup_link_repo.list_for_applicant(db, applicant_id)
+        await sms_signup_link_repo.delete_by_ids(db, [link.id for link in links])
+
+
 @router.post("/test/sms-sender", status_code=204)
 async def become_sms_sender(user: User = Depends(current_active_user)) -> None:
     _require_test_mode()
@@ -112,3 +136,4 @@ async def restore_sms_sender() -> None:
 async def reset_sms_signup_limit() -> None:
     _require_test_mode()
     sms_signup_limiter.reset()
+    sms_signup_link_check_limiter.reset()

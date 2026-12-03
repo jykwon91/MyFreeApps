@@ -360,6 +360,18 @@ async def update_contact_email(
     applicant.updated_at = now
 
 
+async def update_contact_phone(
+    db: AsyncSession,
+    *,
+    applicant: Applicant,
+    contact_phone: str | None,
+    now: _dt.datetime,
+) -> None:
+    """Set ``contact_phone`` on an already-loaded, tenant-scoped Applicant row."""
+    applicant.contact_phone = contact_phone
+    applicant.updated_at = now
+
+
 async def set_tenancy_ended(
     db: AsyncSession,
     *,

@@ -101,6 +101,9 @@ MBK_SENSITIVE_FIELDS: frozenset[str] = frozenset({
     "ical_import_secret_token",
     "ical_import_url",
     "token",
+    # Keyed code of a tenant's text sign-up link token. It can't open the
+    # link, but stays out of audit_logs like the secrets above.
+    "token_hash",
     # Gmail account addresses — the connected account on integrations, and the
     # account a reply/receipt send claim went through. Encrypted at rest.
     "gmail_address",

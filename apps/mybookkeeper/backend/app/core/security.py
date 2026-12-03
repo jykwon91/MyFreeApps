@@ -25,6 +25,10 @@ _GUIDE_UNLOCK_NETWORK_INFO = b"mybookkeeper-guide-unlock-network"
 # again, and tenants' replies go unforwarded (never misrouted) until each
 # tenant's next reminder text stores a fresh code.
 _MBK_PHONE_LOOKUP_INFO = b"mybookkeeper-phone-lookup-v1"
+# Key family for the codes of a tenant's text sign-up link
+# (``sms_signup_links.token_hash``). Changing it, or ENCRYPTION_KEY, only
+# makes every link already sent stop working; the landlord copies a new one.
+_MBK_SMS_SIGNUP_LINK_INFO = b"mybookkeeper-sms-signup-link-v1"
 
 
 def _derive_fernet(salt: bytes | None, info: bytes = b"mybookkeeper-token-encryption") -> Fernet:
@@ -37,6 +41,7 @@ _fernet_legacy: Fernet | None = None
 _pii_suite: FernetSuite | None = None
 _guide_unlock_network_key: bytes | None = None
 _phone_lookup_key: bytes | None = None
+_sms_signup_link_key: bytes | None = None
 
 
 def get_fernet() -> Fernet:
@@ -114,6 +119,17 @@ def phone_lookup_hash(e164: str) -> str:
             settings.encryption_key, salt=HKDF_SALT, info=_MBK_PHONE_LOOKUP_INFO,
         )
     return blind_index(_phone_lookup_key, e164)
+
+
+def sms_signup_link_token_hash(token: str) -> str:
+    """The keyed code of a text sign-up link's token: only the code is stored,
+    so a database copy can't be turned back into working links."""
+    global _sms_signup_link_key
+    if _sms_signup_link_key is None:
+        _sms_signup_link_key = derive_key(
+            settings.encryption_key, salt=HKDF_SALT, info=_MBK_SMS_SIGNUP_LINK_INFO,
+        )
+    return blind_index(_sms_signup_link_key, token)
 
 
 def admin_api_key_matches(provided: str, configured: str) -> bool:

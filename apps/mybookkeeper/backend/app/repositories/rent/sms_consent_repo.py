@@ -9,7 +9,7 @@ from __future__ import annotations
 import uuid
 from collections.abc import Collection
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, or_, select
 from sqlalchemy.engine import CursorResult
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -39,6 +39,32 @@ async def newest_choice_for_phone_hash(db: AsyncSession, phone_hash: str) -> boo
         .limit(1),
     )
     return result.scalar_one_or_none()
+
+
+async def newest_choice_for_tenant(
+    db: AsyncSession, *, applicant_id: uuid.UUID, phone_hash: str | None,
+) -> bool | None:
+    """Whether the newest answer about a tenant agreed to texts, or None with no answer.
+
+    An answer is about the tenant when it came through their own sign-up link,
+    or is for the number on their record (``phone_hash``; None with no usable number).
+    """
+    about_tenant = SmsConsent.applicant_id == applicant_id
+    if phone_hash is not None:
+        about_tenant = or_(about_tenant, SmsConsent.phone_hash == phone_hash)
+    result = await db.execute(
+        select(SmsConsent.consented)
+        .where(about_tenant)
+        .order_by(SmsConsent.created_at.desc(), SmsConsent.id.desc())
+        .limit(1),
+    )
+    return result.scalar_one_or_none()
+
+
+async def list_for_applicant(db: AsyncSession, applicant_id: uuid.UUID) -> list[SmsConsent]:
+    """For the E2E helpers only (``app/test_helpers/sms_consent_seed.py``)."""
+    result = await db.execute(select(SmsConsent).where(SmsConsent.applicant_id == applicant_id))
+    return list(result.scalars())
 
 
 async def has_web_form_yes(db: AsyncSession, phone_hash: str) -> bool:

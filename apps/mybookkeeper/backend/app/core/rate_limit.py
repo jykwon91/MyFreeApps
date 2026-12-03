@@ -41,6 +41,10 @@ from app.core.sms_consent_constants import (
     SMS_SIGNUP_RATE_LIMIT_MAX,
     SMS_SIGNUP_RATE_LIMIT_WINDOW_SECONDS,
 )
+from app.core.sms_signup_link_constants import (
+    SMS_SIGNUP_LINK_CHECK_RATE_LIMIT_MAX,
+    SMS_SIGNUP_LINK_CHECK_RATE_LIMIT_WINDOW_SECONDS,
+)
 from app.core.welcome_manual_constants import (
     WELCOME_MANUAL_EMAIL_ORG_MAX_PER_DAY,
     WELCOME_MANUAL_EMAIL_ORG_WINDOW_SECONDS,
@@ -71,6 +75,7 @@ __all__ = [
     "document_re_extract_limiter",
     "admin_db_key_failure_limiter",
     "sms_signup_limiter",
+    "sms_signup_link_check_limiter",
     "welcome_manual_email_user_limiter",
     "welcome_manual_email_org_limiter",
     "require_turnstile",
@@ -139,6 +144,12 @@ admin_db_key_failure_limiter = ClientNetworkLimiter(
 sms_signup_limiter = ClientNetworkLimiter(
     max_attempts=SMS_SIGNUP_RATE_LIMIT_MAX,
     window_seconds=SMS_SIGNUP_RATE_LIMIT_WINDOW_SECONDS,
+)
+# Opening a tenant's own sign-up link (``GET /sms-consents/public/{token}``),
+# per client network. Its send counts against ``sms_signup_limiter``.
+sms_signup_link_check_limiter = ClientNetworkLimiter(
+    max_attempts=SMS_SIGNUP_LINK_CHECK_RATE_LIMIT_MAX,
+    window_seconds=SMS_SIGNUP_LINK_CHECK_RATE_LIMIT_WINDOW_SECONDS,
 )
 # Emailing a guide sends platform mail with a PDF to any address the host types.
 welcome_manual_email_user_limiter = RateLimiter(
