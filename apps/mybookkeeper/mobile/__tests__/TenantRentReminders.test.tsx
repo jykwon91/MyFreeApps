@@ -32,13 +32,18 @@ import { session } from "../src/lib/session";
 import { store } from "../src/lib/store";
 import { aRentLedger, aRentSchedule } from "../test-support/aRentLedger";
 import { textSignupNote } from "@mybookkeeper/api-client/utils/textSignupNote";
+import { textSignupLinkMessage } from "@mybookkeeper/api-client/utils/textSignupLinkMessage";
+import { TEXT_SIGNUP_LINK_MESSAGES } from "@mybookkeeper/api-client/constants/textSignupLink";
+import * as Clipboard from "expo-clipboard";
 import { aReminderOverview, aReminderPlan, aReminderPreview, aReminderSend, SIGNUP_URL } from "../test-support/aRentReminder";
 
 jest.mock("expo-router", () => ({ router: { push: jest.fn() } }));
+jest.mock("expo-clipboard", () => ({ setStringAsync: jest.fn(async () => true) }));
 jest.mock("expo-local-authentication", () => ({ SecurityLevel: { NONE: 0 }, authenticateAsync: jest.fn(), getEnrolledLevelAsync: jest.fn() }));
 jest.mock("react-native-safe-area-context", () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 
 const originalAdapter = api.defaults.adapter;
+const SIGNUP_LINK_URL = "https://mbk.example/sms-signup/tok123";
 const SEND_BUTTON = "Send now to Dana";
 const TEXT_WITH_TWILIO = "The text is with Twilio, and I'll show in the history whether it went out.";
 const SENT_EMAIL_TEXT_WITH_TWILIO = "I sent the email. The text is with Twilio, and I'll show in the history whether it went out.";
@@ -54,6 +59,9 @@ interface ServerState {
   afterSend?: () => void;
   sendBodies: unknown[];
   workspaceReads: number;
+  /** What a new sign-up link answers: its address, or an HTTP error status. */
+  linkAnswer: string | number;
+  linkRequests: number;
 }
 
 function startServer(overrides: Partial<ServerState> = {}): ServerState {
@@ -66,6 +74,8 @@ function startServer(overrides: Partial<ServerState> = {}): ServerState {
     sendAnswer: [aReminderSend(), aReminderSend({ id: "send2", channel: "sms", status: "sent_to_provider" })],
     sendBodies: [],
     workspaceReads: 0,
+    linkAnswer: SIGNUP_LINK_URL,
+    linkRequests: 0,
     ...overrides,
   };
   const adapter: AxiosAdapter = async (config: AxiosRequestConfig) => {
@@ -81,6 +91,11 @@ function startServer(overrides: Partial<ServerState> = {}): ServerState {
       return respond([{ id: "w1", name: "Mine", org_role: server.role }]);
     }
     if (url.startsWith("/rent-ledger/")) return respond(server.ledger);
+    if (url.endsWith("/signup-link")) {
+      server.linkRequests += 1;
+      const link = server.linkAnswer;
+      return typeof link === "number" ? respond(null, link) : respond({ url: link, expires_at: "2031-01-01T00:00:00Z" }, 201);
+    }
     if (url.endsWith("/send-now")) {
       server.sendBodies.push(JSON.parse(config.data as string));
       const sent = server.sendAnswer;
@@ -667,5 +682,45 @@ describe("reminder wording", () => {
       message: `I can't tell if the email went out. ${reason}. ${TEXT_WITH_TWILIO}`,
       isProblem: true,
     });
+  });
+});
+
+describe("the tenant's own text sign-up link", () => {
+  it("shows whether the tenant agreed to texts", async () => {
+    await renderReminders(startServer({ overview: aReminderOverview({ text_signup: "declined" }) }));
+    expect(await screen.findByText(TEXT_SIGNUP_LINK_MESSAGES.heading)).toBeTruthy();
+    expect(screen.getByText("Declined")).toBeTruthy();
+  });
+
+  it("makes a link and copies the ready-to-send message", async () => {
+    const server = startServer({ overview: aReminderOverview({ text_signup: "not_yet" }) });
+    await renderReminders(server);
+    expect(await screen.findByText("Not yet")).toBeTruthy();
+
+    await fireEvent.press(screen.getByText(TEXT_SIGNUP_LINK_MESSAGES.copy));
+
+    await waitFor(() => expect(Clipboard.setStringAsync).toHaveBeenCalledWith(textSignupLinkMessage(SIGNUP_LINK_URL)));
+    expect(server.linkRequests).toBe(1);
+    expect(await screen.findByText(TEXT_SIGNUP_LINK_MESSAGES.copied)).toBeTruthy();
+  });
+
+  it("says so and copies nothing when the link couldn't be made", async () => {
+    await renderReminders(startServer({ linkAnswer: 500 }));
+    await fireEvent.press(await screen.findByText(TEXT_SIGNUP_LINK_MESSAGES.copy));
+
+    expect(await screen.findByText(TEXT_SIGNUP_LINK_MESSAGES.failed)).toBeTruthy();
+    expect(Clipboard.setStringAsync).not.toHaveBeenCalled();
+  });
+
+  it("isn't shown on a plan that doesn't text, and has no button for a viewer", async () => {
+    await renderReminders(startServer({ overview: aReminderOverview({ plan: aReminderPlan({ sms_enabled: false }) }) }));
+    expect(await screen.findByText(/^Weekly/)).toBeTruthy();
+    expect(screen.queryByText(TEXT_SIGNUP_LINK_MESSAGES.heading)).toBeNull();
+  });
+
+  it("shows only the status to a viewer", async () => {
+    await renderReminders(startServer({ role: "viewer" }));
+    expect(await screen.findByText("Signed up")).toBeTruthy();
+    expect(screen.queryByText(TEXT_SIGNUP_LINK_MESSAGES.copy)).toBeNull();
   });
 });

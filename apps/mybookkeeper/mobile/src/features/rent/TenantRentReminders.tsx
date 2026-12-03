@@ -11,6 +11,7 @@ import { useCanWrite } from "../workspace/useCanWrite";
 import RentReminderHistory from "./RentReminderHistory";
 import RentReminderNext from "./RentReminderNext";
 import RentReminderSheet from "./RentReminderSheet";
+import TextSignupLink from "./TextSignupLink";
 
 interface TenantRentRemindersProps {
   applicantId: string;
@@ -95,6 +96,9 @@ export default function TenantRentReminders({ applicantId, name, hasEnded }: Ten
         </>
       )}
       {hasEnded ? <Text style={mutedText}>{REMINDER_MESSAGES.tenancyEnded}</Text> : null}
+      {plan.sms_enabled && overview.sms.available && overview.sms.allowed ? (
+        <TextSignupLink applicantId={applicantId} canWrite={canWrite} status={overview.text_signup} />
+      ) : null}
       <RentReminderNext applicantId={applicantId} isStale={Boolean(error)} name={name} overview={overview} plan={plan} showSend={canWrite && !hasEnded} />
       <RentReminderHistory applicantId={applicantId} />
       {canWrite ? (
