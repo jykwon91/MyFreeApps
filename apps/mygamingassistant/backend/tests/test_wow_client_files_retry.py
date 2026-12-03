@@ -1,5 +1,7 @@
-"""client_file survives a wago.tools 429 by backing off, but not other HTTP errors."""
+"""Generator downloads survive a timeout or a 429 by backing off, but not other HTTP errors."""
+import io
 import urllib.error
+from pathlib import Path
 
 import pytest
 
@@ -11,34 +13,51 @@ def _http_error(code: int) -> urllib.error.HTTPError:
     return urllib.error.HTTPError("https://wago.tools/x", code, "err", {}, None)  # type: ignore[arg-type]
 
 
-def test_retries_after_rate_limit(monkeypatch: pytest.MonkeyPatch, tmp_path) -> None:
-    monkeypatch.setattr(sources, "CACHE_DIR", tmp_path)
-    monkeypatch.setattr(client_files.time, "sleep", lambda _s: None)
+def _fail_then_serve(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, failures: list[Exception]) -> list[int]:
     calls: list[int] = []
 
-    def fake_fetch(_url: str, dest):
+    def fake_urlopen(_req: object, timeout: int) -> io.BytesIO:
         calls.append(1)
-        if len(calls) < 3:
-            raise _http_error(429)
-        dest.parent.mkdir(parents=True, exist_ok=True)
-        dest.write_bytes(b"ok")
-        return dest
+        if failures:
+            raise failures.pop(0)
+        return io.BytesIO(b"ok")
 
-    monkeypatch.setattr(sources, "_fetch", fake_fetch)
+    monkeypatch.setattr(sources, "CACHE_DIR", tmp_path)
+    monkeypatch.setattr(sources.time, "sleep", lambda _s: None)
+    monkeypatch.setattr(sources.urllib.request, "urlopen", fake_urlopen)
+    return calls
+
+
+@pytest.mark.parametrize(
+    "failure",
+    [
+        _http_error(429),
+        TimeoutError("handshake timed out"),
+        urllib.error.URLError("handshake timed out"),
+        ConnectionResetError("reset"),
+    ],
+)
+def test_transient_failures_are_retried(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, failure: Exception) -> None:
+    calls = _fail_then_serve(monkeypatch, tmp_path, [failure, failure])
     assert client_files.client_file(1) == b"ok"
     assert len(calls) == 3
 
 
-def test_other_http_errors_are_not_retried(monkeypatch: pytest.MonkeyPatch, tmp_path) -> None:
-    monkeypatch.setattr(sources, "CACHE_DIR", tmp_path)
-    monkeypatch.setattr(client_files.time, "sleep", lambda _s: None)
-    calls: list[int] = []
+def test_every_download_is_retried_not_only_client_files(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    calls = _fail_then_serve(monkeypatch, tmp_path, [TimeoutError("slow")])
+    assert sources.wago_file(2) == b"ok"
+    assert len(calls) == 2
 
-    def fake_fetch(_url: str, _dest):
-        calls.append(1)
-        raise _http_error(404)
 
-    monkeypatch.setattr(sources, "_fetch", fake_fetch)
+def test_gives_up_after_the_last_attempt(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    calls = _fail_then_serve(monkeypatch, tmp_path, [TimeoutError("down")] * sources.RETRIES)
+    with pytest.raises(TimeoutError):
+        client_files.client_file(1)
+    assert len(calls) == sources.RETRIES
+
+
+def test_other_http_errors_are_not_retried(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    calls = _fail_then_serve(monkeypatch, tmp_path, [_http_error(404)])
     with pytest.raises(urllib.error.HTTPError):
         client_files.client_file(1)
     assert len(calls) == 1
