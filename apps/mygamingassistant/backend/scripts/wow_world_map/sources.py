@@ -15,8 +15,11 @@ cache dir (printed at start) to force a refresh.
 from __future__ import annotations
 
 import csv
+import http.client
 import io
 import tempfile
+import time
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -44,14 +47,38 @@ _USER_AGENT = "MyGamingAssistant world-map generator (github.com/jykwon91/MyFree
 
 CACHE_DIR = Path(tempfile.gettempdir()) / "mga-wow-world-map-cache"
 
+RETRIES = 5
+HTTP_TOO_MANY_REQUESTS = 429
+RATE_LIMIT_BACKOFF_SECONDS = 15
+
+
+def _download(req: urllib.request.Request) -> bytes:
+    """The response body. A dropped connection, a timeout or a 429 is retried with
+    back-off (a refresh is thousands of downloads); any other HTTP error is not."""
+    for attempt in range(RETRIES):
+        try:
+            with urllib.request.urlopen(req, timeout=180) as resp:
+                return resp.read()
+        except urllib.error.HTTPError as exc:
+            if exc.code != HTTP_TOO_MANY_REQUESTS or attempt == RETRIES - 1:
+                raise
+            wait = RATE_LIMIT_BACKOFF_SECONDS * 2 ** attempt
+            print(f"  {req.full_url}: rate limited, waiting {wait}s")
+            time.sleep(wait)
+        except (urllib.error.URLError, http.client.HTTPException, ConnectionError, TimeoutError) as exc:
+            if attempt == RETRIES - 1:
+                raise
+            print(f"  {req.full_url}: {exc}, retrying")
+            time.sleep(2 ** attempt)
+    raise AssertionError("unreachable")
+
 
 def _fetch(url: str, dest: Path) -> Path:
     if dest.exists() and dest.stat().st_size > 0:
         return dest
     dest.parent.mkdir(parents=True, exist_ok=True)
     req = urllib.request.Request(url, headers={"User-Agent": _USER_AGENT})
-    with urllib.request.urlopen(req, timeout=180) as resp:
-        data = resp.read()
+    data = _download(req)
     tmp = dest.with_suffix(dest.suffix + ".part")
     tmp.write_bytes(data)
     tmp.replace(dest)
