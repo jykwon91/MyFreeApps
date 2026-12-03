@@ -14,6 +14,8 @@ const mockSends = vi.fn();
 const mockCreate = vi.fn();
 const mockUpdate = vi.fn();
 const mockSendNow = vi.fn();
+const mockCreateLink = vi.fn();
+const createLinkState = { isLoading: false };
 const sendNowState = { isLoading: false };
 
 vi.mock("@mybookkeeper/api-client/store/rentRemindersApi", () => ({
@@ -23,6 +25,7 @@ vi.mock("@mybookkeeper/api-client/store/rentRemindersApi", () => ({
   useCreateRentReminderPlanMutation: () => [mockCreate, { isLoading: false }],
   useUpdateRentReminderPlanMutation: () => [mockUpdate, { isLoading: false }],
   useSendRentReminderNowMutation: () => [mockSendNow, sendNowState],
+  useCreateSmsSignupLinkMutation: () => [mockCreateLink, createLinkState],
 }));
 
 const mockShowError = vi.fn();
@@ -53,6 +56,7 @@ const NO_PLAN: RentReminderOverview = {
   tenant_has_email: true,
   tenant_has_phone: true,
   tenant_signed_up_for_texts: true,
+  text_signup: "signed_up",
 };
 
 /** Sonu: $1,500/month, pays every Sunday, reminded Saturday at 6pm. */

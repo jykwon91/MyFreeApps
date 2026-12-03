@@ -4,7 +4,7 @@ import {
   SMS_SIGNUP_NAME_MAX_LENGTH,
   SMS_SIGNUP_PHONE_INPUT_MAX_LENGTH,
 } from "@mybookkeeper/api-client/constants/smsConsent";
-import type { SmsSignupFormController } from "./useSmsSignupForm";
+import type { SmsSignupFormController } from "./useSmsSignupFormState";
 import SmsConsentCheckbox from "./SmsConsentCheckbox";
 
 const INPUT_CLASS =
@@ -22,20 +22,22 @@ export default function SmsSignupForm({ controller }: SmsSignupFormProps) {
 
   return (
     <form onSubmit={controller.handleSubmit} noValidate className="space-y-4" data-testid="sms-signup-form">
-      <div>
-        <label htmlFor={nameFeedback.id} className="block text-sm font-medium mb-1">Your name</label>
-        <input
-          id={nameFeedback.id}
-          type="text"
-          autoComplete="name"
-          value={form.fullName}
-          onChange={(event) => update("fullName", event.target.value)}
-          maxLength={SMS_SIGNUP_NAME_MAX_LENGTH}
-          className={INPUT_CLASS}
-          {...fieldFeedbackAria(nameFeedback)}
-        />
-        <FieldFeedback {...nameFeedback} />
-      </div>
+      {controller.askName ? (
+        <div>
+          <label htmlFor={nameFeedback.id} className="block text-sm font-medium mb-1">Your name</label>
+          <input
+            id={nameFeedback.id}
+            type="text"
+            autoComplete="name"
+            value={form.fullName}
+            onChange={(event) => update("fullName", event.target.value)}
+            maxLength={SMS_SIGNUP_NAME_MAX_LENGTH}
+            className={INPUT_CLASS}
+            {...fieldFeedbackAria(nameFeedback)}
+          />
+          <FieldFeedback {...nameFeedback} />
+        </div>
+      ) : null}
       <div>
         <label htmlFor={phoneFeedback.id} className="block text-sm font-medium mb-1">Mobile number</label>
         <input

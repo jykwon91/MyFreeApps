@@ -9,6 +9,7 @@ import RentReminderForm from "./RentReminderForm";
 import RentReminderHistory from "./RentReminderHistory";
 import RentReminderPreviewBox from "./RentReminderPreviewBox";
 import RentReminderSkeleton from "./RentReminderSkeleton";
+import RentReminderTextSignupLink from "./RentReminderTextSignupLink";
 import RentReminderTextSignupNote from "./RentReminderTextSignupNote";
 
 export interface RentReminderCardProps {
@@ -93,6 +94,13 @@ export default function RentReminderCard({ applicantId }: RentReminderCardProps)
         ) : null}
       </div>
 
+      {plan.sms_enabled && overview.sms.available && overview.sms.allowed ? (
+        <RentReminderTextSignupLink
+          applicantId={applicantId}
+          status={overview.text_signup}
+          canWrite={canWrite}
+        />
+      ) : null}
       {plan.sms_enabled && needsTextSignup(overview) ? (
         <RentReminderTextSignupNote signupUrl={overview.sms.signup_url} />
       ) : null}

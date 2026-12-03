@@ -3,6 +3,10 @@ import type { TextSignupStatus } from "../types/sms/text-signup-status";
 /** How long a tenant's sign-up link works. Mirrors `SMS_SIGNUP_LINK_TTL_DAYS` in the backend. */
 export const SMS_SIGNUP_LINK_TTL_DAYS = 30;
 
+/** Mirrors the backend's `SMS_SIGNUP_LINK_INVALID_DETAIL`: one message for an unknown, expired or used link. */
+export const SMS_SIGNUP_LINK_INVALID_MESSAGE =
+  "This sign-up link has expired or was already used. Ask your landlord for a new one.";
+
 /** The tenant's own text sign-up link on their Rent reminders card, on the website and the phone. */
 export const TEXT_SIGNUP_LINK_MESSAGES = {
   heading: "Text sign-up",

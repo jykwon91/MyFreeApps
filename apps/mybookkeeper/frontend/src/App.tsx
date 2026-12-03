@@ -74,6 +74,7 @@ import PublicWelcomeManual from "@/app/pages/PublicWelcomeManual";
 import PrivacyPolicy from "@/app/pages/PrivacyPolicy";
 import About from "@/app/pages/About";
 import SmsSignup from "@/app/pages/SmsSignup";
+import SmsSignupLink from "@/app/pages/SmsSignupLink";
 import TermsOfService from "@/app/pages/TermsOfService";
 import AdminSkeleton from "@/admin/components/AdminSkeleton";
 const AdminLayout = lazy(() => import("@/admin/components/AdminLayout"));
@@ -106,6 +107,7 @@ export default function App() {
               <Route path="/terms" element={<TermsOfService />} />
               <Route path="/about" element={<About />} />
               <Route path="/sms-signup" element={<SmsSignup />} />
+              <Route path="/sms-signup/:token" element={<SmsSignupLink />} />
               <Route path="/support-myfreeapps" element={<Support appName="MyBookkeeper" />} />
               <Route path="/forgot-password" element={<ForgotPassword />} />
               <Route path="/reset-password" element={<ResetPassword />} />

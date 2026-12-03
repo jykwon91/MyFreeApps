@@ -19,6 +19,7 @@ const OVERVIEW = {
   tenant_has_email: true,
   tenant_has_phone: true,
   tenant_signed_up_for_texts: false,
+  text_signup: "not_yet",
   plan: {
     id: "plan-1",
     applicant_id: APPLICANT_ID,
