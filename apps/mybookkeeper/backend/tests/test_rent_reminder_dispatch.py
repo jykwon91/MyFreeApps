@@ -146,7 +146,7 @@ def wired(db: AsyncSession):
         ):
             stack.enter_context(patch(target, may_text))
         for target in (
-            "app.services.rent.rent_reminder_dispatch_service.number_has_consented",
+            "app.services.rent.rent_reminder_text_recipient.number_has_consented",
             "app.services.rent.rent_reminder_service.number_has_consented",
         ):
             stack.enter_context(patch(target, consented))

@@ -21,7 +21,7 @@ from app.core.sms_consent_constants import SMS_CONSENT_VERSION
 from app.mappers.sms_consent_mapper import to_sms_consent
 from app.schemas.rent.sms_signup_request import SmsSignupRequest
 from app.services.rent import rent_reminder_dispatch_service as dispatch
-from app.services.rent import rent_reminder_service, sms_consent_gate
+from app.services.rent import rent_reminder_service, rent_reminder_text_recipient, sms_consent_gate
 from tests.test_rent_reminder_dispatch import (  # noqa: F401 — ``wired`` is a fixture
     ORG,
     SATURDAY_EVENING,
@@ -58,7 +58,9 @@ def _gate_on_the_test_session(db: AsyncSession) -> Iterator[None]:
 def real_gate(wired) -> Iterator[None]:  # noqa: F811 — the fixture imported above
     """``wired``, with the real sign-up check instead of its "signed up" stub."""
     with (
-        patch.object(dispatch, "number_has_consented", sms_consent_gate.number_has_consented),
+        patch.object(
+            rent_reminder_text_recipient, "number_has_consented", sms_consent_gate.number_has_consented,
+        ),
         patch.object(
             rent_reminder_service, "number_has_consented", sms_consent_gate.number_has_consented,
         ),
