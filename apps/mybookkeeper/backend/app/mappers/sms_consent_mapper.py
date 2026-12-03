@@ -11,6 +11,7 @@ from app.core.sms_consent_constants import (
     SMS_CONSENT_VERSION,
     SMS_SIGNUP_USER_AGENT_MAX_LENGTH,
 )
+from app.core.security import phone_lookup_hash
 from app.models.rent.sms_consent import SmsConsent
 from app.schemas.rent.sms_signup_request import SmsSignupRequest
 
@@ -21,6 +22,8 @@ def to_sms_consent(
     return SmsConsent(
         signup_name=payload.full_name,
         signup_phone=payload.mobile_phone,
+        # ``mobile_phone`` is already E.164 (``SmsSignupRequest`` checks it).
+        phone_hash=phone_lookup_hash(payload.mobile_phone),
         consented=payload.consent,
         consent_version=SMS_CONSENT_VERSION,
         consent_text=SMS_CONSENT_TEXT,

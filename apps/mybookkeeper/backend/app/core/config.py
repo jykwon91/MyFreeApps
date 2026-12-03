@@ -139,9 +139,11 @@ class Settings(BaseAppSettings):
 
     # ------------------------------------------------------------------
     # Texts go out from the operator's own number, so one account owns
-    # texting: the only one that can see SMS sign-ups
+    # texting: the only one that may send rent reminder texts
+    # (``rent_reminder_sms_permission``) and see SMS sign-ups
     # (``sms_consent_access``). Empty means nobody can. A string, not a
-    # UUID, so an empty env value parses.
+    # UUID, so an empty env value parses; ``app/core/sms_sender_boot_guard.py``
+    # checks it at boot.
     # ------------------------------------------------------------------
     sms_sender_user_id: str = ""
 

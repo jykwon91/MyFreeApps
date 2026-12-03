@@ -1154,6 +1154,10 @@
         "backend/app/core/rent_reminder_constants.py",
         "backend/app/core/rent_reminder_alert_messages.py",
         "backend/app/core/rent_reminder_request_id.py",
+        "backend/app/core/sms_sender.py",
+        "backend/app/core/sms_sender_boot_guard.py",
+        "backend/app/core/sms_sender_not_configured_error.py",
+        "backend/app/core/sms_signup_url.py",
         "backend/app/workers/scheduler_worker.py",
         "backend/alembic/versions/rentrem261015_add_rent_reminder_plans_and_sends.py",
         "backend/alembic/versions/rentremattempt261121_add_rent_reminder_send_attempt.py",
@@ -1165,7 +1169,10 @@
         "api-client/src/utils/rentReminderChannelWords.ts",
         "api-client/src/utils/rentReminderPossiblySent.ts",
         "api-client/src/utils/rentReminderPlanChannels.ts",
+        "api-client/src/utils/rentReminderTextSwitch.ts",
         "api-client/src/utils/isTextHandedOff.ts",
+        "api-client/src/utils/needsTextSignup.ts",
+        "api-client/src/utils/textSignupNote.ts",
         "api-client/src/constants/rentReminderLabels.ts",
         "api-client/src/utils/rentReminderForm.ts",
         "api-client/src/utils/rentReminderFormat.ts",
@@ -1185,7 +1192,11 @@
         "test_rent_reminder_request_id.py",
         "test_cross_org_isolation_http_2.py",
         "test_rent_reminder_send_audit.py",
-        "test_rent_reminder_channels.py"
+        "test_rent_reminder_channels.py",
+        "test_rent_reminder_sms_permission.py",
+        "test_sms_sender_boot_guard.py",
+        "test_sms_sender_boot_wiring.py",
+        "test_rent_reminder_sms_consent_gate.py"
       ],
       "frontend_tests": [
         "RentReminderCard.test.tsx",
@@ -1193,7 +1204,8 @@
       ],
       "e2e_specs": [
         "mocked/rent-reminder-time-zone-mock.spec.ts",
-        "mocked/rent-reminder-unknown-outcome-mock.spec.ts"
+        "mocked/rent-reminder-unknown-outcome-mock.spec.ts",
+        "mocked/rent-reminder-text-signup-mock.spec.ts"
       ]
     },
     "insurance": {
@@ -3309,6 +3321,8 @@
         "backend/app/core/us_mobile_number.py",
         "backend/app/test_helpers/sms_consent_seed.py",
         "backend/alembic/versions/smsconsent261130_add_sms_consents.py",
+        "backend/alembic/versions/smsconsenthash261203_add_sms_consent_phone_hash.py",
+        "backend/app/services/rent/sms_consent_gate.py",
         "api-client/src/constants/smsConsent.ts",
         "api-client/src/types/sms/",
         "api-client/src/store/smsConsentsApi.ts",
@@ -3325,7 +3339,9 @@
         "test_sms_consent_seed_routes.py",
         "test_sms_consent_matches_api_client.py",
         "test_us_mobile_number.py",
-        "test_rate_limit_client_network.py"
+        "test_rate_limit_client_network.py",
+        "test_rent_reminder_sms_consent_gate.py",
+        "test_sms_consent_phone_hash_migration.py"
       ],
       "frontend_tests": [
         "SmsSignup.test.tsx",

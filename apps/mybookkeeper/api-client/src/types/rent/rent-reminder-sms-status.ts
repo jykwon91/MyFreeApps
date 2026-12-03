@@ -1,8 +1,9 @@
-/** Whether this server can send texts, and from which number. */
+/** Whether this server can send texts, whether the plan's owner may send them, from which Twilio number, and where tenants sign up. */
 export interface RentReminderSmsStatus {
   available: boolean;
+  /** Whether the plan's owner (the caller, before there's a plan) may send texts. The server decides. */
+  allowed: boolean;
   from_number: string | null;
-  /** Message bodies are end-to-end encrypted through the relay. */
-  encrypted: boolean;
-  webhook_url: string;
+  /** The public page where a tenant's number agrees to texts. A text only goes to a number whose newest sign-up there said yes. */
+  signup_url: string;
 }

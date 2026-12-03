@@ -7,4 +7,6 @@ export interface RentReminderOverview {
   sms: RentReminderSmsStatus;
   tenant_has_email: boolean;
   tenant_has_phone: boolean;
+  /** Whether the newest text sign-up for the tenant's number said yes. Always false when the plan's owner may not text. */
+  tenant_signed_up_for_texts: boolean;
 }
