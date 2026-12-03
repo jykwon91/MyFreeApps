@@ -8,13 +8,16 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import Collection
+from typing import Any, TypeVar
 
-from sqlalchemy import delete, or_, select
+from sqlalchemy import Select, and_, delete, or_, select
 from sqlalchemy.engine import CursorResult
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.sms_consent_constants import SMS_CONSENT_SOURCE_WEB_FORM
 from app.models.rent.sms_consent import SmsConsent
+
+_RowT = TypeVar("_RowT", bound=tuple[Any, ...])
 
 
 async def create(db: AsyncSession, consent: SmsConsent) -> SmsConsent:
@@ -30,35 +33,47 @@ async def list_newest_first(db: AsyncSession) -> list[SmsConsent]:
     return list(result.scalars())
 
 
-async def newest_choice_for_phone_hash(db: AsyncSession, phone_hash: str) -> bool | None:
-    """Whether the newest answer with this lookup code agreed to texts, or None with no answer."""
+def _newest_first(stmt: Select[_RowT]) -> Select[_RowT]:
+    return stmt.order_by(SmsConsent.created_at.desc(), SmsConsent.id.desc()).limit(1)
+
+
+async def newest_for_phone_hash(db: AsyncSession, phone_hash: str) -> SmsConsent | None:
+    """The newest answer with this lookup code, or None with no answer."""
     result = await db.execute(
-        select(SmsConsent.consented)
-        .where(SmsConsent.phone_hash == phone_hash)
-        .order_by(SmsConsent.created_at.desc(), SmsConsent.id.desc())
-        .limit(1),
+        _newest_first(select(SmsConsent).where(SmsConsent.phone_hash == phone_hash)),
     )
     return result.scalar_one_or_none()
 
 
-async def newest_choice_for_tenant(
-    db: AsyncSession, *, applicant_id: uuid.UUID, phone_hash: str | None,
-) -> bool | None:
-    """Whether the newest answer about a tenant agreed to texts, or None with no answer.
+async def newest_linked_choice(db: AsyncSession, applicant_id: uuid.UUID) -> bool | None:
+    """Whether the newest answer sent through the tenant's own links agreed, or None with none."""
+    result = await db.execute(
+        _newest_first(select(SmsConsent.consented).where(SmsConsent.applicant_id == applicant_id)),
+    )
+    return result.scalar_one_or_none()
 
-    An answer is about the tenant when it came through their own sign-up link,
-    or is for the number on their record (``phone_hash``; None with no usable number).
+
+async def has_linked_no_after(
+    db: AsyncSession, *, applicant_id: uuid.UUID, after: SmsConsent,
+) -> bool:
+    """Whether a no came through the tenant's own links later than ``after``.
+
+    Later means later in the same order the newest answer is picked by
+    (``created_at``, then ``id``), so the two never disagree.
     """
-    about_tenant = SmsConsent.applicant_id == applicant_id
-    if phone_hash is not None:
-        about_tenant = or_(about_tenant, SmsConsent.phone_hash == phone_hash)
     result = await db.execute(
-        select(SmsConsent.consented)
-        .where(about_tenant)
-        .order_by(SmsConsent.created_at.desc(), SmsConsent.id.desc())
+        select(SmsConsent.id)
+        .where(
+            SmsConsent.applicant_id == applicant_id,
+            SmsConsent.consented.is_(False),
+            or_(
+                SmsConsent.created_at > after.created_at,
+                and_(SmsConsent.created_at == after.created_at, SmsConsent.id > after.id),
+            ),
+        )
         .limit(1),
     )
-    return result.scalar_one_or_none()
+    return result.scalar_one_or_none() is not None
 
 
 async def list_for_applicant(db: AsyncSession, applicant_id: uuid.UUID) -> list[SmsConsent]:

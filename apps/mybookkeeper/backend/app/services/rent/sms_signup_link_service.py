@@ -5,12 +5,16 @@ The tenant opens it, enters a mobile number and may tick the box. Their answer
 is saved against that tenant, with the same wording and checks as the open
 sign-up page:
 
-- a yes stops the link working, and if the number differs from the one on the
+- a yes stops every one of the tenant's links working (so an older link can't
+  undo it), and if the number differs from the one on the
   tenant's record, the record gets the new number (an audited change with a
   ``contact_phone_changed`` event) and the landlord gets an email with the old
   and new numbers;
 - a no is saved and changes nothing else, and the link keeps working, so the
   tenant can still change their mind.
+
+A link only works while its tenant is a current tenant: a tenancy the
+landlord ended, or a tenant record that was deleted, makes it refuse.
 
 The public side never says anything about the tenant or the landlord. An
 unknown, expired or used link is refused with one error and nothing is saved:
@@ -26,6 +30,7 @@ import uuid
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.applicant_enums import TENANT_STAGE
 from app.core.security import sms_signup_link_token_hash
 from app.core.sms_consent_constants import SMS_CONSENT_VERSION
 from app.core.sms_signup_link_constants import (
@@ -51,7 +56,11 @@ from app.schemas.rent.sms_signup_link_request import SmsSignupLinkRequest
 from app.schemas.rent.sms_signup_link_response import SmsSignupLinkResponse
 from app.services.applicants.applicant_contact_service import change_contact_phone
 from app.services.rent.contact_phone_change_notice import ContactPhoneChangeNotice
-from app.services.rent.rent_reminder_service import require_tenant
+from app.services.rent.rent_reminder_service import (
+    TenantNotFoundError,
+    require_owner_may_text,
+    require_tenant,
+)
 from app.services.rent.sms_signup_link_invalid_error import SmsSignupLinkInvalidError
 from app.services.rent.sms_signup_version_mismatch_error import SmsSignupVersionMismatchError
 from app.services.system import email_service
@@ -75,11 +84,18 @@ async def create_link(
     """A new link for the tenant. Only its code is stored; the token is in the URL alone.
 
     Raises:
-        rent_reminder_service.TenantNotFoundError: no such tenant for this landlord.
+        rent_reminder_service.TenantNotFoundError: no such current tenant for this landlord.
+        rent_reminder_service.SmsNotAllowedError: texts to this tenant can't be sent
+            from this account, so a sign-up would never lead to one.
     """
     token = secrets.token_urlsafe(SMS_SIGNUP_LINK_TOKEN_BYTES)
     async with unit_of_work() as db:
-        await require_tenant(
+        tenant = await require_tenant(
+            db, organization_id=organization_id, user_id=user_id, applicant_id=applicant_id,
+        )
+        if not _is_current_tenant(tenant):
+            raise TenantNotFoundError(str(applicant_id))
+        await require_owner_may_text(
             db, organization_id=organization_id, user_id=user_id, applicant_id=applicant_id,
         )
         link = await sms_signup_link_repo.create(
@@ -100,22 +116,46 @@ async def check_link(token: str) -> None:
     """Whether the link still works, for the page to show its form.
 
     Raises:
-        SmsSignupLinkInvalidError: unknown, expired, used, or its tenant is gone.
+        SmsSignupLinkInvalidError: unknown, expired, retired, or its tenant is gone.
     """
     token_hash = _token_hash(token)
     async with AsyncSessionLocal() as db:
         link = await sms_signup_link_repo.get_live_by_hash(db, token_hash, now=_now())
-        if link is None or await _tenant(db, link) is None:
+        if link is None or await _current_tenant(db, link) is None:
             raise SmsSignupLinkInvalidError()
 
 
-async def _tenant(db: AsyncSession, link: SmsSignupLink) -> Applicant | None:
-    return await applicant_repo.get(
+def _is_current_tenant(applicant: Applicant) -> bool:
+    """Still a tenant: the lease is signed and the landlord hasn't ended the
+    tenancy (the same test the reminder sends use)."""
+    return applicant.stage == TENANT_STAGE and applicant.tenant_ended_at is None
+
+
+async def _current_tenant(db: AsyncSession, link: SmsSignupLink) -> Applicant | None:
+    applicant = await applicant_repo.get(
         db,
         applicant_id=link.applicant_id,
         organization_id=link.organization_id,
         user_id=link.user_id,
     )
+    if applicant is None or not _is_current_tenant(applicant):
+        return None
+    return applicant
+
+
+async def _lock_live_link(
+    db: AsyncSession, token_hash: str, *, now: _dt.datetime,
+) -> SmsSignupLink | None:
+    """The link with this code, with every live link of its tenant locked.
+
+    The link is looked up again among the locked ones, so a yes through
+    another of the tenant's links that finished while this waited is seen.
+    """
+    link = await sms_signup_link_repo.get_live_by_hash(db, token_hash, now=now)
+    if link is None:
+        return None
+    locked = await sms_signup_link_repo.lock_live_for_applicant(db, link.applicant_id, now=now)
+    return next((live for live in locked if live.id == link.id), None)
 
 
 async def submit(
@@ -130,15 +170,15 @@ async def submit(
 
     Raises:
         SmsSignupVersionMismatchError: the page showed older wording.
-        SmsSignupLinkInvalidError: unknown, expired, used, or its tenant is gone.
+        SmsSignupLinkInvalidError: unknown, expired, retired, or its tenant is gone.
     """
     if payload.consent_version != SMS_CONSENT_VERSION:
         raise SmsSignupVersionMismatchError(payload.consent_version)
     token_hash = _token_hash(token)
     now = _now()
     async with unit_of_work() as db:
-        link = await sms_signup_link_repo.get_live_by_hash(db, token_hash, now=now, for_update=True)
-        tenant = await _tenant(db, link) if link is not None else None
+        link = await _lock_live_link(db, token_hash, now=now)
+        tenant = await _current_tenant(db, link) if link is not None else None
         if link is None or tenant is None:
             raise SmsSignupLinkInvalidError()
         consent = await sms_consent_repo.create(
@@ -154,7 +194,7 @@ async def submit(
         )
         if not payload.consent:
             return None
-        await sms_signup_link_repo.mark_used(db, link, now=now)
+        await sms_signup_link_repo.retire_live_for_applicant(db, tenant.id, now=now)
         old_phone = tenant.contact_phone or None
         changed = await change_contact_phone(
             db, applicant=tenant, contact_phone=payload.mobile_phone, actor="applicant", now=now,

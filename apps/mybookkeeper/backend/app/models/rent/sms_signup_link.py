@@ -4,8 +4,10 @@ tenant's Rent reminders card.
 Only ``token_hash`` (``app.core.security.sms_signup_link_token_hash`` of the
 random token in the link) is stored, so the table can't be turned back into
 working links. A link is live until ``expires_at`` and while ``used_at`` is
-empty; a yes sent through it sets ``used_at``. A no leaves it live, so the
-tenant can still change their mind.
+empty. A yes sent through any of the tenant's links sets ``used_at`` on all of
+their live links, and so does the landlord changing the tenant's number, so an
+old link can't undo either. A no leaves them live, so the tenant can still
+change their mind.
 
 ``user_id`` is the landlord who owns the tenant record (and gets the email
 when a yes changes the number on file).

@@ -6,7 +6,9 @@ changed or removed — never the value itself.
 
 A phone change is written by the host here, and by the tenant through their
 own text sign-up link (``sms_signup_link_service``); both go through
-``change_contact_phone`` so the stored form and the event are the same.
+``change_contact_phone`` so the stored form and the event are the same. A
+change by the host also stops the tenant's live sign-up links working, so a
+link sent for the old number can't change the new one back.
 """
 from __future__ import annotations
 
@@ -20,6 +22,7 @@ from app.core.sms_signup_link_constants import CONTACT_PHONE_CHANGED_EVENT
 from app.db.session import unit_of_work
 from app.models.applicants.applicant import Applicant
 from app.repositories.applicants import applicant_contact_repo, applicant_event_repo, applicant_repo
+from app.repositories.rent import sms_signup_link_repo
 from app.schemas.applicants.applicant_detail_response import ApplicantDetailResponse
 from app.services.applicants import applicant_service
 from app.services.applicants.contact_change_kind import contact_change_kind
@@ -121,13 +124,15 @@ async def update_contact_phone(
         )
         if applicant is None:
             raise LookupError(f"Applicant {applicant_id} not found")
-        await change_contact_phone(
-            db,
-            applicant=applicant,
-            contact_phone=contact_phone,
-            actor="host",
-            now=_dt.datetime.now(_dt.UTC),
+        now = _dt.datetime.now(_dt.UTC)
+        # Links before the record, the order an answer through a link takes
+        # them in, so the two never wait on each other.
+        await sms_signup_link_repo.lock_live_for_applicant(db, applicant.id, now=now)
+        changed = await change_contact_phone(
+            db, applicant=applicant, contact_phone=contact_phone, actor="host", now=now,
         )
+        if changed is not None:
+            await sms_signup_link_repo.retire_live_for_applicant(db, applicant.id, now=now)
 
     return await applicant_service.get_applicant(
         organization_id, user_id, applicant_id,

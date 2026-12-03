@@ -8,7 +8,7 @@ import datetime as _dt
 import uuid
 from collections.abc import Collection
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, update
 from sqlalchemy.engine import CursorResult
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -22,27 +22,57 @@ async def create(db: AsyncSession, link: SmsSignupLink) -> SmsSignupLink:
 
 
 async def get_live_by_hash(
-    db: AsyncSession, token_hash: str, *, now: _dt.datetime, for_update: bool = False,
+    db: AsyncSession, token_hash: str, *, now: _dt.datetime,
 ) -> SmsSignupLink | None:
-    """The link with this code if it hasn't expired or recorded a yes.
-
-    ``for_update`` locks the row, so two sends through one link can't both
-    record a yes.
-    """
-    stmt = select(SmsSignupLink).where(
-        SmsSignupLink.token_hash == token_hash,
-        SmsSignupLink.expires_at > now,
-        SmsSignupLink.used_at.is_(None),
+    """The link with this code if it hasn't expired or been retired (``used_at``)."""
+    result = await db.execute(
+        select(SmsSignupLink).where(
+            SmsSignupLink.token_hash == token_hash,
+            SmsSignupLink.expires_at > now,
+            SmsSignupLink.used_at.is_(None),
+        ),
     )
-    if for_update:
-        stmt = stmt.with_for_update()
-    result = await db.execute(stmt)
     return result.scalar_one_or_none()
 
 
-async def mark_used(db: AsyncSession, link: SmsSignupLink, *, now: _dt.datetime) -> None:
-    link.used_at = now
-    await db.flush()
+async def lock_live_for_applicant(
+    db: AsyncSession, applicant_id: uuid.UUID, *, now: _dt.datetime,
+) -> list[SmsSignupLink]:
+    """Every live link for the tenant, locked in id order.
+
+    Taken before an answer is saved, so two answers for one tenant (through
+    the same link or two of them) run one after the other, and the second
+    sees the links the first retired. Locking in one order means two of them
+    never wait on each other.
+    """
+    result = await db.execute(
+        select(SmsSignupLink)
+        .where(
+            SmsSignupLink.applicant_id == applicant_id,
+            SmsSignupLink.expires_at > now,
+            SmsSignupLink.used_at.is_(None),
+        )
+        .order_by(SmsSignupLink.id)
+        .with_for_update(),
+    )
+    return list(result.scalars())
+
+
+async def retire_live_for_applicant(
+    db: AsyncSession, applicant_id: uuid.UUID, *, now: _dt.datetime,
+) -> int:
+    """Stop every live link for the tenant working. Returns how many there were."""
+    result = await db.execute(
+        update(SmsSignupLink)
+        .where(
+            SmsSignupLink.applicant_id == applicant_id,
+            SmsSignupLink.expires_at > now,
+            SmsSignupLink.used_at.is_(None),
+        )
+        .values(used_at=now)
+        .execution_options(synchronize_session="fetch"),
+    )
+    return result.rowcount if isinstance(result, CursorResult) else 0
 
 
 async def list_for_applicant(db: AsyncSession, applicant_id: uuid.UUID) -> list[SmsSignupLink]:

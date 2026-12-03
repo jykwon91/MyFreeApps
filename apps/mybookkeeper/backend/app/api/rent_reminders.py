@@ -172,6 +172,8 @@ async def create_signup_link(
         )
     except rent_reminder_service.TenantNotFoundError as exc:
         raise HTTPException(status_code=404, detail=_TENANT_NOT_FOUND) from exc
+    except rent_reminder_service.SmsNotAllowedError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
 
 
 @router.get(

@@ -318,6 +318,7 @@ async def _process_plan(plan_id: uuid.UUID, now: _dt.datetime) -> int:
         result = await _deliver(
             ReminderOutbound(
                 send_id=send_id,
+                applicant_id=snapshot["applicant_id"],
                 attempt=attempt,
                 channel=channel,
                 subject=rendered.subject,
@@ -484,6 +485,7 @@ async def send_now(
             outbounds.append(
                 ReminderOutbound(
                     send_id=row.id,
+                    applicant_id=plan.applicant_id,
                     attempt=row.attempt,
                     channel=channel,
                     subject=rendered.subject,

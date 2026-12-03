@@ -10,15 +10,14 @@ import uuid
 
 from platform_shared.services.phone_number import to_e164
 
-from app.core.security import phone_lookup_hash
 from app.core.sms_signup_url import sms_signup_url
 from app.core.text_signup_status import TextSignupStatus
 from app.db.session import unit_of_work
+from app.models.rent.rent_reminder_plan import RentReminderPlan
 from app.repositories.applicants import applicant_repo
 from app.repositories.rent import (
     rent_reminder_plan_repo,
     rent_reminder_send_repo,
-    sms_consent_repo,
 )
 from app.schemas.rent.rent_reminder_overview_response import RentReminderOverviewResponse
 from app.schemas.rent.rent_reminder_plan_request import RentReminderPlanRequest
@@ -31,7 +30,7 @@ from app.services.rent import rent_reminder_math as math
 from app.services.rent import rent_reminder_planner as planner
 from app.services.rent import rent_reminder_send_state as send_state
 from app.services.rent.rent_reminder_sms_permission import may_send_texts
-from app.services.rent.sms_consent_gate import number_has_consented
+from app.services.rent.sms_consent_gate import text_signup_status
 from app.services.system import sms_service
 
 _HISTORY_LIMIT = 50
@@ -80,30 +79,35 @@ def sms_status(*, allowed: bool) -> RentReminderSmsStatus:
     )
 
 
-async def _signed_up_for_texts(*, owner_may_text: bool, contact_phone: str | None) -> bool:
-    """Whether the tenant's number may get texts. Never looked up for an owner who can't text."""
-    if not owner_may_text:
-        return False
-    phone = to_e164(contact_phone)
-    return phone is not None and await number_has_consented(phone)
-
-
 async def _text_signup(
     db, *, owner_may_text: bool, applicant_id: uuid.UUID, contact_phone: str | None,
 ) -> TextSignupStatus:
-    """The newest answer about the tenant, through their link or for their number.
-    Never looked up for an owner who can't text."""
+    """The tenant's answer about texts (``sms_consent_gate``), the same decision the
+    send makes. Never looked up for an owner who can't text."""
     if not owner_may_text:
         return "not_yet"
-    phone = to_e164(contact_phone)
-    choice = await sms_consent_repo.newest_choice_for_tenant(
-        db,
-        applicant_id=applicant_id,
-        phone_hash=phone_lookup_hash(phone) if phone is not None else None,
+    return await text_signup_status(db, applicant_id=applicant_id, e164=to_e164(contact_phone))
+
+
+def _texts_owner(plan: RentReminderPlan | None, user_id: uuid.UUID) -> uuid.UUID:
+    """Texts go out as the plan's owner; with no plan yet, ``user_id`` becomes
+    its owner on saving."""
+    return plan.user_id if plan else user_id
+
+
+async def require_owner_may_text(
+    db, *, organization_id: uuid.UUID, user_id: uuid.UUID, applicant_id: uuid.UUID,
+) -> None:
+    """Refuse when texts to this tenant could not be sent, the same check the card makes.
+
+    Raises:
+        SmsNotAllowedError: the plan's owner (or ``user_id``, with no plan) may not send texts.
+    """
+    plan = await rent_reminder_plan_repo.get_for_applicant(
+        db, organization_id=organization_id, applicant_id=applicant_id,
     )
-    if choice is None:
-        return "not_yet"
-    return "signed_up" if choice else "declined"
+    if not may_send_texts(_texts_owner(plan, user_id)):
+        raise SmsNotAllowedError(SMS_NOT_ALLOWED_MESSAGE)
 
 
 async def require_tenant(db, *, organization_id, user_id, applicant_id):
@@ -143,24 +147,20 @@ async def get_overview(
         plan = await rent_reminder_plan_repo.get_for_applicant(
             db, organization_id=organization_id, applicant_id=applicant_id,
         )
-        # Texts go out as the plan's owner; with no plan yet, the caller
-        # becomes the owner on saving.
-        owner_id = plan.user_id if plan else user_id
-        owner_may_text = may_send_texts(owner_id)
+        may_text = may_send_texts(_texts_owner(plan, user_id))
+        text_signup = await _text_signup(
+            db,
+            owner_may_text=may_text,
+            applicant_id=applicant.id,
+            contact_phone=applicant.contact_phone,
+        )
         return RentReminderOverviewResponse(
             plan=RentReminderPlanResponse.model_validate(plan) if plan else None,
-            sms=sms_status(allowed=owner_may_text),
+            sms=sms_status(allowed=may_text),
             tenant_has_email=bool((applicant.contact_email or "").strip()),
             tenant_has_phone=bool((applicant.contact_phone or "").strip()),
-            tenant_signed_up_for_texts=await _signed_up_for_texts(
-                owner_may_text=owner_may_text, contact_phone=applicant.contact_phone,
-            ),
-            text_signup=await _text_signup(
-                db,
-                owner_may_text=owner_may_text,
-                applicant_id=applicant.id,
-                contact_phone=applicant.contact_phone,
-            ),
+            tenant_signed_up_for_texts=text_signup == "signed_up",
+            text_signup=text_signup,
         )
 
 

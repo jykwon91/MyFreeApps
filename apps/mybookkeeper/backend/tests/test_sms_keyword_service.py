@@ -8,6 +8,7 @@ page's own mapper, so a web form row here is exactly what the page stores.
 from __future__ import annotations
 
 import logging
+import uuid
 from collections.abc import AsyncIterator, Iterator
 from contextlib import ExitStack, asynccontextmanager
 from unittest.mock import patch
@@ -27,6 +28,12 @@ from app.schemas.rent.sms_signup_request import SmsSignupRequest
 from app.services.rent import sms_consent_gate, sms_keyword_service
 
 TENANT = "+17135550100"
+# A tenant with that number on file who never used a sign-up link.
+_TENANT_ID = uuid.UUID("55555555-5555-4555-8555-555555555555")
+
+
+async def _texts_go() -> bool:
+    return await sms_consent_gate.tenant_may_get_texts(applicant_id=_TENANT_ID, e164=TENANT)
 OUR_NUMBER = "+18885550100"
 ACCOUNT_SID = "AC" + "f" * 32
 SID_1 = "SM" + "1" * 32
@@ -102,7 +109,7 @@ class TestStop:
     @pytest.mark.asyncio
     async def test_is_kept_as_a_no_and_stops_texts(self, db: AsyncSession) -> None:
         await _sign_up(db, consent=True)
-        assert await sms_consent_gate.number_has_consented(TENANT) is True
+        assert await _texts_go() is True
 
         assert await sms_keyword_service.handle(_params("STOP")) is None
 
@@ -111,7 +118,7 @@ class TestStop:
         assert row.phone_hash == phone_lookup_hash(TENANT)
         assert (row.signup_name, row.consent_version, row.consent_text) == (None, None, None)
         assert (row.client_ip, row.user_agent) == (None, None)
-        assert await sms_consent_gate.number_has_consented(TENANT) is False
+        assert await _texts_go() is False
 
     @pytest.mark.asyncio
     @pytest.mark.parametrize("body", ["stop", " Unsubscribe ", "QUIT"])
@@ -127,7 +134,7 @@ class TestStop:
 
         [row] = await _text_replies(db)
         assert row.consented is False
-        assert await sms_consent_gate.number_has_consented(TENANT) is False
+        assert await _texts_go() is False
 
     @pytest.mark.asyncio
     async def test_advanced_opt_outs_type_decides(self, db: AsyncSession) -> None:
@@ -196,7 +203,7 @@ class TestStart:
         stop, start = await _text_replies(db)
         assert (stop.consented, start.consented) == (False, True)
         assert start.provider_message_id == SID_2
-        assert await sms_consent_gate.number_has_consented(TENANT) is True
+        assert await _texts_go() is True
 
     @pytest.mark.asyncio
     async def test_matches_a_sign_up_typed_another_way(self, db: AsyncSession) -> None:
@@ -212,7 +219,7 @@ class TestStart:
         assert await sms_keyword_service.handle(_params("START")) is None
 
         assert await _text_replies(db) == []
-        assert await sms_consent_gate.number_has_consented(TENANT) is False
+        assert await _texts_go() is False
 
     @pytest.mark.asyncio
     async def test_from_a_number_that_only_ever_said_no_creates_no_consent(self, db: AsyncSession) -> None:
@@ -221,7 +228,7 @@ class TestStart:
         await sms_keyword_service.handle(_params("START"))
 
         assert await _text_replies(db) == []
-        assert await sms_consent_gate.number_has_consented(TENANT) is False
+        assert await _texts_go() is False
 
     @pytest.mark.asyncio
     async def test_a_yes_on_another_number_doesnt_count(self, db: AsyncSession) -> None:
@@ -250,7 +257,7 @@ class TestStart:
 
         [row] = await _text_replies(db)
         assert row.consented is True
-        assert await sms_consent_gate.number_has_consented(TENANT) is True
+        assert await _texts_go() is True
 
     @pytest.mark.asyncio
     async def test_sent_twice_by_twilio_is_kept_once(self, db: AsyncSession) -> None:
