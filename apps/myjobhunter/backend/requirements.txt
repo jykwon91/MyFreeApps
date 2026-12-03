@@ -222,7 +222,7 @@ pyjwt==2.15.1
     #   platform-shared
 pyotp==2.12.2
     # via platform-shared
-pypdf==7.2.0
+pypdf==6.21.4
     # via myjobhunter-backend
 pyphen==0.18.1
     # via weasyprint
