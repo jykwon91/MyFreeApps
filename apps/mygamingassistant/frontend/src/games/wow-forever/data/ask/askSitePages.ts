@@ -13,4 +13,5 @@ export const ASK_SITE_PAGES: readonly AskSitePage[] = [
   { title: "Auction house prices", path: ASK_GUIDE_PATH.auctionHouse, mentions: ["auction house"] },
   { title: "Best gear", path: "/wow-forever/gear", mentions: ["best gear"] },
   { title: "Playstyle builds", path: "/wow-forever/builds", mentions: ["playstyle builds"] },
+  { title: "Reputation rewards", path: "/wow-forever/reputation", mentions: ["reputation rewards"] },
 ];
