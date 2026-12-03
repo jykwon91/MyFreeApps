@@ -10,9 +10,9 @@ export function shardFileName(itemId: number): string {
   return String(itemPageShard(itemId)).padStart(2, "0");
 }
 
-/** The loader in a glob whose file is that shard, or null. */
-export function shardLoader<T>(glob: Readonly<Record<string, () => Promise<T>>>, itemId: number): (() => Promise<T>) | null {
+/** The loader whose file is that shard, or null. */
+export function shardLoader<T>(loaders: Readonly<Record<string, () => Promise<T>>>, itemId: number): (() => Promise<T>) | null {
   const suffix = `/${shardFileName(itemId)}.json`;
-  const key = Object.keys(glob).find((k) => k.endsWith(suffix));
-  return key === undefined ? null : glob[key];
+  const key = Object.keys(loaders).find((k) => k.endsWith(suffix));
+  return key === undefined ? null : loaders[key];
 }
