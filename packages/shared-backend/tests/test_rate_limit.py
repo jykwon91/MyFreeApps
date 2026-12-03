@@ -118,7 +118,7 @@ class TestRateLimiter:
         """Refused tries don't extend the wait: the slot frees a window after the one taken."""
         limiter = RateLimiter(max_attempts=1, window_seconds=60)
         clock = MagicMock(return_value=1000.0)
-        with patch("platform_shared.core.rate_limit.time.monotonic", clock):
+        with patch("platform_shared.core.rate_limiter.time.monotonic", clock):
             assert limiter.try_acquire("ip1")
             clock.return_value = 1050.0
             assert not limiter.try_acquire("ip1")
@@ -129,7 +129,7 @@ class TestRateLimiter:
         """Keys a window old are forgotten, so one-off keys can't grow memory forever."""
         limiter = RateLimiter(max_attempts=5, window_seconds=60)
         clock = MagicMock(return_value=1000.0)
-        with patch("platform_shared.core.rate_limit.time.monotonic", clock):
+        with patch("platform_shared.core.rate_limiter.time.monotonic", clock):
             for n in range(101):
                 assert limiter.try_acquire(f"ip{n}")
             assert len(limiter._buckets) == 101
