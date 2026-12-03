@@ -4,7 +4,7 @@ import {
   useUpdateApplicantContactEmailMutation,
   useUpdateApplicantContactPhoneMutation,
 } from "@mybookkeeper/api-client/store/applicantsApi";
-import { FIELD_PRESETS, LoadingButton, useTheme } from "@platform/mobile";
+import { FIELD_PRESETS, LoadingButton, useDiscardPrompt, useTheme } from "@platform/mobile";
 import { useState } from "react";
 import { View } from "react-native";
 import InquiryContact from "../inquiries/InquiryContact";
@@ -33,11 +33,22 @@ export default function ApplicantContact({ applicantId, name, email, phone, canW
   const [savedEmail, setSavedEmail] = useState(email);
   const [savedPhone, setSavedPhone] = useState(phone);
   const [editing, setEditing] = useState<ContactField | null>(null);
+  const [draft, setDraft] = useState("");
+
+  const savedValue = editing === "phone" ? savedPhone : savedEmail;
+  // Only a changed value is worth asking about; opening the editor and backing out is free.
+  useDiscardPrompt(editing !== null && draft.trim() !== (savedValue ?? ""), isSavingEmail || isSavingPhone);
+
+  function startEditing(field: ContactField): void {
+    setDraft((field === "phone" ? savedPhone : savedEmail) ?? "");
+    setEditing(field);
+  }
 
   if (editing === "email") {
     return (
       <ApplicantContactFieldForm
-        initial={savedEmail}
+        draft={draft}
+        onChangeDraft={setDraft}
         isSaving={isSavingEmail}
         messages={EMAIL}
         onCancel={() => setEditing(null)}
@@ -56,7 +67,8 @@ export default function ApplicantContact({ applicantId, name, email, phone, canW
   if (editing === "phone") {
     return (
       <ApplicantContactFieldForm
-        initial={savedPhone}
+        draft={draft}
+        onChangeDraft={setDraft}
         isSaving={isSavingPhone}
         messages={PHONE}
         onCancel={() => setEditing(null)}
@@ -77,10 +89,10 @@ export default function ApplicantContact({ applicantId, name, email, phone, canW
       <InquiryContact email={savedEmail} name={name} phone={savedPhone} />
       {canWrite ? (
         <>
-          <LoadingButton onPress={() => setEditing("email")} variant="ghost">
+          <LoadingButton onPress={() => startEditing("email")} variant="ghost">
             {savedEmail ? EMAIL.change : EMAIL.add}
           </LoadingButton>
-          <LoadingButton onPress={() => setEditing("phone")} variant="ghost">
+          <LoadingButton onPress={() => startEditing("phone")} variant="ghost">
             {savedPhone ? PHONE.change : PHONE.add}
           </LoadingButton>
         </>

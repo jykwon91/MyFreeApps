@@ -19,7 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.sms_signup_link_constants import CONTACT_PHONE_CHANGED_EVENT
 from app.db.session import unit_of_work
 from app.models.applicants.applicant import Applicant
-from app.repositories.applicants import applicant_event_repo, applicant_repo
+from app.repositories.applicants import applicant_contact_repo, applicant_event_repo, applicant_repo
 from app.schemas.applicants.applicant_detail_response import ApplicantDetailResponse
 from app.services.applicants import applicant_service
 from app.services.applicants.contact_change_kind import contact_change_kind
@@ -51,7 +51,7 @@ async def update_contact_email(
 
         change = contact_change_kind(applicant.contact_email or None, contact_email)
         if change is not None:
-            await applicant_repo.update_contact_email(
+            await applicant_contact_repo.update_contact_email(
                 db, applicant=applicant, contact_email=contact_email, now=now,
             )
             await applicant_event_repo.append(
@@ -86,7 +86,7 @@ async def change_contact_phone(
     change = contact_change_kind(to_e164(old) or old, contact_phone)
     if change is None:
         return None
-    await applicant_repo.update_contact_phone(
+    await applicant_contact_repo.update_contact_phone(
         db, applicant=applicant, contact_phone=contact_phone, now=now,
     )
     await applicant_event_repo.append(

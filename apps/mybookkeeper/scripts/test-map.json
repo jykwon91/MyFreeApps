@@ -3387,7 +3387,8 @@
         "backend/app/services/applicants/contact_change_kind.py",
         "api-client/src/constants/applicantContactPhone.ts",
         "frontend/src/app/features/applicants/ApplicantContactPhoneEditor.tsx",
-        "frontend/src/app/features/applicants/ApplicantContactFieldEditor.tsx"
+        "frontend/src/app/features/applicants/ApplicantContactFieldEditor.tsx",
+        "backend/app/repositories/applicants/applicant_contact_repo.py"
       ],
       "backend_tests": [
         "test_sms_consents_api.py",

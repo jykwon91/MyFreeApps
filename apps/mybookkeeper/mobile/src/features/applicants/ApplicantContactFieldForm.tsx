@@ -1,7 +1,7 @@
 import { httpStatus } from "@mybookkeeper/api-client/utils/httpStatus";
 import { isCancelledRequest } from "@platform/core/utils/isCancelledRequest";
 import type { FieldPreset } from "@platform/mobile";
-import { FormField, LoadingButton, useDiscardPrompt, useTheme, useToast } from "@platform/mobile";
+import { FormField, LoadingButton, useTheme, useToast } from "@platform/mobile";
 import { useState } from "react";
 import { View } from "react-native";
 import type { ContactFieldMessages } from "../../types/ContactFieldMessages";
@@ -10,7 +10,8 @@ import { contactFieldFailure } from "./applicantFailures";
 const UNPROCESSABLE = 422;
 
 interface ApplicantContactFieldFormProps {
-  initial: string | null;
+  draft: string;
+  onChangeDraft: (draft: string) => void;
   messages: ContactFieldMessages;
   preset: FieldPreset;
   isSaving: boolean;
@@ -20,9 +21,10 @@ interface ApplicantContactFieldFormProps {
   onCancel: () => void;
 }
 
-/** Adds, changes or removes one of a tenant's contact details. */
+/** Adds, changes or removes one of a tenant's contact details. The parent holds the draft, so it can ask before leaving. */
 export default function ApplicantContactFieldForm({
-  initial,
+  draft,
+  onChangeDraft,
   messages,
   preset,
   isSaving,
@@ -32,11 +34,7 @@ export default function ApplicantContactFieldForm({
 }: ApplicantContactFieldFormProps) {
   const { spacing } = useTheme();
   const { showToast } = useToast();
-  const [draft, setDraft] = useState(initial ?? "");
   const [error, setError] = useState<string | undefined>(undefined);
-
-  // Only a changed value is worth asking about; opening the editor and backing out is free.
-  useDiscardPrompt(draft.trim() !== (initial ?? ""), isSaving);
 
   async function submit(): Promise<void> {
     const next = draft.trim() || null;
@@ -59,7 +57,7 @@ export default function ApplicantContactFieldForm({
         editable={!isSaving}
         error={error}
         label={messages.label}
-        onChangeText={setDraft}
+        onChangeText={onChangeDraft}
         onSubmitEditing={() => void submit()}
         value={draft}
       />
