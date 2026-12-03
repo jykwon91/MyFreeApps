@@ -7,6 +7,22 @@ agent follows it; a person can follow the same steps.
 reviewed. Commit it with every refresh, because the scheduled agent has no other
 memory between runs.
 
+## Who runs it
+
+A Windows task, "MGA WoW data refresh", runs this every day on the PC with the
+game (`backend/scripts/wow_refresh/daily/`). It makes a worktree off
+`origin/main`, runs Claude Code headless on `prompt.md`, and shows a Windows
+notification when a run fails or leaves a PR open. Logs are in
+`%LOCALAPPDATA%\MGAWowRefresh\logs`; a worktree with unfinished work is kept
+under `MyFreeApps-worktrees\wow-daily-*`, without its copied `.env` files. Install or update it with:
+
+```powershell
+powershell -File apps\mygamingassistant\backend\scripts\wow_refresh\daily\install.ps1 -Repo <MyFreeApps checkout>
+```
+
+A cloud routine can't run it: it has neither the game caches nor access to
+wago.tools.
+
 ## 1. Look for anything new
 
 From `apps/mygamingassistant/backend`:
@@ -192,7 +208,8 @@ shows the new numbers, update the pin and say so in the PR.
 
 ## 5. Ship
 
-1. Branch `chore/mga-wow-refresh-<build or date>` from `main`.
+1. Branch `chore/mga-wow-refresh-<build or date>` from a freshly fetched
+   `origin/main` (a local `main` may be behind).
 2. Set `notes_reviewed_through` in `state.json` to the newest post you read.
 3. Open a PR whose body has the report, each hand-written change with its source,
    and anything left for a person.
