@@ -1,0 +1,54 @@
+import { Link } from "react-router-dom";
+import TalentPointLine from "@/games/wow-forever/components/builds/TalentPointLine";
+import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
+import type { WowClassId } from "@/games/wow-forever/data/classes";
+import { nextTalentPoints } from "@/games/wow-forever/lib/builds/nextTalentPoints";
+import { talentPlanLink } from "@/games/wow-forever/lib/builds/talentPlanLink";
+import type { TalentBuildPreset } from "@/games/wow-forever/types/builds/talentBuildPreset";
+import type { TalentPlan } from "@/games/wow-forever/types/builds/talentPlan";
+import { PROVENANCE } from "@/games/wow-forever/types/provenance/provenance";
+
+interface TalentPlanViewProps {
+  classId: WowClassId;
+  preset: TalentBuildPreset;
+  plan: TalentPlan;
+  level: number | null;
+}
+
+/** A suggested build: the next points at your level, the whole order, and a link into the calculator. */
+export default function TalentPlanView({ classId, preset, plan, level }: TalentPlanViewProps) {
+  const next = nextTalentPoints(plan.points, level);
+  return (
+    <div data-testid="talent-plan" className="rounded-xl border bg-card p-4 space-y-3">
+      <div className="space-y-1">
+        <h3 className="font-semibold">{preset.title}</h3>
+        <p className="flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground">
+          <span>Our suggestion from Forever&apos;s talent text, not tested in game.</span>
+          <ProvenanceBadge provenance={PROVENANCE.unconfirmed} />
+        </p>
+        <p className="text-sm">{preset.note}</p>
+      </div>
+      {next.length > 0 ? (
+        <div className="space-y-1">
+          <h4 className="text-sm font-medium">{level === null ? "First points" : `Next points from level ${next[0].level}`}</h4>
+          <ol className="text-sm space-y-0.5" data-testid="next-talent-points">
+            {next.map((p) => (
+              <TalentPointLine key={p.level} point={p} />
+            ))}
+          </ol>
+        </div>
+      ) : null}
+      <details className="text-sm">
+        <summary className="cursor-pointer min-h-[44px] sm:min-h-0 py-3 sm:py-0">The whole build, in order</summary>
+        <ol className="mt-2 space-y-0.5">
+          {plan.points.map((p) => (
+            <TalentPointLine key={p.level} point={p} />
+          ))}
+        </ol>
+      </details>
+      <Link to={talentPlanLink(classId, plan)} className="inline-flex min-h-[44px] sm:min-h-[36px] items-center rounded-md border px-3 text-sm hover:bg-muted/40">
+        Open in the talent calculator
+      </Link>
+    </div>
+  );
+}

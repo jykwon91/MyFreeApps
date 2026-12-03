@@ -149,6 +149,13 @@ export const COMPANION_GAMES: Readonly<Record<string, CompanionGameEntry>> = {
         description: "Every race's faction, starting zone, classes and racial traits, and what Forever changed from Classic.",
       },
       {
+        path: "/wow-forever/builds",
+        category: "gear",
+        title: "Playstyle builds",
+        iconName: "Crosshair",
+        description: "Pick how you want to play, such as the tankiest Warlock: talents, the best gear for every slot, and where to get each piece.",
+      },
+      {
         path: "/wow-forever/gear",
         category: "gear",
         title: "Best gear",

@@ -1,5 +1,11 @@
 [
   {
+    "date": "2026-12-02",
+    "title": "Playstyle builds",
+    "summary": "Pick how you want to play, such as the tankiest Warlock, or pick one stat. You get the best gear for every slot at your level, your top picks grouped by where to get them (dungeon, quest, vendor, crafting or drop), and for Warlocks a suggested talent build.",
+    "to": "/wow-forever/builds"
+  },
+  {
     "date": "2026-11-30",
     "title": "Farm a recipe's materials",
     "summary": "Open a recipe and choose Want to farm the materials instead? to see, for every material, which mobs drop it most often, with their level, zone, coordinates and a map. Elites, rares, dungeon mobs and town guards are kept out of the ranking and listed separately. Materials you buy, gather or craft say so, and crafted ones list what goes into them.",

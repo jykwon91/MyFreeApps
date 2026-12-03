@@ -1,0 +1,45 @@
+import BuildGearSection from "@/games/wow-forever/components/builds/BuildGearSection";
+import BuildPhaseBanner from "@/games/wow-forever/components/builds/BuildPhaseBanner";
+import BuildTalentsSection from "@/games/wow-forever/components/builds/BuildTalentsSection";
+import PlaystyleSummary from "@/games/wow-forever/components/builds/PlaystyleSummary";
+import StatSearchField from "@/games/wow-forever/components/builds/StatSearchField";
+import UseCharacterReset from "@/games/wow-forever/components/character/UseCharacterReset";
+import GearSettingsBar from "@/games/wow-forever/components/gear/GearSettingsBar";
+import SegmentedToggle from "@/games/wow-forever/components/shared/SegmentedToggle";
+import WowPageHeader from "@/games/wow-forever/components/shared/WowPageHeader";
+import { useGearData } from "@/games/wow-forever/hooks/useGearData";
+import { useGearSettings } from "@/games/wow-forever/hooks/useGearSettings";
+import { usePlaystyle } from "@/games/wow-forever/hooks/usePlaystyle";
+import { playstylesFor } from "@/games/wow-forever/lib/builds/playstyleFor";
+
+/** /wow-forever/builds — pick how you want to play: the talents, the gear and where to get it. */
+export default function WowBuildsPage() {
+  const [settings, update, characterDefault] = useGearSettings();
+  const { playstyle, stat, setPlaystyle, setStat } = usePlaystyle(settings.classId);
+  const state = useGearData();
+
+  return (
+    <div className="p-4 sm:p-8 space-y-6 max-w-5xl">
+      <WowPageHeader
+        title="Playstyle builds"
+        subtitle="Pick how you want to play, such as the tankiest Warlock: talents, the best gear for every slot, and where to get each piece."
+        backTo="/wow-forever"
+        backLabel="Back to WoW Forever"
+      />
+      <GearSettingsBar settings={settings} onChange={update} />
+      <UseCharacterReset state={characterDefault} />
+      <SegmentedToggle
+        label="Playstyle"
+        options={playstylesFor(settings.classId)}
+        value={playstyle.id}
+        onChange={setPlaystyle}
+        className="flex-wrap"
+      />
+      {playstyle.id === "stat" ? <StatSearchField value={stat} onChange={setStat} /> : null}
+      <PlaystyleSummary playstyle={playstyle} />
+      <BuildPhaseBanner />
+      <BuildTalentsSection classId={settings.classId} playstyle={playstyle.id} level={settings.level} />
+      <BuildGearSection settings={settings} state={state} playstyle={playstyle.id} stat={stat} />
+    </div>
+  );
+}

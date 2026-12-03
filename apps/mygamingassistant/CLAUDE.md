@@ -612,6 +612,26 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
   `wowBisLists.test.ts`, `wowBisListsView.test.tsx`,
   `e2e/mocked/wow-forever-gear-lists.spec.ts`.
 
+#### Playstyle builds (`/wow-forever/builds`, `/wow-forever/builds/:style`)
+
+- Pick a playstyle (`data/builds/playstyles.ts`: Tankiest, My spec; Warlock also
+  Drain tank and PvP; By stat with `?stat=`) and get talents, "Where to go" and
+  every slot's top 3. Frontend only: Best gear's ranking with an `ItemScorer`
+  (`lib/builds/playstyleScorer.ts`) and its settings, data and PvP toggle.
+- The weights are our rules of thumb (`data/builds/playstyleWeights.ts`) and the
+  page says so. "Harder to kill", never a promise that cloth can tank.
+- "Where to go" (`lib/builds/shoppingList.ts`) lists each slot's best items there
+  is a known way to get (item page data, `lib/builds/itemPlace.ts`), grouped by
+  place, and names a higher-ranked item it passed over because nothing says
+  where it comes from. Each ranked item's "Where to get it" is the item page's
+  own "How to get it".
+- Talent builds are Warlock only (`data/builds/warlockTalentBuilds.ts`, our
+  suggestion, Unconfirmed). `wowBuildsTalentPlan.test.ts` fails when a talent
+  refresh makes one illegal. We write no Warlock damage build: link the dated
+  guide. Other combinations say we have no build.
+- Tests: `wowBuildsScoring.test.ts`, `wowBuildsTalentPlan.test.ts`,
+  `e2e/mocked/wow-forever-builds.spec.ts`.
+
 #### Item pages (`/wow-forever/items/:id`)
 
 - What an item is and how to get it: header (icon, quality-coloured name,

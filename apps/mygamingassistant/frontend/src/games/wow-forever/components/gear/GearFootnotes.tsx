@@ -5,10 +5,12 @@ interface GearFootnotesProps {
   /** Leveling: items left out because nothing says what level you get them at. */
   unknownLevelCount: number;
   clientBuild: string;
+  /** False when the scores aren't the leveling weights (a playstyle's own). */
+  levelingWeights?: boolean;
 }
 
 /** Where the data comes from and the close-score rule. */
-export default function GearFootnotes({ leveling, unknownLevelCount, clientBuild }: GearFootnotesProps) {
+export default function GearFootnotes({ leveling, unknownLevelCount, clientBuild, levelingWeights = true }: GearFootnotesProps) {
   return (
     <div className="rounded-xl border bg-card p-4 space-y-3 text-xs text-muted-foreground">
       <p>
@@ -22,10 +24,8 @@ export default function GearFootnotes({ leveling, unknownLevelCount, clientBuild
       </p>
       {leveling ? (
         <p>
-          While leveling, every spec of a class uses one rule-of-thumb weighting.
-          {unknownLevelCount > 0
-            ? ` ${unknownLevelCount} items are left out because nothing says what level you can get them at.`
-            : ""}
+          {levelingWeights ? "While leveling, every spec of a class uses one rule-of-thumb weighting. " : ""}
+          {unknownLevelCount > 0 ? `${unknownLevelCount} items are left out because nothing says what level you can get them at.` : ""}
         </p>
       ) : null}
     </div>

@@ -120,6 +120,14 @@ function toParams(s: GearSettings, base: GearSettings | null): Record<string, st
   return out;
 }
 
+/** The settings' query string, keeping any other keys the page put there (a playstyle's picked stat). */
+function searchFor(current: URLSearchParams, next: Record<string, string>): string {
+  const params = new URLSearchParams(current);
+  for (const key of Object.values(GEAR_URL_PARAMS)) params.delete(key);
+  for (const [key, value] of Object.entries(next)) params.set(key, value);
+  return `?${params.toString()}`;
+}
+
 /**
  * Best gear settings. The URL holds them (a link shares the exact question)
  * and they're remembered for the next visit. Switching table (`view`) adds a
@@ -140,10 +148,10 @@ export function useGearSettings(): [GearSettings, (patch: Partial<GearSettings>)
   const go = useCallback(
     (next: GearSettings, push: boolean, keepHash: boolean) => {
       writeStored(GEAR_SETTINGS_STORAGE_KEY, next);
-      const search = `?${new URLSearchParams(toParams(next, following ? base : null)).toString()}`;
+      const search = searchFor(params, toParams(next, following ? base : null));
       navigate({ pathname, search, hash: keepHash ? hash : "" }, { replace: !push });
     },
-    [base, following, navigate, pathname, hash],
+    [base, following, navigate, pathname, hash, params],
   );
 
   const update = useCallback(
