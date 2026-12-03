@@ -8,13 +8,18 @@ malformed header, a reversed range, a number too long to be a size, or several
 ranges. It raises ``ByteRangeError`` only for a single well-formed range the
 object can't satisfy (answer ``416`` with ``unsatisfied_content_range``).
 
-Supported forms, each served as at most ``BYTE_RANGE_MAX_CHUNK_BYTES``, so a
-``206`` may carry fewer bytes than asked (its ``Content-Range`` says exactly
-which):
+Supported forms, each served by default as at most
+``BYTE_RANGE_MAX_CHUNK_BYTES``, so a ``206`` may carry fewer bytes than asked
+(its ``Content-Range`` says exactly which):
 
 - ``bytes=A-B``: the span A to B, the end clamped to the last byte.
 - ``bytes=A-``: from A towards the end.
 - ``bytes=-N``: the last N bytes (all of them when N is larger than the object).
+
+Some browsers (Safari) expect a closed ``bytes=A-B`` answered exactly. Pass
+``cap_closed_ranges=False`` for that: only the object size then limits a closed
+range, so one response can be the whole object. Open and suffix ranges stay
+capped.
 """
 from __future__ import annotations
 
@@ -38,12 +43,17 @@ def unsatisfied_content_range(size: int) -> str:
     return f"bytes */{size}"
 
 
-def parse_byte_range(header: str, size: int) -> ByteRange | None:
+def parse_byte_range(
+    header: str, size: int, *, cap_closed_ranges: bool = True
+) -> ByteRange | None:
     """The span ``header`` asks for in an object of ``size`` bytes.
 
     ``None`` means ignore the header and send the whole object. Raises
     ``ByteRangeError`` when the range is well formed but unsatisfiable: the
     object is empty, the start is at or past the end, or the suffix is zero.
+
+    ``cap_closed_ranges=False`` returns ``bytes=A-B`` uncapped (the end still
+    clamped to the last byte), so the span may be as large as the object.
     """
     match = _RANGE_SPEC.fullmatch(header.strip())
     if match is None:
@@ -65,5 +75,7 @@ def parse_byte_range(header: str, size: int) -> ByteRange | None:
         return None
     if start >= size:
         raise ByteRangeError(f"Range start {start} is past the end of a {size}-byte object")
-    last_byte = min(start + BYTE_RANGE_MAX_CHUNK_BYTES - 1, size - 1)
+    last_byte = size - 1
+    if end is None or cap_closed_ranges:
+        last_byte = min(start + BYTE_RANGE_MAX_CHUNK_BYTES - 1, last_byte)
     return ByteRange(start=start, end=last_byte if end is None else min(end, last_byte), size=size)

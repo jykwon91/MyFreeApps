@@ -227,7 +227,9 @@ class StorageClient:
         Fewer bytes come back when the object ends first. A missing object
         raises ``S3Error`` (``NoSuchKey``), as ``download_file`` does. Used to
         serve media through an API in answer to an HTTP ``Range`` request (see
-        ``platform_shared.core.byte_range``).
+        ``platform_shared.core.byte_range``). The whole span is buffered in
+        memory, so don't pass it an uncapped closed range
+        (``cap_closed_ranges=False``), which can be the whole object.
 
         Raises ``ValueError`` for a negative ``offset`` or a ``length`` below 1:
         minio sends no ``Range`` header for a zero length and would return the
