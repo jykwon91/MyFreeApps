@@ -1,3 +1,4 @@
+import { useId } from "react";
 import FoodContainerList from "@/games/wow-forever/components/food/detail/FoodContainerList";
 import FoodVendorList from "@/games/wow-forever/components/food/detail/FoodVendorList";
 import { DETAIL_SECTION } from "@/games/wow-forever/components/food/detail/detailStyles";
@@ -40,6 +41,7 @@ const TITLES: Readonly<Record<SectionKind, string>> = {
 
 /** "How to get it": every known source, most practical first. */
 export default function ItemHowToGet({ page, faction, zoneId, level }: ItemHowToGetProps) {
+  const headingId = useId();
   const { sources, quests, instanceDrops, moreInstanceDrops } = page.sources;
   const { dungeon, raid } = splitInstanceDrops(instanceDrops);
   const yours = questsFor(quests, faction);
@@ -70,8 +72,8 @@ export default function ItemHowToGet({ page, faction, zoneId, level }: ItemHowTo
   }
 
   return (
-    <section className={DETAIL_SECTION} aria-labelledby="how-to-get-it">
-      <h2 id="how-to-get-it" className="text-lg font-semibold">
+    <section className={DETAIL_SECTION} aria-labelledby={headingId}>
+      <h2 id={headingId} className="text-lg font-semibold">
         How to get it
       </h2>
       {sections.length ? (

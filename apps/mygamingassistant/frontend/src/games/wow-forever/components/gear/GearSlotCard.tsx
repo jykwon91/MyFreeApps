@@ -1,10 +1,17 @@
+import type { ReactNode } from "react";
 import GearItemRow from "@/games/wow-forever/components/gear/GearItemRow";
 import GearNextUpgrade from "@/games/wow-forever/components/gear/GearNextUpgrade";
 import GearUnknownEpics from "@/games/wow-forever/components/gear/GearUnknownEpics";
 import type { GearSlotResult } from "@/games/wow-forever/types/gearSlotResult";
+import type { RankedGearItem } from "@/games/wow-forever/types/rankedGearItem";
+
+interface GearSlotCardProps {
+  result: GearSlotResult;
+  itemExtra?: (ranked: RankedGearItem) => ReactNode;
+}
 
 /** One equipment slot: its top items, the next upgrade (leveling) and unknown-source epics (level 60). */
-export default function GearSlotCard({ result }: { result: GearSlotResult }) {
+export default function GearSlotCard({ result, itemExtra }: GearSlotCardProps) {
   const { group, top, nextUpgrade, unknownEpics } = result;
   const headingId = `gear-slot-${group.id}`;
   return (
@@ -23,14 +30,15 @@ export default function GearSlotCard({ result }: { result: GearSlotResult }) {
               ranked={r}
               isTop={index === 0}
               closeRuleApplied={index === 0 && top.length >= 2 && top[1].pctOfBest > 100}
+              extra={itemExtra?.(r)}
             />
           ))}
         </ol>
       ) : (
         <p className="text-sm text-muted-foreground">Nothing with stats you can wear here yet.</p>
       )}
-      {nextUpgrade ? <GearNextUpgrade upgrade={nextUpgrade} /> : null}
-      {unknownEpics.length > 0 ? <GearUnknownEpics items={unknownEpics} /> : null}
+      {nextUpgrade ? <GearNextUpgrade upgrade={nextUpgrade} extra={itemExtra?.(nextUpgrade)} /> : null}
+      {unknownEpics.length > 0 ? <GearUnknownEpics items={unknownEpics} itemExtra={itemExtra} /> : null}
     </section>
   );
 }

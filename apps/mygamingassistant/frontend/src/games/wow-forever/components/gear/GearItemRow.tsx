@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import clsx from "clsx";
 import ItemNameLink from "@/games/wow-forever/components/itemPages/ItemNameLink";
 import GearSourceChip from "@/games/wow-forever/components/gear/GearSourceChip";
@@ -16,6 +17,8 @@ interface GearItemRowProps {
    * to the close rule. Used to explain the preference in the label.
    */
   closeRuleApplied?: boolean;
+  /** Shown under the item (the Playstyle builds page's "Where to get it"). */
+  extra?: ReactNode;
 }
 
 function levelLabel(requiredLevel: number, availableFrom: number, estimated: boolean): string {
@@ -25,7 +28,7 @@ function levelLabel(requiredLevel: number, availableFrom: number, estimated: boo
 }
 
 /** One ranked item: name, level, how it compares, where it comes from. */
-export default function GearItemRow({ ranked, isTop, closeRuleApplied = false }: GearItemRowProps) {
+export default function GearItemRow({ ranked, isTop, closeRuleApplied = false, extra }: GearItemRowProps) {
   const { item, facts, sources } = ranked;
   const level = levelLabel(item.requiredLevel, ranked.availableFrom, ranked.availableFromEstimated);
   return (
@@ -60,6 +63,7 @@ export default function GearItemRow({ ranked, isTop, closeRuleApplied = false }:
           ))}
         </ul>
       ) : null}
+      {extra}
     </li>
   );
 }

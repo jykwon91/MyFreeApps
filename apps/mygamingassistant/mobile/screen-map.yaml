@@ -68,6 +68,10 @@ routes:
     not_on_mobile: Not built for the phone yet.
   /wow-forever/dungeons:
     not_on_mobile: Not built for the phone yet.
+  /wow-forever/builds:
+    not_on_mobile: Not built for the phone yet.
+  /wow-forever/builds/:style:
+    not_on_mobile: Not built for the phone yet.
   /wow-forever/dungeons/:slug:
     not_on_mobile: Not built for the phone yet.
   /wow-forever/food:

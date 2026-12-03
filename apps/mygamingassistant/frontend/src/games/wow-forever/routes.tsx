@@ -24,6 +24,7 @@ const WowAuctionHousePage = lazy(() => import("@/games/wow-forever/pages/WowAuct
 const WowWritsPage = lazy(() => import("@/games/wow-forever/pages/WowWritsPage"));
 const WowCratesPage = lazy(() => import("@/games/wow-forever/pages/WowCratesPage"));
 const WowMacrosPage = lazy(() => import("@/games/wow-forever/pages/WowMacrosPage"));
+const WowBuildsPage = lazy(() => import("@/games/wow-forever/pages/WowBuildsPage"));
 const WowGearPage = lazy(() => import("@/games/wow-forever/pages/WowGearPage"));
 const WowGuildPage = lazy(() => import("@/games/wow-forever/pages/WowGuildPage"));
 const WowLegacyGuildRedirect = lazy(() => import("@/games/wow-forever/pages/WowLegacyGuildRedirect"));
@@ -128,6 +129,8 @@ export const wowForeverRoutes: RouteObject[] = [
   { path: "/wow-forever/ask", element: withSuggestFooter(<WowAskPage />, "site_app") },
   // The old Warlock-only page: same macros, now the Warlock filter of the Macros page.
   { path: "/wow-forever/warlock-macros", element: <Navigate to="/wow-forever/macros?class=warlock" replace /> },
+  { path: "/wow-forever/builds", element: withSuggestFooter(<WowBuildsPage />, "gear_upgrades") },
+  { path: "/wow-forever/builds/:style", element: withSuggestFooter(<WowBuildsPage />, "gear_upgrades") },
   { path: "/wow-forever/gear", element: withSuggestFooter(<WowGearPage />, "gear_upgrades") },
   { path: "/wow-forever/items", element: withSuggestFooter(<WowItemsPage />, "gear_upgrades") },
   { path: "/wow-forever/items/:id", element: withSuggestFooter(<WowItemPage />, "gear_upgrades") },

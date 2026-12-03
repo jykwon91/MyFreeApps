@@ -67,6 +67,8 @@ export function weightsScorer(weights: StatWeights, role: SpecRole): (item: Clie
   return (item, build) => scoreItem(fromClientData(String(item.id), item, build), ctx).total;
 }
 
+export type ItemScorer = (item: ClientItem, build: string) => number;
+
 /** Items a player of this class and faction could get, scored — before slot and level checks. */
 export function candidates(
   items: readonly ClientItem[],
@@ -122,8 +124,13 @@ function equippable(classId: WowClassId, list: readonly Candidate[], groupIndex:
  * Level 60: top items per card; unknown-source epics are listed apart (may be raid loot).
  * PvP gear is never one of those: its source is PvP, and it only shows when PvP is on.
  */
-export function rankPreRaid(items: readonly ClientItem[], data: GearData, settings: GearSettings): GearRanking {
-  const pool = candidates(items, data, settings, scorer(settings, false));
+export function rankPreRaid(
+  items: readonly ClientItem[],
+  data: GearData,
+  settings: GearSettings,
+  score: ItemScorer = scorer(settings, false),
+): GearRanking {
+  const pool = candidates(items, data, settings, score);
   const slots: GearSlotResult[] = [];
   GEAR_SLOT_GROUPS.forEach((group, index) => {
     if (!groupUsable(group, settings.classId)) return;
@@ -151,8 +158,9 @@ export function rankLeveling(
   data: GearData,
   settings: GearSettings,
   level: number,
+  score: ItemScorer = scorer(settings, true),
 ): GearRanking {
-  const all = candidates(items, data, settings, scorer(settings, true));
+  const all = candidates(items, data, settings, score);
   const pool = all.filter((c) => c.availableFrom !== null);
   const slots: GearSlotResult[] = [];
   const unknownLevel = new Set<number>();
