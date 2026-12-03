@@ -37,6 +37,7 @@ from app.core.rent_reminder_alert_messages import (
 )
 from app.core.rent_reminder_constants import (
     ERROR_NO_RECIPIENT,
+    ERROR_SMS_NO_CONSENT,
     MAY_STILL_ARRIVE_ERRORS,
     REMINDER_ERROR_CODES,
 )
@@ -112,10 +113,13 @@ def _fake_uow(session: AsyncSession):
 @pytest.fixture()
 def wired(db: AsyncSession):
     """Route every reminder module's transactions into the test session and
-    mock the outside world. Yields the email/SMS mocks, and ``may_text``:
-    whether the plan's owner may send texts (yes unless a test says not)."""
+    mock the outside world. Yields the email/SMS mocks, ``may_text``:
+    whether the plan's owner may send texts, and ``consented``: whether the
+    tenant's number signed up for texts (both yes unless a test says not;
+    ``test_rent_reminder_sms_consent_gate`` runs the real sign-up check)."""
     fake = _fake_uow(db)
     may_text = Mock(return_value=True)
+    consented = AsyncMock(return_value=True)
     send_email_or_raise = AsyncMock()
     send_email = AsyncMock(return_value=True)
     sms_send = MagicMock(return_value=SID_1)
@@ -141,7 +145,18 @@ def wired(db: AsyncSession):
             "app.services.rent.rent_reminder_service.may_send_texts",
         ):
             stack.enter_context(patch(target, may_text))
-        yield {"email": send_email_or_raise, "alert": send_email, "sms": sms_send, "may_text": may_text}
+        for target in (
+            "app.services.rent.rent_reminder_dispatch_service.number_has_consented",
+            "app.services.rent.rent_reminder_service.number_has_consented",
+        ):
+            stack.enter_context(patch(target, consented))
+        yield {
+            "email": send_email_or_raise,
+            "alert": send_email,
+            "sms": sms_send,
+            "may_text": may_text,
+            "consented": consented,
+        }
 
 
 async def _tenant(db: AsyncSession, *, legal_name: str = "Sonu Patel") -> uuid.UUID:
@@ -1967,7 +1982,7 @@ class TestAlertWording:
         assert "Twilio refused the text (Twilio error 21610, https://www.twilio.com/docs/api/errors/21610). If nothing" in body
 
     def test_every_code_with_a_fixed_spelling_has_its_own_words(self) -> None:
-        assert set(WHAT_HAPPENED) | {ERROR_NO_RECIPIENT} == REMINDER_ERROR_CODES
+        assert set(WHAT_HAPPENED) | {ERROR_NO_RECIPIENT, ERROR_SMS_NO_CONSENT} == REMINDER_ERROR_CODES
 
     def test_every_channel_has_its_own_words(self) -> None:
         for words in (MISSING_CONTACT, REMINDER_NAME, CHECK_WHETHER_SENT):

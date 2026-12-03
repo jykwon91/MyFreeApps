@@ -28,6 +28,8 @@ SMS_CONSENT_DISCLOSURE: Final[tuple[str, ...]] = (
     "Agreeing is optional. You don't have to agree to rent or to send this form.",
 )
 
+# The public sign-up page itself, as the landlord is pointed to it.
+SMS_SIGNUP_PATH: Final = "/sms-signup"
 SMS_CONSENT_PRIVACY_PATH: Final = "/privacy"
 SMS_CONSENT_TERMS_PATH: Final = "/terms#text-messages"
 

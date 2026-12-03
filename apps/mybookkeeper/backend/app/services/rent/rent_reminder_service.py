@@ -8,6 +8,9 @@ from __future__ import annotations
 import datetime as _dt
 import uuid
 
+from platform_shared.services.phone_number import to_e164
+
+from app.core.sms_signup_url import sms_signup_url
 from app.db.session import unit_of_work
 from app.repositories.applicants import applicant_repo
 from app.repositories.rent import rent_reminder_plan_repo, rent_reminder_send_repo
@@ -22,6 +25,7 @@ from app.services.rent import rent_reminder_math as math
 from app.services.rent import rent_reminder_planner as planner
 from app.services.rent import rent_reminder_send_state as send_state
 from app.services.rent.rent_reminder_sms_permission import may_send_texts
+from app.services.rent.sms_consent_gate import number_has_consented
 from app.services.system import sms_service
 
 _HISTORY_LIMIT = 50
@@ -66,7 +70,16 @@ def sms_status(*, allowed: bool) -> RentReminderSmsStatus:
         available=sms_service.is_configured(),
         allowed=allowed,
         from_number=sms_service.from_number(),
+        signup_url=sms_signup_url(),
     )
+
+
+async def _signed_up_for_texts(*, owner_may_text: bool, contact_phone: str | None) -> bool:
+    """Whether the tenant's number may get texts. Never looked up for an owner who can't text."""
+    if not owner_may_text:
+        return False
+    phone = to_e164(contact_phone)
+    return phone is not None and await number_has_consented(phone)
 
 
 async def require_tenant(db, *, organization_id, user_id, applicant_id):
@@ -109,11 +122,15 @@ async def get_overview(
         # Texts go out as the plan's owner; with no plan yet, the caller
         # becomes the owner on saving.
         owner_id = plan.user_id if plan else user_id
+        owner_may_text = may_send_texts(owner_id)
         return RentReminderOverviewResponse(
             plan=RentReminderPlanResponse.model_validate(plan) if plan else None,
-            sms=sms_status(allowed=may_send_texts(owner_id)),
+            sms=sms_status(allowed=owner_may_text),
             tenant_has_email=bool((applicant.contact_email or "").strip()),
             tenant_has_phone=bool((applicant.contact_phone or "").strip()),
+            tenant_signed_up_for_texts=await _signed_up_for_texts(
+                owner_may_text=owner_may_text, contact_phone=applicant.contact_phone,
+            ),
         )
 
 

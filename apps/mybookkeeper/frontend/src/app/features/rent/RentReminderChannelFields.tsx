@@ -1,5 +1,7 @@
 import type { RentReminderOverview } from "@mybookkeeper/api-client/types/rent/rent-reminder-overview";
+import { needsTextSignup } from "@mybookkeeper/api-client/utils/needsTextSignup";
 import { isTextSwitchLocked, showsTextSwitch } from "@mybookkeeper/api-client/utils/rentReminderTextSwitch";
+import RentReminderTextSignupNote from "./RentReminderTextSignupNote";
 import { smsStatusText } from "./rent-reminder-sms-status-text";
 
 export interface RentReminderChannelFieldsProps {
@@ -18,7 +20,8 @@ const ROW_CLASS = "flex items-start gap-2 min-h-[44px] text-sm";
  * server has no Twilio setup, rather than letting the host switch on a
  * channel that would only ever fail. For an account that may not send texts
  * it is hidden, or, while a saved plan still has texts on, it can only turn
- * them off.
+ * them off. When texts could go but the tenant's number hasn't agreed to them,
+ * the sign-up page's address is shown under the switch.
  */
 export default function RentReminderChannelFields({
   emailEnabled,
@@ -77,6 +80,9 @@ export default function RentReminderChannelFields({
             ) : null}
           </span>
         </label>
+      ) : null}
+      {needsTextSignup(overview) ? (
+        <RentReminderTextSignupNote signupUrl={sms.signup_url} />
       ) : null}
 
       {hasChannel ? null : (

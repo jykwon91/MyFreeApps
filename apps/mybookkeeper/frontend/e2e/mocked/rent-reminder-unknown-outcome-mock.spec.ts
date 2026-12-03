@@ -11,19 +11,18 @@
 import type { Page } from "@playwright/test";
 import { test, expect } from "@platform/ui/test-support/crashGuard";
 import { json } from "@platform/ui/test-support/mockResponse";
-import { stubUnmatchedApi } from "@platform/ui/test-support/mockSession";
 import { toast } from "@platform/ui/test-support/toast";
-import { plantAuth, stubWorkspaceShell } from "./fixtures/mockSession";
-import { stubNoSignedLeases } from "./fixtures/emptyLists";
+import { stubRentReminderTenant } from "./fixtures/mockRentReminderTenant";
 import type { RentReminderChannel } from "@mybookkeeper/api-client/types/rent/rent-reminder-channel";
 import type { RentReminderPreview } from "@mybookkeeper/api-client/types/rent/rent-reminder-preview";
 import type { RentReminderSendStatus } from "@mybookkeeper/api-client/types/rent/rent-reminder-send-status";
-import { APPLICANT_DETAIL, APPLICANT_ID, SCREENING_ELIGIBLE, SCREENING_PROVIDERS } from "./fixtures/mockApplicant";
+import { APPLICANT_ID } from "./fixtures/mockApplicant";
 
 const OVERVIEW = {
-  sms: { available: true, allowed: true, from_number: "+17135550199" },
+  sms: { available: true, allowed: true, from_number: "+17135550199", signup_url: "https://mbk.example/sms-signup" },
   tenant_has_email: true,
   tenant_has_phone: true,
+  tenant_signed_up_for_texts: true,
   plan: {
     id: "plan-1",
     applicant_id: APPLICANT_ID,
@@ -95,18 +94,6 @@ const EMAIL_SENDS = [
   failedReminder("send-email-refused", "2026-11-15", "email_send_failed", "email"),
 ];
 
-const EMPTY_LEDGER = {
-  applicant_id: APPLICANT_ID,
-  as_of: "2026-11-21",
-  schedules: [],
-  charges: [],
-  payments: [],
-  current_period: null,
-  total_charged: "0.00",
-  total_paid: "0.00",
-  balance: "0.00",
-  unapplied_credit: "0.00",
-};
 
 async function showTenant(
   page: Page,
@@ -114,22 +101,7 @@ async function showTenant(
   sends: readonly ReturnType<typeof failedReminder>[] = TEXT_SENDS,
 ): Promise<unknown[]> {
   const sendBodies: unknown[] = [];
-  await plantAuth(page);
-  await stubUnmatchedApi(page, { answer: "empty" });
-  await stubWorkspaceShell(page, "owner");
-  await stubNoSignedLeases(page);
-  await page.route(new RegExp(`/api/applicants/${APPLICANT_ID}$`), (route) =>
-    route.fulfill(json({ ...APPLICANT_DETAIL, stage: "lease_signed" })),
-  );
-  await page.route(new RegExp(`/api/applicants/${APPLICANT_ID}/screening/eligibility$`), (route) =>
-    route.fulfill(json(SCREENING_ELIGIBLE)),
-  );
-  await page.route(new RegExp(`/api/applicants/${APPLICANT_ID}/screening/providers$`), (route) =>
-    route.fulfill(json(SCREENING_PROVIDERS)),
-  );
-  await page.route(new RegExp(`/api/rent-ledger/tenants/${APPLICANT_ID}`), (route) =>
-    route.fulfill(json(EMPTY_LEDGER)),
-  );
+  await stubRentReminderTenant(page);
   await page.route(new RegExp(`/api/rent-reminders/tenants/${APPLICANT_ID}$`), (route) =>
     route.fulfill(json(OVERVIEW)),
   );

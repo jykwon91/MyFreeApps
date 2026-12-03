@@ -3,11 +3,13 @@ import { Button } from "@platform/ui";
 import LoadErrorAlert from "@/shared/components/ui/LoadErrorAlert";
 import { useCanWrite } from "@/shared/hooks/useOrgRole";
 import { useGetRentReminderOverviewQuery } from "@mybookkeeper/api-client/store/rentRemindersApi";
+import { needsTextSignup } from "@mybookkeeper/api-client/utils/needsTextSignup";
 import { describePlan } from "@mybookkeeper/api-client/utils/rentReminderFormat";
 import RentReminderForm from "./RentReminderForm";
 import RentReminderHistory from "./RentReminderHistory";
 import RentReminderPreviewBox from "./RentReminderPreviewBox";
 import RentReminderSkeleton from "./RentReminderSkeleton";
+import RentReminderTextSignupNote from "./RentReminderTextSignupNote";
 
 export interface RentReminderCardProps {
   applicantId: string;
@@ -90,6 +92,10 @@ export default function RentReminderCard({ applicantId }: RentReminderCardProps)
           </Button>
         ) : null}
       </div>
+
+      {plan.sms_enabled && needsTextSignup(overview) ? (
+        <RentReminderTextSignupNote signupUrl={overview.sms.signup_url} />
+      ) : null}
 
       <RentReminderPreviewBox applicantId={applicantId} plan={plan} canWrite={canWrite} />
 

@@ -13,6 +13,7 @@ const ERROR_LABEL = new Map<string, string>(Object.entries({
   invalid_phone: "The tenant's phone number isn't valid. Fix it on their record",
   sms_not_configured: "Texts aren't set up on the server",
   sms_not_allowed: "Texts can't be sent from your account. Turn texts off for this tenant",
+  sms_no_consent: "The tenant's number hasn't agreed to texts on the text sign-up page, so it wasn't sent",
   email_not_configured: "Email isn't set up on the server",
   email_send_failed: "The mail server didn't take it",
   email_outcome_unknown:

@@ -21,6 +21,7 @@ from app.core.rent_reminder_alert_messages import (
     NOT_RETRYABLE_ERRORS,
     REMINDER_NAME,
     RETRY,
+    SMS_NO_CONSENT_TEMPLATE,
     TWILIO_ERROR_DOCS_URL,
     TWILIO_REFUSED_FIX,
     WHAT_HAPPENED,
@@ -28,12 +29,14 @@ from app.core.rent_reminder_alert_messages import (
 from app.core.rent_reminder_channel import RentReminderChannel
 from app.core.rent_reminder_constants import (
     ERROR_NO_RECIPIENT,
+    ERROR_SMS_NO_CONSENT,
     ERROR_UNEXPECTED,
     MAY_STILL_ARRIVE_ERRORS,
     SMS_FAILED_CODE_PREFIX,
     SMS_REFUSED_CODE_PREFIX,
 )
 from app.core.rent_reminder_enums import RENT_REMINDER_CHANNEL_SMS
+from app.core.sms_signup_url import sms_signup_url
 from app.core.twilio_error_code import is_twilio_error_code
 from app.db.session import unit_of_work
 from app.repositories.applicants import applicant_repo
@@ -83,6 +86,8 @@ def _what_happened(*, channel: RentReminderChannel, code: str) -> str:
     first, if anything."""
     if code == ERROR_NO_RECIPIENT:
         return f"The tenant record has no {MISSING_CONTACT[channel]}."
+    if code == ERROR_SMS_NO_CONSENT:
+        return SMS_NO_CONSENT_TEMPLATE.format(signup_url=sms_signup_url())
     # The table before the prefixes: some codes with a fixed spelling start
     # with ``sms_`` too (``sms_network_error``) and have words of their own.
     if code in WHAT_HAPPENED:

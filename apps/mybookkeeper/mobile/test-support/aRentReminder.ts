@@ -23,12 +23,15 @@ export function aReminderPlan(overrides: Partial<RentReminderPlan> = {}): RentRe
   };
 }
 
+export const SIGNUP_URL = "https://mbk.example/sms-signup";
+
 export function aReminderOverview(overrides: Partial<RentReminderOverview> = {}): RentReminderOverview {
   return {
     plan: aReminderPlan(),
-    sms: { available: true, allowed: true, from_number: "+15550000000" },
+    sms: { available: true, allowed: true, from_number: "+15550000000", signup_url: SIGNUP_URL },
     tenant_has_email: true,
     tenant_has_phone: true,
+    tenant_signed_up_for_texts: true,
     ...overrides,
   };
 }

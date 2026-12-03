@@ -35,10 +35,13 @@ vi.mock("@/shared/hooks/useOrgRole", () => ({
   useCanWrite: () => true,
 }));
 
+const SIGNUP_URL = "https://mbk.example/sms-signup";
+
 const SMS_OFF = {
   available: false,
   allowed: true,
   from_number: null,
+  signup_url: SIGNUP_URL,
 };
 const NOT_ALLOWED_NOTE = "Texts can't be sent from your account. Turn this off to keep your email reminders going.";
 
@@ -49,6 +52,7 @@ const NO_PLAN: RentReminderOverview = {
   sms: SMS_OFF,
   tenant_has_email: true,
   tenant_has_phone: true,
+  tenant_signed_up_for_texts: true,
 };
 
 /** Sonu: $1,500/month, pays every Sunday, reminded Saturday at 6pm. */
@@ -288,6 +292,49 @@ describe("RentReminderCard", () => {
     expect(row).toHaveTextContent("Failed");
     expect(row).toHaveTextContent("The text service never reported back, so it may still arrive");
     expect(row).toHaveTextContent("Check the Twilio console's messaging logs, or ask the tenant");
+  });
+
+  it("points to the sign-up page while the tenant's number hasn't agreed to texts", () => {
+    mockOverview.mockReturnValue({
+      data: { ...SONU_PLAN, tenant_signed_up_for_texts: false },
+      isLoading: false,
+      isError: false,
+    });
+    mockSends.mockReturnValue({
+      data: [{ ...FAILED_TEXT, error_code: "sms_no_consent" }],
+      isLoading: false,
+      isError: false,
+    });
+    renderCard();
+
+    const note = screen.getByTestId("rent-reminder-text-signup-note");
+    expect(note).toHaveTextContent("This tenant's number hasn't agreed to texts, so no text will go out.");
+    expect(screen.getByRole("link", { name: SIGNUP_URL })).toHaveAttribute("href", SIGNUP_URL);
+    expect(screen.getByTestId("rent-reminder-history-row")).toHaveTextContent(
+      "The tenant's number hasn't agreed to texts on the text sign-up page, so it wasn't sent",
+    );
+
+    fireEvent.click(screen.getByTestId("rent-reminder-edit"));
+    expect(screen.getByTestId("rent-reminder-text-signup-note")).toHaveTextContent(SIGNUP_URL);
+  });
+
+  it("says nothing about signing up once the number has agreed, or for a plan without texts", () => {
+    mockOverview.mockReturnValue({ data: SONU_PLAN, isLoading: false, isError: false });
+    const { unmount } = renderCard();
+    expect(screen.queryByTestId("rent-reminder-text-signup-note")).not.toBeInTheDocument();
+    unmount();
+
+    mockOverview.mockReturnValue({
+      data: {
+        ...SONU_PLAN,
+        plan: { ...SONU_REMINDER_PLAN, sms_enabled: false },
+        tenant_signed_up_for_texts: false,
+      },
+      isLoading: false,
+      isError: false,
+    });
+    renderCard();
+    expect(screen.queryByTestId("rent-reminder-text-signup-note")).not.toBeInTheDocument();
   });
 
   it("sends email and text together with one button", () => {

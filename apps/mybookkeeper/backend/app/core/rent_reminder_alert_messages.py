@@ -50,7 +50,8 @@ RETRY = (
     "they still need it."
 )
 # Why a reminder failed, as the operator would put it, for each code with a
-# fixed spelling but ``no_recipient``, whose words depend on the channel.
+# fixed spelling but ``no_recipient``, whose words depend on the channel, and
+# ``sms_no_consent``, whose words carry the sign-up page's address.
 WHAT_HAPPENED: Mapping[str, str] = MappingProxyType({
     # The watchdog can mark a text sent before the move to Twilio this way, so
     # this doesn't say who took it.
@@ -69,6 +70,12 @@ WHAT_HAPPENED: Mapping[str, str] = MappingProxyType({
     ERROR_EMAIL_OUTCOME_UNKNOWN: "The mail server didn't confirm it took the email.",
     ERROR_UNEXPECTED: "Something went wrong sending it.",
 })
+# What ``sms_no_consent`` says, around the sign-up page's full address.
+SMS_NO_CONSENT_TEMPLATE = (
+    "The tenant's number hasn't agreed to texts on MyBookkeeper's text sign-up "
+    "page, so the text wasn't sent. Send them {signup_url} and ask them to sign "
+    "up with the number on their record and tick the box."
+)
 # What ``no_recipient`` says is missing, by channel.
 MISSING_CONTACT: Mapping[RentReminderChannel, str] = MappingProxyType({
     RENT_REMINDER_CHANNEL_SMS: "phone number",

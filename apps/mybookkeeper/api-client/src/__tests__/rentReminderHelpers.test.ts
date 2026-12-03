@@ -54,6 +54,12 @@ describe("describeReminderError", () => {
     expect(describeReminderError("sms_network_error")).toBe("The server couldn't reach the text service, so it wasn't sent");
   });
 
+  it("says a text held back because the tenant's number hasn't agreed to texts, not that the text service refused it", () => {
+    expect(describeReminderError("sms_no_consent")).toBe(
+      "The tenant's number hasn't agreed to texts on the text sign-up page, so it wasn't sent",
+    );
+  });
+
   it("says how to fix a phone number that isn't valid", () => {
     expect(describeReminderError("invalid_phone")).toBe("The tenant's phone number isn't valid. Fix it on their record");
   });

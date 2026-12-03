@@ -46,6 +46,10 @@ ERROR_SMS_NOT_CONFIGURED = "sms_not_configured"
 # The plan's owner may not send texts (``rent_reminder_sms_permission``).
 # Only the text is held back; the email still goes.
 ERROR_SMS_NOT_ALLOWED = "sms_not_allowed"
+# The newest text sign-up for the tenant's number didn't agree to texts, or
+# there is none (``sms_consent_gate``). Only the text is held back; the email
+# still goes.
+ERROR_SMS_NO_CONSENT = "sms_no_consent"
 # A text Twilio refused when it was sent is stored as ``sms_<code>``
 # (``sms_21211``). A few ``sms_`` codes have a fixed spelling below, with words
 # of their own.
@@ -74,6 +78,7 @@ REMINDER_ERROR_CODES: frozenset[str] = frozenset({
     ERROR_INVALID_PHONE,
     ERROR_SMS_NOT_CONFIGURED,
     ERROR_SMS_NOT_ALLOWED,
+    ERROR_SMS_NO_CONSENT,
     ERROR_SMS_NETWORK,
     ERROR_SMS_OUTCOME_UNKNOWN,
     ERROR_EMAIL_NOT_CONFIGURED,
@@ -101,6 +106,8 @@ REMINDER_MAY_HAVE_BEEN_SENT_MESSAGE = (
 MAX_ERROR_CODE_LENGTH = 120
 # Room for a Twilio Message SID (34 characters today).
 MAX_PROVIDER_MESSAGE_ID_LENGTH = 64
+# A phone-number lookup code: SHA-256 as hex.
+PHONE_LOOKUP_HASH_LENGTH = 64
 
 # Prefix of the code for a text Twilio reported it couldn't deliver, followed
 # by Twilio's ``ErrorCode`` (``sms_failed: 30007``), or ``unknown`` without one.

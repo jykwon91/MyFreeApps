@@ -5,6 +5,8 @@ import type { RentReminderPreview } from "@mybookkeeper/api-client/types/rent/re
 import type { RentReminderSend } from "@mybookkeeper/api-client/types/rent/rent-reminder-send";
 import type { RentReminderSendOutcome } from "@mybookkeeper/api-client/types/rent/rent-reminder-send-outcome";
 import { isTextHandedOff } from "@mybookkeeper/api-client/utils/isTextHandedOff";
+import { needsTextSignup } from "@mybookkeeper/api-client/utils/needsTextSignup";
+import { textSignupNote } from "@mybookkeeper/api-client/utils/textSignupNote";
 import { RENT_REMINDER_SEND_STATUSES } from "@mybookkeeper/api-client/types/rent/rent-reminder-send-status";
 import { describeReminderError } from "@mybookkeeper/api-client/utils/rentReminderError";
 import { reminderMayStillArrive } from "@mybookkeeper/api-client/utils/reminderMayStillArrive";
@@ -57,17 +59,28 @@ export function sendReadiness(overview: RentReminderOverview, plan: RentReminder
   if (plan.sms_enabled && !overview.sms.allowed) return { canSend: false, notes: [REMINDER_MESSAGES.smsNotAllowed] };
   const emailMissing = plan.email_enabled && !overview.tenant_has_email;
   const phoneMissing = plan.sms_enabled && !overview.tenant_has_phone;
+  // A text to a number that hasn't agreed to texts is held back by the server.
+  const signupMissing = plan.sms_enabled && needsTextSignup(overview);
+  const signupNotes = signupMissing ? [textSignupNote(overview.sms.signup_url)] : [];
   const emailReaches = plan.email_enabled && !emailMissing;
-  const textReaches = plan.sms_enabled && !phoneMissing;
+  const textReaches = plan.sms_enabled && !phoneMissing && !signupMissing;
   if (!emailReaches && !textReaches) {
     return {
       canSend: false,
-      notes: [...(emailMissing ? [addEmailFirst(firstName)] : []), ...(phoneMissing ? [addPhoneFirst(firstName)] : [])],
+      notes: [
+        ...(emailMissing ? [addEmailFirst(firstName)] : []),
+        ...(phoneMissing ? [addPhoneFirst(firstName)] : []),
+        ...signupNotes,
+      ],
     };
   }
   return {
     canSend: true,
-    notes: [...(emailMissing ? [noEmailWontGo(firstName)] : []), ...(phoneMissing ? [noPhoneWontGo(firstName)] : [])],
+    notes: [
+      ...(emailMissing ? [noEmailWontGo(firstName)] : []),
+      ...(phoneMissing ? [noPhoneWontGo(firstName)] : []),
+      ...signupNotes,
+    ],
   };
 }
 

@@ -10,6 +10,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
+from app.core.security import phone_lookup_hash
 from app.core.sms_consent_constants import SMS_CONSENT_TEXT, SMS_CONSENT_VERSION
 from app.models.rent.sms_consent import SmsConsent
 from app.models.user.user import User
@@ -40,6 +41,7 @@ async def _add(db: AsyncSession, name: str) -> None:
     db.add(SmsConsent(
         signup_name=name,
         signup_phone="+17135550100",
+        phone_hash=phone_lookup_hash("+17135550100"),
         consented=True,
         consent_version=SMS_CONSENT_VERSION,
         consent_text=SMS_CONSENT_TEXT,

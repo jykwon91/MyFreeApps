@@ -14,7 +14,8 @@ went out on the other one waits for the next due date instead of trailing
 behind on its own, and "send now" sends every enabled channel at once.
 
 **Delivery.** Email goes straight to the tenant with ``Reply-To`` set to the
-operator. SMS goes out from the operator's Twilio number; the row sits at
+operator. SMS goes out from the operator's Twilio number, and only to a number
+whose newest text sign-up said yes (``sms_consent_gate``); the row sits at
 ``sent_to_provider`` until Twilio confirms through its signed status callback
 (``rent_reminder_webhook_service``), or the watchdog
 (``rent_reminder_watchdog_service``) fails it.
@@ -44,6 +45,7 @@ from app.core.rent_reminder_constants import (
     ERROR_NO_RECIPIENT,
     ERROR_SMS_NOT_ALLOWED,
     ERROR_SMS_NOT_CONFIGURED,
+    ERROR_SMS_NO_CONSENT,
     ERROR_UNEXPECTED,
     MAY_STILL_ARRIVE_ERRORS,
     REMINDER_MAY_HAVE_BEEN_SENT_MESSAGE,
@@ -64,6 +66,7 @@ from app.services.rent import rent_reminder_watchdog_service as watchdog
 from app.services.rent.rent_reminder_failure_code import ReminderUndeliverable, failure_code
 from app.services.rent.rent_reminder_outbound import ReminderOutbound
 from app.services.rent.rent_reminder_sms_permission import may_send_texts
+from app.services.rent.sms_consent_gate import number_has_consented
 from app.services.rent.rent_reminder_service import (
     PlanNotFoundError,
     SMS_NOT_ALLOWED_MESSAGE,
@@ -136,6 +139,10 @@ async def _send(outbound: ReminderOutbound) -> str | None:
     phone = to_e164(outbound.tenant_phone)
     if phone is None:
         raise ReminderUndeliverable(ERROR_INVALID_PHONE)
+    # Checked here, right before the text goes out, so a "no" sent after the
+    # reminder was planned (or after Send now was pressed) still stops it.
+    if not await number_has_consented(phone):
+        raise ReminderUndeliverable(ERROR_SMS_NO_CONSENT)
     return await asyncio.to_thread(
         sms_service.send_or_raise,
         phone,
