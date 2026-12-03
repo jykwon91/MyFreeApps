@@ -680,7 +680,8 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
   vendor price, crafted-by from the crafting JSON) and ONE Classic shard
   (`data/items/pages/classic/NN.json`, cmangos GPL — keep LICENSE + README:
   vendors, quests with level/class, open-world drops, dungeon/raid drops,
-  containers) through `import.meta.glob` (`data/itemPages/itemPageShards.ts`);
+  containers) through a written-out `import()` map (`data/itemPages/itemPageShards.ts`; a new
+  shard file needs a line there, and `wowJsonFileMaps.test.ts` checks the list);
   never import a shard statically. Drop chances follow cmangos loot rules
   (`loot_chances.py`, checked against mangos-classic `LootMgr.cpp`: a group's
   explicit rows, quest rows and references included, are tried in random order
