@@ -11,6 +11,14 @@ updates:
       python-minor-patch:
         update-types: ["minor", "patch"]
     ignore:
+      # email-validator and pwdlib held where fastapi-users 15.0.5 (the latest)
+      # needs them: email-validator<2.4 and pwdlib==0.3.0. A bump of either
+      # can't resolve and turns the whole group PR red. Drop both when a newer
+      # fastapi-users loosens them.
+      - dependency-name: "email-validator"
+        versions: [">=2.4"]
+      - dependency-name: "pwdlib"
+        versions: [">=0.3.1"]
       # fastapi held < 0.137: 0.137's _IncludedRouter refactor breaks our
       # route-introspection tests. Without this, Dependabot keeps proposing the
       # bump, CI goes red, and it must be hand-relocked every cycle. Ignore
@@ -42,6 +50,15 @@ updates:
     groups:
       python-minor-patch:
         update-types: ["minor", "patch"]
+    ignore:
+      # email-validator and pwdlib held where fastapi-users 15.0.5 (the latest)
+      # needs them: email-validator<2.4 and pwdlib==0.3.0. A bump of either
+      # can't resolve and turns the whole group PR red. Drop both when a newer
+      # fastapi-users loosens them.
+      - dependency-name: "email-validator"
+        versions: [">=2.4"]
+      - dependency-name: "pwdlib"
+        versions: [">=0.3.1"]
 
   # npm dependencies for each frontend
   - package-ecosystem: "npm"
@@ -105,6 +122,7 @@ updates:
       - dependency-name: "react"
       - dependency-name: "react-native"
       - dependency-name: "react-native-*"
+      - dependency-name: "@react-native-community/*"
       - dependency-name: "@react-native/*"
       - dependency-name: "@react-native-masked-view/*"
       - dependency-name: "@types/react"
@@ -172,6 +190,7 @@ updates:
       - dependency-name: "react"
       - dependency-name: "react-native"
       - dependency-name: "react-native-*"
+      - dependency-name: "@react-native-community/*"
       - dependency-name: "@react-native/*"
       - dependency-name: "@react-native-masked-view/*"
       - dependency-name: "@types/react"
@@ -197,6 +216,7 @@ updates:
       - dependency-name: "react"
       - dependency-name: "react-native"
       - dependency-name: "react-native-*"
+      - dependency-name: "@react-native-community/*"
       - dependency-name: "@react-native/*"
       - dependency-name: "@react-native-masked-view/*"
       - dependency-name: "@types/react"
@@ -224,6 +244,14 @@ updates:
       python-minor-patch:
         update-types: ["minor", "patch"]
     ignore:
+      # email-validator and pwdlib held where fastapi-users 15.0.5 (the latest)
+      # needs them: email-validator<2.4 and pwdlib==0.3.0. A bump of either
+      # can't resolve and turns the whole group PR red. Drop both when a newer
+      # fastapi-users loosens them.
+      - dependency-name: "email-validator"
+        versions: [">=2.4"]
+      - dependency-name: "pwdlib"
+        versions: [">=0.3.1"]
       # fastapi held < 0.137: 0.137's _IncludedRouter refactor breaks our
       # route-introspection tests. Without this, Dependabot keeps widening the
       # pin (and an auto-merge would silently land it green). Ignore >= 0.137
@@ -307,6 +335,14 @@ updates:
       python-minor-patch:
         update-types: ["minor", "patch"]
     ignore:
+      # email-validator and pwdlib held where fastapi-users 15.0.5 (the latest)
+      # needs them: email-validator<2.4 and pwdlib==0.3.0. A bump of either
+      # can't resolve and turns the whole group PR red. Drop both when a newer
+      # fastapi-users loosens them.
+      - dependency-name: "email-validator"
+        versions: [">=2.4"]
+      - dependency-name: "pwdlib"
+        versions: [">=0.3.1"]
       # sqlalchemy held < 2.1: fastapi-users[sqlalchemy]==15.0.5 (via
       # fastapi-users-db-sqlalchemy) cannot resolve against sqlalchemy 2.1.x, so
       # the bump leaves backend-deps-resolve red (see #1299). Match the 2.0.x pin
@@ -334,6 +370,7 @@ updates:
       - dependency-name: "react"
       - dependency-name: "react-native"
       - dependency-name: "react-native-*"
+      - dependency-name: "@react-native-community/*"
       - dependency-name: "@react-native/*"
       - dependency-name: "@react-native-masked-view/*"
       - dependency-name: "@types/react"
@@ -359,6 +396,7 @@ updates:
       - dependency-name: "react"
       - dependency-name: "react-native"
       - dependency-name: "react-native-*"
+      - dependency-name: "@react-native-community/*"
       - dependency-name: "@react-native/*"
       - dependency-name: "@react-native-masked-view/*"
       - dependency-name: "@types/react"
@@ -429,6 +467,14 @@ updates:
       python-minor-patch:
         update-types: ["minor", "patch"]
     ignore:
+      # email-validator and pwdlib held where fastapi-users 15.0.5 (the latest)
+      # needs them: email-validator<2.4 and pwdlib==0.3.0. A bump of either
+      # can't resolve and turns the whole group PR red. Drop both when a newer
+      # fastapi-users loosens them.
+      - dependency-name: "email-validator"
+        versions: [">=2.4"]
+      - dependency-name: "pwdlib"
+        versions: [">=0.3.1"]
       # sqlalchemy held < 2.1: fastapi-users[sqlalchemy]==15.0.5 (via
       # fastapi-users-db-sqlalchemy 7.0.0, which caps sqlalchemy < 2.1) cannot
       # resolve against 2.1.x, so the bump is unsatisfiable and leaves
@@ -499,6 +545,7 @@ updates:
       - dependency-name: "react"
       - dependency-name: "react-native"
       - dependency-name: "react-native-*"
+      - dependency-name: "@react-native-community/*"
       - dependency-name: "@react-native/*"
       - dependency-name: "@react-native-masked-view/*"
       - dependency-name: "@types/react"
@@ -524,6 +571,14 @@ updates:
       python-minor-patch:
         update-types: ["minor", "patch"]
     ignore:
+      # email-validator and pwdlib held where fastapi-users 15.0.5 (the latest)
+      # needs them: email-validator<2.4 and pwdlib==0.3.0. A bump of either
+      # can't resolve and turns the whole group PR red. Drop both when a newer
+      # fastapi-users loosens them.
+      - dependency-name: "email-validator"
+        versions: [">=2.4"]
+      - dependency-name: "pwdlib"
+        versions: [">=0.3.1"]
       # sqlalchemy held < 2.1: fastapi-users[sqlalchemy]==15.0.5 (via
       # fastapi-users-db-sqlalchemy 7.0.0, which caps sqlalchemy < 2.1) cannot
       # resolve against 2.1.x, so the bump is unsatisfiable and leaves
@@ -576,6 +631,14 @@ updates:
       python-minor-patch:
         update-types: ["minor", "patch"]
     ignore:
+      # email-validator and pwdlib held where fastapi-users 15.0.5 (the latest)
+      # needs them: email-validator<2.4 and pwdlib==0.3.0. A bump of either
+      # can't resolve and turns the whole group PR red. Drop both when a newer
+      # fastapi-users loosens them.
+      - dependency-name: "email-validator"
+        versions: [">=2.4"]
+      - dependency-name: "pwdlib"
+        versions: [">=0.3.1"]
       # sqlalchemy held < 2.1: fastapi-users[sqlalchemy]==15.0.5 (via
       # fastapi-users-db-sqlalchemy 7.0.0, which caps sqlalchemy < 2.1) cannot
       # resolve against 2.1.x, so the bump is unsatisfiable and leaves
@@ -649,6 +712,7 @@ updates:
       - dependency-name: "react"
       - dependency-name: "react-native"
       - dependency-name: "react-native-*"
+      - dependency-name: "@react-native-community/*"
       - dependency-name: "@react-native/*"
       - dependency-name: "@react-native-masked-view/*"
       - dependency-name: "@types/react"

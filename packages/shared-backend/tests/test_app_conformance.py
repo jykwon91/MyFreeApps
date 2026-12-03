@@ -1452,7 +1452,11 @@ class TestMobileManifestsGetDependabotUpdates:
         ]
         assert entries, f".github/dependabot.yml has no npm entry for {directory}."
         ignored = {rule["dependency-name"] for rule in entries[0]["ignore"]}
-        for pinned in ("expo", "expo-*", "jest-expo", "react", "react-native", "react-native-*"):
+        expo_pinned = (
+            "expo", "expo-*", "jest-expo", "react", "react-native", "react-native-*",
+            "@react-native-community/*",
+        )
+        for pinned in expo_pinned:
             assert pinned in ignored, (
                 f".github/dependabot.yml must ignore {pinned} for {directory}: the Expo SDK "
                 f"pins it, so a Dependabot bump to it alone would fail expo-doctor."
