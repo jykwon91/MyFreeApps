@@ -1,11 +1,15 @@
-/** A text sign-up as GET /test/sms-consents returns it. */
+import type { SmsConsentSource } from "@mybookkeeper/api-client/types/sms/sms-consent-source";
+
+/** A text sign-up or STOP/START reply as GET /test/sms-consents(/text-reply) returns it. */
 export interface StoredSmsConsent {
   id: string;
-  signup_name: string;
+  source: SmsConsentSource;
+  signup_name: string | null;
   signup_phone: string;
   consented: boolean;
-  consent_version: string;
-  consent_text: string;
+  consent_version: string | null;
+  consent_text: string | null;
+  provider_message_id: string | null;
   client_ip: string | null;
   user_agent: string | null;
   created_at: string;

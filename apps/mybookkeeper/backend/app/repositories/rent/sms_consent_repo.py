@@ -1,4 +1,4 @@
-"""Data access for ``sms_consents`` (public text sign-ups).
+"""Data access for ``sms_consents`` (text sign-ups, and STOP/START replies).
 
 The public side only ever inserts. Numbers are encrypted with a random IV, so
 they can't be matched in SQL; a number is found by its keyed lookup code
@@ -13,6 +13,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.engine import CursorResult
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.sms_consent_constants import SMS_CONSENT_SOURCE_WEB_FORM
 from app.models.rent.sms_consent import SmsConsent
 
 
@@ -30,7 +31,7 @@ async def list_newest_first(db: AsyncSession) -> list[SmsConsent]:
 
 
 async def newest_choice_for_phone_hash(db: AsyncSession, phone_hash: str) -> bool | None:
-    """Whether the newest sign-up with this lookup code agreed to texts, or None with no sign-up."""
+    """Whether the newest answer with this lookup code agreed to texts, or None with no answer."""
     result = await db.execute(
         select(SmsConsent.consented)
         .where(SmsConsent.phone_hash == phone_hash)
@@ -38,6 +39,39 @@ async def newest_choice_for_phone_hash(db: AsyncSession, phone_hash: str) -> boo
         .limit(1),
     )
     return result.scalar_one_or_none()
+
+
+async def has_web_form_yes(db: AsyncSession, phone_hash: str) -> bool:
+    """Whether this number ever agreed to texts on the sign-up page."""
+    result = await db.execute(
+        select(SmsConsent.id)
+        .where(
+            SmsConsent.phone_hash == phone_hash,
+            SmsConsent.source == SMS_CONSENT_SOURCE_WEB_FORM,
+            SmsConsent.consented.is_(True),
+        )
+        .limit(1),
+    )
+    return result.scalar_one_or_none() is not None
+
+
+async def exists_for_provider_message_id(db: AsyncSession, provider_message_id: str) -> bool:
+    result = await db.execute(
+        select(SmsConsent.id).where(SmsConsent.provider_message_id == provider_message_id),
+    )
+    return result.scalar_one_or_none() is not None
+
+
+async def list_by_provider_message_ids(
+    db: AsyncSession, provider_message_ids: Collection[str],
+) -> list[SmsConsent]:
+    """For the E2E helpers only (``app/test_helpers/sms_consent_seed.py``)."""
+    if not provider_message_ids:
+        return []
+    result = await db.execute(
+        select(SmsConsent).where(SmsConsent.provider_message_id.in_(list(provider_message_ids))),
+    )
+    return list(result.scalars())
 
 
 async def delete_by_ids(db: AsyncSession, ids: Collection[uuid.UUID]) -> int:

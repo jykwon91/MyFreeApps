@@ -1161,6 +1161,12 @@
         "backend/app/workers/scheduler_worker.py",
         "backend/alembic/versions/rentrem261015_add_rent_reminder_plans_and_sends.py",
         "backend/alembic/versions/rentremattempt261121_add_rent_reminder_send_attempt.py",
+        "backend/alembic/versions/rentremtwilio261123_rename_rent_reminder_phone_states.py",
+        "backend/alembic/versions/rentremphonehash261123_add_rent_reminder_recipient_phone_hash.py",
+        "backend/app/repositories/rent/rent_reminder_reply_candidate.py",
+        "backend/app/core/html_text.py",
+        "backend/app/core/wording_utils.py",
+        "backend/app/core/twilio_request_verifier.py",
         "frontend/src/app/features/rent/",
         "api-client/src/types/rent/",
         "api-client/src/store/rentRemindersApi.ts",
@@ -1196,7 +1202,19 @@
         "test_rent_reminder_sms_permission.py",
         "test_sms_sender_boot_guard.py",
         "test_sms_sender_boot_wiring.py",
-        "test_rent_reminder_sms_consent_gate.py"
+        "test_rent_reminder_sms_consent_gate.py",
+        "test_rent_reminder_twilio_webhook.py",
+        "test_rent_reminder_failure_code.py",
+        "test_rent_reminder_inbound_webhook.py",
+        "test_rent_reminder_reply_service.py",
+        "test_rent_reminder_reply_routing.py",
+        "test_rent_reminder_reply_email_builder.py",
+        "test_rent_reminder_phone_hash_schema.py",
+        "test_html_text.py",
+        "test_wording_utils.py",
+        "test_security_key_families.py",
+        "test_sms_keyword_service.py",
+        "test_sms_help_reply.py"
       ],
       "frontend_tests": [
         "RentReminderCard.test.tsx",
@@ -2871,7 +2889,8 @@
         "frontend/src/app/pages/Register.tsx",
         "frontend/src/app/pages/About.tsx",
         "frontend/src/app/features/about/",
-        "PRIVACY.md"
+        "PRIVACY.md",
+        "api-client/src/constants/legal/"
       ],
       "backend_tests": [],
       "frontend_tests": [
@@ -2882,7 +2901,8 @@
       ],
       "e2e_specs": [
         "legal-pages.spec.ts",
-        "sms-signup.spec.ts"
+        "sms-signup.spec.ts",
+        "mocked/privacy-policy-text-replies-mock.spec.ts"
       ]
     },
     "client_dates": {
@@ -3331,7 +3351,16 @@
         "frontend/src/app/features/sms-signup/",
         "frontend/src/app/features/sms-consents/",
         "frontend/src/shared/types/sms/",
-        "frontend/src/shared/utils/us-mobile-number.ts"
+        "frontend/src/shared/utils/us-mobile-number.ts",
+        "backend/app/core/sms_consent_source.py",
+        "backend/app/core/sms_keyword_constants.py",
+        "backend/app/services/rent/sms_keyword_service.py",
+        "backend/app/services/rent/sms_help_reply.py",
+        "backend/app/services/rent/sms_text_reply_outcome.py",
+        "backend/app/schemas/rent/sms_text_reply_seed_request.py",
+        "backend/app/schemas/rent/sms_text_reply_seed_response.py",
+        "backend/alembic/versions/smsconsentsrc261203_add_sms_consent_source.py",
+        "api-client/src/constants/smsConsentLabels.ts"
       ],
       "backend_tests": [
         "test_sms_consents_api.py",
@@ -3341,7 +3370,11 @@
         "test_us_mobile_number.py",
         "test_rate_limit_client_network.py",
         "test_rent_reminder_sms_consent_gate.py",
-        "test_sms_consent_phone_hash_migration.py"
+        "test_sms_consent_phone_hash_migration.py",
+        "test_sms_keyword_service.py",
+        "test_sms_consent_source_schema.py",
+        "test_sms_help_reply.py",
+        "test_rent_reminder_inbound_webhook.py"
       ],
       "frontend_tests": [
         "SmsSignup.test.tsx",

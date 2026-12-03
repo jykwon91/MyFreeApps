@@ -2,7 +2,8 @@
 
 A derived key that changes makes stored data stop working with no error at
 write time: OAuth tokens no longer decrypt, and phone lookup codes no longer
-match the text sign-ups stored under them. These pin each key family to values made
+match the text sign-ups stored under them or reminder texts' replies. These
+pin each key family to values made
 under a fixed test secret (never the real key), so a refactor that changes a
 salt, an info string or the derivation fails here first.
 """

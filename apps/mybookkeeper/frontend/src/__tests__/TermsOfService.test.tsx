@@ -53,6 +53,9 @@ describe("TermsOfService — rendering", () => {
     expect(text).toMatch(/reply STOP/);
     expect(text).toMatch(/reply HELP/i);
     expect(text).toMatch(/START/);
+    expect(text).toMatch(/to receive them again, if you agreed to texts on the text sign-up page before/);
+    expect(text).toMatch(/We keep each STOP and START as your newest answer/);
+    expect(text).toMatch(/we text back who we are, what the texts are and how to stop them/);
     expect(text).toMatch(/message frequency varies/i);
     expect(text).toMatch(/message and data rates may apply/i);
     expect(text).toMatch(/never shared/i);

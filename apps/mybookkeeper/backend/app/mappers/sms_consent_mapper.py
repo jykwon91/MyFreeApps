@@ -1,12 +1,14 @@
-"""Build the ``sms_consents`` row for one public text sign-up.
+"""Build ``sms_consents`` rows: a public text sign-up, or a STOP/START reply.
 
-The stored wording is the server's own for the version the page showed (the
-service has already checked the version is current), never text from the
-request.
+A sign-up's stored wording is the server's own for the version the page showed
+(the service has already checked the version is current), never text from the
+request. A text reply stores only what the text carried.
 """
 from __future__ import annotations
 
 from app.core.sms_consent_constants import (
+    SMS_CONSENT_SOURCE_TEXT_REPLY,
+    SMS_CONSENT_SOURCE_WEB_FORM,
     SMS_CONSENT_TEXT,
     SMS_CONSENT_VERSION,
     SMS_SIGNUP_USER_AGENT_MAX_LENGTH,
@@ -25,8 +27,20 @@ def to_sms_consent(
         # ``mobile_phone`` is already E.164 (``SmsSignupRequest`` checks it).
         phone_hash=phone_lookup_hash(payload.mobile_phone),
         consented=payload.consent,
+        source=SMS_CONSENT_SOURCE_WEB_FORM,
         consent_version=SMS_CONSENT_VERSION,
         consent_text=SMS_CONSENT_TEXT,
         client_ip=client_ip or None,
         user_agent=(user_agent or "")[:SMS_SIGNUP_USER_AGENT_MAX_LENGTH] or None,
+    )
+
+
+def to_text_reply_consent(*, e164: str, consented: bool, message_sid: str) -> SmsConsent:
+    """A STOP (``consented=False``) or START texted from ``e164`` (exactly E.164)."""
+    return SmsConsent(
+        signup_phone=e164,
+        phone_hash=phone_lookup_hash(e164),
+        consented=consented,
+        source=SMS_CONSENT_SOURCE_TEXT_REPLY,
+        provider_message_id=message_sid,
     )

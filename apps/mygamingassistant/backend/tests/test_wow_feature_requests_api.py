@@ -17,7 +17,7 @@ from httpx import ASGITransport, AsyncClient
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from platform_shared.core.rate_limit import _BucketConfig
+from platform_shared.core.rate_limiter import _BucketConfig
 from platform_shared.repositories.daily_quota_repo import get_daily_usage, try_consume_daily_quota
 
 from app.api import wow_features

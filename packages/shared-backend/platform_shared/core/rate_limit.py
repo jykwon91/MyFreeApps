@@ -2,11 +2,9 @@
 
 Two layers live here:
 
-1. ``RateLimiter`` — a pure token-bucket implementation (no settings, no DB,
-   no logger). The 429 it raises uses the shared ``RATE_LIMIT_GENERIC_DETAIL``
-   so per-IP, account-lockout, and registration-rate gates all return a
-   byte-identical response body. Any divergence would let an attacker
-   probe whether a target account is currently locked.
+1. ``RateLimiter`` — a pure token-bucket implementation, defined in
+   ``platform_shared.core.rate_limiter`` and re-exported here. Its 429 uses
+   the shared ``RATE_LIMIT_GENERIC_DETAIL``.
 
 2. ``make_*`` factories — return FastAPI dependencies. Each app provides
    its own thresholds, secret key, user-lookup callable, and (where
@@ -21,11 +19,7 @@ multi-host coordination (Redis backend) is intentionally out of scope.
 """
 import json
 import logging
-import math
-import time
-import threading
 import uuid
-from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Any, Awaitable, Callable, Mapping, Optional
 
@@ -38,6 +32,7 @@ from platform_shared.core.auth_messages import RATE_LIMIT_GENERIC_DETAIL
 from platform_shared.core.client_network import client_network_key, client_wide_network_key
 from platform_shared.core.client_network_constants import CLIENT_NETWORK_WIDE_BUDGET_MULTIPLIER
 from platform_shared.core.json_content_type import is_json_content_type
+from platform_shared.core.rate_limiter import RateLimiter
 from platform_shared.core.request_utils import get_client_ip
 from platform_shared.services.auth_event_service import log_auth_event
 from platform_shared.services.turnstile_service import (
@@ -46,104 +41,6 @@ from platform_shared.services.turnstile_service import (
 )
 
 logger = logging.getLogger(__name__)
-
-
-# ---------------------------------------------------------------------------
-# RateLimiter — pure token bucket, no app-specific deps
-# ---------------------------------------------------------------------------
-
-@dataclass(slots=True)
-class _BucketConfig:
-    max_attempts: int
-    window_seconds: int
-
-
-@dataclass
-class _Bucket:
-    timestamps: list[float] = field(default_factory=list)
-
-
-class RateLimiter:
-    """Per-key sliding-window rate limiter.
-
-    Usage::
-
-        limiter = RateLimiter(max_attempts=10, window_seconds=300)
-        limiter.check(client_network_key(request))  # raises HTTPException(429) on over-limit
-
-    The 429 ``detail`` is intentionally generic
-    (``RATE_LIMIT_GENERIC_DETAIL``) so callers cannot distinguish which
-    gate fired.
-    """
-
-    def __init__(self, max_attempts: int, window_seconds: int) -> None:
-        self._config = _BucketConfig(max_attempts, window_seconds)
-        self._buckets: dict[str, _Bucket] = {}
-        self._lock = threading.Lock()
-
-    @property
-    def max_attempts(self) -> int:
-        """How many attempts a key gets per window."""
-        return self._config.max_attempts
-
-    @property
-    def window_seconds(self) -> int:
-        return self._config.window_seconds
-
-    def _cleanup_bucket(self, bucket: _Bucket, now: float) -> None:
-        cutoff = now - self._config.window_seconds
-        bucket.timestamps = [t for t in bucket.timestamps if t > cutoff]
-
-    def retry_after_seconds(self, key: str) -> Optional[int]:
-        """Seconds until ``key`` may try again, or None when it isn't limited.
-
-        Read-only: records nothing. Lets a caller send ``Retry-After`` on its
-        429, or refuse a request up front while a key is limited.
-        """
-        now = time.monotonic()
-        with self._lock:
-            bucket = self._buckets.get(key)
-            if bucket is None:
-                return None
-            self._cleanup_bucket(bucket, now)
-            if len(bucket.timestamps) < self._config.max_attempts:
-                return None
-            oldest = bucket.timestamps[-self._config.max_attempts]
-            return max(1, math.ceil(oldest + self._config.window_seconds - now))
-
-    def reset(self) -> None:
-        """Forget every recorded attempt, for every key.
-
-        For test-mode helpers: an E2E run sends every request from one IP,
-        so specs would otherwise spend each other's sign-in allowance.
-        """
-        with self._lock:
-            self._buckets.clear()
-
-    def check(self, key: str) -> None:
-        """Record an attempt and raise 429 if over limit."""
-        now = time.monotonic()
-        with self._lock:
-            bucket = self._buckets.get(key)
-            if bucket is None:
-                bucket = _Bucket()
-                self._buckets[key] = bucket
-            self._cleanup_bucket(bucket, now)
-            if len(bucket.timestamps) >= self._config.max_attempts:
-                raise HTTPException(
-                    status_code=429,
-                    detail=RATE_LIMIT_GENERIC_DETAIL,
-                )
-            bucket.timestamps.append(now)
-
-            # Periodic cleanup of stale keys to bound memory.
-            if len(self._buckets) > 100:
-                stale_keys = [
-                    k for k, b in self._buckets.items()
-                    if not b.timestamps or b.timestamps[-1] < now - self._config.window_seconds
-                ]
-                for k in stale_keys:
-                    del self._buckets[k]
 
 
 class ClientNetworkLimiter:

@@ -44,13 +44,16 @@ export const PRIVACY_POLICY: LegalDocument = {
         ),
         subheading("People you rent to"),
         paragraph(
-          "If you use the rental features, MyBookkeeper holds what you and prospective tenants enter about them: inquiries sent through your public form (including name, email, phone and the message), applicant details such as legal name, date of birth and employer, screening results, leases and signed lease documents, tenant payments, and the messages you send. Sensitive applicant details are encrypted at rest.",
+          "If you use the rental features, MyBookkeeper holds what you and prospective tenants enter about them: inquiries sent through your public form (including name, email, phone and the message), applicant details such as legal name, date of birth and employer, screening results, leases and signed lease documents, tenant payments, and the messages you send. Sensitive applicant details are encrypted at rest. If a tenant replies to a rent reminder text, we email the reply to you and don't store it, except a STOP or START, which is kept as their answer about texts.",
         ),
         subheading("Text message sign-ups"),
         paragraph(
           "The ",
           pageLink("text sign-up page", "/sms-signup"),
           " stores your name, mobile number, whether you agreed to texts (a no is kept too), the exact wording you were shown, the time, and your IP address and browser. Your name and number are encrypted at rest, and only the account that sends MyBookkeeper's texts can see sign-ups.",
+        ),
+        paragraph(
+          "If you text STOP or START to the number rent reminders come from, we keep that as your newest answer: your mobile number (encrypted), the time, whether it was a STOP or a START, and Twilio's ID for the message. Nothing else from the text is kept. A START only turns texts back on for a number that agreed on the sign-up page before.",
         ),
         subheading("The phone app"),
         paragraph(
@@ -118,12 +121,16 @@ export const PRIVACY_POLICY: LegalDocument = {
             " — your data is retained as long as your account exists",
           ],
           [
+            bold("Reminder text lookup codes"),
+            " — the code made from the number a reminder text went to is kept with that reminder until you delete your account, and is only used to match tenants' replies to texts from the last 120 days",
+          ],
+          [
             bold("Deleted accounts"),
             " — your data is permanently deleted immediately when you delete your account (on the website, Settings → Security; on the phone, More → Delete account). This includes your properties, documents, stored files, transactions, integrations, and usage logs. There is no soft-delete or grace period. If other people use a workspace you created, or you added records to someone else's workspace, we can't delete the account yet, because that would remove or break their records. The app tells you when this applies.",
           ],
           [
             bold("Text message sign-ups"),
-            " — kept as the record of each answer, including a no, for as long as MyBookkeeper sends texts. They aren't part of a landlord's account, so deleting one doesn't remove them.",
+            " — kept as the record of each answer, including a no and a texted STOP or START, for as long as MyBookkeeper sends texts. They aren't part of a landlord's account, so deleting one doesn't remove them.",
           ],
           [
             bold("Database backups"),
@@ -196,6 +203,9 @@ export const PRIVACY_POLICY: LegalDocument = {
           " applies. Mobile numbers and text-message consent are never sold, rented or shared with anyone for their marketing. No mobile information is shared with third parties or affiliates for marketing or promotional purposes, and text messaging opt-in data and consent are not shared with any third parties. See ",
           documentLink("Text messages", "terms", "text-messages"),
           " in the Terms of Service for how to opt in and out.",
+        ),
+        paragraph(
+          "If a tenant texts back within 120 days, Twilio passes the reply to us and we email it to the landlord whose reminder text went to that number. We don't keep the reply (only a STOP or START, as described above), and we never download pictures sent with it; Twilio keeps its own record of the message. To tell whose reply it is, we keep a code made from each phone number a reminder text went to, using a secret key, so the code doesn't show the number.",
         ),
         subheading("SMTP provider (transactional email)"),
         paragraph(

@@ -2,12 +2,16 @@
 
 - Read and delete sign-ups by a unique marker in the name. Names are encrypted,
   so they're matched after decrypting, never in SQL.
+- Record a STOP or START as if texted, through the same service the Twilio
+  webhook uses once the signature checks out, and read or delete those rows
+  by MessageSid (a text reply has no name).
 - Make the caller the texting account (``SMS_SENDER_USER_ID``) for this
   process, and put the original back afterwards, so a spec can open the
   signed-in list of sign-ups.
 - Reset the sign-up page's per-network limit: every E2E request comes from one IP.
 """
 from fastapi import APIRouter, Depends, HTTPException, Query
+from platform_shared.services.phone_number import parse_e164
 
 from app.core.auth import current_active_user
 from app.core.config import settings
@@ -17,6 +21,9 @@ from app.models.rent.sms_consent import SmsConsent
 from app.models.user.user import User
 from app.repositories.rent import sms_consent_repo
 from app.schemas.rent.sms_consent_stored import SmsConsentStored
+from app.schemas.rent.sms_text_reply_seed_request import SmsTextReplySeedRequest
+from app.schemas.rent.sms_text_reply_seed_response import SmsTextReplySeedResponse
+from app.services.rent import sms_keyword_service
 from app.test_helpers.auth import _require_test_mode
 
 router = APIRouter()
@@ -28,7 +35,10 @@ _booted_sender: list[str] = []
 
 
 def _with_marker(consents: list[SmsConsent], marker: str) -> list[SmsConsent]:
-    return [consent for consent in consents if marker in consent.signup_name]
+    return [
+        consent for consent in consents
+        if consent.signup_name is not None and marker in consent.signup_name
+    ]
 
 
 @router.get("/test/sms-consents", response_model=list[SmsConsentStored])
@@ -52,6 +62,35 @@ async def delete_sms_consents(
         deleted = await sms_consent_repo.delete_by_ids(db, [consent.id for consent in matched])
     if not deleted:
         raise HTTPException(status_code=404, detail="No text sign-ups matched")
+
+
+@router.post("/test/sms-consents/text-reply", response_model=SmsTextReplySeedResponse)
+async def record_text_reply(payload: SmsTextReplySeedRequest) -> SmsTextReplySeedResponse:
+    _require_test_mode()
+    phone = parse_e164(payload.phone)
+    if phone is None:
+        raise HTTPException(status_code=422, detail="phone must be E.164")
+    outcome = await sms_keyword_service.record_text_reply(
+        phone, consented=payload.keyword == "start", message_sid=payload.message_sid,
+    )
+    return SmsTextReplySeedResponse(outcome=outcome)
+
+
+@router.get("/test/sms-consents/text-reply", response_model=list[SmsConsentStored])
+async def list_text_replies(message_sid: list[str] = Query(min_length=1)) -> list[SmsConsentStored]:
+    _require_test_mode()
+    async with AsyncSessionLocal() as db:
+        consents = await sms_consent_repo.list_by_provider_message_ids(db, message_sid)
+    return [SmsConsentStored.model_validate(consent) for consent in consents]
+
+
+@router.delete("/test/sms-consents/text-reply", status_code=204)
+async def delete_text_replies(message_sid: list[str] = Query(min_length=1)) -> None:
+    """Deletes whichever of these MessageSids were recorded; a START that wasn't is no error."""
+    _require_test_mode()
+    async with unit_of_work() as db:
+        matched = await sms_consent_repo.list_by_provider_message_ids(db, message_sid)
+        await sms_consent_repo.delete_by_ids(db, [consent.id for consent in matched])
 
 
 @router.post("/test/sms-sender", status_code=204)

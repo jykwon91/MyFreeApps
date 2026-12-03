@@ -7,7 +7,8 @@ from app.schemas.rent.sms_consent_response import SmsConsentResponse
 
 
 class SmsConsentStored(SmsConsentResponse):
-    consent_text: str
+    consent_text: str | None
+    provider_message_id: str | None
     # INET comes back from asyncpg as an ipaddress object, and from SQLite as text.
     client_ip: IPvAnyAddress | None
     user_agent: str | None

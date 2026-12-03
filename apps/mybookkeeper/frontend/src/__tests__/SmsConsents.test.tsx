@@ -20,6 +20,7 @@ vi.mock("@mybookkeeper/api-client/store/smsConsentsApi", () => ({
 function consent(overrides: Partial<SmsConsent>): SmsConsent {
   return {
     id: "c1",
+    source: "web_form",
     signup_name: "Ravi Shah",
     signup_phone: "+17135550100",
     consented: true,
@@ -62,7 +63,24 @@ describe("SmsConsents", () => {
     expect(cards[0]).toHaveTextContent("Did not agree");
     expect(cards[1]).toHaveTextContent("Agreed to texts");
     expect(cards[1]).toHaveTextContent("(713) 555-0100");
-    expect(cards[1]).toHaveTextContent("wording version 2026-11-30");
+    expect(cards[1]).toHaveTextContent("Sign-up page · wording version 2026-11-30");
+  });
+
+  it("shows a STOP or START texted back as a text reply, with the number and no name", () => {
+    state.data = [
+      consent({ id: "r2", source: "text_reply", signup_name: null, consent_version: null, consented: true }),
+      consent({ id: "r1", source: "text_reply", signup_name: null, consent_version: null, consented: false }),
+    ];
+    renderPage();
+
+    const [start, stop] = screen.getAllByTestId("sms-consent-card");
+    expect(start).toHaveTextContent("(713) 555-0100");
+    expect(start).toHaveTextContent("Replied by text to the reminder number");
+    expect(start).toHaveTextContent("Texted START");
+    expect(start).toHaveTextContent("Text reply");
+    expect(start).not.toHaveTextContent("wording version");
+    expect(stop).toHaveTextContent("Texted STOP");
+    expect(stop).not.toHaveTextContent("Agreed to texts");
   });
 
   it("says so when there are none", () => {
