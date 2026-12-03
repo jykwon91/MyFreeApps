@@ -37,3 +37,34 @@ export async function becomeSmsSender(api: APIRequestContext): Promise<void> {
 export async function restoreSmsSender(api: APIRequestContext): Promise<void> {
   expect((await api.delete("/test/sms-sender")).status()).toBe(204);
 }
+
+/** Records a STOP or START as if texted from `phone` (E.164), past Twilio's signature check. */
+export async function textKeyword(
+  api: APIRequestContext,
+  phone: string,
+  keyword: "stop" | "start",
+  messageSid: string,
+): Promise<string> {
+  const response = await api.post("/test/sms-consents/text-reply", {
+    data: { phone, keyword, message_sid: messageSid },
+  });
+  expect(response.ok()).toBe(true);
+  return ((await response.json()) as { outcome: string }).outcome;
+}
+
+export async function storedTextReplies(api: APIRequestContext, messageSids: string[]): Promise<StoredSmsConsent[]> {
+  const response = await api.get("/test/sms-consents/text-reply", {
+    params: new URLSearchParams(messageSids.map((sid) => ["message_sid", sid])),
+  });
+  expect(response.ok()).toBe(true);
+  return (await response.json()) as StoredSmsConsent[];
+}
+
+/** Deletes a test's text replies and checks none are left. */
+export async function deleteTextReplies(api: APIRequestContext, messageSids: string[]): Promise<void> {
+  const response = await api.delete("/test/sms-consents/text-reply", {
+    params: new URLSearchParams(messageSids.map((sid) => ["message_sid", sid])),
+  });
+  expect(response.status()).toBe(204);
+  expect(await storedTextReplies(api, messageSids)).toEqual([]);
+}

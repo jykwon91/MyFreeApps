@@ -12,7 +12,11 @@ Frequency is what the reminder code sends: one reminder per rent due date
 (``UNIQUE (plan_id, due_date, channel)`` on ``rent_reminder_sends``), with
 weekly or monthly due dates, so at most five in a month.
 """
-from typing import Final
+from typing import Final, get_args
+
+from platform_shared.core.sql_in_list import sql_in_list
+
+from app.core.sms_consent_source import SmsConsentSource
 
 SMS_CONSENT_VERSION: Final = "2026-11-30"
 
@@ -45,6 +49,21 @@ SMS_SIGNUP_PHONE_INPUT_MAX_LENGTH: Final = 32
 SMS_CONSENT_VERSION_MAX_LENGTH: Final = 32
 SMS_CONSENT_TEXT_MAX_LENGTH: Final = 2000
 SMS_SIGNUP_USER_AGENT_MAX_LENGTH: Final = 500
+
+SMS_CONSENT_SOURCE_WEB_FORM: Final[SmsConsentSource] = "web_form"
+SMS_CONSENT_SOURCE_TEXT_REPLY: Final[SmsConsentSource] = "text_reply"
+SMS_CONSENT_SOURCES: Final[tuple[SmsConsentSource, ...]] = get_args(SmsConsentSource)
+SMS_CONSENT_SOURCES_SQL: Final = sql_in_list(SMS_CONSENT_SOURCES)
+SMS_CONSENT_SOURCE_MAX_LENGTH: Final = 16
+# Each source carries exactly its own fields: a web form row its name, wording
+# and version and no MessageSid; a text reply its MessageSid and nothing else.
+SMS_CONSENT_SOURCE_FIELDS_CHECK: Final = (
+    "(source = 'web_form' AND signup_name IS NOT NULL AND consent_version IS NOT NULL"
+    " AND consent_text IS NOT NULL AND provider_message_id IS NULL)"
+    " OR (source = 'text_reply' AND signup_name IS NULL AND consent_version IS NULL"
+    " AND consent_text IS NULL AND client_ip IS NULL AND user_agent IS NULL"
+    " AND provider_message_id IS NOT NULL)"
+)
 
 # Per client network (and 5x per IPv6 /48). A household signs up a few people;
 # this stops a script from filling the table.

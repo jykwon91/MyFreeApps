@@ -26,6 +26,7 @@ from app.core.sms_consent_constants import (
     SMS_SIGNUP_RATE_LIMIT_MAX,
 )
 from app.main import app
+from app.mappers.sms_consent_mapper import to_text_reply_consent
 from app.models.rent.sms_consent import SmsConsent
 from app.models.user.user import User
 
@@ -86,6 +87,8 @@ class TestSubmit:
         assert row.consented is True
         assert row.consent_version == SMS_CONSENT_VERSION
         assert row.consent_text == SMS_CONSENT_TEXT
+        assert row.source == "web_form"
+        assert row.provider_message_id is None
         assert row.user_agent == "e2e-browser"
         assert row.client_ip
 
@@ -215,9 +218,30 @@ class TestList:
         ]
         assert rows[0]["signup_phone"] == "+17135550100"
         assert rows[0]["consent_version"] == SMS_CONSENT_VERSION
+        assert rows[0]["source"] == "web_form"
         assert set(rows[0]) == {
-            "id", "signup_name", "signup_phone", "consented", "consent_version", "created_at",
+            "id", "source", "signup_name", "signup_phone", "consented", "consent_version",
+            "created_at",
         }
+
+    @pytest.mark.asyncio
+    async def test_a_texted_stop_shows_as_a_text_reply_with_no_name(self, db: AsyncSession) -> None:
+        TestClient(app).post("/sms-consents/public", json=_body())
+        db.add(to_text_reply_consent(e164="+17135550100", consented=False, message_sid="SM" + "b" * 32))
+        await db.commit()
+        _signed_in_as(_SENDER_ID)
+
+        response = TestClient(app).get("/sms-consents")
+
+        assert response.status_code == 200
+        reply, signup = response.json()
+        assert (reply["source"], reply["consented"], reply["signup_phone"]) == (
+            "text_reply", False, "+17135550100",
+        )
+        assert reply["signup_name"] is None
+        assert reply["consent_version"] is None
+        assert "SM" + "b" * 32 not in response.text
+        assert (signup["source"], signup["signup_name"]) == ("web_form", "Ravi Shah")
 
 
 class TestAccess:

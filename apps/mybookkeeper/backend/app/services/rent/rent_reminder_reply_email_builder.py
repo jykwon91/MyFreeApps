@@ -98,8 +98,9 @@ def _paragraph(inner_html: str) -> str:
 
 
 def _opt_out_note(opt_out: TwilioOptOutKind | None, short: str) -> str | None:
-    """What an opt-out keyword means for the landlord's texts. Worded as Twilio's rule, which
-    is all we know: the tenant's actual state lives in Twilio."""
+    """What an opt-out keyword means for the landlord's texts. Worded as the rule, not the
+    tenant's state: Twilio holds its own block list, and MyBookkeeper only keeps a START from a
+    number that signed up on the web page (``sms_keyword_service``)."""
     if opt_out == "stop":
         return (
             "A reply like this stops all texts to their number, so your next rent text to "
@@ -107,9 +108,12 @@ def _opt_out_note(opt_out: TwilioOptOutKind | None, short: str) -> str | None:
             "text START to the number your reminders come from."
         )
     if opt_out == "start":
-        return f"A reply like this lets your rent texts reach {short} again."
+        return (
+            f"A reply like this lets your rent texts reach {short} again, if they agreed to "
+            "texts on the text sign-up page before."
+        )
     if opt_out == "help":
-        return "Twilio already answered with its standard message about how to stop these texts."
+        return "They were sent a reply saying what these texts are and how to stop them."
     return None
 
 

@@ -3,7 +3,9 @@
 Mirrors the status-callback tests in ``test_rent_reminders_api``: anything
 Twilio didn't sign for our account is refused before the service sees it, and
 the signatures are made with Twilio's own signer. What happens to an accepted
-text is covered in ``test_rent_reminder_reply_service``.
+text is covered in ``test_rent_reminder_reply_service`` and
+``test_sms_keyword_service``; here, only that a HELP is answered in the TwiML
+and a forged STOP or START never reaches the database.
 """
 from __future__ import annotations
 
@@ -21,7 +23,11 @@ from app.api import rent_reminders as routes
 from app.core.config import settings
 from app.core.rent_reminder_constants import SMS_WEBHOOK_RATE_LIMIT
 from app.main import app
-from app.services.rent import rent_reminder_reply_service, rent_reminder_webhook_service
+from app.services.rent import (
+    rent_reminder_reply_service,
+    rent_reminder_webhook_service,
+    sms_keyword_service,
+)
 
 _AUTH_TOKEN = "test-twilio-auth-token-0123456789"
 _ACCOUNT_SID = "AC" + "f" * 32
@@ -206,6 +212,61 @@ class TestRefused:
 
         assert response.status_code == 403
         handle.assert_not_awaited()
+
+
+class TestKeywords:
+    @pytest.fixture()
+    def keyword(self, twilio):
+        with patch.object(sms_keyword_service, "handle", AsyncMock(return_value=None)) as mock:
+            yield mock
+
+    def test_a_help_is_answered_with_one_text(self, client, handle) -> None:
+        params = {**_PARAMS, "Body": "HELP"}
+        response = _post(client, signature=_signature(params=params), params=params)
+
+        expected = MessagingResponse()
+        expected.message(
+            "MyBookkeeper: rent reminders for your landlord, 1-5 msgs/mo. Msg&data rates may apply. "
+            "Reply STOP to opt out. Help: mybookkeeper.example/about",
+        )
+        assert response.status_code == 200
+        assert response.headers["content-type"].split(";")[0] == "text/xml"
+        assert response.text == str(expected)
+        handle.assert_awaited_once_with(params)
+
+    def test_a_stop_is_recorded_and_answered_with_nothing(self, client, handle, keyword) -> None:
+        params = {**_PARAMS, "Body": "STOP"}
+        response = _post(client, signature=_signature(params=params), params=params)
+
+        assert response.status_code == 200
+        assert response.text == TWILIO_EMPTY_TWIML
+        keyword.assert_awaited_once_with(params)
+        handle.assert_awaited_once_with(params)
+
+    @pytest.mark.parametrize("body", ["STOP", "START"])
+    def test_a_forged_keyword_writes_nothing(self, client, twilio, body: str) -> None:
+        params = {**_PARAMS, "Body": body}
+        with (
+            patch.object(
+                sms_keyword_service, "unit_of_work",
+                side_effect=AssertionError("a forged text must not touch the database"),
+            ),
+            patch.object(rent_reminder_reply_service, "handle_message", AsyncMock()) as forwarded,
+        ):
+            unsigned = _post(client, signature=None, params=params)
+            forged = _post(
+                client, signature=_signature(token="attacker-token-0123456789", params=params), params=params,
+            )
+
+        assert (unsigned.status_code, forged.status_code) == (403, 403)
+        forwarded.assert_not_awaited()
+
+    def test_an_unsigned_keyword_never_reaches_the_service(self, client, keyword) -> None:
+        params = {**_PARAMS, "Body": "STOP"}
+        response = _post(client, signature=None, params=params)
+
+        assert response.status_code == 403
+        keyword.assert_not_awaited()
 
 
 class TestRateLimit:

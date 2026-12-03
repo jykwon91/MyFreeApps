@@ -5,7 +5,7 @@ import { bold, documentLink, pageLink } from "@platform/core/utils/legal/legalIn
 /** MyBookkeeper's Terms of Service. The website and the phone app both show this. */
 export const TERMS_OF_SERVICE: LegalDocument = {
   title: "Terms of Service",
-  lastUpdated: "2026-11-30",
+  lastUpdated: "2026-12-03",
   sections: [
     {
       id: "introduction",
@@ -95,9 +95,14 @@ export const TERMS_OF_SERVICE: LegalDocument = {
             bold("STOP"),
             " to any text to stop all texts from that number. Reply ",
             bold("START"),
-            " to receive them again.",
+            " to receive them again, if you agreed to texts on the text sign-up page before. We keep each STOP and START as your newest answer.",
           ],
-          [bold("Help"), " — reply ", bold("HELP"), " for help, or contact your landlord."],
+          [
+            bold("Help"),
+            " — reply ",
+            bold("HELP"),
+            " and we text back who we are, what the texts are and how to stop them, or contact your landlord.",
+          ],
           ["Carriers are not liable for delayed or undelivered messages."],
         ),
         paragraph(

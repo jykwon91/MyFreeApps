@@ -4,10 +4,13 @@ import { PHONE_VIEWPORT } from "./fixtures/phone-viewport";
 import {
   becomeSmsSender,
   deleteSmsConsents,
+  deleteTextReplies,
   resetSmsSignupLimit,
   restoreSmsSender,
   signupSent,
   storedSmsConsents,
+  storedTextReplies,
+  textKeyword,
 } from "./fixtures/sms-consents";
 import {
   SMS_CONSENT_CHECKBOX_LABEL,
@@ -125,6 +128,53 @@ test.describe("text sign-up page", () => {
       await restoreSmsSender(api);
       await deleteSmsConsents(api, marker);
     }
+  });
+
+  test("a texted STOP and START are kept, and listed as text replies", async ({ authedPage, api }) => {
+    const marker = `e2e-sms-reply-${randomUUID()}`;
+    const lastFour = String(Math.floor(Math.random() * 10_000)).padStart(4, "0");
+    const phone = `+1713555${lastFour}`;
+    const shown = `(713) 555-${lastFour}`;
+    const [stopSid, startSid] = [randomUUID(), randomUUID()].map((id) => `SM${id.replaceAll("-", "")}`);
+    const created = await api.post("/sms-consents/public", {
+      data: { full_name: `Mia ${marker}`, mobile_phone: phone, consent: true, consent_version: SMS_CONSENT_VERSION },
+    });
+    expect(created.status()).toBe(200);
+    await becomeSmsSender(api);
+
+    try {
+      expect(await textKeyword(api, phone, "stop", stopSid)).toBe("recorded");
+      expect(await textKeyword(api, phone, "stop", stopSid)).toBe("already_recorded");
+      expect(await textKeyword(api, phone, "start", startSid)).toBe("recorded");
+      const stored = await storedTextReplies(api, [stopSid, startSid]);
+      expect(stored).toHaveLength(2);
+      for (const row of stored) {
+        expect(row).toMatchObject({ source: "text_reply", signup_phone: phone, signup_name: null, consent_text: null });
+      }
+      expect(stored.find((row) => row.provider_message_id === stopSid)?.consented).toBe(false);
+      expect(stored.find((row) => row.provider_message_id === startSid)?.consented).toBe(true);
+
+      await authedPage.goto("/sms-consents");
+      const replies = authedPage.locator('[data-testid="sms-consent-card"][data-source="text_reply"]').filter({ hasText: shown });
+      await expect(replies).toHaveCount(2);
+      await expect(replies.nth(0)).toContainText("Texted START");
+      await expect(replies.nth(1)).toContainText("Texted STOP");
+      await expect(replies.nth(0)).toContainText("Replied by text to the reminder number");
+      const signup = authedPage.getByTestId("sms-consent-card").filter({ hasText: marker });
+      await expect(signup).toHaveAttribute("data-source", "web_form");
+      await expect(signup).toContainText("Sign-up page · wording version");
+    } finally {
+      await restoreSmsSender(api);
+      await deleteTextReplies(api, [stopSid, startSid]);
+      await deleteSmsConsents(api, marker);
+    }
+  });
+
+  test("a texted START from a number that never signed up turns nothing on", async ({ api }) => {
+    const sid = `SM${randomUUID().replaceAll("-", "")}`;
+    // 555-01xx numbers are fictional, and no other test signs this one up.
+    expect(await textKeyword(api, "+18325550173", "start", sid)).toBe("never_signed_up");
+    expect(await storedTextReplies(api, [sid])).toEqual([]);
   });
 
   test("any other account sees why it can't, and no Tenants link", async ({ authedPage }) => {

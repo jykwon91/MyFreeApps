@@ -14,12 +14,20 @@ from app.core.security import phone_lookup_hash
 from app.core.sms_consent_constants import SMS_CONSENT_TEXT, SMS_CONSENT_VERSION
 from app.models.rent.sms_consent import SmsConsent
 from app.models.user.user import User
+from app.schemas.rent.sms_text_reply_seed_request import SmsTextReplySeedRequest
+from app.services.rent import sms_keyword_service
 from app.test_helpers.sms_consent_seed import (
     become_sms_sender,
     delete_sms_consents,
+    delete_text_replies,
     list_sms_consents,
+    list_text_replies,
+    record_text_reply,
     restore_sms_sender,
 )
+
+SID_STOP = "SM" + "3" * 32
+SID_START = "SM" + "4" * 32
 
 
 @pytest.fixture(autouse=True)
@@ -32,6 +40,7 @@ def _helpers_on_the_test_session(db: AsyncSession) -> Iterator[None]:
     with (
         patch("app.test_helpers.sms_consent_seed.AsyncSessionLocal", _session),
         patch("app.test_helpers.sms_consent_seed.unit_of_work", _session),
+        patch.object(sms_keyword_service, "unit_of_work", _session),
         patch.object(settings, "allow_test_admin_promotion", True),
     ):
         yield
@@ -98,3 +107,55 @@ async def test_off_outside_test_mode() -> None:
     with patch.object(settings, "allow_test_admin_promotion", False), pytest.raises(HTTPException) as raised:
         await list_sms_consents(name_contains="e2e-marker-3")
     assert raised.value.status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_records_lists_and_deletes_text_replies(db: AsyncSession) -> None:
+    await _add(db, "Tenant e2e-marker-4")
+
+    stop = await record_text_reply(SmsTextReplySeedRequest(phone="+17135550100", keyword="stop", message_sid=SID_STOP))
+    start = await record_text_reply(
+        SmsTextReplySeedRequest(phone="+17135550100", keyword="start", message_sid=SID_START),
+    )
+    found = await list_text_replies(message_sid=[SID_STOP, SID_START])
+
+    assert (stop.outcome, start.outcome) == ("recorded", "recorded")
+    assert {(row.provider_message_id, row.consented, row.source) for row in found} == {
+        (SID_STOP, False, "text_reply"), (SID_START, True, "text_reply"),
+    }
+
+    await delete_text_replies(message_sid=[SID_STOP, SID_START])
+
+    assert await list_text_replies(message_sid=[SID_STOP, SID_START]) == []
+    names = (await db.execute(select(SmsConsent.signup_name))).scalars().all()
+    assert names == ["Tenant e2e-marker-4"]
+
+
+@pytest.mark.asyncio
+async def test_a_start_from_a_number_that_never_signed_up_records_nothing() -> None:
+    outcome = await record_text_reply(
+        SmsTextReplySeedRequest(phone="+18325550173", keyword="start", message_sid=SID_START),
+    )
+
+    assert outcome.outcome == "never_signed_up"
+    assert await list_text_replies(message_sid=[SID_START]) == []
+
+
+@pytest.mark.asyncio
+async def test_a_text_reply_needs_an_e164_number() -> None:
+    with pytest.raises(HTTPException) as raised:
+        await record_text_reply(SmsTextReplySeedRequest(phone="713-555-0100", keyword="stop", message_sid=SID_STOP))
+    assert raised.value.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_text_reply_helpers_are_off_outside_test_mode() -> None:
+    with patch.object(settings, "allow_test_admin_promotion", False):
+        for call in (
+            record_text_reply(SmsTextReplySeedRequest(phone="+17135550100", keyword="stop", message_sid=SID_STOP)),
+            list_text_replies(message_sid=[SID_STOP]),
+            delete_text_replies(message_sid=[SID_STOP]),
+        ):
+            with pytest.raises(HTTPException) as raised:
+                await call
+            assert raised.value.status_code == 404

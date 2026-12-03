@@ -65,10 +65,20 @@ describe("PrivacyPolicy — rendering", () => {
     expect(
       screen.getByText(/we email\s+it to the landlord whose reminder text went to that number/),
     ).toBeInTheDocument();
-    expect(screen.getByText(/We don't keep the\s+reply, and we never download pictures/)).toBeInTheDocument();
+    expect(screen.getByText(/and we never download pictures sent with it/)).toBeInTheDocument();
     expect(screen.getByText(/we email the reply to you and don't store it/)).toBeInTheDocument();
     expect(screen.getByText("Reminder text lookup codes")).toBeInTheDocument();
     expect(screen.getByText(/only used to match tenants' replies to texts from the last 120 days/)).toBeInTheDocument();
+  });
+
+  it("says a texted STOP or START is kept, and what of it", () => {
+    renderPrivacyPolicy();
+    expect(
+      screen.getByText(/If you text STOP or START to the number rent reminders come from, we keep that as your newest answer/),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/A START only turns texts back on for a number that agreed on the sign-up page before/)).toBeInTheDocument();
+    expect(screen.getByText(/including a no and a texted STOP or START/)).toBeInTheDocument();
+    expect(screen.getByText(/We don't keep the reply \(only a STOP or START, as described above\)/)).toBeInTheDocument();
   });
 
   it("covers tenant data and when deletion is refused", () => {

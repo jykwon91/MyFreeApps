@@ -131,19 +131,22 @@ class TestOptOutKeywords:
     def test_start(self) -> None:
         email = _email(body="START", opt_out="start")
         assert email.subject == "Sonu can get your rent texts again"
-        assert "<p>A reply like this lets your rent texts reach Sonu again.</p>" in email.html
+        assert (
+            "<p>A reply like this lets your rent texts reach Sonu again, if they agreed to texts "
+            "on the text sign-up page before.</p>"
+        ) in email.html
 
     def test_help(self) -> None:
         email = _email(body="HELP", opt_out="help")
         assert email.subject == "Sonu asked for help with your rent texts"
         assert (
-            "<p>Twilio already answered with its standard message about how to stop these texts.</p>"
+            "<p>They were sent a reply saying what these texts are and how to stop them.</p>"
         ) in email.html
 
     def test_an_ordinary_reply_has_no_note(self) -> None:
         html = _email().html
         assert "A reply like this" not in html
-        assert "Twilio already answered" not in html
+        assert "They were sent a reply" not in html
 
 
 class TestAttachments:

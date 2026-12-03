@@ -12,14 +12,11 @@ import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from platform_shared.core.client_network import client_network_key
-from platform_shared.core.sms_constants import (
-    TWILIO_EMPTY_TWIML,
-    TWILIO_SIGNATURE_HEADER,
-    TWILIO_TWIML_MEDIA_TYPE,
-)
+from platform_shared.core.sms_constants import TWILIO_SIGNATURE_HEADER, TWILIO_TWIML_MEDIA_TYPE
 from platform_shared.services.twilio_webhook import (
     TwilioWebhookAuthError,
     check_twilio_callback_headers,
+    render_twiml_reply,
 )
 
 from app.core.context import RequestContext
@@ -45,6 +42,7 @@ from app.services.rent import (
     rent_reminder_reply_service,
     rent_reminder_service,
     rent_reminder_webhook_service,
+    sms_keyword_service,
 )
 
 logger = logging.getLogger(__name__)
@@ -269,13 +267,16 @@ async def sms_inbound(request: Request) -> Response:
     """Texts sent to the reminder number (Twilio's "A message comes in" webhook). Public;
     authenticated by Twilio's signature.
 
-    Every accepted text gets an empty TwiML answer, so Twilio texts nothing back
-    to the tenant and logs no error. Replies are emailed to the landlord after
-    the answer, by ``rent_reminder_reply_service``.
+    Nothing is read or written before the signature checks out. A STOP or
+    START is then kept as the number's newest answer, and a HELP is answered
+    (``sms_keyword_service``); every other accepted text gets an empty TwiML
+    answer, so Twilio texts nothing back and logs no error. Replies are emailed
+    to the landlord after the answer, by ``rent_reminder_reply_service``.
     """
     _inbound_limiter.check(f"twilio-inbound:{client_network_key(request)}")
     params = await _signed_twilio_params(
         request, rent_reminder_reply_service.verify, what="inbound message",
     )
+    answer = await sms_keyword_service.handle(params)
     await rent_reminder_reply_service.handle_message(params)
-    return Response(content=TWILIO_EMPTY_TWIML, media_type=TWILIO_TWIML_MEDIA_TYPE)
+    return Response(content=render_twiml_reply(answer), media_type=TWILIO_TWIML_MEDIA_TYPE)

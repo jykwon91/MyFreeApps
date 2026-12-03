@@ -22,8 +22,9 @@ number that texts in a loop gets ``REPLY_FORWARD_LIMIT`` emails an hour.
 **Logs** name the MessageSid (and the matched send row) only: never the text,
 nor the sender's number.
 
-STOP, START and HELP are Twilio's to act on (it blocks or unblocks the number
-itself); the email only explains what they mean for the landlord's texts.
+Twilio blocks or unblocks a number on STOP and START itself, and
+``sms_keyword_service`` keeps them as the number's newest answer and answers
+HELP; the email only explains what they mean for the landlord's texts.
 """
 from __future__ import annotations
 

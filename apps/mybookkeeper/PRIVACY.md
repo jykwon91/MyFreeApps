@@ -20,7 +20,7 @@ Endpoint: `DELETE /api/users/me` (requires password + email confirmation; TOTP c
 - We do not sell your data to third parties.
 - We do not share your data except as required to operate the service (e.g. Anthropic API for AI extraction, Google for Gmail OAuth, Twilio for rent reminder texts and tenants' replies to them).
 - Mobile numbers and text-message consent are never sold or shared with third parties or affiliates for marketing or promotional purposes.
-- When a tenant texts back within 120 days of a rent reminder text, Twilio passes the reply to us and we email it to the landlord whose reminder went to that number. We don't keep the reply, and we never download pictures sent with it; Twilio keeps its own record of the message. To tell whose reply it is, we keep a code made from each phone number a reminder text went to, using a secret key, so the code doesn't show the number.
+- When a tenant texts back within 120 days of a rent reminder text, Twilio passes the reply to us and we email it to the landlord whose reminder went to that number. We don't keep the reply, except that a STOP or START is kept as the number's newest text sign-up answer (the number encrypted, the time and Twilio's message ID), and we never download pictures sent with it; Twilio keeps its own record of the message. To tell whose reply it is, we keep a code made from each phone number a reminder text went to, using a secret key, so the code doesn't show the number.
 
 ## Data retention
 
@@ -28,5 +28,5 @@ Endpoint: `DELETE /api/users/me` (requires password + email confirmation; TOTP c
 - Reminder text lookup codes: kept with each reminder until the account is deleted, and only used to match tenants' replies to texts from the last 120 days.
 - Deleted accounts: all data is removed immediately upon deletion.
 - Error reports from the website and phone app: deleted after 30 days. Deleting your account deletes the ones tied to it at once. Reports that aren't tied to an account (sent before you signed in, or when sign-in had lapsed) are deleted after 30 days, or sooner when the oldest make room for new ones.
-- Text message sign-ups (from `/sms-signup`): kept as the record of each answer, including a no, for as long as MyBookkeeper sends texts. They aren't part of a landlord's account, so deleting one doesn't remove them.
+- Text message sign-ups (from `/sms-signup`, and STOP or START texted to the reminder number): kept as the record of each answer, including a no, for as long as MyBookkeeper sends texts. They aren't part of a landlord's account, so deleting one doesn't remove them.
 - Automated daily database backups are retained for 30 days. A deleted user's data will be purged from backups within 30 days of deletion.
