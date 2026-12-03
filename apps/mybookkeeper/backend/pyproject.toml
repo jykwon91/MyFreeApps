@@ -9,7 +9,7 @@ dependencies = [
     # Widen back to <0.140 in a coordinated fastapi-0.137 migration across all apps.
     "fastapi>=0.118,<0.137",
     "starlette>=1.0,<2.0",
-    "uvicorn[standard]==0.54.0",
+    "uvicorn[standard]==0.55.0",
     "sqlalchemy==2.0.58",
     "alembic==1.20.1",
     "asyncpg==0.32.0",
@@ -27,7 +27,7 @@ dependencies = [
     "python-multipart==0.0.34",
     "passlib[bcrypt]==1.9.5",
     "aiofiles>=25",
-    "pypdf>=5.6",
+    "pypdf>=7.2.0",
     "mammoth==1.13.0",
     "openpyxl==3.1.5",
     "xlrd==2.0.2",
@@ -63,6 +63,8 @@ dependencies = [
     "linkify-it-py>=2.1.0",
     "requests==2.34.2",
     "pillow-heif==1.9.0",
+    # Rent-reminder texts (platform_shared.services.sms_service + twilio_webhook).
+    "twilio==9.11.2",
 ]
 
 [tool.uv]

@@ -9,7 +9,7 @@ dependencies = [
     # the same failure mybookkeeper hit in #893. Bump in a coordinated fastapi-0.137
     # migration across all apps.
     "fastapi==0.136.3",
-    "uvicorn[standard]==0.54.0",
+    "uvicorn[standard]==0.55.0",
     "sqlalchemy==2.0.58",
     "alembic==1.20.1",
     "asyncpg==0.32.0",
@@ -29,7 +29,7 @@ dependencies = [
     "minio==7.2.20",
     "platform-shared",
     "anthropic>=2.16.0",
-    "pypdf>=6.13.3",
+    "pypdf>=7.2.0",
     "mammoth>=1.7.0",
     # JD URL extractor (POST /applications/extract-from-url): parses HTML from
     # arbitrary career-page URLs to either (a) extract schema.org JobPosting

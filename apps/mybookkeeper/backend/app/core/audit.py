@@ -61,6 +61,10 @@ MBK_SENSITIVE_FIELDS: frozenset[str] = frozenset({
     # encrypted at rest via EncryptedString.
     "signup_name",
     "signup_phone",
+    # Keyed lookup code of the signed-up number. Anyone holding the key can
+    # test a guessed number against it, so it stays out of audit_logs like
+    # the number itself.
+    "phone_hash",
     # Insurance domain PII — policy numbers are PII-adjacent (can identify
     # individuals with insurers), encrypted at rest via EncryptedString.
     "policy_number",

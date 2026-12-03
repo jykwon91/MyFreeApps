@@ -109,6 +109,7 @@ from app.core.rate_limit import (
     check_register_rate_limit,
     require_turnstile,
 )
+from app.core.sms_sender_boot_guard import check_sms_sender_configured
 from app.db.session import AsyncSessionLocal
 from app.schemas.user.user import UserCreate, UserRead, UserUpdate
 from app.services.storage.bucket_initializer import ensure_bucket
@@ -150,6 +151,10 @@ async def _on_startup() -> None:
         plaid_secret=settings.plaid_secret,
         frontend_url=settings.frontend_url,
     )
+    check_sms_sender_configured(
+        sms_backend=settings.sms_backend,
+        sms_sender_user_id=settings.sms_sender_user_id,
+    )
     if settings.run_upload_worker:
         async def _run_worker() -> None:
             try:
@@ -177,6 +182,9 @@ lifespan = create_app_lifespan(
     prune_client_errors=client_errors.prune_on_startup,
     init_sentry=init_sentry,
     bucket_init=ensure_bucket,
+    # Rent-reminder texts are optional (console = texts off), but a Twilio
+    # setup must be complete or the deploy fails.
+    sms_optional=True,
     on_startup=_on_startup,
     on_shutdown=_on_shutdown,
 )

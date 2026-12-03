@@ -5,7 +5,7 @@ import { bold, code, documentLink, externalLink, pageLink } from "@platform/core
 /** MyBookkeeper's Privacy Policy. The website and the phone app both show this. */
 export const PRIVACY_POLICY: LegalDocument = {
   title: "Privacy Policy",
-  lastUpdated: "2026-12-01",
+  lastUpdated: "2026-12-03",
   sections: [
     {
       id: "who-we-are",
@@ -191,7 +191,7 @@ export const PRIVACY_POLICY: LegalDocument = {
         ),
         subheading("Twilio (text messages)"),
         paragraph(
-          "When a landlord turns on text reminders for a tenant, the tenant's mobile number and the message text are sent to Twilio, which delivers the text. Twilio's ",
+          "When a landlord turns on text reminders for a tenant, a text goes only to a mobile number whose latest sign-up on our text sign-up page agreed to texts. The tenant's mobile number and the whole message are sent to Twilio, which delivers the text. The message holds the tenant's first name, the amount and due date, the landlord's payment instructions and the landlord's first name. Twilio's ",
           externalLink("privacy policy", "https://www.twilio.com/legal/privacy"),
           " applies. Mobile numbers and text-message consent are never sold, rented or shared with anyone for their marketing. No mobile information is shared with third parties or affiliates for marketing or promotional purposes, and text messaging opt-in data and consent are not shared with any third parties. See ",
           documentLink("Text messages", "terms", "text-messages"),

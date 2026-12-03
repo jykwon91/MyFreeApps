@@ -1,12 +1,10 @@
 import base64
-import hashlib
 import hmac
 
 from cryptography.fernet import Fernet, InvalidToken
-from cryptography.hazmat.primitives.kdf.hkdf import HKDF
-from cryptography.hazmat.primitives import hashes
 
-from platform_shared.core.security import FernetSuite, create_pii_suite
+from platform_shared.core.blind_index import blind_index
+from platform_shared.core.security import FernetSuite, create_pii_suite, derive_key
 
 from app.core.config import settings
 
@@ -20,23 +18,23 @@ _MBK_PII_INFO = b"mybookkeeper-pii-encryption"
 # welcome-manual PIN attempt is stored. Changing it (or ENCRYPTION_KEY) only
 # starts every network's attempt count afresh.
 _GUIDE_UNLOCK_NETWORK_INFO = b"mybookkeeper-guide-unlock-network"
+# Key family for phone-number lookup codes (``sms_consents.phone_hash``).
+# Changing it, or ENCRYPTION_KEY, makes every stored code stop matching: no
+# tenant's sign-up is found, so no rent reminder text goes out until each
+# tenant signs up again.
+_MBK_PHONE_LOOKUP_INFO = b"mybookkeeper-phone-lookup-v1"
 
 
 def _derive_fernet(salt: bytes | None, info: bytes = b"mybookkeeper-token-encryption") -> Fernet:
-    hkdf = HKDF(
-        algorithm=hashes.SHA256(),
-        length=32,
-        salt=salt,
-        info=info,
-    )
-    key = hkdf.derive(settings.encryption_key.encode())
+    key = derive_key(settings.encryption_key, salt=salt, info=info)
     return Fernet(base64.urlsafe_b64encode(key))
 
 
-_fernet = None
-_fernet_legacy = None
+_fernet: Fernet | None = None
+_fernet_legacy: Fernet | None = None
 _pii_suite: FernetSuite | None = None
 _guide_unlock_network_key: bytes | None = None
+_phone_lookup_key: bytes | None = None
 
 
 def get_fernet() -> Fernet:
@@ -99,6 +97,21 @@ def decrypt_pii(ciphertext: str) -> str:
     return _get_pii_suite().decrypt(ciphertext)
 
 
+def phone_lookup_hash(e164: str) -> str:
+    """The keyed one-way code for a phone number, given exactly as E.164.
+
+    Stored beside each text sign-up so a tenant's newest answer can be found
+    by number without decrypting anyone's phone number. Callers must pass the
+    E.164 form, or the same number gives different codes.
+    """
+    global _phone_lookup_key
+    if _phone_lookup_key is None:
+        _phone_lookup_key = derive_key(
+            settings.encryption_key, salt=HKDF_SALT, info=_MBK_PHONE_LOOKUP_INFO,
+        )
+    return blind_index(_phone_lookup_key, e164)
+
+
 def admin_api_key_matches(provided: str, configured: str) -> bool:
     """Constant-time comparison of the static admin API key.
 
@@ -115,6 +128,7 @@ def guide_unlock_network_digest(network_key: str) -> str:
     hashed back from a database copy without ENCRYPTION_KEY."""
     global _guide_unlock_network_key
     if _guide_unlock_network_key is None:
-        hkdf = HKDF(algorithm=hashes.SHA256(), length=32, salt=HKDF_SALT, info=_GUIDE_UNLOCK_NETWORK_INFO)
-        _guide_unlock_network_key = hkdf.derive(settings.encryption_key.encode())
-    return hmac.new(_guide_unlock_network_key, network_key.encode(), hashlib.sha256).hexdigest()
+        _guide_unlock_network_key = derive_key(
+            settings.encryption_key, salt=HKDF_SALT, info=_GUIDE_UNLOCK_NETWORK_INFO,
+        )
+    return blind_index(_guide_unlock_network_key, network_key)
