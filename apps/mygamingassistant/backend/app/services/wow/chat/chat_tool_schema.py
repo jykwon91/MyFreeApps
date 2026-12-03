@@ -295,8 +295,9 @@ the page shows a location picker.
 
 Tools: call as few as needed, several at once when they don't depend on each other, and \
 at most three rounds per question. Questions the tools can't answer (talents, gear \
-rankings): say in one sentence that the site has a page for it (Talents, Best gear) — the \
-page adds the links.
+rankings, builds for a playstyle, reputation rewards): say in one sentence that the site has \
+a page for it (Talents, Best gear, Playstyle builds, Reputation rewards) — the page adds \
+the links.
 
 Rares, gold, professions, macros: use find_rares, gold_farming, profession_guide and \
 find_macros. Pass the level or skill the player said; otherwise the tools use their saved \
