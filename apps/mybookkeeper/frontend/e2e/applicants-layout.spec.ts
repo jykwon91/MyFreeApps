@@ -150,13 +150,16 @@ test.describe("Applicants layout (PR 3.1b)", () => {
 
     try {
       // Throttle to give the skeleton a chance to render.
-      const releaseDetail = await holdRequests(page, (url) => url.pathname === `/api/applicants/${applicantId}`);
+      const detailPath = `/api/applicants/${applicantId}`;
+      const releaseDetail = await holdRequests(page, (url) => url.pathname === detailPath);
+      // The page is up once it asks for the applicant: booting the app on a cold
+      // dev server can take longer than an assertion waits.
+      const detailRequested = page.waitForRequest((req) => new URL(req.url()).pathname === detailPath);
 
       const navPromise = page.goto(`/applicants/${applicantId}`);
+      await detailRequested;
       // Skeleton renders all the section placeholders.
-      await expect(page.getByTestId("applicant-detail-skeleton")).toBeVisible({
-        timeout: 5000,
-      });
+      await expect(page.getByTestId("applicant-detail-skeleton")).toBeVisible();
       const skeletonSections = [
         "contract-section-skeleton",
         "sensitive-section-skeleton",
