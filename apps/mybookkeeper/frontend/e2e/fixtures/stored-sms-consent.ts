@@ -12,5 +12,7 @@ export interface StoredSmsConsent {
   provider_message_id: string | null;
   client_ip: string | null;
   user_agent: string | null;
+  /** Set when the answer came through a tenant's own sign-up link. */
+  applicant_id: string | null;
   created_at: string;
 }

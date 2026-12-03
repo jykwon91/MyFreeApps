@@ -3360,7 +3360,34 @@
         "backend/app/schemas/rent/sms_text_reply_seed_request.py",
         "backend/app/schemas/rent/sms_text_reply_seed_response.py",
         "backend/alembic/versions/smsconsentsrc261203_add_sms_consent_source.py",
-        "api-client/src/constants/smsConsentLabels.ts"
+        "api-client/src/constants/smsConsentLabels.ts",
+        "backend/app/models/rent/sms_signup_link.py",
+        "backend/app/repositories/rent/sms_signup_link_repo.py",
+        "backend/app/mappers/sms_signup_link_mapper.py",
+        "backend/app/services/rent/sms_signup_link_service.py",
+        "backend/app/services/rent/sms_signup_link_invalid_error.py",
+        "backend/app/services/rent/contact_phone_change_notice.py",
+        "backend/app/schemas/rent/sms_signup_link_request.py",
+        "backend/app/schemas/rent/sms_signup_link_response.py",
+        "backend/app/schemas/rent/sms_signup_link_check_response.py",
+        "backend/app/schemas/rent/us_mobile_phone.py",
+        "backend/app/core/sms_signup_link_constants.py",
+        "backend/app/core/sms_signup_link_messages.py",
+        "backend/app/core/text_signup_status.py",
+        "backend/app/core/sms_signup_url.py",
+        "backend/alembic/versions/smslink261204_add_sms_signup_links.py",
+        "api-client/src/constants/textSignupLink.ts",
+        "api-client/src/utils/textSignupLinkMessage.ts",
+        "frontend/src/app/pages/SmsSignupLink.tsx",
+        "frontend/src/app/features/rent/RentReminderTextSignupLink.tsx",
+        "frontend/src/app/features/rent/useCopyTextSignupLink.ts",
+        "frontend/src/app/features/rent/text-signup-status-tone.ts",
+        "backend/app/schemas/applicants/applicant_contact_phone_request.py",
+        "backend/app/services/applicants/applicant_contact_service.py",
+        "backend/app/services/applicants/contact_change_kind.py",
+        "api-client/src/constants/applicantContactPhone.ts",
+        "frontend/src/app/features/applicants/ApplicantContactPhoneEditor.tsx",
+        "frontend/src/app/features/applicants/ApplicantContactFieldEditor.tsx"
       ],
       "backend_tests": [
         "test_sms_consents_api.py",
@@ -3374,17 +3401,25 @@
         "test_sms_keyword_service.py",
         "test_sms_consent_source_schema.py",
         "test_sms_help_reply.py",
-        "test_rent_reminder_inbound_webhook.py"
+        "test_rent_reminder_inbound_webhook.py",
+        "test_sms_signup_links_api.py",
+        "test_sms_signup_link_schema.py",
+        "test_applicant_contact_phone.py"
       ],
       "frontend_tests": [
         "SmsSignup.test.tsx",
         "SmsConsents.test.tsx",
         "us-mobile-number.test.ts",
         "TextSignupsLink.test.tsx",
-        "appPagesMatchRoutes.test.ts"
+        "appPagesMatchRoutes.test.ts",
+        "SmsSignupLink.test.tsx",
+        "RentReminderTextSignupLink.test.tsx",
+        "ApplicantContactPhoneEditor.test.tsx",
+        "ApplicantContactEmailEditor.test.tsx"
       ],
       "e2e_specs": [
-        "sms-signup.spec.ts"
+        "sms-signup.spec.ts",
+        "sms-signup-link.spec.ts"
       ]
     }
   },
