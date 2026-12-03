@@ -149,8 +149,23 @@ class TestDependabotAutoMergeGate:
         assert len(matches) == 1, f"expected exactly one step named {name_prefix!r}, got {names}"
         return matches[0]
 
+    def test_runs_on_a_trigger_github_does_not_block(self) -> None:
+        # GitHub blocks pull_request_target by default in public repositories.
+        # YAML 1.1 reads the bare `on` key as True.
+        assert self._workflow()[True] == "pull_request"
+
     def test_can_read_workflow_runs(self) -> None:
-        assert self._workflow()["permissions"].get("actions") == "read"
+        assert self._workflow()["jobs"]["auto-merge"]["permissions"].get("actions") == "read"
+
+    def test_no_action_runs_with_a_write_token(self) -> None:
+        # The workflow file comes from the PR branch, so a Dependabot bump of an
+        # action used here runs before anyone has reviewed it.
+        workflow = self._workflow()
+        for name, job in workflow["jobs"].items():
+            permissions = job.get("permissions", workflow["permissions"])
+            if "write" in permissions.values():
+                used = [step["uses"] for step in job["steps"] if "uses" in step]
+                assert not used, f"job {name!r} has a write token and runs {used}"
 
     def test_revoke_then_wait_then_approve_then_enable(self) -> None:
         revoke = self._index("Revoke auto-merge")
