@@ -17,7 +17,6 @@ from unittest.mock import AsyncMock, patch
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.config import settings
 from app.models.applicants.applicant import Applicant
 from app.core.security import phone_lookup_hash
 from app.core.sms_consent_constants import SMS_CONSENT_VERSION
@@ -47,7 +46,6 @@ from tests.test_rent_reminder_dispatch import (  # noqa: F401 — ``wired`` is a
 # The tenant record from ``_tenant`` holds "(713) 555-0100".
 TENANT_E164 = "+17135550100"
 _SIGNED_UP_AT = _dt.datetime(2026, 10, 1, 12, 0, tzinfo=_dt.timezone.utc)
-_SIGNUP_URL = "https://mybookkeeper.example/sms-signup"
 
 
 @pytest.fixture(autouse=True)
@@ -56,10 +54,7 @@ def _gate_on_the_test_session(db: AsyncSession) -> Iterator[None]:
     async def _session() -> AsyncIterator[AsyncSession]:
         yield db
 
-    with (
-        patch.object(sms_consent_gate, "AsyncSessionLocal", _session),
-        patch.object(settings, "frontend_url", "https://mybookkeeper.example/"),
-    ):
+    with patch.object(sms_consent_gate, "AsyncSessionLocal", _session):
         yield
 
 
@@ -198,7 +193,7 @@ class TestScheduledSend:
         )
 
     @pytest.mark.asyncio
-    async def test_the_alert_says_the_tenant_hasnt_signed_up_and_where(
+    async def test_the_alert_points_to_the_tenants_own_sign_up_link(
         self, db: AsyncSession, wired, real_gate,  # noqa: F811
     ) -> None:
         applicant_id = await _tenant(db)
@@ -210,11 +205,11 @@ class TestScheduledSend:
         subject, body = _last_alert(wired)
         assert subject == "Sonu's rent text didn't go out"
         assert body.startswith(
-            "Sonu's rent text didn't go out. The tenant's number hasn't agreed to texts on "
-            "MyBookkeeper's text sign-up page, so the text wasn't sent. "
-            f"Send them {_SIGNUP_URL} and ask them to sign up with the number on their "
-            "record and tick the box. If nothing else went out",
+            "Sonu's rent text didn't go out. The tenant hasn't agreed to texts, so the text "
+            "wasn't sent. Copy their sign-up link from the Rent reminders card on their page "
+            "and send it to them. If nothing else went out",
         )
+        assert "/sms-signup" not in body
 
     @pytest.mark.asyncio
     async def test_a_yes_lets_the_text_go(self, db: AsyncSession, wired, real_gate) -> None:  # noqa: F811
