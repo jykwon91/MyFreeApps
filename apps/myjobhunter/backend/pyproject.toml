@@ -29,7 +29,7 @@ dependencies = [
     "minio==7.2.20",
     "platform-shared",
     "anthropic>=2.16.0",
-    "pypdf>=6.13.3",
+    "pypdf>=7.2.0",
     "mammoth>=1.7.0",
     # JD URL extractor (POST /applications/extract-from-url): parses HTML from
     # arbitrary career-page URLs to either (a) extract schema.org JobPosting
