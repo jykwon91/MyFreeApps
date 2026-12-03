@@ -6,6 +6,7 @@ import type { RentReminderPlanArgs } from "../types/rent/rent-reminder-plan-args
 import type { RentReminderPreview } from "../types/rent/rent-reminder-preview";
 import type { RentReminderSend } from "../types/rent/rent-reminder-send";
 import type { RentReminderSendNowArgs } from "../types/rent/rent-reminder-send-now-args";
+import type { SmsSignupLink } from "../types/sms/sms-signup-link";
 
 const reminderTag = (applicantId: string) => ({
   type: "RentReminder" as const,
@@ -76,10 +77,19 @@ const rentRemindersApi = baseApi.enhanceEndpoints({
       }),
       invalidatesTags: (_r, _e, { applicantId }) => [reminderTag(applicantId)],
     }),
+
+    // A new link changes nothing the card shows until the tenant answers, so nothing is refetched.
+    createSmsSignupLink: builder.mutation<SmsSignupLink, string>({
+      query: (applicantId) => ({
+        url: `/rent-reminders/tenants/${applicantId}/signup-link`,
+        method: "POST",
+      }),
+    }),
   }),
 });
 
 export const {
+  useCreateSmsSignupLinkMutation,
   useGetRentReminderOverviewQuery,
   useGetRentReminderPreviewQuery,
   useGetRentReminderSendsQuery,

@@ -3,6 +3,7 @@ import { APPLICANT_PAGE_SIZE } from "../constants/applicantLabels";
 import { localToday } from "@platform/core/utils/localToday";
 import { tagsForTenantDates } from "../utils/tagsForTenantDates";
 import type { ApplicantContactEmailRequest } from "../types/applicant/applicant-contact-email-request";
+import type { ApplicantContactPhoneRequest } from "../types/applicant/applicant-contact-phone-request";
 import type { ApplicantDetailResponse } from "../types/applicant/applicant-detail-response";
 import type { ApplicantSensitive } from "../types/applicant/applicant-sensitive";
 import type { ApplicantListResponse } from "../types/applicant/applicant-list-response";
@@ -143,6 +144,22 @@ const applicantsApi = baseApi.enhanceEndpoints({
         { type: "SignedLease", id: "RECEIPTS_PENDING" },
       ],
     }),
+    // The reminder overview says whether there's a number to text and whether it agreed to texts.
+    updateApplicantContactPhone: builder.mutation<
+      ApplicantDetailResponse,
+      { applicantId: string; data: ApplicantContactPhoneRequest }
+    >({
+      query: ({ applicantId, data }) => ({
+        url: `/applicants/${applicantId}/contact-phone`,
+        method: "PATCH",
+        data,
+      }),
+      invalidatesTags: (_result, _err, arg) => [
+        { type: "Applicant", id: arg.applicantId },
+        { type: "Applicant", id: "LIST" },
+        { type: "RentReminder", id: arg.applicantId },
+      ],
+    }),
   }),
 });
 
@@ -154,6 +171,7 @@ export const {
   useTransitionApplicantStageMutation,
   useUpdateApplicantContractDatesMutation,
   useUpdateApplicantContactEmailMutation,
+  useUpdateApplicantContactPhoneMutation,
   useListTenantPagesInfiniteQuery,
   useEndTenancyMutation,
   useRestartTenancyMutation,
