@@ -19,7 +19,7 @@ import type { RentReminderSendStatus } from "@mybookkeeper/api-client/types/rent
 import { APPLICANT_ID } from "./fixtures/mockApplicant";
 
 const OVERVIEW = {
-  sms: { available: true, allowed: true, from_number: "+17135550199", signup_url: "https://mbk.example/sms-signup" },
+  sms: { available: true, allowed: true, from_number: "+17135550199" },
   tenant_has_email: true,
   tenant_has_phone: true,
   tenant_signed_up_for_texts: true,

@@ -31,11 +31,11 @@ import { workspaceChosen } from "../src/features/workspace/workspaceSlice";
 import { session } from "../src/lib/session";
 import { store } from "../src/lib/store";
 import { aRentLedger, aRentSchedule } from "../test-support/aRentLedger";
-import { textSignupNote } from "@mybookkeeper/api-client/utils/textSignupNote";
+import { TEXT_SIGNUP_NEEDED_NOTE } from "@mybookkeeper/api-client/constants/rentReminderLabels";
 import { textSignupLinkMessage } from "@mybookkeeper/api-client/utils/textSignupLinkMessage";
 import { TEXT_SIGNUP_LINK_MESSAGES } from "@mybookkeeper/api-client/constants/textSignupLink";
 import * as Clipboard from "expo-clipboard";
-import { aReminderOverview, aReminderPlan, aReminderPreview, aReminderSend, SIGNUP_URL } from "../test-support/aRentReminder";
+import { aReminderOverview, aReminderPlan, aReminderPreview, aReminderSend } from "../test-support/aRentReminder";
 
 jest.mock("expo-router", () => ({ router: { push: jest.fn() } }));
 jest.mock("expo-clipboard", () => ({ setStringAsync: jest.fn(async () => true) }));
@@ -552,26 +552,26 @@ describe("reminder wording", () => {
   });
 
   it("refuses when texts aren't set up, as the server would", () => {
-    const overview = aReminderOverview({ sms: { available: false, allowed: true, from_number: null, signup_url: SIGNUP_URL } });
+    const overview = aReminderOverview({ sms: { available: false, allowed: true, from_number: null } });
     expect(sendReadiness(overview, plan, "Dana")).toEqual({ canSend: false, notes: [REMINDER_MESSAGES.noSms] });
   });
 
   it("refuses a plan with texts on when the account may not send them, as the server would", () => {
-    const overview = aReminderOverview({ sms: { available: true, allowed: false, from_number: null, signup_url: SIGNUP_URL } });
+    const overview = aReminderOverview({ sms: { available: true, allowed: false, from_number: null } });
     expect(sendReadiness(overview, plan, "Dana")).toEqual({ canSend: false, notes: [REMINDER_MESSAGES.smsNotAllowed] });
     expect(sendReadiness(overview, aReminderPlan({ sms_enabled: false }), "Dana")).toEqual({ canSend: true, notes: [] });
   });
 
-  it("warns that the text won't go while the tenant's number hasn't agreed to texts, with the sign-up page", () => {
+  it("warns that the text won't go while the tenant's number hasn't agreed to texts", () => {
     const overview = aReminderOverview({ tenant_signed_up_for_texts: false });
-    expect(sendReadiness(overview, plan, "Dana")).toEqual({ canSend: true, notes: [textSignupNote(SIGNUP_URL)] });
+    expect(sendReadiness(overview, plan, "Dana")).toEqual({ canSend: true, notes: [TEXT_SIGNUP_NEEDED_NOTE] });
   });
 
   it("refuses a texts-only plan while the tenant's number hasn't agreed to texts", () => {
     const overview = aReminderOverview({ tenant_signed_up_for_texts: false });
     expect(sendReadiness(overview, aReminderPlan({ email_enabled: false }), "Dana")).toEqual({
       canSend: false,
-      notes: [textSignupNote(SIGNUP_URL)],
+      notes: [TEXT_SIGNUP_NEEDED_NOTE],
     });
     expect(sendReadiness(overview, aReminderPlan({ sms_enabled: false }), "Dana")).toEqual({ canSend: true, notes: [] });
   });

@@ -10,7 +10,6 @@ import uuid
 
 from platform_shared.services.phone_number import to_e164
 
-from app.core.sms_signup_url import sms_signup_url
 from app.core.text_signup_status import TextSignupStatus
 from app.db.session import unit_of_work
 from app.models.rent.rent_reminder_plan import RentReminderPlan
@@ -75,7 +74,6 @@ def sms_status(*, allowed: bool) -> RentReminderSmsStatus:
         available=sms_service.is_configured(),
         allowed=allowed,
         from_number=sms_service.from_number(),
-        signup_url=sms_signup_url(),
     )
 
 

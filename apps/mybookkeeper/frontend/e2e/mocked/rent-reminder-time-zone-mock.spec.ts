@@ -12,7 +12,7 @@ import { APPLICANT_ID } from "./fixtures/mockApplicant";
 
 const NO_PLAN_OVERVIEW = {
   plan: null,
-  sms: { available: false, allowed: true, from_number: null, signup_url: "https://mbk.example/sms-signup" },
+  sms: { available: false, allowed: true, from_number: null },
   tenant_has_email: true,
   tenant_has_phone: false,
   tenant_signed_up_for_texts: false,

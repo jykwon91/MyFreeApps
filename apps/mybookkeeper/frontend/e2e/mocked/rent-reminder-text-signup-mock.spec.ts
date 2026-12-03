@@ -1,8 +1,8 @@
 /**
- * No-backend E2E: a rent reminder text goes only to a number whose newest
- * sign-up on the public text sign-up page said yes. Until then the tenant's
- * reminders say so and link the sign-up page, and a text held back for it
- * says why in the history, while the email still goes.
+ * No-backend E2E: a rent reminder text goes only to a tenant who agreed to
+ * texts. Until then the tenant's reminders say no text will go out and point to
+ * their sign-up link, and a text held back for it says why in the history,
+ * while the email still goes.
  *
  * Runs under playwright.layout.config.ts with the API fully mocked.
  */
@@ -12,10 +12,10 @@ import { json } from "@platform/ui/test-support/mockResponse";
 import { stubRentReminderTenant } from "./fixtures/mockRentReminderTenant";
 import { APPLICANT_ID } from "./fixtures/mockApplicant";
 
-const SIGNUP_URL = "https://mbk.example/sms-signup";
+const NOTE = "No text will go out until this tenant agrees to texts through their sign-up link.";
 
 const OVERVIEW = {
-  sms: { available: true, allowed: true, from_number: "+17135550199", signup_url: SIGNUP_URL },
+  sms: { available: true, allowed: true, from_number: "+17135550199" },
   tenant_has_email: true,
   tenant_has_phone: true,
   tenant_signed_up_for_texts: false,
@@ -76,12 +76,11 @@ async function showTenant(page: Page, overview: typeof OVERVIEW): Promise<void> 
   await page.goto(`/applicants/${APPLICANT_ID}`);
 }
 
-test("a tenant who hasn't signed up for texts is pointed to the sign-up page", async ({ page }) => {
+test("a tenant who hasn't signed up for texts is told no text will go out", async ({ page }) => {
   await showTenant(page, OVERVIEW);
 
   const note = page.getByTestId("rent-reminder-text-signup-note");
-  await expect(note).toContainText("This tenant's number hasn't agreed to texts, so no text will go out.");
-  await expect(note.getByRole("link", { name: SIGNUP_URL })).toHaveAttribute("href", SIGNUP_URL);
+  await expect(note).toHaveText(NOTE);
 
   const rows = page.getByTestId("rent-reminder-history-row");
   await expect(rows).toHaveCount(2);
@@ -89,7 +88,7 @@ test("a tenant who hasn't signed up for texts is pointed to the sign-up page", a
   await expect(page.getByText("The text service refused it")).toHaveCount(0);
 
   await page.getByTestId("rent-reminder-edit").click();
-  await expect(page.getByTestId("rent-reminder-text-signup-note")).toContainText(SIGNUP_URL);
+  await expect(page.getByTestId("rent-reminder-text-signup-note")).toHaveText(NOTE);
 });
 
 test("a tenant whose number agreed to texts gets no sign-up note", async ({ page }) => {

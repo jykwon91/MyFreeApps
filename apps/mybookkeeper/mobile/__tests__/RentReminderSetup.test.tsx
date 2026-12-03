@@ -14,7 +14,7 @@ import { workspaceChosen } from "../src/features/workspace/workspaceSlice";
 import { session } from "../src/lib/session";
 import { store } from "../src/lib/store";
 import { aRentLedger, aRentSchedule } from "../test-support/aRentLedger";
-import { aReminderOverview, aReminderPlan, SIGNUP_URL } from "../test-support/aRentReminder";
+import { aReminderOverview, aReminderPlan } from "../test-support/aRentReminder";
 import { startRentWritesServer, type RentWritesServer } from "../test-support/rentWritesServer";
 import { SHOWN } from "@platform/mobile/test-support/shown";
 
@@ -249,7 +249,7 @@ describe("setting reminders up", () => {
   });
 
   it("has no text switch for an account that may not send texts", async () => {
-    await start(aReminderOverview({ plan: null, sms: { available: true, allowed: false, from_number: null, signup_url: SIGNUP_URL } }));
+    await start(aReminderOverview({ plan: null, sms: { available: true, allowed: false, from_number: null } }));
     await openSheet(S.titleNew, S.setUp);
 
     expect(screen.queryByRole("switch", { name: new RegExp(`^${S.sms}`) })).toBeNull();
@@ -257,7 +257,7 @@ describe("setting reminders up", () => {
   });
 
   it("can't turn texts on when the server can't send them", async () => {
-    await start(aReminderOverview({ plan: null, sms: { available: false, allowed: true, from_number: null, signup_url: SIGNUP_URL } }));
+    await start(aReminderOverview({ plan: null, sms: { available: false, allowed: true, from_number: null } }));
     await openSheet(S.titleNew, S.setUp);
 
     const sms = screen.getByRole("switch", { name: new RegExp(`^${S.sms}`) });
@@ -352,7 +352,7 @@ describe("editing reminders", () => {
   });
 
   it("lets an account that may not send texts turn a plan's texts off, and only off", async () => {
-    const texting = aReminderOverview({ plan: aReminderPlan({ sms_enabled: true }), sms: { available: true, allowed: false, from_number: null, signup_url: SIGNUP_URL } });
+    const texting = aReminderOverview({ plan: aReminderPlan({ sms_enabled: true }), sms: { available: true, allowed: false, from_number: null } });
     const server = await start(texting);
     await openSheet(S.titleEdit, S.edit);
 

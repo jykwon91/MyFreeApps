@@ -3,7 +3,7 @@ import type { RentReminderPlan } from "../types/rent/rent-reminder-plan";
 import type { RentReminderSmsStatus } from "../types/rent/rent-reminder-sms-status";
 import { isTextSwitchLocked, showsTextSwitch } from "../utils/rentReminderTextSwitch";
 
-const SMS: RentReminderSmsStatus = { available: true, allowed: true, from_number: null, signup_url: "https://mbk.example/sms-signup" };
+const SMS: RentReminderSmsStatus = { available: true, allowed: true, from_number: null };
 const NOT_ALLOWED: RentReminderSmsStatus = { ...SMS, allowed: false };
 const texting = { sms_enabled: true } as RentReminderPlan;
 const emailing = { sms_enabled: false } as RentReminderPlan;

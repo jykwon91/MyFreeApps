@@ -1,3 +1,4 @@
+import { TEXT_SIGNUP_NEEDED_NOTE } from "@mybookkeeper/api-client/constants/rentReminderLabels";
 import { RENT_REMINDER_CHANNELS } from "@mybookkeeper/api-client/types/rent/rent-reminder-channel";
 import type { RentReminderOverview } from "@mybookkeeper/api-client/types/rent/rent-reminder-overview";
 import type { RentReminderPlan } from "@mybookkeeper/api-client/types/rent/rent-reminder-plan";
@@ -6,7 +7,6 @@ import type { RentReminderSend } from "@mybookkeeper/api-client/types/rent/rent-
 import type { RentReminderSendOutcome } from "@mybookkeeper/api-client/types/rent/rent-reminder-send-outcome";
 import { isTextHandedOff } from "@mybookkeeper/api-client/utils/isTextHandedOff";
 import { needsTextSignup } from "@mybookkeeper/api-client/utils/needsTextSignup";
-import { textSignupNote } from "@mybookkeeper/api-client/utils/textSignupNote";
 import { RENT_REMINDER_SEND_STATUSES } from "@mybookkeeper/api-client/types/rent/rent-reminder-send-status";
 import { describeReminderError } from "@mybookkeeper/api-client/utils/rentReminderError";
 import { reminderMayStillArrive } from "@mybookkeeper/api-client/utils/reminderMayStillArrive";
@@ -61,7 +61,7 @@ export function sendReadiness(overview: RentReminderOverview, plan: RentReminder
   const phoneMissing = plan.sms_enabled && !overview.tenant_has_phone;
   // A text to a number that hasn't agreed to texts is held back by the server.
   const signupMissing = plan.sms_enabled && needsTextSignup(overview);
-  const signupNotes = signupMissing ? [textSignupNote(overview.sms.signup_url)] : [];
+  const signupNotes = signupMissing ? [TEXT_SIGNUP_NEEDED_NOTE] : [];
   const emailReaches = plan.email_enabled && !emailMissing;
   const textReaches = plan.sms_enabled && !phoneMissing && !signupMissing;
   if (!emailReaches && !textReaches) {

@@ -297,7 +297,7 @@ class TestSendNow:
 
 class TestOverview:
     @pytest.mark.asyncio
-    async def test_says_whether_the_tenant_signed_up_and_where_to_sign_up(
+    async def test_says_whether_the_tenant_signed_up(
         self, db: AsyncSession, wired, real_gate,  # noqa: F811
     ) -> None:
         applicant_id = await _tenant(db)
@@ -311,7 +311,6 @@ class TestOverview:
         )
 
         assert (before.tenant_signed_up_for_texts, after.tenant_signed_up_for_texts) == (False, True)
-        assert after.sms.signup_url == _SIGNUP_URL
 
     @pytest.mark.asyncio
     async def test_isnt_looked_up_for_an_owner_who_may_not_text(

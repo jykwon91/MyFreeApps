@@ -3,6 +3,7 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { Provider } from "react-redux";
 import { store } from "@/shared/store";
 import RentReminderCard from "@/app/features/rent/RentReminderCard";
+import { TEXT_SIGNUP_NEEDED_NOTE } from "@mybookkeeper/api-client/constants/rentReminderLabels";
 import type { RentReminderOverview } from "@mybookkeeper/api-client/types/rent/rent-reminder-overview";
 import type { RentReminderPlan } from "@mybookkeeper/api-client/types/rent/rent-reminder-plan";
 import type { RentReminderPreview } from "@mybookkeeper/api-client/types/rent/rent-reminder-preview";
@@ -38,13 +39,10 @@ vi.mock("@/shared/hooks/useOrgRole", () => ({
   useCanWrite: () => true,
 }));
 
-const SIGNUP_URL = "https://mbk.example/sms-signup";
-
 const SMS_OFF = {
   available: false,
   allowed: true,
   from_number: null,
-  signup_url: SIGNUP_URL,
 };
 const NOT_ALLOWED_NOTE = "Texts can't be sent from your account. Turn this off to keep your email reminders going.";
 
@@ -298,7 +296,7 @@ describe("RentReminderCard", () => {
     expect(row).toHaveTextContent("Check the Twilio console's messaging logs, or ask the tenant");
   });
 
-  it("points to the sign-up page while the tenant's number hasn't agreed to texts", () => {
+  it("says no text will go out while the tenant's number hasn't agreed to texts", () => {
     mockOverview.mockReturnValue({
       data: { ...SONU_PLAN, tenant_signed_up_for_texts: false },
       isLoading: false,
@@ -312,14 +310,13 @@ describe("RentReminderCard", () => {
     renderCard();
 
     const note = screen.getByTestId("rent-reminder-text-signup-note");
-    expect(note).toHaveTextContent("This tenant's number hasn't agreed to texts, so no text will go out.");
-    expect(screen.getByRole("link", { name: SIGNUP_URL })).toHaveAttribute("href", SIGNUP_URL);
+    expect(note).toHaveTextContent(/^No text will go out until this tenant agrees to texts through their sign-up link\.$/);
     expect(screen.getByTestId("rent-reminder-history-row")).toHaveTextContent(
       "The tenant's number hasn't agreed to texts on the text sign-up page, so it wasn't sent",
     );
 
     fireEvent.click(screen.getByTestId("rent-reminder-edit"));
-    expect(screen.getByTestId("rent-reminder-text-signup-note")).toHaveTextContent(SIGNUP_URL);
+    expect(screen.getByTestId("rent-reminder-text-signup-note")).toHaveTextContent(TEXT_SIGNUP_NEEDED_NOTE);
   });
 
   it("says nothing about signing up once the number has agreed, or for a plan without texts", () => {
