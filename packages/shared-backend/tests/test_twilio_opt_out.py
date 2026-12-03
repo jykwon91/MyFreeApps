@@ -3,7 +3,11 @@ from __future__ import annotations
 
 import pytest
 
-from platform_shared.core.sms_constants import TWILIO_START_KEYWORDS, TWILIO_STOP_KEYWORDS
+from platform_shared.core.sms_constants import (
+    TWILIO_HELP_KEYWORDS,
+    TWILIO_START_KEYWORDS,
+    TWILIO_STOP_KEYWORDS,
+)
 from platform_shared.services.twilio_opt_out import classify_opt_out
 
 
@@ -15,6 +19,11 @@ def test_every_default_stop_keyword_is_stop(body: str) -> None:
 @pytest.mark.parametrize("body", sorted(TWILIO_START_KEYWORDS))
 def test_every_default_start_keyword_is_start(body: str) -> None:
     assert classify_opt_out(body, None) == "start"
+
+
+@pytest.mark.parametrize("body", sorted(TWILIO_HELP_KEYWORDS))
+def test_every_default_help_keyword_is_help(body: str) -> None:
+    assert classify_opt_out(body, None) == "help"
 
 
 @pytest.mark.parametrize("body", ["stop", "Stop", "  STOP\n", "unstop"])
@@ -30,7 +39,7 @@ def test_case_and_surrounding_space_are_ignored(body: str) -> None:
         "STOP!",
         "Stop texting me",
         "YES",  # a START keyword on long codes only; MyFreeApps texts from toll-free
-        "HELP",  # Twilio answers HELP itself; one that does arrive is a message
+        "Help me",
         "Paid, thanks",
     ],
 )

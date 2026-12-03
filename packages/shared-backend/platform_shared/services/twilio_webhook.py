@@ -31,8 +31,13 @@ from __future__ import annotations
 from collections.abc import Mapping
 
 from twilio.request_validator import RequestValidator
+from twilio.twiml.messaging_response import MessagingResponse
 
-from platform_shared.core.sms_constants import TWILIO_CALLBACK_MEDIA_TYPE, TWILIO_MAX_MEDIA
+from platform_shared.core.sms_constants import (
+    TWILIO_CALLBACK_MEDIA_TYPE,
+    TWILIO_EMPTY_TWIML,
+    TWILIO_MAX_MEDIA,
+)
 from platform_shared.services.twilio_inbound_message import TwilioInboundMessage
 from platform_shared.services.twilio_status_event import TwilioStatusEvent
 
@@ -123,3 +128,16 @@ def _media_count(raw: str | None) -> int:
     if not text.isascii() or not text.isdigit():
         return 0
     return min(int(text), TWILIO_MAX_MEDIA)
+
+
+def render_twiml_reply(body: str | None) -> str:
+    """The TwiML answer to an incoming-message webhook: one text back, or none.
+
+    Rendered by the SDK, so the text is escaped as TwiML needs. ``None`` gives
+    ``TWILIO_EMPTY_TWIML``, which Twilio takes as "send nothing".
+    """
+    if body is None:
+        return TWILIO_EMPTY_TWIML
+    response = MessagingResponse()
+    response.message(body)
+    return str(response)

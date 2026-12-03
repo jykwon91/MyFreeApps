@@ -17,6 +17,7 @@ from platform_shared.services.twilio_webhook import (
     check_twilio_callback_headers,
     parse_twilio_inbound_message,
     parse_twilio_status_callback,
+    render_twiml_reply,
     verify_twilio_signature,
 )
 
@@ -191,3 +192,17 @@ class TestParseTwilioInboundMessage:
 
 def test_the_empty_answer_is_what_the_sdk_renders_for_no_reply() -> None:
     assert TWILIO_EMPTY_TWIML == str(MessagingResponse())
+
+
+class TestRenderTwimlReply:
+    def test_no_reply_is_the_empty_answer(self) -> None:
+        assert render_twiml_reply(None) == TWILIO_EMPTY_TWIML
+
+    def test_a_reply_is_one_message_as_the_sdk_renders_it(self) -> None:
+        expected = MessagingResponse()
+        expected.message("Reply STOP to opt out.")
+        assert render_twiml_reply("Reply STOP to opt out.") == str(expected)
+
+    def test_the_text_is_escaped(self) -> None:
+        rendered = render_twiml_reply("Msg&data rates <may> apply")
+        assert "Msg&amp;data rates &lt;may&gt; apply" in rendered

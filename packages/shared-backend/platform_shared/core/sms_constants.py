@@ -63,3 +63,8 @@ TWILIO_STOP_KEYWORDS: Final = frozenset(
 # Keywords that lift the block. Long codes also take YES, toll-free numbers
 # (what MyFreeApps texts from) only these two, so YES is left out.
 TWILIO_START_KEYWORDS: Final = frozenset({"START", "UNSTOP"})
+
+# Keywords asking who is texting and how to stop. Twilio reserves HELP; INFO is
+# the other word carriers treat the same way. A receiver answers them with its
+# program's name, what the texts are, and how to opt out.
+TWILIO_HELP_KEYWORDS: Final = frozenset({"HELP", "INFO"})
