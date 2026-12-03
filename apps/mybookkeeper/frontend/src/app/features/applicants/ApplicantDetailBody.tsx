@@ -13,6 +13,7 @@ import {
 import type { ApplicantDetailResponse } from "@mybookkeeper/api-client/types/applicant/applicant-detail-response";
 import type { SignedLeaseSummary } from "@mybookkeeper/api-client/types/lease/signed-lease-summary";
 import ApplicantContactEmailEditor from "./ApplicantContactEmailEditor";
+import ApplicantContactPhoneEditor from "./ApplicantContactPhoneEditor";
 import ApplicantStatusControl from "./ApplicantStatusControl";
 import ApplicantTimelineList from "./ApplicantTimelineList";
 import ContractDatesEditor from "./ContractDatesEditor";
@@ -273,21 +274,11 @@ export default function ApplicantDetailBody({ applicant }: ApplicantDetailBodyPr
             email={sensitive?.contact_email ?? null}
             canWrite={canWrite}
           />
-          <div>
-            <dt className="text-xs text-muted-foreground">Phone</dt>
-            <dd data-testid="sensitive-contact-phone">
-              {sensitive?.contact_phone ? (
-                <a
-                  href={`tel:${sensitive.contact_phone}`}
-                  className="text-primary hover:underline"
-                >
-                  {sensitive.contact_phone}
-                </a>
-              ) : (
-                "—"
-              )}
-            </dd>
-          </div>
+          <ApplicantContactPhoneEditor
+            applicantId={applicant.id}
+            phone={sensitive?.contact_phone ?? null}
+            canWrite={canWrite}
+          />
         </div>
       </SensitiveDataUnlock>
 

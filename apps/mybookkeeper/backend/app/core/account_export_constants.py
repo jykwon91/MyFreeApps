@@ -46,6 +46,14 @@ EXPORT_EXCLUDED_TABLES: Final[dict[str, str]] = {
         "Wrong guest-PIN counts per keyed hash of a visitor network, for share-link brute-force limits; "
         "security internals about other people's networks, not user content."
     ),
+    "sms_signup_links": (
+        "Tenants' text sign-up links: keyed codes of secret tokens and their expiry; a credential "
+        "with no value to the user. A number a tenant gave through one is exported on the applicant."
+    ),
+    "sms_consents": (
+        "Tenants' own answers about texts, kept as the texting number's consent records rather than "
+        "a workspace's data (only linked to a tenant when sent through their sign-up link)."
+    ),
     "savings_research_runs": (
         "AI research run log (status, token and search counts); what the runs found is "
         "exported as savings_ideas."

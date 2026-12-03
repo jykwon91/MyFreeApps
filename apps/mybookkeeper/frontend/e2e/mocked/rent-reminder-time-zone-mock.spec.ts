@@ -16,6 +16,7 @@ const NO_PLAN_OVERVIEW = {
   tenant_has_email: true,
   tenant_has_phone: false,
   tenant_signed_up_for_texts: false,
+  text_signup: "not_yet",
 };
 
 test.use({ timezoneId: "America/Los_Angeles" });

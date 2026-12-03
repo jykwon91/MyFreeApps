@@ -53,6 +53,9 @@ export const PRIVACY_POLICY: LegalDocument = {
           " stores your name, mobile number, whether you agreed to texts (a no is kept too), the exact wording you were shown, the time, and your IP address and browser. Your name and number are encrypted at rest, and only the account that sends MyBookkeeper's texts can see sign-ups.",
         ),
         paragraph(
+          "If your landlord sends you your own sign-up link, the page asks only for your mobile number and your answer, and the answer is kept the same way, tied to your record with that landlord, so they can see whether you agreed to texts. If you agree with a different number from the one on that record, the record is updated to the new number and your landlord gets an email with the old and new numbers. A link works for 30 days. All the links your landlord sent you stop working once you agree through any of them, if your landlord changes your number, or if your tenancy ends. If you say no through your own link, rent reminder texts aren't sent to you, whichever number you entered, until you agree again.",
+        ),
+        paragraph(
           "If you text STOP or START to the number rent reminders come from, we keep that as your newest answer: your mobile number (encrypted), the time, whether it was a STOP or a START, and Twilio's ID for the message. Nothing else from the text is kept. A START only turns texts back on for a number that agreed on the sign-up page before.",
         ),
         subheading("The phone app"),

@@ -24,6 +24,9 @@ APPLICANT_STAGES: tuple[str, ...] = (
     "declined",
 )
 
+# The stage an applicant is at once they're a tenant.
+TENANT_STAGE = "lease_signed"
+
 # Applicant timeline event types — superset of ``APPLICANT_STAGES`` plus
 # non-stage events that the host or system can record on the timeline.
 APPLICANT_EVENT_TYPES: tuple[str, ...] = APPLICANT_STAGES + (
@@ -39,6 +42,7 @@ APPLICANT_EVENT_TYPES: tuple[str, ...] = APPLICANT_STAGES + (
     "extension_undone",
     "sensitive_revealed",
     "contact_email_changed",
+    "contact_phone_changed",
 )
 
 # Written for the audit trail, never shown on the applicant's history: looking

@@ -2,9 +2,11 @@
 
 ``source`` says where the answer came from:
 
-- ``web_form``: a submission of the public text sign-up page
-  (``/sms-signup``), whether the box was ticked or not, with the name, the
-  exact wording shown and its version, and the submitter's IP and browser.
+- ``web_form``: a submission of the public text sign-up page, whether the
+  box was ticked or not, with the exact wording shown and its version, and the
+  submitter's IP and browser. From the open page (``/sms-signup``) it has the
+  typed name; from a tenant's own link (``/sms-signup/<token>``) it has no
+  name and ``applicant_id`` says which tenant the landlord sent the link to.
 - ``text_reply``: a STOP (a no) or START (a yes) texted to the reminder
   number (``sms_keyword_service``). It has the number and Twilio's
   MessageSid (``provider_message_id``), and nothing the tenant didn't send:
@@ -16,7 +18,8 @@ when, is kept. Nothing is ever looked up by number on the public side.
 
 App-specific: do not propagate. The rows belong to MyBookkeeper's texting
 number rather than to a workspace, so there is no ``organization_id`` /
-``user_id``. Only the account in ``SMS_SENDER_USER_ID`` can read them
+``user_id``. ``applicant_id`` is set to NULL when that tenant is deleted:
+the answer outlives the tenant record. Only the account in ``SMS_SENDER_USER_ID`` can read them
 (``sms_consent_access``). They are kept when any account is deleted: they
 are the tenant's record of consent, not an account's data.
 
@@ -39,6 +42,7 @@ from sqlalchemy import (
     Boolean,
     CheckConstraint,
     DateTime,
+    ForeignKey,
     Index,
     SmallInteger,
     String,
@@ -72,7 +76,8 @@ class SmsConsent(Base):
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, default=uuid.uuid4,
     )
-    # The name typed on the sign-up page; a text reply has none.
+    # The name typed on the open sign-up page; a text reply, and an answer sent
+    # through a tenant's own link, have none.
     signup_name: Mapped[str | None] = mapped_column(EncryptedString(255), nullable=True)
     # E.164, as the reminder sender would text it.
     signup_phone: Mapped[str] = mapped_column(EncryptedString(50), nullable=False)
@@ -85,6 +90,12 @@ class SmsConsent(Base):
         # Only for an insert that leaves it out, which is what the sign-up
         # page's code did before text replies were recorded.
         server_default=SMS_CONSENT_SOURCE_WEB_FORM,
+    )
+    # Web form only: the tenant whose own sign-up link sent this answer.
+    applicant_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("applicants.id", ondelete="SET NULL"),
+        nullable=True,
     )
     # Twilio's MessageSid of a text reply.
     provider_message_id: Mapped[str | None] = mapped_column(
@@ -113,6 +124,8 @@ class SmsConsent(Base):
         Index("ix_sms_consents_created_at", "created_at"),
         # The newest answer for one number.
         Index("ix_sms_consents_phone_hash_created_at", "phone_hash", "created_at"),
+        # The newest answer sent through one tenant's link.
+        Index("ix_sms_consents_applicant_id_created_at", "applicant_id", "created_at"),
         CheckConstraint(
             f"length(phone_hash) = {PHONE_LOOKUP_HASH_LENGTH}",
             name="chk_sms_consents_phone_hash_length",

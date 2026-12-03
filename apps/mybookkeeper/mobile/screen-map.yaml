@@ -109,6 +109,8 @@ routes:
     not_on_mobile: The texting account's list of text sign-ups, on the website.
   /sms-signup:
     not_on_mobile: A public page for tenants, on the website.
+  /sms-signup/:token:
+    not_on_mobile: A tenant's own sign-up link from their landlord, a public page on the website.
   /support-myfreeapps:
     screen: (app)/support-myfreeapps
   /system-health:

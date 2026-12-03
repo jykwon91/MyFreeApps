@@ -55,14 +55,17 @@ SMS_CONSENT_SOURCE_TEXT_REPLY: Final[SmsConsentSource] = "text_reply"
 SMS_CONSENT_SOURCES: Final[tuple[SmsConsentSource, ...]] = get_args(SmsConsentSource)
 SMS_CONSENT_SOURCES_SQL: Final = sql_in_list(SMS_CONSENT_SOURCES)
 SMS_CONSENT_SOURCE_MAX_LENGTH: Final = 16
-# Each source carries exactly its own fields: a web form row its name, wording
-# and version and no MessageSid; a text reply its MessageSid and nothing else.
+# Each source carries exactly its own fields: a web form row its wording and
+# version and no MessageSid; a text reply its MessageSid and nothing else. A web
+# form row sent from the open page has the typed name (``SmsSignupRequest``
+# requires it); one sent through a tenant's own link has no name, since the
+# link says whose it is (``applicant_id``, cleared if that tenant is deleted).
 SMS_CONSENT_SOURCE_FIELDS_CHECK: Final = (
-    "(source = 'web_form' AND signup_name IS NOT NULL AND consent_version IS NOT NULL"
+    "(source = 'web_form' AND consent_version IS NOT NULL"
     " AND consent_text IS NOT NULL AND provider_message_id IS NULL)"
     " OR (source = 'text_reply' AND signup_name IS NULL AND consent_version IS NULL"
     " AND consent_text IS NULL AND client_ip IS NULL AND user_agent IS NULL"
-    " AND provider_message_id IS NOT NULL)"
+    " AND applicant_id IS NULL AND provider_message_id IS NOT NULL)"
 )
 
 # Per client network (and 5x per IPv6 /48). A household signs up a few people;

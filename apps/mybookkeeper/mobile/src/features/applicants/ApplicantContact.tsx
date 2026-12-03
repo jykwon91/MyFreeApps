@@ -1,12 +1,16 @@
-import { APPLICANT_CONTACT_EMAIL_MESSAGES as MESSAGES } from "@mybookkeeper/api-client/constants/applicantContactEmail";
-import { useUpdateApplicantContactEmailMutation } from "@mybookkeeper/api-client/store/applicantsApi";
-import { httpStatus } from "@mybookkeeper/api-client/utils/httpStatus";
-import { FIELD_PRESETS, FormField, LoadingButton, useDiscardPrompt, useTheme, useToast } from "@platform/mobile";
+import { APPLICANT_CONTACT_EMAIL_MESSAGES as EMAIL } from "@mybookkeeper/api-client/constants/applicantContactEmail";
+import { APPLICANT_CONTACT_PHONE_MESSAGES as PHONE } from "@mybookkeeper/api-client/constants/applicantContactPhone";
+import {
+  useUpdateApplicantContactEmailMutation,
+  useUpdateApplicantContactPhoneMutation,
+} from "@mybookkeeper/api-client/store/applicantsApi";
+import { FIELD_PRESETS, LoadingButton, useDiscardPrompt, useTheme } from "@platform/mobile";
 import { useState } from "react";
 import { View } from "react-native";
 import InquiryContact from "../inquiries/InquiryContact";
-import { contactEmailFailure } from "./applicantFailures";
-import { isCancelledRequest } from "@platform/core/utils/isCancelledRequest";
+import ApplicantContactFieldForm from "./ApplicantContactFieldForm";
+
+type ContactField = "email" | "phone";
 
 interface ApplicantContactProps {
   applicantId: string;
@@ -17,71 +21,81 @@ interface ApplicantContactProps {
 }
 
 /**
- * Call and email buttons, plus a way to add, change or remove the email. Only
- * shown once the private details are revealed, so the address stays hidden
- * until the host asks for it.
+ * Call and email buttons, plus a way to add, change or remove the email and
+ * the phone. Only shown once the private details are revealed, so they stay
+ * hidden until the host asks for them.
  */
 export default function ApplicantContact({ applicantId, name, email, phone, canWrite }: ApplicantContactProps) {
   const { spacing } = useTheme();
-  const { showToast } = useToast();
-  const [updateEmail, { isLoading }] = useUpdateApplicantContactEmailMutation();
+  const [updateEmail, { isLoading: isSavingEmail }] = useUpdateApplicantContactEmailMutation();
+  const [updatePhone, { isLoading: isSavingPhone }] = useUpdateApplicantContactPhoneMutation();
   // The revealed details aren't fetched again after a save, so what's saved lives here.
-  const [saved, setSaved] = useState(email);
-  const [draft, setDraft] = useState<string | null>(null);
-  const [error, setError] = useState<string | undefined>(undefined);
+  const [savedEmail, setSavedEmail] = useState(email);
+  const [savedPhone, setSavedPhone] = useState(phone);
+  const [editing, setEditing] = useState<ContactField | null>(null);
+  const [draft, setDraft] = useState("");
 
-  // Only a changed address is worth asking about; opening the editor and backing out is free.
-  useDiscardPrompt(draft !== null && draft.trim() !== (saved ?? ""), isLoading);
+  const savedValue = editing === "phone" ? savedPhone : savedEmail;
+  // Only a changed value is worth asking about; opening the editor and backing out is free.
+  useDiscardPrompt(editing !== null && draft.trim() !== (savedValue ?? ""), isSavingEmail || isSavingPhone);
 
-  async function save(): Promise<void> {
-    const next = (draft ?? "").trim() || null;
-    setError(undefined);
-    try {
-      await updateEmail({ applicantId, data: { contact_email: next } }).unwrap();
-      setSaved(next);
-      setDraft(null);
-      showToast(next ? MESSAGES.saved : MESSAGES.removed);
-    } catch (failure) {
-      if (isCancelledRequest(failure)) return;
-      if (httpStatus(failure) === 422) setError(MESSAGES.invalid);
-      else showToast(contactEmailFailure(failure), "error");
-    }
+  function startEditing(field: ContactField): void {
+    setDraft((field === "phone" ? savedPhone : savedEmail) ?? "");
+    setEditing(field);
   }
 
-  function cancel(): void {
-    setDraft(null);
-    setError(undefined);
-  }
-
-  if (draft !== null) {
+  if (editing === "email") {
     return (
-      <View style={{ gap: spacing.sm }}>
-        <FormField
-          {...FIELD_PRESETS.otherEmail}
-          editable={!isLoading}
-          error={error}
-          label={MESSAGES.label}
-          onChangeText={setDraft}
-          onSubmitEditing={() => void save()}
-          value={draft}
-        />
-        <LoadingButton isLoading={isLoading} loadingText={MESSAGES.saving} onPress={() => void save()}>
-          {MESSAGES.save}
-        </LoadingButton>
-        <LoadingButton disabled={isLoading} onPress={cancel} variant="ghost">
-          {MESSAGES.cancel}
-        </LoadingButton>
-      </View>
+      <ApplicantContactFieldForm
+        draft={draft}
+        onChangeDraft={setDraft}
+        isSaving={isSavingEmail}
+        messages={EMAIL}
+        onCancel={() => setEditing(null)}
+        onSaved={(next) => {
+          setSavedEmail(next);
+          setEditing(null);
+        }}
+        preset={FIELD_PRESETS.otherEmail}
+        save={async (next) => {
+          await updateEmail({ applicantId, data: { contact_email: next } }).unwrap();
+        }}
+      />
+    );
+  }
+
+  if (editing === "phone") {
+    return (
+      <ApplicantContactFieldForm
+        draft={draft}
+        onChangeDraft={setDraft}
+        isSaving={isSavingPhone}
+        messages={PHONE}
+        onCancel={() => setEditing(null)}
+        onSaved={(next) => {
+          setSavedPhone(next);
+          setEditing(null);
+        }}
+        preset={FIELD_PRESETS.otherPhone}
+        save={async (next) => {
+          await updatePhone({ applicantId, data: { contact_phone: next } }).unwrap();
+        }}
+      />
     );
   }
 
   return (
     <View style={{ gap: spacing.sm }}>
-      <InquiryContact email={saved} name={name} phone={phone} />
+      <InquiryContact email={savedEmail} name={name} phone={savedPhone} />
       {canWrite ? (
-        <LoadingButton onPress={() => setDraft(saved ?? "")} variant="ghost">
-          {saved ? MESSAGES.change : MESSAGES.add}
-        </LoadingButton>
+        <>
+          <LoadingButton onPress={() => startEditing("email")} variant="ghost">
+            {savedEmail ? EMAIL.change : EMAIL.add}
+          </LoadingButton>
+          <LoadingButton onPress={() => startEditing("phone")} variant="ghost">
+            {savedPhone ? PHONE.change : PHONE.add}
+          </LoadingButton>
+        </>
       ) : null}
     </View>
   );

@@ -78,7 +78,7 @@ export const TERMS_OF_SERVICE: LegalDocument = {
             bold("Who gets them"),
             " — only tenants who agreed to receive texts, on the ",
             pageLink("text sign-up page", "/sms-signup"),
-            " or with their landlord when signing the lease. Agreeing is optional and is never a condition of renting. The landlord turns texts on for each tenant.",
+            ", through a sign-up link their landlord sent them, or with their landlord when signing the lease. Agreeing is optional and is never a condition of renting. The landlord turns texts on for each tenant.",
           ],
           [
             bold("What they say"),

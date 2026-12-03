@@ -117,8 +117,8 @@ def _fake_uow(session: AsyncSession):
 def wired(db: AsyncSession):
     """Route every reminder module's transactions into the test session and
     mock the outside world. Yields the email/SMS mocks, ``may_text``:
-    whether the plan's owner may send texts, and ``consented``: whether the
-    tenant's number signed up for texts (both yes unless a test says not;
+    whether the plan's owner may send texts, and ``consented``: whether a text
+    may go to the tenant as it's sent (both yes unless a test says not;
     ``test_rent_reminder_sms_consent_gate`` runs the real sign-up check)."""
     fake = _fake_uow(db)
     may_text = Mock(return_value=True)
@@ -148,11 +148,9 @@ def wired(db: AsyncSession):
             "app.services.rent.rent_reminder_service.may_send_texts",
         ):
             stack.enter_context(patch(target, may_text))
-        for target in (
-            "app.services.rent.rent_reminder_text_recipient.number_has_consented",
-            "app.services.rent.rent_reminder_service.number_has_consented",
-        ):
-            stack.enter_context(patch(target, consented))
+        stack.enter_context(
+            patch("app.services.rent.rent_reminder_text_recipient.tenant_may_get_texts", consented),
+        )
         yield {
             "email": send_email_or_raise,
             "alert": send_email,
@@ -1759,7 +1757,8 @@ class TestRaces:
 
         await dispatch._deliver(
             ReminderOutbound(
-                send_id=row.id, attempt=1, channel="sms", subject="", body=row.message_body,
+                send_id=row.id, applicant_id=row.applicant_id, attempt=1, channel="sms",
+                subject="", body=row.message_body,
                 recipients=ReminderRecipients.for_tenant(email=None, phone="(713) 555-0100"),
                 operator_email="jason@example.com",
                 owner_may_text=True,

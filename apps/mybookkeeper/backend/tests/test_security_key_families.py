@@ -33,6 +33,7 @@ def _forget_derived_keys() -> None:
     security._fernet_legacy = None
     security._pii_suite = None
     security._phone_lookup_key = None
+    security._sms_signup_link_key = None
 
 
 @pytest.fixture(autouse=True)
@@ -81,3 +82,20 @@ class TestPhoneLookupHash:
     def test_only_the_exact_e164_form_gives_the_code(self) -> None:
         """Callers normalise first: a formatted number is a different input."""
         assert security.phone_lookup_hash("(713) 555-0100") != security.phone_lookup_hash("+17135550100")
+
+
+class TestSmsSignupLinkTokenHash:
+    """A changed key only stops links already sent; pinned so it never changes by accident."""
+
+    @pytest.mark.parametrize(
+        ("token", "code"),
+        [
+            ("abc", "9d4bdc779e20c94a9351a1f93ef75745fae31a32ae17f24a74e8521d312a49e9"),
+            ("another-token", "0e9261a9ec9512c3879dd704d4acf9864967ebe6df1d8a3c47678a3abc060b46"),
+        ],
+    )
+    def test_known_answers(self, token: str, code: str) -> None:
+        assert security.sms_signup_link_token_hash(token) == code
+
+    def test_is_its_own_key_family(self) -> None:
+        assert security.sms_signup_link_token_hash("abc") != security.phone_lookup_hash("abc")

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from pydantic import BaseModel
 
+from app.core.text_signup_status import TextSignupStatus
 from app.schemas.rent.rent_reminder_plan_response import RentReminderPlanResponse
 from app.schemas.rent.rent_reminder_sms_status import RentReminderSmsStatus
 
@@ -18,3 +19,7 @@ class RentReminderOverviewResponse(BaseModel):
     # (``sms_consent_gate``). Only looked up when the plan's owner may send
     # texts; False otherwise, and with no usable number.
     tenant_signed_up_for_texts: bool
+    # The newest answer about the tenant: one sent through their own sign-up
+    # link, or one for the number on their record (``text_signup_status``).
+    # Only looked up when the plan's owner may send texts; ``not_yet`` otherwise.
+    text_signup: TextSignupStatus

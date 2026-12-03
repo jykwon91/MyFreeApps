@@ -20,6 +20,9 @@ from app.core.rate_limit import reveal_limiter
 from app.schemas.applicants.applicant_contact_email_request import (
     ApplicantContactEmailRequest,
 )
+from app.schemas.applicants.applicant_contact_phone_request import (
+    ApplicantContactPhoneRequest,
+)
 from app.schemas.applicants.applicant_detail_response import ApplicantDetailResponse
 from app.schemas.applicants.applicant_list_response import ApplicantListResponse
 from app.schemas.applicants.applicant_promote_request import ApplicantPromoteRequest
@@ -254,6 +257,32 @@ async def update_applicant_contact_email(
             user_id=ctx.user_id,
             applicant_id=applicant_id,
             contact_email=payload.contact_email,
+        )
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail="Applicant not found") from exc
+
+
+@router.patch(
+    "/{applicant_id}/contact-phone",
+    response_model=ApplicantDetailResponse,
+)
+async def update_applicant_contact_phone(
+    applicant_id: uuid.UUID,
+    payload: ApplicantContactPhoneRequest,
+    ctx: RequestContext = Depends(require_write_access),
+) -> ApplicantDetailResponse:
+    """Add, change or remove the applicant's phone number (stored as E.164).
+
+    Errors:
+        404 — applicant not found in the calling tenant.
+        422 — not a phone number, too long, or extra fields sent.
+    """
+    try:
+        return await applicant_contact_service.update_contact_phone(
+            organization_id=ctx.organization_id,
+            user_id=ctx.user_id,
+            applicant_id=applicant_id,
+            contact_phone=payload.contact_phone,
         )
     except LookupError as exc:
         raise HTTPException(status_code=404, detail="Applicant not found") from exc

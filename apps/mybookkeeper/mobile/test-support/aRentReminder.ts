@@ -32,6 +32,7 @@ export function aReminderOverview(overrides: Partial<RentReminderOverview> = {})
     tenant_has_email: true,
     tenant_has_phone: true,
     tenant_signed_up_for_texts: true,
+    text_signup: "signed_up",
     ...overrides,
   };
 }

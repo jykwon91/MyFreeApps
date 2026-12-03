@@ -30,6 +30,10 @@ from app.core.rent_reminder_constants import (
     SMS_WEBHOOK_RATE_WINDOW_SECONDS,
     SMS_WEBHOOK_REQUEST_ID_PARAM,
 )
+from app.core.sms_signup_link_constants import (
+    SMS_SIGNUP_LINK_CREATE_RATE_LIMIT_MAX,
+    SMS_SIGNUP_LINK_CREATE_RATE_LIMIT_WINDOW_SECONDS,
+)
 from app.core.twilio_request_verifier import TwilioRequestVerifier
 from app.schemas.rent.rent_reminder_overview_response import RentReminderOverviewResponse
 from app.schemas.rent.rent_reminder_plan_request import RentReminderPlanRequest
@@ -37,12 +41,14 @@ from app.schemas.rent.rent_reminder_plan_response import RentReminderPlanRespons
 from app.schemas.rent.rent_reminder_preview_response import RentReminderPreviewResponse
 from app.schemas.rent.rent_reminder_send_now_request import RentReminderSendNowRequest
 from app.schemas.rent.rent_reminder_send_response import RentReminderSendResponse
+from app.schemas.rent.sms_signup_link_response import SmsSignupLinkResponse
 from app.services.rent import (
     rent_reminder_dispatch_service,
     rent_reminder_reply_service,
     rent_reminder_service,
     rent_reminder_webhook_service,
     sms_keyword_service,
+    sms_signup_link_service,
 )
 
 logger = logging.getLogger(__name__)
@@ -61,6 +67,10 @@ _inbound_limiter = RateLimiter(
 )
 _send_now_limiter = RateLimiter(
     max_attempts=SEND_NOW_RATE_LIMIT, window_seconds=SEND_NOW_RATE_WINDOW_SECONDS,
+)
+_signup_link_limiter = RateLimiter(
+    max_attempts=SMS_SIGNUP_LINK_CREATE_RATE_LIMIT_MAX,
+    window_seconds=SMS_SIGNUP_LINK_CREATE_RATE_LIMIT_WINDOW_SECONDS,
 )
 
 
@@ -143,6 +153,27 @@ async def delete_plan(
     except rent_reminder_service.PlanNotFoundError as exc:
         raise HTTPException(status_code=404, detail=_PLAN_NOT_FOUND) from exc
     return Response(status_code=204)
+
+
+@router.post(
+    "/tenants/{applicant_id}/signup-link",
+    response_model=SmsSignupLinkResponse,
+    status_code=201,
+)
+async def create_signup_link(
+    applicant_id: uuid.UUID,
+    ctx: RequestContext = Depends(reject_demo_org_write),
+) -> SmsSignupLinkResponse:
+    """A new text sign-up link tied to this tenant, for the landlord to send them."""
+    _signup_link_limiter.check(f"sms-signup-link:{ctx.user_id}")
+    try:
+        return await sms_signup_link_service.create_link(
+            organization_id=ctx.organization_id, user_id=ctx.user_id, applicant_id=applicant_id,
+        )
+    except rent_reminder_service.TenantNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=_TENANT_NOT_FOUND) from exc
+    except rent_reminder_service.SmsNotAllowedError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
 
 
 @router.get(

@@ -70,6 +70,7 @@ class TestOverview:
                 tenant_has_email=True,
                 tenant_has_phone=True,
                 tenant_signed_up_for_texts=False,
+                text_signup="declined",
             )
             with patch(
                 "app.api.rent_reminders.rent_reminder_service.get_overview",
@@ -82,6 +83,7 @@ class TestOverview:
             assert response.json()["plan"] is None
             assert response.json()["sms"]["signup_url"] == "https://mbk.example/sms-signup"
             assert response.json()["tenant_signed_up_for_texts"] is False
+            assert response.json()["text_signup"] == "declined"
         finally:
             app.dependency_overrides.clear()
 

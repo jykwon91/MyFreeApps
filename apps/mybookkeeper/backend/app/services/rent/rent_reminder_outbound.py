@@ -14,6 +14,8 @@ class ReminderOutbound:
     """Everything delivery needs, snapshotted so no session stays open."""
 
     send_id: uuid.UUID
+    # The tenant, whose answer about texts is checked right before one goes.
+    applicant_id: uuid.UUID
     # The row's try number, carried on the text's status-callback URL.
     attempt: int
     channel: RentReminderChannel
