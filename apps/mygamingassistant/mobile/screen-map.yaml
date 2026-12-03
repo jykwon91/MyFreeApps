@@ -120,6 +120,8 @@ routes:
     not_on_mobile: Not built for the phone yet.
   /wow-forever/recipes/farm:
     not_on_mobile: Not built for the phone yet; opened from a recipe.
+  /wow-forever/reputation:
+    not_on_mobile: Not built for the phone yet.
   /wow-forever/server-status:
     not_on_mobile: Not built for the phone yet.
   /wow-forever/spellbook:

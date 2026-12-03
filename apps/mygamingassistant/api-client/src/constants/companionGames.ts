@@ -177,6 +177,13 @@ export const COMPANION_GAMES: Readonly<Record<string, CompanionGameEntry>> = {
         description: "Search the gear the Forever game files have shown so far by name, quality, slot, type and level, and see what Forever changed or added.",
       },
       {
+        path: "/wow-forever/reputation",
+        category: "gear",
+        title: "Reputation rewards",
+        iconName: "Medal",
+        description: "Items and recipes locked behind a faction standing: who sells them, where, how to earn the reputation, and whether each is good for your class or professions.",
+      },
+      {
         path: "/wow-forever/auction-house",
         category: "crafting",
         title: "Auction house prices",

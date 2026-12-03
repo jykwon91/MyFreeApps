@@ -942,6 +942,46 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
   Tests: `tests/test_wow_rares_generator.py`, `src/__tests__/wowRares.test.ts`,
   `e2e/mocked/wow-forever-rares.spec.ts`.
 
+#### Reputation rewards (`/wow-forever/reputation`)
+
+- `pages/WowReputationPage.tsx`: every item and recipe that asks for a faction
+  standing, one card per faction (`components/reputation/FactionRewardsCard`,
+  first 8 rewards then "Show N more"), lowest standing first. Each reward
+  (`ReputationRewardRow`): `ItemNameLink withIcon`, a tag chip, standing,
+  client price (`priceText`, before any discount), required level / skill,
+  what a recipe teaches, Classic vendors (`RewardVendorLine`: place · coords +
+  Directions; an instance vendor names its instance, no map link) and Classic
+  quests; "Who sells it isn't in our data yet" when neither is known.
+  `FactionEarnPanel`: top 5 quests and farmable creatures (most open-world
+  spots first) plus every instance, per Classic data; factions new in Forever
+  say it isn't known.
+- Tags (`lib/reputation/rewardFit.ts`): a recipe or item with a skill line →
+  that profession if picked, else "Not for you" (2942 is the client's First
+  Aid child line); class-limited to other classes → not for you; in
+  `items.json` → the class when `canWear` at 60 and `classItemScore` > 0
+  (leveling weights with Stamina left out, so a melee ring isn't a caster's);
+  bags, consumables, reagents, quest, misc and tabards → "Anyone".
+- Class and side come from `usePlayerSettings` (edited here); professions are
+  stored in `mga.wowForever.reputation.professions.v1` (default Tailoring +
+  Enchanting). Show (`?show=mine|class|profession|general|all`, default
+  "Good for me") and `?faction=<id>` live in the URL
+  (`lib/reputation/reputationFilterParams.ts`). Rewards whose faction or race
+  mask is the other side's are never listed; the count line says how many.
+- Data: `python -m scripts.wow_reputation.rewards_build [--hotfix-cache]`
+  (in `wow_refresh`, after the World Map and Professions builds) →
+  `data/reputation/reputationRewards.json` (Forever ItemSparse
+  `MinFactionID`/`MinReputation`; deprecated and `JUNK_NAME` items dropped;
+  faction side = the side whose races start Hated, from the `Faction` table)
+  and `data/reputation/classic/reputationRewardSources.json` (cmangos: Classic-only
+  reputation items, vendors incl. hostile quartermasters and instance vendors
+  — `classic_sources.ReputationSources` — reward quests, and how to earn each
+  faction from `quest_template.RewRep*` and `creature_onkill_reputation`; GPL —
+  keep LICENSE + README). Loaded lazily with the item list (`useReputation`).
+  Tests: `tests/test_wow_reputation_rewards_generator.py`,
+  `src/__tests__/wowReputationRewards.test.ts`,
+  `src/__tests__/wowReputationRewardsList.test.tsx`,
+  `e2e/mocked/wow-forever-reputation.spec.ts`.
+
 #### Library books (`/wow-forever/library`)
 
 - `pages/WowLibraryPage.tsx` + `components|lib|hooks|data|types/library/`:
