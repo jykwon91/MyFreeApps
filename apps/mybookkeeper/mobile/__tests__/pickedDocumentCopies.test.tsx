@@ -1,13 +1,13 @@
 import { onAccountLeft } from "@platform/mobile";
 import { reportClientError } from "@platform/mobile/src/errorReporting/errorReporter";
-import { fakeFiles, File, resetFakeFiles } from "@platform/mobile/test-support/fakeFileSystem";
+import { Directory, fakeFiles, File, resetFakeFiles } from "@platform/mobile/test-support/fakeFileSystem";
 import { PICKER_INBOX, pickedOnIos } from "@platform/mobile/test-support/pickedOnIos";
 import { render } from "@testing-library/react-native";
 import * as DocumentPicker from "expo-document-picker";
 import RootLayout from "../app/_layout";
 import { MAX_FILES_AT_ONCE } from "../src/constants/capture";
 import { pickDocuments } from "../src/features/capture/pickFiles";
-import { releaseHeldFile } from "../src/features/uploads/heldFile";
+import { clearHeldFiles, releaseHeldFile } from "../src/features/uploads/heldFile";
 import { chooseHeldFile } from "../src/features/uploads/pickHeldFile";
 
 jest.mock("@platform/mobile", () => ({
@@ -31,6 +31,7 @@ const picker = jest.mocked(DocumentPicker.getDocumentAsync);
 beforeEach(() => {
   resetFakeFiles();
   picker.mockReset();
+  jest.mocked(reportClientError).mockClear();
 });
 
 describe("a document picked on the phone", () => {
@@ -80,6 +81,18 @@ describe("a held upload let go of", () => {
     });
     expect(() => releaseHeldFile("cache:/held-uploads/lease.pdf")).not.toThrow();
     expect(reportClientError).toHaveBeenCalledWith(expect.objectContaining({ code: "picked_file_cleanup_failed" }));
+    remove.mockRestore();
+  });
+});
+
+describe("the held uploads cleared at launch and sign-out", () => {
+  it("are reported when they won't delete, without stopping what comes after", () => {
+    resetFakeFiles(["cache:/held-uploads/lease.pdf"]);
+    const remove = jest.spyOn(Directory.prototype, "delete").mockImplementation(() => {
+      throw new Error("busy");
+    });
+    expect(() => clearHeldFiles()).not.toThrow();
+    expect(reportClientError).toHaveBeenCalledWith(expect.objectContaining({ code: "held_upload_cleanup_failed" }));
     remove.mockRestore();
   });
 });

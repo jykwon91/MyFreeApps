@@ -6,6 +6,7 @@ import { fakeFiles, resetFakeFiles } from "@platform/mobile/test-support/fakeFil
 import { serve } from "@platform/mobile/test-support/fakeServer";
 import { storedItems } from "@platform/mobile/test-support/memorySecureStore";
 import { pickedOnIos } from "@platform/mobile/test-support/pickedOnIos";
+import { pickerHeldOpen } from "../test-support/pickerHeldOpen";
 import { storeSession } from "@platform/mobile/test-support/storedSession";
 import type { FakeReply } from "@platform/mobile/test-support/types/FakeReply";
 import type { FakeRoute } from "@platform/mobile/test-support/types/FakeRoute";
@@ -17,6 +18,7 @@ import { Provider } from "react-redux";
 import { DOCUMENT_MESSAGES as DOCUMENTS } from "../src/constants/documents";
 import { RESUME_MESSAGES as RESUME } from "../src/constants/resume";
 import DocumentsScreen from "../src/features/documents/DocumentsScreen";
+import DocumentUploadSheet from "../src/features/documents/DocumentUploadSheet";
 import { useResumeUpload } from "../src/features/resume/useResumeUpload";
 import { store } from "../src/lib/store";
 import { documentRecord } from "../test-support/documentRecord";
@@ -43,6 +45,14 @@ beforeEach(() => {
   jest.clearAllMocks();
   store.dispatch(baseApi.util.resetApiState());
 });
+
+function Providers({ children }: { children: ReactNode }) {
+  return (
+    <Provider store={store}>
+      <ToastProvider bottomOffset={0}>{children}</ToastProvider>
+    </Provider>
+  );
+}
 
 describe("a document picked for the Documents upload", () => {
   async function openSheet(upload: FakeRoute = () => ({ status: 201, data: documentRecord({ id: "d1" }) })) {
@@ -94,6 +104,17 @@ describe("a document picked for the Documents upload", () => {
     await waitFor(() => expect(fakeFiles()).toEqual([]));
   });
 
+  it("goes when the sheet has gone by the time the picker hands it over", async () => {
+    const close = pickerHeldOpen(picker, pickedOnIos("late.pdf"));
+    const sheet = await render(<DocumentUploadSheet onClose={jest.fn()} />, { wrapper: Providers });
+    await fireEvent.press(screen.getByRole("button", { name: `${DOCUMENTS.chooseFile}, required` }));
+    await sheet.unmount();
+
+    await close();
+
+    expect(fakeFiles()).toEqual([]);
+  });
+
   it("goes at once when the phone turns it down", async () => {
     await openSheet();
     await choose("selfie.png");
@@ -139,14 +160,6 @@ describe("a resume picked for upload", () => {
 });
 
 describe("a resume whose upload outlasts the screen", () => {
-  function Providers({ children }: { children: ReactNode }) {
-    return (
-      <Provider store={store}>
-        <ToastProvider bottomOffset={0}>{children}</ToastProvider>
-      </Provider>
-    );
-  }
-
   /** Uploads that stay unanswered until the test loses their answer. */
   async function startUpload() {
     const unanswered: (() => void)[] = [];
@@ -190,6 +203,27 @@ describe("a resume whose upload outlasts the screen", () => {
     await unmount();
     expect(fakeFiles()).toEqual([copyOf("ada.pdf")]);
     await loseAnswer(unanswered[1]!, retry);
+
+    expect(fakeFiles()).toEqual([]);
+  });
+
+  it.each([
+    ["is backed out of", async () => ({ canceled: true as const, assets: null })],
+    ["fails", async () => Promise.reject(new Error("no picker"))],
+    ["is turned down", pickedOnIos("selfie.png")],
+  ])("is let go of when another pick, still open as the screen goes, %s", async (_, outcome) => {
+    const { result, unanswered, upload, unmount } = await startUpload();
+    await loseAnswer(unanswered[0]!, upload);
+    const close = pickerHeldOpen(picker, outcome);
+    let another = Promise.resolve();
+    await act(async () => {
+      another = result.current.upload();
+    });
+    await unmount();
+    expect(fakeFiles()).toEqual([copyOf("ada.pdf")]);
+
+    await close();
+    await another;
 
     expect(fakeFiles()).toEqual([]);
   });

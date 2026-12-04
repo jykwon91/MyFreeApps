@@ -1,7 +1,7 @@
-import { releasePickedFile } from "@platform/mobile";
+import { clearFolder, releasePickedFile } from "@platform/mobile";
 import { nanoid } from "@reduxjs/toolkit";
 import { Directory, File, Paths } from "expo-file-system";
-import { HELD_UPLOAD_DIRECTORY } from "../../constants/uploads";
+import { HELD_UPLOAD_CLEANUP_ERROR_CODE, HELD_UPLOAD_DIRECTORY } from "../../constants/uploads";
 
 function heldDirectory(): Directory {
   return new Directory(Paths.cache, HELD_UPLOAD_DIRECTORY);
@@ -37,10 +37,5 @@ export function releaseHeldFile(uri: string): void {
 
 /** For launch and sign-out. A sheet lets go of its own file with releaseHeldFile. */
 export function clearHeldFiles(): void {
-  try {
-    const directory = heldDirectory();
-    if (directory.exists) directory.delete();
-  } catch (error) {
-    console.warn("Couldn't clear held uploads", error);
-  }
+  clearFolder(heldDirectory(), HELD_UPLOAD_CLEANUP_ERROR_CODE);
 }

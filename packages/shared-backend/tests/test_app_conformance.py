@@ -2135,19 +2135,22 @@ _TURNSTILE_DEFAULT = re.compile(r'\bTURNSTILE_SITE_KEY\s*=\s*process\.env\.EXPO_
 
 
 def _phone_source_files() -> list[Path]:
-    """Every phone app's code, the shared phone package's, and the scaffold's: tests left out."""
+    """Every phone app's code, the shared phone package's (its separate entries too), and the scaffold's:
+    tests left out."""
+    shared = _REPO_ROOT / "packages" / "shared-mobile"
     roots = [
         _REPO_ROOT.joinpath(*mobile, folder)
         for mobile in _PHONE_APP_MOBILE_DIRS
         for folder in ("app", "src")
-    ] + [_REPO_ROOT / "packages" / "shared-mobile" / "src"]
-    return sorted(
+    ] + [shared / "src"]
+    nested = [
         path
         for root in roots
         if root.is_dir()
         for path in root.rglob("*.ts*")
         if "__tests__" not in path.parts and "node_modules" not in path.parts
-    )
+    ]
+    return sorted([*nested, *shared.glob("*.ts*")])
 
 
 class TestPhoneAppsNeverOpenTheirOwnWebsite:
@@ -2170,6 +2173,9 @@ class TestPhoneAppsNeverOpenTheirOwnWebsite:
         scanned = {path.relative_to(_REPO_ROOT).parts[:2] for path in _phone_source_files()}
         assert {("packages", "shared-mobile"), ("infra", "templates")} <= scanned
         assert {("apps", app) for app in _PHONE_APPS} <= scanned
+        # The package's separate entries sit beside its src folder.
+        entries = {_REPO_ROOT / "packages" / "shared-mobile" / name for name in ("captcha.ts", "documentPicker.ts")}
+        assert entries <= set(_phone_source_files())
 
     @pytest.mark.parametrize(
         "pattern, source",

@@ -18,7 +18,7 @@ import type { ResumeUploadControls } from "../../types/ResumeUploadControls";
  * A file whose upload may not have gone through (no answer, or a server failure with no reason) is
  * kept, so Retry sends it again without picking it again; the uploads list, read again after the
  * failed upload, shows whether it got there. It's let go of when discarded, replaced, sent, or the screen is left;
- * one still being sent then is let go of once the send is over.
+ * if it's being sent again, or another is being picked, as the screen goes, once that is over.
  */
 export function useResumeUpload(): ResumeUploadControls {
   const { showToast } = useToast();
@@ -36,7 +36,7 @@ export function useResumeUpload(): ResumeUploadControls {
     isMounted.current = true;
     return () => {
       isMounted.current = false;
-      // One being sent again is still being read: the send lets go of it.
+      // While a task runs the kept file may be being sent again: the task lets go of it when it's over.
       if (unsentRef.current && !inFlight.current) releasePickedFile(unsentRef.current.uri);
     };
   }, []);
@@ -70,6 +70,8 @@ export function useResumeUpload(): ResumeUploadControls {
       await task();
     } finally {
       inFlight.current = false;
+      // Left while that ran, so there's no screen to retry a kept file from.
+      if (!isMounted.current) keep(null);
       setIsUploading(false);
     }
   }
