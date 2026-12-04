@@ -66,7 +66,7 @@ async function openImport(): Promise<void> {
 
 function pickPdf(name: string): void {
   const source = new File(`cache:/DocumentPicker/${name}`);
-  source.write("pdf");
+  source.writeSync("pdf");
   jest.mocked(DocumentPicker.getDocumentAsync).mockResolvedValue({
     canceled: false,
     assets: [{ uri: source.uri, name, mimeType: "application/pdf" }],

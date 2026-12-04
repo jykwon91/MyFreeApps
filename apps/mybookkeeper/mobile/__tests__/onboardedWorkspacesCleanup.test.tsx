@@ -18,7 +18,7 @@ describe("the workspaces remembered as set up on this phone", () => {
   it("are forgotten when the account leaves the phone", async () => {
     resetFakeFiles([]);
     await render(<RootLayout />);
-    new File(Paths.document, ONBOARDED_WORKSPACES_FILE).write(JSON.stringify({ owner: "me@example.com", workspaceIds: ["w1"] }));
+    new File(Paths.document, ONBOARDED_WORKSPACES_FILE).writeSync(JSON.stringify({ owner: "me@example.com", workspaceIds: ["w1"] }));
     accountLeft();
     expect(new File(Paths.document, ONBOARDED_WORKSPACES_FILE).exists).toBe(false);
   });

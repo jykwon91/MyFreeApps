@@ -112,7 +112,7 @@ describe("who gets the first-time tax questions after signing in", () => {
   });
 
   it("opens a workspace remembered as answered at once, without reading the profile", async () => {
-    new File(Paths.document, ONBOARDED_WORKSPACES_FILE).write(JSON.stringify({ owner: EMAIL, workspaceIds: ["w1"] }));
+    new File(Paths.document, ONBOARDED_WORKSPACES_FILE).writeSync(JSON.stringify({ owner: EMAIL, workspaceIds: ["w1"] }));
     const server = await open({ role: "owner", completed: false, profileReply: "never" });
     expect(await screen.findByText("The app")).toBeOnTheScreen();
     expect(screen.queryByTestId(ONBOARDING_TEST_IDS.skeleton)).toBeNull();
@@ -131,7 +131,7 @@ describe("who gets the first-time tax questions after signing in", () => {
     ["has no list", JSON.stringify({ owner: EMAIL })],
     ["lists something other than ids", JSON.stringify({ owner: EMAIL, workspaceIds: [1, null] })],
   ])("treats a remembered list that %s as empty", async (_case, contents) => {
-    new File(Paths.document, ONBOARDED_WORKSPACES_FILE).write(contents);
+    new File(Paths.document, ONBOARDED_WORKSPACES_FILE).writeSync(contents);
     expect(isOnboardingRemembered("w1")).toBe(false);
     await open({ role: "owner", profileReply: "never" });
     expect(await screen.findByTestId(ONBOARDING_TEST_IDS.skeleton)).toBeOnTheScreen();
@@ -145,7 +145,7 @@ describe("who gets the first-time tax questions after signing in", () => {
   });
 
   it("doesn't take another person's remembered workspaces", async () => {
-    new File(Paths.document, ONBOARDED_WORKSPACES_FILE).write(JSON.stringify({ owner: "someone@else.com", workspaceIds: ["w1"] }));
+    new File(Paths.document, ONBOARDED_WORKSPACES_FILE).writeSync(JSON.stringify({ owner: "someone@else.com", workspaceIds: ["w1"] }));
     await open({ role: "owner", profileReply: "never" });
     expect(await screen.findByTestId(ONBOARDING_TEST_IDS.skeleton)).toBeOnTheScreen();
   });

@@ -40,7 +40,7 @@ export function useEditRecipeForm(recipe: RecipeDetailResponse, onSaved: () => v
     try {
       const updated = await updateRecipe({ recipeId: recipe.id, body: buildRecipeUpdateRequest(values) }).unwrap();
       // The new title shows as the sheet closes, not after the recipe is asked for again.
-      dispatch(recipesApi.util.upsertQueryData("getRecipe", updated.id, updated));
+      void dispatch(recipesApi.util.upsertQueryData("getRecipe", updated.id, updated));
       onSaved();
       showToast(RECIPE_MANAGE_MESSAGES.updated);
     } catch (error) {

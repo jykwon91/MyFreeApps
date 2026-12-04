@@ -32,7 +32,7 @@ export function saveWorkspace(workspace: Pick<OrgWithRole, "id" | "name" | "org_
     const file = savedFile();
     if (!file.exists) file.create();
     const saved: SavedWorkspaceFile = { owner, workspaceId: workspace.id, workspaceName: workspace.name, workspaceRole: workspace.org_role };
-    file.write(JSON.stringify(saved));
+    file.writeSync(JSON.stringify(saved));
   } catch (error) {
     console.warn("Couldn't save the chosen workspace", error);
   }

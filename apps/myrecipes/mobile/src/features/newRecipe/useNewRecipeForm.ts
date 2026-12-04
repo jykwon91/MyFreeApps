@@ -93,7 +93,7 @@ export function useNewRecipeForm(seed?: NewRecipeSeed) {
       try {
         const recipe = await createRecipe(buildRecipeCreateRequest(values, decimalSeparator)).unwrap();
         // The recipe opens straight away, with no skeleton while it's asked for again.
-        dispatch(recipesApi.util.upsertQueryData("getRecipe", recipe.id, recipe));
+        void dispatch(recipesApi.util.upsertQueryData("getRecipe", recipe.id, recipe));
         seed?.onCreated?.(recipe.id);
         showToast(MESSAGES.created);
         if (isMounted.current) setCreated({ id: recipe.id });

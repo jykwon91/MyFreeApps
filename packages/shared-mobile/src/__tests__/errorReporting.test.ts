@@ -299,7 +299,7 @@ describe("a fatal error", () => {
       tags: {},
       occurred_at: new Date(Date.now() - PENDING_ERROR_REPORT_MAX_AGE_MS - 1000).toISOString(),
     };
-    pendingFile.write(JSON.stringify([old]));
+    pendingFile.writeSync(JSON.stringify([old]));
 
     install();
     await settle();
@@ -308,7 +308,7 @@ describe("a fatal error", () => {
   });
 
   it("left in a damaged file is skipped without failing", async () => {
-    pendingFile.write("{not json");
+    pendingFile.writeSync("{not json");
     expect(() => install()).not.toThrow();
     await settle();
     expect(fetchMock).not.toHaveBeenCalled();

@@ -160,7 +160,7 @@ describe("InquiryReplyScreen", () => {
     it("ignores one it can't read", () => {
       saveReplyDraft("i1", { subject: "Half", body: "", templateId: null });
       const file = new File(fakeFiles()[0]);
-      file.write("{not json");
+      file.writeSync("{not json");
       expect(loadReplyDraft("i1")).toBeNull();
     });
 

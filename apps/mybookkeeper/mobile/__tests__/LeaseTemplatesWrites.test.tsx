@@ -41,7 +41,7 @@ afterEach(restoreApi);
 
 function pick(name: string, mimeType = "text/markdown", size?: number): void {
   const source = new File(`cache:/DocumentPicker/${name}`);
-  source.write("body");
+  source.writeSync("body");
   jest.mocked(DocumentPicker.getDocumentAsync).mockResolvedValue({ canceled: false, assets: [{ uri: source.uri, name, mimeType, size }] } as DocumentPicker.DocumentPickerResult);
 }
 

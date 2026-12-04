@@ -6,6 +6,7 @@ const sizes = new Map<string, number>();
 
 export function resetFakeFiles(paths: string[] = []): void {
   files.clear();
+  contents.clear();
   sizes.clear();
   downloads.length = 0;
   paths.forEach((path) => files.add(path));
@@ -51,11 +52,21 @@ export class File {
   get size(): number {
     return sizes.get(this.uri) ?? 0;
   }
-  move(destination: File): void {
+  /** Updates `uri` to where the file went, like the real one. */
+  moveSync(destination: File): void {
     if (!files.delete(this.uri)) throw new Error(`no such file: ${this.uri}`);
     files.add(destination.uri);
     const size = sizes.get(this.uri);
     if (size !== undefined) sizes.set(destination.uri, size);
+    const text = contents.get(this.uri);
+    contents.delete(this.uri);
+    if (text !== undefined) contents.set(destination.uri, text);
+    this.uri = destination.uri;
+  }
+  /** Nothing has moved until the promise settles, as with the real one: see write. */
+  async move(destination: File): Promise<void> {
+    await Promise.resolve();
+    this.moveSync(destination);
   }
   create(): void {
     files.add(this.uri);
@@ -64,10 +75,13 @@ export class File {
     files.add(this.uri);
     contents.set(this.uri, text);
   }
-  /** A promise, like the real one: a caller that needs the file written before it goes on uses writeSync. */
-  write(text: string): Promise<void> {
+  /**
+   * Like the real one, nothing is written until the promise settles, and a failure rejects it instead of
+   * throwing. A caller that doesn't await it fails its test.
+   */
+  async write(text: string): Promise<void> {
+    await Promise.resolve();
     this.writeSync(text);
-    return Promise.resolve();
   }
   textSync(): string {
     if (!files.has(this.uri)) throw new Error(`no such file: ${this.uri}`);
@@ -76,6 +90,7 @@ export class File {
   /** Throws on a missing file, like the real one. */
   delete(): void {
     if (!files.delete(this.uri)) throw new Error(`no such file: ${this.uri}`);
+    contents.delete(this.uri);
   }
 }
 
@@ -92,6 +107,11 @@ export class Directory {
     return [...files].filter((path) => path.startsWith(`${this.uri}/`)).map((path) => new File(path));
   }
   delete(): void {
-    [...files].filter((path) => path.startsWith(`${this.uri}/`)).forEach((path) => files.delete(path));
+    [...files]
+      .filter((path) => path.startsWith(`${this.uri}/`))
+      .forEach((path) => {
+        files.delete(path);
+        contents.delete(path);
+      });
   }
 }

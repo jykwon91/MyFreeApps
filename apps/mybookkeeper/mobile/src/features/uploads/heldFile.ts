@@ -16,7 +16,7 @@ export function holdFile(sourceUri: string, name: string): string {
     const directory = heldDirectory();
     directory.create({ idempotent: true, intermediates: true });
     const held = new File(directory, `${nanoid(6)}-${name.replace(/[^A-Za-z0-9._-]/g, "_").slice(-100)}`);
-    source.move(held);
+    source.moveSync(held);
     return held.uri;
   } catch (error) {
     if (source.exists) source.delete();

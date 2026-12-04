@@ -117,7 +117,7 @@ describe("what counts as permission", () => {
 
   it("asks again when what's sent has changed", () => {
     new File("doc:", AI_PERMISSION_FILE).create();
-    new File("doc:", AI_PERMISSION_FILE).write(
+    new File("doc:", AI_PERMISSION_FILE).writeSync(
       JSON.stringify({ owner: SIGNED_IN.email, version: AI_PERMISSION_VERSION - 1 }),
     );
     expect(hasAiPermission()).toBe(false);
@@ -125,7 +125,7 @@ describe("what counts as permission", () => {
 
   it("treats an unreadable answer as no", () => {
     new File("doc:", AI_PERMISSION_FILE).create();
-    new File("doc:", AI_PERMISSION_FILE).write("not json");
+    new File("doc:", AI_PERMISSION_FILE).writeSync("not json");
     expect(hasAiPermission()).toBe(false);
   });
 
@@ -241,7 +241,7 @@ describe("the panel", () => {
     addFile("a.jpg");
     const server = serverCounting();
     const onAllowed = jest.fn();
-    jest.spyOn(File.prototype, "write").mockImplementation(() => {
+    jest.spyOn(File.prototype, "writeSync").mockImplementation(() => {
       throw new Error("disk full");
     });
     await render(wrapped(<AiPermissionPanel onAllowed={onAllowed} onNotNow={jest.fn()} />));

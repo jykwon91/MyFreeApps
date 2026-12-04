@@ -45,7 +45,7 @@ function confirmAlert(buttonText: string) {
 
 function pickPdf(name = "paper.pdf") {
   const source = new File(`cache:/DocumentPicker/${name}`);
-  source.write("pdf");
+  source.writeSync("pdf");
   jest.mocked(DocumentPicker.getDocumentAsync).mockResolvedValue({ canceled: false, assets: [{ uri: source.uri, name, mimeType: "application/pdf" }] } as DocumentPicker.DocumentPickerResult);
 }
 
