@@ -152,3 +152,17 @@ test("the skeleton mirrors the list while the rewards load, then the list replac
   await expect(page.getByTestId("reputation-filters")).toHaveCount(1);
   await expect(page.getByTestId("reputation-faction").first()).toBeVisible();
 });
+
+test("a reward that isn't gear says what it does on hover and on its own page", async ({ page }) => {
+  await setPlayer(page, "A", "warlock");
+  await page.goto(`${REPUTATION}?faction=469`);
+  const link = reward(page, "Dwarven Tradeskill Signpost").getByRole("link", { name: "Dwarven Tradeskill Signpost" });
+  await link.hover();
+  await expect(page.getByTestId("other-item")).toContainText("Use: Display a sign");
+  await link.click();
+  const itemPage = page.getByTestId("other-item-page");
+  await expect(itemPage).toContainText("Requires Alliance - Neutral");
+  await expect(itemPage).toContainText("30 min cooldown");
+  await page.setViewportSize({ width: 375, height: 812 });
+  expect(await noSideways(page)).toBeLessThanOrEqual(0);
+});
