@@ -242,7 +242,8 @@ test.describe("desktop", () => {
     await box.fill(word);
     await page.getByRole("radio", { name: /^Journeyman/ }).click();
     await expect(page).toHaveURL(/tier=journeyman/);
-    await expect(page).toHaveURL(/q=/);
+    // The old search is still in the link until the pause ends: wait for the new one.
+    await expect(page).toHaveURL((url) => url.searchParams.get("q") === word);
     await expect(page.getByTestId("writs-count")).toHaveText(
       `Showing ${matching.filter((w) => w.tier === "journeyman").length} of ${WRITS.length}`,
     );
