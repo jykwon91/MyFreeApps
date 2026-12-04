@@ -3,8 +3,10 @@
 A landlord can mark one rent payment so that what it pays past the first
 charge it lands on stays there as an overpayment instead of rolling into the
 next period. ``rent_kept_overpayments`` holds that choice: one row per marked
-payment, deleted when the landlord changes their mind. The allocation is still
-computed on read; nothing about the payment's transaction changes.
+payment with the fixed amount kept, the payment's amount at the time and the
+charge it was kept on, deleted when the landlord changes their mind. The
+allocation is still computed on read; nothing about the payment's transaction
+changes.
 
 Purely additive: a new, empty table, so every existing ledger reads exactly as
 before.
@@ -64,6 +66,14 @@ def upgrade() -> None:
             nullable=False,
             unique=True,
         ),
+        sa.Column("kept_amount", sa.Numeric(12, 2), nullable=False),
+        sa.Column("payment_amount", sa.Numeric(12, 2), nullable=False),
+        sa.Column(
+            "charge_id",
+            postgresql.UUID(as_uuid=True),
+            sa.ForeignKey("rent_charges.id", ondelete="SET NULL"),
+            nullable=True,
+        ),
         sa.Column(
             "created_at",
             sa.DateTime(timezone=True),
@@ -76,6 +86,10 @@ def upgrade() -> None:
             nullable=False,
             server_default=sa.func.now(),
         ),
+        sa.CheckConstraint(
+            "kept_amount > 0 AND kept_amount <= payment_amount",
+            name="ck_rent_kept_overpayments_amount",
+        ),
     )
     op.create_index(
         "ix_rent_kept_overpayments_org_applicant",
@@ -83,9 +97,11 @@ def upgrade() -> None:
         ["organization_id", "applicant_id"],
     )
     op.create_index("ix_rent_kept_overpayments_user_id", _TABLE, ["user_id"])
+    op.create_index("ix_rent_kept_overpayments_charge_id", _TABLE, ["charge_id"])
 
 
 def downgrade() -> None:
+    op.drop_index("ix_rent_kept_overpayments_charge_id", table_name=_TABLE)
     op.drop_index("ix_rent_kept_overpayments_user_id", table_name=_TABLE)
     op.drop_index("ix_rent_kept_overpayments_org_applicant", table_name=_TABLE)
     op.drop_table(_TABLE)

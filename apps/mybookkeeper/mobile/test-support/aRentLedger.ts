@@ -86,7 +86,8 @@ export function aRentPayment(overrides: Partial<RentPayment> = {}): RentPayment 
     applied_to: ["March 2026"],
     keeps_overpayment: false,
     overpaid: "0.00",
-    can_keep_overpayment: false,
+    keep_choice_outdated: false,
+    keepable_overpayment: "0.00",
     ...overrides,
   };
 }

@@ -71,7 +71,8 @@ const LEDGER: RentLedgerResponse = {
       applied_to: ["August 2026"],
       keeps_overpayment: false,
       overpaid: "0.00",
-      can_keep_overpayment: false,
+      keep_choice_outdated: false,
+      keepable_overpayment: "0.00",
     },
     {
       transaction_id: "txn-2",
@@ -83,7 +84,8 @@ const LEDGER: RentLedgerResponse = {
       applied_to: [],
       keeps_overpayment: false,
       overpaid: "0.00",
-      can_keep_overpayment: false,
+      keep_choice_outdated: false,
+      keepable_overpayment: "0.00",
     },
   ],
   current_period: null,
@@ -106,18 +108,21 @@ function unwrapsTo(result: Promise<void>) {
   return () => ({ unwrap: () => result });
 }
 
-/** The $680 payment that spills $21.94 past a prorated October. */
-function spillingLedger(kept: boolean): RentLedgerResponse {
+/** The $680 payment that spills $21.94 past a prorated October: not kept,
+ *  kept, or kept and since edited to $700 (so $41.94 is offered again). */
+function spillingLedger(state: "none" | "applied" | "outdated"): RentLedgerResponse {
+  const kept = state === "applied";
   return {
     ...LEDGER,
     payments: [
       {
         ...LEDGER.payments[0],
-        amount: "680.00",
+        amount: state === "outdated" ? "700.00" : "680.00",
         applied_to: kept ? ["Oct 15 – Oct 31, 2026"] : ["Oct 15 – Oct 31, 2026", "November 2026"],
-        keeps_overpayment: kept,
+        keeps_overpayment: state !== "none",
         overpaid: kept ? "21.94" : "0.00",
-        can_keep_overpayment: !kept,
+        keep_choice_outdated: state === "outdated",
+        keepable_overpayment: { none: "21.94", applied: "0.00", outdated: "41.94" }[state],
       },
     ],
   };
@@ -209,13 +214,19 @@ describe("TenantPayments", () => {
   });
 
   it("keeps a spilling payment's extra and confirms it", async () => {
-    mockGetLedger.mockReturnValue({ data: spillingLedger(false) });
+    mockGetLedger.mockReturnValue({ data: spillingLedger("none") });
     mockKeep.mockImplementation(unwrapsTo(Promise.resolve()));
     renderPanel();
 
-    fireEvent.click(screen.getByTestId("rent-keep-overpayment-button"));
+    const button = screen.getByTestId("rent-keep-overpayment-button");
+    expect(button).toHaveTextContent("Keep $21.94 as overpayment");
+    fireEvent.click(button);
 
-    expect(mockKeep).toHaveBeenCalledWith({ transactionId: "txn-1", applicantId: "app-1" });
+    expect(mockKeep).toHaveBeenCalledWith({
+      transactionId: "txn-1",
+      applicantId: "app-1",
+      keptAmount: "21.94",
+    });
     await waitFor(() =>
       expect(mockShowSuccess).toHaveBeenCalledWith(
         "Kept the extra as an overpayment. Later rent stays owed in full.",
@@ -224,7 +235,7 @@ describe("TenantPayments", () => {
   });
 
   it("shows the button busy while the choice saves", () => {
-    mockGetLedger.mockReturnValue({ data: spillingLedger(false) });
+    mockGetLedger.mockReturnValue({ data: spillingLedger("none") });
     mockKeepIsLoading = true;
     renderPanel();
     const button = screen.getByTestId("rent-keep-overpayment-button");
@@ -233,7 +244,7 @@ describe("TenantPayments", () => {
   });
 
   it("says so when keeping the extra fails", async () => {
-    mockGetLedger.mockReturnValue({ data: spillingLedger(false) });
+    mockGetLedger.mockReturnValue({ data: spillingLedger("none") });
     mockKeep.mockImplementation(unwrapsTo(Promise.reject(new Error("500"))));
     renderPanel();
 
@@ -244,8 +255,57 @@ describe("TenantPayments", () => {
     );
   });
 
+  it("passes on the reason the server refused the amount", async () => {
+    mockGetLedger.mockReturnValue({ data: spillingLedger("none") });
+    const refused = {
+      status: 409,
+      data: { detail: "This payment's extra has changed. Refresh and try again." },
+    };
+    mockKeep.mockImplementation(unwrapsTo(Promise.reject(refused)));
+    renderPanel();
+
+    fireEvent.click(screen.getByTestId("rent-keep-overpayment-button"));
+
+    await waitFor(() =>
+      expect(mockShowError).toHaveBeenCalledWith(
+        "This payment's extra has changed. Refresh and try again.",
+      ),
+    );
+  });
+
+  it("shows a choice on hold after the payment changed, with keep again and undo", () => {
+    mockGetLedger.mockReturnValue({ data: spillingLedger("outdated") });
+    mockKeep.mockImplementation(unwrapsTo(Promise.resolve()));
+    renderPanel();
+
+    expect(screen.getAllByTestId("payment-row-rent-applied")[0]).toHaveTextContent(
+      "Applied to Oct 15 – Oct 31, 2026 and November 2026 · Kept overpayment on hold: this payment's amount changed",
+    );
+    expect(screen.getByTestId("rent-count-overpayment-button")).toHaveTextContent(
+      "Count it toward later rent",
+    );
+    const again = screen.getByTestId("rent-keep-overpayment-button");
+    expect(again).toHaveTextContent("Keep $41.94 again");
+    fireEvent.click(again);
+    expect(mockKeep).toHaveBeenCalledWith({
+      transactionId: "txn-1",
+      applicantId: "app-1",
+      keptAmount: "41.94",
+    });
+  });
+
+  it("still offers undo for a choice on hold with nothing left to keep", () => {
+    const ledger = spillingLedger("outdated");
+    ledger.payments[0] = { ...ledger.payments[0], keepable_overpayment: "0.00" };
+    mockGetLedger.mockReturnValue({ data: ledger });
+    renderPanel();
+
+    expect(screen.getByTestId("rent-count-overpayment-button")).toBeInTheDocument();
+    expect(screen.queryByTestId("rent-keep-overpayment-button")).not.toBeInTheDocument();
+  });
+
   it("names a kept overpayment and offers to count it toward later rent", async () => {
-    mockGetLedger.mockReturnValue({ data: spillingLedger(true) });
+    mockGetLedger.mockReturnValue({ data: spillingLedger("applied") });
     mockCountToward.mockImplementation(unwrapsTo(Promise.resolve()));
     renderPanel();
 
@@ -262,7 +322,7 @@ describe("TenantPayments", () => {
 
   it("hides the choice from a view-only member", () => {
     mockCanWrite = false;
-    mockGetLedger.mockReturnValue({ data: spillingLedger(false) });
+    mockGetLedger.mockReturnValue({ data: spillingLedger("none") });
     renderPanel();
     expect(screen.queryByTestId("rent-keep-overpayment-button")).not.toBeInTheDocument();
   });

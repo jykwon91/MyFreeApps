@@ -9,12 +9,15 @@ export interface RentPayment {
   unapplied: string;
   /** Period labels this payment settled, e.g. ["August 2026"]. */
   applied_to: string[];
-  /** The landlord kept this payment's extra on the first charge it lands on. */
+  /** A choice to keep this payment's extra is stored, whether or not it
+   *  applies right now, so it can always be seen and undone. */
   keeps_overpayment: boolean;
-  /** What that choice leaves on the charge now; "0.00" when the payment no
-   *  longer pays past its first charge. */
+  /** The amount that choice sets aside now; "0.00" when it does not apply. */
   overpaid: string;
-  /** Keeping the extra would change the ledger: the payment carries money past
-   *  the first charge it lands on and is not already kept. */
-  can_keep_overpayment: boolean;
+  /** The payment's amount changed since the choice, so the kept amount is
+   *  not applied until the landlord chooses again. */
+  keep_choice_outdated: boolean;
+  /** What keeping this payment's extra would set aside, as offered now;
+   *  "0.00" when nothing is offered. */
+  keepable_overpayment: string;
 }

@@ -83,13 +83,27 @@ describe("rentLedgerApi", () => {
     expect(writes).toEqual([{ method, url, data: { ...body, today: "2026-10-31" } }]);
   });
 
-  it.each([
-    ["keepRentOverpayment", "post"],
-    ["countRentOverpaymentTowardLaterRent", "delete"],
-  ])("%s writes the payment's choice with no body", async (endpoint, method) => {
-    await makeStore().dispatch(endpoints[endpoint].initiate({ transactionId: "t1", applicantId: "a1" }));
+  it("keepRentOverpayment sends the offered amount and the host's local date", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 9, 31, 23, 30));
+    await makeStore().dispatch(
+      endpoints.keepRentOverpayment.initiate({ transactionId: "t1", applicantId: "a1", keptAmount: "21.94" }),
+    );
     expect(writes).toEqual([
-      { method, url: "/rent-ledger/payments/t1/keep-overpayment", data: undefined },
+      {
+        method: "post",
+        url: "/rent-ledger/payments/t1/keep-overpayment",
+        data: { as_of: "2026-10-31", kept_amount: "21.94" },
+      },
+    ]);
+  });
+
+  it("countRentOverpaymentTowardLaterRent removes the choice with no body", async () => {
+    await makeStore().dispatch(
+      endpoints.countRentOverpaymentTowardLaterRent.initiate({ transactionId: "t1", applicantId: "a1" }),
+    );
+    expect(writes).toEqual([
+      { method: "delete", url: "/rent-ledger/payments/t1/keep-overpayment", data: undefined },
     ]);
   });
 });

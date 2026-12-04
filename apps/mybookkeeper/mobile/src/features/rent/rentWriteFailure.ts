@@ -4,7 +4,7 @@ import { writeOutcome } from "@platform/core/utils/writeOutcome";
 import { RENT_MANAGE_MESSAGES } from "../../constants/rentManage";
 import { REMINDER_SETUP_MESSAGES } from "../../constants/rentReminderSetup";
 
-export type RentWrite = "schedule" | "charge" | "other";
+export type RentWrite = "schedule" | "charge" | "overpayment" | "other";
 
 /**
  * The server's own wording can be a developer string, so it's never shown.
@@ -29,6 +29,7 @@ export function rentWriteFailure(error: unknown, write: RentWrite): string {
   if (write === "schedule" && status === 409) return RENT_MANAGE_MESSAGES.scheduleOverlaps;
   if (write === "schedule" && status === 422) return RENT_MANAGE_MESSAGES.scheduleBadDates;
   if (write === "charge" && status === 422) return RENT_MANAGE_MESSAGES.chargeInvalid;
+  if (write === "overpayment" && status === 409) return RENT_MANAGE_MESSAGES.overpaymentChanged;
   return RENT_MANAGE_MESSAGES.retry;
 }
 

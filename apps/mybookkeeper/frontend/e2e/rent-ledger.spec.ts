@@ -39,6 +39,8 @@ interface Ledger {
     transaction_id: string;
     keeps_overpayment: boolean;
     overpaid: string;
+    keep_choice_outdated: boolean;
+    keepable_overpayment: string;
   }>;
   current_period: {
     allocated: string;
@@ -388,11 +390,13 @@ test.describe("Rent ledger", () => {
       expect(spilled.balance).toBe("1178.06");
       expect(spilled.kept_overpayment).toBe("0.00");
 
-      // The second $600 spills too, so each spilling payment offers the choice;
-      // take it on the round first one.
+      // Only the round first payment is offered: the Nov 25 $600 reaches
+      // December only because the $680 already spilled into November.
       const firstRow = page.getByRole("listitem").filter({ hasText: "$680.00" });
-      await expect(page.getByTestId("rent-keep-overpayment-button")).toHaveCount(2);
-      await firstRow.getByTestId("rent-keep-overpayment-button").click();
+      await expect(page.getByTestId("rent-keep-overpayment-button")).toHaveCount(1);
+      const keepButton = firstRow.getByTestId("rent-keep-overpayment-button");
+      await expect(keepButton).toHaveText("Keep $21.94 as overpayment");
+      await keepButton.click();
       await expect(page.getByText("Kept the extra as an overpayment. Later rent stays owed in full.", { exact: true })).toBeVisible();
 
       // October keeps the extra, December is owed in full, and the header
@@ -415,12 +419,31 @@ test.describe("Rent ledger", () => {
       const december = kept.charges.find((c) => c.period_start === "2026-12-01");
       expect(december?.allocated).toBe("0.00");
 
-      // And it can be put back.
-      await firstRow.getByTestId("rent-count-overpayment-button").click();
-      await expect(page.getByText("The extra now counts toward later rent.", { exact: true })).toBeVisible();
+      // Editing the kept payment puts the choice on hold: it no longer
+      // applies, but it shows, with undo and an offer at the new size.
+      const edited = await api.patch(`/transactions/${roundFirstPayment}`, { data: { amount: "700.00" } });
+      expect(edited.ok()).toBeTruthy();
+      await viewLedgerAsOf(page, DECEMBER_FIRST);
+      const editedRow = page.getByRole("listitem").filter({ hasText: "$700.00" });
+      await expect(editedRow.getByTestId("payment-row-rent-applied")).toContainText(
+        "Kept overpayment on hold: this payment's amount changed",
+      );
+      await expect(editedRow.getByTestId("rent-keep-overpayment-button")).toHaveText("Keep $41.94 again");
       await expect(page.getByTestId("rent-charge-overpaid")).toHaveCount(0);
+      const onHold = await getLedger(api, applicantId, "2026-12-01");
+      expect(onHold.kept_overpayment).toBe("0.00");
+      expect(onHold.balance).toBe("1158.06");
+      const heldPayment = onHold.payments.find((p) => p.transaction_id === roundFirstPayment);
+      expect(heldPayment?.keeps_overpayment).toBe(true);
+      expect(heldPayment?.keep_choice_outdated).toBe(true);
+      expect(heldPayment?.keepable_overpayment).toBe("41.94");
+
+      // And it can be put back.
+      await editedRow.getByTestId("rent-count-overpayment-button").click();
+      await expect(page.getByText("The extra now counts toward later rent.", { exact: true })).toBeVisible();
+      await expect(editedRow.getByTestId("rent-count-overpayment-button")).toHaveCount(0);
       const restored = await getLedger(api, applicantId, "2026-12-01");
-      expect(restored.balance).toBe("1178.06");
+      expect(restored.balance).toBe("1158.06");
       expect(restored.kept_overpayment).toBe("0.00");
     } finally {
       await cleanUp(api, applicantId, transactionIds);

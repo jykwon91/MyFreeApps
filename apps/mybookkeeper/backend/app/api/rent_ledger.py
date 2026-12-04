@@ -13,6 +13,7 @@ from app.core.context import RequestContext
 from app.core.permissions import current_org_member, require_write_access
 from app.schemas.rent.rent_charge_create_request import RentChargeCreateRequest
 from app.schemas.rent.rent_charge_waive_request import RentChargeWaiveRequest
+from app.schemas.rent.rent_keep_overpayment_request import RentKeepOverpaymentRequest
 from app.schemas.rent.rent_ledger_as_of import RentLedgerAsOf
 from app.schemas.rent.rent_ledger_response import RentLedgerResponse
 from app.schemas.rent.rent_schedule_create_request import RentScheduleCreateRequest
@@ -31,6 +32,8 @@ _TENANT_NOT_FOUND = "Tenant not found"
 _SCHEDULE_NOT_FOUND = "Rent schedule not found"
 _CHARGE_NOT_FOUND = "Charge not found"
 _PAYMENT_NOT_FOUND = "Rent payment not found"
+_NOTHING_TO_KEEP = "This payment has no extra to keep."
+_KEPT_AMOUNT_CHANGED = "This payment's extra has changed. Refresh and try again."
 
 
 @router.get("/tenants/{applicant_id}", response_model=RentLedgerResponse)
@@ -208,20 +211,28 @@ async def delete_charge(
 @router.post("/payments/{transaction_id}/keep-overpayment", status_code=204)
 async def keep_overpayment(
     transaction_id: uuid.UUID,
+    payload: RentKeepOverpaymentRequest,
     ctx: RequestContext = Depends(require_write_access),
 ) -> None:
-    """Keep what this payment pays past its first charge as an overpayment there.
+    """Keep the amount this payment pays past its first charge as an overpayment.
 
-    The extra then counts toward nothing else, so later periods stay owed in full.
+    The amount is fixed at what the host was offered and counts toward nothing
+    else, so later periods stay owed in full.
     """
     try:
         await rent_overpayment_service.keep_overpayment(
             organization_id=ctx.organization_id,
             user_id=ctx.user_id,
             transaction_id=transaction_id,
+            as_of=payload.as_of,
+            kept_amount=payload.kept_amount,
         )
     except rent_overpayment_service.RentPaymentNotFoundError as exc:
         raise HTTPException(status_code=404, detail=_PAYMENT_NOT_FOUND) from exc
+    except rent_overpayment_service.NothingToKeepError as exc:
+        raise HTTPException(status_code=409, detail=_NOTHING_TO_KEEP) from exc
+    except rent_overpayment_service.KeptAmountChangedError as exc:
+        raise HTTPException(status_code=409, detail=_KEPT_AMOUNT_CHANGED) from exc
 
 
 @router.delete("/payments/{transaction_id}/keep-overpayment", status_code=204)

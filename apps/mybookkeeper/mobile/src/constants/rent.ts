@@ -18,6 +18,7 @@ export const RENT_MESSAGES = {
   showFewer: "Show fewer",
   openPaymentHint: "Opens the transaction",
   heldAsCredit: "Held as credit",
+  keptOnHold: "Kept overpayment on hold: this payment's amount changed",
 } as const;
 
 export function stillToCome(amount: string): string {

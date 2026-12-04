@@ -351,8 +351,16 @@ describe("how a payment applied to rent", () => {
     expect(rentPaymentNote(aRentPayment({ keeps_overpayment: true, overpaid: "21.94" }))).toBe("Applied to March 2026 · $21.94 kept as overpayment");
   });
 
-  it("says nothing of a kept extra that no longer exists", () => {
-    expect(rentPaymentNote(aRentPayment({ keeps_overpayment: true, overpaid: "0.00" }))).toBe("Applied to March 2026");
+  it("still names a kept choice on hold after the payment changed", () => {
+    expect(rentPaymentNote(aRentPayment({ keeps_overpayment: true, keep_choice_outdated: true }))).toBe(
+      "Applied to March 2026 · Kept overpayment on hold: this payment's amount changed",
+    );
+  });
+
+  it("names a kept extra on a payment otherwise held as credit", () => {
+    expect(rentPaymentNote(aRentPayment({ applied_to: [], unapplied: "500.00", keeps_overpayment: true, overpaid: "21.94" }))).toBe(
+      "Held as credit · $21.94 kept as overpayment",
+    );
   });
 
   it("says all credit when none of it applied", () => {

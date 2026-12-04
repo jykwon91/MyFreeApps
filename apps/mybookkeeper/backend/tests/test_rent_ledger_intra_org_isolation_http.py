@@ -158,6 +158,17 @@ async def _reload_charge(db: AsyncSession, charge_id: uuid.UUID) -> RentCharge:
     return charge
 
 
+async def _spilling_payment(db: AsyncSession, payment_id: uuid.UUID) -> None:
+    """Make A's payment pay $80 past the January rent it lands on."""
+    payment = await db.get(Transaction, payment_id)
+    payment.amount = Decimal("1080.00")
+    await db.commit()
+
+
+def _keep_body(kept_amount: str = "80.00") -> dict[str, str]:
+    return {"as_of": utc_today().isoformat(), "kept_amount": kept_amount}
+
+
 async def _kept_payment_ids(db: AsyncSession) -> set[uuid.UUID]:
     return set((await db.execute(select(RentKeptOverpayment.transaction_id))).scalars().all())
 
@@ -235,12 +246,13 @@ class TestOtherMemberCannotTouchRentRows:
     async def test_cannot_keep_or_release_an_overpayment(
         self, client_as, db: AsyncSession, shared_org: SharedOrg, a_rows: TenantRows,
     ) -> None:
+        await _spilling_payment(db, a_rows.payment_id)
         url = f"/rent-ledger/payments/{a_rows.payment_id}/keep-overpayment"
-        resp = await client_as(shared_org.member_b, "admin").post(url)
+        resp = await client_as(shared_org.member_b, "admin").post(url, json=_keep_body())
         assert resp.status_code == 404
         assert await _kept_payment_ids(db) == set()
 
-        kept = await client_as(shared_org.member_a, "owner").post(url)
+        kept = await client_as(shared_org.member_a, "owner").post(url, json=_keep_body())
         assert kept.status_code == 204
         resp = await client_as(shared_org.member_b, "admin").delete(url)
         assert resp.status_code == 404
@@ -309,18 +321,21 @@ class TestOwningMemberKeepsAccess:
     async def test_can_keep_and_release_an_overpayment(
         self, client_as, db: AsyncSession, shared_org: SharedOrg, a_rows: TenantRows,
     ) -> None:
+        await _spilling_payment(db, a_rows.payment_id)
         client = client_as(shared_org.member_a, "owner")
         url = f"/rent-ledger/payments/{a_rows.payment_id}/keep-overpayment"
+        ledger_url = f"/rent-ledger/tenants/{a_rows.applicant_id}"
+        as_of = {"as_of": utc_today().isoformat()}
 
-        kept = await client.post(url)
+        [offered] = (await client.get(ledger_url, params=as_of)).json()["payments"]
+        assert offered["keepable_overpayment"] == "80.00"
+        kept = await client.post(url, json=_keep_body(offered["keepable_overpayment"]))
         assert kept.status_code == 204
         assert await _kept_payment_ids(db) == {a_rows.payment_id}
-        ledger = await client.get(
-            f"/rent-ledger/tenants/{a_rows.applicant_id}",
-            params={"as_of": utc_today().isoformat()},
-        )
-        [payment] = ledger.json()["payments"]
+        [payment] = (await client.get(ledger_url, params=as_of)).json()["payments"]
         assert payment["keeps_overpayment"] is True
+        assert payment["overpaid"] == "80.00"
+        assert payment["keep_choice_outdated"] is False
 
         released = await client.delete(url)
         assert released.status_code == 204
@@ -332,6 +347,27 @@ class TestOwningMemberKeepsAccess:
     ) -> None:
         resp = await client_as(shared_org.member_a, "viewer").post(
             f"/rent-ledger/payments/{a_rows.payment_id}/keep-overpayment",
+            json=_keep_body(),
         )
         assert resp.status_code == 403
+        assert await _kept_payment_ids(db) == set()
+
+    @pytest.mark.asyncio
+    async def test_keeping_an_amount_not_on_offer_is_a_conflict(
+        self, client_as, db: AsyncSession, shared_org: SharedOrg, a_rows: TenantRows,
+    ) -> None:
+        client = client_as(shared_org.member_a, "owner")
+        url = f"/rent-ledger/payments/{a_rows.payment_id}/keep-overpayment"
+
+        # The $80 payment fits inside January's rent: nothing to keep.
+        nothing = await client.post(url, json=_keep_body())
+        assert nothing.status_code == 409
+        assert nothing.json()["detail"] == "This payment has no extra to keep."
+
+        await _spilling_payment(db, a_rows.payment_id)
+        stale = await client.post(url, json=_keep_body("75.00"))
+        assert stale.status_code == 409
+        assert stale.json()["detail"] == (
+            "This payment's extra has changed. Refresh and try again."
+        )
         assert await _kept_payment_ids(db) == set()

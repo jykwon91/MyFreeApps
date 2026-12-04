@@ -2,6 +2,8 @@ import { baseApi } from "@platform/core/store/baseApi";
 import type { RentLedgerArgs } from "../types/rent/rent-ledger-args";
 import type { RentScheduleUpdateArgs } from "../types/rent/rent-schedule-update-args";
 import type { RentChargeCreateRequest } from "../types/rent/rent-charge-create-request";
+import type { RentKeepOverpaymentArgs } from "../types/rent/rent-keep-overpayment-args";
+import type { RentKeepOverpaymentRequest } from "../types/rent/rent-keep-overpayment-request";
 import type { RentLedgerResponse } from "../types/rent/rent-ledger-response";
 import type { RentSchedule } from "../types/rent/rent-schedule";
 import type { RentScheduleCreateRequest } from "../types/rent/rent-schedule-create-request";
@@ -105,14 +107,19 @@ const rentLedgerApi = baseApi.enhanceEndpoints({
       ],
     }),
 
-    keepRentOverpayment: builder.mutation<
-      void,
-      { transactionId: string; applicantId: string }
-    >({
-      query: ({ transactionId }) => ({
-        url: `/rent-ledger/payments/${transactionId}/keep-overpayment`,
-        method: "POST",
-      }),
+    keepRentOverpayment: builder.mutation<void, RentKeepOverpaymentArgs>({
+      query: ({ transactionId, keptAmount }) => {
+        const data: RentKeepOverpaymentRequest = {
+          as_of: localToday(),
+          kept_amount: keptAmount,
+        };
+        return {
+          url: `/rent-ledger/payments/${transactionId}/keep-overpayment`,
+          method: "POST",
+          data,
+        };
+      },
+      // Refetched on failure too: a refused amount means the screen is stale.
       invalidatesTags: (_r, _e, { applicantId }) => [
         { type: "RentLedger" as const, id: applicantId },
       ],

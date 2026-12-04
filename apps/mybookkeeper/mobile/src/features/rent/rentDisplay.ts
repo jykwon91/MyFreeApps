@@ -2,7 +2,7 @@ import { RENT_CHARGE_STATUS_LABEL, RENT_CHARGE_TYPE_LABEL } from "@mybookkeeper/
 import type { RentCharge } from "@mybookkeeper/api-client/types/rent/rent-charge";
 import type { RentLedgerResponse } from "@mybookkeeper/api-client/types/rent/rent-ledger-response";
 import type { RentPayment } from "@mybookkeeper/api-client/types/rent/rent-payment";
-import { hasOverpayment, keepsAnOverpayment } from "@mybookkeeper/api-client/utils/rentOverpayment";
+import { hasOverpayment, keptOverpaymentState } from "@mybookkeeper/api-client/utils/rentOverpayment";
 import { proratedNote } from "@mybookkeeper/api-client/utils/rentProratedNote";
 import { formatCurrency } from "@platform/core/utils/currency";
 import { amountOf, appliedTo, keptAsOverpayment, overpaidBy, partHeldAsCredit, RENT_MESSAGES, waivedBecause } from "../../constants/rent";
@@ -43,9 +43,22 @@ export function rentPaymentNote(payment: RentPayment): string | null {
   const labels = [...new Set(payment.applied_to)];
   const credit = Number(payment.unapplied);
   const hasCredit = isMoreThanACent(credit);
-  if (labels.length === 0) return hasCredit ? RENT_MESSAGES.heldAsCredit : null;
-  const extras = [hasCredit ? partHeldAsCredit(formatCurrency(credit)) : null, keepsAnOverpayment(payment) ? keptAsOverpayment(formatCurrency(payment.overpaid)) : null];
+  const kept = keptNote(payment);
+  if (labels.length === 0) return [hasCredit ? RENT_MESSAGES.heldAsCredit : null, kept].filter(Boolean).join(" · ") || null;
+  const extras = [hasCredit ? partHeldAsCredit(formatCurrency(credit)) : null, kept];
   return [appliedTo(labels), ...extras].filter(Boolean).join(" · ");
+}
+
+/** A stored keep-overpayment choice always shows, applied or on hold. */
+function keptNote(payment: RentPayment): string | null {
+  switch (keptOverpaymentState(payment)) {
+    case "applied":
+      return keptAsOverpayment(formatCurrency(payment.overpaid));
+    case "outdated":
+      return RENT_MESSAGES.keptOnHold;
+    default:
+      return null;
+  }
 }
 
 /** Which ledger payment each listed transaction is, for the rows that offer a choice about it. */

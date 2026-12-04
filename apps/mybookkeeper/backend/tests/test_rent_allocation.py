@@ -185,13 +185,40 @@ DEC = ChargeInput(
 
 
 def _prorated_month_payments(*, keep_first: bool) -> list[PaymentInput]:
+    """The $680 kept with the $21.94 the host was shown, on October."""
+    kept = Decimal("21.94") if keep_first else Decimal("0.00")
     return [
         PaymentInput(
             id="p680", paid_on=_dt.date(2026, 10, 15), amount=Decimal("680.00"),
-            keep_overpayment=keep_first,
+            kept=kept, kept_charge_id="oct" if keep_first else None,
         ),
         PaymentInput(id="p600a", paid_on=_dt.date(2026, 11, 6), amount=Decimal("600.00")),
         PaymentInput(id="p600b", paid_on=_dt.date(2026, 11, 25), amount=Decimal("600.00")),
+    ]
+
+
+JAN = ChargeInput(
+    id="jan", due_date=_dt.date(2027, 1, 1), period_end=_dt.date(2027, 1, 31),
+    amount=Decimal("1500.00"),
+)
+FEB = ChargeInput(
+    id="feb", due_date=_dt.date(2027, 2, 1), period_end=_dt.date(2027, 2, 28),
+    amount=Decimal("1500.00"),
+)
+JAN_FEE = ChargeInput(
+    id="fee", due_date=_dt.date(2027, 1, 10), period_end=_dt.date(2027, 1, 10),
+    amount=Decimal("50.00"),
+)
+
+
+def _jan_feb_payments(*, a: str = "1500.00") -> list[PaymentInput]:
+    """A pays January; B pays February and the host kept the $1,500 extra."""
+    return [
+        PaymentInput(id="a", paid_on=_dt.date(2027, 1, 1), amount=Decimal(a)),
+        PaymentInput(
+            id="b", paid_on=_dt.date(2027, 1, 20), amount=Decimal("3000.00"),
+            kept=Decimal("1500.00"), kept_charge_id="feb",
+        ),
     ]
 
 
@@ -205,12 +232,31 @@ class TestKeptOverpayment:
         assert dec.allocated == Decimal("21.94")
         assert result.balance == Decimal("1178.06")
         assert result.overpayments == {}
-        # Only payments that actually carry money past their first charge spill.
-        assert result.spills("p680")
-        assert not result.spills("p600a")
-        assert result.spills("p600b")
 
-    def test_kept_extra_stays_on_the_first_charge_and_counts_toward_nothing(self) -> None:
+    def test_the_extra_offered_is_what_the_payment_carries_past_its_first_charge(self) -> None:
+        result = allocate([OCT_PART, NOV, DEC], _prorated_month_payments(keep_first=False))
+
+        offer = result.keepable_extra("p680")
+        assert offer is not None
+        assert offer.charge_id == "oct"
+        assert offer.amount == Decimal("21.94")
+        assert result.keepable_extra("p600a") is None
+
+    def test_a_payment_that_overflows_only_because_of_an_earlier_spill_is_not_offered(self) -> None:
+        # The second $600 reaches December only because the $680 already put
+        # $21.94 into November. Keeping it too would leave November short.
+        result = allocate([OCT_PART, NOV, DEC], _prorated_month_payments(keep_first=False))
+
+        assert result.settlements[2].applications[0].payment_id == "p600b"
+        assert result.keepable_extra("p600b") is None
+
+    def test_once_the_first_is_kept_the_later_payment_fits_and_nothing_else_is_offered(self) -> None:
+        result = allocate([OCT_PART, NOV, DEC], _prorated_month_payments(keep_first=True))
+
+        assert result.keepable_extra("p600a") is None
+        assert result.keepable_extra("p600b") is None
+
+    def test_kept_extra_is_shown_on_its_charge_and_counts_toward_nothing(self) -> None:
         result = allocate([OCT_PART, NOV, DEC], _prorated_month_payments(keep_first=True))
         oct_, nov, dec = result.settlements
 
@@ -228,38 +274,57 @@ class TestKeptOverpayment:
         assert result.overpayments["p680"].amount == Decimal("21.94")
         assert result.total_overpaid == Decimal("21.94")
         assert result.unapplied == {}
-        # A kept overpayment does not reduce what the tenant owes.
-        assert result.balance == Decimal("1200.00")
-        assert not result.spills("p680")
-
-    def test_kept_payment_with_nothing_left_over_keeps_nothing(self) -> None:
-        exact = PaymentInput(
-            id="exact", paid_on=_dt.date(2026, 10, 15), amount=Decimal("658.06"),
-            keep_overpayment=True,
-        )
-        result = allocate([OCT_PART, NOV], [exact])
-
-        assert result.overpayments == {}
-        assert result.settlements[0].overpaid == Decimal("0.00")
         assert result.balance == Decimal("1200.00")
 
-    def test_kept_payment_tops_up_a_partly_paid_charge_then_keeps_the_rest(self) -> None:
+    def test_kept_amount_is_fixed_when_an_earlier_fee_is_added(self) -> None:
+        # Kept "whatever is left over" would grow to $2,950 here and leave
+        # February unpaid. The amount the host chose stays $1,500.
+        result = allocate([JAN, JAN_FEE, FEB], _jan_feb_payments())
+        jan, fee, feb = result.settlements
+
+        assert result.overpayments["b"].amount == Decimal("1500.00")
+        assert feb.overpaid == Decimal("1500.00")
+        assert jan.allocated == Decimal("1500.00")
+        assert fee.allocated == Decimal("50.00")
+        assert feb.allocated == Decimal("1450.00")
+        assert result.balance == Decimal("50.00")
+
+    def test_kept_amount_is_fixed_when_an_earlier_payment_is_edited_down(self) -> None:
+        result = allocate([JAN, FEB], _jan_feb_payments(a="1490.00"))
+        jan, feb = result.settlements
+
+        assert result.overpayments["b"].amount == Decimal("1500.00")
+        assert jan.allocated == Decimal("1500.00")
+        assert feb.allocated == Decimal("1490.00")
+        assert result.balance == Decimal("10.00")
+
+    def test_kept_amount_is_fixed_when_an_earlier_charge_comes_back_from_waived(self) -> None:
+        # Kept with January waived: B landed on February with $1,500 over. With
+        # January charged again, B's remaining $1,500 still pays what it can.
         payments = [
-            PaymentInput(id="a", paid_on=_dt.date(2026, 11, 2), amount=Decimal("1000.00")),
             PaymentInput(
-                id="b", paid_on=_dt.date(2026, 11, 20), amount=Decimal("500.00"),
-                keep_overpayment=True,
+                id="b", paid_on=_dt.date(2027, 1, 20), amount=Decimal("3000.00"),
+                kept=Decimal("1500.00"), kept_charge_id="feb",
             ),
         ]
-        result = allocate([NOV, DEC], payments)
-        nov, dec = result.settlements
+        result = allocate([JAN, FEB], payments)
+        jan, feb = result.settlements
 
-        assert nov.allocated == Decimal("1200.00")
-        assert nov.overpaid == Decimal("300.00")
-        assert dec.allocated == Decimal("0.00")
-        assert result.balance == Decimal("1200.00")
+        assert jan.allocated == Decimal("1500.00")
+        assert feb.allocated == Decimal("0.00")
+        assert feb.overpaid == Decimal("1500.00")
+        assert result.balance == Decimal("1500.00")
 
-    def test_kept_payment_skips_a_waived_charge_like_any_other(self) -> None:
+    def test_kept_money_is_never_credit_even_with_no_charge_to_show_it_on(self) -> None:
+        # A past-date view leaves the charge it was kept on out of the ledger.
+        result_without_dec = allocate([], _prorated_month_payments(keep_first=True))
+        assert result_without_dec.overpayments["p680"].charge_id is None
+        assert result_without_dec.overpayments["p680"].amount == Decimal("21.94")
+        assert result_without_dec.unapplied["p680"] == Decimal("658.06")
+        assert result_without_dec.total_overpaid == Decimal("21.94")
+        assert result_without_dec.balance == Decimal("-1858.06")
+
+    def test_kept_amount_stays_set_aside_when_its_charge_is_waived(self) -> None:
         waived_oct = ChargeInput(
             id="oct", due_date=OCT_PART.due_date, period_end=OCT_PART.period_end,
             amount=OCT_PART.amount, is_waived=True,
@@ -268,21 +333,23 @@ class TestKeptOverpayment:
         oct_, nov, dec = result.settlements
 
         assert oct_.allocated == Decimal("0.00")
-        assert oct_.overpaid == Decimal("0.00")
-        # 680 lands on November first and fills nothing past it; the two 600s
-        # then finish November and start December.
+        assert oct_.overpaid == Decimal("21.94")
+        # The rest of the $680 (658.06) and both 600s fill November and start December.
         assert nov.allocated == Decimal("1200.00")
-        assert nov.overpaid == Decimal("0.00")
-        assert dec.allocated == Decimal("680.00")
-        assert result.overpayments == {}
+        assert dec.allocated == Decimal("658.06")
+        assert result.balance == Decimal("541.94")
 
-    def test_kept_payment_with_no_charge_to_land_on_is_ordinary_credit(self) -> None:
-        early = PaymentInput(
-            id="early", paid_on=_dt.date(2026, 9, 1), amount=Decimal("500.00"),
-            keep_overpayment=True,
-        )
+    def test_a_payment_with_no_charge_to_land_on_has_nothing_to_keep(self) -> None:
+        early = PaymentInput(id="early", paid_on=_dt.date(2026, 9, 1), amount=Decimal("500.00"))
         result = allocate([], [early])
 
-        assert result.overpayments == {}
+        assert result.keepable_extra("early") is None
         assert result.unapplied == {"early": Decimal("500.00")}
-        assert result.balance == Decimal("-500.00")
+
+    def test_credit_past_the_last_charge_is_part_of_the_extra(self) -> None:
+        big = PaymentInput(id="big", paid_on=_dt.date(2026, 11, 1), amount=Decimal("1500.00"))
+        result = allocate([NOV], [big])
+
+        offer = result.keepable_extra("big")
+        assert offer is not None
+        assert offer.amount == Decimal("300.00")

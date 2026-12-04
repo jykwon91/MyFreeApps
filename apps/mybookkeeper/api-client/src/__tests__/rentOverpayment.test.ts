@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { RentPayment } from "../types/rent/rent-payment";
-import { hasOverpayment, keepsAnOverpayment } from "../utils/rentOverpayment";
+import {
+  canKeepOverpayment,
+  hasOverpayment,
+  keptOverpaymentState,
+  overpaymentFailureMessage,
+} from "../utils/rentOverpayment";
 
 function payment(overrides: Partial<RentPayment>): RentPayment {
   return {
@@ -13,22 +18,35 @@ function payment(overrides: Partial<RentPayment>): RentPayment {
     applied_to: ["Oct 15 – Oct 31, 2026"],
     keeps_overpayment: false,
     overpaid: "0.00",
-    can_keep_overpayment: false,
+    keep_choice_outdated: false,
+    keepable_overpayment: "0.00",
     ...overrides,
   };
 }
 
-describe("keepsAnOverpayment", () => {
-  it("is true when the kept extra is on a charge", () => {
-    expect(keepsAnOverpayment(payment({ keeps_overpayment: true, overpaid: "21.94" }))).toBe(true);
+describe("keptOverpaymentState", () => {
+  it("is none when no choice is stored", () => {
+    expect(keptOverpaymentState(payment({}))).toBe("none");
   });
 
-  it("is false for a kept payment that no longer pays past its charge", () => {
-    expect(keepsAnOverpayment(payment({ keeps_overpayment: true, overpaid: "0.00" }))).toBe(false);
+  it("is applied when the kept amount is set aside", () => {
+    expect(keptOverpaymentState(payment({ keeps_overpayment: true, overpaid: "21.94" }))).toBe("applied");
   });
 
-  it("is false when the extra was never kept", () => {
-    expect(keepsAnOverpayment(payment({ keeps_overpayment: false, overpaid: "0.00" }))).toBe(false);
+  it("is outdated, not hidden, when the payment's amount changed since the choice", () => {
+    expect(
+      keptOverpaymentState(payment({ keeps_overpayment: true, keep_choice_outdated: true })),
+    ).toBe("outdated");
+  });
+});
+
+describe("canKeepOverpayment", () => {
+  it("is true when the ledger offers an amount", () => {
+    expect(canKeepOverpayment(payment({ keepable_overpayment: "21.94" }))).toBe(true);
+  });
+
+  it("is false when nothing is offered", () => {
+    expect(canKeepOverpayment(payment({}))).toBe(false);
   });
 });
 
@@ -39,5 +57,20 @@ describe("hasOverpayment", () => {
     ["0.00", false],
   ])("%s -> %s", (amount, expected) => {
     expect(hasOverpayment(amount)).toBe(expected);
+  });
+});
+
+describe("overpaymentFailureMessage", () => {
+  it("passes on the server's reason for a conflict", () => {
+    const error = { status: 409, data: { detail: "This payment has no extra to keep." } };
+    expect(overpaymentFailureMessage(error)).toBe("This payment has no extra to keep.");
+  });
+
+  it.each([
+    [{ status: 500, data: { detail: "Internal Server Error" } }],
+    [{ status: "FETCH_ERROR" }],
+    [undefined],
+  ])("falls back to a retry message for %j", (error) => {
+    expect(overpaymentFailureMessage(error)).toBe("Couldn't change that payment. Please try again.");
   });
 });

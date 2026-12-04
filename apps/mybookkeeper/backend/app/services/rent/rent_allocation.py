@@ -18,12 +18,17 @@ soft-deleted — and the failure would be silent, because a stale allocation
 still reads as a valid one. Recomputing costs a single pass over a few hundred
 rows per tenant.
 
-**Keeping an overpayment.** A host can mark one payment so that whatever it
-pays beyond the first charge it lands on stays on that charge as an
-overpayment instead of spilling forward. The extra is applied to nothing else
-and is not counted toward the balance or as credit: the tenant still owes every
-later period in full. It is opt-in per payment because spilling is what makes a
-prepayment count, and a weekly payer's lump prepayments depend on it.
+**Keeping an overpayment.** A host can choose to keep what one payment paid
+beyond the first charge it landed on as an overpayment instead of letting it
+spill forward. The choice is a fixed amount, the one the host was shown: it is
+set aside from the payment before allocation, and the rest of the payment is
+applied oldest-first as usual. Set-aside money is applied to nothing and is
+never counted toward the balance or as credit, so the tenant still owes every
+later period in full. Fixing the amount matters: if the choice were "whatever
+this payment has left over", adding an earlier fee or editing an earlier
+payment down would silently grow it, and it could swallow a whole later month.
+It is opt-in per payment because spilling is what makes a prepayment count, and
+a weekly payer's lump prepayments depend on it.
 
 **What is not rent.** Security-deposit transactions are excluded upstream by
 the repository query: a deposit is held, not earned, so letting it settle a
@@ -70,9 +75,11 @@ class PaymentInput:
     paid_on: _dt.date
     amount: Decimal
     sort_key: tuple = ()
-    # Keep what this payment pays past the first charge it lands on as an
-    # overpayment on that charge, rather than carrying it forward.
-    keep_overpayment: bool = False
+    # Set aside as a kept overpayment before the rest is allocated. Never more
+    # than ``amount``: the caller only passes a choice made for this amount.
+    kept: Decimal = _ZERO
+    # The charge the kept amount was shown on, so it can be displayed there.
+    kept_charge_id: object = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -86,7 +93,11 @@ class Application:
 
 @dataclass(frozen=True, slots=True)
 class Overpayment:
-    """The part of a kept-overpayment payment left on its first charge."""
+    """The amount of one payment set aside as a kept overpayment.
+
+    ``charge_id`` is the charge it was kept on, or ``None`` when that charge is
+    no longer in the ledger (it is still set aside: the host's choice stands).
+    """
 
     charge_id: object
     payment_id: object
@@ -103,8 +114,8 @@ class ChargeSettlement:
     is_waived: bool
     overdue_after: _dt.date | None = None
     applications: list[Application] = field(default_factory=list)
-    # Paid on this charge beyond its amount by a payment whose extra the host
-    # kept here. Never part of ``allocated``, so it settles nothing.
+    # Kept overpayments shown on this charge. Never part of ``allocated``, so
+    # they settle nothing.
     overpaid: Decimal = _ZERO
 
     @property
@@ -131,7 +142,7 @@ class AllocationResult:
     # has paid ahead of what has been charged so far; it is a credit, not an
     # error, and it lands on the next generated charge automatically.
     unapplied: dict[object, Decimal]
-    # Payment id -> what it left on its first charge as a kept overpayment.
+    # Payment id -> the amount it set aside as a kept overpayment.
     overpayments: dict[object, Overpayment] = field(default_factory=dict)
 
     @property
@@ -160,21 +171,50 @@ class AllocationResult:
         """
         return self.total_charged - self.total_allocated - self.total_unapplied
 
-    def spills(self, payment_id: object) -> bool:
-        """Whether this payment carries money past the first charge it lands on.
+    def keepable_extra(self, payment_id: object) -> Overpayment | None:
+        """What keeping this payment's overpayment would set aside, and where.
 
-        Exactly the payments for which keeping the overpayment would change
-        the ledger.
+        The extra is what the payment carries past the first charge it lands
+        on: later charges plus any credit. ``None`` when there is nothing to
+        keep, and also when that first charge already holds money spilled in
+        from an earlier payment. Then this payment only overflows because of
+        the earlier one, so keeping it would take money the charge needs. The
+        earlier payment is the one to keep; once it is, this one fits.
         """
-        charges_reached = sum(
-            1
-            for s in self.settlements
-            for a in s.applications
-            if a.payment_id == payment_id
+        first_charge: ChargeSettlement | None = None
+        on_first = _ZERO
+        later = _ZERO
+        for settlement in self.settlements:
+            for app in settlement.applications:
+                if app.payment_id != payment_id:
+                    continue
+                if first_charge is None:
+                    first_charge = settlement
+                if settlement is first_charge:
+                    on_first += app.amount
+                else:
+                    later += app.amount
+        if first_charge is None:
+            return None
+        extra = later + self.unapplied.get(payment_id, _ZERO)
+        if extra <= _ZERO or self._has_carry_in(first_charge, payment_id):
+            return None
+        return Overpayment(
+            charge_id=first_charge.charge_id, payment_id=payment_id, amount=extra,
         )
-        if charges_reached == 0:
-            return False
-        return charges_reached > 1 or payment_id in self.unapplied
+
+    def _has_carry_in(self, charge: ChargeSettlement, payment_id: object) -> bool:
+        """Whether an earlier payment spilled into ``charge``."""
+        first_charge_of: dict[object, object] = {}
+        for settlement in self.settlements:
+            for app in settlement.applications:
+                first_charge_of.setdefault(app.payment_id, settlement.charge_id)
+        for app in charge.applications:
+            if app.payment_id == payment_id:
+                return False
+            if first_charge_of[app.payment_id] != charge.charge_id:
+                return True
+        return False
 
 
 def allocate(
@@ -202,10 +242,25 @@ def allocate(
     ]
     unapplied: dict[object, Decimal] = {}
     overpayments: dict[object, Overpayment] = {}
+    settlement_by_charge = {s.charge_id: s for s in settlements}
 
     cursor = 0
     for payment in ordered_payments:
         left = payment.amount
+        if payment.kept > _ZERO:
+            left -= payment.kept
+            overpayments[payment.id] = Overpayment(
+                charge_id=(
+                    payment.kept_charge_id
+                    if payment.kept_charge_id in settlement_by_charge
+                    else None
+                ),
+                payment_id=payment.id,
+                amount=payment.kept,
+            )
+            shown_on = settlement_by_charge.get(payment.kept_charge_id)
+            if shown_on is not None:
+                shown_on.overpaid += payment.kept
         while left > _ZERO and cursor < len(settlements):
             target = settlements[cursor]
             if target.remaining <= _ZERO:
@@ -221,12 +276,6 @@ def allocate(
                 ),
             )
             left -= applied
-            if payment.keep_overpayment and left > _ZERO:
-                target.overpaid += left
-                overpayments[payment.id] = Overpayment(
-                    charge_id=target.charge_id, payment_id=payment.id, amount=left,
-                )
-                left = _ZERO
         if left > _ZERO:
             unapplied[payment.id] = left
 

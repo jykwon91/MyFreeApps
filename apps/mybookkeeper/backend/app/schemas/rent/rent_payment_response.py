@@ -20,12 +20,15 @@ class RentPaymentResponse(BaseModel):
     # The periods this payment settled, e.g. ["August 2026", "September 2026"].
     # Empty when the payment is entirely unapplied.
     applied_to: list[str]
-    # The landlord chose to keep this payment's extra on the first charge it
-    # lands on rather than count it toward later rent.
+    # A keep-overpayment choice is stored for this payment. True whether or
+    # not it applies right now, so the choice can always be seen and undone.
     keeps_overpayment: bool
-    # What that choice leaves on the charge right now. Zero when the payment no
-    # longer pays past its first charge (edited, or the charge was waived).
+    # The amount that choice sets aside right now. Zero when it does not apply.
     overpaid: Decimal
-    # Keeping the extra would change the ledger: the payment carries money past
-    # the first charge it lands on and is not already kept.
-    can_keep_overpayment: bool
+    # The payment's amount has changed since the choice was made, so the kept
+    # amount no longer describes it and is not applied until chosen again.
+    keep_choice_outdated: bool
+    # What keeping this payment's extra would set aside, as offered now. Zero
+    # when there is nothing to offer: no extra, an applied choice, or the
+    # payment only overflows because an earlier payment spilled into its charge.
+    keepable_overpayment: Decimal
