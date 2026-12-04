@@ -1,5 +1,6 @@
 import { useCallback, useMemo } from "react";
-import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { useLiveLocation } from "@platform/ui";
 import { firstSpec } from "@mygamingassistant/api-client/wow/data/classes";
 import { DEFAULT_GEAR_SETTINGS, GEAR_SETTINGS_STORAGE_KEY, GEAR_URL_PARAMS, parseGearSettings } from "@mygamingassistant/api-client/wow/gear/gearSettings";
 import {
@@ -12,6 +13,7 @@ import { useSelectedCharacter } from "@mygamingassistant/api-client/wow/hooks/us
 import { readStored, writeStored } from "@mygamingassistant/api-client/wow/lib/platform/deviceStorage";
 import type { CharacterDefaultState } from "@mygamingassistant/api-client/wow/types/character/characterDefaultState";
 import type { GearSettings } from "@mygamingassistant/api-client/wow/types/gearSettings";
+import { isSameGearPage } from "@/games/wow-forever/lib/isSameGearPage";
 
 /** With a character selected, its class, level and faction replace the remembered ones (the spec stays when the class does). */
 function followingCharacter(settings: GearSettings, player: PlayerSettings): GearSettings {
@@ -84,10 +86,11 @@ function searchFor(current: URLSearchParams, next: Record<string, string>): stri
  * and they're remembered for the next visit. Switching table (`view`) adds a
  * history entry so Back returns to the other table; everything else replaces.
  * Choosing a view leaves a share link's fragment; any other change keeps it.
+ * Each change applies to the newest URL, which may not have rendered yet.
  */
 export function useGearSettings(): [GearSettings, (patch: Partial<GearSettings>) => void, CharacterDefaultState | null] {
   const [params] = useSearchParams();
-  const { pathname, hash } = useLocation();
+  const readLocation = useLiveLocation(isSameGearPage);
   const navigate = useNavigate();
   const [player] = usePlayerSettings();
   const { name } = useSelectedCharacter();
@@ -97,29 +100,36 @@ export function useGearSettings(): [GearSettings, (patch: Partial<GearSettings>)
   const overridden = following && (settings.classId !== base.classId || settings.level !== base.level || settings.faction !== base.faction);
 
   const go = useCallback(
-    (next: GearSettings, push: boolean, keepHash: boolean) => {
+    (change: (current: GearSettings) => GearSettings, choosesView: boolean) => {
+      const { pathname, search, hash } = readLocation();
+      const query = new URLSearchParams(search);
+      const current = parseGearSettings(fromParams(query), base);
+      const next = change(current);
       writeStored(GEAR_SETTINGS_STORAGE_KEY, next);
-      const search = searchFor(params, toParams(next, following ? base : null));
-      navigate({ pathname, search, hash: keepHash ? hash : "" }, { replace: !push });
+      navigate(
+        { pathname, search: searchFor(query, toParams(next, following ? base : null)), hash: choosesView ? "" : hash },
+        { replace: !choosesView || next.view === current.view },
+      );
     },
-    [base, following, navigate, pathname, hash, params],
+    [base, following, navigate, readLocation],
   );
 
   const update = useCallback(
-    (patch: Partial<GearSettings>) => {
-      const next = { ...settings, ...patch };
-      // Spec ids are only unique within a class.
-      if (patch.classId && patch.classId !== settings.classId && patch.specId === undefined) {
-        next.specId = firstSpec(patch.classId);
-      }
-      go(next, patch.view !== undefined && patch.view !== settings.view, patch.view === undefined);
-    },
-    [settings, go],
+    (patch: Partial<GearSettings>) =>
+      go((current) => {
+        const next = { ...current, ...patch };
+        // Spec ids are only unique within a class.
+        if (patch.classId && patch.classId !== current.classId && patch.specId === undefined) {
+          next.specId = firstSpec(patch.classId);
+        }
+        return next;
+      }, patch.view !== undefined),
+    [go],
   );
 
   const reset = useCallback(
-    () => go({ ...settings, classId: base.classId, specId: base.specId, level: base.level, faction: base.faction }, false, true),
-    [settings, base, go],
+    () => go((current) => ({ ...current, classId: base.classId, specId: base.specId, level: base.level, faction: base.faction }), false),
+    [base, go],
   );
 
   return [settings, update, name ? { characterName: name, overridden, reset } : null];

@@ -19,7 +19,7 @@
  * groups (so AgentSelect renders nothing), identity filter — leaving the CS2 path byte-for-byte unchanged.
  */
 import { useCallback, useMemo } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useLiveSearchParams } from "@platform/ui";
 import type { Agent, Lineup } from "@mygamingassistant/api-client/types/game";
 import { filterByAgent as narrowToAgent, presentAgents } from "@mygamingassistant/api-client/utils/lineupFilters";
 import { groupAgentsByRole, type AgentGroup } from "@/constants/agentDisplay";
@@ -52,7 +52,7 @@ export function useAgentFilter({
   agents,
   lineups,
 }: UseAgentFilterArgs): UseAgentFilterResult {
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useLiveSearchParams();
   const selectedAgent = isValorant ? searchParams.get("agent") ?? "" : "";
 
   const agentGroups = useMemo(() => {

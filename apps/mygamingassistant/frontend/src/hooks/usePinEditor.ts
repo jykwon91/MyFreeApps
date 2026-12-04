@@ -23,8 +23,7 @@
  * the next still-unconfirmed lineup so the operator can burn down the queue.
  */
 import { useMemo, useState } from "react";
-import { useSearchParams } from "react-router-dom";
-import { showError, showSuccess, extractErrorMessage } from "@platform/ui";
+import { showError, showSuccess, extractErrorMessage, useLiveSearchParams } from "@platform/ui";
 import { useUpdateLineupMutation } from "@mygamingassistant/api-client/store/lineupsApi";
 import type { Lineup, LineupPatch } from "@mygamingassistant/api-client/types/game";
 
@@ -44,7 +43,7 @@ interface Args {
 }
 
 export function usePinEditor({ lineups, isSuperuser }: Args) {
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useLiveSearchParams();
   // Only superusers get an edit selection — a public viewer's ?edit= is inert.
   const selectedLineupId = isSuperuser ? searchParams.get("edit") : null;
 

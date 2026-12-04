@@ -64,6 +64,8 @@ export default function MapPage() {
   const {
     searchParams,
     updateParam,
+    toggleParam,
+    toggleUtil,
     side,
     util,
     isRoundMode,
@@ -198,24 +200,12 @@ export default function MapPage() {
     updateParam("side", newSide === "any" ? null : newSide);
   }
 
-  function handleUtilToggle(slugs: string[]) {
-    updateParam("util", slugs.length > 0 ? slugs.join(",") : null);
-  }
-
-  // Individual util chip toggle (for top-bar chips that toggle one at a time)
-  function handleUtilChipToggle(slug: string) {
-    const next = selectedUtils.includes(slug)
-      ? selectedUtils.filter((s) => s !== slug)
-      : [...selectedUtils, slug];
-    handleUtilToggle(next);
-  }
-
   // Zone-filter toggle — clicking the active zone clears the filter so the
   // minimap polygon acts as a two-state toggle (apply / clear). Switching
   // to a different zone replaces the filter. Side / util / view filters are
   // preserved across zone changes.
   function handleZoneClick(slug: string) {
-    updateParam("zone", slug === zoneFilter ? null : slug);
+    toggleParam("zone", slug);
   }
 
   function handleViewToggle(next: "list" | "grid") {
@@ -243,13 +233,12 @@ export default function MapPage() {
 
   useMapKeyboardShortcuts({
     utilOptions,
-    selectedUtils,
     side,
     zone: "",
     cardCount,
     activeCardIndex,
     onSideChange:             handleSideChange,
-    onUtilToggle:             handleUtilToggle,
+    onUtilToggle:             toggleUtil,
     onCloseZonePanel:         () => {},
     onActiveCardIndexChange:  setActiveCardIndex,
     onToggleShortcutsHelp:    () => setShowShortcutsHelp((v) => !v),
@@ -368,7 +357,7 @@ export default function MapPage() {
           onAgentChange={onAgentChange}
           utilOptions={utilOptions}
           selectedUtils={selectedUtils}
-          onUtilChipToggle={handleUtilChipToggle}
+          onUtilChipToggle={toggleUtil}
           loadout={loadout}
           onLoadoutToggle={toggleLoadout}
           viewMode={viewMode}
@@ -447,7 +436,7 @@ export default function MapPage() {
               editingLineupId={isSuperuser ? editingLineupId : null}
               onClearFilters={() => {
                 handleSideChange("any");
-                handleUtilToggle([]);
+                updateParam("util", null);
                 clearLoadout();
                 updateParam("zone", null);
                 onAgentChange("");

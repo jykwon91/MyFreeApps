@@ -39,6 +39,12 @@ function startingSkill(profession: PlannerProfession, character: CharacterRespon
   return typed ?? (character ? characterSkillIn(character, profession) : null) ?? 0;
 }
 
+/** The goals a query holds; with neither param, the saved ones. */
+function goalsFrom(goalsText: string | null, recipesText: string | null): GoalPlannerGoals {
+  if (goalsText === null && recipesText === null) return readStored(GOAL_PLANNER_STORAGE_KEY, parseStoredGoals, NO_GOALS);
+  return { professions: parseGoalsParam(goalsText), recipes: parseRecipesParam(recipesText) };
+}
+
 /**
  * The Goal planner's goals. They live in the link (so a plan can be shared and
  * Back works) and are saved too, so a visit without a link picks up where you left off.
@@ -49,16 +55,17 @@ export function useGoalPlannerGoals(): GoalPlannerGoalsState {
   const goalsText = params.get(GOALS_PARAM);
   const recipesText = params.get(RECIPES_PARAM);
 
-  const goals = useMemo<GoalPlannerGoals>(() => {
-    if (goalsText === null && recipesText === null) return readStored(GOAL_PLANNER_STORAGE_KEY, parseStoredGoals, NO_GOALS);
-    return { professions: parseGoalsParam(goalsText), recipes: parseRecipesParam(recipesText) };
-  }, [goalsText, recipesText]);
+  const goals = useMemo(() => goalsFrom(goalsText, recipesText), [goalsText, recipesText]);
 
+  /** Applies a change to the newest goals (not the rendered ones) and saves it; returning them as they are changes nothing. */
   const save = useCallback(
-    (next: GoalPlannerGoals) => {
-      writeStored(GOAL_PLANNER_STORAGE_KEY, next);
+    (change: (current: GoalPlannerGoals) => GoalPlannerGoals) => {
       setParams(
         (prev) => {
+          const current = goalsFrom(prev.get(GOALS_PARAM), prev.get(RECIPES_PARAM));
+          const next = change(current);
+          if (next === current) return prev;
+          writeStored(GOAL_PLANNER_STORAGE_KEY, next);
           const out = new URLSearchParams(prev);
           out.set(GOALS_PARAM, formatGoalsParam(next.professions));
           if (next.recipes.length) out.set(RECIPES_PARAM, formatRecipesParam(next.recipes));
@@ -72,33 +79,37 @@ export function useGoalPlannerGoals(): GoalPlannerGoalsState {
   );
 
   const addProfession = useCallback(
-    (profession: PlannerProfession) => {
-      if (goals.professions.some((g) => g.profession === profession)) return;
-      const goal: ProfessionGoal = { profession, current: startingSkill(profession, character), target: DEFAULT_GOAL_TARGET };
-      save({ ...goals, professions: [...goals.professions, goal] });
-    },
-    [goals, save, character],
+    (profession: PlannerProfession) =>
+      save((current) => {
+        if (current.professions.some((g) => g.profession === profession)) return current;
+        const goal: ProfessionGoal = { profession, current: startingSkill(profession, character), target: DEFAULT_GOAL_TARGET };
+        return { ...current, professions: [...current.professions, goal] };
+      }),
+    [save, character],
   );
 
   const removeProfession = useCallback(
-    (profession: PlannerProfession) => save({ ...goals, professions: goals.professions.filter((g) => g.profession !== profession) }),
-    [goals, save],
+    (profession: PlannerProfession) =>
+      save((current) => ({ ...current, professions: current.professions.filter((g) => g.profession !== profession) })),
+    [save],
   );
 
   const setGoal = useCallback(
     (profession: PlannerProfession, change: Partial<Pick<ProfessionGoal, "current" | "target">>) =>
-      save({ ...goals, professions: goals.professions.map((g) => (g.profession === profession ? { ...g, ...change } : g)) }),
-    [goals, save],
+      save((current) => ({ ...current, professions: current.professions.map((g) => (g.profession === profession ? { ...g, ...change } : g)) })),
+    [save],
   );
 
   const addRecipe = useCallback(
-    (key: string) => {
-      if (!goals.recipes.includes(key)) save({ ...goals, recipes: [...goals.recipes, key] });
-    },
-    [goals, save],
+    (key: string) =>
+      save((current) => (current.recipes.includes(key) ? current : { ...current, recipes: [...current.recipes, key] })),
+    [save],
   );
 
-  const removeRecipe = useCallback((key: string) => save({ ...goals, recipes: goals.recipes.filter((k) => k !== key) }), [goals, save]);
+  const removeRecipe = useCallback(
+    (key: string) => save((current) => ({ ...current, recipes: current.recipes.filter((k) => k !== key) })),
+    [save],
+  );
 
   return { goals, addProfession, removeProfession, setGoal, addRecipe, removeRecipe };
 }

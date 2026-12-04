@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from "react";
+import { useCallback, useId } from "react";
 import { ArrowDown, ArrowUp } from "lucide-react";
 import {
   GUILD_LEVEL_BANDS,
@@ -9,6 +9,7 @@ import {
   type GuildSortKey,
 } from "@mygamingassistant/api-client/wow/data/guild/guildConfig";
 import { GUILD_CONTROL } from "@mygamingassistant/api-client/wow/data/guild/guildStyles";
+import { useDelayedSearchText } from "@mygamingassistant/api-client/wow/hooks/useDelayedSearchText";
 import { isSortKey } from "@mygamingassistant/api-client/wow/lib/guild/guildMembers";
 import type { GuildMemberFilters } from "@mygamingassistant/api-client/wow/types/guild/guildMemberFilters";
 import type { GuildMemberFiltersChange } from "@mygamingassistant/api-client/wow/types/guild/guildMemberFiltersChange";
@@ -24,20 +25,8 @@ const SORT_KEYS = Object.keys(GUILD_SORT_LABELS) as GuildSortKey[];
 /** Name search, class and level filters, and the sort — all kept in the URL (the profession chips sit above). */
 export default function GuildMemberToolbar({ filters, classes, onChange }: GuildMemberToolbarProps) {
   const ids = { search: useId(), className: useId(), level: useId(), sort: useId() };
-  const [query, setQuery] = useState(filters.query);
-  const [urlQuery, setUrlQuery] = useState(filters.query);
-
-  // The URL can change underneath (Clear filters, Back): follow it.
-  if (filters.query !== urlQuery) {
-    setUrlQuery(filters.query);
-    setQuery(filters.query);
-  }
-
-  useEffect(() => {
-    if (query === filters.query) return undefined;
-    const timer = window.setTimeout(() => onChange((current) => ({ ...current, query })), GUILD_SEARCH_DEBOUNCE_MS);
-    return () => window.clearTimeout(timer);
-  }, [query, filters.query, onChange]);
+  const search = useCallback((query: string) => onChange((current) => ({ ...current, query })), [onChange]);
+  const [query, setQuery] = useDelayedSearchText(filters.query, GUILD_SEARCH_DEBOUNCE_MS, search);
 
   const direction = filters.descending ? "highest first" : "lowest first";
   return (
