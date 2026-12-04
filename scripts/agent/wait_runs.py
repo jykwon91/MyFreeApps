@@ -6,7 +6,7 @@ the listing of runs on a commit neither contains its deploy reliably nor says wh
 shipped. This reads the shipped commit from each deploy run's log and accepts the commit itself
 or a later one that contains it.
 
-Exit: 0 all succeeded, 1 something didn't, 2 timed out waiting, 64 usage.
+Exit: 0 all succeeded, 1 something didn't, 2 timed out waiting with nothing failed, 64 usage.
 """
 from __future__ import annotations
 
@@ -20,12 +20,14 @@ import time
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import NoReturn, TypedDict
 
-from deploy_chains import DeployChain, WorkflowError, expected_deploys
+# The deploy gate lives with the workflows; this asks git the same questions it does.
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / ".github" / "scripts"))
 
-# On sys.path through deploy_chains: the same git questions the deploy gate asks.
-from choose_deploy_commit import MAIN_REF, GateError, has_commit, is_ancestor
+from choose_deploy_commit import MAIN_REF, GateError, has_commit, is_ancestor  # noqa: E402
+from deploy_chains import DeployChain, WorkflowError, deploy_chains, expected_pushes  # noqa: E402
 
 _RUN_FIELDS = "databaseId,workflowName,status,conclusion,headSha,event,createdAt,updatedAt,url"
 _PASSED = ("success", "skipped")
@@ -76,6 +78,11 @@ def _fetch_main() -> None:
     _output("git", "fetch", "--quiet", "--no-tags", "origin", f"+refs/heads/main:{MAIN_REF}")
 
 
+def _is_dependabot_update(run: Run) -> bool:
+    """GitHub's own dependency update jobs, listed on whatever main's head was when they ran."""
+    return run["event"] == "dynamic" and run["workflowName"] == "Dependabot Updates"
+
+
 @dataclass
 class Report:
     done: list[str] = field(default_factory=list)
@@ -89,17 +96,30 @@ class Watch:
         self.short = sha[:9]
         self.workflow = workflow
         self.committed = float(_output("git", "show", "-s", "--format=%ct", sha).strip())
-        self.chains = [chain for chain in self._expected_deploys() if workflow in chain.deploy_name]
         self._logs: dict[tuple[int, str], str] = {}
+        self.pushes: list[str] = []
+        self.followers: list[DeployChain] = []
+        # Only a commit on main has push runs on main, and deploys after them.
+        if is_ancestor(sha, MAIN_REF):
+            self._read_workflows()
 
-    def _expected_deploys(self) -> list[DeployChain]:
-        if not is_ancestor(self.sha, MAIN_REF):
-            return []
+    def _read_workflows(self) -> None:
+        """Sets `pushes`, the workflows this commit's own changes start, and `followers`, every deploy."""
         paths = _output("git", "ls-tree", "--name-only", self.sha, ".github/workflows/").split()
         workflows = {path.rsplit("/", 1)[1]: _output("git", "show", f"{self.sha}:{path}") for path in paths if path.endswith(".yml")}
         files = _output("git", "diff", "--name-only", "-z", "--no-renames", f"{self.sha}^1", self.sha).split("\0")
         message = _output("git", "show", "-s", "--format=%B", self.sha)
-        return expected_deploys(workflows, [name for name in files if name], message)
+        self.pushes = expected_pushes(workflows, [name for name in files if name], message)
+        self.followers = deploy_chains(workflows)
+
+    def _expected_chains(self, runs: Sequence[Run]) -> list[DeployChain]:
+        """The deploys after a workflow that should run for this commit, or that did: GitHub matches
+        `paths` against the whole push, which can hold more than this commit changed."""
+        started = {run["workflowName"] for run in runs if run["event"] == "push"}
+        return [
+            chain for chain in self.followers
+            if self.workflow in chain.deploy_name and (chain.ci_name in self.pushes or chain.ci_name in started)
+        ]
 
     def _contains_commit(self, other: str) -> bool:
         """True when `other`, a commit on main, is this commit or has it in its history."""
@@ -132,7 +152,7 @@ class Watch:
     def poll(self) -> Report:
         report = Report()
         # A `workflow_run` run listed on this commit was only created while it was main's head.
-        runs = [run for run in _list_runs("--commit", self.sha) if run["event"] != "workflow_run"]
+        runs = [run for run in _list_runs("--commit", self.sha) if run["event"] != "workflow_run" and not _is_dependabot_update(run)]
         listed = [run for run in runs if self.workflow in run["workflowName"]]
         replaced = {run["databaseId"]: self._replacement(run) for run in runs if run["status"] == "completed"}
         replacements = {run_id: other for run_id, other in replaced.items() if other is not None}
@@ -149,9 +169,15 @@ class Watch:
                 report.done.append(f"{run['conclusion']}\t{run['workflowName']}")
                 if run["conclusion"] not in _PASSED:
                     report.failed.append(f"{run['conclusion']}: {run['workflowName']} {run['url']}")
-        for chain in self.chains:
+        chains = self._expected_chains(runs)
+        for chain in chains:
             self._poll_chain(chain, runs, replacements, report)
-        if not listed and not self.chains:
+        # A workflow a deploy follows is reported with its deploy.
+        accounted = {run["workflowName"] for run in runs if run["event"] == "push"} | {chain.ci_name for chain in chains}
+        for name in self.pushes:
+            if self.workflow in name and name not in accounted:
+                report.waiting.append(f"{name} hasn't started on {self.short}")
+        if not listed and not chains:
             report.waiting.append(f"no runs started for {self.sha}")
         return report
 
@@ -255,11 +281,12 @@ def main(argv: Sequence[str]) -> int:
         if not report.waiting:
             return _finish(report)
         if time.monotonic() >= deadline:
-            _finish(report)
+            status = _finish(report)
             print(f"still waiting on {watch.sha} after {options.timeout_min}m:", file=sys.stderr)
             for line in report.waiting:
                 print(f"  {line}", file=sys.stderr)
-            return 2
+            # Something that has already failed is the answer, whatever else is still out.
+            return status or 2
         time.sleep(interval)
 
 

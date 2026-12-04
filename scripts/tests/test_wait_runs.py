@@ -9,6 +9,7 @@ import json
 import os
 import stat
 import subprocess
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -103,7 +104,7 @@ def commit(repo: Path, file: str, message: str) -> str:
     return git(repo, "rev-parse", "HEAD")
 
 
-def make_repo(tmp_path: Path, changed: str = "apps/app/main.py", message: str = "feat: merge") -> Repo:
+def make_repo(tmp_path: Path, changed: str = "apps/app/main.py", message: str = "feat: merge", extra: dict[str, str] | None = None) -> Repo:
     origin = tmp_path / "origin.git"
     git(tmp_path, "init", "-q", "--bare", "-b", "main", str(origin))
     repo = tmp_path / "repo"
@@ -114,6 +115,8 @@ def make_repo(tmp_path: Path, changed: str = "apps/app/main.py", message: str = 
     workflows.mkdir(parents=True)
     (workflows / "ci-app.yml").write_text(CI_WORKFLOW)
     (workflows / "deploy-app.yml").write_text(DEPLOY_WORKFLOW)
+    for file, text in (extra or {}).items():
+        (workflows / file).write_text(text)
     older = commit(repo, "README.md", "init")
     merge = commit(repo, changed, message)
     later = commit(repo, "docs/later.md", "docs: later")
@@ -319,7 +322,7 @@ def test_output_from_gh_that_is_not_json_is_waited_out(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize(
     ("changed", "message"),
-    [("apps/app/mobile/App.tsx", "feat: phone only"), ("docs/a.md", "docs: a"), ("apps/app/main.py", "chore: x [skip ci]")],
+    [("apps/app/mobile/App.tsx", "feat: phone only"), ("docs/a.md", "docs: a"), ("apps/app/main.py", "chore: x [skip ci]"), ("apps/app/main.py", "chore: x\n\n\nskip-checks: true")],
 )
 def test_no_deploy_is_expected_when_the_merge_triggers_no_deploying_ci(tmp_path: Path, changed: str, message: str) -> None:
     repo = make_repo(tmp_path, changed, message)
@@ -349,6 +352,57 @@ def test_takes_a_pr_number_or_a_short_sha(tmp_path: Path) -> None:
     for ref in ("7", repo.merge[:12]):
         out = run(tmp_path, repo, rounds, {5: shipped_log(repo.merge)}, ref=ref)
         assert out.returncode == 0, out.stdout + out.stderr
+
+
+def test_a_ci_run_listed_on_the_commit_expects_its_deploy_whatever_the_last_commit_changed(tmp_path: Path) -> None:
+    """A rebase merge or multi-commit push: GitHub judged the whole push, the tip's own diff is docs."""
+    repo = make_repo(tmp_path, "docs/a.md", "docs: tip of a multi-commit push")
+    out = run(tmp_path, repo, [{"commit": [ci(repo)]}], timeout_min="0")
+    assert out.returncode == 2, out.stdout + out.stderr
+    assert "Deploy App never appeared" in out.stderr
+
+
+def test_waits_for_every_push_workflow_the_commit_sets_off(tmp_path: Path) -> None:
+    lint = "name: Lint CI\n\non:\n  push:\n    branches: [main]\n\njobs: {}\n"
+    repo = make_repo(tmp_path, extra={"lint.yml": lint})
+    rounds = [{"commit": [ci(repo)], "deploy-app.yml": [deploy_run(5, repo.later)]}]
+    out = run(tmp_path, repo, rounds, {5: shipped_log(repo.merge)}, timeout_min="0")
+    assert out.returncode == 2, out.stdout + out.stderr
+    assert "Lint CI hasn't started" in out.stderr
+    rounds[0]["commit"] = [ci(repo), a_run(8, "Lint CI", sha=repo.merge)]
+    out = run(tmp_path, repo, rounds, {5: shipped_log(repo.merge)})
+    assert out.returncode == 0, out.stdout + out.stderr
+
+
+def test_githubs_own_dependabot_update_runs_are_not_the_commits(tmp_path: Path) -> None:
+    repo = make_repo(tmp_path)
+    update = a_run(9, "Dependabot Updates", "failure", sha=repo.merge, event="dynamic")
+    rounds = [{"commit": [ci(repo), update], "deploy-app.yml": [deploy_run(5, repo.later)]}]
+    out = run(tmp_path, repo, rounds, {5: shipped_log(repo.merge)})
+    assert out.returncode == 0, out.stdout + out.stderr
+    assert "Dependabot" not in out.stdout
+
+
+def test_a_failure_is_reported_as_one_even_when_something_else_is_still_going_at_the_deadline(tmp_path: Path) -> None:
+    repo = make_repo(tmp_path)
+    runs = [ci(repo, status="in_progress"), a_run(9, "Gitleaks", "failure", sha=repo.merge)]
+    out = run(tmp_path, repo, [{"commit": runs}], timeout_min="0")
+    assert out.returncode == 1, out.stdout + out.stderr
+    assert "Gitleaks" in out.stdout
+    assert "still waiting" in out.stderr
+
+
+def test_finds_the_deploy_gates_helpers_without_help_from_another_modules_import() -> None:
+    program = (
+        "import sys, types\n"
+        f"sys.path.insert(0, {str(SCRIPT.parent)!r})\n"
+        "stub = types.ModuleType('deploy_chains')\n"
+        "stub.__getattr__ = lambda name: None\n"
+        "sys.modules['deploy_chains'] = stub\n"
+        "import wait_runs\n"
+    )
+    out = subprocess.run([sys.executable, "-I", "-c", program], capture_output=True, text=True)
+    assert out.returncode == 0, out.stderr
 
 
 def test_unknown_option_is_a_usage_error(tmp_path: Path) -> None:

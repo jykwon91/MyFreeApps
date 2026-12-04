@@ -42,6 +42,30 @@ def test_reads_the_push_paths_of_every_deploying_ci_as_yaml_does(deploy: str) ->
         assert runs_on_push_to_main(WORKFLOWS[ci], ["unrelated.txt"]) is False
 
 
+@pytest.mark.parametrize("name", WORKFLOWS)
+def test_judges_every_workflows_push_to_main_without_complaint(name: str) -> None:
+    parsed = yaml.safe_load(WORKFLOWS[name])
+    on = parsed.get("on", parsed.get(True))
+    push = isinstance(on, dict) and "push" in on
+    filtered = push and "paths" in (on["push"] or {})
+    if not filtered:
+        assert runs_on_push_to_main(WORKFLOWS[name], ["unrelated.txt"]) is push
+
+
+@pytest.mark.parametrize(
+    ("message", "skipped"),
+    [
+        ("fix: x\n\n\nskip-checks: true", True),
+        ("fix: x\n\nskip-checks:true\nCo-authored-by: a <a@b.c>\n", True),
+        ("fix: x\n\nskip-checks: true is a trailer\n\nMore text.", False),
+        ("fix: x\n\nskip-checks: false", False),
+    ],
+)
+def test_the_skip_checks_trailer_expects_nothing(message: str, skipped: bool) -> None:
+    chains = expected_deploys(WORKFLOWS, ["apps/mygamingassistant/x.py"], message)
+    assert (chains == []) is skipped
+
+
 @pytest.mark.parametrize("deploy", DEPLOYS)
 def test_every_deploy_logs_the_commit_it_ships_where_wait_runs_reads_it(deploy: str) -> None:
     """wait_runs.py learns what a run shipped from the DEPLOY_SHA its server step prints."""

@@ -1,6 +1,6 @@
-"""Which deploys a commit on main must produce, read from the workflow files at that commit.
+"""Which runs a commit on main must produce, read from the workflow files at that commit.
 
-A deploy is expected when its `workflow_run` names a CI workflow whose `push` trigger the commit's
+A push run is expected when the commit's files match the workflow's `push` trigger. A deploy is expected when its `workflow_run` names a CI workflow whose `push` trigger the commit's
 files match. Knowing that up front means a run GitHub hasn't created yet is still waited for.
 
 The system python has no YAML library, so this reads only the block layout these workflows use and
@@ -19,6 +19,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / ".github" / "script
 from ci_changes import matches_paths  # noqa: E402 - GitHub's `paths:` semantics, already tested there
 
 _SKIP_CI = re.compile(r"\[(skip ci|ci skip|no ci|skip actions|actions skip)\]")
+_SKIP_CHECKS = re.compile(r"^skip-checks: ?true\s*$", re.MULTILINE)
 
 
 class WorkflowError(Exception):
@@ -127,19 +128,35 @@ def runs_on_push_to_main(text: str, files: Sequence[str]) -> bool:
     return paths is None or matches_paths(files, paths)
 
 
-def expected_deploys(workflows: Mapping[str, str], files: Sequence[str], message: str) -> list[DeployChain]:
-    """The deploys a push of `files` with commit `message` sets off. `workflows` maps file name to text."""
+def _skips_ci(message: str) -> bool:
+    """GitHub's two ways of pushing without runs: a marker anywhere, or a closing `skip-checks` trailer."""
+    closing = message.strip().split("\n\n")[-1]
+    return bool(_SKIP_CI.search(message) or _SKIP_CHECKS.search(closing))
+
+
+def deploy_chains(workflows: Mapping[str, str]) -> list[DeployChain]:
+    """Every deploy and the workflow it runs after. `workflows` maps file name to text."""
     deploys = {file: text for file, text in workflows.items() if file.startswith("deploy-")}
     if not deploys:
         raise WorkflowError("found no deploy-*.yml workflow to judge")
-    if _SKIP_CI.search(message):
-        return []
+    names = {workflow_name(file, text) for file, text in workflows.items()}
     chains: list[DeployChain] = []
     for deploy_file, text in sorted(deploys.items()):
         for ci_name in chained_after(text):
-            sources = [source for file, source in workflows.items() if workflow_name(file, source) == ci_name]
-            if not sources:
+            if ci_name not in names:
                 raise WorkflowError(f"{deploy_file} runs after `{ci_name}`, which no workflow is named")
-            if runs_on_push_to_main(sources[0], files):
-                chains.append(DeployChain(workflow_name(deploy_file, text), deploy_file, ci_name))
+            chains.append(DeployChain(workflow_name(deploy_file, text), deploy_file, ci_name))
     return chains
+
+
+def expected_pushes(workflows: Mapping[str, str], files: Sequence[str], message: str) -> list[str]:
+    """Names of the workflows a push to main of `files` with commit `message` starts."""
+    if _skips_ci(message):
+        return []
+    return [workflow_name(file, text) for file, text in sorted(workflows.items()) if runs_on_push_to_main(text, files)]
+
+
+def expected_deploys(workflows: Mapping[str, str], files: Sequence[str], message: str) -> list[DeployChain]:
+    """The deploys a push of `files` with commit `message` sets off."""
+    pushes = expected_pushes(workflows, files, message)
+    return [chain for chain in deploy_chains(workflows) if chain.ci_name in pushes]
