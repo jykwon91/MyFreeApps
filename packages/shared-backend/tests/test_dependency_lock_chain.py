@@ -210,3 +210,33 @@ def test_relock_guard_validates_the_token() -> None:
     assert steps.index(guard) == 0
     assert "https://api.github.com/repos/$REPO" in guard["run"]
     assert "exit 1" in guard["run"]
+
+
+def test_shared_backend_tests_install_from_the_lock() -> None:
+    # shared-backend-tests is required on every PR. An install that resolves
+    # afresh lets any upstream release turn all of them red: opentelemetry-api
+    # 1.46.0 (#3071) and SQLAlchemy 2.0.59 did, on the same day.
+    workflow = yaml.safe_load(
+        (_REPO_ROOT / ".github" / "workflows" / "ci-shared-backend.yml").read_text(encoding="utf-8")
+    )
+    commands = [
+        line.strip()
+        for step in workflow["jobs"]["tests"]["steps"]
+        for line in step.get("run", "").splitlines()
+    ]
+    assert commands == [
+        "uv sync --locked --extra dev --python 3.12",
+        "uv run --no-sync python -m pytest -q",
+    ]
+
+
+def test_dependabot_proposes_shared_backend_upgrades() -> None:
+    # Nothing else moves the lock shared-backend-tests installs from.
+    config = yaml.safe_load(
+        (_REPO_ROOT / ".github" / "dependabot.yml").read_text(encoding="utf-8")
+    )
+    assert any(
+        update["package-ecosystem"] == "pip"
+        and update["directory"] == "/packages/shared-backend"
+        for update in config["updates"]
+    )

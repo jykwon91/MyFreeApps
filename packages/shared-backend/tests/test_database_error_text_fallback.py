@@ -40,7 +40,7 @@ def test_a_detail_line_after_a_newline_repr_wrote_out_is_cut() -> None:
 
 def test_a_repr_is_cut() -> None:
     assert withhold_database_text(repr(bad_input())) == (
-        f'DBAPIError("(sqlalchemy.dialects.postgresql.asyncpg.Error) {WITHHELD_MARKER}'
+        f'DataError("(sqlalchemy.dialects.postgresql.asyncpg.DataError) {WITHHELD_MARKER}'
     )
 
 
@@ -55,7 +55,7 @@ def test_the_adapter_text_in_a_repr_is_cut_after_the_asyncpg_class() -> None:
     of quote, so its repr escapes the ones around the class."""
     text = repr([invalid_text_representation().orig])
     assert withhold_database_text(text) == (
-        "[Error('<class \\'asyncpg.exceptions.InvalidTextRepresentationError\\'>: "
+        "[DataError('<class \\'asyncpg.exceptions.InvalidTextRepresentationError\\'>: "
         f"{WITHHELD_MARKER}"
     )
 

@@ -12,7 +12,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any
 
 import pytest
-from sqlalchemy.exc import DBAPIError, IntegrityError
+from sqlalchemy.exc import DataError, IntegrityError
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
 from app.models.wow.wow_raid_guild import WowRaidGuild
@@ -94,8 +94,8 @@ async def test_a_sign_up_shows_no_one_letter_name(db: AsyncSession) -> None:
 
 
 async def test_a_sign_up_shows_no_13_letter_name(db: AsyncSession) -> None:
-    # varchar(12) refuses it before the check does; asyncpg's error arrives as a plain DBAPIError.
-    with pytest.raises(DBAPIError):
+    # varchar(12) refuses it before the check does.
+    with pytest.raises(DataError):
         await _sign_up_as(db, "Jainaproudmor")
 
 
