@@ -170,7 +170,9 @@ numpy==2.5.5
 onnxruntime==1.32.0
     # via fastembed
 opentelemetry-api==1.45.3
-    # via anthropic
+    # via
+    #   anthropic
+    #   platform-shared
 packaging==26.4
     # via
     #   huggingface-hub

@@ -9,6 +9,13 @@ description = "Shared backend infrastructure for MyFreeApps"
 requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.115.0",
+    # Not imported here: a cap on a transitive dependency (fastapi >=0.165,
+    # anthropic, google-api-core).
+    # 1.46.0 made get_logger's optional arguments keyword-only, and fastapi
+    # (through 0.165.1) passes them positionally: every request raises TypeError.
+    # Lift once a fastapi release calls it correctly on 1.46: in the same PR,
+    # drop the Dependabot ignore and move every app on fastapi >=0.165 to it.
+    "opentelemetry-api<1.46",
     "sqlalchemy>=2.0.36",
     "asyncpg>=0.30.0",
     "cryptography>=43.0.0",
