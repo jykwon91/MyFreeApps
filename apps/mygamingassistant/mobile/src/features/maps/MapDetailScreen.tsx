@@ -78,7 +78,7 @@ export default function MapDetailScreen() {
   const filterCount = activeFilterCount(filters);
   const header = (
     <Stack.Screen
-      options={{ headerShown: true, title, headerRight: detail ? () => <FiltersButton count={filterCount} onPress={() => setIsSheetOpen(true)} /> : undefined }}
+      options={{ headerShown: true, title, headerRight: detail ? () => <FiltersButton count={filterCount} isHeaderButton onPress={() => setIsSheetOpen(true)} /> : undefined }}
     />
   );
 
