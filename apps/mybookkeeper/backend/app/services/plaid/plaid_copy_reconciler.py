@@ -14,8 +14,8 @@ identity (Plaid id, account) so later bank edits and withdrawals reach it.
 
 A bank row with more than one possible match, either way, is left alone for
 the duplicate review — two same-amount payments days apart are never guessed.
-Utility bills are paired with their autopay in date order instead, and take the
-payment's date, because money counts when it was paid. See ``plaid_copy_matcher`` for what counts as the same money.
+Utility bills are stored first and then paired with their autopay in date order,
+and take the payment's date, because money counts when it was paid. See ``plaid_copy_matcher`` for what counts as the same money.
 """
 from __future__ import annotations
 
@@ -74,9 +74,6 @@ async def link_existing_copy(
     )
     if copy is None:
         return None
-    old_tax_inputs = tax_total_inputs(copy)
-    if is_bill(copy):
-        plaid_transaction_mapper.take_payment_date(copy, txn.date)
     plaid_transaction_mapper.link_to_plaid(
         copy,
         transaction_id=txn.transaction_id,
@@ -84,7 +81,6 @@ async def link_existing_copy(
         account_id=account.id,
     )
     await transaction_repo.update(db, copy)
-    await tax_return_repo.flag_unfiled_if_totals_moved(db, copy, old_tax_inputs)
     return copy
 
 

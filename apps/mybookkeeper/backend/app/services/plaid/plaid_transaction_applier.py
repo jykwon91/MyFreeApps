@@ -22,9 +22,12 @@ added and withdrawn in the same batch ends up withdrawn.
   service's fee) is paired after each batch (``plaid_transfer_reconciler``).
 * **Modified** rows update only what the bank owns — date, amount, name. How
   the person filed the row is theirs and is never overwritten.
+  A bill from a document keeps its own name too.
 * **Payee rules** the person set up file each new row as it is stored
   (``rule_actions``). Rows already on file are never refiled by a sync.
 * **Removed** rows are soft-deleted, through the same path every delete uses.
+  A bill from a document is kept and made unpaid, so a payment the bank sends
+  again under a new id pays it again.
 * **Income from a tenant** is then filed as their rent, or queued for rent
   review (``plaid_rent_attribution``) — every synced income row not yet read,
   not only this batch's.
@@ -55,6 +58,7 @@ from app.schemas.plaid.wire.plaid_wire_transaction import PlaidWireTransaction
 from app.services.classification import rule_actions, rule_engine
 from app.services.net_worth import net_worth_service
 from app.services.plaid import plaid_copy_reconciler, plaid_rent_attribution, plaid_transfer_reconciler
+from app.services.plaid.plaid_copy_matcher import is_bill_from_paperwork
 from app.services.transactions.bank_row_classifier import classify_bank_row
 from app.services.transactions.row_invariants import enforce_row_invariants_in_batch
 from app.services.transactions.transfer_merge import merge_into_transfer
@@ -234,11 +238,15 @@ async def _apply_modified(
         return False
     row = rows[0]
     old_tax_inputs = tax_total_inputs(row)
-    row.transaction_date = txn.date
-    row.tax_year = txn.date.year
+    if is_bill_from_paperwork(row):
+        # The biller and the wording stay as the bill has them.
+        plaid_transaction_mapper.take_payment_date(row, txn.date)
+    else:
+        row.transaction_date = txn.date
+        row.tax_year = txn.date.year
+        row.vendor = plaid_transaction_mapper.vendor_for(txn)
+        row.description = plaid_transaction_mapper.description_for(txn) or None
     row.amount = abs(txn.amount)
-    row.vendor = plaid_transaction_mapper.vendor_for(txn)
-    row.description = plaid_transaction_mapper.description_for(txn) or None
     enforce_row_invariants_in_batch(row)
     await transaction_repo.update(db, row)
     await tax_return_repo.flag_unfiled_if_totals_moved(db, row, old_tax_inputs)
@@ -251,8 +259,16 @@ async def _apply_removed(
     rows = await plaid_transaction_repo.lock_live_by_plaid_ids(
         db, organization_id=organization_id, transaction_ids=transaction_ids,
     )
-    if rows:
-        await transaction_repo.soft_delete_transactions(db, rows)
+    withdrawn: list[Transaction] = []
+    for row in rows:
+        # A bill is still owed or was paid again; only its payment is gone.
+        if is_bill_from_paperwork(row):
+            plaid_transaction_mapper.unlink_from_plaid(row)
+            await transaction_repo.update(db, row)
+        else:
+            withdrawn.append(row)
+    if withdrawn:
+        await transaction_repo.soft_delete_transactions(db, withdrawn)
     return len(rows)
 
 

@@ -109,6 +109,7 @@ async def _on_file(
     applicant_id: uuid.UUID | None = None, **fields: object,
 ) -> Transaction:
     """A row an email or document extraction filed: no account, no source id."""
+    fields.setdefault("extraction_id", uuid.uuid4())
     row = Transaction(
         id=uuid.uuid4(), organization_id=org.id, user_id=user.id,
         transaction_date=day, tax_year=day.year, amount=Decimal(amount),
@@ -217,7 +218,7 @@ class TestOnSync:
 
         await _sync(db, item, _batch([_bank("c1", "CENTERPOINT ENERGY", amount="84.10")]))
 
-        assert [r.id for r in await _rows(db, test_org)] == [bill.id]
+        assert [r.id for r in _live(await _rows(db, test_org))] == [bill.id]
         assert (await _get(db, bill.id)).category == "utilities"
 
     async def test_two_possible_matches_leave_both_alone_and_add_the_bank_row(
@@ -403,4 +404,60 @@ class TestBillPaidByAutopay:
         await _sync(db, item, _batch([self._payment()]))
 
         assert len(_live(await _rows(db, test_org))) == 2
+
+    async def test_a_paid_bill_is_never_folded_into_another_bill(
+        self, db: AsyncSession, test_user: User, test_org: Organization,
+    ) -> None:
+        # Two properties, one biller, one amount; only one is paid from this bank.
+        item, _ = await _connection(db, test_org, test_user)
+        first = await self._bill(db, test_org, test_user)
+        await _sync(db, item, _batch([self._payment()]))
+        second = await self._bill(db, test_org, test_user, day=_DAY - _dt.timedelta(days=9))
+        paid = await _get(db, first.id)
+        if paid.external_id is None:
+            paid, second = await _get(db, second.id), paid
+
+        await _sync(db, item, _batch())
+        await _sync(db, item, _batch())
+
+        assert {r.id for r in _live(await _rows(db, test_org))} == {first.id, second.id}
+
+    async def test_a_payment_just_before_next_months_bill_pays_the_older_one(
+        self, db: AsyncSession, test_user: User, test_org: Organization,
+    ) -> None:
+        item, _ = await _connection(db, test_org, test_user)
+        february = await self._bill(db, test_org, test_user, day=_dt.date(2026, 2, 1))
+        march = await self._bill(db, test_org, test_user, day=_dt.date(2026, 3, 1))
+
+        await _sync(db, item, _batch([_bank("a1", "AT&T", amount="101.61", day=_dt.date(2026, 2, 26))]))
+        await _sync(db, item, _batch([_bank("a2", "AT&T", amount="101.61", day=_dt.date(2026, 3, 26))]))
+
+        assert {r.id for r in _live(await _rows(db, test_org))} == {february.id, march.id}
+        assert (await _get(db, february.id)).external_id == "a1"
+        assert (await _get(db, march.id)).external_id == "a2"
+
+    async def test_a_payment_the_bank_sends_again_under_a_new_id_keeps_the_bill(
+        self, db: AsyncSession, test_user: User, test_org: Organization,
+    ) -> None:
+        item, _ = await _connection(db, test_org, test_user)
+        bill = await self._bill(db, test_org, test_user)
+        await _sync(db, item, _batch([self._payment()]))
+
+        await _sync(db, item, _batch([_bank("a2", "AT&T", amount="101.61")], removed=["a1"]))
+
+        assert [r.id for r in _live(await _rows(db, test_org))] == [bill.id]
+        kept = await _get(db, bill.id)
+        assert (kept.external_id, kept.sub_category) == ("a2", "internet")
+
+    async def test_a_withdrawn_payment_leaves_the_bill_unpaid(
+        self, db: AsyncSession, test_user: User, test_org: Organization,
+    ) -> None:
+        item, _ = await _connection(db, test_org, test_user)
+        bill = await self._bill(db, test_org, test_user)
+        await _sync(db, item, _batch([self._payment()]))
+
+        await _sync(db, item, _batch(removed=["a1"]))
+
+        kept = await _get(db, bill.id)
+        assert (kept.deleted_at, kept.external_id, kept.account_id) == (None, None, None)
 

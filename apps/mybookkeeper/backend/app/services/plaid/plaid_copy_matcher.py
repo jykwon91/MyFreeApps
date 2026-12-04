@@ -17,8 +17,10 @@ linked to any source id. What is left to decide here:
 Only a match that is the one candidate either way is acted on; anything
 ambiguous is left for the duplicate review.
 
-**Bills** (``bill_payment_pairs``) are the exception to both limits. An
-approved utility bill on file is paid by autopay up to
+**Bills** are matched only by ``bill_payment_pairs``, never by the rules
+above: a window of a few days would give a payment to next month's bill when it
+posts just before that bill's date. An approved utility bill on file is paid by
+autopay up to
 ``PLAID_BILL_PAYMENT_MAX_DAYS`` after its date, and the same biller often
 charges the same amount every month or for several properties, so payments are
 paired with bills in date order: each payment takes the oldest unpaid bill in
@@ -94,6 +96,11 @@ def is_bill(row: Transaction) -> bool:
     )
 
 
+def is_bill_from_paperwork(row: Transaction) -> bool:
+    """A bill a document or a person filed, as opposed to a row the sync made."""
+    return is_bill(row) and (row.extraction_id is not None or row.is_manual)
+
+
 def _same_biller(bank_texts: Sequence[str | None], candidate: Transaction) -> bool:
     vendor = _compact(candidate.vendor)
     if vendor and vendor not in PLAID_COPY_P2P_RAILS and any(_compact(t) == vendor for t in bank_texts):
@@ -119,7 +126,7 @@ def only_copy(
     or more than one."""
     matches = [
         c for c in candidates
-        if is_same_money(bank_date=bank_date, bank_texts=bank_texts, candidate=c)
+        if not is_bill(c) and is_same_money(bank_date=bank_date, bank_texts=bank_texts, candidate=c)
     ]
     return matches[0] if len(matches) == 1 else None
 
@@ -177,6 +184,7 @@ def unambiguous_pairs(
     matched = [
         (synced, on_file) for synced, on_file in pairs
         if not _marked_distinct(synced, on_file)
+        and not is_bill(on_file)
         and is_same_money(
             bank_date=synced.transaction_date,
             bank_texts=(synced.vendor, synced.description),

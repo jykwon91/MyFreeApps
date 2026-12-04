@@ -66,6 +66,15 @@ def link_to_plaid(
         row.account_id = account_id
 
 
+def unlink_from_plaid(row: Transaction) -> None:
+    """Make a bill unpaid again: the bank withdrew the row that paid it, often
+    to send it again under a new id."""
+    row.external_source = None
+    row.external_id = None
+    row.external_category = None
+    row.account_id = None
+
+
 def take_payment_date(row: Transaction, paid_on: _dt.date) -> None:
     """A bill counts when it was paid, so it takes the bank's date."""
     row.tax_year = tax_year_after_date_change(row.tax_year, row.transaction_date, paid_on)
