@@ -21,6 +21,19 @@ import { localToday } from "@platform/core/utils/localToday";
  * always has — a schedule mutation carries `applicantId` alongside the
  * schedule id purely so the right ledger gets invalidated.
  */
+
+/**
+ * A kept-overpayment write reloads the payments list as well as the ledger, and
+ * does so when it is refused too: a refusal usually means the payment itself was
+ * changed elsewhere, so its amount and the totals on screen are out of date.
+ */
+function overpaymentWriteTags(applicantId: string) {
+  return [
+    { type: "RentLedger" as const, id: applicantId },
+    { type: "Transaction" as const, id: "LIST" },
+  ];
+}
+
 const rentLedgerApi = baseApi.enhanceEndpoints({
   addTagTypes: ["RentLedger", "Transaction"],
 }).injectEndpoints({
@@ -119,10 +132,7 @@ const rentLedgerApi = baseApi.enhanceEndpoints({
           data,
         };
       },
-      // Refetched on failure too: a refused amount means the screen is stale.
-      invalidatesTags: (_r, _e, { applicantId }) => [
-        { type: "RentLedger" as const, id: applicantId },
-      ],
+      invalidatesTags: (_r, _e, { applicantId }) => overpaymentWriteTags(applicantId),
     }),
 
     countRentOverpaymentTowardLaterRent: builder.mutation<
@@ -133,9 +143,7 @@ const rentLedgerApi = baseApi.enhanceEndpoints({
         url: `/rent-ledger/payments/${transactionId}/keep-overpayment`,
         method: "DELETE",
       }),
-      invalidatesTags: (_r, _e, { applicantId }) => [
-        { type: "RentLedger" as const, id: applicantId },
-      ],
+      invalidatesTags: (_r, _e, { applicantId }) => overpaymentWriteTags(applicantId),
     }),
 
     deleteRentCharge: builder.mutation<

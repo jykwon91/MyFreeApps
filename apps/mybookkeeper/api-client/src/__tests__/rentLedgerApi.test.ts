@@ -5,9 +5,11 @@ import { configureStore } from "@reduxjs/toolkit";
 import type { AxiosAdapter } from "axios";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import "../store/rentLedgerApi";
+import "../store/transactionsApi";
 
 const reads: { url: string; params: unknown }[] = [];
 const writes: { method: string | undefined; url: string; data: unknown }[] = [];
+let writeStatus = 200;
 
 function makeStore() {
   return configureStore({
@@ -31,8 +33,13 @@ beforeAll(() => {
     else {
       const data: unknown = config.data === undefined ? undefined : JSON.parse(String(config.data));
       writes.push({ method: config.method, url: config.url ?? "", data });
+      if (writeStatus >= 400) {
+        const response = { data: { detail: "refused" }, status: writeStatus, statusText: "", headers: {}, config };
+        return Promise.reject(Object.assign(new Error("HTTP"), { config, response, isAxiosError: true }));
+      }
     }
-    return Promise.resolve({ data: {}, status: 200, statusText: "", headers: {}, config });
+    const data = config.method === "get" && config.url?.startsWith("/transactions") ? [] : {};
+    return Promise.resolve({ data, status: 200, statusText: "", headers: {}, config });
   };
   api.defaults.adapter = adapter;
 });
@@ -40,6 +47,7 @@ beforeAll(() => {
 beforeEach(() => {
   reads.length = 0;
   writes.length = 0;
+  writeStatus = 200;
 });
 
 afterEach(() => {
@@ -105,5 +113,43 @@ describe("rentLedgerApi", () => {
     expect(writes).toEqual([
       { method: "delete", url: "/rent-ledger/payments/t1/keep-overpayment", data: undefined },
     ]);
+  });
+
+  describe("after a keep-overpayment write", () => {
+    /** The tenant page's two reads: the payments list and the ledger. */
+    async function tenantPage() {
+      const store = makeStore();
+      await Promise.all([
+        store.dispatch(endpoints.listTransactions.initiate({ applicant_id: "a1", transaction_type: "income" })),
+        store.dispatch(endpoints.getRentLedger.initiate({ applicantId: "a1" })),
+      ]);
+      reads.length = 0;
+      return store;
+    }
+
+    function readUrls(): string[] {
+      return reads.map((r) => r.url.split("?")[0]);
+    }
+
+    const keep = { transactionId: "t1", applicantId: "a1", keptAmount: "21.94" };
+    const count = { transactionId: "t1", applicantId: "a1" };
+
+    // A refusal usually means the payment changed elsewhere: its row and the totals must reload too.
+    it.each([
+      ["keepRentOverpayment", 409, keep],
+      ["keepRentOverpayment", 404, keep],
+      ["keepRentOverpayment", 200, keep],
+      ["countRentOverpaymentTowardLaterRent", 404, count],
+      ["countRentOverpaymentTowardLaterRent", 200, count],
+    ])("%s answered %i reloads the payments as well as the ledger", async (endpoint, status, arg) => {
+      const store = await tenantPage();
+      writeStatus = status;
+
+      await store.dispatch(endpoints[endpoint].initiate(arg));
+
+      await vi.waitFor(() =>
+        expect(readUrls().sort()).toEqual(["/rent-ledger/tenants/a1", "/transactions"]),
+      );
+    });
   });
 });

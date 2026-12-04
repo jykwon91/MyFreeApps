@@ -259,6 +259,23 @@ describe("keeping a payment's extra", () => {
     expect(await screen.findByText(RENT_MANAGE_MESSAGES.overpaymentChanged)).toBeTruthy();
   });
 
+  it("shows the payment's new amount and total after a refusal, without a pull to refresh", async () => {
+    const server = startServer([aPayment({ amount: "680.00" })], spillingLedger("none"));
+    server.writeAnswer = 409;
+    await renderSection();
+    await screen.findByText("Total received: $680.00");
+    // Edited to $700 elsewhere since this screen loaded: the server refuses the stale $21.94.
+    server.payments = [aPayment({ amount: "700.00" })];
+    const ledger = spillingLedger("none");
+    ledger.payments[0] = { ...ledger.payments[0], amount: "700.00", keepable_overpayment: "41.94" };
+    server.ledger = ledger;
+
+    await fireEvent.press(screen.getByRole("button", { name: KEEP_BUTTON }));
+
+    expect(await screen.findByText("Total received: $700.00")).toBeTruthy();
+    expect(screen.getByRole("button", { name: `${keepOverpayment("$41.94")}, the $700.00 payment on March 4, 2026` })).toBeTruthy();
+  });
+
   it("says so when the change fails", async () => {
     const server = startServer([aPayment({ amount: "680.00" })], spillingLedger("none"));
     server.writeAnswer = 500;
