@@ -114,11 +114,16 @@ function GoalsHarness() {
   );
 }
 
+/** Routers listen for Back until disposed, so each test's must go with it. */
+const routers: ReturnType<typeof createBrowserRouter>[] = [];
+
 function renderRoutes(url: string, routes: RouteObject[]) {
   window.history.replaceState(null, "", url);
+  const router = createBrowserRouter(routes);
+  routers.push(router);
   render(
     <Provider store={store}>
-      <RouterProvider router={createBrowserRouter(routes)} />
+      <RouterProvider router={router} />
     </Provider>,
   );
 }
@@ -143,6 +148,7 @@ const pick = (label: string, value: string) => fireEvent.change(screen.getByLabe
 describe("WoW filters changed faster than the page renders", () => {
   afterEach(() => {
     vi.useRealTimers();
+    routers.splice(0).forEach((router) => router.dispose());
     window.history.replaceState(null, "", "/");
     window.localStorage.clear();
   });

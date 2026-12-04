@@ -52,9 +52,14 @@ function BoardHarness() {
   );
 }
 
+/** Routers listen for Back until disposed, so each test's must go with it. */
+const routers: ReturnType<typeof createBrowserRouter>[] = [];
+
 function renderBoard(url = "/cs2/mirage") {
   window.history.replaceState(null, "", url);
-  render(<RouterProvider router={createBrowserRouter([{ path: "*", element: <BoardHarness /> }])} />);
+  const router = createBrowserRouter([{ path: "*", element: <BoardHarness /> }]);
+  routers.push(router);
+  render(<RouterProvider router={router} />);
   act(() => {});
 }
 
@@ -64,7 +69,10 @@ const atOnce = (...events: (() => void)[]) => act(() => events.forEach((event) =
 const query = () => Object.fromEntries(new URLSearchParams(window.location.search));
 
 describe("map board changed faster than the page renders", () => {
-  afterEach(() => window.history.replaceState(null, "", "/"));
+  afterEach(() => {
+    routers.splice(0).forEach((router) => router.dispose());
+    window.history.replaceState(null, "", "/");
+  });
 
   it("keeps changes from different controls", () => {
     renderBoard();
