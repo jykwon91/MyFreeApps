@@ -7,6 +7,7 @@ import { BEASTS_PAGE_SIZE, HUNTER_PETS_EMPTY } from "@mygamingassistant/api-clie
 import { filterBeasts } from "@mygamingassistant/api-client/wow/lib/hunterPets/filterBeasts";
 import type { BeastFilters } from "@mygamingassistant/api-client/wow/types/hunterPets/beastFilters";
 import type { HunterPetsData } from "@mygamingassistant/api-client/wow/types/hunterPets/hunterPetsData";
+import { HUNTER_PETS_COPY } from "@mygamingassistant/api-client/wow/data/hunterPets/hunterPetsCopy";
 
 interface BeastsSectionProps {
   data: HunterPetsData;
@@ -23,8 +24,8 @@ export default function BeastsSection({ data, filters, onChange }: BeastsSection
   return (
     <GuideSection
       id="beasts"
-      title="Tamable beasts"
-      intro="Every tamable beast with its level, zones and attack speed, and the ability ranks a hunter's pet learns from it."
+      title={HUNTER_PETS_COPY.beastsTitle}
+      intro={HUNTER_PETS_COPY.beastsIntro}
     >
       <BeastFiltersBar
         families={data.families}
@@ -35,12 +36,12 @@ export default function BeastsSection({ data, filters, onChange }: BeastsSection
         }}
       />
       <p className="text-sm text-muted-foreground" aria-live="polite" data-testid="beast-count">
-        {matches.length} of {data.beasts.length} beasts
+        {HUNTER_PETS_COPY.beastCount(matches.length, data.beasts.length)}
       </p>
       {matches.length === 0 ? (
         <EmptyStateNote message={HUNTER_PETS_EMPTY.noBeasts} />
       ) : (
-        <ul className="space-y-2" aria-label="Tamable beasts">
+        <ul className="space-y-2" aria-label={HUNTER_PETS_COPY.beastsTitle}>
           {shown.map((beast) => (
             <BeastRow
               key={beast.id}
@@ -57,7 +58,7 @@ export default function BeastsSection({ data, filters, onChange }: BeastsSection
           className="min-h-[44px] w-full rounded-md border px-3 text-sm hover:bg-muted/40"
           data-testid="beasts-show-more"
         >
-          Show more ({matches.length - shown.length} left)
+          {HUNTER_PETS_COPY.showMore(matches.length - shown.length)}
         </button>
       ) : null}
     </GuideSection>

@@ -10,6 +10,7 @@ from __future__ import annotations
 from app.core.bank_payer_name_constants import (
     BRACKETED_NAME_MAX_WORDS,
     BRACKETED_NAME_MIN_WORDS,
+    LETTER_REFERENCE_PATTERN,
     NAME_TERMINATOR_PATTERN,
     NAME_THEN_BRACKETS_PATTERN,
     NAME_WORD_PATTERN,
@@ -35,11 +36,15 @@ def _sender_name(raw: str) -> str | None:
     """The name up to the first memo or reference marker, without the
     reference tokens a bank appends (anything holding a digit)."""
     words = NAME_TERMINATOR_PATTERN.split(raw, maxsplit=1)[0].split()
-    while words and any(ch.isdigit() for ch in words[-1]):
+    while words and _is_reference(words[-1]):
         words.pop()
     if not words or not all(NAME_WORD_PATTERN.match(w) for w in words):
         return None
     return _display(words)
+
+
+def _is_reference(word: str) -> bool:
+    return any(ch.isdigit() for ch in word) or LETTER_REFERENCE_PATTERN.match(word) is not None
 
 
 def _bracketed_name(raw: str) -> str | None:

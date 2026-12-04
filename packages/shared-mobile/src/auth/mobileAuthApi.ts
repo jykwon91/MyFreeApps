@@ -3,7 +3,8 @@ import { turnstileHeaders } from "@platform/core/auth/turnstileHeaders";
 import { DELETE_ACCOUNT_TIMEOUT_MS } from "@platform/core/constants/requestTimeouts";
 import api from "@platform/core/lib/api";
 import { isAxiosError } from "axios";
-import { AUTH_REQUEST_TIMEOUT_MS, LOGOUT_TIMEOUT_MS, TWO_STEP_TIMEOUT_MS } from "../constants/session";
+import { AUTH_REQUEST_TIMEOUT_MS, LOGOUT_TIMEOUT_MS, SESSION_REFRESH_FAILED_ERROR_CODE, TWO_STEP_TIMEOUT_MS } from "../constants/session";
+import { reportClientError } from "../errorReporting/errorReporter";
 import type { AuthFormFailure } from "../types/AuthFormFailure";
 import type { DeleteAccountDetails } from "../types/DeleteAccountDetails";
 import type { DeleteAccountResult } from "../types/DeleteAccountResult";
@@ -153,13 +154,15 @@ export async function requestRefresh(refreshToken: string): Promise<MobileTokens
     );
     return data;
   } catch (error) {
-    if (
-      isAxiosError(error) &&
-      error.response?.status === 401 &&
-      (error.response.data as { detail?: unknown } | undefined)?.detail === REFRESH_INVALID_DETAIL
-    ) {
-      return "refused";
-    }
+    if (!isAxiosError(error) || !error.response) return "no_answer";
+    const { status } = error.response;
+    if (status === 401 && errorDetail(error) === REFRESH_INVALID_DETAIL) return "refused";
+    // It reads like being offline to the person using the phone, so say here that the server did answer.
+    // The reporter sends with plain fetch, in the background: it can't start another renewal or hold this one up.
+    reportClientError({
+      description: `Couldn't renew the sign-in: the server answered ${status}`,
+      code: SESSION_REFRESH_FAILED_ERROR_CODE,
+    });
     return "no_answer";
   }
 }

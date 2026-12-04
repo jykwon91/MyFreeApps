@@ -7,7 +7,7 @@
  */
 import type { WowClassId } from "../../data/classes";
 import talentTreesRaw from "../../data/guild/talentTrees.json";
-import { fileIcon } from "../icons/wowIcons";
+import { fileIcon } from "../icons/wowIconUrls";
 import type { GuildMemberTalentTree } from "../../types/guild/guildMemberTalentTree";
 import type { MemberSpec } from "../../types/guild/memberSpec";
 import type { TalentTreeEntry } from "../../types/talents/talentTreeEntry";

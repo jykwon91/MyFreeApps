@@ -8,8 +8,8 @@ import { documentUploadProblem } from "@myjobhunter/api-client/utils/documentUpl
 import { fillDocumentUploadForm } from "@myjobhunter/api-client/utils/fillDocumentUploadForm";
 import { tooLongProblem } from "@platform/core/utils/tooLongProblem";
 import { formatFileSize } from "@platform/core/utils/fileSize";
-import { ChoiceGroup, FieldError, FieldLabel, filePart, FormField, FormSheet, LoadingButton, requiredFieldLabel, useFieldChain, useTheme, useToast, type FileForUpload } from "@platform/mobile";
-import { useState } from "react";
+import { ChoiceGroup, FieldError, FieldLabel, filePart, FormField, FormSheet, LoadingButton, releasePickedFile, requiredFieldLabel, useFieldChain, useTheme, useToast, type FileForUpload } from "@platform/mobile";
+import { useEffect, useRef, useState } from "react";
 import { Text, View } from "react-native";
 import { DOCUMENT_MESSAGES as MESSAGES } from "../../constants/documents";
 import { documentUploadFailure } from "../../lib/documentUploadFailure";
@@ -34,14 +34,34 @@ export default function DocumentUploadSheet({ applicationId, onClose }: Document
   const fields = useFieldChain(["title"], { onLast: upload, isLastBlocked: isBusy, lastReturnKey: "done" });
   const fileError = hasTried && !file ? MESSAGES.fileRequired : undefined;
 
+  const isMounted = useRef(true);
+  useEffect(() => {
+    isMounted.current = true;
+    return () => {
+      isMounted.current = false;
+    };
+  }, []);
+
+  // The chosen file is let go of when another replaces it, and when the sheet goes, sent or not.
+  useEffect(() => {
+    if (!file) return undefined;
+    return () => releasePickedFile(file.uri);
+  }, [file]);
+
   async function choose(): Promise<void> {
     setIsPicking(true);
     try {
       const picked = await pickDocumentFile(DOCUMENT_UPLOAD_MIME_TYPES);
       // Backing out of the picker keeps whatever was chosen before.
       if (!picked) return;
+      // The sheet went while the picker was up, so nothing else would let go of this one.
+      if (!isMounted.current) {
+        releasePickedFile(picked.uri);
+        return;
+      }
       const problem = documentUploadProblem(picked);
       if (problem) {
+        releasePickedFile(picked.uri);
         setFailure(documentUploadFailure(problem));
         return;
       }

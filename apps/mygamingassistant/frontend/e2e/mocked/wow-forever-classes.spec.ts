@@ -187,6 +187,13 @@ test.describe("at 375px", () => {
     expect(box?.height, "card height").toBeGreaterThanOrEqual(MIN_TOUCH_TARGET);
   });
 
+  test("the race chips on a class hub are big enough to tap", async ({ page }) => {
+    await page.goto(WARRIOR);
+    const chip = page.getByTestId("class-races").getByRole("link").first();
+    await expect(chip).toBeVisible();
+    expect((await chip.boundingBox())?.height, "chip height").toBeGreaterThanOrEqual(MIN_TOUCH_TARGET);
+  });
+
   test("the class hub fits a phone with no sideways scroll", async ({ page }) => {
     await page.goto(WARRIOR);
     await expect(page.getByTestId("class-page-header")).toBeVisible();

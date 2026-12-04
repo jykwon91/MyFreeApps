@@ -123,8 +123,9 @@ the item row, bind, vendor price, recipes) and 64 under `data/items/pages/classi
 that adds items adds icons to publish.
 
 Its last step publishes the new build's icons (`scripts.wow_icons.publish --to r2`,
-WebP under `wow/{build}/icons/` in the prod R2 bucket), because `wowIcons.json`
-names the build and the pages load icons from it. It needs `scripts/.env.r2`; a
+WebP under `wow/{build}/icons/` in the prod R2 bucket), because the pages load icons
+from the build named in `wowIconBuild.json`. The icon map step writes that file
+together with `wowIcons.json`: commit both. It needs `scripts/.env.r2`; a
 run without it stops there — publish before the PR merges, or every icon shows its
 placeholder until you do.
 

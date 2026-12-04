@@ -38,7 +38,7 @@ interface DropRecipeFilterBarProps {
   /** The professions that have any drop-only recipe. */
   professions: readonly CraftingProfession[];
   filters: DropRecipeFilters;
-  onChange: (next: DropRecipeFilters) => void;
+  onChange: (patch: Partial<DropRecipeFilters>) => void;
 }
 
 /** Profession (with in-game icons), where it drops, whether you can buy it, and the order. */
@@ -54,7 +54,7 @@ export default function DropRecipeFilterBar({ professions, filters, onChange }: 
           label={DROP_RECIPES_TEXT.professionLabel}
           options={professionOptions}
           value={filters.profession}
-          onChange={(profession) => onChange({ ...filters, profession })}
+          onChange={(profession) => onChange({ profession })}
           className="grid w-full grid-cols-3 sm:grid-cols-4"
           compact
         />
@@ -68,7 +68,7 @@ export default function DropRecipeFilterBar({ professions, filters, onChange }: 
             label={DROP_RECIPES_TEXT.sourceLabel}
             options={SOURCE_OPTIONS}
             value={filters.source ?? ALL_SOURCES}
-            onChange={(next) => onChange({ ...filters, source: next === ALL_SOURCES ? null : next })}
+            onChange={(next) => onChange({ source: next === ALL_SOURCES ? null : next })}
             className="flex-wrap"
           />
         </div>
@@ -80,7 +80,7 @@ export default function DropRecipeFilterBar({ professions, filters, onChange }: 
             label={DROP_RECIPES_TEXT.tradeLabel}
             options={TRADE_OPTIONS}
             value={filters.trade ?? ALL_TRADES}
-            onChange={(next) => onChange({ ...filters, trade: next === ALL_TRADES ? null : next })}
+            onChange={(next) => onChange({ trade: next === ALL_TRADES ? null : next })}
             className="flex-wrap"
           />
         </div>
@@ -92,7 +92,7 @@ export default function DropRecipeFilterBar({ professions, filters, onChange }: 
             label={DROP_RECIPES_TEXT.sortLabel}
             options={SORT_OPTIONS}
             value={filters.sort}
-            onChange={(sort) => onChange({ ...filters, sort })}
+            onChange={(sort) => onChange({ sort })}
           />
         </div>
       </div>

@@ -59,6 +59,10 @@ updates:
         versions: [">=2.4"]
       - dependency-name: "pwdlib"
         versions: [">=0.3.1"]
+      # opentelemetry-api held < 1.46: see the cap in this package's
+      # pyproject.toml. Drop both together.
+      - dependency-name: "opentelemetry-api"
+        versions: [">=1.46"]
 
   # npm dependencies for each frontend
   - package-ecosystem: "npm"

@@ -7,6 +7,7 @@ import type { HunterFamily } from "@mygamingassistant/api-client/wow/types/hunte
 import type { PetAbility } from "@mygamingassistant/api-client/wow/types/hunterPets/petAbility";
 import type { TamableBeast } from "@mygamingassistant/api-client/wow/types/hunterPets/tamableBeast";
 import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
+import { HUNTER_PETS_COPY } from "@mygamingassistant/api-client/wow/data/hunterPets/hunterPetsCopy";
 
 interface AbilitiesSectionProps {
   abilities: readonly PetAbility[];
@@ -20,8 +21,8 @@ export default function AbilitiesSection({ abilities, families, familyName, teac
   return (
     <GuideSection
       id="abilities"
-      title={familyName ? `${familyName} abilities` : "Pet abilities"}
-      intro="Open an ability to see each rank, the pet level it is learned at and the beasts that teach it."
+      title={familyName ? HUNTER_PETS_COPY.familyAbilitiesTitle(familyName) : HUNTER_PETS_COPY.abilitiesTitle}
+      intro={HUNTER_PETS_COPY.abilitiesIntro}
     >
       <p className="text-sm">
         <ProvenanceBadge provenance={PROVENANCE.client} />

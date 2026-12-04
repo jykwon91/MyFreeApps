@@ -1,5 +1,5 @@
 import { documentUploadProblem, documentUploadProblemMessage } from "@mybookkeeper/api-client/utils/documentUploadFile";
-import { discardFile, LoadingButton, Toast, useTheme } from "@platform/mobile";
+import { discardFile, LoadingButton, Toast, useTheme, releasePickedFile } from "@platform/mobile";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import { router } from "expo-router";
 import { useRef, useState } from "react";
@@ -76,7 +76,13 @@ export default function CaptureScreen() {
 
   async function chooseFromLibrary(): Promise<void> {
     try {
-      await addPhotos(await pickPhotos());
+      const photos = await pickPhotos();
+      try {
+        await addPhotos(photos);
+      } finally {
+        // Queueing a photo removes the picker's copy, so any still there belong to ones that never got in.
+        photos.forEach(({ uri }) => releasePickedFile(uri));
+      }
     } catch {
       setMessage("I couldn't use those photos. Want to try again?");
     }
@@ -85,19 +91,24 @@ export default function CaptureScreen() {
   async function chooseFiles(): Promise<void> {
     try {
       const workspace = requireWorkspace();
-      for (const picked of await pickDocuments()) {
-        const name = documentFileName(picked);
-        const problem = documentUploadProblem(name, picked.size);
-        if (problem) {
-          // Never queued, so it can't sit there failing. Said where the server's refusals are.
-          dispatch(uploadRejected(documentUploadProblemMessage(name, problem)));
-          discardFile(picked.uri);
-          continue;
+      const documents = await pickDocuments();
+      try {
+        for (const picked of documents) {
+          const name = documentFileName(picked);
+          const problem = documentUploadProblem(name, picked.size);
+          if (problem) {
+            // Never queued, so it can't sit there failing. Said where the server's refusals are.
+            dispatch(uploadRejected(documentUploadProblemMessage(name, problem)));
+            continue;
+          }
+          addToQueue(workspace, picked.uri, name);
+          setAddedCount((count) => count + 1);
         }
-        addToQueue(workspace, picked.uri, name);
-        setAddedCount((count) => count + 1);
+      } finally {
+        // The queue moves a file in, so any still where the picker put it never got there.
+        documents.forEach(({ uri }) => releasePickedFile(uri));
+        void dispatch(drainUploadQueue());
       }
-      void dispatch(drainUploadQueue());
     } catch {
       setMessage("I couldn't use that file. Want to try again?");
     }

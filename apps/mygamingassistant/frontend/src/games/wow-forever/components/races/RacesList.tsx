@@ -5,6 +5,7 @@ import { RACES_TEXT } from "@mygamingassistant/api-client/wow/data/races/racesCo
 import { useRaceFilters } from "@mygamingassistant/api-client/wow/hooks/useRaceFilters";
 import { filterRaces, raceFilterCounts, shownRacialCount } from "@mygamingassistant/api-client/wow/lib/races/filterRaces";
 import type { Race } from "@mygamingassistant/api-client/wow/types/races/race";
+import { RACES_COPY } from "@mygamingassistant/api-client/wow/data/races/racesCopy";
 
 /** Every race: the filters, a count, then the race cards (or an empty state with Reset). */
 export default function RacesList({ races }: { races: readonly Race[] }) {
@@ -17,7 +18,7 @@ export default function RacesList({ races }: { races: readonly Race[] }) {
     <div className="space-y-4">
       <RaceFiltersBar filters={filters} counts={counts} onChange={update} onReset={reset} />
       <p className="text-sm text-muted-foreground" role="status" data-testid="races-count">
-        {shown.length === 1 ? "1 race" : `${shown.length} races`} · {racials === 1 ? "1 racial" : `${racials} racials`}
+        {RACES_COPY.raceCount(shown.length)} · {RACES_COPY.racialCount(racials)}
       </p>
       {shown.length > 0 ? (
         <ul className="space-y-3">
@@ -29,7 +30,7 @@ export default function RacesList({ races }: { races: readonly Race[] }) {
         <div className="rounded-xl border bg-card p-4 text-sm" data-testid="races-empty">
           <p>{RACES_TEXT.emptyFiltered}</p>
           <button type="button" onClick={reset} className="mt-2 rounded-md border px-3 min-h-[44px] hover:bg-muted/40">
-            Reset filters
+            {RACES_COPY.resetFilters}
           </button>
         </div>
       )}

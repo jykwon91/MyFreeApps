@@ -4,7 +4,7 @@ import SpellCardTags from "@/games/wow-forever/components/spellbook/SpellCardTag
 import SpellRankLevel from "@/games/wow-forever/components/spellbook/SpellRankLevel";
 import SpellRankRow from "@/games/wow-forever/components/spellbook/SpellRankRow";
 import type { WowClassId } from "@mygamingassistant/api-client/wow/data/classes";
-import { fileIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIcons";
+import { fileIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIconUrls";
 import { spellAnchorId } from "@mygamingassistant/api-client/wow/lib/spellbook/spellbookLinks";
 import type { SpellbookSpell } from "@mygamingassistant/api-client/wow/types/spellbook/spellbookSpell";
 

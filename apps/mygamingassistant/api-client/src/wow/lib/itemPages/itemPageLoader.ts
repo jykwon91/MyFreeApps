@@ -3,6 +3,7 @@ import { decodeClientItems } from "../decodeClientItems";
 import { decodeClassicItem } from "./decodeClassicItem";
 import { decodeItemFacts } from "./decodeItemFacts";
 import { shardLoader } from "./itemPageShard";
+import { loadOtherItem } from "./loadOtherItem";
 import type { ItemPageResult } from "../../types/itemPages/itemPageResult";
 import { ITEM_PAGE_RESULT } from "../../types/itemPages/itemPageResultKind";
 
@@ -25,6 +26,8 @@ export async function loadItemPage(itemId: number | null): Promise<ItemPageResul
   ]);
   const item = decodeClientItems(foreverFile, suffix.default.ids).byId.get(itemId);
   if (!item) {
+    const other = await loadOtherItem(itemId);
+    if (other) return { kind: ITEM_PAGE_RESULT.other, ...other };
     const name = await unseenName(itemId);
     return name === null ? { kind: ITEM_PAGE_RESULT.unknown, id: itemId } : { kind: ITEM_PAGE_RESULT.unseen, id: itemId, name };
   }

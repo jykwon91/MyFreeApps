@@ -1,27 +1,8 @@
-import { useEffect, useState } from "react";
-import { HUNTER_PETS_STATUS } from "../data/hunterPets/hunterPetsConfig";
 import { loadHunterPets } from "../lib/hunterPets/loadHunterPets";
-import type { HunterPetsData } from "../types/hunterPets/hunterPetsData";
 import type { HunterPetsState } from "../types/hunterPets/hunterPetsState";
-import { reloadApp } from "../lib/platform/reloadApp";
+import { useRetryableLoad } from "./useRetryableLoad";
 
 /** The Hunter pets data, loaded when the page opens. */
 export function useHunterPets(): HunterPetsState {
-  const [data, setData] = useState<HunterPetsData | null>(null);
-  const [failed, setFailed] = useState(false);
-
-  useEffect(() => {
-    let live = true;
-    loadHunterPets().then(
-      (loaded) => live && setData(loaded),
-      () => live && setFailed(true),
-    );
-    return () => {
-      live = false;
-    };
-  }, []);
-
-  if (data) return { status: HUNTER_PETS_STATUS.ready, data };
-  if (failed) return { status: HUNTER_PETS_STATUS.error, retry: reloadApp };
-  return { status: HUNTER_PETS_STATUS.loading };
+  return useRetryableLoad(loadHunterPets);
 }

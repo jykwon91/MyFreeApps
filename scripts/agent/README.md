@@ -12,6 +12,8 @@ Brief an agent with "run `scripts/agent/<script>`", not with the steps.
 | `wait-runs.sh <pr or sha> [--workflow NAME]` | Waits for every Actions run on the merge commit (the deploys) and exits 1 naming any that didn't succeed. |
 | `lint-changed.sh [path]` | Runs CI's Python lint (ruff version, `--select` and paths read from `ci-python-lint.yml`) on only the `.py` files the branch changes against `origin/main`, committed or not. Exit code is ruff's. |
 | `install-wow-addons.sh [Addon ...]` | Copies the MGA WoW addons from `origin/main` into the game's AddOns folder: only changed files, deletes only files the repo once shipped in that folder and has since removed, keeps the installed `MGAPrices/Data.lua`, says `/reload` or full restart. `WOW_ADDONS`, `REF` override. |
+| `phone-env.sh` | Source it (`. scripts/agent/phone-env.sh`) for the Mac's Android SDK, JDK 17, Xcode, `$ANDROID_AVD` and `$IOS_SIMULATOR`. |
+| `bg-registry.py start\|stop "<title>" …` | Adds or closes a row in `~/.claude/BACKGROUND_PROCESSES.md` under a file lock, so agents running at once don't overwrite each other. Register before launching. |
 
 Typical PR: `worktree-new.sh x` → edit, test, commit, push, `gh pr create` →
 `pr-merge-on-green.sh N` → `wait-runs.sh N` → verify live → `worktree-remove.sh x`.

@@ -2,7 +2,7 @@ import jobAnalysisReducer from "@myjobhunter/api-client/store/jobAnalysisSlice";
 import { DEFAULT_REQUEST_TIMEOUT_MS } from "@platform/core/constants/requestTimeouts";
 import { configurePlatform } from "@platform/core/platform/configurePlatform";
 import { baseApi } from "@platform/core/store/baseApi";
-import { assertSecureApiUrl, installErrorReporting, clearDataExportFiles, onAccountLeft, refetchOnForeground, resetCacheOnAccountChange } from "@platform/mobile";
+import { assertSecureApiUrl, installErrorReporting, clearDataExportFiles, clearPickerCopies, onAccountLeft, refetchOnForeground, resetCacheOnAccountChange } from "@platform/mobile";
 import { configureStore } from "@reduxjs/toolkit";
 import { API_BASE_URL } from "../constants/api";
 import { forgetAccountPreferences } from "./forgetAccountPreferences";
@@ -46,6 +46,7 @@ onAccountLeft(session, () => {
   clearDataExportFiles();
   void writeResumeSessionId(null);
   clearResumeExportFiles();
+  clearPickerCopies();
   void forgetAccountPreferences();
 });
 // The analysis slice resets with the API cache, so the next account never sees the last one's.

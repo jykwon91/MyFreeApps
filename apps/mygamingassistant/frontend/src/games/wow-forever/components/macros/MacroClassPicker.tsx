@@ -1,6 +1,6 @@
 import SegmentedToggle from "@/games/wow-forever/components/shared/SegmentedToggle";
 import { ALL_MACRO_CLASSES } from "@mygamingassistant/api-client/wow/data/macros/macroClassFilter";
-import { classIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIcons";
+import { classIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIconUrls";
 import { macroClasses } from "@mygamingassistant/api-client/wow/lib/macros/macroCatalog";
 import type { MacroClassFilter } from "@mygamingassistant/api-client/wow/types/macros/macroClassFilter";
 import type { SegmentedOption } from "@mygamingassistant/api-client/wow/types/segmentedOption";

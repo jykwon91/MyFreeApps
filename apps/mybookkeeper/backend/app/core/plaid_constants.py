@@ -67,7 +67,14 @@ PLAID_TRANSFER_MATCH_WINDOW_DAYS: Final = 5
 # the bill or receipt.
 PLAID_COPY_MATCH_WINDOW_DAYS_P2P: Final = 4
 PLAID_COPY_MATCH_WINDOW_DAYS_OTHER: Final = 3
-# A vendor shorter than this, once normalized, is too generic to match on.
+# A bill is dated when it is issued and its autopay posts weeks later. A bank
+# payment up to this many days after the bill on file can be that bill's
+# payment. Under the shortest month, so it never reaches last month's bill.
+PLAID_BILL_PAYMENT_MAX_DAYS: Final = 27
+# The categories of rows on file that are bills paid that way.
+PLAID_BILL_CATEGORIES: Final[frozenset[str]] = frozenset({"utilities"})
+# A vendor shorter than this, once normalized, is too generic to match inside a
+# longer name; a bill's biller ("AT&T") still matches when the names are equal.
 PLAID_COPY_MIN_VENDOR_LENGTH: Final = 4
 # Payment rails, not payees: a row filed under one of these says how the money
 # moved, not who it went to, so it can only be matched on the payer's name.

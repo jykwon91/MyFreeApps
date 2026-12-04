@@ -19,7 +19,7 @@ jest.mock("expo-file-system", () => jest.requireActual("@platform/mobile/test-su
 const originalAdapter = api.defaults.adapter;
 const sent: string[] = [];
 
-/** A phone with no connection: the refresh never arrives, and the server would refuse a request with no token. */
+/** A phone with no connection: the refresh never arrives, so nothing waiting on it goes out. */
 const offline: AxiosAdapter = (config) => {
   sent.push(config.url ?? "");
   if (config.url === "/auth/mobile/refresh") return Promise.reject(Object.assign(new Error("Network Error"), { config }));
@@ -56,7 +56,7 @@ describe("opening the app with no connection", () => {
 
     expect(await screen.findByText("You're offline")).toBeTruthy();
     expect(screen.queryByText("Couldn't load your workspaces")).toBeNull();
-    expect(sent).toEqual(["/organizations", "/auth/mobile/refresh"]);
+    expect(sent).toEqual(["/auth/mobile/refresh"]);
     expect(session.getState().status).toBe("signedIn");
   });
 });

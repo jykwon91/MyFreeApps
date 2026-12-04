@@ -1,11 +1,12 @@
 import { RACES_SKELETON_CARDS, RACES_SKELETON_RACIALS } from "@mygamingassistant/api-client/wow/data/races/racesConfig";
+import { RACES_COPY } from "@mygamingassistant/api-client/wow/data/races/racesCopy";
 
 const BAR = "rounded bg-muted animate-pulse";
 
 /** Same shape as the loaded page: the filters card, a count, then race cards (title, zone, classes, racial rows). */
 export default function RacesSkeleton({ filters }: { filters: boolean }) {
   return (
-    <div className="space-y-4" aria-busy="true" aria-label="Loading races" data-testid="races-skeleton">
+    <div className="space-y-4" aria-busy="true" aria-label={RACES_COPY.loading} data-testid="races-skeleton">
       {filters ? (
         <div className="space-y-3 rounded-xl border bg-card p-3 sm:p-4" aria-hidden data-testid="races-skeleton-filters">
           <div className={`h-11 w-1/2 ${BAR}`} />

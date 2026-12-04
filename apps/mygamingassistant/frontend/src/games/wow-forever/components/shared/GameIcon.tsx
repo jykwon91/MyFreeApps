@@ -1,7 +1,7 @@
 import { useState, type CSSProperties } from "react";
 import clsx from "clsx";
 import { QUALITY_BORDER_CLASSES } from "@mygamingassistant/api-client/wow/data/itemQualityStyles";
-import { iconUrl } from "@mygamingassistant/api-client/wow/lib/icons/wowIcons";
+import { iconUrl } from "@mygamingassistant/api-client/wow/lib/icons/wowIconUrls";
 import type { GameIconSize } from "@mygamingassistant/api-client/wow/types/icons/gameIconSize";
 import type { WowIcon } from "@mygamingassistant/api-client/wow/types/icons/wowIcon";
 

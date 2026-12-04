@@ -104,6 +104,7 @@ def generators(*, art: bool, hotfix_cache: Path, quest_cache: Path, creature_cac
         ["scripts.wow_reputation.build"],
         # Reputation rewards: reads the World Map's quests and the Professions JSON above.
         ["scripts.wow_reputation.rewards_build", *cache],
+        ["scripts.wow_reputation.reward_items_build", *cache],
         # The character page's dungeons: Boss Kills statistic ids checked against the client; reads the World Map.
         ["scripts.wow_character_dungeons.build"],
         # Reads the World Map, Item and quest-cache output above; reward items are in the icon build's wanted ids.

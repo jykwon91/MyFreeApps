@@ -21,16 +21,13 @@ import { type RootState, store } from "../src/lib/store";
 import { useToday } from "../src/lib/useToday";
 import type { OrgWithRole } from "@mybookkeeper/api-client/types/organization/OrgWithRole";
 import { SHOWN } from "@platform/mobile/test-support/shown";
+import { withFakeSession } from "../test-support/fakeSession";
 
 jest.mock("expo-router", () => ({ useFocusEffect: () => undefined, router: { push: jest.fn() } }));
 jest.mock("../src/lib/useToday", () => ({ useToday: jest.fn() }));
 jest.mock("react-native/Libraries/Modal/Modal", () => ({
   __esModule: true,
   default: ({ visible, children }: { visible: boolean; children: unknown }) => (visible ? children : null),
-}));
-jest.mock("@platform/mobile", () => ({
-  ...jest.requireActual("@platform/mobile"),
-  useSession: () => ({ session: { getState: () => ({ status: "signedIn", email: "Me@Example.com", sessionId: "s" }) } }),
 }));
 
 const NOW = new Date("2026-11-05T12:00:00Z");
@@ -133,14 +130,18 @@ function serve(partial: Partial<Server> = {}): Server {
   return server;
 }
 
-async function show(workspace: OrgWithRole = ACME): Promise<RenderResult> {
-  return render(
+function inApp(children: React.ReactNode): React.ReactElement {
+  const app = (
     <Provider store={store}>
-      <ToastProvider bottomOffset={0}>
-        <MembersScreen workspace={workspace} />
-      </ToastProvider>
-    </Provider>,
+      <ToastProvider bottomOffset={0}>{children}</ToastProvider>
+    </Provider>
   );
+  // Capitalised differently from the list, which must still recognise it.
+  return withFakeSession(app, undefined, "Me@Example.com");
+}
+
+async function show(workspace: OrgWithRole = ACME): Promise<RenderResult> {
+  return render(inApp(<MembersScreen workspace={workspace} />));
 }
 
 async function press(text: string): Promise<void> {
@@ -578,22 +579,10 @@ describe("inviting someone", () => {
 
   it("frees the form and closes it if my role changes while it's open", async () => {
     serve();
-    await render(
-      <Provider store={store}>
-        <ToastProvider bottomOffset={0}>
-          <MembersScreen workspace={ACME} />
-        </ToastProvider>
-      </Provider>,
-    );
+    await show();
     await screen.findByText(MESSAGES.people(2));
     await press(MESSAGES.inviteSomeone);
-    await screen.rerender(
-      <Provider store={store}>
-        <ToastProvider bottomOffset={0}>
-          <MembersScreen workspace={{ ...ACME, org_role: "user" }} />
-        </ToastProvider>
-      </Provider>,
-    );
+    await screen.rerender(inApp(<MembersScreen workspace={{ ...ACME, org_role: "user" }} />));
     expect(screen.queryByText(MESSAGES.sendInvite)).toBeNull();
   });
 
@@ -768,13 +757,7 @@ describe("a write that is cancelled or outlives the screen", () => {
   ])("still looks again and says so when the screen closes during %s that then fails", async (_name, key, start) => {
     const server = serve();
     server.refuse[key] = { status: 500 };
-    const view = await render(
-      <Provider store={store}>
-        <ToastProvider bottomOffset={0}>
-          <Host />
-        </ToastProvider>
-      </Provider>,
-    );
+    const view = await render(inApp(<Host />));
     await start(server);
     const before = membersGets(server);
 
