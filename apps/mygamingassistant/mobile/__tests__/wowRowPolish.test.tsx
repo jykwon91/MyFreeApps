@@ -17,7 +17,7 @@ describe("a race's classes in the list", () => {
     await renderApp("/wow-forever/races");
     const human = await screen.findByRole("button", { name: /^Human, / });
     expect(within(human).queryByText("Hunter, Mage, Paladin, Priest, Rogue, Warlock, Warrior", HIDDEN)).toBeNull();
-    await fireEvent(within(human).getAllByTestId("game-icon", HIDDEN)[0], "error");
+    await fireEvent(within(human).getAllByTestId("game-icon", HIDDEN)[0], "error", { nativeEvent: { error: "offline" } });
     expect(within(human).getByText("Hunter, Mage, Paladin, Priest, Rogue, Warlock, Warrior", HIDDEN)).toBeTruthy();
     expect(within(human).queryAllByTestId("game-icon", HIDDEN)).toHaveLength(0);
   });

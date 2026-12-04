@@ -1,8 +1,9 @@
 import type { GameIconSize } from "@mygamingassistant/api-client/wow/types/icons/gameIconSize";
 import type { WowIcon } from "@mygamingassistant/api-client/wow/types/icons/wowIcon";
 import { useTheme } from "@platform/mobile";
+import { Image } from "expo-image";
 import { useState } from "react";
-import { Image, View } from "react-native";
+import { View } from "react-native";
 import { wowIconUri } from "../../../utils/wowIconUri";
 
 interface GameIconProps {
@@ -15,7 +16,10 @@ interface GameIconProps {
   onError?: () => void;
 }
 
-/** An in-game icon in a muted frame. Missing, still loading or failed, it keeps the same box, so rows never shift. */
+/**
+ * An in-game icon in a muted frame. Missing, still loading or failed, it keeps the same box, so rows never shift.
+ * A picture once seen is kept on the phone, so it shows offline too.
+ */
 export default function GameIcon({ icon, size, label, onError }: GameIconProps) {
   const { colors, radius } = useTheme();
   const uri = icon ? wowIconUri(icon.fileDataId) : null;
@@ -31,6 +35,7 @@ export default function GameIcon({ icon, size, label, onError }: GameIconProps) 
     >
       {uri && failedUri !== uri ? (
         <Image
+          cachePolicy="memory-disk"
           onError={() => {
             setFailedUri(uri);
             onError?.();
