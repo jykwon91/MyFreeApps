@@ -92,7 +92,7 @@ _KEPT = [
     pytest.param(
         bad_input,
         (
-            "sqlalchemy.exc.DBAPIError",
+            "sqlalchemy.exc.DataError",
             "cause=asyncpg.exceptions.DataError",
             "sqlstate=22000",
             f"[SQL: {INSERT_OWNER_SQL}]",
@@ -102,7 +102,7 @@ _KEPT = [
     pytest.param(
         invalid_text_representation,
         (
-            "sqlalchemy.exc.DBAPIError",
+            "sqlalchemy.exc.DataError",
             "cause=asyncpg.exceptions.InvalidTextRepresentationError",
             "sqlstate=22P02",
             f"[SQL: {CAST_SQL}]",

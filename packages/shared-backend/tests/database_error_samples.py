@@ -140,6 +140,35 @@ def invalid_text_representation(value: str = PROBE_VALUE) -> DBAPIError:
     )
 
 
+def server_error(sqlstate: str) -> DBAPIError:
+    """Postgres failing a statement with ``sqlstate``, the value in both its message
+    and its DETAIL line."""
+    return _statement_failure(
+        asyncpg.exceptions.PostgresError.new(
+            {
+                "S": "ERROR",
+                "C": sqlstate,
+                "M": f'could not process "{PROBE_VALUE}"',
+                "D": f"Key (email)=({PROBE_VALUE}).",
+            }
+        ),
+        CAST_SQL,
+        (PROBE_VALUE,),
+    )
+
+
+def adapter_server_sqlstates() -> list[str]:
+    """The SQLSTATE of every Postgres error class SQLAlchemy's asyncpg adapter
+    translates to an error class of its own choosing."""
+    return sorted(
+        {
+            cls.sqlstate
+            for cls in _ADAPTER._asyncpg_error_translate
+            if getattr(cls, "sqlstate", None)
+        }
+    )
+
+
 def statement_error_from_value_error() -> StatementError:
     """SQLAlchemy's error for a non-database exception raised while running a
     statement (a type processor rejecting a value, say). The ``ValueError``

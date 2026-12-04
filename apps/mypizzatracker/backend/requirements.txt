@@ -197,7 +197,7 @@ sentry-sdk==3.0.2
     # via
     #   mypizzatracker-backend
     #   platform-shared
-sqlalchemy==2.0.58
+sqlalchemy==2.0.59
     # via
     #   alembic
     #   fastapi-users-db-sqlalchemy
