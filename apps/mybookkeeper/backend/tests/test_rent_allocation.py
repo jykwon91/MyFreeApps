@@ -353,3 +353,89 @@ class TestKeptOverpayment:
         offer = result.keepable_extra("big")
         assert offer is not None
         assert offer.amount == Decimal("300.00")
+
+    def test_a_payment_that_only_pays_ahead_keeps_what_is_past_its_own_charge(self) -> None:
+        # B pays November early and $1,500 more: the extra is the $1,500, not
+        # the November rent it was for.
+        payments = [
+            PaymentInput(id="a", paid_on=_dt.date(2026, 10, 1), amount=Decimal("1500.00")),
+            PaymentInput(id="b", paid_on=_dt.date(2026, 10, 20), amount=Decimal("3000.00")),
+        ]
+        oct_ = ChargeInput(
+            id="oct", due_date=_dt.date(2026, 10, 1), period_end=_dt.date(2026, 10, 31),
+            amount=Decimal("1500.00"),
+        )
+        nov = ChargeInput(
+            id="nov", due_date=_dt.date(2026, 11, 1), period_end=_dt.date(2026, 11, 30),
+            amount=Decimal("1500.00"),
+        )
+        offer = allocate([oct_, nov], payments).keepable_extra("b")
+
+        assert offer is not None
+        assert (offer.charge_id, offer.amount) == ("nov", Decimal("1500.00"))
+
+
+class TestCatchUpIsNeverAnOverpayment:
+    """Money that lands on a charge already due when paid is rent owed."""
+
+    def test_a_late_payment_catching_up_last_month_is_not_offered(self) -> None:
+        # January short by $100; February's $1,600 finishes January and pays
+        # February, which was due before it was paid.
+        payments = [
+            PaymentInput(id="p0", paid_on=_dt.date(2027, 1, 5), amount=Decimal("1400.00")),
+            PaymentInput(id="p1", paid_on=_dt.date(2027, 2, 3), amount=Decimal("1600.00")),
+        ]
+        result = allocate([JAN, FEB], payments)
+
+        assert result.settlements[1].applications[-1].payment_id == "p1"
+        assert result.keepable_extra("p1") is None
+        assert result.balance == Decimal("0.00")
+
+    def test_a_catch_up_payment_that_also_pays_ahead_offers_only_the_part_ahead(self) -> None:
+        mar = ChargeInput(
+            id="mar", due_date=_dt.date(2027, 3, 1), period_end=_dt.date(2027, 3, 31),
+            amount=Decimal("1500.00"),
+        )
+        payments = [
+            PaymentInput(id="p0", paid_on=_dt.date(2027, 1, 5), amount=Decimal("1400.00")),
+            PaymentInput(id="p1", paid_on=_dt.date(2027, 2, 3), amount=Decimal("1700.00")),
+        ]
+        offer = allocate([JAN, FEB, mar], payments).keepable_extra("p1")
+
+        assert offer is not None
+        assert offer.amount == Decimal("100.00")
+
+    def test_a_fee_paid_with_the_rent_is_not_offered(self) -> None:
+        oct_rent = ChargeInput(
+            id="rent", due_date=_dt.date(2026, 10, 1), period_end=_dt.date(2026, 10, 31),
+            amount=Decimal("1500.00"),
+        )
+        fee = ChargeInput(
+            id="fee", due_date=_dt.date(2026, 10, 5), period_end=_dt.date(2026, 10, 5),
+            amount=Decimal("50.00"),
+        )
+        paid = PaymentInput(id="p", paid_on=_dt.date(2026, 10, 10), amount=Decimal("1550.00"))
+
+        assert allocate([oct_rent, fee], [paid]).keepable_extra("p") is None
+
+    def test_a_weekly_payer_finishing_last_month_is_not_offered(self) -> None:
+        aug = ChargeInput(
+            id="aug", due_date=_dt.date(2026, 8, 1), period_end=_dt.date(2026, 8, 31),
+            amount=Decimal("1500.00"),
+        )
+        sep = ChargeInput(
+            id="sep", due_date=_dt.date(2026, 9, 1), period_end=_dt.date(2026, 9, 30),
+            amount=Decimal("1500.00"),
+        )
+        weeks = [_dt.date(2026, 8, d) for d in (3, 10, 17, 24)] + [_dt.date(2026, 9, 7)]
+        payments = [
+            PaymentInput(id=f"w{i}", paid_on=day, amount=Decimal("370.00"))
+            for i, day in enumerate(weeks)
+        ]
+        result = allocate([aug, sep], payments)
+
+        # The September 7th payment finishes August ($20) and pays $350 of
+        # September, which was already due.
+        assert [a.payment_id for a in result.settlements[1].applications] == ["w4"]
+        assert result.keepable_extra("w4") is None
+

@@ -159,9 +159,10 @@ async def _reload_charge(db: AsyncSession, charge_id: uuid.UUID) -> RentCharge:
 
 
 async def _spilling_payment(db: AsyncSession, payment_id: uuid.UUID) -> None:
-    """Make A's payment pay $80 past the January rent it lands on."""
+    """Make A's Feb 1 payment pay January, February's rent and fee, and $80 of
+    March ahead of time."""
     payment = await db.get(Transaction, payment_id)
-    payment.amount = Decimal("1080.00")
+    payment.amount = Decimal("2130.00")
     await db.commit()
 
 

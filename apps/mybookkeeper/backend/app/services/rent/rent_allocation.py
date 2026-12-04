@@ -144,6 +144,8 @@ class AllocationResult:
     unapplied: dict[object, Decimal]
     # Payment id -> the amount it set aside as a kept overpayment.
     overpayments: dict[object, Overpayment] = field(default_factory=dict)
+    # Payment id -> the date it was paid, for telling prepayment from catch-up.
+    paid_on: dict[object, _dt.date] = field(default_factory=dict)
 
     @property
     def total_charged(self) -> Decimal:
@@ -174,29 +176,34 @@ class AllocationResult:
     def keepable_extra(self, payment_id: object) -> Overpayment | None:
         """What keeping this payment's overpayment would set aside, and where.
 
-        The extra is what the payment carries past the first charge it lands
-        on: later charges plus any credit. ``None`` when there is nothing to
-        keep, and also when that first charge already holds money spilled in
-        from an earlier payment. Then this payment only overflows because of
-        the earlier one, so keeping it would take money the charge needs. The
-        earlier payment is the one to keep; once it is, this one fits.
+        The extra is what the payment pays past the charge it is for (the
+        first one it lands on) and ahead of time: amounts on later charges not
+        yet due on the day it was paid, plus any credit. Money on a charge
+        already due when paid is rent owed, so a catch-up payment, a fee paid
+        with the rent or a weekly payer finishing last month is never offered.
+        Charges are applied in due-date order, so the extra is always the tail
+        of the payment, and setting it aside leaves the charge it is for and
+        every charge due by then exactly as paid as before.
+
+        ``None`` when there is nothing to keep, and also when the first charge
+        the payment lands on already holds money spilled in from an earlier
+        payment: then the earlier payment is the one paying ahead, and it is
+        the one offered. The amount is shown on that first charge.
         """
+        paid_on = self.paid_on.get(payment_id)
         first_charge: ChargeSettlement | None = None
-        on_first = _ZERO
-        later = _ZERO
+        ahead = _ZERO
         for settlement in self.settlements:
             for app in settlement.applications:
                 if app.payment_id != payment_id:
                     continue
                 if first_charge is None:
                     first_charge = settlement
-                if settlement is first_charge:
-                    on_first += app.amount
-                else:
-                    later += app.amount
+                elif paid_on is not None and settlement.due_date > paid_on:
+                    ahead += app.amount
         if first_charge is None:
             return None
-        extra = later + self.unapplied.get(payment_id, _ZERO)
+        extra = ahead + self.unapplied.get(payment_id, _ZERO)
         if extra <= _ZERO or self._has_carry_in(first_charge, payment_id):
             return None
         return Overpayment(
@@ -280,5 +287,8 @@ def allocate(
             unapplied[payment.id] = left
 
     return AllocationResult(
-        settlements=settlements, unapplied=unapplied, overpayments=overpayments,
+        settlements=settlements,
+        unapplied=unapplied,
+        overpayments=overpayments,
+        paid_on={p.id: p.paid_on for p in payments},
     )

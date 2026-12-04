@@ -383,6 +383,105 @@ class TestTheKeptAmountIsFixed:
         assert ledger.balance == Decimal("1500.00")
 
 
+async def _schedule(
+    db: AsyncSession, applicant_id: uuid.UUID, start: _dt.date, end: _dt.date,
+) -> None:
+    with _patched(db):
+        await rent_schedule_service.create_schedule(
+            organization_id=ORG, user_id=USER, applicant_id=applicant_id,
+            amount=Decimal("1500.00"), cadence="monthly",
+            start_date=start, end_date=end, today=AS_OF,
+        )
+
+
+async def _refused(db: AsyncSession, payment: Transaction, amount: str) -> None:
+    with pytest.raises(rent_overpayment_service.NothingToKeepError):
+        await _keep(db, payment.id, amount)
+
+
+class TestCatchUpIsNeverAnOverpayment:
+    """Money on a charge already due when the payment came in is rent owed."""
+
+    @pytest.mark.asyncio
+    async def test_a_late_payment_that_catches_up_is_not_offered_and_cannot_be_kept(
+        self, db: AsyncSession,
+    ) -> None:
+        applicant_id = await _tenant(db)
+        await _schedule(db, applicant_id, _dt.date(2026, 1, 1), _dt.date(2026, 2, 28))
+        await _payment(db, applicant_id, _dt.date(2026, 1, 5), "1400.00")
+        p1 = await _payment(db, applicant_id, _dt.date(2026, 2, 3), "1600.00")
+        ledger = await _ledger(db, applicant_id)
+
+        assert _payment_row(ledger, p1).keepable_overpayment == Decimal("0.00")
+        assert ledger.balance == Decimal("0.00")
+        await _refused(db, p1, "1500.00")
+        await _refused(db, p1, "100.00")
+        assert await _choices(db) == []
+
+    @pytest.mark.asyncio
+    async def test_a_fee_paid_with_the_rent_is_not_offered_and_cannot_be_kept(
+        self, db: AsyncSession,
+    ) -> None:
+        applicant_id = await _tenant(db)
+        await _schedule(db, applicant_id, _dt.date(2026, 10, 1), _dt.date(2026, 11, 30))
+        with _patched(db):
+            await rent_schedule_service.add_charge(
+                organization_id=ORG, user_id=USER, applicant_id=applicant_id,
+                amount=Decimal("50.00"), due_date=_dt.date(2026, 10, 5), charge_type="late_fee",
+            )
+        paid = await _payment(db, applicant_id, _dt.date(2026, 10, 10), "1550.00")
+
+        assert _payment_row(await _ledger(db, applicant_id), paid).keepable_overpayment == Decimal("0.00")
+        await _refused(db, paid, "50.00")
+        assert await _choices(db) == []
+
+    @pytest.mark.asyncio
+    async def test_a_weekly_payer_finishing_last_month_is_not_offered_and_cannot_be_kept(
+        self, db: AsyncSession,
+    ) -> None:
+        applicant_id = await _tenant(db)
+        await _schedule(db, applicant_id, _dt.date(2026, 8, 1), _dt.date(2026, 9, 30))
+        for day in (3, 10, 17, 24):
+            await _payment(db, applicant_id, _dt.date(2026, 8, day), "370.00")
+        catch_up = await _payment(db, applicant_id, _dt.date(2026, 9, 7), "370.00")
+
+        assert _payment_row(await _ledger(db, applicant_id), catch_up).keepable_overpayment == Decimal("0.00")
+        await _refused(db, catch_up, "350.00")
+        assert await _choices(db) == []
+
+    @pytest.mark.asyncio
+    async def test_keep_again_after_an_edit_never_offers_money_already_due(
+        self, db: AsyncSession,
+    ) -> None:
+        applicant_id = await _tenant(db)
+        await _schedule(db, applicant_id, _dt.date(2026, 1, 1), _dt.date(2026, 3, 31))
+        await _payment(db, applicant_id, _dt.date(2026, 1, 5), "1400.00")
+        # $100 for January, February (due), and March paid ahead.
+        p1 = await _payment(db, applicant_id, _dt.date(2026, 2, 3), "3100.00")
+        assert _payment_row(await _ledger(db, applicant_id), p1).keepable_overpayment == Decimal("1500.00")
+        await _keep(db, p1.id, "1500.00")
+
+        # Edited down to cover only what was due: on hold, nothing to keep again.
+        p1.amount = Decimal("1600.00")
+        await db.flush()
+        row = _payment_row(await _ledger(db, applicant_id), p1)
+        assert row.keep_choice_outdated
+        assert row.keepable_overpayment == Decimal("0.00")
+        await _refused(db, p1, "1500.00")
+
+        # Edited to $100 past what was due: only that $100 is offered.
+        p1.amount = Decimal("1700.00")
+        await db.flush()
+        assert _payment_row(await _ledger(db, applicant_id), p1).keepable_overpayment == Decimal("100.00")
+        await _keep(db, p1.id, "100.00")
+        ledger = await _ledger(db, applicant_id)
+        charges = {c.period_start: c.allocated for c in ledger.charges}
+        assert charges[_dt.date(2026, 1, 1)] == Decimal("1500.00")
+        assert charges[_dt.date(2026, 2, 1)] == Decimal("1500.00")
+        assert charges[_dt.date(2026, 3, 1)] == Decimal("0.00")
+        assert ledger.balance == Decimal("1500.00")
+
+
 class TestWhenThePaymentOrChargeChanges:
     @pytest.mark.asyncio
     async def test_editing_the_kept_payment_puts_the_choice_on_hold_but_keeps_it_visible(
