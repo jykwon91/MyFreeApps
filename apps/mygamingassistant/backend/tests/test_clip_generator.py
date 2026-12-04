@@ -17,7 +17,6 @@ import pytest
 
 from app.services.classification.classification_result import ThrowTimingResult
 from app.services.ingestion.clip_generator import (
-    ClipGenerationResult,
     _compute_clip_bounds,
     generate_clip_for_lineup,
     pending_clip_key,

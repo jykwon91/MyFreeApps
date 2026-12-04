@@ -49,7 +49,6 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Optional
 
@@ -66,6 +65,7 @@ from app.services.ingestion.frame_extractor import (
     FrameExtractionError,
     cut_clip,
 )
+from app.services.ingestion.landing_clip_generation_result import LandingClipGenerationResult
 from app.services.ingestion.throw_localizer import (
     localize_throw_with_refinement,
 )
@@ -90,39 +90,6 @@ _CLIP_CONFIDENCE_GATE = 0.55
 _POST_RESULT_PRE_PAD = 0.0
 _LANDING_CLIP_DURATION = 3.5
 _MIN_CLIP_SECONDS = 1.0
-
-
-@dataclass
-class LandingClipGenerationResult:
-    """Structured outcome of a landing-clip-generation attempt.
-
-    Mirrors :class:`clip_generator.ClipGenerationResult` so the orchestrator's
-    summary logging and the backfill stats can route on ``status`` uniformly.
-
-    ``status`` is one of:
-      - ``"generated"`` — clip cut, uploaded, ``landing_clip_url`` committed.
-        ``clip_key`` is set.
-      - ``"skipped"``   — deliberately no clip (not a throw / low confidence /
-        no result frame / chapter too short / classifier disabled / no
-        precomputed result_ts when called from ingest). NOT an error; the
-        LandingPane gracefully falls back to "Lands in: <zone>" text.
-      - ``"failed"``    — an operational failure (download / extract / cut /
-        upload / Claude API). ``error_codes`` carries the structured reason;
-        ``landing_clip_url`` is left NULL; the lineup still works from its
-        stills + (possibly) throw clip + zone text. A later backfill run can
-        retry.
-    """
-
-    status: str
-    clip_key: Optional[str] = None
-    skip_reason: Optional[str] = None
-    error_codes: list[str] = field(default_factory=list)
-    reasoning: str = ""
-    confidence: Optional[float] = None
-    is_lineup_throw: Optional[bool] = None
-    result_ts: Optional[float] = None
-    clip_start: Optional[float] = None
-    clip_duration: Optional[float] = None
 
 
 def pending_landing_clip_key(video_id: str, chapter_start_seconds: float) -> str:
