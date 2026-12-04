@@ -43,7 +43,6 @@ type ShortcutOptions = Parameters<typeof useMapKeyboardShortcuts>[0];
 function setupHook(overrides: Partial<ShortcutOptions> = {}) {
   const defaults: ShortcutOptions = {
     utilOptions: UTIL_OPTIONS,
-    selectedUtils: [],
     side: "any",
     zone: "",
     cardCount: 0,
@@ -80,22 +79,16 @@ describe("useMapKeyboardShortcuts", () => {
     expect(mocks.onSideChange).toHaveBeenCalledWith("any");
   });
 
-  it("key 'q' toggles first utility (adds smoke when not selected)", () => {
+  it("key 'q' toggles first utility (smoke)", () => {
     const mocks = setupHook();
     fireKey("q");
-    expect(mocks.onUtilToggle).toHaveBeenCalledWith(["smoke"]);
-  });
-
-  it("key 'q' removes smoke when already selected", () => {
-    const mocks = setupHook({ selectedUtils: ["smoke"] });
-    fireKey("q");
-    expect(mocks.onUtilToggle).toHaveBeenCalledWith([]);
+    expect(mocks.onUtilToggle).toHaveBeenCalledWith("smoke");
   });
 
   it("key 'w' toggles second utility (flash)", () => {
     const mocks = setupHook();
     fireKey("w");
-    expect(mocks.onUtilToggle).toHaveBeenCalledWith(["flash"]);
+    expect(mocks.onUtilToggle).toHaveBeenCalledWith("flash");
   });
 
   it("Escape calls onCloseZonePanel when zone is open", () => {

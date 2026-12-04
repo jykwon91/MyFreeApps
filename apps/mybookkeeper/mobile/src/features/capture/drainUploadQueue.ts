@@ -2,6 +2,7 @@ import { documentsApi } from "@mybookkeeper/api-client/store/documentsApi";
 import { progressPercent } from "@mybookkeeper/api-client/utils/progressPercent";
 import type { UploadDocumentArgs } from "@mybookkeeper/api-client/types/document/UploadDocumentArgs";
 import type { ApiError } from "@platform/core/types/api-error";
+import { isCancelledRequest } from "@platform/core/utils/isCancelledRequest";
 import {
   FILE_REJECTED_STATUSES,
   LIMIT_REACHED_STATUS,
@@ -9,6 +10,7 @@ import {
   SERVER_ERROR_STATUS,
   UNAUTHORIZED_STATUS,
 } from "../../constants/capture";
+import { session } from "../../lib/session";
 import type { AppDispatch, RootState } from "../../lib/store";
 import type { PendingUpload } from "../../types/PendingUpload";
 import type { UploadPhase } from "../../types/UploadPhase";
@@ -86,6 +88,12 @@ async function sendAll(workspaceId: string, dispatch: AppDispatch, getState: () 
     }
     // The result is the old workspace's: it mustn't show up under the new one.
     if (switchedAway) return "idle";
+    // Called off because the sign-in ended: not this file's or the network's fault. Asked of the account, as
+    // the status still reads signed in while the owner is signing out.
+    if (isCancelledRequest(result.error) && session.currentAccount() === null) {
+      dispatch(uploadFileChanged({ uri: next.uri, status: "queued" }));
+      return "signedOut";
+    }
     const error = result.error as ApiError;
     const status = error.status;
     if (status === LIMIT_REACHED_STATUS) {

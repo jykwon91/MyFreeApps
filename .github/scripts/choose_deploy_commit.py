@@ -98,14 +98,14 @@ def run_with_retry(command: Sequence[str], failure: str) -> str:
         time.sleep(delay)
 
 
-_MAIN_REF = "refs/remotes/origin/main"
+MAIN_REF = "refs/remotes/origin/main"
 
 
-def _has_commit(sha: str) -> bool:
+def has_commit(sha: str) -> bool:
     return subprocess.run(["git", "cat-file", "-e", f"{sha}^{{commit}}"], capture_output=True, check=False).returncode == 0
 
 
-def _is_ancestor(ancestor: str, descendant: str) -> bool:
+def is_ancestor(ancestor: str, descendant: str) -> bool:
     """True when `descendant` contains `ancestor`. Exit 1 means "no"; anything else is an error."""
     proc = subprocess.run(["git", "merge-base", "--is-ancestor", ancestor, descendant], capture_output=True, text=True, check=False)
     if proc.returncode > 1:
@@ -116,7 +116,7 @@ def _is_ancestor(ancestor: str, descendant: str) -> bool:
 def _on_main(sha: str) -> bool:
     """True when `sha` is in main's history. A full-history checkout holds every branch, so a
     commit being present proves nothing: only reachability from main does."""
-    return _has_commit(sha) and _is_ancestor(sha, _MAIN_REF)
+    return has_commit(sha) and is_ancestor(sha, MAIN_REF)
 
 
 def choose_commit(ci_workflow: str, repository: str, head_sha: str) -> str:
@@ -136,7 +136,7 @@ def choose_commit(ci_workflow: str, repository: str, head_sha: str) -> str:
     # The job may have waited behind another deploy while newer commits landed on main and
     # passed CI, so fetch main AFTER listing: every listed commit is then in the history.
     run_with_retry(
-        ["git", "fetch", "--no-tags", "origin", f"+refs/heads/main:{_MAIN_REF}"],
+        ["git", "fetch", "--no-tags", "origin", f"+refs/heads/main:{MAIN_REF}"],
         "Could not fetch main's history to compare commits; not deploying.",
     )
     if not _on_main(head_sha):
@@ -151,7 +151,7 @@ def choose_commit(ci_workflow: str, repository: str, head_sha: str) -> str:
             # VPS fetches main.
             _annotate("warning", f"Skipping {sha}: not in main's history.")
             continue
-        if _is_ancestor(target, sha):
+        if is_ancestor(target, sha):
             target = sha
     if target != head_sha:
         _annotate("notice", f"{target} passed CI after {head_sha} and contains it; deploying {target}.")

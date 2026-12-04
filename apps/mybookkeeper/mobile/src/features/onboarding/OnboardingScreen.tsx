@@ -8,6 +8,7 @@ import type { OnboardingData } from "@mybookkeeper/api-client/types/tax-profile/
 import { onboardingCanProceed } from "@mybookkeeper/api-client/utils/onboardingCanProceed";
 import { onboardingRequest } from "@mybookkeeper/api-client/utils/onboardingRequest";
 import { onboardingStepTitle } from "@mybookkeeper/api-client/utils/onboardingStepTitle";
+import { isCancelledRequest } from "@platform/core/utils/isCancelledRequest";
 import { isNoResponse } from "@platform/core/utils/isNoResponse";
 import { type KeyboardAwareScrollRef, LoadingButton, PinnedBar, ScrollWithPinnedBar, useMotion, useTheme, useToast } from "@platform/mobile";
 import { useCallback, useRef, useState } from "react";
@@ -60,6 +61,7 @@ export default function OnboardingScreen() {
       await completeOnboarding(request).unwrap();
       showToast(ONBOARDING_MESSAGES.success);
     } catch (error) {
+      if (isCancelledRequest(error)) return;
       showToast(isNoResponse(error) ? ONBOARDING_MESSAGES.offline : ONBOARDING_MESSAGES.failure, "error");
     }
   }

@@ -2,6 +2,8 @@ import { REFRESH_COOLDOWN_MS } from "@platform/core/constants/sessionRefresh";
 import api from "@platform/core/lib/api";
 import { _resetSessionRefreshForTests } from "@platform/core/lib/session-refresh";
 import { _resetPlatformForTests, configurePlatform } from "@platform/core/platform/configurePlatform";
+import { axiosBaseQuery } from "@platform/core/store/baseQuery";
+import { isCancelledRequest } from "@platform/core/utils/isCancelledRequest";
 import { isCancel } from "axios";
 import { createMobileSession } from "../auth/createMobileSession";
 import type { MobileSession } from "../types/MobileSession";
@@ -137,6 +139,19 @@ describe("a request waiting for a renewal while the sign-in changes", () => {
     expect(isCancel(await askForRecipes())).toBe(true);
     expect(server.asked()).toEqual([]);
     expect(session.getState()).toMatchObject({ status: "signedOut", endedByServer: true });
+  });
+
+  it("reads as cancelled to a screen, whether it was sent directly or through the store", async () => {
+    backend(() => REFUSED);
+    await signedIn();
+    later = RUN_OUT_MS;
+    const direct = await askForRecipes();
+    expect(isCancelledRequest(direct)).toBe(true);
+
+    await signedIn();
+    later += RUN_OUT_MS;
+    const stored = await axiosBaseQuery({ url: "/recipes" }, { signal: new AbortController().signal } as never, {});
+    expect(isCancelledRequest(stored.error)).toBe(true);
   });
 
   it("is cancelled when a stored sign-in turns out at launch to have ended", async () => {
