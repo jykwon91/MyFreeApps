@@ -1,5 +1,5 @@
 import { useCallback, useMemo } from "react";
-import { parseBeastFilters, writeBeastFilters } from "../lib/hunterPets/beastFilterParams";
+import { parseBeastFilters, patchBeastFilters } from "../lib/hunterPets/beastFilterParams";
 import type { BeastFilters } from "../types/hunterPets/beastFilters";
 import { useWowSearchParams } from "./useWowSearchParams";
 
@@ -9,7 +9,7 @@ export function useBeastFilters(): { filters: BeastFilters; update: (patch: Part
   const filters = useMemo(() => parseBeastFilters(params), [params]);
   const update = useCallback(
     (patch: Partial<BeastFilters>) =>
-      setParams((prev) => writeBeastFilters({ ...parseBeastFilters(prev), ...patch }, prev), { replace: true }),
+      setParams((prev) => patchBeastFilters(prev, patch), { replace: true }),
     [setParams],
   );
   return { filters, update };

@@ -33,3 +33,8 @@ export function writeBeastFilters(filters: BeastFilters, base: URLSearchParams):
   if (filters.sort !== DEFAULT_BEAST_SORT) next.set(BEAST_SORT_PARAM, filters.sort);
   return next;
 }
+
+/** The params with part of the filters changed. */
+export function patchBeastFilters(base: URLSearchParams, patch: Partial<BeastFilters>): URLSearchParams {
+  return writeBeastFilters({ ...parseBeastFilters(base), ...patch }, base);
+}

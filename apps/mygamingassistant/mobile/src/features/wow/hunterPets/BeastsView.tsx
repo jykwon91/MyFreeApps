@@ -1,5 +1,5 @@
 import { useDebouncedValue } from "@platform/core/hooks/useDebouncedValue";
-import { HUNTER_PETS_COPY, hunterPetsNoteParagraphs } from "@mygamingassistant/api-client/wow/data/hunterPets/hunterPetsCopy";
+import { HUNTER_PETS_COPY } from "@mygamingassistant/api-client/wow/data/hunterPets/hunterPetsCopy";
 import { HUNTER_PETS_EMPTY } from "@mygamingassistant/api-client/wow/data/hunterPets/hunterPetsConfig";
 import { filterBeasts } from "@mygamingassistant/api-client/wow/lib/hunterPets/filterBeasts";
 import type { BeastSort } from "@mygamingassistant/api-client/wow/types/hunterPets/beastSort";
@@ -9,11 +9,10 @@ import { ListSeparator, LoadingButton, SearchField, useAnnouncement, useTheme } 
 import { useMemo } from "react";
 import { FlatList, Text, View } from "react-native";
 import { BEAST_COUNT_ANNOUNCE_DELAY_MS, PET_MESSAGES } from "../../../constants/wowHunterPets";
-import { countSeenBeasts } from "@mygamingassistant/api-client/wow/lib/hunterPets/countSeenBeasts";
-import AboutPageRow from "../shared/AboutPageRow";
 import WowScreenFooter from "../shared/WowScreenFooter";
 import BeastItem from "./BeastItem";
 import FamilyField from "./FamilyField";
+import HunterPetsAbout from "./HunterPetsAbout";
 import SortField from "./SortField";
 
 interface BeastsViewProps {
@@ -68,7 +67,7 @@ export default function BeastsView({ data, family, sort, query, onQueryChange, o
           <FamilyField families={data.families} family={family} onChange={onFamilyChange} />
           <SortField onChange={onSortChange} sort={sort} />
           {/* Up here: below hundreds of beasts it would never be found. */}
-          <AboutPageRow paragraphs={hunterPetsNoteParagraphs(countSeenBeasts(data.beasts))} title={HUNTER_PETS_COPY.noteTitle} />
+          <HunterPetsAbout beasts={data.beasts} />
           <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>{count}</Text>
         </View>
       }

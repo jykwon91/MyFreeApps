@@ -1,5 +1,9 @@
 import { RETRY_MESSAGES } from "./retry";
 
+/** The family field's value for no family: no family's slug is empty. */
+export const EVERY_FAMILY_VALUE = "";
+export const PETS_TEST_ID = "wow-hunter-pets";
+
 /** The Hunter pets screen's three lists, in the switch's order. */
 export const PETS_VIEWS = ["families", "abilities", "beasts"] as const;
 /** The route parameter that says which list is showing. */

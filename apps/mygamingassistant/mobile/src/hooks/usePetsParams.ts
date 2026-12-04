@@ -1,5 +1,5 @@
 import { useWowSearchParams } from "@mygamingassistant/api-client/wow/hooks/useWowSearchParams";
-import { parseBeastFilters, writeBeastFilters } from "@mygamingassistant/api-client/wow/lib/hunterPets/beastFilterParams";
+import { parseBeastFilters, patchBeastFilters } from "@mygamingassistant/api-client/wow/lib/hunterPets/beastFilterParams";
 import type { BeastFilters } from "@mygamingassistant/api-client/wow/types/hunterPets/beastFilters";
 import { useCallback, useMemo } from "react";
 import { PETS_VIEW_PARAM } from "../constants/wowHunterPets";
@@ -17,7 +17,7 @@ export function usePetsParams(): { filters: BeastFilters; view: PetsView; change
     (patch: Partial<BeastFilters>, view?: PetsView) =>
       setParams(
         (prev) => {
-          const next = writeBeastFilters({ ...parseBeastFilters(prev), ...patch }, prev);
+          const next = patchBeastFilters(prev, patch);
           next.set(PETS_VIEW_PARAM, view ?? petsView(prev));
           return next;
         },

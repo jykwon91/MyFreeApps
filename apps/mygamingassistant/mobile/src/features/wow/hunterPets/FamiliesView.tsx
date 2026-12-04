@@ -1,14 +1,13 @@
-import { HUNTER_PETS_COPY, hunterPetsNoteParagraphs } from "@mygamingassistant/api-client/wow/data/hunterPets/hunterPetsCopy";
+import { HUNTER_PETS_COPY } from "@mygamingassistant/api-client/wow/data/hunterPets/hunterPetsCopy";
 import type { HunterFamily } from "@mygamingassistant/api-client/wow/types/hunterPets/hunterFamily";
 import type { HunterPetsData } from "@mygamingassistant/api-client/wow/types/hunterPets/hunterPetsData";
 import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
 import { useTheme } from "@platform/mobile";
 import { Text, View } from "react-native";
-import { countSeenBeasts } from "@mygamingassistant/api-client/wow/lib/hunterPets/countSeenBeasts";
-import AboutPageRow from "../shared/AboutPageRow";
 import ProvenanceBadge from "../shared/ProvenanceBadge";
 import WowScreenScroll from "../shared/WowScreenScroll";
 import FamilyRow from "./FamilyRow";
+import HunterPetsAbout from "./HunterPetsAbout";
 
 interface FamiliesViewProps {
   data: HunterPetsData;
@@ -35,7 +34,7 @@ export default function FamiliesView({ data, picked, onPick }: FamiliesViewProps
           />
         ))}
       </View>
-      <AboutPageRow paragraphs={hunterPetsNoteParagraphs(countSeenBeasts(data.beasts))} title={HUNTER_PETS_COPY.noteTitle} />
+      <HunterPetsAbout beasts={data.beasts} />
     </WowScreenScroll>
   );
 }
