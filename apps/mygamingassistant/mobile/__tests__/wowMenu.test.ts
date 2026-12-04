@@ -9,7 +9,7 @@ import { PHONE_WOW_PAGES } from "../src/constants/wowMenu";
 import { PROVENANCE_ICON } from "@mygamingassistant/api-client/wow/data/provenance/provenanceIcons";
 import { WOW_SYMBOLS } from "../src/constants/wowSymbols";
 import { APP_ROUTES } from "../test-support/renderApp";
-import { titlesTagline } from "../src/utils/phoneGameTagline";
+import { phoneGameTagline, titlesTagline } from "../src/utils/phoneGameTagline";
 import { builtWowSections, hasUnbuiltWowPages } from "../src/utils/wowMenu";
 
 const SCREEN_MAP = parse(fs.readFileSync(path.join(__dirname, "..", "screen-map.yaml"), "utf8")) as ScreenMap;
@@ -33,6 +33,12 @@ describe("the WoW menu's pages", () => {
     expect(titlesTagline(["One"])).toBe("One");
     expect(titlesTagline(["One", "Two", "Three"])).toBe("One, Two, Three");
     expect(titlesTagline(["One", "Two", "Three", "Four"])).toBe("One, Two, Three & more");
+  });
+
+  it("gives WoW's page titles to WoW Forever only", () => {
+    expect(phoneGameTagline({ slug: WOW_FOREVER_SLUG, kind: "companion" })).toBe("Server status");
+    expect(phoneGameTagline({ slug: "cs2", kind: "lineups" })).toBe("Utility lineups by map");
+    expect(phoneGameTagline({ slug: "farm-valley", kind: "companion" })).toBe("");
   });
 });
 

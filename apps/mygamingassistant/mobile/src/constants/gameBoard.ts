@@ -4,8 +4,6 @@ export const IN_APP_LINK_GLYPH = "›";
 /** Trails an active-filter chip: tapping it removes the filter. */
 export const REMOVE_GLYPH = "×";
 
-export const LINEUP_TAGLINE = "Utility lineups by map";
-
 export const GAMES_MESSAGES = {
   loading: "Loading games",
   loadFailed: "Couldn't load the games.",
