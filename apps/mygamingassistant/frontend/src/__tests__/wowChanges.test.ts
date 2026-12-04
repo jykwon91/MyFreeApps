@@ -4,6 +4,7 @@ import { CHANGE_INDEX, CHANGE_SHARD_FILES } from "@mygamingassistant/api-client/
 import { parseChangeFilters, writeChangeFilters } from "@mygamingassistant/api-client/wow/lib/changes/changeFilterParams";
 import { changeLinkHref } from "@mygamingassistant/api-client/wow/lib/changes/changeLinkHref";
 import { decodeChangeEntry } from "@mygamingassistant/api-client/wow/lib/changes/decodeChangeEntry";
+import { itemIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIcons";
 import { filterChanges } from "@mygamingassistant/api-client/wow/lib/changes/filterChanges";
 import { loadChangeCategory } from "@mygamingassistant/api-client/wow/lib/changes/loadChangeCategory";
 import { findTalentPosition } from "@mygamingassistant/api-client/wow/lib/talents/findTalentPosition";
@@ -19,11 +20,11 @@ function fileEntry(overrides: Partial<ChangeFileEntry>): ChangeFileEntry {
 }
 
 const ENTRIES = [
-  decodeChangeEntry("talents", fileEntry({ key: "talent:mage:1", name: "Arcane Focus (Arcane)", summary: "Hit raised from 2% to 3%.", classes: ["mage"], since: BUILD })),
-  decodeChangeEntry("talents", fileEntry({ key: "talent:druid:2", name: "Feral Instinct (Feral Combat)", summary: "Threat raised.", classes: ["druid"] })),
-  decodeChangeEntry("items", fileEntry({ key: "item:3", name: "Mage's Robe", summary: "Intellect added: 5.", classes: ["mage"] })),
-  decodeChangeEntry("items", fileEntry({ key: "item:4", name: "Iron Sword", summary: "Item level raised from 20 to 22." })),
-  decodeChangeEntry("quests", fileEntry({ key: "quest:5", kind: "new", name: "A New Hope", summary: "New quest, level 10." })),
+  decodeChangeEntry("talents", fileEntry({ key: "talent:mage:1", name: "Arcane Focus (Arcane)", summary: "Hit raised from 2% to 3%.", classes: ["mage"], since: BUILD }), itemIcon),
+  decodeChangeEntry("talents", fileEntry({ key: "talent:druid:2", name: "Feral Instinct (Feral Combat)", summary: "Threat raised.", classes: ["druid"] }), itemIcon),
+  decodeChangeEntry("items", fileEntry({ key: "item:3", name: "Mage's Robe", summary: "Intellect added: 5.", classes: ["mage"] }), itemIcon),
+  decodeChangeEntry("items", fileEntry({ key: "item:4", name: "Iron Sword", summary: "Item level raised from 20 to 22." }), itemIcon),
+  decodeChangeEntry("quests", fileEntry({ key: "quest:5", kind: "new", name: "A New Hope", summary: "New quest, level 10." }), itemIcon),
 ];
 
 function filters(patch: Partial<ChangeFilters>): ChangeFilters {
@@ -91,21 +92,21 @@ describe("decodeChangeEntry", () => {
   });
 
   it("keeps an item's id for its tooltip link and drops unknown classes", () => {
-    const entry = decodeChangeEntry("items", fileEntry({ link: ["item", 647], classes: ["mage", "monk"] }));
+    const entry = decodeChangeEntry("items", fileEntry({ link: ["item", 647], classes: ["mage", "monk"] }), itemIcon);
     expect(entry.itemId).toBe(647);
     expect(entry.classes).toEqual(["mage"]);
     expect(entry.rows).toEqual([]);
   });
 
   it("badges game-file rows as Game files and cache-named quests as Seen in game", () => {
-    expect(decodeChangeEntry("items", fileEntry({})).provenance.provenance).toBe("client");
-    const quest = decodeChangeEntry("quests", fileEntry({ provenance: "seen", seenOn: "2026-11-08" }));
+    expect(decodeChangeEntry("items", fileEntry({}), itemIcon).provenance.provenance).toBe("client");
+    const quest = decodeChangeEntry("quests", fileEntry({ provenance: "seen", seenOn: "2026-11-08" }), itemIcon);
     expect(quest.provenance.provenance).toBe("seen");
     expect(quest.provenance.date).toBeTruthy();
   });
 
   it("badges talent rows as Official: the live trees come from Blizzard's Game Data API", () => {
-    const talent = decodeChangeEntry("talents", fileEntry({ provenance: "published" }));
+    const talent = decodeChangeEntry("talents", fileEntry({ provenance: "published" }), itemIcon);
     expect(talent.provenance.provenance).toBe("published");
     expect(talent.provenance.detail).toMatch(/Game Data API/);
   });

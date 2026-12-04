@@ -1,15 +1,16 @@
 import { findClass, type WowClassId } from "../../data/classes";
 import { changeLinkHref } from "./changeLinkHref";
-import { fileIcon, itemIcon } from "../icons/wowIcons";
+import { fileIcon } from "../icons/wowIconUrls";
 import { changeProvenance } from "../provenance/changeProvenance";
 import type { ChangeCategory } from "../../types/changes/changeCategory";
 import type { ChangeEntry } from "../../types/changes/changeEntry";
 import type { ChangeFileEntry } from "../../types/changes/changeFileEntry";
 import type { ChangeIconRef } from "../../types/changes/changeIconRef";
+import type { ItemIconLookup } from "../../types/icons/itemIconLookup";
 import type { WowIcon } from "../../types/icons/wowIcon";
 import { normalizeText } from "../../worldMap/searchText";
 
-function iconOf(ref: ChangeIconRef | undefined): WowIcon | null {
+function iconOf(ref: ChangeIconRef | undefined, itemIcon: ItemIconLookup): WowIcon | null {
   if (!ref) return null;
   return ref[0] === "item" ? itemIcon(ref[1]) : fileIcon(ref[1]);
 }
@@ -18,8 +19,11 @@ function classesOf(ids: readonly string[] | undefined): WowClassId[] {
   return (ids ?? []).flatMap((id) => findClass(id)?.id ?? []);
 }
 
-/** A stored row as the page shows it. A class id we don't know is dropped, never guessed. */
-export function decodeChangeEntry(category: ChangeCategory, entry: ChangeFileEntry): ChangeEntry {
+/**
+ * A stored row as the page shows it. A class id we don't know is dropped, never guessed. The caller says how an
+ * item's icon is found, so a caller with no item rows doesn't load the item icon map.
+ */
+export function decodeChangeEntry(category: ChangeCategory, entry: ChangeFileEntry, itemIcon: ItemIconLookup): ChangeEntry {
   return {
     key: entry.key,
     category,
@@ -30,7 +34,7 @@ export function decodeChangeEntry(category: ChangeCategory, entry: ChangeFileEnt
     classes: classesOf(entry.classes),
     itemId: entry.link?.[0] === "item" ? entry.link[1] : null,
     href: entry.link ? changeLinkHref(entry.link) : null,
-    icon: iconOf(entry.icon),
+    icon: iconOf(entry.icon, itemIcon),
     provenance: changeProvenance(entry),
     since: entry.since,
     searchText: normalizeText(`${entry.name} ${entry.summary}`),

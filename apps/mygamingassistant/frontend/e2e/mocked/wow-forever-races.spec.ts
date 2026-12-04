@@ -202,3 +202,15 @@ test("the skeleton mirrors the list while the races load, then the list replaces
   await expect(page.getByTestId("race-filters")).toHaveCount(1);
   await expect(page.getByTestId("race-card").first()).toBeVisible();
 });
+
+test("a failed load can be tried again without reloading the page", async ({ page }) => {
+  let fail = true;
+  await page.route(/data\/races\/races\.json/, (route) => (fail ? route.abort() : route.continue()));
+  await page.goto(RACES);
+  await expect(page.getByText("Couldn't load the races.")).toBeVisible();
+  await page.evaluate(() => Object.assign(window, { stillTheSamePage: true }));
+  fail = false;
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByTestId("race-card")).toHaveCount(ALL_RACES);
+  expect(await page.evaluate(() => "stillTheSamePage" in window)).toBe(true);
+});

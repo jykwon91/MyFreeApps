@@ -9,6 +9,7 @@ import { RACES_PAGE_PATH, RACES_STATUS, RACES_TEXT } from "@mygamingassistant/ap
 import { useDocumentTitle } from "@/games/wow-forever/hooks/useDocumentTitle";
 import { useRaces } from "@mygamingassistant/api-client/wow/hooks/useRaces";
 import { useScrollToHash } from "@/games/wow-forever/hooks/useScrollToHash";
+import { RACES_COPY } from "@mygamingassistant/api-client/wow/data/races/racesCopy";
 
 const BACK_LINK = "inline-flex min-h-[44px] items-center text-sm underline underline-offset-2";
 
@@ -19,19 +20,19 @@ export default function WowRacesPage() {
   const ready = state.status === RACES_STATUS.ready;
   useScrollToHash(ready);
   const race = ready && slug ? (state.data.races.find((r) => r.slug === slug) ?? null) : null;
-  useDocumentTitle(race ? `${race.name} · WoW Forever` : "Races · WoW Forever");
+  useDocumentTitle(race ? `${race.name} · WoW Forever` : RACES_COPY.documentTitle);
 
   return (
     <div className="p-4 sm:p-8 space-y-4 max-w-4xl">
       <WowPageHeader
-        title={race ? `Races: ${race.name}` : "Races"}
-        subtitle="Each race's faction, starting zone, classes and racial traits, and what Forever changed from Classic."
+        title={race ? RACES_COPY.raceTitle(race.name) : RACES_COPY.title}
+        subtitle={RACES_COPY.subtitle}
         backTo="/wow-forever"
         backLabel="Back to WoW Forever"
       />
       <RacesNote />
       {state.status === RACES_STATUS.error ? (
-        <LoadErrorRetry message="Couldn't load the races." onRetry={state.retry} retrying={false} />
+        <LoadErrorRetry message={RACES_COPY.loadError} onRetry={state.retry} retrying={state.retrying} />
       ) : null}
       {state.status === RACES_STATUS.loading ? <RacesSkeleton filters={!slug} /> : null}
       {ready && !slug ? <RacesList races={state.data.races} /> : null}

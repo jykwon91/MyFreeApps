@@ -1,6 +1,6 @@
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
 import TalentRankText from "@/games/wow-forever/components/talents/TalentRankText";
-import { fileIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIcons";
+import { fileIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIconUrls";
 import { talentRankLines } from "@mygamingassistant/api-client/wow/lib/talents/talentRankLines";
 import type { CharacterTalentPicked } from "@mygamingassistant/api-client/wow/types/character/characterTalentPicked";
 

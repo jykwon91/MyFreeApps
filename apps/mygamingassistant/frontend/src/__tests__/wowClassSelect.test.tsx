@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import ClassSelect from "@/games/wow-forever/components/shared/ClassSelect";
 import { WOW_CLASSES } from "@mygamingassistant/api-client/wow/data/classes";
-import { classIcon, iconUrl } from "@mygamingassistant/api-client/wow/lib/icons/wowIcons";
+import { classIcon, iconUrl } from "@mygamingassistant/api-client/wow/lib/icons/wowIconUrls";
 
 describe("ClassSelect", () => {
   it("lists every class and shows the picked class's in-game icon", () => {

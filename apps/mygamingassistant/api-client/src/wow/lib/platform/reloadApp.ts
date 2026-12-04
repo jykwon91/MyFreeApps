@@ -1,6 +1,6 @@
 import { getWowPlatform } from "./wowPlatform";
 
-/** "Try again" for data loaded with `import()`: a failed module import is remembered and never fetched again, so only a fresh start retries it. */
+/** "Try again" by starting the app over. The phone can't do this: pages it shows retry in place with `useRetryableLoad`. */
 export function reloadApp(): void {
   getWowPlatform().reloadApp();
 }

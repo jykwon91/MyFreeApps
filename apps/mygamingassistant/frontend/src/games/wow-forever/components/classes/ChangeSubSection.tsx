@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { SPELLBOOK_PATH } from "@mygamingassistant/api-client/wow/data/spellbook/spellbookConfig";
 import type { WowClassId } from "@mygamingassistant/api-client/wow/data/classes";
 import type { ChangeEntry } from "@mygamingassistant/api-client/wow/types/changes/changeEntry";
+import { CLASSES_COPY } from "@mygamingassistant/api-client/wow/data/classes/classesCopy";
 
 /** How many entries to preview per category before the "See all" link. */
 export const PREVIEW_COUNT = 5;
@@ -24,10 +25,10 @@ export default function ChangeSubSection({ heading, entries, seeAllHref, spellbo
   return (
     <div className="space-y-1.5" data-testid={testId}>
       <p className="text-sm font-medium">
-        {entries.length} changed {heading.toLowerCase()}
+        {CLASSES_COPY.changedCount(entries.length, heading)}
       </p>
       {preview.length === 0 ? (
-        <p className="text-sm text-muted-foreground">None found.</p>
+        <p className="text-sm text-muted-foreground">{CLASSES_COPY.noChanges}</p>
       ) : (
         <ul className="space-y-0.5">
           {preview.map((entry) => {
@@ -56,7 +57,7 @@ export default function ChangeSubSection({ heading, entries, seeAllHref, spellbo
         className="inline-flex items-center text-sm underline underline-offset-2 min-h-[44px]"
         data-testid={`${testId}-see-all`}
       >
-        {remaining > 0 ? `See all ${entries.length} →` : `See all in Changes →`}
+        {remaining > 0 ? CLASSES_COPY.seeAll(entries.length) : CLASSES_COPY.seeAllInChanges}
       </Link>
     </div>
   );

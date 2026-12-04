@@ -1,17 +1,10 @@
 import { WOW_ICONS } from "../../data/icons/wowIconData";
-import { WOW_ICON_BASE } from "../../data/icons/wowIconConfig";
 import { ITEM_QUALITIES, type ItemQuality } from "../../data/itemSlots";
 import type { WowIconFile } from "../../types/icons/wowIconFile";
 import type { WowIcon } from "../../types/icons/wowIcon";
 import type { CraftRecipe } from "../../types/crafting";
-import type { ClassDetailsFile } from "../../types/classes/classDetailsFile";
-import type { WowClassId } from "../../data/classes";
 import type { GuideProfession } from "../../data/professions/professionPicker";
 import { PROFESSION_SKILL_LINES } from "../../data/professions/professionSkillLines";
-import classDetailsRaw from "../../data/classes/classDetails.json";
-
-// The JSON import types `classes` as a plain record; the generator writes every class.
-const CLASS_DETAILS = classDetailsRaw as unknown as ClassDetailsFile;
 
 /** The client's quality id (0 = poor) as our quality name; unknown ids get no colour. */
 function qualityOf(id: number | undefined): ItemQuality | null {
@@ -39,12 +32,6 @@ export function spellIcon(spellId: number, icons: WowIconFile = WOW_ICONS): WowI
   return { fileDataId, quality: null };
 }
 
-/** An icon named by its file id (talents and talent trees); 0 = none, so the placeholder shows. */
-export function fileIcon(fileDataId: number): WowIcon | null {
-  if (fileDataId <= 0) return null;
-  return { fileDataId, quality: null };
-}
-
 /** What a recipe row shows: the item it makes, else (an enchant) its spell. */
 export function recipeIcon(recipe: Pick<CraftRecipe, "spell" | "creates">, icons: WowIconFile = WOW_ICONS): WowIcon | null {
   if (recipe.creates) return itemIcon(recipe.creates.id, icons);
@@ -56,14 +43,4 @@ export function professionIcon(profession: GuideProfession, icons: WowIconFile =
   const fileDataId = icons.skills[String(PROFESSION_SKILL_LINES[profession])];
   if (fileDataId === undefined) return null;
   return { fileDataId, quality: null };
-}
-
-/** A class's in-game icon (ChrClasses), or null. */
-export function classIcon(classId: WowClassId, details: ClassDetailsFile = CLASS_DETAILS): WowIcon | null {
-  return fileIcon(details.classes[classId]?.icon ?? 0);
-}
-
-/** `/api/wow/icons/1.60.1.70790/134829.webp`. */
-export function iconUrl(fileDataId: number, build: string = WOW_ICONS.build): string {
-  return `${WOW_ICON_BASE}/${build}/${fileDataId}.webp`;
 }

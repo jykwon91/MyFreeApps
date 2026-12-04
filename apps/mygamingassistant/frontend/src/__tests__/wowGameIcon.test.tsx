@@ -6,7 +6,8 @@ import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
 import WowLegalNotice from "@/games/wow-forever/components/shared/WowLegalNotice";
 import { WOW_ICONS } from "@mygamingassistant/api-client/wow/data/icons/wowIconData";
 import { GATHERING_GUIDES } from "@mygamingassistant/api-client/wow/data/professions/gathering/gatheringGuides";
-import { classIcon, iconUrl, itemIcon, professionIcon, recipeIcon, spellIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIcons";
+import { itemIcon, professionIcon, recipeIcon, spellIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIcons";
+import { classIcon, iconUrl } from "@mygamingassistant/api-client/wow/lib/icons/wowIconUrls";
 import type { CraftingFile } from "@mygamingassistant/api-client/wow/types/crafting";
 import type { WowIconFile } from "@mygamingassistant/api-client/wow/types/icons/wowIconFile";
 

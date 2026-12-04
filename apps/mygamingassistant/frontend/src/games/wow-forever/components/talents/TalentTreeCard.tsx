@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
 import TalentArrows from "@/games/wow-forever/components/talents/TalentArrows";
 import { TALENT_GRID_HEIGHT_PX, TALENT_GRID_WIDTH_PX } from "@mygamingassistant/api-client/wow/data/talents/talentGridLayout";
-import { fileIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIcons";
+import { fileIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIconUrls";
 import { formatPoints } from "@mygamingassistant/api-client/wow/lib/talents/formatPoints";
 import type { TalentTree } from "@mygamingassistant/api-client/wow/types/talents/talentTree";
 

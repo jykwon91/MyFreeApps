@@ -1,7 +1,7 @@
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
 import { WOW_CLASSES } from "@mygamingassistant/api-client/wow/data/classes";
 import { CLASSES_PATH } from "@mygamingassistant/api-client/wow/data/classes/classesConfig";
-import { classIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIcons";
+import { classIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIconUrls";
 
 /** Narrow sub-nav listing all classes — shown when the URL has an unknown class slug. */
 export default function ClassPickerList() {
