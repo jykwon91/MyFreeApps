@@ -1,4 +1,4 @@
-import { fakeFiles, resetFakeFiles } from "@platform/mobile/test-support/fakeFileSystem";
+import { fakeFiles, File, resetFakeFiles } from "@platform/mobile/test-support/fakeFileSystem";
 import type { VersionResponse } from "@myrecipes/api-client/types/recipe/version";
 import { COOK_COPY_LIMIT } from "../src/constants/cook";
 import { clearCookCopies, deleteCookCopy, listCookCopies, loadCookCopy, saveCookCopy } from "../src/features/cook/cookCopies";
@@ -32,6 +32,15 @@ it("keeps one copy per recipe, the latest version opened", () => {
 
   expect(fakeFiles()).toHaveLength(1);
   expect(loadCookCopy("r1")?.version.id).toBe("v2");
+});
+
+it("doesn't get in the way of cooking when the phone refuses the save", () => {
+  jest.spyOn(File.prototype, "writeSync").mockImplementation(() => {
+    throw new Error("disk full");
+  });
+
+  expect(() => saveCookCopy("r1", "Soup", VERSION)).not.toThrow();
+  expect(loadCookCopy("r1")).toBeNull();
 });
 
 it("keeps only the most recently saved, dropping the oldest", () => {

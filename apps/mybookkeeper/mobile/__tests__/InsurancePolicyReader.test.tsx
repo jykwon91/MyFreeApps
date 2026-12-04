@@ -40,7 +40,7 @@ afterEach(() => {
 
 async function pickPolicyFile(name = "policy.pdf") {
   const source = new File(`cache:/DocumentPicker/${name}`);
-  source.write("pdf");
+  source.writeSync("pdf");
   jest.mocked(DocumentPicker.getDocumentAsync).mockResolvedValue({ canceled: false, assets: [{ uri: source.uri, name, mimeType: "application/pdf" }] } as DocumentPicker.DocumentPickerResult);
   await fireEvent.press(await screen.findByRole("button", { name: "Choose a file" }));
 }

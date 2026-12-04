@@ -38,7 +38,7 @@ function persist(): void {
   try {
     const file = idsFile();
     if (!file.exists) file.create();
-    file.write(JSON.stringify({ owner: loaded.owner, ids: Object.fromEntries(loaded.ids) }));
+    file.writeSync(JSON.stringify({ owner: loaded.owner, ids: Object.fromEntries(loaded.ids) }));
   } catch (error) {
     // The ids in memory still hold until the app is closed.
     console.warn("Couldn't save reply request ids", error);

@@ -80,7 +80,7 @@ export function saveCookCopy(recipeId: string, title: string, version: VersionRe
     const file = copyFile(recipeId);
     if (!file.exists) file.create();
     const copy: CookCopy = { owner, recipeId, title, version, savedAt: Date.now() };
-    file.write(JSON.stringify(copy));
+    file.writeSync(JSON.stringify(copy));
     evictOldest();
   } catch {
     // See above.

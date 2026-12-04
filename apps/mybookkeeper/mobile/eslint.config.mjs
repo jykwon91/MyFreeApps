@@ -2,6 +2,7 @@ import js from "@eslint/js";
 import tseslint from "typescript-eslint";
 import reactHooks from "eslint-plugin-react-hooks";
 import { destructiveTextRule } from "@platform/mobile/eslint/destructiveTextRule.mjs";
+import { floatingPromisesRule } from "@platform/mobile/eslint/floatingPromisesRule.mjs";
 
 export default tseslint.config(
   { ignores: [".expo", "dist", "*.config.js"] },
@@ -29,4 +30,5 @@ export default tseslint.config(
     },
   },
   destructiveTextRule,
+  floatingPromisesRule(import.meta.dirname),
 );

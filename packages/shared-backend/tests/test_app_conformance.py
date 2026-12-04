@@ -1503,6 +1503,28 @@ class TestSharedHooksAreHookLinted:
         )
 
 
+class TestPhoneCodeHandlesEveryPromise:
+    """A native call that turns async between SDKs, like expo-file-system's ``write`` and ``move``,
+    still typechecks unawaited and then skips its try/catch. Only type-aware lint sees it."""
+
+    @pytest.mark.parametrize(
+        "package",
+        [
+            *sorted(path.parent for path in (_REPO_ROOT / "apps").glob("*/mobile/package.json")),
+            _REPO_ROOT / "packages" / "shared-mobile",
+            _REPO_ROOT / "infra" / "templates" / "scaffold-mobile",
+        ],
+        ids=lambda path: path.relative_to(_REPO_ROOT).as_posix(),
+    )
+    def test_lint_refuses_floating_promises(self, package: Path) -> None:
+        config = (package / "eslint.config.mjs").read_text(encoding="utf-8")
+        code = re.sub(r"(?m)^\s*//.*$", "", config)
+        assert re.search(r"\bfloatingPromisesRule\s*\(\s*import\.meta\.dirname\s*,?\s*\)", code), (
+            f"{package.relative_to(_REPO_ROOT)}/eslint.config.mjs must include "
+            "floatingPromisesRule from @platform/mobile/eslint/floatingPromisesRule.mjs."
+        )
+
+
 class TestReactTypesHeldWithReact:
     """Root overrides pin @types/react alongside react, so a Dependabot entry holding one
     has to hold the other, or it opens PRs the override makes meaningless."""

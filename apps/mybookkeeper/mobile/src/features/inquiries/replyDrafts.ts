@@ -54,7 +54,7 @@ export function saveReplyDraft(inquiryId: string, draft: ReplyDraft): void {
     draftsRoot().create({ idempotent: true, intermediates: true });
     const file = draftFile(inquiryId);
     if (!file.exists) file.create();
-    file.write(JSON.stringify({ ...draft, owner }));
+    file.writeSync(JSON.stringify({ ...draft, owner }));
   } catch {
     // See above.
   }

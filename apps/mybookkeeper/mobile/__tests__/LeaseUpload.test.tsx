@@ -138,7 +138,7 @@ async function renderScreen() {
 
 function pickedPdf(name = "paper.pdf") {
   const source = new File(`cache:/DocumentPicker/${name}`);
-  source.write("pdf");
+  source.writeSync("pdf");
   jest.mocked(DocumentPicker.getDocumentAsync).mockResolvedValue({
     canceled: false,
     assets: [{ uri: source.uri, name, mimeType: "application/pdf" }],
@@ -375,7 +375,7 @@ describe("adding a file to a lease", () => {
 
     let finish: (result: DocumentPicker.DocumentPickerResult) => void = () => {};
     const replacement = new File("cache:/DocumentPicker/second.pdf");
-    replacement.write("pdf");
+    replacement.writeSync("pdf");
     jest.mocked(DocumentPicker.getDocumentAsync).mockClear();
     jest.mocked(DocumentPicker.getDocumentAsync).mockReturnValue(new Promise((resolve) => { finish = resolve; }));
     const choose = screen.getByRole("button", { name: "Choose a file" });
@@ -396,7 +396,7 @@ describe("adding a file to a lease", () => {
     await renderScreen();
     await fireEvent.press(await screen.findByRole("button", { name: "Add the signed copy" }));
     const source = new File("cache:/DocumentPicker/lease.docx");
-    source.write("docx");
+    source.writeSync("docx");
     jest.mocked(DocumentPicker.getDocumentAsync).mockResolvedValue({
       canceled: false,
       assets: [{ uri: source.uri, name: "lease.docx", mimeType: undefined }],
@@ -427,7 +427,7 @@ describe("adding a file to a lease", () => {
   it("closing one sheet leaves another's file alone", async () => {
     startServer();
     const other = new File("cache:/held-uploads/other.pdf");
-    other.write("pdf");
+    other.writeSync("pdf");
     await renderScreen();
     await fireEvent.press(await screen.findByRole("button", { name: "Add the signed copy" }));
     await chooseFile();

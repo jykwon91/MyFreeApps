@@ -1,6 +1,7 @@
 import js from "@eslint/js";
 import tseslint from "typescript-eslint";
 import reactHooks from "eslint-plugin-react-hooks";
+import { floatingPromisesRule } from "./eslint/floatingPromisesRule.mjs";
 
 export default tseslint.config(
   { ignores: ["*.config.js"] },
@@ -20,4 +21,5 @@ export default tseslint.config(
   },
   // Jest loads its resolver with Node's require, outside its own module system, like the *.config.js files.
   { files: ["jest/resolver.js"], rules: { "@typescript-eslint/no-require-imports": "off" } },
+  floatingPromisesRule(import.meta.dirname),
 );
