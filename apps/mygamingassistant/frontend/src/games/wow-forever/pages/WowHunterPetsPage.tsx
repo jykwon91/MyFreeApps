@@ -5,6 +5,7 @@ import HunterPetsSkeleton from "@/games/wow-forever/components/hunterPets/Hunter
 import WowPageHeader from "@/games/wow-forever/components/shared/WowPageHeader";
 import { HUNTER_PETS_STATUS } from "@mygamingassistant/api-client/wow/data/hunterPets/hunterPetsConfig";
 import { useDocumentTitle } from "@/games/wow-forever/hooks/useDocumentTitle";
+import { countSeenBeasts } from "@mygamingassistant/api-client/wow/lib/hunterPets/countSeenBeasts";
 import { useHunterPets } from "@mygamingassistant/api-client/wow/hooks/useHunterPets";
 import { HUNTER_PETS_COPY } from "@mygamingassistant/api-client/wow/data/hunterPets/hunterPetsCopy";
 
@@ -21,7 +22,7 @@ export default function WowHunterPetsPage() {
         backTo="/wow-forever"
         backLabel="Back to WoW Forever"
       />
-      <HunterPetsNote seenCount={data ? data.beasts.filter((b) => b.seenOn !== null).length : null} />
+      <HunterPetsNote seenCount={data ? countSeenBeasts(data.beasts) : null} />
       {state.status === HUNTER_PETS_STATUS.error ? (
         <LoadErrorRetry message={HUNTER_PETS_COPY.loadError} onRetry={state.retry} retrying={state.retrying} />
       ) : null}

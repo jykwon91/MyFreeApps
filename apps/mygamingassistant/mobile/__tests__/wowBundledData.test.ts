@@ -18,7 +18,8 @@ const DATA_CEILING_BYTES = 700_000;
 
 describe("the generated data the phone app ships", () => {
   it("follows the screens' lazy loads", () => {
-    expect(NAMES).toEqual(expect.arrayContaining(["changes/classic/talents.json", "changes/classic/spells.json", "races/races.json"]));
+    const read = ["changes/classic/talents.json", "changes/classic/spells.json", "races/races.json", "hunterPets/hunterPets.json", "hunterPets/classic/tamableBeasts.json"];
+    expect(NAMES).toEqual(expect.arrayContaining(read));
   });
 
   it("leaves out the change feeds and item lists no screen reads", () => {

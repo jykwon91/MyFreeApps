@@ -87,8 +87,9 @@ routes:
     not_on_mobile: Not built for the phone yet.
   /wow-forever/guide:
     not_on_mobile: A redirect on the website, not a page.
+  # Pet families, pet abilities and tamable beasts.
   /wow-forever/hunter-pets:
-    not_on_mobile: Not built for the phone yet.
+    screen: (app)/wow-forever/hunter-pets
   /wow-forever/items:
     not_on_mobile: Not built for the phone yet.
   /wow-forever/items/:id:

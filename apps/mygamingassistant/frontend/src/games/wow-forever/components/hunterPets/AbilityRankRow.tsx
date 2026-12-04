@@ -2,6 +2,7 @@ import { useState } from "react";
 import BeastName from "@/games/wow-forever/components/hunterPets/BeastName";
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
 import { HUNTER_PETS_EMPTY, TEACHERS_PREVIEW } from "@mygamingassistant/api-client/wow/data/hunterPets/hunterPetsConfig";
+import { areTeachersUnknown } from "@mygamingassistant/api-client/wow/lib/hunterPets/areTeachersUnknown";
 import type { PetAbilityRank } from "@mygamingassistant/api-client/wow/types/hunterPets/petAbilityRank";
 import type { TamableBeast } from "@mygamingassistant/api-client/wow/types/hunterPets/tamableBeast";
 import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
@@ -18,7 +19,7 @@ interface AbilityRankRowProps {
 export default function AbilityRankRow({ rank, abilityIsNew, teachers }: AbilityRankRowProps) {
   const [showAll, setShowAll] = useState(false);
   const shown = showAll ? teachers : teachers.slice(0, TEACHERS_PREVIEW);
-  const unknown = teachers.length === 0 && (abilityIsNew || rank.isNew);
+  const unknown = areTeachersUnknown({ isNew: abilityIsNew }, rank, teachers);
   return (
     <li className="space-y-1 border-t pt-2 first:border-t-0 first:pt-0" data-testid="ability-rank">
       <p className="flex flex-wrap items-center gap-x-2 text-sm">

@@ -1,0 +1,26 @@
+import { RETRY_MESSAGES } from "./retry";
+
+/** The Hunter pets screen's three lists, in the switch's order. */
+export const PETS_VIEWS = ["families", "abilities", "beasts"] as const;
+/** The route parameter that says which list is showing. */
+export const PETS_VIEW_PARAM = "view";
+
+/** The phone's own words for Hunter pets; those the website says too are in the shared copy. */
+export const PET_MESSAGES = {
+  viewLabel: "Show",
+  views: { families: "Families", abilities: "Abilities", beasts: "Beasts" },
+  picked: "Picked",
+  ownAbilities: (names: readonly string[]) => `Own abilities: ${names.join(", ")}`,
+  learnedByEvery: "Learned by every family",
+  rankLine: (rank: number, level: number) => `Rank ${rank} · pet level ${level}`,
+  clearSearchAndFamily: "Clear search and family",
+  ...RETRY_MESSAGES,
+} as const;
+
+export const PET_ICON_SIZE = 32;
+export const TAUGHT_ICON_SIZE = 16;
+export const ABILITY_CHEVRON_SIZE = 20;
+/** Lines of a beast's zones before they're cut short (not at large text sizes). */
+export const BEAST_ZONE_LINES = 2;
+/** The beast count is read out once the typing has stopped for this long. */
+export const BEAST_COUNT_ANNOUNCE_DELAY_MS = 800;
