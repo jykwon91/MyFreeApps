@@ -4,10 +4,14 @@ import type { AxiosRequestConfig, InternalAxiosRequestConfig } from "axios";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { DEFAULT_REQUEST_TIMEOUT_MS } from "../constants/requestTimeouts";
+import { SIGN_IN_CHANGED_MESSAGE } from "../constants/sessionRefresh";
 
 import api from "../lib/api";
 import { _resetPlatformForTests, configurePlatform } from "../platform/configurePlatform";
+import { _resetSessionRefreshForTests } from "../lib/session-refresh";
 import { axiosBaseQuery } from "../store/baseQuery";
+import { isCancelledRequest } from "../utils/isCancelledRequest";
+import { isNoResponse } from "../utils/isNoResponse";
 
 function configure(adapter: AxiosRequestConfig["adapter"], requestTimeoutMs?: number): void {
   configurePlatform({
@@ -25,6 +29,7 @@ const defaultAdapter = api.defaults.adapter;
 
 beforeEach(() => {
   _resetPlatformForTests();
+  _resetSessionRefreshForTests();
 });
 
 afterEach(() => {
@@ -58,7 +63,30 @@ describe("axiosBaseQuery", () => {
     const result = await axiosBaseQuery({ url: "/things" }, { signal: controller.signal } as never, {});
 
     expect(seen).toHaveLength(0);
-    expect(result.error).toEqual({ status: undefined, data: "canceled" });
+    expect(isCancelledRequest(result.error)).toBe(true);
+  });
+
+  it("says a request cancelled because the sign-in changed was cancelled", async () => {
+    let account: string | null = "me";
+    configurePlatform({
+      baseURL: "https://api.test",
+      tokenStore: { get: () => null, set: () => {}, clear: () => {}, renewalNeed: async () => "required" },
+      orgStore: { get: () => null },
+      isOnLogin: () => false,
+      onUnload: () => () => {},
+      currentAccount: () => account,
+      refreshSession: async () => {
+        account = null;
+        return "signed_out";
+      },
+    });
+
+    const result = await axiosBaseQuery({ url: "/things" }, { signal: new AbortController().signal } as never, {});
+
+    expect(result.error).toStrictEqual({ name: "CanceledError", status: undefined, data: SIGN_IN_CHANGED_MESSAGE });
+    expect(isCancelledRequest(result.error)).toBe(true);
+    // Still got no answer, so a screen that only asks that reads it as it always has.
+    expect(isNoResponse(result.error)).toBe(true);
   });
 
   it("hands the upload progress callback to the request", async () => {
@@ -125,6 +153,7 @@ describe("axiosBaseQuery", () => {
       const result = await axiosBaseQuery({ url: "/things", timeout: 50 }, { signal: new AbortController().signal } as never, {});
 
       expect(result.error).toEqual({ status: undefined, data: "timeout of 50ms exceeded" });
+      expect(isCancelledRequest(result.error)).toBe(false);
     } finally {
       server.closeAllConnections();
       await new Promise<void>((resolve) => server.close(() => resolve()));

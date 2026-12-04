@@ -2,6 +2,7 @@ import { documentsApi } from "@mybookkeeper/api-client/store/documentsApi";
 import { progressPercent } from "@mybookkeeper/api-client/utils/progressPercent";
 import type { UploadDocumentArgs } from "@mybookkeeper/api-client/types/document/UploadDocumentArgs";
 import type { ApiError } from "@platform/core/types/api-error";
+import { isCancelledRequest } from "@platform/core/utils/isCancelledRequest";
 import {
   FILE_REJECTED_STATUSES,
   LIMIT_REACHED_STATUS,
@@ -86,6 +87,11 @@ async function sendAll(workspaceId: string, dispatch: AppDispatch, getState: () 
     }
     // The result is the old workspace's: it mustn't show up under the new one.
     if (switchedAway) return "idle";
+    // Still in this workspace, so it was called off because the sign-in ended: not this file's or the network's fault.
+    if (isCancelledRequest(result.error)) {
+      dispatch(uploadFileChanged({ uri: next.uri, status: "queued" }));
+      return "signedOut";
+    }
     const error = result.error as ApiError;
     const status = error.status;
     if (status === LIMIT_REACHED_STATUS) {
