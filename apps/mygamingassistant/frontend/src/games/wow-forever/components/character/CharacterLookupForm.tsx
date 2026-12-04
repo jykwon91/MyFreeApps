@@ -1,8 +1,8 @@
 import { useId, useState, type FormEvent } from "react";
 import { LoadingButton } from "@platform/ui";
-import { CHARACTER_GEAR_NOTE } from "@/games/wow-forever/data/character/characterConfig";
-import { CHARACTER_BAD_NAME_MESSAGE } from "@/games/wow-forever/lib/character/characterLookupProblem";
-import { characterNameFromSlug, characterSlugFromName } from "@/games/wow-forever/lib/character/characterSlug";
+import { CHARACTER_GEAR_NOTE } from "@mygamingassistant/api-client/wow/data/character/characterConfig";
+import { CHARACTER_BAD_NAME_MESSAGE } from "@mygamingassistant/api-client/wow/lib/character/characterLookupProblem";
+import { characterNameFromSlug, characterSlugFromName } from "@mygamingassistant/api-client/wow/lib/character/characterSlug";
 
 interface CharacterLookupFormProps {
   recent: readonly string[];

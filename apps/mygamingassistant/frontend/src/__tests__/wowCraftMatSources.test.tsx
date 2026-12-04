@@ -4,21 +4,21 @@ import { MemoryRouter } from "react-router-dom";
 import FoodSourceList from "@/games/wow-forever/components/food/detail/FoodSourceList";
 import CraftMatSources from "@/games/wow-forever/components/crafting/CraftMatSources";
 import CraftSkinningList from "@/games/wow-forever/components/crafting/CraftSkinningList";
-import sourcesJson from "@/games/wow-forever/data/professions/crafting/classic/sources.json";
-import tailoringJson from "@/games/wow-forever/data/professions/crafting/tailoring.json";
-import enchantingJson from "@/games/wow-forever/data/professions/crafting/enchanting.json";
-import alchemyJson from "@/games/wow-forever/data/professions/crafting/alchemy.json";
-import blacksmithingJson from "@/games/wow-forever/data/professions/crafting/blacksmithing.json";
-import leatherworkingJson from "@/games/wow-forever/data/professions/crafting/leatherworking.json";
-import engineeringJson from "@/games/wow-forever/data/professions/crafting/engineering.json";
-import firstaidJson from "@/games/wow-forever/data/professions/crafting/firstaid.json";
-import trainerSkillsJson from "@/games/wow-forever/data/professions/crafting/classic/trainerSkills.json";
-import { resolveRoute } from "@/games/wow-forever/crafting/craftRoute";
-import { describeDisenchant, describeSkinning, isGathered, matSummary, soldToYou } from "@/games/wow-forever/crafting/matSources";
-import { shoppingList, shoppingListText } from "@/games/wow-forever/crafting/shoppingList";
-import { CRAFTING_ROUTES } from "@/games/wow-forever/data/professions/crafting/craftingRoutes";
-import { createSourceLookup, type RawSourcesFile } from "@/games/wow-forever/data/sourceDecode";
-import type { VendorPlace } from "@/games/wow-forever/types/recipeVendors/vendorPlace";
+import sourcesJson from "@mygamingassistant/api-client/wow/data/professions/crafting/classic/sources.json";
+import tailoringJson from "@mygamingassistant/api-client/wow/data/professions/crafting/tailoring.json";
+import enchantingJson from "@mygamingassistant/api-client/wow/data/professions/crafting/enchanting.json";
+import alchemyJson from "@mygamingassistant/api-client/wow/data/professions/crafting/alchemy.json";
+import blacksmithingJson from "@mygamingassistant/api-client/wow/data/professions/crafting/blacksmithing.json";
+import leatherworkingJson from "@mygamingassistant/api-client/wow/data/professions/crafting/leatherworking.json";
+import engineeringJson from "@mygamingassistant/api-client/wow/data/professions/crafting/engineering.json";
+import firstaidJson from "@mygamingassistant/api-client/wow/data/professions/crafting/firstaid.json";
+import trainerSkillsJson from "@mygamingassistant/api-client/wow/data/professions/crafting/classic/trainerSkills.json";
+import { resolveRoute } from "@mygamingassistant/api-client/wow/crafting/craftRoute";
+import { describeDisenchant, describeSkinning, isGathered, matSummary, soldToYou } from "@mygamingassistant/api-client/wow/crafting/matSources";
+import { shoppingList, shoppingListText } from "@mygamingassistant/api-client/wow/crafting/shoppingList";
+import { CRAFTING_ROUTES } from "@mygamingassistant/api-client/wow/data/professions/crafting/craftingRoutes";
+import { createSourceLookup, type RawSourcesFile } from "@mygamingassistant/api-client/wow/data/sourceDecode";
+import type { VendorPlace } from "@mygamingassistant/api-client/wow/types/recipeVendors/vendorPlace";
 import {
   canFarm,
   describeCommonDrop,
@@ -32,11 +32,11 @@ import {
   mobsForLevel,
   rankObjectSpots,
   stockLabel,
-} from "@/games/wow-forever/food/recipeSources";
-import { FACTION, TERRITORY } from "@/games/wow-forever/types/worldMap";
-import { COOKING_ROUTE } from "@/games/wow-forever/data/professions/cooking";
-import { FOOD_SOURCES } from "@/games/wow-forever/data/food/recipeSourceData";
-import type { CraftingFile, CraftingProfession, TrainerSkills } from "@/games/wow-forever/types/crafting";
+} from "@mygamingassistant/api-client/wow/food/recipeSources";
+import { FACTION, TERRITORY } from "@mygamingassistant/api-client/wow/types/worldMap";
+import { COOKING_ROUTE } from "@mygamingassistant/api-client/wow/data/professions/cooking";
+import { FOOD_SOURCES } from "@mygamingassistant/api-client/wow/data/food/recipeSourceData";
+import type { CraftingFile, CraftingProfession, TrainerSkills } from "@mygamingassistant/api-client/wow/types/crafting";
 import CraftMakeLines from "@/games/wow-forever/components/crafting/CraftMakeLines";
 import { iconSources, itemIconFile } from "./wowIconFiles";
 

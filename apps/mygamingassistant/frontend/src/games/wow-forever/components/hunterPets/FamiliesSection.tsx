@@ -1,9 +1,9 @@
 import FamilyCard from "@/games/wow-forever/components/hunterPets/FamilyCard";
 import GuideSection from "@/games/wow-forever/components/shared/GuideSection";
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
-import type { HunterFamily } from "@/games/wow-forever/types/hunterPets/hunterFamily";
-import type { PetAbility } from "@/games/wow-forever/types/hunterPets/petAbility";
-import { PROVENANCE } from "@/games/wow-forever/types/provenance/provenance";
+import type { HunterFamily } from "@mygamingassistant/api-client/wow/types/hunterPets/hunterFamily";
+import type { PetAbility } from "@mygamingassistant/api-client/wow/types/hunterPets/petAbility";
+import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
 
 interface FamiliesSectionProps {
   families: readonly HunterFamily[];

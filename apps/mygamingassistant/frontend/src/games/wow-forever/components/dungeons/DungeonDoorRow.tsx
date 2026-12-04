@@ -2,11 +2,11 @@ import { Navigation } from "lucide-react";
 import { Link } from "react-router-dom";
 import { DETAIL_LINK } from "@/games/wow-forever/components/food/detail/detailStyles";
 import InstanceInterior from "@/games/wow-forever/components/worldMap/InstanceInterior";
-import { directionsHref } from "@/games/wow-forever/food/recipeSources";
-import { doorLabel } from "@/games/wow-forever/lib/dungeons/describeDungeon";
-import type { DungeonDoor } from "@/games/wow-forever/types/dungeons/dungeonDoor";
-import type { Interior } from "@/games/wow-forever/worldMap/interiors";
-import { formatMapCoords } from "@/games/wow-forever/worldMap/routeDistance";
+import { directionsHref } from "@mygamingassistant/api-client/wow/food/recipeSources";
+import { doorLabel } from "@mygamingassistant/api-client/wow/lib/dungeons/describeDungeon";
+import type { DungeonDoor } from "@mygamingassistant/api-client/wow/types/dungeons/dungeonDoor";
+import type { Interior } from "@mygamingassistant/api-client/wow/worldMap/interiors";
+import { formatMapCoords } from "@mygamingassistant/api-client/wow/worldMap/routeDistance";
 
 interface DungeonDoorRowProps {
   door: DungeonDoor;

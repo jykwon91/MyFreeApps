@@ -1,9 +1,9 @@
-import { AUCTION_PRICE_REGION_LABEL } from "@/games/wow-forever/data/priceFactions";
-import { useNow } from "@/games/wow-forever/hooks/useNow";
-import { relativeTime } from "@/games/wow-forever/lib/serverStatusTime";
-import { pricesAreOld } from "@/games/wow-forever/prices/priceFreshness";
-import { priceHouseLabel } from "@/games/wow-forever/prices/priceHouseLabel";
-import type { PriceHouse } from "@/games/wow-forever/types/priceHouse";
+import { AUCTION_PRICE_REGION_LABEL } from "@mygamingassistant/api-client/wow/data/priceFactions";
+import { useNow } from "@mygamingassistant/api-client/wow/hooks/useNow";
+import { relativeTime } from "@mygamingassistant/api-client/wow/lib/serverStatusTime";
+import { pricesAreOld } from "@mygamingassistant/api-client/wow/prices/priceFreshness";
+import { priceHouseLabel } from "@mygamingassistant/api-client/wow/prices/priceHouseLabel";
+import type { PriceHouse } from "@mygamingassistant/api-client/wow/types/priceHouse";
 
 /** "updated 3 hours ago" re-reads the clock this often. */
 const CLOCK_MS = 60_000;

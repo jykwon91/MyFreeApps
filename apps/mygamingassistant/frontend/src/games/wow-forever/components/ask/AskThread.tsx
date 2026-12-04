@@ -1,9 +1,9 @@
-import { ASK_COPY } from "@/games/wow-forever/data/ask/askCopy";
+import { ASK_COPY } from "@mygamingassistant/api-client/wow/data/ask/askCopy";
 import AskStepLines from "@/games/wow-forever/components/ask/AskStepLines";
 import AssistantTurn from "@/games/wow-forever/components/ask/AssistantTurn";
 import UserBubble from "@/games/wow-forever/components/ask/UserBubble";
-import type { AskChatState } from "@/games/wow-forever/types/ask/askChatState";
-import type { AskToolDataState } from "@/games/wow-forever/types/ask/askToolDataState";
+import type { AskChatState } from "@mygamingassistant/api-client/wow/types/ask/askChatState";
+import type { AskToolDataState } from "@mygamingassistant/api-client/wow/types/ask/askToolDataState";
 
 interface AskThreadProps {
   chat: AskChatState;

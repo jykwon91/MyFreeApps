@@ -1,5 +1,5 @@
 import NumberField from "@/games/wow-forever/components/shared/NumberField";
-import { clampInt } from "@/games/wow-forever/lib/itemBrowser/itemBrowserParams";
+import { clampInt } from "@mygamingassistant/api-client/wow/lib/itemBrowser/itemBrowserParams";
 
 interface LevelRangeFieldsProps {
   legend: string;

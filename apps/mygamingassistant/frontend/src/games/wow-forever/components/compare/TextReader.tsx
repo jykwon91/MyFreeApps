@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Button } from "@platform/ui";
-import { parseTooltipText, type ParsedTooltip } from "@/games/wow-forever/parsing/parseTooltipText";
+import { parseTooltipText, type ParsedTooltip } from "@mygamingassistant/api-client/wow/parsing/parseTooltipText";
 
 interface TextReaderProps {
   itemLabel: string;

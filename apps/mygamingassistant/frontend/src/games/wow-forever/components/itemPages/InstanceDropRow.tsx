@@ -1,6 +1,6 @@
 import FoodDirectionsLink from "@/games/wow-forever/components/food/detail/FoodDirectionsLink";
-import { instanceDropText, instanceLevelText } from "@/games/wow-forever/lib/itemPages/describeItem";
-import type { InstanceDrop } from "@/games/wow-forever/types/itemPages/instanceDrop";
+import { instanceDropText, instanceLevelText } from "@mygamingassistant/api-client/wow/lib/itemPages/describeItem";
+import type { InstanceDrop } from "@mygamingassistant/api-client/wow/types/itemPages/instanceDrop";
 
 /** "Emperor Dagran Thaurissan · boss, level 59 · 19.8%" — in Blackrock Depths, with Directions to its door. */
 export default function InstanceDropRow({ drop }: { drop: InstanceDrop }) {

@@ -5,15 +5,15 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import WowRecipesPage from "@/games/wow-forever/pages/WowRecipesPage";
-import { RECIPES_TEXT } from "@/games/wow-forever/data/recipes/recipesConfig";
-import itemCategoriesJson from "@/games/wow-forever/data/items/itemCategories.json";
-import { decodeItemCategories } from "@/games/wow-forever/lib/auctionHouse/decodeItemCategories";
-import type { ItemCategoriesFile } from "@/games/wow-forever/types/auctionHouse/itemCategoriesFile";
+import { RECIPES_TEXT } from "@mygamingassistant/api-client/wow/data/recipes/recipesConfig";
+import itemCategoriesJson from "@mygamingassistant/api-client/wow/data/items/itemCategories.json";
+import { decodeItemCategories } from "@mygamingassistant/api-client/wow/lib/auctionHouse/decodeItemCategories";
+import type { ItemCategoriesFile } from "@mygamingassistant/api-client/wow/types/auctionHouse/itemCategoriesFile";
 import { resetWowModules } from "@/test/resetWowModules";
 
 // The page fetches the item categories over HTTP; the tests hand it the same file.
 const loadItemCategories = vi.hoisted(() => vi.fn());
-vi.mock("@/games/wow-forever/lib/itemCategoriesLoader", () => ({ loadItemCategories }));
+vi.mock("@mygamingassistant/api-client/wow/lib/itemCategoriesLoader", () => ({ loadItemCategories }));
 
 function LocationProbe() {
   const location = useLocation();

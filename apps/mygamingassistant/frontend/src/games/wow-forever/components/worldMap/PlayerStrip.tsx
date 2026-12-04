@@ -1,14 +1,14 @@
 import UseCharacterReset from "@/games/wow-forever/components/character/UseCharacterReset";
-import { useCharacterReset } from "@/games/wow-forever/hooks/useCharacterReset";
+import { useCharacterReset } from "@mygamingassistant/api-client/wow/hooks/useCharacterReset";
 import SegmentedToggle from "@/games/wow-forever/components/shared/SegmentedToggle";
 import WhereAreYou from "@/games/wow-forever/components/worldMap/WhereAreYou";
 import ZoneSelect from "@/games/wow-forever/components/worldMap/ZoneSelect";
 import LevelCapNote from "@/games/wow-forever/components/shared/LevelCapNote";
-import { levelCap, playerLevel } from "@/games/wow-forever/data/levelCap";
-import type { PlayerSettings } from "@/games/wow-forever/hooks/usePlayerSettings";
-import { FACTION, type PlayerFaction, type WorldMapData } from "@/games/wow-forever/types/worldMap";
-import type { Place } from "@/games/wow-forever/worldMap/places";
-import { PLAYER_FACTION_OPTIONS } from "@/games/wow-forever/data/playerFactionOptions";
+import { levelCap, playerLevel } from "@mygamingassistant/api-client/wow/data/levelCap";
+import type { PlayerSettings } from "@mygamingassistant/api-client/wow/hooks/usePlayerSettings";
+import { FACTION, type PlayerFaction, type WorldMapData } from "@mygamingassistant/api-client/wow/types/worldMap";
+import type { Place } from "@mygamingassistant/api-client/wow/worldMap/places";
+import { PLAYER_FACTION_OPTIONS } from "@mygamingassistant/api-client/wow/data/playerFactionOptions";
 import ClassSelect from "@/games/wow-forever/components/shared/ClassSelect";
 
 interface PlayerStripProps {

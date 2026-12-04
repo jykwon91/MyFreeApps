@@ -1,7 +1,7 @@
 import { useId, useState } from "react";
 import GuildTitleBadge from "@/games/wow-forever/components/guild/GuildTitleBadge";
-import { GUILD_TITLE_COPY, GUILD_TITLE_SHOWN } from "@/games/wow-forever/data/guild/guildTitles";
-import type { GuildTitle } from "@/games/wow-forever/types/guild/guildTitle";
+import { GUILD_TITLE_COPY, GUILD_TITLE_SHOWN } from "@mygamingassistant/api-client/wow/data/guild/guildTitles";
+import type { GuildTitle } from "@mygamingassistant/api-client/wow/types/guild/guildTitle";
 
 interface GuildMemberTitlesProps {
   /** The member's titles, rarest first; undefined or empty for none. */

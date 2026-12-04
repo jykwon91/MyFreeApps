@@ -1,11 +1,11 @@
 import { useState } from "react";
 import FarmLeftOutLists from "@/games/wow-forever/components/farm/FarmLeftOutLists";
-import { FARM_TEXT } from "@/games/wow-forever/data/farm/farmConfig";
-import { levelRange } from "@/games/wow-forever/food/recipeSources";
-import { otherCountsText } from "@/games/wow-forever/lib/farm/farmRowNotes";
-import type { FarmDrop } from "@/games/wow-forever/types/farm/farmDrop";
-import type { FarmLookup } from "@/games/wow-forever/types/farm/farmLookup";
-import type { PlayerFaction } from "@/games/wow-forever/types/worldMap";
+import { FARM_TEXT } from "@mygamingassistant/api-client/wow/data/farm/farmConfig";
+import { levelRange } from "@mygamingassistant/api-client/wow/food/recipeSources";
+import { otherCountsText } from "@mygamingassistant/api-client/wow/lib/farm/farmRowNotes";
+import type { FarmDrop } from "@mygamingassistant/api-client/wow/types/farm/farmDrop";
+import type { FarmLookup } from "@mygamingassistant/api-client/wow/types/farm/farmLookup";
+import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
 
 interface FarmOtherDropsProps {
   name: string;

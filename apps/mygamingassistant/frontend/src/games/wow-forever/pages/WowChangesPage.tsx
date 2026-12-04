@@ -2,7 +2,7 @@ import ChangeFeedBody from "@/games/wow-forever/components/changes/ChangeFeedBod
 import ChangeFeedNote from "@/games/wow-forever/components/changes/ChangeFeedNote";
 import ChangeFiltersBar from "@/games/wow-forever/components/changes/ChangeFiltersBar";
 import WowPageHeader from "@/games/wow-forever/components/shared/WowPageHeader";
-import { useChangeFilters } from "@/games/wow-forever/hooks/useChangeFilters";
+import { useChangeFilters } from "@mygamingassistant/api-client/wow/hooks/useChangeFilters";
 import { useDocumentTitle } from "@/games/wow-forever/hooks/useDocumentTitle";
 
 /** /wow-forever/changes — what WoW Forever changed from Classic, worked out from the two clients' game files. */

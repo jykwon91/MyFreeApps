@@ -1,4 +1,4 @@
-import { MIN_ITEM_QUERY_LENGTH } from "@/games/wow-forever/data/itemSearchConfig";
+import { MIN_ITEM_QUERY_LENGTH } from "@mygamingassistant/api-client/wow/data/itemSearchConfig";
 
 interface ItemSearchHintProps {
   /** True once something (but too little) is typed. */

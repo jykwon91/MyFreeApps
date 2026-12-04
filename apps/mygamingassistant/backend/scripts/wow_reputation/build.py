@@ -15,8 +15,8 @@ Game data © Blizzard Entertainment. Never hand-edit the output.
 """
 from __future__ import annotations
 
-from scripts.wow_food.build import WOW_DATA_DIR
 from scripts.wow_gear.build import write_json
+from scripts.wow_paths import WOW_DATA_DIR
 from scripts.wow_reputation.factions import faction_groups
 from scripts.wow_talents.blizzard_api import BlizzardStatic, blizzard_credentials, namespace_build
 

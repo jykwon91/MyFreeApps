@@ -4,8 +4,8 @@ import OutageList from "@/games/wow-forever/components/serverStatus/history/Outa
 import RulesetTimelineRow from "@/games/wow-forever/components/serverStatus/history/RulesetTimelineRow";
 import ServerStatusHistorySkeleton from "@/games/wow-forever/components/serverStatus/history/ServerStatusHistorySkeleton";
 import TimelineLegend from "@/games/wow-forever/components/serverStatus/history/TimelineLegend";
-import type { HistoryRange } from "@/games/wow-forever/types/serverStatus/historyRange";
-import type { ServerStatusHistoryResponse } from "@/games/wow-forever/types/serverStatus/serverStatusHistoryResponse";
+import type { HistoryRange } from "@mygamingassistant/api-client/wow/types/serverStatus/historyRange";
+import type { ServerStatusHistoryResponse } from "@mygamingassistant/api-client/wow/types/serverStatus/serverStatusHistoryResponse";
 
 interface ServerStatusHistoryBodyProps {
   data: ServerStatusHistoryResponse | undefined;

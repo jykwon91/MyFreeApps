@@ -1,8 +1,8 @@
 import clsx from "clsx";
 import { cn } from "@platform/ui";
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
-import { TOGGLE_ICON_SIZE } from "@/games/wow-forever/data/icons/wowIconConfig";
-import type { SegmentedOption } from "@/games/wow-forever/types/segmentedOption";
+import { TOGGLE_ICON_SIZE } from "@mygamingassistant/api-client/wow/data/icons/wowIconConfig";
+import type { SegmentedOption } from "@mygamingassistant/api-client/wow/types/segmentedOption";
 
 interface SegmentedToggleProps<T extends string> {
   label: string;

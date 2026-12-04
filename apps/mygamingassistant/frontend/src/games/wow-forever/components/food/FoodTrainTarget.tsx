@@ -1,9 +1,9 @@
 import FoodDetailLink from "@/games/wow-forever/components/food/FoodDetailLink";
 import FoodPriceLine from "@/games/wow-forever/components/food/FoodPriceLine";
 import FoodChips from "@/games/wow-forever/components/food/FoodChips";
-import type { FoodActivity } from "@/games/wow-forever/food/foodActivities";
-import { describeBuff, describeRestore } from "@/games/wow-forever/food/foodText";
-import type { FoodPick } from "@/games/wow-forever/food/rankFoods";
+import type { FoodActivity } from "@mygamingassistant/api-client/wow/food/foodActivities";
+import { describeBuff, describeRestore } from "@mygamingassistant/api-client/wow/food/foodText";
+import type { FoodPick } from "@mygamingassistant/api-client/wow/food/rankFoods";
 
 /** Something better than the top pick that your Cooking skill can't make yet. */
 interface FoodTrainTargetProps {

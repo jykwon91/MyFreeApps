@@ -1,14 +1,14 @@
 import {
   SERVER_STATUS_HISTORY_POLLING,
   useGetServerStatusHistoryQuery,
-} from "@/games/wow-forever/api/wowServerStatusApi";
+} from "@mygamingassistant/api-client/wow/api/wowServerStatusApi";
 import ServerStatusHistoryBody from "@/games/wow-forever/components/serverStatus/history/ServerStatusHistoryBody";
 import SegmentedToggle from "@/games/wow-forever/components/shared/SegmentedToggle";
-import { HISTORY_RANGE_OPTIONS } from "@/games/wow-forever/data/serverStatus/historyRanges";
-import { useHistoryRange } from "@/games/wow-forever/hooks/useHistoryRange";
-import { useNow } from "@/games/wow-forever/hooks/useNow";
-import { useWowRegion } from "@/games/wow-forever/hooks/useWowRegion";
-import { localTimeZoneName } from "@/games/wow-forever/lib/serverStatus/formatLocalTime";
+import { HISTORY_RANGE_OPTIONS } from "@mygamingassistant/api-client/wow/data/serverStatus/historyRanges";
+import { useHistoryRange } from "@mygamingassistant/api-client/wow/hooks/useHistoryRange";
+import { useNow } from "@mygamingassistant/api-client/wow/hooks/useNow";
+import { useWowRegion } from "@mygamingassistant/api-client/wow/hooks/useWowRegion";
+import { localTimeZoneName } from "@mygamingassistant/api-client/wow/lib/serverStatus/formatLocalTime";
 
 const CLOCK_TICK_MS = 60_000;
 

@@ -7,10 +7,10 @@ import {
   RARE_LEVEL_MAX,
   RARE_LEVEL_MIN,
   RARES_EMPTY,
-} from "@/games/wow-forever/data/rares/raresConfig";
-import { isDefaultRareFilters, toLevel } from "@/games/wow-forever/lib/rares/rareFilterParams";
-import type { RareFilters } from "@/games/wow-forever/types/rares/rareFilters";
-import type { RareZone } from "@/games/wow-forever/types/rares/rareZone";
+} from "@mygamingassistant/api-client/wow/data/rares/raresConfig";
+import { isDefaultRareFilters, toLevel } from "@mygamingassistant/api-client/wow/lib/rares/rareFilterParams";
+import type { RareFilters } from "@mygamingassistant/api-client/wow/types/rares/rareFilters";
+import type { RareZone } from "@mygamingassistant/api-client/wow/types/rares/rareZone";
 
 interface RareFiltersBarProps {
   zones: readonly RareZone[];

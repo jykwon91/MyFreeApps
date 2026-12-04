@@ -1,12 +1,12 @@
 import { useRef, useState, type KeyboardEvent } from "react";
 import CharacterTalentCell from "@/games/wow-forever/components/character/CharacterTalentCell";
 import TalentTreeCard from "@/games/wow-forever/components/talents/TalentTreeCard";
-import { talentCellOffset } from "@/games/wow-forever/lib/talents/talentArrows";
-import { talentCellState } from "@/games/wow-forever/lib/talents/talentCellState";
-import { nextTalentIndex, talentGridDirection } from "@/games/wow-forever/lib/talents/talentGridNavigation";
-import { treePoints } from "@/games/wow-forever/lib/talents/talentRules";
-import type { TalentBuild } from "@/games/wow-forever/types/talents/talentBuild";
-import type { TalentTree } from "@/games/wow-forever/types/talents/talentTree";
+import { talentCellOffset } from "@mygamingassistant/api-client/wow/lib/talents/talentArrows";
+import { talentCellState } from "@mygamingassistant/api-client/wow/lib/talents/talentCellState";
+import { nextTalentIndex, talentGridDirection } from "@mygamingassistant/api-client/wow/lib/talents/talentGridNavigation";
+import { treePoints } from "@mygamingassistant/api-client/wow/lib/talents/talentRules";
+import type { TalentBuild } from "@mygamingassistant/api-client/wow/types/talents/talentBuild";
+import type { TalentTree } from "@mygamingassistant/api-client/wow/types/talents/talentTree";
 
 interface CharacterTalentTreeViewProps {
   trees: readonly TalentTree[];

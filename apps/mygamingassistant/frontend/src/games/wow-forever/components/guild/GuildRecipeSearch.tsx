@@ -1,14 +1,14 @@
 import { useId } from "react";
 import GuildRecipeResults from "@/games/wow-forever/components/guild/GuildRecipeResults";
-import { GUILD_CONTROL } from "@/games/wow-forever/data/guild/guildStyles";
+import { GUILD_CONTROL } from "@mygamingassistant/api-client/wow/data/guild/guildStyles";
 import {
   RECIPE_QUERY_MAX_LENGTH,
   RECIPE_QUERY_MIN_LENGTH,
   RECIPE_SEARCH_DEBOUNCE_MS,
   RECIPE_SEARCH_PARAM,
-} from "@/games/wow-forever/data/guild/recipeSearchConfig";
-import { useDebouncedSearchParam } from "@/games/wow-forever/hooks/useDebouncedSearchParam";
-import { searchableQuery } from "@/games/wow-forever/lib/guild/guildRecipes";
+} from "@mygamingassistant/api-client/wow/data/guild/recipeSearchConfig";
+import { useDebouncedSearchParam } from "@mygamingassistant/api-client/wow/hooks/useDebouncedSearchParam";
+import { searchableQuery } from "@mygamingassistant/api-client/wow/lib/guild/guildRecipes";
 
 /** "Who can craft this?": search the recipes the guild's members know by name. */
 export default function GuildRecipeSearch({ slug }: { slug: string }) {

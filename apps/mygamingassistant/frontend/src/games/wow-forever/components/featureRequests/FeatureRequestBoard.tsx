@@ -4,14 +4,14 @@ import FeatureRequestEmpty from "@/games/wow-forever/components/featureRequests/
 import FeatureRequestFilters from "@/games/wow-forever/components/featureRequests/FeatureRequestFilters";
 import FeatureRequestList from "@/games/wow-forever/components/featureRequests/FeatureRequestList";
 import FeatureRequestListSkeleton from "@/games/wow-forever/components/featureRequests/FeatureRequestListSkeleton";
-import { BOARD_SECTION_ID } from "@/games/wow-forever/data/featureRequests/featureRequestBoard";
-import { SUGGEST_COPY } from "@/games/wow-forever/data/featureRequests/suggestCopy";
-import { isFilteredBoard } from "@/games/wow-forever/lib/featureRequests/boardParams";
-import { ideasCountLabel } from "@/games/wow-forever/lib/featureRequests/featureRequestFormat";
-import type { BoardFilters } from "@/games/wow-forever/types/featureRequests/boardFilters";
-import type { FeatureBoardState } from "@/games/wow-forever/types/featureRequests/featureBoardState";
-import type { MeTooState } from "@/games/wow-forever/types/featureRequests/meTooState";
-import type { PublicStory } from "@/games/wow-forever/types/featureRequests/publicStory";
+import { BOARD_SECTION_ID } from "@mygamingassistant/api-client/wow/data/featureRequests/featureRequestBoard";
+import { SUGGEST_COPY } from "@mygamingassistant/api-client/wow/data/featureRequests/suggestCopy";
+import { isFilteredBoard } from "@mygamingassistant/api-client/wow/lib/featureRequests/boardParams";
+import { ideasCountLabel } from "@mygamingassistant/api-client/wow/lib/featureRequests/featureRequestFormat";
+import type { BoardFilters } from "@mygamingassistant/api-client/wow/types/featureRequests/boardFilters";
+import type { FeatureBoardState } from "@mygamingassistant/api-client/wow/types/featureRequests/featureBoardState";
+import type { MeTooState } from "@mygamingassistant/api-client/wow/types/featureRequests/meTooState";
+import type { PublicStory } from "@mygamingassistant/api-client/wow/types/featureRequests/publicStory";
 
 interface FeatureRequestBoardProps {
   board: FeatureBoardState;

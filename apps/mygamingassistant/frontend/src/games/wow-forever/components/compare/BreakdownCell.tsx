@@ -1,5 +1,5 @@
-import { formatStatAmount, isStatKey } from "@/games/wow-forever/data/statKeys";
-import type { ScoreRow } from "@/games/wow-forever/scoring/scoreTypes";
+import { formatStatAmount, isStatKey } from "@mygamingassistant/api-client/wow/data/statKeys";
+import type { ScoreRow } from "@mygamingassistant/api-client/wow/scoring/scoreTypes";
 
 function amountText(row: ScoreRow): string {
   if (isStatKey(row.key)) return formatStatAmount(row.key, row.amount);

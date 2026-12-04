@@ -1,6 +1,6 @@
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
-import { DOWNRANK_PROVENANCE_DETAIL } from "@/games/wow-forever/data/downrank/downrankLabels";
-import type { DownrankRow } from "@/games/wow-forever/types/downrank/downrankRow";
+import { DOWNRANK_PROVENANCE_DETAIL } from "@mygamingassistant/api-client/wow/data/downrank/downrankLabels";
+import type { DownrankRow } from "@mygamingassistant/api-client/wow/types/downrank/downrankRow";
 
 interface DownrankRankLabelProps {
   row: DownrankRow;

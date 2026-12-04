@@ -1,7 +1,7 @@
 import { Fragment } from "react";
 import AuctionPriceTag from "@/games/wow-forever/components/prices/AuctionPriceTag";
 import ItemIcon from "@/games/wow-forever/components/shared/ItemIcon";
-import type { CraftReagent } from "@/games/wow-forever/types/crafting";
+import type { CraftReagent } from "@mygamingassistant/api-client/wow/types/crafting";
 
 interface ItemCountListProps {
   items: readonly CraftReagent[];

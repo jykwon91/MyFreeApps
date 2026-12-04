@@ -9,8 +9,8 @@ import json
 from collections.abc import Mapping, MutableMapping
 from typing import Any
 
-from scripts.wow_food.build import WOW_DATA_DIR
 from scripts.wow_item_pages.finder import instance_rows, load_finder
+from scripts.wow_paths import WOW_DATA_DIR
 from scripts.wow_world_map.coords import ZoneBounds
 
 CLASSIC_DUNGEONS = WOW_DATA_DIR / "worldMap" / "classic" / "classicDungeons.json"

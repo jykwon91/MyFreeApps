@@ -1,4 +1,4 @@
-import { SPELLBOOK_SKELETON_ROWS, SPELLBOOK_SKELETON_TABS } from "@/games/wow-forever/data/spellbook/spellbookConfig";
+import { SPELLBOOK_SKELETON_ROWS, SPELLBOOK_SKELETON_TABS } from "@mygamingassistant/api-client/wow/data/spellbook/spellbookConfig";
 
 const BAR = "rounded bg-muted animate-pulse";
 

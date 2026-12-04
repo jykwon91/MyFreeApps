@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { WOW_CLASSES } from "@/games/wow-forever/data/classes";
-import { TALENT_BUILD_CODE_VERSION, TALENT_COLUMNS, TALENT_TIERS } from "@/games/wow-forever/data/talents/talentConfig";
-import { loadTalentClass } from "@/games/wow-forever/lib/talents/loadTalentClass";
-import { decodeTalentBuild, decodeTalentLevel, encodeTalentBuild } from "@/games/wow-forever/lib/talents/talentBuildCode";
-import { talentArrows } from "@/games/wow-forever/lib/talents/talentArrows";
-import { addPoint, emptyBuild, isLegalBuild } from "@/games/wow-forever/lib/talents/talentRules";
-import type { TalentBuild } from "@/games/wow-forever/types/talents/talentBuild";
-import type { TalentTree } from "@/games/wow-forever/types/talents/talentTree";
+import { WOW_CLASSES } from "@mygamingassistant/api-client/wow/data/classes";
+import { TALENT_BUILD_CODE_VERSION, TALENT_COLUMNS, TALENT_TIERS } from "@mygamingassistant/api-client/wow/data/talents/talentConfig";
+import { loadTalentClass } from "@mygamingassistant/api-client/wow/lib/talents/loadTalentClass";
+import { decodeTalentBuild, decodeTalentLevel, encodeTalentBuild } from "@mygamingassistant/api-client/wow/lib/talents/talentBuildCode";
+import { talentArrows } from "@mygamingassistant/api-client/wow/lib/talents/talentArrows";
+import { addPoint, emptyBuild, isLegalBuild } from "@mygamingassistant/api-client/wow/lib/talents/talentRules";
+import type { TalentBuild } from "@mygamingassistant/api-client/wow/types/talents/talentBuild";
+import type { TalentTree } from "@mygamingassistant/api-client/wow/types/talents/talentTree";
 import { talentTreesFixture } from "@/test/talentTreesFixture";
 
 const TREES = talentTreesFixture();

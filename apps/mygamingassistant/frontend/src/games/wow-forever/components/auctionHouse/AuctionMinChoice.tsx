@@ -1,6 +1,6 @@
 import AuctionFilterChips from "@/games/wow-forever/components/auctionHouse/AuctionFilterChips";
-import { MIN_CHOICE_ANY } from "@/games/wow-forever/data/auctionHouse/auctionFilterOptions";
-import type { AuctionChipOption } from "@/games/wow-forever/types/auctionHouse/auctionChipOption";
+import { MIN_CHOICE_ANY } from "@mygamingassistant/api-client/wow/data/auctionHouse/auctionFilterOptions";
+import type { AuctionChipOption } from "@mygamingassistant/api-client/wow/types/auctionHouse/auctionChipOption";
 
 interface AuctionMinChoiceProps {
   legend: string;

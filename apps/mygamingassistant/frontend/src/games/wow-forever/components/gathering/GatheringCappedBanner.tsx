@@ -1,7 +1,7 @@
 import { AlertBox } from "@platform/ui";
 import TrainerMapLink from "@/games/wow-forever/components/professions/TrainerMapLink";
-import type { TrainerNpc } from "@/games/wow-forever/data/professions/professionTypes";
-import type { CappedRank } from "@/games/wow-forever/types/gathering/cappedRank";
+import type { TrainerNpc } from "@mygamingassistant/api-client/wow/data/professions/professionTypes";
+import type { CappedRank } from "@mygamingassistant/api-client/wow/types/gathering/cappedRank";
 
 interface GatheringCappedBannerProps {
   capped: CappedRank;

@@ -1,4 +1,4 @@
-import { ENCHANT_SLOTS, type EnchantSlot } from "@/games/wow-forever/crafting/cheapestRoute";
+import { ENCHANT_SLOTS, type EnchantSlot } from "@mygamingassistant/api-client/wow/crafting/cheapestRoute";
 
 interface CraftSlotChecklistProps {
   excluded: ReadonlySet<EnchantSlot>;

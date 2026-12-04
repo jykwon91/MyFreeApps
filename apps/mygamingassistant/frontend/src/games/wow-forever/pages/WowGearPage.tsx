@@ -5,8 +5,8 @@ import GearSettingsBar from "@/games/wow-forever/components/gear/GearSettingsBar
 import BisListsView from "@/games/wow-forever/components/gear/bisLists/BisListsView";
 import SegmentedToggle from "@/games/wow-forever/components/shared/SegmentedToggle";
 import WowPageHeader from "@/games/wow-forever/components/shared/WowPageHeader";
-import { GEAR_VIEW, GEAR_VIEWS } from "@/games/wow-forever/data/gear/gearViews";
-import { useGearData } from "@/games/wow-forever/hooks/useGearData";
+import { GEAR_VIEW, GEAR_VIEWS } from "@mygamingassistant/api-client/wow/data/gear/gearViews";
+import { useGearData } from "@mygamingassistant/api-client/wow/hooks/useGearData";
 import { useGearSettings } from "@/games/wow-forever/hooks/useGearSettings";
 import { useSharedBisListLink } from "@/games/wow-forever/hooks/useSharedBisListLink";
 

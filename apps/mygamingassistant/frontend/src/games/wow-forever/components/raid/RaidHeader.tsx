@@ -2,9 +2,9 @@ import RaidDiscordLink from "@/games/wow-forever/components/raid/RaidDiscordLink
 import RaidIcon from "@/games/wow-forever/components/raid/RaidIcon";
 import RaidSchedule from "@/games/wow-forever/components/raid/RaidSchedule";
 import RaidStateChip from "@/games/wow-forever/components/raid/RaidStateChip";
-import { RAID_ICON } from "@/games/wow-forever/data/raidPage";
-import { raidSubtitle, seatsLabel } from "@/games/wow-forever/lib/raidLabels";
-import type { RaidPage } from "@/games/wow-forever/types/raid";
+import { RAID_ICON } from "@mygamingassistant/api-client/wow/data/raidPage";
+import { raidSubtitle, seatsLabel } from "@mygamingassistant/api-client/wow/lib/raidLabels";
+import type { RaidPage } from "@mygamingassistant/api-client/wow/types/raid";
 
 interface RaidHeaderProps {
   page: RaidPage;

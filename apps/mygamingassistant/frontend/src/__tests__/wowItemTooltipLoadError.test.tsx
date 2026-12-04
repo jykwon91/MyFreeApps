@@ -4,8 +4,8 @@ import { MemoryRouter } from "react-router-dom";
 import ItemNameLink from "@/games/wow-forever/components/itemPages/ItemNameLink";
 
 // Hand of Justice (11815) lives in shard 39: the first load fails, the next succeeds.
-vi.mock("@/games/wow-forever/data/itemPages/itemPageShards", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/games/wow-forever/data/itemPages/itemPageShards")>();
+vi.mock("@mygamingassistant/api-client/wow/data/itemPages/itemPageShards", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@mygamingassistant/api-client/wow/data/itemPages/itemPageShards")>();
   const key = Object.keys(actual.FOREVER_ITEM_SHARDS).find((k) => k.endsWith("/39.json")) as string;
   const real = actual.FOREVER_ITEM_SHARDS[key];
   let calls = 0;

@@ -1,4 +1,4 @@
-import { BOARD_SKELETON_CARDS } from "@/games/wow-forever/data/featureRequests/featureRequestBoard";
+import { BOARD_SKELETON_CARDS } from "@mygamingassistant/api-client/wow/data/featureRequests/featureRequestBoard";
 
 const BAR = "rounded-md bg-muted motion-safe:animate-pulse";
 

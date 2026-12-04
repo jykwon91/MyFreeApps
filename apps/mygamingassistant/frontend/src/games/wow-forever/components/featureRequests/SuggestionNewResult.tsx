@@ -1,8 +1,8 @@
 import StoryCard from "@/games/wow-forever/components/featureRequests/StoryCard";
 import FocusHeading from "@/games/wow-forever/components/shared/FocusHeading";
-import { RESULT_PRIMARY_ACTION, RESULT_SECONDARY_ACTION } from "@/games/wow-forever/data/featureRequests/suggestStyles";
-import { SUGGEST_COPY } from "@/games/wow-forever/data/featureRequests/suggestCopy";
-import type { NewVerdictResponse } from "@/games/wow-forever/types/featureRequests/newVerdictResponse";
+import { RESULT_PRIMARY_ACTION, RESULT_SECONDARY_ACTION } from "@mygamingassistant/api-client/wow/data/featureRequests/suggestStyles";
+import { SUGGEST_COPY } from "@mygamingassistant/api-client/wow/data/featureRequests/suggestCopy";
+import type { NewVerdictResponse } from "@mygamingassistant/api-client/wow/types/featureRequests/newVerdictResponse";
 
 interface SuggestionNewResultProps {
   response: NewVerdictResponse;

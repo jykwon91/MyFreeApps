@@ -1,7 +1,7 @@
 import { Crown } from "lucide-react";
 import GuildMemberLink from "@/games/wow-forever/components/guild/GuildMemberLink";
-import { GUILD_BANNER_COPY } from "@/games/wow-forever/data/guild/guildBannerConfig";
-import type { GuildMember } from "@/games/wow-forever/types/guild/guildMember";
+import { GUILD_BANNER_COPY } from "@mygamingassistant/api-client/wow/data/guild/guildBannerConfig";
+import type { GuildMember } from "@mygamingassistant/api-client/wow/types/guild/guildMember";
 
 interface GuildBannerMasterProps {
   master: GuildMember;

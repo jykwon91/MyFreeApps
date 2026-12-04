@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { DETAIL_LINK } from "@/games/wow-forever/components/food/detail/detailStyles";
 import FoodMobRow from "@/games/wow-forever/components/food/detail/FoodMobRow";
-import { hostileGroundLabel } from "@/games/wow-forever/food/recipeSources";
-import { farmRowNote } from "@/games/wow-forever/lib/farm/farmRowNotes";
-import type { FarmLookup } from "@/games/wow-forever/types/farm/farmLookup";
-import type { FarmMob } from "@/games/wow-forever/types/farm/farmMob";
-import type { PlayerFaction } from "@/games/wow-forever/types/worldMap";
+import { hostileGroundLabel } from "@mygamingassistant/api-client/wow/food/recipeSources";
+import { farmRowNote } from "@mygamingassistant/api-client/wow/lib/farm/farmRowNotes";
+import type { FarmLookup } from "@mygamingassistant/api-client/wow/types/farm/farmLookup";
+import type { FarmMob } from "@mygamingassistant/api-client/wow/types/farm/farmMob";
+import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
 
 interface FarmMobListProps {
   /** The list's name for screen readers. */

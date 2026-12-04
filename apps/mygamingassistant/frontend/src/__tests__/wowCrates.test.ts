@@ -1,21 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { buildCrateRows } from "@/games/wow-forever/lib/crates/buildCrateRows";
-import { cheapestBundleIndex } from "@/games/wow-forever/lib/crates/cheapestBundleIndex";
-import { crateDisplayName } from "@/games/wow-forever/lib/crates/crateDisplayName";
-import { crateTierCounts } from "@/games/wow-forever/lib/crates/crateFacets";
-import { costPerReward, crateReward } from "@/games/wow-forever/lib/crates/crateReward";
-import { formatCrateCost } from "@/games/wow-forever/lib/crates/formatCrateCost";
-import { crateViewFromParams, crateViewToParams } from "@/games/wow-forever/lib/crates/crateViewParams";
-import { filterCrateRows } from "@/games/wow-forever/lib/crates/filterCrateRows";
-import { sortCrateRows } from "@/games/wow-forever/lib/crates/sortCrateRows";
-import { CRATES_FILE } from "@/games/wow-forever/data/professions/crates/cratesData";
-import { CRATE_REFUNDS } from "@/games/wow-forever/data/professions/crates/crateRefunds";
-import { CRATE_REWARDS } from "@/games/wow-forever/data/professions/crates/crateRewards";
-import type { CrateFilters } from "@/games/wow-forever/types/crates/crateFilters";
-import type { CrateRecord } from "@/games/wow-forever/types/crates/crateRecord";
-import type { CrateQuality } from "@/games/wow-forever/types/crates/crateQuality";
-import type { CrateTier } from "@/games/wow-forever/types/crates/crateTier";
-import type { CratesFile } from "@/games/wow-forever/types/crates/cratesFile";
+import { buildCrateRows } from "@mygamingassistant/api-client/wow/lib/crates/buildCrateRows";
+import { cheapestBundleIndex } from "@mygamingassistant/api-client/wow/lib/crates/cheapestBundleIndex";
+import { crateDisplayName } from "@mygamingassistant/api-client/wow/lib/crates/crateDisplayName";
+import { crateTierCounts } from "@mygamingassistant/api-client/wow/lib/crates/crateFacets";
+import { costPerReward, crateReward } from "@mygamingassistant/api-client/wow/lib/crates/crateReward";
+import { formatCrateCost } from "@mygamingassistant/api-client/wow/lib/crates/formatCrateCost";
+import { crateViewFromParams, crateViewToParams } from "@mygamingassistant/api-client/wow/lib/crates/crateViewParams";
+import { filterCrateRows } from "@mygamingassistant/api-client/wow/lib/crates/filterCrateRows";
+import { sortCrateRows } from "@mygamingassistant/api-client/wow/lib/crates/sortCrateRows";
+import { CRATES_FILE } from "@mygamingassistant/api-client/wow/data/professions/crates/cratesData";
+import { CRATE_REFUNDS } from "@mygamingassistant/api-client/wow/data/professions/crates/crateRefunds";
+import { CRATE_REWARDS } from "@mygamingassistant/api-client/wow/data/professions/crates/crateRewards";
+import type { CrateFilters } from "@mygamingassistant/api-client/wow/types/crates/crateFilters";
+import type { CrateRecord } from "@mygamingassistant/api-client/wow/types/crates/crateRecord";
+import type { CrateQuality } from "@mygamingassistant/api-client/wow/types/crates/crateQuality";
+import type { CrateTier } from "@mygamingassistant/api-client/wow/types/crates/crateTier";
+import type { CratesFile } from "@mygamingassistant/api-client/wow/types/crates/cratesFile";
 
 function crate(id: number, name: string, tier: CrateTier, bundles: [number, number][], quality: CrateQuality = "common"): CrateRecord {
   return {

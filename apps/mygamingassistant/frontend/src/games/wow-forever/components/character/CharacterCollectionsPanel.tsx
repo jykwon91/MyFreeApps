@@ -1,8 +1,8 @@
 import CharacterCollapsibleSection from "@/games/wow-forever/components/character/CharacterCollapsibleSection";
 import CharacterCollectibleList from "@/games/wow-forever/components/character/CharacterCollectibleList";
-import { MOUNTS_NONE_NOTE, PETS_NONE_NOTE } from "@/games/wow-forever/data/character/characterCollectionsConfig";
-import { collectionsSummary } from "@/games/wow-forever/lib/character/characterCollections";
-import type { CharacterResponse } from "@/games/wow-forever/types/character/characterResponse";
+import { MOUNTS_NONE_NOTE, PETS_NONE_NOTE } from "@mygamingassistant/api-client/wow/data/character/characterCollectionsConfig";
+import { collectionsSummary } from "@mygamingassistant/api-client/wow/lib/character/characterCollections";
+import type { CharacterResponse } from "@mygamingassistant/api-client/wow/types/character/characterResponse";
 
 /** The character's mounts and pets, by name. Starts closed. */
 export default function CharacterCollectionsPanel({ character }: { character: CharacterResponse }) {

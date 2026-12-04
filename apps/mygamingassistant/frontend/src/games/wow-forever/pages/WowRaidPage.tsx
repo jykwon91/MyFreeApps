@@ -1,11 +1,11 @@
 import { useParams } from "react-router-dom";
-import { useGetRaidPageQuery } from "@/games/wow-forever/api/wowRaidsApi";
+import { useGetRaidPageQuery } from "@mygamingassistant/api-client/wow/api/wowRaidsApi";
 import RaidLoadError from "@/games/wow-forever/components/raid/RaidLoadError";
 import RaidNotFound from "@/games/wow-forever/components/raid/RaidNotFound";
 import RaidPageContent from "@/games/wow-forever/components/raid/RaidPageContent";
 import RaidPageSkeleton from "@/games/wow-forever/components/raid/RaidPageSkeleton";
-import { RAID_CLOCK_TICK_MS, RAID_POLLING, RAID_PROBLEM } from "@/games/wow-forever/data/raidPage";
-import { useNow } from "@/games/wow-forever/hooks/useNow";
+import { RAID_CLOCK_TICK_MS, RAID_POLLING, RAID_PROBLEM } from "@mygamingassistant/api-client/wow/data/raidPage";
+import { useNow } from "@mygamingassistant/api-client/wow/hooks/useNow";
 import { raidPageProblem } from "@/games/wow-forever/lib/raidPageError";
 
 /**

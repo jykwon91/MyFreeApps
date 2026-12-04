@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { placedGiversByName, turnInGiver } from "@/games/wow-forever/lib/dungeonQuestsAddon/turnInGiver";
-import type { QuestGiver } from "@/games/wow-forever/types/dungeons/questGiver";
+import { placedGiversByName, turnInGiver } from "@mygamingassistant/api-client/wow/lib/dungeonQuestsAddon/turnInGiver";
+import type { QuestGiver } from "@mygamingassistant/api-client/wow/types/dungeons/questGiver";
 
 const giver = (id: number, name: string, x = 50): QuestGiver => ({
   kind: "npc",

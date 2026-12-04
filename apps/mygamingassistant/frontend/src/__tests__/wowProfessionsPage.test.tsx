@@ -5,16 +5,16 @@ import { Provider } from "react-redux";
 import { store } from "@/lib/store";
 import { MemoryRouter } from "react-router-dom";
 import WowProfessionsPage from "@/games/wow-forever/pages/WowProfessionsPage";
-import { COOKING_ROUTE } from "@/games/wow-forever/data/professions/cooking";
-import { FISHING_ROUTE } from "@/games/wow-forever/data/professions/fishing";
-import { CITY_TRAINERS } from "@/games/wow-forever/data/professions/trainers";
-import { PLAYER_SETTINGS_STORAGE_KEY } from "@/games/wow-forever/hooks/usePlayerSettings";
-import { CRAFT_SKILL_STORAGE_KEY } from "@/games/wow-forever/lib/professions/savedSkill";
-import { PROVENANCE_LABEL } from "@/games/wow-forever/data/provenance/provenanceLabels";
+import { COOKING_ROUTE } from "@mygamingassistant/api-client/wow/data/professions/cooking";
+import { FISHING_ROUTE } from "@mygamingassistant/api-client/wow/data/professions/fishing";
+import { CITY_TRAINERS } from "@mygamingassistant/api-client/wow/data/professions/trainers";
+import { PLAYER_SETTINGS_STORAGE_KEY } from "@mygamingassistant/api-client/wow/hooks/usePlayerSettings";
+import { CRAFT_SKILL_STORAGE_KEY } from "@mygamingassistant/api-client/wow/lib/professions/savedSkill";
+import { PROVENANCE_LABEL } from "@mygamingassistant/api-client/wow/data/provenance/provenanceLabels";
 import { iconSources, itemIconFile } from "./wowIconFiles";
 
 // Auction prices come from the API; these tests don't look at them, so they stay loading.
-vi.mock("@/games/wow-forever/api/wowPricesApi", async () => {
+vi.mock("@mygamingassistant/api-client/wow/api/wowPricesApi", async () => {
   const stub = await import("@/test/auctionPricesStub");
   return { useGetWowPricesQuery: () => stub.pricesLoading() };
 });

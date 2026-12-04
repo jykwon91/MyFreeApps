@@ -1,7 +1,7 @@
 import { Link2 } from "lucide-react";
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
-import { loginErrorAnchor } from "@/games/wow-forever/lib/serverStatus/searchLoginErrors";
-import type { LoginErrorEntry } from "@/games/wow-forever/types/serverStatus/loginErrorEntry";
+import { loginErrorAnchor } from "@mygamingassistant/api-client/wow/lib/serverStatus/searchLoginErrors";
+import type { LoginErrorEntry } from "@mygamingassistant/api-client/wow/types/serverStatus/loginErrorEntry";
 
 interface LoginErrorCardProps {
   entry: LoginErrorEntry;

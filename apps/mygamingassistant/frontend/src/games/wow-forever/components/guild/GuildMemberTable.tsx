@@ -1,5 +1,5 @@
-import { GUILD_MISSING_VALUE, GUILD_SORT_KEYS, type GuildSortKey } from "@/games/wow-forever/data/guild/guildConfig";
-import { GUILD_NUMBER_CELL } from "@/games/wow-forever/data/guild/guildStyles";
+import { GUILD_MISSING_VALUE, GUILD_SORT_KEYS, type GuildSortKey } from "@mygamingassistant/api-client/wow/data/guild/guildConfig";
+import { GUILD_NUMBER_CELL } from "@mygamingassistant/api-client/wow/data/guild/guildStyles";
 import GuildMemberLink from "@/games/wow-forever/components/guild/GuildMemberLink";
 import GuildMemberTitles from "@/games/wow-forever/components/guild/GuildMemberTitles";
 import GuildMemberStaleNote from "@/games/wow-forever/components/guild/GuildMemberStaleNote";
@@ -7,10 +7,10 @@ import GuildMemberDataAge from "@/games/wow-forever/components/guild/GuildMember
 import GuildMemberProfessions from "@/games/wow-forever/components/guild/GuildMemberProfessions";
 import GuildMemberSpec from "@/games/wow-forever/components/guild/GuildMemberSpec";
 import GuildSortHeader from "@/games/wow-forever/components/guild/GuildSortHeader";
-import type { GuideProfession } from "@/games/wow-forever/data/professions/professionPicker";
-import { rankLabel } from "@/games/wow-forever/lib/guild/guildMembers";
-import type { GuildMember } from "@/games/wow-forever/types/guild/guildMember";
-import type { GuildTitle } from "@/games/wow-forever/types/guild/guildTitle";
+import type { GuideProfession } from "@mygamingassistant/api-client/wow/data/professions/professionPicker";
+import { rankLabel } from "@mygamingassistant/api-client/wow/lib/guild/guildMembers";
+import type { GuildMember } from "@mygamingassistant/api-client/wow/types/guild/guildMember";
+import type { GuildTitle } from "@mygamingassistant/api-client/wow/types/guild/guildTitle";
 
 interface GuildMemberTableProps {
   members: readonly GuildMember[];

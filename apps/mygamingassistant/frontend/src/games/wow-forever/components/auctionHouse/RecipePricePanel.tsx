@@ -6,10 +6,10 @@ import RecipeTotals from "@/games/wow-forever/components/auctionHouse/RecipeTota
 import RecipeRef from "@/games/wow-forever/components/recipes/RecipeRef";
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
 import ItemIcon from "@/games/wow-forever/components/shared/ItemIcon";
-import { recipeIcon } from "@/games/wow-forever/lib/icons/wowIcons";
-import { recipePriceBreakdown } from "@/games/wow-forever/lib/auctionHouse/professionMaterials";
-import type { AuctionPrices } from "@/games/wow-forever/types/auctionPrices";
-import type { CraftingProfession, CraftRecipe } from "@/games/wow-forever/types/crafting";
+import { recipeIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIcons";
+import { recipePriceBreakdown } from "@mygamingassistant/api-client/wow/lib/auctionHouse/professionMaterials";
+import type { AuctionPrices } from "@mygamingassistant/api-client/wow/types/auctionPrices";
+import type { CraftingProfession, CraftRecipe } from "@mygamingassistant/api-client/wow/types/crafting";
 
 interface RecipePricePanelProps {
   recipe: CraftRecipe;

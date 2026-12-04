@@ -1,17 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { AxiosError, AxiosHeaders, type AxiosResponse } from "axios";
-import { ASK_CARD } from "@/games/wow-forever/data/ask/askCardKinds";
-import { ASK_FAILURE } from "@/games/wow-forever/data/ask/askFailureKinds";
-import { ASK_PHASE } from "@/games/wow-forever/data/ask/askPhases";
-import { ASK_TOOL } from "@/games/wow-forever/data/ask/askTools";
-import { useAskChat } from "@/games/wow-forever/hooks/ask/useAskChat";
-import type { AskTurnstileState } from "@/games/wow-forever/types/ask/askTurnstileState";
-import type { ChatTurnResponse } from "@/games/wow-forever/types/ask/chatTurnResponse";
+import { ASK_CARD } from "@mygamingassistant/api-client/wow/data/ask/askCardKinds";
+import { ASK_FAILURE } from "@mygamingassistant/api-client/wow/data/ask/askFailureKinds";
+import { ASK_PHASE } from "@mygamingassistant/api-client/wow/data/ask/askPhases";
+import { ASK_TOOL } from "@mygamingassistant/api-client/wow/data/ask/askTools";
+import { useAskChat } from "@mygamingassistant/api-client/wow/hooks/ask/useAskChat";
+import type { AskTurnstileState } from "@mygamingassistant/api-client/wow/types/ask/askTurnstileState";
+import type { ChatTurnResponse } from "@mygamingassistant/api-client/wow/types/ask/chatTurnResponse";
 import { askToolData } from "./wowAskWorld";
 
 const sendChatTurn = vi.hoisted(() => vi.fn());
-vi.mock("@/games/wow-forever/api/wowChatApi", () => ({ sendChatTurn }));
+vi.mock("@mygamingassistant/api-client/wow/api/wowChatApi", () => ({ sendChatTurn }));
 
 const TOKEN = "turnstile-fixture-token";
 const TICKET = "fixture-ticket";

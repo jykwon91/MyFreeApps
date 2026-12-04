@@ -4,10 +4,10 @@ import {
   CHANGE_CATEGORIES,
   CHANGE_CATEGORY_LABEL,
   CLASS_TAGGED_CATEGORIES,
-} from "@/games/wow-forever/data/changes/changeCategories";
-import { CHANGE_CLASS_IDS, CHANGE_CLASS_LABELS } from "@/games/wow-forever/data/changes/changeClassOptions";
-import { CHANGE_INDEX } from "@/games/wow-forever/data/changes/changeFiles";
-import type { ChangeFilters } from "@/games/wow-forever/types/changes/changeFilters";
+} from "@mygamingassistant/api-client/wow/data/changes/changeCategories";
+import { CHANGE_CLASS_IDS, CHANGE_CLASS_LABELS } from "@mygamingassistant/api-client/wow/data/changes/changeClassOptions";
+import { CHANGE_INDEX } from "@mygamingassistant/api-client/wow/data/changes/changeFiles";
+import type { ChangeFilters } from "@mygamingassistant/api-client/wow/types/changes/changeFilters";
 
 const CATEGORY_OPTIONS = CHANGE_CATEGORIES.map((id) => {
   const { changed, new: added } = CHANGE_INDEX.counts[id];

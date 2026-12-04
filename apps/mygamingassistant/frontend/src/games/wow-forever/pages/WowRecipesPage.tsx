@@ -1,20 +1,20 @@
 import UseCharacterReset from "@/games/wow-forever/components/character/UseCharacterReset";
-import { useCharacterReset } from "@/games/wow-forever/hooks/useCharacterReset";
+import { useCharacterReset } from "@mygamingassistant/api-client/wow/hooks/useCharacterReset";
 import { useSearchParams } from "react-router-dom";
 import LoadErrorRetry from "@/components/game/LoadErrorRetry";
 import RecipeBrowser from "@/games/wow-forever/components/recipes/RecipeBrowser";
 import RecipesSkeleton from "@/games/wow-forever/components/recipes/RecipesSkeleton";
 import SegmentedToggle from "@/games/wow-forever/components/shared/SegmentedToggle";
 import WowPageHeader from "@/games/wow-forever/components/shared/WowPageHeader";
-import { LOAD_STATUS } from "@/games/wow-forever/data/loadStatus";
-import { PLAYER_FACTION_OPTIONS } from "@/games/wow-forever/data/playerFactionOptions";
-import { RECIPES_TEXT } from "@/games/wow-forever/data/recipes/recipesConfig";
+import { LOAD_STATUS } from "@mygamingassistant/api-client/wow/data/loadStatus";
+import { PLAYER_FACTION_OPTIONS } from "@mygamingassistant/api-client/wow/data/playerFactionOptions";
+import { RECIPES_TEXT } from "@mygamingassistant/api-client/wow/data/recipes/recipesConfig";
 import { useDocumentTitle } from "@/games/wow-forever/hooks/useDocumentTitle";
-import { usePlayerSettings } from "@/games/wow-forever/hooks/usePlayerSettings";
-import { useRecipeBook } from "@/games/wow-forever/hooks/useRecipeBook";
-import { useVendorPlace } from "@/games/wow-forever/hooks/useVendorPlace";
-import { recipeFiltersFromParams } from "@/games/wow-forever/lib/recipes/recipeParams";
-import { hasRecipeSearch } from "@/games/wow-forever/lib/recipes/searchRecipes";
+import { usePlayerSettings } from "@mygamingassistant/api-client/wow/hooks/usePlayerSettings";
+import { useRecipeBook } from "@mygamingassistant/api-client/wow/hooks/useRecipeBook";
+import { useVendorPlace } from "@mygamingassistant/api-client/wow/hooks/useVendorPlace";
+import { recipeFiltersFromParams } from "@mygamingassistant/api-client/wow/lib/recipes/recipeParams";
+import { hasRecipeSearch } from "@mygamingassistant/api-client/wow/lib/recipes/searchRecipes";
 
 /** /wow-forever/recipes — every recipe from every profession: search it, see what goes in and where to learn it. */
 export default function WowRecipesPage() {

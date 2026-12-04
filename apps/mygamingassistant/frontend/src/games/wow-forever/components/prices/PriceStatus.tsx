@@ -1,7 +1,7 @@
 import LoadErrorRetry from "@/components/game/LoadErrorRetry";
 import PriceCredit from "@/games/wow-forever/components/prices/PriceCredit";
-import { useAuctionPrices } from "@/games/wow-forever/hooks/useAuctionPrices";
-import type { PriceFaction } from "@/games/wow-forever/types/priceFaction";
+import { useAuctionPrices } from "@mygamingassistant/api-client/wow/hooks/useAuctionPrices";
+import type { PriceFaction } from "@mygamingassistant/api-client/wow/types/priceFaction";
 
 interface PriceStatusProps {
   /** What the section shows when the prices don't load, e.g. "showing routes without prices". */

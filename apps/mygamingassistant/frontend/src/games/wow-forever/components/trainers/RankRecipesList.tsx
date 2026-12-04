@@ -3,17 +3,17 @@ import { ChevronDown, ScrollText } from "lucide-react";
 import LoadErrorRetry from "@/components/game/LoadErrorRetry";
 import RecipeOnlyFromLine from "@/games/wow-forever/components/trainers/RecipeOnlyFromLine";
 import TrainerRecipeRow from "@/games/wow-forever/components/trainers/TrainerRecipeRow";
-import { RANK_RECIPES_COPY } from "@/games/wow-forever/data/trainers/trainersConfig";
-import { useRecipeLookup } from "@/games/wow-forever/hooks/useRecipeLookup";
-import { useTrainerNpcSpells } from "@/games/wow-forever/hooks/useTrainerNpcSpells";
-import { recipeOnlyFrom } from "@/games/wow-forever/lib/trainers/recipeOnlyFrom";
-import { rankMarkedSuffix } from "@/games/wow-forever/lib/trainers/markedSummary";
-import { markTrainerRecipes } from "@/games/wow-forever/lib/trainers/markTrainerRecipes";
-import { rankRecipes } from "@/games/wow-forever/lib/trainers/rankRecipes";
-import type { RankTrainer } from "@/games/wow-forever/data/professions/rankTrainerTypes";
-import type { CraftingProfession } from "@/games/wow-forever/types/crafting";
-import type { ProfessionRankStep } from "@/games/wow-forever/types/trainers/professionRankStep";
-import type { RecipeMarks } from "@/games/wow-forever/types/trainers/recipeMarks";
+import { RANK_RECIPES_COPY } from "@mygamingassistant/api-client/wow/data/trainers/trainersConfig";
+import { useRecipeLookup } from "@mygamingassistant/api-client/wow/hooks/useRecipeLookup";
+import { useTrainerNpcSpells } from "@mygamingassistant/api-client/wow/hooks/useTrainerNpcSpells";
+import { recipeOnlyFrom } from "@mygamingassistant/api-client/wow/lib/trainers/recipeOnlyFrom";
+import { rankMarkedSuffix } from "@mygamingassistant/api-client/wow/lib/trainers/markedSummary";
+import { markTrainerRecipes } from "@mygamingassistant/api-client/wow/lib/trainers/markTrainerRecipes";
+import { rankRecipes } from "@mygamingassistant/api-client/wow/lib/trainers/rankRecipes";
+import type { RankTrainer } from "@mygamingassistant/api-client/wow/data/professions/rankTrainerTypes";
+import type { CraftingProfession } from "@mygamingassistant/api-client/wow/types/crafting";
+import type { ProfessionRankStep } from "@mygamingassistant/api-client/wow/types/trainers/professionRankStep";
+import type { RecipeMarks } from "@mygamingassistant/api-client/wow/types/trainers/recipeMarks";
 
 interface RankRecipesListProps {
   rankName: string;

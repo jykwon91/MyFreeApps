@@ -38,7 +38,7 @@ from collections.abc import Callable, Iterable, Mapping
 from pathlib import Path
 from typing import Any
 
-from scripts.wow_food.build import CLASSIC_LICENSE, WOW_DATA_DIR
+from scripts.wow_food.build import CLASSIC_LICENSE
 from scripts.wow_gear.loot import (
     MAX_SOURCES_PER_ITEM,
     as_int,
@@ -51,6 +51,7 @@ from scripts.wow_gear.loot import (
 )
 from scripts.wow_gear.raid_gate import quest_reward_ids, raid_gated_quests, raid_given_quests
 from scripts.wow_items.forever_items import BIND_ON_PICKUP, ForeverItemTables, hotfix_cache_path, load_forever_item_tables
+from scripts.wow_paths import WOW_DATA_DIR
 from scripts.wow_world_map.quests import quest_classes, quest_side
 from scripts.wow_world_map.sources import (
     CMANGOS_COMMIT,

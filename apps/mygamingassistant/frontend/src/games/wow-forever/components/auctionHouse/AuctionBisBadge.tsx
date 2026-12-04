@@ -1,5 +1,5 @@
-import { bisBadgeText } from "@/games/wow-forever/data/auctionHouse/auctionBisCopy";
-import type { BisPick } from "@/games/wow-forever/types/auctionHouse/bisPick";
+import { bisBadgeText } from "@mygamingassistant/api-client/wow/data/auctionHouse/auctionBisCopy";
+import type { BisPick } from "@mygamingassistant/api-client/wow/types/auctionHouse/bisPick";
 
 /** A small tag on a row that is one of the top picks for its slot, e.g. "#1 Head". */
 export default function AuctionBisBadge({ pick }: { pick: BisPick }) {

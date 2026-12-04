@@ -1,10 +1,10 @@
 import { Heart } from "lucide-react";
 import { useId } from "react";
 import GuildMemberLink from "@/games/wow-forever/components/guild/GuildMemberLink";
-import { GUILD_SHOUTOUT } from "@/games/wow-forever/data/guild/guildShoutout";
-import { shoutoutDetail } from "@/games/wow-forever/lib/guild/guildShoutout";
-import { SHOUTOUT_BADGE, SHOUTOUT_CARD } from "@/games/wow-forever/data/guild/guildStyles";
-import type { GuildMember } from "@/games/wow-forever/types/guild/guildMember";
+import { GUILD_SHOUTOUT } from "@mygamingassistant/api-client/wow/data/guild/guildShoutout";
+import { shoutoutDetail } from "@mygamingassistant/api-client/wow/lib/guild/guildShoutout";
+import { SHOUTOUT_BADGE, SHOUTOUT_CARD } from "@mygamingassistant/api-client/wow/data/guild/guildStyles";
+import type { GuildMember } from "@mygamingassistant/api-client/wow/types/guild/guildMember";
 
 interface GuildShoutoutProps {
   members: readonly GuildMember[];

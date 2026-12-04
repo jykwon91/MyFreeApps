@@ -1,15 +1,15 @@
 import { Button } from "@platform/ui";
-import type { DebouncedSearchParam } from "@/games/wow-forever/types/debouncedSearchParam";
+import type { DebouncedSearchParam } from "@mygamingassistant/api-client/wow/types/debouncedSearchParam";
 import ProfessionSearch from "@/games/wow-forever/components/professionTiers/ProfessionSearch";
 import ProfessionSortSelect from "@/games/wow-forever/components/professionTiers/ProfessionSortSelect";
 import ProfessionTierFilter from "@/games/wow-forever/components/professionTiers/ProfessionTierFilter";
 import WritsLocationSelect from "@/games/wow-forever/components/writs/WritsLocationSelect";
-import { WRIT_SORT_CHOICES } from "@/games/wow-forever/data/professions/writs/writSortOptions";
-import { WRIT_TIERS, WRIT_TIER_LABEL } from "@/games/wow-forever/data/professions/writs/writTiers";
-import { locationOptions, tierCounts } from "@/games/wow-forever/lib/writs/writFacets";
-import type { WritFilters } from "@/games/wow-forever/types/writs/writFilters";
-import type { WritRow } from "@/games/wow-forever/types/writs/writRow";
-import type { WritSort } from "@/games/wow-forever/types/writs/writSort";
+import { WRIT_SORT_CHOICES } from "@mygamingassistant/api-client/wow/data/professions/writs/writSortOptions";
+import { WRIT_TIERS, WRIT_TIER_LABEL } from "@mygamingassistant/api-client/wow/data/professions/writs/writTiers";
+import { locationOptions, tierCounts } from "@mygamingassistant/api-client/wow/lib/writs/writFacets";
+import type { WritFilters } from "@mygamingassistant/api-client/wow/types/writs/writFilters";
+import type { WritRow } from "@mygamingassistant/api-client/wow/types/writs/writRow";
+import type { WritSort } from "@mygamingassistant/api-client/wow/types/writs/writSort";
 
 interface WritsFiltersProps {
   /** Every writ, unfiltered: the counts are worked out from these. */

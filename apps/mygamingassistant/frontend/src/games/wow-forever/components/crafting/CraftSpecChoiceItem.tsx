@@ -2,12 +2,12 @@ import clsx from "clsx";
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
 import ItemCountList from "@/games/wow-forever/components/shared/ItemCountList";
 import FoodDirectionsLink from "@/games/wow-forever/components/food/detail/FoodDirectionsLink";
-import { placeLabel } from "@/games/wow-forever/food/recipeSources";
-import { spellIcon } from "@/games/wow-forever/lib/icons/wowIcons";
-import type { SourceLookup } from "@/games/wow-forever/data/sourceDecode";
-import type { CraftSpecRecord } from "@/games/wow-forever/types/crafting";
-import type { CraftingSpecChoice } from "@/games/wow-forever/types/craftingSpecs";
-import type { PlayerFaction } from "@/games/wow-forever/types/worldMap";
+import { placeLabel } from "@mygamingassistant/api-client/wow/food/recipeSources";
+import { spellIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIcons";
+import type { SourceLookup } from "@mygamingassistant/api-client/wow/data/sourceDecode";
+import type { CraftSpecRecord } from "@mygamingassistant/api-client/wow/types/crafting";
+import type { CraftingSpecChoice } from "@mygamingassistant/api-client/wow/types/craftingSpecs";
+import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
 
 interface CraftSpecChoiceItemProps {
   choice: CraftingSpecChoice;

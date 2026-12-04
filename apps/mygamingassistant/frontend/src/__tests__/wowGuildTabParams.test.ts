@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { guildTabFromParams, guildTabImplied, withGuildTab } from "@/games/wow-forever/lib/guild/guildTabParams";
+import { guildTabFromParams, guildTabImplied, withGuildTab } from "@mygamingassistant/api-client/wow/lib/guild/guildTabParams";
 
 const at = (search: string) => new URLSearchParams(search);
 

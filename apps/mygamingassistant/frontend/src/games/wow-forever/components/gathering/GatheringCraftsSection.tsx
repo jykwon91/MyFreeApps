@@ -1,6 +1,6 @@
 import MiningSmeltRow from "@/games/wow-forever/components/gathering/MiningSmeltRow";
-import type { GatheringCrafts } from "@/games/wow-forever/types/gathering/gatheringCrafts";
-import type { MiningFile } from "@/games/wow-forever/types/gathering/miningFile";
+import type { GatheringCrafts } from "@mygamingassistant/api-client/wow/types/gathering/gatheringCrafts";
+import type { MiningFile } from "@mygamingassistant/api-client/wow/types/gathering/miningFile";
 
 interface GatheringCraftsSectionProps {
   crafts: GatheringCrafts;

@@ -1,6 +1,6 @@
-import { WOW_CLASSES, type WowClassId } from "@/games/wow-forever/data/classes";
-import { GEAR_FOR_COPY } from "@/games/wow-forever/data/auctionHouse/auctionGearForCopy";
-import type { AuctionFilters } from "@/games/wow-forever/types/auctionHouse/auctionFilters";
+import { WOW_CLASSES, type WowClassId } from "@mygamingassistant/api-client/wow/data/classes";
+import { GEAR_FOR_COPY } from "@mygamingassistant/api-client/wow/data/auctionHouse/auctionGearForCopy";
+import type { AuctionFilters } from "@mygamingassistant/api-client/wow/types/auctionHouse/auctionFilters";
 
 interface AuctionGearClassSelectProps {
   /** The class picked, or null for any class. */

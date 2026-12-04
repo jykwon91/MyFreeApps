@@ -1,8 +1,8 @@
 import FoodDirectionsLink from "@/games/wow-forever/components/food/detail/FoodDirectionsLink";
 import { DETAIL_CHIP, FACTION_NAME } from "@/games/wow-forever/components/food/detail/detailStyles";
-import { REPUTATION_TEXT } from "@/games/wow-forever/data/reputation/reputationConfig";
-import { placeLabel, stockLabel } from "@/games/wow-forever/food/recipeSources";
-import type { ReputationVendor } from "@/games/wow-forever/types/reputation/reputationVendor";
+import { REPUTATION_TEXT } from "@mygamingassistant/api-client/wow/data/reputation/reputationConfig";
+import { placeLabel, stockLabel } from "@mygamingassistant/api-client/wow/food/recipeSources";
+import type { ReputationVendor } from "@mygamingassistant/api-client/wow/types/reputation/reputationVendor";
 
 /** Who sells it and where: name · title, place · coords and Directions — or the instance they stand in. */
 export default function RewardVendorLine({ vendor }: { vendor: ReputationVendor }) {

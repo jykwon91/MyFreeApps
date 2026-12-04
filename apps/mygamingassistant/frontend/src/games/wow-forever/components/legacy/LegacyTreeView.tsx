@@ -1,7 +1,7 @@
 import LegacyEdges from "@/games/wow-forever/components/legacy/LegacyEdges";
 import LegacyNodeButton from "@/games/wow-forever/components/legacy/LegacyNodeButton";
-import { isNodeOpen, treeSpent } from "@/games/wow-forever/lib/legacy/legacyRules";
-import type { LegacyTree } from "@/games/wow-forever/types/legacy/legacyTree";
+import { isNodeOpen, treeSpent } from "@mygamingassistant/api-client/wow/lib/legacy/legacyRules";
+import type { LegacyTree } from "@mygamingassistant/api-client/wow/types/legacy/legacyTree";
 
 interface LegacyTreeViewProps {
   tree: LegacyTree;

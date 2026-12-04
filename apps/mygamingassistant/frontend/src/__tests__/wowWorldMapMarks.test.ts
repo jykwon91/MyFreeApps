@@ -1,27 +1,27 @@
 import { describe, expect, it } from "vitest";
-import zonesJson from "@/games/wow-forever/data/worldMap/zones.json";
-import travelJson from "@/games/wow-forever/data/worldMap/travel.json";
-import servicesJson from "@/games/wow-forever/data/worldMap/classic/classicServices.json";
-import questsJson from "@/games/wow-forever/data/worldMap/classic/classicQuests.json";
-import dungeonsJson from "@/games/wow-forever/data/worldMap/classic/classicDungeons.json";
-import masksJson from "@/games/wow-forever/data/worldMap/mapMasks.json";
-import { DEFAULT_MAP_LAYERS } from "@/games/wow-forever/data/worldMap/layerCatalog";
-import { MAP_LAYER_IDS } from "@/games/wow-forever/data/worldMap/mapLayerIds";
-import { MAP_LAYER_SHARE_CODES } from "@/games/wow-forever/data/worldMap/mapLayerShareCodes";
+import zonesJson from "@mygamingassistant/api-client/wow/data/worldMap/zones.json";
+import travelJson from "@mygamingassistant/api-client/wow/data/worldMap/travel.json";
+import servicesJson from "@mygamingassistant/api-client/wow/data/worldMap/classic/classicServices.json";
+import questsJson from "@mygamingassistant/api-client/wow/data/worldMap/classic/classicQuests.json";
+import dungeonsJson from "@mygamingassistant/api-client/wow/data/worldMap/classic/classicDungeons.json";
+import masksJson from "@mygamingassistant/api-client/wow/data/worldMap/mapMasks.json";
+import { DEFAULT_MAP_LAYERS } from "@mygamingassistant/api-client/wow/data/worldMap/layerCatalog";
+import { MAP_LAYER_IDS } from "@mygamingassistant/api-client/wow/data/worldMap/mapLayerIds";
+import { MAP_LAYER_SHARE_CODES } from "@mygamingassistant/api-client/wow/data/worldMap/mapLayerShareCodes";
 import {
   MAX_MAP_VIEW_FRAGMENT_LENGTH,
   MAX_MARK_LABEL_LENGTH,
   MAX_MARKS_PER_MAP,
   MAX_MARKS_TOTAL,
   MAX_ROUTE_STOPS,
-} from "@/games/wow-forever/data/worldMap/mapMarks";
-import { MAP_MARK_STYLE, MAP_MARK_STYLES } from "@/games/wow-forever/data/worldMap/mapMarkStyles";
-import { cleanUserText } from "@/games/wow-forever/lib/cleanUserText";
-import type { MapMark } from "@/games/wow-forever/types/mapMarks/mapMark";
-import type { MapMarks } from "@/games/wow-forever/types/mapMarks/mapMarks";
-import type { MapMarksStore } from "@/games/wow-forever/types/mapMarks/mapMarksStore";
-import type { SharedMapView } from "@/games/wow-forever/types/mapMarks/sharedMapView";
-import { decodeWorldMap } from "@/games/wow-forever/worldMap/decodeWorldMap";
+} from "@mygamingassistant/api-client/wow/data/worldMap/mapMarks";
+import { MAP_MARK_STYLE, MAP_MARK_STYLES } from "@mygamingassistant/api-client/wow/data/worldMap/mapMarkStyles";
+import { cleanUserText } from "@mygamingassistant/api-client/wow/lib/cleanUserText";
+import type { MapMark } from "@mygamingassistant/api-client/wow/types/mapMarks/mapMark";
+import type { MapMarks } from "@mygamingassistant/api-client/wow/types/mapMarks/mapMarks";
+import type { MapMarksStore } from "@mygamingassistant/api-client/wow/types/mapMarks/mapMarksStore";
+import type { SharedMapView } from "@mygamingassistant/api-client/wow/types/mapMarks/sharedMapView";
+import { decodeWorldMap } from "@mygamingassistant/api-client/wow/worldMap/decodeWorldMap";
 import {
   EMPTY_MAP_MARKS_STORE,
   addMark,
@@ -38,9 +38,9 @@ import {
   saveSharedMarks,
   savedSharedMessage,
   updateMark,
-} from "@/games/wow-forever/worldMap/mapMarks";
-import { decodeMapViewFragment, encodeMapViewFragment, isMapViewFragment, mapViewShareUrl } from "@/games/wow-forever/worldMap/mapViewShare";
-import { formatMapCoords, routeDistance } from "@/games/wow-forever/worldMap/routeDistance";
+} from "@mygamingassistant/api-client/wow/worldMap/mapMarks";
+import { decodeMapViewFragment, encodeMapViewFragment, isMapViewFragment, mapViewShareUrl } from "@mygamingassistant/api-client/wow/worldMap/mapViewShare";
+import { formatMapCoords, routeDistance } from "@mygamingassistant/api-client/wow/worldMap/routeDistance";
 
 const data = decodeWorldMap({
   zones: zonesJson,

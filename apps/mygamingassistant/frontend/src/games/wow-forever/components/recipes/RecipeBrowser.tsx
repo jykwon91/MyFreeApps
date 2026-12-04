@@ -10,14 +10,14 @@ import {
   RECIPE_PARAMS,
   RECIPE_SEARCH_DELAY_MS,
   RECIPES_TEXT,
-} from "@/games/wow-forever/data/recipes/recipesConfig";
-import { useDebouncedSearchParam } from "@/games/wow-forever/hooks/useDebouncedSearchParam";
-import { wantsOpenRecipe } from "@/games/wow-forever/lib/recipes/openRecipeState";
-import { parseRecipeCategory, parseRecipeProfession, withRecipeParam } from "@/games/wow-forever/lib/recipes/recipeParams";
-import { hasRecipeSearch, searchRecipes } from "@/games/wow-forever/lib/recipes/searchRecipes";
-import type { RecipeEntry } from "@/games/wow-forever/types/recipes/recipeEntry";
-import type { RecipeFilters } from "@/games/wow-forever/types/recipes/recipeFilters";
-import type { VendorPlace } from "@/games/wow-forever/types/recipeVendors/vendorPlace";
+} from "@mygamingassistant/api-client/wow/data/recipes/recipesConfig";
+import { useDebouncedSearchParam } from "@mygamingassistant/api-client/wow/hooks/useDebouncedSearchParam";
+import { wantsOpenRecipe } from "@mygamingassistant/api-client/wow/lib/recipes/openRecipeState";
+import { parseRecipeCategory, parseRecipeProfession, withRecipeParam } from "@mygamingassistant/api-client/wow/lib/recipes/recipeParams";
+import { hasRecipeSearch, searchRecipes } from "@mygamingassistant/api-client/wow/lib/recipes/searchRecipes";
+import type { RecipeEntry } from "@mygamingassistant/api-client/wow/types/recipes/recipeEntry";
+import type { RecipeFilters } from "@mygamingassistant/api-client/wow/types/recipes/recipeFilters";
+import type { VendorPlace } from "@mygamingassistant/api-client/wow/types/recipeVendors/vendorPlace";
 
 interface RecipeBrowserProps {
   entries: readonly RecipeEntry[];

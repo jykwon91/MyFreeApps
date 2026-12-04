@@ -9,8 +9,8 @@ import { CRATE_ROW_GRID } from "@/games/wow-forever/components/crates/crateRowSt
 import ProfessionPriceCell from "@/games/wow-forever/components/professionTiers/ProfessionPriceCell";
 import ProfessionTierBadge from "@/games/wow-forever/components/professionTiers/ProfessionTierBadge";
 import { PROFESSION_ROW_LOOK } from "@/games/wow-forever/components/professionTiers/professionRowStyles";
-import { CRATE_TIER_LABEL } from "@/games/wow-forever/data/professions/crates/crateTiers";
-import type { CrateRow } from "@/games/wow-forever/types/crates/crateRow";
+import { CRATE_TIER_LABEL } from "@mygamingassistant/api-client/wow/data/professions/crates/crateTiers";
+import type { CrateRow } from "@mygamingassistant/api-client/wow/types/crates/crateRow";
 
 interface CrateGridRowProps {
   row: CrateRow;

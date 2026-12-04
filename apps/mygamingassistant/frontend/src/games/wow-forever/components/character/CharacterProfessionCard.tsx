@@ -3,8 +3,8 @@ import { ChevronDown } from "lucide-react";
 import { useId } from "react";
 import CharacterProfessionRecipes from "@/games/wow-forever/components/character/CharacterProfessionRecipes";
 import CharacterProfessionSkill from "@/games/wow-forever/components/character/CharacterProfessionSkill";
-import { formatRecipeCount, hasRecipeList } from "@/games/wow-forever/lib/character/characterProfessions";
-import type { CharacterProfession } from "@/games/wow-forever/types/character/characterProfession";
+import { formatRecipeCount, hasRecipeList } from "@mygamingassistant/api-client/wow/lib/character/characterProfessions";
+import type { CharacterProfession } from "@mygamingassistant/api-client/wow/types/character/characterProfession";
 
 interface CharacterProfessionCardProps {
   profession: CharacterProfession;

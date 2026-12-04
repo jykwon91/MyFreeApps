@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { GEAR_FOR_COPY } from "@/games/wow-forever/data/auctionHouse/auctionGearForCopy";
-import { bisLevelPatch, parseBisLevelText } from "@/games/wow-forever/lib/auctionHouse/bisLevelPatch";
-import type { AuctionFilters } from "@/games/wow-forever/types/auctionHouse/auctionFilters";
+import { GEAR_FOR_COPY } from "@mygamingassistant/api-client/wow/data/auctionHouse/auctionGearForCopy";
+import { bisLevelPatch, parseBisLevelText } from "@mygamingassistant/api-client/wow/lib/auctionHouse/bisLevelPatch";
+import type { AuctionFilters } from "@mygamingassistant/api-client/wow/types/auctionHouse/auctionFilters";
 
 interface AuctionBisLevelFieldProps {
   filters: AuctionFilters;

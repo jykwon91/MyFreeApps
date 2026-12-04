@@ -2,15 +2,15 @@ import { useMemo } from "react";
 import LoadErrorRetry from "@/components/game/LoadErrorRetry";
 import RecipeVendorsSection from "@/games/wow-forever/components/recipeVendors/RecipeVendorsSection";
 import RecipeVendorsSkeleton from "@/games/wow-forever/components/recipeVendors/RecipeVendorsSkeleton";
-import { COOKING_ROUTE } from "@/games/wow-forever/data/professions/cooking";
-import { RECIPE_VENDOR_TEXT } from "@/games/wow-forever/data/recipeVendors/recipeVendorText";
-import { useFoods } from "@/games/wow-forever/hooks/useFoods";
-import { bookRecipes, cookingVendorRecipes, withRoute } from "@/games/wow-forever/lib/recipeVendors/collectVendorRecipes";
-import { routeRecipeItems } from "@/games/wow-forever/lib/recipeVendors/routeBuys";
-import type { SourceLookup } from "@/games/wow-forever/data/sourceDecode";
-import type { RankBook } from "@/games/wow-forever/types/recipeSources";
-import type { VendorPlace } from "@/games/wow-forever/types/recipeVendors/vendorPlace";
-import type { VendorRecipe } from "@/games/wow-forever/types/recipeVendors/vendorRecipe";
+import { COOKING_ROUTE } from "@mygamingassistant/api-client/wow/data/professions/cooking";
+import { RECIPE_VENDOR_TEXT } from "@mygamingassistant/api-client/wow/data/recipeVendors/recipeVendorText";
+import { useFoods } from "@mygamingassistant/api-client/wow/hooks/useFoods";
+import { bookRecipes, cookingVendorRecipes, withRoute } from "@mygamingassistant/api-client/wow/lib/recipeVendors/collectVendorRecipes";
+import { routeRecipeItems } from "@mygamingassistant/api-client/wow/lib/recipeVendors/routeBuys";
+import type { SourceLookup } from "@mygamingassistant/api-client/wow/data/sourceDecode";
+import type { RankBook } from "@mygamingassistant/api-client/wow/types/recipeSources";
+import type { VendorPlace } from "@mygamingassistant/api-client/wow/types/recipeVendors/vendorPlace";
+import type { VendorRecipe } from "@mygamingassistant/api-client/wow/types/recipeVendors/vendorRecipe";
 
 interface CookingVendorsSectionProps {
   sources: SourceLookup;

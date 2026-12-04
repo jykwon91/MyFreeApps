@@ -1,21 +1,21 @@
 /** The real World Map data, decoded once for the "Ask" tool tests. */
-import zonesJson from "@/games/wow-forever/data/worldMap/zones.json";
-import travelJson from "@/games/wow-forever/data/worldMap/travel.json";
-import servicesJson from "@/games/wow-forever/data/worldMap/classic/classicServices.json";
-import questsJson from "@/games/wow-forever/data/worldMap/classic/classicQuests.json";
-import dungeonsJson from "@/games/wow-forever/data/worldMap/classic/classicDungeons.json";
-import masksJson from "@/games/wow-forever/data/worldMap/mapMasks.json";
-import areasJson from "@/games/wow-forever/data/worldMap/areas.json";
-import interiorsJson from "@/games/wow-forever/data/worldMap/classic/classicInteriors.json";
-import { DEFAULT_PLAYER_SETTINGS, type PlayerSettings } from "@/games/wow-forever/hooks/usePlayerSettings";
-import { loadGoldFarms } from "@/games/wow-forever/gold/loadGoldFarms";
-import { loadProfessionRoute } from "@/games/wow-forever/lib/ask/loadProfessionRoute";
-import { loadDungeons } from "@/games/wow-forever/lib/dungeons/loadDungeons";
-import { loadRares } from "@/games/wow-forever/lib/rares/loadRares";
-import { decodeClientItems } from "@/games/wow-forever/lib/decodeClientItems";
-import type { AskToolData } from "@/games/wow-forever/types/ask/askToolData";
-import { decodeWorldMap } from "@/games/wow-forever/worldMap/decodeWorldMap";
-import { buildPlaces } from "@/games/wow-forever/worldMap/places";
+import zonesJson from "@mygamingassistant/api-client/wow/data/worldMap/zones.json";
+import travelJson from "@mygamingassistant/api-client/wow/data/worldMap/travel.json";
+import servicesJson from "@mygamingassistant/api-client/wow/data/worldMap/classic/classicServices.json";
+import questsJson from "@mygamingassistant/api-client/wow/data/worldMap/classic/classicQuests.json";
+import dungeonsJson from "@mygamingassistant/api-client/wow/data/worldMap/classic/classicDungeons.json";
+import masksJson from "@mygamingassistant/api-client/wow/data/worldMap/mapMasks.json";
+import areasJson from "@mygamingassistant/api-client/wow/data/worldMap/areas.json";
+import interiorsJson from "@mygamingassistant/api-client/wow/data/worldMap/classic/classicInteriors.json";
+import { DEFAULT_PLAYER_SETTINGS, type PlayerSettings } from "@mygamingassistant/api-client/wow/hooks/usePlayerSettings";
+import { loadGoldFarms } from "@mygamingassistant/api-client/wow/gold/loadGoldFarms";
+import { loadProfessionRoute } from "@mygamingassistant/api-client/wow/lib/ask/loadProfessionRoute";
+import { loadDungeons } from "@mygamingassistant/api-client/wow/lib/dungeons/loadDungeons";
+import { loadRares } from "@mygamingassistant/api-client/wow/lib/rares/loadRares";
+import { decodeClientItems } from "@mygamingassistant/api-client/wow/lib/decodeClientItems";
+import type { AskToolData } from "@mygamingassistant/api-client/wow/types/ask/askToolData";
+import { decodeWorldMap } from "@mygamingassistant/api-client/wow/worldMap/decodeWorldMap";
+import { buildPlaces } from "@mygamingassistant/api-client/wow/worldMap/places";
 import { FIXTURE_FILE } from "./wowClientItemsFixture";
 
 export const ASK_WORLD = decodeWorldMap({

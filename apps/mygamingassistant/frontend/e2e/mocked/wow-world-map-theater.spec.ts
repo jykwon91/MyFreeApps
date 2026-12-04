@@ -15,7 +15,7 @@ import type { Page } from "@playwright/test";
 import { test, expect } from "@platform/ui/test-support/crashGuard";
 import { hideMapLayers } from "./fixtures/mapLayers";
 import { stubUnmatchedApi } from "@platform/ui/test-support/mockSession";
-import { THEATER_MODE_STORAGE_KEY } from "../../src/games/wow-forever/data/worldMap/mapTheaterMode";
+import { THEATER_MODE_STORAGE_KEY } from "@mygamingassistant/api-client/wow/data/worldMap/mapTheaterMode";
 
 // Suppress API calls the spec does not explicitly stub.
 test.beforeEach(async ({ page }) => {

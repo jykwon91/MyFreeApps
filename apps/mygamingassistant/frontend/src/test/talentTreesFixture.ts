@@ -1,6 +1,6 @@
-import type { Talent } from "@/games/wow-forever/types/talents/talent";
-import type { TalentPrereq } from "@/games/wow-forever/types/talents/talentPrereq";
-import type { TalentTree } from "@/games/wow-forever/types/talents/talentTree";
+import type { Talent } from "@mygamingassistant/api-client/wow/types/talents/talent";
+import type { TalentPrereq } from "@mygamingassistant/api-client/wow/types/talents/talentPrereq";
+import type { TalentTree } from "@mygamingassistant/api-client/wow/types/talents/talentTree";
 
 function talent(id: number, tier: number, column: number, ranks: number, prereqs: TalentPrereq[] = []): Talent {
   return {

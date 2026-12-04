@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { talentBlockMessage } from "@/games/wow-forever/lib/talents/talentBlockMessage";
-import { talentCellState } from "@/games/wow-forever/lib/talents/talentCellState";
-import { nextTalentIndex, talentGridDirection } from "@/games/wow-forever/lib/talents/talentGridNavigation";
-import { allTalentRankLines, isChangedInForever, talentRankLines } from "@/games/wow-forever/lib/talents/talentRankLines";
+import { talentBlockMessage } from "@mygamingassistant/api-client/wow/lib/talents/talentBlockMessage";
+import { talentCellState } from "@mygamingassistant/api-client/wow/lib/talents/talentCellState";
+import { nextTalentIndex, talentGridDirection } from "@mygamingassistant/api-client/wow/lib/talents/talentGridNavigation";
+import { allTalentRankLines, isChangedInForever, talentRankLines } from "@mygamingassistant/api-client/wow/lib/talents/talentRankLines";
 import {
   addBlock,
   addPoint,
@@ -13,8 +13,8 @@ import {
   removeBlock,
   removePoint,
   totalPoints,
-} from "@/games/wow-forever/lib/talents/talentRules";
-import type { TalentBuild } from "@/games/wow-forever/types/talents/talentBuild";
+} from "@mygamingassistant/api-client/wow/lib/talents/talentRules";
+import type { TalentBuild } from "@mygamingassistant/api-client/wow/types/talents/talentBuild";
 import { talentTreesFixture } from "@/test/talentTreesFixture";
 
 const TREES = talentTreesFixture();

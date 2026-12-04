@@ -1,10 +1,10 @@
 import FoodDirectionsLink from "@/games/wow-forever/components/food/detail/FoodDirectionsLink";
 import { DETAIL_CHIP, FACTION_NAME } from "@/games/wow-forever/components/food/detail/detailStyles";
-import { RECIPE_VENDOR_TEXT } from "@/games/wow-forever/data/recipeVendors/recipeVendorText";
-import { placeLabel } from "@/games/wow-forever/food/recipeSources";
-import { distanceText } from "@/games/wow-forever/lib/recipeVendors/vendorText";
-import { FACTION } from "@/games/wow-forever/types/worldMap";
-import type { VendorSpot } from "@/games/wow-forever/types/recipeSources";
+import { RECIPE_VENDOR_TEXT } from "@mygamingassistant/api-client/wow/data/recipeVendors/recipeVendorText";
+import { placeLabel } from "@mygamingassistant/api-client/wow/food/recipeSources";
+import { distanceText } from "@mygamingassistant/api-client/wow/lib/recipeVendors/vendorText";
+import { FACTION } from "@mygamingassistant/api-client/wow/types/worldMap";
+import type { VendorSpot } from "@mygamingassistant/api-client/wow/types/recipeSources";
 
 interface VendorHeadingProps {
   vendor: VendorSpot;

@@ -2,9 +2,9 @@ import { useState } from "react";
 import FactionEarnPanel from "@/games/wow-forever/components/reputation/FactionEarnPanel";
 import ReputationRewardRow from "@/games/wow-forever/components/reputation/ReputationRewardRow";
 import { DETAIL_CHIP, FACTION_NAME } from "@/games/wow-forever/components/food/detail/detailStyles";
-import { REPUTATION_REWARDS_SHOWN } from "@/games/wow-forever/data/reputation/reputationConfig";
-import type { FactionRewards } from "@/games/wow-forever/types/reputation/factionRewards";
-import { FACTION, type PlayerFaction } from "@/games/wow-forever/types/worldMap";
+import { REPUTATION_REWARDS_SHOWN } from "@mygamingassistant/api-client/wow/data/reputation/reputationConfig";
+import type { FactionRewards } from "@mygamingassistant/api-client/wow/types/reputation/factionRewards";
+import { FACTION, type PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
 
 interface FactionRewardsCardProps {
   group: FactionRewards;

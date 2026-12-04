@@ -2,9 +2,9 @@ import type { ReactNode } from "react";
 import CraftSpecChip from "@/games/wow-forever/components/crafting/CraftSpecChip";
 import RecipeRef from "@/games/wow-forever/components/recipes/RecipeRef";
 import TrainerRecipeStatusChip from "@/games/wow-forever/components/trainers/TrainerRecipeStatusChip";
-import { formatPrice } from "@/games/wow-forever/crafting/matPrices";
-import type { CraftingProfession } from "@/games/wow-forever/types/crafting";
-import type { TrainerRecipeRow as TrainerRecipeRowData } from "@/games/wow-forever/types/trainers/trainerRecipeRow";
+import { formatPrice } from "@mygamingassistant/api-client/wow/crafting/matPrices";
+import type { CraftingProfession } from "@mygamingassistant/api-client/wow/types/crafting";
+import type { TrainerRecipeRow as TrainerRecipeRowData } from "@mygamingassistant/api-client/wow/types/trainers/trainerRecipeRow";
 
 interface TrainerRecipeRowProps {
   row: TrainerRecipeRowData;

@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { Button } from "@platform/ui";
 import FoodRunnerUpRow from "@/games/wow-forever/components/food/FoodRunnerUpRow";
-import type { FoodActivity } from "@/games/wow-forever/food/foodActivities";
-import type { FoodPick } from "@/games/wow-forever/food/rankFoods";
+import type { FoodActivity } from "@mygamingassistant/api-client/wow/food/foodActivities";
+import type { FoodPick } from "@mygamingassistant/api-client/wow/food/rankFoods";
 
 const FIRST = 3;
 const MORE = 8;

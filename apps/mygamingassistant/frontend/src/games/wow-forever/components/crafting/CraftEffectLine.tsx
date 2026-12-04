@@ -1,5 +1,5 @@
-import { effectText } from "@/games/wow-forever/crafting/craftEffect";
-import type { CraftingFile, CraftRecipe } from "@/games/wow-forever/types/crafting";
+import { effectText } from "@mygamingassistant/api-client/wow/crafting/craftEffect";
+import type { CraftingFile, CraftRecipe } from "@mygamingassistant/api-client/wow/types/crafting";
 
 interface CraftEffectLineProps {
   recipe: CraftRecipe;

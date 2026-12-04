@@ -1,7 +1,7 @@
 import RecipeBuyLines from "@/games/wow-forever/components/recipeVendors/RecipeBuyLines";
-import type { RouteStep } from "@/games/wow-forever/data/professions/professionTypes";
-import { routeBuys } from "@/games/wow-forever/lib/recipeVendors/routeBuys";
-import type { RouteBuyPlace } from "@/games/wow-forever/types/recipeVendors/routeBuyPlace";
+import type { RouteStep } from "@mygamingassistant/api-client/wow/data/professions/professionTypes";
+import { routeBuys } from "@mygamingassistant/api-client/wow/lib/recipeVendors/routeBuys";
+import type { RouteBuyPlace } from "@mygamingassistant/api-client/wow/types/recipeVendors/routeBuyPlace";
 
 interface RouteBuyLinesProps {
   step: RouteStep;

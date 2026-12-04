@@ -3,7 +3,7 @@ import { ChevronDown } from "lucide-react";
 import { TRIAGE_COPY } from "@/games/wow-forever/data/featureRequests/triage/triageCopy";
 import { TRIAGE_NEXT_STATUSES } from "@/games/wow-forever/data/featureRequests/triage/triageStatusMenu";
 import { TRIAGE_SECONDARY_BUTTON } from "@/games/wow-forever/data/featureRequests/triage/triageStyles";
-import type { FeatureStoryStatus } from "@/games/wow-forever/types/featureRequests/featureStoryStatus";
+import type { FeatureStoryStatus } from "@mygamingassistant/api-client/wow/types/featureRequests/featureStoryStatus";
 import type { TriageStatusOption } from "@/games/wow-forever/types/featureRequests/triage/triageStatusOption";
 
 interface TriageStatusMenuProps {

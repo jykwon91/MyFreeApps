@@ -8,7 +8,7 @@
  */
 import { readFileSync } from "node:fs";
 import type { Page, Route } from "@playwright/test";
-import type { RaidEntry, RaidPage } from "../../src/games/wow-forever/types/raid";
+import type { RaidEntry, RaidPage } from "@mygamingassistant/api-client/wow/types/raid";
 
 export const RAID_WEB_ID = "6f1c2b0e9d8a4c7b8e5f3a2d1c0b9a87";
 export const RAID_PATH = `/wow-forever/raids/${RAID_WEB_ID}`;

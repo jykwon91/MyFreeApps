@@ -3,12 +3,12 @@ import RewardFitChip from "@/games/wow-forever/components/reputation/RewardFitCh
 import RewardVendorLine from "@/games/wow-forever/components/reputation/RewardVendorLine";
 import { DETAIL_CHIP } from "@/games/wow-forever/components/food/detail/detailStyles";
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
-import { QUALITY_TEXT_CLASSES } from "@/games/wow-forever/data/itemQualityStyles";
-import { REPUTATION_TEXT } from "@/games/wow-forever/data/reputation/reputationConfig";
-import { priceText } from "@/games/wow-forever/lib/recipeVendors/vendorText";
-import type { TaggedReward } from "@/games/wow-forever/types/reputation/taggedReward";
-import { PROVENANCE } from "@/games/wow-forever/types/provenance/provenance";
-import { FACTION, type PlayerFaction } from "@/games/wow-forever/types/worldMap";
+import { QUALITY_TEXT_CLASSES } from "@mygamingassistant/api-client/wow/data/itemQualityStyles";
+import { REPUTATION_TEXT } from "@mygamingassistant/api-client/wow/data/reputation/reputationConfig";
+import { priceText } from "@mygamingassistant/api-client/wow/lib/recipeVendors/vendorText";
+import type { TaggedReward } from "@mygamingassistant/api-client/wow/types/reputation/taggedReward";
+import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
+import { FACTION, type PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
 
 interface ReputationRewardRowProps {
   entry: TaggedReward;

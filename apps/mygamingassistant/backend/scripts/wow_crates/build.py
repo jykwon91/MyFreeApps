@@ -21,8 +21,8 @@ from pathlib import Path
 from typing import Any
 
 from scripts.wow_crates.crates import crate_bundles, crate_items, crate_quality, crate_tier, material_id, material_index
-from scripts.wow_food.build import WOW_DATA_DIR
 from scripts.wow_item_names.build import OUT_PATH as ITEM_NAMES_FILE
+from scripts.wow_paths import WOW_DATA_DIR
 from scripts.wow_talents.blizzard_api import BlizzardStatic, blizzard_credentials, namespace_build
 
 CRATES_FILE = WOW_DATA_DIR / "professions" / "crates" / "crates.json"

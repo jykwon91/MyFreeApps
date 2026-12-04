@@ -1,7 +1,7 @@
 import FoodMobRow from "@/games/wow-forever/components/food/detail/FoodMobRow";
-import { hostileGroundLabel, levelRange, mobsForLevel, notAFarmLabel } from "@/games/wow-forever/food/recipeSources";
-import type { DropSource } from "@/games/wow-forever/types/recipeSources";
-import type { PlayerFaction } from "@/games/wow-forever/types/worldMap";
+import { hostileGroundLabel, levelRange, mobsForLevel, notAFarmLabel } from "@mygamingassistant/api-client/wow/food/recipeSources";
+import type { DropSource } from "@mygamingassistant/api-client/wow/types/recipeSources";
+import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
 
 interface ItemDropSectionProps {
   drop: DropSource;

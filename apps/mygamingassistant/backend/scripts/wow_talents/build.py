@@ -30,9 +30,10 @@ from __future__ import annotations
 import argparse
 import shutil
 
-from scripts.wow_food.build import CLASSIC_LICENSE, WOW_DATA_DIR
+from scripts.wow_food.build import CLASSIC_LICENSE
 from scripts.wow_gear.build import write_json
 from scripts.wow_items.forever_items import hotfix_cache_path, load_forever_tables
+from scripts.wow_paths import WOW_DATA_DIR
 from scripts.wow_talents.blizzard_api import STATIC_NAMESPACE, BlizzardStatic, blizzard_credentials
 from scripts.wow_talents.books import classic_book, forever_icons
 from scripts.wow_talents.talents import (

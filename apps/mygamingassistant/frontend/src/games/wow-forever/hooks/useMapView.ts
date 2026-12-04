@@ -1,8 +1,8 @@
 import { useCallback } from "react";
 import { useNavigate } from "react-router-dom";
-import { MAP_PARAM } from "@/games/wow-forever/data/worldMap/mapUrlParams";
-import type { WorldMapData } from "@/games/wow-forever/types/worldMap";
-import { useWowSearchParams } from "@/games/wow-forever/hooks/useWowSearchParams";
+import { MAP_PARAM } from "@mygamingassistant/api-client/wow/data/worldMap/mapUrlParams";
+import type { WorldMapData } from "@mygamingassistant/api-client/wow/types/worldMap";
+import { useWowSearchParams } from "@mygamingassistant/api-client/wow/hooks/useWowSearchParams";
 
 export interface MapViewState {
   /** The viewed map's uiMapID; null until the data loads. */

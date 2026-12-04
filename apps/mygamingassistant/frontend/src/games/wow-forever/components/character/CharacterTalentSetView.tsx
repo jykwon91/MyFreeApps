@@ -1,9 +1,9 @@
 import LoadErrorRetry from "@/components/game/LoadErrorRetry";
 import CharacterTalentSetBody from "@/games/wow-forever/components/character/CharacterTalentSetBody";
 import CharacterTalentsSkeleton from "@/games/wow-forever/components/character/CharacterTalentsSkeleton";
-import type { WowClassId } from "@/games/wow-forever/data/classes";
-import { useTalentClass } from "@/games/wow-forever/hooks/useTalentClass";
-import type { CharacterTalentGroup } from "@/games/wow-forever/types/character/characterTalentGroup";
+import type { WowClassId } from "@mygamingassistant/api-client/wow/data/classes";
+import { useTalentClass } from "@mygamingassistant/api-client/wow/hooks/useTalentClass";
+import type { CharacterTalentGroup } from "@mygamingassistant/api-client/wow/types/character/characterTalentGroup";
 
 interface CharacterTalentSetViewProps {
   classId: WowClassId;

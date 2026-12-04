@@ -1,9 +1,9 @@
 import { Link } from "react-router-dom";
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
-import { PROVENANCE_DETAIL } from "@/games/wow-forever/data/provenance/provenanceLabels";
-import { RACES_TEXT } from "@/games/wow-forever/data/races/racesConfig";
-import { PROVENANCE } from "@/games/wow-forever/types/provenance/provenance";
-import type { RaceStartZone } from "@/games/wow-forever/types/races/raceStartZone";
+import { PROVENANCE_DETAIL } from "@mygamingassistant/api-client/wow/data/provenance/provenanceLabels";
+import { RACES_TEXT } from "@mygamingassistant/api-client/wow/data/races/racesConfig";
+import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
+import type { RaceStartZone } from "@mygamingassistant/api-client/wow/types/races/raceStartZone";
 
 /** "Starts in Elwynn Forest" + its badge (Classic data, or Unconfirmed for a race Classic doesn't have) + a World Map link. */
 export default function RaceStartZoneLine({ zone }: { zone: RaceStartZone }) {

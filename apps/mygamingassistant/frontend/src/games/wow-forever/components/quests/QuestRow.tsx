@@ -1,9 +1,9 @@
 import { Link } from "react-router-dom";
 import { FACTION_NAME } from "@/games/wow-forever/components/food/detail/detailStyles";
-import { questLevelText } from "@/games/wow-forever/lib/dungeons/describeQuest";
-import { questPageHref } from "@/games/wow-forever/lib/quests/questPageHref";
-import type { QuestIndexEntry } from "@/games/wow-forever/types/quests/questIndexEntry";
-import { FACTION } from "@/games/wow-forever/types/worldMap";
+import { questLevelText } from "@mygamingassistant/api-client/wow/lib/dungeons/describeQuest";
+import { questPageHref } from "@mygamingassistant/api-client/wow/lib/quests/questPageHref";
+import type { QuestIndexEntry } from "@mygamingassistant/api-client/wow/types/quests/questIndexEntry";
+import { FACTION } from "@mygamingassistant/api-client/wow/types/worldMap";
 
 interface QuestRowProps {
   quest: QuestIndexEntry;

@@ -10,9 +10,9 @@ import ProfessionCard from "@/games/wow-forever/components/ask/cards/ProfessionC
 import RaresCard from "@/games/wow-forever/components/ask/cards/RaresCard";
 import ServerStatusCard from "@/games/wow-forever/components/ask/cards/ServerStatusCard";
 import WhereAreYouCard from "@/games/wow-forever/components/ask/cards/WhereAreYouCard";
-import { ASK_CARD } from "@/games/wow-forever/data/ask/askCardKinds";
-import type { AskCard } from "@/games/wow-forever/types/ask/askCard";
-import type { AskToolDataState } from "@/games/wow-forever/types/ask/askToolDataState";
+import { ASK_CARD } from "@mygamingassistant/api-client/wow/data/ask/askCardKinds";
+import type { AskCard } from "@mygamingassistant/api-client/wow/types/ask/askCard";
+import type { AskToolDataState } from "@mygamingassistant/api-client/wow/types/ask/askToolDataState";
 
 interface AskCardViewProps {
   card: AskCard;

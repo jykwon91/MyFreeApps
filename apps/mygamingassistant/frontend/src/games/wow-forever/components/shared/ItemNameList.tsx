@@ -1,6 +1,6 @@
 import { Fragment } from "react";
 import ItemIcon from "@/games/wow-forever/components/shared/ItemIcon";
-import type { ItemRef } from "@/games/wow-forever/types/itemRef";
+import type { ItemRef } from "@mygamingassistant/api-client/wow/types/itemRef";
 
 interface ItemNameListProps {
   items: readonly ItemRef[];

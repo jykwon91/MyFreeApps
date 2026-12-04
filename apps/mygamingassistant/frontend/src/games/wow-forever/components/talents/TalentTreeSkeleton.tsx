@@ -1,8 +1,8 @@
 import clsx from "clsx";
 import { Skeleton } from "@platform/ui";
-import { TALENT_SKELETON_CELLS } from "@/games/wow-forever/data/talents/talentConfig";
-import { TALENT_CELL_PX, TALENT_GRID_HEIGHT_PX, TALENT_GRID_WIDTH_PX } from "@/games/wow-forever/data/talents/talentGridLayout";
-import { talentCellOffset } from "@/games/wow-forever/lib/talents/talentArrows";
+import { TALENT_SKELETON_CELLS } from "@mygamingassistant/api-client/wow/data/talents/talentConfig";
+import { TALENT_CELL_PX, TALENT_GRID_HEIGHT_PX, TALENT_GRID_WIDTH_PX } from "@mygamingassistant/api-client/wow/data/talents/talentGridLayout";
+import { talentCellOffset } from "@mygamingassistant/api-client/wow/lib/talents/talentArrows";
 
 /** A tree card's shape while it loads; below `lg` only the first tree shows (the others sit behind tabs). */
 export default function TalentTreeSkeleton({ index }: { index: number }) {

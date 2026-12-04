@@ -11,20 +11,20 @@ import CraftTransmuteList from "@/games/wow-forever/components/crafting/CraftTra
 import PriceStatus from "@/games/wow-forever/components/prices/PriceStatus";
 import RecipeVendorsSection from "@/games/wow-forever/components/recipeVendors/RecipeVendorsSection";
 import GuideSection from "@/games/wow-forever/components/shared/GuideSection";
-import { craftVendorRecipes, routeTeachingItems, withRoute } from "@/games/wow-forever/lib/recipeVendors/collectVendorRecipes";
-import { useVendorPlace } from "@/games/wow-forever/hooks/useVendorPlace";
-import { currentEntryIndex, totalCrafts } from "@/games/wow-forever/crafting/craftRoute";
-import { routeForSpec } from "@/games/wow-forever/crafting/craftSpecs";
-import { CRAFTING_FEATURES } from "@/games/wow-forever/data/professions/crafting/craftingFeatures";
-import { CRAFTING_GUIDES } from "@/games/wow-forever/data/professions/crafting/craftingGuide";
-import { CRAFTING_SPECS } from "@/games/wow-forever/data/professions/crafting/craftingSpecs";
-import { CRAFTING_RANKS } from "@/games/wow-forever/data/professions/crafting/craftingTrainers";
-import type { CraftingData } from "@/games/wow-forever/types/craftingData";
-import { useCraftingSkill } from "@/games/wow-forever/hooks/useCraftingSkill";
-import { useCraftingSpec } from "@/games/wow-forever/hooks/useCraftingSpec";
-import { usePricedRoute } from "@/games/wow-forever/hooks/usePricedRoute";
-import type { CraftingProfession, ResolvedRouteEntry } from "@/games/wow-forever/types/crafting";
-import type { PlayerFaction } from "@/games/wow-forever/types/worldMap";
+import { craftVendorRecipes, routeTeachingItems, withRoute } from "@mygamingassistant/api-client/wow/lib/recipeVendors/collectVendorRecipes";
+import { useVendorPlace } from "@mygamingassistant/api-client/wow/hooks/useVendorPlace";
+import { currentEntryIndex, totalCrafts } from "@mygamingassistant/api-client/wow/crafting/craftRoute";
+import { routeForSpec } from "@mygamingassistant/api-client/wow/crafting/craftSpecs";
+import { CRAFTING_FEATURES } from "@mygamingassistant/api-client/wow/data/professions/crafting/craftingFeatures";
+import { CRAFTING_GUIDES } from "@mygamingassistant/api-client/wow/data/professions/crafting/craftingGuide";
+import { CRAFTING_SPECS } from "@mygamingassistant/api-client/wow/data/professions/crafting/craftingSpecs";
+import { CRAFTING_RANKS } from "@mygamingassistant/api-client/wow/data/professions/crafting/craftingTrainers";
+import type { CraftingData } from "@mygamingassistant/api-client/wow/types/craftingData";
+import { useCraftingSkill } from "@mygamingassistant/api-client/wow/hooks/useCraftingSkill";
+import { useCraftingSpec } from "@mygamingassistant/api-client/wow/hooks/useCraftingSpec";
+import { usePricedRoute } from "@mygamingassistant/api-client/wow/hooks/usePricedRoute";
+import type { CraftingProfession, ResolvedRouteEntry } from "@mygamingassistant/api-client/wow/types/crafting";
+import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
 
 interface CraftRouteSectionsProps {
   profession: CraftingProfession;

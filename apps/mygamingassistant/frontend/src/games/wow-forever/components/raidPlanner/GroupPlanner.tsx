@@ -20,13 +20,13 @@ import {
   PLANNER_GROUPS_CLASS,
   PLANNER_LAYOUT_CLASS,
   TOUCH_ACTIVATION,
-} from "@/games/wow-forever/data/raidPlanner";
+} from "@mygamingassistant/api-client/wow/data/raidPlanner";
 import { usePrefersReducedMotion } from "@/games/wow-forever/hooks/usePrefersReducedMotion";
 import { PLANNER_INSTRUCTIONS, plannerAnnouncements } from "@/games/wow-forever/lib/plannerAnnouncements";
 import { plannerCollisions } from "@/games/wow-forever/lib/plannerCollisions";
-import { numbersTo, parseSlotId, unplacedOf } from "@/games/wow-forever/lib/raidGroups";
+import { numbersTo, parseSlotId, unplacedOf } from "@mygamingassistant/api-client/wow/lib/raidGroups";
 import { slotKeyboardCoordinates } from "@/games/wow-forever/lib/slotKeyboardCoordinates";
-import type { PlanPlayer, PlannerBoard } from "@/games/wow-forever/types/raidPlan";
+import type { PlanPlayer, PlannerBoard } from "@mygamingassistant/api-client/wow/types/raidPlan";
 
 interface GroupPlannerProps {
   board: PlannerBoard;

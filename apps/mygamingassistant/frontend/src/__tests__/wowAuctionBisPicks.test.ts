@@ -1,25 +1,25 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { NO_AUCTION_FILTERS } from "@/games/wow-forever/data/auctionHouse/noAuctionFilters";
-import { decodeGearData } from "@/games/wow-forever/gear/decodeGearData";
-import { DEFAULT_GEAR_SETTINGS } from "@/games/wow-forever/gear/gearSettings";
-import { bisActiveLabel, bisBadgeText, bisLegend } from "@/games/wow-forever/data/auctionHouse/auctionBisCopy";
-import { describeActiveFilters, removalPatch } from "@/games/wow-forever/lib/auctionHouse/auctionActiveFilters";
-import { filtersFromParams, writeFiltersToParams } from "@/games/wow-forever/lib/auctionHouse/auctionFilterParams";
-import { bisLevelFor } from "@/games/wow-forever/lib/auctionHouse/bisLevel";
-import { bisPatch } from "@/games/wow-forever/lib/auctionHouse/bisPatch";
-import { bisTarget } from "@/games/wow-forever/lib/auctionHouse/bisTarget";
-import { savedGearSpec } from "@/games/wow-forever/lib/auctionHouse/savedGearSpec";
-import { GEAR_SETTINGS_STORAGE_KEY } from "@/games/wow-forever/gear/gearSettings";
-import { computeBisPicks } from "@/games/wow-forever/lib/auctionHouse/bisPicks";
-import { filterAuctionItems } from "@/games/wow-forever/prices/auctionSearch";
-import type { AuctionFilterContext } from "@/games/wow-forever/types/auctionHouse/auctionFilterContext";
-import type { AuctionFilters } from "@/games/wow-forever/types/auctionHouse/auctionFilters";
-import type { BisPick } from "@/games/wow-forever/types/auctionHouse/bisPick";
-import type { AuctionPrice } from "@/games/wow-forever/types/auctionPrice";
-import type { ClientItem } from "@/games/wow-forever/types/clientItem";
-import type { GearFactsFile } from "@/games/wow-forever/types/gearFactsFile";
-import type { GearSettings } from "@/games/wow-forever/types/gearSettings";
-import type { GearSourcesFile } from "@/games/wow-forever/types/gearSourcesFile";
+import { NO_AUCTION_FILTERS } from "@mygamingassistant/api-client/wow/data/auctionHouse/noAuctionFilters";
+import { decodeGearData } from "@mygamingassistant/api-client/wow/gear/decodeGearData";
+import { DEFAULT_GEAR_SETTINGS } from "@mygamingassistant/api-client/wow/gear/gearSettings";
+import { bisActiveLabel, bisBadgeText, bisLegend } from "@mygamingassistant/api-client/wow/data/auctionHouse/auctionBisCopy";
+import { describeActiveFilters, removalPatch } from "@mygamingassistant/api-client/wow/lib/auctionHouse/auctionActiveFilters";
+import { filtersFromParams, writeFiltersToParams } from "@mygamingassistant/api-client/wow/lib/auctionHouse/auctionFilterParams";
+import { bisLevelFor } from "@mygamingassistant/api-client/wow/lib/auctionHouse/bisLevel";
+import { bisPatch } from "@mygamingassistant/api-client/wow/lib/auctionHouse/bisPatch";
+import { bisTarget } from "@mygamingassistant/api-client/wow/lib/auctionHouse/bisTarget";
+import { savedGearSpec } from "@mygamingassistant/api-client/wow/lib/auctionHouse/savedGearSpec";
+import { GEAR_SETTINGS_STORAGE_KEY } from "@mygamingassistant/api-client/wow/gear/gearSettings";
+import { computeBisPicks } from "@mygamingassistant/api-client/wow/lib/auctionHouse/bisPicks";
+import { filterAuctionItems } from "@mygamingassistant/api-client/wow/prices/auctionSearch";
+import type { AuctionFilterContext } from "@mygamingassistant/api-client/wow/types/auctionHouse/auctionFilterContext";
+import type { AuctionFilters } from "@mygamingassistant/api-client/wow/types/auctionHouse/auctionFilters";
+import type { BisPick } from "@mygamingassistant/api-client/wow/types/auctionHouse/bisPick";
+import type { AuctionPrice } from "@mygamingassistant/api-client/wow/types/auctionPrice";
+import type { ClientItem } from "@mygamingassistant/api-client/wow/types/clientItem";
+import type { GearFactsFile } from "@mygamingassistant/api-client/wow/types/gearFactsFile";
+import type { GearSettings } from "@mygamingassistant/api-client/wow/types/gearSettings";
+import type { GearSourcesFile } from "@mygamingassistant/api-client/wow/types/gearSourcesFile";
 
 function item(id: number, patch: Partial<ClientItem>): ClientItem {
   return {

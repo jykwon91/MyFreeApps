@@ -1,9 +1,9 @@
 import { useDroppable } from "@dnd-kit/core";
 import { cn } from "@platform/ui";
 import PlayerChip from "@/games/wow-forever/components/raidPlanner/PlayerChip";
-import { PLANNER_ROW_CLASS } from "@/games/wow-forever/data/raidPlanner";
-import { slotId } from "@/games/wow-forever/lib/raidGroups";
-import type { PlanPlayer, PlannerBoard, SlotRef } from "@/games/wow-forever/types/raidPlan";
+import { PLANNER_ROW_CLASS } from "@mygamingassistant/api-client/wow/data/raidPlanner";
+import { slotId } from "@mygamingassistant/api-client/wow/lib/raidGroups";
+import type { PlanPlayer, PlannerBoard, SlotRef } from "@mygamingassistant/api-client/wow/types/raidPlan";
 
 /** An empty seat: a dashed box as tall as a player's handle. */
 const EMPTY_SEAT_CLASS =

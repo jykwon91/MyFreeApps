@@ -1,5 +1,5 @@
 import { Navigate, useLocation } from "react-router-dom";
-import { GUILD_PAGE_PATH } from "@/games/wow-forever/data/guild/guildConfig";
+import { GUILD_PAGE_PATH } from "@mygamingassistant/api-client/wow/data/guild/guildConfig";
 
 /**
  * /wow-forever/guild and /wow-forever/guild/:slug — where the guild page used to be (it once took any

@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import BisListItemLine from "@/games/wow-forever/components/gear/bisLists/BisListItemLine";
-import type { BisSlot } from "@/games/wow-forever/data/bisLists/bisSlots";
-import type { ClientItem } from "@/games/wow-forever/types/clientItem";
-import type { GearSource } from "@/games/wow-forever/types/gearSource";
+import type { BisSlot } from "@mygamingassistant/api-client/wow/data/bisLists/bisSlots";
+import type { ClientItem } from "@mygamingassistant/api-client/wow/types/clientItem";
+import type { GearSource } from "@mygamingassistant/api-client/wow/types/gearSource";
 
 interface BisListSlotRowProps {
   slot: BisSlot;

@@ -1,7 +1,7 @@
 import { Mountain, Swords, Trophy } from "lucide-react";
-import { GUILD_BANNER_COPY } from "@/games/wow-forever/data/guild/guildBannerConfig";
-import { formatWhole } from "@/games/wow-forever/lib/character/formatWhole";
-import type { GuildTotals } from "@/games/wow-forever/types/guild/guildTotals";
+import { GUILD_BANNER_COPY } from "@mygamingassistant/api-client/wow/data/guild/guildBannerConfig";
+import { formatWhole } from "@mygamingassistant/api-client/wow/lib/character/formatWhole";
+import type { GuildTotals } from "@mygamingassistant/api-client/wow/types/guild/guildTotals";
 
 interface GuildBannerChipsProps {
   totals: GuildTotals;

@@ -1,10 +1,10 @@
 import SkinBandCard from "@/games/wow-forever/components/gathering/SkinBandCard";
 import SkinningZoneList from "@/games/wow-forever/components/gathering/SkinningZoneList";
-import { leatherForBand } from "@/games/wow-forever/gathering/leatherForBand";
-import { rankSkinningZones } from "@/games/wow-forever/gathering/rankSkinningZones";
-import type { SkinBand } from "@/games/wow-forever/types/gathering/skinBand";
-import type { SkinningData } from "@/games/wow-forever/types/gathering/skinningData";
-import type { PlayerFaction } from "@/games/wow-forever/types/worldMap";
+import { leatherForBand } from "@mygamingassistant/api-client/wow/gathering/leatherForBand";
+import { rankSkinningZones } from "@mygamingassistant/api-client/wow/gathering/rankSkinningZones";
+import type { SkinBand } from "@mygamingassistant/api-client/wow/types/gathering/skinBand";
+import type { SkinningData } from "@mygamingassistant/api-client/wow/types/gathering/skinningData";
+import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
 
 interface SkinningNowResultsProps {
   data: SkinningData;

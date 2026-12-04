@@ -1,5 +1,5 @@
 import { ArrowDown, ArrowUp } from "lucide-react";
-import { GUILD_SORT_LABELS, type GuildSortKey } from "@/games/wow-forever/data/guild/guildConfig";
+import { GUILD_SORT_LABELS, type GuildSortKey } from "@mygamingassistant/api-client/wow/data/guild/guildConfig";
 
 interface GuildSortHeaderProps {
   column: GuildSortKey;

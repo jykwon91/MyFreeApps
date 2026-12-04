@@ -1,7 +1,7 @@
 import {
   HUNTER_PETS_SKELETON_FAMILIES,
   HUNTER_PETS_SKELETON_ROWS,
-} from "@/games/wow-forever/data/hunterPets/hunterPetsConfig";
+} from "@mygamingassistant/api-client/wow/data/hunterPets/hunterPetsConfig";
 
 const BAR = "rounded bg-muted animate-pulse";
 

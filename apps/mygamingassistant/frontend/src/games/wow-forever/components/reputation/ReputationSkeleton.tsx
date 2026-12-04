@@ -1,4 +1,4 @@
-import { REPUTATION_SKELETON_CARDS } from "@/games/wow-forever/data/reputation/reputationConfig";
+import { REPUTATION_SKELETON_CARDS } from "@mygamingassistant/api-client/wow/data/reputation/reputationConfig";
 
 const BAR = "rounded bg-muted animate-pulse";
 const ROWS_PER_CARD = 3;

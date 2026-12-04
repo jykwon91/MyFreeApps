@@ -2,11 +2,11 @@ import clsx from "clsx";
 import GearSourceChip from "@/games/wow-forever/components/gear/GearSourceChip";
 import ItemNameLink from "@/games/wow-forever/components/itemPages/ItemNameLink";
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
-import { QUALITY_TEXT_CLASSES } from "@/games/wow-forever/data/itemQualityStyles";
-import { describeSource, sourceChipKind } from "@/games/wow-forever/gear/gearSourceText";
-import { itemIcon } from "@/games/wow-forever/lib/icons/wowIcons";
-import type { ClientItem } from "@/games/wow-forever/types/clientItem";
-import type { GearSource } from "@/games/wow-forever/types/gearSource";
+import { QUALITY_TEXT_CLASSES } from "@mygamingassistant/api-client/wow/data/itemQualityStyles";
+import { describeSource, sourceChipKind } from "@mygamingassistant/api-client/wow/gear/gearSourceText";
+import { itemIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIcons";
+import type { ClientItem } from "@mygamingassistant/api-client/wow/types/clientItem";
+import type { GearSource } from "@mygamingassistant/api-client/wow/types/gearSource";
 
 interface BisListItemLineProps {
   /** The row's item id; undefined = an empty row. */

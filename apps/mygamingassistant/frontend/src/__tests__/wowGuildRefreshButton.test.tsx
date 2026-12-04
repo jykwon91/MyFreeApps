@@ -2,6 +2,8 @@
  * "Refresh now" on the guild page: loading at the click, waiting for the roster time to move, the
  * cooldown, the server's refusals, and no button for any guild but the operator's.
  */
+import { configureWowPlatform } from "@mygamingassistant/api-client/wow/lib/platform/wowPlatform";
+import { webPlatform } from "@/games/wow-forever/web/webPlatform";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { showError, showSuccess } from "@platform/ui";
@@ -11,14 +13,14 @@ import {
   GUILD_REFRESH_COPY,
   GUILD_REFRESH_POLL_MS,
   GUILD_REFRESH_WATCH_TIMEOUT_MS,
-} from "@/games/wow-forever/data/guild/guildRefreshConfig";
-import { refreshCooldownCopy } from "@/games/wow-forever/data/refreshCooldownCopy";
-import { cooldownLeftMs, cooldownMinutes } from "@/games/wow-forever/lib/refreshCooldown";
-import type { GuildRefreshResponse } from "@/games/wow-forever/types/guild/guildRefreshResponse";
-import type { GuildResponse } from "@/games/wow-forever/types/guild/guildResponse";
+} from "@mygamingassistant/api-client/wow/data/guild/guildRefreshConfig";
+import { refreshCooldownCopy } from "@mygamingassistant/api-client/wow/data/refreshCooldownCopy";
+import { cooldownLeftMs, cooldownMinutes } from "@mygamingassistant/api-client/wow/lib/refreshCooldown";
+import type { GuildRefreshResponse } from "@mygamingassistant/api-client/wow/types/guild/guildRefreshResponse";
+import type { GuildResponse } from "@mygamingassistant/api-client/wow/types/guild/guildResponse";
 
 const mockStart = vi.fn();
-vi.mock("@/games/wow-forever/api/wowGuildApi", () => ({
+vi.mock("@mygamingassistant/api-client/wow/api/wowGuildApi", () => ({
   useRefreshGuildMutation: () => [(slug: string) => ({ unwrap: () => mockStart(slug) })],
 }));
 vi.mock("@platform/ui", async (importOriginal) => ({
@@ -26,6 +28,9 @@ vi.mock("@platform/ui", async (importOriginal) => ({
   showError: vi.fn(),
   showSuccess: vi.fn(),
 }));
+// The test setup gave the platform the real toasts (@platform/ui/lib/toast-store), which the mock above doesn't
+// reach, so hand it the mocked ones.
+configureWowPlatform({ ...webPlatform, toast: { success: showSuccess, error: showError } });
 
 const MINUTE_MS = 60_000;
 const OLD_ROSTER_AT = new Date(Date.now() - 2 * 3_600_000).toISOString();

@@ -1,6 +1,6 @@
 import FeatureRequestCard from "@/games/wow-forever/components/featureRequests/FeatureRequestCard";
-import type { MeTooState } from "@/games/wow-forever/types/featureRequests/meTooState";
-import type { PublicStory } from "@/games/wow-forever/types/featureRequests/publicStory";
+import type { MeTooState } from "@mygamingassistant/api-client/wow/types/featureRequests/meTooState";
+import type { PublicStory } from "@mygamingassistant/api-client/wow/types/featureRequests/publicStory";
 
 interface FeatureRequestListProps {
   stories: readonly PublicStory[];

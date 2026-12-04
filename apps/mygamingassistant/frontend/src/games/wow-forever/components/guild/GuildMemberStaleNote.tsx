@@ -1,6 +1,6 @@
-import { isMemberStale } from "@/games/wow-forever/lib/guild/guildMembers";
-import { relativeTime } from "@/games/wow-forever/lib/serverStatusTime";
-import type { GuildMember } from "@/games/wow-forever/types/guild/guildMember";
+import { isMemberStale } from "@mygamingassistant/api-client/wow/lib/guild/guildMembers";
+import { relativeTime } from "@mygamingassistant/api-client/wow/lib/serverStatusTime";
+import type { GuildMember } from "@mygamingassistant/api-client/wow/types/guild/guildMember";
 
 interface GuildMemberStaleNoteProps {
   member: GuildMember;

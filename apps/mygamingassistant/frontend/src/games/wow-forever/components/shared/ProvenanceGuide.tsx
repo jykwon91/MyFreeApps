@@ -3,7 +3,7 @@ import {
   PROVENANCE_DESCRIPTION,
   PROVENANCE_GUIDE,
   PROVENANCE_ORDER,
-} from "@/games/wow-forever/data/provenance/provenanceLabels";
+} from "@mygamingassistant/api-client/wow/data/provenance/provenanceLabels";
 
 /** "How to read these tags": every provenance badge and what it means, most trusted first. In every WoW Forever page's footer. */
 export default function ProvenanceGuide() {

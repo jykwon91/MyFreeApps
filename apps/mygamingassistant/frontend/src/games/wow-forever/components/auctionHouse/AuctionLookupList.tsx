@@ -1,5 +1,5 @@
-import { AUCTION_LOAD_COPY } from "@/games/wow-forever/data/auctionHouse/auctionFilterLabels";
-import { LOAD_STATUS } from "@/games/wow-forever/data/loadStatus";
+import { AUCTION_LOAD_COPY } from "@mygamingassistant/api-client/wow/data/auctionHouse/auctionFilterLabels";
+import { LOAD_STATUS } from "@mygamingassistant/api-client/wow/data/loadStatus";
 import type { ReactNode } from "react";
 import LoadErrorRetry from "@/components/game/LoadErrorRetry";
 import AuctionEmptyResults from "@/games/wow-forever/components/auctionHouse/AuctionEmptyResults";
@@ -8,19 +8,19 @@ import AuctionResultsNote from "@/games/wow-forever/components/auctionHouse/Auct
 import AuctionResultsSkeleton from "@/games/wow-forever/components/auctionHouse/AuctionResultsSkeleton";
 import AuctionStaleBanner from "@/games/wow-forever/components/auctionHouse/AuctionStaleBanner";
 import EmptyStateNote from "@/games/wow-forever/components/shared/EmptyStateNote";
-import { categoryFilterActive, gearFilterActive } from "@/games/wow-forever/lib/auctionHouse/auctionActiveFilters";
-import { auctionEmptyMessage } from "@/games/wow-forever/lib/auctionHouse/auctionEmptyMessage";
-import { priceHouseLabel } from "@/games/wow-forever/prices/priceHouseLabel";
-import type { AuctionPricesState } from "@/games/wow-forever/hooks/useAuctionPrices";
-import type { AuctionBisState } from "@/games/wow-forever/types/auctionHouse/auctionBisState";
-import type { ClientItemsState } from "@/games/wow-forever/hooks/useClientItems";
-import type { ItemCategoriesState } from "@/games/wow-forever/hooks/useItemCategories";
-import type { ActiveAuctionFilter } from "@/games/wow-forever/types/auctionHouse/activeAuctionFilter";
-import type { AuctionColumnSort } from "@/games/wow-forever/types/auctionHouse/auctionColumnSort";
-import type { AuctionFilters } from "@/games/wow-forever/types/auctionHouse/auctionFilters";
-import type { AuctionLookupResult } from "@/games/wow-forever/types/auctionHouse/auctionLookupResult";
-import type { AuctionUpgrade } from "@/games/wow-forever/types/auctionHouse/auctionUpgrade";
-import type { SortDirection } from "@/games/wow-forever/types/professionTiers/sortDirection";
+import { categoryFilterActive, gearFilterActive } from "@mygamingassistant/api-client/wow/lib/auctionHouse/auctionActiveFilters";
+import { auctionEmptyMessage } from "@mygamingassistant/api-client/wow/lib/auctionHouse/auctionEmptyMessage";
+import { priceHouseLabel } from "@mygamingassistant/api-client/wow/prices/priceHouseLabel";
+import type { AuctionPricesState } from "@mygamingassistant/api-client/wow/hooks/useAuctionPrices";
+import type { AuctionBisState } from "@mygamingassistant/api-client/wow/types/auctionHouse/auctionBisState";
+import type { ClientItemsState } from "@mygamingassistant/api-client/wow/hooks/useClientItems";
+import type { ItemCategoriesState } from "@mygamingassistant/api-client/wow/hooks/useItemCategories";
+import type { ActiveAuctionFilter } from "@mygamingassistant/api-client/wow/types/auctionHouse/activeAuctionFilter";
+import type { AuctionColumnSort } from "@mygamingassistant/api-client/wow/types/auctionHouse/auctionColumnSort";
+import type { AuctionFilters } from "@mygamingassistant/api-client/wow/types/auctionHouse/auctionFilters";
+import type { AuctionLookupResult } from "@mygamingassistant/api-client/wow/types/auctionHouse/auctionLookupResult";
+import type { AuctionUpgrade } from "@mygamingassistant/api-client/wow/types/auctionHouse/auctionUpgrade";
+import type { SortDirection } from "@mygamingassistant/api-client/wow/types/professionTiers/sortDirection";
 
 interface AuctionLookupListProps {
   priceState: AuctionPricesState;

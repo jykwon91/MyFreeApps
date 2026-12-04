@@ -4,13 +4,13 @@ import { lootAddonZip } from "@/games/wow-forever/lib/lootAddon/lootAddonZip";
 import addonLua from "../../addon/MGALoot/MGALoot.lua?raw";
 import hubLua from "../../addon/MGAHub/MGAHub.lua?raw";
 import addonToc from "../../addon/MGALoot/MGALoot.toc?raw";
-import { lootAddonDataLua } from "@/games/wow-forever/lib/lootAddon/lootAddonDataLua";
-import { WOW_CLASSES } from "@/games/wow-forever/data/classes";
-import { LOOT_ADDON_TALENT_TABS } from "@/games/wow-forever/data/lootAddon/lootAddonTalentTabs";
+import { lootAddonDataLua } from "@mygamingassistant/api-client/wow/lib/lootAddon/lootAddonDataLua";
+import { WOW_CLASSES } from "@mygamingassistant/api-client/wow/data/classes";
+import { LOOT_ADDON_TALENT_TABS } from "@mygamingassistant/api-client/wow/data/lootAddon/lootAddonTalentTabs";
 import { HUB_ZIP_PATHS } from "@/test/addonLua/hubZipPaths";
 import { runAddonLua } from "@/test/addonLua/runAddonLua";
 import { WOW_LOOT_STUBS } from "@/test/addonLua/wowLootStubs.lua";
-import itemEffects from "@/games/wow-forever/data/lootAddon/itemEffects.json";
+import itemEffects from "@mygamingassistant/api-client/wow/data/lootAddon/itemEffects.json";
 
 const ARMOR = "classID = 4";
 const CHEST = `loc = "INVTYPE_CHEST", ${ARMOR}, subclassID = 4`;

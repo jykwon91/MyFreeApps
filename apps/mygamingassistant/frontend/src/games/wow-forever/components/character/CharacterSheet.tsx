@@ -9,8 +9,8 @@ import CharacterStatsPanel from "@/games/wow-forever/components/character/Charac
 import CharacterTalentsPanel from "@/games/wow-forever/components/character/CharacterTalentsPanel";
 import CharacterSheetSkeleton from "@/games/wow-forever/components/character/CharacterSheetSkeleton";
 import EmptyStateNote from "@/games/wow-forever/components/shared/EmptyStateNote";
-import { characterLookupProblem } from "@/games/wow-forever/lib/character/characterLookupProblem";
-import type { CharacterResponse } from "@/games/wow-forever/types/character/characterResponse";
+import { characterLookupProblem } from "@mygamingassistant/api-client/wow/lib/character/characterLookupProblem";
+import type { CharacterResponse } from "@mygamingassistant/api-client/wow/types/character/characterResponse";
 
 interface CharacterSheetProps {
   slug: string | null;

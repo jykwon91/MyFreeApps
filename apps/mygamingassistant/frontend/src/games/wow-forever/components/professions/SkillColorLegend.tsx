@@ -1,4 +1,4 @@
-import { SKILL_COLORS } from "@/games/wow-forever/data/professions/foreverChanges";
+import { SKILL_COLORS } from "@mygamingassistant/api-client/wow/data/professions/foreverChanges";
 
 export default function SkillColorLegend() {
   return (

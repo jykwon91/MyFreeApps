@@ -1,6 +1,6 @@
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
-import { LEGACY_UNKNOWN } from "@/games/wow-forever/data/legacy/legacyConfig";
-import { fileIcon } from "@/games/wow-forever/lib/icons/wowIcons";
+import { LEGACY_UNKNOWN } from "@mygamingassistant/api-client/wow/data/legacy/legacyConfig";
+import { fileIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIcons";
 
 interface LegacySummaryProps {
   cap: number;

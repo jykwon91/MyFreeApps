@@ -1,7 +1,7 @@
 import { Skeleton } from "@platform/ui";
 import WritDealPill from "@/games/wow-forever/components/writs/WritDealPill";
-import { formatCost } from "@/games/wow-forever/crafting/matPrices";
-import type { WritRow } from "@/games/wow-forever/types/writs/writRow";
+import { formatCost } from "@mygamingassistant/api-client/wow/crafting/matPrices";
+import type { WritRow } from "@mygamingassistant/api-client/wow/types/writs/writRow";
 
 interface WritTotalCellProps {
   row: WritRow;

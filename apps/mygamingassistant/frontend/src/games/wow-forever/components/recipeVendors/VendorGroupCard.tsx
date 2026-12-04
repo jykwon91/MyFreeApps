@@ -1,7 +1,7 @@
 import VendorHeading from "@/games/wow-forever/components/recipeVendors/VendorHeading";
 import VendorOfferRow from "@/games/wow-forever/components/recipeVendors/VendorOfferRow";
-import { offerSummary } from "@/games/wow-forever/lib/recipeVendors/vendorText";
-import type { VendorGroup } from "@/games/wow-forever/types/recipeVendors/vendorGroup";
+import { offerSummary } from "@mygamingassistant/api-client/wow/lib/recipeVendors/vendorText";
+import type { VendorGroup } from "@mygamingassistant/api-client/wow/types/recipeVendors/vendorGroup";
 
 interface VendorGroupCardProps {
   group: VendorGroup;

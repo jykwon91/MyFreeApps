@@ -3,11 +3,11 @@ import type { CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import ItemCompareSection from "@/games/wow-forever/components/itemCompare/ItemCompareSection";
 import ItemTooltipContent from "@/games/wow-forever/components/itemPages/ItemTooltipContent";
-import { ITEM_COMPARE_COPY as COPY } from "@/games/wow-forever/data/itemCompare/itemCompareCopy";
-import { ITEM_COMPARE_COLUMN_WIDTH } from "@/games/wow-forever/data/itemCompare/itemCompareStyles";
-import { ITEM_TOOLTIP_STATUS } from "@/games/wow-forever/data/itemPages/itemTooltipStatus";
-import { useItemTooltipData } from "@/games/wow-forever/hooks/useItemTooltipData";
-import type { HoverTooltipFloatingProps } from "@/games/wow-forever/types/itemPages/hoverTooltipFloatingProps";
+import { ITEM_COMPARE_COPY as COPY } from "@mygamingassistant/api-client/wow/data/itemCompare/itemCompareCopy";
+import { ITEM_COMPARE_COLUMN_WIDTH } from "@mygamingassistant/api-client/wow/data/itemCompare/itemCompareStyles";
+import { ITEM_TOOLTIP_STATUS } from "@mygamingassistant/api-client/wow/data/itemPages/itemTooltipStatus";
+import { useItemTooltipData } from "@mygamingassistant/api-client/wow/hooks/useItemTooltipData";
+import type { HoverTooltipFloatingProps } from "@mygamingassistant/api-client/wow/types/itemPages/hoverTooltipFloatingProps";
 
 interface ItemCompareTooltipProps {
   id: string;

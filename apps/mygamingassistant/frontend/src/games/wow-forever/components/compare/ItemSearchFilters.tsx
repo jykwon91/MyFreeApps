@@ -1,7 +1,7 @@
 import { useState } from "react";
 import clsx from "clsx";
 import { Select } from "@platform/ui";
-import { isItemSlot, ITEM_SLOTS, SLOT_LABELS, type ItemSlot } from "@/games/wow-forever/data/itemSlots";
+import { isItemSlot, ITEM_SLOTS, SLOT_LABELS, type ItemSlot } from "@mygamingassistant/api-client/wow/data/itemSlots";
 
 interface ItemSearchFiltersProps {
   idPrefix: string;

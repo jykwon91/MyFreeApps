@@ -1,5 +1,5 @@
 /** Test helper: writes a `.walk` file the way the generator does. */
-import { WALK_EDGE } from "@/games/wow-forever/worldMap/walkGraph";
+import { WALK_EDGE } from "@mygamingassistant/api-client/wow/worldMap/walkGraph";
 
 export interface TestNode {
   x: number;

@@ -1,5 +1,5 @@
-import { WOW_REGIONS, parseWowRegion } from "@/games/wow-forever/data/wowRegions";
-import { useWowRegion } from "@/games/wow-forever/hooks/useWowRegion";
+import { WOW_REGIONS, parseWowRegion } from "@mygamingassistant/api-client/wow/data/wowRegions";
+import { useWowRegion } from "@mygamingassistant/api-client/wow/hooks/useWowRegion";
 
 /** The server status region. It's saved and shared, so every status section follows the change. */
 export default function RegionSelect({ className = "" }: { className?: string }) {

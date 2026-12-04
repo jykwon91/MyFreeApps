@@ -1,6 +1,6 @@
 import SegmentedToggle from "@/games/wow-forever/components/shared/SegmentedToggle";
-import { professionIcon } from "@/games/wow-forever/lib/icons/wowIcons";
-import { PROFESSION_GROUPS, TWO_PROFESSIONS_NOTE, type GuideProfession } from "@/games/wow-forever/data/professions/professionPicker";
+import { professionIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIcons";
+import { PROFESSION_GROUPS, TWO_PROFESSIONS_NOTE, type GuideProfession } from "@mygamingassistant/api-client/wow/data/professions/professionPicker";
 
 interface ProfessionPickerProps {
   value: GuideProfession;

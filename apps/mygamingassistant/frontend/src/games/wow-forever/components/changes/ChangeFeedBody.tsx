@@ -2,11 +2,11 @@ import { useMemo } from "react";
 import LoadErrorRetry from "@/components/game/LoadErrorRetry";
 import ChangeFeedList from "@/games/wow-forever/components/changes/ChangeFeedList";
 import ChangeFeedSkeleton from "@/games/wow-forever/components/changes/ChangeFeedSkeleton";
-import { CHANGE_CATEGORY_LABEL } from "@/games/wow-forever/data/changes/changeCategories";
-import { CHANGE_INDEX } from "@/games/wow-forever/data/changes/changeFiles";
-import { useChangeFeed } from "@/games/wow-forever/hooks/useChangeFeed";
-import { filterChanges } from "@/games/wow-forever/lib/changes/filterChanges";
-import type { ChangeFilters } from "@/games/wow-forever/types/changes/changeFilters";
+import { CHANGE_CATEGORY_LABEL } from "@mygamingassistant/api-client/wow/data/changes/changeCategories";
+import { CHANGE_INDEX } from "@mygamingassistant/api-client/wow/data/changes/changeFiles";
+import { useChangeFeed } from "@mygamingassistant/api-client/wow/hooks/useChangeFeed";
+import { filterChanges } from "@mygamingassistant/api-client/wow/lib/changes/filterChanges";
+import type { ChangeFilters } from "@mygamingassistant/api-client/wow/types/changes/changeFilters";
 
 /** Skeleton while the category loads, a retry if it failed, the filtered rows once it's in. */
 export default function ChangeFeedBody({ filters }: { filters: ChangeFilters }) {

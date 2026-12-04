@@ -1,5 +1,5 @@
-import { raceClassNames } from "@/games/wow-forever/lib/races/raceClassNames";
-import type { RacialVariant } from "@/games/wow-forever/types/races/racialVariant";
+import { raceClassNames } from "@mygamingassistant/api-client/wow/lib/races/raceClassNames";
+import type { RacialVariant } from "@mygamingassistant/api-client/wow/types/races/racialVariant";
 
 /** A racial's text: one paragraph, or one indented "Warrior: …" line per class version. */
 export default function RacialVariantLines({ variants }: { variants: readonly RacialVariant[] }) {

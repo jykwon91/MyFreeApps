@@ -1,5 +1,5 @@
-import type { FeatureArea } from "@/games/wow-forever/types/featureRequests/featureArea";
-import type { FeatureFeasibility } from "@/games/wow-forever/types/featureRequests/featureFeasibility";
+import type { FeatureArea } from "@mygamingassistant/api-client/wow/types/featureRequests/featureArea";
+import type { FeatureFeasibility } from "@mygamingassistant/api-client/wow/types/featureRequests/featureFeasibility";
 import type { TriageSettableStatus } from "@/games/wow-forever/types/featureRequests/triage/triageSettableStatus";
 
 /** `PATCH /stories/{id}` body: only the fields that changed (the server forbids unknown keys). */

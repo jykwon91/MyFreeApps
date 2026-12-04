@@ -1,9 +1,9 @@
 import { LoadingButton } from "@platform/ui";
-import { refreshCooldownCopy } from "@/games/wow-forever/data/refreshCooldownCopy";
-import { PRICE_REFRESH_COPY } from "@/games/wow-forever/data/priceRefreshConfig";
-import { usePriceRefresh } from "@/games/wow-forever/hooks/usePriceRefresh";
-import { cooldownMinutes } from "@/games/wow-forever/lib/refreshCooldown";
-import type { PriceHouse } from "@/games/wow-forever/types/priceHouse";
+import { refreshCooldownCopy } from "@mygamingassistant/api-client/wow/data/refreshCooldownCopy";
+import { PRICE_REFRESH_COPY } from "@mygamingassistant/api-client/wow/data/priceRefreshConfig";
+import { usePriceRefresh } from "@mygamingassistant/api-client/wow/hooks/usePriceRefresh";
+import { cooldownMinutes } from "@mygamingassistant/api-client/wow/lib/refreshCooldown";
+import type { PriceHouse } from "@mygamingassistant/api-client/wow/types/priceHouse";
 
 /**
  * "Refresh now": asks the server to pull this auction house from Blizzard. Waits out the server's

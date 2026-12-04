@@ -1,6 +1,6 @@
 import { Select } from "@platform/ui";
-import type { PlayerFaction, WorldMapData } from "@/games/wow-forever/types/worldMap";
-import { zonesFor } from "@/games/wow-forever/worldMap/zoneOptions";
+import type { PlayerFaction, WorldMapData } from "@mygamingassistant/api-client/wow/types/worldMap";
+import { zonesFor } from "@mygamingassistant/api-client/wow/worldMap/zoneOptions";
 
 interface ZoneSelectProps {
   id: string;

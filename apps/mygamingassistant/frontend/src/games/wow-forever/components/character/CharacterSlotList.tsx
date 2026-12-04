@@ -1,8 +1,8 @@
 import clsx from "clsx";
 import CharacterSlotRow from "@/games/wow-forever/components/character/CharacterSlotRow";
-import { slotContent, visibleSlots } from "@/games/wow-forever/lib/character/characterGear";
-import type { CharacterItem } from "@/games/wow-forever/types/character/characterItem";
-import type { PaperDollSlot } from "@/games/wow-forever/types/character/paperDollSlot";
+import { slotContent, visibleSlots } from "@mygamingassistant/api-client/wow/lib/character/characterGear";
+import type { CharacterItem } from "@mygamingassistant/api-client/wow/types/character/characterItem";
+import type { PaperDollSlot } from "@mygamingassistant/api-client/wow/types/character/paperDollSlot";
 
 interface CharacterSlotListProps {
   slots: readonly PaperDollSlot[];

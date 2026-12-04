@@ -1,5 +1,5 @@
-import { RECIPE_SKILL_COLORS, RECIPES_TEXT } from "@/games/wow-forever/data/recipes/recipesConfig";
-import type { RecipeEntry } from "@/games/wow-forever/types/recipes/recipeEntry";
+import { RECIPE_SKILL_COLORS, RECIPES_TEXT } from "@mygamingassistant/api-client/wow/data/recipes/recipesConfig";
+import type { RecipeEntry } from "@mygamingassistant/api-client/wow/types/recipes/recipeEntry";
 
 interface RecipeSkillColorsProps {
   entry: Pick<RecipeEntry, "skill" | "yellow" | "green" | "grey">;

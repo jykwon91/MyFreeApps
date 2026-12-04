@@ -1,10 +1,10 @@
 import { useEffect, useRef, type KeyboardEvent } from "react";
 import clsx from "clsx";
 import { Route, Trash2 } from "lucide-react";
-import { MAX_MARK_LABEL_LENGTH } from "@/games/wow-forever/data/worldMap/mapMarks";
-import { MAP_MARK_STYLES, isMapMarkStyle, markStyleDef, type MapMarkStyle } from "@/games/wow-forever/data/worldMap/mapMarkStyles";
-import type { MapMark } from "@/games/wow-forever/types/mapMarks/mapMark";
-import { formatMapCoords } from "@/games/wow-forever/worldMap/routeDistance";
+import { MAX_MARK_LABEL_LENGTH } from "@mygamingassistant/api-client/wow/data/worldMap/mapMarks";
+import { MAP_MARK_STYLES, isMapMarkStyle, markStyleDef, type MapMarkStyle } from "@mygamingassistant/api-client/wow/data/worldMap/mapMarkStyles";
+import type { MapMark } from "@mygamingassistant/api-client/wow/types/mapMarks/mapMark";
+import { formatMapCoords } from "@mygamingassistant/api-client/wow/worldMap/routeDistance";
 
 interface MapMarkRowProps {
   mark: MapMark;

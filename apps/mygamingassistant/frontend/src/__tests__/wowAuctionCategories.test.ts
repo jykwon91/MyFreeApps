@@ -1,13 +1,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { NO_AUCTION_FILTERS } from "@/games/wow-forever/data/auctionHouse/noAuctionFilters";
-import { categoryFilterActive, describeActiveFilters, removalPatch } from "@/games/wow-forever/lib/auctionHouse/auctionActiveFilters";
-import { filtersFromParams, writeFiltersToParams } from "@/games/wow-forever/lib/auctionHouse/auctionFilterParams";
-import { decodeItemCategories } from "@/games/wow-forever/lib/auctionHouse/decodeItemCategories";
-import { inCategory, knownSubcategory, subcategoryLabel } from "@/games/wow-forever/lib/auctionHouse/itemCategoryLookup";
-import { filterAuctionItems } from "@/games/wow-forever/prices/auctionSearch";
-import type { AuctionFilterContext } from "@/games/wow-forever/types/auctionHouse/auctionFilterContext";
-import type { AuctionFilters } from "@/games/wow-forever/types/auctionHouse/auctionFilters";
-import type { AuctionPrice } from "@/games/wow-forever/types/auctionPrice";
+import { NO_AUCTION_FILTERS } from "@mygamingassistant/api-client/wow/data/auctionHouse/noAuctionFilters";
+import { categoryFilterActive, describeActiveFilters, removalPatch } from "@mygamingassistant/api-client/wow/lib/auctionHouse/auctionActiveFilters";
+import { filtersFromParams, writeFiltersToParams } from "@mygamingassistant/api-client/wow/lib/auctionHouse/auctionFilterParams";
+import { decodeItemCategories } from "@mygamingassistant/api-client/wow/lib/auctionHouse/decodeItemCategories";
+import { inCategory, knownSubcategory, subcategoryLabel } from "@mygamingassistant/api-client/wow/lib/auctionHouse/itemCategoryLookup";
+import { filterAuctionItems } from "@mygamingassistant/api-client/wow/prices/auctionSearch";
+import type { AuctionFilterContext } from "@mygamingassistant/api-client/wow/types/auctionHouse/auctionFilterContext";
+import type { AuctionFilters } from "@mygamingassistant/api-client/wow/types/auctionHouse/auctionFilters";
+import type { AuctionPrice } from "@mygamingassistant/api-client/wow/types/auctionPrice";
 import {
   ELIXIR,
   FIXTURE_CATEGORIES_FILE,
@@ -220,7 +220,7 @@ describe("loadItemCategories", () => {
 
   async function freshLoader() {
     await resetWowModules();
-    return (await import("@/games/wow-forever/lib/itemCategoriesLoader")).loadItemCategories;
+    return (await import("@mygamingassistant/api-client/wow/lib/itemCategoriesLoader")).loadItemCategories;
   }
 
   it("fetches and decodes the file once, however often it is asked for", async () => {

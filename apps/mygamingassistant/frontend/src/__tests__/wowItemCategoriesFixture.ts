@@ -1,7 +1,7 @@
 /** A small itemCategories.json in the generated shape, for the Auction house category tests. */
-import { decodeItemCategories } from "@/games/wow-forever/lib/auctionHouse/decodeItemCategories";
-import type { ItemCategoriesFile } from "@/games/wow-forever/types/auctionHouse/itemCategoriesFile";
-import type { ItemCategoryIndex } from "@/games/wow-forever/types/auctionHouse/itemCategoryIndex";
+import { decodeItemCategories } from "@mygamingassistant/api-client/wow/lib/auctionHouse/decodeItemCategories";
+import type { ItemCategoriesFile } from "@mygamingassistant/api-client/wow/types/auctionHouse/itemCategoriesFile";
+import type { ItemCategoryIndex } from "@mygamingassistant/api-client/wow/types/auctionHouse/itemCategoryIndex";
 
 export const POTION = 13446; // Major Healing Potion, class 0 sub 1
 export const ELIXIR = 13445; // class 0 sub 2

@@ -3,7 +3,7 @@
  * layer markers — a test that clicks a zone's own ground would otherwise hit a flight master or trainer there.
  */
 import type { Page } from "@playwright/test";
-import { MAP_LAYER_IDS } from "../../../src/games/wow-forever/data/worldMap/mapLayerIds";
+import { MAP_LAYER_IDS } from "@mygamingassistant/api-client/wow/data/worldMap/mapLayerIds";
 
 export const MAP_LAYERS_KEY = "mga.wowForever.worldMap.layers.v1";
 

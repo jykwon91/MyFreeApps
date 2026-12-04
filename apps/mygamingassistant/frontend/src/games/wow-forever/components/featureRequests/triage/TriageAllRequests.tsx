@@ -10,7 +10,7 @@ import { TRIAGE_PAGE_SIZE } from "@/games/wow-forever/data/featureRequests/triag
 import { TRIAGE_SHEET_KIND } from "@/games/wow-forever/data/featureRequests/triage/triageEnums";
 import { TRIAGE_SECONDARY_BUTTON } from "@/games/wow-forever/data/featureRequests/triage/triageStyles";
 import { useRefetchOnFocus } from "@/games/wow-forever/hooks/featureRequests/useRefetchOnFocus";
-import { stableOrder } from "@/games/wow-forever/lib/featureRequests/stableOrder";
+import { stableOrder } from "@mygamingassistant/api-client/wow/lib/featureRequests/stableOrder";
 import { DEFAULT_TRIAGE_FILTERS } from "@/games/wow-forever/lib/featureRequests/triage/triageParams";
 import { filterTriageStories, mergedIntoCounts } from "@/games/wow-forever/lib/featureRequests/triage/triageListView";
 import type { TriageActions } from "@/games/wow-forever/web/types/triageActions";

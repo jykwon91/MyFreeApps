@@ -1,4 +1,4 @@
-import { ITEM_BROWSER_SKELETON_ROWS } from "@/games/wow-forever/data/itemBrowser/itemBrowserConfig";
+import { ITEM_BROWSER_SKELETON_ROWS } from "@mygamingassistant/api-client/wow/data/itemBrowser/itemBrowserConfig";
 
 const BAR = "rounded bg-muted animate-pulse";
 

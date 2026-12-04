@@ -2,11 +2,11 @@ import AbilityCard from "@/games/wow-forever/components/hunterPets/AbilityCard";
 import EmptyStateNote from "@/games/wow-forever/components/shared/EmptyStateNote";
 import GuideSection from "@/games/wow-forever/components/shared/GuideSection";
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
-import { HUNTER_PETS_EMPTY } from "@/games/wow-forever/data/hunterPets/hunterPetsConfig";
-import type { HunterFamily } from "@/games/wow-forever/types/hunterPets/hunterFamily";
-import type { PetAbility } from "@/games/wow-forever/types/hunterPets/petAbility";
-import type { TamableBeast } from "@/games/wow-forever/types/hunterPets/tamableBeast";
-import { PROVENANCE } from "@/games/wow-forever/types/provenance/provenance";
+import { HUNTER_PETS_EMPTY } from "@mygamingassistant/api-client/wow/data/hunterPets/hunterPetsConfig";
+import type { HunterFamily } from "@mygamingassistant/api-client/wow/types/hunterPets/hunterFamily";
+import type { PetAbility } from "@mygamingassistant/api-client/wow/types/hunterPets/petAbility";
+import type { TamableBeast } from "@mygamingassistant/api-client/wow/types/hunterPets/tamableBeast";
+import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
 
 interface AbilitiesSectionProps {
   abilities: readonly PetAbility[];

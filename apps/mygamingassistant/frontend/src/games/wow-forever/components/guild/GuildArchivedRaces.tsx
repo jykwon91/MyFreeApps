@@ -1,9 +1,9 @@
 import { Trophy } from "lucide-react";
 import GuildMemberLink from "@/games/wow-forever/components/guild/GuildMemberLink";
-import { ARCHIVED_RACES_COPY } from "@/games/wow-forever/data/guild/archivedRaces";
-import { ARCHIVED_RACE_CARD } from "@/games/wow-forever/data/guild/guildStyles";
-import { formatShortDay } from "@/games/wow-forever/lib/guild/formatShortDay";
-import type { ArchivedRace } from "@/games/wow-forever/types/guild/archivedRace";
+import { ARCHIVED_RACES_COPY } from "@mygamingassistant/api-client/wow/data/guild/archivedRaces";
+import { ARCHIVED_RACE_CARD } from "@mygamingassistant/api-client/wow/data/guild/guildStyles";
+import { formatShortDay } from "@mygamingassistant/api-client/wow/lib/guild/formatShortDay";
+import type { ArchivedRace } from "@mygamingassistant/api-client/wow/types/guild/archivedRace";
 
 interface GuildArchivedRacesProps {
   races: readonly ArchivedRace[];

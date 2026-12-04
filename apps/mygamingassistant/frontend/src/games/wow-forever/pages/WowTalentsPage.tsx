@@ -3,8 +3,8 @@ import EmptyStateNote from "@/games/wow-forever/components/shared/EmptyStateNote
 import WowPageHeader from "@/games/wow-forever/components/shared/WowPageHeader";
 import TalentClassPicker from "@/games/wow-forever/components/talents/TalentClassPicker";
 import TalentClassView from "@/games/wow-forever/components/talents/TalentClassView";
-import { findClass } from "@/games/wow-forever/data/classes";
-import { CLASSES_PATH } from "@/games/wow-forever/data/classes/classesConfig";
+import { findClass } from "@mygamingassistant/api-client/wow/data/classes";
+import { CLASSES_PATH } from "@mygamingassistant/api-client/wow/data/classes/classesConfig";
 import { useDocumentTitle } from "@/games/wow-forever/hooks/useDocumentTitle";
 
 const PAGE_TITLE = "Talent calculator";

@@ -1,10 +1,10 @@
 import clsx from "clsx";
 import ItemNameLink from "@/games/wow-forever/components/itemPages/ItemNameLink";
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
-import { QUALITY_TEXT_CLASSES } from "@/games/wow-forever/data/itemQualityStyles";
-import { rewardCountText } from "@/games/wow-forever/lib/dungeons/describeQuest";
-import { itemIcon } from "@/games/wow-forever/lib/icons/wowIcons";
-import type { QuestReward } from "@/games/wow-forever/types/dungeons/questReward";
+import { QUALITY_TEXT_CLASSES } from "@mygamingassistant/api-client/wow/data/itemQualityStyles";
+import { rewardCountText } from "@mygamingassistant/api-client/wow/lib/dungeons/describeQuest";
+import { itemIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIcons";
+import type { QuestReward } from "@mygamingassistant/api-client/wow/types/dungeons/questReward";
 
 /** One reward item: icon, name (hover for its tooltip, tap for its page) and how many. */
 export default function QuestRewardRow({ reward }: { reward: QuestReward }) {

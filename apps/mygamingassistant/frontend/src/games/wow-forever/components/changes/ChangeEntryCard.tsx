@@ -2,10 +2,10 @@ import ChangeEntryName from "@/games/wow-forever/components/changes/ChangeEntryN
 import ChangeRowsTable from "@/games/wow-forever/components/changes/ChangeRowsTable";
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
-import { CHANGE_KIND_LABEL } from "@/games/wow-forever/data/changes/changeCategories";
-import { findClass } from "@/games/wow-forever/data/classes";
-import type { ChangeEntry } from "@/games/wow-forever/types/changes/changeEntry";
-import { PROVENANCE } from "@/games/wow-forever/types/provenance/provenance";
+import { CHANGE_KIND_LABEL } from "@mygamingassistant/api-client/wow/data/changes/changeCategories";
+import { findClass } from "@mygamingassistant/api-client/wow/data/classes";
+import type { ChangeEntry } from "@mygamingassistant/api-client/wow/types/changes/changeEntry";
+import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
 
 const CHIP = "rounded-full border px-2 py-0.5 text-xs text-muted-foreground";
 

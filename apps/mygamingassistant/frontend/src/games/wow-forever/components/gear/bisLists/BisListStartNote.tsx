@@ -1,4 +1,4 @@
-import { BIS_LIST_PHASE, type BisListPhase } from "@/games/wow-forever/data/bisLists/bisListPhases";
+import { BIS_LIST_PHASE, type BisListPhase } from "@mygamingassistant/api-client/wow/data/bisLists/bisListPhases";
 
 /** Under "Start from: Recommended picks" — which Best gear table the picks come from. */
 export default function BisListStartNote({ phase }: { phase: BisListPhase }) {

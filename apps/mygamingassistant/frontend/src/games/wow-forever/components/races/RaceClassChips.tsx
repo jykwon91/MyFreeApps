@@ -1,9 +1,9 @@
 import { Link } from "react-router-dom";
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
-import { findClass, type WowClassId } from "@/games/wow-forever/data/classes";
-import { CLASSES_PATH } from "@/games/wow-forever/data/classes/classesConfig";
-import { RACES_TEXT } from "@/games/wow-forever/data/races/racesConfig";
-import { classIcon } from "@/games/wow-forever/lib/icons/wowIcons";
+import { findClass, type WowClassId } from "@mygamingassistant/api-client/wow/data/classes";
+import { CLASSES_PATH } from "@mygamingassistant/api-client/wow/data/classes/classesConfig";
+import { RACES_TEXT } from "@mygamingassistant/api-client/wow/data/races/racesConfig";
+import { classIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIcons";
 
 interface RaceClassChipsProps {
   classes: readonly WowClassId[];

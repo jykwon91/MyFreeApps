@@ -1,12 +1,12 @@
 import MilestoneWhere from "@/games/wow-forever/components/professions/MilestoneWhere";
 import RouteBuyLines from "@/games/wow-forever/components/professions/RouteBuyLines";
 import RouteMatList, { type MatPlace } from "@/games/wow-forever/components/professions/RouteMatList";
-import type { RouteBuyPlace } from "@/games/wow-forever/types/recipeVendors/routeBuyPlace";
+import type { RouteBuyPlace } from "@mygamingassistant/api-client/wow/types/recipeVendors/routeBuyPlace";
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
-import { forFaction } from "@/games/wow-forever/lib/forFaction";
-import type { RouteStep } from "@/games/wow-forever/data/professions/professionTypes";
-import type { PlayerFaction } from "@/games/wow-forever/types/worldMap";
-import { PROVENANCE } from "@/games/wow-forever/types/provenance/provenance";
+import { forFaction } from "@mygamingassistant/api-client/wow/lib/forFaction";
+import type { RouteStep } from "@mygamingassistant/api-client/wow/data/professions/professionTypes";
+import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
+import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
 
 interface RouteRowProps {
   step: RouteStep;

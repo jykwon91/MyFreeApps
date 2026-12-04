@@ -1,8 +1,8 @@
 import FoodDropList from "@/games/wow-forever/components/food/detail/FoodDropList";
 import FoodObjectSpotRow from "@/games/wow-forever/components/food/detail/FoodObjectSpotRow";
-import { describeGather, gatherOfSpots, hostileGroundLabel, rankObjectSpots } from "@/games/wow-forever/food/recipeSources";
-import type { ItemSources } from "@/games/wow-forever/types/recipeSources";
-import type { PlayerFaction } from "@/games/wow-forever/types/worldMap";
+import { describeGather, gatherOfSpots, hostileGroundLabel, rankObjectSpots } from "@mygamingassistant/api-client/wow/food/recipeSources";
+import type { ItemSources } from "@mygamingassistant/api-client/wow/types/recipeSources";
+import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
 
 interface FoodContainerListProps {
   sources: Pick<ItemSources, "containers" | "objectSpots" | "containerDrops">;

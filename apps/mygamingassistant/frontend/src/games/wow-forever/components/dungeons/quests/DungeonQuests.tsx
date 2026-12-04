@@ -2,12 +2,12 @@ import DungeonQuestRow from "@/games/wow-forever/components/dungeons/quests/Dung
 import { DETAIL_SECTION } from "@/games/wow-forever/components/food/detail/detailStyles";
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
 import SegmentedToggle from "@/games/wow-forever/components/shared/SegmentedToggle";
-import { DUNGEON_QUESTS_EMPTY } from "@/games/wow-forever/data/dungeons/dungeonPageConfig";
-import { PLAYER_FACTION_OPTIONS } from "@/games/wow-forever/data/playerFactionOptions";
-import { usePlayerSettings } from "@/games/wow-forever/hooks/usePlayerSettings";
-import { questsForFaction } from "@/games/wow-forever/lib/dungeons/describeQuest";
-import type { Dungeon } from "@/games/wow-forever/types/dungeons/dungeon";
-import { PROVENANCE } from "@/games/wow-forever/types/provenance/provenance";
+import { DUNGEON_QUESTS_EMPTY } from "@mygamingassistant/api-client/wow/data/dungeons/dungeonPageConfig";
+import { PLAYER_FACTION_OPTIONS } from "@mygamingassistant/api-client/wow/data/playerFactionOptions";
+import { usePlayerSettings } from "@mygamingassistant/api-client/wow/hooks/usePlayerSettings";
+import { questsForFaction } from "@mygamingassistant/api-client/wow/lib/dungeons/describeQuest";
+import type { Dungeon } from "@mygamingassistant/api-client/wow/types/dungeons/dungeon";
+import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
 
 const FACTION_LABEL = "Quests for";
 

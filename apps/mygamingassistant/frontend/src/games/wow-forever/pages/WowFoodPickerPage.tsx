@@ -11,12 +11,12 @@ import RestoreSections from "@/games/wow-forever/components/food/RestoreSections
 import FoodTopPick from "@/games/wow-forever/components/food/FoodTopPick";
 import FoodTrainTarget from "@/games/wow-forever/components/food/FoodTrainTarget";
 import WowPageHeader from "@/games/wow-forever/components/shared/WowPageHeader";
-import { findClass, findSpec } from "@/games/wow-forever/data/classes";
-import { FOODS, TRAINER_SKILLS } from "@/games/wow-forever/data/food/foodData";
-import { ACTIVITY_PHRASE } from "@/games/wow-forever/food/foodActivities";
-import { levelCap } from "@/games/wow-forever/data/levelCap";
-import { rankFoods } from "@/games/wow-forever/food/rankFoods";
-import { useFoodPickerSettings, type FoodPickerSettings } from "@/games/wow-forever/hooks/useFoodPickerSettings";
+import { findClass, findSpec } from "@mygamingassistant/api-client/wow/data/classes";
+import { FOODS, TRAINER_SKILLS } from "@mygamingassistant/api-client/wow/data/food/foodData";
+import { ACTIVITY_PHRASE } from "@mygamingassistant/api-client/wow/food/foodActivities";
+import { levelCap } from "@mygamingassistant/api-client/wow/data/levelCap";
+import { rankFoods } from "@mygamingassistant/api-client/wow/food/rankFoods";
+import { useFoodPickerSettings, type FoodPickerSettings } from "@mygamingassistant/api-client/wow/hooks/useFoodPickerSettings";
 
 /** "a level 35 Fury Warrior" / "a level 35 Warrior". */
 function describeWho(settings: FoodPickerSettings, level: number): string {

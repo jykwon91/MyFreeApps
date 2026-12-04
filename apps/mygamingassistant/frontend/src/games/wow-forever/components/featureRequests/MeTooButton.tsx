@@ -1,6 +1,6 @@
 import { Loader2, ThumbsUp } from "lucide-react";
 import clsx from "clsx";
-import { playersAskedLabel } from "@/games/wow-forever/lib/featureRequests/featureRequestFormat";
+import { playersAskedLabel } from "@mygamingassistant/api-client/wow/lib/featureRequests/featureRequestFormat";
 
 interface MeTooButtonProps {
   title: string;

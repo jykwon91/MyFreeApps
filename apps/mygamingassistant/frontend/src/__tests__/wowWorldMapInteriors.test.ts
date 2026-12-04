@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import interiorsJson from "@/games/wow-forever/data/worldMap/classic/classicInteriors.json";
-import dungeonsJson from "@/games/wow-forever/data/worldMap/classic/classicDungeons.json";
-import { decodeWalkGraph, WALK_EDGE, type WalkGraph } from "@/games/wow-forever/worldMap/walkGraph";
+import interiorsJson from "@mygamingassistant/api-client/wow/data/worldMap/classic/classicInteriors.json";
+import dungeonsJson from "@mygamingassistant/api-client/wow/data/worldMap/classic/classicDungeons.json";
+import { decodeWalkGraph, WALK_EDGE, type WalkGraph } from "@mygamingassistant/api-client/wow/worldMap/walkGraph";
 import {
   BOSS_ROUTE,
   decodeInteriors,
@@ -10,8 +10,8 @@ import {
   ROUTE_FROM,
   type Interior,
   type InteriorsFile,
-} from "@/games/wow-forever/worldMap/interiors";
-import { parseRouteFrom } from "@/games/wow-forever/hooks/useInteriors";
+} from "@mygamingassistant/api-client/wow/worldMap/interiors";
+import { parseRouteFrom } from "@mygamingassistant/api-client/wow/hooks/useInteriors";
 import { encode, type TestEdge, type TestNode } from "./wowWalkFile";
 
 const MAP = 36;

@@ -1,28 +1,28 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import enchantingJson from "@/games/wow-forever/data/professions/crafting/enchanting.json";
-import trainerSkillsJson from "@/games/wow-forever/data/professions/crafting/classic/trainerSkills.json";
-import { cheapestRoute, type CraftContext } from "@/games/wow-forever/crafting/cheapestRoute";
-import { priceItems } from "@/games/wow-forever/crafting/priceItems";
-import { createPriceBook } from "@/games/wow-forever/crafting/matPrices";
-import { CRAFTING_GUIDES } from "@/games/wow-forever/data/professions/crafting/craftingGuide";
-import { CRAFTING_ROUTES } from "@/games/wow-forever/data/professions/crafting/craftingRoutes";
-import { CRAFTING_RANKS } from "@/games/wow-forever/data/professions/crafting/craftingTrainers";
-import { isAuctionable } from "@/games/wow-forever/lib/itemPages/auctionable";
-import { craftedVerdict, materialsLabel } from "@/games/wow-forever/lib/itemPages/craftedPriceText";
-import { cheaperWay, materialsCost } from "@/games/wow-forever/prices/materialsCost";
-import { ITEM_BIND } from "@/games/wow-forever/types/itemPages/itemBind";
-import { clothAuctionPerHour, skinAuctionPerHour } from "@/games/wow-forever/gold/farmAuctionValue";
-import { clothPerHour } from "@/games/wow-forever/gold/goldFarms";
-import { goldFarms } from "@/games/wow-forever/gold/goldFarmsData";
-import { relativeTime } from "@/games/wow-forever/lib/serverStatusTime";
+import enchantingJson from "@mygamingassistant/api-client/wow/data/professions/crafting/enchanting.json";
+import trainerSkillsJson from "@mygamingassistant/api-client/wow/data/professions/crafting/classic/trainerSkills.json";
+import { cheapestRoute, type CraftContext } from "@mygamingassistant/api-client/wow/crafting/cheapestRoute";
+import { priceItems } from "@mygamingassistant/api-client/wow/crafting/priceItems";
+import { createPriceBook } from "@mygamingassistant/api-client/wow/crafting/matPrices";
+import { CRAFTING_GUIDES } from "@mygamingassistant/api-client/wow/data/professions/crafting/craftingGuide";
+import { CRAFTING_ROUTES } from "@mygamingassistant/api-client/wow/data/professions/crafting/craftingRoutes";
+import { CRAFTING_RANKS } from "@mygamingassistant/api-client/wow/data/professions/crafting/craftingTrainers";
+import { isAuctionable } from "@mygamingassistant/api-client/wow/lib/itemPages/auctionable";
+import { craftedVerdict, materialsLabel } from "@mygamingassistant/api-client/wow/lib/itemPages/craftedPriceText";
+import { cheaperWay, materialsCost } from "@mygamingassistant/api-client/wow/prices/materialsCost";
+import { ITEM_BIND } from "@mygamingassistant/api-client/wow/types/itemPages/itemBind";
+import { clothAuctionPerHour, skinAuctionPerHour } from "@mygamingassistant/api-client/wow/gold/farmAuctionValue";
+import { clothPerHour } from "@mygamingassistant/api-client/wow/gold/goldFarms";
+import { goldFarms } from "@mygamingassistant/api-client/wow/gold/goldFarmsData";
+import { relativeTime } from "@mygamingassistant/api-client/wow/lib/serverStatusTime";
 import {
   auctionCopper,
   auctionCopperByName,
   effectivePrices,
   mapPriceList,
-} from "@/games/wow-forever/prices/auctionPrices";
-import type { CraftingFile, CraftingProfession, TrainerSkills } from "@/games/wow-forever/types/crafting";
-import type { PriceListResponse } from "@/games/wow-forever/types/priceListResponse";
+} from "@mygamingassistant/api-client/wow/prices/auctionPrices";
+import type { CraftingFile, CraftingProfession, TrainerSkills } from "@mygamingassistant/api-client/wow/types/crafting";
+import type { PriceListResponse } from "@mygamingassistant/api-client/wow/types/priceListResponse";
 import { PRICE_COLUMNS, priceList } from "@/test/auctionPricesStub";
 
 const SILVER = 100;

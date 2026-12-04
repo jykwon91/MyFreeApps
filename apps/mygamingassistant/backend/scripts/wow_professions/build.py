@@ -3,7 +3,7 @@ Leatherworking, Engineering, First Aid).
 
     python -m scripts.wow_professions.build
 
-Writes, under ``frontend/src/games/wow-forever/data/professions/crafting/``:
+Writes, under ``api-client/src/wow/data/professions/crafting/``:
 
 * ``mining.json`` — every Mining recipe that makes something (SkillLine 186):
   the smelts with the forge each needs, and Forever's campsite items, for the

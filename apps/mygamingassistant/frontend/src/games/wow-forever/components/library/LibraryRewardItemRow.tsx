@@ -1,10 +1,10 @@
 import clsx from "clsx";
 import ItemNameLink from "@/games/wow-forever/components/itemPages/ItemNameLink";
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
-import { SLOT_LABELS } from "@/games/wow-forever/data/itemSlots";
-import { QUALITY_TEXT_CLASSES } from "@/games/wow-forever/data/itemQualityStyles";
-import { itemIcon } from "@/games/wow-forever/lib/icons/wowIcons";
-import type { LibraryRewardItem } from "@/games/wow-forever/types/library/libraryRewardItem";
+import { SLOT_LABELS } from "@mygamingassistant/api-client/wow/data/itemSlots";
+import { QUALITY_TEXT_CLASSES } from "@mygamingassistant/api-client/wow/data/itemQualityStyles";
+import { itemIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIcons";
+import type { LibraryRewardItem } from "@mygamingassistant/api-client/wow/types/library/libraryRewardItem";
 
 /** One reward: icon, name (hover for its tooltip, tap for its page) and slot. */
 export default function LibraryRewardItemRow({ item }: { item: LibraryRewardItem }) {

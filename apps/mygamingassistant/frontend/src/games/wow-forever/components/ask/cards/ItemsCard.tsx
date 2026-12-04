@@ -1,8 +1,8 @@
 import ItemNameLink from "@/games/wow-forever/components/itemPages/ItemNameLink";
-import { ASK_COPY } from "@/games/wow-forever/data/ask/askCopy";
-import { QUALITY_TEXT_CLASSES } from "@/games/wow-forever/data/itemQualityStyles";
-import { SLOT_LABELS } from "@/games/wow-forever/data/itemSlots";
-import type { AskItemsCard } from "@/games/wow-forever/types/ask/askItemsCard";
+import { ASK_COPY } from "@mygamingassistant/api-client/wow/data/ask/askCopy";
+import { QUALITY_TEXT_CLASSES } from "@mygamingassistant/api-client/wow/data/itemQualityStyles";
+import { SLOT_LABELS } from "@mygamingassistant/api-client/wow/data/itemSlots";
+import type { AskItemsCard } from "@mygamingassistant/api-client/wow/types/ask/askItemsCard";
 
 interface ItemsCardProps {
   card: AskItemsCard;

@@ -6,7 +6,7 @@ import TriageCriteriaListField from "@/games/wow-forever/components/featureReque
 import TriagePriorityPicker from "@/games/wow-forever/components/featureRequests/triage/TriagePriorityPicker";
 import TriageSheetFrame from "@/games/wow-forever/components/featureRequests/triage/TriageSheetFrame";
 import TriageTextField from "@/games/wow-forever/components/featureRequests/triage/TriageTextField";
-import { FEATURE_FEASIBILITIES } from "@/games/wow-forever/data/featureRequests/featureRequestEnums";
+import { FEATURE_FEASIBILITIES } from "@mygamingassistant/api-client/wow/data/featureRequests/featureRequestEnums";
 import { TRIAGE_COPY } from "@/games/wow-forever/data/featureRequests/triage/triageCopy";
 import { TRIAGE_FEASIBILITY_LABEL } from "@/games/wow-forever/data/featureRequests/triage/triageLabels";
 import {

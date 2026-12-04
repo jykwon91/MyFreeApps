@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { CRAFTING_RANKS } from "@/games/wow-forever/data/professions/crafting/craftingTrainers";
-import { COOKING_ROUTE } from "@/games/wow-forever/data/professions/cooking";
-import { FISHING_ROUTE } from "@/games/wow-forever/data/professions/fishing";
-import type { RankTrainer } from "@/games/wow-forever/data/professions/rankTrainerTypes";
-import { listedRankTrainers, orderRankTrainers, rankTrainers } from "@/games/wow-forever/data/professions/rankTrainers";
-import { milestoneNpc } from "@/games/wow-forever/lib/milestoneNpc";
-import { FACTION } from "@/games/wow-forever/types/worldMap";
+import { CRAFTING_RANKS } from "@mygamingassistant/api-client/wow/data/professions/crafting/craftingTrainers";
+import { COOKING_ROUTE } from "@mygamingassistant/api-client/wow/data/professions/cooking";
+import { FISHING_ROUTE } from "@mygamingassistant/api-client/wow/data/professions/fishing";
+import type { RankTrainer } from "@mygamingassistant/api-client/wow/data/professions/rankTrainerTypes";
+import { listedRankTrainers, orderRankTrainers, rankTrainers } from "@mygamingassistant/api-client/wow/data/professions/rankTrainers";
+import { milestoneNpc } from "@mygamingassistant/api-client/wow/lib/milestoneNpc";
+import { FACTION } from "@mygamingassistant/api-client/wow/types/worldMap";
 
 const names = (trainers: readonly RankTrainer[]): string[] => trainers.map((t) => t.name);
 

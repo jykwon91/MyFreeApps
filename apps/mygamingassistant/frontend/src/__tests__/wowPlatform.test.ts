@@ -1,8 +1,10 @@
+import { subscribe } from "@platform/ui";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { onStoredElsewhere, readStored, readStoredText, removeStored, writeStored } from "@/games/wow-forever/lib/platform/deviceStorage";
-import { reloadApp } from "@/games/wow-forever/lib/platform/reloadApp";
-import { readVisitText, removeVisitText, writeVisitText } from "@/games/wow-forever/lib/platform/visitStorage";
-import { configureWowPlatform, getWowPlatform } from "@/games/wow-forever/lib/platform/wowPlatform";
+import { onStoredElsewhere, readStored, readStoredText, removeStored, writeStored } from "@mygamingassistant/api-client/wow/lib/platform/deviceStorage";
+import { reloadApp } from "@mygamingassistant/api-client/wow/lib/platform/reloadApp";
+import { readVisitText, removeVisitText, writeVisitText } from "@mygamingassistant/api-client/wow/lib/platform/visitStorage";
+import { showError, showSuccess } from "@mygamingassistant/api-client/wow/lib/platform/notify";
+import { configureWowPlatform, getWowPlatform } from "@mygamingassistant/api-client/wow/lib/platform/wowPlatform";
 import { webPlatform } from "@/games/wow-forever/web/webPlatform";
 
 const KEY = "mga.wowForever.test";
@@ -19,7 +21,7 @@ afterEach(() => {
 describe("getWowPlatform", () => {
   it("says what to call when the app never set it", async () => {
     vi.resetModules();
-    const fresh = await import("@/games/wow-forever/lib/platform/wowPlatform");
+    const fresh = await import("@mygamingassistant/api-client/wow/lib/platform/wowPlatform");
     expect(() => fresh.getWowPlatform()).toThrow("configureWowPlatform()");
   });
 });
@@ -119,6 +121,53 @@ describe("the website's data files", () => {
     fetchFile.mockResolvedValueOnce({ ok: false, status: 503 });
     await expect(getWowPlatform().dataFiles.items()).rejects.toThrow("HTTP 503");
     await expect(getWowPlatform().dataFiles.items()).resolves.toEqual({});
+  });
+
+  it("walkGraph fetches the continent's walk file and hands its bytes over", async () => {
+    const bytes = new Uint8Array([1, 2, 3]).buffer;
+    fetchFile.mockResolvedValueOnce({ ok: true, arrayBuffer: async () => bytes });
+    await expect(getWowPlatform().dataFiles.walkGraph(1)).resolves.toBe(bytes);
+    expect(fetchFile).toHaveBeenCalledExactlyOnceWith("/wow-walk/1.walk");
+  });
+
+  it("walkGraph reports the HTTP status of a failed fetch", async () => {
+    fetchFile.mockResolvedValueOnce({ ok: false, status: 404 });
+    await expect(getWowPlatform().dataFiles.walkGraph(0)).rejects.toThrow("walk graph 0: HTTP 404");
+  });
+});
+
+describe("the website's other platform members", () => {
+  it("shows toasts through the shared toast store", () => {
+    const seen: string[] = [];
+    const stop = subscribe((toast) => seen.push(`${toast.variant}: ${toast.message}`));
+    showSuccess("saved");
+    showError("not saved");
+    stop();
+    expect(seen).toEqual(["success: saved", "error: not saved"]);
+  });
+
+  it("takes the captcha site key from the build", () => {
+    vi.stubEnv("VITE_TURNSTILE_SITE_KEY", "site-key");
+    expect(getWowPlatform().turnstileSiteKey()).toBe("site-key");
+    vi.unstubAllEnvs();
+  });
+
+  it("makes v4 UUIDs", () => {
+    expect(getWowPlatform().randomUuid()).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+  });
+
+  it("preloads a picture by asking for it", () => {
+    const asked: string[] = [];
+    vi.stubGlobal(
+      "Image",
+      class {
+        set src(url: string) {
+          asked.push(url);
+        }
+      },
+    );
+    getWowPlatform().preloadImage("/map.webp");
+    expect(asked).toEqual(["/map.webp"]);
   });
 });
 

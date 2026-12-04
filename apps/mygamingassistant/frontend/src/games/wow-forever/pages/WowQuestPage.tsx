@@ -4,7 +4,7 @@ import QuestDetailSkeleton from "@/games/wow-forever/components/quests/QuestDeta
 import QuestDetailView from "@/games/wow-forever/components/quests/QuestDetailView";
 import WowPageHeader from "@/games/wow-forever/components/shared/WowPageHeader";
 import { useDocumentTitle } from "@/games/wow-forever/hooks/useDocumentTitle";
-import { useQuestDetail } from "@/games/wow-forever/hooks/useQuestDetail";
+import { useQuestDetail } from "@mygamingassistant/api-client/wow/hooks/useQuestDetail";
 
 const QUESTS_PATH = "/wow-forever/quests";
 const BACK_LABEL = "Back to Quests";

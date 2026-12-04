@@ -5,7 +5,7 @@ import {
   CONTEXT_FACTION_LABEL,
   CONTEXT_LEVEL_BAND_LABEL,
   CONTEXT_PROFESSION_LABEL,
-} from "@/games/wow-forever/data/featureRequests/featureRequestLabels";
+} from "@mygamingassistant/api-client/wow/data/featureRequests/featureRequestLabels";
 import type { TriageSubmissionContext } from "@/games/wow-forever/types/featureRequests/triage/triageSubmissionContext";
 
 /** The submitter's "about you" answers as chip labels (only from the label maps), in a fixed order. Pure. */

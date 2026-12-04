@@ -1,11 +1,11 @@
 import ItemStatsBlock from "@/games/wow-forever/components/itemPages/ItemStatsBlock";
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
-import { EQUIP_TEXT } from "@/games/wow-forever/data/itemPages/itemTooltipStyles";
-import { bindText } from "@/games/wow-forever/lib/itemPages/describeItem";
-import { reagentsText, recipeRequiresText, recipeUseText } from "@/games/wow-forever/lib/itemPages/recipeItemText";
-import { ITEM_BIND } from "@/games/wow-forever/types/itemPages/itemBind";
-import type { RecipeItemTooltipData } from "@/games/wow-forever/types/itemPages/recipeItemTooltipData";
-import { PROVENANCE } from "@/games/wow-forever/types/provenance/provenance";
+import { EQUIP_TEXT } from "@mygamingassistant/api-client/wow/data/itemPages/itemTooltipStyles";
+import { bindText } from "@mygamingassistant/api-client/wow/lib/itemPages/describeItem";
+import { reagentsText, recipeRequiresText, recipeUseText } from "@mygamingassistant/api-client/wow/lib/itemPages/recipeItemText";
+import { ITEM_BIND } from "@mygamingassistant/api-client/wow/types/itemPages/itemBind";
+import type { RecipeItemTooltipData } from "@mygamingassistant/api-client/wow/types/itemPages/recipeItemTooltipData";
+import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
 
 interface RecipeItemTooltipBodyProps {
   data: RecipeItemTooltipData;

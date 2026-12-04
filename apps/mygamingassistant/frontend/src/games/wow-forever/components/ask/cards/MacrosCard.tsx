@@ -1,7 +1,7 @@
 import AskCardLink from "@/games/wow-forever/components/ask/cards/AskCardLink";
 import MacroCard from "@/games/wow-forever/components/macros/MacroCard";
-import { ASK_COPY } from "@/games/wow-forever/data/ask/askCopy";
-import type { AskMacrosCard } from "@/games/wow-forever/types/ask/askMacrosCard";
+import { ASK_COPY } from "@mygamingassistant/api-client/wow/data/ask/askCopy";
+import type { AskMacrosCard } from "@mygamingassistant/api-client/wow/types/ask/askMacrosCard";
 
 interface MacrosCardProps {
   card: AskMacrosCard;

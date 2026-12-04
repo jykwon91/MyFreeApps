@@ -1,8 +1,8 @@
 import RaidColumnCard from "@/games/wow-forever/components/raid/RaidColumnCard";
 import RaidNoSignups from "@/games/wow-forever/components/raid/RaidNoSignups";
-import { classAccent } from "@/games/wow-forever/data/classAccents";
-import { countLabel } from "@/games/wow-forever/lib/raidLabels";
-import type { RaidColumn } from "@/games/wow-forever/types/raid";
+import { classAccent } from "@mygamingassistant/api-client/wow/data/classAccents";
+import { countLabel } from "@mygamingassistant/api-client/wow/lib/raidLabels";
+import type { RaidColumn } from "@mygamingassistant/api-client/wow/types/raid";
 
 interface RaidClassColumnsProps {
   columns: RaidColumn[];

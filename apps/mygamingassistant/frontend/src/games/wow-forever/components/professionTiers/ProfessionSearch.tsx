@@ -1,5 +1,5 @@
 import { useId } from "react";
-import { PROFESSION_SEARCH_MAX_LENGTH } from "@/games/wow-forever/data/professions/professionTiers/viewParams";
+import { PROFESSION_SEARCH_MAX_LENGTH } from "@mygamingassistant/api-client/wow/data/professions/professionTiers/viewParams";
 
 interface ProfessionSearchProps {
   label: string;

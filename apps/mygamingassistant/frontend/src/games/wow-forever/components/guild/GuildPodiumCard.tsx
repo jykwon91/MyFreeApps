@@ -4,7 +4,7 @@ import GuildLeaderboardBar from "@/games/wow-forever/components/guild/GuildLeade
 import GuildLeaderboardName from "@/games/wow-forever/components/guild/GuildLeaderboardName";
 import GuildPodiumRender from "@/games/wow-forever/components/guild/GuildPodiumRender";
 import GuildRankMedal from "@/games/wow-forever/components/guild/GuildRankMedal";
-import { CHAMPION_RIBBON } from "@/games/wow-forever/data/guild/guildHallCopy";
+import { CHAMPION_RIBBON } from "@mygamingassistant/api-client/wow/data/guild/guildHallCopy";
 import {
   LEADERBOARD_MINE,
   PODIUM_CARD,
@@ -12,10 +12,10 @@ import {
   PODIUM_CARD_OTHER,
   PODIUM_CLASS_TOP,
   PODIUM_RIBBON,
-} from "@/games/wow-forever/data/guild/guildStyles";
-import { GOLD_BORDER, GOLD_TEXT } from "@/games/wow-forever/data/guild/medalStyles";
-import { memberClassStyle } from "@/games/wow-forever/lib/guild/memberClassStyle";
-import type { LeaderboardEntry } from "@/games/wow-forever/types/guild/leaderboardEntry";
+} from "@mygamingassistant/api-client/wow/data/guild/guildStyles";
+import { GOLD_BORDER, GOLD_TEXT } from "@mygamingassistant/api-client/wow/data/guild/medalStyles";
+import { memberClassStyle } from "@mygamingassistant/api-client/wow/lib/guild/memberClassStyle";
+import type { LeaderboardEntry } from "@mygamingassistant/api-client/wow/types/guild/leaderboardEntry";
 
 interface GuildPodiumCardProps {
   entry: LeaderboardEntry;

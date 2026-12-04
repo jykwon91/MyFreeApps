@@ -1,5 +1,5 @@
 import { LoadingButton } from "@platform/ui";
-import { SUGGEST_COPY } from "@/games/wow-forever/data/featureRequests/suggestCopy";
+import { SUGGEST_COPY } from "@mygamingassistant/api-client/wow/data/featureRequests/suggestCopy";
 
 interface SuggestionSendButtonProps {
   label: string;

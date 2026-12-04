@@ -2,8 +2,8 @@ import { Plus, Trash2 } from "lucide-react";
 import { Button, Select } from "@platform/ui";
 import EditedMark from "@/games/wow-forever/components/compare/EditedMark";
 import NumberField from "@/games/wow-forever/components/shared/NumberField";
-import { changedStatKeys } from "@/games/wow-forever/lib/itemNumbers";
-import { isStatKey, STAT_KEYS, STAT_LABELS, type StatKey, type StatValues } from "@/games/wow-forever/data/statKeys";
+import { changedStatKeys } from "@mygamingassistant/api-client/wow/lib/itemNumbers";
+import { isStatKey, STAT_KEYS, STAT_LABELS, type StatKey, type StatValues } from "@mygamingassistant/api-client/wow/data/statKeys";
 
 interface StatTableProps {
   itemName: string;

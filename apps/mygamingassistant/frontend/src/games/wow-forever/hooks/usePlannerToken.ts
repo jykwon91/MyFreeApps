@@ -11,7 +11,7 @@ import {
   PLANNER_TOKEN_HASH_KEY,
   PLANNER_TOKEN_PATTERN,
   PLANNER_TOKEN_STORAGE_PREFIX,
-} from "@/games/wow-forever/data/raidPlanner";
+} from "@mygamingassistant/api-client/wow/data/raidPlanner";
 
 /** Where tokens go when sessionStorage throws (a third-party iframe with storage blocked). */
 const tokensInMemory = new Map<string, string>();

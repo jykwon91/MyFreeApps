@@ -2,17 +2,17 @@ import { useMemo, useState } from "react";
 import { MapPin } from "lucide-react";
 import SearchCombobox from "@/games/wow-forever/components/worldMap/SearchCombobox";
 import WhereSummary from "@/games/wow-forever/components/worldMap/WhereSummary";
-import type { WorldMapData } from "@/games/wow-forever/types/worldMap";
-import { parseCoords } from "@/games/wow-forever/worldMap/parseCoords";
-import { findPlaces, placeLabel, type Place } from "@/games/wow-forever/worldMap/places";
-import { correctPlaceName } from "@/games/wow-forever/worldMap/search";
+import type { WorldMapData } from "@mygamingassistant/api-client/wow/types/worldMap";
+import { parseCoords } from "@mygamingassistant/api-client/wow/worldMap/parseCoords";
+import { findPlaces, placeLabel, type Place } from "@mygamingassistant/api-client/wow/worldMap/places";
+import { correctPlaceName } from "@mygamingassistant/api-client/wow/worldMap/search";
 import {
   WHERE_RESULT,
   placeSpot,
   resolveWhere,
   splitPlaceAndCoords,
   type WhereSpot,
-} from "@/games/wow-forever/worldMap/where";
+} from "@mygamingassistant/api-client/wow/worldMap/where";
 
 interface WhereAreYouProps {
   data: WorldMapData;

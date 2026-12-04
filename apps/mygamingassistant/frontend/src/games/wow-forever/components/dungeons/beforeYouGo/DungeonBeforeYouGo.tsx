@@ -5,17 +5,17 @@ import BattleNetQuestsLine from "@/games/wow-forever/components/dungeons/beforeY
 import QuestLineCard from "@/games/wow-forever/components/dungeons/beforeYouGo/QuestLineCard";
 import { DETAIL_LINK, DETAIL_SECTION } from "@/games/wow-forever/components/food/detail/detailStyles";
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
-import { DUNGEON_QUESTS_ADDON_PATH } from "@/games/wow-forever/data/dungeonQuestsAddon/dungeonQuestsAddonLink";
-import { BEFORE_YOU_GO_COPY } from "@/games/wow-forever/data/dungeons/dungeonPageConfig";
-import { NO_QUESTS } from "@/games/wow-forever/data/dungeons/questProgressConfig";
-import { useBattleNetQuests } from "@/games/wow-forever/hooks/useBattleNetQuests";
-import { usePlayerSettings } from "@/games/wow-forever/hooks/usePlayerSettings";
-import { useQuestsDone } from "@/games/wow-forever/hooks/useQuestsDone";
-import { questLines } from "@/games/wow-forever/lib/dungeons/questLines";
-import { continentPickupLinks } from "@/games/wow-forever/lib/dungeons/questPickupsMapLinks";
-import type { Dungeon } from "@/games/wow-forever/types/dungeons/dungeon";
-import { PROVENANCE } from "@/games/wow-forever/types/provenance/provenance";
-import type { WorldZone } from "@/games/wow-forever/types/worldMap";
+import { DUNGEON_QUESTS_ADDON_PATH } from "@mygamingassistant/api-client/wow/data/dungeonQuestsAddon/dungeonQuestsAddonLink";
+import { BEFORE_YOU_GO_COPY } from "@mygamingassistant/api-client/wow/data/dungeons/dungeonPageConfig";
+import { NO_QUESTS } from "@mygamingassistant/api-client/wow/data/dungeons/questProgressConfig";
+import { useBattleNetQuests } from "@mygamingassistant/api-client/wow/hooks/useBattleNetQuests";
+import { usePlayerSettings } from "@mygamingassistant/api-client/wow/hooks/usePlayerSettings";
+import { useQuestsDone } from "@mygamingassistant/api-client/wow/hooks/useQuestsDone";
+import { questLines } from "@mygamingassistant/api-client/wow/lib/dungeons/questLines";
+import { continentPickupLinks } from "@mygamingassistant/api-client/wow/lib/dungeons/questPickupsMapLinks";
+import type { Dungeon } from "@mygamingassistant/api-client/wow/types/dungeons/dungeon";
+import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
+import type { WorldZone } from "@mygamingassistant/api-client/wow/types/worldMap";
 
 interface DungeonBeforeYouGoProps {
   dungeon: Pick<Dungeon, "quests">;

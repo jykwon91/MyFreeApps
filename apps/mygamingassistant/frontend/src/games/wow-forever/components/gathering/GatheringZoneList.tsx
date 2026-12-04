@@ -1,7 +1,7 @@
 import GatheringZoneRow from "@/games/wow-forever/components/gathering/GatheringZoneRow";
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
-import { CLASSIC_ROUTE_TAG } from "@/games/wow-forever/data/provenance/provenanceTags";
-import type { GatheringZone } from "@/games/wow-forever/types/gathering/gatheringZone";
+import { CLASSIC_ROUTE_TAG } from "@mygamingassistant/api-client/wow/data/provenance/provenanceTags";
+import type { GatheringZone } from "@mygamingassistant/api-client/wow/types/gathering/gatheringZone";
 
 /** The two or three zones to go to now — spawns are Classic data, so the list says so. */
 export default function GatheringZoneList({ zones }: { zones: readonly GatheringZone[] }) {

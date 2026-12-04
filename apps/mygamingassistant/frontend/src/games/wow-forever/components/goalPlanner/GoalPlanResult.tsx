@@ -2,8 +2,8 @@ import GoalPlanNotes from "@/games/wow-forever/components/goalPlanner/GoalPlanNo
 import GoalPlanPhase from "@/games/wow-forever/components/goalPlanner/GoalPlanPhase";
 import GoalPlanSummary from "@/games/wow-forever/components/goalPlanner/GoalPlanSummary";
 import GoalShoppingList from "@/games/wow-forever/components/goalPlanner/GoalShoppingList";
-import type { GoalPlan } from "@/games/wow-forever/types/goalPlanner/goalPlan";
-import type { PlayerFaction } from "@/games/wow-forever/types/worldMap";
+import type { GoalPlan } from "@mygamingassistant/api-client/wow/types/goalPlanner/goalPlan";
+import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
 
 interface GoalPlanResultProps {
   plan: GoalPlan;

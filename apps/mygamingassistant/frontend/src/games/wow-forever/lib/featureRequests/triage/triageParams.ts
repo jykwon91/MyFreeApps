@@ -1,5 +1,5 @@
 /** The triage screen's URL state: `?tab=`, the All requests filters, and which sheet is open. Pure. */
-import { FEATURE_AREAS } from "@/games/wow-forever/data/featureRequests/featureRequestEnums";
+import { FEATURE_AREAS } from "@mygamingassistant/api-client/wow/data/featureRequests/featureRequestEnums";
 import { TRIAGE_PARAM } from "@/games/wow-forever/data/featureRequests/triage/triageConfig";
 import { TRIAGE_SHEET_KINDS, TRIAGE_SORTS, TRIAGE_STATUS_FILTERS, TRIAGE_TABS } from "@/games/wow-forever/data/featureRequests/triage/triageEnums";
 import type { TriageListFilters } from "@/games/wow-forever/types/featureRequests/triage/triageListFilters";

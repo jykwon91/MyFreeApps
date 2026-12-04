@@ -12,6 +12,7 @@
  * Run: npx playwright test --config=playwright.layout.config.ts wow-forever-auction-item-tooltip
  */
 import type { Locator, Page } from "@playwright/test";
+import { apiPath } from "@platform/ui/test-support/apiPath";
 import { test, expect } from "@platform/ui/test-support/crashGuard";
 import { stubUnmatchedApi } from "@platform/ui/test-support/mockSession";
 
@@ -19,6 +20,7 @@ const PLAYER_KEY = "mga.wowForever.worldMap.player.v1";
 const COLUMNS = ["item_id", "market_value", "min_buyout", "quantity", "listings", "name"];
 const UPDATED_AT = "2026-11-13T09:00:00Z";
 const NOW = new Date("2026-11-13T12:00:00Z");
+const PRICES = apiPath(/^\/wow\/prices/);
 
 // Real Forever items: the ring on the auction house, and the two rings the character wears.
 const PRECISION_RING = 1491; // +6 Agility, +3 Spirit
@@ -59,7 +61,7 @@ async function saveCharacter(page: Page): Promise<void> {
 }
 
 async function stubPrices(page: Page): Promise<void> {
-  await page.route("**/wow/prices**", (route) =>
+  await page.route(PRICES, (route) =>
     route.fulfill({
       status: 200,
       contentType: "application/json",
@@ -224,7 +226,7 @@ test("hovering a caster weapon over a worn caster weapon without spell stats not
     ([key, value]) => window.localStorage.setItem(key, value),
     [PLAYER_KEY, JSON.stringify({ faction: "A", classId: "warlock", zoneId: null, level: 60, position: null, characterSlug: "jason-kwon" })],
   );
-  await page.route("**/wow/prices**", (route) =>
+  await page.route(PRICES, (route) =>
     route.fulfill({
       status: 200, contentType: "application/json",
       body: JSON.stringify({

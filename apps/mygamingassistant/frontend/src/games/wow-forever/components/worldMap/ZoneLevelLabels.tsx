@@ -1,8 +1,8 @@
 import { memo } from "react";
 import clsx from "clsx";
-import { ZONE_FIT_LABEL, ZONE_FIT_SYMBOL, ZONE_FIT_TEXT } from "@/games/wow-forever/data/worldMap/levelFit";
-import type { ZoneFit } from "@/games/wow-forever/types/mapLayers/zoneFit";
-import type { ZoneLabel } from "@/games/wow-forever/types/mapLayers/zoneLabel";
+import { ZONE_FIT_LABEL, ZONE_FIT_SYMBOL, ZONE_FIT_TEXT } from "@mygamingassistant/api-client/wow/data/worldMap/levelFit";
+import type { ZoneFit } from "@mygamingassistant/api-client/wow/types/mapLayers/zoneFit";
+import type { ZoneLabel } from "@mygamingassistant/api-client/wow/types/mapLayers/zoneLabel";
 
 interface ZoneLevelLabelsProps {
   /** The labels that fit at this zoom (`placeZoneLabels`). */

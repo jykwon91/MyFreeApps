@@ -10,9 +10,9 @@ import {
   isValidOrder,
   removeFromOrder,
   settleOrder,
-} from "@/games/wow-forever/lib/talents/talentOrderCode";
-import type { TalentOrderEntry } from "@/games/wow-forever/types/talents/talentOrderEntry";
-import type { TalentTree } from "@/games/wow-forever/types/talents/talentTree";
+} from "@mygamingassistant/api-client/wow/lib/talents/talentOrderCode";
+import type { TalentOrderEntry } from "@mygamingassistant/api-client/wow/types/talents/talentOrderEntry";
+import type { TalentTree } from "@mygamingassistant/api-client/wow/types/talents/talentTree";
 
 // ── minimal stub trees ────────────────────────────────────────────────────────
 

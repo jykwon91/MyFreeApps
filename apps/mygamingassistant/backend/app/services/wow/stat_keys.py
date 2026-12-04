@@ -1,7 +1,7 @@
 """Canonical stat keys for WoW Forever items.
 
 Every stat the item reader can return is one of these keys. The frontend mirrors
-this union in ``frontend/src/games/wow-forever/data/statKeys.ts`` (``StatKey``);
+this union in ``api-client/src/wow/data/statKeys.ts`` (``StatKey``);
 ``tests/test_wow_stat_keys_parity.py`` fails CI if the two drift, because a key
 the frontend doesn't know would be silently dropped from scoring.
 

@@ -5,12 +5,12 @@ import CraftRankRow from "@/games/wow-forever/components/crafting/CraftRankRow";
 import CraftRouteRow from "@/games/wow-forever/components/crafting/CraftRouteRow";
 import type { CraftPlace } from "@/games/wow-forever/components/crafting/CraftLearnLine";
 import { CRAFT_ROW_GRID, type RowState } from "@/games/wow-forever/components/crafting/craftRowStyles";
-import type { PriceBook } from "@/games/wow-forever/crafting/matPrices";
-import type { CraftingRank } from "@/games/wow-forever/data/professions/crafting/craftingTrainers";
-import type { CraftingProfession, ResolvedRouteEntry, TrainerSkills } from "@/games/wow-forever/types/crafting";
-import type { PlayerFaction } from "@/games/wow-forever/types/worldMap";
+import type { PriceBook } from "@mygamingassistant/api-client/wow/crafting/matPrices";
+import type { CraftingRank } from "@mygamingassistant/api-client/wow/data/professions/crafting/craftingTrainers";
+import type { CraftingProfession, ResolvedRouteEntry, TrainerSkills } from "@mygamingassistant/api-client/wow/types/crafting";
+import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
-import { CLASSIC_ROUTE_TAG } from "@/games/wow-forever/data/provenance/provenanceTags";
+import { CLASSIC_ROUTE_TAG } from "@mygamingassistant/api-client/wow/data/provenance/provenanceTags";
 
 interface CraftRouteListProps {
   entries: readonly ResolvedRouteEntry[];

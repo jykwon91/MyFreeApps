@@ -1,9 +1,9 @@
 import clsx from "clsx";
-import { GUILD_HELP_TEXT, HELP_MODE_LABELS, HELP_MODES, HELP_TYPE_LABELS, HELP_TYPES } from "@/games/wow-forever/data/guild/guildHelpConfig";
-import { GUILD_CONTROL, GUILD_PROFESSION_CHIP, GUILD_PROFESSION_CHIP_ON } from "@/games/wow-forever/data/guild/guildStyles";
-import { memberFullName } from "@/games/wow-forever/lib/guild/guildMembers";
-import type { GuildHelpFilters } from "@/games/wow-forever/types/guild/guildHelpFilters";
-import type { GuildHelpMember } from "@/games/wow-forever/types/guild/guildHelpMember";
+import { GUILD_HELP_TEXT, HELP_MODE_LABELS, HELP_MODES, HELP_TYPE_LABELS, HELP_TYPES } from "@mygamingassistant/api-client/wow/data/guild/guildHelpConfig";
+import { GUILD_CONTROL, GUILD_PROFESSION_CHIP, GUILD_PROFESSION_CHIP_ON } from "@mygamingassistant/api-client/wow/data/guild/guildStyles";
+import { memberFullName } from "@mygamingassistant/api-client/wow/lib/guild/guildMembers";
+import type { GuildHelpFilters } from "@mygamingassistant/api-client/wow/types/guild/guildHelpFilters";
+import type { GuildHelpMember } from "@mygamingassistant/api-client/wow/types/guild/guildHelpMember";
 
 interface GuildHelpFilterBarProps {
   members: readonly GuildHelpMember[];

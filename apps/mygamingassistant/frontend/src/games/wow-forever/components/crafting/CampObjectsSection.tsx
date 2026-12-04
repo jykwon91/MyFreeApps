@@ -2,9 +2,9 @@ import { useMemo } from "react";
 import CampObjectCard from "@/games/wow-forever/components/crafting/CampObjectCard";
 import type { CraftPlace } from "@/games/wow-forever/components/crafting/CraftLearnLine";
 import GuideSection from "@/games/wow-forever/components/shared/GuideSection";
-import { CAMP_OBJECTS_TEXT } from "@/games/wow-forever/data/professions/crafting/campObjectsText";
-import { campRecipes } from "@/games/wow-forever/lib/campObjects/campRecipes";
-import type { CraftRecipe } from "@/games/wow-forever/types/crafting";
+import { CAMP_OBJECTS_TEXT } from "@mygamingassistant/api-client/wow/data/professions/crafting/campObjectsText";
+import { campRecipes } from "@mygamingassistant/api-client/wow/lib/campObjects/campRecipes";
+import type { CraftRecipe } from "@mygamingassistant/api-client/wow/types/crafting";
 
 interface CampObjectsSectionProps {
   recipes: readonly CraftRecipe[];

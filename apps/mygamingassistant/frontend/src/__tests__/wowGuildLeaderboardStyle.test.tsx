@@ -7,15 +7,15 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import GuildLeaderboardList from "@/games/wow-forever/components/guild/GuildLeaderboardList";
 import GuildLeaderboardPicker from "@/games/wow-forever/components/guild/GuildLeaderboardPicker";
-import { CLASS_COLORS } from "@/games/wow-forever/data/guild/classColors";
-import { LEADERBOARD_BAR_MIN_PERCENT, LEADERBOARDS } from "@/games/wow-forever/data/guild/leaderboardConfig";
-import { findBoard } from "@/games/wow-forever/lib/guild/guildLeaderboards";
-import { barPercent } from "@/games/wow-forever/lib/guild/leaderboardBar";
-import { memberClassStyle } from "@/games/wow-forever/lib/guild/memberClassStyle";
-import { ordinal } from "@/games/wow-forever/lib/guild/ordinal";
-import { splitPodium } from "@/games/wow-forever/lib/guild/splitPodium";
-import type { GuildMember } from "@/games/wow-forever/types/guild/guildMember";
-import type { LeaderboardEntry } from "@/games/wow-forever/types/guild/leaderboardEntry";
+import { CLASS_COLORS } from "@mygamingassistant/api-client/wow/data/guild/classColors";
+import { LEADERBOARD_BAR_MIN_PERCENT, LEADERBOARDS } from "@mygamingassistant/api-client/wow/data/guild/leaderboardConfig";
+import { findBoard } from "@mygamingassistant/api-client/wow/lib/guild/guildLeaderboards";
+import { barPercent } from "@mygamingassistant/api-client/wow/lib/guild/leaderboardBar";
+import { memberClassStyle } from "@mygamingassistant/api-client/wow/lib/guild/memberClassStyle";
+import { ordinal } from "@mygamingassistant/api-client/wow/lib/guild/ordinal";
+import { splitPodium } from "@mygamingassistant/api-client/wow/lib/guild/splitPodium";
+import type { GuildMember } from "@mygamingassistant/api-client/wow/types/guild/guildMember";
+import type { LeaderboardEntry } from "@mygamingassistant/api-client/wow/types/guild/leaderboardEntry";
 
 function member(slug: string, className: string | null = "Mage"): GuildMember {
   return {

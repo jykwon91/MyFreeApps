@@ -1,9 +1,9 @@
 import ItemNameList from "@/games/wow-forever/components/shared/ItemNameList";
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
-import { CLASSIC_RULE_TAG } from "@/games/wow-forever/data/provenance/provenanceTags";
-import { skinBandLine, skinBandNote } from "@/games/wow-forever/gathering/skinBandText";
-import type { SkinBand } from "@/games/wow-forever/types/gathering/skinBand";
-import type { ItemRef } from "@/games/wow-forever/types/itemRef";
+import { CLASSIC_RULE_TAG } from "@mygamingassistant/api-client/wow/data/provenance/provenanceTags";
+import { skinBandLine, skinBandNote } from "@mygamingassistant/api-client/wow/gathering/skinBandText";
+import type { SkinBand } from "@mygamingassistant/api-client/wow/types/gathering/skinBand";
+import type { ItemRef } from "@mygamingassistant/api-client/wow/types/itemRef";
 
 interface SkinBandCardProps {
   band: SkinBand;

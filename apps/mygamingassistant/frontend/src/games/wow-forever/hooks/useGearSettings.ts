@@ -1,17 +1,17 @@
 import { useCallback, useMemo } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import { firstSpec } from "@/games/wow-forever/data/classes";
-import { DEFAULT_GEAR_SETTINGS, GEAR_SETTINGS_STORAGE_KEY, GEAR_URL_PARAMS, parseGearSettings } from "@/games/wow-forever/gear/gearSettings";
+import { firstSpec } from "@mygamingassistant/api-client/wow/data/classes";
+import { DEFAULT_GEAR_SETTINGS, GEAR_SETTINGS_STORAGE_KEY, GEAR_URL_PARAMS, parseGearSettings } from "@mygamingassistant/api-client/wow/gear/gearSettings";
 import {
   PLAYER_SETTINGS_STORAGE_KEY,
   parsePlayerSettings,
   usePlayerSettings,
   type PlayerSettings,
-} from "@/games/wow-forever/hooks/usePlayerSettings";
-import { useSelectedCharacter } from "@/games/wow-forever/hooks/useSelectedCharacter";
-import { readStored, writeStored } from "@/games/wow-forever/lib/platform/deviceStorage";
-import type { CharacterDefaultState } from "@/games/wow-forever/types/character/characterDefaultState";
-import type { GearSettings } from "@/games/wow-forever/types/gearSettings";
+} from "@mygamingassistant/api-client/wow/hooks/usePlayerSettings";
+import { useSelectedCharacter } from "@mygamingassistant/api-client/wow/hooks/useSelectedCharacter";
+import { readStored, writeStored } from "@mygamingassistant/api-client/wow/lib/platform/deviceStorage";
+import type { CharacterDefaultState } from "@mygamingassistant/api-client/wow/types/character/characterDefaultState";
+import type { GearSettings } from "@mygamingassistant/api-client/wow/types/gearSettings";
 
 /** With a character selected, its class, level and faction replace the remembered ones (the spec stays when the class does). */
 function followingCharacter(settings: GearSettings, player: PlayerSettings): GearSettings {

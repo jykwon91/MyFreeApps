@@ -3,16 +3,16 @@ import FeatureRequestBoard from "@/games/wow-forever/components/featureRequests/
 import MyPendingIdeas from "@/games/wow-forever/components/featureRequests/MyPendingIdeas";
 import SuggestionPanel from "@/games/wow-forever/components/featureRequests/SuggestionPanel";
 import WowPageHeader from "@/games/wow-forever/components/shared/WowPageHeader";
-import { DEFAULT_BOARD_STATUS } from "@/games/wow-forever/data/featureRequests/featureRequestBoard";
-import { SUGGEST_COPY } from "@/games/wow-forever/data/featureRequests/suggestCopy";
-import { useAboutYou } from "@/games/wow-forever/hooks/featureRequests/useAboutYou";
-import { useBoardFilters } from "@/games/wow-forever/hooks/featureRequests/useBoardFilters";
+import { DEFAULT_BOARD_STATUS } from "@mygamingassistant/api-client/wow/data/featureRequests/featureRequestBoard";
+import { SUGGEST_COPY } from "@mygamingassistant/api-client/wow/data/featureRequests/suggestCopy";
+import { useAboutYou } from "@mygamingassistant/api-client/wow/hooks/featureRequests/useAboutYou";
+import { useBoardFilters } from "@mygamingassistant/api-client/wow/hooks/featureRequests/useBoardFilters";
 import { useFeatureBoard } from "@/games/wow-forever/hooks/featureRequests/useFeatureBoard";
 import { useHighlightedStory } from "@/games/wow-forever/hooks/featureRequests/useHighlightedStory";
-import { useMeToo } from "@/games/wow-forever/hooks/featureRequests/useMeToo";
-import { useMyIdeas } from "@/games/wow-forever/hooks/featureRequests/useMyIdeas";
-import { useSuggestionSubmit } from "@/games/wow-forever/hooks/featureRequests/useSuggestionSubmit";
-import { getVoterId } from "@/games/wow-forever/lib/featureRequests/voterId";
+import { useMeToo } from "@mygamingassistant/api-client/wow/hooks/featureRequests/useMeToo";
+import { useMyIdeas } from "@mygamingassistant/api-client/wow/hooks/featureRequests/useMyIdeas";
+import { useSuggestionSubmit } from "@mygamingassistant/api-client/wow/hooks/featureRequests/useSuggestionSubmit";
+import { getVoterId } from "@mygamingassistant/api-client/wow/lib/featureRequests/voterId";
 
 /**
  * /wow-forever/suggest — tell me what's missing. The form comes first; the public board below shows what

@@ -1,6 +1,6 @@
 import { Button, Select } from "@platform/ui";
-import { MAX_BIS_LISTS } from "@/games/wow-forever/data/bisLists/bisListConfig";
-import type { BisList } from "@/games/wow-forever/types/bisLists/bisList";
+import { MAX_BIS_LISTS } from "@mygamingassistant/api-client/wow/data/bisLists/bisListConfig";
+import type { BisList } from "@mygamingassistant/api-client/wow/types/bisLists/bisList";
 
 interface BisListPickerProps {
   lists: readonly BisList[];

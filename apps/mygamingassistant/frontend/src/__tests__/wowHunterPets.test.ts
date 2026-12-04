@@ -1,19 +1,19 @@
 import { describe, expect, it } from "vitest";
-import tamableBeastsJson from "@/games/wow-forever/data/hunterPets/classic/tamableBeasts.json";
-import hunterPetsJson from "@/games/wow-forever/data/hunterPets/hunterPets.json";
-import { BEAST_SORT, DEFAULT_BEAST_SORT } from "@/games/wow-forever/data/hunterPets/hunterPetsConfig";
-import { parseBeastFilters, writeBeastFilters } from "@/games/wow-forever/lib/hunterPets/beastFilterParams";
-import { decodeHunterPets } from "@/games/wow-forever/lib/hunterPets/decodeHunterPets";
-import { filterBeasts } from "@/games/wow-forever/lib/hunterPets/filterBeasts";
+import tamableBeastsJson from "@mygamingassistant/api-client/wow/data/hunterPets/classic/tamableBeasts.json";
+import hunterPetsJson from "@mygamingassistant/api-client/wow/data/hunterPets/hunterPets.json";
+import { BEAST_SORT, DEFAULT_BEAST_SORT } from "@mygamingassistant/api-client/wow/data/hunterPets/hunterPetsConfig";
+import { parseBeastFilters, writeBeastFilters } from "@mygamingassistant/api-client/wow/lib/hunterPets/beastFilterParams";
+import { decodeHunterPets } from "@mygamingassistant/api-client/wow/lib/hunterPets/decodeHunterPets";
+import { filterBeasts } from "@mygamingassistant/api-client/wow/lib/hunterPets/filterBeasts";
 import {
   formatAttackSpeed,
   formatLevelRange,
   formatSignedPercent,
-} from "@/games/wow-forever/lib/hunterPets/formatHunterPets";
-import { teachersBySpell } from "@/games/wow-forever/lib/hunterPets/teachersBySpell";
-import type { BeastFilters } from "@/games/wow-forever/types/hunterPets/beastFilters";
-import type { HunterPetsData } from "@/games/wow-forever/types/hunterPets/hunterPetsData";
-import type { HunterPetsDataFiles } from "@/games/wow-forever/types/hunterPets/hunterPetsDataFiles";
+} from "@mygamingassistant/api-client/wow/lib/hunterPets/formatHunterPets";
+import { teachersBySpell } from "@mygamingassistant/api-client/wow/lib/hunterPets/teachersBySpell";
+import type { BeastFilters } from "@mygamingassistant/api-client/wow/types/hunterPets/beastFilters";
+import type { HunterPetsData } from "@mygamingassistant/api-client/wow/types/hunterPets/hunterPetsData";
+import type { HunterPetsDataFiles } from "@mygamingassistant/api-client/wow/types/hunterPets/hunterPetsDataFiles";
 
 let committed: HunterPetsData | null = null;
 /** The committed files decoded on first use, so a stale file fails its own tests rather than the whole suite. */

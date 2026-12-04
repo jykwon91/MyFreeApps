@@ -1,8 +1,8 @@
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
 import CraftRankTrainer from "@/games/wow-forever/components/crafting/CraftRankTrainer";
-import type { CraftingRank, RankTrainers } from "@/games/wow-forever/data/professions/crafting/craftingTrainers";
-import type { PlayerFaction } from "@/games/wow-forever/types/worldMap";
-import { PROVENANCE } from "@/games/wow-forever/types/provenance/provenance";
+import type { CraftingRank, RankTrainers } from "@mygamingassistant/api-client/wow/data/professions/crafting/craftingTrainers";
+import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
+import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
 
 interface CraftRankRowProps {
   rank: CraftingRank;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseTooltipText } from "@/games/wow-forever/parsing/parseTooltipText";
+import { parseTooltipText } from "@mygamingassistant/api-client/wow/parsing/parseTooltipText";
 
 describe("parseTooltipText", () => {
   it("reads a Classic weapon tooltip", () => {

@@ -7,13 +7,13 @@ import DisenchantOrSell from "@/games/wow-forever/components/crafting/Disenchant
 import ForeverChangesBox from "@/games/wow-forever/components/professions/ForeverChangesBox";
 import HowToSteps from "@/games/wow-forever/components/professions/HowToSteps";
 import GuideSection from "@/games/wow-forever/components/shared/GuideSection";
-import { CRAFTING_FEATURES } from "@/games/wow-forever/data/professions/crafting/craftingFeatures";
-import { CRAFTING_GUIDES } from "@/games/wow-forever/data/professions/crafting/craftingGuide";
-import { LOOT_RULES_INTRO, LOOT_RULES_TIP, LOOT_SECTION_ID } from "@/games/wow-forever/data/professions/crafting/disenchantOrSell";
-import { CRAFTING_TRAINERS } from "@/games/wow-forever/data/professions/crafting/craftingTrainers";
-import { useCraftingData } from "@/games/wow-forever/hooks/useCraftingData";
-import type { CraftingProfession } from "@/games/wow-forever/types/crafting";
-import type { PlayerFaction } from "@/games/wow-forever/types/worldMap";
+import { CRAFTING_FEATURES } from "@mygamingassistant/api-client/wow/data/professions/crafting/craftingFeatures";
+import { CRAFTING_GUIDES } from "@mygamingassistant/api-client/wow/data/professions/crafting/craftingGuide";
+import { LOOT_RULES_INTRO, LOOT_RULES_TIP, LOOT_SECTION_ID } from "@mygamingassistant/api-client/wow/data/professions/crafting/disenchantOrSell";
+import { CRAFTING_TRAINERS } from "@mygamingassistant/api-client/wow/data/professions/crafting/craftingTrainers";
+import { useCraftingData } from "@mygamingassistant/api-client/wow/hooks/useCraftingData";
+import type { CraftingProfession } from "@mygamingassistant/api-client/wow/types/crafting";
+import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
 
 interface CraftingGuideViewProps {
   profession: CraftingProfession;

@@ -1,5 +1,5 @@
 import QuestRewardRow from "@/games/wow-forever/components/dungeons/quests/QuestRewardRow";
-import type { QuestReward } from "@/games/wow-forever/types/dungeons/questReward";
+import type { QuestReward } from "@mygamingassistant/api-client/wow/types/dungeons/questReward";
 
 interface QuestRewardsProps {
   choices: readonly QuestReward[];

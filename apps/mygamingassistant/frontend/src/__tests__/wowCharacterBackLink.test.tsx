@@ -2,12 +2,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { GUILD_BACK_LABEL } from "@/games/wow-forever/data/guild/guildConfig";
+import { GUILD_BACK_LABEL } from "@mygamingassistant/api-client/wow/data/guild/guildConfig";
 import GuildMemberLink from "@/games/wow-forever/components/guild/GuildMemberLink";
 import WowCharacterPage from "@/games/wow-forever/pages/WowCharacterPage";
 
 const mockQuery = vi.fn();
-vi.mock("@/games/wow-forever/api/wowCharacterApi", () => ({
+vi.mock("@mygamingassistant/api-client/wow/api/wowCharacterApi", () => ({
   useGetCharacterQuery: (slug: string, opts: { skip: boolean }) => mockQuery(slug, opts),
 }));
 

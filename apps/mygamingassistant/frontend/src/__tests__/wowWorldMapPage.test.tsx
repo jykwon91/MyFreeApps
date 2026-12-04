@@ -5,11 +5,11 @@ import { Provider } from "react-redux";
 import { store } from "@/lib/store";
 import { MemoryRouter } from "react-router-dom";
 import WowWorldMapPage from "@/games/wow-forever/pages/WowWorldMapPage";
-import { PLAYER_SETTINGS_STORAGE_KEY } from "@/games/wow-forever/hooks/usePlayerSettings";
-import type { MapCapture } from "@/games/wow-forever/types/mapCapture";
-import { PROVENANCE_LABEL } from "@/games/wow-forever/data/provenance/provenanceLabels";
-import { MAP_LAYERS_STORAGE_KEY } from "@/games/wow-forever/data/worldMap/layerCatalog";
-import { MAP_LAYER_IDS } from "@/games/wow-forever/data/worldMap/mapLayerIds";
+import { PLAYER_SETTINGS_STORAGE_KEY } from "@mygamingassistant/api-client/wow/hooks/usePlayerSettings";
+import type { MapCapture } from "@mygamingassistant/api-client/wow/types/mapCapture";
+import { PROVENANCE_LABEL } from "@mygamingassistant/api-client/wow/data/provenance/provenanceLabels";
+import { MAP_LAYERS_STORAGE_KEY } from "@mygamingassistant/api-client/wow/data/worldMap/layerCatalog";
+import { MAP_LAYER_IDS } from "@mygamingassistant/api-client/wow/data/worldMap/mapLayerIds";
 
 const capturesQuery = vi.hoisted(() => ({
   data: { captures: [] as MapCapture[] },
@@ -17,7 +17,7 @@ const capturesQuery = vi.hoisted(() => ({
   isError: false,
 }));
 
-vi.mock("@/games/wow-forever/api/wowMapCapturesApi", () => ({
+vi.mock("@mygamingassistant/api-client/wow/api/wowMapCapturesApi", () => ({
   useGetMapCapturesQuery: () => capturesQuery,
   useImportMapCapturesMutation: () => [vi.fn(), { isLoading: false }],
 }));
@@ -26,8 +26,8 @@ vi.mock("@/games/wow-forever/api/wowMapCapturesApi", () => ({
 // by default none is loaded, so walks are the straight-line fallback.
 const walkGraphs = vi.hoisted(() => ({ status: "ready", retry: () => {} }));
 
-vi.mock("@/games/wow-forever/hooks/useWalkGraphs", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/games/wow-forever/hooks/useWalkGraphs")>();
+vi.mock("@mygamingassistant/api-client/wow/hooks/useWalkGraphs", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@mygamingassistant/api-client/wow/hooks/useWalkGraphs")>();
   return { ...actual, useWalkGraphs: () => ({ graphs: new Map(), ...walkGraphs }) };
 });
 

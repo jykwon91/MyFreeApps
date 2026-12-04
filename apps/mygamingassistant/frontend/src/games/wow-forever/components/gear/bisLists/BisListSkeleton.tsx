@@ -1,5 +1,5 @@
-import type { WowClassId } from "@/games/wow-forever/data/classes";
-import { bisSlotsFor } from "@/games/wow-forever/lib/bisLists/bisSlotFit";
+import type { WowClassId } from "@mygamingassistant/api-client/wow/data/classes";
+import { bisSlotsFor } from "@mygamingassistant/api-client/wow/lib/bisLists/bisSlotFit";
 
 /** "My lists" while the item data loads: the picker, then a list card with one row per slot. */
 export default function BisListSkeleton({ classId }: { classId: WowClassId }) {

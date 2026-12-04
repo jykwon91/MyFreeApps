@@ -1,4 +1,4 @@
-import { RACES_SKELETON_CARDS, RACES_SKELETON_RACIALS } from "@/games/wow-forever/data/races/racesConfig";
+import { RACES_SKELETON_CARDS, RACES_SKELETON_RACIALS } from "@mygamingassistant/api-client/wow/data/races/racesConfig";
 
 const BAR = "rounded bg-muted animate-pulse";
 

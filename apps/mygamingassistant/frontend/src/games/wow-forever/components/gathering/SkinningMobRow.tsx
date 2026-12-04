@@ -1,7 +1,7 @@
 import ItemNameList from "@/games/wow-forever/components/shared/ItemNameList";
 import FoodDirectionsLink from "@/games/wow-forever/components/food/detail/FoodDirectionsLink";
-import { levelRange, placeLabel } from "@/games/wow-forever/food/recipeSources";
-import type { SkinnableMob } from "@/games/wow-forever/types/gathering/skinnableMob";
+import { levelRange, placeLabel } from "@mygamingassistant/api-client/wow/food/recipeSources";
+import type { SkinnableMob } from "@mygamingassistant/api-client/wow/types/gathering/skinnableMob";
 
 /** A beast to skin: its levels, what it skins into, where its pack is, and Directions there. */
 export default function SkinningMobRow({ mob }: { mob: SkinnableMob }) {

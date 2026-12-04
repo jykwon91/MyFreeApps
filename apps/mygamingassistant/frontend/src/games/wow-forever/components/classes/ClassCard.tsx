@@ -1,9 +1,9 @@
 import { Link } from "react-router-dom";
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
-import { CLASSES_PATH } from "@/games/wow-forever/data/classes/classesConfig";
-import { fileIcon } from "@/games/wow-forever/lib/icons/wowIcons";
-import type { WowClass } from "@/games/wow-forever/data/classes";
-import type { ClassDetail } from "@/games/wow-forever/types/classes/classDetail";
+import { CLASSES_PATH } from "@mygamingassistant/api-client/wow/data/classes/classesConfig";
+import { fileIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIcons";
+import type { WowClass } from "@mygamingassistant/api-client/wow/data/classes";
+import type { ClassDetail } from "@mygamingassistant/api-client/wow/types/classes/classDetail";
 
 interface ClassCardProps {
   wowClass: WowClass;

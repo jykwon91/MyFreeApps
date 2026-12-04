@@ -2,28 +2,30 @@
  * "Refresh now" on the Auction house page: loading at the click, waiting for the house's download time to
  * move, new prices vs. nothing newer from Blizzard vs. a failure, the cooldown, the server's refusals.
  */
+import { configureWowPlatform } from "@mygamingassistant/api-client/wow/lib/platform/wowPlatform";
+import { webPlatform } from "@/games/wow-forever/web/webPlatform";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { showError, showSuccess } from "@platform/ui";
 import PriceRefreshButton from "@/games/wow-forever/components/prices/PriceRefreshButton";
-import { refreshCooldownCopy } from "@/games/wow-forever/data/refreshCooldownCopy";
+import { refreshCooldownCopy } from "@mygamingassistant/api-client/wow/data/refreshCooldownCopy";
 import {
   BLIZZARD_SNAPSHOT_INTERVAL_MS,
   PRICE_REFRESH_COPY,
   PRICE_REFRESH_POLL_MS,
   PRICE_REFRESH_WATCH_TIMEOUT_MS,
   priceRefreshUnchangedCopy,
-} from "@/games/wow-forever/data/priceRefreshConfig";
-import { minutesToNextSnapshot, refreshBaselineOf, refreshOutcome } from "@/games/wow-forever/prices/priceRefresh";
-import type { PriceHouse } from "@/games/wow-forever/types/priceHouse";
-import type { PriceRefreshResponse } from "@/games/wow-forever/types/priceRefreshResponse";
-import type { PriceRefreshState } from "@/games/wow-forever/types/priceRefreshState";
+} from "@mygamingassistant/api-client/wow/data/priceRefreshConfig";
+import { minutesToNextSnapshot, refreshBaselineOf, refreshOutcome } from "@mygamingassistant/api-client/wow/prices/priceRefresh";
+import type { PriceHouse } from "@mygamingassistant/api-client/wow/types/priceHouse";
+import type { PriceRefreshResponse } from "@mygamingassistant/api-client/wow/types/priceRefreshResponse";
+import type { PriceRefreshState } from "@mygamingassistant/api-client/wow/types/priceRefreshState";
 
 const mockStart = vi.fn();
 const mockLoadFresh = vi.fn();
 const mockFinish = vi.fn();
 let stateResult: { currentData: PriceRefreshState | undefined; isError: boolean; refetch: () => unknown };
-vi.mock("@/games/wow-forever/api/wowPricesApi", () => ({
+vi.mock("@mygamingassistant/api-client/wow/api/wowPricesApi", () => ({
   useGetWowPriceRefreshStateQuery: () => stateResult,
   useFinishPriceRefreshMutation: () => [mockFinish],
   useRefreshWowPricesMutation: () => [(house: PriceHouse) => ({ unwrap: () => mockStart(house) })],
@@ -34,6 +36,9 @@ vi.mock("@platform/ui", async (importOriginal) => ({
   showError: vi.fn(),
   showSuccess: vi.fn(),
 }));
+// The test setup gave the platform the real toasts (@platform/ui/lib/toast-store), which the mock above doesn't
+// reach, so hand it the mocked ones.
+configureWowPlatform({ ...webPlatform, toast: { success: showSuccess, error: showError } });
 
 const HOUSE: PriceHouse = { server: "pvp", faction: "alliance" };
 const MINUTE_MS = 60_000;

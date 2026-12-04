@@ -16,7 +16,7 @@ on every deploy).
 
 ``kind`` / ``subkind`` values mirror the frontend's ``POI_KIND`` and
 ``SERVICE_KIND`` / ``QUEST_GIVER_KIND`` / ``INSTANCE_KIND`` constants
-(``frontend/src/games/wow-forever/types/worldMap.ts`` and
+(``api-client/src/wow/types/worldMap.ts`` and
 ``data/worldMap/serviceKinds.ts``) — change them together.
 """
 import uuid

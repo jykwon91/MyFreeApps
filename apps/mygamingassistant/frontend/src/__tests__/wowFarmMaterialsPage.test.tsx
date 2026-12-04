@@ -4,14 +4,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
-import itemCategoriesJson from "@/games/wow-forever/data/items/itemCategories.json";
-import { decodeItemCategories } from "@/games/wow-forever/lib/auctionHouse/decodeItemCategories";
+import itemCategoriesJson from "@mygamingassistant/api-client/wow/data/items/itemCategories.json";
+import { decodeItemCategories } from "@mygamingassistant/api-client/wow/lib/auctionHouse/decodeItemCategories";
 import WowFarmMaterialsPage from "@/games/wow-forever/pages/WowFarmMaterialsPage";
-import type { ItemCategoriesFile } from "@/games/wow-forever/types/auctionHouse/itemCategoriesFile";
+import type { ItemCategoriesFile } from "@mygamingassistant/api-client/wow/types/auctionHouse/itemCategoriesFile";
 import { store } from "@/lib/store";
 
 const loadItemCategories = vi.hoisted(() => vi.fn());
-vi.mock("@/games/wow-forever/lib/itemCategoriesLoader", () => ({ loadItemCategories }));
+vi.mock("@mygamingassistant/api-client/wow/lib/itemCategoriesLoader", () => ({ loadItemCategories }));
 
 const ROBE = "/wow-forever/recipes/farm?r=tailoring%3A18458";
 

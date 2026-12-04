@@ -1,4 +1,4 @@
-import { RARES_SKELETON_ROWS } from "@/games/wow-forever/data/rares/raresConfig";
+import { RARES_SKELETON_ROWS } from "@mygamingassistant/api-client/wow/data/rares/raresConfig";
 
 const BAR = "rounded bg-muted animate-pulse";
 

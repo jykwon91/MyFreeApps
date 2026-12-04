@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { FOODS, TRAINER_SKILLS } from "@/games/wow-forever/data/food/foodData";
-import { buffValue, foodWeights, partValue } from "@/games/wow-forever/food/foodScore";
-import { describeBuff, learnLabel } from "@/games/wow-forever/food/foodText";
-import { BETA_LEVEL_CAP, levelCap } from "@/games/wow-forever/data/levelCap";
-import { cookingCapAt, rankFoods, type FoodPickerInput } from "@/games/wow-forever/food/rankFoods";
-import { DEFAULT_FOOD_SETTINGS, parseFoodSettings } from "@/games/wow-forever/hooks/useFoodPickerSettings";
-import type { FoodBuffPart, FoodRecord } from "@/games/wow-forever/types/food";
+import { FOODS, TRAINER_SKILLS } from "@mygamingassistant/api-client/wow/data/food/foodData";
+import { buffValue, foodWeights, partValue } from "@mygamingassistant/api-client/wow/food/foodScore";
+import { describeBuff, learnLabel } from "@mygamingassistant/api-client/wow/food/foodText";
+import { BETA_LEVEL_CAP, levelCap } from "@mygamingassistant/api-client/wow/data/levelCap";
+import { cookingCapAt, rankFoods, type FoodPickerInput } from "@mygamingassistant/api-client/wow/food/rankFoods";
+import { DEFAULT_FOOD_SETTINGS, parseFoodSettings } from "@mygamingassistant/api-client/wow/hooks/useFoodPickerSettings";
+import type { FoodBuffPart, FoodRecord } from "@mygamingassistant/api-client/wow/types/food";
 
 function food(name: string): FoodRecord {
   const found = FOODS.find((f) => f.name === name);

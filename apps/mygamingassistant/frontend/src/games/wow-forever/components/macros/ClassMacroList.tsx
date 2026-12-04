@@ -1,7 +1,7 @@
 import MacroClassPicker from "@/games/wow-forever/components/macros/MacroClassPicker";
 import MacroClassSection from "@/games/wow-forever/components/macros/MacroClassSection";
-import { useMacroClassFilter } from "@/games/wow-forever/hooks/useMacroClassFilter";
-import { macroClassGroups } from "@/games/wow-forever/lib/macros/macroCatalog";
+import { useMacroClassFilter } from "@mygamingassistant/api-client/wow/hooks/useMacroClassFilter";
+import { macroClassGroups } from "@mygamingassistant/api-client/wow/lib/macros/macroCatalog";
 
 /** "Ready-made macros by class": every class's macros, or the one class picked. */
 export default function ClassMacroList() {

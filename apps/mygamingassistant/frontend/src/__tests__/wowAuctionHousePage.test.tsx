@@ -3,22 +3,22 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import WowAuctionHousePage from "@/games/wow-forever/pages/WowAuctionHousePage";
-import { PLAYER_SETTINGS_STORAGE_KEY } from "@/games/wow-forever/hooks/usePlayerSettings";
-import { REGION_STORAGE_KEY } from "@/games/wow-forever/hooks/useWowRegion";
-import type { PriceFaction } from "@/games/wow-forever/types/priceFaction";
-import type { PriceHouse } from "@/games/wow-forever/types/priceHouse";
-import type { PriceListResponse } from "@/games/wow-forever/types/priceListResponse";
+import { PLAYER_SETTINGS_STORAGE_KEY } from "@mygamingassistant/api-client/wow/hooks/usePlayerSettings";
+import { REGION_STORAGE_KEY } from "@mygamingassistant/api-client/wow/hooks/useWowRegion";
+import type { PriceFaction } from "@mygamingassistant/api-client/wow/types/priceFaction";
+import type { PriceHouse } from "@mygamingassistant/api-client/wow/types/priceHouse";
+import type { PriceListResponse } from "@mygamingassistant/api-client/wow/types/priceListResponse";
 import { PRICE_COLUMNS, pricesFailed, pricesLoading, pricesReady } from "@/test/auctionPricesStub";
 import { iconSources, itemIconFile } from "./wowIconFiles";
 
 const usePricesQuery = vi.hoisted(() => vi.fn());
-vi.mock("@/games/wow-forever/api/wowPricesApi", async () => ({
+vi.mock("@mygamingassistant/api-client/wow/api/wowPricesApi", async () => ({
   useGetWowPricesQuery: usePricesQuery,
   ...(await import("@/test/auctionPricesStub")).refreshApiStub,
 }));
 
 // No character is set in these tests; skip the RTK Query store requirement.
-vi.mock("@/games/wow-forever/api/wowCharacterApi", () => ({
+vi.mock("@mygamingassistant/api-client/wow/api/wowCharacterApi", () => ({
   useGetCharacterQuery: () => ({ data: undefined, isError: false }),
 }));
 

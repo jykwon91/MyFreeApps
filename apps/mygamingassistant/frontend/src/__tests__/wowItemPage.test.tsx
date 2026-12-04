@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { PROVENANCE_LABEL } from "@/games/wow-forever/data/provenance/provenanceLabels";
+import { PROVENANCE_LABEL } from "@mygamingassistant/api-client/wow/data/provenance/provenanceLabels";
 import WowItemPage from "@/games/wow-forever/pages/WowItemPage";
 import { priceList, pricesLoading, pricesReady } from "@/test/auctionPricesStub";
 
 const usePricesQuery = vi.hoisted(() => vi.fn());
-vi.mock("@/games/wow-forever/api/wowPricesApi", () => ({ useGetWowPricesQuery: usePricesQuery }));
+vi.mock("@mygamingassistant/api-client/wow/api/wowPricesApi", () => ({ useGetWowPricesQuery: usePricesQuery }));
 
 // Robe of the Archmage's recipe, at 1s a material (Viridian Dye 10c). The robe binds on pickup, so it never sells.
 const ARCHMAGE_PRICES: [number, number, string][] = [

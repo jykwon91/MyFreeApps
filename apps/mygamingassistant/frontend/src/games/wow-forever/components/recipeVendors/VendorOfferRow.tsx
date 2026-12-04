@@ -1,8 +1,8 @@
 import { DETAIL_CHIP } from "@/games/wow-forever/components/food/detail/detailStyles";
 import ItemIcon from "@/games/wow-forever/components/shared/ItemIcon";
-import { stockLabel } from "@/games/wow-forever/food/recipeSources";
-import { priceText } from "@/games/wow-forever/lib/recipeVendors/vendorText";
-import type { VendorOffer } from "@/games/wow-forever/types/recipeVendors/vendorOffer";
+import { stockLabel } from "@mygamingassistant/api-client/wow/food/recipeSources";
+import { priceText } from "@mygamingassistant/api-client/wow/lib/recipeVendors/vendorText";
+import type { VendorOffer } from "@mygamingassistant/api-client/wow/types/recipeVendors/vendorOffer";
 
 interface VendorOfferRowProps {
   offer: VendorOffer;

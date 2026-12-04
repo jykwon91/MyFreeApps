@@ -1,13 +1,13 @@
 import AskCardLink from "@/games/wow-forever/components/ask/cards/AskCardLink";
 import ServerRulesetList from "@/games/wow-forever/components/serverStatus/ServerRulesetList";
 import SummaryLine from "@/games/wow-forever/components/serverStatus/SummaryLine";
-import { ASK_COPY } from "@/games/wow-forever/data/ask/askCopy";
-import { ASK_LIVE } from "@/games/wow-forever/data/ask/askLiveStates";
-import { SERVER_STATUS_COPY } from "@/games/wow-forever/data/serverStatus/serverStatusCopy";
-import { useNow } from "@/games/wow-forever/hooks/useNow";
-import { regionLabel } from "@/games/wow-forever/lib/ask/askRegion";
-import { relativeTime } from "@/games/wow-forever/lib/serverStatusTime";
-import type { AskServerStatusCard } from "@/games/wow-forever/types/ask/askServerStatusCard";
+import { ASK_COPY } from "@mygamingassistant/api-client/wow/data/ask/askCopy";
+import { ASK_LIVE } from "@mygamingassistant/api-client/wow/data/ask/askLiveStates";
+import { SERVER_STATUS_COPY } from "@mygamingassistant/api-client/wow/data/serverStatus/serverStatusCopy";
+import { useNow } from "@mygamingassistant/api-client/wow/hooks/useNow";
+import { regionLabel } from "@mygamingassistant/api-client/wow/lib/ask/askRegion";
+import { relativeTime } from "@mygamingassistant/api-client/wow/lib/serverStatusTime";
+import type { AskServerStatusCard } from "@mygamingassistant/api-client/wow/types/ask/askServerStatusCard";
 
 /** "Checked 2 minutes ago" re-reads the clock this often. */
 const CLOCK_MS = 60_000;

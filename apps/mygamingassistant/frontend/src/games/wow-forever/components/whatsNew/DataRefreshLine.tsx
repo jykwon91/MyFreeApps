@@ -1,7 +1,7 @@
-import dataRefreshJson from "@/games/wow-forever/data/dataRefresh.json";
-import { clientBuildLabel } from "@/games/wow-forever/lib/whatsNew/clientBuildLabel";
+import dataRefreshJson from "@mygamingassistant/api-client/wow/data/dataRefresh.json";
+import { clientBuildLabel } from "@mygamingassistant/api-client/wow/lib/whatsNew/clientBuildLabel";
 import { formatDate } from "@platform/ui";
-import type { DataRefresh } from "@/games/wow-forever/types/whatsNew/dataRefresh";
+import type { DataRefresh } from "@mygamingassistant/api-client/wow/types/whatsNew/dataRefresh";
 
 const DATA_REFRESH: DataRefresh = dataRefreshJson;
 

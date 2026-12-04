@@ -1,7 +1,7 @@
 /** The saved character slug lives in the player settings and survives other settings changing. */
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { act, renderHook } from "@testing-library/react";
-import { PLAYER_SETTINGS_STORAGE_KEY, parsePlayerSettings, usePlayerSettings } from "@/games/wow-forever/hooks/usePlayerSettings";
+import { PLAYER_SETTINGS_STORAGE_KEY, parsePlayerSettings, usePlayerSettings } from "@mygamingassistant/api-client/wow/hooks/usePlayerSettings";
 
 const STORED = { faction: "A", classId: "warlock", zoneId: null, level: 37, position: null, characterSlug: "jason-kwon" };
 

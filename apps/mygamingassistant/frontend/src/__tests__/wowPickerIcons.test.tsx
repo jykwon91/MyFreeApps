@@ -1,19 +1,19 @@
 import { render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
-import classDetailsJson from "@/games/wow-forever/data/classes/classDetails.json";
-import hunterPetsJson from "@/games/wow-forever/data/hunterPets/hunterPets.json";
-import racesJson from "@/games/wow-forever/data/races/races.json";
+import classDetailsJson from "@mygamingassistant/api-client/wow/data/classes/classDetails.json";
+import hunterPetsJson from "@mygamingassistant/api-client/wow/data/hunterPets/hunterPets.json";
+import racesJson from "@mygamingassistant/api-client/wow/data/races/races.json";
 import GoldGatheringSection from "@/games/wow-forever/components/gold/GoldGatheringSection";
 import ProfessionPicker from "@/games/wow-forever/components/professions/ProfessionPicker";
 import RaceClassChips from "@/games/wow-forever/components/races/RaceClassChips";
 import ClassLinkPicker from "@/games/wow-forever/components/shared/ClassLinkPicker";
 import SegmentedToggle from "@/games/wow-forever/components/shared/SegmentedToggle";
-import { WOW_CLASSES } from "@/games/wow-forever/data/classes";
-import { WOW_ICONS } from "@/games/wow-forever/data/icons/wowIconData";
-import { fileIcon } from "@/games/wow-forever/lib/icons/wowIcons";
+import { WOW_CLASSES } from "@mygamingassistant/api-client/wow/data/classes";
+import { WOW_ICONS } from "@mygamingassistant/api-client/wow/data/icons/wowIconData";
+import { fileIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIcons";
 
-const TALENT_FILES = import.meta.glob<unknown>("@/games/wow-forever/data/talents/*.json", { eager: true, import: "default" });
+const TALENT_FILES = import.meta.glob<unknown>("../../../api-client/src/wow/data/talents/*.json", { eager: true, import: "default" });
 
 /** Every icon file the build published: files named directly, spells, items and skills. */
 const PUBLISHED = new Set<number>([

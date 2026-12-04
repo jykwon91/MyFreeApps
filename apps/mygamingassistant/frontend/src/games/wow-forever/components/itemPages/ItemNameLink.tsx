@@ -3,8 +3,8 @@ import { Link, useLocation } from "react-router-dom";
 import ItemTooltip from "@/games/wow-forever/components/itemPages/ItemTooltip";
 import ItemIcon from "@/games/wow-forever/components/shared/ItemIcon";
 import { useHoverTooltip } from "@/games/wow-forever/hooks/useHoverTooltip";
-import { itemPageHref } from "@/games/wow-forever/lib/itemPages/itemPageHref";
-import type { ClientItem } from "@/games/wow-forever/types/clientItem";
+import { itemPageHref } from "@mygamingassistant/api-client/wow/lib/itemPages/itemPageHref";
+import type { ClientItem } from "@mygamingassistant/api-client/wow/types/clientItem";
 
 interface ItemNameLinkProps {
   itemId: number;

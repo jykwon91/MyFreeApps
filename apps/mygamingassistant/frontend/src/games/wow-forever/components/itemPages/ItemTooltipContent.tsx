@@ -1,11 +1,11 @@
 import ItemStatsBlock from "@/games/wow-forever/components/itemPages/ItemStatsBlock";
 import RecipeItemTooltipBody from "@/games/wow-forever/components/itemPages/RecipeItemTooltipBody";
 import ItemTooltipSkeleton from "@/games/wow-forever/components/itemPages/ItemTooltipSkeleton";
-import { NO_ITEM_FACTS } from "@/games/wow-forever/data/itemPages/itemTooltipConfig";
-import { ITEM_TOOLTIP_STATUS } from "@/games/wow-forever/data/itemPages/itemTooltipStatus";
-import { ITEM_TOOLTIP_NOTE as NOTE } from "@/games/wow-forever/data/itemPages/itemTooltipStyles";
-import { useItemTooltipData } from "@/games/wow-forever/hooks/useItemTooltipData";
-import type { ClientItem } from "@/games/wow-forever/types/clientItem";
+import { NO_ITEM_FACTS } from "@mygamingassistant/api-client/wow/data/itemPages/itemTooltipConfig";
+import { ITEM_TOOLTIP_STATUS } from "@mygamingassistant/api-client/wow/data/itemPages/itemTooltipStatus";
+import { ITEM_TOOLTIP_NOTE as NOTE } from "@mygamingassistant/api-client/wow/data/itemPages/itemTooltipStyles";
+import { useItemTooltipData } from "@mygamingassistant/api-client/wow/hooks/useItemTooltipData";
+import type { ClientItem } from "@mygamingassistant/api-client/wow/types/clientItem";
 
 interface ItemTooltipContentProps {
   itemId: number;

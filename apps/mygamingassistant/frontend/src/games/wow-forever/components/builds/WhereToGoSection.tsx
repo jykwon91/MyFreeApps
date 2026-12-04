@@ -2,10 +2,10 @@ import { useMemo } from "react";
 import LoadErrorRetry from "@/components/game/LoadErrorRetry";
 import PlaceGroupCard from "@/games/wow-forever/components/builds/PlaceGroupCard";
 import PlacesSkeleton from "@/games/wow-forever/components/builds/PlacesSkeleton";
-import { useItemPlaces } from "@/games/wow-forever/hooks/useItemPlaces";
-import { groupPlaces } from "@/games/wow-forever/lib/builds/groupPlaces";
-import type { PlaceSeeker } from "@/games/wow-forever/types/builds/placeSeeker";
-import type { SlotChoices } from "@/games/wow-forever/types/builds/slotChoices";
+import { useItemPlaces } from "@mygamingassistant/api-client/wow/hooks/useItemPlaces";
+import { groupPlaces } from "@mygamingassistant/api-client/wow/lib/builds/groupPlaces";
+import type { PlaceSeeker } from "@mygamingassistant/api-client/wow/types/builds/placeSeeker";
+import type { SlotChoices } from "@mygamingassistant/api-client/wow/types/builds/slotChoices";
 
 interface WhereToGoSectionProps {
   slots: readonly SlotChoices[];

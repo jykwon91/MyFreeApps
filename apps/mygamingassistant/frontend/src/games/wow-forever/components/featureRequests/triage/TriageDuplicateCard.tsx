@@ -6,7 +6,7 @@ import TriageSubmissionQuote from "@/games/wow-forever/components/featureRequest
 import { TRIAGE_COPY } from "@/games/wow-forever/data/featureRequests/triage/triageCopy";
 import { TRIAGE_STATUS_LABEL, TRIAGE_STATUS_STYLE } from "@/games/wow-forever/data/featureRequests/triage/triageLabels";
 import { TRIAGE_CHIP, TRIAGE_SECONDARY_BUTTON } from "@/games/wow-forever/data/featureRequests/triage/triageStyles";
-import { playersAskedLabel } from "@/games/wow-forever/lib/featureRequests/featureRequestFormat";
+import { playersAskedLabel } from "@mygamingassistant/api-client/wow/lib/featureRequests/featureRequestFormat";
 import type { TriageInboxItem } from "@/games/wow-forever/types/featureRequests/triage/triageInboxItem";
 import type { TriageStory } from "@/games/wow-forever/types/featureRequests/triage/triageStory";
 

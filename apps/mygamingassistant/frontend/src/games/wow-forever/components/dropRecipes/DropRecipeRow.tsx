@@ -6,12 +6,12 @@ import ItemNameLink from "@/games/wow-forever/components/itemPages/ItemNameLink"
 import RecipeRef from "@/games/wow-forever/components/recipes/RecipeRef";
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
-import { DROP_RECIPES_TEXT } from "@/games/wow-forever/data/dropRecipes/dropRecipesConfig";
-import { RECIPE_PROFESSION_LABELS } from "@/games/wow-forever/data/recipes/recipesConfig";
-import { dropRecipeSummary } from "@/games/wow-forever/lib/dropRecipes/dropRecipeSummary";
-import type { DropRecipe } from "@/games/wow-forever/types/dropRecipes/dropRecipe";
-import { PROVENANCE } from "@/games/wow-forever/types/provenance/provenance";
-import type { PlayerFaction } from "@/games/wow-forever/types/worldMap";
+import { DROP_RECIPES_TEXT } from "@mygamingassistant/api-client/wow/data/dropRecipes/dropRecipesConfig";
+import { RECIPE_PROFESSION_LABELS } from "@mygamingassistant/api-client/wow/data/recipes/recipesConfig";
+import { dropRecipeSummary } from "@mygamingassistant/api-client/wow/lib/dropRecipes/dropRecipeSummary";
+import type { DropRecipe } from "@mygamingassistant/api-client/wow/types/dropRecipes/dropRecipe";
+import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
+import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
 
 interface DropRecipeRowProps {
   recipe: DropRecipe;

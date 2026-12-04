@@ -1,5 +1,5 @@
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
-import { PROVENANCE } from "@/games/wow-forever/types/provenance/provenance";
+import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
 
 /** Where the list comes from and what "Changed" / "New in Forever" mean. */
 export default function ItemBrowserNote({ clientBuild }: { clientBuild: string | null }) {

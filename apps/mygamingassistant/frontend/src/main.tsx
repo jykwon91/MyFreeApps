@@ -11,7 +11,7 @@ import {
 import api from "@/lib/api";
 import { store } from "@/lib/store";
 import { MGA_DISCORD_URL_MAPPINGS } from "@/constants/discordActivity";
-import { configureWowPlatform } from "@/games/wow-forever/lib/platform/wowPlatform";
+import { configureWowPlatform } from "@mygamingassistant/api-client/wow/lib/platform/wowPlatform";
 import { webPlatform } from "@/games/wow-forever/web/webPlatform";
 import App from "./App";
 import "./index.css";

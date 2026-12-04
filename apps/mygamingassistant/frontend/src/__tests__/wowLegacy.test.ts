@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import legacyJson from "@/games/wow-forever/data/legacy/legacy.json";
-import { decodeLegacy } from "@/games/wow-forever/lib/legacy/decodeLegacy";
-import { categoryTicks, earnedPoints } from "@/games/wow-forever/lib/legacy/legacyChallengeCounts";
-import { decodeLegacyPlan, encodeLegacyPlan } from "@/games/wow-forever/lib/legacy/legacyPlanCode";
+import legacyJson from "@mygamingassistant/api-client/wow/data/legacy/legacy.json";
+import { decodeLegacy } from "@mygamingassistant/api-client/wow/lib/legacy/decodeLegacy";
+import { categoryTicks, earnedPoints } from "@mygamingassistant/api-client/wow/lib/legacy/legacyChallengeCounts";
+import { decodeLegacyPlan, encodeLegacyPlan } from "@mygamingassistant/api-client/wow/lib/legacy/legacyPlanCode";
 import {
   addBlock,
   addRank,
@@ -13,9 +13,9 @@ import {
   removeRank,
   totalSpent,
   treeSpent,
-} from "@/games/wow-forever/lib/legacy/legacyRules";
-import type { LegacyDataFile } from "@/games/wow-forever/types/legacy/legacyDataFile";
-import type { LegacyPlan } from "@/games/wow-forever/types/legacy/legacyPlan";
+} from "@mygamingassistant/api-client/wow/lib/legacy/legacyRules";
+import type { LegacyDataFile } from "@mygamingassistant/api-client/wow/types/legacy/legacyDataFile";
+import type { LegacyPlan } from "@mygamingassistant/api-client/wow/types/legacy/legacyPlan";
 
 const data = decodeLegacy(legacyJson as unknown as LegacyDataFile);
 const { trees, cap } = data;

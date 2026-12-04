@@ -2,10 +2,10 @@ import LoadErrorRetry from "@/components/game/LoadErrorRetry";
 import QuestList from "@/games/wow-forever/components/quests/QuestList";
 import QuestListSkeleton from "@/games/wow-forever/components/quests/QuestListSkeleton";
 import WowPageHeader from "@/games/wow-forever/components/shared/WowPageHeader";
-import { QUESTS_STATUS } from "@/games/wow-forever/data/quests/questsConfig";
+import { QUESTS_STATUS } from "@mygamingassistant/api-client/wow/data/quests/questsConfig";
 import { useDocumentTitle } from "@/games/wow-forever/hooks/useDocumentTitle";
-import { useQuestIndex } from "@/games/wow-forever/hooks/useQuestIndex";
-import { useQuestSeen } from "@/games/wow-forever/hooks/useQuestSeen";
+import { useQuestIndex } from "@mygamingassistant/api-client/wow/hooks/useQuestIndex";
+import { useQuestSeen } from "@mygamingassistant/api-client/wow/hooks/useQuestSeen";
 
 /** /wow-forever/quests — searchable, filterable list of all quests the Forever client knows. */
 export default function WowQuestsPage() {

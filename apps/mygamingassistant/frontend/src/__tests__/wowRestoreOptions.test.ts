@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { CONSUMABLES } from "@/games/wow-forever/data/food/consumableData";
-import { FOODS } from "@/games/wow-forever/data/food/foodData";
-import { reagentSourcesFor } from "@/games/wow-forever/data/food/recipeSourceData";
-import { MAX_OTHER_OPTIONS, restoreChoices, usesMana, type RestoreInput } from "@/games/wow-forever/food/restoreOptions";
-import { describeMage, describeWay, FREE_FROM_MAGE } from "@/games/wow-forever/food/restoreText";
-import { FACTION } from "@/games/wow-forever/types/worldMap";
+import { CONSUMABLES } from "@mygamingassistant/api-client/wow/data/food/consumableData";
+import { FOODS } from "@mygamingassistant/api-client/wow/data/food/foodData";
+import { reagentSourcesFor } from "@mygamingassistant/api-client/wow/data/food/recipeSourceData";
+import { MAX_OTHER_OPTIONS, restoreChoices, usesMana, type RestoreInput } from "@mygamingassistant/api-client/wow/food/restoreOptions";
+import { describeMage, describeWay, FREE_FROM_MAGE } from "@mygamingassistant/api-client/wow/food/restoreText";
+import { FACTION } from "@mygamingassistant/api-client/wow/types/worldMap";
 
 function input(level: number, auction: Record<number, number> = {}): RestoreInput {
   return { level, faction: FACTION.alliance, auctionCopper: (id) => auction[id], sourcesOf: reagentSourcesFor };

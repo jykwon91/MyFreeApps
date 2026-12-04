@@ -1,5 +1,5 @@
-import type { PriceHouse } from "@/games/wow-forever/types/priceHouse";
-import type { PriceListResponse } from "@/games/wow-forever/types/priceListResponse";
+import type { PriceHouse } from "@mygamingassistant/api-client/wow/types/priceHouse";
+import type { PriceListResponse } from "@mygamingassistant/api-client/wow/types/priceListResponse";
 import { PRICES_API_BASE } from "./pricesUpdaterConfig";
 
 /** One house's prices from the live API (`GET /wow/prices`), the same response the site's download uses. */

@@ -6,16 +6,13 @@ from __future__ import annotations
 
 import json
 from collections import Counter
-from pathlib import Path
 
 import pytest
 
 from scripts.wow_food.skinning_sources import MAX_SKIN_LEVEL, MIN_FARM_SPAWNS, SKIN_MOB_COLUMNS, leather_brackets
+from scripts.wow_paths import WOW_DATA_DIR
 
-SKINNING_JSON = (
-    Path(__file__).resolve().parents[2]
-    / "frontend" / "src" / "games" / "wow-forever" / "data" / "professions" / "crafting" / "classic" / "skinning.json"
-)
+SKINNING_JSON = WOW_DATA_DIR / "professions" / "crafting" / "classic" / "skinning.json"
 
 
 class TestLeatherBrackets:

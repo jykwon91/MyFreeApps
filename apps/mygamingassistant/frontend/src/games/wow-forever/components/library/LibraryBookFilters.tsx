@@ -1,6 +1,6 @@
 import clsx from "clsx";
-import { isDefaultLibraryFilters } from "@/games/wow-forever/lib/library/libraryFilterParams";
-import type { LibraryFilters } from "@/games/wow-forever/types/library/libraryFilters";
+import { isDefaultLibraryFilters } from "@mygamingassistant/api-client/wow/lib/library/libraryFilterParams";
+import type { LibraryFilters } from "@mygamingassistant/api-client/wow/types/library/libraryFilters";
 
 interface LibraryBookFiltersProps {
   filters: LibraryFilters;

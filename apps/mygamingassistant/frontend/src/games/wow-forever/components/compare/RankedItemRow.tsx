@@ -1,5 +1,5 @@
 import ItemNameLink from "@/games/wow-forever/components/itemPages/ItemNameLink";
-import type { RankedItem } from "@/games/wow-forever/scoring/scoreTypes";
+import type { RankedItem } from "@mygamingassistant/api-client/wow/scoring/scoreTypes";
 
 export default function RankedItemRow({ entry, rank }: { entry: RankedItem; rank: number }) {
   const width = `${Math.max(0, Math.min(100, entry.pctOfBest))}%`;

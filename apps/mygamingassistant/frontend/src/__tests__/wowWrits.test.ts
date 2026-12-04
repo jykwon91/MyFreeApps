@@ -1,17 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { buildWritRows } from "@/games/wow-forever/lib/writs/buildWritRows";
-import { filterWritRows } from "@/games/wow-forever/lib/writs/filterWritRows";
-import { isWritDeal } from "@/games/wow-forever/lib/writs/isWritDeal";
-import { sortWritRows } from "@/games/wow-forever/lib/writs/sortWritRows";
-import { knownLocations, locationOptions, tierCounts } from "@/games/wow-forever/lib/writs/writFacets";
-import { summarizeTurnIn } from "@/games/wow-forever/lib/writs/writTurnInSummary";
-import { writViewFromParams, writViewToParams } from "@/games/wow-forever/lib/writs/writViewParams";
-import type { WritFilters } from "@/games/wow-forever/types/writs/writFilters";
-import type { WritRecord } from "@/games/wow-forever/types/writs/writRecord";
-import type { WritSort } from "@/games/wow-forever/types/writs/writSort";
-import type { WritTier } from "@/games/wow-forever/types/writs/writTier";
-import type { WritTurnIn } from "@/games/wow-forever/types/writs/writTurnIn";
-import type { WritsFile } from "@/games/wow-forever/types/writs/writsFile";
+import { buildWritRows } from "@mygamingassistant/api-client/wow/lib/writs/buildWritRows";
+import { filterWritRows } from "@mygamingassistant/api-client/wow/lib/writs/filterWritRows";
+import { isWritDeal } from "@mygamingassistant/api-client/wow/lib/writs/isWritDeal";
+import { sortWritRows } from "@mygamingassistant/api-client/wow/lib/writs/sortWritRows";
+import { knownLocations, locationOptions, tierCounts } from "@mygamingassistant/api-client/wow/lib/writs/writFacets";
+import { summarizeTurnIn } from "@mygamingassistant/api-client/wow/lib/writs/writTurnInSummary";
+import { writViewFromParams, writViewToParams } from "@mygamingassistant/api-client/wow/lib/writs/writViewParams";
+import type { WritFilters } from "@mygamingassistant/api-client/wow/types/writs/writFilters";
+import type { WritRecord } from "@mygamingassistant/api-client/wow/types/writs/writRecord";
+import type { WritSort } from "@mygamingassistant/api-client/wow/types/writs/writSort";
+import type { WritTier } from "@mygamingassistant/api-client/wow/types/writs/writTier";
+import type { WritTurnIn } from "@mygamingassistant/api-client/wow/types/writs/writTurnIn";
+import type { WritsFile } from "@mygamingassistant/api-client/wow/types/writs/writsFile";
 
 function writ(id: number, name: string, tier: WritTier, productId: number | null): WritRecord {
   return {

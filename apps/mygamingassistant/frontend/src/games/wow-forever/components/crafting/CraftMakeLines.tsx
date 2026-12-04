@@ -1,6 +1,6 @@
 import ItemCountList from "@/games/wow-forever/components/shared/ItemCountList";
 import ItemIcon from "@/games/wow-forever/components/shared/ItemIcon";
-import type { ShoppingLine } from "@/games/wow-forever/types/crafting";
+import type { ShoppingLine } from "@mygamingassistant/api-client/wow/types/crafting";
 
 interface CraftMakeLinesProps {
   title: string;

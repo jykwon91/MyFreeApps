@@ -1,12 +1,12 @@
 import { Minus, Plus } from "lucide-react";
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
 import TalentRankText from "@/games/wow-forever/components/talents/TalentRankText";
-import { fileIcon } from "@/games/wow-forever/lib/icons/wowIcons";
-import { talentBlockMessage } from "@/games/wow-forever/lib/talents/talentBlockMessage";
-import { allTalentRankLines, talentRankLines, isChangedInForever } from "@/games/wow-forever/lib/talents/talentRankLines";
-import { addBlock, removeBlock } from "@/games/wow-forever/lib/talents/talentRules";
-import type { TalentBuild } from "@/games/wow-forever/types/talents/talentBuild";
-import type { TalentTree } from "@/games/wow-forever/types/talents/talentTree";
+import { fileIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIcons";
+import { talentBlockMessage } from "@mygamingassistant/api-client/wow/lib/talents/talentBlockMessage";
+import { allTalentRankLines, talentRankLines, isChangedInForever } from "@mygamingassistant/api-client/wow/lib/talents/talentRankLines";
+import { addBlock, removeBlock } from "@mygamingassistant/api-client/wow/lib/talents/talentRules";
+import type { TalentBuild } from "@mygamingassistant/api-client/wow/types/talents/talentBuild";
+import type { TalentTree } from "@mygamingassistant/api-client/wow/types/talents/talentTree";
 
 interface TalentDetailsProps {
   trees: readonly TalentTree[];

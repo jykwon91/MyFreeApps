@@ -1,6 +1,6 @@
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
-import { RACES_TEXT } from "@/games/wow-forever/data/races/racesConfig";
-import { PROVENANCE } from "@/games/wow-forever/types/provenance/provenance";
+import { RACES_TEXT } from "@mygamingassistant/api-client/wow/data/races/racesConfig";
+import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
 
 /** Where the races and racials come from, what each status means, and what "?" is. */
 export default function RacesNote() {

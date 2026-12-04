@@ -2,13 +2,13 @@ import { useEffect, useRef, useState } from "react";
 import ItemSearchBox from "@/games/wow-forever/components/compare/ItemSearchBox";
 import ItemSearchLoadError from "@/games/wow-forever/components/compare/ItemSearchLoadError";
 import PickedItemSummary from "@/games/wow-forever/components/compare/PickedItemSummary";
-import type { WowClassId } from "@/games/wow-forever/data/classes";
-import type { InputMode } from "@/games/wow-forever/data/itemInputModes";
-import type { WeightBracket } from "@/games/wow-forever/data/weights/statWeights";
-import { useClientItems } from "@/games/wow-forever/hooks/useClientItems";
-import type { ClientItem } from "@/games/wow-forever/types/clientItem";
-import type { ClientItemList } from "@/games/wow-forever/types/clientItemList";
-import type { CompareItem } from "@/games/wow-forever/types/compareItem";
+import type { WowClassId } from "@mygamingassistant/api-client/wow/data/classes";
+import type { InputMode } from "@mygamingassistant/api-client/wow/data/itemInputModes";
+import type { WeightBracket } from "@mygamingassistant/api-client/wow/data/weights/statWeights";
+import { useClientItems } from "@mygamingassistant/api-client/wow/hooks/useClientItems";
+import type { ClientItem } from "@mygamingassistant/api-client/wow/types/clientItem";
+import type { ClientItemList } from "@mygamingassistant/api-client/wow/types/clientItemList";
+import type { CompareItem } from "@mygamingassistant/api-client/wow/types/compareItem";
 
 interface ItemSearchPanelProps {
   item: CompareItem;

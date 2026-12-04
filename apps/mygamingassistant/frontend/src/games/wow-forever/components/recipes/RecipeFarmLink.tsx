@@ -1,8 +1,8 @@
 import { Pickaxe } from "lucide-react";
 import { Link } from "react-router-dom";
-import { FARM_TEXT } from "@/games/wow-forever/data/farm/farmConfig";
-import { farmHref } from "@/games/wow-forever/lib/recipes/farmHref";
-import type { RecipeEntry } from "@/games/wow-forever/types/recipes/recipeEntry";
+import { FARM_TEXT } from "@mygamingassistant/api-client/wow/data/farm/farmConfig";
+import { farmHref } from "@mygamingassistant/api-client/wow/lib/recipes/farmHref";
+import type { RecipeEntry } from "@mygamingassistant/api-client/wow/types/recipes/recipeEntry";
 
 /** From an open recipe to where each of its materials drops. */
 export default function RecipeFarmLink({ entry }: { entry: Pick<RecipeEntry, "key"> }) {

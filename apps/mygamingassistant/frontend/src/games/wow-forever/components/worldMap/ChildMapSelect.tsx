@@ -1,4 +1,4 @@
-import type { MapView } from "@/games/wow-forever/types/worldMap";
+import type { MapView } from "@mygamingassistant/api-client/wow/types/worldMap";
 
 interface ChildMapSelectProps {
   /** The maps one level down from the viewed one. */

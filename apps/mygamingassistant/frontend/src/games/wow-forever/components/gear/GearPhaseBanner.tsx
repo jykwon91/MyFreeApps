@@ -1,6 +1,6 @@
 import { AlertBox } from "@platform/ui";
 import { OutboundLink } from "@platform/ui/discord-activity";
-import { PUBLISHED_LIST, RAIDS_OPEN_LABEL } from "@/games/wow-forever/data/gear/gearPageConfig";
+import { PUBLISHED_LIST, RAIDS_OPEN_LABEL } from "@mygamingassistant/api-client/wow/data/gear/gearPageConfig";
 
 /** What phase this is for, what the scores rest on, and why the order is only approximate. */
 export default function GearPhaseBanner() {

@@ -4,10 +4,10 @@ import GuildMemberLink from "@/games/wow-forever/components/guild/GuildMemberLin
 import GuildRecipeName from "@/games/wow-forever/components/guild/GuildRecipeName";
 import GuildRecipeProfession from "@/games/wow-forever/components/guild/GuildRecipeProfession";
 import ExpandToggle from "@/games/wow-forever/components/shared/ExpandToggle";
-import { RECIPE_CRAFTERS_COLLAPSE_LABEL, RECIPE_CRAFTERS_VISIBLE } from "@/games/wow-forever/data/guild/recipeSearchConfig";
-import { crafterSkill } from "@/games/wow-forever/lib/guild/guildRecipes";
-import type { GuildRecipe } from "@/games/wow-forever/types/guild/guildRecipe";
-import type { RecipeEntry } from "@/games/wow-forever/types/recipes/recipeEntry";
+import { RECIPE_CRAFTERS_COLLAPSE_LABEL, RECIPE_CRAFTERS_VISIBLE } from "@mygamingassistant/api-client/wow/data/guild/recipeSearchConfig";
+import { crafterSkill } from "@mygamingassistant/api-client/wow/lib/guild/guildRecipes";
+import type { GuildRecipe } from "@mygamingassistant/api-client/wow/types/guild/guildRecipe";
+import type { RecipeEntry } from "@mygamingassistant/api-client/wow/types/recipes/recipeEntry";
 
 interface GuildRecipeCardProps {
   recipe: GuildRecipe;

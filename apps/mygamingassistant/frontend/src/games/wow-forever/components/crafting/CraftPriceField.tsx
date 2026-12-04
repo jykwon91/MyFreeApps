@@ -1,10 +1,10 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Button } from "@platform/ui";
-import { NOT_SOLD_YET, resetPriceLabel } from "@/games/wow-forever/crafting/autoPriceText";
-import { formatPrice, parsePrice } from "@/games/wow-forever/crafting/matPrices";
+import { NOT_SOLD_YET, resetPriceLabel } from "@mygamingassistant/api-client/wow/crafting/autoPriceText";
+import { formatPrice, parsePrice } from "@mygamingassistant/api-client/wow/crafting/matPrices";
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
-import { itemIcon } from "@/games/wow-forever/lib/icons/wowIcons";
-import type { AutoPrice } from "@/games/wow-forever/types/autoPrice";
+import { itemIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIcons";
+import type { AutoPrice } from "@mygamingassistant/api-client/wow/types/autoPrice";
 
 /** Commit this long after the last keystroke, so the route updates without waiting for blur. */
 export const PRICE_DEBOUNCE_MS = 300;

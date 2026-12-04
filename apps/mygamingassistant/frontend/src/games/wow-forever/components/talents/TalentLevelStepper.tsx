@@ -1,6 +1,6 @@
 import { Minus, Plus } from "lucide-react";
 import NumberField from "@/games/wow-forever/components/shared/NumberField";
-import { MAX_TALENT_LEVEL } from "@/games/wow-forever/data/talents/talentConfig";
+import { MAX_TALENT_LEVEL } from "@mygamingassistant/api-client/wow/data/talents/talentConfig";
 
 interface TalentLevelStepperProps {
   level: number;

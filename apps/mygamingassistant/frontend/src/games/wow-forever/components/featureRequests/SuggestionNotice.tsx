@@ -1,15 +1,15 @@
 import { AlertBox } from "@platform/ui";
 import FocusHeading from "@/games/wow-forever/components/shared/FocusHeading";
-import { useNow } from "@/games/wow-forever/hooks/useNow";
+import { useNow } from "@mygamingassistant/api-client/wow/hooks/useNow";
 import {
   SUBMIT_PROBLEM,
   SUBMIT_PROBLEM_HEADING,
   SUBMIT_PROBLEM_MESSAGE,
   SUBMIT_PROBLEM_VARIANT,
   SUBMIT_TICK_MS,
-} from "@/games/wow-forever/data/featureRequests/suggestCopy";
-import { comeBackLabel } from "@/games/wow-forever/lib/featureRequests/featureRequestFormat";
-import type { SubmitFailure } from "@/games/wow-forever/types/featureRequests/submitFailure";
+} from "@mygamingassistant/api-client/wow/data/featureRequests/suggestCopy";
+import { comeBackLabel } from "@mygamingassistant/api-client/wow/lib/featureRequests/featureRequestFormat";
+import type { SubmitFailure } from "@mygamingassistant/api-client/wow/types/featureRequests/submitFailure";
 
 interface SuggestionNoticeProps {
   failure: SubmitFailure;

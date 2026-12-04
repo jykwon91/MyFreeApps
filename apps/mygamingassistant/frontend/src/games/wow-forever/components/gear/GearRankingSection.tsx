@@ -4,13 +4,13 @@ import GearResults from "@/games/wow-forever/components/gear/GearResults";
 import GearSlotsSkeleton from "@/games/wow-forever/components/gear/GearSlotsSkeleton";
 import EmptyStateNote from "@/games/wow-forever/components/shared/EmptyStateNote";
 import SettledStatus from "@/games/wow-forever/components/shared/SettledStatus";
-import { PRE_RAID_LEVEL } from "@/games/wow-forever/data/gear/gearPageConfig";
-import { GEAR_VIEW } from "@/games/wow-forever/data/gear/gearViews";
-import { gearHeading } from "@/games/wow-forever/gear/gearHeading";
-import { rankLeveling, rankPreRaid } from "@/games/wow-forever/gear/rankGear";
-import type { GearDataState } from "@/games/wow-forever/types/gearDataState";
-import type { GearRanking } from "@/games/wow-forever/types/gearRanking";
-import type { GearSettings } from "@/games/wow-forever/types/gearSettings";
+import { PRE_RAID_LEVEL } from "@mygamingassistant/api-client/wow/data/gear/gearPageConfig";
+import { GEAR_VIEW } from "@mygamingassistant/api-client/wow/data/gear/gearViews";
+import { gearHeading } from "@mygamingassistant/api-client/wow/gear/gearHeading";
+import { rankLeveling, rankPreRaid } from "@mygamingassistant/api-client/wow/gear/rankGear";
+import type { GearDataState } from "@mygamingassistant/api-client/wow/types/gearDataState";
+import type { GearRanking } from "@mygamingassistant/api-client/wow/types/gearRanking";
+import type { GearSettings } from "@mygamingassistant/api-client/wow/types/gearSettings";
 
 interface GearRankingSectionProps {
   settings: GearSettings;

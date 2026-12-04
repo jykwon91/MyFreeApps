@@ -1,5 +1,5 @@
 import SegmentedToggle from "@/games/wow-forever/components/shared/SegmentedToggle";
-import type { CraftingSpecs } from "@/games/wow-forever/types/craftingSpecs";
+import type { CraftingSpecs } from "@mygamingassistant/api-client/wow/types/craftingSpecs";
 
 const NOT_CHOSEN = "none";
 

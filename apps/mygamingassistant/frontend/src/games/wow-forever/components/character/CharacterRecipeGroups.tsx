@@ -1,8 +1,8 @@
 import CharacterRecipeGroupList from "@/games/wow-forever/components/character/CharacterRecipeGroupList";
-import { RECIPE_COLOR_CAPTION } from "@/games/wow-forever/data/character/characterProfessionsConfig";
-import { otherRecipesLabel } from "@/games/wow-forever/lib/character/characterProfessions";
-import type { KnownRecipeGroup } from "@/games/wow-forever/types/character/knownRecipeGroup";
-import type { RecipeProfession } from "@/games/wow-forever/types/recipes/recipeProfession";
+import { RECIPE_COLOR_CAPTION } from "@mygamingassistant/api-client/wow/data/character/characterProfessionsConfig";
+import { otherRecipesLabel } from "@mygamingassistant/api-client/wow/lib/character/characterProfessions";
+import type { KnownRecipeGroup } from "@mygamingassistant/api-client/wow/types/character/knownRecipeGroup";
+import type { RecipeProfession } from "@mygamingassistant/api-client/wow/types/recipes/recipeProfession";
 
 interface CharacterRecipeGroupsProps {
   groups: readonly KnownRecipeGroup[];

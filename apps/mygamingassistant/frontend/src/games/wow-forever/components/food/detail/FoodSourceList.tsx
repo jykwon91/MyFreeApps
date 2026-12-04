@@ -2,9 +2,9 @@ import FoodContainerList from "@/games/wow-forever/components/food/detail/FoodCo
 import FoodDropList from "@/games/wow-forever/components/food/detail/FoodDropList";
 import FoodQuestRow from "@/games/wow-forever/components/food/detail/FoodQuestRow";
 import FoodVendorList from "@/games/wow-forever/components/food/detail/FoodVendorList";
-import { isCommonDrop, questsFor, splitVendors } from "@/games/wow-forever/food/recipeSources";
-import type { PlayerFaction } from "@/games/wow-forever/types/worldMap";
-import type { ItemSources } from "@/games/wow-forever/types/recipeSources";
+import { isCommonDrop, questsFor, splitVendors } from "@mygamingassistant/api-client/wow/food/recipeSources";
+import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
+import type { ItemSources } from "@mygamingassistant/api-client/wow/types/recipeSources";
 
 const SHOWN_WATERS = 4;
 

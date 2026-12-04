@@ -1,8 +1,8 @@
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
 import TalentRankText from "@/games/wow-forever/components/talents/TalentRankText";
-import { fileIcon } from "@/games/wow-forever/lib/icons/wowIcons";
-import { talentRankLines } from "@/games/wow-forever/lib/talents/talentRankLines";
-import type { CharacterTalentPicked } from "@/games/wow-forever/types/character/characterTalentPicked";
+import { fileIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIcons";
+import { talentRankLines } from "@mygamingassistant/api-client/wow/lib/talents/talentRankLines";
+import type { CharacterTalentPicked } from "@mygamingassistant/api-client/wow/types/character/characterTalentPicked";
 
 interface CharacterTalentDetailsProps {
   /** The opened talent and the character's rank in it, or null for the hint. */

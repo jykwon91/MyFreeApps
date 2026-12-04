@@ -6,15 +6,15 @@ import {
   DROP_RECIPE_TRADE_LABELS,
   DROP_RECIPE_TRADES,
   DROP_RECIPES_TEXT,
-} from "@/games/wow-forever/data/dropRecipes/dropRecipesConfig";
-import { RECIPE_PROFESSION_LABELS } from "@/games/wow-forever/data/recipes/recipesConfig";
-import { professionIcon } from "@/games/wow-forever/lib/icons/wowIcons";
-import type { CraftingProfession } from "@/games/wow-forever/types/crafting";
-import type { DropRecipeFilters } from "@/games/wow-forever/types/dropRecipes/dropRecipeFilters";
-import { DROP_RECIPE_SORT, type DropRecipeSort } from "@/games/wow-forever/types/dropRecipes/dropRecipeSort";
-import type { DropRecipeSource } from "@/games/wow-forever/types/dropRecipes/dropRecipeSource";
-import type { DropRecipeTrade } from "@/games/wow-forever/types/dropRecipes/dropRecipeTrade";
-import type { SegmentedOption } from "@/games/wow-forever/types/segmentedOption";
+} from "@mygamingassistant/api-client/wow/data/dropRecipes/dropRecipesConfig";
+import { RECIPE_PROFESSION_LABELS } from "@mygamingassistant/api-client/wow/data/recipes/recipesConfig";
+import { professionIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIcons";
+import type { CraftingProfession } from "@mygamingassistant/api-client/wow/types/crafting";
+import type { DropRecipeFilters } from "@mygamingassistant/api-client/wow/types/dropRecipes/dropRecipeFilters";
+import { DROP_RECIPE_SORT, type DropRecipeSort } from "@mygamingassistant/api-client/wow/types/dropRecipes/dropRecipeSort";
+import type { DropRecipeSource } from "@mygamingassistant/api-client/wow/types/dropRecipes/dropRecipeSource";
+import type { DropRecipeTrade } from "@mygamingassistant/api-client/wow/types/dropRecipes/dropRecipeTrade";
+import type { SegmentedOption } from "@mygamingassistant/api-client/wow/types/segmentedOption";
 
 const ALL_SOURCES = "all";
 type SourceChoice = DropRecipeSource | typeof ALL_SOURCES;

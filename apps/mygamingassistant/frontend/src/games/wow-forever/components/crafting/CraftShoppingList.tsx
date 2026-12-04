@@ -5,10 +5,10 @@ import CraftMakeLines from "@/games/wow-forever/components/crafting/CraftMakeLin
 import CraftShoppingTotal from "@/games/wow-forever/components/crafting/CraftShoppingTotal";
 import CraftShoppingLines from "@/games/wow-forever/components/crafting/CraftShoppingLines";
 import type { CraftPlace } from "@/games/wow-forever/components/crafting/CraftLearnLine";
-import type { PriceBook } from "@/games/wow-forever/crafting/matPrices";
-import { isGathered, matSummary, soldToYou } from "@/games/wow-forever/crafting/matSources";
-import { shoppingList, shoppingListText } from "@/games/wow-forever/crafting/shoppingList";
-import type { ResolvedRouteEntry, ShoppingLine } from "@/games/wow-forever/types/crafting";
+import type { PriceBook } from "@mygamingassistant/api-client/wow/crafting/matPrices";
+import { isGathered, matSummary, soldToYou } from "@mygamingassistant/api-client/wow/crafting/matSources";
+import { shoppingList, shoppingListText } from "@mygamingassistant/api-client/wow/crafting/shoppingList";
+import type { ResolvedRouteEntry, ShoppingLine } from "@mygamingassistant/api-client/wow/types/crafting";
 
 const SCOPE = { mine: "mine", all: "all" } as const;
 type Scope = (typeof SCOPE)[keyof typeof SCOPE];

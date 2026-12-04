@@ -35,7 +35,7 @@ import {
   Zap,
   type LucideIcon,
 } from "lucide-react";
-import type { WowSymbolName } from "@/games/wow-forever/types/wowSymbolName";
+import type { WowSymbolName } from "@mygamingassistant/api-client/wow/types/wowSymbolName";
 
 /** The website's lucide icon for each name the WoW data uses. */
 export const WOW_SYMBOLS: Readonly<Record<WowSymbolName, LucideIcon>> = {

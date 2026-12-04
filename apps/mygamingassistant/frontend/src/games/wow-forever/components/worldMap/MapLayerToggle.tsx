@@ -1,7 +1,7 @@
 import clsx from "clsx";
 import { Loader2 } from "lucide-react";
-import type { MapLayerDef } from "@/games/wow-forever/types/mapLayers/mapLayerDef";
-import { layerCountText } from "@/games/wow-forever/worldMap/layerMarkers";
+import type { MapLayerDef } from "@mygamingassistant/api-client/wow/types/mapLayers/mapLayerDef";
+import { layerCountText } from "@mygamingassistant/api-client/wow/worldMap/layerMarkers";
 
 interface MapLayerToggleProps {
   def: MapLayerDef;

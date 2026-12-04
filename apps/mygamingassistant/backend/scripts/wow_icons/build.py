@@ -10,7 +10,7 @@ calculator's spell-family icons (``scripts.wow_downrank.build``) and the races
 page's racial icons (``scripts.wow_races.build``), adds every other Forever item
 (auction prices and Ask can name any), looks each id up in the Forever
 client tables (pinned build, ``scripts/wow_world_map/sources.py``) and writes
-``frontend/src/games/wow-forever/data/icons/wowIcons.json``::
+``api-client/src/wow/data/icons/wowIcons.json``::
 
     {"source": ..., "build": "1.60.1.70790",
      "items": {"2447": [133939, 1], ...},   # item id -> [icon file id, quality]
@@ -30,7 +30,6 @@ import re
 from pathlib import Path
 from typing import Any
 
-from scripts.wow_food.build import WOW_DATA_DIR
 from scripts.wow_forever_quests.paths import FOREVER_DUNGEON_QUESTS_FILE
 from scripts.wow_icons.ids import (
     IconIds,
@@ -43,6 +42,7 @@ from scripts.wow_icons.ids import (
     talent_file_ids,
 )
 from scripts.wow_items.forever_items import hotfix_cache_path, load_forever_item_tables, load_forever_tables
+from scripts.wow_paths import WOW_DATA_DIR
 from scripts.wow_world_map.sources import WAGO_BRANCH, WAGO_BUILD, wago_table
 
 CLASS_DETAILS_FILE = WOW_DATA_DIR / "classes" / "classDetails.json"

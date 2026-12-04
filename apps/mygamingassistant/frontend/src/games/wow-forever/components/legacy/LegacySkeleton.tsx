@@ -1,4 +1,4 @@
-import { LEGACY_SKELETON_NODES } from "@/games/wow-forever/data/legacy/legacyConfig";
+import { LEGACY_SKELETON_NODES } from "@mygamingassistant/api-client/wow/data/legacy/legacyConfig";
 
 const BAR = "rounded bg-muted animate-pulse";
 const TREES = 3;

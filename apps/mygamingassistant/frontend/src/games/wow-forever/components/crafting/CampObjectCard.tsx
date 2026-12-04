@@ -3,9 +3,9 @@ import CraftReagents from "@/games/wow-forever/components/crafting/CraftReagents
 import type { CraftPlace } from "@/games/wow-forever/components/crafting/CraftLearnLine";
 import ItemIcon from "@/games/wow-forever/components/shared/ItemIcon";
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
-import { CAMP_OBJECTS_TEXT } from "@/games/wow-forever/data/professions/crafting/campObjectsText";
-import { PROVENANCE } from "@/games/wow-forever/types/provenance/provenance";
-import type { CraftRecipe } from "@/games/wow-forever/types/crafting";
+import { CAMP_OBJECTS_TEXT } from "@mygamingassistant/api-client/wow/data/professions/crafting/campObjectsText";
+import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
+import type { CraftRecipe } from "@mygamingassistant/api-client/wow/types/crafting";
 
 interface CampObjectCardProps {
   recipe: CraftRecipe;

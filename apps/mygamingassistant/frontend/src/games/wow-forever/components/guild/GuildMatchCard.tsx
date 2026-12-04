@@ -4,14 +4,14 @@ import GuildMemberLink from "@/games/wow-forever/components/guild/GuildMemberLin
 import ItemNameLink from "@/games/wow-forever/components/itemPages/ItemNameLink";
 import RecipeRef from "@/games/wow-forever/components/recipes/RecipeRef";
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
-import { GUILD_HELP_SELF_MADE } from "@/games/wow-forever/data/guild/guildHelpConfig";
-import { professionIcon } from "@/games/wow-forever/lib/icons/wowIcons";
-import { formatCost } from "@/games/wow-forever/crafting/matPrices";
-import { guideProfession } from "@/games/wow-forever/lib/character/characterProfessions";
-import { upgradeGainLabel } from "@/games/wow-forever/lib/guild/upgradeGainLabel";
-import { recipeProfession } from "@/games/wow-forever/lib/recipes/recipeProfession";
-import type { AuctionPrices } from "@/games/wow-forever/types/auctionPrices";
-import type { GuildMatch } from "@/games/wow-forever/types/guild/guildMatch";
+import { GUILD_HELP_SELF_MADE } from "@mygamingassistant/api-client/wow/data/guild/guildHelpConfig";
+import { professionIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIcons";
+import { formatCost } from "@mygamingassistant/api-client/wow/crafting/matPrices";
+import { guideProfession } from "@mygamingassistant/api-client/wow/lib/character/characterProfessions";
+import { upgradeGainLabel } from "@mygamingassistant/api-client/wow/lib/guild/upgradeGainLabel";
+import { recipeProfession } from "@mygamingassistant/api-client/wow/lib/recipes/recipeProfession";
+import type { AuctionPrices } from "@mygamingassistant/api-client/wow/types/auctionPrices";
+import type { GuildMatch } from "@mygamingassistant/api-client/wow/types/guild/guildMatch";
 
 interface GuildMatchCardProps {
   match: GuildMatch;

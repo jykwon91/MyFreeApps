@@ -6,11 +6,11 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import WowFoodDetailPage from "@/games/wow-forever/pages/WowFoodDetailPage";
 import WowFoodPickerPage from "@/games/wow-forever/pages/WowFoodPickerPage";
-import { PLAYER_SETTINGS_STORAGE_KEY } from "@/games/wow-forever/hooks/usePlayerSettings";
+import { PLAYER_SETTINGS_STORAGE_KEY } from "@mygamingassistant/api-client/wow/hooks/usePlayerSettings";
 import { iconSources, itemIconFile } from "./wowIconFiles";
 
 // Auction prices come from the API; these tests don't look at them, so they stay loading.
-vi.mock("@/games/wow-forever/api/wowPricesApi", async () => {
+vi.mock("@mygamingassistant/api-client/wow/api/wowPricesApi", async () => {
   const stub = await import("@/test/auctionPricesStub");
   return { useGetWowPricesQuery: () => stub.pricesLoading() };
 });

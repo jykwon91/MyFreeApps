@@ -3,10 +3,10 @@ import EditedMark from "@/games/wow-forever/components/compare/EditedMark";
 import StatTable from "@/games/wow-forever/components/compare/StatTable";
 import WeaponFields from "@/games/wow-forever/components/compare/WeaponFields";
 import NumberField from "@/games/wow-forever/components/shared/NumberField";
-import { isItemSlot, isWeaponSlot, ITEM_SLOTS, SLOT_LABELS } from "@/games/wow-forever/data/itemSlots";
-import { formatWeapon } from "@/games/wow-forever/lib/describeClientItem";
-import { sameWeapon } from "@/games/wow-forever/lib/itemNumbers";
-import type { CompareItem } from "@/games/wow-forever/types/compareItem";
+import { isItemSlot, isWeaponSlot, ITEM_SLOTS, SLOT_LABELS } from "@mygamingassistant/api-client/wow/data/itemSlots";
+import { formatWeapon } from "@mygamingassistant/api-client/wow/lib/describeClientItem";
+import { sameWeapon } from "@mygamingassistant/api-client/wow/lib/itemNumbers";
+import type { CompareItem } from "@mygamingassistant/api-client/wow/types/compareItem";
 
 interface ItemDetailsEditorProps {
   item: CompareItem;

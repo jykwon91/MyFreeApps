@@ -1,14 +1,14 @@
 import LoadErrorRetry from "@/components/game/LoadErrorRetry";
 import AuctionFilterChips from "@/games/wow-forever/components/auctionHouse/AuctionFilterChips";
 import FilterChipsSkeleton from "@/games/wow-forever/components/auctionHouse/FilterChipsSkeleton";
-import { ALL_SUBCATEGORIES_ID, AUCTION_CATEGORY_LABELS } from "@/games/wow-forever/data/auctionHouse/auctionCategories";
-import { allSubcategoriesLabel, AUCTION_LOAD_COPY, FILTER_PANEL_COPY, subcategoryLegend } from "@/games/wow-forever/data/auctionHouse/auctionFilterLabels";
-import { GEAR_SKELETON_CHIPS } from "@/games/wow-forever/data/auctionHouse/auctionFilterOptions";
-import { LOAD_STATUS } from "@/games/wow-forever/data/loadStatus";
-import { knownSubcategory } from "@/games/wow-forever/lib/auctionHouse/itemCategoryLookup";
-import type { ItemCategoriesState } from "@/games/wow-forever/hooks/useItemCategories";
-import type { AuctionCategory } from "@/games/wow-forever/types/auctionHouse/auctionCategory";
-import type { AuctionChipOption } from "@/games/wow-forever/types/auctionHouse/auctionChipOption";
+import { ALL_SUBCATEGORIES_ID, AUCTION_CATEGORY_LABELS } from "@mygamingassistant/api-client/wow/data/auctionHouse/auctionCategories";
+import { allSubcategoriesLabel, AUCTION_LOAD_COPY, FILTER_PANEL_COPY, subcategoryLegend } from "@mygamingassistant/api-client/wow/data/auctionHouse/auctionFilterLabels";
+import { GEAR_SKELETON_CHIPS } from "@mygamingassistant/api-client/wow/data/auctionHouse/auctionFilterOptions";
+import { LOAD_STATUS } from "@mygamingassistant/api-client/wow/data/loadStatus";
+import { knownSubcategory } from "@mygamingassistant/api-client/wow/lib/auctionHouse/itemCategoryLookup";
+import type { ItemCategoriesState } from "@mygamingassistant/api-client/wow/hooks/useItemCategories";
+import type { AuctionCategory } from "@mygamingassistant/api-client/wow/types/auctionHouse/auctionCategory";
+import type { AuctionChipOption } from "@mygamingassistant/api-client/wow/types/auctionHouse/auctionChipOption";
 
 interface AuctionSubcategoryChipsProps {
   category: AuctionCategory;

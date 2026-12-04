@@ -1,6 +1,7 @@
 import js from "@eslint/js";
 import tseslint from "typescript-eslint";
 import reactHooks from "eslint-plugin-react-hooks";
+import { platformNeutral } from "./eslint/platformNeutral.js";
 
 export default tseslint.config(
   js.configs.recommended,
@@ -17,4 +18,5 @@ export default tseslint.config(
       "no-console": ["warn", { allow: ["warn", "error"] }],
     },
   },
+  platformNeutral,
 );

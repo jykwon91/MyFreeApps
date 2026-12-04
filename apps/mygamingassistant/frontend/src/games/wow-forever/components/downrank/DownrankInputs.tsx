@@ -1,11 +1,11 @@
 import { Select } from "@platform/ui";
 import NumberField from "@/games/wow-forever/components/shared/NumberField";
-import { WOW_CLASSES } from "@/games/wow-forever/data/classes";
-import { MAX_DOWNRANK_BONUS, MAX_TALENT_PCT } from "@/games/wow-forever/data/downrank/downrankConfig";
-import { DOWNRANK_AMOUNT_WORD, DOWNRANK_BONUS_LABEL } from "@/games/wow-forever/data/downrank/downrankLabels";
-import { levelCap, playerLevel } from "@/games/wow-forever/data/levelCap";
-import type { DownrankFamily } from "@/games/wow-forever/types/downrank/downrankFamily";
-import type { DownrankSettings } from "@/games/wow-forever/types/downrank/downrankSettings";
+import { WOW_CLASSES } from "@mygamingassistant/api-client/wow/data/classes";
+import { MAX_DOWNRANK_BONUS, MAX_TALENT_PCT } from "@mygamingassistant/api-client/wow/data/downrank/downrankConfig";
+import { DOWNRANK_AMOUNT_WORD, DOWNRANK_BONUS_LABEL } from "@mygamingassistant/api-client/wow/data/downrank/downrankLabels";
+import { levelCap, playerLevel } from "@mygamingassistant/api-client/wow/data/levelCap";
+import type { DownrankFamily } from "@mygamingassistant/api-client/wow/types/downrank/downrankFamily";
+import type { DownrankSettings } from "@mygamingassistant/api-client/wow/types/downrank/downrankSettings";
 import ClassSelect from "@/games/wow-forever/components/shared/ClassSelect";
 
 interface DownrankInputsProps {

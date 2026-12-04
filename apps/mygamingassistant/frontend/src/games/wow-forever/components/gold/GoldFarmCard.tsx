@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import ItemNameList from "@/games/wow-forever/components/shared/ItemNameList";
 import GoldAuctionValue from "@/games/wow-forever/components/gold/GoldAuctionValue";
-import { directionsHref } from "@/games/wow-forever/food/recipeSources";
+import { directionsHref } from "@mygamingassistant/api-client/wow/food/recipeSources";
 import {
   clothPerHour,
   formatMoney,
@@ -9,9 +9,9 @@ import {
   levelLabel,
   oneEvery,
   type GoldFarm,
-} from "@/games/wow-forever/gold/goldFarms";
-import { clothAuctionPerHour, skinAuctionPerHour } from "@/games/wow-forever/gold/farmAuctionValue";
-import type { AuctionPrices } from "@/games/wow-forever/types/auctionPrices";
+} from "@mygamingassistant/api-client/wow/gold/goldFarms";
+import { clothAuctionPerHour, skinAuctionPerHour } from "@mygamingassistant/api-client/wow/gold/farmAuctionValue";
+import type { AuctionPrices } from "@mygamingassistant/api-client/wow/types/auctionPrices";
 
 interface GoldFarmCardProps {
   farm: GoldFarm;

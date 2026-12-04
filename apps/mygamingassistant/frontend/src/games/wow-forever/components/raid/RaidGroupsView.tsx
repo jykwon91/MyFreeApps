@@ -1,11 +1,11 @@
 import { useEffect, useRef } from "react";
 import { useLocation } from "react-router-dom";
 import RaidColumnCard from "@/games/wow-forever/components/raid/RaidColumnCard";
-import { RAID_GROUPS_ANCHOR, RAID_SECTION_HEADING_CLASS } from "@/games/wow-forever/data/raidPage";
-import { GROUP_SIZE } from "@/games/wow-forever/data/raidPlanner";
-import { countLabel } from "@/games/wow-forever/lib/raidLabels";
-import { unplacedLabel } from "@/games/wow-forever/lib/raidPlanLabels";
-import type { RaidGroups } from "@/games/wow-forever/types/raid";
+import { RAID_GROUPS_ANCHOR, RAID_SECTION_HEADING_CLASS } from "@mygamingassistant/api-client/wow/data/raidPage";
+import { GROUP_SIZE } from "@mygamingassistant/api-client/wow/data/raidPlanner";
+import { countLabel } from "@mygamingassistant/api-client/wow/lib/raidLabels";
+import { unplacedLabel } from "@mygamingassistant/api-client/wow/lib/raidPlanLabels";
+import type { RaidGroups } from "@mygamingassistant/api-client/wow/types/raid";
 
 interface RaidGroupsViewProps {
   groups: RaidGroups;

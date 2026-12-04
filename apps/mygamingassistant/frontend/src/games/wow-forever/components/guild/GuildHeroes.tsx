@@ -1,10 +1,10 @@
 import { Crown } from "lucide-react";
 import { useId, useMemo } from "react";
 import GuildHeroCard from "@/games/wow-forever/components/guild/GuildHeroCard";
-import { HEROES_COPY } from "@/games/wow-forever/data/guild/guildHallCopy";
-import { HALL_HEADING, HALL_SECTION, HERO_STRIP } from "@/games/wow-forever/data/guild/guildStyles";
-import { weeklyHeroes } from "@/games/wow-forever/lib/guild/guildHeroes";
-import type { GuildMember } from "@/games/wow-forever/types/guild/guildMember";
+import { HEROES_COPY } from "@mygamingassistant/api-client/wow/data/guild/guildHallCopy";
+import { HALL_HEADING, HALL_SECTION, HERO_STRIP } from "@mygamingassistant/api-client/wow/data/guild/guildStyles";
+import { weeklyHeroes } from "@mygamingassistant/api-client/wow/lib/guild/guildHeroes";
+import type { GuildMember } from "@mygamingassistant/api-client/wow/types/guild/guildMember";
 
 interface GuildHeroesProps {
   members: readonly GuildMember[];

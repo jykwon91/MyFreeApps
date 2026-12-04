@@ -1,6 +1,6 @@
-import { AUCTION_MATERIAL_PROFESSIONS } from "@/games/wow-forever/data/auctionHouse/auctionMaterialProfessions";
-import { isCraftingProfession } from "@/games/wow-forever/lib/guideProfession";
-import type { CraftingProfession } from "@/games/wow-forever/types/crafting";
+import { AUCTION_MATERIAL_PROFESSIONS } from "@mygamingassistant/api-client/wow/data/auctionHouse/auctionMaterialProfessions";
+import { isCraftingProfession } from "@mygamingassistant/api-client/wow/lib/guideProfession";
+import type { CraftingProfession } from "@mygamingassistant/api-client/wow/types/crafting";
 
 interface AuctionProfessionSelectProps {
   value: CraftingProfession | null;

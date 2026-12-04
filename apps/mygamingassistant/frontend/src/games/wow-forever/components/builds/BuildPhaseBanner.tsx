@@ -1,5 +1,5 @@
 import { AlertBox } from "@platform/ui";
-import { RAIDS_OPEN_LABEL } from "@/games/wow-forever/data/gear/gearPageConfig";
+import { RAIDS_OPEN_LABEL } from "@mygamingassistant/api-client/wow/data/gear/gearPageConfig";
 
 /** What the rankings rest on, and why they're only approximate. */
 export default function BuildPhaseBanner() {

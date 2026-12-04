@@ -1,10 +1,10 @@
 import clsx from "clsx";
 import { Users } from "lucide-react";
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
-import type { GuideProfession } from "@/games/wow-forever/data/professions/professionPicker";
-import { GUILD_PROFESSION_CHIP, GUILD_PROFESSION_CHIP_ON } from "@/games/wow-forever/data/guild/guildStyles";
-import { professionIcon } from "@/games/wow-forever/lib/icons/wowIcons";
-import type { GuildProfessionCount } from "@/games/wow-forever/types/guild/guildProfessionCount";
+import type { GuideProfession } from "@mygamingassistant/api-client/wow/data/professions/professionPicker";
+import { GUILD_PROFESSION_CHIP, GUILD_PROFESSION_CHIP_ON } from "@mygamingassistant/api-client/wow/data/guild/guildStyles";
+import { professionIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIcons";
+import type { GuildProfessionCount } from "@mygamingassistant/api-client/wow/types/guild/guildProfessionCount";
 
 interface GuildProfessionChipsProps {
   professions: readonly GuildProfessionCount[];

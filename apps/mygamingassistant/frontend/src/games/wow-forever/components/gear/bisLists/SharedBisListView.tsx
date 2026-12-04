@@ -1,14 +1,14 @@
 import { useMemo } from "react";
 import { Button } from "@platform/ui";
 import BisListSlotRow from "@/games/wow-forever/components/gear/bisLists/BisListSlotRow";
-import { bisSlotsFor } from "@/games/wow-forever/lib/bisLists/bisSlotFit";
-import { bisListSubtitle, droppedItemsText } from "@/games/wow-forever/lib/bisLists/bisListText";
-import { checkSharedList } from "@/games/wow-forever/lib/bisLists/checkSharedList";
-import { mainBisSource } from "@/games/wow-forever/lib/bisLists/mainBisSource";
-import type { SharedBisList } from "@/games/wow-forever/types/bisLists/sharedBisList";
-import type { ClientItemList } from "@/games/wow-forever/types/clientItemList";
-import type { GearData } from "@/games/wow-forever/types/gearData";
-import type { PlayerFaction } from "@/games/wow-forever/types/worldMap";
+import { bisSlotsFor } from "@mygamingassistant/api-client/wow/lib/bisLists/bisSlotFit";
+import { bisListSubtitle, droppedItemsText } from "@mygamingassistant/api-client/wow/lib/bisLists/bisListText";
+import { checkSharedList } from "@mygamingassistant/api-client/wow/lib/bisLists/checkSharedList";
+import { mainBisSource } from "@mygamingassistant/api-client/wow/lib/bisLists/mainBisSource";
+import type { SharedBisList } from "@mygamingassistant/api-client/wow/types/bisLists/sharedBisList";
+import type { ClientItemList } from "@mygamingassistant/api-client/wow/types/clientItemList";
+import type { GearData } from "@mygamingassistant/api-client/wow/types/gearData";
+import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
 
 interface SharedBisListViewProps {
   /** The decoded link; null = the link couldn't be read. */

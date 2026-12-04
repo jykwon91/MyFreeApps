@@ -1,6 +1,6 @@
 import clsx from "clsx";
-import { CHARACTER_BONUS_TEXT } from "@/games/wow-forever/data/character/characterConfig";
-import type { CharacterItem } from "@/games/wow-forever/types/character/characterItem";
+import { CHARACTER_BONUS_TEXT } from "@mygamingassistant/api-client/wow/data/character/characterConfig";
+import type { CharacterItem } from "@mygamingassistant/api-client/wow/types/character/characterItem";
 
 const BONUS_LINE = CHARACTER_BONUS_TEXT;
 const GOLD_LINE = "text-amber-700 dark:text-amber-300";

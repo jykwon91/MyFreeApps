@@ -2,14 +2,14 @@ import { useId, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import clsx from "clsx";
 import MapLayerToggle from "@/games/wow-forever/components/worldMap/MapLayerToggle";
-import type { WowClassId } from "@/games/wow-forever/data/classes";
-import { MAP_LAYER_DEF_BY_ID } from "@/games/wow-forever/data/worldMap/layerCatalog";
-import type { MapLayerId } from "@/games/wow-forever/data/worldMap/mapLayerIds";
-import type { LayerCounts } from "@/games/wow-forever/types/mapLayers/layerCounts";
-import type { LazyLayerSource } from "@/games/wow-forever/types/mapLayers/lazyLayerSource";
-import type { MapLayerChoice } from "@/games/wow-forever/types/mapLayers/mapLayerChoice";
-import type { MapLayerGroup as LayerGroup } from "@/games/wow-forever/types/mapLayers/mapLayerGroup";
-import { layerLabel } from "@/games/wow-forever/worldMap/layerMarkers";
+import type { WowClassId } from "@mygamingassistant/api-client/wow/data/classes";
+import { MAP_LAYER_DEF_BY_ID } from "@mygamingassistant/api-client/wow/data/worldMap/layerCatalog";
+import type { MapLayerId } from "@mygamingassistant/api-client/wow/data/worldMap/mapLayerIds";
+import type { LayerCounts } from "@mygamingassistant/api-client/wow/types/mapLayers/layerCounts";
+import type { LazyLayerSource } from "@mygamingassistant/api-client/wow/types/mapLayers/lazyLayerSource";
+import type { MapLayerChoice } from "@mygamingassistant/api-client/wow/types/mapLayers/mapLayerChoice";
+import type { MapLayerGroup as LayerGroup } from "@mygamingassistant/api-client/wow/types/mapLayers/mapLayerGroup";
+import { layerLabel } from "@mygamingassistant/api-client/wow/worldMap/layerMarkers";
 
 interface MapLayerGroupProps {
   group: LayerGroup;

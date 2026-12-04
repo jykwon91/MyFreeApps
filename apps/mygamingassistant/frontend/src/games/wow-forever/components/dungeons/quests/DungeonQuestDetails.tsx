@@ -8,12 +8,12 @@ import QuestObjectiveText from "@/games/wow-forever/components/dungeons/quests/Q
 import QuestRewards from "@/games/wow-forever/components/dungeons/quests/QuestRewards";
 import QuestSharingFact from "@/games/wow-forever/components/dungeons/quests/QuestSharingFact";
 import { DETAIL_LINK } from "@/games/wow-forever/components/food/detail/detailStyles";
-import { QUEST_CHAIN_AFTER_SHOWN } from "@/games/wow-forever/data/dungeons/dungeonPageConfig";
-import { CLASSIC_QUEST_TAG } from "@/games/wow-forever/data/provenance/provenanceTags";
-import { questStepText } from "@/games/wow-forever/lib/dungeons/describeQuest";
-import { questProvenance } from "@/games/wow-forever/lib/provenance/questProvenance";
-import { questPageHref } from "@/games/wow-forever/lib/quests/questPageHref";
-import type { DungeonQuest } from "@/games/wow-forever/types/dungeons/dungeonQuest";
+import { QUEST_CHAIN_AFTER_SHOWN } from "@mygamingassistant/api-client/wow/data/dungeons/dungeonPageConfig";
+import { CLASSIC_QUEST_TAG } from "@mygamingassistant/api-client/wow/data/provenance/provenanceTags";
+import { questStepText } from "@mygamingassistant/api-client/wow/lib/dungeons/describeQuest";
+import { questProvenance } from "@mygamingassistant/api-client/wow/lib/provenance/questProvenance";
+import { questPageHref } from "@mygamingassistant/api-client/wow/lib/quests/questPageHref";
+import type { DungeonQuest } from "@mygamingassistant/api-client/wow/types/dungeons/dungeonQuest";
 
 /** An opened quest: who gives it, whether it can be shared, its quest line, what to do, what you get and who takes it back. */
 export default function DungeonQuestDetails({ quest, id }: { quest: DungeonQuest; id: string }) {

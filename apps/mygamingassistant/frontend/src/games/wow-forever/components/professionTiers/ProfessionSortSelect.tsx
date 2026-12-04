@@ -1,6 +1,6 @@
 import { Select } from "@platform/ui";
-import type { ProfessionSort } from "@/games/wow-forever/types/professionTiers/professionSort";
-import type { ProfessionSortChoice } from "@/games/wow-forever/types/professionTiers/professionSortChoice";
+import type { ProfessionSort } from "@mygamingassistant/api-client/wow/types/professionTiers/professionSort";
+import type { ProfessionSortChoice } from "@mygamingassistant/api-client/wow/types/professionTiers/professionSortChoice";
 
 interface ProfessionSortSelectProps<K extends string> {
   id: string;

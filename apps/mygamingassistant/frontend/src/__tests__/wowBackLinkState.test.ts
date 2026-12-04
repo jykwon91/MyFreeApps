@@ -1,6 +1,6 @@
 /** The back-link router state: only an in-app /wow-forever path with a label is ever followed. */
 import { describe, expect, it } from "vitest";
-import { parseBackLink } from "@/games/wow-forever/lib/shared/backLinkState";
+import { parseBackLink } from "@mygamingassistant/api-client/wow/lib/shared/backLinkState";
 
 describe("parseBackLink", () => {
   it.each(["/wow-forever", "/wow-forever/topdeadcenter", "/wow-forever/topdeadcenter?tab=roster&q=ab", "/wow-forever/topdeadcenter?me=x#top", "/wow-forever/topdeadcenter?next=../x", "/wow-forever/a.b/..c"])(

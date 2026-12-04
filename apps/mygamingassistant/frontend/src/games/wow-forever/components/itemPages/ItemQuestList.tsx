@@ -1,7 +1,7 @@
 import ItemQuestRow from "@/games/wow-forever/components/itemPages/ItemQuestRow";
 import { FACTION_NAME } from "@/games/wow-forever/components/food/detail/detailStyles";
-import type { ItemQuest } from "@/games/wow-forever/types/itemPages/itemQuest";
-import type { PlayerFaction } from "@/games/wow-forever/types/worldMap";
+import type { ItemQuest } from "@mygamingassistant/api-client/wow/types/itemPages/itemQuest";
+import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
 
 interface ItemQuestListProps {
   quests: readonly ItemQuest[];

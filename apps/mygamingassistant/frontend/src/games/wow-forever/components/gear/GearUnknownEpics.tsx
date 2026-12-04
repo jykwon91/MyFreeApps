@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import GearItemRow from "@/games/wow-forever/components/gear/GearItemRow";
-import type { RankedGearItem } from "@/games/wow-forever/types/rankedGearItem";
+import type { RankedGearItem } from "@mygamingassistant/api-client/wow/types/rankedGearItem";
 
 /** Level 60 epics nothing says where to get — they may be raid loot, so they're kept out of the list. */
 export default function GearUnknownEpics({ items, itemExtra }: { items: readonly RankedGearItem[]; itemExtra?: (ranked: RankedGearItem) => ReactNode }) {

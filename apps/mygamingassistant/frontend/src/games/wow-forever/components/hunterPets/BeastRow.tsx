@@ -1,9 +1,9 @@
 import BeastName from "@/games/wow-forever/components/hunterPets/BeastName";
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
-import { HUNTER_PETS_EMPTY } from "@/games/wow-forever/data/hunterPets/hunterPetsConfig";
-import { fileIcon } from "@/games/wow-forever/lib/icons/wowIcons";
-import { formatAttackSpeed, formatLevelRange } from "@/games/wow-forever/lib/hunterPets/formatHunterPets";
-import type { TamableBeast } from "@/games/wow-forever/types/hunterPets/tamableBeast";
+import { HUNTER_PETS_EMPTY } from "@mygamingassistant/api-client/wow/data/hunterPets/hunterPetsConfig";
+import { fileIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIcons";
+import { formatAttackSpeed, formatLevelRange } from "@mygamingassistant/api-client/wow/lib/hunterPets/formatHunterPets";
+import type { TamableBeast } from "@mygamingassistant/api-client/wow/types/hunterPets/tamableBeast";
 
 interface BeastRowProps {
   beast: TamableBeast;

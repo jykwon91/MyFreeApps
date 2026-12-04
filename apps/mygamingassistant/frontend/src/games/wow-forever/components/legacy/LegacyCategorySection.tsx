@@ -1,6 +1,6 @@
 import LegacyChallengeRow from "@/games/wow-forever/components/legacy/LegacyChallengeRow";
-import { categoryTicks } from "@/games/wow-forever/lib/legacy/legacyChallengeCounts";
-import type { LegacyCategory } from "@/games/wow-forever/types/legacy/legacyCategory";
+import { categoryTicks } from "@mygamingassistant/api-client/wow/lib/legacy/legacyChallengeCounts";
+import type { LegacyCategory } from "@mygamingassistant/api-client/wow/types/legacy/legacyCategory";
 
 interface LegacyCategorySectionProps {
   category: LegacyCategory;

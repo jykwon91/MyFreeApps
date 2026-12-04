@@ -1,7 +1,7 @@
 import { Check } from "lucide-react";
-import { WRIT_DEAL_THRESHOLD_LABEL } from "@/games/wow-forever/data/professions/writs/writDealThresholds";
-import { WRIT_TIER_LABEL } from "@/games/wow-forever/data/professions/writs/writTiers";
-import type { WritTier } from "@/games/wow-forever/types/writs/writTier";
+import { WRIT_DEAL_THRESHOLD_LABEL } from "@mygamingassistant/api-client/wow/data/professions/writs/writDealThresholds";
+import { WRIT_TIER_LABEL } from "@mygamingassistant/api-client/wow/data/professions/writs/writTiers";
+import type { WritTier } from "@mygamingassistant/api-client/wow/types/writs/writTier";
 
 /** "Deal": the writ and its item cost less than the tier's threshold together. Icon + word, never colour alone. */
 export default function WritDealPill({ tier }: { tier: WritTier }) {

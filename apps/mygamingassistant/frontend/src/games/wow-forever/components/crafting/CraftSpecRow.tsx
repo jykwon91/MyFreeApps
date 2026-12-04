@@ -1,12 +1,12 @@
 import { AlertTriangle } from "lucide-react";
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
 import CraftSpecChoiceItem from "@/games/wow-forever/components/crafting/CraftSpecChoiceItem";
-import { specChain } from "@/games/wow-forever/crafting/craftSpecs";
-import type { SourceLookup } from "@/games/wow-forever/data/sourceDecode";
-import type { CraftSpecRecord } from "@/games/wow-forever/types/crafting";
-import type { CraftingSpecs } from "@/games/wow-forever/types/craftingSpecs";
-import type { PlayerFaction } from "@/games/wow-forever/types/worldMap";
-import { PROVENANCE } from "@/games/wow-forever/types/provenance/provenance";
+import { specChain } from "@mygamingassistant/api-client/wow/crafting/craftSpecs";
+import type { SourceLookup } from "@mygamingassistant/api-client/wow/data/sourceDecode";
+import type { CraftSpecRecord } from "@mygamingassistant/api-client/wow/types/crafting";
+import type { CraftingSpecs } from "@mygamingassistant/api-client/wow/types/craftingSpecs";
+import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
+import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
 
 interface CraftSpecRowProps {
   specs: CraftingSpecs;

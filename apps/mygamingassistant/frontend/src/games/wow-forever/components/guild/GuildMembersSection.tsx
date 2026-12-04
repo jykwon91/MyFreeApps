@@ -2,13 +2,13 @@ import { useCallback, useMemo } from "react";
 import GuildMemberList from "@/games/wow-forever/components/guild/GuildMemberList";
 import GuildProfessionChips from "@/games/wow-forever/components/guild/GuildProfessionChips";
 import GuildMemberToolbar from "@/games/wow-forever/components/guild/GuildMemberToolbar";
-import { GUILD_SORT_DESCENDING_FIRST, type GuildSortKey } from "@/games/wow-forever/data/guild/guildConfig";
-import type { GuideProfession } from "@/games/wow-forever/data/professions/professionPicker";
-import { useGuildMemberFilters } from "@/games/wow-forever/hooks/useGuildMemberFilters";
-import { professionCounts } from "@/games/wow-forever/lib/guild/guildMemberProfessions";
-import { classCounts, filterMembers, filtersFromParams, sortMembers, withProfession, withoutOrphanSkillSort } from "@/games/wow-forever/lib/guild/guildMembers";
-import type { GuildMember } from "@/games/wow-forever/types/guild/guildMember";
-import type { GuildTitle } from "@/games/wow-forever/types/guild/guildTitle";
+import { GUILD_SORT_DESCENDING_FIRST, type GuildSortKey } from "@mygamingassistant/api-client/wow/data/guild/guildConfig";
+import type { GuideProfession } from "@mygamingassistant/api-client/wow/data/professions/professionPicker";
+import { useGuildMemberFilters } from "@mygamingassistant/api-client/wow/hooks/useGuildMemberFilters";
+import { professionCounts } from "@mygamingassistant/api-client/wow/lib/guild/guildMemberProfessions";
+import { classCounts, filterMembers, filtersFromParams, sortMembers, withProfession, withoutOrphanSkillSort } from "@mygamingassistant/api-client/wow/lib/guild/guildMembers";
+import type { GuildMember } from "@mygamingassistant/api-client/wow/types/guild/guildMember";
+import type { GuildTitle } from "@mygamingassistant/api-client/wow/types/guild/guildTitle";
 
 interface GuildMembersSectionProps {
   members: readonly GuildMember[];

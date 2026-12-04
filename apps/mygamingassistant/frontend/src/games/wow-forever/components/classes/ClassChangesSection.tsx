@@ -1,9 +1,9 @@
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
 import ChangeSubSection from "@/games/wow-forever/components/classes/ChangeSubSection";
-import { CHANGES_PATH, CHANGE_CATEGORY_PARAM, CHANGE_CLASS_PARAM } from "@/games/wow-forever/data/changes/changeFeedConfig";
-import { PROVENANCE } from "@/games/wow-forever/types/provenance/provenance";
-import type { ClassChanges } from "@/games/wow-forever/hooks/useClassChanges";
-import type { WowClassId } from "@/games/wow-forever/data/classes";
+import { CHANGES_PATH, CHANGE_CATEGORY_PARAM, CHANGE_CLASS_PARAM } from "@mygamingassistant/api-client/wow/data/changes/changeFeedConfig";
+import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
+import type { ClassChanges } from "@mygamingassistant/api-client/wow/hooks/useClassChanges";
+import type { WowClassId } from "@mygamingassistant/api-client/wow/data/classes";
 
 interface ClassChangesSectionProps {
   classId: WowClassId;

@@ -1,7 +1,7 @@
 import { useId, type ReactElement, type ReactNode } from "react";
 import RaidEntryRow from "@/games/wow-forever/components/raid/RaidEntryRow";
 import RaidIcon from "@/games/wow-forever/components/raid/RaidIcon";
-import type { RaidEntry } from "@/games/wow-forever/types/raid";
+import type { RaidEntry } from "@mygamingassistant/api-client/wow/types/raid";
 
 interface RaidColumnCardProps {
   heading: string;

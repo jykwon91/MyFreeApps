@@ -1,5 +1,5 @@
-import { formatWhole } from "@/games/wow-forever/lib/character/formatWhole";
-import { AUCTION_PAGE_SIZE } from "@/games/wow-forever/data/auctionHouse/auctionFilterOptions";
+import { formatWhole } from "@mygamingassistant/api-client/wow/lib/character/formatWhole";
+import { AUCTION_PAGE_SIZE } from "@mygamingassistant/api-client/wow/data/auctionHouse/auctionFilterOptions";
 
 interface AuctionShowMoreProps {
   /** Items not shown yet. */

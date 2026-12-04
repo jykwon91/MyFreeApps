@@ -2,10 +2,10 @@ import clsx from "clsx";
 import { Fragment } from "react";
 import GuildMemberLink from "@/games/wow-forever/components/guild/GuildMemberLink";
 import GuildTitleBadge from "@/games/wow-forever/components/guild/GuildTitleBadge";
-import { TITLE_CARD } from "@/games/wow-forever/data/guild/guildStyles";
-import { GUILD_TITLE_TIER_STYLES } from "@/games/wow-forever/data/guild/titleTiers";
-import { challengerLine } from "@/games/wow-forever/lib/guild/guildChase";
-import type { GuildTitle } from "@/games/wow-forever/types/guild/guildTitle";
+import { TITLE_CARD } from "@mygamingassistant/api-client/wow/data/guild/guildStyles";
+import { GUILD_TITLE_TIER_STYLES } from "@mygamingassistant/api-client/wow/data/guild/titleTiers";
+import { challengerLine } from "@mygamingassistant/api-client/wow/lib/guild/guildChase";
+import type { GuildTitle } from "@mygamingassistant/api-client/wow/types/guild/guildTitle";
 
 interface GuildTitleCardProps {
   title: GuildTitle;

@@ -1,15 +1,15 @@
 import RaceFilterChip from "@/games/wow-forever/components/races/RaceFilterChip";
 import ChoiceSelect from "@/games/wow-forever/components/shared/ChoiceSelect";
-import { WOW_CLASSES, type WowClassId } from "@/games/wow-forever/data/classes";
+import { WOW_CLASSES, type WowClassId } from "@mygamingassistant/api-client/wow/data/classes";
 import {
   RACE_FACTION_LABEL,
   RACE_FACTION_ORDER,
   RACIAL_STATUS_LABEL,
   RACIAL_STATUS_ORDER,
-} from "@/games/wow-forever/data/races/racesConfig";
-import { isDefaultRaceFilters } from "@/games/wow-forever/lib/races/raceFilterParams";
-import type { RaceFilterCounts } from "@/games/wow-forever/types/races/raceFilterCounts";
-import type { RaceFilters } from "@/games/wow-forever/types/races/raceFilters";
+} from "@mygamingassistant/api-client/wow/data/races/racesConfig";
+import { isDefaultRaceFilters } from "@mygamingassistant/api-client/wow/lib/races/raceFilterParams";
+import type { RaceFilterCounts } from "@mygamingassistant/api-client/wow/types/races/raceFilterCounts";
+import type { RaceFilters } from "@mygamingassistant/api-client/wow/types/races/raceFilters";
 
 interface RaceFiltersBarProps {
   filters: RaceFilters;

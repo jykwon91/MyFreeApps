@@ -1,7 +1,7 @@
 import { Crown } from "lucide-react";
 import GuildMemberLink from "@/games/wow-forever/components/guild/GuildMemberLink";
-import { HERO_CARD } from "@/games/wow-forever/data/guild/guildStyles";
-import type { BoardHero } from "@/games/wow-forever/types/guild/boardHero";
+import { HERO_CARD } from "@mygamingassistant/api-client/wow/data/guild/guildStyles";
+import type { BoardHero } from "@mygamingassistant/api-client/wow/types/guild/boardHero";
 
 interface GuildHeroCardProps {
   hero: BoardHero;

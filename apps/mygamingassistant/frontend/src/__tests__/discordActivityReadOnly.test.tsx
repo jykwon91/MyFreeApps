@@ -12,13 +12,13 @@ import { MemoryRouter } from "react-router-dom";
 import { __resetDiscordLaunchForTests } from "@platform/ui/discord-activity/launchParams";
 import GlanceBoardOperatorMenu from "@/components/lineup/GlanceBoardOperatorMenu";
 import ItemInputPanel from "@/games/wow-forever/components/compare/ItemInputPanel";
-import { newCompareItem } from "@/games/wow-forever/lib/newCompareItem";
+import { newCompareItem } from "@mygamingassistant/api-client/wow/lib/newCompareItem";
 import { isReadOnly } from "@/lib/readOnly";
 
-vi.mock("@/games/wow-forever/api/wowItemsApi", () => ({
+vi.mock("@mygamingassistant/api-client/wow/api/wowItemsApi", () => ({
   useExtractItemMutation: () => [vi.fn(), { isLoading: false }],
 }));
-vi.mock("@/games/wow-forever/lib/clientItemsLoader", () => ({
+vi.mock("@mygamingassistant/api-client/wow/lib/clientItemsLoader", () => ({
   loadClientItems: () => new Promise(() => undefined),
   prefetchClientItems: () => undefined,
 }));

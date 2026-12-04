@@ -1,10 +1,10 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { RecipeEntry } from "@/games/wow-forever/types/recipes/recipeEntry";
+import type { RecipeEntry } from "@mygamingassistant/api-client/wow/types/recipes/recipeEntry";
 import { resetWowModules } from "@/test/resetWowModules";
 
 const mockLoadRecipeBook = vi.fn();
-vi.mock("@/games/wow-forever/lib/recipes/loadRecipeBook", () => ({ loadRecipeBook: () => mockLoadRecipeBook() }));
+vi.mock("@mygamingassistant/api-client/wow/lib/recipes/loadRecipeBook", () => ({ loadRecipeBook: () => mockLoadRecipeBook() }));
 
 const LINEN_ENTRY = {
   key: "tailoring:2963", profession: "tailoring", name: "Bolt of Linen Cloth", icon: null, makes: null,
@@ -16,7 +16,7 @@ const LINEN_ENTRY = {
 // The store is module state: a fresh copy per test.
 async function freshHook() {
   await resetWowModules();
-  return (await import("@/games/wow-forever/hooks/useRecipeLookup")).useRecipeLookup;
+  return (await import("@mygamingassistant/api-client/wow/hooks/useRecipeLookup")).useRecipeLookup;
 }
 
 beforeEach(() => {

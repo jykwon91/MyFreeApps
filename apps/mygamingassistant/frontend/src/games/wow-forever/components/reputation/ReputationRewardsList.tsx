@@ -2,16 +2,16 @@ import { useMemo } from "react";
 import FactionRewardsCard from "@/games/wow-forever/components/reputation/FactionRewardsCard";
 import ReputationFiltersBar from "@/games/wow-forever/components/reputation/ReputationFiltersBar";
 import EmptyStateNote from "@/games/wow-forever/components/shared/EmptyStateNote";
-import { REPUTATION_TEXT } from "@/games/wow-forever/data/reputation/reputationConfig";
-import type { StatValues } from "@/games/wow-forever/data/statKeys";
-import { usePlayerSettings } from "@/games/wow-forever/hooks/usePlayerSettings";
-import { useReputationFilters } from "@/games/wow-forever/hooks/useReputationFilters";
-import { useReputationProfessions } from "@/games/wow-forever/hooks/useReputationProfessions";
-import { classItemScore } from "@/games/wow-forever/lib/reputation/classItemScore";
-import { buildReputationView } from "@/games/wow-forever/lib/reputation/buildReputationView";
-import type { ClientItemList } from "@/games/wow-forever/types/clientItemList";
-import type { ReputationData } from "@/games/wow-forever/types/reputation/reputationData";
-import type { RewardViewer } from "@/games/wow-forever/types/reputation/rewardViewer";
+import { REPUTATION_TEXT } from "@mygamingassistant/api-client/wow/data/reputation/reputationConfig";
+import type { StatValues } from "@mygamingassistant/api-client/wow/data/statKeys";
+import { usePlayerSettings } from "@mygamingassistant/api-client/wow/hooks/usePlayerSettings";
+import { useReputationFilters } from "@mygamingassistant/api-client/wow/hooks/useReputationFilters";
+import { useReputationProfessions } from "@mygamingassistant/api-client/wow/hooks/useReputationProfessions";
+import { classItemScore } from "@mygamingassistant/api-client/wow/lib/reputation/classItemScore";
+import { buildReputationView } from "@mygamingassistant/api-client/wow/lib/reputation/buildReputationView";
+import type { ClientItemList } from "@mygamingassistant/api-client/wow/types/clientItemList";
+import type { ReputationData } from "@mygamingassistant/api-client/wow/types/reputation/reputationData";
+import type { RewardViewer } from "@mygamingassistant/api-client/wow/types/reputation/rewardViewer";
 
 interface ReputationRewardsListProps {
   data: ReputationData;

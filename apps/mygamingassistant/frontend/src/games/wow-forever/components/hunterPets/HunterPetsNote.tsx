@@ -1,5 +1,5 @@
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
-import { PROVENANCE } from "@/games/wow-forever/types/provenance/provenance";
+import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
 
 interface HunterPetsNoteProps {
   /** How many listed beasts the Forever client has met; null while the data loads. */

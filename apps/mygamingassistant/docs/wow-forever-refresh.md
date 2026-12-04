@@ -61,7 +61,7 @@ python -m scripts.wow_refresh apply
 ```
 
 It pins the newest builds in `sources.py`, runs every generator, writes
-`frontend/src/games/wow-forever/data/dataRefresh.json` (the build and today's date,
+`api-client/src/wow/data/dataRefresh.json` (the build and today's date,
 shown on the hub as "Game data: patch … · updated …"; only after every generator
 succeeded) and prints a report of what changed, by name. Commit `dataRefresh.json`
 with the refresh, and never edit it by hand.
@@ -191,8 +191,9 @@ pytest tests/test_wow_refresh.py tests/test_wow_food_generator.py tests/test_wow
 From `apps/mygamingassistant/frontend`:
 
 ```bash
-npx vitest run src/games/wow-forever
+npx vitest run wow
 npx tsc --noEmit
+npm test --workspace=@mygamingassistant/api-client
 ```
 
 The addons' generated `Data.lua` files (MGA Waypoints, Professions, Explorer, …) are

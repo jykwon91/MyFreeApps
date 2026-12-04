@@ -1,8 +1,8 @@
 import SkinningLeatherRow from "@/games/wow-forever/components/gathering/SkinningLeatherRow";
-import type { LeatherBracket } from "@/games/wow-forever/types/gathering/leatherBracket";
-import type { SkinBand } from "@/games/wow-forever/types/gathering/skinBand";
+import type { LeatherBracket } from "@mygamingassistant/api-client/wow/types/gathering/leatherBracket";
+import type { SkinBand } from "@mygamingassistant/api-client/wow/types/gathering/skinBand";
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
-import { CLASSIC_RULE_TAG } from "@/games/wow-forever/data/provenance/provenanceTags";
+import { CLASSIC_RULE_TAG } from "@mygamingassistant/api-client/wow/data/provenance/provenanceTags";
 
 interface SkinningLeatherTableProps {
   leather: readonly LeatherBracket[];

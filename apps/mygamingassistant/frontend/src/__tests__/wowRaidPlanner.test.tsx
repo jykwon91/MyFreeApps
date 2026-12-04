@@ -2,10 +2,10 @@ import { skipToken } from "@reduxjs/toolkit/query/react";
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { RAID_STATE, SITE_NAME } from "@/games/wow-forever/data/raidPage";
-import { PLANNER_MESSAGE } from "@/games/wow-forever/data/raidPlanner";
+import { RAID_STATE, SITE_NAME } from "@mygamingassistant/api-client/wow/data/raidPage";
+import { PLANNER_MESSAGE } from "@mygamingassistant/api-client/wow/data/raidPlanner";
 import { SERVER_PROBLEM_MESSAGE } from "@/games/wow-forever/lib/raidPageError";
-import type { RaidPlan } from "@/games/wow-forever/types/raidPlan";
+import type { RaidPlan } from "@mygamingassistant/api-client/wow/types/raidPlan";
 import {
   JORY_NOTE,
   PLANNER_PATH,
@@ -22,7 +22,7 @@ const mockPlanQuery = vi.fn();
 const mockRefetch = vi.fn();
 const mockSave = vi.fn();
 
-vi.mock("@/games/wow-forever/api/wowRaidsApi", () => ({
+vi.mock("@mygamingassistant/api-client/wow/api/wowRaidsApi", () => ({
   useGetRaidPlanQuery: (...args: unknown[]) => mockPlanQuery(...args),
   useSaveRaidPlanMutation: () => [mockSave, { isLoading: false }],
 }));

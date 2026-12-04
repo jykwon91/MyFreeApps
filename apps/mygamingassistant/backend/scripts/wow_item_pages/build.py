@@ -30,7 +30,7 @@ import shutil
 from pathlib import Path
 from typing import Any
 
-from scripts.wow_food.build import CLASSIC_LICENSE, WOW_DATA_DIR
+from scripts.wow_food.build import CLASSIC_LICENSE
 from scripts.wow_food.recipe_sources import MOB_COLUMNS, VENDOR_COLUMNS, territory_of
 from scripts.wow_gear.build import write_json
 from scripts.wow_item_pages.drops import INSTANCE_COLUMNS
@@ -39,6 +39,7 @@ from scripts.wow_item_pages.finder import INSTANCE_INFO_COLUMNS, instance_rows, 
 from scripts.wow_item_pages.loot_chances import as_int
 from scripts.wow_item_pages.shards import SHARD_COUNT, classic_shard, forever_shard, split
 from scripts.wow_items.forever_items import hotfix_cache_path, load_forever_item_tables
+from scripts.wow_paths import WOW_DATA_DIR
 from scripts.wow_world_map.sources import CMANGOS_COMMIT, WAGO_BUILD
 from scripts.wow_world_map.zones import load_zones
 

@@ -1,6 +1,6 @@
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
-import { characterClassId } from "@/games/wow-forever/lib/character/characterClassId";
-import { classIcon } from "@/games/wow-forever/lib/icons/wowIcons";
+import { characterClassId } from "@mygamingassistant/api-client/wow/lib/character/characterClassId";
+import { classIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIcons";
 
 /** A crafter's class: its in-game icon and name. */
 export default function GuildCrafterClass({ className }: { className: string }) {

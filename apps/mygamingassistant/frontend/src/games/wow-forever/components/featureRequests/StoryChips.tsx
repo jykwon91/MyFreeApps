@@ -1,9 +1,9 @@
 import clsx from "clsx";
-import { FEASIBILITY_CHIP, STORY_STATUS_LABEL, STORY_STATUS_STYLE } from "@/games/wow-forever/data/featureRequests/featureRequestLabels";
-import { areaChipLabel } from "@/games/wow-forever/lib/featureRequests/featureRequestFormat";
-import type { FeatureArea } from "@/games/wow-forever/types/featureRequests/featureArea";
-import type { FeatureFeasibility } from "@/games/wow-forever/types/featureRequests/featureFeasibility";
-import type { PublicStoryStatus } from "@/games/wow-forever/types/featureRequests/publicStoryStatus";
+import { FEASIBILITY_CHIP, STORY_STATUS_LABEL, STORY_STATUS_STYLE } from "@mygamingassistant/api-client/wow/data/featureRequests/featureRequestLabels";
+import { areaChipLabel } from "@mygamingassistant/api-client/wow/lib/featureRequests/featureRequestFormat";
+import type { FeatureArea } from "@mygamingassistant/api-client/wow/types/featureRequests/featureArea";
+import type { FeatureFeasibility } from "@mygamingassistant/api-client/wow/types/featureRequests/featureFeasibility";
+import type { PublicStoryStatus } from "@mygamingassistant/api-client/wow/types/featureRequests/publicStoryStatus";
 
 interface StoryChipsProps {
   /** Null for a story that isn't public yet (the submit result). */

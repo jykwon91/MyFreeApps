@@ -1,14 +1,14 @@
 import { useEffect } from "react";
 import { Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
-import { useGetCharacterQuery } from "@/games/wow-forever/api/wowCharacterApi";
+import { useGetCharacterQuery } from "@mygamingassistant/api-client/wow/api/wowCharacterApi";
 import CharacterLookupForm from "@/games/wow-forever/components/character/CharacterLookupForm";
 import CharacterSheet from "@/games/wow-forever/components/character/CharacterSheet";
-import { CHARACTER_DEFAULT_BACK, CHARACTER_PAGE_PATH } from "@/games/wow-forever/data/character/characterConfig";
+import { CHARACTER_DEFAULT_BACK, CHARACTER_PAGE_PATH } from "@mygamingassistant/api-client/wow/data/character/characterConfig";
 import WowPageHeader from "@/games/wow-forever/components/shared/WowPageHeader";
 import { useDocumentTitle } from "@/games/wow-forever/hooks/useDocumentTitle";
-import { useRecentCharacters } from "@/games/wow-forever/hooks/useRecentCharacters";
-import { characterSlugFromName } from "@/games/wow-forever/lib/character/characterSlug";
-import { parseBackLink } from "@/games/wow-forever/lib/shared/backLinkState";
+import { useRecentCharacters } from "@mygamingassistant/api-client/wow/hooks/useRecentCharacters";
+import { characterSlugFromName } from "@mygamingassistant/api-client/wow/lib/character/characterSlug";
+import { parseBackLink } from "@mygamingassistant/api-client/wow/lib/shared/backLinkState";
 
 /** /wow-forever/character[/:slug] — your character's picture and gear, from Blizzard, by name. */
 export default function WowCharacterPage() {

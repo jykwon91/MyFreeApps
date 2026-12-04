@@ -3,9 +3,9 @@ import HunterPetsContent from "@/games/wow-forever/components/hunterPets/HunterP
 import HunterPetsNote from "@/games/wow-forever/components/hunterPets/HunterPetsNote";
 import HunterPetsSkeleton from "@/games/wow-forever/components/hunterPets/HunterPetsSkeleton";
 import WowPageHeader from "@/games/wow-forever/components/shared/WowPageHeader";
-import { HUNTER_PETS_STATUS } from "@/games/wow-forever/data/hunterPets/hunterPetsConfig";
+import { HUNTER_PETS_STATUS } from "@mygamingassistant/api-client/wow/data/hunterPets/hunterPetsConfig";
 import { useDocumentTitle } from "@/games/wow-forever/hooks/useDocumentTitle";
-import { useHunterPets } from "@/games/wow-forever/hooks/useHunterPets";
+import { useHunterPets } from "@mygamingassistant/api-client/wow/hooks/useHunterPets";
 
 /** /wow-forever/hunter-pets — pet families, pet abilities with every rank, and the beasts that can be tamed. */
 export default function WowHunterPetsPage() {

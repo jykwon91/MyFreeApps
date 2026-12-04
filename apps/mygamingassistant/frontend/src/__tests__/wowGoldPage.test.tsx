@@ -6,21 +6,21 @@ import { store } from "@/lib/store";
 import { MemoryRouter } from "react-router-dom";
 import WowGoldPage from "@/games/wow-forever/pages/WowGoldPage";
 import { GOLD_CHECKLIST_STORAGE_KEY } from "@/games/wow-forever/components/gold/GoldDontDoSection";
-import { WOW_CLASSES } from "@/games/wow-forever/data/classes";
-import { BAND_TIPS, CLASS_GOLD_TIPS, GOLD_DONT_DO, SELL_ITEMS, VENDOR_ITEMS } from "@/games/wow-forever/data/gold/goldTips";
+import { WOW_CLASSES } from "@mygamingassistant/api-client/wow/data/classes";
+import { BAND_TIPS, CLASS_GOLD_TIPS, GOLD_DONT_DO, SELL_ITEMS, VENDOR_ITEMS } from "@mygamingassistant/api-client/wow/data/gold/goldTips";
 import {
   clothPerHour,
   FARM_SORT,
   farmsFor,
   formatMoney,
   goldPerHour,
-} from "@/games/wow-forever/gold/goldFarms";
-import { goldFarms } from "@/games/wow-forever/gold/goldFarmsData";
-import { PLAYER_SETTINGS_STORAGE_KEY } from "@/games/wow-forever/hooks/usePlayerSettings";
+} from "@mygamingassistant/api-client/wow/gold/goldFarms";
+import { goldFarms } from "@mygamingassistant/api-client/wow/gold/goldFarmsData";
+import { PLAYER_SETTINGS_STORAGE_KEY } from "@mygamingassistant/api-client/wow/hooks/usePlayerSettings";
 import { iconSources, itemIconFile } from "./wowIconFiles";
 
 // Auction prices come from the API; these tests don't look at them, so they stay loading.
-vi.mock("@/games/wow-forever/api/wowPricesApi", async () => {
+vi.mock("@mygamingassistant/api-client/wow/api/wowPricesApi", async () => {
   const stub = await import("@/test/auctionPricesStub");
   return { useGetWowPricesQuery: () => stub.pricesLoading() };
 });

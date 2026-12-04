@@ -1,10 +1,10 @@
 import NumberField from "@/games/wow-forever/components/shared/NumberField";
 import SpellbookFilterChip from "@/games/wow-forever/components/spellbook/SpellbookFilterChip";
-import { MAX_LEVEL } from "@/games/wow-forever/data/levelCap";
-import { isDefaultSpellbookFilters, toSpellbookLevel } from "@/games/wow-forever/lib/spellbook/spellbookFilterParams";
-import type { SpellbookFilterResult } from "@/games/wow-forever/types/spellbook/spellbookFilterResult";
-import type { SpellbookFilters } from "@/games/wow-forever/types/spellbook/spellbookFilters";
-import type { SpellbookTab } from "@/games/wow-forever/types/spellbook/spellbookTab";
+import { MAX_LEVEL } from "@mygamingassistant/api-client/wow/data/levelCap";
+import { isDefaultSpellbookFilters, toSpellbookLevel } from "@mygamingassistant/api-client/wow/lib/spellbook/spellbookFilterParams";
+import type { SpellbookFilterResult } from "@mygamingassistant/api-client/wow/types/spellbook/spellbookFilterResult";
+import type { SpellbookFilters } from "@mygamingassistant/api-client/wow/types/spellbook/spellbookFilters";
+import type { SpellbookTab } from "@mygamingassistant/api-client/wow/types/spellbook/spellbookTab";
 
 const FIELD = "min-h-[44px] w-full rounded-md border bg-card px-3 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-primary";
 

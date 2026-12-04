@@ -4,11 +4,11 @@
  * Pair it with:
  *
  *   const usePricesQuery = vi.hoisted(() => vi.fn());
- *   vi.mock("@/games/wow-forever/api/wowPricesApi", () => ({ useGetWowPricesQuery: usePricesQuery }));
+ *   vi.mock("@mygamingassistant/api-client/wow/api/wowPricesApi", () => ({ useGetWowPricesQuery: usePricesQuery }));
  */
 import { vi } from "vitest";
-import type { PriceFaction } from "@/games/wow-forever/types/priceFaction";
-import type { PriceListResponse } from "@/games/wow-forever/types/priceListResponse";
+import type { PriceFaction } from "@mygamingassistant/api-client/wow/types/priceFaction";
+import type { PriceListResponse } from "@mygamingassistant/api-client/wow/types/priceListResponse";
 
 export const PRICE_COLUMNS = ["item_id", "market_value", "min_buyout", "quantity", "listings", "name"];
 
@@ -49,7 +49,7 @@ export function pricesFailed() {
  * The "Refresh now" hooks of the same module for pages that show the button but test something else:
  * the refresh state never loads, so there is no button. Spread it into the mock:
  *
- *   vi.mock("@/games/wow-forever/api/wowPricesApi", async () => ({
+ *   vi.mock("@mygamingassistant/api-client/wow/api/wowPricesApi", async () => ({
  *     useGetWowPricesQuery: usePricesQuery,
  *     ...(await import("@/test/auctionPricesStub")).refreshApiStub,
  *   }));

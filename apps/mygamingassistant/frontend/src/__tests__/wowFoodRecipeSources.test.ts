@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { FOODS } from "@/games/wow-forever/data/food/foodData";
-import { reagentSourcesFor, recipeSourcesFor } from "@/games/wow-forever/data/food/recipeSourceData";
+import { FOODS } from "@mygamingassistant/api-client/wow/data/food/foodData";
+import { reagentSourcesFor, recipeSourcesFor } from "@mygamingassistant/api-client/wow/data/food/recipeSourceData";
 import {
   describeRareDrop,
   directionsHref,
@@ -9,9 +9,9 @@ import {
   skillLine,
   splitVendors,
   unknownSource,
-} from "@/games/wow-forever/food/recipeSources";
-import type { FoodRecord } from "@/games/wow-forever/types/food";
-import { MOB_KIND, type DropSource, type VendorSpot } from "@/games/wow-forever/types/recipeSources";
+} from "@mygamingassistant/api-client/wow/food/recipeSources";
+import type { FoodRecord } from "@mygamingassistant/api-client/wow/types/food";
+import { MOB_KIND, type DropSource, type VendorSpot } from "@mygamingassistant/api-client/wow/types/recipeSources";
 
 function food(name: string): FoodRecord {
   const found = FOODS.find((f) => f.name === name);

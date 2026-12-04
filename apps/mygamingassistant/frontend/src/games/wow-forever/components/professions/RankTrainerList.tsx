@@ -1,10 +1,10 @@
 import { useState } from "react";
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
 import TrainerMapLink from "@/games/wow-forever/components/professions/TrainerMapLink";
-import { CLASSIC_TRAINERS_TAG } from "@/games/wow-forever/data/provenance/provenanceTags";
-import { orderRankTrainers } from "@/games/wow-forever/data/professions/rankTrainers";
-import type { RankTrainer } from "@/games/wow-forever/data/professions/rankTrainerTypes";
-import { formatCoord } from "@/games/wow-forever/worldMap/geometry";
+import { CLASSIC_TRAINERS_TAG } from "@mygamingassistant/api-client/wow/data/provenance/provenanceTags";
+import { orderRankTrainers } from "@mygamingassistant/api-client/wow/data/professions/rankTrainers";
+import type { RankTrainer } from "@mygamingassistant/api-client/wow/data/professions/rankTrainerTypes";
+import { formatCoord } from "@mygamingassistant/api-client/wow/worldMap/geometry";
 
 /** How many trainers show before "Show all" — keeps a rank-up step short on a phone. */
 const VISIBLE = 3;

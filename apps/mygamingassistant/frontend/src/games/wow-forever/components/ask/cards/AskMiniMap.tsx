@@ -1,9 +1,9 @@
 import clsx from "clsx";
-import { askMapPins, pinTitle } from "@/games/wow-forever/lib/ask/askMapPins";
-import { ASK_COPY } from "@/games/wow-forever/data/ask/askCopy";
-import { MAP_H, MAP_W } from "@/games/wow-forever/data/worldMap/mapViewer";
-import type { AskMapRow } from "@/games/wow-forever/types/ask/askMapRow";
-import type { AskOrigin } from "@/games/wow-forever/types/ask/askOrigin";
+import { askMapPins, pinTitle } from "@mygamingassistant/api-client/wow/lib/ask/askMapPins";
+import { ASK_COPY } from "@mygamingassistant/api-client/wow/data/ask/askCopy";
+import { MAP_H, MAP_W } from "@mygamingassistant/api-client/wow/data/worldMap/mapViewer";
+import type { AskMapRow } from "@mygamingassistant/api-client/wow/types/ask/askMapRow";
+import type { AskOrigin } from "@mygamingassistant/api-client/wow/types/ask/askOrigin";
 
 interface AskMiniMapProps {
   zoneId: number;

@@ -1,6 +1,6 @@
 import SegmentedToggle from "@/games/wow-forever/components/shared/SegmentedToggle";
-import { PLAYER_FACTION_OPTIONS } from "@/games/wow-forever/data/playerFactionOptions";
-import type { PlayerFaction } from "@/games/wow-forever/types/worldMap";
+import { PLAYER_FACTION_OPTIONS } from "@mygamingassistant/api-client/wow/data/playerFactionOptions";
+import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
 
 interface BisListFactionToggleProps {
   faction: PlayerFaction;

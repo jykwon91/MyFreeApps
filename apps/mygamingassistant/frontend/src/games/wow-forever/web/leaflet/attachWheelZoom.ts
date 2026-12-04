@@ -1,8 +1,8 @@
 import type { Map as LeafletMap, Point } from "leaflet";
-import { MAP_WHEEL_DEBOUNCE_MS } from "@/games/wow-forever/data/worldMap/mapViewer";
+import { MAP_WHEEL_DEBOUNCE_MS } from "@mygamingassistant/api-client/wow/data/worldMap/mapViewer";
 import type { Leaflet } from "@/games/wow-forever/web/types/leaflet";
 import type { ZoomQueue } from "@/games/wow-forever/web/types/zoomQueue";
-import { wheelZoomDelta } from "@/games/wow-forever/worldMap/mapViewport";
+import { wheelZoomDelta } from "@mygamingassistant/api-client/wow/worldMap/mapViewport";
 
 /**
  * Wheel zoom towards the pointer, as Leaflet's own does (a short burst of wheel

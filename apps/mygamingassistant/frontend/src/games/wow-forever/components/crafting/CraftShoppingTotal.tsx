@@ -1,6 +1,6 @@
-import { formatCost } from "@/games/wow-forever/crafting/matPrices";
-import { itemsWithNoPrice } from "@/games/wow-forever/prices/missingText";
-import type { ShoppingLine } from "@/games/wow-forever/types/crafting";
+import { formatCost } from "@mygamingassistant/api-client/wow/crafting/matPrices";
+import { itemsWithNoPrice } from "@mygamingassistant/api-client/wow/prices/missingText";
+import type { ShoppingLine } from "@mygamingassistant/api-client/wow/types/crafting";
 
 interface CraftShoppingTotalProps {
   lines: readonly ShoppingLine[];

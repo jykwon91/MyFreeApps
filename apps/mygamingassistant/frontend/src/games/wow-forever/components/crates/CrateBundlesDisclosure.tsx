@@ -1,7 +1,7 @@
 import { useId, useState } from "react";
 import CrateBundleListItem from "@/games/wow-forever/components/crates/CrateBundleListItem";
 import ExpandToggle from "@/games/wow-forever/components/shared/ExpandToggle";
-import type { CrateBundleRow } from "@/games/wow-forever/types/crates/crateBundleRow";
+import type { CrateBundleRow } from "@mygamingassistant/api-client/wow/types/crates/crateBundleRow";
 
 interface CrateBundlesDisclosureProps {
   bundles: readonly CrateBundleRow[];

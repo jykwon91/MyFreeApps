@@ -1,6 +1,6 @@
 import MacroCopyButton from "@/games/wow-forever/components/macros/MacroCopyButton";
-import { macroLine } from "@/games/wow-forever/lib/downrank/downrankMath";
-import type { DownrankBest } from "@/games/wow-forever/types/downrank/downrankBest";
+import { macroLine } from "@mygamingassistant/api-client/wow/lib/downrank/downrankMath";
+import type { DownrankBest } from "@mygamingassistant/api-client/wow/types/downrank/downrankBest";
 
 interface DownrankSuggestionsProps {
   spellName: string;

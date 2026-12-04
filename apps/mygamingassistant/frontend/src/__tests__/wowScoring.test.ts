@@ -1,15 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { LEVELING_SPEC_ID, WOW_CLASSES } from "@/games/wow-forever/data/classes";
-import { PAWN_CLASSIC_WEIGHTS } from "@/games/wow-forever/data/weights/pawnClassicWeights";
-import { LEVELING_WEIGHTS } from "@/games/wow-forever/data/weights/levelingWeights";
-import { newCompareItem } from "@/games/wow-forever/lib/newCompareItem";
-import { compareItems } from "@/games/wow-forever/scoring/compareItems";
-import { resolveWeights } from "@/games/wow-forever/scoring/resolveWeights";
-import { scoreItem } from "@/games/wow-forever/scoring/scoreItem";
-import { slotMismatchWarning } from "@/games/wow-forever/scoring/slotGroups";
-import { weaponDps } from "@/games/wow-forever/scoring/weaponDps";
-import type { CompareItem } from "@/games/wow-forever/types/compareItem";
-import type { CompareSettings } from "@/games/wow-forever/types/compareSettings";
+import { LEVELING_SPEC_ID, WOW_CLASSES } from "@mygamingassistant/api-client/wow/data/classes";
+import { PAWN_CLASSIC_WEIGHTS } from "@mygamingassistant/api-client/wow/data/weights/pawnClassicWeights";
+import { LEVELING_WEIGHTS } from "@mygamingassistant/api-client/wow/data/weights/levelingWeights";
+import { newCompareItem } from "@mygamingassistant/api-client/wow/lib/newCompareItem";
+import { compareItems } from "@mygamingassistant/api-client/wow/scoring/compareItems";
+import { resolveWeights } from "@mygamingassistant/api-client/wow/scoring/resolveWeights";
+import { scoreItem } from "@mygamingassistant/api-client/wow/scoring/scoreItem";
+import { slotMismatchWarning } from "@mygamingassistant/api-client/wow/scoring/slotGroups";
+import { weaponDps } from "@mygamingassistant/api-client/wow/scoring/weaponDps";
+import type { CompareItem } from "@mygamingassistant/api-client/wow/types/compareItem";
+import type { CompareSettings } from "@mygamingassistant/api-client/wow/types/compareSettings";
 
 const ARMS_60: CompareSettings = { classId: "warrior", specId: "arms", bracket: "level60", currentHitPct: null };
 const MAGE_60: CompareSettings = { classId: "mage", specId: "fire", bracket: "level60", currentHitPct: null };

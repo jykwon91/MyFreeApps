@@ -1,10 +1,10 @@
 import GatheringNowCard from "@/games/wow-forever/components/gathering/GatheringNowCard";
 import GatheringZoneList from "@/games/wow-forever/components/gathering/GatheringZoneList";
-import { gatherNow } from "@/games/wow-forever/gathering/gatherNow";
-import { rankZones } from "@/games/wow-forever/gathering/rankZones";
-import type { GatheringData } from "@/games/wow-forever/types/gathering/gatheringData";
-import type { NodeGatheringGuide } from "@/games/wow-forever/types/gathering/nodeGatheringGuide";
-import type { PlayerFaction } from "@/games/wow-forever/types/worldMap";
+import { gatherNow } from "@mygamingassistant/api-client/wow/gathering/gatherNow";
+import { rankZones } from "@mygamingassistant/api-client/wow/gathering/rankZones";
+import type { GatheringData } from "@mygamingassistant/api-client/wow/types/gathering/gatheringData";
+import type { NodeGatheringGuide } from "@mygamingassistant/api-client/wow/types/gathering/nodeGatheringGuide";
+import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
 
 interface GatheringNowResultsProps {
   guide: NodeGatheringGuide;

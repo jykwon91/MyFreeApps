@@ -1,6 +1,6 @@
 import ItemIcon from "@/games/wow-forever/components/shared/ItemIcon";
 import BreakdownCell from "@/games/wow-forever/components/compare/BreakdownCell";
-import type { BreakdownLine, RankedItem } from "@/games/wow-forever/scoring/scoreTypes";
+import type { BreakdownLine, RankedItem } from "@mygamingassistant/api-client/wow/scoring/scoreTypes";
 
 interface ScoreBreakdownTableProps {
   ranked: RankedItem[];

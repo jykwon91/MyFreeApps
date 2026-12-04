@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import tailoringJson from "@/games/wow-forever/data/professions/crafting/tailoring.json";
-import enchantingJson from "@/games/wow-forever/data/professions/crafting/enchanting.json";
-import trainerSkillsJson from "@/games/wow-forever/data/professions/crafting/classic/trainerSkills.json";
-import { learnSkill, MAX_CRAFT_SKILL, skillColors } from "@/games/wow-forever/crafting/craftRoute";
+import tailoringJson from "@mygamingassistant/api-client/wow/data/professions/crafting/tailoring.json";
+import enchantingJson from "@mygamingassistant/api-client/wow/data/professions/crafting/enchanting.json";
+import trainerSkillsJson from "@mygamingassistant/api-client/wow/data/professions/crafting/classic/trainerSkills.json";
+import { learnSkill, MAX_CRAFT_SKILL, skillColors } from "@mygamingassistant/api-client/wow/crafting/craftRoute";
 import {
   cheapestRoute,
   enchantSlot,
@@ -10,13 +10,13 @@ import {
   type CraftContext,
   type EnchantSlot,
   type RouteChoices,
-} from "@/games/wow-forever/crafting/cheapestRoute";
-import { formulaChoices, priceItems } from "@/games/wow-forever/crafting/priceItems";
-import { createPriceBook, formatCost, formatPrice, parsePrice, type EnteredPrices } from "@/games/wow-forever/crafting/matPrices";
-import { CRAFTING_GUIDES } from "@/games/wow-forever/data/professions/crafting/craftingGuide";
-import { CRAFTING_ROUTES } from "@/games/wow-forever/data/professions/crafting/craftingRoutes";
-import { CRAFTING_RANKS } from "@/games/wow-forever/data/professions/crafting/craftingTrainers";
-import type { CraftingFile, CraftingProfession, ResolvedRouteEntry, TrainerSkills } from "@/games/wow-forever/types/crafting";
+} from "@mygamingassistant/api-client/wow/crafting/cheapestRoute";
+import { formulaChoices, priceItems } from "@mygamingassistant/api-client/wow/crafting/priceItems";
+import { createPriceBook, formatCost, formatPrice, parsePrice, type EnteredPrices } from "@mygamingassistant/api-client/wow/crafting/matPrices";
+import { CRAFTING_GUIDES } from "@mygamingassistant/api-client/wow/data/professions/crafting/craftingGuide";
+import { CRAFTING_ROUTES } from "@mygamingassistant/api-client/wow/data/professions/crafting/craftingRoutes";
+import { CRAFTING_RANKS } from "@mygamingassistant/api-client/wow/data/professions/crafting/craftingTrainers";
+import type { CraftingFile, CraftingProfession, ResolvedRouteEntry, TrainerSkills } from "@mygamingassistant/api-client/wow/types/crafting";
 
 /** The professions that take typed prices. */
 type PricedProfession = Extract<CraftingProfession, "tailoring" | "enchanting">;

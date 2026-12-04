@@ -1,10 +1,10 @@
 import LoadErrorRetry from "@/components/game/LoadErrorRetry";
 import CharacterRecipeGroups from "@/games/wow-forever/components/character/CharacterRecipeGroups";
 import CharacterRowSkeletons from "@/games/wow-forever/components/character/CharacterRowSkeletons";
-import { useCraftingData } from "@/games/wow-forever/hooks/useCraftingData";
-import { groupKnownRecipes } from "@/games/wow-forever/lib/character/characterProfessions";
-import type { CharacterProfession } from "@/games/wow-forever/types/character/characterProfession";
-import type { CraftingProfession } from "@/games/wow-forever/types/crafting";
+import { useCraftingData } from "@mygamingassistant/api-client/wow/hooks/useCraftingData";
+import { groupKnownRecipes } from "@mygamingassistant/api-client/wow/lib/character/characterProfessions";
+import type { CharacterProfession } from "@mygamingassistant/api-client/wow/types/character/characterProfession";
+import type { CraftingProfession } from "@mygamingassistant/api-client/wow/types/crafting";
 
 const LOADING_ROWS = 4;
 

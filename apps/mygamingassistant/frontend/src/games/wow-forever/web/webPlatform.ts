@@ -1,4 +1,5 @@
 import { useLiveSearchParams } from "@platform/ui/hooks/useLiveSearchParams";
+import { showError, showSuccess } from "@platform/ui/lib/toast-store";
 import {
   readLocalStorage,
   readSessionStorage,
@@ -7,12 +8,16 @@ import {
   writeLocalStorage,
   writeSessionStorage,
 } from "@platform/ui/lib/safeStorage";
-import gearSourcesUrl from "@/games/wow-forever/data/gear/classic/gearSources.json?url";
-import gearFactsUrl from "@/games/wow-forever/data/gear/gearFacts.json?url";
-import itemCategoriesUrl from "@/games/wow-forever/data/items/itemCategories.json?url";
-import itemsUrl from "@/games/wow-forever/data/items/items.json?url";
-import type { WowPlatform } from "@/games/wow-forever/types/platform/wowPlatform";
+import gearSourcesUrl from "@mygamingassistant/api-client/wow/data/gear/classic/gearSources.json?url";
+import gearFactsUrl from "@mygamingassistant/api-client/wow/data/gear/gearFacts.json?url";
+import itemCategoriesUrl from "@mygamingassistant/api-client/wow/data/items/itemCategories.json?url";
+import itemsUrl from "@mygamingassistant/api-client/wow/data/items/items.json?url";
+import { turnstileSiteKey } from "@/games/wow-forever/lib/humanCheckAvailability";
+import type { WowPlatform } from "@mygamingassistant/api-client/wow/types/platform/wowPlatform";
 import { fetchJsonFile } from "@/games/wow-forever/web/fetchJsonFile";
+import { fetchWalkFile } from "@/games/wow-forever/web/fetchWalkFile";
+import { webPreloadImage } from "@/games/wow-forever/web/webPreloadImage";
+import { webRandomUuid } from "@/games/wow-forever/web/webRandomUuid";
 
 /** The website: localStorage, sessionStorage for the visit, the address bar, and the big data files as hashed same-origin assets (they work in the Discord Activity). */
 export const webPlatform: WowPlatform = {
@@ -36,7 +41,12 @@ export const webPlatform: WowPlatform = {
     itemCategories: () => fetchJsonFile(itemCategoriesUrl),
     gearFacts: () => fetchJsonFile(gearFactsUrl),
     gearSources: () => fetchJsonFile(gearSourcesUrl),
+    walkGraph: fetchWalkFile,
   },
+  toast: { success: showSuccess, error: showError },
+  randomUuid: webRandomUuid,
+  turnstileSiteKey,
+  preloadImage: webPreloadImage,
   reloadApp: () => window.location.reload(),
   useSearchParams: useLiveSearchParams,
 };

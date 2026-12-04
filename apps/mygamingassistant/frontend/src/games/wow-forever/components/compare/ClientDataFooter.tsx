@@ -1,4 +1,4 @@
-import { useClientItems } from "@/games/wow-forever/hooks/useClientItems";
+import { useClientItems } from "@mygamingassistant/api-client/wow/hooks/useClientItems";
 
 /** The game-file build and attribution, once for the whole page. */
 export default function ClientDataFooter() {

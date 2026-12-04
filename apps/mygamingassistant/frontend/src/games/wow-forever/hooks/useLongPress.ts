@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, type PointerEvent } from "react";
-import { TALENT_LONG_PRESS_MS, TALENT_LONG_PRESS_SLOP_PX } from "@/games/wow-forever/data/talents/talentConfig";
+import { TALENT_LONG_PRESS_MS, TALENT_LONG_PRESS_SLOP_PX } from "@mygamingassistant/api-client/wow/data/talents/talentConfig";
 
 /**
  * A long press with a finger or pen (`TALENT_LONG_PRESS_MS`) — the touch

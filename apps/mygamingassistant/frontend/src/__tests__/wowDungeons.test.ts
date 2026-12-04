@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { DUNGEON_LIST_SKELETON_ROWS } from "@/games/wow-forever/data/dungeons/dungeonPageConfig";
-import { decodeDungeons, findDungeon } from "@/games/wow-forever/lib/dungeons/decodeDungeons";
+import { DUNGEON_LIST_SKELETON_ROWS } from "@mygamingassistant/api-client/wow/data/dungeons/dungeonPageConfig";
+import { decodeDungeons, findDungeon } from "@mygamingassistant/api-client/wow/lib/dungeons/decodeDungeons";
 import {
   bossCountText,
   chanceText,
@@ -9,14 +9,14 @@ import {
   entryText,
   groupSizeText,
   lootKindText,
-} from "@/games/wow-forever/lib/dungeons/describeDungeon";
-import { bossAnchorId, bossHref, dungeonPageHref, worldMapZoneHref } from "@/games/wow-forever/lib/dungeons/dungeonHref";
-import { dungeonSlug, uniqueSlugs } from "@/games/wow-forever/lib/dungeons/dungeonSlug";
-import { loadDungeons } from "@/games/wow-forever/lib/dungeons/loadDungeons";
-import { nearestFlightPaths } from "@/games/wow-forever/lib/dungeons/nearestFlightPaths";
-import type { DungeonDataFiles } from "@/games/wow-forever/types/dungeons/dungeonDataFiles";
-import type { DungeonWorld } from "@/games/wow-forever/types/dungeons/dungeonWorld";
-import type { FlightNode, WorldZone } from "@/games/wow-forever/types/worldMap";
+} from "@mygamingassistant/api-client/wow/lib/dungeons/describeDungeon";
+import { bossAnchorId, bossHref, dungeonPageHref, worldMapZoneHref } from "@mygamingassistant/api-client/wow/lib/dungeons/dungeonHref";
+import { dungeonSlug, uniqueSlugs } from "@mygamingassistant/api-client/wow/lib/dungeons/dungeonSlug";
+import { loadDungeons } from "@mygamingassistant/api-client/wow/lib/dungeons/loadDungeons";
+import { nearestFlightPaths } from "@mygamingassistant/api-client/wow/lib/dungeons/nearestFlightPaths";
+import type { DungeonDataFiles } from "@mygamingassistant/api-client/wow/types/dungeons/dungeonDataFiles";
+import type { DungeonWorld } from "@mygamingassistant/api-client/wow/types/dungeons/dungeonWorld";
+import type { FlightNode, WorldZone } from "@mygamingassistant/api-client/wow/types/worldMap";
 
 const FOREVER_COLUMNS = ["instance", "name", "minLevel", "maxLevel", "zone", "area", "x", "y"];
 const FOREVER_QUEST_COLUMNS = [

@@ -1,7 +1,7 @@
 import FoodReagentRow from "@/games/wow-forever/components/food/detail/FoodReagentRow";
 import { DETAIL_SECTION } from "@/games/wow-forever/components/food/detail/detailStyles";
-import type { PlayerFaction } from "@/games/wow-forever/types/worldMap";
-import type { FoodReagent } from "@/games/wow-forever/types/food";
+import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
+import type { FoodReagent } from "@mygamingassistant/api-client/wow/types/food";
 
 interface FoodReagentsSectionProps {
   reagents: readonly FoodReagent[];

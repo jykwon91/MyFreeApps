@@ -1,6 +1,6 @@
 import { Skeleton } from "@platform/ui";
-import { formatCrateCost } from "@/games/wow-forever/lib/crates/formatCrateCost";
-import type { CrateRow } from "@/games/wow-forever/types/crates/crateRow";
+import { formatCrateCost } from "@mygamingassistant/api-client/wow/lib/crates/formatCrateCost";
+import type { CrateRow } from "@mygamingassistant/api-client/wow/types/crates/crateRow";
 
 interface CratePerRewardCellProps {
   row: CrateRow;

@@ -1,5 +1,5 @@
 import UseCharacterReset from "@/games/wow-forever/components/character/UseCharacterReset";
-import { useCharacterReset } from "@/games/wow-forever/hooks/useCharacterReset";
+import { useCharacterReset } from "@mygamingassistant/api-client/wow/hooks/useCharacterReset";
 import { useMemo } from "react";
 import GoalPlanSection from "@/games/wow-forever/components/goalPlanner/GoalPlanSection";
 import ProfessionGoalCard from "@/games/wow-forever/components/goalPlanner/ProfessionGoalCard";
@@ -7,13 +7,13 @@ import ProfessionGoalPicker from "@/games/wow-forever/components/goalPlanner/Pro
 import RecipeGoalPicker from "@/games/wow-forever/components/goalPlanner/RecipeGoalPicker";
 import SegmentedToggle from "@/games/wow-forever/components/shared/SegmentedToggle";
 import WowPageHeader from "@/games/wow-forever/components/shared/WowPageHeader";
-import { GOAL_PLANNER_TEXT } from "@/games/wow-forever/data/goalPlanner/goalPlannerText";
-import { PLAYER_FACTION_OPTIONS } from "@/games/wow-forever/data/playerFactionOptions";
+import { GOAL_PLANNER_TEXT } from "@mygamingassistant/api-client/wow/data/goalPlanner/goalPlannerText";
+import { PLAYER_FACTION_OPTIONS } from "@mygamingassistant/api-client/wow/data/playerFactionOptions";
 import { useDocumentTitle } from "@/games/wow-forever/hooks/useDocumentTitle";
-import { useGoalPlan } from "@/games/wow-forever/hooks/useGoalPlan";
-import { useGoalPlannerGoals } from "@/games/wow-forever/hooks/useGoalPlannerGoals";
-import { usePlayerSettings } from "@/games/wow-forever/hooks/usePlayerSettings";
-import { useRecipeBook } from "@/games/wow-forever/hooks/useRecipeBook";
+import { useGoalPlan } from "@mygamingassistant/api-client/wow/hooks/useGoalPlan";
+import { useGoalPlannerGoals } from "@mygamingassistant/api-client/wow/hooks/useGoalPlannerGoals";
+import { usePlayerSettings } from "@mygamingassistant/api-client/wow/hooks/usePlayerSettings";
+import { useRecipeBook } from "@mygamingassistant/api-client/wow/hooks/useRecipeBook";
 
 /** /wow-forever/goal-planner — profession and recipe goals worked into one ordered route. */
 export default function WowGoalPlannerPage() {

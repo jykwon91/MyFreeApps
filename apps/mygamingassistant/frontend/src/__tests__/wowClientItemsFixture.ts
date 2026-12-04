@@ -1,7 +1,7 @@
 /** A small item file in the generated items.json shape, for search and compare tests. */
-import { decodeClientItems } from "@/games/wow-forever/lib/decodeClientItems";
-import type { ClientItemFile } from "@/games/wow-forever/types/clientItemFile";
-import type { ClientItemList } from "@/games/wow-forever/types/clientItemList";
+import { decodeClientItems } from "@mygamingassistant/api-client/wow/lib/decodeClientItems";
+import type { ClientItemFile } from "@mygamingassistant/api-client/wow/types/clientItemFile";
+import type { ClientItemList } from "@mygamingassistant/api-client/wow/types/clientItemList";
 
 export const FIXTURE_COLUMNS = [
   "id", "name", "quality", "slot", "itemType", "itemLevel", "requiredLevel",

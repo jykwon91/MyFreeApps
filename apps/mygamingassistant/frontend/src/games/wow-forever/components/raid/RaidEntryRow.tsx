@@ -1,9 +1,9 @@
 import { cn } from "@platform/ui";
 import RaidIcon from "@/games/wow-forever/components/raid/RaidIcon";
-import { classAccent } from "@/games/wow-forever/data/classAccents";
-import { RAID_ICON } from "@/games/wow-forever/data/raidPage";
-import { entryIconAlt } from "@/games/wow-forever/lib/raidLabels";
-import type { RaidEntry } from "@/games/wow-forever/types/raid";
+import { classAccent } from "@mygamingassistant/api-client/wow/data/classAccents";
+import { RAID_ICON } from "@mygamingassistant/api-client/wow/data/raidPage";
+import { entryIconAlt } from "@mygamingassistant/api-client/wow/lib/raidLabels";
+import type { RaidEntry } from "@mygamingassistant/api-client/wow/types/raid";
 
 interface RaidEntryRowProps {
   entry: RaidEntry;

@@ -33,12 +33,13 @@ from scripts.wow_farm.farm_drops import (
     slow_respawn,
     spawn_points,
 )
-from scripts.wow_food.build import CLASSIC_LICENSE, WOW_DATA_DIR
+from scripts.wow_food.build import CLASSIC_LICENSE
 from scripts.wow_food.recipe_sources import MOB_COLUMNS, territory_of
 from scripts.wow_food.skinning_sources import MIN_FARM_SPAWNS
 from scripts.wow_item_pages.drops import INSTANCE_COLUMNS
 from scripts.wow_item_pages.finder import INSTANCE_INFO_COLUMNS, ItemSourceFinder, instance_rows, load_finder
 from scripts.wow_item_pages.loot_chances import as_int
+from scripts.wow_paths import WOW_DATA_DIR
 from scripts.wow_world_map.build import write_json
 from scripts.wow_world_map.placement import Placement, place
 from scripts.wow_world_map.services import CLASSIC_CONTINENTS

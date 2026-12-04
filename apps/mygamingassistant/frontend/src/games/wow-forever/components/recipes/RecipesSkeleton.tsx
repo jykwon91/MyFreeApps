@@ -1,5 +1,5 @@
 import EmptyStateNote from "@/games/wow-forever/components/shared/EmptyStateNote";
-import { RECIPES_TEXT } from "@/games/wow-forever/data/recipes/recipesConfig";
+import { RECIPES_TEXT } from "@mygamingassistant/api-client/wow/data/recipes/recipesConfig";
 
 const ROWS = 6;
 /** "All" plus the eight professions. */

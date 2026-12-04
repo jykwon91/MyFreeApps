@@ -1,8 +1,8 @@
 import { KeyRound } from "lucide-react";
 import { Link } from "react-router-dom";
 import RaidPageMeta from "@/games/wow-forever/components/raid/RaidPageMeta";
-import { RAID_BUTTON_CLASS, RAID_MAIN_CLASS, WOW_FOREVER_HOME } from "@/games/wow-forever/data/raidPage";
-import { PLANNER_MESSAGE } from "@/games/wow-forever/data/raidPlanner";
+import { RAID_BUTTON_CLASS, RAID_MAIN_CLASS, WOW_FOREVER_HOME } from "@mygamingassistant/api-client/wow/data/raidPage";
+import { PLANNER_MESSAGE } from "@mygamingassistant/api-client/wow/data/raidPlanner";
 
 const TITLE = "Planner link missing or expired";
 

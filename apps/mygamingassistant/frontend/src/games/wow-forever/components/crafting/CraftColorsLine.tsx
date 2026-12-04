@@ -1,5 +1,5 @@
-import { skillColors } from "@/games/wow-forever/crafting/craftRoute";
-import type { CraftRecipe } from "@/games/wow-forever/types/crafting";
+import { skillColors } from "@mygamingassistant/api-client/wow/crafting/craftRoute";
+import type { CraftRecipe } from "@mygamingassistant/api-client/wow/types/crafting";
 
 const SWATCH = { yellow: "bg-yellow-400", green: "bg-green-500", grey: "bg-gray-400" } as const;
 const LABEL = { yellow: "Yellow", green: "Green", grey: "Gray" } as const;

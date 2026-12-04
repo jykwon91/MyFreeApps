@@ -3,16 +3,16 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import WowComparePage from "@/games/wow-forever/pages/WowComparePage";
-import { COMPARE_SETTINGS_STORAGE_KEY } from "@/games/wow-forever/hooks/useCompareSettings";
-import { loadClientItems } from "@/games/wow-forever/lib/clientItemsLoader";
-import type { ClientItemList } from "@/games/wow-forever/types/clientItemList";
+import { COMPARE_SETTINGS_STORAGE_KEY } from "@mygamingassistant/api-client/wow/hooks/useCompareSettings";
+import { loadClientItems } from "@mygamingassistant/api-client/wow/lib/clientItemsLoader";
+import type { ClientItemList } from "@mygamingassistant/api-client/wow/types/clientItemList";
 import { fixtureList } from "./wowClientItemsFixture";
 import { iconSources } from "./wowIconFiles";
 
-vi.mock("@/games/wow-forever/api/wowItemsApi", () => ({
+vi.mock("@mygamingassistant/api-client/wow/api/wowItemsApi", () => ({
   useExtractItemMutation: () => [vi.fn(), { isLoading: false }],
 }));
-vi.mock("@/games/wow-forever/lib/clientItemsLoader", () => ({
+vi.mock("@mygamingassistant/api-client/wow/lib/clientItemsLoader", () => ({
   loadClientItems: vi.fn(),
   prefetchClientItems: vi.fn(),
 }));

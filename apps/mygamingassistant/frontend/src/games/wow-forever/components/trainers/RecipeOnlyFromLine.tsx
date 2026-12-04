@@ -1,8 +1,8 @@
 import { UserRound } from "lucide-react";
 import TrainerMapLink from "@/games/wow-forever/components/professions/TrainerMapLink";
-import type { RankTrainer } from "@/games/wow-forever/data/professions/rankTrainerTypes";
-import { RANK_RECIPES_COPY } from "@/games/wow-forever/data/trainers/trainersConfig";
-import { formatCoord } from "@/games/wow-forever/worldMap/geometry";
+import type { RankTrainer } from "@mygamingassistant/api-client/wow/data/professions/rankTrainerTypes";
+import { RANK_RECIPES_COPY } from "@mygamingassistant/api-client/wow/data/trainers/trainersConfig";
+import { formatCoord } from "@mygamingassistant/api-client/wow/worldMap/geometry";
 
 interface RecipeOnlyFromLineProps {
   /** Your faction's trainers who teach it; empty = none of them. */

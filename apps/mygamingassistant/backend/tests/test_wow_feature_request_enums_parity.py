@@ -16,7 +16,7 @@ from app.core import wow_feature_request_enums as enums
 
 ENUMS_FILE = (
     Path(__file__).resolve().parents[2]
-    / "frontend/src/games/wow-forever/data/featureRequests/featureRequestEnums.ts"
+    / "api-client/src/wow/data/featureRequests/featureRequestEnums.ts"
 )
 
 PAIRS: list[tuple[str, tuple[str, ...]]] = [

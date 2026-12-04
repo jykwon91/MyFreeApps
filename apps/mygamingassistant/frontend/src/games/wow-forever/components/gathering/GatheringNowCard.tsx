@@ -1,7 +1,7 @@
 import SkillColorTag from "@/games/wow-forever/components/gathering/SkillColorTag";
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
-import { itemIcon } from "@/games/wow-forever/lib/icons/wowIcons";
-import type { GatheringNow } from "@/games/wow-forever/types/gathering/gatheringNow";
+import { itemIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIcons";
+import type { GatheringNow } from "@mygamingassistant/api-client/wow/types/gathering/gatheringNow";
 
 interface GatheringNowCardProps {
   now: GatheringNow;

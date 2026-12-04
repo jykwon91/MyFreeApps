@@ -1,7 +1,7 @@
 import AskCardLink from "@/games/wow-forever/components/ask/cards/AskCardLink";
 import AskSpotsPicker from "@/games/wow-forever/components/ask/cards/AskSpotsPicker";
-import { ASK_COPY } from "@/games/wow-forever/data/ask/askCopy";
-import type { AskRaresCard } from "@/games/wow-forever/types/ask/askRaresCard";
+import { ASK_COPY } from "@mygamingassistant/api-client/wow/data/ask/askCopy";
+import type { AskRaresCard } from "@mygamingassistant/api-client/wow/types/ask/askRaresCard";
 
 interface RaresCardProps {
   card: AskRaresCard;

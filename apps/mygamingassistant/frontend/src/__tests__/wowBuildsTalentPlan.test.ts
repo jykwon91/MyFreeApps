@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { WARLOCK_TALENT_BUILDS } from "@/games/wow-forever/data/builds/warlockTalentBuilds";
-import { nextTalentPoints } from "@/games/wow-forever/lib/builds/nextTalentPoints";
-import { talentPlan } from "@/games/wow-forever/lib/builds/talentPlan";
-import { talentPlanLink } from "@/games/wow-forever/lib/builds/talentPlanLink";
-import { loadTalentClass } from "@/games/wow-forever/lib/talents/loadTalentClass";
-import { decodeTalentBuild } from "@/games/wow-forever/lib/talents/talentBuildCode";
-import { decodeTalentOrder, isValidOrder } from "@/games/wow-forever/lib/talents/talentOrderCode";
-import { isLegalBuild, totalPoints } from "@/games/wow-forever/lib/talents/talentRules";
+import { WARLOCK_TALENT_BUILDS } from "@mygamingassistant/api-client/wow/data/builds/warlockTalentBuilds";
+import { nextTalentPoints } from "@mygamingassistant/api-client/wow/lib/builds/nextTalentPoints";
+import { talentPlan } from "@mygamingassistant/api-client/wow/lib/builds/talentPlan";
+import { talentPlanLink } from "@mygamingassistant/api-client/wow/lib/builds/talentPlanLink";
+import { loadTalentClass } from "@mygamingassistant/api-client/wow/lib/talents/loadTalentClass";
+import { decodeTalentBuild } from "@mygamingassistant/api-client/wow/lib/talents/talentBuildCode";
+import { decodeTalentOrder, isValidOrder } from "@mygamingassistant/api-client/wow/lib/talents/talentOrderCode";
+import { isLegalBuild, totalPoints } from "@mygamingassistant/api-client/wow/lib/talents/talentRules";
 
 describe("suggested talent builds", () => {
   it.each(WARLOCK_TALENT_BUILDS.map((b) => [b.playstyleId, b] as const))("%s spends all 51 points legally", async (_id, preset) => {

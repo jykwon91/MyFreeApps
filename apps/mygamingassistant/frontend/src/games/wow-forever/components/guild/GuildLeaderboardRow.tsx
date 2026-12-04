@@ -2,8 +2,8 @@ import clsx from "clsx";
 import GuildLeaderboardBar from "@/games/wow-forever/components/guild/GuildLeaderboardBar";
 import GuildLeaderboardName from "@/games/wow-forever/components/guild/GuildLeaderboardName";
 import GuildRankMedal from "@/games/wow-forever/components/guild/GuildRankMedal";
-import { LEADERBOARD_MINE, LEADERBOARD_ROW } from "@/games/wow-forever/data/guild/guildStyles";
-import type { LeaderboardEntry } from "@/games/wow-forever/types/guild/leaderboardEntry";
+import { LEADERBOARD_MINE, LEADERBOARD_ROW } from "@mygamingassistant/api-client/wow/data/guild/guildStyles";
+import type { LeaderboardEntry } from "@mygamingassistant/api-client/wow/types/guild/leaderboardEntry";
 
 interface GuildLeaderboardRowProps {
   entry: LeaderboardEntry;

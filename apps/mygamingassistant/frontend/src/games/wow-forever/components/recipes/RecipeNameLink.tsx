@@ -3,9 +3,9 @@ import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import RecipeTooltip from "@/games/wow-forever/components/recipes/RecipeTooltip";
 import { useHoverTooltip } from "@/games/wow-forever/hooks/useHoverTooltip";
-import { OPEN_RECIPE_STATE } from "@/games/wow-forever/data/recipes/recipesConfig";
-import { recipeHref } from "@/games/wow-forever/lib/recipes/recipeHref";
-import type { RecipeEntry } from "@/games/wow-forever/types/recipes/recipeEntry";
+import { OPEN_RECIPE_STATE } from "@mygamingassistant/api-client/wow/data/recipes/recipesConfig";
+import { recipeHref } from "@mygamingassistant/api-client/wow/lib/recipes/recipeHref";
+import type { RecipeEntry } from "@mygamingassistant/api-client/wow/types/recipes/recipeEntry";
 
 interface RecipeNameLinkProps {
   entry: RecipeEntry;

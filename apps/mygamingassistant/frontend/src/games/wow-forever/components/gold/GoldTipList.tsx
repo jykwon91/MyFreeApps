@@ -1,7 +1,7 @@
 import clsx from "clsx";
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
-import type { GoldTip } from "@/games/wow-forever/data/gold/goldTypes";
-import { goldProvenance } from "@/games/wow-forever/lib/provenance/goldProvenance";
+import type { GoldTip } from "@mygamingassistant/api-client/wow/data/gold/goldTypes";
+import { goldProvenance } from "@mygamingassistant/api-client/wow/lib/provenance/goldProvenance";
 
 interface GoldTipListProps {
   tips: readonly GoldTip[];

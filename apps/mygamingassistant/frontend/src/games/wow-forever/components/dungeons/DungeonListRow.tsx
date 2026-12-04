@@ -1,10 +1,10 @@
 import { ChevronRight } from "lucide-react";
 import { Link } from "react-router-dom";
-import { FOREVER_DUNGEON_COPY } from "@/games/wow-forever/data/dungeons/dungeonPageConfig";
-import { bossCountText, entranceZonesText } from "@/games/wow-forever/lib/dungeons/describeDungeon";
-import { dungeonPageHref } from "@/games/wow-forever/lib/dungeons/dungeonHref";
-import type { Dungeon } from "@/games/wow-forever/types/dungeons/dungeon";
-import { instanceLevelText } from "@/games/wow-forever/worldMap/levels";
+import { FOREVER_DUNGEON_COPY } from "@mygamingassistant/api-client/wow/data/dungeons/dungeonPageConfig";
+import { bossCountText, entranceZonesText } from "@mygamingassistant/api-client/wow/lib/dungeons/describeDungeon";
+import { dungeonPageHref } from "@mygamingassistant/api-client/wow/lib/dungeons/dungeonHref";
+import type { Dungeon } from "@mygamingassistant/api-client/wow/types/dungeons/dungeon";
+import { instanceLevelText } from "@mygamingassistant/api-client/wow/worldMap/levels";
 
 /** One dungeon in the index: name (and nicknames, a "New in Forever" tag), level, zone and boss count; the whole row opens its page. */
 export default function DungeonListRow({ dungeon }: { dungeon: Dungeon }) {

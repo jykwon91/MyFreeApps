@@ -1,5 +1,5 @@
-import { ASK_COPY } from "@/games/wow-forever/data/ask/askCopy";
-import { ASK_EXAMPLES } from "@/games/wow-forever/data/ask/askExamples";
+import { ASK_COPY } from "@mygamingassistant/api-client/wow/data/ask/askCopy";
+import { ASK_EXAMPLES } from "@mygamingassistant/api-client/wow/data/ask/askExamples";
 
 interface AskEmptyStateProps {
   onPick: (question: string) => void;

@@ -6,9 +6,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
-import { shoutoutDetail } from "@/games/wow-forever/lib/guild/guildShoutout";
-import { GUILD_SEARCH_DEBOUNCE_MS, GUILD_SORT_KEYS } from "@/games/wow-forever/data/guild/guildConfig";
-import { RECIPE_SEARCH_DEBOUNCE_MS } from "@/games/wow-forever/data/guild/recipeSearchConfig";
+import { shoutoutDetail } from "@mygamingassistant/api-client/wow/lib/guild/guildShoutout";
+import { GUILD_SEARCH_DEBOUNCE_MS, GUILD_SORT_KEYS } from "@mygamingassistant/api-client/wow/data/guild/guildConfig";
+import { RECIPE_SEARCH_DEBOUNCE_MS } from "@mygamingassistant/api-client/wow/data/guild/recipeSearchConfig";
 import {
   boardStatus,
   findBoard,
@@ -18,8 +18,8 @@ import {
   noGainCount,
   rankBoard,
   topEntries,
-} from "@/games/wow-forever/lib/guild/guildLeaderboards";
-import { crafterSkill, professionName, recipeSearchStatus, searchableQuery } from "@/games/wow-forever/lib/guild/guildRecipes";
+} from "@mygamingassistant/api-client/wow/lib/guild/guildLeaderboards";
+import { crafterSkill, professionName, recipeSearchStatus, searchableQuery } from "@mygamingassistant/api-client/wow/lib/guild/guildRecipes";
 import {
   classCounts,
   filterMembers,
@@ -28,27 +28,27 @@ import {
   paramsFromFilters,
   rankLabel,
   sortMembers,
-} from "@/games/wow-forever/lib/guild/guildMembers";
+} from "@mygamingassistant/api-client/wow/lib/guild/guildMembers";
 import WowGuildPage from "@/games/wow-forever/pages/WowGuildPage";
 import WowLegacyGuildRedirect from "@/games/wow-forever/pages/WowLegacyGuildRedirect";
-import type { RecipeEntry } from "@/games/wow-forever/types/recipes/recipeEntry";
-import type { GuildCrafter } from "@/games/wow-forever/types/guild/guildCrafter";
-import type { GuildMember } from "@/games/wow-forever/types/guild/guildMember";
-import { recipeEntryLookup } from "@/games/wow-forever/lib/recipes/recipeEntryLookup";
-import { memberProfessions, professionCounts } from "@/games/wow-forever/lib/guild/guildMemberProfessions";
-import type { GuildMemberFilters } from "@/games/wow-forever/types/guild/guildMemberFilters";
-import type { GuildMemberBaseline } from "@/games/wow-forever/types/guild/guildMemberBaseline";
-import type { GuildRecipeSearch } from "@/games/wow-forever/types/guild/guildRecipeSearch";
-import type { GuildRecipeSearchArgs } from "@/games/wow-forever/types/guild/guildRecipeSearchArgs";
-import type { GuildResponse } from "@/games/wow-forever/types/guild/guildResponse";
-import { PODIUM_RENDER_CLASSES } from "@/games/wow-forever/data/guild/guildStyles";
+import type { RecipeEntry } from "@mygamingassistant/api-client/wow/types/recipes/recipeEntry";
+import type { GuildCrafter } from "@mygamingassistant/api-client/wow/types/guild/guildCrafter";
+import type { GuildMember } from "@mygamingassistant/api-client/wow/types/guild/guildMember";
+import { recipeEntryLookup } from "@mygamingassistant/api-client/wow/lib/recipes/recipeEntryLookup";
+import { memberProfessions, professionCounts } from "@mygamingassistant/api-client/wow/lib/guild/guildMemberProfessions";
+import type { GuildMemberFilters } from "@mygamingassistant/api-client/wow/types/guild/guildMemberFilters";
+import type { GuildMemberBaseline } from "@mygamingassistant/api-client/wow/types/guild/guildMemberBaseline";
+import type { GuildRecipeSearch } from "@mygamingassistant/api-client/wow/types/guild/guildRecipeSearch";
+import type { GuildRecipeSearchArgs } from "@mygamingassistant/api-client/wow/types/guild/guildRecipeSearchArgs";
+import type { GuildResponse } from "@mygamingassistant/api-client/wow/types/guild/guildResponse";
+import { PODIUM_RENDER_CLASSES } from "@mygamingassistant/api-client/wow/data/guild/guildStyles";
 
 const mockQuery = vi.fn();
 const mockRecipes = vi.fn();
 const mockRecipeLookup = vi.fn();
-vi.mock("@/games/wow-forever/hooks/useRecipeLookup", () => ({ useRecipeLookup: () => mockRecipeLookup() }));
+vi.mock("@mygamingassistant/api-client/wow/hooks/useRecipeLookup", () => ({ useRecipeLookup: () => mockRecipeLookup() }));
 
-vi.mock("@/games/wow-forever/api/wowGuildApi", () => ({
+vi.mock("@mygamingassistant/api-client/wow/api/wowGuildApi", () => ({
   useGetGuildQuery: (slug: string) => mockQuery(slug),
   useSearchGuildRecipesQuery: (args: GuildRecipeSearchArgs) => mockRecipes(args),
 }));

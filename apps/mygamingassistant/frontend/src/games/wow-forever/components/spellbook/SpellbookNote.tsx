@@ -1,5 +1,5 @@
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
-import { PROVENANCE } from "@/games/wow-forever/types/provenance/provenance";
+import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
 
 /** Where the spellbook comes from, and which parts are Classic. */
 export default function SpellbookNote({ clientBuild }: { clientBuild: string }) {

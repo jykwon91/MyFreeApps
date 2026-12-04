@@ -3,8 +3,8 @@ import { describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import GuildArchivedRaces from "@/games/wow-forever/components/guild/GuildArchivedRaces";
-import { ARCHIVED_RACES } from "@/games/wow-forever/data/guild/archivedRaces";
-import type { ArchivedRace } from "@/games/wow-forever/types/guild/archivedRace";
+import { ARCHIVED_RACES } from "@mygamingassistant/api-client/wow/data/guild/archivedRaces";
+import type { ArchivedRace } from "@mygamingassistant/api-client/wow/types/guild/archivedRace";
 
 const WINNER = { slug: "ozrix-forever", name: "Ozrix", surname: "Forever", class_name: "Mage" };
 

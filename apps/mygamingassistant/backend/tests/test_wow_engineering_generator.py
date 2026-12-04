@@ -9,11 +9,11 @@ Dynamite's (12419) is 250 / 0.296 in Forever and 212 + 1d75 in Era: 213 to 287.
 from __future__ import annotations
 
 import json
-from pathlib import Path
 
 import pytest
 
 from scripts.wow_food.tooltip import Effect, SpellBook, evaluate, roll_range
+from scripts.wow_paths import WOW_DATA_DIR
 from scripts.wow_professions.effects import (
     CAMP_MARKER,
     add_effects,
@@ -23,10 +23,7 @@ from scripts.wow_professions.effects import (
     resolve_level_branches,
 )
 
-CRAFTING_DATA = (
-    Path(__file__).resolve().parents[2]
-    / "frontend" / "src" / "games" / "wow-forever" / "data" / "professions" / "crafting"
-)
+CRAFTING_DATA = WOW_DATA_DIR / "professions" / "crafting"
 
 SCHOOL_DAMAGE = 2
 ROUGH_DYNAMITE_ITEM, ROUGH_DYNAMITE_SPELL, COPPER_TUBE_ITEM = 4358, 4054, 4361

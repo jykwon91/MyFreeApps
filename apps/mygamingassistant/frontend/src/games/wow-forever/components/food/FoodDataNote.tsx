@@ -1,6 +1,6 @@
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
-import { FOOD_DATA_BUILD } from "@/games/wow-forever/data/food/foodData";
-import { PROVENANCE } from "@/games/wow-forever/types/provenance/provenance";
+import { FOOD_DATA_BUILD } from "@mygamingassistant/api-client/wow/data/food/foodData";
+import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
 
 /** Where the numbers come from and what isn't known yet. One note, under the results. */
 export default function FoodDataNote({ weightsLabel }: { weightsLabel: string }) {

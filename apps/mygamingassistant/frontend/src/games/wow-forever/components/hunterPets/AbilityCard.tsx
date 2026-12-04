@@ -1,9 +1,9 @@
 import AbilityRankRow from "@/games/wow-forever/components/hunterPets/AbilityRankRow";
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
-import { fileIcon } from "@/games/wow-forever/lib/icons/wowIcons";
-import type { HunterFamily } from "@/games/wow-forever/types/hunterPets/hunterFamily";
-import type { PetAbility } from "@/games/wow-forever/types/hunterPets/petAbility";
-import type { TamableBeast } from "@/games/wow-forever/types/hunterPets/tamableBeast";
+import { fileIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIcons";
+import type { HunterFamily } from "@mygamingassistant/api-client/wow/types/hunterPets/hunterFamily";
+import type { PetAbility } from "@mygamingassistant/api-client/wow/types/hunterPets/petAbility";
+import type { TamableBeast } from "@mygamingassistant/api-client/wow/types/hunterPets/tamableBeast";
 
 interface AbilityCardProps {
   ability: PetAbility;

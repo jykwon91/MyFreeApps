@@ -7,16 +7,16 @@ import {
   MAP_WHEEL_PX_PER_ZOOM,
   MAP_ZOOM_STEP,
   MAX_MAP_SCALE,
-} from "@/games/wow-forever/data/worldMap/mapViewer";
+} from "@mygamingassistant/api-client/wow/data/worldMap/mapViewer";
 import { attachMapPicture } from "@/games/wow-forever/web/leaflet/attachMapPicture";
 import { attachWheelZoom } from "@/games/wow-forever/web/leaflet/attachWheelZoom";
 import { attachZoomQueue } from "@/games/wow-forever/web/leaflet/attachZoomQueue";
 import { loadLeaflet, loadedLeaflet } from "@/games/wow-forever/web/leaflet/loadLeaflet";
 import { removeMapWhenStill } from "@/games/wow-forever/web/leaflet/removeMapWhenStill";
 import type { Leaflet } from "@/games/wow-forever/web/types/leaflet";
-import type { MapViewerOptions } from "@/games/wow-forever/types/mapViewerOptions";
-import type { MapViewerStatus } from "@/games/wow-forever/types/mapViewerStatus";
-import type { MapViewport } from "@/games/wow-forever/types/mapViewport";
+import type { MapViewerOptions } from "@mygamingassistant/api-client/wow/types/mapViewerOptions";
+import type { MapViewerStatus } from "@mygamingassistant/api-client/wow/types/mapViewerStatus";
+import type { MapViewport } from "@mygamingassistant/api-client/wow/types/mapViewport";
 import type { ZoomQueue } from "@/games/wow-forever/web/types/zoomQueue";
 import {
   FULL_VIEW,
@@ -29,7 +29,7 @@ import {
   pictureLatLng,
   viewportAt,
   zoomForScale,
-} from "@/games/wow-forever/worldMap/mapViewport";
+} from "@mygamingassistant/api-client/wow/worldMap/mapViewport";
 
 function readView(map: LeafletMap, fit: number): MapViewport {
   const centre = map.getCenter();

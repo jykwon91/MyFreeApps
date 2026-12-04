@@ -1,5 +1,5 @@
 import { cn } from "@platform/ui";
-import { RAID_ICON_BASE } from "@/games/wow-forever/data/raidPage";
+import { RAID_ICON_BASE } from "@mygamingassistant/api-client/wow/data/raidPage";
 
 interface RaidIconProps {
   /** The icon's name in the bot's set: "warrior_fury", "role_tank", "status_late"… */

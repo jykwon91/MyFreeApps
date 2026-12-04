@@ -1,7 +1,7 @@
 import CharacterSectionNote from "@/games/wow-forever/components/character/CharacterSectionNote";
-import { COLLECTION_FAILED_NOTE } from "@/games/wow-forever/data/character/characterCollectionsConfig";
-import { collectibleLabel } from "@/games/wow-forever/lib/character/characterCollections";
-import type { CharacterCollectible } from "@/games/wow-forever/types/character/characterCollectible";
+import { COLLECTION_FAILED_NOTE } from "@mygamingassistant/api-client/wow/data/character/characterCollectionsConfig";
+import { collectibleLabel } from "@mygamingassistant/api-client/wow/lib/character/characterCollections";
+import type { CharacterCollectible } from "@mygamingassistant/api-client/wow/types/character/characterCollectible";
 
 interface CharacterCollectibleItemsProps {
   title: string;

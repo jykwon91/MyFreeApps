@@ -65,10 +65,11 @@ from scripts.wow_dungeons.quests import (
     earlier_seen,
     target_key,
 )
-from scripts.wow_food.build import CLASSIC_LICENSE, WOW_DATA_DIR
+from scripts.wow_food.build import CLASSIC_LICENSE
 from scripts.wow_gear.build import write_json
 from scripts.wow_gear.loot import creature_maps
 from scripts.wow_item_pages.loot_chances import loot_index, world_pools
+from scripts.wow_paths import WOW_DATA_DIR
 from scripts.wow_world_map.quests import GIVER_COLUMNS as WORLD_GIVER_COLUMNS
 from scripts.wow_world_map.quests import quest_side
 from scripts.wow_world_map.sources import CMANGOS_COMMIT, WAGO_BRANCH, WAGO_BUILD, cmangos_dump, wago_table

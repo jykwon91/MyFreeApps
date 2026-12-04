@@ -7,9 +7,9 @@ import RaidPageMeta from "@/games/wow-forever/components/raid/RaidPageMeta";
 import RaidRoleSummary from "@/games/wow-forever/components/raid/RaidRoleSummary";
 import RaidStatusLists from "@/games/wow-forever/components/raid/RaidStatusLists";
 import RaidUpdatedBar from "@/games/wow-forever/components/raid/RaidUpdatedBar";
-import { RAID_MAIN_CLASS, RAID_SECTION_HEADING_CLASS } from "@/games/wow-forever/data/raidPage";
+import { RAID_MAIN_CLASS, RAID_SECTION_HEADING_CLASS } from "@mygamingassistant/api-client/wow/data/raidPage";
 import type { RaidPageProblem } from "@/games/wow-forever/lib/raidPageError";
-import type { RaidPage } from "@/games/wow-forever/types/raid";
+import type { RaidPage } from "@mygamingassistant/api-client/wow/types/raid";
 
 interface RaidPageContentProps {
   page: RaidPage;

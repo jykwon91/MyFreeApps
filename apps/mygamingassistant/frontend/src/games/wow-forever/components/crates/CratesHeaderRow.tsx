@@ -1,8 +1,8 @@
 import { CRATE_ROW_GRID } from "@/games/wow-forever/components/crates/crateRowStyles";
 import SortHeader from "@/games/wow-forever/components/professionTiers/SortHeader";
-import { CRATE_SORT_LABEL } from "@/games/wow-forever/data/professions/crates/crateSortOptions";
-import type { CrateSort } from "@/games/wow-forever/types/crates/crateSort";
-import type { CrateSortKey } from "@/games/wow-forever/types/crates/crateSortKey";
+import { CRATE_SORT_LABEL } from "@mygamingassistant/api-client/wow/data/professions/crates/crateSortOptions";
+import type { CrateSort } from "@mygamingassistant/api-client/wow/types/crates/crateSort";
+import type { CrateSortKey } from "@mygamingassistant/api-client/wow/types/crates/crateSortKey";
 
 interface CratesHeaderRowProps {
   sort: CrateSort;

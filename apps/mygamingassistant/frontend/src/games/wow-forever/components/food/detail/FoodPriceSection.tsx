@@ -2,12 +2,12 @@ import { DETAIL_SECTION, PRICE_ROW } from "@/games/wow-forever/components/food/d
 import AuctionPriceValue from "@/games/wow-forever/components/prices/AuctionPriceValue";
 import MaterialsCostValue from "@/games/wow-forever/components/prices/MaterialsCostValue";
 import PriceStatus from "@/games/wow-forever/components/prices/PriceStatus";
-import { formatCost } from "@/games/wow-forever/crafting/matPrices";
-import { useAuctionPrices } from "@/games/wow-forever/hooks/useAuctionPrices";
-import { auctionCopper } from "@/games/wow-forever/prices/auctionPrices";
-import { cheaperWay, makeOrBuyGap, materialsCost } from "@/games/wow-forever/prices/materialsCost";
-import type { FoodRecord } from "@/games/wow-forever/types/food";
-import type { MaterialsCost } from "@/games/wow-forever/types/materialsCost";
+import { formatCost } from "@mygamingassistant/api-client/wow/crafting/matPrices";
+import { useAuctionPrices } from "@mygamingassistant/api-client/wow/hooks/useAuctionPrices";
+import { auctionCopper } from "@mygamingassistant/api-client/wow/prices/auctionPrices";
+import { cheaperWay, makeOrBuyGap, materialsCost } from "@mygamingassistant/api-client/wow/prices/materialsCost";
+import type { FoodRecord } from "@mygamingassistant/api-client/wow/types/food";
+import type { MaterialsCost } from "@mygamingassistant/api-client/wow/types/materialsCost";
 
 /** "Cheaper to cook: saves ~40c on each one." */
 function verdict(cook: MaterialsCost, buy: number | undefined): string | null {
