@@ -4,7 +4,7 @@ import PoiRow from "@/games/wow-forever/components/worldMap/PoiRow";
 import type { PlayerFaction, WorldMapData } from "@/games/wow-forever/types/worldMap";
 import { GROUP_HEADING } from "@/games/wow-forever/worldMap/describeRank";
 import type { MapSearch, MapSearchView } from "@/games/wow-forever/worldMap/mapSearch";
-import { scrollBehavior } from "@/games/wow-forever/lib/revealInViewport";
+import { scrollBehavior } from "@/games/wow-forever/web/revealInViewport";
 
 const PAGE_SIZE = 8;
 

@@ -1,7 +1,7 @@
 import type { Map as LeafletMap, Point } from "leaflet";
 import { MAP_WHEEL_DEBOUNCE_MS } from "@/games/wow-forever/data/worldMap/mapViewer";
-import type { Leaflet } from "@/games/wow-forever/types/leaflet";
-import type { ZoomQueue } from "@/games/wow-forever/types/zoomQueue";
+import type { Leaflet } from "@/games/wow-forever/web/types/leaflet";
+import type { ZoomQueue } from "@/games/wow-forever/web/types/zoomQueue";
 import { wheelZoomDelta } from "@/games/wow-forever/worldMap/mapViewport";
 
 /**

@@ -1,7 +1,7 @@
 import clsx from "clsx";
 import { useEffect, useRef, type KeyboardEvent } from "react";
 import { TAB_LIST_LAYOUTS } from "@/games/wow-forever/data/shared/tabListLayouts";
-import { scrollIntoRow } from "@/games/wow-forever/lib/shared/scrollIntoRow";
+import { scrollIntoRow } from "@/games/wow-forever/web/scrollIntoRow";
 import { tabId, tabPanelId } from "@/games/wow-forever/lib/shared/tabIds";
 import { tabAfterKey } from "@/games/wow-forever/lib/shared/tabKeyNavigation";
 import type { TabListLayout } from "@/games/wow-forever/types/shared/tabListLayout";

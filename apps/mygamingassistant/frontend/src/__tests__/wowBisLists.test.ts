@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { __resetDiscordLaunchForTests } from "@platform/ui/discord-activity/launchParams";
 import { MGA_SITE_URL } from "@/constants/discordActivity";
-import { shareOrigin } from "@/games/wow-forever/lib/shareOrigin";
+import { shareOrigin } from "@/games/wow-forever/web/shareOrigin";
 import { MAX_BIS_LIST_FRAGMENT_LENGTH, MAX_BIS_LISTS } from "@/games/wow-forever/data/bisLists/bisListConfig";
 import { BIS_SLOTS } from "@/games/wow-forever/data/bisLists/bisSlots";
 import { GEAR_SLOT_GROUPS } from "@/games/wow-forever/data/gear/gearSlotGroups";

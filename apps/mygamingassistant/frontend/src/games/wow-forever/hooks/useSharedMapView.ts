@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import type { MapLayersState } from "@/games/wow-forever/hooks/useMapLayers";
-import type { MapZoomRestore } from "@/games/wow-forever/hooks/useMapSelection";
-import { MAP_PARAM } from "@/games/wow-forever/hooks/useMapView";
+import type { MapZoomRestore } from "@/games/wow-forever/types/mapZoomRestore";
+import { MAP_PARAM } from "@/games/wow-forever/data/worldMap/mapUrlParams";
 import type { SharedMarks } from "@/games/wow-forever/types/mapMarks/sharedMarks";
 import type { WorldMapData } from "@/games/wow-forever/types/worldMap";
 import { decodeMapViewFragment, isMapViewFragment } from "@/games/wow-forever/worldMap/mapViewShare";

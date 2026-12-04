@@ -37,10 +37,10 @@ import type { MapView, PlayerFaction, WorldMapData, WorldPoint } from "@/games/w
 import type { MapViewport } from "@/games/wow-forever/types/mapViewport";
 import { formatCoord } from "@/games/wow-forever/worldMap/geometry";
 import { worldToMap } from "@/games/wow-forever/worldMap/mapGeometry";
-import { revealInViewport } from "@/games/wow-forever/lib/revealInViewport";
+import { revealInViewport } from "@/games/wow-forever/web/revealInViewport";
 import { HIT_KIND, hitTestMap, type MapHit } from "@/games/wow-forever/worldMap/mapHitTest";
 import { neighbourLabels } from "@/games/wow-forever/worldMap/mapNeighbours";
-import type { MapZoomRestore } from "@/games/wow-forever/hooks/useMapSelection";
+import type { MapZoomRestore } from "@/games/wow-forever/types/mapZoomRestore";
 import type { MapFit, MapFocus, MapMarker, MapRoute } from "@/games/wow-forever/worldMap/mapLayers";
 
 /** Pointer travel (px) that turns a click into a drag. */

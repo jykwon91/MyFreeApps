@@ -101,14 +101,20 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
 
 - All public, static, frontend-only. Content is typed data under
   `src/games/wow-forever/data/` — don't state Forever facts that aren't published.
-- **The WoW code is being shared with the phone app.** Code that will move (`lib/`, `data/`, `scoring/` and
-  the other non-UI folders, and hooks with no DOM work) reaches the browser through the injected platform
-  (`types/platform/wowPlatform.ts`; the website's is `web/webPlatform.ts`, set in `main.tsx` and
-  `test/setup.ts`): `hooks/useWowSearchParams.ts` for the query, `lib/platform/deviceStorage.ts` for saved
-  values, `lib/platform/reloadApp.ts` for "Try again" after a failed `import()`. Hooks that drive the page
-  (map, scrolling, URL hash, triage) stay in the website and may use the browser. Not converted yet:
-  `lib/ask/askStorage.ts`, `lib/shareOrigin.ts`, `lib/revealInViewport.ts`. Don't read the platform while a
-  module loads: it is set after the imports. A test that resets modules uses `test/resetWowModules.ts`.
+- **The WoW code is being shared with the phone app.** Code that will move (`api/`, `lib/`, `data/`,
+  `types/`, `scoring/` and the other non-UI folders, and every hook not listed in `WEBSITE_HOOKS`) reaches
+  the browser through the injected platform (`types/platform/wowPlatform.ts`; the website's is
+  `web/webPlatform.ts`, set in `main.tsx` and `test/setup.ts`): `hooks/useWowSearchParams.ts` for the query,
+  `lib/platform/deviceStorage.ts` for saved values, `lib/platform/visitStorage.ts` for text kept only for the
+  visit (the Ask chat, a suggestion draft), `lib/platform/reloadApp.ts` for "Try again" after a failed
+  `import()`. Website-only modules live in `web/` (Leaflet, share links, scrolling, lucide). Data names a
+  line icon (`types/wowSymbolName.ts`) and the website draws it (`web/wowSymbols.ts`). Hooks that drive the
+  page (map, scrolling, address bar, routing, triage) stay in the website: list them in `WEBSITE_HOOKS`
+  (`frontend/eslint/wowShareableCode.js`). That lint rule rejects lucide, Leaflet, react-router,
+  `window`/`document`/`localStorage`/`sessionStorage`, and imports of `web/`, `components/`, `pages/` or a
+  website hook from shared code. It does not catch everything the move needs (Vite `?raw` and
+  `import.meta.env`, `@/lib/*`, other web-only packages). Don't read the platform while a module loads: it is
+  set after the imports. A test that resets modules uses `test/resetWowModules.ts`.
 - Cooking & Fishing (`/wow-forever/professions`, `?p=cooking|fishing`) is
   hand-written data in `data/professions/`, researched in the beta and
   re-checked against the launch client on 2026-11-05: every row carries
@@ -534,7 +540,7 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
   in `lib/whatsNew/updateDots.ts`). `RootLayout` records each visit
   (`useRecordWowPageVisit`), which clears that page's dot; the first-ever visit
   marks every current entry seen, so new players see no dots. Tiles use the left nav's icons
-  (`data/featureIcons.ts`, `WowFeatureIcon`). Tests: `wowWhatsNew.test.ts`,
+  (`web/featureIcons.ts`, `WowFeatureIcon`). Tests: `wowWhatsNew.test.ts`,
   `wowForeverLanding.test.tsx`, `e2e/mocked/wow-forever-whats-new.spec.ts`.
 - **Menu groups**: every registry feature has a `category`, one of the entry's ordered
   `categories` (`FeatureCategory`: id, title, icon — You (topdeadcenter first, operator's
@@ -611,7 +617,7 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
   one layer of an app's escaping is undone: separators sent as `%7E`, or a
   `%` before the name field — a link we made never has one there). Links
   point at `window.location.origin`, or `MGA_SITE_URL` inside the Discord
-  Activity (`lib/shareOrigin.ts`, shared with the World Map's share link). Decoding is strict: >1200
+  Activity (`web/shareOrigin.ts`, shared with the World Map's share link). Decoding is strict: >1200
   chars, wrong version, unknown class or field count → "This list link
   doesn't work"; unknown slots / malformed ids ignored; then
   `checkSharedList.ts` drops ids not in `items.json` or not wearable in that
@@ -2510,7 +2516,7 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
 - **Pan / zoom viewer** (`MapCanvas` → `hooks/useMapViewer.ts`): Leaflet 1.9
   (`CRS.Simple`), wrapped by our own hook — never react-leaflet (Hippocratic
   licence) and never Leaflet's controls. Leaflet is lazy-loaded
-  (`lib/leaflet/loadLeaflet.ts`), so only the map page's chunk pulls it in.
+  (`web/leaflet/loadLeaflet.ts`), so only the map page's chunk pulls it in.
   One art pixel = one unit at zoom 0, top-left (0, 0), y down = negative lat
   (`worldMap/mapViewport.ts`, pure + unit-tested against Leaflet's own
   projection); `MapViewport` (`types/mapViewport.ts`) is the page's view

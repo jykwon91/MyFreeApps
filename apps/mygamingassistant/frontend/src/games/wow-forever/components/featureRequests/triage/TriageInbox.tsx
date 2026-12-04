@@ -22,7 +22,7 @@ import {
   ideasWaitingLabel,
   newArrivalsLabel,
 } from "@/games/wow-forever/lib/featureRequests/triage/triageFormat";
-import type { TriageActions } from "@/games/wow-forever/types/featureRequests/triage/triageActions";
+import type { TriageActions } from "@/games/wow-forever/web/types/triageActions";
 import type { TriageInboxItem } from "@/games/wow-forever/types/featureRequests/triage/triageInboxItem";
 import type { TriageOpenSheet } from "@/games/wow-forever/types/featureRequests/triage/triageOpenSheet";
 import type { TriageStory } from "@/games/wow-forever/types/featureRequests/triage/triageStory";

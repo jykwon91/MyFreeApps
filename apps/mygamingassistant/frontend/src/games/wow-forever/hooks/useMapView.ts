@@ -1,10 +1,8 @@
 import { useCallback } from "react";
 import { useNavigate } from "react-router-dom";
+import { MAP_PARAM } from "@/games/wow-forever/data/worldMap/mapUrlParams";
 import type { WorldMapData } from "@/games/wow-forever/types/worldMap";
 import { useWowSearchParams } from "@/games/wow-forever/hooks/useWowSearchParams";
-
-/** `/wow-forever/map?m=1429` — the map being looked at, so back = zoom out and a view can be linked. */
-export const MAP_PARAM = "m";
 
 export interface MapViewState {
   /** The viewed map's uiMapID; null until the data loads. */

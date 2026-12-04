@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { onStoredElsewhere, readStored, readStoredText, removeStored, writeStored } from "@/games/wow-forever/lib/platform/deviceStorage";
 import { reloadApp } from "@/games/wow-forever/lib/platform/reloadApp";
+import { readVisitText, removeVisitText, writeVisitText } from "@/games/wow-forever/lib/platform/visitStorage";
 import { configureWowPlatform, getWowPlatform } from "@/games/wow-forever/lib/platform/wowPlatform";
 import { webPlatform } from "@/games/wow-forever/web/webPlatform";
 
@@ -12,6 +13,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
   configureWowPlatform(webPlatform);
   localStorage.clear();
+  sessionStorage.clear();
 });
 
 describe("getWowPlatform", () => {
@@ -50,6 +52,30 @@ describe("deviceStorage", () => {
     expect(readStored(KEY, asNumber, 5)).toBe(5);
     expect(() => writeStored(KEY, 1)).not.toThrow();
     expect(() => removeStored(KEY)).not.toThrow();
+  });
+});
+
+describe("visitStorage", () => {
+  it("keeps text as given, for this tab only", () => {
+    writeVisitText(KEY, "typed so far");
+    expect(sessionStorage.getItem(KEY)).toBe("typed so far");
+    expect(localStorage.getItem(KEY)).toBeNull();
+    expect(readVisitText(KEY)).toBe("typed so far");
+    removeVisitText(KEY);
+    expect(sessionStorage.getItem(KEY)).toBeNull();
+    expect(readVisitText(KEY)).toBeNull();
+  });
+
+  it("keeps working when the browser blocks storage", () => {
+    const blocked = () => {
+      throw new DOMException("blocked", "SecurityError");
+    };
+    vi.spyOn(Storage.prototype, "getItem").mockImplementation(blocked);
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(blocked);
+    vi.spyOn(Storage.prototype, "removeItem").mockImplementation(blocked);
+    expect(readVisitText(KEY)).toBeNull();
+    expect(() => writeVisitText(KEY, "x")).not.toThrow();
+    expect(() => removeVisitText(KEY)).not.toThrow();
   });
 });
 

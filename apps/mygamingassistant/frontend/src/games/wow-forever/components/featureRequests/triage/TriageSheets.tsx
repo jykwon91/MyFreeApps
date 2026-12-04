@@ -11,7 +11,7 @@ import {
   findTriageStory,
 } from "@/games/wow-forever/lib/featureRequests/triage/triageStoryLookup";
 import { TRIAGE_SHEET_KIND } from "@/games/wow-forever/data/featureRequests/triage/triageEnums";
-import type { TriageActions } from "@/games/wow-forever/types/featureRequests/triage/triageActions";
+import type { TriageActions } from "@/games/wow-forever/web/types/triageActions";
 import type { TriageOpenSheet } from "@/games/wow-forever/types/featureRequests/triage/triageOpenSheet";
 import type { TriageTab } from "@/games/wow-forever/types/featureRequests/triage/triageTab";
 
