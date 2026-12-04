@@ -60,9 +60,14 @@ export class File {
   create(): void {
     files.add(this.uri);
   }
-  write(text: string): void {
+  writeSync(text: string): void {
     files.add(this.uri);
     contents.set(this.uri, text);
+  }
+  /** A promise, like the real one: a caller that needs the file written before it goes on uses writeSync. */
+  write(text: string): Promise<void> {
+    this.writeSync(text);
+    return Promise.resolve();
   }
   textSync(): string {
     if (!files.has(this.uri)) throw new Error(`no such file: ${this.uri}`);

@@ -1,6 +1,7 @@
 import { gamesApi, useGetGamesQuery, useGetMapDetailQuery } from "@mygamingassistant/api-client/store/gamesApi";
 import { useGetLineupsQuery } from "@mygamingassistant/api-client/store/lineupsApi";
 import type { SideFilter } from "@mygamingassistant/api-client/types/sideFilter";
+import { WOW_FOREVER_SLUG } from "@mygamingassistant/api-client/constants/companionGames";
 import { isCompanionSlug } from "@mygamingassistant/api-client/utils/isCompanionSlug";
 import { filterByAgent, filterByZone } from "@mygamingassistant/api-client/utils/lineupFilters";
 import { groupByZone } from "@mygamingassistant/api-client/utils/groupByZone";
@@ -18,6 +19,7 @@ import { isNotFound } from "../../utils/apiErrors";
 import { activeFilterChips, boardChipOptions, zoneNameOf } from "../../utils/chipOptions";
 import { noLineupsMessage } from "../../utils/lineupLabels";
 import { activeFilterCount, hasActiveFilter, NO_FILTERS, toggleAgent, toggleUtility, toggleZone, withSide } from "../../utils/mapFilters";
+import { WOW_GAME_NAME } from "../../constants/wowMenu";
 import CompanionGameNotice from "./CompanionGameNotice";
 import FiltersButton from "./FiltersButton";
 import FiltersSheet from "./FiltersSheet";
@@ -71,7 +73,8 @@ export default function MapDetailScreen() {
     [lineups, filters.agent, filters.zone, isValorant],
   );
 
-  const title = isCompanion ? (game?.name ?? MAPS_MESSAGES.fallbackTitle) : (detail?.name ?? cachedName ?? MAP_BOARD_MESSAGES.fallbackTitle);
+  const companionName = game?.name ?? (gameSlug === WOW_FOREVER_SLUG ? WOW_GAME_NAME : MAPS_MESSAGES.fallbackTitle);
+  const title = isCompanion ? companionName : (detail?.name ?? cachedName ?? MAP_BOARD_MESSAGES.fallbackTitle);
   const filterCount = activeFilterCount(filters);
   const header = (
     <Stack.Screen
@@ -83,7 +86,7 @@ export default function MapDetailScreen() {
     return (
       <>
         {header}
-        <CompanionGameNotice game={game} />
+        <CompanionGameNotice game={game} slug={gameSlug} />
       </>
     );
   }

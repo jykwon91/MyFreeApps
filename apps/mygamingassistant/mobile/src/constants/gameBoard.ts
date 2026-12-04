@@ -28,6 +28,9 @@ export const MAPS_MESSAGES = {
   backToGames: "Back to games",
   companionHeading: (name: string | undefined) => `${name ?? "That game"} isn't in the app yet`,
   companionBody: "The app has utility lineups for now.",
+  wowPageHeading: "That page isn't in the app yet",
+  wowPageBody: "Here's what WoW Forever has in the app so far.",
+  openWow: "Open WoW Forever",
 } as const;
 
 export const MAP_BOARD_MESSAGES = {

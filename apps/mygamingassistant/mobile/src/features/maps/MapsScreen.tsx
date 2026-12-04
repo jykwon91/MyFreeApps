@@ -12,7 +12,7 @@ import CompanionGameNotice from "./CompanionGameNotice";
 import MapCard from "./MapCard";
 import MapsSkeleton from "./MapsSkeleton";
 
-/** A lineup game's maps, two to a row: the website's /:gameSlug page. A companion game's slug says it isn't in the app yet. */
+/** A lineup game's maps, two to a row: the website's /:gameSlug page. A companion game's slug has no maps, and says what isn't in the app. */
 export default function MapsScreen() {
   const { colors, spacing } = useTheme();
   const router = useRouter();
@@ -53,7 +53,7 @@ export default function MapsScreen() {
     return (
       <>
         <Stack.Screen options={{ headerShown: true, title }} />
-        <CompanionGameNotice game={game} />
+        <CompanionGameNotice game={game} slug={gameSlug} />
       </>
     );
   }

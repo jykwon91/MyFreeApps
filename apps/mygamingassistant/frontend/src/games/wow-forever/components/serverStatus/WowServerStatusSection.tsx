@@ -19,12 +19,8 @@ import {
 } from "@mygamingassistant/api-client/wow/api/wowServerStatusApi";
 import RegionSelect from "@/games/wow-forever/components/shared/RegionSelect";
 import { useWowRegion } from "@mygamingassistant/api-client/wow/hooks/useWowRegion";
-import type { WowRegion } from "@mygamingassistant/api-client/wow/types/wowRegion";
+import { blizzardStatusUrl } from "@mygamingassistant/api-client/wow/lib/serverStatus/blizzardStatusUrl";
 import ServerStatusContent from "./ServerStatusContent";
-
-function blizzardStatusUrl(region: WowRegion): string {
-  return `https://worldofwarcraft.blizzard.com/en-us/game/status/${region}`;
-}
 
 interface WowServerStatusSectionProps {
   /** Link to the full server status page; off on that page itself. */

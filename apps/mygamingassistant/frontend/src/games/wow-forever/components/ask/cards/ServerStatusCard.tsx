@@ -6,6 +6,7 @@ import { ASK_LIVE } from "@mygamingassistant/api-client/wow/data/ask/askLiveStat
 import { SERVER_STATUS_COPY } from "@mygamingassistant/api-client/wow/data/serverStatus/serverStatusCopy";
 import { useNow } from "@mygamingassistant/api-client/wow/hooks/useNow";
 import { regionLabel } from "@mygamingassistant/api-client/wow/lib/ask/askRegion";
+import { countOffline } from "@mygamingassistant/api-client/wow/lib/serverStatus/countOffline";
 import { relativeTime } from "@mygamingassistant/api-client/wow/lib/serverStatusTime";
 import type { AskServerStatusCard } from "@mygamingassistant/api-client/wow/types/ask/askServerStatusCard";
 
@@ -21,7 +22,7 @@ export default function ServerStatusCard({ card }: ServerStatusCardProps) {
   useNow(CLOCK_MS);
   const region = regionLabel(card.region);
   const heading = ASK_COPY.serverStatusHeading(region);
-  const offline = card.rulesets.filter((r) => !r.online).length;
+  const offline = countOffline(card.rulesets);
   return (
     <section aria-label={heading} className="space-y-2 rounded-xl border bg-card p-3">
       <h3 className="text-sm font-semibold">{heading}</h3>

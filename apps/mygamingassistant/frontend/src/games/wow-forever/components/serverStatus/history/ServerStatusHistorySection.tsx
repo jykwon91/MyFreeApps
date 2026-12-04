@@ -5,6 +5,7 @@ import {
 import ServerStatusHistoryBody from "@/games/wow-forever/components/serverStatus/history/ServerStatusHistoryBody";
 import SegmentedToggle from "@/games/wow-forever/components/shared/SegmentedToggle";
 import { HISTORY_RANGE_OPTIONS } from "@mygamingassistant/api-client/wow/data/serverStatus/historyRanges";
+import { UPTIME_HISTORY_COPY } from "@mygamingassistant/api-client/wow/data/serverStatus/serverStatusCopy";
 import { useHistoryRange } from "@mygamingassistant/api-client/wow/hooks/useHistoryRange";
 import { useNow } from "@mygamingassistant/api-client/wow/hooks/useNow";
 import { useWowRegion } from "@mygamingassistant/api-client/wow/hooks/useWowRegion";
@@ -19,10 +20,10 @@ export default function ServerStatusHistorySection() {
   const now = useNow(CLOCK_TICK_MS);
   const { data, isLoading, isError, isFetching, refetch } = useGetServerStatusHistoryQuery(region, SERVER_STATUS_HISTORY_POLLING);
   return (
-    <section aria-label="Uptime history" className="rounded-xl border bg-card p-4 sm:p-5 space-y-4">
+    <section aria-label={UPTIME_HISTORY_COPY.heading} className="rounded-xl border bg-card p-4 sm:p-5 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">Uptime history</h2>
-        <SegmentedToggle label="Time span" options={HISTORY_RANGE_OPTIONS} value={range} onChange={setRange} />
+        <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">{UPTIME_HISTORY_COPY.heading}</h2>
+        <SegmentedToggle label={UPTIME_HISTORY_COPY.rangeLabel} options={HISTORY_RANGE_OPTIONS} value={range} onChange={setRange} />
       </div>
       <ServerStatusHistoryBody
         data={data}
@@ -34,8 +35,7 @@ export default function ServerStatusHistorySection() {
         now={now}
       />
       <p className="text-xs text-muted-foreground">
-        Checked every 5 minutes. Times are in your time zone ({localTimeZoneName()}). Gaps mean we couldn&apos;t check, not
-        that the realm was down.
+        {UPTIME_HISTORY_COPY.footnote(localTimeZoneName())}
       </p>
     </section>
   );

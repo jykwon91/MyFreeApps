@@ -5,6 +5,8 @@ export const CS2: Game = { id: "00000000-0000-4000-8000-0000000000c2", slug: "cs
 export const WOW: Game = { id: "00000000-0000-4000-8000-0000000000b1", slug: "wow-forever", name: "WoW Forever", kind: "companion", side_a_label: null, side_b_label: null };
 export const VALORANT: Game = { id: "00000000-0000-4000-8000-0000000000a1", slug: "valorant", name: "Valorant", kind: "lineups", side_a_label: "Atk", side_b_label: "Def" };
 export const GAMES: Game[] = [CS2, VALORANT, WOW];
+/** A companion game the app has no screens for. */
+export const OTHER_COMPANION: Game = { id: "00000000-0000-4000-8000-0000000000f9", slug: "farm-valley", name: "Farm Valley", kind: "companion", side_a_label: null, side_b_label: null };
 
 export const MAPS: GameMap[] = [
   { id: "00000000-0000-4000-8000-0000000000e1", slug: "mirage", name: "Mirage", minimap_url: "https://img.example/mirage.png" },

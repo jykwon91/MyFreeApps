@@ -1,4 +1,8 @@
+const path = require("path");
 const { transformIgnorePatterns } = require("jest-expo/jest-preset");
+
+// Wherever npm installed it: the package's main entry is its CommonJS build.
+const LUCIDE_CJS_DIR = path.dirname(require.resolve("lucide-react-native"));
 
 // These publish ES modules to React Native's export condition, which is the one Jest
 // resolves here, so they need transforming like the packages the preset already allows.
@@ -7,6 +11,9 @@ const ES_MODULE_PACKAGES = "(?:react-redux|@reduxjs/toolkit|immer|reselect|redux
 module.exports = {
   preset: "jest-expo",
   resolver: "<rootDir>/../../../packages/shared-mobile/jest/resolver.js",
+  // lucide-react-native's per-icon entry points resolve to ES modules (.mjs), which the preset doesn't transform;
+  // the package ships the same icons as CommonJS.
+  moduleNameMapper: { "^lucide-react-native/icons/(.*)$": `${LUCIDE_CJS_DIR}/icons/$1.js` },
   setupFiles: [
     "<rootDir>/../../../packages/shared-mobile/jest/animationFrame.js",
     "<rootDir>/../../../packages/shared-mobile/jest/reanimated.js",

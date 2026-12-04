@@ -1,7 +1,8 @@
 import { Link } from "react-router-dom";
 import { Gamepad2 } from "lucide-react";
 import LoadErrorRetry from "@/components/game/LoadErrorRetry";
-import { getGameLandingPath, getGameTagline } from "@/games/registry";
+import { getGameTagline } from "@/games/registry";
+import { getGameLandingPath } from "@mygamingassistant/api-client/utils/getGameLandingPath";
 import { useGetGamesQuery } from "@mygamingassistant/api-client/store/gamesApi";
 
 /**

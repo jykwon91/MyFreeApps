@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import { router } from "expo-router";
-import { Linking, StyleSheet } from "react-native";
+import { Linking, StyleSheet, Text } from "react-native";
 import MoreRow from "../components/MoreRow";
 import { lightColors } from "../theme/colors";
 import type { MoreRowProps } from "../types/MoreRowProps";
@@ -48,5 +48,21 @@ describe("MoreRow", () => {
     await renderRow({ item: { label: "topdeadcenter", screen: "/x", description: "The guild" } });
     expect(screen.getByRole("button", { name: "topdeadcenter, The guild" })).toBeTruthy();
     expect(screen.getByText("The guild")).toBeTruthy();
+  });
+});
+
+describe("MoreRow with a picture", () => {
+  it("shows it beside the label and holds the line under the label to two lines", async () => {
+    await renderRow({ item: { label: "Server status", screen: "/x", description: "Is the realm up?" }, icon: <Text>pic</Text> });
+    expect(screen.getByRole("button", { name: "Server status, Is the realm up?" })).toBeTruthy();
+    expect(screen.getByText("pic", { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.getByText("Is the realm up?").props.numberOfLines).toBe(2);
+  });
+
+  it("shows a placeholder instead of the line while it loads, and reads out the label alone", async () => {
+    await renderRow({ item: { label: "Server status", screen: "/x", description: "Is the realm up?" }, linePlaceholder: <Text>loading</Text> });
+    expect(screen.getByRole("button", { name: "Server status" })).toBeTruthy();
+    expect(screen.getByText("loading")).toBeTruthy();
+    expect(screen.queryByText("Is the realm up?")).toBeNull();
   });
 });
