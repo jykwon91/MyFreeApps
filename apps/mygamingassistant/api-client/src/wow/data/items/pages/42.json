@@ -1,4 +1,4 @@
-{"source":"wago.tools DB2 wowf 1.60.1.71037 with hotfixes, plus the Forever client hotfix cache (build 71037, 14,066 records)","clientBuild":"1.60.1.71037","attribution":"Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.","columns":["id","name","quality","slot","itemType","itemLevel","requiredLevel","armor","weapon","stats","classes","damageUnknown","otherEffects","spellPowerUnknown"],"craftedColumns":["profession","skill","spell","recipe","reagents","learn","learnItem"],"shard":42,"shardCount":64,
+{"source":"wago.tools DB2 wowf 1.60.1.71139 with hotfixes, plus the Forever client hotfix cache (build 71139, 14,202 records)","clientBuild":"1.60.1.71139","attribution":"Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.","columns":["id","name","quality","slot","itemType","itemLevel","requiredLevel","armor","weapon","stats","classes","damageUnknown","otherEffects","spellPowerUnknown"],"craftedColumns":["profession","skill","spell","recipe","reagents","learn","learnItem"],"shard":42,"shardCount":64,
 "items":[
 [2218,"Craftsman's Dagger","uncommon","one_hand","Dagger",13,0,null,[8,15,1.7],{"agility":1},null,0,0,0],
 [2986,"Inscribed Leather Pants","uncommon","legs","Leather",20,15,68,null,{"intellect":4,"stamina":4},null,0,0,0],
@@ -138,7 +138,7 @@
 [272810,"Premier Voidcloth Boots","rare","feet","Cloth",60,55,59,null,{"intellect":11,"spell_power":14,"stamina":18},["priest"],0,0,0],
 [273386,"Premier Wyrmhide Headguard","rare","head","Leather",60,55,177,null,{"intellect":14,"spell_power":9,"stamina":26},["druid"],0,0,0],
 [273450,"Premier Silken Cuffs","rare","wrist","Cloth",60,55,37,null,{"healing":11,"intellect":9,"spell_damage":4,"stamina":14},["priest"],0,0,0],
-[273898,"Grovekeeper Spaulders","epic","shoulder","Leather",60,60,138,null,{"defense":7,"hit_rating":11,"nature_resistance":7,"stamina":17,"strength":11},["druid"],0,0,0],
+[273898,"Grovekeeper Spaulders","epic","shoulder","Leather",60,60,138,null,{"agility":8,"defense":7,"nature_resistance":7,"stamina":22,"strength":13},["druid"],0,0,0],
 [274218,"Premier Linkmail Helm","rare","head","Mail",60,55,288,null,{"healing":22,"intellect":8,"spell_damage":7,"spirit":8,"stamina":26},["shaman"],0,0,0],
 [274602,"Brinebelly Leggings","rare","legs","Leather",40,35,106,null,{"agility":15,"spirit":9,"stamina":11},null,0,0,0],
 [275050,"Cloak of the Cult","uncommon","back",null,46,0,30,null,{"healing":11,"spell_damage":4,"stamina":9},null,0,0,0],

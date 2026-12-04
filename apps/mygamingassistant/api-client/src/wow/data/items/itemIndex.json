@@ -1,4 +1,4 @@
-{"source":"wago.tools DB2 wowf 1.60.1.71037 with hotfixes, plus the Forever client hotfix cache (build 71037, 14,066 records)","clientBuild":"1.60.1.71037","attribution":"Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.","columns":["id","name","quality","slot","itemType","itemLevel","requiredLevel","change"],"qualities":["uncommon","rare","epic","legendary"],"slots":["back","chest","feet","finger","hands","head","held_in_off_hand","legs","main_hand","neck","off_hand","one_hand","ranged","shoulder","thrown","trinket","two_hand","waist","wrist"],"itemTypes":["Axe","Bow","Cloth","Crossbow","Dagger","Fishing Pole","Fist Weapon","Gun","Leather","Mace","Mail","Plate","Polearm","Shield","Staff","Sword","Thrown","Wand"],"changeKinds":["none","changed","new"],
+{"source":"wago.tools DB2 wowf 1.60.1.71139 with hotfixes, plus the Forever client hotfix cache (build 71139, 14,202 records)","clientBuild":"1.60.1.71139","attribution":"Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.","columns":["id","name","quality","slot","itemType","itemLevel","requiredLevel","change"],"qualities":["uncommon","rare","epic","legendary"],"slots":["back","chest","feet","finger","hands","head","held_in_off_hand","legs","main_hand","neck","off_hand","one_hand","ranged","shoulder","thrown","trinket","two_hand","waist","wrist"],"itemTypes":["Axe","Bow","Cloth","Crossbow","Dagger","Fishing Pole","Fist Weapon","Gun","Leather","Mace","Mail","Plate","Polearm","Shield","Staff","Sword","Thrown","Wand"],"changeKinds":["none","changed","new"],
 "items":[
 [647,"Destiny",2,16,15,57,52,1],
 [720,"Brawler Gloves",1,4,8,28,23,0],
@@ -6777,7 +6777,7 @@
 [217314,"Moonsight Rifle",0,12,7,27,23,1],
 [217315,"Precision Bow",0,12,1,27,23,0],
 [217497,"Narpas Sword",1,8,15,42,34,0],
-[219343,"Filcher's Cowl",1,0,-1,50,50,1],
+[219343,"Filcher's Cowl",1,0,-1,50,0,1],
 [219345,"Infernal Lasso",1,15,-1,50,50,0],
 [220794,"Knight's Plate Hauberk",1,1,11,53,50,0],
 [220795,"Knight-Lieutenant's Plate Pauldrons",1,13,11,55,50,0],

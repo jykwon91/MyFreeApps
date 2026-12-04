@@ -2,7 +2,7 @@
 -- Drop chances are Classic's: derived from cmangos classic-db (github.com/cmangos/classic-db), GPL-3.0, see LICENSE.
 -- WoW Forever may differ. Item names and quality from the WoW Forever client. Game data (c) Blizzard Entertainment.
 MGADropsData = {
-  build = "1.60.1.71037", classicDb = "ec4f596146be6467ea93c57397858e329e2db852",
+  build = "1.60.1.71139", classicDb = "ec4f596146be6467ea93c57397858e329e2db852",
   items = {
     [117] = {"Tough Jerky", 1},
     [118] = {"Minor Healing Potion", 1},
