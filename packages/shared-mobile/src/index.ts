@@ -14,7 +14,7 @@ export { assertSecureApiUrl } from "./utils/assertSecureApiUrl";
 export { refetchOnForeground } from "./utils/refetchOnForeground";
 export { clearDownloadCopies } from "./utils/clearDownloadCopies";
 export { clearDataExportFiles } from "./utils/dataExportFiles";
-export { clearingPickerInbox, clearPickerCopies, releasePickedFile } from "./utils/pickerCopies";
+export { clearPickerCopies, releasePickedFile } from "./utils/pickerCopies";
 export { requiredFieldLabel } from "./utils/requiredFieldLabel";
 export { deviceDecimalSeparator } from "./utils/deviceDecimalSeparator";
 export { confirmDiscard } from "./utils/confirmDiscard";

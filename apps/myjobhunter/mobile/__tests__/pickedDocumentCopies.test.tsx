@@ -9,13 +9,15 @@ import { pickedOnIos } from "@platform/mobile/test-support/pickedOnIos";
 import { storeSession } from "@platform/mobile/test-support/storedSession";
 import type { FakeReply } from "@platform/mobile/test-support/types/FakeReply";
 import type { FakeRoute } from "@platform/mobile/test-support/types/FakeRoute";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react-native";
 import * as DocumentPicker from "expo-document-picker";
+import type { ReactNode } from "react";
 import { Alert } from "react-native";
 import { Provider } from "react-redux";
 import { DOCUMENT_MESSAGES as DOCUMENTS } from "../src/constants/documents";
 import { RESUME_MESSAGES as RESUME } from "../src/constants/resume";
 import DocumentsScreen from "../src/features/documents/DocumentsScreen";
+import { useResumeUpload } from "../src/features/resume/useResumeUpload";
 import { store } from "../src/lib/store";
 import { documentRecord } from "../test-support/documentRecord";
 import { refinementSessionRecord, resumeJobRecord } from "../test-support/refinementSessionRecord";
@@ -133,5 +135,62 @@ describe("a resume picked for upload", () => {
     });
     expect(await screen.findByText(RESUME.mayNotHaveUploaded("ada.pdf"))).toBeTruthy();
     expect(fakeFiles()).toEqual([copyOf("ada.pdf")]);
+  });
+});
+
+describe("a resume whose upload outlasts the screen", () => {
+  function Providers({ children }: { children: ReactNode }) {
+    return (
+      <Provider store={store}>
+        <ToastProvider bottomOffset={0}>{children}</ToastProvider>
+      </Provider>
+    );
+  }
+
+  /** Uploads that stay unanswered until the test loses their answer. */
+  async function startUpload() {
+    const unanswered: (() => void)[] = [];
+    serve({ "POST /resumes": () => new Promise<FakeReply>((_, reject) => unanswered.push(() => reject(new Error("Network Error")))) });
+    picker.mockImplementationOnce(pickedOnIos("ada.pdf"));
+    const hook = await renderHook(() => useResumeUpload(), { wrapper: Providers });
+    let upload = Promise.resolve();
+    await act(async () => {
+      upload = hook.result.current.upload();
+    });
+    await waitFor(() => expect(unanswered).toHaveLength(1));
+    return { ...hook, unanswered, upload };
+  }
+
+  async function loseAnswer(answer: () => void, sending: Promise<void>): Promise<void> {
+    await act(async () => {
+      answer();
+      await sending;
+    });
+  }
+
+  it("is let go of when the answer is lost, as there's no screen left to retry from", async () => {
+    const { unanswered, upload, unmount } = await startUpload();
+    await unmount();
+    expect(fakeFiles()).toEqual([copyOf("ada.pdf")]);
+
+    await loseAnswer(unanswered[0]!, upload);
+
+    expect(fakeFiles()).toEqual([]);
+  });
+
+  it("isn't taken from under a retry still sending it", async () => {
+    const { result, unanswered, upload, unmount } = await startUpload();
+    await loseAnswer(unanswered[0]!, upload);
+    let retry = Promise.resolve();
+    await act(async () => {
+      retry = result.current.retry();
+    });
+    await waitFor(() => expect(unanswered).toHaveLength(2));
+
+    await unmount();
+    expect(fakeFiles()).toEqual([copyOf("ada.pdf")]);
+    await loseAnswer(unanswered[1]!, retry);
+
+    expect(fakeFiles()).toEqual([]);
   });
 });

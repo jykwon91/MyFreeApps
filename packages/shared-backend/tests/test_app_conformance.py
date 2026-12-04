@@ -1306,7 +1306,11 @@ class TestOptionalMobilePeersStayOffTheBarrel:
 
     _SHARED = _REPO_ROOT / "packages" / "shared-mobile"
     _RELATIVE_IMPORT = re.compile(r"""\bfrom\s+["'](\.{1,2}/[^"']+)["']""")
-    _ENTRIES = {"@platform/mobile/captcha": "captcha.ts"}
+    # Each separate entry: its file in the package, and the optional peer it's kept apart for.
+    _ENTRIES = {
+        "@platform/mobile/captcha": ("captcha.ts", "react-native-webview"),
+        "@platform/mobile/documentPicker": ("documentPicker.ts", "expo-document-picker"),
+    }
 
     def _resolve(self, importer: Path, spec: str) -> Path | None:
         base = (importer.parent / spec).resolve()
@@ -1329,8 +1333,8 @@ class TestOptionalMobilePeersStayOffTheBarrel:
                     pending.append(target)
         return reached
 
-    def test_there_are_optional_peers_to_check(self) -> None:
-        assert _optional_mobile_peers(), "No optional peers, so the checks below would pass on nothing."
+    def test_every_optional_peer_has_its_own_entry(self) -> None:
+        assert set(_optional_mobile_peers()) == {peer for _, peer in self._ENTRIES.values()}
 
     @pytest.mark.parametrize("peer", sorted(_optional_mobile_peers()))
     def test_main_entry_never_reaches_an_optional_peer(self, peer: str) -> None:
@@ -1348,9 +1352,10 @@ class TestOptionalMobilePeersStayOffTheBarrel:
 
     @pytest.mark.parametrize("entry", sorted(_ENTRIES))
     def test_an_entry_reaches_the_optional_peers_it_declares(self, entry: str) -> None:
-        """Proves the walk above follows imports: the captcha entry must reach the WebView."""
-        reached = self._reached_from(self._SHARED / self._ENTRIES[entry])
-        assert any("react-native-webview" in path.read_text(encoding="utf-8") for path in reached)
+        """Proves the walk above follows imports: each entry must reach its peer."""
+        file, peer = self._ENTRIES[entry]
+        reached = self._reached_from(self._SHARED / file)
+        assert any(peer in path.read_text(encoding="utf-8") for path in reached)
 
     @pytest.mark.parametrize(
         "manifest", _mobile_manifests(), ids=lambda path: path.relative_to(_REPO_ROOT).as_posix()
@@ -1365,14 +1370,11 @@ class TestOptionalMobilePeersStayOffTheBarrel:
             if (root / folder).is_dir()
             for path in (root / folder).rglob("*.ts*")
         ]
-        uses_entry = any(
-            entry in path.read_text(encoding="utf-8") for path in sources for entry in self._ENTRIES
-        )
-        if not uses_entry:
-            return
+        texts = [path.read_text(encoding="utf-8") for path in sources]
+        needed = {peer for entry, (_, peer) in self._ENTRIES.items() if any(entry in text for text in texts)}
         peers = json.loads(_read("packages", "shared-mobile", "package.json"))["peerDependencies"]
         declared = json.loads(manifest.read_text(encoding="utf-8")).get("dependencies", {})
-        missing = {name: peers[name] for name in _optional_mobile_peers() if declared.get(name) != peers[name]}
+        missing = {name: peers[name] for name in sorted(needed) if declared.get(name) != peers[name]}
         assert not missing, (
             f"{manifest.relative_to(_REPO_ROOT).as_posix()} imports a @platform/mobile entry that needs "
             f"{missing}; add them to dependencies at those versions and rebuild the development build."
@@ -2210,14 +2212,11 @@ class TestPhoneAppsNeverOpenTheirOwnWebsite:
         assert not found, f"{found}: {self._RULE}"
 
 
-_DOCUMENT_PICK = re.compile(r"\bgetDocumentAsync\s*\(")
-_DOCUMENT_PICK_CLEARING_INBOX = re.compile(r"\bclearingPickerInbox\(\s*\(\s*\)\s*=>\s*DocumentPicker\.getDocumentAsync\s*\(")
+_LIBRARY_DOCUMENT_PICK = re.compile(r"\bgetDocumentAsync\b")
+_DOCUMENT_PICK = re.compile(r"\bopenDocumentPicker\s*\(")
+_DOCUMENT_PICK_HELPER = _REPO_ROOT / "packages" / "shared-mobile" / "src" / "utils" / "openDocumentPicker.ts"
 _PICKER_COPIES_AT_LAUNCH = re.compile(r"^\s+clearPickerCopies\(\);", re.MULTILINE)
 _PICKER_COPIES_AT_SIGN_OUT = re.compile(r"onAccountLeft\(session,.*?\bclearPickerCopies\b", re.DOTALL)
-
-
-def _every_pick_clears_the_inbox(source: str) -> bool:
-    return len(_DOCUMENT_PICK.findall(source)) == len(_DOCUMENT_PICK_CLEARING_INBOX.findall(source))
 
 
 def _apps_that_pick_documents() -> list[str]:
@@ -2236,32 +2235,38 @@ class TestPhonePickedDocumentsAreNotLeftBehind:
     """A document picked on a phone is someone's paperwork, and picking it makes copies nothing else removes.
 
     iOS's picker copies each chosen file into tmp/<bundle id>-Inbox and expo-document-picker hands back a
-    second copy in the cache, so every pick goes through clearingPickerInbox, and every app that picks
-    documents clears what's left with clearPickerCopies at launch and when the account leaves the phone.
+    second copy in the cache. So every pick goes through openDocumentPicker (@platform/mobile/documentPicker),
+    which keeps the second copy and removes the first, and every app that picks documents clears what's left
+    with clearPickerCopies at launch and when the account leaves the phone.
     """
 
     def test_the_scan_finds_the_apps_that_pick_documents(self) -> None:
         assert {"mybookkeeper", "myjobhunter"} <= set(_apps_that_pick_documents())
 
     @pytest.mark.parametrize(
-        "source, is_clean",
+        "source, is_bare",
         [
-            ("await clearingPickerInbox(() => DocumentPicker.getDocumentAsync({ type }));", True),
-            ("await clearingPickerInbox(() =>\n    DocumentPicker.getDocumentAsync({ type }),\n  );", True),
-            ("await DocumentPicker.getDocumentAsync({ type });", False),
-            ("await getDocumentAsync({ type });", False),
+            ("await DocumentPicker.getDocumentAsync({ type });", True),
+            ('import { getDocumentAsync } from "expo-document-picker";', True),
+            ("await openDocumentPicker({ type });", False),
+            ('import type { DocumentPickerAsset } from "expo-document-picker";', False),
         ],
     )
-    def test_the_scan_recognises_a_bare_pick(self, source: str, is_clean: bool) -> None:
-        assert _every_pick_clears_the_inbox(source) is is_clean, source
+    def test_the_scan_recognises_a_pick_made_without_the_helper(self, source: str, is_bare: bool) -> None:
+        assert bool(_LIBRARY_DOCUMENT_PICK.search(source)) is is_bare, source
 
-    def test_every_pick_removes_ios_copy(self) -> None:
+    def test_only_the_shared_helper_calls_the_picker(self) -> None:
         bare = [
             path.relative_to(_REPO_ROOT).as_posix()
             for path in _phone_source_files()
-            if not _every_pick_clears_the_inbox(path.read_text(encoding="utf-8"))
+            if path != _DOCUMENT_PICK_HELPER and _LIBRARY_DOCUMENT_PICK.search(path.read_text(encoding="utf-8"))
         ]
-        assert not bare, f"{bare}: wrap the pick, as clearingPickerInbox(() => DocumentPicker.getDocumentAsync(...))"
+        assert not bare, f"{bare}: pick with openDocumentPicker, from @platform/mobile/documentPicker"
+
+    def test_the_helper_takes_a_copy_and_removes_ios_own(self) -> None:
+        helper = _DOCUMENT_PICK_HELPER.read_text(encoding="utf-8")
+        assert "getDocumentAsync({ ...request, copyToCacheDirectory: true })" in helper
+        assert re.search(r"finally\s*\{\s*clearPickerInbox\(\);", helper)
 
     @pytest.mark.parametrize("app", _apps_that_pick_documents())
     def test_app_clears_picked_copies_at_launch_and_sign_out(self, app: str) -> None:

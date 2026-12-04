@@ -1,3 +1,4 @@
+import { releasePickedFile } from "@platform/mobile";
 import { nanoid } from "@reduxjs/toolkit";
 import { Directory, File, Paths } from "expo-file-system";
 import { HELD_UPLOAD_DIRECTORY } from "../../constants/uploads";
@@ -31,12 +32,7 @@ export function heldFileSize(uri: string): number {
 
 /** Never throws: a saved upload mustn't look failed. The next launch tries again, and the system clears this folder when it needs room. */
 export function releaseHeldFile(uri: string): void {
-  try {
-    const file = new File(uri);
-    if (file.exists) file.delete();
-  } catch (error) {
-    console.warn("Couldn't remove a held upload", error);
-  }
+  releasePickedFile(uri);
 }
 
 /** For launch and sign-out. A sheet lets go of its own file with releaseHeldFile. */

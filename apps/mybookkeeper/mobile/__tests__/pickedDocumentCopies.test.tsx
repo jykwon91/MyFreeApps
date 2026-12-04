@@ -1,4 +1,5 @@
 import { onAccountLeft } from "@platform/mobile";
+import { reportClientError } from "@platform/mobile/src/errorReporting/errorReporter";
 import { fakeFiles, File, resetFakeFiles } from "@platform/mobile/test-support/fakeFileSystem";
 import { PICKER_INBOX, pickedOnIos } from "@platform/mobile/test-support/pickedOnIos";
 import { render } from "@testing-library/react-native";
@@ -6,11 +7,16 @@ import * as DocumentPicker from "expo-document-picker";
 import RootLayout from "../app/_layout";
 import { MAX_FILES_AT_ONCE } from "../src/constants/capture";
 import { pickDocuments } from "../src/features/capture/pickFiles";
+import { releaseHeldFile } from "../src/features/uploads/heldFile";
 import { chooseHeldFile } from "../src/features/uploads/pickHeldFile";
 
 jest.mock("@platform/mobile", () => ({
   ...jest.requireActual("@platform/mobile"),
   onAccountLeft: jest.fn(),
+}));
+jest.mock("@platform/mobile/src/errorReporting/errorReporter", () => ({
+  ...jest.requireActual("@platform/mobile/src/errorReporting/errorReporter"),
+  reportClientError: jest.fn(),
 }));
 jest.mock("expo-application", () => jest.requireActual("@platform/mobile/test-support/fakeApplication"));
 jest.mock("expo-file-system", () => jest.requireActual("@platform/mobile/test-support/fakeFileSystem"));
@@ -63,5 +69,17 @@ describe("a picker's copy left on the phone", () => {
     resetFakeFiles(LEFT_BEHIND);
     accountLeft();
     expect(fakeFiles()).toEqual([]);
+  });
+});
+
+describe("a held upload let go of", () => {
+  it("is reported when it won't delete, and doesn't fail what had already worked", () => {
+    resetFakeFiles(["cache:/held-uploads/lease.pdf"]);
+    const remove = jest.spyOn(File.prototype, "delete").mockImplementation(() => {
+      throw new Error("busy");
+    });
+    expect(() => releaseHeldFile("cache:/held-uploads/lease.pdf")).not.toThrow();
+    expect(reportClientError).toHaveBeenCalledWith(expect.objectContaining({ code: "picked_file_cleanup_failed" }));
+    remove.mockRestore();
   });
 });

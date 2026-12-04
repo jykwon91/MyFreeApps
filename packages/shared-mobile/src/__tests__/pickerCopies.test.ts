@@ -1,8 +1,9 @@
 import { Platform } from "react-native";
-import { fakeFiles, File, resetFakeFiles } from "../../test-support/fakeFileSystem";
-import { PICKER_INBOX, pickedOnIos } from "../../test-support/pickedOnIos";
+import * as Application from "expo-application";
+import { Directory, fakeFiles, File, resetFakeFiles } from "../../test-support/fakeFileSystem";
+import { PICKER_INBOX } from "../../test-support/pickedOnIos";
 import { reportClientError } from "../errorReporting/errorReporter";
-import { clearingPickerInbox, clearPickerCopies, releasePickedFile } from "../utils/pickerCopies";
+import { clearPickerCopies, releasePickedFile } from "../utils/pickerCopies";
 
 jest.mock("expo-application", () => jest.requireActual("../../test-support/fakeApplication"));
 jest.mock("expo-file-system", () => jest.requireActual("../../test-support/fakeFileSystem"));
@@ -21,30 +22,6 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
-describe("clearingPickerInbox", () => {
-  it("hands back the pick, leaving Expo's copy and not iOS's", async () => {
-    const result = await clearingPickerInbox(pickedOnIos("lease.pdf"));
-    expect(result.assets.map(({ uri }) => uri)).toEqual(["cache:/DocumentPicker/lease.pdf"]);
-    expect(fakeFiles()).toEqual(["cache:/DocumentPicker/lease.pdf"]);
-  });
-
-  it("removes iOS's copy when the pick fails", async () => {
-    const pick = async (): Promise<void> => {
-      new File(IN_THE_INBOX).writeSync("pdf");
-      throw new Error("disk full");
-    };
-    await expect(clearingPickerInbox(pick)).rejects.toThrow("disk full");
-    expect(fakeFiles()).toEqual([]);
-  });
-
-  it("leaves Android alone, which has no inbox", async () => {
-    jest.replaceProperty(Platform, "OS", "android");
-    resetFakeFiles([IN_THE_INBOX]);
-    await clearingPickerInbox(async () => null);
-    expect(fakeFiles()).toEqual([IN_THE_INBOX]);
-  });
-});
-
 describe("clearPickerCopies", () => {
   it("removes both kinds of copy and nothing else", () => {
     resetFakeFiles([IN_THE_INBOX, IN_THE_CACHE, UNRELATED]);
@@ -57,6 +34,23 @@ describe("clearPickerCopies", () => {
     resetFakeFiles([IN_THE_CACHE, UNRELATED]);
     clearPickerCopies();
     expect(fakeFiles()).toEqual([UNRELATED]);
+  });
+
+  it("reports a folder that won't delete, and carries on", () => {
+    resetFakeFiles([IN_THE_CACHE]);
+    jest.spyOn(Directory.prototype, "delete").mockImplementation(() => {
+      throw new Error("busy");
+    });
+    expect(() => clearPickerCopies()).not.toThrow();
+    expect(reportClientError).toHaveBeenCalledWith(expect.objectContaining({ code: "picked_file_cleanup_failed" }));
+  });
+
+  it("says so when it can't tell where iOS keeps its copies, and still removes Expo's", () => {
+    jest.replaceProperty(Application, "applicationId", null);
+    resetFakeFiles([IN_THE_CACHE]);
+    clearPickerCopies();
+    expect(fakeFiles()).toEqual([]);
+    expect(reportClientError).toHaveBeenCalledWith(expect.objectContaining({ code: "picked_file_cleanup_failed" }));
   });
 });
 
@@ -75,6 +69,6 @@ describe("releasePickedFile", () => {
       throw new Error("busy");
     });
     expect(() => releasePickedFile(IN_THE_CACHE)).not.toThrow();
-    expect(reportClientError).toHaveBeenCalledWith(expect.objectContaining({ code: "download_cleanup_failed" }));
+    expect(reportClientError).toHaveBeenCalledWith(expect.objectContaining({ code: "picked_file_cleanup_failed" }));
   });
 });
