@@ -53,6 +53,7 @@ const WEBSITE_HOOKS = [
 
 const BROWSER_GLOBALS = [
   "window",
+  "self",
   "document",
   "localStorage",
   "sessionStorage",
@@ -80,9 +81,9 @@ const BANNED_IMPORTS = [
   { regex: "^(lucide-react|leaflet|react-leaflet|react-router|react-router-dom)(/|$)", message: PACKAGE_MESSAGE },
   { regex: "^@platform/ui/lib/safeStorage$", message: GLOBAL_MESSAGE },
   { regex: "^@/games/wow-forever/((web|components|pages)(/|$)|routes(\\.tsx)?$)", message: MODULE_MESSAGE },
-  { regex: "^(\\.{1,2}/)+((web|components|pages)(/|$)|routes(\\.tsx)?$)", message: MODULE_MESSAGE },
-  { regex: `^@/games/wow-forever/hooks/(${HOOK_PATHS})$`, message: HOOK_MESSAGE },
-  { regex: `^\\.{1,2}/(.*/)?(${HOOK_NAMES})$`, message: HOOK_MESSAGE },
+  { regex: "^(\\.\\./)+((web|components|pages)(/|$)|routes(\\.tsx)?$)", message: MODULE_MESSAGE },
+  { regex: `^@/games/wow-forever/hooks/(${HOOK_PATHS})(\\.tsx?)?$`, message: HOOK_MESSAGE },
+  { regex: `^\\.{1,2}/(.*/)?(${HOOK_NAMES})(\\.tsx?)?$`, message: HOOK_MESSAGE },
 ];
 
 // `import("…")` and `typeof import("…")`, which no-restricted-imports doesn't see.

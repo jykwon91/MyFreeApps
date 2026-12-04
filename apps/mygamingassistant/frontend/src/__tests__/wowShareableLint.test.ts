@@ -38,7 +38,9 @@ const BANNED: readonly [string, string][] = [
   ['import { useMapView } from "../hooks/useMapView";\nexport const view = useMapView;', "no-restricted-imports"],
   ['export const load = () => import("../web/shareOrigin");', "no-restricted-syntax"],
   ['export type R = typeof import("@/games/wow-forever/routes");', "no-restricted-syntax"],
+  ['import { useMapView } from "../hooks/useMapView.ts";\nexport const view = useMapView;', "no-restricted-imports"],
   ...[
+    "self",
     "navigator",
     "location",
     "history",
@@ -58,7 +60,8 @@ describe("shared WoW code lint rule", () => {
   it("allows shared modules, local names that shadow a browser global, and other globalThis members", async () => {
     const code = [
       'import { MAP_PARAM } from "../data/worldMap/mapUrlParams";',
-      "export const read = (location: string, history: string[]) => [MAP_PARAM, location, ...history, globalThis.Math.PI];",
+      'import page from "./pages/00.json";',
+      "export const read = (location: string, history: string[]) => [MAP_PARAM, page, location, ...history, globalThis.Math.PI];",
     ].join("\n");
     expect(await brokenRules(code, `${WOW}/lib/example.ts`)).toEqual([]);
   }, 30_000);
