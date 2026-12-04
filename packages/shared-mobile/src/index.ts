@@ -13,7 +13,9 @@ export { installErrorReporting, reportClientError, setReportedScreen } from "./e
 export { assertSecureApiUrl } from "./utils/assertSecureApiUrl";
 export { refetchOnForeground } from "./utils/refetchOnForeground";
 export { clearDownloadCopies } from "./utils/clearDownloadCopies";
+export { clearFolder } from "./utils/clearFolder";
 export { clearDataExportFiles } from "./utils/dataExportFiles";
+export { clearPickerCopies, releasePickedFile } from "./utils/pickerCopies";
 export { requiredFieldLabel } from "./utils/requiredFieldLabel";
 export { deviceDecimalSeparator } from "./utils/deviceDecimalSeparator";
 export { confirmDiscard } from "./utils/confirmDiscard";

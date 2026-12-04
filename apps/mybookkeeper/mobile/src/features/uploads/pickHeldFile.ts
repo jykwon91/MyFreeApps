@@ -1,5 +1,5 @@
-import * as DocumentPicker from "expo-document-picker";
 import { discardFile, type FileForUpload } from "@platform/mobile";
+import { openDocumentPicker } from "@platform/mobile/documentPicker";
 import * as ImagePicker from "expo-image-picker";
 import { mimeTypeFor } from "@platform/core/utils/mimeTypeFor";
 import { preparePhoto } from "../capture/preparePhoto";
@@ -17,7 +17,7 @@ export async function holdPhoto(asset: ImagePicker.ImagePickerAsset, name: strin
 }
 
 export async function chooseHeldFile(types: readonly string[]): Promise<FileForUpload | null> {
-  const result = await DocumentPicker.getDocumentAsync({ type: [...types], copyToCacheDirectory: true });
+  const result = await openDocumentPicker({ type: [...types] });
   if (result.canceled) return null;
   const [asset] = result.assets;
   // Some Android pickers report a file they can't name as octet-stream; the extension says more.

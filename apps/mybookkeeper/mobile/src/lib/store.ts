@@ -1,7 +1,7 @@
 import { DEFAULT_REQUEST_TIMEOUT_MS } from "@platform/core/constants/requestTimeouts";
 import { configurePlatform } from "@platform/core/platform/configurePlatform";
 import { baseApi } from "@platform/core/store/baseApi";
-import { assertSecureApiUrl, installErrorReporting, clearDataExportFiles, onAccountLeft, refetchOnForeground, resetCacheOnAccountChange } from "@platform/mobile";
+import { assertSecureApiUrl, installErrorReporting, clearDataExportFiles, clearPickerCopies, onAccountLeft, refetchOnForeground, resetCacheOnAccountChange } from "@platform/mobile";
 import { configureStore } from "@reduxjs/toolkit";
 import { API_BASE_URL } from "../constants/api";
 import { stopAi } from "../features/aiPermission/aiPermission";
@@ -52,7 +52,7 @@ onAccountLeft(session, () => {
   store.dispatch(calendarFiltersChanged(NO_CALENDAR_FILTERS));
   // Each has to run whatever the others do: these are someone's records. Nothing may
   // escape either, or the session's next listener, which clears the cache, never runs.
-  for (const clear of [clearDocumentFiles, clearDataExportFiles, clearUploadQueue, clearReplyDrafts, clearReplyRequestIds, clearHeldFiles, clearSavedWorkspace, clearOnboardedWorkspaces, stopAi]) {
+  for (const clear of [clearDocumentFiles, clearDataExportFiles, clearPickerCopies, clearUploadQueue, clearReplyDrafts, clearReplyRequestIds, clearHeldFiles, clearSavedWorkspace, clearOnboardedWorkspaces, stopAi]) {
     try {
       clear();
     } catch (error) {

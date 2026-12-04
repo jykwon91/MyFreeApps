@@ -267,6 +267,34 @@ describe("CaptureScreen", () => {
     expect(await screen.findByRole("button", { name: "Done (1)" })).toBeTruthy();
   });
 
+  it("lets go of the files behind one it couldn't queue, and sends the ones ahead of it", async () => {
+    pickerReturns({ uri: "cache:/first.csv", name: "first.csv", size: 100 }, { uri: "cache:/third.csv", name: "third.csv", size: 100 });
+    // The second is gone from the cache before it can be moved into the queue.
+    mockPickDocuments.mockResolvedValue({
+      canceled: false,
+      assets: ["first", "second", "third"].map((name) => ({ uri: `cache:/${name}.csv`, name: `${name}.csv`, size: 100 })),
+    });
+    const server = acceptUploads();
+    await renderScreen();
+    await fireEvent.press(screen.getByRole("button", { name: "Files" }));
+    expect(await screen.findByText("I couldn't use that file. Want to try again?")).toBeTruthy();
+    await waitFor(() => expect(server.names).toEqual(["first.csv"]));
+    expect(fakeFiles()).not.toContain("cache:/third.csv");
+  });
+
+  it("lets go of the library's copies when a photo can't be prepared", async () => {
+    resetFakeFiles([...fakeFiles(), "doc:/other.jpg"]);
+    mockPickPhotos.mockResolvedValue({ canceled: false, assets: [{ uri: "doc:/small.jpg" }, { uri: "doc:/other.jpg" }] });
+    mockManipulate.mockImplementationOnce(() => {
+      throw new Error("unreadable");
+    });
+    await renderScreen();
+    await fireEvent.press(screen.getByRole("button", { name: "Library" }));
+    expect(await screen.findByText("I couldn't use those photos. Want to try again?")).toBeTruthy();
+    expect(fakeFiles()).not.toContain("doc:/small.jpg");
+    expect(fakeFiles()).not.toContain("doc:/other.jpg");
+  });
+
   it("shows each file go from waiting to sending to being read", async () => {
     pickerReturns({ uri: "cache:/lease.docx", name: "lease.docx", size: 100 }, { uri: "cache:/bank.csv", name: "bank.csv", size: 100 });
     const releases: (() => void)[] = [];
