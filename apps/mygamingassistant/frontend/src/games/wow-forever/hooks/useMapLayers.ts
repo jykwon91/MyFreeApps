@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
 import { DEFAULT_MAP_LAYERS, MAP_LAYERS_STORAGE_KEY } from "@/games/wow-forever/data/worldMap/layerCatalog";
 import type { MapLayerId } from "@/games/wow-forever/data/worldMap/mapLayerIds";
-import { readStored, writeStored } from "@/games/wow-forever/lib/safeLocalStorage";
+import { readStored, writeStored } from "@/games/wow-forever/lib/platform/deviceStorage";
 import type { MapLayerChoice } from "@/games/wow-forever/types/mapLayers/mapLayerChoice";
 import type { MapLayerSettings } from "@/games/wow-forever/types/mapLayers/mapLayerSettings";
 import {

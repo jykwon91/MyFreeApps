@@ -1,7 +1,7 @@
 import { useCallback, useMemo } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { GEAR_VIEW } from "@/games/wow-forever/data/gear/gearViews";
-import { GEAR_URL_PARAMS } from "@/games/wow-forever/hooks/useGearSettings";
+import { GEAR_URL_PARAMS } from "@/games/wow-forever/gear/gearSettings";
 import { decodeBisListFragment, isBisListFragment } from "@/games/wow-forever/lib/bisLists/bisListFragment";
 import type { SharedBisListLink } from "@/games/wow-forever/types/bisLists/sharedBisListLink";
 

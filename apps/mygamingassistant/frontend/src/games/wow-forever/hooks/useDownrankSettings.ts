@@ -6,7 +6,7 @@ import { parseDownrankSettings, writeDownrankSettings, type DownrankFallback } f
 import type { CharacterDefaultState } from "@/games/wow-forever/types/character/characterDefaultState";
 import type { DownrankFamily } from "@/games/wow-forever/types/downrank/downrankFamily";
 import type { DownrankSettings } from "@/games/wow-forever/types/downrank/downrankSettings";
-import { useLiveSearchParams } from "@platform/ui";
+import { useWowSearchParams } from "@/games/wow-forever/hooks/useWowSearchParams";
 
 /**
  * The calculator's settings, kept in the URL (every change replaces history). With nothing in the URL
@@ -15,7 +15,7 @@ import { useLiveSearchParams } from "@platform/ui";
 export function useDownrankSettings(
   families: readonly DownrankFamily[],
 ): [DownrankSettings, (patch: Partial<DownrankSettings>) => void, CharacterDefaultState | null] {
-  const [params, setParams] = useLiveSearchParams();
+  const [params, setParams] = useWowSearchParams();
   const [player] = usePlayerSettings();
   const { name } = useSelectedCharacter();
   // Re-read whenever the saved player changes (a different character, a level-up), not once at mount.

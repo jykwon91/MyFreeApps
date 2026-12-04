@@ -1,12 +1,12 @@
 import { useCallback, useMemo } from "react";
-import { useLiveSearchParams } from "@platform/ui";
+import { useWowSearchParams } from "@/games/wow-forever/hooks/useWowSearchParams";
 import {
   DEFAULT_GOAL_TARGET,
   GOALS_PARAM,
   GOAL_PLANNER_STORAGE_KEY,
   RECIPES_PARAM,
 } from "@/games/wow-forever/data/goalPlanner/goalPlannerConfig";
-import { readSavedSkill } from "@/games/wow-forever/hooks/useCraftingSkill";
+import { readSavedSkill } from "@/games/wow-forever/lib/professions/savedSkill";
 import { useSelectedCharacter } from "@/games/wow-forever/hooks/useSelectedCharacter";
 import { characterSkillIn } from "@/games/wow-forever/lib/character/characterSkill";
 import {
@@ -19,7 +19,7 @@ import {
 } from "@/games/wow-forever/lib/goalPlanner/goalParams";
 import { isCraftingProfession } from "@/games/wow-forever/lib/guideProfession";
 import type { CharacterResponse } from "@/games/wow-forever/types/character/characterResponse";
-import { readStored, writeStored } from "@/games/wow-forever/lib/safeLocalStorage";
+import { readStored, writeStored } from "@/games/wow-forever/lib/platform/deviceStorage";
 import type { GoalPlannerGoals } from "@/games/wow-forever/types/goalPlanner/goalPlannerGoals";
 import type { PlannerProfession } from "@/games/wow-forever/types/goalPlanner/plannerProfession";
 import type { ProfessionGoal } from "@/games/wow-forever/types/goalPlanner/professionGoal";
@@ -44,7 +44,7 @@ function startingSkill(profession: PlannerProfession, character: CharacterRespon
  * Back works) and are saved too, so a visit without a link picks up where you left off.
  */
 export function useGoalPlannerGoals(): GoalPlannerGoalsState {
-  const [params, setParams] = useLiveSearchParams();
+  const [params, setParams] = useWowSearchParams();
   const { character } = useSelectedCharacter();
   const goalsText = params.get(GOALS_PARAM);
   const recipesText = params.get(RECIPES_PARAM);

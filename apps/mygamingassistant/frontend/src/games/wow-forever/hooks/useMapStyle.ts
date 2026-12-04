@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { MAP_STYLE, MAP_STYLE_STORAGE_KEY } from "@/games/wow-forever/data/worldMap/mapStyle";
-import { readStored, writeStored } from "@/games/wow-forever/lib/safeLocalStorage";
+import { onStoredElsewhere, readStored, writeStored } from "@/games/wow-forever/lib/platform/deviceStorage";
 import type { MapStyle } from "@/games/wow-forever/types/mapStyle/mapStyle";
 import { parseMapStyle } from "@/games/wow-forever/worldMap/mapStyle";
 
@@ -8,10 +8,10 @@ const listeners = new Set<() => void>();
 
 function subscribe(listener: () => void): () => void {
   listeners.add(listener);
-  window.addEventListener("storage", listener);
+  const stopWatching = onStoredElsewhere([MAP_STYLE_STORAGE_KEY], listener);
   return () => {
     listeners.delete(listener);
-    window.removeEventListener("storage", listener);
+    stopWatching();
   };
 }
 

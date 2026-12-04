@@ -1,5 +1,5 @@
 import { MY_IDEAS_MAX, MY_IDEAS_STORAGE_KEY } from "@/games/wow-forever/data/featureRequests/suggestStorageKeys";
-import { readStored, writeStored } from "@/games/wow-forever/lib/safeLocalStorage";
+import { readStored, writeStored } from "@/games/wow-forever/lib/platform/deviceStorage";
 import { isUuid } from "@/games/wow-forever/lib/featureRequests/voterId";
 import type { PendingIdea } from "@/games/wow-forever/types/featureRequests/pendingIdea";
 

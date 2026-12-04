@@ -1,5 +1,5 @@
 import { VOTER_ID_STORAGE_KEY } from "@/games/wow-forever/data/featureRequests/suggestStorageKeys";
-import { readStored, writeStored } from "@/games/wow-forever/lib/safeLocalStorage";
+import { readStored, writeStored } from "@/games/wow-forever/lib/platform/deviceStorage";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 

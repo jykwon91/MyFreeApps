@@ -1,7 +1,7 @@
 import { useCallback, useMemo } from "react";
 import { DEFAULT_QUEST_FILTER, parseQuestFilter, writeQuestFilter } from "@/games/wow-forever/lib/quests/questFilterParams";
 import type { QuestFilter } from "@/games/wow-forever/types/quests/questFilter";
-import { useLiveSearchParams } from "@platform/ui";
+import { useWowSearchParams } from "@/games/wow-forever/hooks/useWowSearchParams";
 
 const PAGE_PARAM = "pages";
 const DEFAULT_PAGES = 1;
@@ -23,7 +23,7 @@ export function useQuestList(): {
   resetFilters: () => void;
   showMore: () => void;
 } {
-  const [params, setParams] = useLiveSearchParams();
+  const [params, setParams] = useWowSearchParams();
   const filter = useMemo(() => parseQuestFilter(params), [params]);
   const pages = useMemo(() => readPages(params), [params]);
 

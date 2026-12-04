@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from "react";
-import { readStored, writeStored } from "@/games/wow-forever/lib/safeLocalStorage";
+import { readStored, writeStored } from "@/games/wow-forever/lib/platform/deviceStorage";
 import { FLIGHT_MODE, type FlightMode, type TravelOptions } from "@/games/wow-forever/worldMap/directions";
 
 export const TRAVEL_SETTINGS_STORAGE_KEY = "mga.wowForever.worldMap.travel.v1";

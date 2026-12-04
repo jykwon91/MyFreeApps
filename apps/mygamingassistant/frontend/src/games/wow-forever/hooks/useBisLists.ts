@@ -2,7 +2,7 @@ import { useEffect, useReducer, useRef, type Dispatch } from "react";
 import { BIS_LISTS_STORAGE_KEY } from "@/games/wow-forever/data/bisLists/bisListConfig";
 import { bisListsReducer, EMPTY_BIS_LISTS } from "@/games/wow-forever/lib/bisLists/bisListsReducer";
 import { parseStoredBisLists } from "@/games/wow-forever/lib/bisLists/parseStoredBisLists";
-import { readStored, writeStored } from "@/games/wow-forever/lib/safeLocalStorage";
+import { onStoredElsewhere, readStored, writeStored } from "@/games/wow-forever/lib/platform/deviceStorage";
 import type { BisList } from "@/games/wow-forever/types/bisLists/bisList";
 import type { BisListAction } from "@/games/wow-forever/types/bisLists/bisListAction";
 import type { BisListsState } from "@/games/wow-forever/types/bisLists/bisListsState";
@@ -25,14 +25,11 @@ export function useBisLists(): [BisListsState, Dispatch<BisListAction>] {
   const fromOtherTab = useRef<readonly BisList[] | null>(null);
 
   useEffect(() => {
-    function onStorage(event: StorageEvent) {
-      if (event.key !== null && event.key !== BIS_LISTS_STORAGE_KEY) return;
+    return onStoredElsewhere([BIS_LISTS_STORAGE_KEY], () => {
       const incoming = loadStored();
       fromOtherTab.current = incoming.lists;
       dispatch({ type: "load", state: incoming });
-    }
-    window.addEventListener("storage", onStorage);
-    return () => window.removeEventListener("storage", onStorage);
+    });
   }, []);
 
   useEffect(() => {

@@ -1,5 +1,5 @@
 import { useCallback, useMemo } from "react";
-import { useLiveSearchParams } from "@platform/ui";
+import { useWowSearchParams } from "@/games/wow-forever/hooks/useWowSearchParams";
 import { AUCTION_FILTER_PARAMS } from "@/games/wow-forever/data/auctionHouse/auctionHouseParams";
 import { filtersFromParams, writeFiltersToParams } from "@/games/wow-forever/lib/auctionHouse/auctionFilterParams";
 import type { AuctionFilters } from "@/games/wow-forever/types/auctionHouse/auctionFilters";
@@ -11,7 +11,7 @@ import type { AuctionFiltersState } from "@/games/wow-forever/types/auctionHouse
  * value reads as "not set". The house, profession and recipe params are left alone.
  */
 export function useAuctionFilters(): AuctionFiltersState {
-  const [params, setParams] = useLiveSearchParams();
+  const [params, setParams] = useWowSearchParams();
   const filters = useMemo(() => filtersFromParams(params), [params]);
 
   const update = useCallback(

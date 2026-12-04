@@ -2,7 +2,7 @@
  * "Route there" for a stop: the World Map's own trip link (`useTrip`'s
  * params), from the stop before — or from "Your location" for the first.
  */
-import { FACTION_PARAM } from "@/games/wow-forever/hooks/useFactionOverride";
+import { FACTION_PARAM } from "@/games/wow-forever/lib/factionParam";
 import { DIR_PARAM, FROM_PARAM, TO_PARAM } from "@/games/wow-forever/hooks/useTrip";
 import type { PlayerFaction } from "@/games/wow-forever/types/worldMap";
 import { formatEndpoint, type Endpoint } from "@/games/wow-forever/worldMap/trip";

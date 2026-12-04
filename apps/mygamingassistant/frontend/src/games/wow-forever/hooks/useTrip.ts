@@ -8,7 +8,7 @@ import {
   type Endpoint,
   type TripStart,
 } from "@/games/wow-forever/worldMap/trip";
-import { useLiveSearchParams } from "@platform/ui";
+import { useWowSearchParams } from "@/games/wow-forever/hooks/useWowSearchParams";
 
 /** `?to=npc:5482` — where the trip goes. */
 export const TO_PARAM = "to";
@@ -37,7 +37,7 @@ export interface TripState {
 
 /** The trip lives in the URL, so every step of it can be linked and Back walks through them. */
 export function useTrip(): TripState {
-  const [params, setParams] = useLiveSearchParams();
+  const [params, setParams] = useWowSearchParams();
   const toText = params.get(TO_PARAM);
   const npcText = params.get(NPC_PARAM);
   const fromText = params.get(FROM_PARAM);

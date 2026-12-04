@@ -5,7 +5,7 @@ import {
   writeLibraryFilters,
 } from "@/games/wow-forever/lib/library/libraryFilterParams";
 import type { LibraryFilters } from "@/games/wow-forever/types/library/libraryFilters";
-import { useLiveSearchParams } from "@platform/ui";
+import { useWowSearchParams } from "@/games/wow-forever/hooks/useWowSearchParams";
 
 /** The book list's filters, read from and written to the URL (each change replaces history). */
 export function useLibraryFilters(): {
@@ -13,7 +13,7 @@ export function useLibraryFilters(): {
   update: (patch: Partial<LibraryFilters>) => void;
   reset: () => void;
 } {
-  const [params, setParams] = useLiveSearchParams();
+  const [params, setParams] = useWowSearchParams();
   const filters = useMemo(() => parseLibraryFilters(params), [params]);
   const update = useCallback(
     (patch: Partial<LibraryFilters>) =>

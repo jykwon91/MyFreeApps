@@ -18,7 +18,7 @@ import type { TalentBuild } from "@/games/wow-forever/types/talents/talentBuild"
 import type { TalentBuildState } from "@/games/wow-forever/types/talents/talentBuildState";
 import type { TalentOrderEntry } from "@/games/wow-forever/types/talents/talentOrderEntry";
 import type { TalentTree } from "@/games/wow-forever/types/talents/talentTree";
-import { useLiveSearchParams } from "@platform/ui";
+import { useWowSearchParams } from "@/games/wow-forever/hooks/useWowSearchParams";
 
 interface ReadBuild {
   build: TalentBuild;
@@ -73,7 +73,7 @@ function writeBuild(
  * history entry — Back leaves the calculator rather than undoing points.
  */
 export function useTalentBuild(trees: readonly TalentTree[]): TalentBuildState {
-  const [params, setParams] = useLiveSearchParams();
+  const [params, setParams] = useWowSearchParams();
   const { build, level, broken, order } = useMemo(() => readBuild(params, trees), [params, trees]);
 
   const change = useCallback(

@@ -2,7 +2,7 @@ import { useCallback, useMemo, useState } from "react";
 import { ENCHANT_SLOTS, type EnchantSlot } from "@/games/wow-forever/crafting/cheapestRoute";
 import { MAX_PRICE_COPPER, type EnteredPrices } from "@/games/wow-forever/crafting/matPrices";
 import { isCraftingProfession } from "@/games/wow-forever/lib/guideProfession";
-import { readStored, removeStored, writeStored } from "@/games/wow-forever/lib/safeLocalStorage";
+import { readStored, removeStored, writeStored } from "@/games/wow-forever/lib/platform/deviceStorage";
 import type { CraftingProfession } from "@/games/wow-forever/types/crafting";
 
 /**

@@ -49,8 +49,8 @@ export function useAskChat(data: AskToolData | null, turnstile: AskTurnstileStat
 
   useEffect(() => {
     if (undoChat === null) return;
-    const timer = window.setTimeout(() => setUndoChat(null), ASK_LIMITS.undoMs);
-    return () => window.clearTimeout(timer);
+    const timer = setTimeout(() => setUndoChat(null), ASK_LIMITS.undoMs);
+    return () => clearTimeout(timer);
   }, [undoChat]);
 
   const finish = useCallback(() => {

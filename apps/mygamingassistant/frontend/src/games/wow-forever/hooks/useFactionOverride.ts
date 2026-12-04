@@ -1,16 +1,7 @@
 import { useCallback } from "react";
-import { FACTION, type PlayerFaction } from "@/games/wow-forever/types/worldMap";
-import { useLiveSearchParams } from "@platform/ui";
-
-/** `?faction=H` — plan and search as this faction for this visit, without changing your saved one. */
-export const FACTION_PARAM = "faction";
-
-const PLAYER_FACTIONS: readonly PlayerFaction[] = [FACTION.alliance, FACTION.horde];
-
-/** Only a real player faction counts; anything else falls back to the saved faction. */
-export function parseFactionParam(raw: string | null): PlayerFaction | null {
-  return PLAYER_FACTIONS.find((f) => f === raw) ?? null;
-}
+import type { PlayerFaction } from "@/games/wow-forever/types/worldMap";
+import { useWowSearchParams } from "@/games/wow-forever/hooks/useWowSearchParams";
+import { FACTION_PARAM, parseFactionParam } from "@/games/wow-forever/lib/factionParam";
 
 export interface FactionOverride {
   faction: PlayerFaction | null;
@@ -19,7 +10,7 @@ export interface FactionOverride {
 }
 
 export function useFactionOverride(): FactionOverride {
-  const [params, setParams] = useLiveSearchParams();
+  const [params, setParams] = useWowSearchParams();
   const clear = useCallback(
     () =>
       setParams(

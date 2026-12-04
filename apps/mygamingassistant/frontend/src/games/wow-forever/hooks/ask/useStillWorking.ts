@@ -7,8 +7,8 @@ export function useStillWorking(busySince: number | null): boolean {
   useEffect(() => {
     if (busySince === null) return;
     const wait = Math.max(0, busySince + ASK_LIMITS.stillWorkingMs - Date.now());
-    const timer = window.setTimeout(() => setLateFor(busySince), wait);
-    return () => window.clearTimeout(timer);
+    const timer = setTimeout(() => setLateFor(busySince), wait);
+    return () => clearTimeout(timer);
   }, [busySince]);
   return busySince !== null && lateFor === busySince;
 }

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useWowSearchParams } from "@/games/wow-forever/hooks/useWowSearchParams";
 import { findClass, findSpec, LEVELING_SPEC_ID, type WowClassId } from "@/games/wow-forever/data/classes";
 import { findActivity, type FoodActivity } from "@/games/wow-forever/food/foodActivities";
 import { MAX_LEVEL, playerLevel } from "@/games/wow-forever/data/levelCap";
@@ -11,7 +11,7 @@ import {
 } from "@/games/wow-forever/hooks/usePlayerSettings";
 import { useSelectedCharacter } from "@/games/wow-forever/hooks/useSelectedCharacter";
 import { characterSkillIn } from "@/games/wow-forever/lib/character/characterSkill";
-import { readStored, writeStored } from "@/games/wow-forever/lib/safeLocalStorage";
+import { readStored, writeStored } from "@/games/wow-forever/lib/platform/deviceStorage";
 import type { CharacterDefaultState } from "@/games/wow-forever/types/character/characterDefaultState";
 import { PROFESSION } from "@/games/wow-forever/data/professions/professionTypes";
 
@@ -122,7 +122,7 @@ function toParams(s: FoodPickerSettings, base: FoodPickerSettings | null): Recor
  * question); they're also remembered for the next visit.
  */
 export function useFoodPickerSettings(): [FoodPickerSettings, (patch: Partial<FoodPickerSettings>) => void, CharacterDefaultState | null] {
-  const [params, setParams] = useSearchParams();
+  const [params, setParams] = useWowSearchParams();
   const [player] = usePlayerSettings();
   const { name, character } = useSelectedCharacter();
   const following = player.characterSlug !== null;
@@ -143,7 +143,7 @@ export function useFoodPickerSettings(): [FoodPickerSettings, (patch: Partial<Fo
     (next: FoodPickerSettings) => {
       pending.current = next;
       writeStored(FOOD_SETTINGS_STORAGE_KEY, next);
-      setParams(toParams(next, following ? base : null), { replace: true });
+      setParams(() => new URLSearchParams(toParams(next, following ? base : null)), { replace: true });
     },
     [base, following, setParams],
   );

@@ -1,5 +1,5 @@
 import { useCallback } from "react";
-import { useLiveSearchParams } from "@platform/ui";
+import { useWowSearchParams } from "@/games/wow-forever/hooks/useWowSearchParams";
 import { AUCTION_PROFESSION_PARAM, AUCTION_RECIPE_PARAM } from "@/games/wow-forever/data/auctionHouse/auctionHouseParams";
 import { isCraftingProfession } from "@/games/wow-forever/lib/guideProfession";
 import { parseRecipeParam } from "@/games/wow-forever/lib/auctionHouse/parseRecipeParam";
@@ -12,7 +12,7 @@ import type { CraftingProfession } from "@/games/wow-forever/types/crafting";
  * so Back returns to the materials list; everything else replaces.
  */
 export function useAuctionMaterialFilter(): AuctionMaterialFilter {
-  const [params, setParams] = useLiveSearchParams();
+  const [params, setParams] = useWowSearchParams();
   const rawProfession = params.get(AUCTION_PROFESSION_PARAM);
   const profession = isCraftingProfession(rawProfession) ? rawProfession : null;
   const recipe = profession ? parseRecipeParam(params.get(AUCTION_RECIPE_PARAM)) : null;

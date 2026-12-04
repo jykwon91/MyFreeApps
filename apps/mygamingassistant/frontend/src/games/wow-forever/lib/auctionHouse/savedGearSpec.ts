@@ -1,6 +1,6 @@
 import { findSpec, firstSpec, type WowClassId } from "@/games/wow-forever/data/classes";
-import { DEFAULT_GEAR_SETTINGS, GEAR_SETTINGS_STORAGE_KEY, parseGearSettings } from "@/games/wow-forever/hooks/useGearSettings";
-import { readStored } from "@/games/wow-forever/lib/safeLocalStorage";
+import { DEFAULT_GEAR_SETTINGS, GEAR_SETTINGS_STORAGE_KEY, parseGearSettings } from "@/games/wow-forever/gear/gearSettings";
+import { readStored } from "@/games/wow-forever/lib/platform/deviceStorage";
 import type { GearSettings } from "@/games/wow-forever/types/gearSettings";
 
 /** The spec the player last picked on the Best gear page, when it is for this class; else the class's first. */

@@ -6,7 +6,7 @@ import {
 } from "@/games/wow-forever/lib/itemBrowser/itemBrowserParams";
 import type { ItemBrowserFilters } from "@/games/wow-forever/types/itemBrowser/itemBrowserFilters";
 import type { ItemBrowserQuery } from "@/games/wow-forever/types/itemBrowser/itemBrowserQuery";
-import { useLiveSearchParams } from "@platform/ui";
+import { useWowSearchParams } from "@/games/wow-forever/hooks/useWowSearchParams";
 
 /**
  * The item browser's search, filters, sort, view and "Show more" pages, read from
@@ -20,7 +20,7 @@ export function useItemBrowserQuery(knownTypes: readonly string[]): {
   resetFilters: () => void;
   showMore: () => void;
 } {
-  const [params, setParams] = useLiveSearchParams();
+  const [params, setParams] = useWowSearchParams();
   const query = useMemo(() => parseItemBrowserQuery(params, knownTypes), [params, knownTypes]);
   const write = useCallback(
     (next: (current: ItemBrowserQuery) => ItemBrowserQuery) =>

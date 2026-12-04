@@ -2,7 +2,7 @@ import { useCallback, useMemo } from "react";
 import { parseBoardFilters, withBoardFilters } from "@/games/wow-forever/lib/featureRequests/boardParams";
 import type { BoardFilters } from "@/games/wow-forever/types/featureRequests/boardFilters";
 import type { UpdateBoardFilters } from "@/games/wow-forever/types/featureRequests/updateBoardFilters";
-import { useLiveSearchParams } from "@platform/ui";
+import { useWowSearchParams } from "@/games/wow-forever/hooks/useWowSearchParams";
 
 /**
  * The board's filters, kept in the URL. Changing a filter replaces the history entry (Back leaves the
@@ -10,7 +10,7 @@ import { useLiveSearchParams } from "@platform/ui";
  * unless `replace` is asked for (following a merged story's link must not leave a Back trap).
  */
 export function useBoardFilters(): [BoardFilters, UpdateBoardFilters] {
-  const [params, setParams] = useLiveSearchParams();
+  const [params, setParams] = useWowSearchParams();
   const filters = useMemo(() => parseBoardFilters(params), [params]);
   const update = useCallback<UpdateBoardFilters>(
     (patch, options) => {

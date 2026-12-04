@@ -5,7 +5,7 @@ import { MemoryRouter } from "react-router-dom";
 import BisListsView from "@/games/wow-forever/components/gear/bisLists/BisListsView";
 import { BIS_LISTS_STORAGE_KEY } from "@/games/wow-forever/data/bisLists/bisListConfig";
 import { decodeGearData } from "@/games/wow-forever/gear/decodeGearData";
-import { DEFAULT_GEAR_SETTINGS } from "@/games/wow-forever/hooks/useGearSettings";
+import { DEFAULT_GEAR_SETTINGS } from "@/games/wow-forever/gear/gearSettings";
 import { decodeBisListFragment } from "@/games/wow-forever/lib/bisLists/bisListFragment";
 import type { SharedBisList } from "@/games/wow-forever/types/bisLists/sharedBisList";
 import type { SharedBisListLink } from "@/games/wow-forever/types/bisLists/sharedBisListLink";

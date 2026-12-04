@@ -3,9 +3,7 @@ import { LIBRARY_STATUS } from "@/games/wow-forever/data/library/libraryConfig";
 import { loadLibrary } from "@/games/wow-forever/lib/library/loadLibrary";
 import type { LibraryData } from "@/games/wow-forever/types/library/libraryData";
 import type { LibraryState } from "@/games/wow-forever/types/library/libraryState";
-
-// The browser remembers a module import that failed and won't fetch it again, so a retry reloads the page.
-const reloadPage = () => window.location.reload();
+import { reloadApp } from "@/games/wow-forever/lib/platform/reloadApp";
 
 /** The library page's data, loaded on mount. */
 export function useLibrary(): LibraryState {
@@ -24,6 +22,6 @@ export function useLibrary(): LibraryState {
   }, []);
 
   if (data) return { status: LIBRARY_STATUS.ready, data };
-  if (failed) return { status: LIBRARY_STATUS.error, retry: reloadPage };
+  if (failed) return { status: LIBRARY_STATUS.error, retry: reloadApp };
   return { status: LIBRARY_STATUS.loading };
 }

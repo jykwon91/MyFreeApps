@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react";
 import { findClass, type WowClassId } from "@/games/wow-forever/data/classes";
 import { MAX_LEVEL, playerLevel } from "@/games/wow-forever/data/levelCap";
 import { characterSlugFromName } from "@/games/wow-forever/lib/character/characterSlug";
-import { readStored, writeStored } from "@/games/wow-forever/lib/safeLocalStorage";
+import { onStoredElsewhere, readStored, readStoredText, writeStored } from "@/games/wow-forever/lib/platform/deviceStorage";
 import { PLAYER_OVERRIDE_FIELDS } from "@/games/wow-forever/data/character/playerOverrideFields";
 import type { PlayerOverrideField } from "@/games/wow-forever/types/character/playerOverrideField";
 import { FACTION, type PlayerFaction } from "@/games/wow-forever/types/worldMap";
@@ -55,14 +55,6 @@ export function parsePlayerSettings(raw: unknown): PlayerSettings | null {
   return { faction, classId: cls.id, zoneId, level, position, characterSlug };
 }
 
-function readRaw(): string | null {
-  try {
-    return window.localStorage.getItem(PLAYER_SETTINGS_STORAGE_KEY);
-  } catch {
-    return null;
-  }
-}
-
 interface Snapshot<T = PlayerSettings> {
   /** The stored string this value was read from (or couldn't replace). */
   raw: string | null;
@@ -76,26 +68,25 @@ interface Snapshot<T = PlayerSettings> {
 let cached: Snapshot | null = null;
 let unsaved: Snapshot | null = null;
 const listeners = new Set<() => void>();
+let stopWatching: (() => void) | null = null;
 
 function notify(): void {
   listeners.forEach((listener) => listener());
 }
 
-function onStorage(event: StorageEvent): void {
-  if (event.key === null || event.key === PLAYER_SETTINGS_STORAGE_KEY || event.key === PLAYER_OVERRIDES_STORAGE_KEY) notify();
-}
-
 function subscribe(listener: () => void): () => void {
-  if (listeners.size === 0) window.addEventListener("storage", onStorage);
+  stopWatching ??= onStoredElsewhere([PLAYER_SETTINGS_STORAGE_KEY, PLAYER_OVERRIDES_STORAGE_KEY], notify);
   listeners.add(listener);
   return () => {
     listeners.delete(listener);
-    if (listeners.size === 0) window.removeEventListener("storage", onStorage);
+    if (listeners.size > 0) return;
+    stopWatching?.();
+    stopWatching = null;
   };
 }
 
 function getSnapshot(): PlayerSettings {
-  const raw = readRaw();
+  const raw = readStoredText(PLAYER_SETTINGS_STORAGE_KEY);
   if (unsaved && unsaved.raw === raw) return unsaved.value;
   unsaved = null;
   if (!cached || cached.raw !== raw) {
@@ -113,16 +104,8 @@ const NO_OVERRIDES: readonly PlayerOverrideField[] = [];
 let overridesCache: Snapshot<readonly PlayerOverrideField[]> | null = null;
 let overridesUnsaved: Snapshot<readonly PlayerOverrideField[]> | null = null;
 
-function readOverridesRaw(): string | null {
-  try {
-    return window.localStorage.getItem(PLAYER_OVERRIDES_STORAGE_KEY);
-  } catch {
-    return null;
-  }
-}
-
 function getOverridesSnapshot(): readonly PlayerOverrideField[] {
-  const raw = readOverridesRaw();
+  const raw = readStoredText(PLAYER_OVERRIDES_STORAGE_KEY);
   if (overridesUnsaved && overridesUnsaved.raw === raw) return overridesUnsaved.value;
   overridesUnsaved = null;
   if (!overridesCache || overridesCache.raw !== raw) {
@@ -133,7 +116,7 @@ function getOverridesSnapshot(): readonly PlayerOverrideField[] {
 
 function writeOverrides(next: readonly PlayerOverrideField[]): void {
   writeStored(PLAYER_OVERRIDES_STORAGE_KEY, next);
-  const raw = readOverridesRaw();
+  const raw = readStoredText(PLAYER_OVERRIDES_STORAGE_KEY);
   if (raw === JSON.stringify(next)) overridesCache = { raw, value: next };
   else overridesUnsaved = { raw, value: next };
 }
@@ -188,7 +171,7 @@ function writeSettings(prev: PlayerSettings, patch: Partial<PlayerSettings>): vo
     next.position = null;
   }
   writeStored(PLAYER_SETTINGS_STORAGE_KEY, next);
-  const raw = readRaw();
+  const raw = readStoredText(PLAYER_SETTINGS_STORAGE_KEY);
   // Keep `next` itself as the snapshot (not a re-parse of storage), so callers
   // that compare what they just set by identity (the World Map's position) see it.
   if (raw === JSON.stringify(next)) {

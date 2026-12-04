@@ -23,14 +23,14 @@ export function useRefreshWatch(active: boolean, refetch: () => unknown, options
 
   useEffect(() => {
     if (!active) return undefined;
-    const poll = window.setInterval(() => {
+    const poll = setInterval(() => {
       latest.current.onPoll();
       void refetch();
     }, latest.current.pollMs);
-    const giveUp = window.setTimeout(() => latest.current.onGiveUp(), latest.current.timeoutMs);
+    const giveUp = setTimeout(() => latest.current.onGiveUp(), latest.current.timeoutMs);
     return () => {
-      window.clearInterval(poll);
-      window.clearTimeout(giveUp);
+      clearInterval(poll);
+      clearTimeout(giveUp);
     };
   }, [active, refetch]);
 }

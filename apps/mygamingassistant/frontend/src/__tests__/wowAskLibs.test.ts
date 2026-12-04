@@ -5,7 +5,7 @@ import { ASK_COPY } from "@/games/wow-forever/data/ask/askCopy";
 import { ASK_FAILURE } from "@/games/wow-forever/data/ask/askFailureKinds";
 import { ASK_STORAGE_KEY } from "@/games/wow-forever/data/ask/askLimits";
 import { ASK_TOOL } from "@/games/wow-forever/data/ask/askTools";
-import { FACTION_PARAM, parseFactionParam } from "@/games/wow-forever/hooks/useFactionOverride";
+import { FACTION_PARAM, parseFactionParam } from "@/games/wow-forever/lib/factionParam";
 import { askFailureFrom } from "@/games/wow-forever/lib/ask/askFailure";
 import { sitePagesMentioned } from "@/games/wow-forever/lib/ask/askFollowUps";
 import {

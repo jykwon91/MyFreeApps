@@ -5,7 +5,7 @@ import { playstyleFor, playstylesFor } from "@/games/wow-forever/lib/builds/play
 import { playstyleScorer } from "@/games/wow-forever/lib/builds/playstyleScorer";
 import { shoppingList } from "@/games/wow-forever/lib/builds/shoppingList";
 import { statSearchWeights } from "@/games/wow-forever/lib/builds/statSearchWeights";
-import { DEFAULT_GEAR_SETTINGS } from "@/games/wow-forever/hooks/useGearSettings";
+import { DEFAULT_GEAR_SETTINGS } from "@/games/wow-forever/gear/gearSettings";
 import type { PlacedPick } from "@/games/wow-forever/types/builds/placedPick";
 import type { ClientItem } from "@/games/wow-forever/types/clientItem";
 

@@ -2,9 +2,9 @@ import { useCallback } from "react";
 import { parseSpec } from "@/games/wow-forever/crafting/craftSpecs";
 import { CRAFTING_SPECS } from "@/games/wow-forever/data/professions/crafting/craftingSpecs";
 import { isCraftingProfession } from "@/games/wow-forever/lib/guideProfession";
-import { readStored, writeStored } from "@/games/wow-forever/lib/safeLocalStorage";
+import { readStored, writeStored } from "@/games/wow-forever/lib/platform/deviceStorage";
 import type { CraftingProfession } from "@/games/wow-forever/types/crafting";
-import { useLiveSearchParams } from "@platform/ui";
+import { useWowSearchParams } from "@/games/wow-forever/hooks/useWowSearchParams";
 
 export const CRAFT_SPEC_STORAGE_KEY = "mga.wowForever.professions.spec.v1";
 export const SPEC_PARAM = "spec";
@@ -28,7 +28,7 @@ function parseStored(raw: unknown): StoredSpecs | null {
  * `?spec=` link wins for that visit; choosing saves it per profession.
  */
 export function useCraftingSpec(profession: CraftingProfession): [string | null, (spec: string | null) => void] {
-  const [params, setParams] = useLiveSearchParams();
+  const [params, setParams] = useWowSearchParams();
   const specs = CRAFTING_SPECS[profession];
   const fromUrl = parseSpec(specs, params.get(SPEC_PARAM));
   const spec = fromUrl ?? readStored(CRAFT_SPEC_STORAGE_KEY, parseStored, {})[profession] ?? null;

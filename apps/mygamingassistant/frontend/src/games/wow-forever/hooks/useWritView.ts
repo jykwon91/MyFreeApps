@@ -1,5 +1,5 @@
 import { useCallback, useMemo } from "react";
-import { useLiveSearchParams } from "@platform/ui";
+import { useWowSearchParams } from "@/games/wow-forever/hooks/useWowSearchParams";
 import {
   PROFESSION_SEARCH_DEBOUNCE_MS,
   PROFESSION_SEARCH_PARAM,
@@ -31,7 +31,7 @@ export interface WritViewState {
  * can be shared and Back returns to it. Changes replace the history entry, so Back leaves the page.
  */
 export function useWritView(knownLocations: readonly string[]): WritViewState {
-  const [params, setParams] = useLiveSearchParams();
+  const [params, setParams] = useWowSearchParams();
   const search = useDebouncedSearchParam(PROFESSION_SEARCH_PARAM, PROFESSION_SEARCH_DEBOUNCE_MS);
   const { setText } = search;
   const view = useMemo(() => writViewFromParams(params, knownLocations), [params, knownLocations]);

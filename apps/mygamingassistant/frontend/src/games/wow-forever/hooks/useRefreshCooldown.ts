@@ -51,15 +51,15 @@ export function useRefreshCooldown(availableAt: string | null): RefreshCooldown 
 
   useEffect(() => {
     if (!running) return undefined;
-    const tick = window.setInterval(() => setNowMs(Date.now()), COOLDOWN_TICK_MS);
-    return () => window.clearInterval(tick);
+    const tick = setInterval(() => setNowMs(Date.now()), COOLDOWN_TICK_MS);
+    return () => clearInterval(tick);
   }, [running]);
 
   useEffect(() => {
     const wait = localEndMs !== null ? localEndMs - Date.now() : cooldownLeftMs(availableAt, Date.now());
     if (wait <= 0) return undefined;
-    const timer = window.setTimeout(() => setNowMs(Date.now()), wait);
-    return () => window.clearTimeout(timer);
+    const timer = setTimeout(() => setNowMs(Date.now()), wait);
+    return () => clearTimeout(timer);
   }, [availableAt, localEndMs]);
 
   return { cooldownLeft, nowMs, syncClock, startCooldown };
