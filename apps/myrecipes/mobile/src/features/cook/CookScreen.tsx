@@ -9,6 +9,7 @@ import { View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useErrorSinceOpening } from "@myrecipes/api-client/hooks/useErrorSinceOpening";
 import { COOK_COPY_MESSAGES } from "../../constants/cook";
+import { useSignedInEmail } from "../../hooks/useSignedInEmail";
 import type { OpenedCookRecipe } from "../../types/OpenedCookRecipe";
 import { hasCookSteps } from "../../utils/hasCookSteps";
 import { isNoResponse } from "@platform/core/utils/isNoResponse";
@@ -31,7 +32,9 @@ export default function CookScreen() {
   const version = recipe?.latest_version;
   const cookable = version && hasCookSteps(version) ? version : null;
   const isOffline = !recipe && hasFailed && isNoResponse(error);
-  const savedCopy = useMemo(() => (isOffline ? loadCookCopy(id) : null), [id, isOffline]);
+  // Copies are one person's, and a cold start can get here before the stored session has said whose.
+  const email = useSignedInEmail();
+  const savedCopy = useMemo(() => (isOffline && email ? loadCookCopy(id) : null), [email, id, isOffline]);
 
   // Frozen on opening: a refetch mustn't change or remove the steps under someone mid-recipe.
   const [frozen, setFrozen] = useState<OpenedCookRecipe | null>(null);
@@ -45,8 +48,8 @@ export default function CookScreen() {
   const isLoadFailed = !opened && !recipe && hasFailed && !isGone;
 
   useEffect(() => {
-    if (recipe && cookable) saveCookCopy(id, recipe.title, cookable);
-  }, [cookable, id, recipe]);
+    if (email && recipe && cookable) saveCookCopy(id, recipe.title, cookable);
+  }, [cookable, email, id, recipe]);
 
   useEffect(() => {
     if (isGone) dispatch(forgetRecipe(id));
