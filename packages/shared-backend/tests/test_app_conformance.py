@@ -2210,6 +2210,68 @@ class TestPhoneAppsNeverOpenTheirOwnWebsite:
         assert not found, f"{found}: {self._RULE}"
 
 
+_DOCUMENT_PICK = re.compile(r"\bgetDocumentAsync\s*\(")
+_DOCUMENT_PICK_CLEARING_INBOX = re.compile(r"\bclearingPickerInbox\(\s*\(\s*\)\s*=>\s*DocumentPicker\.getDocumentAsync\s*\(")
+_PICKER_COPIES_AT_LAUNCH = re.compile(r"^\s+clearPickerCopies\(\);", re.MULTILINE)
+_PICKER_COPIES_AT_SIGN_OUT = re.compile(r"onAccountLeft\(session,.*?\bclearPickerCopies\b", re.DOTALL)
+
+
+def _every_pick_clears_the_inbox(source: str) -> bool:
+    return len(_DOCUMENT_PICK.findall(source)) == len(_DOCUMENT_PICK_CLEARING_INBOX.findall(source))
+
+
+def _apps_that_pick_documents() -> list[str]:
+    return [
+        app
+        for app in _PHONE_APPS
+        if any(
+            _DOCUMENT_PICK.search(path.read_text(encoding="utf-8"))
+            for path in _phone_source_files()
+            if path.relative_to(_REPO_ROOT).parts[:2] == ("apps", app)
+        )
+    ]
+
+
+class TestPhonePickedDocumentsAreNotLeftBehind:
+    """A document picked on a phone is someone's paperwork, and picking it makes copies nothing else removes.
+
+    iOS's picker copies each chosen file into tmp/<bundle id>-Inbox and expo-document-picker hands back a
+    second copy in the cache, so every pick goes through clearingPickerInbox, and every app that picks
+    documents clears what's left with clearPickerCopies at launch and when the account leaves the phone.
+    """
+
+    def test_the_scan_finds_the_apps_that_pick_documents(self) -> None:
+        assert {"mybookkeeper", "myjobhunter"} <= set(_apps_that_pick_documents())
+
+    @pytest.mark.parametrize(
+        "source, is_clean",
+        [
+            ("await clearingPickerInbox(() => DocumentPicker.getDocumentAsync({ type }));", True),
+            ("await clearingPickerInbox(() =>\n    DocumentPicker.getDocumentAsync({ type }),\n  );", True),
+            ("await DocumentPicker.getDocumentAsync({ type });", False),
+            ("await getDocumentAsync({ type });", False),
+        ],
+    )
+    def test_the_scan_recognises_a_bare_pick(self, source: str, is_clean: bool) -> None:
+        assert _every_pick_clears_the_inbox(source) is is_clean, source
+
+    def test_every_pick_removes_ios_copy(self) -> None:
+        bare = [
+            path.relative_to(_REPO_ROOT).as_posix()
+            for path in _phone_source_files()
+            if not _every_pick_clears_the_inbox(path.read_text(encoding="utf-8"))
+        ]
+        assert not bare, f"{bare}: wrap the pick, as clearingPickerInbox(() => DocumentPicker.getDocumentAsync(...))"
+
+    @pytest.mark.parametrize("app", _apps_that_pick_documents())
+    def test_app_clears_picked_copies_at_launch_and_sign_out(self, app: str) -> None:
+        mobile = _REPO_ROOT / "apps" / app / "mobile"
+        layout = (mobile / "app" / "_layout.tsx").read_text(encoding="utf-8")
+        store = (mobile / "src" / "lib" / "store.ts").read_text(encoding="utf-8")
+        assert _PICKER_COPIES_AT_LAUNCH.search(layout), f"{app}: call clearPickerCopies() at launch, in app/_layout.tsx"
+        assert _PICKER_COPIES_AT_SIGN_OUT.search(store), f"{app}: call clearPickerCopies in onAccountLeft, in src/lib/store.ts"
+
+
 class TestPhoneSignInHasItsTurnstileSiteKey:
     """The phone's sign-up and password reset show Turnstile, and the backend's boot guard forces a secret on
     every app that signs in, so an empty site key means no captcha and a 400 in production. The scaffold

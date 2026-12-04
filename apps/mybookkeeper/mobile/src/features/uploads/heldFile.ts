@@ -8,7 +8,8 @@ function heldDirectory(): Directory {
 
 /**
  * Screening reports and leases are about someone else, so they don't wait on the phone the way
- * receipts do. The one being uploaded sits here so that Try again works, and nowhere else.
+ * receipts do. The one being uploaded sits here so that Try again works, and nowhere else: it's
+ * moved here, and pickHeldFile removes the other copies a picker makes.
  */
 export function holdFile(sourceUri: string, name: string): string {
   const source = new File(sourceUri);

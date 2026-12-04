@@ -1,4 +1,4 @@
-import { clearDataExportFiles, RootProviders, useReportedScreen } from "@platform/mobile";
+import { clearDataExportFiles, clearPickerCopies, RootProviders, useReportedScreen } from "@platform/mobile";
 import { StatusBar } from "expo-status-bar";
 import { Provider } from "react-redux";
 import RootStack from "../src/features/account/RootStack";
@@ -14,6 +14,7 @@ export default function RootLayout() {
     clearHeldFiles();
     clearDocumentFiles();
     clearDataExportFiles();
+    clearPickerCopies();
   }, []);
 
   return (

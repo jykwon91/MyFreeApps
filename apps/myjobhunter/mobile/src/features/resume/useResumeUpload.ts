@@ -3,7 +3,7 @@ import { useUploadResumeMutation } from "@myjobhunter/api-client/store/resumesAp
 import { resumeUploadProblem } from "@myjobhunter/api-client/utils/resumeUploadProblem";
 import { isCancelledRequest } from "@platform/core/utils/isCancelledRequest";
 import { writeOutcome } from "@platform/core/utils/writeOutcome";
-import { discardFile, filePart, useToast, type FileForUpload } from "@platform/mobile";
+import { filePart, releasePickedFile, useToast, type FileForUpload } from "@platform/mobile";
 import { useEffect, useRef, useState } from "react";
 import { RESUME_MESSAGES as MESSAGES } from "../../constants/resume";
 import { pickDocumentFile } from "../../lib/pickDocumentFile";
@@ -31,13 +31,19 @@ export function useResumeUpload(): ResumeUploadControls {
   const inFlight = useRef(false);
 
   useEffect(() => () => {
-    if (unsentRef.current) discardFile(unsentRef.current.uri);
+    if (unsentRef.current) releasePickedFile(unsentRef.current.uri);
   }, []);
 
   function keep(file: FileForUpload | null): void {
-    if (unsentRef.current && unsentRef.current !== file) discardFile(unsentRef.current.uri);
+    if (unsentRef.current && unsentRef.current !== file) releasePickedFile(unsentRef.current.uri);
     unsentRef.current = file;
     setUnsent(file);
+  }
+
+  /** For a file there's no more use for: sent, or refused. */
+  function finishWith(file: FileForUpload): void {
+    releasePickedFile(file.uri);
+    keep(null);
   }
 
   async function upload(): Promise<void> {
@@ -72,6 +78,7 @@ export function useResumeUpload(): ResumeUploadControls {
     if (!file) return;
     const problem = resumeUploadProblem(file);
     if (problem) {
+      releasePickedFile(file.uri);
       showToast(resumeUploadFailure(problem), "error");
       return;
     }
@@ -83,12 +90,13 @@ export function useResumeUpload(): ResumeUploadControls {
     form.append("file", filePart(file));
     try {
       const job = await uploadResume(form).unwrap();
-      keep(null);
+      finishWith(file);
       setUploadedId(job.id);
       showToast(MESSAGES.uploaded(file.name));
     } catch (error) {
       // Only a file that may not have gone through is kept: a refusal means sending it again won't change it.
-      keep(writeOutcome(error) === "unknown" ? file : null);
+      if (writeOutcome(error) === "unknown") keep(file);
+      else finishWith(file);
       // A cache reset (sign-out, account change) called it off: there's nobody left to tell.
       if (!isCancelledRequest(error)) showToast(resumeUploadFailure(null, error), "error");
     }

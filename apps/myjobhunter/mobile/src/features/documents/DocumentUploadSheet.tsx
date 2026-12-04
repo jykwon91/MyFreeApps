@@ -8,8 +8,8 @@ import { documentUploadProblem } from "@myjobhunter/api-client/utils/documentUpl
 import { fillDocumentUploadForm } from "@myjobhunter/api-client/utils/fillDocumentUploadForm";
 import { tooLongProblem } from "@platform/core/utils/tooLongProblem";
 import { formatFileSize } from "@platform/core/utils/fileSize";
-import { ChoiceGroup, FieldError, FieldLabel, filePart, FormField, FormSheet, LoadingButton, requiredFieldLabel, useFieldChain, useTheme, useToast, type FileForUpload } from "@platform/mobile";
-import { useState } from "react";
+import { ChoiceGroup, FieldError, FieldLabel, filePart, FormField, FormSheet, LoadingButton, releasePickedFile, requiredFieldLabel, useFieldChain, useTheme, useToast, type FileForUpload } from "@platform/mobile";
+import { useEffect, useState } from "react";
 import { Text, View } from "react-native";
 import { DOCUMENT_MESSAGES as MESSAGES } from "../../constants/documents";
 import { documentUploadFailure } from "../../lib/documentUploadFailure";
@@ -34,6 +34,12 @@ export default function DocumentUploadSheet({ applicationId, onClose }: Document
   const fields = useFieldChain(["title"], { onLast: upload, isLastBlocked: isBusy, lastReturnKey: "done" });
   const fileError = hasTried && !file ? MESSAGES.fileRequired : undefined;
 
+  // The chosen file is let go of when another replaces it, and when the sheet goes, sent or not.
+  useEffect(() => {
+    if (!file) return undefined;
+    return () => releasePickedFile(file.uri);
+  }, [file]);
+
   async function choose(): Promise<void> {
     setIsPicking(true);
     try {
@@ -42,6 +48,7 @@ export default function DocumentUploadSheet({ applicationId, onClose }: Document
       if (!picked) return;
       const problem = documentUploadProblem(picked);
       if (problem) {
+        releasePickedFile(picked.uri);
         setFailure(documentUploadFailure(problem));
         return;
       }
