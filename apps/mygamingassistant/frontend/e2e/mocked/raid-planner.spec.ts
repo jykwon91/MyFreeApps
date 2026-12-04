@@ -123,6 +123,18 @@ function clicksReachThePage(page: Page): Promise<boolean> {
   });
 }
 
+/**
+ * Press Space on a player's handle and wait until the keyboard drag can take its next key. dnd-kit's `KeyboardSensor`
+ * starts listening for keys in a `setTimeout` it queues as the Space is handled, and the drag can be announced before
+ * that timer runs, so an arrow sent on the announcement alone can go unheard. A timer queued after the press runs
+ * after dnd-kit's.
+ */
+async function liftWithKeyboard(page: Page, handleName: string): Promise<void> {
+  await handle(page, handleName).focus();
+  await page.keyboard.press("Space");
+  await page.evaluate(() => new Promise<void>((resolve) => setTimeout(resolve)));
+}
+
 /** Every plan request sent the link's token, and only it. */
 function expectOnlyThePlannerToken(routes: PlanRoutes): void {
   expect(routes.authorizations().length).toBeGreaterThan(0);
@@ -179,10 +191,9 @@ test("moves players with the keyboard, saying where they are at each step, and E
   await openPlanner(page);
   const live = page.locator('[id^="DndLiveRegion"]');
 
-  await handle(page, "Aldren, Protection Warrior").focus();
-  await page.keyboard.press("Space");
-  // Picked up, then over the seat they're lifted from.
-  await expect(live).toHaveText(/^(Picked up Aldren\.|Aldren is over Group 1 slot 1\.)$/);
+  await liftWithKeyboard(page, "Aldren, Protection Warrior");
+  // Over the seat they're lifted from: the seats are measured, so an arrow has somewhere to go from.
+  await expect(live).toHaveText("Aldren is over Group 1 slot 1.");
   await page.keyboard.press("ArrowDown");
   await expect(live).toHaveText("Aldren is over Group 1 slot 2, where Brisa sits.");
   await page.keyboard.press("ArrowDown");
@@ -192,10 +203,11 @@ test("moves players with the keyboard, saying where they are at each step, and E
   await page.keyboard.press("Space");
   await expect(live).toHaveText("Dropped Aldren in Group 1 slot 4.");
   await expect.poll(() => seatsIn(page, 1)).toEqual(["", "Brisa", "Cael", "Aldren", ""]);
+  // Focus follows them to their new seat, a frame after the drop: before anyone else's handle takes it.
+  await expect(handle(page, "Aldren, Protection Warrior")).toBeFocused();
 
-  await handle(page, "Brisa, Combat Rogue").focus();
-  await page.keyboard.press("Space");
-  await expect(live).toHaveText(/^(Picked up Brisa\.|Brisa is over Group 1 slot 2\.)$/);
+  await liftWithKeyboard(page, "Brisa, Combat Rogue");
+  await expect(live).toHaveText("Brisa is over Group 1 slot 2.");
   await page.keyboard.press("ArrowRight");
   await expect(live).toHaveText("Brisa is over Group 2 slot 2, where Gwyn sits.");
   await page.keyboard.press("Escape");
