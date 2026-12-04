@@ -1,11 +1,13 @@
 import { refreshSessionOnce } from "@platform/core/lib/session-refresh";
-import type { SessionRefreshResult } from "@platform/core";
+import type { SessionRefreshResult, SignInRenewalNeed } from "@platform/core";
 import * as Device from "expo-device";
+import type { AccessTokenDeadlines } from "../types/AccessTokenDeadlines";
 import type { MobileSession } from "../types/MobileSession";
 import type { SessionState } from "../types/SessionState";
 import type { SignInCredentials } from "../types/SignInCredentials";
 import type { SignInResult } from "../types/SignInResult";
 import type { StoredSession } from "../types/StoredSession";
+import { accessTokenDeadlines } from "./accessTokenDeadlines";
 import { requestLogin, requestLogout, requestRefresh } from "./mobileAuthApi";
 import {
   currentInstallStamp,
@@ -23,6 +25,7 @@ import { reportClientError } from "../errorReporting/errorReporter";
 export function createMobileSession(): MobileSession {
   let state: SessionState = { status: "restoring" };
   let accessToken: string | null = null;
+  let deadlines: AccessTokenDeadlines | null = null;
   let stored: StoredSession | null = null;
   // Moves on whenever the session is replaced or ended, so a slower request can't undo it.
   let generation = 0;
@@ -30,6 +33,11 @@ export function createMobileSession(): MobileSession {
   let pendingWrites: Promise<unknown> = Promise.resolve();
   let signingIn: Promise<SignInResult> | null = null;
   const listeners = new Set<() => void>();
+
+  function holdAccessToken(token: string | null): void {
+    accessToken = token;
+    deadlines = token === null ? null : accessTokenDeadlines(token, Date.now());
+  }
 
   function setState(next: SessionState): void {
     state = next;
@@ -86,6 +94,15 @@ export function createMobileSession(): MobileSession {
     return restoring;
   }
 
+  async function renewalNeed(): Promise<SignInRenewalNeed> {
+    if (deadlines !== null && Date.now() < deadlines.renewAt) return "none";
+    // At launch, who this is isn't known until the stored session has been read.
+    await start();
+    if (stored === null) return "none";
+    if (deadlines === null || Date.now() >= deadlines.usableUntil) return "required";
+    return Date.now() >= deadlines.renewAt ? "due" : "none";
+  }
+
   async function refreshSession(): Promise<SessionRefreshResult> {
     await start();
     if (state.status === "unreadable") return "unavailable";
@@ -103,7 +120,7 @@ export function createMobileSession(): MobileSession {
     }
 
     const next: StoredSession = { ...current, refreshToken: result.refresh_token, sessionId: result.session_id };
-    accessToken = result.access_token;
+    holdAccessToken(result.access_token);
     stored = next;
     // If this fails the phone still holds the previous token, which the server accepts
     // as a lost response for a day.
@@ -119,7 +136,7 @@ export function createMobileSession(): MobileSession {
     const wasSignedIn = stored !== null;
     const email = lastEmail();
     generation += 1;
-    accessToken = null;
+    holdAccessToken(null);
     stored = null;
     // With nothing read there's nothing to forget, and what's stored may yet be readable.
     if (wasSignedIn) forgetStoredSession();
@@ -143,7 +160,7 @@ export function createMobileSession(): MobileSession {
     // All at once, before the write: a refresh starting during it must use the new session,
     // and one already running must not bring the old one back.
     generation += 1;
-    accessToken = result.access_token;
+    holdAccessToken(result.access_token);
     stored = next;
     if (replaced) void requestLogout(replaced.refreshToken);
     try {
@@ -151,7 +168,7 @@ export function createMobileSession(): MobileSession {
     } catch {
       // Carrying on would look signed in, then read as signed out on the next launch.
       generation += 1;
-      accessToken = null;
+      holdAccessToken(null);
       stored = null;
       void requestLogout(result.refresh_token);
       if (replaced) {
@@ -177,7 +194,7 @@ export function createMobileSession(): MobileSession {
     const email = lastEmail();
     generation += 1;
     const generationAtSignOut = generation;
-    accessToken = null;
+    holdAccessToken(null);
     stored = null;
     if (current) forgetStoredSession();
     const serverReached = current ? await requestLogout(current.refreshToken) : true;
@@ -191,10 +208,9 @@ export function createMobileSession(): MobileSession {
   return {
     tokenStore: {
       get: () => accessToken,
-      set: (token) => {
-        accessToken = token;
-      },
+      set: holdAccessToken,
       clear: endSession,
+      renewalNeed,
     },
     refreshSession,
     currentAccount: () => stored?.email ?? null,
@@ -215,7 +231,7 @@ export function createMobileSession(): MobileSession {
     accountDeleted: (certainty) => {
       const wasStored = stored !== null;
       generation += 1;
-      accessToken = null;
+      holdAccessToken(null);
       stored = null;
       if (wasStored) forgetStoredSession();
       setState({ status: "signedOut", endedByServer: false, lastEmail: null, accountDeleted: certainty });

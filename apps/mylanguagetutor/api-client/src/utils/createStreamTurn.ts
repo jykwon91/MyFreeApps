@@ -6,6 +6,7 @@ import { NETWORK_ERROR_STATUS, TURN_RESPONSE_TIMEOUT_MS } from "../constants/tur
 import { TurnRequestError } from "../errors/TurnRequestError";
 import type { StreamTurnConfig } from "../types/stream/stream-turn-config";
 import type { StreamTurnFn } from "../types/stream/stream-turn-fn";
+import type { StreamSignIn } from "../types/stream/stream-sign-in";
 import type { StreamTurnOptions } from "../types/stream/stream-turn-options";
 import type { TurnFetchResponse } from "../types/stream/turn-fetch-response";
 
@@ -34,14 +35,17 @@ async function errorBody(response: TurnFetchResponse): Promise<unknown> {
  * fails the turn with ``connection_lost``.
  */
 export function createStreamTurn({ fetch, baseUrl, getToken, currentAccount, renewSession, onUnauthorized }: StreamTurnConfig): StreamTurnFn {
-  async function send(options: StreamTurnOptions, mayRenew: boolean): Promise<void> {
+  // In one step, so the token can't be one account's and the name another's.
+  const readSignIn = (): StreamSignIn => ({ token: getToken(), account: currentAccount?.() });
+
+  async function send(options: StreamTurnOptions, signIn: StreamSignIn, mayRenew: boolean): Promise<void> {
     const { sessionId, text, onEvent, onData, signal } = options;
     const headers: Record<string, string> = {
       "Content-Type": "application/json",
       Accept: "text/event-stream",
     };
-    const token = await getToken();
-    const account = currentAccount?.();
+    const { account } = signIn;
+    const token = await signIn.token;
     if (token) headers.Authorization = `Bearer ${token}`;
 
     // The request's own abort: the caller's signal triggers it, and so does a stalled connection.
@@ -70,7 +74,11 @@ export function createStreamTurn({ fetch, baseUrl, getToken, currentAccount, ren
       if (!response.ok) {
         if (response.status === 401) {
           const renewal = mayRenew && renewSession ? await renewSession({ token, account }) : "ended";
-          if (renewal === "renewed") return await send(options, false);
+          if (renewal === "renewed") {
+            // The sign-in may have changed since the renewal was approved: then it isn't this turn's to use.
+            const renewed = readSignIn();
+            if (renewed.account === account) return await send(options, renewed, false);
+          }
           if (renewal === "unreachable") throw new TurnRequestError(NETWORK_ERROR_STATUS, NETWORK_ERROR);
           onUnauthorized(token);
         }
@@ -84,5 +92,5 @@ export function createStreamTurn({ fetch, baseUrl, getToken, currentAccount, ren
     }
   }
 
-  return (options) => send(options, true);
+  return (options) => send(options, readSignIn(), true);
 }

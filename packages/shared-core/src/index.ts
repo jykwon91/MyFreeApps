@@ -6,6 +6,7 @@ export { configurePlatform, getPlatform } from "./platform/configurePlatform";
 export type { OrgStore } from "./platform/types/OrgStore";
 export type { PlatformConfig } from "./platform/types/PlatformConfig";
 export type { SessionRefreshResult } from "./platform/types/SessionRefreshResult";
+export type { SignInRenewalNeed } from "./platform/types/SignInRenewalNeed";
 export type { TokenStore } from "./platform/types/TokenStore";
 
 export { default as api } from "./lib/api";
