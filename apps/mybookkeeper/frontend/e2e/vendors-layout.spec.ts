@@ -3,6 +3,7 @@ import { holdRequests } from "./fixtures/hold-requests";
 import { expectCardsMatchSkeleton, skeletonCardBox } from "./fixtures/skeleton-card-fit";
 import { deleteVendor, seedVendor } from "./fixtures/seed-data";
 import { MIN_TOUCH_TARGET } from "@platform/ui/test-support/constants/minTouchTarget";
+import { openWithHeldRequests } from "./fixtures/open-with-held-requests";
 
 /**
  * Layout E2E for the Vendors rolodex list + detail (PR 4.1b).
@@ -131,12 +132,12 @@ test.describe("Vendors layout (PR 4.1b)", () => {
     });
 
     try {
-      const releaseDetail = await holdRequests(page, (url) => url.pathname === `/api/vendors/${vendorId}`);
-
-      const navPromise = page.goto(`/vendors/${vendorId}`);
-      await expect(page.getByTestId("vendor-detail-skeleton")).toBeVisible({
-        timeout: 5000,
-      });
+      const finishLoading = await openWithHeldRequests(
+        page,
+        `/vendors/${vendorId}`,
+        (url) => url.pathname === `/api/vendors/${vendorId}`,
+      );
+      await expect(page.getByTestId("vendor-detail-skeleton")).toBeVisible();
       const skeletonSections = [
         "contact-section-skeleton",
         "pricing-section-skeleton",
@@ -149,8 +150,7 @@ test.describe("Vendors layout (PR 4.1b)", () => {
         ).toBeVisible();
       }
 
-      releaseDetail();
-      await navPromise;
+      await finishLoading();
       await page.waitForLoadState("networkidle");
 
       const loadedSections = ["contact-section", "pricing-section", "notes-section"];

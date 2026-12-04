@@ -1,6 +1,7 @@
 import { test, expect, type APIRequestContext } from "./fixtures/auth";
 import { createProperty, deleteProperty } from "./fixtures/seed-data";
 import { localToday } from "./fixtures/local-today";
+import { openWithHeldRequests } from "./fixtures/open-with-held-requests";
 import { MIN_TOUCH_TARGET } from "@platform/ui/test-support/constants/minTouchTarget";
 
 /**
@@ -72,23 +73,20 @@ test.describe("Utility Plans layout", () => {
         planIds.push(await seedPlan(api, propertyId, `E2E Layout Power ${runId}-${i}`));
       }
 
-      // Hold the list response long enough to observe the skeleton. The glob's
-      // trailing `*` stops at the next `/`, so `/renewal-alerts` is untouched.
-      await page.route("**/api/utility-plans*", async (route) => {
-        await new Promise((r) => setTimeout(r, 1500));
-        await route.continue();
-      });
-
-      const navPromise = page.goto("/utility-plans");
+      const finishLoading = await openWithHeldRequests(
+        page,
+        "/utility-plans",
+        (url) => url.pathname === "/api/utility-plans",
+      );
 
       const skeleton = page.getByTestId("utility-plans-loading");
-      await expect(skeleton).toBeVisible({ timeout: 5000 });
+      await expect(skeleton).toBeVisible();
       const skeletonRows = skeleton.locator("> div");
       await expect(skeletonRows).toHaveCount(SKELETON_ROW_COUNT);
       // Each placeholder row reserves exactly one badge slot, like a real row.
       await expect(skeleton.locator(".rounded-full")).toHaveCount(SKELETON_ROW_COUNT);
 
-      await navPromise;
+      await finishLoading();
       const list = page.getByTestId("utility-plans-list");
       await expect(list).toBeVisible({ timeout: 15000 });
 

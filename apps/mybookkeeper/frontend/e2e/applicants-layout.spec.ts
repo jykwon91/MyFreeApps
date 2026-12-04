@@ -3,6 +3,7 @@ import { holdRequests } from "./fixtures/hold-requests";
 import { expectCardsMatchSkeleton, skeletonCardBox } from "./fixtures/skeleton-card-fit";
 import { deleteApplicant } from "./fixtures/applicants";
 import { MIN_TOUCH_TARGET } from "@platform/ui/test-support/constants/minTouchTarget";
+import { openWithHeldRequests } from "./fixtures/open-with-held-requests";
 
 /**
  * Layout E2E for the Applicants list + detail (PR 3.1b).
@@ -149,15 +150,11 @@ test.describe("Applicants layout (PR 3.1b)", () => {
     });
 
     try {
-      // Throttle to give the skeleton a chance to render.
-      const detailPath = `/api/applicants/${applicantId}`;
-      const releaseDetail = await holdRequests(page, (url) => url.pathname === detailPath);
-      // The page is up once it asks for the applicant: booting the app on a cold
-      // dev server can take longer than an assertion waits.
-      const detailRequested = page.waitForRequest((req) => new URL(req.url()).pathname === detailPath);
-
-      const navPromise = page.goto(`/applicants/${applicantId}`);
-      await detailRequested;
+      const finishLoading = await openWithHeldRequests(
+        page,
+        `/applicants/${applicantId}`,
+        (url) => url.pathname === `/api/applicants/${applicantId}`,
+      );
       // Skeleton renders all the section placeholders.
       await expect(page.getByTestId("applicant-detail-skeleton")).toBeVisible();
       const skeletonSections = [
@@ -174,8 +171,7 @@ test.describe("Applicants layout (PR 3.1b)", () => {
         ).toBeVisible();
       }
 
-      releaseDetail();
-      await navPromise;
+      await finishLoading();
       await page.waitForLoadState("networkidle");
 
       // Loaded page has the matching section headers.
