@@ -1,10 +1,12 @@
 import { DEFAULT_REQUEST_TIMEOUT_MS } from "@platform/core/constants/requestTimeouts";
 import { configurePlatform } from "@platform/core/platform/configurePlatform";
 import { baseApi } from "@platform/core/store/baseApi";
-import { assertSecureApiUrl, installErrorReporting } from "@platform/mobile";
+import { configureWowPlatform } from "@mygamingassistant/api-client/wow/lib/platform/wowPlatform";
+import { assertSecureApiUrl, installErrorReporting, refetchOnForeground } from "@platform/mobile";
 import { configureStore } from "@reduxjs/toolkit";
 import { API_BASE_URL } from "../constants/api";
 import { noTokenStore } from "./noTokenStore";
+import { phoneWowPlatform } from "./wowPlatform/phoneWowPlatform";
 
 assertSecureApiUrl(API_BASE_URL);
 
@@ -21,6 +23,9 @@ configurePlatform({
   isOnLogin: () => false,
 });
 
+// Before anything renders: the shared WoW code throws without it.
+configureWowPlatform(phoneWowPlatform);
+
 export function makeStore() {
   return configureStore({
     reducer: { [baseApi.reducerPath]: baseApi.reducer },
@@ -29,6 +34,8 @@ export function makeStore() {
 }
 
 export const store = makeStore();
+// React Native can't tell the API layer when the app or the network comes back; polling pauses until it does.
+refetchOnForeground(store.dispatch);
 
 export type AppStore = ReturnType<typeof makeStore>;
 export type AppDispatch = AppStore["dispatch"];

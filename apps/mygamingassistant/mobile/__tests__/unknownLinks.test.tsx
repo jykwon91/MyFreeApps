@@ -3,7 +3,7 @@ import { serve } from "@platform/mobile/test-support/fakeServer";
 import { fireEvent, screen } from "@testing-library/react-native";
 import { Linking } from "react-native";
 import { store } from "../src/lib/store";
-import { GAMES, LINEUPS, MAPS, MIRAGE } from "../test-support/gameFixtures";
+import { GAMES, LINEUPS, MAPS, MIRAGE, OTHER_COMPANION } from "../test-support/gameFixtures";
 import { renderApp } from "../test-support/renderApp";
 import { countHostType, propValues } from "../test-support/renderedProps";
 
@@ -74,16 +74,15 @@ describe("a link to a companion game", () => {
     expect(countHostType(screen.toJSON(), REFRESH_CONTROL)).toBe(GAMES_TAB_REFRESH_CONTROLS + 1);
   });
 
-  it("says the game isn't in the app yet, asks for no maps and opens no website", async () => {
-    const sent = serve(API);
-    await renderApp("/wow-forever");
-    expect(await screen.findByText("WoW Forever isn't in the app yet")).toBeTruthy();
-    expect(propValues(screen.toJSON(), "title")).toContain("WoW Forever");
+  it("says the game isn't in the app yet and opens no website", async () => {
+    serve({ ...API, "GET /games": ok([...GAMES, OTHER_COMPANION]), "GET /games/farm-valley/maps": missing });
+    await renderApp("/farm-valley");
+    expect(await screen.findByText("Farm Valley isn't in the app yet")).toBeTruthy();
+    expect(propValues(screen.toJSON(), "title")).toContain("Farm Valley");
     expect(countHostType(screen.toJSON(), REFRESH_CONTROL)).toBe(GAMES_TAB_REFRESH_CONTROLS);
     expect(screen.getByText("The app has utility lineups for now.")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Back to games" })).toBeTruthy();
     expect(screen.queryByText("We couldn't find that game")).toBeNull();
-    expect(sent.some((request) => request.route.includes("/games/wow-forever/maps"))).toBe(false);
     expect(openURL).not.toHaveBeenCalled();
   });
 
@@ -96,28 +95,37 @@ describe("a link to a companion game", () => {
       ...API,
       "GET /games": async () => {
         await gate;
-        return { status: 200, data: GAMES };
+        return { status: 200, data: [...GAMES, OTHER_COMPANION] };
       },
+      "GET /games/farm-valley/maps": missing,
     });
-    await renderApp("/wow-forever");
-    expect(await screen.findByText("That game isn't in the app yet")).toBeTruthy();
+    await renderApp("/farm-valley");
     expect(propValues(screen.toJSON(), "title")).toContain("Maps");
     release();
-    expect(await screen.findByText("WoW Forever isn't in the app yet")).toBeTruthy();
+    expect(await screen.findByText("Farm Valley isn't in the app yet")).toBeTruthy();
   });
+});
 
-  it("says the same for a page inside it, without asking for a map or lineups", async () => {
+describe("a link to a WoW page the app doesn't have", () => {
+  it("says so under the game's name, without asking for a map or lineups", async () => {
     const sent = serve(API);
-    await renderApp("/wow-forever/items");
-    expect(await screen.findByText("WoW Forever isn't in the app yet")).toBeTruthy();
+    await renderApp("/wow-forever/talents");
+    expect(await screen.findByText("That page isn't in the app yet")).toBeTruthy();
+    expect(screen.getByText("Here's what WoW Forever has in the app so far.")).toBeTruthy();
     expect(propValues(screen.toJSON(), "title")).toContain("WoW Forever");
     expect(propValues(screen.toJSON(), "title")).not.toContain("Map");
     expect(countHostType(screen.toJSON(), REFRESH_CONTROL)).toBe(GAMES_TAB_REFRESH_CONTROLS);
-    expect(screen.getByText("The app has utility lineups for now.")).toBeTruthy();
     expect(screen.queryByText("We couldn't find that map")).toBeNull();
     expect(sent.some((request) => request.route.startsWith("GET /games/wow-forever") || request.route === "GET /lineups")).toBe(false);
-    await fireEvent.press(screen.getByRole("button", { name: "Back to games" }));
-    expect(await screen.findByRole("button", { name: "Counter-Strike 2, Utility lineups by map" })).toBeTruthy();
+    expect(openURL).not.toHaveBeenCalled();
+  });
+
+  it("opens the WoW menu in the app", async () => {
+    serve(API);
+    await renderApp("/wow-forever/talents");
+    await fireEvent.press(await screen.findByRole("button", { name: "Open WoW Forever" }));
+    expect(await screen.findByTestId("wow-menu")).toBeTruthy();
+    expect(screen.queryByText("That page isn't in the app yet")).toBeNull();
     expect(openURL).not.toHaveBeenCalled();
   });
 });

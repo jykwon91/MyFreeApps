@@ -1,14 +1,15 @@
 import { useGetGamesQuery } from "@mygamingassistant/api-client/store/gamesApi";
 import type { Game } from "@mygamingassistant/api-client/types/game";
+import { getGameLandingPath } from "@mygamingassistant/api-client/utils/getGameLandingPath";
 import { EmptyState, ListSeparator, StaleDataBanner, useRefresh, useTheme } from "@platform/mobile";
-import { useRouter } from "expo-router";
+import { type Href, useRouter } from "expo-router";
 import { FlatList } from "react-native";
 import { GAMES_MESSAGES } from "../../constants/gameBoard";
 import { phoneGames } from "../../utils/phoneGames";
 import GameCard from "./GameCard";
 import GamesSkeleton from "./GamesSkeleton";
 
-/** The Games tab: every game with maps in the app; a game opens its maps. */
+/** The Games tab: every game the app has screens for; a game opens its maps, or WoW Forever its menu. */
 export default function GamesScreen() {
   const { colors, spacing } = useTheme();
   const router = useRouter();
@@ -16,7 +17,7 @@ export default function GamesScreen() {
   const { refresh, refreshControl } = useRefresh(refetch, error);
 
   function open(game: Game): void {
-    router.push({ pathname: "/[gameSlug]", params: { gameSlug: game.slug } });
+    router.push(getGameLandingPath(game) as Href);
   }
 
   function renderEmpty() {

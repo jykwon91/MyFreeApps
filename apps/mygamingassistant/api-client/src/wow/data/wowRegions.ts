@@ -12,3 +12,7 @@ export const WOW_REGIONS: readonly { value: WowRegion; label: string }[] = [
 export function parseWowRegion(raw: unknown): WowRegion | null {
   return WOW_REGIONS.find((r) => r.value === raw)?.value ?? null;
 }
+
+export function wowRegionLabel(region: WowRegion): string {
+  return WOW_REGIONS.find((r) => r.value === region)?.label ?? region;
+}

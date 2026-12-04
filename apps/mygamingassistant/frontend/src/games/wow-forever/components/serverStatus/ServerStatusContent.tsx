@@ -8,6 +8,7 @@ import { LoadingButton } from "@platform/ui";
 import { OutboundLink } from "@platform/ui/discord-activity";
 import { SERVER_STATUS_COPY } from "@mygamingassistant/api-client/wow/data/serverStatus/serverStatusCopy";
 import type { ServerStatusResponse } from "@mygamingassistant/api-client/wow/types/serverStatus/serverStatusResponse";
+import { countOffline } from "@mygamingassistant/api-client/wow/lib/serverStatus/countOffline";
 import { relativeTime } from "@mygamingassistant/api-client/wow/lib/serverStatusTime";
 import ServerRulesetList from "./ServerRulesetList";
 import ServerStatusSkeleton from "./ServerStatusSkeleton";
@@ -64,7 +65,7 @@ export default function ServerStatusContent({
     );
   }
 
-  const offlineCount = data.rulesets.filter((r) => !r.online).length;
+  const offlineCount = countOffline(data.rulesets);
 
   return (
     <div className="space-y-3">

@@ -4,8 +4,6 @@ export const IN_APP_LINK_GLYPH = "›";
 /** Trails an active-filter chip: tapping it removes the filter. */
 export const REMOVE_GLYPH = "×";
 
-export const LINEUP_TAGLINE = "Utility lineups by map";
-
 export const GAMES_MESSAGES = {
   loading: "Loading games",
   loadFailed: "Couldn't load the games.",
@@ -28,6 +26,9 @@ export const MAPS_MESSAGES = {
   backToGames: "Back to games",
   companionHeading: (name: string | undefined) => `${name ?? "That game"} isn't in the app yet`,
   companionBody: "The app has utility lineups for now.",
+  wowPageHeading: "That page isn't in the app yet",
+  wowPageBody: "Here's what WoW Forever has in the app so far.",
+  openWow: "Open WoW Forever",
 } as const;
 
 export const MAP_BOARD_MESSAGES = {

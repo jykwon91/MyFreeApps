@@ -3,7 +3,7 @@ import { serve } from "@platform/mobile/test-support/fakeServer";
 import { fireEvent, screen } from "@testing-library/react-native";
 import { Linking } from "react-native";
 import { store } from "../src/lib/store";
-import { GAMES, LINEUP_IDS, LINEUPS, MAPS, MIRAGE } from "../test-support/gameFixtures";
+import { GAMES, LINEUP_IDS, LINEUPS, MAPS, MIRAGE, OTHER_COMPANION } from "../test-support/gameFixtures";
 import { renderApp } from "../test-support/renderApp";
 
 jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
@@ -36,13 +36,20 @@ describe("the Games tab", () => {
     expect(screen.getByRole("button", { name: "Valorant, Utility lineups by map" })).toBeTruthy();
   });
 
-  it("leaves out a companion game: it has no screens on the phone", async () => {
+  it("lists WoW Forever with the pages the app has, and links nowhere outside the app", async () => {
     serve(API);
     await renderApp();
     await screen.findByRole("button", { name: CS2_CARD });
-    expect(screen.queryByText("WoW Forever")).toBeNull();
+    expect(screen.getByRole("button", { name: "WoW Forever, Server status" })).toBeTruthy();
     expect(screen.queryByRole("link")).toBeNull();
     expect(openURL).not.toHaveBeenCalled();
+  });
+
+  it("leaves out a companion game the app has no screens for", async () => {
+    serve({ ...API, "GET /games": ok([...GAMES, OTHER_COMPANION]) });
+    await renderApp();
+    await screen.findByRole("button", { name: CS2_CARD });
+    expect(screen.queryByText(OTHER_COMPANION.name)).toBeNull();
   });
 
   it("says when the games can't load, and tries again on request", async () => {

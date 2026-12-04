@@ -1,5 +1,6 @@
 import { Link2 } from "lucide-react";
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
+import { LOGIN_HELP_COPY } from "@mygamingassistant/api-client/wow/data/serverStatus/serverStatusCopy";
 import { loginErrorAnchor } from "@mygamingassistant/api-client/wow/lib/serverStatus/searchLoginErrors";
 import type { LoginErrorEntry } from "@mygamingassistant/api-client/wow/types/serverStatus/loginErrorEntry";
 
@@ -27,7 +28,7 @@ export default function LoginErrorCard({ entry, targeted }: LoginErrorCardProps)
       </div>
       <p className="text-sm">{entry.meaning}</p>
       <div className="space-y-1">
-        <p className="text-sm font-medium">What to try</p>
+        <p className="text-sm font-medium">{LOGIN_HELP_COPY.stepsHeading}</p>
         <ol className="list-decimal space-y-1 pl-5 text-sm">
           {entry.steps.map((step) => (
             <li key={step}>{step}</li>

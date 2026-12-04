@@ -1,0 +1,65 @@
+/// <reference types="node" />
+import { COMPANION_GAMES, WOW_FOREVER_SLUG } from "@mygamingassistant/api-client/constants/companionGames";
+import type { ScreenMap } from "@platform/mobile/test-support/types/ScreenMap";
+import fs from "fs";
+import path from "path";
+import { parse } from "yaml";
+import { WOW_FEATURE_ICONS } from "../src/constants/wowFeatureIcons";
+import { PHONE_WOW_PAGES } from "../src/constants/wowMenu";
+import { PROVENANCE_ICON } from "@mygamingassistant/api-client/wow/data/provenance/provenanceIcons";
+import { WOW_SYMBOLS } from "../src/constants/wowSymbols";
+import { APP_ROUTES } from "../test-support/renderApp";
+import { phoneGameTagline, titlesTagline } from "../src/utils/phoneGameTagline";
+import { builtWowSections, hasUnbuiltWowPages } from "../src/utils/wowMenu";
+
+const SCREEN_MAP = parse(fs.readFileSync(path.join(__dirname, "..", "screen-map.yaml"), "utf8")) as ScreenMap;
+const FEATURES = COMPANION_GAMES[WOW_FOREVER_SLUG].features;
+
+describe("the WoW menu's pages", () => {
+  it("keeps the registry's order, under its headings, leaving out empty ones", () => {
+    const sections = builtWowSections(new Set(["/wow-forever/changes", "/wow-forever/map", "/wow-forever/server-status"]));
+    expect(sections.map((section) => [section.category.title, section.features.map((feature) => feature.title)])).toEqual([
+      ["Start here", ["World Map"]],
+      ["Realm", ["Server status", "Changes vs Classic"]],
+    ]);
+  });
+
+  it("knows whether the website has pages the app doesn't", () => {
+    expect(hasUnbuiltWowPages()).toBe(true);
+    expect(hasUnbuiltWowPages(new Set(FEATURES.map((feature) => feature.path)))).toBe(false);
+  });
+
+  it("names the first three titles on the Games tab, then says there are more", () => {
+    expect(titlesTagline(["One"])).toBe("One");
+    expect(titlesTagline(["One", "Two", "Three"])).toBe("One, Two, Three");
+    expect(titlesTagline(["One", "Two", "Three", "Four"])).toBe("One, Two, Three & more");
+  });
+
+  it("gives WoW's page titles to WoW Forever only", () => {
+    expect(phoneGameTagline({ slug: WOW_FOREVER_SLUG, kind: "companion" })).toBe("Server status");
+    expect(phoneGameTagline({ slug: "cs2", kind: "lineups" })).toBe("Utility lineups by map");
+    expect(phoneGameTagline({ slug: "farm-valley", kind: "companion" })).toBe("");
+  });
+});
+
+describe("adding a WoW page to the app", () => {
+  it("every page in the menu has a route file and a screen in screen-map.yaml", () => {
+    const wrong = [...PHONE_WOW_PAGES].filter((page) => !(`(app)${page}` in APP_ROUTES) || SCREEN_MAP.routes[page]?.screen !== `(app)${page}`);
+    expect(wrong).toEqual([]);
+  });
+
+  it("every registry page with a screen in screen-map.yaml is in the menu", () => {
+    const missing = FEATURES.filter((feature) => SCREEN_MAP.routes[feature.path]?.screen && !PHONE_WOW_PAGES.has(feature.path)).map((feature) => feature.path);
+    expect(missing).toEqual([]);
+  });
+
+  it("every page in the menu is a registry page, and has a picture", () => {
+    const features = builtWowSections().flatMap((section) => section.features);
+    expect(features).toHaveLength(PHONE_WOW_PAGES.size);
+    expect(features.filter((feature) => !WOW_FEATURE_ICONS[feature.iconName]).map((feature) => feature.iconName)).toEqual([]);
+  });
+
+  it("every source tag has its picture", () => {
+    expect(Object.values(PROVENANCE_ICON).filter((name) => !WOW_SYMBOLS[name])).toEqual([]);
+  });
+});

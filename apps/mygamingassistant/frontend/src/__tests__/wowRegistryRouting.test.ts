@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { matchRoutes, type RouteObject } from "react-router-dom";
-import { getGameLandingPath, getGameTagline } from "@/games/registry";
+import { getGameTagline } from "@/games/registry";
+import { getGameLandingPath } from "@mygamingassistant/api-client/utils/getGameLandingPath";
 import { wowForeverRoutes } from "@/games/wow-forever/routes";
 import { routes } from "@/routes";
 
