@@ -11,6 +11,7 @@
 import { test, expect, type APIRequestContext, type Page } from "@playwright/test";
 import { MIN_TOUCH_TARGET } from "@platform/ui/test-support/constants/minTouchTarget";
 import { seededOrg } from "./fixtures/seeded-org";
+import { openWithHeldRequests } from "./fixtures/open-with-held-requests";
 import { PHONE_VIEWPORT } from "./fixtures/phone-viewport";
 
 /** Matches ``FinancialAccountsSkeleton``: rows per section, assets then liabilities. */
@@ -50,22 +51,21 @@ test.describe("Financial Accounts layout", () => {
   });
 
   test("the skeleton has the loaded page's tiles, sections and rows", async ({ page }) => {
-    // Hold the list long enough to see the skeleton.
-    await page.route("**/api/financial-accounts*", async (route) => {
-      await new Promise((resolve) => setTimeout(resolve, 3000));
-      await route.continue();
-    });
-    const navigation = page.goto("/financial-accounts");
+    const finishLoading = await openWithHeldRequests(
+      page,
+      "/financial-accounts",
+      (url) => url.pathname === "/api/financial-accounts",
+    );
 
     const skeleton = page.getByTestId("financial-accounts-skeleton");
-    await expect(skeleton).toBeVisible({ timeout: 5000 });
+    await expect(skeleton).toBeVisible();
     await expect(skeleton.getByTestId("financial-accounts-skeleton-tile")).toHaveCount(TOTAL_TILES);
     const skeletonSections = skeleton.getByTestId("financial-accounts-skeleton-section");
     await expect(skeletonSections).toHaveCount(2);
     await expect(skeletonSections.nth(0).getByTestId("financial-accounts-skeleton-row")).toHaveCount(ASSET_ROWS);
     await expect(skeletonSections.nth(1).getByTestId("financial-accounts-skeleton-row")).toHaveCount(LIABILITY_ROWS);
 
-    await navigation;
+    await finishLoading();
     await waitForAccounts(page);
     await expect(skeleton).toBeHidden();
 

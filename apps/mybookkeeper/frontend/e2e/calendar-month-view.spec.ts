@@ -26,6 +26,10 @@ const ANCHOR_ISO = "2026-09-01";
 const LEASE_STARTS_ON = "2026-09-07";
 // Inclusive — the tenant's last day. The API reports the 10th, exclusive.
 const LEASE_ENDS_ON = "2026-09-09";
+// A booking in the month after the stay: a month with nothing in it shows the
+// empty message instead of a grid.
+const NEXT_MONTH_DAY = "2026-10-14";
+const NEXT_MONTH_BLACKOUT_ENDS_ON = "2026-10-15";
 // The overflow case counts everything drawn on one day, so it gets a month of
 // its own — the suite's specs share one organization and run in parallel, and
 // a neighbour's booking landing on the same day would move the count.
@@ -62,13 +66,15 @@ async function seedBlackout(
   listingId: string,
   source: string,
   uid: string,
+  startsOn: string = CROWDED_DAY,
+  // Exclusive per the iCal convention — one blocked day.
+  endsOn: string = CROWDED_BLACKOUT_ENDS_ON,
 ): Promise<string> {
   const res = await api.post("/test/seed-blackout", {
     data: {
       listing_id: listingId,
-      starts_on: CROWDED_DAY,
-      // Exclusive per the iCal convention — one blocked day.
-      ends_on: CROWDED_BLACKOUT_ENDS_ON,
+      starts_on: startsOn,
+      ends_on: endsOn,
       source,
       source_event_id: uid,
     },
@@ -111,6 +117,14 @@ test.describe("Calendar month view", () => {
     const listingId = await seedListing(api, property.id, `E2E Month Listing ${runId}`);
     const applicantId = await seedApplicant(api, tenantName);
     const leaseId = await seedLease(api, applicantId, listingId);
+    const nextMonthBlackoutId = await seedBlackout(
+      api,
+      listingId,
+      "airbnb",
+      `next-month-${runId}`,
+      NEXT_MONTH_DAY,
+      NEXT_MONTH_BLACKOUT_ENDS_ON,
+    );
 
     try {
       // No `view` param — the month grid is the default.
@@ -195,6 +209,7 @@ test.describe("Calendar month view", () => {
       await expect(page.getByTestId("calendar-month-grid")).toBeVisible();
       await expect(page.getByTestId("calendar-grid")).toHaveCount(0);
     } finally {
+      await deleteBlackout(api, nextMonthBlackoutId);
       await deleteSignedLease(api, leaseId);
       await deleteApplicant(api, applicantId);
       await deleteListing(api, listingId);
