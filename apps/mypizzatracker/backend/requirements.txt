@@ -126,7 +126,9 @@ multidict==7.2.1
     #   aiohttp
     #   yarl
 opentelemetry-api==1.45.3
-    # via fastapi
+    # via
+    #   fastapi
+    #   platform-shared
 packaging==26.4
     # via pytest
 passlib==1.9.5
