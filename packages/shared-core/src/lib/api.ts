@@ -11,6 +11,7 @@ import { renewBeforeSending } from "./renewBeforeSending";
 import { isExemptFromSignOut } from "./signOutExemptions";
 import type { SessionRetryConfig } from "./types/SessionRetryConfig";
 import { sessionRenewalUnreachableError } from "../utils/sessionRenewalUnreachableError";
+import { throwIfSignInChanged } from "../utils/throwIfSignInChanged";
 
 const api = axios.create();
 
@@ -34,10 +35,14 @@ onPlatformConfigured(({ baseURL, requestTimeoutMs }) => {
 // instead of sending it unauthenticated.
 // A request that names its own Authorization keeps it. One this client attached is
 // replaced when the request is sent again, since the token may have changed.
-function attachSignIn(config: SessionRetryConfig): SessionRetryConfig {
+// `startedBy` is who a request held back for a renewal was started by.
+function attachSignIn(config: SessionRetryConfig, startedBy: string | null = null): SessionRetryConfig {
   const { tokenStore, currentAccount } = getPlatform();
 
-  if (!config._sessionRetried) config._sentAccount = currentAccount?.();
+  // Checked in the same step that reads the token, so the sign-in can't change between the two.
+  const account = currentAccount?.();
+  throwIfSignInChanged(config._sessionRetried ? config._sentAccount : startedBy, account);
+  if (!config._sessionRetried) config._sentAccount = account;
 
   if (!config.headers.Authorization || config._sentToken !== undefined) {
     const token = tokenStore.get();
@@ -54,7 +59,8 @@ function attachSignIn(config: SessionRetryConfig): SessionRetryConfig {
 
 /** Whether to ask the platform if the sign-in has to be renewed before this request goes out. */
 function mayNeedRenewal(config: SessionRetryConfig): boolean {
-  if (!getPlatform().tokenStore.needsRenewal || config._sessionRetried) return false;
+  const { tokenStore, refreshSession } = getPlatform();
+  if (!tokenStore.renewalNeed || !refreshSession || config._sessionRetried) return false;
   // One that brings its own Authorization doesn't use the sign-in, and these are how one is got and given up.
   if (config.headers.Authorization && config._sentToken === undefined) return false;
   const url = config.url ?? "";
@@ -68,7 +74,8 @@ api.interceptors.request.use((config: SessionRetryConfig) => {
     const orgId = getPlatform().orgStore.get();
     if (orgId) config.headers.set(ORGANIZATION_HEADER, orgId);
   }
-  return mayNeedRenewal(config) ? renewBeforeSending(config).then(() => attachSignIn(config)) : attachSignIn(config);
+  if (!mayNeedRenewal(config)) return attachSignIn(config);
+  return renewBeforeSending(config).then((startedBy) => attachSignIn(config, startedBy));
 });
 
 function _hasStepUpHeader(headers: unknown): boolean {

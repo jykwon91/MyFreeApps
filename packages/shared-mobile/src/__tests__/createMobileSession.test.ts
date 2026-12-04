@@ -179,26 +179,26 @@ describe("saying when the sign-in has to be renewed before a request", () => {
     getItem.mockResolvedValue(stored());
     refresh.mockReturnValue(new Promise(() => {}));
     const session = newSession();
-    await expect(session.tokenStore.needsRenewal?.()).resolves.toBe(true);
+    await expect(session.tokenStore.renewalNeed?.()).resolves.toBe("required");
     expect(session.getState().status).toBe("signedIn");
   });
 
   it("doesn't wait on the stored session while it holds a token that's still good", async () => {
     const session = newSession();
     session.tokenStore.set(accessTokenLasting(LIFETIME_SECONDS, "held"));
-    await expect(session.tokenStore.needsRenewal?.()).resolves.toBe(false);
+    await expect(session.tokenStore.renewalNeed?.()).resolves.toBe("none");
     expect(getItem).not.toHaveBeenCalled();
   });
 
   it("has nothing to renew for someone signed out", async () => {
     const session = newSession();
-    await expect(session.tokenStore.needsRenewal?.()).resolves.toBe(false);
+    await expect(session.tokenStore.renewalNeed?.()).resolves.toBe("none");
   });
 
   it("has nothing to renew while the phone won't give up the session", async () => {
     getItem.mockRejectedValue(new Error("locked"));
     const session = newSession();
-    await expect(session.tokenStore.needsRenewal?.()).resolves.toBe(false);
+    await expect(session.tokenStore.renewalNeed?.()).resolves.toBe("none");
   });
 
   it("waits for a second read of one that couldn't be read at first", async () => {
@@ -209,22 +209,33 @@ describe("saying when the sign-in has to be renewed before a request", () => {
 
     getItem.mockResolvedValue(stored());
     const reading = session.retryRestore();
-    await expect(session.tokenStore.needsRenewal?.()).resolves.toBe(true);
+    await expect(session.tokenStore.renewalNeed?.()).resolves.toBe("required");
     await reading;
   });
 
-  it("holds a token until shortly before it runs out", async () => {
+  it.each([
+    ["well before it runs out", LIFETIME_SECONDS - 120, "none"],
+    ["shortly before it runs out", LIFETIME_SECONDS - 20, "due"],
+    ["when it's about to run out on the way", LIFETIME_SECONDS - 2, "required"],
+    ["once it has run out", LIFETIME_SECONDS + 60, "required"],
+  ])("goes by how long the token has left: %s", async (_, seconds, need) => {
     login.mockResolvedValue(lasting(1));
     const session = newSession();
     await session.signIn({ email: "a@example.com", password: "p" });
-    await expect(session.tokenStore.needsRenewal?.()).resolves.toBe(false);
+    secondsFromNow(seconds);
+    await expect(session.tokenStore.renewalNeed?.()).resolves.toBe(need);
+  });
 
-    secondsFromNow(LIFETIME_SECONDS - 120);
-    await expect(session.tokenStore.needsRenewal?.()).resolves.toBe(false);
-
-    jest.restoreAllMocks();
-    secondsFromNow(LIFETIME_SECONDS - 10);
-    await expect(session.tokenStore.needsRenewal?.()).resolves.toBe(true);
+  it.each([
+    [20, "none"],
+    [40, "due"],
+    [56, "required"],
+  ])("replaces a short-lived one from halfway: %i seconds into a minute is %s", async (seconds, need) => {
+    login.mockResolvedValue({ ...tokens(1), access_token: accessTokenLasting(60, "short") });
+    const session = newSession();
+    await session.signIn({ email: "a@example.com", password: "p" });
+    secondsFromNow(seconds);
+    await expect(session.tokenStore.renewalNeed?.()).resolves.toBe(need);
   });
 
   it("goes by how long the token lasts, not the phone's clock", async () => {
@@ -235,7 +246,7 @@ describe("saying when the sign-in has to be renewed before a request", () => {
     login.mockResolvedValue(issued);
     const session = newSession();
     await session.signIn({ email: "a@example.com", password: "p" });
-    await expect(session.tokenStore.needsRenewal?.()).resolves.toBe(false);
+    await expect(session.tokenStore.renewalNeed?.()).resolves.toBe("none");
   });
 
   it("goes by the token it was last handed", async () => {
@@ -245,7 +256,7 @@ describe("saying when the sign-in has to be renewed before a request", () => {
 
     secondsFromNow(LIFETIME_SECONDS);
     session.tokenStore.set(accessTokenLasting(LIFETIME_SECONDS, "reissued"));
-    await expect(session.tokenStore.needsRenewal?.()).resolves.toBe(false);
+    await expect(session.tokenStore.renewalNeed?.()).resolves.toBe("none");
   });
 
   it("leaves a token that doesn't say how long it lasts to be refused", async () => {
@@ -253,7 +264,7 @@ describe("saying when the sign-in has to be renewed before a request", () => {
     const session = newSession();
     await session.signIn({ email: "a@example.com", password: "p" });
     secondsFromNow(86_400);
-    await expect(session.tokenStore.needsRenewal?.()).resolves.toBe(false);
+    await expect(session.tokenStore.renewalNeed?.()).resolves.toBe("none");
   });
 });
 

@@ -1,23 +1,28 @@
-import { CanceledError } from "axios";
 import type { InternalAxiosRequestConfig } from "axios";
-import { SIGNED_IN_ELSEWHERE_MESSAGE } from "../constants/sessionRefresh";
 import { getPlatform } from "../platform/configurePlatform";
 import { sessionRenewalUnreachableError } from "../utils/sessionRenewalUnreachableError";
+import { throwIfSignInChanged } from "../utils/throwIfSignInChanged";
 import { isRefreshCoolingDown, refreshSessionOnce } from "./session-refresh";
 
 /**
- * Renews the sign-in before a request goes out, if the platform says it has to be. Rejects, so the
- * request isn't sent, when the renewal gets no answer, which reads as no response, or when someone else
- * has signed in meanwhile. A sign-in the server has ended doesn't stop it: it goes as nobody's.
+ * Renews the sign-in before a request goes out, for a platform whose token is missing, has run out or is
+ * about to. Without an answer from the server, a token that still works is sent as it is; with none, the
+ * request fails as unanswered. One started by someone who signs out while it waits is cancelled.
+ *
+ * Resolves to who the request was started by. The caller checks that again in the step that reads the
+ * token, since the sign-in can change between this resolving and that.
  */
-export async function renewBeforeSending(config: InternalAxiosRequestConfig): Promise<void> {
+export async function renewBeforeSending(config: InternalAxiosRequestConfig): Promise<string | null> {
   const { tokenStore, currentAccount } = getPlatform();
-  const startedAs = currentAccount?.() ?? null;
-  if (await tokenStore.needsRenewal?.()) {
-    const isAnswered = !isRefreshCoolingDown() && (await refreshSessionOnce()) !== "unavailable";
-    // Signed out while it was on its way, there's no sign-in left to wait for.
-    if (!isAnswered && currentAccount?.() !== null) throw sessionRenewalUnreachableError(config);
-  }
-  const now = currentAccount?.() ?? null;
-  if (startedAs !== null && now !== null && now !== startedAs) throw new CanceledError(SIGNED_IN_ELSEWHERE_MESSAGE);
+  const askedBy = currentAccount?.() ?? null;
+  const need = await tokenStore.renewalNeed?.();
+  // At launch, who is signed in is only known once the stored sign-in has been read, which that waits for.
+  const startedAs = askedBy ?? currentAccount?.() ?? null;
+  if (need === undefined || need === "none") return startedAs;
+
+  const isAnswered = !isRefreshCoolingDown() && (await refreshSessionOnce()) !== "unavailable";
+  throwIfSignInChanged(startedAs, currentAccount?.());
+  // Asked again: the token may have run out while the renewal was on its way.
+  if (!isAnswered && (await tokenStore.renewalNeed?.()) === "required") throw sessionRenewalUnreachableError(config);
+  return startedAs;
 }

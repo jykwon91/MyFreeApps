@@ -23,6 +23,7 @@ export function recipeListServer() {
   let accepted: string | null = null;
   let issued = 0;
   let sent: SentRequest[] = [];
+  let isSignInOver = false;
   const bearerToken = (request: SentRequest | undefined) => request?.authorization?.replace(/^Bearer /, "") ?? null;
   const signIn = () => {
     issued += 1;
@@ -31,7 +32,7 @@ export function recipeListServer() {
   };
   sent = serve({
     "POST /auth/mobile/login": signIn,
-    "POST /auth/mobile/refresh": signIn,
+    "POST /auth/mobile/refresh": () => (isSignInOver ? { status: 401, data: { detail: "refresh_invalid" } } : signIn()),
     "GET /recipes": () => {
       const isMine = accepted !== null && bearerToken(sent.at(-1)) === accepted;
       const recipe = { ...SOUP, is_owner: isMine, best_rating: null, last_cooked_at: isMine ? "2026-11-11T12:00:00Z" : null };
@@ -43,6 +44,11 @@ export function recipeListServer() {
     accepted: () => accepted,
     expire: () => {
       accepted = null;
+    },
+    /** From now on a renewal is refused: the server has ended the sign-in. */
+    endSignIn: () => {
+      accepted = null;
+      isSignInOver = true;
     },
     /** The access token each ask for the list carried, oldest first. */
     listTokens: () => sent.filter(({ route }) => route === "GET /recipes").map(bearerToken),

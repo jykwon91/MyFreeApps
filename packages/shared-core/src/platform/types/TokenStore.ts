@@ -1,3 +1,5 @@
+import type { SignInRenewalNeed } from "./SignInRenewalNeed";
+
 /**
  * Where the session JWT lives. Synchronous because `useIsAuthenticated` reads it
  * through `useSyncExternalStore`; a platform with asynchronous storage hydrates
@@ -18,10 +20,10 @@ export interface TokenStore {
    */
   clear(): void;
   /**
-   * Resolves true when someone is signed in but the sign-in has to be renewed before a request goes
-   * out: `get` has no token, or one about to run out. May wait for the stored sign-in to be read first.
-   * An endpoint anyone may read answers a missing or expired token as a stranger, so no 401 would ask for
-   * the renewal. Leave it out where `get` is always current. Needs `refreshSession`.
+   * Says whether the sign-in has to be renewed before a request goes out. May wait for the stored sign-in
+   * to be read first. An endpoint anyone may read answers a missing or expired token as a stranger, so no
+   * 401 would ask for the renewal. Leave it out where `get` is always current. Only asked of a platform
+   * with `refreshSession`.
    */
-  needsRenewal?(): Promise<boolean>;
+  renewalNeed?(): Promise<SignInRenewalNeed>;
 }

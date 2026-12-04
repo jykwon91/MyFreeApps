@@ -1,12 +1,13 @@
 import { refreshSessionOnce } from "@platform/core/lib/session-refresh";
-import type { SessionRefreshResult } from "@platform/core";
+import type { SessionRefreshResult, SignInRenewalNeed } from "@platform/core";
 import * as Device from "expo-device";
+import type { AccessTokenDeadlines } from "../types/AccessTokenDeadlines";
 import type { MobileSession } from "../types/MobileSession";
 import type { SessionState } from "../types/SessionState";
 import type { SignInCredentials } from "../types/SignInCredentials";
 import type { SignInResult } from "../types/SignInResult";
 import type { StoredSession } from "../types/StoredSession";
-import { accessTokenRenewalTime } from "./accessTokenRenewalTime";
+import { accessTokenDeadlines } from "./accessTokenDeadlines";
 import { requestLogin, requestLogout, requestRefresh } from "./mobileAuthApi";
 import {
   currentInstallStamp,
@@ -24,7 +25,7 @@ import { reportClientError } from "../errorReporting/errorReporter";
 export function createMobileSession(): MobileSession {
   let state: SessionState = { status: "restoring" };
   let accessToken: string | null = null;
-  let renewAt = Number.POSITIVE_INFINITY;
+  let deadlines: AccessTokenDeadlines | null = null;
   let stored: StoredSession | null = null;
   // Moves on whenever the session is replaced or ended, so a slower request can't undo it.
   let generation = 0;
@@ -35,7 +36,7 @@ export function createMobileSession(): MobileSession {
 
   function holdAccessToken(token: string | null): void {
     accessToken = token;
-    renewAt = token === null ? Number.POSITIVE_INFINITY : accessTokenRenewalTime(token, Date.now());
+    deadlines = token === null ? null : accessTokenDeadlines(token, Date.now());
   }
 
   function setState(next: SessionState): void {
@@ -93,11 +94,13 @@ export function createMobileSession(): MobileSession {
     return restoring;
   }
 
-  async function needsRenewal(): Promise<boolean> {
-    if (accessToken !== null && Date.now() < renewAt) return false;
+  async function renewalNeed(): Promise<SignInRenewalNeed> {
+    if (deadlines !== null && Date.now() < deadlines.renewAt) return "none";
     // At launch, who this is isn't known until the stored session has been read.
     await start();
-    return stored !== null && (accessToken === null || Date.now() >= renewAt);
+    if (stored === null) return "none";
+    if (deadlines === null || Date.now() >= deadlines.usableUntil) return "required";
+    return Date.now() >= deadlines.renewAt ? "due" : "none";
   }
 
   async function refreshSession(): Promise<SessionRefreshResult> {
@@ -207,7 +210,7 @@ export function createMobileSession(): MobileSession {
       get: () => accessToken,
       set: holdAccessToken,
       clear: endSession,
-      needsRenewal,
+      renewalNeed,
     },
     refreshSession,
     currentAccount: () => stored?.email ?? null,
