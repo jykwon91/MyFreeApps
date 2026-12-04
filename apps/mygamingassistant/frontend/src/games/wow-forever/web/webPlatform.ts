@@ -3,6 +3,7 @@ import {
   readLocalStorage,
   readSessionStorage,
   removeLocalStorage,
+  removeSessionStorage,
   writeLocalStorage,
   writeSessionStorage,
 } from "@platform/ui/lib/safeStorage";
@@ -12,7 +13,6 @@ import itemCategoriesUrl from "@/games/wow-forever/data/items/itemCategories.jso
 import itemsUrl from "@/games/wow-forever/data/items/items.json?url";
 import type { WowPlatform } from "@/games/wow-forever/types/platform/wowPlatform";
 import { fetchJsonFile } from "@/games/wow-forever/web/fetchJsonFile";
-import { removeSessionText } from "@/games/wow-forever/web/removeSessionText";
 
 /** The website: localStorage, sessionStorage for the visit, the address bar, and the big data files as hashed same-origin assets (they work in the Discord Activity). */
 export const webPlatform: WowPlatform = {
@@ -29,7 +29,7 @@ export const webPlatform: WowPlatform = {
   visitStorage: {
     read: readSessionStorage,
     write: writeSessionStorage,
-    remove: removeSessionText,
+    remove: removeSessionStorage,
   },
   dataFiles: {
     items: () => fetchJsonFile(itemsUrl),

@@ -110,10 +110,13 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
   `import()`. Website-only modules live in `web/` (Leaflet, share links, scrolling, lucide). Data names a
   line icon (`types/wowSymbolName.ts`) and the website draws it (`web/wowSymbols.ts`). Hooks that drive the
   page (map, scrolling, address bar, routing, triage) stay in the website: list them in `WEBSITE_HOOKS`
-  (`frontend/eslint/wowShareableCode.js`). That lint rule rejects lucide, Leaflet, react-router,
-  `window`/`document`/`localStorage`/`sessionStorage`, and imports of `web/`, `components/`, `pages/` or a
-  website hook from shared code. It does not catch everything the move needs (Vite `?raw` and
-  `import.meta.env`, `@/lib/*`, other web-only packages). Don't read the platform while a module loads: it is
+  (`frontend/eslint/wowShareableCode.js`). That lint rule rejects lucide, Leaflet, react-router, browser
+  globals (`window`, `document`, storage, `navigator`, `location`, `history`, animation frames, observers
+  and the rest of its `BROWSER_GLOBALS`, also as `globalThis.x`), and imports of `web/`, `components/`,
+  `pages/`, `routes` or a website hook from shared code. Not caught: Vite `?raw`/`?url` and
+  `import.meta.env`, `@/lib/*`, other web-only packages (`@platform/ui`, `@dnd-kit`, `@floating-ui`),
+  DOM-only types, and runtime APIs a phone may lack (`DecompressionStream`, `Response`, relative `fetch`,
+  `crypto`). Don't read the platform while a module loads: it is
   set after the imports. A test that resets modules uses `test/resetWowModules.ts`.
 - Cooking & Fishing (`/wow-forever/professions`, `?p=cooking|fishing`) is
   hand-written data in `data/professions/`, researched in the beta and

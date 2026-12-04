@@ -6,7 +6,7 @@ import { ESLint } from "eslint";
 import { describe, expect, it } from "vitest";
 
 const WOW = "src/games/wow-forever";
-const RULES = new Set(["no-restricted-imports", "no-restricted-globals", "no-restricted-syntax"]);
+const RULES = new Set(["no-restricted-imports", "no-restricted-globals", "no-restricted-properties", "no-restricted-syntax"]);
 
 const eslint = new ESLint();
 
@@ -29,9 +29,40 @@ const BANNED: readonly [string, string][] = [
   ["export const title = () => document.title;", "no-restricted-globals"],
   ['export const saved = () => localStorage.getItem("k");', "no-restricted-globals"],
   ['export const kept = () => sessionStorage.getItem("k");', "no-restricted-globals"],
+  ['import { x } from "../web/shareOrigin";\nexport const y = x;', "no-restricted-imports"],
+  ['import { x } from "../../web/leaflet/loadLeaflet";\nexport const y = x;', "no-restricted-imports"],
+  ['export * from "../components/shared/TabList";', "no-restricted-imports"],
+  ['import { x } from "../../pages/WowGearPage";\nexport const y = x;', "no-restricted-imports"],
+  ['import { wowForeverRoutes } from "@/games/wow-forever/routes";\nexport const r = wowForeverRoutes;', "no-restricted-imports"],
+  ['import { wowForeverRoutes } from "../routes";\nexport const r = wowForeverRoutes;', "no-restricted-imports"],
+  ['import { useMapView } from "../hooks/useMapView";\nexport const view = useMapView;', "no-restricted-imports"],
+  ['export const load = () => import("../web/shareOrigin");', "no-restricted-syntax"],
+  ['export type R = typeof import("@/games/wow-forever/routes");', "no-restricted-syntax"],
+  ...[
+    "navigator",
+    "location",
+    "history",
+    "requestAnimationFrame",
+    "cancelAnimationFrame",
+    "matchMedia",
+    "ResizeObserver",
+    "IntersectionObserver",
+    "getComputedStyle",
+  ].map((name): [string, string] => [`export const get = () => ${name};`, "no-restricted-globals"]),
+  ["export const w = () => globalThis.window;", "no-restricted-properties"],
+  ['export const s = () => globalThis["localStorage"];', "no-restricted-properties"],
+  ["export const { navigator: agent } = globalThis;", "no-restricted-properties"],
 ];
 
 describe("shared WoW code lint rule", () => {
+  it("allows shared modules, local names that shadow a browser global, and other globalThis members", async () => {
+    const code = [
+      'import { MAP_PARAM } from "../data/worldMap/mapUrlParams";',
+      "export const read = (location: string, history: string[]) => [MAP_PARAM, location, ...history, globalThis.Math.PI];",
+    ].join("\n");
+    expect(await brokenRules(code, `${WOW}/lib/example.ts`)).toEqual([]);
+  }, 30_000);
+
   it.each(BANNED)("rejects %s", async (code, rule) => {
     expect(await brokenRules(code, `${WOW}/lib/example.ts`)).toContain(rule);
   }, 30_000);

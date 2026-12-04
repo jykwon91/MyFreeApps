@@ -16,7 +16,7 @@ import MapStyleToggle from "@/games/wow-forever/components/worldMap/MapStyleTogg
 import MapHoverHighlight from "@/games/wow-forever/components/worldMap/MapHoverHighlight";
 import ZoneFitTints from "@/games/wow-forever/components/worldMap/ZoneFitTints";
 import ZoneLevelLabels from "@/games/wow-forever/components/worldMap/ZoneLevelLabels";
-import { useElementSize } from "@/games/wow-forever/hooks/useElementSize";
+import { useElementSize } from "@/games/wow-forever/web/useElementSize";
 import { zoneFitsOf } from "@/games/wow-forever/worldMap/zoneFit";
 import { placeZoneLabels, zoneLabels } from "@/games/wow-forever/worldMap/zoneLabels";
 import LongPressRing from "@/games/wow-forever/components/worldMap/LongPressRing";
