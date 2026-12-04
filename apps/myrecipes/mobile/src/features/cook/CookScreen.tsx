@@ -1,7 +1,7 @@
 import { RECIPE_LOAD_FAILED_COPY } from "@myrecipes/api-client/constants/recipeLoadFailedCopy";
 import { RECIPE_NOT_FOUND_COPY } from "@myrecipes/api-client/constants/recipeNotFoundCopy";
 import { useGetRecipeQuery } from "@myrecipes/api-client/store/recipesApi";
-import { Banner, EmptyState, LoadingRegion, Skeleton, useAnnouncement, useTheme } from "@platform/mobile";
+import { Banner, EmptyState, LoadingRegion, Skeleton, useAnnouncement, useTheme, useSignedInEmail } from "@platform/mobile";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { useDispatch } from "react-redux";
@@ -9,7 +9,6 @@ import { View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useErrorSinceOpening } from "@myrecipes/api-client/hooks/useErrorSinceOpening";
 import { COOK_COPY_MESSAGES } from "../../constants/cook";
-import { useSignedInEmail } from "../../hooks/useSignedInEmail";
 import type { OpenedCookRecipe } from "../../types/OpenedCookRecipe";
 import { hasCookSteps } from "../../utils/hasCookSteps";
 import { isNoResponse } from "@platform/core/utils/isNoResponse";

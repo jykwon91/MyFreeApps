@@ -7,19 +7,18 @@ import { COOK_COPY_MESSAGES } from "../src/constants/cook";
 import { session } from "../src/lib/session";
 import { renderApp } from "../test-support/renderApp";
 
-// The phone's secure storage answers only when the test lets it. On a cold start Android's can take
-// longer than a request takes to fail for want of a connection.
+// The phone won't give up its secure storage until the test unlocks it, so who's signed in isn't
+// known when the list first fails for want of a connection.
 jest.mock("expo-secure-store", () => {
   const store = jest.requireActual("@platform/mobile/test-support/memorySecureStore");
-  let unlock = () => {};
-  const unlocked = new Promise<void>((resolve) => {
-    unlock = resolve;
-  });
+  let isLocked = true;
   return {
     ...store,
-    unlock: () => unlock(),
+    unlock: () => {
+      isLocked = false;
+    },
     getItemAsync: async (key: string) => {
-      await unlocked;
+      if (isLocked) throw new Error("The phone is locked");
       return store.getItemAsync(key);
     },
   };
@@ -56,8 +55,9 @@ describe("a cold start without a connection", () => {
     await renderApp("/");
 
     expect(await screen.findByText("Can't load recipes")).toBeTruthy();
-    expect(session.getState().status).toBe("restoring");
-    await act(async () => unlock());
+    expect(session.getState().status).toBe("unreadable");
+    unlock();
+    await act(() => session.retryRestore());
 
     expect(await screen.findByRole("header", { name: COOK_COPY_MESSAGES.savedHeading })).toBeTruthy();
     expect(screen.getByRole("button", { name: COOK_COPY_MESSAGES.cookTitle(COPY.title) })).toBeTruthy();

@@ -110,6 +110,7 @@ export { useStackScreenOptions } from "./hooks/useStackScreenOptions";
 export { useTabScreenOptions } from "./hooks/useTabScreenOptions";
 export { useSession } from "./hooks/useSession";
 export { useSignOutThisPhone } from "./hooks/useSignOutThisPhone";
+export { useSignedInEmail } from "./hooks/useSignedInEmail";
 export { useToast } from "./hooks/useToast";
 export { useTwoStepStatus } from "./hooks/useTwoStepStatus";
 

@@ -18,12 +18,12 @@ import {
   useAnnouncement,
   useRefresh,
   useTheme,
+  useSignedInEmail,
 } from "@platform/mobile";
 import { useRouter } from "expo-router";
 import { useMemo, useState } from "react";
 import { FlatList, View } from "react-native";
 import { NEW_RECIPE_MESSAGES } from "../../constants/newRecipe";
-import { useSignedInEmail } from "../../hooks/useSignedInEmail";
 import { cookHref } from "../../utils/cookHref";
 import { formatCount } from "@platform/core/utils/count";
 import { listCookCopies } from "../cook/cookCopies";

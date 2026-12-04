@@ -3,7 +3,7 @@ import { canManageMember } from "@mybookkeeper/api-client/utils/canManageMember"
 import { useListInvitesQuery, useListMembersQuery } from "@mybookkeeper/api-client/store/membersApi";
 import type { AssignableRole } from "@mybookkeeper/api-client/types/organization/AssignableRole";
 import type { OrgMember } from "@mybookkeeper/api-client/types/organization/OrgMember";
-import { EmptyState, LoadingButton, StaleDataBanner, useRefresh, useSession, useTheme } from "@platform/mobile";
+import { EmptyState, LoadingButton, StaleDataBanner, useRefresh, useSignedInEmail, useTheme } from "@platform/mobile";
 import { useEffect, useRef, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 import { MEMBERS_MESSAGES as MESSAGES } from "../../constants/members";
@@ -26,10 +26,8 @@ const NEW_INVITE = { email: "", role: "user", resendingTo: null } as const;
 
 export default function MembersScreen({ workspace }: { workspace: OrgWithRole }) {
   const { colors, spacing, fontSize } = useTheme();
-  const { session } = useSession();
+  const myEmail = useSignedInEmail();
   const now = useToday();
-  const sessionState = session.getState();
-  const myEmail = sessionState.status === "signedIn" ? sessionState.email : null;
   const isAdmin = workspace.org_role === "owner" || workspace.org_role === "admin";
   const members = useListMembersQuery(workspace.id);
   const invitesQuery = useListInvitesQuery(workspace.id, { skip: !isAdmin });
