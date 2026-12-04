@@ -2014,7 +2014,10 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
   mid-screen flash + sound the first time a reminder appears, never on the
   first check after login/`/reload`; a broken flash is reported once and only
   the flash stops) for missing or
-  expiring (≤ `/mgabuffs minutes`, default 3) class armor (Demon Skin/Armor,
+  expiring (≤ `/mgabuffs minutes`, default 3) pet (Warlocks who know a summon,
+  Hunters who know Call Pet: none out or dead; quiet mounted/on a taxi and 3 s
+  after, and for a Warlock with a Demonic Sacrifice buff: Burning Shadow / Fel
+  Stamina / Touch of Fire / Fel Energy), class armor (Demon Skin/Armor,
   Frost/Ice/Mage Armor, Inner Fire), Warlock Soulstone from 18 (your stone on a
   groupmate expiring → timed from your cast when the client gives no timer;
   else a ready stone in bags; else none in bags, only once Create Soulstone is

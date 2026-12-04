@@ -1,5 +1,11 @@
 [
   {
+    "date": "2026-12-04",
+    "title": "Buff reminders now watch your pet",
+    "summary": "MGA Buffs now reminds Warlocks and Hunters, out of combat, when no demon or pet is out, or it is dead. It stays quiet while you are mounted or on a flight, and after Demonic Sacrifice. Turn it off with /mgabuffs pet. Download the new version from the Macros page.",
+    "to": "/wow-forever/macros"
+  },
+  {
     "date": "2026-12-02",
     "title": "Reputation rewards",
     "summary": "A new page lists every item and recipe you can only get at a certain standing with a faction. Each one shows the standing it needs, its price, who sells it with the zone, coordinates and directions on the World Map, and how to earn that reputation. A tag says whether it's good for your class, one of your professions, anyone, or not for you; pick your professions and filter by tag or faction. Rewards only the other side can earn are hidden.",

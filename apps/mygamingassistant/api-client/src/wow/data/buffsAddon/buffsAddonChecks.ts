@@ -3,6 +3,12 @@ import type { BuffsAddonCheck } from "../../types/buffsAddon/buffsAddonCheck";
 /** What MGA Buffs reminds you about, in the order its list shows them. Each one is `/mgabuffs <id>` to turn off. */
 export const BUFFS_ADDON_CHECKS: readonly BuffsAddonCheck[] = [
   {
+    id: "pet",
+    icon: "PawPrint",
+    title: "Your pet",
+    text: "Warlocks and Hunters: no demon or pet out, or a dead one. Quiet while mounted or flying, and after Demonic Sacrifice.",
+  },
+  {
     id: "armor",
     icon: "Shield",
     title: "Your armor",

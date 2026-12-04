@@ -11,7 +11,8 @@ import { WOW_HUB_HELPERS } from "@/test/addonLua/wowHubStubs.lua";
  * then `fire(event, ...)` and `tick()` (the addon's ticker). A buff is
  * `{ name, icon, expires, source, spellId }`. `weaponEnchant = { has, ms }` is GetWeaponEnchantInfo
  * (a lasting enchant by default, so other checks stay quiet); `itemNames[id]` names a bag item for its link. `knownSpells[id] = false`
- * unlearns a spell. `units.<unit>.secret = true` makes the client refuse that unit's aura
+ * unlearns a spell. A pet is out by default (`units.pet = nil` for none, `.dead` for a dead one);
+ * `mounted` and `onTaxi` are IsMounted and UnitOnTaxi. `units.<unit>.secret = true` makes the client refuse that unit's aura
  * read the way Forever does when it hides auras; a buff whose name is `SECRET` comes back as a
  * secret value (issecretvalue). `C_UnitAuras = nil` leaves only
  * the older UnitBuff. Lines go into `out`: "row: ..." for each list row it
@@ -40,6 +41,11 @@ function unit(class, level, name, extra)
   return u
 end
 units = { player = unit("WARLOCK", 60, "Me") }
+units.pet = unit("WARRIOR", 60, "Imp")
+mounted = false
+onTaxi = false
+function IsMounted() return mounted end
+function UnitOnTaxi() return onTaxi end
 function buff(name, expires, extra)
   local b = { name = name, icon = 1, expires = expires or 0, source = "player" }
   for k, v in pairs(extra or {}) do b[k] = v end
