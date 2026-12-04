@@ -2,13 +2,13 @@ import type { ChipOption } from "@mygamingassistant/api-client/types/chipOption"
 import type { Game } from "@mygamingassistant/api-client/types/game";
 import { useTheme } from "@platform/mobile";
 import { Text, View } from "react-native";
+import ActiveFilters from "../../components/filters/ActiveFilters";
+import FilterChipRow from "../../components/filters/FilterChipRow";
+import FiltersButton from "../../components/filters/FiltersButton";
 import { PACKAGES_MESSAGES } from "../../constants/packages";
 import type { PackageFilterChip } from "../../types/PackageFilterChip";
 import type { PackageFilters } from "../../types/PackageFilters";
 import { toggleMap, withGame } from "../../utils/packageFilters";
-import ActiveFilters from "../maps/ActiveFilters";
-import FilterChipRow from "../maps/FilterChipRow";
-import FiltersButton from "../maps/FiltersButton";
 
 interface PackageFilterBarProps {
   filters: PackageFilters;

@@ -1,3 +1,4 @@
+import dataRefresh from "@mygamingassistant/api-client/wow/data/dataRefresh.json";
 import { LOGIN_ERRORS } from "@mygamingassistant/api-client/wow/data/serverStatus/loginErrors";
 import { REGION_STORAGE_KEY } from "@mygamingassistant/api-client/wow/hooks/useWowRegion";
 import { getWowPlatform } from "@mygamingassistant/api-client/wow/lib/platform/wowPlatform";
@@ -9,6 +10,7 @@ import { router, type Href } from "expo-router";
 import { Linking } from "react-native";
 import { WOW_FOOTER_TEST_ID } from "../src/constants/wowFooter";
 import { store } from "../src/lib/store";
+import { gameDataLine } from "../src/utils/gameDataLine";
 import { GAMES } from "../test-support/gameFixtures";
 import { APP_ROUTES, renderApp } from "../test-support/renderApp";
 import { emptyHistory, liveStatus, statusHistory } from "../test-support/wowStatusFixtures";
@@ -45,7 +47,7 @@ describe("from the Games tab", () => {
   it("opens the WoW menu, then Server status, and Back returns one screen at a time", async () => {
     api();
     await renderApp();
-    await fireEvent.press(await screen.findByRole("button", { name: "WoW Forever, Server status" }));
+    await fireEvent.press(await screen.findByRole("button", { name: "WoW Forever, Classes, Races, Server status" }));
     await fireEvent.press(await screen.findByRole("button", { name: "Server status, All servers online · Americas" }));
     expect(await screen.findByTestId("server-status")).toBeTruthy();
     await act(async () => router.back());
@@ -60,7 +62,7 @@ describe("from the Games tab", () => {
   it("gives the menu its own Back on iOS, where the nested stack draws none", async () => {
     api();
     await renderApp();
-    await fireEvent.press(await screen.findByRole("button", { name: "WoW Forever, Server status" }));
+    await fireEvent.press(await screen.findByRole("button", { name: "WoW Forever, Classes, Races, Server status" }));
     await fireEvent.press(await screen.findByRole("button", { name: "Back" }));
     expect(screen.queryByTestId("wow-menu")).toBeNull();
     expect(screen.getByTestId("games-list")).toBeTruthy();
@@ -68,11 +70,14 @@ describe("from the Games tab", () => {
 });
 
 describe("the WoW menu", () => {
-  it("lists the built page under its heading, says more are coming, and never waits for the games", async () => {
+  it("lists the built pages under their headings, says more are coming, and never waits for the games", async () => {
     api({ "GET /games": never });
     await renderApp("/wow-forever");
     expect(await screen.findByRole("header", { name: "Realm" })).toBeTruthy();
-    expect(screen.queryByRole("header", { name: "Class" })).toBeNull();
+    expect(screen.getByRole("header", { name: "Class" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Classes, / })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Races, / })).toBeTruthy();
+    expect(screen.queryByRole("header", { name: "Gear" })).toBeNull();
     expect(screen.getByText("More WoW Forever pages are coming to the app.")).toBeTruthy();
   });
 
@@ -258,24 +263,26 @@ describe("the login help", () => {
 
 describe("every WoW screen", () => {
   const routes = Object.keys(APP_ROUTES).filter((route) => route.startsWith("(app)/wow-forever/") && !route.endsWith("_layout"));
+  const address = (route: string) => route.replace("(app)", "").replace(/\/index$/, "").replace("[class]", "mage").replace("[race]", "orc");
 
   it("has screens to check", () => {
-    expect(routes.length).toBeGreaterThanOrEqual(2);
+    expect(routes.length).toBeGreaterThanOrEqual(6);
   });
 
-  it.each(routes.filter((route) => !route.endsWith("/index")))("%s keeps the menu under a link that arrives while the app is open", async (route) => {
+  it.each(routes.filter((route) => route !== "(app)/wow-forever/index"))("%s keeps the menu under a link that arrives while the app is open", async (route) => {
     api();
     await renderApp();
     await screen.findByTestId("games-list");
-    await act(async () => router.push(route.replace("(app)", "") as Href));
+    await act(async () => router.push(address(route) as Href));
     await act(async () => router.back());
     expect(screen.getByTestId("wow-menu")).toBeTruthy();
   });
 
-  it.each(routes)("%s ends with the source tags' guide and Blizzard's notice", async (route) => {
+  it.each(routes)("%s ends with the source tags' guide, the game data's date and Blizzard's notice", async (route) => {
     api();
-    await renderApp(route.replace("(app)", "").replace(/\/index$/, ""));
+    await renderApp(address(route));
     expect(await screen.findByTestId(WOW_FOOTER_TEST_ID)).toBeTruthy();
+    expect(screen.getByText(gameDataLine(dataRefresh))).toBeTruthy();
     expect(screen.getByText(/trademarks or registered trademarks of Blizzard/)).toBeTruthy();
     await fireEvent.press(screen.getByRole("button", { name: "How to read these tags" }));
     for (const tag of ["Seen in game", "Official", "Game files", "Classic data"]) {

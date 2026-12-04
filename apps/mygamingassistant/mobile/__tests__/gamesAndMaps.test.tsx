@@ -40,7 +40,7 @@ describe("the Games tab", () => {
     serve(API);
     await renderApp();
     await screen.findByRole("button", { name: CS2_CARD });
-    expect(screen.getByRole("button", { name: "WoW Forever, Server status" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "WoW Forever, Classes, Races, Server status" })).toBeTruthy();
     expect(screen.queryByRole("link")).toBeNull();
     expect(openURL).not.toHaveBeenCalled();
   });

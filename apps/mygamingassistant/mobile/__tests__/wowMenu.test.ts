@@ -5,7 +5,7 @@ import fs from "fs";
 import path from "path";
 import { parse } from "yaml";
 import { WOW_FEATURE_ICONS } from "../src/constants/wowFeatureIcons";
-import { PHONE_WOW_PAGES } from "../src/constants/wowMenu";
+import { PHONE_WOW_DETAIL_PAGES, PHONE_WOW_PAGES } from "../src/constants/wowMenu";
 import { PROVENANCE_ICON } from "@mygamingassistant/api-client/wow/data/provenance/provenanceIcons";
 import { WOW_SYMBOLS } from "../src/constants/wowSymbols";
 import { APP_ROUTES } from "../test-support/renderApp";
@@ -36,7 +36,7 @@ describe("the WoW menu's pages", () => {
   });
 
   it("gives WoW's page titles to WoW Forever only", () => {
-    expect(phoneGameTagline({ slug: WOW_FOREVER_SLUG, kind: "companion" })).toBe("Server status");
+    expect(phoneGameTagline({ slug: WOW_FOREVER_SLUG, kind: "companion" })).toBe("Classes, Races, Server status");
     expect(phoneGameTagline({ slug: "cs2", kind: "lineups" })).toBe("Utility lineups by map");
     expect(phoneGameTagline({ slug: "farm-valley", kind: "companion" })).toBe("");
   });
@@ -44,7 +44,10 @@ describe("the WoW menu's pages", () => {
 
 describe("adding a WoW page to the app", () => {
   it("every page in the menu has a route file and a screen in screen-map.yaml", () => {
-    const wrong = [...PHONE_WOW_PAGES].filter((page) => !(`(app)${page}` in APP_ROUTES) || SCREEN_MAP.routes[page]?.screen !== `(app)${page}`);
+    const wrong = [...PHONE_WOW_PAGES].filter((page) => {
+      const route = PHONE_WOW_DETAIL_PAGES.has(page) ? `(app)${page}/index` : `(app)${page}`;
+      return !(route in APP_ROUTES) || SCREEN_MAP.routes[page]?.screen !== route;
+    });
     expect(wrong).toEqual([]);
   });
 
@@ -57,6 +60,14 @@ describe("adding a WoW page to the app", () => {
     const features = builtWowSections().flatMap((section) => section.features);
     expect(features).toHaveLength(PHONE_WOW_PAGES.size);
     expect(features.filter((feature) => !WOW_FEATURE_ICONS[feature.iconName]).map((feature) => feature.iconName)).toEqual([]);
+  });
+
+  it.each([...PHONE_WOW_DETAIL_PAGES])("%s is in the menu, and has a page per entry with a route file and a screen", (page) => {
+    expect(PHONE_WOW_PAGES.has(page)).toBe(true);
+    const entries = Object.keys(APP_ROUTES).filter((route) => route.startsWith(`(app)${page}/[`));
+    expect(entries).toHaveLength(1);
+    const param = entries[0].slice(entries[0].indexOf("[") + 1, -1);
+    expect(SCREEN_MAP.routes[`${page}/:${param}`]?.screen).toBe(entries[0]);
   });
 
   it("every source tag has its picture", () => {

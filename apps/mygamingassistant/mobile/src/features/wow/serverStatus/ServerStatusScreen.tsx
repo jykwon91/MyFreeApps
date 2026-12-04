@@ -14,7 +14,7 @@ import WowScreenFooter from "../shared/WowScreenFooter";
 import LiveStatusBody from "./LiveStatusBody";
 import LoginHelpSection from "./LoginHelpSection";
 import RegionRow from "./RegionRow";
-import SectionCard from "./SectionCard";
+import SectionCard from "../shared/SectionCard";
 import UptimeHistorySection from "./UptimeHistorySection";
 
 /** The website's /wow-forever/server-status page: live status, help with login errors and the uptime history. */

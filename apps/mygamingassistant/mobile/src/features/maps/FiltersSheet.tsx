@@ -1,9 +1,10 @@
 import { SheetHeader, SheetModal, SheetScrollView, useTheme } from "@platform/mobile";
+import FilterChipRow from "../../components/filters/FilterChipRow";
+import { FILTER_MESSAGES } from "../../constants/filters";
 import { MAP_BOARD_MESSAGES } from "../../constants/gameBoard";
 import type { BoardChipOptions } from "../../types/BoardChipOptions";
 import type { MapBoardFilters } from "../../types/MapBoardFilters";
 import { toggleAgent, toggleUtility, toggleZone, withoutSheetFilters } from "../../utils/mapFilters";
-import FilterChipRow from "./FilterChipRow";
 
 interface FiltersSheetProps {
   isOpen: boolean;
@@ -24,10 +25,10 @@ export default function FiltersSheet({ isOpen, onClose, filters, onChange, optio
     <SheetModal isOpen={isOpen} onRequestClose={onClose}>
       <SheetHeader
         actions={[
-          ...(activeCount > 0 ? [{ label: MAP_BOARD_MESSAGES.clear, onPress: () => onChange(withoutSheetFilters(filters)) }] : []),
-          { label: MAP_BOARD_MESSAGES.done, onPress: onClose },
+          ...(activeCount > 0 ? [{ label: FILTER_MESSAGES.clear, onPress: () => onChange(withoutSheetFilters(filters)) }] : []),
+          { label: FILTER_MESSAGES.done, onPress: onClose },
         ]}
-        title={MAP_BOARD_MESSAGES.filters}
+        title={FILTER_MESSAGES.filters}
       />
       <SheetScrollView contentContainerStyle={{ gap: spacing.xl, padding: spacing.lg }}>
         <FilterChipRow

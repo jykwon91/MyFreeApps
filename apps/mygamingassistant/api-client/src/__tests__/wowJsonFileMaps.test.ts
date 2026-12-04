@@ -3,6 +3,8 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { CHANGE_SHARD_FILES } from "../wow/data/changes/changeFiles";
+import { CHANGE_INDEX } from "../wow/data/changes/changeIndex";
+import { CLASS_CHANGE_SHARD_FILES } from "../wow/data/changes/classChangeFiles";
 import { DOWNRANK_CLASSIC_FILES, DOWNRANK_SPELL_FILES } from "../wow/data/downrank/downrankFiles";
 import { CLASSIC_ITEM_SHARDS, FOREVER_ITEM_SHARDS } from "../wow/data/itemPages/itemPageShards";
 import { CLASSIC_QUEST_SHARDS } from "../wow/data/quests/questShards";
@@ -46,13 +48,19 @@ describe("the generated data's loader maps", () => {
     expect(names).toEqual(onDisk);
   });
 
+  it("CLASS_CHANGE_SHARD_FILES lists the files on disk that class changes are in, and no others", () => {
+    const needed = [...CHANGE_INDEX.shards.talents, ...CHANGE_INDEX.shards.spells].map((path) => `/changes/${path}`).sort();
+    expect(listed("changes", CLASS_CHANGE_SHARD_FILES)).toEqual(needed);
+    expect(ON_DISK).toEqual(expect.arrayContaining(needed));
+  });
+
   it("load the file each key names", () => {
     const entries = LOADER_SOURCES.flatMap((source) => [
       ...source.matchAll(/"([^"]+\.json)": jsonFile\(\(\) => import\("([^"]+)"\)\)/g),
     ]);
     const maps = [
       FOREVER_ITEM_SHARDS, CLASSIC_ITEM_SHARDS, CLASSIC_QUEST_SHARDS, FOREVER_TALENT_FILES, CLASSIC_TALENT_FILES,
-      FOREVER_SPELLBOOK_FILES, CLASSIC_SPELLBOOK_FILES, CHANGE_SHARD_FILES, DOWNRANK_SPELL_FILES, DOWNRANK_CLASSIC_FILES,
+      FOREVER_SPELLBOOK_FILES, CLASSIC_SPELLBOOK_FILES, CHANGE_SHARD_FILES, CLASS_CHANGE_SHARD_FILES, DOWNRANK_SPELL_FILES, DOWNRANK_CLASSIC_FILES,
     ];
     expect(entries).toHaveLength(maps.reduce((sum, map) => sum + Object.keys(map).length, 0));
     for (const [, key, path] of entries) expect(path).toBe(key);

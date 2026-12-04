@@ -1,10 +1,10 @@
 import { WOW_REGIONS, wowRegionLabel } from "@mygamingassistant/api-client/wow/data/wowRegions";
 import type { WowRegion } from "@mygamingassistant/api-client/wow/types/wowRegion";
-import { MIN_TOUCH_TARGET, OptionSheet, useTheme } from "@platform/mobile";
+import { OptionSheet, useTheme } from "@platform/mobile";
 import { useState } from "react";
-import { Pressable, Text } from "react-native";
-import { IN_APP_LINK_GLYPH } from "../../../constants/gameBoard";
+import { Text, View } from "react-native";
 import { SERVER_STATUS_MESSAGES } from "../../../constants/serverStatus";
+import LinkRow from "../shared/LinkRow";
 
 interface RegionRowProps {
   region: WowRegion;
@@ -18,24 +18,12 @@ export default function RegionRow({ region, onChange }: RegionRowProps) {
   const name = wowRegionLabel(region);
   return (
     <>
-      <Pressable
-        accessibilityLabel={`${SERVER_STATUS_MESSAGES.region}: ${name}`}
-        accessibilityRole="button"
-        onPress={() => setIsOpen(true)}
-        style={({ pressed }) => ({
-          minHeight: MIN_TOUCH_TARGET,
-          flexDirection: "row",
-          alignItems: "center",
-          gap: spacing.sm,
-          backgroundColor: pressed ? colors.muted : undefined,
-        })}
-      >
-        <Text style={{ flex: 1, fontSize: fontSize.md, color: colors.foreground }}>{SERVER_STATUS_MESSAGES.region}</Text>
-        <Text style={{ fontSize: fontSize.md, color: colors.mutedForeground }}>{name}</Text>
-        <Text importantForAccessibility="no" style={{ fontSize: fontSize.md, color: colors.mutedForeground }}>
-          {IN_APP_LINK_GLYPH}
-        </Text>
-      </Pressable>
+      <LinkRow label={`${SERVER_STATUS_MESSAGES.region}: ${name}`} onPress={() => setIsOpen(true)}>
+        <View style={{ flexDirection: "row", gap: spacing.sm }}>
+          <Text style={{ flex: 1, fontSize: fontSize.md, color: colors.foreground }}>{SERVER_STATUS_MESSAGES.region}</Text>
+          <Text style={{ fontSize: fontSize.md, color: colors.mutedForeground }}>{name}</Text>
+        </View>
+      </LinkRow>
       <OptionSheet
         isOpen={isOpen}
         onClose={() => setIsOpen(false)}

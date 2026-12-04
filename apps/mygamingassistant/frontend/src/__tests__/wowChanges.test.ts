@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CHANGE_CATEGORIES } from "@mygamingassistant/api-client/wow/data/changes/changeCategories";
-import { CHANGE_INDEX, CHANGE_SHARD_FILES } from "@mygamingassistant/api-client/wow/data/changes/changeFiles";
+import { CHANGE_SHARD_FILES } from "@mygamingassistant/api-client/wow/data/changes/changeFiles";
+import { CHANGE_INDEX } from "@mygamingassistant/api-client/wow/data/changes/changeIndex";
 import { parseChangeFilters, writeChangeFilters } from "@mygamingassistant/api-client/wow/lib/changes/changeFilterParams";
 import { changeLinkHref } from "@mygamingassistant/api-client/wow/lib/changes/changeLinkHref";
 import { decodeChangeEntry } from "@mygamingassistant/api-client/wow/lib/changes/decodeChangeEntry";

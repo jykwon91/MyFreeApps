@@ -4,6 +4,10 @@ const { transformIgnorePatterns } = require("jest-expo/jest-preset");
 // Wherever npm installed it: the package's main entry is its CommonJS build.
 const LUCIDE_CJS_DIR = path.dirname(require.resolve("lucide-react-native"));
 
+// West of UTC, where a date read as UTC midnight shows as the day before. Set here so every worker starts in it:
+// changing process.env.TZ inside a test has no effect.
+process.env.TZ = "America/Los_Angeles";
+
 // These publish ES modules to React Native's export condition, which is the one Jest
 // resolves here, so they need transforming like the packages the preset already allows.
 const ES_MODULE_PACKAGES = "(?:react-redux|@reduxjs/toolkit|immer|reselect|redux|redux-thunk|axios)";

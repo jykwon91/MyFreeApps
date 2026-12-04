@@ -1,3 +1,6 @@
+/** The Macros page; `?class=` picks the class. */
+export const MACROS_PAGE_PATH = "/wow-forever/macros";
+
 /** The class picker's "every class" choice. */
 export const ALL_MACRO_CLASSES = "all";
 

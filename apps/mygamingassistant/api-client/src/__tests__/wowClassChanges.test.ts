@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { CHANGE_INDEX, CHANGE_SHARD_FILES } from "../wow/data/changes/changeFiles";
+import { CHANGE_SHARD_FILES } from "../wow/data/changes/changeFiles";
+import { CHANGE_INDEX } from "../wow/data/changes/changeIndex";
 import { CLASS_CHANGE_CATEGORIES } from "../wow/data/changes/classChangeCategories";
 import { loadChangeCategory } from "../wow/lib/changes/loadChangeCategory";
 import { loadClassChangeCategory } from "../wow/lib/changes/loadClassChangeCategory";

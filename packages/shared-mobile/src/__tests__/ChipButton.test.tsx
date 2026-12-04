@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
+import { Text } from "react-native";
 import ChipButton from "../components/ChipButton";
 
 describe("ChipButton", () => {
@@ -20,6 +21,14 @@ describe("ChipButton", () => {
     await render(<ChipButton accessibilityLabel="Add Python" label="+ Python" onPress={() => {}} />);
 
     expect(screen.getByRole("button", { name: "Add Python" })).toBeTruthy();
+  });
+
+  it("draws a picture before the label, which a screen reader skips", async () => {
+    await render(<ChipButton icon={<Text>picture</Text>} label="Mage" onPress={() => {}} />);
+
+    expect(screen.getByRole("button", { name: "Mage" })).toBeTruthy();
+    expect(screen.getByText("picture", { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.queryByText("picture")).toBeNull();
   });
 
   it("does not press when disabled", async () => {

@@ -1,3 +1,4 @@
+import { RETRY_MESSAGES } from "./retry";
 /** The phone's own words for the server status page; those the website says too are in the shared copy. */
 export const SERVER_STATUS_MESSAGES = {
   title: "Server status",
@@ -5,8 +6,9 @@ export const SERVER_STATUS_MESSAGES = {
   region: "Region",
   loadingLive: "Loading server status",
   loadingHistory: "Loading uptime history",
-  retry: "Try again",
-  retrying: "Trying again…",
+  /** Shorter than the website's, which is cut off in a phone's search field. */
+  loginSearchPlaceholder: "Code or message, e.g. 51900319",
+  ...RETRY_MESSAGES,
   online: "Online",
   offline: "Offline",
   checked: (ago: string) => `Checked ${ago} · `,

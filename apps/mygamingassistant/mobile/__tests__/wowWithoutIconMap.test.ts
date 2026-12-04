@@ -1,5 +1,5 @@
 /**
- * The class, race and Hunter pet screens' shared code must not pull in the item-icon map or the item list:
+ * The class, race and Hunter pet screens and their shared code must not pull in the item-icon map or the item list:
  * each is tens of thousands of lines, too much to load just to draw an icon. Both throw here if anything does.
  */
 import "@mygamingassistant/api-client/wow/hooks/useClassChanges";
@@ -12,6 +12,8 @@ import { loadRaces } from "@mygamingassistant/api-client/wow/lib/races/loadRaces
 import { loadSpellbookClass } from "@mygamingassistant/api-client/wow/lib/spellbook/loadSpellbookClass";
 import { loadTalentClass } from "@mygamingassistant/api-client/wow/lib/talents/loadTalentClass";
 
+jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
+jest.mock("expo-file-system", () => jest.requireActual("@platform/mobile/test-support/fakeFileSystem"));
 jest.mock("@mygamingassistant/api-client/wow/data/icons/wowIcons.json", () => {
   throw new Error("wowIcons.json was loaded");
 });
@@ -20,6 +22,17 @@ jest.mock("@mygamingassistant/api-client/wow/data/items/items.json", () => {
 });
 
 describe("the row 2 shared code", () => {
+  it("opens the class and race screens' route files", () => {
+    for (const file of [
+      "../app/(app)/wow-forever/classes/index",
+      "../app/(app)/wow-forever/classes/[class]",
+      "../app/(app)/wow-forever/races/index",
+      "../app/(app)/wow-forever/races/[race]",
+    ]) {
+      expect(jest.requireActual<{ default: unknown }>(file).default).toBeInstanceOf(Function);
+    }
+  });
+
   it("draws file and class icons", () => {
     expect(iconUrl(classIcon("mage")!.fileDataId)).toMatch(/\/\d+\.webp$/);
   });

@@ -1,3 +1,5 @@
+import { CLASSES_COPY } from "@mygamingassistant/api-client/wow/data/classes/classesCopy";
+import { RACES_COPY } from "@mygamingassistant/api-client/wow/data/races/racesCopy";
 import { useStackScreenOptions } from "@platform/mobile";
 import { Stack } from "expo-router";
 import { Platform } from "react-native";
@@ -17,6 +19,10 @@ export default function WowForeverLayout() {
         name={WOW_MENU_ROUTE}
         options={{ title: WOW_GAME_NAME, headerLeft: Platform.OS === "ios" ? () => <ParentBackButton /> : undefined }}
       />
+      <Stack.Screen name="classes/index" options={{ title: CLASSES_COPY.title }} />
+      <Stack.Screen name="classes/[class]" options={{ title: CLASSES_COPY.title }} />
+      <Stack.Screen name="races/index" options={{ title: RACES_COPY.title }} />
+      <Stack.Screen name="races/[race]" options={{ title: RACES_COPY.title }} />
       <Stack.Screen name="server-status" options={{ title: SERVER_STATUS_MESSAGES.title }} />
     </Stack>
   );

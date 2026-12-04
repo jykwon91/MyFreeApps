@@ -14,12 +14,9 @@ import { CLASS_PROFICIENCIES } from "@mygamingassistant/api-client/wow/data/gear
 import { useDocumentTitle } from "@/games/wow-forever/hooks/useDocumentTitle";
 import { fileIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIconUrls";
 import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
-import type { ClassDetailsFile } from "@mygamingassistant/api-client/wow/types/classes/classDetailsFile";
-import classDetailsRaw from "@mygamingassistant/api-client/wow/data/classes/classDetails.json";
+import { CLASS_DETAILS_FILE } from "@mygamingassistant/api-client/wow/data/classes/classDetails";
 import { CLASSES_COPY } from "@mygamingassistant/api-client/wow/data/classes/classesCopy";
 import { classRolesLabel, resourceLabel } from "@mygamingassistant/api-client/wow/lib/classes/classRoleLabel";
-
-const CLASS_DETAILS = (classDetailsRaw as unknown as ClassDetailsFile).classes;
 
 /** /wow-forever/classes/:class — class hub page: icon, roles, races, proficiencies and links. */
 export default function WowClassPage() {
@@ -42,7 +39,7 @@ export default function WowClassPage() {
     );
   }
 
-  const detail = CLASS_DETAILS[wowClass.id];
+  const detail = CLASS_DETAILS_FILE.classes[wowClass.id];
   const proficiency = CLASS_PROFICIENCIES[wowClass.id];
   const roles = classRolesLabel(wowClass);
 
@@ -79,7 +76,7 @@ export default function WowClassPage() {
 
       {proficiency ? <ClassProficienciesSection proficiency={proficiency} /> : null}
       <ClassChangesLoader classId={wowClass.id} />
-      <ClassNavLinks classId={wowClass.id} wowClass={wowClass} />
+      <ClassNavLinks wowClass={wowClass} />
     </div>
   );
 }

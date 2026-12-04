@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 export interface ChipButtonProps {
   label: string;
   /** What a screen reader says, when the label alone isn't enough. */
@@ -6,4 +8,6 @@ export interface ChipButtonProps {
   /** Makes it a switch, on or off, rather than a plain button. */
   isChecked?: boolean;
   disabled?: boolean;
+  /** A small decorative picture before the label. */
+  icon?: ReactNode;
 }

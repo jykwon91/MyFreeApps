@@ -1202,7 +1202,9 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
   hand-write one. `index.json` (counts, builds, gaps, shard list) is in the
   page's chunk; each shard (`items.json`, `itemsNew.json`, `quests.json`,
   `zones.json`, `classic/talents.json`, `classic/spells.json` — cmangos GPL,
-  keep LICENSE + README) is its own lazy chunk (`data/changes/changeFiles.ts`).
+  keep LICENSE + README) is its own lazy chunk (`data/changes/changeFiles.ts`;
+  `classChangeFiles.ts` names the two class changes are in, apart, because the phone
+  app bundles every file a loader map names, loaded or not).
   Each row's `since` = the build its content first appeared in (`stamp.py`,
   read from the previous files before they're overwritten). Tests:
   `tests/test_wow_changes_generator.py`, `src/__tests__/wowChanges.test.ts`,
@@ -2931,9 +2933,11 @@ pages (`/login`, `/sources`, `/review`, `/settings`, `/security`, the lineup and
 stay on the website, and `/live/cs2` on the desktop app: `mobile/screen-map.yaml` says so for each.
 Tabs follow the website's public nav (`frontend/src/constants/nav.ts` `PUBLIC_NAV_PATHS`): Games, Packages and More.
 The phone app never has a screen, tab, menu row or card that just opens the app's own website: build it natively or leave it out.
-The Games tab lists only games with maps (`mobile/src/utils/phoneGames.ts` drops companion games), a companion game's slug reached by
-a link gets the maps screen's not-found state, and More lists Support MyFreeApps and the app version. WoW Forever pages are
-`not_on_mobile: Not built for the phone yet.` in `screen-map.yaml` until they get native screens.
+More lists Support MyFreeApps and the app version. WoW Forever has its own stack (`mobile/app/(app)/wow-forever/`, screens in
+`mobile/src/features/wow/<feature>/`): a page joins `PHONE_WOW_PAGES` (`mobile/src/constants/wowMenu.ts`) with its route file and
+`screen-map.yaml` screen, one with a page per entry also joins `PHONE_WOW_DETAIL_PAGES`, and a link to another feature's page goes through
+`wowPhoneHref` / `WowLink`, so nothing links to a page that isn't built. Every WoW screen ends with `WowScreenFooter`. The other
+WoW pages stay `not_on_mobile: Not built for the phone yet.`, and a link to one gets a notice with the way to the WoW menu.
 
 ## Architecture Rules
 

@@ -11,6 +11,7 @@ import { skipToken } from "@reduxjs/toolkit/query";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useMemo, useState } from "react";
 import { SectionList, Text, View } from "react-native";
+import FiltersButton from "../../components/filters/FiltersButton";
 import { GAMES_MESSAGES, MAP_BOARD_MESSAGES, MAPS_MESSAGES } from "../../constants/gameBoard";
 import { useMapBoardFilters } from "../../hooks/useMapBoardFilters";
 import type { ActiveFilterChip } from "../../types/ActiveFilterChip";
@@ -21,7 +22,6 @@ import { noLineupsMessage } from "../../utils/lineupLabels";
 import { activeFilterCount, hasActiveFilter, NO_FILTERS, toggleAgent, toggleUtility, toggleZone, withSide } from "../../utils/mapFilters";
 import { WOW_GAME_NAME } from "../../constants/wowMenu";
 import CompanionGameNotice from "./CompanionGameNotice";
-import FiltersButton from "./FiltersButton";
 import FiltersSheet from "./FiltersSheet";
 import LineupRow from "./LineupRow";
 import LineupRowsSkeleton from "./LineupRowsSkeleton";
@@ -78,7 +78,7 @@ export default function MapDetailScreen() {
   const filterCount = activeFilterCount(filters);
   const header = (
     <Stack.Screen
-      options={{ headerShown: true, title, headerRight: detail ? () => <FiltersButton count={filterCount} onPress={() => setIsSheetOpen(true)} /> : undefined }}
+      options={{ headerShown: true, title, headerRight: detail ? () => <FiltersButton count={filterCount} isHeaderButton onPress={() => setIsSheetOpen(true)} /> : undefined }}
     />
   );
 

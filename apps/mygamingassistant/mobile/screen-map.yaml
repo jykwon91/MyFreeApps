@@ -57,10 +57,12 @@ routes:
     not_on_mobile: Not built for the phone yet.
   /wow-forever/character/:slug:
     not_on_mobile: Not built for the phone yet.
+  # The nine classes.
   /wow-forever/classes:
-    not_on_mobile: Not built for the phone yet.
+    screen: (app)/wow-forever/classes/index
+  # One class - races, proficiencies and what Forever changed.
   /wow-forever/classes/:class:
-    not_on_mobile: Not built for the phone yet.
+    screen: (app)/wow-forever/classes/[class]
   /wow-forever/compare:
     not_on_mobile: Not built for the phone yet.
   /wow-forever/crates:
@@ -105,10 +107,12 @@ routes:
     not_on_mobile: Not built for the phone yet.
   /wow-forever/quests/:id:
     not_on_mobile: Not built for the phone yet.
+  # Every race, filtered by faction, class and what changed.
   /wow-forever/races:
-    not_on_mobile: Not built for the phone yet.
+    screen: (app)/wow-forever/races/index
+  # One race and its racials.
   /wow-forever/races/:race:
-    not_on_mobile: Not built for the phone yet.
+    screen: (app)/wow-forever/races/[race]
   /wow-forever/raids/:webId:
     not_on_mobile: Not built for the phone yet.
   /wow-forever/raids/:webId/plan:
