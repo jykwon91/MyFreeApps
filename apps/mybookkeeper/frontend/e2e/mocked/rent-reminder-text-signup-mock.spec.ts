@@ -84,7 +84,7 @@ test("a tenant who hasn't signed up for texts is told no text will go out", asyn
 
   const rows = page.getByTestId("rent-reminder-history-row");
   await expect(rows).toHaveCount(2);
-  await expect(rows.filter({ hasText: "hasn't agreed to texts on the text sign-up page, so it wasn't sent" })).toHaveCount(1);
+  await expect(rows.filter({ hasText: "The tenant hasn't agreed to texts, so the text wasn't sent" })).toHaveCount(1);
   await expect(page.getByText("The text service refused it")).toHaveCount(0);
 
   await page.getByTestId("rent-reminder-edit").click();

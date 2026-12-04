@@ -312,7 +312,7 @@ describe("RentReminderCard", () => {
     const note = screen.getByTestId("rent-reminder-text-signup-note");
     expect(note).toHaveTextContent(/^No text will go out until this tenant agrees to texts through their sign-up link\.$/);
     expect(screen.getByTestId("rent-reminder-history-row")).toHaveTextContent(
-      "The tenant's number hasn't agreed to texts on the text sign-up page, so it wasn't sent",
+      "The tenant hasn't agreed to texts, so the text wasn't sent",
     );
 
     fireEvent.click(screen.getByTestId("rent-reminder-edit"));

@@ -133,7 +133,7 @@ class TestOptOutKeywords:
         assert email.subject == "Sonu can get your rent texts again"
         assert (
             "<p>A reply like this lets your rent texts reach Sonu again, if they agreed to texts "
-            "on the text sign-up page before.</p>"
+            "through their sign-up link or the text sign-up page before.</p>"
         ) in email.html
 
     def test_help(self) -> None:

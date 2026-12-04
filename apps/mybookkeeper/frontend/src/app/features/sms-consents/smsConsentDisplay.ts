@@ -11,7 +11,7 @@ import { formatUsMobile } from "@/shared/utils/us-mobile-number";
 const CHOICE_COLORS: Record<"yes" | "no", BadgeColor> = { yes: "green", no: "gray" };
 
 /**
- * A sign-up page answer shows the name typed there and the wording version; a STOP
+ * A sign-up answer shows the wording version, and the name if one was typed; a STOP
  * or START texted back has only the number, so it says it came by text.
  */
 export function smsConsentDisplay(consent: SmsConsent): SmsConsentDisplay {
@@ -27,7 +27,7 @@ export function smsConsentDisplay(consent: SmsConsent): SmsConsentDisplay {
   }
   return {
     ...badge,
-    // The database requires a name on every sign-up page answer.
+    // An answer through a tenant's own sign-up link has no typed name.
     title: consent.signup_name ?? phone,
     subtitle: phone,
     origin: `${source} · wording version ${consent.consent_version}`,

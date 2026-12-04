@@ -1,7 +1,7 @@
 import type { RentReminderOverview } from "../types/rent/rent-reminder-overview";
 
 /**
- * Texts could go to this tenant, but their number hasn't agreed to them on the sign-up page, so every text
+ * Texts could go to this tenant, but the tenant hasn't agreed to them, so every text
  * would be held back (`sms_no_consent`). Not said when texts can't go out anyway: no Twilio, an owner who
  * may not text, or no number.
  */

@@ -83,10 +83,20 @@ describe("SmsConsents", () => {
     expect(stop).not.toHaveTextContent("Agreed to texts");
   });
 
+  it("says the answers come from the public page, tenants' own links and texted replies", () => {
+    state.data = [];
+    renderPage();
+    const link = screen.getByRole("link", { name: "text sign-up page" });
+    expect(link).toHaveAttribute("href", "/sms-signup");
+    expect(link.parentElement).toHaveTextContent(
+      "Answers from the public text sign-up page and tenants' own sign-up links, and STOP or START replies, newest first. Each sign-up keeps the exact wording the person saw.",
+    );
+  });
+
   it("says so when there are none", () => {
     state.data = [];
     renderPage();
-    expect(screen.getByText(/No one has used the text sign-up page yet/)).toBeInTheDocument();
+    expect(screen.getByText(/^No text sign-ups or replies yet\.$/)).toBeInTheDocument();
   });
 
   it("explains a refusal instead of offering a retry", () => {
