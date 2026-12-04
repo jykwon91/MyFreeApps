@@ -145,7 +145,7 @@ iniconfig==2.3.1
     # via pytest
 jiter==0.19.0
     # via anthropic
-loguru==0.7.3
+loguru==0.8.0
     # via fastembed
 lxml==6.2.1
     # via myjobhunter-backend
@@ -226,7 +226,7 @@ pyotp==2.12.2
     # via platform-shared
 pypdf==7.2.0
     # via myjobhunter-backend
-pyphen==0.18.1
+pyphen==0.19.0
     # via weasyprint
 pytest==9.2.0
     # via
