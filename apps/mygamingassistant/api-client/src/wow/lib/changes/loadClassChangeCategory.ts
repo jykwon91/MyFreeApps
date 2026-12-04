@@ -1,3 +1,4 @@
+import { CLASS_CHANGE_SHARD_FILES } from "../../data/changes/classChangeFiles";
 import { loadChangeShards } from "./loadChangeShards";
 import type { ChangeEntry } from "../../types/changes/changeEntry";
 import type { ClassChangeCategory } from "../../types/changes/classChangeCategory";
@@ -9,5 +10,5 @@ function noItemIcons(itemId: number): never {
 
 /** Talent or class spell changes, without the item icon map. */
 export function loadClassChangeCategory(category: ClassChangeCategory): Promise<readonly ChangeEntry[]> {
-  return loadChangeShards(category, noItemIcons);
+  return loadChangeShards(category, noItemIcons, CLASS_CHANGE_SHARD_FILES);
 }

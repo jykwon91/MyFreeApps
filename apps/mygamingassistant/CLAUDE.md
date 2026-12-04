@@ -1202,7 +1202,9 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
   hand-write one. `index.json` (counts, builds, gaps, shard list) is in the
   page's chunk; each shard (`items.json`, `itemsNew.json`, `quests.json`,
   `zones.json`, `classic/talents.json`, `classic/spells.json` — cmangos GPL,
-  keep LICENSE + README) is its own lazy chunk (`data/changes/changeFiles.ts`).
+  keep LICENSE + README) is its own lazy chunk (`data/changes/changeFiles.ts`;
+  `classChangeFiles.ts` names the two class changes are in, apart, because the phone
+  app bundles every file a loader map names, loaded or not).
   Each row's `since` = the build its content first appeared in (`stamp.py`,
   read from the previous files before they're overwritten). Tests:
   `tests/test_wow_changes_generator.py`, `src/__tests__/wowChanges.test.ts`,

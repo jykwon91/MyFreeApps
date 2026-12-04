@@ -7,7 +7,7 @@ import RacialTextBlock from "./RacialTextBlock";
 export default function RacialText({ racial }: { racial: Racial }) {
   const { status, variants, classicVariants } = racial;
   if (status === RACIAL_STATUS.removed) {
-    return classicVariants ? <RacialTextBlock provenance={PROVENANCE.classic} variants={classicVariants} /> : null;
+    return classicVariants ? <RacialTextBlock isMuted provenance={PROVENANCE.classic} variants={classicVariants} /> : null;
   }
   if (status === RACIAL_STATUS.changed && classicVariants) {
     return (

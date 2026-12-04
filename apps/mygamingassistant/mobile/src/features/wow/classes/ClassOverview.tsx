@@ -12,13 +12,15 @@ import ProvenanceBadge from "../shared/ProvenanceBadge";
 /** The class's icon, the roles it can fill and the resource it uses. */
 export default function ClassOverview({ wowClass }: { wowClass: WowClass }) {
   const { colors, spacing, fontSize } = useTheme();
+  // The file is generated, and typed as covering every class by assertion only.
+  const resource = CLASS_DETAILS_FILE.classes[wowClass.id]?.resource;
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
-      <GameIcon icon={classIcon(wowClass.id)} label={wowClass.name} size={CLASS_HEADER_ICON_SIZE} />
+      <GameIcon icon={classIcon(wowClass.id)} size={CLASS_HEADER_ICON_SIZE} />
       <View style={{ flex: 1, gap: spacing.xs }}>
         <Text style={{ fontSize: fontSize.md, color: colors.foreground }}>{classRolesLabel(wowClass)}</Text>
         <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing.sm }}>
-          <Text style={{ fontSize: fontSize.md, color: colors.mutedForeground }}>{resourceLabel(CLASS_DETAILS_FILE.classes[wowClass.id].resource)}</Text>
+          {resource ? <Text style={{ fontSize: fontSize.md, color: colors.mutedForeground }}>{resourceLabel(resource)}</Text> : null}
           <ProvenanceBadge provenance={PROVENANCE.client} />
         </View>
       </View>

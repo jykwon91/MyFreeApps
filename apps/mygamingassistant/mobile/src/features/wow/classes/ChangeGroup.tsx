@@ -1,9 +1,10 @@
 import { CLASSES_COPY } from "@mygamingassistant/api-client/wow/data/classes/classesCopy";
 import type { ChangeEntry } from "@mygamingassistant/api-client/wow/types/changes/changeEntry";
 import { LoadingButton, useTheme } from "@platform/mobile";
-import { useState } from "react";
+import { useContext, useRef, useState, type ComponentRef } from "react";
 import { Text, View } from "react-native";
 import { CLASS_CHANGES_PREVIEW, CLASS_MESSAGES } from "../../../constants/wowClasses";
+import { ScrollBackContext } from "../shared/ScrollBackContext";
 import TextLink from "../shared/TextLink";
 import WowLink from "../shared/WowLink";
 import ChangeEntryRow from "./ChangeEntryRow";
@@ -20,12 +21,21 @@ interface ChangeGroupProps {
 export default function ChangeGroup({ heading, entries, seeAllHref }: ChangeGroupProps) {
   const { colors, spacing, fontSize } = useTheme();
   const [isShowingAll, setIsShowingAll] = useState(false);
+  const scrollBack = useContext(ScrollBackContext);
+  const topRef = useRef<ComponentRef<typeof View>>(null);
+
+  function toggle() {
+    // Closing takes away the rows above the button, which would leave the reader somewhere further down the page.
+    if (isShowingAll && topRef.current) scrollBack(topRef.current);
+    setIsShowingAll(!isShowingAll);
+  }
+
   if (entries.length === 0) {
     return <Text style={{ fontSize: fontSize.md, color: colors.mutedForeground }}>{CLASS_MESSAGES.noneChanged(heading)}</Text>;
   }
   const shown = isShowingAll ? entries : entries.slice(0, CLASS_CHANGES_PREVIEW);
   return (
-    <View style={{ gap: spacing.sm }}>
+    <View collapsable={false} ref={topRef} style={{ gap: spacing.sm }}>
       <Text accessibilityRole="header" style={{ fontSize: fontSize.md, fontWeight: "600", color: colors.foreground }}>
         {CLASSES_COPY.changedCount(entries.length, heading)}
       </Text>
@@ -33,7 +43,7 @@ export default function ChangeGroup({ heading, entries, seeAllHref }: ChangeGrou
         <ChangeEntryRow entry={entry} key={entry.key} />
       ))}
       {entries.length > CLASS_CHANGES_PREVIEW ? (
-        <LoadingButton accessibilityState={{ expanded: isShowingAll }} onPress={() => setIsShowingAll((value) => !value)} variant="secondary">
+        <LoadingButton accessibilityState={{ expanded: isShowingAll }} onPress={toggle} variant="secondary">
           {isShowingAll ? CLASS_MESSAGES.showFewer : CLASS_MESSAGES.showAll(entries.length)}
         </LoadingButton>
       ) : null}

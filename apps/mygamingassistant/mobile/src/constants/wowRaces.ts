@@ -13,8 +13,10 @@ export const RACE_ONLY_CHANGED_VALUE = "only-changed";
 
 export const RACE_FILTER_KIND = { status: "status", changed: "changed", classId: "class" } as const;
 export const RACE_ROW_CLASS_ICON_SIZE = 24;
-export const RACE_CLASS_CHIP_ICON_SIZE = 24;
 export const RACIAL_ICON_SIZE = 32;
 export const REMOVED_CHEVRON_SIZE = 20;
 /** Rows each faction of the list skeleton draws. */
 export const RACES_SKELETON_ROWS = 4;
+/** What the skeleton of one race draws. */
+export const RACE_SKELETON_CLASS_CHIPS = 4;
+export const RACE_SKELETON_RACIALS = 4;

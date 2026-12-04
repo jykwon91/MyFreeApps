@@ -1,11 +1,12 @@
 import { RACES_COPY } from "@mygamingassistant/api-client/wow/data/races/racesCopy";
-import { RACES_TEXT, RACIAL_KIND_LABEL, RACIAL_STATUS_LABEL } from "@mygamingassistant/api-client/wow/data/races/racesConfig";
+import { RACES_TEXT, RACIAL_KIND_LABEL } from "@mygamingassistant/api-client/wow/data/races/racesConfig";
 import { fileIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIconUrls";
 import type { Racial } from "@mygamingassistant/api-client/wow/types/races/racial";
-import { Chip, useTheme } from "@platform/mobile";
+import { useTheme } from "@platform/mobile";
 import { Text, View } from "react-native";
 import { RACIAL_ICON_SIZE } from "../../../constants/wowRaces";
 import GameIcon from "../shared/GameIcon";
+import RacialStatusLabel from "./RacialStatusLabel";
 import RacialText from "./RacialText";
 
 /** One racial: icon, name, Active or Passive, how it compares with Classic, and its text. */
@@ -22,7 +23,7 @@ export default function RacialItem({ racial }: { racial: Racial }) {
           </Text>
           <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing.sm }}>
             <Text style={note}>{RACIAL_KIND_LABEL[racial.kind]}</Text>
-            <Chip label={RACIAL_STATUS_LABEL[racial.status]} />
+            <RacialStatusLabel status={racial.status} />
           </View>
           {racial.wasName ? <Text style={note}>{RACES_COPY.wasName(racial.wasName)}</Text> : null}
         </View>

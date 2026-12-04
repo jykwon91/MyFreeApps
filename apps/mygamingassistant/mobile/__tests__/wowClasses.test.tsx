@@ -42,7 +42,8 @@ describe("a class", () => {
   it("shows its roles, resource and proficiencies with their sources", async () => {
     await renderApp("/wow-forever/classes/warrior");
     expect(await screen.findByText("Tank · DPS")).toBeTruthy();
-    expect(screen.getByRole("image", { name: "Warrior" })).toBeTruthy();
+    // The header already says the class; its picture would only say it again.
+    expect(screen.queryByRole("image", { name: "Warrior" })).toBeNull();
     expect(screen.getByText("Rage")).toBeTruthy();
     expect(screen.getByText("Cloth, Leather, Mail, Plate (trains at level 40)")).toBeTruthy();
     expect(screen.getByText("Shield")).toBeTruthy();

@@ -44,7 +44,6 @@ export const MAP_BOARD_MESSAGES = {
   clearFilters: "Clear filters",
   pictureFailed: "Picture didn't load",
   lineupHint: "Tap a lineup to see how to throw it.",
-  done: "Done",
   showMap: "Show the map full screen",
   closeMap: "Close the map",
   notFoundHeading: "We couldn't find that map",

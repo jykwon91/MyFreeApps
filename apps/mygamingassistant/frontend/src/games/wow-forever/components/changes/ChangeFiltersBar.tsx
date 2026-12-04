@@ -6,7 +6,7 @@ import {
   CLASS_TAGGED_CATEGORIES,
 } from "@mygamingassistant/api-client/wow/data/changes/changeCategories";
 import { CHANGE_CLASS_IDS, CHANGE_CLASS_LABELS } from "@mygamingassistant/api-client/wow/data/changes/changeClassOptions";
-import { CHANGE_INDEX } from "@mygamingassistant/api-client/wow/data/changes/changeFiles";
+import { CHANGE_INDEX } from "@mygamingassistant/api-client/wow/data/changes/changeIndex";
 import type { ChangeFilters } from "@mygamingassistant/api-client/wow/types/changes/changeFilters";
 
 const CATEGORY_OPTIONS = CHANGE_CATEGORIES.map((id) => {
