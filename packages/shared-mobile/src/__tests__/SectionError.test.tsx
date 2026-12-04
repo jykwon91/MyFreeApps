@@ -32,4 +32,9 @@ describe("SectionError", () => {
     await act(async () => finish());
     expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
   });
+
+  it("stays busy while the caller says a retry that returns nothing is in flight", async () => {
+    await render(<SectionError isRetrying message="Couldn't load" onRetry={jest.fn()} retryLabel="Try again" retryingLabel="Trying again..." />);
+    expect(screen.getByRole("button", { name: "Trying again...", busy: true })).toBeTruthy();
+  });
 });

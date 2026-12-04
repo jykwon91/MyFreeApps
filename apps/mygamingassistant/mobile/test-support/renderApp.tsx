@@ -14,6 +14,10 @@ import NotFoundRoute from "../app/+not-found";
 import WowForeverLayout, { unstable_settings as wowSettings } from "../app/(app)/wow-forever/_layout";
 import WowMenu from "../app/(app)/wow-forever/index";
 import WowServerStatus from "../app/(app)/wow-forever/server-status";
+import WowClasses from "../app/(app)/wow-forever/classes/index";
+import WowClass from "../app/(app)/wow-forever/classes/[class]";
+import WowRaces from "../app/(app)/wow-forever/races/index";
+import WowRace from "../app/(app)/wow-forever/races/[race]";
 
 /** The app's own layouts and screens, as expo-router would find them under app/. */
 export const APP_ROUTES = {
@@ -32,6 +36,10 @@ export const APP_ROUTES = {
   "(app)/wow-forever/_layout": { default: WowForeverLayout, unstable_settings: wowSettings },
   "(app)/wow-forever/index": WowMenu,
   "(app)/wow-forever/server-status": WowServerStatus,
+  "(app)/wow-forever/classes/index": WowClasses,
+  "(app)/wow-forever/classes/[class]": WowClass,
+  "(app)/wow-forever/races/index": WowRaces,
+  "(app)/wow-forever/races/[race]": WowRace,
 };
 
 export function renderApp(initialUrl = "/") {

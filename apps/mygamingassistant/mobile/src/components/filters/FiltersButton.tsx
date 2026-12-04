@@ -1,6 +1,6 @@
 import { MIN_TOUCH_TARGET, useTheme } from "@platform/mobile";
 import { Pressable, Text } from "react-native";
-import { MAP_BOARD_MESSAGES } from "../../constants/gameBoard";
+import { FILTER_MESSAGES } from "../../constants/filters";
 
 interface FiltersButtonProps {
   count: number;
@@ -10,7 +10,7 @@ interface FiltersButtonProps {
 /** The header's button for the filters sheet, with how many of its filters are on. */
 export default function FiltersButton({ count, onPress }: FiltersButtonProps) {
   const { colors, spacing, fontSize } = useTheme();
-  const label = count > 0 ? `${MAP_BOARD_MESSAGES.filters} (${count})` : MAP_BOARD_MESSAGES.filters;
+  const label = count > 0 ? `${FILTER_MESSAGES.filters} (${count})` : FILTER_MESSAGES.filters;
   return (
     <Pressable
       accessibilityLabel={label}

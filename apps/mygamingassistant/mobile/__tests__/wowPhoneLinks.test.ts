@@ -1,0 +1,51 @@
+/// <reference types="node" />
+/** No WoW screen links to a page the app doesn't have: links are worked out from the shared paths and asked of wowPhoneHref. */
+import fs from "fs";
+import path from "path";
+import { wowPhoneHref } from "../src/utils/wowPhoneHref";
+
+describe("where a website path opens in the app", () => {
+  it.each([
+    "/wow-forever/classes",
+    "/wow-forever/classes/mage",
+    "/wow-forever/races?faction=horde",
+    "/wow-forever/server-status?range=7d",
+  ])("%s opens in the app", (href) => {
+    expect(wowPhoneHref(href)).toBe(href);
+  });
+
+  it("drops an anchor, which the app's screens don't have", () => {
+    expect(wowPhoneHref("/wow-forever/races/orc#orc-command")).toBe("/wow-forever/races/orc");
+  });
+
+  it.each([
+    "/wow-forever/talents/mage",
+    "/wow-forever/spellbook/mage",
+    "/wow-forever/map?m=1429",
+    "/wow-forever/changes?cat=spells&class=mage",
+    "/wow-forever/classes/",
+    "/wow-forever/classes/mage/spells",
+    "/wow-forever/server-status/history",
+    "/wow-forever/classesx",
+    "https://example.com/wow-forever/classes",
+  ])("%s isn't in the app", (href) => {
+    expect(wowPhoneHref(href)).toBeNull();
+  });
+});
+
+describe("the WoW screens' links", () => {
+  const root = path.join(__dirname, "..", "src", "features", "wow");
+  const files = (fs.readdirSync(root, { recursive: true }) as string[]).filter((file) => /\.tsx?$/.test(file));
+
+  it("has screens to read", () => {
+    expect(files.length).toBeGreaterThan(30);
+  });
+
+  it("never spell out a website path: they build it from the shared paths", () => {
+    const spelled = files.filter((file) => {
+      const code = fs.readFileSync(path.join(root, file), "utf8").replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, "");
+      return /["'`]\/wow-forever/.test(code);
+    });
+    expect(spelled).toEqual([]);
+  });
+});

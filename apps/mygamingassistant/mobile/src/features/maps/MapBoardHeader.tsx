@@ -3,10 +3,10 @@ import type { SideFilter } from "@mygamingassistant/api-client/types/sideFilter"
 import { useTheme } from "@platform/mobile";
 import { useState } from "react";
 import { View } from "react-native";
+import ActiveFilters from "../../components/filters/ActiveFilters";
 import type { ActiveFilterChip } from "../../types/ActiveFilterChip";
 import type { SideSegment } from "../../types/SideSegment";
 import { resolveMediaUrl } from "../../utils/mediaUrl";
-import ActiveFilters from "./ActiveFilters";
 import MapMinimap from "./MapMinimap";
 import MinimapViewer from "./MinimapViewer";
 import SideSwitch from "./SideSwitch";

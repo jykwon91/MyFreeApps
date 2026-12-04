@@ -4,8 +4,9 @@ import { searchLoginErrors } from "@mygamingassistant/api-client/wow/lib/serverS
 import { SearchField, useTheme } from "@platform/mobile";
 import { useState } from "react";
 import { Text } from "react-native";
+import { SERVER_STATUS_MESSAGES } from "../../../constants/serverStatus";
 import LoginErrorCard from "./LoginErrorCard";
-import SectionCard from "./SectionCard";
+import SectionCard from "../shared/SectionCard";
 
 /** Common login and connection errors, searchable by code or words. It ships with the app, so it works offline. */
 export default function LoginHelpSection() {
@@ -20,7 +21,7 @@ export default function LoginHelpSection() {
         accessibilityLabel={LOGIN_HELP_COPY.searchLabel}
         onChangeText={setQuery}
         onClear={() => setQuery("")}
-        placeholder={LOGIN_HELP_COPY.searchPlaceholder}
+        placeholder={SERVER_STATUS_MESSAGES.loginSearchPlaceholder}
         value={query}
       />
       {matches.length === 0 ? <Text style={note}>{LOGIN_HELP_COPY.noMatch}</Text> : matches.map((entry) => <LoginErrorCard entry={entry} key={entry.id} />)}

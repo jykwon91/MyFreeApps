@@ -1,10 +1,10 @@
 import type { Game, GameMap } from "@mygamingassistant/api-client/types/game";
 import { SheetHeader, SheetModal, SheetScrollView, useTheme } from "@platform/mobile";
-import { MAP_BOARD_MESSAGES } from "../../constants/gameBoard";
+import FilterChipRow from "../../components/filters/FilterChipRow";
+import { FILTER_MESSAGES } from "../../constants/filters";
 import { PACKAGES_MESSAGES } from "../../constants/packages";
 import type { PackageFilters } from "../../types/PackageFilters";
 import { sideOptions, toggleMap, toggleSide } from "../../utils/packageFilters";
-import FilterChipRow from "../maps/FilterChipRow";
 
 interface PackageFiltersSheetProps {
   isOpen: boolean;
@@ -26,10 +26,10 @@ export default function PackageFiltersSheet({ isOpen, onClose, filters, onChange
     <SheetModal isOpen={isOpen} onRequestClose={onClose}>
       <SheetHeader
         actions={[
-          ...(activeCount > 0 ? [{ label: MAP_BOARD_MESSAGES.clear, onPress: () => onChange({ ...filters, mapId: "", side: "" }) }] : []),
-          { label: MAP_BOARD_MESSAGES.done, onPress: onClose },
+          ...(activeCount > 0 ? [{ label: FILTER_MESSAGES.clear, onPress: () => onChange({ ...filters, mapId: "", side: "" }) }] : []),
+          { label: FILTER_MESSAGES.done, onPress: onClose },
         ]}
-        title={MAP_BOARD_MESSAGES.filters}
+        title={FILTER_MESSAGES.filters}
       />
       <SheetScrollView contentContainerStyle={{ gap: spacing.xl, padding: spacing.lg }}>
         <FilterChipRow

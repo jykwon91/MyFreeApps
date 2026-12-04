@@ -7,7 +7,7 @@ import type { ServerStatusHistoryResponse } from "@mygamingassistant/api-client/
 import { SegmentedControl, useTheme } from "@platform/mobile";
 import { Text } from "react-native";
 import { HISTORY_TICK_MS } from "../../../constants/serverStatus";
-import SectionCard from "./SectionCard";
+import SectionCard from "../shared/SectionCard";
 import UptimeHistoryBody from "./UptimeHistoryBody";
 
 interface UptimeHistorySectionProps {

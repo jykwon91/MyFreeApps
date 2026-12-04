@@ -1,11 +1,11 @@
+import { RETRY_MESSAGES } from "./retry";
 import type { LineupPackage } from "@mygamingassistant/api-client/types/game";
 
 export const PACKAGES_MESSAGES = {
   loading: "Loading packages",
   loadFailed: "Couldn't load the packages.",
   checkConnection: "Check your connection and try again.",
-  retry: "Try again",
-  retrying: "Trying again…",
+  ...RETRY_MESSAGES,
   emptyHeading: "No packages yet",
   emptyBody: "There are no lineup packages to show right now.",
   emptyFilteredHeading: "No matching packages",

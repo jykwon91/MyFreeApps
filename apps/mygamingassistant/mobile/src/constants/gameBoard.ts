@@ -1,15 +1,12 @@
+import { RETRY_MESSAGES } from "./retry";
 /** Trails a row that opens another screen of the app. */
 export const IN_APP_LINK_GLYPH = "›";
-
-/** Trails an active-filter chip: tapping it removes the filter. */
-export const REMOVE_GLYPH = "×";
 
 export const GAMES_MESSAGES = {
   loading: "Loading games",
   loadFailed: "Couldn't load the games.",
   checkConnection: "Check your connection and try again.",
-  retry: "Try again",
-  retrying: "Trying again…",
+  ...RETRY_MESSAGES,
   emptyHeading: "No games yet",
   emptyBody: "There are no games to show right now.",
 } as const;
@@ -37,8 +34,7 @@ export const MAP_BOARD_MESSAGES = {
   loadFailed: "Couldn't load this map.",
   noLineupsHeading: "No lineups",
   lineupsFailed: "Couldn't load the lineups.",
-  retry: "Try again",
-  retrying: "Trying again…",
+  ...RETRY_MESSAGES,
   minimapFailed: "Map picture didn't load",
   sideFilter: "Side",
   agentFilter: "Agent",
@@ -48,12 +44,9 @@ export const MAP_BOARD_MESSAGES = {
   clearFilters: "Clear filters",
   pictureFailed: "Picture didn't load",
   lineupHint: "Tap a lineup to see how to throw it.",
-  filters: "Filters",
-  clear: "Clear",
   done: "Done",
   showMap: "Show the map full screen",
   closeMap: "Close the map",
-  removeFilter: "Remove filter",
   notFoundHeading: "We couldn't find that map",
   notFoundBody: "The link may be out of date, or the map may have moved.",
   backToMaps: "Back to maps",

@@ -1,8 +1,8 @@
 import { Link } from "react-router-dom";
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
-import { PROVENANCE_DETAIL } from "@mygamingassistant/api-client/wow/data/provenance/provenanceLabels";
 import { RACES_TEXT } from "@mygamingassistant/api-client/wow/data/races/racesConfig";
-import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
+import { worldMapZoneHref } from "@mygamingassistant/api-client/wow/lib/dungeons/dungeonHref";
+import { raceStartZoneTag } from "@mygamingassistant/api-client/wow/lib/races/raceStartZoneTag";
 import type { RaceStartZone } from "@mygamingassistant/api-client/wow/types/races/raceStartZone";
 import { RACES_COPY } from "@mygamingassistant/api-client/wow/data/races/racesCopy";
 
@@ -13,14 +13,10 @@ export default function RaceStartZoneLine({ zone }: { zone: RaceStartZone }) {
       <span>
         {RACES_COPY.startsIn} <span className="font-medium">{zone.name}</span>
       </span>
-      {zone.basis === "classic" ? (
-        <ProvenanceBadge provenance={PROVENANCE.classic} />
-      ) : (
-        <ProvenanceBadge provenance={PROVENANCE.unconfirmed} detail={PROVENANCE_DETAIL.newRaceStart} />
-      )}
+      <ProvenanceBadge {...raceStartZoneTag(zone)} />
       {zone.uiMapId !== null ? (
         <Link
-          to={`/wow-forever/map?m=${zone.uiMapId}`}
+          to={worldMapZoneHref(zone.uiMapId)}
           className="inline-flex min-h-[44px] items-center text-sm underline underline-offset-2 sm:min-h-0"
         >
           {RACES_TEXT.showOnMap}

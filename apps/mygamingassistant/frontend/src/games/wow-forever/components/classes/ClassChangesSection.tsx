@@ -1,6 +1,6 @@
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
 import ChangeSubSection from "@/games/wow-forever/components/classes/ChangeSubSection";
-import { CHANGES_PATH, CHANGE_CATEGORY_PARAM, CHANGE_CLASS_PARAM } from "@mygamingassistant/api-client/wow/data/changes/changeFeedConfig";
+import { classChangesHref } from "@mygamingassistant/api-client/wow/lib/changes/classChangesHref";
 import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
 import type { ClassChanges } from "@mygamingassistant/api-client/wow/types/changes/classChanges";
 import type { WowClassId } from "@mygamingassistant/api-client/wow/data/classes";
@@ -13,8 +13,8 @@ interface ClassChangesSectionProps {
 
 /** Changed talents and class spells vs Classic — a preview with counts and "See all" links. */
 export default function ClassChangesSection({ classId, data }: ClassChangesSectionProps) {
-  const talentsUrl = `${CHANGES_PATH}?${new URLSearchParams({ [CHANGE_CLASS_PARAM]: classId })}`;
-  const spellsUrl = `${CHANGES_PATH}?${new URLSearchParams({ [CHANGE_CATEGORY_PARAM]: "spells", [CHANGE_CLASS_PARAM]: classId })}`;
+  const talentsUrl = classChangesHref(classId);
+  const spellsUrl = classChangesHref(classId, "spells");
 
   return (
     <section aria-labelledby="class-changes-heading" className="space-y-4" data-testid="class-changes-section">

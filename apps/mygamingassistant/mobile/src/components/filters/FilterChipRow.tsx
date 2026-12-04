@@ -1,5 +1,6 @@
 import type { ChipOption } from "@mygamingassistant/api-client/types/chipOption";
 import { ChipButton, useTheme } from "@platform/mobile";
+import type { ReactNode } from "react";
 import { Text, View } from "react-native";
 
 interface FilterChipRowProps {
@@ -9,10 +10,12 @@ interface FilterChipRowProps {
   onToggle: (value: string) => void;
   /** A muted line under the chips, such as what to do before there is anything to pick. */
   hint?: string;
+  /** A small picture on each chip. */
+  renderIcon?: (value: string) => ReactNode;
 }
 
 /** A labelled group of chips that wraps onto more lines, so none is hidden off the edge. Each is a switch for one value. */
-export default function FilterChipRow({ label, options, selected, onToggle, hint }: FilterChipRowProps) {
+export default function FilterChipRow({ label, options, selected, onToggle, hint, renderIcon }: FilterChipRowProps) {
   const { colors, spacing, fontSize } = useTheme();
   if (options.length === 0 && !hint) return null;
   return (
@@ -24,6 +27,7 @@ export default function FilterChipRow({ label, options, selected, onToggle, hint
         {options.map((option) => (
           <ChipButton
             accessibilityLabel={`${label}: ${option.label}`}
+            icon={renderIcon?.(option.value)}
             isChecked={selected.includes(option.value)}
             key={option.value}
             label={option.label}
