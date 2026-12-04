@@ -7,6 +7,7 @@ import { storedItems } from "@platform/mobile/test-support/memorySecureStore";
 import { ACCOUNT_EMAIL, tokens } from "@platform/mobile/test-support/storedSession";
 import type { FakeReply } from "@platform/mobile/test-support/types/FakeReply";
 import { waitFor } from "@testing-library/react-native";
+import { CanceledError } from "axios";
 import { drainUploadQueue } from "../src/features/capture/drainUploadQueue";
 import { addToQueue, clearUploadQueue, pendingUploads } from "../src/features/capture/uploadQueueFiles";
 import { uploadsReset } from "../src/features/capture/uploadsSlice";
@@ -121,6 +122,20 @@ describe("an upload whose sign-in the server ends", () => {
     unsubscribe();
     expect(sentNames).toEqual(["a.jpg", "b.jpg"]);
     expect(waitingNames()).toEqual([]);
+  });
+
+  it("is not taken for the sign-in ending when an upload is cancelled while still signed in", async () => {
+    const server = backend(() => {
+      throw new CanceledError();
+    });
+    addFile("a.jpg");
+
+    await store.dispatch(drainUploadQueue());
+
+    expect(session.currentAccount()).toBe(ACCOUNT_EMAIL);
+    expect(store.getState().uploads).toMatchObject({ phase: "unreachable", files: [{ status: "failed" }] });
+    expect(waitingNames()).toEqual(["a.jpg"]);
+    expect(server.uploads()).toBe(1);
   });
 
   // The phone forgets the sign-in before the server has heard the sign-out, and the cache is reset only after.

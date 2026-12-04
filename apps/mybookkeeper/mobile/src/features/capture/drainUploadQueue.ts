@@ -10,6 +10,7 @@ import {
   SERVER_ERROR_STATUS,
   UNAUTHORIZED_STATUS,
 } from "../../constants/capture";
+import { session } from "../../lib/session";
 import type { AppDispatch, RootState } from "../../lib/store";
 import type { PendingUpload } from "../../types/PendingUpload";
 import type { UploadPhase } from "../../types/UploadPhase";
@@ -87,8 +88,9 @@ async function sendAll(workspaceId: string, dispatch: AppDispatch, getState: () 
     }
     // The result is the old workspace's: it mustn't show up under the new one.
     if (switchedAway) return "idle";
-    // Still in this workspace, so it was called off because the sign-in ended: not this file's or the network's fault.
-    if (isCancelledRequest(result.error)) {
+    // Called off because the sign-in ended: not this file's or the network's fault. Asked of the account, as
+    // the status still reads signed in while the owner is signing out.
+    if (isCancelledRequest(result.error) && session.currentAccount() === null) {
       dispatch(uploadFileChanged({ uri: next.uri, status: "queued" }));
       return "signedOut";
     }
