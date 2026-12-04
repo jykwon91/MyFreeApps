@@ -1,7 +1,7 @@
 import {
   SUGGESTION_COUNTER_FROM,
   SUGGESTION_MAX_LENGTH,
-} from "@/games/wow-forever/data/featureRequests/suggestCopy";
+} from "@mygamingassistant/api-client/wow/data/featureRequests/suggestCopy";
 
 interface SuggestionCharacterCountProps {
   id: string;

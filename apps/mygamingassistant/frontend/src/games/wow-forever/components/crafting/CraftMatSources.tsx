@@ -2,8 +2,8 @@ import FoodSourceList from "@/games/wow-forever/components/food/detail/FoodSourc
 import type { CraftPlace } from "@/games/wow-forever/components/crafting/CraftLearnLine";
 import CraftMakeItText from "@/games/wow-forever/components/crafting/CraftMakeItText";
 import CraftSkinningList from "@/games/wow-forever/components/crafting/CraftSkinningList";
-import { describeDisenchant, isGathered, soldToYou, unknownMat } from "@/games/wow-forever/crafting/matSources";
-import { hasSources } from "@/games/wow-forever/food/recipeSources";
+import { describeDisenchant, isGathered, soldToYou, unknownMat } from "@mygamingassistant/api-client/wow/crafting/matSources";
+import { hasSources } from "@mygamingassistant/api-client/wow/food/recipeSources";
 
 /** Disenchant isn't a recipe or in the spellbook — Forever keeps it in the Professions window (K). */
 const DISENCHANT_HOW =

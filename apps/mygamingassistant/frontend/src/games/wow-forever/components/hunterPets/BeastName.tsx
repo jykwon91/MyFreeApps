@@ -1,7 +1,7 @@
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
-import { formatLevelRange } from "@/games/wow-forever/lib/hunterPets/formatHunterPets";
-import type { TamableBeast } from "@/games/wow-forever/types/hunterPets/tamableBeast";
-import { PROVENANCE } from "@/games/wow-forever/types/provenance/provenance";
+import { formatLevelRange } from "@mygamingassistant/api-client/wow/lib/hunterPets/formatHunterPets";
+import type { TamableBeast } from "@mygamingassistant/api-client/wow/types/hunterPets/tamableBeast";
+import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
 
 interface BeastNameProps {
   beast: TamableBeast;

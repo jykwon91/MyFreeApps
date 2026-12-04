@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it } from "vitest";
 import { act, renderHook } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { useFoodPickerSettings } from "@/games/wow-forever/hooks/useFoodPickerSettings";
+import { useFoodPickerSettings } from "@mygamingassistant/api-client/wow/hooks/useFoodPickerSettings";
 
 function wrapper({ children }: { children: ReactNode }) {
   return <Provider store={store}>

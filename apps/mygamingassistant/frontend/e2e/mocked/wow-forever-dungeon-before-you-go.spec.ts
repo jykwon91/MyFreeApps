@@ -13,8 +13,8 @@ import { strFromU8, unzipSync } from "fflate";
 import { test, expect } from "@platform/ui/test-support/crashGuard";
 import { createGate } from "@platform/ui/test-support/gate";
 import { stubUnmatchedApi } from "@platform/ui/test-support/mockSession";
-import { QUESTS_DONE_STORAGE_KEY } from "../../src/games/wow-forever/data/dungeons/questProgressConfig";
-import { PLAYER_SETTINGS_STORAGE_KEY } from "../../src/games/wow-forever/hooks/usePlayerSettings";
+import { QUESTS_DONE_STORAGE_KEY } from "@mygamingassistant/api-client/wow/data/dungeons/questProgressConfig";
+import { PLAYER_SETTINGS_STORAGE_KEY } from "@mygamingassistant/api-client/wow/hooks/usePlayerSettings";
 
 const DEADMINES = "/wow-forever/dungeons/deadmines";
 const DEFIAS_BROTHERHOOD = 166;

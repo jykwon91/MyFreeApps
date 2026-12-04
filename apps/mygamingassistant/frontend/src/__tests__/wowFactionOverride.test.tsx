@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import { act, renderHook } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import type { ReactNode } from "react";
-import { PLAYER_SETTINGS_STORAGE_KEY } from "@/games/wow-forever/hooks/usePlayerSettings";
-import { useFactionOverride } from "@/games/wow-forever/hooks/useFactionOverride";
-import { FACTION } from "@/games/wow-forever/types/worldMap";
+import { PLAYER_SETTINGS_STORAGE_KEY } from "@mygamingassistant/api-client/wow/hooks/usePlayerSettings";
+import { useFactionOverride } from "@mygamingassistant/api-client/wow/hooks/useFactionOverride";
+import { FACTION } from "@mygamingassistant/api-client/wow/types/worldMap";
 
 function setup(url: string) {
   const wrapper = ({ children }: { children: ReactNode }) => <MemoryRouter initialEntries={[url]}>{children}</MemoryRouter>;

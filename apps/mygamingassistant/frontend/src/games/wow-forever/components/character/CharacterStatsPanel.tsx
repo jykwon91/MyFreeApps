@@ -2,8 +2,8 @@ import CharacterResistanceList from "@/games/wow-forever/components/character/Ch
 import CharacterSectionNote from "@/games/wow-forever/components/character/CharacterSectionNote";
 import CharacterStatList from "@/games/wow-forever/components/character/CharacterStatList";
 import CharacterStatsTabs from "@/games/wow-forever/components/character/CharacterStatsTabs";
-import { attributeLines, summaryLines } from "@/games/wow-forever/lib/character/characterStats";
-import type { CharacterResponse } from "@/games/wow-forever/types/character/characterResponse";
+import { attributeLines, summaryLines } from "@mygamingassistant/api-client/wow/lib/character/characterStats";
+import type { CharacterResponse } from "@mygamingassistant/api-client/wow/types/character/characterResponse";
 
 /**
  * The game's character pane numbers: health and armor, the five attributes

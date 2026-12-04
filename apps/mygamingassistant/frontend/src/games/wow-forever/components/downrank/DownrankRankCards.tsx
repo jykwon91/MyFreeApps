@@ -1,9 +1,9 @@
 import clsx from "clsx";
 import DownrankBestChips from "@/games/wow-forever/components/downrank/DownrankBestChips";
 import DownrankRankLabel from "@/games/wow-forever/components/downrank/DownrankRankLabel";
-import { formatAmount, formatCast, formatRate, formatShare } from "@/games/wow-forever/lib/downrank/downrankFormat";
-import type { DownrankBest } from "@/games/wow-forever/types/downrank/downrankBest";
-import type { DownrankRow } from "@/games/wow-forever/types/downrank/downrankRow";
+import { formatAmount, formatCast, formatRate, formatShare } from "@mygamingassistant/api-client/wow/lib/downrank/downrankFormat";
+import type { DownrankBest } from "@mygamingassistant/api-client/wow/types/downrank/downrankBest";
+import type { DownrankRow } from "@mygamingassistant/api-client/wow/types/downrank/downrankRow";
 
 interface DownrankRankCardsProps {
   rows: readonly DownrankRow[];

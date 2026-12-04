@@ -1,5 +1,5 @@
 import clsx from "clsx";
-import type { CharacterTalentTreeSummary } from "@/games/wow-forever/types/character/characterTalentTreeSummary";
+import type { CharacterTalentTreeSummary } from "@mygamingassistant/api-client/wow/types/character/characterTalentTreeSummary";
 
 /** The point split in the class's tree order ("Affliction 28 · Demonology 0 · Destruction 0"), as players say it. */
 export default function CharacterTalentSplit({ trees }: { trees: readonly CharacterTalentTreeSummary[] }) {

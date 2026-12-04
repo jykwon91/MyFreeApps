@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { loadCraftingData } from "@/games/wow-forever/crafting/loadCraftingData";
-import { AUCTION_MATERIAL_PROFESSIONS } from "@/games/wow-forever/data/auctionHouse/auctionMaterialProfessions";
+import { loadCraftingData } from "@mygamingassistant/api-client/wow/crafting/loadCraftingData";
+import { AUCTION_MATERIAL_PROFESSIONS } from "@mygamingassistant/api-client/wow/data/auctionHouse/auctionMaterialProfessions";
 import {
   craftProfit,
   findRecipes,
@@ -8,13 +8,13 @@ import {
   RECIPE_MATCH_LIMIT,
   recipeOptions,
   recipePriceBreakdown,
-} from "@/games/wow-forever/lib/auctionHouse/professionMaterials";
-import { lookupAuctionItems } from "@/games/wow-forever/lib/auctionHouse/auctionLookup";
-import { NO_AUCTION_FILTERS } from "@/games/wow-forever/data/auctionHouse/noAuctionFilters";
-import { parseRecipeParam } from "@/games/wow-forever/lib/auctionHouse/parseRecipeParam";
-import { signedPrice } from "@/games/wow-forever/lib/auctionHouse/signedPrice";
-import { CRAFTING_PROFESSION, type CraftRecipe } from "@/games/wow-forever/types/crafting";
-import type { AuctionPrice } from "@/games/wow-forever/types/auctionPrice";
+} from "@mygamingassistant/api-client/wow/lib/auctionHouse/professionMaterials";
+import { lookupAuctionItems } from "@mygamingassistant/api-client/wow/lib/auctionHouse/auctionLookup";
+import { NO_AUCTION_FILTERS } from "@mygamingassistant/api-client/wow/data/auctionHouse/noAuctionFilters";
+import { parseRecipeParam } from "@mygamingassistant/api-client/wow/lib/auctionHouse/parseRecipeParam";
+import { signedPrice } from "@mygamingassistant/api-client/wow/lib/auctionHouse/signedPrice";
+import { CRAFTING_PROFESSION, type CraftRecipe } from "@mygamingassistant/api-client/wow/types/crafting";
+import type { AuctionPrice } from "@mygamingassistant/api-client/wow/types/auctionPrice";
 
 function price(itemId: number, name: string, marketValue: number, quantity = 10): AuctionPrice {
   return { itemId, name, marketValue, minBuyout: marketValue, quantity, listings: 2 };

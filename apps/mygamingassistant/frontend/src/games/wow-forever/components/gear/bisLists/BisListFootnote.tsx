@@ -1,4 +1,4 @@
-import { WEAPON_NOTE } from "@/games/wow-forever/data/bisLists/bisSlots";
+import { WEAPON_NOTE } from "@mygamingassistant/api-client/wow/data/bisLists/bisSlots";
 
 /** What a list is and isn't: saved here only, shared in the link itself; every source is on the item's page. */
 export default function BisListFootnote() {

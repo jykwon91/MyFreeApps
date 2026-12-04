@@ -1,23 +1,23 @@
 import { useState, type Dispatch } from "react";
 import { showSuccess } from "@platform/ui";
-import { BIS_LIST_PHASE } from "@/games/wow-forever/data/bisLists/bisListPhases";
+import { BIS_LIST_PHASE } from "@mygamingassistant/api-client/wow/data/bisLists/bisListPhases";
 import BisListActions from "@/games/wow-forever/components/gear/bisLists/BisListActions";
 import BisListEditableSlotRow from "@/games/wow-forever/components/gear/bisLists/BisListEditableSlotRow";
 import BisListRenameForm from "@/games/wow-forever/components/gear/bisLists/BisListRenameForm";
-import { MAX_BIS_LISTS } from "@/games/wow-forever/data/bisLists/bisListConfig";
-import type { BisSlot } from "@/games/wow-forever/data/bisLists/bisSlots";
-import { bisSlotsFor } from "@/games/wow-forever/lib/bisLists/bisSlotFit";
-import { bisListProgress, bisListSubtitle, bisSlotLabels } from "@/games/wow-forever/lib/bisLists/bisListText";
-import { cleanBisListName, duplicateBisListName } from "@/games/wow-forever/lib/bisLists/bisListName";
-import { mainBisSource } from "@/games/wow-forever/lib/bisLists/mainBisSource";
-import { newBisListId } from "@/games/wow-forever/lib/bisLists/newBisList";
-import { clashingSlots } from "@/games/wow-forever/lib/bisLists/placeBisItem";
-import type { BisList } from "@/games/wow-forever/types/bisLists/bisList";
-import type { BisListAction } from "@/games/wow-forever/types/bisLists/bisListAction";
-import type { ClientItem } from "@/games/wow-forever/types/clientItem";
-import type { ClientItemList } from "@/games/wow-forever/types/clientItemList";
-import type { GearData } from "@/games/wow-forever/types/gearData";
-import type { PlayerFaction } from "@/games/wow-forever/types/worldMap";
+import { MAX_BIS_LISTS } from "@mygamingassistant/api-client/wow/data/bisLists/bisListConfig";
+import type { BisSlot } from "@mygamingassistant/api-client/wow/data/bisLists/bisSlots";
+import { bisSlotsFor } from "@mygamingassistant/api-client/wow/lib/bisLists/bisSlotFit";
+import { bisListProgress, bisListSubtitle, bisSlotLabels } from "@mygamingassistant/api-client/wow/lib/bisLists/bisListText";
+import { cleanBisListName, duplicateBisListName } from "@mygamingassistant/api-client/wow/lib/bisLists/bisListName";
+import { mainBisSource } from "@mygamingassistant/api-client/wow/lib/bisLists/mainBisSource";
+import { newBisListId } from "@mygamingassistant/api-client/wow/lib/bisLists/newBisList";
+import { clashingSlots } from "@mygamingassistant/api-client/wow/lib/bisLists/placeBisItem";
+import type { BisList } from "@mygamingassistant/api-client/wow/types/bisLists/bisList";
+import type { BisListAction } from "@mygamingassistant/api-client/wow/types/bisLists/bisListAction";
+import type { ClientItem } from "@mygamingassistant/api-client/wow/types/clientItem";
+import type { ClientItemList } from "@mygamingassistant/api-client/wow/types/clientItemList";
+import type { GearData } from "@mygamingassistant/api-client/wow/types/gearData";
+import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
 
 interface BisListEditorProps {
   list: BisList;

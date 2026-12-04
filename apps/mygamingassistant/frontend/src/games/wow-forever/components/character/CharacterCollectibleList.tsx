@@ -1,5 +1,5 @@
 import CharacterCollectibleItems from "@/games/wow-forever/components/character/CharacterCollectibleItems";
-import type { CharacterCollectible } from "@/games/wow-forever/types/character/characterCollectible";
+import type { CharacterCollectible } from "@mygamingassistant/api-client/wow/types/character/characterCollectible";
 
 interface CharacterCollectibleListProps {
   title: string;

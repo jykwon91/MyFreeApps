@@ -3,10 +3,10 @@ import { useDebouncedValue } from "@platform/ui";
 import LoadErrorRetry from "@/components/game/LoadErrorRetry";
 import ItemSearchSkeleton from "@/games/wow-forever/components/compare/ItemSearchSkeleton";
 import ItemFinderResults from "@/games/wow-forever/components/itemPages/ItemFinderResults";
-import { ITEM_FINDER_RESULT_COUNT } from "@/games/wow-forever/data/itemPages/itemPageConfig";
-import { ITEM_SEARCH_DEBOUNCE_MS, MIN_ITEM_QUERY_LENGTH } from "@/games/wow-forever/data/itemSearchConfig";
-import { useClientItems } from "@/games/wow-forever/hooks/useClientItems";
-import { searchItems } from "@/games/wow-forever/lib/itemSearch";
+import { ITEM_FINDER_RESULT_COUNT } from "@mygamingassistant/api-client/wow/data/itemPages/itemPageConfig";
+import { ITEM_SEARCH_DEBOUNCE_MS, MIN_ITEM_QUERY_LENGTH } from "@mygamingassistant/api-client/wow/data/itemSearchConfig";
+import { useClientItems } from "@mygamingassistant/api-client/wow/hooks/useClientItems";
+import { searchItems } from "@mygamingassistant/api-client/wow/lib/itemSearch";
 
 /** "Find an item": the compare page's name search, with each result linking to its item page. */
 export default function ItemFinder({ initialQuery }: { initialQuery: string }) {

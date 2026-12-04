@@ -1,4 +1,4 @@
-import { WOW_LEGAL_NOTICE } from "@/games/wow-forever/data/legalNotice";
+import { WOW_LEGAL_NOTICE } from "@mygamingassistant/api-client/wow/data/legalNotice";
 
 /** The trademark / art notice — mounted once, in the shared WoW Forever page footer (`routes.tsx`). */
 export default function WowLegalNotice() {

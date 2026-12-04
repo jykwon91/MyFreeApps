@@ -1,7 +1,7 @@
 import { Map as MapIcon, Route, X } from "lucide-react";
 import { DESTINATION_DIRECTIONS_ID } from "@/games/wow-forever/components/worldMap/plannerIds";
 import WaypointButtons from "@/games/wow-forever/components/worldMap/WaypointButtons";
-import type { ResolvedEnd } from "@/games/wow-forever/worldMap/trip";
+import type { ResolvedEnd } from "@mygamingassistant/api-client/wow/worldMap/trip";
 
 interface DestinationCardProps {
   destination: ResolvedEnd;

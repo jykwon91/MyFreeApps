@@ -5,10 +5,10 @@ import AuctionProfessionSelect from "@/games/wow-forever/components/auctionHouse
 import PricesAddonCard from "@/games/wow-forever/components/auctionHouse/PricesAddonCard";
 import ProfessionAuction from "@/games/wow-forever/components/auctionHouse/ProfessionAuction";
 import WowPageHeader from "@/games/wow-forever/components/shared/WowPageHeader";
-import { AUCTION_MATERIAL_PROFESSIONS } from "@/games/wow-forever/data/auctionHouse/auctionMaterialProfessions";
-import { useAuctionFilters } from "@/games/wow-forever/hooks/useAuctionFilters";
-import { useAuctionMaterialFilter } from "@/games/wow-forever/hooks/useAuctionMaterialFilter";
-import { useAuctionHouseFaction } from "@/games/wow-forever/hooks/useAuctionHouseFaction";
+import { AUCTION_MATERIAL_PROFESSIONS } from "@mygamingassistant/api-client/wow/data/auctionHouse/auctionMaterialProfessions";
+import { useAuctionFilters } from "@mygamingassistant/api-client/wow/hooks/useAuctionFilters";
+import { useAuctionMaterialFilter } from "@mygamingassistant/api-client/wow/hooks/useAuctionMaterialFilter";
+import { useAuctionHouseFaction } from "@mygamingassistant/api-client/wow/hooks/useAuctionHouseFaction";
 import { useDocumentTitle } from "@/games/wow-forever/hooks/useDocumentTitle";
 
 /**

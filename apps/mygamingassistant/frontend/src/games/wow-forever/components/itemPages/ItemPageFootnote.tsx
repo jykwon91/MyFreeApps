@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { FACTION_NAME } from "@/games/wow-forever/components/food/detail/detailStyles";
-import type { PlayerFaction } from "@/games/wow-forever/types/worldMap";
+import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
 
 interface ItemPageFootnoteProps {
   faction: PlayerFaction;

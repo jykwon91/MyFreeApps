@@ -1,9 +1,9 @@
 import { Link } from "react-router-dom";
 import { UserRound } from "lucide-react";
 import LoadErrorRetry from "@/components/game/LoadErrorRetry";
-import { MY_PROFESSION_COPY as COPY } from "@/games/wow-forever/data/trainers/trainersConfig";
-import { relativeTime } from "@/games/wow-forever/lib/serverStatusTime";
-import type { MyProfessionState } from "@/games/wow-forever/types/trainers/myProfessionState";
+import { MY_PROFESSION_COPY as COPY } from "@mygamingassistant/api-client/wow/data/trainers/trainersConfig";
+import { relativeTime } from "@mygamingassistant/api-client/wow/lib/serverStatusTime";
+import type { MyProfessionState } from "@mygamingassistant/api-client/wow/types/trainers/myProfessionState";
 
 interface MyProfessionLineProps {
   state: MyProfessionState;

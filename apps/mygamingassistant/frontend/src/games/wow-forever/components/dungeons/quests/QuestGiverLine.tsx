@@ -3,11 +3,11 @@ import { Link } from "react-router-dom";
 import InsideDungeonChip from "@/games/wow-forever/components/dungeons/quests/InsideDungeonChip";
 import { DETAIL_LINK } from "@/games/wow-forever/components/food/detail/detailStyles";
 import ItemIcon from "@/games/wow-forever/components/shared/ItemIcon";
-import { directionsHref } from "@/games/wow-forever/food/recipeSources";
-import { questGiverMapHref } from "@/games/wow-forever/lib/dungeons/questGiverMapHref";
-import type { QuestGiver } from "@/games/wow-forever/types/dungeons/questGiver";
-import { QUEST_TARGET_KIND } from "@/games/wow-forever/types/dungeons/questTargetKind";
-import { formatMapCoords } from "@/games/wow-forever/worldMap/routeDistance";
+import { directionsHref } from "@mygamingassistant/api-client/wow/food/recipeSources";
+import { questGiverMapHref } from "@mygamingassistant/api-client/wow/lib/dungeons/questGiverMapHref";
+import type { QuestGiver } from "@mygamingassistant/api-client/wow/types/dungeons/questGiver";
+import { QUEST_TARGET_KIND } from "@mygamingassistant/api-client/wow/types/dungeons/questTargetKind";
+import { formatMapCoords } from "@mygamingassistant/api-client/wow/worldMap/routeDistance";
 
 /** One quest giver: its name, and where it stands — out in the world (World Map link + directions) or inside. */
 export default function QuestGiverLine({ giver }: { giver: QuestGiver }) {

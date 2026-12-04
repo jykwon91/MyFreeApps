@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { markTrainerRecipes, recipeMarks } from "@/games/wow-forever/lib/trainers/markTrainerRecipes";
-import { panelSummary, rankMarkedSuffix } from "@/games/wow-forever/lib/trainers/markedSummary";
-import { myProfession } from "@/games/wow-forever/lib/trainers/myProfession";
-import type { CharacterResponse } from "@/games/wow-forever/types/character/characterResponse";
-import type { MyProfession } from "@/games/wow-forever/types/trainers/myProfession";
-import type { TrainerRecipeRow } from "@/games/wow-forever/types/trainers/trainerRecipeRow";
+import { markTrainerRecipes, recipeMarks } from "@mygamingassistant/api-client/wow/lib/trainers/markTrainerRecipes";
+import { panelSummary, rankMarkedSuffix } from "@mygamingassistant/api-client/wow/lib/trainers/markedSummary";
+import { myProfession } from "@mygamingassistant/api-client/wow/lib/trainers/myProfession";
+import type { CharacterResponse } from "@mygamingassistant/api-client/wow/types/character/characterResponse";
+import type { MyProfession } from "@mygamingassistant/api-client/wow/types/trainers/myProfession";
+import type { TrainerRecipeRow } from "@mygamingassistant/api-client/wow/types/trainers/trainerRecipeRow";
 
 const row = (spell: number, skill: number, spec: string | null = null): TrainerRecipeRow => ({
   spell, name: `Recipe ${spell}`, skill, cost: 0, spec, status: "needs-data",

@@ -6,9 +6,9 @@
  */
 import { LoadingButton } from "@platform/ui";
 import { OutboundLink } from "@platform/ui/discord-activity";
-import { SERVER_STATUS_COPY } from "@/games/wow-forever/data/serverStatus/serverStatusCopy";
-import type { ServerStatusResponse } from "@/games/wow-forever/types/serverStatus/serverStatusResponse";
-import { relativeTime } from "@/games/wow-forever/lib/serverStatusTime";
+import { SERVER_STATUS_COPY } from "@mygamingassistant/api-client/wow/data/serverStatus/serverStatusCopy";
+import type { ServerStatusResponse } from "@mygamingassistant/api-client/wow/types/serverStatus/serverStatusResponse";
+import { relativeTime } from "@mygamingassistant/api-client/wow/lib/serverStatusTime";
 import ServerRulesetList from "./ServerRulesetList";
 import ServerStatusSkeleton from "./ServerStatusSkeleton";
 import SummaryLine from "./SummaryLine";

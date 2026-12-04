@@ -16,7 +16,7 @@ from typing import get_args
 from app.core import wow_feature_request_enums as enums
 from app.schemas.wow.feature_requests import feature_literals as literals
 
-CLASSES_TS = Path(__file__).resolve().parents[2] / "frontend/src/games/wow-forever/data/classes.ts"
+CLASSES_TS = Path(__file__).resolve().parents[2] / "api-client/src/wow/data/classes.ts"
 
 
 def test_snapshot() -> None:

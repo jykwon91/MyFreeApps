@@ -1,8 +1,8 @@
 import { useState } from "react";
 import CharacterSectionNote from "@/games/wow-forever/components/character/CharacterSectionNote";
 import CharacterProfessionGroup from "@/games/wow-forever/components/character/CharacterProfessionGroup";
-import { characterProfessionsNote } from "@/games/wow-forever/lib/character/characterProfessions";
-import type { CharacterResponse } from "@/games/wow-forever/types/character/characterResponse";
+import { characterProfessionsNote } from "@mygamingassistant/api-client/wow/lib/character/characterProfessions";
+import type { CharacterResponse } from "@mygamingassistant/api-client/wow/types/character/characterResponse";
 
 /**
  * The character's professions as Blizzard saved them at the last log out:

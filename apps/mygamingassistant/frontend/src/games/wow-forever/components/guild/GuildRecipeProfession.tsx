@@ -1,8 +1,8 @@
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
-import { BADGE } from "@/games/wow-forever/data/badgeStyles";
-import { guideProfession } from "@/games/wow-forever/lib/character/characterProfessions";
-import { professionName } from "@/games/wow-forever/lib/guild/guildRecipes";
-import { professionIcon } from "@/games/wow-forever/lib/icons/wowIcons";
+import { BADGE } from "@mygamingassistant/api-client/wow/data/badgeStyles";
+import { guideProfession } from "@mygamingassistant/api-client/wow/lib/character/characterProfessions";
+import { professionName } from "@mygamingassistant/api-client/wow/lib/guild/guildRecipes";
+import { professionIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIcons";
 
 /** The recipe's profession as a tag with its in-game icon. */
 export default function GuildRecipeProfession({ professionId }: { professionId: number }) {

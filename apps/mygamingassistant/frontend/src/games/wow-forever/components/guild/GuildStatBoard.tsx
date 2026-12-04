@@ -1,8 +1,8 @@
 import { useMemo, type ReactNode } from "react";
 import GuildLeaderboardList from "@/games/wow-forever/components/guild/GuildLeaderboardList";
-import { LEADERBOARD_PICKER_GRID } from "@/games/wow-forever/data/guild/guildStyles";
-import { formatCount } from "@/games/wow-forever/lib/character/formatCount";
-import { LEADERBOARD_COPY } from "@/games/wow-forever/data/guild/leaderboardConfig";
+import { LEADERBOARD_PICKER_GRID } from "@mygamingassistant/api-client/wow/data/guild/guildStyles";
+import { formatCount } from "@mygamingassistant/api-client/wow/lib/character/formatCount";
+import { LEADERBOARD_COPY } from "@mygamingassistant/api-client/wow/data/guild/leaderboardConfig";
 import {
   boardStatus,
   gainsNote,
@@ -13,9 +13,9 @@ import {
   rankBoard,
   topEntries,
   viewerIsUnranked,
-} from "@/games/wow-forever/lib/guild/guildLeaderboards";
-import type { GuildMember } from "@/games/wow-forever/types/guild/guildMember";
-import type { LeaderboardBoard } from "@/games/wow-forever/types/guild/leaderboardBoard";
+} from "@mygamingassistant/api-client/wow/lib/guild/guildLeaderboards";
+import type { GuildMember } from "@mygamingassistant/api-client/wow/types/guild/guildMember";
+import type { LeaderboardBoard } from "@mygamingassistant/api-client/wow/types/guild/leaderboardBoard";
 
 interface GuildStatBoardProps {
   members: readonly GuildMember[];

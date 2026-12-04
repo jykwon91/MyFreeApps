@@ -7,9 +7,9 @@ import MacroHowToCard from "@/games/wow-forever/components/macros/MacroHowToCard
 import TagMacroSection from "@/games/wow-forever/components/macros/TagMacroSection";
 import ProvenanceChip from "@/games/wow-forever/components/shared/ProvenanceChip";
 import WowPageHeader from "@/games/wow-forever/components/shared/WowPageHeader";
-import { PROVENANCE } from "@/games/wow-forever/types/provenance/provenance";
-import { MACRO_NAMES } from "@/games/wow-forever/data/macros/macroNames";
-import { TAG_SECTION_ID } from "@/games/wow-forever/data/macros/tagMacro";
+import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
+import { MACRO_NAMES } from "@mygamingassistant/api-client/wow/data/macros/macroNames";
+import { TAG_SECTION_ID } from "@mygamingassistant/api-client/wow/data/macros/tagMacro";
 
 /** /wow-forever/macros (`#tag` jumps to the tag-macro builder) — hover-cast, tag and other macros to paste into the in-game macro window, for every class. */
 export default function WowMacrosPage() {

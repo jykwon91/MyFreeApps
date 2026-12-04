@@ -1,7 +1,7 @@
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
-import { LEGACY_UNKNOWN } from "@/games/wow-forever/data/legacy/legacyConfig";
-import { fileIcon } from "@/games/wow-forever/lib/icons/wowIcons";
-import type { LegacyReward } from "@/games/wow-forever/types/legacy/legacyReward";
+import { LEGACY_UNKNOWN } from "@mygamingassistant/api-client/wow/data/legacy/legacyConfig";
+import { fileIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIcons";
+import type { LegacyReward } from "@mygamingassistant/api-client/wow/types/legacy/legacyReward";
 
 interface LegacyRewardsProps {
   rewards: readonly LegacyReward[];

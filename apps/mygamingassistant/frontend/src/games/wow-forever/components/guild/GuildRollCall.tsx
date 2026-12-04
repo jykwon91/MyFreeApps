@@ -1,10 +1,10 @@
 import { Users } from "lucide-react";
 import { useId } from "react";
 import GuildMembersSection from "@/games/wow-forever/components/guild/GuildMembersSection";
-import { ROLL_CALL_COPY } from "@/games/wow-forever/data/guild/guildHallCopy";
-import { HALL_HEADING, HALL_SECTION } from "@/games/wow-forever/data/guild/guildStyles";
-import type { GuildMember } from "@/games/wow-forever/types/guild/guildMember";
-import type { GuildTitle } from "@/games/wow-forever/types/guild/guildTitle";
+import { ROLL_CALL_COPY } from "@mygamingassistant/api-client/wow/data/guild/guildHallCopy";
+import { HALL_HEADING, HALL_SECTION } from "@mygamingassistant/api-client/wow/data/guild/guildStyles";
+import type { GuildMember } from "@mygamingassistant/api-client/wow/types/guild/guildMember";
+import type { GuildTitle } from "@mygamingassistant/api-client/wow/types/guild/guildTitle";
 
 interface GuildRollCallProps {
   members: readonly GuildMember[];

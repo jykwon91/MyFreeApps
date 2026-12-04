@@ -7,8 +7,8 @@ import {
   ITEM_TOOLTIP_PLACEMENT,
   ITEM_TOOLTIP_SHOW_DELAY_MS,
   ITEM_TOOLTIP_VIEWPORT_PADDING_PX,
-} from "@/games/wow-forever/data/itemPages/itemTooltipConfig";
-import type { HoverTooltipFloatingProps } from "@/games/wow-forever/types/itemPages/hoverTooltipFloatingProps";
+} from "@mygamingassistant/api-client/wow/data/itemPages/itemTooltipConfig";
+import type { HoverTooltipFloatingProps } from "@mygamingassistant/api-client/wow/types/itemPages/hoverTooltipFloatingProps";
 
 interface HoverTooltipOptions {
   /**

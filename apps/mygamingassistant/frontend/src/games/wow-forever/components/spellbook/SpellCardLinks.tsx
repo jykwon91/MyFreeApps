@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
-import type { WowClassId } from "@/games/wow-forever/data/classes";
-import { changesHref, downrankHref, talentHref } from "@/games/wow-forever/lib/spellbook/spellbookLinks";
-import type { SpellbookSpell } from "@/games/wow-forever/types/spellbook/spellbookSpell";
+import type { WowClassId } from "@mygamingassistant/api-client/wow/data/classes";
+import { changesHref, downrankHref, talentHref } from "@mygamingassistant/api-client/wow/lib/spellbook/spellbookLinks";
+import type { SpellbookSpell } from "@mygamingassistant/api-client/wow/types/spellbook/spellbookSpell";
 
 const LINK = "inline-flex min-h-[44px] items-center rounded-md px-1 text-sm text-primary underline-offset-2 hover:underline";
 

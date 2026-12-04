@@ -2,10 +2,10 @@ import clsx from "clsx";
 import GuildBannerChips from "@/games/wow-forever/components/guild/GuildBannerChips";
 import GuildBannerFooter from "@/games/wow-forever/components/guild/GuildBannerFooter";
 import GuildBannerMaster from "@/games/wow-forever/components/guild/GuildBannerMaster";
-import { FACTION_LABELS } from "@/games/wow-forever/data/character/characterConfig";
-import { GUILD_BANNER_COPY, GUILD_BANNER_FALLBACK, GUILD_BANNER_STYLES } from "@/games/wow-forever/data/guild/guildBannerConfig";
-import { guildTotals } from "@/games/wow-forever/lib/guild/guildTotals";
-import type { GuildResponse } from "@/games/wow-forever/types/guild/guildResponse";
+import { FACTION_LABELS } from "@mygamingassistant/api-client/wow/data/character/characterConfig";
+import { GUILD_BANNER_COPY, GUILD_BANNER_FALLBACK, GUILD_BANNER_STYLES } from "@mygamingassistant/api-client/wow/data/guild/guildBannerConfig";
+import { guildTotals } from "@mygamingassistant/api-client/wow/lib/guild/guildTotals";
+import type { GuildResponse } from "@mygamingassistant/api-client/wow/types/guild/guildResponse";
 import { WOW_SYMBOLS } from "@/games/wow-forever/web/wowSymbols";
 
 /** The guild's heraldic banner: faction colours and emblem, its name big, the guild master, and the guild's totals; the roster's freshness and "Refresh now" underneath. */

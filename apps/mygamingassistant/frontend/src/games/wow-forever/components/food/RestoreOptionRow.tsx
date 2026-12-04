@@ -1,11 +1,11 @@
 import NoAuctionPrice from "@/games/wow-forever/components/prices/NoAuctionPrice";
 import ItemNameLink from "@/games/wow-forever/components/itemPages/ItemNameLink";
-import { formatCost } from "@/games/wow-forever/crafting/matPrices";
-import { describeAmount, describeWay } from "@/games/wow-forever/food/restoreText";
-import type { ItemSources } from "@/games/wow-forever/types/recipeSources";
-import type { RestoreOption } from "@/games/wow-forever/types/restoreOption";
-import type { RestoreTrack } from "@/games/wow-forever/types/restoreTrack";
-import type { PlayerFaction } from "@/games/wow-forever/types/worldMap";
+import { formatCost } from "@mygamingassistant/api-client/wow/crafting/matPrices";
+import { describeAmount, describeWay } from "@mygamingassistant/api-client/wow/food/restoreText";
+import type { ItemSources } from "@mygamingassistant/api-client/wow/types/recipeSources";
+import type { RestoreOption } from "@mygamingassistant/api-client/wow/types/restoreOption";
+import type { RestoreTrack } from "@mygamingassistant/api-client/wow/types/restoreTrack";
+import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
 
 interface RestoreOptionRowProps {
   option: RestoreOption;

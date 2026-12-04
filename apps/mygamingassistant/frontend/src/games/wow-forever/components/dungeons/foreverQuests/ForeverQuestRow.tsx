@@ -3,14 +3,14 @@ import { useState } from "react";
 import clsx from "clsx";
 import ForeverQuestBadges from "@/games/wow-forever/components/dungeons/foreverQuests/ForeverQuestBadges";
 import ForeverQuestDetails from "@/games/wow-forever/components/dungeons/foreverQuests/ForeverQuestDetails";
-import { FOREVER_DUNGEON_QUESTS_COPY } from "@/games/wow-forever/data/dungeons/dungeonPageConfig";
+import { FOREVER_DUNGEON_QUESTS_COPY } from "@mygamingassistant/api-client/wow/data/dungeons/dungeonPageConfig";
 import { FACTION_NAME } from "@/games/wow-forever/components/food/detail/detailStyles";
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
-import { foreverQuestRewardSummary } from "@/games/wow-forever/lib/dungeons/describeForeverQuest";
-import { questLevelText } from "@/games/wow-forever/lib/dungeons/describeQuest";
-import { questProvenance } from "@/games/wow-forever/lib/provenance/questProvenance";
-import type { ForeverDungeonQuest } from "@/games/wow-forever/types/dungeons/foreverDungeonQuest";
-import { FACTION } from "@/games/wow-forever/types/worldMap";
+import { foreverQuestRewardSummary } from "@mygamingassistant/api-client/wow/lib/dungeons/describeForeverQuest";
+import { questLevelText } from "@mygamingassistant/api-client/wow/lib/dungeons/describeQuest";
+import { questProvenance } from "@mygamingassistant/api-client/wow/lib/provenance/questProvenance";
+import type { ForeverDungeonQuest } from "@mygamingassistant/api-client/wow/types/dungeons/foreverDungeonQuest";
+import { FACTION } from "@mygamingassistant/api-client/wow/types/worldMap";
 
 /** One Forever quest: title, the level when seen in game, who may take it, what it gives and its chips; opens to its text. */
 export default function ForeverQuestRow({ quest }: { quest: ForeverDungeonQuest }) {

@@ -1,8 +1,8 @@
 import SegmentedToggle from "@/games/wow-forever/components/shared/SegmentedToggle";
-import { fileIcon } from "@/games/wow-forever/lib/icons/wowIcons";
-import { treePoints } from "@/games/wow-forever/lib/talents/talentRules";
-import type { TalentBuild } from "@/games/wow-forever/types/talents/talentBuild";
-import type { TalentTree } from "@/games/wow-forever/types/talents/talentTree";
+import { fileIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIcons";
+import { treePoints } from "@mygamingassistant/api-client/wow/lib/talents/talentRules";
+import type { TalentBuild } from "@mygamingassistant/api-client/wow/types/talents/talentBuild";
+import type { TalentTree } from "@mygamingassistant/api-client/wow/types/talents/talentTree";
 
 interface TalentTreeTabsProps {
   trees: readonly TalentTree[];

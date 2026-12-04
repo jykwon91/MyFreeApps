@@ -3,7 +3,7 @@
  * settable status; this is the operator's guard rail. `submitted` (inbox) and `duplicate` (merged) have none.
  */
 import { TRIAGE_SHEET_KIND } from "@/games/wow-forever/data/featureRequests/triage/triageEnums";
-import type { FeatureStoryStatus } from "@/games/wow-forever/types/featureRequests/featureStoryStatus";
+import type { FeatureStoryStatus } from "@mygamingassistant/api-client/wow/types/featureRequests/featureStoryStatus";
 import type { TriageStatusOption } from "@/games/wow-forever/types/featureRequests/triage/triageStatusOption";
 
 const PLANNED: TriageStatusOption = { status: "planned", label: "Planned", sheet: null };

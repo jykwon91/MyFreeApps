@@ -4,12 +4,12 @@ import tierZeroLua from "../../addon/MGADungeonQuests/TierZero.lua?raw";
 import hubLua from "../../addon/MGAHub/MGAHub.lua?raw";
 import addonData from "../../addon/MGADungeonQuests/Data.lua?raw";
 import turnInsData from "../../addon/MGADungeonQuests/TurnIns.lua?raw";
-import { loadTurnInSpots } from "@/games/wow-forever/lib/dungeonQuestsAddon/loadTurnInSpots";
-import { turnInSpots } from "@/games/wow-forever/lib/dungeonQuestsAddon/turnInSpots";
-import { turnInsDataLua } from "@/games/wow-forever/lib/dungeonQuestsAddon/turnInsDataLua";
+import { loadTurnInSpots } from "@mygamingassistant/api-client/wow/lib/dungeonQuestsAddon/loadTurnInSpots";
+import { turnInSpots } from "@mygamingassistant/api-client/wow/lib/dungeonQuestsAddon/turnInSpots";
+import { turnInsDataLua } from "@mygamingassistant/api-client/wow/lib/dungeonQuestsAddon/turnInsDataLua";
 import { runAddonLua } from "@/test/addonLua/runAddonLua";
 import { WOW_DUNGEON_QUEST_STUBS } from "@/test/addonLua/wowDungeonQuestStubs.lua";
-import type { QuestDetailFile } from "@/games/wow-forever/types/quests/questDetailFile";
+import type { QuestDetailFile } from "@mygamingassistant/api-client/wow/types/quests/questDetailFile";
 
 const giver = (id: number, name: string, zone: number, x: number, y: number, instance: number | null = null) =>
   ["npc", id, name, zone, "Somewhere", x, y, instance];

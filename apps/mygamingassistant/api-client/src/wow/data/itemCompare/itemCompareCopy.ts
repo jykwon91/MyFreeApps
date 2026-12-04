@@ -1,0 +1,27 @@
+import { CHARACTER_PAGE_PATH } from "../character/characterConfig";
+
+export const ITEM_COMPARE_COPY = {
+  heading: "Currently equipped",
+  dialogLabel: "Item and the gear you wear in its slot",
+  replacesTwoHander: "Replaces your two-hander",
+  damageNotCompared: "Damage not compared",
+  otherEffectsNotCompared: "Other effects (procs, on-use, Equip:) aren't compared",
+  spellPowerNotCompared: "Spell power isn't in the game files for one of these items, so it isn't counted",
+  enchantsNotCounted: "Enchants on your gear aren't counted",
+  noCharacter: "Compare with your gear: look up your character and press Use for MGA's pages.",
+  noCharacterLink: "Look up your character",
+  characterLookupPath: CHARACTER_PAGE_PATH,
+  characterError: "Couldn't load your character's gear, so there's nothing to compare with.",
+  itemsError: "Couldn't load the item list, so your gear can't be compared.",
+  nothingEquipped: "Nothing equipped in this slot yet.",
+  noChanges: "No stat changes",
+  equippedUnknown: "Stats not known: this item isn't in the game files with fixed stats.",
+  candidateUnknown: "Its stats depend on its random enchantment, so it can't be compared.",
+  verdictWords: { upgrade: "Upgrade", downgrade: "Downgrade", same: "About the same" },
+  statsOnly: "(by stats; procs, on-use and damage not counted)",
+  bothHands: "Against your main hand and off hand together",
+  scoredFor: (label: string) => `Scored for ${label}`,
+  scoredForLeveling: (label: string) => `Scored for ${label} leveling (the spec counts at 60)`,
+  cantUse: (level: number, className: string) => `Your level ${level} ${className} can't use this.`,
+  cantUseType: (level: number, className: string, itemType: string) => `Your level ${level} ${className} can't use this (${itemType}).`,
+} as const;

@@ -1,15 +1,15 @@
 import UseCharacterReset from "@/games/wow-forever/components/character/UseCharacterReset";
-import { useCharacterReset } from "@/games/wow-forever/hooks/useCharacterReset";
+import { useCharacterReset } from "@mygamingassistant/api-client/wow/hooks/useCharacterReset";
 import { useMemo } from "react";
 import RareFiltersBar from "@/games/wow-forever/components/rares/RareFiltersBar";
 import RareMacroPanel from "@/games/wow-forever/components/rares/RareMacroPanel";
 import RareRow from "@/games/wow-forever/components/rares/RareRow";
-import { RARES_CHECKLIST_STORAGE_KEY, RARES_EMPTY } from "@/games/wow-forever/data/rares/raresConfig";
-import { useChecklist } from "@/games/wow-forever/hooks/useChecklist";
-import { usePlayerSettings } from "@/games/wow-forever/hooks/usePlayerSettings";
-import { useRareFilters } from "@/games/wow-forever/hooks/useRareFilters";
-import { filterRares } from "@/games/wow-forever/lib/rares/filterRares";
-import type { RaresData } from "@/games/wow-forever/types/rares/raresData";
+import { RARES_CHECKLIST_STORAGE_KEY, RARES_EMPTY } from "@mygamingassistant/api-client/wow/data/rares/raresConfig";
+import { useChecklist } from "@mygamingassistant/api-client/wow/hooks/useChecklist";
+import { usePlayerSettings } from "@mygamingassistant/api-client/wow/hooks/usePlayerSettings";
+import { useRareFilters } from "@mygamingassistant/api-client/wow/hooks/useRareFilters";
+import { filterRares } from "@mygamingassistant/api-client/wow/lib/rares/filterRares";
+import type { RaresData } from "@mygamingassistant/api-client/wow/types/rares/raresData";
 
 /** The loaded list: filters, the macro, a count with the checklist's reset, then the rares. */
 export default function RaresList({ data }: { data: RaresData }) {

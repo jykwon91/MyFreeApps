@@ -1,6 +1,6 @@
 import { DETAIL_CHIP } from "@/games/wow-forever/components/food/detail/detailStyles";
-import { FOREVER_DUNGEON_QUESTS_COPY } from "@/games/wow-forever/data/dungeons/dungeonPageConfig";
-import type { ForeverDungeonQuest } from "@/games/wow-forever/types/dungeons/foreverDungeonQuest";
+import { FOREVER_DUNGEON_QUESTS_COPY } from "@mygamingassistant/api-client/wow/data/dungeons/dungeonPageConfig";
+import type { ForeverDungeonQuest } from "@mygamingassistant/api-client/wow/types/dungeons/foreverDungeonQuest";
 
 /** A Forever quest's chips: Blizzard's type ("Dungeon", "Elite"), Repeatable, and the classes it's for. */
 export default function ForeverQuestBadges({ quest }: { quest: Pick<ForeverDungeonQuest, "type" | "repeatable" | "classes"> }) {

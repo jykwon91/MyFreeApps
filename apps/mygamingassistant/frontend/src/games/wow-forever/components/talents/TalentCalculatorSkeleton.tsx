@@ -1,6 +1,6 @@
 import { Skeleton } from "@platform/ui";
 import TalentTreeSkeleton from "@/games/wow-forever/components/talents/TalentTreeSkeleton";
-import { TALENT_TREE_COUNT } from "@/games/wow-forever/data/talents/talentConfig";
+import { TALENT_TREE_COUNT } from "@mygamingassistant/api-client/wow/data/talents/talentConfig";
 
 /**
  * Stand-in while a class's trees load: the settings card, the tabs (below

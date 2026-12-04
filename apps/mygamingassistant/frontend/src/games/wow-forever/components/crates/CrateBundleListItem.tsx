@@ -1,8 +1,8 @@
 import { Check } from "lucide-react";
 import CrateBundleLabel from "@/games/wow-forever/components/crates/CrateBundleLabel";
 import ProfessionPriceCell from "@/games/wow-forever/components/professionTiers/ProfessionPriceCell";
-import { CRATE_CHEAPEST_LABEL } from "@/games/wow-forever/data/professions/crates/cratesCopy";
-import type { CrateBundleRow } from "@/games/wow-forever/types/crates/crateBundleRow";
+import { CRATE_CHEAPEST_LABEL } from "@mygamingassistant/api-client/wow/data/professions/crates/cratesCopy";
+import type { CrateBundleRow } from "@mygamingassistant/api-client/wow/types/crates/crateBundleRow";
 
 interface CrateBundleListItemProps {
   row: CrateBundleRow;

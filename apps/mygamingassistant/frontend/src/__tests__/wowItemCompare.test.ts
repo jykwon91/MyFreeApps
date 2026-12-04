@@ -3,17 +3,17 @@
  * delta, its lines (green gain, red loss), unknown stats, and the saved character slug.
  */
 import { describe, expect, it } from "vitest";
-import type { ItemSlot } from "@/games/wow-forever/data/itemSlots";
-import { parsePlayerSettings } from "@/games/wow-forever/hooks/usePlayerSettings";
-import { itemsBySlot } from "@/games/wow-forever/lib/character/characterGear";
-import { playerSettingsFromCharacter, settingsMatchCharacter } from "@/games/wow-forever/lib/character/characterPlayerSettings";
-import { compareItems } from "@/games/wow-forever/lib/itemCompare/compareItems";
-import { comparisonSlots, isEquippableSlot } from "@/games/wow-forever/lib/itemCompare/comparisonSlots";
-import { deltaLines, deltaNotes, formatSignedNumber, formatSignedStat } from "@/games/wow-forever/lib/itemCompare/deltaLines";
-import { equippedComparisons } from "@/games/wow-forever/lib/itemCompare/equippedComparisons";
-import type { CharacterItem } from "@/games/wow-forever/types/character/characterItem";
-import type { CharacterResponse } from "@/games/wow-forever/types/character/characterResponse";
-import type { ClientItem } from "@/games/wow-forever/types/clientItem";
+import type { ItemSlot } from "@mygamingassistant/api-client/wow/data/itemSlots";
+import { parsePlayerSettings } from "@mygamingassistant/api-client/wow/hooks/usePlayerSettings";
+import { itemsBySlot } from "@mygamingassistant/api-client/wow/lib/character/characterGear";
+import { playerSettingsFromCharacter, settingsMatchCharacter } from "@mygamingassistant/api-client/wow/lib/character/characterPlayerSettings";
+import { compareItems } from "@mygamingassistant/api-client/wow/lib/itemCompare/compareItems";
+import { comparisonSlots, isEquippableSlot } from "@mygamingassistant/api-client/wow/lib/itemCompare/comparisonSlots";
+import { deltaLines, deltaNotes, formatSignedNumber, formatSignedStat } from "@mygamingassistant/api-client/wow/lib/itemCompare/deltaLines";
+import { equippedComparisons } from "@mygamingassistant/api-client/wow/lib/itemCompare/equippedComparisons";
+import type { CharacterItem } from "@mygamingassistant/api-client/wow/types/character/characterItem";
+import type { CharacterResponse } from "@mygamingassistant/api-client/wow/types/character/characterResponse";
+import type { ClientItem } from "@mygamingassistant/api-client/wow/types/clientItem";
 
 function clientItem(overrides: Partial<ClientItem>): ClientItem {
   return {

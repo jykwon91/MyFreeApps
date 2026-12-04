@@ -1,8 +1,8 @@
 import type { Placement } from "@floating-ui/react-dom";
 import type { CSSProperties } from "react";
 import { createPortal } from "react-dom";
-import { PROVENANCE_DESCRIPTION, PROVENANCE_LABEL } from "@/games/wow-forever/data/provenance/provenanceLabels";
-import type { ProvenanceTag } from "@/games/wow-forever/types/provenance/provenanceTag";
+import { PROVENANCE_DESCRIPTION, PROVENANCE_LABEL } from "@mygamingassistant/api-client/wow/data/provenance/provenanceLabels";
+import type { ProvenanceTag } from "@mygamingassistant/api-client/wow/types/provenance/provenanceTag";
 
 interface ProvenanceTooltipProps extends ProvenanceTag {
   id: string;

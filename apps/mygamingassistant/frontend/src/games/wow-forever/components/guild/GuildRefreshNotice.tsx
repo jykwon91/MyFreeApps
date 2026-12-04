@@ -1,4 +1,4 @@
-import { relativeTime } from "@/games/wow-forever/lib/serverStatusTime";
+import { relativeTime } from "@mygamingassistant/api-client/wow/lib/serverStatusTime";
 
 /** The last roster refresh failed: the list below is from the refresh before it. */
 export default function GuildRefreshNotice({ rosterUpdatedAt }: { rosterUpdatedAt: string | null }) {

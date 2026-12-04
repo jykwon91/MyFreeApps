@@ -1,8 +1,8 @@
 import { useEffect, useRef, type CSSProperties, type KeyboardEvent } from "react";
 import { ClipboardCopy, MapPin, ZoomOut } from "lucide-react";
-import { MOBILE_SHEET_QUERY } from "@/games/wow-forever/data/worldMap/mapViewer";
-import type { MapMenuTarget } from "@/games/wow-forever/types/mapMarks/mapMenuTarget";
-import { formatMapCoords } from "@/games/wow-forever/worldMap/routeDistance";
+import { MOBILE_SHEET_QUERY } from "@mygamingassistant/api-client/wow/data/worldMap/mapViewer";
+import type { MapMenuTarget } from "@mygamingassistant/api-client/wow/types/mapMarks/mapMenuTarget";
+import { formatMapCoords } from "@mygamingassistant/api-client/wow/worldMap/routeDistance";
 
 interface MapContextMenuProps {
   target: MapMenuTarget;

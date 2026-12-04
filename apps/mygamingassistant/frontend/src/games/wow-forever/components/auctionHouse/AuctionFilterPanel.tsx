@@ -3,12 +3,12 @@ import AuctionFilterChips from "@/games/wow-forever/components/auctionHouse/Auct
 import AuctionGearFilters from "@/games/wow-forever/components/auctionHouse/AuctionGearFilters";
 import AuctionMinChoice from "@/games/wow-forever/components/auctionHouse/AuctionMinChoice";
 import AuctionRangeFields from "@/games/wow-forever/components/auctionHouse/AuctionRangeFields";
-import { FILTER_PANEL_COPY } from "@/games/wow-forever/data/auctionHouse/auctionFilterLabels";
-import { GOLD_FILTER_DECIMALS, GOLD_FILTER_STEP, LISTINGS_CHIPS, MAX_FILTER_GOLD, MIN_FILTER_GOLD, QUALITY_CHIPS, QUANTITY_CHIPS } from "@/games/wow-forever/data/auctionHouse/auctionFilterOptions";
-import type { ClientItemsState } from "@/games/wow-forever/hooks/useClientItems";
-import type { ItemCategoriesState } from "@/games/wow-forever/hooks/useItemCategories";
-import { toggleQuality } from "@/games/wow-forever/lib/auctionHouse/toggleQuality";
-import type { AuctionFilters } from "@/games/wow-forever/types/auctionHouse/auctionFilters";
+import { FILTER_PANEL_COPY } from "@mygamingassistant/api-client/wow/data/auctionHouse/auctionFilterLabels";
+import { GOLD_FILTER_DECIMALS, GOLD_FILTER_STEP, LISTINGS_CHIPS, MAX_FILTER_GOLD, MIN_FILTER_GOLD, QUALITY_CHIPS, QUANTITY_CHIPS } from "@mygamingassistant/api-client/wow/data/auctionHouse/auctionFilterOptions";
+import type { ClientItemsState } from "@mygamingassistant/api-client/wow/hooks/useClientItems";
+import type { ItemCategoriesState } from "@mygamingassistant/api-client/wow/hooks/useItemCategories";
+import { toggleQuality } from "@mygamingassistant/api-client/wow/lib/auctionHouse/toggleQuality";
+import type { AuctionFilters } from "@mygamingassistant/api-client/wow/types/auctionHouse/auctionFilters";
 
 interface AuctionFilterPanelProps {
   filters: AuctionFilters;

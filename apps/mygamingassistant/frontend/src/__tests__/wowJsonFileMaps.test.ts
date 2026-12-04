@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { CHANGE_SHARD_FILES } from "@/games/wow-forever/data/changes/changeFiles";
-import { DOWNRANK_CLASSIC_FILES, DOWNRANK_SPELL_FILES } from "@/games/wow-forever/data/downrank/downrankFiles";
-import { CLASSIC_ITEM_SHARDS, FOREVER_ITEM_SHARDS } from "@/games/wow-forever/data/itemPages/itemPageShards";
-import { CLASSIC_QUEST_SHARDS } from "@/games/wow-forever/data/quests/questShards";
-import { CLASSIC_SPELLBOOK_FILES, FOREVER_SPELLBOOK_FILES } from "@/games/wow-forever/data/spellbook/spellbookFiles";
-import { CLASSIC_TALENT_FILES, FOREVER_TALENT_FILES } from "@/games/wow-forever/data/talents/talentFiles";
+import { CHANGE_SHARD_FILES } from "@mygamingassistant/api-client/wow/data/changes/changeFiles";
+import { DOWNRANK_CLASSIC_FILES, DOWNRANK_SPELL_FILES } from "@mygamingassistant/api-client/wow/data/downrank/downrankFiles";
+import { CLASSIC_ITEM_SHARDS, FOREVER_ITEM_SHARDS } from "@mygamingassistant/api-client/wow/data/itemPages/itemPageShards";
+import { CLASSIC_QUEST_SHARDS } from "@mygamingassistant/api-client/wow/data/quests/questShards";
+import { CLASSIC_SPELLBOOK_FILES, FOREVER_SPELLBOOK_FILES } from "@mygamingassistant/api-client/wow/data/spellbook/spellbookFiles";
+import { CLASSIC_TALENT_FILES, FOREVER_TALENT_FILES } from "@mygamingassistant/api-client/wow/data/talents/talentFiles";
 
 const DATA_DIR = "/wow-forever/data";
 const ON_DISK = Object.keys(import.meta.glob("@/games/wow-forever/data/**/*.json"));

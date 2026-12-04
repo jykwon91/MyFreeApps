@@ -2,10 +2,10 @@ import LoadErrorRetry from "@/components/game/LoadErrorRetry";
 import GoalPlanResult from "@/games/wow-forever/components/goalPlanner/GoalPlanResult";
 import GoalPlanSkeleton from "@/games/wow-forever/components/goalPlanner/GoalPlanSkeleton";
 import EmptyStateNote from "@/games/wow-forever/components/shared/EmptyStateNote";
-import { GOAL_PLANNER_TEXT } from "@/games/wow-forever/data/goalPlanner/goalPlannerText";
-import { LOAD_STATUS } from "@/games/wow-forever/data/loadStatus";
-import type { GoalPlanState } from "@/games/wow-forever/types/goalPlanner/goalPlanState";
-import type { PlayerFaction } from "@/games/wow-forever/types/worldMap";
+import { GOAL_PLANNER_TEXT } from "@mygamingassistant/api-client/wow/data/goalPlanner/goalPlannerText";
+import { LOAD_STATUS } from "@mygamingassistant/api-client/wow/data/loadStatus";
+import type { GoalPlanState } from "@mygamingassistant/api-client/wow/types/goalPlanner/goalPlanState";
+import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
 
 interface GoalPlanSectionProps {
   hasGoals: boolean;

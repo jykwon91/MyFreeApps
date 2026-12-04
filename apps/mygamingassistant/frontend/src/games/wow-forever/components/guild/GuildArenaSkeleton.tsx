@@ -1,6 +1,6 @@
 import GuildPodiumSkeleton from "@/games/wow-forever/components/guild/GuildPodiumSkeleton";
 import GuildSkeletonCard from "@/games/wow-forever/components/guild/GuildSkeletonCard";
-import { LEADERBOARD_SKELETON_CHIPS } from "@/games/wow-forever/data/guild/leaderboardConfig";
+import { LEADERBOARD_SKELETON_CHIPS } from "@mygamingassistant/api-client/wow/data/guild/leaderboardConfig";
 
 /** The Arena (top of the Home tab) while it loads: category chips, board picker, podium and rows. */
 export default function GuildArenaSkeleton() {

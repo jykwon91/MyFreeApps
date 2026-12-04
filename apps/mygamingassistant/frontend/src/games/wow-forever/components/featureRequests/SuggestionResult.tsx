@@ -3,8 +3,8 @@ import SuggestionClarify from "@/games/wow-forever/components/featureRequests/Su
 import SuggestionDuplicateResult from "@/games/wow-forever/components/featureRequests/SuggestionDuplicateResult";
 import SuggestionForm from "@/games/wow-forever/components/featureRequests/SuggestionForm";
 import SuggestionNewResult from "@/games/wow-forever/components/featureRequests/SuggestionNewResult";
-import type { AboutYouState } from "@/games/wow-forever/types/featureRequests/aboutYouState";
-import type { SuggestionSubmitState } from "@/games/wow-forever/types/featureRequests/suggestionSubmitState";
+import type { AboutYouState } from "@mygamingassistant/api-client/wow/types/featureRequests/aboutYouState";
+import type { SuggestionSubmitState } from "@mygamingassistant/api-client/wow/types/featureRequests/suggestionSubmitState";
 
 interface SuggestionResultProps {
   submit: SuggestionSubmitState;

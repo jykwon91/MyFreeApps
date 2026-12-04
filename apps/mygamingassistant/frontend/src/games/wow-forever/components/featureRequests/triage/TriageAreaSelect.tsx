@@ -1,8 +1,8 @@
 import { Select } from "@platform/ui";
-import { FEATURE_AREAS } from "@/games/wow-forever/data/featureRequests/featureRequestEnums";
-import { FEATURE_AREA_LABEL } from "@/games/wow-forever/data/featureRequests/featureRequestLabels";
+import { FEATURE_AREAS } from "@mygamingassistant/api-client/wow/data/featureRequests/featureRequestEnums";
+import { FEATURE_AREA_LABEL } from "@mygamingassistant/api-client/wow/data/featureRequests/featureRequestLabels";
 import { TRIAGE_COPY } from "@/games/wow-forever/data/featureRequests/triage/triageCopy";
-import type { FeatureArea } from "@/games/wow-forever/types/featureRequests/featureArea";
+import type { FeatureArea } from "@mygamingassistant/api-client/wow/types/featureRequests/featureArea";
 
 interface TriageAreaSelectProps {
   id: string;

@@ -10,7 +10,7 @@ calculator's spell-family icons (``scripts.wow_downrank.build``) and the races
 page's racial icons (``scripts.wow_races.build``), adds every other Forever item
 (auction prices and Ask can name any), looks each id up in the Forever
 client tables (pinned build, ``scripts/wow_world_map/sources.py``) and writes
-``frontend/src/games/wow-forever/data/icons/wowIcons.json``::
+``api-client/src/wow/data/icons/wowIcons.json``::
 
     {"source": ..., "build": "1.60.1.70790",
      "items": {"2447": [133939, 1], ...},   # item id -> [icon file id, quality]

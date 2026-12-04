@@ -1,7 +1,7 @@
 import { AlertTriangle, Info } from "lucide-react";
-import { GOAL_PLANNER_TEXT } from "@/games/wow-forever/data/goalPlanner/goalPlannerText";
-import { PLAN_NOTE_KIND, type PlanNoteKind } from "@/games/wow-forever/types/goalPlanner/planNoteKind";
-import type { PlanNote } from "@/games/wow-forever/types/goalPlanner/planNote";
+import { GOAL_PLANNER_TEXT } from "@mygamingassistant/api-client/wow/data/goalPlanner/goalPlannerText";
+import { PLAN_NOTE_KIND, type PlanNoteKind } from "@mygamingassistant/api-client/wow/types/goalPlanner/planNoteKind";
+import type { PlanNote } from "@mygamingassistant/api-client/wow/types/goalPlanner/planNote";
 
 /** Notes that stop the plan working as written; the rest are just good to know. */
 const WARNING_KINDS: ReadonlySet<PlanNoteKind> = new Set([PLAN_NOTE_KIND.level, PLAN_NOTE_KIND.skill, PLAN_NOTE_KIND.tooMany, PLAN_NOTE_KIND.noSource, PLAN_NOTE_KIND.offRoute]);

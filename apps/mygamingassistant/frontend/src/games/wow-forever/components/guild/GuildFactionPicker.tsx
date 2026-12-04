@@ -1,8 +1,8 @@
 import { useId } from "react";
-import { GUILD_CONTROL } from "@/games/wow-forever/data/guild/guildStyles";
-import { LEADERBOARD_COPY } from "@/games/wow-forever/data/guild/leaderboardConfig";
-import { factionOptionLabel } from "@/games/wow-forever/lib/guild/guildStandings";
-import type { GuildFaction } from "@/games/wow-forever/types/guild/guildFaction";
+import { GUILD_CONTROL } from "@mygamingassistant/api-client/wow/data/guild/guildStyles";
+import { LEADERBOARD_COPY } from "@mygamingassistant/api-client/wow/data/guild/leaderboardConfig";
+import { factionOptionLabel } from "@mygamingassistant/api-client/wow/lib/guild/guildStandings";
+import type { GuildFaction } from "@mygamingassistant/api-client/wow/types/guild/guildFaction";
 
 interface GuildFactionPickerProps {
   /** Null while the factions load: the picker stays in place, disabled. */

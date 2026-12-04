@@ -1,6 +1,6 @@
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
-import { SPELLBOOK_CLASSIC_DETAIL } from "@/games/wow-forever/data/spellbook/spellbookProvenance";
-import { PROVENANCE } from "@/games/wow-forever/types/provenance/provenance";
+import { SPELLBOOK_CLASSIC_DETAIL } from "@mygamingassistant/api-client/wow/data/spellbook/spellbookProvenance";
+import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
 
 interface SpellRankLevelProps {
   level: number | null;

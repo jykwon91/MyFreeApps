@@ -7,7 +7,7 @@ import {
   DUNGEON_SKELETON_LOOT_ROWS,
   DUNGEON_SKELETON_QUEST_LINES,
   DUNGEON_SKELETON_QUESTS,
-} from "@/games/wow-forever/data/dungeons/dungeonPageConfig";
+} from "@mygamingassistant/api-client/wow/data/dungeons/dungeonPageConfig";
 
 /** Stand-in while the dungeon data loads: header, when / where, before you go, quests, boss list and boss sections in the same places. */
 export default function DungeonPageSkeleton() {

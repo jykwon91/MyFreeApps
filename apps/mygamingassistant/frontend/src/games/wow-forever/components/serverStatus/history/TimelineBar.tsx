@@ -1,5 +1,5 @@
-import { SEGMENT_CLASS } from "@/games/wow-forever/data/serverStatus/timelineColors";
-import type { TimelineSegment } from "@/games/wow-forever/types/serverStatus/timelineSegment";
+import { SEGMENT_CLASS } from "@mygamingassistant/api-client/wow/data/serverStatus/timelineColors";
+import type { TimelineSegment } from "@mygamingassistant/api-client/wow/types/serverStatus/timelineSegment";
 
 interface TimelineBarProps {
   segments: readonly TimelineSegment[];

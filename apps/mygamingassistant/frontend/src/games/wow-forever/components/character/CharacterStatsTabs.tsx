@@ -1,11 +1,11 @@
 import { useId } from "react";
 import CharacterStatList from "@/games/wow-forever/components/character/CharacterStatList";
 import TabList from "@/games/wow-forever/components/shared/TabList";
-import { CHARACTER_STATS_TAB_LABELS, CHARACTER_STATS_TABS } from "@/games/wow-forever/data/character/characterStatsConfig";
-import { useCharacterStatsTab } from "@/games/wow-forever/hooks/useCharacterStatsTab";
-import { tabLines } from "@/games/wow-forever/lib/character/characterStats";
-import { tabId, tabPanelId } from "@/games/wow-forever/lib/shared/tabIds";
-import type { CharacterStats } from "@/games/wow-forever/types/character/characterStats";
+import { CHARACTER_STATS_TAB_LABELS, CHARACTER_STATS_TABS } from "@mygamingassistant/api-client/wow/data/character/characterStatsConfig";
+import { useCharacterStatsTab } from "@mygamingassistant/api-client/wow/hooks/useCharacterStatsTab";
+import { tabLines } from "@mygamingassistant/api-client/wow/lib/character/characterStats";
+import { tabId, tabPanelId } from "@mygamingassistant/api-client/wow/lib/shared/tabIds";
+import type { CharacterStats } from "@mygamingassistant/api-client/wow/types/character/characterStats";
 
 interface CharacterStatsTabsProps {
   stats: CharacterStats;

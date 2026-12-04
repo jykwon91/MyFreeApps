@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
-import { CHARACTER_PAGE_PATH } from "@/games/wow-forever/data/character/characterConfig";
+import { CHARACTER_PAGE_PATH } from "@mygamingassistant/api-client/wow/data/character/characterConfig";
 import { Button } from "@platform/ui";
-import { GUILD_PAGE_STATES, GUILD_STATE_MESSAGES, type GuildPageState } from "@/games/wow-forever/data/guild/guildConfig";
+import { GUILD_PAGE_STATES, GUILD_STATE_MESSAGES, type GuildPageState } from "@mygamingassistant/api-client/wow/data/guild/guildConfig";
 
 interface GuildStateNoticeProps {
   state: GuildPageState;

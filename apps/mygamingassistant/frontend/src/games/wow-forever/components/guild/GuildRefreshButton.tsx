@@ -1,9 +1,9 @@
 import { LoadingButton } from "@platform/ui";
-import { GUILD_REFRESH_COPY } from "@/games/wow-forever/data/guild/guildRefreshConfig";
-import { refreshCooldownCopy } from "@/games/wow-forever/data/refreshCooldownCopy";
-import { useGuildRefresh } from "@/games/wow-forever/hooks/useGuildRefresh";
-import { cooldownMinutes } from "@/games/wow-forever/lib/refreshCooldown";
-import type { GuildResponse } from "@/games/wow-forever/types/guild/guildResponse";
+import { GUILD_REFRESH_COPY } from "@mygamingassistant/api-client/wow/data/guild/guildRefreshConfig";
+import { refreshCooldownCopy } from "@mygamingassistant/api-client/wow/data/refreshCooldownCopy";
+import { useGuildRefresh } from "@mygamingassistant/api-client/wow/hooks/useGuildRefresh";
+import { cooldownMinutes } from "@mygamingassistant/api-client/wow/lib/refreshCooldown";
+import type { GuildResponse } from "@mygamingassistant/api-client/wow/types/guild/guildResponse";
 
 interface GuildRefreshButtonProps {
   guild: GuildResponse;

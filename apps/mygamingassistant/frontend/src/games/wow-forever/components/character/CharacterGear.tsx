@@ -1,8 +1,8 @@
 import CharacterRender from "@/games/wow-forever/components/character/CharacterRender";
 import CharacterSlotList from "@/games/wow-forever/components/character/CharacterSlotList";
-import { PAPER_DOLL_LEFT, PAPER_DOLL_RIGHT, PAPER_DOLL_WEAPONS } from "@/games/wow-forever/data/character/characterConfig";
-import { itemsBySlot } from "@/games/wow-forever/lib/character/characterGear";
-import type { CharacterResponse } from "@/games/wow-forever/types/character/characterResponse";
+import { PAPER_DOLL_LEFT, PAPER_DOLL_RIGHT, PAPER_DOLL_WEAPONS } from "@mygamingassistant/api-client/wow/data/character/characterConfig";
+import { itemsBySlot } from "@mygamingassistant/api-client/wow/lib/character/characterGear";
+import type { CharacterResponse } from "@mygamingassistant/api-client/wow/types/character/characterResponse";
 
 /**
  * The game's character pane: armour down the left and right, the picture in

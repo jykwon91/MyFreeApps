@@ -1,8 +1,8 @@
 import AskFollowUps from "@/games/wow-forever/components/ask/AskFollowUps";
 import AskCardView from "@/games/wow-forever/components/ask/cards/AskCardView";
-import { ASK_COPY } from "@/games/wow-forever/data/ask/askCopy";
-import type { AskToolDataState } from "@/games/wow-forever/types/ask/askToolDataState";
-import type { AskTurnView } from "@/games/wow-forever/types/ask/askTurnView";
+import { ASK_COPY } from "@mygamingassistant/api-client/wow/data/ask/askCopy";
+import type { AskToolDataState } from "@mygamingassistant/api-client/wow/types/ask/askToolDataState";
+import type { AskTurnView } from "@mygamingassistant/api-client/wow/types/ask/askTurnView";
 
 interface AssistantTurnProps {
   turn: AskTurnView;

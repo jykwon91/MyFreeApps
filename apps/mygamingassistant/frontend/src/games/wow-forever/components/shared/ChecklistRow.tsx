@@ -1,4 +1,4 @@
-import type { ChecklistItem } from "@/games/wow-forever/data/gold/goldTypes";
+import type { ChecklistItem } from "@mygamingassistant/api-client/wow/data/gold/goldTypes";
 
 interface ChecklistRowProps {
   item: ChecklistItem;

@@ -1,18 +1,18 @@
-import { loadDisenchantTables } from "@/games/wow-forever/lib/auctionHouse/loadDisenchantTables";
+import { loadDisenchantTables } from "@mygamingassistant/api-client/wow/lib/auctionHouse/loadDisenchantTables";
 import { describe, expect, it } from "vitest";
 import { strFromU8, unzipSync } from "fflate";
 import addonLua from "../../addon/MGAPrices/MGAPrices.lua?raw";
 import hubLua from "../../addon/MGAHub/MGAHub.lua?raw";
 import addonToc from "../../addon/MGAPrices/MGAPrices.toc?raw";
 import emptyData from "../../addon/MGAPrices/Data.lua?raw";
-import { loadAllCraftingData } from "@/games/wow-forever/crafting/loadCraftingData";
-import { addonPriceLua } from "@/games/wow-forever/lib/auctionHouse/addonPriceLua";
+import { loadAllCraftingData } from "@mygamingassistant/api-client/wow/crafting/loadCraftingData";
+import { addonPriceLua } from "@mygamingassistant/api-client/wow/lib/auctionHouse/addonPriceLua";
 import { pricesAddonZip } from "@/games/wow-forever/lib/auctionHouse/pricesAddonZip";
-import { craftsThatPay, mostWantedFor, reagentDemand } from "@/games/wow-forever/lib/auctionHouse/reagentDemand";
-import type { AuctionPrice } from "@/games/wow-forever/types/auctionPrice";
-import type { DisenchantTables } from "@/games/wow-forever/types/auctionHouse/disenchantTables";
-import type { PriceFaction } from "@/games/wow-forever/types/priceFaction";
-import type { PriceListResponse } from "@/games/wow-forever/types/priceListResponse";
+import { craftsThatPay, mostWantedFor, reagentDemand } from "@mygamingassistant/api-client/wow/lib/auctionHouse/reagentDemand";
+import type { AuctionPrice } from "@mygamingassistant/api-client/wow/types/auctionPrice";
+import type { DisenchantTables } from "@mygamingassistant/api-client/wow/types/auctionHouse/disenchantTables";
+import type { PriceFaction } from "@mygamingassistant/api-client/wow/types/priceFaction";
+import type { PriceListResponse } from "@mygamingassistant/api-client/wow/types/priceListResponse";
 import { HUB_ZIP_PATHS } from "@/test/addonLua/hubZipPaths";
 import { runAddonLua } from "@/test/addonLua/runAddonLua";
 

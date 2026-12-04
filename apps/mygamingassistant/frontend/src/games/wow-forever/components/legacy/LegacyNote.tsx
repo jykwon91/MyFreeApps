@@ -1,7 +1,7 @@
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
-import { LEGACY_UNKNOWN } from "@/games/wow-forever/data/legacy/legacyConfig";
-import { PROVENANCE_DETAIL } from "@/games/wow-forever/data/provenance/provenanceLabels";
-import { PROVENANCE } from "@/games/wow-forever/types/provenance/provenance";
+import { LEGACY_UNKNOWN } from "@mygamingassistant/api-client/wow/data/legacy/legacyConfig";
+import { PROVENANCE_DETAIL } from "@mygamingassistant/api-client/wow/data/provenance/provenanceLabels";
+import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
 
 /** Where the planner's data comes from, and what isn't known yet. */
 export default function LegacyNote() {

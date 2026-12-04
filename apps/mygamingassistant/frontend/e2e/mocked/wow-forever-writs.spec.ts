@@ -35,7 +35,7 @@ interface Writ {
 }
 
 const WRITS = (
-  JSON.parse(readFileSync(new URL("../../src/games/wow-forever/data/professions/writs/writs.json", import.meta.url), "utf-8")) as {
+  JSON.parse(readFileSync(new URL("../../../api-client/src/wow/data/professions/writs/writs.json", import.meta.url), "utf-8")) as {
     writs: Writ[];
   }
 ).writs;

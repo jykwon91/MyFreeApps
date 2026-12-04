@@ -1,5 +1,5 @@
-import type { FeatureStoryStatus } from "@/games/wow-forever/types/featureRequests/featureStoryStatus";
-import type { StoryText } from "@/games/wow-forever/types/featureRequests/storyText";
+import type { FeatureStoryStatus } from "@mygamingassistant/api-client/wow/types/featureRequests/featureStoryStatus";
+import type { StoryText } from "@mygamingassistant/api-client/wow/types/featureRequests/storyText";
 import type { TriageSubmissionNote } from "@/games/wow-forever/types/featureRequests/triage/triageSubmissionNote";
 
 /**

@@ -11,7 +11,7 @@ and writes ``<download cache>/<build>/satellite/<uiMapId>.webp``
 (``render.py``). Then ``scripts.wow_satellite.publish`` uploads them. Images
 are never committed; game art © Blizzard Entertainment.
 
-Writes ``frontend/src/games/wow-forever/data/worldMap/satellite.json`` — the
+Writes ``api-client/src/wow/data/worldMap/satellite.json`` — the
 build and the maps that have an image — which the page reads to offer the
 Satellite toggle. A partial run (map ids given) leaves it untouched.
 """

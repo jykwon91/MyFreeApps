@@ -7,12 +7,12 @@ import AskLocationChip from "@/games/wow-forever/components/ask/AskLocationChip"
 import AskThread from "@/games/wow-forever/components/ask/AskThread";
 import NewChatBar from "@/games/wow-forever/components/ask/NewChatBar";
 import TurnstileField from "@/games/wow-forever/components/shared/TurnstileField";
-import { CHAT_TURNSTILE_ACTION } from "@/games/wow-forever/data/ask/askChatWire";
-import { ASK_COPY } from "@/games/wow-forever/data/ask/askCopy";
-import { ASK_PHASE } from "@/games/wow-forever/data/ask/askPhases";
-import { useAskChat } from "@/games/wow-forever/hooks/ask/useAskChat";
-import { useAskTurnstile } from "@/games/wow-forever/hooks/ask/useAskTurnstile";
-import type { AskToolDataState } from "@/games/wow-forever/types/ask/askToolDataState";
+import { CHAT_TURNSTILE_ACTION } from "@mygamingassistant/api-client/wow/data/ask/askChatWire";
+import { ASK_COPY } from "@mygamingassistant/api-client/wow/data/ask/askCopy";
+import { ASK_PHASE } from "@mygamingassistant/api-client/wow/data/ask/askPhases";
+import { useAskChat } from "@mygamingassistant/api-client/wow/hooks/ask/useAskChat";
+import { useAskTurnstile } from "@mygamingassistant/api-client/wow/hooks/ask/useAskTurnstile";
+import type { AskToolDataState } from "@mygamingassistant/api-client/wow/types/ask/askToolDataState";
 
 interface AskChatProps {
   tools: AskToolDataState;

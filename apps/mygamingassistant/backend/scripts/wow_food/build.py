@@ -2,7 +2,7 @@
 
     python -m scripts.wow_food.build
 
-Writes, under ``frontend/src/games/wow-forever/data/food/``:
+Writes, under ``api-client/src/wow/data/food/``:
 
 * ``foods.json`` — every cooked food / drink in the Forever client:
   level to eat, heal / mana, the Well Fed buff (from the client's tooltip

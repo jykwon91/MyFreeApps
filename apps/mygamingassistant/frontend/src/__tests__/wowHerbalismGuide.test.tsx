@@ -4,18 +4,18 @@ import userEvent from "@testing-library/user-event";
 import { Provider } from "react-redux";
 import { store } from "@/lib/store";
 import { MemoryRouter } from "react-router-dom";
-import sourcesJson from "@/games/wow-forever/data/professions/crafting/classic/sources.json";
-import { HERBALISM_NODES } from "@/games/wow-forever/data/professions/gathering/herbalism";
-import { HERBALISM_TRAINERS } from "@/games/wow-forever/data/professions/gathering/herbalismTrainers";
-import { createSourceLookup, type RawSourcesFile } from "@/games/wow-forever/data/sourceDecode";
-import { nearestTrainer } from "@/games/wow-forever/gathering/nearestTrainer";
-import { resolveNodes } from "@/games/wow-forever/gathering/resolveNodes";
-import { CRAFT_SKILL_STORAGE_KEY } from "@/games/wow-forever/lib/professions/savedSkill";
-import { PLAYER_SETTINGS_STORAGE_KEY } from "@/games/wow-forever/hooks/usePlayerSettings";
+import sourcesJson from "@mygamingassistant/api-client/wow/data/professions/crafting/classic/sources.json";
+import { HERBALISM_NODES } from "@mygamingassistant/api-client/wow/data/professions/gathering/herbalism";
+import { HERBALISM_TRAINERS } from "@mygamingassistant/api-client/wow/data/professions/gathering/herbalismTrainers";
+import { createSourceLookup, type RawSourcesFile } from "@mygamingassistant/api-client/wow/data/sourceDecode";
+import { nearestTrainer } from "@mygamingassistant/api-client/wow/gathering/nearestTrainer";
+import { resolveNodes } from "@mygamingassistant/api-client/wow/gathering/resolveNodes";
+import { CRAFT_SKILL_STORAGE_KEY } from "@mygamingassistant/api-client/wow/lib/professions/savedSkill";
+import { PLAYER_SETTINGS_STORAGE_KEY } from "@mygamingassistant/api-client/wow/hooks/usePlayerSettings";
 import WowProfessionsPage from "@/games/wow-forever/pages/WowProfessionsPage";
-import { FACTION, type PlayerFaction } from "@/games/wow-forever/types/worldMap";
+import { FACTION, type PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
 
-vi.mock("@/games/wow-forever/api/wowPricesApi", async () => {
+vi.mock("@mygamingassistant/api-client/wow/api/wowPricesApi", async () => {
   const stub = await import("@/test/auctionPricesStub");
   return { useGetWowPricesQuery: () => stub.pricesLoading() };
 });

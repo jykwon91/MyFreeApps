@@ -3,11 +3,11 @@ import clsx from "clsx";
 import { ChevronDown, Crosshair, MapPin } from "lucide-react";
 import MapMarkRow from "@/games/wow-forever/components/worldMap/MapMarkRow";
 import MapRouteList from "@/games/wow-forever/components/worldMap/MapRouteList";
-import { MAX_ROUTE_STOPS } from "@/games/wow-forever/data/worldMap/mapMarks";
-import type { MapMarksState } from "@/games/wow-forever/hooks/useMapMarks";
-import type { MapView } from "@/games/wow-forever/types/worldMap";
-import { routeMarks } from "@/games/wow-forever/worldMap/mapMarks";
-import { routeDistance } from "@/games/wow-forever/worldMap/routeDistance";
+import { MAX_ROUTE_STOPS } from "@mygamingassistant/api-client/wow/data/worldMap/mapMarks";
+import type { MapMarksState } from "@mygamingassistant/api-client/wow/hooks/useMapMarks";
+import type { MapView } from "@mygamingassistant/api-client/wow/types/worldMap";
+import { routeMarks } from "@mygamingassistant/api-client/wow/worldMap/mapMarks";
+import { routeDistance } from "@mygamingassistant/api-client/wow/worldMap/routeDistance";
 
 interface MyMarksPanelProps {
   map: MapView;

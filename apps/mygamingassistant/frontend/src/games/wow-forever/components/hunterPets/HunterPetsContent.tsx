@@ -2,9 +2,9 @@ import { useMemo } from "react";
 import AbilitiesSection from "@/games/wow-forever/components/hunterPets/AbilitiesSection";
 import BeastsSection from "@/games/wow-forever/components/hunterPets/BeastsSection";
 import FamiliesSection from "@/games/wow-forever/components/hunterPets/FamiliesSection";
-import { useBeastFilters } from "@/games/wow-forever/hooks/useBeastFilters";
-import { teachersBySpell } from "@/games/wow-forever/lib/hunterPets/teachersBySpell";
-import type { HunterPetsData } from "@/games/wow-forever/types/hunterPets/hunterPetsData";
+import { useBeastFilters } from "@mygamingassistant/api-client/wow/hooks/useBeastFilters";
+import { teachersBySpell } from "@mygamingassistant/api-client/wow/lib/hunterPets/teachersBySpell";
+import type { HunterPetsData } from "@mygamingassistant/api-client/wow/types/hunterPets/hunterPetsData";
 
 /** The loaded guide: families, abilities and beasts, tied together by the family choice in the URL. */
 export default function HunterPetsContent({ data }: { data: HunterPetsData }) {

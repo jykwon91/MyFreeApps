@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { WHATS_NEW } from "@/games/wow-forever/data/whatsNew";
-import { WOW_HUB_PATH, WOW_PAGE_PATHS } from "@/games/wow-forever/data/wowPagePaths";
-import { clientBuildLabel } from "@/games/wow-forever/lib/whatsNew/clientBuildLabel";
-import { createPageVisitStore } from "@/games/wow-forever/lib/whatsNew/pageVisitStore";
+import { WHATS_NEW } from "@mygamingassistant/api-client/wow/data/whatsNew";
+import { WOW_HUB_PATH, WOW_PAGE_PATHS } from "@mygamingassistant/api-client/wow/data/wowPagePaths";
+import { clientBuildLabel } from "@mygamingassistant/api-client/wow/lib/whatsNew/clientBuildLabel";
+import { createPageVisitStore } from "@mygamingassistant/api-client/wow/lib/whatsNew/pageVisitStore";
 import {
   entryKey,
   entryPage,
@@ -10,8 +10,8 @@ import {
   pagesWithUpdates,
   parsePageVisits,
   withVisit,
-} from "@/games/wow-forever/lib/whatsNew/updateDots";
-import type { WhatsNewEntry } from "@/games/wow-forever/types/whatsNew/whatsNewEntry";
+} from "@mygamingassistant/api-client/wow/lib/whatsNew/updateDots";
+import type { WhatsNewEntry } from "@mygamingassistant/api-client/wow/types/whatsNew/whatsNewEntry";
 
 const GEAR: WhatsNewEntry = { date: "2026-11-10", title: "Gear", summary: "s", to: "/wow-forever/gear?view=mine" };
 const MAP: WhatsNewEntry = { date: "2026-11-01", title: "Map", summary: "s", to: "/wow-forever/map" };

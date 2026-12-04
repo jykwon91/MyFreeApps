@@ -1,11 +1,11 @@
 import LoadErrorRetry from "@/components/game/LoadErrorRetry";
 import CharacterRowSkeletons from "@/games/wow-forever/components/character/CharacterRowSkeletons";
 import GuildRecipeCard from "@/games/wow-forever/components/guild/GuildRecipeCard";
-import { useSearchGuildRecipesQuery } from "@/games/wow-forever/api/wowGuildApi";
-import { RECIPE_SEARCH_PROBLEM, RECIPE_SKELETON_ROWS } from "@/games/wow-forever/data/guild/recipeSearchConfig";
-import { recipeSearchStatus } from "@/games/wow-forever/lib/guild/guildRecipes";
-import { guildRecipeEntry } from "@/games/wow-forever/lib/guild/guildRecipeEntries";
-import { useRecipeLookup } from "@/games/wow-forever/hooks/useRecipeLookup";
+import { useSearchGuildRecipesQuery } from "@mygamingassistant/api-client/wow/api/wowGuildApi";
+import { RECIPE_SEARCH_PROBLEM, RECIPE_SKELETON_ROWS } from "@mygamingassistant/api-client/wow/data/guild/recipeSearchConfig";
+import { recipeSearchStatus } from "@mygamingassistant/api-client/wow/lib/guild/guildRecipes";
+import { guildRecipeEntry } from "@mygamingassistant/api-client/wow/lib/guild/guildRecipeEntries";
+import { useRecipeLookup } from "@mygamingassistant/api-client/wow/hooks/useRecipeLookup";
 
 interface GuildRecipeResultsProps {
   slug: string;

@@ -1,8 +1,8 @@
 import ProvenanceChip from "@/games/wow-forever/components/shared/ProvenanceChip";
 import ProvenanceTooltip from "@/games/wow-forever/components/shared/ProvenanceTooltip";
-import { PROVENANCE_BADGE_HINT } from "@/games/wow-forever/data/provenance/provenanceLabels";
+import { PROVENANCE_BADGE_HINT } from "@mygamingassistant/api-client/wow/data/provenance/provenanceLabels";
 import { useHoverTooltip } from "@/games/wow-forever/hooks/useHoverTooltip";
-import type { ProvenanceTag } from "@/games/wow-forever/types/provenance/provenanceTag";
+import type { ProvenanceTag } from "@mygamingassistant/api-client/wow/types/provenance/provenanceTag";
 
 /**
  * Where one fact comes from — the one badge every WoW Forever page uses. Hover,

@@ -5,11 +5,11 @@ import RareDrops from "@/games/wow-forever/components/rares/RareDrops";
 import RareTargetLine from "@/games/wow-forever/components/rares/RareTargetLine";
 import RareTitle from "@/games/wow-forever/components/rares/RareTitle";
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
-import { RARES_EMPTY } from "@/games/wow-forever/data/rares/raresConfig";
-import { rareMapHref } from "@/games/wow-forever/lib/rares/rareMapHref";
-import { rareWhereText } from "@/games/wow-forever/lib/rares/rareText";
-import type { Rare } from "@/games/wow-forever/types/rares/rare";
-import { PROVENANCE } from "@/games/wow-forever/types/provenance/provenance";
+import { RARES_EMPTY } from "@mygamingassistant/api-client/wow/data/rares/raresConfig";
+import { rareMapHref } from "@mygamingassistant/api-client/wow/lib/rares/rareMapHref";
+import { rareWhereText } from "@mygamingassistant/api-client/wow/lib/rares/rareText";
+import type { Rare } from "@mygamingassistant/api-client/wow/types/rares/rare";
+import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
 
 interface RareRowProps {
   rare: Rare;

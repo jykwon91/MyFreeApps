@@ -8,12 +8,12 @@ import CraftSpecChip from "@/games/wow-forever/components/crafting/CraftSpecChip
 import SourceUnknownChip from "@/games/wow-forever/components/crafting/SourceUnknownChip";
 import RecipeRef from "@/games/wow-forever/components/recipes/RecipeRef";
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
-import { recipeIcon } from "@/games/wow-forever/lib/icons/wowIcons";
+import { recipeIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIcons";
 import { rowStateClass, type RowState } from "@/games/wow-forever/components/crafting/craftRowStyles";
-import { learnAt, sourceUnknown } from "@/games/wow-forever/crafting/craftRoute";
-import type { PriceBook } from "@/games/wow-forever/crafting/matPrices";
-import type { CraftingProfession, CraftRecipe, CraftRouteOptions, TrainerSkills } from "@/games/wow-forever/types/crafting";
-import { PROVENANCE } from "@/games/wow-forever/types/provenance/provenance";
+import { learnAt, sourceUnknown } from "@mygamingassistant/api-client/wow/crafting/craftRoute";
+import type { PriceBook } from "@mygamingassistant/api-client/wow/crafting/matPrices";
+import type { CraftingProfession, CraftRecipe, CraftRouteOptions, TrainerSkills } from "@mygamingassistant/api-client/wow/types/crafting";
+import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
 
 interface CraftOptionsRowProps {
   step: CraftRouteOptions;

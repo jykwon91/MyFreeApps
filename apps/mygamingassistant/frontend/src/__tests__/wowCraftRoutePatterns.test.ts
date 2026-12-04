@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import tailoringJson from "@/games/wow-forever/data/professions/crafting/tailoring.json";
-import trainerSkillsJson from "@/games/wow-forever/data/professions/crafting/classic/trainerSkills.json";
+import tailoringJson from "@mygamingassistant/api-client/wow/data/professions/crafting/tailoring.json";
+import trainerSkillsJson from "@mygamingassistant/api-client/wow/data/professions/crafting/classic/trainerSkills.json";
 import {
   cheapestRoute,
   routePatterns,
@@ -8,12 +8,12 @@ import {
   withRoutePatterns,
   type CraftContext,
   type RouteChoices,
-} from "@/games/wow-forever/crafting/cheapestRoute";
-import { createPriceBook } from "@/games/wow-forever/crafting/matPrices";
-import { CRAFTING_GUIDES } from "@/games/wow-forever/data/professions/crafting/craftingGuide";
-import { CRAFTING_ROUTES } from "@/games/wow-forever/data/professions/crafting/craftingRoutes";
-import { CRAFTING_RANKS } from "@/games/wow-forever/data/professions/crafting/craftingTrainers";
-import type { CraftingFile, CraftingProfession, ResolvedRouteEntry, TrainerSkills } from "@/games/wow-forever/types/crafting";
+} from "@mygamingassistant/api-client/wow/crafting/cheapestRoute";
+import { createPriceBook } from "@mygamingassistant/api-client/wow/crafting/matPrices";
+import { CRAFTING_GUIDES } from "@mygamingassistant/api-client/wow/data/professions/crafting/craftingGuide";
+import { CRAFTING_ROUTES } from "@mygamingassistant/api-client/wow/data/professions/crafting/craftingRoutes";
+import { CRAFTING_RANKS } from "@mygamingassistant/api-client/wow/data/professions/crafting/craftingTrainers";
+import type { CraftingFile, CraftingProfession, ResolvedRouteEntry, TrainerSkills } from "@mygamingassistant/api-client/wow/types/crafting";
 
 const file = tailoringJson as unknown as CraftingFile;
 const ctx: CraftContext = {

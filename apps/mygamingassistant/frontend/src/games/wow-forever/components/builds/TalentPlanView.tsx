@@ -1,12 +1,12 @@
 import { Link } from "react-router-dom";
 import TalentPointLine from "@/games/wow-forever/components/builds/TalentPointLine";
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
-import type { WowClassId } from "@/games/wow-forever/data/classes";
-import { nextTalentPoints } from "@/games/wow-forever/lib/builds/nextTalentPoints";
-import { talentPlanLink } from "@/games/wow-forever/lib/builds/talentPlanLink";
-import type { TalentBuildPreset } from "@/games/wow-forever/types/builds/talentBuildPreset";
-import type { TalentPlan } from "@/games/wow-forever/types/builds/talentPlan";
-import { PROVENANCE } from "@/games/wow-forever/types/provenance/provenance";
+import type { WowClassId } from "@mygamingassistant/api-client/wow/data/classes";
+import { nextTalentPoints } from "@mygamingassistant/api-client/wow/lib/builds/nextTalentPoints";
+import { talentPlanLink } from "@mygamingassistant/api-client/wow/lib/builds/talentPlanLink";
+import type { TalentBuildPreset } from "@mygamingassistant/api-client/wow/types/builds/talentBuildPreset";
+import type { TalentPlan } from "@mygamingassistant/api-client/wow/types/builds/talentPlan";
+import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
 
 interface TalentPlanViewProps {
   classId: WowClassId;

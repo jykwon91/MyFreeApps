@@ -2,7 +2,7 @@ import type { Placement } from "@floating-ui/react-dom";
 import type { CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import RecipeTooltipCard from "@/games/wow-forever/components/recipes/RecipeTooltipCard";
-import type { RecipeEntry } from "@/games/wow-forever/types/recipes/recipeEntry";
+import type { RecipeEntry } from "@mygamingassistant/api-client/wow/types/recipes/recipeEntry";
 
 interface RecipeTooltipProps {
   id: string;

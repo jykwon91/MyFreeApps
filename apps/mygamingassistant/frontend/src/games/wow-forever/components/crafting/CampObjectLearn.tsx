@@ -1,9 +1,9 @@
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
 import ItemIcon from "@/games/wow-forever/components/shared/ItemIcon";
-import { CAMP_BLUEPRINT_DROPS } from "@/games/wow-forever/data/professions/crafting/campBlueprintDrops";
-import { CAMP_OBJECTS_TEXT } from "@/games/wow-forever/data/professions/crafting/campObjectsText";
-import { PROVENANCE } from "@/games/wow-forever/types/provenance/provenance";
-import type { RecipeLearn } from "@/games/wow-forever/types/crafting";
+import { CAMP_BLUEPRINT_DROPS } from "@mygamingassistant/api-client/wow/data/professions/crafting/campBlueprintDrops";
+import { CAMP_OBJECTS_TEXT } from "@mygamingassistant/api-client/wow/data/professions/crafting/campObjectsText";
+import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
+import type { RecipeLearn } from "@mygamingassistant/api-client/wow/types/crafting";
 
 interface CampObjectLearnProps {
   learn: RecipeLearn;

@@ -5,17 +5,17 @@ import FoodPriceSection from "@/games/wow-forever/components/food/detail/FoodPri
 import FoodPriceLine from "@/games/wow-forever/components/food/FoodPriceLine";
 import GoldFarmCard from "@/games/wow-forever/components/gold/GoldFarmCard";
 import PriceStatus from "@/games/wow-forever/components/prices/PriceStatus";
-import { FOODS } from "@/games/wow-forever/data/food/foodData";
-import { clothPerHour } from "@/games/wow-forever/gold/goldFarms";
-import { goldFarms } from "@/games/wow-forever/gold/goldFarmsData";
-import { PLAYER_SETTINGS_STORAGE_KEY } from "@/games/wow-forever/hooks/usePlayerSettings";
-import { REGION_STORAGE_KEY } from "@/games/wow-forever/hooks/useWowRegion";
-import { mapPriceList } from "@/games/wow-forever/prices/auctionPrices";
-import type { PriceHouse } from "@/games/wow-forever/types/priceHouse";
+import { FOODS } from "@mygamingassistant/api-client/wow/data/food/foodData";
+import { clothPerHour } from "@mygamingassistant/api-client/wow/gold/goldFarms";
+import { goldFarms } from "@mygamingassistant/api-client/wow/gold/goldFarmsData";
+import { PLAYER_SETTINGS_STORAGE_KEY } from "@mygamingassistant/api-client/wow/hooks/usePlayerSettings";
+import { REGION_STORAGE_KEY } from "@mygamingassistant/api-client/wow/hooks/useWowRegion";
+import { mapPriceList } from "@mygamingassistant/api-client/wow/prices/auctionPrices";
+import type { PriceHouse } from "@mygamingassistant/api-client/wow/types/priceHouse";
 import { priceList, pricesLoading, pricesReady } from "@/test/auctionPricesStub";
 
 const usePricesQuery = vi.hoisted(() => vi.fn());
-vi.mock("@/games/wow-forever/api/wowPricesApi", () => ({ useGetWowPricesQuery: usePricesQuery }));
+vi.mock("@mygamingassistant/api-client/wow/api/wowPricesApi", () => ({ useGetWowPricesQuery: usePricesQuery }));
 
 function food(name: string) {
   const found = FOODS.find((f) => f.name === name);

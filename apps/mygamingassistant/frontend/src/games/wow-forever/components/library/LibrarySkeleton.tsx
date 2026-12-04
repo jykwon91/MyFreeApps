@@ -1,4 +1,4 @@
-import { LIBRARY_SKELETON_ROWS } from "@/games/wow-forever/data/library/libraryConfig";
+import { LIBRARY_SKELETON_ROWS } from "@mygamingassistant/api-client/wow/data/library/libraryConfig";
 
 const BAR = "rounded bg-muted animate-pulse";
 

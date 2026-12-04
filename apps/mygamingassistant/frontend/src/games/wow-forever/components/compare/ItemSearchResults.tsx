@@ -1,6 +1,6 @@
 import { Button } from "@platform/ui";
 import ItemSearchResultRow from "@/games/wow-forever/components/compare/ItemSearchResultRow";
-import type { ClientItem } from "@/games/wow-forever/types/clientItem";
+import type { ClientItem } from "@mygamingassistant/api-client/wow/types/clientItem";
 
 interface ItemSearchResultsProps {
   listId: string;

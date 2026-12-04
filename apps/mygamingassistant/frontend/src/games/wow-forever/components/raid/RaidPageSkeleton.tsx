@@ -1,5 +1,5 @@
 import RaidPageMeta from "@/games/wow-forever/components/raid/RaidPageMeta";
-import { RAID_MAIN_CLASS, RAID_SKELETON } from "@/games/wow-forever/data/raidPage";
+import { RAID_MAIN_CLASS, RAID_SKELETON } from "@mygamingassistant/api-client/wow/data/raidPage";
 
 const CARDS = Array.from({ length: RAID_SKELETON.CARDS }, (_, index) => index);
 const ROWS = Array.from({ length: RAID_SKELETON.ROWS }, (_, index) => index);

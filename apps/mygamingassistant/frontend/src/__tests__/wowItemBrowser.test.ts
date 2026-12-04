@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import itemIndexJson from "@/games/wow-forever/data/items/itemIndex.json";
-import itemsJson from "@/games/wow-forever/data/items/items.json";
-import { ITEM_BROWSER_PARAM } from "@/games/wow-forever/data/itemBrowser/itemBrowserConfig";
-import { decodeItemIndex, orderItemTypes } from "@/games/wow-forever/lib/itemBrowser/decodeItemIndex";
-import { filterItems } from "@/games/wow-forever/lib/itemBrowser/filterItems";
+import itemIndexJson from "@mygamingassistant/api-client/wow/data/items/itemIndex.json";
+import itemsJson from "@mygamingassistant/api-client/wow/data/items/items.json";
+import { ITEM_BROWSER_PARAM } from "@mygamingassistant/api-client/wow/data/itemBrowser/itemBrowserConfig";
+import { decodeItemIndex, orderItemTypes } from "@mygamingassistant/api-client/wow/lib/itemBrowser/decodeItemIndex";
+import { filterItems } from "@mygamingassistant/api-client/wow/lib/itemBrowser/filterItems";
 import {
   activeFilterCount,
   clampInt,
@@ -11,18 +11,18 @@ import {
   parseItemBrowserQuery,
   toBoundedInt,
   writeItemBrowserQuery,
-} from "@/games/wow-forever/lib/itemBrowser/itemBrowserParams";
-import { itemClassGroup } from "@/games/wow-forever/lib/itemBrowser/itemClassGroup";
-import { itemLevelText, itemSlotText } from "@/games/wow-forever/lib/itemBrowser/itemMetaText";
-import { sortItems } from "@/games/wow-forever/lib/itemBrowser/sortItems";
-import { nameWords, normalizeItemName } from "@/games/wow-forever/lib/itemSearch";
-import type { ItemBrowserFilters } from "@/games/wow-forever/types/itemBrowser/itemBrowserFilters";
-import { ITEM_CHANGE } from "@/games/wow-forever/types/itemBrowser/itemChangeKind";
-import { ITEM_CLASS_GROUP } from "@/games/wow-forever/types/itemBrowser/itemClassGroup";
-import type { ItemIndexEntry } from "@/games/wow-forever/types/itemBrowser/itemIndexEntry";
-import type { ItemIndexFile } from "@/games/wow-forever/types/itemBrowser/itemIndexFile";
-import { SORT_DIRECTION } from "@/games/wow-forever/types/itemBrowser/itemSortDirection";
-import { ITEM_SORT } from "@/games/wow-forever/types/itemBrowser/itemSortKey";
+} from "@mygamingassistant/api-client/wow/lib/itemBrowser/itemBrowserParams";
+import { itemClassGroup } from "@mygamingassistant/api-client/wow/lib/itemBrowser/itemClassGroup";
+import { itemLevelText, itemSlotText } from "@mygamingassistant/api-client/wow/lib/itemBrowser/itemMetaText";
+import { sortItems } from "@mygamingassistant/api-client/wow/lib/itemBrowser/sortItems";
+import { nameWords, normalizeItemName } from "@mygamingassistant/api-client/wow/lib/itemSearch";
+import type { ItemBrowserFilters } from "@mygamingassistant/api-client/wow/types/itemBrowser/itemBrowserFilters";
+import { ITEM_CHANGE } from "@mygamingassistant/api-client/wow/types/itemBrowser/itemChangeKind";
+import { ITEM_CLASS_GROUP } from "@mygamingassistant/api-client/wow/types/itemBrowser/itemClassGroup";
+import type { ItemIndexEntry } from "@mygamingassistant/api-client/wow/types/itemBrowser/itemIndexEntry";
+import type { ItemIndexFile } from "@mygamingassistant/api-client/wow/types/itemBrowser/itemIndexFile";
+import { SORT_DIRECTION } from "@mygamingassistant/api-client/wow/types/itemBrowser/itemSortDirection";
+import { ITEM_SORT } from "@mygamingassistant/api-client/wow/types/itemBrowser/itemSortKey";
 
 const file = itemIndexJson as unknown as ItemIndexFile;
 const index = decodeItemIndex(file);

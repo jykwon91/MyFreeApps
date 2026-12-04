@@ -3,13 +3,13 @@ import ItemSearchPanel from "@/games/wow-forever/components/compare/ItemSearchPa
 import ScreenshotReader from "@/games/wow-forever/components/compare/ScreenshotReader";
 import TextReader from "@/games/wow-forever/components/compare/TextReader";
 import SegmentedToggle from "@/games/wow-forever/components/shared/SegmentedToggle";
-import type { WowClassId } from "@/games/wow-forever/data/classes";
-import { INPUT_MODE, INPUT_MODES, type InputMode } from "@/games/wow-forever/data/itemInputModes";
-import type { WeightBracket } from "@/games/wow-forever/data/weights/statWeights";
-import type { ParsedTooltip } from "@/games/wow-forever/parsing/parseTooltipText";
-import type { ClientItem } from "@/games/wow-forever/types/clientItem";
-import type { CompareItem } from "@/games/wow-forever/types/compareItem";
-import type { ItemExtractionResponse } from "@/games/wow-forever/types/extractionResponse";
+import type { WowClassId } from "@mygamingassistant/api-client/wow/data/classes";
+import { INPUT_MODE, INPUT_MODES, type InputMode } from "@mygamingassistant/api-client/wow/data/itemInputModes";
+import type { WeightBracket } from "@mygamingassistant/api-client/wow/data/weights/statWeights";
+import type { ParsedTooltip } from "@mygamingassistant/api-client/wow/parsing/parseTooltipText";
+import type { ClientItem } from "@mygamingassistant/api-client/wow/types/clientItem";
+import type { CompareItem } from "@mygamingassistant/api-client/wow/types/compareItem";
+import type { ItemExtractionResponse } from "@mygamingassistant/api-client/wow/types/extractionResponse";
 
 interface ItemInputPanelProps {
   item: CompareItem;

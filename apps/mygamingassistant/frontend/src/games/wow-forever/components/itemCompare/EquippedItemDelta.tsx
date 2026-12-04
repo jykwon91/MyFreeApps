@@ -1,8 +1,8 @@
-import { ITEM_COMPARE_COPY as COPY } from "@/games/wow-forever/data/itemCompare/itemCompareCopy";
-import { ITEM_COMPARE_LOSS_TEXT, ITEM_COMPARE_MUTED_LINE } from "@/games/wow-forever/data/itemCompare/itemCompareStyles";
-import { EQUIP_TEXT } from "@/games/wow-forever/data/itemPages/itemTooltipStyles";
-import { deltaLines, deltaNotes } from "@/games/wow-forever/lib/itemCompare/deltaLines";
-import type { EquippedComparison } from "@/games/wow-forever/types/itemCompare/equippedComparison";
+import { ITEM_COMPARE_COPY as COPY } from "@mygamingassistant/api-client/wow/data/itemCompare/itemCompareCopy";
+import { ITEM_COMPARE_LOSS_TEXT, ITEM_COMPARE_MUTED_LINE } from "@mygamingassistant/api-client/wow/data/itemCompare/itemCompareStyles";
+import { EQUIP_TEXT } from "@mygamingassistant/api-client/wow/data/itemPages/itemTooltipStyles";
+import { deltaLines, deltaNotes } from "@mygamingassistant/api-client/wow/lib/itemCompare/deltaLines";
+import type { EquippedComparison } from "@mygamingassistant/api-client/wow/types/itemCompare/equippedComparison";
 
 /**
  * What changes against one worn item: green gains, red losses, then what couldn't be compared.

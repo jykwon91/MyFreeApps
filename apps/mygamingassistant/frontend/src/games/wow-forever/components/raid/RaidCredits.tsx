@@ -1,4 +1,4 @@
-import { RAID_FOCUS_RING_CLASS } from "@/games/wow-forever/data/raidPage";
+import { RAID_FOCUS_RING_CLASS } from "@mygamingassistant/api-client/wow/data/raidPage";
 
 const LINK_CLASS = `underline underline-offset-2 ${RAID_FOCUS_RING_CLASS}`;
 

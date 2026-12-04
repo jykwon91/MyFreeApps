@@ -1,12 +1,12 @@
-import { itemSkillText, learnText } from "@/games/wow-forever/crafting/learnText";
+import { itemSkillText, learnText } from "@mygamingassistant/api-client/wow/crafting/learnText";
 import ItemIcon from "@/games/wow-forever/components/shared/ItemIcon";
 import FoodSourceList from "@/games/wow-forever/components/food/detail/FoodSourceList";
 import RecipeBuyLines from "@/games/wow-forever/components/recipeVendors/RecipeBuyLines";
-import type { VendorPlace } from "@/games/wow-forever/types/recipeVendors/vendorPlace";
-import { hasSources, unknownSource } from "@/games/wow-forever/food/recipeSources";
-import type { SourceLookup } from "@/games/wow-forever/data/sourceDecode";
-import type { CraftingFile, LearnAt } from "@/games/wow-forever/types/crafting";
-import type { PlayerFaction } from "@/games/wow-forever/types/worldMap";
+import type { VendorPlace } from "@mygamingassistant/api-client/wow/types/recipeVendors/vendorPlace";
+import { hasSources, unknownSource } from "@mygamingassistant/api-client/wow/food/recipeSources";
+import type { SourceLookup } from "@mygamingassistant/api-client/wow/data/sourceDecode";
+import type { CraftingFile, LearnAt } from "@mygamingassistant/api-client/wow/types/crafting";
+import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
 
 /** Where the player is, and what the guide knows about where things come from. */
 export interface CraftPlace {

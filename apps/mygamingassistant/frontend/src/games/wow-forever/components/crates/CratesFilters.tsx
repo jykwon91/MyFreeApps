@@ -1,14 +1,14 @@
 import { Button } from "@platform/ui";
-import type { DebouncedSearchParam } from "@/games/wow-forever/types/debouncedSearchParam";
+import type { DebouncedSearchParam } from "@mygamingassistant/api-client/wow/types/debouncedSearchParam";
 import ProfessionSearch from "@/games/wow-forever/components/professionTiers/ProfessionSearch";
 import ProfessionSortSelect from "@/games/wow-forever/components/professionTiers/ProfessionSortSelect";
 import ProfessionTierFilter from "@/games/wow-forever/components/professionTiers/ProfessionTierFilter";
-import { CRATE_SORT_CHOICES } from "@/games/wow-forever/data/professions/crates/crateSortOptions";
-import { CRATE_TIER_LABEL, CRATE_TIERS } from "@/games/wow-forever/data/professions/crates/crateTiers";
-import { crateTierCounts } from "@/games/wow-forever/lib/crates/crateFacets";
-import type { CrateFilters } from "@/games/wow-forever/types/crates/crateFilters";
-import type { CrateRow } from "@/games/wow-forever/types/crates/crateRow";
-import type { CrateSort } from "@/games/wow-forever/types/crates/crateSort";
+import { CRATE_SORT_CHOICES } from "@mygamingassistant/api-client/wow/data/professions/crates/crateSortOptions";
+import { CRATE_TIER_LABEL, CRATE_TIERS } from "@mygamingassistant/api-client/wow/data/professions/crates/crateTiers";
+import { crateTierCounts } from "@mygamingassistant/api-client/wow/lib/crates/crateFacets";
+import type { CrateFilters } from "@mygamingassistant/api-client/wow/types/crates/crateFilters";
+import type { CrateRow } from "@mygamingassistant/api-client/wow/types/crates/crateRow";
+import type { CrateSort } from "@mygamingassistant/api-client/wow/types/crates/crateSort";
 
 interface CratesFiltersProps {
   /** Every crate, unfiltered: the counts are worked out from these. */

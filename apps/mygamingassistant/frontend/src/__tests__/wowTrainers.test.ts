@@ -1,22 +1,22 @@
 import { describe, expect, it } from "vitest";
-import servicesJson from "@/games/wow-forever/data/worldMap/classic/classicServices.json";
-import zonesJson from "@/games/wow-forever/data/worldMap/zones.json";
-import warlockClassic from "@/games/wow-forever/data/spellbook/classic/warlock.json";
-import warlockFile from "@/games/wow-forever/data/spellbook/warlock.json";
-import { WOW_CLASSES } from "@/games/wow-forever/data/classes";
-import { PROFESSION_GROUPS } from "@/games/wow-forever/data/professions/professionPicker";
-import { findTrainerSubject, TRAINER_SUBJECT_GROUPS } from "@/games/wow-forever/data/trainers/trainerSubjects";
-import { PROFESSION_SERVICE_TAG } from "@/games/wow-forever/data/trainers/trainersConfig";
-import { SERVICE_KIND } from "@/games/wow-forever/data/worldMap/serviceKinds";
-import { decodeSpellbook } from "@/games/wow-forever/lib/spellbook/decodeSpellbook";
-import { demonUnlocks, levelUnlocks, splitAtLevel } from "@/games/wow-forever/lib/trainers/levelUnlocks";
-import { professionRankSteps } from "@/games/wow-forever/lib/trainers/professionRankSteps";
-import { rankFacts } from "@/games/wow-forever/lib/trainers/rankFacts";
-import { serviceTrainers } from "@/games/wow-forever/lib/trainers/serviceTrainers";
-import type { SpellbookClassicFile } from "@/games/wow-forever/types/spellbook/spellbookClassicFile";
-import type { SpellbookFile } from "@/games/wow-forever/types/spellbook/spellbookFile";
-import type { TrainerServiceRow } from "@/games/wow-forever/types/trainers/trainerServiceRow";
-import type { TrainerServices } from "@/games/wow-forever/types/trainers/trainerServices";
+import servicesJson from "@mygamingassistant/api-client/wow/data/worldMap/classic/classicServices.json";
+import zonesJson from "@mygamingassistant/api-client/wow/data/worldMap/zones.json";
+import warlockClassic from "@mygamingassistant/api-client/wow/data/spellbook/classic/warlock.json";
+import warlockFile from "@mygamingassistant/api-client/wow/data/spellbook/warlock.json";
+import { WOW_CLASSES } from "@mygamingassistant/api-client/wow/data/classes";
+import { PROFESSION_GROUPS } from "@mygamingassistant/api-client/wow/data/professions/professionPicker";
+import { findTrainerSubject, TRAINER_SUBJECT_GROUPS } from "@mygamingassistant/api-client/wow/data/trainers/trainerSubjects";
+import { PROFESSION_SERVICE_TAG } from "@mygamingassistant/api-client/wow/data/trainers/trainersConfig";
+import { SERVICE_KIND } from "@mygamingassistant/api-client/wow/data/worldMap/serviceKinds";
+import { decodeSpellbook } from "@mygamingassistant/api-client/wow/lib/spellbook/decodeSpellbook";
+import { demonUnlocks, levelUnlocks, splitAtLevel } from "@mygamingassistant/api-client/wow/lib/trainers/levelUnlocks";
+import { professionRankSteps } from "@mygamingassistant/api-client/wow/lib/trainers/professionRankSteps";
+import { rankFacts } from "@mygamingassistant/api-client/wow/lib/trainers/rankFacts";
+import { serviceTrainers } from "@mygamingassistant/api-client/wow/lib/trainers/serviceTrainers";
+import type { SpellbookClassicFile } from "@mygamingassistant/api-client/wow/types/spellbook/spellbookClassicFile";
+import type { SpellbookFile } from "@mygamingassistant/api-client/wow/types/spellbook/spellbookFile";
+import type { TrainerServiceRow } from "@mygamingassistant/api-client/wow/types/trainers/trainerServiceRow";
+import type { TrainerServices } from "@mygamingassistant/api-client/wow/types/trainers/trainerServices";
 
 const SERVICES = {
   rows: servicesJson.rows as unknown as readonly TrainerServiceRow[],

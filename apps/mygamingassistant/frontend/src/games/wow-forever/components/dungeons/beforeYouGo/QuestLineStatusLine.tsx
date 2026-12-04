@@ -1,7 +1,7 @@
 import { ArrowRight, CircleCheck, CircleDashed } from "lucide-react";
-import { BEFORE_YOU_GO_COPY } from "@/games/wow-forever/data/dungeons/dungeonPageConfig";
-import type { QuestLine } from "@/games/wow-forever/types/dungeons/questLine";
-import type { QuestLineStatus } from "@/games/wow-forever/types/dungeons/questLineStatus";
+import { BEFORE_YOU_GO_COPY } from "@mygamingassistant/api-client/wow/data/dungeons/dungeonPageConfig";
+import type { QuestLine } from "@mygamingassistant/api-client/wow/types/dungeons/questLine";
+import type { QuestLineStatus } from "@mygamingassistant/api-client/wow/types/dungeons/questLineStatus";
 
 /** "Not started", "Next: step 3 of 7 — …" or "All done", with an icon. */
 export default function QuestLineStatusLine({ line, status }: { line: QuestLine; status: QuestLineStatus }) {

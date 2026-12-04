@@ -3,9 +3,9 @@ import { Link } from "react-router-dom";
 import { Navigation } from "lucide-react";
 import AskMiniMap from "@/games/wow-forever/components/ask/cards/AskMiniMap";
 import NpcResultRow from "@/games/wow-forever/components/ask/cards/NpcResultRow";
-import { ASK_COPY } from "@/games/wow-forever/data/ask/askCopy";
-import { routeToNpcHref } from "@/games/wow-forever/lib/ask/askLinks";
-import type { AskNpcCard } from "@/games/wow-forever/types/ask/askNpcCard";
+import { ASK_COPY } from "@mygamingassistant/api-client/wow/data/ask/askCopy";
+import { routeToNpcHref } from "@mygamingassistant/api-client/wow/lib/ask/askLinks";
+import type { AskNpcCard } from "@mygamingassistant/api-client/wow/types/ask/askNpcCard";
 
 interface NpcResultsCardProps {
   card: AskNpcCard;

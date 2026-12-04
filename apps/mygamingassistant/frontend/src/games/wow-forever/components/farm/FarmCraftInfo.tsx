@@ -3,11 +3,11 @@ import { DETAIL_LINK } from "@/games/wow-forever/components/food/detail/detailSt
 import ItemCountList from "@/games/wow-forever/components/shared/ItemCountList";
 import ItemIcon from "@/games/wow-forever/components/shared/ItemIcon";
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
-import { FARM_TEXT } from "@/games/wow-forever/data/farm/farmConfig";
-import { farmAnchor } from "@/games/wow-forever/lib/farm/farmAnchor";
-import type { FarmCraft } from "@/games/wow-forever/types/farm/farmCraft";
-import type { FarmMaterial } from "@/games/wow-forever/types/farm/farmMaterial";
-import { PROVENANCE } from "@/games/wow-forever/types/provenance/provenance";
+import { FARM_TEXT } from "@mygamingassistant/api-client/wow/data/farm/farmConfig";
+import { farmAnchor } from "@mygamingassistant/api-client/wow/lib/farm/farmAnchor";
+import type { FarmCraft } from "@mygamingassistant/api-client/wow/types/farm/farmCraft";
+import type { FarmMaterial } from "@mygamingassistant/api-client/wow/types/farm/farmMaterial";
+import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
 
 function lead({ own, profession }: FarmCraft): string {
   if (own) return "You can make it yourself";

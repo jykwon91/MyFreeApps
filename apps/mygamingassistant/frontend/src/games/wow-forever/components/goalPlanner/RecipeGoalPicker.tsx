@@ -2,12 +2,12 @@ import { useDeferredValue, useId, useMemo, useState } from "react";
 import LoadErrorRetry from "@/components/game/LoadErrorRetry";
 import RecipeGoalChip from "@/games/wow-forever/components/goalPlanner/RecipeGoalChip";
 import RecipeGoalResult from "@/games/wow-forever/components/goalPlanner/RecipeGoalResult";
-import { RECIPE_RESULT_LIMIT } from "@/games/wow-forever/data/goalPlanner/goalPlannerConfig";
-import { GOAL_PLANNER_TEXT } from "@/games/wow-forever/data/goalPlanner/goalPlannerText";
-import { LOAD_STATUS } from "@/games/wow-forever/data/loadStatus";
-import { searchRecipes } from "@/games/wow-forever/lib/recipes/searchRecipes";
-import type { RecipeBookState } from "@/games/wow-forever/types/recipes/recipeBookState";
-import type { RecipeEntry } from "@/games/wow-forever/types/recipes/recipeEntry";
+import { RECIPE_RESULT_LIMIT } from "@mygamingassistant/api-client/wow/data/goalPlanner/goalPlannerConfig";
+import { GOAL_PLANNER_TEXT } from "@mygamingassistant/api-client/wow/data/goalPlanner/goalPlannerText";
+import { LOAD_STATUS } from "@mygamingassistant/api-client/wow/data/loadStatus";
+import { searchRecipes } from "@mygamingassistant/api-client/wow/lib/recipes/searchRecipes";
+import type { RecipeBookState } from "@mygamingassistant/api-client/wow/types/recipes/recipeBookState";
+import type { RecipeEntry } from "@mygamingassistant/api-client/wow/types/recipes/recipeEntry";
 
 interface RecipeGoalPickerProps {
   book: RecipeBookState;

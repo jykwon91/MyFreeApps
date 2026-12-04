@@ -1,15 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { QUEST_SHARING_COPY } from "@/games/wow-forever/data/dungeons/dungeonPageConfig";
-import { questSharingText } from "@/games/wow-forever/lib/dungeons/describeQuest";
-import { idsDoneWith, idsUndoneWith, questLineStatus, withImpliedSteps } from "@/games/wow-forever/lib/dungeons/questLineProgress";
-import { questLines } from "@/games/wow-forever/lib/dungeons/questLines";
-import { continentPickupLinks } from "@/games/wow-forever/lib/dungeons/questPickupsMapLinks";
-import type { DungeonQuest } from "@/games/wow-forever/types/dungeons/dungeonQuest";
-import type { QuestGiver } from "@/games/wow-forever/types/dungeons/questGiver";
-import type { QuestPickup } from "@/games/wow-forever/types/dungeons/questPickup";
-import type { QuestPickupStep } from "@/games/wow-forever/types/dungeons/questPickupStep";
-import { FACTION, ZONE_KIND, type Faction, type WorldZone } from "@/games/wow-forever/types/worldMap";
-import { decodeMapViewFragment } from "@/games/wow-forever/worldMap/mapViewShare";
+import { QUEST_SHARING_COPY } from "@mygamingassistant/api-client/wow/data/dungeons/dungeonPageConfig";
+import { questSharingText } from "@mygamingassistant/api-client/wow/lib/dungeons/describeQuest";
+import { idsDoneWith, idsUndoneWith, questLineStatus, withImpliedSteps } from "@mygamingassistant/api-client/wow/lib/dungeons/questLineProgress";
+import { questLines } from "@mygamingassistant/api-client/wow/lib/dungeons/questLines";
+import { continentPickupLinks } from "@mygamingassistant/api-client/wow/lib/dungeons/questPickupsMapLinks";
+import type { DungeonQuest } from "@mygamingassistant/api-client/wow/types/dungeons/dungeonQuest";
+import type { QuestGiver } from "@mygamingassistant/api-client/wow/types/dungeons/questGiver";
+import type { QuestPickup } from "@mygamingassistant/api-client/wow/types/dungeons/questPickup";
+import type { QuestPickupStep } from "@mygamingassistant/api-client/wow/types/dungeons/questPickupStep";
+import { FACTION, ZONE_KIND, type Faction, type WorldZone } from "@mygamingassistant/api-client/wow/types/worldMap";
+import { decodeMapViewFragment } from "@mygamingassistant/api-client/wow/worldMap/mapViewShare";
 
 const CONTINENT: WorldZone = { id: 1415, name: "Eastern Kingdoms", kind: ZONE_KIND.continent, continent: 0, parent: 947, bounds: [-1000, 1000, -1000, 1000] };
 // The top-left quarter of the continent's picture (+X north, +Y west: x% follows -Y, y% follows -X).

@@ -1,6 +1,6 @@
 import { BellRing, Download } from "lucide-react";
 import { Button } from "@platform/ui";
-import { BUFFS_ADDON_CHECKS } from "@/games/wow-forever/data/buffsAddon/buffsAddonChecks";
+import { BUFFS_ADDON_CHECKS } from "@mygamingassistant/api-client/wow/data/buffsAddon/buffsAddonChecks";
 import { downloadBuffsAddon } from "@/games/wow-forever/lib/buffsAddon/downloadBuffsAddon";
 import { WOW_SYMBOLS } from "@/games/wow-forever/web/wowSymbols";
 

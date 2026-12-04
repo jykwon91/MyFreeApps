@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { onStoredElsewhere, readStored, readStoredText, removeStored, writeStored } from "@/games/wow-forever/lib/platform/deviceStorage";
-import { reloadApp } from "@/games/wow-forever/lib/platform/reloadApp";
-import { readVisitText, removeVisitText, writeVisitText } from "@/games/wow-forever/lib/platform/visitStorage";
-import { configureWowPlatform, getWowPlatform } from "@/games/wow-forever/lib/platform/wowPlatform";
+import { onStoredElsewhere, readStored, readStoredText, removeStored, writeStored } from "@mygamingassistant/api-client/wow/lib/platform/deviceStorage";
+import { reloadApp } from "@mygamingassistant/api-client/wow/lib/platform/reloadApp";
+import { readVisitText, removeVisitText, writeVisitText } from "@mygamingassistant/api-client/wow/lib/platform/visitStorage";
+import { configureWowPlatform, getWowPlatform } from "@mygamingassistant/api-client/wow/lib/platform/wowPlatform";
 import { webPlatform } from "@/games/wow-forever/web/webPlatform";
 
 const KEY = "mga.wowForever.test";
@@ -19,7 +19,7 @@ afterEach(() => {
 describe("getWowPlatform", () => {
   it("says what to call when the app never set it", async () => {
     vi.resetModules();
-    const fresh = await import("@/games/wow-forever/lib/platform/wowPlatform");
+    const fresh = await import("@mygamingassistant/api-client/wow/lib/platform/wowPlatform");
     expect(() => fresh.getWowPlatform()).toThrow("configureWowPlatform()");
   });
 });

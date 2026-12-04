@@ -8,18 +8,18 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { decodeQuestDetail } from "@/games/wow-forever/lib/quests/decodeQuestDetail";
-import { decodeQuestIndex } from "@/games/wow-forever/lib/quests/decodeQuestIndex";
-import { filterQuests } from "@/games/wow-forever/lib/quests/filterQuests";
-import { listableQuests } from "@/games/wow-forever/lib/quests/listableQuests";
-import { DEFAULT_QUEST_FILTER, parseQuestFilter, writeQuestFilter } from "@/games/wow-forever/lib/quests/questFilterParams";
-import { questPageHref } from "@/games/wow-forever/lib/quests/questPageHref";
-import { parseQuestQuery, questMatchesQuery } from "@/games/wow-forever/lib/quests/questSearch";
-import type { QuestDetailFile } from "@/games/wow-forever/types/quests/questDetailFile";
-import type { QuestFilter } from "@/games/wow-forever/types/quests/questFilter";
-import type { QuestIndexEntry } from "@/games/wow-forever/types/quests/questIndexEntry";
-import type { QuestIndexFile } from "@/games/wow-forever/types/quests/questIndexFile";
-import type { QuestSeenFile } from "@/games/wow-forever/types/quests/questSeenFile";
+import { decodeQuestDetail } from "@mygamingassistant/api-client/wow/lib/quests/decodeQuestDetail";
+import { decodeQuestIndex } from "@mygamingassistant/api-client/wow/lib/quests/decodeQuestIndex";
+import { filterQuests } from "@mygamingassistant/api-client/wow/lib/quests/filterQuests";
+import { listableQuests } from "@mygamingassistant/api-client/wow/lib/quests/listableQuests";
+import { DEFAULT_QUEST_FILTER, parseQuestFilter, writeQuestFilter } from "@mygamingassistant/api-client/wow/lib/quests/questFilterParams";
+import { questPageHref } from "@mygamingassistant/api-client/wow/lib/quests/questPageHref";
+import { parseQuestQuery, questMatchesQuery } from "@mygamingassistant/api-client/wow/lib/quests/questSearch";
+import type { QuestDetailFile } from "@mygamingassistant/api-client/wow/types/quests/questDetailFile";
+import type { QuestFilter } from "@mygamingassistant/api-client/wow/types/quests/questFilter";
+import type { QuestIndexEntry } from "@mygamingassistant/api-client/wow/types/quests/questIndexEntry";
+import type { QuestIndexFile } from "@mygamingassistant/api-client/wow/types/quests/questIndexFile";
+import type { QuestSeenFile } from "@mygamingassistant/api-client/wow/types/quests/questSeenFile";
 
 // --- helpers ------------------------------------------------------------------
 

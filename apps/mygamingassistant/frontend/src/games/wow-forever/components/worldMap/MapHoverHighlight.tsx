@@ -1,8 +1,8 @@
 import type { CSSProperties } from "react";
 import clsx from "clsx";
-import type { MapView, PlayerFaction } from "@/games/wow-forever/types/worldMap";
-import { projectRect } from "@/games/wow-forever/worldMap/mapGeometry";
-import { RELATION_OUTLINE, RELATION_TINT, zoneRelation } from "@/games/wow-forever/worldMap/mapTerritory";
+import type { MapView, PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
+import { projectRect } from "@mygamingassistant/api-client/wow/worldMap/mapGeometry";
+import { RELATION_OUTLINE, RELATION_TINT, zoneRelation } from "@mygamingassistant/api-client/wow/worldMap/mapTerritory";
 
 interface MapHoverHighlightProps {
   /** The map being looked at. */

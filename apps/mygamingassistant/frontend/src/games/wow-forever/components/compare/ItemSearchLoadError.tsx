@@ -1,5 +1,5 @@
 import LoadErrorRetry from "@/components/game/LoadErrorRetry";
-import { INPUT_MODE, type InputMode } from "@/games/wow-forever/data/itemInputModes";
+import { INPUT_MODE, type InputMode } from "@mygamingassistant/api-client/wow/data/itemInputModes";
 
 interface ItemSearchLoadErrorProps {
   onRetry: () => void;

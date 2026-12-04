@@ -6,7 +6,7 @@
  * Mirrors apps/mybookkeeper/frontend/src/test/setup.ts.
  */
 import "@testing-library/jest-dom/vitest";
-import { configureWowPlatform } from "@/games/wow-forever/lib/platform/wowPlatform";
+import { configureWowPlatform } from "@mygamingassistant/api-client/wow/lib/platform/wowPlatform";
 import { webPlatform } from "@/games/wow-forever/web/webPlatform";
 
 configureWowPlatform(webPlatform);

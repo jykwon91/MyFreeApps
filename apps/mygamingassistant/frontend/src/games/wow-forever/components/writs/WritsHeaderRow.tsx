@@ -1,8 +1,8 @@
 import SortHeader from "@/games/wow-forever/components/professionTiers/SortHeader";
 import { WRIT_ROW_GRID } from "@/games/wow-forever/components/writs/writRowStyles";
-import { WRIT_SORT_LABEL } from "@/games/wow-forever/data/professions/writs/writSortOptions";
-import type { WritSort } from "@/games/wow-forever/types/writs/writSort";
-import type { WritSortKey } from "@/games/wow-forever/types/writs/writSortKey";
+import { WRIT_SORT_LABEL } from "@mygamingassistant/api-client/wow/data/professions/writs/writSortOptions";
+import type { WritSort } from "@mygamingassistant/api-client/wow/types/writs/writSort";
+import type { WritSortKey } from "@mygamingassistant/api-client/wow/types/writs/writSortKey";
 
 interface WritsHeaderRowProps {
   sort: WritSort;

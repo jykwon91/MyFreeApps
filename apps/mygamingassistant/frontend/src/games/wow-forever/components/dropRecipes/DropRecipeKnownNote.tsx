@@ -1,9 +1,9 @@
 import LoadErrorRetry from "@/components/game/LoadErrorRetry";
-import { DROP_RECIPES_TEXT } from "@/games/wow-forever/data/dropRecipes/dropRecipesConfig";
-import { RECIPE_PROFESSION_LABELS } from "@/games/wow-forever/data/recipes/recipesConfig";
-import { knownNoteMessage } from "@/games/wow-forever/lib/dropRecipes/knownNoteMessage";
-import type { CraftingProfession } from "@/games/wow-forever/types/crafting";
-import type { KnownRecipesState } from "@/games/wow-forever/types/dropRecipes/knownRecipesState";
+import { DROP_RECIPES_TEXT } from "@mygamingassistant/api-client/wow/data/dropRecipes/dropRecipesConfig";
+import { RECIPE_PROFESSION_LABELS } from "@mygamingassistant/api-client/wow/data/recipes/recipesConfig";
+import { knownNoteMessage } from "@mygamingassistant/api-client/wow/lib/dropRecipes/knownNoteMessage";
+import type { CraftingProfession } from "@mygamingassistant/api-client/wow/types/crafting";
+import type { KnownRecipesState } from "@mygamingassistant/api-client/wow/types/dropRecipes/knownRecipesState";
 
 interface DropRecipeKnownNoteProps {
   state: KnownRecipesState;

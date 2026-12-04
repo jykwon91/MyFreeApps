@@ -2,10 +2,10 @@ import { useId, useState, type ReactNode } from "react";
 import clsx from "clsx";
 import StoryChips from "@/games/wow-forever/components/featureRequests/StoryChips";
 import StoryCriteria from "@/games/wow-forever/components/featureRequests/StoryCriteria";
-import { FEASIBILITY_CHIP } from "@/games/wow-forever/data/featureRequests/featureRequestLabels";
-import { storySentence } from "@/games/wow-forever/lib/featureRequests/featureRequestFormat";
-import type { PublicStoryStatus } from "@/games/wow-forever/types/featureRequests/publicStoryStatus";
-import type { StoryText } from "@/games/wow-forever/types/featureRequests/storyText";
+import { FEASIBILITY_CHIP } from "@mygamingassistant/api-client/wow/data/featureRequests/featureRequestLabels";
+import { storySentence } from "@mygamingassistant/api-client/wow/lib/featureRequests/featureRequestFormat";
+import type { PublicStoryStatus } from "@mygamingassistant/api-client/wow/types/featureRequests/publicStoryStatus";
+import type { StoryText } from "@mygamingassistant/api-client/wow/types/featureRequests/storyText";
 
 interface StoryCardProps {
   story: StoryText;

@@ -2,9 +2,9 @@ import { useId, useState } from "react";
 import clsx from "clsx";
 import { SlidersHorizontal } from "lucide-react";
 import LevelRangeFields from "@/games/wow-forever/components/itemBrowser/LevelRangeFields";
-import { clampInt } from "@/games/wow-forever/lib/itemBrowser/itemBrowserParams";
-import { MAX_LEVEL } from "@/games/wow-forever/data/levelCap";
-import type { QuestFilter } from "@/games/wow-forever/types/quests/questFilter";
+import { clampInt } from "@mygamingassistant/api-client/wow/lib/itemBrowser/itemBrowserParams";
+import { MAX_LEVEL } from "@mygamingassistant/api-client/wow/data/levelCap";
+import type { QuestFilter } from "@mygamingassistant/api-client/wow/types/quests/questFilter";
 
 interface QuestFiltersBarProps {
   filter: QuestFilter;

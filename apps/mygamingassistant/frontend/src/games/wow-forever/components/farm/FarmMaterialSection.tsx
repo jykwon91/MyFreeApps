@@ -6,15 +6,15 @@ import FarmRankedMobs from "@/games/wow-forever/components/farm/FarmRankedMobs";
 import { DETAIL_LINK, DETAIL_SECTION } from "@/games/wow-forever/components/food/detail/detailStyles";
 import ItemIcon from "@/games/wow-forever/components/shared/ItemIcon";
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
-import { FARM_MATERIAL_NOTES, FARM_TEXT } from "@/games/wow-forever/data/farm/farmConfig";
-import { farmAnchor } from "@/games/wow-forever/lib/farm/farmAnchor";
-import { hasWayWithoutCrafting } from "@/games/wow-forever/lib/farm/farmSources";
-import { farmMethod, farmVerdict } from "@/games/wow-forever/lib/farm/farmVerdict";
-import type { FarmLookup } from "@/games/wow-forever/types/farm/farmLookup";
-import type { FarmMaterial } from "@/games/wow-forever/types/farm/farmMaterial";
-import { FARM_METHOD } from "@/games/wow-forever/types/farm/farmMethod";
-import { PROVENANCE } from "@/games/wow-forever/types/provenance/provenance";
-import type { PlayerFaction } from "@/games/wow-forever/types/worldMap";
+import { FARM_MATERIAL_NOTES, FARM_TEXT } from "@mygamingassistant/api-client/wow/data/farm/farmConfig";
+import { farmAnchor } from "@mygamingassistant/api-client/wow/lib/farm/farmAnchor";
+import { hasWayWithoutCrafting } from "@mygamingassistant/api-client/wow/lib/farm/farmSources";
+import { farmMethod, farmVerdict } from "@mygamingassistant/api-client/wow/lib/farm/farmVerdict";
+import type { FarmLookup } from "@mygamingassistant/api-client/wow/types/farm/farmLookup";
+import type { FarmMaterial } from "@mygamingassistant/api-client/wow/types/farm/farmMaterial";
+import { FARM_METHOD } from "@mygamingassistant/api-client/wow/types/farm/farmMethod";
+import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
+import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
 
 interface FarmMaterialSectionProps {
   material: FarmMaterial;

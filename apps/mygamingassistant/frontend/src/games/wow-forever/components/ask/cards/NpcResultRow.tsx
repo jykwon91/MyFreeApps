@@ -1,7 +1,7 @@
 import clsx from "clsx";
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
-import { poiProvenance } from "@/games/wow-forever/lib/provenance/poiProvenance";
-import type { AskNpcRow } from "@/games/wow-forever/types/ask/askNpcRow";
+import { poiProvenance } from "@mygamingassistant/api-client/wow/lib/provenance/poiProvenance";
+import type { AskNpcRow } from "@mygamingassistant/api-client/wow/types/ask/askNpcRow";
 
 const WALK_ONLY = "walk";
 

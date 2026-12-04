@@ -1,5 +1,5 @@
-import { auctionResultsCountText } from "@/games/wow-forever/lib/auctionHouse/auctionResultsCountText";
-import { formatWhole } from "@/games/wow-forever/lib/character/formatWhole";
+import { auctionResultsCountText } from "@mygamingassistant/api-client/wow/lib/auctionHouse/auctionResultsCountText";
+import { formatWhole } from "@mygamingassistant/api-client/wow/lib/character/formatWhole";
 
 interface AuctionResultsNoteProps {
   /** Items that match, before paging. */

@@ -1,6 +1,6 @@
 import { UserRound } from "lucide-react";
-import { useImageFailed } from "@/games/wow-forever/hooks/useImageFailed";
-import { characterRenderUrl } from "@/games/wow-forever/lib/character/characterRenderUrl";
+import { useImageFailed } from "@mygamingassistant/api-client/wow/hooks/useImageFailed";
+import { characterRenderUrl } from "@mygamingassistant/api-client/wow/lib/character/characterRenderUrl";
 
 interface CharacterRenderProps {
   slug: string;

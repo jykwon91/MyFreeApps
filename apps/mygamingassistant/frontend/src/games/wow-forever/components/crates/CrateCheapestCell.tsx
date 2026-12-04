@@ -1,7 +1,7 @@
 import { Skeleton } from "@platform/ui";
 import CrateBundleLabel from "@/games/wow-forever/components/crates/CrateBundleLabel";
 import NoAuctionPrice from "@/games/wow-forever/components/prices/NoAuctionPrice";
-import type { CrateBundleRow } from "@/games/wow-forever/types/crates/crateBundleRow";
+import type { CrateBundleRow } from "@mygamingassistant/api-client/wow/types/crates/crateBundleRow";
 
 interface CrateCheapestCellProps {
   cheapest: CrateBundleRow | null;

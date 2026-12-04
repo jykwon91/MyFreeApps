@@ -1,10 +1,10 @@
 import { ChevronDown, ChevronUp, Undo2 } from "lucide-react";
 import { useState } from "react";
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
-import { MIN_TALENT_LEVEL } from "@/games/wow-forever/data/talents/talentConfig";
-import { fileIcon } from "@/games/wow-forever/lib/icons/wowIcons";
-import type { TalentOrderEntry } from "@/games/wow-forever/types/talents/talentOrderEntry";
-import type { TalentTree } from "@/games/wow-forever/types/talents/talentTree";
+import { MIN_TALENT_LEVEL } from "@mygamingassistant/api-client/wow/data/talents/talentConfig";
+import { fileIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIcons";
+import type { TalentOrderEntry } from "@mygamingassistant/api-client/wow/types/talents/talentOrderEntry";
+import type { TalentTree } from "@mygamingassistant/api-client/wow/types/talents/talentTree";
 
 interface TalentOrderListProps {
   order: readonly TalentOrderEntry[];

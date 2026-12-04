@@ -7,10 +7,10 @@ import {
   GUILD_SORT_KEYS,
   GUILD_SORT_LABELS,
   type GuildSortKey,
-} from "@/games/wow-forever/data/guild/guildConfig";
-import { GUILD_CONTROL } from "@/games/wow-forever/data/guild/guildStyles";
-import { isSortKey } from "@/games/wow-forever/lib/guild/guildMembers";
-import type { GuildMemberFilters } from "@/games/wow-forever/types/guild/guildMemberFilters";
+} from "@mygamingassistant/api-client/wow/data/guild/guildConfig";
+import { GUILD_CONTROL } from "@mygamingassistant/api-client/wow/data/guild/guildStyles";
+import { isSortKey } from "@mygamingassistant/api-client/wow/lib/guild/guildMembers";
+import type { GuildMemberFilters } from "@mygamingassistant/api-client/wow/types/guild/guildMemberFilters";
 
 interface GuildMemberToolbarProps {
   filters: GuildMemberFilters;

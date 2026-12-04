@@ -9,31 +9,31 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
-import { RECENT_CHARACTERS_STORAGE_KEY } from "@/games/wow-forever/data/character/characterConfig";
-import { CHARACTER_STATS_TAB_STORAGE_KEY } from "@/games/wow-forever/data/character/characterStatsConfig";
-import { CALCULATOR_ILLEGAL_REASON, CALCULATOR_UNKNOWN_REASON } from "@/games/wow-forever/data/character/characterTalentsConfig";
-import { PLAYER_SETTINGS_STORAGE_KEY } from "@/games/wow-forever/hooks/usePlayerSettings";
+import { RECENT_CHARACTERS_STORAGE_KEY } from "@mygamingassistant/api-client/wow/data/character/characterConfig";
+import { CHARACTER_STATS_TAB_STORAGE_KEY } from "@mygamingassistant/api-client/wow/data/character/characterStatsConfig";
+import { CALCULATOR_ILLEGAL_REASON, CALCULATOR_UNKNOWN_REASON } from "@mygamingassistant/api-client/wow/data/character/characterTalentsConfig";
+import { PLAYER_SETTINGS_STORAGE_KEY } from "@mygamingassistant/api-client/wow/hooks/usePlayerSettings";
 import {
   groupKnownRecipes,
   guideProfession,
   professionGuideHref,
   recipeColorAt,
   recipeSpell,
-} from "@/games/wow-forever/lib/character/characterProfessions";
-import { fitsNow } from "@/games/wow-forever/lib/character/characterDungeons";
-import { collectionsSummary } from "@/games/wow-forever/lib/character/characterCollections";
-import { pvpRankLabel, pvpSummary } from "@/games/wow-forever/lib/character/characterPvp";
-import { groupReputations, standingPercent } from "@/games/wow-forever/lib/character/characterReputation";
-import { pickedTalent } from "@/games/wow-forever/lib/character/characterTalents";
-import { characterNameFromSlug, characterSlugFromName } from "@/games/wow-forever/lib/character/characterSlug";
-import { withRecentCharacter } from "@/games/wow-forever/lib/character/recentCharacters";
+} from "@mygamingassistant/api-client/wow/lib/character/characterProfessions";
+import { fitsNow } from "@mygamingassistant/api-client/wow/lib/character/characterDungeons";
+import { collectionsSummary } from "@mygamingassistant/api-client/wow/lib/character/characterCollections";
+import { pvpRankLabel, pvpSummary } from "@mygamingassistant/api-client/wow/lib/character/characterPvp";
+import { groupReputations, standingPercent } from "@mygamingassistant/api-client/wow/lib/character/characterReputation";
+import { pickedTalent } from "@mygamingassistant/api-client/wow/lib/character/characterTalents";
+import { characterNameFromSlug, characterSlugFromName } from "@mygamingassistant/api-client/wow/lib/character/characterSlug";
+import { withRecentCharacter } from "@mygamingassistant/api-client/wow/lib/character/recentCharacters";
 import WowCharacterPage from "@/games/wow-forever/pages/WowCharacterPage";
-import type { CharacterItem } from "@/games/wow-forever/types/character/characterItem";
-import type { CharacterResponse } from "@/games/wow-forever/types/character/characterResponse";
-import type { CharacterStats } from "@/games/wow-forever/types/character/characterStats";
+import type { CharacterItem } from "@mygamingassistant/api-client/wow/types/character/characterItem";
+import type { CharacterResponse } from "@mygamingassistant/api-client/wow/types/character/characterResponse";
+import type { CharacterStats } from "@mygamingassistant/api-client/wow/types/character/characterStats";
 
 const mockQuery = vi.fn();
-vi.mock("@/games/wow-forever/api/wowCharacterApi", () => ({
+vi.mock("@mygamingassistant/api-client/wow/api/wowCharacterApi", () => ({
   useGetCharacterQuery: (slug: string, opts: { skip: boolean }) => mockQuery(slug, opts),
 }));
 

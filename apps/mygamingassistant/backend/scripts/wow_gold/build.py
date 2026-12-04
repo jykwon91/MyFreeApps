@@ -2,7 +2,7 @@
 
     python -m scripts.wow_gold.build
 
-Writes ``frontend/src/games/wow-forever/data/gold/classic/goldFarms.json``:
+Writes ``api-client/src/wow/data/gold/classic/goldFarms.json``:
 the best places to farm gold at each level, worked out from cmangos
 classic-db (GPL-3.0, pinned commit — see that folder's LICENSE) — the coin
 and vendor value of what each ordinary mob drops, where it's packed, and the

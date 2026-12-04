@@ -3,9 +3,9 @@ import type { CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
 import TalentRankText from "@/games/wow-forever/components/talents/TalentRankText";
-import { fileIcon } from "@/games/wow-forever/lib/icons/wowIcons";
-import { talentRankLines } from "@/games/wow-forever/lib/talents/talentRankLines";
-import type { Talent } from "@/games/wow-forever/types/talents/talent";
+import { fileIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIcons";
+import { talentRankLines } from "@mygamingassistant/api-client/wow/lib/talents/talentRankLines";
+import type { Talent } from "@mygamingassistant/api-client/wow/types/talents/talent";
 
 interface TalentTooltipProps {
   id: string;

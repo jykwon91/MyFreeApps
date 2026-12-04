@@ -2,8 +2,8 @@ import type { ReactNode } from "react";
 import CraftMatSources from "@/games/wow-forever/components/crafting/CraftMatSources";
 import type { CraftPlace } from "@/games/wow-forever/components/crafting/CraftLearnLine";
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
-import { itemIcon } from "@/games/wow-forever/lib/icons/wowIcons";
-import { SUMMARY_PARTS, isGathered, matSummary } from "@/games/wow-forever/crafting/matSources";
+import { itemIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIcons";
+import { SUMMARY_PARTS, isGathered, matSummary } from "@mygamingassistant/api-client/wow/crafting/matSources";
 
 interface CraftMatItemProps {
   itemId: number;

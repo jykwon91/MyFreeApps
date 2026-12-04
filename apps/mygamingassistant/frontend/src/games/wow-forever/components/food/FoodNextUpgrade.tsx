@@ -1,5 +1,5 @@
 import FoodDetailLink from "@/games/wow-forever/components/food/FoodDetailLink";
-import type { FoodPick } from "@/games/wow-forever/food/rankFoods";
+import type { FoodPick } from "@mygamingassistant/api-client/wow/food/rankFoods";
 
 /** "Next upgrade at level 45: Bear Bruscitti." */
 export default function FoodNextUpgrade({ level, pick }: { level: number; pick: FoodPick }) {

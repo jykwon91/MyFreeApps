@@ -1,13 +1,13 @@
 import { renderHook } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { LOAD_STATUS } from "@/games/wow-forever/data/loadStatus";
-import { useAskToolData } from "@/games/wow-forever/hooks/ask/useAskToolData";
-import type { WorldMapData } from "@/games/wow-forever/types/worldMap";
+import { LOAD_STATUS } from "@mygamingassistant/api-client/wow/data/loadStatus";
+import { useAskToolData } from "@mygamingassistant/api-client/wow/hooks/ask/useAskToolData";
+import type { WorldMapData } from "@mygamingassistant/api-client/wow/types/worldMap";
 import { ASK_WORLD } from "./wowAskWorld";
 
 const merged: WorldMapData = { ...ASK_WORLD };
 
-vi.mock("@/games/wow-forever/hooks/useWorldMap", () => ({
+vi.mock("@mygamingassistant/api-client/wow/hooks/useWorldMap", () => ({
   useWorldMap: () => ({ status: LOAD_STATUS.ready, data: merged, retry: () => undefined, capturesFailed: false }),
 }));
 

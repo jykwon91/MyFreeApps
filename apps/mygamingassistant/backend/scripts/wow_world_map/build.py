@@ -7,14 +7,14 @@ Usage (from ``apps/mygamingassistant/backend``)::
 
 Writes (paths relative to ``apps/mygamingassistant/frontend``):
 
-* ``src/games/wow-forever/data/worldMap/zones.json`` — the map tree
+* ``api-client/src/wow/data/worldMap/zones.json`` — the map tree
   (Azeroth -> continents -> zones / cities, from ``UiMap`` parent links) with
   each map's world bounds, territory and level range (Forever client tables).
-* ``src/games/wow-forever/data/worldMap/mapMasks.json`` — each zone's and
+* ``api-client/src/wow/data/worldMap/mapMasks.json`` — each zone's and
   continent's outline as a bit mask, from its highlight art (hit-testing).
-* ``src/games/wow-forever/data/worldMap/travel.json`` — flight paths, flight
+* ``api-client/src/wow/data/worldMap/travel.json`` — flight paths, flight
   routes, boats and zeppelins (Forever client tables).
-* ``src/games/wow-forever/data/worldMap/classic/classicServices.json`` —
+* ``api-client/src/wow/data/worldMap/classic/classicServices.json`` —
   service NPCs (trainers, flight masters, inns, banks, ...). Derived from
   cmangos classic-db, so GPL-3.0 — see the LICENSE file in that folder.
 * ``.../classic/classicQuests.json`` — quest givers and their quests (GPL-3.0).
@@ -23,7 +23,7 @@ Writes (paths relative to ``apps/mygamingassistant/frontend``):
 * ``.../classic/classicCreatures.json`` — every other named creature and NPC, so the
   search finds them (GPL-3.0).
 * ``.../classic/classicDungeons.json`` — dungeon / raid entrances (GPL-3.0).
-* ``src/games/wow-forever/data/worldMap/foreverDungeons.json`` — the dungeons
+* ``api-client/src/wow/data/worldMap/foreverDungeons.json`` — the dungeons
   Forever added, which the Classic file can't have (Forever client tables).
 * ``public/wow-maps/<uiMapId>.webp`` — the in-game map art of each map
   (world, continents, zones, cities), stitched from the client's 256px tiles.

@@ -8,12 +8,12 @@ import {
   writeLocalStorage,
   writeSessionStorage,
 } from "@platform/ui/lib/safeStorage";
-import gearSourcesUrl from "@/games/wow-forever/data/gear/classic/gearSources.json?url";
-import gearFactsUrl from "@/games/wow-forever/data/gear/gearFacts.json?url";
-import itemCategoriesUrl from "@/games/wow-forever/data/items/itemCategories.json?url";
-import itemsUrl from "@/games/wow-forever/data/items/items.json?url";
+import gearSourcesUrl from "@mygamingassistant/api-client/wow/data/gear/classic/gearSources.json?url";
+import gearFactsUrl from "@mygamingassistant/api-client/wow/data/gear/gearFacts.json?url";
+import itemCategoriesUrl from "@mygamingassistant/api-client/wow/data/items/itemCategories.json?url";
+import itemsUrl from "@mygamingassistant/api-client/wow/data/items/items.json?url";
 import { turnstileSiteKey } from "@/games/wow-forever/lib/humanCheckAvailability";
-import type { WowPlatform } from "@/games/wow-forever/types/platform/wowPlatform";
+import type { WowPlatform } from "@mygamingassistant/api-client/wow/types/platform/wowPlatform";
 import { fetchJsonFile } from "@/games/wow-forever/web/fetchJsonFile";
 import { fetchWalkFile } from "@/games/wow-forever/web/fetchWalkFile";
 import { webPreloadImage } from "@/games/wow-forever/web/webPreloadImage";

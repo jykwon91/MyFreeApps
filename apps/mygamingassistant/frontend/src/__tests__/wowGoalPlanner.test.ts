@@ -1,26 +1,26 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { loadCraftingData } from "@/games/wow-forever/crafting/loadCraftingData";
-import { assignTaught } from "@/games/wow-forever/lib/goalPlanner/assignTaught";
-import { buildGoalPlan } from "@/games/wow-forever/lib/goalPlanner/buildGoalPlan";
-import { combinedShopping } from "@/games/wow-forever/lib/goalPlanner/combinedShopping";
-import { formatGoalsParam, formatRecipesParam, parseGoalsParam, parseRecipesParam } from "@/games/wow-forever/lib/goalPlanner/goalParams";
-import { orderPhase } from "@/games/wow-forever/lib/goalPlanner/orderStops";
-import { recipeGoal } from "@/games/wow-forever/lib/goalPlanner/recipeStops";
-import { routeThereHref } from "@/games/wow-forever/lib/goalPlanner/routeThereHref";
-import { PLAN_NOTE_KIND } from "@/games/wow-forever/types/goalPlanner/planNoteKind";
-import { PLAN_STOP_KIND } from "@/games/wow-forever/types/goalPlanner/planStopKind";
-import { RECIPE_CATEGORY } from "@/games/wow-forever/types/recipes/recipeCategory";
-import { FACTION } from "@/games/wow-forever/types/worldMap";
-import { ENDPOINT_KIND, type Endpoint } from "@/games/wow-forever/worldMap/trip";
-import type { CraftingProfession, LearnAt } from "@/games/wow-forever/types/crafting";
-import type { CraftingData } from "@/games/wow-forever/types/craftingData";
-import type { GoalPlan } from "@/games/wow-forever/types/goalPlanner/goalPlan";
-import type { PlanStop } from "@/games/wow-forever/types/goalPlanner/planStop";
-import type { ProfessionPlan } from "@/games/wow-forever/types/goalPlanner/professionPlan";
-import type { StopOption } from "@/games/wow-forever/types/goalPlanner/stopOption";
-import type { TravelModel } from "@/games/wow-forever/types/goalPlanner/travelModel";
-import type { ItemSources, VendorSpot } from "@/games/wow-forever/types/recipeSources";
-import type { RecipeEntry } from "@/games/wow-forever/types/recipes/recipeEntry";
+import { loadCraftingData } from "@mygamingassistant/api-client/wow/crafting/loadCraftingData";
+import { assignTaught } from "@mygamingassistant/api-client/wow/lib/goalPlanner/assignTaught";
+import { buildGoalPlan } from "@mygamingassistant/api-client/wow/lib/goalPlanner/buildGoalPlan";
+import { combinedShopping } from "@mygamingassistant/api-client/wow/lib/goalPlanner/combinedShopping";
+import { formatGoalsParam, formatRecipesParam, parseGoalsParam, parseRecipesParam } from "@mygamingassistant/api-client/wow/lib/goalPlanner/goalParams";
+import { orderPhase } from "@mygamingassistant/api-client/wow/lib/goalPlanner/orderStops";
+import { recipeGoal } from "@mygamingassistant/api-client/wow/lib/goalPlanner/recipeStops";
+import { routeThereHref } from "@mygamingassistant/api-client/wow/lib/goalPlanner/routeThereHref";
+import { PLAN_NOTE_KIND } from "@mygamingassistant/api-client/wow/types/goalPlanner/planNoteKind";
+import { PLAN_STOP_KIND } from "@mygamingassistant/api-client/wow/types/goalPlanner/planStopKind";
+import { RECIPE_CATEGORY } from "@mygamingassistant/api-client/wow/types/recipes/recipeCategory";
+import { FACTION } from "@mygamingassistant/api-client/wow/types/worldMap";
+import { ENDPOINT_KIND, type Endpoint } from "@mygamingassistant/api-client/wow/worldMap/trip";
+import type { CraftingProfession, LearnAt } from "@mygamingassistant/api-client/wow/types/crafting";
+import type { CraftingData } from "@mygamingassistant/api-client/wow/types/craftingData";
+import type { GoalPlan } from "@mygamingassistant/api-client/wow/types/goalPlanner/goalPlan";
+import type { PlanStop } from "@mygamingassistant/api-client/wow/types/goalPlanner/planStop";
+import type { ProfessionPlan } from "@mygamingassistant/api-client/wow/types/goalPlanner/professionPlan";
+import type { StopOption } from "@mygamingassistant/api-client/wow/types/goalPlanner/stopOption";
+import type { TravelModel } from "@mygamingassistant/api-client/wow/types/goalPlanner/travelModel";
+import type { ItemSources, VendorSpot } from "@mygamingassistant/api-client/wow/types/recipeSources";
+import type { RecipeEntry } from "@mygamingassistant/api-client/wow/types/recipes/recipeEntry";
 
 /** A flat world: zones sit 1000 apart, travel is straight-line, zone -1 can't be placed and zone -2 can't be reached. */
 interface GridPlace {

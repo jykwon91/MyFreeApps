@@ -1,7 +1,7 @@
 import GatheringCraftsSection from "@/games/wow-forever/components/gathering/GatheringCraftsSection";
 import GatheringNodeTable from "@/games/wow-forever/components/gathering/GatheringNodeTable";
-import type { GatheringData } from "@/games/wow-forever/types/gathering/gatheringData";
-import type { NodeGatheringGuide } from "@/games/wow-forever/types/gathering/nodeGatheringGuide";
+import type { GatheringData } from "@mygamingassistant/api-client/wow/types/gathering/gatheringData";
+import type { NodeGatheringGuide } from "@mygamingassistant/api-client/wow/types/gathering/nodeGatheringGuide";
 
 interface GatheringReferenceProps {
   guide: NodeGatheringGuide;

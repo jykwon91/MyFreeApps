@@ -3,17 +3,17 @@ import clsx from "clsx";
 import InstanceInterior from "@/games/wow-forever/components/worldMap/InstanceInterior";
 import InstanceLevel from "@/games/wow-forever/components/worldMap/InstanceLevel";
 import PoiRow from "@/games/wow-forever/components/worldMap/PoiRow";
-import { useInteriors } from "@/games/wow-forever/hooks/useInteriors";
+import { useInteriors } from "@mygamingassistant/api-client/wow/hooks/useInteriors";
 import {
   INSTANCE_KIND,
   type PlayerFaction,
   type WorldMapData,
-} from "@/games/wow-forever/types/worldMap";
-import { instanceBand, LEVEL_BAND } from "@/games/wow-forever/worldMap/levels";
-import type { Interior } from "@/games/wow-forever/worldMap/interiors";
-import type { RankedPoi } from "@/games/wow-forever/worldMap/nearest";
+} from "@mygamingassistant/api-client/wow/types/worldMap";
+import { instanceBand, LEVEL_BAND } from "@mygamingassistant/api-client/wow/worldMap/levels";
+import type { Interior } from "@mygamingassistant/api-client/wow/worldMap/interiors";
+import type { RankedPoi } from "@mygamingassistant/api-client/wow/worldMap/nearest";
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
-import { PROVENANCE } from "@/games/wow-forever/types/provenance/provenance";
+import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
 
 const PAGE_SIZE = 4;
 const ENTRANCE_ID = /^classic-i-(\d+)$/;

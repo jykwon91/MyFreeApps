@@ -1,7 +1,7 @@
 import { Coins } from "lucide-react";
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
-import { itemIcon, professionIcon } from "@/games/wow-forever/lib/icons/wowIcons";
-import type { PlanStop } from "@/games/wow-forever/types/goalPlanner/planStop";
+import { itemIcon, professionIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIcons";
+import type { PlanStop } from "@mygamingassistant/api-client/wow/types/goalPlanner/planStop";
 
 /** A stop's picture: the recipe or book it's for, else its profession; the auction house gets coins. */
 export default function PlanStopIcon({ stop }: { stop: PlanStop }) {

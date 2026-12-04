@@ -1,6 +1,6 @@
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
-import { PROVENANCE } from "@/games/wow-forever/types/provenance/provenance";
-import type { ClassProficiency } from "@/games/wow-forever/types/classProficiency";
+import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
+import type { ClassProficiency } from "@mygamingassistant/api-client/wow/types/classProficiency";
 
 interface ClassProficienciesSectionProps {
   proficiency: ClassProficiency;

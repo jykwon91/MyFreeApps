@@ -1,4 +1,4 @@
-import { CHANGE_INDEX } from "@/games/wow-forever/data/changes/changeFiles";
+import { CHANGE_INDEX } from "@mygamingassistant/api-client/wow/data/changes/changeFiles";
 
 /** Which two clients are compared, and what the feed doesn't cover, with the numbers left out. */
 export default function ChangeFeedNote() {

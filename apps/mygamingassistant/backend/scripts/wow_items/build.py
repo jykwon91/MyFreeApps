@@ -4,7 +4,7 @@ Usage (from ``apps/mygamingassistant/backend``)::
 
     python -m scripts.wow_items.build [--hotfix-cache <DBCache.bin>]
 
-Writes ``frontend/src/games/wow-forever/data/items/items.json`` — every
+Writes ``api-client/src/wow/data/items/items.json`` — every
 uncommon-or-better piece of gear in the Forever client (the build pinned in
 ``scripts/wow_world_map/sources.py``) that has stats, with the stat amounts,
 armor and weapon damage worked out from the client's budget tables

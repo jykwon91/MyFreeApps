@@ -3,17 +3,17 @@
  * (smallest relative gap), the viewer's quests, and the banner's totals. All pure functions.
  */
 import { describe, expect, it } from "vitest";
-import { GUILD_TITLES } from "@/games/wow-forever/data/guild/guildTitles";
-import { GUILD_TITLE_TIER_STYLES, GUILD_TITLE_TIERS } from "@/games/wow-forever/data/guild/titleTiers";
-import { challengerLine, heroHint, moreUnits, titleChallenger, unitCount } from "@/games/wow-forever/lib/guild/guildChase";
-import { weeklyHeroes } from "@/games/wow-forever/lib/guild/guildHeroes";
-import { hotRaces } from "@/games/wow-forever/lib/guild/guildHotRaces";
-import { myQuests } from "@/games/wow-forever/lib/guild/guildQuests";
-import { findBoard, rankBoard } from "@/games/wow-forever/lib/guild/guildLeaderboards";
-import { awardGuildTitles } from "@/games/wow-forever/lib/guild/guildTitles";
-import { guildTotals } from "@/games/wow-forever/lib/guild/guildTotals";
-import type { GuildMember } from "@/games/wow-forever/types/guild/guildMember";
-import type { GuildMemberBaseline } from "@/games/wow-forever/types/guild/guildMemberBaseline";
+import { GUILD_TITLES } from "@mygamingassistant/api-client/wow/data/guild/guildTitles";
+import { GUILD_TITLE_TIER_STYLES, GUILD_TITLE_TIERS } from "@mygamingassistant/api-client/wow/data/guild/titleTiers";
+import { challengerLine, heroHint, moreUnits, titleChallenger, unitCount } from "@mygamingassistant/api-client/wow/lib/guild/guildChase";
+import { weeklyHeroes } from "@mygamingassistant/api-client/wow/lib/guild/guildHeroes";
+import { hotRaces } from "@mygamingassistant/api-client/wow/lib/guild/guildHotRaces";
+import { myQuests } from "@mygamingassistant/api-client/wow/lib/guild/guildQuests";
+import { findBoard, rankBoard } from "@mygamingassistant/api-client/wow/lib/guild/guildLeaderboards";
+import { awardGuildTitles } from "@mygamingassistant/api-client/wow/lib/guild/guildTitles";
+import { guildTotals } from "@mygamingassistant/api-client/wow/lib/guild/guildTotals";
+import type { GuildMember } from "@mygamingassistant/api-client/wow/types/guild/guildMember";
+import type { GuildMemberBaseline } from "@mygamingassistant/api-client/wow/types/guild/guildMemberBaseline";
 
 function member(slug: string, extra: Partial<GuildMember> = {}): GuildMember {
   return {

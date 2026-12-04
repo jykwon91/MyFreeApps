@@ -2,9 +2,9 @@ import { Link } from "react-router-dom";
 import RareDrops from "@/games/wow-forever/components/rares/RareDrops";
 import RareTargetLine from "@/games/wow-forever/components/rares/RareTargetLine";
 import RareTitle from "@/games/wow-forever/components/rares/RareTitle";
-import { RARES_PAGE_PATH } from "@/games/wow-forever/data/rares/raresConfig";
-import { rareIdOfMarker } from "@/games/wow-forever/lib/rares/rareMarkerId";
-import type { Rare } from "@/games/wow-forever/types/rares/rare";
+import { RARES_PAGE_PATH } from "@mygamingassistant/api-client/wow/data/rares/raresConfig";
+import { rareIdOfMarker } from "@mygamingassistant/api-client/wow/lib/rares/rareMarkerId";
+import type { Rare } from "@mygamingassistant/api-client/wow/types/rares/rare";
 
 interface RareMapCardProps {
   /** Null until the rares have loaded. */

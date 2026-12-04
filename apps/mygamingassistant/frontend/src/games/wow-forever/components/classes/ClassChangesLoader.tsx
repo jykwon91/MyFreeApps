@@ -1,7 +1,7 @@
 import ClassChangesSkeleton from "@/games/wow-forever/components/classes/ClassChangesSkeleton";
 import ClassChangesSection from "@/games/wow-forever/components/classes/ClassChangesSection";
-import { useClassChanges } from "@/games/wow-forever/hooks/useClassChanges";
-import type { WowClassId } from "@/games/wow-forever/data/classes";
+import { useClassChanges } from "@mygamingassistant/api-client/wow/hooks/useClassChanges";
+import type { WowClassId } from "@mygamingassistant/api-client/wow/data/classes";
 
 interface ClassChangesLoaderProps {
   classId: WowClassId;

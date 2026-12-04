@@ -1,6 +1,6 @@
-import { useNow } from "@/games/wow-forever/hooks/useNow";
-import { relativeTime } from "@/games/wow-forever/lib/serverStatusTime";
-import { pricesAreOld } from "@/games/wow-forever/prices/priceFreshness";
+import { useNow } from "@mygamingassistant/api-client/wow/hooks/useNow";
+import { relativeTime } from "@mygamingassistant/api-client/wow/lib/serverStatusTime";
+import { pricesAreOld } from "@mygamingassistant/api-client/wow/prices/priceFreshness";
 
 /** Re-reads the clock this often (the same beat as the price credit line). */
 const CLOCK_MS = 60_000;

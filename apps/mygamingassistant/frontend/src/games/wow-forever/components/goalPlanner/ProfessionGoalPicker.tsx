@@ -1,9 +1,9 @@
 import { Plus } from "lucide-react";
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
-import { PLANNER_PROFESSIONS, PLANNER_PROFESSION_LABELS } from "@/games/wow-forever/data/goalPlanner/goalPlannerConfig";
-import { GOAL_PLANNER_TEXT } from "@/games/wow-forever/data/goalPlanner/goalPlannerText";
-import { professionIcon } from "@/games/wow-forever/lib/icons/wowIcons";
-import type { PlannerProfession } from "@/games/wow-forever/types/goalPlanner/plannerProfession";
+import { PLANNER_PROFESSIONS, PLANNER_PROFESSION_LABELS } from "@mygamingassistant/api-client/wow/data/goalPlanner/goalPlannerConfig";
+import { GOAL_PLANNER_TEXT } from "@mygamingassistant/api-client/wow/data/goalPlanner/goalPlannerText";
+import { professionIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIcons";
+import type { PlannerProfession } from "@mygamingassistant/api-client/wow/types/goalPlanner/plannerProfession";
 
 interface ProfessionGoalPickerProps {
   chosen: ReadonlySet<PlannerProfession>;

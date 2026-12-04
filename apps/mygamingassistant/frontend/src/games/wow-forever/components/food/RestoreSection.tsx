@@ -1,11 +1,11 @@
 import RestoreMageRow from "@/games/wow-forever/components/food/RestoreMageRow";
 import RestoreOptionRow from "@/games/wow-forever/components/food/RestoreOptionRow";
-import { auctionCopper } from "@/games/wow-forever/prices/auctionPrices";
-import { useAuctionPrices } from "@/games/wow-forever/hooks/useAuctionPrices";
-import { reagentSourcesFor } from "@/games/wow-forever/data/food/recipeSourceData";
-import type { RestoreChoices } from "@/games/wow-forever/types/restoreChoices";
-import type { RestoreTrack } from "@/games/wow-forever/types/restoreTrack";
-import type { PlayerFaction } from "@/games/wow-forever/types/worldMap";
+import { auctionCopper } from "@mygamingassistant/api-client/wow/prices/auctionPrices";
+import { useAuctionPrices } from "@mygamingassistant/api-client/wow/hooks/useAuctionPrices";
+import { reagentSourcesFor } from "@mygamingassistant/api-client/wow/data/food/recipeSourceData";
+import type { RestoreChoices } from "@mygamingassistant/api-client/wow/types/restoreChoices";
+import type { RestoreTrack } from "@mygamingassistant/api-client/wow/types/restoreTrack";
+import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
 
 const TITLE: Record<RestoreTrack, string> = { food: "Food", drink: "Drink" };
 const SUBTITLE: Record<RestoreTrack, string> = { food: "Gives health back while you sit", drink: "Gives mana back while you sit" };

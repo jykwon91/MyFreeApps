@@ -1,7 +1,7 @@
-import type { WorldMapData } from "@/games/wow-forever/types/worldMap";
-import { formatCoord } from "@/games/wow-forever/worldMap/geometry";
-import { nearestTown, placeLabel, type Place } from "@/games/wow-forever/worldMap/places";
-import { relatedMaps } from "@/games/wow-forever/worldMap/where";
+import type { WorldMapData } from "@mygamingassistant/api-client/wow/types/worldMap";
+import { formatCoord } from "@mygamingassistant/api-client/wow/worldMap/geometry";
+import { nearestTown, placeLabel, type Place } from "@mygamingassistant/api-client/wow/worldMap/places";
+import { relatedMaps } from "@mygamingassistant/api-client/wow/worldMap/where";
 
 interface WhereSummaryProps {
   data: WorldMapData;

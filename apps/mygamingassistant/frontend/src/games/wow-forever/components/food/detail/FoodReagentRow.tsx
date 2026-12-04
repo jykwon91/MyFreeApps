@@ -1,10 +1,10 @@
 import ItemIcon from "@/games/wow-forever/components/shared/ItemIcon";
 import AuctionPriceTag from "@/games/wow-forever/components/prices/AuctionPriceTag";
 import FoodSourceList from "@/games/wow-forever/components/food/detail/FoodSourceList";
-import { reagentSourcesFor } from "@/games/wow-forever/data/food/recipeSourceData";
-import { hasSources, unknownSource } from "@/games/wow-forever/food/recipeSources";
-import type { PlayerFaction } from "@/games/wow-forever/types/worldMap";
-import type { FoodReagent } from "@/games/wow-forever/types/food";
+import { reagentSourcesFor } from "@mygamingassistant/api-client/wow/data/food/recipeSourceData";
+import { hasSources, unknownSource } from "@mygamingassistant/api-client/wow/food/recipeSources";
+import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
+import type { FoodReagent } from "@mygamingassistant/api-client/wow/types/food";
 
 interface FoodReagentRowProps {
   reagent: FoodReagent;

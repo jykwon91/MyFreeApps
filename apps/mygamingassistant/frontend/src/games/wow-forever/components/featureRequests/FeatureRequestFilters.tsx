@@ -1,9 +1,9 @@
 import ChoiceSelect from "@/games/wow-forever/components/shared/ChoiceSelect";
 import SegmentedToggle from "@/games/wow-forever/components/shared/SegmentedToggle";
-import { BOARD_SORT_OPTIONS, BOARD_STATUS_OPTIONS } from "@/games/wow-forever/data/featureRequests/featureRequestBoard";
-import { FEATURE_AREAS } from "@/games/wow-forever/data/featureRequests/featureRequestEnums";
-import { FEATURE_AREA_LABEL } from "@/games/wow-forever/data/featureRequests/featureRequestLabels";
-import type { BoardFilters } from "@/games/wow-forever/types/featureRequests/boardFilters";
+import { BOARD_SORT_OPTIONS, BOARD_STATUS_OPTIONS } from "@mygamingassistant/api-client/wow/data/featureRequests/featureRequestBoard";
+import { FEATURE_AREAS } from "@mygamingassistant/api-client/wow/data/featureRequests/featureRequestEnums";
+import { FEATURE_AREA_LABEL } from "@mygamingassistant/api-client/wow/data/featureRequests/featureRequestLabels";
+import type { BoardFilters } from "@mygamingassistant/api-client/wow/types/featureRequests/boardFilters";
 
 interface FeatureRequestFiltersProps {
   filters: BoardFilters;

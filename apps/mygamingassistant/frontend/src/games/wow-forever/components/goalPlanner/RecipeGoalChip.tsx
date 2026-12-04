@@ -1,8 +1,8 @@
 import { X } from "lucide-react";
 import RecipeNameLink from "@/games/wow-forever/components/recipes/RecipeNameLink";
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
-import { GOAL_PLANNER_TEXT } from "@/games/wow-forever/data/goalPlanner/goalPlannerText";
-import type { RecipeEntry } from "@/games/wow-forever/types/recipes/recipeEntry";
+import { GOAL_PLANNER_TEXT } from "@mygamingassistant/api-client/wow/data/goalPlanner/goalPlannerText";
+import type { RecipeEntry } from "@mygamingassistant/api-client/wow/types/recipes/recipeEntry";
 
 interface RecipeGoalChipProps {
   entry: RecipeEntry;

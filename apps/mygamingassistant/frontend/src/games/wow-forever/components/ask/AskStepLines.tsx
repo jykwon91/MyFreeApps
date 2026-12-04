@@ -1,8 +1,8 @@
 import { Loader2 } from "lucide-react";
-import { ASK_COPY } from "@/games/wow-forever/data/ask/askCopy";
-import { ASK_PHASE } from "@/games/wow-forever/data/ask/askPhases";
-import { useStillWorking } from "@/games/wow-forever/hooks/ask/useStillWorking";
-import type { AskPhase } from "@/games/wow-forever/types/ask/askPhase";
+import { ASK_COPY } from "@mygamingassistant/api-client/wow/data/ask/askCopy";
+import { ASK_PHASE } from "@mygamingassistant/api-client/wow/data/ask/askPhases";
+import { useStillWorking } from "@mygamingassistant/api-client/wow/hooks/ask/useStillWorking";
+import type { AskPhase } from "@mygamingassistant/api-client/wow/types/ask/askPhase";
 
 interface AskStepLinesProps {
   phase: AskPhase;

@@ -1,8 +1,8 @@
 import { Link } from "react-router-dom";
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
-import { RACES_PAGE_PATH } from "@/games/wow-forever/data/races/racesConfig";
-import { PROVENANCE } from "@/games/wow-forever/types/provenance/provenance";
-import type { ClassRace } from "@/games/wow-forever/lib/classes/classRaces";
+import { RACES_PAGE_PATH } from "@mygamingassistant/api-client/wow/data/races/racesConfig";
+import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
+import type { ClassRace } from "@mygamingassistant/api-client/wow/lib/classes/classRaces";
 
 interface ClassRacesSectionProps {
   races: readonly ClassRace[];

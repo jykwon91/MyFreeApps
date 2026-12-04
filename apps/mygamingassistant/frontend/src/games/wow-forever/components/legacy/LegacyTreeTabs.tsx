@@ -1,7 +1,7 @@
 import SegmentedToggle from "@/games/wow-forever/components/shared/SegmentedToggle";
-import { treeSpent } from "@/games/wow-forever/lib/legacy/legacyRules";
-import type { LegacyPlan } from "@/games/wow-forever/types/legacy/legacyPlan";
-import type { LegacyTree } from "@/games/wow-forever/types/legacy/legacyTree";
+import { treeSpent } from "@mygamingassistant/api-client/wow/lib/legacy/legacyRules";
+import type { LegacyPlan } from "@mygamingassistant/api-client/wow/types/legacy/legacyPlan";
+import type { LegacyTree } from "@mygamingassistant/api-client/wow/types/legacy/legacyTree";
 
 interface LegacyTreeTabsProps {
   trees: readonly LegacyTree[];

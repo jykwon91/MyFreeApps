@@ -1,7 +1,7 @@
-import { ITEM_COMPARE_COPY as COPY } from "@/games/wow-forever/data/itemCompare/itemCompareCopy";
-import { VERDICT_STYLES } from "@/games/wow-forever/data/itemCompare/itemCompareStyles";
-import { verdictText } from "@/games/wow-forever/lib/itemCompare/verdictText";
-import type { UpgradeVerdict } from "@/games/wow-forever/types/itemCompare/upgradeVerdict";
+import { ITEM_COMPARE_COPY as COPY } from "@mygamingassistant/api-client/wow/data/itemCompare/itemCompareCopy";
+import { VERDICT_STYLES } from "@mygamingassistant/api-client/wow/data/itemCompare/itemCompareStyles";
+import { verdictText } from "@mygamingassistant/api-client/wow/lib/itemCompare/verdictText";
+import type { UpgradeVerdict } from "@mygamingassistant/api-client/wow/types/itemCompare/upgradeVerdict";
 
 /** "▲ Upgrade +12%" in green, "▼ Downgrade −8%" in red, "About the same" muted; the arrow is hidden from screen readers. */
 export default function UpgradeVerdictLine({ verdict }: { verdict: UpgradeVerdict }) {

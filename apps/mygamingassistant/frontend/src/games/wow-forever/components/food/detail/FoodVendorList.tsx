@@ -2,10 +2,10 @@ import { useState } from "react";
 import { Button } from "@platform/ui";
 import FoodVendorRow from "@/games/wow-forever/components/food/detail/FoodVendorRow";
 import { FACTION_NAME } from "@/games/wow-forever/components/food/detail/detailStyles";
-import { SHARED_STOCK_NOTE, splitVendors } from "@/games/wow-forever/food/recipeSources";
-import { vendorKey } from "@/games/wow-forever/lib/recipeVendors/vendorKey";
-import type { PlayerFaction } from "@/games/wow-forever/types/worldMap";
-import type { VendorSpot } from "@/games/wow-forever/types/recipeSources";
+import { SHARED_STOCK_NOTE, splitVendors } from "@mygamingassistant/api-client/wow/food/recipeSources";
+import { vendorKey } from "@mygamingassistant/api-client/wow/lib/recipeVendors/vendorKey";
+import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
+import type { VendorSpot } from "@mygamingassistant/api-client/wow/types/recipeSources";
 
 const FIRST = 3;
 const MAX_SHOWN = 30;

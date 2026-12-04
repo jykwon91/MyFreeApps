@@ -1,21 +1,21 @@
 /** The farm page's logic: reading the drop data, what each material of a recipe needs, and the one-line answer. */
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import itemCategoriesJson from "@/games/wow-forever/data/items/itemCategories.json";
-import { decodeItemCategories } from "@/games/wow-forever/lib/auctionHouse/decodeItemCategories";
-import { buildFarmPlan } from "@/games/wow-forever/lib/farm/buildFarmPlan";
-import { createFarmLookup } from "@/games/wow-forever/lib/farm/createFarmLookup";
-import { farmMapLink } from "@/games/wow-forever/lib/farm/farmMapLink";
-import { farmRowNote, killsFor, oddsText, otherCountsText } from "@/games/wow-forever/lib/farm/farmRowNotes";
-import { farmMethod, farmVerdict } from "@/games/wow-forever/lib/farm/farmVerdict";
-import { loadFarmData } from "@/games/wow-forever/lib/farm/loadFarmData";
-import { farmHref } from "@/games/wow-forever/lib/recipes/farmHref";
-import type { ItemCategoriesFile } from "@/games/wow-forever/types/auctionHouse/itemCategoriesFile";
-import type { FarmData } from "@/games/wow-forever/types/farm/farmData";
-import type { FarmMaterial } from "@/games/wow-forever/types/farm/farmMaterial";
-import type { FarmMob } from "@/games/wow-forever/types/farm/farmMob";
+import itemCategoriesJson from "@mygamingassistant/api-client/wow/data/items/itemCategories.json";
+import { decodeItemCategories } from "@mygamingassistant/api-client/wow/lib/auctionHouse/decodeItemCategories";
+import { buildFarmPlan } from "@mygamingassistant/api-client/wow/lib/farm/buildFarmPlan";
+import { createFarmLookup } from "@mygamingassistant/api-client/wow/lib/farm/createFarmLookup";
+import { farmMapLink } from "@mygamingassistant/api-client/wow/lib/farm/farmMapLink";
+import { farmRowNote, killsFor, oddsText, otherCountsText } from "@mygamingassistant/api-client/wow/lib/farm/farmRowNotes";
+import { farmMethod, farmVerdict } from "@mygamingassistant/api-client/wow/lib/farm/farmVerdict";
+import { loadFarmData } from "@mygamingassistant/api-client/wow/lib/farm/loadFarmData";
+import { farmHref } from "@mygamingassistant/api-client/wow/lib/recipes/farmHref";
+import type { ItemCategoriesFile } from "@mygamingassistant/api-client/wow/types/auctionHouse/itemCategoriesFile";
+import type { FarmData } from "@mygamingassistant/api-client/wow/types/farm/farmData";
+import type { FarmMaterial } from "@mygamingassistant/api-client/wow/types/farm/farmMaterial";
+import type { FarmMob } from "@mygamingassistant/api-client/wow/types/farm/farmMob";
 
 const loadItemCategories = vi.hoisted(() => vi.fn());
-vi.mock("@/games/wow-forever/lib/itemCategoriesLoader", () => ({ loadItemCategories }));
+vi.mock("@mygamingassistant/api-client/wow/lib/itemCategoriesLoader", () => ({ loadItemCategories }));
 
 const PLACE = { faction: "A", zoneId: null, level: null } as const;
 

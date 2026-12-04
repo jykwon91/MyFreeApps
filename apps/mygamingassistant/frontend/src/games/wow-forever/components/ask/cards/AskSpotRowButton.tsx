@@ -1,6 +1,6 @@
 import clsx from "clsx";
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
-import type { AskSpotRow } from "@/games/wow-forever/types/ask/askSpotRow";
+import type { AskSpotRow } from "@mygamingassistant/api-client/wow/types/ask/askSpotRow";
 
 interface AskSpotRowButtonProps {
   row: AskSpotRow;

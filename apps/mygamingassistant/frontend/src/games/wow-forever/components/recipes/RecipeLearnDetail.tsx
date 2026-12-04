@@ -3,13 +3,13 @@ import ItemNameLink from "@/games/wow-forever/components/itemPages/ItemNameLink"
 import RecipeTrainerWhere from "@/games/wow-forever/components/recipes/RecipeTrainerWhere";
 import RecipeBuyLines from "@/games/wow-forever/components/recipeVendors/RecipeBuyLines";
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
-import { itemSkillText, learnText } from "@/games/wow-forever/crafting/learnText";
-import { RECIPE_PROFESSION_LABELS, RECIPES_TEXT } from "@/games/wow-forever/data/recipes/recipesConfig";
-import { hasSources } from "@/games/wow-forever/food/recipeSources";
-import { PROVENANCE } from "@/games/wow-forever/types/provenance/provenance";
-import { recipeSpell } from "@/games/wow-forever/lib/recipes/recipeSpell";
-import type { RecipeEntry } from "@/games/wow-forever/types/recipes/recipeEntry";
-import type { VendorPlace } from "@/games/wow-forever/types/recipeVendors/vendorPlace";
+import { itemSkillText, learnText } from "@mygamingassistant/api-client/wow/crafting/learnText";
+import { RECIPE_PROFESSION_LABELS, RECIPES_TEXT } from "@mygamingassistant/api-client/wow/data/recipes/recipesConfig";
+import { hasSources } from "@mygamingassistant/api-client/wow/food/recipeSources";
+import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
+import { recipeSpell } from "@mygamingassistant/api-client/wow/lib/recipes/recipeSpell";
+import type { RecipeEntry } from "@mygamingassistant/api-client/wow/types/recipes/recipeEntry";
+import type { VendorPlace } from "@mygamingassistant/api-client/wow/types/recipeVendors/vendorPlace";
 
 interface RecipeLearnDetailProps {
   entry: RecipeEntry;

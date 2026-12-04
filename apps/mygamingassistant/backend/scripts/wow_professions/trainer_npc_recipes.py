@@ -2,7 +2,7 @@
 
     python -m scripts.wow_professions.trainer_npc_recipes
 
-Writes ``frontend/src/games/wow-forever/data/professions/crafting/classic/trainerNpcSpells.json``:
+Writes ``api-client/src/wow/data/professions/crafting/classic/trainerNpcSpells.json``:
 
     {
       "source": "cmangos/classic-db@<commit>",

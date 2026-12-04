@@ -1,4 +1,4 @@
-import { CLASS_RACES_SKELETON_COUNT } from "@/games/wow-forever/data/classes/classesConfig";
+import { CLASS_RACES_SKELETON_COUNT } from "@mygamingassistant/api-client/wow/data/classes/classesConfig";
 
 /**
  * Skeleton for a class page while the races data loads.

@@ -1,7 +1,7 @@
 import clsx from "clsx";
 import { DETAIL_CHIP } from "@/games/wow-forever/components/food/detail/detailStyles";
-import { questSharingText, questStepText } from "@/games/wow-forever/lib/dungeons/describeQuest";
-import type { DungeonQuest } from "@/games/wow-forever/types/dungeons/dungeonQuest";
+import { questSharingText, questStepText } from "@mygamingassistant/api-client/wow/lib/dungeons/describeQuest";
+import type { DungeonQuest } from "@mygamingassistant/api-client/wow/types/dungeons/dungeonQuest";
 
 /** A quest's badges: whether it can be shared (when known), and its step in a quest line. */
 export default function QuestFlagBadges({ quest }: { quest: Pick<DungeonQuest, "shareable" | "chain" | "after"> }) {

@@ -1,10 +1,10 @@
 import { Link } from "react-router-dom";
 import { DETAIL_LINK } from "@/games/wow-forever/components/food/detail/detailStyles";
-import { DROP_RECIPES_TEXT } from "@/games/wow-forever/data/dropRecipes/dropRecipesConfig";
-import { auctionHouseHref } from "@/games/wow-forever/lib/ask/askGuideLinks";
-import { playerPriceFaction } from "@/games/wow-forever/prices/priceFaction";
-import type { DropRecipe } from "@/games/wow-forever/types/dropRecipes/dropRecipe";
-import type { PlayerFaction } from "@/games/wow-forever/types/worldMap";
+import { DROP_RECIPES_TEXT } from "@mygamingassistant/api-client/wow/data/dropRecipes/dropRecipesConfig";
+import { auctionHouseHref } from "@mygamingassistant/api-client/wow/lib/ask/askGuideLinks";
+import { playerPriceFaction } from "@mygamingassistant/api-client/wow/prices/priceFaction";
+import type { DropRecipe } from "@mygamingassistant/api-client/wow/types/dropRecipes/dropRecipe";
+import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
 
 interface DropRecipeTradeLineProps {
   recipe: DropRecipe;

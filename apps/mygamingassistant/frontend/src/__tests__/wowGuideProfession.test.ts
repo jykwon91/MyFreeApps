@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { CRAFTING_FEATURES } from "@/games/wow-forever/data/professions/crafting/craftingFeatures";
-import { CRAFTING_GROUP, SECONDARY_GROUP } from "@/games/wow-forever/data/professions/professionPicker";
-import { isCraftingProfession, parseGuideProfession } from "@/games/wow-forever/lib/guideProfession";
-import { CRAFTING_PROFESSION } from "@/games/wow-forever/types/crafting";
+import { CRAFTING_FEATURES } from "@mygamingassistant/api-client/wow/data/professions/crafting/craftingFeatures";
+import { CRAFTING_GROUP, SECONDARY_GROUP } from "@mygamingassistant/api-client/wow/data/professions/professionPicker";
+import { isCraftingProfession, parseGuideProfession } from "@mygamingassistant/api-client/wow/lib/guideProfession";
+import { CRAFTING_PROFESSION } from "@mygamingassistant/api-client/wow/types/crafting";
 
 describe("profession picker", () => {
   it("keeps every old ?p= link working and sends anything else to Cooking", () => {

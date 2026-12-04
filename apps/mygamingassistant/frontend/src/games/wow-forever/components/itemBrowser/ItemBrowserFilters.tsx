@@ -11,14 +11,14 @@ import {
   ITEM_LEVEL_MIN,
   REQUIRED_LEVEL_MIN,
   SLOT_FILTER_HINT,
-} from "@/games/wow-forever/data/itemBrowser/itemBrowserConfig";
-import { QUALITY_LABELS } from "@/games/wow-forever/data/itemQualityStyles";
-import { SLOT_LABELS, type ItemSlot } from "@/games/wow-forever/data/itemSlots";
-import { MAX_LEVEL } from "@/games/wow-forever/data/levelCap";
-import { activeFilterCount } from "@/games/wow-forever/lib/itemBrowser/itemBrowserParams";
-import type { ItemBrowserFilters as Filters } from "@/games/wow-forever/types/itemBrowser/itemBrowserFilters";
-import type { ItemFacetCounts } from "@/games/wow-forever/types/itemBrowser/itemFacetCounts";
-import type { ItemIndex } from "@/games/wow-forever/types/itemBrowser/itemIndex";
+} from "@mygamingassistant/api-client/wow/data/itemBrowser/itemBrowserConfig";
+import { QUALITY_LABELS } from "@mygamingassistant/api-client/wow/data/itemQualityStyles";
+import { SLOT_LABELS, type ItemSlot } from "@mygamingassistant/api-client/wow/data/itemSlots";
+import { MAX_LEVEL } from "@mygamingassistant/api-client/wow/data/levelCap";
+import { activeFilterCount } from "@mygamingassistant/api-client/wow/lib/itemBrowser/itemBrowserParams";
+import type { ItemBrowserFilters as Filters } from "@mygamingassistant/api-client/wow/types/itemBrowser/itemBrowserFilters";
+import type { ItemFacetCounts } from "@mygamingassistant/api-client/wow/types/itemBrowser/itemFacetCounts";
+import type { ItemIndex } from "@mygamingassistant/api-client/wow/types/itemBrowser/itemIndex";
 
 interface ItemBrowserFiltersProps {
   index: ItemIndex;

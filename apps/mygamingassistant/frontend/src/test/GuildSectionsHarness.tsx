@@ -1,6 +1,6 @@
 import GuildPageSections from "@/games/wow-forever/components/guild/GuildPageSections";
-import { useGuildTab } from "@/games/wow-forever/hooks/useGuildTab";
-import type { GuildResponse } from "@/games/wow-forever/types/guild/guildResponse";
+import { useGuildTab } from "@mygamingassistant/api-client/wow/hooks/useGuildTab";
+import type { GuildResponse } from "@mygamingassistant/api-client/wow/types/guild/guildResponse";
 
 interface GuildSectionsHarnessProps {
   guild: GuildResponse;

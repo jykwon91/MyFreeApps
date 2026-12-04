@@ -1,7 +1,7 @@
 import NoAuctionPrice from "@/games/wow-forever/components/prices/NoAuctionPrice";
-import { formatCost } from "@/games/wow-forever/crafting/matPrices";
-import { useAuctionPrices } from "@/games/wow-forever/hooks/useAuctionPrices";
-import { auctionCopper } from "@/games/wow-forever/prices/auctionPrices";
+import { formatCost } from "@mygamingassistant/api-client/wow/crafting/matPrices";
+import { useAuctionPrices } from "@mygamingassistant/api-client/wow/hooks/useAuctionPrices";
+import { auctionCopper } from "@mygamingassistant/api-client/wow/prices/auctionPrices";
 
 interface AuctionPriceTagProps {
   itemId: number;

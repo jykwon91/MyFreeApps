@@ -1,5 +1,5 @@
-import { LONG_PRESS_FEEDBACK_MS, LONG_PRESS_MS } from "@/games/wow-forever/data/worldMap/mapMarks";
-import type { PressRing } from "@/games/wow-forever/types/mapMarks/pressRing";
+import { LONG_PRESS_FEEDBACK_MS, LONG_PRESS_MS } from "@mygamingassistant/api-client/wow/data/worldMap/mapMarks";
+import type { PressRing } from "@mygamingassistant/api-client/wow/types/mapMarks/pressRing";
 
 const RADIUS = 20;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;

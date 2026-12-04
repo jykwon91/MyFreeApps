@@ -1,6 +1,6 @@
 import GearFootnotes from "@/games/wow-forever/components/gear/GearFootnotes";
 import GearSlotCard from "@/games/wow-forever/components/gear/GearSlotCard";
-import type { GearRanking } from "@/games/wow-forever/types/gearRanking";
+import type { GearRanking } from "@mygamingassistant/api-client/wow/types/gearRanking";
 
 interface GearResultsProps {
   ranking: GearRanking;

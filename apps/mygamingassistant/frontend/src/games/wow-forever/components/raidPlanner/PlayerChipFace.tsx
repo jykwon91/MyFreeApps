@@ -1,9 +1,9 @@
 import { cn } from "@platform/ui";
 import RaidIcon from "@/games/wow-forever/components/raid/RaidIcon";
-import { classAccent } from "@/games/wow-forever/data/classAccents";
-import { RAID_ICON } from "@/games/wow-forever/data/raidPage";
-import { entryIconAlt } from "@/games/wow-forever/lib/raidLabels";
-import type { PlanPlayer } from "@/games/wow-forever/types/raidPlan";
+import { classAccent } from "@mygamingassistant/api-client/wow/data/classAccents";
+import { RAID_ICON } from "@mygamingassistant/api-client/wow/data/raidPage";
+import { entryIconAlt } from "@mygamingassistant/api-client/wow/lib/raidLabels";
+import type { PlanPlayer } from "@mygamingassistant/api-client/wow/types/raidPlan";
 
 /** The copy under the pointer while a player is dragged: raised off the page. */
 const LIFTED_CLASS = "h-full w-full cursor-grabbing rounded-md border bg-card px-1 shadow-lg";

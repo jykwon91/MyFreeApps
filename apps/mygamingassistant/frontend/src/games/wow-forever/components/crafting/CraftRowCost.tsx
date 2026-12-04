@@ -1,5 +1,5 @@
-import { formatCost } from "@/games/wow-forever/crafting/matPrices";
-import type { ResolvedCraftStep } from "@/games/wow-forever/types/crafting";
+import { formatCost } from "@mygamingassistant/api-client/wow/crafting/matPrices";
+import type { ResolvedCraftStep } from "@mygamingassistant/api-client/wow/types/crafting";
 
 /** Names after this many read as "and 2 more" — the row's materials list has the rest. */
 const MISSING_NAMES = 2;

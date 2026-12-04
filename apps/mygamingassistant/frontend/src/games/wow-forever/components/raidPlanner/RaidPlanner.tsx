@@ -1,6 +1,6 @@
 import { showError, showSuccess } from "@platform/ui";
 import { useState } from "react";
-import { useSaveRaidPlanMutation } from "@/games/wow-forever/api/wowRaidsApi";
+import { useSaveRaidPlanMutation } from "@mygamingassistant/api-client/wow/api/wowRaidsApi";
 import RaidNotFound from "@/games/wow-forever/components/raid/RaidNotFound";
 import RaidPageMeta from "@/games/wow-forever/components/raid/RaidPageMeta";
 import GroupPlanner from "@/games/wow-forever/components/raidPlanner/GroupPlanner";
@@ -9,15 +9,15 @@ import PlannerLinkProblem from "@/games/wow-forever/components/raidPlanner/Plann
 import PlannerReadOnlyBanner from "@/games/wow-forever/components/raidPlanner/PlannerReadOnlyBanner";
 import PlannerToolbar from "@/games/wow-forever/components/raidPlanner/PlannerToolbar";
 import UnsavedChangesGuard from "@/games/wow-forever/components/raidPlanner/UnsavedChangesGuard";
-import { RAID_STATE } from "@/games/wow-forever/data/raidPage";
-import { PLANNER_CLOCK_TICK_MS, PLANNER_MAIN_CLASS, PLANNER_MESSAGE } from "@/games/wow-forever/data/raidPlanner";
-import { useGroupPlan } from "@/games/wow-forever/hooks/useGroupPlan";
-import { useNow } from "@/games/wow-forever/hooks/useNow";
-import { toPayload } from "@/games/wow-forever/lib/raidGroups";
+import { RAID_STATE } from "@mygamingassistant/api-client/wow/data/raidPage";
+import { PLANNER_CLOCK_TICK_MS, PLANNER_MAIN_CLASS, PLANNER_MESSAGE } from "@mygamingassistant/api-client/wow/data/raidPlanner";
+import { useGroupPlan } from "@mygamingassistant/api-client/wow/hooks/useGroupPlan";
+import { useNow } from "@mygamingassistant/api-client/wow/hooks/useNow";
+import { toPayload } from "@mygamingassistant/api-client/wow/lib/raidGroups";
 import { REFUSAL, planRefusal, type PlanRefusal, type PlannerStop } from "@/games/wow-forever/lib/raidPlanError";
-import { savedMessage } from "@/games/wow-forever/lib/raidPlanLabels";
-import type { RaidState } from "@/games/wow-forever/types/raid";
-import type { PlannerArgs, PlanReload, RaidPlan, RaidPlanSaved } from "@/games/wow-forever/types/raidPlan";
+import { savedMessage } from "@mygamingassistant/api-client/wow/lib/raidPlanLabels";
+import type { RaidState } from "@mygamingassistant/api-client/wow/types/raid";
+import type { PlannerArgs, PlanReload, RaidPlan, RaidPlanSaved } from "@mygamingassistant/api-client/wow/types/raidPlan";
 
 interface RaidPlannerProps {
   /** The plan as first read. */

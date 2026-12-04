@@ -3,10 +3,10 @@ import BeastFiltersBar from "@/games/wow-forever/components/hunterPets/BeastFilt
 import BeastRow from "@/games/wow-forever/components/hunterPets/BeastRow";
 import EmptyStateNote from "@/games/wow-forever/components/shared/EmptyStateNote";
 import GuideSection from "@/games/wow-forever/components/shared/GuideSection";
-import { BEASTS_PAGE_SIZE, HUNTER_PETS_EMPTY } from "@/games/wow-forever/data/hunterPets/hunterPetsConfig";
-import { filterBeasts } from "@/games/wow-forever/lib/hunterPets/filterBeasts";
-import type { BeastFilters } from "@/games/wow-forever/types/hunterPets/beastFilters";
-import type { HunterPetsData } from "@/games/wow-forever/types/hunterPets/hunterPetsData";
+import { BEASTS_PAGE_SIZE, HUNTER_PETS_EMPTY } from "@mygamingassistant/api-client/wow/data/hunterPets/hunterPetsConfig";
+import { filterBeasts } from "@mygamingassistant/api-client/wow/lib/hunterPets/filterBeasts";
+import type { BeastFilters } from "@mygamingassistant/api-client/wow/types/hunterPets/beastFilters";
+import type { HunterPetsData } from "@mygamingassistant/api-client/wow/types/hunterPets/hunterPetsData";
 
 interface BeastsSectionProps {
   data: HunterPetsData;

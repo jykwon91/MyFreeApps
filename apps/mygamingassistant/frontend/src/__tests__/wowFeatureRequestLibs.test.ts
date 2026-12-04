@@ -7,7 +7,7 @@ import {
   parseBoardFilters,
   suggestPagePath,
   withBoardFilters,
-} from "@/games/wow-forever/lib/featureRequests/boardParams";
+} from "@mygamingassistant/api-client/wow/lib/featureRequests/boardParams";
 import {
   aboutYouSummary,
   areaChipLabel,
@@ -15,26 +15,26 @@ import {
   ideasCountLabel,
   playersAskedLabel,
   storySentence,
-} from "@/games/wow-forever/lib/featureRequests/featureRequestFormat";
-import { isMergedRedirect, isSitePath, isVotableStatus } from "@/games/wow-forever/lib/featureRequests/featureRequestGuards";
-import { parseMyIdeas, readMyIdeas, withApproved, withIdea } from "@/games/wow-forever/lib/featureRequests/myIdeas";
+} from "@mygamingassistant/api-client/wow/lib/featureRequests/featureRequestFormat";
+import { isMergedRedirect, isSitePath, isVotableStatus } from "@mygamingassistant/api-client/wow/lib/featureRequests/featureRequestGuards";
+import { parseMyIdeas, readMyIdeas, withApproved, withIdea } from "@mygamingassistant/api-client/wow/lib/featureRequests/myIdeas";
 import {
   levelBandFor,
   prefillFromPlayer,
   readPlayerPrefill,
-} from "@/games/wow-forever/lib/featureRequests/playerSettingsPrefill";
-import { stableOrder } from "@/games/wow-forever/lib/featureRequests/stableOrder";
-import { answerBody, givenContext, ideaBody } from "@/games/wow-forever/lib/featureRequests/submissionBody";
-import { parseRetryAfter, submitFailureFrom } from "@/games/wow-forever/lib/featureRequests/submitFailure";
-import { submitStageAt } from "@/games/wow-forever/lib/featureRequests/submitStage";
+} from "@mygamingassistant/api-client/wow/lib/featureRequests/playerSettingsPrefill";
+import { stableOrder } from "@mygamingassistant/api-client/wow/lib/featureRequests/stableOrder";
+import { answerBody, givenContext, ideaBody } from "@mygamingassistant/api-client/wow/lib/featureRequests/submissionBody";
+import { parseRetryAfter, submitFailureFrom } from "@mygamingassistant/api-client/wow/lib/featureRequests/submitFailure";
+import { submitStageAt } from "@mygamingassistant/api-client/wow/lib/featureRequests/submitStage";
 import {
   clearSuggestionDraft,
   readSuggestionDraft,
   writeSuggestionDraft,
-} from "@/games/wow-forever/lib/featureRequests/suggestionDraft";
-import { getVoterId, isUuid } from "@/games/wow-forever/lib/featureRequests/voterId";
-import { MY_IDEAS_STORAGE_KEY, VOTER_ID_STORAGE_KEY } from "@/games/wow-forever/data/featureRequests/suggestStorageKeys";
-import { PLAYER_SETTINGS_STORAGE_KEY } from "@/games/wow-forever/hooks/usePlayerSettings";
+} from "@mygamingassistant/api-client/wow/lib/featureRequests/suggestionDraft";
+import { getVoterId, isUuid } from "@mygamingassistant/api-client/wow/lib/featureRequests/voterId";
+import { MY_IDEAS_STORAGE_KEY, VOTER_ID_STORAGE_KEY } from "@mygamingassistant/api-client/wow/data/featureRequests/suggestStorageKeys";
+import { PLAYER_SETTINGS_STORAGE_KEY } from "@mygamingassistant/api-client/wow/hooks/usePlayerSettings";
 
 const ID_A = "11111111-1111-4111-8111-111111111111";
 const ID_B = "22222222-2222-4222-8222-222222222222";

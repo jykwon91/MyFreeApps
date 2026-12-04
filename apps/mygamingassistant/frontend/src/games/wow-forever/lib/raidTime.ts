@@ -6,9 +6,9 @@
  * rest label the header and the "Updated … ago" line. Each takes the locale and zone as options so tests can pin
  * them; the page leaves them out (the browser's own).
  */
-import { TIME_STYLE } from "@/games/wow-forever/data/raidPage";
-import { LINK_WARNING_MS } from "@/games/wow-forever/data/raidPlanner";
-import type { TimeStyle } from "@/games/wow-forever/types/raid";
+import { TIME_STYLE } from "@mygamingassistant/api-client/wow/data/raidPage";
+import { LINK_WARNING_MS } from "@mygamingassistant/api-client/wow/data/raidPlanner";
+import type { TimeStyle } from "@mygamingassistant/api-client/wow/types/raid";
 
 export interface TimeOptions {
   /** A BCP 47 language tag; the viewer's when left out. */

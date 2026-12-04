@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { ASK_CARD } from "@/games/wow-forever/data/ask/askCardKinds";
-import { ASK_TOOL } from "@/games/wow-forever/data/ask/askTools";
-import { routeSummary, tripLabel } from "@/games/wow-forever/lib/ask/askTrip";
-import { originFromMessage, originLocation } from "@/games/wow-forever/lib/ask/resolveAskOrigin";
-import { runAskTool } from "@/games/wow-forever/lib/ask/runAskTool";
-import type { AskNpcRow } from "@/games/wow-forever/types/ask/askNpcRow";
-import { FACTION, type PlayerFaction } from "@/games/wow-forever/types/worldMap";
-import { STEP_KIND, type DirectionStep, type Directions } from "@/games/wow-forever/worldMap/directions";
-import { NEAR_GROUP, rankPois } from "@/games/wow-forever/worldMap/nearest";
+import { ASK_CARD } from "@mygamingassistant/api-client/wow/data/ask/askCardKinds";
+import { ASK_TOOL } from "@mygamingassistant/api-client/wow/data/ask/askTools";
+import { routeSummary, tripLabel } from "@mygamingassistant/api-client/wow/lib/ask/askTrip";
+import { originFromMessage, originLocation } from "@mygamingassistant/api-client/wow/lib/ask/resolveAskOrigin";
+import { runAskTool } from "@mygamingassistant/api-client/wow/lib/ask/runAskTool";
+import type { AskNpcRow } from "@mygamingassistant/api-client/wow/types/ask/askNpcRow";
+import { FACTION, type PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
+import { STEP_KIND, type DirectionStep, type Directions } from "@mygamingassistant/api-client/wow/worldMap/directions";
+import { NEAR_GROUP, rankPois } from "@mygamingassistant/api-client/wow/worldMap/nearest";
 import { ASK_PLACES, ASK_WORLD, askToolData } from "./wowAskWorld";
 
 async function desolaceRows(faction: PlayerFaction): Promise<{ rows: AskNpcRow[]; sent: { route?: string }[] }> {

@@ -1,28 +1,28 @@
 import { AxiosError, AxiosHeaders, type AxiosResponse } from "axios";
 import { afterEach, describe, expect, it } from "vitest";
-import { ASK_CARD } from "@/games/wow-forever/data/ask/askCardKinds";
-import { ASK_COPY } from "@/games/wow-forever/data/ask/askCopy";
-import { ASK_FAILURE } from "@/games/wow-forever/data/ask/askFailureKinds";
-import { ASK_STORAGE_KEY } from "@/games/wow-forever/data/ask/askLimits";
-import { ASK_TOOL } from "@/games/wow-forever/data/ask/askTools";
-import { FACTION_PARAM, parseFactionParam } from "@/games/wow-forever/lib/factionParam";
-import { askFailureFrom } from "@/games/wow-forever/lib/ask/askFailure";
-import { sitePagesMentioned } from "@/games/wow-forever/lib/ask/askFollowUps";
+import { ASK_CARD } from "@mygamingassistant/api-client/wow/data/ask/askCardKinds";
+import { ASK_COPY } from "@mygamingassistant/api-client/wow/data/ask/askCopy";
+import { ASK_FAILURE } from "@mygamingassistant/api-client/wow/data/ask/askFailureKinds";
+import { ASK_STORAGE_KEY } from "@mygamingassistant/api-client/wow/data/ask/askLimits";
+import { ASK_TOOL } from "@mygamingassistant/api-client/wow/data/ask/askTools";
+import { FACTION_PARAM, parseFactionParam } from "@mygamingassistant/api-client/wow/lib/factionParam";
+import { askFailureFrom } from "@mygamingassistant/api-client/wow/lib/ask/askFailure";
+import { sitePagesMentioned } from "@mygamingassistant/api-client/wow/lib/ask/askFollowUps";
 import {
   dungeonHref,
   isRoutablePlace,
   routeToNpcHref,
   routeToPlaceHref,
   zoneMapHref,
-} from "@/games/wow-forever/lib/ask/askLinks";
-import { completeTurnsOnly, parseStoredChat, readStoredChat, writeStoredChat } from "@/games/wow-forever/lib/ask/askStorage";
-import { stepLine } from "@/games/wow-forever/lib/ask/askStepLine";
-import { buildTurns, countQuestions, isChatFull } from "@/games/wow-forever/lib/ask/askThread";
-import { levelRange } from "@/games/wow-forever/lib/ask/levelRange";
-import type { AskOrigin } from "@/games/wow-forever/types/ask/askOrigin";
-import type { ChatMessage } from "@/games/wow-forever/types/ask/chatMessage";
-import { FACTION } from "@/games/wow-forever/types/worldMap";
-import { parseEndpoint } from "@/games/wow-forever/worldMap/trip";
+} from "@mygamingassistant/api-client/wow/lib/ask/askLinks";
+import { completeTurnsOnly, parseStoredChat, readStoredChat, writeStoredChat } from "@mygamingassistant/api-client/wow/lib/ask/askStorage";
+import { stepLine } from "@mygamingassistant/api-client/wow/lib/ask/askStepLine";
+import { buildTurns, countQuestions, isChatFull } from "@mygamingassistant/api-client/wow/lib/ask/askThread";
+import { levelRange } from "@mygamingassistant/api-client/wow/lib/ask/levelRange";
+import type { AskOrigin } from "@mygamingassistant/api-client/wow/types/ask/askOrigin";
+import type { ChatMessage } from "@mygamingassistant/api-client/wow/types/ask/chatMessage";
+import { FACTION } from "@mygamingassistant/api-client/wow/types/worldMap";
+import { parseEndpoint } from "@mygamingassistant/api-client/wow/worldMap/trip";
 
 const NOW = Date.parse("2026-11-08T12:00:00Z");
 

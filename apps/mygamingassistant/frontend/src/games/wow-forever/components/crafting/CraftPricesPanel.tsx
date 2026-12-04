@@ -4,13 +4,13 @@ import CraftFormulaChecklist from "@/games/wow-forever/components/crafting/Craft
 import CraftPriceField from "@/games/wow-forever/components/crafting/CraftPriceField";
 import CraftSlotChecklist from "@/games/wow-forever/components/crafting/CraftSlotChecklist";
 import type { CraftPlace } from "@/games/wow-forever/components/crafting/CraftLearnLine";
-import type { EnchantSlot } from "@/games/wow-forever/crafting/cheapestRoute";
-import type { PriceItem } from "@/games/wow-forever/crafting/priceItems";
-import { autoPriceSource } from "@/games/wow-forever/crafting/autoPriceText";
-import { essencePartner, LESSER_PER_GREATER, type EnteredPrices } from "@/games/wow-forever/crafting/matPrices";
-import type { AuctionPrices } from "@/games/wow-forever/types/auctionPrices";
-import type { AutoPrice } from "@/games/wow-forever/types/autoPrice";
-import type { CraftRecipe } from "@/games/wow-forever/types/crafting";
+import type { EnchantSlot } from "@mygamingassistant/api-client/wow/crafting/cheapestRoute";
+import type { PriceItem } from "@mygamingassistant/api-client/wow/crafting/priceItems";
+import { autoPriceSource } from "@mygamingassistant/api-client/wow/crafting/autoPriceText";
+import { essencePartner, LESSER_PER_GREATER, type EnteredPrices } from "@mygamingassistant/api-client/wow/crafting/matPrices";
+import type { AuctionPrices } from "@mygamingassistant/api-client/wow/types/auctionPrices";
+import type { AutoPrice } from "@mygamingassistant/api-client/wow/types/autoPrice";
+import type { CraftRecipe } from "@mygamingassistant/api-client/wow/types/crafting";
 
 /** How long "Undo" stays after a reset to auction prices. */
 export const UNDO_MS = 6000;

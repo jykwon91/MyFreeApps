@@ -1,10 +1,10 @@
 import LoadErrorRetry from "@/components/game/LoadErrorRetry";
 import ItemHowToGet from "@/games/wow-forever/components/itemPages/ItemHowToGet";
 import ItemTooltipSkeleton from "@/games/wow-forever/components/itemPages/ItemTooltipSkeleton";
-import { useItemPage } from "@/games/wow-forever/hooks/useItemPage";
-import { usePlayerSettings } from "@/games/wow-forever/hooks/usePlayerSettings";
-import { ITEM_PAGE_RESULT } from "@/games/wow-forever/types/itemPages/itemPageResultKind";
-import type { PlayerFaction } from "@/games/wow-forever/types/worldMap";
+import { useItemPage } from "@mygamingassistant/api-client/wow/hooks/useItemPage";
+import { usePlayerSettings } from "@mygamingassistant/api-client/wow/hooks/usePlayerSettings";
+import { ITEM_PAGE_RESULT } from "@mygamingassistant/api-client/wow/types/itemPages/itemPageResultKind";
+import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
 
 interface WhereToGetPanelProps {
   itemId: number;

@@ -1,12 +1,12 @@
 import { act, fireEvent, render, renderHook, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import MapStyleToggle from "@/games/wow-forever/components/worldMap/MapStyleToggle";
-import dataRefresh from "@/games/wow-forever/data/dataRefresh.json";
-import { MAP_STYLE, MAP_STYLE_STORAGE_KEY, SATELLITE_BASE } from "@/games/wow-forever/data/worldMap/mapStyle";
-import { SATELLITE_MAPS } from "@/games/wow-forever/data/worldMap/satelliteMaps";
-import zonesJson from "@/games/wow-forever/data/worldMap/zones.json";
-import { useSatelliteView } from "@/games/wow-forever/hooks/useSatelliteView";
-import { parseMapStyle, satelliteUrl } from "@/games/wow-forever/worldMap/mapStyle";
+import dataRefresh from "@mygamingassistant/api-client/wow/data/dataRefresh.json";
+import { MAP_STYLE, MAP_STYLE_STORAGE_KEY, SATELLITE_BASE } from "@mygamingassistant/api-client/wow/data/worldMap/mapStyle";
+import { SATELLITE_MAPS } from "@mygamingassistant/api-client/wow/data/worldMap/satelliteMaps";
+import zonesJson from "@mygamingassistant/api-client/wow/data/worldMap/zones.json";
+import { useSatelliteView } from "@mygamingassistant/api-client/wow/hooks/useSatelliteView";
+import { parseMapStyle, satelliteUrl } from "@mygamingassistant/api-client/wow/worldMap/mapStyle";
 
 const ELWYNN = 1429;
 const AZEROTH = 947;

@@ -20,7 +20,7 @@ vi.mock("@/games/wow-forever/lib/humanCheckAvailability", () => ({
   turnstileSiteKey: () => availability.siteKey,
 }));
 
-vi.mock("@/games/wow-forever/api/wowItemsApi", () => ({
+vi.mock("@mygamingassistant/api-client/wow/api/wowItemsApi", () => ({
   useExtractItemMutation: () => [extractItem, { isLoading: false }],
 }));
 

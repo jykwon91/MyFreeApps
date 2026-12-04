@@ -2,8 +2,8 @@ import clsx from "clsx";
 import { ChevronDown } from "lucide-react";
 import { useId } from "react";
 import CharacterReputationRow from "@/games/wow-forever/components/character/CharacterReputationRow";
-import { formatFactionCount } from "@/games/wow-forever/lib/character/characterReputation";
-import type { CharacterReputationGroup as ReputationGroup } from "@/games/wow-forever/types/character/characterReputationGroup";
+import { formatFactionCount } from "@mygamingassistant/api-client/wow/lib/character/characterReputation";
+import type { CharacterReputationGroup as ReputationGroup } from "@mygamingassistant/api-client/wow/types/character/characterReputationGroup";
 
 interface CharacterReputationGroupProps {
   group: ReputationGroup;

@@ -1,7 +1,7 @@
 import FoodDirectionsLink from "@/games/wow-forever/components/food/detail/FoodDirectionsLink";
-import { placeLabel } from "@/games/wow-forever/food/recipeSources";
-import { questLevelText } from "@/games/wow-forever/lib/itemPages/describeItem";
-import type { ItemQuest } from "@/games/wow-forever/types/itemPages/itemQuest";
+import { placeLabel } from "@mygamingassistant/api-client/wow/food/recipeSources";
+import { questLevelText } from "@mygamingassistant/api-client/wow/lib/itemPages/describeItem";
+import type { ItemQuest } from "@mygamingassistant/api-client/wow/types/itemPages/itemQuest";
 
 /** "“The Emperor's Fall” · level 60 quest · pick up from level 54 — from …". */
 export default function ItemQuestRow({ quest }: { quest: ItemQuest }) {

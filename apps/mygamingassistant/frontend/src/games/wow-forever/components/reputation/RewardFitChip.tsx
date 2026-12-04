@@ -1,6 +1,6 @@
 import clsx from "clsx";
-import type { RewardFit } from "@/games/wow-forever/types/reputation/rewardFit";
-import { REWARD_TAG, type RewardTag } from "@/games/wow-forever/types/reputation/rewardTag";
+import type { RewardFit } from "@mygamingassistant/api-client/wow/types/reputation/rewardFit";
+import { REWARD_TAG, type RewardTag } from "@mygamingassistant/api-client/wow/types/reputation/rewardTag";
 
 const TAG_STYLE: Readonly<Record<RewardTag, string>> = {
   [REWARD_TAG.class]: "border-primary bg-primary/10 text-foreground",

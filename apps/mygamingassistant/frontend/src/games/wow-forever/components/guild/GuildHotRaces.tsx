@@ -1,11 +1,11 @@
 import { Flame } from "lucide-react";
 import { useId, useMemo } from "react";
 import GuildDuelCard from "@/games/wow-forever/components/guild/GuildDuelCard";
-import { HOT_RACES_COPY } from "@/games/wow-forever/data/guild/guildHallCopy";
-import { HALL_HEADING, HALL_SECTION } from "@/games/wow-forever/data/guild/guildStyles";
-import { hotRaces } from "@/games/wow-forever/lib/guild/guildHotRaces";
-import type { GuildMember } from "@/games/wow-forever/types/guild/guildMember";
-import type { GuildTitles } from "@/games/wow-forever/types/guild/guildTitles";
+import { HOT_RACES_COPY } from "@mygamingassistant/api-client/wow/data/guild/guildHallCopy";
+import { HALL_HEADING, HALL_SECTION } from "@mygamingassistant/api-client/wow/data/guild/guildStyles";
+import { hotRaces } from "@mygamingassistant/api-client/wow/lib/guild/guildHotRaces";
+import type { GuildMember } from "@mygamingassistant/api-client/wow/types/guild/guildMember";
+import type { GuildTitles } from "@mygamingassistant/api-client/wow/types/guild/guildTitles";
 
 interface GuildHotRacesProps {
   members: readonly GuildMember[];

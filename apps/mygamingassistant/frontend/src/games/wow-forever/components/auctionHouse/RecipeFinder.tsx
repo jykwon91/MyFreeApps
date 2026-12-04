@@ -1,7 +1,7 @@
 import { useId, useMemo, useState } from "react";
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
-import { findRecipes } from "@/games/wow-forever/lib/auctionHouse/professionMaterials";
-import type { RecipeOption } from "@/games/wow-forever/types/auctionHouse/recipeOption";
+import { findRecipes } from "@mygamingassistant/api-client/wow/lib/auctionHouse/professionMaterials";
+import type { RecipeOption } from "@mygamingassistant/api-client/wow/types/auctionHouse/recipeOption";
 
 interface RecipeFinderProps {
   options: readonly RecipeOption[];

@@ -9,7 +9,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "@platform/ui/test-support/crashGuard";
 import { toast } from "@platform/ui/test-support/toast";
-import type { PlanAssignment } from "../../src/games/wow-forever/types/raidPlan";
+import type { PlanAssignment } from "@mygamingassistant/api-client/wow/types/raidPlan";
 import { fulfillJson } from "../fixtures/raidPage";
 import {
   PLANNER_AUTHORIZATION,

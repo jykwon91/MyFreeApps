@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { MGA_LINK_PREVIEW } from "@/constants/linkPreview";
-import { GUILD_PAGE_PATH, GUILD_SLUG } from "@/games/wow-forever/data/guild/guildConfig";
+import { GUILD_PAGE_PATH, GUILD_SLUG } from "@mygamingassistant/api-client/wow/data/guild/guildConfig";
 
 describe("link preview config", () => {
   it("shows the guild page's live backend-drawn card, not the generic WoW Forever one", () => {

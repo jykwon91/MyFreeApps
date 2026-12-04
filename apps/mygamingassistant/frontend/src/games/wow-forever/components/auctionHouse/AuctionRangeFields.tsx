@@ -1,5 +1,5 @@
 import NumberField from "@/games/wow-forever/components/shared/NumberField";
-import { clampToRange } from "@/games/wow-forever/lib/auctionHouse/clampToRange";
+import { clampToRange } from "@mygamingassistant/api-client/wow/lib/auctionHouse/clampToRange";
 
 interface AuctionRangeFieldsProps {
   legend: string;

@@ -4,14 +4,14 @@ import FarmMaterialSection from "@/games/wow-forever/components/farm/FarmMateria
 import FarmPlayerInputs from "@/games/wow-forever/components/farm/FarmPlayerInputs";
 import GuideSectionNav from "@/games/wow-forever/components/shared/GuideSectionNav";
 import ItemIcon from "@/games/wow-forever/components/shared/ItemIcon";
-import { FARM_METHOD_LABEL, FARM_PARAMS, FARM_TEXT } from "@/games/wow-forever/data/farm/farmConfig";
-import { usePlayerSettings } from "@/games/wow-forever/hooks/usePlayerSettings";
+import { FARM_METHOD_LABEL, FARM_PARAMS, FARM_TEXT } from "@mygamingassistant/api-client/wow/data/farm/farmConfig";
+import { usePlayerSettings } from "@mygamingassistant/api-client/wow/hooks/usePlayerSettings";
 import { useScrollToHash } from "@/games/wow-forever/hooks/useScrollToHash";
-import { buildFarmPlan } from "@/games/wow-forever/lib/farm/buildFarmPlan";
-import { farmAnchor } from "@/games/wow-forever/lib/farm/farmAnchor";
-import { farmMethod } from "@/games/wow-forever/lib/farm/farmVerdict";
-import type { FarmData } from "@/games/wow-forever/types/farm/farmData";
-import type { RecipeEntry } from "@/games/wow-forever/types/recipes/recipeEntry";
+import { buildFarmPlan } from "@mygamingassistant/api-client/wow/lib/farm/buildFarmPlan";
+import { farmAnchor } from "@mygamingassistant/api-client/wow/lib/farm/farmAnchor";
+import { farmMethod } from "@mygamingassistant/api-client/wow/lib/farm/farmVerdict";
+import type { FarmData } from "@mygamingassistant/api-client/wow/types/farm/farmData";
+import type { RecipeEntry } from "@mygamingassistant/api-client/wow/types/recipes/recipeEntry";
 
 /** One recipe's materials, each with where to get it, and a strip to jump between them. */
 export default function FarmPlan({ entry, data }: { entry: RecipeEntry; data: FarmData }) {

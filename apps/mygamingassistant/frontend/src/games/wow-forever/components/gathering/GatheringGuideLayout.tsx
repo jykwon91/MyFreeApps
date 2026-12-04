@@ -5,13 +5,13 @@ import GuideSection from "@/games/wow-forever/components/shared/GuideSection";
 import ForeverChangesBox from "@/games/wow-forever/components/professions/ForeverChangesBox";
 import HowToSteps from "@/games/wow-forever/components/professions/HowToSteps";
 import ProfessionRoute from "@/games/wow-forever/components/professions/ProfessionRoute";
-import { CLASSIC_ROUTE_TAG } from "@/games/wow-forever/data/provenance/provenanceTags";
-import type { GatheringGuideBase } from "@/games/wow-forever/types/gathering/gatheringGuideBase";
-import type { GatheringLoadState } from "@/games/wow-forever/types/gathering/gatheringLoadState";
-import type { ZonedData } from "@/games/wow-forever/types/gathering/zonedData";
-import type { PlayerFaction } from "@/games/wow-forever/types/worldMap";
+import { CLASSIC_ROUTE_TAG } from "@mygamingassistant/api-client/wow/data/provenance/provenanceTags";
+import type { GatheringGuideBase } from "@mygamingassistant/api-client/wow/types/gathering/gatheringGuideBase";
+import type { GatheringLoadState } from "@mygamingassistant/api-client/wow/types/gathering/gatheringLoadState";
+import type { ZonedData } from "@mygamingassistant/api-client/wow/types/gathering/zonedData";
+import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
 
-import type { CharacterDefaultState } from "@/games/wow-forever/types/character/characterDefaultState";
+import type { CharacterDefaultState } from "@mygamingassistant/api-client/wow/types/character/characterDefaultState";
 
 interface GatheringGuideLayoutProps<T extends ZonedData> {
   guide: GatheringGuideBase;

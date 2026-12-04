@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
-import tailoringJson from "@/games/wow-forever/data/professions/crafting/tailoring.json";
-import enchantingJson from "@/games/wow-forever/data/professions/crafting/enchanting.json";
-import alchemyJson from "@/games/wow-forever/data/professions/crafting/alchemy.json";
-import blacksmithingJson from "@/games/wow-forever/data/professions/crafting/blacksmithing.json";
-import leatherworkingJson from "@/games/wow-forever/data/professions/crafting/leatherworking.json";
-import engineeringJson from "@/games/wow-forever/data/professions/crafting/engineering.json";
-import firstaidJson from "@/games/wow-forever/data/professions/crafting/firstaid.json";
-import trainerSkillsJson from "@/games/wow-forever/data/professions/crafting/classic/trainerSkills.json";
+import tailoringJson from "@mygamingassistant/api-client/wow/data/professions/crafting/tailoring.json";
+import enchantingJson from "@mygamingassistant/api-client/wow/data/professions/crafting/enchanting.json";
+import alchemyJson from "@mygamingassistant/api-client/wow/data/professions/crafting/alchemy.json";
+import blacksmithingJson from "@mygamingassistant/api-client/wow/data/professions/crafting/blacksmithing.json";
+import leatherworkingJson from "@mygamingassistant/api-client/wow/data/professions/crafting/leatherworking.json";
+import engineeringJson from "@mygamingassistant/api-client/wow/data/professions/crafting/engineering.json";
+import firstaidJson from "@mygamingassistant/api-client/wow/data/professions/crafting/firstaid.json";
+import trainerSkillsJson from "@mygamingassistant/api-client/wow/data/professions/crafting/classic/trainerSkills.json";
 import {
   currentEntryIndex,
   expectedCrafts,
@@ -17,18 +17,18 @@ import {
   resolveRoute,
   skillColors,
   sourceUnknown,
-} from "@/games/wow-forever/crafting/craftRoute";
-import { learnText } from "@/games/wow-forever/crafting/learnText";
-import { shoppingList, shoppingListText } from "@/games/wow-forever/crafting/shoppingList";
-import { effectText } from "@/games/wow-forever/crafting/craftEffect";
-import { CRAFTING_FEATURES } from "@/games/wow-forever/data/professions/crafting/craftingFeatures";
-import { CRAFTING_GUIDES } from "@/games/wow-forever/data/professions/crafting/craftingGuide";
-import { CRAFTING_ROUTES } from "@/games/wow-forever/data/professions/crafting/craftingRoutes";
-import { CRAFTING_RANKS } from "@/games/wow-forever/data/professions/crafting/craftingTrainers";
-import { createSourceLookup, type RawSourcesFile } from "@/games/wow-forever/data/sourceDecode";
-import sourcesJson from "@/games/wow-forever/data/professions/crafting/classic/sources.json";
-import { hasSources } from "@/games/wow-forever/food/recipeSources";
-import type { CraftingFile, CraftingProfession, CraftRecipe, TrainerSkills } from "@/games/wow-forever/types/crafting";
+} from "@mygamingassistant/api-client/wow/crafting/craftRoute";
+import { learnText } from "@mygamingassistant/api-client/wow/crafting/learnText";
+import { shoppingList, shoppingListText } from "@mygamingassistant/api-client/wow/crafting/shoppingList";
+import { effectText } from "@mygamingassistant/api-client/wow/crafting/craftEffect";
+import { CRAFTING_FEATURES } from "@mygamingassistant/api-client/wow/data/professions/crafting/craftingFeatures";
+import { CRAFTING_GUIDES } from "@mygamingassistant/api-client/wow/data/professions/crafting/craftingGuide";
+import { CRAFTING_ROUTES } from "@mygamingassistant/api-client/wow/data/professions/crafting/craftingRoutes";
+import { CRAFTING_RANKS } from "@mygamingassistant/api-client/wow/data/professions/crafting/craftingTrainers";
+import { createSourceLookup, type RawSourcesFile } from "@mygamingassistant/api-client/wow/data/sourceDecode";
+import sourcesJson from "@mygamingassistant/api-client/wow/data/professions/crafting/classic/sources.json";
+import { hasSources } from "@mygamingassistant/api-client/wow/food/recipeSources";
+import type { CraftingFile, CraftingProfession, CraftRecipe, TrainerSkills } from "@mygamingassistant/api-client/wow/types/crafting";
 
 const SOURCES = createSourceLookup(sourcesJson as unknown as RawSourcesFile);
 

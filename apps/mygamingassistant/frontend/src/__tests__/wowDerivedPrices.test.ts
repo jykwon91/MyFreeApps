@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { autoPrice, derivePrices, withDerived, type Makers } from "@/games/wow-forever/crafting/derivedPrices";
-import enchantingJson from "@/games/wow-forever/data/professions/crafting/enchanting.json";
-import type { CraftingFile } from "@/games/wow-forever/types/crafting";
+import { autoPrice, derivePrices, withDerived, type Makers } from "@mygamingassistant/api-client/wow/crafting/derivedPrices";
+import enchantingJson from "@mygamingassistant/api-client/wow/data/professions/crafting/enchanting.json";
+import type { CraftingFile } from "@mygamingassistant/api-client/wow/types/crafting";
 
 const LESSER_ASTRAL = 10998;
 const GREATER_ASTRAL = 11082;

@@ -1,8 +1,8 @@
 import ItemNameLink from "@/games/wow-forever/components/itemPages/ItemNameLink";
-import { formatCost, formatNet } from "@/games/wow-forever/crafting/matPrices";
-import { CRAFT_PROFIT_COPY } from "@/games/wow-forever/data/professions/crafting/craftRouteModeOptions";
-import type { RowSale } from "@/games/wow-forever/types/auctionHouse/rowSale";
-import type { ResolvedCraftStep } from "@/games/wow-forever/types/crafting";
+import { formatCost, formatNet } from "@mygamingassistant/api-client/wow/crafting/matPrices";
+import { CRAFT_PROFIT_COPY } from "@mygamingassistant/api-client/wow/data/professions/crafting/craftRouteModeOptions";
+import type { RowSale } from "@mygamingassistant/api-client/wow/types/auctionHouse/rowSale";
+import type { ResolvedCraftStep } from "@mygamingassistant/api-client/wow/types/crafting";
 
 /** Why the sale is short of the product's price, when it is. */
 function gapNote(sale: RowSale, made: number): string | null {

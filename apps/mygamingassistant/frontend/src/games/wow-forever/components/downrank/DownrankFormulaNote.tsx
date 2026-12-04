@@ -1,6 +1,6 @@
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
-import { DOWNRANK_AMOUNT_WORD, DOWNRANK_PROVENANCE_DETAIL } from "@/games/wow-forever/data/downrank/downrankLabels";
-import type { DownrankKind } from "@/games/wow-forever/types/downrank/downrankKind";
+import { DOWNRANK_AMOUNT_WORD, DOWNRANK_PROVENANCE_DETAIL } from "@mygamingassistant/api-client/wow/data/downrank/downrankLabels";
+import type { DownrankKind } from "@mygamingassistant/api-client/wow/types/downrank/downrankKind";
 
 interface DownrankFormulaNoteProps {
   kind: DownrankKind;

@@ -1,11 +1,11 @@
 import UseCharacterReset from "@/games/wow-forever/components/character/UseCharacterReset";
 import NumberField from "@/games/wow-forever/components/shared/NumberField";
 import SegmentedToggle from "@/games/wow-forever/components/shared/SegmentedToggle";
-import { FARM_TEXT } from "@/games/wow-forever/data/farm/farmConfig";
-import { levelCap, playerLevel } from "@/games/wow-forever/data/levelCap";
-import { PLAYER_FACTION_OPTIONS } from "@/games/wow-forever/data/playerFactionOptions";
-import { useCharacterReset } from "@/games/wow-forever/hooks/useCharacterReset";
-import type { PlayerSettings } from "@/games/wow-forever/hooks/usePlayerSettings";
+import { FARM_TEXT } from "@mygamingassistant/api-client/wow/data/farm/farmConfig";
+import { levelCap, playerLevel } from "@mygamingassistant/api-client/wow/data/levelCap";
+import { PLAYER_FACTION_OPTIONS } from "@mygamingassistant/api-client/wow/data/playerFactionOptions";
+import { useCharacterReset } from "@mygamingassistant/api-client/wow/hooks/useCharacterReset";
+import type { PlayerSettings } from "@mygamingassistant/api-client/wow/hooks/usePlayerSettings";
 
 interface FarmPlayerInputsProps {
   player: PlayerSettings;

@@ -1,7 +1,7 @@
 import GuildDuelSide from "@/games/wow-forever/components/guild/GuildDuelSide";
-import { HOT_RACES_COPY } from "@/games/wow-forever/data/guild/guildHallCopy";
-import { unitCount } from "@/games/wow-forever/lib/guild/guildChase";
-import type { HotRace } from "@/games/wow-forever/types/guild/hotRace";
+import { HOT_RACES_COPY } from "@mygamingassistant/api-client/wow/data/guild/guildHallCopy";
+import { unitCount } from "@mygamingassistant/api-client/wow/lib/guild/guildChase";
+import type { HotRace } from "@mygamingassistant/api-client/wow/types/guild/hotRace";
 
 interface GuildDuelCardProps {
   race: HotRace;

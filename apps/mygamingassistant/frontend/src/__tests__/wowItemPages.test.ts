@@ -1,29 +1,29 @@
 import { describe, expect, it } from "vitest";
-import { ITEM_PAGE_SHARD_COUNT } from "@/games/wow-forever/data/itemPages/itemPageConfig";
-import { CLASSIC_ITEM_SHARDS, FOREVER_ITEM_SHARDS } from "@/games/wow-forever/data/itemPages/itemPageShards";
-import { craftedLine, craftingGuideHref } from "@/games/wow-forever/lib/itemPages/craftedText";
-import { decodeItemFacts } from "@/games/wow-forever/lib/itemPages/decodeItemFacts";
+import { ITEM_PAGE_SHARD_COUNT } from "@mygamingassistant/api-client/wow/data/itemPages/itemPageConfig";
+import { CLASSIC_ITEM_SHARDS, FOREVER_ITEM_SHARDS } from "@mygamingassistant/api-client/wow/data/itemPages/itemPageShards";
+import { craftedLine, craftingGuideHref } from "@mygamingassistant/api-client/wow/lib/itemPages/craftedText";
+import { decodeItemFacts } from "@mygamingassistant/api-client/wow/lib/itemPages/decodeItemFacts";
 import {
   bindText,
   instanceDropText,
   instanceLevelText,
   questLevelText,
   weaponDps,
-} from "@/games/wow-forever/lib/itemPages/describeItem";
-import { backFromState } from "@/games/wow-forever/lib/itemPages/itemPageBack";
-import { itemPageHref, parseItemId } from "@/games/wow-forever/lib/itemPages/itemPageHref";
-import { loadItemPage } from "@/games/wow-forever/lib/itemPages/itemPageLoader";
-import { itemPageShard, shardFileName, shardLoader } from "@/games/wow-forever/lib/itemPages/itemPageShard";
-import { ITEM_SOURCE_SECTION, itemSourceSections } from "@/games/wow-forever/lib/itemPages/itemSourceSections";
-import { itemStatLines } from "@/games/wow-forever/lib/itemPages/itemStatLines";
-import { noSourceText } from "@/games/wow-forever/lib/itemPages/noSourceText";
-import type { ClientItem } from "@/games/wow-forever/types/clientItem";
-import type { InstanceDrop } from "@/games/wow-forever/types/itemPages/instanceDrop";
-import type { ItemPage } from "@/games/wow-forever/types/itemPages/itemPage";
-import type { ItemPageResult } from "@/games/wow-forever/types/itemPages/itemPageResult";
-import { ITEM_PAGE_RESULT } from "@/games/wow-forever/types/itemPages/itemPageResultKind";
-import type { ItemQuest } from "@/games/wow-forever/types/itemPages/itemQuest";
-import { FACTION } from "@/games/wow-forever/types/worldMap";
+} from "@mygamingassistant/api-client/wow/lib/itemPages/describeItem";
+import { backFromState } from "@mygamingassistant/api-client/wow/lib/itemPages/itemPageBack";
+import { itemPageHref, parseItemId } from "@mygamingassistant/api-client/wow/lib/itemPages/itemPageHref";
+import { loadItemPage } from "@mygamingassistant/api-client/wow/lib/itemPages/itemPageLoader";
+import { itemPageShard, shardFileName, shardLoader } from "@mygamingassistant/api-client/wow/lib/itemPages/itemPageShard";
+import { ITEM_SOURCE_SECTION, itemSourceSections } from "@mygamingassistant/api-client/wow/lib/itemPages/itemSourceSections";
+import { itemStatLines } from "@mygamingassistant/api-client/wow/lib/itemPages/itemStatLines";
+import { noSourceText } from "@mygamingassistant/api-client/wow/lib/itemPages/noSourceText";
+import type { ClientItem } from "@mygamingassistant/api-client/wow/types/clientItem";
+import type { InstanceDrop } from "@mygamingassistant/api-client/wow/types/itemPages/instanceDrop";
+import type { ItemPage } from "@mygamingassistant/api-client/wow/types/itemPages/itemPage";
+import type { ItemPageResult } from "@mygamingassistant/api-client/wow/types/itemPages/itemPageResult";
+import { ITEM_PAGE_RESULT } from "@mygamingassistant/api-client/wow/types/itemPages/itemPageResultKind";
+import type { ItemQuest } from "@mygamingassistant/api-client/wow/types/itemPages/itemQuest";
+import { FACTION } from "@mygamingassistant/api-client/wow/types/worldMap";
 
 function found(result: ItemPageResult): ItemPage {
   if (result.kind !== ITEM_PAGE_RESULT.found) throw new Error(`expected a found item, got ${result.kind}`);

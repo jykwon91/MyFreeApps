@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { showError, showSuccess } from "@platform/ui";
-import { loadAllCraftingData } from "@/games/wow-forever/crafting/loadCraftingData";
+import { loadAllCraftingData } from "@mygamingassistant/api-client/wow/crafting/loadCraftingData";
 import { PRICES_ADDON_ZIP_NAME } from "@/games/wow-forever/data/auctionHouse/pricesAddonFiles";
-import { DEFAULT_PRICE_SERVER } from "@/games/wow-forever/data/priceServers";
-import { PRICE_FACTIONS } from "@/games/wow-forever/data/priceFactions";
-import { fetchAskPrices } from "@/games/wow-forever/lib/ask/askLiveData";
-import { loadDisenchantTables } from "@/games/wow-forever/lib/auctionHouse/loadDisenchantTables";
-import { loadQuestItemObjectives } from "@/games/wow-forever/lib/auctionHouse/loadQuestItemObjectives";
+import { DEFAULT_PRICE_SERVER } from "@mygamingassistant/api-client/wow/data/priceServers";
+import { PRICE_FACTIONS } from "@mygamingassistant/api-client/wow/data/priceFactions";
+import { fetchAskPrices } from "@mygamingassistant/api-client/wow/lib/ask/askLiveData";
+import { loadDisenchantTables } from "@mygamingassistant/api-client/wow/lib/auctionHouse/loadDisenchantTables";
+import { loadQuestItemObjectives } from "@mygamingassistant/api-client/wow/lib/auctionHouse/loadQuestItemObjectives";
 import { pricesAddonZip } from "@/games/wow-forever/lib/auctionHouse/pricesAddonZip";
 import { downloadZip } from "@/lib/downloadBlob";
 import { store } from "@/lib/store";

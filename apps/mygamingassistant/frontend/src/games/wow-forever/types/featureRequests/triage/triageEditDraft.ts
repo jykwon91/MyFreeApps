@@ -1,5 +1,5 @@
-import type { FeatureArea } from "@/games/wow-forever/types/featureRequests/featureArea";
-import type { FeatureFeasibility } from "@/games/wow-forever/types/featureRequests/featureFeasibility";
+import type { FeatureArea } from "@mygamingassistant/api-client/wow/types/featureRequests/featureArea";
+import type { FeatureFeasibility } from "@mygamingassistant/api-client/wow/types/featureRequests/featureFeasibility";
 
 /** The edit sheet's form. Optional text is "" while empty; it's sent as null. */
 export interface TriageEditDraft {

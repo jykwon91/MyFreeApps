@@ -1,9 +1,9 @@
 import ItemBrowserCard from "@/games/wow-forever/components/itemBrowser/ItemBrowserCard";
 import ItemBrowserRow from "@/games/wow-forever/components/itemBrowser/ItemBrowserRow";
 import EmptyStateNote from "@/games/wow-forever/components/shared/EmptyStateNote";
-import { ITEM_BROWSER_PAGE_SIZE, ITEM_BROWSER_TEXT } from "@/games/wow-forever/data/itemBrowser/itemBrowserConfig";
-import { ITEM_BROWSER_VIEW, type ItemBrowserView } from "@/games/wow-forever/types/itemBrowser/itemBrowserView";
-import type { ItemIndexEntry } from "@/games/wow-forever/types/itemBrowser/itemIndexEntry";
+import { ITEM_BROWSER_PAGE_SIZE, ITEM_BROWSER_TEXT } from "@mygamingassistant/api-client/wow/data/itemBrowser/itemBrowserConfig";
+import { ITEM_BROWSER_VIEW, type ItemBrowserView } from "@mygamingassistant/api-client/wow/types/itemBrowser/itemBrowserView";
+import type { ItemIndexEntry } from "@mygamingassistant/api-client/wow/types/itemBrowser/itemIndexEntry";
 
 interface ItemBrowserListProps {
   items: readonly ItemIndexEntry[];

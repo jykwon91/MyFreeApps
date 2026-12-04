@@ -2,7 +2,7 @@
 
     python -m scripts.wow_macros.build
 
-Writes ``frontend/src/games/wow-forever/data/macros/macroNames.json`` from the
+Writes ``api-client/src/wow/data/macros/macroNames.json`` from the
 Forever client (the build pinned in ``sources.py``):
 
 - ``classes``: for each class, every spell its talent-tree skill lines teach

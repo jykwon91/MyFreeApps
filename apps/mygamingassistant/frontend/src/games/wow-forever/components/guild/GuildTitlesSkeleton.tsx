@@ -1,5 +1,5 @@
 import GuildSkeletonCard from "@/games/wow-forever/components/guild/GuildSkeletonCard";
-import { GUILD_TITLE_SKELETON_ROWS } from "@/games/wow-forever/data/guild/guildTitles";
+import { GUILD_TITLE_SKELETON_ROWS } from "@mygamingassistant/api-client/wow/data/guild/guildTitles";
 
 /** The Titles tab while it loads: heading, tagline, title cards. */
 export default function GuildTitlesSkeleton() {

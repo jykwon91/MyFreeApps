@@ -10,7 +10,7 @@
 import type { Page } from "@playwright/test";
 import { test, expect } from "@platform/ui/test-support/crashGuard";
 import { stubUnmatchedApi } from "@platform/ui/test-support/mockSession";
-import { RARE_FIT_LEVELS_ABOVE, RARE_FIT_LEVELS_BELOW } from "../../src/games/wow-forever/data/rares/raresConfig";
+import { RARE_FIT_LEVELS_ABOVE, RARE_FIT_LEVELS_BELOW } from "@mygamingassistant/api-client/wow/data/rares/raresConfig";
 import { ALL_RARES, CONFIRMED_RARES, FIT_LEVELS_ABOVE, FIT_LEVELS_BELOW, rareCount } from "./fixtures/wowRaresDataCounts";
 import { MIN_TOUCH_TARGET } from "@platform/ui/test-support/constants/minTouchTarget";
 

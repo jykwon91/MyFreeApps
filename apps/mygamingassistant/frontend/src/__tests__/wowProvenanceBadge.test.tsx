@@ -10,9 +10,9 @@ import {
   PROVENANCE_GUIDE,
   PROVENANCE_LABEL,
   PROVENANCE_ORDER,
-} from "@/games/wow-forever/data/provenance/provenanceLabels";
-import { ITEM_TOOLTIP_SHOW_DELAY_MS } from "@/games/wow-forever/data/itemPages/itemTooltipConfig";
-import { PROVENANCE } from "@/games/wow-forever/types/provenance/provenance";
+} from "@mygamingassistant/api-client/wow/data/provenance/provenanceLabels";
+import { ITEM_TOOLTIP_SHOW_DELAY_MS } from "@mygamingassistant/api-client/wow/data/itemPages/itemTooltipConfig";
+import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
 
 /** jsdom has no focus-visible heuristic, so play the browser: keyboard focus matches it, a click or tap doesn't. */
 function stubFocusVisible(matches: boolean) {

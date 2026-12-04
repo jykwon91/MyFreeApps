@@ -1,10 +1,10 @@
 import { useMemo } from "react";
 import RaceCard from "@/games/wow-forever/components/races/RaceCard";
 import RaceFiltersBar from "@/games/wow-forever/components/races/RaceFiltersBar";
-import { RACES_TEXT } from "@/games/wow-forever/data/races/racesConfig";
-import { useRaceFilters } from "@/games/wow-forever/hooks/useRaceFilters";
-import { filterRaces, raceFilterCounts, shownRacialCount } from "@/games/wow-forever/lib/races/filterRaces";
-import type { Race } from "@/games/wow-forever/types/races/race";
+import { RACES_TEXT } from "@mygamingassistant/api-client/wow/data/races/racesConfig";
+import { useRaceFilters } from "@mygamingassistant/api-client/wow/hooks/useRaceFilters";
+import { filterRaces, raceFilterCounts, shownRacialCount } from "@mygamingassistant/api-client/wow/lib/races/filterRaces";
+import type { Race } from "@mygamingassistant/api-client/wow/types/races/race";
 
 /** Every race: the filters, a count, then the race cards (or an empty state with Reset). */
 export default function RacesList({ races }: { races: readonly Race[] }) {

@@ -1,8 +1,8 @@
 import { useState } from "react";
 import clsx from "clsx";
 import RouteSketch from "@/games/wow-forever/components/worldMap/RouteSketch";
-import { formatYards } from "@/games/wow-forever/worldMap/geometry";
-import type { InsideRun } from "@/games/wow-forever/worldMap/insideRuns";
+import { formatYards } from "@mygamingassistant/api-client/wow/worldMap/geometry";
+import type { InsideRun } from "@mygamingassistant/api-client/wow/worldMap/insideRuns";
 
 interface InsideSketchProps {
   run: InsideRun;

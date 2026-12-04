@@ -4,14 +4,14 @@
  * (only a known "no").
  */
 import { describe, expect, it } from "vitest";
-import { canWear } from "@/games/wow-forever/gear/gearFilters";
-import { equippedComparisons } from "@/games/wow-forever/lib/itemCompare/equippedComparisons";
-import { formatVerdictPct } from "@/games/wow-forever/lib/itemCompare/formatVerdictPct";
-import { upgradeVerdict } from "@/games/wow-forever/lib/itemCompare/upgradeVerdict";
-import { verdictScoring } from "@/games/wow-forever/lib/itemCompare/verdictScoring";
-import { cantUseText, scoredForText, verdictText } from "@/games/wow-forever/lib/itemCompare/verdictText";
-import type { CharacterItem } from "@/games/wow-forever/types/character/characterItem";
-import type { ClientItem } from "@/games/wow-forever/types/clientItem";
+import { canWear } from "@mygamingassistant/api-client/wow/gear/gearFilters";
+import { equippedComparisons } from "@mygamingassistant/api-client/wow/lib/itemCompare/equippedComparisons";
+import { formatVerdictPct } from "@mygamingassistant/api-client/wow/lib/itemCompare/formatVerdictPct";
+import { upgradeVerdict } from "@mygamingassistant/api-client/wow/lib/itemCompare/upgradeVerdict";
+import { verdictScoring } from "@mygamingassistant/api-client/wow/lib/itemCompare/verdictScoring";
+import { cantUseText, scoredForText, verdictText } from "@mygamingassistant/api-client/wow/lib/itemCompare/verdictText";
+import type { CharacterItem } from "@mygamingassistant/api-client/wow/types/character/characterItem";
+import type { ClientItem } from "@mygamingassistant/api-client/wow/types/clientItem";
 
 function item(overrides: Partial<ClientItem>): ClientItem {
   return {

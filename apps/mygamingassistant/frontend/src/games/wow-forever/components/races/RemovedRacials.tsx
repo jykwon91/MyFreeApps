@@ -1,6 +1,6 @@
 import { useLocation } from "react-router-dom";
 import RacialRow from "@/games/wow-forever/components/races/RacialRow";
-import type { Racial } from "@/games/wow-forever/types/races/racial";
+import type { Racial } from "@mygamingassistant/api-client/wow/types/races/racial";
 
 /**
  * The racials Forever removed, collapsed at the bottom of the card ("Removed in Forever (2): Diplomacy, …").

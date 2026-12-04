@@ -2,8 +2,8 @@ import LoadErrorRetry from "@/components/game/LoadErrorRetry";
 import TalentCalculator from "@/games/wow-forever/components/talents/TalentCalculator";
 import TalentCalculatorSkeleton from "@/games/wow-forever/components/talents/TalentCalculatorSkeleton";
 import TalentFootnote from "@/games/wow-forever/components/talents/TalentFootnote";
-import type { WowClassId } from "@/games/wow-forever/data/classes";
-import { useTalentClass } from "@/games/wow-forever/hooks/useTalentClass";
+import type { WowClassId } from "@mygamingassistant/api-client/wow/data/classes";
+import { useTalentClass } from "@mygamingassistant/api-client/wow/hooks/useTalentClass";
 
 /** One class's calculator once its trees (their own chunk) have loaded. */
 export default function TalentClassView({ classId }: { classId: WowClassId }) {

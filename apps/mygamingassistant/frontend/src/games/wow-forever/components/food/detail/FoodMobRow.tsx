@@ -1,6 +1,6 @@
 import FoodDirectionsLink from "@/games/wow-forever/components/food/detail/FoodDirectionsLink";
-import { describeMob, placeLabel } from "@/games/wow-forever/food/recipeSources";
-import type { DropMob } from "@/games/wow-forever/types/recipeSources";
+import { describeMob, placeLabel } from "@mygamingassistant/api-client/wow/food/recipeSources";
+import type { DropMob } from "@mygamingassistant/api-client/wow/types/recipeSources";
 
 interface FoodMobRowProps {
   mob: Pick<DropMob, "name" | "minLevel" | "maxLevel" | "chance" | "spot">;

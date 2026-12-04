@@ -81,7 +81,7 @@ ZONES_FILE = WOW_DATA_DIR / "worldMap" / "zones.json"
 SHARD_COUNT = 64
 # One quest in another quest's line, as its shard row shows it: title, level, first giver's name.
 STEP_COLUMNS = ["title", "level", "giver"]
-# Must match QUEST_SHARD_COUNT in frontend/src/games/wow-forever/data/quests/questsConfig.ts.
+# Must match QUEST_SHARD_COUNT in api-client/src/wow/data/quests/questsConfig.ts.
 INDEX_COLUMNS = ["id", "name", "level", "minLevel", "side", "zoneId", "isNew"]
 DUNGEON_KIND = "dungeon"
 

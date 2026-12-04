@@ -3,10 +3,10 @@ import RacialStatusChip from "@/games/wow-forever/components/races/RacialStatusC
 import RacialVariantLines from "@/games/wow-forever/components/races/RacialVariantLines";
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
-import { RACES_TEXT, RACIAL_KIND_LABEL, RACIAL_STATUS } from "@/games/wow-forever/data/races/racesConfig";
-import { fileIcon } from "@/games/wow-forever/lib/icons/wowIcons";
-import { PROVENANCE } from "@/games/wow-forever/types/provenance/provenance";
-import type { Racial } from "@/games/wow-forever/types/races/racial";
+import { RACES_TEXT, RACIAL_KIND_LABEL, RACIAL_STATUS } from "@mygamingassistant/api-client/wow/data/races/racesConfig";
+import { fileIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIcons";
+import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
+import type { Racial } from "@mygamingassistant/api-client/wow/types/races/racial";
 
 /** One racial: icon, name (its own anchor), Active/Passive, status, then its text — or Classic's next to Forever's when it changed. */
 export default function RacialRow({ racial }: { racial: Racial }) {

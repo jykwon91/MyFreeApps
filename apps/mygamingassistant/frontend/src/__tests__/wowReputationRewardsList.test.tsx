@@ -3,11 +3,11 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import ReputationRewardsList from "@/games/wow-forever/components/reputation/ReputationRewardsList";
-import { REPUTATION_PROFESSIONS_STORAGE_KEY } from "@/games/wow-forever/data/reputation/reputationConfig";
-import type { FactionEarn } from "@/games/wow-forever/types/reputation/factionEarn";
-import type { ReputationData } from "@/games/wow-forever/types/reputation/reputationData";
-import type { ReputationReward } from "@/games/wow-forever/types/reputation/reputationReward";
-import { FACTION } from "@/games/wow-forever/types/worldMap";
+import { REPUTATION_PROFESSIONS_STORAGE_KEY } from "@mygamingassistant/api-client/wow/data/reputation/reputationConfig";
+import type { FactionEarn } from "@mygamingassistant/api-client/wow/types/reputation/factionEarn";
+import type { ReputationData } from "@mygamingassistant/api-client/wow/types/reputation/reputationData";
+import type { ReputationReward } from "@mygamingassistant/api-client/wow/types/reputation/reputationReward";
+import { FACTION } from "@mygamingassistant/api-client/wow/types/worldMap";
 import { fixtureList } from "./wowClientItemsFixture";
 
 function reward(overrides: Partial<ReputationReward>): ReputationReward {

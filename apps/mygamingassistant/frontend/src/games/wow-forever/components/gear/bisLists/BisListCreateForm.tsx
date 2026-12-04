@@ -3,13 +3,13 @@ import { Button, Select } from "@platform/ui";
 import BisListStartNote from "@/games/wow-forever/components/gear/bisLists/BisListStartNote";
 import NumberField from "@/games/wow-forever/components/shared/NumberField";
 import SegmentedToggle from "@/games/wow-forever/components/shared/SegmentedToggle";
-import { MAX_BIS_LIST_NAME_LENGTH } from "@/games/wow-forever/data/bisLists/bisListConfig";
-import { BIS_LIST_PHASE, BIS_LIST_PHASES } from "@/games/wow-forever/data/bisLists/bisListPhases";
-import { BIS_LIST_START, BIS_LIST_START_OPTIONS } from "@/games/wow-forever/data/bisLists/bisListStartOptions";
-import { findClass, firstSpec } from "@/games/wow-forever/data/classes";
-import { MAX_LEVEL } from "@/games/wow-forever/data/levelCap";
-import { suggestedBisListName } from "@/games/wow-forever/lib/bisLists/bisListText";
-import type { BisListDraft } from "@/games/wow-forever/types/bisLists/bisListDraft";
+import { MAX_BIS_LIST_NAME_LENGTH } from "@mygamingassistant/api-client/wow/data/bisLists/bisListConfig";
+import { BIS_LIST_PHASE, BIS_LIST_PHASES } from "@mygamingassistant/api-client/wow/data/bisLists/bisListPhases";
+import { BIS_LIST_START, BIS_LIST_START_OPTIONS } from "@mygamingassistant/api-client/wow/data/bisLists/bisListStartOptions";
+import { findClass, firstSpec } from "@mygamingassistant/api-client/wow/data/classes";
+import { MAX_LEVEL } from "@mygamingassistant/api-client/wow/data/levelCap";
+import { suggestedBisListName } from "@mygamingassistant/api-client/wow/lib/bisLists/bisListText";
+import type { BisListDraft } from "@mygamingassistant/api-client/wow/types/bisLists/bisListDraft";
 import ClassSelect from "@/games/wow-forever/components/shared/ClassSelect";
 
 interface BisListCreateFormProps {

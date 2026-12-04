@@ -1,10 +1,10 @@
 import { useState } from "react";
 import BeastName from "@/games/wow-forever/components/hunterPets/BeastName";
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
-import { HUNTER_PETS_EMPTY, TEACHERS_PREVIEW } from "@/games/wow-forever/data/hunterPets/hunterPetsConfig";
-import type { PetAbilityRank } from "@/games/wow-forever/types/hunterPets/petAbilityRank";
-import type { TamableBeast } from "@/games/wow-forever/types/hunterPets/tamableBeast";
-import { PROVENANCE } from "@/games/wow-forever/types/provenance/provenance";
+import { HUNTER_PETS_EMPTY, TEACHERS_PREVIEW } from "@mygamingassistant/api-client/wow/data/hunterPets/hunterPetsConfig";
+import type { PetAbilityRank } from "@mygamingassistant/api-client/wow/types/hunterPets/petAbilityRank";
+import type { TamableBeast } from "@mygamingassistant/api-client/wow/types/hunterPets/tamableBeast";
+import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
 
 interface AbilityRankRowProps {
   rank: PetAbilityRank;

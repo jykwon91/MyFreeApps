@@ -1,18 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { GATHERING_RANKS } from "@/games/wow-forever/data/professions/gathering/gatheringRanks";
-import { MINING_TRAINERS } from "@/games/wow-forever/data/professions/gathering/gatheringTrainers";
-import { gatherNow } from "@/games/wow-forever/gathering/gatherNow";
-import { nearestTrainer } from "@/games/wow-forever/gathering/nearestTrainer";
-import { isWorthSkill, nodeColor, nodeThresholds } from "@/games/wow-forever/gathering/nodeColors";
-import { cappedRank, rankAdvice } from "@/games/wow-forever/gathering/rankCaps";
-import { rankZones } from "@/games/wow-forever/gathering/rankZones";
-import { resolveNodes } from "@/games/wow-forever/gathering/resolveNodes";
-import { zoneLevelNote } from "@/games/wow-forever/gathering/zoneLevelNote";
-import type { GatheringNode } from "@/games/wow-forever/types/gathering/gatheringNode";
-import type { ResolvedNode } from "@/games/wow-forever/types/gathering/resolvedNode";
-import { SKILL_COLOR } from "@/games/wow-forever/types/gathering/skillColor";
-import type { ItemSources, MobSpot, ObjectSpot } from "@/games/wow-forever/types/recipeSources";
-import { FACTION, type Territory, type WorldZone } from "@/games/wow-forever/types/worldMap";
+import { GATHERING_RANKS } from "@mygamingassistant/api-client/wow/data/professions/gathering/gatheringRanks";
+import { MINING_TRAINERS } from "@mygamingassistant/api-client/wow/data/professions/gathering/gatheringTrainers";
+import { gatherNow } from "@mygamingassistant/api-client/wow/gathering/gatherNow";
+import { nearestTrainer } from "@mygamingassistant/api-client/wow/gathering/nearestTrainer";
+import { isWorthSkill, nodeColor, nodeThresholds } from "@mygamingassistant/api-client/wow/gathering/nodeColors";
+import { cappedRank, rankAdvice } from "@mygamingassistant/api-client/wow/gathering/rankCaps";
+import { rankZones } from "@mygamingassistant/api-client/wow/gathering/rankZones";
+import { resolveNodes } from "@mygamingassistant/api-client/wow/gathering/resolveNodes";
+import { zoneLevelNote } from "@mygamingassistant/api-client/wow/gathering/zoneLevelNote";
+import type { GatheringNode } from "@mygamingassistant/api-client/wow/types/gathering/gatheringNode";
+import type { ResolvedNode } from "@mygamingassistant/api-client/wow/types/gathering/resolvedNode";
+import { SKILL_COLOR } from "@mygamingassistant/api-client/wow/types/gathering/skillColor";
+import type { ItemSources, MobSpot, ObjectSpot } from "@mygamingassistant/api-client/wow/types/recipeSources";
+import { FACTION, type Territory, type WorldZone } from "@mygamingassistant/api-client/wow/types/worldMap";
 
 function spot(zoneId: number, zoneName: string, territory: Territory | null): MobSpot {
   return { zoneId, zoneName, subzone: "", x: 50, y: 50, territory };

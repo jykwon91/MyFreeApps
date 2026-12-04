@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_COL_DIR, sortByColumn, toggleColumnSort } from "@/games/wow-forever/lib/auctionHouse/auctionColumnSort";
-import type { AuctionPrice } from "@/games/wow-forever/types/auctionPrice";
+import { DEFAULT_COL_DIR, sortByColumn, toggleColumnSort } from "@mygamingassistant/api-client/wow/lib/auctionHouse/auctionColumnSort";
+import type { AuctionPrice } from "@mygamingassistant/api-client/wow/types/auctionPrice";
 
 function price(itemId: number, name: string, marketValue: number, minBuyout: number, quantity: number): AuctionPrice {
   return { itemId, name, marketValue, minBuyout, quantity, listings: 1 };

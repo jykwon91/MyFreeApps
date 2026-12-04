@@ -1,7 +1,7 @@
 import { AUCTION_ROW_GRID, AUCTION_ROW_GRID_UPGRADE } from "@/games/wow-forever/components/auctionHouse/auctionGrid";
 import AuctionColumnHeader from "@/games/wow-forever/components/auctionHouse/AuctionColumnHeader";
-import type { AuctionColumnSort } from "@/games/wow-forever/types/auctionHouse/auctionColumnSort";
-import type { SortDirection } from "@/games/wow-forever/types/professionTiers/sortDirection";
+import type { AuctionColumnSort } from "@mygamingassistant/api-client/wow/types/auctionHouse/auctionColumnSort";
+import type { SortDirection } from "@mygamingassistant/api-client/wow/types/professionTiers/sortDirection";
 
 interface AuctionHeaderRowProps {
   colSort: AuctionColumnSort | null;

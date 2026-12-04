@@ -1,13 +1,13 @@
 import { useId, useMemo, useState, type ReactNode } from "react";
 import SearchCombobox, { type ComboGroup } from "@/games/wow-forever/components/worldMap/SearchCombobox";
-import type { WorldMapData } from "@/games/wow-forever/types/worldMap";
-import { areaLabel } from "@/games/wow-forever/worldMap/describeRank";
-import { defaultResultCount, type MapSearch } from "@/games/wow-forever/worldMap/mapSearch";
-import { placeLabel, PLACE_KIND, type Place } from "@/games/wow-forever/worldMap/places";
-import { searchMap, type SearchContext } from "@/games/wow-forever/worldMap/search";
-import { normalizeText } from "@/games/wow-forever/worldMap/searchText";
-import { ENDPOINT_KIND, type TripStart } from "@/games/wow-forever/worldMap/trip";
-import { resolveWhere, WHERE_RESULT } from "@/games/wow-forever/worldMap/where";
+import type { WorldMapData } from "@mygamingassistant/api-client/wow/types/worldMap";
+import { areaLabel } from "@mygamingassistant/api-client/wow/worldMap/describeRank";
+import { defaultResultCount, type MapSearch } from "@mygamingassistant/api-client/wow/worldMap/mapSearch";
+import { placeLabel, PLACE_KIND, type Place } from "@mygamingassistant/api-client/wow/worldMap/places";
+import { searchMap, type SearchContext } from "@mygamingassistant/api-client/wow/worldMap/search";
+import { normalizeText } from "@mygamingassistant/api-client/wow/worldMap/searchText";
+import { ENDPOINT_KIND, type TripStart } from "@mygamingassistant/api-client/wow/worldMap/trip";
+import { resolveWhere, WHERE_RESULT } from "@mygamingassistant/api-client/wow/worldMap/where";
 
 /** A choice above the search results ("Your location", "Choose on map"). */
 export interface FieldShortcut {

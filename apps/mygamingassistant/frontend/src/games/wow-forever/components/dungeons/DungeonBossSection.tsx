@@ -1,10 +1,10 @@
 import BossLootRow from "@/games/wow-forever/components/dungeons/BossLootRow";
 import { DETAIL_SECTION } from "@/games/wow-forever/components/food/detail/detailStyles";
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
-import { DUNGEON_LOOT_EMPTY } from "@/games/wow-forever/data/dungeons/dungeonPageConfig";
-import { bossAnchorId } from "@/games/wow-forever/lib/dungeons/dungeonHref";
-import type { DungeonBoss } from "@/games/wow-forever/types/dungeons/dungeonBoss";
-import { PROVENANCE } from "@/games/wow-forever/types/provenance/provenance";
+import { DUNGEON_LOOT_EMPTY } from "@mygamingassistant/api-client/wow/data/dungeons/dungeonPageConfig";
+import { bossAnchorId } from "@mygamingassistant/api-client/wow/lib/dungeons/dungeonHref";
+import type { DungeonBoss } from "@mygamingassistant/api-client/wow/types/dungeons/dungeonBoss";
+import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
 
 interface DungeonBossSectionProps {
   boss: DungeonBoss;

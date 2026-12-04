@@ -1,9 +1,9 @@
 import StoryCard from "@/games/wow-forever/components/featureRequests/StoryCard";
 import FocusHeading from "@/games/wow-forever/components/shared/FocusHeading";
-import { RESULT_PRIMARY_ACTION, RESULT_SECONDARY_ACTION } from "@/games/wow-forever/data/featureRequests/suggestStyles";
-import { SUGGEST_COPY } from "@/games/wow-forever/data/featureRequests/suggestCopy";
-import { playersAskedLabel } from "@/games/wow-forever/lib/featureRequests/featureRequestFormat";
-import type { DuplicateVerdictResponse } from "@/games/wow-forever/types/featureRequests/duplicateVerdictResponse";
+import { RESULT_PRIMARY_ACTION, RESULT_SECONDARY_ACTION } from "@mygamingassistant/api-client/wow/data/featureRequests/suggestStyles";
+import { SUGGEST_COPY } from "@mygamingassistant/api-client/wow/data/featureRequests/suggestCopy";
+import { playersAskedLabel } from "@mygamingassistant/api-client/wow/lib/featureRequests/featureRequestFormat";
+import type { DuplicateVerdictResponse } from "@mygamingassistant/api-client/wow/types/featureRequests/duplicateVerdictResponse";
 
 interface SuggestionDuplicateResultProps {
   response: DuplicateVerdictResponse;

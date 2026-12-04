@@ -2,12 +2,12 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { loadAllCraftingData } from "@/games/wow-forever/crafting/loadCraftingData";
-import { addonPriceLua } from "@/games/wow-forever/lib/auctionHouse/addonPriceLua";
-import { loadDisenchantTables } from "@/games/wow-forever/lib/auctionHouse/loadDisenchantTables";
-import { loadQuestItemObjectives } from "@/games/wow-forever/lib/auctionHouse/loadQuestItemObjectives";
-import type { PriceHouse } from "@/games/wow-forever/types/priceHouse";
-import type { PriceListResponse } from "@/games/wow-forever/types/priceListResponse";
+import { loadAllCraftingData } from "@mygamingassistant/api-client/wow/crafting/loadCraftingData";
+import { addonPriceLua } from "@mygamingassistant/api-client/wow/lib/auctionHouse/addonPriceLua";
+import { loadDisenchantTables } from "@mygamingassistant/api-client/wow/lib/auctionHouse/loadDisenchantTables";
+import { loadQuestItemObjectives } from "@mygamingassistant/api-client/wow/lib/auctionHouse/loadQuestItemObjectives";
+import type { PriceHouse } from "@mygamingassistant/api-client/wow/types/priceHouse";
+import type { PriceListResponse } from "@mygamingassistant/api-client/wow/types/priceListResponse";
 import { refreshPricesAddon } from "../refreshPricesAddon";
 
 const COLUMNS = ["item_id", "market_value", "min_buyout", "quantity", "listings", "name"];

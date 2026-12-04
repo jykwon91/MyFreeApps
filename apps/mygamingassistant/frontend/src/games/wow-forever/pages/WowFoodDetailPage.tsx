@@ -8,14 +8,14 @@ import FoodRecipeSection from "@/games/wow-forever/components/food/detail/FoodRe
 import { DETAIL_CHIP, DETAIL_LINK, FACTION_NAME } from "@/games/wow-forever/components/food/detail/detailStyles";
 import ItemIcon from "@/games/wow-forever/components/shared/ItemIcon";
 import WowPageHeader from "@/games/wow-forever/components/shared/WowPageHeader";
-import { FOOD_DATA_BUILD, FOODS, TRAINER_SKILLS } from "@/games/wow-forever/data/food/foodData";
-import { RECIPE_SOURCE_DATA, recipeSourcesFor } from "@/games/wow-forever/data/food/recipeSourceData";
-import { getItSummary } from "@/games/wow-forever/food/recipeSources";
-import { useFoodPickerSettings } from "@/games/wow-forever/hooks/useFoodPickerSettings";
-import { usePlayerSettings } from "@/games/wow-forever/hooks/usePlayerSettings";
-import type { FoodKind } from "@/games/wow-forever/types/food";
+import { FOOD_DATA_BUILD, FOODS, TRAINER_SKILLS } from "@mygamingassistant/api-client/wow/data/food/foodData";
+import { RECIPE_SOURCE_DATA, recipeSourcesFor } from "@mygamingassistant/api-client/wow/data/food/recipeSourceData";
+import { getItSummary } from "@mygamingassistant/api-client/wow/food/recipeSources";
+import { useFoodPickerSettings } from "@mygamingassistant/api-client/wow/hooks/useFoodPickerSettings";
+import { usePlayerSettings } from "@mygamingassistant/api-client/wow/hooks/usePlayerSettings";
+import type { FoodKind } from "@mygamingassistant/api-client/wow/types/food";
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
-import { PROVENANCE } from "@/games/wow-forever/types/provenance/provenance";
+import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
 
 const KIND_LABEL: Record<FoodKind, string> = { food: "Food", drink: "Drink", feast: "Feast", other: "Novelty" };
 

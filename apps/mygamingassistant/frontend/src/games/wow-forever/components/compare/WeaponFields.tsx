@@ -1,7 +1,7 @@
 import { useState } from "react";
 import NumberField from "@/games/wow-forever/components/shared/NumberField";
-import { weaponDps } from "@/games/wow-forever/scoring/weaponDps";
-import type { WeaponStats } from "@/games/wow-forever/types/compareItem";
+import { weaponDps } from "@mygamingassistant/api-client/wow/scoring/weaponDps";
+import type { WeaponStats } from "@mygamingassistant/api-client/wow/types/compareItem";
 
 interface WeaponFieldsProps {
   weapon: WeaponStats | null;

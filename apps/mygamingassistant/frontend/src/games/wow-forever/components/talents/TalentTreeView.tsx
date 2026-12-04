@@ -1,14 +1,14 @@
 import { useRef, useState, type KeyboardEvent } from "react";
 import TalentCell from "@/games/wow-forever/components/talents/TalentCell";
 import TalentTreeCard from "@/games/wow-forever/components/talents/TalentTreeCard";
-import { talentCellOffset } from "@/games/wow-forever/lib/talents/talentArrows";
-import { talentBlockMessage } from "@/games/wow-forever/lib/talents/talentBlockMessage";
-import { talentCellState } from "@/games/wow-forever/lib/talents/talentCellState";
-import { nextTalentIndex, talentGridDirection } from "@/games/wow-forever/lib/talents/talentGridNavigation";
-import { isChangedInForever } from "@/games/wow-forever/lib/talents/talentRankLines";
-import { addBlock, treePoints } from "@/games/wow-forever/lib/talents/talentRules";
-import type { TalentBuild } from "@/games/wow-forever/types/talents/talentBuild";
-import type { TalentTree } from "@/games/wow-forever/types/talents/talentTree";
+import { talentCellOffset } from "@mygamingassistant/api-client/wow/lib/talents/talentArrows";
+import { talentBlockMessage } from "@mygamingassistant/api-client/wow/lib/talents/talentBlockMessage";
+import { talentCellState } from "@mygamingassistant/api-client/wow/lib/talents/talentCellState";
+import { nextTalentIndex, talentGridDirection } from "@mygamingassistant/api-client/wow/lib/talents/talentGridNavigation";
+import { isChangedInForever } from "@mygamingassistant/api-client/wow/lib/talents/talentRankLines";
+import { addBlock, treePoints } from "@mygamingassistant/api-client/wow/lib/talents/talentRules";
+import type { TalentBuild } from "@mygamingassistant/api-client/wow/types/talents/talentBuild";
+import type { TalentTree } from "@mygamingassistant/api-client/wow/types/talents/talentTree";
 
 interface TalentTreeViewProps {
   trees: readonly TalentTree[];

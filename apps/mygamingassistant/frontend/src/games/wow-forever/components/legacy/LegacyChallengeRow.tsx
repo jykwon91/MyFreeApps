@@ -1,6 +1,6 @@
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
-import { fileIcon } from "@/games/wow-forever/lib/icons/wowIcons";
-import type { LegacyChallenge } from "@/games/wow-forever/types/legacy/legacyChallenge";
+import { fileIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIcons";
+import type { LegacyChallenge } from "@mygamingassistant/api-client/wow/types/legacy/legacyChallenge";
 
 interface LegacyChallengeRowProps {
   challenge: LegacyChallenge;

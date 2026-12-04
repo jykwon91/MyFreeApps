@@ -5,10 +5,10 @@
  * names are production values.  The Warlock trees from the JSON are:
  *   355 Affliction, 354 Demonology, 593 Destruction
  */
-import talentTreesIndex from "@/games/wow-forever/data/guild/talentTrees.json";
+import talentTreesIndex from "@mygamingassistant/api-client/wow/data/guild/talentTrees.json";
 import { describe, expect, it } from "vitest";
-import { resolveSpec } from "@/games/wow-forever/lib/guild/memberSpec";
-import type { GuildMemberTalentTree } from "@/games/wow-forever/types/guild/guildMemberTalentTree";
+import { resolveSpec } from "@mygamingassistant/api-client/wow/lib/guild/memberSpec";
+import type { GuildMemberTalentTree } from "@mygamingassistant/api-client/wow/types/guild/guildMemberTalentTree";
 
 function tree(tree_id: number, points: number): GuildMemberTalentTree {
   return { tree_id, points };
@@ -94,14 +94,14 @@ describe("resolveSpec", () => {
 describe("talentTrees.json", () => {
   it("matches the trees (id, name, icon) of every class talent file", () => {
     const files = import.meta.glob<{ trees: { id: number; name: string; icon: number }[] }>(
-      "../games/wow-forever/data/talents/*.json",
+      "@mygamingassistant/api-client/wow/data/talents/*.json",
       { eager: true, import: "default" },
     );
     const index: Record<string, unknown> = talentTreesIndex;
     const classIds = Object.keys(index);
     expect(classIds.length).toBeGreaterThan(0);
     for (const classId of classIds) {
-      const file = files[`../games/wow-forever/data/talents/${classId}.json`];
+      const file = files[`../../../api-client/src/wow/data/talents/${classId}.json`];
       expect(index[classId]).toEqual(file.trees.map(({ id, name, icon }) => ({ id, name, icon })));
     }
   });

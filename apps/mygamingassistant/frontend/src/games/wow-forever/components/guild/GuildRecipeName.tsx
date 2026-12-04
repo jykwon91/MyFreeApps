@@ -1,7 +1,7 @@
 import RecipeNameLink from "@/games/wow-forever/components/recipes/RecipeNameLink";
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
-import { QUALITY_TEXT_CLASSES } from "@/games/wow-forever/data/itemQualityStyles";
-import type { RecipeEntry } from "@/games/wow-forever/types/recipes/recipeEntry";
+import { QUALITY_TEXT_CLASSES } from "@mygamingassistant/api-client/wow/data/itemQualityStyles";
+import type { RecipeEntry } from "@mygamingassistant/api-client/wow/types/recipes/recipeEntry";
 
 interface GuildRecipeNameProps {
   name: string;

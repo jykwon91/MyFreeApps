@@ -3,14 +3,14 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import ItemNameLink from "@/games/wow-forever/components/itemPages/ItemNameLink";
-import { ITEM_TOOLTIP_SHOW_DELAY_MS } from "@/games/wow-forever/data/itemPages/itemTooltipConfig";
-import type { ClientItem } from "@/games/wow-forever/types/clientItem";
+import { ITEM_TOOLTIP_SHOW_DELAY_MS } from "@mygamingassistant/api-client/wow/data/itemPages/itemTooltipConfig";
+import type { ClientItem } from "@mygamingassistant/api-client/wow/types/clientItem";
 
 // Shard loads wait on this gate. It is open unless a test holds it to see the loading state — otherwise
 // a fast machine can finish the real shard import inside an async timer advance, and the skeleton is gone.
 const shardGate = vi.hoisted(() => ({ wait: Promise.resolve(), release: () => {} }));
-vi.mock("@/games/wow-forever/data/itemPages/itemPageShards", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/games/wow-forever/data/itemPages/itemPageShards")>();
+vi.mock("@mygamingassistant/api-client/wow/data/itemPages/itemPageShards", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@mygamingassistant/api-client/wow/data/itemPages/itemPageShards")>();
   const gated = Object.fromEntries(
     Object.entries(actual.FOREVER_ITEM_SHARDS).map(([key, load]) => [key, async () => (await shardGate.wait, load())]),
   );

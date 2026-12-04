@@ -1,9 +1,9 @@
 import ClassCard from "@/games/wow-forever/components/classes/ClassCard";
 import WowPageHeader from "@/games/wow-forever/components/shared/WowPageHeader";
-import { WOW_CLASSES } from "@/games/wow-forever/data/classes";
+import { WOW_CLASSES } from "@mygamingassistant/api-client/wow/data/classes";
 import { useDocumentTitle } from "@/games/wow-forever/hooks/useDocumentTitle";
-import type { ClassDetailsFile } from "@/games/wow-forever/types/classes/classDetailsFile";
-import classDetailsRaw from "@/games/wow-forever/data/classes/classDetails.json";
+import type { ClassDetailsFile } from "@mygamingassistant/api-client/wow/types/classes/classDetailsFile";
+import classDetailsRaw from "@mygamingassistant/api-client/wow/data/classes/classDetails.json";
 
 const CLASS_DETAILS = (classDetailsRaw as unknown as ClassDetailsFile).classes;
 

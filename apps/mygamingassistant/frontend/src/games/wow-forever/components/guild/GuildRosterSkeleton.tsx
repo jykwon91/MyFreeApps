@@ -1,6 +1,6 @@
 import CharacterRowSkeletons from "@/games/wow-forever/components/character/CharacterRowSkeletons";
 import GuildSkeletonCard from "@/games/wow-forever/components/guild/GuildSkeletonCard";
-import { GUILD_SKELETON_CHIPS, GUILD_SKELETON_CONTROLS, GUILD_SKELETON_ROWS } from "@/games/wow-forever/data/guild/guildConfig";
+import { GUILD_SKELETON_CHIPS, GUILD_SKELETON_CONTROLS, GUILD_SKELETON_ROWS } from "@mygamingassistant/api-client/wow/data/guild/guildConfig";
 
 /** The Roster tab while it loads: the profession chips, the member toolbar and rows. */
 export default function GuildRosterSkeleton() {

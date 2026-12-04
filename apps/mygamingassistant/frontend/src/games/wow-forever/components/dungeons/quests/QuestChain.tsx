@@ -1,6 +1,6 @@
 import QuestChainStepItem from "@/games/wow-forever/components/dungeons/quests/QuestChainStepItem";
-import { moreQuestsText } from "@/games/wow-forever/lib/dungeons/describeQuest";
-import type { DungeonQuest } from "@/games/wow-forever/types/dungeons/dungeonQuest";
+import { moreQuestsText } from "@mygamingassistant/api-client/wow/lib/dungeons/describeQuest";
+import type { DungeonQuest } from "@mygamingassistant/api-client/wow/types/dungeons/dungeonQuest";
 
 interface QuestChainProps {
   quest: Pick<DungeonQuest, "chain" | "after" | "title">;

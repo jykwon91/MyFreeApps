@@ -4,23 +4,23 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import AuctionResults from "@/games/wow-forever/components/auctionHouse/AuctionResults";
 import WowAuctionHousePage from "@/games/wow-forever/pages/WowAuctionHousePage";
-import type { AuctionPrice } from "@/games/wow-forever/types/auctionPrice";
-import type { ClientItem } from "@/games/wow-forever/types/clientItem";
-import type { ClientItemList } from "@/games/wow-forever/types/clientItemList";
-import type { PriceListResponse } from "@/games/wow-forever/types/priceListResponse";
+import type { AuctionPrice } from "@mygamingassistant/api-client/wow/types/auctionPrice";
+import type { ClientItem } from "@mygamingassistant/api-client/wow/types/clientItem";
+import type { ClientItemList } from "@mygamingassistant/api-client/wow/types/clientItemList";
+import type { PriceListResponse } from "@mygamingassistant/api-client/wow/types/priceListResponse";
 import { PRICE_COLUMNS, pricesReady } from "@/test/auctionPricesStub";
 
 const usePricesQuery = vi.hoisted(() => vi.fn());
-vi.mock("@/games/wow-forever/api/wowPricesApi", async () => ({
+vi.mock("@mygamingassistant/api-client/wow/api/wowPricesApi", async () => ({
   useGetWowPricesQuery: usePricesQuery,
   ...(await import("@/test/auctionPricesStub")).refreshApiStub,
 }));
 
 const loadClientItems = vi.hoisted(() => vi.fn());
-vi.mock("@/games/wow-forever/lib/clientItemsLoader", () => ({ loadClientItems }));
+vi.mock("@mygamingassistant/api-client/wow/lib/clientItemsLoader", () => ({ loadClientItems }));
 
 // No character is set in these tests; skip the RTK Query store requirement.
-vi.mock("@/games/wow-forever/api/wowCharacterApi", () => ({
+vi.mock("@mygamingassistant/api-client/wow/api/wowCharacterApi", () => ({
   useGetCharacterQuery: () => ({ data: undefined, isError: false }),
 }));
 

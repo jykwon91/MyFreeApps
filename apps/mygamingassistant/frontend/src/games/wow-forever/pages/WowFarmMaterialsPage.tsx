@@ -5,12 +5,12 @@ import FarmSkeleton from "@/games/wow-forever/components/farm/FarmSkeleton";
 import { DETAIL_LINK } from "@/games/wow-forever/components/food/detail/detailStyles";
 import EmptyStateNote from "@/games/wow-forever/components/shared/EmptyStateNote";
 import WowPageHeader from "@/games/wow-forever/components/shared/WowPageHeader";
-import { FARM_PARAMS, FARM_TEXT } from "@/games/wow-forever/data/farm/farmConfig";
-import { LOAD_STATUS } from "@/games/wow-forever/data/loadStatus";
-import { OPEN_RECIPE_STATE, RECIPE_PROFESSION_LABELS, RECIPES_PAGE_PATH } from "@/games/wow-forever/data/recipes/recipesConfig";
+import { FARM_PARAMS, FARM_TEXT } from "@mygamingassistant/api-client/wow/data/farm/farmConfig";
+import { LOAD_STATUS } from "@mygamingassistant/api-client/wow/data/loadStatus";
+import { OPEN_RECIPE_STATE, RECIPE_PROFESSION_LABELS, RECIPES_PAGE_PATH } from "@mygamingassistant/api-client/wow/data/recipes/recipesConfig";
 import { useDocumentTitle } from "@/games/wow-forever/hooks/useDocumentTitle";
-import { useFarmData } from "@/games/wow-forever/hooks/useFarmData";
-import { recipeHref } from "@/games/wow-forever/lib/recipes/recipeHref";
+import { useFarmData } from "@mygamingassistant/api-client/wow/hooks/useFarmData";
+import { recipeHref } from "@mygamingassistant/api-client/wow/lib/recipes/recipeHref";
 
 /** /wow-forever/recipes/farm?r=<recipe> — where to farm each of one recipe's materials. */
 export default function WowFarmMaterialsPage() {

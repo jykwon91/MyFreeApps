@@ -1,7 +1,7 @@
 import { Button, showSuccess } from "@platform/ui";
 import { Copy } from "lucide-react";
 import { useId, useState } from "react";
-import { PLANNER_MESSAGE } from "@/games/wow-forever/data/raidPlanner";
+import { PLANNER_MESSAGE } from "@mygamingassistant/api-client/wow/data/raidPlanner";
 
 interface CopyAsTextButtonProps {
   /** "G1: Bob, Alice", a line per group. */

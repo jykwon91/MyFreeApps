@@ -1,9 +1,9 @@
 import { AlertBox, Button } from "@platform/ui";
-import { ASK_COPY } from "@/games/wow-forever/data/ask/askCopy";
-import { ASK_FAILURE_ACTION, ASK_FAILURE_ACTIONS } from "@/games/wow-forever/data/ask/askFailureActions";
-import { ASK_FAILURE } from "@/games/wow-forever/data/ask/askFailureKinds";
-import { useCountdown } from "@/games/wow-forever/hooks/ask/useCountdown";
-import type { AskFailure } from "@/games/wow-forever/types/ask/askFailure";
+import { ASK_COPY } from "@mygamingassistant/api-client/wow/data/ask/askCopy";
+import { ASK_FAILURE_ACTION, ASK_FAILURE_ACTIONS } from "@mygamingassistant/api-client/wow/data/ask/askFailureActions";
+import { ASK_FAILURE } from "@mygamingassistant/api-client/wow/data/ask/askFailureKinds";
+import { useCountdown } from "@mygamingassistant/api-client/wow/hooks/ask/useCountdown";
+import type { AskFailure } from "@mygamingassistant/api-client/wow/types/ask/askFailure";
 
 interface AskErrorNoticeProps {
   failure: AskFailure;

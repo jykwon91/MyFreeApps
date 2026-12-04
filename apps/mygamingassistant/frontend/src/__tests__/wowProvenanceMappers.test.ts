@@ -1,15 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { confidenceProvenance } from "@/games/wow-forever/lib/provenance/confidenceProvenance";
-import { gearSourceProvenance } from "@/games/wow-forever/lib/provenance/gearSourceProvenance";
-import { goldProvenance } from "@/games/wow-forever/lib/provenance/goldProvenance";
-import { itemSectionProvenance } from "@/games/wow-forever/lib/provenance/itemSectionProvenance";
-import { poiProvenance } from "@/games/wow-forever/lib/provenance/poiProvenance";
-import { ITEM_SOURCE_SECTION } from "@/games/wow-forever/lib/itemPages/itemSourceSections";
-import { PROVENANCE_DETAIL } from "@/games/wow-forever/data/provenance/provenanceLabels";
-import { GOLD_CONFIDENCE } from "@/games/wow-forever/data/gold/goldTypes";
-import { CONFIDENCE_BASIS } from "@/games/wow-forever/types/confidenceBasis";
-import { PROVENANCE } from "@/games/wow-forever/types/provenance/provenance";
-import { POI_SOURCE } from "@/games/wow-forever/types/worldMap";
+import { confidenceProvenance } from "@mygamingassistant/api-client/wow/lib/provenance/confidenceProvenance";
+import { gearSourceProvenance } from "@mygamingassistant/api-client/wow/lib/provenance/gearSourceProvenance";
+import { goldProvenance } from "@mygamingassistant/api-client/wow/lib/provenance/goldProvenance";
+import { itemSectionProvenance } from "@mygamingassistant/api-client/wow/lib/provenance/itemSectionProvenance";
+import { poiProvenance } from "@mygamingassistant/api-client/wow/lib/provenance/poiProvenance";
+import { ITEM_SOURCE_SECTION } from "@mygamingassistant/api-client/wow/lib/itemPages/itemSourceSections";
+import { PROVENANCE_DETAIL } from "@mygamingassistant/api-client/wow/data/provenance/provenanceLabels";
+import { GOLD_CONFIDENCE } from "@mygamingassistant/api-client/wow/data/gold/goldTypes";
+import { CONFIDENCE_BASIS } from "@mygamingassistant/api-client/wow/types/confidenceBasis";
+import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
+import { POI_SOURCE } from "@mygamingassistant/api-client/wow/types/worldMap";
 
 describe("confidenceProvenance", () => {
   it("a confirmed row has no badge, whatever its basis", () => {

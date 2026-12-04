@@ -1,10 +1,10 @@
 import ItemChangeTag from "@/games/wow-forever/components/itemBrowser/ItemChangeTag";
 import ItemNameLink from "@/games/wow-forever/components/itemPages/ItemNameLink";
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
-import { QUALITY_TEXT_CLASSES } from "@/games/wow-forever/data/itemQualityStyles";
-import { itemIcon } from "@/games/wow-forever/lib/icons/wowIcons";
-import { itemLevelText, itemSlotText } from "@/games/wow-forever/lib/itemBrowser/itemMetaText";
-import type { ItemIndexEntry } from "@/games/wow-forever/types/itemBrowser/itemIndexEntry";
+import { QUALITY_TEXT_CLASSES } from "@mygamingassistant/api-client/wow/data/itemQualityStyles";
+import { itemIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIcons";
+import { itemLevelText, itemSlotText } from "@mygamingassistant/api-client/wow/lib/itemBrowser/itemMetaText";
+import type { ItemIndexEntry } from "@mygamingassistant/api-client/wow/types/itemBrowser/itemIndexEntry";
 
 /** One item in the grid view: a bigger icon over the name, slot / type, levels and its Forever mark. */
 export default function ItemBrowserCard({ item }: { item: ItemIndexEntry }) {

@@ -1,7 +1,7 @@
 import CraftedPrices from "@/games/wow-forever/components/itemPages/CraftedPrices";
 import PriceStatus from "@/games/wow-forever/components/prices/PriceStatus";
 import ItemCountList from "@/games/wow-forever/components/shared/ItemCountList";
-import type { RecipeEntry } from "@/games/wow-forever/types/recipes/recipeEntry";
+import type { RecipeEntry } from "@mygamingassistant/api-client/wow/types/recipes/recipeEntry";
 
 /** What one craft costs at auction prices: each material's price, their total, and the made item and recipe item beside it. */
 export default function RecipeCraftCost({ entry }: { entry: RecipeEntry }) {

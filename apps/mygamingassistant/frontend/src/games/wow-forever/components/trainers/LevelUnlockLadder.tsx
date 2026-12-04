@@ -1,8 +1,8 @@
 import { useState } from "react";
 import LevelUnlockCard from "@/games/wow-forever/components/trainers/LevelUnlockCard";
 import EmptyStateNote from "@/games/wow-forever/components/shared/EmptyStateNote";
-import { splitAtLevel } from "@/games/wow-forever/lib/trainers/levelUnlocks";
-import type { LevelUnlocks } from "@/games/wow-forever/types/trainers/levelUnlocks";
+import { splitAtLevel } from "@mygamingassistant/api-client/wow/lib/trainers/levelUnlocks";
+import type { LevelUnlocks } from "@mygamingassistant/api-client/wow/types/trainers/levelUnlocks";
 
 interface LevelUnlockLadderProps {
   ladder: readonly LevelUnlocks[];

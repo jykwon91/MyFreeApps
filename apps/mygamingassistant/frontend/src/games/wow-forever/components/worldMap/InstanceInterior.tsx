@@ -6,8 +6,8 @@ import InteriorBossRoute from "@/games/wow-forever/components/worldMap/InteriorB
 import {
   useInteriorWalk,
   useRouteFrom,
-} from "@/games/wow-forever/hooks/useInteriors";
-import { WALK_STATUS } from "@/games/wow-forever/hooks/useWalkGraphs";
+} from "@mygamingassistant/api-client/wow/hooks/useInteriors";
+import { WALK_STATUS } from "@mygamingassistant/api-client/wow/hooks/useWalkGraphs";
 import {
   BOSS_ROUTE,
   interiorRoutes,
@@ -15,9 +15,9 @@ import {
   ROUTE_FROM,
   type Interior,
   type RouteFrom,
-} from "@/games/wow-forever/worldMap/interiors";
+} from "@mygamingassistant/api-client/wow/worldMap/interiors";
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
-import { CLASSIC_ROUTE_TAG } from "@/games/wow-forever/data/provenance/provenanceTags";
+import { CLASSIC_ROUTE_TAG } from "@mygamingassistant/api-client/wow/data/provenance/provenanceTags";
 
 interface InstanceInteriorProps {
   interior: Interior;

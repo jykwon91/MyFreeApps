@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { itemLabel, onSaleText, priceOrDash } from "@/games/wow-forever/prices/auctionFormat";
+import { itemLabel, onSaleText, priceOrDash } from "@mygamingassistant/api-client/wow/prices/auctionFormat";
 
 describe("onSaleText", () => {
   it("says how many units in how many auctions, with thousands separators", () => {

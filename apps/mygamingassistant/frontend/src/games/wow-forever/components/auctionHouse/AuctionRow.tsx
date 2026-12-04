@@ -4,12 +4,12 @@ import AuctionItemName from "@/games/wow-forever/components/auctionHouse/Auction
 import AuctionUpgradeCell from "@/games/wow-forever/components/auctionHouse/AuctionUpgradeCell";
 import { AUCTION_ROW_GRID, AUCTION_ROW_GRID_UPGRADE, AUCTION_ROW_LOOK } from "@/games/wow-forever/components/auctionHouse/auctionGrid";
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
-import { QUALITY_LABELS } from "@/games/wow-forever/data/itemQualityStyles";
-import { itemIcon } from "@/games/wow-forever/lib/icons/wowIcons";
-import { itemLabel, onSaleText, priceOrDash } from "@/games/wow-forever/prices/auctionFormat";
-import type { AuctionUpgrade } from "@/games/wow-forever/types/auctionHouse/auctionUpgrade";
-import type { BisPick } from "@/games/wow-forever/types/auctionHouse/bisPick";
-import type { AuctionPrice } from "@/games/wow-forever/types/auctionPrice";
+import { QUALITY_LABELS } from "@mygamingassistant/api-client/wow/data/itemQualityStyles";
+import { itemIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIcons";
+import { itemLabel, onSaleText, priceOrDash } from "@mygamingassistant/api-client/wow/prices/auctionFormat";
+import type { AuctionUpgrade } from "@mygamingassistant/api-client/wow/types/auctionHouse/auctionUpgrade";
+import type { BisPick } from "@mygamingassistant/api-client/wow/types/auctionHouse/bisPick";
+import type { AuctionPrice } from "@mygamingassistant/api-client/wow/types/auctionPrice";
 
 /** One item: its icon (48px on a phone, 40px from sm), name over up to two lines (and its top-pick tag), and its prices. */
 interface AuctionRowProps {

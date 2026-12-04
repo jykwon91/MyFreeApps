@@ -1,9 +1,9 @@
 import clsx from "clsx";
 import GuildTitleMedallion from "@/games/wow-forever/components/guild/GuildTitleMedallion";
-import { GUILD_TITLE_COPY } from "@/games/wow-forever/data/guild/guildTitles";
-import { TITLE_MEDALLION_SIZE, TITLE_PILL, TITLE_PIP } from "@/games/wow-forever/data/guild/guildStyles";
-import { GUILD_TITLE_TIER_STYLES } from "@/games/wow-forever/data/guild/titleTiers";
-import type { GuildTitle } from "@/games/wow-forever/types/guild/guildTitle";
+import { GUILD_TITLE_COPY } from "@mygamingassistant/api-client/wow/data/guild/guildTitles";
+import { TITLE_MEDALLION_SIZE, TITLE_PILL, TITLE_PIP } from "@mygamingassistant/api-client/wow/data/guild/guildStyles";
+import { GUILD_TITLE_TIER_STYLES } from "@mygamingassistant/api-client/wow/data/guild/titleTiers";
+import type { GuildTitle } from "@mygamingassistant/api-client/wow/types/guild/guildTitle";
 
 interface GuildTitleBadgeProps {
   title: GuildTitle;

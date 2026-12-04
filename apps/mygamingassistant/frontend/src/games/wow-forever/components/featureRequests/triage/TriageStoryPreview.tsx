@@ -2,7 +2,7 @@ import { useId, useState } from "react";
 import StoryChips from "@/games/wow-forever/components/featureRequests/StoryChips";
 import StoryCriteria from "@/games/wow-forever/components/featureRequests/StoryCriteria";
 import { TRIAGE_COPY } from "@/games/wow-forever/data/featureRequests/triage/triageCopy";
-import { storySentence } from "@/games/wow-forever/lib/featureRequests/featureRequestFormat";
+import { storySentence } from "@mygamingassistant/api-client/wow/lib/featureRequests/featureRequestFormat";
 import type { TriageStory } from "@/games/wow-forever/types/featureRequests/triage/triageStory";
 
 interface TriageStoryPreviewProps {

@@ -1,4 +1,4 @@
-import { BETA_LEVEL_CAP, levelCap, MAX_LEVEL } from "@/games/wow-forever/data/levelCap";
+import { BETA_LEVEL_CAP, levelCap, MAX_LEVEL } from "@mygamingassistant/api-client/wow/data/levelCap";
 
 /** Under a level field before launch: why it stops at 30. Nothing after launch. */
 export default function LevelCapNote() {

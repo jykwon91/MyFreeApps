@@ -2,12 +2,12 @@ import LegacyChallenges from "@/games/wow-forever/components/legacy/LegacyChalle
 import LegacyPlanner from "@/games/wow-forever/components/legacy/LegacyPlanner";
 import LegacyRewards from "@/games/wow-forever/components/legacy/LegacyRewards";
 import LegacySummary from "@/games/wow-forever/components/legacy/LegacySummary";
-import { LEGACY_CHECKLIST_STORAGE_KEY } from "@/games/wow-forever/data/legacy/legacyConfig";
-import { useChecklist } from "@/games/wow-forever/hooks/useChecklist";
-import { useLegacyPlan } from "@/games/wow-forever/hooks/useLegacyPlan";
-import { earnedPoints } from "@/games/wow-forever/lib/legacy/legacyChallengeCounts";
-import { totalSpent } from "@/games/wow-forever/lib/legacy/legacyRules";
-import type { LegacyData } from "@/games/wow-forever/types/legacy/legacyData";
+import { LEGACY_CHECKLIST_STORAGE_KEY } from "@mygamingassistant/api-client/wow/data/legacy/legacyConfig";
+import { useChecklist } from "@mygamingassistant/api-client/wow/hooks/useChecklist";
+import { useLegacyPlan } from "@mygamingassistant/api-client/wow/hooks/useLegacyPlan";
+import { earnedPoints } from "@mygamingassistant/api-client/wow/lib/legacy/legacyChallengeCounts";
+import { totalSpent } from "@mygamingassistant/api-client/wow/lib/legacy/legacyRules";
+import type { LegacyData } from "@mygamingassistant/api-client/wow/types/legacy/legacyData";
 
 /** The loaded page: summary, planner, challenges and rank rewards. */
 export default function LegacyPlannerView({ data }: { data: LegacyData }) {

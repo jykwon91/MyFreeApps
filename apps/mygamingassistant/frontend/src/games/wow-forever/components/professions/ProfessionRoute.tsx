@@ -3,11 +3,11 @@ import RouteRow from "@/games/wow-forever/components/professions/RouteRow";
 import type { MatPlace } from "@/games/wow-forever/components/professions/RouteMatList";
 import SkillColorLegend from "@/games/wow-forever/components/professions/SkillColorLegend";
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
-import { CLASSIC_ROUTE_TAG } from "@/games/wow-forever/data/provenance/provenanceTags";
-import type { RouteStep } from "@/games/wow-forever/data/professions/professionTypes";
-import type { ProvenanceTag } from "@/games/wow-forever/types/provenance/provenanceTag";
-import type { PlayerFaction } from "@/games/wow-forever/types/worldMap";
-import type { RouteBuyPlace } from "@/games/wow-forever/types/recipeVendors/routeBuyPlace";
+import { CLASSIC_ROUTE_TAG } from "@mygamingassistant/api-client/wow/data/provenance/provenanceTags";
+import type { RouteStep } from "@mygamingassistant/api-client/wow/data/professions/professionTypes";
+import type { ProvenanceTag } from "@mygamingassistant/api-client/wow/types/provenance/provenanceTag";
+import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
+import type { RouteBuyPlace } from "@mygamingassistant/api-client/wow/types/recipeVendors/routeBuyPlace";
 
 interface ProfessionRouteProps {
   steps: readonly RouteStep[];

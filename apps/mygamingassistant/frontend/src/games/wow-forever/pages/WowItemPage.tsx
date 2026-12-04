@@ -6,12 +6,12 @@ import ItemPageFootnote from "@/games/wow-forever/components/itemPages/ItemPageF
 import ItemPageHeader from "@/games/wow-forever/components/itemPages/ItemPageHeader";
 import ItemPageSkeleton from "@/games/wow-forever/components/itemPages/ItemPageSkeleton";
 import ItemStatsBlock from "@/games/wow-forever/components/itemPages/ItemStatsBlock";
-import { DEFAULT_ITEM_BACK } from "@/games/wow-forever/data/itemPages/itemPageConfig";
-import { useItemPage } from "@/games/wow-forever/hooks/useItemPage";
-import { usePlayerSettings } from "@/games/wow-forever/hooks/usePlayerSettings";
-import { parseItemId } from "@/games/wow-forever/lib/itemPages/itemPageHref";
-import { backFromState } from "@/games/wow-forever/lib/itemPages/itemPageBack";
-import { ITEM_PAGE_RESULT } from "@/games/wow-forever/types/itemPages/itemPageResultKind";
+import { DEFAULT_ITEM_BACK } from "@mygamingassistant/api-client/wow/data/itemPages/itemPageConfig";
+import { useItemPage } from "@mygamingassistant/api-client/wow/hooks/useItemPage";
+import { usePlayerSettings } from "@mygamingassistant/api-client/wow/hooks/usePlayerSettings";
+import { parseItemId } from "@mygamingassistant/api-client/wow/lib/itemPages/itemPageHref";
+import { backFromState } from "@mygamingassistant/api-client/wow/lib/itemPages/itemPageBack";
+import { ITEM_PAGE_RESULT } from "@mygamingassistant/api-client/wow/types/itemPages/itemPageResultKind";
 
 /** /wow-forever/items/:id — what an item is and how to get it. */
 export default function WowItemPage() {

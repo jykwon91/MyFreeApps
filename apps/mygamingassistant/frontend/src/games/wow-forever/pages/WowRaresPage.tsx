@@ -2,10 +2,10 @@ import LoadErrorRetry from "@/components/game/LoadErrorRetry";
 import RaresList from "@/games/wow-forever/components/rares/RaresList";
 import RaresNote from "@/games/wow-forever/components/rares/RaresNote";
 import RaresSkeleton from "@/games/wow-forever/components/rares/RaresSkeleton";
-import { RARES_STATUS } from "@/games/wow-forever/data/rares/raresConfig";
+import { RARES_STATUS } from "@mygamingassistant/api-client/wow/data/rares/raresConfig";
 import WowPageHeader from "@/games/wow-forever/components/shared/WowPageHeader";
 import { useDocumentTitle } from "@/games/wow-forever/hooks/useDocumentTitle";
-import { useRares } from "@/games/wow-forever/hooks/useRares";
+import { useRares } from "@mygamingassistant/api-client/wow/hooks/useRares";
 
 /** /wow-forever/rares — the rares the Forever client knows: where they spawn, what they drop, a `/target` macro and a checklist. */
 export default function WowRaresPage() {

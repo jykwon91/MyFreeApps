@@ -4,15 +4,15 @@ import CraftSkillInput from "@/games/wow-forever/components/crafting/CraftSkillI
 import GatheringNowSkeleton from "@/games/wow-forever/components/gathering/GatheringNowSkeleton";
 import GatheringRankBanner from "@/games/wow-forever/components/gathering/GatheringRankBanner";
 import GuideSection from "@/games/wow-forever/components/shared/GuideSection";
-import { GATHERING_SKILL_PROMPT } from "@/games/wow-forever/data/professions/gathering/gatheringConfig";
-import { rankAdvice } from "@/games/wow-forever/gathering/rankCaps";
-import { zoneNameOf } from "@/games/wow-forever/gathering/zoneNameOf";
-import type { GatheringGuideBase } from "@/games/wow-forever/types/gathering/gatheringGuideBase";
-import type { GatheringLoadState } from "@/games/wow-forever/types/gathering/gatheringLoadState";
-import type { ZonedData } from "@/games/wow-forever/types/gathering/zonedData";
-import type { PlayerFaction } from "@/games/wow-forever/types/worldMap";
+import { GATHERING_SKILL_PROMPT } from "@mygamingassistant/api-client/wow/data/professions/gathering/gatheringConfig";
+import { rankAdvice } from "@mygamingassistant/api-client/wow/gathering/rankCaps";
+import { zoneNameOf } from "@mygamingassistant/api-client/wow/gathering/zoneNameOf";
+import type { GatheringGuideBase } from "@mygamingassistant/api-client/wow/types/gathering/gatheringGuideBase";
+import type { GatheringLoadState } from "@mygamingassistant/api-client/wow/types/gathering/gatheringLoadState";
+import type { ZonedData } from "@mygamingassistant/api-client/wow/types/gathering/zonedData";
+import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
 
-import type { CharacterDefaultState } from "@/games/wow-forever/types/character/characterDefaultState";
+import type { CharacterDefaultState } from "@mygamingassistant/api-client/wow/types/character/characterDefaultState";
 
 interface GatheringNowSectionProps<T extends ZonedData> {
   guide: GatheringGuideBase;

@@ -1,9 +1,9 @@
 import CraftRankTrainer from "@/games/wow-forever/components/crafting/CraftRankTrainer";
 import RankTrainerList from "@/games/wow-forever/components/professions/RankTrainerList";
-import { useTrainerNpcSpells } from "@/games/wow-forever/hooks/useTrainerNpcSpells";
-import { recipeRank, trainersTeaching } from "@/games/wow-forever/lib/recipes/recipeTrainers";
-import type { CraftingProfession } from "@/games/wow-forever/types/crafting";
-import type { PlayerFaction } from "@/games/wow-forever/types/worldMap";
+import { useTrainerNpcSpells } from "@mygamingassistant/api-client/wow/hooks/useTrainerNpcSpells";
+import { recipeRank, trainersTeaching } from "@mygamingassistant/api-client/wow/lib/recipes/recipeTrainers";
+import type { CraftingProfession } from "@mygamingassistant/api-client/wow/types/crafting";
+import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
 
 interface RecipeTrainerWhereProps {
   profession: CraftingProfession;

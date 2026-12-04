@@ -1,6 +1,6 @@
 import { AlertBox } from "@platform/ui";
 import CopyButton from "@/games/wow-forever/components/worldMap/CopyButton";
-import type { HowToStep } from "@/games/wow-forever/data/professions/professionTypes";
+import type { HowToStep } from "@mygamingassistant/api-client/wow/data/professions/professionTypes";
 
 /** Numbered steps, with the fix for each common snag right under the step it happens in. */
 export default function HowToSteps({ steps }: { steps: readonly HowToStep[] }) {

@@ -1,12 +1,12 @@
 import { useCallback, useEffect } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
-import { BUILDS_PATH, BUILDS_STAT_PARAM, BUILDS_STYLE_STORAGE_KEY } from "@/games/wow-forever/data/builds/playstyles";
-import type { WowClassId } from "@/games/wow-forever/data/classes";
-import { parseSearchStat } from "@/games/wow-forever/lib/builds/parseSearchStat";
-import { playstyleFor } from "@/games/wow-forever/lib/builds/playstyleFor";
-import type { SearchStat } from "@/games/wow-forever/lib/builds/statSearchWeights";
-import { readStored, writeStored } from "@/games/wow-forever/lib/platform/deviceStorage";
-import type { PlaystyleId } from "@/games/wow-forever/types/builds/playstyleId";
+import { BUILDS_PATH, BUILDS_STAT_PARAM, BUILDS_STYLE_STORAGE_KEY } from "@mygamingassistant/api-client/wow/data/builds/playstyles";
+import type { WowClassId } from "@mygamingassistant/api-client/wow/data/classes";
+import { parseSearchStat } from "@mygamingassistant/api-client/wow/lib/builds/parseSearchStat";
+import { playstyleFor } from "@mygamingassistant/api-client/wow/lib/builds/playstyleFor";
+import type { SearchStat } from "@mygamingassistant/api-client/wow/lib/builds/statSearchWeights";
+import { readStored, writeStored } from "@mygamingassistant/api-client/wow/lib/platform/deviceStorage";
+import type { PlaystyleId } from "@mygamingassistant/api-client/wow/types/builds/playstyleId";
 
 /**
  * The picked playstyle (the path, else the last one used here) and the picked

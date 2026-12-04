@@ -1,5 +1,5 @@
 import { Gauge, Zap } from "lucide-react";
-import type { DownrankBest } from "@/games/wow-forever/types/downrank/downrankBest";
+import type { DownrankBest } from "@mygamingassistant/api-client/wow/types/downrank/downrankBest";
 
 interface DownrankBestChipsProps {
   rank: number;

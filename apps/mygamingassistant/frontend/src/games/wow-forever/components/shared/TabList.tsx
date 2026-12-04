@@ -1,10 +1,10 @@
 import clsx from "clsx";
 import { useEffect, useRef, type KeyboardEvent } from "react";
-import { TAB_LIST_LAYOUTS } from "@/games/wow-forever/data/shared/tabListLayouts";
+import { TAB_LIST_LAYOUTS } from "@mygamingassistant/api-client/wow/data/shared/tabListLayouts";
 import { scrollIntoRow } from "@/games/wow-forever/web/scrollIntoRow";
-import { tabId, tabPanelId } from "@/games/wow-forever/lib/shared/tabIds";
-import { tabAfterKey } from "@/games/wow-forever/lib/shared/tabKeyNavigation";
-import type { TabListLayout } from "@/games/wow-forever/types/shared/tabListLayout";
+import { tabId, tabPanelId } from "@mygamingassistant/api-client/wow/lib/shared/tabIds";
+import { tabAfterKey } from "@mygamingassistant/api-client/wow/lib/shared/tabKeyNavigation";
+import type { TabListLayout } from "@mygamingassistant/api-client/wow/types/shared/tabListLayout";
 
 interface TabListProps<T extends string> {
   tabs: readonly T[];

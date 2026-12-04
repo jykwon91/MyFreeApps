@@ -1,5 +1,5 @@
 import { OutboundLink } from "@platform/ui/discord-activity";
-import { FOREVER_NOTES } from "@/games/wow-forever/data/worldMap/foreverNotes";
+import { FOREVER_NOTES } from "@mygamingassistant/api-client/wow/data/worldMap/foreverNotes";
 
 /** Forever-specific travel facts that the Classic data can't know. */
 export default function ForeverNotes() {

@@ -12,10 +12,10 @@ import waypointsData from "../../addon/MGAWaypoints/Data.lua?raw";
 import waypointsDisplay from "../../addon/MGAWaypoints/Display.lua?raw";
 import waypointsMain from "../../addon/MGAWaypoints/MGAWaypoints.lua?raw";
 import waypointsPicker from "../../addon/MGAWaypoints/Picker.lua?raw";
-import exploreJson from "@/games/wow-forever/data/explore/explore.json";
-import { explorerAddonDataLua } from "@/games/wow-forever/lib/explorerAddon/explorerAddonDataLua";
+import exploreJson from "@mygamingassistant/api-client/wow/data/explore/explore.json";
+import { explorerAddonDataLua } from "@mygamingassistant/api-client/wow/lib/explorerAddon/explorerAddonDataLua";
 import { explorerAddonZip } from "@/games/wow-forever/lib/explorerAddon/explorerAddonZip";
-import type { ExploreData } from "@/games/wow-forever/types/explore/exploreData";
+import type { ExploreData } from "@mygamingassistant/api-client/wow/types/explore/exploreData";
 import { runAddonLua } from "@/test/addonLua/runAddonLua";
 import { WOW_EXPLORER_STUBS } from "@/test/addonLua/wowExplorerStubs.lua";
 

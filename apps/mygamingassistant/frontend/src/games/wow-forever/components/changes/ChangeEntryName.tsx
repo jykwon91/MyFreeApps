@@ -1,6 +1,6 @@
 import { Link, useLocation } from "react-router-dom";
 import ItemNameLink from "@/games/wow-forever/components/itemPages/ItemNameLink";
-import type { ChangeEntry } from "@/games/wow-forever/types/changes/changeEntry";
+import type { ChangeEntry } from "@mygamingassistant/api-client/wow/types/changes/changeEntry";
 
 const LINK = "underline-offset-2 hover:underline";
 

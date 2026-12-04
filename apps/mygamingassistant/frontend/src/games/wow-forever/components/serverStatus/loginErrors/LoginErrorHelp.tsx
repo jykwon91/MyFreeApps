@@ -2,9 +2,9 @@ import { useState } from "react";
 import { useLocation } from "react-router-dom";
 import LoginErrorCard from "@/games/wow-forever/components/serverStatus/loginErrors/LoginErrorCard";
 import EmptyStateNote from "@/games/wow-forever/components/shared/EmptyStateNote";
-import { LOGIN_ERRORS } from "@/games/wow-forever/data/serverStatus/loginErrors";
+import { LOGIN_ERRORS } from "@mygamingassistant/api-client/wow/data/serverStatus/loginErrors";
 import { useScrollToHash } from "@/games/wow-forever/hooks/useScrollToHash";
-import { loginErrorAnchor, searchLoginErrors } from "@/games/wow-forever/lib/serverStatus/searchLoginErrors";
+import { loginErrorAnchor, searchLoginErrors } from "@mygamingassistant/api-client/wow/lib/serverStatus/searchLoginErrors";
 
 /** Common login and connection errors, searchable by code or words, each with a `#err-…` link. */
 export default function LoginErrorHelp() {

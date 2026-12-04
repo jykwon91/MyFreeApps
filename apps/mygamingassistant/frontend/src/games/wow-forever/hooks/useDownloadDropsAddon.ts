@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { showError, showSuccess } from "@platform/ui";
-import { DROPS_ADDON_ZIP_NAME } from "@/games/wow-forever/data/dropsAddon/dropsAddonZipName";
+import { DROPS_ADDON_ZIP_NAME } from "@mygamingassistant/api-client/wow/data/dropsAddon/dropsAddonZipName";
 import { loadDropsAddonZip } from "@/games/wow-forever/lib/dropsAddon/loadDropsAddonZip";
 import { downloadZip } from "@/lib/downloadBlob";
 

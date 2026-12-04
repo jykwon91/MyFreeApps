@@ -2,10 +2,10 @@ import { Link } from "react-router-dom";
 import ItemIcon from "@/games/wow-forever/components/shared/ItemIcon";
 import FoodSourceList from "@/games/wow-forever/components/food/detail/FoodSourceList";
 import { DETAIL_LINK, DETAIL_SECTION } from "@/games/wow-forever/components/food/detail/detailStyles";
-import { hasSources, skillLine, unknownSource } from "@/games/wow-forever/food/recipeSources";
-import type { PlayerFaction } from "@/games/wow-forever/types/worldMap";
-import type { FoodRecord } from "@/games/wow-forever/types/food";
-import type { ItemSources } from "@/games/wow-forever/types/recipeSources";
+import { hasSources, skillLine, unknownSource } from "@mygamingassistant/api-client/wow/food/recipeSources";
+import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
+import type { FoodRecord } from "@mygamingassistant/api-client/wow/types/food";
+import type { ItemSources } from "@mygamingassistant/api-client/wow/types/recipeSources";
 
 interface FoodRecipeSectionProps {
   food: FoodRecord;

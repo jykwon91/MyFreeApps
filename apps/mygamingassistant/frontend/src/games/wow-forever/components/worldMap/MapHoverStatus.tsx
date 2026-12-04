@@ -1,7 +1,7 @@
 import clsx from "clsx";
-import type { MapView, PlayerFaction } from "@/games/wow-forever/types/worldMap";
-import { HIT_KIND, isZoneView, type MapHit } from "@/games/wow-forever/worldMap/mapHitTest";
-import { RELATION_TEXT, zoneFacts, zoneRelation } from "@/games/wow-forever/worldMap/mapTerritory";
+import type { MapView, PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
+import { HIT_KIND, isZoneView, type MapHit } from "@mygamingassistant/api-client/wow/worldMap/mapHitTest";
+import { RELATION_TEXT, zoneFacts, zoneRelation } from "@mygamingassistant/api-client/wow/worldMap/mapTerritory";
 
 interface MapHoverStatusProps {
   map: MapView;

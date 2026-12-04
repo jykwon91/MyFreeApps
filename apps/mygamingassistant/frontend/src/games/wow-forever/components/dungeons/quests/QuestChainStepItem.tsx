@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { DETAIL_LINK } from "@/games/wow-forever/components/food/detail/detailStyles";
-import { questPageHref } from "@/games/wow-forever/lib/quests/questPageHref";
-import type { QuestChainStep } from "@/games/wow-forever/types/dungeons/questChainStep";
+import { questPageHref } from "@mygamingassistant/api-client/wow/lib/quests/questPageHref";
+import type { QuestChainStep } from "@mygamingassistant/api-client/wow/types/dungeons/questChainStep";
 
 interface QuestChainStepItemProps {
   step: QuestChainStep;

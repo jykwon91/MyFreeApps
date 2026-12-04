@@ -1,8 +1,8 @@
 import ChoiceSelect from "@/games/wow-forever/components/shared/ChoiceSelect";
-import { BEAST_SORT_LABEL, DEFAULT_BEAST_SORT } from "@/games/wow-forever/data/hunterPets/hunterPetsConfig";
-import type { BeastFilters } from "@/games/wow-forever/types/hunterPets/beastFilters";
-import type { BeastSort } from "@/games/wow-forever/types/hunterPets/beastSort";
-import type { HunterFamily } from "@/games/wow-forever/types/hunterPets/hunterFamily";
+import { BEAST_SORT_LABEL, DEFAULT_BEAST_SORT } from "@mygamingassistant/api-client/wow/data/hunterPets/hunterPetsConfig";
+import type { BeastFilters } from "@mygamingassistant/api-client/wow/types/hunterPets/beastFilters";
+import type { BeastSort } from "@mygamingassistant/api-client/wow/types/hunterPets/beastSort";
+import type { HunterFamily } from "@mygamingassistant/api-client/wow/types/hunterPets/hunterFamily";
 
 const FIELD =
   "min-h-[44px] w-full rounded-md border bg-card px-3 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-primary";

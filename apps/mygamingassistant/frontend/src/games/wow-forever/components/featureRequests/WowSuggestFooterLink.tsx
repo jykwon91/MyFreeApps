@@ -1,8 +1,8 @@
 import { Lightbulb } from "lucide-react";
 import { Link } from "react-router-dom";
-import { SUGGEST_COPY } from "@/games/wow-forever/data/featureRequests/suggestCopy";
-import { suggestPagePath } from "@/games/wow-forever/lib/featureRequests/boardParams";
-import type { FeatureArea } from "@/games/wow-forever/types/featureRequests/featureArea";
+import { SUGGEST_COPY } from "@mygamingassistant/api-client/wow/data/featureRequests/suggestCopy";
+import { suggestPagePath } from "@mygamingassistant/api-client/wow/lib/featureRequests/boardParams";
+import type { FeatureArea } from "@mygamingassistant/api-client/wow/types/featureRequests/featureArea";
 
 interface WowSuggestFooterLinkProps {
   /** The page's area, so the board opens on what players asked for here. Null: every area. */

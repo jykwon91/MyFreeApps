@@ -2,7 +2,7 @@
 
 Returns ``(subkind, tag)`` or ``None`` for NPCs the map doesn't show.
 ``subkind`` values are mirrored by the frontend ``SERVICE_KIND`` constant in
-``src/games/wow-forever/data/worldMap/serviceKinds.ts`` — change both together.
+``api-client/src/wow/data/worldMap/serviceKinds.ts`` — change both together.
 ``tag`` narrows a subkind: the class id for class trainers (matching
 ``data/classes.ts``), the profession id for profession trainers.
 

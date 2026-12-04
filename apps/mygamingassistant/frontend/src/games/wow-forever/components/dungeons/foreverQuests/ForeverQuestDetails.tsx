@@ -1,9 +1,9 @@
 import QuestFact from "@/games/wow-forever/components/dungeons/quests/QuestFact";
 import QuestRewards from "@/games/wow-forever/components/dungeons/quests/QuestRewards";
-import { FOREVER_DUNGEON_QUESTS_COPY } from "@/games/wow-forever/data/dungeons/dungeonPageConfig";
-import { reputationText, standingText } from "@/games/wow-forever/lib/dungeons/describeForeverQuest";
-import type { ForeverDungeonQuest } from "@/games/wow-forever/types/dungeons/foreverDungeonQuest";
-import { PROVENANCE } from "@/games/wow-forever/types/provenance/provenance";
+import { FOREVER_DUNGEON_QUESTS_COPY } from "@mygamingassistant/api-client/wow/data/dungeons/dungeonPageConfig";
+import { reputationText, standingText } from "@mygamingassistant/api-client/wow/lib/dungeons/describeForeverQuest";
+import type { ForeverDungeonQuest } from "@mygamingassistant/api-client/wow/types/dungeons/foreverDungeonQuest";
+import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
 
 const OFFICIAL = { provenance: PROVENANCE.published };
 

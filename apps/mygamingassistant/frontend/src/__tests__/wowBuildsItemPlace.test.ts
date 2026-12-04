@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { itemPlace } from "@/games/wow-forever/lib/builds/itemPlace";
-import { loadItemPage } from "@/games/wow-forever/lib/itemPages/itemPageLoader";
-import type { PlaceSeeker } from "@/games/wow-forever/types/builds/placeSeeker";
-import type { ItemPage } from "@/games/wow-forever/types/itemPages/itemPage";
-import { ITEM_BIND } from "@/games/wow-forever/types/itemPages/itemBind";
-import { ITEM_PAGE_RESULT } from "@/games/wow-forever/types/itemPages/itemPageResultKind";
+import { itemPlace } from "@mygamingassistant/api-client/wow/lib/builds/itemPlace";
+import { loadItemPage } from "@mygamingassistant/api-client/wow/lib/itemPages/itemPageLoader";
+import type { PlaceSeeker } from "@mygamingassistant/api-client/wow/types/builds/placeSeeker";
+import type { ItemPage } from "@mygamingassistant/api-client/wow/types/itemPages/itemPage";
+import { ITEM_BIND } from "@mygamingassistant/api-client/wow/types/itemPages/itemBind";
+import { ITEM_PAGE_RESULT } from "@mygamingassistant/api-client/wow/types/itemPages/itemPageResultKind";
 
 const ROBE_OF_THE_VOID = 14153;
 const SEEKER: PlaceSeeker = { faction: "A", classId: "warlock", level: 60 };

@@ -4,9 +4,9 @@ import LegacyNote from "@/games/wow-forever/components/legacy/LegacyNote";
 import LegacyPlannerView from "@/games/wow-forever/components/legacy/LegacyPlannerView";
 import LegacySkeleton from "@/games/wow-forever/components/legacy/LegacySkeleton";
 import WowPageHeader from "@/games/wow-forever/components/shared/WowPageHeader";
-import { LEGACY_STATUS } from "@/games/wow-forever/data/legacy/legacyConfig";
+import { LEGACY_STATUS } from "@mygamingassistant/api-client/wow/data/legacy/legacyConfig";
 import { useDocumentTitle } from "@/games/wow-forever/hooks/useDocumentTitle";
-import { useLegacy } from "@/games/wow-forever/hooks/useLegacy";
+import { useLegacy } from "@mygamingassistant/api-client/wow/hooks/useLegacy";
 
 /** /wow-forever/legacy — plan a character's Legacy talents, tick off the challenges and see the account rank rewards. */
 export default function WowLegacyPage() {

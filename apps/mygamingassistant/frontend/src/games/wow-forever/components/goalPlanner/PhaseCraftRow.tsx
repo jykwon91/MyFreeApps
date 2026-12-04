@@ -1,9 +1,9 @@
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
-import { formatCost } from "@/games/wow-forever/crafting/matPrices";
-import { PLANNER_PROFESSION_LABELS } from "@/games/wow-forever/data/goalPlanner/goalPlannerConfig";
-import { GOAL_PLANNER_TEXT } from "@/games/wow-forever/data/goalPlanner/goalPlannerText";
-import { craftRowIcon } from "@/games/wow-forever/lib/goalPlanner/craftRowIcon";
-import type { PlanCraftRow } from "@/games/wow-forever/types/goalPlanner/planCraftRow";
+import { formatCost } from "@mygamingassistant/api-client/wow/crafting/matPrices";
+import { PLANNER_PROFESSION_LABELS } from "@mygamingassistant/api-client/wow/data/goalPlanner/goalPlannerConfig";
+import { GOAL_PLANNER_TEXT } from "@mygamingassistant/api-client/wow/data/goalPlanner/goalPlannerText";
+import { craftRowIcon } from "@mygamingassistant/api-client/wow/lib/goalPlanner/craftRowIcon";
+import type { PlanCraftRow } from "@mygamingassistant/api-client/wow/types/goalPlanner/planCraftRow";
 
 /** One stretch of crafting: what to make, from which skill to which, how many times and what it costs. */
 export default function PhaseCraftRow({ row }: { row: PlanCraftRow }) {

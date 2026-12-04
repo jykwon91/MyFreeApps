@@ -2,9 +2,9 @@ import FoodDetailLink from "@/games/wow-forever/components/food/FoodDetailLink";
 import FoodPriceLine from "@/games/wow-forever/components/food/FoodPriceLine";
 import FoodChips from "@/games/wow-forever/components/food/FoodChips";
 import FoodSameAs from "@/games/wow-forever/components/food/FoodSameAs";
-import type { FoodActivity } from "@/games/wow-forever/food/foodActivities";
-import { whyLine } from "@/games/wow-forever/food/foodText";
-import type { FoodPick } from "@/games/wow-forever/food/rankFoods";
+import type { FoodActivity } from "@mygamingassistant/api-client/wow/food/foodActivities";
+import { whyLine } from "@mygamingassistant/api-client/wow/food/foodText";
+import type { FoodPick } from "@mygamingassistant/api-client/wow/food/rankFoods";
 
 interface FoodTopPickProps {
   pick: FoodPick;

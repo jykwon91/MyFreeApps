@@ -1,8 +1,8 @@
 import CrateGridRow from "@/games/wow-forever/components/crates/CrateGridRow";
 import CratesHeaderRow from "@/games/wow-forever/components/crates/CratesHeaderRow";
-import type { CrateRow } from "@/games/wow-forever/types/crates/crateRow";
-import type { CrateSort } from "@/games/wow-forever/types/crates/crateSort";
-import type { CrateSortKey } from "@/games/wow-forever/types/crates/crateSortKey";
+import type { CrateRow } from "@mygamingassistant/api-client/wow/types/crates/crateRow";
+import type { CrateSort } from "@mygamingassistant/api-client/wow/types/crates/crateSort";
+import type { CrateSortKey } from "@mygamingassistant/api-client/wow/types/crates/crateSortKey";
 
 interface CratesGridProps {
   rows: readonly CrateRow[];

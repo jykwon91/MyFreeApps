@@ -1,10 +1,10 @@
 import ClassNavLink from "@/games/wow-forever/components/classes/ClassNavLink";
-import { CHANGES_PATH, CHANGE_CATEGORY_PARAM, CHANGE_CLASS_PARAM } from "@/games/wow-forever/data/changes/changeFeedConfig";
-import { DOWNRANK_PATH } from "@/games/wow-forever/data/downrank/downrankConfig";
-import { MACRO_CLASS_PARAM } from "@/games/wow-forever/data/macros/macroClassFilter";
-import { SPELLBOOK_PATH } from "@/games/wow-forever/data/spellbook/spellbookConfig";
-import { WORLD_MAP_PAGE_PATH } from "@/games/wow-forever/data/worldMap/mapMarks";
-import type { WowClass, WowClassId } from "@/games/wow-forever/data/classes";
+import { CHANGES_PATH, CHANGE_CATEGORY_PARAM, CHANGE_CLASS_PARAM } from "@mygamingassistant/api-client/wow/data/changes/changeFeedConfig";
+import { DOWNRANK_PATH } from "@mygamingassistant/api-client/wow/data/downrank/downrankConfig";
+import { MACRO_CLASS_PARAM } from "@mygamingassistant/api-client/wow/data/macros/macroClassFilter";
+import { SPELLBOOK_PATH } from "@mygamingassistant/api-client/wow/data/spellbook/spellbookConfig";
+import { WORLD_MAP_PAGE_PATH } from "@mygamingassistant/api-client/wow/data/worldMap/mapMarks";
+import type { WowClass, WowClassId } from "@mygamingassistant/api-client/wow/data/classes";
 
 interface ClassNavLinksProps {
   classId: WowClassId;

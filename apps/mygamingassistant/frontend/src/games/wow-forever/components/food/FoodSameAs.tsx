@@ -1,5 +1,5 @@
 import ItemNameList from "@/games/wow-forever/components/shared/ItemNameList";
-import type { FoodRecord } from "@/games/wow-forever/types/food";
+import type { FoodRecord } from "@mygamingassistant/api-client/wow/types/food";
 
 const SHOWN = 3;
 

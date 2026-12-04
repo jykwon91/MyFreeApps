@@ -1,7 +1,7 @@
 import RankTrainerList from "@/games/wow-forever/components/professions/RankTrainerList";
-import { RANK_RECIPES_COPY } from "@/games/wow-forever/data/trainers/trainersConfig";
+import { RANK_RECIPES_COPY } from "@mygamingassistant/api-client/wow/data/trainers/trainersConfig";
 import EmptyStateNote from "@/games/wow-forever/components/shared/EmptyStateNote";
-import type { RankTrainer } from "@/games/wow-forever/data/professions/rankTrainerTypes";
+import type { RankTrainer } from "@mygamingassistant/api-client/wow/data/professions/rankTrainerTypes";
 
 interface TrainerNpcSectionProps {
   /** "Mage", "Pet", "Tailoring": the section reads "<name> trainers". */

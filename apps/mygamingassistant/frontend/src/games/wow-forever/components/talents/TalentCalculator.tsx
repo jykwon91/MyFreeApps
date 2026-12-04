@@ -9,14 +9,14 @@ import TalentOrderList from "@/games/wow-forever/components/talents/TalentOrderL
 import TalentShareBar from "@/games/wow-forever/components/talents/TalentShareBar";
 import TalentTreeTabs from "@/games/wow-forever/components/talents/TalentTreeTabs";
 import TalentTreeView from "@/games/wow-forever/components/talents/TalentTreeView";
-import { TALENT_PICK_PARAM } from "@/games/wow-forever/data/talents/talentConfig";
-import { useTalentBuild } from "@/games/wow-forever/hooks/useTalentBuild";
-import { findTalentPosition } from "@/games/wow-forever/lib/talents/findTalentPosition";
-import { mainTree } from "@/games/wow-forever/lib/talents/mainTree";
-import { formatPoints } from "@/games/wow-forever/lib/talents/formatPoints";
-import { pointsForLevel, totalPoints, treePoints } from "@/games/wow-forever/lib/talents/talentRules";
-import type { TalentClassData } from "@/games/wow-forever/types/talents/talentClassData";
-import type { TalentPosition } from "@/games/wow-forever/types/talents/talentPosition";
+import { TALENT_PICK_PARAM } from "@mygamingassistant/api-client/wow/data/talents/talentConfig";
+import { useTalentBuild } from "@mygamingassistant/api-client/wow/hooks/useTalentBuild";
+import { findTalentPosition } from "@mygamingassistant/api-client/wow/lib/talents/findTalentPosition";
+import { mainTree } from "@mygamingassistant/api-client/wow/lib/talents/mainTree";
+import { formatPoints } from "@mygamingassistant/api-client/wow/lib/talents/formatPoints";
+import { pointsForLevel, totalPoints, treePoints } from "@mygamingassistant/api-client/wow/lib/talents/talentRules";
+import type { TalentClassData } from "@mygamingassistant/api-client/wow/types/talents/talentClassData";
+import type { TalentPosition } from "@mygamingassistant/api-client/wow/types/talents/talentPosition";
 
 /** One class's three trees, the level, points left, the picked talent and the share bar. */
 export default function TalentCalculator({ data }: { data: TalentClassData }) {

@@ -1,7 +1,7 @@
 import GuildMemberCard from "@/games/wow-forever/components/guild/GuildMemberCard";
-import type { GuideProfession } from "@/games/wow-forever/data/professions/professionPicker";
-import type { GuildMember } from "@/games/wow-forever/types/guild/guildMember";
-import type { GuildTitle } from "@/games/wow-forever/types/guild/guildTitle";
+import type { GuideProfession } from "@mygamingassistant/api-client/wow/data/professions/professionPicker";
+import type { GuildMember } from "@mygamingassistant/api-client/wow/types/guild/guildMember";
+import type { GuildTitle } from "@mygamingassistant/api-client/wow/types/guild/guildTitle";
 
 interface GuildMemberCardsProps {
   members: readonly GuildMember[];

@@ -5,7 +5,7 @@ import {
   ZONE_FIT_ORDER,
   ZONE_FIT_SWATCH,
   ZONE_FIT_SYMBOL,
-} from "@/games/wow-forever/data/worldMap/levelFit";
+} from "@mygamingassistant/api-client/wow/data/worldMap/levelFit";
 
 interface LevelFitLegendProps {
   level: number;

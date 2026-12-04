@@ -1,8 +1,8 @@
 import clsx from "clsx";
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
-import { formatSignedPercent } from "@/games/wow-forever/lib/hunterPets/formatHunterPets";
-import { fileIcon } from "@/games/wow-forever/lib/icons/wowIcons";
-import type { HunterFamily } from "@/games/wow-forever/types/hunterPets/hunterFamily";
+import { formatSignedPercent } from "@mygamingassistant/api-client/wow/lib/hunterPets/formatHunterPets";
+import { fileIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIcons";
+import type { HunterFamily } from "@mygamingassistant/api-client/wow/types/hunterPets/hunterFamily";
 
 interface FamilyCardProps {
   family: HunterFamily;

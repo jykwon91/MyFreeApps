@@ -1,4 +1,4 @@
-import type { Playstyle } from "@/games/wow-forever/types/builds/playstyle";
+import type { Playstyle } from "@mygamingassistant/api-client/wow/types/builds/playstyle";
 
 /** What the picked playstyle does, what it costs, and which stats it looks for. */
 export default function PlaystyleSummary({ playstyle }: { playstyle: Playstyle }) {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bisLevelPatch, parseBisLevelText } from "@/games/wow-forever/lib/auctionHouse/bisLevelPatch";
+import { bisLevelPatch, parseBisLevelText } from "@mygamingassistant/api-client/wow/lib/auctionHouse/bisLevelPatch";
 
 describe("bisLevelPatch", () => {
   it("picks for a typed level and turns the picks on when they were off", () => {

@@ -1,5 +1,5 @@
 import { Button } from "@platform/ui";
-import type { CharacterDefaultState } from "@/games/wow-forever/types/character/characterDefaultState";
+import type { CharacterDefaultState } from "@mygamingassistant/api-client/wow/types/character/characterDefaultState";
 
 /** "Use Jason Kwon's": shown only while a typed value is over the selected character's own. */
 export default function UseCharacterReset({ state }: { state: CharacterDefaultState | null }) {

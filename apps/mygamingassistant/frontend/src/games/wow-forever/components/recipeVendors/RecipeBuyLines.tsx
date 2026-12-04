@@ -1,11 +1,11 @@
 import FoodDirectionsLink from "@/games/wow-forever/components/food/detail/FoodDirectionsLink";
 import { DETAIL_CHIP, FACTION_NAME } from "@/games/wow-forever/components/food/detail/detailStyles";
 import ItemIcon from "@/games/wow-forever/components/shared/ItemIcon";
-import { placeLabel, stockLabel } from "@/games/wow-forever/food/recipeSources";
-import { nearestBuys } from "@/games/wow-forever/lib/recipeVendors/nearestBuys";
-import { distanceText, priceText } from "@/games/wow-forever/lib/recipeVendors/vendorText";
-import type { RecipeBuy } from "@/games/wow-forever/types/recipeVendors/recipeBuy";
-import type { VendorPlace } from "@/games/wow-forever/types/recipeVendors/vendorPlace";
+import { placeLabel, stockLabel } from "@mygamingassistant/api-client/wow/food/recipeSources";
+import { nearestBuys } from "@mygamingassistant/api-client/wow/lib/recipeVendors/nearestBuys";
+import { distanceText, priceText } from "@mygamingassistant/api-client/wow/lib/recipeVendors/vendorText";
+import type { RecipeBuy } from "@mygamingassistant/api-client/wow/types/recipeVendors/recipeBuy";
+import type { VendorPlace } from "@mygamingassistant/api-client/wow/types/recipeVendors/vendorPlace";
 
 interface RecipeBuyLinesProps {
   buys: readonly RecipeBuy[];

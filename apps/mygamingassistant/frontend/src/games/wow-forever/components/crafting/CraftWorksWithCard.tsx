@@ -1,4 +1,4 @@
-import type { CraftingFeatures } from "@/games/wow-forever/types/crafting";
+import type { CraftingFeatures } from "@mygamingassistant/api-client/wow/types/crafting";
 
 interface CraftWorksWithCardProps {
   worksWith: NonNullable<CraftingFeatures["worksWith"]>;

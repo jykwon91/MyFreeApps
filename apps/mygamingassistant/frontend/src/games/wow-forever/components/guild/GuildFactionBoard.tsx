@@ -3,14 +3,14 @@ import LoadErrorRetry from "@/components/game/LoadErrorRetry";
 import GuildFactionPicker from "@/games/wow-forever/components/guild/GuildFactionPicker";
 import GuildLeaderboardList from "@/games/wow-forever/components/guild/GuildLeaderboardList";
 import GuildPodiumSkeleton from "@/games/wow-forever/components/guild/GuildPodiumSkeleton";
-import { LEADERBOARD_PICKER_GRID } from "@/games/wow-forever/data/guild/guildStyles";
-import { useGetGuildReputationsQuery } from "@/games/wow-forever/api/wowGuildApi";
-import { LEADERBOARD_COPY } from "@/games/wow-forever/data/guild/leaderboardConfig";
-import { useFactionParam } from "@/games/wow-forever/hooks/useFactionParam";
-import { topEntries, viewerIsUnranked } from "@/games/wow-forever/lib/guild/guildLeaderboards";
-import { factionUnrankedNote, rankStandings, standingStatus } from "@/games/wow-forever/lib/guild/guildStandings";
-import type { GuildMember } from "@/games/wow-forever/types/guild/guildMember";
-import type { LeaderboardBoard } from "@/games/wow-forever/types/guild/leaderboardBoard";
+import { LEADERBOARD_PICKER_GRID } from "@mygamingassistant/api-client/wow/data/guild/guildStyles";
+import { useGetGuildReputationsQuery } from "@mygamingassistant/api-client/wow/api/wowGuildApi";
+import { LEADERBOARD_COPY } from "@mygamingassistant/api-client/wow/data/guild/leaderboardConfig";
+import { useFactionParam } from "@mygamingassistant/api-client/wow/hooks/useFactionParam";
+import { topEntries, viewerIsUnranked } from "@mygamingassistant/api-client/wow/lib/guild/guildLeaderboards";
+import { factionUnrankedNote, rankStandings, standingStatus } from "@mygamingassistant/api-client/wow/lib/guild/guildStandings";
+import type { GuildMember } from "@mygamingassistant/api-client/wow/types/guild/guildMember";
+import type { LeaderboardBoard } from "@mygamingassistant/api-client/wow/types/guild/leaderboardBoard";
 
 interface GuildFactionBoardProps {
   slug: string;

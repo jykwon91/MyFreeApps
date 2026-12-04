@@ -1,7 +1,7 @@
 import { ArrowDown, ArrowUp, X } from "lucide-react";
-import type { MapMark } from "@/games/wow-forever/types/mapMarks/mapMark";
-import type { RouteDistance } from "@/games/wow-forever/types/mapMarks/routeDistance";
-import { formatYards } from "@/games/wow-forever/worldMap/geometry";
+import type { MapMark } from "@mygamingassistant/api-client/wow/types/mapMarks/mapMark";
+import type { RouteDistance } from "@mygamingassistant/api-client/wow/types/mapMarks/routeDistance";
+import { formatYards } from "@mygamingassistant/api-client/wow/worldMap/geometry";
 
 interface MapRouteListProps {
   stops: readonly MapMark[];

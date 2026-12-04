@@ -2468,8 +2468,8 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
 
 #### World Map (`/wow-forever/map`)
 
-- Frontend-only, static data under `src/games/wow-forever/data/worldMap/`, logic
-  in `src/games/wow-forever/worldMap/` (pure, unit-tested), page in
+- Frontend-only, static data under `api-client/src/wow/data/worldMap/`, logic
+  in `api-client/src/wow/worldMap/` (pure, unit-tested), page in
   `pages/WowWorldMapPage.tsx`. Player choices (faction/class/zone/level/position)
   live in localStorage key `mga.wowForever.worldMap.player.v1` — preferences
   only, never world data.

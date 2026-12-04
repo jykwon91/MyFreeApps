@@ -1,13 +1,13 @@
 import { useState, type ChangeEvent } from "react";
 import { AlertBox, LoadingButton } from "@platform/ui";
-import { useImportMapCapturesMutation } from "@/games/wow-forever/api/wowMapCapturesApi";
-import type { WorldMapData } from "@/games/wow-forever/types/worldMap";
-import type { MapCaptureImportResult } from "@/games/wow-forever/types/mapCapture";
+import { useImportMapCapturesMutation } from "@mygamingassistant/api-client/wow/api/wowMapCapturesApi";
+import type { WorldMapData } from "@mygamingassistant/api-client/wow/types/worldMap";
+import type { MapCaptureImportResult } from "@mygamingassistant/api-client/wow/types/mapCapture";
 import {
   CaptureFileError,
   readCaptureFile,
   type CaptureFileResult,
-} from "@/games/wow-forever/worldMap/capture/readCaptureFile";
+} from "@mygamingassistant/api-client/wow/worldMap/capture/readCaptureFile";
 
 interface CaptureImportProps {
   data: WorldMapData;

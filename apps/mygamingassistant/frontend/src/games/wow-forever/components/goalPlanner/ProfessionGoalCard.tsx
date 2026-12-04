@@ -3,12 +3,12 @@ import { X } from "lucide-react";
 import { Select } from "@platform/ui";
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
 import NumberField from "@/games/wow-forever/components/shared/NumberField";
-import { MAX_CRAFT_SKILL } from "@/games/wow-forever/crafting/craftRoute";
-import { GOAL_TARGETS, GOAL_TARGET_LABELS, PLANNER_PROFESSION_LABELS } from "@/games/wow-forever/data/goalPlanner/goalPlannerConfig";
-import { GOAL_PLANNER_TEXT } from "@/games/wow-forever/data/goalPlanner/goalPlannerText";
-import { clampGoalSkill } from "@/games/wow-forever/lib/goalPlanner/clampGoalSkill";
-import { professionIcon } from "@/games/wow-forever/lib/icons/wowIcons";
-import type { ProfessionGoal } from "@/games/wow-forever/types/goalPlanner/professionGoal";
+import { MAX_CRAFT_SKILL } from "@mygamingassistant/api-client/wow/crafting/craftRoute";
+import { GOAL_TARGETS, GOAL_TARGET_LABELS, PLANNER_PROFESSION_LABELS } from "@mygamingassistant/api-client/wow/data/goalPlanner/goalPlannerConfig";
+import { GOAL_PLANNER_TEXT } from "@mygamingassistant/api-client/wow/data/goalPlanner/goalPlannerText";
+import { clampGoalSkill } from "@mygamingassistant/api-client/wow/lib/goalPlanner/clampGoalSkill";
+import { professionIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIcons";
+import type { ProfessionGoal } from "@mygamingassistant/api-client/wow/types/goalPlanner/professionGoal";
 
 interface ProfessionGoalCardProps {
   goal: ProfessionGoal;

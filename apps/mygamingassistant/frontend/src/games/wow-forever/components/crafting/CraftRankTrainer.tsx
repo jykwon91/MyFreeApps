@@ -3,8 +3,8 @@ import ItemIcon from "@/games/wow-forever/components/shared/ItemIcon";
 import RankTrainerList from "@/games/wow-forever/components/professions/RankTrainerList";
 import CraftMapLink from "@/games/wow-forever/components/crafting/CraftMapLink";
 import CraftRankErrand from "@/games/wow-forever/components/crafting/CraftRankErrand";
-import type { CraftingRank } from "@/games/wow-forever/data/professions/crafting/craftingTrainers";
-import type { PlayerFaction } from "@/games/wow-forever/types/worldMap";
+import type { CraftingRank } from "@mygamingassistant/api-client/wow/data/professions/crafting/craftingTrainers";
+import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
 
 interface CraftRankTrainerProps {
   rank: CraftingRank;

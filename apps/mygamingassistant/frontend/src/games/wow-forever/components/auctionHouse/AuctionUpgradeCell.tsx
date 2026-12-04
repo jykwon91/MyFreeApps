@@ -1,8 +1,8 @@
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
-import { VERDICT_STYLES } from "@/games/wow-forever/data/itemCompare/itemCompareStyles";
-import { itemIcon } from "@/games/wow-forever/lib/icons/wowIcons";
-import { verdictText } from "@/games/wow-forever/lib/itemCompare/verdictText";
-import type { AuctionUpgrade } from "@/games/wow-forever/types/auctionHouse/auctionUpgrade";
+import { VERDICT_STYLES } from "@mygamingassistant/api-client/wow/data/itemCompare/itemCompareStyles";
+import { itemIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIcons";
+import { verdictText } from "@mygamingassistant/api-client/wow/lib/itemCompare/verdictText";
+import type { AuctionUpgrade } from "@mygamingassistant/api-client/wow/types/auctionHouse/auctionUpgrade";
 
 interface AuctionUpgradeCellProps {
   upgrade: AuctionUpgrade | undefined;

@@ -1,6 +1,6 @@
 import { cn } from "@platform/ui";
 import { RefreshCw } from "lucide-react";
-import { RAID_BUTTON_CLASS } from "@/games/wow-forever/data/raidPage";
+import { RAID_BUTTON_CLASS } from "@mygamingassistant/api-client/wow/data/raidPage";
 import type { RaidPageProblem } from "@/games/wow-forever/lib/raidPageError";
 import { updatedLabel } from "@/games/wow-forever/lib/raidTime";
 

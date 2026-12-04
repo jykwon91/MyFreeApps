@@ -5,9 +5,9 @@ import {
   ITEM_SORT_OPTIONS,
   ITEM_VIEW_OPTIONS,
   SORT_DIRECTION_LABEL,
-} from "@/games/wow-forever/data/itemBrowser/itemBrowserConfig";
-import type { ItemBrowserQuery } from "@/games/wow-forever/types/itemBrowser/itemBrowserQuery";
-import { SORT_DIRECTION } from "@/games/wow-forever/types/itemBrowser/itemSortDirection";
+} from "@mygamingassistant/api-client/wow/data/itemBrowser/itemBrowserConfig";
+import type { ItemBrowserQuery } from "@mygamingassistant/api-client/wow/types/itemBrowser/itemBrowserQuery";
+import { SORT_DIRECTION } from "@mygamingassistant/api-client/wow/types/itemBrowser/itemSortDirection";
 
 interface ItemBrowserToolbarProps {
   total: number;

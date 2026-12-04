@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { groupPlaces } from "@/games/wow-forever/lib/builds/groupPlaces";
-import { parseSearchStat } from "@/games/wow-forever/lib/builds/parseSearchStat";
-import { playstyleFor, playstylesFor } from "@/games/wow-forever/lib/builds/playstyleFor";
-import { playstyleScorer } from "@/games/wow-forever/lib/builds/playstyleScorer";
-import { shoppingList } from "@/games/wow-forever/lib/builds/shoppingList";
-import { statSearchWeights } from "@/games/wow-forever/lib/builds/statSearchWeights";
-import { DEFAULT_GEAR_SETTINGS } from "@/games/wow-forever/gear/gearSettings";
-import type { PlacedPick } from "@/games/wow-forever/types/builds/placedPick";
-import type { ClientItem } from "@/games/wow-forever/types/clientItem";
+import { groupPlaces } from "@mygamingassistant/api-client/wow/lib/builds/groupPlaces";
+import { parseSearchStat } from "@mygamingassistant/api-client/wow/lib/builds/parseSearchStat";
+import { playstyleFor, playstylesFor } from "@mygamingassistant/api-client/wow/lib/builds/playstyleFor";
+import { playstyleScorer } from "@mygamingassistant/api-client/wow/lib/builds/playstyleScorer";
+import { shoppingList } from "@mygamingassistant/api-client/wow/lib/builds/shoppingList";
+import { statSearchWeights } from "@mygamingassistant/api-client/wow/lib/builds/statSearchWeights";
+import { DEFAULT_GEAR_SETTINGS } from "@mygamingassistant/api-client/wow/gear/gearSettings";
+import type { PlacedPick } from "@mygamingassistant/api-client/wow/types/builds/placedPick";
+import type { ClientItem } from "@mygamingassistant/api-client/wow/types/clientItem";
 
 function item(stats: ClientItem["stats"], armor: number | null = null): ClientItem {
   return {

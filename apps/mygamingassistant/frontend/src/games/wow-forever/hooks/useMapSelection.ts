@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { MapViewState } from "@/games/wow-forever/hooks/useMapView";
-import type { MapZoomRestore } from "@/games/wow-forever/types/mapZoomRestore";
-import type { WorldMapData } from "@/games/wow-forever/types/worldMap";
+import type { MapZoomRestore } from "@mygamingassistant/api-client/wow/types/mapZoomRestore";
+import type { WorldMapData } from "@mygamingassistant/api-client/wow/types/worldMap";
 import { scrollBehavior } from "@/games/wow-forever/web/revealInViewport";
-import type { MapFocus } from "@/games/wow-forever/worldMap/mapLayers";
-import type { MapViewport } from "@/games/wow-forever/types/mapViewport";
-import { FULL_VIEW } from "@/games/wow-forever/worldMap/mapViewport";
+import type { MapFocus } from "@mygamingassistant/api-client/wow/worldMap/mapLayers";
+import type { MapViewport } from "@mygamingassistant/api-client/wow/types/mapViewport";
+import { FULL_VIEW } from "@mygamingassistant/api-client/wow/worldMap/mapViewport";
 
 export interface MapSelection {
   selectedPoiId: string | null;

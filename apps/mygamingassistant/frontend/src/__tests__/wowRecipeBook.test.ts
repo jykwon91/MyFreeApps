@@ -1,14 +1,14 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import itemCategoriesJson from "@/games/wow-forever/data/items/itemCategories.json";
-import { loadAllCraftingData } from "@/games/wow-forever/crafting/loadCraftingData";
-import { FOODS, TRAINER_SKILLS } from "@/games/wow-forever/data/food/foodData";
-import { FOOD_SOURCES } from "@/games/wow-forever/data/food/recipeSourceData";
-import { decodeItemCategories } from "@/games/wow-forever/lib/auctionHouse/decodeItemCategories";
-import { buildRecipeBook } from "@/games/wow-forever/lib/recipes/buildRecipeBook";
-import { learnSummary } from "@/games/wow-forever/lib/recipes/learnSummary";
-import { searchRecipes } from "@/games/wow-forever/lib/recipes/searchRecipes";
-import type { ItemCategoriesFile } from "@/games/wow-forever/types/auctionHouse/itemCategoriesFile";
-import type { RecipeEntry } from "@/games/wow-forever/types/recipes/recipeEntry";
+import itemCategoriesJson from "@mygamingassistant/api-client/wow/data/items/itemCategories.json";
+import { loadAllCraftingData } from "@mygamingassistant/api-client/wow/crafting/loadCraftingData";
+import { FOODS, TRAINER_SKILLS } from "@mygamingassistant/api-client/wow/data/food/foodData";
+import { FOOD_SOURCES } from "@mygamingassistant/api-client/wow/data/food/recipeSourceData";
+import { decodeItemCategories } from "@mygamingassistant/api-client/wow/lib/auctionHouse/decodeItemCategories";
+import { buildRecipeBook } from "@mygamingassistant/api-client/wow/lib/recipes/buildRecipeBook";
+import { learnSummary } from "@mygamingassistant/api-client/wow/lib/recipes/learnSummary";
+import { searchRecipes } from "@mygamingassistant/api-client/wow/lib/recipes/searchRecipes";
+import type { ItemCategoriesFile } from "@mygamingassistant/api-client/wow/types/auctionHouse/itemCategoriesFile";
+import type { RecipeEntry } from "@mygamingassistant/api-client/wow/types/recipes/recipeEntry";
 
 let book: RecipeEntry[] = [];
 

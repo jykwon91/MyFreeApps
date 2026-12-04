@@ -1,8 +1,8 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { PLANNER_MESSAGE } from "@/games/wow-forever/data/raidPlanner";
-import type { RaidPlan, RaidPlanSaved } from "@/games/wow-forever/types/raidPlan";
+import { PLANNER_MESSAGE } from "@mygamingassistant/api-client/wow/data/raidPlanner";
+import type { RaidPlan, RaidPlanSaved } from "@mygamingassistant/api-client/wow/types/raidPlan";
 import {
   FIRST_SEATS,
   PLANNER_PATH,
@@ -23,7 +23,7 @@ const mockShowError = vi.fn();
 const mockShowSuccess = vi.fn();
 let mockSaving = false;
 
-vi.mock("@/games/wow-forever/api/wowRaidsApi", () => ({
+vi.mock("@mygamingassistant/api-client/wow/api/wowRaidsApi", () => ({
   useGetRaidPlanQuery: (...args: unknown[]) => mockPlanQuery(...args),
   useSaveRaidPlanMutation: () => [mockSave, { isLoading: mockSaving }],
 }));

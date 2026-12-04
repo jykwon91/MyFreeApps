@@ -1,8 +1,8 @@
 import CharacterSectionNote from "@/games/wow-forever/components/character/CharacterSectionNote";
 import CharacterTalentSetView from "@/games/wow-forever/components/character/CharacterTalentSetView";
-import { characterClassId } from "@/games/wow-forever/lib/character/characterClassId";
-import { characterTalentsNote, talentSetLabel } from "@/games/wow-forever/lib/character/characterTalents";
-import type { CharacterResponse } from "@/games/wow-forever/types/character/characterResponse";
+import { characterClassId } from "@mygamingassistant/api-client/wow/lib/character/characterClassId";
+import { characterTalentsNote, talentSetLabel } from "@mygamingassistant/api-client/wow/lib/character/characterTalents";
+import type { CharacterResponse } from "@mygamingassistant/api-client/wow/types/character/characterResponse";
 
 /**
  * The character's talents as Blizzard saved them at the last log out, read

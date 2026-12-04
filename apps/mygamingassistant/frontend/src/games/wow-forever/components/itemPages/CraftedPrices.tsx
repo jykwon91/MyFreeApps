@@ -1,11 +1,11 @@
 import { PRICE_ROW } from "@/games/wow-forever/components/food/detail/detailStyles";
 import AuctionPriceValue from "@/games/wow-forever/components/prices/AuctionPriceValue";
 import MaterialsCostValue from "@/games/wow-forever/components/prices/MaterialsCostValue";
-import { useAuctionPrices } from "@/games/wow-forever/hooks/useAuctionPrices";
-import { craftedVerdict, materialsLabel } from "@/games/wow-forever/lib/itemPages/craftedPriceText";
-import { auctionCopper } from "@/games/wow-forever/prices/auctionPrices";
-import { materialsCost } from "@/games/wow-forever/prices/materialsCost";
-import type { CraftedReagent } from "@/games/wow-forever/types/itemPages/craftedReagent";
+import { useAuctionPrices } from "@mygamingassistant/api-client/wow/hooks/useAuctionPrices";
+import { craftedVerdict, materialsLabel } from "@mygamingassistant/api-client/wow/lib/itemPages/craftedPriceText";
+import { auctionCopper } from "@mygamingassistant/api-client/wow/prices/auctionPrices";
+import { materialsCost } from "@mygamingassistant/api-client/wow/prices/materialsCost";
+import type { CraftedReagent } from "@mygamingassistant/api-client/wow/types/itemPages/craftedReagent";
 
 interface CraftedPricesProps {
   reagents: readonly CraftedReagent[];

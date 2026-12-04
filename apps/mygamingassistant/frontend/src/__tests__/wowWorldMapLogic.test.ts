@@ -1,23 +1,23 @@
 import { describe, expect, it } from "vitest";
-import zonesJson from "@/games/wow-forever/data/worldMap/zones.json";
-import travelJson from "@/games/wow-forever/data/worldMap/travel.json";
-import servicesJson from "@/games/wow-forever/data/worldMap/classic/classicServices.json";
-import questsJson from "@/games/wow-forever/data/worldMap/classic/classicQuests.json";
-import dungeonsJson from "@/games/wow-forever/data/worldMap/classic/classicDungeons.json";
-import masksJson from "@/games/wow-forever/data/worldMap/mapMasks.json";
-import { parsePlayerSettings } from "@/games/wow-forever/hooks/usePlayerSettings";
-import { parseTravelSettings } from "@/games/wow-forever/hooks/useTravelSettings";
-import { FACTION, POI_SOURCE } from "@/games/wow-forever/types/worldMap";
-import { decodeWorldMap } from "@/games/wow-forever/worldMap/decodeWorldMap";
-import { poiRouteEnd } from "@/games/wow-forever/worldMap/describeRank";
-import { FLIGHT_MODE, planDirections, STEP_KIND, type TravelOptions } from "@/games/wow-forever/worldMap/directions";
-import { compassDirection, formatYards, worldToZone, zoneToWorld } from "@/games/wow-forever/worldMap/geometry";
-import { greyLevel, instanceBand, LEVEL_BAND, levelBand, questsFor } from "@/games/wow-forever/worldMap/levels";
-import { NEAR_GROUP, sameAreaZoneIds } from "@/games/wow-forever/worldMap/nearest";
-import { parseCoords } from "@/games/wow-forever/worldMap/parseCoords";
-import { nextWarlockTraining } from "@/games/wow-forever/worldMap/training";
-import { mgaWayCommand, wayCommand } from "@/games/wow-forever/worldMap/waypoints";
-import { buildWorldMapModel, type WorldMapChoices } from "@/games/wow-forever/worldMap/worldMapModel";
+import zonesJson from "@mygamingassistant/api-client/wow/data/worldMap/zones.json";
+import travelJson from "@mygamingassistant/api-client/wow/data/worldMap/travel.json";
+import servicesJson from "@mygamingassistant/api-client/wow/data/worldMap/classic/classicServices.json";
+import questsJson from "@mygamingassistant/api-client/wow/data/worldMap/classic/classicQuests.json";
+import dungeonsJson from "@mygamingassistant/api-client/wow/data/worldMap/classic/classicDungeons.json";
+import masksJson from "@mygamingassistant/api-client/wow/data/worldMap/mapMasks.json";
+import { parsePlayerSettings } from "@mygamingassistant/api-client/wow/hooks/usePlayerSettings";
+import { parseTravelSettings } from "@mygamingassistant/api-client/wow/hooks/useTravelSettings";
+import { FACTION, POI_SOURCE } from "@mygamingassistant/api-client/wow/types/worldMap";
+import { decodeWorldMap } from "@mygamingassistant/api-client/wow/worldMap/decodeWorldMap";
+import { poiRouteEnd } from "@mygamingassistant/api-client/wow/worldMap/describeRank";
+import { FLIGHT_MODE, planDirections, STEP_KIND, type TravelOptions } from "@mygamingassistant/api-client/wow/worldMap/directions";
+import { compassDirection, formatYards, worldToZone, zoneToWorld } from "@mygamingassistant/api-client/wow/worldMap/geometry";
+import { greyLevel, instanceBand, LEVEL_BAND, levelBand, questsFor } from "@mygamingassistant/api-client/wow/worldMap/levels";
+import { NEAR_GROUP, sameAreaZoneIds } from "@mygamingassistant/api-client/wow/worldMap/nearest";
+import { parseCoords } from "@mygamingassistant/api-client/wow/worldMap/parseCoords";
+import { nextWarlockTraining } from "@mygamingassistant/api-client/wow/worldMap/training";
+import { mgaWayCommand, wayCommand } from "@mygamingassistant/api-client/wow/worldMap/waypoints";
+import { buildWorldMapModel, type WorldMapChoices } from "@mygamingassistant/api-client/wow/worldMap/worldMapModel";
 
 const files = {
   zones: zonesJson,

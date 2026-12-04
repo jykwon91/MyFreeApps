@@ -1,16 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { CHANGE_CATEGORIES } from "@/games/wow-forever/data/changes/changeCategories";
-import { CHANGE_INDEX, CHANGE_SHARD_FILES } from "@/games/wow-forever/data/changes/changeFiles";
-import { parseChangeFilters, writeChangeFilters } from "@/games/wow-forever/lib/changes/changeFilterParams";
-import { changeLinkHref } from "@/games/wow-forever/lib/changes/changeLinkHref";
-import { decodeChangeEntry } from "@/games/wow-forever/lib/changes/decodeChangeEntry";
-import { filterChanges } from "@/games/wow-forever/lib/changes/filterChanges";
-import { loadChangeCategory } from "@/games/wow-forever/lib/changes/loadChangeCategory";
-import { findTalentPosition } from "@/games/wow-forever/lib/talents/findTalentPosition";
-import type { ChangeFileEntry } from "@/games/wow-forever/types/changes/changeFileEntry";
-import type { ChangeFilters } from "@/games/wow-forever/types/changes/changeFilters";
-import type { Talent } from "@/games/wow-forever/types/talents/talent";
-import type { TalentTree } from "@/games/wow-forever/types/talents/talentTree";
+import { CHANGE_CATEGORIES } from "@mygamingassistant/api-client/wow/data/changes/changeCategories";
+import { CHANGE_INDEX, CHANGE_SHARD_FILES } from "@mygamingassistant/api-client/wow/data/changes/changeFiles";
+import { parseChangeFilters, writeChangeFilters } from "@mygamingassistant/api-client/wow/lib/changes/changeFilterParams";
+import { changeLinkHref } from "@mygamingassistant/api-client/wow/lib/changes/changeLinkHref";
+import { decodeChangeEntry } from "@mygamingassistant/api-client/wow/lib/changes/decodeChangeEntry";
+import { filterChanges } from "@mygamingassistant/api-client/wow/lib/changes/filterChanges";
+import { loadChangeCategory } from "@mygamingassistant/api-client/wow/lib/changes/loadChangeCategory";
+import { findTalentPosition } from "@mygamingassistant/api-client/wow/lib/talents/findTalentPosition";
+import type { ChangeFileEntry } from "@mygamingassistant/api-client/wow/types/changes/changeFileEntry";
+import type { ChangeFilters } from "@mygamingassistant/api-client/wow/types/changes/changeFilters";
+import type { Talent } from "@mygamingassistant/api-client/wow/types/talents/talent";
+import type { TalentTree } from "@mygamingassistant/api-client/wow/types/talents/talentTree";
 
 const BUILD = "1.60.2.70900";
 

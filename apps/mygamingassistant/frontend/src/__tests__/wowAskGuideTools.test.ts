@@ -1,21 +1,21 @@
 /** The "Ask" chat's guide tools (rares, professions, gold, macros), run against the site's real data. */
 import { describe, expect, it } from "vitest";
-import { ASK_CARD } from "@/games/wow-forever/data/ask/askCardKinds";
-import { ASK_EXAMPLES } from "@/games/wow-forever/data/ask/askExamples";
-import { ASK_TOOL } from "@/games/wow-forever/data/ask/askTools";
-import { tipsForLevel } from "@/games/wow-forever/data/gold/goldTips";
-import { FARM_SORT, farmsFor } from "@/games/wow-forever/gold/goldFarms";
-import { loadGoldFarms } from "@/games/wow-forever/gold/loadGoldFarms";
-import { runAskTool } from "@/games/wow-forever/lib/ask/runAskTool";
-import { fitsLevel } from "@/games/wow-forever/lib/rares/filterRares";
-import { loadRares } from "@/games/wow-forever/lib/rares/loadRares";
-import type { AskCard } from "@/games/wow-forever/types/ask/askCard";
-import type { AskGoldCard } from "@/games/wow-forever/types/ask/askGoldCard";
-import type { AskMacrosCard } from "@/games/wow-forever/types/ask/askMacrosCard";
-import type { AskProfessionCard } from "@/games/wow-forever/types/ask/askProfessionCard";
-import type { AskRaresCard } from "@/games/wow-forever/types/ask/askRaresCard";
-import type { AskToolName } from "@/games/wow-forever/types/ask/askToolName";
-import type { ChatToolUseBlock } from "@/games/wow-forever/types/ask/chatToolUseBlock";
+import { ASK_CARD } from "@mygamingassistant/api-client/wow/data/ask/askCardKinds";
+import { ASK_EXAMPLES } from "@mygamingassistant/api-client/wow/data/ask/askExamples";
+import { ASK_TOOL } from "@mygamingassistant/api-client/wow/data/ask/askTools";
+import { tipsForLevel } from "@mygamingassistant/api-client/wow/data/gold/goldTips";
+import { FARM_SORT, farmsFor } from "@mygamingassistant/api-client/wow/gold/goldFarms";
+import { loadGoldFarms } from "@mygamingassistant/api-client/wow/gold/loadGoldFarms";
+import { runAskTool } from "@mygamingassistant/api-client/wow/lib/ask/runAskTool";
+import { fitsLevel } from "@mygamingassistant/api-client/wow/lib/rares/filterRares";
+import { loadRares } from "@mygamingassistant/api-client/wow/lib/rares/loadRares";
+import type { AskCard } from "@mygamingassistant/api-client/wow/types/ask/askCard";
+import type { AskGoldCard } from "@mygamingassistant/api-client/wow/types/ask/askGoldCard";
+import type { AskMacrosCard } from "@mygamingassistant/api-client/wow/types/ask/askMacrosCard";
+import type { AskProfessionCard } from "@mygamingassistant/api-client/wow/types/ask/askProfessionCard";
+import type { AskRaresCard } from "@mygamingassistant/api-client/wow/types/ask/askRaresCard";
+import type { AskToolName } from "@mygamingassistant/api-client/wow/types/ask/askToolName";
+import type { ChatToolUseBlock } from "@mygamingassistant/api-client/wow/types/ask/chatToolUseBlock";
 import { ASK_WORLD, askToolData } from "./wowAskWorld";
 
 const ASHENVALE = [...ASK_WORLD.zoneById.values()].find((z) => z.name === "Ashenvale")!;

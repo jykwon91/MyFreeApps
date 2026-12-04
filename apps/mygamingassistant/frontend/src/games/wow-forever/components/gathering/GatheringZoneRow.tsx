@@ -1,8 +1,8 @@
 import ItemNameList from "@/games/wow-forever/components/shared/ItemNameList";
 import FoodDirectionsLink from "@/games/wow-forever/components/food/detail/FoodDirectionsLink";
-import { placeLabel } from "@/games/wow-forever/food/recipeSources";
-import { zoneLevelNote } from "@/games/wow-forever/gathering/zoneLevelNote";
-import type { GatheringZone } from "@/games/wow-forever/types/gathering/gatheringZone";
+import { placeLabel } from "@mygamingassistant/api-client/wow/food/recipeSources";
+import { zoneLevelNote } from "@mygamingassistant/api-client/wow/gathering/zoneLevelNote";
+import type { GatheringZone } from "@mygamingassistant/api-client/wow/types/gathering/gatheringZone";
 
 /** One zone to gather in: what's worth it there, its levels, and Directions to the busiest spot. */
 export default function GatheringZoneRow({ zone }: { zone: GatheringZone }) {

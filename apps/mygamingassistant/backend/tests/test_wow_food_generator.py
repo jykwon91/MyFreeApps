@@ -311,7 +311,7 @@ class TestConsumables:
         assert conjured_items(tables) == {100: {"spell": 2, "level": 50}}
 
     def test_generated_file_has_a_mage_drink_and_vendor_food(self) -> None:
-        path = Path(__file__).parents[2] / "frontend/src/games/wow-forever/data/food/consumables.json"
+        path = Path(__file__).parents[2] / "api-client/src/wow/data/food/consumables.json"
         by_name = {r["name"]: r for r in json.loads(path.read_text(encoding="utf-8"))["consumables"]}
         assert by_name["Conjured Crystal Water"]["mana"]["amount"] == 4200
         assert by_name["Conjured Crystal Water"]["conjure"]["level"] == 60

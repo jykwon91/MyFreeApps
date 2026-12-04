@@ -1,11 +1,11 @@
 import { useCallback, useMemo, useState } from "react";
-import { useGetFeatureRequestsInfiniteQuery } from "@/games/wow-forever/api/wowFeatureRequestsApi";
-import { listArgsFor } from "@/games/wow-forever/lib/featureRequests/boardParams";
-import { stableOrder } from "@/games/wow-forever/lib/featureRequests/stableOrder";
+import { useGetFeatureRequestsInfiniteQuery } from "@mygamingassistant/api-client/wow/api/wowFeatureRequestsApi";
+import { listArgsFor } from "@mygamingassistant/api-client/wow/lib/featureRequests/boardParams";
+import { stableOrder } from "@mygamingassistant/api-client/wow/lib/featureRequests/stableOrder";
 import { useRefetchOnFocus } from "@/games/wow-forever/hooks/featureRequests/useRefetchOnFocus";
-import type { BoardFilters } from "@/games/wow-forever/types/featureRequests/boardFilters";
-import type { FeatureBoardState } from "@/games/wow-forever/types/featureRequests/featureBoardState";
-import type { FeatureRequestListArgs } from "@/games/wow-forever/types/featureRequests/featureRequestListArgs";
+import type { BoardFilters } from "@mygamingassistant/api-client/wow/types/featureRequests/boardFilters";
+import type { FeatureBoardState } from "@mygamingassistant/api-client/wow/types/featureRequests/featureBoardState";
+import type { FeatureRequestListArgs } from "@mygamingassistant/api-client/wow/types/featureRequests/featureRequestListArgs";
 
 interface ShownOrder {
   key: string;

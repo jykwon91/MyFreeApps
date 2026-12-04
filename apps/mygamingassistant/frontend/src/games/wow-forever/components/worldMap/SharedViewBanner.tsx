@@ -1,5 +1,5 @@
-import { markStyleDef } from "@/games/wow-forever/data/worldMap/mapMarkStyles";
-import type { SharedMarks } from "@/games/wow-forever/types/mapMarks/sharedMarks";
+import { markStyleDef } from "@mygamingassistant/api-client/wow/data/worldMap/mapMarkStyles";
+import type { SharedMarks } from "@mygamingassistant/api-client/wow/types/mapMarks/sharedMarks";
 
 interface SharedViewBannerProps {
   /** The link's marks (null = the link carried none — only its layers are on show). */

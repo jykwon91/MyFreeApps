@@ -1,14 +1,14 @@
 import CraftRankTrainer from "@/games/wow-forever/components/crafting/CraftRankTrainer";
 import RankRecipesList from "@/games/wow-forever/components/trainers/RankRecipesList";
 import MilestoneWhere from "@/games/wow-forever/components/professions/MilestoneWhere";
-import { playerFactionLabel } from "@/games/wow-forever/data/playerFactionOptions";
-import type { RankTrainer } from "@/games/wow-forever/data/professions/rankTrainerTypes";
-import { forFaction } from "@/games/wow-forever/lib/forFaction";
-import { rankFacts } from "@/games/wow-forever/lib/trainers/rankFacts";
-import type { CraftingProfession } from "@/games/wow-forever/types/crafting";
-import type { ProfessionRankStep } from "@/games/wow-forever/types/trainers/professionRankStep";
-import type { RecipeMarks } from "@/games/wow-forever/types/trainers/recipeMarks";
-import type { PlayerFaction } from "@/games/wow-forever/types/worldMap";
+import { playerFactionLabel } from "@mygamingassistant/api-client/wow/data/playerFactionOptions";
+import type { RankTrainer } from "@mygamingassistant/api-client/wow/data/professions/rankTrainerTypes";
+import { forFaction } from "@mygamingassistant/api-client/wow/lib/forFaction";
+import { rankFacts } from "@mygamingassistant/api-client/wow/lib/trainers/rankFacts";
+import type { CraftingProfession } from "@mygamingassistant/api-client/wow/types/crafting";
+import type { ProfessionRankStep } from "@mygamingassistant/api-client/wow/types/trainers/professionRankStep";
+import type { RecipeMarks } from "@mygamingassistant/api-client/wow/types/trainers/recipeMarks";
+import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
 
 interface ProfessionRankCardProps {
   step: ProfessionRankStep;

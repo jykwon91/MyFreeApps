@@ -6,9 +6,9 @@
  * API's own message.
  */
 import { extractErrorMessage } from "@platform/ui";
-import { RAID_PROBLEM } from "@/games/wow-forever/data/raidPage";
-import { statusOf } from "@/games/wow-forever/lib/queryErrorStatus";
-import type { RaidProblemKind } from "@/games/wow-forever/types/raid";
+import { RAID_PROBLEM } from "@mygamingassistant/api-client/wow/data/raidPage";
+import { statusOf } from "@mygamingassistant/api-client/wow/lib/queryErrorStatus";
+import type { RaidProblemKind } from "@mygamingassistant/api-client/wow/types/raid";
 
 export const NOT_FOUND_MESSAGE = "We couldn't find this raid. The link may be mistyped, or the raid was deleted.";
 export const RATE_LIMITED_MESSAGE = "Too many requests — try again in a minute.";

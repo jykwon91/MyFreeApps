@@ -1,7 +1,7 @@
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
-import { characterClassId } from "@/games/wow-forever/lib/character/characterClassId";
-import { resolveSpec } from "@/games/wow-forever/lib/guild/memberSpec";
-import type { GuildMember } from "@/games/wow-forever/types/guild/guildMember";
+import { characterClassId } from "@mygamingassistant/api-client/wow/lib/character/characterClassId";
+import { resolveSpec } from "@mygamingassistant/api-client/wow/lib/guild/memberSpec";
+import type { GuildMember } from "@mygamingassistant/api-client/wow/types/guild/guildMember";
 
 interface GuildMemberSpecProps {
   member: GuildMember;

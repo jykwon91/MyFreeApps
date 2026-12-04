@@ -1,6 +1,6 @@
 import FoodDirectionsLink from "@/games/wow-forever/components/food/detail/FoodDirectionsLink";
-import { placeLabel } from "@/games/wow-forever/food/recipeSources";
-import type { QuestSource } from "@/games/wow-forever/types/recipeSources";
+import { placeLabel } from "@mygamingassistant/api-client/wow/food/recipeSources";
+import type { QuestSource } from "@mygamingassistant/api-client/wow/types/recipeSources";
 
 /** "“Westfall Stew” · level 11 quest — from Salma Saldean, Saldean's Farm, Westfall". */
 export default function FoodQuestRow({ quest }: { quest: QuestSource }) {

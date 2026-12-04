@@ -2,14 +2,14 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@platform/ui";
 import ItemSearchBox from "@/games/wow-forever/components/compare/ItemSearchBox";
 import BisListSlotRow from "@/games/wow-forever/components/gear/bisLists/BisListSlotRow";
-import type { BisSlot } from "@/games/wow-forever/data/bisLists/bisSlots";
-import { findClass, type WowClassId } from "@/games/wow-forever/data/classes";
-import type { WeightBracket } from "@/games/wow-forever/data/weights/statWeights";
-import { fitsBisSlot } from "@/games/wow-forever/lib/bisLists/bisSlotFit";
-import type { ClientItem } from "@/games/wow-forever/types/clientItem";
-import type { ClientItemList } from "@/games/wow-forever/types/clientItemList";
-import type { GearSource } from "@/games/wow-forever/types/gearSource";
-import type { ItemSearchSlotLimit } from "@/games/wow-forever/types/itemSearchSlotLimit";
+import type { BisSlot } from "@mygamingassistant/api-client/wow/data/bisLists/bisSlots";
+import { findClass, type WowClassId } from "@mygamingassistant/api-client/wow/data/classes";
+import type { WeightBracket } from "@mygamingassistant/api-client/wow/data/weights/statWeights";
+import { fitsBisSlot } from "@mygamingassistant/api-client/wow/lib/bisLists/bisSlotFit";
+import type { ClientItem } from "@mygamingassistant/api-client/wow/types/clientItem";
+import type { ClientItemList } from "@mygamingassistant/api-client/wow/types/clientItemList";
+import type { GearSource } from "@mygamingassistant/api-client/wow/types/gearSource";
+import type { ItemSearchSlotLimit } from "@mygamingassistant/api-client/wow/types/itemSearchSlotLimit";
 
 interface BisListEditableSlotRowProps {
   slot: BisSlot;

@@ -1,8 +1,8 @@
 import { useId, useState } from "react";
 import WhereToGetPanel from "@/games/wow-forever/components/builds/WhereToGetPanel";
-import { itemStatLines } from "@/games/wow-forever/lib/itemPages/itemStatLines";
-import type { ClientItem } from "@/games/wow-forever/types/clientItem";
-import type { PlayerFaction } from "@/games/wow-forever/types/worldMap";
+import { itemStatLines } from "@mygamingassistant/api-client/wow/lib/itemPages/itemStatLines";
+import type { ClientItem } from "@mygamingassistant/api-client/wow/types/clientItem";
+import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
 
 interface BuildPickExtraProps {
   item: ClientItem;

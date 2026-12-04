@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CRS, latLng, latLngBounds } from "leaflet";
-import { MAP_H, MAP_W, MAX_MAP_SCALE } from "@/games/wow-forever/data/worldMap/mapViewer";
+import { MAP_H, MAP_W, MAX_MAP_SCALE } from "@mygamingassistant/api-client/wow/data/worldMap/mapViewer";
 import {
   FULL_VIEW,
   PICTURE_BOUNDS,
@@ -13,7 +13,7 @@ import {
   viewportAt,
   wheelZoomDelta,
   zoomForScale,
-} from "@/games/wow-forever/worldMap/mapViewport";
+} from "@mygamingassistant/api-client/wow/worldMap/mapViewport";
 
 /** Where a picture point is drawn, in art pixels, by Leaflet's own flat projection at zoom 0. */
 function artPixel(x: number, y: number) {

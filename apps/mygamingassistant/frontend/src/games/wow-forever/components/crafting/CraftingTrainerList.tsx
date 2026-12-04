@@ -1,9 +1,9 @@
 import TrainerMapLink from "@/games/wow-forever/components/professions/TrainerMapLink";
-import type { CraftingTrainers } from "@/games/wow-forever/data/professions/crafting/craftingTrainers";
-import type { PlayerFaction } from "@/games/wow-forever/types/worldMap";
-import { formatCoord } from "@/games/wow-forever/worldMap/geometry";
+import type { CraftingTrainers } from "@mygamingassistant/api-client/wow/data/professions/crafting/craftingTrainers";
+import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
+import { formatCoord } from "@mygamingassistant/api-client/wow/worldMap/geometry";
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
-import { CLASSIC_ROUTE_TAG } from "@/games/wow-forever/data/provenance/provenanceTags";
+import { CLASSIC_ROUTE_TAG } from "@mygamingassistant/api-client/wow/data/provenance/provenanceTags";
 
 /** Where to train a crafting profession, for the chosen faction — each trainer opens on the World Map. */
 export default function CraftingTrainerList({ trainers, faction }: { trainers: CraftingTrainers; faction: PlayerFaction }) {

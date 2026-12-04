@@ -1,9 +1,9 @@
 import { useState } from "react";
-import { HISTORY_RANGE_MS, OUTAGE_LIST_LIMIT, OUTAGE_LIST_RANGE } from "@/games/wow-forever/data/serverStatus/historyRanges";
-import { formatDuration } from "@/games/wow-forever/lib/serverStatus/formatDuration";
-import { formatLocalDateTime } from "@/games/wow-forever/lib/serverStatus/formatLocalTime";
-import { listOutages } from "@/games/wow-forever/lib/serverStatus/outages";
-import type { RulesetHistory } from "@/games/wow-forever/types/serverStatus/rulesetHistory";
+import { HISTORY_RANGE_MS, OUTAGE_LIST_LIMIT, OUTAGE_LIST_RANGE } from "@mygamingassistant/api-client/wow/data/serverStatus/historyRanges";
+import { formatDuration } from "@mygamingassistant/api-client/wow/lib/serverStatus/formatDuration";
+import { formatLocalDateTime } from "@mygamingassistant/api-client/wow/lib/serverStatus/formatLocalTime";
+import { listOutages } from "@mygamingassistant/api-client/wow/lib/serverStatus/outages";
+import type { RulesetHistory } from "@mygamingassistant/api-client/wow/types/serverStatus/rulesetHistory";
 
 interface OutageListProps {
   rulesets: readonly RulesetHistory[];

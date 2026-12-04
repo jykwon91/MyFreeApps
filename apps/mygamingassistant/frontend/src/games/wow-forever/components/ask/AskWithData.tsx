@@ -1,9 +1,9 @@
 import LoadErrorRetry from "@/components/game/LoadErrorRetry";
 import AskChat from "@/games/wow-forever/components/ask/AskChat";
 import AskPageSkeleton from "@/games/wow-forever/components/ask/AskPageSkeleton";
-import { ASK_COPY } from "@/games/wow-forever/data/ask/askCopy";
-import { useAskToolData } from "@/games/wow-forever/hooks/ask/useAskToolData";
-import { LOAD_STATUS } from "@/games/wow-forever/data/loadStatus";
+import { ASK_COPY } from "@mygamingassistant/api-client/wow/data/ask/askCopy";
+import { useAskToolData } from "@mygamingassistant/api-client/wow/hooks/ask/useAskToolData";
+import { LOAD_STATUS } from "@mygamingassistant/api-client/wow/data/loadStatus";
 
 interface AskWithDataProps {
   initialQuestion: string | null;

@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
-import { SPELLBOOK_PATH } from "@/games/wow-forever/data/spellbook/spellbookConfig";
-import type { WowClassId } from "@/games/wow-forever/data/classes";
-import type { ChangeEntry } from "@/games/wow-forever/types/changes/changeEntry";
+import { SPELLBOOK_PATH } from "@mygamingassistant/api-client/wow/data/spellbook/spellbookConfig";
+import type { WowClassId } from "@mygamingassistant/api-client/wow/data/classes";
+import type { ChangeEntry } from "@mygamingassistant/api-client/wow/types/changes/changeEntry";
 
 /** How many entries to preview per category before the "See all" link. */
 export const PREVIEW_COUNT = 5;

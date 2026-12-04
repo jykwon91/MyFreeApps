@@ -10,11 +10,11 @@ import {
   LEVELS_ABOVE,
   LEVELS_BELOW,
   type FarmSort,
-} from "@/games/wow-forever/gold/goldFarms";
-import { goldFarms } from "@/games/wow-forever/gold/goldFarmsData";
-import { useAuctionPrices } from "@/games/wow-forever/hooks/useAuctionPrices";
+} from "@mygamingassistant/api-client/wow/gold/goldFarms";
+import { goldFarms } from "@mygamingassistant/api-client/wow/gold/goldFarmsData";
+import { useAuctionPrices } from "@mygamingassistant/api-client/wow/hooks/useAuctionPrices";
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
-import { PROVENANCE } from "@/games/wow-forever/types/provenance/provenance";
+import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
 
 const SORT_OPTIONS: readonly { id: FarmSort; label: string }[] = [
   { id: FARM_SORT.gold, label: "Most gold" },

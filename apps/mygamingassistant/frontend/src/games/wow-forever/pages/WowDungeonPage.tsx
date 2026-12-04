@@ -13,12 +13,12 @@ import DungeonBeforeYouGo from "@/games/wow-forever/components/dungeons/beforeYo
 import DungeonQuests from "@/games/wow-forever/components/dungeons/quests/DungeonQuests";
 import EmptyStateNote from "@/games/wow-forever/components/shared/EmptyStateNote";
 import WowPageHeader from "@/games/wow-forever/components/shared/WowPageHeader";
-import { DUNGEON_LOOT_EMPTY, DUNGEONS_PAGE_PATH } from "@/games/wow-forever/data/dungeons/dungeonPageConfig";
+import { DUNGEON_LOOT_EMPTY, DUNGEONS_PAGE_PATH } from "@mygamingassistant/api-client/wow/data/dungeons/dungeonPageConfig";
 import { useDocumentTitle } from "@/games/wow-forever/hooks/useDocumentTitle";
-import { useDungeons } from "@/games/wow-forever/hooks/useDungeons";
+import { useDungeons } from "@mygamingassistant/api-client/wow/hooks/useDungeons";
 import { useScrollToHash } from "@/games/wow-forever/hooks/useScrollToHash";
-import { findDungeon } from "@/games/wow-forever/lib/dungeons/decodeDungeons";
-import { LOAD_STATUS } from "@/games/wow-forever/data/loadStatus";
+import { findDungeon } from "@mygamingassistant/api-client/wow/lib/dungeons/decodeDungeons";
+import { LOAD_STATUS } from "@mygamingassistant/api-client/wow/data/loadStatus";
 
 const BACK_LABEL = "Back to Dungeons";
 

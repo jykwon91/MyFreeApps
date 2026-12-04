@@ -4,15 +4,15 @@ import DropRecipeFilterBar from "@/games/wow-forever/components/dropRecipes/Drop
 import DropRecipeKnownNote from "@/games/wow-forever/components/dropRecipes/DropRecipeKnownNote";
 import DropRecipeRow from "@/games/wow-forever/components/dropRecipes/DropRecipeRow";
 import EmptyStateNote from "@/games/wow-forever/components/shared/EmptyStateNote";
-import { DROP_RECIPE_PROFESSIONS, DROP_RECIPES_TEXT } from "@/games/wow-forever/data/dropRecipes/dropRecipesConfig";
-import { useKnownDropRecipes } from "@/games/wow-forever/hooks/useKnownDropRecipes";
-import { useRecentCharacters } from "@/games/wow-forever/hooks/useRecentCharacters";
-import { dropRecipeFiltersFromParams, dropRecipeParams } from "@/games/wow-forever/lib/dropRecipes/dropRecipeParams";
-import { emptyDropRecipesMessage } from "@/games/wow-forever/lib/dropRecipes/emptyDropRecipesMessage";
-import { dropRecipeProfessions, selectDropRecipes } from "@/games/wow-forever/lib/dropRecipes/selectDropRecipes";
-import type { DropRecipe } from "@/games/wow-forever/types/dropRecipes/dropRecipe";
-import type { DropRecipeFilters } from "@/games/wow-forever/types/dropRecipes/dropRecipeFilters";
-import type { PlayerFaction } from "@/games/wow-forever/types/worldMap";
+import { DROP_RECIPE_PROFESSIONS, DROP_RECIPES_TEXT } from "@mygamingassistant/api-client/wow/data/dropRecipes/dropRecipesConfig";
+import { useKnownDropRecipes } from "@mygamingassistant/api-client/wow/hooks/useKnownDropRecipes";
+import { useRecentCharacters } from "@mygamingassistant/api-client/wow/hooks/useRecentCharacters";
+import { dropRecipeFiltersFromParams, dropRecipeParams } from "@mygamingassistant/api-client/wow/lib/dropRecipes/dropRecipeParams";
+import { emptyDropRecipesMessage } from "@mygamingassistant/api-client/wow/lib/dropRecipes/emptyDropRecipesMessage";
+import { dropRecipeProfessions, selectDropRecipes } from "@mygamingassistant/api-client/wow/lib/dropRecipes/selectDropRecipes";
+import type { DropRecipe } from "@mygamingassistant/api-client/wow/types/dropRecipes/dropRecipe";
+import type { DropRecipeFilters } from "@mygamingassistant/api-client/wow/types/dropRecipes/dropRecipeFilters";
+import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
 
 interface DropRecipeBrowserProps {
   recipes: readonly DropRecipe[];

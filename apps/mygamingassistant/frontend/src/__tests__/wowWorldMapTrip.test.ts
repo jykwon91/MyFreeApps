@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
-import zonesJson from "@/games/wow-forever/data/worldMap/zones.json";
-import travelJson from "@/games/wow-forever/data/worldMap/travel.json";
-import servicesJson from "@/games/wow-forever/data/worldMap/classic/classicServices.json";
-import questsJson from "@/games/wow-forever/data/worldMap/classic/classicQuests.json";
-import dungeonsJson from "@/games/wow-forever/data/worldMap/classic/classicDungeons.json";
-import masksJson from "@/games/wow-forever/data/worldMap/mapMasks.json";
-import { FACTION } from "@/games/wow-forever/types/worldMap";
-import { decodeWorldMap } from "@/games/wow-forever/worldMap/decodeWorldMap";
-import { buildPlaces } from "@/games/wow-forever/worldMap/places";
+import zonesJson from "@mygamingassistant/api-client/wow/data/worldMap/zones.json";
+import travelJson from "@mygamingassistant/api-client/wow/data/worldMap/travel.json";
+import servicesJson from "@mygamingassistant/api-client/wow/data/worldMap/classic/classicServices.json";
+import questsJson from "@mygamingassistant/api-client/wow/data/worldMap/classic/classicQuests.json";
+import dungeonsJson from "@mygamingassistant/api-client/wow/data/worldMap/classic/classicDungeons.json";
+import masksJson from "@mygamingassistant/api-client/wow/data/worldMap/mapMasks.json";
+import { FACTION } from "@mygamingassistant/api-client/wow/types/worldMap";
+import { decodeWorldMap } from "@mygamingassistant/api-client/wow/worldMap/decodeWorldMap";
+import { buildPlaces } from "@mygamingassistant/api-client/wow/worldMap/places";
 import {
   commonMap,
   ENDPOINT_KIND,
@@ -15,7 +15,7 @@ import {
   parseEndpoint,
   resolveEndpoint,
   type Endpoint,
-} from "@/games/wow-forever/worldMap/trip";
+} from "@mygamingassistant/api-client/wow/worldMap/trip";
 
 const data = decodeWorldMap({
   zones: zonesJson,

@@ -2,9 +2,9 @@ import type { ReactNode } from "react";
 import clsx from "clsx";
 import ItemNameLink from "@/games/wow-forever/components/itemPages/ItemNameLink";
 import GearSourceChip from "@/games/wow-forever/components/gear/GearSourceChip";
-import { QUALITY_TEXT_CLASSES } from "@/games/wow-forever/data/itemQualityStyles";
-import { describeSource, pctLabel, sourceChipKind } from "@/games/wow-forever/gear/gearSourceText";
-import type { RankedGearItem } from "@/games/wow-forever/types/rankedGearItem";
+import { QUALITY_TEXT_CLASSES } from "@mygamingassistant/api-client/wow/data/itemQualityStyles";
+import { describeSource, pctLabel, sourceChipKind } from "@mygamingassistant/api-client/wow/gear/gearSourceText";
+import type { RankedGearItem } from "@mygamingassistant/api-client/wow/types/rankedGearItem";
 
 const BADGE = "inline-block rounded border px-1.5 py-0.5 text-xs text-muted-foreground";
 

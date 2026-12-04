@@ -7,18 +7,18 @@ import ProfessionEmpty from "@/games/wow-forever/components/professionTiers/Prof
 import ProfessionRowsSkeleton from "@/games/wow-forever/components/professionTiers/ProfessionRowsSkeleton";
 import WritsFilters from "@/games/wow-forever/components/writs/WritsFilters";
 import WritsGrid from "@/games/wow-forever/components/writs/WritsGrid";
-import { WRITS_FILE } from "@/games/wow-forever/data/professions/writs/writsData";
-import { WRITS_SUBTITLE } from "@/games/wow-forever/data/professions/writs/writsCopy";
-import { LOAD_STATUS } from "@/games/wow-forever/data/loadStatus";
-import { useAuctionHouseFaction } from "@/games/wow-forever/hooks/useAuctionHouseFaction";
-import { useAuctionPrices } from "@/games/wow-forever/hooks/useAuctionPrices";
+import { WRITS_FILE } from "@mygamingassistant/api-client/wow/data/professions/writs/writsData";
+import { WRITS_SUBTITLE } from "@mygamingassistant/api-client/wow/data/professions/writs/writsCopy";
+import { LOAD_STATUS } from "@mygamingassistant/api-client/wow/data/loadStatus";
+import { useAuctionHouseFaction } from "@mygamingassistant/api-client/wow/hooks/useAuctionHouseFaction";
+import { useAuctionPrices } from "@mygamingassistant/api-client/wow/hooks/useAuctionPrices";
 import { useDocumentTitle } from "@/games/wow-forever/hooks/useDocumentTitle";
-import { useWritView } from "@/games/wow-forever/hooks/useWritView";
-import { buildWritRows } from "@/games/wow-forever/lib/writs/buildWritRows";
-import { filterWritRows } from "@/games/wow-forever/lib/writs/filterWritRows";
-import { professionEmptyMessage } from "@/games/wow-forever/lib/professionTiers/professionEmptyMessage";
-import { sortWritRows } from "@/games/wow-forever/lib/writs/sortWritRows";
-import { knownLocations } from "@/games/wow-forever/lib/writs/writFacets";
+import { useWritView } from "@mygamingassistant/api-client/wow/hooks/useWritView";
+import { buildWritRows } from "@mygamingassistant/api-client/wow/lib/writs/buildWritRows";
+import { filterWritRows } from "@mygamingassistant/api-client/wow/lib/writs/filterWritRows";
+import { professionEmptyMessage } from "@mygamingassistant/api-client/wow/lib/professionTiers/professionEmptyMessage";
+import { sortWritRows } from "@mygamingassistant/api-client/wow/lib/writs/sortWritRows";
+import { knownLocations } from "@mygamingassistant/api-client/wow/lib/writs/writFacets";
 
 /**
  * /wow-forever/writs — every Craftsman's Writ with what the writ and the item it asks for cost on the auction

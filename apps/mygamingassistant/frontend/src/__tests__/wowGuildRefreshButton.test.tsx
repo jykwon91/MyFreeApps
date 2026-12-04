@@ -11,14 +11,14 @@ import {
   GUILD_REFRESH_COPY,
   GUILD_REFRESH_POLL_MS,
   GUILD_REFRESH_WATCH_TIMEOUT_MS,
-} from "@/games/wow-forever/data/guild/guildRefreshConfig";
-import { refreshCooldownCopy } from "@/games/wow-forever/data/refreshCooldownCopy";
-import { cooldownLeftMs, cooldownMinutes } from "@/games/wow-forever/lib/refreshCooldown";
-import type { GuildRefreshResponse } from "@/games/wow-forever/types/guild/guildRefreshResponse";
-import type { GuildResponse } from "@/games/wow-forever/types/guild/guildResponse";
+} from "@mygamingassistant/api-client/wow/data/guild/guildRefreshConfig";
+import { refreshCooldownCopy } from "@mygamingassistant/api-client/wow/data/refreshCooldownCopy";
+import { cooldownLeftMs, cooldownMinutes } from "@mygamingassistant/api-client/wow/lib/refreshCooldown";
+import type { GuildRefreshResponse } from "@mygamingassistant/api-client/wow/types/guild/guildRefreshResponse";
+import type { GuildResponse } from "@mygamingassistant/api-client/wow/types/guild/guildResponse";
 
 const mockStart = vi.fn();
-vi.mock("@/games/wow-forever/api/wowGuildApi", () => ({
+vi.mock("@mygamingassistant/api-client/wow/api/wowGuildApi", () => ({
   useRefreshGuildMutation: () => [(slug: string) => ({ unwrap: () => mockStart(slug) })],
 }));
 vi.mock("@platform/ui", async (importOriginal) => ({

@@ -1,4 +1,4 @@
-import { SATELLITE_LABEL_HALO } from "@/games/wow-forever/data/worldMap/mapStyle";
+import { SATELLITE_LABEL_HALO } from "@mygamingassistant/api-client/wow/data/worldMap/mapStyle";
 
 interface MapPointLabelProps {
   /** The point, in the map's SVG pixels. */

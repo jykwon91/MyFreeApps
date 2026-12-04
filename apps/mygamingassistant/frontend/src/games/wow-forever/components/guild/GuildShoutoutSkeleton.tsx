@@ -1,4 +1,4 @@
-import { SHOUTOUT_CARD } from "@/games/wow-forever/data/guild/guildStyles";
+import { SHOUTOUT_CARD } from "@mygamingassistant/api-client/wow/data/guild/guildStyles";
 
 /** The shout-out card while the guild loads: the badge, the name and its detail line. */
 export default function GuildShoutoutSkeleton() {

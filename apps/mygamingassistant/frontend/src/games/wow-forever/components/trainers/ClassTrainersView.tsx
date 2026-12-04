@@ -4,16 +4,16 @@ import LoadErrorRetry from "@/components/game/LoadErrorRetry";
 import LevelUnlockLadder from "@/games/wow-forever/components/trainers/LevelUnlockLadder";
 import TrainerNpcSection from "@/games/wow-forever/components/trainers/TrainerNpcSection";
 import TrainersSkeleton from "@/games/wow-forever/components/trainers/TrainersSkeleton";
-import type { WowClassId } from "@/games/wow-forever/data/classes";
-import { SPELLBOOK_PATH } from "@/games/wow-forever/data/spellbook/spellbookConfig";
-import { CLASS_EXTRA_TRAINERS } from "@/games/wow-forever/data/trainers/trainersConfig";
-import { SERVICE_KIND } from "@/games/wow-forever/data/worldMap/serviceKinds";
-import { playerFactionLabel } from "@/games/wow-forever/data/playerFactionOptions";
-import { useSpellbookClass } from "@/games/wow-forever/hooks/useSpellbookClass";
-import { useTrainerServices } from "@/games/wow-forever/hooks/useTrainerServices";
-import { demonUnlocks, levelUnlocks } from "@/games/wow-forever/lib/trainers/levelUnlocks";
-import { serviceTrainers } from "@/games/wow-forever/lib/trainers/serviceTrainers";
-import type { PlayerFaction } from "@/games/wow-forever/types/worldMap";
+import type { WowClassId } from "@mygamingassistant/api-client/wow/data/classes";
+import { SPELLBOOK_PATH } from "@mygamingassistant/api-client/wow/data/spellbook/spellbookConfig";
+import { CLASS_EXTRA_TRAINERS } from "@mygamingassistant/api-client/wow/data/trainers/trainersConfig";
+import { SERVICE_KIND } from "@mygamingassistant/api-client/wow/data/worldMap/serviceKinds";
+import { playerFactionLabel } from "@mygamingassistant/api-client/wow/data/playerFactionOptions";
+import { useSpellbookClass } from "@mygamingassistant/api-client/wow/hooks/useSpellbookClass";
+import { useTrainerServices } from "@mygamingassistant/api-client/wow/hooks/useTrainerServices";
+import { demonUnlocks, levelUnlocks } from "@mygamingassistant/api-client/wow/lib/trainers/levelUnlocks";
+import { serviceTrainers } from "@mygamingassistant/api-client/wow/lib/trainers/serviceTrainers";
+import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
 
 interface ClassTrainersViewProps {
   classId: WowClassId;

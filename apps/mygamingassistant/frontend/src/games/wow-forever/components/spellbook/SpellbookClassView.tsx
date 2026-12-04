@@ -2,8 +2,8 @@ import LoadErrorRetry from "@/components/game/LoadErrorRetry";
 import SpellbookNote from "@/games/wow-forever/components/spellbook/SpellbookNote";
 import SpellbookSkeleton from "@/games/wow-forever/components/spellbook/SpellbookSkeleton";
 import SpellbookView from "@/games/wow-forever/components/spellbook/SpellbookView";
-import type { WowClassId } from "@/games/wow-forever/data/classes";
-import { useSpellbookClass } from "@/games/wow-forever/hooks/useSpellbookClass";
+import type { WowClassId } from "@mygamingassistant/api-client/wow/data/classes";
+import { useSpellbookClass } from "@mygamingassistant/api-client/wow/hooks/useSpellbookClass";
 
 /** One class's spellbook once its file (its own chunk) has loaded. */
 export default function SpellbookClassView({ classId }: { classId: WowClassId }) {

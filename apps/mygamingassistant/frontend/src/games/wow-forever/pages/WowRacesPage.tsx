@@ -5,9 +5,9 @@ import RacesList from "@/games/wow-forever/components/races/RacesList";
 import RacesNote from "@/games/wow-forever/components/races/RacesNote";
 import RacesSkeleton from "@/games/wow-forever/components/races/RacesSkeleton";
 import WowPageHeader from "@/games/wow-forever/components/shared/WowPageHeader";
-import { RACES_PAGE_PATH, RACES_STATUS, RACES_TEXT } from "@/games/wow-forever/data/races/racesConfig";
+import { RACES_PAGE_PATH, RACES_STATUS, RACES_TEXT } from "@mygamingassistant/api-client/wow/data/races/racesConfig";
 import { useDocumentTitle } from "@/games/wow-forever/hooks/useDocumentTitle";
-import { useRaces } from "@/games/wow-forever/hooks/useRaces";
+import { useRaces } from "@mygamingassistant/api-client/wow/hooks/useRaces";
 import { useScrollToHash } from "@/games/wow-forever/hooks/useScrollToHash";
 
 const BACK_LINK = "inline-flex min-h-[44px] items-center text-sm underline underline-offset-2";

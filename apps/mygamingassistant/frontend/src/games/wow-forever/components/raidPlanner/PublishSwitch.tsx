@@ -1,6 +1,6 @@
 import { cn } from "@platform/ui";
-import { RAID_FOCUS_RING_CLASS } from "@/games/wow-forever/data/raidPage";
-import { PLANNER_HOVER_CLASS } from "@/games/wow-forever/data/raidPlanner";
+import { RAID_FOCUS_RING_CLASS } from "@mygamingassistant/api-client/wow/data/raidPage";
+import { PLANNER_HOVER_CLASS } from "@mygamingassistant/api-client/wow/data/raidPlanner";
 
 interface PublishSwitchProps {
   checked: boolean;

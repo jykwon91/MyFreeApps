@@ -1,5 +1,5 @@
 import CopyButton from "@/games/wow-forever/components/worldMap/CopyButton";
-import { targetLine } from "@/games/wow-forever/lib/rares/targetMacros";
+import { targetLine } from "@mygamingassistant/api-client/wow/lib/rares/targetMacros";
 
 /** `/target <Name>` to type or paste in game, with a copy button. */
 export default function RareTargetLine({ name }: { name: string }) {

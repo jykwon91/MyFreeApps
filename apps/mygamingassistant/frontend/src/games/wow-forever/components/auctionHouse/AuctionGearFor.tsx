@@ -1,11 +1,11 @@
 import AuctionBisLevelField from "@/games/wow-forever/components/auctionHouse/AuctionBisLevelField";
 import AuctionFilterChips from "@/games/wow-forever/components/auctionHouse/AuctionFilterChips";
 import AuctionGearClassSelect from "@/games/wow-forever/components/auctionHouse/AuctionGearClassSelect";
-import { bisLegend } from "@/games/wow-forever/data/auctionHouse/auctionBisCopy";
-import { BIS_CHIPS, BIS_OFF_CHIP_ID } from "@/games/wow-forever/data/auctionHouse/auctionBisOptions";
-import type { WowClassId } from "@/games/wow-forever/data/classes";
-import { bisPatch } from "@/games/wow-forever/lib/auctionHouse/bisPatch";
-import type { AuctionFilters } from "@/games/wow-forever/types/auctionHouse/auctionFilters";
+import { bisLegend } from "@mygamingassistant/api-client/wow/data/auctionHouse/auctionBisCopy";
+import { BIS_CHIPS, BIS_OFF_CHIP_ID } from "@mygamingassistant/api-client/wow/data/auctionHouse/auctionBisOptions";
+import type { WowClassId } from "@mygamingassistant/api-client/wow/data/classes";
+import { bisPatch } from "@mygamingassistant/api-client/wow/lib/auctionHouse/bisPatch";
+import type { AuctionFilters } from "@mygamingassistant/api-client/wow/types/auctionHouse/auctionFilters";
 
 interface AuctionGearForProps {
   filters: AuctionFilters;

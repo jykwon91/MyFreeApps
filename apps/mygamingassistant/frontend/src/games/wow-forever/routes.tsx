@@ -4,9 +4,9 @@ import WowSuggestFooterLink from "@/games/wow-forever/components/featureRequests
 import ProvenanceGuide from "@/games/wow-forever/components/shared/ProvenanceGuide";
 import WowLegalNotice from "@/games/wow-forever/components/shared/WowLegalNotice";
 import WowPageSkeleton from "@/games/wow-forever/components/shared/WowPageSkeleton";
-import { GOAL_PLANNER_PATH } from "@/games/wow-forever/data/goalPlanner/goalPlannerConfig";
-import { GUILD_LEGACY_PATH, GUILD_PAGE_PATH } from "@/games/wow-forever/data/guild/guildConfig";
-import type { FeatureArea } from "@/games/wow-forever/types/featureRequests/featureArea";
+import { GOAL_PLANNER_PATH } from "@mygamingassistant/api-client/wow/data/goalPlanner/goalPlannerConfig";
+import { GUILD_LEGACY_PATH, GUILD_PAGE_PATH } from "@mygamingassistant/api-client/wow/data/guild/guildConfig";
+import type { FeatureArea } from "@mygamingassistant/api-client/wow/types/featureRequests/featureArea";
 
 // Lazy so the lineup library's bundle doesn't carry the WoW pages.
 const WowForeverLanding = lazy(() => import("@/games/wow-forever/pages/WowForeverLanding"));

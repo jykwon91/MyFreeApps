@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Panel, PanelTitle } from "@platform/ui";
-import { FILTER_SHEET_COPY } from "@/games/wow-forever/data/auctionHouse/auctionFilterLabels";
-import { filterSheetApplyLabel } from "@/games/wow-forever/lib/auctionHouse/filterSheetApplyLabel";
+import { FILTER_SHEET_COPY } from "@mygamingassistant/api-client/wow/data/auctionHouse/auctionFilterLabels";
+import { filterSheetApplyLabel } from "@mygamingassistant/api-client/wow/lib/auctionHouse/filterSheetApplyLabel";
 
 interface AuctionFilterSheetProps {
   onClose: () => void;

@@ -1,10 +1,10 @@
 import type { ReactNode } from "react";
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
 import TalentArrows from "@/games/wow-forever/components/talents/TalentArrows";
-import { TALENT_GRID_HEIGHT_PX, TALENT_GRID_WIDTH_PX } from "@/games/wow-forever/data/talents/talentGridLayout";
-import { fileIcon } from "@/games/wow-forever/lib/icons/wowIcons";
-import { formatPoints } from "@/games/wow-forever/lib/talents/formatPoints";
-import type { TalentTree } from "@/games/wow-forever/types/talents/talentTree";
+import { TALENT_GRID_HEIGHT_PX, TALENT_GRID_WIDTH_PX } from "@mygamingassistant/api-client/wow/data/talents/talentGridLayout";
+import { fileIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIcons";
+import { formatPoints } from "@mygamingassistant/api-client/wow/lib/talents/formatPoints";
+import type { TalentTree } from "@mygamingassistant/api-client/wow/types/talents/talentTree";
 
 interface TalentTreeCardProps {
   tree: TalentTree;

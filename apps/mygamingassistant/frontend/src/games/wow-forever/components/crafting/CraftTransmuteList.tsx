@@ -4,10 +4,10 @@ import RecipeRef from "@/games/wow-forever/components/recipes/RecipeRef";
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
 import CraftReagents from "@/games/wow-forever/components/crafting/CraftReagents";
 import SourceUnknownChip from "@/games/wow-forever/components/crafting/SourceUnknownChip";
-import { learnAt, sourceUnknown } from "@/games/wow-forever/crafting/craftRoute";
-import { recipeIcon } from "@/games/wow-forever/lib/icons/wowIcons";
-import { transmutes } from "@/games/wow-forever/crafting/transmutes";
-import type { CraftingProfession, CraftRecipe, TrainerSkills } from "@/games/wow-forever/types/crafting";
+import { learnAt, sourceUnknown } from "@mygamingassistant/api-client/wow/crafting/craftRoute";
+import { recipeIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIcons";
+import { transmutes } from "@mygamingassistant/api-client/wow/crafting/transmutes";
+import type { CraftingProfession, CraftRecipe, TrainerSkills } from "@mygamingassistant/api-client/wow/types/crafting";
 
 interface CraftTransmuteListProps {
   recipes: readonly CraftRecipe[];

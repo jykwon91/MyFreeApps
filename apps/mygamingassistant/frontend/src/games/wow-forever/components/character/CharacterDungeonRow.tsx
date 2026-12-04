@@ -1,5 +1,5 @@
 import clsx from "clsx";
-import { DUNGEON_STATUS } from "@/games/wow-forever/data/character/characterDungeonStatus";
+import { DUNGEON_STATUS } from "@mygamingassistant/api-client/wow/data/character/characterDungeonStatus";
 import CharacterDungeonName from "@/games/wow-forever/components/character/CharacterDungeonName";
 import {
   belowRequiredLevel,
@@ -7,8 +7,8 @@ import {
   dungeonStatus,
   dungeonStatusText,
   fitsNow,
-} from "@/games/wow-forever/lib/character/characterDungeons";
-import type { CharacterDungeon } from "@/games/wow-forever/types/character/characterDungeon";
+} from "@mygamingassistant/api-client/wow/lib/character/characterDungeons";
+import type { CharacterDungeon } from "@mygamingassistant/api-client/wow/types/character/characterDungeon";
 
 interface CharacterDungeonRowProps {
   dungeon: CharacterDungeon;

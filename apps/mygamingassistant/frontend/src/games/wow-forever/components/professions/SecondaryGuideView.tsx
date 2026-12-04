@@ -6,17 +6,17 @@ import HowToSteps from "@/games/wow-forever/components/professions/HowToSteps";
 import ProfessionRoute from "@/games/wow-forever/components/professions/ProfessionRoute";
 import TrainerList from "@/games/wow-forever/components/professions/TrainerList";
 import GuideSection from "@/games/wow-forever/components/shared/GuideSection";
-import { COOKING_ROUTE, COOKING_STEPS } from "@/games/wow-forever/data/professions/cooking";
-import { FISHING_ROUTE, FISHING_STEPS } from "@/games/wow-forever/data/professions/fishing";
-import { SECONDARY_FOREVER_CHANGES } from "@/games/wow-forever/data/professions/foreverChanges";
-import { PROFESSION } from "@/games/wow-forever/data/professions/professionTypes";
-import type { SecondaryProfession } from "@/games/wow-forever/types/secondaryProfession";
-import { FOOD_SOURCES } from "@/games/wow-forever/data/food/recipeSourceData";
+import { COOKING_ROUTE, COOKING_STEPS } from "@mygamingassistant/api-client/wow/data/professions/cooking";
+import { FISHING_ROUTE, FISHING_STEPS } from "@mygamingassistant/api-client/wow/data/professions/fishing";
+import { SECONDARY_FOREVER_CHANGES } from "@mygamingassistant/api-client/wow/data/professions/foreverChanges";
+import { PROFESSION } from "@mygamingassistant/api-client/wow/data/professions/professionTypes";
+import type { SecondaryProfession } from "@mygamingassistant/api-client/wow/types/secondaryProfession";
+import { FOOD_SOURCES } from "@mygamingassistant/api-client/wow/data/food/recipeSourceData";
 import CookingVendorsSection from "@/games/wow-forever/components/recipeVendors/CookingVendorsSection";
 import RecipeVendorsSection from "@/games/wow-forever/components/recipeVendors/RecipeVendorsSection";
-import { useVendorPlace } from "@/games/wow-forever/hooks/useVendorPlace";
-import { bookRecipes, withRoute } from "@/games/wow-forever/lib/recipeVendors/collectVendorRecipes";
-import type { PlayerFaction } from "@/games/wow-forever/types/worldMap";
+import { useVendorPlace } from "@mygamingassistant/api-client/wow/hooks/useVendorPlace";
+import { bookRecipes, withRoute } from "@mygamingassistant/api-client/wow/lib/recipeVendors/collectVendorRecipes";
+import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
 
 /** Cooking makes nothing another profession uses, so there's no made-by or own recipe to point at. */
 const NO_CRAFTS = { madeBy: {}, recipes: [] };

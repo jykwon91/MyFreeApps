@@ -3,9 +3,9 @@ import ReputationNote from "@/games/wow-forever/components/reputation/Reputation
 import ReputationRewardsList from "@/games/wow-forever/components/reputation/ReputationRewardsList";
 import ReputationSkeleton from "@/games/wow-forever/components/reputation/ReputationSkeleton";
 import WowPageHeader from "@/games/wow-forever/components/shared/WowPageHeader";
-import { REPUTATION_STATUS, REPUTATION_TEXT } from "@/games/wow-forever/data/reputation/reputationConfig";
+import { REPUTATION_STATUS, REPUTATION_TEXT } from "@mygamingassistant/api-client/wow/data/reputation/reputationConfig";
 import { useDocumentTitle } from "@/games/wow-forever/hooks/useDocumentTitle";
-import { useReputation } from "@/games/wow-forever/hooks/useReputation";
+import { useReputation } from "@mygamingassistant/api-client/wow/hooks/useReputation";
 
 /** /wow-forever/reputation — items and recipes locked behind a faction standing: where to get them and who they're for. */
 export default function WowReputationPage() {

@@ -1,8 +1,8 @@
 import CraftSkinningList from "@/games/wow-forever/components/crafting/CraftSkinningList";
 import FoodSourceList from "@/games/wow-forever/components/food/detail/FoodSourceList";
-import { describeDisenchant } from "@/games/wow-forever/crafting/matSources";
-import type { ItemSources } from "@/games/wow-forever/types/recipeSources";
-import type { PlayerFaction } from "@/games/wow-forever/types/worldMap";
+import { describeDisenchant } from "@mygamingassistant/api-client/wow/crafting/matSources";
+import type { ItemSources } from "@mygamingassistant/api-client/wow/types/recipeSources";
+import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
 
 interface FarmOtherSourcesProps {
   sources: ItemSources;

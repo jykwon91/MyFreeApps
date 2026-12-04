@@ -1,6 +1,6 @@
 import WhereAreYou from "@/games/wow-forever/components/worldMap/WhereAreYou";
-import { ASK_COPY } from "@/games/wow-forever/data/ask/askCopy";
-import type { AskToolDataState } from "@/games/wow-forever/types/ask/askToolDataState";
+import { ASK_COPY } from "@mygamingassistant/api-client/wow/data/ask/askCopy";
+import type { AskToolDataState } from "@mygamingassistant/api-client/wow/types/ask/askToolDataState";
 
 interface WhereAreYouCardProps {
   tools: AskToolDataState;

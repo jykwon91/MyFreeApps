@@ -1,6 +1,6 @@
 import { Skeleton } from "@platform/ui";
-import { ITEM_COMPARE_COLUMN_WIDTH } from "@/games/wow-forever/data/itemCompare/itemCompareStyles";
-import { ITEM_TOOLTIP_SKELETON_LINES as STAT_LINES } from "@/games/wow-forever/data/itemPages/itemTooltipConfig";
+import { ITEM_COMPARE_COLUMN_WIDTH } from "@mygamingassistant/api-client/wow/data/itemCompare/itemCompareStyles";
+import { ITEM_TOOLTIP_SKELETON_LINES as STAT_LINES } from "@mygamingassistant/api-client/wow/data/itemPages/itemTooltipConfig";
 
 /** Stand-in for the equipped block while the character and item list load: its heading, name and a few delta lines. */
 export default function ItemCompareSkeleton() {

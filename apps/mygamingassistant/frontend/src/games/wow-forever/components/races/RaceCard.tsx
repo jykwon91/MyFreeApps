@@ -4,9 +4,9 @@ import RaceClassChips from "@/games/wow-forever/components/races/RaceClassChips"
 import RaceStartZoneLine from "@/games/wow-forever/components/races/RaceStartZoneLine";
 import RacialRow from "@/games/wow-forever/components/races/RacialRow";
 import RemovedRacials from "@/games/wow-forever/components/races/RemovedRacials";
-import { RACE_FACTION_LABEL, RACES_PAGE_PATH, RACES_TEXT, RACIAL_STATUS } from "@/games/wow-forever/data/races/racesConfig";
-import { fileIcon } from "@/games/wow-forever/lib/icons/wowIcons";
-import type { Race } from "@/games/wow-forever/types/races/race";
+import { RACE_FACTION_LABEL, RACES_PAGE_PATH, RACES_TEXT, RACIAL_STATUS } from "@mygamingassistant/api-client/wow/data/races/racesConfig";
+import { fileIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIcons";
+import type { Race } from "@mygamingassistant/api-client/wow/types/races/race";
 
 interface RaceCardProps {
   race: Race;

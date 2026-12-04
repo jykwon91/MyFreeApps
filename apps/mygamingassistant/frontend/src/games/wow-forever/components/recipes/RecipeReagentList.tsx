@@ -1,5 +1,5 @@
 import ItemIcon from "@/games/wow-forever/components/shared/ItemIcon";
-import type { CraftReagent } from "@/games/wow-forever/types/crafting";
+import type { CraftReagent } from "@mygamingassistant/api-client/wow/types/crafting";
 
 /** The ingredients, each with its item icon: "[icon] Silk Cloth ×3 [icon] Fine Thread". */
 export default function RecipeReagentList({ reagents }: { reagents: readonly CraftReagent[] }) {

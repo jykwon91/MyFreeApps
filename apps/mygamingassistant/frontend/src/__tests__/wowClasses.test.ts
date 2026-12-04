@@ -1,15 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { WOW_CLASSES, findClass, type WowClassId } from "@/games/wow-forever/data/classes";
-import classDetailsRaw from "@/games/wow-forever/data/classes/classDetails.json";
-import racesJson from "@/games/wow-forever/data/races/races.json";
-import classicRacialsJson from "@/games/wow-forever/data/races/classic/racials.json";
-import { decodeRaces } from "@/games/wow-forever/lib/races/decodeRaces";
-import { racesForClass } from "@/games/wow-forever/lib/classes/classRaces";
-import { classChangesFor } from "@/games/wow-forever/lib/changes/classChangesFor";
-import type { ClassDetailsFile } from "@/games/wow-forever/types/classes/classDetailsFile";
-import type { RacesDataFiles } from "@/games/wow-forever/types/races/racesDataFiles";
-import type { ChangeEntry } from "@/games/wow-forever/types/changes/changeEntry";
-import { PROVENANCE } from "@/games/wow-forever/types/provenance/provenance";
+import { WOW_CLASSES, findClass, type WowClassId } from "@mygamingassistant/api-client/wow/data/classes";
+import classDetailsRaw from "@mygamingassistant/api-client/wow/data/classes/classDetails.json";
+import racesJson from "@mygamingassistant/api-client/wow/data/races/races.json";
+import classicRacialsJson from "@mygamingassistant/api-client/wow/data/races/classic/racials.json";
+import { decodeRaces } from "@mygamingassistant/api-client/wow/lib/races/decodeRaces";
+import { racesForClass } from "@mygamingassistant/api-client/wow/lib/classes/classRaces";
+import { classChangesFor } from "@mygamingassistant/api-client/wow/lib/changes/classChangesFor";
+import type { ClassDetailsFile } from "@mygamingassistant/api-client/wow/types/classes/classDetailsFile";
+import type { RacesDataFiles } from "@mygamingassistant/api-client/wow/types/races/racesDataFiles";
+import type { ChangeEntry } from "@mygamingassistant/api-client/wow/types/changes/changeEntry";
+import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
 
 const CLASS_DETAILS = (classDetailsRaw as unknown as ClassDetailsFile).classes;
 const racesFiles = { forever: racesJson, classic: classicRacialsJson } as unknown as RacesDataFiles;

@@ -3,11 +3,11 @@ import DirectionsPanel, { type DirectionsWalk } from "@/games/wow-forever/compon
 import EndpointField, { type FieldShortcut } from "@/games/wow-forever/components/worldMap/EndpointField";
 import FlightPathChoice from "@/games/wow-forever/components/worldMap/FlightPathChoice";
 import { DIRECTIONS_HEADING_ID, FROM_FIELD_ID } from "@/games/wow-forever/components/worldMap/plannerIds";
-import type { TravelSettingsState } from "@/games/wow-forever/hooks/useTravelSettings";
-import type { PlayerFaction, WorldMapData } from "@/games/wow-forever/types/worldMap";
-import type { Directions } from "@/games/wow-forever/worldMap/directions";
-import type { Place } from "@/games/wow-forever/worldMap/places";
-import type { SearchContext } from "@/games/wow-forever/worldMap/search";
+import type { TravelSettingsState } from "@mygamingassistant/api-client/wow/hooks/useTravelSettings";
+import type { PlayerFaction, WorldMapData } from "@mygamingassistant/api-client/wow/types/worldMap";
+import type { Directions } from "@mygamingassistant/api-client/wow/worldMap/directions";
+import type { Place } from "@mygamingassistant/api-client/wow/worldMap/places";
+import type { SearchContext } from "@mygamingassistant/api-client/wow/worldMap/search";
 import {
   FACTION_NAME,
   MY_LOCATION,
@@ -15,7 +15,7 @@ import {
   type PickTarget,
   type ResolvedEnd,
   type TripStart,
-} from "@/games/wow-forever/worldMap/trip";
+} from "@mygamingassistant/api-client/wow/worldMap/trip";
 
 interface DirectionsFormProps {
   data: WorldMapData;

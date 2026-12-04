@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, Link2, RotateCcw } from "lucide-react";
 import { showSuccess } from "@platform/ui";
-import { TALENT_COPIED_RESET_MS } from "@/games/wow-forever/data/talents/talentConfig";
+import { TALENT_COPIED_RESET_MS } from "@mygamingassistant/api-client/wow/data/talents/talentConfig";
 import { shareOrigin } from "@/games/wow-forever/web/shareOrigin";
 
 interface TalentShareBarProps {

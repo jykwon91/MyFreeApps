@@ -3,7 +3,7 @@ import { AlertBox } from "@platform/ui";
 import ItemIcon from "@/games/wow-forever/components/shared/ItemIcon";
 import RankedItemRow from "@/games/wow-forever/components/compare/RankedItemRow";
 import ScoreBreakdownTable from "@/games/wow-forever/components/compare/ScoreBreakdownTable";
-import type { CompareResult } from "@/games/wow-forever/scoring/scoreTypes";
+import type { CompareResult } from "@mygamingassistant/api-client/wow/scoring/scoreTypes";
 
 interface CompareResultPanelProps {
   result: CompareResult;

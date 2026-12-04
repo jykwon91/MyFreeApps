@@ -1,6 +1,6 @@
 import NoAuctionPrice from "@/games/wow-forever/components/prices/NoAuctionPrice";
-import { formatCost } from "@/games/wow-forever/crafting/matPrices";
-import type { MaterialsCost } from "@/games/wow-forever/types/materialsCost";
+import { formatCost } from "@mygamingassistant/api-client/wow/crafting/matPrices";
+import type { MaterialsCost } from "@mygamingassistant/api-client/wow/types/materialsCost";
 
 /**
  * "~1s 20c", or that nothing in it has a price. With a material unpriced the sum

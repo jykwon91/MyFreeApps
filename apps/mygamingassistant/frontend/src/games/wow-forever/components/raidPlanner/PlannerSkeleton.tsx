@@ -6,8 +6,8 @@ import {
   PLANNER_LAYOUT_CLASS,
   PLANNER_MAIN_CLASS,
   PLANNER_SKELETON_GROUPS,
-} from "@/games/wow-forever/data/raidPlanner";
-import { numbersTo } from "@/games/wow-forever/lib/raidGroups";
+} from "@mygamingassistant/api-client/wow/data/raidPlanner";
+import { numbersTo } from "@mygamingassistant/api-client/wow/lib/raidGroups";
 
 const ROWS = numbersTo(GROUP_SIZE);
 

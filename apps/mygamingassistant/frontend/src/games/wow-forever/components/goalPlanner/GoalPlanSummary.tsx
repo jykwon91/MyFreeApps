@@ -1,8 +1,8 @@
 import { Coins, Hammer, Route } from "lucide-react";
 import PlanStatTile from "@/games/wow-forever/components/goalPlanner/PlanStatTile";
-import { GOAL_PLANNER_TEXT } from "@/games/wow-forever/data/goalPlanner/goalPlannerText";
-import { planSummary } from "@/games/wow-forever/lib/goalPlanner/planSummary";
-import type { GoalPlan } from "@/games/wow-forever/types/goalPlanner/goalPlan";
+import { GOAL_PLANNER_TEXT } from "@mygamingassistant/api-client/wow/data/goalPlanner/goalPlannerText";
+import { planSummary } from "@mygamingassistant/api-client/wow/lib/goalPlanner/planSummary";
+import type { GoalPlan } from "@mygamingassistant/api-client/wow/types/goalPlanner/goalPlan";
 
 interface GoalPlanSummaryProps {
   plan: GoalPlan;

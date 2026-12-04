@@ -1,6 +1,6 @@
 import { Check } from "lucide-react";
-import { MY_PROFESSION_COPY as COPY } from "@/games/wow-forever/data/trainers/trainersConfig";
-import type { TrainerRecipeRow } from "@/games/wow-forever/types/trainers/trainerRecipeRow";
+import { MY_PROFESSION_COPY as COPY } from "@mygamingassistant/api-client/wow/data/trainers/trainersConfig";
+import type { TrainerRecipeRow } from "@mygamingassistant/api-client/wow/types/trainers/trainerRecipeRow";
 
 /** "Known" / "Can learn" / "Needs 225" in words, so the row's status never rests on colour alone. */
 export default function TrainerRecipeStatusChip({ status, skill }: Pick<TrainerRecipeRow, "status" | "skill">) {

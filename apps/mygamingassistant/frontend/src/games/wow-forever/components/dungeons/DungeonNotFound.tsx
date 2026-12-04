@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { DETAIL_LINK } from "@/games/wow-forever/components/food/detail/detailStyles";
 import EmptyStateNote from "@/games/wow-forever/components/shared/EmptyStateNote";
-import { DUNGEONS_PAGE_PATH } from "@/games/wow-forever/data/dungeons/dungeonPageConfig";
+import { DUNGEONS_PAGE_PATH } from "@mygamingassistant/api-client/wow/data/dungeons/dungeonPageConfig";
 
 /** A dungeon link that names no dungeon we list. */
 export default function DungeonNotFound() {

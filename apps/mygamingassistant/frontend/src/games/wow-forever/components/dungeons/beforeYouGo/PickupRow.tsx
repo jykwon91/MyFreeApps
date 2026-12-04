@@ -4,13 +4,13 @@ import { Link } from "react-router-dom";
 import InsideDungeonChip from "@/games/wow-forever/components/dungeons/quests/InsideDungeonChip";
 import { DETAIL_CHIP, DETAIL_LINK } from "@/games/wow-forever/components/food/detail/detailStyles";
 import ItemIcon from "@/games/wow-forever/components/shared/ItemIcon";
-import { BEFORE_YOU_GO_COPY } from "@/games/wow-forever/data/dungeons/dungeonPageConfig";
-import { directionsHref } from "@/games/wow-forever/food/recipeSources";
-import { questLevelText } from "@/games/wow-forever/lib/dungeons/describeQuest";
-import { questPageHref } from "@/games/wow-forever/lib/quests/questPageHref";
-import type { QuestPickup } from "@/games/wow-forever/types/dungeons/questPickup";
-import { QUEST_TARGET_KIND } from "@/games/wow-forever/types/dungeons/questTargetKind";
-import { formatMapCoords } from "@/games/wow-forever/worldMap/routeDistance";
+import { BEFORE_YOU_GO_COPY } from "@mygamingassistant/api-client/wow/data/dungeons/dungeonPageConfig";
+import { directionsHref } from "@mygamingassistant/api-client/wow/food/recipeSources";
+import { questLevelText } from "@mygamingassistant/api-client/wow/lib/dungeons/describeQuest";
+import { questPageHref } from "@mygamingassistant/api-client/wow/lib/quests/questPageHref";
+import type { QuestPickup } from "@mygamingassistant/api-client/wow/types/dungeons/questPickup";
+import { QUEST_TARGET_KIND } from "@mygamingassistant/api-client/wow/types/dungeons/questTargetKind";
+import { formatMapCoords } from "@mygamingassistant/api-client/wow/worldMap/routeDistance";
 
 interface PickupRowProps {
   pickup: QuestPickup;

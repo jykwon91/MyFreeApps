@@ -3,7 +3,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import WowRaidPage from "@/games/wow-forever/pages/WowRaidPage";
-import { DISPLAY_ROLE, LIST_STATUS, RAID_STATE, SEGMENT_KIND, TIME_STYLE } from "@/games/wow-forever/data/raidPage";
+import { DISPLAY_ROLE, LIST_STATUS, RAID_STATE, SEGMENT_KIND, TIME_STYLE } from "@mygamingassistant/api-client/wow/data/raidPage";
 import {
   NO_RESPONSE_MESSAGE,
   NOT_FOUND_MESSAGE,
@@ -11,12 +11,12 @@ import {
   SERVER_PROBLEM_MESSAGE,
 } from "@/games/wow-forever/lib/raidPageError";
 import { formatDiscordTime } from "@/games/wow-forever/lib/raidTime";
-import type { RaidEntry, RaidGroups, RaidPage } from "@/games/wow-forever/types/raid";
+import type { RaidEntry, RaidGroups, RaidPage } from "@mygamingassistant/api-client/wow/types/raid";
 
 const mockQuery = vi.fn();
 const mockRefetch = vi.fn();
 
-vi.mock("@/games/wow-forever/api/wowRaidsApi", () => ({
+vi.mock("@mygamingassistant/api-client/wow/api/wowRaidsApi", () => ({
   useGetRaidPageQuery: (...args: unknown[]) => mockQuery(...args),
 }));
 

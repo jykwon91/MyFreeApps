@@ -1,10 +1,10 @@
 import CharacterCollapsibleSection from "@/games/wow-forever/components/character/CharacterCollapsibleSection";
 import CharacterDungeonRow from "@/games/wow-forever/components/character/CharacterDungeonRow";
 import CharacterSectionNote from "@/games/wow-forever/components/character/CharacterSectionNote";
-import { DUNGEONS_FAILED_NOTE, DUNGEONS_FRESHNESS_NOTE } from "@/games/wow-forever/data/character/characterDungeonsConfig";
-import { dungeonsSummary, dungeonTitle } from "@/games/wow-forever/lib/character/characterDungeons";
-import { formatWhole } from "@/games/wow-forever/lib/character/formatWhole";
-import type { CharacterResponse } from "@/games/wow-forever/types/character/characterResponse";
+import { DUNGEONS_FAILED_NOTE, DUNGEONS_FRESHNESS_NOTE } from "@mygamingassistant/api-client/wow/data/character/characterDungeonsConfig";
+import { dungeonsSummary, dungeonTitle } from "@mygamingassistant/api-client/wow/lib/character/characterDungeons";
+import { formatWhole } from "@mygamingassistant/api-client/wow/lib/character/formatWhole";
+import type { CharacterResponse } from "@mygamingassistant/api-client/wow/types/character/characterResponse";
 
 /** Every dungeon in level order, done (its final boss killed) or not. Starts open. */
 export default function CharacterDungeonsPanel({ character }: { character: CharacterResponse }) {

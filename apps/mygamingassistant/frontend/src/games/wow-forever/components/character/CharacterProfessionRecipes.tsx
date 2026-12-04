@@ -6,9 +6,9 @@ import {
   groupKnownRecipes,
   guideProfession,
   professionGuideHref,
-} from "@/games/wow-forever/lib/character/characterProfessions";
-import { recipeProfession } from "@/games/wow-forever/lib/recipes/recipeProfession";
-import type { CharacterProfession } from "@/games/wow-forever/types/character/characterProfession";
+} from "@mygamingassistant/api-client/wow/lib/character/characterProfessions";
+import { recipeProfession } from "@mygamingassistant/api-client/wow/lib/recipes/recipeProfession";
+import type { CharacterProfession } from "@mygamingassistant/api-client/wow/types/character/characterProfession";
 
 /** An open profession card: a link to our guide, then the recipes the character knows. */
 export default function CharacterProfessionRecipes({ profession }: { profession: CharacterProfession }) {

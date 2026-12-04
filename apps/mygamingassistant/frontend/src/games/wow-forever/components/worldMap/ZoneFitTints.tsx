@@ -1,10 +1,10 @@
 import { memo, type CSSProperties } from "react";
 import clsx from "clsx";
-import { ZONE_FIT_TINT } from "@/games/wow-forever/data/worldMap/levelFit";
-import type { MapView, WorldMapData } from "@/games/wow-forever/types/worldMap";
-import { childrenOf } from "@/games/wow-forever/worldMap/mapHitTest";
-import { projectRect } from "@/games/wow-forever/worldMap/mapGeometry";
-import type { ZoneFit } from "@/games/wow-forever/types/mapLayers/zoneFit";
+import { ZONE_FIT_TINT } from "@mygamingassistant/api-client/wow/data/worldMap/levelFit";
+import type { MapView, WorldMapData } from "@mygamingassistant/api-client/wow/types/worldMap";
+import { childrenOf } from "@mygamingassistant/api-client/wow/worldMap/mapHitTest";
+import { projectRect } from "@mygamingassistant/api-client/wow/worldMap/mapGeometry";
+import type { ZoneFit } from "@mygamingassistant/api-client/wow/types/mapLayers/zoneFit";
 
 interface ZoneFitTintsProps {
   data: WorldMapData;

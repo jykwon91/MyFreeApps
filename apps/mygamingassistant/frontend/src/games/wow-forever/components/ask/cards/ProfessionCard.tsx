@@ -1,8 +1,8 @@
 import AskCardLink from "@/games/wow-forever/components/ask/cards/AskCardLink";
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
-import { ASK_COPY } from "@/games/wow-forever/data/ask/askCopy";
-import type { AskProfessionCard } from "@/games/wow-forever/types/ask/askProfessionCard";
+import { ASK_COPY } from "@mygamingassistant/api-client/wow/data/ask/askCopy";
+import type { AskProfessionCard } from "@mygamingassistant/api-client/wow/types/ask/askProfessionCard";
 
 interface ProfessionCardProps {
   card: AskProfessionCard;

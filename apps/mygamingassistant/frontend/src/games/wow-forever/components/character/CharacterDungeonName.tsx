@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
-import { dungeonGuideHref, dungeonTitle } from "@/games/wow-forever/lib/character/characterDungeons";
-import type { CharacterDungeon } from "@/games/wow-forever/types/character/characterDungeon";
+import { dungeonGuideHref, dungeonTitle } from "@mygamingassistant/api-client/wow/lib/character/characterDungeons";
+import type { CharacterDungeon } from "@mygamingassistant/api-client/wow/types/character/characterDungeon";
 
 /** The dungeon's name, linked to its guide when it has one. */
 export default function CharacterDungeonName({ dungeon }: { dungeon: CharacterDungeon }) {

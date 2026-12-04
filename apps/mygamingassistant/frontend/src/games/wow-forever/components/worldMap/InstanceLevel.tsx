@@ -1,11 +1,11 @@
 import clsx from "clsx";
-import type { MapPoi } from "@/games/wow-forever/types/worldMap";
+import type { MapPoi } from "@mygamingassistant/api-client/wow/types/worldMap";
 import {
   instanceBand,
   instanceLevelText,
   LEVEL_BAND_LABEL,
   LEVEL_BAND_TEXT_CLASS,
-} from "@/games/wow-forever/worldMap/levels";
+} from "@mygamingassistant/api-client/wow/worldMap/levels";
 
 interface InstanceLevelProps {
   poi: MapPoi;

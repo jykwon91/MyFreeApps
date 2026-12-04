@@ -1,4 +1,4 @@
-import type { ChangeRow } from "@/games/wow-forever/types/changes/changeRow";
+import type { ChangeRow } from "@mygamingassistant/api-client/wow/types/changes/changeRow";
 
 const NOT_THERE = "—";
 

@@ -1,0 +1,23 @@
+import type { WowDataFiles } from "./wowDataFiles";
+import type { WowSearchParams } from "./wowSearchParams";
+import type { WowStorage } from "./wowStorage";
+import type { WowToasts } from "./wowToasts";
+import type { WowVisitStorage } from "./wowVisitStorage";
+
+/** What the WoW pages need from the app they run in. */
+export interface WowPlatform {
+  storage: WowStorage;
+  visitStorage: WowVisitStorage;
+  dataFiles: WowDataFiles;
+  toast: WowToasts;
+  /** A random v4 UUID. */
+  randomUuid: () => string;
+  /** The Cloudflare Turnstile public site key built into the app; empty when it has none. */
+  turnstileSiteKey: () => string;
+  /** Fetches a picture ahead of showing it. */
+  preloadImage: (url: string) => void;
+  /** Starts the app over: the only way to retry a data module that failed to load. */
+  reloadApp: () => void;
+  /** A React hook. */
+  useSearchParams: () => WowSearchParams;
+}

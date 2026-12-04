@@ -1,17 +1,17 @@
 import { describe, expect, it } from "vitest";
-import racesJson from "@/games/wow-forever/data/races/races.json";
-import classicRacialsJson from "@/games/wow-forever/data/races/classic/racials.json";
-import { RACIAL_STATUS, RACIAL_STATUS_ORDER } from "@/games/wow-forever/data/races/racesConfig";
-import { decodeRaces } from "@/games/wow-forever/lib/races/decodeRaces";
-import { filterRaces, raceFilterCounts, shownRacialCount } from "@/games/wow-forever/lib/races/filterRaces";
-import { raceClassNames } from "@/games/wow-forever/lib/races/raceClassNames";
+import racesJson from "@mygamingassistant/api-client/wow/data/races/races.json";
+import classicRacialsJson from "@mygamingassistant/api-client/wow/data/races/classic/racials.json";
+import { RACIAL_STATUS, RACIAL_STATUS_ORDER } from "@mygamingassistant/api-client/wow/data/races/racesConfig";
+import { decodeRaces } from "@mygamingassistant/api-client/wow/lib/races/decodeRaces";
+import { filterRaces, raceFilterCounts, shownRacialCount } from "@mygamingassistant/api-client/wow/lib/races/filterRaces";
+import { raceClassNames } from "@mygamingassistant/api-client/wow/lib/races/raceClassNames";
 import {
   DEFAULT_RACE_FILTERS,
   isDefaultRaceFilters,
   parseRaceFilters,
   writeRaceFilters,
-} from "@/games/wow-forever/lib/races/raceFilterParams";
-import type { RacesDataFiles } from "@/games/wow-forever/types/races/racesDataFiles";
+} from "@mygamingassistant/api-client/wow/lib/races/raceFilterParams";
+import type { RacesDataFiles } from "@mygamingassistant/api-client/wow/types/races/racesDataFiles";
 
 const files = { forever: racesJson, classic: classicRacialsJson } as unknown as RacesDataFiles;
 const data = decodeRaces(files);

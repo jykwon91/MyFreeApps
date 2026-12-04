@@ -1,7 +1,7 @@
 import clsx from "clsx";
 import CharacterRowSkeletons from "@/games/wow-forever/components/character/CharacterRowSkeletons";
-import { LEADERBOARD_PODIUM_SIZE, LEADERBOARD_SKELETON_ROWS } from "@/games/wow-forever/data/guild/leaderboardConfig";
-import { PODIUM_SLOTS } from "@/games/wow-forever/data/guild/guildStyles";
+import { LEADERBOARD_PODIUM_SIZE, LEADERBOARD_SKELETON_ROWS } from "@mygamingassistant/api-client/wow/data/guild/leaderboardConfig";
+import { PODIUM_SLOTS } from "@mygamingassistant/api-client/wow/data/guild/guildStyles";
 
 /** A board while it loads: three podium cards (each with its member's picture; the middle one, the champion's, tallest on wide screens), then rows. */
 export default function GuildPodiumSkeleton() {

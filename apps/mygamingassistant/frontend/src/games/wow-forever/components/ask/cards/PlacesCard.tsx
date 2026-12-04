@@ -1,8 +1,8 @@
 import { Link } from "react-router-dom";
-import { ASK_COPY } from "@/games/wow-forever/data/ask/askCopy";
-import { isRoutablePlace, routeToPlaceHref, zoneMapHref } from "@/games/wow-forever/lib/ask/askLinks";
-import type { AskPlacesCard } from "@/games/wow-forever/types/ask/askPlacesCard";
-import type { AskPlaceRow } from "@/games/wow-forever/types/ask/askPlaceRow";
+import { ASK_COPY } from "@mygamingassistant/api-client/wow/data/ask/askCopy";
+import { isRoutablePlace, routeToPlaceHref, zoneMapHref } from "@mygamingassistant/api-client/wow/lib/ask/askLinks";
+import type { AskPlacesCard } from "@mygamingassistant/api-client/wow/types/ask/askPlacesCard";
+import type { AskPlaceRow } from "@mygamingassistant/api-client/wow/types/ask/askPlaceRow";
 
 interface PlacesCardProps {
   card: AskPlacesCard;

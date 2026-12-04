@@ -1,7 +1,7 @@
 import { ShoppingBasket } from "lucide-react";
 import GoalShoppingRow from "@/games/wow-forever/components/goalPlanner/GoalShoppingRow";
-import { GOAL_PLANNER_TEXT } from "@/games/wow-forever/data/goalPlanner/goalPlannerText";
-import type { PlanShoppingLine } from "@/games/wow-forever/types/goalPlanner/planShoppingLine";
+import { GOAL_PLANNER_TEXT } from "@mygamingassistant/api-client/wow/data/goalPlanner/goalPlannerText";
+import type { PlanShoppingLine } from "@mygamingassistant/api-client/wow/types/goalPlanner/planShoppingLine";
 
 /** Every material for every profession on the plan, once each — open by default, folds away. */
 export default function GoalShoppingList({ lines }: { lines: readonly PlanShoppingLine[] }) {

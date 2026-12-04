@@ -1,8 +1,8 @@
 import { Link } from "react-router-dom";
-import { ASK_COPY } from "@/games/wow-forever/data/ask/askCopy";
-import { dungeonHref } from "@/games/wow-forever/lib/ask/askLinks";
-import { levelRange } from "@/games/wow-forever/lib/ask/levelRange";
-import type { AskDungeonCard } from "@/games/wow-forever/types/ask/askDungeonCard";
+import { ASK_COPY } from "@mygamingassistant/api-client/wow/data/ask/askCopy";
+import { dungeonHref } from "@mygamingassistant/api-client/wow/lib/ask/askLinks";
+import { levelRange } from "@mygamingassistant/api-client/wow/lib/ask/levelRange";
+import type { AskDungeonCard } from "@mygamingassistant/api-client/wow/types/ask/askDungeonCard";
 
 interface DungeonCardProps {
   card: AskDungeonCard;

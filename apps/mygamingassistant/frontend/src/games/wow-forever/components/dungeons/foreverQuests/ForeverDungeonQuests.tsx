@@ -2,12 +2,12 @@ import ForeverQuestRow from "@/games/wow-forever/components/dungeons/foreverQues
 import { DETAIL_SECTION } from "@/games/wow-forever/components/food/detail/detailStyles";
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
 import SegmentedToggle from "@/games/wow-forever/components/shared/SegmentedToggle";
-import { FOREVER_DUNGEON_QUESTS_COPY } from "@/games/wow-forever/data/dungeons/dungeonPageConfig";
-import { PLAYER_FACTION_OPTIONS } from "@/games/wow-forever/data/playerFactionOptions";
-import { usePlayerSettings } from "@/games/wow-forever/hooks/usePlayerSettings";
-import { questsForFaction } from "@/games/wow-forever/lib/dungeons/describeQuest";
-import type { Dungeon } from "@/games/wow-forever/types/dungeons/dungeon";
-import { PROVENANCE } from "@/games/wow-forever/types/provenance/provenance";
+import { FOREVER_DUNGEON_QUESTS_COPY } from "@mygamingassistant/api-client/wow/data/dungeons/dungeonPageConfig";
+import { PLAYER_FACTION_OPTIONS } from "@mygamingassistant/api-client/wow/data/playerFactionOptions";
+import { usePlayerSettings } from "@mygamingassistant/api-client/wow/hooks/usePlayerSettings";
+import { questsForFaction } from "@mygamingassistant/api-client/wow/lib/dungeons/describeQuest";
+import type { Dungeon } from "@mygamingassistant/api-client/wow/types/dungeons/dungeon";
+import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
 
 /**
  * A new Forever dungeon's quests, from Blizzard's Game Data API, for your

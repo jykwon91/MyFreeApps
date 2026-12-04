@@ -4,7 +4,7 @@ import { Button, showSuccess } from "@platform/ui";
 import {
   DUNGEON_QUESTS_ADDON_OPEN_PARAM,
   DUNGEON_QUESTS_ADDON_OPEN_VALUE,
-} from "@/games/wow-forever/data/dungeonQuestsAddon/dungeonQuestsAddonLink";
+} from "@mygamingassistant/api-client/wow/data/dungeonQuestsAddon/dungeonQuestsAddonLink";
 import { DUNGEON_QUESTS_ADDON_ZIP_NAME } from "@/games/wow-forever/data/dungeonQuestsAddon/dungeonQuestsAddonFiles";
 import { dungeonQuestsAddonZip } from "@/games/wow-forever/lib/dungeonQuestsAddon/dungeonQuestsAddonZip";
 import { downloadZip } from "@/lib/downloadBlob";

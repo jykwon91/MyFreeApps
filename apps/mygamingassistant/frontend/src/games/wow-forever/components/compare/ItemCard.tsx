@@ -5,13 +5,13 @@ import ItemInputPanel from "@/games/wow-forever/components/compare/ItemInputPane
 import ItemNotices from "@/games/wow-forever/components/compare/ItemNotices";
 import ItemSourceNote from "@/games/wow-forever/components/compare/ItemSourceNote";
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
-import type { WowClassId } from "@/games/wow-forever/data/classes";
-import type { WeightBracket } from "@/games/wow-forever/data/weights/statWeights";
-import { itemIcon } from "@/games/wow-forever/lib/icons/wowIcons";
-import { resetToGameFiles } from "@/games/wow-forever/lib/itemNumbers";
-import { fromClientData, fromExtraction, fromParsedText } from "@/games/wow-forever/lib/toCompareItem";
-import type { ClientItem } from "@/games/wow-forever/types/clientItem";
-import type { CompareItem } from "@/games/wow-forever/types/compareItem";
+import type { WowClassId } from "@mygamingassistant/api-client/wow/data/classes";
+import type { WeightBracket } from "@mygamingassistant/api-client/wow/data/weights/statWeights";
+import { itemIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIcons";
+import { resetToGameFiles } from "@mygamingassistant/api-client/wow/lib/itemNumbers";
+import { fromClientData, fromExtraction, fromParsedText } from "@mygamingassistant/api-client/wow/lib/toCompareItem";
+import type { ClientItem } from "@mygamingassistant/api-client/wow/types/clientItem";
+import type { CompareItem } from "@mygamingassistant/api-client/wow/types/compareItem";
 
 interface ItemCardProps {
   item: CompareItem;

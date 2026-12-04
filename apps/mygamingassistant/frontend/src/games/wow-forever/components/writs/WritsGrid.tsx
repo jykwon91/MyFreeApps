@@ -1,8 +1,8 @@
 import WritGridRow from "@/games/wow-forever/components/writs/WritGridRow";
 import WritsHeaderRow from "@/games/wow-forever/components/writs/WritsHeaderRow";
-import type { WritRow } from "@/games/wow-forever/types/writs/writRow";
-import type { WritSort } from "@/games/wow-forever/types/writs/writSort";
-import type { WritSortKey } from "@/games/wow-forever/types/writs/writSortKey";
+import type { WritRow } from "@mygamingassistant/api-client/wow/types/writs/writRow";
+import type { WritSort } from "@mygamingassistant/api-client/wow/types/writs/writSort";
+import type { WritSortKey } from "@mygamingassistant/api-client/wow/types/writs/writSortKey";
 
 interface WritsGridProps {
   rows: readonly WritRow[];

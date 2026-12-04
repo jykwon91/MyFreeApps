@@ -4,7 +4,7 @@ Routes:
     POST /api/wow/items/extract — multipart: ``image`` (png/jpeg/webp) OR ``text``
 
 Returns the parsed item; nothing about it is persisted. Scoring is deterministic
-frontend code (``frontend/src/games/wow-forever/scoring``), so the compare page
+frontend code (``api-client/src/wow/scoring``), so the compare page
 works without this route — it only saves the user typing stats.
 
 Every call spends Claude API money and there is no login in serve-only prod,

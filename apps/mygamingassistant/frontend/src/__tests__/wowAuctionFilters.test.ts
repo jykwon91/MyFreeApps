@@ -1,19 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { describeActiveFilters, gearFilterActive, removalPatch } from "@/games/wow-forever/lib/auctionHouse/auctionActiveFilters";
-import { auctionEmptyMessage } from "@/games/wow-forever/lib/auctionHouse/auctionEmptyMessage";
-import { NO_AUCTION_FILTERS } from "@/games/wow-forever/data/auctionHouse/noAuctionFilters";
-import { filtersFromParams, writeFiltersToParams } from "@/games/wow-forever/lib/auctionHouse/auctionFilterParams";
-import { auctionResultsKey } from "@/games/wow-forever/lib/auctionHouse/auctionResultsKey";
-import { clampToRange } from "@/games/wow-forever/lib/auctionHouse/clampToRange";
-import { normalizeRange } from "@/games/wow-forever/lib/auctionHouse/normalizeRange";
-import { toggleQuality } from "@/games/wow-forever/lib/auctionHouse/toggleQuality";
-import { usableByClass } from "@/games/wow-forever/lib/auctionHouse/usableByClass";
-import { filterAuctionItems, sortAuctionItems } from "@/games/wow-forever/prices/auctionSearch";
-import type { ItemQuality } from "@/games/wow-forever/data/itemSlots";
-import type { AuctionFilterContext } from "@/games/wow-forever/types/auctionHouse/auctionFilterContext";
-import type { AuctionFilters } from "@/games/wow-forever/types/auctionHouse/auctionFilters";
-import type { AuctionPrice } from "@/games/wow-forever/types/auctionPrice";
-import type { ClientItem } from "@/games/wow-forever/types/clientItem";
+import { describeActiveFilters, gearFilterActive, removalPatch } from "@mygamingassistant/api-client/wow/lib/auctionHouse/auctionActiveFilters";
+import { auctionEmptyMessage } from "@mygamingassistant/api-client/wow/lib/auctionHouse/auctionEmptyMessage";
+import { NO_AUCTION_FILTERS } from "@mygamingassistant/api-client/wow/data/auctionHouse/noAuctionFilters";
+import { filtersFromParams, writeFiltersToParams } from "@mygamingassistant/api-client/wow/lib/auctionHouse/auctionFilterParams";
+import { auctionResultsKey } from "@mygamingassistant/api-client/wow/lib/auctionHouse/auctionResultsKey";
+import { clampToRange } from "@mygamingassistant/api-client/wow/lib/auctionHouse/clampToRange";
+import { normalizeRange } from "@mygamingassistant/api-client/wow/lib/auctionHouse/normalizeRange";
+import { toggleQuality } from "@mygamingassistant/api-client/wow/lib/auctionHouse/toggleQuality";
+import { usableByClass } from "@mygamingassistant/api-client/wow/lib/auctionHouse/usableByClass";
+import { filterAuctionItems, sortAuctionItems } from "@mygamingassistant/api-client/wow/prices/auctionSearch";
+import type { ItemQuality } from "@mygamingassistant/api-client/wow/data/itemSlots";
+import type { AuctionFilterContext } from "@mygamingassistant/api-client/wow/types/auctionHouse/auctionFilterContext";
+import type { AuctionFilters } from "@mygamingassistant/api-client/wow/types/auctionHouse/auctionFilters";
+import type { AuctionPrice } from "@mygamingassistant/api-client/wow/types/auctionPrice";
+import type { ClientItem } from "@mygamingassistant/api-client/wow/types/clientItem";
 
 const G = 10_000;
 

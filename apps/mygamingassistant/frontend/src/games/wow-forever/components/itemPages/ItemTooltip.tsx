@@ -2,7 +2,7 @@ import type { Placement } from "@floating-ui/react-dom";
 import type { CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import ItemTooltipContent from "@/games/wow-forever/components/itemPages/ItemTooltipContent";
-import type { ClientItem } from "@/games/wow-forever/types/clientItem";
+import type { ClientItem } from "@mygamingassistant/api-client/wow/types/clientItem";
 
 interface ItemTooltipProps {
   id: string;

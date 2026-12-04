@@ -1,18 +1,18 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { loadAllCraftingData } from "@/games/wow-forever/crafting/loadCraftingData";
-import { DEFAULT_DROP_RECIPE_PROFESSION, DROP_RECIPE_PROFESSIONS, DROP_RECIPES_TEXT } from "@/games/wow-forever/data/dropRecipes/dropRecipesConfig";
-import { buildDropRecipes } from "@/games/wow-forever/lib/dropRecipes/buildDropRecipes";
-import { dropRecipeFiltersFromParams, dropRecipeParams } from "@/games/wow-forever/lib/dropRecipes/dropRecipeParams";
-import { dropRecipeSummary } from "@/games/wow-forever/lib/dropRecipes/dropRecipeSummary";
-import { emptyDropRecipesMessage } from "@/games/wow-forever/lib/dropRecipes/emptyDropRecipesMessage";
-import { killsPerDrop } from "@/games/wow-forever/lib/dropRecipes/killsPerDrop";
-import { knownNoteMessage } from "@/games/wow-forever/lib/dropRecipes/knownNoteMessage";
-import { dropRecipeProfessions, selectDropRecipes } from "@/games/wow-forever/lib/dropRecipes/selectDropRecipes";
-import type { DropRecipe } from "@/games/wow-forever/types/dropRecipes/dropRecipe";
-import { DROP_RECIPE_SORT } from "@/games/wow-forever/types/dropRecipes/dropRecipeSort";
-import { DROP_RECIPE_SOURCE } from "@/games/wow-forever/types/dropRecipes/dropRecipeSource";
-import { DROP_RECIPE_TRADE, type DropRecipeTrade } from "@/games/wow-forever/types/dropRecipes/dropRecipeTrade";
-import { INSTANCE_KIND } from "@/games/wow-forever/types/itemPages/instanceKind";
+import { loadAllCraftingData } from "@mygamingassistant/api-client/wow/crafting/loadCraftingData";
+import { DEFAULT_DROP_RECIPE_PROFESSION, DROP_RECIPE_PROFESSIONS, DROP_RECIPES_TEXT } from "@mygamingassistant/api-client/wow/data/dropRecipes/dropRecipesConfig";
+import { buildDropRecipes } from "@mygamingassistant/api-client/wow/lib/dropRecipes/buildDropRecipes";
+import { dropRecipeFiltersFromParams, dropRecipeParams } from "@mygamingassistant/api-client/wow/lib/dropRecipes/dropRecipeParams";
+import { dropRecipeSummary } from "@mygamingassistant/api-client/wow/lib/dropRecipes/dropRecipeSummary";
+import { emptyDropRecipesMessage } from "@mygamingassistant/api-client/wow/lib/dropRecipes/emptyDropRecipesMessage";
+import { killsPerDrop } from "@mygamingassistant/api-client/wow/lib/dropRecipes/killsPerDrop";
+import { knownNoteMessage } from "@mygamingassistant/api-client/wow/lib/dropRecipes/knownNoteMessage";
+import { dropRecipeProfessions, selectDropRecipes } from "@mygamingassistant/api-client/wow/lib/dropRecipes/selectDropRecipes";
+import type { DropRecipe } from "@mygamingassistant/api-client/wow/types/dropRecipes/dropRecipe";
+import { DROP_RECIPE_SORT } from "@mygamingassistant/api-client/wow/types/dropRecipes/dropRecipeSort";
+import { DROP_RECIPE_SOURCE } from "@mygamingassistant/api-client/wow/types/dropRecipes/dropRecipeSource";
+import { DROP_RECIPE_TRADE, type DropRecipeTrade } from "@mygamingassistant/api-client/wow/types/dropRecipes/dropRecipeTrade";
+import { INSTANCE_KIND } from "@mygamingassistant/api-client/wow/types/itemPages/instanceKind";
 
 let recipes: DropRecipe[] = [];
 

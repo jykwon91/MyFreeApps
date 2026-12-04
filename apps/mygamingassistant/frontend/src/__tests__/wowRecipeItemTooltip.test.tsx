@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import ItemNameLink from "@/games/wow-forever/components/itemPages/ItemNameLink";
-import { buildRecipeItemIndex } from "@/games/wow-forever/lib/itemPages/recipeItemIndex";
-import { reagentsText, recipeRequiresText, recipeUseText } from "@/games/wow-forever/lib/itemPages/recipeItemText";
-import { CRAFTING_PROFESSION, type CraftingFile, type CraftRecipe } from "@/games/wow-forever/types/crafting";
+import { buildRecipeItemIndex } from "@mygamingassistant/api-client/wow/lib/itemPages/recipeItemIndex";
+import { reagentsText, recipeRequiresText, recipeUseText } from "@mygamingassistant/api-client/wow/lib/itemPages/recipeItemText";
+import { CRAFTING_PROFESSION, type CraftingFile, type CraftRecipe } from "@mygamingassistant/api-client/wow/types/crafting";
 
 function recipe(overrides: Partial<CraftRecipe>): CraftRecipe {
   return { spell: 1, name: "Thing", yellow: 1, grey: 2, reagents: [], learn: { source: "trainer" }, ...overrides };

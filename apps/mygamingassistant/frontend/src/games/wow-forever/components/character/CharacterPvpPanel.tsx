@@ -2,7 +2,7 @@ import CharacterCollapsibleSection from "@/games/wow-forever/components/characte
 import CharacterPvpTile from "@/games/wow-forever/components/character/CharacterPvpTile";
 import CharacterSectionNote from "@/games/wow-forever/components/character/CharacterSectionNote";
 import CharacterStatList from "@/games/wow-forever/components/character/CharacterStatList";
-import { PVP_FAILED_NOTE, PVP_NONE_NOTE } from "@/games/wow-forever/data/character/characterPvpConfig";
+import { PVP_FAILED_NOTE, PVP_NONE_NOTE } from "@mygamingassistant/api-client/wow/data/character/characterPvpConfig";
 import {
   hasNoPvp,
   pvpRankDetail,
@@ -10,9 +10,9 @@ import {
   pvpRows,
   pvpSummary,
   topHonorContinent,
-} from "@/games/wow-forever/lib/character/characterPvp";
-import { formatWhole } from "@/games/wow-forever/lib/character/formatWhole";
-import type { CharacterResponse } from "@/games/wow-forever/types/character/characterResponse";
+} from "@mygamingassistant/api-client/wow/lib/character/characterPvp";
+import { formatWhole } from "@mygamingassistant/api-client/wow/lib/character/formatWhole";
+import type { CharacterResponse } from "@mygamingassistant/api-client/wow/types/character/characterResponse";
 
 /** The character's PvP record: rank and honorable kills first, then deaths to players. Starts closed. */
 export default function CharacterPvpPanel({ character }: { character: CharacterResponse }) {

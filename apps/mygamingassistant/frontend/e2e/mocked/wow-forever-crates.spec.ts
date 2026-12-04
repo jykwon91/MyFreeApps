@@ -49,7 +49,7 @@ interface Crate {
 }
 
 const CRATES = (
-  JSON.parse(readFileSync(new URL("../../src/games/wow-forever/data/professions/crates/crates.json", import.meta.url), "utf-8")) as {
+  JSON.parse(readFileSync(new URL("../../../api-client/src/wow/data/professions/crates/crates.json", import.meta.url), "utf-8")) as {
     crates: Crate[];
   }
 ).crates;

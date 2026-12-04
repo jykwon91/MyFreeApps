@@ -23,7 +23,7 @@ capital, and the islands that hang off the world map (`2521`, `2524`).
 (`UiMapArt.HighlightFileDataID`): a white glow in the shape of the zone (for a
 continent, its coastline) that the page tints friendly / hostile / contested
 when you hover it on the map above. Zones' highlights are also turned into
-the hit-test masks in `src/games/wow-forever/data/worldMap/mapMasks.json`.
+the hit-test masks in `api-client/src/wow/data/worldMap/mapMasks.json`.
 Cities and islands ship no highlight art.
 
 The satellite view is NOT here: it is stitched from the client's minimap tiles by

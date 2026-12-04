@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
-import type { ProvenanceTag } from "@/games/wow-forever/types/provenance/provenanceTag";
+import type { ProvenanceTag } from "@mygamingassistant/api-client/wow/types/provenance/provenanceTag";
 
 interface QuestFactProps {
   label: string;

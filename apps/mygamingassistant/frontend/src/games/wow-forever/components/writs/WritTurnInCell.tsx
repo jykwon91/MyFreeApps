@@ -1,7 +1,7 @@
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
-import { WRIT_NO_TURN_IN } from "@/games/wow-forever/data/professions/writs/writsCopy";
-import { PROVENANCE } from "@/games/wow-forever/types/provenance/provenance";
-import type { WritTurnInSummary } from "@/games/wow-forever/types/writs/writTurnInSummary";
+import { WRIT_NO_TURN_IN } from "@mygamingassistant/api-client/wow/data/professions/writs/writsCopy";
+import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
+import type { WritTurnInSummary } from "@mygamingassistant/api-client/wow/types/writs/writTurnInSummary";
 
 /** Where the writ is handed in (zone, coordinates, and the day it was seen), or "Not known yet". */
 export default function WritTurnInCell({ turnIn }: { turnIn: WritTurnInSummary | null }) {

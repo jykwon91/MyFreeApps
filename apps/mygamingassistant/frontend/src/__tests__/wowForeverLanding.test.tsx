@@ -2,8 +2,8 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import { COMPANION_GAMES, WOW_FOREVER_SLUG } from "@mygamingassistant/api-client/constants/companionGames";
-import { WHATS_NEW } from "@/games/wow-forever/data/whatsNew";
-import { WHATS_NEW_HUB_COUNT } from "@/games/wow-forever/data/whatsNewSettings";
+import { WHATS_NEW } from "@mygamingassistant/api-client/wow/data/whatsNew";
+import { WHATS_NEW_HUB_COUNT } from "@mygamingassistant/api-client/wow/data/whatsNewSettings";
 
 // The live server-status poll has its own tests; keep this one off the network.
 vi.mock("@/games/wow-forever/components/serverStatus/WowServerStatusSection", () => ({
@@ -11,7 +11,7 @@ vi.mock("@/games/wow-forever/components/serverStatus/WowServerStatusSection", ()
 }));
 
 // Gear has something new since the last visit; nothing else does.
-vi.mock("@/games/wow-forever/hooks/useUpdateDots", () => ({
+vi.mock("@mygamingassistant/api-client/wow/hooks/useUpdateDots", () => ({
   useUpdateDots: () => new Set(["/wow-forever/gear"]),
 }));
 

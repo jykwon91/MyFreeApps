@@ -1,8 +1,8 @@
 import { useId, useMemo } from "react";
 import GuildLeaderboardCategories from "@/games/wow-forever/components/guild/GuildLeaderboardCategories";
-import { GUILD_CONTROL } from "@/games/wow-forever/data/guild/guildStyles";
-import { boardGroups } from "@/games/wow-forever/lib/guild/guildLeaderboards";
-import type { LeaderboardBoard } from "@/games/wow-forever/types/guild/leaderboardBoard";
+import { GUILD_CONTROL } from "@mygamingassistant/api-client/wow/data/guild/guildStyles";
+import { boardGroups } from "@mygamingassistant/api-client/wow/lib/guild/guildLeaderboards";
+import type { LeaderboardBoard } from "@mygamingassistant/api-client/wow/types/guild/leaderboardBoard";
 
 interface GuildLeaderboardPickerProps {
   board: LeaderboardBoard;

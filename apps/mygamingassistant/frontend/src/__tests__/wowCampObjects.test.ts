@@ -1,8 +1,8 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { loadAllCraftingData } from "@/games/wow-forever/crafting/loadCraftingData";
-import { CAMP_BLUEPRINT_DROPS } from "@/games/wow-forever/data/professions/crafting/campBlueprintDrops";
-import { campRecipes } from "@/games/wow-forever/lib/campObjects/campRecipes";
-import type { CraftingProfession, CraftRecipe } from "@/games/wow-forever/types/crafting";
+import { loadAllCraftingData } from "@mygamingassistant/api-client/wow/crafting/loadCraftingData";
+import { CAMP_BLUEPRINT_DROPS } from "@mygamingassistant/api-client/wow/data/professions/crafting/campBlueprintDrops";
+import { campRecipes } from "@mygamingassistant/api-client/wow/lib/campObjects/campRecipes";
+import type { CraftingProfession, CraftRecipe } from "@mygamingassistant/api-client/wow/types/crafting";
 
 let byProfession = new Map<CraftingProfession, CraftRecipe[]>();
 

@@ -3,13 +3,13 @@ import clsx from "clsx";
 import MapPinned from "@/games/wow-forever/components/worldMap/MapPinned";
 import MapPointLabel from "@/games/wow-forever/components/worldMap/MapPointLabel";
 import TripEndMarker from "@/games/wow-forever/components/worldMap/TripEndMarker";
-import { MAP_H, MAP_W } from "@/games/wow-forever/data/worldMap/mapViewer";
-import { SATELLITE_LINE_HALO, SATELLITE_MARKER_RIM } from "@/games/wow-forever/data/worldMap/mapStyle";
-import type { MapView, WorldPoint } from "@/games/wow-forever/types/worldMap";
-import { mapShows, worldToMap } from "@/games/wow-forever/worldMap/mapGeometry";
-import type { StepKind } from "@/games/wow-forever/worldMap/directions";
-import type { MapMarker, MapRoute } from "@/games/wow-forever/worldMap/mapLayers";
-import { clusterLabel, clusterMarkers, type MarkerPx } from "@/games/wow-forever/worldMap/markerClusters";
+import { MAP_H, MAP_W } from "@mygamingassistant/api-client/wow/data/worldMap/mapViewer";
+import { SATELLITE_LINE_HALO, SATELLITE_MARKER_RIM } from "@mygamingassistant/api-client/wow/data/worldMap/mapStyle";
+import type { MapView, WorldPoint } from "@mygamingassistant/api-client/wow/types/worldMap";
+import { mapShows, worldToMap } from "@mygamingassistant/api-client/wow/worldMap/mapGeometry";
+import type { StepKind } from "@mygamingassistant/api-client/wow/worldMap/directions";
+import type { MapMarker, MapRoute } from "@mygamingassistant/api-client/wow/worldMap/mapLayers";
+import { clusterLabel, clusterMarkers, type MarkerPx } from "@mygamingassistant/api-client/wow/worldMap/markerClusters";
 
 interface MapMarkerLayerProps {
   map: MapView;

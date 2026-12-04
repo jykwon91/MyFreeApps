@@ -1,7 +1,7 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useMapTheaterMode } from "../useMapTheaterMode";
-import { THEATER_MODE_STORAGE_KEY } from "@/games/wow-forever/data/worldMap/mapTheaterMode";
+import { THEATER_MODE_STORAGE_KEY } from "@mygamingassistant/api-client/wow/data/worldMap/mapTheaterMode";
 
 // ── localStorage stub ───────────────────────────────────────────────────────
 const store: Record<string, string> = {};

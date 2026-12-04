@@ -1,5 +1,5 @@
 import clsx from "clsx";
-import { markStyleDef, type MapMarkStyle } from "@/games/wow-forever/data/worldMap/mapMarkStyles";
+import { markStyleDef, type MapMarkStyle } from "@mygamingassistant/api-client/wow/data/worldMap/mapMarkStyles";
 
 interface MapMarkGlyphProps {
   /** The point, in the map's SVG pixels. */

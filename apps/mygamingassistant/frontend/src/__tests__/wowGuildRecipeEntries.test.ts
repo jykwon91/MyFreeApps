@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { guildRecipeEntry } from "@/games/wow-forever/lib/guild/guildRecipeEntries";
-import { findRecipeEntry, recipeEntryLookup } from "@/games/wow-forever/lib/recipes/recipeEntryLookup";
-import { recipeProfession } from "@/games/wow-forever/lib/recipes/recipeProfession";
-import { exactRecipeMatch } from "@/games/wow-forever/lib/recipes/exactRecipeMatch";
-import { OPEN_RECIPE_STATE } from "@/games/wow-forever/data/recipes/recipesConfig";
-import { wantsOpenRecipe } from "@/games/wow-forever/lib/recipes/openRecipeState";
-import { recipeHref } from "@/games/wow-forever/lib/recipes/recipeHref";
-import type { RecipeEntry } from "@/games/wow-forever/types/recipes/recipeEntry";
+import { guildRecipeEntry } from "@mygamingassistant/api-client/wow/lib/guild/guildRecipeEntries";
+import { findRecipeEntry, recipeEntryLookup } from "@mygamingassistant/api-client/wow/lib/recipes/recipeEntryLookup";
+import { recipeProfession } from "@mygamingassistant/api-client/wow/lib/recipes/recipeProfession";
+import { exactRecipeMatch } from "@mygamingassistant/api-client/wow/lib/recipes/exactRecipeMatch";
+import { OPEN_RECIPE_STATE } from "@mygamingassistant/api-client/wow/data/recipes/recipesConfig";
+import { wantsOpenRecipe } from "@mygamingassistant/api-client/wow/lib/recipes/openRecipeState";
+import { recipeHref } from "@mygamingassistant/api-client/wow/lib/recipes/recipeHref";
+import type { RecipeEntry } from "@mygamingassistant/api-client/wow/types/recipes/recipeEntry";
 
 const TAILORING = 197;
 const ENCHANTING = 333;

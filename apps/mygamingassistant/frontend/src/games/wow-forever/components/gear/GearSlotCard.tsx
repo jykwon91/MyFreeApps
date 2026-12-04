@@ -2,8 +2,8 @@ import type { ReactNode } from "react";
 import GearItemRow from "@/games/wow-forever/components/gear/GearItemRow";
 import GearNextUpgrade from "@/games/wow-forever/components/gear/GearNextUpgrade";
 import GearUnknownEpics from "@/games/wow-forever/components/gear/GearUnknownEpics";
-import type { GearSlotResult } from "@/games/wow-forever/types/gearSlotResult";
-import type { RankedGearItem } from "@/games/wow-forever/types/rankedGearItem";
+import type { GearSlotResult } from "@mygamingassistant/api-client/wow/types/gearSlotResult";
+import type { RankedGearItem } from "@mygamingassistant/api-client/wow/types/rankedGearItem";
 
 interface GearSlotCardProps {
   result: GearSlotResult;

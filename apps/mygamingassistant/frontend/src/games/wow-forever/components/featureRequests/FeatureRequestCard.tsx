@@ -1,9 +1,9 @@
 import { Link } from "react-router-dom";
 import StoryCard from "@/games/wow-forever/components/featureRequests/StoryCard";
 import MeTooButton from "@/games/wow-forever/components/featureRequests/MeTooButton";
-import { isSitePath, isVotableStatus } from "@/games/wow-forever/lib/featureRequests/featureRequestGuards";
-import { playersAskedLabel } from "@/games/wow-forever/lib/featureRequests/featureRequestFormat";
-import type { PublicStory } from "@/games/wow-forever/types/featureRequests/publicStory";
+import { isSitePath, isVotableStatus } from "@mygamingassistant/api-client/wow/lib/featureRequests/featureRequestGuards";
+import { playersAskedLabel } from "@mygamingassistant/api-client/wow/lib/featureRequests/featureRequestFormat";
+import type { PublicStory } from "@mygamingassistant/api-client/wow/types/featureRequests/publicStory";
 
 interface FeatureRequestCardProps {
   story: PublicStory;

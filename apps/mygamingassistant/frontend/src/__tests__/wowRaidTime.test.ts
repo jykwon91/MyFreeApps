@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { TIME_STYLE } from "@/games/wow-forever/data/raidPage";
+import { TIME_STYLE } from "@mygamingassistant/api-client/wow/data/raidPage";
 import {
   formatDiscordTime,
   formatRaidClock,

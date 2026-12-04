@@ -10,7 +10,7 @@ import type { Page } from "@playwright/test";
 import { test, expect } from "@platform/ui/test-support/crashGuard";
 import { stubUnmatchedApi } from "@platform/ui/test-support/mockSession";
 import { MIN_TOUCH_TARGET } from "@platform/ui/test-support/constants/minTouchTarget";
-import { REPUTATION_PROFESSIONS_STORAGE_KEY } from "../../src/games/wow-forever/data/reputation/reputationConfig";
+import { REPUTATION_PROFESSIONS_STORAGE_KEY } from "@mygamingassistant/api-client/wow/data/reputation/reputationConfig";
 
 const REPUTATION = "/wow-forever/reputation";
 const PLAYER_KEY = "mga.wowForever.worldMap.player.v1";

@@ -1,4 +1,4 @@
-import { ITEM_BROWSER_TEXT, ITEM_QUERY_MAX_LENGTH } from "@/games/wow-forever/data/itemBrowser/itemBrowserConfig";
+import { ITEM_BROWSER_TEXT, ITEM_QUERY_MAX_LENGTH } from "@mygamingassistant/api-client/wow/data/itemBrowser/itemBrowserConfig";
 
 interface ItemBrowserSearchProps {
   value: string;

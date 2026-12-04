@@ -1,5 +1,5 @@
-import { SPELLBOOK_RACE_NAMES } from "@/games/wow-forever/data/spellbook/spellbookRaces";
-import type { SpellbookSpell } from "@/games/wow-forever/types/spellbook/spellbookSpell";
+import { SPELLBOOK_RACE_NAMES } from "@mygamingassistant/api-client/wow/data/spellbook/spellbookRaces";
+import type { SpellbookSpell } from "@mygamingassistant/api-client/wow/types/spellbook/spellbookSpell";
 
 const TAG = "rounded-full border px-2 text-xs";
 
