@@ -24,6 +24,12 @@ export function fakeFiles(): string[] {
   return [...files];
 }
 
+function forget(uri: string): void {
+  files.delete(uri);
+  contents.delete(uri);
+  sizes.delete(uri);
+}
+
 export const Paths = { document: "doc:", cache: "cache:" };
 
 function joined(parent: string | Directory, name?: string): string {
@@ -52,21 +58,23 @@ export class File {
   get size(): number {
     return sizes.get(this.uri) ?? 0;
   }
-  /** Updates `uri` to where the file went, like the real one. */
-  moveSync(destination: File): void {
-    if (!files.delete(this.uri)) throw new Error(`no such file: ${this.uri}`);
-    files.add(destination.uri);
+  /** Like the real one, refuses to replace a file unless told to, and updates `uri` to where the file went. */
+  moveSync(destination: File, options?: { overwrite?: boolean }): void {
+    if (!files.has(this.uri)) throw new Error(`no such file: ${this.uri}`);
+    if (destination.exists && !options?.overwrite) throw new Error(`destination already exists: ${destination.uri}`);
     const size = sizes.get(this.uri);
-    if (size !== undefined) sizes.set(destination.uri, size);
     const text = contents.get(this.uri);
-    contents.delete(this.uri);
+    forget(this.uri);
+    forget(destination.uri);
+    files.add(destination.uri);
+    if (size !== undefined) sizes.set(destination.uri, size);
     if (text !== undefined) contents.set(destination.uri, text);
     this.uri = destination.uri;
   }
   /** Nothing has moved until the promise settles, as with the real one: see write. */
-  async move(destination: File): Promise<void> {
+  async move(destination: File, options?: { overwrite?: boolean }): Promise<void> {
     await Promise.resolve();
-    this.moveSync(destination);
+    this.moveSync(destination, options);
   }
   create(): void {
     files.add(this.uri);
@@ -89,8 +97,8 @@ export class File {
   }
   /** Throws on a missing file, like the real one. */
   delete(): void {
-    if (!files.delete(this.uri)) throw new Error(`no such file: ${this.uri}`);
-    contents.delete(this.uri);
+    if (!files.has(this.uri)) throw new Error(`no such file: ${this.uri}`);
+    forget(this.uri);
   }
 }
 
@@ -107,11 +115,6 @@ export class Directory {
     return [...files].filter((path) => path.startsWith(`${this.uri}/`)).map((path) => new File(path));
   }
   delete(): void {
-    [...files]
-      .filter((path) => path.startsWith(`${this.uri}/`))
-      .forEach((path) => {
-        files.delete(path);
-        contents.delete(path);
-      });
+    [...files].filter((path) => path.startsWith(`${this.uri}/`)).forEach(forget);
   }
 }

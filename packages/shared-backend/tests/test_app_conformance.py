@@ -1518,7 +1518,8 @@ class TestPhoneCodeHandlesEveryPromise:
     )
     def test_lint_refuses_floating_promises(self, package: Path) -> None:
         config = (package / "eslint.config.mjs").read_text(encoding="utf-8")
-        assert "floatingPromisesRule(import.meta.dirname)," in config, (
+        code = re.sub(r"(?m)^\s*//.*$", "", config)
+        assert re.search(r"\bfloatingPromisesRule\s*\(\s*import\.meta\.dirname\s*,?\s*\)", code), (
             f"{package.relative_to(_REPO_ROOT)}/eslint.config.mjs must include "
             "floatingPromisesRule from @platform/mobile/eslint/floatingPromisesRule.mjs."
         )
