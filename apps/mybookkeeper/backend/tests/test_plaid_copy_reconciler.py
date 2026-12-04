@@ -29,6 +29,7 @@ from app.models.applicants.applicant import Applicant
 from app.models.financial_accounts.financial_account import FinancialAccount
 from app.models.integrations.plaid_item import PlaidItem
 from app.models.organization.organization import Organization
+from app.models.tax.tax_return import TaxReturn
 from app.models.transactions.rent_attribution_review_queue import RentAttributionReviewQueue
 from app.models.transactions.transaction import Transaction
 from app.models.user.user import User
@@ -343,3 +344,63 @@ class TestAlreadyStored:
         assert len(_live(await _rows(db, test_org))) == 2
         assert (await _get(db, emailed.id)).applicant_id is None
         assert (await _get(db, synced.id)).applicant_id == tenant.id
+
+
+class TestBillPaidByAutopay:
+    _BILLED = _DAY - _dt.timedelta(days=10)
+
+    async def _bill(self, db: AsyncSession, org: Organization, user: User, **fields: object) -> Transaction:
+        values: dict[str, object] = dict(
+            day=self._BILLED, amount="101.61", transaction_type="expense", category="utilities",
+            vendor="AT&T", payer_name=None, description=None, sub_category="internet", tax_relevant=True,
+        )
+        values.update(fields)
+        return await _on_file(db, org, user, **values)
+
+    def _payment(self) -> PlaidWireTransaction:
+        return _bank("a1", "AT&T", amount="101.61")
+
+    async def test_the_bill_and_its_payment_become_one_row_dated_when_paid(
+        self, db: AsyncSession, test_user: User, test_org: Organization,
+    ) -> None:
+        item, account = await _connection(db, test_org, test_user)
+        bill = await self._bill(db, test_org, test_user)
+
+        await _sync(db, item, _batch([self._payment()]))
+        await _sync(db, item, _batch())
+
+        assert [r.id for r in _live(await _rows(db, test_org))] == [bill.id]
+        kept = await _get(db, bill.id)
+        assert (kept.external_source, kept.external_id, kept.account_id) == ("plaid", "a1", account.id)
+        assert (kept.transaction_date, kept.category, kept.sub_category) == (_DAY, "utilities", "internet")
+
+    async def test_a_bill_paid_in_the_new_year_moves_to_that_tax_year_and_flags_the_returns(
+        self, db: AsyncSession, test_user: User, test_org: Organization,
+    ) -> None:
+        item, _ = await _connection(db, test_org, test_user)
+        returned = TaxReturn(
+            id=uuid.uuid4(), organization_id=test_org.id, tax_year=2025,
+            filing_status="single", jurisdiction="federal", needs_recompute=False,
+        )
+        db.add(returned)
+        bill = await self._bill(db, test_org, test_user, day=_dt.date(2025, 12, 28))
+
+        await _sync(db, item, _batch([_bank("a1", "AT&T", amount="101.61", day=_dt.date(2026, 1, 9))]))
+
+        kept = await _get(db, bill.id)
+        assert (kept.transaction_date, kept.tax_year) == (_dt.date(2026, 1, 9), 2026)
+        await db.refresh(returned)
+        assert returned.needs_recompute
+
+    async def test_a_bill_waiting_for_review_keeps_the_payment_as_its_own_row(
+        self, db: AsyncSession, test_user: User, test_org: Organization,
+    ) -> None:
+        item, _ = await _connection(db, test_org, test_user)
+        bill = await self._bill(db, test_org, test_user)
+        bill.status = "needs_review"
+        await db.commit()
+
+        await _sync(db, item, _batch([self._payment()]))
+
+        assert len(_live(await _rows(db, test_org))) == 2
+

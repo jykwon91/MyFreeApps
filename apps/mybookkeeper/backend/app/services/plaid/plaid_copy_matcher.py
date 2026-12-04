@@ -16,6 +16,13 @@ linked to any source id. What is left to decide here:
 
 Only a match that is the one candidate either way is acted on; anything
 ambiguous is left for the duplicate review.
+
+**Bills** (``bill_payment_pairs``) are the exception to both limits. An
+approved utility bill on file is paid by autopay up to
+``PLAID_BILL_PAYMENT_MAX_DAYS`` after its date, and the same biller often
+charges the same amount every month or for several properties, so payments are
+paired with bills in date order: each payment takes the oldest unpaid bill in
+its window.
 """
 from __future__ import annotations
 
@@ -25,11 +32,15 @@ from collections import Counter
 from collections.abc import Iterable, Sequence
 
 from app.core.plaid_constants import (
+    PLAID_BILL_CATEGORIES,
+    PLAID_BILL_PAYMENT_MAX_DAYS,
     PLAID_COPY_MATCH_WINDOW_DAYS_OTHER,
     PLAID_COPY_MATCH_WINDOW_DAYS_P2P,
     PLAID_COPY_MIN_VENDOR_LENGTH,
     PLAID_COPY_P2P_RAILS,
 )
+from app.core.tags import TRANSACTION_TYPE_EXPENSE
+from app.core.transaction_statuses import COUNTED_STATUS
 from app.models.transactions.transaction import Transaction
 from app.services.transactions.bank_payer_name_parser import parse_payer_name
 
@@ -73,6 +84,34 @@ def is_same_money(
     return days_apart <= PLAID_COPY_MATCH_WINDOW_DAYS_OTHER and _same_vendor(bank_texts, candidate)
 
 
+def is_bill(row: Transaction) -> bool:
+    """An approved bill: a row still waiting for review counts nowhere, so
+    folding a payment into it would take the money out of the totals."""
+    return (
+        row.transaction_type == TRANSACTION_TYPE_EXPENSE
+        and row.category in PLAID_BILL_CATEGORIES
+        and row.status == COUNTED_STATUS
+    )
+
+
+def _same_biller(bank_texts: Sequence[str | None], candidate: Transaction) -> bool:
+    vendor = _compact(candidate.vendor)
+    if vendor and vendor not in PLAID_COPY_P2P_RAILS and any(_compact(t) == vendor for t in bank_texts):
+        return True
+    return _same_vendor(bank_texts, candidate)
+
+
+def is_bill_payment(
+    *, bank_date: _dt.date, bank_texts: Sequence[str | None], candidate: Transaction,
+) -> bool:
+    if not is_bill(candidate) or _bank_payer(bank_texts) is not None:
+        return False
+    days_after = (bank_date - candidate.transaction_date).days
+    if not -PLAID_COPY_MATCH_WINDOW_DAYS_OTHER <= days_after <= PLAID_BILL_PAYMENT_MAX_DAYS:
+        return False
+    return _same_biller(bank_texts, candidate)
+
+
 def only_copy(
     *, bank_date: _dt.date, bank_texts: Sequence[str | None], candidates: Iterable[Transaction],
 ) -> Transaction | None:
@@ -85,6 +124,50 @@ def only_copy(
     return matches[0] if len(matches) == 1 else None
 
 
+def _marked_distinct(synced: Transaction, on_file: Transaction) -> bool:
+    return bool(synced.duplicate_reviewed_at and on_file.duplicate_reviewed_at)
+
+
+def _in_date_order(pair: tuple[Transaction, Transaction]) -> tuple[_dt.date, str, _dt.date, str]:
+    synced, on_file = pair
+    return synced.transaction_date, str(synced.id), on_file.transaction_date, str(on_file.id)
+
+
+def bill_payment_pairs(
+    pairs: Iterable[tuple[Transaction, Transaction]],
+) -> list[tuple[Transaction, Transaction]]:
+    """``(payment, bill)`` pairs, each row used once: payments oldest first,
+    each taking the oldest bill still unpaid that it can pay."""
+    payable = [
+        (synced, on_file) for synced, on_file in pairs
+        if not _marked_distinct(synced, on_file)
+        and is_bill_payment(
+            bank_date=synced.transaction_date,
+            bank_texts=(synced.vendor, synced.description),
+            candidate=on_file,
+        )
+    ]
+    used: set[uuid.UUID] = set()
+    chosen: list[tuple[Transaction, Transaction]] = []
+    for synced, on_file in sorted(payable, key=_in_date_order):
+        if synced.id in used or on_file.id in used:
+            continue
+        used.update((synced.id, on_file.id))
+        chosen.append((synced, on_file))
+    return chosen
+
+
+def copy_pairs(
+    pairs: Sequence[tuple[Transaction, Transaction]],
+) -> list[tuple[Transaction, Transaction]]:
+    """Every stored pair to fold: the unambiguous copies, then bill payments
+    among the rows those leave."""
+    certain = unambiguous_pairs(pairs)
+    taken = {row.id for pair in certain for row in pair}
+    rest = [(s, f) for s, f in pairs if s.id not in taken and f.id not in taken]
+    return certain + bill_payment_pairs(rest)
+
+
 def unambiguous_pairs(
     pairs: Iterable[tuple[Transaction, Transaction]],
 ) -> list[tuple[Transaction, Transaction]]:
@@ -93,7 +176,7 @@ def unambiguous_pairs(
     marked "not duplicates" (both rows reviewed) is never merged."""
     matched = [
         (synced, on_file) for synced, on_file in pairs
-        if not (synced.duplicate_reviewed_at and on_file.duplicate_reviewed_at)
+        if not _marked_distinct(synced, on_file)
         and is_same_money(
             bank_date=synced.transaction_date,
             bank_texts=(synced.vendor, synced.description),

@@ -7,14 +7,15 @@ identity (Plaid id, account) so later bank edits and withdrawals reach it.
 
 * **On sync** — an added bank row that is the one match for a row on file is
   not stored again; the row on file is linked to it instead.
-* **Already stored** — pairs a sync stored before this existed are folded
+* **Already stored** — pairs a sync stored as two rows are folded
   through the duplicate merge path: the row on file survives and takes the
   bank identity, the synced copy is soft-deleted as a ``duplicate`` (which can
   be restored). Runs on every sync and does nothing once no pair is left.
 
 A bank row with more than one possible match, either way, is left alone for
 the duplicate review — two same-amount payments days apart are never guessed.
-See ``plaid_copy_matcher`` for what counts as the same money.
+Utility bills are paired with their autopay in date order instead, and take the
+payment's date, because money counts when it was paid. See ``plaid_copy_matcher`` for what counts as the same money.
 """
 from __future__ import annotations
 
@@ -34,9 +35,11 @@ from app.repositories.tax import tax_return_repo
 from app.repositories.transactions import plaid_copy_repo, transaction_repo
 from app.schemas.plaid.wire.plaid_wire_transaction import PlaidWireTransaction
 from app.schemas.transactions.bank_row_classification import BankRowClassification
-from app.services.plaid.plaid_copy_matcher import only_copy, unambiguous_pairs
+from app.schemas.transactions.duplicate import DuplicateMergeFieldSource
+from app.services.plaid.plaid_copy_matcher import copy_pairs, is_bill, only_copy
 from app.services.transactions.duplicate_absorb import absorb_duplicates
 from app.services.transactions.merge_conflict_error import MergeConflictError
+from app.services.transactions.merge_placement import carry_filing, preferred_placement, take_placement
 
 logger = logging.getLogger(__name__)
 
@@ -71,6 +74,9 @@ async def link_existing_copy(
     )
     if copy is None:
         return None
+    old_tax_inputs = tax_total_inputs(copy)
+    if is_bill(copy):
+        plaid_transaction_mapper.take_payment_date(copy, txn.date)
     plaid_transaction_mapper.link_to_plaid(
         copy,
         transaction_id=txn.transaction_id,
@@ -78,13 +84,14 @@ async def link_existing_copy(
         account_id=account.id,
     )
     await transaction_repo.update(db, copy)
+    await tax_return_repo.flag_unfiled_if_totals_moved(db, copy, old_tax_inputs)
     return copy
 
 
 async def merge_stored_copies(db: AsyncSession, *, organization_id: uuid.UUID) -> int:
     """Fold synced rows that are copies of a row on file into it. Returns how
     many were folded."""
-    pairs = unambiguous_pairs(
+    pairs = copy_pairs(
         await plaid_copy_repo.list_synced_copy_pairs(db, organization_id=organization_id),
     )
     merged = 0
@@ -102,8 +109,16 @@ async def _merge_pair(db: AsyncSession, *, synced: Transaction, on_file: Transac
     )
     if len(locked) != 2:
         return False
-    old_tax_inputs = tax_total_inputs(on_file)
+    old_tax_inputs, synced_tax_inputs = tax_total_inputs(on_file), tax_total_inputs(synced)
     plaid_id, external_category, account_id = synced.external_id, synced.external_category, synced.account_id
+    paid_on = synced.transaction_date
+    paying_a_bill = is_bill(on_file)
+    # A property only the bank row has, or one a person filed on it, is kept.
+    take_synced_placement = (
+        paying_a_bill
+        and on_file.transaction_scope == synced.transaction_scope
+        and preferred_placement(on_file, synced) == DuplicateMergeFieldSource.b
+    )
     try:
         await absorb_duplicates(db, on_file, [synced])
     except MergeConflictError:
@@ -115,6 +130,12 @@ async def _merge_pair(db: AsyncSession, *, synced: Transaction, on_file: Transac
     # removed copy before the kept row takes it.
     synced.external_source = None
     synced.external_id = None
+    if paying_a_bill:
+        plaid_transaction_mapper.take_payment_date(on_file, paid_on)
+    if take_synced_placement:
+        on_file.property_id = synced.property_id
+        carry_filing(on_file, synced, picked_by_hand=False)
+        await take_placement(db, on_file, synced)
     await transaction_repo.flush(db)
     if plaid_id is not None:
         plaid_transaction_mapper.link_to_plaid(
@@ -122,4 +143,6 @@ async def _merge_pair(db: AsyncSession, *, synced: Transaction, on_file: Transac
         )
     await transaction_repo.update(db, on_file)
     await tax_return_repo.flag_unfiled_if_totals_moved(db, on_file, old_tax_inputs)
+    # The removed copy no longer counts, which moves the totals on its own.
+    await tax_return_repo.flag_unfiled_if_totals_moved(db, synced, synced_tax_inputs)
     return True

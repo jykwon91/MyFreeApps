@@ -12,6 +12,10 @@ from app.services.transactions.bank_payer_name_parser import parse_payer_name
         # Chase Zelle: shouted name, reference digits last.
         ("Zelle payment from SONU KING 31731713019", "Sonu King"),
         ("Zelle payment from SONU KING BAC0aj2k9x1", "Sonu King"),
+        # A reference with no digit, and surnames that only start like one.
+        ("Zelle payment from SONU KING BACfpqllobdw", "Sonu King"),
+        ("Zelle payment from JANE BACCHUSWOOD", "Jane Bacchuswood"),
+        ("Zelle from Jane Bacchuswood", "Jane Bacchuswood"),
         ("ZELLE PAYMENT FROM MARY-JANE O'NEIL 12345", "Mary-jane O'neil"),
         ("Zelle Transfer from Sonu King", "Sonu King"),
         # Zelle alert shape: memo after a dash, colon or "for".

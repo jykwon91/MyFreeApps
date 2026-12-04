@@ -16,6 +16,10 @@ ZELLE_FROM_PATTERN: Final = re.compile(
     r"^\s*zelle(?:\s+(?:payment|transfer))?\s+from\s+(?P<name>.+)$", re.IGNORECASE,
 )
 
+# Chase sometimes ends a Zelle line with a reference that holds no digit, e.g.
+# ``BACfpqllobdw``. Case matters: it keeps surnames like ``BACON`` or ``Bacchus``.
+LETTER_REFERENCE_PATTERN: Final = re.compile(r"^BAC[a-z0-9]{9}$")
+
 # Wise: the sender's name followed by a bracketed part, empty or not.
 NAME_THEN_BRACKETS_PATTERN: Final = re.compile(r"^\s*(?P<name>[^()]+?)\s*\([^()]*\)\s*$")
 
