@@ -110,7 +110,7 @@ def _opt_out_note(opt_out: TwilioOptOutKind | None, short: str) -> str | None:
     if opt_out == "start":
         return (
             f"A reply like this lets your rent texts reach {short} again, if they agreed to "
-            "texts on the text sign-up page before."
+            "texts through their sign-up link or the text sign-up page before."
         )
     if opt_out == "help":
         return "They were sent a reply saying what these texts are and how to stop them."

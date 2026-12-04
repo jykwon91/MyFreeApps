@@ -24,9 +24,8 @@ export const TEXT_HANDOFF_HOLDER = "Twilio";
 /** Under the text switch of a plan that still has texts on when its owner may not send them. */
 export const SMS_NOT_ALLOWED_NOTE = "Texts can't be sent from your account. Turn this off to keep your email reminders going.";
 
-/** Shown with the sign-up page's address when texts can go out but the tenant's number hasn't agreed to them. */
-export const TEXT_SIGNUP_NEEDED_NOTE =
-  "This tenant's number hasn't agreed to texts, so no text will go out. Send them this page and ask them to sign up with the number on their record and tick the box:";
+/** Shown when texts could go out but the tenant hasn't agreed to them. Reads right without the copy button nearby. */
+export const TEXT_SIGNUP_NEEDED_NOTE = "No text will go out until this tenant agrees to texts through their sign-up link.";
 
 /** What texts are said to come from when the server doesn't say which number. */
 export const SMS_FROM_NUMBER_FALLBACK = "your Twilio number";

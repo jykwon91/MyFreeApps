@@ -31,7 +31,7 @@ export default function SmsConsentsBody() {
   }
 
   if (!data || data.length === 0) {
-    return <EmptyState message="No one has used the text sign-up page yet." />;
+    return <EmptyState message="No text sign-ups or replies yet." />;
   }
 
   return (

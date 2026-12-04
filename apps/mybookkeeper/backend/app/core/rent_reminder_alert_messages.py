@@ -18,6 +18,7 @@ from app.core.rent_reminder_constants import (
     ERROR_NO_SMS_CONFIRMATION,
     ERROR_SEND_INTERRUPTED,
     ERROR_SMS_NETWORK,
+    ERROR_SMS_NO_CONSENT,
     ERROR_SMS_NOT_ALLOWED,
     ERROR_SMS_NOT_CONFIGURED,
     ERROR_SMS_OUTCOME_UNKNOWN,
@@ -50,8 +51,7 @@ RETRY = (
     "they still need it."
 )
 # Why a reminder failed, as the operator would put it, for each code with a
-# fixed spelling but ``no_recipient``, whose words depend on the channel, and
-# ``sms_no_consent``, whose words carry the sign-up page's address.
+# fixed spelling but ``no_recipient``, whose words depend on the channel.
 WHAT_HAPPENED: Mapping[str, str] = MappingProxyType({
     # The watchdog can mark a text sent before the move to Twilio this way, so
     # this doesn't say who took it.
@@ -64,18 +64,16 @@ WHAT_HAPPENED: Mapping[str, str] = MappingProxyType({
         "Rent reminders card so only email reminders go out."
     ),
     ERROR_SMS_NETWORK: "The server couldn't reach Twilio, so the text wasn't sent.",
+    ERROR_SMS_NO_CONSENT: (
+        "The tenant hasn't agreed to texts, so the text wasn't sent. Copy their sign-up "
+        "link from the Rent reminders card on their page and send it to them."
+    ),
     ERROR_SMS_OUTCOME_UNKNOWN: "Twilio didn't confirm it took the text.",
     ERROR_EMAIL_NOT_CONFIGURED: "Email isn't set up on the server.",
     ERROR_EMAIL_SEND_FAILED: "The mail server didn't take it.",
     ERROR_EMAIL_OUTCOME_UNKNOWN: "The mail server didn't confirm it took the email.",
     ERROR_UNEXPECTED: "Something went wrong sending it.",
 })
-# What ``sms_no_consent`` says, around the sign-up page's full address.
-SMS_NO_CONSENT_TEMPLATE = (
-    "The tenant's number hasn't agreed to texts on MyBookkeeper's text sign-up "
-    "page, so the text wasn't sent. Send them {signup_url} and ask them to sign "
-    "up with the number on their record and tick the box."
-)
 # What ``no_recipient`` says is missing, by channel.
 MISSING_CONTACT: Mapping[RentReminderChannel, str] = MappingProxyType({
     RENT_REMINDER_CHANNEL_SMS: "phone number",

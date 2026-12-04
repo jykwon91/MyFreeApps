@@ -101,9 +101,7 @@ export default function RentReminderCard({ applicantId }: RentReminderCardProps)
           canWrite={canWrite}
         />
       ) : null}
-      {plan.sms_enabled && needsTextSignup(overview) ? (
-        <RentReminderTextSignupNote signupUrl={overview.sms.signup_url} />
-      ) : null}
+      {plan.sms_enabled && needsTextSignup(overview) ? <RentReminderTextSignupNote /> : null}
 
       <RentReminderPreviewBox applicantId={applicantId} plan={plan} canWrite={canWrite} />
 

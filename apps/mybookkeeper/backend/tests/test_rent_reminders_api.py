@@ -65,7 +65,7 @@ class TestOverview:
             overview = RentReminderOverviewResponse(
                 plan=None,
                 sms=RentReminderSmsStatus(
-                    available=False, allowed=False, signup_url="https://mbk.example/sms-signup",
+                    available=False, allowed=False,
                 ),
                 tenant_has_email=True,
                 tenant_has_phone=True,
@@ -81,7 +81,6 @@ class TestOverview:
             assert response.json()["sms"]["available"] is False
             assert response.json()["sms"]["allowed"] is False
             assert response.json()["plan"] is None
-            assert response.json()["sms"]["signup_url"] == "https://mbk.example/sms-signup"
             assert response.json()["tenant_signed_up_for_texts"] is False
             assert response.json()["text_signup"] == "declined"
         finally:

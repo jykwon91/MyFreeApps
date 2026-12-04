@@ -37,7 +37,6 @@ from app.core.rent_reminder_alert_messages import (
 )
 from app.core.rent_reminder_constants import (
     ERROR_NO_RECIPIENT,
-    ERROR_SMS_NO_CONSENT,
     MAY_STILL_ARRIVE_ERRORS,
     REMINDER_ERROR_CODES,
 )
@@ -2052,7 +2051,7 @@ class TestAlertWording:
         assert "Twilio refused the text (Twilio error 21610, https://www.twilio.com/docs/api/errors/21610). If nothing" in body
 
     def test_every_code_with_a_fixed_spelling_has_its_own_words(self) -> None:
-        assert set(WHAT_HAPPENED) | {ERROR_NO_RECIPIENT, ERROR_SMS_NO_CONSENT} == REMINDER_ERROR_CODES
+        assert set(WHAT_HAPPENED) | {ERROR_NO_RECIPIENT} == REMINDER_ERROR_CODES
 
     def test_every_channel_has_its_own_words(self) -> None:
         for words in (MISSING_CONTACT, REMINDER_NAME, CHECK_WHETHER_SENT):
