@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { getWowPlatform } from "@/games/wow-forever/lib/platform/wowPlatform";
 import type { WalkGraphs } from "@/games/wow-forever/worldMap/directions";
-import { decodeWalkGraph, inflateWalkFile, type WalkGraph } from "@/games/wow-forever/worldMap/walkGraph";
+import { decodeWalkGraph, type WalkGraph } from "@/games/wow-forever/worldMap/walkGraph";
 
-/** Continents with a generated walk graph (`public/wow-walk/<mapId>.walk`). */
+/** Continents with a generated walk graph (the website's `public/wow-walk/<mapId>.walk`). */
 export const WALK_GRAPH_MAPS: ReadonlySet<number> = new Set([0, 1, 2991, 2997]);
 
 export const WALK_STATUS = { idle: "idle", loading: "loading", ready: "ready", error: "error" } as const;
@@ -18,9 +19,7 @@ export interface WalkGraphsState {
 const loaded = new Map<number, Promise<WalkGraph>>();
 
 async function fetchWalkGraph(mapId: number): Promise<WalkGraph> {
-  const res = await fetch(`/wow-walk/${mapId}.walk`);
-  if (!res.ok) throw new Error(`walk graph ${mapId}: HTTP ${res.status}`);
-  return decodeWalkGraph(await inflateWalkFile(await res.arrayBuffer()));
+  return decodeWalkGraph(await getWowPlatform().dataFiles.walkGraph(mapId));
 }
 
 /** A walk file, fetched once per page load (a failed fetch is retried next time). */

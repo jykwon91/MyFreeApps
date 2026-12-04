@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useDispatch } from "react-redux";
-import { showSuccess } from "@platform/ui";
+import type { ThunkDispatch, UnknownAction } from "@reduxjs/toolkit";
+import { showSuccess } from "@/games/wow-forever/lib/platform/notify";
 import { invalidateFeatureRequests, submitFeatureRequest } from "@/games/wow-forever/api/wowFeatureRequestsApi";
 import { SUBMIT_PROBLEM, SUGGEST_COPY, SUGGESTION_MIN_LENGTH } from "@/games/wow-forever/data/featureRequests/suggestCopy";
 import { answerBody, ideaBody } from "@/games/wow-forever/lib/featureRequests/submissionBody";
@@ -11,7 +12,6 @@ import {
   writeSuggestionDraft,
 } from "@/games/wow-forever/lib/featureRequests/suggestionDraft";
 import { useTurnstileToken } from "@/games/wow-forever/hooks/useTurnstileToken";
-import type { AppDispatch } from "@/lib/store";
 import type { SubmissionContext } from "@/games/wow-forever/types/featureRequests/submissionContext";
 import type { SubmitFailure } from "@/games/wow-forever/types/featureRequests/submitFailure";
 import type { SubmitFeatureRequestBody } from "@/games/wow-forever/types/featureRequests/submitFeatureRequestBody";
@@ -36,7 +36,7 @@ export function useSuggestionSubmit(
   clientId: string,
   onNewStory: (id: string, title: string) => void,
 ): SuggestionSubmitState {
-  const dispatch = useDispatch<AppDispatch>();
+  const dispatch = useDispatch<ThunkDispatch<unknown, unknown, UnknownAction>>();
   const turnstile = useTurnstileToken();
   const { token, reset: resetTurnstile } = turnstile;
   const [text, setTextState] = useState(readSuggestionDraft);

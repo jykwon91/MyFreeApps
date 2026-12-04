@@ -1,4 +1,4 @@
-import { baseApi } from "@platform/ui";
+import { baseApi } from "@platform/core/store/baseApi";
 import { PLANNER_AUTH_SCHEME } from "@/games/wow-forever/data/raidPlanner";
 import type { RaidPage } from "@/games/wow-forever/types/raid";
 import type { PlannerArgs, RaidPlan, RaidPlanSave, RaidPlanSaved } from "@/games/wow-forever/types/raidPlan";

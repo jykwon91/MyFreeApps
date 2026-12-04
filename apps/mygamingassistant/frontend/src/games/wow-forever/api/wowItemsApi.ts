@@ -1,4 +1,4 @@
-import { baseApi } from "@platform/ui";
+import { baseApi } from "@platform/core/store/baseApi";
 import type { ItemExtractionResponse } from "@/games/wow-forever/types/extractionResponse";
 
 /**

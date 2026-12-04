@@ -1,4 +1,4 @@
-import { baseApi } from "@platform/ui";
+import { baseApi } from "@platform/core/store/baseApi";
 import type { MapCapture, MapCaptureImportResult, MapCaptureList } from "@/games/wow-forever/types/mapCapture";
 
 const capturesBaseApi = baseApi.enhanceEndpoints({ addTagTypes: ["WowMapCaptures"] });

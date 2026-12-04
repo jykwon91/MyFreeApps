@@ -9,4 +9,6 @@ export interface WowDataFiles {
   itemCategories: () => Promise<ItemCategoriesFile>;
   gearFacts: () => Promise<GearFactsFile>;
   gearSources: () => Promise<GearSourcesFile>;
+  /** A continent's walk graph file, already inflated (see `worldMap/walkGraph.ts`). */
+  walkGraph: (mapId: number) => Promise<ArrayBuffer>;
 }

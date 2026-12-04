@@ -9,6 +9,7 @@ import { loadDisenchantTables } from "@/games/wow-forever/lib/auctionHouse/loadD
 import { loadQuestItemObjectives } from "@/games/wow-forever/lib/auctionHouse/loadQuestItemObjectives";
 import { pricesAddonZip } from "@/games/wow-forever/lib/auctionHouse/pricesAddonZip";
 import { downloadZip } from "@/lib/downloadBlob";
+import { store } from "@/lib/store";
 
 /**
  * Fetches every house's prices (and loads the recipe data for the crafting-demand lines,
@@ -22,7 +23,7 @@ export function useDownloadPricesAddon(): { download: () => Promise<void>; downl
     setDownloading(true);
     try {
       const [houses, crafting, questItems] = await Promise.all([
-        Promise.all(PRICE_FACTIONS.map((faction) => fetchAskPrices({ server: DEFAULT_PRICE_SERVER, faction }))),
+        Promise.all(PRICE_FACTIONS.map((faction) => fetchAskPrices(store.dispatch, { server: DEFAULT_PRICE_SERVER, faction }))),
         loadAllCraftingData(),
         loadQuestItemObjectives(),
       ]);

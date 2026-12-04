@@ -1,3 +1,4 @@
+import { webRandomUuid } from "@/games/wow-forever/web/webRandomUuid";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   featureRequestListQuery,
@@ -31,7 +32,7 @@ import {
   readSuggestionDraft,
   writeSuggestionDraft,
 } from "@/games/wow-forever/lib/featureRequests/suggestionDraft";
-import { getVoterId, isUuid, randomUuid } from "@/games/wow-forever/lib/featureRequests/voterId";
+import { getVoterId, isUuid } from "@/games/wow-forever/lib/featureRequests/voterId";
 import { MY_IDEAS_STORAGE_KEY, VOTER_ID_STORAGE_KEY } from "@/games/wow-forever/data/featureRequests/suggestStorageKeys";
 import { PLAYER_SETTINGS_STORAGE_KEY } from "@/games/wow-forever/hooks/usePlayerSettings";
 
@@ -227,7 +228,7 @@ describe("my ideas", () => {
 
 describe("voter id", () => {
   it("makes a v4 UUID and keeps it", () => {
-    expect(isUuid(randomUuid())).toBe(true);
+    expect(isUuid(webRandomUuid())).toBe(true);
     const first = getVoterId();
     expect(isUuid(first)).toBe(true);
     expect(getVoterId()).toBe(first);

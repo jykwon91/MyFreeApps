@@ -7,6 +7,7 @@
  */
 import { extractErrorMessage } from "@platform/ui";
 import { RAID_PROBLEM } from "@/games/wow-forever/data/raidPage";
+import { statusOf } from "@/games/wow-forever/lib/queryErrorStatus";
 import type { RaidProblemKind } from "@/games/wow-forever/types/raid";
 
 export const NOT_FOUND_MESSAGE = "We couldn't find this raid. The link may be mistyped, or the raid was deleted.";
@@ -39,12 +40,4 @@ function loadFailedMessage(status: number | undefined, error: unknown): string {
   if (status === RATE_LIMITED_STATUS) return RATE_LIMITED_MESSAGE;
   if (status >= FIRST_SERVER_ERROR_STATUS) return SERVER_PROBLEM_MESSAGE;
   return extractErrorMessage(error);
-}
-
-/** An RTK Query error's HTTP status; undefined when no answer came (offline, a timeout). */
-export function statusOf(error: unknown): number | undefined {
-  if (typeof error !== "object" || error === null) return undefined;
-  const status: unknown = (error as { status?: unknown }).status;
-  if (typeof status === "number") return status;
-  return undefined;
 }

@@ -1,5 +1,6 @@
 import { useCallback, useState } from "react";
 import { MAP_STYLE } from "@/games/wow-forever/data/worldMap/mapStyle";
+import { getWowPlatform } from "@/games/wow-forever/lib/platform/wowPlatform";
 import { SATELLITE_MAPS } from "@/games/wow-forever/data/worldMap/satelliteMaps";
 import { useMapStyle } from "@/games/wow-forever/hooks/useMapStyle";
 import type { MapStyle } from "@/games/wow-forever/types/mapStyle/mapStyle";
@@ -33,7 +34,7 @@ export function useSatelliteView(mapId: number): SatelliteView {
   );
 
   const preload = useCallback(() => {
-    if (src && !loaded) new Image().src = src;
+    if (src && !loaded) getWowPlatform().preloadImage(src);
   }, [src, loaded]);
 
   const onLoad = useCallback(() => setLoaded(true), []);

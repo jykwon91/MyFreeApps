@@ -1,3 +1,4 @@
+import { inflateWalkFile } from "@/games/wow-forever/web/inflateWalkFile";
 import { describe, expect, it } from "vitest";
 import zonesJson from "@/games/wow-forever/data/worldMap/zones.json";
 import travelJson from "@/games/wow-forever/data/worldMap/travel.json";
@@ -11,7 +12,6 @@ import { FLIGHT_MODE, planDirections, STEP_KIND, type RouteEnd } from "@/games/w
 import {
   decodeWalkGraph,
   hubToHub,
-  inflateWalkFile,
   searchFrom,
   snapToGraph,
   TERRITORY_FACTOR,

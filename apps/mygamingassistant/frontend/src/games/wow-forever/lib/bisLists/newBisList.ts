@@ -1,13 +1,11 @@
 import { cleanBisListName } from "@/games/wow-forever/lib/bisLists/bisListName";
+import { getWowPlatform } from "@/games/wow-forever/lib/platform/wowPlatform";
 import type { BisList } from "@/games/wow-forever/types/bisLists/bisList";
 import type { SharedBisList } from "@/games/wow-forever/types/bisLists/sharedBisList";
 
-const RADIX = 36;
-
 /** A browser-local list id (not a secret; only unique among this browser's lists). */
 export function newBisListId(): string {
-  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") return crypto.randomUUID();
-  return `${Date.now().toString(RADIX)}-${Math.random().toString(RADIX).slice(2)}`;
+  return getWowPlatform().randomUuid();
 }
 
 /** A saved list from its shareable part. */

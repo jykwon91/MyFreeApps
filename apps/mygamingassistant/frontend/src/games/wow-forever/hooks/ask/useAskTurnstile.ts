@@ -2,8 +2,10 @@ import { useCallback, useEffect, useRef } from "react";
 import { useTurnstileToken } from "@/games/wow-forever/hooks/useTurnstileToken";
 import type { AskTurnstileState } from "@/games/wow-forever/types/ask/askTurnstileState";
 
-function abortError(): DOMException {
-  return new DOMException("Aborted", "AbortError");
+function abortError(): Error {
+  const error = new Error("Aborted");
+  error.name = "AbortError";
+  return error;
 }
 
 /**

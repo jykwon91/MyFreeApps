@@ -23,7 +23,6 @@ import { FACTION } from "@/games/wow-forever/types/worldMap";
 const MAGIC = "MGWK";
 const VERSION = 3;
 const UNREACHABLE = 0xffff;
-const GZIP_MAGIC = [0x1f, 0x8b];
 const HEADER_BYTES = 24;
 const FLAG_WATER = 1;
 /** Node flags, for that faction's walker (`backend/.../walk/hostile.py`): near the other faction's guards ... */
@@ -92,7 +91,7 @@ function copy<T>(bytes: Uint8Array, offset: number, length: number, make: (b: Ar
   return make(bytes.slice(offset, offset + length).buffer);
 }
 
-/** Decode a walk file (raw or gzipped bytes already inflated — see `loadWalkGraph`). */
+/** Decode a walk file (inflated: the app's `dataFiles.walkGraph` hands it over that way). */
 export function decodeWalkGraph(buffer: ArrayBuffer): WalkGraph {
   const bytes = new Uint8Array(buffer);
   const view = new DataView(buffer);
@@ -182,15 +181,6 @@ export function decodeWalkGraph(buffer: ArrayBuffer): WalkGraph {
     hubNode,
     hubCost: { [FACTION.alliance]: allianceHubCost, [FACTION.horde]: hordeHubCost },
   };
-}
-
-/** A walk file's bytes: gzipped by the generator, but a server may already have inflated them. */
-export async function inflateWalkFile(buffer: ArrayBuffer): Promise<ArrayBuffer> {
-  const head = new Uint8Array(buffer, 0, Math.min(2, buffer.byteLength));
-  if (head[0] !== GZIP_MAGIC[0] || head[1] !== GZIP_MAGIC[1]) return buffer;
-  const body = new Response(buffer).body;
-  if (!body) throw new Error("walk graph: empty file");
-  return new Response(body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
 }
 
 export function nodePoint(graph: WalkGraph, node: number): WorldPoint {

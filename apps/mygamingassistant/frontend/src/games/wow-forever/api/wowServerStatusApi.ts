@@ -1,4 +1,4 @@
-import { baseApi } from "@platform/ui";
+import { baseApi } from "@platform/core/store/baseApi";
 import type { ServerStatusHistoryResponse } from "@/games/wow-forever/types/serverStatus/serverStatusHistoryResponse";
 import type { ServerStatusResponse } from "@/games/wow-forever/types/serverStatus/serverStatusResponse";
 

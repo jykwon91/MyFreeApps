@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { showError, showSuccess } from "@platform/ui";
+import { showError, showSuccess } from "@/games/wow-forever/lib/platform/notify";
 import { useRefreshGuildMutation } from "@/games/wow-forever/api/wowGuildApi";
 import {
   GUILD_REFRESH_COPY,
@@ -10,7 +10,7 @@ import { refreshCooldownCopy } from "@/games/wow-forever/data/refreshCooldownCop
 import { useRefreshCooldown } from "@/games/wow-forever/hooks/useRefreshCooldown";
 import { useRefreshWatch } from "@/games/wow-forever/hooks/useRefreshWatch";
 import { baselineOf, refreshFinished } from "@/games/wow-forever/lib/guild/refreshCooldown";
-import { statusOf } from "@/games/wow-forever/lib/raidPageError";
+import { statusOf } from "@/games/wow-forever/lib/queryErrorStatus";
 import { cooldownMinutes } from "@/games/wow-forever/lib/refreshCooldown";
 import type { GuildRefreshBaseline } from "@/games/wow-forever/types/guild/guildRefreshBaseline";
 import type { GuildResponse } from "@/games/wow-forever/types/guild/guildResponse";

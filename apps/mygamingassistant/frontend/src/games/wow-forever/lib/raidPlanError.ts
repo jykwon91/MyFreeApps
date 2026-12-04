@@ -7,7 +7,8 @@
  * are now; 409 `raid_over` turns the planner read-only. Anything else keeps the leader's changes, to try again.
  */
 import { PLAN_REFUSAL, PLANNER_MESSAGE } from "@/games/wow-forever/data/raidPlanner";
-import { NO_RESPONSE_MESSAGE, RATE_LIMITED_MESSAGE, statusOf } from "@/games/wow-forever/lib/raidPageError";
+import { statusOf } from "@/games/wow-forever/lib/queryErrorStatus";
+import { NO_RESPONSE_MESSAGE, RATE_LIMITED_MESSAGE } from "@/games/wow-forever/lib/raidPageError";
 
 const LINK_STATUS = 403;
 const GONE_STATUS = 404;

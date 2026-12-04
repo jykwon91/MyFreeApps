@@ -1,5 +1,5 @@
 /** What the character page says when Blizzard can't give the character. */
-import { statusOf } from "@/games/wow-forever/lib/raidPageError";
+import { statusOf } from "@/games/wow-forever/lib/queryErrorStatus";
 
 export const CHARACTER_NOT_FOUND_MESSAGE =
   "Blizzard has no character by that name. Check the spelling of both names. If you made the character today, log out to character select, wait a few minutes and try again.";

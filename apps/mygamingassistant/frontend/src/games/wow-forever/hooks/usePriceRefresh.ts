@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { showError, showSuccess } from "@platform/ui";
+import { showError, showSuccess } from "@/games/wow-forever/lib/platform/notify";
 import {
   useFinishPriceRefreshMutation,
   useGetWowPriceRefreshStateQuery,
@@ -15,7 +15,7 @@ import {
 import { useRefreshCooldown } from "@/games/wow-forever/hooks/useRefreshCooldown";
 import { useRefreshWatch } from "@/games/wow-forever/hooks/useRefreshWatch";
 import { minutesToNextSnapshot, refreshBaselineOf, refreshOutcome } from "@/games/wow-forever/prices/priceRefresh";
-import { statusOf } from "@/games/wow-forever/lib/raidPageError";
+import { statusOf } from "@/games/wow-forever/lib/queryErrorStatus";
 import type { PriceHouse } from "@/games/wow-forever/types/priceHouse";
 import type { PriceRefreshBaseline } from "@/games/wow-forever/types/priceRefreshBaseline";
 

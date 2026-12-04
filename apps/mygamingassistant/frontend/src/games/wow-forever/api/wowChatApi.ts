@@ -1,4 +1,4 @@
-import api from "@/lib/api";
+import api from "@platform/core/lib/api";
 import { CHAT_TURN_URL } from "@/games/wow-forever/data/ask/askChatWire";
 import { ASK_LIMITS } from "@/games/wow-forever/data/ask/askLimits";
 import type { ChatTurnRequest } from "@/games/wow-forever/types/ask/chatTurnRequest";

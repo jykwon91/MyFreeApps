@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { turnstileSiteKey } from "@/games/wow-forever/lib/humanCheckAvailability";
+import { getWowPlatform } from "@/games/wow-forever/lib/platform/wowPlatform";
 import type { TurnstileTokenState } from "@/games/wow-forever/types/turnstileTokenState";
 
 /** A Cloudflare Turnstile token for one request. Tokens are single-use. */
@@ -22,5 +22,5 @@ export function useTurnstileToken(): TurnstileTokenState {
     setResetKey((k) => k + 1);
   }, []);
 
-  return { needsToken: turnstileSiteKey() !== "", token, resetKey, expired, onVerify, onExpire, reset };
+  return { needsToken: getWowPlatform().turnstileSiteKey() !== "", token, resetKey, expired, onVerify, onExpire, reset };
 }

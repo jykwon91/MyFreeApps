@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { showError } from "@platform/ui";
+import { showError } from "@/games/wow-forever/lib/platform/notify";
 import { useVoteFeatureRequestMutation } from "@/games/wow-forever/api/wowFeatureRequestsApi";
 import { SUGGEST_COPY } from "@/games/wow-forever/data/featureRequests/suggestCopy";
 import type { FeatureBoardState } from "@/games/wow-forever/types/featureRequests/featureBoardState";

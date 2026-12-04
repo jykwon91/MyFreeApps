@@ -1,5 +1,5 @@
-import { baseApi } from "@platform/ui";
-import api from "@/lib/api";
+import { baseApi } from "@platform/core/store/baseApi";
+import api from "@platform/core/lib/api";
 import { BOARD_PAGE_SIZE } from "@/games/wow-forever/data/featureRequests/featureRequestBoard";
 import { SUBMIT_TIMEOUT_MS } from "@/games/wow-forever/data/featureRequests/suggestCopy";
 import { featureRequestListQuery } from "@/games/wow-forever/lib/featureRequests/boardParams";

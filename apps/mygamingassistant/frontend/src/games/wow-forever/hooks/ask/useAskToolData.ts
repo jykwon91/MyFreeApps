@@ -1,4 +1,6 @@
 import { useMemo } from "react";
+import { useDispatch } from "react-redux";
+import type { ThunkDispatch, UnknownAction } from "@reduxjs/toolkit";
 import { loadGoldFarms } from "@/games/wow-forever/gold/loadGoldFarms";
 import { loadProfessionRoute } from "@/games/wow-forever/lib/ask/loadProfessionRoute";
 import { loadClientItems } from "@/games/wow-forever/lib/clientItemsLoader";
@@ -22,6 +24,7 @@ export function useAskToolData(): AskToolDataState {
   const { status, data: world, retry } = useWorldMap();
   const [player, updatePlayer] = usePlayerSettings();
   const [region] = useWowRegion();
+  const dispatch = useDispatch<ThunkDispatch<never, unknown, UnknownAction>>();
   const places = useMemo(() => (world ? buildPlaces(world) : []), [world]);
   const data = useMemo<AskToolData | null>(
     () =>
@@ -35,13 +38,13 @@ export function useAskToolData(): AskToolDataState {
             loadRares,
             loadGoldFarms,
             loadProfessionRoute,
-            loadPrices: fetchAskPrices,
-            loadServerStatus: fetchAskServerStatus,
+            loadPrices: (house) => fetchAskPrices(dispatch, house),
+            loadServerStatus: (askedRegion) => fetchAskServerStatus(dispatch, askedRegion),
             player,
             region,
           }
         : null,
-    [world, places, player, region],
+    [world, places, player, region, dispatch],
   );
   return { status, data, retry, player, updatePlayer };
 }

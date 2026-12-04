@@ -6,7 +6,7 @@ import GuildStateNotice from "@/games/wow-forever/components/guild/GuildStateNot
 import GuildSummary from "@/games/wow-forever/components/guild/GuildSummary";
 import { GUILD_LOAD_PROBLEM, GUILD_NOT_FOUND_STATUS, GUILD_PAGE_STATES } from "@/games/wow-forever/data/guild/guildConfig";
 import { useGuildTab } from "@/games/wow-forever/hooks/useGuildTab";
-import { statusOf } from "@/games/wow-forever/lib/raidPageError";
+import { statusOf } from "@/games/wow-forever/lib/queryErrorStatus";
 import type { GuildResponse } from "@/games/wow-forever/types/guild/guildResponse";
 
 interface GuildPageBodyProps {

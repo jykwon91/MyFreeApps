@@ -1,4 +1,4 @@
-import { baseApi } from "@platform/ui";
+import { baseApi } from "@platform/core/store/baseApi";
 import type { GuildHelpResponse } from "@/games/wow-forever/types/guild/guildHelpResponse";
 import type { GuildRefreshResponse } from "@/games/wow-forever/types/guild/guildRefreshResponse";
 import type { GuildRecipeSearch } from "@/games/wow-forever/types/guild/guildRecipeSearch";
