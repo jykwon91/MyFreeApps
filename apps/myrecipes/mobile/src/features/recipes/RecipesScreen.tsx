@@ -17,8 +17,8 @@ import {
   Toast,
   useAnnouncement,
   useRefresh,
-  useSession,
   useTheme,
+  useSignedInEmail,
 } from "@platform/mobile";
 import { useRouter } from "expo-router";
 import { useMemo, useState } from "react";
@@ -39,9 +39,9 @@ export default function RecipesScreen() {
   const [search, setSearch] = useState({ text: "", clears: 0 });
   // Kept apart from the search so typing or clearing it never turns the filter off.
   const [isMineOnly, setIsMineOnly] = useState(false);
-  const { state } = useSession();
+  const email = useSignedInEmail();
   // As on the website, the filter is for people who are signed in.
-  const canFilterMine = state.status === "signedIn";
+  const canFilterMine = email !== null;
   const ownerMe = canFilterMine && isMineOnly;
   // Signing out turns it off for good, so the next account to sign in starts unfiltered.
   if (!canFilterMine && isMineOnly) setIsMineOnly(false);
@@ -64,7 +64,7 @@ export default function RecipesScreen() {
   const hasFailedOverRows = hasListError && rows.length > 0 && !isErrorDismissed;
   // Offline with nothing to show, the recipes saved from recent cooks can still be cooked.
   const isOffline = hasListError && !rows.length && isNoResponse(list.error);
-  const savedCopies = useMemo(() => (isOffline ? listCookCopies() : []), [isOffline]);
+  const savedCopies = useMemo(() => (isOffline && email ? listCookCopies() : []), [email, isOffline]);
   const isSearchSettled = term === trimmed && !isPending && !hasListError;
   useAnnouncement(
     hasListError && !rows.length

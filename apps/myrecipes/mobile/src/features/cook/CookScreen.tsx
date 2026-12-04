@@ -1,7 +1,7 @@
 import { RECIPE_LOAD_FAILED_COPY } from "@myrecipes/api-client/constants/recipeLoadFailedCopy";
 import { RECIPE_NOT_FOUND_COPY } from "@myrecipes/api-client/constants/recipeNotFoundCopy";
 import { useGetRecipeQuery } from "@myrecipes/api-client/store/recipesApi";
-import { Banner, EmptyState, LoadingRegion, Skeleton, useAnnouncement, useTheme } from "@platform/mobile";
+import { Banner, EmptyState, LoadingRegion, Skeleton, useAnnouncement, useTheme, useSignedInEmail } from "@platform/mobile";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { useDispatch } from "react-redux";
@@ -31,7 +31,9 @@ export default function CookScreen() {
   const version = recipe?.latest_version;
   const cookable = version && hasCookSteps(version) ? version : null;
   const isOffline = !recipe && hasFailed && isNoResponse(error);
-  const savedCopy = useMemo(() => (isOffline ? loadCookCopy(id) : null), [id, isOffline]);
+  // Copies are one person's, and a cold start can get here before the stored session has said whose.
+  const email = useSignedInEmail();
+  const savedCopy = useMemo(() => (isOffline && email ? loadCookCopy(id) : null), [email, id, isOffline]);
 
   // Frozen on opening: a refetch mustn't change or remove the steps under someone mid-recipe.
   const [frozen, setFrozen] = useState<OpenedCookRecipe | null>(null);
@@ -45,8 +47,8 @@ export default function CookScreen() {
   const isLoadFailed = !opened && !recipe && hasFailed && !isGone;
 
   useEffect(() => {
-    if (recipe && cookable) saveCookCopy(id, recipe.title, cookable);
-  }, [cookable, id, recipe]);
+    if (email && recipe && cookable) saveCookCopy(id, recipe.title, cookable);
+  }, [cookable, email, id, recipe]);
 
   useEffect(() => {
     if (isGone) dispatch(forgetRecipe(id));
