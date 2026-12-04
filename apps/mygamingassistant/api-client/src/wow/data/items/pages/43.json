@@ -1,4 +1,4 @@
-{"source":"wago.tools DB2 wowf 1.60.1.71037 with hotfixes, plus the Forever client hotfix cache (build 71037, 14,066 records)","clientBuild":"1.60.1.71037","attribution":"Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.","columns":["id","name","quality","slot","itemType","itemLevel","requiredLevel","armor","weapon","stats","classes","damageUnknown","otherEffects","spellPowerUnknown"],"craftedColumns":["profession","skill","spell","recipe","reagents","learn","learnItem"],"shard":43,"shardCount":64,
+{"source":"wago.tools DB2 wowf 1.60.1.71139 with hotfixes, plus the Forever client hotfix cache (build 71139, 14,202 records)","clientBuild":"1.60.1.71139","attribution":"Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.","columns":["id","name","quality","slot","itemType","itemLevel","requiredLevel","armor","weapon","stats","classes","damageUnknown","otherEffects","spellPowerUnknown"],"craftedColumns":["profession","skill","spell","recipe","reagents","learn","learnItem"],"shard":43,"shardCount":64,
 "items":[
 [2283,"Rat Cloth Belt","uncommon","waist","Cloth",15,10,16,null,{"spirit":2,"stamina":2},null,0,0,0],
 [2987,"Inscribed Leather Boots","uncommon","feet","Leather",18,13,51,null,{"agility":2,"stamina":3},null,0,0,0],
@@ -141,7 +141,7 @@
 [273003,"Searing Dagger","rare","main_hand","Dagger",18,13,null,null,{"spirit":4},null,1,0,1],
 [273387,"Premier Wyrmhide Shoulders","rare","shoulder","Leather",60,55,187,null,{"intellect":8,"spell_power":7,"stamina":20},["druid"],0,0,0],
 [273643,"Worgenbane Talisman","rare","trinket",null,26,21,null,null,{"mp5":2},null,0,0,0],
-[273899,"Grovekeeper Treads","epic","feet","Leather",60,60,127,null,{"defense":7,"dodge_rating":12,"nature_resistance":7,"stamina":16,"strength":13},["druid"],0,0,0],
+[273899,"Grovekeeper Treads","epic","feet","Leather",60,60,127,null,{"defense":7,"hit_rating":7,"nature_resistance":7,"stamina":18,"strength":15},["druid"],0,0,0],
 [274155,"Geomancer Headdress","rare","head","Leather",30,25,84,null,{"healing":13,"spell_damage":4,"spirit":14},null,0,0,0],
 [274219,"Premier Linkmail Chestpiece","rare","chest","Mail",60,55,354,null,{"crit_rating":7,"healing":22,"intellect":11,"spell_damage":7,"stamina":25},["shaman"],0,0,0],
 [274603,"Dreadfrost Saber","rare","main_hand","Sword",40,35,null,[46,86,2.4],{"stamina":8},null,0,0,0],

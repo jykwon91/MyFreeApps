@@ -1,4 +1,4 @@
-{"source":"wago.tools DB2 wowf 1.60.1.71037 with hotfixes, plus the Forever client hotfix cache (build 71037, 14,066 records)","clientBuild":"1.60.1.71037","attribution":"Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.","columns":["id","name","quality","slot","itemType","itemLevel","requiredLevel","armor","weapon","stats","classes","damageUnknown","otherEffects","spellPowerUnknown"],"craftedColumns":["profession","skill","spell","recipe","reagents","learn","learnItem"],"shard":6,"shardCount":64,
+{"source":"wago.tools DB2 wowf 1.60.1.71139 with hotfixes, plus the Forever client hotfix cache (build 71139, 14,202 records)","clientBuild":"1.60.1.71139","attribution":"Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.","columns":["id","name","quality","slot","itemType","itemLevel","requiredLevel","armor","weapon","stats","classes","damageUnknown","otherEffects","spellPowerUnknown"],"craftedColumns":["profession","skill","spell","recipe","reagents","learn","learnItem"],"shard":6,"shardCount":64,
 "items":[
 [1926,"Weighted Sap","uncommon","main_hand","Mace",15,10,null,[12,22,2.2],{"strength":1},null,0,0,0],
 [1990,"Ballast Maul","uncommon","two_hand","Mace",36,31,null,[67,101,3.4],{},null,0,0,0],
@@ -37,7 +37,7 @@
 [7750,"Mantle of Woe","uncommon","shoulder","Cloth",35,0,35,null,{"intellect":8,"spell_power":3},null,0,0,0],
 [7942,"Blue Glittering Axe","uncommon","one_hand","Axe",44,39,null,[43,81,2.4],{"agility":8},null,0,0,0],
 [8134,"Myrmidon's Defender","uncommon","off_hand","Shield",51,46,1578,null,{"agility":2,"spirit":11,"stamina":2},null,0,0,0],
-[8198,"Turtle Scale Bracers","uncommon","wrist","Mail",42,37,204,null,{"intellect":5,"spell_power":6,"stamina":5},null,0,0,0],
+[8198,"Turtle Scale Bracers","uncommon","wrist","Mail",42,37,104,null,{"intellect":5,"spell_power":6,"stamina":5},null,0,0,0],
 [8262,"Serpentskin Leggings","uncommon","legs","Leather",54,49,124,null,{"agility":16,"stamina":5,"strength":13},null,0,0,0],
 [9286,"Field Plate Armor","uncommon","chest","Plate",44,40,428,null,{},null,0,0,0],
 [9414,"Oilskin Leggings","rare","legs","Leather",47,42,122,null,{"agility":18,"spirit":11},null,0,0,0],
@@ -59,7 +59,7 @@
 [12102,"Ring of the Aristocrat","uncommon","finger",null,54,0,null,null,{"spirit":6,"stamina":10},null,0,0,0],
 [12422,"Imperial Plate Chest","uncommon","chest","Plate",60,55,570,null,{"stamina":17,"strength":18},null,0,0,0],
 [12550,"Runed Golem Shackles","rare","wrist","Plate",53,48,244,null,{"defense":5,"strength":14},null,0,0,0],
-[12614,"Runic Plate Leggings","uncommon","legs","Plate",62,57,665,null,{"fire_resistance":14,"nature_resistance":14,"stamina":19},null,0,0,0],
+[12614,"Runic Plate Leggings","uncommon","legs","Plate",62,57,515,null,{"fire_resistance":14,"nature_resistance":14,"stamina":19},null,0,0,0],
 [12998,"Magician's Mantle","rare","shoulder","Cloth",25,20,32,null,{"intellect":9,"spell_power":5},null,0,0,0],
 [13062,"Thunderwood","rare","ranged","Wand",27,22,null,[36,67,1.9],{"spell_power":6},null,0,0,0],
 [13126,"Battlecaller Gauntlets","rare","hands","Mail",53,48,198,null,{"spirit":15,"stamina":9,"strength":8},null,0,0,0],

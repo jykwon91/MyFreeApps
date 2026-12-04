@@ -1,5 +1,5 @@
-{"source":"wago.tools DB2 wowf 1.60.1.71037 with hotfixes, plus the Forever client hotfix cache (build 71037, 13,626 records)",
-"clientBuild":"1.60.1.71037",
+{"source":"wago.tools DB2 wowf 1.60.1.71139 with hotfixes, plus the Forever client hotfix cache (build 71139, 14,323 records)",
+"clientBuild":"1.60.1.71139",
 "classId":"priest",
 "tabs":[{"id":613,"name":"Discipline"},{"id":56,"name":"Holy"},{"id":78,"name":"Shadow Magic"}],
 "spells":[

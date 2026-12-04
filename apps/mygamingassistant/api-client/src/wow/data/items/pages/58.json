@@ -1,4 +1,4 @@
-{"source":"wago.tools DB2 wowf 1.60.1.71037 with hotfixes, plus the Forever client hotfix cache (build 71037, 14,066 records)","clientBuild":"1.60.1.71037","attribution":"Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.","columns":["id","name","quality","slot","itemType","itemLevel","requiredLevel","armor","weapon","stats","classes","damageUnknown","otherEffects","spellPowerUnknown"],"craftedColumns":["profession","skill","spell","recipe","reagents","learn","learnItem"],"shard":58,"shardCount":64,
+{"source":"wago.tools DB2 wowf 1.60.1.71139 with hotfixes, plus the Forever client hotfix cache (build 71139, 14,202 records)","clientBuild":"1.60.1.71139","attribution":"Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.","columns":["id","name","quality","slot","itemType","itemLevel","requiredLevel","armor","weapon","stats","classes","damageUnknown","otherEffects","spellPowerUnknown"],"craftedColumns":["profession","skill","spell","recipe","reagents","learn","learnItem"],"shard":58,"shardCount":64,
 "items":[
 [826,"Brutish Riverpaw Axe","uncommon","main_hand","Axe",15,10,null,[15,29,2.8],{"strength":1},null,0,0,0],
 [890,"Twisted Chanter's Staff","rare","two_hand","Staff",24,19,null,[55,84,3.4],{"intellect":10,"stamina":6},null,0,0,0],
@@ -304,7 +304,7 @@
 "273914":{"bind":2,"buy":185683,"crafted":[["blacksmithing",300,1292951,"Justice Epaulets",[[274030,3,"Malleable Essence of Nature"],[12360,2,"Arcanite Bar"],[251291,12,"Heavy Thorium Bar"],[18567,1,"Elemental Flux"]],"item","Plans: Justice Epaulets"]]},
 "274042":{"bind":1,"buy":9936},
 "274234":{"bind":1},
-"274490":{"bind":2,"buy":35550},
+"274490":{"bind":2,"buy":35550,"crafted":[["leatherworking",165,1294289,"Centaur Hoofwarmers",[[4304,12,"Thick Leather"],[8343,2,"Heavy Silken Thread"]],"item","Pattern: Centaur Hoofwarmers"]]},
 "274746":{"bind":1,"buy":14775},
 "274938":{"bind":1,"buy":33551},
 "275002":{"bind":1,"buy":35973},

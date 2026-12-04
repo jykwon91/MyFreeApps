@@ -1,5 +1,5 @@
-{"source":"wago.tools DB2 wowf 1.60.1.71037 with hotfixes, plus the Forever client hotfix cache (build 71037, 13,626 records)",
-"clientBuild":"1.60.1.71037",
+{"source":"wago.tools DB2 wowf 1.60.1.71139 with hotfixes, plus the Forever client hotfix cache (build 71139, 14,323 records)",
+"clientBuild":"1.60.1.71139",
 "classId":"paladin",
 "tabs":[{"id":594,"name":"Holy"},{"id":267,"name":"Protection"},{"id":184,"name":"Retribution"}],
 "spells":[
@@ -51,6 +51,6 @@
 {"id":2812,"name":"Holy Wrath","tab":594,"icon":135902,"changed":"changed","ranks":[{"spell":2812,"rank":"Rank 1","level":50,"text":"Sends bolts of holy power in all directions, causing 362 to 428 Holy damage to all Undead and Demon targets within 20 yds and stunning them for 2 sec.","changed":true},{"spell":10318,"rank":"Rank 2","level":60,"text":"Sends bolts of holy power in all directions, causing 490 to 576 Holy damage to all Undead and Demon targets within 20 yds and stunning them for 2 sec.","changed":true}]},
 {"id":25894,"name":"Greater Blessing of Wisdom","tab":594,"icon":135912,"changed":"changed","ranks":[{"spell":25894,"rank":"Rank 1","level":54,"text":"Gives all members of the raid or group that share the same class with the target the Greater Blessing of Wisdom, restoring 36 mana every 5 seconds for 1 hr. Players may only have one Blessing on them per Paladin at any one time.","changed":true},{"spell":25918,"rank":"Rank 2","level":60,"text":"Gives all members of the raid or group that share the same class with the target the Greater Blessing of Wisdom, restoring 40 mana every 5 seconds for 1 hr. Players may only have one Blessing on them per Paladin at any one time.","changed":true}]},
 {"id":20216,"name":"Divine Favor","tab":594,"icon":135915,"talent":134820,"ranks":[{"spell":20216,"text":"When activated, gives your next Flash of Light, Holy Light, or Holy Shock spell a 100% critical effect chance.","talent":true}]},
-{"id":1328548,"name":"Oath of Light","tab":594,"icon":135909,"talent":134825,"ranks":[{"spell":1328548,"text":"Swear an Oath to protect target ally for 5 min, increasing the healing of your Holy Light on them by up to 0, your Flash of Light by up to 0, and your Holy Shock by up to 0. Only one Oath of Light may be sworn by the Paladin at any one time.","talent":true}]},
+{"id":1328548,"name":"Oath of Light","tab":594,"icon":135909,"talent":134825,"ranks":[{"spell":1328548,"text":"Swear an Oath to protect target ally for 1 hr, increasing the healing of your Holy Light on them by up to 0, your Flash of Light by up to 0, and your Holy Shock by up to 0. Only one Oath of Light may be sworn by the Paladin at any one time.","talent":true}]},
 {"id":5502,"name":"Sense Undead","tab":594,"icon":135974,"races":[1,3,4,7],"ranks":[{"spell":5502,"text":"Shows the location of all nearby undead on the minimap until cancelled. Only one type of tracking can be used at a time."}]}
 ]}

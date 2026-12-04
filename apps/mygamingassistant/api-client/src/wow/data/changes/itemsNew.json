@@ -1,4 +1,4 @@
-{"category":"items","build":"1.60.1.71037","entries":[
+{"category":"items","build":"1.60.1.71139","entries":[
 {"key":"item:20133","kind":"new","name":"Skyfury Gauntlets","summary":"New epic hands (mail), item level 62.","classes":["shaman"],"link":["item",20133],"icon":["item",20133],"since":"1.60.1.70888"},
 {"key":"item:234819","kind":"new","name":"Demonic Gauntlet","summary":"New epic hands (leather), item level 71, requires level 60.","link":["item",234819],"icon":["item",234819],"since":null},
 {"key":"item:235044","kind":"new","name":"Goo-Covered Demonic Gauntlet","summary":"New epic hands (leather), item level 71, requires level 60.","link":["item",235044],"icon":["item",235044],"since":null},
