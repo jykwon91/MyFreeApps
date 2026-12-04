@@ -2,6 +2,8 @@ import { baseApi } from "@platform/core/store/baseApi";
 import type { RentLedgerArgs } from "../types/rent/rent-ledger-args";
 import type { RentScheduleUpdateArgs } from "../types/rent/rent-schedule-update-args";
 import type { RentChargeCreateRequest } from "../types/rent/rent-charge-create-request";
+import type { RentKeepOverpaymentArgs } from "../types/rent/rent-keep-overpayment-args";
+import type { RentKeepOverpaymentRequest } from "../types/rent/rent-keep-overpayment-request";
 import type { RentLedgerResponse } from "../types/rent/rent-ledger-response";
 import type { RentSchedule } from "../types/rent/rent-schedule";
 import type { RentScheduleCreateRequest } from "../types/rent/rent-schedule-create-request";
@@ -19,6 +21,19 @@ import { localToday } from "@platform/core/utils/localToday";
  * always has — a schedule mutation carries `applicantId` alongside the
  * schedule id purely so the right ledger gets invalidated.
  */
+
+/**
+ * A kept-overpayment write reloads the payments list as well as the ledger, and
+ * does so when it is refused too: a refusal usually means the payment itself was
+ * changed elsewhere, so its amount and the totals on screen are out of date.
+ */
+function overpaymentWriteTags(applicantId: string) {
+  return [
+    { type: "RentLedger" as const, id: applicantId },
+    { type: "Transaction" as const, id: "LIST" },
+  ];
+}
+
 const rentLedgerApi = baseApi.enhanceEndpoints({
   addTagTypes: ["RentLedger", "Transaction"],
 }).injectEndpoints({
@@ -105,6 +120,32 @@ const rentLedgerApi = baseApi.enhanceEndpoints({
       ],
     }),
 
+    keepRentOverpayment: builder.mutation<void, RentKeepOverpaymentArgs>({
+      query: ({ transactionId, keptAmount }) => {
+        const data: RentKeepOverpaymentRequest = {
+          as_of: localToday(),
+          kept_amount: keptAmount,
+        };
+        return {
+          url: `/rent-ledger/payments/${transactionId}/keep-overpayment`,
+          method: "POST",
+          data,
+        };
+      },
+      invalidatesTags: (_r, _e, { applicantId }) => overpaymentWriteTags(applicantId),
+    }),
+
+    countRentOverpaymentTowardLaterRent: builder.mutation<
+      void,
+      { transactionId: string; applicantId: string }
+    >({
+      query: ({ transactionId }) => ({
+        url: `/rent-ledger/payments/${transactionId}/keep-overpayment`,
+        method: "DELETE",
+      }),
+      invalidatesTags: (_r, _e, { applicantId }) => overpaymentWriteTags(applicantId),
+    }),
+
     deleteRentCharge: builder.mutation<
       void,
       { chargeId: string; applicantId: string }
@@ -129,4 +170,6 @@ export const {
   useWaiveRentChargeMutation,
   useUnwaiveRentChargeMutation,
   useDeleteRentChargeMutation,
+  useKeepRentOverpaymentMutation,
+  useCountRentOverpaymentTowardLaterRentMutation,
 } = rentLedgerApi;

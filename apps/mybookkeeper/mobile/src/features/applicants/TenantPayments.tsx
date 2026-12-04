@@ -7,11 +7,11 @@ import { Text } from "react-native";
 import { RENT_MESSAGES } from "../../constants/rent";
 import { includesDeposits, noPaymentsFrom, PAYMENTS_SHOWN_AT_FIRST, showAllPayments, TENANT_PAYMENT_MESSAGES, totalReceived } from "../../constants/tenantPayments";
 import InquirySection from "../inquiries/InquirySection";
-import { rentNotesByPayment } from "../rent/rentDisplay";
+import { rentNotesByPayment, rentPaymentsById } from "../rent/rentDisplay";
 import TenantPaymentRow from "./TenantPaymentRow";
 import { tenantPaymentTotals } from "@mybookkeeper/api-client/utils/tenantPaymentTotals";
 
-export default function TenantPayments({ applicantId, name }: { applicantId: string; name: string }) {
+export default function TenantPayments({ applicantId, canWrite, name }: { applicantId: string; canWrite: boolean; name: string }) {
   const { colors, spacing, fontSize } = useTheme();
   const { currentData: payments, error, isFetching, refetch } = useListTransactionsQuery({ applicant_id: applicantId, transaction_type: "income" });
   const { currentData: ledger, error: ledgerError } = useGetRentLedgerQuery({ applicantId });
@@ -49,6 +49,7 @@ export default function TenantPayments({ applicantId, name }: { applicantId: str
 
   const { received, deposits } = tenantPaymentTotals(payments);
   const rentNotes = ledger ? rentNotesByPayment(ledger) : null;
+  const rentPayments = ledger && canWrite ? rentPaymentsById(ledger) : null;
   const shown = isShowingAll ? payments : payments.slice(0, PAYMENTS_SHOWN_AT_FIRST);
   return (
     <InquirySection title={TENANT_PAYMENT_MESSAGES.section}>
@@ -57,7 +58,7 @@ export default function TenantPayments({ applicantId, name }: { applicantId: str
       {deposits !== 0 ? <Text style={mutedText}>{includesDeposits(formatCurrency(deposits))}</Text> : null}
       {!ledger && ledgerError ? <Text style={mutedText}>{RENT_MESSAGES.couldntLoadApplied}</Text> : null}
       {shown.map((payment) => (
-        <TenantPaymentRow key={payment.id} payment={payment} rentNote={rentNotes?.get(payment.id) ?? null} />
+        <TenantPaymentRow applicantId={applicantId} key={payment.id} payment={payment} rent={rentPayments?.get(payment.id) ?? null} rentNote={rentNotes?.get(payment.id) ?? null} />
       ))}
       {payments.length > PAYMENTS_SHOWN_AT_FIRST ? (
         <LoadingButton accessibilityState={{ expanded: isShowingAll }} onPress={() => setIsShowingAll(!isShowingAll)} variant="ghost">

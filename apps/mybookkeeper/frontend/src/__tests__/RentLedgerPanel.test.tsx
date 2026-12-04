@@ -70,6 +70,7 @@ const SONU_LEDGER: RentLedgerResponse = {
           payment_total: "375.00",
         },
       ],
+      overpaid: "0.00",
     },
   ],
   payments: [],
@@ -86,6 +87,7 @@ const SONU_LEDGER: RentLedgerResponse = {
   },
   total_charged: "1500.00",
   total_paid: "1125.00",
+  kept_overpayment: "0.00",
   balance: "375.00",
   unapplied_credit: "0.00",
 };
@@ -110,6 +112,33 @@ function renderPanel() {
   );
 }
 
+/** The prorated first month paid with a round $680, its $21.94 extra kept on
+ *  October, so December is owed in full. */
+function keptOverpaymentLedger(): RentLedgerResponse {
+  const october = {
+    ...SONU_LEDGER.charges[0],
+    id: "chg-oct",
+    period_start: "2026-10-15",
+    period_end: "2026-10-31",
+    amount: "658.06",
+    full_amount: "1200.00",
+    allocated: "658.06",
+    remaining: "0.00",
+    status: "paid" as const,
+    applications: [],
+    overpaid: "21.94",
+  };
+  return {
+    ...SONU_LEDGER,
+    charges: [october],
+    current_period: null,
+    total_charged: "3058.06",
+    total_paid: "1880.00",
+    kept_overpayment: "21.94",
+    balance: "1200.00",
+  };
+}
+
 describe("RentLedgerPanel", () => {
   beforeEach(() => {
     mockGetLedger.mockReset();
@@ -120,6 +149,29 @@ describe("RentLedgerPanel", () => {
       isError: false,
       refetch: mockRefetch,
     });
+  });
+
+  it("shows a kept overpayment on its charge and names it in the totals", () => {
+    mockGetLedger.mockReturnValue({
+      data: keptOverpaymentLedger(),
+      isLoading: false,
+      isError: false,
+      refetch: mockRefetch,
+    });
+    renderPanel();
+    expect(screen.getByTestId("rent-charge-overpaid")).toHaveTextContent("Overpaid $21.94");
+    expect(screen.getByTestId("rent-balance-owed")).toHaveTextContent("$1,200.00");
+    expect(screen.getByTestId("rent-totals-line")).toHaveTextContent(
+      "$1,880.00 paid ($21.94 kept as overpayment) of $3,058.06 charged",
+    );
+  });
+
+  it("says nothing about overpayment when none is kept", () => {
+    renderPanel();
+    expect(screen.queryByTestId("rent-charge-overpaid")).not.toBeInTheDocument();
+    expect(screen.getByTestId("rent-totals-line")).toHaveTextContent(
+      "$1,125.00 paid of $1,500.00 charged",
+    );
   });
 
   it("shows the skeleton while loading, with the same sections as the loaded panel", () => {

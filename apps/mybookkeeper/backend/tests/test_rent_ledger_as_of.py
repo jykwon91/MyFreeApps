@@ -64,7 +64,8 @@ def _ledger(applicant_id: uuid.UUID, as_of: datetime.date) -> RentLedgerResponse
     zero = Decimal("0.00")
     return RentLedgerResponse(
         applicant_id=applicant_id, as_of=as_of, schedules=[], charges=[], payments=[],
-        total_charged=zero, total_paid=zero, balance=zero, unapplied_credit=zero,
+        total_charged=zero, total_paid=zero, kept_overpayment=zero, balance=zero,
+        unapplied_credit=zero,
     )
 
 

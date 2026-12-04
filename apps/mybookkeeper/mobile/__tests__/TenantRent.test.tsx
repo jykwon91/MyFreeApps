@@ -177,6 +177,15 @@ describe("the rent section", () => {
     expect(await screen.findByLabelText("Balance: Owes $750.00 in total. $750.00 paid of $1,500.00 charged.")).toBeTruthy();
   });
 
+  it("names a kept overpayment in the totals and on its charge", async () => {
+    const october = aRentCharge({ period_start: "2026-10-15", period_end: "2026-10-31", amount: "658.06", full_amount: "1200.00", allocated: "658.06", remaining: "0.00", status: "paid", overpaid: "21.94" });
+    startServer(aRentLedger({ schedules: [aRentSchedule()], charges: [october], total_charged: "3058.06", total_paid: "1880.00", kept_overpayment: "21.94", balance: "1200.00" }));
+    await renderRent();
+
+    expect(await screen.findByLabelText("Balance: Owes $1,200.00 in total. $1,880.00 paid ($21.94 kept as overpayment) of $3,058.06 charged.")).toBeTruthy();
+    expect(screen.getByText("Overpaid $21.94")).toBeTruthy();
+  });
+
   it("shows charges with no schedule behind them", async () => {
     startServer(aRentLedger({ charges: [aRentCharge({ schedule_id: null, charge_type: "late_fee", amount: "50.00", allocated: "0.00", remaining: "50.00", status: "open" })], balance: "50.00", total_charged: "50.00" }));
     await renderRent();
@@ -336,6 +345,22 @@ describe("how a payment applied to rent", () => {
 
   it("adds what's left over as credit", () => {
     expect(rentPaymentNote(aRentPayment({ unapplied: "50.00" }))).toBe("Applied to March 2026 · $50.00 held as credit");
+  });
+
+  it("names an extra kept as overpayment", () => {
+    expect(rentPaymentNote(aRentPayment({ keeps_overpayment: true, overpaid: "21.94" }))).toBe("Applied to March 2026 · $21.94 kept as overpayment");
+  });
+
+  it("still names a kept choice on hold after the payment changed", () => {
+    expect(rentPaymentNote(aRentPayment({ keeps_overpayment: true, keep_choice_outdated: true }))).toBe(
+      "Applied to March 2026 · Kept overpayment on hold: this payment's amount changed",
+    );
+  });
+
+  it("names a kept extra on a payment otherwise held as credit", () => {
+    expect(rentPaymentNote(aRentPayment({ applied_to: [], unapplied: "500.00", keeps_overpayment: true, overpaid: "21.94" }))).toBe(
+      "Held as credit · $21.94 kept as overpayment",
+    );
   });
 
   it("says all credit when none of it applied", () => {

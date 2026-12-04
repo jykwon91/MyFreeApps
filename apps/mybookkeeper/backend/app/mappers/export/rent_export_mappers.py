@@ -3,6 +3,7 @@ from typing import Final
 
 from app.mappers.export.table_export_mapper import TableExportMapper
 from app.models.rent.rent_charge import RentCharge
+from app.models.rent.rent_kept_overpayment import RentKeptOverpayment
 from app.models.rent.rent_reminder_plan import RentReminderPlan
 from app.models.rent.rent_reminder_send import RentReminderSend
 from app.models.rent.rent_schedule import RentSchedule
@@ -49,6 +50,22 @@ RENT_CHARGES_EXPORT: Final = TableExportMapper(
         "waived_at",
         "waived_reason",
         "deleted_at",
+        "created_at",
+        "updated_at",
+    ),
+)
+
+RENT_KEPT_OVERPAYMENTS_EXPORT: Final = TableExportMapper(
+    RentKeptOverpayment,
+    (
+        "id",
+        "user_id",
+        "organization_id",
+        "applicant_id",
+        "transaction_id",
+        "kept_amount",
+        "payment_amount",
+        "charge_id",
         "created_at",
         "updated_at",
     ),
@@ -149,6 +166,7 @@ RENT_ATTRIBUTION_REVIEW_QUEUE_EXPORT: Final = TableExportMapper(
 RENT_EXPORT_MAPPERS: Final[tuple[TableExportMapper, ...]] = (
     RENT_SCHEDULES_EXPORT,
     RENT_CHARGES_EXPORT,
+    RENT_KEPT_OVERPAYMENTS_EXPORT,
     RENT_REMINDER_PLANS_EXPORT,
     RENT_REMINDER_SENDS_EXPORT,
     PAYER_ALIAS_EXPORT,

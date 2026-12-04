@@ -18,6 +18,7 @@ export const RENT_MESSAGES = {
   showFewer: "Show fewer",
   openPaymentHint: "Opens the transaction",
   heldAsCredit: "Held as credit",
+  keptOnHold: "Kept overpayment on hold: this payment's amount changed",
 } as const;
 
 export function stillToCome(amount: string): string {
@@ -36,8 +37,17 @@ export function paidAhead(amount: string): string {
   return `Paid ahead by ${amount}`;
 }
 
-export function paidOfCharged(paid: string, charged: string): string {
-  return `${paid} paid of ${charged} charged`;
+/** A kept overpayment is received but counts toward nothing, so it is named, or paid and charged wouldn't add up to the balance. */
+export function paidOfCharged(paid: string, charged: string, keptOverpayment: string | null): string {
+  return keptOverpayment ? `${paid} paid (${keptOverpayment} kept as overpayment) of ${charged} charged` : `${paid} paid of ${charged} charged`;
+}
+
+export function keptAsOverpayment(amount: string): string {
+  return `${amount} kept as overpayment`;
+}
+
+export function overpaidBy(amount: string): string {
+  return `Overpaid ${amount}`;
 }
 
 export function amountOf(part: string, whole: string): string {

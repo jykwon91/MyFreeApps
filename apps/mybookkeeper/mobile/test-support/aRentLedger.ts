@@ -14,6 +14,7 @@ export function aRentLedger(overrides: Partial<RentLedgerResponse> = {}): RentLe
     current_period: null,
     total_charged: "0.00",
     total_paid: "0.00",
+    kept_overpayment: "0.00",
     balance: "0.00",
     unapplied_credit: "0.00",
     ...overrides,
@@ -54,6 +55,7 @@ export function aRentCharge(overrides: Partial<RentCharge> = {}): RentCharge {
     remaining: "750.00",
     status: "partial",
     applications: [],
+    overpaid: "0.00",
     ...overrides,
   };
 }
@@ -82,6 +84,10 @@ export function aRentPayment(overrides: Partial<RentPayment> = {}): RentPayment 
     payment_method: null,
     unapplied: "0.00",
     applied_to: ["March 2026"],
+    keeps_overpayment: false,
+    overpaid: "0.00",
+    keep_choice_outdated: false,
+    keepable_overpayment: "0.00",
     ...overrides,
   };
 }

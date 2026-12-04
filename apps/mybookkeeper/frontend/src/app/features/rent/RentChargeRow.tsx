@@ -7,6 +7,7 @@ import RentChargeApplications from "./RentChargeApplications";
 import RentChargeRowActions from "./RentChargeRowActions";
 import { RENT_CHARGE_TYPE_LABEL } from "@mybookkeeper/api-client/constants/rentLabels";
 import { proratedNote } from "@mybookkeeper/api-client/utils/rentProratedNote";
+import { hasOverpayment } from "@mybookkeeper/api-client/utils/rentOverpayment";
 import type { RentCharge } from "@mybookkeeper/api-client/types/rent/rent-charge";
 
 export interface RentChargeRowProps {
@@ -74,6 +75,15 @@ export default function RentChargeRow({
           data-testid="rent-charge-prorated"
         >
           {prorated}
+        </p>
+      ) : null}
+
+      {hasOverpayment(charge.overpaid) ? (
+        <p
+          className="text-xs text-muted-foreground pl-7 pt-1 tabular-nums"
+          data-testid="rent-charge-overpaid"
+        >
+          Overpaid {formatCurrency(charge.overpaid)}
         </p>
       ) : null}
 

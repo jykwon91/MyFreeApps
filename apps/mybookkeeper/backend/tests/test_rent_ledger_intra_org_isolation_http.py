@@ -26,10 +26,13 @@ from app.models.applicants.applicant import Applicant
 from app.models.organization.organization import Organization
 from app.models.organization.organization_member import OrganizationMember
 from app.models.rent.rent_charge import RentCharge
+from app.models.rent.rent_kept_overpayment import RentKeptOverpayment
 from app.models.rent.rent_schedule import RentSchedule
+from app.models.transactions.transaction import Transaction
 from app.models.user.user import User
 from app.repositories import organization_repo
 from httpx import ASGITransport, AsyncClient
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from tests.utc_today import utc_today
@@ -37,6 +40,7 @@ from tests.utc_today import utc_today
 _SESSION_PATCH_TARGETS = (
     "app.services.rent.rent_ledger_service.unit_of_work",
     "app.services.rent.rent_schedule_service.unit_of_work",
+    "app.services.rent.rent_overpayment_service.unit_of_work",
 )
 
 
@@ -50,6 +54,7 @@ class TenantRows(NamedTuple):
     applicant_id: uuid.UUID
     schedule_id: uuid.UUID
     charge_id: uuid.UUID
+    payment_id: uuid.UUID
 
 
 def _user(label: str) -> User:
@@ -108,9 +113,15 @@ async def a_rows(db: AsyncSession, shared_org: SharedOrg) -> TenantRows:
         period_start=_dt.date(2026, 2, 1), period_end=_dt.date(2026, 2, 1),
         due_date=_dt.date(2026, 2, 1), amount=Decimal("50.00"),
     )
-    db.add_all([schedule, charge])
+    payment = Transaction(
+        id=uuid.uuid4(), organization_id=org_id, user_id=user_id,
+        applicant_id=applicant.id, transaction_date=_dt.date(2026, 2, 1),
+        tax_year=2026, amount=Decimal("80.00"), transaction_type="income",
+        category="rental_revenue", status="approved",
+    )
+    db.add_all([schedule, charge, payment])
     await db.commit()
-    return TenantRows(applicant.id, schedule.id, charge.id)
+    return TenantRows(applicant.id, schedule.id, charge.id, payment.id)
 
 
 @pytest_asyncio.fixture()
@@ -145,6 +156,22 @@ async def _reload_charge(db: AsyncSession, charge_id: uuid.UUID) -> RentCharge:
     charge = await db.get(RentCharge, charge_id)
     await db.refresh(charge)
     return charge
+
+
+async def _spilling_payment(db: AsyncSession, payment_id: uuid.UUID) -> None:
+    """Make A's Feb 1 payment pay January, February's rent and fee, and $80 of
+    March ahead of time."""
+    payment = await db.get(Transaction, payment_id)
+    payment.amount = Decimal("2130.00")
+    await db.commit()
+
+
+def _keep_body(kept_amount: str = "80.00") -> dict[str, str]:
+    return {"as_of": utc_today().isoformat(), "kept_amount": kept_amount}
+
+
+async def _kept_payment_ids(db: AsyncSession) -> set[uuid.UUID]:
+    return set((await db.execute(select(RentKeptOverpayment.transaction_id))).scalars().all())
 
 
 class TestOtherMemberCannotTouchRentRows:
@@ -216,6 +243,22 @@ class TestOtherMemberCannotTouchRentRows:
         assert resp.status_code == 404
         assert (await _reload_charge(db, a_rows.charge_id)).deleted_at is None
 
+    @pytest.mark.asyncio
+    async def test_cannot_keep_or_release_an_overpayment(
+        self, client_as, db: AsyncSession, shared_org: SharedOrg, a_rows: TenantRows,
+    ) -> None:
+        await _spilling_payment(db, a_rows.payment_id)
+        url = f"/rent-ledger/payments/{a_rows.payment_id}/keep-overpayment"
+        resp = await client_as(shared_org.member_b, "admin").post(url, json=_keep_body())
+        assert resp.status_code == 404
+        assert await _kept_payment_ids(db) == set()
+
+        kept = await client_as(shared_org.member_a, "owner").post(url, json=_keep_body())
+        assert kept.status_code == 204
+        resp = await client_as(shared_org.member_b, "admin").delete(url)
+        assert resp.status_code == 404
+        assert await _kept_payment_ids(db) == {a_rows.payment_id}
+
 
 class TestOwningMemberKeepsAccess:
     @pytest.mark.asyncio
@@ -274,3 +317,58 @@ class TestOwningMemberKeepsAccess:
         )
         assert resp.status_code == 204
         assert (await _reload_charge(db, a_rows.charge_id)).deleted_at is not None
+
+    @pytest.mark.asyncio
+    async def test_can_keep_and_release_an_overpayment(
+        self, client_as, db: AsyncSession, shared_org: SharedOrg, a_rows: TenantRows,
+    ) -> None:
+        await _spilling_payment(db, a_rows.payment_id)
+        client = client_as(shared_org.member_a, "owner")
+        url = f"/rent-ledger/payments/{a_rows.payment_id}/keep-overpayment"
+        ledger_url = f"/rent-ledger/tenants/{a_rows.applicant_id}"
+        as_of = {"as_of": utc_today().isoformat()}
+
+        [offered] = (await client.get(ledger_url, params=as_of)).json()["payments"]
+        assert offered["keepable_overpayment"] == "80.00"
+        kept = await client.post(url, json=_keep_body(offered["keepable_overpayment"]))
+        assert kept.status_code == 204
+        assert await _kept_payment_ids(db) == {a_rows.payment_id}
+        [payment] = (await client.get(ledger_url, params=as_of)).json()["payments"]
+        assert payment["keeps_overpayment"] is True
+        assert payment["overpaid"] == "80.00"
+        assert payment["keep_choice_outdated"] is False
+
+        released = await client.delete(url)
+        assert released.status_code == 204
+        assert await _kept_payment_ids(db) == set()
+
+    @pytest.mark.asyncio
+    async def test_a_viewer_cannot_keep_an_overpayment(
+        self, client_as, db: AsyncSession, shared_org: SharedOrg, a_rows: TenantRows,
+    ) -> None:
+        resp = await client_as(shared_org.member_a, "viewer").post(
+            f"/rent-ledger/payments/{a_rows.payment_id}/keep-overpayment",
+            json=_keep_body(),
+        )
+        assert resp.status_code == 403
+        assert await _kept_payment_ids(db) == set()
+
+    @pytest.mark.asyncio
+    async def test_keeping_an_amount_not_on_offer_is_a_conflict(
+        self, client_as, db: AsyncSession, shared_org: SharedOrg, a_rows: TenantRows,
+    ) -> None:
+        client = client_as(shared_org.member_a, "owner")
+        url = f"/rent-ledger/payments/{a_rows.payment_id}/keep-overpayment"
+
+        # The $80 payment fits inside January's rent: nothing to keep.
+        nothing = await client.post(url, json=_keep_body())
+        assert nothing.status_code == 409
+        assert nothing.json()["detail"] == "This payment has no extra to keep."
+
+        await _spilling_payment(db, a_rows.payment_id)
+        stale = await client.post(url, json=_keep_body("75.00"))
+        assert stale.status_code == 409
+        assert stale.json()["detail"] == (
+            "This payment's extra has changed. Refresh and try again."
+        )
+        assert await _kept_payment_ids(db) == set()

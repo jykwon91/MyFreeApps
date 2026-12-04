@@ -32,3 +32,6 @@ class RentChargeResponse(BaseModel):
     remaining: Decimal
     status: str
     applications: list[RentPaymentApplication]
+    # Paid beyond ``amount`` by a payment whose extra the landlord kept on this
+    # charge. Settles nothing else and is not part of ``allocated``.
+    overpaid: Decimal

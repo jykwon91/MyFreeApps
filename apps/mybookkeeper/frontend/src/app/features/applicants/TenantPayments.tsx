@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useListTransactionsQuery } from "@mybookkeeper/api-client/store/transactionsApi";
 import { useGetRentLedgerQuery } from "@mybookkeeper/api-client/store/rentLedgerApi";
 import DocumentViewer from "@/app/features/documents/DocumentViewer";
+import { useCanWrite } from "@/shared/hooks/useOrgRole";
 import type { DocumentViewTarget } from "@/shared/types/document/document-view-target";
 import { tenantPaymentTotals } from "@mybookkeeper/api-client/utils/tenantPaymentTotals";
 import type { RentPayment } from "@mybookkeeper/api-client/types/rent/rent-payment";
@@ -35,6 +36,7 @@ export default function TenantPayments({ applicantId }: TenantPaymentsProps) {
     { skip: !applicantId },
   );
   const [viewing, setViewing] = useState<DocumentViewTarget | null>(null);
+  const canWrite = useCanWrite();
 
   if (isLoading) return <TenantPaymentsSkeleton />;
   if (!transactions.length) return <TenantPaymentsEmpty />;
@@ -56,6 +58,8 @@ export default function TenantPayments({ applicantId }: TenantPaymentsProps) {
             key={txn.id}
             transaction={txn}
             rent={rentByTransaction.get(txn.id)}
+            applicantId={applicantId}
+            canWrite={canWrite}
             onOpenDocument={setViewing}
           />
         ))}

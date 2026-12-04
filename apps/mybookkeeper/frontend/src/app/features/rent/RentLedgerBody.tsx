@@ -65,6 +65,7 @@ export default function RentLedgerBody({
         balance={ledger.balance}
         totalCharged={ledger.total_charged}
         totalPaid={ledger.total_paid}
+        keptOverpayment={ledger.kept_overpayment}
       />
 
       <div className="space-y-2">

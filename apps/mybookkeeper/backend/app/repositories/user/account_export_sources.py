@@ -81,6 +81,7 @@ from app.models.properties.tenant import Tenant
 from app.models.properties.utility_account_link import UtilityAccountLink
 from app.models.properties.utility_plan import UtilityPlan
 from app.models.rent.rent_charge import RentCharge
+from app.models.rent.rent_kept_overpayment import RentKeptOverpayment
 from app.models.rent.rent_reminder_plan import RentReminderPlan
 from app.models.rent.rent_reminder_send import RentReminderSend
 from app.models.rent.rent_schedule import RentSchedule
@@ -182,6 +183,7 @@ ACCOUNT_EXPORT_SOURCES: Final[tuple[Source, ...]] = (
     # Rent
     Source(RentSchedule, Scope.WORKSPACE_MEMBER),
     Source(RentCharge, Scope.WORKSPACE_MEMBER),
+    Source(RentKeptOverpayment, Scope.WORKSPACE_MEMBER),
     Source(RentReminderPlan, Scope.WORKSPACE_MEMBER),
     Source(RentReminderSend, Scope.WORKSPACE_MEMBER),
     Source(PayerAlias, Scope.WORKSPACE),

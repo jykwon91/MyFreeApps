@@ -5,6 +5,7 @@ export interface RentBalanceLineProps {
   balance: string;
   totalCharged: string;
   totalPaid: string;
+  keptOverpayment: string;
 }
 
 /**
@@ -18,10 +19,15 @@ export default function RentBalanceLine({
   balance,
   totalCharged,
   totalPaid,
+  keptOverpayment,
 }: RentBalanceLineProps) {
   const owed = parseFloat(balance);
   const totals = (
-    <RentTotalsLine totalCharged={totalCharged} totalPaid={totalPaid} />
+    <RentTotalsLine
+      totalCharged={totalCharged}
+      totalPaid={totalPaid}
+      keptOverpayment={keptOverpayment}
+    />
   );
 
   if (Math.abs(owed) < 0.005) {

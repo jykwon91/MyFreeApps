@@ -9,6 +9,7 @@ import type { AxiosAdapter, AxiosRequestConfig } from "axios";
 import { router } from "expo-router";
 import { Provider } from "react-redux";
 import { RENT_MESSAGES } from "../src/constants/rent";
+import { keepOverpayment, RENT_MANAGE_MESSAGES } from "../src/constants/rentManage";
 import TenantPayments from "../src/features/applicants/TenantPayments";
 import { tenantPaymentTotals } from "@mybookkeeper/api-client/utils/tenantPaymentTotals";
 import { workspaceChosen } from "../src/features/workspace/workspaceSlice";
@@ -29,8 +30,17 @@ function aPayment(overrides: Partial<Transaction> = {}): Transaction {
 }
 
 function startServer(payments: Transaction[] | "offline", ledger: RentLedgerResponse | "offline" = aRentLedger()) {
-  const server = { payments, ledger, requests: [] as AxiosRequestConfig[] };
+  const server = { payments, ledger, requests: [] as AxiosRequestConfig[], writes: [] as { method: string; url: string }[], bodies: [] as unknown[], writeAnswer: 204 };
   const adapter: AxiosAdapter = async (config) => {
+    const method = (config.method ?? "get").toUpperCase();
+    if (method !== "GET") {
+      server.writes.push({ method, url: config.url ?? "" });
+      server.bodies.push(typeof config.data === "string" ? JSON.parse(config.data) : config.data);
+      if (server.writeAnswer >= 400) {
+        return Promise.reject(Object.assign(new Error("HTTP"), { config, response: { data: { detail: "no" }, status: server.writeAnswer, statusText: "", headers: {}, config } }));
+      }
+      return { data: null, status: server.writeAnswer, statusText: "", headers: {}, config } as never;
+    }
     if (config.url?.startsWith("/rent-ledger/")) {
       if (server.ledger === "offline") return Promise.reject(Object.assign(new Error("Network Error"), { config }));
       return { data: server.ledger, status: 200, statusText: "", headers: {}, config } as never;
@@ -43,11 +53,11 @@ function startServer(payments: Transaction[] | "offline", ledger: RentLedgerResp
   return server;
 }
 
-async function renderSection() {
+async function renderSection(canWrite = true) {
   await render(
     <Provider store={store}>
       <ToastProvider bottomOffset={0}>
-        <TenantPayments applicantId="a1" name="Dana Reed" />
+        <TenantPayments applicantId="a1" canWrite={canWrite} name="Dana Reed" />
       </ToastProvider>
     </Provider>,
   );
@@ -167,6 +177,130 @@ describe("a tenant's payments", () => {
     server.payments = [aPayment()];
     await fireEvent.press(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByText("Total received: $1,200.00")).toBeTruthy();
+  });
+});
+
+/** The $680 that paid a prorated October and spilled $21.94 into November. */
+/** The $680 payment that spills $21.94 past a prorated October: not kept, kept, or kept and since edited to
+ *  $700 (so $41.94 is offered again). */
+function spillingLedger(state: "none" | "applied" | "outdated"): RentLedgerResponse {
+  const kept = state === "applied";
+  return aRentLedger({
+    schedules: [aRentSchedule()],
+    payments: [
+      aRentPayment({
+        transaction_id: "t1",
+        amount: state === "outdated" ? "700.00" : "680.00",
+        applied_to: kept ? ["Oct 15 – Oct 31, 2026"] : ["Oct 15 – Oct 31, 2026", "November 2026"],
+        keeps_overpayment: state !== "none",
+        overpaid: kept ? "21.94" : "0.00",
+        keep_choice_outdated: state === "outdated",
+        keepable_overpayment: { none: "21.94", applied: "0.00", outdated: "41.94" }[state],
+      }),
+    ],
+  });
+}
+
+const KEEP_BUTTON = /^Keep \$[\d.,]+ (as overpayment|again), the/;
+const COUNT_BUTTON = new RegExp(`^${RENT_MANAGE_MESSAGES.countTowardLaterRent}, the`);
+
+describe("keeping a payment's extra", () => {
+  it("keeps the amount offered on the period it landed on, and says so", async () => {
+    const server = startServer([aPayment({ amount: "680.00" })], spillingLedger("none"));
+    await renderSection();
+
+    await fireEvent.press(await screen.findByRole("button", { name: `${keepOverpayment("$21.94")}, the $680.00 payment on March 4, 2026` }));
+
+    expect(server.writes).toEqual([{ method: "POST", url: "/rent-ledger/payments/t1/keep-overpayment" }]);
+    expect(server.bodies).toEqual([{ as_of: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/), kept_amount: "21.94" }]);
+    expect(await screen.findByText(RENT_MANAGE_MESSAGES.overpaymentKept)).toBeTruthy();
+  });
+
+  it("names a kept overpayment and counts it toward later rent on request", async () => {
+    const server = startServer([aPayment({ amount: "680.00" })], spillingLedger("applied"));
+    await renderSection();
+
+    expect(await screen.findByText("Applied to Oct 15 – Oct 31, 2026 · $21.94 kept as overpayment")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: KEEP_BUTTON })).toBeNull();
+    await fireEvent.press(screen.getByRole("button", { name: COUNT_BUTTON }));
+
+    expect(server.writes).toEqual([{ method: "DELETE", url: "/rent-ledger/payments/t1/keep-overpayment" }]);
+    expect(await screen.findByText(RENT_MANAGE_MESSAGES.overpaymentCounted)).toBeTruthy();
+  });
+
+  it("shows a choice on hold after the payment changed, with keep again and undo", async () => {
+    const server = startServer([aPayment({ amount: "700.00" })], spillingLedger("outdated"));
+    await renderSection();
+
+    expect(await screen.findByText("Applied to Oct 15 – Oct 31, 2026 and November 2026 · Kept overpayment on hold: this payment's amount changed")).toBeTruthy();
+    expect(screen.getByRole("button", { name: COUNT_BUTTON })).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: "Keep $41.94 again, the $700.00 payment on March 4, 2026" }));
+
+    expect(server.bodies).toEqual([{ as_of: expect.any(String), kept_amount: "41.94" }]);
+  });
+
+  it("still offers undo for a choice on hold with nothing left to keep", async () => {
+    const ledger = spillingLedger("outdated");
+    ledger.payments[0] = { ...ledger.payments[0], keepable_overpayment: "0.00" };
+    startServer([aPayment({ amount: "700.00" })], ledger);
+    await renderSection();
+
+    expect(await screen.findByRole("button", { name: COUNT_BUTTON })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: KEEP_BUTTON })).toBeNull();
+  });
+
+  it("says the extra changed when the server refuses the amount", async () => {
+    const server = startServer([aPayment({ amount: "680.00" })], spillingLedger("none"));
+    server.writeAnswer = 409;
+    await renderSection();
+
+    await fireEvent.press(await screen.findByRole("button", { name: KEEP_BUTTON }));
+
+    expect(await screen.findByText(RENT_MANAGE_MESSAGES.overpaymentChanged)).toBeTruthy();
+  });
+
+  it("shows the payment's new amount and total after a refusal, without a pull to refresh", async () => {
+    const server = startServer([aPayment({ amount: "680.00" })], spillingLedger("none"));
+    server.writeAnswer = 409;
+    await renderSection();
+    await screen.findByText("Total received: $680.00");
+    // Edited to $700 elsewhere since this screen loaded: the server refuses the stale $21.94.
+    server.payments = [aPayment({ amount: "700.00" })];
+    const ledger = spillingLedger("none");
+    ledger.payments[0] = { ...ledger.payments[0], amount: "700.00", keepable_overpayment: "41.94" };
+    server.ledger = ledger;
+
+    await fireEvent.press(screen.getByRole("button", { name: KEEP_BUTTON }));
+
+    expect(await screen.findByText("Total received: $700.00")).toBeTruthy();
+    expect(screen.getByRole("button", { name: `${keepOverpayment("$41.94")}, the $700.00 payment on March 4, 2026` })).toBeTruthy();
+  });
+
+  it("says so when the change fails", async () => {
+    const server = startServer([aPayment({ amount: "680.00" })], spillingLedger("none"));
+    server.writeAnswer = 500;
+    await renderSection();
+
+    await fireEvent.press(await screen.findByRole("button", { name: KEEP_BUTTON }));
+
+    expect(await screen.findByText(RENT_MANAGE_MESSAGES.retry)).toBeTruthy();
+  });
+
+  it("offers nothing where keeping would change nothing", async () => {
+    startServer([aPayment()], aRentLedger({ schedules: [aRentSchedule()], payments: [aRentPayment({ transaction_id: "t1" })] }));
+    await renderSection();
+    await screen.findByText("Applied to March 2026");
+
+    expect(screen.queryByRole("button", { name: KEEP_BUTTON })).toBeNull();
+    expect(screen.queryByRole("button", { name: COUNT_BUTTON })).toBeNull();
+  });
+
+  it("offers nothing to a view-only person", async () => {
+    startServer([aPayment({ amount: "680.00" })], spillingLedger("none"));
+    await renderSection(false);
+    await screen.findByText(/Applied to Oct 15/);
+
+    expect(screen.queryByRole("button", { name: KEEP_BUTTON })).toBeNull();
   });
 });
 

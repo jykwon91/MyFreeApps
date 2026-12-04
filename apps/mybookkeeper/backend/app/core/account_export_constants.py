@@ -169,6 +169,7 @@ EXPORT_EXCLUDED_COLUMNS: Final[dict[str, dict[str, str]]] = {
     },
     "rent_schedules": {},
     "rent_charges": {},
+    "rent_kept_overpayments": {},
     "rent_reminder_plans": {},
     "rent_reminder_sends": {
         "key_version": _KEY_VERSION,

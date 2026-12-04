@@ -25,7 +25,11 @@ from decimal import Decimal
 from app.core.rent_ledger_enums import RENT_CHARGE_TYPE_LABELS
 from app.db.session import unit_of_work
 from app.repositories.applicants import applicant_repo
-from app.repositories.rent import rent_charge_repo, rent_schedule_repo
+from app.repositories.rent import (
+    rent_charge_repo,
+    rent_kept_overpayment_repo,
+    rent_schedule_repo,
+)
 from app.schemas.rent.rent_charge_response import RentChargeResponse
 from app.schemas.rent.rent_ledger_response import RentLedgerResponse
 from app.schemas.rent.rent_payment_application import RentPaymentApplication
@@ -38,6 +42,7 @@ from app.services.rent.rent_allocation import (
     PaymentInput,
     allocate,
 )
+from app.services.rent.tenant_allocation import TenantAllocation
 
 logger = logging.getLogger(__name__)
 
@@ -170,52 +175,61 @@ def _overdue_after(charge, schedules_by_id: dict) -> _dt.date | None:
     return charge.due_date + _dt.timedelta(days=schedule.grace_days)
 
 
-async def get_ledger(
+async def load_tenant_allocation(
+    db,
     *,
     organization_id: uuid.UUID,
-    user_id: uuid.UUID,
     applicant_id: uuid.UUID,
     as_of: _dt.date,
-) -> RentLedgerResponse:
-    """The full rent picture for one tenant as of the host's date, charges refreshed first."""
-    async with unit_of_work() as db:
-        applicant = await applicant_repo.get(
-            db,
-            applicant_id=applicant_id,
-            organization_id=organization_id,
-            user_id=user_id,
-        )
-        if applicant is None:
-            raise TenantNotFoundError(str(applicant_id))
+    ignore_choice_for: uuid.UUID | None = None,
+) -> TenantAllocation:
+    """Allocate one tenant's payments to their charges as of the host's date.
 
-        await ensure_charges_generated(
-            db, organization_id=organization_id,
-            applicant_id=applicant_id, through=as_of,
-        )
+    Charges are generated up to ``as_of`` first. A keep-overpayment choice is
+    applied only while its payment still has the amount the choice was made
+    for; ``ignore_choice_for`` leaves one payment's choice out, which is how
+    the keep service sees what that payment would carry forward without it.
+    """
+    await ensure_charges_generated(
+        db, organization_id=organization_id,
+        applicant_id=applicant_id, through=as_of,
+    )
 
-        schedules = list(
-            await rent_schedule_repo.list_for_applicant(
-                db, organization_id=organization_id, applicant_id=applicant_id,
-            ),
+    schedules = list(
+        await rent_schedule_repo.list_for_applicant(
+            db, organization_id=organization_id, applicant_id=applicant_id,
+        ),
+    )
+    # Rent for periods beginning after ``as_of`` exists once a later date has
+    # been read; a past-date view leaves it out rather than deleting it.
+    # One-off charges are entered by the host and always show.
+    charges = [
+        c
+        for c in await rent_charge_repo.list_for_applicant(
+            db, organization_id=organization_id, applicant_id=applicant_id,
         )
-        # Rent for periods beginning after ``as_of`` exists once a later date has
-        # been read; a past-date view leaves it out rather than deleting it.
-        # One-off charges are entered by the host and always show.
-        charges = [
-            c
-            for c in await rent_charge_repo.list_for_applicant(
-                db, organization_id=organization_id, applicant_id=applicant_id,
-            )
-            if c.schedule_id is None or c.period_start <= as_of
-        ]
-        payments = list(
-            await rent_charge_repo.list_payments_for_applicant(
-                db, organization_id=organization_id, applicant_id=applicant_id,
-            ),
+        if c.schedule_id is None or c.period_start <= as_of
+    ]
+    payments = list(
+        await rent_charge_repo.list_payments_for_applicant(
+            db, organization_id=organization_id, applicant_id=applicant_id,
+        ),
+    )
+    choices = {
+        row.transaction_id: row
+        for row in await rent_kept_overpayment_repo.list_for_applicant(
+            db, organization_id=organization_id, applicant_id=applicant_id,
         )
+    }
+    applied = frozenset(
+        p.id
+        for p in payments
+        if p.id in choices
+        and p.id != ignore_choice_for
+        and choices[p.id].payment_amount == p.amount
+    )
 
     schedules_by_id = {s.id: s for s in schedules}
-
     result = allocate(
         charges=[
             ChargeInput(
@@ -235,10 +249,46 @@ async def get_ledger(
                 paid_on=p.transaction_date,
                 amount=p.amount,
                 sort_key=(p.created_at, str(p.id)),
+                kept=choices[p.id].kept_amount if p.id in applied else _ZERO,
+                kept_charge_id=choices[p.id].charge_id if p.id in applied else None,
             )
             for p in payments
         ],
     )
+    return TenantAllocation(
+        schedules=schedules,
+        charges=charges,
+        payments=payments,
+        choices=choices,
+        applied_choices=applied,
+        result=result,
+    )
+
+
+async def get_ledger(
+    *,
+    organization_id: uuid.UUID,
+    user_id: uuid.UUID,
+    applicant_id: uuid.UUID,
+    as_of: _dt.date,
+) -> RentLedgerResponse:
+    """The full rent picture for one tenant as of the host's date, charges refreshed first."""
+    async with unit_of_work() as db:
+        applicant = await applicant_repo.get(
+            db,
+            applicant_id=applicant_id,
+            organization_id=organization_id,
+            user_id=user_id,
+        )
+        if applicant is None:
+            raise TenantNotFoundError(str(applicant_id))
+        loaded = await load_tenant_allocation(
+            db, organization_id=organization_id, applicant_id=applicant_id, as_of=as_of,
+        )
+
+    schedules, charges, payments = loaded.schedules, loaded.charges, loaded.payments
+    result = loaded.result
+    schedules_by_id = {s.id: s for s in schedules}
 
     charges_by_id = {c.id: c for c in charges}
     payments_by_id = {p.id: p for p in payments}
@@ -292,6 +342,7 @@ async def get_ledger(
                     )
                     for app in settlement.applications
                 ],
+                overpaid=settlement.overpaid,
             ),
         )
 
@@ -313,6 +364,14 @@ async def get_ledger(
             payment_method=p.payment_method,
             unapplied=result.unapplied.get(p.id, _ZERO),
             applied_to=applied_labels.get(p.id, []),
+            keeps_overpayment=p.id in loaded.choices,
+            overpaid=(
+                result.overpayments[p.id].amount if p.id in result.overpayments else _ZERO
+            ),
+            keep_choice_outdated=(
+                p.id in loaded.choices and p.id not in loaded.applied_choices
+            ),
+            keepable_overpayment=_keepable_overpayment(loaded, p.id),
         )
         for p in payments
     ]
@@ -333,10 +392,21 @@ async def get_ledger(
         payments=payment_responses,
         current_period=current,
         total_charged=result.total_charged,
-        total_paid=result.total_allocated + result.total_unapplied,
+        total_paid=(
+            result.total_allocated + result.total_unapplied + result.total_overpaid
+        ),
+        kept_overpayment=result.total_overpaid,
         balance=result.balance,
         unapplied_credit=result.total_unapplied,
     )
+
+
+def _keepable_overpayment(loaded: TenantAllocation, payment_id: uuid.UUID) -> Decimal:
+    """What keeping this payment's extra would set aside now; zero if not offered."""
+    if payment_id in loaded.applied_choices:
+        return _ZERO
+    offer = loaded.result.keepable_extra(payment_id)
+    return offer.amount if offer is not None else _ZERO
 
 
 def _applied_to_label(charge, cadence: str | None) -> str:

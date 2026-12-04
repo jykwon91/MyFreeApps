@@ -1115,9 +1115,11 @@
         "backend/app/schemas/dates/",
         "backend/app/test_helpers/rent_seed.py",
         "backend/alembic/versions/rentledg260830_add_rent_schedules_and_charges.py",
+        "backend/alembic/versions/rentkeepover261204_add_rent_kept_overpayments.py",
         "frontend/src/app/features/rent/",
         "api-client/src/types/rent/",
         "api-client/src/store/rentLedgerApi.ts",
+        "api-client/src/utils/rentOverpayment.ts",
         "frontend/src/app/features/applicants/TenantPayments.tsx",
         "frontend/src/app/features/applicants/PaymentRow.tsx",
         "frontend/src/app/features/applicants/ApplicantDetailBody.tsx"
@@ -1127,7 +1129,8 @@
         "test_rent_allocation.py",
         "test_rent_ledger_service.py",
         "test_rent_ledger_as_of.py",
-        "test_rent_ledger_intra_org_isolation_http.py"
+        "test_rent_ledger_intra_org_isolation_http.py",
+        "test_rent_kept_overpayment.py"
       ],
       "frontend_tests": [
         "RentLedgerPanel.test.tsx",

@@ -126,7 +126,7 @@ export default function ApplicantDetailScreen({ id }: { id: string }) {
 
         {isTenant ? <TenantRentReminders applicantId={applicant.id} hasEnded={applicant.tenant_ended_at !== null} key={`reminders-${applicant.id}`} name={applicant.legal_name} /> : null}
 
-        {isTenant ? <TenantPayments applicantId={applicant.id} key={`payments-${applicant.id}`} name={applicant.legal_name ?? "them"} /> : null}
+        {isTenant ? <TenantPayments applicantId={applicant.id} canWrite={canWrite} key={`payments-${applicant.id}`} name={applicant.legal_name ?? "them"} /> : null}
 
         {isTenant ? null : <ApplicantScreening applicant={applicant} isRevealed={Boolean(reveal.details)} />}
 

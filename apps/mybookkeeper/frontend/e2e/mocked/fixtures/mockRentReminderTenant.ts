@@ -19,6 +19,7 @@ const EMPTY_LEDGER = {
   current_period: null,
   total_charged: "0.00",
   total_paid: "0.00",
+  kept_overpayment: "0.00",
   balance: "0.00",
   unapplied_credit: "0.00",
 };

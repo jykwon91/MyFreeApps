@@ -108,6 +108,7 @@ from app.models.email.email_types import (
 )
 from app.models.rent.rent_schedule import RentSchedule  # noqa: F401
 from app.models.rent.rent_charge import RentCharge  # noqa: F401
+from app.models.rent.rent_kept_overpayment import RentKeptOverpayment  # noqa: F401
 from app.models.rent.rent_reminder_plan import RentReminderPlan  # noqa: F401
 from app.models.rent.rent_reminder_send import RentReminderSend  # noqa: F401
 from app.models.rent.sms_consent import SmsConsent  # noqa: F401
