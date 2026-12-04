@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { ITEM_TOOLTIP_STATUS } from "../data/itemPages/itemTooltipStatus";
-import { cachedItemTooltip, cachedRecipeItemTooltip, loadItemTooltip } from "../lib/itemPages/itemTooltipLoader";
+import { cachedItemTooltip, cachedOtherItemTooltip, cachedRecipeItemTooltip, loadItemTooltip } from "../lib/itemPages/itemTooltipLoader";
 import type { ItemTooltipSettled as Settled } from "../types/itemPages/itemTooltipSettled";
 import type { ItemTooltipState } from "../types/itemPages/itemTooltipState";
 
@@ -27,7 +27,9 @@ export function useItemTooltipData(itemId: number): ItemTooltipState {
   if (cached) return { status: ITEM_TOOLTIP_STATUS.READY, data: cached };
   if (cached === null) {
     const recipe = cachedRecipeItemTooltip(itemId);
-    return recipe ? { status: ITEM_TOOLTIP_STATUS.RECIPE, data: recipe } : { status: ITEM_TOOLTIP_STATUS.MISSING };
+    if (recipe) return { status: ITEM_TOOLTIP_STATUS.RECIPE, data: recipe };
+    const other = cachedOtherItemTooltip(itemId);
+    return other ? { status: ITEM_TOOLTIP_STATUS.OTHER, data: other } : { status: ITEM_TOOLTIP_STATUS.MISSING };
   }
   if (settled?.itemId === itemId && settled.failed) return { status: ITEM_TOOLTIP_STATUS.ERROR };
   return { status: ITEM_TOOLTIP_STATUS.LOADING };

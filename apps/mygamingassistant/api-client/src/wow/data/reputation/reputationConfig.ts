@@ -3,6 +3,7 @@ import type { StatKey } from "../statKeys";
 import { REWARD_SHOW, type RewardShow } from "../../types/reputation/rewardShow";
 import { CRAFTING_PROFESSION, type CraftingProfession } from "../../types/crafting";
 
+export const REPUTATION_PAGE_PATH = "/wow-forever/reputation";
 export const REPUTATION_SHOW_PARAM = "show";
 export const REPUTATION_FACTION_PARAM = "faction";
 

@@ -3,8 +3,10 @@ import { FOREVER_ITEM_SHARDS } from "../../data/itemPages/itemPageShards";
 import { decodeClientItems } from "../decodeClientItems";
 import { decodeItemFacts } from "./decodeItemFacts";
 import { itemPageShard, shardLoader } from "./itemPageShard";
+import { loadOtherItem } from "./loadOtherItem";
 import { buildRecipeItemIndex } from "./recipeItemIndex";
 import type { ItemTooltipData } from "../../types/itemPages/itemTooltipData";
+import type { OtherItem } from "../../types/itemPages/otherItem";
 import type { RecipeItem } from "../../types/itemPages/recipeItem";
 import type { RecipeItemTooltipData } from "../../types/itemPages/recipeItemTooltipData";
 
@@ -16,6 +18,8 @@ const pendingShards = new Map<number, Promise<void>>();
 const loadedShards = new Set<number>();
 // An item the Forever files lack may still be a recipe item (Pattern, Plans...) the profession data knows.
 const recipeTooltips = new Map<number, RecipeItemTooltipData | null>();
+// Neither gear nor a known recipe: a reward item may still have its own text (consumables, signposts...).
+const otherTooltips = new Map<number, OtherItem | null>();
 let recipeIndex: Promise<ReadonlyMap<number, RecipeItem>> | null = null;
 
 async function loadShard(itemId: number): Promise<void> {
@@ -36,6 +40,11 @@ export function cachedItemTooltip(itemId: number): ItemTooltipData | null | unde
 /** For an item that isn't in the Forever files: its recipe tooltip, or null when it teaches no recipe. */
 export function cachedRecipeItemTooltip(itemId: number): RecipeItemTooltipData | null {
   return recipeTooltips.get(itemId) ?? null;
+}
+
+/** For an item that is neither gear nor a known recipe: its own tooltip, or null. */
+export function cachedOtherItemTooltip(itemId: number): OtherItem | null {
+  return otherTooltips.get(itemId) ?? null;
 }
 
 async function loadForeverItem(itemId: number): Promise<ItemTooltipData | null> {
@@ -69,13 +78,17 @@ async function loadRecipeItem(itemId: number): Promise<RecipeItemTooltipData | n
 
 /**
  * Loads the item's shard once; an item the Forever files lack also loads the profession data, to see
- * whether it teaches a recipe. A failed load is forgotten so the next hover tries again.
+ * whether it teaches a recipe, and failing that the other reward items. A failed load is forgotten so the next hover tries again.
  */
 export async function loadItemTooltip(itemId: number): Promise<ItemTooltipData | null> {
   const cached = loaded.get(itemId);
   if (cached !== undefined) return cached;
   const data = await loadForeverItem(itemId);
-  if (!data) recipeTooltips.set(itemId, await loadRecipeItem(itemId));
+  if (!data) {
+    const recipe = await loadRecipeItem(itemId);
+    recipeTooltips.set(itemId, recipe);
+    if (!recipe) otherTooltips.set(itemId, (await loadOtherItem(itemId))?.item ?? null);
+  }
   loaded.set(itemId, data);
   return data;
 }
