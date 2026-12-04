@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { MAP_MARKS_STORAGE_KEY } from "@/games/wow-forever/data/worldMap/mapMarks";
 import { DEFAULT_MAP_MARK_STYLE, markStyleDef, type MapMarkStyle } from "@/games/wow-forever/data/worldMap/mapMarkStyles";
 import { newMarkId } from "@/games/wow-forever/lib/newMarkId";
-import { readStored, writeStored } from "@/games/wow-forever/lib/safeLocalStorage";
+import { onStoredElsewhere, readStored, writeStored } from "@/games/wow-forever/lib/platform/deviceStorage";
 import type { MapMarks } from "@/games/wow-forever/types/mapMarks/mapMarks";
 import type { MapMarksStore } from "@/games/wow-forever/types/mapMarks/mapMarksStore";
 import type { SavedSharedMarks } from "@/games/wow-forever/types/mapMarks/savedSharedMarks";
@@ -60,14 +60,11 @@ export function useMapMarks(mapId: number | null): MapMarksState {
   const [undo, setUndo] = useState<MapMarksUndo | null>(null);
 
   useEffect(() => {
-    function reload(e: StorageEvent) {
-      if (e.key !== MAP_MARKS_STORAGE_KEY) return;
+    return onStoredElsewhere([MAP_MARKS_STORAGE_KEY], () => {
       latest.current = readStore();
       setStore(latest.current);
       setUndo(null);
-    }
-    window.addEventListener("storage", reload);
-    return () => window.removeEventListener("storage", reload);
+    });
   }, []);
 
   const commit = useCallback((next: MapMarksStore) => {

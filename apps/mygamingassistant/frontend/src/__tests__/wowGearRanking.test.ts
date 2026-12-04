@@ -7,7 +7,7 @@ import { canEquip, groupUsable } from "@/games/wow-forever/gear/gearFilters";
 import { gearHeading } from "@/games/wow-forever/gear/gearHeading";
 import { describeSource, pctLabel, sourceChipKind } from "@/games/wow-forever/gear/gearSourceText";
 import { rankLeveling, rankPreRaid } from "@/games/wow-forever/gear/rankGear";
-import { DEFAULT_GEAR_SETTINGS, parseGearSettings } from "@/games/wow-forever/hooks/useGearSettings";
+import { DEFAULT_GEAR_SETTINGS, parseGearSettings } from "@/games/wow-forever/gear/gearSettings";
 import type { ClientItem } from "@/games/wow-forever/types/clientItem";
 import type { GearFactsFile } from "@/games/wow-forever/types/gearFactsFile";
 import type { GearSettings } from "@/games/wow-forever/types/gearSettings";

@@ -101,6 +101,14 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
 
 - All public, static, frontend-only. Content is typed data under
   `src/games/wow-forever/data/` — don't state Forever facts that aren't published.
+- **The WoW code is being shared with the phone app.** Code that will move (`lib/`, `data/`, `scoring/` and
+  the other non-UI folders, and hooks with no DOM work) reaches the browser through the injected platform
+  (`types/platform/wowPlatform.ts`; the website's is `web/webPlatform.ts`, set in `main.tsx` and
+  `test/setup.ts`): `hooks/useWowSearchParams.ts` for the query, `lib/platform/deviceStorage.ts` for saved
+  values, `lib/platform/reloadApp.ts` for "Try again" after a failed `import()`. Hooks that drive the page
+  (map, scrolling, URL hash, triage) stay in the website and may use the browser. Not converted yet:
+  `lib/ask/askStorage.ts`, `lib/shareOrigin.ts`, `lib/revealInViewport.ts`. Don't read the platform while a
+  module loads: it is set after the imports. A test that resets modules uses `test/resetWowModules.ts`.
 - Cooking & Fishing (`/wow-forever/professions`, `?p=cooking|fishing`) is
   hand-written data in `data/professions/`, researched in the beta and
   re-checked against the launch client on 2026-11-05: every row carries
@@ -504,8 +512,8 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
   `scripts/wow_items/client_ids.py`; unmapped ones count as "other effects".
   `tests/test_wow_items_generator.py` pins items checked against Forever
   tooltips — a failing pin means the client changed. The file is fetched as a
-  same-origin asset (`?url`, `lib/clientItemsLoader.ts`, one load shared by
-  every card) so it works in the Discord Activity; a picked item keeps its
+  same-origin asset (`?url` in `web/webPlatform.ts`; `lib/clientItemsLoader.ts`, one
+  load shared by every card) so it works in the Discord Activity; a picked item keeps its
   game-file numbers as `origin.baseline`, so edits are marked and can be reset.
 
 #### Hub (`/wow-forever`, "Overview")
@@ -711,7 +719,7 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
   fold behind one "Filters (n)" button.
 - Everything is the URL (`?q&quality&class&slot&type&change&rmin&rmax&imin&imax&sort&dir&view&pages`,
   replace history, defaults left out; `hooks/useItemBrowserQuery.ts` on
-  `useLiveSearchParams` (`@platform/ui`), pure `lib/itemBrowser/itemBrowserParams.ts`).
+  `useWowSearchParams`, pure `lib/itemBrowser/itemBrowserParams.ts`).
   Filtering / chip counts are `lib/itemBrowser/filterItems.ts` (a chip counts
   with every other group applied but not its own), sorting `sortItems.ts`
   (ties by name, then id). Rows link through `ItemNameLink` (tooltip; the item
@@ -1107,7 +1115,7 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
   a prerequisite needs its max rank (same-row and diagonal ones exist); a point
   can't come out while a dependent or a lower row needs it. Grid / arrow
   geometry is `data/talents/talentGridLayout.ts` + `lib/talents/talentArrows.ts`.
-- **The build is the URL** (`hooks/useTalentBuild.ts`, `useLiveSearchParams` (`@platform/ui`),
+- **The build is the URL** (`hooks/useTalentBuild.ts`, `useWowSearchParams`,
   every change replaces history): `?b=2-<tree1>-<tree2>-<tree3>` — one digit
   per talent in the file's order (tier, then column), trailing zeros dropped
   (`lib/talents/talentBuildCode.ts`) — and `?lvl=` (omitted at 60). Decoding is
@@ -1151,7 +1159,7 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
   Items / Quests / Zones & maps, `data/changes/changeCategories.ts`), a class
   filter (talents, spells, items only), a search (every word, any order,
   `worldMap/searchText`) — all in the URL (`?cat&class&q&since`, replace
-  history, `hooks/useChangeFilters.ts` on `useLiveSearchParams` (`@platform/ui`)), 50 rows at a
+  history, `hooks/useChangeFilters.ts` on `useWowSearchParams`), 50 rows at a
   time. Each card: icon, name linked to our own page (item page with tooltip,
   talent calculator `?talent=`, World Map `?m=`; none for spells, map rows or
   zones not on the World Map), kind chip, the generated sentence, Classic |
@@ -1269,7 +1277,7 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
   `fullBonusUntil`. Per second = amount / max(cast, 1.5 s), or / duration for
   a tick-only spell. Chain Heal = first target; Prayer of Healing = per target.
 - Settings are the URL (`?spell&lvl&bonus&tal&mana&p20`, replace history,
-  `hooks/useDownrankSettings.ts` on `useLiveSearchParams` (`@platform/ui`)); spell and level are
+  `hooks/useDownrankSettings.ts` on `useWowSearchParams`); spell and level are
   always written so a shared link means the same thing. With no URL the World
   Map's saved class / level fill in (a class with no family → Priest); never
   written back.

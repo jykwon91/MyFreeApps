@@ -1,6 +1,6 @@
 import { CONTEXT_CLASS_LABEL, CONTEXT_LEVEL_BAND_LABEL } from "@/games/wow-forever/data/featureRequests/featureRequestLabels";
 import { MAX_LEVEL } from "@/games/wow-forever/data/levelCap";
-import { readStored } from "@/games/wow-forever/lib/safeLocalStorage";
+import { readStored } from "@/games/wow-forever/lib/platform/deviceStorage";
 import {
   PLAYER_SETTINGS_STORAGE_KEY,
   parsePlayerSettings,

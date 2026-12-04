@@ -19,6 +19,7 @@ import {
   POTION,
   WOOL_CLOTH,
 } from "@/__tests__/wowItemCategoriesFixture";
+import { resetWowModules } from "@/test/resetWowModules";
 
 const UNLISTED = 99999999;
 
@@ -212,13 +213,13 @@ describe("category active filter", () => {
 });
 
 describe("loadItemCategories", () => {
-  afterEach(() => {
+  afterEach(async () => {
     vi.unstubAllGlobals();
-    vi.resetModules();
+    await resetWowModules();
   });
 
   async function freshLoader() {
-    vi.resetModules();
+    await resetWowModules();
     return (await import("@/games/wow-forever/lib/itemCategoriesLoader")).loadItemCategories;
   }
 

@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import type { GatheringLoadState } from "@/games/wow-forever/types/gathering/gatheringLoadState";
+import { reloadApp } from "@/games/wow-forever/lib/platform/reloadApp";
 
 /**
  * A gathering guide's generated data — loaded only when the guide opens.
@@ -7,8 +8,6 @@ import type { GatheringLoadState } from "@/games/wow-forever/types/gathering/gat
  */
 export function useGatheringLoad<G, T>(guide: G, load: (guide: G) => Promise<T>): GatheringLoadState<T> {
   const [result, setResult] = useState<{ guide: G; data: T | null } | null>(null);
-  // The browser remembers a module import that failed and won't fetch it again, so a retry reloads the page.
-  const retry = useCallback(() => window.location.reload(), []);
 
   useEffect(() => {
     let live = true;
@@ -22,6 +21,6 @@ export function useGatheringLoad<G, T>(guide: G, load: (guide: G) => Promise<T>)
   }, [guide, load]);
 
   if (!result || result.guide !== guide) return { status: "loading" };
-  if (result.data === null) return { status: "error", retry };
+  if (result.data === null) return { status: "error", retry: reloadApp };
   return { status: "ready", data: result.data };
 }

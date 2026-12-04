@@ -10,7 +10,7 @@ import { HERBALISM_TRAINERS } from "@/games/wow-forever/data/professions/gatheri
 import { createSourceLookup, type RawSourcesFile } from "@/games/wow-forever/data/sourceDecode";
 import { nearestTrainer } from "@/games/wow-forever/gathering/nearestTrainer";
 import { resolveNodes } from "@/games/wow-forever/gathering/resolveNodes";
-import { CRAFT_SKILL_STORAGE_KEY } from "@/games/wow-forever/hooks/useCraftingSkill";
+import { CRAFT_SKILL_STORAGE_KEY } from "@/games/wow-forever/lib/professions/savedSkill";
 import { PLAYER_SETTINGS_STORAGE_KEY } from "@/games/wow-forever/hooks/usePlayerSettings";
 import WowProfessionsPage from "@/games/wow-forever/pages/WowProfessionsPage";
 import { FACTION, type PlayerFaction } from "@/games/wow-forever/types/worldMap";

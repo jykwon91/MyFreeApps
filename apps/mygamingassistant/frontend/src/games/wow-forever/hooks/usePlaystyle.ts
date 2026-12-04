@@ -5,7 +5,7 @@ import type { WowClassId } from "@/games/wow-forever/data/classes";
 import { parseSearchStat } from "@/games/wow-forever/lib/builds/parseSearchStat";
 import { playstyleFor } from "@/games/wow-forever/lib/builds/playstyleFor";
 import type { SearchStat } from "@/games/wow-forever/lib/builds/statSearchWeights";
-import { readStored, writeStored } from "@/games/wow-forever/lib/safeLocalStorage";
+import { readStored, writeStored } from "@/games/wow-forever/lib/platform/deviceStorage";
 import type { PlaystyleId } from "@/games/wow-forever/types/builds/playstyleId";
 
 /**

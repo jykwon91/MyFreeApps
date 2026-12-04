@@ -4,7 +4,7 @@
  * only when the player said where they are in the chat — otherwise the map's
  * "Your location" (their saved spot) is the start, as it would be on the map.
  */
-import { FACTION_PARAM } from "@/games/wow-forever/hooks/useFactionOverride";
+import { FACTION_PARAM } from "@/games/wow-forever/lib/factionParam";
 import { MAP_PARAM } from "@/games/wow-forever/hooks/useMapView";
 import { DIR_PARAM, FROM_PARAM, TO_PARAM } from "@/games/wow-forever/hooks/useTrip";
 import type { AskNpcRow } from "@/games/wow-forever/types/ask/askNpcRow";

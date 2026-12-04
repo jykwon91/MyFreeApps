@@ -3,6 +3,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import ScreenshotReader from "@/games/wow-forever/components/compare/ScreenshotReader";
 import { itemReaderErrorMessage } from "@/games/wow-forever/lib/itemReaderErrorMessage";
+import { resetWowModules } from "@/test/resetWowModules";
 
 // Inside-Discord behaviour (browserOnly) is covered with the real availability
 // check in discordActivityReadOnly.test.tsx.
@@ -141,7 +142,7 @@ describe("getting a screenshot in", () => {
       configurable: true,
       value: { read: () => Promise.resolve([{ types: ["image/png"], getType: () => Promise.resolve(blob) }]) },
     });
-    vi.resetModules();
+    await resetWowModules();
     const { default: Reader } = await import("@/games/wow-forever/components/compare/ScreenshotReader");
     render(<Reader onRead={vi.fn()} />);
     await userEvent.click(screen.getByRole("button", { name: "Paste screenshot" }));

@@ -9,7 +9,7 @@ import { COOKING_ROUTE } from "@/games/wow-forever/data/professions/cooking";
 import { FISHING_ROUTE } from "@/games/wow-forever/data/professions/fishing";
 import { CITY_TRAINERS } from "@/games/wow-forever/data/professions/trainers";
 import { PLAYER_SETTINGS_STORAGE_KEY } from "@/games/wow-forever/hooks/usePlayerSettings";
-import { CRAFT_SKILL_STORAGE_KEY } from "@/games/wow-forever/hooks/useCraftingSkill";
+import { CRAFT_SKILL_STORAGE_KEY } from "@/games/wow-forever/lib/professions/savedSkill";
 import { PROVENANCE_LABEL } from "@/games/wow-forever/data/provenance/provenanceLabels";
 import { iconSources, itemIconFile } from "./wowIconFiles";
 

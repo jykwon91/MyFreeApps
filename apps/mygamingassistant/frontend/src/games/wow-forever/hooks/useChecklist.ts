@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { readStored, removeStored, writeStored } from "@/games/wow-forever/lib/safeLocalStorage";
+import { readStored, removeStored, writeStored } from "@/games/wow-forever/lib/platform/deviceStorage";
 
 function parseIds(raw: unknown): string[] | null {
   if (!Array.isArray(raw)) return null;

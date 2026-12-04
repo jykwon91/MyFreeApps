@@ -13,8 +13,8 @@ export function useCountdown(seconds: number | null): number {
   const waiting = left > 0;
   useEffect(() => {
     if (!waiting) return;
-    const timer = window.setInterval(() => setLeft(secondsUntil(deadline)), TICK_MS / 4);
-    return () => window.clearInterval(timer);
+    const timer = setInterval(() => setLeft(secondsUntil(deadline)), TICK_MS / 4);
+    return () => clearInterval(timer);
   }, [deadline, waiting]);
   return left;
 }

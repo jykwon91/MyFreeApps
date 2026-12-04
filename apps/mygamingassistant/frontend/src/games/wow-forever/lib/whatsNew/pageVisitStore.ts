@@ -1,6 +1,6 @@
 import { WHATS_NEW } from "@/games/wow-forever/data/whatsNew";
 import { PAGE_VISITS_KEY } from "@/games/wow-forever/data/whatsNewSettings";
-import { readStored, writeStored } from "@/games/wow-forever/lib/safeLocalStorage";
+import { onStoredElsewhere, readStored, writeStored } from "@/games/wow-forever/lib/platform/deviceStorage";
 import { parsePageVisits, withVisit } from "@/games/wow-forever/lib/whatsNew/updateDots";
 import type { PageVisits } from "@/games/wow-forever/types/whatsNew/pageVisits";
 import type { PageVisitStore } from "@/games/wow-forever/types/whatsNew/pageVisitStore";
@@ -11,12 +11,13 @@ import type { WhatsNewEntry } from "@/games/wow-forever/types/whatsNew/whatsNewE
  * `useSyncExternalStore` source, so clearing a dot clears it everywhere).
  * A visit re-reads storage before writing and a save in another tab reloads
  * this one, so two open tabs never undo each other's visits. Storage failures
- * are swallowed by `safeLocalStorage`: the dots then just don't survive a reload.
+ * are swallowed by `deviceStorage`: the dots then just don't survive a reload.
  */
 export function createPageVisitStore(key: string, entries: readonly WhatsNewEntry[]): PageVisitStore {
   let loaded = false;
   let current: PageVisits | null = null;
   const listeners = new Set<() => void>();
+  let stopWatching: (() => void) | null = null;
 
   function load(): PageVisits | null {
     return readStored<PageVisits | null>(key, parsePageVisits, null);
@@ -26,8 +27,7 @@ export function createPageVisitStore(key: string, entries: readonly WhatsNewEntr
     listeners.forEach((listener) => listener());
   }
 
-  function onStorage(event: StorageEvent): void {
-    if (event.key !== null && event.key !== key) return;
+  function reload(): void {
     current = load();
     loaded = true;
     notify();
@@ -43,11 +43,13 @@ export function createPageVisitStore(key: string, entries: readonly WhatsNewEntr
 
   return {
     subscribe(listener) {
-      if (listeners.size === 0) window.addEventListener("storage", onStorage);
+      stopWatching ??= onStoredElsewhere([key], reload);
       listeners.add(listener);
       return () => {
         listeners.delete(listener);
-        if (listeners.size === 0) window.removeEventListener("storage", onStorage);
+        if (listeners.size > 0) return;
+        stopWatching?.();
+        stopWatching = null;
       };
     },
     getSnapshot,

@@ -8,7 +8,7 @@ import {
 import { PROFESSION_PARAM, type GuideProfession } from "@/games/wow-forever/data/professions/professionPicker";
 import { PROFESSION_SKILL_LINES } from "@/games/wow-forever/data/professions/professionSkillLines";
 import { skillColors } from "@/games/wow-forever/crafting/craftRoute";
-import { SKILL_PARAM } from "@/games/wow-forever/hooks/useCraftingSkill";
+import { SKILL_PARAM } from "@/games/wow-forever/lib/professions/savedSkill";
 import { CRAFTING_PROFESSION, type CraftingProfession, type CraftRecipe } from "@/games/wow-forever/types/crafting";
 import type { CharacterProfessions } from "@/games/wow-forever/types/character/characterProfessions";
 import type { CharacterRecipe } from "@/games/wow-forever/types/character/characterRecipe";

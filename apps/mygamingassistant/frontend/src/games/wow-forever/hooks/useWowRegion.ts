@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { DEFAULT_WOW_REGION, parseWowRegion } from "@/games/wow-forever/data/wowRegions";
-import { readStored, writeStored } from "@/games/wow-forever/lib/safeLocalStorage";
+import { readStored, writeStored } from "@/games/wow-forever/lib/platform/deviceStorage";
 import type { WowRegion } from "@/games/wow-forever/types/wowRegion";
 
 /**

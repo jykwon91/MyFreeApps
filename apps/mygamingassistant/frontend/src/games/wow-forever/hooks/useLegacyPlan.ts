@@ -5,7 +5,7 @@ import { addRank, emptyPlan, removeRank } from "@/games/wow-forever/lib/legacy/l
 import type { LegacyData } from "@/games/wow-forever/types/legacy/legacyData";
 import type { LegacyPlan } from "@/games/wow-forever/types/legacy/legacyPlan";
 import type { LegacyPlanState } from "@/games/wow-forever/types/legacy/legacyPlanState";
-import { useLiveSearchParams } from "@platform/ui";
+import { useWowSearchParams } from "@/games/wow-forever/hooks/useWowSearchParams";
 
 interface ReadPlan {
   plan: LegacyPlan;
@@ -32,7 +32,7 @@ function writePlan(params: URLSearchParams, plan: LegacyPlan): URLSearchParams {
  * rather than undoing points.
  */
 export function useLegacyPlan(data: LegacyData): LegacyPlanState {
-  const [params, setParams] = useLiveSearchParams();
+  const [params, setParams] = useWowSearchParams();
   const { plan, broken } = useMemo(() => readPlan(params, data), [params, data]);
 
   const change = useCallback(

@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
 import { findClass, findSpec, LEVELING_SPEC_ID } from "@/games/wow-forever/data/classes";
 import type { WeightBracket } from "@/games/wow-forever/data/weights/statWeights";
-import { readStored, writeStored } from "@/games/wow-forever/lib/safeLocalStorage";
+import { readStored, writeStored } from "@/games/wow-forever/lib/platform/deviceStorage";
 import type { CompareSettings } from "@/games/wow-forever/types/compareSettings";
 
 export const COMPARE_SETTINGS_STORAGE_KEY = "mga.wowForever.compare.settings.v1";

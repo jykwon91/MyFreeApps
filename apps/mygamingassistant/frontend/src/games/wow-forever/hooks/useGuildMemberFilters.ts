@@ -1,5 +1,5 @@
 import { useCallback, useMemo } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useWowSearchParams } from "@/games/wow-forever/hooks/useWowSearchParams";
 import { GUILD_PARAMS } from "@/games/wow-forever/data/guild/guildConfig";
 import { filtersFromParams, paramsFromFilters } from "@/games/wow-forever/lib/guild/guildMembers";
 import type { GuildMemberFilters } from "@/games/wow-forever/types/guild/guildMemberFilters";
@@ -11,7 +11,7 @@ import type { GuildMemberFilters } from "@/games/wow-forever/types/guild/guildMe
  * other params (the leaderboard's) as they are.
  */
 export function useGuildMemberFilters(): [GuildMemberFilters, (next: GuildMemberFilters) => void] {
-  const [params, setParams] = useSearchParams();
+  const [params, setParams] = useWowSearchParams();
   const filters = useMemo(() => filtersFromParams(params), [params]);
   const update = useCallback(
     (next: GuildMemberFilters) =>

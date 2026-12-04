@@ -5,7 +5,7 @@ import { Provider } from "react-redux";
 import { store } from "@/lib/store";
 import { MemoryRouter } from "react-router-dom";
 import WowProfessionsPage from "@/games/wow-forever/pages/WowProfessionsPage";
-import { CRAFT_SKILL_STORAGE_KEY } from "@/games/wow-forever/hooks/useCraftingSkill";
+import { CRAFT_SKILL_STORAGE_KEY } from "@/games/wow-forever/lib/professions/savedSkill";
 import { PLAYER_SETTINGS_STORAGE_KEY } from "@/games/wow-forever/hooks/usePlayerSettings";
 import { FACTION, type PlayerFaction } from "@/games/wow-forever/types/worldMap";
 import { iconSources } from "./wowIconFiles";

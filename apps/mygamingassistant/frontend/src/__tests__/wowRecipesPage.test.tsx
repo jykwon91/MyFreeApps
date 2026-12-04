@@ -9,6 +9,7 @@ import { RECIPES_TEXT } from "@/games/wow-forever/data/recipes/recipesConfig";
 import itemCategoriesJson from "@/games/wow-forever/data/items/itemCategories.json";
 import { decodeItemCategories } from "@/games/wow-forever/lib/auctionHouse/decodeItemCategories";
 import type { ItemCategoriesFile } from "@/games/wow-forever/types/auctionHouse/itemCategoriesFile";
+import { resetWowModules } from "@/test/resetWowModules";
 
 // The page fetches the item categories over HTTP; the tests hand it the same file.
 const loadItemCategories = vi.hoisted(() => vi.fn());
@@ -42,8 +43,8 @@ function renderAt(path: string) {
 const LOAD = { timeout: 15000 };
 
 describe("WowRecipesPage", { timeout: 30000 }, () => {
-  beforeEach(() => {
-    vi.resetModules();
+  beforeEach(async () => {
+    await resetWowModules();
     loadItemCategories.mockReset();
     loadItemCategories.mockResolvedValue(decodeItemCategories(itemCategoriesJson as unknown as ItemCategoriesFile));
   });

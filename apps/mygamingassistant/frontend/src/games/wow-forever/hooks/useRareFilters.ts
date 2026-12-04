@@ -1,7 +1,7 @@
 import { useCallback, useMemo } from "react";
 import { DEFAULT_RARE_FILTERS, parseRareFilters, writeRareFilters } from "@/games/wow-forever/lib/rares/rareFilterParams";
 import type { RareFilters } from "@/games/wow-forever/types/rares/rareFilters";
-import { useLiveSearchParams } from "@platform/ui";
+import { useWowSearchParams } from "@/games/wow-forever/hooks/useWowSearchParams";
 
 /** The rares list's filters, read from and written to the URL (each change replaces history). */
 export function useRareFilters(): {
@@ -9,7 +9,7 @@ export function useRareFilters(): {
   update: (patch: Partial<RareFilters>) => void;
   reset: () => void;
 } {
-  const [params, setParams] = useLiveSearchParams();
+  const [params, setParams] = useWowSearchParams();
   const filters = useMemo(() => parseRareFilters(params), [params]);
   const update = useCallback(
     (patch: Partial<RareFilters>) =>

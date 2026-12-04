@@ -9,7 +9,7 @@ import { MACRO_CLASS_PARAM } from "@/games/wow-forever/data/macros/macroClassFil
 import { PROFESSION_PARAM, type GuideProfession } from "@/games/wow-forever/data/professions/professionPicker";
 import { RARE_FIT_LEVELS_ABOVE, RARE_FIT_LEVELS_BELOW, RARE_LEVEL_MIN, RARES_PAGE_PATH } from "@/games/wow-forever/data/rares/raresConfig";
 import { GOLD_FARM_SECTION_ID } from "@/games/wow-forever/gold/goldFarms";
-import { SKILL_PARAM } from "@/games/wow-forever/hooks/useCraftingSkill";
+import { SKILL_PARAM } from "@/games/wow-forever/lib/professions/savedSkill";
 import { DIR_PARAM, FROM_PARAM, TO_PARAM } from "@/games/wow-forever/hooks/useTrip";
 import { DEFAULT_RARE_FILTERS, writeRareFilters } from "@/games/wow-forever/lib/rares/rareFilterParams";
 import type { AskOrigin } from "@/games/wow-forever/types/ask/askOrigin";

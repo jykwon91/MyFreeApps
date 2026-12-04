@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { NO_AUCTION_FILTERS } from "@/games/wow-forever/data/auctionHouse/noAuctionFilters";
 import { decodeGearData } from "@/games/wow-forever/gear/decodeGearData";
-import { DEFAULT_GEAR_SETTINGS } from "@/games/wow-forever/hooks/useGearSettings";
+import { DEFAULT_GEAR_SETTINGS } from "@/games/wow-forever/gear/gearSettings";
 import { bisActiveLabel, bisBadgeText, bisLegend } from "@/games/wow-forever/data/auctionHouse/auctionBisCopy";
 import { describeActiveFilters, removalPatch } from "@/games/wow-forever/lib/auctionHouse/auctionActiveFilters";
 import { filtersFromParams, writeFiltersToParams } from "@/games/wow-forever/lib/auctionHouse/auctionFilterParams";
@@ -9,7 +9,7 @@ import { bisLevelFor } from "@/games/wow-forever/lib/auctionHouse/bisLevel";
 import { bisPatch } from "@/games/wow-forever/lib/auctionHouse/bisPatch";
 import { bisTarget } from "@/games/wow-forever/lib/auctionHouse/bisTarget";
 import { savedGearSpec } from "@/games/wow-forever/lib/auctionHouse/savedGearSpec";
-import { GEAR_SETTINGS_STORAGE_KEY } from "@/games/wow-forever/hooks/useGearSettings";
+import { GEAR_SETTINGS_STORAGE_KEY } from "@/games/wow-forever/gear/gearSettings";
 import { computeBisPicks } from "@/games/wow-forever/lib/auctionHouse/bisPicks";
 import { filterAuctionItems } from "@/games/wow-forever/prices/auctionSearch";
 import type { AuctionFilterContext } from "@/games/wow-forever/types/auctionHouse/auctionFilterContext";

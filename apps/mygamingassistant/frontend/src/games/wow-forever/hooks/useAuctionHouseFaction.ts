@@ -1,5 +1,5 @@
 import { useCallback } from "react";
-import { useLiveSearchParams } from "@platform/ui";
+import { useWowSearchParams } from "@/games/wow-forever/hooks/useWowSearchParams";
 import { AUCTION_HOUSE_PARAM } from "@/games/wow-forever/data/auctionHouse/auctionHouseParams";
 import { usePlayerSettings } from "@/games/wow-forever/hooks/usePlayerSettings";
 import { priceFactionPlayer, resolveAuctionHouse } from "@/games/wow-forever/prices/priceFaction";
@@ -11,7 +11,7 @@ import type { PriceFaction } from "@/games/wow-forever/types/priceFaction";
  * is kept in `?house=neutral` for this visit only.
  */
 export function useAuctionHouseFaction(): [PriceFaction, (next: PriceFaction) => void] {
-  const [params, setParams] = useLiveSearchParams();
+  const [params, setParams] = useWowSearchParams();
   const [player, updatePlayer] = usePlayerSettings();
   const house = resolveAuctionHouse(params.get(AUCTION_HOUSE_PARAM), player.faction);
   const choose = useCallback(

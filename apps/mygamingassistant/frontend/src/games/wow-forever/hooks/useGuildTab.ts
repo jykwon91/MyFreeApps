@@ -1,5 +1,5 @@
 import { useCallback, useEffect } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useWowSearchParams } from "@/games/wow-forever/hooks/useWowSearchParams";
 import { guildTabFromParams, guildTabImplied, withGuildTab } from "@/games/wow-forever/lib/guild/guildTabParams";
 import type { GuildTab } from "@/games/wow-forever/types/guild/guildTab";
 
@@ -9,7 +9,7 @@ import type { GuildTab } from "@/games/wow-forever/types/guild/guildTab";
  * so clearing that search later doesn't jump back to the first tab. Call it once per page.
  */
 export function useGuildTab(): [GuildTab, (tab: GuildTab) => void] {
-  const [params, setParams] = useSearchParams();
+  const [params, setParams] = useWowSearchParams();
   const tab = guildTabFromParams(params);
   const pick = useCallback((next: GuildTab) => setParams((current) => withGuildTab(current, next), { replace: true }), [setParams]);
   useEffect(() => {

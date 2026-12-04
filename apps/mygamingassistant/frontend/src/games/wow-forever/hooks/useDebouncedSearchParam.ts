@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useWowSearchParams } from "@/games/wow-forever/hooks/useWowSearchParams";
 import type { DebouncedSearchParam } from "@/games/wow-forever/types/debouncedSearchParam";
 
 /**
@@ -7,7 +7,7 @@ import type { DebouncedSearchParam } from "@/games/wow-forever/types/debouncedSe
  * `delayMs`, replacing the history entry (so Back isn't a keystroke) and keeping the other params.
  */
 export function useDebouncedSearchParam(param: string, delayMs: number): DebouncedSearchParam {
-  const [params, setParams] = useSearchParams();
+  const [params, setParams] = useWowSearchParams();
   const value = params.get(param) ?? "";
   const [text, setText] = useState(value);
   const [urlValue, setUrlValue] = useState(value);
@@ -22,7 +22,7 @@ export function useDebouncedSearchParam(param: string, delayMs: number): Debounc
   useEffect(() => {
     const next = text.trim();
     if (next === value) return undefined;
-    const timer = window.setTimeout(
+    const timer = setTimeout(
       () =>
         setParams(
           (current) => {
@@ -35,7 +35,7 @@ export function useDebouncedSearchParam(param: string, delayMs: number): Debounc
         ),
       delayMs,
     );
-    return () => window.clearTimeout(timer);
+    return () => clearTimeout(timer);
   }, [text, value, param, delayMs, setParams]);
 
   return { text, setText, value };

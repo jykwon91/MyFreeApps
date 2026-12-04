@@ -7,9 +7,7 @@ import { loadReputation } from "@/games/wow-forever/lib/reputation/loadReputatio
 import type { ClientItemList } from "@/games/wow-forever/types/clientItemList";
 import type { ReputationData } from "@/games/wow-forever/types/reputation/reputationData";
 import type { ReputationState } from "@/games/wow-forever/types/reputation/reputationState";
-
-// The browser remembers a module import that failed and won't fetch it again, so a retry reloads the page.
-const reloadPage = () => window.location.reload();
+import { reloadApp } from "@/games/wow-forever/lib/platform/reloadApp";
 
 /** The reputation rewards, the item list and the Equip-spell stats (for "good for your class"), loaded together. */
 export function useReputation(): ReputationState {
@@ -32,6 +30,6 @@ export function useReputation(): ReputationState {
   }, []);
 
   if (loaded) return { status: REPUTATION_STATUS.ready, ...loaded };
-  if (failed) return { status: REPUTATION_STATUS.error, retry: reloadPage };
+  if (failed) return { status: REPUTATION_STATUS.error, retry: reloadApp };
   return { status: REPUTATION_STATUS.loading };
 }

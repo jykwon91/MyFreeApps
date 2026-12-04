@@ -1,7 +1,7 @@
 import { useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import type { WorldMapData } from "@/games/wow-forever/types/worldMap";
-import { useLiveSearchParams } from "@platform/ui";
+import { useWowSearchParams } from "@/games/wow-forever/hooks/useWowSearchParams";
 
 /** `/wow-forever/map?m=1429` — the map being looked at, so back = zoom out and a view can be linked. */
 export const MAP_PARAM = "m";
@@ -23,7 +23,7 @@ export interface MapViewState {
  * the world map.
  */
 export function useMapView(data: WorldMapData | null, playerZoneId: number | null): MapViewState {
-  const [params, setParams] = useLiveSearchParams();
+  const [params, setParams] = useWowSearchParams();
   const navigate = useNavigate();
   const requested = Number(params.get(MAP_PARAM));
   let mapId: number | null = null;

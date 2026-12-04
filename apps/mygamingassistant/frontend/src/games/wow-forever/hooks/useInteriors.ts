@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { readStored, writeStored } from "@/games/wow-forever/lib/safeLocalStorage";
+import { readStored, writeStored } from "@/games/wow-forever/lib/platform/deviceStorage";
 import { loadWalkGraph, WALK_STATUS, type WalkStatus } from "@/games/wow-forever/hooks/useWalkGraphs";
 import { loadInteriors, ROUTE_FROM, type Interior, type RouteFrom } from "@/games/wow-forever/worldMap/interiors";
 import type { WalkGraph } from "@/games/wow-forever/worldMap/walkGraph";

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { QUESTS_DONE_STORAGE_KEY } from "@/games/wow-forever/data/dungeons/questProgressConfig";
-import { readStored, writeStored } from "@/games/wow-forever/lib/safeLocalStorage";
+import { onStoredElsewhere, readStored, writeStored } from "@/games/wow-forever/lib/platform/deviceStorage";
 
 function parseIds(raw: unknown): number[] | null {
   if (!Array.isArray(raw)) return null;
@@ -22,13 +22,7 @@ export function useQuestsDone(): {
 } {
   const [done, setDoneState] = useState<ReadonlySet<number>>(readDone);
 
-  useEffect(() => {
-    const onStorage = (e: StorageEvent) => {
-      if (e.key === QUESTS_DONE_STORAGE_KEY) setDoneState(readDone());
-    };
-    window.addEventListener("storage", onStorage);
-    return () => window.removeEventListener("storage", onStorage);
-  }, []);
+  useEffect(() => onStoredElsewhere([QUESTS_DONE_STORAGE_KEY], () => setDoneState(readDone())), []);
 
   const setDone = useCallback((ids: readonly number[], value: boolean) => {
     setDoneState((prev) => {
