@@ -437,7 +437,7 @@ export default function MapPage() {
               onClearFilters={() => {
                 handleSideChange("any");
                 updateParam("util", null);
-                clearLoadout();
+                clearLoadout("any");
                 updateParam("zone", null);
                 onAgentChange("");
               }}

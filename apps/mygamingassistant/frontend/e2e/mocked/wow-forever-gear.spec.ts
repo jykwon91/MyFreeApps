@@ -99,6 +99,35 @@ test("switching class, spec and level re-ranks and is remembered", async ({ page
   await expect(heading(page, "Best gear for a level 30 Rogue (Horde).")).toBeVisible();
 });
 
+test("PvP and the level saved here can be switched off and cleared again", async ({ page }) => {
+  const pvp = page.getByLabel(/Include PvP gear/);
+  const level = page.getByLabel("Your level");
+  const noLevel = page.getByText("Enter your level to see the best gear you can wear now", { exact: false });
+
+  await page.goto("/wow-forever/gear");
+  await level.fill("30");
+  await expect(heading(page, "Best gear for a level 30 Warlock (Alliance).")).toBeVisible();
+  await pvp.click();
+  await expect(pvp).toBeChecked();
+
+  // The hub's link carries no settings: the page opens from what was saved.
+  await page.goto("/wow-forever/gear");
+  await expect(pvp).toBeChecked();
+  await expect(level).toHaveValue("30");
+
+  await pvp.click();
+  await expect(pvp).not.toBeChecked();
+  await expect(page).toHaveURL(/[?&]pvp=0(&|$)/);
+  await level.fill("");
+  await expect(noLevel).toBeVisible();
+  await expect(page).toHaveURL(/[?&]lvl=(&|$)/);
+
+  await page.goto("/wow-forever/gear");
+  await expect(noLevel).toBeVisible();
+  await expect(pvp).not.toBeChecked();
+  await expect(level).toHaveValue("");
+});
+
 test("shows a skeleton with one card per slot while the data loads", async ({ page }) => {
   let release: () => void = () => undefined;
   const held = new Promise<void>((resolve) => (release = resolve));
