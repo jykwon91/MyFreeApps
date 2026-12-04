@@ -40,6 +40,8 @@ from typing import Optional
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from platform_shared.core.storable_exception_text import storable_exception_text
+
 from app.core.config import settings
 from app.core.storage import get_storage
 from app.models.game.lineup import Lineup
@@ -409,7 +411,7 @@ async def generate_clip_for_lineup(
             return ClipGenerationResult(
                 status="failed",
                 error_codes=["clip_upload_failed"],
-                reasoning=f"MinIO clip upload failed: {exc}",
+                reasoning=f"MinIO clip upload failed: {storable_exception_text(exc)}",
                 release_ts=release_ts,
                 result_ts=result_ts,
                 clip_start=clip_start,
@@ -468,7 +470,7 @@ async def generate_clip_for_lineup(
             return ClipGenerationResult(
                 status="failed",
                 error_codes=["clip_url_persist_failed"],
-                reasoning=f"clip_url commit failed: {exc}",
+                reasoning=f"clip_url commit failed: {storable_exception_text(exc)}",
                 release_ts=release_ts,
                 result_ts=result_ts,
                 clip_start=clip_start,

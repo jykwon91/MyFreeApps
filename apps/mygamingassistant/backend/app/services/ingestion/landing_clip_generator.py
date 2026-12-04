@@ -55,6 +55,8 @@ from typing import Optional
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from platform_shared.core.storable_exception_text import storable_exception_text
+
 from app.core.config import settings
 from app.core.storage import get_storage
 from app.models.game.lineup import Lineup
@@ -461,7 +463,7 @@ async def _cut_upload_persist(
         return LandingClipGenerationResult(
             status="failed",
             error_codes=["clip_upload_failed"],
-            reasoning=f"MinIO landing-clip upload failed: {exc}",
+            reasoning=f"MinIO landing-clip upload failed: {storable_exception_text(exc)}",
             result_ts=result_ts,
             clip_start=clip_start,
             clip_duration=clip_duration,
@@ -515,7 +517,7 @@ async def _cut_upload_persist(
         return LandingClipGenerationResult(
             status="failed",
             error_codes=["landing_clip_url_persist_failed"],
-            reasoning=f"landing_clip_url commit failed: {exc}",
+            reasoning=f"landing_clip_url commit failed: {storable_exception_text(exc)}",
             result_ts=result_ts,
             clip_start=clip_start,
             clip_duration=clip_duration,

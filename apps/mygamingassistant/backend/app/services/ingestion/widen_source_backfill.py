@@ -45,6 +45,8 @@ from pathlib import Path
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from platform_shared.core.storable_exception_text import storable_exception_text
+
 from app.core.config import settings
 from app.models.game.lineup import Lineup
 from app.repositories.game import lineup_repo
@@ -301,7 +303,7 @@ async def backfill_widen_source(
                         stats.failed += 1
                         stats.errors.append(
                             f"{lineup.id}[throw]: "
-                            f"unexpected:{type(exc).__name__} {exc}"
+                            f"unexpected:{type(exc).__name__} {storable_exception_text(exc)}"
                         )
 
                 if _landing_needs_widen(lineup):
@@ -319,7 +321,7 @@ async def backfill_widen_source(
                         stats.failed += 1
                         stats.errors.append(
                             f"{lineup.id}[landing]: "
-                            f"unexpected:{type(exc).__name__} {exc}"
+                            f"unexpected:{type(exc).__name__} {storable_exception_text(exc)}"
                         )
         finally:
             # The backfill owns this download (one per video) — clean it up

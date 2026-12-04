@@ -9,10 +9,12 @@ Covers:
 """
 from __future__ import annotations
 
+import sqlite3
 import uuid
 from contextlib import asynccontextmanager
 from unittest.mock import AsyncMock, MagicMock, patch
 
+from sqlalchemy.exc import IntegrityError
 
 from app.core.context import RequestContext
 from app.models.organization.organization_member import OrgRole
@@ -149,6 +151,29 @@ class TestRecordSkip:
         assert result.exception_message == "something went wrong"
         db.add.assert_called_once_with(result)
         db.flush.assert_awaited_once()
+
+    async def test_a_database_error_is_stored_without_its_row_values(self) -> None:
+        from app.repositories.email.gmail_skipped_message_repo import record_skip
+
+        exc = IntegrityError(
+            "INSERT INTO email_filter_logs VALUES (?)",
+            ("dana.probe@example.test",),
+            sqlite3.IntegrityError("UNIQUE constraint failed: dana.probe@example.test"),
+        )
+        db = AsyncMock()
+        db.add = MagicMock()
+
+        result = await record_skip(
+            db,
+            organization_id=uuid.uuid4(),
+            user_id=uuid.uuid4(),
+            gmail_message_id="msg-db",
+            exc=exc,
+        )
+
+        assert result.exception_type == "IntegrityError"
+        assert "dana.probe" not in result.exception_message
+        assert "[database message withheld]" in result.exception_message
 
     async def test_exception_message_capped_at_2000_chars(self) -> None:
         from app.repositories.email.gmail_skipped_message_repo import record_skip

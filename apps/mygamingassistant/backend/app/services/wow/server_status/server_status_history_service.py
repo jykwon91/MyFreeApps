@@ -20,6 +20,8 @@ from datetime import datetime, timezone
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from platform_shared.core.storable_exception_text import storable_exception_text
+
 from app.core.wow_server_status import HISTORY_RETENTION, HISTORY_WINDOW, SERVER_STATUS_REGIONS
 from app.db.session import unit_of_work
 from app.repositories.wow import server_status_sample_repo
@@ -87,7 +89,7 @@ async def record_all(
                 outcomes.append(await record_region(db, status))
         except Exception as exc:
             logger.exception("wow server status: %s recording crashed — nothing stored", region)
-            outcomes.append(RegionRecordOutcome(region, OUTCOME_FAILED, 0, str(exc)))
+            outcomes.append(RegionRecordOutcome(region, OUTCOME_FAILED, 0, storable_exception_text(exc)))
     return outcomes
 
 

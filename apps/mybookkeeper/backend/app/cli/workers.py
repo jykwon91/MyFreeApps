@@ -12,6 +12,8 @@ import argparse
 import subprocess
 import sys
 
+from platform_shared.core.storable_exception_text import storable_exception_text
+
 WORKERS = {
     "api": "uvicorn",
     "email-sync": "dramatiq-worker",
@@ -121,7 +123,7 @@ def cmd_queue_depth(args):
             for r in rows:
                 print(f"  {r[0]:<30} {r[1]}")
         except Exception as e:
-            print(f"Could not query queue: {e}")
+            print(f"Could not query queue: {storable_exception_text(e)}")
             print("(dramatiq_messages table may not exist if using a different broker)")
 
 

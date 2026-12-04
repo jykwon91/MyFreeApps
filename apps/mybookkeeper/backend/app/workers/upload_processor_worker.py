@@ -24,6 +24,7 @@ from datetime import datetime, timedelta, timezone
 
 import sqlalchemy.exc
 from platform_shared.core.audit_actor import audit_actor
+from platform_shared.core.storable_exception_text import storable_exception_text
 from platform_shared.extraction import RateLimitPausedError, rate_limit_pause_seconds
 from platform_shared.workers.entrypoint import run_until_signalled, run_worker
 from platform_shared.workers.heartbeat import clear_heartbeat, touch_heartbeat
@@ -59,9 +60,10 @@ def _classify_extraction_error(exc: Exception, failure: ExtractionFailure) -> tu
     The user message is the friendly, conversational string shown on the
     document in the UI. The diagnostic detail carries the real exception type
     and message so a failure is diagnosable from the admin health events
-    (System Health -> Recent Activity) without digging through Sentry.
+    (System Health -> Recent Activity) without digging through Sentry; a
+    database error's message is replaced by its value-free summary.
     """
-    diagnostic = f"{type(exc).__name__}: {str(exc)[:300]}"
+    diagnostic = f"{type(exc).__name__}: {storable_exception_text(exc)[:300]}"
     if isinstance(exc, (sqlalchemy.exc.IntegrityError, sqlalchemy.exc.DBAPIError)):
         return UPLOAD_SAVE_FAILED_MESSAGE, diagnostic
     return UPLOAD_FAILURE_MESSAGES[failure.kind], diagnostic
@@ -156,7 +158,7 @@ async def process_one_for_user(user_id: uuid.UUID) -> bool:
                         "document_id": str(doc_id),
                         "error": error_msg[:500],
                         "exception_type": type(exc).__name__,
-                        "exception_detail": str(exc)[:500],
+                        "exception_detail": storable_exception_text(exc)[:500],
                         "transient": transient,
                         "retry_count": retry_count + 1,
                     },
