@@ -2,7 +2,7 @@ import clsx from "clsx";
 import type { MouseEvent } from "react";
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
 import { useLongPress } from "@/games/wow-forever/hooks/useLongPress";
-import { fileIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIcons";
+import { fileIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIconUrls";
 import type { LegacyNode } from "@mygamingassistant/api-client/wow/types/legacy/legacyNode";
 
 interface LegacyNodeButtonProps {

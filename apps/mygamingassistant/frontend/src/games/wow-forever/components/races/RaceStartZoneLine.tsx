@@ -4,13 +4,14 @@ import { PROVENANCE_DETAIL } from "@mygamingassistant/api-client/wow/data/proven
 import { RACES_TEXT } from "@mygamingassistant/api-client/wow/data/races/racesConfig";
 import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
 import type { RaceStartZone } from "@mygamingassistant/api-client/wow/types/races/raceStartZone";
+import { RACES_COPY } from "@mygamingassistant/api-client/wow/data/races/racesCopy";
 
 /** "Starts in Elwynn Forest" + its badge (Classic data, or Unconfirmed for a race Classic doesn't have) + a World Map link. */
 export default function RaceStartZoneLine({ zone }: { zone: RaceStartZone }) {
   return (
     <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm" data-testid="race-start-zone">
       <span>
-        Starts in <span className="font-medium">{zone.name}</span>
+        {RACES_COPY.startsIn} <span className="font-medium">{zone.name}</span>
       </span>
       {zone.basis === "classic" ? (
         <ProvenanceBadge provenance={PROVENANCE.classic} />

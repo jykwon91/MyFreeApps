@@ -11,7 +11,7 @@ import ClassLinkPicker from "@/games/wow-forever/components/shared/ClassLinkPick
 import SegmentedToggle from "@/games/wow-forever/components/shared/SegmentedToggle";
 import { WOW_CLASSES } from "@mygamingassistant/api-client/wow/data/classes";
 import { WOW_ICONS } from "@mygamingassistant/api-client/wow/data/icons/wowIconData";
-import { fileIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIcons";
+import { fileIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIconUrls";
 
 const TALENT_FILES = import.meta.glob<unknown>("../../../api-client/src/wow/data/talents/*.json", { eager: true, import: "default" });
 

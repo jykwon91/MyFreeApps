@@ -1,7 +1,7 @@
 import { cn, Select } from "@platform/ui";
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
 import { findClass, WOW_CLASSES, type WowClass, type WowClassId } from "@mygamingassistant/api-client/wow/data/classes";
-import { classIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIcons";
+import { classIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIconUrls";
 import type { ClassSelectAllOption } from "@mygamingassistant/api-client/wow/types/classes/classSelectAllOption";
 
 /** The `allOption`'s value; no class has this id. */

@@ -2,8 +2,9 @@ import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBad
 import ChangeSubSection from "@/games/wow-forever/components/classes/ChangeSubSection";
 import { CHANGES_PATH, CHANGE_CATEGORY_PARAM, CHANGE_CLASS_PARAM } from "@mygamingassistant/api-client/wow/data/changes/changeFeedConfig";
 import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
-import type { ClassChanges } from "@mygamingassistant/api-client/wow/hooks/useClassChanges";
+import type { ClassChanges } from "@mygamingassistant/api-client/wow/types/changes/classChanges";
 import type { WowClassId } from "@mygamingassistant/api-client/wow/data/classes";
+import { CLASSES_COPY } from "@mygamingassistant/api-client/wow/data/classes/classesCopy";
 
 interface ClassChangesSectionProps {
   classId: WowClassId;
@@ -21,19 +22,19 @@ export default function ClassChangesSection({ classId, data }: ClassChangesSecti
         id="class-changes-heading"
         className="flex flex-wrap items-center gap-2 text-sm font-semibold uppercase tracking-wide text-muted-foreground"
       >
-        Changed vs Classic
+        {CLASSES_COPY.changedVsClassic}
         <ProvenanceBadge provenance={PROVENANCE.classic} />
       </h2>
 
       <ChangeSubSection
-        heading="Talents"
+        heading={CLASSES_COPY.changedTalents}
         entries={data.talents}
         seeAllHref={talentsUrl}
         testId="class-changes-talents"
       />
 
       <ChangeSubSection
-        heading="Class spells"
+        heading={CLASSES_COPY.changedSpells}
         entries={data.spells}
         spellbookClassId={classId}
         seeAllHref={spellsUrl}

@@ -1,7 +1,7 @@
 import clsx from "clsx";
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
 import { TALENT_RANK_TEXT } from "@mygamingassistant/api-client/wow/data/talents/talentCellStyles";
-import { fileIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIcons";
+import { fileIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIconUrls";
 import type { Talent } from "@mygamingassistant/api-client/wow/types/talents/talent";
 import type { TalentCellState } from "@mygamingassistant/api-client/wow/types/talents/talentCellState";
 

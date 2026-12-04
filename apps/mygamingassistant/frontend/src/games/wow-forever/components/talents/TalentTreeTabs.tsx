@@ -1,5 +1,5 @@
 import SegmentedToggle from "@/games/wow-forever/components/shared/SegmentedToggle";
-import { fileIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIcons";
+import { fileIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIconUrls";
 import { treePoints } from "@mygamingassistant/api-client/wow/lib/talents/talentRules";
 import type { TalentBuild } from "@mygamingassistant/api-client/wow/types/talents/talentBuild";
 import type { TalentTree } from "@mygamingassistant/api-client/wow/types/talents/talentTree";

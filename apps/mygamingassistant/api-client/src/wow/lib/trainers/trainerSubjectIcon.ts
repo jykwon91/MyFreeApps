@@ -1,4 +1,5 @@
-import { classIcon, professionIcon } from "../icons/wowIcons";
+import { professionIcon } from "../icons/wowIcons";
+import { classIcon } from "../icons/wowIconUrls";
 import type { TrainerSubject } from "../../types/trainers/trainerSubject";
 import type { WowIcon } from "../../types/icons/wowIcon";
 

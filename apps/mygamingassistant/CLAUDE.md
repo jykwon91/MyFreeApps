@@ -115,7 +115,9 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
   website's is `frontend/…/web/webPlatform.ts`, set in `main.tsx` and `test/setup.ts`):
   `hooks/useWowSearchParams.ts` for the query, `lib/platform/deviceStorage.ts` for saved values,
   `lib/platform/visitStorage.ts` for text kept only for the visit (the Ask chat, a suggestion draft),
-  `lib/platform/reloadApp.ts` for "Try again" after a failed `import()`, `lib/platform/notify.ts` for toasts,
+  `lib/platform/reloadApp.ts` for "Try again" after a failed `import()` on pages not yet on the phone
+  (races, Hunter pets and class changes retry in place with `hooks/useRetryableLoad.ts`; use that for any page
+  the phone gets), `lib/platform/notify.ts` for toasts,
   `dataFiles` for the big data files and walk graphs, and `randomUuid`, `turnstileSiteKey` and `preloadImage`.
   Data names a line icon (`types/wowSymbolName.ts`) and the website draws it (`web/wowSymbols.ts`). Data is
   loaded with plain `import("….json")`, which Vite and Metro both read; no `?raw`, `?url` or `import.meta`.
@@ -1814,8 +1816,11 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
 - `components/shared/GameIcon.tsx` (`icon`, `size` 16/24/32/48, `alt` — "" when
   the name is printed next to it) shows an item/spell icon in a frame ringed in
   the item's quality colour, lazy-loaded; no icon or a failed load = a same-size
-  neutral placeholder. Look-ups: `lib/icons/wowIcons.ts` (`itemIcon`,
-  `spellIcon`, `recipeIcon`, `fileIcon`, `professionIcon`, `classIcon`, `iconUrl`) against
+  neutral placeholder. An icon whose file id is known: `lib/icons/wowIconUrls.ts` (`fileIcon`,
+  `classIcon`, `iconUrl`), which reads only the build in `data/icons/wowIconBuild.json`
+  (**GENERATED** beside the map) — pages that need nothing else must not import the map.
+  Look-ups by item / spell / profession: `lib/icons/wowIcons.ts` (`itemIcon`,
+  `spellIcon`, `recipeIcon`, `professionIcon`) against
   `data/icons/wowIcons.json` — **GENERATED** by `python -m scripts.wow_icons.build`
   (item → `Item.IconFileDataID`, else its default appearance's icon; spell →
   `SpellMisc`; profession → its SkillLine's icon in `skills`, keyed by

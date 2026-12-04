@@ -19,7 +19,8 @@ client tables (pinned build, ``scripts/wow_world_map/sources.py``) and writes
      "files": [132152, ...]}                # icon files a page names directly (talents, downrank, spellbook, races)
 
 The frontend joins names to icons by id; the images themselves are published
-by ``python -m scripts.wow_icons.publish`` (never committed). Game data and
+by ``python -m scripts.wow_icons.publish`` (never committed). The build is also
+written to ``wowIconBuild.json``. Game data and
 icons © Blizzard Entertainment.
 """
 from __future__ import annotations
@@ -64,6 +65,8 @@ RARE_SPAWNS_FILE = WOW_DATA_DIR / "rares" / "classic" / "rareSpawns.json"
 LIBRARY_FILE = WOW_DATA_DIR / "library" / "library.json"
 LEGACY_FILE = WOW_DATA_DIR / "legacy" / "legacy.json"
 OUT_FILE = WOW_DATA_DIR / "icons" / "wowIcons.json"
+# The map's client build on its own, beside it: drawing one icon mustn't load the whole map.
+BUILD_FILE_NAME = "wowIconBuild.json"
 # Every profession the pages name, by SkillLine id (the frontend's `PROFESSION_SKILL_LINES`):
 # First Aid, Blacksmithing, Leatherworking, Alchemy, Herbalism, Cooking, Mining, Tailoring,
 # Engineering, Enchanting, Fishing, Skinning.
@@ -90,11 +93,13 @@ def cooking_item_ids(path: Path = COOKING_FILE) -> set[int]:
 
 
 def write_icon_map(path: Path, payload: dict[str, Any]) -> None:
-    """The map as JSON with one id per line, so a client update's diff shows which icons moved."""
+    """The map as JSON with one id per line, so a client update's diff shows which icons moved, and its build beside it."""
     text = json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
     text = _ENTRY_BREAK.sub(r'\1,\n"', text)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text + "\n", encoding="utf-8")
+    build = json.dumps({"build": payload["build"]}, separators=(",", ":"))
+    path.with_name(BUILD_FILE_NAME).write_text(build + "\n", encoding="utf-8")
 
 
 def gear_item_ids(path: Path = ITEMS_FILE) -> set[int]:

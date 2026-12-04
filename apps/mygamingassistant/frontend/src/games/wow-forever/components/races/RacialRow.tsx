@@ -4,9 +4,10 @@ import RacialVariantLines from "@/games/wow-forever/components/races/RacialVaria
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
 import { RACES_TEXT, RACIAL_KIND_LABEL, RACIAL_STATUS } from "@mygamingassistant/api-client/wow/data/races/racesConfig";
-import { fileIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIcons";
+import { fileIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIconUrls";
 import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
 import type { Racial } from "@mygamingassistant/api-client/wow/types/races/racial";
+import { RACES_COPY } from "@mygamingassistant/api-client/wow/data/races/racesCopy";
 
 /** One racial: icon, name (its own anchor), Active/Passive, status, then its text — or Classic's next to Forever's when it changed. */
 export default function RacialRow({ racial }: { racial: Racial }) {
@@ -24,7 +25,7 @@ export default function RacialRow({ racial }: { racial: Racial }) {
             <span className="rounded border px-1.5 text-xs text-muted-foreground">{RACIAL_KIND_LABEL[racial.kind]}</span>
             <RacialStatusChip status={racial.status} />
           </div>
-          {racial.wasName ? <p className="text-xs text-muted-foreground">Was: {racial.wasName}</p> : null}
+          {racial.wasName ? <p className="text-xs text-muted-foreground">{RACES_COPY.wasName(racial.wasName)}</p> : null}
         </div>
       </div>
       <div className="space-y-2 text-sm">

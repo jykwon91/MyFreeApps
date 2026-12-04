@@ -14,6 +14,7 @@ import pytest
 from PIL import Image
 
 from scripts.wow_icons.build import (
+    BUILD_FILE_NAME,
     OUT_FILE,
     PROFESSION_SKILL_LINES,
     cooking_item_ids,
@@ -271,3 +272,14 @@ def test_committed_map_covers_every_id_the_pages_name() -> None:
     assert wanted.files <= set(icon_map["files"])
     assert {int(k) for k in icon_map["skills"]} == set(PROFESSION_SKILL_LINES)
     assert icon_map["build"] in icon_map["source"]
+
+
+def test_writing_the_icon_map_writes_its_build_beside_it(tmp_path: Path) -> None:
+    out = tmp_path / "wowIcons.json"
+    write_icon_map(out, {"build": "1.2.3.4", "items": {}, "spells": {}, "skills": {}, "files": []})
+    assert json.loads((tmp_path / BUILD_FILE_NAME).read_text(encoding="utf-8")) == {"build": "1.2.3.4"}
+
+
+def test_committed_build_file_matches_the_committed_map() -> None:
+    built = json.loads(OUT_FILE.with_name(BUILD_FILE_NAME).read_text(encoding="utf-8"))
+    assert built == {"build": json.loads(OUT_FILE.read_text(encoding="utf-8"))["build"]}

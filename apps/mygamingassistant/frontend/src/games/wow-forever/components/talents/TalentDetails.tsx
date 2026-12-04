@@ -1,7 +1,7 @@
 import { Minus, Plus } from "lucide-react";
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
 import TalentRankText from "@/games/wow-forever/components/talents/TalentRankText";
-import { fileIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIcons";
+import { fileIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIconUrls";
 import { talentBlockMessage } from "@mygamingassistant/api-client/wow/lib/talents/talentBlockMessage";
 import { allTalentRankLines, talentRankLines, isChangedInForever } from "@mygamingassistant/api-client/wow/lib/talents/talentRankLines";
 import { addBlock, removeBlock } from "@mygamingassistant/api-client/wow/lib/talents/talentRules";
