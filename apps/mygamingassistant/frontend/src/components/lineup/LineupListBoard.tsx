@@ -13,7 +13,7 @@
  * this drops idle browser CPU from ~10% to near zero.
  */
 import { useMemo } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useLiveSearchParams } from "@platform/ui";
 import type { Lineup, Game } from "@mygamingassistant/api-client/types/game";
 import { zoneAnchorId } from "./glanceBoardUtils";
 import { groupByZone } from "@mygamingassistant/api-client/utils/groupByZone";
@@ -55,7 +55,7 @@ export default function LineupListBoard({
   editingLineupId = null,
 }: LineupListBoardProps) {
   const groups = useMemo(() => groupByZone(lineups), [lineups]);
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useLiveSearchParams();
 
   // ?lineup=<id> — set by a minimap pin click (MapSpatialSidebar). The matching
   // row auto-expands + scrolls into view: "navigate to the lineup and expanded".

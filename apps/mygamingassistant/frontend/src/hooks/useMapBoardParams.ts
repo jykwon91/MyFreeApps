@@ -17,8 +17,9 @@
  *   ?edit   lineup id open in the pin editor (superuser)
  */
 import { useCallback } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useLiveSearchParams } from "@platform/ui";
 import type { PinMode } from "@/components/lineup/MapLineupPins";
+import { withParam, withToggledListValue, withToggledParam } from "@/lib/searchParamChanges";
 
 /**
  * Pins default to "both" — the operator wants to eyeball placements without
@@ -33,27 +34,31 @@ function parsePinMode(raw: string | null): PinMode | null {
 }
 
 export function useMapBoardParams() {
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useLiveSearchParams();
 
   /** Set a param to `value`, or drop it entirely when `value` is null/empty. */
   const updateParam = useCallback(
-    (key: string, value: string | null) => {
-      setSearchParams(
-        (prev) => {
-          const next = new URLSearchParams(prev);
-          if (value) next.set(key, value);
-          else next.delete(key);
-          return next;
-        },
-        { replace: true },
-      );
-    },
+    (key: string, value: string | null) => setSearchParams((prev) => withParam(prev, key, value), { replace: true }),
+    [setSearchParams],
+  );
+
+  /** Set a param to `value`, or drop it when it already is. */
+  const toggleParam = useCallback(
+    (key: string, value: string) => setSearchParams((prev) => withToggledParam(prev, key, value), { replace: true }),
+    [setSearchParams],
+  );
+
+  /** Add a utility to the `?util=` filter, or take it out. */
+  const toggleUtil = useCallback(
+    (slug: string) => setSearchParams((prev) => withToggledListValue(prev, "util", slug), { replace: true }),
     [setSearchParams],
   );
 
   return {
     searchParams,
     updateParam,
+    toggleParam,
+    toggleUtil,
     side: searchParams.get("side") ?? "any",
     util: searchParams.get("util") ?? "",
     isRoundMode: searchParams.get("round") === "1",

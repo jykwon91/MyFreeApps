@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useCallback } from "react";
+import { useDelayedSearchText } from "./useDelayedSearchText";
 import { useWowSearchParams } from "./useWowSearchParams";
 import type { DebouncedSearchParam } from "../types/debouncedSearchParam";
 
@@ -9,34 +10,19 @@ import type { DebouncedSearchParam } from "../types/debouncedSearchParam";
 export function useDebouncedSearchParam(param: string, delayMs: number): DebouncedSearchParam {
   const [params, setParams] = useWowSearchParams();
   const value = params.get(param) ?? "";
-  const [text, setText] = useState(value);
-  const [urlValue, setUrlValue] = useState(value);
-
-  // The URL can change underneath (a link, Back): follow it — but not our own
-  // trimmed write, or "linen " would lose its space mid-typing.
-  if (value !== urlValue) {
-    setUrlValue(value);
-    if (value !== text.trim()) setText(value);
-  }
-
-  useEffect(() => {
-    const next = text.trim();
-    if (next === value) return undefined;
-    const timer = setTimeout(
-      () =>
-        setParams(
-          (current) => {
-            const updated = new URLSearchParams(current);
-            if (next) updated.set(param, next);
-            else updated.delete(param);
-            return updated;
-          },
-          { replace: true },
-        ),
-      delayMs,
-    );
-    return () => clearTimeout(timer);
-  }, [text, value, param, delayMs, setParams]);
-
+  const save = useCallback(
+    (next: string) =>
+      setParams(
+        (current) => {
+          const updated = new URLSearchParams(current);
+          if (next) updated.set(param, next);
+          else updated.delete(param);
+          return updated;
+        },
+        { replace: true },
+      ),
+    [param, setParams],
+  );
+  const [text, setText] = useDelayedSearchText(value, delayMs, save);
   return { text, setText, value };
 }

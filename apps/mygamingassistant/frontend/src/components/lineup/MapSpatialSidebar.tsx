@@ -17,7 +17,7 @@
  *     Save & Next then walks the rest of the queue. (The expanded row's
  *     "Adjust pin" button remains a second entry point for the same ?edit=.)
  */
-import { useSearchParams } from "react-router-dom";
+import { useLiveSearchParams } from "@platform/ui";
 import GlanceBoardMinimapSidebar from "./GlanceBoardMinimapSidebar";
 import PinModeToggle from "./PinModeToggle";
 import PinEditPanel from "./PinEditPanel";
@@ -53,7 +53,7 @@ export default function MapSpatialSidebar({
   highlightedLineupId = null,
 }: Props) {
   const editor = usePinEditor({ lineups, isSuperuser });
-  const [, setSearchParams] = useSearchParams();
+  const [, setSearchParams] = useLiveSearchParams();
 
   function handlePinSelect(lineupId: string) {
     // ?lineup=<id> tells LineupListRow to scroll its row into view + expand the

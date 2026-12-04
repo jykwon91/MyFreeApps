@@ -13,7 +13,7 @@
  *   cols=1|2|3|4           — tiles per row in the grid
  */
 import { useCallback, useMemo } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useLiveSearchParams } from "@platform/ui";
 
 export type PaneMode = "still" | "clip";
 export type LandingMode = "clip" | "text";
@@ -55,7 +55,7 @@ export interface UseDesignKnobsReturn {
 }
 
 export function useDesignKnobs(): UseDesignKnobsReturn {
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useLiveSearchParams();
 
   const knobs = useMemo<DesignKnobs>(
     () => ({
