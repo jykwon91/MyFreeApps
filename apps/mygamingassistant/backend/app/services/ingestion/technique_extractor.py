@@ -39,6 +39,8 @@ from typing import Optional
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from platform_shared.core.storable_exception_text import storable_exception_text
+
 from app.core.config import settings
 from app.models.game.lineup import Lineup
 from app.repositories.game import lineup_repo
@@ -245,7 +247,7 @@ async def extract_technique_for_lineup(
             return TechniqueGenerationResult(
                 status="failed",
                 error_codes=["technique_persist_failed"],
-                reasoning=f"technique commit failed: {exc}",
+                reasoning=f"technique commit failed: {storable_exception_text(exc)}",
                 confidence=result.confidence,
             )
 

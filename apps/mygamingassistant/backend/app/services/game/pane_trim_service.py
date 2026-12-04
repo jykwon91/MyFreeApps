@@ -47,6 +47,8 @@ from pathlib import Path
 from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from platform_shared.core.storable_exception_text import storable_exception_text
+
 from app.core.storage import get_storage
 from app.models.game.lineup import Lineup
 from app.repositories.game.lineup_repo import (
@@ -171,7 +173,7 @@ async def trim_pane_clip(
         )
         raise HTTPException(
             status_code=502,
-            detail=f"could not download source clip from storage: {exc}",
+            detail=f"could not download source clip from storage: {storable_exception_text(exc)}",
         ) from exc
 
     # Write source bytes to a temp file so ffmpeg can input-seek through it.
@@ -219,7 +221,7 @@ async def trim_pane_clip(
             )
             raise HTTPException(
                 status_code=502,
-                detail=f"could not upload trimmed clip to storage: {exc}",
+                detail=f"could not upload trimmed clip to storage: {storable_exception_text(exc)}",
             ) from exc
 
         updated = await persist(

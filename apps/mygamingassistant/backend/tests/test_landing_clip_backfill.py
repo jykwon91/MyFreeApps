@@ -18,9 +18,7 @@ from app.services.ingestion.landing_clip_backfill import (
     LandingClipBackfillStats,
     backfill_landing_clips,
 )
-from app.services.ingestion.landing_clip_generator import (
-    LandingClipGenerationResult,
-)
+from app.services.ingestion.landing_clip_generation_result import LandingClipGenerationResult
 from app.services.ingestion.youtube_fetcher import (
     VideoDownloadError,
     YouTubeFetchError,

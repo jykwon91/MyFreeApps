@@ -27,6 +27,7 @@ from decimal import Decimal
 import anthropic
 from anthropic import Timeout
 from platform_shared.core.model_output_log import describe_model_output
+from platform_shared.core.storable_exception_text import storable_exception_text
 from platform_shared.extraction import create_with_backoff, extraction_error_from_anthropic
 
 from app.core.claude_retry_constants import CLAUDE_SDK_MAX_RETRIES, WORKER_CLAUDE_RETRY
@@ -169,7 +170,7 @@ async def call_claude_with_meta(
                 message=message,
                 duration_ms=int((time.monotonic() - started_at) * 1000),
                 status="error",
-                error_message=str(exc)[:500],
+                error_message=storable_exception_text(exc)[:500],
             )
         except Exception:
             logger.exception(

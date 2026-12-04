@@ -33,6 +33,8 @@ from dataclasses import dataclass, field
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from platform_shared.core.storable_exception_text import storable_exception_text
+
 from app.models.game.lineup import Lineup
 from app.repositories.game import lineup_repo
 from app.services.ingestion.poster_generator import (
@@ -107,7 +109,7 @@ async def backfill_posters(db: AsyncSession) -> PosterBackfillStats:
             stats.stand_failed += 1
             stats.landing_failed += 1
             stats.errors.append(
-                f"{lineup.id}: unexpected:{type(exc).__name__} {exc}"
+                f"{lineup.id}: unexpected:{type(exc).__name__} {storable_exception_text(exc)}"
             )
             continue
 

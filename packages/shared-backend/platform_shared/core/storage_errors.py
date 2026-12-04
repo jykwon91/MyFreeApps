@@ -21,6 +21,8 @@ from typing import Final
 import urllib3
 from minio.error import InvalidResponseError, MinioException, S3Error, ServerError
 
+from platform_shared.core.storable_exception_text import storable_exception_text
+
 STORAGE_UNAVAILABLE_ERRORS: Final[tuple[type[Exception], ...]] = (
     MinioException,
     urllib3.exceptions.HTTPError,
@@ -49,7 +51,7 @@ def describe_storage_error(exc: BaseException) -> str:
         return f"ServerError status={exc.status_code}"
     if isinstance(exc, InvalidResponseError):
         return "InvalidResponseError"
-    return f"{type(exc).__name__}: {exc}"
+    return f"{type(exc).__name__}: {storable_exception_text(exc)}"
 
 
 __all__ = ["STORAGE_UNAVAILABLE_ERRORS", "describe_storage_error", "storage_error_code"]

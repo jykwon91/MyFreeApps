@@ -34,6 +34,8 @@ from pathlib import Path
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from platform_shared.core.storable_exception_text import storable_exception_text
+
 from app.core.config import settings
 from app.models.game.lineup import Lineup
 from app.models.game.utility_type import UtilityType
@@ -210,7 +212,7 @@ async def backfill_landing_clips(db: AsyncSession) -> LandingClipBackfillStats:
                     )
                     stats.failed += 1
                     stats.errors.append(
-                        f"{lineup.id}: unexpected:{type(exc).__name__} {exc}"
+                        f"{lineup.id}: unexpected:{type(exc).__name__} {storable_exception_text(exc)}"
                     )
                     continue
 

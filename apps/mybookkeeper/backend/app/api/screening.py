@@ -24,6 +24,7 @@ import uuid
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from platform_shared.api.storage_http import storage_not_configured_http_exception
 from platform_shared.core.capped_upload import read_upload_or_reject
+from platform_shared.core.storable_exception_text import storable_exception_text
 
 from app.core.context import RequestContext
 from app.core.permissions import current_org_member, require_write_access
@@ -179,7 +180,7 @@ async def upload_screening_result(
         # importing the class here would create a circular import surface.
         cls_name = type(exc).__name__
         if cls_name in {"ReportRejected", "VirusFound"}:
-            reason = getattr(exc, "reason", str(exc))
+            reason = getattr(exc, "reason", storable_exception_text(exc))
             status_code = 413 if reason.startswith("file exceeds") else 415
             raise HTTPException(status_code=status_code, detail=reason) from exc
         raise

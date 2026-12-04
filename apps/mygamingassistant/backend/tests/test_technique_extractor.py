@@ -8,20 +8,19 @@ test posture exactly so the two paths stay symmetric.
 """
 from __future__ import annotations
 
+import sqlite3
 import types
 import uuid
 from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from sqlalchemy.exc import IntegrityError
 
 from app.services.classification.classification_result import (
     ThrowTechniqueResult,
 )
-from app.services.ingestion.technique_extractor import (
-    TechniqueGenerationResult,
-    extract_technique_for_lineup,
-)
+from app.services.ingestion.technique_extractor import extract_technique_for_lineup
 from app.services.ingestion.frame_extractor import FrameExtractionError
 from app.services.ingestion.youtube_fetcher import VideoDownloadError
 
@@ -399,3 +398,43 @@ class TestExtractTechniqueFailures:
             )
         assert result.status == "failed"
         assert result.error_codes == ["technique_persist_failed"]
+
+    @pytest.mark.asyncio
+    async def test_persist_failure_reason_holds_no_row_values(self, tmp_path: Path):
+        """The reason reaches API replies, and a database error's message
+        carries the row it rejected."""
+        v = tmp_path / "v.mp4"
+        v.write_bytes(b"x")
+        rejected = IntegrityError(
+            "UPDATE lineups SET technique = ?",
+            ("private-row-value",),
+            sqlite3.IntegrityError("CHECK constraint failed: private-row-value"),
+        )
+        with (
+            patch(f"{_MOD}.settings", _settings()),
+            patch(
+                f"{_MOD}.clip_window_timestamps",
+                return_value=[1.0, 2.0, 3.0, 4.0],
+            ),
+            patch(
+                f"{_MOD}.extract_frames_downscaled",
+                new=AsyncMock(return_value=[_FAKE_PNG] * 4),
+            ),
+            patch(
+                f"{_MOD}.classify_throw_technique_from_frames",
+                new=AsyncMock(return_value=_technique()),
+            ),
+            patch(
+                f"{_MOD}.lineup_repo.set_technique",
+                new=AsyncMock(side_effect=rejected),
+            ),
+        ):
+            result = await extract_technique_for_lineup(
+                MagicMock(),
+                _lineup(),
+                chapter_start=0.0,
+                chapter_end=30.0,
+                video_path=v,
+            )
+        assert "private-row-value" not in result.reasoning
+        assert "[database message withheld]" in result.reasoning

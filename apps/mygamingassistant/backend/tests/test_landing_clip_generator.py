@@ -21,7 +21,6 @@ import pytest
 from app.services.classification.classification_result import ThrowTimingResult
 from app.services.ingestion.frame_extractor import ClipCutError, FrameExtractionError
 from app.services.ingestion.landing_clip_generator import (
-    LandingClipGenerationResult,
     _compute_landing_bounds,
     generate_landing_clip_for_lineup,
     pending_landing_clip_key,

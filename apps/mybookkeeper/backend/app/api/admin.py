@@ -12,6 +12,7 @@ from platform_shared.api.admin_auth_events_router import (
     build_admin_auth_events_router,
 )
 from platform_shared.core import async_storage
+from platform_shared.core.storage_errors import describe_storage_error
 
 from app.core.config import settings
 from app.core.permissions import current_admin
@@ -62,14 +63,14 @@ async def storage_health(user: User = Depends(current_admin)) -> dict:
                         expires_in_seconds=60,
                     )
                 except Exception as exc:  # noqa: BLE001
-                    sign_error = repr(exc)
+                    sign_error = describe_storage_error(exc)
                 try:
                     bucket_reachable = await async_storage.bucket_exists(client)
                 except Exception as exc:  # noqa: BLE001
                     bucket_reachable = False
-                    bucket_error = repr(exc)
+                    bucket_error = describe_storage_error(exc)
         except Exception as exc:  # noqa: BLE001
-            sign_error = repr(exc)
+            sign_error = describe_storage_error(exc)
 
     return {
         "configured": configured,

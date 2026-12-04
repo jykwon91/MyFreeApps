@@ -16,7 +16,7 @@ import pytest
 
 from app.services.ingestion.chapter_parser import Chapter
 from app.services.ingestion.clip_backfill import backfill_clips
-from app.services.ingestion.clip_generator import ClipGenerationResult
+from app.services.ingestion.clip_generation_result import ClipGenerationResult
 from app.services.ingestion.youtube_fetcher import (
     VideoDownloadError,
     YouTubeFetchError,

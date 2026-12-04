@@ -37,6 +37,8 @@ from typing import Optional
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from platform_shared.core.storable_exception_text import storable_exception_text
+
 from app.core.storage import get_storage
 from app.models.game.lineup import Lineup
 from app.repositories.game import lineup_repo
@@ -94,7 +96,7 @@ async def _resolve_release_ts_via_throw_localizer(
             "micro_clip_helpers: throw localizer raised: lineup=%s error=%s",
             lineup.id, str(exc),
         )
-        return None, [f"throw_localizer_raised:{type(exc).__name__}"], str(exc)
+        return None, [f"throw_localizer_raised:{type(exc).__name__}"], storable_exception_text(exc)
 
     timing = refined.timing
     if not timing.success:
@@ -165,7 +167,7 @@ async def _resolve_stand_ts(
             "micro_clip_helpers: stand localizer raised: lineup=%s error=%s",
             lineup.id, str(exc),
         )
-        return None, [f"stand_localizer_raised:{type(exc).__name__}"], str(exc)
+        return None, [f"stand_localizer_raised:{type(exc).__name__}"], storable_exception_text(exc)
 
     timing = refined.timing
     if not timing.success:
@@ -270,7 +272,7 @@ async def _resolve_aim_ts(
             "micro_clip_helpers: aim localizer raised: lineup=%s error=%s",
             lineup.id, str(exc),
         )
-        return None, [f"aim_localizer_raised:{type(exc).__name__}"], str(exc)
+        return None, [f"aim_localizer_raised:{type(exc).__name__}"], storable_exception_text(exc)
 
     timing = refined.timing
     if not timing.success:

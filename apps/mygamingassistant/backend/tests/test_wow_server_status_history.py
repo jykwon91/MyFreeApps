@@ -12,12 +12,15 @@ Covers:
 from __future__ import annotations
 
 import logging
+import sqlite3
 from datetime import datetime, timedelta, timezone
+from unittest.mock import AsyncMock
 
 import pytest
 import pytest_asyncio
 from httpx import AsyncClient
 from sqlalchemy import delete, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.wow_server_status import (
@@ -183,6 +186,26 @@ async def test_record_all_stores_nothing_when_blizzard_fails_and_keeps_going(
     assert await _stored(empty_history, "kr") == []
     # The failure reason reaches the logs, never just "failed".
     assert any("InternalServerError" in r.getMessage() for r in caplog.records)
+
+
+async def test_record_all_reports_a_database_crash_without_row_values(
+    empty_history: AsyncSession, bound_unit_of_work: AsyncSession, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    rejected = IntegrityError(
+        "INSERT INTO server_status_samples VALUES (?)",
+        ("private-row-value",),
+        sqlite3.IntegrityError("CHECK constraint failed: private-row-value"),
+    )
+    monkeypatch.setattr(svc, "record_region", AsyncMock(side_effect=rejected))
+
+    async def fetch(region: str) -> ServerStatusResponse:
+        return _status(region)
+
+    [outcome] = await svc.record_all(regions=("us",), fetch=fetch)
+
+    assert outcome.outcome == OUTCOME_FAILED
+    assert "private-row-value" not in (outcome.error or "")
+    assert "[database message withheld]" in (outcome.error or "")
 
 
 # ---------------------------------------------------------------------------

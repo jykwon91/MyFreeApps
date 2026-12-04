@@ -28,7 +28,7 @@ from app.models.game.utility_type import UtilityType
 from app.services.ingestion.chapter_parser import Chapter
 from app.services.ingestion.youtube_fetcher import VideoMeta
 from app.services.classification.classification_result import ClassificationResult
-from app.services.ingestion.clip_generator import ClipGenerationResult
+from app.services.ingestion.clip_generation_result import ClipGenerationResult
 
 FAKE_VIDEO = VideoMeta(
     video_id="vid_cls_001",
@@ -112,10 +112,8 @@ def _grid_env(tmp_path: Path, fake_video_path: Path, *, classify_mock, clip_mock
     """
     from unittest.mock import AsyncMock as _AsyncMock
 
-    from app.services.ingestion.clip_generator import ClipGenerationResult
-    from app.services.ingestion.landing_clip_generator import (
-        LandingClipGenerationResult,
-    )
+    from app.services.ingestion.clip_generation_result import ClipGenerationResult
+    from app.services.ingestion.landing_clip_generation_result import LandingClipGenerationResult
     from app.services.ingestion.micro_clip_generator import (
         MicroClipGenerationResult,
     )

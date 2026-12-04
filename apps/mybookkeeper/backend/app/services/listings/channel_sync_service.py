@@ -33,6 +33,7 @@ import httpx
 from platform_shared.core.audit_actor import audit_actor
 from platform_shared.core.capped_fetch import fetch_capped
 from platform_shared.core.capped_fetch_error import CappedFetchError
+from platform_shared.core.storable_exception_text import storable_exception_text
 from platform_shared.core.url_safety import UnsafeURLError
 
 from app.core.config import settings
@@ -55,7 +56,7 @@ ImportErrorCategory = Literal["transient", "auth", "config", "unknown"]
 
 def _failure_message(exc: BaseException) -> str:
     """Exception text safe to log: httpx embeds the full feed URL in it."""
-    return redact_urls_in_text(f"{type(exc).__name__}: {exc}")
+    return redact_urls_in_text(f"{type(exc).__name__}: {storable_exception_text(exc)}")
 
 
 def _user_agent() -> str:
