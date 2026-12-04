@@ -1,5 +1,6 @@
 import clsx from "clsx";
 import { useCallback, useMemo, useState } from "react";
+import { flushSync } from "react-dom";
 import { AlertBox, useIsAuthenticated } from "@platform/ui";
 import WowPageHeader from "@/games/wow-forever/components/shared/WowPageHeader";
 import WaypointsAddonCard from "@/games/wow-forever/components/waypointsAddon/WaypointsAddonCard";
@@ -140,11 +141,14 @@ export default function WowWorldMapPage() {
     onDirections: planner.directionsTo,
   };
   const showMap = () => document.getElementById(MAP_PANEL_ID)?.scrollIntoView({ block: "start" });
-  /** Into theater mode, the bigger map is brought into view; out of it, the page stays where it is. */
+  /**
+   * Into theater mode, the bigger map is brought into view; out of it, the page stays where it is.
+   * The bigger layout is committed first (flushSync), so the scroll lands on it in the same task.
+   */
   function toggleTheater() {
     const entering = !theater.active;
-    theater.toggle();
-    if (entering) requestAnimationFrame(showMap);
+    flushSync(theater.toggle);
+    if (entering) showMap();
   }
 
   /** All props for WorldMapPanel, excluding theater-mode control props. */
