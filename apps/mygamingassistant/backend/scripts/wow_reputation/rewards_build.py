@@ -29,11 +29,12 @@ import shutil
 from pathlib import Path
 from typing import Any
 
-from scripts.wow_food.build import CLASSIC_LICENSE, WOW_DATA_DIR
+from scripts.wow_food.build import CLASSIC_LICENSE
 from scripts.wow_food.recipe_sources import VENDOR_COLUMNS, territory_of
 from scripts.wow_gear.build import write_json
 from scripts.wow_gear.loot import as_int
 from scripts.wow_items.forever_items import hotfix_cache_path, load_forever_item_tables
+from scripts.wow_paths import WOW_DATA_DIR
 from scripts.wow_reputation.rewards import (
     EARN_INSTANCE_COLUMNS,
     EARN_KILL_COLUMNS,

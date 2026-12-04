@@ -30,7 +30,6 @@ import re
 from pathlib import Path
 from typing import Any
 
-from scripts.wow_food.build import WOW_DATA_DIR
 from scripts.wow_forever_quests.paths import FOREVER_DUNGEON_QUESTS_FILE
 from scripts.wow_icons.ids import (
     IconIds,
@@ -43,6 +42,7 @@ from scripts.wow_icons.ids import (
     talent_file_ids,
 )
 from scripts.wow_items.forever_items import hotfix_cache_path, load_forever_item_tables, load_forever_tables
+from scripts.wow_paths import WOW_DATA_DIR
 from scripts.wow_world_map.sources import WAGO_BRANCH, WAGO_BUILD, wago_table
 
 CLASS_DETAILS_FILE = WOW_DATA_DIR / "classes" / "classDetails.json"

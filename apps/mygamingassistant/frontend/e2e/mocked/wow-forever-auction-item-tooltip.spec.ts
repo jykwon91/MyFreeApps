@@ -12,6 +12,7 @@
  * Run: npx playwright test --config=playwright.layout.config.ts wow-forever-auction-item-tooltip
  */
 import type { Locator, Page } from "@playwright/test";
+import { apiPath } from "@platform/ui/test-support/apiPath";
 import { test, expect } from "@platform/ui/test-support/crashGuard";
 import { stubUnmatchedApi } from "@platform/ui/test-support/mockSession";
 
@@ -19,8 +20,7 @@ const PLAYER_KEY = "mga.wowForever.worldMap.player.v1";
 const COLUMNS = ["item_id", "market_value", "min_buyout", "quantity", "listings", "name"];
 const UPDATED_AT = "2026-11-13T09:00:00Z";
 const NOW = new Date("2026-11-13T12:00:00Z");
-// The API path only: a `**/wow/prices**` glob would also take the dev server's modules in src/wow/prices/.
-const PRICES = /\/api\/wow\/prices/;
+const PRICES = apiPath(/^\/wow\/prices/);
 
 // Real Forever items: the ring on the auction house, and the two rings the character wears.
 const PRECISION_RING = 1491; // +6 Agility, +3 Spirit

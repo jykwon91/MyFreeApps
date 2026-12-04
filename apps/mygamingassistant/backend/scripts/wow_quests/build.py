@@ -53,9 +53,10 @@ from scripts.wow_dungeons.quests import (
     quest_links,
     shown_level,
 )
-from scripts.wow_food.build import CLASSIC_LICENSE, WOW_DATA_DIR
+from scripts.wow_food.build import CLASSIC_LICENSE
 from scripts.wow_gear.build import write_json
 from scripts.wow_item_pages.loot_chances import as_int
+from scripts.wow_paths import WOW_DATA_DIR
 from scripts.wow_world_map.quests import GIVER_COLUMNS as WORLD_GIVER_COLUMNS, quest_side
 from scripts.wow_world_map.sources import (
     CMANGOS_COMMIT,

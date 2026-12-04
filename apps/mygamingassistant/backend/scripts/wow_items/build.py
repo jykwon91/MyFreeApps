@@ -33,7 +33,7 @@ import shutil
 from pathlib import Path
 from typing import Any
 
-from scripts.wow_food.build import CLASSIC_LICENSE, WOW_DATA_DIR
+from scripts.wow_food.build import CLASSIC_LICENSE
 from scripts.wow_items.client_ids import (
     BONUS_ARMOR_STAT_ID,
     CASTER_WEAPON_FLAG,
@@ -59,6 +59,7 @@ from scripts.wow_items.formula import (
     stat_values,
     weapon_damage,
 )
+from scripts.wow_paths import WOW_DATA_DIR
 from scripts.wow_world_map.sources import CMANGOS_COMMIT, WAGO_BRANCH, WAGO_BUILD, cmangos_dump, wago_table
 from scripts.wow_world_map.sql_dump import read_dump
 

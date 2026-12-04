@@ -4,7 +4,7 @@
  *
  * Compare paths, not a glob: `**${apiBase}/**` also matches the dev server's
  * own modules in any folder named like the base (MyGamingAssistant's
- * src/games/wow-forever/api/).
+ * api-client/src/wow/api/).
  */
 import type { Request } from "@playwright/test";
 import { DEFAULT_API_BASE } from "./constants/defaultApiBase";

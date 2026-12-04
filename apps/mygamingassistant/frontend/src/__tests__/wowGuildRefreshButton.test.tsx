@@ -28,7 +28,8 @@ vi.mock("@platform/ui", async (importOriginal) => ({
   showError: vi.fn(),
   showSuccess: vi.fn(),
 }));
-// The platform was set up with the real toasts before the mock above.
+// The test setup gave the platform the real toasts (@platform/ui/lib/toast-store), which the mock above doesn't
+// reach, so hand it the mocked ones.
 configureWowPlatform({ ...webPlatform, toast: { success: showSuccess, error: showError } });
 
 const MINUTE_MS = 60_000;

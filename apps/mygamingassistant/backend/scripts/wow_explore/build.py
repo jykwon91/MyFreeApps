@@ -23,7 +23,7 @@ from pathlib import Path
 from typing import Any
 
 from scripts.wow_explore.explore import EXPLORE_AZEROTH, build_continents
-from scripts.wow_food.build import WOW_DATA_DIR
+from scripts.wow_paths import WOW_DATA_DIR
 from scripts.wow_world_map.sources import WAGO_BRANCH, WAGO_BUILD, wago_table
 
 EXPLORE_PATH = WOW_DATA_DIR / "explore" / "explore.json"

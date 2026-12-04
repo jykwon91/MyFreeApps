@@ -1,17 +1,12 @@
 import { useCallback, useState } from "react";
 import { showError } from "../../lib/platform/notify";
+import { statusOf } from "../../lib/queryErrorStatus";
 import { useVoteFeatureRequestMutation } from "../../api/wowFeatureRequestsApi";
 import { SUGGEST_COPY } from "../../data/featureRequests/suggestCopy";
 import type { FeatureBoardState } from "../../types/featureRequests/featureBoardState";
 import type { MeTooState } from "../../types/featureRequests/meTooState";
 
 const RATE_LIMITED_STATUS = 429;
-
-function statusOf(err: unknown): number | undefined {
-  if (typeof err !== "object" || err === null) return undefined;
-  const status = (err as { status?: unknown }).status;
-  return typeof status === "number" ? status : undefined;
-}
 
 /**
  * "Me too" on the board: the count and the pressed state change at the tap (the board's cache is patched
