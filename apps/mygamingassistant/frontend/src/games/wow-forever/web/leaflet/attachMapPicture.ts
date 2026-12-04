@@ -1,5 +1,5 @@
 import type { LatLngBounds, Map as LeafletMap, ZoomAnimEvent } from "leaflet";
-import type { Leaflet } from "@/games/wow-forever/types/leaflet";
+import type { Leaflet } from "@/games/wow-forever/web/types/leaflet";
 
 function requirePane(map: LeafletMap, name: string): HTMLElement {
   const pane = map.getPane(name);

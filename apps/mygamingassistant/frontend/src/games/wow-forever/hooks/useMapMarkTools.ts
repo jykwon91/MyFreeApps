@@ -3,7 +3,7 @@ import { showError, showSuccess } from "@platform/ui";
 import type { MapLayersState } from "@/games/wow-forever/hooks/useMapLayers";
 import type { MapMarksState } from "@/games/wow-forever/hooks/useMapMarks";
 import type { SharedMapViewState } from "@/games/wow-forever/hooks/useSharedMapView";
-import { shareOrigin } from "@/games/wow-forever/lib/shareOrigin";
+import { shareOrigin } from "@/games/wow-forever/web/shareOrigin";
 import type { MapMenuTarget } from "@/games/wow-forever/types/mapMarks/mapMenuTarget";
 import type { MapViewport } from "@/games/wow-forever/types/mapViewport";
 import { savedSharedMessage } from "@/games/wow-forever/worldMap/mapMarks";

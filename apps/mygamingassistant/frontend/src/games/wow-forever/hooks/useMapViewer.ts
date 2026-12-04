@@ -8,16 +8,16 @@ import {
   MAP_ZOOM_STEP,
   MAX_MAP_SCALE,
 } from "@/games/wow-forever/data/worldMap/mapViewer";
-import { attachMapPicture } from "@/games/wow-forever/lib/leaflet/attachMapPicture";
-import { attachWheelZoom } from "@/games/wow-forever/lib/leaflet/attachWheelZoom";
-import { attachZoomQueue } from "@/games/wow-forever/lib/leaflet/attachZoomQueue";
-import { loadLeaflet, loadedLeaflet } from "@/games/wow-forever/lib/leaflet/loadLeaflet";
-import { removeMapWhenStill } from "@/games/wow-forever/lib/leaflet/removeMapWhenStill";
-import type { Leaflet } from "@/games/wow-forever/types/leaflet";
+import { attachMapPicture } from "@/games/wow-forever/web/leaflet/attachMapPicture";
+import { attachWheelZoom } from "@/games/wow-forever/web/leaflet/attachWheelZoom";
+import { attachZoomQueue } from "@/games/wow-forever/web/leaflet/attachZoomQueue";
+import { loadLeaflet, loadedLeaflet } from "@/games/wow-forever/web/leaflet/loadLeaflet";
+import { removeMapWhenStill } from "@/games/wow-forever/web/leaflet/removeMapWhenStill";
+import type { Leaflet } from "@/games/wow-forever/web/types/leaflet";
 import type { MapViewerOptions } from "@/games/wow-forever/types/mapViewerOptions";
 import type { MapViewerStatus } from "@/games/wow-forever/types/mapViewerStatus";
 import type { MapViewport } from "@/games/wow-forever/types/mapViewport";
-import type { ZoomQueue } from "@/games/wow-forever/types/zoomQueue";
+import type { ZoomQueue } from "@/games/wow-forever/web/types/zoomQueue";
 import {
   FULL_VIEW,
   PICTURE_BOUNDS,

@@ -1,4 +1,4 @@
-import type { Leaflet } from "@/games/wow-forever/types/leaflet";
+import type { Leaflet } from "@/games/wow-forever/web/types/leaflet";
 
 let loaded: Leaflet | null = null;
 let pending: Promise<Leaflet> | null = null;

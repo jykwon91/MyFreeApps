@@ -1,5 +1,5 @@
 import type { Map as LeafletMap, ZoomAnimEvent } from "leaflet";
-import type { ZoomQueue } from "@/games/wow-forever/types/zoomQueue";
+import type { ZoomQueue } from "@/games/wow-forever/web/types/zoomQueue";
 
 /**
  * Leaflet ignores a zoom or view asked for while a zoom is still on its way (it

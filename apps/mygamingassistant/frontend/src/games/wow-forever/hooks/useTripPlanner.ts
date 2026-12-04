@@ -6,7 +6,7 @@ import {
   FROM_FIELD_ID,
   PLANNER_SEARCH_ID,
 } from "@/games/wow-forever/components/worldMap/plannerIds";
-import { MAP_PARAM } from "@/games/wow-forever/hooks/useMapView";
+import { MAP_PARAM } from "@/games/wow-forever/data/worldMap/mapUrlParams";
 import type { PlayerSettings } from "@/games/wow-forever/hooks/usePlayerSettings";
 import { useTrip } from "@/games/wow-forever/hooks/useTrip";
 import { useWalkGraphs, type WalkStatus } from "@/games/wow-forever/hooks/useWalkGraphs";

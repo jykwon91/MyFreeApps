@@ -12,7 +12,7 @@
 import { describe, expect, it } from "vitest";
 import { COMPANION_GAMES, WOW_FOREVER_SLUG } from "@mygamingassistant/api-client/constants/companionGames";
 import { wowForeverRoutes } from "@/games/wow-forever/routes";
-import { FEATURE_ICONS } from "@/games/wow-forever/data/featureIcons";
+import { FEATURE_ICONS } from "@/games/wow-forever/web/featureIcons";
 
 const KNOWN_ICON_NAMES = new Set(Object.keys(FEATURE_ICONS));
 
@@ -34,7 +34,7 @@ describe("WoW Forever registry — nav section contract", () => {
     for (const f of features) {
       expect(
         KNOWN_ICON_NAMES.has(f.iconName),
-        `"${f.iconName}" on "${f.title}" has no icon — add it to FEATURE_ICONS in data/featureIcons.ts`
+        `"${f.iconName}" on "${f.title}" has no icon — add it to FEATURE_ICONS in web/featureIcons.ts`
       ).toBe(true);
     }
   });

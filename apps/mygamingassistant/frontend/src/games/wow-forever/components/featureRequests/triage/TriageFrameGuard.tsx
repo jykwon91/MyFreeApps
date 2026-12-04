@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { TRIAGE_COPY } from "@/games/wow-forever/data/featureRequests/triage/triageCopy";
-import { isFramedContext } from "@/games/wow-forever/lib/featureRequests/triage/isFramedContext";
+import { isFramedContext } from "@/games/wow-forever/web/isFramedContext";
 
 interface TriageFrameGuardProps {
   children: ReactNode;

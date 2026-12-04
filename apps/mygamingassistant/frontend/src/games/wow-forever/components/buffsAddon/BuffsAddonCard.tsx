@@ -2,6 +2,7 @@ import { BellRing, Download } from "lucide-react";
 import { Button } from "@platform/ui";
 import { BUFFS_ADDON_CHECKS } from "@/games/wow-forever/data/buffsAddon/buffsAddonChecks";
 import { downloadBuffsAddon } from "@/games/wow-forever/lib/buffsAddon/downloadBuffsAddon";
+import { WOW_SYMBOLS } from "@/games/wow-forever/web/wowSymbols";
 
 /** "Never forget a buff": the MGA Buffs addon download, what it watches and how to install it. Folded away until opened. */
 export default function BuffsAddonCard() {
@@ -18,14 +19,17 @@ export default function BuffsAddonCard() {
           when you can do something about it.
         </p>
         <ul className="grid gap-2 sm:grid-cols-2" aria-label="What it reminds you about">
-          {BUFFS_ADDON_CHECKS.map((check) => (
-            <li key={check.id} className="flex gap-2 rounded-md border border-border p-2">
-              <check.icon size={18} className="mt-0.5 shrink-0 text-primary" aria-hidden />
-              <span>
-                <span className="font-medium">{check.title}.</span> {check.text}
-              </span>
-            </li>
-          ))}
+          {BUFFS_ADDON_CHECKS.map((check) => {
+            const Icon = WOW_SYMBOLS[check.icon];
+            return (
+              <li key={check.id} className="flex gap-2 rounded-md border border-border p-2">
+                <Icon size={18} className="mt-0.5 shrink-0 text-primary" aria-hidden />
+                <span>
+                  <span className="font-medium">{check.title}.</span> {check.text}
+                </span>
+              </li>
+            );
+          })}
         </ul>
         <ol className="list-decimal space-y-1 pl-5">
           <li>Download the addon.</li>

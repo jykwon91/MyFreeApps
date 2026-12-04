@@ -13,7 +13,7 @@ import { useRefetchOnFocus } from "@/games/wow-forever/hooks/featureRequests/use
 import { stableOrder } from "@/games/wow-forever/lib/featureRequests/stableOrder";
 import { DEFAULT_TRIAGE_FILTERS } from "@/games/wow-forever/lib/featureRequests/triage/triageParams";
 import { filterTriageStories, mergedIntoCounts } from "@/games/wow-forever/lib/featureRequests/triage/triageListView";
-import type { TriageActions } from "@/games/wow-forever/types/featureRequests/triage/triageActions";
+import type { TriageActions } from "@/games/wow-forever/web/types/triageActions";
 import type { TriageListFilters } from "@/games/wow-forever/types/featureRequests/triage/triageListFilters";
 import type { TriageOpenSheet } from "@/games/wow-forever/types/featureRequests/triage/triageOpenSheet";
 import type { TriageStatusOption } from "@/games/wow-forever/types/featureRequests/triage/triageStatusOption";

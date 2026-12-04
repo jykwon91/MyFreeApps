@@ -5,8 +5,7 @@
  * "Your location" (their saved spot) is the start, as it would be on the map.
  */
 import { FACTION_PARAM } from "@/games/wow-forever/lib/factionParam";
-import { MAP_PARAM } from "@/games/wow-forever/hooks/useMapView";
-import { DIR_PARAM, FROM_PARAM, TO_PARAM } from "@/games/wow-forever/hooks/useTrip";
+import { MAP_PARAM, DIR_PARAM, FROM_PARAM, TO_PARAM } from "@/games/wow-forever/data/worldMap/mapUrlParams";
 import type { AskNpcRow } from "@/games/wow-forever/types/ask/askNpcRow";
 import type { AskOrigin } from "@/games/wow-forever/types/ask/askOrigin";
 import type { AskPlaceRow } from "@/games/wow-forever/types/ask/askPlaceRow";

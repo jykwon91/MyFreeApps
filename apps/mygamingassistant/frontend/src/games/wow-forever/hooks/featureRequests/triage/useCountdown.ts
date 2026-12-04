@@ -9,11 +9,11 @@ export function useCountdown(untilMs: number | null): number {
     if (untilMs === null) return undefined;
     const tick = () => setNow(Date.now());
     // Re-read the clock as soon as a deadline arrives — `now` may date from when the screen mounted.
-    const first = window.setTimeout(tick, 0);
-    const timer = window.setInterval(tick, TICK_MS);
+    const first = setTimeout(tick, 0);
+    const timer = setInterval(tick, TICK_MS);
     return () => {
-      window.clearTimeout(first);
-      window.clearInterval(timer);
+      clearTimeout(first);
+      clearInterval(timer);
     };
   }, [untilMs]);
   if (untilMs === null) return 0;

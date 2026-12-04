@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from "react";
-import type { MapZoomRestore } from "@/games/wow-forever/hooks/useMapSelection";
+import type { MapZoomRestore } from "@/games/wow-forever/types/mapZoomRestore";
 import type { MapViewport } from "@/games/wow-forever/types/mapViewport";
 import { FULL_VIEW } from "@/games/wow-forever/worldMap/mapViewport";
 

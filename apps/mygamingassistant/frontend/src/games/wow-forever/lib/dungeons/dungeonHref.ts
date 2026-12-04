@@ -1,6 +1,6 @@
 import { DUNGEONS_PAGE_PATH } from "@/games/wow-forever/data/dungeons/dungeonPageConfig";
 import { WORLD_MAP_PAGE_PATH } from "@/games/wow-forever/data/worldMap/mapMarks";
-import { MAP_PARAM } from "@/games/wow-forever/hooks/useMapView";
+import { MAP_PARAM } from "@/games/wow-forever/data/worldMap/mapUrlParams";
 
 /** `/wow-forever/dungeons/deadmines`. */
 export function dungeonPageHref(slug: string): string {

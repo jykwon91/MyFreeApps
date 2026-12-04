@@ -1,16 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { MapViewState } from "@/games/wow-forever/hooks/useMapView";
+import type { MapZoomRestore } from "@/games/wow-forever/types/mapZoomRestore";
 import type { WorldMapData } from "@/games/wow-forever/types/worldMap";
-import { scrollBehavior } from "@/games/wow-forever/lib/revealInViewport";
+import { scrollBehavior } from "@/games/wow-forever/web/revealInViewport";
 import type { MapFocus } from "@/games/wow-forever/worldMap/mapLayers";
 import type { MapViewport } from "@/games/wow-forever/types/mapViewport";
 import { FULL_VIEW } from "@/games/wow-forever/worldMap/mapViewport";
-
-/** A zoom + pan for the map canvas to put back once `mapId` is on screen. */
-export interface MapZoomRestore {
-  mapId: number;
-  zoom: MapViewport;
-}
 
 export interface MapSelection {
   selectedPoiId: string | null;

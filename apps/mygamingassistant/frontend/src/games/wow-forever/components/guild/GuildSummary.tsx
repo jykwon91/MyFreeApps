@@ -6,11 +6,12 @@ import { FACTION_LABELS } from "@/games/wow-forever/data/character/characterConf
 import { GUILD_BANNER_COPY, GUILD_BANNER_FALLBACK, GUILD_BANNER_STYLES } from "@/games/wow-forever/data/guild/guildBannerConfig";
 import { guildTotals } from "@/games/wow-forever/lib/guild/guildTotals";
 import type { GuildResponse } from "@/games/wow-forever/types/guild/guildResponse";
+import { WOW_SYMBOLS } from "@/games/wow-forever/web/wowSymbols";
 
 /** The guild's heraldic banner: faction colours and emblem, its name big, the guild master, and the guild's totals; the roster's freshness and "Refresh now" underneath. */
 export default function GuildSummary({ guild, refetch }: { guild: GuildResponse; refetch: () => unknown }) {
   const style = GUILD_BANNER_STYLES[guild.faction] ?? GUILD_BANNER_FALLBACK;
-  const Emblem = style.emblem;
+  const Emblem = WOW_SYMBOLS[style.emblem];
   const master = guild.members.find((m) => m.rank === 0);
   return (
     <section aria-label={GUILD_BANNER_COPY.sectionLabel} className="overflow-hidden rounded-2xl border shadow-md">

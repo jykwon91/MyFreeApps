@@ -1,5 +1,5 @@
 /**
- * The chat in sessionStorage, so a reload or a trip to the World Map and back
+ * The chat kept for the visit (on the website: sessionStorage), so a reload or a trip to the World Map and back
  * keeps it (and closing the tab forgets it). A stored value is re-checked
  * before use, and a question that was still being answered when the page went
  * away is dropped — its tool calls never got results, so it can't be continued.
@@ -8,6 +8,7 @@ import { CHAT_BLOCK, CHAT_ROLE } from "@/games/wow-forever/data/ask/askChatWire"
 import { ASK_CARD } from "@/games/wow-forever/data/ask/askCardKinds";
 import { ASK_STORAGE_KEY } from "@/games/wow-forever/data/ask/askLimits";
 import { questionOf } from "@/games/wow-forever/lib/ask/askThread";
+import { readVisitText, removeVisitText, writeVisitText } from "@/games/wow-forever/lib/platform/visitStorage";
 import type { AskCard } from "@/games/wow-forever/types/ask/askCard";
 import type { AskStoredChat } from "@/games/wow-forever/types/ask/askStoredChat";
 import type { ChatMessage } from "@/games/wow-forever/types/ask/chatMessage";
@@ -58,19 +59,17 @@ export function parseStoredChat(raw: unknown): AskStoredChat {
 }
 
 export function readStoredChat(): AskStoredChat {
+  const text = readVisitText(ASK_STORAGE_KEY);
+  if (text === null) return EMPTY_CHAT;
   try {
-    const text = window.sessionStorage.getItem(ASK_STORAGE_KEY);
-    return text === null ? EMPTY_CHAT : parseStoredChat(JSON.parse(text));
+    return parseStoredChat(JSON.parse(text));
   } catch {
     return EMPTY_CHAT;
   }
 }
 
+/** Storage full or blocked drops the write: the chat still works, it just won't survive a reload. */
 export function writeStoredChat(chat: AskStoredChat): void {
-  try {
-    if (chat.messages.length === 0) window.sessionStorage.removeItem(ASK_STORAGE_KEY);
-    else window.sessionStorage.setItem(ASK_STORAGE_KEY, JSON.stringify(chat));
-  } catch {
-    // Storage full or blocked: the chat still works, it just won't survive a reload.
-  }
+  if (chat.messages.length === 0) removeVisitText(ASK_STORAGE_KEY);
+  else writeVisitText(ASK_STORAGE_KEY, JSON.stringify(chat));
 }

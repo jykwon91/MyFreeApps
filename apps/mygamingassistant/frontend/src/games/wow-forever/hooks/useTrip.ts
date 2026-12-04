@@ -1,5 +1,5 @@
 import { useCallback, useMemo } from "react";
-import { MAP_PARAM } from "@/games/wow-forever/hooks/useMapView";
+import { MAP_PARAM, TO_PARAM, FROM_PARAM, DIR_PARAM, NPC_PARAM } from "@/games/wow-forever/data/worldMap/mapUrlParams";
 import {
   ENDPOINT_KIND,
   formatEndpoint,
@@ -9,15 +9,6 @@ import {
   type TripStart,
 } from "@/games/wow-forever/worldMap/trip";
 import { useWowSearchParams } from "@/games/wow-forever/hooks/useWowSearchParams";
-
-/** `?to=npc:5482` — where the trip goes. */
-export const TO_PARAM = "to";
-/** `?from=pt:1429,42.1,65.9` — where it starts; absent = your location. */
-export const FROM_PARAM = "from";
-/** `?dir=1` — the directions (From / To + steps) are open. */
-export const DIR_PARAM = "dir";
-/** `?npc=5482` — older links (Cooking & Fishing trainers): the same as `to=npc:5482`. */
-export const NPC_PARAM = "npc";
 
 export interface TripChange {
   to?: Endpoint | null;

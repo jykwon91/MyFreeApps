@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Check, Link2, RotateCcw } from "lucide-react";
 import { showSuccess } from "@platform/ui";
 import { TALENT_COPIED_RESET_MS } from "@/games/wow-forever/data/talents/talentConfig";
-import { shareOrigin } from "@/games/wow-forever/lib/shareOrigin";
+import { shareOrigin } from "@/games/wow-forever/web/shareOrigin";
 
 interface TalentShareBarProps {
   /** Nothing to reset when no point is spent. */

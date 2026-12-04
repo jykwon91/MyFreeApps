@@ -24,7 +24,7 @@ import { useRares } from "@/games/wow-forever/hooks/useRares";
 import { useMapMarkTools } from "@/games/wow-forever/hooks/useMapMarkTools";
 import type { MapMarksState } from "@/games/wow-forever/hooks/useMapMarks";
 import type { SharedMapViewState } from "@/games/wow-forever/hooks/useSharedMapView";
-import type { MapZoomRestore } from "@/games/wow-forever/hooks/useMapSelection";
+import type { MapZoomRestore } from "@/games/wow-forever/types/mapZoomRestore";
 import type { LazyLayerSource } from "@/games/wow-forever/types/mapLayers/lazyLayerSource";
 import type { MapViewport } from "@/games/wow-forever/types/mapViewport";
 import { MAP_KIND, type PlayerFaction, type WorldMapData, type WorldZone } from "@/games/wow-forever/types/worldMap";
