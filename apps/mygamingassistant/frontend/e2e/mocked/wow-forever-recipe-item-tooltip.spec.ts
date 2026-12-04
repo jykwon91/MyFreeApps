@@ -6,15 +6,20 @@
  */
 import { test, expect } from "@platform/ui/test-support/crashGuard";
 import { stubUnmatchedApi } from "@platform/ui/test-support/mockSession";
+import { stubEmptyPrices } from "./fixtures/emptyPrices";
 
 test.beforeEach(async ({ page }) => {
   await stubUnmatchedApi(page);
+  await stubEmptyPrices(page);
 });
 
 test("hovering Pattern: Runecloth Boots shows what it teaches and the boots' stats", async ({ page }) => {
   await page.goto("/wow-forever/recipes?q=runecloth+boots");
   const row = page.getByTestId("recipe-row").filter({ hasText: "Runecloth Boots" }).first();
   await row.locator("summary").click();
+  // The opened row puts in its price line once the prices answer, which moves the links under it
+  // (and a link moving out from under the pointer closes its tooltip): point at one after that.
+  await expect(row.getByTestId("price-credit")).toBeVisible();
 
   await row.getByRole("link", { name: "Pattern: Runecloth Boots" }).first().hover();
   const tooltip = page.getByRole("tooltip");

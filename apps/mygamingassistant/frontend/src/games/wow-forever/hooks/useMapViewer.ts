@@ -105,13 +105,21 @@ export function useMapViewer(containerRef: RefObject<HTMLDivElement | null>, opt
     });
     let size = { width: container.clientWidth, height: container.clientHeight };
 
-    /** Fit the zoom range to the viewer's size and show `target` in it. */
+    /**
+     * Fit the zoom range to the viewer's size and show `target` in it, in one jump. The range is widened
+     * before the jump and narrowed after it: narrowing it past the current zoom makes Leaflet start an
+     * animated zoom back into range, which would land after the jump and undo it.
+     */
     function show(target: MapViewport) {
       fit.current = fitZoom(size.width, size.height);
       const next = clampViewport(target, MAX_MAP_SCALE);
-      viewer.setMinZoom(fit.current);
-      viewer.setMaxZoom(zoomForScale(fit.current, MAX_MAP_SCALE));
+      const minZoom = fit.current;
+      const maxZoom = zoomForScale(fit.current, MAX_MAP_SCALE);
+      viewer.setMinZoom(Math.min(minZoom, viewer.getMinZoom()));
+      viewer.setMaxZoom(Math.max(maxZoom, viewer.getMaxZoom()));
       viewer.setView(pictureLatLng(next.centerX, next.centerY), zoomForScale(fit.current, next.scale), { animate: false });
+      viewer.setMinZoom(minZoom);
+      viewer.setMaxZoom(maxZoom);
     }
     show(FULL_VIEW);
     const detach = attachMapPicture(L, viewer, picture, bounds);
@@ -150,8 +158,16 @@ export function useMapViewer(containerRef: RefObject<HTMLDivElement | null>, opt
             if (next.width === size.width && next.height === size.height) return;
             const keep = readView(viewer, fit.current);
             size = next;
-            viewer.invalidateSize({ pan: false });
-            show(keep);
+            // Leaflet pans back inside maxBounds, animated, on every moveend. In between these calls
+            // (new size, old zoom) a growing viewer overhangs the picture, and that pan would land after
+            // show() and shift the view. show() keeps it on the picture itself.
+            viewer.setMaxBounds(undefined);
+            try {
+              viewer.invalidateSize({ pan: false });
+              show(keep);
+            } finally {
+              viewer.setMaxBounds(bounds);
+            }
           });
     observer?.observe(container);
     viewer.whenReady(() => {
