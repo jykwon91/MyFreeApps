@@ -33,9 +33,20 @@ export function isSortKey(value: string): value is GuildSortKey {
 }
 
 /** Sorting by profession skill needs a profession: without one, it sorts by level (highest first). */
-export function withoutOrphanSkillSort(filters: GuildMemberFilters): GuildMemberFilters {
+function withoutOrphanSkillSort(filters: GuildMemberFilters): GuildMemberFilters {
   if (filters.profession || filters.sort !== GUILD_SORT_KEYS.skill) return filters;
   return { ...filters, sort: GUILD_SORT_KEYS.level, descending: GUILD_SORT_DESCENDING_FIRST.has(GUILD_SORT_KEYS.level) };
+}
+
+/** A shared link can name a class or profession nobody in the guild has now: those filter nothing, as the selects show. */
+export function withKnownChoices(
+  filters: GuildMemberFilters,
+  classNames: readonly string[],
+  professionIds: readonly GuideProfession[],
+): GuildMemberFilters {
+  const className = classNames.includes(filters.className) ? filters.className : "";
+  const profession = professionIds.find((id) => id === filters.profession) ?? "";
+  return withoutOrphanSkillSort({ ...filters, className, profession });
 }
 
 /**

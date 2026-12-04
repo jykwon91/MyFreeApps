@@ -11,11 +11,12 @@ import {
 import { GUILD_CONTROL } from "@mygamingassistant/api-client/wow/data/guild/guildStyles";
 import { isSortKey } from "@mygamingassistant/api-client/wow/lib/guild/guildMembers";
 import type { GuildMemberFilters } from "@mygamingassistant/api-client/wow/types/guild/guildMemberFilters";
+import type { GuildMemberFiltersChange } from "@mygamingassistant/api-client/wow/types/guild/guildMemberFiltersChange";
 
 interface GuildMemberToolbarProps {
   filters: GuildMemberFilters;
   classes: readonly [string, number][];
-  onChange: (next: GuildMemberFilters) => void;
+  onChange: (change: GuildMemberFiltersChange) => void;
 }
 
 const SORT_KEYS = Object.keys(GUILD_SORT_LABELS) as GuildSortKey[];
@@ -34,9 +35,9 @@ export default function GuildMemberToolbar({ filters, classes, onChange }: Guild
 
   useEffect(() => {
     if (query === filters.query) return undefined;
-    const timer = window.setTimeout(() => onChange({ ...filters, query }), GUILD_SEARCH_DEBOUNCE_MS);
+    const timer = window.setTimeout(() => onChange((current) => ({ ...current, query })), GUILD_SEARCH_DEBOUNCE_MS);
     return () => window.clearTimeout(timer);
-  }, [query, filters, onChange]);
+  }, [query, filters.query, onChange]);
 
   const direction = filters.descending ? "highest first" : "lowest first";
   return (
@@ -62,7 +63,10 @@ export default function GuildMemberToolbar({ filters, classes, onChange }: Guild
         <select
           id={ids.className}
           value={filters.className}
-          onChange={(e) => onChange({ ...filters, className: e.target.value })}
+          onChange={(e) => {
+            const className = e.target.value;
+            onChange((current) => ({ ...current, className }));
+          }}
           className={GUILD_CONTROL}
         >
           <option value="">Every class</option>
@@ -80,7 +84,10 @@ export default function GuildMemberToolbar({ filters, classes, onChange }: Guild
         <select
           id={ids.level}
           value={filters.minLevel}
-          onChange={(e) => onChange({ ...filters, minLevel: Number(e.target.value) })}
+          onChange={(e) => {
+            const minLevel = Number(e.target.value);
+            onChange((current) => ({ ...current, minLevel }));
+          }}
           className={GUILD_CONTROL}
         >
           {GUILD_LEVEL_BANDS.map((band) => (
@@ -100,7 +107,7 @@ export default function GuildMemberToolbar({ filters, classes, onChange }: Guild
             value={filters.sort}
             onChange={(e) => {
               const sort = e.target.value;
-              if (isSortKey(sort)) onChange({ ...filters, sort, descending: GUILD_SORT_DESCENDING_FIRST.has(sort) });
+              if (isSortKey(sort)) onChange((current) => ({ ...current, sort, descending: GUILD_SORT_DESCENDING_FIRST.has(sort) }));
             }}
             className={GUILD_CONTROL}
           >
@@ -112,7 +119,7 @@ export default function GuildMemberToolbar({ filters, classes, onChange }: Guild
           </select>
           <button
             type="button"
-            onClick={() => onChange({ ...filters, descending: !filters.descending })}
+            onClick={() => onChange((current) => ({ ...current, descending: !current.descending }))}
             className="min-h-[44px] min-w-[44px] shrink-0 rounded-md border flex items-center justify-center hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             aria-label={`Sorted ${direction}; reverse`}
           >

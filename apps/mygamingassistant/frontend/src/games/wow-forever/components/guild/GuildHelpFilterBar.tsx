@@ -8,7 +8,7 @@ import type { GuildHelpMember } from "@mygamingassistant/api-client/wow/types/gu
 interface GuildHelpFilterBarProps {
   members: readonly GuildHelpMember[];
   filters: GuildHelpFilters;
-  onChange: (filters: GuildHelpFilters) => void;
+  onChange: (patch: Partial<GuildHelpFilters>) => void;
 }
 
 /**
@@ -34,7 +34,7 @@ export default function GuildHelpFilterBar({ members, filters, onChange }: Guild
             key={t}
             type="button"
             aria-pressed={type === t}
-            onClick={() => onChange({ ...filters, type: t })}
+            onClick={() => onChange({ type: t })}
             className={clsx(GUILD_PROFESSION_CHIP, type === t && GUILD_PROFESSION_CHIP_ON)}
           >
             {HELP_TYPE_LABELS[t]}
@@ -47,7 +47,7 @@ export default function GuildHelpFilterBar({ members, filters, onChange }: Guild
             key={m}
             type="button"
             aria-pressed={mode === m}
-            onClick={() => onChange({ ...filters, mode: m })}
+            onClick={() => onChange({ mode: m })}
             className={clsx(GUILD_PROFESSION_CHIP, mode === m && GUILD_PROFESSION_CHIP_ON)}
           >
             {HELP_MODE_LABELS[m]}
@@ -63,7 +63,7 @@ export default function GuildHelpFilterBar({ members, filters, onChange }: Guild
             <select
               id="help-by-picker"
               value={bySlug ?? ""}
-              onChange={(e) => onChange({ ...filters, bySlug: e.target.value || null })}
+              onChange={(e) => onChange({ bySlug: e.target.value || null })}
               className={GUILD_CONTROL}
               data-testid="help-by-picker"
             >
@@ -82,7 +82,7 @@ export default function GuildHelpFilterBar({ members, filters, onChange }: Guild
             <select
               id="help-for-picker"
               value={forSlug ?? ""}
-              onChange={(e) => onChange({ ...filters, forSlug: e.target.value || null })}
+              onChange={(e) => onChange({ forSlug: e.target.value || null })}
               className={GUILD_CONTROL}
               data-testid="help-for-picker"
             >
