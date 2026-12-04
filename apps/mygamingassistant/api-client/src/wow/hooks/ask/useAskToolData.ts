@@ -1,6 +1,5 @@
 import { useMemo } from "react";
 import { useDispatch } from "react-redux";
-import type { ThunkDispatch, UnknownAction } from "@reduxjs/toolkit";
 import { loadGoldFarms } from "../../gold/loadGoldFarms";
 import { loadProfessionRoute } from "../../lib/ask/loadProfessionRoute";
 import { loadClientItems } from "../../lib/clientItemsLoader";
@@ -11,6 +10,7 @@ import { fetchAskPrices, fetchAskServerStatus } from "../../lib/ask/askLiveData"
 import { loadAskWalkGraphs } from "../../lib/ask/loadAskWalkGraphs";
 import { useWorldMap } from "../useWorldMap";
 import { useWowRegion } from "../useWowRegion";
+import type { WowDispatch } from "../../types/platform/wowDispatch";
 import type { AskToolData } from "../../types/ask/askToolData";
 import type { AskToolDataState } from "../../types/ask/askToolDataState";
 import { buildPlaces } from "../../worldMap/places";
@@ -24,7 +24,7 @@ export function useAskToolData(): AskToolDataState {
   const { status, data: world, retry } = useWorldMap();
   const [player, updatePlayer] = usePlayerSettings();
   const [region] = useWowRegion();
-  const dispatch = useDispatch<ThunkDispatch<never, unknown, UnknownAction>>();
+  const dispatch = useDispatch<WowDispatch>();
   const places = useMemo(() => (world ? buildPlaces(world) : []), [world]);
   const data = useMemo<AskToolData | null>(
     () =>

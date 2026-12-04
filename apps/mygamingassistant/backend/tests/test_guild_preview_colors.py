@@ -2,17 +2,16 @@
 from __future__ import annotations
 
 import re
-from pathlib import Path
 
 from app.core import guild_preview as cfg
+from scripts.wow_paths import WOW_DATA_DIR
 
-GUILD_DATA = Path(__file__).resolve().parents[2] / "frontend" / "src" / "games" / "wow-forever" / "data"
 # Tailwind's slate-800 / 700 / 900, which the banner's fallback names by class.
 SLATE = {"slate-800": "#1e293b", "slate-700": "#334155", "slate-900": "#0f172a"}
 
 
 def source(*parts: str) -> str:
-    return GUILD_DATA.joinpath(*parts).read_text(encoding="utf-8")
+    return WOW_DATA_DIR.joinpath(*parts).read_text(encoding="utf-8")
 
 
 def banner_stops(text: str, faction: str) -> tuple[str, ...]:

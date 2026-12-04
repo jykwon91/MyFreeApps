@@ -22,6 +22,7 @@ from scripts.wow_food.recipe_sources import (
     _stock,
     territory_of,
 )
+from scripts.wow_paths import WOW_DATA_DIR
 from scripts.wow_professions import classic_teaching, specs
 from scripts.wow_professions.build import (
     DISENCHANT_COLUMNS,
@@ -57,10 +58,7 @@ from scripts.wow_professions.crafts import (
     sod_only_spells,
 )
 
-CRAFTING_DATA = (
-    Path(__file__).resolve().parents[2]
-    / "frontend" / "src" / "games" / "wow-forever" / "data" / "professions" / "crafting"
-)
+CRAFTING_DATA = WOW_DATA_DIR / "professions" / "crafting"
 
 BOLT, GLOVES, MOTES = 2963, 3840, 1245320
 LINEN, BOLT_ITEM, THREAD, GLOVES_ITEM, MOTE, ROD = 2589, 2996, 2320, 4307, 247786, 6218

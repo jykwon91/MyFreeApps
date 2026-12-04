@@ -48,7 +48,7 @@ apps/mygamingassistant/
 │   │   ├── schemas/           Domain-per-directory Pydantic schemas
 │   │   └── services/          Business logic services
 │   └── tests/
-├── api-client/                @mygamingassistant/api-client — platform-neutral lineup-library API layer
+├── api-client/                @mygamingassistant/api-client — platform-neutral code shared with the phone app: lineup-library API, WoW data and logic (src/wow)
 ├── desktop/                   Reserved — Tauri shell (Phase 7)
 ├── docker/
 ├── docker-compose.yml
@@ -99,25 +99,32 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
 
 ### WoW Forever (`/wow-forever`, `/wow-forever/items`, `/wow-forever/items/:id`, `/wow-forever/map`, `/wow-forever/professions`, `/wow-forever/recipes`, `/wow-forever/recipes/farm`, `/wow-forever/recipe-drops`, `/wow-forever/goal-planner`, `/wow-forever/food`, `/wow-forever/gold`, `/wow-forever/auction-house`, `/wow-forever/compare`, `/wow-forever/gear`, `/wow-forever/macros`, `/wow-forever/dungeons`, `/wow-forever/rares`, `/wow-forever/library`, `/wow-forever/legacy`, `/wow-forever/races`, `/wow-forever/races/:race`, `/wow-forever/talents`, `/wow-forever/spellbook`, `/wow-forever/trainers`, `/wow-forever/downrank`, `/wow-forever/changes`, `/wow-forever/server-status`, `/wow-forever/ask`)
 
-- All public, static, frontend-only. Content is typed data under
-  `src/games/wow-forever/data/` — don't state Forever facts that aren't published.
-- **The WoW code is being shared with the phone app.** Code that will move (`api/`, `lib/`, `data/`,
-  `types/`, `scoring/` and the other non-UI folders, and every hook not listed in `WEBSITE_HOOKS`) reaches
-  the browser through the injected platform (`types/platform/wowPlatform.ts`; the website's is
-  `web/webPlatform.ts`, set in `main.tsx` and `test/setup.ts`): `hooks/useWowSearchParams.ts` for the query,
-  `lib/platform/deviceStorage.ts` for saved values, `lib/platform/visitStorage.ts` for text kept only for the
-  visit (the Ask chat, a suggestion draft), `lib/platform/reloadApp.ts` for "Try again" after a failed
-  `import()`. Website-only modules live in `web/` (Leaflet, share links, scrolling, lucide). Data names a
-  line icon (`types/wowSymbolName.ts`) and the website draws it (`web/wowSymbols.ts`). Hooks that drive the
-  page (map, scrolling, address bar, routing, triage) stay in the website: list them in `WEBSITE_HOOKS`
-  (`frontend/eslint/wowShareableCode.js`). That lint rule rejects lucide, Leaflet, react-router, browser
-  globals (`window`, `document`, storage, `navigator`, `location`, `history`, animation frames, observers
-  and the rest of its `BROWSER_GLOBALS`, also as `globalThis.x`), and imports of `web/`, `components/`,
-  `pages/`, `routes` or a website hook from shared code. Not caught: Vite `?raw`/`?url` and
-  `import.meta.env`, `@/lib/*`, other web-only packages (`@platform/ui`, `@dnd-kit`, `@floating-ui`),
-  DOM-only types, and runtime APIs a phone may lack (`DecompressionStream`, `Response`, relative `fetch`,
-  `crypto`). Don't read the platform while a module loads: it is
-  set after the imports. A test that resets modules uses `test/resetWowModules.ts`.
+- All public, static, no backend of its own for content. Content is typed data under
+  `api-client/src/wow/data/` — don't state Forever facts that aren't published.
+- **Where WoW code lives.** Everything that isn't the website's own UI is in `api-client/src/wow/`
+  (`api/`, `types/`, `data/`, `lib/`, `scoring/`, `gear/`, `crafting/`, `food/`, `gathering/`, `gold/`, `prices/`,
+  `parsing/`, `worldMap/`, `hooks/`), shared with the phone app. **New data, logic, types, endpoints and
+  hooks go there**, not in `frontend/`. Import it as `@mygamingassistant/api-client/wow/<folder>/<file>` (relative
+  paths inside the package). `frontend/src/games/wow-forever/` holds `components/`, `pages/`, `routes.tsx`,
+  `web/` and the few files only the website can run, in the same folder names: the addons' `?raw` files and
+  zip/download code, operator triage, drag-and-drop planner helpers, hooks that drive the page (map, scrolling,
+  address bar, routing), the captcha and screenshot-reader availability, and the raid pages' error and time
+  wording. In the rest of this section a path like `data/…`, `lib/…` or `hooks/…` is under
+  `api-client/src/wow/` unless the file is one of those; `components/`, `pages/` and `web/` are the website's.
+- **Shared code reaches the app through the injected platform** (`types/platform/wowPlatform.ts`; the
+  website's is `frontend/…/web/webPlatform.ts`, set in `main.tsx` and `test/setup.ts`):
+  `hooks/useWowSearchParams.ts` for the query, `lib/platform/deviceStorage.ts` for saved values,
+  `lib/platform/visitStorage.ts` for text kept only for the visit (the Ask chat, a suggestion draft),
+  `lib/platform/reloadApp.ts` for "Try again" after a failed `import()`, `lib/platform/notify.ts` for toasts,
+  `dataFiles` for the big data files and walk graphs, and `randomUuid`, `turnstileSiteKey` and `preloadImage`.
+  Data names a line icon (`types/wowSymbolName.ts`) and the website draws it (`web/wowSymbols.ts`). Data is
+  loaded with plain `import("….json")`, which Vite and Metro both read; no `?raw`, `?url` or `import.meta`.
+  `api-client`'s lint rule (`eslint/platformNeutral.js`), its `platformNeutral.test.ts` and its DOM-less
+  `tsc` (only `src/globals.d.ts`) enforce this. Don't read the platform while a module loads: it is set after
+  the imports. A website test that mocks `@platform/ui`'s toasts or the captcha key hands them to
+  `configureWowPlatform`; one that resets modules uses `test/resetWowModules.ts`.
+- Class names written in shared data are drawn by the website because `frontend/src/index.css` names
+  `api-client/src/wow` as a Tailwind `@source`.
 - Cooking & Fishing (`/wow-forever/professions`, `?p=cooking|fishing`) is
   hand-written data in `data/professions/`, researched in the beta and
   re-checked against the launch client on 2026-11-05: every row carries
@@ -2895,7 +2902,8 @@ The lineup library's RTK Query slices (`gamesApi`, `lineupsApi`, `lineupPackages
 types (`types/game`) live in `apps/mygamingassistant/api-client`, for the website and a later phone app.
 Import them as `@mygamingassistant/api-client/<dir>/<file>`. They inject into `@platform/core`'s
 `baseApi`, the same instance `@platform/ui` re-exports, so the web store needs no change. The package
-must stay platform-neutral (no DOM, `window`, `URLSearchParams`; query strings go in axios `params`).
+must stay platform-neutral (no DOM or `window`; the lineup library's query strings go in axios `params`).
+The WoW code is under `src/wow/` (see the WoW Forever section).
 File uploads (the presigned PUT) stay in the web hooks. `sourcesApi`, `schedulerApi` and their types
 (`types/source`, `types/scheduler`) are operator-only and stay in `frontend/`.
 

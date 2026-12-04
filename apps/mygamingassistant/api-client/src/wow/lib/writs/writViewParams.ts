@@ -7,9 +7,14 @@ import type { WritView } from "../../types/writs/writView";
 
 /** The page's filters and order from its link. Every value is checked against an allowlist; anything else reads as "not set". */
 export function writViewFromParams(params: URLSearchParams, knownLocations: readonly string[]): WritView {
-  const location = knownLocations.find((l) => l === params.get(WRIT_LOCATION_PARAM)) ?? null;
+  const zone = knownLocations.find((l) => l === params.get(WRIT_LOCATION_PARAM)) ?? null;
   return {
-    filters: { tier: tierFromParams(params, WRIT_TIERS), location, dealsOnly: params.get(WRIT_DEALS_PARAM) === WRIT_DEALS_ON, query: searchFromParams(params) },
+    filters: {
+      tier: tierFromParams(params, WRIT_TIERS),
+      location: zone,
+      dealsOnly: params.get(WRIT_DEALS_PARAM) === WRIT_DEALS_ON,
+      query: searchFromParams(params),
+    },
     sort: sortFromParams(params, WRIT_SORT_KEYS, DEFAULT_WRIT_SORT),
   };
 }

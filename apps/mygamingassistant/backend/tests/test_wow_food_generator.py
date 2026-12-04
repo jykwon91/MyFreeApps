@@ -15,10 +15,9 @@ import pytest
 from scripts.wow_food.foods import parse_buff
 from scripts.wow_food.recipe_sources import MOB_COLUMNS, VENDOR_COLUMNS, LootIndex, _compact, _references
 from scripts.wow_food.tooltip import Effect, SpellBook, evaluate, format_duration
+from scripts.wow_paths import WOW_DATA_DIR
 
-FOOD_DATA = (
-    Path(__file__).resolve().parents[2] / "frontend" / "src" / "games" / "wow-forever" / "data" / "food"
-)
+FOOD_DATA = WOW_DATA_DIR / "food"
 
 
 def _effect(index: int, effect: int, bp: float = 0, *, aura: int = 0, period: int = 0, trigger: int = 0) -> Effect:

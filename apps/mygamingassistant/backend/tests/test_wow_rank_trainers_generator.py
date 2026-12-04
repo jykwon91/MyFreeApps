@@ -2,8 +2,8 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
 
+from scripts.wow_paths import WOW_DATA_DIR
 from scripts.wow_world_map.rank_trainers import (
     COLUMNS,
     RANK_NAMES,
@@ -13,10 +13,7 @@ from scripts.wow_world_map.rank_trainers import (
     teachers_by_spell,
 )
 
-CLASSIC_DIR = (
-    Path(__file__).resolve().parents[2]
-    / "frontend" / "src" / "games" / "wow-forever" / "data" / "worldMap" / "classic"
-)
+CLASSIC_DIR = WOW_DATA_DIR / "worldMap" / "classic"
 COMMITTED = json.loads((CLASSIC_DIR / "classicRankTrainers.json").read_text(encoding="utf-8"))
 
 # classicServices.json columns: guid, npcId, subkind, tag, name, title, zone, subzone, x, y, z, faction

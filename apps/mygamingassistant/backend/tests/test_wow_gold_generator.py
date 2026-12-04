@@ -8,15 +8,13 @@ then runs the referenced table ``maxcount`` times; negative chance = quest item.
 from __future__ import annotations
 
 import json
-from pathlib import Path
 
 import pytest
 
 from scripts.wow_gold.farms import FARM_COLUMNS, LootTables
+from scripts.wow_paths import WOW_DATA_DIR
 
-GOLD_DATA = (
-    Path(__file__).resolve().parents[2] / "frontend" / "src" / "games" / "wow-forever" / "data" / "gold" / "classic"
-)
+GOLD_DATA = WOW_DATA_DIR / "gold" / "classic"
 
 
 def _item(entry: int, sell: int, *, klass: int = 15, quality: int = 0, name: str = "Junk") -> dict:

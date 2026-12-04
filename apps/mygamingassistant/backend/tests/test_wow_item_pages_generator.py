@@ -7,7 +7,6 @@ from __future__ import annotations
 
 import json
 import re
-from pathlib import Path
 from typing import Any
 
 import pytest
@@ -33,11 +32,9 @@ from scripts.wow_item_pages.loot_chances import (
     world_pools,
 )
 from scripts.wow_item_pages.shards import SHARD_COUNT, classic_shard, forever_shard, shard_of, source_zones, split
+from scripts.wow_paths import WOW_DATA_DIR
 
-FRONTEND_CONFIG = (
-    Path(__file__).resolve().parents[2]
-    / "frontend" / "src" / "games" / "wow-forever" / "data" / "itemPages" / "itemPageConfig.ts"
-)
+PAGE_CONFIG = WOW_DATA_DIR / "itemPages" / "itemPageConfig.ts"
 
 
 def _loot(entry: int, item: int, chance: float, group: int = 0, ref: int = 1, maxcount: int = 1) -> dict[str, Any]:
@@ -229,7 +226,7 @@ def test_forever_shard_keeps_rows_and_only_non_empty_facts() -> None:
 
 
 def test_frontend_uses_the_same_shard_count() -> None:
-    match = re.search(r"ITEM_PAGE_SHARD_COUNT = (\d+);", FRONTEND_CONFIG.read_text(encoding="utf-8"))
+    match = re.search(r"ITEM_PAGE_SHARD_COUNT = (\d+);", PAGE_CONFIG.read_text(encoding="utf-8"))
     assert match and int(match.group(1)) == SHARD_COUNT
 
 

@@ -3,17 +3,14 @@ from __future__ import annotations
 
 import json
 from collections import defaultdict
-from pathlib import Path
 
+from scripts.wow_paths import WOW_DATA_DIR
 from scripts.wow_professions.trainer_npc_recipes import (
     _int,
     build_npc_spells,
 )
 
-CLASSIC_DIR = (
-    Path(__file__).resolve().parents[2]
-    / "frontend" / "src" / "games" / "wow-forever" / "data" / "professions" / "crafting" / "classic"
-)
+CLASSIC_DIR = WOW_DATA_DIR / "professions" / "crafting" / "classic"
 COMMITTED: dict = json.loads((CLASSIC_DIR / "trainerNpcSpells.json").read_text(encoding="utf-8"))
 
 ENCHANTING_SKILL_LINE = 333  # same as crafts.py

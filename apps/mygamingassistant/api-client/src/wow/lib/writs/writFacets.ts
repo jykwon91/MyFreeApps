@@ -18,9 +18,13 @@ export function tierCounts(rows: readonly WritRow[], filters: WritFilters): Tier
 /** Every recorded zone (A-Z), then "Not known yet", each with how many writs it would show for this house; the location filter itself is ignored. */
 export function locationOptions(rows: readonly WritRow[], filters: WritFilters, locations: readonly string[]): WritLocationOption[] {
   const counts = new Map<string, number>();
-  for (const row of filterWritRows(rows, { ...filters, location: null })) {
-    const location = writLocationOf(row);
-    counts.set(location, (counts.get(location) ?? 0) + 1);
+  const everywhere: WritFilters = {
+    ...filters,
+    location: null,
+  };
+  for (const row of filterWritRows(rows, everywhere)) {
+    const zone = writLocationOf(row);
+    counts.set(zone, (counts.get(zone) ?? 0) + 1);
   }
   const zones = locations.filter((l) => l !== WRIT_LOCATION_UNKNOWN);
   const options = zones.map((zone) => ({ value: zone, label: zone, count: counts.get(zone) ?? 0 }));

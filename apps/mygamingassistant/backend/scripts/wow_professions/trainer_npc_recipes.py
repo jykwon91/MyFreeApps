@@ -24,9 +24,9 @@ from __future__ import annotations
 
 import json
 from collections import defaultdict
-from pathlib import Path
 
 from scripts.wow_food.build import EFFECT_LEARN_SPELL
+from scripts.wow_paths import WOW_DATA_DIR
 from scripts.wow_professions.crafts import (
     ALCHEMY_SKILL_LINE,
     BLACKSMITHING_SKILL_LINE,
@@ -46,7 +46,7 @@ from scripts.wow_world_map.sources import (
 )
 from scripts.wow_world_map.sql_dump import read_dump
 
-DATA_DIR = Path(__file__).parents[3] / "frontend" / "src" / "games" / "wow-forever" / "data" / "professions" / "crafting" / "classic"
+DATA_DIR = WOW_DATA_DIR / "professions" / "crafting" / "classic"
 
 PROFESSIONS: dict[str, int] = {
     "tailoring": TAILORING_SKILL_LINE,

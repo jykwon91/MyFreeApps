@@ -11,12 +11,13 @@ these zones).
 from __future__ import annotations
 
 import json
-from pathlib import Path
 
 import pytest
 
+from scripts.wow_paths import WOW_DATA_DIR
 from scripts.wow_world_map.areas import COLUMNS as AREA_COLUMNS
 from scripts.wow_world_map.areas import read_walk_labels
+from scripts.wow_world_map.build import WALK_DIR
 from scripts.wow_world_map.classify import classify
 from scripts.wow_world_map.coords import (
     ZoneBounds,
@@ -44,9 +45,7 @@ WIKI_ANCHORS = [
     ("Dhugru Gorelust", DUROTAR, 356.192, -4837.95, 54.0, 41.0),
 ]
 
-FRONTEND_DATA = (
-    Path(__file__).resolve().parents[2] / "frontend" / "src" / "games" / "wow-forever" / "data" / "worldMap"
-)
+WORLD_MAP_DATA = WOW_DATA_DIR / "worldMap"
 
 
 @pytest.mark.parametrize(("npc", "zone", "wx", "wy", "wiki_x", "wiki_y"), WIKI_ANCHORS)
@@ -150,9 +149,9 @@ def test_usable_by_reads_group_masks() -> None:
 
 
 def test_committed_service_data_is_consistent() -> None:
-    zones = json.loads((FRONTEND_DATA / "zones.json").read_text(encoding="utf-8"))
+    zones = json.loads((WORLD_MAP_DATA / "zones.json").read_text(encoding="utf-8"))
     services = json.loads(
-        (FRONTEND_DATA / "classic" / "classicServices.json").read_text(encoding="utf-8")
+        (WORLD_MAP_DATA / "classic" / "classicServices.json").read_text(encoding="utf-8")
     )
     zone_ids = {z["id"] for z in zones["zones"]}
     columns = services["columns"]
@@ -177,7 +176,7 @@ def test_committed_service_data_is_consistent() -> None:
 
 
 def test_committed_travel_data_is_consistent() -> None:
-    travel = json.loads((FRONTEND_DATA / "travel.json").read_text(encoding="utf-8"))
+    travel = json.loads((WORLD_MAP_DATA / "travel.json").read_text(encoding="utf-8"))
     node_ids = {n[0] for n in travel["nodes"]}
     for a, b in travel["edges"]:
         assert a in node_ids and b in node_ids
@@ -228,9 +227,9 @@ def test_quest_classes_reads_the_class_mask() -> None:
 
 
 def test_committed_quest_data_is_consistent() -> None:
-    zones = json.loads((FRONTEND_DATA / "zones.json").read_text(encoding="utf-8"))
+    zones = json.loads((WORLD_MAP_DATA / "zones.json").read_text(encoding="utf-8"))
     payload = json.loads(
-        (FRONTEND_DATA / "classic" / "classicQuests.json").read_text(encoding="utf-8")
+        (WORLD_MAP_DATA / "classic" / "classicQuests.json").read_text(encoding="utf-8")
     )
     assert payload["source"]["license"].startswith("GPL-3.0")
     forever_only = {z["id"] for z in zones["zones"] if z.get("foreverOnly")}
@@ -254,7 +253,7 @@ def test_committed_quest_data_is_consistent() -> None:
 
 def test_committed_dungeon_data_is_consistent() -> None:
     payload = json.loads(
-        (FRONTEND_DATA / "classic" / "classicDungeons.json").read_text(encoding="utf-8")
+        (WORLD_MAP_DATA / "classic" / "classicDungeons.json").read_text(encoding="utf-8")
     )
     rows = [dict(zip(payload["columns"], r)) for r in payload["rows"]]
     by_name: dict[str, list[dict[str, object]]] = {}
@@ -273,17 +272,17 @@ def test_committed_dungeon_data_is_consistent() -> None:
 
 
 def test_walk_labels_read_back_from_a_walk_file() -> None:
-    xyz, label, water, labels = read_walk_labels(FRONTEND_DATA.parents[4] / "public" / "wow-walk" / "0.walk")
+    xyz, label, water, labels = read_walk_labels(WALK_DIR / "0.walk")
     assert xyz.shape == (len(label), 3) and water.shape == label.shape
     assert int(label.max()) < len(labels)
     assert ["Deepwater Tavern", "Wetlands", 1, 0] in labels
 
 
 def test_committed_area_data_is_consistent() -> None:
-    zones = json.loads((FRONTEND_DATA / "zones.json").read_text(encoding="utf-8"))
+    zones = json.loads((WORLD_MAP_DATA / "zones.json").read_text(encoding="utf-8"))
     zone_ids = {z["id"] for z in zones["zones"]}
     zone_names = {z["name"] for z in zones["zones"]}
-    areas = json.loads((FRONTEND_DATA / "areas.json").read_text(encoding="utf-8"))
+    areas = json.loads((WORLD_MAP_DATA / "areas.json").read_text(encoding="utf-8"))
     assert areas["columns"] == AREA_COLUMNS
     keys = set()
     for name, zone, x, y, _z, indoor in areas["rows"]:

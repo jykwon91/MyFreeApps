@@ -13,7 +13,7 @@ import { WOW_CLASSES } from "@mygamingassistant/api-client/wow/data/classes";
 import { WOW_ICONS } from "@mygamingassistant/api-client/wow/data/icons/wowIconData";
 import { fileIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIcons";
 
-const TALENT_FILES = import.meta.glob<unknown>("@mygamingassistant/api-client/wow/data/talents/*.json", { eager: true, import: "default" });
+const TALENT_FILES = import.meta.glob<unknown>("../../../api-client/src/wow/data/talents/*.json", { eager: true, import: "default" });
 
 /** Every icon file the build published: files named directly, spells, items and skills. */
 const PUBLISHED = new Set<number>([

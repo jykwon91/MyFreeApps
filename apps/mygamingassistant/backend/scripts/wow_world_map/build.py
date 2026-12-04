@@ -42,6 +42,7 @@ import argparse
 import json
 from pathlib import Path
 
+from scripts.wow_paths import WOW_DATA_DIR
 from scripts.wow_world_map import sources
 from scripts.wow_world_map.areas import COLUMNS as AREA_COLUMNS
 from scripts.wow_world_map.areas import build_areas
@@ -68,7 +69,7 @@ from scripts.wow_world_map.zones import CONTINENT_NAMES, load_world, load_zones
 
 BACKEND_DIR = Path(__file__).resolve().parents[2]
 FRONTEND_DIR = BACKEND_DIR.parent / "frontend"
-DATA_DIR = FRONTEND_DIR / "src" / "games" / "wow-forever" / "data" / "worldMap"
+DATA_DIR = WOW_DATA_DIR / "worldMap"
 CLASSIC_DIR = DATA_DIR / "classic"
 ART_DIR = FRONTEND_DIR / "public" / "wow-maps"
 HIGHLIGHT_DIR = ART_DIR / "highlight"

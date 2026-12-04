@@ -23,7 +23,7 @@ on:
   # Manual-only while desktop development is deferred. To resume automatic
   # builds, re-add the pull_request + push triggers (branches: [main]; paths:
   # apps/mygamingassistant/desktop/**, apps/mygamingassistant/frontend/**,
-  # packages/shared-frontend/**, package.json, package-lock.json, and this file).
+  # apps/mygamingassistant/api-client/**, packages/shared-frontend/**, package.json, package-lock.json, and this file).
   workflow_dispatch:
 
 permissions:

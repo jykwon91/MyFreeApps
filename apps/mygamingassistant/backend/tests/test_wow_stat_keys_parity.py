@@ -8,14 +8,10 @@ sides move together.
 from __future__ import annotations
 
 import re
-from pathlib import Path
 
 from app.schemas.wow.extracted_item import ITEM_QUALITIES, ITEM_SLOTS
 from app.services.wow.stat_keys import STAT_KEYS
-
-WOW_DATA_DIR = (
-    Path(__file__).resolve().parents[2] / "frontend/src/games/wow-forever/data"
-)
+from scripts.wow_paths import WOW_DATA_DIR
 
 
 def _ts_const_array(filename: str, const_name: str) -> list[str]:

@@ -94,7 +94,7 @@ describe("resolveSpec", () => {
 describe("talentTrees.json", () => {
   it("matches the trees (id, name, icon) of every class talent file", () => {
     const files = import.meta.glob<{ trees: { id: number; name: string; icon: number }[] }>(
-      "@mygamingassistant/api-client/wow/data/talents/*.json",
+      "../../../api-client/src/wow/data/talents/*.json",
       { eager: true, import: "default" },
     );
     const index: Record<string, unknown> = talentTreesIndex;

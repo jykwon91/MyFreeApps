@@ -66,13 +66,13 @@ function originNote(origin: AskOrigin | null): { place: string; source: string }
 async function plan(
   ranked: readonly RankedPoi[],
   origin: AskOrigin | null,
-  location: PlayerLocation | null,
+  spot: PlayerLocation | null,
   faction: PlayerFaction,
   data: AskToolData,
 ): Promise<PlannedNpc[]> {
-  if (origin === null || location === null) return ranked.map((r) => ({ ranked: r, directions: null }));
+  if (origin === null || spot === null) return ranked.map((r) => ({ ranked: r, directions: null }));
   const candidates = ranked.slice(0, TRIP_CANDIDATES);
-  const start = originRouteEnd(origin, location);
+  const start = originRouteEnd(origin, spot);
   const walk = await data.loadWalkGraphs(tripContinents(start, candidates));
   return planAndRank(candidates, start, faction, data.world, walk);
 }
@@ -82,14 +82,14 @@ export async function searchNpcsTool(input: AskNpcSearchInput, data: AskToolData
   const named = input.fromZone === null ? null : originFromMessage(input.fromZone, places);
   // A place the map doesn't know is never swapped for the saved one: nearest from nowhere instead.
   const origin = input.fromZone === null ? savedOrigin(player, world) : named;
-  const location = originLocation(origin, world);
+  const spot = originLocation(origin, world);
   const faction = (input.faction === null ? null : SIDE[input.faction]) ?? player.faction;
   const everyone = input.faction === ASK_FACTION_FILTER.any;
 
-  const hits = searchAllNpcs(input.query, world, { faction, player: location });
-  const view = viewMapSearch({ query: input.query, hits }, world, faction, location, everyone);
+  const hits = searchAllNpcs(input.query, world, { faction, player: spot });
+  const view = viewMapSearch({ query: input.query, hits }, world, faction, spot, everyone);
   const otherFaction = !everyone && hits.length > 0 && !hits.some((h) => usableBy(h.poi, faction, false));
-  const planned = await plan(view.results, origin, location, faction, data);
+  const planned = await plan(view.results, origin, spot, faction, data);
   const rows = planned.slice(0, Math.min(input.limit, ASK_LIMITS.cardRows)).map((p, i) => row(p, i + 1, world));
 
   const result = {

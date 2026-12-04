@@ -5,15 +5,12 @@
 import { wowPricesApi } from "../../api/wowPricesApi";
 import { wowServerStatusApi } from "../../api/wowServerStatusApi";
 import type { PriceHouse } from "../../types/priceHouse";
+import type { WowDispatch } from "../../types/platform/wowDispatch";
 import type { PriceListResponse } from "../../types/priceListResponse";
 import type { ServerStatusResponse } from "../../types/serverStatus/serverStatusResponse";
 import type { WowRegion } from "../../types/wowRegion";
-import type { ThunkDispatch, UnknownAction } from "@reduxjs/toolkit";
 
-/** The app store's dispatch: RTK Query's thunks read their own slice of whatever state it holds. */
-type AskDispatch = ThunkDispatch<Parameters<ReturnType<typeof wowPricesApi.endpoints.getWowPrices.select>>[0], unknown, UnknownAction>;
-
-export async function fetchAskPrices(dispatch: AskDispatch, house: PriceHouse): Promise<PriceListResponse> {
+export async function fetchAskPrices(dispatch: WowDispatch, house: PriceHouse): Promise<PriceListResponse> {
   const request = dispatch(wowPricesApi.endpoints.getWowPrices.initiate(house));
   try {
     return await request.unwrap();
@@ -22,7 +19,7 @@ export async function fetchAskPrices(dispatch: AskDispatch, house: PriceHouse): 
   }
 }
 
-export async function fetchAskServerStatus(dispatch: AskDispatch, region: WowRegion): Promise<ServerStatusResponse> {
+export async function fetchAskServerStatus(dispatch: WowDispatch, region: WowRegion): Promise<ServerStatusResponse> {
   const request = dispatch(wowServerStatusApi.endpoints.getServerStatus.initiate(region));
   try {
     return await request.unwrap();

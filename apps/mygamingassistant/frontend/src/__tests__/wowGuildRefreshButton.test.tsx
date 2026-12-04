@@ -2,6 +2,8 @@
  * "Refresh now" on the guild page: loading at the click, waiting for the roster time to move, the
  * cooldown, the server's refusals, and no button for any guild but the operator's.
  */
+import { configureWowPlatform } from "@mygamingassistant/api-client/wow/lib/platform/wowPlatform";
+import { webPlatform } from "@/games/wow-forever/web/webPlatform";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { showError, showSuccess } from "@platform/ui";
@@ -26,6 +28,8 @@ vi.mock("@platform/ui", async (importOriginal) => ({
   showError: vi.fn(),
   showSuccess: vi.fn(),
 }));
+// The platform was set up with the real toasts before the mock above.
+configureWowPlatform({ ...webPlatform, toast: { success: showSuccess, error: showError } });
 
 const MINUTE_MS = 60_000;
 const OLD_ROSTER_AT = new Date(Date.now() - 2 * 3_600_000).toISOString();

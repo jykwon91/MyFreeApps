@@ -15,6 +15,7 @@ import shutil
 from pathlib import Path
 
 from scripts.wow_gold.farms import FARM_COLUMNS, TABLES, GoldFarms
+from scripts.wow_paths import WOW_DATA_DIR
 from scripts.wow_world_map.build import write_json
 from scripts.wow_world_map.factions import FactionTemplate
 from scripts.wow_world_map.map_art import WorldMapArt
@@ -23,7 +24,6 @@ from scripts.wow_world_map.sql_dump import read_dump
 from scripts.wow_world_map.zones import load_zones
 
 BACKEND_DIR = Path(__file__).resolve().parents[2]
-WOW_DATA_DIR = BACKEND_DIR.parent / "frontend" / "src" / "games" / "wow-forever" / "data"
 CLASSIC_DIR = WOW_DATA_DIR / "gold" / "classic"
 CLASSIC_LICENSE = WOW_DATA_DIR / "worldMap" / "classic" / "LICENSE"
 

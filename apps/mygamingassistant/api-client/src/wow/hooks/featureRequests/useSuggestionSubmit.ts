@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useDispatch } from "react-redux";
-import type { ThunkDispatch, UnknownAction } from "@reduxjs/toolkit";
 import { showSuccess } from "../../lib/platform/notify";
 import { invalidateFeatureRequests, submitFeatureRequest } from "../../api/wowFeatureRequestsApi";
 import { SUBMIT_PROBLEM, SUGGEST_COPY, SUGGESTION_MIN_LENGTH } from "../../data/featureRequests/suggestCopy";
@@ -12,6 +11,7 @@ import {
   writeSuggestionDraft,
 } from "../../lib/featureRequests/suggestionDraft";
 import { useTurnstileToken } from "../useTurnstileToken";
+import type { WowDispatch } from "../../types/platform/wowDispatch";
 import type { SubmissionContext } from "../../types/featureRequests/submissionContext";
 import type { SubmitFailure } from "../../types/featureRequests/submitFailure";
 import type { SubmitFeatureRequestBody } from "../../types/featureRequests/submitFeatureRequestBody";
@@ -36,7 +36,7 @@ export function useSuggestionSubmit(
   clientId: string,
   onNewStory: (id: string, title: string) => void,
 ): SuggestionSubmitState {
-  const dispatch = useDispatch<ThunkDispatch<unknown, unknown, UnknownAction>>();
+  const dispatch = useDispatch<WowDispatch>();
   const turnstile = useTurnstileToken();
   const { token, reset: resetTurnstile } = turnstile;
   const [text, setTextState] = useState(readSuggestionDraft);

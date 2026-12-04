@@ -1,4 +1,4 @@
-import { COMPANION_GAMES, WOW_FOREVER_SLUG } from "@mygamingassistant/api-client/constants/companionGames";
+import { COMPANION_GAMES, WOW_FOREVER_SLUG } from "../../constants/companionGames";
 
 const WOW = COMPANION_GAMES[WOW_FOREVER_SLUG];
 

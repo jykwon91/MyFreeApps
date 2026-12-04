@@ -191,8 +191,9 @@ pytest tests/test_wow_refresh.py tests/test_wow_food_generator.py tests/test_wow
 From `apps/mygamingassistant/frontend`:
 
 ```bash
-npx vitest run src/games/wow-forever
+npx vitest run wow
 npx tsc --noEmit
+npm test --workspace=@mygamingassistant/api-client
 ```
 
 The addons' generated `Data.lua` files (MGA Waypoints, Professions, Explorer, …) are

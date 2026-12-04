@@ -1,23 +1,22 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { CHANGE_SHARD_FILES } from "@mygamingassistant/api-client/wow/data/changes/changeFiles";
-import { DOWNRANK_CLASSIC_FILES, DOWNRANK_SPELL_FILES } from "@mygamingassistant/api-client/wow/data/downrank/downrankFiles";
-import { CLASSIC_ITEM_SHARDS, FOREVER_ITEM_SHARDS } from "@mygamingassistant/api-client/wow/data/itemPages/itemPageShards";
-import { CLASSIC_QUEST_SHARDS } from "@mygamingassistant/api-client/wow/data/quests/questShards";
-import { CLASSIC_SPELLBOOK_FILES, FOREVER_SPELLBOOK_FILES } from "@mygamingassistant/api-client/wow/data/spellbook/spellbookFiles";
-import { CLASSIC_TALENT_FILES, FOREVER_TALENT_FILES } from "@mygamingassistant/api-client/wow/data/talents/talentFiles";
+import { CHANGE_SHARD_FILES } from "../wow/data/changes/changeFiles";
+import { DOWNRANK_CLASSIC_FILES, DOWNRANK_SPELL_FILES } from "../wow/data/downrank/downrankFiles";
+import { CLASSIC_ITEM_SHARDS, FOREVER_ITEM_SHARDS } from "../wow/data/itemPages/itemPageShards";
+import { CLASSIC_QUEST_SHARDS } from "../wow/data/quests/questShards";
+import { CLASSIC_SPELLBOOK_FILES, FOREVER_SPELLBOOK_FILES } from "../wow/data/spellbook/spellbookFiles";
+import { CLASSIC_TALENT_FILES, FOREVER_TALENT_FILES } from "../wow/data/talents/talentFiles";
 
-const DATA_DIR = "/wow-forever/data";
-const ON_DISK = Object.keys(import.meta.glob("@/games/wow-forever/data/**/*.json"));
-const LOADER_SOURCES = import.meta.glob<string>("@/games/wow-forever/data/**/*{Files,Shards}.ts", {
-  query: "?raw",
-  import: "default",
-  eager: true,
-});
+const DATA_DIR = join(dirname(fileURLToPath(import.meta.url)), "../wow/data");
+const DATA_FILES = readdirSync(DATA_DIR, { recursive: true, encoding: "utf8" }).map((path) => `/${path.split("\\").join("/")}`);
+const ON_DISK = DATA_FILES.filter((path) => path.endsWith(".json"));
+const LOADER_SOURCES = DATA_FILES.filter((path) => /(Files|Shards)\.ts$/.test(path)).map((path) => readFileSync(join(DATA_DIR, path), "utf8"));
 
 /** Every JSON file directly in one data folder, as `/<folder>/<name>`. */
 function filesIn(folder: string, except: readonly string[] = []): string[] {
-  return ON_DISK.map((path) => path.slice(path.indexOf(DATA_DIR) + DATA_DIR.length))
-    .filter((path) => path.slice(0, path.lastIndexOf("/")) === `/${folder}`)
+  return ON_DISK.filter((path) => path.slice(0, path.lastIndexOf("/")) === `/${folder}`)
     .filter((path) => !except.includes(path.slice(path.lastIndexOf("/") + 1)))
     .sort();
 }
@@ -48,7 +47,7 @@ describe("the generated data's loader maps", () => {
   });
 
   it("load the file each key names", () => {
-    const entries = Object.values(LOADER_SOURCES).flatMap((source) => [
+    const entries = LOADER_SOURCES.flatMap((source) => [
       ...source.matchAll(/"([^"]+\.json)": jsonFile\(\(\) => import\("([^"]+)"\)\)/g),
     ]);
     const maps = [

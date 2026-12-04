@@ -7,16 +7,13 @@ Gold Bar and 2 Coarse Grinding Stones; a Coarse Grinding Stone is 2 Coarse Stone
 from __future__ import annotations
 
 import json
-from pathlib import Path
 
 import pytest
 
+from scripts.wow_paths import WOW_DATA_DIR
 from scripts.wow_professions.build import maker_records
 
-CRAFTING_DATA = (
-    Path(__file__).resolve().parents[2]
-    / "frontend" / "src" / "games" / "wow-forever" / "data" / "professions" / "crafting"
-)
+CRAFTING_DATA = WOW_DATA_DIR / "professions" / "crafting"
 
 ORE, BAR, STONE, GRINDER, ROD = 1, 2, 3, 4, 5
 

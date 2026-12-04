@@ -22,13 +22,12 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+from scripts.wow_paths import WOW_DATA_DIR
 from scripts.wow_world_map.build import write_json
 from scripts.wow_world_map.sources import WAGO_BRANCH, WAGO_BUILD, wago_table
 
 BACKEND_DIR = Path(__file__).resolve().parents[2]
-OUT_PATH = (
-    BACKEND_DIR.parent / "frontend" / "src" / "games" / "wow-forever" / "data" / "macros" / "macroNames.json"
-)
+OUT_PATH = WOW_DATA_DIR / "macros" / "macroNames.json"
 
 # The ChrClasses bit each class owns in SkillRaceClassInfo.ClassMask.
 CLASS_MASKS = {

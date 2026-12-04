@@ -2,7 +2,6 @@ import js from "@eslint/js";
 import tseslint from "typescript-eslint";
 import reactHooks from "eslint-plugin-react-hooks";
 import reactRefresh from "eslint-plugin-react-refresh";
-import { wowShareableCode } from "./eslint/wowShareableCode.js";
 
 export default tseslint.config(
   { ignores: ["dist", "*.config.js", "*.config.d.ts"] },
@@ -24,5 +23,4 @@ export default tseslint.config(
       "no-console": ["warn", { allow: ["warn", "error"] }],
     },
   },
-  wowShareableCode,
 );

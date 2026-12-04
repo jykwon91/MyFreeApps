@@ -11,12 +11,11 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from scripts.wow_paths import WOW_DATA_DIR
 from scripts.wow_world_map.highlights import MASK_H, MASK_W, mask_covers, pack_mask
 from scripts.wow_world_map.zones import level_range
 
-FRONTEND_DATA = (
-    Path(__file__).resolve().parents[2] / "frontend" / "src" / "games" / "wow-forever" / "data" / "worldMap"
-)
+FRONTEND_DATA = WOW_DATA_DIR / "worldMap"
 FRONTEND_PUBLIC = Path(__file__).resolve().parents[2] / "frontend" / "public" / "wow-maps"
 
 ELWYNN = 1429

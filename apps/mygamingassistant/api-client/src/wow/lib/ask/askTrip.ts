@@ -35,10 +35,10 @@ export function tripContinents(start: RouteEnd, candidates: readonly RankedPoi[]
 }
 
 /** The player's spot as a route start. */
-export function originRouteEnd(origin: AskOrigin, location: PlayerLocation): RouteEnd {
+export function originRouteEnd(origin: AskOrigin, spot: PlayerLocation): RouteEnd {
   return {
-    world: location.world,
-    place: { label: origin.label, zoneId: origin.zoneId, zoneName: location.zone.name, subzone: "", x: origin.x, y: origin.y },
+    world: spot.world,
+    place: { label: origin.label, zoneId: origin.zoneId, zoneName: spot.zone.name, subzone: "", x: origin.x, y: origin.y },
   };
 }
 
