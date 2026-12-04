@@ -69,7 +69,7 @@ async function openImport(): Promise<void> {
 
 function pick(name: string, size?: number): void {
   const source = new File(`cache:/DocumentPicker/${name}`);
-  source.write("Date,Description,Amount\n");
+  source.writeSync("Date,Description,Amount\n");
   jest.mocked(DocumentPicker.getDocumentAsync).mockResolvedValue({
     canceled: false,
     assets: [{ uri: source.uri, name, mimeType: "text/csv", size }],

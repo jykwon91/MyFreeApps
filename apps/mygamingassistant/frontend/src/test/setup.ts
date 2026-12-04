@@ -6,6 +6,10 @@
  * Mirrors apps/mybookkeeper/frontend/src/test/setup.ts.
  */
 import "@testing-library/jest-dom/vitest";
+import { configureWowPlatform } from "@mygamingassistant/api-client/wow/lib/platform/wowPlatform";
+import { webPlatform } from "@/games/wow-forever/web/webPlatform";
+
+configureWowPlatform(webPlatform);
 
 // jsdom lacks pointer capture, which the shared Panel's phone drawer (vaul) calls. Same stubs as
 // packages/shared-frontend/src/__tests__/setup.ts.

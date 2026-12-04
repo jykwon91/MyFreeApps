@@ -10,13 +10,13 @@ import QuestRewards from "@/games/wow-forever/components/dungeons/quests/QuestRe
 import QuestSharingFact from "@/games/wow-forever/components/dungeons/quests/QuestSharingFact";
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
 import { DETAIL_LINK, FACTION_NAME } from "@/games/wow-forever/components/food/detail/detailStyles";
-import { CLASSIC_QUEST_TAG } from "@/games/wow-forever/data/provenance/provenanceTags";
-import { questClassesText, questLevelText, questStepText } from "@/games/wow-forever/lib/dungeons/describeQuest";
-import { dungeonPageHref } from "@/games/wow-forever/lib/dungeons/dungeonHref";
-import { questProvenance } from "@/games/wow-forever/lib/provenance/questProvenance";
-import type { QuestPageResult } from "@/games/wow-forever/types/quests/questPageResult";
-import { FACTION } from "@/games/wow-forever/types/worldMap";
-import { PROVENANCE } from "@/games/wow-forever/types/provenance/provenance";
+import { CLASSIC_QUEST_TAG } from "@mygamingassistant/api-client/wow/data/provenance/provenanceTags";
+import { questClassesText, questLevelText, questStepText } from "@mygamingassistant/api-client/wow/lib/dungeons/describeQuest";
+import { dungeonPageHref } from "@mygamingassistant/api-client/wow/lib/dungeons/dungeonHref";
+import { questProvenance } from "@mygamingassistant/api-client/wow/lib/provenance/questProvenance";
+import type { QuestPageResult } from "@mygamingassistant/api-client/wow/types/quests/questPageResult";
+import { FACTION } from "@mygamingassistant/api-client/wow/types/worldMap";
+import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
 
 interface QuestDetailViewProps {
   quest: QuestPageResult;

@@ -1,11 +1,11 @@
-import { useNow } from "@/games/wow-forever/hooks/useNow";
+import { useNow } from "@mygamingassistant/api-client/wow/hooks/useNow";
 import {
   SUBMIT_CANCEL_AFTER_MS,
   SUBMIT_STAGE,
   SUBMIT_STAGE_LINE,
   SUBMIT_TICK_MS,
-} from "@/games/wow-forever/data/featureRequests/suggestCopy";
-import { submitStageAt } from "@/games/wow-forever/lib/featureRequests/submitStage";
+} from "@mygamingassistant/api-client/wow/data/featureRequests/suggestCopy";
+import { submitStageAt } from "@mygamingassistant/api-client/wow/lib/featureRequests/submitStage";
 
 interface SuggestionStatusLineProps {
   /** When the send started (ms epoch). */

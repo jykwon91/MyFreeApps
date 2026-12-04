@@ -5,20 +5,20 @@ import CharacterTalentSplit from "@/games/wow-forever/components/character/Chara
 import CharacterTalentTreeView from "@/games/wow-forever/components/character/CharacterTalentTreeView";
 import CharacterTalentsCalculatorLink from "@/games/wow-forever/components/character/CharacterTalentsCalculatorLink";
 import TalentTreeTabs from "@/games/wow-forever/components/talents/TalentTreeTabs";
-import type { WowClassId } from "@/games/wow-forever/data/classes";
+import type { WowClassId } from "@mygamingassistant/api-client/wow/data/classes";
 import {
   calculatorLink,
   characterTalentSet,
   formatUnknownTalents,
   pickedTalent,
   unspentPoints,
-} from "@/games/wow-forever/lib/character/characterTalents";
-import { formatPoints } from "@/games/wow-forever/lib/talents/formatPoints";
-import { mainTree } from "@/games/wow-forever/lib/talents/mainTree";
-import { totalPoints } from "@/games/wow-forever/lib/talents/talentRules";
-import type { CharacterTalentGroup } from "@/games/wow-forever/types/character/characterTalentGroup";
-import type { TalentPosition } from "@/games/wow-forever/types/talents/talentPosition";
-import type { TalentTree } from "@/games/wow-forever/types/talents/talentTree";
+} from "@mygamingassistant/api-client/wow/lib/character/characterTalents";
+import { formatPoints } from "@mygamingassistant/api-client/wow/lib/talents/formatPoints";
+import { mainTree } from "@mygamingassistant/api-client/wow/lib/talents/mainTree";
+import { totalPoints } from "@mygamingassistant/api-client/wow/lib/talents/talentRules";
+import type { CharacterTalentGroup } from "@mygamingassistant/api-client/wow/types/character/characterTalentGroup";
+import type { TalentPosition } from "@mygamingassistant/api-client/wow/types/talents/talentPosition";
+import type { TalentTree } from "@mygamingassistant/api-client/wow/types/talents/talentTree";
 
 interface CharacterTalentSetBodyProps {
   classId: WowClassId;

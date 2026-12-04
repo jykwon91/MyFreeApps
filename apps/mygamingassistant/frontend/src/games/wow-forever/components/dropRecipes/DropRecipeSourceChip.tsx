@@ -1,5 +1,5 @@
-import { DROP_RECIPE_SOURCE_LABELS } from "@/games/wow-forever/data/dropRecipes/dropRecipesConfig";
-import { DROP_RECIPE_SOURCE, type DropRecipeSource } from "@/games/wow-forever/types/dropRecipes/dropRecipeSource";
+import { DROP_RECIPE_SOURCE_LABELS } from "@mygamingassistant/api-client/wow/data/dropRecipes/dropRecipesConfig";
+import { DROP_RECIPE_SOURCE, type DropRecipeSource } from "@mygamingassistant/api-client/wow/types/dropRecipes/dropRecipeSource";
 
 const CHIP_CLASSES: Readonly<Record<DropRecipeSource, string>> = {
   [DROP_RECIPE_SOURCE.openWorld]: "border-emerald-600/40 text-emerald-700 dark:text-emerald-300",

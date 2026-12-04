@@ -74,6 +74,19 @@ describe("Documents paging", () => {
     expect(offsets).toContain(String(DOCUMENT_PAGE_SIZE));
   });
 
+  it("keeps a column filter open while the filtered documents load, so more can be ticked", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await findRow("doc-1.pdf");
+
+    await user.click(screen.getByRole("button", { name: "Filter status" }));
+    await user.click(screen.getByRole("checkbox", { name: "Failed" }));
+    expect(await findRow(`doc-${FAILED_EVERY}.pdf`)).toBeInTheDocument();
+    await waitFor(() => expect(within(table()).queryByText("doc-1.pdf")).toBeNull());
+
+    expect(screen.getByRole("checkbox", { name: "Failed" })).toBeChecked();
+  });
+
   it("counts failed documents across the workspace, not only the loaded ones", async () => {
     renderPage();
 

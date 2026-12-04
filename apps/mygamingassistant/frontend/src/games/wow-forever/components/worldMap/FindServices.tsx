@@ -2,12 +2,12 @@ import { useState } from "react";
 import { Select } from "@platform/ui";
 import { RotateCcw } from "lucide-react";
 import PoiRow from "@/games/wow-forever/components/worldMap/PoiRow";
-import type { WowClassId } from "@/games/wow-forever/data/classes";
-import { SERVICE_KIND } from "@/games/wow-forever/data/worldMap/serviceKinds";
-import type { PlayerFaction, WorldMapData } from "@/games/wow-forever/types/worldMap";
-import { GROUP_HEADING } from "@/games/wow-forever/worldMap/describeRank";
-import { NEAR_GROUP, type RankedPoi } from "@/games/wow-forever/worldMap/nearest";
-import { findFilterGroups, type ServiceFilter } from "@/games/wow-forever/worldMap/serviceFilters";
+import type { WowClassId } from "@mygamingassistant/api-client/wow/data/classes";
+import { SERVICE_KIND } from "@mygamingassistant/api-client/wow/data/worldMap/serviceKinds";
+import type { PlayerFaction, WorldMapData } from "@mygamingassistant/api-client/wow/types/worldMap";
+import { GROUP_HEADING } from "@mygamingassistant/api-client/wow/worldMap/describeRank";
+import { NEAR_GROUP, type RankedPoi } from "@mygamingassistant/api-client/wow/worldMap/nearest";
+import { findFilterGroups, type ServiceFilter } from "@mygamingassistant/api-client/wow/worldMap/serviceFilters";
 
 const PAGE_SIZE = 8;
 

@@ -1,8 +1,8 @@
 import type { CraftPlace } from "@/games/wow-forever/components/crafting/CraftLearnLine";
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
 import ItemCountList from "@/games/wow-forever/components/shared/ItemCountList";
-import { makerOf } from "@/games/wow-forever/crafting/shoppingList";
-import { recipeIcon } from "@/games/wow-forever/lib/icons/wowIcons";
+import { makerOf } from "@mygamingassistant/api-client/wow/crafting/shoppingList";
+import { recipeIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIcons";
 
 interface CraftMakeItTextProps {
   itemId: number;

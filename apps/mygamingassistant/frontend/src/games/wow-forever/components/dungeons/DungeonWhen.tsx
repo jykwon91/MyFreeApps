@@ -1,10 +1,10 @@
 import DungeonFactRow from "@/games/wow-forever/components/dungeons/DungeonFactRow";
 import { DETAIL_SECTION } from "@/games/wow-forever/components/food/detail/detailStyles";
-import { FOREVER_DUNGEON_COPY } from "@/games/wow-forever/data/dungeons/dungeonPageConfig";
-import { entryText, groupSizeText } from "@/games/wow-forever/lib/dungeons/describeDungeon";
-import type { Dungeon } from "@/games/wow-forever/types/dungeons/dungeon";
-import { PROVENANCE } from "@/games/wow-forever/types/provenance/provenance";
-import { instanceLevelText } from "@/games/wow-forever/worldMap/levels";
+import { FOREVER_DUNGEON_COPY } from "@mygamingassistant/api-client/wow/data/dungeons/dungeonPageConfig";
+import { entryText, groupSizeText } from "@mygamingassistant/api-client/wow/lib/dungeons/describeDungeon";
+import type { Dungeon } from "@mygamingassistant/api-client/wow/types/dungeons/dungeon";
+import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
+import { instanceLevelText } from "@mygamingassistant/api-client/wow/worldMap/levels";
 
 /** "When can I do it?": the dungeon's level, the level its door lets you in at, group size and keys. */
 export default function DungeonWhen({ dungeon }: { dungeon: Dungeon }) {

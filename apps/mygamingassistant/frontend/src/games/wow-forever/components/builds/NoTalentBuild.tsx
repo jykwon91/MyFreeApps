@@ -1,9 +1,9 @@
 import { Link } from "react-router-dom";
 import { OutboundLink } from "@platform/ui/discord-activity";
-import { WARLOCK_DAMAGE_GUIDE } from "@/games/wow-forever/data/builds/warlockTalentBuilds";
-import type { WowClassId } from "@/games/wow-forever/data/classes";
-import { TALENTS_PATH } from "@/games/wow-forever/data/talents/talentConfig";
-import type { PlaystyleId } from "@/games/wow-forever/types/builds/playstyleId";
+import { WARLOCK_DAMAGE_GUIDE } from "@mygamingassistant/api-client/wow/data/builds/warlockTalentBuilds";
+import type { WowClassId } from "@mygamingassistant/api-client/wow/data/classes";
+import { TALENTS_PATH } from "@mygamingassistant/api-client/wow/data/talents/talentConfig";
+import type { PlaystyleId } from "@mygamingassistant/api-client/wow/types/builds/playstyleId";
 
 /** No build of ours for this choice: say so, and point to the calculator (and a published guide when there is one). */
 export default function NoTalentBuild({ classId, playstyle }: { classId: WowClassId; playstyle: PlaystyleId }) {

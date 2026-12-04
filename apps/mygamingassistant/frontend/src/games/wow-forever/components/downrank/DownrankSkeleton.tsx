@@ -1,4 +1,4 @@
-import { DOWNRANK_SKELETON_ROWS } from "@/games/wow-forever/data/downrank/downrankConfig";
+import { DOWNRANK_SKELETON_ROWS } from "@mygamingassistant/api-client/wow/data/downrank/downrankConfig";
 
 const BAR = "rounded bg-muted animate-pulse";
 const FIELDS = 4;

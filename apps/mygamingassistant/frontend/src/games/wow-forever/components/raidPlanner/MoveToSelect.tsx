@@ -1,9 +1,9 @@
 import { cn } from "@platform/ui";
 import { ArrowRightLeft } from "lucide-react";
-import { GROUP_SIZE, PLANNER_ICON_BUTTON_CLASS, POOL_ID } from "@/games/wow-forever/data/raidPlanner";
-import { numbersTo, occupantOf, parseSlotId, sameSeat, slotId } from "@/games/wow-forever/lib/raidGroups";
-import { moveOptionLabel } from "@/games/wow-forever/lib/raidPlanLabels";
-import type { PlanPlayer, PlannerBoard } from "@/games/wow-forever/types/raidPlan";
+import { GROUP_SIZE, PLANNER_ICON_BUTTON_CLASS, POOL_ID } from "@mygamingassistant/api-client/wow/data/raidPlanner";
+import { numbersTo, occupantOf, parseSlotId, sameSeat, slotId } from "@mygamingassistant/api-client/wow/lib/raidGroups";
+import { moveOptionLabel } from "@mygamingassistant/api-client/wow/lib/raidPlanLabels";
+import type { PlanPlayer, PlannerBoard } from "@mygamingassistant/api-client/wow/types/raidPlan";
 
 /** The theme's colours on the list itself: a native list draws its own popup, from the select's and options' styles. */
 const LIST_COLOURS = "bg-card text-foreground";

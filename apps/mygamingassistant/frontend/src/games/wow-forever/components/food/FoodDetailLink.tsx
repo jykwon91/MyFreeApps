@@ -1,7 +1,7 @@
 import { ChevronRight } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 import ItemIcon from "@/games/wow-forever/components/shared/ItemIcon";
-import type { FoodRecord } from "@/games/wow-forever/types/food";
+import type { FoodRecord } from "@mygamingassistant/api-client/wow/types/food";
 
 /** The food's name, linking to its detail page — carrying the picker's question so Back returns to it. */
 export default function FoodDetailLink({ food }: { food: FoodRecord }) {

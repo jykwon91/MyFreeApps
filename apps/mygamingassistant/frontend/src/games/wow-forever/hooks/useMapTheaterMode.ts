@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { THEATER_MODE_STORAGE_KEY } from "@/games/wow-forever/data/worldMap/mapTheaterMode";
+import { THEATER_MODE_STORAGE_KEY } from "@mygamingassistant/api-client/wow/data/worldMap/mapTheaterMode";
 
 function readStoredActive(): boolean {
   try {

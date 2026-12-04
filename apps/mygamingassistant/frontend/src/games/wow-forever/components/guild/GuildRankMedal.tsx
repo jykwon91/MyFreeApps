@@ -1,6 +1,6 @@
 import clsx from "clsx";
-import { MEDAL_SIZE, MEDAL_STYLES, RANK_BADGE } from "@/games/wow-forever/data/guild/medalStyles";
-import { ordinal } from "@/games/wow-forever/lib/guild/ordinal";
+import { MEDAL_SIZE, MEDAL_STYLES, RANK_BADGE } from "@mygamingassistant/api-client/wow/data/guild/medalStyles";
+import { ordinal } from "@mygamingassistant/api-client/wow/lib/guild/ordinal";
 
 interface GuildRankMedalProps {
   rank: number;

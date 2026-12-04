@@ -1,8 +1,8 @@
 import { useCallback, useRef, useState, type ReactNode } from "react";
 import MapEdgeLabel from "@/games/wow-forever/components/worldMap/MapEdgeLabel";
-import { useElementSize } from "@/games/wow-forever/hooks/useElementSize";
-import { EDGE_BAND_PX, estimateLabelLength, layoutEdgeLabels } from "@/games/wow-forever/worldMap/edgeLabelLayout";
-import type { EdgeLabel } from "@/games/wow-forever/worldMap/mapNeighbours";
+import { useElementSize } from "@/games/wow-forever/web/useElementSize";
+import { EDGE_BAND_PX, estimateLabelLength, layoutEdgeLabels } from "@mygamingassistant/api-client/wow/worldMap/edgeLabelLayout";
+import type { EdgeLabel } from "@mygamingassistant/api-client/wow/worldMap/mapNeighbours";
 
 interface MapEdgeFrameProps {
   labels: readonly EdgeLabel[];

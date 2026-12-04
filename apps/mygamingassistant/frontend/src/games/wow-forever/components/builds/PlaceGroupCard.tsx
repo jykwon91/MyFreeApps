@@ -1,10 +1,10 @@
 import clsx from "clsx";
 import ItemNameLink from "@/games/wow-forever/components/itemPages/ItemNameLink";
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
-import { PASSED_OVER_REASONS } from "@/games/wow-forever/data/builds/passedOverReasons";
-import { PLACE_KINDS } from "@/games/wow-forever/data/builds/placeKindLabels";
-import { QUALITY_TEXT_CLASSES } from "@/games/wow-forever/data/itemQualityStyles";
-import type { PlaceGroup } from "@/games/wow-forever/types/builds/placeGroup";
+import { PASSED_OVER_REASONS } from "@mygamingassistant/api-client/wow/data/builds/passedOverReasons";
+import { PLACE_KINDS } from "@mygamingassistant/api-client/wow/data/builds/placeKindLabels";
+import { QUALITY_TEXT_CLASSES } from "@mygamingassistant/api-client/wow/data/itemQualityStyles";
+import type { PlaceGroup } from "@mygamingassistant/api-client/wow/types/builds/placeGroup";
 
 /** One trip: a place, and everything on your list it gives. */
 export default function PlaceGroupCard({ group }: { group: PlaceGroup }) {

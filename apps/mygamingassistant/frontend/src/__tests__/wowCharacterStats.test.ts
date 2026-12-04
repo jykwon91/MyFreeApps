@@ -8,8 +8,8 @@ import {
   statBonus,
   summaryLines,
   tabLines,
-} from "@/games/wow-forever/lib/character/characterStats";
-import type { CharacterStats } from "@/games/wow-forever/types/character/characterStats";
+} from "@mygamingassistant/api-client/wow/lib/character/characterStats";
+import type { CharacterStats } from "@mygamingassistant/api-client/wow/types/character/characterStats";
 
 const value = (effective: number, base = effective) => ({ base, effective });
 

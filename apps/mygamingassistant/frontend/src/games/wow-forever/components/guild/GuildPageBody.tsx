@@ -4,10 +4,10 @@ import GuildPageSkeleton from "@/games/wow-forever/components/guild/GuildPageSke
 import GuildRefreshNotice from "@/games/wow-forever/components/guild/GuildRefreshNotice";
 import GuildStateNotice from "@/games/wow-forever/components/guild/GuildStateNotice";
 import GuildSummary from "@/games/wow-forever/components/guild/GuildSummary";
-import { GUILD_LOAD_PROBLEM, GUILD_NOT_FOUND_STATUS, GUILD_PAGE_STATES } from "@/games/wow-forever/data/guild/guildConfig";
-import { useGuildTab } from "@/games/wow-forever/hooks/useGuildTab";
-import { statusOf } from "@/games/wow-forever/lib/raidPageError";
-import type { GuildResponse } from "@/games/wow-forever/types/guild/guildResponse";
+import { GUILD_LOAD_PROBLEM, GUILD_NOT_FOUND_STATUS, GUILD_PAGE_STATES } from "@mygamingassistant/api-client/wow/data/guild/guildConfig";
+import { useGuildTab } from "@mygamingassistant/api-client/wow/hooks/useGuildTab";
+import { statusOf } from "@mygamingassistant/api-client/wow/lib/queryErrorStatus";
+import type { GuildResponse } from "@mygamingassistant/api-client/wow/types/guild/guildResponse";
 
 interface GuildPageBodyProps {
   guild: GuildResponse | undefined;

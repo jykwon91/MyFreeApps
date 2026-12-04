@@ -1,11 +1,11 @@
 import type { CraftPlace } from "@/games/wow-forever/components/crafting/CraftLearnLine";
-import { classicTeacherText } from "@/games/wow-forever/crafting/learnText";
-import { matSummary } from "@/games/wow-forever/crafting/matSources";
-import { hasSources } from "@/games/wow-forever/food/recipeSources";
-import type { CraftRecipe } from "@/games/wow-forever/types/crafting";
+import { classicTeacherText } from "@mygamingassistant/api-client/wow/crafting/learnText";
+import { matSummary } from "@mygamingassistant/api-client/wow/crafting/matSources";
+import { hasSources } from "@mygamingassistant/api-client/wow/food/recipeSources";
+import type { CraftRecipe } from "@mygamingassistant/api-client/wow/types/crafting";
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
-import { itemIcon, recipeIcon } from "@/games/wow-forever/lib/icons/wowIcons";
-import type { WowIcon } from "@/games/wow-forever/types/icons/wowIcon";
+import { itemIcon, recipeIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIcons";
+import type { WowIcon } from "@mygamingassistant/api-client/wow/types/icons/wowIcon";
 
 interface CraftFormulaChecklistProps {
   title: string;

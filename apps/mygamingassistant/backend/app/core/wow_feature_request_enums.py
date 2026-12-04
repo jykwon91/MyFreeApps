@@ -3,7 +3,7 @@
 Backend columns are ``String(N)`` + CHECK constraints built from these tuples
 (migration 0049 holds frozen copies). The frontend keeps the same lists as
 TypeScript unions; ``tests/test_wow_feature_request_enums.py`` pins them, and
-the class ids are checked against ``frontend/src/games/wow-forever/data/classes.ts``.
+the class ids are checked against ``api-client/src/wow/data/classes.ts``.
 Change both sides together.
 """
 

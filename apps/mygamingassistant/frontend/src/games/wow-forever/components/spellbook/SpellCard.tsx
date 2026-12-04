@@ -3,10 +3,10 @@ import SpellCardLinks from "@/games/wow-forever/components/spellbook/SpellCardLi
 import SpellCardTags from "@/games/wow-forever/components/spellbook/SpellCardTags";
 import SpellRankLevel from "@/games/wow-forever/components/spellbook/SpellRankLevel";
 import SpellRankRow from "@/games/wow-forever/components/spellbook/SpellRankRow";
-import type { WowClassId } from "@/games/wow-forever/data/classes";
-import { fileIcon } from "@/games/wow-forever/lib/icons/wowIcons";
-import { spellAnchorId } from "@/games/wow-forever/lib/spellbook/spellbookLinks";
-import type { SpellbookSpell } from "@/games/wow-forever/types/spellbook/spellbookSpell";
+import type { WowClassId } from "@mygamingassistant/api-client/wow/data/classes";
+import { fileIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIconUrls";
+import { spellAnchorId } from "@mygamingassistant/api-client/wow/lib/spellbook/spellbookLinks";
+import type { SpellbookSpell } from "@mygamingassistant/api-client/wow/types/spellbook/spellbookSpell";
 
 interface SpellCardProps {
   classId: WowClassId;

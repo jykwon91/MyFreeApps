@@ -4,9 +4,10 @@ import RaceClassChips from "@/games/wow-forever/components/races/RaceClassChips"
 import RaceStartZoneLine from "@/games/wow-forever/components/races/RaceStartZoneLine";
 import RacialRow from "@/games/wow-forever/components/races/RacialRow";
 import RemovedRacials from "@/games/wow-forever/components/races/RemovedRacials";
-import { RACE_FACTION_LABEL, RACES_PAGE_PATH, RACES_TEXT, RACIAL_STATUS } from "@/games/wow-forever/data/races/racesConfig";
-import { fileIcon } from "@/games/wow-forever/lib/icons/wowIcons";
-import type { Race } from "@/games/wow-forever/types/races/race";
+import { RACE_FACTION_LABEL, RACES_PAGE_PATH, RACES_TEXT, RACIAL_STATUS } from "@mygamingassistant/api-client/wow/data/races/racesConfig";
+import { fileIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIconUrls";
+import type { Race } from "@mygamingassistant/api-client/wow/types/races/race";
+import { RACES_COPY } from "@mygamingassistant/api-client/wow/data/races/racesCopy";
 
 interface RaceCardProps {
   race: Race;
@@ -41,7 +42,7 @@ export default function RaceCard({ race, linkName }: RaceCardProps) {
         {race.startZone ? <RaceStartZoneLine zone={race.startZone} /> : null}
         <RaceClassChips classes={race.classes} newClasses={race.newClasses} />
         {current.length > 0 ? (
-          <nav aria-label={`${race.name} racials`} className="flex flex-wrap gap-x-3 text-sm">
+          <nav aria-label={RACES_COPY.racialsOf(race.name)} className="flex flex-wrap gap-x-3 text-sm">
             {current.map((r) => (
               <a key={r.key} href={`#${r.key}`} className="inline-flex min-h-[44px] items-center gap-1 underline underline-offset-2 sm:min-h-0">
                 <GameIcon icon={fileIcon(r.icon)} size={16} alt="" />

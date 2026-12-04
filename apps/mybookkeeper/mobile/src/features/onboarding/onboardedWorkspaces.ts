@@ -35,7 +35,7 @@ export function rememberOnboarding(workspaceId: string): void {
     const file = onboardedFile();
     if (!file.exists) file.create();
     const saved: OnboardedWorkspacesFile = { owner, workspaceIds: [...known, workspaceId] };
-    file.write(JSON.stringify(saved));
+    file.writeSync(JSON.stringify(saved));
   } catch (error) {
     console.warn("Couldn't remember that the workspace is set up", error);
   }

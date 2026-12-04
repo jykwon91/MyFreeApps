@@ -1,7 +1,7 @@
 import clsx from "clsx";
 import GuildMemberLink from "@/games/wow-forever/components/guild/GuildMemberLink";
-import { BADGE } from "@/games/wow-forever/data/badgeStyles";
-import type { LeaderboardEntry } from "@/games/wow-forever/types/guild/leaderboardEntry";
+import { BADGE } from "@mygamingassistant/api-client/wow/data/badgeStyles";
+import type { LeaderboardEntry } from "@mygamingassistant/api-client/wow/types/guild/leaderboardEntry";
 
 interface GuildLeaderboardNameProps {
   entry: LeaderboardEntry;

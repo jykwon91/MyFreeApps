@@ -8,13 +8,13 @@ from pathlib import Path
 
 import pytest
 
+from scripts.wow_paths import WOW_DATA_PATH
 from scripts.wow_refresh import __main__ as refresh
 from scripts.wow_refresh.__main__ import APP_DIR, newest_build, repin, write_data_refresh
 from scripts.wow_talents import blizzard_api
 from scripts.wow_refresh.report import (
     DATA_REFRESH_FILE,
     SECTIONS,
-    WOW_DATA,
     _changed_generated_files,
     _strip_provenance,
     diff_section,
@@ -86,7 +86,7 @@ def test_changed_files_cover_deleted_and_added_data_but_nothing_else(tmp_path: P
     def git(*args: str) -> None:
         subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *args], cwd=tmp_path, check=True, capture_output=True)
 
-    data = tmp_path / WOW_DATA
+    data = tmp_path / WOW_DATA_PATH
     data.mkdir(parents=True)
     (data / "same.json").write_text('{"source": "build 1", "rows": [1]}', encoding="utf-8")
     (data / "gone.json").write_text("{}", encoding="utf-8")
@@ -100,7 +100,7 @@ def test_changed_files_cover_deleted_and_added_data_but_nothing_else(tmp_path: P
     (data / "new.json").write_text("{}", encoding="utf-8")
     (tmp_path / "tsconfig.json").write_text("{ // not JSON\n}", encoding="utf-8")
 
-    assert _changed_generated_files(tmp_path) == [f"{WOW_DATA}/gone.json", f"{WOW_DATA}/new.json"]
+    assert _changed_generated_files(tmp_path) == [f"{WOW_DATA_PATH}/gone.json", f"{WOW_DATA_PATH}/new.json"]
 
 
 def test_data_refresh_records_the_build_and_day(tmp_path: Path) -> None:

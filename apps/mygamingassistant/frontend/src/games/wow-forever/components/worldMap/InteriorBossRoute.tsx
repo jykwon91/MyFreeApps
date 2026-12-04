@@ -2,12 +2,12 @@ import { useState } from "react";
 import clsx from "clsx";
 import { ChevronDown, Lock } from "lucide-react";
 import RouteSketch from "@/games/wow-forever/components/worldMap/RouteSketch";
-import type { WorldPoint } from "@/games/wow-forever/types/worldMap";
-import { formatYards } from "@/games/wow-forever/worldMap/geometry";
+import type { WorldPoint } from "@mygamingassistant/api-client/wow/types/worldMap";
+import { formatYards } from "@mygamingassistant/api-client/wow/worldMap/geometry";
 import {
   BOSS_ROUTE,
   type BossRoute,
-} from "@/games/wow-forever/worldMap/interiors";
+} from "@mygamingassistant/api-client/wow/worldMap/interiors";
 
 interface InteriorBossRouteProps {
   route: BossRoute;

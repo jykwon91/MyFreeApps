@@ -1,6 +1,6 @@
 import FoodDirectionsLink from "@/games/wow-forever/components/food/detail/FoodDirectionsLink";
-import { placeLabel } from "@/games/wow-forever/food/recipeSources";
-import type { ObjectSpot } from "@/games/wow-forever/types/recipeSources";
+import { placeLabel } from "@mygamingassistant/api-client/wow/food/recipeSources";
+import type { ObjectSpot } from "@mygamingassistant/api-client/wow/types/recipeSources";
 
 interface FoodObjectSpotRowProps {
   object: ObjectSpot;

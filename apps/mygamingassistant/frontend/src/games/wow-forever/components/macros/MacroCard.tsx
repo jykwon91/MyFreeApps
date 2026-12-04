@@ -1,9 +1,9 @@
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
 import MacroCopyButton from "@/games/wow-forever/components/macros/MacroCopyButton";
-import { MACRO_MAX_LENGTH } from "@/games/wow-forever/data/macros/macroMaxLength";
-import { SYNTAX_NOTES } from "@/games/wow-forever/data/macros/macroSyntaxNotes";
-import type { MacroSyntax } from "@/games/wow-forever/types/macros/macroSyntax";
-import { PROVENANCE } from "@/games/wow-forever/types/provenance/provenance";
+import { MACRO_MAX_LENGTH } from "@mygamingassistant/api-client/wow/data/macros/macroMaxLength";
+import { SYNTAX_NOTES } from "@mygamingassistant/api-client/wow/data/macros/macroSyntaxNotes";
+import type { MacroSyntax } from "@mygamingassistant/api-client/wow/types/macros/macroSyntax";
+import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
 
 interface MacroCardProps {
   title: string;

@@ -1,8 +1,9 @@
 import ChoiceSelect from "@/games/wow-forever/components/shared/ChoiceSelect";
-import { BEAST_SORT_LABEL, DEFAULT_BEAST_SORT } from "@/games/wow-forever/data/hunterPets/hunterPetsConfig";
-import type { BeastFilters } from "@/games/wow-forever/types/hunterPets/beastFilters";
-import type { BeastSort } from "@/games/wow-forever/types/hunterPets/beastSort";
-import type { HunterFamily } from "@/games/wow-forever/types/hunterPets/hunterFamily";
+import { BEAST_SORT_LABEL, DEFAULT_BEAST_SORT } from "@mygamingassistant/api-client/wow/data/hunterPets/hunterPetsConfig";
+import type { BeastFilters } from "@mygamingassistant/api-client/wow/types/hunterPets/beastFilters";
+import type { BeastSort } from "@mygamingassistant/api-client/wow/types/hunterPets/beastSort";
+import type { HunterFamily } from "@mygamingassistant/api-client/wow/types/hunterPets/hunterFamily";
+import { HUNTER_PETS_COPY } from "@mygamingassistant/api-client/wow/data/hunterPets/hunterPetsCopy";
 
 const FIELD =
   "min-h-[44px] w-full rounded-md border bg-card px-3 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-primary";
@@ -23,29 +24,29 @@ export default function BeastFiltersBar({ families, filters, onChange }: BeastFi
     <div className="grid gap-3 rounded-xl border bg-card p-3 sm:grid-cols-3 sm:p-4" data-testid="beast-filters">
       <div className="flex flex-col gap-1">
         <label htmlFor="beast-search" className="text-sm font-medium">
-          Search
+          {HUNTER_PETS_COPY.searchLabel}
         </label>
         <input
           id="beast-search"
           type="search"
           value={filters.query}
           onChange={(e) => onChange({ query: e.target.value })}
-          placeholder="Beast, zone or ability"
+          placeholder={HUNTER_PETS_COPY.searchPlaceholder}
           className={FIELD}
         />
       </div>
       <ChoiceSelect
         id="beast-family"
-        label="Family"
+        label={HUNTER_PETS_COPY.familyLabel}
         options={slugs}
         labels={labels}
         value={family}
         onChange={(slug) => onChange({ family: slug ?? null })}
-        emptyLabel="Every family"
+        emptyLabel={HUNTER_PETS_COPY.everyFamily}
       />
       <ChoiceSelect
         id="beast-sort"
-        label="Sort by"
+        label={HUNTER_PETS_COPY.sortLabel}
         options={OTHER_SORTS}
         labels={BEAST_SORT_LABEL}
         value={filters.sort === DEFAULT_BEAST_SORT ? undefined : filters.sort}

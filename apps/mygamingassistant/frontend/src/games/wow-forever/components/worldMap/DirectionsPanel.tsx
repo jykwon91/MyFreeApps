@@ -2,8 +2,8 @@ import { Anchor, Footprints, Loader2, Plane, Ship, TramFront } from "lucide-reac
 import type { ReactNode } from "react";
 import InsideSketch from "@/games/wow-forever/components/worldMap/InsideSketch";
 import WaypointButtons from "@/games/wow-forever/components/worldMap/WaypointButtons";
-import { WALK_STATUS, type WalkStatus } from "@/games/wow-forever/hooks/useWalkGraphs";
-import { STEP_KIND, type Directions, type StepKind } from "@/games/wow-forever/worldMap/directions";
+import { WALK_STATUS, type WalkStatus } from "@mygamingassistant/api-client/wow/hooks/useWalkGraphs";
+import { STEP_KIND, type Directions, type StepKind } from "@mygamingassistant/api-client/wow/worldMap/directions";
 
 const STEP_ICON: Readonly<Record<StepKind, ReactNode>> = {
   walk: <Footprints className="h-4 w-4" aria-hidden />,

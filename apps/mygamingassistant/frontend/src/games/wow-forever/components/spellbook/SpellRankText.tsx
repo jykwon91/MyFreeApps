@@ -1,7 +1,7 @@
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
-import { SPELLBOOK_CLASSIC_DETAIL } from "@/games/wow-forever/data/spellbook/spellbookProvenance";
-import { PROVENANCE } from "@/games/wow-forever/types/provenance/provenance";
-import type { SpellbookRank } from "@/games/wow-forever/types/spellbook/spellbookRank";
+import { SPELLBOOK_CLASSIC_DETAIL } from "@mygamingassistant/api-client/wow/data/spellbook/spellbookProvenance";
+import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
+import type { SpellbookRank } from "@mygamingassistant/api-client/wow/types/spellbook/spellbookRank";
 
 /** A rank's tooltip: Forever's, else Classic's (tagged), else a note that it can't be read yet. */
 export default function SpellRankText({ rank }: { rank: SpellbookRank }) {

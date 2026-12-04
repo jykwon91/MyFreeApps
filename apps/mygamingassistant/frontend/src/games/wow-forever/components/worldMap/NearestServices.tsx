@@ -1,6 +1,6 @@
 import PoiRow from "@/games/wow-forever/components/worldMap/PoiRow";
-import type { PlayerFaction, WorldMapData } from "@/games/wow-forever/types/worldMap";
-import type { HeroRow } from "@/games/wow-forever/worldMap/worldMapModel";
+import type { PlayerFaction, WorldMapData } from "@mygamingassistant/api-client/wow/types/worldMap";
+import type { HeroRow } from "@mygamingassistant/api-client/wow/worldMap/worldMapModel";
 
 interface NearestServicesProps {
   rows: readonly HeroRow[];

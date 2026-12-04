@@ -1,8 +1,8 @@
 import { useState } from "react";
 import ChangeEntryCard from "@/games/wow-forever/components/changes/ChangeEntryCard";
 import EmptyStateNote from "@/games/wow-forever/components/shared/EmptyStateNote";
-import { CHANGE_PAGE_SIZE } from "@/games/wow-forever/data/changes/changeFeedConfig";
-import type { ChangeEntry } from "@/games/wow-forever/types/changes/changeEntry";
+import { CHANGE_PAGE_SIZE } from "@mygamingassistant/api-client/wow/data/changes/changeFeedConfig";
+import type { ChangeEntry } from "@mygamingassistant/api-client/wow/types/changes/changeEntry";
 
 /** The matching rows, `CHANGE_PAGE_SIZE` at a time. Keyed by the filters, so a new filter starts from the top. */
 export default function ChangeFeedList({ entries }: { entries: readonly ChangeEntry[] }) {

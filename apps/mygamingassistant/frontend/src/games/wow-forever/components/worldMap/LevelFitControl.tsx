@@ -1,9 +1,9 @@
 import LevelFitLegend from "@/games/wow-forever/components/worldMap/LevelFitLegend";
 import NumberField from "@/games/wow-forever/components/shared/NumberField";
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
-import { levelCap, playerLevel } from "@/games/wow-forever/data/levelCap";
-import { ZONE_LEVELS_PROVENANCE } from "@/games/wow-forever/data/worldMap/levelFit";
-import type { MapView } from "@/games/wow-forever/types/worldMap";
+import { levelCap, playerLevel } from "@mygamingassistant/api-client/wow/data/levelCap";
+import { ZONE_LEVELS_PROVENANCE } from "@mygamingassistant/api-client/wow/data/worldMap/levelFit";
+import type { MapView } from "@mygamingassistant/api-client/wow/types/worldMap";
 
 interface LevelFitControlProps {
   /** The player's saved level (the You section's), shared both ways. */

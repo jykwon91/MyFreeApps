@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { ASK_CARD } from "@/games/wow-forever/data/ask/askCardKinds";
-import { ASK_TOOL } from "@/games/wow-forever/data/ask/askTools";
-import { runAskTool } from "@/games/wow-forever/lib/ask/runAskTool";
-import type { AskCard } from "@/games/wow-forever/types/ask/askCard";
-import type { AskNpcCard } from "@/games/wow-forever/types/ask/askNpcCard";
-import type { AskToolName } from "@/games/wow-forever/types/ask/askToolName";
-import type { ChatToolUseBlock } from "@/games/wow-forever/types/ask/chatToolUseBlock";
-import { FACTION } from "@/games/wow-forever/types/worldMap";
+import { ASK_CARD } from "@mygamingassistant/api-client/wow/data/ask/askCardKinds";
+import { ASK_TOOL } from "@mygamingassistant/api-client/wow/data/ask/askTools";
+import { runAskTool } from "@mygamingassistant/api-client/wow/lib/ask/runAskTool";
+import type { AskCard } from "@mygamingassistant/api-client/wow/types/ask/askCard";
+import type { AskNpcCard } from "@mygamingassistant/api-client/wow/types/ask/askNpcCard";
+import type { AskToolName } from "@mygamingassistant/api-client/wow/types/ask/askToolName";
+import type { ChatToolUseBlock } from "@mygamingassistant/api-client/wow/types/ask/chatToolUseBlock";
+import { FACTION } from "@mygamingassistant/api-client/wow/types/worldMap";
 import { ASK_WORLD, askToolData } from "./wowAskWorld";
 
 const DESOLACE = 1443;

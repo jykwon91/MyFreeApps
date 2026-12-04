@@ -2,18 +2,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
 import { Provider } from "react-redux";
 import { act, renderHook, waitFor } from "@testing-library/react";
-import { useSuggestionSubmit } from "@/games/wow-forever/hooks/featureRequests/useSuggestionSubmit";
-import { useMyIdeas } from "@/games/wow-forever/hooks/featureRequests/useMyIdeas";
-import { useAboutYou } from "@/games/wow-forever/hooks/featureRequests/useAboutYou";
-import { readSuggestionDraft } from "@/games/wow-forever/lib/featureRequests/suggestionDraft";
-import { PLAYER_SETTINGS_STORAGE_KEY } from "@/games/wow-forever/hooks/usePlayerSettings";
+import { useSuggestionSubmit } from "@mygamingassistant/api-client/wow/hooks/featureRequests/useSuggestionSubmit";
+import { useMyIdeas } from "@mygamingassistant/api-client/wow/hooks/featureRequests/useMyIdeas";
+import { useAboutYou } from "@mygamingassistant/api-client/wow/hooks/featureRequests/useAboutYou";
+import { readSuggestionDraft } from "@mygamingassistant/api-client/wow/lib/featureRequests/suggestionDraft";
+import { PLAYER_SETTINGS_STORAGE_KEY } from "@mygamingassistant/api-client/wow/hooks/usePlayerSettings";
 import { store } from "@/lib/store";
-import type { PublicStory } from "@/games/wow-forever/types/featureRequests/publicStory";
+import type { PublicStory } from "@mygamingassistant/api-client/wow/types/featureRequests/publicStory";
 
 const submitFeatureRequest = vi.hoisted(() => vi.fn());
 const siteKey = vi.hoisted(() => ({ value: "" }));
 
-vi.mock("@/games/wow-forever/api/wowFeatureRequestsApi", () => ({
+vi.mock("@mygamingassistant/api-client/wow/api/wowFeatureRequestsApi", () => ({
   submitFeatureRequest,
   invalidateFeatureRequests: () => ({ type: "test/invalidate" }),
 }));

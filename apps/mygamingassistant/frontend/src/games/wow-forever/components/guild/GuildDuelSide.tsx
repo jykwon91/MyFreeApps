@@ -1,5 +1,5 @@
 import GuildMemberLink from "@/games/wow-forever/components/guild/GuildMemberLink";
-import type { LeaderboardEntry } from "@/games/wow-forever/types/guild/leaderboardEntry";
+import type { LeaderboardEntry } from "@mygamingassistant/api-client/wow/types/guild/leaderboardEntry";
 
 interface GuildDuelSideProps {
   entry: LeaderboardEntry;

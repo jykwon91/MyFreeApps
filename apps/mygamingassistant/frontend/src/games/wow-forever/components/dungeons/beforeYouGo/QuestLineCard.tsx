@@ -3,13 +3,13 @@ import { Link } from "react-router-dom";
 import PickupRow from "@/games/wow-forever/components/dungeons/beforeYouGo/PickupRow";
 import QuestLineStatusLine from "@/games/wow-forever/components/dungeons/beforeYouGo/QuestLineStatusLine";
 import { DETAIL_CHIP, DETAIL_LINK } from "@/games/wow-forever/components/food/detail/detailStyles";
-import { BEFORE_YOU_GO_COPY } from "@/games/wow-forever/data/dungeons/dungeonPageConfig";
-import { questClassesText } from "@/games/wow-forever/lib/dungeons/describeQuest";
-import { idsDoneWith, idsUndoneWith, questLineStatus, withImpliedSteps } from "@/games/wow-forever/lib/dungeons/questLineProgress";
-import { continentPickupLinks } from "@/games/wow-forever/lib/dungeons/questPickupsMapLinks";
-import type { QuestLine } from "@/games/wow-forever/types/dungeons/questLine";
-import type { WorldZone } from "@/games/wow-forever/types/worldMap";
-import { questSkillText } from "@/games/wow-forever/lib/dungeons/questSkill";
+import { BEFORE_YOU_GO_COPY } from "@mygamingassistant/api-client/wow/data/dungeons/dungeonPageConfig";
+import { questClassesText } from "@mygamingassistant/api-client/wow/lib/dungeons/describeQuest";
+import { idsDoneWith, idsUndoneWith, questLineStatus, withImpliedSteps } from "@mygamingassistant/api-client/wow/lib/dungeons/questLineProgress";
+import { continentPickupLinks } from "@mygamingassistant/api-client/wow/lib/dungeons/questPickupsMapLinks";
+import type { QuestLine } from "@mygamingassistant/api-client/wow/types/dungeons/questLine";
+import type { WorldZone } from "@mygamingassistant/api-client/wow/types/worldMap";
+import { questSkillText } from "@mygamingassistant/api-client/wow/lib/dungeons/questSkill";
 
 interface QuestLineCardProps {
   line: QuestLine;

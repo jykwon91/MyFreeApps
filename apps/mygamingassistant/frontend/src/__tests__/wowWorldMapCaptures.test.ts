@@ -1,18 +1,18 @@
 import { describe, expect, it } from "vitest";
-import zonesJson from "@/games/wow-forever/data/worldMap/zones.json";
-import travelJson from "@/games/wow-forever/data/worldMap/travel.json";
-import servicesJson from "@/games/wow-forever/data/worldMap/classic/classicServices.json";
-import questsJson from "@/games/wow-forever/data/worldMap/classic/classicQuests.json";
-import dungeonsJson from "@/games/wow-forever/data/worldMap/classic/classicDungeons.json";
-import masksJson from "@/games/wow-forever/data/worldMap/mapMasks.json";
-import { SERVICE_KIND } from "@/games/wow-forever/data/worldMap/serviceKinds";
-import type { MapCapture } from "@/games/wow-forever/types/mapCapture";
-import { POI_SOURCE } from "@/games/wow-forever/types/worldMap";
-import { applyCaptures } from "@/games/wow-forever/worldMap/capture/applyCaptures";
-import { classifyCapturedNpc, NPC_OFFER } from "@/games/wow-forever/worldMap/capture/classifyCapturedNpc";
-import { LuaParseError, parseSavedVariables } from "@/games/wow-forever/worldMap/capture/luaTable";
-import { CaptureFileError, readCaptureFile, SKIP_REASON } from "@/games/wow-forever/worldMap/capture/readCaptureFile";
-import { decodeWorldMap } from "@/games/wow-forever/worldMap/decodeWorldMap";
+import zonesJson from "@mygamingassistant/api-client/wow/data/worldMap/zones.json";
+import travelJson from "@mygamingassistant/api-client/wow/data/worldMap/travel.json";
+import servicesJson from "@mygamingassistant/api-client/wow/data/worldMap/classic/classicServices.json";
+import questsJson from "@mygamingassistant/api-client/wow/data/worldMap/classic/classicQuests.json";
+import dungeonsJson from "@mygamingassistant/api-client/wow/data/worldMap/classic/classicDungeons.json";
+import masksJson from "@mygamingassistant/api-client/wow/data/worldMap/mapMasks.json";
+import { SERVICE_KIND } from "@mygamingassistant/api-client/wow/data/worldMap/serviceKinds";
+import type { MapCapture } from "@mygamingassistant/api-client/wow/types/mapCapture";
+import { POI_SOURCE } from "@mygamingassistant/api-client/wow/types/worldMap";
+import { applyCaptures } from "@mygamingassistant/api-client/wow/worldMap/capture/applyCaptures";
+import { classifyCapturedNpc, NPC_OFFER } from "@mygamingassistant/api-client/wow/worldMap/capture/classifyCapturedNpc";
+import { LuaParseError, parseSavedVariables } from "@mygamingassistant/api-client/wow/worldMap/capture/luaTable";
+import { CaptureFileError, readCaptureFile, SKIP_REASON } from "@mygamingassistant/api-client/wow/worldMap/capture/readCaptureFile";
+import { decodeWorldMap } from "@mygamingassistant/api-client/wow/worldMap/decodeWorldMap";
 
 const data = decodeWorldMap({
   zones: zonesJson,

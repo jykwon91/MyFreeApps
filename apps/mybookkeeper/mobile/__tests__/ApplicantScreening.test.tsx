@@ -25,7 +25,7 @@ function photoRendersFine(): void {
   mockRender.mockImplementation(async () => ({
     saveAsync: async () => {
       const prepared = new File("cache:/prepared.jpg");
-      prepared.write("jpeg");
+      prepared.writeSync("jpeg");
       return { uri: prepared.uri };
     },
     release: jest.fn(),
@@ -70,7 +70,7 @@ const PASSED: ScreeningResult = {
 
 function pickedPdf(name = "report.pdf") {
   const source = new File(`cache:/DocumentPicker/${name}`);
-  source.write("pdf");
+  source.writeSync("pdf");
   jest.mocked(DocumentPicker.getDocumentAsync).mockResolvedValue({
     canceled: false,
     assets: [{ uri: source.uri, name, mimeType: "application/pdf" }],
@@ -328,7 +328,7 @@ describe("screening on the applicant page", () => {
     it("takes a photo, without keeping the camera's copy, and sends it as a JPEG", async () => {
       const server = startApplicantServer([anApplicant()]);
       const shot = new File("cache:/ImagePicker/shot.heic");
-      shot.write("heic");
+      shot.writeSync("heic");
       jest.mocked(ImagePicker.requestCameraPermissionsAsync).mockResolvedValue({ granted: true } as ImagePicker.CameraPermissionResponse);
       jest.mocked(ImagePicker.launchCameraAsync).mockResolvedValue({
         canceled: false,
@@ -359,7 +359,7 @@ describe("screening on the applicant page", () => {
     it("chooses from the photo library", async () => {
       startApplicantServer([anApplicant()]);
       const photo = new File("cache:/ImagePicker/photo.jpg");
-      photo.write("jpg");
+      photo.writeSync("jpg");
       jest.mocked(ImagePicker.launchImageLibraryAsync).mockResolvedValue({
         canceled: false,
         assets: [{ uri: photo.uri, width: 100, height: 100 }],
@@ -392,7 +392,7 @@ describe("screening on the applicant page", () => {
     it("doesn't leave the picker's copy behind when a photo can't be prepared", async () => {
       startApplicantServer([anApplicant()]);
       const photo = new File("cache:/ImagePicker/photo.jpg");
-      photo.write("jpg");
+      photo.writeSync("jpg");
       mockRender.mockRejectedValue(new Error("unreadable"));
       jest.mocked(ImagePicker.launchImageLibraryAsync).mockResolvedValue({
         canceled: false,
@@ -447,7 +447,7 @@ describe("screening on the applicant page", () => {
     it("can't be closed while choosing a file, so the file can't land in a hidden sheet", async () => {
       startApplicantServer([anApplicant()]);
       const source = new File("cache:/DocumentPicker/report.pdf");
-      source.write("pdf");
+      source.writeSync("pdf");
       let finishPick: (result: DocumentPicker.DocumentPickerResult) => void = () => undefined;
       jest.mocked(DocumentPicker.getDocumentAsync).mockReturnValue(new Promise((resolve) => { finishPick = resolve; }));
       await renderScreen();
@@ -511,7 +511,7 @@ describe("screening on the applicant page", () => {
     it("deletes a report that arrives after the page went away", async () => {
       startApplicantServer([anApplicant()]);
       const source = new File("cache:/DocumentPicker/report.pdf");
-      source.write("pdf");
+      source.writeSync("pdf");
       let finishPick: (result: DocumentPicker.DocumentPickerResult) => void = () => undefined;
       jest.mocked(DocumentPicker.getDocumentAsync).mockReturnValue(new Promise((resolve) => { finishPick = resolve; }));
       await renderScreen();
@@ -549,7 +549,7 @@ describe("screening on the applicant page", () => {
   it("clears anything left over", () => {
     const directory = new Directory(Paths.cache, "held-uploads");
     directory.create();
-    new File(directory, "left.pdf").write("pdf");
+    new File(directory, "left.pdf").writeSync("pdf");
     clearHeldFiles();
     expect(heldFiles()).toHaveLength(0);
   });

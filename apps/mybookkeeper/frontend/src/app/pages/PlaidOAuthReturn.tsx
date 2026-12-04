@@ -18,7 +18,9 @@ const ACCOUNTS_PATH = "/financial-accounts";
 export default function PlaidOAuthReturn() {
   const navigate = useNavigate();
   const [session] = useState(readPlaidLinkSession);
-  const [receivedRedirectUri] = useState(() => window.location.href);
+  // Only with a session to resume: given an address and no Link token, Plaid Link
+  // exits at once, which would leave before the page can say what happened.
+  const [receivedRedirectUri] = useState(() => (session ? window.location.href : undefined));
   const backToAccounts = useCallback(() => navigate(ACCOUNTS_PATH, { replace: true }), [navigate]);
   const plaid = usePlaidLinkFlow({ receivedRedirectUri, resume: session, onSettled: backToAccounts });
 

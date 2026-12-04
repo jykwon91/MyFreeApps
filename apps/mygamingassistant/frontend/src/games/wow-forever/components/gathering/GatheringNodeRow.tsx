@@ -1,8 +1,8 @@
 import SkillColorTag from "@/games/wow-forever/components/gathering/SkillColorTag";
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
-import { nodeColor } from "@/games/wow-forever/gathering/nodeColors";
-import { itemIcon } from "@/games/wow-forever/lib/icons/wowIcons";
-import type { ResolvedNode } from "@/games/wow-forever/types/gathering/resolvedNode";
+import { nodeColor } from "@mygamingassistant/api-client/wow/gathering/nodeColors";
+import { itemIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIcons";
+import type { ResolvedNode } from "@mygamingassistant/api-client/wow/types/gathering/resolvedNode";
 
 interface GatheringNodeRowProps {
   resolved: ResolvedNode;

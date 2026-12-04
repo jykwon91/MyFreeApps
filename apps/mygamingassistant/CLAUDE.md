@@ -48,7 +48,7 @@ apps/mygamingassistant/
 │   │   ├── schemas/           Domain-per-directory Pydantic schemas
 │   │   └── services/          Business logic services
 │   └── tests/
-├── api-client/                @mygamingassistant/api-client — platform-neutral lineup-library API layer
+├── api-client/                @mygamingassistant/api-client — platform-neutral code shared with the phone app: lineup-library API, WoW data and logic (src/wow)
 ├── desktop/                   Reserved — Tauri shell (Phase 7)
 ├── docker/
 ├── docker-compose.yml
@@ -99,8 +99,34 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
 
 ### WoW Forever (`/wow-forever`, `/wow-forever/items`, `/wow-forever/items/:id`, `/wow-forever/map`, `/wow-forever/professions`, `/wow-forever/recipes`, `/wow-forever/recipes/farm`, `/wow-forever/recipe-drops`, `/wow-forever/goal-planner`, `/wow-forever/food`, `/wow-forever/gold`, `/wow-forever/auction-house`, `/wow-forever/compare`, `/wow-forever/gear`, `/wow-forever/macros`, `/wow-forever/dungeons`, `/wow-forever/rares`, `/wow-forever/library`, `/wow-forever/legacy`, `/wow-forever/races`, `/wow-forever/races/:race`, `/wow-forever/talents`, `/wow-forever/spellbook`, `/wow-forever/trainers`, `/wow-forever/downrank`, `/wow-forever/changes`, `/wow-forever/server-status`, `/wow-forever/ask`)
 
-- All public, static, frontend-only. Content is typed data under
-  `src/games/wow-forever/data/` — don't state Forever facts that aren't published.
+- All public, static, no backend of its own for content. Content is typed data under
+  `api-client/src/wow/data/` — don't state Forever facts that aren't published.
+- **Where WoW code lives.** Everything that isn't the website's own UI is in `api-client/src/wow/`
+  (`api/`, `types/`, `data/`, `lib/`, `scoring/`, `gear/`, `crafting/`, `food/`, `gathering/`, `gold/`, `prices/`,
+  `parsing/`, `worldMap/`, `hooks/`), shared with the phone app. **New data, logic, types, endpoints and
+  hooks go there**, not in `frontend/`. Import it as `@mygamingassistant/api-client/wow/<folder>/<file>` (relative
+  paths inside the package). `frontend/src/games/wow-forever/` holds `components/`, `pages/`, `routes.tsx`,
+  `web/` and the few files only the website can run, in the same folder names: the addons' `?raw` files and
+  zip/download code, operator triage, drag-and-drop planner helpers, hooks that drive the page (map, scrolling,
+  address bar, routing), the captcha and screenshot-reader availability, and the raid pages' error and time
+  wording. In the rest of this section a path like `data/…`, `lib/…` or `hooks/…` is under
+  `api-client/src/wow/` unless the file is one of those; `components/`, `pages/` and `web/` are the website's.
+- **Shared code reaches the app through the injected platform** (`types/platform/wowPlatform.ts`; the
+  website's is `frontend/…/web/webPlatform.ts`, set in `main.tsx` and `test/setup.ts`):
+  `hooks/useWowSearchParams.ts` for the query, `lib/platform/deviceStorage.ts` for saved values,
+  `lib/platform/visitStorage.ts` for text kept only for the visit (the Ask chat, a suggestion draft),
+  `lib/platform/reloadApp.ts` for "Try again" after a failed `import()` on pages not yet on the phone
+  (races, Hunter pets and class changes retry in place with `hooks/useRetryableLoad.ts`; use that for any page
+  the phone gets), `lib/platform/notify.ts` for toasts,
+  `dataFiles` for the big data files and walk graphs, and `randomUuid`, `turnstileSiteKey` and `preloadImage`.
+  Data names a line icon (`types/wowSymbolName.ts`) and the website draws it (`web/wowSymbols.ts`). Data is
+  loaded with plain `import("….json")`, which Vite and Metro both read; no `?raw`, `?url` or `import.meta`.
+  `api-client`'s lint rule (`eslint/platformNeutral.js`), its `platformNeutral.test.ts` and its DOM-less
+  `tsc` (only `src/globals.d.ts`) enforce this. Don't read the platform while a module loads: it is set after
+  the imports. A website test that mocks `@platform/ui`'s toasts or the captcha key hands them to
+  `configureWowPlatform`; one that resets modules uses `test/resetWowModules.ts`.
+- Class names written in shared data are drawn by the website because `frontend/src/index.css` names
+  `api-client/src/wow` as a Tailwind `@source`.
 - Cooking & Fishing (`/wow-forever/professions`, `?p=cooking|fishing`) is
   hand-written data in `data/professions/`, researched in the beta and
   re-checked against the launch client on 2026-11-05: every row carries
@@ -504,8 +530,8 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
   `scripts/wow_items/client_ids.py`; unmapped ones count as "other effects".
   `tests/test_wow_items_generator.py` pins items checked against Forever
   tooltips — a failing pin means the client changed. The file is fetched as a
-  same-origin asset (`?url`, `lib/clientItemsLoader.ts`, one load shared by
-  every card) so it works in the Discord Activity; a picked item keeps its
+  same-origin asset (`?url` in `web/webPlatform.ts`; `lib/clientItemsLoader.ts`, one
+  load shared by every card) so it works in the Discord Activity; a picked item keeps its
   game-file numbers as `origin.baseline`, so edits are marked and can be reset.
 
 #### Hub (`/wow-forever`, "Overview")
@@ -526,7 +552,7 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
   in `lib/whatsNew/updateDots.ts`). `RootLayout` records each visit
   (`useRecordWowPageVisit`), which clears that page's dot; the first-ever visit
   marks every current entry seen, so new players see no dots. Tiles use the left nav's icons
-  (`data/featureIcons.ts`, `WowFeatureIcon`). Tests: `wowWhatsNew.test.ts`,
+  (`web/featureIcons.ts`, `WowFeatureIcon`). Tests: `wowWhatsNew.test.ts`,
   `wowForeverLanding.test.tsx`, `e2e/mocked/wow-forever-whats-new.spec.ts`.
 - **Menu groups**: every registry feature has a `category`, one of the entry's ordered
   `categories` (`FeatureCategory`: id, title, icon — You (topdeadcenter first, operator's
@@ -603,7 +629,7 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
   one layer of an app's escaping is undone: separators sent as `%7E`, or a
   `%` before the name field — a link we made never has one there). Links
   point at `window.location.origin`, or `MGA_SITE_URL` inside the Discord
-  Activity (`lib/shareOrigin.ts`, shared with the World Map's share link). Decoding is strict: >1200
+  Activity (`web/shareOrigin.ts`, shared with the World Map's share link). Decoding is strict: >1200
   chars, wrong version, unknown class or field count → "This list link
   doesn't work"; unknown slots / malformed ids ignored; then
   `checkSharedList.ts` drops ids not in `items.json` or not wearable in that
@@ -711,7 +737,7 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
   fold behind one "Filters (n)" button.
 - Everything is the URL (`?q&quality&class&slot&type&change&rmin&rmax&imin&imax&sort&dir&view&pages`,
   replace history, defaults left out; `hooks/useItemBrowserQuery.ts` on
-  `useLiveSearchParams` (`@platform/ui`), pure `lib/itemBrowser/itemBrowserParams.ts`).
+  `useWowSearchParams`, pure `lib/itemBrowser/itemBrowserParams.ts`).
   Filtering / chip counts are `lib/itemBrowser/filterItems.ts` (a chip counts
   with every other group applied but not its own), sorting `sortItems.ts`
   (ties by name, then id). Rows link through `ItemNameLink` (tooltip; the item
@@ -1107,7 +1133,7 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
   a prerequisite needs its max rank (same-row and diagonal ones exist); a point
   can't come out while a dependent or a lower row needs it. Grid / arrow
   geometry is `data/talents/talentGridLayout.ts` + `lib/talents/talentArrows.ts`.
-- **The build is the URL** (`hooks/useTalentBuild.ts`, `useLiveSearchParams` (`@platform/ui`),
+- **The build is the URL** (`hooks/useTalentBuild.ts`, `useWowSearchParams`,
   every change replaces history): `?b=2-<tree1>-<tree2>-<tree3>` — one digit
   per talent in the file's order (tier, then column), trailing zeros dropped
   (`lib/talents/talentBuildCode.ts`) — and `?lvl=` (omitted at 60). Decoding is
@@ -1151,7 +1177,7 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
   Items / Quests / Zones & maps, `data/changes/changeCategories.ts`), a class
   filter (talents, spells, items only), a search (every word, any order,
   `worldMap/searchText`) — all in the URL (`?cat&class&q&since`, replace
-  history, `hooks/useChangeFilters.ts` on `useLiveSearchParams` (`@platform/ui`)), 50 rows at a
+  history, `hooks/useChangeFilters.ts` on `useWowSearchParams`), 50 rows at a
   time. Each card: icon, name linked to our own page (item page with tooltip,
   talent calculator `?talent=`, World Map `?m=`; none for spells, map rows or
   zones not on the World Map), kind chip, the generated sentence, Classic |
@@ -1269,7 +1295,7 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
   `fullBonusUntil`. Per second = amount / max(cast, 1.5 s), or / duration for
   a tick-only spell. Chain Heal = first target; Prayer of Healing = per target.
 - Settings are the URL (`?spell&lvl&bonus&tal&mana&p20`, replace history,
-  `hooks/useDownrankSettings.ts` on `useLiveSearchParams` (`@platform/ui`)); spell and level are
+  `hooks/useDownrankSettings.ts` on `useWowSearchParams`); spell and level are
   always written so a shared link means the same thing. With no URL the World
   Map's saved class / level fill in (a class with no family → Priest); never
   written back.
@@ -1790,8 +1816,11 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
 - `components/shared/GameIcon.tsx` (`icon`, `size` 16/24/32/48, `alt` — "" when
   the name is printed next to it) shows an item/spell icon in a frame ringed in
   the item's quality colour, lazy-loaded; no icon or a failed load = a same-size
-  neutral placeholder. Look-ups: `lib/icons/wowIcons.ts` (`itemIcon`,
-  `spellIcon`, `recipeIcon`, `fileIcon`, `professionIcon`, `classIcon`, `iconUrl`) against
+  neutral placeholder. An icon whose file id is known: `lib/icons/wowIconUrls.ts` (`fileIcon`,
+  `classIcon`, `iconUrl`), which reads only the build in `data/icons/wowIconBuild.json`
+  (**GENERATED** beside the map) — pages that need nothing else must not import the map.
+  Look-ups by item / spell / profession: `lib/icons/wowIcons.ts` (`itemIcon`,
+  `spellIcon`, `recipeIcon`, `professionIcon`) against
   `data/icons/wowIcons.json` — **GENERATED** by `python -m scripts.wow_icons.build`
   (item → `Item.IconFileDataID`, else its default appearance's icon; spell →
   `SpellMisc`; profession → its SkillLine's icon in `skills`, keyed by
@@ -1990,7 +2019,10 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
   mid-screen flash + sound the first time a reminder appears, never on the
   first check after login/`/reload`; a broken flash is reported once and only
   the flash stops) for missing or
-  expiring (≤ `/mgabuffs minutes`, default 3) class armor (Demon Skin/Armor,
+  expiring (≤ `/mgabuffs minutes`, default 3) pet (Warlocks who know a summon,
+  Hunters who know Call Pet: none out or dead; quiet mounted/on a taxi and 3 s
+  after, and for a Warlock with a Demonic Sacrifice buff: Burning Shadow / Fel
+  Stamina / Touch of Fire / Fel Energy), class armor (Demon Skin/Armor,
   Frost/Ice/Mage Armor, Inner Fire), Warlock Soulstone from 18 (your stone on a
   groupmate expiring → timed from your cast when the client gives no timer;
   else a ready stone in bags; else none in bags, only once Create Soulstone is
@@ -2451,8 +2483,8 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
 
 #### World Map (`/wow-forever/map`)
 
-- Frontend-only, static data under `src/games/wow-forever/data/worldMap/`, logic
-  in `src/games/wow-forever/worldMap/` (pure, unit-tested), page in
+- Frontend-only, static data under `api-client/src/wow/data/worldMap/`, logic
+  in `api-client/src/wow/worldMap/` (pure, unit-tested), page in
   `pages/WowWorldMapPage.tsx`. Player choices (faction/class/zone/level/position)
   live in localStorage key `mga.wowForever.worldMap.player.v1` — preferences
   only, never world data.
@@ -2502,7 +2534,7 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
 - **Pan / zoom viewer** (`MapCanvas` → `hooks/useMapViewer.ts`): Leaflet 1.9
   (`CRS.Simple`), wrapped by our own hook — never react-leaflet (Hippocratic
   licence) and never Leaflet's controls. Leaflet is lazy-loaded
-  (`lib/leaflet/loadLeaflet.ts`), so only the map page's chunk pulls it in.
+  (`web/leaflet/loadLeaflet.ts`), so only the map page's chunk pulls it in.
   One art pixel = one unit at zoom 0, top-left (0, 0), y down = negative lat
   (`worldMap/mapViewport.ts`, pure + unit-tested against Leaflet's own
   projection); `MapViewport` (`types/mapViewport.ts`) is the page's view
@@ -2878,7 +2910,8 @@ The lineup library's RTK Query slices (`gamesApi`, `lineupsApi`, `lineupPackages
 types (`types/game`) live in `apps/mygamingassistant/api-client`, for the website and a later phone app.
 Import them as `@mygamingassistant/api-client/<dir>/<file>`. They inject into `@platform/core`'s
 `baseApi`, the same instance `@platform/ui` re-exports, so the web store needs no change. The package
-must stay platform-neutral (no DOM, `window`, `URLSearchParams`; query strings go in axios `params`).
+must stay platform-neutral (no DOM or `window`; the lineup library's query strings go in axios `params`).
+The WoW code is under `src/wow/` (see the WoW Forever section).
 File uploads (the presigned PUT) stay in the web hooks. `sourcesApi`, `schedulerApi` and their types
 (`types/source`, `types/scheduler`) are operator-only and stay in `frontend/`.
 

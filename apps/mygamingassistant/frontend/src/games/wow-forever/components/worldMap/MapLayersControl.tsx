@@ -1,8 +1,8 @@
 import { useEffect, useRef, type KeyboardEvent } from "react";
 import { Layers } from "lucide-react";
 import MapLayersPanel, { type MapLayersPanelProps } from "@/games/wow-forever/components/worldMap/MapLayersPanel";
-import { MOBILE_SHEET_QUERY } from "@/games/wow-forever/data/worldMap/mapViewer";
-import { activeLayerCount } from "@/games/wow-forever/worldMap/layerMarkers";
+import { MOBILE_SHEET_QUERY } from "@mygamingassistant/api-client/wow/data/worldMap/mapViewer";
+import { activeLayerCount } from "@mygamingassistant/api-client/wow/worldMap/layerMarkers";
 
 interface MapLayersControlProps extends Omit<MapLayersPanelProps, "onClose"> {
   open: boolean;

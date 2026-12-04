@@ -3,9 +3,9 @@ import ClassLinkPicker from "@/games/wow-forever/components/shared/ClassLinkPick
 import EmptyStateNote from "@/games/wow-forever/components/shared/EmptyStateNote";
 import WowPageHeader from "@/games/wow-forever/components/shared/WowPageHeader";
 import SpellbookClassView from "@/games/wow-forever/components/spellbook/SpellbookClassView";
-import { findClass } from "@/games/wow-forever/data/classes";
-import { CLASSES_PATH } from "@/games/wow-forever/data/classes/classesConfig";
-import { SPELLBOOK_PATH } from "@/games/wow-forever/data/spellbook/spellbookConfig";
+import { findClass } from "@mygamingassistant/api-client/wow/data/classes";
+import { CLASSES_PATH } from "@mygamingassistant/api-client/wow/data/classes/classesConfig";
+import { SPELLBOOK_PATH } from "@mygamingassistant/api-client/wow/data/spellbook/spellbookConfig";
 import { useDocumentTitle } from "@/games/wow-forever/hooks/useDocumentTitle";
 
 const PAGE_TITLE = "Spellbook";

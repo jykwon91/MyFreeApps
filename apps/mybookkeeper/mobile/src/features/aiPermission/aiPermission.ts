@@ -31,7 +31,7 @@ export function allowAi(): void {
   if (!owner) throw new Error("Nobody is signed in");
   const file = permissionFile();
   if (!file.exists) file.create();
-  file.write(JSON.stringify({ owner, version: AI_PERMISSION_VERSION }));
+  file.writeSync(JSON.stringify({ owner, version: AI_PERMISSION_VERSION }));
   notifyListeners();
 }
 

@@ -34,11 +34,11 @@ import { isServeOnly } from "@/lib/serveOnly";
 import { COMPANION_GAMES, WOW_FOREVER_SLUG } from "@mygamingassistant/api-client/constants/companionGames";
 import type { GameFeature } from "@mygamingassistant/api-client/types/gameFeature";
 import WowFeatureIcon from "@/games/wow-forever/components/shared/WowFeatureIcon";
-import { UPDATE_DOT_LABEL } from "@/games/wow-forever/data/whatsNewSettings";
-import { WOW_HUB_PATH } from "@/games/wow-forever/data/wowPagePaths";
-import { useFollowSelectedCharacter } from "@/games/wow-forever/hooks/useFollowSelectedCharacter";
-import { useRecordWowPageVisit } from "@/games/wow-forever/hooks/useRecordWowPageVisit";
-import { useUpdateDots } from "@/games/wow-forever/hooks/useUpdateDots";
+import { UPDATE_DOT_LABEL } from "@mygamingassistant/api-client/wow/data/whatsNewSettings";
+import { WOW_HUB_PATH } from "@mygamingassistant/api-client/wow/data/wowPagePaths";
+import { useFollowSelectedCharacter } from "@mygamingassistant/api-client/wow/hooks/useFollowSelectedCharacter";
+import { useRecordWowPageVisit } from "@mygamingassistant/api-client/wow/hooks/useRecordWowPageVisit";
+import { useUpdateDots } from "@mygamingassistant/api-client/wow/hooks/useUpdateDots";
 import type { CurrentUser } from "@platform/ui";
 
 const ANONYMOUS_USER = { name: "You", email: "" };

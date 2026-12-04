@@ -1,4 +1,4 @@
-import { CLOSE_SCORE_PCT } from "@/games/wow-forever/data/gear/gearPageConfig";
+import { CLOSE_SCORE_PCT } from "@mygamingassistant/api-client/wow/data/gear/gearPageConfig";
 
 interface GearFootnotesProps {
   leveling: boolean;

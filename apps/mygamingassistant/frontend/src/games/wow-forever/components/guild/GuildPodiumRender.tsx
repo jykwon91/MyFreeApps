@@ -1,7 +1,7 @@
 import { UserRound } from "lucide-react";
-import { useImageFailed } from "@/games/wow-forever/hooks/useImageFailed";
-import { characterRenderUrl } from "@/games/wow-forever/lib/character/characterRenderUrl";
-import { PODIUM_RENDER_CLASSES } from "@/games/wow-forever/data/guild/guildStyles";
+import { useImageFailed } from "@mygamingassistant/api-client/wow/hooks/useImageFailed";
+import { characterRenderUrl } from "@mygamingassistant/api-client/wow/lib/character/characterRenderUrl";
+import { PODIUM_RENDER_CLASSES } from "@mygamingassistant/api-client/wow/data/guild/guildStyles";
 
 interface GuildPodiumRenderProps {
   slug: string;

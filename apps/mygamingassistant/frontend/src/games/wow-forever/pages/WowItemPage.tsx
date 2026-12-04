@@ -6,12 +6,13 @@ import ItemPageFootnote from "@/games/wow-forever/components/itemPages/ItemPageF
 import ItemPageHeader from "@/games/wow-forever/components/itemPages/ItemPageHeader";
 import ItemPageSkeleton from "@/games/wow-forever/components/itemPages/ItemPageSkeleton";
 import ItemStatsBlock from "@/games/wow-forever/components/itemPages/ItemStatsBlock";
-import { DEFAULT_ITEM_BACK } from "@/games/wow-forever/data/itemPages/itemPageConfig";
-import { useItemPage } from "@/games/wow-forever/hooks/useItemPage";
-import { usePlayerSettings } from "@/games/wow-forever/hooks/usePlayerSettings";
-import { parseItemId } from "@/games/wow-forever/lib/itemPages/itemPageHref";
-import { backFromState } from "@/games/wow-forever/lib/itemPages/itemPageBack";
-import { ITEM_PAGE_RESULT } from "@/games/wow-forever/types/itemPages/itemPageResultKind";
+import OtherItemPage from "@/games/wow-forever/components/itemPages/OtherItemPage";
+import { DEFAULT_ITEM_BACK } from "@mygamingassistant/api-client/wow/data/itemPages/itemPageConfig";
+import { useItemPage } from "@mygamingassistant/api-client/wow/hooks/useItemPage";
+import { usePlayerSettings } from "@mygamingassistant/api-client/wow/hooks/usePlayerSettings";
+import { parseItemId } from "@mygamingassistant/api-client/wow/lib/itemPages/itemPageHref";
+import { backFromState } from "@mygamingassistant/api-client/wow/lib/itemPages/itemPageBack";
+import { ITEM_PAGE_RESULT } from "@mygamingassistant/api-client/wow/types/itemPages/itemPageResultKind";
 
 /** /wow-forever/items/:id — what an item is and how to get it. */
 export default function WowItemPage() {
@@ -27,7 +28,10 @@ export default function WowItemPage() {
       {state.status === "error" ? (
         <LoadErrorRetry message="Couldn't load this item." onRetry={state.retry} retrying={state.retrying} />
       ) : null}
-      {state.status === "ready" && state.result.kind !== ITEM_PAGE_RESULT.found ? (
+      {state.status === "ready" && state.result.kind === ITEM_PAGE_RESULT.other ? (
+        <OtherItemPage item={state.result.item} clientBuild={state.result.clientBuild} backTo={back.to} backLabel={back.label} />
+      ) : null}
+      {state.status === "ready" && (state.result.kind === ITEM_PAGE_RESULT.unseen || state.result.kind === ITEM_PAGE_RESULT.unknown) ? (
         <ItemNotFound result={state.result} backTo={back.to} backLabel={back.label} />
       ) : null}
       {state.status === "ready" && state.result.kind === ITEM_PAGE_RESULT.found ? (

@@ -3,12 +3,12 @@ import clsx from "clsx";
 import { Badge } from "@platform/ui";
 import { ChevronDown, MapPin, Route, X } from "lucide-react";
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
-import { poiProvenance } from "@/games/wow-forever/lib/provenance/poiProvenance";
+import { poiProvenance } from "@mygamingassistant/api-client/wow/lib/provenance/poiProvenance";
 import WaypointButtons from "@/games/wow-forever/components/worldMap/WaypointButtons";
-import { FACTION, POI_KIND, type PlayerFaction, type WorldMapData } from "@/games/wow-forever/types/worldMap";
-import { areaLabel, distanceLabel, poiWaypoint } from "@/games/wow-forever/worldMap/describeRank";
-import { formatCoord } from "@/games/wow-forever/worldMap/geometry";
-import type { RankedPoi } from "@/games/wow-forever/worldMap/nearest";
+import { FACTION, POI_KIND, type PlayerFaction, type WorldMapData } from "@mygamingassistant/api-client/wow/types/worldMap";
+import { areaLabel, distanceLabel, poiWaypoint } from "@mygamingassistant/api-client/wow/worldMap/describeRank";
+import { formatCoord } from "@mygamingassistant/api-client/wow/worldMap/geometry";
+import type { RankedPoi } from "@mygamingassistant/api-client/wow/worldMap/nearest";
 
 interface PoiRowProps {
   ranked: RankedPoi;

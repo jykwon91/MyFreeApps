@@ -37,7 +37,7 @@ const originalAdapter = api.defaults.adapter;
 
 function pick(name: string, mimeType: string) {
   const source = new File(`cache:/DocumentPicker/${name}`);
-  source.write("data");
+  source.writeSync("data");
   jest.mocked(DocumentPicker.getDocumentAsync).mockResolvedValue({
     canceled: false,
     assets: [{ uri: source.uri, name, mimeType }],

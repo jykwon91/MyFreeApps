@@ -25,7 +25,6 @@ import json
 from typing import Any
 
 from scripts.wow_dungeons.quests import earlier_seen
-from scripts.wow_food.build import WOW_DATA_DIR
 from scripts.wow_gear.build import write_json
 from scripts.wow_items.forever_items import hotfix_cache_path, load_forever_item_tables
 from scripts.wow_library.library import (
@@ -36,6 +35,7 @@ from scripts.wow_library.library import (
     library_cards,
     reward_quests,
 )
+from scripts.wow_paths import WOW_DATA_DIR
 from scripts.wow_quests.build import read_quest_seen
 
 ITEMS_PATH = WOW_DATA_DIR / "items" / "items.json"

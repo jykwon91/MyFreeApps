@@ -1,6 +1,6 @@
 import AuctionFilterButton from "@/games/wow-forever/components/auctionHouse/AuctionFilterButton";
-import { AUCTION_SORT_OPTIONS, parseAuctionSort } from "@/games/wow-forever/data/auctionSortOptions";
-import type { AuctionSort } from "@/games/wow-forever/types/auctionSort";
+import { AUCTION_SORT_OPTIONS, parseAuctionSort } from "@mygamingassistant/api-client/wow/data/auctionSortOptions";
+import type { AuctionSort } from "@mygamingassistant/api-client/wow/types/auctionSort";
 
 interface AuctionSearchControlsProps {
   query: string;

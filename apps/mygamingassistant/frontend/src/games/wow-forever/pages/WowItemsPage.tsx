@@ -4,9 +4,9 @@ import ItemBrowser from "@/games/wow-forever/components/itemBrowser/ItemBrowser"
 import ItemBrowserNote from "@/games/wow-forever/components/itemBrowser/ItemBrowserNote";
 import ItemBrowserSkeleton from "@/games/wow-forever/components/itemBrowser/ItemBrowserSkeleton";
 import WowPageHeader from "@/games/wow-forever/components/shared/WowPageHeader";
-import { ITEM_BROWSER_TEXT, ITEM_INDEX_STATUS } from "@/games/wow-forever/data/itemBrowser/itemBrowserConfig";
+import { ITEM_BROWSER_TEXT, ITEM_INDEX_STATUS } from "@mygamingassistant/api-client/wow/data/itemBrowser/itemBrowserConfig";
 import { useDocumentTitle } from "@/games/wow-forever/hooks/useDocumentTitle";
-import { useItemIndex } from "@/games/wow-forever/hooks/useItemIndex";
+import { useItemIndex } from "@mygamingassistant/api-client/wow/hooks/useItemIndex";
 
 /** /wow-forever/items — every item the Forever game files have shown so far: search, filter, sort, open one. */
 export default function WowItemsPage() {

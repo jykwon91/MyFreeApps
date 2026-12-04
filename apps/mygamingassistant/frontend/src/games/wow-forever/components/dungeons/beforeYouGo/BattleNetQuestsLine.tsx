@@ -2,9 +2,9 @@ import { Skeleton } from "@platform/ui";
 import { Link } from "react-router-dom";
 import LoadErrorRetry from "@/components/game/LoadErrorRetry";
 import { DETAIL_LINK } from "@/games/wow-forever/components/food/detail/detailStyles";
-import { CHARACTER_PAGE_PATH } from "@/games/wow-forever/data/character/characterConfig";
-import { BEFORE_YOU_GO_COPY } from "@/games/wow-forever/data/dungeons/dungeonPageConfig";
-import type { BattleNetQuestsState } from "@/games/wow-forever/types/dungeons/battleNetQuestsState";
+import { CHARACTER_PAGE_PATH } from "@mygamingassistant/api-client/wow/data/character/characterConfig";
+import { BEFORE_YOU_GO_COPY } from "@mygamingassistant/api-client/wow/data/dungeons/dungeonPageConfig";
+import type { BattleNetQuestsState } from "@mygamingassistant/api-client/wow/types/dungeons/battleNetQuestsState";
 
 const LINK = `${DETAIL_LINK} min-h-11`;
 

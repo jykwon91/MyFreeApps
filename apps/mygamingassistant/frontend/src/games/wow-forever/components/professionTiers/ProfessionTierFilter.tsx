@@ -1,6 +1,6 @@
 import SegmentedToggle from "@/games/wow-forever/components/shared/SegmentedToggle";
-import type { TierChoice } from "@/games/wow-forever/types/professionTiers/tierChoice";
-import type { TierCounts } from "@/games/wow-forever/types/professionTiers/tierCounts";
+import type { TierChoice } from "@mygamingassistant/api-client/wow/types/professionTiers/tierChoice";
+import type { TierCounts } from "@mygamingassistant/api-client/wow/types/professionTiers/tierCounts";
 
 interface ProfessionTierFilterProps<T extends string> {
   /** Lowest rank first. */

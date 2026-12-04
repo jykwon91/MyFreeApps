@@ -1,4 +1,4 @@
-import { CHANGE_SKELETON_ROWS } from "@/games/wow-forever/data/changes/changeFeedConfig";
+import { CHANGE_SKELETON_ROWS } from "@mygamingassistant/api-client/wow/data/changes/changeFeedConfig";
 
 const BAR = "rounded bg-muted animate-pulse";
 

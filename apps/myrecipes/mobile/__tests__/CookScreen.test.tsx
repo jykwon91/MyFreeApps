@@ -1,5 +1,6 @@
 import api from "@platform/core/lib/api";
 import { baseApi } from "@platform/core/store/baseApi";
+import { SessionProvider } from "@platform/mobile";
 import { fakeFiles, resetFakeFiles } from "@platform/mobile/test-support/fakeFileSystem";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import type { AxiosAdapter } from "axios";
@@ -11,6 +12,7 @@ import { loadCookCopy, saveCookCopy } from "../src/features/cook/cookCopies";
 import { pageChanged } from "../src/features/cook/cookSessionsSlice";
 import CookScreen from "../src/features/cook/CookScreen";
 import { timersRestored } from "../src/features/cook/cookTimersSlice";
+import * as appSession from "../src/lib/session";
 import { makeStore } from "../src/lib/store";
 
 const mockBack = jest.fn();
@@ -135,16 +137,36 @@ jest.mock("../src/features/cook/CookIngredientList", () => {
 });
 
 jest.mock("expo-file-system", () => jest.requireActual("@platform/mobile/test-support/fakeFileSystem"));
+jest.mock("expo-secure-store", () => jest.requireActual("@platform/mobile/test-support/memorySecureStore"));
 
-jest.mock("../src/lib/session", () => ({
-  session: {
-    tokenStore: { get: () => null, set: () => {}, clear: () => {} },
-    refreshSession: () => Promise.resolve("unavailable"),
-    currentAccount: () => null,
-    getState: () => ({ status: "signedIn", email: "a@example.com", sessionId: "s" }),
-    subscribe: () => () => {},
-  },
-}));
+// Whose phone this is: signed in unless a test says the stored session hasn't been read yet.
+jest.mock("../src/lib/session", () => {
+  const signedIn = { status: "signedIn", email: "a@example.com", sessionId: "s" };
+  let state: object = signedIn;
+  const listeners = new Set<() => void>();
+  const become = (next: object) => {
+    state = next;
+    listeners.forEach((listener) => listener());
+  };
+  return {
+    stillReading: () => become({ status: "restoring" }),
+    read: () => become(signedIn),
+    session: {
+      tokenStore: { get: () => null, set: () => {}, clear: () => {} },
+      refreshSession: () => Promise.resolve("unavailable"),
+      currentAccount: () => null,
+      start: async () => {},
+      getState: () => state,
+      subscribe: (listener: () => void) => {
+        listeners.add(listener);
+        return () => listeners.delete(listener);
+      },
+    },
+  };
+});
+
+const { session } = appSession;
+const { read, stillReading } = appSession as unknown as { read: () => void; stillReading: () => void };
 
 jest.mock("react-native-safe-area-context", () => {
   const { View } = jest.requireActual("react-native");
@@ -183,7 +205,9 @@ const adapter: AxiosAdapter = async (config) => {
 function mount() {
   return render(
     <Provider store={store}>
-      <CookScreen />
+      <SessionProvider session={session}>
+        <CookScreen />
+      </SessionProvider>
     </Provider>,
   );
 }
@@ -205,6 +229,7 @@ function tapZone(id: "cook-tap-back" | "cook-tap-next", stepIndex: number) {
 }
 
 beforeEach(() => {
+  read();
   resetFakeFiles();
   api.defaults.adapter = adapter;
   mockCanGoBack = true;
@@ -571,6 +596,30 @@ describe("CookScreen", () => {
       await mount();
       expect(await screen.findByRole("header", { name: "Ingredients" })).toBeTruthy();
       expect(screen.getByText(OFFLINE_NOTICE)).toBeTruthy();
+    });
+
+    it("opens the saved copy from a cold start that fails before the session is read", async () => {
+      saveCookCopy("r1", "Tomato soup", VERSION as never);
+      stillReading();
+      reply = "offline";
+      store = makeStore();
+      await mount();
+      expect(await screen.findByText("Can't load this recipe")).toBeTruthy();
+
+      await act(async () => read());
+
+      expect(await screen.findByRole("header", { name: "Ingredients" })).toBeTruthy();
+      expect(screen.getByText(OFFLINE_NOTICE)).toBeTruthy();
+    });
+
+    it("saves a copy of a recipe that arrives before the session is read", async () => {
+      stillReading();
+      await open();
+      expect(fakeFiles()).toEqual([]);
+
+      await act(async () => read());
+
+      expect(fakeFiles()).toEqual([COPY]);
     });
 
     it("says it can't load the recipe when nothing was saved", async () => {

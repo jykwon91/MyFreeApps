@@ -1,13 +1,13 @@
-import { LOAD_STATUS } from "@/games/wow-forever/data/loadStatus";
+import { LOAD_STATUS } from "@mygamingassistant/api-client/wow/data/loadStatus";
 import { ChevronDown } from "lucide-react";
 import LoadErrorRetry from "@/components/game/LoadErrorRetry";
 import AuctionFilterChips from "@/games/wow-forever/components/auctionHouse/AuctionFilterChips";
 import AuctionRangeFields from "@/games/wow-forever/components/auctionHouse/AuctionRangeFields";
 import FilterChipsSkeleton from "@/games/wow-forever/components/auctionHouse/FilterChipsSkeleton";
-import { AUCTION_LOAD_COPY, FILTER_PANEL_COPY } from "@/games/wow-forever/data/auctionHouse/auctionFilterLabels";
-import { GEAR_SKELETON_CHIPS, LEVEL_FILTER_DECIMALS, MAX_FILTER_LEVEL, MIN_FILTER_LEVEL, SLOT_CHIPS, TYPE_CHIPS } from "@/games/wow-forever/data/auctionHouse/auctionFilterOptions";
-import type { ClientItemsState } from "@/games/wow-forever/hooks/useClientItems";
-import type { AuctionFilters } from "@/games/wow-forever/types/auctionHouse/auctionFilters";
+import { AUCTION_LOAD_COPY, FILTER_PANEL_COPY } from "@mygamingassistant/api-client/wow/data/auctionHouse/auctionFilterLabels";
+import { GEAR_SKELETON_CHIPS, LEVEL_FILTER_DECIMALS, MAX_FILTER_LEVEL, MIN_FILTER_LEVEL, SLOT_CHIPS, TYPE_CHIPS } from "@mygamingassistant/api-client/wow/data/auctionHouse/auctionFilterOptions";
+import type { ClientItemsState } from "@mygamingassistant/api-client/wow/hooks/useClientItems";
+import type { AuctionFilters } from "@mygamingassistant/api-client/wow/types/auctionHouse/auctionFilters";
 
 interface AuctionGearFiltersProps {
   filters: AuctionFilters;

@@ -1,4 +1,4 @@
-import iconsJson from "@/games/wow-forever/data/icons/wowIcons.json";
+import iconsJson from "@mygamingassistant/api-client/wow/data/icons/wowIcons.json";
 
 const ITEMS = iconsJson.items as unknown as Record<string, readonly number[]>;
 const SPELLS = iconsJson.spells as unknown as Record<string, number>;

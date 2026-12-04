@@ -2,8 +2,8 @@ import { useDroppable } from "@dnd-kit/core";
 import { cn } from "@platform/ui";
 import { useId } from "react";
 import PlayerChip from "@/games/wow-forever/components/raidPlanner/PlayerChip";
-import { PLANNER_MESSAGE, PLANNER_ROW_CLASS, POOL_ID } from "@/games/wow-forever/data/raidPlanner";
-import type { PlanPlayer, PlannerBoard } from "@/games/wow-forever/types/raidPlan";
+import { PLANNER_MESSAGE, PLANNER_ROW_CLASS, POOL_ID } from "@mygamingassistant/api-client/wow/data/raidPlanner";
+import type { PlanPlayer, PlannerBoard } from "@mygamingassistant/api-client/wow/types/raidPlan";
 
 interface UnassignedPoolProps {
   /** The seated players in no group, in line order. */

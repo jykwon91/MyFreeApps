@@ -1,15 +1,15 @@
 import { Link } from "react-router-dom";
 import { Button } from "@platform/ui";
 import { Check } from "lucide-react";
-import { FACTION_LABELS } from "@/games/wow-forever/data/character/characterConfig";
-import { GUILD_PAGE_PATH, GUILD_SLUG } from "@/games/wow-forever/data/guild/guildConfig";
-import { LEADERBOARD_PARAMS } from "@/games/wow-forever/data/guild/leaderboardConfig";
-import { BADGE } from "@/games/wow-forever/data/badgeStyles";
-import { usePlayerSettings } from "@/games/wow-forever/hooks/usePlayerSettings";
-import { selectCharacter } from "@/games/wow-forever/lib/character/selectCharacter";
-import { playerSettingsFromCharacter, settingsMatchCharacter } from "@/games/wow-forever/lib/character/characterPlayerSettings";
-import { relativeTime } from "@/games/wow-forever/lib/serverStatusTime";
-import type { CharacterResponse } from "@/games/wow-forever/types/character/characterResponse";
+import { FACTION_LABELS } from "@mygamingassistant/api-client/wow/data/character/characterConfig";
+import { GUILD_PAGE_PATH, GUILD_SLUG } from "@mygamingassistant/api-client/wow/data/guild/guildConfig";
+import { LEADERBOARD_PARAMS } from "@mygamingassistant/api-client/wow/data/guild/leaderboardConfig";
+import { BADGE } from "@mygamingassistant/api-client/wow/data/badgeStyles";
+import { usePlayerSettings } from "@mygamingassistant/api-client/wow/hooks/usePlayerSettings";
+import { selectCharacter } from "@mygamingassistant/api-client/wow/lib/character/selectCharacter";
+import { playerSettingsFromCharacter, settingsMatchCharacter } from "@mygamingassistant/api-client/wow/lib/character/characterPlayerSettings";
+import { relativeTime } from "@mygamingassistant/api-client/wow/lib/serverStatusTime";
+import type { CharacterResponse } from "@mygamingassistant/api-client/wow/types/character/characterResponse";
 
 /** Who the character is, when Blizzard last saw them, and a way to set MGA's pages to them. */
 export default function CharacterHeader({ character }: { character: CharacterResponse }) {

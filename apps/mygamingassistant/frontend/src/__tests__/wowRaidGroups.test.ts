@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DISPLAY_ROLE } from "@/games/wow-forever/data/raidPage";
+import { DISPLAY_ROLE } from "@mygamingassistant/api-client/wow/data/raidPage";
 import {
   asText,
   autoFill,
@@ -14,10 +14,10 @@ import {
   swapOrPlace,
   toPayload,
   unplacedOf,
-} from "@/games/wow-forever/lib/raidGroups";
-import { tallyShort } from "@/games/wow-forever/lib/raidPlanLabels";
-import type { DisplayRole } from "@/games/wow-forever/types/raid";
-import type { Placements, PlanPlayer } from "@/games/wow-forever/types/raidPlan";
+} from "@mygamingassistant/api-client/wow/lib/raidGroups";
+import { tallyShort } from "@mygamingassistant/api-client/wow/lib/raidPlanLabels";
+import type { DisplayRole } from "@mygamingassistant/api-client/wow/types/raid";
+import type { Placements, PlanPlayer } from "@mygamingassistant/api-client/wow/types/raidPlan";
 import { FIRST_SEATS, PLAYERS, idOf, planPlayer, seated } from "@/test/raidPlanFixtures";
 
 const FIRST = placementsOf({ players: seated(FIRST_SEATS), group_count: 2 });

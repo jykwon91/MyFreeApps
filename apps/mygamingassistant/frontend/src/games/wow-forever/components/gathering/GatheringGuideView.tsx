@@ -1,9 +1,9 @@
 import MobGatheringGuideView from "@/games/wow-forever/components/gathering/MobGatheringGuideView";
 import NodeGatheringGuideView from "@/games/wow-forever/components/gathering/NodeGatheringGuideView";
-import { GATHERING_GUIDES } from "@/games/wow-forever/data/professions/gathering/gatheringGuides";
-import { GATHERING_KIND } from "@/games/wow-forever/types/gathering/gatheringKind";
-import type { GatheringProfession } from "@/games/wow-forever/types/gathering/gatheringProfession";
-import type { PlayerFaction } from "@/games/wow-forever/types/worldMap";
+import { GATHERING_GUIDES } from "@mygamingassistant/api-client/wow/data/professions/gathering/gatheringGuides";
+import { GATHERING_KIND } from "@mygamingassistant/api-client/wow/types/gathering/gatheringKind";
+import type { GatheringProfession } from "@mygamingassistant/api-client/wow/types/gathering/gatheringProfession";
+import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
 
 interface GatheringGuideViewProps {
   profession: GatheringProfession;

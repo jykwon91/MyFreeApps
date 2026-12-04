@@ -1,5 +1,5 @@
 import CharacterProfessionCard from "@/games/wow-forever/components/character/CharacterProfessionCard";
-import type { CharacterProfession } from "@/games/wow-forever/types/character/characterProfession";
+import type { CharacterProfession } from "@mygamingassistant/api-client/wow/types/character/characterProfession";
 
 interface CharacterProfessionGroupProps {
   label: string;

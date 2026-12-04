@@ -1,15 +1,16 @@
 import RaceFilterChip from "@/games/wow-forever/components/races/RaceFilterChip";
 import ChoiceSelect from "@/games/wow-forever/components/shared/ChoiceSelect";
-import { WOW_CLASSES, type WowClassId } from "@/games/wow-forever/data/classes";
+import { WOW_CLASSES, type WowClassId } from "@mygamingassistant/api-client/wow/data/classes";
 import {
   RACE_FACTION_LABEL,
   RACE_FACTION_ORDER,
   RACIAL_STATUS_LABEL,
   RACIAL_STATUS_ORDER,
-} from "@/games/wow-forever/data/races/racesConfig";
-import { isDefaultRaceFilters } from "@/games/wow-forever/lib/races/raceFilterParams";
-import type { RaceFilterCounts } from "@/games/wow-forever/types/races/raceFilterCounts";
-import type { RaceFilters } from "@/games/wow-forever/types/races/raceFilters";
+} from "@mygamingassistant/api-client/wow/data/races/racesConfig";
+import { isDefaultRaceFilters } from "@mygamingassistant/api-client/wow/lib/races/raceFilterParams";
+import type { RaceFilterCounts } from "@mygamingassistant/api-client/wow/types/races/raceFilterCounts";
+import type { RaceFilters } from "@mygamingassistant/api-client/wow/types/races/raceFilters";
+import { RACES_COPY } from "@mygamingassistant/api-client/wow/data/races/racesCopy";
 
 interface RaceFiltersBarProps {
   filters: RaceFilters;
@@ -25,7 +26,7 @@ const CLASS_LABELS = Object.fromEntries(WOW_CLASSES.map((c) => [c.id, c.name])) 
 export default function RaceFiltersBar({ filters, counts, onChange, onReset }: RaceFiltersBarProps) {
   return (
     <div className="space-y-3 rounded-xl border bg-card p-3 sm:p-4" data-testid="race-filters">
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Faction">
+      <div className="flex flex-wrap gap-2" role="group" aria-label={RACES_COPY.faction}>
         {RACE_FACTION_ORDER.map((id) => (
           <RaceFilterChip
             key={id}
@@ -37,7 +38,7 @@ export default function RaceFiltersBar({ filters, counts, onChange, onReset }: R
           />
         ))}
       </div>
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Racial status">
+      <div className="flex flex-wrap gap-2" role="group" aria-label={RACES_COPY.racialStatus}>
         {RACIAL_STATUS_ORDER.map((id) => (
           <RaceFilterChip
             key={id}
@@ -49,7 +50,7 @@ export default function RaceFiltersBar({ filters, counts, onChange, onReset }: R
           />
         ))}
         <RaceFilterChip
-          label="Only changed"
+          label={RACES_COPY.onlyChanged}
           count={counts.changed}
           pressed={filters.changedOnly}
           onClick={() => onChange({ changedOnly: !filters.changedOnly })}
@@ -59,16 +60,16 @@ export default function RaceFiltersBar({ filters, counts, onChange, onReset }: R
       <div className="flex flex-wrap items-end gap-3">
         <ChoiceSelect
           id="race-class"
-          label="Can be a"
+          label={RACES_COPY.canBeA}
           options={CLASS_IDS}
           labels={CLASS_LABELS}
           value={filters.classId ?? undefined}
           onChange={(id) => onChange({ classId: id ?? null })}
-          emptyLabel="Any class"
+          emptyLabel={RACES_COPY.anyClass}
         />
         {!isDefaultRaceFilters(filters) ? (
           <button type="button" onClick={onReset} className="rounded-md border px-3 text-sm min-h-[44px] hover:bg-muted/40">
-            Reset filters
+            {RACES_COPY.resetFilters}
           </button>
         ) : null}
       </div>

@@ -1,11 +1,11 @@
 import { useDeferredValue, useMemo } from "react";
 import QuestFiltersBar from "@/games/wow-forever/components/quests/QuestFiltersBar";
 import QuestRow from "@/games/wow-forever/components/quests/QuestRow";
-import { QUEST_PAGE_SIZE } from "@/games/wow-forever/data/quests/questsConfig";
-import { filterQuests } from "@/games/wow-forever/lib/quests/filterQuests";
-import { listableQuests } from "@/games/wow-forever/lib/quests/listableQuests";
-import { useQuestList } from "@/games/wow-forever/hooks/useQuestList";
-import type { QuestIndex } from "@/games/wow-forever/types/quests/questIndex";
+import { QUEST_PAGE_SIZE } from "@mygamingassistant/api-client/wow/data/quests/questsConfig";
+import { filterQuests } from "@mygamingassistant/api-client/wow/lib/quests/filterQuests";
+import { listableQuests } from "@mygamingassistant/api-client/wow/lib/quests/listableQuests";
+import { useQuestList } from "@mygamingassistant/api-client/wow/hooks/useQuestList";
+import type { QuestIndex } from "@mygamingassistant/api-client/wow/types/quests/questIndex";
 
 interface QuestListProps {
   index: QuestIndex;

@@ -7,18 +7,17 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import GuildSummary from "@/games/wow-forever/components/guild/GuildSummary";
 import GuildTitleMedallion from "@/games/wow-forever/components/guild/GuildTitleMedallion";
-import { CLASS_COLORS } from "@/games/wow-forever/data/guild/classColors";
-import type { GuildMember } from "@/games/wow-forever/types/guild/guildMember";
-import type { GuildMemberBaseline } from "@/games/wow-forever/types/guild/guildMemberBaseline";
-import type { GuildResponse } from "@/games/wow-forever/types/guild/guildResponse";
+import { CLASS_COLORS } from "@mygamingassistant/api-client/wow/data/guild/classColors";
+import type { GuildMember } from "@mygamingassistant/api-client/wow/types/guild/guildMember";
+import type { GuildMemberBaseline } from "@mygamingassistant/api-client/wow/types/guild/guildMemberBaseline";
+import type { GuildResponse } from "@mygamingassistant/api-client/wow/types/guild/guildResponse";
 import GuildSectionsHarness from "@/test/GuildSectionsHarness";
-import { Swords } from "lucide-react";
 
-vi.mock("@/games/wow-forever/hooks/useAuctionPrices", () => ({
+vi.mock("@mygamingassistant/api-client/wow/hooks/useAuctionPrices", () => ({
   useAuctionPrices: () => ({ status: "loading", server: "us", faction: "alliance", prices: null, retry: vi.fn(), retrying: false }),
 }));
 
-vi.mock("@/games/wow-forever/api/wowGuildApi", () => ({
+vi.mock("@mygamingassistant/api-client/wow/api/wowGuildApi", () => ({
   useSearchGuildRecipesQuery: () => ({ data: undefined, error: undefined, isFetching: false, refetch: vi.fn() }),
   useGetGuildHelpQuery: () => ({ data: undefined, error: undefined, isLoading: true, isFetching: true, refetch: vi.fn() }),
 }));
@@ -189,13 +188,13 @@ describe("the fun sections", () => {
 
 describe("a title medallion", () => {
   it("sweeps a shine across epic and legendary ones only, and holds it still for reduced motion", () => {
-    const { container, rerender } = render(<GuildTitleMedallion icon={Swords} tier="epic" size="card" />);
+    const { container, rerender } = render(<GuildTitleMedallion icon="Swords" tier="epic" size="card" />);
     const shine = container.querySelector("span > span");
     expect(shine?.className).toContain("animate-[guild-shine_3.5s_ease-in-out_infinite]");
     expect(shine?.className).toContain("motion-reduce:animate-none");
-    rerender(<GuildTitleMedallion icon={Swords} tier="legendary" size="inline" />);
+    rerender(<GuildTitleMedallion icon="Swords" tier="legendary" size="inline" />);
     expect(container.querySelector("span > span")).not.toBeNull();
-    rerender(<GuildTitleMedallion icon={Swords} tier="rare" size="card" />);
+    rerender(<GuildTitleMedallion icon="Swords" tier="rare" size="card" />);
     expect(container.querySelector("span > span")).toBeNull();
     expect(container.firstElementChild).toHaveAttribute("aria-hidden", "true");
   });

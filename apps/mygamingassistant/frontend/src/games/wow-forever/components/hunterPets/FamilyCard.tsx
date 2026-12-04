@@ -1,8 +1,9 @@
 import clsx from "clsx";
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
-import { formatSignedPercent } from "@/games/wow-forever/lib/hunterPets/formatHunterPets";
-import { fileIcon } from "@/games/wow-forever/lib/icons/wowIcons";
-import type { HunterFamily } from "@/games/wow-forever/types/hunterPets/hunterFamily";
+import { formatSignedPercent } from "@mygamingassistant/api-client/wow/lib/hunterPets/formatHunterPets";
+import { fileIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIconUrls";
+import type { HunterFamily } from "@mygamingassistant/api-client/wow/types/hunterPets/hunterFamily";
+import { HUNTER_PETS_COPY } from "@mygamingassistant/api-client/wow/data/hunterPets/hunterPetsCopy";
 
 interface FamilyCardProps {
   family: HunterFamily;
@@ -29,14 +30,14 @@ export default function FamilyCard({ family, selected, abilityCount, onToggle }:
       <span className="flex items-center gap-2">
         <GameIcon icon={fileIcon(family.icon)} size={32} alt="" />
         <span className="font-medium">{family.name}</span>
-        {family.isNew ? <span className="rounded border px-1.5 text-xs">New in Forever</span> : null}
+        {family.isNew ? <span className="rounded border px-1.5 text-xs">{HUNTER_PETS_COPY.newInForever}</span> : null}
       </span>
       <span className="text-xs text-muted-foreground">
-        Damage {formatSignedPercent(family.damage)} · Armor {formatSignedPercent(family.armor)} · Health{" "}
-        {formatSignedPercent(family.health)}
+        {HUNTER_PETS_COPY.damage} {formatSignedPercent(family.damage)} · {HUNTER_PETS_COPY.armor}{" "}
+        {formatSignedPercent(family.armor)} · {HUNTER_PETS_COPY.health} {formatSignedPercent(family.health)}
       </span>
       <span className="text-xs text-muted-foreground">
-        {family.diet.length > 0 ? `Eats ${family.diet.join(", ").toLowerCase()}` : "No diet"} · {abilityCount} abilities
+        {HUNTER_PETS_COPY.diet(family.diet)} · {HUNTER_PETS_COPY.abilityCount(abilityCount)}
       </span>
     </button>
   );

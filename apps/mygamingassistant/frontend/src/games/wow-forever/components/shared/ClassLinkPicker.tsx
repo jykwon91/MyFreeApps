@@ -1,8 +1,8 @@
 import clsx from "clsx";
 import { Link } from "react-router-dom";
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
-import { WOW_CLASSES, type WowClassId } from "@/games/wow-forever/data/classes";
-import { classIcon } from "@/games/wow-forever/lib/icons/wowIcons";
+import { WOW_CLASSES, type WowClassId } from "@mygamingassistant/api-client/wow/data/classes";
+import { classIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIconUrls";
 
 interface ClassLinkPickerProps {
   /** The page a class is under: each class links to `${basePath}/<class id>`. */

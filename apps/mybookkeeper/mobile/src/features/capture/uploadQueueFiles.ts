@@ -32,7 +32,7 @@ export function addToQueue(workspaceId: string, sourceUri: string, name: string)
   const directory = workspaceQueue(workspaceId);
   directory.create({ idempotent: true, intermediates: true });
   // The time first, so the name order is the order they were taken in.
-  new File(sourceUri).move(new File(directory, `${Date.now()}~${nanoid(6)}~${safeFileName(name)}`));
+  new File(sourceUri).moveSync(new File(directory, `${Date.now()}~${nanoid(6)}~${safeFileName(name)}`));
 }
 
 export function pendingUploads(workspaceId: string): PendingUpload[] {

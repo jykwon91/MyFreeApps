@@ -4,10 +4,10 @@ import { Map as MapIcon, Navigation } from "lucide-react";
 import AskMiniMap from "@/games/wow-forever/components/ask/cards/AskMiniMap";
 import AskSpotRowButton from "@/games/wow-forever/components/ask/cards/AskSpotRowButton";
 import { ASK_PRIMARY_ACTION, ASK_SECONDARY_ACTION } from "@/games/wow-forever/components/ask/cards/askCardStyles";
-import { ASK_COPY } from "@/games/wow-forever/data/ask/askCopy";
-import { routeToSpotHref } from "@/games/wow-forever/lib/ask/askGuideLinks";
-import type { AskOrigin } from "@/games/wow-forever/types/ask/askOrigin";
-import type { AskSpotRow } from "@/games/wow-forever/types/ask/askSpotRow";
+import { ASK_COPY } from "@mygamingassistant/api-client/wow/data/ask/askCopy";
+import { routeToSpotHref } from "@mygamingassistant/api-client/wow/lib/ask/askGuideLinks";
+import type { AskOrigin } from "@mygamingassistant/api-client/wow/types/ask/askOrigin";
+import type { AskSpotRow } from "@mygamingassistant/api-client/wow/types/ask/askSpotRow";
 
 interface AskSpotsPickerProps {
   rows: readonly AskSpotRow[];

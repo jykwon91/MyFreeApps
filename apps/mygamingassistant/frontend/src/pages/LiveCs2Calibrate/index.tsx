@@ -12,13 +12,14 @@
  *   - `?section=region`    — active section (replace history)
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useBlocker, useSearchParams } from "react-router-dom";
+import { useBlocker } from "react-router-dom";
 import {
   ConfirmDialog,
   Skeleton,
   AlertBox,
   showSuccess,
   showError,
+  useLiveSearchParams,
 } from "@platform/ui";
 import { isTauri, invokeTauri } from "@/lib/tauri";
 import { useGetMapsQuery, useGetMapDetailQuery } from "@mygamingassistant/api-client/store/gamesApi";
@@ -26,6 +27,7 @@ import { useCalibrationDraft } from "@/hooks/useCalibrationDraft";
 import { useCaptureSnapshot } from "@/hooks/useCaptureSnapshot";
 import { useCvState } from "@/lib/cv";
 import { emptyCalibrationPackage } from "@/lib/calibration";
+import { withParam } from "@/lib/searchParamChanges";
 import CalibrateTopBar from "@/components/calibrate/CalibrateTopBar";
 import CalibrateSideNav, {
   type CalibrateSection,
@@ -52,7 +54,7 @@ function isSection(v: string): v is CalibrateSection {
 
 export default function LiveCs2Calibrate() {
   const [inTauri] = useState(() => isTauri());
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useLiveSearchParams();
 
   const urlMap = searchParams.get("map") ?? DEFAULT_MAP;
   const urlRes = searchParams.get("res") ?? DEFAULT_RESOLUTION;
@@ -85,28 +87,28 @@ export default function LiveCs2Calibrate() {
   // explicit ?res= in URL.
   useEffect(() => {
     if (!inTauri) return;
+    let left = false;
     void (async () => {
       try {
         const r = await invokeTauri<CvMonitorResolution>(
           "cv_get_primary_monitor_resolution",
         );
+        // An answer that arrives after the page was left must not write to the next page's URL.
+        if (left) return;
         setDetectedResolution(r);
-        if (!searchParams.get("res")) {
-          const matches = `${r.width}x${r.height}`;
-          setSearchParams(
-            (prev) => {
-              const next = new URLSearchParams(prev);
-              next.set("res", matches);
-              return next;
-            },
-            { replace: true },
-          );
-        }
+        setSearchParams(
+          (prev) => (prev.get("res") ? prev : withParam(prev, "res", `${r.width}x${r.height}`)),
+          { replace: true },
+        );
       } catch {
         // Pipeline not registered (Mac/Linux). Resolution dropdown still
         // has the fixed list; defaults work.
       }
     })();
+    return () => {
+      left = true;
+    };
+    // Once per mount: the setter reads the newest URL whenever it runs.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [inTauri]);
 
@@ -155,16 +157,8 @@ export default function LiveCs2Calibrate() {
 
   // ---- Section change handler — replaces URL state, NO history push ----
   const setSection = useCallback(
-    (next: CalibrateSection) => {
-      setSearchParams(
-        (prev) => {
-          const p = new URLSearchParams(prev);
-          p.set("section", next);
-          return p;
-        },
-        { replace: true },
-      );
-    },
+    (next: CalibrateSection) =>
+      setSearchParams((prev) => withParam(prev, "section", next), { replace: true }),
     [setSearchParams],
   );
 
@@ -176,29 +170,14 @@ export default function LiveCs2Calibrate() {
       // Instead we treat in-page query changes as no-op when dirty BUT
       // surface a confirm dialog. For now, we just allow the change and
       // rely on the global indicator + autosave-on-section-save UX.
-      setSearchParams(
-        (prev) => {
-          const p = new URLSearchParams(prev);
-          p.set("map", next);
-          return p;
-        },
-        { replace: false },
-      );
+      setSearchParams((prev) => withParam(prev, "map", next), { replace: false });
     },
     [setSearchParams],
   );
 
   const handleResChange = useCallback(
-    (next: string) => {
-      setSearchParams(
-        (prev) => {
-          const p = new URLSearchParams(prev);
-          p.set("res", next);
-          return p;
-        },
-        { replace: false },
-      );
-    },
+    (next: string) =>
+      setSearchParams((prev) => withParam(prev, "res", next), { replace: false }),
     [setSearchParams],
   );
 

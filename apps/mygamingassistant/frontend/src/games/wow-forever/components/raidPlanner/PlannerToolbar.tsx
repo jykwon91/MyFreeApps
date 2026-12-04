@@ -5,9 +5,9 @@ import ClearGroupsButton from "@/games/wow-forever/components/raidPlanner/ClearG
 import CopyAsTextButton from "@/games/wow-forever/components/raidPlanner/CopyAsTextButton";
 import PublishSwitch from "@/games/wow-forever/components/raidPlanner/PublishSwitch";
 import ReloadButton from "@/games/wow-forever/components/raidPlanner/ReloadButton";
-import { GROUP_SIZE, PLANNER_MESSAGE } from "@/games/wow-forever/data/raidPlanner";
-import type { GroupPlan } from "@/games/wow-forever/hooks/useGroupPlan";
-import { asText, unplacedOf } from "@/games/wow-forever/lib/raidGroups";
+import { GROUP_SIZE, PLANNER_MESSAGE } from "@mygamingassistant/api-client/wow/data/raidPlanner";
+import type { GroupPlan } from "@mygamingassistant/api-client/wow/hooks/useGroupPlan";
+import { asText, unplacedOf } from "@mygamingassistant/api-client/wow/lib/raidGroups";
 
 interface PlannerToolbarProps {
   groups: GroupPlan;

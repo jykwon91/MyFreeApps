@@ -1,5 +1,5 @@
 import UseCharacterReset from "@/games/wow-forever/components/character/UseCharacterReset";
-import { useCharacterReset } from "@/games/wow-forever/hooks/useCharacterReset";
+import { useCharacterReset } from "@mygamingassistant/api-client/wow/hooks/useCharacterReset";
 import { Link } from "react-router-dom";
 import LoadErrorRetry from "@/components/game/LoadErrorRetry";
 import { DETAIL_LINK } from "@/games/wow-forever/components/food/detail/detailStyles";
@@ -8,13 +8,13 @@ import DropRecipesSkeleton from "@/games/wow-forever/components/dropRecipes/Drop
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
 import SegmentedToggle from "@/games/wow-forever/components/shared/SegmentedToggle";
 import WowPageHeader from "@/games/wow-forever/components/shared/WowPageHeader";
-import { DROP_RECIPES_TEXT } from "@/games/wow-forever/data/dropRecipes/dropRecipesConfig";
-import { LOAD_STATUS } from "@/games/wow-forever/data/loadStatus";
-import { PLAYER_FACTION_OPTIONS } from "@/games/wow-forever/data/playerFactionOptions";
+import { DROP_RECIPES_TEXT } from "@mygamingassistant/api-client/wow/data/dropRecipes/dropRecipesConfig";
+import { LOAD_STATUS } from "@mygamingassistant/api-client/wow/data/loadStatus";
+import { PLAYER_FACTION_OPTIONS } from "@mygamingassistant/api-client/wow/data/playerFactionOptions";
 import { useDocumentTitle } from "@/games/wow-forever/hooks/useDocumentTitle";
-import { useDropRecipes } from "@/games/wow-forever/hooks/useDropRecipes";
-import { usePlayerSettings } from "@/games/wow-forever/hooks/usePlayerSettings";
-import { PROVENANCE } from "@/games/wow-forever/types/provenance/provenance";
+import { useDropRecipes } from "@mygamingassistant/api-client/wow/hooks/useDropRecipes";
+import { usePlayerSettings } from "@mygamingassistant/api-client/wow/hooks/usePlayerSettings";
+import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
 
 /** /wow-forever/recipe-drops — every crafting recipe you can only get from a monster drop, and where to farm it (Enchanting first). */
 export default function WowDropRecipesPage() {

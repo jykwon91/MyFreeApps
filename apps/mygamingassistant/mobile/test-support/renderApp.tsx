@@ -11,6 +11,9 @@ import Packages from "../app/(app)/(tabs)/packages";
 import PackageDetail from "../app/(app)/packages/[id]";
 import SupportRoute from "../app/(app)/support-myfreeapps";
 import NotFoundRoute from "../app/+not-found";
+import WowForeverLayout, { unstable_settings as wowSettings } from "../app/(app)/wow-forever/_layout";
+import WowMenu from "../app/(app)/wow-forever/index";
+import WowServerStatus from "../app/(app)/wow-forever/server-status";
 
 /** The app's own layouts and screens, as expo-router would find them under app/. */
 export const APP_ROUTES = {
@@ -26,6 +29,9 @@ export const APP_ROUTES = {
   "(app)/lineups/[id]": LineupDetail,
   "(app)/packages/[id]": PackageDetail,
   "(app)/support-myfreeapps": SupportRoute,
+  "(app)/wow-forever/_layout": { default: WowForeverLayout, unstable_settings: wowSettings },
+  "(app)/wow-forever/index": WowMenu,
+  "(app)/wow-forever/server-status": WowServerStatus,
 };
 
 export function renderApp(initialUrl = "/") {

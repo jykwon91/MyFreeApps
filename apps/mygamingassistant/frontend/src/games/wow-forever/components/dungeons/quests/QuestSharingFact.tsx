@@ -1,8 +1,8 @@
 import QuestFact from "@/games/wow-forever/components/dungeons/quests/QuestFact";
-import { CLASSIC_QUEST_TAG } from "@/games/wow-forever/data/provenance/provenanceTags";
-import { questSharingText } from "@/games/wow-forever/lib/dungeons/describeQuest";
-import type { DungeonQuest } from "@/games/wow-forever/types/dungeons/dungeonQuest";
-import type { ProvenanceTag } from "@/games/wow-forever/types/provenance/provenanceTag";
+import { CLASSIC_QUEST_TAG } from "@mygamingassistant/api-client/wow/data/provenance/provenanceTags";
+import { questSharingText } from "@mygamingassistant/api-client/wow/lib/dungeons/describeQuest";
+import type { DungeonQuest } from "@mygamingassistant/api-client/wow/types/dungeons/dungeonQuest";
+import type { ProvenanceTag } from "@mygamingassistant/api-client/wow/types/provenance/provenanceTag";
 
 interface QuestSharingFactProps {
   quest: Pick<DungeonQuest, "shareable" | "shareableSeen" | "chain">;

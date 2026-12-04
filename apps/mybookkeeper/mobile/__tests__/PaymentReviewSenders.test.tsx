@@ -65,10 +65,12 @@ interface Server {
   sendersReads: number;
   releaseForget?: () => void;
   holdForget: boolean;
+  releaseSenders?: () => void;
+  holdSenders: boolean;
 }
 
 function serve(senders: PersonalTransferSender[]): Server {
-  const server: Server = { senders, sendersStatus: 200, forgetStatus: 204, forgetDead: false, queueItems: [], markReads: 0, deletes: [], sendersReads: 0, holdForget: false };
+  const server: Server = { senders, sendersStatus: 200, forgetStatus: 204, forgetDead: false, queueItems: [], markReads: 0, deletes: [], sendersReads: 0, holdForget: false, holdSenders: false };
   const adapter: AxiosAdapter = async (config: AxiosRequestConfig & { url?: string }) => {
     const url = config.url ?? "";
     const respond = (status: number, data: unknown) => {
@@ -79,6 +81,7 @@ function serve(senders: PersonalTransferSender[]): Server {
     if (url === "/transactions/attribution-review-queue") return respond(200, { items: server.queueItems, total: server.queueItems.length, pending_count: server.queueItems.length });
     if (url === SENDERS_URL) {
       server.sendersReads += 1;
+      if (server.holdSenders) await new Promise<void>((resolve) => (server.releaseSenders = resolve));
       return respond(server.sendersStatus, server.sendersStatus === 200 ? server.senders : {});
     }
     if (url.startsWith(`${SENDERS_URL}/`) && config.method === "delete") {
@@ -143,9 +146,13 @@ describe("Senders I skip on Payment Review", () => {
   });
 
   it("shows a skeleton while the senders load", async () => {
-    serve([aSender("s1", "Dao Nguyen")]);
+    const server = serve([aSender("s1", "Dao Nguyen")]);
+    // Held, so the answer can't arrive before the skeleton has been looked for.
+    server.holdSenders = true;
     await render(<PaymentReviewScreen />, { wrapper: Wrapper });
     expect(screen.getByTestId("personal-transfer-senders-skeleton")).toBeTruthy();
+    await waitFor(() => expect(server.releaseSenders).toBeDefined());
+    await act(async () => server.releaseSenders?.());
     expect(await screen.findByText("Dao Nguyen")).toBeTruthy();
     expect(screen.queryByTestId("personal-transfer-senders-skeleton")).toBeNull();
   });

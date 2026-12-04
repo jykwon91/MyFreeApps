@@ -5,23 +5,23 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import RecipeRow from "@/games/wow-forever/components/recipes/RecipeRow";
-import itemCategoriesJson from "@/games/wow-forever/data/items/itemCategories.json";
-import { PLAYER_SETTINGS_STORAGE_KEY } from "@/games/wow-forever/hooks/usePlayerSettings";
-import { decodeItemCategories } from "@/games/wow-forever/lib/auctionHouse/decodeItemCategories";
-import { loadRecipeBook } from "@/games/wow-forever/lib/recipes/loadRecipeBook";
-import type { ItemCategoriesFile } from "@/games/wow-forever/types/auctionHouse/itemCategoriesFile";
-import type { RecipeEntry } from "@/games/wow-forever/types/recipes/recipeEntry";
+import itemCategoriesJson from "@mygamingassistant/api-client/wow/data/items/itemCategories.json";
+import { PLAYER_SETTINGS_STORAGE_KEY } from "@mygamingassistant/api-client/wow/hooks/usePlayerSettings";
+import { decodeItemCategories } from "@mygamingassistant/api-client/wow/lib/auctionHouse/decodeItemCategories";
+import { loadRecipeBook } from "@mygamingassistant/api-client/wow/lib/recipes/loadRecipeBook";
+import type { ItemCategoriesFile } from "@mygamingassistant/api-client/wow/types/auctionHouse/itemCategoriesFile";
+import type { RecipeEntry } from "@mygamingassistant/api-client/wow/types/recipes/recipeEntry";
 import { store } from "@/lib/store";
 import { priceList, pricesFailed, pricesLoading, pricesReady } from "@/test/auctionPricesStub";
 
 const usePricesQuery = vi.hoisted(() => vi.fn());
-vi.mock("@/games/wow-forever/api/wowPricesApi", async () => ({
+vi.mock("@mygamingassistant/api-client/wow/api/wowPricesApi", async () => ({
   useGetWowPricesQuery: usePricesQuery,
   ...(await import("@/test/auctionPricesStub")).refreshApiStub,
 }));
 
 const loadItemCategories = vi.hoisted(() => vi.fn());
-vi.mock("@/games/wow-forever/lib/itemCategoriesLoader", () => ({ loadItemCategories }));
+vi.mock("@mygamingassistant/api-client/wow/lib/itemCategoriesLoader", () => ({ loadItemCategories }));
 
 const DEMONIC_RUNE = 12662;
 

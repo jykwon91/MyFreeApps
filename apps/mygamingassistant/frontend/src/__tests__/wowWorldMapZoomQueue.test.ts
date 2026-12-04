@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Map as LeafletMap } from "leaflet";
-import { attachZoomQueue } from "@/games/wow-forever/lib/leaflet/attachZoomQueue";
+import { attachZoomQueue } from "@/games/wow-forever/web/leaflet/attachZoomQueue";
 
 type Handler = (e: { zoom: number }) => void;
 

@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { buildUpgradeMap, sortByUpgrade, upgradeNumericScore } from "@/games/wow-forever/lib/auctionHouse/auctionUpgrade";
-import type { AuctionUpgrade } from "@/games/wow-forever/types/auctionHouse/auctionUpgrade";
-import type { AuctionPrice } from "@/games/wow-forever/types/auctionPrice";
-import type { CharacterResponse } from "@/games/wow-forever/types/character/characterResponse";
-import type { ClientItem } from "@/games/wow-forever/types/clientItem";
-import type { VerdictScoring } from "@/games/wow-forever/types/itemCompare/verdictScoring";
+import { buildUpgradeMap, sortByUpgrade, upgradeNumericScore } from "@mygamingassistant/api-client/wow/lib/auctionHouse/auctionUpgrade";
+import type { AuctionUpgrade } from "@mygamingassistant/api-client/wow/types/auctionHouse/auctionUpgrade";
+import type { AuctionPrice } from "@mygamingassistant/api-client/wow/types/auctionPrice";
+import type { CharacterResponse } from "@mygamingassistant/api-client/wow/types/character/characterResponse";
+import type { ClientItem } from "@mygamingassistant/api-client/wow/types/clientItem";
+import type { VerdictScoring } from "@mygamingassistant/api-client/wow/types/itemCompare/verdictScoring";
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
 
@@ -33,7 +33,7 @@ function clientItem(id: number, over: Partial<ClientItem> = {}): ClientItem {
   };
 }
 
-function charItem(slot: string, itemId: number): import("@/games/wow-forever/types/character/characterItem").CharacterItem {
+function charItem(slot: string, itemId: number): import("@mygamingassistant/api-client/wow/types/character/characterItem").CharacterItem {
   return {
     slot,
     item_id: itemId,

@@ -4,9 +4,9 @@ import GuildRosterSkeleton from "@/games/wow-forever/components/guild/GuildRoste
 import GuildShoutoutSkeleton from "@/games/wow-forever/components/guild/GuildShoutoutSkeleton";
 import GuildTitlesSkeleton from "@/games/wow-forever/components/guild/GuildTitlesSkeleton";
 import GuildWeekSkeleton from "@/games/wow-forever/components/guild/GuildWeekSkeleton";
-import { GUILD_TAB_LABELS, GUILD_TABS } from "@/games/wow-forever/data/guild/guildTabs";
-import { TAB_LIST_LAYOUTS } from "@/games/wow-forever/data/shared/tabListLayouts";
-import type { GuildTab } from "@/games/wow-forever/types/guild/guildTab";
+import { GUILD_TAB_LABELS, GUILD_TABS } from "@mygamingassistant/api-client/wow/data/guild/guildTabs";
+import { TAB_LIST_LAYOUTS } from "@mygamingassistant/api-client/wow/data/shared/tabListLayouts";
+import type { GuildTab } from "@mygamingassistant/api-client/wow/types/guild/guildTab";
 
 interface GuildPageSkeletonProps {
   /** The tab the link opens on: only its body is sketched, as only it will load. */

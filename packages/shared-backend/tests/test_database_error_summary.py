@@ -49,7 +49,7 @@ from tests.database_error_samples import (
         ),
         pytest.param(
             bad_input,
-            "sqlalchemy.exc.DBAPIError [database message withheld] "
+            "sqlalchemy.exc.DataError [database message withheld] "
             "cause=asyncpg.exceptions.DataError sqlstate=22000 "
             "[SQL: INSERT INTO probe_users (email, owner_id) VALUES ($1::VARCHAR, $2::UUID)]",
             id="bad-input",

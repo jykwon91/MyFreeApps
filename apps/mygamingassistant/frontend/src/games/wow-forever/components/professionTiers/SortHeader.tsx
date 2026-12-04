@@ -1,5 +1,5 @@
 import { ArrowDown, ArrowUp } from "lucide-react";
-import type { ProfessionSort } from "@/games/wow-forever/types/professionTiers/professionSort";
+import type { ProfessionSort } from "@mygamingassistant/api-client/wow/types/professionTiers/professionSort";
 
 interface SortHeaderProps<K extends string> {
   sortKey: K;

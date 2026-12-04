@@ -1,8 +1,8 @@
 import GatheringCappedBanner from "@/games/wow-forever/components/gathering/GatheringCappedBanner";
-import { nearestTrainer } from "@/games/wow-forever/gathering/nearestTrainer";
-import { cappedRank } from "@/games/wow-forever/gathering/rankCaps";
-import type { GatheringGuideBase } from "@/games/wow-forever/types/gathering/gatheringGuideBase";
-import type { PlayerFaction } from "@/games/wow-forever/types/worldMap";
+import { nearestTrainer } from "@mygamingassistant/api-client/wow/gathering/nearestTrainer";
+import { cappedRank } from "@mygamingassistant/api-client/wow/gathering/rankCaps";
+import type { GatheringGuideBase } from "@mygamingassistant/api-client/wow/types/gathering/gatheringGuideBase";
+import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
 
 interface GatheringRankBannerProps {
   guide: GatheringGuideBase;

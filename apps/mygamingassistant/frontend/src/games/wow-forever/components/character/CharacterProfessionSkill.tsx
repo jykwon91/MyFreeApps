@@ -1,5 +1,5 @@
-import { skillPercent } from "@/games/wow-forever/lib/character/characterProfessions";
-import type { CharacterProfession } from "@/games/wow-forever/types/character/characterProfession";
+import { skillPercent } from "@mygamingassistant/api-client/wow/lib/character/characterProfessions";
+import type { CharacterProfession } from "@mygamingassistant/api-client/wow/types/character/characterProfession";
 
 /** A profession's name, skill out of its rank's cap, and a bar. The bar only backs up the number. */
 export default function CharacterProfessionSkill({ profession }: { profession: CharacterProfession }) {

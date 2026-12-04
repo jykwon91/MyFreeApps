@@ -1,13 +1,13 @@
 import { useMemo } from "react";
 import RestoreSection from "@/games/wow-forever/components/food/RestoreSection";
-import type { WowClassId } from "@/games/wow-forever/data/classes";
-import { CONSUMABLES } from "@/games/wow-forever/data/food/consumableData";
-import { FOODS } from "@/games/wow-forever/data/food/foodData";
-import { reagentSourcesFor } from "@/games/wow-forever/data/food/recipeSourceData";
-import { restoreChoices, usesMana } from "@/games/wow-forever/food/restoreOptions";
-import { useAuctionPrices } from "@/games/wow-forever/hooks/useAuctionPrices";
-import { usePlayerSettings } from "@/games/wow-forever/hooks/usePlayerSettings";
-import { auctionCopper } from "@/games/wow-forever/prices/auctionPrices";
+import type { WowClassId } from "@mygamingassistant/api-client/wow/data/classes";
+import { CONSUMABLES } from "@mygamingassistant/api-client/wow/data/food/consumableData";
+import { FOODS } from "@mygamingassistant/api-client/wow/data/food/foodData";
+import { reagentSourcesFor } from "@mygamingassistant/api-client/wow/data/food/recipeSourceData";
+import { restoreChoices, usesMana } from "@mygamingassistant/api-client/wow/food/restoreOptions";
+import { useAuctionPrices } from "@mygamingassistant/api-client/wow/hooks/useAuctionPrices";
+import { usePlayerSettings } from "@mygamingassistant/api-client/wow/hooks/usePlayerSettings";
+import { auctionCopper } from "@mygamingassistant/api-client/wow/prices/auctionPrices";
 
 interface RestoreSectionsProps {
   level: number;

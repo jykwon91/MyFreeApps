@@ -3,9 +3,9 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import WowMacrosPage from "@/games/wow-forever/pages/WowMacrosPage";
-import { MACRO_CLASS_STORAGE_KEY } from "@/games/wow-forever/data/macros/macroClassFilter";
-import { MOUSEOVER_TEMPLATES } from "@/games/wow-forever/data/macros/macroTemplates";
-import { ALL_MACROS } from "@/games/wow-forever/lib/macros/macroCatalog";
+import { MACRO_CLASS_STORAGE_KEY } from "@mygamingassistant/api-client/wow/data/macros/macroClassFilter";
+import { MOUSEOVER_TEMPLATES } from "@mygamingassistant/api-client/wow/data/macros/macroTemplates";
+import { ALL_MACROS } from "@mygamingassistant/api-client/wow/lib/macros/macroCatalog";
 
 const toast = vi.hoisted(() => ({ showSuccess: vi.fn(), showError: vi.fn() }));
 vi.mock("@platform/ui", async (importOriginal) => ({ ...(await importOriginal<object>()), ...toast }));

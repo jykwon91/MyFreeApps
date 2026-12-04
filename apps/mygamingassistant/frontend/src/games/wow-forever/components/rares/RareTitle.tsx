@@ -1,9 +1,9 @@
 import clsx from "clsx";
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
-import { RARE_CLASSIFICATION, RARE_CLASSIFICATION_LABEL } from "@/games/wow-forever/data/rares/raresConfig";
-import { rareLevelText } from "@/games/wow-forever/lib/rares/rareText";
-import type { Rare } from "@/games/wow-forever/types/rares/rare";
-import { PROVENANCE } from "@/games/wow-forever/types/provenance/provenance";
+import { RARE_CLASSIFICATION, RARE_CLASSIFICATION_LABEL } from "@mygamingassistant/api-client/wow/data/rares/raresConfig";
+import { rareLevelText } from "@mygamingassistant/api-client/wow/lib/rares/rareText";
+import type { Rare } from "@mygamingassistant/api-client/wow/types/rares/rare";
+import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
 
 interface RareTitleProps {
   rare: Rare;

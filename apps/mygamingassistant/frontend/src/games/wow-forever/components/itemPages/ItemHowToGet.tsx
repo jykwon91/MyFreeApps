@@ -7,20 +7,20 @@ import InstanceDropList from "@/games/wow-forever/components/itemPages/InstanceD
 import ItemDropSection from "@/games/wow-forever/components/itemPages/ItemDropSection";
 import ItemQuestList from "@/games/wow-forever/components/itemPages/ItemQuestList";
 import ItemSourceSection from "@/games/wow-forever/components/itemPages/ItemSourceSection";
-import { questsFor } from "@/games/wow-forever/food/recipeSources";
-import { isAuctionable } from "@/games/wow-forever/lib/itemPages/auctionable";
-import { RAID_NOTE } from "@/games/wow-forever/lib/itemPages/describeItem";
-import { noSourceText } from "@/games/wow-forever/lib/itemPages/noSourceText";
-import { itemSectionProvenance } from "@/games/wow-forever/lib/provenance/itemSectionProvenance";
+import { questsFor } from "@mygamingassistant/api-client/wow/food/recipeSources";
+import { isAuctionable } from "@mygamingassistant/api-client/wow/lib/itemPages/auctionable";
+import { RAID_NOTE } from "@mygamingassistant/api-client/wow/lib/itemPages/describeItem";
+import { noSourceText } from "@mygamingassistant/api-client/wow/lib/itemPages/noSourceText";
+import { itemSectionProvenance } from "@mygamingassistant/api-client/wow/lib/provenance/itemSectionProvenance";
 import {
   ITEM_SOURCE_SECTION,
   itemSourceSections,
   splitInstanceDrops,
   type ItemSourceSection as SectionKind,
-} from "@/games/wow-forever/lib/itemPages/itemSourceSections";
-import { FACTION } from "@/games/wow-forever/types/worldMap";
-import type { ItemPage } from "@/games/wow-forever/types/itemPages/itemPage";
-import type { PlayerFaction } from "@/games/wow-forever/types/worldMap";
+} from "@mygamingassistant/api-client/wow/lib/itemPages/itemSourceSections";
+import { FACTION } from "@mygamingassistant/api-client/wow/types/worldMap";
+import type { ItemPage } from "@mygamingassistant/api-client/wow/types/itemPages/itemPage";
+import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
 
 interface ItemHowToGetProps {
   page: ItemPage;

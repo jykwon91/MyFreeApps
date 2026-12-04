@@ -1,6 +1,6 @@
 import clsx from "clsx";
-import { CHARACTER_BONUS_TEXT } from "@/games/wow-forever/data/character/characterConfig";
-import type { CharacterStatLine } from "@/games/wow-forever/types/character/characterStatLine";
+import { CHARACTER_BONUS_TEXT } from "@mygamingassistant/api-client/wow/data/character/characterConfig";
+import type { CharacterStatLine } from "@mygamingassistant/api-client/wow/types/character/characterStatLine";
 
 interface CharacterStatListProps {
   lines: readonly CharacterStatLine[];

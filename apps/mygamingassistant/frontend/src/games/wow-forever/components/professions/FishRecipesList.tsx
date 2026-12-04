@@ -1,5 +1,5 @@
 import ItemNameList from "@/games/wow-forever/components/shared/ItemNameList";
-import { FISH_RECIPES } from "@/games/wow-forever/data/professions/fishing";
+import { FISH_RECIPES } from "@mygamingassistant/api-client/wow/data/professions/fishing";
 
 /** Every fish you catch has a cooking recipe — level both together. */
 export default function FishRecipesList() {

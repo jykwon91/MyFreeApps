@@ -1,5 +1,5 @@
 import clsx from "clsx";
-import { GUARDS_ATTACK_NOTE } from "@/games/wow-forever/data/character/characterReputationConfig";
+import { GUARDS_ATTACK_NOTE } from "@mygamingassistant/api-client/wow/data/character/characterReputationConfig";
 import {
   formatStandingProgress,
   guardsAttack,
@@ -7,8 +7,8 @@ import {
   standingBar,
   standingPercent,
   standingTone,
-} from "@/games/wow-forever/lib/character/characterReputation";
-import type { CharacterReputation } from "@/games/wow-forever/types/character/characterReputation";
+} from "@mygamingassistant/api-client/wow/lib/character/characterReputation";
+import type { CharacterReputation } from "@mygamingassistant/api-client/wow/types/character/characterReputation";
 
 interface CharacterReputationRowProps {
   reputation: CharacterReputation;

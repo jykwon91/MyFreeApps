@@ -1,5 +1,7 @@
 -- MGA Buffs — a reminder, out of combat, when a buff you want is missing or about to run out.
 --
+--   Pet:       Warlocks and Hunters who can summon or call one: no pet out, or a dead one. Quiet while
+--              mounted or on a flight, and for a Warlock who sacrificed their demon.
 --   Armor:     Demon Skin / Demon Armor (Warlock), Frost / Ice / Mage Armor (Mage), Inner Fire (Priest).
 --   Soulstone: Warlocks from level 18 — your Soulstone on someone in the group running out, none
 --              on anyone while a stone in your bags is ready, or no stone in your bags at all.
@@ -23,7 +25,7 @@
 --
 --   /mgabuffs                 open the options
 --   /mgabuffs status          what's on, and what's missing right now
---   /mgabuffs armor           turn a check off or on (also: soulstone, healthstone, stone, food, group, party)
+--   /mgabuffs armor           turn a check off or on (also: pet, soulstone, healthstone, stone, food, group, party)
 --   /mgabuffs minutes 5       warn this many minutes before a buff runs out (1-30, default 3)
 --   /mgabuffs sound           turn the sound and mid-screen flash off or on
 --   /mgabuffs unlock | lock   drag the list somewhere else, then lock it
@@ -32,14 +34,16 @@
 local ADDON = "MGA Buffs"
 local PREFIX = "|cff33aaff" .. ADDON .. ":|r "
 local TICK_SECONDS = 1
-local MAX_ROWS = 9
+local MAX_ROWS = 10
 local ROW_HEIGHT = 26
 local ICON_SIZE = 22
 local SOULSTONE_LEVEL = 18
+-- A pet put away by mounting takes a moment to come back after you land.
+local PET_RETURN_SECONDS = 3
 local SOULSTONE_SECONDS = 30 * 60
 local FOOD_ICON = "Interface\\Icons\\Spell_Misc_Food"
-local CHECKS = { "armor", "soulstone", "healthstone", "stone", "food", "group", "party" }
-local DEFAULTS = { armor = true, soulstone = true, healthstone = true, stone = true, food = true, group = true, party = true, minutes = 3, sound = true, locked = true }
+local CHECKS = { "pet", "armor", "soulstone", "healthstone", "stone", "food", "group", "party" }
+local DEFAULTS = { pet = true, armor = true, soulstone = true, healthstone = true, stone = true, food = true, group = true, party = true, minutes = 3, sound = true, locked = true }
 local PARTY_NAMES_SHOWN = 3
 local DEFAULT_POINT = { "TOP", "TOP", 0, -140 }
 
@@ -52,6 +56,13 @@ local ARMOR = {
   MAGE = { names = { "Mage Armor", "Ice Armor", "Frost Armor" }, icon = 135843, label = function() return "Frost, Ice or Mage Armor" end },
   PRIEST = { names = { "Inner Fire" }, icon = 135926, minLevel = 12, label = function() return "Inner Fire" end },
 }
+-- `spells`: knowing any one means you can have a pet.
+local PET = {
+  WARLOCK = { spells = { 688, 697, 712, 713, 691 }, icon = 136218, text = "No demon out: summon one" },
+  HUNTER = { spells = { 883 }, icon = 132161, text = "No pet out: Call Pet or Revive Pet" },
+}
+-- What Demonic Sacrifice leaves on you: that Warlock has no demon on purpose.
+local SACRIFICE_BUFFS = { ["Burning Shadow"] = true, ["Fel Stamina"] = true, ["Touch of Fire"] = true, ["Fel Energy"] = true }
 local SOULSTONE_ITEMS = { 16896, 16895, 16893, 16892, 5232 } -- Major first: the best stone in your bags wins
 local SOULSTONE_BUFFS = { [20707] = true, [20762] = true, [20763] = true, [20764] = true, [20765] = true }
 local SOULSTONE_BUFF = "Soulstone Resurrection"
@@ -264,6 +275,26 @@ local function itemCooldownLeft(itemId, now)
   return math.max(0, start + duration - now)
 end
 
+local petQuietUntil = 0
+
+local function petWarning(myBuffs, now)
+  local class = classOf("player")
+  local pet = PET[class]
+  if not pet or not knowsAny(pet.spells) then return nil end
+  if (IsMounted and IsMounted()) or (UnitOnTaxi and UnitOnTaxi("player")) then
+    petQuietUntil = now + PET_RETURN_SECONDS
+    return nil
+  end
+  if UnitExists("pet") then
+    if not UnitIsDeadOrGhost("pet") then return nil end
+    return { key = "pet-dead", icon = pet.icon, text = "Your pet is dead", urgent = true }
+  end
+  if now < petQuietUntil then return nil end
+  -- Hidden buffs might include the sacrifice, so a Warlock is only reminded when they can be read.
+  if class == "WARLOCK" and (not myBuffs or find(myBuffs, SACRIFICE_BUFFS)) then return nil end
+  return { key = "pet-none", icon = pet.icon, text = pet.text, urgent = true }
+end
+
 local function armorWarning(myBuffs, now)
   local armor = ARMOR[classOf("player")]
   local level = UnitLevel("player")
@@ -438,6 +469,7 @@ local function currentWarnings()
   local units = groupUnits()
   local warnings = {}
   local function add(w) if w then table.insert(warnings, w) end end
+  if s.pet then add(petWarning(myBuffs, now)) end
   if myBuffs and s.armor then add(armorWarning(myBuffs, now)) end
   if s.soulstone then add(soulstoneWarning(units, now)) end
   if s.healthstone then add(healthstoneWarning(units, bagItems())) end
@@ -630,6 +662,7 @@ end
 -- Settings section (in the MGA settings window, built by MGAHub) ---------------------------
 
 local OPTION_CHECKS = {
+  { key = "pet", label = "Your pet", hint = "Warlocks and Hunters: no pet out, or a dead one" },
   { key = "armor", label = "Your armor", hint = "Demon Skin or Demon Armor, Frost, Ice or Mage Armor, Inner Fire" },
   { key = "soulstone", label = "Soulstone", hint = "Warlocks from level 18" },
   { key = "healthstone", label = "Healthstone", hint = "None in your bags: make one, or ask the Warlock in your group" },
@@ -678,7 +711,7 @@ local function buildOptions(section, top)
   end
   optionsSection = section
   section.refresh()
-  return 490
+  return 520
 end
 
 -- The MGA button's menu: the actions, not the settings.
@@ -742,7 +775,7 @@ SlashCmdList.MGABUFFS = function(message)
     resetPosition()
     say("list back in its starting place.")
   else
-    say("/mgabuffs opens the options. Shortcuts: status | armor | soulstone | healthstone | stone | food | group | party | minutes N | sound | unlock | lock | reset")
+    say("/mgabuffs opens the options. Shortcuts: status | pet | armor | soulstone | healthstone | stone | food | group | party | minutes N | sound | unlock | lock | reset")
   end
 end
 
@@ -755,6 +788,7 @@ events:RegisterEvent("PLAYER_REGEN_DISABLED")
 events:RegisterEvent("UNIT_SPELLCAST_SUCCEEDED")
 events:RegisterEvent("UNIT_INVENTORY_CHANGED")
 events:RegisterEvent("BAG_UPDATE")
+events:RegisterEvent("UNIT_PET")
 local loggedIn = false
 events:SetScript("OnEvent", function(_, event, unit, _, spellId)
   if event == "PLAYER_LOGIN" then
@@ -770,7 +804,7 @@ events:SetScript("OnEvent", function(_, event, unit, _, spellId)
         if waited >= TICK_SECONDS then waited = 0; check() end
       end)
     end
-  elseif (event == "BAG_UPDATE" or (event == "UNIT_INVENTORY_CHANGED" and unit == "player")) and loggedIn then
+  elseif (event == "BAG_UPDATE" or ((event == "UNIT_INVENTORY_CHANGED" or event == "UNIT_PET") and unit == "player")) and loggedIn then
     check()
   elseif event == "PLAYER_REGEN_DISABLED" then
     render({})

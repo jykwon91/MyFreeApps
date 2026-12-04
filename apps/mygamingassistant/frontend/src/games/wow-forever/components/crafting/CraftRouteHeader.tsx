@@ -1,9 +1,9 @@
 import CraftRouteBadge from "@/games/wow-forever/components/crafting/CraftRouteBadge";
 import SegmentedToggle from "@/games/wow-forever/components/shared/SegmentedToggle";
-import { formatCost, formatNet } from "@/games/wow-forever/crafting/matPrices";
-import { MIN_PRODUCT_LISTINGS } from "@/games/wow-forever/data/auctionHouse/reagentDemandRules";
-import { CRAFT_PROFIT_COPY, CRAFT_ROUTE_MODE_OPTIONS } from "@/games/wow-forever/data/professions/crafting/craftRouteModeOptions";
-import { CRAFT_ROUTE_MODE, type CraftRouteMode } from "@/games/wow-forever/types/craftRouteMode";
+import { formatCost, formatNet } from "@mygamingassistant/api-client/wow/crafting/matPrices";
+import { MIN_PRODUCT_LISTINGS } from "@mygamingassistant/api-client/wow/data/auctionHouse/reagentDemandRules";
+import { CRAFT_PROFIT_COPY, CRAFT_ROUTE_MODE_OPTIONS } from "@mygamingassistant/api-client/wow/data/professions/crafting/craftRouteModeOptions";
+import { CRAFT_ROUTE_MODE, type CraftRouteMode } from "@mygamingassistant/api-client/wow/types/craftRouteMode";
 
 interface CraftRouteHeaderProps {
   /** The route shown. */

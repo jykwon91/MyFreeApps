@@ -1,4 +1,4 @@
-import { MACRO_STEPS, MACRO_TIPS } from "@/games/wow-forever/data/macros/macroTemplates";
+import { MACRO_STEPS, MACRO_TIPS } from "@mygamingassistant/api-client/wow/data/macros/macroTemplates";
 
 /** How to turn copied text into a button on your bar, and the tips that trip beginners up. */
 export default function MacroHowToCard() {

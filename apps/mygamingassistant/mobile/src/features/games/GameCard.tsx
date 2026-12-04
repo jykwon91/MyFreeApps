@@ -1,7 +1,8 @@
 import type { Game } from "@mygamingassistant/api-client/types/game";
 import { MIN_TOUCH_TARGET, useTheme } from "@platform/mobile";
 import { Pressable, Text, View } from "react-native";
-import { IN_APP_LINK_GLYPH, LINEUP_TAGLINE } from "../../constants/gameBoard";
+import { IN_APP_LINK_GLYPH } from "../../constants/gameBoard";
+import { phoneGameTagline } from "../../utils/phoneGameTagline";
 
 interface GameCardProps {
   game: Game;
@@ -11,9 +12,10 @@ interface GameCardProps {
 /** One game on the Games tab: its name and what it offers. */
 export default function GameCard({ game, onPress }: GameCardProps) {
   const { colors, spacing, radius, fontSize } = useTheme();
+  const tagline = phoneGameTagline(game);
   return (
     <Pressable
-      accessibilityLabel={`${game.name}, ${LINEUP_TAGLINE}`}
+      accessibilityLabel={`${game.name}, ${tagline}`}
       accessibilityRole="button"
       onPress={onPress}
       style={({ pressed }) => ({
@@ -30,7 +32,7 @@ export default function GameCard({ game, onPress }: GameCardProps) {
     >
       <View style={{ flex: 1, gap: spacing.xs }}>
         <Text style={{ fontSize: fontSize.lg, fontWeight: "600", color: colors.foreground }}>{game.name}</Text>
-        <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>{LINEUP_TAGLINE}</Text>
+        <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>{tagline}</Text>
       </View>
       <Text importantForAccessibility="no" style={{ fontSize: fontSize.md, color: colors.mutedForeground }}>
         {IN_APP_LINK_GLYPH}

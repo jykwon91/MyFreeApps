@@ -2,7 +2,7 @@
 
     python -m scripts.wow_food.build
 
-Writes, under ``frontend/src/games/wow-forever/data/food/``:
+Writes, under ``api-client/src/wow/data/food/``:
 
 * ``foods.json`` — every cooked food / drink in the Forever client:
   level to eat, heal / mana, the Well Fed buff (from the client's tooltip
@@ -30,6 +30,7 @@ from scripts.wow_items.forever_items import hotfix_cache_path, load_forever_tabl
 from scripts.wow_food.recipe_sources import MOB_COLUMNS, VENDOR_COLUMNS, ClassicSources, territory_of
 from scripts.wow_food.foods import COOKING_SKILL_LINE, EFFECT_LEARN_SPELL, Tables, build_foods
 from scripts.wow_food.tooltip import Effect, SpellBook
+from scripts.wow_paths import WOW_DATA_DIR
 from scripts.wow_world_map.sources import (
     CMANGOS_COMMIT,
     WAGO_BRANCH,
@@ -45,8 +46,6 @@ from scripts.wow_world_map.zones import load_zones
 from scripts.wow_world_map.sql_dump import read_dump
 
 BACKEND_DIR = Path(__file__).resolve().parents[2]
-FRONTEND_DIR = BACKEND_DIR.parent / "frontend"
-WOW_DATA_DIR = FRONTEND_DIR / "src" / "games" / "wow-forever" / "data"
 DATA_DIR = WOW_DATA_DIR / "food"
 CLASSIC_DIR = DATA_DIR / "classic"
 CLASSIC_LICENSE = WOW_DATA_DIR / "worldMap" / "classic" / "LICENSE"

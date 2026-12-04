@@ -1,15 +1,15 @@
 import { useCallback, useState } from "react";
 import { showError, showSuccess } from "@platform/ui";
-import type { MapLayersState } from "@/games/wow-forever/hooks/useMapLayers";
-import type { MapMarksState } from "@/games/wow-forever/hooks/useMapMarks";
+import type { MapLayersState } from "@mygamingassistant/api-client/wow/hooks/useMapLayers";
+import type { MapMarksState } from "@mygamingassistant/api-client/wow/hooks/useMapMarks";
 import type { SharedMapViewState } from "@/games/wow-forever/hooks/useSharedMapView";
-import { shareOrigin } from "@/games/wow-forever/lib/shareOrigin";
-import type { MapMenuTarget } from "@/games/wow-forever/types/mapMarks/mapMenuTarget";
-import type { MapViewport } from "@/games/wow-forever/types/mapViewport";
-import { savedSharedMessage } from "@/games/wow-forever/worldMap/mapMarks";
-import { FULL_VIEW } from "@/games/wow-forever/worldMap/mapViewport";
-import { mapViewShareUrl } from "@/games/wow-forever/worldMap/mapViewShare";
-import { formatMapCoords } from "@/games/wow-forever/worldMap/routeDistance";
+import { shareOrigin } from "@/games/wow-forever/web/shareOrigin";
+import type { MapMenuTarget } from "@mygamingassistant/api-client/wow/types/mapMarks/mapMenuTarget";
+import type { MapViewport } from "@mygamingassistant/api-client/wow/types/mapViewport";
+import { savedSharedMessage } from "@mygamingassistant/api-client/wow/worldMap/mapMarks";
+import { FULL_VIEW } from "@mygamingassistant/api-client/wow/worldMap/mapViewport";
+import { mapViewShareUrl } from "@mygamingassistant/api-client/wow/worldMap/mapViewShare";
+import { formatMapCoords } from "@mygamingassistant/api-client/wow/worldMap/routeDistance";
 
 /** The map's own viewer box (MapCanvas), where focus goes back to after the menu. */
 const MAP_VIEWER_SELECTOR = "[data-map-viewer]";

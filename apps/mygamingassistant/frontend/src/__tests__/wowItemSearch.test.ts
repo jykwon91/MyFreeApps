@@ -1,20 +1,20 @@
-import itemsJsonText from "@/games/wow-forever/data/items/items.json?raw";
+import itemsJsonText from "@mygamingassistant/api-client/wow/data/items/items.json?raw";
 import { describe, expect, it } from "vitest";
-import { decodeClientItems } from "@/games/wow-forever/lib/decodeClientItems";
-import { describeClientItem, formatWeapon, topStatsLine } from "@/games/wow-forever/lib/describeClientItem";
-import { isEditedFromGameFiles, resetToGameFiles } from "@/games/wow-forever/lib/itemNumbers";
+import { decodeClientItems } from "@mygamingassistant/api-client/wow/lib/decodeClientItems";
+import { describeClientItem, formatWeapon, topStatsLine } from "@mygamingassistant/api-client/wow/lib/describeClientItem";
+import { isEditedFromGameFiles, resetToGameFiles } from "@mygamingassistant/api-client/wow/lib/itemNumbers";
 import {
   ambiguousItemIds,
   exampleItemNames,
   normalizeItemName,
   searchItems,
   withinOneEdit,
-} from "@/games/wow-forever/lib/itemSearch";
-import { sameItemPositions } from "@/games/wow-forever/lib/sameItemPositions";
-import { fromClientData } from "@/games/wow-forever/lib/toCompareItem";
-import { newCompareItem } from "@/games/wow-forever/lib/newCompareItem";
-import type { ClientItemFile } from "@/games/wow-forever/types/clientItemFile";
-import type { ItemSearchFilters } from "@/games/wow-forever/types/itemSearchFilters";
+} from "@mygamingassistant/api-client/wow/lib/itemSearch";
+import { sameItemPositions } from "@mygamingassistant/api-client/wow/lib/sameItemPositions";
+import { fromClientData } from "@mygamingassistant/api-client/wow/lib/toCompareItem";
+import { newCompareItem } from "@mygamingassistant/api-client/wow/lib/newCompareItem";
+import type { ClientItemFile } from "@mygamingassistant/api-client/wow/types/clientItemFile";
+import type { ItemSearchFilters } from "@mygamingassistant/api-client/wow/types/itemSearchFilters";
 import { FIXTURE_FILE, FIXTURE_SUFFIX_IDS, fixtureList } from "./wowClientItemsFixture";
 
 const ANY: ItemSearchFilters = { slot: null, usableBy: null, bracket: "level60" };

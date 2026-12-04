@@ -1,8 +1,8 @@
 /** What the operator reads for each triage value. Chips and badges come only from these maps. */
-import { STORY_STATUS_LABEL, STORY_STATUS_STYLE } from "@/games/wow-forever/data/featureRequests/featureRequestLabels";
-import type { FeatureFeasibility } from "@/games/wow-forever/types/featureRequests/featureFeasibility";
-import type { FeatureStoryStatus } from "@/games/wow-forever/types/featureRequests/featureStoryStatus";
-import type { SubmissionVerdict } from "@/games/wow-forever/types/featureRequests/submissionVerdict";
+import { STORY_STATUS_LABEL, STORY_STATUS_STYLE } from "@mygamingassistant/api-client/wow/data/featureRequests/featureRequestLabels";
+import type { FeatureFeasibility } from "@mygamingassistant/api-client/wow/types/featureRequests/featureFeasibility";
+import type { FeatureStoryStatus } from "@mygamingassistant/api-client/wow/types/featureRequests/featureStoryStatus";
+import type { SubmissionVerdict } from "@mygamingassistant/api-client/wow/types/featureRequests/submissionVerdict";
 import type { TriageSort } from "@/games/wow-forever/types/featureRequests/triage/triageSort";
 import type { TriageStatusFilter } from "@/games/wow-forever/types/featureRequests/triage/triageStatusFilter";
 import type { TriageTab } from "@/games/wow-forever/types/featureRequests/triage/triageTab";

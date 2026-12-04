@@ -1,17 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { CLOSE_SCORE_PCT, PRE_RAID_LEVEL } from "@/games/wow-forever/data/gear/gearPageConfig";
-import { GEAR_SLOT_GROUPS } from "@/games/wow-forever/data/gear/gearSlotGroups";
-import { decodeGearData } from "@/games/wow-forever/gear/decodeGearData";
-import { availableFrom, craftLevel, isAvailabilityEstimated } from "@/games/wow-forever/gear/gearAvailability";
-import { canEquip, groupUsable } from "@/games/wow-forever/gear/gearFilters";
-import { gearHeading } from "@/games/wow-forever/gear/gearHeading";
-import { describeSource, pctLabel, sourceChipKind } from "@/games/wow-forever/gear/gearSourceText";
-import { rankLeveling, rankPreRaid } from "@/games/wow-forever/gear/rankGear";
-import { DEFAULT_GEAR_SETTINGS, parseGearSettings } from "@/games/wow-forever/hooks/useGearSettings";
-import type { ClientItem } from "@/games/wow-forever/types/clientItem";
-import type { GearFactsFile } from "@/games/wow-forever/types/gearFactsFile";
-import type { GearSettings } from "@/games/wow-forever/types/gearSettings";
-import type { GearSourcesFile } from "@/games/wow-forever/types/gearSourcesFile";
+import { CLOSE_SCORE_PCT, PRE_RAID_LEVEL } from "@mygamingassistant/api-client/wow/data/gear/gearPageConfig";
+import { GEAR_SLOT_GROUPS } from "@mygamingassistant/api-client/wow/data/gear/gearSlotGroups";
+import { decodeGearData } from "@mygamingassistant/api-client/wow/gear/decodeGearData";
+import { availableFrom, craftLevel, isAvailabilityEstimated } from "@mygamingassistant/api-client/wow/gear/gearAvailability";
+import { canEquip, groupUsable } from "@mygamingassistant/api-client/wow/gear/gearFilters";
+import { gearHeading } from "@mygamingassistant/api-client/wow/gear/gearHeading";
+import { describeSource, pctLabel, sourceChipKind } from "@mygamingassistant/api-client/wow/gear/gearSourceText";
+import { rankLeveling, rankPreRaid } from "@mygamingassistant/api-client/wow/gear/rankGear";
+import { DEFAULT_GEAR_SETTINGS, parseGearSettings } from "@mygamingassistant/api-client/wow/gear/gearSettings";
+import type { ClientItem } from "@mygamingassistant/api-client/wow/types/clientItem";
+import type { GearFactsFile } from "@mygamingassistant/api-client/wow/types/gearFactsFile";
+import type { GearSettings } from "@mygamingassistant/api-client/wow/types/gearSettings";
+import type { GearSourcesFile } from "@mygamingassistant/api-client/wow/types/gearSourcesFile";
 
 function item(id: number, patch: Partial<ClientItem>): ClientItem {
   return {

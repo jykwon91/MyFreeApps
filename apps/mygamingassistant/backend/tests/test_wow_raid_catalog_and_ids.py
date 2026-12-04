@@ -64,7 +64,7 @@ from app.services.wow.raid_roster import REQUESTABLE_STATUSES, SEAT_STATUSES
 _EVENT = uuid.UUID("ffffffff-ffff-4fff-bfff-ffffffffffff")
 # The longest Discord user id a Manage sign-ups custom_id carries.
 _MEMBER = "9" * 20
-_CLASSES_TS = Path(__file__).resolve().parents[2] / "frontend/src/games/wow-forever/data/classes.ts"
+_CLASSES_TS = Path(__file__).resolve().parents[2] / "api-client/src/wow/data/classes.ts"
 
 # ---------------------------------------------------------------------------
 # Catalog

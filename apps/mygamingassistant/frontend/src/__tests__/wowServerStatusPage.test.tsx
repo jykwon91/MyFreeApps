@@ -5,11 +5,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import WowServerStatusPage from "@/games/wow-forever/pages/WowServerStatusPage";
-import type { ServerStatusHistoryResponse } from "@/games/wow-forever/types/serverStatus/serverStatusHistoryResponse";
+import type { ServerStatusHistoryResponse } from "@mygamingassistant/api-client/wow/types/serverStatus/serverStatusHistoryResponse";
 
 const mockStatus = vi.fn();
 const mockHistory = vi.fn();
-vi.mock("@/games/wow-forever/api/wowServerStatusApi", () => ({
+vi.mock("@mygamingassistant/api-client/wow/api/wowServerStatusApi", () => ({
   useGetServerStatusQuery: (region: string, opts: unknown) => mockStatus(region, opts),
   useGetServerStatusHistoryQuery: (region: string, opts: unknown) => mockHistory(region, opts),
   SERVER_STATUS_POLLING: {},

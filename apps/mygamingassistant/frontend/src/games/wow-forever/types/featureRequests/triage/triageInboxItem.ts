@@ -1,4 +1,4 @@
-import type { SubmissionVerdict } from "@/games/wow-forever/types/featureRequests/submissionVerdict";
+import type { SubmissionVerdict } from "@mygamingassistant/api-client/wow/types/featureRequests/submissionVerdict";
 import type { TriageStory } from "@/games/wow-forever/types/featureRequests/triage/triageStory";
 import type { TriageSubmissionContext } from "@/games/wow-forever/types/featureRequests/triage/triageSubmissionContext";
 

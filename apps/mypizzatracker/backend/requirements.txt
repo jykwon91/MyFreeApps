@@ -126,7 +126,9 @@ multidict==7.2.1
     #   aiohttp
     #   yarl
 opentelemetry-api==1.45.3
-    # via fastapi
+    # via
+    #   fastapi
+    #   platform-shared
 packaging==26.4
     # via pytest
 passlib==1.9.5
@@ -195,7 +197,7 @@ sentry-sdk==3.0.2
     # via
     #   mypizzatracker-backend
     #   platform-shared
-sqlalchemy==2.0.58
+sqlalchemy==2.0.59
     # via
     #   alembic
     #   fastapi-users-db-sqlalchemy

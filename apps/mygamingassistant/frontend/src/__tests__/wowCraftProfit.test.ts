@@ -1,20 +1,20 @@
 import { describe, expect, it } from "vitest";
-import tailoringJson from "@/games/wow-forever/data/professions/crafting/tailoring.json";
-import sourcesJson from "@/games/wow-forever/data/professions/crafting/classic/sources.json";
-import trainerSkillsJson from "@/games/wow-forever/data/professions/crafting/classic/trainerSkills.json";
-import { createSourceLookup, type RawSourcesFile } from "@/games/wow-forever/data/sourceDecode";
-import { craftContext, pricedRoute } from "@/games/wow-forever/crafting/pricedRoute";
-import { priceItems } from "@/games/wow-forever/crafting/priceItems";
-import { formatNet } from "@/games/wow-forever/crafting/matPrices";
-import { AUCTION_CUT, MIN_PRODUCT_LISTINGS } from "@/games/wow-forever/data/auctionHouse/reagentDemandRules";
-import { CRAFTING_FEATURES } from "@/games/wow-forever/data/professions/crafting/craftingFeatures";
-import { CRAFT_ROUTE_MODE, type CraftRouteMode } from "@/games/wow-forever/types/craftRouteMode";
-import { recipeSale } from "@/games/wow-forever/lib/auctionHouse/productSale";
-import { mapPriceList } from "@/games/wow-forever/prices/auctionPrices";
+import tailoringJson from "@mygamingassistant/api-client/wow/data/professions/crafting/tailoring.json";
+import sourcesJson from "@mygamingassistant/api-client/wow/data/professions/crafting/classic/sources.json";
+import trainerSkillsJson from "@mygamingassistant/api-client/wow/data/professions/crafting/classic/trainerSkills.json";
+import { createSourceLookup, type RawSourcesFile } from "@mygamingassistant/api-client/wow/data/sourceDecode";
+import { craftContext, pricedRoute } from "@mygamingassistant/api-client/wow/crafting/pricedRoute";
+import { priceItems } from "@mygamingassistant/api-client/wow/crafting/priceItems";
+import { formatNet } from "@mygamingassistant/api-client/wow/crafting/matPrices";
+import { AUCTION_CUT, MIN_PRODUCT_LISTINGS } from "@mygamingassistant/api-client/wow/data/auctionHouse/reagentDemandRules";
+import { CRAFTING_FEATURES } from "@mygamingassistant/api-client/wow/data/professions/crafting/craftingFeatures";
+import { CRAFT_ROUTE_MODE, type CraftRouteMode } from "@mygamingassistant/api-client/wow/types/craftRouteMode";
+import { recipeSale } from "@mygamingassistant/api-client/wow/lib/auctionHouse/productSale";
+import { mapPriceList } from "@mygamingassistant/api-client/wow/prices/auctionPrices";
 import { PRICE_COLUMNS } from "@/test/auctionPricesStub";
-import type { AuctionPrices } from "@/games/wow-forever/types/auctionPrices";
-import type { CraftingData } from "@/games/wow-forever/types/craftingData";
-import type { CraftingFile, CraftingProfession, CraftRecipe, TrainerSkills } from "@/games/wow-forever/types/crafting";
+import type { AuctionPrices } from "@mygamingassistant/api-client/wow/types/auctionPrices";
+import type { CraftingData } from "@mygamingassistant/api-client/wow/types/craftingData";
+import type { CraftingFile, CraftingProfession, CraftRecipe, TrainerSkills } from "@mygamingassistant/api-client/wow/types/crafting";
 
 const file = tailoringJson as unknown as CraftingFile;
 const DATA: CraftingData = {

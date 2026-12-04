@@ -1,6 +1,7 @@
 import { test, expect, type APIRequestContext, type Page } from "./fixtures/auth";
 import { createProperty, deleteProperty } from "./fixtures/seed-data";
 import { MIN_TOUCH_TARGET } from "@platform/ui/test-support/constants/minTouchTarget";
+import { openWithHeldRequests } from "./fixtures/open-with-held-requests";
 
 /**
  * Layout E2E for the insurance policy detail page.
@@ -69,16 +70,14 @@ test.describe("Insurance policy detail layout", () => {
       propertyId = property.id;
       policyId = await seedPolicy(api, propertyId, `E2E Layout Policy ${runId}`);
 
-      // Hold the single-policy fetch long enough to observe the skeleton.
-      await page.route(`**/api/insurance-policies/${policyId}`, async (route) => {
-        await new Promise((r) => setTimeout(r, 1500));
-        await route.continue();
-      });
-
-      const navPromise = page.goto(`/insurance-policies/${policyId}`);
+      const finishLoading = await openWithHeldRequests(
+        page,
+        `/insurance-policies/${policyId}`,
+        (url) => url.pathname === `/api/insurance-policies/${policyId}`,
+      );
 
       const skeleton = page.getByTestId("insurance-policy-detail-skeleton");
-      await expect(skeleton).toBeVisible({ timeout: 5000 });
+      await expect(skeleton).toBeVisible();
       // Header block plus one placeholder per bordered section.
       await expect(skeleton.locator("> div")).toHaveCount(SECTION_COUNT + 1);
       // Details and cost each reserve a two-column field grid; documents does
@@ -90,7 +89,7 @@ test.describe("Insurance policy detail layout", () => {
         .nth(2)
         .boundingBox())!.height;
 
-      await navPromise;
+      await finishLoading();
       const cost = page.getByTestId("insurance-policy-cost");
       await expect(cost).toBeVisible({ timeout: 15000 });
       await expect(page.getByTestId("insurance-policy-details")).toBeVisible();

@@ -1,5 +1,6 @@
 import { test, expect } from "./fixtures/auth";
 import { toastRegion } from "@platform/ui/test-support/toast";
+import { classificationTile, type PropertyClassification } from "./fixtures/classification-tiles";
 
 // Unique suffix per run to avoid collisions
 const RUN_ID = Date.now();
@@ -8,18 +9,11 @@ function selectByLabel(container: import("@playwright/test").Locator, label: str
   return container.getByRole("combobox", { name: label, exact: true });
 }
 
-const CLASSIFICATION_TILE_LABELS: Record<string, string> = {
-  investment: "Investment Property",
-  primary_residence: "Primary Residence",
-  second_home: "Second Home",
-  unclassified: "Not Sure Yet",
-};
-
 // Helper: fill and submit the add-property form, returns the property name used
 async function createPropertyViaUI(
   page: import("@playwright/test").Page,
   name: string,
-  opts: { street?: string; city?: string; state?: string; zip?: string; classification?: string; type?: string } = {}
+  opts: { street?: string; city?: string; state?: string; zip?: string; classification?: PropertyClassification; type?: string } = {}
 ) {
   const section = page.locator("section").first();
   await section.locator("input").first().fill(name);
@@ -27,9 +21,7 @@ async function createPropertyViaUI(
   await page.getByPlaceholder("Houston").fill(opts.city ?? "Austin");
   await page.getByPlaceholder("TX").fill(opts.state ?? "TX");
   await page.getByPlaceholder("77023").fill(opts.zip ?? "78701");
-  // Default to investment classification — click the tile button
-  const classLabel = CLASSIFICATION_TILE_LABELS[opts.classification ?? "investment"];
-  await section.getByRole("button", { name: classLabel }).click();
+  await classificationTile(section, opts.classification ?? "investment").click();
   if (opts.type) {
     await selectByLabel(section, "Rental type").selectOption(opts.type);
   }

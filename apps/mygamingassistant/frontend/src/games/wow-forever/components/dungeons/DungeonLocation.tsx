@@ -3,11 +3,11 @@ import { Link } from "react-router-dom";
 import DungeonDoorRow from "@/games/wow-forever/components/dungeons/DungeonDoorRow";
 import { DETAIL_LINK, DETAIL_SECTION, FACTION_NAME } from "@/games/wow-forever/components/food/detail/detailStyles";
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
-import { FOREVER_DUNGEON_COPY } from "@/games/wow-forever/data/dungeons/dungeonPageConfig";
-import { worldMapZoneHref } from "@/games/wow-forever/lib/dungeons/dungeonHref";
-import type { Dungeon } from "@/games/wow-forever/types/dungeons/dungeon";
-import { PROVENANCE } from "@/games/wow-forever/types/provenance/provenance";
-import { formatYards } from "@/games/wow-forever/worldMap/geometry";
+import { FOREVER_DUNGEON_COPY } from "@mygamingassistant/api-client/wow/data/dungeons/dungeonPageConfig";
+import { worldMapZoneHref } from "@mygamingassistant/api-client/wow/lib/dungeons/dungeonHref";
+import type { Dungeon } from "@mygamingassistant/api-client/wow/types/dungeons/dungeon";
+import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
+import { formatYards } from "@mygamingassistant/api-client/wow/worldMap/geometry";
 
 /**
  * "Where is it?": per zone, the area, the World Map link, the nearest flight path

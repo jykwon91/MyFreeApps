@@ -1,8 +1,8 @@
-import { useGetGuildQuery } from "@/games/wow-forever/api/wowGuildApi";
+import { useGetGuildQuery } from "@mygamingassistant/api-client/wow/api/wowGuildApi";
 import GuildPageBody from "@/games/wow-forever/components/guild/GuildPageBody";
 import WowPageHeader from "@/games/wow-forever/components/shared/WowPageHeader";
-import { GUILD_SLUG } from "@/games/wow-forever/data/guild/guildConfig";
-import { WOW_HUB_PATH } from "@/games/wow-forever/data/wowPagePaths";
+import { GUILD_SLUG } from "@mygamingassistant/api-client/wow/data/guild/guildConfig";
+import { WOW_HUB_PATH } from "@mygamingassistant/api-client/wow/data/wowPagePaths";
 import { useDocumentTitle } from "@/games/wow-forever/hooks/useDocumentTitle";
 
 /** /wow-forever/topdeadcenter — topdeadcenter's stored members: find one and open their character. */

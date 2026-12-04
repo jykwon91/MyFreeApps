@@ -1,9 +1,9 @@
-import { LOAD_STATUS } from "@/games/wow-forever/data/loadStatus";
+import { LOAD_STATUS } from "@mygamingassistant/api-client/wow/data/loadStatus";
 import { AlertBox } from "@platform/ui";
 import AuctionResultsSkeleton from "@/games/wow-forever/components/auctionHouse/AuctionResultsSkeleton";
 import ProfessionAuctionReady from "@/games/wow-forever/components/auctionHouse/ProfessionAuctionReady";
-import { useCraftingData } from "@/games/wow-forever/hooks/useCraftingData";
-import type { ProfessionAuctionProps } from "@/games/wow-forever/types/auctionHouse/professionAuctionProps";
+import { useCraftingData } from "@mygamingassistant/api-client/wow/hooks/useCraftingData";
+import type { ProfessionAuctionProps } from "@mygamingassistant/api-client/wow/types/auctionHouse/professionAuctionProps";
 
 /** The Auction house narrowed to one profession: its materials, or one recipe's. Loads the profession's recipes first. */
 export default function ProfessionAuction(props: ProfessionAuctionProps) {

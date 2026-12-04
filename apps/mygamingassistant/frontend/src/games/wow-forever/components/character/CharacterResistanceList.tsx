@@ -1,6 +1,6 @@
-import { RESISTANCE_LABELS } from "@/games/wow-forever/data/character/characterStatsConfig";
-import { formatWhole } from "@/games/wow-forever/lib/character/formatWhole";
-import type { CharacterResistances } from "@/games/wow-forever/types/character/characterResistances";
+import { RESISTANCE_LABELS } from "@mygamingassistant/api-client/wow/data/character/characterStatsConfig";
+import { formatWhole } from "@mygamingassistant/api-client/wow/lib/character/formatWhole";
+import type { CharacterResistances } from "@mygamingassistant/api-client/wow/types/character/characterResistances";
 
 /** Total resistance to each school, in the game pane's order. */
 export default function CharacterResistanceList({ resistances }: { resistances: CharacterResistances }) {

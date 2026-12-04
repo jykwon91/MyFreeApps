@@ -1,5 +1,5 @@
 import { ChevronRight, ZoomOut } from "lucide-react";
-import type { MapView } from "@/games/wow-forever/types/worldMap";
+import type { MapView } from "@mygamingassistant/api-client/wow/types/worldMap";
 
 interface MapBreadcrumbProps {
   /** World map first, the viewed map last. */

@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import type { MapLayersState } from "@/games/wow-forever/hooks/useMapLayers";
-import type { MapZoomRestore } from "@/games/wow-forever/hooks/useMapSelection";
-import { MAP_PARAM } from "@/games/wow-forever/hooks/useMapView";
-import type { SharedMarks } from "@/games/wow-forever/types/mapMarks/sharedMarks";
-import type { WorldMapData } from "@/games/wow-forever/types/worldMap";
-import { decodeMapViewFragment, isMapViewFragment } from "@/games/wow-forever/worldMap/mapViewShare";
+import type { MapLayersState } from "@mygamingassistant/api-client/wow/hooks/useMapLayers";
+import type { MapZoomRestore } from "@mygamingassistant/api-client/wow/types/mapZoomRestore";
+import { MAP_PARAM } from "@mygamingassistant/api-client/wow/data/worldMap/mapUrlParams";
+import type { SharedMarks } from "@mygamingassistant/api-client/wow/types/mapMarks/sharedMarks";
+import type { WorldMapData } from "@mygamingassistant/api-client/wow/types/worldMap";
+import { decodeMapViewFragment, isMapViewFragment } from "@mygamingassistant/api-client/wow/worldMap/mapViewShare";
 
 export interface SharedMapViewState {
   /** The marks + route a link shared, shown read-only until saved or dismissed (null = none, or the link had none). */

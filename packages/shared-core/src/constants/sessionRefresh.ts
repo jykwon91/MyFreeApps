@@ -10,7 +10,10 @@ export const NO_REFRESH_URL_PARTS = [
   "/auth/mobile/logout",
 ];
 
-/** A request refused with a 401 whose sign-in couldn't be renewed because the server didn't answer. */
+/** A request whose account signed out, or was replaced, before it could be sent. */
+export const SIGN_IN_CHANGED_MESSAGE = "The sign-in changed before this was sent.";
+
+/** A request whose sign-in couldn't be renewed because the server didn't answer. */
 export const SESSION_RENEWAL_UNREACHABLE_MESSAGE = "Couldn't reach the server to renew the sign-in.";
 
 /**

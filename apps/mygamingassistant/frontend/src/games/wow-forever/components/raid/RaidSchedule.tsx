@@ -1,8 +1,8 @@
 import { cn } from "@platform/ui";
 import RaidIcon from "@/games/wow-forever/components/raid/RaidIcon";
-import { RAID_ICON, RAID_STATE } from "@/games/wow-forever/data/raidPage";
+import { RAID_ICON, RAID_STATE } from "@mygamingassistant/api-client/wow/data/raidPage";
 import { formatRaidClock, formatRaidDay, fromNow } from "@/games/wow-forever/lib/raidTime";
-import type { RaidPage } from "@/games/wow-forever/types/raid";
+import type { RaidPage } from "@mygamingassistant/api-client/wow/types/raid";
 
 interface RaidScheduleProps {
   page: Pick<RaidPage, "starts_at" | "closes_at" | "state" | "icons_version">;

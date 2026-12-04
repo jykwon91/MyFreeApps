@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import type { WorldPoint } from "@/games/wow-forever/types/worldMap";
+import type { WorldPoint } from "@mygamingassistant/api-client/wow/types/worldMap";
 
 /** A numbered line of the directions, marked where it starts. */
 export interface SketchMark {

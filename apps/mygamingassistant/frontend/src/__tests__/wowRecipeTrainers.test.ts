@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { RankTrainer } from "@/games/wow-forever/data/professions/rankTrainerTypes";
-import { recipeRank, trainersTeaching } from "@/games/wow-forever/lib/recipes/recipeTrainers";
+import type { RankTrainer } from "@mygamingassistant/api-client/wow/data/professions/rankTrainerTypes";
+import { recipeRank, trainersTeaching } from "@mygamingassistant/api-client/wow/lib/recipes/recipeTrainers";
 
 const trainer = (npcId: number, name: string): RankTrainer =>
   ({ npcId, name, zoneId: 1, city: false } as RankTrainer);

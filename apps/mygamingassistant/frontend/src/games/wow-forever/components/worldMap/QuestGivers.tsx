@@ -1,10 +1,10 @@
 import { useState } from "react";
 import PoiRow from "@/games/wow-forever/components/worldMap/PoiRow";
 import QuestList from "@/games/wow-forever/components/worldMap/QuestList";
-import type { PlayerFaction, WorldMapData } from "@/games/wow-forever/types/worldMap";
-import { GROUP_HEADING } from "@/games/wow-forever/worldMap/describeRank";
-import { QUEST_LOOKAHEAD_LEVELS } from "@/games/wow-forever/worldMap/levels";
-import type { RankedQuestGiver } from "@/games/wow-forever/worldMap/worldMapModel";
+import type { PlayerFaction, WorldMapData } from "@mygamingassistant/api-client/wow/types/worldMap";
+import { GROUP_HEADING } from "@mygamingassistant/api-client/wow/worldMap/describeRank";
+import { QUEST_LOOKAHEAD_LEVELS } from "@mygamingassistant/api-client/wow/worldMap/levels";
+import type { RankedQuestGiver } from "@mygamingassistant/api-client/wow/worldMap/worldMapModel";
 
 const PAGE_SIZE = 5;
 

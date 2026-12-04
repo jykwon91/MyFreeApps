@@ -1,13 +1,13 @@
-import { AUCTION_LOAD_COPY } from "@/games/wow-forever/data/auctionHouse/auctionFilterLabels";
-import { LOAD_STATUS } from "@/games/wow-forever/data/loadStatus";
+import { AUCTION_LOAD_COPY } from "@mygamingassistant/api-client/wow/data/auctionHouse/auctionFilterLabels";
+import { LOAD_STATUS } from "@mygamingassistant/api-client/wow/data/loadStatus";
 import type { ReactNode } from "react";
 import LoadErrorRetry from "@/components/game/LoadErrorRetry";
 import AuctionResultsSkeleton from "@/games/wow-forever/components/auctionHouse/AuctionResultsSkeleton";
 import EmptyStateNote from "@/games/wow-forever/components/shared/EmptyStateNote";
-import { useAuctionPrices } from "@/games/wow-forever/hooks/useAuctionPrices";
-import { priceHouseLabel } from "@/games/wow-forever/prices/priceHouseLabel";
-import type { AuctionPrices } from "@/games/wow-forever/types/auctionPrices";
-import type { PriceFaction } from "@/games/wow-forever/types/priceFaction";
+import { useAuctionPrices } from "@mygamingassistant/api-client/wow/hooks/useAuctionPrices";
+import { priceHouseLabel } from "@mygamingassistant/api-client/wow/prices/priceHouseLabel";
+import type { AuctionPrices } from "@mygamingassistant/api-client/wow/types/auctionPrices";
+import type { PriceFaction } from "@mygamingassistant/api-client/wow/types/priceFaction";
 
 interface AuctionHouseBodyProps {
   faction: PriceFaction;

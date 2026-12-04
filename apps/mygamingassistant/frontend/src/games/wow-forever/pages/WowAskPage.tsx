@@ -2,8 +2,8 @@ import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import AskPanel from "@/games/wow-forever/components/ask/AskPanel";
 import WowPageHeader from "@/games/wow-forever/components/shared/WowPageHeader";
-import { ASK_COPY } from "@/games/wow-forever/data/ask/askCopy";
-import { ASK_LIMITS, ASK_QUERY_PARAM } from "@/games/wow-forever/data/ask/askLimits";
+import { ASK_COPY } from "@mygamingassistant/api-client/wow/data/ask/askCopy";
+import { ASK_LIMITS, ASK_QUERY_PARAM } from "@mygamingassistant/api-client/wow/data/ask/askLimits";
 import { useDocumentTitle } from "@/games/wow-forever/hooks/useDocumentTitle";
 
 function handedOver(params: URLSearchParams): string | null {

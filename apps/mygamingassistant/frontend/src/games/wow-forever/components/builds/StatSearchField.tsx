@@ -1,7 +1,7 @@
 import { Select } from "@platform/ui";
-import { STAT_KEYS, STAT_LABELS } from "@/games/wow-forever/data/statKeys";
-import type { SearchStat } from "@/games/wow-forever/lib/builds/statSearchWeights";
-import { parseSearchStat } from "@/games/wow-forever/lib/builds/parseSearchStat";
+import { STAT_KEYS, STAT_LABELS } from "@mygamingassistant/api-client/wow/data/statKeys";
+import type { SearchStat } from "@mygamingassistant/api-client/wow/lib/builds/statSearchWeights";
+import { parseSearchStat } from "@mygamingassistant/api-client/wow/lib/builds/parseSearchStat";
 
 /** Which stat "By stat" ranks. */
 export default function StatSearchField({ value, onChange }: { value: SearchStat; onChange: (stat: SearchStat) => void }) {

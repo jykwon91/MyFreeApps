@@ -6,7 +6,7 @@
  * Two raids: a 10-man with half its players seated in its two groups, and a 40-man with nobody in a group yet.
  */
 import type { Page, Route } from "@playwright/test";
-import type { PlanPlayer, RaidPlan, RaidPlanSave, RaidPlanSaved } from "../../src/games/wow-forever/types/raidPlan";
+import type { PlanPlayer, RaidPlan, RaidPlanSave, RaidPlanSaved } from "@mygamingassistant/api-client/wow/types/raidPlan";
 import { RAID_TITLE, RAID_WEB_ID, fulfillJson, routeRaidArt } from "./raidPage";
 
 /** 43 characters, as `raid_plan_links.mint` makes them. */

@@ -1,9 +1,9 @@
 import { AlertBox } from "@platform/ui";
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
-import { confidenceProvenance } from "@/games/wow-forever/lib/provenance/confidenceProvenance";
-import { FOREVER_CHANGES } from "@/games/wow-forever/data/professions/foreverChanges";
-import { PROFESSIONS_DATA_STATUS } from "@/games/wow-forever/data/professions/professionsStatus";
-import type { ForeverChange } from "@/games/wow-forever/data/professions/professionTypes";
+import { confidenceProvenance } from "@mygamingassistant/api-client/wow/lib/provenance/confidenceProvenance";
+import { FOREVER_CHANGES } from "@mygamingassistant/api-client/wow/data/professions/foreverChanges";
+import { PROFESSIONS_DATA_STATUS } from "@mygamingassistant/api-client/wow/data/professions/professionsStatus";
+import type { ForeverChange } from "@mygamingassistant/api-client/wow/data/professions/professionTypes";
 
 /** What Forever changed for a profession; each unconfirmed change is tagged with what it rests on. */
 export default function ForeverChangesBox({ changes = FOREVER_CHANGES }: { changes?: readonly ForeverChange[] }) {

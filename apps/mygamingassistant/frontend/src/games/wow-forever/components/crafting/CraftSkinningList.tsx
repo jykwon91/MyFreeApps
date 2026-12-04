@@ -1,10 +1,10 @@
 import { useState } from "react";
 import FoodMobRow from "@/games/wow-forever/components/food/detail/FoodMobRow";
 import { DETAIL_LINK } from "@/games/wow-forever/components/food/detail/detailStyles";
-import { describeSkinning } from "@/games/wow-forever/crafting/matSources";
-import { canFarm, farmSpots, hostileGroundLabel, notAFarmLabel } from "@/games/wow-forever/food/recipeSources";
-import type { DropMob, SkinningSource } from "@/games/wow-forever/types/recipeSources";
-import type { PlayerFaction } from "@/games/wow-forever/types/worldMap";
+import { describeSkinning } from "@mygamingassistant/api-client/wow/crafting/matSources";
+import { canFarm, farmSpots, hostileGroundLabel, notAFarmLabel } from "@mygamingassistant/api-client/wow/food/recipeSources";
+import type { DropMob, SkinningSource } from "@mygamingassistant/api-client/wow/types/recipeSources";
+import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
 
 /** Beasts shown before "Show more" — the closest few, so the panel stays short. */
 const SHOWN_BEASTS = 4;

@@ -1,4 +1,4 @@
-import type { TalentPlanPoint } from "@/games/wow-forever/types/builds/talentPlanPoint";
+import type { TalentPlanPoint } from "@mygamingassistant/api-client/wow/types/builds/talentPlanPoint";
 
 /** "Level 12: Demonic Embrace (3/5)". */
 export default function TalentPointLine({ point }: { point: TalentPlanPoint }) {

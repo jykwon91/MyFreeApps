@@ -4,10 +4,10 @@ import { StickyNote } from "lucide-react";
 import { useId, useState } from "react";
 import MoveToSelect from "@/games/wow-forever/components/raidPlanner/MoveToSelect";
 import PlayerChipFace from "@/games/wow-forever/components/raidPlanner/PlayerChipFace";
-import { RAID_FOCUS_RING_CLASS } from "@/games/wow-forever/data/raidPage";
-import { PLANNER_HOVER_CLASS, PLANNER_ICON_BUTTON_CLASS } from "@/games/wow-forever/data/raidPlanner";
-import { chipLabel } from "@/games/wow-forever/lib/raidPlanLabels";
-import type { PlanPlayer, PlannerBoard } from "@/games/wow-forever/types/raidPlan";
+import { RAID_FOCUS_RING_CLASS } from "@mygamingassistant/api-client/wow/data/raidPage";
+import { PLANNER_HOVER_CLASS, PLANNER_ICON_BUTTON_CLASS } from "@mygamingassistant/api-client/wow/data/raidPlanner";
+import { chipLabel } from "@mygamingassistant/api-client/wow/lib/raidPlanLabels";
+import type { PlanPlayer, PlannerBoard } from "@mygamingassistant/api-client/wow/types/raidPlan";
 
 /** The drag handle: the whole chip. A long press drags rather than selecting text or opening the phone's menu. */
 const HANDLE_CLASS = [

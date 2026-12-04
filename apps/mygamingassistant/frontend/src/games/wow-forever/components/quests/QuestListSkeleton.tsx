@@ -1,4 +1,4 @@
-import { QUEST_PAGE_SIZE } from "@/games/wow-forever/data/quests/questsConfig";
+import { QUEST_PAGE_SIZE } from "@mygamingassistant/api-client/wow/data/quests/questsConfig";
 
 const SKELETON_ROWS = Math.min(QUEST_PAGE_SIZE, 12);
 const BAR = "rounded bg-muted animate-pulse";

@@ -4,11 +4,11 @@ import ScreenshotDropTarget from "@/games/wow-forever/components/compare/Screens
 import ScreenshotPreview from "@/games/wow-forever/components/compare/ScreenshotPreview";
 import ScreenshotReaderOpenInBrowser from "@/games/wow-forever/components/compare/ScreenshotReaderOpenInBrowser";
 import TurnstileField from "@/games/wow-forever/components/shared/TurnstileField";
-import { useExtractItemMutation } from "@/games/wow-forever/api/wowItemsApi";
-import { useTurnstileToken } from "@/games/wow-forever/hooks/useTurnstileToken";
+import { useExtractItemMutation } from "@mygamingassistant/api-client/wow/api/wowItemsApi";
+import { useTurnstileToken } from "@mygamingassistant/api-client/wow/hooks/useTurnstileToken";
 import { isScreenshotReaderBrowserOnly, isScreenshotReaderOffered } from "@/games/wow-forever/lib/itemReaderAvailability";
 import { itemReaderErrorMessage } from "@/games/wow-forever/lib/itemReaderErrorMessage";
-import type { ItemExtractionResponse } from "@/games/wow-forever/types/extractionResponse";
+import type { ItemExtractionResponse } from "@mygamingassistant/api-client/wow/types/extractionResponse";
 
 interface ScreenshotReaderProps {
   onRead: (response: ItemExtractionResponse) => void;

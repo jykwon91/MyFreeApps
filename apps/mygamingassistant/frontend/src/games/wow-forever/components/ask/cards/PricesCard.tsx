@@ -1,10 +1,10 @@
 import AskCardLink from "@/games/wow-forever/components/ask/cards/AskCardLink";
 import ItemNameLink from "@/games/wow-forever/components/itemPages/ItemNameLink";
 import PriceCreditLine from "@/games/wow-forever/components/prices/PriceCreditLine";
-import { ASK_COPY } from "@/games/wow-forever/data/ask/askCopy";
-import { ASK_LIVE } from "@/games/wow-forever/data/ask/askLiveStates";
-import { priceHouseLabel } from "@/games/wow-forever/prices/priceHouseLabel";
-import type { AskPricesCard } from "@/games/wow-forever/types/ask/askPricesCard";
+import { ASK_COPY } from "@mygamingassistant/api-client/wow/data/ask/askCopy";
+import { ASK_LIVE } from "@mygamingassistant/api-client/wow/data/ask/askLiveStates";
+import { priceHouseLabel } from "@mygamingassistant/api-client/wow/prices/priceHouseLabel";
+import type { AskPricesCard } from "@mygamingassistant/api-client/wow/types/ask/askPricesCard";
 
 interface PricesCardProps {
   card: AskPricesCard;

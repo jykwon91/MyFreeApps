@@ -21,7 +21,6 @@ from collections import OrderedDict
 from typing import Any
 
 from scripts.wow_changes.spells import full_text
-from scripts.wow_food.build import WOW_DATA_DIR
 from scripts.wow_gear.build import write_json
 from scripts.wow_items.forever_items import hotfix_cache_path, load_forever_tables
 from scripts.wow_legacy.legacy import (
@@ -33,6 +32,7 @@ from scripts.wow_legacy.legacy import (
     rank_cap,
     rank_rewards,
 )
+from scripts.wow_paths import WOW_DATA_DIR
 from scripts.wow_talents.books import FOREVER_BOOK_TABLES, forever_book, forever_icons
 
 LEGACY_PATH = WOW_DATA_DIR / "legacy" / "legacy.json"

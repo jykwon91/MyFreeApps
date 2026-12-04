@@ -1,7 +1,7 @@
 import { useId, type FormEvent, type KeyboardEvent } from "react";
 import { LoadingButton } from "@platform/ui";
-import { ASK_COPY } from "@/games/wow-forever/data/ask/askCopy";
-import { ASK_LIMITS } from "@/games/wow-forever/data/ask/askLimits";
+import { ASK_COPY } from "@mygamingassistant/api-client/wow/data/ask/askCopy";
+import { ASK_LIMITS } from "@mygamingassistant/api-client/wow/data/ask/askLimits";
 
 interface AskComposerProps {
   value: string;

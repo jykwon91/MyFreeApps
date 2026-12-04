@@ -1,9 +1,9 @@
 import { Trophy } from "lucide-react";
 import { useId } from "react";
 import GuildTitleCard from "@/games/wow-forever/components/guild/GuildTitleCard";
-import { HALL_HEADING, HALL_SECTION } from "@/games/wow-forever/data/guild/guildStyles";
-import { GUILD_TITLE_COPY } from "@/games/wow-forever/data/guild/guildTitles";
-import type { GuildTitles } from "@/games/wow-forever/types/guild/guildTitles";
+import { HALL_HEADING, HALL_SECTION } from "@mygamingassistant/api-client/wow/data/guild/guildStyles";
+import { GUILD_TITLE_COPY } from "@mygamingassistant/api-client/wow/data/guild/guildTitles";
+import type { GuildTitles } from "@mygamingassistant/api-client/wow/types/guild/guildTitles";
 
 interface GuildTitlesStripProps {
   titles: GuildTitles;

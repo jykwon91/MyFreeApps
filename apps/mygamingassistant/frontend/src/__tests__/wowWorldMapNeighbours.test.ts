@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import zonesJson from "@/games/wow-forever/data/worldMap/zones.json";
-import travelJson from "@/games/wow-forever/data/worldMap/travel.json";
-import servicesJson from "@/games/wow-forever/data/worldMap/classic/classicServices.json";
-import questsJson from "@/games/wow-forever/data/worldMap/classic/classicQuests.json";
-import dungeonsJson from "@/games/wow-forever/data/worldMap/classic/classicDungeons.json";
-import masksJson from "@/games/wow-forever/data/worldMap/mapMasks.json";
-import { decodeWorldMap } from "@/games/wow-forever/worldMap/decodeWorldMap";
+import zonesJson from "@mygamingassistant/api-client/wow/data/worldMap/zones.json";
+import travelJson from "@mygamingassistant/api-client/wow/data/worldMap/travel.json";
+import servicesJson from "@mygamingassistant/api-client/wow/data/worldMap/classic/classicServices.json";
+import questsJson from "@mygamingassistant/api-client/wow/data/worldMap/classic/classicQuests.json";
+import dungeonsJson from "@mygamingassistant/api-client/wow/data/worldMap/classic/classicDungeons.json";
+import masksJson from "@mygamingassistant/api-client/wow/data/worldMap/mapMasks.json";
+import { decodeWorldMap } from "@mygamingassistant/api-client/wow/worldMap/decodeWorldMap";
 import {
   EDGE_BAND_PX,
   estimateLabelLength,
@@ -13,9 +13,9 @@ import {
   layoutEdge,
   layoutEdgeLabels,
   type FrameRect,
-} from "@/games/wow-forever/worldMap/edgeLabelLayout";
-import { isZoneView } from "@/games/wow-forever/worldMap/mapHitTest";
-import { MAP_EDGE, edgeToward, neighbourLabels } from "@/games/wow-forever/worldMap/mapNeighbours";
+} from "@mygamingassistant/api-client/wow/worldMap/edgeLabelLayout";
+import { isZoneView } from "@mygamingassistant/api-client/wow/worldMap/mapHitTest";
+import { MAP_EDGE, edgeToward, neighbourLabels } from "@mygamingassistant/api-client/wow/worldMap/mapNeighbours";
 
 const data = decodeWorldMap({
   zones: zonesJson,

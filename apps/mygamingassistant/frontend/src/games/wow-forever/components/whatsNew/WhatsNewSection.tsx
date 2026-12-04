@@ -1,7 +1,7 @@
 import { useState } from "react";
 import WhatsNewEntryRow from "@/games/wow-forever/components/whatsNew/WhatsNewEntryRow";
-import { WHATS_NEW_HUB_COUNT } from "@/games/wow-forever/data/whatsNewSettings";
-import type { WhatsNewEntry } from "@/games/wow-forever/types/whatsNew/whatsNewEntry";
+import { WHATS_NEW_HUB_COUNT } from "@mygamingassistant/api-client/wow/data/whatsNewSettings";
+import type { WhatsNewEntry } from "@mygamingassistant/api-client/wow/types/whatsNew/whatsNewEntry";
 
 interface WhatsNewSectionProps {
   /** Newest first. */

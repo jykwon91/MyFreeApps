@@ -2,10 +2,10 @@ import { Select } from "@platform/ui";
 import LevelCapNote from "@/games/wow-forever/components/shared/LevelCapNote";
 import NumberField from "@/games/wow-forever/components/shared/NumberField";
 import SegmentedToggle from "@/games/wow-forever/components/shared/SegmentedToggle";
-import { findClass } from "@/games/wow-forever/data/classes";
-import { levelCap, playerLevel } from "@/games/wow-forever/data/levelCap";
-import { PLAYER_FACTION_OPTIONS } from "@/games/wow-forever/data/playerFactionOptions";
-import type { GearSettings } from "@/games/wow-forever/types/gearSettings";
+import { findClass } from "@mygamingassistant/api-client/wow/data/classes";
+import { levelCap, playerLevel } from "@mygamingassistant/api-client/wow/data/levelCap";
+import { PLAYER_FACTION_OPTIONS } from "@mygamingassistant/api-client/wow/data/playerFactionOptions";
+import type { GearSettings } from "@mygamingassistant/api-client/wow/types/gearSettings";
 import ClassSelect from "@/games/wow-forever/components/shared/ClassSelect";
 
 interface GearSettingsBarProps {

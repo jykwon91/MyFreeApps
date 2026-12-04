@@ -3,8 +3,8 @@
  * data refresh doesn't break the spec. Read from the raw JSON, not through
  * `decodeRares` / `filterRares`, so a bug there still fails it.
  */
-import rareSpawnsJson from "../../../src/games/wow-forever/data/rares/classic/rareSpawns.json" with { type: "json" };
-import raresJson from "../../../src/games/wow-forever/data/rares/rares.json" with { type: "json" };
+import rareSpawnsJson from "@mygamingassistant/api-client/wow/data/rares/classic/rareSpawns.json" with { type: "json" };
+import raresJson from "@mygamingassistant/api-client/wow/data/rares/rares.json" with { type: "json" };
 
 /** "Fits my level" shows rares up to this many levels below the player and above (a product rule). */
 export const FIT_LEVELS_BELOW = 3;

@@ -7,17 +7,17 @@ import CratesGrid from "@/games/wow-forever/components/crates/CratesGrid";
 import ProfessionEmpty from "@/games/wow-forever/components/professionTiers/ProfessionEmpty";
 import ProfessionRowsSkeleton from "@/games/wow-forever/components/professionTiers/ProfessionRowsSkeleton";
 import WowPageHeader from "@/games/wow-forever/components/shared/WowPageHeader";
-import { CRATES_SUBTITLE } from "@/games/wow-forever/data/professions/crates/cratesCopy";
-import { CRATES_FILE } from "@/games/wow-forever/data/professions/crates/cratesData";
-import { LOAD_STATUS } from "@/games/wow-forever/data/loadStatus";
-import { useAuctionHouseFaction } from "@/games/wow-forever/hooks/useAuctionHouseFaction";
-import { useAuctionPrices } from "@/games/wow-forever/hooks/useAuctionPrices";
-import { useCrateView } from "@/games/wow-forever/hooks/useCrateView";
+import { CRATES_SUBTITLE } from "@mygamingassistant/api-client/wow/data/professions/crates/cratesCopy";
+import { CRATES_FILE } from "@mygamingassistant/api-client/wow/data/professions/crates/cratesData";
+import { LOAD_STATUS } from "@mygamingassistant/api-client/wow/data/loadStatus";
+import { useAuctionHouseFaction } from "@mygamingassistant/api-client/wow/hooks/useAuctionHouseFaction";
+import { useAuctionPrices } from "@mygamingassistant/api-client/wow/hooks/useAuctionPrices";
+import { useCrateView } from "@mygamingassistant/api-client/wow/hooks/useCrateView";
 import { useDocumentTitle } from "@/games/wow-forever/hooks/useDocumentTitle";
-import { buildCrateRows } from "@/games/wow-forever/lib/crates/buildCrateRows";
-import { filterCrateRows } from "@/games/wow-forever/lib/crates/filterCrateRows";
-import { professionEmptyMessage } from "@/games/wow-forever/lib/professionTiers/professionEmptyMessage";
-import { sortCrateRows } from "@/games/wow-forever/lib/crates/sortCrateRows";
+import { buildCrateRows } from "@mygamingassistant/api-client/wow/lib/crates/buildCrateRows";
+import { filterCrateRows } from "@mygamingassistant/api-client/wow/lib/crates/filterCrateRows";
+import { professionEmptyMessage } from "@mygamingassistant/api-client/wow/lib/professionTiers/professionEmptyMessage";
+import { sortCrateRows } from "@mygamingassistant/api-client/wow/lib/crates/sortCrateRows";
 
 /**
  * /wow-forever/crates — every Waylaid Crate with what the crate and its cheapest bundle cost on the auction house.

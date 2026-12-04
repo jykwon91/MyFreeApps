@@ -6,11 +6,11 @@ import GoldCard from "@/games/wow-forever/components/ask/cards/GoldCard";
 import MacrosCard from "@/games/wow-forever/components/ask/cards/MacrosCard";
 import ProfessionCard from "@/games/wow-forever/components/ask/cards/ProfessionCard";
 import RaresCard from "@/games/wow-forever/components/ask/cards/RaresCard";
-import { ASK_CARD } from "@/games/wow-forever/data/ask/askCardKinds";
-import { ASK_TOOL } from "@/games/wow-forever/data/ask/askTools";
-import { runAskTool } from "@/games/wow-forever/lib/ask/runAskTool";
-import type { AskCard } from "@/games/wow-forever/types/ask/askCard";
-import type { AskToolName } from "@/games/wow-forever/types/ask/askToolName";
+import { ASK_CARD } from "@mygamingassistant/api-client/wow/data/ask/askCardKinds";
+import { ASK_TOOL } from "@mygamingassistant/api-client/wow/data/ask/askTools";
+import { runAskTool } from "@mygamingassistant/api-client/wow/lib/ask/runAskTool";
+import type { AskCard } from "@mygamingassistant/api-client/wow/types/ask/askCard";
+import type { AskToolName } from "@mygamingassistant/api-client/wow/types/ask/askToolName";
 import { askToolData } from "./wowAskWorld";
 import { iconSources } from "./wowIconFiles";
 

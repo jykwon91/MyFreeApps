@@ -1,10 +1,10 @@
 import { useState } from "react";
 import RecipeRow from "@/games/wow-forever/components/recipes/RecipeRow";
 import EmptyStateNote from "@/games/wow-forever/components/shared/EmptyStateNote";
-import { RECIPE_PAGE_SIZE, RECIPES_TEXT } from "@/games/wow-forever/data/recipes/recipesConfig";
-import { exactRecipeMatch } from "@/games/wow-forever/lib/recipes/exactRecipeMatch";
-import type { RecipeMatch } from "@/games/wow-forever/types/recipes/recipeMatch";
-import type { VendorPlace } from "@/games/wow-forever/types/recipeVendors/vendorPlace";
+import { RECIPE_PAGE_SIZE, RECIPES_TEXT } from "@mygamingassistant/api-client/wow/data/recipes/recipesConfig";
+import { exactRecipeMatch } from "@mygamingassistant/api-client/wow/lib/recipes/exactRecipeMatch";
+import type { RecipeMatch } from "@mygamingassistant/api-client/wow/types/recipes/recipeMatch";
+import type { VendorPlace } from "@mygamingassistant/api-client/wow/types/recipeVendors/vendorPlace";
 
 interface RecipeResultsProps {
   matches: readonly RecipeMatch[];

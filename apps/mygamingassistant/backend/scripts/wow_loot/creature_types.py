@@ -13,7 +13,7 @@ from __future__ import annotations
 import json
 from collections import Counter
 
-from scripts.wow_food.build import WOW_DATA_DIR
+from scripts.wow_paths import WOW_DATA_DIR
 from scripts.wow_world_map.sources import CMANGOS_COMMIT, cmangos_dump
 from scripts.wow_world_map.sql_dump import read_dump
 

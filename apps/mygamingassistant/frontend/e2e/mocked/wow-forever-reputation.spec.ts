@@ -10,7 +10,7 @@ import type { Page } from "@playwright/test";
 import { test, expect } from "@platform/ui/test-support/crashGuard";
 import { stubUnmatchedApi } from "@platform/ui/test-support/mockSession";
 import { MIN_TOUCH_TARGET } from "@platform/ui/test-support/constants/minTouchTarget";
-import { REPUTATION_PROFESSIONS_STORAGE_KEY } from "../../src/games/wow-forever/data/reputation/reputationConfig";
+import { REPUTATION_PROFESSIONS_STORAGE_KEY } from "@mygamingassistant/api-client/wow/data/reputation/reputationConfig";
 
 const REPUTATION = "/wow-forever/reputation";
 const PLAYER_KEY = "mga.wowForever.worldMap.player.v1";
@@ -151,4 +151,18 @@ test("the skeleton mirrors the list while the rewards load, then the list replac
   await expect(skeleton).toHaveCount(0);
   await expect(page.getByTestId("reputation-filters")).toHaveCount(1);
   await expect(page.getByTestId("reputation-faction").first()).toBeVisible();
+});
+
+test("a reward that isn't gear says what it does on hover and on its own page", async ({ page }) => {
+  await setPlayer(page, "A", "warlock");
+  await page.goto(`${REPUTATION}?faction=469`);
+  const link = reward(page, "Dwarven Tradeskill Signpost").getByRole("link", { name: "Dwarven Tradeskill Signpost" });
+  await link.hover();
+  await expect(page.getByTestId("other-item")).toContainText("Use: Display a sign");
+  await link.click();
+  const itemPage = page.getByTestId("other-item-page");
+  await expect(itemPage).toContainText("Requires Alliance - Neutral");
+  await expect(itemPage).toContainText("30 min cooldown");
+  await page.setViewportSize({ width: 375, height: 812 });
+  expect(await noSideways(page)).toBeLessThanOrEqual(0);
 });

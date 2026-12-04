@@ -14,9 +14,9 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
 
-from scripts.wow_food.build import WOW_DATA_DIR
 from scripts.wow_gear.build import write_json
 from scripts.wow_gear.loot import as_int
+from scripts.wow_paths import WOW_DATA_DIR
 from scripts.wow_professions.build import CRAFTING_SKILL_LINES
 from scripts.wow_world_map.sources import wago_table
 

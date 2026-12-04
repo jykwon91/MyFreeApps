@@ -1,5 +1,5 @@
-import { describeRestores, learnLabel } from "@/games/wow-forever/food/foodText";
-import type { FoodPick } from "@/games/wow-forever/food/rankFoods";
+import { describeRestores, learnLabel } from "@mygamingassistant/api-client/wow/food/foodText";
+import type { FoodPick } from "@mygamingassistant/api-client/wow/food/rankFoods";
 
 const CHIP = "inline-block rounded border px-1.5 py-0.5 text-xs text-muted-foreground";
 

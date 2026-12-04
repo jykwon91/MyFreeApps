@@ -1,8 +1,8 @@
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
 import { DETAIL_SECTION } from "@/games/wow-forever/components/food/detail/detailStyles";
-import { describeBuff, describeRestores } from "@/games/wow-forever/food/foodText";
-import type { FoodRecord } from "@/games/wow-forever/types/food";
-import { PROVENANCE } from "@/games/wow-forever/types/provenance/provenance";
+import { describeBuff, describeRestores } from "@mygamingassistant/api-client/wow/food/foodText";
+import type { FoodRecord } from "@mygamingassistant/api-client/wow/types/food";
+import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
 
 /** What eating it does, then the client's own tooltip. */
 export default function FoodEffectSection({ food }: { food: FoodRecord }) {

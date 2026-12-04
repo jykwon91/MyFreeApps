@@ -2,11 +2,11 @@ import { useState } from "react";
 import { Button } from "@platform/ui";
 import GuildLeaderboardRow from "@/games/wow-forever/components/guild/GuildLeaderboardRow";
 import GuildPodiumCard from "@/games/wow-forever/components/guild/GuildPodiumCard";
-import { PODIUM_SLOTS } from "@/games/wow-forever/data/guild/guildStyles";
-import { barPercent } from "@/games/wow-forever/lib/guild/leaderboardBar";
-import { topEntries } from "@/games/wow-forever/lib/guild/guildLeaderboards";
-import { splitPodium } from "@/games/wow-forever/lib/guild/splitPodium";
-import type { LeaderboardEntry } from "@/games/wow-forever/types/guild/leaderboardEntry";
+import { PODIUM_SLOTS } from "@mygamingassistant/api-client/wow/data/guild/guildStyles";
+import { barPercent } from "@mygamingassistant/api-client/wow/lib/guild/leaderboardBar";
+import { topEntries } from "@mygamingassistant/api-client/wow/lib/guild/guildLeaderboards";
+import { splitPodium } from "@mygamingassistant/api-client/wow/lib/guild/splitPodium";
+import type { LeaderboardEntry } from "@mygamingassistant/api-client/wow/types/guild/leaderboardEntry";
 
 interface GuildLeaderboardListProps {
   /** Every ranked entry, best first. */

@@ -3,12 +3,12 @@ import { Link } from "react-router-dom";
 import { Button } from "@platform/ui";
 import VendorGroupCard from "@/games/wow-forever/components/recipeVendors/VendorGroupCard";
 import { DETAIL_LINK, FACTION_NAME } from "@/games/wow-forever/components/food/detail/detailStyles";
-import { SHARED_STOCK_NOTE } from "@/games/wow-forever/food/recipeSources";
-import { FIRST_VENDOR_GROUPS, PRICE_NOTE, SET_LOCATION_PROMPT } from "@/games/wow-forever/data/recipeVendors/recipeVendorText";
-import { groupRecipeVendors, otherFactionOnly } from "@/games/wow-forever/lib/recipeVendors/groupRecipeVendors";
-import { FACTION } from "@/games/wow-forever/types/worldMap";
-import type { VendorPlace } from "@/games/wow-forever/types/recipeVendors/vendorPlace";
-import type { VendorRecipe } from "@/games/wow-forever/types/recipeVendors/vendorRecipe";
+import { SHARED_STOCK_NOTE } from "@mygamingassistant/api-client/wow/food/recipeSources";
+import { FIRST_VENDOR_GROUPS, PRICE_NOTE, SET_LOCATION_PROMPT } from "@mygamingassistant/api-client/wow/data/recipeVendors/recipeVendorText";
+import { groupRecipeVendors, otherFactionOnly } from "@mygamingassistant/api-client/wow/lib/recipeVendors/groupRecipeVendors";
+import { FACTION } from "@mygamingassistant/api-client/wow/types/worldMap";
+import type { VendorPlace } from "@mygamingassistant/api-client/wow/types/recipeVendors/vendorPlace";
+import type { VendorRecipe } from "@mygamingassistant/api-client/wow/types/recipeVendors/vendorRecipe";
 
 interface RecipeVendorListProps {
   recipes: readonly VendorRecipe[];

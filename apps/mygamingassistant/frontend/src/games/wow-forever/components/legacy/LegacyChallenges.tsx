@@ -1,5 +1,5 @@
 import LegacyCategorySection from "@/games/wow-forever/components/legacy/LegacyCategorySection";
-import type { LegacyCategory } from "@/games/wow-forever/types/legacy/legacyCategory";
+import type { LegacyCategory } from "@mygamingassistant/api-client/wow/types/legacy/legacyCategory";
 
 interface LegacyChallengesProps {
   categories: readonly LegacyCategory[];

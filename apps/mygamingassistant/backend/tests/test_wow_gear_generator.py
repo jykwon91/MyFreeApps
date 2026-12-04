@@ -9,7 +9,6 @@ Warsong Gulch quartermasters sell Advisor's Ring only at Honored.
 from __future__ import annotations
 
 import json
-from pathlib import Path
 from typing import Any
 
 import pytest
@@ -38,8 +37,9 @@ from scripts.wow_gear.loot import (
     table_items,
 )
 from scripts.wow_gear.raid_gate import raid_gated_quests, raid_given_quests
+from scripts.wow_paths import WOW_DATA_DIR
 
-GEAR_DATA = Path(__file__).resolve().parents[2] / "frontend" / "src" / "games" / "wow-forever" / "data" / "gear"
+GEAR_DATA = WOW_DATA_DIR / "gear"
 
 DEADMINES = 36
 NAXXRAMAS = 533

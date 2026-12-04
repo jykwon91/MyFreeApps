@@ -10,8 +10,16 @@ import datetime as _dt
 import uuid
 from decimal import Decimal
 
+import pytest
+
 from app.models.transactions.transaction import Transaction
-from app.services.plaid.plaid_copy_matcher import is_same_money, only_copy, unambiguous_pairs
+from app.services.plaid.plaid_copy_matcher import (
+    copy_pairs,
+    is_bill_payment,
+    is_same_money,
+    only_copy,
+    unambiguous_pairs,
+)
 
 _DAY = _dt.date(2026, 11, 16)
 _ZELLE = ("Zelle payment from SONU KING 31731713019", "Zelle payment from SONU KING 31731713019")
@@ -151,3 +159,62 @@ class TestAmbiguity:
         reviewed = _dt.datetime(2026, 11, 20, tzinfo=_dt.timezone.utc)
         synced, on_file = self._synced(), _emailed_rent(duplicate_reviewed_at=reviewed)
         assert unambiguous_pairs([(synced, on_file)]) == [(synced, on_file)]
+
+
+def _utility(day: _dt.date, **fields: object) -> Transaction:
+    values: dict[str, object] = dict(
+        transaction_type="expense", category="utilities", vendor="AT&T", amount=Decimal("101.61"),
+    )
+    values.update(fields)
+    return _row(day=day, **values)
+
+
+def _autopay(day: _dt.date, **fields: object) -> Transaction:
+    values: dict[str, object] = dict(external_source="plaid", external_id=f"p-{uuid.uuid4()}")
+    values.update(fields)
+    return _utility(day, **values)
+
+
+def _after(days: int) -> _dt.date:
+    return _DAY + _dt.timedelta(days=days)
+
+
+class TestBillPayments:
+    @pytest.mark.parametrize(("days", "paid"), [(-4, False), (-3, True), (10, True), (27, True), (28, False)])
+    def test_the_window_runs_from_just_before_the_bill_to_under_a_month_after(self, days: int, paid: bool) -> None:
+        assert is_bill_payment(bank_date=_after(days), bank_texts=("AT&T",), candidate=_utility(_DAY)) is paid
+
+    @pytest.mark.parametrize("fields", [
+        {"category": "maintenance"},
+        {"status": "needs_review"},
+        {"transaction_type": "income"},
+        {"vendor": "CenterPoint Energy"},
+        {"vendor": "Zelle"},
+        {"vendor": None},
+    ])
+    def test_only_an_approved_utility_bill_from_that_biller_is_paid(self, fields: dict[str, object]) -> None:
+        assert not is_bill_payment(bank_date=_after(10), bank_texts=("AT&T",), candidate=_utility(_DAY, **fields))
+
+    def test_each_months_payment_pays_that_months_bill(self) -> None:
+        january, february = _utility(_DAY), _utility(_after(31))
+        first, second = _autopay(_after(10)), _autopay(_after(41))
+        stored = [(p, b) for p in (second, first) for b in (february, january)]
+        assert copy_pairs(stored) == [(first, january), (second, february)]
+
+    def test_two_properties_billed_the_same_amount_are_each_paid_once(self) -> None:
+        bills = [_utility(_DAY), _utility(_DAY)]
+        payments = [_autopay(_after(10)), _autopay(_after(10))]
+        chosen = copy_pairs([(p, b) for p in payments for b in bills])
+        assert {p.id for p, _ in chosen} == {p.id for p in payments}
+        assert {b.id for _, b in chosen} == {b.id for b in bills}
+
+    def test_one_payment_pays_only_one_of_two_bills(self) -> None:
+        older, newer = _utility(_DAY), _utility(_after(2))
+        payment = _autopay(_after(12))
+        assert copy_pairs([(payment, newer), (payment, older)]) == [(payment, older)]
+
+    def test_a_pair_marked_not_duplicates_is_left_alone(self) -> None:
+        reviewed = _dt.datetime(2026, 11, 20, tzinfo=_dt.timezone.utc)
+        bill = _utility(_DAY, duplicate_reviewed_at=reviewed)
+        assert copy_pairs([(_autopay(_after(10), duplicate_reviewed_at=reviewed), bill)]) == []
+

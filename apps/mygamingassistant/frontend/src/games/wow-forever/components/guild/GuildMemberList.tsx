@@ -1,10 +1,10 @@
 import { Button } from "@platform/ui";
-import type { GuideProfession } from "@/games/wow-forever/data/professions/professionPicker";
-import type { GuildSortKey } from "@/games/wow-forever/data/guild/guildConfig";
+import type { GuideProfession } from "@mygamingassistant/api-client/wow/data/professions/professionPicker";
+import type { GuildSortKey } from "@mygamingassistant/api-client/wow/data/guild/guildConfig";
 import GuildMemberCards from "@/games/wow-forever/components/guild/GuildMemberCards";
 import GuildMemberTable from "@/games/wow-forever/components/guild/GuildMemberTable";
-import type { GuildMember } from "@/games/wow-forever/types/guild/guildMember";
-import type { GuildTitle } from "@/games/wow-forever/types/guild/guildTitle";
+import type { GuildMember } from "@mygamingassistant/api-client/wow/types/guild/guildMember";
+import type { GuildTitle } from "@mygamingassistant/api-client/wow/types/guild/guildTitle";
 
 interface GuildMemberListProps {
   /** Already filtered and sorted. */

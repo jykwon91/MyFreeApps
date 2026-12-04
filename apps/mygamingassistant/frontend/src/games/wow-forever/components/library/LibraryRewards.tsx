@@ -2,10 +2,10 @@ import { Link } from "react-router-dom";
 import LibraryFactRow from "@/games/wow-forever/components/library/LibraryFactRow";
 import LibraryRewardItemRow from "@/games/wow-forever/components/library/LibraryRewardItemRow";
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
-import { LIBRARY_EMPTY, LIBRARY_UNKNOWN } from "@/games/wow-forever/data/library/libraryConfig";
-import { questPageHref } from "@/games/wow-forever/lib/quests/questPageHref";
-import type { LibraryQuest } from "@/games/wow-forever/types/library/libraryQuest";
-import { PROVENANCE } from "@/games/wow-forever/types/provenance/provenance";
+import { LIBRARY_EMPTY, LIBRARY_UNKNOWN } from "@mygamingassistant/api-client/wow/data/library/libraryConfig";
+import { questPageHref } from "@mygamingassistant/api-client/wow/lib/quests/questPageHref";
+import type { LibraryQuest } from "@mygamingassistant/api-client/wow/types/library/libraryQuest";
+import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
 
 interface LibraryRewardsProps {
   quests: readonly LibraryQuest[];

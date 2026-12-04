@@ -1,10 +1,13 @@
 import { mimeTypeFor } from "@platform/core/utils/mimeTypeFor";
 import type { FileForUpload } from "@platform/mobile";
-import * as DocumentPicker from "expo-document-picker";
+import { openDocumentPicker } from "@platform/mobile/documentPicker";
 
-/** Asks for one file of the given types. Null when the person backs out. */
+/**
+ * Asks for one file of the given types. Null when the person backs out. The file is the app's own
+ * copy, for the caller to let go of with releasePickedFile.
+ */
 export async function pickDocumentFile(mimeTypes: readonly string[]): Promise<FileForUpload | null> {
-  const result = await DocumentPicker.getDocumentAsync({ type: [...mimeTypes], copyToCacheDirectory: true });
+  const result = await openDocumentPicker({ type: [...mimeTypes] });
   if (result.canceled) return null;
   const [asset] = result.assets;
   // Some Android pickers report a file they can't name as octet-stream; the extension says more.

@@ -1,7 +1,7 @@
 import { useRef, type KeyboardEvent } from "react";
 import { Loader2 } from "lucide-react";
-import { MAP_STYLE, MAP_STYLE_ARROW_STEPS, MAP_STYLE_OPTIONS } from "@/games/wow-forever/data/worldMap/mapStyle";
-import type { MapStyle } from "@/games/wow-forever/types/mapStyle/mapStyle";
+import { MAP_STYLE, MAP_STYLE_ARROW_STEPS, MAP_STYLE_OPTIONS } from "@mygamingassistant/api-client/wow/data/worldMap/mapStyle";
+import type { MapStyle } from "@mygamingassistant/api-client/wow/types/mapStyle/mapStyle";
 
 interface MapStyleToggleProps {
   /** What the map shows right now (a failed satellite view shows the drawn map). */

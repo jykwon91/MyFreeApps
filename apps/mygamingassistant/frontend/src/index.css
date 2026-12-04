@@ -1,6 +1,8 @@
 @import "tailwindcss";
 
 @source "../../../../packages/shared-frontend/src";
+/* The WoW data and logic shared with the phone app hold class names too. */
+@source "../../api-client/src/wow";
 
 @custom-variant dark (&:where(.dark, .dark *));
 

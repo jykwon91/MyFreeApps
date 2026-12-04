@@ -1,6 +1,6 @@
 import ItemNameLink from "@/games/wow-forever/components/itemPages/ItemNameLink";
-import { WRIT_UNKNOWN_ITEM } from "@/games/wow-forever/data/professions/writs/writsCopy";
-import type { WritRecord } from "@/games/wow-forever/types/writs/writRecord";
+import { WRIT_UNKNOWN_ITEM } from "@mygamingassistant/api-client/wow/data/professions/writs/writsCopy";
+import type { WritRecord } from "@mygamingassistant/api-client/wow/types/writs/writRecord";
 
 /** The item a writ asks for: a link with its icon, or plain "Unknown item" (and the quest's name for it) when none was matched. */
 export default function WritItemCell({ writ }: { writ: WritRecord }) {

@@ -1,7 +1,7 @@
 import { useId, useState } from "react";
 import MacroCard from "@/games/wow-forever/components/macros/MacroCard";
-import { MOUSEOVER_TEMPLATES, SPELL_NAME_MAX_LENGTH, SPELL_PLACEHOLDER } from "@/games/wow-forever/data/macros/macroTemplates";
-import { fillMacroTemplate } from "@/games/wow-forever/lib/macros/macroTemplates";
+import { MOUSEOVER_TEMPLATES, SPELL_NAME_MAX_LENGTH, SPELL_PLACEHOLDER } from "@mygamingassistant/api-client/wow/data/macros/macroTemplates";
+import { fillMacroTemplate } from "@mygamingassistant/api-client/wow/lib/macros/macroTemplates";
 
 /** "Make your own": type any spell and every hover-cast template fills in with it. */
 export default function MacroTemplateBuilder() {

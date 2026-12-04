@@ -61,7 +61,7 @@ python -m scripts.wow_refresh apply
 ```
 
 It pins the newest builds in `sources.py`, runs every generator, writes
-`frontend/src/games/wow-forever/data/dataRefresh.json` (the build and today's date,
+`api-client/src/wow/data/dataRefresh.json` (the build and today's date,
 shown on the hub as "Game data: patch … · updated …"; only after every generator
 succeeded) and prints a report of what changed, by name. Commit `dataRefresh.json`
 with the refresh, and never edit it by hand.
@@ -123,8 +123,9 @@ the item row, bind, vendor price, recipes) and 64 under `data/items/pages/classi
 that adds items adds icons to publish.
 
 Its last step publishes the new build's icons (`scripts.wow_icons.publish --to r2`,
-WebP under `wow/{build}/icons/` in the prod R2 bucket), because `wowIcons.json`
-names the build and the pages load icons from it. It needs `scripts/.env.r2`; a
+WebP under `wow/{build}/icons/` in the prod R2 bucket), because the pages load icons
+from the build named in `wowIconBuild.json`. The icon map step writes that file
+together with `wowIcons.json`: commit both. It needs `scripts/.env.r2`; a
 run without it stops there — publish before the PR merges, or every icon shows its
 placeholder until you do.
 
@@ -191,8 +192,9 @@ pytest tests/test_wow_refresh.py tests/test_wow_food_generator.py tests/test_wow
 From `apps/mygamingassistant/frontend`:
 
 ```bash
-npx vitest run src/games/wow-forever
+npx vitest run wow
 npx tsc --noEmit
+npm test --workspace=@mygamingassistant/api-client
 ```
 
 The addons' generated `Data.lua` files (MGA Waypoints, Professions, Explorer, …) are

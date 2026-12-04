@@ -1,5 +1,5 @@
 import { DETAIL_SECTION } from "@/games/wow-forever/components/food/detail/detailStyles";
-import type { FoodFocus } from "@/games/wow-forever/types/food";
+import type { FoodFocus } from "@mygamingassistant/api-client/wow/types/food";
 
 const WHERE_TO_COOK: Record<FoodFocus | "none", string> = {
   "Cooking Fire":

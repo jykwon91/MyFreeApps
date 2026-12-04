@@ -3,14 +3,14 @@ import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, renderHook } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { followCharacterSettings, PLAYER_SETTINGS_STORAGE_KEY, usePlayerSettings } from "@/games/wow-forever/hooks/usePlayerSettings";
-import { useDownrankSettings } from "@/games/wow-forever/hooks/useDownrankSettings";
-import { useFoodPickerSettings } from "@/games/wow-forever/hooks/useFoodPickerSettings";
+import { followCharacterSettings, PLAYER_SETTINGS_STORAGE_KEY, usePlayerSettings } from "@mygamingassistant/api-client/wow/hooks/usePlayerSettings";
+import { useDownrankSettings } from "@mygamingassistant/api-client/wow/hooks/useDownrankSettings";
+import { useFoodPickerSettings } from "@mygamingassistant/api-client/wow/hooks/useFoodPickerSettings";
 import { useGearSettings } from "@/games/wow-forever/hooks/useGearSettings";
-import { useGoalPlannerGoals } from "@/games/wow-forever/hooks/useGoalPlannerGoals";
-import type { SelectedCharacter } from "@/games/wow-forever/hooks/useSelectedCharacter";
-import type { CharacterResponse } from "@/games/wow-forever/types/character/characterResponse";
-import type { DownrankFamily } from "@/games/wow-forever/types/downrank/downrankFamily";
+import { useGoalPlannerGoals } from "@mygamingassistant/api-client/wow/hooks/useGoalPlannerGoals";
+import type { SelectedCharacter } from "@mygamingassistant/api-client/wow/hooks/useSelectedCharacter";
+import type { CharacterResponse } from "@mygamingassistant/api-client/wow/types/character/characterResponse";
+import type { DownrankFamily } from "@mygamingassistant/api-client/wow/types/downrank/downrankFamily";
 
 const CHARACTER = {
   professions: {
@@ -20,7 +20,7 @@ const CHARACTER = {
 } as unknown as CharacterResponse;
 
 const selected = vi.hoisted(() => ({ value: null as SelectedCharacter | null }));
-vi.mock("@/games/wow-forever/hooks/useSelectedCharacter", () => ({
+vi.mock("@mygamingassistant/api-client/wow/hooks/useSelectedCharacter", () => ({
   useSelectedCharacter: () => selected.value,
 }));
 

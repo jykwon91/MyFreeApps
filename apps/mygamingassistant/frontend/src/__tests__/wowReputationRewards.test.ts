@@ -1,26 +1,26 @@
 import { describe, expect, it } from "vitest";
-import rewardsJson from "@/games/wow-forever/data/reputation/reputationRewards.json";
-import sourcesJson from "@/games/wow-forever/data/reputation/classic/reputationRewardSources.json";
-import type { WowClassId } from "@/games/wow-forever/data/classes";
-import { classItemScore } from "@/games/wow-forever/lib/reputation/classItemScore";
-import { buildReputationView } from "@/games/wow-forever/lib/reputation/buildReputationView";
-import { decodeReputation } from "@/games/wow-forever/lib/reputation/decodeReputation";
-import { parseStoredProfessions } from "@/games/wow-forever/lib/reputation/parseStoredProfessions";
+import rewardsJson from "@mygamingassistant/api-client/wow/data/reputation/reputationRewards.json";
+import sourcesJson from "@mygamingassistant/api-client/wow/data/reputation/classic/reputationRewardSources.json";
+import type { WowClassId } from "@mygamingassistant/api-client/wow/data/classes";
+import { classItemScore } from "@mygamingassistant/api-client/wow/lib/reputation/classItemScore";
+import { buildReputationView } from "@mygamingassistant/api-client/wow/lib/reputation/buildReputationView";
+import { decodeReputation } from "@mygamingassistant/api-client/wow/lib/reputation/decodeReputation";
+import { parseStoredProfessions } from "@mygamingassistant/api-client/wow/lib/reputation/parseStoredProfessions";
 import {
   DEFAULT_REPUTATION_FILTERS,
   parseReputationFilters,
   writeReputationFilters,
-} from "@/games/wow-forever/lib/reputation/reputationFilterParams";
-import { REWARD_REASON } from "@/games/wow-forever/data/reputation/reputationConfig";
-import { professionOfSkillLine, rewardFit } from "@/games/wow-forever/lib/reputation/rewardFit";
-import type { ClientItem } from "@/games/wow-forever/types/clientItem";
-import type { ItemScorer } from "@/games/wow-forever/types/itemCompare/itemScorer";
-import type { ReputationData } from "@/games/wow-forever/types/reputation/reputationData";
-import type { ReputationDataFiles } from "@/games/wow-forever/types/reputation/reputationDataFiles";
-import type { ReputationReward } from "@/games/wow-forever/types/reputation/reputationReward";
-import { REWARD_TAG } from "@/games/wow-forever/types/reputation/rewardTag";
-import type { RewardViewer } from "@/games/wow-forever/types/reputation/rewardViewer";
-import { FACTION } from "@/games/wow-forever/types/worldMap";
+} from "@mygamingassistant/api-client/wow/lib/reputation/reputationFilterParams";
+import { REWARD_REASON } from "@mygamingassistant/api-client/wow/data/reputation/reputationConfig";
+import { professionOfSkillLine, rewardFit } from "@mygamingassistant/api-client/wow/lib/reputation/rewardFit";
+import type { ClientItem } from "@mygamingassistant/api-client/wow/types/clientItem";
+import type { ItemScorer } from "@mygamingassistant/api-client/wow/types/itemCompare/itemScorer";
+import type { ReputationData } from "@mygamingassistant/api-client/wow/types/reputation/reputationData";
+import type { ReputationDataFiles } from "@mygamingassistant/api-client/wow/types/reputation/reputationDataFiles";
+import type { ReputationReward } from "@mygamingassistant/api-client/wow/types/reputation/reputationReward";
+import { REWARD_TAG } from "@mygamingassistant/api-client/wow/types/reputation/rewardTag";
+import type { RewardViewer } from "@mygamingassistant/api-client/wow/types/reputation/rewardViewer";
+import { FACTION } from "@mygamingassistant/api-client/wow/types/worldMap";
 import { fixtureList } from "./wowClientItemsFixture";
 
 const data = decodeReputation({ rewards: rewardsJson, sources: sourcesJson } as unknown as ReputationDataFiles);

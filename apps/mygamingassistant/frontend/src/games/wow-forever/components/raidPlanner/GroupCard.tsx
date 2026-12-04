@@ -1,10 +1,10 @@
 import { useId } from "react";
 import SlotCell from "@/games/wow-forever/components/raidPlanner/SlotCell";
-import { GROUP_SIZE } from "@/games/wow-forever/data/raidPlanner";
-import { roleTally, seatsOf } from "@/games/wow-forever/lib/raidGroups";
-import { countLabel } from "@/games/wow-forever/lib/raidLabels";
-import { tallyLong, tallyShort } from "@/games/wow-forever/lib/raidPlanLabels";
-import type { PlannerBoard } from "@/games/wow-forever/types/raidPlan";
+import { GROUP_SIZE } from "@mygamingassistant/api-client/wow/data/raidPlanner";
+import { roleTally, seatsOf } from "@mygamingassistant/api-client/wow/lib/raidGroups";
+import { countLabel } from "@mygamingassistant/api-client/wow/lib/raidLabels";
+import { tallyLong, tallyShort } from "@mygamingassistant/api-client/wow/lib/raidPlanLabels";
+import type { PlannerBoard } from "@mygamingassistant/api-client/wow/types/raidPlan";
 
 interface GroupCardProps {
   /** 1 to the raid's `group_count`. */

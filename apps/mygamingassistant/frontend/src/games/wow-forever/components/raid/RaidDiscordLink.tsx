@@ -1,5 +1,5 @@
 import { ExternalLink } from "lucide-react";
-import { RAID_BUTTON_CLASS } from "@/games/wow-forever/data/raidPage";
+import { RAID_BUTTON_CLASS } from "@mygamingassistant/api-client/wow/data/raidPage";
 
 interface RaidDiscordLinkProps {
   /** The raid's post in Discord; it opens for members of the raid's server only. */

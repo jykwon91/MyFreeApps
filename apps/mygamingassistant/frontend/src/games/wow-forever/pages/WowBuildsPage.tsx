@@ -7,10 +7,10 @@ import UseCharacterReset from "@/games/wow-forever/components/character/UseChara
 import GearSettingsBar from "@/games/wow-forever/components/gear/GearSettingsBar";
 import SegmentedToggle from "@/games/wow-forever/components/shared/SegmentedToggle";
 import WowPageHeader from "@/games/wow-forever/components/shared/WowPageHeader";
-import { useGearData } from "@/games/wow-forever/hooks/useGearData";
+import { useGearData } from "@mygamingassistant/api-client/wow/hooks/useGearData";
 import { useGearSettings } from "@/games/wow-forever/hooks/useGearSettings";
 import { usePlaystyle } from "@/games/wow-forever/hooks/usePlaystyle";
-import { playstylesFor } from "@/games/wow-forever/lib/builds/playstyleFor";
+import { playstylesFor } from "@mygamingassistant/api-client/wow/lib/builds/playstyleFor";
 
 /** /wow-forever/builds — pick how you want to play: the talents, the gear and where to get it. */
 export default function WowBuildsPage() {

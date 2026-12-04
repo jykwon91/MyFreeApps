@@ -1,6 +1,6 @@
 import clsx from "clsx";
 import LevelUnlockItem from "@/games/wow-forever/components/trainers/LevelUnlockItem";
-import type { LevelUnlocks } from "@/games/wow-forever/types/trainers/levelUnlocks";
+import type { LevelUnlocks } from "@mygamingassistant/api-client/wow/types/trainers/levelUnlocks";
 
 interface LevelUnlockCardProps {
   entry: LevelUnlocks;

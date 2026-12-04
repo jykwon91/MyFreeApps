@@ -7,13 +7,13 @@ import WowPageHeader from "@/games/wow-forever/components/shared/WowPageHeader";
 import ClassTrainersView from "@/games/wow-forever/components/trainers/ClassTrainersView";
 import ProfessionTrainersView from "@/games/wow-forever/components/trainers/ProfessionTrainersView";
 import TrainerSubjectPicker from "@/games/wow-forever/components/trainers/TrainerSubjectPicker";
-import { levelCap, playerLevel } from "@/games/wow-forever/data/levelCap";
-import { PLAYER_FACTION_OPTIONS } from "@/games/wow-forever/data/playerFactionOptions";
-import { findTrainerSubject } from "@/games/wow-forever/data/trainers/trainerSubjects";
+import { levelCap, playerLevel } from "@mygamingassistant/api-client/wow/data/levelCap";
+import { PLAYER_FACTION_OPTIONS } from "@mygamingassistant/api-client/wow/data/playerFactionOptions";
+import { findTrainerSubject } from "@mygamingassistant/api-client/wow/data/trainers/trainerSubjects";
 import { useDocumentTitle } from "@/games/wow-forever/hooks/useDocumentTitle";
 import UseCharacterReset from "@/games/wow-forever/components/character/UseCharacterReset";
-import { useCharacterReset } from "@/games/wow-forever/hooks/useCharacterReset";
-import { usePlayerSettings } from "@/games/wow-forever/hooks/usePlayerSettings";
+import { useCharacterReset } from "@mygamingassistant/api-client/wow/hooks/useCharacterReset";
+import { usePlayerSettings } from "@mygamingassistant/api-client/wow/hooks/usePlayerSettings";
 
 const PAGE_TITLE = "Trainers";
 

@@ -1,6 +1,7 @@
 import { test, expect } from "./fixtures/auth";
 import { toastRegion } from "@platform/ui/test-support/toast";
 import { deleteProperty } from "./fixtures/seed-data";
+import { classificationTile, type PropertyClassification } from "./fixtures/classification-tiles";
 import type { APIRequestContext } from "@playwright/test";
 
 const RUN_ID = Date.now();
@@ -10,23 +11,10 @@ function selectByLabel(container: import("@playwright/test").Locator, label: str
   return container.getByRole("combobox", { name: label, exact: true });
 }
 
-/** Map classification values to their tile button labels */
-const CLASSIFICATION_TILE_LABELS: Record<string, string> = {
-  investment: "Investment Property",
-  primary_residence: "Primary Residence",
-  second_home: "Second Home",
-  unclassified: "Not Sure Yet",
-};
-
-async function pickClassification(container: import("@playwright/test").Locator, classification: string) {
-  const label = CLASSIFICATION_TILE_LABELS[classification] ?? classification;
-  await container.getByRole("button", { name: label }).click();
-}
-
 async function createClassifiedProperty(
   page: import("@playwright/test").Page,
   name: string,
-  classification: string,
+  classification: PropertyClassification,
   opts: { type?: string } = {},
 ) {
   const section = page.locator("section").first();
@@ -36,7 +24,7 @@ async function createClassifiedProperty(
   await page.getByPlaceholder("TX").fill("TX");
   await page.getByPlaceholder("77023").fill("78701");
 
-  await pickClassification(section, classification);
+  await classificationTile(section, classification).click();
 
   if (classification === "investment" && opts.type) {
     await selectByLabel(section, "Rental type").selectOption(opts.type);
@@ -63,25 +51,25 @@ test.describe("Property Classification", () => {
 
   test("classification tile picker is visible in create form", async ({ authedPage: page }) => {
     const section = page.locator("section").first();
-    await expect(section.getByRole("radio", { name: "Investment Property" })).toBeVisible();
-    await expect(section.getByRole("radio", { name: "Primary Residence" })).toBeVisible();
-    await expect(section.getByRole("button", { name: "Second Home" })).toBeVisible();
-    await expect(section.getByRole("button", { name: "Not Sure Yet" })).toBeVisible();
+    await expect(classificationTile(section, "investment")).toBeVisible();
+    await expect(classificationTile(section, "primary_residence")).toBeVisible();
+    await expect(classificationTile(section, "second_home")).toBeVisible();
+    await expect(classificationTile(section, "unclassified")).toBeVisible();
   });
 
   test("rental type selector only appears when classification is investment", async ({ authedPage: page }) => {
     const section = page.locator("section").first();
 
     // Select investment — rental type should appear
-    await pickClassification(section, "investment");
+    await classificationTile(section, "investment").click();
     await expect(selectByLabel(section, "Rental type")).toBeVisible();
 
     // Select primary_residence — rental type should disappear
-    await pickClassification(section, "primary_residence");
+    await classificationTile(section, "primary_residence").click();
     await expect(selectByLabel(section, "Rental type")).not.toBeVisible();
 
     // Select second_home — rental type should stay hidden
-    await pickClassification(section, "second_home");
+    await classificationTile(section, "second_home").click();
     await expect(selectByLabel(section, "Rental type")).not.toBeVisible();
   });
 
@@ -143,7 +131,7 @@ test.describe("Property Classification", () => {
     const editCard = page.locator("li").filter({ has: page.getByRole("button", { name: /save/i }) });
 
     // Change classification to investment via tile picker
-    await editCard.getByRole("radio", { name: "Investment Property" }).click();
+    await classificationTile(editCard, "investment").click();
     await expect(selectByLabel(editCard, "Rental type")).toBeVisible();
     await selectByLabel(editCard, "Rental type").selectOption("short_term");
 

@@ -1,6 +1,6 @@
 import type { ComponentProps } from "react";
 import { Badge } from "@platform/ui";
-import type { LootCall, LootRule } from "@/games/wow-forever/data/professions/crafting/disenchantOrSell";
+import type { LootCall, LootRule } from "@mygamingassistant/api-client/wow/data/professions/crafting/disenchantOrSell";
 
 const CALL_LABEL: Readonly<Record<LootCall, string>> = {
   disenchant: "Disenchant",

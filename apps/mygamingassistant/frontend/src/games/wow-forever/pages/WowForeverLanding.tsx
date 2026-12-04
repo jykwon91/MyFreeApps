@@ -5,8 +5,8 @@ import WowPageHeader from "@/games/wow-forever/components/shared/WowPageHeader";
 import WowServerStatusSection from "@/games/wow-forever/components/serverStatus/WowServerStatusSection";
 import DataRefreshLine from "@/games/wow-forever/components/whatsNew/DataRefreshLine";
 import WhatsNewSection from "@/games/wow-forever/components/whatsNew/WhatsNewSection";
-import { WHATS_NEW } from "@/games/wow-forever/data/whatsNew";
-import { useUpdateDots } from "@/games/wow-forever/hooks/useUpdateDots";
+import { WHATS_NEW } from "@mygamingassistant/api-client/wow/data/whatsNew";
+import { useUpdateDots } from "@mygamingassistant/api-client/wow/hooks/useUpdateDots";
 import { COMPANION_GAMES, WOW_FOREVER_SLUG } from "@mygamingassistant/api-client/constants/companionGames";
 
 /** /wow-forever — entry point for the WoW Forever companion pages. */

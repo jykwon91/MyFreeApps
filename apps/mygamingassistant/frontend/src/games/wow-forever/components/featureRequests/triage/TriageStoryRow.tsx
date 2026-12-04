@@ -6,10 +6,10 @@ import TriageStoryRowActions from "@/games/wow-forever/components/featureRequest
 import { TRIAGE_COPY } from "@/games/wow-forever/data/featureRequests/triage/triageCopy";
 import { TRIAGE_STATUS_LABEL, TRIAGE_STATUS_STYLE } from "@/games/wow-forever/data/featureRequests/triage/triageLabels";
 import { TRIAGE_CHIP } from "@/games/wow-forever/data/featureRequests/triage/triageStyles";
-import { areaChipLabel, playersAskedLabel, storySentence } from "@/games/wow-forever/lib/featureRequests/featureRequestFormat";
+import { areaChipLabel, playersAskedLabel, storySentence } from "@mygamingassistant/api-client/wow/lib/featureRequests/featureRequestFormat";
 import { isValidShippedPath } from "@/games/wow-forever/lib/featureRequests/triage/shippedPathValidator";
 import { mergedCountLabel, priorityLabel } from "@/games/wow-forever/lib/featureRequests/triage/triageFormat";
-import type { FeatureStoryStatus } from "@/games/wow-forever/types/featureRequests/featureStoryStatus";
+import type { FeatureStoryStatus } from "@mygamingassistant/api-client/wow/types/featureRequests/featureStoryStatus";
 import type { PendingDelayedAction } from "@/games/wow-forever/types/featureRequests/triage/pendingDelayedAction";
 import type { TriageStatusOption } from "@/games/wow-forever/types/featureRequests/triage/triageStatusOption";
 import type { TriageStory } from "@/games/wow-forever/types/featureRequests/triage/triageStory";

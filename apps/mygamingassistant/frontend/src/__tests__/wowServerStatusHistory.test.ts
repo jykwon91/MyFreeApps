@@ -2,18 +2,18 @@
  * WoW Forever server status history — the pure timeline, uptime, outage, streak and login-error search logic.
  */
 import { describe, expect, it } from "vitest";
-import { PROVENANCE_DETAIL } from "@/games/wow-forever/data/provenance/provenanceLabels";
-import { LOGIN_ERRORS } from "@/games/wow-forever/data/serverStatus/loginErrors";
-import { formatDuration } from "@/games/wow-forever/lib/serverStatus/formatDuration";
-import { formatLocalDateTime } from "@/games/wow-forever/lib/serverStatus/formatLocalTime";
-import { parseHistoryRange, writeHistoryRange } from "@/games/wow-forever/lib/serverStatus/historyRangeParam";
-import { listOutages } from "@/games/wow-forever/lib/serverStatus/outages";
-import { loginErrorAnchor, searchLoginErrors } from "@/games/wow-forever/lib/serverStatus/searchLoginErrors";
-import { streakLine } from "@/games/wow-forever/lib/serverStatus/streakLine";
-import { buildSegments, clipSegments, rulesetTimeline } from "@/games/wow-forever/lib/serverStatus/timeline";
-import { formatUptime, uptimePercent } from "@/games/wow-forever/lib/serverStatus/uptime";
-import type { RulesetHistory } from "@/games/wow-forever/types/serverStatus/rulesetHistory";
-import type { ServerStatusPoint } from "@/games/wow-forever/types/serverStatus/serverStatusPoint";
+import { PROVENANCE_DETAIL } from "@mygamingassistant/api-client/wow/data/provenance/provenanceLabels";
+import { LOGIN_ERRORS } from "@mygamingassistant/api-client/wow/data/serverStatus/loginErrors";
+import { formatDuration } from "@mygamingassistant/api-client/wow/lib/serverStatus/formatDuration";
+import { formatLocalDateTime } from "@mygamingassistant/api-client/wow/lib/serverStatus/formatLocalTime";
+import { parseHistoryRange, writeHistoryRange } from "@mygamingassistant/api-client/wow/lib/serverStatus/historyRangeParam";
+import { listOutages } from "@mygamingassistant/api-client/wow/lib/serverStatus/outages";
+import { loginErrorAnchor, searchLoginErrors } from "@mygamingassistant/api-client/wow/lib/serverStatus/searchLoginErrors";
+import { streakLine } from "@mygamingassistant/api-client/wow/lib/serverStatus/streakLine";
+import { buildSegments, clipSegments, rulesetTimeline } from "@mygamingassistant/api-client/wow/lib/serverStatus/timeline";
+import { formatUptime, uptimePercent } from "@mygamingassistant/api-client/wow/lib/serverStatus/uptime";
+import type { RulesetHistory } from "@mygamingassistant/api-client/wow/types/serverStatus/rulesetHistory";
+import type { ServerStatusPoint } from "@mygamingassistant/api-client/wow/types/serverStatus/serverStatusPoint";
 
 const MIN = 60_000;
 const HOUR = 60 * MIN;

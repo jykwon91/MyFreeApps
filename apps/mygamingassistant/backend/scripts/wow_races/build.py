@@ -35,8 +35,9 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
-from scripts.wow_food.build import CLASSIC_LICENSE, WOW_DATA_DIR
+from scripts.wow_food.build import CLASSIC_LICENSE
 from scripts.wow_items.forever_items import hotfix_cache_path, load_forever_tables
+from scripts.wow_paths import WOW_DATA_DIR
 from scripts.wow_races.races import (
     UNCONFIRMED_START_ZONES,
     PlayableRace,

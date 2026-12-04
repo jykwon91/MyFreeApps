@@ -4,7 +4,7 @@ import TriageStatusMenu from "@/games/wow-forever/components/featureRequests/tri
 import TriageUndoBar from "@/games/wow-forever/components/featureRequests/triage/TriageUndoBar";
 import { TRIAGE_COPY } from "@/games/wow-forever/data/featureRequests/triage/triageCopy";
 import { TRIAGE_SECONDARY_BUTTON } from "@/games/wow-forever/data/featureRequests/triage/triageStyles";
-import type { FeatureStoryStatus } from "@/games/wow-forever/types/featureRequests/featureStoryStatus";
+import type { FeatureStoryStatus } from "@mygamingassistant/api-client/wow/types/featureRequests/featureStoryStatus";
 import type { PendingDelayedAction } from "@/games/wow-forever/types/featureRequests/triage/pendingDelayedAction";
 import type { TriageStatusOption } from "@/games/wow-forever/types/featureRequests/triage/triageStatusOption";
 import type { TriageStory } from "@/games/wow-forever/types/featureRequests/triage/triageStory";

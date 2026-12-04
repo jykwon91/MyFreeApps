@@ -1,21 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { WOW_CLASSES, type WowClassId } from "@/games/wow-forever/data/classes";
-import warlockClassic from "@/games/wow-forever/data/spellbook/classic/warlock.json";
-import warlockFile from "@/games/wow-forever/data/spellbook/warlock.json";
-import { CLASSIC_SPELLBOOK_FILES, FOREVER_SPELLBOOK_FILES } from "@/games/wow-forever/data/spellbook/spellbookFiles";
-import { decodeSpellbook } from "@/games/wow-forever/lib/spellbook/decodeSpellbook";
-import { filterSpells } from "@/games/wow-forever/lib/spellbook/filterSpells";
+import { WOW_CLASSES, type WowClassId } from "@mygamingassistant/api-client/wow/data/classes";
+import warlockClassic from "@mygamingassistant/api-client/wow/data/spellbook/classic/warlock.json";
+import warlockFile from "@mygamingassistant/api-client/wow/data/spellbook/warlock.json";
+import { CLASSIC_SPELLBOOK_FILES, FOREVER_SPELLBOOK_FILES } from "@mygamingassistant/api-client/wow/data/spellbook/spellbookFiles";
+import { decodeSpellbook } from "@mygamingassistant/api-client/wow/lib/spellbook/decodeSpellbook";
+import { filterSpells } from "@mygamingassistant/api-client/wow/lib/spellbook/filterSpells";
 import {
   DEFAULT_SPELLBOOK_FILTERS,
   isDefaultSpellbookFilters,
   parseSpellbookFilters,
   writeSpellbookFilters,
-} from "@/games/wow-forever/lib/spellbook/spellbookFilterParams";
-import { changesHref, downrankHref, spellAnchorId, talentHref } from "@/games/wow-forever/lib/spellbook/spellbookLinks";
-import type { SpellbookClassicFile } from "@/games/wow-forever/types/spellbook/spellbookClassicFile";
-import type { SpellbookFile } from "@/games/wow-forever/types/spellbook/spellbookFile";
-import type { SpellbookFilters } from "@/games/wow-forever/types/spellbook/spellbookFilters";
-import type { SpellbookSpell } from "@/games/wow-forever/types/spellbook/spellbookSpell";
+} from "@mygamingassistant/api-client/wow/lib/spellbook/spellbookFilterParams";
+import { changesHref, downrankHref, spellAnchorId, talentHref } from "@mygamingassistant/api-client/wow/lib/spellbook/spellbookLinks";
+import type { SpellbookClassicFile } from "@mygamingassistant/api-client/wow/types/spellbook/spellbookClassicFile";
+import type { SpellbookFile } from "@mygamingassistant/api-client/wow/types/spellbook/spellbookFile";
+import type { SpellbookFilters } from "@mygamingassistant/api-client/wow/types/spellbook/spellbookFilters";
+import type { SpellbookSpell } from "@mygamingassistant/api-client/wow/types/spellbook/spellbookSpell";
 
 const WARLOCK = decodeSpellbook(warlockFile as SpellbookFile, warlockClassic as SpellbookClassicFile);
 

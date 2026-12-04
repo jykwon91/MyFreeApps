@@ -2,20 +2,20 @@ import ChoiceSelect from "@/games/wow-forever/components/shared/ChoiceSelect";
 import ClassSelect from "@/games/wow-forever/components/shared/ClassSelect";
 import MultiChoiceChips from "@/games/wow-forever/components/shared/MultiChoiceChips";
 import SegmentedToggle from "@/games/wow-forever/components/shared/SegmentedToggle";
-import type { WowClassId } from "@/games/wow-forever/data/classes";
-import { PLAYER_FACTION_OPTIONS } from "@/games/wow-forever/data/playerFactionOptions";
+import type { WowClassId } from "@mygamingassistant/api-client/wow/data/classes";
+import { PLAYER_FACTION_OPTIONS } from "@mygamingassistant/api-client/wow/data/playerFactionOptions";
 import {
   REPUTATION_PROFESSION_LABEL,
   REPUTATION_PROFESSIONS,
   REWARD_SHOW_LABEL,
-} from "@/games/wow-forever/data/reputation/reputationConfig";
-import type { CraftingProfession } from "@/games/wow-forever/types/crafting";
-import type { ReputationFaction } from "@/games/wow-forever/types/reputation/reputationFaction";
-import type { ReputationFilters } from "@/games/wow-forever/types/reputation/reputationFilters";
-import { REWARD_SHOW, type RewardShow } from "@/games/wow-forever/types/reputation/rewardShow";
-import type { RewardTag } from "@/games/wow-forever/types/reputation/rewardTag";
-import type { RewardViewer } from "@/games/wow-forever/types/reputation/rewardViewer";
-import type { PlayerFaction } from "@/games/wow-forever/types/worldMap";
+} from "@mygamingassistant/api-client/wow/data/reputation/reputationConfig";
+import type { CraftingProfession } from "@mygamingassistant/api-client/wow/types/crafting";
+import type { ReputationFaction } from "@mygamingassistant/api-client/wow/types/reputation/reputationFaction";
+import type { ReputationFilters } from "@mygamingassistant/api-client/wow/types/reputation/reputationFilters";
+import { REWARD_SHOW, type RewardShow } from "@mygamingassistant/api-client/wow/types/reputation/rewardShow";
+import type { RewardTag } from "@mygamingassistant/api-client/wow/types/reputation/rewardTag";
+import type { RewardViewer } from "@mygamingassistant/api-client/wow/types/reputation/rewardViewer";
+import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
 
 interface ReputationFiltersBarProps {
   viewer: RewardViewer;

@@ -69,3 +69,8 @@ export function readSessionStorage(key: string): string | null {
 export function writeSessionStorage(key: string, value: string): void {
   writeItem("sessionStorage", key, value);
 }
+
+/** Tab-scoped remove; a blocked store has nothing persisted to remove. */
+export function removeSessionStorage(key: string): void {
+  removeItem("sessionStorage", key);
+}

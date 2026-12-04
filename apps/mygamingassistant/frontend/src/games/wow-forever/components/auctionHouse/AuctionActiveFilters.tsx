@@ -1,6 +1,6 @@
 import { X } from "lucide-react";
-import type { ActiveAuctionFilter } from "@/games/wow-forever/types/auctionHouse/activeAuctionFilter";
-import type { AuctionFilterGroup } from "@/games/wow-forever/types/auctionHouse/auctionFilterGroup";
+import type { ActiveAuctionFilter } from "@mygamingassistant/api-client/wow/types/auctionHouse/activeAuctionFilter";
+import type { AuctionFilterGroup } from "@mygamingassistant/api-client/wow/types/auctionHouse/auctionFilterGroup";
 
 interface AuctionActiveFiltersProps {
   active: readonly ActiveAuctionFilter[];

@@ -12,9 +12,9 @@ import {
   mobsForLevel,
   notAFarmLabel,
   isFarmMob,
-} from "@/games/wow-forever/food/recipeSources";
-import type { DropMob, DropSource } from "@/games/wow-forever/types/recipeSources";
-import type { PlayerFaction } from "@/games/wow-forever/types/worldMap";
+} from "@mygamingassistant/api-client/wow/food/recipeSources";
+import type { DropMob, DropSource } from "@mygamingassistant/api-client/wow/types/recipeSources";
+import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
 
 interface FoodDropListProps {
   drop: DropSource;

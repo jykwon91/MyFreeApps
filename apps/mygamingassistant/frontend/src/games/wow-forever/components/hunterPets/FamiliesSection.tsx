@@ -1,9 +1,10 @@
 import FamilyCard from "@/games/wow-forever/components/hunterPets/FamilyCard";
 import GuideSection from "@/games/wow-forever/components/shared/GuideSection";
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
-import type { HunterFamily } from "@/games/wow-forever/types/hunterPets/hunterFamily";
-import type { PetAbility } from "@/games/wow-forever/types/hunterPets/petAbility";
-import { PROVENANCE } from "@/games/wow-forever/types/provenance/provenance";
+import type { HunterFamily } from "@mygamingassistant/api-client/wow/types/hunterPets/hunterFamily";
+import type { PetAbility } from "@mygamingassistant/api-client/wow/types/hunterPets/petAbility";
+import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
+import { HUNTER_PETS_COPY } from "@mygamingassistant/api-client/wow/data/hunterPets/hunterPetsCopy";
 
 interface FamiliesSectionProps {
   families: readonly HunterFamily[];
@@ -17,8 +18,8 @@ export default function FamiliesSection({ families, abilities, selectedSlug, onS
   return (
     <GuideSection
       id="families"
-      title="Pet families"
-      intro="Pick a family to see only its abilities and beasts. Modifiers are the family's damage, armor and health compared with the base pet."
+      title={HUNTER_PETS_COPY.familiesTitle}
+      intro={HUNTER_PETS_COPY.familiesIntro}
     >
       <p className="text-sm">
         <ProvenanceBadge provenance={PROVENANCE.client} />

@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import RaidPageMeta from "@/games/wow-forever/components/raid/RaidPageMeta";
-import { RAID_BUTTON_CLASS, RAID_MAIN_CLASS, WOW_FOREVER_HOME } from "@/games/wow-forever/data/raidPage";
+import { RAID_BUTTON_CLASS, RAID_MAIN_CLASS, WOW_FOREVER_HOME } from "@mygamingassistant/api-client/wow/data/raidPage";
 import { NOT_FOUND_MESSAGE } from "@/games/wow-forever/lib/raidPageError";
 
 /** No raid at this link — mistyped, deleted, or never posted — and the way back to WoW Forever. */

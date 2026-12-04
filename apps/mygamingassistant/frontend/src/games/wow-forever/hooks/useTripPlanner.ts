@@ -6,14 +6,14 @@ import {
   FROM_FIELD_ID,
   PLANNER_SEARCH_ID,
 } from "@/games/wow-forever/components/worldMap/plannerIds";
-import { MAP_PARAM } from "@/games/wow-forever/hooks/useMapView";
-import type { PlayerSettings } from "@/games/wow-forever/hooks/usePlayerSettings";
-import { useTrip } from "@/games/wow-forever/hooks/useTrip";
-import { useWalkGraphs, type WalkStatus } from "@/games/wow-forever/hooks/useWalkGraphs";
-import type { PlayerFaction, WorldMapData, WorldPoint } from "@/games/wow-forever/types/worldMap";
-import { planDirections, type Directions, type TravelOptions } from "@/games/wow-forever/worldMap/directions";
-import { directionStops, type MapFit, type MapRoute } from "@/games/wow-forever/worldMap/mapLayers";
-import type { Place } from "@/games/wow-forever/worldMap/places";
+import { MAP_PARAM } from "@mygamingassistant/api-client/wow/data/worldMap/mapUrlParams";
+import type { PlayerSettings } from "@mygamingassistant/api-client/wow/hooks/usePlayerSettings";
+import { useTrip } from "@mygamingassistant/api-client/wow/hooks/useTrip";
+import { useWalkGraphs, type WalkStatus } from "@mygamingassistant/api-client/wow/hooks/useWalkGraphs";
+import type { PlayerFaction, WorldMapData, WorldPoint } from "@mygamingassistant/api-client/wow/types/worldMap";
+import { planDirections, type Directions, type TravelOptions } from "@mygamingassistant/api-client/wow/worldMap/directions";
+import { directionStops, type MapFit, type MapRoute } from "@mygamingassistant/api-client/wow/worldMap/mapLayers";
+import type { Place } from "@mygamingassistant/api-client/wow/worldMap/places";
 import {
   commonMap,
   ENDPOINT_KIND,
@@ -28,8 +28,8 @@ import {
   type PickTarget,
   type ResolvedEnd,
   type TripStart,
-} from "@/games/wow-forever/worldMap/trip";
-import type { WorldMapModel } from "@/games/wow-forever/worldMap/worldMapModel";
+} from "@mygamingassistant/api-client/wow/worldMap/trip";
+import type { WorldMapModel } from "@mygamingassistant/api-client/wow/worldMap/worldMapModel";
 
 interface TripPlannerInput {
   data: WorldMapData | null;

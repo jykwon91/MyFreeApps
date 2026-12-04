@@ -1,8 +1,8 @@
 import { useMemo } from "react";
-import { TALENT_ARROW_MET, TALENT_ARROW_UNMET } from "@/games/wow-forever/data/talents/talentCellStyles";
-import { TALENT_GRID_HEIGHT_PX, TALENT_GRID_WIDTH_PX } from "@/games/wow-forever/data/talents/talentGridLayout";
-import { talentArrows } from "@/games/wow-forever/lib/talents/talentArrows";
-import type { TalentTree } from "@/games/wow-forever/types/talents/talentTree";
+import { TALENT_ARROW_MET, TALENT_ARROW_UNMET } from "@mygamingassistant/api-client/wow/data/talents/talentCellStyles";
+import { TALENT_GRID_HEIGHT_PX, TALENT_GRID_WIDTH_PX } from "@mygamingassistant/api-client/wow/data/talents/talentGridLayout";
+import { talentArrows } from "@mygamingassistant/api-client/wow/lib/talents/talentArrows";
+import type { TalentTree } from "@mygamingassistant/api-client/wow/types/talents/talentTree";
 
 interface TalentArrowsProps {
   tree: TalentTree;

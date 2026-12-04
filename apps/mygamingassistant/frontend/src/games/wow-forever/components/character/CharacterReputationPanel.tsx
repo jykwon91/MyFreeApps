@@ -1,8 +1,8 @@
 import { useMemo, useState } from "react";
 import CharacterReputationGroup from "@/games/wow-forever/components/character/CharacterReputationGroup";
 import CharacterSectionNote from "@/games/wow-forever/components/character/CharacterSectionNote";
-import { characterReputationsNote, groupReputations } from "@/games/wow-forever/lib/character/characterReputation";
-import type { CharacterResponse } from "@/games/wow-forever/types/character/characterResponse";
+import { characterReputationsNote, groupReputations } from "@mygamingassistant/api-client/wow/lib/character/characterReputation";
+import type { CharacterResponse } from "@mygamingassistant/api-client/wow/types/character/characterResponse";
 
 /**
  * The character's standing with each faction they've met, under the game's

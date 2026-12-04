@@ -1,5 +1,5 @@
 import { Skeleton } from "@platform/ui";
-import { ITEM_TOOLTIP_SKELETON_LINES as STAT_LINES } from "@/games/wow-forever/data/itemPages/itemTooltipConfig";
+import { ITEM_TOOLTIP_SKELETON_LINES as STAT_LINES } from "@mygamingassistant/api-client/wow/data/itemPages/itemTooltipConfig";
 
 /** Stand-in for the stats block while the item's shard loads: name, then a few stat lines. */
 export default function ItemTooltipSkeleton() {

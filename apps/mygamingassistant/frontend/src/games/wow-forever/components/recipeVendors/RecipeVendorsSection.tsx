@@ -2,10 +2,10 @@ import type { ReactNode } from "react";
 import RecipeVendorList from "@/games/wow-forever/components/recipeVendors/RecipeVendorList";
 import GuideSection from "@/games/wow-forever/components/shared/GuideSection";
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
-import { RECIPE_VENDOR_TEXT, RECIPE_VENDORS_SECTION } from "@/games/wow-forever/data/recipeVendors/recipeVendorText";
-import { PROVENANCE } from "@/games/wow-forever/types/provenance/provenance";
-import type { VendorPlace } from "@/games/wow-forever/types/recipeVendors/vendorPlace";
-import type { VendorRecipe } from "@/games/wow-forever/types/recipeVendors/vendorRecipe";
+import { RECIPE_VENDOR_TEXT, RECIPE_VENDORS_SECTION } from "@mygamingassistant/api-client/wow/data/recipeVendors/recipeVendorText";
+import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
+import type { VendorPlace } from "@mygamingassistant/api-client/wow/types/recipeVendors/vendorPlace";
+import type { VendorRecipe } from "@mygamingassistant/api-client/wow/types/recipeVendors/vendorRecipe";
 
 interface RecipeVendorsSectionProps {
   /** Null while the recipes load. */

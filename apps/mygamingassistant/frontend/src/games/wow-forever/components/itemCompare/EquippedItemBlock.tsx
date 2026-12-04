@@ -1,9 +1,9 @@
 import EquippedItemDelta from "@/games/wow-forever/components/itemCompare/EquippedItemDelta";
 import UpgradeVerdictLine from "@/games/wow-forever/components/itemCompare/UpgradeVerdictLine";
-import { ITEM_COMPARE_COPY as COPY } from "@/games/wow-forever/data/itemCompare/itemCompareCopy";
-import { QUALITY_TEXT_CLASSES } from "@/games/wow-forever/data/itemQualityStyles";
-import { isItemQuality } from "@/games/wow-forever/data/itemSlots";
-import type { EquippedComparison } from "@/games/wow-forever/types/itemCompare/equippedComparison";
+import { ITEM_COMPARE_COPY as COPY } from "@mygamingassistant/api-client/wow/data/itemCompare/itemCompareCopy";
+import { QUALITY_TEXT_CLASSES } from "@mygamingassistant/api-client/wow/data/itemQualityStyles";
+import { isItemQuality } from "@mygamingassistant/api-client/wow/data/itemSlots";
+import type { EquippedComparison } from "@mygamingassistant/api-client/wow/types/itemCompare/equippedComparison";
 
 /** One worn item: its name in quality colour, whether the hovered item is an upgrade, then what changes if it replaces it. */
 export default function EquippedItemBlock({ comparison }: { comparison: EquippedComparison }) {

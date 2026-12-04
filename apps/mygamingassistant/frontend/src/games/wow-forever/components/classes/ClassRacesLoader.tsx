@@ -1,9 +1,9 @@
 import ClassPageSkeleton from "@/games/wow-forever/components/classes/ClassPageSkeleton";
 import ClassRacesSection from "@/games/wow-forever/components/classes/ClassRacesSection";
-import { RACES_STATUS } from "@/games/wow-forever/data/races/racesConfig";
-import { useRaces } from "@/games/wow-forever/hooks/useRaces";
-import { racesForClass } from "@/games/wow-forever/lib/classes/classRaces";
-import type { WowClassId } from "@/games/wow-forever/data/classes";
+import { RACES_STATUS } from "@mygamingassistant/api-client/wow/data/races/racesConfig";
+import { useRaces } from "@mygamingassistant/api-client/wow/hooks/useRaces";
+import { racesForClass } from "@mygamingassistant/api-client/wow/lib/classes/classRaces";
+import type { WowClassId } from "@mygamingassistant/api-client/wow/data/classes";
 
 interface ClassRacesLoaderProps {
   classId: WowClassId;

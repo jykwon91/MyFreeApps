@@ -2,12 +2,12 @@ import clsx from "clsx";
 import type { KeyboardEvent } from "react";
 import TalentCellFace from "@/games/wow-forever/components/talents/TalentCellFace";
 import TalentTooltip from "@/games/wow-forever/components/talents/TalentTooltip";
-import { TALENT_CELL_RING } from "@/games/wow-forever/data/talents/talentCellStyles";
-import { TALENT_CELL_PX } from "@/games/wow-forever/data/talents/talentGridLayout";
+import { TALENT_CELL_RING } from "@mygamingassistant/api-client/wow/data/talents/talentCellStyles";
+import { TALENT_CELL_PX } from "@mygamingassistant/api-client/wow/data/talents/talentGridLayout";
 import { useHoverTooltip } from "@/games/wow-forever/hooks/useHoverTooltip";
-import { characterTalentCellLabel } from "@/games/wow-forever/lib/character/characterTalents";
-import type { Talent } from "@/games/wow-forever/types/talents/talent";
-import type { TalentCellState } from "@/games/wow-forever/types/talents/talentCellState";
+import { characterTalentCellLabel } from "@mygamingassistant/api-client/wow/lib/character/characterTalents";
+import type { Talent } from "@mygamingassistant/api-client/wow/types/talents/talent";
+import type { TalentCellState } from "@mygamingassistant/api-client/wow/types/talents/talentCellState";
 
 interface CharacterTalentCellProps {
   talent: Talent;

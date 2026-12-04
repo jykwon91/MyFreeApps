@@ -283,6 +283,20 @@ async function viewCentre(page: Page, mapName: string) {
   };
 }
 
+/** `viewCentre` once it has stopped moving, so a pan still under way can't pass or fail the check by when it's read. */
+async function settledCentre(page: Page, mapName: string) {
+  let last = { x: -1, y: -1 };
+  await expect
+    .poll(async () => {
+      const now = await viewCentre(page, mapName);
+      const still = Math.abs(now.x - last.x) < 0.001 && Math.abs(now.y - last.y) < 0.001;
+      last = now;
+      return still;
+    })
+    .toBe(true);
+  return last;
+}
+
 test("theater mode keeps the zoom and pan you had, both ways", async ({ page }) => {
   await page.setViewportSize({ width: 1600, height: 900 });
   await openElwynn(page);
@@ -293,28 +307,18 @@ test("theater mode keeps the zoom and pan you had, both ways", async ({ page }) 
   await page.keyboard.press("ArrowRight");
   await page.keyboard.press("ArrowDown");
   await expectZoom(page, "Elwynn Forest", 2);
-  // Wait out the pan's animation: the centre stops moving.
-  let last = { x: -1, y: -1 };
-  await expect
-    .poll(async () => {
-      const now = await viewCentre(page, "Elwynn Forest");
-      const still = Math.abs(now.x - last.x) < 0.001 && Math.abs(now.y - last.y) < 0.001;
-      last = now;
-      return still;
-    })
-    .toBe(true);
-  const before = last;
+  const before = await settledCentre(page, "Elwynn Forest");
   expect(before.x).toBeGreaterThan(0.5);
 
   await page.getByRole("button", { name: "Theater mode" }).click();
   await expectZoom(page, "Elwynn Forest", 2);
-  const inside = await viewCentre(page, "Elwynn Forest");
+  const inside = await settledCentre(page, "Elwynn Forest");
   expect(inside.x).toBeCloseTo(before.x, 1);
   expect(inside.y).toBeCloseTo(before.y, 1);
 
   await page.getByRole("button", { name: "Exit theater mode" }).click();
   await expectZoom(page, "Elwynn Forest", 2);
-  const after = await viewCentre(page, "Elwynn Forest");
+  const after = await settledCentre(page, "Elwynn Forest");
   expect(after.x).toBeCloseTo(before.x, 1);
   expect(after.y).toBeCloseTo(before.y, 1);
 });

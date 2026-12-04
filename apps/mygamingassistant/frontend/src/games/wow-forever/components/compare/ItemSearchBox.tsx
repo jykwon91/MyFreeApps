@@ -5,23 +5,23 @@ import ItemSearchHint from "@/games/wow-forever/components/compare/ItemSearchHin
 import ItemSearchNoResults from "@/games/wow-forever/components/compare/ItemSearchNoResults";
 import ItemSearchResults from "@/games/wow-forever/components/compare/ItemSearchResults";
 import ItemSearchSkeleton from "@/games/wow-forever/components/compare/ItemSearchSkeleton";
-import { findClass, type WowClassId } from "@/games/wow-forever/data/classes";
+import { findClass, type WowClassId } from "@mygamingassistant/api-client/wow/data/classes";
 import {
   EXAMPLE_ITEM_IDS,
   FIRST_RESULT_COUNT,
   ITEM_SEARCH_DEBOUNCE_MS,
   MIN_ITEM_QUERY_LENGTH,
   MORE_RESULTS_STEP,
-} from "@/games/wow-forever/data/itemSearchConfig";
-import type { ItemSlot } from "@/games/wow-forever/data/itemSlots";
-import type { WeightBracket } from "@/games/wow-forever/data/weights/statWeights";
-import type { ClientItemsState } from "@/games/wow-forever/hooks/useClientItems";
-import { ambiguousItemIds, exampleItemNames, normalizeItemName, searchItems } from "@/games/wow-forever/lib/itemSearch";
-import type { ClientItem } from "@/games/wow-forever/types/clientItem";
-import type { ClientItemList } from "@/games/wow-forever/types/clientItemList";
-import type { ItemSearchFilters as SearchFilters } from "@/games/wow-forever/types/itemSearchFilters";
-import type { ItemSearchResult } from "@/games/wow-forever/types/itemSearchResult";
-import type { ItemSearchSlotLimit } from "@/games/wow-forever/types/itemSearchSlotLimit";
+} from "@mygamingassistant/api-client/wow/data/itemSearchConfig";
+import type { ItemSlot } from "@mygamingassistant/api-client/wow/data/itemSlots";
+import type { WeightBracket } from "@mygamingassistant/api-client/wow/data/weights/statWeights";
+import type { ClientItemsState } from "@mygamingassistant/api-client/wow/hooks/useClientItems";
+import { ambiguousItemIds, exampleItemNames, normalizeItemName, searchItems } from "@mygamingassistant/api-client/wow/lib/itemSearch";
+import type { ClientItem } from "@mygamingassistant/api-client/wow/types/clientItem";
+import type { ClientItemList } from "@mygamingassistant/api-client/wow/types/clientItemList";
+import type { ItemSearchFilters as SearchFilters } from "@mygamingassistant/api-client/wow/types/itemSearchFilters";
+import type { ItemSearchResult } from "@mygamingassistant/api-client/wow/types/itemSearchResult";
+import type { ItemSearchSlotLimit } from "@mygamingassistant/api-client/wow/types/itemSearchSlotLimit";
 
 interface ItemSearchBoxProps {
   state: ClientItemsState;

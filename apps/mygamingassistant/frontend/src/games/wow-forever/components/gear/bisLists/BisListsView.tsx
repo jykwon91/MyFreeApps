@@ -8,19 +8,19 @@ import BisListFootnote from "@/games/wow-forever/components/gear/bisLists/BisLis
 import BisListPicker from "@/games/wow-forever/components/gear/bisLists/BisListPicker";
 import BisListSkeleton from "@/games/wow-forever/components/gear/bisLists/BisListSkeleton";
 import SharedBisListView from "@/games/wow-forever/components/gear/bisLists/SharedBisListView";
-import { MAX_BIS_LISTS } from "@/games/wow-forever/data/bisLists/bisListConfig";
-import { DEFAULT_BIS_LIST_PHASE } from "@/games/wow-forever/data/bisLists/bisListPhases";
-import { BIS_LIST_START } from "@/games/wow-forever/data/bisLists/bisListStartOptions";
-import { MAX_LEVEL } from "@/games/wow-forever/data/levelCap";
-import { useBisLists } from "@/games/wow-forever/hooks/useBisLists";
-import { listFromDraft } from "@/games/wow-forever/lib/bisLists/listFromDraft";
-import { makeBisList, newBisListId } from "@/games/wow-forever/lib/bisLists/newBisList";
-import type { BisListDraft } from "@/games/wow-forever/types/bisLists/bisListDraft";
-import type { SharedBisList } from "@/games/wow-forever/types/bisLists/sharedBisList";
-import type { SharedBisListLink } from "@/games/wow-forever/types/bisLists/sharedBisListLink";
-import type { GearDataState } from "@/games/wow-forever/types/gearDataState";
-import type { GearSettings } from "@/games/wow-forever/types/gearSettings";
-import type { PlayerFaction } from "@/games/wow-forever/types/worldMap";
+import { MAX_BIS_LISTS } from "@mygamingassistant/api-client/wow/data/bisLists/bisListConfig";
+import { DEFAULT_BIS_LIST_PHASE } from "@mygamingassistant/api-client/wow/data/bisLists/bisListPhases";
+import { BIS_LIST_START } from "@mygamingassistant/api-client/wow/data/bisLists/bisListStartOptions";
+import { MAX_LEVEL } from "@mygamingassistant/api-client/wow/data/levelCap";
+import { useBisLists } from "@mygamingassistant/api-client/wow/hooks/useBisLists";
+import { listFromDraft } from "@mygamingassistant/api-client/wow/lib/bisLists/listFromDraft";
+import { makeBisList, newBisListId } from "@mygamingassistant/api-client/wow/lib/bisLists/newBisList";
+import type { BisListDraft } from "@mygamingassistant/api-client/wow/types/bisLists/bisListDraft";
+import type { SharedBisList } from "@mygamingassistant/api-client/wow/types/bisLists/sharedBisList";
+import type { SharedBisListLink } from "@mygamingassistant/api-client/wow/types/bisLists/sharedBisListLink";
+import type { GearDataState } from "@mygamingassistant/api-client/wow/types/gearDataState";
+import type { GearSettings } from "@mygamingassistant/api-client/wow/types/gearSettings";
+import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
 
 interface BisListsViewProps {
   settings: GearSettings;

@@ -2,13 +2,14 @@ import { useCallback, useMemo } from "react";
 import GuildMemberList from "@/games/wow-forever/components/guild/GuildMemberList";
 import GuildProfessionChips from "@/games/wow-forever/components/guild/GuildProfessionChips";
 import GuildMemberToolbar from "@/games/wow-forever/components/guild/GuildMemberToolbar";
-import { GUILD_SORT_DESCENDING_FIRST, type GuildSortKey } from "@/games/wow-forever/data/guild/guildConfig";
-import type { GuideProfession } from "@/games/wow-forever/data/professions/professionPicker";
-import { useGuildMemberFilters } from "@/games/wow-forever/hooks/useGuildMemberFilters";
-import { professionCounts } from "@/games/wow-forever/lib/guild/guildMemberProfessions";
-import { classCounts, filterMembers, filtersFromParams, sortMembers, withProfession, withoutOrphanSkillSort } from "@/games/wow-forever/lib/guild/guildMembers";
-import type { GuildMember } from "@/games/wow-forever/types/guild/guildMember";
-import type { GuildTitle } from "@/games/wow-forever/types/guild/guildTitle";
+import { GUILD_SORT_DESCENDING_FIRST, type GuildSortKey } from "@mygamingassistant/api-client/wow/data/guild/guildConfig";
+import type { GuideProfession } from "@mygamingassistant/api-client/wow/data/professions/professionPicker";
+import { useGuildMemberFilters } from "@mygamingassistant/api-client/wow/hooks/useGuildMemberFilters";
+import { professionCounts } from "@mygamingassistant/api-client/wow/lib/guild/guildMemberProfessions";
+import { classCounts, filterMembers, filtersFromParams, sortMembers, withKnownChoices, withProfession } from "@mygamingassistant/api-client/wow/lib/guild/guildMembers";
+import type { GuildMember } from "@mygamingassistant/api-client/wow/types/guild/guildMember";
+import type { GuildMemberFiltersChange } from "@mygamingassistant/api-client/wow/types/guild/guildMemberFiltersChange";
+import type { GuildTitle } from "@mygamingassistant/api-client/wow/types/guild/guildTitle";
 
 interface GuildMembersSectionProps {
   members: readonly GuildMember[];
@@ -22,12 +23,12 @@ export default function GuildMembersSection({ members, rosterUpdatedAt, titles }
   const [urlFilters, setFilters] = useGuildMemberFilters();
   const classes = useMemo(() => classCounts(members), [members]);
   const professions = useMemo(() => professionCounts(members), [members]);
-  // A shared link can name a class or profession nobody in the guild has now: show everyone, as the selects do.
-  const filters = useMemo(() => {
-    const className = classes.some(([name]) => name === urlFilters.className) ? urlFilters.className : "";
-    const profession = professions.some((p) => p.id === urlFilters.profession) ? urlFilters.profession : "";
-    return withoutOrphanSkillSort({ ...urlFilters, className, profession });
-  }, [classes, professions, urlFilters]);
+  const known = useCallback<GuildMemberFiltersChange>(
+    (current) => withKnownChoices(current, classes.map(([name]) => name), professions.map((p) => p.id)),
+    [classes, professions],
+  );
+  const filters = useMemo(() => known(urlFilters), [known, urlFilters]);
+  const change = useCallback((next: GuildMemberFiltersChange) => setFilters((current) => next(known(current))), [setFilters, known]);
   const shown = useMemo(
     () => sortMembers(filterMembers(members, filters), filters),
     [members, filters],
@@ -35,16 +36,18 @@ export default function GuildMembersSection({ members, rosterUpdatedAt, titles }
 
   const onSort = useCallback(
     (column: GuildSortKey) => {
-      const descending = column === filters.sort ? !filters.descending : GUILD_SORT_DESCENDING_FIRST.has(column);
-      setFilters({ ...filters, sort: column, descending });
+      change((current) => {
+        const descending = column === current.sort ? !current.descending : GUILD_SORT_DESCENDING_FIRST.has(column);
+        return { ...current, sort: column, descending };
+      });
     },
-    [filters, setFilters],
+    [change],
   );
   const onProfession = useCallback(
-    (profession: GuideProfession | "") => setFilters(withProfession(filters, profession)),
-    [filters, setFilters],
+    (profession: GuideProfession | "") => change((current) => withProfession(current, profession)),
+    [change],
   );
-  const onClearFilters = useCallback(() => setFilters(filtersFromParams(new URLSearchParams())), [setFilters]);
+  const onClearFilters = useCallback(() => change(() => filtersFromParams(new URLSearchParams())), [change]);
 
   return (
     <>
@@ -54,7 +57,7 @@ export default function GuildMembersSection({ members, rosterUpdatedAt, titles }
         onChange={onProfession}
         total={members.length}
       />
-      <GuildMemberToolbar filters={filters} classes={classes} onChange={setFilters} />
+      <GuildMemberToolbar filters={filters} classes={classes} onChange={change} />
       <GuildMemberList
         members={shown}
         total={members.length}

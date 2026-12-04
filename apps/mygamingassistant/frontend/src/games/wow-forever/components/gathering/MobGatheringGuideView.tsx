@@ -1,13 +1,13 @@
 import GatheringGuideLayout from "@/games/wow-forever/components/gathering/GatheringGuideLayout";
 import SkinningLeatherTable from "@/games/wow-forever/components/gathering/SkinningLeatherTable";
 import SkinningNowResults from "@/games/wow-forever/components/gathering/SkinningNowResults";
-import { loadSkinningData } from "@/games/wow-forever/gathering/loadSkinningData";
-import { skinBand } from "@/games/wow-forever/gathering/skinBand";
-import { useCraftingSkill } from "@/games/wow-forever/hooks/useCraftingSkill";
-import { useGatheringLoad } from "@/games/wow-forever/hooks/useGatheringLoad";
-import type { GatheringProfession } from "@/games/wow-forever/types/gathering/gatheringProfession";
-import type { MobGatheringGuide } from "@/games/wow-forever/types/gathering/mobGatheringGuide";
-import type { PlayerFaction } from "@/games/wow-forever/types/worldMap";
+import { loadSkinningData } from "@mygamingassistant/api-client/wow/gathering/loadSkinningData";
+import { skinBand } from "@mygamingassistant/api-client/wow/gathering/skinBand";
+import { useCraftingSkill } from "@mygamingassistant/api-client/wow/hooks/useCraftingSkill";
+import { useGatheringLoad } from "@mygamingassistant/api-client/wow/hooks/useGatheringLoad";
+import type { GatheringProfession } from "@mygamingassistant/api-client/wow/types/gathering/gatheringProfession";
+import type { MobGatheringGuide } from "@mygamingassistant/api-client/wow/types/gathering/mobGatheringGuide";
+import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
 
 interface MobGatheringGuideViewProps {
   profession: GatheringProfession;

@@ -8,8 +8,8 @@ import WritPriceBreakdown from "@/games/wow-forever/components/writs/WritPriceBr
 import WritTotalCell from "@/games/wow-forever/components/writs/WritTotalCell";
 import WritTurnInCell from "@/games/wow-forever/components/writs/WritTurnInCell";
 import { WRIT_DEAL_LOOK, WRIT_ROW_GRID } from "@/games/wow-forever/components/writs/writRowStyles";
-import { WRIT_TIER_LABEL } from "@/games/wow-forever/data/professions/writs/writTiers";
-import type { WritRow } from "@/games/wow-forever/types/writs/writRow";
+import { WRIT_TIER_LABEL } from "@mygamingassistant/api-client/wow/data/professions/writs/writTiers";
+import type { WritRow } from "@mygamingassistant/api-client/wow/types/writs/writRow";
 
 interface WritGridRowProps {
   row: WritRow;

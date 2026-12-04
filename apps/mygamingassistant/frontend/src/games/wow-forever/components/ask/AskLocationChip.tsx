@@ -2,11 +2,11 @@ import { useId, useState } from "react";
 import clsx from "clsx";
 import { MapPin } from "lucide-react";
 import WhereAreYou from "@/games/wow-forever/components/worldMap/WhereAreYou";
-import { ASK_COPY } from "@/games/wow-forever/data/ask/askCopy";
-import { ASK_FACTION_LABEL } from "@/games/wow-forever/data/ask/askFactionLabels";
-import { savedOrigin } from "@/games/wow-forever/lib/ask/resolveAskOrigin";
-import type { AskToolDataState } from "@/games/wow-forever/types/ask/askToolDataState";
-import { FACTION } from "@/games/wow-forever/types/worldMap";
+import { ASK_COPY } from "@mygamingassistant/api-client/wow/data/ask/askCopy";
+import { ASK_FACTION_LABEL } from "@mygamingassistant/api-client/wow/data/ask/askFactionLabels";
+import { savedOrigin } from "@mygamingassistant/api-client/wow/lib/ask/resolveAskOrigin";
+import type { AskToolDataState } from "@mygamingassistant/api-client/wow/types/ask/askToolDataState";
+import { FACTION } from "@mygamingassistant/api-client/wow/types/worldMap";
 
 interface AskLocationChipProps {
   tools: AskToolDataState;

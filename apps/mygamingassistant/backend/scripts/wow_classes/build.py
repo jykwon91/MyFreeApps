@@ -24,7 +24,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from scripts.wow_food.build import WOW_DATA_DIR
+from scripts.wow_paths import WOW_DATA_DIR
 from scripts.wow_world_map.sources import WAGO_BUILD, wago_table
 
 OUT_FILE = WOW_DATA_DIR / "classes" / "classDetails.json"

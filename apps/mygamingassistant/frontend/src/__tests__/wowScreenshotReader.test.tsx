@@ -1,8 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { configureWowPlatform } from "@mygamingassistant/api-client/wow/lib/platform/wowPlatform";
+import { webPlatform } from "@/games/wow-forever/web/webPlatform";
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import ScreenshotReader from "@/games/wow-forever/components/compare/ScreenshotReader";
 import { itemReaderErrorMessage } from "@/games/wow-forever/lib/itemReaderErrorMessage";
+import { resetWowModules } from "@/test/resetWowModules";
 
 // Inside-Discord behaviour (browserOnly) is covered with the real availability
 // check in discordActivityReadOnly.test.tsx.
@@ -14,12 +17,11 @@ vi.mock("@/games/wow-forever/lib/itemReaderAvailability", () => ({
   isScreenshotReaderBrowserOnly: () => availability.browserOnly,
 }));
 
-// The Turnstile token hook reads the site key from here.
-vi.mock("@/games/wow-forever/lib/humanCheckAvailability", () => ({
-  turnstileSiteKey: () => availability.siteKey,
-}));
+// The Turnstile token hook reads the site key from the app's platform.
+const platformOverrides = { turnstileSiteKey: () => availability.siteKey };
+configureWowPlatform({ ...webPlatform, ...platformOverrides });
 
-vi.mock("@/games/wow-forever/api/wowItemsApi", () => ({
+vi.mock("@mygamingassistant/api-client/wow/api/wowItemsApi", () => ({
   useExtractItemMutation: () => [extractItem, { isLoading: false }],
 }));
 
@@ -141,7 +143,7 @@ describe("getting a screenshot in", () => {
       configurable: true,
       value: { read: () => Promise.resolve([{ types: ["image/png"], getType: () => Promise.resolve(blob) }]) },
     });
-    vi.resetModules();
+    await resetWowModules(platformOverrides);
     const { default: Reader } = await import("@/games/wow-forever/components/compare/ScreenshotReader");
     render(<Reader onRead={vi.fn()} />);
     await userEvent.click(screen.getByRole("button", { name: "Paste screenshot" }));

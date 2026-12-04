@@ -1,8 +1,8 @@
 import { Button } from "@platform/ui";
 import ChecklistRow from "@/games/wow-forever/components/shared/ChecklistRow";
 import GuideSection from "@/games/wow-forever/components/shared/GuideSection";
-import { GOLD_DONT_DO } from "@/games/wow-forever/data/gold/goldTips";
-import { useChecklist } from "@/games/wow-forever/hooks/useChecklist";
+import { GOLD_DONT_DO } from "@mygamingassistant/api-client/wow/data/gold/goldTips";
+import { useChecklist } from "@mygamingassistant/api-client/wow/hooks/useChecklist";
 
 export const GOLD_CHECKLIST_STORAGE_KEY = "mga.wowForever.gold.checklist.v1";
 

@@ -6,7 +6,7 @@ import {
   isSideways,
   type PictureSize,
   type PlacedEdgeLabel,
-} from "@/games/wow-forever/worldMap/edgeLabelLayout";
+} from "@mygamingassistant/api-client/wow/worldMap/edgeLabelLayout";
 
 interface MapEdgeLabelProps {
   placed: PlacedEdgeLabel;

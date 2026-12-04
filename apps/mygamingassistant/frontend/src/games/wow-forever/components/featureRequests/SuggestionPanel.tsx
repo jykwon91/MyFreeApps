@@ -2,13 +2,13 @@ import type { RefObject } from "react";
 import { AlertBox } from "@platform/ui";
 import OpenInBrowserButton from "@/components/discord/OpenInBrowserButton";
 import SuggestionResult from "@/games/wow-forever/components/featureRequests/SuggestionResult";
-import { SUGGEST_COPY } from "@/games/wow-forever/data/featureRequests/suggestCopy";
+import { SUGGEST_COPY } from "@mygamingassistant/api-client/wow/data/featureRequests/suggestCopy";
 import {
   isHumanCheckedFeatureBrowserOnly,
   isHumanCheckedFeatureOffered,
 } from "@/games/wow-forever/lib/humanCheckAvailability";
-import type { AboutYouState } from "@/games/wow-forever/types/featureRequests/aboutYouState";
-import type { SuggestionSubmitState } from "@/games/wow-forever/types/featureRequests/suggestionSubmitState";
+import type { AboutYouState } from "@mygamingassistant/api-client/wow/types/featureRequests/aboutYouState";
+import type { SuggestionSubmitState } from "@mygamingassistant/api-client/wow/types/featureRequests/suggestionSubmitState";
 
 interface SuggestionPanelProps {
   submit: SuggestionSubmitState;

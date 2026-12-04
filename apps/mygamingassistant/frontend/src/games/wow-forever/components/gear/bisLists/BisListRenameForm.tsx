@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Button } from "@platform/ui";
-import { MAX_BIS_LIST_NAME_LENGTH } from "@/games/wow-forever/data/bisLists/bisListConfig";
+import { MAX_BIS_LIST_NAME_LENGTH } from "@mygamingassistant/api-client/wow/data/bisLists/bisListConfig";
 
 interface BisListRenameFormProps {
   name: string;

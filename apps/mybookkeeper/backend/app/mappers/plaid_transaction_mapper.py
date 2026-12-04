@@ -5,6 +5,7 @@ so the shared bank-row classifier files both sources identically.
 """
 from __future__ import annotations
 
+import datetime as _dt
 import uuid
 
 from app.core.plaid_category_constants import (
@@ -13,6 +14,7 @@ from app.core.plaid_category_constants import (
     PFC_PRIMARY_TO_SPENDING_CATEGORY,
 )
 from app.core.plaid_constants import PLAID_EXTERNAL_SOURCE
+from app.core.tax_year_after_date_change import tax_year_after_date_change
 from app.models.financial_accounts.financial_account import FinancialAccount
 from app.models.transactions.transaction import Transaction
 from app.schemas.plaid.wire.plaid_wire_category import PlaidWireCategory
@@ -62,6 +64,21 @@ def link_to_plaid(
         row.external_category = external_category
     if row.account_id is None:
         row.account_id = account_id
+
+
+def unlink_from_plaid(row: Transaction) -> None:
+    """Make a bill unpaid again: the bank withdrew the row that paid it, often
+    to send it again under a new id."""
+    row.external_source = None
+    row.external_id = None
+    row.external_category = None
+    row.account_id = None
+
+
+def take_payment_date(row: Transaction, paid_on: _dt.date) -> None:
+    """A bill counts when it was paid, so it takes the bank's date."""
+    row.tax_year = tax_year_after_date_change(row.tax_year, row.transaction_date, paid_on)
+    row.transaction_date = paid_on
 
 
 def new_transaction(

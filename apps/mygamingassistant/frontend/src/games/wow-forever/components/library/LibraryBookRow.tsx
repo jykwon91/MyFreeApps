@@ -2,11 +2,11 @@ import clsx from "clsx";
 import { MapPin } from "lucide-react";
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
-import { QUALITY_TEXT_CLASSES } from "@/games/wow-forever/data/itemQualityStyles";
-import { LIBRARY_UNKNOWN } from "@/games/wow-forever/data/library/libraryConfig";
-import { itemIcon } from "@/games/wow-forever/lib/icons/wowIcons";
-import type { LibraryBook } from "@/games/wow-forever/types/library/libraryBook";
-import { PROVENANCE } from "@/games/wow-forever/types/provenance/provenance";
+import { QUALITY_TEXT_CLASSES } from "@mygamingassistant/api-client/wow/data/itemQualityStyles";
+import { LIBRARY_UNKNOWN } from "@mygamingassistant/api-client/wow/data/library/libraryConfig";
+import { itemIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIcons";
+import type { LibraryBook } from "@mygamingassistant/api-client/wow/types/library/libraryBook";
+import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
 
 interface LibraryBookRowProps {
   book: LibraryBook;

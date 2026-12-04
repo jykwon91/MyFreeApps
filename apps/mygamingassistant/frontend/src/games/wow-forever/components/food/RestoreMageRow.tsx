@@ -1,7 +1,7 @@
 import ItemNameLink from "@/games/wow-forever/components/itemPages/ItemNameLink";
-import { describeAmount, describeMage } from "@/games/wow-forever/food/restoreText";
-import type { RestoreOption } from "@/games/wow-forever/types/restoreOption";
-import type { RestoreTrack } from "@/games/wow-forever/types/restoreTrack";
+import { describeAmount, describeMage } from "@mygamingassistant/api-client/wow/food/restoreText";
+import type { RestoreOption } from "@mygamingassistant/api-client/wow/types/restoreOption";
+import type { RestoreTrack } from "@mygamingassistant/api-client/wow/types/restoreTrack";
 
 /** The Mage's conjured food or drink, first in its section: free, at the highest rank you can eat. */
 export default function RestoreMageRow({ option, track }: { option: RestoreOption; track: RestoreTrack }) {

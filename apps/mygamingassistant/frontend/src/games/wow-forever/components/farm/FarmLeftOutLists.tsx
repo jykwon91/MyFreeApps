@@ -1,9 +1,9 @@
 import FarmMobList from "@/games/wow-forever/components/farm/FarmMobList";
 import InstanceDropList from "@/games/wow-forever/components/itemPages/InstanceDropList";
-import { FARM_TEXT } from "@/games/wow-forever/data/farm/farmConfig";
-import type { FarmDrop } from "@/games/wow-forever/types/farm/farmDrop";
-import type { FarmLookup } from "@/games/wow-forever/types/farm/farmLookup";
-import type { PlayerFaction } from "@/games/wow-forever/types/worldMap";
+import { FARM_TEXT } from "@mygamingassistant/api-client/wow/data/farm/farmConfig";
+import type { FarmDrop } from "@mygamingassistant/api-client/wow/types/farm/farmDrop";
+import type { FarmLookup } from "@mygamingassistant/api-client/wow/types/farm/farmLookup";
+import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
 
 interface FarmLeftOutListsProps {
   name: string;

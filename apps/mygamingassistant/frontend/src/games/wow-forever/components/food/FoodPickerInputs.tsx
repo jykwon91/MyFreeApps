@@ -2,10 +2,10 @@ import { Select } from "@platform/ui";
 import NumberField from "@/games/wow-forever/components/shared/NumberField";
 import LevelCapNote from "@/games/wow-forever/components/shared/LevelCapNote";
 import SegmentedToggle from "@/games/wow-forever/components/shared/SegmentedToggle";
-import { findClass, LEVELING_SPEC_ID } from "@/games/wow-forever/data/classes";
-import { levelCap, playerLevel } from "@/games/wow-forever/data/levelCap";
-import { FOOD_ACTIVITIES } from "@/games/wow-forever/food/foodActivities";
-import type { FoodPickerSettings } from "@/games/wow-forever/hooks/useFoodPickerSettings";
+import { findClass, LEVELING_SPEC_ID } from "@mygamingassistant/api-client/wow/data/classes";
+import { levelCap, playerLevel } from "@mygamingassistant/api-client/wow/data/levelCap";
+import { FOOD_ACTIVITIES } from "@mygamingassistant/api-client/wow/food/foodActivities";
+import type { FoodPickerSettings } from "@mygamingassistant/api-client/wow/hooks/useFoodPickerSettings";
 import ClassSelect from "@/games/wow-forever/components/shared/ClassSelect";
 
 interface FoodPickerInputsProps {

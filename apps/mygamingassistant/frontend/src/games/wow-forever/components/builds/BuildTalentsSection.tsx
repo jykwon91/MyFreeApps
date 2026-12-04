@@ -3,11 +3,11 @@ import LoadErrorRetry from "@/components/game/LoadErrorRetry";
 import NoTalentBuild from "@/games/wow-forever/components/builds/NoTalentBuild";
 import TalentPlanSkeleton from "@/games/wow-forever/components/builds/TalentPlanSkeleton";
 import TalentPlanView from "@/games/wow-forever/components/builds/TalentPlanView";
-import { WARLOCK_TALENT_BUILDS } from "@/games/wow-forever/data/builds/warlockTalentBuilds";
-import type { WowClassId } from "@/games/wow-forever/data/classes";
-import { useTalentClass } from "@/games/wow-forever/hooks/useTalentClass";
-import { talentPlan } from "@/games/wow-forever/lib/builds/talentPlan";
-import type { PlaystyleId } from "@/games/wow-forever/types/builds/playstyleId";
+import { WARLOCK_TALENT_BUILDS } from "@mygamingassistant/api-client/wow/data/builds/warlockTalentBuilds";
+import type { WowClassId } from "@mygamingassistant/api-client/wow/data/classes";
+import { useTalentClass } from "@mygamingassistant/api-client/wow/hooks/useTalentClass";
+import { talentPlan } from "@mygamingassistant/api-client/wow/lib/builds/talentPlan";
+import type { PlaystyleId } from "@mygamingassistant/api-client/wow/types/builds/playstyleId";
 
 interface BuildTalentsSectionProps {
   classId: WowClassId;

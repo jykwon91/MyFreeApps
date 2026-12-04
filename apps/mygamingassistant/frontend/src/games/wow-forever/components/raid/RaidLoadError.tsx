@@ -1,6 +1,6 @@
 import { LoadingButton } from "@platform/ui";
 import RaidPageMeta from "@/games/wow-forever/components/raid/RaidPageMeta";
-import { RAID_MAIN_CLASS } from "@/games/wow-forever/data/raidPage";
+import { RAID_MAIN_CLASS } from "@mygamingassistant/api-client/wow/data/raidPage";
 
 interface RaidLoadErrorProps {
   message: string;

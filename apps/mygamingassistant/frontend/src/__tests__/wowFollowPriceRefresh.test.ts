@@ -6,10 +6,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   PRICE_REFRESH_POLL_MS,
   PRICE_REFRESH_WATCH_TIMEOUT_MS,
-} from "@/games/wow-forever/data/priceRefreshConfig";
-import { followPriceRefresh } from "@/games/wow-forever/prices/followPriceRefresh";
-import { refreshBaselineOf } from "@/games/wow-forever/prices/priceRefresh";
-import type { PriceRefreshState } from "@/games/wow-forever/types/priceRefreshState";
+} from "@mygamingassistant/api-client/wow/data/priceRefreshConfig";
+import { followPriceRefresh } from "@mygamingassistant/api-client/wow/prices/followPriceRefresh";
+import { refreshBaselineOf } from "@mygamingassistant/api-client/wow/prices/priceRefresh";
+import type { PriceRefreshState } from "@mygamingassistant/api-client/wow/types/priceRefreshState";
 
 const MINUTE_MS = 60_000;
 

@@ -1,5 +1,6 @@
 import { useGetGamesQuery, useGetMapsQuery } from "@mygamingassistant/api-client/store/gamesApi";
 import { useGetLineupPackagesQuery } from "@mygamingassistant/api-client/store/lineupPackagesApi";
+import { isLineupGame } from "@mygamingassistant/api-client/utils/isLineupGame";
 import { EmptyState, ListSeparator, StaleDataBanner, useRefresh, useTheme } from "@platform/mobile";
 import { skipToken } from "@reduxjs/toolkit/query";
 import { useRouter } from "expo-router";
@@ -9,7 +10,6 @@ import { PACKAGES_MESSAGES } from "../../constants/packages";
 import { usePackageFilters } from "../../hooks/usePackageFilters";
 import { loadHint } from "../../utils/loadHint";
 import { hasPackageFilter, knownPackageFilters, NO_PACKAGE_FILTERS, packageFilterChips, sheetFilterCount } from "../../utils/packageFilters";
-import { phoneGames } from "../../utils/phoneGames";
 import PackageCard from "./PackageCard";
 import PackageFilterBar from "./PackageFilterBar";
 import PackageFiltersSheet from "./PackageFiltersSheet";
@@ -23,7 +23,7 @@ export default function PackagesScreen() {
   const { filters: addressFilters, setFilters } = usePackageFilters();
 
   const gamesQuery = useGetGamesQuery();
-  const games = useMemo(() => phoneGames(gamesQuery.data ?? []), [gamesQuery.data]);
+  const games = useMemo(() => (gamesQuery.data ?? []).filter(isLineupGame), [gamesQuery.data]);
   const selectedGame = games.find((game) => game.id === addressFilters.gameId);
   const mapsQuery = useGetMapsQuery(selectedGame?.slug ?? skipToken);
   const maps = mapsQuery.currentData;

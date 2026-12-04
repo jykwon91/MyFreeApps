@@ -1,5 +1,5 @@
 import { Clock } from "lucide-react";
-import { relativeTime } from "@/games/wow-forever/lib/serverStatusTime";
+import { relativeTime } from "@mygamingassistant/api-client/wow/lib/serverStatusTime";
 
 interface GuildMemberDataAgeProps {
   blizzard_updated_at: string | null;

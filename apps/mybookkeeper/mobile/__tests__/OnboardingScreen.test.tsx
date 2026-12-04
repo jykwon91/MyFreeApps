@@ -1,9 +1,12 @@
 import { ONBOARDING_MESSAGES } from "@mybookkeeper/api-client/constants/onboarding";
 import api from "@platform/core/lib/api";
-import { act, fireEvent, screen } from "@testing-library/react-native";
+import { baseApi } from "@platform/core/store/baseApi";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
+import { CanceledError } from "axios";
 import { AccessibilityInfo, BackHandler } from "react-native";
 import { ONBOARDING_TEST_IDS } from "../src/constants/onboarding";
 import OnboardingScreen from "../src/features/onboarding/OnboardingScreen";
+import { store } from "../src/lib/store";
 import { withFakeSession } from "../test-support/fakeSession";
 import { serveOnboarding } from "../test-support/onboardingServer";
 import { renderScreen, resetSignedInStore } from "../test-support/renderScreen";
@@ -216,5 +219,28 @@ describe("finishing the tax questions", () => {
     await fireEvent.press(next());
     expect(await screen.findByText(ONBOARDING_MESSAGES.success)).toBeOnTheScreen();
     expect(server.posts).toHaveLength(2);
+  });
+
+  it.each([
+    ["the API client cancels it because the sign-in changed", () => {
+      api.defaults.adapter = () => Promise.reject(new CanceledError());
+    }, async () => {}],
+    ["a cache reset aborts it", () => {}, async () => {
+      await act(async () => {
+        store.dispatch(baseApi.util.resetApiState());
+      });
+    }],
+  ])("says nothing when %s", async (_case, beforeSending, whileSending) => {
+    const server = serveOnboarding({ completeReply: "never" });
+    serverPosts = () => server.posts;
+    await show();
+    await answerAll();
+    beforeSending();
+    await fireEvent.press(next());
+    await whileSending();
+
+    await waitFor(() => expect(next()).toBeEnabled());
+    expect(screen.queryByText(ONBOARDING_MESSAGES.failure)).toBeNull();
+    expect(screen.queryByText(ONBOARDING_MESSAGES.offline)).toBeNull();
   });
 });

@@ -4,9 +4,9 @@ import LegacyNodeDetails from "@/games/wow-forever/components/legacy/LegacyNodeD
 import LegacyTreeTabs from "@/games/wow-forever/components/legacy/LegacyTreeTabs";
 import LegacyTreeView from "@/games/wow-forever/components/legacy/LegacyTreeView";
 import TalentShareBar from "@/games/wow-forever/components/talents/TalentShareBar";
-import { addBlock, removeBlock, totalSpent } from "@/games/wow-forever/lib/legacy/legacyRules";
-import type { LegacyData } from "@/games/wow-forever/types/legacy/legacyData";
-import type { LegacyPlanState } from "@/games/wow-forever/types/legacy/legacyPlanState";
+import { addBlock, removeBlock, totalSpent } from "@mygamingassistant/api-client/wow/lib/legacy/legacyRules";
+import type { LegacyData } from "@mygamingassistant/api-client/wow/types/legacy/legacyData";
+import type { LegacyPlanState } from "@mygamingassistant/api-client/wow/types/legacy/legacyPlanState";
 
 interface LegacyPlannerProps {
   data: LegacyData;

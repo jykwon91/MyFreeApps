@@ -17,13 +17,11 @@
  * Guard: does NOT fire while focus is inside an input/textarea/select/contenteditable.
  */
 import { useCallback, useEffect } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useMapBoardParams } from "@/hooks/useMapBoardParams";
 
 interface UseMapKeyboardShortcutsOptions {
   /** Utility slugs in display order (first 4 bind to q/w/e/r). */
   utilOptions: Array<{ value: string; label: string }>;
-  /** Currently selected utility slugs. */
-  selectedUtils: string[];
   /** Current side param ("any" | "side_a" | "side_b"). */
   side: string;
   /** Current zone slug (empty string = no panel). */
@@ -33,7 +31,7 @@ interface UseMapKeyboardShortcutsOptions {
   /** Currently expanded card index (for round mode cycling). */
   activeCardIndex: number;
   onSideChange: (side: string) => void;
-  onUtilToggle: (slugs: string[]) => void;
+  onUtilToggle: (slug: string) => void;
   onCloseZonePanel: () => void;
   onActiveCardIndexChange: (index: number) => void;
   onToggleShortcutsHelp: () => void;
@@ -52,7 +50,6 @@ function isInputTarget(e: KeyboardEvent): boolean {
 
 export function useMapKeyboardShortcuts({
   utilOptions,
-  selectedUtils,
   side: _side,
   zone,
   cardCount,
@@ -63,39 +60,7 @@ export function useMapKeyboardShortcuts({
   onActiveCardIndexChange,
   onToggleShortcutsHelp,
 }: UseMapKeyboardShortcutsOptions): void {
-  const [, setSearchParams] = useSearchParams();
-
-  const toggleParam = useCallback(
-    (param: string, value: string) => {
-      setSearchParams(
-        (prev) => {
-          const next = new URLSearchParams(prev);
-          if (next.get(param) === value) {
-            next.delete(param);
-          } else {
-            next.set(param, value);
-          }
-          return next;
-        },
-        { replace: true },
-      );
-    },
-    [setSearchParams],
-  );
-
-  const removeParam = useCallback(
-    (param: string) => {
-      setSearchParams(
-        (prev) => {
-          const next = new URLSearchParams(prev);
-          next.delete(param);
-          return next;
-        },
-        { replace: true },
-      );
-    },
-    [setSearchParams],
-  );
+  const { updateParam, toggleParam } = useMapBoardParams();
 
   const handleKeyDown = useCallback(
     (e: KeyboardEvent) => {
@@ -122,11 +87,7 @@ export function useMapKeyboardShortcuts({
           const idx = keyToIndex[e.key];
           const util = utilOptions[idx];
           if (!util) break; // game has fewer than needed utilities
-          const alreadySelected = selectedUtils.includes(util.value);
-          const next = alreadySelected
-            ? selectedUtils.filter((s) => s !== util.value)
-            : [...selectedUtils, util.value];
-          onUtilToggle(next);
+          onUtilToggle(util.value);
           break;
         }
 
@@ -150,7 +111,7 @@ export function useMapKeyboardShortcuts({
           if (zone) {
             onCloseZonePanel();
           } else {
-            removeParam("round");
+            updateParam("round", null);
           }
           break;
 
@@ -180,7 +141,6 @@ export function useMapKeyboardShortcuts({
     },
     [
       utilOptions,
-      selectedUtils,
       zone,
       cardCount,
       activeCardIndex,
@@ -190,7 +150,7 @@ export function useMapKeyboardShortcuts({
       onActiveCardIndexChange,
       onToggleShortcutsHelp,
       toggleParam,
-      removeParam,
+      updateParam,
     ],
   );
 

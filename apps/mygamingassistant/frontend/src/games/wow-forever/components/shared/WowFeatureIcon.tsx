@@ -1,4 +1,4 @@
-import { FALLBACK_FEATURE_ICON, FEATURE_ICONS } from "@/games/wow-forever/data/featureIcons";
+import { FALLBACK_FEATURE_ICON, FEATURE_ICONS } from "@/games/wow-forever/web/featureIcons";
 
 interface WowFeatureIconProps {
   /** `GameFeature.iconName`; unknown names get the fallback icon. */

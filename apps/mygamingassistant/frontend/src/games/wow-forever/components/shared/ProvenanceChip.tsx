@@ -1,8 +1,9 @@
 import clsx from "clsx";
-import { PROVENANCE_ICON } from "@/games/wow-forever/data/provenance/provenanceIcons";
-import { PROVENANCE_LABEL } from "@/games/wow-forever/data/provenance/provenanceLabels";
-import { PROVENANCE } from "@/games/wow-forever/types/provenance/provenance";
-import type { ProvenanceTag } from "@/games/wow-forever/types/provenance/provenanceTag";
+import { PROVENANCE_ICON } from "@mygamingassistant/api-client/wow/data/provenance/provenanceIcons";
+import { PROVENANCE_LABEL } from "@mygamingassistant/api-client/wow/data/provenance/provenanceLabels";
+import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
+import type { ProvenanceTag } from "@mygamingassistant/api-client/wow/types/provenance/provenanceTag";
+import { WOW_SYMBOLS } from "@/games/wow-forever/web/wowSymbols";
 
 interface ProvenanceChipProps extends Pick<ProvenanceTag, "provenance" | "date"> {
   className?: string;
@@ -10,7 +11,7 @@ interface ProvenanceChipProps extends Pick<ProvenanceTag, "provenance" | "date">
 
 /** The look of a provenance badge: icon + word in a neutral outline that never wraps. Unconfirmed is dashed. */
 export default function ProvenanceChip({ provenance, date, className }: ProvenanceChipProps) {
-  const Icon = PROVENANCE_ICON[provenance];
+  const Icon = WOW_SYMBOLS[PROVENANCE_ICON[provenance]];
   return (
     <span
       className={clsx(

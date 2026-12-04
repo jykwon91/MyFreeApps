@@ -1,6 +1,6 @@
 import GoldTipList from "@/games/wow-forever/components/gold/GoldTipList";
 import GuideSection from "@/games/wow-forever/components/shared/GuideSection";
-import { AH_BASICS, SELL_ITEMS, VENDOR_ITEMS } from "@/games/wow-forever/data/gold/goldTips";
+import { AH_BASICS, SELL_ITEMS, VENDOR_ITEMS } from "@mygamingassistant/api-client/wow/data/gold/goldTips";
 
 /** What to put on the auction house, what to vendor, and how to post. */
 export default function GoldSellSection() {

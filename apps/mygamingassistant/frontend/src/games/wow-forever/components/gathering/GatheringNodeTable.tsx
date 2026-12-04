@@ -1,8 +1,8 @@
 import GatheringNodeRow from "@/games/wow-forever/components/gathering/GatheringNodeRow";
-import type { ResolvedNode } from "@/games/wow-forever/types/gathering/resolvedNode";
+import type { ResolvedNode } from "@mygamingassistant/api-client/wow/types/gathering/resolvedNode";
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
-import { CLASSIC_RULE_TAG } from "@/games/wow-forever/data/provenance/provenanceTags";
-import { PROVENANCE } from "@/games/wow-forever/types/provenance/provenance";
+import { CLASSIC_RULE_TAG } from "@mygamingassistant/api-client/wow/data/provenance/provenanceTags";
+import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
 
 interface GatheringNodeTableProps {
   nodes: readonly ResolvedNode[];

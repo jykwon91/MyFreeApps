@@ -9,12 +9,12 @@ import GuildRollCall from "@/games/wow-forever/components/guild/GuildRollCall";
 import GuildShoutout from "@/games/wow-forever/components/guild/GuildShoutout";
 import GuildTitlesStrip from "@/games/wow-forever/components/guild/GuildTitlesStrip";
 import TabList from "@/games/wow-forever/components/shared/TabList";
-import { GUILD_TAB_LABELS, GUILD_TABS, GUILD_TABS_LABEL } from "@/games/wow-forever/data/guild/guildTabs";
-import { useLeaderboardParams } from "@/games/wow-forever/hooks/useLeaderboardParams";
-import { awardGuildTitles } from "@/games/wow-forever/lib/guild/guildTitles";
-import { tabId, tabPanelId } from "@/games/wow-forever/lib/shared/tabIds";
-import type { GuildResponse } from "@/games/wow-forever/types/guild/guildResponse";
-import type { GuildTab } from "@/games/wow-forever/types/guild/guildTab";
+import { GUILD_TAB_LABELS, GUILD_TABS, GUILD_TABS_LABEL } from "@mygamingassistant/api-client/wow/data/guild/guildTabs";
+import { useLeaderboardParams } from "@mygamingassistant/api-client/wow/hooks/useLeaderboardParams";
+import { awardGuildTitles } from "@mygamingassistant/api-client/wow/lib/guild/guildTitles";
+import { tabId, tabPanelId } from "@mygamingassistant/api-client/wow/lib/shared/tabIds";
+import type { GuildResponse } from "@mygamingassistant/api-client/wow/types/guild/guildResponse";
+import type { GuildTab } from "@mygamingassistant/api-client/wow/types/guild/guildTab";
 
 interface GuildPageSectionsProps {
   guild: GuildResponse;

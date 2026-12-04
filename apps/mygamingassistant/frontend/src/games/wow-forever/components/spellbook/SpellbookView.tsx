@@ -4,10 +4,10 @@ import EmptyStateNote from "@/games/wow-forever/components/shared/EmptyStateNote
 import SpellCard from "@/games/wow-forever/components/spellbook/SpellCard";
 import SpellbookFiltersBar from "@/games/wow-forever/components/spellbook/SpellbookFiltersBar";
 import { useScrollToHash } from "@/games/wow-forever/hooks/useScrollToHash";
-import { useSpellbookFilters } from "@/games/wow-forever/hooks/useSpellbookFilters";
-import { filterSpells } from "@/games/wow-forever/lib/spellbook/filterSpells";
-import { spellAnchorId } from "@/games/wow-forever/lib/spellbook/spellbookLinks";
-import type { SpellbookClass } from "@/games/wow-forever/types/spellbook/spellbookClass";
+import { useSpellbookFilters } from "@mygamingassistant/api-client/wow/hooks/useSpellbookFilters";
+import { filterSpells } from "@mygamingassistant/api-client/wow/lib/spellbook/filterSpells";
+import { spellAnchorId } from "@mygamingassistant/api-client/wow/lib/spellbook/spellbookLinks";
+import type { SpellbookClass } from "@mygamingassistant/api-client/wow/types/spellbook/spellbookClass";
 
 /** The filters, then the matching spells grouped under their spell tab. */
 export default function SpellbookView({ data }: { data: SpellbookClass }) {

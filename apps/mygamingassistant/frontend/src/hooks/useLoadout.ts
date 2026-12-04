@@ -54,8 +54,8 @@ export interface UseLoadoutReturn {
   setLoadout: (slugs: string[]) => void;
   /** Toggle a single utility slug in/out of the loadout. */
   toggleLoadout: (slug: string) => void;
-  /** Clear the loadout entirely. */
-  clearLoadout: () => void;
+  /** Clear this side's loadout, and the one saved for `landingSide` when the view is moving there. */
+  clearLoadout: (landingSide?: string) => void;
 }
 
 export function useLoadout(gameSlug: string, side: string): UseLoadoutReturn {
@@ -94,10 +94,14 @@ export function useLoadout(gameSlug: string, side: string): UseLoadoutReturn {
     [key],
   );
 
-  const clearLoadout = useCallback(() => {
-    writeLoadout(key, []);
-    setLoadoutState([]);
-  }, [key]);
+  const clearLoadout = useCallback(
+    (landingSide?: string) => {
+      writeLoadout(key, []);
+      if (landingSide) writeLoadout(storageKey(gameSlug, landingSide), []);
+      setLoadoutState([]);
+    },
+    [key, gameSlug],
+  );
 
   return { loadout, setLoadout, toggleLoadout, clearLoadout };
 }

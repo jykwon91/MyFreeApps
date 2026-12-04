@@ -1,9 +1,9 @@
 import clsx from "clsx";
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
-import type { GuideProfession } from "@/games/wow-forever/data/professions/professionPicker";
-import { professionIcon } from "@/games/wow-forever/lib/icons/wowIcons";
-import { memberProfessions } from "@/games/wow-forever/lib/guild/guildMemberProfessions";
-import type { GuildMember } from "@/games/wow-forever/types/guild/guildMember";
+import type { GuideProfession } from "@mygamingassistant/api-client/wow/data/professions/professionPicker";
+import { professionIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIcons";
+import { memberProfessions } from "@mygamingassistant/api-client/wow/lib/guild/guildMemberProfessions";
+import type { GuildMember } from "@mygamingassistant/api-client/wow/types/guild/guildMember";
 
 interface GuildMemberProfessionsProps {
   member: GuildMember;

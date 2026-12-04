@@ -1,7 +1,7 @@
-import { TOP_ITEMS_PER_SLOT } from "@/games/wow-forever/data/gear/gearPageConfig";
-import { GEAR_SLOT_GROUPS } from "@/games/wow-forever/data/gear/gearSlotGroups";
-import type { WowClassId } from "@/games/wow-forever/data/classes";
-import { groupUsable } from "@/games/wow-forever/gear/gearFilters";
+import { TOP_ITEMS_PER_SLOT } from "@mygamingassistant/api-client/wow/data/gear/gearPageConfig";
+import { GEAR_SLOT_GROUPS } from "@mygamingassistant/api-client/wow/data/gear/gearSlotGroups";
+import type { WowClassId } from "@mygamingassistant/api-client/wow/data/classes";
+import { groupUsable } from "@mygamingassistant/api-client/wow/gear/gearFilters";
 
 const ROWS = Array.from({ length: TOP_ITEMS_PER_SLOT }, (_, i) => i);
 

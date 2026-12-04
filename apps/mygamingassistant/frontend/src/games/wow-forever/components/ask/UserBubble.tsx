@@ -1,4 +1,4 @@
-import { ASK_COPY } from "@/games/wow-forever/data/ask/askCopy";
+import { ASK_COPY } from "@mygamingassistant/api-client/wow/data/ask/askCopy";
 
 interface UserBubbleProps {
   question: string;

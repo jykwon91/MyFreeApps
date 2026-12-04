@@ -1,7 +1,7 @@
 import { Fragment, type ReactNode } from "react";
-import { RAID_SECTION_HEADING_CLASS, SEGMENT_KIND, TIME_STYLE } from "@/games/wow-forever/data/raidPage";
+import { RAID_SECTION_HEADING_CLASS, SEGMENT_KIND, TIME_STYLE } from "@mygamingassistant/api-client/wow/data/raidPage";
 import { formatDiscordTime, unixIso } from "@/games/wow-forever/lib/raidTime";
-import type { Segment } from "@/games/wow-forever/types/raid";
+import type { Segment } from "@mygamingassistant/api-client/wow/types/raid";
 
 interface RaidDescriptionProps {
   segments: Segment[];

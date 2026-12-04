@@ -1,5 +1,5 @@
 import ItemNameLink from "@/games/wow-forever/components/itemPages/ItemNameLink";
-import type { CrateBundle } from "@/games/wow-forever/types/crates/crateBundle";
+import type { CrateBundle } from "@mygamingassistant/api-client/wow/types/crates/crateBundle";
 
 /** "10 x [icon] Stranglekelp": how many of the material, then its icon and name as a link. */
 export default function CrateBundleLabel({ bundle }: { bundle: CrateBundle }) {

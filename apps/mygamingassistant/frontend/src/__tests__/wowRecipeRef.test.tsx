@@ -2,11 +2,11 @@ import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import RecipeRef from "@/games/wow-forever/components/recipes/RecipeRef";
-import { recipeEntryLookup } from "@/games/wow-forever/lib/recipes/recipeEntryLookup";
-import type { RecipeEntry } from "@/games/wow-forever/types/recipes/recipeEntry";
+import { recipeEntryLookup } from "@mygamingassistant/api-client/wow/lib/recipes/recipeEntryLookup";
+import type { RecipeEntry } from "@mygamingassistant/api-client/wow/types/recipes/recipeEntry";
 
 const mockRecipeLookup = vi.fn();
-vi.mock("@/games/wow-forever/hooks/useRecipeLookup", () => ({ useRecipeLookup: () => mockRecipeLookup() }));
+vi.mock("@mygamingassistant/api-client/wow/hooks/useRecipeLookup", () => ({ useRecipeLookup: () => mockRecipeLookup() }));
 
 const LINEN_ENTRY = {
   key: "tailoring:2963", profession: "tailoring", name: "Bolt of Linen Cloth", icon: { fileDataId: 132889, quality: "common" },

@@ -1,0 +1,44 @@
+import { useCallback, useState } from "react";
+import { SERVICE_KIND } from "../data/worldMap/serviceKinds";
+
+/**
+ * What the player is looking for on the World Map — the "finding" filters.
+ * Deliberately NOT the "You" section (faction / class / zone / level /
+ * position): that is who the player is, remembered per viewer, and a
+ * filter reset must never forget it. The map layers are `useMapLayers`
+ * (remembered between visits); "Reset filters" resets both.
+ */
+export interface FindFilters {
+  findFilterId: string;
+  showAllClasses: boolean;
+  includeOtherFaction: boolean;
+}
+
+export const DEFAULT_FIND_FILTERS: FindFilters = {
+  findFilterId: SERVICE_KIND.classTrainer,
+  showAllClasses: false,
+  includeOtherFaction: false,
+};
+
+export function isDefaultFindFilters(f: FindFilters): boolean {
+  const d = DEFAULT_FIND_FILTERS;
+  return (
+    f.findFilterId === d.findFilterId &&
+    f.showAllClasses === d.showAllClasses &&
+    f.includeOtherFaction === d.includeOtherFaction
+  );
+}
+
+export interface FindFiltersState {
+  filters: FindFilters;
+  update: (patch: Partial<FindFilters>) => void;
+  reset: () => void;
+  atDefaults: boolean;
+}
+
+export function useFindFilters(): FindFiltersState {
+  const [filters, setFilters] = useState<FindFilters>(DEFAULT_FIND_FILTERS);
+  const update = useCallback((patch: Partial<FindFilters>) => setFilters((f) => ({ ...f, ...patch })), []);
+  const reset = useCallback(() => setFilters(DEFAULT_FIND_FILTERS), []);
+  return { filters, update, reset, atDefaults: isDefaultFindFilters(filters) };
+}

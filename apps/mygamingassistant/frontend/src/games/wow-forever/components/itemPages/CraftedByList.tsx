@@ -5,12 +5,12 @@ import RecipeLearnDetail from "@/games/wow-forever/components/recipes/RecipeLear
 import ItemCountList from "@/games/wow-forever/components/shared/ItemCountList";
 import ItemIcon from "@/games/wow-forever/components/shared/ItemIcon";
 import { DETAIL_LINK } from "@/games/wow-forever/components/food/detail/detailStyles";
-import { useRecipeLookup } from "@/games/wow-forever/hooks/useRecipeLookup";
-import { useVendorPlace } from "@/games/wow-forever/hooks/useVendorPlace";
-import { craftedLine, craftingGuideHref, professionLabel } from "@/games/wow-forever/lib/itemPages/craftedText";
-import { findRecipeEntry } from "@/games/wow-forever/lib/recipes/recipeEntryLookup";
-import type { CraftedBy } from "@/games/wow-forever/types/itemPages/craftedBy";
-import type { PlayerFaction } from "@/games/wow-forever/types/worldMap";
+import { useRecipeLookup } from "@mygamingassistant/api-client/wow/hooks/useRecipeLookup";
+import { useVendorPlace } from "@mygamingassistant/api-client/wow/hooks/useVendorPlace";
+import { craftedLine, craftingGuideHref, professionLabel } from "@mygamingassistant/api-client/wow/lib/itemPages/craftedText";
+import { findRecipeEntry } from "@mygamingassistant/api-client/wow/lib/recipes/recipeEntryLookup";
+import type { CraftedBy } from "@mygamingassistant/api-client/wow/types/itemPages/craftedBy";
+import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
 
 interface CraftedByListProps {
   crafted: readonly CraftedBy[];

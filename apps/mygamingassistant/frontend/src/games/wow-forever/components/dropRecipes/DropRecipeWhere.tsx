@@ -1,12 +1,12 @@
 import FoodMobRow from "@/games/wow-forever/components/food/detail/FoodMobRow";
 import InstanceDropRow from "@/games/wow-forever/components/itemPages/InstanceDropRow";
-import { DROP_RECIPES_TEXT } from "@/games/wow-forever/data/dropRecipes/dropRecipesConfig";
-import { hostileGroundLabel, levelRange, notAFarmLabel } from "@/games/wow-forever/food/recipeSources";
-import { killsPerDrop } from "@/games/wow-forever/lib/dropRecipes/killsPerDrop";
-import { RAID_NOTE } from "@/games/wow-forever/lib/itemPages/describeItem";
-import type { DropRecipe } from "@/games/wow-forever/types/dropRecipes/dropRecipe";
-import { INSTANCE_KIND } from "@/games/wow-forever/types/itemPages/instanceKind";
-import type { PlayerFaction } from "@/games/wow-forever/types/worldMap";
+import { DROP_RECIPES_TEXT } from "@mygamingassistant/api-client/wow/data/dropRecipes/dropRecipesConfig";
+import { hostileGroundLabel, levelRange, notAFarmLabel } from "@mygamingassistant/api-client/wow/food/recipeSources";
+import { killsPerDrop } from "@mygamingassistant/api-client/wow/lib/dropRecipes/killsPerDrop";
+import { RAID_NOTE } from "@mygamingassistant/api-client/wow/lib/itemPages/describeItem";
+import type { DropRecipe } from "@mygamingassistant/api-client/wow/types/dropRecipes/dropRecipe";
+import { INSTANCE_KIND } from "@mygamingassistant/api-client/wow/types/itemPages/instanceKind";
+import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
 
 interface DropRecipeWhereProps {
   recipe: DropRecipe;

@@ -1,7 +1,7 @@
 import SpellRankLearn from "@/games/wow-forever/components/spellbook/SpellRankLearn";
 import SpellRankLevel from "@/games/wow-forever/components/spellbook/SpellRankLevel";
 import SpellRankText from "@/games/wow-forever/components/spellbook/SpellRankText";
-import type { SpellbookRank } from "@/games/wow-forever/types/spellbook/spellbookRank";
+import type { SpellbookRank } from "@mygamingassistant/api-client/wow/types/spellbook/spellbookRank";
 
 /** One rank: its label, learn level, how it's learned, then its tooltip. */
 export default function SpellRankRow({ rank }: { rank: SpellbookRank }) {

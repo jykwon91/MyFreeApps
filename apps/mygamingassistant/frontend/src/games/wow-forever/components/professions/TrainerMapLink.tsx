@@ -1,6 +1,6 @@
 import { MapPin } from "lucide-react";
 import { Link } from "react-router-dom";
-import type { TrainerNpc } from "@/games/wow-forever/data/professions/professionTypes";
+import type { TrainerNpc } from "@mygamingassistant/api-client/wow/data/professions/professionTypes";
 
 /** "Show on map": the World Map opened on this trainer, with directions from where you are. */
 export default function TrainerMapLink({ npc }: { npc: TrainerNpc }) {

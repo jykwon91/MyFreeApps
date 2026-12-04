@@ -4,7 +4,10 @@ import type { AppTableFeatures } from "@/shared/lib/table-features";
 import type { Document } from "@mybookkeeper/api-client/types/document/document";
 import { DOCUMENT_TYPE_LABELS } from "@/shared/lib/constants";
 import EmptyState from "@/shared/components/ui/EmptyState";
-import { DataTableHeaderCell } from "@platform/ui";
+import { DataTableHeaderCell, LoadingStatus } from "@platform/ui";
+import DocumentCardSkeleton from "@/app/features/documents/DocumentCardSkeleton";
+import DocumentSkeletonRows from "@/app/features/documents/DocumentSkeletonRows";
+import { DOCUMENT_SKELETON_ROW_COUNT } from "@/shared/lib/document-skeleton-columns";
 import { ColumnFilter } from "@/shared/components/table";
 import StatusBadge from "@/app/features/documents/StatusBadge";
 import DocumentRowActions from "@/app/features/documents/DocumentRowActions";
@@ -19,6 +22,8 @@ interface FilterOptions {
 
 export interface DocumentTableProps {
   table: ReactTable<AppTableFeatures, Document>;
+  /** The rows of a new filter are on their way: the header and its filters stay up, the body waits. */
+  isLoadingRows?: boolean;
   colCount: number;
   filterOptions: FilterOptions;
   onRowClick?: (doc: Document) => void;
@@ -36,6 +41,7 @@ export interface DocumentTableProps {
 
 export default function DocumentTable({
   table,
+  isLoadingRows = false,
   colCount,
   filterOptions,
   onRowClick,
@@ -50,14 +56,16 @@ export default function DocumentTable({
   onLoadMore,
 }: DocumentTableProps) {
   const shown = table.getRowModel().rows.length;
+  const isEmpty = !isLoadingRows && shown === 0;
 
   return (
     <div className="border rounded-lg overflow-hidden md:flex md:flex-col md:min-h-0 md:flex-1">
       {/* Mobile card view */}
       <div className="md:hidden divide-y">
-        {table.getRowModel().rows.length === 0 ? (
-          <EmptyState message="No documents found" />
-        ) : (
+        {isLoadingRows &&
+          Array.from({ length: DOCUMENT_SKELETON_ROW_COUNT }, (_, i) => <DocumentCardSkeleton key={i} canWrite={canWrite} />)}
+        {isEmpty && <EmptyState message="No documents found" />}
+        {!isLoadingRows && (
           table.getRowModel().rows.map((row) => {
             const doc = row.original;
             const typeLabel = doc.document_type
@@ -109,6 +117,8 @@ export default function DocumentTable({
         )}
       </div>
 
+      {isLoadingRows ? <LoadingStatus label="Loading documents…" /> : null}
+
       {/* Desktop table */}
       <div className="hidden md:block flex-1 overflow-auto">
         <table className="w-full text-sm min-w-[600px]">
@@ -135,7 +145,8 @@ export default function DocumentTable({
             ))}
           </thead>
           <tbody className="divide-y">
-            {table.getRowModel().rows.map((row) => (
+            {isLoadingRows ? <DocumentSkeletonRows /> : null}
+            {!isLoadingRows && table.getRowModel().rows.map((row) => (
               <Fragment key={row.original.id}>
                 <tr
                   className={`hover:bg-muted/50 transition-colors ${onRowClick ? "cursor-pointer" : ""}`}
@@ -149,7 +160,7 @@ export default function DocumentTable({
                 </tr>
               </Fragment>
             ))}
-            {table.getRowModel().rows.length === 0 && (
+            {isEmpty && (
               <tr>
                 <td colSpan={colCount}>
                   <EmptyState message="No documents found" />
@@ -162,7 +173,7 @@ export default function DocumentTable({
 
       <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-t bg-muted/30 text-sm text-muted-foreground shrink-0">
         <span data-testid="documents-shown-count">
-          {shown === total ? formatCount(total, "document") : `${shown} of ${formatCount(total, "document")}`}
+          {isLoadingRows ? null : shown === total ? formatCount(total, "document") : `${shown} of ${formatCount(total, "document")}`}
         </span>
         <LoadMoreButton hasNextPage={hasNextPage} isFetchingNextPage={isFetchingNextPage} onLoadMore={onLoadMore} />
       </div>

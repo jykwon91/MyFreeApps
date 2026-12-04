@@ -47,6 +47,52 @@ describe("MGA Buffs files", () => {
   });
 });
 
+describe("MGA Buffs pet", () => {
+  const quiet = `${ARMORED}; ${FED}; units.player.level = 15`;
+  const alone = `${quiet}; units.pet = nil`;
+  const hunter = 'units.player = unit("HUNTER", 20, "Me", { buffs = { buff("Well Fed", now + 600) } }); units.pet = nil';
+
+  it("reminds a Warlock with no demon out, and a Hunter with no pet", () => {
+    expect(rows(run(alone))).toEqual(["No demon out: summon one"]);
+    expect(rows(run(hunter))).toEqual(["No pet out: Call Pet or Revive Pet"]);
+    expect(rows(run(quiet))).toEqual([]);
+  });
+
+  it("says when the pet is dead", () => {
+    expect(rows(run(`${quiet}; units.pet.dead = true`))).toEqual(["Your pet is dead"]);
+  });
+
+  it("stays quiet until you can summon or call a pet, and for other classes", () => {
+    const unlearn = [688, 697, 712, 713, 691].map((id) => `knownSpells[${id}] = false`).join("; ");
+    expect(rows(run(`${alone}; ${unlearn}`))).toEqual([]);
+    expect(rows(run(`${hunter}; knownSpells[883] = false`))).toEqual([]);
+    expect(rows(run('units.player = unit("ROGUE", 30, "Me", { buffs = { buff("Well Fed", now + 600) } }); units.pet = nil'))).toEqual([]);
+  });
+
+  it("leaves a Warlock who sacrificed their demon alone, and one whose buffs are hidden", () => {
+    for (const name of ["Burning Shadow", "Fel Stamina", "Touch of Fire", "Fel Energy"]) {
+      expect(rows(run(`${alone}; table.insert(units.player.buffs, buff("${name}", now + 7000))`))).toEqual([]);
+    }
+    expect(rows(run(`${alone}; units.player.secret = true`))).toEqual([]);
+  });
+
+  it("stays quiet mounted or flying, and gives the pet a moment to come back", () => {
+    expect(rows(run(`${alone}; mounted = true`))).toEqual([]);
+    expect(rows(run(`${alone}; onTaxi = true`))).toEqual([]);
+    expect(rows(run(`${alone}; mounted = true`, "clear(); mounted = false; now = now + 1; tick()"))).toEqual([]);
+    expect(rows(run(`${alone}; mounted = true`, "clear(); mounted = false; now = now + 4; tick()"))).toEqual(["No demon out: summon one"]);
+  });
+
+  it("flashes when the pet goes, and clears when one is summoned", () => {
+    expect(run(quiet, 'clear(); units.pet = nil; fire("UNIT_PET", "player")')).toEqual(["row: No demon out: summon one", "flash: No demon out: summon one", "sound"]);
+    expect(run(alone, 'clear(); units.pet = unit("WARRIOR", 15, "Imp"); fire("UNIT_PET", "player")')).toEqual(["hidden"]);
+  });
+
+  it("turns off from the slash command", () => {
+    expect(rows(run(alone, `clear(); SlashCmdList.MGABUFFS("pet"); clear(); tick()`))).toEqual([]);
+  });
+});
+
 describe("MGA Buffs armor", () => {
   it("lists what a Warlock is missing at login without a flash, then flashes a new reminder once with a sound", () => {
     const lines = run("");
@@ -438,7 +484,7 @@ describe("MGA Buffs options window", () => {
   it("shows what's missing in chat with its button", () => {
     const lines = run("units.player.level = 15", `clear(); click(MGABuffsOptions_status)`);
     expect(lines.slice(0, 3)).toEqual([
-      "chat: MGA Buffs: armor on, soulstone on, healthstone on, stone on, food on, group on, party on; warns 3 min before a buff runs out; sound on.",
+      "chat: MGA Buffs: pet on, armor on, soulstone on, healthstone on, stone on, food on, group on, party on; warns 3 min before a buff runs out; sound on.",
       "chat: MGA Buffs: No Demon Skin",
       "chat: MGA Buffs: Not Well Fed: eat buff food",
     ]);
@@ -524,7 +570,7 @@ describe("MGA Buffs slash command", () => {
 
   it("explains itself for anything else", () => {
     expect(run("", `clear(); ${slash("help")}`)).toEqual([
-      "chat: MGA Buffs: /mgabuffs opens the options. Shortcuts: status | armor | soulstone | healthstone | stone | food | group | party | minutes N | sound | unlock | lock | reset",
+      "chat: MGA Buffs: /mgabuffs opens the options. Shortcuts: status | pet | armor | soulstone | healthstone | stone | food | group | party | minutes N | sound | unlock | lock | reset",
     ]);
   });
 });

@@ -11,11 +11,15 @@ import {
 import api from "@/lib/api";
 import { store } from "@/lib/store";
 import { MGA_DISCORD_URL_MAPPINGS } from "@/constants/discordActivity";
+import { configureWowPlatform } from "@mygamingassistant/api-client/wow/lib/platform/wowPlatform";
+import { webPlatform } from "@/games/wow-forever/web/webPlatform";
 import App from "./App";
 import "./index.css";
 
 const rootEl = document.getElementById("root");
 if (!rootEl) throw new Error("Root element not found");
+
+configureWowPlatform(webPlatform);
 
 // A tab opened before a deploy can't load the new build's lazy chunks —
 // reload once onto the new build (guarded so it can never loop).

@@ -1,14 +1,14 @@
 import clsx from "clsx";
-import { GUILD_HELP_TEXT, HELP_MODE_LABELS, HELP_MODES, HELP_TYPE_LABELS, HELP_TYPES } from "@/games/wow-forever/data/guild/guildHelpConfig";
-import { GUILD_CONTROL, GUILD_PROFESSION_CHIP, GUILD_PROFESSION_CHIP_ON } from "@/games/wow-forever/data/guild/guildStyles";
-import { memberFullName } from "@/games/wow-forever/lib/guild/guildMembers";
-import type { GuildHelpFilters } from "@/games/wow-forever/types/guild/guildHelpFilters";
-import type { GuildHelpMember } from "@/games/wow-forever/types/guild/guildHelpMember";
+import { GUILD_HELP_TEXT, HELP_MODE_LABELS, HELP_MODES, HELP_TYPE_LABELS, HELP_TYPES } from "@mygamingassistant/api-client/wow/data/guild/guildHelpConfig";
+import { GUILD_CONTROL, GUILD_PROFESSION_CHIP, GUILD_PROFESSION_CHIP_ON } from "@mygamingassistant/api-client/wow/data/guild/guildStyles";
+import { memberFullName } from "@mygamingassistant/api-client/wow/lib/guild/guildMembers";
+import type { GuildHelpFilters } from "@mygamingassistant/api-client/wow/types/guild/guildHelpFilters";
+import type { GuildHelpMember } from "@mygamingassistant/api-client/wow/types/guild/guildHelpMember";
 
 interface GuildHelpFilterBarProps {
   members: readonly GuildHelpMember[];
   filters: GuildHelpFilters;
-  onChange: (filters: GuildHelpFilters) => void;
+  onChange: (patch: Partial<GuildHelpFilters>) => void;
 }
 
 /**
@@ -34,7 +34,7 @@ export default function GuildHelpFilterBar({ members, filters, onChange }: Guild
             key={t}
             type="button"
             aria-pressed={type === t}
-            onClick={() => onChange({ ...filters, type: t })}
+            onClick={() => onChange({ type: t })}
             className={clsx(GUILD_PROFESSION_CHIP, type === t && GUILD_PROFESSION_CHIP_ON)}
           >
             {HELP_TYPE_LABELS[t]}
@@ -47,7 +47,7 @@ export default function GuildHelpFilterBar({ members, filters, onChange }: Guild
             key={m}
             type="button"
             aria-pressed={mode === m}
-            onClick={() => onChange({ ...filters, mode: m })}
+            onClick={() => onChange({ mode: m })}
             className={clsx(GUILD_PROFESSION_CHIP, mode === m && GUILD_PROFESSION_CHIP_ON)}
           >
             {HELP_MODE_LABELS[m]}
@@ -63,7 +63,7 @@ export default function GuildHelpFilterBar({ members, filters, onChange }: Guild
             <select
               id="help-by-picker"
               value={bySlug ?? ""}
-              onChange={(e) => onChange({ ...filters, bySlug: e.target.value || null })}
+              onChange={(e) => onChange({ bySlug: e.target.value || null })}
               className={GUILD_CONTROL}
               data-testid="help-by-picker"
             >
@@ -82,7 +82,7 @@ export default function GuildHelpFilterBar({ members, filters, onChange }: Guild
             <select
               id="help-for-picker"
               value={forSlug ?? ""}
-              onChange={(e) => onChange({ ...filters, forSlug: e.target.value || null })}
+              onChange={(e) => onChange({ forSlug: e.target.value || null })}
               className={GUILD_CONTROL}
               data-testid="help-for-picker"
             >

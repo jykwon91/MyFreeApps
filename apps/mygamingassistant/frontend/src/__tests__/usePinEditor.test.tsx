@@ -21,7 +21,8 @@ vi.mock("@mygamingassistant/api-client/store/lineupsApi", () => ({
 
 const showSuccess = vi.fn();
 const showError = vi.fn();
-vi.mock("@platform/ui", () => ({
+vi.mock("@platform/ui", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   showSuccess: (...a: unknown[]) => showSuccess(...a),
   showError: (...a: unknown[]) => showError(...a),
   extractErrorMessage: () => "boom",

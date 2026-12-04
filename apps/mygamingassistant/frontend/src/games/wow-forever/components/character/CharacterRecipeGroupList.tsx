@@ -1,9 +1,9 @@
 import clsx from "clsx";
 import RecipeRef from "@/games/wow-forever/components/recipes/RecipeRef";
-import { SKILL_COLOR_STYLE } from "@/games/wow-forever/data/professions/gathering/skillColorStyle";
-import { recipeSpell } from "@/games/wow-forever/lib/character/characterProfessions";
-import type { KnownRecipeGroup } from "@/games/wow-forever/types/character/knownRecipeGroup";
-import type { RecipeProfession } from "@/games/wow-forever/types/recipes/recipeProfession";
+import { SKILL_COLOR_STYLE } from "@mygamingassistant/api-client/wow/data/professions/gathering/skillColorStyle";
+import { recipeSpell } from "@mygamingassistant/api-client/wow/lib/character/characterProfessions";
+import type { KnownRecipeGroup } from "@mygamingassistant/api-client/wow/types/character/knownRecipeGroup";
+import type { RecipeProfession } from "@mygamingassistant/api-client/wow/types/recipes/recipeProfession";
 
 interface CharacterRecipeGroupListProps {
   group: KnownRecipeGroup;

@@ -3,12 +3,12 @@ import AuctionHeaderRow from "@/games/wow-forever/components/auctionHouse/Auctio
 import AuctionMobileSort from "@/games/wow-forever/components/auctionHouse/AuctionMobileSort";
 import AuctionRow from "@/games/wow-forever/components/auctionHouse/AuctionRow";
 import AuctionShowMore from "@/games/wow-forever/components/auctionHouse/AuctionShowMore";
-import { AUCTION_PAGE_SIZE } from "@/games/wow-forever/data/auctionHouse/auctionFilterOptions";
-import type { AuctionUpgrade } from "@/games/wow-forever/types/auctionHouse/auctionUpgrade";
-import type { AuctionColumnSort } from "@/games/wow-forever/types/auctionHouse/auctionColumnSort";
-import type { BisPick } from "@/games/wow-forever/types/auctionHouse/bisPick";
-import type { AuctionPrice } from "@/games/wow-forever/types/auctionPrice";
-import type { SortDirection } from "@/games/wow-forever/types/professionTiers/sortDirection";
+import { AUCTION_PAGE_SIZE } from "@mygamingassistant/api-client/wow/data/auctionHouse/auctionFilterOptions";
+import type { AuctionUpgrade } from "@mygamingassistant/api-client/wow/types/auctionHouse/auctionUpgrade";
+import type { AuctionColumnSort } from "@mygamingassistant/api-client/wow/types/auctionHouse/auctionColumnSort";
+import type { BisPick } from "@mygamingassistant/api-client/wow/types/auctionHouse/bisPick";
+import type { AuctionPrice } from "@mygamingassistant/api-client/wow/types/auctionPrice";
+import type { SortDirection } from "@mygamingassistant/api-client/wow/types/professionTiers/sortDirection";
 
 interface AuctionResultsProps {
   /** Every match, in order; this shows the first page and a button for more. */

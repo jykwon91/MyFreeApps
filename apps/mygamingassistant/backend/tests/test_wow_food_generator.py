@@ -15,10 +15,9 @@ import pytest
 from scripts.wow_food.foods import parse_buff
 from scripts.wow_food.recipe_sources import MOB_COLUMNS, VENDOR_COLUMNS, LootIndex, _compact, _references
 from scripts.wow_food.tooltip import Effect, SpellBook, evaluate, format_duration
+from scripts.wow_paths import WOW_DATA_DIR
 
-FOOD_DATA = (
-    Path(__file__).resolve().parents[2] / "frontend" / "src" / "games" / "wow-forever" / "data" / "food"
-)
+FOOD_DATA = WOW_DATA_DIR / "food"
 
 
 def _effect(index: int, effect: int, bp: float = 0, *, aura: int = 0, period: int = 0, trigger: int = 0) -> Effect:
@@ -311,7 +310,7 @@ class TestConsumables:
         assert conjured_items(tables) == {100: {"spell": 2, "level": 50}}
 
     def test_generated_file_has_a_mage_drink_and_vendor_food(self) -> None:
-        path = Path(__file__).parents[2] / "frontend/src/games/wow-forever/data/food/consumables.json"
+        path = Path(__file__).parents[2] / "api-client/src/wow/data/food/consumables.json"
         by_name = {r["name"]: r for r in json.loads(path.read_text(encoding="utf-8"))["consumables"]}
         assert by_name["Conjured Crystal Water"]["mana"]["amount"] == 4200
         assert by_name["Conjured Crystal Water"]["conjure"]["level"] == 60

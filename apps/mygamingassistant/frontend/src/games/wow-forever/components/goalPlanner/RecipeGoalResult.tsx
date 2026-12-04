@@ -1,7 +1,7 @@
 import { Check, Plus } from "lucide-react";
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
-import { PLANNER_PROFESSION_LABELS } from "@/games/wow-forever/data/goalPlanner/goalPlannerConfig";
-import type { RecipeEntry } from "@/games/wow-forever/types/recipes/recipeEntry";
+import { PLANNER_PROFESSION_LABELS } from "@mygamingassistant/api-client/wow/data/goalPlanner/goalPlannerConfig";
+import type { RecipeEntry } from "@mygamingassistant/api-client/wow/types/recipes/recipeEntry";
 
 interface RecipeGoalResultProps {
   entry: RecipeEntry;

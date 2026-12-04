@@ -7,9 +7,9 @@ import {
   followCharacterSettings,
   usePlayerOverrides,
   usePlayerSettings,
-} from "@/games/wow-forever/hooks/usePlayerSettings";
-import { characterSkillIn } from "@/games/wow-forever/lib/character/characterSkill";
-import type { CharacterResponse } from "@/games/wow-forever/types/character/characterResponse";
+} from "@mygamingassistant/api-client/wow/hooks/usePlayerSettings";
+import { characterSkillIn } from "@mygamingassistant/api-client/wow/lib/character/characterSkill";
+import type { CharacterResponse } from "@mygamingassistant/api-client/wow/types/character/characterResponse";
 
 const SAVED = { faction: "A", classId: "warlock", zoneId: null, level: 40, position: null, characterSlug: "jason-kwon" };
 const NOW_59 = { faction: "A", classId: "warlock", level: 59, characterSlug: "jason-kwon" } as const;

@@ -12,7 +12,6 @@ damage tables, so their damage must stay blank.
 from __future__ import annotations
 
 import json
-from pathlib import Path
 from typing import Any
 
 import pytest
@@ -22,8 +21,9 @@ from app.services.wow.stat_keys import STAT_KEYS
 from scripts.wow_items.build import COLUMNS, JUNK_NAME, build_record, class_list, map_stats
 from scripts.wow_items.client_ids import STAT_KEY_BY_CLIENT_ID
 from scripts.wow_items.formula import BudgetTables, armor_value, round_half_up, stat_values, weapon_damage
+from scripts.wow_paths import WOW_DATA_DIR
 
-ITEMS_DIR = Path(__file__).resolve().parents[2] / "frontend" / "src" / "games" / "wow-forever" / "data" / "items"
+ITEMS_DIR = WOW_DATA_DIR / "items"
 CLASS_IDS = {"warrior", "paladin", "hunter", "rogue", "priest", "shaman", "mage", "warlock", "druid"}
 
 

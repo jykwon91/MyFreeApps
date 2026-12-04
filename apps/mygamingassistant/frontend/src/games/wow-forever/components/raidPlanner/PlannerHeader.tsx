@@ -1,10 +1,10 @@
 import { ExternalLink } from "lucide-react";
 import { Link } from "react-router-dom";
 import LinkExpiry from "@/games/wow-forever/components/raidPlanner/LinkExpiry";
-import { RAID_BUTTON_CLASS } from "@/games/wow-forever/data/raidPage";
-import { sizeLabel } from "@/games/wow-forever/lib/raidPlanLabels";
+import { RAID_BUTTON_CLASS } from "@mygamingassistant/api-client/wow/data/raidPage";
+import { sizeLabel } from "@mygamingassistant/api-client/wow/lib/raidPlanLabels";
 import { formatRaidClock, formatRaidDay } from "@/games/wow-forever/lib/raidTime";
-import type { RaidPlan } from "@/games/wow-forever/types/raidPlan";
+import type { RaidPlan } from "@mygamingassistant/api-client/wow/types/raidPlan";
 
 interface PlannerHeaderProps {
   plan: RaidPlan;

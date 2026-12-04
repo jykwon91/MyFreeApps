@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import spellsJson from "@/games/wow-forever/data/downrank/spells.json";
-import { levelCap } from "@/games/wow-forever/data/levelCap";
+import spellsJson from "@mygamingassistant/api-client/wow/data/downrank/spells.json";
+import { levelCap } from "@mygamingassistant/api-client/wow/data/levelCap";
 import {
   bestRanks,
   downrankFactor,
@@ -9,13 +9,13 @@ import {
   levelsGained,
   macroLine,
   spellSeconds,
-} from "@/games/wow-forever/lib/downrank/downrankMath";
-import { defaultFamilyId, parseDownrankSettings, writeDownrankSettings } from "@/games/wow-forever/lib/downrank/downrankParams";
-import { mergeDownrankFiles } from "@/games/wow-forever/lib/downrank/loadDownrank";
-import type { DownrankFamily } from "@/games/wow-forever/types/downrank/downrankFamily";
-import type { DownrankFile } from "@/games/wow-forever/types/downrank/downrankFile";
-import type { DownrankRank } from "@/games/wow-forever/types/downrank/downrankRank";
-import type { DownrankSettings } from "@/games/wow-forever/types/downrank/downrankSettings";
+} from "@mygamingassistant/api-client/wow/lib/downrank/downrankMath";
+import { defaultFamilyId, parseDownrankSettings, writeDownrankSettings } from "@mygamingassistant/api-client/wow/lib/downrank/downrankParams";
+import { mergeDownrankFiles } from "@mygamingassistant/api-client/wow/lib/downrank/loadDownrank";
+import type { DownrankFamily } from "@mygamingassistant/api-client/wow/types/downrank/downrankFamily";
+import type { DownrankFile } from "@mygamingassistant/api-client/wow/types/downrank/downrankFile";
+import type { DownrankRank } from "@mygamingassistant/api-client/wow/types/downrank/downrankRank";
+import type { DownrankSettings } from "@mygamingassistant/api-client/wow/types/downrank/downrankSettings";
 
 const FILE = spellsJson as DownrankFile;
 const FAMILIES = FILE.families;

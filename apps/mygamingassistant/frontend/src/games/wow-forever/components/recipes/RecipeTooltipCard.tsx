@@ -1,11 +1,11 @@
 import CraftSpecChip from "@/games/wow-forever/components/crafting/CraftSpecChip";
 import RecipeReagentList from "@/games/wow-forever/components/recipes/RecipeReagentList";
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
-import { QUALITY_TEXT_CLASSES } from "@/games/wow-forever/data/itemQualityStyles";
-import { RECIPE_PROFESSION_LABELS, RECIPE_TOOLTIP_TEXT } from "@/games/wow-forever/data/recipes/recipesConfig";
-import { professionIcon } from "@/games/wow-forever/lib/icons/wowIcons";
-import { learnSummary } from "@/games/wow-forever/lib/recipes/learnSummary";
-import type { RecipeEntry } from "@/games/wow-forever/types/recipes/recipeEntry";
+import { QUALITY_TEXT_CLASSES } from "@mygamingassistant/api-client/wow/data/itemQualityStyles";
+import { RECIPE_PROFESSION_LABELS, RECIPE_TOOLTIP_TEXT } from "@mygamingassistant/api-client/wow/data/recipes/recipesConfig";
+import { professionIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIcons";
+import { learnSummary } from "@mygamingassistant/api-client/wow/lib/recipes/learnSummary";
+import type { RecipeEntry } from "@mygamingassistant/api-client/wow/types/recipes/recipeEntry";
 
 /** A recipe at a glance: what it makes, the skill to learn it and how, and what goes in. */
 export default function RecipeTooltipCard({ entry }: { entry: RecipeEntry }) {

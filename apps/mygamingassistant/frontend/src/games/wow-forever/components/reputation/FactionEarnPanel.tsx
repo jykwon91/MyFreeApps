@@ -1,10 +1,10 @@
 import FoodDirectionsLink from "@/games/wow-forever/components/food/detail/FoodDirectionsLink";
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
-import { REPUTATION_EARN_SHOWN, REPUTATION_TEXT } from "@/games/wow-forever/data/reputation/reputationConfig";
-import { levelRange, questsFor } from "@/games/wow-forever/food/recipeSources";
-import type { FactionEarn } from "@/games/wow-forever/types/reputation/factionEarn";
-import { PROVENANCE } from "@/games/wow-forever/types/provenance/provenance";
-import type { PlayerFaction } from "@/games/wow-forever/types/worldMap";
+import { REPUTATION_EARN_SHOWN, REPUTATION_TEXT } from "@mygamingassistant/api-client/wow/data/reputation/reputationConfig";
+import { levelRange, questsFor } from "@mygamingassistant/api-client/wow/food/recipeSources";
+import type { FactionEarn } from "@mygamingassistant/api-client/wow/types/reputation/factionEarn";
+import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
+import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
 
 interface FactionEarnPanelProps {
   earn: FactionEarn | null;

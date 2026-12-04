@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { matchesSearch } from "@/games/wow-forever/lib/professionTiers/matchesSearch";
-import { professionEmptyMessage } from "@/games/wow-forever/lib/professionTiers/professionEmptyMessage";
+import { matchesSearch } from "@mygamingassistant/api-client/wow/lib/professionTiers/matchesSearch";
+import { professionEmptyMessage } from "@mygamingassistant/api-client/wow/lib/professionTiers/professionEmptyMessage";
 
 describe("matchesSearch", () => {
   const hay = ["Waylaid Crate: Expert Cloth", "Silk Cloth"];

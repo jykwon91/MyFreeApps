@@ -8,11 +8,12 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-WOW_DATA = "frontend/src/games/wow-forever/data"
+from scripts.wow_paths import WOW_DATA_PATH
+
 # Build + date of the last refresh (written by `apply`): it changes every run, so it's never a data change.
-DATA_REFRESH_FILE = f"{WOW_DATA}/dataRefresh.json"
+DATA_REFRESH_FILE = f"{WOW_DATA_PATH}/dataRefresh.json"
 GENERATED_JSON = (
-    f":(glob){WOW_DATA}/**/*.json",
+    f":(glob){WOW_DATA_PATH}/**/*.json",
     ":(glob)backend/data/wow/*.json",
     f":(exclude){DATA_REFRESH_FILE}",
 )
@@ -64,22 +65,22 @@ class Section:
 
 
 SECTIONS = (
-    Section("Food and drink", f"{WOW_DATA}/food/foods.json", _named_rows("foods", "id", "name")),
-    Section("Tailoring recipes", f"{WOW_DATA}/professions/crafting/tailoring.json", _named_rows("recipes", "spell", "name")),
-    Section("Enchanting recipes", f"{WOW_DATA}/professions/crafting/enchanting.json", _named_rows("recipes", "spell", "name")),
-    Section("Alchemy recipes", f"{WOW_DATA}/professions/crafting/alchemy.json", _named_rows("recipes", "spell", "name")),
-    Section("Blacksmithing recipes", f"{WOW_DATA}/professions/crafting/blacksmithing.json", _named_rows("recipes", "spell", "name")),
-    Section("Blacksmithing smelts", f"{WOW_DATA}/professions/crafting/blacksmithing.json", _named_rows("smelting", "spell", "name")),
-    Section("Leatherworking recipes", f"{WOW_DATA}/professions/crafting/leatherworking.json", _named_rows("recipes", "spell", "name")),
-    Section("Engineering recipes", f"{WOW_DATA}/professions/crafting/engineering.json", _named_rows("recipes", "spell", "name")),
-    Section("Engineering smelts", f"{WOW_DATA}/professions/crafting/engineering.json", _named_rows("smelting", "spell", "name")),
-    Section("Macro spells (class + pet)", f"{WOW_DATA}/macros/macroNames.json", _class_spells),
-    Section("Macro shared spells", f"{WOW_DATA}/macros/macroNames.json", _names_list("generalSpells")),
-    Section("Macro items", f"{WOW_DATA}/macros/macroNames.json", _names_list("items")),
-    Section("Item Compare items", f"{WOW_DATA}/items/items.json", _column_rows("items", "id", "name")),
-    Section("Maps and zones", f"{WOW_DATA}/worldMap/zones.json", _named_rows("zones", "id", "name")),
-    Section("Flight points", f"{WOW_DATA}/worldMap/travel.json", _column_rows("nodes", "id", "name")),
-    Section("Boats and zeppelins", f"{WOW_DATA}/worldMap/travel.json", _named_rows("transports", "id", "name")),
+    Section("Food and drink", f"{WOW_DATA_PATH}/food/foods.json", _named_rows("foods", "id", "name")),
+    Section("Tailoring recipes", f"{WOW_DATA_PATH}/professions/crafting/tailoring.json", _named_rows("recipes", "spell", "name")),
+    Section("Enchanting recipes", f"{WOW_DATA_PATH}/professions/crafting/enchanting.json", _named_rows("recipes", "spell", "name")),
+    Section("Alchemy recipes", f"{WOW_DATA_PATH}/professions/crafting/alchemy.json", _named_rows("recipes", "spell", "name")),
+    Section("Blacksmithing recipes", f"{WOW_DATA_PATH}/professions/crafting/blacksmithing.json", _named_rows("recipes", "spell", "name")),
+    Section("Blacksmithing smelts", f"{WOW_DATA_PATH}/professions/crafting/blacksmithing.json", _named_rows("smelting", "spell", "name")),
+    Section("Leatherworking recipes", f"{WOW_DATA_PATH}/professions/crafting/leatherworking.json", _named_rows("recipes", "spell", "name")),
+    Section("Engineering recipes", f"{WOW_DATA_PATH}/professions/crafting/engineering.json", _named_rows("recipes", "spell", "name")),
+    Section("Engineering smelts", f"{WOW_DATA_PATH}/professions/crafting/engineering.json", _named_rows("smelting", "spell", "name")),
+    Section("Macro spells (class + pet)", f"{WOW_DATA_PATH}/macros/macroNames.json", _class_spells),
+    Section("Macro shared spells", f"{WOW_DATA_PATH}/macros/macroNames.json", _names_list("generalSpells")),
+    Section("Macro items", f"{WOW_DATA_PATH}/macros/macroNames.json", _names_list("items")),
+    Section("Item Compare items", f"{WOW_DATA_PATH}/items/items.json", _column_rows("items", "id", "name")),
+    Section("Maps and zones", f"{WOW_DATA_PATH}/worldMap/zones.json", _named_rows("zones", "id", "name")),
+    Section("Flight points", f"{WOW_DATA_PATH}/worldMap/travel.json", _column_rows("nodes", "id", "name")),
+    Section("Boats and zeppelins", f"{WOW_DATA_PATH}/worldMap/travel.json", _named_rows("transports", "id", "name")),
 )
 
 

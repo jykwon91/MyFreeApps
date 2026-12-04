@@ -1,6 +1,6 @@
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
-import { PROVENANCE_DETAIL } from "@/games/wow-forever/data/provenance/provenanceLabels";
-import type { TalentRankLine } from "@/games/wow-forever/types/talents/talentRankLine";
+import { PROVENANCE_DETAIL } from "@mygamingassistant/api-client/wow/data/provenance/provenanceLabels";
+import type { TalentRankLine } from "@mygamingassistant/api-client/wow/types/talents/talentRankLine";
 
 interface TalentRankTextProps {
   lines: readonly TalentRankLine[];

@@ -1,14 +1,14 @@
 import clsx from "clsx";
 import { Link, useLocation } from "react-router-dom";
-import { CHARACTER_PAGE_PATH } from "@/games/wow-forever/data/character/characterConfig";
-import { GUILD_BACK_LABEL } from "@/games/wow-forever/data/guild/guildConfig";
-import { GUILD_MEMBER_NAME_SIZES } from "@/games/wow-forever/data/guild/guildMemberNameSizes";
-import { CLASS_NAME_TEXT, CLASS_NAME_TEXT_ON_DARK } from "@/games/wow-forever/data/guild/guildStyles";
-import { memberFullName } from "@/games/wow-forever/lib/guild/guildMembers";
-import { memberClassStyle } from "@/games/wow-forever/lib/guild/memberClassStyle";
-import type { GuildMemberName } from "@/games/wow-forever/types/guild/guildMemberName";
-import type { GuildMemberNameSize } from "@/games/wow-forever/types/guild/guildMemberNameSize";
-import type { BackLinkState } from "@/games/wow-forever/types/shared/backLinkState";
+import { CHARACTER_PAGE_PATH } from "@mygamingassistant/api-client/wow/data/character/characterConfig";
+import { GUILD_BACK_LABEL } from "@mygamingassistant/api-client/wow/data/guild/guildConfig";
+import { GUILD_MEMBER_NAME_SIZES } from "@mygamingassistant/api-client/wow/data/guild/guildMemberNameSizes";
+import { CLASS_NAME_TEXT, CLASS_NAME_TEXT_ON_DARK } from "@mygamingassistant/api-client/wow/data/guild/guildStyles";
+import { memberFullName } from "@mygamingassistant/api-client/wow/lib/guild/guildMembers";
+import { memberClassStyle } from "@mygamingassistant/api-client/wow/lib/guild/memberClassStyle";
+import type { GuildMemberName } from "@mygamingassistant/api-client/wow/types/guild/guildMemberName";
+import type { GuildMemberNameSize } from "@mygamingassistant/api-client/wow/types/guild/guildMemberNameSize";
+import type { BackLinkState } from "@mygamingassistant/api-client/wow/types/shared/backLinkState";
 
 interface GuildMemberLinkProps {
   member: GuildMemberName;

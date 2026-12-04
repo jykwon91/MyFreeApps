@@ -1,6 +1,6 @@
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
-import { fileIcon } from "@/games/wow-forever/lib/icons/wowIcons";
-import type { LevelUnlock } from "@/games/wow-forever/types/trainers/levelUnlock";
+import { fileIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIconUrls";
+import type { LevelUnlock } from "@mygamingassistant/api-client/wow/types/trainers/levelUnlock";
 
 const TAG = "rounded border px-1.5 py-0.5 text-xs text-muted-foreground";
 

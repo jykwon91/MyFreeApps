@@ -1,5 +1,5 @@
 import CopyButton from "@/games/wow-forever/components/worldMap/CopyButton";
-import { mgaWayCommand, wayCommand, type WaypointTarget } from "@/games/wow-forever/worldMap/waypoints";
+import { mgaWayCommand, wayCommand, type WaypointTarget } from "@mygamingassistant/api-client/wow/worldMap/waypoints";
 
 interface WaypointButtonsProps {
   target: WaypointTarget;

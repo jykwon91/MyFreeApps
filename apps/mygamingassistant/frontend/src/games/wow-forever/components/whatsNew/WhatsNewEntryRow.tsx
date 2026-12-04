@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { formatDate } from "@platform/ui";
-import type { WhatsNewEntry } from "@/games/wow-forever/types/whatsNew/whatsNewEntry";
+import type { WhatsNewEntry } from "@mygamingassistant/api-client/wow/types/whatsNew/whatsNewEntry";
 
 interface WhatsNewEntryRowProps {
   entry: WhatsNewEntry;

@@ -1,7 +1,7 @@
 import CraftMatItem from "@/games/wow-forever/components/crafting/CraftMatItem";
 import type { CraftPlace } from "@/games/wow-forever/components/crafting/CraftLearnLine";
-import { formatPrice, type PriceBook } from "@/games/wow-forever/crafting/matPrices";
-import type { CraftReagent } from "@/games/wow-forever/types/crafting";
+import { formatPrice, type PriceBook } from "@mygamingassistant/api-client/wow/crafting/matPrices";
+import type { CraftReagent } from "@mygamingassistant/api-client/wow/types/crafting";
 
 interface CraftReagentsProps {
   reagents: readonly CraftReagent[];

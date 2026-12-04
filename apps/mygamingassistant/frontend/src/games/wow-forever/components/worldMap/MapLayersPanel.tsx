@@ -3,15 +3,15 @@ import { X } from "lucide-react";
 import LevelFitControl from "@/games/wow-forever/components/worldMap/LevelFitControl";
 import MapLayerGroup from "@/games/wow-forever/components/worldMap/MapLayerGroup";
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
-import { PROVENANCE } from "@/games/wow-forever/types/provenance/provenance";
-import type { WowClassId } from "@/games/wow-forever/data/classes";
-import { MAP_LAYER_DEF_BY_ID, MAP_LAYER_GROUPS } from "@/games/wow-forever/data/worldMap/layerCatalog";
-import type { MapLayerId } from "@/games/wow-forever/data/worldMap/mapLayerIds";
-import type { LayerCounts } from "@/games/wow-forever/types/mapLayers/layerCounts";
-import type { LazyLayerSource } from "@/games/wow-forever/types/mapLayers/lazyLayerSource";
-import type { MapLayerSettings } from "@/games/wow-forever/types/mapLayers/mapLayerSettings";
-import type { MapView } from "@/games/wow-forever/types/worldMap";
-import { layerCountText, layerLabel } from "@/games/wow-forever/worldMap/layerMarkers";
+import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
+import type { WowClassId } from "@mygamingassistant/api-client/wow/data/classes";
+import { MAP_LAYER_DEF_BY_ID, MAP_LAYER_GROUPS } from "@mygamingassistant/api-client/wow/data/worldMap/layerCatalog";
+import type { MapLayerId } from "@mygamingassistant/api-client/wow/data/worldMap/mapLayerIds";
+import type { LayerCounts } from "@mygamingassistant/api-client/wow/types/mapLayers/layerCounts";
+import type { LazyLayerSource } from "@mygamingassistant/api-client/wow/types/mapLayers/lazyLayerSource";
+import type { MapLayerSettings } from "@mygamingassistant/api-client/wow/types/mapLayers/mapLayerSettings";
+import type { MapView } from "@mygamingassistant/api-client/wow/types/worldMap";
+import { layerCountText, layerLabel } from "@mygamingassistant/api-client/wow/worldMap/layerMarkers";
 
 export interface MapLayersPanelProps {
   mapName: string;

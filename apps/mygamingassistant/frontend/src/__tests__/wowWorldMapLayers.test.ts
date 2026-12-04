@@ -1,25 +1,25 @@
 import { describe, expect, it } from "vitest";
-import zonesJson from "@/games/wow-forever/data/worldMap/zones.json";
-import travelJson from "@/games/wow-forever/data/worldMap/travel.json";
-import servicesJson from "@/games/wow-forever/data/worldMap/classic/classicServices.json";
-import questsJson from "@/games/wow-forever/data/worldMap/classic/classicQuests.json";
-import dungeonsJson from "@/games/wow-forever/data/worldMap/classic/classicDungeons.json";
-import masksJson from "@/games/wow-forever/data/worldMap/mapMasks.json";
-import sourcesJson from "@/games/wow-forever/data/professions/crafting/classic/sources.json";
-import { createSourceLookup, type RawSourcesFile } from "@/games/wow-forever/data/sourceDecode";
-import { DEFAULT_MAP_LAYERS, MAP_LAYER_DEFS, MAP_LAYER_GROUPS } from "@/games/wow-forever/data/worldMap/layerCatalog";
-import { MAP_LAYER, MAP_LAYER_IDS } from "@/games/wow-forever/data/worldMap/mapLayerIds";
-import { SERVICE_KIND } from "@/games/wow-forever/data/worldMap/serviceKinds";
-import raresJson from "@/games/wow-forever/data/rares/rares.json";
-import rareSpawnsJson from "@/games/wow-forever/data/rares/classic/rareSpawns.json";
-import { decodeRares } from "@/games/wow-forever/lib/rares/decodeRares";
-import { rareIdOfMarker } from "@/games/wow-forever/lib/rares/rareMarkerId";
-import type { RareDataFiles } from "@/games/wow-forever/types/rares/rareDataFiles";
-import type { LayerContext } from "@/games/wow-forever/types/mapLayers/layerContext";
-import { ZONE_FIT } from "@/games/wow-forever/types/mapLayers/zoneFit";
-import { FACTION } from "@/games/wow-forever/types/worldMap";
-import { decodeWorldMap } from "@/games/wow-forever/worldMap/decodeWorldMap";
-import { gatheringMapSpots } from "@/games/wow-forever/worldMap/gatheringMapSpots";
+import zonesJson from "@mygamingassistant/api-client/wow/data/worldMap/zones.json";
+import travelJson from "@mygamingassistant/api-client/wow/data/worldMap/travel.json";
+import servicesJson from "@mygamingassistant/api-client/wow/data/worldMap/classic/classicServices.json";
+import questsJson from "@mygamingassistant/api-client/wow/data/worldMap/classic/classicQuests.json";
+import dungeonsJson from "@mygamingassistant/api-client/wow/data/worldMap/classic/classicDungeons.json";
+import masksJson from "@mygamingassistant/api-client/wow/data/worldMap/mapMasks.json";
+import sourcesJson from "@mygamingassistant/api-client/wow/data/professions/crafting/classic/sources.json";
+import { createSourceLookup, type RawSourcesFile } from "@mygamingassistant/api-client/wow/data/sourceDecode";
+import { DEFAULT_MAP_LAYERS, MAP_LAYER_DEFS, MAP_LAYER_GROUPS } from "@mygamingassistant/api-client/wow/data/worldMap/layerCatalog";
+import { MAP_LAYER, MAP_LAYER_IDS } from "@mygamingassistant/api-client/wow/data/worldMap/mapLayerIds";
+import { SERVICE_KIND } from "@mygamingassistant/api-client/wow/data/worldMap/serviceKinds";
+import raresJson from "@mygamingassistant/api-client/wow/data/rares/rares.json";
+import rareSpawnsJson from "@mygamingassistant/api-client/wow/data/rares/classic/rareSpawns.json";
+import { decodeRares } from "@mygamingassistant/api-client/wow/lib/rares/decodeRares";
+import { rareIdOfMarker } from "@mygamingassistant/api-client/wow/lib/rares/rareMarkerId";
+import type { RareDataFiles } from "@mygamingassistant/api-client/wow/types/rares/rareDataFiles";
+import type { LayerContext } from "@mygamingassistant/api-client/wow/types/mapLayers/layerContext";
+import { ZONE_FIT } from "@mygamingassistant/api-client/wow/types/mapLayers/zoneFit";
+import { FACTION } from "@mygamingassistant/api-client/wow/types/worldMap";
+import { decodeWorldMap } from "@mygamingassistant/api-client/wow/worldMap/decodeWorldMap";
+import { gatheringMapSpots } from "@mygamingassistant/api-client/wow/worldMap/gatheringMapSpots";
 import {
   activeLayerCount,
   layerCounts,
@@ -28,11 +28,11 @@ import {
   markersByLayer,
   mergeMarkers,
   visibleLayerMarkers,
-} from "@/games/wow-forever/worldMap/layerMarkers";
-import type { MapMarker } from "@/games/wow-forever/worldMap/mapLayers";
-import { DEFAULT_MAP_LAYER_SETTINGS, parseMapLayerSettings, sameLayers, withLayers } from "@/games/wow-forever/worldMap/mapLayerSettings";
-import { zoneFit, zoneFitsOf, zoneLevelText } from "@/games/wow-forever/worldMap/zoneFit";
-import { labelBox, placeZoneLabels, zoneLabels } from "@/games/wow-forever/worldMap/zoneLabels";
+} from "@mygamingassistant/api-client/wow/worldMap/layerMarkers";
+import type { MapMarker } from "@mygamingassistant/api-client/wow/worldMap/mapLayers";
+import { DEFAULT_MAP_LAYER_SETTINGS, parseMapLayerSettings, sameLayers, withLayers } from "@mygamingassistant/api-client/wow/worldMap/mapLayerSettings";
+import { zoneFit, zoneFitsOf, zoneLevelText } from "@mygamingassistant/api-client/wow/worldMap/zoneFit";
+import { labelBox, placeZoneLabels, zoneLabels } from "@mygamingassistant/api-client/wow/worldMap/zoneLabels";
 
 const data = decodeWorldMap({
   zones: zonesJson,

@@ -6,14 +6,14 @@ import GearFootnotes from "@/games/wow-forever/components/gear/GearFootnotes";
 import GearSlotCard from "@/games/wow-forever/components/gear/GearSlotCard";
 import GearSlotsSkeleton from "@/games/wow-forever/components/gear/GearSlotsSkeleton";
 import EmptyStateNote from "@/games/wow-forever/components/shared/EmptyStateNote";
-import { PRE_RAID_LEVEL } from "@/games/wow-forever/data/gear/gearPageConfig";
-import { rankLeveling, rankPreRaid } from "@/games/wow-forever/gear/rankGear";
-import { playstyleScorer } from "@/games/wow-forever/lib/builds/playstyleScorer";
-import type { SearchStat } from "@/games/wow-forever/lib/builds/statSearchWeights";
-import { slotChoices } from "@/games/wow-forever/lib/builds/slotChoices";
-import type { PlaystyleId } from "@/games/wow-forever/types/builds/playstyleId";
-import type { GearDataState } from "@/games/wow-forever/types/gearDataState";
-import type { GearSettings } from "@/games/wow-forever/types/gearSettings";
+import { PRE_RAID_LEVEL } from "@mygamingassistant/api-client/wow/data/gear/gearPageConfig";
+import { rankLeveling, rankPreRaid } from "@mygamingassistant/api-client/wow/gear/rankGear";
+import { playstyleScorer } from "@mygamingassistant/api-client/wow/lib/builds/playstyleScorer";
+import type { SearchStat } from "@mygamingassistant/api-client/wow/lib/builds/statSearchWeights";
+import { slotChoices } from "@mygamingassistant/api-client/wow/lib/builds/slotChoices";
+import type { PlaystyleId } from "@mygamingassistant/api-client/wow/types/builds/playstyleId";
+import type { GearDataState } from "@mygamingassistant/api-client/wow/types/gearDataState";
+import type { GearSettings } from "@mygamingassistant/api-client/wow/types/gearSettings";
 
 interface BuildGearSectionProps {
   settings: GearSettings;

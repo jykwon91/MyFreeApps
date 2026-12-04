@@ -1,9 +1,9 @@
 import { useMemo, useState } from "react";
 import SegmentedToggle from "@/games/wow-forever/components/shared/SegmentedToggle";
-import type { TravelSettingsState } from "@/games/wow-forever/hooks/useTravelSettings";
-import type { FlightNode, PlayerFaction, WorldMapData } from "@/games/wow-forever/types/worldMap";
-import { FLIGHT_MODE, type FlightMode } from "@/games/wow-forever/worldMap/directions";
-import { usableFlightNodes } from "@/games/wow-forever/worldMap/flightRoutes";
+import type { TravelSettingsState } from "@mygamingassistant/api-client/wow/hooks/useTravelSettings";
+import type { FlightNode, PlayerFaction, WorldMapData } from "@mygamingassistant/api-client/wow/types/worldMap";
+import { FLIGHT_MODE, type FlightMode } from "@mygamingassistant/api-client/wow/worldMap/directions";
+import { usableFlightNodes } from "@mygamingassistant/api-client/wow/worldMap/flightRoutes";
 
 const FLIGHT_OPTIONS: readonly { id: FlightMode; label: string }[] = [
   { id: FLIGHT_MODE.all, label: "All" },

@@ -1306,7 +1306,11 @@ class TestOptionalMobilePeersStayOffTheBarrel:
 
     _SHARED = _REPO_ROOT / "packages" / "shared-mobile"
     _RELATIVE_IMPORT = re.compile(r"""\bfrom\s+["'](\.{1,2}/[^"']+)["']""")
-    _ENTRIES = {"@platform/mobile/captcha": "captcha.ts"}
+    # Each separate entry: its file in the package, and the optional peer it's kept apart for.
+    _ENTRIES = {
+        "@platform/mobile/captcha": ("captcha.ts", "react-native-webview"),
+        "@platform/mobile/documentPicker": ("documentPicker.ts", "expo-document-picker"),
+    }
 
     def _resolve(self, importer: Path, spec: str) -> Path | None:
         base = (importer.parent / spec).resolve()
@@ -1329,8 +1333,8 @@ class TestOptionalMobilePeersStayOffTheBarrel:
                     pending.append(target)
         return reached
 
-    def test_there_are_optional_peers_to_check(self) -> None:
-        assert _optional_mobile_peers(), "No optional peers, so the checks below would pass on nothing."
+    def test_every_optional_peer_has_its_own_entry(self) -> None:
+        assert set(_optional_mobile_peers()) == {peer for _, peer in self._ENTRIES.values()}
 
     @pytest.mark.parametrize("peer", sorted(_optional_mobile_peers()))
     def test_main_entry_never_reaches_an_optional_peer(self, peer: str) -> None:
@@ -1348,9 +1352,10 @@ class TestOptionalMobilePeersStayOffTheBarrel:
 
     @pytest.mark.parametrize("entry", sorted(_ENTRIES))
     def test_an_entry_reaches_the_optional_peers_it_declares(self, entry: str) -> None:
-        """Proves the walk above follows imports: the captcha entry must reach the WebView."""
-        reached = self._reached_from(self._SHARED / self._ENTRIES[entry])
-        assert any("react-native-webview" in path.read_text(encoding="utf-8") for path in reached)
+        """Proves the walk above follows imports: each entry must reach its peer."""
+        file, peer = self._ENTRIES[entry]
+        reached = self._reached_from(self._SHARED / file)
+        assert any(peer in path.read_text(encoding="utf-8") for path in reached)
 
     @pytest.mark.parametrize(
         "manifest", _mobile_manifests(), ids=lambda path: path.relative_to(_REPO_ROOT).as_posix()
@@ -1365,14 +1370,11 @@ class TestOptionalMobilePeersStayOffTheBarrel:
             if (root / folder).is_dir()
             for path in (root / folder).rglob("*.ts*")
         ]
-        uses_entry = any(
-            entry in path.read_text(encoding="utf-8") for path in sources for entry in self._ENTRIES
-        )
-        if not uses_entry:
-            return
+        texts = [path.read_text(encoding="utf-8") for path in sources]
+        needed = {peer for entry, (_, peer) in self._ENTRIES.items() if any(entry in text for text in texts)}
         peers = json.loads(_read("packages", "shared-mobile", "package.json"))["peerDependencies"]
         declared = json.loads(manifest.read_text(encoding="utf-8")).get("dependencies", {})
-        missing = {name: peers[name] for name in _optional_mobile_peers() if declared.get(name) != peers[name]}
+        missing = {name: peers[name] for name in sorted(needed) if declared.get(name) != peers[name]}
         assert not missing, (
             f"{manifest.relative_to(_REPO_ROOT).as_posix()} imports a @platform/mobile entry that needs "
             f"{missing}; add them to dependencies at those versions and rebuild the development build."
@@ -1500,6 +1502,28 @@ class TestSharedHooksAreHookLinted:
         assert "...reactHooks.configs.recommended.rules" in config, (
             f"{package.relative_to(_REPO_ROOT)}/eslint.config.mjs must spread "
             "reactHooks.configs.recommended.rules, as packages/shared-core does."
+        )
+
+
+class TestPhoneCodeHandlesEveryPromise:
+    """A native call that turns async between SDKs, like expo-file-system's ``write`` and ``move``,
+    still typechecks unawaited and then skips its try/catch. Only type-aware lint sees it."""
+
+    @pytest.mark.parametrize(
+        "package",
+        [
+            *sorted(path.parent for path in (_REPO_ROOT / "apps").glob("*/mobile/package.json")),
+            _REPO_ROOT / "packages" / "shared-mobile",
+            _REPO_ROOT / "infra" / "templates" / "scaffold-mobile",
+        ],
+        ids=lambda path: path.relative_to(_REPO_ROOT).as_posix(),
+    )
+    def test_lint_refuses_floating_promises(self, package: Path) -> None:
+        config = (package / "eslint.config.mjs").read_text(encoding="utf-8")
+        code = re.sub(r"(?m)^\s*//.*$", "", config)
+        assert re.search(r"\bfloatingPromisesRule\s*\(\s*import\.meta\.dirname\s*,?\s*\)", code), (
+            f"{package.relative_to(_REPO_ROOT)}/eslint.config.mjs must include "
+            "floatingPromisesRule from @platform/mobile/eslint/floatingPromisesRule.mjs."
         )
 
 
@@ -2111,19 +2135,22 @@ _TURNSTILE_DEFAULT = re.compile(r'\bTURNSTILE_SITE_KEY\s*=\s*process\.env\.EXPO_
 
 
 def _phone_source_files() -> list[Path]:
-    """Every phone app's code, the shared phone package's, and the scaffold's: tests left out."""
+    """Every phone app's code, the shared phone package's (its separate entries too), and the scaffold's:
+    tests left out."""
+    shared = _REPO_ROOT / "packages" / "shared-mobile"
     roots = [
         _REPO_ROOT.joinpath(*mobile, folder)
         for mobile in _PHONE_APP_MOBILE_DIRS
         for folder in ("app", "src")
-    ] + [_REPO_ROOT / "packages" / "shared-mobile" / "src"]
-    return sorted(
+    ] + [shared / "src"]
+    nested = [
         path
         for root in roots
         if root.is_dir()
         for path in root.rglob("*.ts*")
         if "__tests__" not in path.parts and "node_modules" not in path.parts
-    )
+    ]
+    return sorted([*nested, *shared.glob("*.ts*")])
 
 
 class TestPhoneAppsNeverOpenTheirOwnWebsite:
@@ -2146,6 +2173,9 @@ class TestPhoneAppsNeverOpenTheirOwnWebsite:
         scanned = {path.relative_to(_REPO_ROOT).parts[:2] for path in _phone_source_files()}
         assert {("packages", "shared-mobile"), ("infra", "templates")} <= scanned
         assert {("apps", app) for app in _PHONE_APPS} <= scanned
+        # The package's separate entries sit beside its src folder.
+        entries = {_REPO_ROOT / "packages" / "shared-mobile" / name for name in ("captcha.ts", "documentPicker.ts")}
+        assert entries <= set(_phone_source_files())
 
     @pytest.mark.parametrize(
         "pattern, source",
@@ -2186,6 +2216,71 @@ class TestPhoneAppsNeverOpenTheirOwnWebsite:
             if hits:
                 found[path.relative_to(_REPO_ROOT).as_posix()] = hits
         assert not found, f"{found}: {self._RULE}"
+
+
+_LIBRARY_DOCUMENT_PICK = re.compile(r"\bgetDocumentAsync\b")
+_DOCUMENT_PICK = re.compile(r"\bopenDocumentPicker\s*\(")
+_DOCUMENT_PICK_HELPER = _REPO_ROOT / "packages" / "shared-mobile" / "src" / "utils" / "openDocumentPicker.ts"
+_PICKER_COPIES_AT_LAUNCH = re.compile(r"^\s+clearPickerCopies\(\);", re.MULTILINE)
+_PICKER_COPIES_AT_SIGN_OUT = re.compile(r"onAccountLeft\(session,.*?\bclearPickerCopies\b", re.DOTALL)
+
+
+def _apps_that_pick_documents() -> list[str]:
+    return [
+        app
+        for app in _PHONE_APPS
+        if any(
+            _DOCUMENT_PICK.search(path.read_text(encoding="utf-8"))
+            for path in _phone_source_files()
+            if path.relative_to(_REPO_ROOT).parts[:2] == ("apps", app)
+        )
+    ]
+
+
+class TestPhonePickedDocumentsAreNotLeftBehind:
+    """A document picked on a phone is someone's paperwork, and picking it makes copies nothing else removes.
+
+    iOS's picker copies each chosen file into tmp/<bundle id>-Inbox and expo-document-picker hands back a
+    second copy in the cache. So every pick goes through openDocumentPicker (@platform/mobile/documentPicker),
+    which keeps the second copy and removes the first, and every app that picks documents clears what's left
+    with clearPickerCopies at launch and when the account leaves the phone.
+    """
+
+    def test_the_scan_finds_the_apps_that_pick_documents(self) -> None:
+        assert {"mybookkeeper", "myjobhunter"} <= set(_apps_that_pick_documents())
+
+    @pytest.mark.parametrize(
+        "source, is_bare",
+        [
+            ("await DocumentPicker.getDocumentAsync({ type });", True),
+            ('import { getDocumentAsync } from "expo-document-picker";', True),
+            ("await openDocumentPicker({ type });", False),
+            ('import type { DocumentPickerAsset } from "expo-document-picker";', False),
+        ],
+    )
+    def test_the_scan_recognises_a_pick_made_without_the_helper(self, source: str, is_bare: bool) -> None:
+        assert bool(_LIBRARY_DOCUMENT_PICK.search(source)) is is_bare, source
+
+    def test_only_the_shared_helper_calls_the_picker(self) -> None:
+        bare = [
+            path.relative_to(_REPO_ROOT).as_posix()
+            for path in _phone_source_files()
+            if path != _DOCUMENT_PICK_HELPER and _LIBRARY_DOCUMENT_PICK.search(path.read_text(encoding="utf-8"))
+        ]
+        assert not bare, f"{bare}: pick with openDocumentPicker, from @platform/mobile/documentPicker"
+
+    def test_the_helper_takes_a_copy_and_removes_ios_own(self) -> None:
+        helper = _DOCUMENT_PICK_HELPER.read_text(encoding="utf-8")
+        assert "getDocumentAsync({ ...request, copyToCacheDirectory: true })" in helper
+        assert re.search(r"finally\s*\{\s*clearPickerInbox\(\);", helper)
+
+    @pytest.mark.parametrize("app", _apps_that_pick_documents())
+    def test_app_clears_picked_copies_at_launch_and_sign_out(self, app: str) -> None:
+        mobile = _REPO_ROOT / "apps" / app / "mobile"
+        layout = (mobile / "app" / "_layout.tsx").read_text(encoding="utf-8")
+        store = (mobile / "src" / "lib" / "store.ts").read_text(encoding="utf-8")
+        assert _PICKER_COPIES_AT_LAUNCH.search(layout), f"{app}: call clearPickerCopies() at launch, in app/_layout.tsx"
+        assert _PICKER_COPIES_AT_SIGN_OUT.search(store), f"{app}: call clearPickerCopies in onAccountLeft, in src/lib/store.ts"
 
 
 class TestPhoneSignInHasItsTurnstileSiteKey:

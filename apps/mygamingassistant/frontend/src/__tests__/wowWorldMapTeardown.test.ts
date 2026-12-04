@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Map as LeafletMap } from "leaflet";
-import { removeMapWhenStill } from "@/games/wow-forever/lib/leaflet/removeMapWhenStill";
+import { removeMapWhenStill } from "@/games/wow-forever/web/leaflet/removeMapWhenStill";
 
 /** Just enough of a Leaflet map: listeners, `fire` and a counted `remove`. */
 function stubMap() {

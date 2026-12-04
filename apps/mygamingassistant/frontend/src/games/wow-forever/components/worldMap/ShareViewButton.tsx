@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, Share2 } from "lucide-react";
 import { showSuccess } from "@platform/ui";
-import { COPIED_RESET_MS } from "@/games/wow-forever/data/worldMap/mapMarks";
+import { COPIED_RESET_MS } from "@mygamingassistant/api-client/wow/data/worldMap/mapMarks";
 
 interface ShareViewButtonProps {
   /** Builds the link when it's asked for, so it always carries the view as it is now. */

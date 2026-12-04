@@ -1,9 +1,9 @@
 import { useEffect } from "react";
 import { skipToken } from "@reduxjs/toolkit/query/react";
-import { useGetFeatureRequestQuery } from "@/games/wow-forever/api/wowFeatureRequestsApi";
-import { BOARD_SECTION_ID } from "@/games/wow-forever/data/featureRequests/featureRequestBoard";
-import { isMergedRedirect } from "@/games/wow-forever/lib/featureRequests/featureRequestGuards";
-import type { PublicStory } from "@/games/wow-forever/types/featureRequests/publicStory";
+import { useGetFeatureRequestQuery } from "@mygamingassistant/api-client/wow/api/wowFeatureRequestsApi";
+import { BOARD_SECTION_ID } from "@mygamingassistant/api-client/wow/data/featureRequests/featureRequestBoard";
+import { isMergedRedirect } from "@mygamingassistant/api-client/wow/lib/featureRequests/featureRequestGuards";
+import type { PublicStory } from "@mygamingassistant/api-client/wow/types/featureRequests/publicStory";
 
 /**
  * The story a `?r=<id>` link points at ("View on board", a shared link). On the loaded board it's

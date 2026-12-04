@@ -1,5 +1,5 @@
-import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
-import { PROVENANCE } from "@/games/wow-forever/types/provenance/provenance";
+import NoteParagraphs from "@/games/wow-forever/components/shared/NoteParagraphs";
+import { HUNTER_PETS_COPY, hunterPetsNoteParagraphs } from "@mygamingassistant/api-client/wow/data/hunterPets/hunterPetsCopy";
 
 interface HunterPetsNoteProps {
   /** How many listed beasts the Forever client has met; null while the data loads. */
@@ -10,19 +10,9 @@ interface HunterPetsNoteProps {
 export default function HunterPetsNote({ seenCount }: HunterPetsNoteProps) {
   return (
     <details className="rounded-xl border bg-card p-3 text-sm sm:p-4" data-testid="hunter-pets-note">
-      <summary className="min-h-[44px] cursor-pointer content-center font-medium">Where this guide comes from</summary>
+      <summary className="min-h-[44px] cursor-pointer content-center font-medium">{HUNTER_PETS_COPY.noteTitle}</summary>
       <div className="mt-2 space-y-2 text-muted-foreground">
-        <p>
-          Families, their modifiers and the pet abilities with every rank are read from the Forever game files{" "}
-          <ProvenanceBadge provenance={PROVENANCE.client} />.
-        </p>
-        <p>
-          Every tamable Classic beast is listed with its level, zones and attack speed{" "}
-          <ProvenanceBadge provenance={PROVENANCE.classic} />, and which ability ranks it teaches. Forever may have moved,
-          renamed or removed a beast. Beasts our copy of the game has met are marked{" "}
-          <ProvenanceBadge provenance={PROVENANCE.seen} />
-          {seenCount !== null ? ` (${seenCount} so far)` : ""}, including beasts new in Forever. Each one shows the day our client met it.
-        </p>
+        <NoteParagraphs paragraphs={hunterPetsNoteParagraphs(seenCount)} />
       </div>
     </details>
   );

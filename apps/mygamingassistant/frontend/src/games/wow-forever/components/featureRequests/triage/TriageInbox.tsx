@@ -13,7 +13,7 @@ import { TRIAGE_INBOX_WARN_AT, TRIAGE_PAGE_PATH } from "@/games/wow-forever/data
 import { INBOX_CARD_KIND, TRIAGE_SHEET_KIND } from "@/games/wow-forever/data/featureRequests/triage/triageEnums";
 import { TRIAGE_SECONDARY_BUTTON } from "@/games/wow-forever/data/featureRequests/triage/triageStyles";
 import { useRefetchOnFocus } from "@/games/wow-forever/hooks/featureRequests/useRefetchOnFocus";
-import { useNow } from "@/games/wow-forever/hooks/useNow";
+import { useNow } from "@mygamingassistant/api-client/wow/hooks/useNow";
 import { inboxCardKind } from "@/games/wow-forever/lib/featureRequests/triage/inboxCardKind";
 import { stableInboxOrder } from "@/games/wow-forever/lib/featureRequests/triage/stableInboxOrder";
 import {
@@ -22,7 +22,7 @@ import {
   ideasWaitingLabel,
   newArrivalsLabel,
 } from "@/games/wow-forever/lib/featureRequests/triage/triageFormat";
-import type { TriageActions } from "@/games/wow-forever/types/featureRequests/triage/triageActions";
+import type { TriageActions } from "@/games/wow-forever/web/types/triageActions";
 import type { TriageInboxItem } from "@/games/wow-forever/types/featureRequests/triage/triageInboxItem";
 import type { TriageOpenSheet } from "@/games/wow-forever/types/featureRequests/triage/triageOpenSheet";
 import type { TriageStory } from "@/games/wow-forever/types/featureRequests/triage/triageStory";

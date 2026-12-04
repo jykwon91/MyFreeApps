@@ -1,9 +1,9 @@
 import RankTrainerList from "@/games/wow-forever/components/professions/RankTrainerList";
 import TrainerMapLink from "@/games/wow-forever/components/professions/TrainerMapLink";
-import { listedRankTrainers } from "@/games/wow-forever/data/professions/rankTrainers";
-import type { MilestoneStep } from "@/games/wow-forever/data/professions/professionTypes";
-import { milestoneNpc } from "@/games/wow-forever/lib/milestoneNpc";
-import type { PlayerFaction } from "@/games/wow-forever/types/worldMap";
+import { listedRankTrainers } from "@mygamingassistant/api-client/wow/data/professions/rankTrainers";
+import type { MilestoneStep } from "@mygamingassistant/api-client/wow/data/professions/professionTypes";
+import { milestoneNpc } from "@mygamingassistant/api-client/wow/lib/milestoneNpc";
+import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
 
 interface MilestoneWhereProps {
   step: MilestoneStep;

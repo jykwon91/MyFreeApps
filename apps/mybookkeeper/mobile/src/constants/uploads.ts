@@ -1,4 +1,6 @@
 export const HELD_UPLOAD_DIRECTORY = "held-uploads";
+/** What a held upload folder that couldn't be cleared is reported as. */
+export const HELD_UPLOAD_CLEANUP_ERROR_CODE = "held_upload_cleanup_failed";
 export const HELD_THUMBNAIL_SIZE = 56;
 
 export const UPLOAD_MESSAGES = {

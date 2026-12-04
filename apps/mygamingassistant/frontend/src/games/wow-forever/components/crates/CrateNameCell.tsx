@@ -1,8 +1,8 @@
 import clsx from "clsx";
 import ItemNameLink from "@/games/wow-forever/components/itemPages/ItemNameLink";
-import { QUALITY_TEXT_CLASSES } from "@/games/wow-forever/data/itemQualityStyles";
-import { crateDisplayName } from "@/games/wow-forever/lib/crates/crateDisplayName";
-import type { CrateRecord } from "@/games/wow-forever/types/crates/crateRecord";
+import { QUALITY_TEXT_CLASSES } from "@mygamingassistant/api-client/wow/data/itemQualityStyles";
+import { crateDisplayName } from "@mygamingassistant/api-client/wow/lib/crates/crateDisplayName";
+import type { CrateRecord } from "@mygamingassistant/api-client/wow/types/crates/crateRecord";
 
 /** A crate's icon and name without the "Waylaid Crate: " prefix; screen readers and the tooltip get the full name. */
 export default function CrateNameCell({ crate }: { crate: CrateRecord }) {

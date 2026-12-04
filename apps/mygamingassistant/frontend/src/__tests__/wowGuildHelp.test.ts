@@ -16,22 +16,22 @@
  *   253887  Novice Ardent's Sash   — slot "waist" → WAIST, ilvl 15, stats {spirit:3, stamina:4}
  */
 import { describe, expect, it } from "vitest";
-import { PROFESSION_SKILL_LINES } from "@/games/wow-forever/data/professions/professionSkillLines";
-import enchantingFile from "@/games/wow-forever/data/professions/crafting/enchanting.json";
-import { enchantEffect } from "@/games/wow-forever/lib/guild/enchantEffect";
-import { bestMainStat, mainStatPoint } from "@/games/wow-forever/lib/guild/mainStatPoint";
-import { upgradeGainLabel } from "@/games/wow-forever/lib/guild/upgradeGainLabel";
-import { computeEnchantMatches } from "@/games/wow-forever/lib/guild/guildEnchantMatches";
-import { computeGearMatches } from "@/games/wow-forever/lib/guild/guildGearMatches";
-import { buildHelpParams, helpFiltersFromParams } from "@/games/wow-forever/lib/guild/guildHelpParams";
-import { pvpWeights } from "@/games/wow-forever/lib/guild/pvpWeights";
-import { PAWN_CLASSIC_WEIGHTS } from "@/games/wow-forever/data/weights/pawnClassicWeights";
-import { resolveHelpSpecId, TALENT_TREE_SPEC_ID } from "@/games/wow-forever/lib/guild/guildHelpSpec";
-import type { CraftRecipe, CraftingFile } from "@/games/wow-forever/types/crafting";
-import type { ClientItem } from "@/games/wow-forever/types/clientItem";
-import type { ClientItemList } from "@/games/wow-forever/types/clientItemList";
-import type { GuildHelpMember } from "@/games/wow-forever/types/guild/guildHelpMember";
-import type { GuildMemberTalentTree } from "@/games/wow-forever/types/guild/guildMemberTalentTree";
+import { PROFESSION_SKILL_LINES } from "@mygamingassistant/api-client/wow/data/professions/professionSkillLines";
+import enchantingFile from "@mygamingassistant/api-client/wow/data/professions/crafting/enchanting.json";
+import { enchantEffect } from "@mygamingassistant/api-client/wow/lib/guild/enchantEffect";
+import { bestMainStat, mainStatPoint } from "@mygamingassistant/api-client/wow/lib/guild/mainStatPoint";
+import { upgradeGainLabel } from "@mygamingassistant/api-client/wow/lib/guild/upgradeGainLabel";
+import { computeEnchantMatches } from "@mygamingassistant/api-client/wow/lib/guild/guildEnchantMatches";
+import { computeGearMatches } from "@mygamingassistant/api-client/wow/lib/guild/guildGearMatches";
+import { buildHelpParams, helpFiltersFromParams } from "@mygamingassistant/api-client/wow/lib/guild/guildHelpParams";
+import { pvpWeights } from "@mygamingassistant/api-client/wow/lib/guild/pvpWeights";
+import { PAWN_CLASSIC_WEIGHTS } from "@mygamingassistant/api-client/wow/data/weights/pawnClassicWeights";
+import { resolveHelpSpecId, TALENT_TREE_SPEC_ID } from "@mygamingassistant/api-client/wow/lib/guild/guildHelpSpec";
+import type { CraftRecipe, CraftingFile } from "@mygamingassistant/api-client/wow/types/crafting";
+import type { ClientItem } from "@mygamingassistant/api-client/wow/types/clientItem";
+import type { ClientItemList } from "@mygamingassistant/api-client/wow/types/clientItemList";
+import type { GuildHelpMember } from "@mygamingassistant/api-client/wow/types/guild/guildHelpMember";
+import type { GuildMemberTalentTree } from "@mygamingassistant/api-client/wow/types/guild/guildMemberTalentTree";
 
 // ---------------------------------------------------------------------------
 // Helpers

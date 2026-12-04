@@ -8,11 +8,11 @@ import CompareSettingsBar from "@/games/wow-forever/components/compare/CompareSe
 import ItemCard from "@/games/wow-forever/components/compare/ItemCard";
 import LootAddonCard from "@/games/wow-forever/components/compare/LootAddonCard";
 import WowPageHeader from "@/games/wow-forever/components/shared/WowPageHeader";
-import { useCompareItems, MAX_COMPARE_ITEMS } from "@/games/wow-forever/hooks/useCompareItems";
-import { useCompareSettings } from "@/games/wow-forever/hooks/useCompareSettings";
-import { sameItemPositions } from "@/games/wow-forever/lib/sameItemPositions";
-import { compareItems } from "@/games/wow-forever/scoring/compareItems";
-import { describeWeights } from "@/games/wow-forever/scoring/describeWeights";
+import { useCompareItems, MAX_COMPARE_ITEMS } from "@mygamingassistant/api-client/wow/hooks/useCompareItems";
+import { useCompareSettings } from "@mygamingassistant/api-client/wow/hooks/useCompareSettings";
+import { sameItemPositions } from "@mygamingassistant/api-client/wow/lib/sameItemPositions";
+import { compareItems } from "@mygamingassistant/api-client/wow/scoring/compareItems";
+import { describeWeights } from "@mygamingassistant/api-client/wow/scoring/describeWeights";
 
 /** /wow-forever/compare — score 2+ items for a class/spec. Nothing is saved except the settings. */
 export default function WowComparePage() {

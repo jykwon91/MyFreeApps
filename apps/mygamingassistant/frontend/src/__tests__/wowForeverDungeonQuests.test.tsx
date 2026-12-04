@@ -3,10 +3,10 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import ForeverDungeonQuests from "@/games/wow-forever/components/dungeons/foreverQuests/ForeverDungeonQuests";
-import { FOREVER_DUNGEON_QUESTS_COPY } from "@/games/wow-forever/data/dungeons/dungeonPageConfig";
-import { PLAYER_SETTINGS_STORAGE_KEY } from "@/games/wow-forever/hooks/usePlayerSettings";
-import { foreverQuestRewardSummary, itemCountText, reputationText, standingText } from "@/games/wow-forever/lib/dungeons/describeForeverQuest";
-import type { ForeverDungeonQuest } from "@/games/wow-forever/types/dungeons/foreverDungeonQuest";
+import { FOREVER_DUNGEON_QUESTS_COPY } from "@mygamingassistant/api-client/wow/data/dungeons/dungeonPageConfig";
+import { PLAYER_SETTINGS_STORAGE_KEY } from "@mygamingassistant/api-client/wow/hooks/usePlayerSettings";
+import { foreverQuestRewardSummary, itemCountText, reputationText, standingText } from "@mygamingassistant/api-client/wow/lib/dungeons/describeForeverQuest";
+import type { ForeverDungeonQuest } from "@mygamingassistant/api-client/wow/types/dungeons/foreverDungeonQuest";
 
 function quest(over: Partial<ForeverDungeonQuest>): ForeverDungeonQuest {
   return {

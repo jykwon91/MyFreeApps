@@ -5,7 +5,7 @@ search order (raids first, then dungeons), class tags, each class's specs and th
 role every spec plays.  Keys must match the CHECK-constraint tuples in
 ``app/models/wow/wow_raid_event.py`` / ``wow_raid_signup.py`` — a unit test
 pins that.  Spec ids mirror the frontend's
-``src/games/wow-forever/data/classes.ts``.
+``api-client/src/wow/data/classes.ts``.
 """
 from __future__ import annotations
 

@@ -1,9 +1,9 @@
 import SegmentedToggle from "@/games/wow-forever/components/shared/SegmentedToggle";
-import { RECIPE_ALL_PROFESSIONS, RECIPE_PROFESSION_LABELS, RECIPE_PROFESSIONS, RECIPES_TEXT } from "@/games/wow-forever/data/recipes/recipesConfig";
-import { professionIcon } from "@/games/wow-forever/lib/icons/wowIcons";
-import type { RecipeProfession } from "@/games/wow-forever/types/recipes/recipeProfession";
-import type { RecipeProfessionChoice } from "@/games/wow-forever/types/recipes/recipeProfessionChoice";
-import type { SegmentedOption } from "@/games/wow-forever/types/segmentedOption";
+import { RECIPE_ALL_PROFESSIONS, RECIPE_PROFESSION_LABELS, RECIPE_PROFESSIONS, RECIPES_TEXT } from "@mygamingassistant/api-client/wow/data/recipes/recipesConfig";
+import { professionIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIcons";
+import type { RecipeProfession } from "@mygamingassistant/api-client/wow/types/recipes/recipeProfession";
+import type { RecipeProfessionChoice } from "@mygamingassistant/api-client/wow/types/recipes/recipeProfessionChoice";
+import type { SegmentedOption } from "@mygamingassistant/api-client/wow/types/segmentedOption";
 
 /** "All", then every profession with its in-game icon. */
 const OPTIONS: readonly SegmentedOption<RecipeProfessionChoice>[] = [

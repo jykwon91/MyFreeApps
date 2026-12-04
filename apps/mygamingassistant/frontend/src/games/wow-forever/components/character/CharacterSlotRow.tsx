@@ -3,12 +3,12 @@ import clsx from "clsx";
 import { ChevronDown } from "lucide-react";
 import CharacterItemDetails from "@/games/wow-forever/components/character/CharacterItemDetails";
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
-import { CHARACTER_BONUS_TEXT } from "@/games/wow-forever/data/character/characterConfig";
-import { QUALITY_TEXT_CLASSES } from "@/games/wow-forever/data/itemQualityStyles";
-import { characterItemQuality } from "@/games/wow-forever/lib/character/characterItemQuality";
-import { itemIcon } from "@/games/wow-forever/lib/icons/wowIcons";
-import type { PaperDollSlot } from "@/games/wow-forever/types/character/paperDollSlot";
-import type { SlotContent } from "@/games/wow-forever/types/character/slotContent";
+import { CHARACTER_BONUS_TEXT } from "@mygamingassistant/api-client/wow/data/character/characterConfig";
+import { QUALITY_TEXT_CLASSES } from "@mygamingassistant/api-client/wow/data/itemQualityStyles";
+import { characterItemQuality } from "@mygamingassistant/api-client/wow/lib/character/characterItemQuality";
+import { itemIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIcons";
+import type { PaperDollSlot } from "@mygamingassistant/api-client/wow/types/character/paperDollSlot";
+import type { SlotContent } from "@mygamingassistant/api-client/wow/types/character/slotContent";
 
 interface CharacterSlotRowProps {
   slot: PaperDollSlot;

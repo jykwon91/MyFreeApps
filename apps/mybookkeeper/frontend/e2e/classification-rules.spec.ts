@@ -1,4 +1,5 @@
 import { test, expect } from "./fixtures/auth";
+import { uniquePayee } from "./fixtures/unique-payee";
 
 test.describe("Classification Rules panel", () => {
   test.beforeEach(async ({ authedPage: page }) => {
@@ -13,7 +14,7 @@ test.describe("Classification Rules panel", () => {
   // tests check their own rule rather than the account's whole list. The
   // empty state and exact counts are pinned in mocked/classification-rules-panel-mock.spec.ts.
   test("opens panel from toolbar and shows a rule created through the API", async ({ authedPage: page, api }) => {
-    const pattern = `E2E Panel Rule ${Date.now()}`;
+    const pattern = uniquePayee("E2E Panel Rule");
     const createRes = await api.post("/classification-rules", {
       data: { match_type: "vendor", match_pattern: pattern, category: "utilities" },
     });
@@ -39,7 +40,7 @@ test.describe("Classification Rules panel", () => {
 
   test("create a rule via API, verify it appears in UI, then delete via UI", async ({ authedPage: page, api }) => {
     // Create a rule via API
-    const uniquePattern = `E2E Delete Rule ${Date.now()}`;
+    const uniquePattern = uniquePayee("E2E Delete Rule");
     const createRes = await api.post("/classification-rules", {
       data: {
         match_type: "vendor",
@@ -82,7 +83,7 @@ test.describe("Classification Rules panel", () => {
 
   test("delete confirmation cancel does not remove the rule", async ({ authedPage: page, api }) => {
     // Create a temporary rule
-    const uniquePattern = `E2E Cancel Rule ${Date.now()}`;
+    const uniquePattern = uniquePayee("E2E Cancel Rule");
     const createRes = await api.post("/classification-rules", {
       data: {
         match_type: "vendor",
@@ -134,7 +135,7 @@ test.describe("Classification Rules panel", () => {
   });
 
   test("rule count in footer matches the number of table rows", async ({ authedPage: page, api }) => {
-    const pattern = `E2E Count Rule ${Date.now()}`;
+    const pattern = uniquePayee("E2E Count Rule");
     const createRes = await api.post("/classification-rules", {
       data: { match_type: "vendor", match_pattern: pattern, category: "insurance" },
     });

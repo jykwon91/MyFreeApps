@@ -1,5 +1,5 @@
-import { formatCost } from "@/games/wow-forever/crafting/matPrices";
-import type { WritRow } from "@/games/wow-forever/types/writs/writRow";
+import { formatCost } from "@mygamingassistant/api-client/wow/crafting/matPrices";
+import type { WritRow } from "@mygamingassistant/api-client/wow/types/writs/writRow";
 
 function part(label: string, copper: number | null): string {
   return `${label} ${copper === null ? "no price" : formatCost(copper)}`;

@@ -44,8 +44,9 @@ routes:
     screen: (app)/support-myfreeapps
   /verify-email:
     not_on_mobile: Operator-only; the public app has no sign-in.
+  # The WoW Forever menu, listing the pages the app has.
   /wow-forever:
-    not_on_mobile: Not built for the phone yet.
+    screen: (app)/wow-forever/index
   /wow-forever/ask:
     not_on_mobile: Not built for the phone yet.
   /wow-forever/auction-house:
@@ -122,8 +123,9 @@ routes:
     not_on_mobile: Not built for the phone yet; opened from a recipe.
   /wow-forever/reputation:
     not_on_mobile: Not built for the phone yet.
+  # Live realm status, uptime history and help with login errors.
   /wow-forever/server-status:
-    not_on_mobile: Not built for the phone yet.
+    screen: (app)/wow-forever/server-status
   /wow-forever/spellbook:
     not_on_mobile: Not built for the phone yet.
   /wow-forever/spellbook/:class:

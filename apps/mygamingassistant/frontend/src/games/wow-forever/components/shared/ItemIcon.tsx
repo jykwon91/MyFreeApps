@@ -1,6 +1,6 @@
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
-import { itemIcon } from "@/games/wow-forever/lib/icons/wowIcons";
-import type { GameIconSize } from "@/games/wow-forever/types/icons/gameIconSize";
+import { itemIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIcons";
+import type { GameIconSize } from "@mygamingassistant/api-client/wow/types/icons/gameIconSize";
 
 interface ItemIconProps {
   itemId: number;

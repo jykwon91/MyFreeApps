@@ -1,4 +1,4 @@
-import { SITE_NAME } from "@/games/wow-forever/data/raidPage";
+import { SITE_NAME } from "@mygamingassistant/api-client/wow/data/raidPage";
 import { useDocumentTitle } from "@/games/wow-forever/hooks/useDocumentTitle";
 
 interface RaidPageMetaProps {

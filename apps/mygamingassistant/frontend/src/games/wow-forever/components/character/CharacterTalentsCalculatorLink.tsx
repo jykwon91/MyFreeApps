@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import type { CharacterCalculatorLink } from "@/games/wow-forever/types/character/characterCalculatorLink";
+import type { CharacterCalculatorLink } from "@mygamingassistant/api-client/wow/types/character/characterCalculatorLink";
 
 /** Opens the set in the talent calculator, or says why it can't (nothing when there's simply nothing to show). */
 export default function CharacterTalentsCalculatorLink({ link }: { link: CharacterCalculatorLink }) {

@@ -3,7 +3,7 @@ import DownrankCalculator from "@/games/wow-forever/components/downrank/Downrank
 import DownrankSkeleton from "@/games/wow-forever/components/downrank/DownrankSkeleton";
 import WowPageHeader from "@/games/wow-forever/components/shared/WowPageHeader";
 import { useDocumentTitle } from "@/games/wow-forever/hooks/useDocumentTitle";
-import { useDownrankData } from "@/games/wow-forever/hooks/useDownrankData";
+import { useDownrankData } from "@mygamingassistant/api-client/wow/hooks/useDownrankData";
 
 /** /wow-forever/downrank — which rank of a heal or nuke gives the most per mana and per second at your level and gear. */
 export default function WowDownrankPage() {

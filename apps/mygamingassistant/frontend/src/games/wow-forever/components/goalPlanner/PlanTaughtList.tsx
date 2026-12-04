@@ -1,7 +1,7 @@
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
-import { GOAL_PLANNER_TEXT } from "@/games/wow-forever/data/goalPlanner/goalPlannerText";
-import { spellIcon } from "@/games/wow-forever/lib/icons/wowIcons";
-import type { TaughtRecipe } from "@/games/wow-forever/types/goalPlanner/taughtRecipe";
+import { GOAL_PLANNER_TEXT } from "@mygamingassistant/api-client/wow/data/goalPlanner/goalPlannerText";
+import { spellIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIcons";
+import type { TaughtRecipe } from "@mygamingassistant/api-client/wow/types/goalPlanner/taughtRecipe";
 
 /** The trainer recipes the route uses that this visit opens, folded under a count. */
 export default function PlanTaughtList({ recipes }: { recipes: readonly TaughtRecipe[] }) {

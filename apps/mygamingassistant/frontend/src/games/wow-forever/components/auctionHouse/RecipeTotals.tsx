@@ -1,7 +1,7 @@
-import { formatPrice } from "@/games/wow-forever/crafting/matPrices";
-import { craftProfit } from "@/games/wow-forever/lib/auctionHouse/professionMaterials";
-import { signedPrice } from "@/games/wow-forever/lib/auctionHouse/signedPrice";
-import type { RecipePriceBreakdown } from "@/games/wow-forever/types/auctionHouse/recipePriceBreakdown";
+import { formatPrice } from "@mygamingassistant/api-client/wow/crafting/matPrices";
+import { craftProfit } from "@mygamingassistant/api-client/wow/lib/auctionHouse/professionMaterials";
+import { signedPrice } from "@mygamingassistant/api-client/wow/lib/auctionHouse/signedPrice";
+import type { RecipePriceBreakdown } from "@mygamingassistant/api-client/wow/types/auctionHouse/recipePriceBreakdown";
 
 function materialsText({ materialsCost, unpriced, lines }: RecipePriceBreakdown): string {
   if (unpriced === lines.length) return "none of its materials are on sale right now";

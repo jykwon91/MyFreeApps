@@ -1,5 +1,5 @@
-import { SKILL_COLOR_STYLE } from "@/games/wow-forever/data/professions/gathering/skillColorStyle";
-import type { SkillColor } from "@/games/wow-forever/types/gathering/skillColor";
+import { SKILL_COLOR_STYLE } from "@mygamingassistant/api-client/wow/data/professions/gathering/skillColorStyle";
+import type { SkillColor } from "@mygamingassistant/api-client/wow/types/gathering/skillColor";
 
 /** "■ Orange" — a node's colour at your skill. */
 export default function SkillColorTag({ color }: { color: SkillColor }) {

@@ -3,16 +3,16 @@ import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import GuildSummary from "@/games/wow-forever/components/guild/GuildSummary";
-import { GUILD_BACK_LABEL } from "@/games/wow-forever/data/guild/guildConfig";
-import { parseBackLink } from "@/games/wow-forever/lib/shared/backLinkState";
-import type { GuildCrafter } from "@/games/wow-forever/types/guild/guildCrafter";
-import type { GuildMember } from "@/games/wow-forever/types/guild/guildMember";
-import type { GuildMemberBaseline } from "@/games/wow-forever/types/guild/guildMemberBaseline";
-import type { GuildResponse } from "@/games/wow-forever/types/guild/guildResponse";
+import { GUILD_BACK_LABEL } from "@mygamingassistant/api-client/wow/data/guild/guildConfig";
+import { parseBackLink } from "@mygamingassistant/api-client/wow/lib/shared/backLinkState";
+import type { GuildCrafter } from "@mygamingassistant/api-client/wow/types/guild/guildCrafter";
+import type { GuildMember } from "@mygamingassistant/api-client/wow/types/guild/guildMember";
+import type { GuildMemberBaseline } from "@mygamingassistant/api-client/wow/types/guild/guildMemberBaseline";
+import type { GuildResponse } from "@mygamingassistant/api-client/wow/types/guild/guildResponse";
 import GuildSectionsHarness from "@/test/GuildSectionsHarness";
 
 const CRAFTERS: GuildCrafter[] = [{ slug: "rathgar", name: "Rathgar", surname: "X", class_name: "Warrior", skill: 100, max_skill: 225 }];
-vi.mock("@/games/wow-forever/api/wowGuildApi", () => ({
+vi.mock("@mygamingassistant/api-client/wow/api/wowGuildApi", () => ({
   useSearchGuildRecipesQuery: () => ({
     currentData: {
       query: "linen",

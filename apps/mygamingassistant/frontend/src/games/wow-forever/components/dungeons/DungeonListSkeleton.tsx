@@ -1,5 +1,5 @@
 import { Skeleton } from "@platform/ui";
-import { DUNGEON_LIST_SKELETON_ROWS } from "@/games/wow-forever/data/dungeons/dungeonPageConfig";
+import { DUNGEON_LIST_SKELETON_ROWS } from "@mygamingassistant/api-client/wow/data/dungeons/dungeonPageConfig";
 
 /** Stand-in while the dungeon data loads: the list's card, tag line and rows in the same places. */
 export default function DungeonListSkeleton() {

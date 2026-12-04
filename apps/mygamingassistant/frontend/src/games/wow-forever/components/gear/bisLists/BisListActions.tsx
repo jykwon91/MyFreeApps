@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Button, ConfirmDialog } from "@platform/ui";
 import BisListCopyLinkButton from "@/games/wow-forever/components/gear/bisLists/BisListCopyLinkButton";
-import type { BisList } from "@/games/wow-forever/types/bisLists/bisList";
+import type { BisList } from "@mygamingassistant/api-client/wow/types/bisLists/bisList";
 
 interface BisListActionsProps {
   list: BisList;

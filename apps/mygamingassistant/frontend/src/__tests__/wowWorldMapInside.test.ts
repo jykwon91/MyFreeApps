@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { decodeWalkGraph, walkPath, type WalkGraph } from "@/games/wow-forever/worldMap/walkGraph";
-import { walkLeg, walkSteps } from "@/games/wow-forever/worldMap/walkSteps";
-import { insideRuns } from "@/games/wow-forever/worldMap/insideRuns";
+import { decodeWalkGraph, walkPath, type WalkGraph } from "@mygamingassistant/api-client/wow/worldMap/walkGraph";
+import { walkLeg, walkSteps } from "@mygamingassistant/api-client/wow/worldMap/walkSteps";
+import { insideRuns } from "@mygamingassistant/api-client/wow/worldMap/insideRuns";
 import { encode, type TestEdge, type TestNode } from "./wowWalkFile";
 
 const LABELS: [string, string, number, number?][] = [

@@ -43,9 +43,10 @@ from scripts.wow_downrank.ranks import (
     pick_client_rank,
     rank_docs,
 )
-from scripts.wow_food.build import CLASSIC_LICENSE, WOW_DATA_DIR
+from scripts.wow_food.build import CLASSIC_LICENSE
 from scripts.wow_items.forever_items import hotfix_cache_path, load_forever_tables
 from scripts.wow_macros.build import CLASS_LINES
+from scripts.wow_paths import WOW_DATA_DIR
 from scripts.wow_world_map.sources import (
     CMANGOS_COMMIT,
     WAGO_BUILD,

@@ -1,9 +1,9 @@
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
-import { formatCost } from "@/games/wow-forever/crafting/matPrices";
-import { PLANNER_PROFESSION_LABELS } from "@/games/wow-forever/data/goalPlanner/goalPlannerConfig";
-import { GOAL_PLANNER_TEXT } from "@/games/wow-forever/data/goalPlanner/goalPlannerText";
-import { itemIcon } from "@/games/wow-forever/lib/icons/wowIcons";
-import type { PlanShoppingLine } from "@/games/wow-forever/types/goalPlanner/planShoppingLine";
+import { formatCost } from "@mygamingassistant/api-client/wow/crafting/matPrices";
+import { PLANNER_PROFESSION_LABELS } from "@mygamingassistant/api-client/wow/data/goalPlanner/goalPlannerConfig";
+import { GOAL_PLANNER_TEXT } from "@mygamingassistant/api-client/wow/data/goalPlanner/goalPlannerText";
+import { itemIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIcons";
+import type { PlanShoppingLine } from "@mygamingassistant/api-client/wow/types/goalPlanner/planShoppingLine";
 
 /** One material: how many, for which professions, and what they cost at today's prices. */
 export default function GoalShoppingRow({ line }: { line: PlanShoppingLine }) {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { act, render, screen } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider, useLocation } from "react-router-dom";
-import { useGuildTab } from "@/games/wow-forever/hooks/useGuildTab";
+import { useGuildTab } from "@mygamingassistant/api-client/wow/hooks/useGuildTab";
 
 function Probe() {
   const [tab, setTab] = useGuildTab();

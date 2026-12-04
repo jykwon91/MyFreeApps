@@ -36,10 +36,11 @@ from pathlib import Path
 from typing import Any
 
 from scripts.wow_changes.spells import full_text
-from scripts.wow_food.build import CLASSIC_LICENSE, WOW_DATA_DIR
+from scripts.wow_food.build import CLASSIC_LICENSE
 from scripts.wow_gear.build import write_json
 from scripts.wow_items.forever_items import hotfix_cache_path, load_forever_tables
 from scripts.wow_macros.build import CLASS_LINES
+from scripts.wow_paths import WOW_DATA_DIR
 from scripts.wow_spellbook.demons import DEMON_LINES, demon_docs, grimoire_items
 from scripts.wow_spellbook.docs import ClassicFill, FieldCounts, change_info, spell_doc, write_lines
 from scripts.wow_spellbook.spells import Learned, SpellFacts, SpellGaps, class_spells, talent_spells

@@ -2,12 +2,12 @@ import { Scroll } from "lucide-react";
 import { useId, useMemo } from "react";
 import { Link } from "react-router-dom";
 import GuildTitleMedallion from "@/games/wow-forever/components/guild/GuildTitleMedallion";
-import { CHARACTER_PAGE_PATH } from "@/games/wow-forever/data/character/characterConfig";
-import { QUESTS_COPY } from "@/games/wow-forever/data/guild/guildHallCopy";
-import { HALL_HEADING, HALL_SECTION } from "@/games/wow-forever/data/guild/guildStyles";
-import { myQuests } from "@/games/wow-forever/lib/guild/guildQuests";
-import type { GuildMember } from "@/games/wow-forever/types/guild/guildMember";
-import type { GuildTitles } from "@/games/wow-forever/types/guild/guildTitles";
+import { CHARACTER_PAGE_PATH } from "@mygamingassistant/api-client/wow/data/character/characterConfig";
+import { QUESTS_COPY } from "@mygamingassistant/api-client/wow/data/guild/guildHallCopy";
+import { HALL_HEADING, HALL_SECTION } from "@mygamingassistant/api-client/wow/data/guild/guildStyles";
+import { myQuests } from "@mygamingassistant/api-client/wow/lib/guild/guildQuests";
+import type { GuildMember } from "@mygamingassistant/api-client/wow/types/guild/guildMember";
+import type { GuildTitles } from "@mygamingassistant/api-client/wow/types/guild/guildTitles";
 
 interface GuildQuestsProps {
   members: readonly GuildMember[];

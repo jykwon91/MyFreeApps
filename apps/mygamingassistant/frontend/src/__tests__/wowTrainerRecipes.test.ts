@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { recipeOnlyFrom } from "@/games/wow-forever/lib/trainers/recipeOnlyFrom";
-import { rankRecipes } from "@/games/wow-forever/lib/trainers/rankRecipes";
-import { trainerNpcRecipes } from "@/games/wow-forever/lib/trainers/trainerRecipes";
-import type { RankTrainer } from "@/games/wow-forever/data/professions/rankTrainerTypes";
-import type { ProfessionRankStep } from "@/games/wow-forever/types/trainers/professionRankStep";
-import type { TrainerNpcSpells } from "@/games/wow-forever/types/trainers/trainerNpcSpells";
-import type { RecipeEntry } from "@/games/wow-forever/types/recipes/recipeEntry";
-import type { RecipeEntryLookup } from "@/games/wow-forever/types/recipes/recipeEntryLookup";
+import { recipeOnlyFrom } from "@mygamingassistant/api-client/wow/lib/trainers/recipeOnlyFrom";
+import { rankRecipes } from "@mygamingassistant/api-client/wow/lib/trainers/rankRecipes";
+import { trainerNpcRecipes } from "@mygamingassistant/api-client/wow/lib/trainers/trainerRecipes";
+import type { RankTrainer } from "@mygamingassistant/api-client/wow/data/professions/rankTrainerTypes";
+import type { ProfessionRankStep } from "@mygamingassistant/api-client/wow/types/trainers/professionRankStep";
+import type { TrainerNpcSpells } from "@mygamingassistant/api-client/wow/types/trainers/trainerNpcSpells";
+import type { RecipeEntry } from "@mygamingassistant/api-client/wow/types/recipes/recipeEntry";
+import type { RecipeEntryLookup } from "@mygamingassistant/api-client/wow/types/recipes/recipeEntryLookup";
 
 // Minimal stub with the data the function uses.
 const SPELL_1 = 7420; // Enchant Bracer - Minor Health

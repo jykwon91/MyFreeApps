@@ -1,11 +1,11 @@
 import { useMemo } from "react";
 import LibraryBookFilters from "@/games/wow-forever/components/library/LibraryBookFilters";
 import LibraryBookRow from "@/games/wow-forever/components/library/LibraryBookRow";
-import { LIBRARY_CHECKLIST_STORAGE_KEY, LIBRARY_EMPTY } from "@/games/wow-forever/data/library/libraryConfig";
-import { useChecklist } from "@/games/wow-forever/hooks/useChecklist";
-import { useLibraryFilters } from "@/games/wow-forever/hooks/useLibraryFilters";
-import { filterBooks, itemLevelCounts } from "@/games/wow-forever/lib/library/filterBooks";
-import type { LibraryBook } from "@/games/wow-forever/types/library/libraryBook";
+import { LIBRARY_CHECKLIST_STORAGE_KEY, LIBRARY_EMPTY } from "@mygamingassistant/api-client/wow/data/library/libraryConfig";
+import { useChecklist } from "@mygamingassistant/api-client/wow/hooks/useChecklist";
+import { useLibraryFilters } from "@mygamingassistant/api-client/wow/hooks/useLibraryFilters";
+import { filterBooks, itemLevelCounts } from "@mygamingassistant/api-client/wow/lib/library/filterBooks";
+import type { LibraryBook } from "@mygamingassistant/api-client/wow/types/library/libraryBook";
 
 /** The loaded books: filters, a count with the checklist's reset, then the books. */
 export default function LibraryBookList({ books }: { books: readonly LibraryBook[] }) {

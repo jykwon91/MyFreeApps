@@ -1,5 +1,5 @@
 import { Skeleton } from "@platform/ui";
-import { SKELETON_ROW_COUNT } from "@/games/wow-forever/data/itemSearchConfig";
+import { SKELETON_ROW_COUNT } from "@mygamingassistant/api-client/wow/data/itemSearchConfig";
 
 /** Stand-in for the result rows while the item list loads (same row height and lines). */
 export default function ItemSearchSkeleton() {

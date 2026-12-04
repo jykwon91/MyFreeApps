@@ -5,15 +5,15 @@
  * decoders, so a decoder that drops or doubles rows still fails the spec.
  * Rares and races, which also need their filters counted, have their own files.
  */
-import changeIndexJson from "../../../src/games/wow-forever/data/changes/index.json" with { type: "json" };
-import changeTalentsJson from "../../../src/games/wow-forever/data/changes/classic/talents.json" with { type: "json" };
-import changeZonesJson from "../../../src/games/wow-forever/data/changes/zones.json" with { type: "json" };
-import tamableBeastsJson from "../../../src/games/wow-forever/data/hunterPets/classic/tamableBeasts.json" with { type: "json" };
-import hunterPetsJson from "../../../src/games/wow-forever/data/hunterPets/hunterPets.json" with { type: "json" };
-import itemIndexJson from "../../../src/games/wow-forever/data/items/itemIndex.json" with { type: "json" };
-import legacyJson from "../../../src/games/wow-forever/data/legacy/legacy.json" with { type: "json" };
-import libraryJson from "../../../src/games/wow-forever/data/library/library.json" with { type: "json" };
-import whatsNewJson from "../../../src/games/wow-forever/data/whatsNew.json" with { type: "json" };
+import changeIndexJson from "@mygamingassistant/api-client/wow/data/changes/index.json" with { type: "json" };
+import changeTalentsJson from "@mygamingassistant/api-client/wow/data/changes/classic/talents.json" with { type: "json" };
+import changeZonesJson from "@mygamingassistant/api-client/wow/data/changes/zones.json" with { type: "json" };
+import tamableBeastsJson from "@mygamingassistant/api-client/wow/data/hunterPets/classic/tamableBeasts.json" with { type: "json" };
+import hunterPetsJson from "@mygamingassistant/api-client/wow/data/hunterPets/hunterPets.json" with { type: "json" };
+import itemIndexJson from "@mygamingassistant/api-client/wow/data/items/itemIndex.json" with { type: "json" };
+import legacyJson from "@mygamingassistant/api-client/wow/data/legacy/legacy.json" with { type: "json" };
+import libraryJson from "@mygamingassistant/api-client/wow/data/library/library.json" with { type: "json" };
+import whatsNewJson from "@mygamingassistant/api-client/wow/data/whatsNew.json" with { type: "json" };
 
 function column(columns: readonly string[], name: string, file: string): number {
   const at = columns.indexOf(name);

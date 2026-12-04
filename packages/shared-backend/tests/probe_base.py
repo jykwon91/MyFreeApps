@@ -1,4 +1,4 @@
-"""The declarative base of the scrubbing tests' ORM model."""
+"""The declarative base of the tests' probe ORM models."""
 
 from __future__ import annotations
 

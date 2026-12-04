@@ -2,10 +2,10 @@
  * The group planner's test data (`wowRaid*.test.ts(x)`): a 10-man raid's plan — two groups of five — with half its
  * players seated. `renderRaidPlanner.tsx` shows it on the planner page.
  */
-import { DISPLAY_ROLE, RAID_STATE } from "@/games/wow-forever/data/raidPage";
-import { PLANNER_TOKEN_STORAGE_PREFIX } from "@/games/wow-forever/data/raidPlanner";
-import type { DisplayRole } from "@/games/wow-forever/types/raid";
-import type { PlanPlayer, RaidPlan, SlotRef } from "@/games/wow-forever/types/raidPlan";
+import { DISPLAY_ROLE, RAID_STATE } from "@mygamingassistant/api-client/wow/data/raidPage";
+import { PLANNER_TOKEN_STORAGE_PREFIX } from "@mygamingassistant/api-client/wow/data/raidPlanner";
+import type { DisplayRole } from "@mygamingassistant/api-client/wow/types/raid";
+import type { PlanPlayer, RaidPlan, SlotRef } from "@mygamingassistant/api-client/wow/types/raidPlan";
 
 export const WEB_ID = "6f1c2b0e9d8a4c7b8e5f3a2d1c0b9a87";
 export const PLANNER_PATH = `/wow-forever/raids/${WEB_ID}/plan`;

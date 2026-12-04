@@ -1,5 +1,5 @@
 import InstanceDropRow from "@/games/wow-forever/components/itemPages/InstanceDropRow";
-import type { InstanceDrop } from "@/games/wow-forever/types/itemPages/instanceDrop";
+import type { InstanceDrop } from "@mygamingassistant/api-client/wow/types/itemPages/instanceDrop";
 
 interface InstanceDropListProps {
   drops: readonly InstanceDrop[];

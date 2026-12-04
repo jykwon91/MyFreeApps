@@ -30,7 +30,7 @@ from pathlib import Path
 from typing import Any
 
 from scripts.wow_changes.spells import full_text
-from scripts.wow_food.build import CLASSIC_LICENSE, WOW_DATA_DIR
+from scripts.wow_food.build import CLASSIC_LICENSE
 from scripts.wow_hunter_pets.abilities import Ability, build_abilities
 from scripts.wow_hunter_pets.beasts import (
     Beast,
@@ -44,6 +44,7 @@ from scripts.wow_hunter_pets.beasts import (
 )
 from scripts.wow_hunter_pets.families import GENERIC_SKILL_LINE, Family, build_families
 from scripts.wow_items.forever_items import hotfix_cache_path, load_forever_tables
+from scripts.wow_paths import WOW_DATA_DIR
 from scripts.wow_rares.creature_cache import creature_cache_path, read_creature_cache
 from scripts.wow_rares.rares import event_only_guids
 from scripts.wow_spellbook.docs import write_lines

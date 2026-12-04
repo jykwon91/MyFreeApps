@@ -1,8 +1,8 @@
 import PhaseCraftRow from "@/games/wow-forever/components/goalPlanner/PhaseCraftRow";
 import PlanStopCard from "@/games/wow-forever/components/goalPlanner/PlanStopCard";
-import { GOAL_PLANNER_TEXT } from "@/games/wow-forever/data/goalPlanner/goalPlannerText";
-import type { PlanPhase } from "@/games/wow-forever/types/goalPlanner/planPhase";
-import type { PlayerFaction } from "@/games/wow-forever/types/worldMap";
+import { GOAL_PLANNER_TEXT } from "@mygamingassistant/api-client/wow/data/goalPlanner/goalPlannerText";
+import type { PlanPhase } from "@mygamingassistant/api-client/wow/types/goalPlanner/planPhase";
+import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
 
 interface GoalPlanPhaseProps {
   phase: PlanPhase;

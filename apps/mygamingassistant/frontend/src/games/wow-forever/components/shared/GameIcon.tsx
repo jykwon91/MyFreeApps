@@ -1,9 +1,9 @@
 import { useState, type CSSProperties } from "react";
 import clsx from "clsx";
-import { QUALITY_BORDER_CLASSES } from "@/games/wow-forever/data/itemQualityStyles";
-import { iconUrl } from "@/games/wow-forever/lib/icons/wowIcons";
-import type { GameIconSize } from "@/games/wow-forever/types/icons/gameIconSize";
-import type { WowIcon } from "@/games/wow-forever/types/icons/wowIcon";
+import { QUALITY_BORDER_CLASSES } from "@mygamingassistant/api-client/wow/data/itemQualityStyles";
+import { iconUrl } from "@mygamingassistant/api-client/wow/lib/icons/wowIconUrls";
+import type { GameIconSize } from "@mygamingassistant/api-client/wow/types/icons/gameIconSize";
+import type { WowIcon } from "@mygamingassistant/api-client/wow/types/icons/wowIcon";
 
 interface GameIconProps {
   /** Null when the item / spell has no icon in the map — the placeholder shows. */

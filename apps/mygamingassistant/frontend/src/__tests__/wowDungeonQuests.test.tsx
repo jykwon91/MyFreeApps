@@ -8,12 +8,12 @@ import {
   QUEST_CHAIN_AFTER_SHOWN,
   QUEST_GIVER_MAP_SCALE,
   QUEST_SHARING_COPY,
-} from "@/games/wow-forever/data/dungeons/dungeonPageConfig";
-import { WORLD_MAP_PAGE_PATH } from "@/games/wow-forever/data/worldMap/mapMarks";
-import { PLAYER_SETTINGS_STORAGE_KEY } from "@/games/wow-forever/hooks/usePlayerSettings";
-import { findDungeon } from "@/games/wow-forever/lib/dungeons/decodeDungeons";
-import { decodeDungeonQuests } from "@/games/wow-forever/lib/dungeons/decodeDungeonQuests";
-import { questSharing } from "@/games/wow-forever/lib/dungeons/questSharing";
+} from "@mygamingassistant/api-client/wow/data/dungeons/dungeonPageConfig";
+import { WORLD_MAP_PAGE_PATH } from "@mygamingassistant/api-client/wow/data/worldMap/mapMarks";
+import { PLAYER_SETTINGS_STORAGE_KEY } from "@mygamingassistant/api-client/wow/hooks/usePlayerSettings";
+import { findDungeon } from "@mygamingassistant/api-client/wow/lib/dungeons/decodeDungeons";
+import { decodeDungeonQuests } from "@mygamingassistant/api-client/wow/lib/dungeons/decodeDungeonQuests";
+import { questSharing } from "@mygamingassistant/api-client/wow/lib/dungeons/questSharing";
 import {
   moreQuestsText,
   objectiveText,
@@ -22,15 +22,15 @@ import {
   questsForFaction,
   questStepText,
   rewardCountText,
-} from "@/games/wow-forever/lib/dungeons/describeQuest";
-import { loadDungeons } from "@/games/wow-forever/lib/dungeons/loadDungeons";
-import { questGiverMapHref } from "@/games/wow-forever/lib/dungeons/questGiverMapHref";
-import { questProvenance } from "@/games/wow-forever/lib/provenance/questProvenance";
-import type { DungeonDataFiles } from "@/games/wow-forever/types/dungeons/dungeonDataFiles";
-import type { DungeonQuest } from "@/games/wow-forever/types/dungeons/dungeonQuest";
-import type { LootItemInfo } from "@/games/wow-forever/types/dungeons/lootItemInfo";
-import type { WorldZone } from "@/games/wow-forever/types/worldMap";
-import { decodeMapViewFragment } from "@/games/wow-forever/worldMap/mapViewShare";
+} from "@mygamingassistant/api-client/wow/lib/dungeons/describeQuest";
+import { loadDungeons } from "@mygamingassistant/api-client/wow/lib/dungeons/loadDungeons";
+import { questGiverMapHref } from "@mygamingassistant/api-client/wow/lib/dungeons/questGiverMapHref";
+import { questProvenance } from "@mygamingassistant/api-client/wow/lib/provenance/questProvenance";
+import type { DungeonDataFiles } from "@mygamingassistant/api-client/wow/types/dungeons/dungeonDataFiles";
+import type { DungeonQuest } from "@mygamingassistant/api-client/wow/types/dungeons/dungeonQuest";
+import type { LootItemInfo } from "@mygamingassistant/api-client/wow/types/dungeons/lootItemInfo";
+import type { WorldZone } from "@mygamingassistant/api-client/wow/types/worldMap";
+import { decodeMapViewFragment } from "@mygamingassistant/api-client/wow/worldMap/mapViewShare";
 import QuestObjectiveText from "@/games/wow-forever/components/dungeons/quests/QuestObjectiveText";
 import { iconSources, itemIconFile } from "./wowIconFiles";
 

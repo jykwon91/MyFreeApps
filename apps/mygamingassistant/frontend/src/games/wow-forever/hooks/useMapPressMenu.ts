@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type MouseEvent, type PointerEvent, type RefObject } from "react";
-import { LONG_PRESS_FEEDBACK_MS, LONG_PRESS_MS, TOUCH_CONTEXT_MENU_WINDOW_MS } from "@/games/wow-forever/data/worldMap/mapMarks";
-import type { MapMenuTarget } from "@/games/wow-forever/types/mapMarks/mapMenuTarget";
-import type { PressRing } from "@/games/wow-forever/types/mapMarks/pressRing";
+import { LONG_PRESS_FEEDBACK_MS, LONG_PRESS_MS, TOUCH_CONTEXT_MENU_WINDOW_MS } from "@mygamingassistant/api-client/wow/data/worldMap/mapMarks";
+import type { MapMenuTarget } from "@mygamingassistant/api-client/wow/types/mapMarks/mapMenuTarget";
+import type { PressRing } from "@mygamingassistant/api-client/wow/types/mapMarks/pressRing";
 
 /** A finger that moves this far (px) is panning or scrolling, not pressing. */
 const PRESS_SLOP = 6;

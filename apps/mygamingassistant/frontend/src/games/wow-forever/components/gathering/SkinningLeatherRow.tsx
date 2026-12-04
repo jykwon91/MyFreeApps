@@ -1,7 +1,7 @@
 import ItemNameList from "@/games/wow-forever/components/shared/ItemNameList";
-import { levelRange } from "@/games/wow-forever/food/recipeSources";
-import { skillToSkinRange } from "@/games/wow-forever/gathering/skinBandText";
-import type { LeatherBracket } from "@/games/wow-forever/types/gathering/leatherBracket";
+import { levelRange } from "@mygamingassistant/api-client/wow/food/recipeSources";
+import { skillToSkinRange } from "@mygamingassistant/api-client/wow/gathering/skinBandText";
+import type { LeatherBracket } from "@mygamingassistant/api-client/wow/types/gathering/leatherBracket";
 
 interface SkinningLeatherRowProps {
   bracket: LeatherBracket;

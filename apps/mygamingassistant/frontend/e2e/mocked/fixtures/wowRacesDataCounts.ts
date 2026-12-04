@@ -3,8 +3,8 @@
  * data refresh doesn't break the spec. Read from the raw JSON, not through
  * `filterRaces`, so a bug there still fails it.
  */
-import racesJson from "../../../src/games/wow-forever/data/races/races.json" with { type: "json" };
-import { RACIAL_STATUS } from "../../../src/games/wow-forever/data/races/racesConfig";
+import racesJson from "@mygamingassistant/api-client/wow/data/races/races.json" with { type: "json" };
+import { RACIAL_STATUS } from "@mygamingassistant/api-client/wow/data/races/racesConfig";
 
 /** Which races to count; every field left out = that filter off. */
 interface RaceQuery {

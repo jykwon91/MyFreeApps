@@ -2,8 +2,8 @@ import { useId, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { MessageCircle } from "lucide-react";
 import { Button } from "@platform/ui";
-import { ASK_COPY } from "@/games/wow-forever/data/ask/askCopy";
-import { ASK_LIMITS, ASK_PAGE_PATH, ASK_QUERY_PARAM } from "@/games/wow-forever/data/ask/askLimits";
+import { ASK_COPY } from "@mygamingassistant/api-client/wow/data/ask/askCopy";
+import { ASK_LIMITS, ASK_PAGE_PATH, ASK_QUERY_PARAM } from "@mygamingassistant/api-client/wow/data/ask/askLimits";
 import { isHumanCheckedFeatureOffered } from "@/games/wow-forever/lib/humanCheckAvailability";
 
 /** The hub's "Ask" box: a question here opens the Ask page, which sends it. */

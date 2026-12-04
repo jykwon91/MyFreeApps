@@ -1,10 +1,10 @@
 import TrainerMapLink from "@/games/wow-forever/components/professions/TrainerMapLink";
-import { CITY_TRAINERS, TOWN_TRAINERS } from "@/games/wow-forever/data/professions/trainers";
-import type { SecondaryProfession } from "@/games/wow-forever/types/secondaryProfession";
-import type { PlayerFaction } from "@/games/wow-forever/types/worldMap";
-import { formatCoord } from "@/games/wow-forever/worldMap/geometry";
+import { CITY_TRAINERS, TOWN_TRAINERS } from "@mygamingassistant/api-client/wow/data/professions/trainers";
+import type { SecondaryProfession } from "@mygamingassistant/api-client/wow/types/secondaryProfession";
+import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
+import { formatCoord } from "@mygamingassistant/api-client/wow/worldMap/geometry";
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
-import { CLASSIC_ROUTE_TAG } from "@/games/wow-forever/data/provenance/provenanceTags";
+import { CLASSIC_ROUTE_TAG } from "@mygamingassistant/api-client/wow/data/provenance/provenanceTags";
 
 interface TrainerListProps {
   profession: SecondaryProfession;

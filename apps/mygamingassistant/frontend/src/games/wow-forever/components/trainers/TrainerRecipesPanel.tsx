@@ -4,16 +4,16 @@ import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBad
 import TrainerRecipeRow from "@/games/wow-forever/components/trainers/TrainerRecipeRow";
 import TrainerRecipesPanelHeader from "@/games/wow-forever/components/trainers/TrainerRecipesPanelHeader";
 import TrainerRecipesSkeleton from "@/games/wow-forever/components/trainers/TrainerRecipesSkeleton";
-import { MAX_CRAFT_SKILL } from "@/games/wow-forever/crafting/craftRoute";
-import { CLASSIC_TRAINERS_TAG } from "@/games/wow-forever/data/provenance/provenanceTags";
-import { useCraftingSkill } from "@/games/wow-forever/hooks/useCraftingSkill";
-import { useRecipeLookup } from "@/games/wow-forever/hooks/useRecipeLookup";
-import { useTrainerNpcSpells } from "@/games/wow-forever/hooks/useTrainerNpcSpells";
-import { panelSummary } from "@/games/wow-forever/lib/trainers/markedSummary";
-import { markTrainerRecipes } from "@/games/wow-forever/lib/trainers/markTrainerRecipes";
-import { trainerNpcRecipes } from "@/games/wow-forever/lib/trainers/trainerRecipes";
-import type { CraftingProfession } from "@/games/wow-forever/types/crafting";
-import type { RecipeMarks } from "@/games/wow-forever/types/trainers/recipeMarks";
+import { MAX_CRAFT_SKILL } from "@mygamingassistant/api-client/wow/crafting/craftRoute";
+import { CLASSIC_TRAINERS_TAG } from "@mygamingassistant/api-client/wow/data/provenance/provenanceTags";
+import { useCraftingSkill } from "@mygamingassistant/api-client/wow/hooks/useCraftingSkill";
+import { useRecipeLookup } from "@mygamingassistant/api-client/wow/hooks/useRecipeLookup";
+import { useTrainerNpcSpells } from "@mygamingassistant/api-client/wow/hooks/useTrainerNpcSpells";
+import { panelSummary } from "@mygamingassistant/api-client/wow/lib/trainers/markedSummary";
+import { markTrainerRecipes } from "@mygamingassistant/api-client/wow/lib/trainers/markTrainerRecipes";
+import { trainerNpcRecipes } from "@mygamingassistant/api-client/wow/lib/trainers/trainerRecipes";
+import type { CraftingProfession } from "@mygamingassistant/api-client/wow/types/crafting";
+import type { RecipeMarks } from "@mygamingassistant/api-client/wow/types/trainers/recipeMarks";
 
 interface TrainerRecipesPanelProps {
   npcId: number;

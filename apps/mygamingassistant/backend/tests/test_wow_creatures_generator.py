@@ -2,8 +2,8 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
 
+from scripts.wow_paths import WOW_DATA_DIR
 from scripts.wow_world_map.creatures import (
     COLUMNS,
     MAX_SPOTS_PER_ZONE,
@@ -14,10 +14,7 @@ from scripts.wow_world_map.creatures import (
     spread,
 )
 
-CLASSIC_DIR = (
-    Path(__file__).resolve().parents[2]
-    / "frontend" / "src" / "games" / "wow-forever" / "data" / "worldMap" / "classic"
-)
+CLASSIC_DIR = WOW_DATA_DIR / "worldMap" / "classic"
 COMMITTED = json.loads((CLASSIC_DIR / "classicCreatures.json").read_text(encoding="utf-8"))
 ROWS = {row[1]: row for row in COMMITTED["rows"]}
 

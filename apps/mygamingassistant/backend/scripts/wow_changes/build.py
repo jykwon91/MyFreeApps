@@ -40,7 +40,7 @@ from scripts.wow_changes.stamp import previous_build, stamp
 from scripts.wow_changes.talents import live_talent_spells, talent_changes
 from scripts.wow_changes.world import quest_changes, zone_changes
 from scripts.wow_dungeons.quests import earlier_seen
-from scripts.wow_food.build import CLASSIC_LICENSE, WOW_DATA_DIR
+from scripts.wow_food.build import CLASSIC_LICENSE
 from scripts.wow_gear.build import write_json
 from scripts.wow_items.build import write_rows
 from scripts.wow_items.forever_items import (
@@ -49,6 +49,7 @@ from scripts.wow_items.forever_items import (
     load_forever_tables,
 )
 from scripts.wow_macros.build import CLASS_LINES
+from scripts.wow_paths import WOW_DATA_DIR
 from scripts.wow_quests.build import read_quest_seen
 from scripts.wow_talents.books import FOREVER_BOOK_TABLES, classic_book, forever_book
 from scripts.wow_talents.talents import rank_spells

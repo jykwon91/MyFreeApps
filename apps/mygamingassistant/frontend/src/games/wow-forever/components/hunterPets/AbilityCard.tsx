@@ -1,9 +1,10 @@
 import AbilityRankRow from "@/games/wow-forever/components/hunterPets/AbilityRankRow";
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
-import { fileIcon } from "@/games/wow-forever/lib/icons/wowIcons";
-import type { HunterFamily } from "@/games/wow-forever/types/hunterPets/hunterFamily";
-import type { PetAbility } from "@/games/wow-forever/types/hunterPets/petAbility";
-import type { TamableBeast } from "@/games/wow-forever/types/hunterPets/tamableBeast";
+import { fileIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIconUrls";
+import type { HunterFamily } from "@mygamingassistant/api-client/wow/types/hunterPets/hunterFamily";
+import type { PetAbility } from "@mygamingassistant/api-client/wow/types/hunterPets/petAbility";
+import type { TamableBeast } from "@mygamingassistant/api-client/wow/types/hunterPets/tamableBeast";
+import { HUNTER_PETS_COPY } from "@mygamingassistant/api-client/wow/data/hunterPets/hunterPetsCopy";
 
 interface AbilityCardProps {
   ability: PetAbility;
@@ -19,11 +20,11 @@ export default function AbilityCard({ ability, families, teachersBySpell }: Abil
       <summary className="flex min-h-[44px] cursor-pointer flex-wrap items-center gap-x-2 gap-y-1">
         <GameIcon icon={fileIcon(ability.icon)} size={32} alt="" />
         <span className="font-medium">{ability.name}</span>
-        <span className="text-xs text-muted-foreground">{ability.ranks.length} ranks</span>
-        {ability.isNew ? <span className="rounded border px-1.5 text-xs">New in Forever</span> : null}
+        <span className="text-xs text-muted-foreground">{HUNTER_PETS_COPY.rankCount(ability.ranks.length)}</span>
+        {ability.isNew ? <span className="rounded border px-1.5 text-xs">{HUNTER_PETS_COPY.newInForever}</span> : null}
       </summary>
       <div className="mt-2 space-y-3">
-        <p className="text-sm text-muted-foreground">Learned by: {learners.join(", ")}</p>
+        <p className="text-sm text-muted-foreground">{HUNTER_PETS_COPY.learnedBy(learners)}</p>
         <ol className="space-y-2">
           {ability.ranks.map((rank) => (
             <AbilityRankRow

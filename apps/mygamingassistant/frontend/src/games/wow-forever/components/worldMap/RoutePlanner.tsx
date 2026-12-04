@@ -3,12 +3,12 @@ import DestinationCard from "@/games/wow-forever/components/worldMap/Destination
 import DirectionsForm from "@/games/wow-forever/components/worldMap/DirectionsForm";
 import EndpointField from "@/games/wow-forever/components/worldMap/EndpointField";
 import { PLANNER_SEARCH_ID } from "@/games/wow-forever/components/worldMap/plannerIds";
-import type { TravelSettingsState } from "@/games/wow-forever/hooks/useTravelSettings";
+import type { TravelSettingsState } from "@mygamingassistant/api-client/wow/hooks/useTravelSettings";
 import type { TripPlanner } from "@/games/wow-forever/hooks/useTripPlanner";
-import type { PlayerFaction, WorldMapData } from "@/games/wow-forever/types/worldMap";
-import type { MapSearch } from "@/games/wow-forever/worldMap/mapSearch";
-import type { Place } from "@/games/wow-forever/worldMap/places";
-import type { SearchContext } from "@/games/wow-forever/worldMap/search";
+import type { PlayerFaction, WorldMapData } from "@mygamingassistant/api-client/wow/types/worldMap";
+import type { MapSearch } from "@mygamingassistant/api-client/wow/worldMap/mapSearch";
+import type { Place } from "@mygamingassistant/api-client/wow/worldMap/places";
+import type { SearchContext } from "@mygamingassistant/api-client/wow/worldMap/search";
 
 interface RoutePlannerProps {
   planner: TripPlanner;

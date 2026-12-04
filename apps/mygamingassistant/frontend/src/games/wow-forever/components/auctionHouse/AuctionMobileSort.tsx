@@ -1,7 +1,7 @@
 import { ArrowDown, ArrowUp } from "lucide-react";
-import { toggleColumnSort } from "@/games/wow-forever/lib/auctionHouse/auctionColumnSort";
-import type { AuctionColumnSort } from "@/games/wow-forever/types/auctionHouse/auctionColumnSort";
-import type { SortDirection } from "@/games/wow-forever/types/professionTiers/sortDirection";
+import { toggleColumnSort } from "@mygamingassistant/api-client/wow/lib/auctionHouse/auctionColumnSort";
+import type { AuctionColumnSort } from "@mygamingassistant/api-client/wow/types/auctionHouse/auctionColumnSort";
+import type { SortDirection } from "@mygamingassistant/api-client/wow/types/professionTiers/sortDirection";
 
 interface AuctionMobileSortProps {
   colSort: AuctionColumnSort | null;

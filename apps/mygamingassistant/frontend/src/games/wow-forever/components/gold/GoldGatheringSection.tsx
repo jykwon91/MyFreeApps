@@ -1,7 +1,7 @@
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
 import GuideSection from "@/games/wow-forever/components/shared/GuideSection";
-import { GATHERING_TIPS } from "@/games/wow-forever/data/gold/goldTips";
-import { professionIcon } from "@/games/wow-forever/lib/icons/wowIcons";
+import { GATHERING_TIPS } from "@mygamingassistant/api-client/wow/data/gold/goldTips";
+import { professionIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIcons";
 
 /** The three gathering professions — the steadiest gold while leveling. */
 export default function GoldGatheringSection() {

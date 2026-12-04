@@ -1,5 +1,5 @@
-import { isEditedFromGameFiles } from "@/games/wow-forever/lib/itemNumbers";
-import type { CompareItem, ItemSource } from "@/games/wow-forever/types/compareItem";
+import { isEditedFromGameFiles } from "@mygamingassistant/api-client/wow/lib/itemNumbers";
+import type { CompareItem, ItemSource } from "@mygamingassistant/api-client/wow/types/compareItem";
 
 interface ItemSourceNoteProps {
   item: CompareItem;

@@ -1,10 +1,10 @@
 import type { ReactNode } from "react";
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
 import RecipeNameLink from "@/games/wow-forever/components/recipes/RecipeNameLink";
-import { useRecipeLookup } from "@/games/wow-forever/hooks/useRecipeLookup";
-import { findRecipeEntry } from "@/games/wow-forever/lib/recipes/recipeEntryLookup";
-import type { GameIconSize } from "@/games/wow-forever/types/icons/gameIconSize";
-import type { RecipeProfession } from "@/games/wow-forever/types/recipes/recipeProfession";
+import { useRecipeLookup } from "@mygamingassistant/api-client/wow/hooks/useRecipeLookup";
+import { findRecipeEntry } from "@mygamingassistant/api-client/wow/lib/recipes/recipeEntryLookup";
+import type { GameIconSize } from "@mygamingassistant/api-client/wow/types/icons/gameIconSize";
+import type { RecipeProfession } from "@mygamingassistant/api-client/wow/types/recipes/recipeProfession";
 
 interface RecipeRefProps {
   /** Null for a profession the Recipes page doesn't list: the name stays plain. */

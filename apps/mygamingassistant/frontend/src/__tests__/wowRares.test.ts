@@ -1,26 +1,26 @@
 import { describe, expect, it } from "vitest";
-import raresJson from "@/games/wow-forever/data/rares/rares.json";
-import rareSpawnsJson from "@/games/wow-forever/data/rares/classic/rareSpawns.json";
-import { RARE_CLASSIFICATION } from "@/games/wow-forever/data/rares/raresConfig";
-import { MAP_LAYER } from "@/games/wow-forever/data/worldMap/mapLayerIds";
-import { WORLD_MAP_PAGE_PATH } from "@/games/wow-forever/data/worldMap/mapMarks";
-import { decodeRares } from "@/games/wow-forever/lib/rares/decodeRares";
-import { filterRares, fitsLevel } from "@/games/wow-forever/lib/rares/filterRares";
+import raresJson from "@mygamingassistant/api-client/wow/data/rares/rares.json";
+import rareSpawnsJson from "@mygamingassistant/api-client/wow/data/rares/classic/rareSpawns.json";
+import { RARE_CLASSIFICATION } from "@mygamingassistant/api-client/wow/data/rares/raresConfig";
+import { MAP_LAYER } from "@mygamingassistant/api-client/wow/data/worldMap/mapLayerIds";
+import { WORLD_MAP_PAGE_PATH } from "@mygamingassistant/api-client/wow/data/worldMap/mapMarks";
+import { decodeRares } from "@mygamingassistant/api-client/wow/lib/rares/decodeRares";
+import { filterRares, fitsLevel } from "@mygamingassistant/api-client/wow/lib/rares/filterRares";
 import {
   DEFAULT_RARE_FILTERS,
   isDefaultRareFilters,
   parseRareFilters,
   toLevel,
   writeRareFilters,
-} from "@/games/wow-forever/lib/rares/rareFilterParams";
-import { fitSpots, mainRareZone, rareMapHref } from "@/games/wow-forever/lib/rares/rareMapHref";
-import { rareIdOfMarker, rareMarkerId } from "@/games/wow-forever/lib/rares/rareMarkerId";
-import { rareLevelText, rareMarkerLabel, rareWhereText } from "@/games/wow-forever/lib/rares/rareText";
-import { targetLine, targetMacros } from "@/games/wow-forever/lib/rares/targetMacros";
-import type { Rare } from "@/games/wow-forever/types/rares/rare";
-import type { RareDataFiles } from "@/games/wow-forever/types/rares/rareDataFiles";
-import type { RareSpawn } from "@/games/wow-forever/types/rares/rareSpawn";
-import { decodeMapViewFragment } from "@/games/wow-forever/worldMap/mapViewShare";
+} from "@mygamingassistant/api-client/wow/lib/rares/rareFilterParams";
+import { fitSpots, mainRareZone, rareMapHref } from "@mygamingassistant/api-client/wow/lib/rares/rareMapHref";
+import { rareIdOfMarker, rareMarkerId } from "@mygamingassistant/api-client/wow/lib/rares/rareMarkerId";
+import { rareLevelText, rareMarkerLabel, rareWhereText } from "@mygamingassistant/api-client/wow/lib/rares/rareText";
+import { targetLine, targetMacros } from "@mygamingassistant/api-client/wow/lib/rares/targetMacros";
+import type { Rare } from "@mygamingassistant/api-client/wow/types/rares/rare";
+import type { RareDataFiles } from "@mygamingassistant/api-client/wow/types/rares/rareDataFiles";
+import type { RareSpawn } from "@mygamingassistant/api-client/wow/types/rares/rareSpawn";
+import { decodeMapViewFragment } from "@mygamingassistant/api-client/wow/worldMap/mapViewShare";
 
 const data = decodeRares({ forever: raresJson, classic: rareSpawnsJson } as unknown as RareDataFiles);
 const ELWYNN = 1429;

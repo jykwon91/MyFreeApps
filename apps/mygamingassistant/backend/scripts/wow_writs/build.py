@@ -24,8 +24,8 @@ import os
 from pathlib import Path
 from typing import Any
 
-from scripts.wow_food.build import WOW_DATA_DIR
 from scripts.wow_item_names.build import OUT_PATH as ITEM_NAMES_FILE
+from scripts.wow_paths import WOW_DATA_DIR
 from scripts.wow_talents.blizzard_api import BlizzardStatic, blizzard_credentials, namespace_build
 from scripts.wow_writs.saved_variables import read_saved_variables
 from scripts.wow_writs.writs import (

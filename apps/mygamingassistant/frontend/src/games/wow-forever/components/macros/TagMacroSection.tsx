@@ -1,11 +1,11 @@
 import { useId, useState } from "react";
 import { AlertBox } from "@platform/ui";
 import MacroCard from "@/games/wow-forever/components/macros/MacroCard";
-import { MACRO_MAX_LENGTH } from "@/games/wow-forever/data/macros/macroMaxLength";
-import { SPELL_NAME_MAX_LENGTH } from "@/games/wow-forever/data/macros/macroTemplates";
-import { TAG_DEFAULT_SPELL, TAG_MAX_MOBS, TAG_SECTION_ID } from "@/games/wow-forever/data/macros/tagMacro";
+import { MACRO_MAX_LENGTH } from "@mygamingassistant/api-client/wow/data/macros/macroMaxLength";
+import { SPELL_NAME_MAX_LENGTH } from "@mygamingassistant/api-client/wow/data/macros/macroTemplates";
+import { TAG_DEFAULT_SPELL, TAG_MAX_MOBS, TAG_SECTION_ID } from "@mygamingassistant/api-client/wow/data/macros/tagMacro";
 import { useScrollToHashOnLoad } from "@/games/wow-forever/hooks/useScrollToHashOnLoad";
-import { buildTagMacro, parseMobNames } from "@/games/wow-forever/lib/macros/tagMacro";
+import { buildTagMacro, parseMobNames } from "@mygamingassistant/api-client/wow/lib/macros/tagMacro";
 
 const FIELD = "border rounded-md px-3 py-2 text-base sm:text-sm min-h-[44px] w-full bg-card";
 

@@ -6,10 +6,10 @@ import DownrankRankCards from "@/games/wow-forever/components/downrank/DownrankR
 import DownrankRankTable from "@/games/wow-forever/components/downrank/DownrankRankTable";
 import DownrankSpellHeading from "@/games/wow-forever/components/downrank/DownrankSpellHeading";
 import DownrankSuggestions from "@/games/wow-forever/components/downrank/DownrankSuggestions";
-import { DOWNRANK_AMOUNT_WORD } from "@/games/wow-forever/data/downrank/downrankLabels";
-import { useDownrankSettings } from "@/games/wow-forever/hooks/useDownrankSettings";
-import { bestRanks, downrankRows } from "@/games/wow-forever/lib/downrank/downrankMath";
-import type { DownrankFamily } from "@/games/wow-forever/types/downrank/downrankFamily";
+import { DOWNRANK_AMOUNT_WORD } from "@mygamingassistant/api-client/wow/data/downrank/downrankLabels";
+import { useDownrankSettings } from "@mygamingassistant/api-client/wow/hooks/useDownrankSettings";
+import { bestRanks, downrankRows } from "@mygamingassistant/api-client/wow/lib/downrank/downrankMath";
+import type { DownrankFamily } from "@mygamingassistant/api-client/wow/types/downrank/downrankFamily";
 
 interface DownrankCalculatorProps {
   families: readonly DownrankFamily[];

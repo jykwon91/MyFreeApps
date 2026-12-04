@@ -2,9 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import clsx from "clsx";
 import { Check, Link as LinkIcon } from "lucide-react";
 import { showError, showSuccess } from "@platform/ui";
-import { shareOrigin } from "@/games/wow-forever/lib/shareOrigin";
-import { bisListShareUrl, toSharedBisList } from "@/games/wow-forever/lib/bisLists/bisListShareUrl";
-import type { SharedBisList } from "@/games/wow-forever/types/bisLists/sharedBisList";
+import { shareOrigin } from "@/games/wow-forever/web/shareOrigin";
+import { bisListShareUrl, toSharedBisList } from "@mygamingassistant/api-client/wow/lib/bisLists/bisListShareUrl";
+import type { SharedBisList } from "@mygamingassistant/api-client/wow/types/bisLists/sharedBisList";
 
 const RESET_MS = 2000;
 

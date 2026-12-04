@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { nameWords, normalizeItemName } from "@/games/wow-forever/lib/itemSearch";
-import { learnSummary } from "@/games/wow-forever/lib/recipes/learnSummary";
-import { recipeCategory } from "@/games/wow-forever/lib/recipes/recipeCategory";
-import { parseRecipeCategory, parseRecipeProfession, withRecipeParam } from "@/games/wow-forever/lib/recipes/recipeParams";
-import { hasRecipeSearch, searchRecipes } from "@/games/wow-forever/lib/recipes/searchRecipes";
-import type { CraftReagent, LearnAt } from "@/games/wow-forever/types/crafting";
-import type { RecipeEntry } from "@/games/wow-forever/types/recipes/recipeEntry";
-import type { RecipeProfession } from "@/games/wow-forever/types/recipes/recipeProfession";
+import { nameWords, normalizeItemName } from "@mygamingassistant/api-client/wow/lib/itemSearch";
+import { learnSummary } from "@mygamingassistant/api-client/wow/lib/recipes/learnSummary";
+import { recipeCategory } from "@mygamingassistant/api-client/wow/lib/recipes/recipeCategory";
+import { parseRecipeCategory, parseRecipeProfession, withRecipeParam } from "@mygamingassistant/api-client/wow/lib/recipes/recipeParams";
+import { hasRecipeSearch, searchRecipes } from "@mygamingassistant/api-client/wow/lib/recipes/searchRecipes";
+import type { CraftReagent, LearnAt } from "@mygamingassistant/api-client/wow/types/crafting";
+import type { RecipeEntry } from "@mygamingassistant/api-client/wow/types/recipes/recipeEntry";
+import type { RecipeProfession } from "@mygamingassistant/api-client/wow/types/recipes/recipeProfession";
 
 interface EntryInput {
   name: string;

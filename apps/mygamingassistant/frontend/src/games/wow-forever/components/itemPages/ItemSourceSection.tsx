@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
-import type { Provenance } from "@/games/wow-forever/types/provenance/provenance";
+import type { Provenance } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
 
 interface ItemSourceSectionProps {
   title: string;

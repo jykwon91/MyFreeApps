@@ -9,12 +9,12 @@ import CraftRowCost from "@/games/wow-forever/components/crafting/CraftRowCost";
 import CraftRowProfit from "@/games/wow-forever/components/crafting/CraftRowProfit";
 import SourceUnknownChip from "@/games/wow-forever/components/crafting/SourceUnknownChip";
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
-import { recipeIcon } from "@/games/wow-forever/lib/icons/wowIcons";
+import { recipeIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIcons";
 import { CRAFT_ROW_GRID, rowStateClass, type RowState } from "@/games/wow-forever/components/crafting/craftRowStyles";
-import { sourceUnknown } from "@/games/wow-forever/crafting/craftRoute";
-import type { PriceBook } from "@/games/wow-forever/crafting/matPrices";
-import type { CraftingProfession, ResolvedCraftStep } from "@/games/wow-forever/types/crafting";
-import { PROVENANCE } from "@/games/wow-forever/types/provenance/provenance";
+import { sourceUnknown } from "@mygamingassistant/api-client/wow/crafting/craftRoute";
+import type { PriceBook } from "@mygamingassistant/api-client/wow/crafting/matPrices";
+import type { CraftingProfession, ResolvedCraftStep } from "@mygamingassistant/api-client/wow/types/crafting";
+import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
 
 interface CraftRouteRowProps {
   entry: ResolvedCraftStep;

@@ -1,7 +1,7 @@
 import clsx from "clsx";
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
-import { SOURCE_CHIP, type SourceChipKind } from "@/games/wow-forever/gear/gearSourceText";
-import { gearSourceProvenance } from "@/games/wow-forever/lib/provenance/gearSourceProvenance";
+import { SOURCE_CHIP, type SourceChipKind } from "@mygamingassistant/api-client/wow/gear/gearSourceText";
+import { gearSourceProvenance } from "@mygamingassistant/api-client/wow/lib/provenance/gearSourceProvenance";
 
 /** How an item is got (crafted, quest, boss drop, or nothing known) and, for a known source, where that comes from. */
 export default function GearSourceChip({ kind }: { kind: SourceChipKind }) {

@@ -1,9 +1,8 @@
 import { useEffect, useState } from "react";
+import { ABORT_ERROR_NAME } from "../constants/cancelledRequests";
 import type { TransparencyResult } from "../types/support/transparency-result";
 import type { TransparencyState } from "../types/support/transparency-state";
 import { fetchTransparency } from "../utils/support/fetchTransparency";
-
-const ABORT_ERROR_NAME = "AbortError";
 
 function isAbort(err: unknown): boolean {
   return typeof err === "object" && err !== null && (err as { name?: unknown }).name === ABORT_ERROR_NAME;

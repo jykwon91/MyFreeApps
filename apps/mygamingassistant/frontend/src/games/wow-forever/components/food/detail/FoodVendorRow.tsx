@@ -1,7 +1,7 @@
 import FoodDirectionsLink from "@/games/wow-forever/components/food/detail/FoodDirectionsLink";
 import { DETAIL_CHIP } from "@/games/wow-forever/components/food/detail/detailStyles";
-import { placeLabel, stockLabel } from "@/games/wow-forever/food/recipeSources";
-import type { VendorSpot } from "@/games/wow-forever/types/recipeSources";
+import { placeLabel, stockLabel } from "@mygamingassistant/api-client/wow/food/recipeSources";
+import type { VendorSpot } from "@mygamingassistant/api-client/wow/types/recipeSources";
 
 /** "Kendor Kabonka · Master of Cooking Recipes — Stormwind City · 77.5, 52.7". */
 export default function FoodVendorRow({ vendor }: { vendor: VendorSpot }) {

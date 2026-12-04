@@ -1,9 +1,9 @@
 import GuildRefreshButton from "@/games/wow-forever/components/guild/GuildRefreshButton";
-import { GUILD_BANNER_COPY } from "@/games/wow-forever/data/guild/guildBannerConfig";
-import { GUILD_ROSTER_FRESH_HOURS } from "@/games/wow-forever/data/guild/guildConfig";
-import { hoursSince } from "@/games/wow-forever/lib/guild/guildMembers";
-import { relativeTime } from "@/games/wow-forever/lib/serverStatusTime";
-import type { GuildResponse } from "@/games/wow-forever/types/guild/guildResponse";
+import { GUILD_BANNER_COPY } from "@mygamingassistant/api-client/wow/data/guild/guildBannerConfig";
+import { GUILD_ROSTER_FRESH_HOURS } from "@mygamingassistant/api-client/wow/data/guild/guildConfig";
+import { hoursSince } from "@mygamingassistant/api-client/wow/lib/guild/guildMembers";
+import { relativeTime } from "@mygamingassistant/api-client/wow/lib/serverStatusTime";
+import type { GuildResponse } from "@mygamingassistant/api-client/wow/types/guild/guildResponse";
 
 interface GuildBannerFooterProps {
   guild: GuildResponse;

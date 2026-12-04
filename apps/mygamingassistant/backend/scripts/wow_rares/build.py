@@ -34,9 +34,10 @@ import shutil
 from typing import Any
 
 from scripts.wow_dungeons.boss_loot import loot_item_rows
-from scripts.wow_food.build import CLASSIC_LICENSE, WOW_DATA_DIR
+from scripts.wow_food.build import CLASSIC_LICENSE
 from scripts.wow_gear.build import write_json
 from scripts.wow_item_pages.loot_chances import as_int, loot_index, world_pools
+from scripts.wow_paths import WOW_DATA_DIR
 from scripts.wow_rares.creature_cache import creature_cache_path, read_creature_cache
 from scripts.wow_rares.rares import (
     DROP_COLUMNS,

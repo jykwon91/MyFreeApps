@@ -87,15 +87,16 @@ jobs:
       - name: Set up uv
         uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
 
+      # From uv.lock, so a new upstream release can't turn this required check red on
+      # unrelated PRs. Upgrades arrive as Dependabot PRs against the lock, which run
+      # this job with the new version.
       - name: Install shared-backend with dev extras
         working-directory: packages/shared-backend
-        run: |
-          python -m pip install --upgrade pip
-          pip install -e ".[dev]"
+        run: uv sync --locked --extra dev --python 3.12
 
       - name: Run pytest
         working-directory: packages/shared-backend
-        run: python -m pytest -q
+        run: uv run --no-sync python -m pytest -q
 
   backend-scaffold:
     name: backend-scaffold

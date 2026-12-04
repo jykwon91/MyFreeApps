@@ -8,22 +8,22 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import AuctionItemName from "@/games/wow-forever/components/auctionHouse/AuctionItemName";
-import { ITEM_TOOLTIP_HIDE_GRACE_MS, ITEM_TOOLTIP_SHOW_DELAY_MS } from "@/games/wow-forever/data/itemPages/itemTooltipConfig";
-import { ITEM_TOOLTIP_STATUS } from "@/games/wow-forever/data/itemPages/itemTooltipStatus";
-import { LOAD_STATUS } from "@/games/wow-forever/data/loadStatus";
-import { PLAYER_SETTINGS_STORAGE_KEY } from "@/games/wow-forever/hooks/usePlayerSettings";
-import type { CharacterItem } from "@/games/wow-forever/types/character/characterItem";
-import type { CharacterResponse } from "@/games/wow-forever/types/character/characterResponse";
-import type { ClientItem } from "@/games/wow-forever/types/clientItem";
+import { ITEM_TOOLTIP_HIDE_GRACE_MS, ITEM_TOOLTIP_SHOW_DELAY_MS } from "@mygamingassistant/api-client/wow/data/itemPages/itemTooltipConfig";
+import { ITEM_TOOLTIP_STATUS } from "@mygamingassistant/api-client/wow/data/itemPages/itemTooltipStatus";
+import { LOAD_STATUS } from "@mygamingassistant/api-client/wow/data/loadStatus";
+import { PLAYER_SETTINGS_STORAGE_KEY } from "@mygamingassistant/api-client/wow/hooks/usePlayerSettings";
+import type { CharacterItem } from "@mygamingassistant/api-client/wow/types/character/characterItem";
+import type { CharacterResponse } from "@mygamingassistant/api-client/wow/types/character/characterResponse";
+import type { ClientItem } from "@mygamingassistant/api-client/wow/types/clientItem";
 
 const characterQuery = vi.hoisted(() => vi.fn());
-vi.mock("@/games/wow-forever/api/wowCharacterApi", () => ({ useGetCharacterQuery: characterQuery }));
+vi.mock("@mygamingassistant/api-client/wow/api/wowCharacterApi", () => ({ useGetCharacterQuery: characterQuery }));
 
 const clientItems = vi.hoisted(() => vi.fn());
-vi.mock("@/games/wow-forever/hooks/useClientItems", () => ({ useClientItems: clientItems }));
+vi.mock("@mygamingassistant/api-client/wow/hooks/useClientItems", () => ({ useClientItems: clientItems }));
 
 const tooltipData = vi.hoisted(() => vi.fn());
-vi.mock("@/games/wow-forever/hooks/useItemTooltipData", () => ({ useItemTooltipData: tooltipData }));
+vi.mock("@mygamingassistant/api-client/wow/hooks/useItemTooltipData", () => ({ useItemTooltipData: tooltipData }));
 
 const RING_ID = 100;
 const WORN_RING_ID = 200;

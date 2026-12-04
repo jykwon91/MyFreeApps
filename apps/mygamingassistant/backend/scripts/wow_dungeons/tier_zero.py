@@ -15,8 +15,8 @@ import json
 from collections.abc import Mapping
 from pathlib import Path
 
-from scripts.wow_food.build import WOW_DATA_DIR
 from scripts.wow_items.forever_items import Row, hotfix_cache_path, load_forever_tables
+from scripts.wow_paths import WOW_DATA_DIR
 from scripts.wow_world_map.sources import wago_table
 
 OUT = WOW_DATA_DIR / "dungeonQuestsAddon" / "tierZeroSets.json"

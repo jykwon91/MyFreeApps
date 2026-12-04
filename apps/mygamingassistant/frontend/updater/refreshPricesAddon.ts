@@ -1,14 +1,14 @@
 import { access, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { loadAllCraftingData } from "@/games/wow-forever/crafting/loadCraftingData";
+import { loadAllCraftingData } from "@mygamingassistant/api-client/wow/crafting/loadCraftingData";
 import { PRICES_ADDON_DATA_FILE, PRICES_ADDON_FOLDER } from "@/games/wow-forever/data/auctionHouse/pricesAddonFiles";
-import { DEFAULT_PRICE_SERVER } from "@/games/wow-forever/data/priceServers";
-import { PRICE_FACTIONS } from "@/games/wow-forever/data/priceFactions";
-import { loadDisenchantTables } from "@/games/wow-forever/lib/auctionHouse/loadDisenchantTables";
-import { addonPriceLua } from "@/games/wow-forever/lib/auctionHouse/addonPriceLua";
-import { loadQuestItemObjectives } from "@/games/wow-forever/lib/auctionHouse/loadQuestItemObjectives";
-import type { PriceHouse } from "@/games/wow-forever/types/priceHouse";
-import type { PriceListResponse } from "@/games/wow-forever/types/priceListResponse";
+import { DEFAULT_PRICE_SERVER } from "@mygamingassistant/api-client/wow/data/priceServers";
+import { PRICE_FACTIONS } from "@mygamingassistant/api-client/wow/data/priceFactions";
+import { loadDisenchantTables } from "@mygamingassistant/api-client/wow/lib/auctionHouse/loadDisenchantTables";
+import { addonPriceLua } from "@mygamingassistant/api-client/wow/lib/auctionHouse/addonPriceLua";
+import { loadQuestItemObjectives } from "@mygamingassistant/api-client/wow/lib/auctionHouse/loadQuestItemObjectives";
+import type { PriceHouse } from "@mygamingassistant/api-client/wow/types/priceHouse";
+import type { PriceListResponse } from "@mygamingassistant/api-client/wow/types/priceListResponse";
 
 /**
  * Rewrites `<addonsDir>\MGAPrices\Data.lua` with every house's current prices — the

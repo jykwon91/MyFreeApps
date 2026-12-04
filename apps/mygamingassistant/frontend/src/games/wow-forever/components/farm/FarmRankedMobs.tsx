@@ -2,14 +2,14 @@ import { Map as MapIcon } from "lucide-react";
 import { Link } from "react-router-dom";
 import FarmMobList from "@/games/wow-forever/components/farm/FarmMobList";
 import { DETAIL_LINK } from "@/games/wow-forever/components/food/detail/detailStyles";
-import { FARM_TEXT, SHOWN_FARM_MOBS } from "@/games/wow-forever/data/farm/farmConfig";
-import { canFarm, FARM_LEVELS_ABOVE } from "@/games/wow-forever/food/recipeSources";
-import { farmMapLink } from "@/games/wow-forever/lib/farm/farmMapLink";
-import { killsFor } from "@/games/wow-forever/lib/farm/farmRowNotes";
-import type { FarmDrop } from "@/games/wow-forever/types/farm/farmDrop";
-import type { FarmLookup } from "@/games/wow-forever/types/farm/farmLookup";
-import type { FarmMaterial } from "@/games/wow-forever/types/farm/farmMaterial";
-import type { PlayerFaction } from "@/games/wow-forever/types/worldMap";
+import { FARM_TEXT, SHOWN_FARM_MOBS } from "@mygamingassistant/api-client/wow/data/farm/farmConfig";
+import { canFarm, FARM_LEVELS_ABOVE } from "@mygamingassistant/api-client/wow/food/recipeSources";
+import { farmMapLink } from "@mygamingassistant/api-client/wow/lib/farm/farmMapLink";
+import { killsFor } from "@mygamingassistant/api-client/wow/lib/farm/farmRowNotes";
+import type { FarmDrop } from "@mygamingassistant/api-client/wow/types/farm/farmDrop";
+import type { FarmLookup } from "@mygamingassistant/api-client/wow/types/farm/farmLookup";
+import type { FarmMaterial } from "@mygamingassistant/api-client/wow/types/farm/farmMaterial";
+import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
 
 interface FarmRankedMobsProps {
   material: FarmMaterial;

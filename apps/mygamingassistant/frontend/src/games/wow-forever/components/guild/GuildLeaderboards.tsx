@@ -4,12 +4,12 @@ import GuildArchivedRaces from "@/games/wow-forever/components/guild/GuildArchiv
 import GuildFactionBoard from "@/games/wow-forever/components/guild/GuildFactionBoard";
 import GuildLeaderboardPicker from "@/games/wow-forever/components/guild/GuildLeaderboardPicker";
 import GuildStatBoard from "@/games/wow-forever/components/guild/GuildStatBoard";
-import { ARCHIVED_RACES } from "@/games/wow-forever/data/guild/archivedRaces";
-import { ARENA_HEADING } from "@/games/wow-forever/data/guild/guildHallCopy";
-import { HALL_HEADING, HALL_SECTION } from "@/games/wow-forever/data/guild/guildStyles";
-import { useLeaderboardParams } from "@/games/wow-forever/hooks/useLeaderboardParams";
-import { isFactionBoard } from "@/games/wow-forever/lib/guild/guildLeaderboards";
-import type { GuildMember } from "@/games/wow-forever/types/guild/guildMember";
+import { ARCHIVED_RACES } from "@mygamingassistant/api-client/wow/data/guild/archivedRaces";
+import { ARENA_HEADING } from "@mygamingassistant/api-client/wow/data/guild/guildHallCopy";
+import { HALL_HEADING, HALL_SECTION } from "@mygamingassistant/api-client/wow/data/guild/guildStyles";
+import { useLeaderboardParams } from "@mygamingassistant/api-client/wow/hooks/useLeaderboardParams";
+import { isFactionBoard } from "@mygamingassistant/api-client/wow/lib/guild/guildLeaderboards";
+import type { GuildMember } from "@mygamingassistant/api-client/wow/types/guild/guildMember";
 
 interface GuildLeaderboardsProps {
   slug: string;

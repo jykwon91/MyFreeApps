@@ -55,7 +55,7 @@ interface Reagent {
 }
 
 function reagentsOf(file: string): Reagent[] {
-  const url = new URL(`../../src/games/wow-forever/data/professions/crafting/${file}.json`, import.meta.url);
+  const url = new URL(`../../../api-client/src/wow/data/professions/crafting/${file}.json`, import.meta.url);
   const data = JSON.parse(readFileSync(url, "utf-8")) as { recipes: { reagents: Reagent[] }[] };
   return data.recipes.flatMap((r) => r.reagents);
 }
@@ -65,7 +65,7 @@ type Row = [number, number, string, number?];
 
 /** Every item a profession's recipes make, at 5g each with 20 auctions (past the 5 a product needs to count): far above the 50c materials, so crafting pays. */
 function productRows(file: string): Row[] {
-  const url = new URL(`../../src/games/wow-forever/data/professions/crafting/${file}.json`, import.meta.url);
+  const url = new URL(`../../../api-client/src/wow/data/professions/crafting/${file}.json`, import.meta.url);
   const data = JSON.parse(readFileSync(url, "utf-8")) as { recipes: { creates?: { id: number; name: string } }[] };
   const seen = new Map<number, string>();
   for (const r of data.recipes) if (r.creates) seen.set(r.creates.id, r.creates.name);

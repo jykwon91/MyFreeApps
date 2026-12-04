@@ -1,9 +1,9 @@
 import CraftingGuideView from "@/games/wow-forever/components/crafting/CraftingGuideView";
 import GatheringGuideView from "@/games/wow-forever/components/gathering/GatheringGuideView";
 import SecondaryGuideView from "@/games/wow-forever/components/professions/SecondaryGuideView";
-import type { GuideProfession } from "@/games/wow-forever/data/professions/professionPicker";
-import { isCraftingProfession, isGatheringProfession } from "@/games/wow-forever/lib/guideProfession";
-import type { PlayerFaction } from "@/games/wow-forever/types/worldMap";
+import type { GuideProfession } from "@mygamingassistant/api-client/wow/data/professions/professionPicker";
+import { isCraftingProfession, isGatheringProfession } from "@mygamingassistant/api-client/wow/lib/guideProfession";
+import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
 
 interface ProfessionGuideViewProps {
   profession: GuideProfession;

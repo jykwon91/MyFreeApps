@@ -1,4 +1,4 @@
-import { SEGMENT_CLASS, SEGMENT_LABEL, SEGMENT_ORDER } from "@/games/wow-forever/data/serverStatus/timelineColors";
+import { SEGMENT_CLASS, SEGMENT_LABEL, SEGMENT_ORDER } from "@mygamingassistant/api-client/wow/data/serverStatus/timelineColors";
 
 /** What the bar colours mean. */
 export default function TimelineLegend() {

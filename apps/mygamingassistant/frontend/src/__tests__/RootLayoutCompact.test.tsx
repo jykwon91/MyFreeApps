@@ -66,7 +66,7 @@ vi.mock("@/lib/auth", () => ({
 }));
 
 // The follow hook reads the character API, which needs the real @platform/ui store this test stubs out.
-vi.mock("@/games/wow-forever/hooks/useFollowSelectedCharacter", () => ({
+vi.mock("@mygamingassistant/api-client/wow/hooks/useFollowSelectedCharacter", () => ({
   useFollowSelectedCharacter: () => undefined,
 }));
 

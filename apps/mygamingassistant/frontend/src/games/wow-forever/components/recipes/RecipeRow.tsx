@@ -11,12 +11,12 @@ import RecipeLearnDetail from "@/games/wow-forever/components/recipes/RecipeLear
 import RecipeReagentList from "@/games/wow-forever/components/recipes/RecipeReagentList";
 import RecipeSkillColors from "@/games/wow-forever/components/recipes/RecipeSkillColors";
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
-import { QUALITY_TEXT_CLASSES } from "@/games/wow-forever/data/itemQualityStyles";
-import { RECIPE_PROFESSION_LABELS, RECIPES_TEXT } from "@/games/wow-forever/data/recipes/recipesConfig";
-import { professionIcon } from "@/games/wow-forever/lib/icons/wowIcons";
-import { learnSummary, professionGuideHref } from "@/games/wow-forever/lib/recipes/learnSummary";
-import type { RecipeMatch } from "@/games/wow-forever/types/recipes/recipeMatch";
-import type { VendorPlace } from "@/games/wow-forever/types/recipeVendors/vendorPlace";
+import { QUALITY_TEXT_CLASSES } from "@mygamingassistant/api-client/wow/data/itemQualityStyles";
+import { RECIPE_PROFESSION_LABELS, RECIPES_TEXT } from "@mygamingassistant/api-client/wow/data/recipes/recipesConfig";
+import { professionIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIcons";
+import { learnSummary, professionGuideHref } from "@mygamingassistant/api-client/wow/lib/recipes/learnSummary";
+import type { RecipeMatch } from "@mygamingassistant/api-client/wow/types/recipes/recipeMatch";
+import type { VendorPlace } from "@mygamingassistant/api-client/wow/types/recipeVendors/vendorPlace";
 
 interface RecipeRowProps {
   match: RecipeMatch;

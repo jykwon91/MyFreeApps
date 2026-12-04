@@ -4,7 +4,7 @@ Usage (from ``apps/mygamingassistant/backend``)::
 
     python -m scripts.wow_items.categories [--hotfix-cache <DBCache.bin>]
 
-Writes ``frontend/src/games/wow-forever/data/items/itemCategories.json``: for
+Writes ``api-client/src/wow/data/items/itemCategories.json``: for
 every item in the Forever client, which item class and subclass it belongs to
 (``13446`` Major Healing Potion is ``0.1`` "Potions", ``2447`` Peacebloom is
 ``7.9`` "Herb"). Only the classes the Auction house offers are kept; weapons

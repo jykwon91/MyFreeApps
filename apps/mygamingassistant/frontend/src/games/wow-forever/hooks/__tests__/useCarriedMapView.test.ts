@@ -1,7 +1,7 @@
 import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { useCarriedMapView } from "../useCarriedMapView";
-import { FULL_VIEW } from "@/games/wow-forever/worldMap/mapViewport";
+import { useCarriedMapView } from "@mygamingassistant/api-client/wow/hooks/useCarriedMapView";
+import { FULL_VIEW } from "@mygamingassistant/api-client/wow/worldMap/mapViewport";
 
 const ZOOMED = { scale: 3, centerX: 0.4, centerY: 0.6 };
 

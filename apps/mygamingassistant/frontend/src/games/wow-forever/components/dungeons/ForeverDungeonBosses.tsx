@@ -1,10 +1,10 @@
 import { DETAIL_SECTION } from "@/games/wow-forever/components/food/detail/detailStyles";
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
-import { FOREVER_DUNGEON_COPY } from "@/games/wow-forever/data/dungeons/dungeonPageConfig";
-import { bossCountText } from "@/games/wow-forever/lib/dungeons/describeDungeon";
-import { bossAnchorId } from "@/games/wow-forever/lib/dungeons/dungeonHref";
-import type { DungeonBoss } from "@/games/wow-forever/types/dungeons/dungeonBoss";
-import { PROVENANCE } from "@/games/wow-forever/types/provenance/provenance";
+import { FOREVER_DUNGEON_COPY } from "@mygamingassistant/api-client/wow/data/dungeons/dungeonPageConfig";
+import { bossCountText } from "@mygamingassistant/api-client/wow/lib/dungeons/describeDungeon";
+import { bossAnchorId } from "@mygamingassistant/api-client/wow/lib/dungeons/dungeonHref";
+import type { DungeonBoss } from "@mygamingassistant/api-client/wow/types/dungeons/dungeonBoss";
+import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
 
 /**
  * A new Forever dungeon's bosses, as the game lists them. Not numbered: the

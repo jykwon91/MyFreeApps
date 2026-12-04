@@ -3,11 +3,11 @@ import { Link } from "react-router-dom";
 import PlanLegLine from "@/games/wow-forever/components/goalPlanner/PlanLegLine";
 import PlanStopIcon from "@/games/wow-forever/components/goalPlanner/PlanStopIcon";
 import PlanTaughtList from "@/games/wow-forever/components/goalPlanner/PlanTaughtList";
-import { formatPrice } from "@/games/wow-forever/crafting/matPrices";
-import { GOAL_PLANNER_TEXT } from "@/games/wow-forever/data/goalPlanner/goalPlannerText";
-import { routeThereHref } from "@/games/wow-forever/lib/goalPlanner/routeThereHref";
-import type { OrderedStop } from "@/games/wow-forever/types/goalPlanner/orderedStop";
-import type { PlayerFaction } from "@/games/wow-forever/types/worldMap";
+import { formatPrice } from "@mygamingassistant/api-client/wow/crafting/matPrices";
+import { GOAL_PLANNER_TEXT } from "@mygamingassistant/api-client/wow/data/goalPlanner/goalPlannerText";
+import { routeThereHref } from "@mygamingassistant/api-client/wow/lib/goalPlanner/routeThereHref";
+import type { OrderedStop } from "@mygamingassistant/api-client/wow/types/goalPlanner/orderedStop";
+import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
 
 interface PlanStopCardProps {
   ordered: OrderedStop;

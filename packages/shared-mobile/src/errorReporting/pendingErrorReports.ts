@@ -32,7 +32,7 @@ export function keepErrorReports(reports: ClientErrorReport[]): void {
   if (reports.length === 0) return;
   try {
     const file = pendingFile();
-    file.write(JSON.stringify([...readAll(), ...reports].slice(-PENDING_ERROR_REPORTS_MAX)));
+    file.writeSync(JSON.stringify([...readAll(), ...reports].slice(-PENDING_ERROR_REPORTS_MAX)));
   } catch {
     // Nowhere left to say so: the app may be ending.
   }

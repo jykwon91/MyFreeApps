@@ -10,7 +10,7 @@ import {
   CONTEXT_FACTIONS,
   CONTEXT_LEVEL_BANDS,
   CONTEXT_PROFESSIONS,
-} from "@/games/wow-forever/data/featureRequests/featureRequestEnums";
+} from "@mygamingassistant/api-client/wow/data/featureRequests/featureRequestEnums";
 import {
   CONTEXT_ACTIVITY_LABEL,
   CONTEXT_CLASS_LABEL,
@@ -18,8 +18,8 @@ import {
   CONTEXT_FACTION_LABEL,
   CONTEXT_LEVEL_BAND_LABEL,
   CONTEXT_PROFESSION_LABEL,
-} from "@/games/wow-forever/data/featureRequests/featureRequestLabels";
-import type { AboutYouState } from "@/games/wow-forever/types/featureRequests/aboutYouState";
+} from "@mygamingassistant/api-client/wow/data/featureRequests/featureRequestLabels";
+import type { AboutYouState } from "@mygamingassistant/api-client/wow/types/featureRequests/aboutYouState";
 
 interface SuggestionAboutYouProps {
   aboutYou: AboutYouState;

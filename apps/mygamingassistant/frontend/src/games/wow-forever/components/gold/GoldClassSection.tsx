@@ -1,9 +1,9 @@
 import GoldTipList from "@/games/wow-forever/components/gold/GoldTipList";
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
 import GuideSection from "@/games/wow-forever/components/shared/GuideSection";
-import { findClass, type WowClassId } from "@/games/wow-forever/data/classes";
-import { CLASS_GOLD_TIPS } from "@/games/wow-forever/data/gold/goldTips";
-import { classIcon } from "@/games/wow-forever/lib/icons/wowIcons";
+import { findClass, type WowClassId } from "@mygamingassistant/api-client/wow/data/classes";
+import { CLASS_GOLD_TIPS } from "@mygamingassistant/api-client/wow/data/gold/goldTips";
+import { classIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIconUrls";
 import ClassSelect from "@/games/wow-forever/components/shared/ClassSelect";
 
 interface GoldClassSectionProps {

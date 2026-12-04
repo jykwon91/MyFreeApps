@@ -88,7 +88,7 @@ async def probe_connection() -> AsyncIterator[AsyncConnection]:
             _INSERT,
             {"email": f"{PROBE_VALUE}.3", "n": 1, "owner_id": PROBE_VALUE},
             (
-                "sqlalchemy.exc.DBAPIError",
+                "sqlalchemy.exc.DataError",
                 "cause=asyncpg.exceptions.DataError",
                 "sqlstate=22000",
                 f"[SQL: {_INSERT_SQL}]",
@@ -100,7 +100,7 @@ async def probe_connection() -> AsyncIterator[AsyncConnection]:
             _CAST,
             {"value": PROBE_VALUE},
             (
-                "sqlalchemy.exc.DBAPIError",
+                "sqlalchemy.exc.DataError",
                 "cause=asyncpg.exceptions.InvalidTextRepresentationError",
                 "sqlstate=22P02",
                 f"[SQL: {CAST_SQL}]",

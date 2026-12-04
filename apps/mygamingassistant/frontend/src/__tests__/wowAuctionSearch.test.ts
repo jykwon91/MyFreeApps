@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { BROWSE_LIMIT, SEARCH_LIMIT } from "@/games/wow-forever/data/auctionHouse/auctionFilterOptions";
-import { searchAuctionItems } from "@/games/wow-forever/prices/auctionSearch";
-import type { AuctionPrice } from "@/games/wow-forever/types/auctionPrice";
+import { BROWSE_LIMIT, SEARCH_LIMIT } from "@mygamingassistant/api-client/wow/data/auctionHouse/auctionFilterOptions";
+import { searchAuctionItems } from "@mygamingassistant/api-client/wow/prices/auctionSearch";
+import type { AuctionPrice } from "@mygamingassistant/api-client/wow/types/auctionPrice";
 
 function item(itemId: number, name: string, marketValue: number, quantity = 1): AuctionPrice {
   return { itemId, name, marketValue, minBuyout: marketValue, quantity, listings: 1 };

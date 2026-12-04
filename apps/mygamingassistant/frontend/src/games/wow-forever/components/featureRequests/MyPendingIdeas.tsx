@@ -1,5 +1,5 @@
 import { Clock } from "lucide-react";
-import type { PendingIdea } from "@/games/wow-forever/types/featureRequests/pendingIdea";
+import type { PendingIdea } from "@mygamingassistant/api-client/wow/types/featureRequests/pendingIdea";
 
 interface MyPendingIdeasProps {
   ideas: readonly PendingIdea[];

@@ -1,5 +1,5 @@
-import { ITEM_CHANGE_HINTS, ITEM_CHANGE_LABELS } from "@/games/wow-forever/data/itemBrowser/itemBrowserConfig";
-import { ITEM_CHANGE, type ItemChangeKind } from "@/games/wow-forever/types/itemBrowser/itemChangeKind";
+import { ITEM_CHANGE_HINTS, ITEM_CHANGE_LABELS } from "@mygamingassistant/api-client/wow/data/itemBrowser/itemBrowserConfig";
+import { ITEM_CHANGE, type ItemChangeKind } from "@mygamingassistant/api-client/wow/types/itemBrowser/itemChangeKind";
 
 /** "Changed in Forever" / "New in Forever" as a small outline chip; nothing for an unmarked item. */
 export default function ItemChangeTag({ change }: { change: ItemChangeKind }) {

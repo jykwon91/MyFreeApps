@@ -5,18 +5,18 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
-import { factionOptionLabel, rankStandings, standingScore, standingStatus } from "@/games/wow-forever/lib/guild/guildStandings";
-import { positiveWholeNumber } from "@/games/wow-forever/lib/guild/positiveWholeNumber";
+import { factionOptionLabel, rankStandings, standingScore, standingStatus } from "@mygamingassistant/api-client/wow/lib/guild/guildStandings";
+import { positiveWholeNumber } from "@mygamingassistant/api-client/wow/lib/guild/positiveWholeNumber";
 import WowGuildPage from "@/games/wow-forever/pages/WowGuildPage";
-import type { GuildMember } from "@/games/wow-forever/types/guild/guildMember";
-import type { GuildReputations } from "@/games/wow-forever/types/guild/guildReputations";
-import type { GuildReputationsArgs } from "@/games/wow-forever/types/guild/guildReputationsArgs";
-import type { GuildResponse } from "@/games/wow-forever/types/guild/guildResponse";
-import type { GuildStanding } from "@/games/wow-forever/types/guild/guildStanding";
+import type { GuildMember } from "@mygamingassistant/api-client/wow/types/guild/guildMember";
+import type { GuildReputations } from "@mygamingassistant/api-client/wow/types/guild/guildReputations";
+import type { GuildReputationsArgs } from "@mygamingassistant/api-client/wow/types/guild/guildReputationsArgs";
+import type { GuildResponse } from "@mygamingassistant/api-client/wow/types/guild/guildResponse";
+import type { GuildStanding } from "@mygamingassistant/api-client/wow/types/guild/guildStanding";
 
 const mockGuild = vi.fn();
 const mockReputations = vi.fn();
-vi.mock("@/games/wow-forever/api/wowGuildApi", () => ({
+vi.mock("@mygamingassistant/api-client/wow/api/wowGuildApi", () => ({
   useGetGuildQuery: () => mockGuild(),
   useSearchGuildRecipesQuery: () => ({ currentData: undefined, isFetching: false, isError: false, refetch: vi.fn() }),
   useGetGuildReputationsQuery: (args: GuildReputationsArgs) => mockReputations(args),

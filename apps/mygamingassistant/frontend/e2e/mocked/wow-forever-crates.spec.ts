@@ -49,7 +49,7 @@ interface Crate {
 }
 
 const CRATES = (
-  JSON.parse(readFileSync(new URL("../../src/games/wow-forever/data/professions/crates/crates.json", import.meta.url), "utf-8")) as {
+  JSON.parse(readFileSync(new URL("../../../api-client/src/wow/data/professions/crates/crates.json", import.meta.url), "utf-8")) as {
     crates: Crate[];
   }
 ).crates;
@@ -313,7 +313,8 @@ test.describe("desktop", () => {
     // Search + tier filter.
     await box.fill(material);
     await page.getByRole("radio", { name: new RegExp(`^${CRATE_TIER_LABEL[CHEAP.tier]}`) }).click();
-    await expect(page).toHaveURL(/q=/);
+    // The old search is still in the link until the pause ends: wait for the new one.
+    await expect(page).toHaveURL((url) => url.searchParams.get("q") === material);
     await expect(page).toHaveURL(new RegExp(`tier=${CHEAP.tier}`));
     await expect(page.getByTestId("crates-count")).toHaveText(
       `Showing ${withMaterial.filter((c) => c.tier === CHEAP.tier).length} of ${CRATES.length}`,

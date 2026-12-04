@@ -14,22 +14,22 @@ import MyMarksPanel from "@/games/wow-forever/components/worldMap/MyMarksPanel";
 import SharedViewBanner from "@/games/wow-forever/components/worldMap/SharedViewBanner";
 import ShareViewButton from "@/games/wow-forever/components/worldMap/ShareViewButton";
 import PositionConfirm from "@/games/wow-forever/components/worldMap/PositionConfirm";
-import type { WowClassId } from "@/games/wow-forever/data/classes";
-import { RARES_STATUS } from "@/games/wow-forever/data/rares/raresConfig";
-import { MAP_LAYER } from "@/games/wow-forever/data/worldMap/mapLayerIds";
-import { THEATER_PANEL_MAX_WIDTH } from "@/games/wow-forever/data/worldMap/mapTheaterLayout";
-import { GATHERING_SPOTS_STATUS, useGatheringMapSpots } from "@/games/wow-forever/hooks/useGatheringMapSpots";
-import type { MapLayersState } from "@/games/wow-forever/hooks/useMapLayers";
-import { useRares } from "@/games/wow-forever/hooks/useRares";
+import type { WowClassId } from "@mygamingassistant/api-client/wow/data/classes";
+import { RARES_STATUS } from "@mygamingassistant/api-client/wow/data/rares/raresConfig";
+import { MAP_LAYER } from "@mygamingassistant/api-client/wow/data/worldMap/mapLayerIds";
+import { THEATER_PANEL_MAX_WIDTH } from "@mygamingassistant/api-client/wow/data/worldMap/mapTheaterLayout";
+import { GATHERING_SPOTS_STATUS, useGatheringMapSpots } from "@mygamingassistant/api-client/wow/hooks/useGatheringMapSpots";
+import type { MapLayersState } from "@mygamingassistant/api-client/wow/hooks/useMapLayers";
+import { useRares } from "@mygamingassistant/api-client/wow/hooks/useRares";
 import { useMapMarkTools } from "@/games/wow-forever/hooks/useMapMarkTools";
-import type { MapMarksState } from "@/games/wow-forever/hooks/useMapMarks";
+import type { MapMarksState } from "@mygamingassistant/api-client/wow/hooks/useMapMarks";
 import type { SharedMapViewState } from "@/games/wow-forever/hooks/useSharedMapView";
-import type { MapZoomRestore } from "@/games/wow-forever/hooks/useMapSelection";
-import type { LazyLayerSource } from "@/games/wow-forever/types/mapLayers/lazyLayerSource";
-import type { MapViewport } from "@/games/wow-forever/types/mapViewport";
-import { MAP_KIND, type PlayerFaction, type WorldMapData, type WorldZone } from "@/games/wow-forever/types/worldMap";
-import { layerCounts, markersByLayer, mergeMarkers, visibleLayerMarkers } from "@/games/wow-forever/worldMap/layerMarkers";
-import { childrenOf, isZoneView, mapPath } from "@/games/wow-forever/worldMap/mapHitTest";
+import type { MapZoomRestore } from "@mygamingassistant/api-client/wow/types/mapZoomRestore";
+import type { LazyLayerSource } from "@mygamingassistant/api-client/wow/types/mapLayers/lazyLayerSource";
+import type { MapViewport } from "@mygamingassistant/api-client/wow/types/mapViewport";
+import { MAP_KIND, type PlayerFaction, type WorldMapData, type WorldZone } from "@mygamingassistant/api-client/wow/types/worldMap";
+import { layerCounts, markersByLayer, mergeMarkers, visibleLayerMarkers } from "@mygamingassistant/api-client/wow/worldMap/layerMarkers";
+import { childrenOf, isZoneView, mapPath } from "@mygamingassistant/api-client/wow/worldMap/mapHitTest";
 import {
   resultMarkers,
   selectedOnlyMarkers,
@@ -37,10 +37,10 @@ import {
   type MapFocus,
   type MapMarker,
   type MapRoute,
-} from "@/games/wow-forever/worldMap/mapLayers";
-import { clusterFit } from "@/games/wow-forever/worldMap/markerClusters";
-import type { PickTarget } from "@/games/wow-forever/worldMap/trip";
-import type { WorldMapModel } from "@/games/wow-forever/worldMap/worldMapModel";
+} from "@mygamingassistant/api-client/wow/worldMap/mapLayers";
+import { clusterFit } from "@mygamingassistant/api-client/wow/worldMap/markerClusters";
+import type { PickTarget } from "@mygamingassistant/api-client/wow/worldMap/trip";
+import type { WorldMapModel } from "@mygamingassistant/api-client/wow/worldMap/worldMapModel";
 
 interface WorldMapPanelProps {
   data: WorldMapData;

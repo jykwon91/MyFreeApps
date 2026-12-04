@@ -1,14 +1,15 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import tailoringJson from "@/games/wow-forever/data/professions/crafting/tailoring.json";
-import enchantingJson from "@/games/wow-forever/data/professions/crafting/enchanting.json";
+import tailoringJson from "@mygamingassistant/api-client/wow/data/professions/crafting/tailoring.json";
+import enchantingJson from "@mygamingassistant/api-client/wow/data/professions/crafting/enchanting.json";
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
 import WowLegalNotice from "@/games/wow-forever/components/shared/WowLegalNotice";
-import { WOW_ICONS } from "@/games/wow-forever/data/icons/wowIconData";
-import { GATHERING_GUIDES } from "@/games/wow-forever/data/professions/gathering/gatheringGuides";
-import { classIcon, iconUrl, itemIcon, professionIcon, recipeIcon, spellIcon } from "@/games/wow-forever/lib/icons/wowIcons";
-import type { CraftingFile } from "@/games/wow-forever/types/crafting";
-import type { WowIconFile } from "@/games/wow-forever/types/icons/wowIconFile";
+import { WOW_ICONS } from "@mygamingassistant/api-client/wow/data/icons/wowIconData";
+import { GATHERING_GUIDES } from "@mygamingassistant/api-client/wow/data/professions/gathering/gatheringGuides";
+import { itemIcon, professionIcon, recipeIcon, spellIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIcons";
+import { classIcon, iconUrl } from "@mygamingassistant/api-client/wow/lib/icons/wowIconUrls";
+import type { CraftingFile } from "@mygamingassistant/api-client/wow/types/crafting";
+import type { WowIconFile } from "@mygamingassistant/api-client/wow/types/icons/wowIconFile";
 
 const FIXTURE: WowIconFile = {
   source: "fixture",

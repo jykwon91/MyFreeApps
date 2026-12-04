@@ -1,4 +1,4 @@
-import type { LegacyTree } from "@/games/wow-forever/types/legacy/legacyTree";
+import type { LegacyTree } from "@mygamingassistant/api-client/wow/types/legacy/legacyTree";
 
 interface LegacyEdgesProps {
   tree: LegacyTree;

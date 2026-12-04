@@ -1,8 +1,9 @@
 import { Link } from "react-router-dom";
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
-import { RACES_PAGE_PATH } from "@/games/wow-forever/data/races/racesConfig";
-import { PROVENANCE } from "@/games/wow-forever/types/provenance/provenance";
-import type { ClassRace } from "@/games/wow-forever/lib/classes/classRaces";
+import { RACES_PAGE_PATH, RACES_TEXT } from "@mygamingassistant/api-client/wow/data/races/racesConfig";
+import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
+import type { ClassRace } from "@mygamingassistant/api-client/wow/lib/classes/classRaces";
+import { CLASSES_COPY } from "@mygamingassistant/api-client/wow/data/classes/classesCopy";
 
 interface ClassRacesSectionProps {
   races: readonly ClassRace[];
@@ -20,7 +21,7 @@ export default function ClassRacesSection({ races }: ClassRacesSectionProps) {
         id="class-races-heading"
         className="flex flex-wrap items-center gap-2 text-sm font-semibold uppercase tracking-wide text-muted-foreground"
       >
-        Playable races
+        {CLASSES_COPY.playableRaces}
         <ProvenanceBadge provenance={PROVENANCE.client} />
       </h2>
       <ul className="flex flex-wrap gap-2" data-testid="class-races">
@@ -28,13 +29,13 @@ export default function ClassRacesSection({ races }: ClassRacesSectionProps) {
           <li key={race.slug}>
             <Link
               to={`${RACES_PAGE_PATH}/${race.slug}`}
-              className="inline-flex items-center gap-1.5 rounded-full border bg-card px-3 py-1 text-sm hover:bg-muted/40 transition-colors min-h-[36px]"
+              className="inline-flex items-center gap-1.5 rounded-full border bg-card px-3 py-1 text-sm hover:bg-muted/40 transition-colors min-h-[44px]"
               data-testid={`class-race-${race.slug}`}
             >
               {race.name}
               {race.isNew ? (
                 <span className="text-xs font-medium text-primary" data-testid="class-race-new">
-                  · New in Forever
+                  · {RACES_TEXT.newClass}
                 </span>
               ) : null}
             </Link>

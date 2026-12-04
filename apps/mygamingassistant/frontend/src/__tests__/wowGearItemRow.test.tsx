@@ -3,7 +3,7 @@ import type { ReactElement } from "react";
 import { render as rtlRender, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import GearItemRow from "@/games/wow-forever/components/gear/GearItemRow";
-import type { RankedGearItem } from "@/games/wow-forever/types/rankedGearItem";
+import type { RankedGearItem } from "@mygamingassistant/api-client/wow/types/rankedGearItem";
 import { iconSources, itemIconFile } from "./wowIconFiles";
 
 const RANKED: RankedGearItem = {

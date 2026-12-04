@@ -9,12 +9,12 @@ import GoldSellSection from "@/games/wow-forever/components/gold/GoldSellSection
 import GuideSectionNav from "@/games/wow-forever/components/shared/GuideSectionNav";
 import NumberField from "@/games/wow-forever/components/shared/NumberField";
 import WowPageHeader from "@/games/wow-forever/components/shared/WowPageHeader";
-import { GOLD_DATA_STATUS } from "@/games/wow-forever/data/gold/goldTips";
+import { GOLD_DATA_STATUS } from "@mygamingassistant/api-client/wow/data/gold/goldTips";
 import LevelCapNote from "@/games/wow-forever/components/shared/LevelCapNote";
-import { levelCap, playerLevel } from "@/games/wow-forever/data/levelCap";
+import { levelCap, playerLevel } from "@mygamingassistant/api-client/wow/data/levelCap";
 import UseCharacterReset from "@/games/wow-forever/components/character/UseCharacterReset";
-import { useCharacterReset } from "@/games/wow-forever/hooks/useCharacterReset";
-import { usePlayerSettings } from "@/games/wow-forever/hooks/usePlayerSettings";
+import { useCharacterReset } from "@mygamingassistant/api-client/wow/hooks/useCharacterReset";
+import { usePlayerSettings } from "@mygamingassistant/api-client/wow/hooks/usePlayerSettings";
 
 const SECTIONS = [
   { id: "now", label: "Your plan" },

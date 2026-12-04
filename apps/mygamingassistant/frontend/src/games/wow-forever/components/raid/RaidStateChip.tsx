@@ -1,6 +1,6 @@
 import { cn } from "@platform/ui";
-import { RAID_STATE_DOT, RAID_STATE_LABEL } from "@/games/wow-forever/data/raidPage";
-import type { RaidState } from "@/games/wow-forever/types/raid";
+import { RAID_STATE_DOT, RAID_STATE_LABEL } from "@mygamingassistant/api-client/wow/data/raidPage";
+import type { RaidState } from "@mygamingassistant/api-client/wow/types/raid";
 
 interface RaidStateChipProps {
   state: RaidState;

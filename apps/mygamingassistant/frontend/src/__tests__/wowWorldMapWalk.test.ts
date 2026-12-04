@@ -1,25 +1,25 @@
+import { inflateWalkFile } from "@/games/wow-forever/web/inflateWalkFile";
 import { describe, expect, it } from "vitest";
-import zonesJson from "@/games/wow-forever/data/worldMap/zones.json";
-import travelJson from "@/games/wow-forever/data/worldMap/travel.json";
-import servicesJson from "@/games/wow-forever/data/worldMap/classic/classicServices.json";
-import questsJson from "@/games/wow-forever/data/worldMap/classic/classicQuests.json";
-import dungeonsJson from "@/games/wow-forever/data/worldMap/classic/classicDungeons.json";
-import masksJson from "@/games/wow-forever/data/worldMap/mapMasks.json";
-import { FACTION, type WorldPoint } from "@/games/wow-forever/types/worldMap";
-import { decodeWorldMap } from "@/games/wow-forever/worldMap/decodeWorldMap";
-import { FLIGHT_MODE, planDirections, STEP_KIND, type RouteEnd } from "@/games/wow-forever/worldMap/directions";
+import zonesJson from "@mygamingassistant/api-client/wow/data/worldMap/zones.json";
+import travelJson from "@mygamingassistant/api-client/wow/data/worldMap/travel.json";
+import servicesJson from "@mygamingassistant/api-client/wow/data/worldMap/classic/classicServices.json";
+import questsJson from "@mygamingassistant/api-client/wow/data/worldMap/classic/classicQuests.json";
+import dungeonsJson from "@mygamingassistant/api-client/wow/data/worldMap/classic/classicDungeons.json";
+import masksJson from "@mygamingassistant/api-client/wow/data/worldMap/mapMasks.json";
+import { FACTION, type WorldPoint } from "@mygamingassistant/api-client/wow/types/worldMap";
+import { decodeWorldMap } from "@mygamingassistant/api-client/wow/worldMap/decodeWorldMap";
+import { FLIGHT_MODE, planDirections, STEP_KIND, type RouteEnd } from "@mygamingassistant/api-client/wow/worldMap/directions";
 import {
   decodeWalkGraph,
   hubToHub,
-  inflateWalkFile,
   searchFrom,
   snapToGraph,
   TERRITORY_FACTOR,
   walkPath,
   WALK_EDGE,
   type WalkGraph,
-} from "@/games/wow-forever/worldMap/walkGraph";
-import { describeWalk, walkLeg } from "@/games/wow-forever/worldMap/walkSteps";
+} from "@mygamingassistant/api-client/wow/worldMap/walkGraph";
+import { describeWalk, walkLeg } from "@mygamingassistant/api-client/wow/worldMap/walkSteps";
 import { encode, type TestEdge, type TestNode } from "./wowWalkFile";
 
 const LABELS: [string, string, number, number?][] = [

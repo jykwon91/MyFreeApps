@@ -1,10 +1,10 @@
 import { memo } from "react";
 import MapMarkGlyph from "@/games/wow-forever/components/worldMap/MapMarkGlyph";
 import MapPinned from "@/games/wow-forever/components/worldMap/MapPinned";
-import { MAP_H, MAP_W } from "@/games/wow-forever/data/worldMap/mapViewer";
-import { SATELLITE_LINE_HALO } from "@/games/wow-forever/data/worldMap/mapStyle";
-import type { MapMarks } from "@/games/wow-forever/types/mapMarks/mapMarks";
-import { routeMarks } from "@/games/wow-forever/worldMap/mapMarks";
+import { MAP_H, MAP_W } from "@mygamingassistant/api-client/wow/data/worldMap/mapViewer";
+import { SATELLITE_LINE_HALO } from "@mygamingassistant/api-client/wow/data/worldMap/mapStyle";
+import type { MapMarks } from "@mygamingassistant/api-client/wow/types/mapMarks/mapMarks";
+import { routeMarks } from "@mygamingassistant/api-client/wow/worldMap/mapMarks";
 
 interface MapMarksLayerProps {
   /** Marks on the viewed map: yours, or a shared set (drawn dashed and read-only). */

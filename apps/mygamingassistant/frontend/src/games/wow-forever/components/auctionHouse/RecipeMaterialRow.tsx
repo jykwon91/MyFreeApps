@@ -1,8 +1,8 @@
 import AuctionFigure from "@/games/wow-forever/components/auctionHouse/AuctionFigure";
 import { AUCTION_ROW_LOOK, RECIPE_ROW_GRID } from "@/games/wow-forever/components/auctionHouse/auctionGrid";
 import ItemIcon from "@/games/wow-forever/components/shared/ItemIcon";
-import { itemLabel, onSaleText, priceOrDash } from "@/games/wow-forever/prices/auctionFormat";
-import type { RecipePriceLine } from "@/games/wow-forever/types/auctionHouse/recipePriceLine";
+import { itemLabel, onSaleText, priceOrDash } from "@mygamingassistant/api-client/wow/prices/auctionFormat";
+import type { RecipePriceLine } from "@mygamingassistant/api-client/wow/types/auctionHouse/recipePriceLine";
 
 export default function RecipeMaterialRow({ line }: { line: RecipePriceLine }) {
   return (

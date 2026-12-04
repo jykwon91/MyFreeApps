@@ -25,7 +25,6 @@ from collections.abc import Callable, Iterator, Mapping
 from dataclasses import replace
 from pathlib import Path
 
-from scripts.wow_food.build import WOW_DATA_DIR
 from scripts.wow_items.build import load_tables
 from scripts.wow_items.client_ids import STAT_KEY_BY_CLIENT_ID
 from scripts.wow_items.forever_items import ForeverTables, Row, hotfix_cache_path, load_forever_tables
@@ -55,6 +54,7 @@ from scripts.wow_loot.budget import MIN_SAMPLE, Budget, budget_samples, effect_p
 from scripts.wow_loot.class_spell import ClassSpell, class_spells
 from scripts.wow_loot.effect_values import item_entries
 from scripts.wow_loot.mobs import mob_world, normal_mobs, summoned_creature, unique_names
+from scripts.wow_paths import WOW_DATA_DIR
 from scripts.wow_rares.creature_cache import creature_cache_path, read_creature_cache
 from scripts.wow_world_map.sources import CMANGOS_COMMIT, cmangos_dump, wago_table
 from scripts.wow_world_map.sql_dump import read_dump

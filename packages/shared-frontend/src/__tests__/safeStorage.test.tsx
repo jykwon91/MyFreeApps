@@ -15,6 +15,7 @@ import {
   readLocalStorage,
   readSessionStorage,
   removeLocalStorage,
+  removeSessionStorage,
   writeLocalStorage,
   writeSessionStorage,
 } from "../lib/safeStorage";
@@ -75,6 +76,9 @@ describe("safeStorage", () => {
     removeLocalStorage("v1_theme");
     expect(readLocalStorage("v1_theme")).toBeNull();
     expect(localStorage.getItem("v1_theme")).toBeNull();
+    removeSessionStorage("tab");
+    expect(readSessionStorage("tab")).toBeNull();
+    expect(sessionStorage.getItem("tab")).toBeNull();
   });
 
   it("reads blocked storage as empty instead of throwing", () => {
@@ -88,6 +92,7 @@ describe("safeStorage", () => {
     expect(() => writeLocalStorage("v1_theme", "dark")).not.toThrow();
     expect(() => writeSessionStorage("tab", "forms")).not.toThrow();
     expect(() => removeLocalStorage("token")).not.toThrow();
+    expect(() => removeSessionStorage("tab")).not.toThrow();
   });
 
   it("drops a write that overflows the quota", () => {

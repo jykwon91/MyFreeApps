@@ -2,7 +2,7 @@ import { Button } from "@platform/ui";
 import UseCharacterReset from "@/games/wow-forever/components/character/UseCharacterReset";
 import NumberField from "@/games/wow-forever/components/shared/NumberField";
 
-import type { CharacterDefaultState } from "@/games/wow-forever/types/character/characterDefaultState";
+import type { CharacterDefaultState } from "@mygamingassistant/api-client/wow/types/character/characterDefaultState";
 
 interface CraftSkillInputProps {
   skill: number | null;

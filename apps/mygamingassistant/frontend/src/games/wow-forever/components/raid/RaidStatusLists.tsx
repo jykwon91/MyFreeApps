@@ -1,6 +1,6 @@
 import RaidColumnCard from "@/games/wow-forever/components/raid/RaidColumnCard";
-import { RAID_SECTION_HEADING_CLASS } from "@/games/wow-forever/data/raidPage";
-import type { RaidStatusList } from "@/games/wow-forever/types/raid";
+import { RAID_SECTION_HEADING_CLASS } from "@mygamingassistant/api-client/wow/data/raidPage";
+import type { RaidStatusList } from "@mygamingassistant/api-client/wow/types/raid";
 
 interface RaidStatusListsProps {
   lists: RaidStatusList[];

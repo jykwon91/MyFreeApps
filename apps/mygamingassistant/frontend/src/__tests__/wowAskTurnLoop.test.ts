@@ -1,14 +1,14 @@
 import { describe, expect, it, vi } from "vitest";
-import { ASK_CARD } from "@/games/wow-forever/data/ask/askCardKinds";
-import { ASK_COPY } from "@/games/wow-forever/data/ask/askCopy";
-import { ASK_TOOL } from "@/games/wow-forever/data/ask/askTools";
-import { runAskTurn } from "@/games/wow-forever/lib/ask/askTurnLoop";
-import type { AskToolOutcome } from "@/games/wow-forever/types/ask/askToolOutcome";
-import type { AskTurnDeps } from "@/games/wow-forever/types/ask/askTurnDeps";
-import type { AskTurnEvents } from "@/games/wow-forever/types/ask/askTurnEvents";
-import type { ChatMessage } from "@/games/wow-forever/types/ask/chatMessage";
-import type { ChatTurnRequest } from "@/games/wow-forever/types/ask/chatTurnRequest";
-import type { ChatTurnResponse } from "@/games/wow-forever/types/ask/chatTurnResponse";
+import { ASK_CARD } from "@mygamingassistant/api-client/wow/data/ask/askCardKinds";
+import { ASK_COPY } from "@mygamingassistant/api-client/wow/data/ask/askCopy";
+import { ASK_TOOL } from "@mygamingassistant/api-client/wow/data/ask/askTools";
+import { runAskTurn } from "@mygamingassistant/api-client/wow/lib/ask/askTurnLoop";
+import type { AskToolOutcome } from "@mygamingassistant/api-client/wow/types/ask/askToolOutcome";
+import type { AskTurnDeps } from "@mygamingassistant/api-client/wow/types/ask/askTurnDeps";
+import type { AskTurnEvents } from "@mygamingassistant/api-client/wow/types/ask/askTurnEvents";
+import type { ChatMessage } from "@mygamingassistant/api-client/wow/types/ask/chatMessage";
+import type { ChatTurnRequest } from "@mygamingassistant/api-client/wow/types/ask/chatTurnRequest";
+import type { ChatTurnResponse } from "@mygamingassistant/api-client/wow/types/ask/chatTurnResponse";
 
 const TICKET_1 = "fixture-ticket-1";
 const TICKET_2 = "fixture-ticket-2";

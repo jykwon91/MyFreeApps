@@ -1,10 +1,10 @@
 import CraftColorsLine from "@/games/wow-forever/components/crafting/CraftColorsLine";
 import SourceUnknownChip from "@/games/wow-forever/components/crafting/SourceUnknownChip";
-import { sourceUnknown } from "@/games/wow-forever/crafting/craftRoute";
+import { sourceUnknown } from "@mygamingassistant/api-client/wow/crafting/craftRoute";
 import ItemCountList from "@/games/wow-forever/components/shared/ItemCountList";
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
-import { recipeIcon } from "@/games/wow-forever/lib/icons/wowIcons";
-import type { SmeltRecipe } from "@/games/wow-forever/types/crafting";
+import { recipeIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIcons";
+import type { SmeltRecipe } from "@mygamingassistant/api-client/wow/types/crafting";
 
 interface MiningSmeltRowProps {
   recipe: SmeltRecipe;

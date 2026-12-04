@@ -1,10 +1,10 @@
 import { ArrowLeft } from "lucide-react";
 import { Link } from "react-router-dom";
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
-import { QUALITY_LABELS, QUALITY_TEXT_CLASSES } from "@/games/wow-forever/data/itemQualityStyles";
-import { SLOT_LABELS } from "@/games/wow-forever/data/itemSlots";
-import { itemIcon } from "@/games/wow-forever/lib/icons/wowIcons";
-import type { ClientItem } from "@/games/wow-forever/types/clientItem";
+import { QUALITY_LABELS, QUALITY_TEXT_CLASSES } from "@mygamingassistant/api-client/wow/data/itemQualityStyles";
+import { SLOT_LABELS } from "@mygamingassistant/api-client/wow/data/itemSlots";
+import { itemIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIcons";
+import type { ClientItem } from "@mygamingassistant/api-client/wow/types/clientItem";
 
 interface ItemPageHeaderProps {
   item: ClientItem;

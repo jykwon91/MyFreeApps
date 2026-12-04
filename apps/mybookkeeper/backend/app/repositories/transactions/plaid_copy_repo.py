@@ -59,7 +59,11 @@ async def list_synced_copy_pairs(
     db: AsyncSession, *, organization_id: uuid.UUID,
 ) -> list[tuple[Transaction, Transaction]]:
     """Every ``(synced row, row on file)`` pair with the same amount and
-    direction, any date apart — the matcher applies the date window."""
+    direction, any date apart — the matcher applies the date window.
+
+    A synced row is one the sync made. A row from a document or typed by hand
+    that took a bank row's identity is already paid for, so it is never folded
+    into another row."""
     synced = aliased(Transaction)
     on_file = aliased(Transaction)
     result = await db.execute(
@@ -74,6 +78,8 @@ async def list_synced_copy_pairs(
         .where(
             synced.organization_id == organization_id,
             synced.external_source == PLAID_EXTERNAL_SOURCE,
+            synced.extraction_id.is_(None),
+            synced.is_manual.is_(False),
             synced.deleted_at.is_(None),
             synced.transaction_type != TRANSACTION_TYPE_TRANSFER,
         )

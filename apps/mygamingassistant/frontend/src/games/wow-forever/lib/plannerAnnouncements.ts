@@ -7,8 +7,8 @@
  * drop changes.
  */
 import type { Announcements, ScreenReaderInstructions, UniqueIdentifier } from "@dnd-kit/core";
-import { occupantOf, parseSlotId, sameSeat } from "@/games/wow-forever/lib/raidGroups";
-import type { Placements, PlanPlayer } from "@/games/wow-forever/types/raidPlan";
+import { occupantOf, parseSlotId, sameSeat } from "@mygamingassistant/api-client/wow/lib/raidGroups";
+import type { Placements, PlanPlayer } from "@mygamingassistant/api-client/wow/types/raidPlan";
 
 export const PLANNER_INSTRUCTIONS: ScreenReaderInstructions = {
   draggable:

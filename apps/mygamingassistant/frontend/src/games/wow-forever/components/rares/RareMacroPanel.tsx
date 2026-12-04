@@ -1,9 +1,9 @@
 import { useMemo } from "react";
 import clsx from "clsx";
 import CopyButton from "@/games/wow-forever/components/worldMap/CopyButton";
-import { MACRO_MAX_CHARS } from "@/games/wow-forever/data/rares/raresConfig";
-import { targetMacros } from "@/games/wow-forever/lib/rares/targetMacros";
-import type { Rare } from "@/games/wow-forever/types/rares/rare";
+import { MACRO_MAX_CHARS } from "@mygamingassistant/api-client/wow/data/rares/raresConfig";
+import { targetMacros } from "@mygamingassistant/api-client/wow/lib/rares/targetMacros";
+import type { Rare } from "@mygamingassistant/api-client/wow/types/rares/rare";
 
 /** `/target` macros for every rare in the list, split to fit the game's 255 characters, each with its count and a copy button. */
 export default function RareMacroPanel({ rares }: { rares: readonly Rare[] }) {

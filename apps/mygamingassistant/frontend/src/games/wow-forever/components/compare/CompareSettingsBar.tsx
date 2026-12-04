@@ -1,9 +1,9 @@
 import { Select } from "@platform/ui";
 import SegmentedToggle from "@/games/wow-forever/components/shared/SegmentedToggle";
 import HitPctInput from "@/games/wow-forever/components/compare/HitPctInput";
-import { findClass, LEVELING_SPEC_ID } from "@/games/wow-forever/data/classes";
-import { WEIGHT_BRACKETS } from "@/games/wow-forever/data/weights/statWeights";
-import type { CompareSettings } from "@/games/wow-forever/types/compareSettings";
+import { findClass, LEVELING_SPEC_ID } from "@mygamingassistant/api-client/wow/data/classes";
+import { WEIGHT_BRACKETS } from "@mygamingassistant/api-client/wow/data/weights/statWeights";
+import type { CompareSettings } from "@mygamingassistant/api-client/wow/types/compareSettings";
 import ClassSelect from "@/games/wow-forever/components/shared/ClassSelect";
 
 interface CompareSettingsBarProps {

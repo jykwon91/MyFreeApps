@@ -1,7 +1,7 @@
 import { Skeleton } from "@platform/ui";
-import { formatPrice } from "@/games/wow-forever/crafting/matPrices";
-import { formatCrateCost } from "@/games/wow-forever/lib/crates/formatCrateCost";
-import type { CrateRow } from "@/games/wow-forever/types/crates/crateRow";
+import { formatPrice } from "@mygamingassistant/api-client/wow/crafting/matPrices";
+import { formatCrateCost } from "@mygamingassistant/api-client/wow/lib/crates/formatCrateCost";
+import type { CrateRow } from "@mygamingassistant/api-client/wow/types/crates/crateRow";
 
 interface CrateTotalCellProps {
   row: CrateRow;

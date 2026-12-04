@@ -1,9 +1,9 @@
 import AuctionFilterChips from "@/games/wow-forever/components/auctionHouse/AuctionFilterChips";
 import AuctionSubcategoryChips from "@/games/wow-forever/components/auctionHouse/AuctionSubcategoryChips";
-import { AUCTION_CATEGORY_CHIPS, GEAR_CATEGORY } from "@/games/wow-forever/data/auctionHouse/auctionCategories";
-import { FILTER_PANEL_COPY } from "@/games/wow-forever/data/auctionHouse/auctionFilterLabels";
-import type { ItemCategoriesState } from "@/games/wow-forever/hooks/useItemCategories";
-import type { AuctionFilters } from "@/games/wow-forever/types/auctionHouse/auctionFilters";
+import { AUCTION_CATEGORY_CHIPS, GEAR_CATEGORY } from "@mygamingassistant/api-client/wow/data/auctionHouse/auctionCategories";
+import { FILTER_PANEL_COPY } from "@mygamingassistant/api-client/wow/data/auctionHouse/auctionFilterLabels";
+import type { ItemCategoriesState } from "@mygamingassistant/api-client/wow/hooks/useItemCategories";
+import type { AuctionFilters } from "@mygamingassistant/api-client/wow/types/auctionHouse/auctionFilters";
 
 interface AuctionCategoryFiltersProps {
   filters: AuctionFilters;

@@ -1,6 +1,6 @@
 import { Skeleton } from "@platform/ui";
 import TalentTreeSkeleton from "@/games/wow-forever/components/talents/TalentTreeSkeleton";
-import { TALENT_TREE_COUNT } from "@/games/wow-forever/data/talents/talentConfig";
+import { TALENT_TREE_COUNT } from "@mygamingassistant/api-client/wow/data/talents/talentConfig";
 
 /** The talents section's shape while it loads: the point split and link, the tabs (below `lg`), the three trees and the details card. */
 export default function CharacterTalentsSkeleton() {

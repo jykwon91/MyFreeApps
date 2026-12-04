@@ -1,9 +1,9 @@
 import { Link } from "react-router-dom";
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
-import { DOWNRANK_TARGET_NOTE } from "@/games/wow-forever/data/downrank/downrankLabels";
-import { writeChangeFilters } from "@/games/wow-forever/lib/changes/changeFilterParams";
-import { fileIcon } from "@/games/wow-forever/lib/icons/wowIcons";
-import type { DownrankFamily } from "@/games/wow-forever/types/downrank/downrankFamily";
+import { DOWNRANK_TARGET_NOTE } from "@mygamingassistant/api-client/wow/data/downrank/downrankLabels";
+import { writeChangeFilters } from "@mygamingassistant/api-client/wow/lib/changes/changeFilterParams";
+import { fileIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIconUrls";
+import type { DownrankFamily } from "@mygamingassistant/api-client/wow/types/downrank/downrankFamily";
 
 interface DownrankSpellHeadingProps {
   family: DownrankFamily;

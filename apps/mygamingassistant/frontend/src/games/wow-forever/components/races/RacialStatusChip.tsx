@@ -1,6 +1,6 @@
 import clsx from "clsx";
-import { RACIAL_STATUS, RACIAL_STATUS_LABEL } from "@/games/wow-forever/data/races/racesConfig";
-import type { RacialStatus } from "@/games/wow-forever/types/races/racialStatus";
+import { RACIAL_STATUS, RACIAL_STATUS_LABEL } from "@mygamingassistant/api-client/wow/data/races/racesConfig";
+import type { RacialStatus } from "@mygamingassistant/api-client/wow/types/races/racialStatus";
 
 /** "New in Forever" / "Changed in Forever" / "Same as Classic" / "Removed in Forever" — the word carries it, not colour. */
 export default function RacialStatusChip({ status }: { status: RacialStatus }) {

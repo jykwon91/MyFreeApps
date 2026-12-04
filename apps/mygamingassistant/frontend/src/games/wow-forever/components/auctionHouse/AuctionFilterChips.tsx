@@ -1,5 +1,5 @@
 import clsx from "clsx";
-import type { AuctionChipOption } from "@/games/wow-forever/types/auctionHouse/auctionChipOption";
+import type { AuctionChipOption } from "@mygamingassistant/api-client/wow/types/auctionHouse/auctionChipOption";
 
 interface AuctionFilterChipsProps<T extends string> {
   legend: string;

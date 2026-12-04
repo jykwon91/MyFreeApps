@@ -2,9 +2,9 @@ import type { ReactNode } from "react";
 import clsx from "clsx";
 import GearSourceChip from "@/games/wow-forever/components/gear/GearSourceChip";
 import ItemIcon from "@/games/wow-forever/components/shared/ItemIcon";
-import { QUALITY_TEXT_CLASSES } from "@/games/wow-forever/data/itemQualityStyles";
-import { sourceChipKind } from "@/games/wow-forever/gear/gearSourceText";
-import type { RankedGearItem } from "@/games/wow-forever/types/rankedGearItem";
+import { QUALITY_TEXT_CLASSES } from "@mygamingassistant/api-client/wow/data/itemQualityStyles";
+import { sourceChipKind } from "@mygamingassistant/api-client/wow/gear/gearSourceText";
+import type { RankedGearItem } from "@mygamingassistant/api-client/wow/types/rankedGearItem";
 
 /** "Next upgrade at level 38: Battle Healer's Cloak (135% of your top pick)". */
 export default function GearNextUpgrade({ upgrade, extra }: { upgrade: RankedGearItem; extra?: ReactNode }) {

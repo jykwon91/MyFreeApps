@@ -7,10 +7,10 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import GuildMemberTitles from "@/games/wow-forever/components/guild/GuildMemberTitles";
 import GuildTitlesStrip from "@/games/wow-forever/components/guild/GuildTitlesStrip";
-import { GUILD_TITLE_COPY, GUILD_TITLE_PROFESSION_FLOOR } from "@/games/wow-forever/data/guild/guildTitles";
-import { PROFESSION_SKILL_LINES } from "@/games/wow-forever/data/professions/professionSkillLines";
-import { awardGuildTitles, titleTieLimit } from "@/games/wow-forever/lib/guild/guildTitles";
-import type { GuildMember } from "@/games/wow-forever/types/guild/guildMember";
+import { GUILD_TITLE_COPY, GUILD_TITLE_PROFESSION_FLOOR } from "@mygamingassistant/api-client/wow/data/guild/guildTitles";
+import { PROFESSION_SKILL_LINES } from "@mygamingassistant/api-client/wow/data/professions/professionSkillLines";
+import { awardGuildTitles, titleTieLimit } from "@mygamingassistant/api-client/wow/lib/guild/guildTitles";
+import type { GuildMember } from "@mygamingassistant/api-client/wow/types/guild/guildMember";
 
 function member(slug: string, extra: Partial<GuildMember> = {}): GuildMember {
   return {

@@ -120,3 +120,15 @@ test.describe("at 375px", () => {
     expect((await page.getByTestId("beasts-show-more").boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET);
   });
 });
+
+test("a failed load can be tried again without reloading the page", async ({ page }) => {
+  let fail = true;
+  await page.route(/data\/hunterPets\/hunterPets\.json/, (route) => (fail ? route.abort() : route.continue()));
+  await page.goto(PAGE);
+  await expect(page.getByText("Couldn't load the hunter pets.")).toBeVisible();
+  await page.evaluate(() => Object.assign(window, { stillTheSamePage: true }));
+  fail = false;
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByTestId("family-card")).toHaveCount(PET_FAMILIES);
+  expect(await page.evaluate(() => "stillTheSamePage" in window)).toBe(true);
+});

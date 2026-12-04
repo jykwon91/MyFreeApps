@@ -1,15 +1,15 @@
 import { describe, expect, it } from "vitest";
-import libraryJson from "@/games/wow-forever/data/library/library.json";
-import { decodeLibrary } from "@/games/wow-forever/lib/library/decodeLibrary";
-import { filterBooks, itemLevelCounts } from "@/games/wow-forever/lib/library/filterBooks";
+import libraryJson from "@mygamingassistant/api-client/wow/data/library/library.json";
+import { decodeLibrary } from "@mygamingassistant/api-client/wow/lib/library/decodeLibrary";
+import { filterBooks, itemLevelCounts } from "@mygamingassistant/api-client/wow/lib/library/filterBooks";
 import {
   DEFAULT_LIBRARY_FILTERS,
   isDefaultLibraryFilters,
   parseLibraryFilters,
   writeLibraryFilters,
-} from "@/games/wow-forever/lib/library/libraryFilterParams";
-import { itemIcon } from "@/games/wow-forever/lib/icons/wowIcons";
-import type { LibraryDataFile } from "@/games/wow-forever/types/library/libraryDataFile";
+} from "@mygamingassistant/api-client/wow/lib/library/libraryFilterParams";
+import { itemIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIcons";
+import type { LibraryDataFile } from "@mygamingassistant/api-client/wow/types/library/libraryDataFile";
 
 const data = decodeLibrary(libraryJson as unknown as LibraryDataFile);
 const none = new Set<string>();

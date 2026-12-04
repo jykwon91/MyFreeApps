@@ -305,6 +305,33 @@ describe("createStreamTurn with a renewable sign-in", () => {
     expect(onUnauthorized).toHaveBeenCalledWith("old-token");
   });
 
+  // Enough steps to put the switch before, between and after each of the sender's own.
+  it.each(Array.from({ length: 12 }, (_, count) => count))(
+    "never sends the turn again as someone else, however closely the switch follows the renewal (%i)",
+    async (count) => {
+      const signIn = { token: "old-token", account: "learner-1" };
+      const fetch = vi.fn<TurnFetch>().mockImplementation(async () => unauthorized());
+      const streamTurn = createStreamTurn({
+        fetch,
+        baseUrl: "/api",
+        getToken: () => signIn.token,
+        currentAccount: () => signIn.account,
+        renewSession: async () => {
+          signIn.token = "new-token";
+          let waited = Promise.resolve();
+          for (let i = 0; i < count; i += 1) waited = waited.then(() => {});
+          void waited.then(() => Object.assign(signIn, { token: "their-token", account: "learner-2" }));
+          return "renewed";
+        },
+        onUnauthorized: () => {},
+      });
+
+      await expect(streamTurn({ sessionId: "s1", text: "hola", onEvent: () => {} })).rejects.toMatchObject({ status: 401 });
+
+      expect(fetch.mock.calls.map(([, init]) => init.headers.Authorization)).not.toContain("Bearer their-token");
+    },
+  );
+
   it("is a network_error, and keeps the learner signed in, when the renewal gets no answer", async () => {
     const { streamTurn, onUnauthorized } = setupRenewing(answering(unauthorized()), "unreachable");
 

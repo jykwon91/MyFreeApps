@@ -1,5 +1,5 @@
 import { Select } from "@platform/ui";
-import type { WritLocationOption } from "@/games/wow-forever/types/writs/writLocationOption";
+import type { WritLocationOption } from "@mygamingassistant/api-client/wow/types/writs/writLocationOption";
 
 interface WritsLocationSelectProps {
   value: string | null;

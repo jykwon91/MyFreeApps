@@ -1,5 +1,5 @@
 import SkinningMobRow from "@/games/wow-forever/components/gathering/SkinningMobRow";
-import type { SkinningZone } from "@/games/wow-forever/types/gathering/skinningZone";
+import type { SkinningZone } from "@mygamingassistant/api-client/wow/types/gathering/skinningZone";
 
 /** One zone to skin in: its beasts in your band, each with Directions to its densest pack. */
 export default function SkinningZoneRow({ zone }: { zone: SkinningZone }) {

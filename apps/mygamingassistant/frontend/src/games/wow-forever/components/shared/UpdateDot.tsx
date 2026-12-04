@@ -1,4 +1,4 @@
-import { UPDATE_DOT_LABEL } from "@/games/wow-forever/data/whatsNewSettings";
+import { UPDATE_DOT_LABEL } from "@mygamingassistant/api-client/wow/data/whatsNewSettings";
 
 /** The small "something new here" dot on a hub tile; its meaning is part of the link's name. */
 export default function UpdateDot() {

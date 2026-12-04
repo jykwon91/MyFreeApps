@@ -1,8 +1,8 @@
 import { Select } from "@platform/ui";
 import ChoiceSelect from "@/games/wow-forever/components/shared/ChoiceSelect";
 import SegmentedToggle from "@/games/wow-forever/components/shared/SegmentedToggle";
-import { FEATURE_AREAS } from "@/games/wow-forever/data/featureRequests/featureRequestEnums";
-import { FEATURE_AREA_LABEL } from "@/games/wow-forever/data/featureRequests/featureRequestLabels";
+import { FEATURE_AREAS } from "@mygamingassistant/api-client/wow/data/featureRequests/featureRequestEnums";
+import { FEATURE_AREA_LABEL } from "@mygamingassistant/api-client/wow/data/featureRequests/featureRequestLabels";
 import { TRIAGE_SORTS, TRIAGE_STATUS_FILTERS } from "@/games/wow-forever/data/featureRequests/triage/triageEnums";
 import { TRIAGE_SORT_LABEL, TRIAGE_STATUS_FILTER_LABEL } from "@/games/wow-forever/data/featureRequests/triage/triageLabels";
 import type { TriageListFilters } from "@/games/wow-forever/types/featureRequests/triage/triageListFilters";

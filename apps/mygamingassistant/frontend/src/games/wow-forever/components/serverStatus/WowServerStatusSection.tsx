@@ -16,15 +16,11 @@ import { Link } from "react-router-dom";
 import {
   SERVER_STATUS_POLLING,
   useGetServerStatusQuery,
-} from "@/games/wow-forever/api/wowServerStatusApi";
+} from "@mygamingassistant/api-client/wow/api/wowServerStatusApi";
 import RegionSelect from "@/games/wow-forever/components/shared/RegionSelect";
-import { useWowRegion } from "@/games/wow-forever/hooks/useWowRegion";
-import type { WowRegion } from "@/games/wow-forever/types/wowRegion";
+import { useWowRegion } from "@mygamingassistant/api-client/wow/hooks/useWowRegion";
+import { blizzardStatusUrl } from "@mygamingassistant/api-client/wow/lib/serverStatus/blizzardStatusUrl";
 import ServerStatusContent from "./ServerStatusContent";
-
-function blizzardStatusUrl(region: WowRegion): string {
-  return `https://worldofwarcraft.blizzard.com/en-us/game/status/${region}`;
-}
 
 interface WowServerStatusSectionProps {
   /** Link to the full server status page; off on that page itself. */

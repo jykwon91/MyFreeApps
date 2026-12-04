@@ -215,7 +215,7 @@ describe("opening the app offline with a workspace saved on this phone", () => {
 
   it("allows nothing role-gated when the saved workspace has no role with it", async () => {
     // As saved by a version of the app from before roles were saved.
-    new File(Paths.document, SAVED_WORKSPACE_FILE).write(JSON.stringify({ owner: EMAIL, workspaceId: "w1", workspaceName: "Lake House" }));
+    new File(Paths.document, SAVED_WORKSPACE_FILE).writeSync(JSON.stringify({ owner: EMAIL, workspaceId: "w1", workspaceName: "Lake House" }));
     await launch();
     expect(await screen.findByText("Inside")).toBeTruthy();
     expect(screen.getByText("can't write, not admin")).toBeTruthy();

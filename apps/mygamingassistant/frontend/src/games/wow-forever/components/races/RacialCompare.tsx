@@ -1,8 +1,8 @@
 import RacialVariantLines from "@/games/wow-forever/components/races/RacialVariantLines";
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
-import { RACE_COMPARE_COLUMNS } from "@/games/wow-forever/data/races/racesConfig";
-import { PROVENANCE } from "@/games/wow-forever/types/provenance/provenance";
-import type { RacialVariant } from "@/games/wow-forever/types/races/racialVariant";
+import { RACE_COMPARE_COLUMNS } from "@mygamingassistant/api-client/wow/data/races/racesConfig";
+import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
+import type { RacialVariant } from "@mygamingassistant/api-client/wow/types/races/racialVariant";
 
 interface RacialCompareProps {
   classic: readonly RacialVariant[];

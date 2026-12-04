@@ -25,7 +25,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
-from scripts.wow_food.build import WOW_DATA_DIR
+from scripts.wow_paths import WOW_DATA_DIR
 
 ITEMS_PATH = WOW_DATA_DIR / "items" / "items.json"
 INDEX_PATH = WOW_DATA_DIR / "items" / "itemIndex.json"

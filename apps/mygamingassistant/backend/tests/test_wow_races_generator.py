@@ -3,9 +3,9 @@ from __future__ import annotations
 
 import json
 
-from scripts.wow_food.build import WOW_DATA_DIR
 from scripts.wow_food.tooltip import Effect, SpellBook
 from scripts.wow_macros.build import CLASS_MASKS
+from scripts.wow_paths import WOW_DATA_DIR
 from scripts.wow_races.build import build_races, racial_doc
 from scripts.wow_races.races import (
     FACTION_ALLIANCE,

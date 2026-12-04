@@ -5,10 +5,10 @@ import DungeonQuestDetails from "@/games/wow-forever/components/dungeons/quests/
 import QuestFlagBadges from "@/games/wow-forever/components/dungeons/quests/QuestFlagBadges";
 import { FACTION_NAME } from "@/games/wow-forever/components/food/detail/detailStyles";
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
-import { questClassesText, questLevelText } from "@/games/wow-forever/lib/dungeons/describeQuest";
-import { questProvenance } from "@/games/wow-forever/lib/provenance/questProvenance";
-import type { DungeonQuest } from "@/games/wow-forever/types/dungeons/dungeonQuest";
-import { FACTION } from "@/games/wow-forever/types/worldMap";
+import { questClassesText, questLevelText } from "@mygamingassistant/api-client/wow/lib/dungeons/describeQuest";
+import { questProvenance } from "@mygamingassistant/api-client/wow/lib/provenance/questProvenance";
+import type { DungeonQuest } from "@mygamingassistant/api-client/wow/types/dungeons/dungeonQuest";
+import { FACTION } from "@mygamingassistant/api-client/wow/types/worldMap";
 
 /** One quest: title, level, who may take it, whether it can be shared and its step in a line; opens to its details. */
 export default function DungeonQuestRow({ quest }: { quest: DungeonQuest }) {

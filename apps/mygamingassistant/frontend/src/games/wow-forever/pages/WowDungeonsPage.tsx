@@ -5,8 +5,8 @@ import DungeonListSkeleton from "@/games/wow-forever/components/dungeons/Dungeon
 import DungeonQuestsAddonCard from "@/games/wow-forever/components/dungeons/DungeonQuestsAddonCard";
 import WowPageHeader from "@/games/wow-forever/components/shared/WowPageHeader";
 import { useDocumentTitle } from "@/games/wow-forever/hooks/useDocumentTitle";
-import { useDungeons } from "@/games/wow-forever/hooks/useDungeons";
-import { LOAD_STATUS } from "@/games/wow-forever/data/loadStatus";
+import { useDungeons } from "@mygamingassistant/api-client/wow/hooks/useDungeons";
+import { LOAD_STATUS } from "@mygamingassistant/api-client/wow/data/loadStatus";
 
 /** /wow-forever/dungeons — every dungeon, lowest level first. */
 export default function WowDungeonsPage() {

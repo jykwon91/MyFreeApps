@@ -1,5 +1,5 @@
 import NoAuctionPrice from "@/games/wow-forever/components/prices/NoAuctionPrice";
-import { formatCost } from "@/games/wow-forever/crafting/matPrices";
+import { formatCost } from "@mygamingassistant/api-client/wow/crafting/matPrices";
 
 /** "(~1s 20c)" after a shopping line, or "(no auction price)". */
 export default function CraftLineCost({ cost }: { cost: number | undefined }) {

@@ -1,6 +1,6 @@
 import { Skeleton } from "@platform/ui";
-import { bindText } from "@/games/wow-forever/lib/itemPages/describeItem";
-import type { ItemPageFacts } from "@/games/wow-forever/types/itemPages/itemPageFacts";
+import { bindText } from "@mygamingassistant/api-client/wow/lib/itemPages/describeItem";
+import type { ItemPageFacts } from "@mygamingassistant/api-client/wow/types/itemPages/itemPageFacts";
 
 interface ItemBindLineProps {
   /** null while the item's shard loads: the line's place is kept so nothing moves when it arrives. */

@@ -5,15 +5,15 @@ import SuggestionNotice from "@/games/wow-forever/components/featureRequests/Sug
 import SuggestionSendButton from "@/games/wow-forever/components/featureRequests/SuggestionSendButton";
 import SuggestionStatusLine from "@/games/wow-forever/components/featureRequests/SuggestionStatusLine";
 import TurnstileField from "@/games/wow-forever/components/shared/TurnstileField";
-import { useNow } from "@/games/wow-forever/hooks/useNow";
+import { useNow } from "@mygamingassistant/api-client/wow/hooks/useNow";
 import {
   SUBMIT_TICK_MS,
   SUGGEST_COPY,
   SUGGESTION_MAX_LENGTH,
-} from "@/games/wow-forever/data/featureRequests/suggestCopy";
-import type { AboutYouState } from "@/games/wow-forever/types/featureRequests/aboutYouState";
-import type { SubmitFailure } from "@/games/wow-forever/types/featureRequests/submitFailure";
-import type { SuggestionSubmitState } from "@/games/wow-forever/types/featureRequests/suggestionSubmitState";
+} from "@mygamingassistant/api-client/wow/data/featureRequests/suggestCopy";
+import type { AboutYouState } from "@mygamingassistant/api-client/wow/types/featureRequests/aboutYouState";
+import type { SubmitFailure } from "@mygamingassistant/api-client/wow/types/featureRequests/submitFailure";
+import type { SuggestionSubmitState } from "@mygamingassistant/api-client/wow/types/featureRequests/suggestionSubmitState";
 
 interface SuggestionFormProps {
   submit: SuggestionSubmitState;

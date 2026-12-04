@@ -1,8 +1,8 @@
 import DungeonListRow from "@/games/wow-forever/components/dungeons/DungeonListRow";
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
-import { FOREVER_DUNGEON_COPY } from "@/games/wow-forever/data/dungeons/dungeonPageConfig";
-import type { Dungeon } from "@/games/wow-forever/types/dungeons/dungeon";
-import { PROVENANCE } from "@/games/wow-forever/types/provenance/provenance";
+import { FOREVER_DUNGEON_COPY } from "@mygamingassistant/api-client/wow/data/dungeons/dungeonPageConfig";
+import type { Dungeon } from "@mygamingassistant/api-client/wow/types/dungeons/dungeon";
+import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
 
 /** Every dungeon, lowest level first, with where each column's facts come from. */
 export default function DungeonList({ dungeons }: { dungeons: readonly Dungeon[] }) {

@@ -1,5 +1,5 @@
 import clsx from "clsx";
-import { LEADERBOARD_CHIP, LEADERBOARD_CHIP_ON } from "@/games/wow-forever/data/guild/guildStyles";
+import { LEADERBOARD_CHIP, LEADERBOARD_CHIP_ON } from "@mygamingassistant/api-client/wow/data/guild/guildStyles";
 
 interface GuildLeaderboardCategoriesProps {
   categories: readonly string[];

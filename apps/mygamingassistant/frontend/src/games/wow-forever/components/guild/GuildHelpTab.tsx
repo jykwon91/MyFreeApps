@@ -2,24 +2,22 @@
  * "Help each other" tab: finds enchant and gear-upgrade opportunities between
  * guild members, computed entirely client-side from stored sheets.
  */
-import { useCallback, useMemo } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useMemo } from "react";
 import LoadErrorRetry from "@/components/game/LoadErrorRetry";
 import GuildHelpFilterBar from "@/games/wow-forever/components/guild/GuildHelpFilterBar";
 import GuildHelpSkeleton from "@/games/wow-forever/components/guild/GuildHelpSkeleton";
 import GuildMatchCard from "@/games/wow-forever/components/guild/GuildMatchCard";
-import { GUILD_HELP_PROBLEM, GUILD_HELP_TEXT, NO_HELP_ITEMS } from "@/games/wow-forever/data/guild/guildHelpConfig";
-import { PROFESSION_SKILL_LINES } from "@/games/wow-forever/data/professions/professionSkillLines";
-import { useGetGuildHelpQuery } from "@/games/wow-forever/api/wowGuildApi";
-import { useAuctionPrices } from "@/games/wow-forever/hooks/useAuctionPrices";
-import { useClientItems } from "@/games/wow-forever/hooks/useClientItems";
-import { useHelpCraftingFiles } from "@/games/wow-forever/hooks/useHelpCraftingFiles";
-import { computeEnchantMatches } from "@/games/wow-forever/lib/guild/guildEnchantMatches";
-import { computeGearMatches } from "@/games/wow-forever/lib/guild/guildGearMatches";
-import { memberFullName } from "@/games/wow-forever/lib/guild/guildMembers";
-import { buildHelpParams, helpFiltersFromParams } from "@/games/wow-forever/lib/guild/guildHelpParams";
-import type { GuildHelpFilters } from "@/games/wow-forever/types/guild/guildHelpFilters";
-import type { GuildMatch } from "@/games/wow-forever/types/guild/guildMatch";
+import { GUILD_HELP_PROBLEM, GUILD_HELP_TEXT, NO_HELP_ITEMS } from "@mygamingassistant/api-client/wow/data/guild/guildHelpConfig";
+import { PROFESSION_SKILL_LINES } from "@mygamingassistant/api-client/wow/data/professions/professionSkillLines";
+import { useGetGuildHelpQuery } from "@mygamingassistant/api-client/wow/api/wowGuildApi";
+import { useAuctionPrices } from "@mygamingassistant/api-client/wow/hooks/useAuctionPrices";
+import { useClientItems } from "@mygamingassistant/api-client/wow/hooks/useClientItems";
+import { useGuildHelpFilters } from "@mygamingassistant/api-client/wow/hooks/useGuildHelpFilters";
+import { useHelpCraftingFiles } from "@mygamingassistant/api-client/wow/hooks/useHelpCraftingFiles";
+import { computeEnchantMatches } from "@mygamingassistant/api-client/wow/lib/guild/guildEnchantMatches";
+import { computeGearMatches } from "@mygamingassistant/api-client/wow/lib/guild/guildGearMatches";
+import { memberFullName } from "@mygamingassistant/api-client/wow/lib/guild/guildMembers";
+import type { GuildMatch } from "@mygamingassistant/api-client/wow/types/guild/guildMatch";
 
 interface GuildHelpTabProps {
   slug: string;
@@ -27,14 +25,8 @@ interface GuildHelpTabProps {
 
 /** The guild "Help each other" tab. */
 export default function GuildHelpTab({ slug }: GuildHelpTabProps) {
-  const [params, setParams] = useSearchParams();
-  const filters = helpFiltersFromParams(params);
+  const [filters, update] = useGuildHelpFilters();
   const { type, mode, forSlug, bySlug } = filters;
-
-  const update = useCallback(
-    (next: GuildHelpFilters) => setParams(buildHelpParams(params, next), { replace: true }),
-    [params, setParams],
-  );
 
   const helpQuery = useGetGuildHelpQuery(slug);
   const isReady = helpQuery.isSuccess && !!helpQuery.data;

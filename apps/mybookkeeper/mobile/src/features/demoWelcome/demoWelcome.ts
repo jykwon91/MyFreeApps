@@ -25,7 +25,7 @@ export function dismissDemoWelcome(): void {
   try {
     const file = dismissedFile();
     if (!file.exists) file.create();
-    file.write("1");
+    file.writeSync("1");
   } catch (error) {
     console.warn("Couldn't save that the demo notice was seen", error);
   }

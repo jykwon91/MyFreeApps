@@ -5,9 +5,9 @@ import LibraryNote from "@/games/wow-forever/components/library/LibraryNote";
 import LibraryRewards from "@/games/wow-forever/components/library/LibraryRewards";
 import LibrarySkeleton from "@/games/wow-forever/components/library/LibrarySkeleton";
 import WowPageHeader from "@/games/wow-forever/components/shared/WowPageHeader";
-import { LIBRARY_STATUS } from "@/games/wow-forever/data/library/libraryConfig";
+import { LIBRARY_STATUS } from "@mygamingassistant/api-client/wow/data/library/libraryConfig";
 import { useDocumentTitle } from "@/games/wow-forever/hooks/useDocumentTitle";
-import { useLibrary } from "@/games/wow-forever/hooks/useLibrary";
+import { useLibrary } from "@mygamingassistant/api-client/wow/hooks/useLibrary";
 
 /** /wow-forever/library — the collectible library books, the library cards and the reward for turning books in, with a found list. */
 export default function WowLibraryPage() {

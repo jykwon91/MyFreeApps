@@ -1,18 +1,18 @@
-import { useGetCharacterQuery } from "@/games/wow-forever/api/wowCharacterApi";
+import { useGetCharacterQuery } from "@mygamingassistant/api-client/wow/api/wowCharacterApi";
 import EquippedItemBlock from "@/games/wow-forever/components/itemCompare/EquippedItemBlock";
 import ItemCompareSkeleton from "@/games/wow-forever/components/itemCompare/ItemCompareSkeleton";
-import { ITEM_COMPARE_COPY as COPY } from "@/games/wow-forever/data/itemCompare/itemCompareCopy";
-import { ITEM_COMPARE_COLUMN, ITEM_COMPARE_WARNING } from "@/games/wow-forever/data/itemCompare/itemCompareStyles";
-import { ITEM_TOOLTIP_NOTE } from "@/games/wow-forever/data/itemPages/itemTooltipStyles";
-import { LOAD_STATUS } from "@/games/wow-forever/data/loadStatus";
-import { canWear } from "@/games/wow-forever/gear/gearFilters";
-import { useClientItems } from "@/games/wow-forever/hooks/useClientItems";
-import { useVerdictScoring } from "@/games/wow-forever/hooks/useVerdictScoring";
-import { characterClassId } from "@/games/wow-forever/lib/character/characterClassId";
-import { comparedWithText } from "@/games/wow-forever/lib/itemCompare/comparedWithText";
-import { equippedComparisons } from "@/games/wow-forever/lib/itemCompare/equippedComparisons";
-import { cantUseText, scoredForText } from "@/games/wow-forever/lib/itemCompare/verdictText";
-import type { ClientItem } from "@/games/wow-forever/types/clientItem";
+import { ITEM_COMPARE_COPY as COPY } from "@mygamingassistant/api-client/wow/data/itemCompare/itemCompareCopy";
+import { ITEM_COMPARE_COLUMN, ITEM_COMPARE_WARNING } from "@mygamingassistant/api-client/wow/data/itemCompare/itemCompareStyles";
+import { ITEM_TOOLTIP_NOTE } from "@mygamingassistant/api-client/wow/data/itemPages/itemTooltipStyles";
+import { LOAD_STATUS } from "@mygamingassistant/api-client/wow/data/loadStatus";
+import { canWear } from "@mygamingassistant/api-client/wow/gear/gearFilters";
+import { useClientItems } from "@mygamingassistant/api-client/wow/hooks/useClientItems";
+import { useVerdictScoring } from "@mygamingassistant/api-client/wow/hooks/useVerdictScoring";
+import { characterClassId } from "@mygamingassistant/api-client/wow/lib/character/characterClassId";
+import { comparedWithText } from "@mygamingassistant/api-client/wow/lib/itemCompare/comparedWithText";
+import { equippedComparisons } from "@mygamingassistant/api-client/wow/lib/itemCompare/equippedComparisons";
+import { cantUseText, scoredForText } from "@mygamingassistant/api-client/wow/lib/itemCompare/verdictText";
+import type { ClientItem } from "@mygamingassistant/api-client/wow/types/clientItem";
 
 interface EquippedComparisonPanelProps {
   candidate: ClientItem;

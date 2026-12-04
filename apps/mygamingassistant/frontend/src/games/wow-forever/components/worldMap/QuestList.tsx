@@ -1,6 +1,6 @@
 import clsx from "clsx";
-import type { QuestInfo } from "@/games/wow-forever/types/worldMap";
-import { LEVEL_BAND_TEXT_CLASS, levelBand } from "@/games/wow-forever/worldMap/levels";
+import type { QuestInfo } from "@mygamingassistant/api-client/wow/types/worldMap";
+import { LEVEL_BAND_TEXT_CLASS, levelBand } from "@mygamingassistant/api-client/wow/worldMap/levels";
 
 interface QuestListProps {
   giverName: string;

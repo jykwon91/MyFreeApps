@@ -1,6 +1,6 @@
 import RaidIcon from "@/games/wow-forever/components/raid/RaidIcon";
-import { countLabel } from "@/games/wow-forever/lib/raidLabels";
-import type { RaidRoleCount } from "@/games/wow-forever/types/raid";
+import { countLabel } from "@mygamingassistant/api-client/wow/lib/raidLabels";
+import type { RaidRoleCount } from "@mygamingassistant/api-client/wow/types/raid";
 
 interface RaidRoleSummaryProps {
   roles: RaidRoleCount[];

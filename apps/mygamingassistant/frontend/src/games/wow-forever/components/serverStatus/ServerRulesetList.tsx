@@ -1,5 +1,5 @@
-import { SERVER_STATUS_COPY } from "@/games/wow-forever/data/serverStatus/serverStatusCopy";
-import type { ServerRuleset } from "@/games/wow-forever/types/serverStatus/serverRuleset";
+import { SERVER_STATUS_COPY } from "@mygamingassistant/api-client/wow/data/serverStatus/serverStatusCopy";
+import type { ServerRuleset } from "@mygamingassistant/api-client/wow/types/serverStatus/serverRuleset";
 
 function statusDotClass(online: boolean): string {
   return online ? "bg-green-500" : "bg-red-500";

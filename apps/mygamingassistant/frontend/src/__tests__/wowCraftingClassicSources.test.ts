@@ -1,16 +1,16 @@
 import { describe, expect, it } from "vitest";
-import alchemyJson from "@/games/wow-forever/data/professions/crafting/alchemy.json";
-import blacksmithingJson from "@/games/wow-forever/data/professions/crafting/blacksmithing.json";
-import enchantingJson from "@/games/wow-forever/data/professions/crafting/enchanting.json";
-import engineeringJson from "@/games/wow-forever/data/professions/crafting/engineering.json";
-import firstaidJson from "@/games/wow-forever/data/professions/crafting/firstaid.json";
-import leatherworkingJson from "@/games/wow-forever/data/professions/crafting/leatherworking.json";
-import miningJson from "@/games/wow-forever/data/professions/crafting/mining.json";
-import tailoringJson from "@/games/wow-forever/data/professions/crafting/tailoring.json";
-import trainerSkillsJson from "@/games/wow-forever/data/professions/crafting/classic/trainerSkills.json";
-import { CRAFTING_PROFESSION, type CraftingFile, type CraftingProfession, type CraftRecipe, type TrainerSkills } from "@/games/wow-forever/types/crafting";
-import type { MiningFile } from "@/games/wow-forever/types/gathering/miningFile";
-import type { RecipeClassicSource } from "@/games/wow-forever/types/recipeClassicSource";
+import alchemyJson from "@mygamingassistant/api-client/wow/data/professions/crafting/alchemy.json";
+import blacksmithingJson from "@mygamingassistant/api-client/wow/data/professions/crafting/blacksmithing.json";
+import enchantingJson from "@mygamingassistant/api-client/wow/data/professions/crafting/enchanting.json";
+import engineeringJson from "@mygamingassistant/api-client/wow/data/professions/crafting/engineering.json";
+import firstaidJson from "@mygamingassistant/api-client/wow/data/professions/crafting/firstaid.json";
+import leatherworkingJson from "@mygamingassistant/api-client/wow/data/professions/crafting/leatherworking.json";
+import miningJson from "@mygamingassistant/api-client/wow/data/professions/crafting/mining.json";
+import tailoringJson from "@mygamingassistant/api-client/wow/data/professions/crafting/tailoring.json";
+import trainerSkillsJson from "@mygamingassistant/api-client/wow/data/professions/crafting/classic/trainerSkills.json";
+import { CRAFTING_PROFESSION, type CraftingFile, type CraftingProfession, type CraftRecipe, type TrainerSkills } from "@mygamingassistant/api-client/wow/types/crafting";
+import type { MiningFile } from "@mygamingassistant/api-client/wow/types/gathering/miningFile";
+import type { RecipeClassicSource } from "@mygamingassistant/api-client/wow/types/recipeClassicSource";
 
 // The Classic Era client shares its tables with Season of Discovery, so the generator keeps a
 // recipe that isn't new in Forever only when a real Classic source teaches it.

@@ -1,4 +1,4 @@
-import { formatCoord } from "@/games/wow-forever/worldMap/geometry";
+import { formatCoord } from "@mygamingassistant/api-client/wow/worldMap/geometry";
 
 interface PositionConfirmProps {
   zoneName: string;

@@ -6,18 +6,18 @@ import ProfessionRankCard from "@/games/wow-forever/components/trainers/Professi
 import TrainerNpcSection from "@/games/wow-forever/components/trainers/TrainerNpcSection";
 import TrainerRecipesPanel from "@/games/wow-forever/components/trainers/TrainerRecipesPanel";
 import TrainersSkeleton from "@/games/wow-forever/components/trainers/TrainersSkeleton";
-import { playerFactionLabel } from "@/games/wow-forever/data/playerFactionOptions";
-import { PROFESSION_PARAM, type GuideProfession } from "@/games/wow-forever/data/professions/professionPicker";
-import { PROFESSION_SERVICE_TAG } from "@/games/wow-forever/data/trainers/trainersConfig";
-import { SERVICE_KIND } from "@/games/wow-forever/data/worldMap/serviceKinds";
-import { useMyProfession } from "@/games/wow-forever/hooks/useMyProfession";
-import { useTrainerServices } from "@/games/wow-forever/hooks/useTrainerServices";
-import { isCraftingProfession } from "@/games/wow-forever/lib/guideProfession";
-import { recipeMarks } from "@/games/wow-forever/lib/trainers/markTrainerRecipes";
-import { professionRankSteps } from "@/games/wow-forever/lib/trainers/professionRankSteps";
-import { serviceTrainers } from "@/games/wow-forever/lib/trainers/serviceTrainers";
-import type { CraftingProfession } from "@/games/wow-forever/types/crafting";
-import type { PlayerFaction } from "@/games/wow-forever/types/worldMap";
+import { playerFactionLabel } from "@mygamingassistant/api-client/wow/data/playerFactionOptions";
+import { PROFESSION_PARAM, type GuideProfession } from "@mygamingassistant/api-client/wow/data/professions/professionPicker";
+import { PROFESSION_SERVICE_TAG } from "@mygamingassistant/api-client/wow/data/trainers/trainersConfig";
+import { SERVICE_KIND } from "@mygamingassistant/api-client/wow/data/worldMap/serviceKinds";
+import { useMyProfession } from "@mygamingassistant/api-client/wow/hooks/useMyProfession";
+import { useTrainerServices } from "@mygamingassistant/api-client/wow/hooks/useTrainerServices";
+import { isCraftingProfession } from "@mygamingassistant/api-client/wow/lib/guideProfession";
+import { recipeMarks } from "@mygamingassistant/api-client/wow/lib/trainers/markTrainerRecipes";
+import { professionRankSteps } from "@mygamingassistant/api-client/wow/lib/trainers/professionRankSteps";
+import { serviceTrainers } from "@mygamingassistant/api-client/wow/lib/trainers/serviceTrainers";
+import type { CraftingProfession } from "@mygamingassistant/api-client/wow/types/crafting";
+import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
 import { useLiveSearchParams } from "@platform/ui";
 
 /** URL param that holds the selected trainer NPC id. */

@@ -1,6 +1,6 @@
 import GoldTipList from "@/games/wow-forever/components/gold/GoldTipList";
 import GuideSection from "@/games/wow-forever/components/shared/GuideSection";
-import { tipsForLevel } from "@/games/wow-forever/data/gold/goldTips";
+import { tipsForLevel } from "@mygamingassistant/api-client/wow/data/gold/goldTips";
 
 interface GoldPlanSectionProps {
   level: number | null;

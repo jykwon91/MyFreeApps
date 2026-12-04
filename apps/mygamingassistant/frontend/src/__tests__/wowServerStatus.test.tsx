@@ -13,14 +13,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
-import { relativeTime } from "@/games/wow-forever/lib/serverStatusTime";
+import { relativeTime } from "@mygamingassistant/api-client/wow/lib/serverStatusTime";
 import WowServerStatusSection from "@/games/wow-forever/components/serverStatus/WowServerStatusSection";
 
 // ---------------------------------------------------------------------------
 // Mock the RTK query hook so the component can be rendered without a Redux store.
 // ---------------------------------------------------------------------------
 const mockUseGetServerStatusQuery = vi.fn();
-vi.mock("@/games/wow-forever/api/wowServerStatusApi", () => ({
+vi.mock("@mygamingassistant/api-client/wow/api/wowServerStatusApi", () => ({
   useGetServerStatusQuery: (region: string, opts: unknown) =>
     mockUseGetServerStatusQuery(region, opts),
   SERVER_STATUS_POLLING: { pollingInterval: 90_000, skipPollingIfUnfocused: true },

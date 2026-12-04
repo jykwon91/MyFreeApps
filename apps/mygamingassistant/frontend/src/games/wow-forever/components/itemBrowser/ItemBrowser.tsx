@@ -3,10 +3,10 @@ import ItemBrowserFilters from "@/games/wow-forever/components/itemBrowser/ItemB
 import ItemBrowserList from "@/games/wow-forever/components/itemBrowser/ItemBrowserList";
 import ItemBrowserSearch from "@/games/wow-forever/components/itemBrowser/ItemBrowserSearch";
 import ItemBrowserToolbar from "@/games/wow-forever/components/itemBrowser/ItemBrowserToolbar";
-import { useItemBrowserQuery } from "@/games/wow-forever/hooks/useItemBrowserQuery";
-import { filterItems } from "@/games/wow-forever/lib/itemBrowser/filterItems";
-import { sortItems } from "@/games/wow-forever/lib/itemBrowser/sortItems";
-import type { ItemIndex } from "@/games/wow-forever/types/itemBrowser/itemIndex";
+import { useItemBrowserQuery } from "@mygamingassistant/api-client/wow/hooks/useItemBrowserQuery";
+import { filterItems } from "@mygamingassistant/api-client/wow/lib/itemBrowser/filterItems";
+import { sortItems } from "@mygamingassistant/api-client/wow/lib/itemBrowser/sortItems";
+import type { ItemIndex } from "@mygamingassistant/api-client/wow/types/itemBrowser/itemIndex";
 
 /** Search, filters, sort and the paged list — all of it kept in the URL. */
 export default function ItemBrowser({ index }: { index: ItemIndex }) {

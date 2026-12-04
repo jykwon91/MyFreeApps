@@ -34,18 +34,18 @@ describe("replyRequestIds", () => {
   });
 
   it("come back from the saved file", () => {
-    new File(SAVED).write(JSON.stringify({ owner: "me@example.com", ids: { "i1:abc": "id-1" } }));
+    new File(SAVED).writeSync(JSON.stringify({ owner: "me@example.com", ids: { "i1:abc": "id-1" } }));
     expect(replyRequestIds.get("i1:abc")).toBe("id-1");
   });
 
   it("ignore a file they can't read", () => {
-    new File(SAVED).write("{not json");
+    new File(SAVED).writeSync("{not json");
     expect(replyRequestIds.get("i1:abc")).toBeNull();
   });
 
   it("still hold in memory, and say so, when the file can't be written", () => {
     const warn = jest.spyOn(console, "warn").mockImplementation(() => undefined);
-    jest.spyOn(File.prototype, "write").mockImplementation(() => {
+    jest.spyOn(File.prototype, "writeSync").mockImplementation(() => {
       throw new Error("disk");
     });
     replyRequestIds.set("i1:abc", "id-1");

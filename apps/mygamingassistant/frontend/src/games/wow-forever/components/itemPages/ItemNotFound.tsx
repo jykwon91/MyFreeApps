@@ -1,11 +1,11 @@
 import EmptyStateNote from "@/games/wow-forever/components/shared/EmptyStateNote";
 import ItemFinder from "@/games/wow-forever/components/itemPages/ItemFinder";
 import WowPageHeader from "@/games/wow-forever/components/shared/WowPageHeader";
-import type { ItemPageResult } from "@/games/wow-forever/types/itemPages/itemPageResult";
-import { ITEM_PAGE_RESULT } from "@/games/wow-forever/types/itemPages/itemPageResultKind";
+import type { ItemPageResult } from "@mygamingassistant/api-client/wow/types/itemPages/itemPageResult";
+import { ITEM_PAGE_RESULT } from "@mygamingassistant/api-client/wow/types/itemPages/itemPageResultKind";
 
 interface ItemNotFoundProps {
-  result: Exclude<ItemPageResult, { kind: typeof ITEM_PAGE_RESULT.found }>;
+  result: Extract<ItemPageResult, { kind: typeof ITEM_PAGE_RESULT.unseen | typeof ITEM_PAGE_RESULT.unknown }>;
   backTo: string;
   backLabel: string;
 }

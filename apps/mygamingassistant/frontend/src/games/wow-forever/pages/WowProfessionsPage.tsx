@@ -8,17 +8,17 @@ import LevelCapNote from "@/games/wow-forever/components/shared/LevelCapNote";
 import NumberField from "@/games/wow-forever/components/shared/NumberField";
 import SegmentedToggle from "@/games/wow-forever/components/shared/SegmentedToggle";
 import WowPageHeader from "@/games/wow-forever/components/shared/WowPageHeader";
-import { PROFESSIONS_DATA_STATUS } from "@/games/wow-forever/data/professions/professionsStatus";
-import { levelCap, playerLevel } from "@/games/wow-forever/data/levelCap";
+import { PROFESSIONS_DATA_STATUS } from "@mygamingassistant/api-client/wow/data/professions/professionsStatus";
+import { levelCap, playerLevel } from "@mygamingassistant/api-client/wow/data/levelCap";
 import UseCharacterReset from "@/games/wow-forever/components/character/UseCharacterReset";
-import { useCharacterReset } from "@/games/wow-forever/hooks/useCharacterReset";
-import { useSelectedCharacter } from "@/games/wow-forever/hooks/useSelectedCharacter";
-import { characterGuideProfessions } from "@/games/wow-forever/lib/character/characterGuideProfessions";
-import { usePlayerSettings } from "@/games/wow-forever/hooks/usePlayerSettings";
-import { PROFESSION_PARAM, type GuideProfession } from "@/games/wow-forever/data/professions/professionPicker";
-import { parseGuideProfession } from "@/games/wow-forever/lib/guideProfession";
-import { guideSections } from "@/games/wow-forever/lib/professions/guideSections";
-import { PLAYER_FACTION_OPTIONS } from "@/games/wow-forever/data/playerFactionOptions";
+import { useCharacterReset } from "@mygamingassistant/api-client/wow/hooks/useCharacterReset";
+import { useSelectedCharacter } from "@mygamingassistant/api-client/wow/hooks/useSelectedCharacter";
+import { characterGuideProfessions } from "@mygamingassistant/api-client/wow/lib/character/characterGuideProfessions";
+import { usePlayerSettings } from "@mygamingassistant/api-client/wow/hooks/usePlayerSettings";
+import { PROFESSION_PARAM, type GuideProfession } from "@mygamingassistant/api-client/wow/data/professions/professionPicker";
+import { parseGuideProfession } from "@mygamingassistant/api-client/wow/lib/guideProfession";
+import { guideSections } from "@mygamingassistant/api-client/wow/lib/professions/guideSections";
+import { PLAYER_FACTION_OPTIONS } from "@mygamingassistant/api-client/wow/data/playerFactionOptions";
 
 
 /** /wow-forever/professions — how to train each profession and the fastest route to 300. */
