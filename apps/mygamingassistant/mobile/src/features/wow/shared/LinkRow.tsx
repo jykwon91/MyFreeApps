@@ -9,11 +9,13 @@ interface LinkRowProps {
   onPress: () => void;
   /** A picture before the text. */
   leading?: ReactNode;
+  /** A line above the row, where it follows something that isn't a list. */
+  isRuled?: boolean;
   children: ReactNode;
 }
 
-/** A row of a WoW list that opens a page: its content, with the mark that says it opens. */
-export default function LinkRow({ label, onPress, leading, children }: LinkRowProps) {
+/** A WoW row that opens something: its content, with the mark that says it opens. */
+export default function LinkRow({ label, onPress, leading, isRuled = false, children }: LinkRowProps) {
   const { colors, spacing, fontSize } = useTheme();
   return (
     <Pressable
@@ -26,6 +28,8 @@ export default function LinkRow({ label, onPress, leading, children }: LinkRowPr
         alignItems: "center",
         gap: spacing.sm,
         paddingVertical: spacing.sm,
+        borderTopWidth: isRuled ? 1 : 0,
+        borderColor: colors.border,
         backgroundColor: pressed ? colors.muted : undefined,
       })}
     >
