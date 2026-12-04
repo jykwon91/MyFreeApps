@@ -9,7 +9,7 @@
  *  - Persists to localStorage
  *  - computeEffectiveUtilFilter: all 4 combinations (empty/empty, set/empty, empty/set, both)
  */
-import { renderHook, act } from "@testing-library/react";
+import { renderHook, act, waitFor } from "@testing-library/react";
 import { describe, expect, it, beforeEach } from "vitest";
 import { useLoadout, computeEffectiveUtilFilter } from "@/hooks/useLoadout";
 
@@ -47,6 +47,19 @@ describe("useLoadout", () => {
     act(() => result.current.toggleLoadout("smoke"));
     expect(result.current.loadout).not.toContain("smoke");
     expect(result.current.loadout).toContain("flash");
+  });
+
+  it("clearLoadout also drops the loadout saved for the side the view is moving to", async () => {
+    localStorage.setItem("mga.loadout.val.any", JSON.stringify(["smoke"]));
+    localStorage.setItem("mga.loadout.val.side_b", JSON.stringify(["molly"]));
+    const { result, rerender } = renderHook(({ side }) => useLoadout("val", side), { initialProps: { side: "side_a" } });
+    act(() => result.current.setLoadout(["flash"]));
+    act(() => result.current.clearLoadout("any"));
+    rerender({ side: "any" });
+    await waitFor(() => expect(localStorage.getItem("mga.loadout.val.any")).toBe("[]"));
+    expect(result.current.loadout).toEqual([]);
+    expect(localStorage.getItem("mga.loadout.val.side_a")).toBe("[]");
+    expect(localStorage.getItem("mga.loadout.val.side_b")).toBe(JSON.stringify(["molly"]));
   });
 
   it("clearLoadout empties the loadout", () => {

@@ -55,7 +55,10 @@ function fromParams(params: URLSearchParams): Record<string, unknown> {
   return raw;
 }
 
-/** The URL carries the view, and class / level / faction (the character's own when `base` is given) only where they differ from `base`. */
+/**
+ * The URL carries every setting, except class / level / faction where they match the selected character's
+ * own (`base`). Whatever it leaves out is read from the saved settings, so "off" and "no level" are written too.
+ */
 function toParams(s: GearSettings, base: GearSettings | null): Record<string, string> {
   const same = (field: "classId" | "specId" | "level" | "faction") => base !== null && s[field] === base[field];
   const out: Record<string, string> = { [GEAR_URL_PARAMS.view]: s.view };
@@ -64,12 +67,8 @@ function toParams(s: GearSettings, base: GearSettings | null): Record<string, st
     out[GEAR_URL_PARAMS.specId] = s.specId;
   }
   if (!same("faction")) out[GEAR_URL_PARAMS.faction] = s.faction;
-  if (!same("level")) {
-    // A level cleared over the character's own is sent empty: "none", not "the character's".
-    if (s.level !== null) out[GEAR_URL_PARAMS.level] = String(s.level);
-    else if (base !== null) out[GEAR_URL_PARAMS.level] = "";
-  }
-  if (s.includePvp) out[GEAR_URL_PARAMS.includePvp] = "1";
+  if (!same("level")) out[GEAR_URL_PARAMS.level] = s.level === null ? "" : String(s.level);
+  out[GEAR_URL_PARAMS.includePvp] = s.includePvp ? "1" : "0";
   return out;
 }
 
