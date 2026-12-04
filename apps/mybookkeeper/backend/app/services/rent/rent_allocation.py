@@ -18,6 +18,13 @@ soft-deleted — and the failure would be silent, because a stale allocation
 still reads as a valid one. Recomputing costs a single pass over a few hundred
 rows per tenant.
 
+**Keeping an overpayment.** A host can mark one payment so that whatever it
+pays beyond the first charge it lands on stays on that charge as an
+overpayment instead of spilling forward. The extra is applied to nothing else
+and is not counted toward the balance or as credit: the tenant still owes every
+later period in full. It is opt-in per payment because spilling is what makes a
+prepayment count, and a weekly payer's lump prepayments depend on it.
+
 **What is not rent.** Security-deposit transactions are excluded upstream by
 the repository query: a deposit is held, not earned, so letting it settle a
 rent charge would show a tenant as paid-up on money the host owes back.
@@ -63,11 +70,23 @@ class PaymentInput:
     paid_on: _dt.date
     amount: Decimal
     sort_key: tuple = ()
+    # Keep what this payment pays past the first charge it lands on as an
+    # overpayment on that charge, rather than carrying it forward.
+    keep_overpayment: bool = False
 
 
 @dataclass(frozen=True, slots=True)
 class Application:
     """One payment's contribution to one charge."""
+
+    charge_id: object
+    payment_id: object
+    amount: Decimal
+
+
+@dataclass(frozen=True, slots=True)
+class Overpayment:
+    """The part of a kept-overpayment payment left on its first charge."""
 
     charge_id: object
     payment_id: object
@@ -84,6 +103,9 @@ class ChargeSettlement:
     is_waived: bool
     overdue_after: _dt.date | None = None
     applications: list[Application] = field(default_factory=list)
+    # Paid on this charge beyond its amount by a payment whose extra the host
+    # kept here. Never part of ``allocated``, so it settles nothing.
+    overpaid: Decimal = _ZERO
 
     @property
     def remaining(self) -> Decimal:
@@ -109,6 +131,8 @@ class AllocationResult:
     # has paid ahead of what has been charged so far; it is a credit, not an
     # error, and it lands on the next generated charge automatically.
     unapplied: dict[object, Decimal]
+    # Payment id -> what it left on its first charge as a kept overpayment.
+    overpayments: dict[object, Overpayment] = field(default_factory=dict)
 
     @property
     def total_charged(self) -> Decimal:
@@ -125,9 +149,32 @@ class AllocationResult:
         return sum(self.unapplied.values(), start=_ZERO)
 
     @property
+    def total_overpaid(self) -> Decimal:
+        return sum((o.amount for o in self.overpayments.values()), start=_ZERO)
+
+    @property
     def balance(self) -> Decimal:
-        """Positive = tenant owes; negative = tenant is in credit."""
+        """Positive = tenant owes; negative = tenant is in credit.
+
+        Kept overpayments are left out on purpose: they reduce nothing.
+        """
         return self.total_charged - self.total_allocated - self.total_unapplied
+
+    def spills(self, payment_id: object) -> bool:
+        """Whether this payment carries money past the first charge it lands on.
+
+        Exactly the payments for which keeping the overpayment would change
+        the ledger.
+        """
+        charges_reached = sum(
+            1
+            for s in self.settlements
+            for a in s.applications
+            if a.payment_id == payment_id
+        )
+        if charges_reached == 0:
+            return False
+        return charges_reached > 1 or payment_id in self.unapplied
 
 
 def allocate(
@@ -154,6 +201,7 @@ def allocate(
         for c in ordered_charges
     ]
     unapplied: dict[object, Decimal] = {}
+    overpayments: dict[object, Overpayment] = {}
 
     cursor = 0
     for payment in ordered_payments:
@@ -173,7 +221,15 @@ def allocate(
                 ),
             )
             left -= applied
+            if payment.keep_overpayment and left > _ZERO:
+                target.overpaid += left
+                overpayments[payment.id] = Overpayment(
+                    charge_id=target.charge_id, payment_id=payment.id, amount=left,
+                )
+                left = _ZERO
         if left > _ZERO:
             unapplied[payment.id] = left
 
-    return AllocationResult(settlements=settlements, unapplied=unapplied)
+    return AllocationResult(
+        settlements=settlements, unapplied=unapplied, overpayments=overpayments,
+    )

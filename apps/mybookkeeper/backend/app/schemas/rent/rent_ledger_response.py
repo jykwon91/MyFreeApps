@@ -26,7 +26,11 @@ class RentLedgerResponse(BaseModel):
     current_period: RentPeriodSummary | None = None
 
     total_charged: Decimal
+    # Everything received, kept overpayments included.
     total_paid: Decimal
+    # The part of ``total_paid`` kept as overpayments on earlier charges. It
+    # reduces nothing, so ``balance`` is ``total_charged`` less the rest.
+    kept_overpayment: Decimal
     # Positive = tenant owes. Negative = tenant is in credit (paid ahead).
     balance: Decimal
     # Payments received that no charge has consumed yet.

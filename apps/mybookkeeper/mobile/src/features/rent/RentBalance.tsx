@@ -1,4 +1,5 @@
 import type { RentLedgerResponse } from "@mybookkeeper/api-client/types/rent/rent-ledger-response";
+import { hasOverpayment } from "@mybookkeeper/api-client/utils/rentOverpayment";
 import { formatCurrency } from "@platform/core/utils/currency";
 import { useTheme } from "@platform/mobile";
 import { Text, View } from "react-native";
@@ -14,7 +15,8 @@ export default function RentBalance({ ledger }: { ledger: RentLedgerResponse }) 
   const balance = Number(ledger.balance);
   const isSettled = !isMoreThanACent(balance);
   const headline = isSettled ? RENT_MESSAGES.settled : balance > 0 ? owesInTotal(formatCurrency(balance)) : paidAhead(formatCurrency(-balance));
-  const totals = isSettled ? null : paidOfCharged(formatCurrency(ledger.total_paid), formatCurrency(ledger.total_charged));
+  const kept = hasOverpayment(ledger.kept_overpayment) ? formatCurrency(ledger.kept_overpayment) : null;
+  const totals = isSettled ? null : paidOfCharged(formatCurrency(ledger.total_paid), formatCurrency(ledger.total_charged), kept);
   const isLate = balance > 0 && ledger.charges.some((charge) => charge.status === "overdue");
 
   return (

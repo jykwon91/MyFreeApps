@@ -7,7 +7,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import "../store/rentLedgerApi";
 
 const reads: { url: string; params: unknown }[] = [];
-const writes: { url: string; data: unknown }[] = [];
+const writes: { method: string | undefined; url: string; data: unknown }[] = [];
 
 function makeStore() {
   return configureStore({
@@ -28,7 +28,10 @@ beforeAll(() => {
   });
   const adapter: AxiosAdapter = (config) => {
     if (config.method === "get") reads.push({ url: config.url ?? "", params: config.params });
-    else writes.push({ url: config.url ?? "", data: JSON.parse(String(config.data)) });
+    else {
+      const data: unknown = config.data === undefined ? undefined : JSON.parse(String(config.data));
+      writes.push({ method: config.method, url: config.url ?? "", data });
+    }
     return Promise.resolve({ data: {}, status: 200, statusText: "", headers: {}, config });
   };
   api.defaults.adapter = adapter;
@@ -61,20 +64,32 @@ describe("rentLedgerApi", () => {
     [
       "createRentSchedule",
       { applicant_id: "a1", amount: "1500", cadence: "monthly", start_date: "2026-08-01" },
+      "post",
       "/rent-ledger/schedules",
       { applicant_id: "a1", amount: "1500", cadence: "monthly", start_date: "2026-08-01" },
     ],
     [
       "updateRentSchedule",
       { scheduleId: "s1", applicantId: "a1", notes: "Pays weekly" },
+      "patch",
       "/rent-ledger/schedules/s1",
       { notes: "Pays weekly" },
     ],
-  ])("%s sends the host's local date so no charge is written for tomorrow", async (endpoint, arg, url, body) => {
+  ])("%s sends the host's local date so no charge is written for tomorrow", async (endpoint, arg, method, url, body) => {
     vi.useFakeTimers({ toFake: ["Date"] });
     // 11:30pm on the last day of a month: UTC would already be next month.
     vi.setSystemTime(new Date(2026, 9, 31, 23, 30));
     await makeStore().dispatch(endpoints[endpoint].initiate(arg));
-    expect(writes).toEqual([{ url, data: { ...body, today: "2026-10-31" } }]);
+    expect(writes).toEqual([{ method, url, data: { ...body, today: "2026-10-31" } }]);
+  });
+
+  it.each([
+    ["keepRentOverpayment", "post"],
+    ["countRentOverpaymentTowardLaterRent", "delete"],
+  ])("%s writes the payment's choice with no body", async (endpoint, method) => {
+    await makeStore().dispatch(endpoints[endpoint].initiate({ transactionId: "t1", applicantId: "a1" }));
+    expect(writes).toEqual([
+      { method, url: "/rent-ledger/payments/t1/keep-overpayment", data: undefined },
+    ]);
   });
 });

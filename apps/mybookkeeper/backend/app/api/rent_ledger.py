@@ -18,7 +18,11 @@ from app.schemas.rent.rent_ledger_response import RentLedgerResponse
 from app.schemas.rent.rent_schedule_create_request import RentScheduleCreateRequest
 from app.schemas.rent.rent_schedule_response import RentScheduleResponse
 from app.schemas.rent.rent_schedule_update_request import RentScheduleUpdateRequest
-from app.services.rent import rent_ledger_service, rent_schedule_service
+from app.services.rent import (
+    rent_ledger_service,
+    rent_overpayment_service,
+    rent_schedule_service,
+)
 from app.services.transactions.foreign_reference_error import ForeignReferenceError
 
 router = APIRouter(prefix="/rent-ledger", tags=["rent-ledger"])
@@ -26,6 +30,7 @@ router = APIRouter(prefix="/rent-ledger", tags=["rent-ledger"])
 _TENANT_NOT_FOUND = "Tenant not found"
 _SCHEDULE_NOT_FOUND = "Rent schedule not found"
 _CHARGE_NOT_FOUND = "Charge not found"
+_PAYMENT_NOT_FOUND = "Rent payment not found"
 
 
 @router.get("/tenants/{applicant_id}", response_model=RentLedgerResponse)
@@ -198,3 +203,37 @@ async def delete_charge(
         )
     except rent_schedule_service.ChargeNotFoundError as exc:
         raise HTTPException(status_code=404, detail=_CHARGE_NOT_FOUND) from exc
+
+
+@router.post("/payments/{transaction_id}/keep-overpayment", status_code=204)
+async def keep_overpayment(
+    transaction_id: uuid.UUID,
+    ctx: RequestContext = Depends(require_write_access),
+) -> None:
+    """Keep what this payment pays past its first charge as an overpayment there.
+
+    The extra then counts toward nothing else, so later periods stay owed in full.
+    """
+    try:
+        await rent_overpayment_service.keep_overpayment(
+            organization_id=ctx.organization_id,
+            user_id=ctx.user_id,
+            transaction_id=transaction_id,
+        )
+    except rent_overpayment_service.RentPaymentNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=_PAYMENT_NOT_FOUND) from exc
+
+
+@router.delete("/payments/{transaction_id}/keep-overpayment", status_code=204)
+async def count_overpayment_toward_later_rent(
+    transaction_id: uuid.UUID,
+    ctx: RequestContext = Depends(require_write_access),
+) -> None:
+    try:
+        await rent_overpayment_service.count_toward_later_rent(
+            organization_id=ctx.organization_id,
+            user_id=ctx.user_id,
+            transaction_id=transaction_id,
+        )
+    except rent_overpayment_service.RentPaymentNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=_PAYMENT_NOT_FOUND) from exc

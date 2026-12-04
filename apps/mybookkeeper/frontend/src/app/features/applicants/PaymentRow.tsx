@@ -3,6 +3,8 @@ import type { DocumentViewTarget } from "@/shared/types/document/document-view-t
 import type { RentPayment } from "@mybookkeeper/api-client/types/rent/rent-payment";
 import { formatCurrency } from "@/shared/utils/currency";
 import { formatDate } from "@/shared/utils/date";
+import RentOverpaymentAction from "@/app/features/rent/RentOverpaymentAction";
+import { rentPaymentLabel } from "@/app/features/rent/rent-payment-label";
 import OpenSourceButton from "./OpenSourceButton";
 
 export interface PaymentRowProps {
@@ -10,20 +12,16 @@ export interface PaymentRowProps {
   /** The rent-ledger view of this payment, when it settled rent. Absent for a
    *  deposit or any other income that does not pay down a rent charge. */
   rent?: RentPayment;
+  applicantId: string;
+  canWrite: boolean;
   onOpenDocument: (target: DocumentViewTarget) => void;
-}
-
-/** What this payment did, in rent terms. Silence when it isn't rent — a
- *  deposit is held, not earned, and labelling it would be wrong. */
-function rentLabel(rent: RentPayment | undefined): string | null {
-  if (!rent) return null;
-  if (rent.applied_to.length > 0) return `Applied to ${rent.applied_to.join(" and ")}`;
-  return "Held as credit";
 }
 
 export default function PaymentRow({
   transaction,
   rent,
+  applicantId,
+  canWrite,
   onOpenDocument,
 }: PaymentRowProps) {
   const docId = transaction.source_document_id;
@@ -33,7 +31,7 @@ export default function PaymentRow({
   // payment visibly outside the period the line below says it settled.
   const dateLabel = formatDate(transaction.transaction_date);
   const isManual = transaction.attribution_source === "manual";
-  const applied = rentLabel(rent);
+  const applied = rentPaymentLabel(rent);
 
   return (
     <li className="flex items-center justify-between py-2 gap-3">
@@ -58,6 +56,11 @@ export default function PaymentRow({
             >
               {applied}
             </p>
+          ) : null}
+          {rent && canWrite ? (
+            <div className="pt-1">
+              <RentOverpaymentAction rent={rent} applicantId={applicantId} />
+            </div>
           ) : null}
         </div>
       </div>

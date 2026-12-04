@@ -7,7 +7,7 @@ import { Pressable, Text, View } from "react-native";
 import { RENT_MESSAGES, waivedBecause } from "../../constants/rent";
 import RentChargeActions from "./RentChargeActions";
 import RentChargeApplication from "./RentChargeApplication";
-import { chargeAmountText, chargeSpokenLabel, chargeTitle } from "./rentDisplay";
+import { chargeAmountText, chargeOverpaidNote, chargeSpokenLabel, chargeTitle } from "./rentDisplay";
 import RentWaiveSheet from "./RentWaiveSheet";
 
 export default function RentChargeRow({ applicantId, canWrite, charge }: { applicantId: string; canWrite: boolean; charge: RentCharge }) {
@@ -16,6 +16,7 @@ export default function RentChargeRow({ applicantId, canWrite, charge }: { appli
   const [isWaiving, setIsWaiving] = useState(false);
   const mutedText = { fontSize: fontSize.sm, color: colors.mutedForeground };
   const note = proratedNote(charge.full_amount);
+  const overpaid = chargeOverpaidNote(charge);
 
   return (
     <View>
@@ -34,6 +35,7 @@ export default function RentChargeRow({ applicantId, canWrite, charge }: { appli
           </Text>
         </View>
         <Chip label={RENT_CHARGE_STATUS_LABEL[charge.status]} />
+        {overpaid ? <Text style={mutedText}>{overpaid}</Text> : null}
         {note ? <Text style={mutedText}>{note}</Text> : null}
         {charge.waived_at && charge.waived_reason ? <Text style={mutedText}>{waivedBecause(charge.waived_reason)}</Text> : null}
       </Pressable>

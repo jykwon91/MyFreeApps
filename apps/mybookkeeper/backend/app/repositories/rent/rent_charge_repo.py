@@ -27,6 +27,16 @@ from app.models.transactions.transaction import Transaction
 RENT_PAYMENT_CATEGORIES: tuple[str, ...] = ("rental_revenue",)
 
 
+def _counts_as_rent_paid(organization_id: uuid.UUID) -> tuple:
+    """The conditions under which a transaction settles rent."""
+    return (
+        Transaction.organization_id == organization_id,
+        Transaction.transaction_type == "income",
+        Transaction.category.in_(RENT_PAYMENT_CATEGORIES),
+        Transaction.status.not_in(NOT_MONEY_STATUSES),
+        Transaction.deleted_at.is_(None),
+    )
+
 
 async def create(
     db: AsyncSession,
@@ -134,18 +144,40 @@ async def list_payments_for_applicant(
     result = await db.execute(
         select(Transaction)
         .where(
-            Transaction.organization_id == organization_id,
+            *_counts_as_rent_paid(organization_id),
             Transaction.applicant_id == applicant_id,
-            Transaction.transaction_type == "income",
-            Transaction.category.in_(RENT_PAYMENT_CATEGORIES),
-            Transaction.status.not_in(NOT_MONEY_STATUSES),
-            Transaction.deleted_at.is_(None),
         )
         .order_by(
             Transaction.transaction_date, Transaction.created_at, Transaction.id,
         ),
     )
     return result.scalars().all()
+
+
+async def get_payment(
+    db: AsyncSession,
+    *,
+    organization_id: uuid.UUID,
+    user_id: uuid.UUID,
+    transaction_id: uuid.UUID,
+) -> Transaction | None:
+    """One rent payment, iff it settles rent for a tenant of (organization_id, user_id).
+
+    Same per-user tenant scoping as ``get``: a payment on another member's
+    tenant, or one that settles no rent, reads as not found.
+    """
+    result = await db.execute(
+        select(Transaction)
+        .join(Applicant, Applicant.id == Transaction.applicant_id)
+        .where(
+            *_counts_as_rent_paid(organization_id),
+            Transaction.id == transaction_id,
+            Applicant.organization_id == organization_id,
+            Applicant.user_id == user_id,
+            Applicant.deleted_at.is_(None),
+        ),
+    )
+    return result.scalar_one_or_none()
 
 
 async def set_waiver(

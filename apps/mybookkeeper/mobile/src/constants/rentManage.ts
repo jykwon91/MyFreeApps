@@ -62,6 +62,11 @@ export const RENT_MANAGE_MESSAGES = {
   removeChargeOnlyOneOff: "Rent from the schedule can be waived but not removed. It would come right back.",
   confirmRemove: "Remove",
 
+  keepOverpayment: "Keep extra as overpayment",
+  countTowardLaterRent: "Count it toward later rent",
+  overpaymentKept: "Kept the extra as an overpayment. Later rent stays owed in full.",
+  overpaymentCounted: "The extra now counts toward later rent.",
+
   discardTitle: "Discard what you typed?",
 
   viewOnly: "You have view-only access.",
@@ -83,6 +88,10 @@ export function waiveBody(amount: string, period: string): string {
 
 export function scheduleFixedTerms(terms: string): string {
   return `${terms}. To change the rent, end this schedule and add a new one from the day the new rate applies. That keeps past periods at the rate they were charged.`;
+}
+
+export function paymentOn(amount: string, date: string): string {
+  return `the ${amount} payment on ${date}`;
 }
 
 export function chargeActionLabel(action: string, title: string): string {

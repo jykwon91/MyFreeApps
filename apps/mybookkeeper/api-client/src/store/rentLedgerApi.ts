@@ -105,6 +105,32 @@ const rentLedgerApi = baseApi.enhanceEndpoints({
       ],
     }),
 
+    keepRentOverpayment: builder.mutation<
+      void,
+      { transactionId: string; applicantId: string }
+    >({
+      query: ({ transactionId }) => ({
+        url: `/rent-ledger/payments/${transactionId}/keep-overpayment`,
+        method: "POST",
+      }),
+      invalidatesTags: (_r, _e, { applicantId }) => [
+        { type: "RentLedger" as const, id: applicantId },
+      ],
+    }),
+
+    countRentOverpaymentTowardLaterRent: builder.mutation<
+      void,
+      { transactionId: string; applicantId: string }
+    >({
+      query: ({ transactionId }) => ({
+        url: `/rent-ledger/payments/${transactionId}/keep-overpayment`,
+        method: "DELETE",
+      }),
+      invalidatesTags: (_r, _e, { applicantId }) => [
+        { type: "RentLedger" as const, id: applicantId },
+      ],
+    }),
+
     deleteRentCharge: builder.mutation<
       void,
       { chargeId: string; applicantId: string }
@@ -129,4 +155,6 @@ export const {
   useWaiveRentChargeMutation,
   useUnwaiveRentChargeMutation,
   useDeleteRentChargeMutation,
+  useKeepRentOverpaymentMutation,
+  useCountRentOverpaymentTowardLaterRentMutation,
 } = rentLedgerApi;

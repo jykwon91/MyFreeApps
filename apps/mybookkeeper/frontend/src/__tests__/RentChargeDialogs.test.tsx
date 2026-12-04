@@ -38,6 +38,7 @@ const CHARGE: RentCharge = {
   remaining: "1500.00",
   status: "open",
   applications: [],
+  overpaid: "0.00",
 };
 
 describe("RentChargeDialog", () => {

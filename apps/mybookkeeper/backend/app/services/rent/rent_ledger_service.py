@@ -25,7 +25,11 @@ from decimal import Decimal
 from app.core.rent_ledger_enums import RENT_CHARGE_TYPE_LABELS
 from app.db.session import unit_of_work
 from app.repositories.applicants import applicant_repo
-from app.repositories.rent import rent_charge_repo, rent_schedule_repo
+from app.repositories.rent import (
+    rent_charge_repo,
+    rent_kept_overpayment_repo,
+    rent_schedule_repo,
+)
 from app.schemas.rent.rent_charge_response import RentChargeResponse
 from app.schemas.rent.rent_ledger_response import RentLedgerResponse
 from app.schemas.rent.rent_payment_application import RentPaymentApplication
@@ -213,6 +217,9 @@ async def get_ledger(
                 db, organization_id=organization_id, applicant_id=applicant_id,
             ),
         )
+        kept = await rent_kept_overpayment_repo.list_transaction_ids_for_applicant(
+            db, organization_id=organization_id, applicant_id=applicant_id,
+        )
 
     schedules_by_id = {s.id: s for s in schedules}
 
@@ -235,6 +242,7 @@ async def get_ledger(
                 paid_on=p.transaction_date,
                 amount=p.amount,
                 sort_key=(p.created_at, str(p.id)),
+                keep_overpayment=p.id in kept,
             )
             for p in payments
         ],
@@ -292,6 +300,7 @@ async def get_ledger(
                     )
                     for app in settlement.applications
                 ],
+                overpaid=settlement.overpaid,
             ),
         )
 
@@ -313,6 +322,11 @@ async def get_ledger(
             payment_method=p.payment_method,
             unapplied=result.unapplied.get(p.id, _ZERO),
             applied_to=applied_labels.get(p.id, []),
+            keeps_overpayment=p.id in kept,
+            overpaid=(
+                result.overpayments[p.id].amount if p.id in result.overpayments else _ZERO
+            ),
+            can_keep_overpayment=p.id not in kept and result.spills(p.id),
         )
         for p in payments
     ]
@@ -333,7 +347,10 @@ async def get_ledger(
         payments=payment_responses,
         current_period=current,
         total_charged=result.total_charged,
-        total_paid=result.total_allocated + result.total_unapplied,
+        total_paid=(
+            result.total_allocated + result.total_unapplied + result.total_overpaid
+        ),
+        kept_overpayment=result.total_overpaid,
         balance=result.balance,
         unapplied_credit=result.total_unapplied,
     )
