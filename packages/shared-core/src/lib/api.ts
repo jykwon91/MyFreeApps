@@ -7,6 +7,7 @@ import { NO_REFRESH_URL_PARTS } from "../constants/sessionRefresh";
 import { adoptReissuedToken } from "./adoptReissuedToken";
 import { notifyAuthChange } from "./auth-store";
 import { renewAfterUnauthorized } from "./renewAfterUnauthorized";
+import { renewBeforeSending } from "./renewBeforeSending";
 import { isExemptFromSignOut } from "./signOutExemptions";
 import type { SessionRetryConfig } from "./types/SessionRetryConfig";
 import { sessionRenewalUnreachableError } from "../utils/sessionRenewalUnreachableError";
@@ -33,8 +34,8 @@ onPlatformConfigured(({ baseURL, requestTimeoutMs }) => {
 // instead of sending it unauthenticated.
 // A request that names its own Authorization keeps it. One this client attached is
 // replaced when the request is sent again, since the token may have changed.
-api.interceptors.request.use((config: SessionRetryConfig) => {
-  const { tokenStore, orgStore, currentAccount } = getPlatform();
+function attachSignIn(config: SessionRetryConfig): SessionRetryConfig {
+  const { tokenStore, currentAccount } = getPlatform();
 
   if (!config._sessionRetried) config._sentAccount = currentAccount?.();
 
@@ -48,14 +49,26 @@ api.interceptors.request.use((config: SessionRetryConfig) => {
     }
   }
 
-  // Set once, when first sent: a retry after a session renewal goes to the workspace
-  // the request started in, even if the user has switched since.
+  return config;
+}
+
+/** Whether to ask the platform if the sign-in has to be renewed before this request goes out. */
+function mayNeedRenewal(config: SessionRetryConfig): boolean {
+  if (!getPlatform().tokenStore.needsRenewal || config._sessionRetried) return false;
+  // One that brings its own Authorization doesn't use the sign-in, and these are how one is got and given up.
+  if (config.headers.Authorization && config._sentToken === undefined) return false;
+  const url = config.url ?? "";
+  return !NO_REFRESH_URL_PARTS.some((part) => url.includes(part));
+}
+
+api.interceptors.request.use((config: SessionRetryConfig) => {
+  // Set once, before any wait: a request goes to the workspace it was started in, even if the user
+  // has switched while the sign-in was renewed, for it or for a retry of it.
   if (!config.headers.has(ORGANIZATION_HEADER)) {
-    const orgId = orgStore.get();
+    const orgId = getPlatform().orgStore.get();
     if (orgId) config.headers.set(ORGANIZATION_HEADER, orgId);
   }
-
-  return config;
+  return mayNeedRenewal(config) ? renewBeforeSending(config).then(() => attachSignIn(config)) : attachSignIn(config);
 });
 
 function _hasStepUpHeader(headers: unknown): boolean {

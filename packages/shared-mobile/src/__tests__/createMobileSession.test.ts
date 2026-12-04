@@ -4,6 +4,7 @@ import * as SecureStore from "expo-secure-store";
 import { getInstallationTimeAsync } from "expo-application";
 import { requestLogin, requestLogout, requestRefresh } from "../auth/mobileAuthApi";
 import { createMobileSession } from "../auth/createMobileSession";
+import { accessTokenLasting } from "../../test-support/accessTokenLasting";
 import { STORED_SESSION_KEY } from "../constants/session";
 import type { MobileSession } from "../types/MobileSession";
 import type { MobileTokens } from "../types/MobileTokens";
@@ -162,6 +163,97 @@ describe("at launch", () => {
     const session = newSession();
     await session.start();
     expect(session.getState().status).toBe("signedOut");
+  });
+});
+
+describe("saying when the sign-in has to be renewed before a request", () => {
+  const LIFETIME_SECONDS = 1800;
+  const lasting = (n: number): MobileTokens => ({ ...tokens(n), access_token: accessTokenLasting(LIFETIME_SECONDS, `a${n}`) });
+  const secondsFromNow = (seconds: number) => jest.spyOn(Date, "now").mockReturnValue(Date.now() + seconds * 1000);
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it("waits for the stored session to be read, then says so while there's no token", async () => {
+    getItem.mockResolvedValue(stored());
+    refresh.mockReturnValue(new Promise(() => {}));
+    const session = newSession();
+    await expect(session.tokenStore.needsRenewal?.()).resolves.toBe(true);
+    expect(session.getState().status).toBe("signedIn");
+  });
+
+  it("doesn't wait on the stored session while it holds a token that's still good", async () => {
+    const session = newSession();
+    session.tokenStore.set(accessTokenLasting(LIFETIME_SECONDS, "held"));
+    await expect(session.tokenStore.needsRenewal?.()).resolves.toBe(false);
+    expect(getItem).not.toHaveBeenCalled();
+  });
+
+  it("has nothing to renew for someone signed out", async () => {
+    const session = newSession();
+    await expect(session.tokenStore.needsRenewal?.()).resolves.toBe(false);
+  });
+
+  it("has nothing to renew while the phone won't give up the session", async () => {
+    getItem.mockRejectedValue(new Error("locked"));
+    const session = newSession();
+    await expect(session.tokenStore.needsRenewal?.()).resolves.toBe(false);
+  });
+
+  it("waits for a second read of one that couldn't be read at first", async () => {
+    getItem.mockRejectedValueOnce(new Error("locked"));
+    refresh.mockReturnValue(new Promise(() => {}));
+    const session = newSession();
+    await session.start();
+
+    getItem.mockResolvedValue(stored());
+    const reading = session.retryRestore();
+    await expect(session.tokenStore.needsRenewal?.()).resolves.toBe(true);
+    await reading;
+  });
+
+  it("holds a token until shortly before it runs out", async () => {
+    login.mockResolvedValue(lasting(1));
+    const session = newSession();
+    await session.signIn({ email: "a@example.com", password: "p" });
+    await expect(session.tokenStore.needsRenewal?.()).resolves.toBe(false);
+
+    secondsFromNow(LIFETIME_SECONDS - 120);
+    await expect(session.tokenStore.needsRenewal?.()).resolves.toBe(false);
+
+    jest.restoreAllMocks();
+    secondsFromNow(LIFETIME_SECONDS - 10);
+    await expect(session.tokenStore.needsRenewal?.()).resolves.toBe(true);
+  });
+
+  it("goes by how long the token lasts, not the phone's clock", async () => {
+    // Issued by a server whose clock is a day behind the phone's.
+    secondsFromNow(-86_400);
+    const issued = lasting(1);
+    jest.restoreAllMocks();
+    login.mockResolvedValue(issued);
+    const session = newSession();
+    await session.signIn({ email: "a@example.com", password: "p" });
+    await expect(session.tokenStore.needsRenewal?.()).resolves.toBe(false);
+  });
+
+  it("goes by the token it was last handed", async () => {
+    login.mockResolvedValue(lasting(1));
+    const session = newSession();
+    await session.signIn({ email: "a@example.com", password: "p" });
+
+    secondsFromNow(LIFETIME_SECONDS);
+    session.tokenStore.set(accessTokenLasting(LIFETIME_SECONDS, "reissued"));
+    await expect(session.tokenStore.needsRenewal?.()).resolves.toBe(false);
+  });
+
+  it("leaves a token that doesn't say how long it lasts to be refused", async () => {
+    login.mockResolvedValue(tokens(1));
+    const session = newSession();
+    await session.signIn({ email: "a@example.com", password: "p" });
+    secondsFromNow(86_400);
+    await expect(session.tokenStore.needsRenewal?.()).resolves.toBe(false);
   });
 });
 

@@ -10,3 +10,6 @@ export const LOGOUT_TIMEOUT_MS = 5000;
 export const AUTH_REQUEST_TIMEOUT_MS = 15000;
 
 export const TWO_STEP_TIMEOUT_MS = 15_000;
+
+/** An access token is replaced this long before it runs out, so it doesn't run out on the way to the server. */
+export const ACCESS_TOKEN_RENEWAL_MARGIN_MS = 30_000;
