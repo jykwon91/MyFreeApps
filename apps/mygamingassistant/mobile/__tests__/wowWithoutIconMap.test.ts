@@ -1,11 +1,12 @@
 /**
- * The class, race, Hunter pet, Spellbook and Macros screens and their shared code must not pull in the item-icon map or the item list:
+ * The class, race, Hunter pet, Spellbook, Macros and Downrank screens and their shared code must not pull in the item-icon map or the item list:
  * each is tens of thousands of lines, too much to load just to draw an icon. Both throw here if anything does.
  */
 import "@mygamingassistant/api-client/wow/hooks/useClassChanges";
 import "@mygamingassistant/api-client/wow/hooks/useHunterPets";
 import "@mygamingassistant/api-client/wow/hooks/useRaces";
 import { loadClassChangeCategory } from "@mygamingassistant/api-client/wow/lib/changes/loadClassChangeCategory";
+import { loadDownrank } from "@mygamingassistant/api-client/wow/lib/downrank/loadDownrank";
 import { loadHunterPets } from "@mygamingassistant/api-client/wow/lib/hunterPets/loadHunterPets";
 import { classIcon, iconUrl } from "@mygamingassistant/api-client/wow/lib/icons/wowIconUrls";
 import { loadRaces } from "@mygamingassistant/api-client/wow/lib/races/loadRaces";
@@ -22,9 +23,10 @@ jest.mock("@mygamingassistant/api-client/wow/data/items/items.json", () => {
 });
 
 describe("the row 2 shared code", () => {
-  it("opens the class, race, Hunter pet, Spellbook and Macros screens' route files", () => {
+  it("opens the class, race, Hunter pet, Spellbook, Macros and Downrank screens' route files", () => {
     for (const file of [
       "../app/(app)/wow-forever/classes/index",
+      "../app/(app)/wow-forever/downrank",
       "../app/(app)/wow-forever/hunter-pets",
       "../app/(app)/wow-forever/macros",
       "../app/(app)/wow-forever/classes/[class]",
@@ -46,6 +48,10 @@ describe("the row 2 shared code", () => {
     await expect(loadClassChangeCategory("spells")).resolves.not.toHaveLength(0);
     await expect(loadTalentClass("mage")).resolves.toBeDefined();
     await expect(loadSpellbookClass("mage")).resolves.toBeDefined();
+  });
+
+  it("loads the downrank calculator's spells", async () => {
+    await expect(loadDownrank()).resolves.not.toHaveLength(0);
   });
 
   it("loads the races and the Hunter pets", async () => {

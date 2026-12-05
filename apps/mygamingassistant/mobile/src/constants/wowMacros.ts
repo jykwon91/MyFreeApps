@@ -14,7 +14,6 @@ export const MACRO_MESSAGES = {
   views: { class: "By class", hover: "Hover-cast", tag: "Tag a mob" },
   /** In place of the website's step: the phone isn't the computer the game is on. */
   pasteStep: "Press Copy, or Share to send it to your computer, then paste it into the big text box.",
-  close: "Close",
   aboutTitle: "Where this comes from",
   macroCount: (count: number) => (count === 1 ? "1 macro" : `${count} macros`),
   fieldLength: (length: number, max: number) => `${length} / ${max}`,
@@ -27,7 +26,6 @@ export const EMPTY_TAG_MACRO_DRAFT: TagMacroDraft = { names: "", spell: TAG_DEFA
 
 export const MACROS_TEST_ID = "wow-macros";
 export const MACRO_CARD_TEST_ID = "macro-card";
-export const MACRO_TEXT_TEST_ID = "macro-text";
 export const MACRO_CLASS_ICON_SIZE = 24;
 /** The too-long warning's length changes with every letter; it's read out once the typing stops. */
 export const MACRO_WARNING_ANNOUNCE_DELAY_MS = 800;

@@ -2,7 +2,7 @@ import { PROVENANCE_BADGE_HINT, PROVENANCE_DESCRIPTION, PROVENANCE_LABEL } from 
 import type { ProvenanceTag } from "@mygamingassistant/api-client/wow/types/provenance/provenanceTag";
 import { SheetHeader, SheetModal, SheetScrollView, useTheme } from "@platform/mobile";
 import { useState } from "react";
-import { Pressable, Text } from "react-native";
+import { Keyboard, Pressable, Text } from "react-native";
 import { PROVENANCE_BADGE_HIT_SLOP, PROVENANCE_SHEET_MESSAGES } from "../../../constants/provenance";
 import ProvenanceChip from "./ProvenanceChip";
 
@@ -22,6 +22,8 @@ export default function ProvenanceBadge({ provenance, detail, date }: Provenance
         accessibilityRole="button"
         hitSlop={PROVENANCE_BADGE_HIT_SLOP}
         onPress={() => {
+          // Left up, a field's keyboard comes back over the screen when the sheet closes (Android).
+          Keyboard.dismiss();
           setWasOpened(true);
           setIsOpen(true);
         }}

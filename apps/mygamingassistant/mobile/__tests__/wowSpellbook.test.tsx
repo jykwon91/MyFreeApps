@@ -1,5 +1,4 @@
 import { WOW_CLASSES, type WowClassId } from "@mygamingassistant/api-client/wow/data/classes";
-import { DOWNRANK_PATH } from "@mygamingassistant/api-client/wow/data/downrank/downrankConfig";
 import { SPELLBOOK_CLASSIC_DETAIL } from "@mygamingassistant/api-client/wow/data/spellbook/spellbookProvenance";
 import { SPELLBOOK_COPY } from "@mygamingassistant/api-client/wow/data/spellbook/spellbookCopy";
 import { filterSpells } from "@mygamingassistant/api-client/wow/lib/spellbook/filterSpells";
@@ -12,7 +11,6 @@ import type { SpellbookSpell } from "@mygamingassistant/api-client/wow/types/spe
 import { act, fireEvent, screen, within } from "@testing-library/react-native";
 import { router } from "expo-router";
 import { AccessibilityInfo, Keyboard } from "react-native";
-import { PHONE_WOW_PAGES } from "../src/constants/wowMenu";
 import { SPELL_COUNT_ANNOUNCE_DELAY_MS, SPELLBOOK_TEST_IDS } from "../src/constants/wowSpellbook";
 import { scrollIntoView } from "../src/utils/scrollIntoView";
 import { renderApp } from "../test-support/renderApp";
@@ -316,13 +314,15 @@ describe("a spell card", () => {
 
 describe("a spell card's links", () => {
   const linked = () => findSpell((spell) => spell.downrank !== null && spell.change !== null);
-  const talented = () => findSpell((spell) => spell.talent !== null);
+  const talented = () => findSpell((spell) => spell.talent !== null && spell.downrank === null);
 
-  it("leaves out the pages the app doesn't have", async () => {
+  it("offers the downrank calculator, and leaves out the changes feed", async () => {
     const { classId, spell } = linked();
     await renderApp(url(classId, spell));
     await screen.findByRole("header", { name: spell.name });
-    expect(screen.queryByRole("link")).toBeNull();
+    expect(within(card(spell.name)).getByRole("link", { name: SPELLBOOK_COPY.downrankLink })).toBeTruthy();
+    expect(screen.queryByText(/see what changed/)).toBeNull();
+    expect(screen.queryByText(SPELLBOOK_COPY.talentLink)).toBeNull();
   });
 
   it("leaves out the talent calculator", async () => {
@@ -331,21 +331,6 @@ describe("a spell card's links", () => {
     await screen.findByRole("header", { name: spell.name });
     expect(screen.queryByText(SPELLBOOK_COPY.talentLink)).toBeNull();
     expect(screen.queryByRole("link")).toBeNull();
-  });
-
-  it("offers the downrank calculator once the app has it", async () => {
-    const pages = PHONE_WOW_PAGES as Set<string>;
-    pages.add(DOWNRANK_PATH);
-    try {
-      const { classId, spell } = linked();
-      await renderApp(url(classId, spell));
-      await screen.findByRole("header", { name: spell.name });
-      expect(within(card(spell.name)).getByRole("link", { name: SPELLBOOK_COPY.downrankLink })).toBeTruthy();
-      expect(screen.queryByText(/see what changed/)).toBeNull();
-      expect(screen.queryByText(SPELLBOOK_COPY.talentLink)).toBeNull();
-    } finally {
-      pages.delete(DOWNRANK_PATH);
-    }
   });
 
   it("explains where the spells come from", async () => {

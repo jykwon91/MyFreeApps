@@ -1,7 +1,7 @@
 import clsx from "clsx";
 import DownrankBestChips from "@/games/wow-forever/components/downrank/DownrankBestChips";
 import DownrankRankLabel from "@/games/wow-forever/components/downrank/DownrankRankLabel";
-import { formatAmount, formatCast, formatRate, formatShare } from "@mygamingassistant/api-client/wow/lib/downrank/downrankFormat";
+import { downrankRankFigures, isBestRank } from "@mygamingassistant/api-client/wow/lib/downrank/downrankRankFacts";
 import type { DownrankBest } from "@mygamingassistant/api-client/wow/types/downrank/downrankBest";
 import type { DownrankRow } from "@mygamingassistant/api-client/wow/types/downrank/downrankRow";
 import { DOWNRANK_COPY } from "@mygamingassistant/api-client/wow/data/downrank/downrankCopy";
@@ -20,7 +20,8 @@ export default function DownrankRankCards({ rows, best, amountWord }: DownrankRa
   return (
     <ul className="md:hidden space-y-3" aria-label={DOWNRANK_COPY.ranksListLabel}>
       {rows.map((row) => {
-        const isBest = best.perMana === row.rank.rank || best.perSecond === row.rank.rank;
+        const isBest = isBestRank(best, row.rank.rank);
+        const figures = downrankRankFigures(row, amountWord);
         return (
           <li
             key={row.rank.spell}
@@ -33,38 +34,12 @@ export default function DownrankRankCards({ rows, best, amountWord }: DownrankRa
               <DownrankBestChips rank={row.rank.rank} best={best} />
             </div>
             <dl className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-sm">
-              <div>
-                <dt className={TERM}>{DOWNRANK_COPY.totalTerm(amountWord)}</dt>
-                <dd className={clsx(VALUE, "font-medium")}>{formatAmount(row.amount)}</dd>
-              </div>
-              <div>
-                <dt className={TERM}>{DOWNRANK_COPY.manaTerm}</dt>
-                <dd className={VALUE}>{formatAmount(row.mana)}</dd>
-              </div>
-              <div>
-                <dt className={TERM}>{DOWNRANK_COPY.perManaTerm}</dt>
-                <dd className={VALUE}>{formatRate(row.perMana, 2)}</dd>
-              </div>
-              <div>
-                <dt className={TERM}>{DOWNRANK_COPY.perSecondTerm}</dt>
-                <dd className={VALUE}>{formatRate(row.perSecond, 1)}</dd>
-              </div>
-              <div>
-                <dt className={TERM}>{DOWNRANK_COPY.baseTerm(amountWord)}</dt>
-                <dd className={VALUE}>
-                  {formatAmount(row.baseMin)}–{formatAmount(row.baseMax)} ({DOWNRANK_COPY.averageAmount(formatAmount(row.baseAvg))})
-                </dd>
-              </div>
-              <div>
-                <dt className={TERM}>{DOWNRANK_COPY.castTerm}</dt>
-                <dd>{formatCast(row.rank)}</dd>
-              </div>
-              <div className="col-span-2">
-                <dt className={TERM}>{DOWNRANK_COPY.bonusTerm}</dt>
-                <dd className={VALUE}>
-                  +{formatAmount(row.bonusAdded)} ({DOWNRANK_COPY.shareOfBonus(formatShare(row.effectiveCoefficient))})
-                </dd>
-              </div>
+              {[...figures.headline, ...figures.detail].map((figure) => (
+                <div key={figure.key} className={clsx(figure.key === "bonus" && "col-span-2")}>
+                  <dt className={TERM}>{figure.term}</dt>
+                  <dd className={clsx(VALUE, figure.key === "total" && "font-medium")}>{figure.value}</dd>
+                </div>
+              ))}
             </dl>
           </li>
         );

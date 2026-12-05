@@ -97,9 +97,10 @@ describe("a class", () => {
   it("links to no page the app doesn't have", async () => {
     await renderApp("/wow-forever/classes/mage");
     await screen.findByText(/changed talents$/);
-    // Of the class's tools, only the spellbook and the macros are in the app.
+    // Of the class's tools, only the spellbook, the macros and the downrank calculator are in the app.
     expect(screen.getByRole("button", { name: /^Mage spellbook/ })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /^(Mage talents|Downrank calculator|Find class trainers|Spell changes|Talent changes)/ })).toBeNull();
+    expect(screen.getByRole("button", { name: /^Downrank calculator/ })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^(Mage talents|Find class trainers|Spell changes|Talent changes)/ })).toBeNull();
     expect(screen.queryByText("See all in Changes →")).toBeNull();
     expect(screen.queryAllByRole("link")).toHaveLength(0);
   });
