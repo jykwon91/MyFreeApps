@@ -2,7 +2,7 @@ import type { Agent, Game, GameMap, Lineup, LineupPackage, MapDetail } from "@my
 import { agentRead, makeLineup, utilityTypeRead, zoneRead } from "@mygamingassistant/api-client/testSupport/lineupFixtures";
 
 export const CS2: Game = { id: "00000000-0000-4000-8000-0000000000c2", slug: "cs2", name: "Counter-Strike 2", kind: "lineups", side_a_label: "T", side_b_label: "CT" };
-export const WOW: Game = { id: "00000000-0000-4000-8000-0000000000b1", slug: "wow-forever", name: "WoW Forever", kind: "companion", side_a_label: null, side_b_label: null };
+export const WOW: Game = { id: "00000000-0000-4000-8000-0000000000b1", slug: "wow-forever", name: "World of Warcraft: Forever", kind: "companion", side_a_label: null, side_b_label: null };
 export const VALORANT: Game = { id: "00000000-0000-4000-8000-0000000000a1", slug: "valorant", name: "Valorant", kind: "lineups", side_a_label: "Atk", side_b_label: "Def" };
 export const GAMES: Game[] = [CS2, VALORANT, WOW];
 /** A companion game the app has no screens for. */

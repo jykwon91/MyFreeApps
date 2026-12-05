@@ -1,7 +1,8 @@
 import { baseApi } from "@platform/core/store/baseApi";
+import { SHOWING_LAST_LOADED_MESSAGE } from "@platform/mobile";
 import { serve } from "@platform/mobile/test-support/fakeServer";
 import { act, fireEvent, screen, within } from "@testing-library/react-native";
-import { Linking } from "react-native";
+import { Linking, StyleSheet } from "react-native";
 import { store } from "../src/lib/store";
 import { GAMES, LINEUP_IDS, LINEUPS, MAPS, MIRAGE, OTHER_COMPANION } from "../test-support/gameFixtures";
 import { renderApp } from "../test-support/renderApp";
@@ -100,6 +101,40 @@ describe("the Games tab", () => {
     expect(screen.queryByText(OTHERS_FAILED)).toBeNull();
   });
 
+  async function pullToRefresh(): Promise<void> {
+    await act(async () => {
+      await screen.getByTestId("games-list").props.refreshControl.props.onRefresh();
+    });
+  }
+
+  it("keeps the cards, and says they are the last loaded, when a refresh fails", async () => {
+    let attempts = 0;
+    serve({ ...API, "GET /games": () => (++attempts === 1 ? { status: 200, data: GAMES } : { status: 500, data: null }) });
+    await renderApp();
+    await screen.findByRole("button", { name: CS2_CARD });
+    await pullToRefresh();
+    expect(await screen.findByText(SHOWING_LAST_LOADED_MESSAGE)).toBeTruthy();
+    expect(cardLabels()).toEqual([CS2_CARD, "Valorant, Utility lineups by map", WOW_CARD]);
+    expect(screen.queryByText(OTHERS_FAILED)).toBeNull();
+    expect(screen.queryByRole("progressbar", { name: "Loading games" })).toBeNull();
+  });
+
+  it("keeps WoW Forever alone under the notice when a refresh of an empty list fails", async () => {
+    let attempts = 0;
+    serve({ ...API, "GET /games": () => (++attempts === 1 ? { status: 200, data: [] } : { status: 500, data: null }) });
+    await renderApp();
+    await screen.findByRole("button", { name: WOW_CARD });
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(0);
+    });
+    await pullToRefresh();
+    expect(await screen.findByText(SHOWING_LAST_LOADED_MESSAGE)).toBeTruthy();
+    expect(attempts).toBe(2);
+    expect(cardLabels()).toEqual([WOW_CARD]);
+    expect(screen.queryByText(OTHERS_FAILED)).toBeNull();
+    expect(screen.queryByRole("progressbar", { name: "Loading games" })).toBeNull();
+  });
+
   it("shows WoW Forever alone when the server lists no games", async () => {
     serve({ ...API, "GET /games": ok([]) });
     await renderApp();
@@ -115,14 +150,24 @@ describe("the Games tab", () => {
 describe("the Games tab's placeholder", () => {
   const HIDDEN = { includeHiddenElements: true };
 
-  it("is as tall as the cards it stands in for, so WoW Forever doesn't move when they arrive", async () => {
+  it("sizes each bar by a line of the card's own text, so WoW Forever doesn't move when the cards arrive at any text size", async () => {
     serve({ "GET /games": never });
     await renderApp();
     await screen.findByRole("progressbar", { name: "Loading games" });
-    const name = screen.getByText("World of Warcraft: Forever");
-    const tagline = screen.getByText("Spellbook, Classes, Macros & more");
-    for (const bar of screen.getAllByTestId("game-skeleton-name", HIDDEN)) expect(bar).toHaveStyle({ height: name.props.style.lineHeight });
-    for (const bar of screen.getAllByTestId("game-skeleton-tagline", HIDDEN)) expect(bar).toHaveStyle({ height: tagline.props.style.lineHeight });
+    for (const [line, text] of [
+      ["name", "World of Warcraft: Forever"],
+      ["tagline", "Spellbook, Classes, Macros & more"],
+    ]) {
+      const { fontSize, lineHeight } = StyleSheet.flatten(screen.getByText(text).props.style);
+      const sizers = screen.getAllByTestId(`game-skeleton-${line}-size`, HIDDEN);
+      expect(sizers).toHaveLength(2);
+      for (const sizer of sizers) {
+        expect(sizer).toHaveStyle({ fontSize, lineHeight });
+        // Left to scale with the phone's text size, as the card's text is.
+        expect(sizer.props.allowFontScaling).not.toBe(false);
+      }
+      for (const bar of screen.getAllByTestId(`game-skeleton-${line}`, HIDDEN)) expect(bar).toHaveStyle({ height: "100%" });
+    }
   });
 });
 
