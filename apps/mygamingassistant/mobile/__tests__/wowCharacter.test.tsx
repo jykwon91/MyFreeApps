@@ -20,7 +20,7 @@ import type { FakeRoute } from "@platform/mobile/test-support/types/FakeRoute";
 import { act, fireEvent, screen, within } from "@testing-library/react-native";
 import { router } from "expo-router";
 import { AccessibilityInfo, Keyboard, StyleSheet } from "react-native";
-import { CHARACTER_MESSAGES, CHARACTER_TEST_IDS } from "../src/constants/wowCharacter";
+import { CHARACTER_MESSAGES, CHARACTER_RESISTANCE_MIN_WIDTH, CHARACTER_TEST_IDS } from "../src/constants/wowCharacter";
 import { PHONE_WOW_PAGES } from "../src/constants/wowMenu";
 import { store } from "../src/lib/store";
 import { renderApp } from "../test-support/renderApp";
@@ -407,6 +407,15 @@ describe("the gear", () => {
 });
 
 describe("the stats", () => {
+  it("lets a resistance take the width of its name, so large text wraps whole schools instead of splitting words", async () => {
+    api();
+    await renderApp(SHEET);
+    const school = await screen.findByLabelText("Shadow resistance, 10");
+    const style = StyleSheet.flatten(school.props.style);
+    expect(style.minWidth).toBe(CHARACTER_RESISTANCE_MIN_WIDTH);
+    expect(style.flexBasis).toBeUndefined();
+  });
+
   it("opens on the class's tab, shows what gear adds, and remembers a pick", async () => {
     api();
     await renderApp(SHEET);

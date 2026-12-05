@@ -11,11 +11,11 @@ export default function CharacterResistances({ resistances }: { resistances: Res
   return (
     <View
       accessibilityLabel={CHARACTER_MESSAGES.resistances}
-      style={{ flexDirection: "row", flexWrap: "wrap", rowGap: spacing.sm, padding: spacing.sm, borderWidth: 1, borderRadius: radius.md, borderColor: colors.border, backgroundColor: colors.card }}
+      style={{ flexDirection: "row", flexWrap: "wrap", columnGap: spacing.xs, rowGap: spacing.sm, padding: spacing.sm, borderWidth: 1, borderRadius: radius.md, borderColor: colors.border, backgroundColor: colors.card }}
       testID={CHARACTER_TEST_IDS.resistances}
     >
       {RESISTANCE_LABELS.map(([key, label]) => (
-        <View accessibilityLabel={CHARACTER_MESSAGES.resistance(label, formatWhole(resistances[key]))} accessible key={key} style={{ flexGrow: 1, flexBasis: CHARACTER_RESISTANCE_MIN_WIDTH, alignItems: "center", gap: spacing.xs }}>
+        <View accessibilityLabel={CHARACTER_MESSAGES.resistance(label, formatWhole(resistances[key]))} accessible key={key} style={{ flexGrow: 1, minWidth: CHARACTER_RESISTANCE_MIN_WIDTH, alignItems: "center", gap: spacing.xs }}>
           <Text style={{ fontSize: fontSize.xs, color: colors.mutedForeground }}>{label}</Text>
           <Text style={{ fontSize: fontSize.md, fontWeight: "600", color: colors.foreground }}>{formatWhole(resistances[key])}</Text>
         </View>
