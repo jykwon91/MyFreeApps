@@ -65,7 +65,14 @@ def resolve_landlord_name(host_user) -> str:  # type: ignore[no-untyped-def]
     return "Landlord"
 
 
+def _is_whole_months(start: _dt.date, end: _dt.date) -> bool:
+    return start.day == 1 and end.day == monthrange(end.year, end.month)[1]
+
+
 def format_period_short(start: _dt.date, end: _dt.date) -> str:
+    """Month names for whole months, else the dates themselves."""
+    if not _is_whole_months(start, end):
+        return format_period_long(start, end)
     if start.year == end.year and start.month == end.month:
         return start.strftime("%b %Y")
     return f"{start.strftime('%b %Y')} – {end.strftime('%b %Y')}"
@@ -73,6 +80,5 @@ def format_period_short(start: _dt.date, end: _dt.date) -> str:
 
 def format_period_long(start: _dt.date, end: _dt.date) -> str:
     if start.year == end.year and start.month == end.month:
-        last = monthrange(start.year, start.month)[1]
-        return f"{start.strftime('%B')} {start.day}–{last}, {start.year}"
+        return f"{start.strftime('%B')} {start.day}–{end.day}, {start.year}"
     return f"{start.strftime('%B %-d, %Y')} – {end.strftime('%B %-d, %Y')}"

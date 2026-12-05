@@ -81,7 +81,8 @@ class PendingRentReceipt(Base):
         nullable=True,
     )
 
-    # Default period is the calendar month of the transaction date, clipped to
+    # Default period is the tenant's weekly/biweekly rent period when they have
+    # one, else the calendar month of the transaction date, clipped to
     # the covering lease's term so a move-in/move-out month reports only the
     # days under lease (see ``receipt_period_resolver``). Host can override in
     # the SendReceiptDialog before sending.
