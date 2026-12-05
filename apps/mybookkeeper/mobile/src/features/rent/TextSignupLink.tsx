@@ -3,10 +3,9 @@ import { useCreateSmsSignupLinkMutation } from "@mybookkeeper/api-client/store/r
 import type { TextSignupStatus } from "@mybookkeeper/api-client/types/sms/text-signup-status";
 import { textSignupLinkMessage } from "@mybookkeeper/api-client/utils/textSignupLinkMessage";
 import { isCancelledRequest } from "@platform/core/utils/isCancelledRequest";
-import { Chip, LoadingButton, useTheme, useToast } from "@platform/mobile";
+import { Chip, LoadingButton, useCopyText, useTheme, useToast } from "@platform/mobile";
 import { Text, View } from "react-native";
 import { TEXT_SIGNUP_STATUS_TONE } from "../../constants/textSignupStatusTone";
-import { useCopyText } from "../../lib/useCopyText";
 
 interface TextSignupLinkProps {
   applicantId: string;

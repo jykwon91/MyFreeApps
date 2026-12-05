@@ -28,6 +28,9 @@ export const MACROS_COPY = {
   tagSkullLabel: "Put a skull on it too (may only work in a group)",
   tagMacroTitle: "Tag macro",
   tooLong: (length: number) => `Too long for one macro (${length} of ${MACRO_MAX_LENGTH} characters). Remove a name, or the skull.`,
+  /** The Copy button's name for a screen reader, where a page has many of them. */
+  copyName: (title: string) => `Copy macro: ${title}`,
+  copied: (title: string) => `Copied "${title}"`,
   classListHeading: "Ready-made macros by class",
   classListIntro: "Copy, paste, done. Each class’s hover-cast macros come first.",
   classLabel: "Class",
@@ -35,4 +38,8 @@ export const MACROS_COPY = {
   characterCount: (length: number) => `${length} of ${MACRO_MAX_LENGTH} characters`,
   namesChecked: (names: readonly string[]) => `Names checked against the Forever client: ${names.join(", ")}`,
   namesMissing: (names: readonly string[]) => `Not found in the Forever client: ${names.join(", ")}`,
+  /** The phone's shorter forms of the two lines above, for a narrow card. */
+  phoneCharacterCount: (length: number, areNamesChecked: boolean) =>
+    `${length} / ${MACRO_MAX_LENGTH} characters${areNamesChecked ? " · names checked" : ""}`,
+  phoneNamesMissing: (names: readonly string[]) => `Not in the game files: ${names.join(", ")}`,
 } as const;

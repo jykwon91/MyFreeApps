@@ -60,7 +60,7 @@ export default function OptionSheet<Value extends string>({
           onScrollToIndexFailed={({ index, averageItemLength }) => list.current?.scrollToOffset({ offset: index * averageItemLength, animated: false })}
           ref={list}
           renderItem={({ item }) => (
-            <OptionRow isSelected={item.value === value} label={item.label} onPress={() => onSelect(item.value)} />
+            <OptionRow isSelected={item.value === value} label={item.label} leading={item.leading} onPress={() => onSelect(item.value)} />
           )}
           testID={OPTION_SHEET_LIST_TEST_ID}
         />

@@ -71,6 +71,15 @@ describe("a class", () => {
     expect(screen.getByTestId("wow-class")).toBeTruthy();
   });
 
+  it.each(WOW_CLASSES.map((wowClass) => [wowClass.name, wowClass.id]))("links the %s page to its macros, and Back returns", async (_name, id) => {
+    await renderApp(`/wow-forever/classes/${id}`);
+    await fireEvent.press(await screen.findByRole("button", { name: /^Macros, / }));
+    expect(screen).toHavePathname("/wow-forever/macros");
+    expect(screen).toHaveSearchParams({ class: id });
+    await act(async () => router.back());
+    expect(screen).toHavePathname(`/wow-forever/classes/${id}`);
+  });
+
   it("lists five changed talents and spells until asked for all", async () => {
     const { talents, spells } = await realChanges("mage");
     await renderApp("/wow-forever/classes/mage");
@@ -88,9 +97,9 @@ describe("a class", () => {
   it("links to no page the app doesn't have", async () => {
     await renderApp("/wow-forever/classes/mage");
     await screen.findByText(/changed talents$/);
-    // Of the class's tools, only the spellbook is in the app.
+    // Of the class's tools, only the spellbook and the macros are in the app.
     expect(screen.getByRole("button", { name: /^Mage spellbook/ })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /^(Mage talents|Macros|Downrank calculator|Find class trainers|Spell changes|Talent changes)/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^(Mage talents|Downrank calculator|Find class trainers|Spell changes|Talent changes)/ })).toBeNull();
     expect(screen.queryByText("See all in Changes →")).toBeNull();
     expect(screen.queryAllByRole("link")).toHaveLength(0);
   });

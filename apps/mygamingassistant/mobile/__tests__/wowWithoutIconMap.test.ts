@@ -1,5 +1,5 @@
 /**
- * The class, race, Hunter pet and Spellbook screens and their shared code must not pull in the item-icon map or the item list:
+ * The class, race, Hunter pet, Spellbook and Macros screens and their shared code must not pull in the item-icon map or the item list:
  * each is tens of thousands of lines, too much to load just to draw an icon. Both throw here if anything does.
  */
 import "@mygamingassistant/api-client/wow/hooks/useClassChanges";
@@ -22,10 +22,11 @@ jest.mock("@mygamingassistant/api-client/wow/data/items/items.json", () => {
 });
 
 describe("the row 2 shared code", () => {
-  it("opens the class, race, Hunter pet and Spellbook screens' route files", () => {
+  it("opens the class, race, Hunter pet, Spellbook and Macros screens' route files", () => {
     for (const file of [
       "../app/(app)/wow-forever/classes/index",
       "../app/(app)/wow-forever/hunter-pets",
+      "../app/(app)/wow-forever/macros",
       "../app/(app)/wow-forever/classes/[class]",
       "../app/(app)/wow-forever/races/index",
       "../app/(app)/wow-forever/races/[race]",

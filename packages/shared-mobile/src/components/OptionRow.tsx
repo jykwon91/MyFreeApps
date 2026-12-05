@@ -3,7 +3,7 @@ import { OPTION_SHEET_ROW_HEIGHT } from "../constants/optionSheet";
 import { useTheme } from "../theme/useTheme";
 import type { OptionRowProps } from "../types/OptionRowProps";
 
-export default function OptionRow({ label, isSelected, onPress, kind = "radio", disabled }: OptionRowProps) {
+export default function OptionRow({ label, leading, isSelected, onPress, kind = "radio", disabled }: OptionRowProps) {
   const { colors, spacing, fontSize } = useTheme();
   return (
     <Pressable
@@ -23,6 +23,7 @@ export default function OptionRow({ label, isSelected, onPress, kind = "radio", 
         backgroundColor: pressed ? colors.muted : colors.background,
       })}
     >
+      {leading}
       <Text style={{ flex: 1, fontSize: fontSize.md, fontWeight: isSelected ? "600" : "400", color: colors.foreground }}>
         {label}
       </Text>

@@ -6,24 +6,30 @@ import {
   TAG_MOB_PLACEHOLDER,
 } from "../../data/macros/tagMacro";
 import type { TagMacroOptions } from "../../types/macros/tagMacroOptions";
+import type { TagMobNames } from "../../types/macros/tagMobNames";
 
 /**
  * Pasted text → mob names: one per line (commas don't split, names can have
  * them), spaces tidied, brackets from a pasted link or quote dropped, repeats
  * removed, at most `TAG_MAX_MOBS`.
  */
-export function parseMobNames(text: string): string[] {
+export function readMobNames(text: string): TagMobNames {
   const names: string[] = [];
+  let hasCut = false;
   for (const raw of text.split(/\r?\n/)) {
-    const name = raw
-      .replace(/^[\s"'[<(]+|[\s"'\]>)]+$/g, "")
-      .replace(/\s+/g, " ")
-      .slice(0, MOB_NAME_MAX_LENGTH)
-      .trim();
-    if (name && !names.some((n) => n.toLowerCase() === name.toLowerCase())) names.push(name);
-    if (names.length === TAG_MAX_MOBS) break;
+    const line = raw.replace(/^[\s"'[<(]+|[\s"'\]>)]+$/g, "").replace(/\s+/g, " ");
+    const name = line.slice(0, MOB_NAME_MAX_LENGTH).trim();
+    if (!name || names.some((n) => n.toLowerCase() === name.toLowerCase())) continue;
+    if (names.length === TAG_MAX_MOBS) return { names, hasExtra: true, hasCut };
+    names.push(name);
+    hasCut ||= line.length > MOB_NAME_MAX_LENGTH;
   }
-  return names;
+  return { names, hasExtra: false, hasCut };
+}
+
+/** The mob names a tag macro takes from pasted text. */
+export function parseMobNames(text: string): string[] {
+  return readMobNames(text).names;
 }
 
 /**

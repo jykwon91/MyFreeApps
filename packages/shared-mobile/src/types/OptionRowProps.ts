@@ -1,5 +1,9 @@
+import type { ReactNode } from "react";
+
 export interface OptionRowProps {
   label: string;
+  /** A picture before the label. */
+  leading?: ReactNode;
   isSelected: boolean;
   onPress: () => void;
   /** `checkbox` for a list where several can be chosen. Defaults to `radio`. */

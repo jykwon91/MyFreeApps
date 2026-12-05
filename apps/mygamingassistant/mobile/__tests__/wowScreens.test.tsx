@@ -47,7 +47,7 @@ describe("from the Games tab", () => {
   it("opens the WoW menu, then Server status, and Back returns one screen at a time", async () => {
     api();
     await renderApp();
-    await fireEvent.press(await screen.findByRole("button", { name: "WoW Forever, Spellbook, Classes, Hunter pets & more" }));
+    await fireEvent.press(await screen.findByRole("button", { name: "WoW Forever, Spellbook, Classes, Macros & more" }));
     await fireEvent.press(await screen.findByRole("button", { name: "Server status, All servers online · Americas" }));
     expect(await screen.findByTestId("server-status")).toBeTruthy();
     await act(async () => router.back());
@@ -62,7 +62,7 @@ describe("from the Games tab", () => {
   it("gives the menu its own Back on iOS, where the nested stack draws none", async () => {
     api();
     await renderApp();
-    await fireEvent.press(await screen.findByRole("button", { name: "WoW Forever, Spellbook, Classes, Hunter pets & more" }));
+    await fireEvent.press(await screen.findByRole("button", { name: "WoW Forever, Spellbook, Classes, Macros & more" }));
     await fireEvent.press(await screen.findByRole("button", { name: "Back" }));
     expect(screen.queryByTestId("wow-menu")).toBeNull();
     expect(screen.getByTestId("games-list")).toBeTruthy();

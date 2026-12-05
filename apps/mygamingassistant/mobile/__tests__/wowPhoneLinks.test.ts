@@ -13,6 +13,7 @@ describe("where a website path opens in the app", () => {
     "/wow-forever/server-status?range=7d",
     "/wow-forever/spellbook",
     "/wow-forever/spellbook/mage?q=frost",
+    "/wow-forever/macros?class=mage",
   ])("%s opens in the app", (href) => {
     expect(wowPhoneHref(href)).toBe(href);
   });

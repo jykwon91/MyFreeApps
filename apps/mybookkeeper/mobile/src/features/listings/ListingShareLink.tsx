@@ -1,9 +1,8 @@
 import { buildApplyUrl } from "@mybookkeeper/api-client/utils/applyUrl";
-import { LoadingButton, useTheme, useToast } from "@platform/mobile";
+import { LoadingButton, useCopyText, useTheme, useToast } from "@platform/mobile";
 import { Share, Text, View } from "react-native";
 import { WEB_BASE_URL } from "../../constants/api";
 import { LISTING_MESSAGES } from "../../constants/listings";
-import { useCopyText } from "../../lib/useCopyText";
 
 interface ListingShareLinkProps {
   slug: string;

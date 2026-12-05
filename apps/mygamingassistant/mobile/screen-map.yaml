@@ -98,8 +98,9 @@ routes:
     not_on_mobile: Not built for the phone yet.
   /wow-forever/library:
     not_on_mobile: Not built for the phone yet.
+  # Ready-made macros by class, hover-cast macros and the tag macro.
   /wow-forever/macros:
-    not_on_mobile: Not built for the phone yet.
+    screen: (app)/wow-forever/macros
   /wow-forever/map:
     not_on_mobile: Not built for the phone yet.
   /wow-forever/professions:

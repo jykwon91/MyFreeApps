@@ -720,7 +720,6 @@
         "mobile/src/types/ListingPhotoBatch.ts",
         "mobile/src/types/ListingPhotoUpload.ts",
         "mobile/src/types/ListingPhotoUploadStatus.ts",
-        "mobile/src/lib/useCopyText.ts",
         "mobile/src/features/uploads/pickHeldFile.ts",
         "mobile/test-support/listingsServer.ts",
         "mobile/test-support/listingsHarness.tsx",
