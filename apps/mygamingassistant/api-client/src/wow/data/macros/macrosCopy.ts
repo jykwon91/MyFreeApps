@@ -38,4 +38,8 @@ export const MACROS_COPY = {
   characterCount: (length: number) => `${length} of ${MACRO_MAX_LENGTH} characters`,
   namesChecked: (names: readonly string[]) => `Names checked against the Forever client: ${names.join(", ")}`,
   namesMissing: (names: readonly string[]) => `Not found in the Forever client: ${names.join(", ")}`,
+  /** The phone's shorter forms of the two lines above, for a narrow card. */
+  phoneCharacterCount: (length: number, areNamesChecked: boolean) =>
+    `${length} / ${MACRO_MAX_LENGTH} characters${areNamesChecked ? " · names checked" : ""}`,
+  phoneNamesMissing: (names: readonly string[]) => `Not in the game files: ${names.join(", ")}`,
 } as const;

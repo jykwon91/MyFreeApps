@@ -1,3 +1,4 @@
+import { shownMacroClass } from "../src/utils/shownMacroClass";
 import { MACRO_STEPS } from "@mygamingassistant/api-client/wow/data/macros/macroTemplates";
 import { ALL_MACRO_CLASSES } from "@mygamingassistant/api-client/wow/data/macros/macroClassFilter";
 import { ALL_MACROS, macroClassGroups } from "@mygamingassistant/api-client/wow/lib/macros/macroCatalog";
@@ -41,5 +42,13 @@ describe("how to make a macro, from a phone", () => {
     expect(steps).toHaveLength(MACRO_STEPS.length);
     expect(steps).toContain(MACRO_MESSAGES.pasteStep);
     expect(steps.filter((step, index) => step !== MACRO_STEPS[index].text)).toEqual([MACRO_MESSAGES.pasteStep]);
+  });
+});
+
+describe("the class the macros are shown for", () => {
+  it("is the one picked, or every class when the one picked has no macros", () => {
+    expect(shownMacroClass("mage", ["druid", "mage"])).toBe("mage");
+    expect(shownMacroClass("all", ["druid"])).toBe("all");
+    expect(shownMacroClass("rogue", ["druid", "mage"])).toBe("all");
   });
 });

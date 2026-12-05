@@ -5,17 +5,20 @@ import WowScreenFooter from "./WowScreenFooter";
 
 interface WowFormScrollProps {
   testID: string;
+  /** False for a list kept out of sight, which then leaves a tap on the status bar to the one showing. */
+  isShown?: boolean;
   children: ReactNode;
 }
 
 /** A WoW screen with fields to type in: it keeps the one being typed in above the keyboard, and ends with the footer. */
-export default function WowFormScroll({ testID, children }: WowFormScrollProps) {
+export default function WowFormScroll({ testID, children, isShown = true }: WowFormScrollProps) {
   const { colors, spacing } = useTheme();
   return (
     <KeyboardAwareScroll
       bottomOffset={WOW_FIELD_CLEARANCE}
       contentContainerStyle={{ padding: spacing.lg, gap: spacing.lg }}
       keyboardDismissMode="on-drag"
+      scrollsToTop={isShown}
       style={{ backgroundColor: colors.background }}
       testID={testID}
     >

@@ -7,6 +7,7 @@ import { useMacrosView } from "../../../hooks/useMacrosView";
 import { useStackAnchor } from "../../../hooks/useStackAnchor";
 import type { MacrosView } from "../../../types/MacrosView";
 import { macrosViewHeading } from "../../../utils/macrosViewHeading";
+import KeptView from "../shared/KeptView";
 import ClassMacrosView from "./ClassMacrosView";
 import HoverCastView from "./HoverCastView";
 import TagMacroView from "./TagMacroView";
@@ -21,19 +22,25 @@ export default function MacrosScreen() {
   // Kept here so another list and back doesn't lose what was typed.
   const [hoverSpell, setHoverSpell] = useState("");
   const [tagDraft, setTagDraft] = useState(EMPTY_TAG_MACRO_DRAFT);
+  // A list is started when it's first looked at, and kept from then on.
+  const [opened, setOpened] = useState<readonly MacrosView[]>([view]);
+  if (!opened.includes(view)) setOpened([...opened, view]);
   // Another list takes the old one's place without a new screen, so a screen reader is told what's there now.
   useAnnouncement(macrosViewHeading(view), "polite", { onChangeOnly: true });
 
   function show(next: MacrosView) {
-    // The field being typed in goes away with its list, and its keyboard with it.
+    // The field being typed in goes out of sight with its list, and its keyboard with it.
     Keyboard.dismiss();
     setView(next);
   }
 
-  function renderView() {
-    if (view === "hover") return <HoverCastView onSpellChange={setHoverSpell} spell={hoverSpell} />;
-    if (view === "tag") return <TagMacroView draft={tagDraft} onChange={(patch) => setTagDraft((draft) => ({ ...draft, ...patch }))} />;
-    return <ClassMacrosView />;
+  function renderView(each: MacrosView) {
+    const isShown = each === view;
+    if (each === "hover") return <HoverCastView isShown={isShown} onSpellChange={setHoverSpell} spell={hoverSpell} />;
+    if (each === "tag") {
+      return <TagMacroView draft={tagDraft} isShown={isShown} onChange={(patch) => setTagDraft((draft) => ({ ...draft, ...patch }))} />;
+    }
+    return <ClassMacrosView isShown={isShown} />;
   }
 
   return (
@@ -42,7 +49,13 @@ export default function MacrosScreen() {
       <View style={{ paddingHorizontal: spacing.lg, paddingVertical: spacing.sm }}>
         <SegmentedControl accessibilityLabel={MACRO_MESSAGES.viewLabel} onChange={show} segments={SEGMENTS} value={view} />
       </View>
-      {renderView()}
+      <View style={{ flex: 1 }}>
+        {opened.map((each) => (
+          <KeptView isShown={each === view} key={each}>
+            {renderView(each)}
+          </KeptView>
+        ))}
+      </View>
     </View>
   );
 }

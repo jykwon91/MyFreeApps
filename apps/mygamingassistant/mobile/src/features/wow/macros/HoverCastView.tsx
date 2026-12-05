@@ -12,16 +12,17 @@ import MacrosAbout from "./MacrosAbout";
 import MacroViewHeading from "./MacroViewHeading";
 
 interface HoverCastViewProps {
+  isShown: boolean;
   spell: string;
   onSpellChange: (spell: string) => void;
 }
 
 /** What hover casting is, and every hover-cast shape filled in with whatever spell is typed. */
-export default function HoverCastView({ spell, onSpellChange }: HoverCastViewProps) {
+export default function HoverCastView({ isShown, spell, onSpellChange }: HoverCastViewProps) {
   const { colors, spacing, fontSize } = useTheme();
   const body = { fontSize: fontSize.sm, color: colors.mutedForeground };
   return (
-    <WowFormScroll testID={`${MACROS_TEST_ID}-hover`}>
+    <WowFormScroll isShown={isShown} testID={`${MACROS_TEST_ID}-hover`}>
       <MacroHowToRow />
       <View style={{ gap: spacing.sm }}>
         <MacroViewHeading title={macrosViewHeading("hover")} />

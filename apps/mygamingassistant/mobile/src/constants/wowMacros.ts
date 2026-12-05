@@ -1,4 +1,3 @@
-import { MACRO_MAX_LENGTH } from "@mygamingassistant/api-client/wow/data/macros/macroMaxLength";
 import { MOB_NAME_MAX_LENGTH, TAG_DEFAULT_SPELL, TAG_MAX_MOBS } from "@mygamingassistant/api-client/wow/data/macros/tagMacro";
 import type { TagMacroDraft } from "../types/TagMacroDraft";
 
@@ -18,9 +17,6 @@ export const MACRO_MESSAGES = {
   close: "Close",
   aboutTitle: "Where this comes from",
   macroCount: (count: number) => (count === 1 ? "1 macro" : `${count} macros`),
-  meta: (length: number, areNamesChecked: boolean) =>
-    `${length} / ${MACRO_MAX_LENGTH} characters${areNamesChecked ? " · names checked" : ""}`,
-  namesMissing: (names: readonly string[]) => `Not in the game files: ${names.join(", ")}`,
   fieldLength: (length: number, max: number) => `${length} / ${max}`,
   mobCount: (count: number) => `${count} of ${TAG_MAX_MOBS} names`,
   extraMobs: `Only the first ${TAG_MAX_MOBS} are used.`,

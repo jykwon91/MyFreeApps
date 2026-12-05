@@ -23,7 +23,7 @@ export default function MacroClassField({ value, onChange }: MacroClassFieldProp
   const [isOpen, setIsOpen] = useState(false);
   return (
     <>
-      <PickerField label={MACROS_COPY.classLabel} onPress={() => setIsOpen(true)} valueLabel={OPTIONS.find((each) => each.value === value)!.label} />
+      <PickerField label={MACROS_COPY.classLabel} onPress={() => setIsOpen(true)} valueLabel={OPTIONS.find((each) => each.value === value)?.label ?? MACROS_COPY.allClasses} />
       <OptionSheet
         isOpen={isOpen}
         onClose={() => setIsOpen(false)}

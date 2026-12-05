@@ -1,13 +1,15 @@
 import { MACRO_CLASS_STORAGE_KEY } from "@mygamingassistant/api-client/wow/data/macros/macroClassFilter";
 import { MACRO_NAMES } from "@mygamingassistant/api-client/wow/data/macros/macroNames";
+import { MACROS_COPY } from "@mygamingassistant/api-client/wow/data/macros/macrosCopy";
 import { MACRO_TIPS } from "@mygamingassistant/api-client/wow/data/macros/macroTemplates";
 import { SYNTAX_NOTES } from "@mygamingassistant/api-client/wow/data/macros/macroSyntaxNotes";
 import { getWowPlatform } from "@mygamingassistant/api-client/wow/lib/platform/wowPlatform";
 import { ALL_MACROS, macroClassGroups } from "@mygamingassistant/api-client/wow/lib/macros/macroCatalog";
+import { lightToneColors } from "@platform/mobile/src/theme/toneColors";
 import { act, fireEvent, screen, within } from "@testing-library/react-native";
 import * as Clipboard from "expo-clipboard";
 import { router } from "expo-router";
-import { AccessibilityInfo, Keyboard, Share } from "react-native";
+import { AccessibilityInfo, Keyboard, Share, StyleSheet } from "react-native";
 import { WOW_FOOTER_TEST_ID } from "../src/constants/wowFooter";
 import { WOW_FIELD_CLEARANCE } from "../src/constants/wowForm";
 import { MACRO_CARD_TEST_ID, MACRO_MESSAGES, MACRO_TEXT_TEST_ID, MACROS_TEST_ID, MACRO_WARNING_ANNOUNCE_DELAY_MS } from "../src/constants/wowMacros";
@@ -49,7 +51,7 @@ async function pickClass(name: string) {
 
 const tab = (name: string) => screen.getByRole("tab", { name });
 const spellField = () => screen.getByLabelText("Your spell name");
-const mobField = () => screen.getByLabelText("Mob name (one per line, up to 5)");
+const mobField = () => screen.getByLabelText(/^Mob name \(one per line, up to 5\)/);
 
 afterEach(() => jest.useRealTimers());
 
@@ -66,7 +68,7 @@ beforeEach(() => {
 describe("the way into the macros", () => {
   it("opens from the menu, and Back returns there however many lists were looked at", async () => {
     await renderApp("/wow-forever");
-    await fireEvent.press(await screen.findByRole("button", { name: /^Macros, Hover-cast, tag and class macros/ }));
+    await fireEvent.press(await screen.findByRole("button", { name: "Macros, Class, hover-cast and tag macros to copy." }));
     expect(screen).toHavePathname(PAGE);
     expect(screen.getByRole("tab", { name: "By class", selected: true })).toBeTruthy();
     expect(screen.getByText(countOf("all"))).toBeTruthy();
@@ -201,6 +203,43 @@ describe("taking a macro to the game", () => {
   });
 });
 
+describe("going between the lists", () => {
+  // Kept on screen out of sight, each list is still scrolled where it was left.
+  it("keeps each list as it was left rather than starting it again", async () => {
+    await renderApp(PAGE);
+    const classList = screen.getByTestId(`${MACROS_TEST_ID}-class`);
+    await fireEvent.press(tab("Hover-cast"));
+    expect(screen.queryByTestId(`${MACROS_TEST_ID}-class`)).toBeNull();
+    expect(screen.getByTestId(`${MACROS_TEST_ID}-class`, { includeHiddenElements: true })).toBe(classList);
+    expect(screen.queryByTestId(`${MACROS_TEST_ID}-tag`, { includeHiddenElements: true })).toBeNull();
+    await fireEvent.press(tab("By class"));
+    expect(screen.getByTestId(`${MACROS_TEST_ID}-class`)).toBe(classList);
+    expect(screen.queryByTestId(`${MACROS_TEST_ID}-hover`)).toBeNull();
+  });
+
+  // iOS ignores a tap on the status bar when more than one scroll view would answer it.
+  it("lets only the list showing answer a tap on the status bar", async () => {
+    await renderApp(PAGE);
+    await fireEvent.press(tab("Hover-cast"));
+    await fireEvent.press(tab("Tag a mob"));
+    const answers = () =>
+      ["class", "hover", "tag"].map((view) => screen.getByTestId(`${MACROS_TEST_ID}-${view}`, { includeHiddenElements: true }).props.scrollsToTop);
+    expect(answers()).toEqual([false, false, true]);
+    await fireEvent.press(tab("By class"));
+    expect(answers()).toEqual([true, false, false]);
+  });
+
+  it("says nothing about a macro that's over the limit once another list is showing", async () => {
+    jest.useFakeTimers();
+    await renderApp(`${PAGE}?view=tag`);
+    await fireEvent.changeText(mobField(), ["a", "b", "c", "d"].map((letter) => letter.repeat(50)).join("\n"));
+    await fireEvent.press(tab("Hover-cast"));
+    announce.mockClear();
+    await act(async () => jest.advanceTimersByTime(MACRO_WARNING_ANNOUNCE_DELAY_MS));
+    expect(announce).not.toHaveBeenCalledWith(expect.stringMatching(/^Too long/), expect.anything());
+  });
+});
+
 describe("the hover-cast builder", () => {
   it("fills all three shapes as the spell is typed, counting against the limit", async () => {
     await renderApp(`${PAGE}?view=hover`);
@@ -267,15 +306,19 @@ describe("the tag macro", () => {
     expect(textOf("Tag macro")).toContain("/cast Corruption");
   });
 
-  it("says when names are left out or cut short", async () => {
+  // Under the field itself, where the keyboard can't cover it.
+  it("says under the field when names are left out or cut short", async () => {
     await renderApp(`${PAGE}?view=tag`);
     await fireEvent.changeText(mobField(), "a\nb\nc\nd\ne\nf");
     expect(counters()[0]).toBe("5 of 5 names");
     expect(screen.getByText("Only the first 5 are used.")).toBeTruthy();
-    expect(announce).toHaveBeenLastCalledWith("Only the first 5 are used.", { queue: true });
-    await fireEvent.changeText(mobField(), "x".repeat(61));
-    expect(screen.queryByText("Only the first 5 are used.")).toBeNull();
-    expect(screen.getByText("A name is cut off after 60 characters.")).toBeTruthy();
+    expect(mobField().props.accessibilityLabel).toContain("error: Only the first 5 are used.");
+    expect(screen.queryByText(MACROS_COPY.tagNamesHint)).toBeNull();
+    await fireEvent.changeText(mobField(), `a\nb\nc\nd\n${"x".repeat(61)}\nf`);
+    expect(screen.getByText("Only the first 5 are used. A name is cut off after 60 characters.")).toBeTruthy();
+    await fireEvent.changeText(mobField(), "a");
+    expect(screen.queryByText(/Only the first 5|cut off after/)).toBeNull();
+    expect(screen.getByText(MACROS_COPY.tagNamesHint)).toBeTruthy();
   });
 
   it("warns of a macro over the limit, and reads it out once the typing stops", async () => {
@@ -284,7 +327,12 @@ describe("the tag macro", () => {
     expect(screen.queryByText(/^Too long for one macro/)).toBeNull();
     await fireEvent.changeText(mobField(), ["a", "b", "c", "d"].map((letter) => letter.repeat(50)).join("\n"));
     const warning = `Too long for one macro (${textOf("Tag macro").length} of 255 characters). Remove a name, or the skull.`;
-    expect(screen.getByText(warning)).toBeTruthy();
+    // In the card, above Copy and Share, and the count under the text says so too.
+    expect(within(card("Tag macro")).getByText(warning)).toBeTruthy();
+    const inOrder = within(card("Tag macro")).getAllByText(/^(Too long for one macro.*|Copy)$/).map((each) => each.props.children);
+    expect(inOrder).toEqual([warning, "Copy"]);
+    const count = within(card("Tag macro")).getByText(`${textOf("Tag macro").length} / 255 characters`);
+    expect(StyleSheet.flatten(count.props.style).color).toBe(lightToneColors.warning.foreground);
     // Not at the letter that tipped it over.
     expect(announce).not.toHaveBeenCalledWith(warning, { queue: true });
     await fireEvent.press(skull());

@@ -27,7 +27,7 @@ export const PHONE_WOW_DETAIL_PAGES: ReadonlySet<GameFeature["path"]> = new Set(
 export const PHONE_WOW_DESCRIPTIONS: Readonly<Partial<Record<GameFeature["path"], string>>> = {
   [CLASSES_PATH]: "Roles, races, proficiencies and Forever changes.",
   [HUNTER_PETS_PAGE_PATH]: "Pet families, abilities and tamable beasts.",
-  [MACROS_PAGE_PATH]: "Hover-cast, tag and class macros to copy into the game.",
+  [MACROS_PAGE_PATH]: "Class, hover-cast and tag macros to copy.",
   [RACES_PAGE_PATH]: "Factions, classes and racial traits.",
   [SPELLBOOK_PATH]: "Each class's spells: ranks, levels, costs, tooltips.",
 };
