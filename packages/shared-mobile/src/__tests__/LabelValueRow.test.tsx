@@ -1,5 +1,5 @@
 import { render, screen } from "@testing-library/react-native";
-import { StyleSheet, useWindowDimensions } from "react-native";
+import { StyleSheet, Text, useWindowDimensions } from "react-native";
 import LabelValueRow from "../components/LabelValueRow";
 
 jest.mock("react-native/Libraries/Utilities/useWindowDimensions", () => ({
@@ -45,6 +45,15 @@ describe("LabelValueRow", () => {
 
     expect(StyleSheet.flatten(screen.getByText("A very long category name").props.style).flexShrink).toBe(1);
     expect(StyleSheet.flatten(screen.getByText("$1,200.00").props.style).flexShrink).toBe(0);
+  });
+
+  it("keeps what follows a value beside it at the end of the line, not the value stranded in the middle", async () => {
+    atFontScale(1);
+    await render(<LabelValueRow label="Spirit" trailing={<Text>(+73)</Text>} value="188" />);
+
+    // The row spreads the label from everything else.
+    expect(screen.getByLabelText("Spirit, 188").children).toHaveLength(2);
+    expect(screen.getByText("(+73)")).toBeTruthy();
   });
 
   it("lets a long value wrap when asked", async () => {

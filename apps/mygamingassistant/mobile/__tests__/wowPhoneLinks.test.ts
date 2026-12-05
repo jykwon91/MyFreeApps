@@ -6,6 +6,8 @@ import { wowPhoneHref } from "../src/utils/wowPhoneHref";
 
 describe("where a website path opens in the app", () => {
   it.each([
+    "/wow-forever/character",
+    "/wow-forever/character/jason-kwon",
     "/wow-forever/classes",
     "/wow-forever/classes/mage",
     "/wow-forever/races?faction=horde",

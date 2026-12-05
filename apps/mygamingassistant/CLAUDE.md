@@ -1711,6 +1711,10 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
 - Wording the phone reuses is `data/character/characterCopy.ts`, never typed in a component. Shared colour
   rules name a tone (`types/shared/toneName.ts`: `standingToneKey`, `skillColorKey`) and each app picks the
   colours (the website's standing classes: `web/standingClasses.ts`).
+- Phone: `mobile/src/features/wow/character/` (hub `/character`, sheet `/character/[slug]`: picture, gear,
+  stats). The hub opens a sheet only after Blizzard answers and never redirects to the newest name (Back would
+  skip the hub). `useFollowSelectedCharacter` is mounted in the phone's WoW layout. Item quality and tone
+  colours: `mobile/src/constants/wowQualityColors.ts` / `wowToneColors.ts` (4.5:1 tested).
 - Frontend: `pages/WowCharacterPage.tsx`, `components/character/`,
   `lib/character/`. Names are remembered per browser only after a successful
   load (`mga.wowForever.character.v1`, 5 max); `/wow-forever/character`

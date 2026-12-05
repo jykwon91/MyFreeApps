@@ -1,6 +1,7 @@
 import { skipToken } from "@reduxjs/toolkit/query/react";
 import { useGetCharacterQuery } from "../api/wowCharacterApi";
 import { usePlayerSettings } from "./usePlayerSettings";
+import { characterFullName } from "../lib/character/characterFullName";
 import { characterNameFromSlug } from "../lib/character/characterSlug";
 import type { CharacterResponse } from "../types/character/characterResponse";
 
@@ -24,7 +25,7 @@ export function useSelectedCharacter(): SelectedCharacter {
   });
   const character = data && data.slug === characterSlug ? data : undefined;
   let name: string | null = null;
-  if (character) name = [character.name, character.surname].filter(Boolean).join(" ");
+  if (character) name = characterFullName(character);
   else if (characterSlug) name = characterNameFromSlug(characterSlug);
   return { slug: characterSlug, name, character };
 }

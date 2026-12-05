@@ -23,6 +23,10 @@ export const CHARACTER_COPY = {
   usePhoneNote: "Pages that ask for your faction, class or level start from this character's, and follow it as it levels.",
   levelLine: (level: number, race: string, className: string) => `Level ${level} ${race} ${className}`,
   itemLevel: (itemLevel: number) => `item level ${itemLevel}`,
+  itemLevelLine: (itemLevel: number) => `Item level ${itemLevel}`,
+  shortItemLevel: (itemLevel: number) => `ilvl ${itemLevel}`,
+  /** Read after a bonus beside a stat. */
+  bonusFrom: "from gear, talents and buffs",
   lastLogOut: (when: string) => `From their last log out, ${when}`,
   renderAlt: (name: string) => `${name} in their current gear`,
   noRender: "Blizzard has no picture of this character yet.",

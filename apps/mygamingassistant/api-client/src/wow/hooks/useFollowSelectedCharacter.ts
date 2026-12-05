@@ -5,7 +5,7 @@ import { playerSettingsFromCharacter } from "../lib/character/characterPlayerSet
 
 /**
  * Keeps the saved faction / class / level on the selected character's current ones (it levels up, Blizzard
- * refreshes), except for what the player typed over. Mounted once, in the app layout.
+ * refreshes), except for what the player typed over. Mounted once per app: by the website's root and the phone's WoW pages.
  */
 export function useFollowSelectedCharacter(): void {
   const { character } = useSelectedCharacter();

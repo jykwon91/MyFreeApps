@@ -1,7 +1,10 @@
 import { Link } from "react-router-dom";
 import { Button } from "@platform/ui";
 import { Check } from "lucide-react";
-import { FACTION_LABELS } from "@mygamingassistant/api-client/wow/data/character/characterConfig";
+import { characterBadges } from "@mygamingassistant/api-client/wow/lib/character/characterBadges";
+import { characterFullName } from "@mygamingassistant/api-client/wow/lib/character/characterFullName";
+import { characterGuildTag } from "@mygamingassistant/api-client/wow/lib/character/characterGuildTag";
+import { knownItemLevel } from "@mygamingassistant/api-client/wow/lib/character/knownItemLevel";
 import { GUILD_PAGE_PATH, GUILD_SLUG } from "@mygamingassistant/api-client/wow/data/guild/guildConfig";
 import { LEADERBOARD_PARAMS } from "@mygamingassistant/api-client/wow/data/guild/leaderboardConfig";
 import { BADGE } from "@mygamingassistant/api-client/wow/data/badgeStyles";
@@ -17,17 +20,16 @@ export default function CharacterHeader({ character }: { character: CharacterRes
   const [settings, updateSettings] = usePlayerSettings();
   const wanted = playerSettingsFromCharacter(character);
   const inUse = wanted !== null && settingsMatchCharacter(settings, wanted);
-  const guild = character.guild ? `<${character.guild}>` : null;
+  const guild = characterGuildTag(character.guild);
+  const itemLevel = knownItemLevel(character.equipped_item_level);
   // topdeadcenter (the site's one guild page) is a link there; any other guild stays plain text.
   const guildLinked = guild !== null && character.guild_slug === GUILD_SLUG;
-  const badges = [FACTION_LABELS[character.faction], character.ruleset, guildLinked ? null : guild].filter(
-    (b): b is string => Boolean(b),
-  );
+  const badges = [...characterBadges(character), ...(guild && !guildLinked ? [guild] : [])];
   return (
     <section className="space-y-2" aria-label="Character">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="text-xl font-semibold">
-          {character.name} {character.surname}
+          {characterFullName(character)}
         </h2>
         {wanted ? (
           <Button variant="secondary" size="sm" onClick={() => selectCharacter(wanted, updateSettings)} disabled={inUse} className="min-h-[36px]">
@@ -43,9 +45,7 @@ export default function CharacterHeader({ character }: { character: CharacterRes
       </div>
       <p className="text-sm">
         {CHARACTER_COPY.levelLine(character.level, character.race, character.class_name)}
-        {character.equipped_item_level ? (
-          <span className="text-muted-foreground"> · {CHARACTER_COPY.itemLevel(character.equipped_item_level)}</span>
-        ) : null}
+        {itemLevel === null ? null : <span className="text-muted-foreground"> · {CHARACTER_COPY.itemLevel(itemLevel)}</span>}
       </p>
       <div className="flex flex-wrap items-center gap-2">
         {badges.map((badge) => (
