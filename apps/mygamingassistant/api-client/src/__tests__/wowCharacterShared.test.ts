@@ -23,13 +23,13 @@ describe("the character render's address", () => {
 describe("what a colour says", () => {
   it("reads a reputation standing's tier, keeping unknown tiers in range", () => {
     expect([-1, 0, 1, 2, 3, 4, 5, 6, 7, 8].map(standingToneKey)).toEqual([
-      "danger", "danger", "danger", "warning", "neutral", "success", "success", "success", "success", "success",
+      "danger", "danger", "danger", "warning", "caution", "success", "success", "success", "success", "success",
     ]);
   });
 
-  it("reads a skill colour", () => {
+  it("gives each skill colour its own tone", () => {
     expect((["red", "orange", "yellow", "green", "grey"] as const).map(skillColorKey)).toEqual([
-      "danger", "warning", "warning", "success", "neutral",
+      "danger", "warning", "caution", "success", "muted",
     ]);
   });
 });

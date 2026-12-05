@@ -1714,7 +1714,8 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
 - Frontend: `pages/WowCharacterPage.tsx`, `components/character/`,
   `lib/character/`. Names are remembered per browser only after a successful
   load (`mga.wowForever.character.v1`, 5 max); `/wow-forever/character`
-  opens the newest. Gear is a paper doll (`PAPER_DOLL_*` in
+  opens the newest as it was on arrival (`useNewestCharacterOnOpen`: another
+  tab's lookup never moves a page already open). Gear is a paper doll (`PAPER_DOLL_*` in
   `data/character/characterConfig.ts`); "Use for MGA's pages" writes the
   character's faction, class, level **and slug** (`characterSlug`, nullable,
   absent in older saved values) to `usePlayerSettings`; the Auction house reads

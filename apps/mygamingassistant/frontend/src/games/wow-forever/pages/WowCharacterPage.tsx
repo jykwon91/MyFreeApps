@@ -6,6 +6,7 @@ import CharacterSheet from "@/games/wow-forever/components/character/CharacterSh
 import { CHARACTER_DEFAULT_BACK, CHARACTER_PAGE_PATH } from "@mygamingassistant/api-client/wow/data/character/characterConfig";
 import WowPageHeader from "@/games/wow-forever/components/shared/WowPageHeader";
 import { useDocumentTitle } from "@/games/wow-forever/hooks/useDocumentTitle";
+import { useNewestCharacterOnOpen } from "@/games/wow-forever/hooks/useNewestCharacterOnOpen";
 import { useRecentCharacters } from "@mygamingassistant/api-client/wow/hooks/useRecentCharacters";
 import { characterSlugFromName } from "@mygamingassistant/api-client/wow/lib/character/characterSlug";
 import { parseBackLink } from "@mygamingassistant/api-client/wow/lib/shared/backLinkState";
@@ -20,6 +21,7 @@ export default function WowCharacterPage() {
   const cameFrom = parseBackLink(useLocation().state);
   const back = cameFrom ?? CHARACTER_DEFAULT_BACK;
   const [recent, remember] = useRecentCharacters();
+  const newestOnOpen = useNewestCharacterOnOpen(recent);
   const slug = rawSlug ? characterSlugFromName(rawSlug) : null;
   const { data, error, isFetching } = useGetCharacterQuery(slug ?? "", { skip: slug === null });
   const shown = data && data.slug === slug ? data : undefined;
@@ -29,7 +31,7 @@ export default function WowCharacterPage() {
     if (shown) remember(shown.slug);
   }, [shown, remember]);
 
-  if (!rawSlug && recent.length > 0) return <Navigate to={`${CHARACTER_PAGE_PATH}/${recent[0]}`} state={cameFrom ?? undefined} replace />;
+  if (!rawSlug && newestOnOpen) return <Navigate to={`${CHARACTER_PAGE_PATH}/${newestOnOpen}`} state={cameFrom ?? undefined} replace />;
 
   return (
     <div className="p-4 sm:p-8 space-y-4 max-w-5xl">

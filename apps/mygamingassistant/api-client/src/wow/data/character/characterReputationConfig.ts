@@ -1,4 +1,5 @@
-import { TONE_NAME, type ToneName } from "../../types/shared/toneName";
+import type { StandingToneName } from "../../types/character/standingToneName";
+import { TONE_NAME } from "../../types/shared/toneName";
 
 /** The game's standing tiers (Blizzard's `standing.tier`). */
 export const STANDING_TIER = {
@@ -25,11 +26,11 @@ export const STANDING_NAMES: readonly string[] = [
 ];
 
 /** The pane's colours: red, orange, yellow, then green from Friendly up. Indexed by tier. */
-export const STANDING_TONE_KEYS: readonly ToneName[] = [
+export const STANDING_TONE_KEYS: readonly StandingToneName[] = [
   TONE_NAME.danger,
   TONE_NAME.danger,
   TONE_NAME.warning,
-  TONE_NAME.neutral,
+  TONE_NAME.caution,
   TONE_NAME.success,
   TONE_NAME.success,
   TONE_NAME.success,

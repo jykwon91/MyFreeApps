@@ -13,7 +13,7 @@ import { formatWhole } from "./formatWhole";
 import type { CharacterReputation } from "../../types/character/characterReputation";
 import type { CharacterReputationGroup } from "../../types/character/characterReputationGroup";
 import type { ReputationGroupData } from "../../types/character/reputationGroupData";
-import type { ToneName } from "../../types/shared/toneName";
+import type { StandingToneName } from "../../types/character/standingToneName";
 
 const GROUPS: readonly ReputationGroupData[] = reputationGroups.groups;
 
@@ -83,7 +83,7 @@ export function formatStandingProgress(reputation: CharacterReputation): string 
 }
 
 /** What the standing's colour says, for its label and bar. */
-export function standingToneKey(tier: number): ToneName {
+export function standingToneKey(tier: number): StandingToneName {
   return STANDING_TONE_KEYS[clampTier(tier)];
 }
 
