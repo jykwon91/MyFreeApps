@@ -1,3 +1,4 @@
+import { CHARACTER_COPY } from "@mygamingassistant/api-client/wow/data/character/characterCopy";
 import { CLASSES_COPY } from "@mygamingassistant/api-client/wow/data/classes/classesCopy";
 import { DOWNRANK_COPY } from "@mygamingassistant/api-client/wow/data/downrank/downrankCopy";
 import { HUNTER_PETS_COPY } from "@mygamingassistant/api-client/wow/data/hunterPets/hunterPetsCopy";
@@ -7,9 +8,11 @@ import { SPELLBOOK_COPY } from "@mygamingassistant/api-client/wow/data/spellbook
 import { useStackScreenOptions } from "@platform/mobile";
 import { Stack } from "expo-router";
 import { Platform } from "react-native";
+import { CHARACTER_HUB_ROUTE, CHARACTER_SHEET_ROUTE } from "../../../src/constants/wowCharacter";
 import { SERVER_STATUS_MESSAGES } from "../../../src/constants/serverStatus";
 import { WOW_GAME_NAME, WOW_MENU_ROUTE } from "../../../src/constants/wowMenu";
 import ParentBackButton from "../../../src/features/navigation/ParentBackButton";
+import FollowSelectedCharacter from "../../../src/features/wow/character/FollowSelectedCharacter";
 
 // A cold deep link to a WoW page still has the menu underneath.
 export const unstable_settings = { anchor: WOW_MENU_ROUTE };
@@ -17,22 +20,28 @@ export const unstable_settings = { anchor: WOW_MENU_ROUTE };
 export default function WowForeverLayout() {
   const stackOptions = useStackScreenOptions();
   return (
-    <Stack screenOptions={stackOptions}>
-      {/* iOS draws no back button on a nested stack's first screen; Android already does. */}
-      <Stack.Screen
-        name={WOW_MENU_ROUTE}
-        options={{ title: WOW_GAME_NAME, headerLeft: Platform.OS === "ios" ? () => <ParentBackButton /> : undefined }}
-      />
-      <Stack.Screen name="classes/index" options={{ title: CLASSES_COPY.title }} />
-      <Stack.Screen name="classes/[class]" options={{ title: CLASSES_COPY.title }} />
-      <Stack.Screen name="downrank" options={{ title: DOWNRANK_COPY.title }} />
-      <Stack.Screen name="hunter-pets" options={{ title: HUNTER_PETS_COPY.title }} />
-      <Stack.Screen name="macros" options={{ title: MACROS_COPY.title }} />
-      <Stack.Screen name="races/index" options={{ title: RACES_COPY.title }} />
-      <Stack.Screen name="races/[race]" options={{ title: RACES_COPY.title }} />
-      <Stack.Screen name="server-status" options={{ title: SERVER_STATUS_MESSAGES.title }} />
-      <Stack.Screen name="spellbook/index" options={{ title: SPELLBOOK_COPY.title }} />
-      <Stack.Screen name="spellbook/[class]" options={{ title: SPELLBOOK_COPY.title }} />
-    </Stack>
+    <>
+      {/* On every WoW page. */}
+      <FollowSelectedCharacter />
+      <Stack screenOptions={stackOptions}>
+        {/* iOS draws no back button on a nested stack's first screen; Android already does. */}
+        <Stack.Screen
+          name={WOW_MENU_ROUTE}
+          options={{ title: WOW_GAME_NAME, headerLeft: Platform.OS === "ios" ? () => <ParentBackButton /> : undefined }}
+        />
+        <Stack.Screen name={CHARACTER_HUB_ROUTE} options={{ title: CHARACTER_COPY.title }} />
+        <Stack.Screen name={CHARACTER_SHEET_ROUTE} options={{ title: CHARACTER_COPY.title }} />
+        <Stack.Screen name="classes/index" options={{ title: CLASSES_COPY.title }} />
+        <Stack.Screen name="classes/[class]" options={{ title: CLASSES_COPY.title }} />
+        <Stack.Screen name="downrank" options={{ title: DOWNRANK_COPY.title }} />
+        <Stack.Screen name="hunter-pets" options={{ title: HUNTER_PETS_COPY.title }} />
+        <Stack.Screen name="macros" options={{ title: MACROS_COPY.title }} />
+        <Stack.Screen name="races/index" options={{ title: RACES_COPY.title }} />
+        <Stack.Screen name="races/[race]" options={{ title: RACES_COPY.title }} />
+        <Stack.Screen name="server-status" options={{ title: SERVER_STATUS_MESSAGES.title }} />
+        <Stack.Screen name="spellbook/index" options={{ title: SPELLBOOK_COPY.title }} />
+        <Stack.Screen name="spellbook/[class]" options={{ title: SPELLBOOK_COPY.title }} />
+      </Stack>
+    </>
   );
 }

@@ -1,17 +1,19 @@
 import { useTheme } from "@platform/mobile";
 import { useCallback, useRef, type ComponentRef, type ReactNode } from "react";
-import { ScrollView, View } from "react-native";
+import { ScrollView, View, type ScrollViewProps } from "react-native";
 import { scrollIntoView } from "../../../utils/scrollIntoView";
 import { ScrollBackContext } from "./ScrollBackContext";
 import WowScreenFooter from "./WowScreenFooter";
 
 interface WowScreenScrollProps {
   testID: string;
+  /** Pull to refresh, for a screen whose answer can change. */
+  refreshControl?: ScrollViewProps["refreshControl"];
   children: ReactNode;
 }
 
 /** A scrolling WoW screen: its sections, then the footer every WoW screen ends with. */
-export default function WowScreenScroll({ testID, children }: WowScreenScrollProps) {
+export default function WowScreenScroll({ testID, children, refreshControl }: WowScreenScrollProps) {
   const { colors, spacing } = useTheme();
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const contentRef = useRef<ComponentRef<typeof View>>(null);
@@ -25,6 +27,7 @@ export default function WowScreenScroll({ testID, children }: WowScreenScrollPro
       keyboardDismissMode="on-drag"
       keyboardShouldPersistTaps="handled"
       ref={scrollRef}
+      refreshControl={refreshControl}
       style={{ backgroundColor: colors.background }}
       testID={testID}
     >

@@ -14,6 +14,8 @@ import NotFoundRoute from "../app/+not-found";
 import WowForeverLayout, { unstable_settings as wowSettings } from "../app/(app)/wow-forever/_layout";
 import WowMenu from "../app/(app)/wow-forever/index";
 import WowServerStatus from "../app/(app)/wow-forever/server-status";
+import WowCharacters from "../app/(app)/wow-forever/character/index";
+import WowCharacter from "../app/(app)/wow-forever/character/[slug]";
 import WowClasses from "../app/(app)/wow-forever/classes/index";
 import WowClass from "../app/(app)/wow-forever/classes/[class]";
 import WowDownrank from "../app/(app)/wow-forever/downrank";
@@ -44,6 +46,8 @@ export const APP_ROUTES = {
   "(app)/wow-forever/downrank": WowDownrank,
   "(app)/wow-forever/hunter-pets": WowHunterPets,
   "(app)/wow-forever/macros": WowMacros,
+  "(app)/wow-forever/character/index": WowCharacters,
+  "(app)/wow-forever/character/[slug]": WowCharacter,
   "(app)/wow-forever/classes/index": WowClasses,
   "(app)/wow-forever/classes/[class]": WowClass,
   "(app)/wow-forever/races/index": WowRaces,

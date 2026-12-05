@@ -14,6 +14,12 @@ const MESSAGES_BY_STATUS: ReadonlyMap<number, string> = new Map([
   [429, CHARACTER_RATE_LIMITED_MESSAGE],
 ]);
 
+/** Whether asking again could help: not when Blizzard says the name is wrong or unknown. */
+export function canRetryLookup(error: unknown): boolean {
+  const status = statusOf(error);
+  return status !== 400 && status !== 404;
+}
+
 /** A failed lookup (RTK Query's `{ status, data }`) in words. */
 export function characterLookupProblem(error: unknown): string {
   const status = statusOf(error);

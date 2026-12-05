@@ -1,6 +1,7 @@
 import CharacterRender from "@/games/wow-forever/components/character/CharacterRender";
 import CharacterSlotList from "@/games/wow-forever/components/character/CharacterSlotList";
 import { PAPER_DOLL_LEFT, PAPER_DOLL_RIGHT, PAPER_DOLL_WEAPONS } from "@mygamingassistant/api-client/wow/data/character/characterConfig";
+import { characterFullName } from "@mygamingassistant/api-client/wow/lib/character/characterFullName";
 import { itemsBySlot } from "@mygamingassistant/api-client/wow/lib/character/characterGear";
 import type { CharacterResponse } from "@mygamingassistant/api-client/wow/types/character/characterResponse";
 import { CHARACTER_COPY } from "@mygamingassistant/api-client/wow/data/character/characterCopy";
@@ -12,7 +13,7 @@ import { CHARACTER_COPY } from "@mygamingassistant/api-client/wow/data/character
  */
 export default function CharacterGear({ character }: { character: CharacterResponse }) {
   const bySlot = itemsBySlot(character.items);
-  const name = `${character.name} ${character.surname}`;
+  const name = characterFullName(character);
   return (
     <section aria-label="Equipped gear" className="space-y-3">
       <h2 className="text-lg font-semibold">{CHARACTER_COPY.sections.gear}</h2>

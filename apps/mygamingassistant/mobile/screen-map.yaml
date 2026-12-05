@@ -53,10 +53,12 @@ routes:
     not_on_mobile: Not built for the phone yet.
   /wow-forever/changes:
     not_on_mobile: Not built for the phone yet.
+  # A character looked up by name, and the one MGA's pages use.
   /wow-forever/character:
-    not_on_mobile: Not built for the phone yet.
+    screen: (app)/wow-forever/character/index
+  # One character - picture, gear and stats.
   /wow-forever/character/:slug:
-    not_on_mobile: Not built for the phone yet.
+    screen: (app)/wow-forever/character/[slug]
   # The nine classes.
   /wow-forever/classes:
     screen: (app)/wow-forever/classes/index

@@ -1,0 +1,406 @@
+import { COMPANION_GAMES, WOW_FOREVER_SLUG } from "@mygamingassistant/api-client/constants/companionGames";
+import { CHARACTER_COPY } from "@mygamingassistant/api-client/wow/data/character/characterCopy";
+import { loadWowIconFile } from "@mygamingassistant/api-client/wow/data/icons/loadWowIconFile";
+import {
+  CHARACTER_BAD_NAME_MESSAGE,
+  CHARACTER_NO_RESPONSE_MESSAGE,
+  CHARACTER_NOT_FOUND_MESSAGE,
+  CHARACTER_RATE_LIMITED_MESSAGE,
+  CHARACTER_UPSTREAM_MESSAGE,
+} from "@mygamingassistant/api-client/wow/lib/character/characterLookupProblem";
+import { CHARACTER_STATS_TAB_STORAGE_KEY } from "@mygamingassistant/api-client/wow/data/character/characterStatsConfig";
+import { RECENT_CHARACTERS_STORAGE_KEY } from "@mygamingassistant/api-client/wow/data/character/characterConfig";
+import { PLAYER_OVERRIDES_STORAGE_KEY, PLAYER_SETTINGS_STORAGE_KEY } from "@mygamingassistant/api-client/wow/hooks/usePlayerSettings";
+import { readStored, writeStored } from "@mygamingassistant/api-client/wow/lib/platform/deviceStorage";
+import { getWowPlatform } from "@mygamingassistant/api-client/wow/lib/platform/wowPlatform";
+import { FACTION } from "@mygamingassistant/api-client/wow/types/worldMap";
+import { baseApi } from "@platform/core/store/baseApi";
+import { serve } from "@platform/mobile/test-support/fakeServer";
+import type { FakeRoute } from "@platform/mobile/test-support/types/FakeRoute";
+import { act, fireEvent, screen, within } from "@testing-library/react-native";
+import { router } from "expo-router";
+import { AccessibilityInfo, Keyboard } from "react-native";
+import { CHARACTER_MESSAGES, CHARACTER_TEST_IDS } from "../src/constants/wowCharacter";
+import { PHONE_WOW_PAGES } from "../src/constants/wowMenu";
+import { store } from "../src/lib/store";
+import { renderApp } from "../test-support/renderApp";
+import { jasonKwon } from "../test-support/wowCharacterFixtures";
+
+jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
+jest.mock("expo-file-system", () => jest.requireActual("@platform/mobile/test-support/fakeFileSystem"));
+// The real loader, which a test can hold back.
+jest.mock("@mygamingassistant/api-client/wow/data/icons/loadWowIconFile", () => ({
+  loadWowIconFile: jest.fn(jest.requireActual("@mygamingassistant/api-client/wow/data/icons/loadWowIconFile").loadWowIconFile),
+}));
+
+const HUB = "/wow-forever/character";
+const SHEET = `${HUB}/jason-kwon`;
+const ASK = "GET /wow/characters/jason-kwon";
+const HIDDEN = { includeHiddenElements: true };
+const ok = (data: unknown) => () => ({ status: 200, data });
+const fail = (status: number) => () => ({ status, data: { detail: "no" } });
+const never: FakeRoute = () => new Promise(() => undefined);
+const dismiss = jest.spyOn(Keyboard, "dismiss");
+const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibility");
+
+function api(routes: Record<string, FakeRoute> = {}) {
+  return serve({ [ASK]: ok(jasonKwon()), ...routes });
+}
+
+/** The character requests, leaving out what the screens underneath ask. */
+const lookups = (sent: ReturnType<typeof api>) => sent.filter((request) => request.route.startsWith("GET /wow/characters/"));
+
+const field = () => screen.getByLabelText(new RegExp(`^${CHARACTER_COPY.lookupLabel.replace(/[()]/g, "\\$&")}`));
+const lookUpButton = () => screen.getByRole("button", { name: CHARACTER_COPY.lookUp });
+
+const PICTURE = "Jason Kwon in their current gear";
+
+/** Pulls the sheet down. */
+const refresh = () => act(async () => screen.getByTestId(CHARACTER_TEST_IDS.sheet).props.refreshControl.props.onRefresh());
+
+async function lookUp(name: string) {
+  await fireEvent.changeText(field(), name);
+  await fireEvent.press(lookUpButton());
+}
+
+const savedSettings = () => readStored(PLAYER_SETTINGS_STORAGE_KEY, (raw) => raw as Record<string, unknown>, {});
+
+const saveSelected = (level: number) =>
+  writeStored(PLAYER_SETTINGS_STORAGE_KEY, { faction: FACTION.alliance, classId: "warlock", level, characterSlug: "jason-kwon", zoneId: null, position: null });
+
+beforeEach(() => {
+  // The stores keep their last value in memory, so they are written back empty, not just removed.
+  writeStored(RECENT_CHARACTERS_STORAGE_KEY, []);
+  for (const key of [PLAYER_SETTINGS_STORAGE_KEY, PLAYER_OVERRIDES_STORAGE_KEY, CHARACTER_STATS_TAB_STORAGE_KEY]) getWowPlatform().storage.remove(key);
+  store.dispatch(baseApi.util.resetApiState());
+  dismiss.mockClear();
+  announce.mockClear();
+});
+
+describe("the character hub", () => {
+  it("is on the WoW menu", async () => {
+    api();
+    await renderApp("/wow-forever");
+    await fireEvent.press(await screen.findByRole("button", { name: /^Your character, / }));
+    expect(await screen.findByTestId(CHARACTER_TEST_IDS.hub)).toBeTruthy();
+    expect(screen.queryByTestId(CHARACTER_TEST_IDS.selected)).toBeNull();
+    expect(screen.queryByTestId(CHARACTER_TEST_IDS.recent)).toBeNull();
+  });
+
+  it("won't look up nothing", async () => {
+    const sent = api();
+    await renderApp(HUB);
+    await fireEvent.changeText(field(), "   ");
+    expect(lookUpButton()).toBeDisabled();
+    await fireEvent(field(), "submitEditing");
+    expect(lookups(sent)).toHaveLength(0);
+  });
+
+  it("opens the sheet only once Blizzard knows the name, with the keyboard put away, and Back finds it listed", async () => {
+    let answer: () => void = () => {};
+    api({ [ASK]: () => new Promise((resolve) => (answer = () => resolve({ status: 200, data: jasonKwon() }))) });
+    await renderApp(HUB);
+    await lookUp("Jason Kwon");
+    expect(dismiss).toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: CHARACTER_COPY.lookingUp })).toBeBusy();
+    expect(screen.queryByTestId(CHARACTER_TEST_IDS.sheet)).toBeNull();
+    await act(async () => answer());
+    expect(await screen.findByTestId(CHARACTER_TEST_IDS.sheet)).toBeTruthy();
+    await act(async () => router.back());
+    expect(screen.getByTestId(CHARACTER_TEST_IDS.hub)).toBeTruthy();
+    expect(within(screen.getByTestId(CHARACTER_TEST_IDS.recent)).getByRole("button", { name: "Jason Kwon" })).toBeTruthy();
+    expect(field().props.value).toBe("");
+  });
+
+  it("takes the keyboard's search key as Look up", async () => {
+    api();
+    await renderApp(HUB);
+    expect(field().props.returnKeyType).toBe("search");
+    await fireEvent.changeText(field(), "Jason Kwon");
+    await fireEvent(field(), "submitEditing");
+    expect(await screen.findByTestId(CHARACTER_TEST_IDS.sheet)).toBeTruthy();
+  });
+
+  it.each([
+    ["Jason", undefined, CHARACTER_BAD_NAME_MESSAGE],
+    ["Jason Kwon", fail(404), CHARACTER_NOT_FOUND_MESSAGE],
+    ["Jason Kwon", fail(429), CHARACTER_RATE_LIMITED_MESSAGE],
+    ["Jason Kwon", fail(502), CHARACTER_UPSTREAM_MESSAGE],
+    ["Jason Kwon", () => Promise.reject(new Error("offline")), CHARACTER_NO_RESPONSE_MESSAGE],
+  ] as const)("says why %s can't be shown under the field, keeping what was typed: %#", async (name, route, message) => {
+    api(route ? { [ASK]: route as FakeRoute } : {});
+    await renderApp(HUB);
+    await lookUp(name);
+    expect(await screen.findByText(message)).toBeTruthy();
+    expect(field().props.value).toBe(name);
+    expect(field().props.accessibilityLabel).toContain(message);
+    expect(screen.queryByTestId(CHARACTER_TEST_IDS.sheet)).toBeNull();
+    expect(screen.queryByTestId(CHARACTER_TEST_IDS.recent)).toBeNull();
+    await fireEvent.changeText(field(), `${name}x`);
+    expect(screen.queryByText(message)).toBeNull();
+  });
+
+  it("opens nothing for someone who has moved on before the answer came", async () => {
+    let answer: () => void = () => {};
+    writeStored(RECENT_CHARACTERS_STORAGE_KEY, ["ada-vale"]);
+    api({
+      [ASK]: () => new Promise((resolve) => (answer = () => resolve({ status: 200, data: jasonKwon() }))),
+      "GET /wow/characters/ada-vale": ok(jasonKwon({ slug: "ada-vale", name: "Ada", surname: "Vale" })),
+    });
+    await renderApp(HUB);
+    await lookUp("Jason Kwon");
+    await fireEvent.press(screen.getByRole("button", { name: "Ada Vale" }));
+    await screen.findByRole("header", { name: "Ada Vale" });
+    await act(async () => answer());
+    expect(screen.getByRole("header", { name: "Ada Vale" })).toBeTruthy();
+    expect(screen.queryByRole("header", { name: "Jason Kwon" })).toBeNull();
+  });
+
+  it.each([
+    [404, CHARACTER_MESSAGES.selectedGone],
+    [502, CHARACTER_MESSAGES.selectedFailed],
+  ])("says on the selected card why there is no level after a %i", async (status, line) => {
+    saveSelected(30);
+    api({ [ASK]: fail(status) });
+    await renderApp(HUB);
+    expect(await screen.findByRole("button", { name: `MGA's pages use Jason Kwon, ${line}` })).toBeTruthy();
+  });
+
+  it("opens a name with accents, from the field and from a link", async () => {
+    const jose = jasonKwon({ slug: "josé-kwon", name: "José" });
+    api({ "GET /wow/characters/jos%C3%A9-kwon": ok(jose) });
+    await renderApp(HUB);
+    await lookUp("José Kwon");
+    expect(await screen.findByRole("header", { name: "José Kwon" })).toBeTruthy();
+    await act(async () => router.back());
+    await act(async () => router.push(`${HUB}/jos%C3%A9-kwon`));
+    expect(await screen.findByRole("header", { name: "José Kwon" })).toBeTruthy();
+    expect(readStored(RECENT_CHARACTERS_STORAGE_KEY, (raw) => raw as string[], [])).toEqual(["josé-kwon"]);
+  });
+
+  it("shows the selected character on a card of its own, left out of the names looked up before", async () => {
+    writeStored(RECENT_CHARACTERS_STORAGE_KEY, ["jason-kwon", "ada-vale"]);
+    saveSelected(30);
+    api();
+    await renderApp(HUB);
+    const card = await screen.findByRole("button", { name: "MGA's pages use Jason Kwon, Level 37 Gnome Warlock" });
+    const recent = within(screen.getByTestId(CHARACTER_TEST_IDS.recent));
+    expect(recent.getByRole("button", { name: "Ada Vale" })).toBeTruthy();
+    expect(recent.queryByRole("button", { name: "Jason Kwon" })).toBeNull();
+    await fireEvent.press(card);
+    expect(await screen.findByRole("header", { name: "Jason Kwon" })).toBeTruthy();
+  });
+});
+
+describe("a character's sheet", () => {
+  it("opens from a link with a name written out, the menu underneath, and remembers it", async () => {
+    api();
+    await renderApp(`${HUB}/Jason%20Kwon`);
+    expect(await screen.findByRole("header", { name: "Jason Kwon" })).toBeTruthy();
+    expect(screen.getByText("Level 37 Gnome Warlock · item level 28")).toBeTruthy();
+    for (const chip of ["Alliance", "PvP", "<topdeadcenter>"]) expect(screen.getByText(chip)).toBeTruthy();
+    expect(screen.getByText(/^From their last log out, /)).toBeTruthy();
+    expect(readStored(RECENT_CHARACTERS_STORAGE_KEY, (raw) => raw as string[], [])).toEqual(["jason-kwon"]);
+    await act(async () => router.back());
+    expect(await screen.findByTestId("wow-menu")).toBeTruthy();
+  });
+
+  it("stands in with blocks laid out like the loaded sheet", async () => {
+    api({ [ASK]: never });
+    await renderApp(SHEET);
+    await screen.findByRole("progressbar", { name: CHARACTER_MESSAGES.loadingSheet });
+    const blocks = ["render", "name", "line", "chips", "use", "gear", "slot", "stats", "summary", "statTabs", "tabLines", "resistances"] as const;
+    for (const block of blocks) expect(screen.getAllByTestId(CHARACTER_TEST_IDS[block], HIDDEN).length).toBeGreaterThan(0);
+    store.dispatch(baseApi.util.resetApiState());
+    api();
+    await act(async () => router.replace(SHEET));
+    await screen.findByRole("header", { name: "Jason Kwon" });
+    for (const block of blocks) expect(screen.getAllByTestId(CHARACTER_TEST_IDS[block], HIDDEN).length).toBeGreaterThan(0);
+  });
+
+  it.each([
+    [429, CHARACTER_RATE_LIMITED_MESSAGE],
+    [502, CHARACTER_UPSTREAM_MESSAGE],
+  ])("offers to try again after a %i", async (status, message) => {
+    let attempts = 0;
+    api({ [ASK]: () => (++attempts === 1 ? { status, data: null } : { status: 200, data: jasonKwon() }) });
+    await renderApp(SHEET);
+    expect(await screen.findByText(message)).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("header", { name: "Jason Kwon" })).toBeTruthy();
+  });
+
+  it("offers to try again with no connection", async () => {
+    api({ [ASK]: () => Promise.reject(new Error("offline")) });
+    await renderApp(SHEET);
+    expect(await screen.findByText(CHARACTER_NO_RESPONSE_MESSAGE)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
+  });
+
+  it("goes back to the hub from a name Blizzard no longer has", async () => {
+    writeStored(RECENT_CHARACTERS_STORAGE_KEY, ["jason-kwon"]);
+    api({ [ASK]: fail(404) });
+    await renderApp(HUB);
+    await fireEvent.press(screen.getByRole("button", { name: "Jason Kwon" }));
+    expect(await screen.findByText(CHARACTER_NOT_FOUND_MESSAGE)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+    await fireEvent.press(screen.getByRole("button", { name: CHARACTER_MESSAGES.lookUpAnother }));
+    expect(screen.getByTestId(CHARACTER_TEST_IDS.hub)).toBeTruthy();
+    await act(async () => router.back());
+    expect(screen.getByTestId("wow-menu")).toBeTruthy();
+  });
+
+  it.each([
+    ["a name Blizzard doesn't have", SHEET, CHARACTER_NOT_FOUND_MESSAGE, 1],
+    ["a link that is no name", `${HUB}/x`, CHARACTER_BAD_NAME_MESSAGE, 0],
+  ])("puts the hub in place of %s opened from a link", async (_what, url, message, asked) => {
+    const sent = api({ [ASK]: fail(404) });
+    await renderApp(url);
+    expect(await screen.findByText(message)).toBeTruthy();
+    expect(lookups(sent)).toHaveLength(asked);
+    await fireEvent.press(screen.getByRole("button", { name: CHARACTER_MESSAGES.lookUpAnother }));
+    expect(await screen.findByTestId(CHARACTER_TEST_IDS.hub)).toBeTruthy();
+    expect(screen.queryByTestId(CHARACTER_TEST_IDS.sheet)).toBeNull();
+    await act(async () => router.back());
+    expect(screen.getByTestId("wow-menu")).toBeTruthy();
+  });
+
+  it("keeps the sheet, and says it is the last loaded, when a pull to refresh fails", async () => {
+    let attempts = 0;
+    api({ [ASK]: () => (++attempts === 1 ? { status: 200, data: jasonKwon() } : { status: 502, data: null }) });
+    await renderApp(SHEET);
+    await screen.findByRole("header", { name: "Jason Kwon" });
+    await refresh();
+    expect(await screen.findByText(/last loaded/i)).toBeTruthy();
+    expect(screen.getByRole("header", { name: "Jason Kwon" })).toBeTruthy();
+  });
+
+  it("sets MGA's pages to the character, says so, and shows it in use", async () => {
+    api();
+    await renderApp(SHEET);
+    await fireEvent.press(await screen.findByRole("button", { name: CHARACTER_COPY.useForPages }));
+    expect(savedSettings()).toMatchObject({ characterSlug: "jason-kwon", classId: "warlock", faction: FACTION.alliance, level: 37 });
+    expect(screen.getByText(CHARACTER_MESSAGES.nowUses("Jason Kwon"))).toBeTruthy();
+    expect(announce).toHaveBeenCalledWith(CHARACTER_MESSAGES.nowUses("Jason Kwon"));
+    expect(screen.getByText(CHARACTER_COPY.usedByPages)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: CHARACTER_COPY.useForPages })).toBeNull();
+  });
+
+  it("keeps the saved level on the selected character's from any WoW page", async () => {
+    saveSelected(12);
+    api();
+    await renderApp("/wow-forever/classes");
+    await act(async () => jest.advanceTimersByTimeAsync(10));
+    expect(savedSettings()).toMatchObject({ level: 37 });
+  });
+
+  it("says on the phone only what the phone does with the character", () => {
+    const missing = COMPANION_GAMES[WOW_FOREVER_SLUG].features.filter((feature) => !PHONE_WOW_PAGES.has(feature.path));
+    // Page titles as the menu writes them, and the website note's names for pages.
+    const named = [...missing.map((feature) => feature.title), "map", "gear", "food", "trainer", "Auction"];
+    expect(named.filter((word) => new RegExp(`\\b${word}\\b`).test(CHARACTER_COPY.usePhoneNote))).toEqual([]);
+  });
+
+  it("says when there is no picture, and no stats", async () => {
+    api({ [ASK]: ok(jasonKwon({ has_render: false, stats: null, equipped_item_level: null })) });
+    await renderApp(SHEET);
+    expect(await screen.findByText(CHARACTER_COPY.noRender)).toBeTruthy();
+    expect(screen.getByText(CHARACTER_COPY.noStats)).toBeTruthy();
+    expect(screen.getByText("Level 37 Gnome Warlock")).toBeTruthy();
+  });
+
+  it("asks the app's own server for the picture", async () => {
+    api();
+    await renderApp(SHEET);
+    const picture = await screen.findByLabelText(PICTURE);
+    expect(JSON.stringify(picture.props.source)).toContain("/api/wow/characters/jason-kwon/render.png");
+  });
+
+  it.each([jasonKwon().last_login, null])(
+    "keeps a picture no longer than the server does, since it may be older than the log out it came with (%s)",
+    async (lastLogin) => {
+      jest.setSystemTime(new Date("2026-12-05T12:00:00Z"));
+      api({ [ASK]: ok(jasonKwon({ last_login: lastLogin })) });
+      await renderApp(SHEET);
+      await screen.findByLabelText(PICTURE);
+      const kept = () => JSON.stringify(screen.getByLabelText(PICTURE).props.source);
+      const first = kept();
+      jest.setSystemTime(new Date("2026-12-05T12:01:00Z"));
+      await refresh();
+      expect(kept()).toBe(first);
+      jest.setSystemTime(new Date("2026-12-05T12:06:00Z"));
+      await refresh();
+      expect(kept()).not.toBe(first);
+    },
+  );
+
+  it("says a picture couldn't load, and tries it again with the next answer", async () => {
+    api();
+    await renderApp(SHEET);
+    await fireEvent(await screen.findByLabelText(PICTURE), "error", { nativeEvent: { error: "no connection" } });
+    expect(screen.getByText(CHARACTER_MESSAGES.pictureFailed)).toBeTruthy();
+    expect(screen.queryByLabelText(PICTURE)).toBeNull();
+    await act(async () => jest.advanceTimersByTimeAsync(1000));
+    await refresh();
+    expect(screen.getByLabelText(PICTURE)).toBeTruthy();
+  });
+});
+
+describe("the gear", () => {
+  it("lists the sockets in paper-doll order, empty ones saying why", async () => {
+    api();
+    await renderApp(SHEET);
+    await screen.findByRole("header", { name: "Jason Kwon" });
+    const slots = within(screen.getByTestId(CHARACTER_TEST_IDS.gear)).getAllByTestId(CHARACTER_TEST_IDS.slot);
+    // Every socket but the empty ammo pouch.
+    expect(slots).toHaveLength(19);
+    expect(screen.getByLabelText("Neck: Empty")).toBeTruthy();
+    expect(screen.getByLabelText("Off hand: Two-hand weapon equipped")).toBeTruthy();
+    expect(screen.getByText("Repair soon")).toBeTruthy();
+  });
+
+  it("opens an item's tooltip in place, its quality in words", async () => {
+    api();
+    await renderApp(SHEET);
+    const row = await screen.findByRole("button", { name: /^Rare, Rod of the Sleepwalker, Main hand, Item level 32, \+11 Intellect$/ });
+    expect(row).toBeCollapsed();
+    expect(screen.queryByText("54 - 81 Damage")).toBeNull();
+    await fireEvent.press(row);
+    expect(row).toBeExpanded();
+    const details = within(screen.getByTestId(CHARACTER_TEST_IDS.details));
+    for (const line of ["Rare", "Binds when picked up", "Two-Hand · Staff", "54 - 81 Damage", "Speed 3.40", "Item level 32"]) {
+      expect(details.getByText(line)).toBeTruthy();
+    }
+    await fireEvent.press(row);
+    expect(screen.queryByTestId(CHARACTER_TEST_IDS.details)).toBeNull();
+  });
+
+  it("draws empty frames until the icon map arrives, then the icons", async () => {
+    let arrive: () => void = () => {};
+    const real = jest.requireActual<typeof import("@mygamingassistant/api-client/wow/data/icons/loadWowIconFile")>("@mygamingassistant/api-client/wow/data/icons/loadWowIconFile");
+    jest.mocked(loadWowIconFile).mockImplementationOnce(() => new Promise((resolve) => (arrive = () => resolve(real.loadWowIconFile()))));
+    api();
+    await renderApp(SHEET);
+    await screen.findByRole("header", { name: "Jason Kwon" });
+    expect(screen.queryAllByTestId("game-icon", HIDDEN)).toHaveLength(0);
+    await act(async () => arrive());
+    expect((await screen.findAllByTestId("game-icon", HIDDEN)).length).toBeGreaterThan(0);
+  });
+});
+
+describe("the stats", () => {
+  it("opens on the class's tab, shows what gear adds, and remembers a pick", async () => {
+    api();
+    await renderApp(SHEET);
+    expect(await screen.findByRole("tab", { name: "Spell", selected: true })).toBeTruthy();
+    expect(screen.getByLabelText("Agility, 41, +3 from gear, talents and buffs")).toBeTruthy();
+    expect(screen.getByLabelText("Healing, 12")).toBeTruthy();
+    expect(screen.getByLabelText("Shadow resistance, 10")).toBeTruthy();
+    await fireEvent.press(screen.getByRole("tab", { name: "Defenses" }));
+    expect(screen.getByLabelText(/^Armor, 312/)).toBeTruthy();
+    expect(screen.queryByLabelText("Healing, 12")).toBeNull();
+    await act(async () => router.replace("/wow-forever/classes"));
+    await act(async () => router.replace(SHEET));
+    expect(await screen.findByRole("tab", { name: "Defenses", selected: true })).toBeTruthy();
+  });
+});

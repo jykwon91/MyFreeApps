@@ -1,0 +1,58 @@
+import { useLazyGetCharacterQuery } from "@mygamingassistant/api-client/wow/api/wowCharacterApi";
+import { useRecentCharacters } from "@mygamingassistant/api-client/wow/hooks/useRecentCharacters";
+import { CHARACTER_BAD_NAME_MESSAGE, characterLookupProblem } from "@mygamingassistant/api-client/wow/lib/character/characterLookupProblem";
+import { characterSlugFromName } from "@mygamingassistant/api-client/wow/lib/character/characterSlug";
+import { useNavigation, useRouter } from "expo-router";
+import { useRef, useState } from "react";
+import { Keyboard } from "react-native";
+import { characterHref } from "../utils/characterHref";
+
+/**
+ * The hub's name field: asks Blizzard, and opens the character's sheet only once Blizzard knows the name. Until then
+ * the typed name stays, with why under it. A name Blizzard knows is remembered.
+ */
+export function useCharacterLookup() {
+  const router = useRouter();
+  const navigation = useNavigation();
+  const [, remember] = useRecentCharacters();
+  const [lookUp] = useLazyGetCharacterQuery();
+  const [name, setName] = useState("");
+  const [problem, setProblem] = useState<string>();
+  const [isLooking, setIsLooking] = useState(false);
+  // The keyboard's search key and the button can both ask before the screen has drawn again.
+  const isAsking = useRef(false);
+
+  function type(next: string) {
+    setName(next);
+    setProblem(undefined);
+  }
+
+  async function submit(): Promise<void> {
+    if (isAsking.current || !name.trim()) return;
+    // The answer, or why there is none, goes under the field: neither may end up behind the keyboard.
+    Keyboard.dismiss();
+    const slug = characterSlugFromName(name);
+    if (slug === null) {
+      setProblem(CHARACTER_BAD_NAME_MESSAGE);
+      return;
+    }
+    isAsking.current = true;
+    setIsLooking(true);
+    setProblem(undefined);
+    try {
+      await lookUp(slug, true).unwrap();
+    } catch (error) {
+      setProblem(characterLookupProblem(error));
+      return;
+    } finally {
+      isAsking.current = false;
+      setIsLooking(false);
+    }
+    remember(slug);
+    setName("");
+    // Someone who has moved on meanwhile isn't pulled to the sheet.
+    if (navigation.isFocused()) router.push(characterHref(slug));
+  }
+
+  return { name, problem, isLooking, type, submit };
+}
