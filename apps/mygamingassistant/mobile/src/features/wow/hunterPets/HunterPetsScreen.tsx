@@ -2,10 +2,10 @@ import { HUNTER_PETS_COPY } from "@mygamingassistant/api-client/wow/data/hunterP
 import { HUNTER_PETS_STATUS } from "@mygamingassistant/api-client/wow/data/hunterPets/hunterPetsConfig";
 import { useHunterPets } from "@mygamingassistant/api-client/wow/hooks/useHunterPets";
 import { SectionError, SegmentedControl, useTheme } from "@platform/mobile";
-import { useState } from "react";
 import { View } from "react-native";
 import { PET_MESSAGES, PETS_TEST_ID, PETS_VIEWS } from "../../../constants/wowHunterPets";
 import { WOW_MENU_ROUTE } from "../../../constants/wowMenu";
+import { useLinkedQuery } from "../../../hooks/useLinkedQuery";
 import { usePetsParams } from "../../../hooks/usePetsParams";
 import { useStackAnchor } from "../../../hooks/useStackAnchor";
 import WowScreenScroll from "../shared/WowScreenScroll";
@@ -20,8 +20,8 @@ export default function HunterPetsScreen() {
   const { colors, spacing } = useTheme();
   const state = useHunterPets();
   const { filters, view, change } = usePetsParams();
-  // Typing stays out of the address; a link's search only starts it off.
-  const [query, setQuery] = useState(filters.query);
+  // Typing stays out of the address; a link's search starts it off.
+  const [query, setQuery] = useLinkedQuery(filters.query);
 
   function renderBody() {
     if (state.status === HUNTER_PETS_STATUS.ready) {

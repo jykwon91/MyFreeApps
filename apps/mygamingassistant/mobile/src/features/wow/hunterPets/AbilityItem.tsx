@@ -31,11 +31,13 @@ export default function AbilityItem({ ability, families, teachers }: AbilityItem
       <CollapsibleHeader
         action={<Chevron color={colors.foreground} size={ABILITY_CHEVRON_SIZE} />}
         actionLabel={spoken}
+        aside={<Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>{ranks}</Text>}
         below={
-          <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing.sm, paddingLeft: PET_ICON_SIZE + spacing.sm }}>
-            <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>{ranks}</Text>
-            {ability.isNew ? <Chip label={HUNTER_PETS_COPY.newInForever} /> : null}
-          </View>
+          ability.isNew ? (
+            <View style={{ flexDirection: "row", paddingLeft: PET_ICON_SIZE + spacing.sm }}>
+              <Chip label={HUNTER_PETS_COPY.newInForever} />
+            </View>
+          ) : null
         }
         headingLabel={spoken}
         isOpen={isOpen}

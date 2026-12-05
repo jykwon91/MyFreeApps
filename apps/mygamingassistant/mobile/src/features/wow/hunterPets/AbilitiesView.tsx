@@ -6,11 +6,13 @@ import type { TamableBeast } from "@mygamingassistant/api-client/wow/types/hunte
 import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
 import { useTheme } from "@platform/mobile";
 import { Text, View } from "react-native";
+import { petsViewHeading } from "../../../utils/petsViewHeading";
 import ProvenanceBadge from "../shared/ProvenanceBadge";
 import WowScreenScroll from "../shared/WowScreenScroll";
 import AbilityItem from "./AbilityItem";
 import FamilyField from "./FamilyField";
 import HunterPetsAbout from "./HunterPetsAbout";
+import PetViewHeading from "./PetViewHeading";
 
 interface AbilitiesViewProps {
   data: HunterPetsData;
@@ -28,9 +30,7 @@ export default function AbilitiesView({ data, family, onFamilyChange, teachers }
     <WowScreenScroll testID="pet-abilities">
       <FamilyField families={data.families} family={family} onChange={onFamilyChange} />
       <View style={{ gap: spacing.sm }}>
-        <Text accessibilityRole="header" style={{ fontSize: fontSize.lg, fontWeight: "600", color: colors.foreground }}>
-          {family ? HUNTER_PETS_COPY.familyAbilitiesTitle(family.name) : HUNTER_PETS_COPY.abilitiesTitle}
-        </Text>
+        <PetViewHeading title={petsViewHeading("abilities", family?.name ?? null)} />
         <ProvenanceBadge provenance={PROVENANCE.client} />
         <Text style={note}>{HUNTER_PETS_COPY.abilitiesIntro}</Text>
       </View>

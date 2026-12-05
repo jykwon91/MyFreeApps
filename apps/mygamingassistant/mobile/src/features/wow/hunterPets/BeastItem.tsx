@@ -21,7 +21,7 @@ function BeastItem({ beast, familyName }: BeastItemProps) {
   const details = beastDetailLine(beast, familyName);
   const note = { fontSize: fontSize.sm, color: colors.mutedForeground };
   return (
-    <View style={{ gap: spacing.xs, paddingVertical: spacing.md }}>
+    <View style={{ gap: spacing.xs, paddingVertical: spacing.md, borderTopWidth: 1, borderColor: colors.border }} testID="pet-beast">
       <Text accessibilityRole="header" style={{ fontSize: fontSize.md, fontWeight: "600", color: colors.foreground }}>
         {beast.name}
       </Text>

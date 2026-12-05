@@ -1,8 +1,10 @@
 import { teachersBySpell } from "@mygamingassistant/api-client/wow/lib/hunterPets/teachersBySpell";
 import type { BeastFilters } from "@mygamingassistant/api-client/wow/types/hunterPets/beastFilters";
 import type { HunterPetsData } from "@mygamingassistant/api-client/wow/types/hunterPets/hunterPetsData";
+import { useAnnouncement } from "@platform/mobile";
 import { useMemo } from "react";
 import type { PetsView } from "../../../types/PetsView";
+import { petsViewHeading } from "../../../utils/petsViewHeading";
 import AbilitiesView from "./AbilitiesView";
 import BeastsView from "./BeastsView";
 import FamiliesView from "./FamiliesView";
@@ -21,6 +23,8 @@ export default function HunterPetsContent({ data, view, filters, query, onQueryC
   const teachers = useMemo(() => teachersBySpell(data.beasts), [data.beasts]);
   // A family the data doesn't have narrows nothing.
   const family = data.families.find((each) => each.slug === filters.family) ?? null;
+  // Another list takes the old one's place without a new screen, so a screen reader is told what's there now.
+  useAnnouncement(petsViewHeading(view, family?.name ?? null), "polite", { onChangeOnly: true });
 
   if (view === "families") {
     return <FamiliesView data={data} onPick={(slug) => change({ family: slug }, "abilities")} picked={family} />;
@@ -36,9 +40,8 @@ export default function HunterPetsContent({ data, view, filters, query, onQueryC
         onQueryChange("");
         change({ family: null, query: "" });
       }}
-      onFamilyChange={(slug) => change({ family: slug })}
+      onFiltersChange={(patch) => change(patch)}
       onQueryChange={onQueryChange}
-      onSortChange={(sort) => change({ sort })}
       query={query}
       sort={filters.sort}
     />

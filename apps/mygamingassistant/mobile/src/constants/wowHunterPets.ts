@@ -14,12 +14,17 @@ export const PET_MESSAGES = {
   viewLabel: "Show",
   views: { families: "Families", abilities: "Abilities", beasts: "Beasts" },
   picked: "Picked",
-  ownAbilities: (names: readonly string[]) => `Own abilities: ${names.join(", ")}`,
+  notEveryFamilyLearns: (names: readonly string[]) => `Not every family learns: ${names.join(", ")}`,
   learnedByEvery: "Learned by every family",
   rankLine: (rank: number, level: number) => `Rank ${rank} · pet level ${level}`,
   clearSearchAndFamily: "Clear search and family",
+  clearSearch: "Clear search",
+  clearFamily: "Clear family",
   ...RETRY_MESSAGES,
 } as const;
+
+/** The beast filters kept in the sheet. */
+export const BEAST_FILTER_KIND = { family: "family", sort: "sort" } as const;
 
 export const PET_ICON_SIZE = 32;
 export const TAUGHT_ICON_SIZE = 16;

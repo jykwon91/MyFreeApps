@@ -2940,7 +2940,8 @@ lines), one with a page per entry also joins `PHONE_WOW_DETAIL_PAGES`, and a lin
 `wowPhoneHref` / `WowLink`, so nothing links to a page that isn't built. Every WoW screen ends with `WowScreenFooter`. The other
 WoW pages stay `not_on_mobile: Not built for the phone yet.`, and a link to one gets a notice with the way to the WoW menu.
 Hunter pets shows one list at a time (`?view=families|abilities|beasts`, replaced; with none, a linked `q` or `family` picks it,
-`utils/petsView.ts`). Its beast search stays on the screen: the address only starts it off.
+`utils/petsView.ts`). Its beast search stays on the screen: the address only starts it off, and a different linked `q`
+replaces it. The beasts' family and sort are behind the shared Filters button.
 
 ## Architecture Rules
 

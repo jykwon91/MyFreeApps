@@ -4,10 +4,12 @@ import type { HunterPetsData } from "@mygamingassistant/api-client/wow/types/hun
 import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
 import { useTheme } from "@platform/mobile";
 import { Text, View } from "react-native";
+import { petsViewHeading } from "../../../utils/petsViewHeading";
 import ProvenanceBadge from "../shared/ProvenanceBadge";
 import WowScreenScroll from "../shared/WowScreenScroll";
 import FamilyRow from "./FamilyRow";
 import HunterPetsAbout from "./HunterPetsAbout";
+import PetViewHeading from "./PetViewHeading";
 
 interface FamiliesViewProps {
   data: HunterPetsData;
@@ -17,12 +19,15 @@ interface FamiliesViewProps {
 
 /** Every pet family; picking one shows its abilities. */
 export default function FamiliesView({ data, picked, onPick }: FamiliesViewProps) {
-  const { colors, fontSize } = useTheme();
+  const { colors, spacing, fontSize } = useTheme();
   return (
     <WowScreenScroll testID="pet-families">
-      <ProvenanceBadge provenance={PROVENANCE.client} />
-      <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>{HUNTER_PETS_COPY.familiesIntro}</Text>
-      <View>
+      <View style={{ gap: spacing.sm }}>
+        <PetViewHeading title={petsViewHeading("families", null)} />
+        <ProvenanceBadge provenance={PROVENANCE.client} />
+        <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>{HUNTER_PETS_COPY.familiesIntro}</Text>
+      </View>
+      <View style={{ gap: spacing.sm }}>
         {data.families.map((family) => (
           <FamilyRow
             abilities={data.abilities}

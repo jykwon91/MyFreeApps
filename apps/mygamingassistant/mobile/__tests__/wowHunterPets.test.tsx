@@ -22,6 +22,7 @@ jest.mock("@mygamingassistant/api-client/wow/lib/hunterPets/loadHunterPets", () 
 }));
 
 const PAGE = "/wow-forever/hunter-pets";
+const CAT_OWN_LINE = "Not every family learns: Bite, Claw, Dash, Prowl";
 const HIDDEN = { includeHiddenElements: true };
 const load = jest.mocked(loadHunterPets);
 const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibilityWithOptions");
@@ -46,7 +47,9 @@ beforeEach(() => {
 describe("the pet families", () => {
   it("lists each with its modifiers, food and own abilities, and says where it comes from", async () => {
     await renderApp(PAGE);
-    expect(await screen.findByRole("button", { name: /^Cat, Damage \+\d+% · Armor .*, Eats .*, Own abilities: .*Prowl/ })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: /^Cat, Damage \+\d+% · Armor .*, Eats .*, Not every family learns: .*Prowl/ })).toBeTruthy();
+    expect(screen.getByText(CAT_OWN_LINE)).toBeTruthy();
+    expect(screen.getByRole("header", { name: "Pet families" })).toBeTruthy();
     expect(screen.getByRole("tab", { name: "Families", selected: true })).toBeTruthy();
     expect(screen.getByRole("button", { name: /^Fox, New in Forever, / })).toBeTruthy();
     expect(screen.getByTestId(WOW_FOOTER_TEST_ID)).toBeTruthy();
@@ -63,10 +66,25 @@ describe("the pet families", () => {
     expect(screen).toHaveSearchParams({ family: "cat", view: "abilities" });
     expect(screen.getByRole("header", { name: "Cat abilities" })).toBeTruthy();
     await fireEvent.press(screen.getByRole("tab", { name: "Families" }));
-    expect(screen.getByRole("button", { name: /^Cat, Picked, / })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Cat, /, selected: true })).toBeTruthy();
+    expect(screen.getByText("Picked")).toBeTruthy();
     await act(async () => router.back());
     expect(screen.queryByTestId("wow-hunter-pets")).toBeNull();
     expect(screen.getByTestId("wow-menu")).toBeTruthy();
+  });
+});
+
+describe("changing lists", () => {
+  it("tells a screen reader what is there now, after a family or a tab is picked", async () => {
+    await renderApp(PAGE);
+    await screen.findByRole("button", { name: /^Cat, / });
+    expect(announce).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByRole("button", { name: /^Cat, / }));
+    expect(announce).toHaveBeenLastCalledWith("Cat abilities", { queue: true });
+    await fireEvent.press(screen.getByRole("tab", { name: "Beasts" }));
+    expect(announce).toHaveBeenLastCalledWith("Tamable beasts", { queue: true });
+    await fireEvent.press(screen.getByRole("tab", { name: "Families" }));
+    expect(announce).toHaveBeenLastCalledWith("Pet families", { queue: true });
   });
 });
 
@@ -149,6 +167,14 @@ describe("the tamable beasts", () => {
     expect(screen.getByDisplayValue("mulgore")).toBeTruthy();
   });
 
+  it("takes a new search from a link that arrives while it is open", async () => {
+    await renderApp(`${PAGE}?q=durotar`);
+    await fireEvent.changeText(await screen.findByLabelText("Search"), "teldrassil");
+    await act(async () => router.setParams({ q: "mulgore" }));
+    expect(screen.getByDisplayValue("mulgore")).toBeTruthy();
+    expect(screen.getByText(countFor({ query: "mulgore" }))).toBeTruthy();
+  });
+
   it("reads out the new count only once the typing stops", async () => {
     await renderApp(`${PAGE}?view=beasts`);
     const search = await screen.findByLabelText("Search");
@@ -159,17 +185,23 @@ describe("the tamable beasts", () => {
     expect(announce.mock.calls).toEqual([[countFor({ query: "durotar" }), { queue: true }]]);
   });
 
-  it("narrows by family, which its rows then leave out, and sorts", async () => {
+  it("narrows by family, which its rows then leave out, and sorts, from the Filters sheet", async () => {
     await renderApp(`${PAGE}?view=beasts`);
+    expect(await screen.findByRole("header", { name: "Tamable beasts" })).toBeTruthy();
     expect((await screen.findAllByText(/^[A-Z][\w ]+ · level \d/)).length).toBeGreaterThan(0);
-    await fireEvent.press(screen.getByRole("button", { name: "Family, Every family" }));
-    await fireEvent.press(await screen.findByRole("radio", { name: "Cat" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Filters" }));
+    await fireEvent.press(await screen.findByRole("checkbox", { name: "Family: Cat" }));
+    await fireEvent.press(screen.getByRole("checkbox", { name: "Sort by: Zone, A to Z" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Done" }));
     expect(screen.getByText(countFor({ family: family("cat").slug }))).toBeTruthy();
     expect(screen.queryAllByText(/^Cat · level/)).toHaveLength(0);
     expect(screen.getAllByText(/^level \d/).length).toBeGreaterThan(0);
-    await fireEvent.press(screen.getByRole("button", { name: "Sort by, Level, lowest first" }));
-    await fireEvent.press(await screen.findByRole("radio", { name: "Zone, A to Z" }));
     expect(screen).toHaveSearchParams({ view: "beasts", family: "cat", sort: "zone" });
+    expect(screen.getByRole("button", { name: "Filters (2)" })).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: "Remove filter: Zone, A to Z" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Remove filter: Cat" }));
+    expect(screen).toHaveSearchParams({ view: "beasts" });
+    expect(screen.getByText(countFor({}))).toBeTruthy();
   });
 
   it("names what a beast teaches", async () => {
@@ -187,6 +219,13 @@ describe("the tamable beasts", () => {
     expect(screen.getByText(countFor({}))).toBeTruthy();
     expect(screen).toHaveSearchParams({ view: "beasts" });
     expect(screen.queryByDisplayValue("zzzz")).toBeNull();
+  });
+
+  it("names only what is set on the way out of an empty list", async () => {
+    await renderApp(`${PAGE}?q=zzzz`);
+    // By its words: the field's own cross reads the same, and does the same.
+    await fireEvent.press(await screen.findByText("Clear search"));
+    expect(screen.getByText(countFor({}))).toBeTruthy();
   });
 
   it("says where they come from above the list", async () => {
