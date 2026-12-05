@@ -1,21 +1,20 @@
-import type { Game } from "@mygamingassistant/api-client/types/game";
 import { MIN_TOUCH_TARGET, useTheme } from "@platform/mobile";
 import { Pressable, Text, View } from "react-native";
 import { IN_APP_LINK_GLYPH } from "../../constants/gameBoard";
-import { phoneGameTagline } from "../../utils/phoneGameTagline";
+import { GAME_NAME_LINE_HEIGHT, GAME_TAGLINE_LINE_HEIGHT } from "../../constants/mapBoardLayout";
 
 interface GameCardProps {
-  game: Game;
+  name: string;
+  tagline: string;
   onPress: () => void;
 }
 
 /** One game on the Games tab: its name and what it offers. */
-export default function GameCard({ game, onPress }: GameCardProps) {
+export default function GameCard({ name, tagline, onPress }: GameCardProps) {
   const { colors, spacing, radius, fontSize } = useTheme();
-  const tagline = phoneGameTagline(game);
   return (
     <Pressable
-      accessibilityLabel={`${game.name}, ${tagline}`}
+      accessibilityLabel={`${name}, ${tagline}`}
       accessibilityRole="button"
       onPress={onPress}
       style={({ pressed }) => ({
@@ -31,8 +30,8 @@ export default function GameCard({ game, onPress }: GameCardProps) {
       })}
     >
       <View style={{ flex: 1, gap: spacing.xs }}>
-        <Text style={{ fontSize: fontSize.lg, fontWeight: "600", color: colors.foreground }}>{game.name}</Text>
-        <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>{tagline}</Text>
+        <Text style={{ fontSize: fontSize.lg, lineHeight: GAME_NAME_LINE_HEIGHT, fontWeight: "600", color: colors.foreground }}>{name}</Text>
+        <Text style={{ fontSize: fontSize.sm, lineHeight: GAME_TAGLINE_LINE_HEIGHT, color: colors.mutedForeground }}>{tagline}</Text>
       </View>
       <Text importantForAccessibility="no" style={{ fontSize: fontSize.md, color: colors.mutedForeground }}>
         {IN_APP_LINK_GLYPH}

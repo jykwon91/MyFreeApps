@@ -1,7 +1,8 @@
 import { baseApi } from "@platform/core/store/baseApi";
+import { SHOWING_LAST_LOADED_MESSAGE } from "@platform/mobile";
 import { serve } from "@platform/mobile/test-support/fakeServer";
-import { fireEvent, screen } from "@testing-library/react-native";
-import { Linking } from "react-native";
+import { act, fireEvent, screen, within } from "@testing-library/react-native";
+import { Linking, StyleSheet } from "react-native";
 import { store } from "../src/lib/store";
 import { GAMES, LINEUP_IDS, LINEUPS, MAPS, MIRAGE, OTHER_COMPANION } from "../test-support/gameFixtures";
 import { renderApp } from "../test-support/renderApp";
@@ -10,6 +11,13 @@ jest.mock("react-native-safe-area-context", () => jest.requireActual("react-nati
 
 const openURL = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
 const CS2_CARD = "Counter-Strike 2, Utility lineups by map";
+const WOW_CARD = "World of Warcraft: Forever, Spellbook, Classes, Macros & more";
+const OTHERS_FAILED = "Couldn't load the other games. Check your connection and try again. WoW Forever works offline.";
+const never = () => new Promise<never>(() => undefined);
+const unreachable = () => {
+  throw Object.assign(new Error("Network Error"), { isAxiosError: true });
+};
+const cardLabels = () => within(screen.getByTestId("games-list")).getAllByRole("button", { name: /, / }).map((card) => card.props.accessibilityLabel);
 const ok = (data: unknown) => () => ({ status: 200, data });
 
 async function openFilters(): Promise<void> {
@@ -40,7 +48,7 @@ describe("the Games tab", () => {
     serve(API);
     await renderApp();
     await screen.findByRole("button", { name: CS2_CARD });
-    expect(screen.getByRole("button", { name: "WoW Forever, Spellbook, Classes, Macros & more" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: WOW_CARD })).toBeTruthy();
     expect(screen.queryByRole("link")).toBeNull();
     expect(openURL).not.toHaveBeenCalled();
   });
@@ -52,18 +60,114 @@ describe("the Games tab", () => {
     expect(screen.queryByText(OTHER_COMPANION.name)).toBeNull();
   });
 
-  it("says when the games can't load, and tries again on request", async () => {
-    let attempts = 0;
-    serve({ ...API, "GET /games": () => (++attempts === 1 ? { status: 500, data: null } : { status: 200, data: GAMES }) });
+  it("lists the games in the server's order with WoW Forever last, and only once", async () => {
+    serve(API);
     await renderApp();
-    await fireEvent.press(await screen.findByRole("button", { name: "Try again" }));
-    expect(await screen.findByRole("button", { name: CS2_CARD })).toBeTruthy();
+    await screen.findByRole("button", { name: CS2_CARD });
+    expect(cardLabels()).toEqual([CS2_CARD, "Valorant, Utility lineups by map", WOW_CARD]);
   });
 
-  it("says so when there are no games", async () => {
+  it("opens WoW Forever on a first launch with no connection", async () => {
+    serve({ "GET /games": unreachable });
+    await renderApp();
+    expect(await screen.findByText(OTHERS_FAILED)).toBeTruthy();
+    expect(cardLabels()).toEqual([WOW_CARD]);
+    await fireEvent.press(screen.getByRole("button", { name: WOW_CARD }));
+    expect(await screen.findByTestId("wow-menu")).toBeTruthy();
+  });
+
+  it("offers WoW Forever under the placeholder while the other games load", async () => {
+    serve({ "GET /games": never });
+    await renderApp();
+    expect(await screen.findByRole("progressbar", { name: "Loading games" })).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: WOW_CARD }));
+    expect(await screen.findByTestId("wow-menu")).toBeTruthy();
+  });
+
+  it("says when the other games can't load, and tries again on request", async () => {
+    let answer: (reply: { status: number; data: unknown }) => void = () => undefined;
+    let attempts = 0;
+    serve({
+      ...API,
+      "GET /games": () => (++attempts === 1 ? { status: 500, data: null } : new Promise((resolve) => (answer = resolve))),
+    });
+    await renderApp();
+    await fireEvent.press(await screen.findByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("button", { name: "Trying again…", busy: true })).toBeTruthy();
+    expect(screen.getByRole("button", { name: WOW_CARD })).toBeTruthy();
+    await act(async () => answer({ status: 200, data: GAMES }));
+    expect(await screen.findByRole("button", { name: CS2_CARD })).toBeTruthy();
+    expect(attempts).toBe(2);
+    expect(screen.queryByText(OTHERS_FAILED)).toBeNull();
+  });
+
+  async function pullToRefresh(): Promise<void> {
+    await act(async () => {
+      await screen.getByTestId("games-list").props.refreshControl.props.onRefresh();
+    });
+  }
+
+  it("keeps the cards, and says they are the last loaded, when a refresh fails", async () => {
+    let attempts = 0;
+    serve({ ...API, "GET /games": () => (++attempts === 1 ? { status: 200, data: GAMES } : { status: 500, data: null }) });
+    await renderApp();
+    await screen.findByRole("button", { name: CS2_CARD });
+    await pullToRefresh();
+    expect(await screen.findByText(SHOWING_LAST_LOADED_MESSAGE)).toBeTruthy();
+    expect(cardLabels()).toEqual([CS2_CARD, "Valorant, Utility lineups by map", WOW_CARD]);
+    expect(screen.queryByText(OTHERS_FAILED)).toBeNull();
+    expect(screen.queryByRole("progressbar", { name: "Loading games" })).toBeNull();
+  });
+
+  it("keeps WoW Forever alone under the notice when a refresh of an empty list fails", async () => {
+    let attempts = 0;
+    serve({ ...API, "GET /games": () => (++attempts === 1 ? { status: 200, data: [] } : { status: 500, data: null }) });
+    await renderApp();
+    await screen.findByRole("button", { name: WOW_CARD });
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(0);
+    });
+    await pullToRefresh();
+    expect(await screen.findByText(SHOWING_LAST_LOADED_MESSAGE)).toBeTruthy();
+    expect(attempts).toBe(2);
+    expect(cardLabels()).toEqual([WOW_CARD]);
+    expect(screen.queryByText(OTHERS_FAILED)).toBeNull();
+    expect(screen.queryByRole("progressbar", { name: "Loading games" })).toBeNull();
+  });
+
+  it("shows WoW Forever alone when the server lists no games", async () => {
     serve({ ...API, "GET /games": ok([]) });
     await renderApp();
-    expect(await screen.findByText("No games yet")).toBeTruthy();
+    expect(await screen.findByRole("button", { name: WOW_CARD })).toBeTruthy();
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(0);
+    });
+    expect(screen.queryByRole("progressbar", { name: "Loading games" })).toBeNull();
+    expect(cardLabels()).toEqual([WOW_CARD]);
+  });
+});
+
+describe("the Games tab's placeholder", () => {
+  const HIDDEN = { includeHiddenElements: true };
+
+  it("sizes each bar by a line of the card's own text, so WoW Forever doesn't move when the cards arrive at any text size", async () => {
+    serve({ "GET /games": never });
+    await renderApp();
+    await screen.findByRole("progressbar", { name: "Loading games" });
+    for (const [line, text] of [
+      ["name", "World of Warcraft: Forever"],
+      ["tagline", "Spellbook, Classes, Macros & more"],
+    ]) {
+      const { fontSize, lineHeight } = StyleSheet.flatten(screen.getByText(text).props.style);
+      const sizers = screen.getAllByTestId(`game-skeleton-${line}-size`, HIDDEN);
+      expect(sizers).toHaveLength(2);
+      for (const sizer of sizers) {
+        expect(sizer).toHaveStyle({ fontSize, lineHeight });
+        // Left to scale with the phone's text size, as the card's text is.
+        expect(sizer.props.allowFontScaling).not.toBe(false);
+      }
+      for (const bar of screen.getAllByTestId(`game-skeleton-${line}`, HIDDEN)) expect(bar).toHaveStyle({ height: "100%" });
+    }
   });
 });
 

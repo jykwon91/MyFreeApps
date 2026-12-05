@@ -4,11 +4,9 @@ export const IN_APP_LINK_GLYPH = "›";
 
 export const GAMES_MESSAGES = {
   loading: "Loading games",
-  loadFailed: "Couldn't load the games.",
+  loadFailed: "Couldn't load the other games. Check your connection and try again. WoW Forever works offline.",
   checkConnection: "Check your connection and try again.",
   ...RETRY_MESSAGES,
-  emptyHeading: "No games yet",
-  emptyBody: "There are no games to show right now.",
 } as const;
 
 export const MAPS_MESSAGES = {

@@ -16,6 +16,7 @@ export const WOW_FOREVER_SLUG = "wow-forever";
 export const COMPANION_GAMES: Readonly<Record<string, CompanionGameEntry>> = {
   [WOW_FOREVER_SLUG]: {
     slug: WOW_FOREVER_SLUG,
+    name: "World of Warcraft: Forever",
     landingPath: "/wow-forever",
     tagline: "World map, profession leveling & item compare",
     categories: [

@@ -9,6 +9,10 @@ export const MINIMAP_THUMB_SIZE = 120;
 export const MAP_CARD_PICTURE_SIZE = 48;
 export const MAP_COLUMNS = 2;
 
+/** The height of a game card's two lines, set on the card so its placeholder can be exactly as tall. */
+export const GAME_NAME_LINE_HEIGHT = 24;
+export const GAME_TAGLINE_LINE_HEIGHT = 20;
+
 /** How many stand-ins a loading screen draws. */
 export const GAME_SKELETON_CARDS = 2;
 export const MAP_SKELETON_ROWS = 3;
