@@ -63,6 +63,34 @@ describe("a whole-number field", () => {
     expect(screen.getByDisplayValue("20")).toBeTruthy();
   });
 
+  it("hands over what its caller says an emptied field amounts to, and keeps the box empty meanwhile", async () => {
+    function Bonus() {
+      const [value, setValue] = useState<number | null>(30);
+      return <NumberField emptiedAs={0} label="Level" max={60} min={0} onChange={(next) => { changed(next); setValue(next); }} value={value} />;
+    }
+    await render(<Bonus />);
+    await type("");
+    expect(changed.mock.calls).toEqual([[0]]);
+    expect(screen.getByDisplayValue("")).toBeTruthy();
+    await leave();
+    expect(screen.getByDisplayValue("0")).toBeTruthy();
+  });
+
+  it("hands back the value it was entered with when emptied, for a field that always has one", async () => {
+    function Required() {
+      const [value, setValue] = useState<number | null>(60);
+      return <NumberField emptiedAs="valueOnEntry" label="Level" max={60} min={1} onChange={(next) => { changed(next); setValue(next); }} value={value} />;
+    }
+    await render(<Required />);
+    await enter();
+    await type("6");
+    await type("");
+    expect(changed.mock.calls).toEqual([[6], [60]]);
+    expect(screen.getByDisplayValue("")).toBeTruthy();
+    await leave();
+    expect(screen.getByDisplayValue("60")).toBeTruthy();
+  });
+
   it("follows a value changed from outside", async () => {
     const { rerender } = await render(<NumberField label="Level" max={60} min={1} onChange={changed} value={12} />);
     await rerender(<NumberField label="Level" max={60} min={1} onChange={changed} value={null} />);

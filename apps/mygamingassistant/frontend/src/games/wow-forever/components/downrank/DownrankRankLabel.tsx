@@ -1,5 +1,6 @@
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
 import { DOWNRANK_PROVENANCE_DETAIL } from "@mygamingassistant/api-client/wow/data/downrank/downrankLabels";
+import { downrankRankLevelLine } from "@mygamingassistant/api-client/wow/lib/downrank/downrankRankFacts";
 import type { DownrankRow } from "@mygamingassistant/api-client/wow/types/downrank/downrankRow";
 import { DOWNRANK_COPY } from "@mygamingassistant/api-client/wow/data/downrank/downrankCopy";
 
@@ -17,8 +18,7 @@ export default function DownrankRankLabel({ row }: DownrankRankLabelProps) {
         {rank.from === "classic" ? <ProvenanceBadge provenance="classic" detail={DOWNRANK_PROVENANCE_DETAIL.classicRank} /> : null}
       </span>
       <span className="text-xs text-muted-foreground">
-        {row.learnable ? DOWNRANK_COPY.learnedAt(rank.level) : DOWNRANK_COPY.learnAt(rank.level)}
-        {rank.fullBonusUntil !== null ? ` · ${DOWNRANK_COPY.fullBonusTo(rank.fullBonusUntil)}` : ""}
+        {downrankRankLevelLine(row)}
       </span>
     </span>
   );

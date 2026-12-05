@@ -1,31 +1,9 @@
-import { useCallback, useEffect, useState } from "react";
 import { loadDownrank } from "../lib/downrank/loadDownrank";
-import type { DownrankFamily } from "../types/downrank/downrankFamily";
 import type { DownrankLoadState } from "../types/downrank/downrankLoadState";
-
-interface Loaded {
-  attempt: number;
-  families: readonly DownrankFamily[] | null;
-}
+import { useRetryableLoad } from "./useRetryableLoad";
 
 /** The calculator's spell families (a lazy chunk, loaded once); loads again on retry after a failure. */
 export function useDownrankData(): DownrankLoadState {
-  const [attempt, setAttempt] = useState(0);
-  const [loaded, setLoaded] = useState<Loaded | null>(null);
-  const retry = useCallback(() => setAttempt((n) => n + 1), []);
-
-  useEffect(() => {
-    let live = true;
-    loadDownrank().then(
-      (families) => live && setLoaded({ attempt, families }),
-      () => live && setLoaded({ attempt, families: null }),
-    );
-    return () => {
-      live = false;
-    };
-  }, [attempt]);
-
-  if (!loaded) return { status: "loading" };
-  if (loaded.families) return { status: "ready", families: loaded.families };
-  return { status: "error", retry, retrying: loaded.attempt !== attempt };
+  const state = useRetryableLoad(loadDownrank);
+  return state.status === "ready" ? { status: "ready", families: state.data } : state;
 }

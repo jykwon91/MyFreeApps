@@ -2,6 +2,7 @@ import clsx from "clsx";
 import DownrankBestChips from "@/games/wow-forever/components/downrank/DownrankBestChips";
 import DownrankRankLabel from "@/games/wow-forever/components/downrank/DownrankRankLabel";
 import { formatAmount, formatCast, formatRate, formatShare } from "@mygamingassistant/api-client/wow/lib/downrank/downrankFormat";
+import { isBestRank } from "@mygamingassistant/api-client/wow/lib/downrank/downrankRankFacts";
 import type { DownrankBest } from "@mygamingassistant/api-client/wow/types/downrank/downrankBest";
 import type { DownrankRow } from "@mygamingassistant/api-client/wow/types/downrank/downrankRow";
 import { DOWNRANK_COPY } from "@mygamingassistant/api-client/wow/data/downrank/downrankCopy";
@@ -35,7 +36,7 @@ export default function DownrankRankTable({ rows, best, amountWord }: DownrankRa
         </thead>
         <tbody>
           {rows.map((row) => {
-            const isBest = best.perMana === row.rank.rank || best.perSecond === row.rank.rank;
+            const isBest = isBestRank(best, row.rank.rank);
             return (
               <tr
                 key={row.rank.spell}

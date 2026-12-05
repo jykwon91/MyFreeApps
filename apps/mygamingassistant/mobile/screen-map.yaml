@@ -67,8 +67,9 @@ routes:
     not_on_mobile: Not built for the phone yet.
   /wow-forever/crates:
     not_on_mobile: Not built for the phone yet.
+  # Which rank of a heal or damage spell gives the most per mana and per second.
   /wow-forever/downrank:
-    not_on_mobile: Not built for the phone yet.
+    screen: (app)/wow-forever/downrank
   /wow-forever/dungeons:
     not_on_mobile: Not built for the phone yet.
   /wow-forever/builds:

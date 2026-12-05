@@ -34,7 +34,7 @@ export default function DownrankSuggestions({ spellName, amountWord, best, first
                     {line}
                   </code>
                 </div>
-                <MacroCopyButton text={line} title={`${spellName} Rank ${pick.rank}`} />
+                <MacroCopyButton text={line} title={DOWNRANK_COPY.macroTitle(spellName, pick.rank)} />
               </li>
             );
           })}

@@ -3,14 +3,14 @@ import { MACROS_COPY } from "@mygamingassistant/api-client/wow/data/macros/macro
 import { classIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIconUrls";
 import { macroClasses } from "@mygamingassistant/api-client/wow/lib/macros/macroCatalog";
 import type { MacroClassFilter } from "@mygamingassistant/api-client/wow/types/macros/macroClassFilter";
-import { OptionSheet, PickerField, type SheetOption } from "@platform/mobile";
-import { useState } from "react";
-import { MACRO_CLASS_ICON_SIZE } from "../../../constants/wowMacros";
+import type { SheetOption } from "@platform/mobile";
+import { OPTION_CLASS_ICON_SIZE } from "../../../constants/classChips";
 import GameIcon from "../shared/GameIcon";
+import OptionPickerField from "../shared/OptionPickerField";
 
 const OPTIONS: readonly SheetOption<MacroClassFilter>[] = [
   { value: ALL_MACRO_CLASSES, label: MACROS_COPY.allClasses },
-  ...macroClasses().map((c) => ({ value: c.id, label: c.name, leading: <GameIcon icon={classIcon(c.id)} size={MACRO_CLASS_ICON_SIZE} /> })),
+  ...macroClasses().map((c) => ({ value: c.id, label: c.name, leading: <GameIcon icon={classIcon(c.id)} size={OPTION_CLASS_ICON_SIZE} /> })),
 ];
 
 interface MacroClassFieldProps {
@@ -20,21 +20,5 @@ interface MacroClassFieldProps {
 
 /** Every class's macros, or one class's: a field that shows which and opens the others in a sheet. */
 export default function MacroClassField({ value, onChange }: MacroClassFieldProps) {
-  const [isOpen, setIsOpen] = useState(false);
-  return (
-    <>
-      <PickerField label={MACROS_COPY.classLabel} onPress={() => setIsOpen(true)} valueLabel={OPTIONS.find((each) => each.value === value)?.label ?? MACROS_COPY.allClasses} />
-      <OptionSheet
-        isOpen={isOpen}
-        onClose={() => setIsOpen(false)}
-        onSelect={(next) => {
-          setIsOpen(false);
-          onChange(next);
-        }}
-        options={OPTIONS}
-        title={MACROS_COPY.classLabel}
-        value={value}
-      />
-    </>
-  );
+  return <OptionPickerField label={MACROS_COPY.classLabel} onChange={onChange} options={OPTIONS} value={value} />;
 }

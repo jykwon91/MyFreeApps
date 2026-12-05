@@ -14,7 +14,10 @@ import {
   spellSeconds,
 } from "@mygamingassistant/api-client/wow/lib/downrank/downrankMath";
 import { defaultFamilyId, parseDownrankSettings, writeDownrankSettings } from "@mygamingassistant/api-client/wow/lib/downrank/downrankParams";
-import { downrankSuggestions } from "@mygamingassistant/api-client/wow/lib/downrank/downrankSuggestions";
+import { downrankClasses, familiesOfClass } from "@mygamingassistant/api-client/wow/lib/downrank/downrankFamilies";
+import { downrankFormulaPoints } from "@mygamingassistant/api-client/wow/lib/downrank/downrankFormulaPoints";
+import { downrankRankFigures, downrankRankLevelLine, isBestRank } from "@mygamingassistant/api-client/wow/lib/downrank/downrankRankFacts";
+import { downrankSuggestions, downrankSuggestionSpeech } from "@mygamingassistant/api-client/wow/lib/downrank/downrankSuggestions";
 import { mergeDownrankFiles } from "@mygamingassistant/api-client/wow/lib/downrank/loadDownrank";
 import type { DownrankFamily } from "@mygamingassistant/api-client/wow/types/downrank/downrankFamily";
 import type { DownrankFile } from "@mygamingassistant/api-client/wow/types/downrank/downrankFile";
@@ -210,5 +213,41 @@ describe("downrank suggestions", () => {
       { key: "speed", label: "Most damage per second — when you need it fast", rank: 5 },
     ]);
     expect(downrankSuggestions({ perMana: null, perSecond: null }, "healing")).toEqual([]);
+  });
+});
+
+describe("what a rank's card says", () => {
+  it("says when it's learned, or when it will be, and how long it keeps the full bonus", () => {
+    const first = rank("priest-heal", 1);
+    expect(downrankRankLevelLine(downrankRow(first, settings({ level: 60 })))).toBe(`Learned at ${first.level} · full bonus to ${first.fullBonusUntil}`);
+    expect(downrankRankLevelLine(downrankRow(first, settings({ level: 1 })))).toBe(`Learn at ${first.level} · full bonus to ${first.fullBonusUntil}`);
+  });
+
+  it("puts what decides between ranks first", () => {
+    const figures = downrankRankFigures(downrankRow(rank("priest-heal", 1), settings()), "healing");
+    expect(figures.headline.map((f) => f.term)).toEqual(["Total healing", "Mana", "Per mana", "Per second"]);
+    expect(figures.detail.map((f) => f.term)).toEqual(["Base healing", "Cast", "From your bonus"]);
+  });
+
+  it("knows the highlighted ranks", () => {
+    expect([1, 2, 3].map((n) => isBestRank({ perMana: 1, perSecond: 3 }, n))).toEqual([true, false, true]);
+  });
+});
+
+describe("the calculator's choices and words", () => {
+  it("offers only classes with a spell, each with its own", () => {
+    expect(downrankClasses(FAMILIES).map((c) => c.id)).not.toContain("warrior");
+    expect(familiesOfClass(FAMILIES, "mage").map((f) => f.id)).toEqual(["mage-frostbolt", "mage-fireball"]);
+  });
+
+  it("tags the below-level-20 rule as Classic and unconfirmed", () => {
+    expect(downrankFormulaPoints("heal").map((point) => point.tags.map((tag) => tag.provenance))).toEqual([["client"], ["classic", "unconfirmed"], ["classic"], []]);
+  });
+
+  it("says the suggestions in one sentence, or when the spell is learned", () => {
+    expect(downrankSuggestionSpeech("Heal", downrankSuggestions({ perMana: 1, perSecond: 3 }, "healing"), 16)).toBe(
+      "Heal. Most healing per mana — when mana is tight: Rank 1. Most healing per second — when you need it fast: Rank 3",
+    );
+    expect(downrankSuggestionSpeech("Heal", [], 16)).toBe("You learn Heal at level 16.");
   });
 });

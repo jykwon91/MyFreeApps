@@ -2,6 +2,7 @@
 export const DOWNRANK_COPY = {
   title: "Downrank calculator",
   subtitle: "Which rank of a heal or damage spell gives you the most per mana and per second, for your level and gear.",
+  loading: "Loading the calculator",
   loadError: "Couldn't load the spell data.",
   inputsLabel: "Your character",
   classLabel: "Class",
@@ -17,6 +18,8 @@ export const DOWNRANK_COPY = {
   mostPerMana: (word: string) => `Most ${word} per mana — when mana is tight`,
   mostPerSecond: (word: string) => `Most ${word} per second — when you need it fast`,
   learnSpellAt: (spell: string, level: number) => `You learn ${spell} at level ${level}.`,
+  /** A suggested rank's macro, named for its copy button and messages. */
+  macroTitle: (spell: string, rank: number) => `${spell} Rank ${rank}`,
   macroHint: "Put the line in a macro (type /macro in game) and drag it to your bars to cast that rank.",
   formulaHeading: "How it's worked out",
   formulaShare: (word: string) =>

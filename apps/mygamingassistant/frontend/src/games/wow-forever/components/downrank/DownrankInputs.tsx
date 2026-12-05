@@ -1,6 +1,6 @@
 import { Select } from "@platform/ui";
 import NumberField from "@/games/wow-forever/components/shared/NumberField";
-import { WOW_CLASSES } from "@mygamingassistant/api-client/wow/data/classes";
+import { downrankClasses, familiesOfClass } from "@mygamingassistant/api-client/wow/lib/downrank/downrankFamilies";
 import { MAX_DOWNRANK_BONUS, MAX_TALENT_PCT } from "@mygamingassistant/api-client/wow/data/downrank/downrankConfig";
 import { DOWNRANK_AMOUNT_WORD, DOWNRANK_BONUS_LABEL } from "@mygamingassistant/api-client/wow/data/downrank/downrankLabels";
 import { levelCap, playerLevel } from "@mygamingassistant/api-client/wow/data/levelCap";
@@ -25,8 +25,8 @@ function clamp(value: number | null, max: number): number {
 
 /** Class, spell, level and bonus, plus the optional talent percentages. */
 export default function DownrankInputs({ families, family, settings, onChange }: DownrankInputsProps) {
-  const classes = WOW_CLASSES.filter((c) => families.some((f) => f.classId === c.id));
-  const spells = families.filter((f) => f.classId === family.classId);
+  const classes = downrankClasses(families);
+  const spells = familiesOfClass(families, family.classId);
   const word = DOWNRANK_AMOUNT_WORD[family.kind];
   return (
     <section className="rounded-xl border bg-card p-3 sm:p-4 space-y-3" aria-label={DOWNRANK_COPY.inputsLabel}>
