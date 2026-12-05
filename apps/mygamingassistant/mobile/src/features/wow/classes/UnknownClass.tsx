@@ -4,12 +4,12 @@ import { Text } from "react-native";
 import ClassList from "../shared/ClassList";
 
 /** A link to a class the game doesn't have: say so, with the ones it does. */
-export default function UnknownClass({ name }: { name: string }) {
+export default function UnknownClass({ name, basePath }: { name: string; basePath?: string }) {
   const { colors, fontSize } = useTheme();
   return (
     <>
       <Text style={{ fontSize: fontSize.md, color: colors.foreground }}>{CLASSES_COPY.unknownClass(name)}</Text>
-      <ClassList replace />
+      <ClassList basePath={basePath} replace />
     </>
   );
 }

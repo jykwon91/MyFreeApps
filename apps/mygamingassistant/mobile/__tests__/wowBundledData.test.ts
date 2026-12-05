@@ -14,16 +14,16 @@ const ROUTES = readdirSync(APP_DIR, { recursive: true, encoding: "utf8" })
 const DATA = bundledFiles(ROUTES).filter((path) => path.startsWith(DATA_DIR) && path.endsWith(".json"));
 const NAMES = DATA.map((path) => relative(DATA_DIR, path).split("\\").join("/"));
 /** Room for data to grow with a patch, not for another feed to slip in. Raise it only with a page that reads the new data. */
-const DATA_CEILING_BYTES = 700_000;
+const DATA_CEILING_BYTES = 1_060_000;
 
 describe("the generated data the phone app ships", () => {
   it("follows the screens' lazy loads", () => {
-    const read = ["changes/classic/talents.json", "changes/classic/spells.json", "races/races.json", "hunterPets/hunterPets.json", "hunterPets/classic/tamableBeasts.json"];
+    const read = ["changes/classic/talents.json", "changes/classic/spells.json", "races/races.json", "hunterPets/hunterPets.json", "hunterPets/classic/tamableBeasts.json", "spellbook/mage.json", "spellbook/classic/mage.json"];
     expect(NAMES).toEqual(expect.arrayContaining(read));
   });
 
   it("leaves out the change feeds and item lists no screen reads", () => {
-    const unread = ["changes/items.json", "changes/itemsNew.json", "changes/quests.json", "changes/zones.json", "items/items.json", "icons/wowIcons.json"];
+    const unread = ["changes/items.json", "changes/itemsNew.json", "changes/quests.json", "changes/zones.json", "items/items.json", "icons/wowIcons.json", "downrank/mage.json"];
     expect(NAMES.filter((name) => unread.includes(name))).toEqual([]);
   });
 

@@ -11,6 +11,8 @@ describe("where a website path opens in the app", () => {
     "/wow-forever/races?faction=horde",
     "/wow-forever/hunter-pets?family=cat",
     "/wow-forever/server-status?range=7d",
+    "/wow-forever/spellbook",
+    "/wow-forever/spellbook/mage?q=frost",
   ])("%s opens in the app", (href) => {
     expect(wowPhoneHref(href)).toBe(href);
   });
@@ -21,7 +23,6 @@ describe("where a website path opens in the app", () => {
 
   it.each([
     "/wow-forever/talents/mage",
-    "/wow-forever/spellbook/mage",
     "/wow-forever/map?m=1429",
     "/wow-forever/changes?cat=spells&class=mage",
     "/wow-forever/classes/",

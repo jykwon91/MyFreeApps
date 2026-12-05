@@ -1,6 +1,7 @@
 import { CLASSES_COPY } from "@mygamingassistant/api-client/wow/data/classes/classesCopy";
 import { HUNTER_PETS_COPY } from "@mygamingassistant/api-client/wow/data/hunterPets/hunterPetsCopy";
 import { RACES_COPY } from "@mygamingassistant/api-client/wow/data/races/racesCopy";
+import { SPELLBOOK_COPY } from "@mygamingassistant/api-client/wow/data/spellbook/spellbookCopy";
 import { useStackScreenOptions } from "@platform/mobile";
 import { Stack } from "expo-router";
 import { Platform } from "react-native";
@@ -26,6 +27,8 @@ export default function WowForeverLayout() {
       <Stack.Screen name="races/index" options={{ title: RACES_COPY.title }} />
       <Stack.Screen name="races/[race]" options={{ title: RACES_COPY.title }} />
       <Stack.Screen name="server-status" options={{ title: SERVER_STATUS_MESSAGES.title }} />
+      <Stack.Screen name="spellbook/index" options={{ title: SPELLBOOK_COPY.title }} />
+      <Stack.Screen name="spellbook/[class]" options={{ title: SPELLBOOK_COPY.title }} />
     </Stack>
   );
 }
