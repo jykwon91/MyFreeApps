@@ -58,11 +58,11 @@ def _forbidden(reason: str) -> requests.Response:
     return gmail_response(403, {"error": {"code": 403, "errors": [{"reason": reason}]}})
 
 
-async def _send() -> str:
+async def _send(to_addresses: tuple[str, ...] = ("tenant@example.com",)) -> str:
     return await gmail_attachment_send_service.send_message_with_attachment(
         _FakeIntegration(),
         from_address="host@example.com",
-        to_address="tenant@example.com",
+        to_addresses=to_addresses,
         subject="Rent receipt",
         body="Attached",
         attachment_bytes=b"%PDF-1.4",
@@ -79,6 +79,15 @@ class TestSendUsesCallersMessageId:
             sent_id = await _send()
         assert sent_id == "gmail-1"
         assert gmail.message()["Message-ID"] == MESSAGE_ID
+        assert len(gmail.raws) == 1
+
+
+class TestSendToTwoAddresses:
+    @pytest.mark.asyncio
+    async def test_one_message_names_both(self) -> None:
+        with fake_gmail_post(gmail_response(200, {"id": "gmail-1"})) as gmail:
+            await _send(to_addresses=("tenant@example.com", "second@example.org"))
+        assert gmail.message()["To"] == "tenant@example.com, second@example.org"
         assert len(gmail.raws) == 1
 
 
@@ -288,7 +297,7 @@ async def _find(service: MagicMock, *, attachment_filename: str | None = None) -
             _FakeIntegration(),
             MESSAGE_ID,
             attachment_filename=attachment_filename,
-            to_address="tenant@example.com",
+            to_addresses=("tenant@example.com",),
         )
 
 
@@ -351,8 +360,12 @@ class TestFindSentMessage:
         assert len(queries) == 2
 
     def test_fallback_query_cannot_be_broken_by_quotes(self) -> None:
-        query = gmail_attachment_send_service.sent_attachment_query('a"b.pdf', 't"@x.com')
+        query = gmail_attachment_send_service.sent_attachment_query('a"b.pdf', ('t"@x.com',))
         assert query == 'from:me to:"t@x.com" filename:"ab.pdf"'
+
+    def test_fallback_query_matches_either_of_two_addresses(self) -> None:
+        query = gmail_attachment_send_service.sent_attachment_query("r.pdf", ("a@x.com", "b@y.com"))
+        assert query == 'from:me {to:"a@x.com" to:"b@y.com"} filename:"r.pdf"'
 
     @pytest.mark.asyncio
     async def test_api_error_raises_never_reads_as_not_found(self) -> None:

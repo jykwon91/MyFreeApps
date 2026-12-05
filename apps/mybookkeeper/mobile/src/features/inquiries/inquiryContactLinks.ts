@@ -13,9 +13,19 @@ function dialablePhone(phone: string | null): string {
   return number.startsWith("+") ? `+${digits}` : digits;
 }
 
-export function contactLinks(name: string, email: string | null, phone: string | null): { label: string; spoken: string; url: string }[] {
+function emailLink(address: string, label: string, spoken: string): { label: string; spoken: string; url: string }[] {
+  return address ? [{ label, spoken, url: `mailto:${encodeURIComponent(address)}` }] : [];
+}
+
+export function contactLinks(
+  name: string,
+  email: string | null,
+  phone: string | null,
+  alternateEmail: string | null = null,
+): { label: string; spoken: string; url: string }[] {
   const dialable = dialablePhone(phone);
   const address = email?.trim() ?? "";
+  const alternate = alternateEmail?.trim() ?? "";
   return [
     ...(dialable
       ? [
@@ -23,6 +33,7 @@ export function contactLinks(name: string, email: string | null, phone: string |
           { label: `Text ${phone}`, spoken: `Text ${name}, ${phone}`, url: `sms:${dialable}` },
         ]
       : []),
-    ...(address ? [{ label: `Email ${address}`, spoken: `Email ${name}, ${address}`, url: `mailto:${encodeURIComponent(address)}` }] : []),
+    ...emailLink(address, `Email ${address}`, `Email ${name}, ${address}`),
+    ...emailLink(alternate, `Email ${alternate} (alternate)`, `Email ${name} at their alternate address, ${alternate}`),
   ];
 }

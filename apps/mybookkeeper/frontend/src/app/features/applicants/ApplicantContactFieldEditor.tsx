@@ -1,10 +1,10 @@
 import { useId, useState } from "react";
+import type { ContactFieldMessages } from "@mybookkeeper/api-client/types/applicant/contact-field-messages";
+import { httpStatus } from "@mybookkeeper/api-client/utils/httpStatus";
+import { contactFieldError } from "@mybookkeeper/api-client/utils/contactFieldError";
 import { Button, LoadingButton } from "@platform/ui";
 import { useToast } from "@/shared/hooks/useToast";
 import { getApiErrorDetail } from "@/shared/lib/api-error-detail";
-import type { ContactFieldMessages } from "@/shared/types/applicant/contact-field-messages";
-
-const UNPROCESSABLE = 422;
 
 export interface ApplicantContactFieldEditorProps {
   value: string | null;
@@ -49,8 +49,9 @@ export default function ApplicantContactFieldEditor({
       setDraft(null);
       showSuccess(stored ? messages.saved : messages.removed);
     } catch (err: unknown) {
-      if ((err as { status?: unknown } | undefined)?.status === UNPROCESSABLE) {
-        setError(messages.invalid);
+      const onField = contactFieldError(httpStatus(err), messages);
+      if (onField) {
+        setError(onField);
       } else {
         showError(getApiErrorDetail(err, messages.failed));
       }

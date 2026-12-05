@@ -150,6 +150,7 @@ class TestSendNow:
                 id=uuid.uuid4(),
                 due_date=_dt.date(2026, 11, 1),
                 channel="email",
+                address_slot="primary",
                 status="sent",
                 amount="300.00",
                 created_at=_dt.datetime.now(_dt.timezone.utc),

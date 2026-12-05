@@ -31,7 +31,7 @@ def _make_data(**overrides) -> ReceiptData:
         receipt_number="R-2026-0001",
         receipt_date=date(2026, 5, 1),
         payer_name="Jane Doe",
-        payer_email="jane@example.com",
+        payer_emails=("jane@example.com",),
         landlord_name="John Smith",
         property_address="123 Main St, Springfield, IL",
         period_start=date(2026, 5, 1),
@@ -90,8 +90,8 @@ class TestGenerateReceiptPdf:
         text = _extract_text(pdf)
         assert "Payment method" in text
 
-    def test_none_payer_email_skips_email_line(self) -> None:
-        pdf = generate_receipt_pdf(_make_data(payer_email=None))
+    def test_no_payer_email_skips_email_line(self) -> None:
+        pdf = generate_receipt_pdf(_make_data(payer_emails=()))
         assert pdf[:4] == b"%PDF"
         text = _extract_text(pdf)
         assert "jane@example.com" not in text
@@ -126,9 +126,15 @@ class TestGenerateReceiptPdf:
         assert "10,000.00" in text
 
     def test_payer_email_present_when_provided(self) -> None:
-        pdf = generate_receipt_pdf(_make_data(payer_email="tenant@example.com"))
+        pdf = generate_receipt_pdf(_make_data(payer_emails=("tenant@example.com",)))
         text = _extract_text(pdf)
         assert "tenant@example.com" in text
+
+    def test_both_payer_emails_are_shown(self) -> None:
+        pdf = generate_receipt_pdf(_make_data(payer_emails=("tenant@example.com", "second@example.com")))
+        text = _extract_text(pdf)
+        assert "tenant@example.com" in text
+        assert "second@example.com" in text
 
     def test_zelle_payment_method_renders(self) -> None:
         # A Zelle rent payment must print "Zelle", not the generic

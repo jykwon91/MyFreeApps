@@ -21,6 +21,7 @@ APPLICANTS_EXPORT: Final = TableExportMapper(
         "employer_or_hospital",
         "vehicle_make_model",
         "contact_email",
+        "alternate_contact_email",
         "contact_phone",
         "contract_start",
         "smoker",

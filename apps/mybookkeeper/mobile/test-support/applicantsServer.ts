@@ -72,6 +72,7 @@ export function noPrivateDetails(overrides: Partial<ApplicantSensitive> = {}): A
     dob: null,
     vehicle_make_model: null,
     contact_email: null,
+    alternate_contact_email: null,
     contact_phone: null,
     references: [],
     screening_reports: [],

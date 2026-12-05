@@ -1,4 +1,4 @@
-import { RENT_REMINDER_CHANNEL_LABEL } from "@mybookkeeper/api-client/constants/rentReminderLabels";
+import { RENT_REMINDER_BOTH_ADDRESSES_NOTE, RENT_REMINDER_CHANNEL_LABEL } from "@mybookkeeper/api-client/constants/rentReminderLabels";
 import { RENT_REMINDER_SMS_OPT_OUT_NOTE } from "@mybookkeeper/api-client/constants/rentReminderSmsOptOut";
 import { useGetRentReminderPreviewQuery } from "@mybookkeeper/api-client/store/rentRemindersApi";
 import type { RentReminderOverview } from "@mybookkeeper/api-client/types/rent/rent-reminder-overview";
@@ -84,6 +84,7 @@ export default function RentReminderNext({ applicantId, name, overview, plan, sh
       </Text>
       {plan.sms_enabled ? <Text style={mutedText}>{RENT_REMINDER_SMS_OPT_OUT_NOTE}</Text> : null}
       <Text style={mutedText}>{goesBy(rentReminderChannelWords(channels))}</Text>
+      {preview.email_to_both_addresses ? <Text style={mutedText}>{RENT_REMINDER_BOTH_ADDRESSES_NOTE}</Text> : null}
       <Text style={mutedText}>{REMINDER_MESSAGES.dontCheckPaid}</Text>
       {alreadySent ? (
         <>

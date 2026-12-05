@@ -17,6 +17,9 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from app.core.context import RequestContext
 from app.core.permissions import current_org_member, require_write_access
 from app.core.rate_limit import reveal_limiter
+from app.schemas.applicants.applicant_alternate_email_request import (
+    ApplicantAlternateEmailRequest,
+)
 from app.schemas.applicants.applicant_contact_email_request import (
     ApplicantContactEmailRequest,
 )
@@ -43,6 +46,7 @@ from app.services.applicants import (
     promote_service,
     tenancy_service,
 )
+from app.services.applicants.duplicate_contact_email_error import DuplicateContactEmailError
 
 router = APIRouter(prefix="/applicants", tags=["applicants"])
 
@@ -249,6 +253,7 @@ async def update_applicant_contact_email(
 
     Errors:
         404 — applicant not found in the calling tenant.
+        409 — it's already their alternate email.
         422 — not a valid email, too long, or extra fields sent.
     """
     try:
@@ -260,6 +265,37 @@ async def update_applicant_contact_email(
         )
     except LookupError as exc:
         raise HTTPException(status_code=404, detail="Applicant not found") from exc
+    except DuplicateContactEmailError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+
+@router.patch(
+    "/{applicant_id}/alternate-contact-email",
+    response_model=ApplicantDetailResponse,
+)
+async def update_applicant_alternate_contact_email(
+    applicant_id: uuid.UUID,
+    payload: ApplicantAlternateEmailRequest,
+    ctx: RequestContext = Depends(require_write_access),
+) -> ApplicantDetailResponse:
+    """Add, change or remove the applicant's alternate email.
+
+    Errors:
+        404 — applicant not found in the calling tenant.
+        409 — it's already their contact email.
+        422 — not a valid email, too long, or extra fields sent.
+    """
+    try:
+        return await applicant_contact_service.update_alternate_contact_email(
+            organization_id=ctx.organization_id,
+            user_id=ctx.user_id,
+            applicant_id=applicant_id,
+            alternate_contact_email=payload.alternate_contact_email,
+        )
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail="Applicant not found") from exc
+    except DuplicateContactEmailError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
 
 
 @router.patch(

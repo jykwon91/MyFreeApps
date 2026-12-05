@@ -10,6 +10,8 @@ import uuid
 
 from platform_shared.services.phone_number import to_e164
 
+from app.core.email_addresses import distinct_email_addresses
+from app.core.rent_reminder_enums import RENT_REMINDER_CHANNEL_EMAIL
 from app.core.text_signup_status import TextSignupStatus
 from app.db.session import unit_of_work
 from app.models.rent.rent_reminder_plan import RentReminderPlan
@@ -28,6 +30,7 @@ from app.services.rent import rent_reminder_alert_service as alerts
 from app.services.rent import rent_reminder_math as math
 from app.services.rent import rent_reminder_planner as planner
 from app.services.rent import rent_reminder_send_state as send_state
+from app.services.rent.rent_reminder_recipients import ReminderRecipients
 from app.services.rent.rent_reminder_sms_permission import may_send_texts
 from app.services.rent.sms_consent_gate import text_signup_status
 from app.services.system import sms_service
@@ -155,7 +158,9 @@ async def get_overview(
         return RentReminderOverviewResponse(
             plan=RentReminderPlanResponse.model_validate(plan) if plan else None,
             sms=sms_status(allowed=may_text),
-            tenant_has_email=bool((applicant.contact_email or "").strip()),
+            tenant_has_email=bool(
+                distinct_email_addresses(applicant.contact_email, applicant.alternate_contact_email),
+            ),
             tenant_has_phone=bool((applicant.contact_phone or "").strip()),
             tenant_signed_up_for_texts=text_signup == "signed_up",
             text_signup=text_signup,
@@ -252,8 +257,12 @@ async def get_preview(
         if due is None:
             return None
         existing = await send_state.existing_rows(db, plan_id=plan.id, due_date=due.due_date)
-        # A failed send stays retryable, so it does not count as sent.
-        sent_channels = [channel for channel, row in existing.items() if row.status != "failed"]
+        channels = send_state.enabled_channels(plan)
+        recipients = ReminderRecipients.for_tenant(
+            email=applicant.contact_email,
+            alternate_email=applicant.alternate_contact_email,
+            phone=applicant.contact_phone,
+        )
         sender_name = await alerts.operator_name(db, plan.user_id)
         rendered = planner.render(
             plan,
@@ -276,10 +285,11 @@ async def get_preview(
                 sender_name=sender_name,
                 now=moment,
             ).body,
-            sent_channels=sent_channels,
-            possibly_sent=send_state.possibly_sent(
-                existing, send_state.enabled_channels(plan),
+            email_to_both_addresses=(
+                RENT_REMINDER_CHANNEL_EMAIL in channels and len(recipients.email_slots()) > 1
             ),
+            sent_channels=send_state.sent_channels(existing),
+            possibly_sent=send_state.possibly_sent(existing, recipients.targets(channels)),
         )
 
 

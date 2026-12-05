@@ -77,6 +77,7 @@ def reminders_wired(db: AsyncSession) -> Iterator[None]:
     with ExitStack() as stack:
         for target in (
             "app.services.rent.rent_reminder_alert_service.unit_of_work",
+            "app.services.rent.rent_reminder_delivery_service.unit_of_work",
             "app.services.rent.rent_reminder_dispatch_service.unit_of_work",
         ):
             stack.enter_context(patch(target, fake))

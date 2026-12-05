@@ -48,6 +48,7 @@ MBK_SENSITIVE_FIELDS: frozenset[str] = frozenset({
     # field-name match doesn't collide with users.email (login,
     # intentionally plaintext) or other unrelated columns.
     "contact_email",
+    "alternate_contact_email",
     "contact_phone",
     # Welcome-manual send-log PII (PR 3) — free-typed guest recipient,
     # encrypted at rest via EncryptedString. Field names are specific

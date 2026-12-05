@@ -12,6 +12,9 @@ APPLICANT_EMPLOYER_MAX = 255
 APPLICANT_VEHICLE_MAX = 255
 APPLICANT_PETS_MAX = 1000
 APPLICANT_REFERRED_BY_MAX = 255
+# Why a tenant's two email addresses can't be the same one.
+SAME_AS_CONTACT_EMAIL_MESSAGE = "That's already their email. Enter a different address."
+SAME_AS_ALTERNATE_EMAIL_MESSAGE = "That's already their alternate email. Enter a different address."
 APPLICANT_CONTACT_EMAIL_MAX = 255
 APPLICANT_CONTACT_PHONE_MAX = 50
 

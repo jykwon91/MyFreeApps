@@ -39,6 +39,7 @@ from app.repositories import organization_repo
 _SESSION_PATCH_TARGETS = (
     "app.core.permissions.AsyncSessionLocal",
     "app.services.rent.rent_reminder_service.unit_of_work",
+    "app.services.rent.rent_reminder_delivery_service.unit_of_work",
     "app.services.rent.rent_reminder_dispatch_service.unit_of_work",
     "app.services.system.health_service.AsyncSessionLocal",
     "app.services.system.health_service.unit_of_work",

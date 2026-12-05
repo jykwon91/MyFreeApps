@@ -11,6 +11,7 @@ class ApplicantSensitiveResponse(BaseModel):
     dob: str | None = None
     vehicle_make_model: str | None = None
     contact_email: str | None = None
+    alternate_contact_email: str | None = None
     contact_phone: str | None = None
     references: list[ReferenceContactResponse] = []
     screening_reports: list[ScreeningReportResponse] = []

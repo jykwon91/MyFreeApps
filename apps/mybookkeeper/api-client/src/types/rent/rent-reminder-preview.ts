@@ -13,6 +13,8 @@ export interface RentReminderPreview {
   message: string;
   /** As it would read if sent right now. Send this back to send-now. */
   send_now_message: string;
+  /** The email goes out twice: to their email and to their alternate email. */
+  email_to_both_addresses: boolean;
   /** Channels that already went out (or are in flight) for this due date.
    *  A failed send is not listed — it can be retried. */
   sent_channels: RentReminderChannel[];

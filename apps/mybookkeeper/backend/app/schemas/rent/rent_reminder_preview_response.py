@@ -22,6 +22,9 @@ class RentReminderPreviewResponse(BaseModel):
     message: str
     # As it would read if the operator sent it right now.
     send_now_message: str
+    # The email reminder goes to the tenant's address and their alternate one.
+    # The addresses themselves are PII and are not echoed back here.
+    email_to_both_addresses: bool
     # Channels that already went out (or are in flight) for this due date.
     # A failed send is not listed: it can be retried with send-now.
     sent_channels: list[RentReminderChannel]

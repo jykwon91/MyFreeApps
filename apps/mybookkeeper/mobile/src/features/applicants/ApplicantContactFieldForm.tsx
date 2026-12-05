@@ -1,13 +1,12 @@
+import type { ContactFieldMessages } from "@mybookkeeper/api-client/types/applicant/contact-field-messages";
+import { contactFieldError } from "@mybookkeeper/api-client/utils/contactFieldError";
 import { httpStatus } from "@mybookkeeper/api-client/utils/httpStatus";
 import { isCancelledRequest } from "@platform/core/utils/isCancelledRequest";
 import type { FieldPreset } from "@platform/mobile";
 import { FormField, LoadingButton, useTheme, useToast } from "@platform/mobile";
 import { useState } from "react";
 import { View } from "react-native";
-import type { ContactFieldMessages } from "../../types/ContactFieldMessages";
 import { contactFieldFailure } from "./applicantFailures";
-
-const UNPROCESSABLE = 422;
 
 interface ApplicantContactFieldFormProps {
   draft: string;
@@ -45,7 +44,8 @@ export default function ApplicantContactFieldForm({
       onSaved(next);
     } catch (failure) {
       if (isCancelledRequest(failure)) return;
-      if (httpStatus(failure) === UNPROCESSABLE) setError(messages.invalid);
+      const onField = contactFieldError(httpStatus(failure), messages);
+      if (onField) setError(onField);
       else showToast(contactFieldFailure(failure, messages.failed), "error");
     }
   }

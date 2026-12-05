@@ -40,7 +40,7 @@ from app.services.leases.receipt_send_readiness import (
     blocker_error,
     receipt_gmail_state,
     receipt_send_blocker,
-    resolve_tenant_email,
+    resolve_tenant_emails,
 )
 
 logger = logging.getLogger(__name__)
@@ -136,7 +136,9 @@ def _to_response(
             attributed=row.attributed,
             tenant_owner_id=row.tenant_owner_id,
             requester_id=user_id,
-            tenant_email=resolve_tenant_email(row.contact_email, row.inquirer_email),
+            tenant_emails=resolve_tenant_emails(
+                row.contact_email, row.inquirer_email, row.alternate_contact_email,
+            ),
             has_lease=row.has_lease,
         ),
         sent_from_other_gmail=sent_from_other_gmail(
@@ -314,7 +316,9 @@ async def preview_receipt_pdf(
         receipt_number="R-PREVIEW",
         receipt_date=today,
         payer_name=applicant.legal_name or "Tenant",
-        payer_email=resolve_tenant_email(applicant.contact_email, inquirer_email),
+        payer_emails=resolve_tenant_emails(
+            applicant.contact_email, inquirer_email, applicant.alternate_contact_email,
+        ),
         landlord_name=landlord_name,
         property_address=property_address,
         period_start=period_start,

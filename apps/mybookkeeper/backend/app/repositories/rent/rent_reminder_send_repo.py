@@ -11,6 +11,7 @@ from sqlalchemy import and_, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.rent_reminder_address_slot import RentReminderAddressSlot
 from app.core.rent_reminder_channel import RentReminderChannel
 from app.core.rent_reminder_constants import (
     ERROR_SMS_OPTED_OUT,
@@ -18,13 +19,16 @@ from app.core.rent_reminder_constants import (
     MAX_PROVIDER_MESSAGE_ID_LENGTH,
     REPLY_MATCH_FAILED_ERRORS,
 )
-from app.core.rent_reminder_enums import RENT_REMINDER_REPLYABLE_STATUSES
+from app.core.rent_reminder_enums import (
+    RENT_REMINDER_ADDRESS_SLOT_PRIMARY,
+    RENT_REMINDER_REPLYABLE_STATUSES,
+)
 from app.models.rent.rent_reminder_send import RentReminderSend
 from app.repositories.rent.rent_reminder_reply_candidate import ReplyCandidate
 
 
 class ReminderAlreadyClaimedError(LookupError):
-    """A row for this (plan, due date, channel) already exists."""
+    """A row for this (plan, due date, channel, address) already exists."""
 
 
 def _now() -> _dt.datetime:
@@ -32,13 +36,19 @@ def _now() -> _dt.datetime:
 
 
 async def get_by_key(
-    db: AsyncSession, *, plan_id: uuid.UUID, due_date: _dt.date, channel: RentReminderChannel,
+    db: AsyncSession,
+    *,
+    plan_id: uuid.UUID,
+    due_date: _dt.date,
+    channel: RentReminderChannel,
+    address_slot: RentReminderAddressSlot = RENT_REMINDER_ADDRESS_SLOT_PRIMARY,
 ) -> RentReminderSend | None:
     result = await db.execute(
         select(RentReminderSend).where(
             RentReminderSend.plan_id == plan_id,
             RentReminderSend.due_date == due_date,
             RentReminderSend.channel == channel,
+            RentReminderSend.address_slot == address_slot,
         ),
     )
     return result.scalar_one_or_none()
@@ -56,6 +66,7 @@ async def claim(
     amount: Decimal,
     message_body: str,
     recipient_phone_hash: str | None = None,
+    address_slot: RentReminderAddressSlot = RENT_REMINDER_ADDRESS_SLOT_PRIMARY,
 ) -> RentReminderSend:
     """Insert a ``queued`` row for this reminder, or raise if one exists.
 
@@ -68,8 +79,11 @@ async def claim(
     ``recipient_phone_hash`` is the lookup code of the number a text goes to.
     Without one, replies to the text are never matched to it.
     """
-    if await get_by_key(db, plan_id=plan_id, due_date=due_date, channel=channel):
-        raise ReminderAlreadyClaimedError(f"{plan_id}/{due_date}/{channel}")
+    key = f"{plan_id}/{due_date}/{channel}/{address_slot}"
+    if await get_by_key(
+        db, plan_id=plan_id, due_date=due_date, channel=channel, address_slot=address_slot,
+    ):
+        raise ReminderAlreadyClaimedError(key)
     row = RentReminderSend(
         plan_id=plan_id,
         applicant_id=applicant_id,
@@ -77,6 +91,7 @@ async def claim(
         user_id=user_id,
         due_date=due_date,
         channel=channel,
+        address_slot=address_slot,
         status="queued",
         amount=amount,
         message_body=message_body,
@@ -86,7 +101,7 @@ async def claim(
     try:
         await db.flush()
     except IntegrityError as exc:
-        raise ReminderAlreadyClaimedError(f"{plan_id}/{due_date}/{channel}") from exc
+        raise ReminderAlreadyClaimedError(key) from exc
     await db.refresh(row)
     return row
 

@@ -9,6 +9,7 @@ import { formatDueDate, formatSendMoment } from "@mybookkeeper/api-client/utils/
 import { mayHaveBeenSentRefusalMessage } from "@mybookkeeper/api-client/utils/mayHaveBeenSentRefusalMessage";
 import { rentReminderChannelWords } from "@mybookkeeper/api-client/utils/rentReminderChannelWords";
 import { rentReminderPlanChannels } from "@mybookkeeper/api-client/utils/rentReminderPlanChannels";
+import { RENT_REMINDER_BOTH_ADDRESSES_NOTE } from "@mybookkeeper/api-client/constants/rentReminderLabels";
 import { RENT_REMINDER_SMS_OPT_OUT_NOTE } from "@mybookkeeper/api-client/constants/rentReminderSmsOptOut";
 import type { RentReminderPlan } from "@mybookkeeper/api-client/types/rent/rent-reminder-plan";
 import type { RentReminderPreview } from "@mybookkeeper/api-client/types/rent/rent-reminder-preview";
@@ -92,8 +93,7 @@ export default function RentReminderPreviewBox({
 
   const channels = rentReminderPlanChannels(plan);
   const alreadySent = preview.sent_channels.length > 0;
-  const possiblySentChannels = preview.possibly_sent.map((p) => p.channel);
-  const possiblySent = !alreadySent && possiblySentChannels.length > 0;
+  const possiblySent = !alreadySent && preview.possibly_sent.length > 0;
   const confirmedResend = confirmedFor === possiblySentKey(preview);
 
   return (
@@ -116,6 +116,12 @@ export default function RentReminderPreviewBox({
         {preview.message}
       </blockquote>
 
+      {preview.email_to_both_addresses ? (
+        <p className="text-xs text-muted-foreground" data-testid="rent-reminder-both-addresses-note">
+          {RENT_REMINDER_BOTH_ADDRESSES_NOTE}
+        </p>
+      ) : null}
+
       {plan.sms_enabled ? (
         <p className="text-xs text-muted-foreground" data-testid="rent-reminder-sms-opt-out-note">
           {RENT_REMINDER_SMS_OPT_OUT_NOTE}
@@ -131,7 +137,7 @@ export default function RentReminderPreviewBox({
       {canWrite && channels.length > 0 && possiblySent ? (
         <RentReminderPossiblySentWarning
           id={warningId}
-          channels={possiblySentChannels}
+          sends={preview.possibly_sent}
           confirmed={confirmedResend}
           onConfirmedChange={(checked) => setConfirmedFor(checked ? possiblySentKey(preview) : null)}
         />

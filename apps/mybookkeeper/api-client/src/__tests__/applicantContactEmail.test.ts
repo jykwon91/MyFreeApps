@@ -4,10 +4,14 @@ import { configurePlatform } from "@platform/core/platform/configurePlatform";
 import { configureStore } from "@reduxjs/toolkit";
 import type { AxiosAdapter, InternalAxiosRequestConfig } from "axios";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { APPLICANT_ALTERNATE_EMAIL_MESSAGES } from "../constants/applicantAlternateEmail";
+import { APPLICANT_CONTACT_EMAIL_MESSAGES } from "../constants/applicantContactEmail";
+import { APPLICANT_CONTACT_PHONE_MESSAGES } from "../constants/applicantContactPhone";
 import "../store/applicantsApi";
 import "../store/rentRemindersApi";
 import "../store/rentReceiptsApi";
 import { applicantEventLabel } from "../utils/applicantEvents";
+import { contactFieldError } from "../utils/contactFieldError";
 
 const sent: InternalAxiosRequestConfig[] = [];
 
@@ -38,6 +42,48 @@ beforeAll(() => {
 
 beforeEach(() => {
   sent.length = 0;
+});
+
+describe("updateApplicantAlternateEmail", () => {
+  it("sends the second address and refreshes everything that says where mail goes", async () => {
+    const store = makeStore();
+    store.dispatch(endpoints.getApplicantById.initiate("a1"));
+    store.dispatch(endpoints.getRentReminderOverview.initiate("a1"));
+    store.dispatch(endpoints.getPendingReceipts.initiate());
+    await tick();
+    sent.length = 0;
+
+    store.dispatch(
+      endpoints.updateApplicantAlternateEmail.initiate({
+        applicantId: "a1",
+        data: { alternate_contact_email: "second@example.com" },
+      }),
+    );
+    await tick();
+    await tick();
+
+    expect(sent[0]).toMatchObject({ method: "patch", url: "/applicants/a1/alternate-contact-email" });
+    expect(JSON.parse(sent[0].data as string)).toEqual({ alternate_contact_email: "second@example.com" });
+    expect(sent.slice(1).map((c) => c.url)).toHaveLength(3);
+  });
+
+  it("has a history line that names it", () => {
+    expect(applicantEventLabel("alternate_contact_email_changed")).toBe("Alternate email updated");
+  });
+});
+
+describe("contactFieldError", () => {
+  it("puts a bad or repeated address on the field, and leaves the rest to the caller", () => {
+    expect(contactFieldError(422, APPLICANT_ALTERNATE_EMAIL_MESSAGES)).toBe("That doesn't look like an email address.");
+    expect(contactFieldError(409, APPLICANT_ALTERNATE_EMAIL_MESSAGES)).toBe(
+      "That's already their email. Enter a different address.",
+    );
+    expect(contactFieldError(409, APPLICANT_CONTACT_EMAIL_MESSAGES)).toBe(
+      "That's already their alternate email. Enter a different address.",
+    );
+    expect(contactFieldError(409, APPLICANT_CONTACT_PHONE_MESSAGES)).toBeNull();
+    expect(contactFieldError(500, APPLICANT_ALTERNATE_EMAIL_MESSAGES)).toBeNull();
+  });
 });
 
 describe("updateApplicantContactEmail", () => {

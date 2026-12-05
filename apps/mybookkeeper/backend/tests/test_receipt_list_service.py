@@ -220,7 +220,7 @@ async def test_tenant_email_prefers_their_contact_email(
     assert row.send_blocker is None
 
     await _send(test_org, test_user, txn_id)
-    assert receipt_gmail_send.await_args.kwargs["to_address"] == expected
+    assert receipt_gmail_send.await_args.kwargs["to_addresses"] == (expected,)
 
 
 @pytest.mark.asyncio

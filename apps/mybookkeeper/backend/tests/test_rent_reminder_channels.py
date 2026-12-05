@@ -6,6 +6,7 @@ from typing import get_args
 
 from app.core.rent_reminder_channel import RentReminderChannel
 from app.core.rent_reminder_enums import (
+    RENT_REMINDER_ADDRESS_SLOTS,
     RENT_REMINDER_CHANNEL_EMAIL,
     RENT_REMINDER_CHANNEL_SMS,
     RENT_REMINDER_CHANNELS,
@@ -37,7 +38,15 @@ def test_the_table_checks_read_as_the_migration_wrote_them() -> None:
 def test_send_now_takes_no_more_channels_than_there_are() -> None:
     fields = RentReminderSendNowRequest.model_json_schema()["properties"]
     assert fields["channels"]["maxItems"] == len(RENT_REMINDER_CHANNELS)
-    assert fields["confirmed_possibly_sent"]["maxItems"] == len(RENT_REMINDER_CHANNELS)
+    # One try per channel, plus the email to the alternate address.
+    assert fields["confirmed_possibly_sent"]["maxItems"] == len(RENT_REMINDER_CHANNELS) + 1
+
+
+def test_the_api_client_lists_the_same_address_slots() -> None:
+    source = API_CLIENT_CHANNEL.with_name("rent-reminder-address-slot.ts").read_text(encoding="utf-8")
+    slots = re.search(r"export const RENT_REMINDER_ADDRESS_SLOTS = \{([^}]+)\} as const;", source)
+    assert slots, "rent-reminder-address-slot.ts no longer declares its const object; update this parser."
+    assert tuple(re.findall(r'"([^"]+)"', slots.group(1))) == RENT_REMINDER_ADDRESS_SLOTS
 
 
 def test_the_api_client_lists_the_same_channels() -> None:

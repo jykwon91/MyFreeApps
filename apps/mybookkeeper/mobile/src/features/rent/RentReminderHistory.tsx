@@ -1,4 +1,5 @@
-import { RENT_REMINDER_CHANNEL_LABEL, RENT_REMINDER_STATUS_LABEL } from "@mybookkeeper/api-client/constants/rentReminderLabels";
+import { RENT_REMINDER_STATUS_LABEL } from "@mybookkeeper/api-client/constants/rentReminderLabels";
+import { rentReminderSendLabel } from "@mybookkeeper/api-client/utils/rentReminderChannelWords";
 import { useGetRentReminderSendsQuery } from "@mybookkeeper/api-client/store/rentRemindersApi";
 import { describeReminderError } from "@mybookkeeper/api-client/utils/rentReminderError";
 import { Chip, LoadingButton, LoadingRegion, Skeleton, useTheme } from "@platform/mobile";
@@ -36,7 +37,7 @@ export default function RentReminderHistory({ applicantId }: { applicantId: stri
       {sends?.length === 0 ? <Text style={mutedText}>{REMINDER_MESSAGES.noHistory}</Text> : null}
       {shown?.map((send) => (
         <View accessible key={send.id} style={{ gap: spacing.xs }}>
-          <Text style={{ fontSize: fontSize.sm, color: colors.foreground }}>{`${RENT_REMINDER_CHANNEL_LABEL[send.channel]} · ${dueLine(send)}`}</Text>
+          <Text style={{ fontSize: fontSize.sm, color: colors.foreground }}>{`${rentReminderSendLabel(send)} · ${dueLine(send)}`}</Text>
           <Chip label={RENT_REMINDER_STATUS_LABEL[send.status]} />
           {send.status === "failed" ? <Text style={mutedText}>{describeReminderError(send.error_code)}</Text> : null}
         </View>

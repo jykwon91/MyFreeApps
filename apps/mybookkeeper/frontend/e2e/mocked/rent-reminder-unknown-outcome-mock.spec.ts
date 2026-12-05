@@ -50,6 +50,7 @@ const PREVIEW: RentReminderPreview = {
   period_end: "2026-12-05",
   message: "Hi Sonu, reminder: rent of $300 is due tomorrow (Sunday). Pay via Zelle to host@example.com.",
   send_now_message: "Hi Sonu, reminder: rent of $300 is due on Sunday, Nov 29. Pay via Zelle to host@example.com.",
+  email_to_both_addresses: false,
   sent_channels: [],
   possibly_sent: [],
 };
@@ -58,6 +59,7 @@ const failedReminder = (id: string, dueDate: string, errorCode: string, channel:
   id,
   due_date: dueDate,
   channel,
+  address_slot: "primary",
   status: "failed",
   amount: "300.00",
   error_code: errorCode,
@@ -138,7 +140,7 @@ test("a text the text service never confirmed says it may already have been sent
 });
 
 test("Send now waits for the host to confirm they checked a text that may have gone out", async ({ page }) => {
-  const sendBodies = await showTenant(page, { ...PREVIEW, possibly_sent: [{ channel: "sms", attempt: 2 }] });
+  const sendBodies = await showTenant(page, { ...PREVIEW, possibly_sent: [{ channel: "sms", address_slot: "primary", attempt: 2 }] });
 
   await expect(page.getByTestId("rent-reminder-possibly-sent")).toContainText(
     "The last text may already have reached the tenant",
@@ -150,7 +152,7 @@ test("Send now waits for the host to confirm they checked a text that may have g
   await expect(send).toBeEnabled();
   await send.click();
 
-  await expect.poll(() => sendBodies).toEqual([expect.objectContaining({ confirmed_possibly_sent: [{ channel: "sms", attempt: 2 }] })]);
+  await expect.poll(() => sendBodies).toEqual([expect.objectContaining({ confirmed_possibly_sent: [{ channel: "sms", address_slot: "primary", attempt: 2 }] })]);
   await expect(toast(page, SENT_TOAST)).toBeVisible();
 });
 
@@ -168,7 +170,7 @@ test("an email the mail server never confirmed says to ask the tenant, not to ch
 test("Send now waits for the host to confirm they asked the tenant about an email that may have gone out", async ({ page }) => {
   const sendBodies = await showTenant(
     page,
-    { ...PREVIEW, possibly_sent: [{ channel: "email", attempt: 2 }] },
+    { ...PREVIEW, possibly_sent: [{ channel: "email", address_slot: "primary", attempt: 2 }] },
     EMAIL_SENDS,
   );
 
@@ -182,6 +184,6 @@ test("Send now waits for the host to confirm they asked the tenant about an emai
   await expect(send).toBeEnabled();
   await send.click();
 
-  await expect.poll(() => sendBodies).toEqual([expect.objectContaining({ confirmed_possibly_sent: [{ channel: "email", attempt: 2 }] })]);
+  await expect.poll(() => sendBodies).toEqual([expect.objectContaining({ confirmed_possibly_sent: [{ channel: "email", address_slot: "primary", attempt: 2 }] })]);
   await expect(toast(page, SENT_TOAST)).toBeVisible();
 });

@@ -7,6 +7,7 @@ function aTry(overrides: Partial<RentReminderSend>): RentReminderSend {
     id: "send-1",
     due_date: "2026-11-01",
     channel: "email",
+    address_slot: "primary",
     status: "sent",
     amount: "300.00",
     error_code: null,
@@ -27,6 +28,24 @@ const TEXT_FAILED = aTry({ id: "send-2", channel: "sms", status: "failed", error
 const TEXT_UNSURE = aTry({ id: "send-2", channel: "sms", status: "failed", error_code: "sms_outcome_unknown" });
 
 const WITH_TWILIO_UNTIL_IT_REPORTS = "The text is with Twilio, and the history below will show whether it went out.";
+
+describe("sendNowToast with a second email address", () => {
+  const second = (overrides: Partial<RentReminderSend> = {}) => aTry({ id: "send-3", address_slot: "alternate", ...overrides });
+
+  it("names both emails when both went", () => {
+    expect(sendNowToast([EMAIL_SENT, second()])).toEqual({
+      message: "Reminder sent by email and alternate email.",
+      isProblem: false,
+    });
+  });
+
+  it("says which one didn't go out", () => {
+    const toast = sendNowToast([EMAIL_SENT, second({ status: "failed", error_code: "email_send_failed" })]);
+    expect(toast.isProblem).toBe(true);
+    expect(toast.message).toContain("The email went out.");
+    expect(toast.message).toContain("The alternate email didn't go out.");
+  });
+});
 
 describe("sendNowToast when nothing failed", () => {
   it.each([

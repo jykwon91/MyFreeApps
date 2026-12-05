@@ -7,6 +7,7 @@ from decimal import Decimal
 
 from pydantic import BaseModel, ConfigDict
 
+from app.core.rent_reminder_address_slot import RentReminderAddressSlot
 from app.core.rent_reminder_channel import RentReminderChannel
 
 
@@ -16,6 +17,7 @@ class RentReminderSendResponse(BaseModel):
     id: uuid.UUID
     due_date: _dt.date
     channel: RentReminderChannel
+    address_slot: RentReminderAddressSlot
     status: str
     amount: Decimal
     error_code: str | None = None

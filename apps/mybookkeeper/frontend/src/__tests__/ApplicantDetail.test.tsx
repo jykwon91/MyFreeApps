@@ -50,6 +50,7 @@ vi.mock("@mybookkeeper/api-client/store/applicantsApi", () => ({
   useEndTenancyMutation: vi.fn(() => [vi.fn(), { isLoading: false }]),
   useUpdateApplicantContractDatesMutation: vi.fn(() => [vi.fn(), { isLoading: false }]),
   useUpdateApplicantContactEmailMutation: vi.fn(() => [vi.fn(), { isLoading: false }]),
+  useUpdateApplicantAlternateEmailMutation: vi.fn(() => [vi.fn(), { isLoading: false }]),
   useUpdateApplicantContactPhoneMutation: vi.fn(() => [vi.fn(), { isLoading: false }]),
 }));
 

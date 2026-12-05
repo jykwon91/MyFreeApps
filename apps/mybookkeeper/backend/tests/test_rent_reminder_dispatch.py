@@ -56,6 +56,7 @@ from app.services.rent.rent_reminder_sms_permission import may_send_texts
 from app.services.rent import (
     rent_ledger_service,
     rent_reminder_alert_service as alerts,
+    rent_reminder_delivery_service as delivery,
     rent_reminder_dispatch_service as dispatch,
     rent_reminder_math as math,
     rent_reminder_planner as planner,
@@ -128,6 +129,7 @@ def wired(db: AsyncSession):
     with ExitStack() as stack:
         for target in (
             "app.services.rent.rent_reminder_alert_service.unit_of_work",
+            "app.services.rent.rent_reminder_delivery_service.unit_of_work",
             "app.services.rent.rent_reminder_dispatch_service.unit_of_work",
             "app.services.rent.rent_reminder_service.unit_of_work",
             "app.services.rent.rent_reminder_watchdog_service.unit_of_work",
@@ -1664,7 +1666,7 @@ class TestRaces:
             assert await _report(_callback("sent", outbound.send_id, outbound.attempt, sid=SID_1))
             raise SmsSendError("no answer", provider_code="outcome_unknown", outcome_unknown=True)
 
-        with patch.object(dispatch, "_send", send):
+        with patch.object(delivery, "_send", send):
             [result] = await _send_now(applicant_id)
 
         assert (result.status, result.error_code) == ("sent", None)
@@ -1686,7 +1688,7 @@ class TestRaces:
             assert await _report(_callback("delivered", outbound.send_id, outbound.attempt, sid=SID_1))
             return SID_1
 
-        with patch.object(dispatch, "_send", send):
+        with patch.object(delivery, "_send", send):
             [result] = await _send_now(applicant_id)
 
         assert result.status == "delivered"
@@ -1708,7 +1710,7 @@ class TestRaces:
             )
             return SID_1
 
-        with patch.object(dispatch, "_send", send):
+        with patch.object(delivery, "_send", send):
             [result] = await _send_now(applicant_id)
 
         assert (result.status, result.error_code) == ("failed", "sms_failed: 30032")
@@ -1754,11 +1756,13 @@ class TestRaces:
         )
         wired["sms"].return_value = SID_OLD
 
-        await dispatch._deliver(
+        await delivery.deliver(
             ReminderOutbound(
                 send_id=row.id, applicant_id=row.applicant_id, attempt=1, channel="sms",
-                subject="", body=row.message_body,
-                recipients=ReminderRecipients.for_tenant(email=None, phone="(713) 555-0100"),
+                address_slot="primary", subject="", body=row.message_body,
+                recipients=ReminderRecipients.for_tenant(
+                    email=None, alternate_email=None, phone="(713) 555-0100",
+                ),
                 operator_email="jason@example.com",
                 owner_may_text=True,
             ),

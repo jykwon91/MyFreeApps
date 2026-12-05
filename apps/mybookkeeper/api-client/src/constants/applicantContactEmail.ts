@@ -10,4 +10,5 @@ export const APPLICANT_CONTACT_EMAIL_MESSAGES = {
   removed: "Email removed",
   invalid: "That doesn't look like an email address.",
   failed: "I couldn't save that email. Want to try again?",
+  duplicate: "That's already their alternate email. Enter a different address.",
 } as const;

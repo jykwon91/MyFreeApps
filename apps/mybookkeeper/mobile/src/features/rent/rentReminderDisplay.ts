@@ -10,7 +10,7 @@ import { needsTextSignup } from "@mybookkeeper/api-client/utils/needsTextSignup"
 import { RENT_REMINDER_SEND_STATUSES } from "@mybookkeeper/api-client/types/rent/rent-reminder-send-status";
 import { describeReminderError } from "@mybookkeeper/api-client/utils/rentReminderError";
 import { reminderMayStillArrive } from "@mybookkeeper/api-client/utils/reminderMayStillArrive";
-import { rentReminderChannelWord } from "@mybookkeeper/api-client/utils/rentReminderChannelWords";
+import { rentReminderChannelWord, rentReminderSendWord } from "@mybookkeeper/api-client/utils/rentReminderChannelWords";
 import { formatDueDate, formatSendTime } from "@mybookkeeper/api-client/utils/rentReminderFormat";
 import { zoneAbbreviation } from "@mybookkeeper/api-client/utils/rentReminderZone";
 import { formatCurrency } from "@platform/core/utils/currency";
@@ -31,6 +31,7 @@ import {
   onlyEmailFailed,
   REMINDER_MESSAGES,
   sentBoth,
+  sentBothAddresses,
   sentEmail,
 } from "../../constants/rentReminders";
 
@@ -88,18 +89,29 @@ export function sendReadiness(overview: RentReminderOverview, plan: RentReminder
  *  with Twilio, so only the rest are said to have gone out. */
 function wentOrHandedOff(row: RentReminderSend): string {
   if (isTextHandedOff(row)) return REMINDER_MESSAGES.textHandedOff;
-  return channelWent(rentReminderChannelWord(row.channel));
+  return channelWent(rentReminderSendWord(row));
 }
 
-/** Each channel in its own words, once one may have gone out without our knowing. */
-function unsureOutcome(rows: readonly RentReminderSend[]): RentReminderSendOutcome {
-  const lines = rows.map((row) => {
+/** Each send in its own words. */
+function eachSendLines(rows: readonly RentReminderSend[]): string[] {
+  return rows.map((row) => {
     if (row.status !== RENT_REMINDER_SEND_STATUSES.FAILED) return wentOrHandedOff(row);
-    const channel = rentReminderChannelWord(row.channel);
+    const channel = rentReminderSendWord(row);
     const reason = describeReminderError(row.error_code);
     return reminderMayStillArrive(row.error_code) ? channelMayHaveGone(channel, reason) : channelDidntGo(channel, reason);
   });
-  return { message: lines.join(" "), isProblem: true };
+}
+
+/** Emails to two addresses can go either way each, so a failure is told send by send. */
+function twoAddressOutcome(rows: readonly RentReminderSend[], name: string | null): RentReminderSendOutcome {
+  const failures = rows.filter((row) => row.status === RENT_REMINDER_SEND_STATUSES.FAILED);
+  if (failures.length > 0) {
+    const next = failures.length === rows.length ? REMINDER_MESSAGES.retryOnceFixed : REMINDER_MESSAGES.cantResendFailed;
+    return { message: [...eachSendLines(rows), next].join(" "), isProblem: true };
+  }
+  const text = rows.find((row) => row.channel === RENT_REMINDER_CHANNELS.SMS);
+  const emails = sentBothAddresses(name);
+  return { message: text ? `${emails} ${wentOrHandedOff(text)}` : emails, isProblem: false };
 }
 
 export function sendOutcome(rows: readonly RentReminderSend[], name: string | null): RentReminderSendOutcome {
@@ -109,7 +121,10 @@ export function sendOutcome(rows: readonly RentReminderSend[], name: string | nu
   const failed = (row: RentReminderSend | undefined): row is RentReminderSend =>
     row?.status === RENT_REMINDER_SEND_STATUSES.FAILED;
 
-  if (rows.some((row) => failed(row) && reminderMayStillArrive(row.error_code))) return unsureOutcome(rows);
+  if (rows.some((row) => failed(row) && reminderMayStillArrive(row.error_code))) {
+    return { message: eachSendLines(rows).join(" "), isProblem: true };
+  }
+  if (rows.filter((row) => row.channel === RENT_REMINDER_CHANNELS.EMAIL).length > 1) return twoAddressOutcome(rows, name);
 
   if (failed(email) && failed(text)) {
     // Compare the words, not the codes: different codes can read the same.
@@ -118,7 +133,7 @@ export function sendOutcome(rows: readonly RentReminderSend[], name: string | nu
   }
   if (email && failed(text)) return { message: emailOnlyWent(reason(text), name), isProblem: true };
   if (text && failed(email)) return { message: onlyEmailFailed(reason(email), wentOrHandedOff(text)), isProblem: true };
-  if (failed(email)) return { message: oneFailed(rentReminderChannelWord(RENT_REMINDER_CHANNELS.EMAIL), reason(email)), isProblem: true };
+  if (failed(email)) return { message: oneFailed(rentReminderSendWord(email), reason(email)), isProblem: true };
   if (failed(text)) return { message: oneFailed(rentReminderChannelWord(RENT_REMINDER_CHANNELS.SMS), reason(text)), isProblem: true };
   if (email && text) return { message: sentBoth(wentOrHandedOff(text)), isProblem: false };
   if (text) return { message: wentOrHandedOff(text), isProblem: false };

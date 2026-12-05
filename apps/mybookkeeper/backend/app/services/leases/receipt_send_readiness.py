@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import uuid
 
+from app.core.email_addresses import distinct_email_addresses
 from app.models.integrations.integration import Integration
 from app.schemas.leases.receipt_gmail_state import ReceiptGmailState
 from app.schemas.leases.receipt_send_blocker import ReceiptSendBlocker
@@ -32,9 +33,15 @@ ReceiptGmailError = (
 )
 
 
-def resolve_tenant_email(contact_email: str | None, inquirer_email: str | None) -> str | None:
-    """The tenant's own email first, then the one their inquiry came from, as leases do."""
-    return contact_email or inquirer_email or None
+def resolve_tenant_emails(
+    contact_email: str | None, inquirer_email: str | None, alternate_contact_email: str | None,
+) -> tuple[str, ...]:
+    """Where a receipt goes, each address once.
+
+    The tenant's own email, or failing that the one their inquiry came from (as
+    leases do), then their alternate email.
+    """
+    return distinct_email_addresses(contact_email or inquirer_email, alternate_contact_email)
 
 
 def receipt_send_blocker(
@@ -42,7 +49,7 @@ def receipt_send_blocker(
     attributed: bool,
     tenant_owner_id: uuid.UUID | None,
     requester_id: uuid.UUID,
-    tenant_email: str | None,
+    tenant_emails: tuple[str, ...],
     has_lease: bool,
 ) -> ReceiptSendBlocker | None:
     """``tenant_owner_id`` is None when the tenant was deleted: no longer attributed."""
@@ -50,7 +57,7 @@ def receipt_send_blocker(
         return "not_attributed"
     if tenant_owner_id != requester_id:
         return "tenant_of_other_member"
-    if not tenant_email:
+    if not tenant_emails:
         return "tenant_no_email"
     if not has_lease:
         return "no_lease"

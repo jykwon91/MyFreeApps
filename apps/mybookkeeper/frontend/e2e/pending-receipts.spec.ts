@@ -116,7 +116,7 @@ async function setGmailReauthState(
 
 interface LastGmailSendResult {
   captured: boolean;
-  to_address?: string;
+  to_addresses?: string[];
   subject?: string;
   has_attachment?: boolean;
   attachment_filename?: string;
@@ -224,7 +224,7 @@ test.describe.serial("Pending Receipts — behavioral: send receipt chain", () =
       // Assert Gmail mock captured the send with correct recipient.
       const gmailCapture = await getLastGmailSend(api);
       expect(gmailCapture.captured).toBe(true);
-      expect(gmailCapture.to_address).toBe(`e2e-receipt-${runId}@example.com`);
+      expect(gmailCapture.to_addresses).toEqual([`e2e-receipt-${runId}@example.com`]);
       expect(gmailCapture.subject).toContain("Rent receipt");
       expect(gmailCapture.has_attachment).toBe(true);
       expect(gmailCapture.attachment_filename).toMatch(/^receipt-R-/);

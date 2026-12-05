@@ -11,6 +11,9 @@ Flow for ``send_receipt``:
   4. Build the PDF, upload it and insert the attachment row. A failure here
      releases the claim — nothing was emailed.
   5. Send through Gmail with a Message-ID we generated and stored at claim.
+     A tenant with an alternate email gets one message addressed to both, so
+     Gmail takes it for both or for neither: a retry never repeats it to one
+     address, and an address that bounces doesn't stop the other.
      A definite rejection releases the claim and removes the attachment. An
      unknown outcome (5xx, timeout) leaves the row ``sending``.
   6. Record the Gmail message id as app-sent, then mark the row ``sent``.
@@ -94,7 +97,7 @@ from app.services.leases.receipt_send_readiness import (
     gmail_state_error,
     receipt_gmail_state,
     receipt_send_blocker,
-    resolve_tenant_email,
+    resolve_tenant_emails,
 )
 from app.services.leases.receipt_send_result import ReceiptSendResult
 
@@ -134,7 +137,7 @@ async def _load_context(
 
         applicant = None
         tenant_owner_id: uuid.UUID | None = None
-        tenant_email: str | None = None
+        tenant_emails: tuple[str, ...] = ()
         property_address = ""
         lease_id: uuid.UUID | None = None
         if txn.applicant_id is not None:
@@ -156,7 +159,9 @@ async def _load_context(
                 inq = await inquiry_repo.get_by_id(db, applicant.inquiry_id, organization_id)
                 if inq is not None:
                     inquirer_email = inq.inquirer_email
-            tenant_email = resolve_tenant_email(applicant.contact_email, inquirer_email)
+            tenant_emails = resolve_tenant_emails(
+                applicant.contact_email, inquirer_email, applicant.alternate_contact_email,
+            )
             property_address, lease_id = await resolve_property_address(
                 db,
                 applicant_id=applicant.id,
@@ -167,12 +172,12 @@ async def _load_context(
             attributed=txn.applicant_id is not None,
             tenant_owner_id=tenant_owner_id,
             requester_id=user_id,
-            tenant_email=tenant_email,
+            tenant_emails=tenant_emails,
             has_lease=lease_id is not None,
         )
         if blocker is not None:
             raise blocker_error(blocker)
-        assert applicant is not None and tenant_email and lease_id is not None
+        assert applicant is not None and tenant_emails and lease_id is not None
 
         integration = await integration_repo.get_by_org_and_provider(
             db, organization_id, "gmail",
@@ -189,7 +194,7 @@ async def _load_context(
         return ReceiptSendContext(
             receipt=receipt,
             tenant_name=applicant.legal_name,
-            tenant_email=tenant_email,
+            tenant_emails=tenant_emails,
             property_address=property_address,
             lease_id=lease_id,
             integration=integration,
@@ -271,7 +276,7 @@ async def send_receipt(
             receipt_number=receipt_number,
             receipt_date=today,
             payer_name=ctx.tenant_name or "Tenant",
-            payer_email=ctx.tenant_email,
+            payer_emails=ctx.tenant_emails,
             landlord_name=ctx.landlord_name,
             property_address=ctx.property_address,
             period_start=period_start,
@@ -333,7 +338,7 @@ async def send_receipt(
         gmail_id = await gmail_attachment_send_service.send_message_with_attachment(
             ctx.integration,
             from_address=sender_address,
-            to_address=ctx.tenant_email,
+            to_addresses=ctx.tenant_emails,
             subject=subject,
             body=body,
             attachment_bytes=pdf_bytes,

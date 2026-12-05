@@ -72,7 +72,7 @@ describe("fields for someone else's details", () => {
   });
 
   it("an applicant's email", async () => {
-    await show(<ApplicantContact applicantId="a1" canWrite email={null} name="Sam Ortiz" phone={null} />);
+    await show(<ApplicantContact alternateEmail={null} applicantId="a1" canWrite email={null} name="Sam Ortiz" phone={null} />);
     await fireEvent.press(screen.getByRole("button", { name: CONTACT.add }));
     expect(propsOf(CONTACT.label)).toMatchObject(THEIR_EMAIL);
   });

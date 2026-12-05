@@ -12,6 +12,7 @@ import {
 } from "@mybookkeeper/api-client/utils/inquiryDateFormat";
 import type { ApplicantDetailResponse } from "@mybookkeeper/api-client/types/applicant/applicant-detail-response";
 import type { SignedLeaseSummary } from "@mybookkeeper/api-client/types/lease/signed-lease-summary";
+import ApplicantAlternateEmailEditor from "./ApplicantAlternateEmailEditor";
 import ApplicantContactEmailEditor from "./ApplicantContactEmailEditor";
 import ApplicantContactPhoneEditor from "./ApplicantContactPhoneEditor";
 import ApplicantStatusControl from "./ApplicantStatusControl";
@@ -272,6 +273,11 @@ export default function ApplicantDetailBody({ applicant }: ApplicantDetailBodyPr
           <ApplicantContactEmailEditor
             applicantId={applicant.id}
             email={sensitive?.contact_email ?? null}
+            canWrite={canWrite}
+          />
+          <ApplicantAlternateEmailEditor
+            applicantId={applicant.id}
+            email={sensitive?.alternate_contact_email ?? null}
             canWrite={canWrite}
           />
           <ApplicantContactPhoneEditor

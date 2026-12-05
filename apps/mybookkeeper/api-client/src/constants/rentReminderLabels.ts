@@ -17,6 +17,12 @@ export const RENT_REMINDER_CHANNEL_LABEL: Record<RentReminderChannel, string> = 
   sms: "Text",
 };
 
+/** The email channel when it's the one to the tenant's second address. */
+export const RENT_REMINDER_ALTERNATE_EMAIL_LABEL = "Alternate email";
+
+/** Shown with the next reminder when the tenant has two addresses. */
+export const RENT_REMINDER_BOTH_ADDRESSES_NOTE = "The email goes to both their email and their alternate email.";
+
 /** Who has a text that's been handed off but hasn't been reported on yet
  *  (see `isTextHandedOff`). Each app writes its own sentence around it. */
 export const TEXT_HANDOFF_HOLDER = "Twilio";

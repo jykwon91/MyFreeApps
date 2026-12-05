@@ -2,6 +2,7 @@ import { baseApi } from "@platform/core/store/baseApi";
 import { APPLICANT_PAGE_SIZE } from "../constants/applicantLabels";
 import { localToday } from "@platform/core/utils/localToday";
 import { tagsForTenantDates } from "../utils/tagsForTenantDates";
+import type { ApplicantAlternateEmailRequest } from "../types/applicant/applicant-alternate-email-request";
 import type { ApplicantContactEmailRequest } from "../types/applicant/applicant-contact-email-request";
 import type { ApplicantContactPhoneRequest } from "../types/applicant/applicant-contact-phone-request";
 import type { ApplicantDetailResponse } from "../types/applicant/applicant-detail-response";
@@ -144,6 +145,23 @@ const applicantsApi = baseApi.enhanceEndpoints({
         { type: "SignedLease", id: "RECEIPTS_PENDING" },
       ],
     }),
+    // The second address counts as an address to send to, like the first.
+    updateApplicantAlternateEmail: builder.mutation<
+      ApplicantDetailResponse,
+      { applicantId: string; data: ApplicantAlternateEmailRequest }
+    >({
+      query: ({ applicantId, data }) => ({
+        url: `/applicants/${applicantId}/alternate-contact-email`,
+        method: "PATCH",
+        data,
+      }),
+      invalidatesTags: (_result, _err, arg) => [
+        { type: "Applicant", id: arg.applicantId },
+        { type: "Applicant", id: "LIST" },
+        { type: "RentReminder", id: arg.applicantId },
+        { type: "SignedLease", id: "RECEIPTS_PENDING" },
+      ],
+    }),
     // The reminder overview says whether there's a number to text and whether it agreed to texts.
     updateApplicantContactPhone: builder.mutation<
       ApplicantDetailResponse,
@@ -171,6 +189,7 @@ export const {
   useTransitionApplicantStageMutation,
   useUpdateApplicantContractDatesMutation,
   useUpdateApplicantContactEmailMutation,
+  useUpdateApplicantAlternateEmailMutation,
   useUpdateApplicantContactPhoneMutation,
   useListTenantPagesInfiniteQuery,
   useEndTenancyMutation,

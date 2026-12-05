@@ -1,6 +1,10 @@
-"""One reminder, on one channel, for one due date — the append-only send log.
+"""One reminder, on one channel, to one address, for one due date — the
+append-only send log.
 
-``UNIQUE (plan_id, due_date, channel)`` is the idempotency key: a tick that runs
+An email reminder to a tenant with an alternate address is two rows, one per
+``address_slot``, each sent and recorded on its own.
+
+``UNIQUE (plan_id, due_date, channel, address_slot)`` is the idempotency key: a tick that runs
 twice, a scheduler restart, or "send now" racing a tick can never produce a
 second row, so a tenant can never get the same reminder twice. A row is claimed
 (status ``queued``) and committed *before* the provider is called, so a crash
@@ -39,6 +43,7 @@ from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.encrypted_string_type import EncryptedString
+from app.core.rent_reminder_address_slot import RentReminderAddressSlot
 from app.core.rent_reminder_channel import RentReminderChannel
 from app.core.rent_reminder_constants import (
     MAX_ERROR_CODE_LENGTH,
@@ -46,6 +51,9 @@ from app.core.rent_reminder_constants import (
     PHONE_LOOKUP_HASH_LENGTH,
 )
 from app.core.rent_reminder_enums import (
+    RENT_REMINDER_ADDRESS_SLOT_PRIMARY,
+    RENT_REMINDER_ADDRESS_SLOTS_SQL,
+    RENT_REMINDER_CHANNEL_EMAIL,
     RENT_REMINDER_CHANNEL_SMS,
     RENT_REMINDER_CHANNELS_SQL,
     RENT_REMINDER_EMAIL_STATUSES_SQL,
@@ -84,6 +92,12 @@ class RentReminderSend(Base):
 
     due_date: Mapped[_dt.date] = mapped_column(Date, nullable=False)
     channel: Mapped[RentReminderChannel] = mapped_column(String(8), nullable=False)
+    # Which of the tenant's addresses this send is for. Not the address itself.
+    address_slot: Mapped[RentReminderAddressSlot] = mapped_column(
+        String(9), nullable=False,
+        default=RENT_REMINDER_ADDRESS_SLOT_PRIMARY,
+        server_default=RENT_REMINDER_ADDRESS_SLOT_PRIMARY,
+    )
     status: Mapped[str] = mapped_column(String(16), nullable=False)
     amount: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
     message_body: Mapped[str] = mapped_column(EncryptedString(2000), nullable=False)
@@ -139,7 +153,17 @@ class RentReminderSend(Base):
 
     __table_args__ = (
         UniqueConstraint(
-            "plan_id", "due_date", "channel", name="uq_rent_reminder_sends_plan_due_channel",
+            "plan_id", "due_date", "channel", "address_slot",
+            name="uq_rent_reminder_sends_plan_due_channel_slot",
+        ),
+        CheckConstraint(
+            f"address_slot IN {RENT_REMINDER_ADDRESS_SLOTS_SQL}",
+            name="chk_rent_reminder_send_address_slot",
+        ),
+        CheckConstraint(
+            f"channel = '{RENT_REMINDER_CHANNEL_EMAIL}' "
+            f"OR address_slot = '{RENT_REMINDER_ADDRESS_SLOT_PRIMARY}'",
+            name="chk_rent_reminder_send_alternate_email_only",
         ),
         CheckConstraint(
             f"channel IN {RENT_REMINDER_CHANNELS_SQL}",

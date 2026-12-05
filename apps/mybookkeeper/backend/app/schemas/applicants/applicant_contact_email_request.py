@@ -8,6 +8,7 @@ from __future__ import annotations
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
 from app.core.applicant_constants import APPLICANT_CONTACT_EMAIL_MAX
+from app.core.email_addresses import blank_to_none
 
 
 class ApplicantContactEmailRequest(BaseModel):
@@ -18,6 +19,4 @@ class ApplicantContactEmailRequest(BaseModel):
     @field_validator("contact_email", mode="before")
     @classmethod
     def _blank_is_none(cls, value: object) -> object:
-        if isinstance(value, str) and not value.strip():
-            return None
-        return value.strip() if isinstance(value, str) else value
+        return blank_to_none(value)

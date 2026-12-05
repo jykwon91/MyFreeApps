@@ -20,10 +20,9 @@ from sqlalchemy import CheckConstraint
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.applicant_enums import APPLICANT_EVENT_TYPES_SQL
+from app.core.applicant_enums import APPLICANT_EVENT_TYPES
 from app.core.security import phone_lookup_hash
 from app.core.sms_consent_constants import SMS_CONSENT_TEXT, SMS_CONSENT_VERSION
-from app.models.applicants.applicant_event import ApplicantEvent
 from app.models.rent.sms_consent import SmsConsent
 from app.models.rent.sms_signup_link import SmsSignupLink
 
@@ -33,6 +32,7 @@ MIGRATION_FILE = (
 )
 _NOW = _dt.datetime(2026, 12, 4, 12, 0, tzinfo=_dt.timezone.utc)
 _PHONE = "+17135550100"
+_ADDED_LATER = {"alternate_contact_email_changed"}
 
 
 def _link(**overrides: object) -> SmsSignupLink:
@@ -131,13 +131,11 @@ class TestMigration:
         assert checks["chk_sms_consents_source_fields"] == _model_check(
             SmsConsent.__table__, "chk_sms_consents_source_fields",
         )
-        # The model writes it as ``IN (...)`` from the tuple; the migration lists the values.
-        assert checks["chk_applicant_event_type"].replace(" ", "") == _model_check(
-            ApplicantEvent.__table__, "chk_applicant_event_type",
-        ).replace(" ", "")
-        assert f"event_type IN {APPLICANT_EVENT_TYPES_SQL}".replace(" ", "") == checks[
-            "chk_applicant_event_type"
-        ].replace(" ", "")
+        # The event types as they stood here; ``test_alternate_email_schema``
+        # holds the newest migration to the model's whole list.
+        as_of_here = tuple(t for t in APPLICANT_EVENT_TYPES if t not in _ADDED_LATER)
+        values = ", ".join(f"'{event_type}'" for event_type in as_of_here)
+        assert checks["chk_applicant_event_type"].replace(" ", "") == f"event_type IN ({values})".replace(" ", "")
         [table_call] = upgrade.create_table.call_args_list
         table_checks = {
             arg.name: str(arg.sqltext) for arg in table_call.args if isinstance(arg, CheckConstraint)

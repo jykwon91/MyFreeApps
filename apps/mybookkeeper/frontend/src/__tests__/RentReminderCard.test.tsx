@@ -91,6 +91,7 @@ const PREVIEW: RentReminderPreview = {
     "Hi Sonu, reminder: rent of $300 is due tomorrow (Sunday). Pay via Zelle to jason@example.com.",
   send_now_message:
     "Hi Sonu, reminder: rent of $300 is due on Sunday, Nov 1. Pay via Zelle to jason@example.com.",
+  email_to_both_addresses: false,
   sent_channels: ["email"],
   possibly_sent: [],
 };
@@ -99,6 +100,7 @@ const FAILED_TEXT: RentReminderSend = {
   id: "send-1",
   due_date: "2026-10-25",
   channel: "sms",
+  address_slot: "primary",
   status: "failed",
   amount: "375.00",
   error_code: "no_sms_confirmation",
@@ -296,6 +298,36 @@ describe("RentReminderCard", () => {
     expect(row).toHaveTextContent("Check the Twilio console's messaging logs, or ask the tenant");
   });
 
+  it("says the email goes to both addresses, and which one each send went to", () => {
+    mockOverview.mockReturnValue({ data: SONU_PLAN, isLoading: false, isError: false });
+    mockPreview.mockReturnValue({
+      data: { ...PREVIEW, email_to_both_addresses: true },
+      isLoading: false,
+      isError: false,
+    });
+    const email: RentReminderSend = { ...FAILED_TEXT, id: "send-2", channel: "email", status: "sent", error_code: null };
+    mockSends.mockReturnValue({
+      data: [email, { ...email, id: "send-3", address_slot: "alternate" }],
+      isLoading: false,
+      isError: false,
+    });
+    renderCard();
+
+    expect(screen.getByTestId("rent-reminder-both-addresses-note")).toHaveTextContent(
+      "The email goes to both their email and their alternate email.",
+    );
+    const rows = screen.getAllByTestId("rent-reminder-history-row");
+    expect(rows[0]).toHaveTextContent(/Email ·/);
+    expect(rows[0]).not.toHaveTextContent("Alternate");
+    expect(rows[1]).toHaveTextContent(/Alternate email ·/);
+  });
+
+  it("says nothing about two addresses when there's only one", () => {
+    mockOverview.mockReturnValue({ data: SONU_PLAN, isLoading: false, isError: false });
+    renderCard();
+    expect(screen.queryByTestId("rent-reminder-both-addresses-note")).not.toBeInTheDocument();
+  });
+
   it("says no text will go out while the tenant's number hasn't agreed to texts", () => {
     mockOverview.mockReturnValue({
       data: { ...SONU_PLAN, tenant_signed_up_for_texts: false },
@@ -410,7 +442,7 @@ describe("RentReminderCard", () => {
   it("never sends the operator to the Twilio console about an email that may have gone out", async () => {
     mockOverview.mockReturnValue({ data: SONU_PLAN, isLoading: false, isError: false });
     mockPreview.mockReturnValue({
-      data: { ...PREVIEW, sent_channels: [], possibly_sent: [{ channel: "email", attempt: 1 }] },
+      data: { ...PREVIEW, sent_channels: [], possibly_sent: [{ channel: "email", address_slot: "primary", attempt: 1 }] },
       isLoading: false,
       isError: false,
     });
@@ -458,7 +490,7 @@ describe("RentReminderCard", () => {
   it("won't resend a text that may have gone out until the operator confirms they checked", () => {
     mockOverview.mockReturnValue({ data: SONU_PLAN, isLoading: false, isError: false });
     mockPreview.mockReturnValue({
-      data: { ...PREVIEW, sent_channels: [], possibly_sent: [{ channel: "sms", attempt: 2 }] },
+      data: { ...PREVIEW, sent_channels: [], possibly_sent: [{ channel: "sms", address_slot: "primary", attempt: 2 }] },
       isLoading: false,
       isError: false,
     });
@@ -476,21 +508,21 @@ describe("RentReminderCard", () => {
     expect(button).toBeEnabled();
     fireEvent.click(button);
     expect(mockSendNow).toHaveBeenCalledWith(
-      expect.objectContaining({ confirmed_possibly_sent: [{ channel: "sms", attempt: 2 }] }),
+      expect.objectContaining({ confirmed_possibly_sent: [{ channel: "sms", address_slot: "primary", attempt: 2 }] }),
     );
   });
 
   it("asks again when a newer try or another due date may have gone out", () => {
     mockOverview.mockReturnValue({ data: SONU_PLAN, isLoading: false, isError: false });
-    const shown: RentReminderPreview = { ...PREVIEW, sent_channels: [], possibly_sent: [{ channel: "sms", attempt: 1 }] };
+    const shown: RentReminderPreview = { ...PREVIEW, sent_channels: [], possibly_sent: [{ channel: "sms", address_slot: "primary", attempt: 1 }] };
     mockPreview.mockReturnValue({ data: shown, isLoading: false, isError: false });
     const { rerender } = renderCard();
     fireEvent.click(screen.getByTestId("rent-reminder-confirm-possibly-sent"));
     expect(screen.getByTestId("rent-reminder-send-now")).toBeEnabled();
 
     for (const next of [
-      { ...shown, possibly_sent: [{ channel: "sms" as const, attempt: 2 }] },
-      { ...shown, due_date: "2026-11-08", possibly_sent: [{ channel: "sms" as const, attempt: 2 }] },
+      { ...shown, possibly_sent: [{ channel: "sms" as const, address_slot: "primary" as const, attempt: 2 }] },
+      { ...shown, due_date: "2026-11-08", possibly_sent: [{ channel: "sms" as const, address_slot: "primary" as const, attempt: 2 }] },
     ]) {
       mockPreview.mockReturnValue({ data: next, isLoading: false, isError: false });
       rerender(

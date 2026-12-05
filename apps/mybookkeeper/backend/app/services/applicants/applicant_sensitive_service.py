@@ -59,6 +59,7 @@ async def reveal(
             dob=applicant.dob,
             vehicle_make_model=applicant.vehicle_make_model,
             contact_email=applicant.contact_email,
+            alternate_contact_email=applicant.alternate_contact_email,
             contact_phone=applicant.contact_phone,
             references=[ReferenceContactResponse.model_validate(r) for r in references],
             screening_reports=[ScreeningReportResponse.model_validate(s) for s in screening_results],

@@ -35,6 +35,7 @@ class PendingReceiptListRow(BaseModel):
     tenant_owner_id: uuid.UUID | None = None
     tenant_name: str | None = None
     contact_email: str | None = None
+    alternate_contact_email: str | None = None
     inquirer_email: str | None = None
     has_lease: bool
     send_message_id: str | None = None

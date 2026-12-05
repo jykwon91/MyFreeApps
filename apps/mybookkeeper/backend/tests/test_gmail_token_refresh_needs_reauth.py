@@ -437,7 +437,7 @@ class TestSendPathNeedsReauth:
                 await send_message_with_attachment(
                     integration,
                     from_address="host@example.com",
-                    to_address="tenant@example.com",
+                    to_addresses=("tenant@example.com",),
                     subject="Receipt",
                     body="See attached",
                     attachment_bytes=b"%PDF",
@@ -471,7 +471,7 @@ class TestSendPathNeedsReauth:
                 await send_message_with_attachment(
                     integration,
                     from_address="host@example.com",
-                    to_address="tenant@example.com",
+                    to_addresses=("tenant@example.com",),
                     subject="Receipt",
                     body="See attached",
                     attachment_bytes=b"%PDF",

@@ -4,8 +4,8 @@ import type { RentReminderSendOutcome } from "@mybookkeeper/api-client/types/ren
 import { isTextHandedOff } from "@mybookkeeper/api-client/utils/isTextHandedOff";
 import { reminderMayStillArrive } from "@mybookkeeper/api-client/utils/reminderMayStillArrive";
 import {
-  rentReminderChannelWord,
-  rentReminderChannelWords,
+  rentReminderSendWord,
+  rentReminderSendWords,
 } from "@mybookkeeper/api-client/utils/rentReminderChannelWords";
 import { possiblySentAdvice } from "@mybookkeeper/api-client/utils/rentReminderPossiblySent";
 import { TENANT_WORDS } from "./rent-reminder-possibly-sent";
@@ -14,19 +14,19 @@ import { TENANT_WORDS } from "./rent-reminder-possibly-sent";
  *  text Twilio hasn't reported on yet is with Twilio, not gone out. */
 function notFailedLine(row: RentReminderSend): string {
   if (isTextHandedOff(row)) return `The text is with ${TEXT_HANDOFF_HOLDER}.`;
-  return `The ${rentReminderChannelWord(row.channel)} went out.`;
+  return `The ${rentReminderSendWord(row)} went out.`;
 }
 
 /** What didn't go out, what may have, then where the rest are, so the operator
  *  doesn't take a channel it leaves out as failed too. */
 function problemMessage(results: readonly RentReminderSend[], failed: readonly RentReminderSend[]): string {
-  const notSent = failed.filter((r) => !reminderMayStillArrive(r.error_code)).map((r) => r.channel);
-  const unsure = failed.filter((r) => reminderMayStillArrive(r.error_code)).map((r) => r.channel);
+  const notSent = failed.filter((r) => !reminderMayStillArrive(r.error_code));
+  const unsure = failed.filter((r) => reminderMayStillArrive(r.error_code));
   const lines: string[] = [];
-  if (notSent.length > 0) lines.push(`The ${rentReminderChannelWords(notSent)} didn't go out.`);
+  if (notSent.length > 0) lines.push(`The ${rentReminderSendWords(notSent)} didn't go out.`);
   if (unsure.length > 0) {
     lines.push(
-      `The ${rentReminderChannelWords(unsure)} may already have been sent. ${possiblySentAdvice(unsure, TENANT_WORDS)}`,
+      `The ${rentReminderSendWords(unsure)} may already have been sent. ${possiblySentAdvice(unsure, TENANT_WORDS)}`,
     );
   }
   lines.push(...results.filter((r) => r.status !== "failed").map(notFailedLine), "See history below.");
@@ -34,9 +34,9 @@ function problemMessage(results: readonly RentReminderSend[], failed: readonly R
 }
 
 function successMessage(results: readonly RentReminderSend[]): string {
-  const wentOut = results.filter((r) => !isTextHandedOff(r)).map((r) => r.channel);
+  const wentOut = results.filter((r) => !isTextHandedOff(r));
   const lines: string[] = [];
-  if (wentOut.length > 0) lines.push(`Reminder sent by ${rentReminderChannelWords(wentOut)}.`);
+  if (wentOut.length > 0) lines.push(`Reminder sent by ${rentReminderSendWords(wentOut)}.`);
   if (results.some((r) => isTextHandedOff(r))) {
     lines.push(`The text is with ${TEXT_HANDOFF_HOLDER}, and the history below will show whether it went out.`);
   }

@@ -6,6 +6,7 @@ and mirrored as TypeScript unions in ``api-client/src/types/rent/``.
 """
 from typing import get_args
 
+from app.core.rent_reminder_address_slot import RentReminderAddressSlot
 from app.core.rent_reminder_channel import RentReminderChannel
 from platform_shared.core.sql_in_list import sql_in_list
 
@@ -19,7 +20,14 @@ RENT_REMINDER_CHANNEL_EMAIL: RentReminderChannel = "email"
 RENT_REMINDER_CHANNEL_SMS: RentReminderChannel = "sms"
 RENT_REMINDER_CHANNELS: tuple[RentReminderChannel, ...] = get_args(RentReminderChannel)
 
-# Lifecycle of one reminder on one channel.
+RENT_REMINDER_ADDRESS_SLOT_PRIMARY: RentReminderAddressSlot = "primary"
+RENT_REMINDER_ADDRESS_SLOT_ALTERNATE: RentReminderAddressSlot = "alternate"
+RENT_REMINDER_ADDRESS_SLOTS: tuple[RentReminderAddressSlot, ...] = get_args(RentReminderAddressSlot)
+# The most sends one reminder is made of: one per channel, plus the email to
+# the tenant's alternate address.
+MAX_RENT_REMINDER_SENDS_PER_DUE_DATE = len(RENT_REMINDER_CHANNELS) + 1
+
+# Lifecycle of one reminder on one channel, to one address.
 #
 #   queued         claimed by a tick (or "send now"), not yet handed off. A row
 #                  that never leaves this state means the process died mid-send;
@@ -49,6 +57,7 @@ RENT_REMINDER_REPLYABLE_STATUSES: tuple[str, ...] = ("sent_to_provider", "sent",
 
 RENT_REMINDER_FREQUENCIES_SQL = sql_in_list(RENT_REMINDER_FREQUENCIES)
 RENT_REMINDER_CHANNELS_SQL = sql_in_list(RENT_REMINDER_CHANNELS)
+RENT_REMINDER_ADDRESS_SLOTS_SQL = sql_in_list(RENT_REMINDER_ADDRESS_SLOTS)
 RENT_REMINDER_SEND_STATUSES_SQL = sql_in_list(RENT_REMINDER_SEND_STATUSES)
 RENT_REMINDER_EMAIL_STATUSES_SQL = sql_in_list(RENT_REMINDER_EMAIL_STATUSES)
 RENT_REMINDER_PENDING_STATUSES_SQL = sql_in_list(RENT_REMINDER_PENDING_STATUSES)

@@ -43,7 +43,7 @@ class ReceiptData:
     receipt_number: str       # e.g. "R-2026-0001"
     receipt_date: date        # date the receipt is issued (usually today)
     payer_name: str           # tenant's legal name
-    payer_email: str | None   # tenant's email (shown on receipt)
+    payer_emails: tuple[str, ...]  # tenant's email addresses (shown on receipt)
     landlord_name: str        # host's name
     property_address: str     # full address from the listing
     period_start: date        # period covered start
@@ -120,10 +120,10 @@ def generate_receipt_pdf(data: ReceiptData) -> bytes:
     c.drawString(col_right, y, data.landlord_name)
     y -= 0.2 * inch
 
-    if data.payer_email:
+    for payer_email in data.payer_emails:
         c.setFont("Helvetica", 9)
         c.setFillColor(colors.HexColor("#64748b"))
-        c.drawString(col_left, y, data.payer_email)
+        c.drawString(col_left, y, payer_email)
         y -= 0.18 * inch
 
     y -= 0.2 * inch  # spacer

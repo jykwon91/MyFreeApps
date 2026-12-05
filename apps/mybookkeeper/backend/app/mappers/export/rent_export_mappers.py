@@ -104,6 +104,7 @@ RENT_REMINDER_SENDS_EXPORT: Final = TableExportMapper(
         "user_id",
         "due_date",
         "channel",
+        "address_slot",
         "status",
         "amount",
         "message_body",

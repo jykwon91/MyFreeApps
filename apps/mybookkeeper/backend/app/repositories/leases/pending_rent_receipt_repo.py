@@ -94,6 +94,7 @@ def _open_rows(organization_id: uuid.UUID, user_id: uuid.UUID) -> Select[tuple[A
             Applicant.user_id.label("tenant_owner_id"),
             Applicant.legal_name.label("tenant_name"),
             Applicant.contact_email.label("contact_email"),
+            Applicant.alternate_contact_email.label("alternate_contact_email"),
             Inquiry.inquirer_email.label("inquirer_email"),
             has_lease.label("has_lease"),
             PendingRentReceipt.send_message_id.label("send_message_id"),

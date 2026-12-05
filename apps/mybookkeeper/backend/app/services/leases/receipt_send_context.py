@@ -9,7 +9,8 @@ from app.models.leases.pending_rent_receipt import PendingRentReceipt
 class ReceiptSendContext:
     receipt: PendingRentReceipt
     tenant_name: str | None
-    tenant_email: str
+    # Every address the receipt goes to, on one email: at least one.
+    tenant_emails: tuple[str, ...]
     property_address: str
     lease_id: uuid.UUID
     integration: Integration

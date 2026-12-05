@@ -39,7 +39,7 @@ async function show(phone: string | null, canWrite = true): Promise<void> {
   await render(
     <Provider store={store}>
       <ToastProvider bottomOffset={0}>
-        <ApplicantContact applicantId="a1" canWrite={canWrite} email={null} name="Sam Ortiz" phone={phone} />
+        <ApplicantContact alternateEmail={null} applicantId="a1" canWrite={canWrite} email={null} name="Sam Ortiz" phone={phone} />
       </ToastProvider>
     </Provider>,
   );

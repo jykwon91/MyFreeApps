@@ -2,7 +2,7 @@ import { AlertBox, LoadingRegion, Skeleton } from "@platform/ui";
 import { useGetRentReminderSendsQuery } from "@mybookkeeper/api-client/store/rentRemindersApi";
 import { formatCurrency } from "@/shared/utils/currency";
 import { formatDueDate } from "@mybookkeeper/api-client/utils/rentReminderFormat";
-import { RENT_REMINDER_CHANNEL_LABEL } from "@mybookkeeper/api-client/constants/rentReminderLabels";
+import { rentReminderSendLabel } from "@mybookkeeper/api-client/utils/rentReminderChannelWords";
 import { describeReminderError } from "@mybookkeeper/api-client/utils/rentReminderError";
 import RentReminderStatusBadge from "./RentReminderStatusBadge";
 
@@ -51,7 +51,7 @@ export default function RentReminderHistory({ applicantId }: RentReminderHistory
           >
             <div className="min-w-0">
               <p className="text-sm">
-                {RENT_REMINDER_CHANNEL_LABEL[send.channel]} · {formatCurrency(send.amount)} due{" "}
+                {rentReminderSendLabel(send)} · {formatCurrency(send.amount)} due{" "}
                 {formatDueDate(send.due_date)}
               </p>
               {reason ? (

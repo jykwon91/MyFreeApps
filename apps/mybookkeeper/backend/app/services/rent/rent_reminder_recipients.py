@@ -5,9 +5,17 @@ from dataclasses import dataclass
 
 from platform_shared.services.phone_number import to_e164
 
+from app.core.email_addresses import same_email_address
+from app.core.rent_reminder_address_slot import RentReminderAddressSlot
+from app.core.rent_reminder_channel import RentReminderChannel
+from app.core.rent_reminder_enums import (
+    RENT_REMINDER_ADDRESS_SLOT_ALTERNATE,
+    RENT_REMINDER_ADDRESS_SLOT_PRIMARY,
+    RENT_REMINDER_CHANNEL_EMAIL,
+    RENT_REMINDER_CHANNEL_SMS,
+)
 from app.core.security import phone_lookup_hash
-
-_SMS = "sms"
+from app.services.rent.rent_reminder_target import ReminderTarget
 
 
 @dataclass(frozen=True)
@@ -22,20 +30,55 @@ class ReminderRecipients:
     """
 
     email: str | None
+    alternate_email: str | None
     phone: str | None
     sms_to: str | None
     phone_hash: str | None
 
     @classmethod
-    def for_tenant(cls, *, email: str | None, phone: str | None) -> ReminderRecipients:
+    def for_tenant(
+        cls, *, email: str | None, alternate_email: str | None, phone: str | None,
+    ) -> ReminderRecipients:
         sms_to = to_e164(phone)
         phone_hash = None
         if sms_to is not None:
             phone_hash = phone_lookup_hash(sms_to)
-        return cls(email=email, phone=phone, sms_to=sms_to, phone_hash=phone_hash)
+        return cls(
+            email=email, alternate_email=alternate_email, phone=phone,
+            sms_to=sms_to, phone_hash=phone_hash,
+        )
+
+    def email_for(self, slot: RentReminderAddressSlot) -> str:
+        """The address in ``slot``, or ``""`` when there's none."""
+        address = self.alternate_email if slot == RENT_REMINDER_ADDRESS_SLOT_ALTERNATE else self.email
+        return (address or "").strip()
+
+    def email_slots(self) -> list[RentReminderAddressSlot]:
+        """The slots an email reminder goes to: each address on file, once.
+
+        With no address at all this is still the primary slot, so the reminder
+        is recorded as having nobody to go to.
+        """
+        slots: list[RentReminderAddressSlot] = []
+        if self.email_for(RENT_REMINDER_ADDRESS_SLOT_PRIMARY):
+            slots.append(RENT_REMINDER_ADDRESS_SLOT_PRIMARY)
+        alternate = self.email_for(RENT_REMINDER_ADDRESS_SLOT_ALTERNATE)
+        if alternate and not same_email_address(self.email, alternate):
+            slots.append(RENT_REMINDER_ADDRESS_SLOT_ALTERNATE)
+        return slots or [RENT_REMINDER_ADDRESS_SLOT_PRIMARY]
+
+    def targets(self, channels: list[RentReminderChannel]) -> list[ReminderTarget]:
+        """Every send one reminder on ``channels`` is made of."""
+        targets: list[ReminderTarget] = []
+        for channel in channels:
+            if channel == RENT_REMINDER_CHANNEL_EMAIL:
+                targets.extend(ReminderTarget(channel, slot) for slot in self.email_slots())
+            else:
+                targets.append(ReminderTarget(channel, RENT_REMINDER_ADDRESS_SLOT_PRIMARY))
+        return targets
 
     def phone_hash_for(self, channel: str) -> str | None:
         """The lookup code to store on ``channel``'s row. Only a text has one."""
-        if channel != _SMS:
+        if channel != RENT_REMINDER_CHANNEL_SMS:
             return None
         return self.phone_hash

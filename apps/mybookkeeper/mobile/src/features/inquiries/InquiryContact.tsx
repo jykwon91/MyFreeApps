@@ -2,10 +2,18 @@ import { LoadingButton, useOpenLink, useTheme } from "@platform/mobile";
 import { Text, View } from "react-native";
 import { contactLinks } from "./inquiryContactLinks";
 
-export default function InquiryContact({ name, email, phone }: { name: string; email: string | null; phone: string | null }) {
+interface InquiryContactProps {
+  name: string;
+  email: string | null;
+  /** A tenant's second address. */
+  alternateEmail?: string | null;
+  phone: string | null;
+}
+
+export default function InquiryContact({ name, email, alternateEmail = null, phone }: InquiryContactProps) {
   const { colors, spacing, fontSize } = useTheme();
   const open = useOpenLink();
-  const links = contactLinks(name, email, phone);
+  const links = contactLinks(name, email, phone, alternateEmail);
   const writtenPhone = phone?.trim();
   const phoneCantBeDialed = Boolean(writtenPhone) && !links.some((link) => link.url.startsWith("tel:"));
 

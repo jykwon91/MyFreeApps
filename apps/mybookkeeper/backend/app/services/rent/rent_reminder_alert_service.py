@@ -15,7 +15,9 @@ import html
 import logging
 import uuid
 
+from app.core.rent_reminder_address_slot import RentReminderAddressSlot
 from app.core.rent_reminder_alert_messages import (
+    ALTERNATE_EMAIL_REMINDER_NAME,
     CHECK_WHETHER_SENT,
     MISSING_CONTACT,
     NOT_RETRYABLE_ERRORS,
@@ -33,7 +35,11 @@ from app.core.rent_reminder_constants import (
     SMS_FAILED_CODE_PREFIX,
     SMS_REFUSED_CODE_PREFIX,
 )
-from app.core.rent_reminder_enums import RENT_REMINDER_CHANNEL_SMS
+from app.core.rent_reminder_enums import (
+    RENT_REMINDER_ADDRESS_SLOT_ALTERNATE,
+    RENT_REMINDER_ADDRESS_SLOT_PRIMARY,
+    RENT_REMINDER_CHANNEL_SMS,
+)
 from app.core.twilio_error_code import is_twilio_error_code
 from app.db.session import unit_of_work
 from app.repositories.applicants import applicant_repo
@@ -98,8 +104,16 @@ def _what_happened(*, channel: RentReminderChannel, code: str) -> str:
     return f"Reason: {code}."
 
 
-def _alert_text(*, tenant: str, channel: RentReminderChannel, code: str) -> tuple[str, str]:
+def _alert_text(
+    *,
+    tenant: str,
+    channel: RentReminderChannel,
+    code: str,
+    address_slot: RentReminderAddressSlot = RENT_REMINDER_ADDRESS_SLOT_PRIMARY,
+) -> tuple[str, str]:
     what = REMINDER_NAME[channel]
+    if address_slot == RENT_REMINDER_ADDRESS_SLOT_ALTERNATE:
+        what = ALTERNATE_EMAIL_REMINDER_NAME
     if code in MAY_STILL_ARRIVE_ERRORS:
         subject = f"{tenant}'s {what} may already have been sent"
         check = CHECK_WHETHER_SENT[channel]
@@ -140,7 +154,9 @@ async def alert_operator(
         subject, body = (
             _settled_text(tenant=tenant, code=code)
             if settled_unsure
-            else _alert_text(tenant=tenant, channel=row.channel, code=code)
+            else _alert_text(
+                tenant=tenant, channel=row.channel, address_slot=row.address_slot, code=code,
+            )
         )
         if not operator:
             logger.warning("Rent reminder %s failed and the operator has no email", send_id)

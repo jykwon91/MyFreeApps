@@ -1,22 +1,29 @@
 """Send rent reminders: the scheduled sweep, manual "send now", and the scheduler tick.
 
 **Idempotency.** Every send is first *claimed* as a ``queued`` row keyed by
-(plan, due date, channel), in its own committed transaction, before anything
+(plan, due date, channel, address), in a committed transaction, before anything
 leaves the building. A second tick, a restarted worker, or a race with "send
 now" finds the row (or trips the unique constraint) and sends nothing. The
 cost is that a crash between claim and delivery leaves a ``queued`` row with
 nothing sent — the watchdog fails it (``send_interrupted``) and tells the
 operator, rather than risking a double text.
 
+**Two email addresses.** A tenant with an alternate address gets the email
+reminder at both, as two separate emails with a row each, so one address
+failing leaves the other's alone. The same address entered twice is one send.
+Like the channels, the two go together: once either went out, nothing more is
+sent for that due date, so no address is ever sent it twice.
+
 **Channels go together.** Email and text for one due date are sent in the
 same pass or not at all. A channel switched on after the reminder already
 went out on the other one waits for the next due date instead of trailing
 behind on its own, and "send now" sends every enabled channel at once.
 
-**Delivery.** Email goes straight to the tenant with ``Reply-To`` set to the
-operator. SMS goes out from the operator's Twilio number, and only to a number
-whose newest text sign-up said yes (``rent_reminder_text_recipient``); the row sits at
-``sent_to_provider`` until Twilio confirms through its signed status callback
+**Delivery** is ``rent_reminder_delivery_service``. Email goes straight to the
+tenant with ``Reply-To`` set to the operator. SMS goes out from the operator's
+Twilio number, and only to a number whose newest text sign-up said yes
+(``rent_reminder_text_recipient``); the row sits at ``sent_to_provider`` until
+Twilio confirms through its signed status callback
 (``rent_reminder_webhook_service``), or the watchdog
 (``rent_reminder_watchdog_service``) fails it. A text's row keeps the lookup
 code of the number it went to, so the tenant's reply can be emailed to the
@@ -30,7 +37,6 @@ All data access goes through repositories; this module never imports SQLAlchemy.
 """
 from __future__ import annotations
 
-import asyncio
 import datetime as _dt
 import logging
 import uuid
@@ -40,15 +46,11 @@ from platform_shared.core.audit_actor import audit_actor
 
 from app.core.datetime_utils import as_utc
 from app.core.rent_reminder_channel import RentReminderChannel
-from app.core.rent_reminder_request_id import format_reminder_request_id
 from app.core.rent_reminder_constants import (
-    ERROR_NO_RECIPIENT,
-    ERROR_UNEXPECTED,
     MAY_STILL_ARRIVE_ERRORS,
     REMINDER_MAY_HAVE_BEEN_SENT_MESSAGE,
-    SMS_OPT_OUT_SUFFIX,
 )
-from app.core.rent_reminder_enums import RENT_REMINDER_CHANNEL_EMAIL, RENT_REMINDER_CHANNEL_SMS
+from app.core.rent_reminder_enums import RENT_REMINDER_CHANNEL_SMS
 from app.db.session import unit_of_work
 from app.repositories.applicants import applicant_repo
 from app.repositories.rent import rent_reminder_plan_repo, rent_reminder_send_repo
@@ -56,15 +58,14 @@ from app.repositories.rent.rent_reminder_send_repo import ReminderAlreadyClaimed
 from app.schemas.rent.rent_reminder_possibly_sent import RentReminderPossiblySent
 from app.schemas.rent.rent_reminder_send_response import RentReminderSendResponse
 from app.services.rent import rent_reminder_alert_service as alerts
+from app.services.rent import rent_reminder_delivery_service
 from app.services.rent import rent_reminder_math as math
 from app.services.rent import rent_reminder_planner as planner
 from app.services.rent import rent_reminder_send_state as send_state
 from app.services.rent import rent_reminder_watchdog_service as watchdog
-from app.services.rent.rent_reminder_failure_code import ReminderUndeliverable, failure_code
 from app.services.rent.rent_reminder_outbound import ReminderOutbound
 from app.services.rent.rent_reminder_recipients import ReminderRecipients
 from app.services.rent.rent_reminder_sms_permission import may_send_texts
-from app.services.rent.rent_reminder_text_recipient import text_recipient
 from app.services.rent.rent_reminder_service import (
     PlanNotFoundError,
     SMS_NOT_ALLOWED_MESSAGE,
@@ -73,7 +74,7 @@ from app.services.rent.rent_reminder_service import (
     SmsUnavailableError,
     require_tenant,
 )
-from app.services.system import email_service, sms_service
+from app.services.system import sms_service
 
 logger = logging.getLogger(__name__)
 
@@ -85,6 +86,7 @@ _CHANGED_MESSAGE = (
     "This reminder changed since it was shown, so nothing was sent. "
     "Check the new one and send again."
 )
+
 
 class NoUpcomingRentError(LookupError):
     """There is no upcoming rent charge to remind about."""
@@ -108,100 +110,6 @@ class TenancyEndedError(ValueError):
 
 def _now() -> _dt.datetime:
     return _dt.datetime.now(_dt.timezone.utc)
-
-
-# --------------------------------------------------------------------------
-# Delivery
-# --------------------------------------------------------------------------
-
-
-async def _send(outbound: ReminderOutbound) -> str | None:
-    """Push one reminder out. Returns the Twilio Message SID for SMS, else ``None``."""
-    recipients = outbound.recipients
-    if outbound.channel == RENT_REMINDER_CHANNEL_EMAIL:
-        recipient = (recipients.email or "").strip()
-        if not recipient:
-            raise ReminderUndeliverable(ERROR_NO_RECIPIENT)
-        await email_service.send_email_or_raise(
-            [recipient],
-            outbound.subject,
-            alerts.email_html(outbound.body),
-            reply_to=outbound.operator_email,
-        )
-        return None
-    phone = await text_recipient(outbound)
-    return await asyncio.to_thread(
-        sms_service.send_or_raise,
-        phone,
-        outbound.body + SMS_OPT_OUT_SUFFIX,
-        request_id=format_reminder_request_id(outbound.send_id, outbound.attempt),
-    )
-
-
-async def _deliver(outbound: ReminderOutbound) -> RentReminderSendResponse:
-    """Send a claimed row and record the outcome. Never raises on send failure."""
-    provider_id: str | None = None
-    error_code: str | None = None
-    try:
-        provider_id = await _send(outbound)
-    except Exception as exc:  # noqa: BLE001 — every failure is recorded on the row + alerted
-        error_code = failure_code(exc)
-        if error_code == ERROR_UNEXPECTED:
-            logger.exception("Rent reminder %s crashed while sending", outbound.send_id)
-        elif error_code in MAY_STILL_ARRIVE_ERRORS:
-            logger.warning(
-                "Rent reminder not confirmed, it may have gone out: send_id=%s channel=%s code=%s",
-                outbound.send_id, outbound.channel, error_code,
-            )
-        else:
-            logger.warning(
-                "Rent reminder not sent: send_id=%s channel=%s code=%s",
-                outbound.send_id, outbound.channel, error_code,
-            )
-
-    async with unit_of_work() as db:
-        row = await rent_reminder_send_repo.get(db, send_id=outbound.send_id)
-        if row is None:  # pragma: no cover — the claim committed this row
-            raise LookupError(str(outbound.send_id))
-        # Each write only applies to this try while it is still queued:
-        # Twilio's callback, the watchdog or a retry may have settled it first,
-        # and their news is kept (no alert, no "may have been sent").
-        if error_code is not None:
-            recorded = await rent_reminder_send_repo.mark_failed(
-                db, row=row, error_code=error_code,
-                seen_status="queued", seen_attempt=outbound.attempt,
-            )
-        elif outbound.channel == RENT_REMINDER_CHANNEL_EMAIL:
-            recorded = await rent_reminder_send_repo.mark_sent(
-                db, row=row, attempt=outbound.attempt,
-            )
-        else:
-            recorded = await rent_reminder_send_repo.mark_sent_to_provider(
-                db, row=row, attempt=outbound.attempt, provider_message_id=provider_id or "",
-            )
-            if not recorded and provider_id:
-                # Twilio's callback got there first. Its status stands, but
-                # when Twilio took the text, and as which message, is ours to
-                # record.
-                await rent_reminder_send_repo.record_handoff(
-                    db, row=row, attempt=outbound.attempt, provider_message_id=provider_id,
-                )
-        if not recorded:
-            logger.info(
-                "Rent reminder try already settled elsewhere: send_id=%s attempt=%s "
-                "row_attempt=%s status=%s",
-                outbound.send_id, outbound.attempt, row.attempt, row.status,
-            )
-        response = RentReminderSendResponse.model_validate(row)
-
-    if error_code is not None and recorded:
-        # Other channels are still waiting to go out, so a failed alert can't
-        # be allowed to stop them.
-        try:
-            await alerts.alert_operator(outbound.send_id, outbound.attempt)
-        except Exception:
-            logger.exception("Couldn't alert the operator about reminder %s", outbound.send_id)
-    return response
 
 
 # --------------------------------------------------------------------------
@@ -255,13 +163,19 @@ async def _process_plan(plan_id: uuid.UUID, now: _dt.datetime) -> int:
             for row in existing.values()
         ):
             return 0
-        pending = send_state.enabled_channels(plan)
+        channels = send_state.enabled_channels(plan)
+        recipients = ReminderRecipients.for_tenant(
+            email=applicant.contact_email,
+            alternate_email=applicant.alternate_contact_email,
+            phone=applicant.contact_phone,
+        )
+        pending = recipients.targets(channels)
         # What was judged safe to retry: the retry only goes ahead if the row
         # is still exactly that try (Send now may have retried it meanwhile).
         retry_rows = {
-            channel: (existing[channel].id, existing[channel].attempt, existing[channel].error_code)
-            for channel in pending
-            if channel in existing
+            target: (existing[target].id, existing[target].attempt, existing[target].error_code)
+            for target in pending
+            if target in existing
         }
         snapshot = {
             "plan_id": plan.id,
@@ -271,22 +185,23 @@ async def _process_plan(plan_id: uuid.UUID, now: _dt.datetime) -> int:
             "operator_email": await alerts.operator_email(db, plan.user_id),
             "owner_may_text": may_send_texts(plan.user_id),
         }
-        if RENT_REMINDER_CHANNEL_SMS in pending and not snapshot["owner_may_text"]:
+        if RENT_REMINDER_CHANNEL_SMS in channels and not snapshot["owner_may_text"]:
             # The text fails as ``sms_not_allowed`` below; the email still goes.
             logger.warning(
                 "Rent reminder text held back: the owner may not send texts: plan_id=%s owner_id=%s",
                 plan.id, plan.user_id,
             )
-        recipients = ReminderRecipients.for_tenant(
-            email=applicant.contact_email, phone=applicant.contact_phone,
-        )
 
-    sent = 0
-    for channel in pending:
-        try:
-            async with unit_of_work() as db:
-                if channel in retry_rows:
-                    retry_id, seen_attempt, seen_error_code = retry_rows[channel]
+    # Claim every send in one transaction before any goes: all of this reminder
+    # or none of it. A claim that fails then can't leave an earlier one queued
+    # and never delivered.
+    outbounds: list[ReminderOutbound] = []
+    try:
+        async with unit_of_work() as db:
+            for target in pending:
+                channel = target.channel
+                if target in retry_rows:
+                    retry_id, seen_attempt, seen_error_code = retry_rows[target]
                     row = await rent_reminder_send_repo.get(db, send_id=retry_id)
                     if row is None:
                         continue
@@ -308,29 +223,30 @@ async def _process_plan(plan_id: uuid.UUID, now: _dt.datetime) -> int:
                         user_id=snapshot["user_id"],
                         due_date=due.due_date,
                         channel=channel,
+                        address_slot=target.address_slot,
                         amount=due.amount,
                         message_body=rendered.body,
                         recipient_phone_hash=recipients.phone_hash_for(channel),
                     )
-                send_id, attempt = row.id, row.attempt
-        except ReminderAlreadyClaimedError:
-            continue
-        result = await _deliver(
-            ReminderOutbound(
-                send_id=send_id,
-                applicant_id=snapshot["applicant_id"],
-                attempt=attempt,
-                channel=channel,
-                subject=rendered.subject,
-                body=rendered.body,
-                recipients=recipients,
-                operator_email=snapshot["operator_email"],
-                owner_may_text=snapshot["owner_may_text"],
-            ),
-        )
-        if result.status != "failed":
-            sent += 1
-    return sent
+                outbounds.append(
+                    ReminderOutbound(
+                        send_id=row.id,
+                        applicant_id=snapshot["applicant_id"],
+                        attempt=row.attempt,
+                        channel=channel,
+                        address_slot=target.address_slot,
+                        subject=rendered.subject,
+                        body=rendered.body,
+                        recipients=recipients,
+                        operator_email=snapshot["operator_email"],
+                        owner_may_text=snapshot["owner_may_text"],
+                    ),
+                )
+    except ReminderAlreadyClaimedError:
+        # Send now or another worker has this reminder.
+        return 0
+    results = await rent_reminder_delivery_service.deliver_all(outbounds)
+    return sum(1 for result in results if result.status != "failed")
 
 
 async def run_due_reminders(now: _dt.datetime | None = None) -> int:
@@ -416,7 +332,13 @@ async def send_now(
         existing = await send_state.existing_rows(db, plan_id=plan.id, due_date=due.due_date)
         if any(row.status != "failed" for row in existing.values()):
             raise ReminderAlreadySentError(_ALREADY_SENT_MESSAGE)
-        possibly_sent = send_state.possibly_sent(existing, channels)
+        recipients = ReminderRecipients.for_tenant(
+            email=applicant.contact_email,
+            alternate_email=applicant.alternate_contact_email,
+            phone=applicant.contact_phone,
+        )
+        targets = recipients.targets(channels)
+        possibly_sent = send_state.possibly_sent(existing, targets)
         confirmed = confirmed_possibly_sent or []
         if possibly_sent and not confirmed:
             raise ReminderMayHaveBeenSentError(REMINDER_MAY_HAVE_BEEN_SENT_MESSAGE)
@@ -448,18 +370,16 @@ async def send_now(
         ):
             raise ReminderChangedError(_CHANGED_MESSAGE)
         operator_email = await alerts.operator_email(db, user_id)
-        recipients = ReminderRecipients.for_tenant(
-            email=applicant.contact_email, phone=applicant.contact_phone,
-        )
         outbounds: list[ReminderOutbound] = []
-        for channel in channels:
-            if channel in existing:
+        for target in targets:
+            channel = target.channel
+            if target in existing:
                 try:
                     row = await rent_reminder_send_repo.requeue(
                         db,
-                        row=existing[channel],
-                        seen_attempt=existing[channel].attempt,
-                        seen_error_code=existing[channel].error_code,
+                        row=existing[target],
+                        seen_attempt=existing[target].attempt,
+                        seen_error_code=existing[target].error_code,
                         amount=due.amount,
                         message_body=rendered.body,
                         recipient_phone_hash=recipients.phone_hash_for(channel),
@@ -476,6 +396,7 @@ async def send_now(
                         user_id=plan.user_id,
                         due_date=due.due_date,
                         channel=channel,
+                        address_slot=target.address_slot,
                         amount=due.amount,
                         message_body=rendered.body,
                         recipient_phone_hash=recipients.phone_hash_for(channel),
@@ -488,6 +409,7 @@ async def send_now(
                     applicant_id=plan.applicant_id,
                     attempt=row.attempt,
                     channel=channel,
+                    address_slot=target.address_slot,
                     subject=rendered.subject,
                     body=rendered.body,
                     recipients=recipients,
@@ -495,4 +417,4 @@ async def send_now(
                     owner_may_text=owner_may_text,
                 ),
             )
-    return [await _deliver(outbound) for outbound in outbounds]
+    return await rent_reminder_delivery_service.deliver_all(outbounds)

@@ -1,3 +1,4 @@
+import { RENT_REMINDER_BOTH_ADDRESSES_NOTE } from "@mybookkeeper/api-client/constants/rentReminderLabels";
 import type { RentReminderChannel } from "@mybookkeeper/api-client/types/rent/rent-reminder-channel";
 import type { RentReminderPreview } from "@mybookkeeper/api-client/types/rent/rent-reminder-preview";
 import { rentReminderChannelWords } from "@mybookkeeper/api-client/utils/rentReminderChannelWords";
@@ -22,12 +23,12 @@ interface RentReminderSendButtonProps {
 export default function RentReminderSendButton({ name, preview, channels, canSend, notes, isSending, onConfirmed }: RentReminderSendButtonProps) {
   const { colors, spacing, fontSize } = useTheme();
   const asking = useRef(false);
-  const possiblySentChannels = preview.possibly_sent.map((p) => p.channel);
-  const possiblySent = possiblySentChannels.length > 0;
-  const warning = possiblySent ? possiblySentWarning(possiblySentChannels, firstNameOf(name) ?? UNNAMED_TENANT) : null;
+  const possiblySent = preview.possibly_sent.length > 0;
+  const warning = possiblySent ? possiblySentWarning(preview.possibly_sent, firstNameOf(name) ?? UNNAMED_TENANT) : null;
   const body = [
     ...(warning ? [warning, ""] : []),
     goesBy(rentReminderChannelWords(channels)),
+    ...(preview.email_to_both_addresses ? [RENT_REMINDER_BOTH_ADDRESSES_NOTE] : []),
     dueLine(preview),
     "",
     preview.send_now_message,

@@ -96,6 +96,11 @@ class Applicant(Base):
     contact_phone: Mapped[str | None] = mapped_column(
         EncryptedString(50), nullable=True,
     )
+    # A second address the tenant also gets rent reminders and receipts at.
+    # Everything else (lease emails, document fields) uses ``contact_email``.
+    alternate_contact_email: Mapped[str | None] = mapped_column(
+        EncryptedString(255), nullable=True,
+    )
 
     # Opaque MinIO key — NOT encrypted (key reveals nothing about contents).
     id_document_storage_key: Mapped[str | None] = mapped_column(

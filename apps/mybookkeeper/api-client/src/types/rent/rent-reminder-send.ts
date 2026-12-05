@@ -1,3 +1,4 @@
+import type { RentReminderAddressSlot } from "./rent-reminder-address-slot";
 import type { RentReminderChannel } from "./rent-reminder-channel";
 import type { RentReminderSendStatus } from "./rent-reminder-send-status";
 
@@ -6,6 +7,7 @@ export interface RentReminderSend {
   id: string;
   due_date: string;
   channel: RentReminderChannel;
+  address_slot: RentReminderAddressSlot;
   status: RentReminderSendStatus;
   amount: string;
   error_code: string | null;

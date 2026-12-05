@@ -330,6 +330,23 @@ describe("Send now", () => {
     expect(await screen.findByText(SENT_EMAIL_TEXT_WITH_TWILIO)).toBeTruthy();
   });
 
+  it("says the email goes to both addresses, before and after sending", async () => {
+    const note = "The email goes to both their email and their alternate email.";
+    const server = startServer({
+      preview: aReminderPreview({ email_to_both_addresses: true }),
+      overview: aReminderOverview({ plan: aReminderPlan({ sms_enabled: false }) }),
+      sendAnswer: [aReminderSend(), aReminderSend({ id: "send2", address_slot: "alternate" })],
+    });
+    const alert = jest.spyOn(Alert, "alert");
+    await renderReminders(server);
+    expect(await screen.findByText(note)).toBeTruthy();
+
+    await sendAndConfirm();
+
+    expect(alert.mock.calls[0][1]).toContain(note);
+    expect(await screen.findByText("I sent the email to Dana Reed at both addresses.")).toBeTruthy();
+  });
+
   it("sends only the email when the plan's texts are off", async () => {
     const server = startServer({
       overview: aReminderOverview({ plan: aReminderPlan({ sms_enabled: false }) }),
@@ -391,11 +408,11 @@ describe("Send now", () => {
   });
 
   it("warns that the last try may have reached them, and says so when sending again", async () => {
-    const server = startServer({ preview: aReminderPreview({ possibly_sent: [{ channel: "sms", attempt: 2 }] }) });
+    const server = startServer({ preview: aReminderPreview({ possibly_sent: [{ channel: "sms", address_slot: "primary", attempt: 2 }] }) });
     const alert = jest.spyOn(Alert, "alert");
     await renderReminders(server);
 
-    const warning = possiblySentWarning(["sms"], "Dana");
+    const warning = possiblySentWarning([{ channel: "sms", address_slot: "primary" }], "Dana");
     expect(warning).toContain("Twilio console");
     expect(await screen.findByText(warning)).toBeTruthy();
     await fireEvent.press(await screen.findByText(SEND_BUTTON));
@@ -407,21 +424,21 @@ describe("Send now", () => {
     });
 
     await waitFor(() =>
-      expect(server.sendBodies).toEqual([expect.objectContaining({ confirmed_possibly_sent: [{ channel: "sms", attempt: 2 }] })]),
+      expect(server.sendBodies).toEqual([expect.objectContaining({ confirmed_possibly_sent: [{ channel: "sms", address_slot: "primary", attempt: 2 }] })]),
     );
   });
 
   it("asks about an email that may have gone out without sending them to the Twilio console", async () => {
-    const server = startServer({ preview: aReminderPreview({ possibly_sent: [{ channel: "email", attempt: 1 }] }) });
+    const server = startServer({ preview: aReminderPreview({ possibly_sent: [{ channel: "email", address_slot: "primary", attempt: 1 }] }) });
     await renderReminders(server);
 
-    const warning = possiblySentWarning(["email"], "Dana");
+    const warning = possiblySentWarning([{ channel: "email", address_slot: "primary" }], "Dana");
     expect(await screen.findByText(warning)).toBeTruthy();
     expect(warning).toBe("The last email may already have reached Dana. Ask Dana whether the email arrived before sending it again.");
   });
 
   it("calls a tenant with no name on file them in the warning", async () => {
-    await renderReminders(startServer({ preview: aReminderPreview({ possibly_sent: [{ channel: "email", attempt: 1 }] }) }), { name: null });
+    await renderReminders(startServer({ preview: aReminderPreview({ possibly_sent: [{ channel: "email", address_slot: "primary", attempt: 1 }] }) }), { name: null });
 
     expect(
       await screen.findByText("The last email may already have reached them. Ask them whether the email arrived before sending it again."),
@@ -430,7 +447,7 @@ describe("Send now", () => {
 
   it("says when the reminder changed before sending again, and sends nothing more", async () => {
     await renderReminders(
-      startServer({ preview: aReminderPreview({ possibly_sent: [{ channel: "sms", attempt: 1 }] }), sendAnswer: { status: 412, detail: "changed" } }),
+      startServer({ preview: aReminderPreview({ possibly_sent: [{ channel: "sms", address_slot: "primary", attempt: 1 }] }), sendAnswer: { status: 412, detail: "changed" } }),
     );
 
     await sendAndConfirm(REMINDER_MESSAGES.sendAgain);

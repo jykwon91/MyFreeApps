@@ -3,7 +3,9 @@ from __future__ import annotations
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.core.rent_reminder_address_slot import RentReminderAddressSlot
 from app.core.rent_reminder_channel import RentReminderChannel
+from app.core.rent_reminder_enums import RENT_REMINDER_ADDRESS_SLOT_PRIMARY
 
 
 class RentReminderPossiblySent(BaseModel):
@@ -13,3 +15,5 @@ class RentReminderPossiblySent(BaseModel):
     # The row's try number. Send now compares it with what the operator was
     # shown, so a confirmation never covers a newer try they haven't seen.
     attempt: int = Field(ge=1)
+    # An app from before alternate addresses doesn't send this back.
+    address_slot: RentReminderAddressSlot = RENT_REMINDER_ADDRESS_SLOT_PRIMARY

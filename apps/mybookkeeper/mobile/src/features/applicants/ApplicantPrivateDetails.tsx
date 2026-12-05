@@ -14,7 +14,7 @@ import type { ApplicantReveal } from "./useApplicantReveal";
 
 function hasAnything(details: ApplicantSensitive): boolean {
   return Boolean(
-    details.dob || details.vehicle_make_model || details.contact_email || details.contact_phone
+    details.dob || details.vehicle_make_model || details.contact_email || details.alternate_contact_email || details.contact_phone
     || details.references.length > 0
     || details.screening_reports.some((report) => report.adverse_action_snippet || report.presigned_url || !report.is_available),
   );
@@ -56,8 +56,9 @@ export default function ApplicantPrivateDetails({ applicant, canWrite, reveal }:
       )}
       {details.dob ? <TransactionFact label="Date of birth" value={fullDateLabel(details.dob)} /> : null}
       {details.vehicle_make_model ? <TransactionFact label="Vehicle" value={details.vehicle_make_model} /> : null}
-      {details.contact_email || details.contact_phone || canWrite ? (
+      {details.contact_email || details.alternate_contact_email || details.contact_phone || canWrite ? (
         <ApplicantContact
+          alternateEmail={details.alternate_contact_email}
           applicantId={applicant.id}
           canWrite={canWrite}
           email={details.contact_email}

@@ -79,7 +79,7 @@ async def enable_mock_gmail_send(
         global _last_gmail_attachment_send, _gmail_attachment_send_count
         _gmail_attachment_send_count += 1
         _last_gmail_attachment_send = {
-            "to_address": kwargs.get("to_address"),
+            "to_addresses": list(kwargs.get("to_addresses") or ()),
             "subject": kwargs.get("subject"),
             "attachment_filename": kwargs.get("attachment_filename"),
         }
@@ -139,7 +139,7 @@ async def disable_mock_gmail_send(
 
 class _LastGmailSendResponse(BaseModel):
     captured: bool
-    to_address: str | None = None
+    to_addresses: list[str] = []
     subject: str | None = None
     has_attachment: bool = False
     attachment_filename: str | None = None
@@ -162,7 +162,7 @@ async def get_last_gmail_send(
         return _LastGmailSendResponse(captured=False, send_count=_gmail_attachment_send_count)
     return _LastGmailSendResponse(
         captured=True,
-        to_address=captured.get("to_address"),  # type: ignore[arg-type]
+        to_addresses=captured.get("to_addresses") or [],  # type: ignore[arg-type]
         subject=captured.get("subject"),  # type: ignore[arg-type]
         has_attachment="attachment_filename" in captured,
         attachment_filename=captured.get("attachment_filename"),  # type: ignore[arg-type]

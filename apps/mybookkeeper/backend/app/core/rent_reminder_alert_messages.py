@@ -32,6 +32,8 @@ REMINDER_NAME: Mapping[RentReminderChannel, str] = MappingProxyType({
     RENT_REMINDER_CHANNEL_SMS: "rent text",
     RENT_REMINDER_CHANNEL_EMAIL: "rent reminder email",
 })
+# What it calls the email to the tenant's alternate address.
+ALTERNATE_EMAIL_REMINDER_NAME = "rent reminder email to their alternate address"
 # Where to check whether a reminder that may have gone out did, by channel.
 # Only texts leave a log (Twilio's); an email can only be checked with the
 # tenant.
@@ -46,9 +48,9 @@ CHECK_WHETHER_SENT: Mapping[RentReminderChannel, str] = MappingProxyType({
 NOT_RETRYABLE_ERRORS: frozenset[str] = frozenset({ERROR_SMS_NOT_ALLOWED})
 RETRY = (
     "If nothing else went out for this due date, you can retry from the "
-    "tenant's Rent reminders card with Send now. If the other channel did go "
-    "out, Send now won't resend this one, so contact the tenant yourself if "
-    "they still need it."
+    "tenant's Rent reminders card with Send now. If anything else did go out "
+    "(the other channel, or the email to their other address), Send now won't "
+    "resend this one, so contact the tenant yourself if they still need it."
 )
 # Why a reminder failed, as the operator would put it, for each code with a
 # fixed spelling but ``no_recipient``, whose words depend on the channel.

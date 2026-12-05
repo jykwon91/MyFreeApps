@@ -47,6 +47,8 @@ export const REMINDER_MESSAGES = {
   lostButSent: "I lost the connection, but the server has the reminder. Check the history below to see how it went.",
   lostUnknown: "I lost the connection and I can't tell if that went out. Nothing shows in the history yet, so check again in a minute before trying again.",
   unreachable: "I can't reach the server, so I'm not sure that went out. Check the history before trying again.",
+  retryOnceFixed: "You can try again once that's fixed.",
+  cantResendFailed: "I can't resend just what didn't go out.",
   textHandedOff: `The text is with ${TEXT_HANDOFF_HOLDER}, and I'll show in the history whether it went out.`,
 } as const;
 
@@ -92,6 +94,10 @@ export function addPhoneFirst(firstName: string | null): string {
 
 export function showAllReminders(count: number): string {
   return `Show all ${count} reminders`;
+}
+
+export function sentBothAddresses(name: string | null): string {
+  return `I sent the email to ${name ?? UNNAMED_TENANT} at both addresses.`;
 }
 
 /** `textLine` says where the text is: with Twilio, or gone out. */

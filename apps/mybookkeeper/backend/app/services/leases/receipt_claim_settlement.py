@@ -118,7 +118,7 @@ async def settle_earlier_attempt(
             ctx.integration,
             send_message_id,
             attachment_filename=attachment_filename,
-            to_address=ctx.tenant_email,
+            to_addresses=ctx.tenant_emails,
         )
     except GmailReauthRequiredError as exc:
         raise ReceiptGmailReauthError(str(exc)) from exc
