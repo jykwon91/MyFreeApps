@@ -164,6 +164,17 @@ describe("loading the downrank calculator", () => {
     expect(screen.getAllByTestId(DOWNRANK_TEST_IDS.card, HIDDEN)).toHaveLength(DOWNRANK_SKELETON_CARDS);
   });
 
+  it("outlines the hint under the suggestions and the lines under each rank's figures", async () => {
+    load.mockReturnValueOnce(new Promise(() => undefined));
+    await renderApp(PAGE);
+    const [suggestions] = screen.getAllByTestId(DOWNRANK_TEST_IDS.suggestions, HIDDEN);
+    expect(within(suggestions).getAllByTestId(DOWNRANK_TEST_IDS.hintLine, HIDDEN)).toHaveLength(2);
+    // Base, Cast and From your bonus.
+    for (const card of screen.getAllByTestId(DOWNRANK_TEST_IDS.card, HIDDEN)) {
+      expect(within(card).getAllByTestId(DOWNRANK_TEST_IDS.detailLine, HIDDEN)).toHaveLength(3);
+    }
+  });
+
   it("has those blocks once loaded", async () => {
     await open("?spell=priest-heal");
     expect(screen.queryByRole("progressbar")).toBeNull();
@@ -349,7 +360,9 @@ describe("the downrank results", () => {
     // Written out in the sheet: no tag here opens a second sheet over it.
     expect(screen.getByText(DOWNRANK_PROVENANCE_DETAIL.gameFiles)).toBeTruthy();
     expect(screen.getAllByText(DOWNRANK_PROVENANCE_DETAIL.classicRules)).toHaveLength(2);
-    expect(screen.getByText(DOWNRANK_PROVENANCE_DETAIL.lowLevel)).toBeTruthy();
+    // The switch isn't in this sheet, so its words say where it is.
+    expect(screen.getByText(/nobody has checked in game which is right\. To see the numbers without it, switch the penalty off under More options\.$/)).toBeTruthy();
+    expect(screen.queryByText(DOWNRANK_PROVENANCE_DETAIL.lowLevel)).toBeNull();
     expect(screen.queryByRole("button", { name: /what this means$/ })).toBeNull();
   });
 

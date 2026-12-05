@@ -1,9 +1,9 @@
 import { DOWNRANK_COPY } from "@mygamingassistant/api-client/wow/data/downrank/downrankCopy";
-import { downrankFormulaPoints } from "@mygamingassistant/api-client/wow/lib/downrank/downrankFormulaPoints";
 import type { DownrankKind } from "@mygamingassistant/api-client/wow/types/downrank/downrankKind";
 import { useTheme } from "@platform/mobile";
 import { View } from "react-native";
 import { DOWNRANK_TEST_IDS } from "../../../constants/wowDownrank";
+import { phoneDownrankFormulaPoints } from "../../../utils/phoneDownrankFormulaPoints";
 import InfoSheetRow from "../shared/InfoSheetRow";
 import DownrankFormulaPointItem from "./DownrankFormulaPointItem";
 
@@ -14,7 +14,7 @@ export default function DownrankFormulaRow({ kind }: { kind: DownrankKind }) {
     <View testID={DOWNRANK_TEST_IDS.formula}>
       <InfoSheetRow title={DOWNRANK_COPY.formulaHeading}>
         <View style={{ gap: spacing.xl }}>
-          {downrankFormulaPoints(kind).map((point) => (
+          {phoneDownrankFormulaPoints(kind).map((point) => (
             <DownrankFormulaPointItem key={point.key} point={point} />
           ))}
         </View>

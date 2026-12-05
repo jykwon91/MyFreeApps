@@ -4,7 +4,9 @@ import { View } from "react-native";
 import {
   DOWNRANK_FAMILY_ICON_SIZE,
   DOWNRANK_SKELETON_CARDS,
+  DOWNRANK_SKELETON_DETAIL_WIDTHS,
   DOWNRANK_SKELETON_FIGURES,
+  DOWNRANK_SKELETON_HINT_WIDTHS,
   DOWNRANK_SKELETON_NUMBERS,
   DOWNRANK_SKELETON_PICKERS,
   DOWNRANK_SKELETON_PICKS,
@@ -51,6 +53,11 @@ export default function DownrankSkeleton() {
             </View>
           </View>
         ))}
+        <View style={{ gap: spacing.xs }}>
+          {DOWNRANK_SKELETON_HINT_WIDTHS.map((width) => (
+            <Skeleton key={width} height={fontSize.sm} testID={DOWNRANK_TEST_IDS.hintLine} width={width} />
+          ))}
+        </View>
       </View>
       <View style={{ gap: spacing.md }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }} testID={DOWNRANK_TEST_IDS.heading}>
@@ -69,6 +76,11 @@ export default function DownrankSkeleton() {
                   <Skeleton height={fontSize.xs} width="60%" />
                   <Skeleton height={fontSize.lg} width="40%" />
                 </View>
+              ))}
+            </View>
+            <View style={{ gap: spacing.xs }}>
+              {DOWNRANK_SKELETON_DETAIL_WIDTHS.map((width) => (
+                <Skeleton key={width} height={fontSize.sm} testID={DOWNRANK_TEST_IDS.detailLine} width={width} />
               ))}
             </View>
           </View>
