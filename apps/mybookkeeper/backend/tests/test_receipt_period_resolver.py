@@ -16,7 +16,11 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 
-from app.services.leases.receipt_formatting import clamp_period_to_term
+from app.services.leases.receipt_formatting import (
+    clamp_period_to_term,
+    format_period_long,
+    format_period_short,
+)
 from app.services.leases.receipt_period_resolver import resolve_lease_and_period
 
 
@@ -118,11 +122,20 @@ _IDS = {
 }
 
 
-async def _resolve(covering, newest=None, **overrides):
+_SAME = object()
+
+
+async def _resolve(covering, newest=None, schedules=(), tomorrow=_SAME, **overrides):
     with patch(
         "app.services.leases.receipt_period_resolver.signed_lease_repo",
-    ) as repo:
-        repo.get_covering_date = AsyncMock(return_value=covering)
+    ) as repo, patch(
+        "app.services.leases.receipt_period_resolver.rent_schedule_repo",
+    ) as rent_repo:
+        rent_repo.list_for_applicant = AsyncMock(return_value=list(schedules))
+        # First lookup is for the payment date, the second for the day after.
+        repo.get_covering_date = AsyncMock(
+            side_effect=[covering, covering if tomorrow is _SAME else tomorrow],
+        )
         repo.list_for_tenant = AsyncMock(
             return_value=[newest] if newest is not None else [],
         )
@@ -180,3 +193,134 @@ async def test_no_lease_at_all_keeps_the_plain_calendar_month() -> None:
     lease_id, start, end = await _resolve(None)
     assert lease_id is None
     assert (start, end) == (date(2026, 8, 1), date(2026, 8, 31))
+
+
+# ---------------------------------------------------------------------------
+# Weekly / biweekly rent schedules
+# ---------------------------------------------------------------------------
+
+def _schedule(
+    start_date: date, cadence: str = "weekly", end_date: date | None = None,
+) -> SimpleNamespace:
+    return SimpleNamespace(start_date=start_date, cadence=cadence, end_date=end_date)
+
+
+# 2026-08-09 is a Sunday, so weeks run Sunday to Saturday.
+_WEEKLY = _schedule(date(2026, 8, 9))
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("paid_on", "expected"),
+    [
+        (date(2026, 11, 29), (date(2026, 11, 29), date(2026, 12, 5))),
+        (date(2026, 11, 30), (date(2026, 11, 29), date(2026, 12, 5))),
+        (date(2026, 12, 4), (date(2026, 11, 29), date(2026, 12, 5))),
+        # The eve of a week pays for the week ahead.
+        (date(2026, 12, 5), (date(2026, 12, 6), date(2026, 12, 12))),
+        (date(2026, 8, 8), (date(2026, 8, 9), date(2026, 8, 15))),
+    ],
+)
+async def test_weekly_payer_gets_the_week_paid_for(
+    paid_on: date, expected: tuple[date, date],
+) -> None:
+    _, start, end = await _resolve(None, schedules=[_WEEKLY], txn_date=paid_on)
+    assert (start, end) == expected
+
+
+@pytest.mark.asyncio
+async def test_biweekly_payer_gets_two_weeks() -> None:
+    schedule = _schedule(date(2026, 8, 9), "biweekly")
+    _, start, end = await _resolve(None, schedules=[schedule], txn_date=date(2026, 8, 25))
+    assert (start, end) == (date(2026, 8, 23), date(2026, 9, 5))
+
+
+@pytest.mark.asyncio
+async def test_weekly_period_is_clipped_to_the_lease_term() -> None:
+    lease = _lease(date(2026, 5, 3), date(2027, 2, 6))
+    schedule = _schedule(date(2026, 8, 9), end_date=date(2027, 2, 3))
+    _, start, end = await _resolve(lease, schedules=[schedule], txn_date=date(2027, 2, 1))
+    assert (start, end) == (date(2027, 1, 31), date(2027, 2, 3))
+
+
+@pytest.mark.asyncio
+async def test_payment_on_the_last_day_of_a_schedule_stays_in_it() -> None:
+    schedule = _schedule(date(2026, 8, 9), end_date=date(2026, 8, 22))
+    _, start, end = await _resolve(None, schedules=[schedule], txn_date=date(2026, 8, 22))
+    assert (start, end) == (date(2026, 8, 16), date(2026, 8, 22))
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "schedule",
+    [
+        _schedule(date(2026, 5, 3), "monthly"),
+        _schedule(date(2026, 8, 9)),
+        _schedule(date(2026, 5, 3), end_date=date(2026, 7, 25)),
+    ],
+    ids=["monthly", "not-started", "ended"],
+)
+async def test_other_schedules_keep_the_calendar_month(schedule: SimpleNamespace) -> None:
+    _, start, end = await _resolve(None, schedules=[schedule], txn_date=date(2026, 8, 1))
+    assert (start, end) == (date(2026, 8, 1), date(2026, 8, 31))
+
+
+@pytest.mark.parametrize(
+    ("start", "end", "short", "long"),
+    [
+        (date(2026, 11, 1), date(2026, 11, 30), "Nov 2026", "November 1–30, 2026"),
+        (date(2026, 11, 1), date(2026, 11, 7), "November 1–7, 2026", "November 1–7, 2026"),
+        (
+            date(2026, 11, 29), date(2026, 12, 5),
+            "November 29, 2026 – December 5, 2026", "November 29, 2026 – December 5, 2026",
+        ),
+    ],
+)
+def test_email_period_text_matches_the_dates(
+    start: date, end: date, short: str, long: str,
+) -> None:
+    assert format_period_short(start, end) == short
+    assert format_period_long(start, end) == long
+
+
+@pytest.mark.asyncio
+async def test_payment_on_the_last_lease_day_stays_inside_the_lease() -> None:
+    """An open-ended schedule must not push the receipt past the lease."""
+    lease = _lease(date(2026, 5, 3), date(2026, 8, 22))
+    _, start, end = await _resolve(
+        lease, schedules=[_WEEKLY], tomorrow=None, txn_date=date(2026, 8, 22),
+    )
+    assert (start, end) == (date(2026, 8, 16), date(2026, 8, 22))
+
+
+@pytest.mark.asyncio
+async def test_payment_on_the_eve_of_a_successor_lease_goes_to_it() -> None:
+    old = _lease(date(2026, 5, 3), date(2026, 8, 22))
+    new = _lease(date(2026, 8, 23), date(2027, 2, 6))
+    lease_id, start, end = await _resolve(
+        old, schedules=[_WEEKLY], tomorrow=new, txn_date=date(2026, 8, 22),
+    )
+    assert lease_id == new.id
+    assert (start, end) == (date(2026, 8, 23), date(2026, 8, 29))
+
+
+@pytest.mark.asyncio
+async def test_new_weekly_terms_win_on_the_eve_of_a_changeover() -> None:
+    old = _schedule(date(2026, 8, 9), end_date=date(2026, 8, 22))
+    new = _schedule(date(2026, 8, 23))
+    _, start, end = await _resolve(None, schedules=[old, new], txn_date=date(2026, 8, 22))
+    assert (start, end) == (date(2026, 8, 23), date(2026, 8, 29))
+
+
+@pytest.mark.asyncio
+async def test_last_weekly_payment_before_monthly_terms_keeps_its_week() -> None:
+    old = _schedule(date(2026, 8, 9), end_date=date(2026, 8, 31))
+    new = _schedule(date(2026, 9, 1), "monthly")
+    _, start, end = await _resolve(None, schedules=[old, new], txn_date=date(2026, 8, 31))
+    assert (start, end) == (date(2026, 8, 30), date(2026, 8, 31))
+
+
+def test_period_across_a_year_end_names_both_years() -> None:
+    assert format_period_long(date(2026, 12, 27), date(2027, 1, 2)) == (
+        "December 27, 2026 – January 2, 2027"
+    )

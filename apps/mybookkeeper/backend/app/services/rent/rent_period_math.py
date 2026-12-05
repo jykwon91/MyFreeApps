@@ -139,6 +139,35 @@ def periods_through(
     return out
 
 
+def paid_cycle_bounds(
+    schedule_start: _dt.date,
+    cadence: str,
+    paid_on: _dt.date,
+    end_date: _dt.date | None = None,
+    *,
+    count_eve: bool = True,
+) -> tuple[_dt.date, _dt.date] | None:
+    """The weekly or biweekly period a payment made on ``paid_on`` is for.
+
+    A payment on the eve of a period counts for that period: it is rent paid
+    for the days ahead, due the next morning (``count_eve=False`` turns that
+    off, for a tenant with no days ahead). ``None`` for monthly schedules
+    and for payments outside the schedule.
+    """
+    if cadence not in RENT_CADENCE_DAYS:
+        return None
+    days = (paid_on + _dt.timedelta(days=1), paid_on) if count_eve else (paid_on,)
+    for on in days:
+        if end_date is not None and on > end_date:
+            continue
+        index = period_index_for(schedule_start, cadence, on)
+        if index is None:
+            continue
+        begin, finish = period_bounds(schedule_start, cadence, index)
+        return begin, finish if end_date is None else min(finish, end_date)
+    return None
+
+
 def prorated_amount(
     full_amount: Decimal,
     period_begin: _dt.date,

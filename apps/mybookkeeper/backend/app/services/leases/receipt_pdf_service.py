@@ -37,6 +37,8 @@ from reportlab.lib.pagesizes import LETTER
 from reportlab.lib.units import inch
 from reportlab.pdfgen.canvas import Canvas
 
+from app.services.leases.receipt_formatting import format_period_long
+
 
 @dataclass(frozen=True)
 class ReceiptData:
@@ -50,13 +52,6 @@ class ReceiptData:
     period_end: date          # period covered end
     amount: Decimal           # payment amount
     payment_method: str | None  # e.g. "check", "bank_transfer"
-
-
-def _format_period(start: date, end: date) -> str:
-    """Format the period as ``May 1–31, 2026`` or ``Apr 15 – May 14, 2026``."""
-    if start.year == end.year and start.month == end.month:
-        return f"{start.strftime('%B')} {start.day}–{end.day}, {start.year}"
-    return f"{start.strftime('%b')} {start.day} – {end.strftime('%b')} {end.day}, {end.year}"
 
 
 def _format_payment_method(method: str | None) -> str:
@@ -145,7 +140,7 @@ def generate_receipt_pdf(data: ReceiptData) -> bytes:
         y -= 0.18 * inch
 
     label_value("Property:", data.property_address)
-    label_value("Period:", _format_period(data.period_start, data.period_end))
+    label_value("Period:", format_period_long(data.period_start, data.period_end))
 
     y -= 0.25 * inch  # spacer before amount box
 
