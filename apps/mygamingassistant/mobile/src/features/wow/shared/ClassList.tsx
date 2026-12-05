@@ -6,6 +6,7 @@ import { useTheme } from "@platform/mobile";
 import { useRouter, type Href } from "expo-router";
 import { Text, View } from "react-native";
 import { CLASS_LIST_ICON_SIZE } from "../../../constants/wowClasses";
+import type { ClassListPath } from "../../../types/ClassListPath";
 import GameIcon from "./GameIcon";
 import LinkRow from "./LinkRow";
 
@@ -13,7 +14,7 @@ interface ClassListProps {
   /** Takes this screen's place instead of opening on top of it, so Back doesn't return to a dead link. */
   replace?: boolean;
   /** The page whose class pages the rows open. */
-  basePath?: string;
+  basePath?: ClassListPath;
 }
 
 /** The nine classes, each opening its page: the class page, or the one under `basePath`. */

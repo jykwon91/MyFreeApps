@@ -61,6 +61,16 @@ describe("a class", () => {
     expect(screen).toHavePathname("/wow-forever/races/human");
   });
 
+  it.each(WOW_CLASSES.map((wowClass) => [wowClass.name, wowClass.id]))("links the %s page to its spellbook, and Back returns", async (name, id) => {
+    await renderApp(`/wow-forever/classes/${id}`);
+    await fireEvent.press(await screen.findByRole("button", { name: `${name} spellbook, All spells and ranks` }));
+    expect(screen).toHavePathname(`/wow-forever/spellbook/${id}`);
+    expect(await screen.findByText(/^\d+ of \d+ spells$/)).toBeTruthy();
+    await act(async () => router.back());
+    expect(screen).toHavePathname(`/wow-forever/classes/${id}`);
+    expect(screen.getByTestId("wow-class")).toBeTruthy();
+  });
+
   it("lists five changed talents and spells until asked for all", async () => {
     const { talents, spells } = await realChanges("mage");
     await renderApp("/wow-forever/classes/mage");

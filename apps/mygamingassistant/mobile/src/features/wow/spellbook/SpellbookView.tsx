@@ -1,11 +1,12 @@
 import { useDebouncedValue } from "@platform/core/hooks/useDebouncedValue";
 import { SPELLBOOK_COPY } from "@mygamingassistant/api-client/wow/data/spellbook/spellbookCopy";
 import { filterSpells } from "@mygamingassistant/api-client/wow/lib/spellbook/filterSpells";
+import { spellsByTab } from "@mygamingassistant/api-client/wow/lib/spellbook/spellsByTab";
 import type { SpellbookClass } from "@mygamingassistant/api-client/wow/types/spellbook/spellbookClass";
 import type { SpellbookFilters } from "@mygamingassistant/api-client/wow/types/spellbook/spellbookFilters";
 import { LoadingButton, SearchField, useAnnouncement, useTheme } from "@platform/mobile";
 import { useDeferredValue, useMemo, useState } from "react";
-import { Text, View } from "react-native";
+import { Keyboard, Text, View } from "react-native";
 import { SPELL_COUNT_ANNOUNCE_DELAY_MS, SPELLBOOK_MESSAGES, SPELLBOOK_TEST_IDS } from "../../../constants/wowSpellbook";
 import SpellbookAbout from "./SpellbookAbout";
 import SpellbookFilterBar from "./SpellbookFilterBar";
@@ -34,14 +35,17 @@ export default function SpellbookView({ data, filters, query, onQueryChange, onC
   const { differentOnly, level } = filters;
   const effective = useMemo(() => ({ tab: tab?.id ?? null, differentOnly, level, query: searched }), [tab, differentOnly, level, searched]);
   const result = useMemo(() => filterSpells(data.spells, effective), [data.spells, effective]);
-  const groups = useMemo(
-    () => data.tabs.map((each) => ({ tab: each, spells: result.spells.filter((spell) => spell.tab === each.id) })).filter((group) => group.spells.length > 0),
-    [data.tabs, result],
-  );
+  const groups = useMemo(() => spellsByTab(data.tabs, result.spells), [data.tabs, result]);
   const count = SPELLBOOK_MESSAGES.spellCount(result.spells.length, data.spells.length);
   // Read out once the typing stops, not at every letter.
   useAnnouncement(useDebouncedValue(count, SPELL_COUNT_ANNOUNCE_DELAY_MS), "polite", { onChangeOnly: true });
   const note = { fontSize: fontSize.sm, color: colors.mutedForeground };
+
+  function openSheet() {
+    // Left up, the search's keyboard comes back over the results when the sheet closes (Android).
+    Keyboard.dismiss();
+    setIsSheetOpen(true);
+  }
 
   return (
     <>
@@ -54,7 +58,7 @@ export default function SpellbookView({ data, filters, query, onQueryChange, onC
           value={query}
         />
       </View>
-      <SpellbookFilterBar filters={filters} onChange={onChange} onOpenSheet={() => setIsSheetOpen(true)} tab={tab} />
+      <SpellbookFilterBar filters={filters} onChange={onChange} onOpenSheet={openSheet} tab={tab} />
       <Text style={note} testID={SPELLBOOK_TEST_IDS.count}>
         {count}
       </Text>

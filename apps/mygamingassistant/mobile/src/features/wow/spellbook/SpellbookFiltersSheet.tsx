@@ -4,6 +4,7 @@ import type { SpellbookFilterResult } from "@mygamingassistant/api-client/wow/ty
 import type { SpellbookFilters } from "@mygamingassistant/api-client/wow/types/spellbook/spellbookFilters";
 import type { SpellbookTab } from "@mygamingassistant/api-client/wow/types/spellbook/spellbookTab";
 import { KeyboardAwareScroll, SheetHeader, SheetModal, SwitchRow, useTheme } from "@platform/mobile";
+import { useState } from "react";
 import FilterChipRow from "../../../components/filters/FilterChipRow";
 import NumberField from "../../../components/NumberField";
 import { FILTER_MESSAGES } from "../../../constants/filters";
@@ -23,7 +24,13 @@ interface SpellbookFiltersSheetProps {
 /** Which spell tab, only what differs from Classic, and the player's level. They apply as they're set. */
 export default function SpellbookFiltersSheet({ isOpen, onClose, tabs, tab, filters, result, onChange }: SpellbookFiltersSheetProps) {
   const { spacing } = useTheme();
-  const clear = { label: FILTER_MESSAGES.clear, onPress: () => onChange({ tab: null, differentOnly: false, level: null }) };
+  // Text the level field refused never became a filter, so only a fresh field loses it.
+  const [timesCleared, setTimesCleared] = useState(0);
+  function clearAll() {
+    onChange({ tab: null, differentOnly: false, level: null });
+    setTimesCleared(timesCleared + 1);
+  }
+  const clear = { label: FILTER_MESSAGES.clear, onPress: clearAll };
   return (
     <SheetModal isOpen={isOpen} onRequestClose={onClose}>
       <SheetHeader
@@ -44,6 +51,7 @@ export default function SpellbookFiltersSheet({ isOpen, onClose, tabs, tab, filt
         />
         <NumberField
           hint={SPELLBOOK_MESSAGES.levelHint(MAX_LEVEL)}
+          key={timesCleared}
           label={SPELLBOOK_COPY.levelLabel}
           max={MAX_LEVEL}
           min={1}

@@ -23,6 +23,7 @@ function Field({ start, keepsEmpty = false }: { start: number | null; keepsEmpty
 const field = () => screen.getByLabelText(/^Level/);
 const type = (text: string) => fireEvent.changeText(field(), text);
 const leave = () => fireEvent(field(), "blur");
+const enter = () => fireEvent(field(), "focus");
 
 beforeEach(() => changed.mockClear());
 
@@ -77,6 +78,44 @@ describe("a whole-number field holding text it doesn't take", () => {
     await type("65");
     await rerender(<NumberField label="Level" max={60} min={1} onChange={changed} value={null} />);
     expect(screen.getByDisplayValue("")).toBeTruthy();
+    expect(screen.queryByText("Enter a whole number from 1 to 60.")).toBeNull();
+  });
+});
+
+describe("a whole-number field whose text ends up refused", () => {
+  const typeInTurn = async (...texts: string[]) => {
+    for (const text of texts) await type(text);
+  };
+
+  it.each([
+    ["no number", null],
+    ["a number", 20],
+  ])("doesn't leave a first digit applied when it started with %s", async (_what, start) => {
+    await render(<Field start={start} />);
+    await enter();
+    await typeInTurn("6", "65");
+    expect(changed).toHaveBeenLastCalledWith(start);
+    expect(screen.getByDisplayValue("65")).toBeTruthy();
+    expect(screen.getByText("Enter a whole number from 1 to 60.")).toBeTruthy();
+    await leave();
+    expect(screen.getByDisplayValue(start === null ? "" : String(start))).toBeTruthy();
+  });
+
+  it("goes back to what was in use when this visit to the field started, not an earlier one", async () => {
+    await render(<Field start={null} />);
+    await enter();
+    await type("30");
+    await leave();
+    await enter();
+    await typeInTurn("4", "400");
+    expect(changed).toHaveBeenLastCalledWith(30);
+  });
+
+  it("applies the number again once the text is one it takes", async () => {
+    await render(<Field start={20} />);
+    await enter();
+    await typeInTurn("6", "65", "6");
+    expect(changed).toHaveBeenLastCalledWith(6);
     expect(screen.queryByText("Enter a whole number from 1 to 60.")).toBeNull();
   });
 });

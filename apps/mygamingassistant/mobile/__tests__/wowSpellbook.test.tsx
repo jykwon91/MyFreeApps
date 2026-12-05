@@ -11,7 +11,7 @@ import type { SpellbookRank } from "@mygamingassistant/api-client/wow/types/spel
 import type { SpellbookSpell } from "@mygamingassistant/api-client/wow/types/spellbook/spellbookSpell";
 import { act, fireEvent, screen, within } from "@testing-library/react-native";
 import { router } from "expo-router";
-import { AccessibilityInfo } from "react-native";
+import { AccessibilityInfo, Keyboard } from "react-native";
 import { PHONE_WOW_PAGES } from "../src/constants/wowMenu";
 import { SPELL_COUNT_ANNOUNCE_DELAY_MS, SPELLBOOK_TEST_IDS } from "../src/constants/wowSpellbook";
 import { scrollIntoView } from "../src/utils/scrollIntoView";
@@ -100,14 +100,6 @@ describe("the ways into a spellbook", () => {
     await act(async () => router.back());
     expect(screen.getByTestId("wow-menu")).toBeTruthy();
   });
-
-  it.each(WOW_CLASSES.map((wowClass) => [wowClass.name, wowClass.id]))("opens the %s spellbook from its class page", async (name, id) => {
-    await renderApp(`/wow-forever/classes/${id}`);
-    await fireEvent.press(await screen.findByRole("button", { name: new RegExp(`^${name} spellbook`) }));
-    expect(screen).toHavePathname(`${LIST}/${id}`);
-    await act(async () => router.back());
-    expect(screen).toHavePathname(`/wow-forever/classes/${id}`);
-  });
 });
 
 describe("loading a spellbook", () => {
@@ -166,6 +158,39 @@ describe("narrowing a spellbook", () => {
     expect(screen.getByText(countFor({ differentOnly: true }))).toBeTruthy();
     await fireEvent.press(screen.getByRole("button", { name: "Clear" }));
     expect(screen.getByText(countFor({}))).toBeTruthy();
+  });
+
+  it("doesn't keep the first digit of a level it refuses", async () => {
+    await renderApp(MAGE);
+    await screen.findByText(countFor({}));
+    await openFilters();
+    const level = screen.getByLabelText("Your level");
+    await fireEvent(level, "focus");
+    await fireEvent.changeText(level, "6");
+    await fireEvent.changeText(level, "65");
+    await fireEvent.press(screen.getByRole("button", { name: "Done" }));
+    expect(screen).toHaveSearchParams({ class: "mage" });
+    expect(screen.getByText(countFor({}))).toBeTruthy();
+  });
+
+  it("empties a refused level on Clear, though no level was ever set", async () => {
+    await renderApp(`${MAGE}?diff=1`);
+    await screen.findByText(countFor({ differentOnly: true }));
+    await openFilters();
+    await fireEvent.changeText(screen.getByLabelText("Your level"), "99");
+    expect(screen.getByText("Enter a whole number from 1 to 60.")).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: "Clear" }));
+    expect(screen.queryByDisplayValue("99")).toBeNull();
+    expect(screen.queryByText("Enter a whole number from 1 to 60.")).toBeNull();
+  });
+
+  it("puts the search's keyboard away before the sheet covers it", async () => {
+    const dismiss = jest.spyOn(Keyboard, "dismiss");
+    await renderApp(MAGE);
+    await screen.findByText(countFor({}));
+    await openFilters();
+    expect(dismiss).toHaveBeenCalled();
+    dismiss.mockRestore();
   });
 
   it("ignores a tab the class doesn't have", async () => {

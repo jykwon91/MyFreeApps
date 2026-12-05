@@ -1,3 +1,4 @@
+import { spellRankFacts } from "@mygamingassistant/api-client/wow/lib/spellbook/spellRankFacts";
 import { SPELLBOOK_COPY } from "@mygamingassistant/api-client/wow/data/spellbook/spellbookCopy";
 import { SPELLBOOK_CLASSIC_DETAIL } from "@mygamingassistant/api-client/wow/data/spellbook/spellbookProvenance";
 import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
@@ -6,7 +7,6 @@ import { useTheme } from "@platform/mobile";
 import { Text, View } from "react-native";
 import { PROVENANCE_BADGE_HIT_SLOP } from "../../../constants/provenance";
 import { SPELLBOOK_TEST_IDS } from "../../../constants/wowSpellbook";
-import { spellRankFacts } from "../../../utils/spellRankFacts";
 import ProvenanceBadge from "../shared/ProvenanceBadge";
 import SpellTag from "./SpellTag";
 

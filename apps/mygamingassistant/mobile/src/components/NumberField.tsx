@@ -6,7 +6,10 @@ import { parseWholeNumberDraft } from "../utils/parseWholeNumberDraft";
 interface NumberFieldProps {
   label: string;
   value: number | null;
-  /** Told each whole number in range as it's typed, and null when the field is emptied. */
+  /**
+   * Told each whole number in range as it's typed, and null when the field is emptied. Text it refuses hands back the
+   * value in use when the field was entered, so a first digit on the way to "65" doesn't stay applied.
+   */
   onChange: (value: number | null) => void;
   min: number;
   max: number;
@@ -16,25 +19,35 @@ interface NumberFieldProps {
 const toText = (value: number | null) => (value === null ? "" : String(value));
 
 /**
- * A whole-number field that keeps what is being typed. Text that isn't a number in range stays on the screen and
- * changes nothing; leaving the field puts the value in use back.
+ * A whole-number field that keeps what is being typed. Text that isn't a number in range stays on the screen without
+ * taking effect; leaving the field puts the value in use back.
  */
 export default function NumberField({ label, value, onChange, min, max, hint }: NumberFieldProps) {
   const [text, setText] = useState(toText(value));
   const [lastValue, setLastValue] = useState(value);
+  const [valueOnEntry, setValueOnEntry] = useState(value);
+  // What typing last handed over; undefined once it has come back, or before anything is typed.
+  const [handedOver, setHandedOver] = useState<number | null | undefined>(undefined);
   const draft = parseWholeNumberDraft(text, min, max);
-  // A value changed from outside (Clear, a link) replaces the text, unless the text already says it.
+  // A value changed from outside (Clear, a link) replaces the text. One this field's typing caused leaves it alone.
   if (value !== lastValue) {
     setLastValue(value);
-    const alreadySaid = value === null ? draft.kind === "empty" : draft.kind === "valid" && draft.value === value;
-    if (!alreadySaid) setText(toText(value));
+    setHandedOver(undefined);
+    if (value !== handedOver) {
+      setValueOnEntry(value);
+      setText(toText(value));
+    }
   }
 
   function type(next: string) {
     setText(next);
     const typed = parseWholeNumberDraft(next, min, max);
-    if (typed.kind === "valid") onChange(typed.value);
-    else if (typed.kind === "empty") onChange(null);
+    let applied = valueOnEntry;
+    if (typed.kind === "valid") applied = typed.value;
+    else if (typed.kind === "empty") applied = null;
+    if (applied === value) return;
+    setHandedOver(applied);
+    onChange(applied);
   }
 
   return (
@@ -45,6 +58,7 @@ export default function NumberField({ label, value, onChange, min, max, hint }: 
       label={label}
       onBlur={() => setText(toText(value))}
       onChangeText={type}
+      onFocus={() => setValueOnEntry(value)}
       value={text}
     />
   );

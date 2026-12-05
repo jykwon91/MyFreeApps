@@ -1,6 +1,6 @@
-import { SPELLBOOK_COPY } from "@mygamingassistant/api-client/wow/data/spellbook/spellbookCopy";
-import type { SpellbookSpell } from "@mygamingassistant/api-client/wow/types/spellbook/spellbookSpell";
-import type { SpellFirstLevelLine } from "../types/SpellFirstLevelLine";
+import { SPELLBOOK_COPY } from "../../data/spellbook/spellbookCopy";
+import type { SpellbookSpell } from "../../types/spellbook/spellbookSpell";
+import type { SpellFirstLevelLine } from "../../types/spellbook/spellFirstLevelLine";
 
 export function spellFirstLevelLine(spell: SpellbookSpell): SpellFirstLevelLine {
   const ranks = spell.ranks.length > 1 ? SPELLBOOK_COPY.rankCount(spell.ranks.length) : null;

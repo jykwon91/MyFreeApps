@@ -7,6 +7,7 @@ import { useScrollToHash } from "@/games/wow-forever/hooks/useScrollToHash";
 import { useSpellbookFilters } from "@mygamingassistant/api-client/wow/hooks/useSpellbookFilters";
 import { filterSpells } from "@mygamingassistant/api-client/wow/lib/spellbook/filterSpells";
 import { spellAnchorId } from "@mygamingassistant/api-client/wow/lib/spellbook/spellbookLinks";
+import { spellsByTab } from "@mygamingassistant/api-client/wow/lib/spellbook/spellsByTab";
 import type { SpellbookClass } from "@mygamingassistant/api-client/wow/types/spellbook/spellbookClass";
 import { SPELLBOOK_COPY } from "@mygamingassistant/api-client/wow/data/spellbook/spellbookCopy";
 
@@ -18,9 +19,7 @@ export default function SpellbookView({ data }: { data: SpellbookClass }) {
   const target = hash.length > 1 ? decodeURIComponent(hash.slice(1)) : "";
   useScrollToHash(true);
 
-  const groups = data.tabs
-    .map((tab) => ({ tab, spells: result.spells.filter((s) => s.tab === tab.id) }))
-    .filter((g) => g.spells.length);
+  const groups = spellsByTab(data.tabs, result.spells);
 
   return (
     <div className="space-y-4">
