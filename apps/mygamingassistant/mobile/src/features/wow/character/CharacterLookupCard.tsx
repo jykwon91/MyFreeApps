@@ -22,6 +22,8 @@ export default function CharacterLookupCard() {
         onSubmitEditing={() => void submit()}
         placeholder={CHARACTER_COPY.lookupPlaceholder}
         returnKeyType="search"
+        // The key leaves the keyboard up, for a name still to be corrected; sending a request puts it away.
+        submitBehavior="submit"
         value={name}
       />
       <LoadingButton disabled={!name.trim()} isLoading={isLooking} loadingText={CHARACTER_COPY.lookingUp} onPress={submit}>

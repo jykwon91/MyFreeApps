@@ -5,6 +5,7 @@ import { characterSlugFromName } from "@mygamingassistant/api-client/wow/lib/cha
 import { useNavigation, useRouter } from "expo-router";
 import { useRef, useState } from "react";
 import { Keyboard } from "react-native";
+import { CHARACTER_WRONG_ANSWER } from "../constants/wowCharacter";
 import { characterHref } from "../utils/characterHref";
 
 /**
@@ -44,7 +45,11 @@ export function useCharacterLookup() {
       hasLeft = true;
     });
     try {
-      await lookUp(slug, true).unwrap();
+      const answer = await lookUp(slug, true).unwrap();
+      if (answer.slug !== slug) {
+        setProblem(characterLookupProblem(CHARACTER_WRONG_ANSWER));
+        return;
+      }
     } catch (error) {
       setProblem(characterLookupProblem(error));
       return;
@@ -56,7 +61,8 @@ export function useCharacterLookup() {
     remember(slug);
     setName("");
     // Someone who has moved on meanwhile, even if they have come back, isn't pulled to the sheet.
-    if (!hasLeft) router.push(characterHref(slug));
+    // The blur alone misses the whole WoW section being left, which takes the hub's listener with it first.
+    if (!hasLeft && navigation.isFocused()) router.push(characterHref(slug));
   }
 
   return { name, problem, isLooking, type, submit };

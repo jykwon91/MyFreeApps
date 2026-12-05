@@ -116,6 +116,8 @@ describe("the character hub", () => {
     api();
     await renderApp(HUB);
     expect(field().props.returnKeyType).toBe("search");
+    // The key itself leaves the keyboard up: only a request that is sent puts it away.
+    expect(field().props.submitBehavior).toBe("submit");
     await fireEvent.changeText(field(), "Jason Kwon");
     await fireEvent(field(), "submitEditing");
     expect(await screen.findByTestId(CHARACTER_TEST_IDS.sheet)).toBeTruthy();
@@ -207,6 +209,50 @@ describe("the character hub", () => {
     up = true;
     await act(async () => screen.getByTestId(CHARACTER_TEST_IDS.hub).props.refreshControl.props.onRefresh());
     expect(await screen.findByRole("button", { name: "MGA's pages use Jason Kwon, Level 37 Gnome Warlock" })).toBeTruthy();
+  });
+
+  it("has its pull to refresh from the start, so choosing a character can't redraw the hub and lose what was typed", async () => {
+    api();
+    await renderApp(HUB);
+    expect(screen.getByTestId(CHARACTER_TEST_IDS.hub).props.refreshControl).toBeTruthy();
+    const sent = api();
+    await act(async () => screen.getByTestId(CHARACTER_TEST_IDS.hub).props.refreshControl.props.onRefresh());
+    expect(lookups(sent)).toHaveLength(0);
+  });
+
+  it("says the level is the last loaded when a pull to refresh fails", async () => {
+    saveSelected(30);
+    let up = true;
+    api({ [ASK]: () => (up ? { status: 200, data: jasonKwon() } : { status: 502, data: null }) });
+    await renderApp(HUB);
+    const card = "MGA's pages use Jason Kwon, Level 37 Gnome Warlock";
+    await screen.findByRole("button", { name: card });
+    expect(screen.queryByText(/last loaded/i)).toBeNull();
+    up = false;
+    await act(async () => screen.getByTestId(CHARACTER_TEST_IDS.hub).props.refreshControl.props.onRefresh());
+    expect(await screen.findByText(/last loaded/i)).toBeTruthy();
+    expect(screen.getByRole("button", { name: card })).toBeTruthy();
+  });
+
+  it("doesn't take an answer for another name as the character's, on the card or from the field", async () => {
+    saveSelected(30);
+    api({ [ASK]: ok(jasonKwon({ slug: "someone-else" })) });
+    await renderApp(HUB);
+    expect(await screen.findByRole("button", { name: `MGA's pages use Jason Kwon, ${CHARACTER_MESSAGES.selectedFailed}` })).toBeTruthy();
+    await lookUp("Jason Kwon");
+    expect(await screen.findByText(CHARACTER_UPSTREAM_MESSAGE)).toBeTruthy();
+    expect(screen.queryByTestId(CHARACTER_TEST_IDS.sheet)).toBeNull();
+    expect(screen.queryByTestId(CHARACTER_TEST_IDS.recent)).toBeNull();
+  });
+
+  it("opens nothing once the whole WoW section has been left", async () => {
+    let answer: () => void = () => {};
+    api({ [ASK]: () => new Promise((resolve) => (answer = () => resolve({ status: 200, data: jasonKwon() }))) });
+    await renderApp(HUB);
+    await lookUp("Jason Kwon");
+    await act(async () => router.dismissTo("/"));
+    await act(async () => answer());
+    expect(screen.queryByTestId(CHARACTER_TEST_IDS.sheet)).toBeNull();
   });
 
   it("shows the selected character on a card of its own, left out of the names looked up before", async () => {

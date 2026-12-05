@@ -41,6 +41,9 @@ export const CHARACTER_TEST_IDS = {
 export const CHARACTER_HUB_ROUTE = "character/index";
 export const CHARACTER_SHEET_ROUTE = "character/[slug]";
 
+/** An answer for some other name than the one asked is no answer: it reads as Blizzard's side failing. */
+export const CHARACTER_WRONG_ANSWER = { status: 502 } as const;
+
 export const CHARACTER_RENDER_HEIGHT = 260;
 /** How long a kept picture is trusted: the max-age the server sends with it (its CHARACTER_CACHE_SECONDS). */
 export const CHARACTER_RENDER_FRESH_MS = 5 * 60 * 1000;

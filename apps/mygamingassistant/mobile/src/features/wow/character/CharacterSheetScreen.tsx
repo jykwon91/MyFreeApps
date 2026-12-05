@@ -7,7 +7,7 @@ import { skipToken } from "@reduxjs/toolkit/query/react";
 import { StaleDataBanner, useRefresh } from "@platform/mobile";
 import { Stack, useLocalSearchParams } from "expo-router";
 import { useEffect } from "react";
-import { CHARACTER_TEST_IDS } from "../../../constants/wowCharacter";
+import { CHARACTER_TEST_IDS, CHARACTER_WRONG_ANSWER } from "../../../constants/wowCharacter";
 import { WOW_MENU_ROUTE } from "../../../constants/wowMenu";
 import { useStackAnchor } from "../../../hooks/useStackAnchor";
 import WowScreenScroll from "../shared/WowScreenScroll";
@@ -46,7 +46,7 @@ export default function CharacterSheetScreen() {
       );
     }
     // An answer for some other name is a failed lookup too: waiting on it would never end.
-    if (query.isError || query.currentData) return <CharacterSheetError error={query.error ?? { status: 502 }} onRetry={query.refetch} />;
+    if (query.isError || query.currentData) return <CharacterSheetError error={query.error ?? CHARACTER_WRONG_ANSWER} onRetry={query.refetch} />;
     return <CharacterSheetSkeleton />;
   }
 
