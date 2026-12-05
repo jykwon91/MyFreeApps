@@ -9,6 +9,14 @@ Each address's reminder email is sent and recorded on its own, so
 key includes it. Existing rows are the ``primary`` slot, which is what they
 were sent to.
 
+``recipient_email_hash`` and ``earlier_unsure_email_hashes`` hold keyed codes of
+the addresses a reminder email went or may have gone to, so "this may have been
+sent" follows an address that moves between the two fields. Existing rows have
+none and are asked about whichever address is on file.
+
+``applicants`` and ``rent_reminder_sends`` take an exclusive lock for a moment;
+the upgrade gives up after five seconds rather than queue everyone behind it.
+
 Purely additive for existing data. Downgrading deletes the alternate address,
 its history entries and the log of reminders sent to it.
 
@@ -49,7 +57,13 @@ def _replace_event_check(types: str) -> None:
     op.create_check_constraint(_EVENT_CHECK, "applicant_events", f"event_type IN ({types})")
 
 
+def _set_lock_timeout() -> None:
+    if op.get_bind().dialect.name == "postgresql":
+        op.execute("SET LOCAL lock_timeout = '5s'")
+
+
 def upgrade() -> None:
+    _set_lock_timeout()
     op.add_column("applicants", sa.Column("alternate_contact_email", sa.String(), nullable=True))
     _replace_event_check(f"{_PREVIOUS_TYPES}, '{_NEW_EVENT}'")
 
@@ -68,8 +82,29 @@ def upgrade() -> None:
     op.drop_constraint(_OLD_KEY, _SENDS, type_="unique")
     op.create_unique_constraint(_NEW_KEY, _SENDS, ["plan_id", "due_date", "channel", "address_slot"])
 
+    op.add_column(_SENDS, sa.Column("recipient_email_hash", sa.String(64), nullable=True))
+    op.add_column(
+        _SENDS, sa.Column("earlier_unsure_email_hashes", sa.JSON(none_as_null=True), nullable=True),
+    )
+    op.create_check_constraint(
+        "chk_rent_reminder_send_email_hashes_email_only",
+        _SENDS,
+        "channel = 'email' OR (recipient_email_hash IS NULL AND earlier_unsure_email_hashes IS NULL)",
+    )
+    op.create_check_constraint(
+        "chk_rent_reminder_send_email_hash_length",
+        _SENDS,
+        "recipient_email_hash IS NULL OR length(recipient_email_hash) = 64",
+    )
+
 
 def downgrade() -> None:
+    _set_lock_timeout()
+    op.drop_constraint("chk_rent_reminder_send_email_hash_length", _SENDS, type_="check")
+    op.drop_constraint("chk_rent_reminder_send_email_hashes_email_only", _SENDS, type_="check")
+    op.drop_column(_SENDS, "earlier_unsure_email_hashes")
+    op.drop_column(_SENDS, "recipient_email_hash")
+
     # The old key allows one email send per reminder, so the alternate's go.
     op.execute(f"DELETE FROM {_SENDS} WHERE address_slot = 'alternate'")
     op.drop_constraint(_NEW_KEY, _SENDS, type_="unique")

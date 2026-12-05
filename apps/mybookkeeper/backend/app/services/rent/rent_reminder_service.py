@@ -289,7 +289,7 @@ async def get_preview(
                 RENT_REMINDER_CHANNEL_EMAIL in channels and len(recipients.email_slots()) > 1
             ),
             sent_channels=send_state.sent_channels(existing),
-            possibly_sent=send_state.possibly_sent(existing, recipients.targets(channels)),
+            possibly_sent=send_state.possibly_sent(existing, recipients, channels),
         )
 
 

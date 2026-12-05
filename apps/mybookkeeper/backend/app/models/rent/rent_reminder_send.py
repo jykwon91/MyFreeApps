@@ -17,8 +17,13 @@ at rest like the applicant's own ``legal_name``.
 ``recipient_phone_hash`` is the keyed lookup code (``app.core.security.
 phone_lookup_hash``) of the number a text was sent to, so a tenant's reply can
 be matched to the account that texted it without decrypting any phone number.
-Codes older than ``REPLY_MATCH_WINDOW_DAYS`` are kept but never matched. A
-retention job that purges a tenant's details must null their codes too.
+Codes older than ``REPLY_MATCH_WINDOW_DAYS`` are kept but never matched.
+
+``recipient_email_hash`` is the same kind of code (``reminder_email_lookup_hash``)
+of the address an email goes to, and ``earlier_unsure_email_hashes`` those of
+other addresses an earlier try on the row may have reached
+(``app.core.rent_reminder_unsure_emails``). A retention job that purges a
+tenant's details must null all three.
 """
 from __future__ import annotations
 
@@ -27,6 +32,7 @@ import uuid
 from decimal import Decimal
 
 from sqlalchemy import (
+    JSON,
     CheckConstraint,
     Date,
     DateTime,
@@ -46,6 +52,7 @@ from app.core.encrypted_string_type import EncryptedString
 from app.core.rent_reminder_address_slot import RentReminderAddressSlot
 from app.core.rent_reminder_channel import RentReminderChannel
 from app.core.rent_reminder_constants import (
+    EMAIL_LOOKUP_HASH_LENGTH,
     MAX_ERROR_CODE_LENGTH,
     MAX_PROVIDER_MESSAGE_ID_LENGTH,
     PHONE_LOOKUP_HASH_LENGTH,
@@ -123,6 +130,15 @@ class RentReminderSend(Base):
     recipient_phone_hash: Mapped[str | None] = mapped_column(
         String(PHONE_LOOKUP_HASH_LENGTH), nullable=True,
     )
+    # Lookup code of the address the current try emails. NULL for texts, for a
+    # try with no address, and for emails from before the codes were stored.
+    recipient_email_hash: Mapped[str | None] = mapped_column(
+        String(EMAIL_LOOKUP_HASH_LENGTH), nullable=True,
+    )
+    # Codes of other addresses an earlier try on this row may have reached.
+    earlier_unsure_email_hashes: Mapped[list[str] | None] = mapped_column(
+        JSON(none_as_null=True), nullable=True,
+    )
 
     created_at: Mapped[_dt.datetime] = mapped_column(
         DateTime(timezone=True),
@@ -187,6 +203,15 @@ class RentReminderSend(Base):
         CheckConstraint(
             f"recipient_phone_hash IS NULL OR length(recipient_phone_hash) = {PHONE_LOOKUP_HASH_LENGTH}",
             name="chk_rent_reminder_send_phone_hash_length",
+        ),
+        CheckConstraint(
+            f"channel = '{RENT_REMINDER_CHANNEL_EMAIL}' "
+            "OR (recipient_email_hash IS NULL AND earlier_unsure_email_hashes IS NULL)",
+            name="chk_rent_reminder_send_email_hashes_email_only",
+        ),
+        CheckConstraint(
+            f"recipient_email_hash IS NULL OR length(recipient_email_hash) = {EMAIL_LOOKUP_HASH_LENGTH}",
+            name="chk_rent_reminder_send_email_hash_length",
         ),
         # History for one tenant, newest first.
         Index("ix_rent_reminder_sends_applicant_created", "applicant_id", "created_at"),

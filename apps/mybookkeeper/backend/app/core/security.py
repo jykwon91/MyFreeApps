@@ -7,6 +7,7 @@ from platform_shared.core.blind_index import blind_index
 from platform_shared.core.security import FernetSuite, create_pii_suite, derive_key
 
 from app.core.config import settings
+from app.core.email_addresses import normalized_email_address
 
 HKDF_SALT = b"mybookkeeper-v1"
 # HKDF info string for the PII key family — distinct from the OAuth-token
@@ -25,6 +26,11 @@ _GUIDE_UNLOCK_NETWORK_INFO = b"mybookkeeper-guide-unlock-network"
 # again, and tenants' replies go unforwarded (never misrouted) until each
 # tenant's next reminder text stores a fresh code.
 _MBK_PHONE_LOOKUP_INFO = b"mybookkeeper-phone-lookup-v1"
+# Key family for the codes of the address a reminder email went to
+# (``rent_reminder_sends.recipient_email_hash``). Changing it, or
+# ENCRYPTION_KEY, only means a reminder still being retried is no longer
+# recognised as possibly received by an address.
+_MBK_REMINDER_EMAIL_LOOKUP_INFO = b"mybookkeeper-reminder-email-lookup-v1"
 # Key family for the codes of a tenant's text sign-up link
 # (``sms_signup_links.token_hash``). Changing it, or ENCRYPTION_KEY, only
 # makes every link already sent stop working; the landlord copies a new one.
@@ -41,6 +47,7 @@ _fernet_legacy: Fernet | None = None
 _pii_suite: FernetSuite | None = None
 _guide_unlock_network_key: bytes | None = None
 _phone_lookup_key: bytes | None = None
+_reminder_email_lookup_key: bytes | None = None
 _sms_signup_link_key: bytes | None = None
 
 
@@ -119,6 +126,20 @@ def phone_lookup_hash(e164: str) -> str:
             settings.encryption_key, salt=HKDF_SALT, info=_MBK_PHONE_LOOKUP_INFO,
         )
     return blind_index(_phone_lookup_key, e164)
+
+
+def reminder_email_lookup_hash(address: str) -> str:
+    """The keyed one-way code for the address a reminder email goes to.
+
+    Case and surrounding spaces don't change it, as they don't make a second
+    address.
+    """
+    global _reminder_email_lookup_key
+    if _reminder_email_lookup_key is None:
+        _reminder_email_lookup_key = derive_key(
+            settings.encryption_key, salt=HKDF_SALT, info=_MBK_REMINDER_EMAIL_LOOKUP_INFO,
+        )
+    return blind_index(_reminder_email_lookup_key, normalized_email_address(address))
 
 
 def sms_signup_link_token_hash(token: str) -> str:

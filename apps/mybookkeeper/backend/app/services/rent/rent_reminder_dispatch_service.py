@@ -169,6 +169,9 @@ async def _process_plan(plan_id: uuid.UUID, now: _dt.datetime) -> int:
             alternate_email=applicant.alternate_contact_email,
             phone=applicant.contact_phone,
         )
+        # An address may have moved here from the row that tried it.
+        if send_state.possibly_sent(existing, recipients, channels):
+            return 0
         pending = recipients.targets(channels)
         # What was judged safe to retry: the retry only goes ahead if the row
         # is still exactly that try (Send now may have retried it meanwhile).
@@ -213,6 +216,7 @@ async def _process_plan(plan_id: uuid.UUID, now: _dt.datetime) -> int:
                         amount=due.amount,
                         message_body=rendered.body,
                         recipient_phone_hash=recipients.phone_hash_for(channel),
+                        recipient_email_hash=recipients.email_hash_for(target),
                     )
                 else:
                     row = await rent_reminder_send_repo.claim(
@@ -227,6 +231,7 @@ async def _process_plan(plan_id: uuid.UUID, now: _dt.datetime) -> int:
                         amount=due.amount,
                         message_body=rendered.body,
                         recipient_phone_hash=recipients.phone_hash_for(channel),
+                        recipient_email_hash=recipients.email_hash_for(target),
                     )
                 outbounds.append(
                     ReminderOutbound(
@@ -338,7 +343,7 @@ async def send_now(
             phone=applicant.contact_phone,
         )
         targets = recipients.targets(channels)
-        possibly_sent = send_state.possibly_sent(existing, targets)
+        possibly_sent = send_state.possibly_sent(existing, recipients, channels)
         confirmed = confirmed_possibly_sent or []
         if possibly_sent and not confirmed:
             raise ReminderMayHaveBeenSentError(REMINDER_MAY_HAVE_BEEN_SENT_MESSAGE)
@@ -383,6 +388,7 @@ async def send_now(
                         amount=due.amount,
                         message_body=rendered.body,
                         recipient_phone_hash=recipients.phone_hash_for(channel),
+                        recipient_email_hash=recipients.email_hash_for(target),
                     )
                 except ReminderAlreadyClaimedError as exc:
                     raise ReminderAlreadySentError(_ALREADY_SENT_MESSAGE) from exc
@@ -400,6 +406,7 @@ async def send_now(
                         amount=due.amount,
                         message_body=rendered.body,
                         recipient_phone_hash=recipients.phone_hash_for(channel),
+                        recipient_email_hash=recipients.email_hash_for(target),
                     )
                 except ReminderAlreadyClaimedError as exc:
                     raise ReminderAlreadySentError(_ALREADY_SENT_MESSAGE) from exc

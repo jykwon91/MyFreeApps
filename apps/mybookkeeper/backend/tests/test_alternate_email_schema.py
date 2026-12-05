@@ -67,7 +67,12 @@ def test_its_checks_are_the_models(migration: ModuleType) -> None:
     assert checks.pop("chk_applicant_event_type") == _squashed(f"event_type IN {APPLICANT_EVENT_TYPES_SQL}")
     assert checks == {
         name: _model_check(name)
-        for name in ("chk_rent_reminder_send_address_slot", "chk_rent_reminder_send_alternate_email_only")
+        for name in (
+            "chk_rent_reminder_send_address_slot",
+            "chk_rent_reminder_send_alternate_email_only",
+            "chk_rent_reminder_send_email_hashes_email_only",
+            "chk_rent_reminder_send_email_hash_length",
+        )
     }
 
 
@@ -85,6 +90,10 @@ def test_its_columns_are_the_models(migration: ModuleType) -> None:
 
     assert added["alternate_contact_email"].nullable
     assert Applicant.__table__.c.alternate_contact_email.nullable
+    for name in ("recipient_email_hash", "earlier_unsure_email_hashes"):
+        assert added[name].nullable and _SENDS.c[name].nullable
+        assert type(added[name].type) is type(_SENDS.c[name].type)
+    assert added["recipient_email_hash"].type.length == _SENDS.c.recipient_email_hash.type.length
     slot = added["address_slot"]
     assert (slot.nullable, slot.type.length, slot.server_default.arg) == (
         False, _SENDS.c.address_slot.type.length, _SENDS.c.address_slot.server_default.arg,
@@ -97,5 +106,17 @@ def test_downgrade_drops_the_alternate_sends_before_narrowing_the_key(migration:
 
     assert names.index("execute") < names.index("create_unique_constraint")
     assert [call.args[1] for call in op.drop_column.call_args_list] == [
-        "address_slot", "alternate_contact_email",
+        "earlier_unsure_email_hashes", "recipient_email_hash", "address_slot", "alternate_contact_email",
     ]
+
+
+@pytest.mark.parametrize("step", ["upgrade", "downgrade"])
+def test_waits_at_most_five_seconds_for_its_lock(migration: ModuleType, step: str) -> None:
+    op = MagicMock()
+    op.get_bind.return_value.dialect.name = "postgresql"
+    with patch.object(migration, "op", op):
+        getattr(migration, step)()
+
+    names = [name for name, _args, _kwargs in op.method_calls]
+    assert op.execute.call_args_list[0].args == ("SET LOCAL lock_timeout = '5s'",)
+    assert names[:2] == ["get_bind", "execute"]

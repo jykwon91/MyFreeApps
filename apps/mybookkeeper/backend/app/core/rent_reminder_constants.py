@@ -116,6 +116,8 @@ MAX_ERROR_CODE_LENGTH = 120
 MAX_PROVIDER_MESSAGE_ID_LENGTH = 64
 # A phone-number lookup code: SHA-256 as hex.
 PHONE_LOOKUP_HASH_LENGTH = 64
+# The code of the address a reminder email went to: the same.
+EMAIL_LOOKUP_HASH_LENGTH = 64
 
 # Prefix of the code for a text Twilio reported it couldn't deliver, followed
 # by Twilio's ``ErrorCode`` (``sms_failed: 30007``), or ``unknown`` without one.

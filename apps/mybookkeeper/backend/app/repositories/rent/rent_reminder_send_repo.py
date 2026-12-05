@@ -13,18 +13,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.rent_reminder_address_slot import RentReminderAddressSlot
 from app.core.rent_reminder_channel import RentReminderChannel
-from app.core.rent_reminder_constants import (
-    ERROR_SMS_OPTED_OUT,
-    MAX_ERROR_CODE_LENGTH,
-    MAX_PROVIDER_MESSAGE_ID_LENGTH,
-    REPLY_MATCH_FAILED_ERRORS,
-)
-from app.core.rent_reminder_enums import (
-    RENT_REMINDER_ADDRESS_SLOT_PRIMARY,
-    RENT_REMINDER_REPLYABLE_STATUSES,
-)
+from app.core.rent_reminder_constants import MAX_ERROR_CODE_LENGTH, MAX_PROVIDER_MESSAGE_ID_LENGTH
+from app.core.rent_reminder_enums import RENT_REMINDER_ADDRESS_SLOT_PRIMARY
+from app.core.rent_reminder_unsure_emails import earlier_unsure_after_retry
 from app.models.rent.rent_reminder_send import RentReminderSend
-from app.repositories.rent.rent_reminder_reply_candidate import ReplyCandidate
 
 
 class ReminderAlreadyClaimedError(LookupError):
@@ -66,6 +58,7 @@ async def claim(
     amount: Decimal,
     message_body: str,
     recipient_phone_hash: str | None = None,
+    recipient_email_hash: str | None = None,
     address_slot: RentReminderAddressSlot = RENT_REMINDER_ADDRESS_SLOT_PRIMARY,
 ) -> RentReminderSend:
     """Insert a ``queued`` row for this reminder, or raise if one exists.
@@ -78,6 +71,8 @@ async def claim(
 
     ``recipient_phone_hash`` is the lookup code of the number a text goes to.
     Without one, replies to the text are never matched to it.
+    ``recipient_email_hash`` is that of the address an email goes to; without
+    one, an unsure try is asked about whichever address is on file.
     """
     key = f"{plan_id}/{due_date}/{channel}/{address_slot}"
     if await get_by_key(
@@ -96,6 +91,7 @@ async def claim(
         amount=amount,
         message_body=message_body,
         recipient_phone_hash=recipient_phone_hash,
+        recipient_email_hash=recipient_email_hash,
     )
     db.add(row)
     try:
@@ -115,6 +111,7 @@ async def requeue(
     amount: Decimal,
     message_body: str,
     recipient_phone_hash: str | None = None,
+    recipient_email_hash: str | None = None,
 ) -> RentReminderSend:
     """Reset a failed row for a retry (the unique key forbids a new row).
 
@@ -124,9 +121,9 @@ async def requeue(
     since, so only a row nobody has touched may be sent. The try number goes
     up, so webhooks about the earlier try no longer match the row.
 
-    ``recipient_phone_hash`` is always overwritten: the tenant's number may
-    have changed since the last try, and replies must match the number this
-    try texts.
+    Both recipient codes are always overwritten with this try's: the number or
+    address may have changed since the last one. Another address the old try
+    may have reached is kept in ``earlier_unsure_email_hashes``.
     """
     changed = await update_rows(
         db,
@@ -141,6 +138,13 @@ async def requeue(
             "amount": amount,
             "message_body": message_body,
             "recipient_phone_hash": recipient_phone_hash,
+            "recipient_email_hash": recipient_email_hash,
+            "earlier_unsure_email_hashes": earlier_unsure_after_retry(
+                error_code=row.error_code,
+                recipient_email_hash=row.recipient_email_hash,
+                earlier_unsure_email_hashes=row.earlier_unsure_email_hashes,
+                new_email_hash=recipient_email_hash,
+            ),
             "error_code": None,
             "provider_message_id": None,
             "sent_at": None,
@@ -189,56 +193,6 @@ async def list_for_applicant(
         .limit(limit),
     )
     return result.scalars().all()
-
-
-async def list_reply_candidates(
-    db: AsyncSession, *, recipient_phone_hash: str, since: _dt.datetime,
-) -> list[ReplyCandidate]:
-    """Texts to one number since ``since`` that a reply from it may answer, newest first.
-
-    Across every account, on purpose: deciding whose reply it is needs to see
-    every landlord who texted the number. A text counts once it reached Twilio,
-    when it failed in a way that doesn't rule out that it arrived, or when
-    Twilio blocked it after a STOP (``REPLY_MATCH_FAILED_ERRORS``). Blocked
-    ones are marked, since they never reached the tenant. Only routing columns
-    are read; nothing is decrypted.
-    """
-    result = await db.execute(
-        select(
-            RentReminderSend.id,
-            RentReminderSend.applicant_id,
-            RentReminderSend.organization_id,
-            RentReminderSend.user_id,
-            RentReminderSend.due_date,
-            RentReminderSend.created_at,
-            RentReminderSend.status,
-            RentReminderSend.error_code,
-        )
-        .where(
-            RentReminderSend.recipient_phone_hash == recipient_phone_hash,
-            RentReminderSend.created_at >= since,
-            or_(
-                RentReminderSend.status.in_(RENT_REMINDER_REPLYABLE_STATUSES),
-                and_(
-                    RentReminderSend.status == "failed",
-                    RentReminderSend.error_code.in_(sorted(REPLY_MATCH_FAILED_ERRORS)),
-                ),
-            ),
-        )
-        .order_by(RentReminderSend.created_at.desc(), RentReminderSend.id.desc()),
-    )
-    return [
-        ReplyCandidate(
-            send_id=row.id,
-            applicant_id=row.applicant_id,
-            organization_id=row.organization_id,
-            user_id=row.user_id,
-            due_date=row.due_date,
-            created_at=row.created_at,
-            blocked_by_stop=row.status == "failed" and row.error_code == ERROR_SMS_OPTED_OUT,
-        )
-        for row in result.all()
-    ]
 
 
 async def list_unconfirmed(

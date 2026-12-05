@@ -14,7 +14,7 @@ from app.core.rent_reminder_enums import (
     RENT_REMINDER_CHANNEL_EMAIL,
     RENT_REMINDER_CHANNEL_SMS,
 )
-from app.core.security import phone_lookup_hash
+from app.core.security import phone_lookup_hash, reminder_email_lookup_hash
 from app.services.rent.rent_reminder_target import ReminderTarget
 
 
@@ -76,6 +76,15 @@ class ReminderRecipients:
             else:
                 targets.append(ReminderTarget(channel, RENT_REMINDER_ADDRESS_SLOT_PRIMARY))
         return targets
+
+    def email_hash_for(self, target: ReminderTarget) -> str | None:
+        """The lookup code to store on ``target``'s row. Only an email with an address has one."""
+        if target.channel != RENT_REMINDER_CHANNEL_EMAIL:
+            return None
+        address = self.email_for(target.address_slot)
+        if not address:
+            return None
+        return reminder_email_lookup_hash(address)
 
     def phone_hash_for(self, channel: str) -> str | None:
         """The lookup code to store on ``channel``'s row. Only a text has one."""

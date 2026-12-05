@@ -33,6 +33,7 @@ def _forget_derived_keys() -> None:
     security._fernet_legacy = None
     security._pii_suite = None
     security._phone_lookup_key = None
+    security._reminder_email_lookup_key = None
     security._sms_signup_link_key = None
 
 
@@ -99,3 +100,13 @@ class TestSmsSignupLinkTokenHash:
 
     def test_is_its_own_key_family(self) -> None:
         assert security.sms_signup_link_token_hash("abc") != security.phone_lookup_hash("abc")
+
+
+class TestReminderEmailLookupHash:
+    def test_known_answer(self) -> None:
+        assert security.reminder_email_lookup_hash(" Ann@Example.com") == (
+            "fe8f834f08af04ed8ee14548edc76873c59ccfbc3686043878431d1da22cba4b"
+        )
+
+    def test_is_its_own_key_family(self) -> None:
+        assert security.reminder_email_lookup_hash("abc") != security.phone_lookup_hash("abc")

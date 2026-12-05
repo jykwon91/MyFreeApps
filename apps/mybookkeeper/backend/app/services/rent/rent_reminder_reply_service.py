@@ -52,7 +52,7 @@ from app.models.applicants.applicant import Applicant
 from app.repositories.applicants import applicant_repo
 from app.repositories.organization import organization_repo
 from app.repositories.properties import property_repo
-from app.repositories.rent import rent_reminder_send_repo, rent_schedule_repo
+from app.repositories.rent import rent_reminder_reply_repo, rent_schedule_repo
 from app.repositories.rent.rent_reminder_reply_candidate import ReplyCandidate
 from app.repositories.user import user_repo
 from app.services.rent.rent_reminder_reply_email import ReplyEmail
@@ -98,7 +98,7 @@ async def handle_message(
     phone_hash = phone_lookup_hash(sender)
     since = (now or _now()) - _MATCH_WINDOW
     async with unit_of_work() as db:
-        candidates = await rent_reminder_send_repo.list_reply_candidates(
+        candidates = await rent_reminder_reply_repo.list_reply_candidates(
             db, recipient_phone_hash=phone_hash, since=since,
         )
         if not candidates:

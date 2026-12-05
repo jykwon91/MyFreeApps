@@ -67,6 +67,9 @@ MBK_SENSITIVE_FIELDS: frozenset[str] = frozenset({
     # them, so they stay out of audit_logs like the number itself.
     "phone_hash",
     "recipient_phone_hash",
+    # The same kind of code for the addresses a reminder email went to.
+    "recipient_email_hash",
+    "earlier_unsure_email_hashes",
     # Insurance domain PII — policy numbers are PII-adjacent (can identify
     # individuals with insurers), encrypted at rest via EncryptedString.
     "policy_number",

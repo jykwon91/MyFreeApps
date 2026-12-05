@@ -177,6 +177,14 @@ EXPORT_EXCLUDED_COLUMNS: Final[dict[str, dict[str, str]]] = {
             "Keyed lookup code of the number a reminder text went to, used only to "
             "match the tenant's replies; the number itself is in applicants.contact_phone."
         ),
+        "recipient_email_hash": (
+            "Keyed lookup code of the address a reminder email went to; the addresses "
+            "themselves are in applicants.contact_email and alternate_contact_email."
+        ),
+        "earlier_unsure_email_hashes": (
+            "Keyed lookup codes of addresses an earlier try of a reminder email may "
+            "have reached, used only to warn before sending to them again."
+        ),
     },
     "payer_alias": {},
     "personal_transfer_senders": {},

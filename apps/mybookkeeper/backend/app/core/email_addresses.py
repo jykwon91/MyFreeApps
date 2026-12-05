@@ -13,20 +13,22 @@ def blank_to_none(value: object) -> object:
     return value
 
 
-def _normalized(address: str | None) -> str:
+def normalized_email_address(address: str | None) -> str:
+    """The spelling two addresses are compared by."""
     return (address or "").strip().casefold()
 
 
 def same_email_address(first: str | None, second: str | None) -> bool:
     """True when both are filled in and name the same address."""
-    return bool(_normalized(first)) and _normalized(first) == _normalized(second)
+    key = normalized_email_address(first)
+    return bool(key) and key == normalized_email_address(second)
 
 
 def distinct_email_addresses(*addresses: str | None) -> tuple[str, ...]:
     """The filled-in addresses, trimmed, in the order given, each one once."""
     found: dict[str, str] = {}
     for address in addresses:
-        key = _normalized(address)
+        key = normalized_email_address(address)
         if key:
             found.setdefault(key, (address or "").strip())
     return tuple(found.values())

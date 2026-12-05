@@ -29,7 +29,12 @@ from app.core.email_addresses import same_email_address
 from app.core.sms_signup_link_constants import CONTACT_PHONE_CHANGED_EVENT
 from app.db.session import unit_of_work
 from app.models.applicants.applicant import Applicant
-from app.repositories.applicants import applicant_contact_repo, applicant_event_repo, applicant_repo
+from app.repositories.applicants import (
+    applicant_contact_repo,
+    applicant_event_repo,
+    applicant_lock_repo,
+    applicant_repo,
+)
 from app.repositories.rent import sms_signup_link_repo
 from app.schemas.applicants.applicant_detail_response import ApplicantDetailResponse
 from app.services.applicants import applicant_service
@@ -53,7 +58,8 @@ async def update_contact_email(
     now = _dt.datetime.now(_dt.UTC)
 
     async with unit_of_work() as db:
-        applicant = await applicant_repo.get(
+        # Locked: the check against the other email must hold until the write.
+        applicant = await applicant_lock_repo.get_for_update(
             db,
             applicant_id=applicant_id,
             organization_id=organization_id,
@@ -99,7 +105,8 @@ async def update_alternate_contact_email(
     now = _dt.datetime.now(_dt.UTC)
 
     async with unit_of_work() as db:
-        applicant = await applicant_repo.get(
+        # Locked: the check against the other email must hold until the write.
+        applicant = await applicant_lock_repo.get_for_update(
             db,
             applicant_id=applicant_id,
             organization_id=organization_id,

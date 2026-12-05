@@ -382,3 +382,21 @@ async def test_the_twilio_webhook_audits_as_the_owner(db: AsyncSession, jobs_wir
     assert changes["operator_alerted_at"][0] is None  # the alert claim
     assert jobs_wired.await_count == 1
     assert await _actors(db, row) == {str(owner)}
+
+
+async def test_a_reminder_emails_address_codes_are_masked(db: AsyncSession) -> None:
+    owner = uuid.uuid4()
+    row = await _send(
+        db, owner=owner, channel="email", status="failed", error_code="send_interrupted",
+        recipient_email_hash="a" * 64,
+    )
+
+    with audit_actor(owner):
+        await repo.requeue(
+            db, row=row, seen_attempt=1, seen_error_code="send_interrupted",
+            amount=Decimal("1500.00"), message_body="Rent is due", recipient_email_hash="b" * 64,
+        )
+
+    changes = await _updates(db, row)
+    assert changes["recipient_email_hash"] == (MASKED_AUDIT_VALUE, MASKED_AUDIT_VALUE)
+    assert changes["earlier_unsure_email_hashes"] == (None, MASKED_AUDIT_VALUE)
