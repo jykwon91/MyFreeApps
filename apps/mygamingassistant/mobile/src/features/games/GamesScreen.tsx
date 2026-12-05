@@ -1,49 +1,54 @@
 import { useGetGamesQuery } from "@mygamingassistant/api-client/store/gamesApi";
 import type { Game } from "@mygamingassistant/api-client/types/game";
 import { getGameLandingPath } from "@mygamingassistant/api-client/utils/getGameLandingPath";
-import { EmptyState, ListSeparator, StaleDataBanner, useRefresh, useTheme } from "@platform/mobile";
+import { ListSeparator, SectionError, StaleDataBanner, useRefresh, useTheme } from "@platform/mobile";
 import { type Href, useRouter } from "expo-router";
-import { FlatList } from "react-native";
+import { FlatList, View } from "react-native";
 import { GAMES_MESSAGES } from "../../constants/gameBoard";
-import { phoneGames } from "../../utils/phoneGames";
+import { lineupGames } from "../../utils/lineupGames";
+import { phoneGameTagline } from "../../utils/phoneGameTagline";
 import GameCard from "./GameCard";
 import GamesSkeleton from "./GamesSkeleton";
+import WowForeverCard from "./WowForeverCard";
 
-/** The Games tab: every game the app has screens for; a game opens its maps, or WoW Forever its menu. */
+/** The Games tab: the server's games with maps, then WoW Forever, which is there with or without the server. */
 export default function GamesScreen() {
   const { colors, spacing } = useTheme();
   const router = useRouter();
-  const { data: games, error, isFetching, refetch } = useGetGamesQuery();
-  const { refresh, refreshControl } = useRefresh(refetch, error);
+  const { data: games, error, refetch } = useGetGamesQuery();
+  const { refreshControl } = useRefresh(refetch, error);
+  const listed = games ? lineupGames(games) : [];
 
   function open(game: Game): void {
     router.push(getGameLandingPath(game) as Href);
   }
 
+  /** Stands above WoW Forever until the server has answered. */
   function renderEmpty() {
-    if (isFetching) return <GamesSkeleton />;
+    if (games) return undefined;
     if (error) {
       return (
-        <EmptyState
-          action={{ label: GAMES_MESSAGES.retry, loadingText: GAMES_MESSAGES.retrying, onPress: refresh }}
-          body={GAMES_MESSAGES.checkConnection}
-          heading={GAMES_MESSAGES.loadFailed}
-        />
+        <SectionError message={GAMES_MESSAGES.loadFailed} onRetry={() => refetch()} retryLabel={GAMES_MESSAGES.retry} retryingLabel={GAMES_MESSAGES.retrying} />
       );
     }
-    return <EmptyState body={GAMES_MESSAGES.emptyBody} heading={GAMES_MESSAGES.emptyHeading} />;
+    return <GamesSkeleton />;
   }
 
   return (
     <FlatList
       ItemSeparatorComponent={ListSeparator}
       ListEmptyComponent={renderEmpty()}
+      ListFooterComponent={
+        <View style={{ marginTop: games && listed.length === 0 ? 0 : spacing.md }}>
+          <WowForeverCard />
+        </View>
+      }
       ListHeaderComponent={<StaleDataBanner isShown={Boolean(error) && Boolean(games)} style={{ marginBottom: spacing.md }} />}
       contentContainerStyle={{ flexGrow: 1, padding: spacing.lg }}
-      data={games ? phoneGames(games) : []}
+      data={listed}
       keyExtractor={(game) => game.id}
       refreshControl={refreshControl}
-      renderItem={({ item }) => <GameCard game={item} onPress={() => open(item)} />}
+      renderItem={({ item }) => <GameCard name={item.name} onPress={() => open(item)} tagline={phoneGameTagline(item)} />}
       style={{ backgroundColor: colors.background }}
       testID="games-list"
     />

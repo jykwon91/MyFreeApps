@@ -1,4 +1,6 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { COMPANION_GAMES } from "../constants/companionGames";
 import { isCompanionSlug } from "../utils/isCompanionSlug";
 import { isLineupGame } from "../utils/isLineupGame";
 
@@ -19,5 +21,14 @@ describe("isCompanionSlug", () => {
     expect(isCompanionSlug("wow-forever", undefined)).toBe(true);
     expect(isCompanionSlug("cs2", undefined)).toBe(false);
     expect(isCompanionSlug("toString", undefined)).toBe(false);
+  });
+});
+
+describe("COMPANION_GAMES", () => {
+  it("names each game as the backend's games list does", () => {
+    const fixture = new URL("../../../backend/app/fixtures/games.json", import.meta.url);
+    const games = JSON.parse(readFileSync(fixture, "utf8")) as { slug: string; name: string; kind: string }[];
+    const companions = games.filter((game) => game.kind === "companion").map(({ slug, name }) => ({ slug, name }));
+    expect(Object.values(COMPANION_GAMES).map(({ slug, name }) => ({ slug, name }))).toEqual(companions);
   });
 });

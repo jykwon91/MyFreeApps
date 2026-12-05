@@ -4,6 +4,8 @@ import type { GameFeature } from "./gameFeature";
 
 export interface CompanionGameEntry {
   slug: string;
+  /** The game's display name, as the backend's games list has it: for showing the game before that list loads. */
+  name: string;
   landingPath: `/${string}`;
   tagline: string;
   /** The feature groups, in display order. Every feature names one of these. */
