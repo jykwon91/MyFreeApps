@@ -16,7 +16,7 @@ export default function SkeletonLine({ textStyle, width = "100%", testID }: Skel
   return (
     <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width }}>
       <Text style={[textStyle, { opacity: 0 }]} testID={testID ? `${testID}-size` : undefined}>
-        {" "}
+        {"\u00A0"}
       </Text>
       <Skeleton height="100%" style={{ position: "absolute" }} testID={testID} />
     </View>

@@ -42,7 +42,7 @@ export default function SelectedCharacterCard({ slug, name, character }: Selecte
           <Text style={muted}>{line}</Text>
         ) : (
           <LoadingRegion label={CHARACTER_MESSAGES.loadingSelected}>
-            <SkeletonLine textStyle={muted} width={CHARACTER_SKELETON_SELECTED_WIDTH} />
+            <SkeletonLine textStyle={{ fontSize: fontSize.sm }} width={CHARACTER_SKELETON_SELECTED_WIDTH} />
           </LoadingRegion>
         )}
       </LinkRow>
