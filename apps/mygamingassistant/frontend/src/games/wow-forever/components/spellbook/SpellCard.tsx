@@ -1,5 +1,5 @@
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
-import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
+import ClassicTagged from "@/games/wow-forever/components/spellbook/ClassicTagged";
 import SpellCardLinks from "@/games/wow-forever/components/spellbook/SpellCardLinks";
 import SpellCardTags from "@/games/wow-forever/components/spellbook/SpellCardTags";
 import SpellRankRow from "@/games/wow-forever/components/spellbook/SpellRankRow";
@@ -8,7 +8,6 @@ import { fileIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIconUrl
 import { spellFirstLevelLine } from "@mygamingassistant/api-client/wow/lib/spellbook/spellFirstLevelLine";
 import { spellAnchorId } from "@mygamingassistant/api-client/wow/lib/spellbook/spellbookLinks";
 import type { SpellbookSpell } from "@mygamingassistant/api-client/wow/types/spellbook/spellbookSpell";
-import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
 import { SPELLBOOK_CLASSIC_DETAIL } from "@mygamingassistant/api-client/wow/data/spellbook/spellbookProvenance";
 import { SPELLBOOK_COPY } from "@mygamingassistant/api-client/wow/data/spellbook/spellbookCopy";
 
@@ -32,10 +31,7 @@ export default function SpellCard({ classId, spell, targeted }: SpellCardProps) 
           <SpellCardTags spell={spell} />
           <p className="text-sm text-muted-foreground">
             {firstLevel.isClassic ? (
-              <span className="inline-flex items-center gap-1">
-                {firstLevel.lead}
-                <ProvenanceBadge provenance={PROVENANCE.classic} detail={SPELLBOOK_CLASSIC_DETAIL.level} />
-              </span>
+              <ClassicTagged text={firstLevel.lead} detail={SPELLBOOK_CLASSIC_DETAIL.level} />
             ) : (
               firstLevel.lead
             )}

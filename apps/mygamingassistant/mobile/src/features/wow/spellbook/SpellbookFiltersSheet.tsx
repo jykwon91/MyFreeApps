@@ -28,7 +28,7 @@ export default function SpellbookFiltersSheet({ isOpen, onClose, tabs, tab, filt
   const [timesCleared, setTimesCleared] = useState(0);
   function clearAll() {
     onChange({ tab: null, differentOnly: false, level: null });
-    setTimesCleared(timesCleared + 1);
+    setTimesCleared((times) => times + 1);
   }
   const clear = { label: FILTER_MESSAGES.clear, onPress: clearAll };
   return (

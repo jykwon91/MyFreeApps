@@ -119,3 +119,38 @@ describe("a whole-number field whose text ends up refused", () => {
     expect(screen.queryByText("Enter a whole number from 1 to 60.")).toBeNull();
   });
 });
+
+describe("a whole-number field whose caller is slow to apply what it's told", () => {
+  const field_ = (value: number | null) => <NumberField label="Level" max={60} min={1} onChange={changed} value={value} />;
+  const refusal = "Enter a whole number from 1 to 60.";
+
+  it("takes the first digit back though it hasn't been applied yet", async () => {
+    const { rerender } = await render(field_(null));
+    await type("6");
+    await type("65");
+    expect(changed.mock.calls).toEqual([[6], [null]]);
+    await rerender(field_(6));
+    await rerender(field_(null));
+    expect(screen.getByDisplayValue("65")).toBeTruthy();
+    expect(screen.getByText(refusal)).toBeTruthy();
+  });
+
+  it("keeps the text while its own numbers come back one by one", async () => {
+    const { rerender } = await render(field_(null));
+    await type("6");
+    await type("60");
+    await rerender(field_(6));
+    expect(screen.getByDisplayValue("60")).toBeTruthy();
+    await rerender(field_(60));
+    expect(screen.getByDisplayValue("60")).toBeTruthy();
+  });
+
+  it("shows a number it handed over on an earlier visit and the caller only now sets", async () => {
+    const { rerender } = await render(field_(null));
+    await enter();
+    await type("6");
+    await leave();
+    await rerender(field_(6));
+    expect(screen.getByDisplayValue("6")).toBeTruthy();
+  });
+});

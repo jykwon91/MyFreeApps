@@ -26,14 +26,15 @@ export default function NumberField({ label, value, onChange, min, max, hint }: 
   const [text, setText] = useState(toText(value));
   const [lastValue, setLastValue] = useState(value);
   const [valueOnEntry, setValueOnEntry] = useState(value);
-  // What typing last handed over; undefined once it has come back, or before anything is typed.
-  const [handedOver, setHandedOver] = useState<number | null | undefined>(undefined);
+  // What typing has handed over that hasn't come back as `value` yet, oldest first. A caller may be slow about it.
+  const [onTheWay, setOnTheWay] = useState<readonly (number | null)[]>([]);
   const draft = parseWholeNumberDraft(text, min, max);
   // A value changed from outside (Clear, a link) replaces the text. One this field's typing caused leaves it alone.
   if (value !== lastValue) {
     setLastValue(value);
-    setHandedOver(undefined);
-    if (value !== handedOver) {
+    const arrived = onTheWay.indexOf(value);
+    setOnTheWay(arrived === -1 ? [] : onTheWay.slice(arrived + 1));
+    if (arrived === -1) {
       setValueOnEntry(value);
       setText(toText(value));
     }
@@ -45,9 +46,15 @@ export default function NumberField({ label, value, onChange, min, max, hint }: 
     let applied = valueOnEntry;
     if (typed.kind === "valid") applied = typed.value;
     else if (typed.kind === "empty") applied = null;
-    if (applied === value) return;
-    setHandedOver(applied);
+    const last = onTheWay.at(-1);
+    if (applied === (last === undefined ? value : last)) return;
+    setOnTheWay([...onTheWay, applied]);
     onChange(applied);
+  }
+
+  function leave() {
+    setOnTheWay([]);
+    setText(toText(value));
   }
 
   return (
@@ -56,7 +63,7 @@ export default function NumberField({ label, value, onChange, min, max, hint }: 
       error={draft.kind === "invalid" ? NUMBER_FIELD_MESSAGES.outOfRange(min, max) : undefined}
       hint={hint}
       label={label}
-      onBlur={() => setText(toText(value))}
+      onBlur={leave}
       onChangeText={type}
       onFocus={() => setValueOnEntry(value)}
       value={text}

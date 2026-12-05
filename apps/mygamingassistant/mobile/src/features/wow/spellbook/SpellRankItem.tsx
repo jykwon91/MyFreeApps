@@ -23,7 +23,7 @@ export default function SpellRankItem({ rank }: { rank: SpellbookRank }) {
       <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: spacing.md, rowGap: tagged > 1 ? 2 * PROVENANCE_BADGE_HIT_SLOP : spacing.xs }}>
         {rank.label ? <Text style={[body, { fontWeight: "600" }]}>{rank.label}</Text> : null}
         {facts.map((fact) => (
-          <View key={fact.text} style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing.xs }}>
+          <View key={fact.kind} style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing.xs }}>
             <Text style={body}>{fact.text}</Text>
             {fact.classicDetail ? <ProvenanceBadge detail={fact.classicDetail} provenance={PROVENANCE.classic} /> : null}
           </View>
