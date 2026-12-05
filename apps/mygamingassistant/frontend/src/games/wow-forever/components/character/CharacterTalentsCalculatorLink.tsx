@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import type { CharacterCalculatorLink } from "@mygamingassistant/api-client/wow/types/character/characterCalculatorLink";
+import { CHARACTER_COPY } from "@mygamingassistant/api-client/wow/data/character/characterCopy";
 
 /** Opens the set in the talent calculator, or says why it can't (nothing when there's simply nothing to show). */
 export default function CharacterTalentsCalculatorLink({ link }: { link: CharacterCalculatorLink }) {
@@ -10,7 +11,7 @@ export default function CharacterTalentsCalculatorLink({ link }: { link: Charact
         className="inline-flex min-h-[44px] items-center rounded-md border px-3 text-sm font-medium hover:bg-muted sm:ml-auto"
         data-testid="character-talents-calculator-link"
       >
-        Open in the talent calculator
+        {CHARACTER_COPY.talentCalculator}
       </Link>
     );
   }

@@ -3,6 +3,7 @@ import CharacterReputationGroup from "@/games/wow-forever/components/character/C
 import CharacterSectionNote from "@/games/wow-forever/components/character/CharacterSectionNote";
 import { characterReputationsNote, groupReputations } from "@mygamingassistant/api-client/wow/lib/character/characterReputation";
 import type { CharacterResponse } from "@mygamingassistant/api-client/wow/types/character/characterResponse";
+import { CHARACTER_COPY } from "@mygamingassistant/api-client/wow/data/character/characterCopy";
 
 /**
  * The character's standing with each faction they've met, under the game's
@@ -28,7 +29,7 @@ export default function CharacterReputationPanel({ character }: { character: Cha
   return (
     <section aria-labelledby="character-reputation-heading" className="space-y-3" data-testid="character-reputations">
       <h2 id="character-reputation-heading" className="text-lg font-semibold">
-        Reputation
+        {CHARACTER_COPY.sections.reputation}
       </h2>
       {note && (
         <CharacterSectionNote testId="character-reputations-note">{note}</CharacterSectionNote>

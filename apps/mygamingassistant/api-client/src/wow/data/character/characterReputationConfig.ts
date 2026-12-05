@@ -1,3 +1,5 @@
+import { TONE_NAME, type ToneName } from "../../types/shared/toneName";
+
 /** The game's standing tiers (Blizzard's `standing.tier`). */
 export const STANDING_TIER = {
   hated: 0,
@@ -23,27 +25,15 @@ export const STANDING_NAMES: readonly string[] = [
 ];
 
 /** The pane's colours: red, orange, yellow, then green from Friendly up. Indexed by tier. */
-export const STANDING_TONES: readonly string[] = [
-  "bg-red-500/15 text-red-700 dark:text-red-300",
-  "bg-red-500/15 text-red-700 dark:text-red-300",
-  "bg-orange-500/15 text-orange-700 dark:text-orange-300",
-  "bg-yellow-500/15 text-yellow-800 dark:text-yellow-300",
-  "bg-green-500/15 text-green-700 dark:text-green-300",
-  "bg-green-500/15 text-green-700 dark:text-green-300",
-  "bg-green-500/15 text-green-700 dark:text-green-300",
-  "bg-green-500/15 text-green-700 dark:text-green-300",
-];
-
-/** The bar's fill per tier, matching the label's colour. */
-export const STANDING_BARS: readonly string[] = [
-  "bg-red-500",
-  "bg-red-500",
-  "bg-orange-500",
-  "bg-yellow-500",
-  "bg-green-600",
-  "bg-green-600",
-  "bg-green-600",
-  "bg-green-600",
+export const STANDING_TONE_KEYS: readonly ToneName[] = [
+  TONE_NAME.danger,
+  TONE_NAME.danger,
+  TONE_NAME.warning,
+  TONE_NAME.neutral,
+  TONE_NAME.success,
+  TONE_NAME.success,
+  TONE_NAME.success,
+  TONE_NAME.success,
 ];
 
 /** Booty Bay, Gadgetzan, Ratchet, Everlook…: at Hostile or worse their guards attack you. */

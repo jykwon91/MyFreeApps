@@ -9,6 +9,7 @@ import { useDocumentTitle } from "@/games/wow-forever/hooks/useDocumentTitle";
 import { useRecentCharacters } from "@mygamingassistant/api-client/wow/hooks/useRecentCharacters";
 import { characterSlugFromName } from "@mygamingassistant/api-client/wow/lib/character/characterSlug";
 import { parseBackLink } from "@mygamingassistant/api-client/wow/lib/shared/backLinkState";
+import { CHARACTER_COPY } from "@mygamingassistant/api-client/wow/data/character/characterCopy";
 
 /** /wow-forever/character[/:slug] — your character's picture and gear, from Blizzard, by name. */
 export default function WowCharacterPage() {
@@ -33,7 +34,7 @@ export default function WowCharacterPage() {
   return (
     <div className="p-4 sm:p-8 space-y-4 max-w-5xl">
       <WowPageHeader
-        title="Your character"
+        title={CHARACTER_COPY.title}
         subtitle="Your character's look and gear, with the stats each item rolled — straight from Blizzard, no login."
         backTo={back.backTo}
         backLabel={back.backLabel}

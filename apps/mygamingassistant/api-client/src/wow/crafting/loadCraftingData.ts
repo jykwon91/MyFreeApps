@@ -1,4 +1,5 @@
 import { createSourceLookup, type RawSourcesFile } from "../data/sourceDecode";
+import { recipesBySpell } from "./recipesBySpell";
 import type { CraftingByProfession } from "../types/auctionHouse/craftingByProfession";
 import type { CraftingFile, CraftingProfession, TrainerSkills } from "../types/crafting";
 import type { CraftingData } from "../types/craftingData";
@@ -17,22 +18,26 @@ const RECIPE_FILES: Readonly<Record<CraftingProfession, () => Promise<{ default:
 /** Every crafting profession's recipe file alone (no trainers or sources) — for a lookup by recipe item. */
 export async function loadAllCraftingFiles(): Promise<ReadonlyMap<CraftingProfession, CraftingFile>> {
   const professions = Object.keys(RECIPE_FILES) as CraftingProfession[];
-  const loaded = await Promise.all(professions.map((p) => RECIPE_FILES[p]()));
-  return new Map(professions.map((p, i) => [p, loaded[i].default as CraftingFile]));
+  const loaded = await Promise.all(professions.map(loadCraftingRecipeFile));
+  return new Map(professions.map((p, i) => [p, loaded[i]]));
+}
+
+/** One profession's recipe file alone: enough to colour recipes by skill, without the trainers or Classic sources. */
+export async function loadCraftingRecipeFile(profession: CraftingProfession): Promise<CraftingFile> {
+  return (await RECIPE_FILES[profession]()).default as CraftingFile;
 }
 
 /** The generated recipe, trainer and source data for one crafting profession. */
 export async function loadCraftingData(profession: CraftingProfession): Promise<CraftingData> {
-  const [recipes, skills, sources] = await Promise.all([
-    RECIPE_FILES[profession](),
+  const [file, skills, sources] = await Promise.all([
+    loadCraftingRecipeFile(profession),
     import("../data/professions/crafting/classic/trainerSkills.json"),
     import("../data/professions/crafting/classic/sources.json"),
   ]);
-  const file = recipes.default as CraftingFile;
   const trainerSkills = (skills.default as unknown as Record<CraftingProfession, TrainerSkills>)[profession];
   return {
     file,
-    recipes: new Map(file.recipes.map((r) => [r.spell, r])),
+    recipes: recipesBySpell(file),
     trainerSkills,
     sources: createSourceLookup(sources.default as unknown as RawSourcesFile),
   };

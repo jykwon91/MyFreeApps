@@ -2,8 +2,10 @@ import { formatCount } from "./formatCount";
 import recipeSpells from "../../data/character/recipeSpells.json";
 import {
   NO_PROFESSIONS_NOTE,
+  NO_PROFESSIONS_SUMMARY,
   NOT_A_RECIPE_SPELLS,
   PROFESSIONS_FAILED_NOTE,
+  PROFESSIONS_FAILED_SUMMARY,
 } from "../../data/character/characterProfessionsConfig";
 import { PROFESSION_PARAM, type GuideProfession } from "../../data/professions/professionPicker";
 import { PROFESSION_SKILL_LINES } from "../../data/professions/professionSkillLines";
@@ -95,6 +97,14 @@ export function characterProfessionsNote(professions: CharacterProfessions | nul
   if (professions === null) return PROFESSIONS_FAILED_NOTE;
   if (professions.primaries.length + professions.secondaries.length === 0) return NO_PROFESSIONS_NOTE;
   return null;
+}
+
+/** The closed section's line: "Tailoring 225 · Enchanting 210", main professions first. */
+export function professionsSummary(professions: CharacterProfessions | null): string {
+  if (professions === null) return PROFESSIONS_FAILED_SUMMARY;
+  const learned = [...professions.primaries, ...professions.secondaries];
+  if (learned.length === 0) return NO_PROFESSIONS_SUMMARY;
+  return learned.map((profession) => `${profession.name} ${profession.skill}`).join(" · ");
 }
 
 /** A profession's card opens only when there's more than one entry to list (Fishing knows just "Fishing"). */

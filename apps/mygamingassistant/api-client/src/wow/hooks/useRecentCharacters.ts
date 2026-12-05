@@ -1,17 +1,20 @@
-import { useCallback, useState } from "react";
+import { useSyncExternalStore } from "react";
 import { RECENT_CHARACTERS_STORAGE_KEY } from "../data/character/characterConfig";
 import { parseRecentCharacters, withRecentCharacter } from "../lib/character/recentCharacters";
-import { readStored, writeStored } from "../lib/platform/deviceStorage";
+import { createStoredListeners } from "../lib/platform/createStoredListeners";
+import { createStoredValue } from "../lib/platform/createStoredValue";
 
-/** The characters this browser looked up (slugs, most recent first) and a way to add one. */
+// One store for every caller: on the phone the screen under the one that remembers a name stays mounted.
+const stored = createStoredValue<string[]>(RECENT_CHARACTERS_STORAGE_KEY, parseRecentCharacters, []);
+const listeners = createStoredListeners([RECENT_CHARACTERS_STORAGE_KEY]);
+
+function remember(slug: string): void {
+  stored.write(withRecentCharacter(stored.read(), slug));
+  listeners.notify();
+}
+
+/** The characters looked up on this device (slugs, most recent first) and a way to add one. */
 export function useRecentCharacters(): [string[], (slug: string) => void] {
-  const [recent, setRecent] = useState<string[]>(() => readStored(RECENT_CHARACTERS_STORAGE_KEY, parseRecentCharacters, []));
-  const remember = useCallback((slug: string) => {
-    setRecent((current) => {
-      const next = withRecentCharacter(current, slug);
-      writeStored(RECENT_CHARACTERS_STORAGE_KEY, next);
-      return next;
-    });
-  }, []);
+  const recent = useSyncExternalStore(listeners.subscribe, stored.read);
   return [recent, remember];
 }

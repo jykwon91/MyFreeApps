@@ -2,7 +2,8 @@ import { useSyncExternalStore } from "react";
 import { findClass, type WowClassId } from "../data/classes";
 import { MAX_LEVEL, playerLevel } from "../data/levelCap";
 import { characterSlugFromName } from "../lib/character/characterSlug";
-import { onStoredElsewhere, readStored, readStoredText, writeStored } from "../lib/platform/deviceStorage";
+import { createStoredListeners } from "../lib/platform/createStoredListeners";
+import { createStoredValue } from "../lib/platform/createStoredValue";
 import { PLAYER_OVERRIDE_FIELDS } from "../data/character/playerOverrideFields";
 import type { PlayerOverrideField } from "../types/character/playerOverrideField";
 import { FACTION, type PlayerFaction } from "../types/worldMap";
@@ -55,45 +56,10 @@ export function parsePlayerSettings(raw: unknown): PlayerSettings | null {
   return { faction, classId: cls.id, zoneId, level, position, characterSlug };
 }
 
-interface Snapshot<T = PlayerSettings> {
-  /** The stored string this value was read from (or couldn't replace). */
-  raw: string | null;
-  value: T;
-}
-
 // One store for every caller, so a change on one part of a page (the auction
 // house's faction switch) reaches every other part (the prices it shows).
-// The snapshot is cached by the stored string, so it stays the same object
-// until storage changes; `unsaved` keeps a change storage refused to save.
-let cached: Snapshot | null = null;
-let unsaved: Snapshot | null = null;
-const listeners = new Set<() => void>();
-let stopWatching: (() => void) | null = null;
-
-function notify(): void {
-  listeners.forEach((listener) => listener());
-}
-
-function subscribe(listener: () => void): () => void {
-  stopWatching ??= onStoredElsewhere([PLAYER_SETTINGS_STORAGE_KEY, PLAYER_OVERRIDES_STORAGE_KEY], notify);
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-    if (listeners.size > 0) return;
-    stopWatching?.();
-    stopWatching = null;
-  };
-}
-
-function getSnapshot(): PlayerSettings {
-  const raw = readStoredText(PLAYER_SETTINGS_STORAGE_KEY);
-  if (unsaved && unsaved.raw === raw) return unsaved.value;
-  unsaved = null;
-  if (!cached || cached.raw !== raw) {
-    cached = { raw, value: readStored(PLAYER_SETTINGS_STORAGE_KEY, parsePlayerSettings, DEFAULT_PLAYER_SETTINGS) };
-  }
-  return cached.value;
-}
+const stored = createStoredValue(PLAYER_SETTINGS_STORAGE_KEY, parsePlayerSettings, DEFAULT_PLAYER_SETTINGS);
+const listeners = createStoredListeners([PLAYER_SETTINGS_STORAGE_KEY, PLAYER_OVERRIDES_STORAGE_KEY]);
 
 function parseOverrides(raw: unknown): PlayerOverrideField[] | null {
   if (!Array.isArray(raw)) return null;
@@ -101,29 +67,11 @@ function parseOverrides(raw: unknown): PlayerOverrideField[] | null {
 }
 
 const NO_OVERRIDES: readonly PlayerOverrideField[] = [];
-let overridesCache: Snapshot<readonly PlayerOverrideField[]> | null = null;
-let overridesUnsaved: Snapshot<readonly PlayerOverrideField[]> | null = null;
-
-function getOverridesSnapshot(): readonly PlayerOverrideField[] {
-  const raw = readStoredText(PLAYER_OVERRIDES_STORAGE_KEY);
-  if (overridesUnsaved && overridesUnsaved.raw === raw) return overridesUnsaved.value;
-  overridesUnsaved = null;
-  if (!overridesCache || overridesCache.raw !== raw) {
-    overridesCache = { raw, value: readStored(PLAYER_OVERRIDES_STORAGE_KEY, parseOverrides, NO_OVERRIDES) };
-  }
-  return overridesCache.value;
-}
-
-function writeOverrides(next: readonly PlayerOverrideField[]): void {
-  writeStored(PLAYER_OVERRIDES_STORAGE_KEY, next);
-  const raw = readStoredText(PLAYER_OVERRIDES_STORAGE_KEY);
-  if (raw === JSON.stringify(next)) overridesCache = { raw, value: next };
-  else overridesUnsaved = { raw, value: next };
-}
+const storedOverrides = createStoredValue(PLAYER_OVERRIDES_STORAGE_KEY, parseOverrides, NO_OVERRIDES);
 
 /** The fields the player typed over the selected character's own (empty with no character). */
 export function usePlayerOverrides(): readonly PlayerOverrideField[] {
-  return useSyncExternalStore(subscribe, getOverridesSnapshot);
+  return useSyncExternalStore(listeners.subscribe, storedOverrides.read);
 }
 
 /**
@@ -132,19 +80,19 @@ export function usePlayerOverrides(): readonly PlayerOverrideField[] {
  */
 function trackOverrides(prev: PlayerSettings, patch: Partial<PlayerSettings>): void {
   if (patch.characterSlug !== undefined) {
-    if (getOverridesSnapshot().length > 0) writeOverrides(NO_OVERRIDES);
+    if (storedOverrides.read().length > 0) storedOverrides.write(NO_OVERRIDES);
     return;
   }
   if (prev.characterSlug === null) return;
-  const current = getOverridesSnapshot();
+  const current = storedOverrides.read();
   const merged = PLAYER_OVERRIDE_FIELDS.filter(
     (field) => current.includes(field) || (patch[field] !== undefined && patch[field] !== prev[field]),
   );
-  if (merged.length !== current.length) writeOverrides(merged);
+  if (merged.length !== current.length) storedOverrides.write(merged);
 }
 
 function updatePlayerSettings(patch: Partial<PlayerSettings>): void {
-  const prev = getSnapshot();
+  const prev = stored.read();
   trackOverrides(prev, patch);
   writeSettings(prev, patch);
 }
@@ -154,9 +102,9 @@ function updatePlayerSettings(patch: Partial<PlayerSettings>): void {
  * Ignored when `wanted` is for another character than the selected one.
  */
 export function followCharacterSettings(wanted: Pick<PlayerSettings, PlayerOverrideField | "characterSlug">): void {
-  const prev = getSnapshot();
+  const prev = stored.read();
   if (prev.characterSlug === null || prev.characterSlug !== wanted.characterSlug) return;
-  const overridden = getOverridesSnapshot();
+  const overridden = storedOverrides.read();
   const patch: Partial<PlayerSettings> = {};
   for (const field of PLAYER_OVERRIDE_FIELDS) {
     if (!overridden.includes(field) && prev[field] !== wanted[field]) Object.assign(patch, { [field]: wanted[field] });
@@ -170,20 +118,11 @@ function writeSettings(prev: PlayerSettings, patch: Partial<PlayerSettings>): vo
   if (patch.zoneId !== undefined && patch.zoneId !== prev.zoneId && patch.position === undefined) {
     next.position = null;
   }
-  writeStored(PLAYER_SETTINGS_STORAGE_KEY, next);
-  const raw = readStoredText(PLAYER_SETTINGS_STORAGE_KEY);
-  // Keep `next` itself as the snapshot (not a re-parse of storage), so callers
-  // that compare what they just set by identity (the World Map's position) see it.
-  if (raw === JSON.stringify(next)) {
-    cached = { raw, value: next };
-    unsaved = null;
-  } else {
-    unsaved = { raw, value: next };
-  }
-  notify();
+  stored.write(next);
+  listeners.notify();
 }
 
 export function usePlayerSettings(): [PlayerSettings, (patch: Partial<PlayerSettings>) => void] {
-  const settings = useSyncExternalStore(subscribe, getSnapshot);
+  const settings = useSyncExternalStore(listeners.subscribe, stored.read);
   return [settings, updatePlayerSettings];
 }

@@ -1,4 +1,4 @@
-import { AlertBox, Button } from "@platform/ui";
+import { AlertBox, LoadingButton } from "@platform/ui";
 import CraftRouteSections from "@/games/wow-forever/components/crafting/CraftRouteSections";
 import CraftRouteSkeleton from "@/games/wow-forever/components/crafting/CraftRouteSkeleton";
 import CraftingTrainerList from "@/games/wow-forever/components/crafting/CraftingTrainerList";
@@ -53,9 +53,9 @@ export default function CraftingGuideView({ profession, faction, zoneId, level, 
       {state.status === "error" ? (
         <AlertBox variant="error">
           <p>The {guide.label} leveling route didn't load.</p>
-          <Button variant="secondary" onClick={state.retry} className="mt-2">
+          <LoadingButton variant="secondary" isLoading={state.retrying} loadingText="Retrying…" onClick={() => state.retry()} className="mt-2">
             Retry
-          </Button>
+          </LoadingButton>
         </AlertBox>
       ) : null}
       {state.status === "ready" ? <CraftRouteSections profession={profession} faction={faction} zoneId={zoneId} level={level} position={position} data={state.data} /> : null}

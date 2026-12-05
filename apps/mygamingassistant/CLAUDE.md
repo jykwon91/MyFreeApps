@@ -116,8 +116,8 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
   `hooks/useWowSearchParams.ts` for the query, `lib/platform/deviceStorage.ts` for saved values,
   `lib/platform/visitStorage.ts` for text kept only for the visit (the Ask chat, a suggestion draft),
   `lib/platform/reloadApp.ts` for "Try again" after a failed `import()` on pages not yet on the phone
-  (races, Hunter pets and class changes retry in place with `hooks/useRetryableLoad.ts`; use that for any page
-  the phone gets), `lib/platform/notify.ts` for toasts,
+  (races, Hunter pets, class changes, crafting data and the icon map retry in place with
+  `hooks/useRetryableLoad.ts`; use that for any page the phone gets), `lib/platform/notify.ts` for toasts,
   `dataFiles` for the big data files and walk graphs, and `randomUuid`, `turnstileSiteKey` and `preloadImage`.
   Data names a line icon (`types/wowSymbolName.ts`) and the website draws it (`web/wowSymbols.ts`). Data is
   loaded with plain `import("….json")`, which Vite and Metro both read; no `?raw`, `?url` or `import.meta`.
@@ -352,7 +352,8 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
   a mob at `RARE_DROP_PERCENT`+ (e.g. Greater Stamina's 7.7% mob in a 363-mob pool). Trade line from `learn.bop`
   (Forever client `ItemSparse.Bonding` 1, written by the generator): bind-on-pickup never gets an Auction House link.
   `&who=<character slug>` crosses out (never hides) the recipes that Blizzard character knows (`useKnownDropRecipes` →
-  `myProfession`, which reads primaries AND secondaries so First Aid works, on Trainers too); looked-up names reuse `useRecentCharacters`.
+  `myProfession`, which reads primaries AND secondaries so First Aid works, on Trainers too); looked-up names reuse `useRecentCharacters` (one store for every caller, like
+  `usePlayerSettings`: both are built on `lib/platform/createStoredValue.ts` + `createStoredListeners.ts`).
 - **Goal planner** (`/wow-forever/goal-planner`, `?g=tailoring.40.300~cooking.0.300` `&r=tailoring:3914`, saved to
   localStorage when there's no link): profession goals (skill now prefilled from that guide's saved skill,
   goal = 75/150/225/300) + recipe goals (Recipes-page keys) become ONE plan (`lib/goalPlanner/buildGoalPlan.ts`,
@@ -1707,6 +1708,9 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
   swap in Forever numbers when they exist (operator, 2026-11-17).
   Backend: `services/wow/guild/guild_help_service.py`, repo: `guild_repo.member_sheets`.
   Tests: `tests/test_wow_guild_help.py`.
+- Wording the phone reuses is `data/character/characterCopy.ts`, never typed in a component. Shared colour
+  rules name a tone (`types/shared/toneName.ts`: `standingToneKey`, `skillColorKey`) and each app picks the
+  colours (the website's standing classes: `web/standingClasses.ts`).
 - Frontend: `pages/WowCharacterPage.tsx`, `components/character/`,
   `lib/character/`. Names are remembered per browser only after a successful
   load (`mga.wowForever.character.v1`, 5 max); `/wow-forever/character`
@@ -1753,7 +1757,7 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
   and secondary groups; one card open at a time, a card opens only when it
   lists more than one entry (Fishing knows just "Fishing"). A crafting
   profession's recipes are coloured at the character's skill from its recipe
-  file (`useCraftingData`, loaded when the card opens; `recipeColorAt` on
+  file alone (`useCraftingRecipes`, loaded when the card opens; `recipeColorAt` on
   `skillColors`): Orange / Yellow / Green / Gray groups, then "Other" for ids
   not in the file and for `NOT_A_RECIPE_SPELLS` (Disenchant gives no
   skill-ups). Cooking has no spell-id join yet (`foods.json` is keyed by food
@@ -1822,7 +1826,8 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
   `classIcon`, `iconUrl`), which reads only the build in `data/icons/wowIconBuild.json`
   (**GENERATED** beside the map) — pages that need nothing else must not import the map.
   Look-ups by item / spell / profession: `lib/icons/wowIcons.ts` (`itemIcon`,
-  `spellIcon`, `recipeIcon`, `professionIcon`) against
+  `spellIcon`, `recipeIcon`, `professionIcon`; the website's, which loads the map with the import. The phone
+  loads it with `hooks/useWowIconFile.ts` and passes it to `lib/icons/wowIconLookup.ts`) against
   `data/icons/wowIcons.json` — **GENERATED** by `python -m scripts.wow_icons.build`
   (item → `Item.IconFileDataID`, else its default appearance's icon; spell →
   `SpellMisc`; profession → its SkillLine's icon in `skills`, keyed by
