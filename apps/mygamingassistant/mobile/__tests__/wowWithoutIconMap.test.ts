@@ -22,9 +22,10 @@ jest.mock("@mygamingassistant/api-client/wow/data/items/items.json", () => {
 });
 
 describe("the row 2 shared code", () => {
-  it("opens the class and race screens' route files", () => {
+  it("opens the class, race and Hunter pet screens' route files", () => {
     for (const file of [
       "../app/(app)/wow-forever/classes/index",
+      "../app/(app)/wow-forever/hunter-pets",
       "../app/(app)/wow-forever/classes/[class]",
       "../app/(app)/wow-forever/races/index",
       "../app/(app)/wow-forever/races/[race]",

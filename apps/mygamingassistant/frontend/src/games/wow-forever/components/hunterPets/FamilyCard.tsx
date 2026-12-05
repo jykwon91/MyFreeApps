@@ -1,6 +1,6 @@
 import clsx from "clsx";
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
-import { formatSignedPercent } from "@mygamingassistant/api-client/wow/lib/hunterPets/formatHunterPets";
+import { familyModifierLine } from "@mygamingassistant/api-client/wow/lib/hunterPets/formatHunterPets";
 import { fileIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIconUrls";
 import type { HunterFamily } from "@mygamingassistant/api-client/wow/types/hunterPets/hunterFamily";
 import { HUNTER_PETS_COPY } from "@mygamingassistant/api-client/wow/data/hunterPets/hunterPetsCopy";
@@ -32,10 +32,7 @@ export default function FamilyCard({ family, selected, abilityCount, onToggle }:
         <span className="font-medium">{family.name}</span>
         {family.isNew ? <span className="rounded border px-1.5 text-xs">{HUNTER_PETS_COPY.newInForever}</span> : null}
       </span>
-      <span className="text-xs text-muted-foreground">
-        {HUNTER_PETS_COPY.damage} {formatSignedPercent(family.damage)} · {HUNTER_PETS_COPY.armor}{" "}
-        {formatSignedPercent(family.armor)} · {HUNTER_PETS_COPY.health} {formatSignedPercent(family.health)}
-      </span>
+      <span className="text-xs text-muted-foreground">{familyModifierLine(family)}</span>
       <span className="text-xs text-muted-foreground">
         {HUNTER_PETS_COPY.diet(family.diet)} · {HUNTER_PETS_COPY.abilityCount(abilityCount)}
       </span>

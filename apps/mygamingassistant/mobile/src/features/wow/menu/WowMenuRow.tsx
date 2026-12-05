@@ -3,7 +3,7 @@ import { MoreRow, useTheme } from "@platform/mobile";
 import type { Href } from "expo-router";
 import type { ReactNode } from "react";
 import { WOW_FEATURE_ICONS } from "../../../constants/wowFeatureIcons";
-import { WOW_MENU_ICON_SIZE } from "../../../constants/wowMenu";
+import { PHONE_WOW_DESCRIPTIONS, WOW_MENU_ICON_SIZE } from "../../../constants/wowMenu";
 
 interface WowMenuRowProps {
   feature: GameFeature;
@@ -19,7 +19,7 @@ export default function WowMenuRow({ feature, line, linePlaceholder }: WowMenuRo
   return (
     <MoreRow
       icon={Icon ? <Icon color={colors.foreground} size={WOW_MENU_ICON_SIZE} /> : undefined}
-      item={{ label: feature.title, description: feature.description, screen: feature.path as Href }}
+      item={{ label: feature.title, description: PHONE_WOW_DESCRIPTIONS[feature.path] ?? feature.description, screen: feature.path as Href }}
       linePlaceholder={linePlaceholder}
       secondary={line}
     />

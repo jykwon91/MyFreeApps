@@ -10,6 +10,9 @@ import ProvenanceChip from "./ProvenanceChip";
 export default function ProvenanceBadge({ provenance, detail, date }: ProvenanceTag) {
   const { colors, spacing, fontSize } = useTheme();
   const [isOpen, setIsOpen] = useState(false);
+  // Long lists carry hundreds of tags, and a sheet, even closed, listens to the phone: it's made on the first tap, and
+  // then kept so that it can slide away.
+  const [wasOpened, setWasOpened] = useState(false);
   const label = PROVENANCE_LABEL[provenance];
   const body = { fontSize: fontSize.md, color: colors.foreground };
   return (
@@ -18,19 +21,24 @@ export default function ProvenanceBadge({ provenance, detail, date }: Provenance
         accessibilityLabel={`${label}${PROVENANCE_BADGE_HINT}`}
         accessibilityRole="button"
         hitSlop={PROVENANCE_BADGE_HIT_SLOP}
-        onPress={() => setIsOpen(true)}
+        onPress={() => {
+          setWasOpened(true);
+          setIsOpen(true);
+        }}
         style={({ pressed }) => ({ alignSelf: "flex-start", opacity: pressed ? 0.6 : 1 })}
       >
         <ProvenanceChip provenance={provenance} />
       </Pressable>
-      <SheetModal isOpen={isOpen} onRequestClose={() => setIsOpen(false)}>
-        <SheetHeader actions={[{ label: PROVENANCE_SHEET_MESSAGES.close, onPress: () => setIsOpen(false) }]} title={label} />
-        <SheetScrollView contentContainerStyle={{ padding: spacing.lg, gap: spacing.md }}>
-          <Text style={body}>{PROVENANCE_DESCRIPTION[provenance]}</Text>
-          {detail ? <Text style={body}>{detail}</Text> : null}
-          {date ? <Text style={body}>{PROVENANCE_SHEET_MESSAGES.seenOn(date)}</Text> : null}
-        </SheetScrollView>
-      </SheetModal>
+      {wasOpened ? (
+        <SheetModal isOpen={isOpen} onRequestClose={() => setIsOpen(false)}>
+          <SheetHeader actions={[{ label: PROVENANCE_SHEET_MESSAGES.close, onPress: () => setIsOpen(false) }]} title={label} />
+          <SheetScrollView contentContainerStyle={{ padding: spacing.lg, gap: spacing.md }}>
+            <Text style={body}>{PROVENANCE_DESCRIPTION[provenance]}</Text>
+            {detail ? <Text style={body}>{detail}</Text> : null}
+            {date ? <Text style={body}>{PROVENANCE_SHEET_MESSAGES.seenOn(date)}</Text> : null}
+          </SheetScrollView>
+        </SheetModal>
+      ) : null}
     </>
   );
 }

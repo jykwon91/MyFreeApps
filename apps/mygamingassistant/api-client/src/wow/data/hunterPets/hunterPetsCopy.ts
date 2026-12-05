@@ -20,7 +20,7 @@ export const HUNTER_PETS_COPY = {
   abilitiesTitle: "Pet abilities",
   familyAbilitiesTitle: (family: string) => `${family} abilities`,
   abilitiesIntro: "Open an ability to see each rank, the pet level it is learned at and the beasts that teach it.",
-  rankCount: (count: number) => `${count} ranks`,
+  rankCount: (count: number) => (count === 1 ? "1 rank" : `${count} ranks`),
   learnedBy: (families: readonly string[]) => `Learned by: ${families.join(", ")}`,
   rank: (rank: number) => `Rank ${rank}`,
   learnedAt: (level: number) => `learned at pet level ${level}`,

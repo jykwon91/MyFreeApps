@@ -5,7 +5,7 @@ import fs from "fs";
 import path from "path";
 import { parse } from "yaml";
 import { WOW_FEATURE_ICONS } from "../src/constants/wowFeatureIcons";
-import { PHONE_WOW_DETAIL_PAGES, PHONE_WOW_PAGES } from "../src/constants/wowMenu";
+import { PHONE_WOW_DESCRIPTIONS, PHONE_WOW_DETAIL_PAGES, PHONE_WOW_PAGES, SERVER_STATUS_PAGE_PATH } from "../src/constants/wowMenu";
 import { PROVENANCE_ICON } from "@mygamingassistant/api-client/wow/data/provenance/provenanceIcons";
 import { WOW_SYMBOLS } from "../src/constants/wowSymbols";
 import { APP_ROUTES } from "../test-support/renderApp";
@@ -14,6 +14,8 @@ import { builtWowSections, hasUnbuiltWowPages } from "../src/utils/wowMenu";
 
 const SCREEN_MAP = parse(fs.readFileSync(path.join(__dirname, "..", "screen-map.yaml"), "utf8")) as ScreenMap;
 const FEATURES = COMPANION_GAMES[WOW_FOREVER_SLUG].features;
+/** About what two lines of a menu row hold on a narrow phone. */
+const MENU_LINE_MAX = 55;
 
 describe("the WoW menu's pages", () => {
   it("keeps the registry's order, under its headings, leaving out empty ones", () => {
@@ -36,7 +38,7 @@ describe("the WoW menu's pages", () => {
   });
 
   it("gives WoW's page titles to WoW Forever only", () => {
-    expect(phoneGameTagline({ slug: WOW_FOREVER_SLUG, kind: "companion" })).toBe("Classes, Races, Server status");
+    expect(phoneGameTagline({ slug: WOW_FOREVER_SLUG, kind: "companion" })).toBe("Classes, Hunter pets, Races & more");
     expect(phoneGameTagline({ slug: "cs2", kind: "lineups" })).toBe("Utility lineups by map");
     expect(phoneGameTagline({ slug: "farm-valley", kind: "companion" })).toBe("");
   });
@@ -68,6 +70,14 @@ describe("adding a WoW page to the app", () => {
     expect(entries).toHaveLength(1);
     const param = entries[0].slice(entries[0].indexOf("[") + 1, -1);
     expect(SCREEN_MAP.routes[`${page}/:${param}`]?.screen).toBe(entries[0]);
+  });
+
+  it("every page's menu line fits its two lines and names nothing the app doesn't have", () => {
+    const lines = [...PHONE_WOW_PAGES]
+      .filter((page) => page !== SERVER_STATUS_PAGE_PATH)
+      .map((page) => PHONE_WOW_DESCRIPTIONS[page] ?? "");
+    expect(lines.filter((line) => line.length === 0 || line.length > MENU_LINE_MAX)).toEqual([]);
+    expect(lines.filter((line) => /spellbook|talent|world map|all in one place/i.test(line))).toEqual([]);
   });
 
   it("every source tag has its picture", () => {

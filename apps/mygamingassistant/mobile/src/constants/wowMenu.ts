@@ -1,14 +1,25 @@
 import type { GameFeature } from "@mygamingassistant/api-client/types/gameFeature";
 import { CLASSES_PATH } from "@mygamingassistant/api-client/wow/data/classes/classesConfig";
+import { HUNTER_PETS_PAGE_PATH } from "@mygamingassistant/api-client/wow/data/hunterPets/hunterPetsConfig";
 import { RACES_PAGE_PATH } from "@mygamingassistant/api-client/wow/data/races/racesConfig";
 
 export const SERVER_STATUS_PAGE_PATH = "/wow-forever/server-status";
 
 /** The WoW Forever pages the phone has. A page joins the menu, the Games tab and the screen map together. */
-export const PHONE_WOW_PAGES: ReadonlySet<GameFeature["path"]> = new Set([CLASSES_PATH, RACES_PAGE_PATH, SERVER_STATUS_PAGE_PATH]);
+export const PHONE_WOW_PAGES: ReadonlySet<GameFeature["path"]> = new Set([CLASSES_PATH, HUNTER_PETS_PAGE_PATH, RACES_PAGE_PATH, SERVER_STATUS_PAGE_PATH]);
 
 /** Menu pages that also have a page per entry, one segment below them. */
 export const PHONE_WOW_DETAIL_PAGES: ReadonlySet<GameFeature["path"]> = new Set([CLASSES_PATH, RACES_PAGE_PATH]);
+
+/**
+ * Menu lines of the phone's own, where the website's description names things the app doesn't have yet or runs past
+ * the row's two lines.
+ */
+export const PHONE_WOW_DESCRIPTIONS: Readonly<Partial<Record<GameFeature["path"], string>>> = {
+  [CLASSES_PATH]: "Roles, races, proficiencies and Forever changes.",
+  [HUNTER_PETS_PAGE_PATH]: "Pet families, abilities and tamable beasts.",
+  [RACES_PAGE_PATH]: "Factions, classes and racial traits.",
+};
 
 /** The menu's route inside the WoW stack. */
 export const WOW_MENU_ROUTE = "index";

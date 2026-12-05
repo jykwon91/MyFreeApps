@@ -9,6 +9,7 @@ describe("where a website path opens in the app", () => {
     "/wow-forever/classes",
     "/wow-forever/classes/mage",
     "/wow-forever/races?faction=horde",
+    "/wow-forever/hunter-pets?family=cat",
     "/wow-forever/server-status?range=7d",
   ])("%s opens in the app", (href) => {
     expect(wowPhoneHref(href)).toBe(href);
@@ -27,6 +28,7 @@ describe("where a website path opens in the app", () => {
     "/wow-forever/classes/mage/spells",
     "/wow-forever/server-status/history",
     "/wow-forever/classesx",
+    "/wow-forever/hunter-pets/cat",
     "https://example.com/wow-forever/classes",
   ])("%s isn't in the app", (href) => {
     expect(wowPhoneHref(href)).toBeNull();
