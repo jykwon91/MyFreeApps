@@ -19,7 +19,7 @@ import { serve } from "@platform/mobile/test-support/fakeServer";
 import type { FakeRoute } from "@platform/mobile/test-support/types/FakeRoute";
 import { act, fireEvent, screen, within } from "@testing-library/react-native";
 import { router } from "expo-router";
-import { AccessibilityInfo, Keyboard } from "react-native";
+import { AccessibilityInfo, Keyboard, StyleSheet } from "react-native";
 import { CHARACTER_MESSAGES, CHARACTER_TEST_IDS } from "../src/constants/wowCharacter";
 import { PHONE_WOW_PAGES } from "../src/constants/wowMenu";
 import { store } from "../src/lib/store";
@@ -216,6 +216,24 @@ describe("a character's sheet", () => {
     await act(async () => router.replace(SHEET));
     await screen.findByRole("header", { name: "Jason Kwon" });
     for (const block of blocks) expect(screen.getAllByTestId(CHARACTER_TEST_IDS[block], HIDDEN).length).toBeGreaterThan(0);
+  });
+
+  it("sizes the placeholder's lines by unseen lines of the sheet's own text, so they match at any text size", async () => {
+    api({ [ASK]: never });
+    await renderApp(SHEET);
+    await screen.findByRole("progressbar", { name: CHARACTER_MESSAGES.loadingSheet });
+    const sized = [CHARACTER_TEST_IDS.name, CHARACTER_TEST_IDS.line].map((id) => {
+      expect(screen.getByTestId(id, HIDDEN)).toHaveStyle({ height: "100%" });
+      const sizer = screen.getByTestId(`${id}-size`, HIDDEN);
+      // Left to scale with the phone's text size, as the sheet's text is.
+      expect(sizer.props.allowFontScaling).not.toBe(false);
+      return [id, StyleSheet.flatten(sizer.props.style).fontSize] as const;
+    });
+    store.dispatch(baseApi.util.resetApiState());
+    api();
+    await act(async () => router.replace(SHEET));
+    await screen.findByRole("header", { name: "Jason Kwon" });
+    for (const [id, fontSize] of sized) expect(screen.getByTestId(id)).toHaveStyle({ fontSize });
   });
 
   it.each([

@@ -2,11 +2,12 @@ import { useGetCharacterQuery } from "@mygamingassistant/api-client/wow/api/wowC
 import { CHARACTER_COPY } from "@mygamingassistant/api-client/wow/data/character/characterCopy";
 import { canRetryLookup } from "@mygamingassistant/api-client/wow/lib/character/characterLookupProblem";
 import type { CharacterResponse } from "@mygamingassistant/api-client/wow/types/character/characterResponse";
-import { LoadingRegion, Skeleton, useTheme } from "@platform/mobile";
+import { LoadingRegion, useTheme } from "@platform/mobile";
 import { useRouter } from "expo-router";
 import { Keyboard, Text, View } from "react-native";
 import { CHARACTER_MESSAGES, CHARACTER_SKELETON_SELECTED_WIDTH, CHARACTER_TEST_IDS } from "../../../constants/wowCharacter";
 import { characterHref } from "../../../utils/characterHref";
+import SkeletonLine from "../../shared/SkeletonLine";
 import LinkRow from "../shared/LinkRow";
 
 interface SelectedCharacterCardProps {
@@ -41,7 +42,7 @@ export default function SelectedCharacterCard({ slug, name, character }: Selecte
           <Text style={muted}>{line}</Text>
         ) : (
           <LoadingRegion label={CHARACTER_MESSAGES.loadingSelected}>
-            <Skeleton height={fontSize.sm} width={CHARACTER_SKELETON_SELECTED_WIDTH} />
+            <SkeletonLine textStyle={muted} width={CHARACTER_SKELETON_SELECTED_WIDTH} />
           </LoadingRegion>
         )}
       </LinkRow>
