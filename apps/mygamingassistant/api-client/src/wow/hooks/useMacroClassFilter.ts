@@ -33,7 +33,15 @@ export function useMacroClassFilter(): [MacroClassFilter, (next: MacroClassFilte
     (next: MacroClassFilter) => {
       writeStored(MACRO_CLASS_STORAGE_KEY, next);
       setRemembered(next);
-      setParams(() => new URLSearchParams(next === ALL_MACRO_CLASSES ? {} : { [MACRO_CLASS_PARAM]: next }), { replace: true });
+      setParams(
+        (prev) => {
+          const params = new URLSearchParams(prev);
+          if (next === ALL_MACRO_CLASSES) params.delete(MACRO_CLASS_PARAM);
+          else params.set(MACRO_CLASS_PARAM, next);
+          return params;
+        },
+        { replace: true },
+      );
     },
     [setParams],
   );

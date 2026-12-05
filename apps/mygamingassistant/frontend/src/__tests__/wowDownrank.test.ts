@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import spellsJson from "@mygamingassistant/api-client/wow/data/downrank/spells.json";
+import { findClass, WOW_CLASSES } from "@mygamingassistant/api-client/wow/data/classes";
+import { DOWNRANK_PATH } from "@mygamingassistant/api-client/wow/data/downrank/downrankConfig";
 import { levelCap } from "@mygamingassistant/api-client/wow/data/levelCap";
+import { classToolLinks } from "@mygamingassistant/api-client/wow/lib/classes/classToolLinks";
 import {
   bestRanks,
   downrankFactor,
@@ -11,6 +14,7 @@ import {
   spellSeconds,
 } from "@mygamingassistant/api-client/wow/lib/downrank/downrankMath";
 import { defaultFamilyId, parseDownrankSettings, writeDownrankSettings } from "@mygamingassistant/api-client/wow/lib/downrank/downrankParams";
+import { downrankSuggestions } from "@mygamingassistant/api-client/wow/lib/downrank/downrankSuggestions";
 import { mergeDownrankFiles } from "@mygamingassistant/api-client/wow/lib/downrank/loadDownrank";
 import type { DownrankFamily } from "@mygamingassistant/api-client/wow/types/downrank/downrankFamily";
 import type { DownrankFile } from "@mygamingassistant/api-client/wow/types/downrank/downrankFile";
@@ -126,8 +130,19 @@ describe("downrank data", () => {
   });
 });
 
+describe("a class page's downrank link", () => {
+  it("opens the calculator on that class, not the saved one", () => {
+    const mage = findClass("mage");
+    if (!mage) throw new Error("no mage");
+    const link = classToolLinks(mage).find((l) => l.href.startsWith(DOWNRANK_PATH));
+    const params = new URL(link?.href ?? "", "https://example.test").searchParams;
+    const parsed = parseDownrankSettings(params, FAMILIES, { classId: "warlock", level: null, bonus: {} });
+    expect(family(parsed.familyId).classId).toBe("mage");
+  });
+});
+
 describe("downrank URL", () => {
-  const fallback = { classId: null, level: null };
+  const fallback = { classId: null, level: null, bonus: {} };
 
   it("round-trips every setting", () => {
     const wanted = settings({ familyId: "mage-frostbolt", level: 42, bonus: 350, talentPct: 10, manaPct: 5, lowLevelPenalty: false });
@@ -136,16 +151,16 @@ describe("downrank URL", () => {
     expect(parseDownrankSettings(params, FAMILIES, fallback)).toEqual(wanted);
   });
 
-  it("leaves zeros and the default penalty out", () => {
+  it("leaves zero talents and the default penalty out, but names a 0 bonus", () => {
     const params = writeDownrankSettings(new URLSearchParams("bonus=5&tal=3&p20=0"), settings());
-    expect(params.toString()).toBe("spell=priest-heal&lvl=60");
+    expect(params.toString()).toBe("bonus=0&spell=priest-heal&lvl=60");
   });
 
   it("falls back to the saved class and level, else the priest and the level cap", () => {
     const empty = new URLSearchParams();
-    const saved = parseDownrankSettings(empty, FAMILIES, { classId: "shaman", level: 33 });
+    const saved = parseDownrankSettings(empty, FAMILIES, { ...fallback, classId: "shaman", level: 33 });
     expect([saved.familyId, saved.level]).toEqual(["shaman-healing-wave", 33]);
-    const warrior = parseDownrankSettings(empty, FAMILIES, { classId: "warrior", level: null });
+    const warrior = parseDownrankSettings(empty, FAMILIES, { ...fallback, classId: "warrior" });
     expect([warrior.familyId, warrior.level]).toEqual(["priest-lesser-heal", levelCap()]);
     expect(defaultFamilyId(FAMILIES, null)).toBe("priest-lesser-heal");
   });
@@ -153,5 +168,47 @@ describe("downrank URL", () => {
   it("ignores an unknown spell and clamps bad numbers", () => {
     const parsed = parseDownrankSettings(new URLSearchParams("spell=nope&lvl=abc&bonus=-5&tal=500&mana=x"), FAMILIES, fallback);
     expect(parsed).toEqual(settings({ familyId: "priest-lesser-heal", level: levelCap(), bonus: 0, talentPct: 100, manaPct: 0 }));
+  });
+});
+
+describe("downrank ?class=", () => {
+  const warlock = { classId: "warlock" as const, level: null, bonus: {} };
+  const parse = (query: string) => parseDownrankSettings(new URLSearchParams(query), FAMILIES, warlock);
+
+  it("opens the class's first family; a valid spell wins over it", () => {
+    expect(parse("class=mage").familyId).toBe(defaultFamilyId(FAMILIES, "mage"));
+    expect(parse("class=mage&spell=priest-heal").familyId).toBe("priest-heal");
+    expect(parse("class=mage&spell=nope").familyId).toBe(defaultFamilyId(FAMILIES, "mage"));
+  });
+
+  it("falls back to the saved class for an unknown class or one with no spells here", () => {
+    const saved = defaultFamilyId(FAMILIES, "warlock");
+    expect(parse("class=nope").familyId).toBe(saved);
+    expect(parse("class=warrior").familyId).toBe(saved);
+  });
+
+  it("is dropped once the settings are written", () => {
+    expect(writeDownrankSettings(new URLSearchParams("class=mage&keep=1"), settings()).toString()).toBe("keep=1&spell=priest-heal&lvl=60&bonus=0");
+  });
+
+  it("every class page that links to the calculator opens it on its own class", () => {
+    for (const wowClass of WOW_CLASSES) {
+      const link = classToolLinks(wowClass).find((l) => l.href.startsWith(DOWNRANK_PATH));
+      if (!link) continue;
+      expect(family(parse(link.href.split("?")[1]).familyId).classId).toBe(wowClass.id);
+    }
+  });
+});
+
+describe("downrank suggestions", () => {
+  it("suggests one rank when it wins both ways, two when they differ, none before any is learnable", () => {
+    expect(downrankSuggestions({ perMana: 5, perSecond: 5 }, "healing")).toEqual([
+      { key: "both", label: "Most healing per mana and per second", rank: 5 },
+    ]);
+    expect(downrankSuggestions({ perMana: 3, perSecond: 5 }, "damage")).toEqual([
+      { key: "mana", label: "Most damage per mana — when mana is tight", rank: 3 },
+      { key: "speed", label: "Most damage per second — when you need it fast", rank: 5 },
+    ]);
+    expect(downrankSuggestions({ perMana: null, perSecond: null }, "healing")).toEqual([]);
   });
 });

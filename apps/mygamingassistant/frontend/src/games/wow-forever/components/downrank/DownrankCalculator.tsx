@@ -10,6 +10,7 @@ import { DOWNRANK_AMOUNT_WORD } from "@mygamingassistant/api-client/wow/data/dow
 import { useDownrankSettings } from "@mygamingassistant/api-client/wow/hooks/useDownrankSettings";
 import { bestRanks, downrankRows } from "@mygamingassistant/api-client/wow/lib/downrank/downrankMath";
 import type { DownrankFamily } from "@mygamingassistant/api-client/wow/types/downrank/downrankFamily";
+import { DOWNRANK_COPY } from "@mygamingassistant/api-client/wow/data/downrank/downrankCopy";
 
 interface DownrankCalculatorProps {
   families: readonly DownrankFamily[];
@@ -32,7 +33,7 @@ export default function DownrankCalculator({ families }: DownrankCalculatorProps
         lowLevelPenalty={settings.lowLevelPenalty}
         onLowLevelPenaltyChange={(on) => update({ lowLevelPenalty: on })}
       />
-      <section className="space-y-3" aria-label={`${family.name} ranks`}>
+      <section className="space-y-3" aria-label={DOWNRANK_COPY.ranksHeading(family.name)}>
         <DownrankSpellHeading family={family} />
         <DownrankRankTable rows={rows} best={best} amountWord={amountWord} />
         <DownrankRankCards rows={rows} best={best} amountWord={amountWord} />

@@ -2,6 +2,7 @@ import SpellRankLearn from "@/games/wow-forever/components/spellbook/SpellRankLe
 import SpellRankLevel from "@/games/wow-forever/components/spellbook/SpellRankLevel";
 import SpellRankText from "@/games/wow-forever/components/spellbook/SpellRankText";
 import type { SpellbookRank } from "@mygamingassistant/api-client/wow/types/spellbook/spellbookRank";
+import { SPELLBOOK_COPY } from "@mygamingassistant/api-client/wow/data/spellbook/spellbookCopy";
 
 /** One rank: its label, learn level, how it's learned, then its tooltip. */
 export default function SpellRankRow({ rank }: { rank: SpellbookRank }) {
@@ -11,10 +12,10 @@ export default function SpellRankRow({ rank }: { rank: SpellbookRank }) {
         {rank.label ? <span className="font-medium">{rank.label}</span> : null}
         {rank.learnedBy === "talent" ? null : <SpellRankLevel level={rank.level} classic={rank.levelClassic} />}
         <SpellRankLearn rank={rank} />
-        {rank.passive ? <span className="text-muted-foreground">Passive</span> : null}
+        {rank.passive ? <span className="text-muted-foreground">{SPELLBOOK_COPY.passive}</span> : null}
         {rank.changed ? (
           <span className="rounded-full border border-dashed px-2 text-xs" data-testid="spell-rank-changed">
-            Changed in Forever
+            {SPELLBOOK_COPY.rankChanged}
           </span>
         ) : null}
       </div>

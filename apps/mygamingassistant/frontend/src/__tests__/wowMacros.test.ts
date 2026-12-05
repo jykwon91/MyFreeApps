@@ -8,6 +8,7 @@ import { SYNTAX_NOTES } from "@mygamingassistant/api-client/wow/data/macros/macr
 import { MOUSEOVER_TEMPLATES, SPELL_NAME_MAX_LENGTH, SPELL_PLACEHOLDER } from "@mygamingassistant/api-client/wow/data/macros/macroTemplates";
 import { WARLOCK_MACROS } from "@mygamingassistant/api-client/wow/data/macros/warlockMacros";
 import { ALL_MACROS, hoverCastToMacro, macroClasses, macroClassGroups } from "@mygamingassistant/api-client/wow/lib/macros/macroCatalog";
+import { tagMacroSummary } from "@mygamingassistant/api-client/wow/lib/macros/tagMacroSummary";
 import { missingNames, namesInText } from "@mygamingassistant/api-client/wow/lib/macros/macroNameCheck";
 import { fillMacroTemplate, findMacroTemplate } from "@mygamingassistant/api-client/wow/lib/macros/macroTemplates";
 import { buildTagMacro, parseMobNames } from "@mygamingassistant/api-client/wow/lib/macros/tagMacro";
@@ -219,5 +220,13 @@ describe("tag macro", () => {
     expect(buildTagMacro({ mobs: [], spell: "Immolate", skull: true })).toBe(
       '#showtooltip Immolate\n/cleartarget\n/targetexact Mob Name\n/stopmacro [noexists][dead]\n/script SetRaidTarget("target",8)\n/cast Immolate',
     );
+  });
+});
+
+describe("tag macro summary", () => {
+  it("says what the macro will do for none, one and several mobs", () => {
+    expect(tagMacroSummary([], " ")).toBe("Paste a mob's name above. The macro targets it by its exact name and casts Corruption on it.");
+    expect(tagMacroSummary(["Hogger"], "Immolate")).toMatch(/^Targets Hogger by its exact name and casts Immolate on it\./);
+    expect(tagMacroSummary(["Hogger", "Bellygrub"], "Immolate")).toMatch(/^Targets whichever of these is up .* casts Immolate on it\./);
   });
 });

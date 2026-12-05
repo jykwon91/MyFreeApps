@@ -125,6 +125,18 @@ describe("Downrank", () => {
     expect(result.current[0].level).toBe(59);
     expect(result.current[2]?.overridden).toBe(false);
   });
+
+  it("the reset also drops a class page's ?class=", () => {
+    function linked({ children }: { children: ReactNode }) {
+      return <MemoryRouter initialEntries={["/wow-forever/downrank?class=druid"]}>{children}</MemoryRouter>;
+    }
+    selected.value = { slug: "jason-kwon", name: "Jason Kwon", character: CHARACTER };
+    window.localStorage.setItem(PLAYER_SETTINGS_STORAGE_KEY, JSON.stringify({ ...SAVED, classId: "priest" }));
+    const { result } = renderHook(() => useDownrankSettings(FAMILIES), { wrapper: linked });
+    expect(result.current[0].familyId).toBe("druid-healing-touch");
+    act(() => result.current[2]?.reset());
+    expect(result.current[0].familyId).toBe("priest-heal");
+  });
 });
 
 describe("Goal planner", () => {

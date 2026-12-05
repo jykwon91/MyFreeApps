@@ -7,21 +7,21 @@ import { findClass } from "@mygamingassistant/api-client/wow/data/classes";
 import { CLASSES_PATH } from "@mygamingassistant/api-client/wow/data/classes/classesConfig";
 import { SPELLBOOK_PATH } from "@mygamingassistant/api-client/wow/data/spellbook/spellbookConfig";
 import { useDocumentTitle } from "@/games/wow-forever/hooks/useDocumentTitle";
+import { SPELLBOOK_COPY } from "@mygamingassistant/api-client/wow/data/spellbook/spellbookCopy";
 
-const PAGE_TITLE = "Spellbook";
 const CLASS_LINK_STYLE = "inline-flex min-h-[44px] items-center text-sm underline underline-offset-2";
 
 /** /wow-forever/spellbook and /wow-forever/spellbook/:class — every spell a class can train in Forever. */
 export default function WowSpellbookPage() {
   const { class: classParam } = useParams<{ class: string }>();
   const wowClass = classParam ? findClass(classParam) : undefined;
-  useDocumentTitle(wowClass ? `${wowClass.name} spellbook · WoW Forever` : `${PAGE_TITLE} · WoW Forever`);
+  useDocumentTitle(wowClass ? `${wowClass.name} spellbook · WoW Forever` : `${SPELLBOOK_COPY.title} · WoW Forever`);
 
   return (
     <div className="p-4 sm:p-8 space-y-4 max-w-4xl">
       <WowPageHeader
-        title={wowClass ? `${wowClass.name} spellbook` : PAGE_TITLE}
-        subtitle="Every spell a class can train in Forever: ranks, learn levels, costs, tooltips and what changed from Classic."
+        title={wowClass ? `${wowClass.name} spellbook` : SPELLBOOK_COPY.title}
+        subtitle={SPELLBOOK_COPY.subtitle}
         backTo="/wow-forever"
         backLabel="Back to WoW Forever"
       />
@@ -34,8 +34,8 @@ export default function WowSpellbookPage() {
           <SpellbookClassView classId={wowClass.id} />
         </>
       ) : null}
-      {!wowClass && classParam ? <EmptyStateNote message={`There's no class called "${classParam}". Pick one above.`} /> : null}
-      {!classParam ? <EmptyStateNote message="Pick a class to see its spells." /> : null}
+      {!wowClass && classParam ? <EmptyStateNote message={SPELLBOOK_COPY.unknownClass(classParam)} /> : null}
+      {!classParam ? <EmptyStateNote message={SPELLBOOK_COPY.pickClass} /> : null}
     </div>
   );
 }
