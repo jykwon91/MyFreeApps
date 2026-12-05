@@ -19,6 +19,8 @@ import WowClass from "../app/(app)/wow-forever/classes/[class]";
 import WowHunterPets from "../app/(app)/wow-forever/hunter-pets";
 import WowRaces from "../app/(app)/wow-forever/races/index";
 import WowRace from "../app/(app)/wow-forever/races/[race]";
+import WowSpellbooks from "../app/(app)/wow-forever/spellbook/index";
+import WowSpellbook from "../app/(app)/wow-forever/spellbook/[class]";
 
 /** The app's own layouts and screens, as expo-router would find them under app/. */
 export const APP_ROUTES = {
@@ -42,6 +44,8 @@ export const APP_ROUTES = {
   "(app)/wow-forever/classes/[class]": WowClass,
   "(app)/wow-forever/races/index": WowRaces,
   "(app)/wow-forever/races/[race]": WowRace,
+  "(app)/wow-forever/spellbook/index": WowSpellbooks,
+  "(app)/wow-forever/spellbook/[class]": WowSpellbook,
 };
 
 export function renderApp(initialUrl = "/") {

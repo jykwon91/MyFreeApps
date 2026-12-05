@@ -19,7 +19,15 @@ export default function WowScreenScroll({ testID, children }: WowScreenScrollPro
     if (scrollRef.current && contentRef.current) scrollIntoView(scrollRef.current, contentRef.current, target);
   }, []);
   return (
-    <ScrollView contentContainerStyle={{ padding: spacing.lg }} ref={scrollRef} style={{ backgroundColor: colors.background }} testID={testID}>
+    <ScrollView
+      contentContainerStyle={{ padding: spacing.lg }}
+      // With a keyboard up: dragging puts it away, and the first tap on a button counts.
+      keyboardDismissMode="on-drag"
+      keyboardShouldPersistTaps="handled"
+      ref={scrollRef}
+      style={{ backgroundColor: colors.background }}
+      testID={testID}
+    >
       <ScrollBackContext.Provider value={scrollBack}>
         <View collapsable={false} ref={contentRef} style={{ gap: spacing.lg }}>
           {children}

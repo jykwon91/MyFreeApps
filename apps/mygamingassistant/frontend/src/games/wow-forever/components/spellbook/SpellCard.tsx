@@ -1,12 +1,14 @@
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
+import ClassicTagged from "@/games/wow-forever/components/spellbook/ClassicTagged";
 import SpellCardLinks from "@/games/wow-forever/components/spellbook/SpellCardLinks";
 import SpellCardTags from "@/games/wow-forever/components/spellbook/SpellCardTags";
-import SpellRankLevel from "@/games/wow-forever/components/spellbook/SpellRankLevel";
 import SpellRankRow from "@/games/wow-forever/components/spellbook/SpellRankRow";
 import type { WowClassId } from "@mygamingassistant/api-client/wow/data/classes";
 import { fileIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIconUrls";
+import { spellFirstLevelLine } from "@mygamingassistant/api-client/wow/lib/spellbook/spellFirstLevelLine";
 import { spellAnchorId } from "@mygamingassistant/api-client/wow/lib/spellbook/spellbookLinks";
 import type { SpellbookSpell } from "@mygamingassistant/api-client/wow/types/spellbook/spellbookSpell";
+import { SPELLBOOK_CLASSIC_DETAIL } from "@mygamingassistant/api-client/wow/data/spellbook/spellbookProvenance";
 import { SPELLBOOK_COPY } from "@mygamingassistant/api-client/wow/data/spellbook/spellbookCopy";
 
 interface SpellCardProps {
@@ -18,7 +20,7 @@ interface SpellCardProps {
 
 /** One spell: icon, name, tags, first learn level and links; its ranks behind a disclosure when there's more than one. */
 export default function SpellCard({ classId, spell, targeted }: SpellCardProps) {
-  const first = spell.ranks.find((r) => r.level === spell.firstLevel);
+  const firstLevel = spellFirstLevelLine(spell);
   const ranks = spell.ranks.length;
   return (
     <li id={spellAnchorId(spell.id)} className="scroll-mt-4 rounded-xl border bg-card p-3 space-y-2" data-testid="spell-card">
@@ -28,16 +30,12 @@ export default function SpellCard({ classId, spell, targeted }: SpellCardProps) 
           <h3 className="font-semibold break-words">{spell.name}</h3>
           <SpellCardTags spell={spell} />
           <p className="text-sm text-muted-foreground">
-            {spell.firstLevel !== null ? (
-              <>
-                {SPELLBOOK_COPY.from} <SpellRankLevel level={spell.firstLevel} classic={first?.levelClassic ?? false} />
-              </>
-            ) : spell.talent !== null ? (
-              SPELLBOOK_COPY.opensInTalentTree
+            {firstLevel.isClassic ? (
+              <ClassicTagged text={firstLevel.lead} detail={SPELLBOOK_CLASSIC_DETAIL.level} />
             ) : (
-              <SpellRankLevel level={null} classic={false} />
+              firstLevel.lead
             )}
-            {ranks > 1 ? ` · ${SPELLBOOK_COPY.rankCount(ranks)}` : null}
+            {firstLevel.ranks ? ` · ${firstLevel.ranks}` : null}
           </p>
         </div>
       </div>

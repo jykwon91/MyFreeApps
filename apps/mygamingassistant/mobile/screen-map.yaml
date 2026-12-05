@@ -132,9 +132,9 @@ routes:
   /wow-forever/server-status:
     screen: (app)/wow-forever/server-status
   /wow-forever/spellbook:
-    not_on_mobile: Not built for the phone yet.
+    screen: (app)/wow-forever/spellbook/index
   /wow-forever/spellbook/:class:
-    not_on_mobile: Not built for the phone yet.
+    screen: (app)/wow-forever/spellbook/[class]
   /wow-forever/suggest:
     not_on_mobile: Not built for the phone yet.
   /wow-forever/talents:
