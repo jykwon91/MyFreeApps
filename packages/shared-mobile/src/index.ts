@@ -92,6 +92,7 @@ export { useAnnouncement } from "./hooks/useAnnouncement";
 export { useFieldErrorAnnouncement } from "./hooks/useFieldErrorAnnouncement";
 export { useConfirmLeave } from "./hooks/useConfirmLeave";
 export { useConfirmedRemoval } from "./hooks/useConfirmedRemoval";
+export { useCopyText } from "./hooks/useCopyText";
 export { useDiscardPrompt } from "./hooks/useDiscardPrompt";
 export { useDismissal } from "./hooks/useDismissal";
 export { useFieldChain } from "./hooks/useFieldChain";

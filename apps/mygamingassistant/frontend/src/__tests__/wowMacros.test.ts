@@ -11,7 +11,7 @@ import { ALL_MACROS, hoverCastToMacro, macroClasses, macroClassGroups } from "@m
 import { tagMacroSummary } from "@mygamingassistant/api-client/wow/lib/macros/tagMacroSummary";
 import { missingNames, namesInText } from "@mygamingassistant/api-client/wow/lib/macros/macroNameCheck";
 import { fillMacroTemplate, findMacroTemplate } from "@mygamingassistant/api-client/wow/lib/macros/macroTemplates";
-import { buildTagMacro, parseMobNames } from "@mygamingassistant/api-client/wow/lib/macros/tagMacro";
+import { buildTagMacro, parseMobNames, readMobNames } from "@mygamingassistant/api-client/wow/lib/macros/tagMacro";
 import type { Macro } from "@mygamingassistant/api-client/wow/types/macros/macro";
 import type { MacroNames } from "@mygamingassistant/api-client/wow/types/macros/macroNames";
 
@@ -211,6 +211,22 @@ describe("tag macro", () => {
     expect(parseMobNames('  "Lord Gregor   Lescovar"\n\n[Marzon the Silent Blade]\nlord gregor lescovar\r\nVan Cleef\'s Minion'))
       .toEqual(["Lord Gregor Lescovar", "Marzon the Silent Blade", "Van Cleef's Minion"]);
     expect(parseMobNames("a\nb\nc\nd\ne\nf\ng")).toEqual(["a", "b", "c", "d", "e"]);
+  });
+
+  it("tells when a name is left out, which repeats and empty lines aren't", () => {
+    expect(readMobNames("a\nb\nc\nd\ne").hasExtra).toBe(false);
+    expect(readMobNames("a\nb\nc\nd\ne\nA\n\n  ").hasExtra).toBe(false);
+    expect(readMobNames("a\nb\nc\nd\ne\nf").hasExtra).toBe(true);
+  });
+
+  it("tells when a name in the macro was cut short, not counting spaces and brackets it drops anyway", () => {
+    const longest = "x".repeat(60);
+    expect(readMobNames(`  [${longest}]  `).hasCut).toBe(false);
+    expect(readMobNames(`a\n${longest}y`)).toEqual({ names: ["a", longest], hasExtra: false, hasCut: true });
+  });
+
+  it("says nothing was cut when the long line is one the macro leaves out", () => {
+    expect(readMobNames(`a\nb\nc\nd\ne\n${"x".repeat(70)}`)).toEqual({ names: ["a", "b", "c", "d", "e"], hasExtra: true, hasCut: false });
   });
 
   it("clears the target, targets each name, stops when none is up, and casts", () => {

@@ -8,9 +8,9 @@ import type { AnnouncementPoliteness } from "../types/AnnouncementPoliteness";
  * on both platforms: `accessibilityLiveRegion` is Android-only, and `accessibilityRole`
  * ="alert" doesn't announce anything on iOS. A polite message is queued behind current speech
  * on iOS rather than cutting it off; Android always queues. With `onChangeOnly`, the message
- * shown on the first render is left unsaid.
+ * shown on the first render is left unsaid. With `delayMs`, a message replaced sooner than that is never read.
  */
-export function useAnnouncement(message: string | undefined, politeness: AnnouncementPoliteness = "assertive", { onChangeOnly = false }: AnnouncementOptions = {}): void {
+export function useAnnouncement(message: string | undefined, politeness: AnnouncementPoliteness = "assertive", { onChangeOnly = false, delayMs }: AnnouncementOptions = {}): void {
   const unsaid = useRef(onChangeOnly ? message : undefined);
   useEffect(() => {
     if (!message) {
@@ -18,8 +18,16 @@ export function useAnnouncement(message: string | undefined, politeness: Announc
       return;
     }
     if (message === unsaid.current) return;
-    unsaid.current = undefined;
-    if (politeness === "polite") AccessibilityInfo.announceForAccessibilityWithOptions(message, { queue: true });
-    else AccessibilityInfo.announceForAccessibility(message);
-  }, [message, politeness]);
+    const say = () => {
+      unsaid.current = undefined;
+      if (politeness === "polite") AccessibilityInfo.announceForAccessibilityWithOptions(message, { queue: true });
+      else AccessibilityInfo.announceForAccessibility(message);
+    };
+    if (delayMs === undefined) {
+      say();
+      return;
+    }
+    const waiting = setTimeout(say, delayMs);
+    return () => clearTimeout(waiting);
+  }, [message, politeness, delayMs]);
 }

@@ -12,8 +12,10 @@ export interface BannerAction {
 export interface BannerProps {
   /** Screen readers announce it when it appears or changes, on iOS and Android. */
   message: string;
-  /** Defaults to `error`. */
-  tone?: "error" | "success" | "info";
+  /** Defaults to `error`. A `warning` is something to put right that nothing has failed over yet: it's read politely. */
+  tone?: "error" | "warning" | "success" | "info";
+  /** Read the message only once it has stayed the same this long, for one that changes with every letter typed. */
+  announceAfterMs?: number;
   actions?: BannerAction[];
   style?: StyleProp<ViewStyle>;
 }

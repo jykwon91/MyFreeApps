@@ -28,6 +28,9 @@ export const MACROS_COPY = {
   tagSkullLabel: "Put a skull on it too (may only work in a group)",
   tagMacroTitle: "Tag macro",
   tooLong: (length: number) => `Too long for one macro (${length} of ${MACRO_MAX_LENGTH} characters). Remove a name, or the skull.`,
+  /** The Copy button's name for a screen reader, where a page has many of them. */
+  copyName: (title: string) => `Copy macro: ${title}`,
+  copied: (title: string) => `Copied "${title}"`,
   classListHeading: "Ready-made macros by class",
   classListIntro: "Copy, paste, done. Each class’s hover-cast macros come first.",
   classLabel: "Class",

@@ -5,6 +5,7 @@ import Banner from "../components/Banner";
 import AccountDeletedBanner from "../components/AccountDeletedBanner";
 import SessionEndedBanner from "../components/SessionEndedBanner";
 import { lightColors } from "../theme/colors";
+import { lightToneColors } from "../theme/toneColors";
 import { MIN_TOUCH_TARGET } from "../theme/touchTarget";
 import type { MobileSession } from "../types/MobileSession";
 import type { SessionState } from "../types/SessionState";
@@ -74,6 +75,35 @@ describe("Banner", () => {
     const box = StyleSheet.flatten(text.parent?.props.style);
     expect(box.backgroundColor).toBe(lightColors.toastInfoBackground);
     expect(box.borderColor).toBe(lightColors.toastInfoBorder);
+  });
+});
+
+describe("a warning Banner", () => {
+  const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibility");
+  const announcePolitely = jest.spyOn(AccessibilityInfo, "announceForAccessibilityWithOptions");
+
+  beforeEach(() => jest.clearAllMocks());
+  afterEach(() => jest.useRealTimers());
+
+  it("wears the warning shades and is read politely", async () => {
+    await render(<Banner message="Too long" tone="warning" />);
+
+    expect(announcePolitely).toHaveBeenCalledWith("Too long", { queue: true });
+    expect(announce).not.toHaveBeenCalled();
+    const text = screen.getByRole("alert");
+    expect(StyleSheet.flatten(text.props.style).color).toBe(lightToneColors.warning.foreground);
+    expect(StyleSheet.flatten(text.parent?.props.style).backgroundColor).toBe(lightToneColors.warning.background);
+  });
+
+  it("can wait for a changing message to settle, and then reads only the last one", async () => {
+    jest.useFakeTimers();
+    const { rerender } = await render(<Banner announceAfterMs={800} message="Too long by 1" tone="warning" />);
+    await act(async () => jest.advanceTimersByTime(500));
+    await rerender(<Banner announceAfterMs={800} message="Too long by 2" tone="warning" />);
+    await act(async () => jest.advanceTimersByTime(799));
+    expect(announcePolitely).not.toHaveBeenCalled();
+    await act(async () => jest.advanceTimersByTime(1));
+    expect(announcePolitely.mock.calls).toEqual([["Too long by 2", { queue: true }]]);
   });
 });
 

@@ -33,6 +33,14 @@ async function layOutList(): Promise<void> {
 }
 
 describe("OptionSheet", () => {
+  it("shows an option's picture beside its label, which alone names it", async () => {
+    const options = [{ value: "oak", label: "Oak St", leading: <Text>picture</Text> }];
+    await render(<OptionSheet isOpen onClose={jest.fn()} onSelect={jest.fn()} options={options} title="Property" value={null} />);
+
+    expect(screen.getByRole("radio", { name: "Oak St" })).toBeTruthy();
+    expect(screen.getByText("picture")).toBeTruthy();
+  });
+
   it("says which option is chosen and reports the one tapped", async () => {
     const onSelect = jest.fn();
     await sheet(onSelect);

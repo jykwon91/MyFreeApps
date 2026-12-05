@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import clsx from "clsx";
 import { Check, Copy } from "lucide-react";
 import { showError, showSuccess } from "@platform/ui";
+import { MACROS_COPY } from "@mygamingassistant/api-client/wow/data/macros/macrosCopy";
 
 const RESET_MS = 2000;
 
@@ -28,7 +29,7 @@ export default function MacroCopyButton({ text, title }: MacroCopyButtonProps) {
       return;
     }
     setCopied(true);
-    showSuccess(`Copied "${title}"`);
+    showSuccess(MACROS_COPY.copied(title));
     timer.current = window.setTimeout(() => setCopied(false), RESET_MS);
   }
 
@@ -36,7 +37,7 @@ export default function MacroCopyButton({ text, title }: MacroCopyButtonProps) {
     <button
       type="button"
       onClick={copy}
-      aria-label={`Copy macro: ${title}`}
+      aria-label={MACROS_COPY.copyName(title)}
       className={clsx(
         "inline-flex items-center justify-center gap-1.5 rounded-md border px-3 text-sm min-h-[44px] min-w-[44px] transition-colors hover:bg-muted/40",
         copied && "border-green-500 text-green-700 dark:text-green-300",

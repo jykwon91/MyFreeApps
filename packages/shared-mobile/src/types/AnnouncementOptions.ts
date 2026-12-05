@@ -4,4 +4,6 @@ export interface AnnouncementOptions {
    * Android live region behaves. For a line that is simply there when a screen opens, like a count under a list.
    */
   onChangeOnly?: boolean;
+  /** Read a message only once it has stayed the same this long, for one that changes with every letter typed. */
+  delayMs?: number;
 }
