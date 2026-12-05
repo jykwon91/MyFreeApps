@@ -140,6 +140,7 @@ async def requeue(
             "recipient_phone_hash": recipient_phone_hash,
             "recipient_email_hash": recipient_email_hash,
             "earlier_unsure_email_hashes": earlier_unsure_after_retry(
+                channel=row.channel,
                 error_code=row.error_code,
                 recipient_email_hash=row.recipient_email_hash,
                 earlier_unsure_email_hashes=row.earlier_unsure_email_hashes,

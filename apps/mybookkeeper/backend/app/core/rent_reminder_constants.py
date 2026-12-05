@@ -118,6 +118,9 @@ MAX_PROVIDER_MESSAGE_ID_LENGTH = 64
 PHONE_LOOKUP_HASH_LENGTH = 64
 # The code of the address a reminder email went to: the same.
 EMAIL_LOOKUP_HASH_LENGTH = 64
+# Kept among a row's earlier unsure codes for a try with no code: it may have
+# gone to any address. Too short to be mistaken for a code.
+ANY_EMAIL_ADDRESS_MARKER = "any"
 
 # Prefix of the code for a text Twilio reported it couldn't deliver, followed
 # by Twilio's ``ErrorCode`` (``sms_failed: 30007``), or ``unknown`` without one.

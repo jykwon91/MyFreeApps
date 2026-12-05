@@ -162,6 +162,44 @@ class TestTheWarningFollowsTheAddress:
         await _assert_asked_first(wired, applicant_id, [_email("primary"), _email("alternate")])
 
     @pytest.mark.asyncio
+    async def test_a_try_with_no_code_is_still_asked_about_after_its_row_is_reused(
+        self, db: AsyncSession, wired,  # noqa: F811
+    ) -> None:
+        applicant_id = await _two_address_tenant(db, second=None)
+        wired["email"].side_effect = _UNSURE
+        await _send_now(applicant_id)
+        [row] = await _sends(db)
+        row.recipient_email_hash = None
+        await db.flush()
+        await _readdress(db, applicant_id, main=SECOND, second=None)
+        [shown] = (await _preview(applicant_id)).possibly_sent
+        wired["email"].side_effect = _REFUSED
+        await _send_now(applicant_id, confirmed_possibly_sent=[shown])
+
+        await _readdress(db, applicant_id, main=MAIN, second=None)
+
+        [warned] = (await _preview(applicant_id)).possibly_sent
+        assert warned.address_slot == "primary"
+        await _assert_asked_first(wired, applicant_id, [warned])
+        results = await _send_now(applicant_id, confirmed_possibly_sent=[warned])
+        assert [r.status for r in results] == ["sent"]
+        assert _mailed(wired)[-1] == [MAIN]
+
+    @pytest.mark.asyncio
+    async def test_a_retried_text_holds_no_email_codes(self, db: AsyncSession, wired) -> None:  # noqa: F811
+        applicant_id = await _two_address_tenant(db, main=None, second=None, email_enabled=False, sms_enabled=True)
+        await _send_now(applicant_id)
+        [row] = await _sends(db)
+        row.status, row.error_code = "failed", "send_interrupted"
+        await db.flush()
+        [shown] = (await _preview(applicant_id)).possibly_sent
+
+        await _send_now(applicant_id, confirmed_possibly_sent=[shown])
+
+        [row] = await _sends(db)
+        assert (row.attempt, row.recipient_email_hash, row.earlier_unsure_email_hashes) == (2, None, None)
+
+    @pytest.mark.asyncio
     async def test_the_scheduled_run_doesnt_resend_to_a_remembered_address(
         self, db: AsyncSession, wired,  # noqa: F811
     ) -> None:

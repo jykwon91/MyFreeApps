@@ -135,7 +135,8 @@ class RentReminderSend(Base):
     recipient_email_hash: Mapped[str | None] = mapped_column(
         String(EMAIL_LOOKUP_HASH_LENGTH), nullable=True,
     )
-    # Codes of other addresses an earlier try on this row may have reached.
+    # Codes of other addresses an earlier try on this row may have reached, or
+    # ``ANY_EMAIL_ADDRESS_MARKER`` for such a try with no code.
     earlier_unsure_email_hashes: Mapped[list[str] | None] = mapped_column(
         JSON(none_as_null=True), nullable=True,
     )
