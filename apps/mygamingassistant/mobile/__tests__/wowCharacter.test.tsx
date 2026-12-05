@@ -245,6 +245,17 @@ describe("the character hub", () => {
     expect(screen.queryByTestId(CHARACTER_TEST_IDS.recent)).toBeNull();
   });
 
+  it("asks again when Look up follows an answer for another name", async () => {
+    let echoed = "someone-else";
+    api({ [ASK]: () => ({ status: 200, data: jasonKwon({ slug: echoed }) }) });
+    await renderApp(HUB);
+    await lookUp("Jason Kwon");
+    expect(await screen.findByText(CHARACTER_UPSTREAM_MESSAGE)).toBeTruthy();
+    echoed = "jason-kwon";
+    await lookUp("Jason Kwon");
+    expect(await screen.findByTestId(CHARACTER_TEST_IDS.sheet)).toBeTruthy();
+  });
+
   it("opens nothing once the whole WoW section has been left", async () => {
     let answer: () => void = () => {};
     api({ [ASK]: () => new Promise((resolve) => (answer = () => resolve({ status: 200, data: jasonKwon() }))) });

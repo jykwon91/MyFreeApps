@@ -22,6 +22,8 @@ export function useCharacterLookup() {
   const [isLooking, setIsLooking] = useState(false);
   // The keyboard's search key and the button can both ask before the screen has drawn again.
   const isAsking = useRef(false);
+  // An answer for another name stays cached like any other, so the next try for that name must not settle for it.
+  const wronglyAnswered = useRef<string>(undefined);
 
   function type(next: string) {
     setName(next);
@@ -45,8 +47,9 @@ export function useCharacterLookup() {
       hasLeft = true;
     });
     try {
-      const answer = await lookUp(slug, true).unwrap();
+      const answer = await lookUp(slug, wronglyAnswered.current !== slug).unwrap();
       if (answer.slug !== slug) {
+        wronglyAnswered.current = slug;
         setProblem(characterLookupProblem(CHARACTER_WRONG_ANSWER));
         return;
       }
