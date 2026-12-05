@@ -9,16 +9,12 @@ import { characterItemQuality } from "@mygamingassistant/api-client/wow/lib/char
 import { itemIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIcons";
 import type { PaperDollSlot } from "@mygamingassistant/api-client/wow/types/character/paperDollSlot";
 import type { SlotContent } from "@mygamingassistant/api-client/wow/types/character/slotContent";
+import { CHARACTER_COPY } from "@mygamingassistant/api-client/wow/data/character/characterCopy";
 
 interface CharacterSlotRowProps {
   slot: PaperDollSlot;
   content: SlotContent;
 }
-
-const EMPTY_TEXT: Record<Exclude<SlotContent["kind"], "item">, string> = {
-  empty: "Empty",
-  two_hand: "Two-hand weapon equipped",
-};
 
 /** One gear socket: the item with the stats it rolled, opening to its full tooltip. */
 export default function CharacterSlotRow({ slot, content }: CharacterSlotRowProps) {
@@ -28,7 +24,7 @@ export default function CharacterSlotRow({ slot, content }: CharacterSlotRowProp
       <li className="flex min-h-[52px] items-center gap-2 rounded-lg border border-dashed px-3 py-2 text-sm text-muted-foreground">
         <span className="h-8 w-8 shrink-0 rounded border border-dashed" aria-hidden />
         <span>
-          <span className="font-medium">{slot.label}:</span> {EMPTY_TEXT[content.kind]}
+          <span className="font-medium">{slot.label}:</span> {CHARACTER_COPY.emptySlot[content.kind]}
         </span>
       </li>
     );
@@ -63,7 +59,7 @@ export default function CharacterSlotRow({ slot, content }: CharacterSlotRowProp
           ) : null}
           {item.durability_low ? (
             <span className="inline-block rounded bg-amber-100 px-1.5 text-xs text-amber-900 dark:bg-amber-900/40 dark:text-amber-200">
-              Repair soon
+              {CHARACTER_COPY.repairSoon}
             </span>
           ) : null}
         </span>

@@ -4,6 +4,7 @@ import CharacterStatList from "@/games/wow-forever/components/character/Characte
 import CharacterStatsTabs from "@/games/wow-forever/components/character/CharacterStatsTabs";
 import { attributeLines, summaryLines } from "@mygamingassistant/api-client/wow/lib/character/characterStats";
 import type { CharacterResponse } from "@mygamingassistant/api-client/wow/types/character/characterResponse";
+import { CHARACTER_COPY } from "@mygamingassistant/api-client/wow/data/character/characterCopy";
 
 /**
  * The game's character pane numbers: health and armor, the five attributes
@@ -14,7 +15,7 @@ export default function CharacterStatsPanel({ character }: { character: Characte
   const stats = character.stats;
   return (
     <section aria-label="Character stats" className="space-y-3">
-      <h2 className="text-lg font-semibold">Stats</h2>
+      <h2 className="text-lg font-semibold">{CHARACTER_COPY.sections.stats}</h2>
       {stats ? (
         <>
           <div className="grid gap-3 md:grid-cols-2">
@@ -25,14 +26,10 @@ export default function CharacterStatsPanel({ character }: { character: Characte
             <CharacterStatsTabs stats={stats} characterClass={character.class_name} />
           </div>
           <CharacterResistanceList resistances={stats.resistances} />
-          <p className="text-xs text-muted-foreground">
-            Totals include gear, talents and any buffs they had when they logged out. Green is what those add.
-          </p>
+          <p className="text-xs text-muted-foreground">{CHARACTER_COPY.statsNote}</p>
         </>
       ) : (
-        <CharacterSectionNote>
-          Blizzard doesn&apos;t have this character&apos;s stats yet. Log in and out once, then look again.
-        </CharacterSectionNote>
+        <CharacterSectionNote>{CHARACTER_COPY.noStats}</CharacterSectionNote>
       )}
     </section>
   );

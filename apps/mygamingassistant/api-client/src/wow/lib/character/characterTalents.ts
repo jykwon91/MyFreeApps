@@ -9,6 +9,7 @@ import { encodeTalentBuild } from "../talents/talentBuildCode";
 import { isLegalBuild, pointsForLevel, totalPoints, treePoints } from "../talents/talentRules";
 import type { WowClassId } from "../../data/classes";
 import type { CharacterCalculatorLink } from "../../types/character/characterCalculatorLink";
+import type { CharacterTalentListTree } from "../../types/character/characterTalentListTree";
 import type { CharacterTalents } from "../../types/character/characterTalents";
 import type { CharacterTalentPick } from "../../types/character/characterTalentPick";
 import type { CharacterTalentPicked } from "../../types/character/characterTalentPicked";
@@ -38,6 +39,18 @@ export function characterTalentSet(trees: readonly TalentTree[], picks: readonly
     unknown,
     trees: trees.map((tree, t) => ({ name: tree.name, points: treePoints(build, t) })),
   };
+}
+
+/** Each tree with the talents the character picked, in grid order (a tree file's own order). `set` is these trees'. */
+export function characterTalentList(trees: readonly TalentTree[], set: CharacterTalentSet): CharacterTalentListTree[] {
+  return trees.map((tree, t) => ({
+    name: tree.name,
+    icon: tree.icon,
+    points: set.trees[t].points,
+    talents: tree.talents
+      .map((talent, i) => ({ talent, rank: set.build[t][i], maxRank: talent.ranks.length }))
+      .filter((entry) => entry.rank > 0),
+  }));
 }
 
 /** Points the character could still spend at `level` (0 when everything is spent). */

@@ -1,0 +1,46 @@
+/** Which icon and quality the icon file holds. The file is passed in, so nothing here loads it. */
+import { ITEM_QUALITIES, type ItemQuality } from "../../data/itemSlots";
+import type { WowIconFile } from "../../types/icons/wowIconFile";
+import type { WowIcon } from "../../types/icons/wowIcon";
+import type { CraftRecipe } from "../../types/crafting";
+import type { GuideProfession } from "../../data/professions/professionPicker";
+import { PROFESSION_SKILL_LINES } from "../../data/professions/professionSkillLines";
+
+/** The client's quality id (0 = poor) as our quality name; unknown ids get no colour. */
+function qualityOf(id: number | undefined): ItemQuality | null {
+  if (id === undefined) return null;
+  return ITEM_QUALITIES[id] ?? null;
+}
+
+/** An item's icon and quality, or null when the file has none (the placeholder shows). */
+export function itemIcon(itemId: number, icons: WowIconFile): WowIcon | null {
+  const entry = icons.items[String(itemId)];
+  if (!entry) return null;
+  const [fileDataId, quality] = entry;
+  return { fileDataId, quality: qualityOf(quality) };
+}
+
+/** An item's quality, or null when the file doesn't have the item. */
+export function itemQuality(itemId: number, icons: WowIconFile): ItemQuality | null {
+  return itemIcon(itemId, icons)?.quality ?? null;
+}
+
+/** A spell's icon (no quality), or null. */
+export function spellIcon(spellId: number, icons: WowIconFile): WowIcon | null {
+  const fileDataId = icons.spells[String(spellId)];
+  if (fileDataId === undefined) return null;
+  return { fileDataId, quality: null };
+}
+
+/** What a recipe row shows: the item it makes, else (an enchant) its spell. */
+export function recipeIcon(recipe: Pick<CraftRecipe, "spell" | "creates">, icons: WowIconFile): WowIcon | null {
+  if (recipe.creates) return itemIcon(recipe.creates.id, icons);
+  return spellIcon(recipe.spell, icons);
+}
+
+/** A profession's in-game icon (its SkillLine icon), or null. */
+export function professionIcon(profession: GuideProfession, icons: WowIconFile): WowIcon | null {
+  const fileDataId = icons.skills[String(PROFESSION_SKILL_LINES[profession])];
+  if (fileDataId === undefined) return null;
+  return { fileDataId, quality: null };
+}

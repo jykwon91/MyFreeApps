@@ -9,6 +9,7 @@ import {
   fitsNow,
 } from "@mygamingassistant/api-client/wow/lib/character/characterDungeons";
 import type { CharacterDungeon } from "@mygamingassistant/api-client/wow/types/character/characterDungeon";
+import { CHARACTER_COPY } from "@mygamingassistant/api-client/wow/data/character/characterCopy";
 
 interface CharacterDungeonRowProps {
   dungeon: CharacterDungeon;
@@ -32,7 +33,7 @@ export default function CharacterDungeonRow({ dungeon, level }: CharacterDungeon
       <div className="flex items-center gap-2 text-sm">
         {fitsNow(dungeon, level) && (
           <span className="rounded-full border px-2 py-0.5 text-xs" data-testid="character-dungeon-fits">
-            Fits you now
+            {CHARACTER_COPY.fitsNow}
           </span>
         )}
         <span

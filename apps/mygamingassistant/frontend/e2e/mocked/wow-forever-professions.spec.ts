@@ -246,9 +246,12 @@ test("a route that fails to load names the profession and retries", async ({ pag
   await page.route(/crafting\/alchemy\.json/, (route) => (fail ? route.abort() : route.continue()));
   await page.goto("/wow-forever/professions?p=alchemy");
   await expect(page.getByText("The Alchemy leveling route didn't load.")).toBeVisible();
+  const visit = await page.evaluate(() => performance.timeOrigin);
   fail = false;
   await page.getByRole("button", { name: "Retry" }).click();
   await expect(page.locator("#route").getByLabel("Your skill")).toBeVisible();
+  // Loaded again in place: the page didn't start over.
+  expect(await page.evaluate(() => performance.timeOrigin)).toBe(visit);
 });
 
 test("Blacksmithing forks at 200: pick a specialization and the route keeps only what you can learn", async ({ page }) => {

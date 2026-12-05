@@ -19,6 +19,7 @@ import { totalPoints } from "@mygamingassistant/api-client/wow/lib/talents/talen
 import type { CharacterTalentGroup } from "@mygamingassistant/api-client/wow/types/character/characterTalentGroup";
 import type { TalentPosition } from "@mygamingassistant/api-client/wow/types/talents/talentPosition";
 import type { TalentTree } from "@mygamingassistant/api-client/wow/types/talents/talentTree";
+import { CHARACTER_COPY } from "@mygamingassistant/api-client/wow/data/character/characterCopy";
 
 interface CharacterTalentSetBodyProps {
   classId: WowClassId;
@@ -55,10 +56,10 @@ export default function CharacterTalentSetBody({ classId, trees, group, level, l
         <CharacterTalentSplit trees={set.trees} />
         <CharacterTalentsCalculatorLink link={calculatorLink(classId, trees, set, level)} />
       </div>
-      {empty && <p className="text-sm text-muted-foreground">No points spent in this set yet.</p>}
+      {empty && <p className="text-sm text-muted-foreground">{CHARACTER_COPY.noPointsInSet}</p>}
       {unspent > 0 && (
         <p className="text-sm" data-testid="character-talents-unspent">
-          {formatPoints(unspent)} not spent yet.
+          {CHARACTER_COPY.unspentPoints(formatPoints(unspent))}
         </p>
       )}
       <TalentTreeTabs trees={trees} build={set.build} active={activeTree} onChange={setActiveTree} />
@@ -81,7 +82,7 @@ export default function CharacterTalentSetBody({ classId, trees, group, level, l
       <CharacterTalentDetails picked={pickedTalent(trees, set.build, picked)} />
       {set.unknown > 0 && (
         <p className="text-xs text-muted-foreground" data-testid="character-talents-unknown">
-          {formatUnknownTalents(set.unknown)} in our copy of the trees yet.
+          {CHARACTER_COPY.unknownTalents(formatUnknownTalents(set.unknown))}
         </p>
       )}
     </div>

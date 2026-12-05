@@ -10,6 +10,7 @@ import { selectCharacter } from "@mygamingassistant/api-client/wow/lib/character
 import { playerSettingsFromCharacter, settingsMatchCharacter } from "@mygamingassistant/api-client/wow/lib/character/characterPlayerSettings";
 import { relativeTime } from "@mygamingassistant/api-client/wow/lib/serverStatusTime";
 import type { CharacterResponse } from "@mygamingassistant/api-client/wow/types/character/characterResponse";
+import { CHARACTER_COPY } from "@mygamingassistant/api-client/wow/data/character/characterCopy";
 
 /** Who the character is, when Blizzard last saw them, and a way to set MGA's pages to them. */
 export default function CharacterHeader({ character }: { character: CharacterResponse }) {
@@ -32,18 +33,18 @@ export default function CharacterHeader({ character }: { character: CharacterRes
           <Button variant="secondary" size="sm" onClick={() => selectCharacter(wanted, updateSettings)} disabled={inUse} className="min-h-[36px]">
             {inUse ? (
               <>
-                <Check className="mr-1 h-4 w-4" aria-hidden /> MGA&apos;s pages use this character
+                <Check className="mr-1 h-4 w-4" aria-hidden /> {CHARACTER_COPY.usedByPages}
               </>
             ) : (
-              "Use for MGA's pages"
+              CHARACTER_COPY.useForPages
             )}
           </Button>
         ) : null}
       </div>
       <p className="text-sm">
-        Level {character.level} {character.race} {character.class_name}
+        {CHARACTER_COPY.levelLine(character.level, character.race, character.class_name)}
         {character.equipped_item_level ? (
-          <span className="text-muted-foreground"> · item level {character.equipped_item_level}</span>
+          <span className="text-muted-foreground"> · {CHARACTER_COPY.itemLevel(character.equipped_item_level)}</span>
         ) : null}
       </p>
       <div className="flex flex-wrap items-center gap-2">
@@ -62,13 +63,11 @@ export default function CharacterHeader({ character }: { character: CharacterRes
           </Link>
         ) : null}
         {character.last_login ? (
-          <span className="text-xs text-muted-foreground">From their last log out, {relativeTime(character.last_login)}</span>
+          <span className="text-xs text-muted-foreground">{CHARACTER_COPY.lastLogOut(relativeTime(character.last_login))}</span>
         ) : null}
       </div>
       {wanted ? (
-        <p className="text-xs text-muted-foreground">
-          &ldquo;Use for MGA&apos;s pages&rdquo; sets your faction, class and level on the map, gear, food and trainer pages, and lets the Auction house compare items with this character&apos;s gear.
-        </p>
+        <p className="text-xs text-muted-foreground">{CHARACTER_COPY.useNote}</p>
       ) : null}
     </section>
   );

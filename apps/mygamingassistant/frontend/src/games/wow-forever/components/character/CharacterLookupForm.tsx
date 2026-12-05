@@ -3,6 +3,7 @@ import { LoadingButton } from "@platform/ui";
 import { CHARACTER_GEAR_NOTE } from "@mygamingassistant/api-client/wow/data/character/characterConfig";
 import { CHARACTER_BAD_NAME_MESSAGE } from "@mygamingassistant/api-client/wow/lib/character/characterLookupProblem";
 import { characterNameFromSlug, characterSlugFromName } from "@mygamingassistant/api-client/wow/lib/character/characterSlug";
+import { CHARACTER_COPY } from "@mygamingassistant/api-client/wow/data/character/characterCopy";
 
 interface CharacterLookupFormProps {
   recent: readonly string[];
@@ -36,21 +37,21 @@ export default function CharacterLookupForm({ recent, currentSlug, busy, onLooku
       <form onSubmit={submit} className="flex flex-col gap-2 sm:flex-row sm:items-end">
         <div className="flex-1 space-y-1">
           <label htmlFor={inputId} className="block text-sm font-medium">
-            Character name (first name and surname)
+            {CHARACTER_COPY.lookupLabel}
           </label>
           <input
             id={inputId}
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="Jason Kwon"
+            placeholder={CHARACTER_COPY.lookupPlaceholder}
             autoComplete="off"
             aria-invalid={invalid}
             aria-describedby={invalid ? errorId : undefined}
             className="w-full min-h-[44px] rounded-md border bg-background px-3 py-2 text-base sm:text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           />
         </div>
-        <LoadingButton type="submit" isLoading={busy} loadingText="Looking up…" className="min-h-[44px]">
-          Look up
+        <LoadingButton type="submit" isLoading={busy} loadingText={CHARACTER_COPY.lookingUp} className="min-h-[44px]">
+          {CHARACTER_COPY.lookUp}
         </LoadingButton>
       </form>
       {invalid ? (
@@ -59,8 +60,8 @@ export default function CharacterLookupForm({ recent, currentSlug, busy, onLooku
         </p>
       ) : null}
       {recent.length > 0 ? (
-        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Looked up before">
-          <span className="text-xs text-muted-foreground">Looked up before:</span>
+        <div className="flex flex-wrap items-center gap-2" role="group" aria-label={CHARACTER_COPY.recent}>
+          <span className="text-xs text-muted-foreground">{CHARACTER_COPY.recent}:</span>
           {recent.map((slug) => (
             <button
               key={slug}

@@ -292,6 +292,28 @@ test("the professions section lists the recipes a profession knows and opens its
   await expect(page).toHaveURL(/\/wow-forever\/professions\?p=tailoring&skill=148/);
 });
 
+test("recipes that fail to load are tried again in place, without the trainer or source files", async ({ page }) => {
+  await stubCharacter(page);
+  let fail = true;
+  const others: string[] = [];
+  page.on("request", (request) => {
+    if (/crafting\/classic\/(trainerSkills|sources)\.json/.test(request.url())) others.push(request.url());
+  });
+  await page.route(/crafting\/tailoring\.json/, (route) => (fail ? route.abort() : route.continue()));
+  await page.goto("/wow-forever/character/jason-kwon");
+  const panel = page.getByRole("region", { name: "Professions" });
+  await panel.getByRole("button", { name: /Tailoring/ }).click();
+  const recipes = panel.getByRole("region", { name: "Tailoring recipes" });
+  await expect(recipes.getByText("Couldn't load the Tailoring recipes.")).toBeVisible();
+  // The card asks for the recipe file only (the loaded names' tooltips bring their own files).
+  expect(others).toEqual([]);
+
+  fail = false;
+  await recipes.getByRole("button", { name: "Try again" }).click();
+  // Still open, so the sheet didn't start over.
+  await expect(recipes.locator('[data-color="grey"]')).toContainText("Gray · 3");
+});
+
 test("the reputation section groups factions as the game does, own side open first", async ({ page }) => {
   await stubCharacter(page);
   await page.goto("/wow-forever/character/jason-kwon");

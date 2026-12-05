@@ -11,6 +11,7 @@ import CharacterSheetSkeleton from "@/games/wow-forever/components/character/Cha
 import EmptyStateNote from "@/games/wow-forever/components/shared/EmptyStateNote";
 import { characterLookupProblem } from "@mygamingassistant/api-client/wow/lib/character/characterLookupProblem";
 import type { CharacterResponse } from "@mygamingassistant/api-client/wow/types/character/characterResponse";
+import { CHARACTER_COPY } from "@mygamingassistant/api-client/wow/data/character/characterCopy";
 
 interface CharacterSheetProps {
   slug: string | null;
@@ -22,7 +23,7 @@ interface CharacterSheetProps {
 
 /** What sits under the lookup: a prompt, the sheet, its skeleton, or why Blizzard couldn't give it. */
 export default function CharacterSheet({ slug, rawSlug, shown, error, isFetching }: CharacterSheetProps) {
-  if (!rawSlug) return <EmptyStateNote message="Type your character's first name and surname to see them in their gear." />;
+  if (!rawSlug) return <EmptyStateNote message={CHARACTER_COPY.lookupPrompt} />;
   if (slug === null) return <EmptyStateNote message={characterLookupProblem({ status: 400 })} />;
   if (shown) {
     return (

@@ -3,6 +3,7 @@ import CharacterSectionNote from "@/games/wow-forever/components/character/Chara
 import CharacterProfessionGroup from "@/games/wow-forever/components/character/CharacterProfessionGroup";
 import { characterProfessionsNote } from "@mygamingassistant/api-client/wow/lib/character/characterProfessions";
 import type { CharacterResponse } from "@mygamingassistant/api-client/wow/types/character/characterResponse";
+import { CHARACTER_COPY } from "@mygamingassistant/api-client/wow/data/character/characterCopy";
 
 /**
  * The character's professions as Blizzard saved them at the last log out:
@@ -20,7 +21,7 @@ export default function CharacterProfessionsPanel({ character }: { character: Ch
   return (
     <section aria-labelledby="character-professions-heading" className="space-y-3" data-testid="character-professions">
       <h2 id="character-professions-heading" className="text-lg font-semibold">
-        Professions
+        {CHARACTER_COPY.sections.professions}
       </h2>
       {note && (
         <CharacterSectionNote testId="character-professions-note">{note}</CharacterSectionNote>
@@ -28,13 +29,13 @@ export default function CharacterProfessionsPanel({ character }: { character: Ch
       {!note && (
         <>
           <CharacterProfessionGroup
-            label="Main professions"
+            label={CHARACTER_COPY.mainProfessions}
             professions={character.professions?.primaries ?? []}
             open={open}
             onToggle={toggle}
           />
           <CharacterProfessionGroup
-            label="Secondary"
+            label={CHARACTER_COPY.secondaryProfessions}
             professions={character.professions?.secondaries ?? []}
             open={open}
             onToggle={toggle}

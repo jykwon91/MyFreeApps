@@ -1,6 +1,7 @@
 import { UserRound } from "lucide-react";
 import { useImageFailed } from "@mygamingassistant/api-client/wow/hooks/useImageFailed";
 import { characterRenderUrl } from "@mygamingassistant/api-client/wow/lib/character/characterRenderUrl";
+import { CHARACTER_COPY } from "@mygamingassistant/api-client/wow/data/character/characterCopy";
 
 interface CharacterRenderProps {
   slug: string;
@@ -18,14 +19,14 @@ export default function CharacterRender({ slug, name, hasRender }: CharacterRend
       {showImage ? (
         <img
           src={src}
-          alt={`${name} in their current gear`}
+          alt={CHARACTER_COPY.renderAlt(name)}
           className="max-h-full max-w-full object-contain drop-shadow-xl"
           onError={onError}
         />
       ) : (
         <div className="flex h-full flex-col items-center justify-center gap-2 text-slate-300">
           <UserRound className="h-16 w-16" aria-hidden />
-          <figcaption className="text-sm">Blizzard has no picture of this character yet.</figcaption>
+          <figcaption className="text-sm">{CHARACTER_COPY.noRender}</figcaption>
         </div>
       )}
     </figure>

@@ -1,6 +1,6 @@
 import { CHARACTER_API_BASE } from "../../data/character/characterConfig";
 
-/** The character's render, cropped to them by the API (Blizzard's image, served from our origin). */
-export function characterRenderUrl(slug: string): string {
-  return `${CHARACTER_API_BASE}/${encodeURIComponent(slug)}/render.png`;
+/** The character's render, cropped to them by the API (Blizzard's image, served from our origin); `base` is where the app reaches the characters. */
+export function characterRenderUrl(slug: string, base: string = CHARACTER_API_BASE): string {
+  return `${base}/${encodeURIComponent(slug)}/render.png`;
 }

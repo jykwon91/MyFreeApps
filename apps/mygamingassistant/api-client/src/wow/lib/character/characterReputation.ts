@@ -4,9 +4,8 @@ import {
   OTHER_GROUP_ID,
   OTHER_GROUP_NAME,
   REPUTATIONS_FAILED_NOTE,
-  STANDING_BARS,
   STANDING_TIER,
-  STANDING_TONES,
+  STANDING_TONE_KEYS,
   STEAMWHEEDLE_GROUP_ID,
 } from "../../data/character/characterReputationConfig";
 import { formatCount } from "./formatCount";
@@ -14,6 +13,7 @@ import { formatWhole } from "./formatWhole";
 import type { CharacterReputation } from "../../types/character/characterReputation";
 import type { CharacterReputationGroup } from "../../types/character/characterReputationGroup";
 import type { ReputationGroupData } from "../../types/character/reputationGroupData";
+import type { StandingToneName } from "../../types/character/standingToneName";
 
 const GROUPS: readonly ReputationGroupData[] = reputationGroups.groups;
 
@@ -82,14 +82,9 @@ export function formatStandingProgress(reputation: CharacterReputation): string 
   return `${formatWhole(reputation.value)} / ${formatWhole(reputation.max)}`;
 }
 
-/** The standing label's colours. */
-export function standingTone(tier: number): string {
-  return STANDING_TONES[clampTier(tier)];
-}
-
-/** The bar's fill colour. */
-export function standingBar(tier: number): string {
-  return STANDING_BARS[clampTier(tier)];
+/** What the standing's colour says, for its label and bar. */
+export function standingToneKey(tier: number): StandingToneName {
+  return STANDING_TONE_KEYS[clampTier(tier)];
 }
 
 /** A Steamwheedle town at Hostile or worse: its guards attack the character (Unfriendly only refuses to trade). */

@@ -4,10 +4,10 @@ import {
   formatStandingProgress,
   guardsAttack,
   isAtCap,
-  standingBar,
   standingPercent,
-  standingTone,
+  standingToneKey,
 } from "@mygamingassistant/api-client/wow/lib/character/characterReputation";
+import { STANDING_BAR_CLASSES, STANDING_TEXT_CLASSES } from "@/games/wow-forever/web/standingClasses";
 import type { CharacterReputation } from "@mygamingassistant/api-client/wow/types/character/characterReputation";
 
 interface CharacterReputationRowProps {
@@ -24,7 +24,7 @@ export default function CharacterReputationRow({ reputation, groupId }: Characte
         <span className="min-w-0 font-medium">{reputation.name}</span>
         <span className="flex items-baseline gap-2">
           <span
-            className={clsx("rounded-md px-2 py-0.5 text-xs font-semibold", standingTone(reputation.tier))}
+            className={clsx("rounded-md px-2 py-0.5 text-xs font-semibold", STANDING_TEXT_CLASSES[standingToneKey(reputation.tier)])}
             data-testid="character-reputation-standing"
           >
             {reputation.standing}
@@ -39,7 +39,7 @@ export default function CharacterReputationRow({ reputation, groupId }: Characte
       {!atCap && (
         <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted" aria-hidden>
           <div
-            className={clsx("h-full rounded-full", standingBar(reputation.tier))}
+            className={clsx("h-full rounded-full", STANDING_BAR_CLASSES[standingToneKey(reputation.tier)])}
             style={{ width: `${standingPercent(reputation)}%` }}
           />
         </div>

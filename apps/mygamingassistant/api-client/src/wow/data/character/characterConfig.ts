@@ -11,8 +11,9 @@ export const CHARACTER_PAGE_PATH = "/wow-forever/character";
 /** Where the character page's back arrow goes unless the visitor arrived from somewhere that said otherwise. */
 export const CHARACTER_DEFAULT_BACK: BackLinkState = { backTo: "/wow-forever", backLabel: "Back to WoW Forever" };
 
-/** The character page's API, relative to the app origin (the render is a plain <img>). */
-export const CHARACTER_API_BASE = "/api/wow/characters";
+export const CHARACTER_API_PATH = "/wow/characters";
+/** The website's address for it (the render is a plain <img>). The phone app puts its API's base URL before `CHARACTER_API_PATH` instead. */
+export const CHARACTER_API_BASE = `/api${CHARACTER_API_PATH}`;
 
 /** Blizzard's faction key as the game names it. */
 export const FACTION_LABELS: Readonly<Record<string, string>> = { alliance: "Alliance", horde: "Horde" };

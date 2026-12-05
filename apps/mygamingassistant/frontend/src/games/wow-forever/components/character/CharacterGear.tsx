@@ -3,6 +3,7 @@ import CharacterSlotList from "@/games/wow-forever/components/character/Characte
 import { PAPER_DOLL_LEFT, PAPER_DOLL_RIGHT, PAPER_DOLL_WEAPONS } from "@mygamingassistant/api-client/wow/data/character/characterConfig";
 import { itemsBySlot } from "@mygamingassistant/api-client/wow/lib/character/characterGear";
 import type { CharacterResponse } from "@mygamingassistant/api-client/wow/types/character/characterResponse";
+import { CHARACTER_COPY } from "@mygamingassistant/api-client/wow/data/character/characterCopy";
 
 /**
  * The game's character pane: armour down the left and right, the picture in
@@ -14,7 +15,7 @@ export default function CharacterGear({ character }: { character: CharacterRespo
   const name = `${character.name} ${character.surname}`;
   return (
     <section aria-label="Equipped gear" className="space-y-3">
-      <h2 className="text-lg font-semibold">Gear</h2>
+      <h2 className="text-lg font-semibold">{CHARACTER_COPY.sections.gear}</h2>
       <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_16rem_minmax(0,1fr)]">
         <div className="lg:order-2">
           <CharacterRender slug={character.slug} name={name} hasRender={character.has_render} />
@@ -23,9 +24,7 @@ export default function CharacterGear({ character }: { character: CharacterRespo
         <CharacterSlotList slots={PAPER_DOLL_RIGHT} bySlot={bySlot} className="lg:order-3" label="Right side" />
       </div>
       <CharacterSlotList slots={PAPER_DOLL_WEAPONS} bySlot={bySlot} className="sm:grid sm:grid-cols-2 sm:gap-2 sm:space-y-0 lg:grid-cols-3" label="Weapons" />
-      <p className="text-xs text-muted-foreground">
-        Stats are the ones each item rolled, from Blizzard. Tap an item for its full tooltip.
-      </p>
+      <p className="text-xs text-muted-foreground">{CHARACTER_COPY.gearNote}</p>
     </section>
   );
 }

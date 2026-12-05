@@ -633,6 +633,21 @@ test("the URL sort param restores the column sort on reload", async ({ page }) =
   await expect(marketHeader).toHaveAttribute("aria-sort", "descending");
 });
 
+test("one profession's recipes that fail to load are tried again in place", async ({ page }) => {
+  await stubPrices(page, craftingRows());
+  let fail = true;
+  await page.route(/crafting\/enchanting\.json/, (route) => (fail ? route.abort() : route.continue()));
+  await page.goto("/wow-forever/auction-house?prof=enchanting");
+  await expect(page.getByText("Couldn't load the Enchanting recipes.")).toBeVisible();
+  const visit = await page.evaluate(() => performance.timeOrigin);
+
+  fail = false;
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByTestId("price-credit").first()).toBeVisible();
+  await expect(page.getByText("Couldn't load the Enchanting recipes.")).toHaveCount(0);
+  expect(await page.evaluate(() => performance.timeOrigin)).toBe(visit);
+});
+
 test("priced pages never scroll sideways on a phone", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 800 });
   await stubPrices(page, [...craftingRows(), ...FOOD_ROWS]);

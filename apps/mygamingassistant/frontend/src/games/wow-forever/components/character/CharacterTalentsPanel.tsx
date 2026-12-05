@@ -3,6 +3,7 @@ import CharacterTalentSetView from "@/games/wow-forever/components/character/Cha
 import { characterClassId } from "@mygamingassistant/api-client/wow/lib/character/characterClassId";
 import { characterTalentsNote, talentSetLabel } from "@mygamingassistant/api-client/wow/lib/character/characterTalents";
 import type { CharacterResponse } from "@mygamingassistant/api-client/wow/types/character/characterResponse";
+import { CHARACTER_COPY } from "@mygamingassistant/api-client/wow/data/character/characterCopy";
 
 /**
  * The character's talents as Blizzard saved them at the last log out, read
@@ -16,7 +17,7 @@ export default function CharacterTalentsPanel({ character }: { character: Charac
   return (
     <section aria-labelledby="character-talents-heading" className="space-y-3" data-testid="character-talents">
       <h2 id="character-talents-heading" className="text-lg font-semibold">
-        Talents
+        {CHARACTER_COPY.sections.talents}
       </h2>
       {note && <CharacterSectionNote testId="character-talents-note">{note}</CharacterSectionNote>}
       {!note && classId !== undefined && (
@@ -31,7 +32,7 @@ export default function CharacterTalentsPanel({ character }: { character: Charac
               label={talentSetLabel(group.active, groups.length)}
             />
           ))}
-          <p className="text-xs text-muted-foreground">Talents as they were when the character last logged out.</p>
+          <p className="text-xs text-muted-foreground">{CHARACTER_COPY.talentsNote}</p>
         </>
       )}
     </section>
