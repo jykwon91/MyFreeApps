@@ -4,6 +4,7 @@ import DownrankRankLabel from "@/games/wow-forever/components/downrank/DownrankR
 import { formatAmount, formatCast, formatRate, formatShare } from "@mygamingassistant/api-client/wow/lib/downrank/downrankFormat";
 import type { DownrankBest } from "@mygamingassistant/api-client/wow/types/downrank/downrankBest";
 import type { DownrankRow } from "@mygamingassistant/api-client/wow/types/downrank/downrankRow";
+import { DOWNRANK_COPY } from "@mygamingassistant/api-client/wow/data/downrank/downrankCopy";
 
 interface DownrankRankTableProps {
   rows: readonly DownrankRow[];
@@ -19,17 +20,17 @@ export default function DownrankRankTable({ rows, best, amountWord }: DownrankRa
   return (
     <div className="hidden md:block overflow-x-auto rounded-xl border bg-card">
       <table className="w-full text-sm">
-        <caption className="sr-only">Every rank, worked out for you</caption>
+        <caption className="sr-only">{DOWNRANK_COPY.ranksListLabel}</caption>
         <thead className="border-b text-xs text-muted-foreground">
           <tr>
-            <th scope="col" className={HEAD}>Rank</th>
-            <th scope="col" className={HEAD}>Mana</th>
-            <th scope="col" className={HEAD}>Base {amountWord}</th>
-            <th scope="col" className={HEAD}>Cast</th>
-            <th scope="col" className={HEAD}>From your bonus</th>
-            <th scope="col" className={HEAD}>Total {amountWord}</th>
-            <th scope="col" className={HEAD}>Per mana</th>
-            <th scope="col" className={HEAD}>Per second</th>
+            <th scope="col" className={HEAD}>{DOWNRANK_COPY.rank}</th>
+            <th scope="col" className={HEAD}>{DOWNRANK_COPY.manaTerm}</th>
+            <th scope="col" className={HEAD}>{DOWNRANK_COPY.baseTerm(amountWord)}</th>
+            <th scope="col" className={HEAD}>{DOWNRANK_COPY.castTerm}</th>
+            <th scope="col" className={HEAD}>{DOWNRANK_COPY.bonusTerm}</th>
+            <th scope="col" className={HEAD}>{DOWNRANK_COPY.totalTerm(amountWord)}</th>
+            <th scope="col" className={HEAD}>{DOWNRANK_COPY.perManaTerm}</th>
+            <th scope="col" className={HEAD}>{DOWNRANK_COPY.perSecondTerm}</th>
           </tr>
         </thead>
         <tbody>
@@ -51,12 +52,12 @@ export default function DownrankRankTable({ rows, best, amountWord }: DownrankRa
                 <td className={CELL}>{formatAmount(row.mana)}</td>
                 <td className={CELL}>
                   {formatAmount(row.baseMin)}–{formatAmount(row.baseMax)}
-                  <span className="block text-xs text-muted-foreground">avg {formatAmount(row.baseAvg)}</span>
+                  <span className="block text-xs text-muted-foreground">{DOWNRANK_COPY.averageAmount(formatAmount(row.baseAvg))}</span>
                 </td>
                 <td className={CELL}>{formatCast(row.rank)}</td>
                 <td className={CELL}>
                   +{formatAmount(row.bonusAdded)}
-                  <span className="block text-xs text-muted-foreground">{formatShare(row.effectiveCoefficient)} of it</span>
+                  <span className="block text-xs text-muted-foreground">{DOWNRANK_COPY.shareOfBonus(formatShare(row.effectiveCoefficient))}</span>
                 </td>
                 <td className={clsx(CELL, "font-medium")}>{formatAmount(row.amount)}</td>
                 <td className={CELL} data-testid="downrank-per-mana">{formatRate(row.perMana, 2)}</td>

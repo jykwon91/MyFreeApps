@@ -1,6 +1,12 @@
 [
   {
     "date": "2026-12-04",
+    "title": "Downrank calculator remembers your bonus",
+    "summary": "Type your +healing or +spell damage once and the Downrank calculator fills it in next time, kept separately for healing and damage. The Downrank calculator link on a class page now opens on that class.",
+    "to": "/wow-forever/downrank"
+  },
+  {
+    "date": "2026-12-04",
     "title": "Buff reminders now watch your pet",
     "summary": "MGA Buffs now reminds Warlocks and Hunters, out of combat, when no demon or pet is out, or it is dead. It stays quiet while you are mounted or on a flight, and after Demonic Sacrifice. Turn it off with /mgabuffs pet. Download the new version from the Macros page.",
     "to": "/wow-forever/macros"

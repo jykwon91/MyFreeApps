@@ -56,6 +56,21 @@ test("choose a class and spell; the URL keeps it", async ({ page }) => {
   await expect(page.getByLabel("Spell", { exact: true })).toHaveValue("mage-frostbolt");
 });
 
+test("a class page opens its class, and a typed bonus is remembered", async ({ page }) => {
+  await page.goto("/wow-forever/classes/mage");
+  await page.locator("main").getByRole("link", { name: /downrank/i }).click();
+  await expect(page).toHaveURL(/\/wow-forever\/downrank\?class=mage$/);
+  await expect(page.getByLabel("Class", { exact: true })).toHaveValue("mage");
+
+  await page.getByLabel("+Spell damage").fill("250");
+  await expect(page).toHaveURL(/[?&]spell=mage-frostbolt(&|$)/);
+  await expect(page).not.toHaveURL(/[?&]class=/);
+  await page.goto(DOWNRANK + "?class=mage");
+  await expect(page.getByLabel("+Spell damage")).toHaveValue("250");
+  await page.getByLabel("Class").selectOption("priest");
+  await expect(page.getByLabel("+Healing")).toHaveValue("0");
+});
+
 test("more +healing moves the best rank per mana down; a higher level opens new ranks", async ({ page }) => {
   await page.goto(`${DOWNRANK}?spell=priest-greater-heal&lvl=60`);
   await expect(row(page, 5).getByTestId("downrank-best-mana")).toBeVisible();
@@ -68,7 +83,8 @@ test("more +healing moves the best rank per mana down; a higher level opens new 
   await expect(row(page, 5).getByTestId("downrank-best-speed")).toBeVisible();
   await expect(page.getByTestId("downrank-macro")).toHaveText(["/cast Greater Heal(Rank 3)", "/cast Greater Heal(Rank 5)"]);
 
-  await page.goto(`${DOWNRANK}?spell=priest-heal&lvl=20`);
+  // A link without a bonus would fill in the +600 just typed; this half is about level alone.
+  await page.goto(`${DOWNRANK}?spell=priest-heal&lvl=20&bonus=0`);
   await expect(row(page, 1).getByTestId("downrank-best-mana")).toBeVisible();
   await expect(row(page, 2)).toContainText("Learn at 22");
   await page.getByLabel("Your level").fill("30");

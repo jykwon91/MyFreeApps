@@ -8,6 +8,7 @@ import { useSpellbookFilters } from "@mygamingassistant/api-client/wow/hooks/use
 import { filterSpells } from "@mygamingassistant/api-client/wow/lib/spellbook/filterSpells";
 import { spellAnchorId } from "@mygamingassistant/api-client/wow/lib/spellbook/spellbookLinks";
 import type { SpellbookClass } from "@mygamingassistant/api-client/wow/types/spellbook/spellbookClass";
+import { SPELLBOOK_COPY } from "@mygamingassistant/api-client/wow/data/spellbook/spellbookCopy";
 
 /** The filters, then the matching spells grouped under their spell tab. */
 export default function SpellbookView({ data }: { data: SpellbookClass }) {
@@ -44,9 +45,9 @@ export default function SpellbookView({ data }: { data: SpellbookClass }) {
         ))
       ) : (
         <div className="space-y-2">
-          <EmptyStateNote message="No spells match these filters." />
+          <EmptyStateNote message={SPELLBOOK_COPY.empty} />
           <button type="button" onClick={reset} className="rounded-md border px-3 text-sm min-h-[44px] hover:bg-muted/40">
-            Reset filters
+            {SPELLBOOK_COPY.resetFilters}
           </button>
         </div>
       )}

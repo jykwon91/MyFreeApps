@@ -76,6 +76,16 @@ describe("Macros page", () => {
     expect(screen.getByTestId("location")).toHaveTextContent(/^\/wow-forever\/macros$/);
   });
 
+  it("picking a class keeps the URL's other params", async () => {
+    const user = userEvent.setup();
+    renderPage("/wow-forever/macros?view=tag");
+    await user.click(screen.getByRole("radio", { name: "Priest" }));
+    expect(screen.getByTestId("location")).toHaveTextContent("/wow-forever/macros?view=tag&class=priest");
+
+    await user.click(screen.getByRole("radio", { name: "All classes" }));
+    expect(screen.getByTestId("location")).toHaveTextContent(/^\/wow-forever\/macros\?view=tag$/);
+  });
+
   it("opens on the class in the URL, else the last class picked", () => {
     const { unmount } = renderPage("/wow-forever/macros?class=warlock");
     expect(screen.getByRole("radio", { name: "Warlock" })).toHaveAttribute("aria-checked", "true");

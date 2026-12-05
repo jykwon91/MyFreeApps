@@ -7,6 +7,7 @@ import type { WowClassId } from "@mygamingassistant/api-client/wow/data/classes"
 import { fileIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIconUrls";
 import { spellAnchorId } from "@mygamingassistant/api-client/wow/lib/spellbook/spellbookLinks";
 import type { SpellbookSpell } from "@mygamingassistant/api-client/wow/types/spellbook/spellbookSpell";
+import { SPELLBOOK_COPY } from "@mygamingassistant/api-client/wow/data/spellbook/spellbookCopy";
 
 interface SpellCardProps {
   classId: WowClassId;
@@ -29,14 +30,14 @@ export default function SpellCard({ classId, spell, targeted }: SpellCardProps) 
           <p className="text-sm text-muted-foreground">
             {spell.firstLevel !== null ? (
               <>
-                From <SpellRankLevel level={spell.firstLevel} classic={first?.levelClassic ?? false} />
+                {SPELLBOOK_COPY.from} <SpellRankLevel level={spell.firstLevel} classic={first?.levelClassic ?? false} />
               </>
             ) : spell.talent !== null ? (
-              "Opens in the talent tree"
+              SPELLBOOK_COPY.opensInTalentTree
             ) : (
               <SpellRankLevel level={null} classic={false} />
             )}
-            {ranks > 1 ? ` · ${ranks} ranks` : null}
+            {ranks > 1 ? ` · ${SPELLBOOK_COPY.rankCount(ranks)}` : null}
           </p>
         </div>
       </div>
@@ -47,8 +48,8 @@ export default function SpellCard({ classId, spell, targeted }: SpellCardProps) 
       ) : (
         <details open={targeted} className="group">
           <summary className="flex min-h-[44px] cursor-pointer items-center text-sm font-medium" data-testid="spell-ranks-toggle">
-            <span className="group-open:hidden">Show all {ranks} ranks</span>
-            <span className="hidden group-open:inline">Hide ranks</span>
+            <span className="group-open:hidden">{SPELLBOOK_COPY.showRanks(ranks)}</span>
+            <span className="hidden group-open:inline">{SPELLBOOK_COPY.hideRanks}</span>
           </summary>
           <ul data-testid="spell-rank-list">
             {spell.ranks.map((r) => (

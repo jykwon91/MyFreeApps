@@ -1,5 +1,6 @@
 import { Gauge, Zap } from "lucide-react";
 import type { DownrankBest } from "@mygamingassistant/api-client/wow/types/downrank/downrankBest";
+import { DOWNRANK_COPY } from "@mygamingassistant/api-client/wow/data/downrank/downrankCopy";
 
 interface DownrankBestChipsProps {
   rank: number;
@@ -16,13 +17,13 @@ export default function DownrankBestChips({ rank, best }: DownrankBestChipsProps
       {best.perMana === rank ? (
         <span className={`${CHIP} border-sky-500 text-sky-700 dark:text-sky-300`} data-testid="downrank-best-mana">
           <Gauge className="h-3 w-3" aria-hidden />
-          Most per mana
+          {DOWNRANK_COPY.mostPerManaChip}
         </span>
       ) : null}
       {best.perSecond === rank ? (
         <span className={`${CHIP} border-amber-500 text-amber-700 dark:text-amber-300`} data-testid="downrank-best-speed">
           <Zap className="h-3 w-3" aria-hidden />
-          Most per second
+          {DOWNRANK_COPY.mostPerSecondChip}
         </span>
       ) : null}
     </span>

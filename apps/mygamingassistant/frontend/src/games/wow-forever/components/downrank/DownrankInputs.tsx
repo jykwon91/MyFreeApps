@@ -7,6 +7,7 @@ import { levelCap, playerLevel } from "@mygamingassistant/api-client/wow/data/le
 import type { DownrankFamily } from "@mygamingassistant/api-client/wow/types/downrank/downrankFamily";
 import type { DownrankSettings } from "@mygamingassistant/api-client/wow/types/downrank/downrankSettings";
 import ClassSelect from "@/games/wow-forever/components/shared/ClassSelect";
+import { DOWNRANK_COPY } from "@mygamingassistant/api-client/wow/data/downrank/downrankCopy";
 
 interface DownrankInputsProps {
   families: readonly DownrankFamily[];
@@ -28,10 +29,10 @@ export default function DownrankInputs({ families, family, settings, onChange }:
   const spells = families.filter((f) => f.classId === family.classId);
   const word = DOWNRANK_AMOUNT_WORD[family.kind];
   return (
-    <section className="rounded-xl border bg-card p-3 sm:p-4 space-y-3" aria-label="Your character">
+    <section className="rounded-xl border bg-card p-3 sm:p-4 space-y-3" aria-label={DOWNRANK_COPY.inputsLabel}>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <div className="flex flex-col gap-1">
-          <label htmlFor="downrank-class" className="text-xs font-medium text-muted-foreground">Class</label>
+          <label htmlFor="downrank-class" className="text-xs font-medium text-muted-foreground">{DOWNRANK_COPY.classLabel}</label>
           <ClassSelect
             id="downrank-class"
             value={family.classId}
@@ -44,7 +45,7 @@ export default function DownrankInputs({ families, family, settings, onChange }:
           />
         </div>
         <div className="flex flex-col gap-1">
-          <label htmlFor="downrank-spell" className="text-xs font-medium text-muted-foreground">Spell</label>
+          <label htmlFor="downrank-spell" className="text-xs font-medium text-muted-foreground">{DOWNRANK_COPY.spellLabel}</label>
           <Select id="downrank-spell" value={family.id} onChange={(e) => onChange({ familyId: e.target.value })} className={SELECT_CLASS}>
             {spells.map((f) => (
               <option key={f.id} value={f.id}>{f.name}</option>
@@ -52,7 +53,7 @@ export default function DownrankInputs({ families, family, settings, onChange }:
           </Select>
         </div>
         <NumberField
-          label="Your level"
+          label={DOWNRANK_COPY.levelLabel}
           value={settings.level}
           min={1}
           max={levelCap()}
@@ -70,17 +71,17 @@ export default function DownrankInputs({ families, family, settings, onChange }:
         />
       </div>
       <details className="rounded-lg border px-3 py-2" open={settings.talentPct > 0 || settings.manaPct > 0}>
-        <summary className="cursor-pointer min-h-[44px] flex items-center text-sm font-medium">Talents (optional)</summary>
+        <summary className="cursor-pointer min-h-[44px] flex items-center text-sm font-medium">{DOWNRANK_COPY.talentsHeading}</summary>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
           <NumberField
-            label={`% more ${word} from talents`}
+            label={DOWNRANK_COPY.talentAmountLabel(word)}
             value={settings.talentPct}
             min={0}
             max={MAX_TALENT_PCT}
             onChange={(v) => onChange({ talentPct: clamp(v, MAX_TALENT_PCT) })}
           />
           <NumberField
-            label="% less mana from talents"
+            label={DOWNRANK_COPY.talentManaLabel}
             value={settings.manaPct}
             min={0}
             max={MAX_TALENT_PCT}
@@ -88,8 +89,7 @@ export default function DownrankInputs({ families, family, settings, onChange }:
           />
         </div>
         <p className="pt-2 text-xs text-muted-foreground">
-          Add up your talents yourself (for example 10% more healing and 10% less mana). The % more applies to
-          the whole amount, bonus included. Talents that shorten a cast aren&apos;t counted.
+          {DOWNRANK_COPY.talentsNote}
         </p>
       </details>
     </section>

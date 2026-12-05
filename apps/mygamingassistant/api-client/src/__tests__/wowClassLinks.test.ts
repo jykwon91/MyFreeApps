@@ -11,12 +11,12 @@ describe("a class page's links", () => {
       "/wow-forever/spellbook/mage",
       "/wow-forever/talents/mage",
       "/wow-forever/macros?class=mage",
-      "/wow-forever/downrank",
+      "/wow-forever/downrank?class=mage",
       "/wow-forever/map",
       "/wow-forever/changes?cat=spells&class=mage",
       "/wow-forever/changes?cat=talents&class=mage",
     ]);
-    expect(hrefs("rogue")).not.toContain("/wow-forever/downrank");
+    expect(hrefs("rogue").filter((href) => href.startsWith("/wow-forever/downrank"))).toEqual([]);
   });
 
   it("filters the Changes page to the class, with or without a category", () => {

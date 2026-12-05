@@ -2,13 +2,9 @@ import { Link } from "react-router-dom";
 import type { WowClassId } from "@mygamingassistant/api-client/wow/data/classes";
 import { changesHref, downrankHref, talentHref } from "@mygamingassistant/api-client/wow/lib/spellbook/spellbookLinks";
 import type { SpellbookSpell } from "@mygamingassistant/api-client/wow/types/spellbook/spellbookSpell";
+import { CHANGE_LABEL, SPELLBOOK_COPY } from "@mygamingassistant/api-client/wow/data/spellbook/spellbookCopy";
 
 const LINK = "inline-flex min-h-[44px] items-center rounded-md px-1 text-sm text-primary underline-offset-2 hover:underline";
-
-const CHANGE_LABEL = {
-  changed: "Different from Classic",
-  new: "New in Forever",
-} as const;
 
 interface SpellCardLinksProps {
   classId: WowClassId;
@@ -22,17 +18,17 @@ export default function SpellCardLinks({ classId, spell }: SpellCardLinksProps) 
     <div className="flex flex-wrap gap-x-3">
       {spell.change !== null ? (
         <Link to={changesHref(classId, spell.name)} className={LINK} data-testid="spell-change-link">
-          {CHANGE_LABEL[spell.change]} — see what changed
+          {SPELLBOOK_COPY.changeLink(CHANGE_LABEL[spell.change])}
         </Link>
       ) : null}
       {spell.talent !== null ? (
         <Link to={talentHref(classId, spell.talent)} className={LINK} data-testid="spell-talent-link">
-          From a talent — open it in the calculator
+          {SPELLBOOK_COPY.talentLink}
         </Link>
       ) : null}
       {spell.downrank !== null ? (
         <Link to={downrankHref(spell.downrank)} className={LINK} data-testid="spell-downrank-link">
-          Which rank to cast? Downrank calculator
+          {SPELLBOOK_COPY.downrankLink}
         </Link>
       ) : null}
     </div>

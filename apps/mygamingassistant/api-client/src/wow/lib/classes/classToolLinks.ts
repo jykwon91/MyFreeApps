@@ -1,6 +1,6 @@
 import { CLASSES_COPY } from "../../data/classes/classesCopy";
 import type { WowClass } from "../../data/classes";
-import { DOWNRANK_PATH } from "../../data/downrank/downrankConfig";
+import { DOWNRANK_CLASS_PARAM, DOWNRANK_PATH } from "../../data/downrank/downrankConfig";
 import { MACRO_CLASS_PARAM, MACROS_PAGE_PATH } from "../../data/macros/macroClassFilter";
 import { SPELLBOOK_PATH } from "../../data/spellbook/spellbookConfig";
 import { TALENTS_PATH } from "../../data/talents/talentConfig";
@@ -12,7 +12,11 @@ import type { ClassToolLink } from "../../types/classes/classToolLink";
 export function classToolLinks(wowClass: WowClass): readonly ClassToolLink[] {
   const { id, name, specs } = wowClass;
   const hasDownrank = specs.some((s) => s.role === "caster" || s.role === "healer");
-  const downrank = { href: DOWNRANK_PATH, label: CLASSES_COPY.downrank, description: CLASSES_COPY.downrankDescription };
+  const downrank = {
+    href: `${DOWNRANK_PATH}?${new URLSearchParams({ [DOWNRANK_CLASS_PARAM]: id }).toString()}`,
+    label: CLASSES_COPY.downrank,
+    description: CLASSES_COPY.downrankDescription,
+  };
   return [
     { href: `${SPELLBOOK_PATH}/${id}`, label: CLASSES_COPY.spellbook(name), description: CLASSES_COPY.spellbookDescription },
     { href: `${TALENTS_PATH}/${id}`, label: CLASSES_COPY.talents(name), description: CLASSES_COPY.talentsDescription },

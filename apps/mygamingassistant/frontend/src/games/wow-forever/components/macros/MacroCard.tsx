@@ -1,9 +1,9 @@
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
 import MacroCopyButton from "@/games/wow-forever/components/macros/MacroCopyButton";
-import { MACRO_MAX_LENGTH } from "@mygamingassistant/api-client/wow/data/macros/macroMaxLength";
 import { SYNTAX_NOTES } from "@mygamingassistant/api-client/wow/data/macros/macroSyntaxNotes";
 import type { MacroSyntax } from "@mygamingassistant/api-client/wow/types/macros/macroSyntax";
 import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
+import { MACROS_COPY } from "@mygamingassistant/api-client/wow/data/macros/macrosCopy";
 
 interface MacroCardProps {
   title: string;
@@ -45,13 +45,13 @@ export default function MacroCard({
         {text}
       </pre>
       <p className="text-xs text-muted-foreground">
-        {text.length} of {MACRO_MAX_LENGTH} characters
+        {MACROS_COPY.characterCount(text.length)}
         {names.length > 0 && (
           <>
             {" · "}
             {missing.length === 0
-              ? `Names checked against the Forever client: ${names.join(", ")}`
-              : `Not found in the Forever client: ${missing.join(", ")}`}
+              ? MACROS_COPY.namesChecked(names)
+              : MACROS_COPY.namesMissing(missing)}
           </>
         )}
       </p>

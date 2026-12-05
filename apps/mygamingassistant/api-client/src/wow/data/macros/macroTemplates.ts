@@ -1,3 +1,4 @@
+import type { MacroStep } from "../../types/macros/macroStep";
 import type { MacroTemplate } from "../../types/macros/macroTemplate";
 
 /** Shown in a template until the player types a spell name. */
@@ -30,11 +31,14 @@ export const MOUSEOVER_TEMPLATES: readonly MacroTemplate[] = [
   },
 ];
 
-export const MACRO_STEPS: readonly string[] = [
-  "Type /macro in chat (or press Esc and choose Macros) to open the macro window.",
-  "Choose New, type a name and pick the red question-mark icon. With #showtooltip at the top, it turns into your spell's icon.",
-  "Press Copy on a macro here and paste it into the big text box.",
-  "Drag the macro's icon from the window onto your action bar.",
+export const MACRO_STEPS: readonly MacroStep[] = [
+  { id: "open", text: "Type /macro in chat (or press Esc and choose Macros) to open the macro window." },
+  {
+    id: "create",
+    text: "Choose New, type a name and pick the red question-mark icon. With #showtooltip at the top, it turns into your spell's icon.",
+  },
+  { id: "paste", text: "Press Copy on a macro here and paste it into the big text box." },
+  { id: "drag", text: "Drag the macro's icon from the window onto your action bar." },
 ];
 
 export const MACRO_TIPS: readonly string[] = [

@@ -4,6 +4,7 @@ import DownrankRankLabel from "@/games/wow-forever/components/downrank/DownrankR
 import { formatAmount, formatCast, formatRate, formatShare } from "@mygamingassistant/api-client/wow/lib/downrank/downrankFormat";
 import type { DownrankBest } from "@mygamingassistant/api-client/wow/types/downrank/downrankBest";
 import type { DownrankRow } from "@mygamingassistant/api-client/wow/types/downrank/downrankRow";
+import { DOWNRANK_COPY } from "@mygamingassistant/api-client/wow/data/downrank/downrankCopy";
 
 interface DownrankRankCardsProps {
   rows: readonly DownrankRow[];
@@ -17,7 +18,7 @@ const VALUE = "tabular-nums";
 /** Every rank as a card, below `md` — the table's columns as label / value pairs. */
 export default function DownrankRankCards({ rows, best, amountWord }: DownrankRankCardsProps) {
   return (
-    <ul className="md:hidden space-y-3" aria-label="Every rank, worked out for you">
+    <ul className="md:hidden space-y-3" aria-label={DOWNRANK_COPY.ranksListLabel}>
       {rows.map((row) => {
         const isBest = best.perMana === row.rank.rank || best.perSecond === row.rank.rank;
         return (
@@ -33,35 +34,35 @@ export default function DownrankRankCards({ rows, best, amountWord }: DownrankRa
             </div>
             <dl className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-sm">
               <div>
-                <dt className={TERM}>Total {amountWord}</dt>
+                <dt className={TERM}>{DOWNRANK_COPY.totalTerm(amountWord)}</dt>
                 <dd className={clsx(VALUE, "font-medium")}>{formatAmount(row.amount)}</dd>
               </div>
               <div>
-                <dt className={TERM}>Mana</dt>
+                <dt className={TERM}>{DOWNRANK_COPY.manaTerm}</dt>
                 <dd className={VALUE}>{formatAmount(row.mana)}</dd>
               </div>
               <div>
-                <dt className={TERM}>Per mana</dt>
+                <dt className={TERM}>{DOWNRANK_COPY.perManaTerm}</dt>
                 <dd className={VALUE}>{formatRate(row.perMana, 2)}</dd>
               </div>
               <div>
-                <dt className={TERM}>Per second</dt>
+                <dt className={TERM}>{DOWNRANK_COPY.perSecondTerm}</dt>
                 <dd className={VALUE}>{formatRate(row.perSecond, 1)}</dd>
               </div>
               <div>
-                <dt className={TERM}>Base {amountWord}</dt>
+                <dt className={TERM}>{DOWNRANK_COPY.baseTerm(amountWord)}</dt>
                 <dd className={VALUE}>
-                  {formatAmount(row.baseMin)}–{formatAmount(row.baseMax)} (avg {formatAmount(row.baseAvg)})
+                  {formatAmount(row.baseMin)}–{formatAmount(row.baseMax)} ({DOWNRANK_COPY.averageAmount(formatAmount(row.baseAvg))})
                 </dd>
               </div>
               <div>
-                <dt className={TERM}>Cast</dt>
+                <dt className={TERM}>{DOWNRANK_COPY.castTerm}</dt>
                 <dd>{formatCast(row.rank)}</dd>
               </div>
               <div className="col-span-2">
-                <dt className={TERM}>From your bonus</dt>
+                <dt className={TERM}>{DOWNRANK_COPY.bonusTerm}</dt>
                 <dd className={VALUE}>
-                  +{formatAmount(row.bonusAdded)} ({formatShare(row.effectiveCoefficient)} of it)
+                  +{formatAmount(row.bonusAdded)} ({DOWNRANK_COPY.shareOfBonus(formatShare(row.effectiveCoefficient))})
                 </dd>
               </div>
             </dl>
