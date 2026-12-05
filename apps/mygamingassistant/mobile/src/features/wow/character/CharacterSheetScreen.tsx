@@ -45,7 +45,8 @@ export default function CharacterSheetScreen() {
         </>
       );
     }
-    if (query.isError) return <CharacterSheetError error={query.error} onRetry={query.refetch} />;
+    // An answer for some other name is a failed lookup too: waiting on it would never end.
+    if (query.isError || query.currentData) return <CharacterSheetError error={query.error ?? { status: 502 }} onRetry={query.refetch} />;
     return <CharacterSheetSkeleton />;
   }
 

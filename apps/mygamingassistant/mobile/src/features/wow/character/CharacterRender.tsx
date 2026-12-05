@@ -37,7 +37,7 @@ export default function CharacterRender({ character, answeredAt }: CharacterRend
         <Image
           accessibilityLabel={CHARACTER_COPY.renderAlt(characterFullName(character))}
           accessible
-          cachePolicy="memory-disk"
+          cachePolicy="memory"
           contentFit="contain"
           onError={onError}
           source={{ uri, cacheKey: characterRenderCacheKey(character, answeredAt) }}

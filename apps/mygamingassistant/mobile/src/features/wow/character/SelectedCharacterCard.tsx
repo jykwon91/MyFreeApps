@@ -1,4 +1,3 @@
-import { useGetCharacterQuery } from "@mygamingassistant/api-client/wow/api/wowCharacterApi";
 import { CHARACTER_COPY } from "@mygamingassistant/api-client/wow/data/character/characterCopy";
 import { canRetryLookup } from "@mygamingassistant/api-client/wow/lib/character/characterLookupProblem";
 import type { CharacterResponse } from "@mygamingassistant/api-client/wow/types/character/characterResponse";
@@ -15,14 +14,14 @@ interface SelectedCharacterCardProps {
   name: string;
   /** Undefined until Blizzard answers, or when it can't. */
   character: CharacterResponse | undefined;
+  /** Why it couldn't, if it couldn't. */
+  error: unknown;
 }
 
 /** The character MGA's pages use: the usual way into its sheet. */
-export default function SelectedCharacterCard({ slug, name, character }: SelectedCharacterCardProps) {
+export default function SelectedCharacterCard({ slug, name, character, error }: SelectedCharacterCardProps) {
   const { colors, spacing, radius, fontSize } = useTheme();
   const router = useRouter();
-  // The same request useSelectedCharacter makes, asked here only for whether it failed.
-  const { error } = useGetCharacterQuery(slug);
   const muted = { fontSize: fontSize.sm, color: colors.mutedForeground };
   let line: string | null = null;
   if (character) line = CHARACTER_COPY.levelLine(character.level, character.race, character.class_name);

@@ -1,5 +1,6 @@
 import { CHARACTER_COPY } from "@mygamingassistant/api-client/wow/data/character/characterCopy";
 import { characterItemQuality } from "@mygamingassistant/api-client/wow/lib/character/characterItemQuality";
+import { characterSlotLine } from "@mygamingassistant/api-client/wow/lib/character/characterSlotLine";
 import type { CharacterItem } from "@mygamingassistant/api-client/wow/types/character/characterItem";
 import type { WowIcon } from "@mygamingassistant/api-client/wow/types/icons/wowIcon";
 import { Chip, useTheme } from "@platform/mobile";
@@ -7,7 +8,7 @@ import ChevronDown from "lucide-react-native/icons/chevron-down";
 import ChevronUp from "lucide-react-native/icons/chevron-up";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
-import { CHARACTER_CHEVRON_SIZE, CHARACTER_ITEM_ICON_SIZE, CHARACTER_MESSAGES, CHARACTER_TEST_IDS } from "../../../constants/wowCharacter";
+import { CHARACTER_CHEVRON_SIZE, CHARACTER_ITEM_ICON_SIZE, CHARACTER_TEST_IDS } from "../../../constants/wowCharacter";
 import { useWowQualityColors } from "../../../hooks/useWowQualityColors";
 import { useWowToneColors } from "../../../hooks/useWowToneColors";
 import { characterSlotLabel } from "../../../utils/characterSlotLabel";
@@ -41,7 +42,7 @@ export default function CharacterSlotRow({ slot, item, icon }: CharacterSlotRowP
         <GameIcon icon={icon} size={CHARACTER_ITEM_ICON_SIZE} />
         <View style={{ flex: 1, gap: spacing.xs }}>
           <Text style={{ fontSize: fontSize.md, fontWeight: "600", color: qualityColors[characterItemQuality(item.quality)] }}>{item.name}</Text>
-          <Text style={small}>{CHARACTER_MESSAGES.slotLine(slot, item.item_level)}</Text>
+          <Text style={small}>{characterSlotLine(slot, item.item_level)}</Text>
           {item.stats.length > 0 ? (
             <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: spacing.sm }}>
               {item.stats.map((stat, index) => (

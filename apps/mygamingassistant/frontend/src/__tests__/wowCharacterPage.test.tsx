@@ -323,6 +323,15 @@ describe("WowCharacterPage", () => {
     expect(within(details).getByText(/It hums/)).toBeInTheDocument();
   });
 
+  it("says no item level for an item Blizzard gives none, in the row or its tooltip", () => {
+    mockQuery.mockReturnValue(query({ data: { ...CHARACTER, items: CHARACTER.items.map((each) => ({ ...each, item_level: 0 })) } }));
+    renderAt("/wow-forever/character/jason-kwon");
+    const staff = screen.getByRole("button", { name: /Rod of the Sleepwalker/ });
+    expect(staff).not.toHaveTextContent(/ilvl/);
+    fireEvent.click(staff);
+    expect(screen.getByTestId("character-item-details")).not.toHaveTextContent(/item level/i);
+  });
+
   it("draws empty sockets, the off hand a two-hander fills, and no empty ammo slot", () => {
     mockQuery.mockReturnValue(query({ data: CHARACTER }));
     renderAt("/wow-forever/character/jason-kwon");

@@ -9,6 +9,7 @@ import { characterItemQuality } from "@mygamingassistant/api-client/wow/lib/char
 import { itemIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIcons";
 import type { PaperDollSlot } from "@mygamingassistant/api-client/wow/types/character/paperDollSlot";
 import type { SlotContent } from "@mygamingassistant/api-client/wow/types/character/slotContent";
+import { characterSlotLine } from "@mygamingassistant/api-client/wow/lib/character/characterSlotLine";
 import { CHARACTER_COPY } from "@mygamingassistant/api-client/wow/data/character/characterCopy";
 
 interface CharacterSlotRowProps {
@@ -45,7 +46,7 @@ export default function CharacterSlotRow({ slot, content }: CharacterSlotRowProp
               {item.name}
             </span>
             <span className="shrink-0 text-xs text-muted-foreground">
-              {slot.label} · ilvl {item.item_level}
+              {characterSlotLine(slot.label, item.item_level)}
             </span>
           </span>
           {item.stats.length > 0 ? (

@@ -29,29 +29,34 @@ export function useCharacterLookup() {
 
   async function submit(): Promise<void> {
     if (isAsking.current || !name.trim()) return;
-    // The answer, or why there is none, goes under the field: neither may end up behind the keyboard.
-    Keyboard.dismiss();
     const slug = characterSlugFromName(name);
     if (slug === null) {
       setProblem(CHARACTER_BAD_NAME_MESSAGE);
       return;
     }
+    // The answer, or why there is none, goes under the field: neither may end up behind the keyboard.
+    Keyboard.dismiss();
     isAsking.current = true;
     setIsLooking(true);
     setProblem(undefined);
+    let hasLeft = false;
+    const stopWatching = navigation.addListener("blur", () => {
+      hasLeft = true;
+    });
     try {
       await lookUp(slug, true).unwrap();
     } catch (error) {
       setProblem(characterLookupProblem(error));
       return;
     } finally {
+      stopWatching();
       isAsking.current = false;
       setIsLooking(false);
     }
     remember(slug);
     setName("");
-    // Someone who has moved on meanwhile isn't pulled to the sheet.
-    if (navigation.isFocused()) router.push(characterHref(slug));
+    // Someone who has moved on meanwhile, even if they have come back, isn't pulled to the sheet.
+    if (!hasLeft) router.push(characterHref(slug));
   }
 
   return { name, problem, isLooking, type, submit };

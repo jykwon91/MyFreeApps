@@ -3,6 +3,8 @@ import { characterBadges } from "../wow/lib/character/characterBadges";
 import { characterFullName } from "../wow/lib/character/characterFullName";
 import { characterGuildTag } from "../wow/lib/character/characterGuildTag";
 import { characterItemDetailLines } from "../wow/lib/character/characterItemDetailLines";
+import { characterSlotLine } from "../wow/lib/character/characterSlotLine";
+import { knownItemLevel } from "../wow/lib/character/knownItemLevel";
 import { canRetryLookup } from "../wow/lib/character/characterLookupProblem";
 import type { CharacterItem } from "../wow/types/character/characterItem";
 
@@ -36,6 +38,15 @@ describe("an equipped item's tooltip", () => {
     const lines = characterItemDetailLines(bare);
     expect(lines.map((line) => line.text)).toEqual(["Two-Hand", "a", "a", "Item level 32"]);
     expect(new Set(lines.map((line) => line.key)).size).toBe(lines.length);
+  });
+});
+
+describe("an item level", () => {
+  it("is said only when there is one: Blizzard answers 0 where there is none", () => {
+    expect([knownItemLevel(63), knownItemLevel(0), knownItemLevel(null)]).toEqual([63, null, null]);
+    expect(characterSlotLine("Head", 63)).toBe("Head · ilvl 63");
+    expect(characterSlotLine("Head", 0)).toBe("Head");
+    expect(characterItemDetailLines({ ...item, item_level: 0 }).map((line) => line.text).join()).not.toMatch(/item level/i);
   });
 });
 

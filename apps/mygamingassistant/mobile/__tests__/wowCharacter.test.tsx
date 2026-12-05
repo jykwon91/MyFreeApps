@@ -134,6 +134,8 @@ describe("the character hub", () => {
     expect(await screen.findByText(message)).toBeTruthy();
     expect(field().props.value).toBe(name);
     expect(field().props.accessibilityLabel).toContain(message);
+    // Put away only for a request that is sent: a name to be corrected keeps the keyboard.
+    expect(dismiss).toHaveBeenCalledTimes(route ? 1 : 0);
     expect(screen.queryByTestId(CHARACTER_TEST_IDS.sheet)).toBeNull();
     expect(screen.queryByTestId(CHARACTER_TEST_IDS.recent)).toBeNull();
     await fireEvent.changeText(field(), `${name}x`);
@@ -176,6 +178,35 @@ describe("the character hub", () => {
     await act(async () => router.push(`${HUB}/jos%C3%A9-kwon`));
     expect(await screen.findByRole("header", { name: "José Kwon" })).toBeTruthy();
     expect(readStored(RECENT_CHARACTERS_STORAGE_KEY, (raw) => raw as string[], [])).toEqual(["josé-kwon"]);
+  });
+
+  it("opens nothing for someone who left the hub and came back before the answer", async () => {
+    let answer: () => void = () => {};
+    writeStored(RECENT_CHARACTERS_STORAGE_KEY, ["ada-vale"]);
+    api({
+      [ASK]: () => new Promise((resolve) => (answer = () => resolve({ status: 200, data: jasonKwon() }))),
+      "GET /wow/characters/ada-vale": ok(jasonKwon({ slug: "ada-vale", name: "Ada", surname: "Vale" })),
+    });
+    await renderApp(HUB);
+    await lookUp("Jason Kwon");
+    await fireEvent.press(screen.getByRole("button", { name: "Ada Vale" }));
+    await screen.findByRole("header", { name: "Ada Vale" });
+    await act(async () => router.back());
+    await act(async () => answer());
+    expect(screen.getByTestId(CHARACTER_TEST_IDS.hub)).toBeTruthy();
+    expect(screen.queryByTestId(CHARACTER_TEST_IDS.sheet)).toBeNull();
+    expect(within(screen.getByTestId(CHARACTER_TEST_IDS.recent)).getByRole("button", { name: "Jason Kwon" })).toBeTruthy();
+  });
+
+  it("asks for the selected character again on a pull down", async () => {
+    saveSelected(30);
+    let up = false;
+    api({ [ASK]: () => (up ? { status: 200, data: jasonKwon() } : { status: 502, data: null }) });
+    await renderApp(HUB);
+    await screen.findByRole("button", { name: `MGA's pages use Jason Kwon, ${CHARACTER_MESSAGES.selectedFailed}` });
+    up = true;
+    await act(async () => screen.getByTestId(CHARACTER_TEST_IDS.hub).props.refreshControl.props.onRefresh());
+    expect(await screen.findByRole("button", { name: "MGA's pages use Jason Kwon, Level 37 Gnome Warlock" })).toBeTruthy();
   });
 
   it("shows the selected character on a card of its own, left out of the names looked up before", async () => {
@@ -246,6 +277,21 @@ describe("a character's sheet", () => {
     expect(await screen.findByText(message)).toBeTruthy();
     await fireEvent.press(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByRole("header", { name: "Jason Kwon" })).toBeTruthy();
+  });
+
+  it("says the lookup failed, rather than waiting for ever, when the answer is for another name", async () => {
+    api({ [ASK]: ok(jasonKwon({ slug: "someone-else" })) });
+    await renderApp(SHEET);
+    expect(await screen.findByText(CHARACTER_UPSTREAM_MESSAGE)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
+    expect(screen.queryByRole("progressbar", { name: CHARACTER_MESSAGES.loadingSheet })).toBeNull();
+  });
+
+  it("reads the guild out by name, not in the game's angle brackets", async () => {
+    api();
+    await renderApp(SHEET);
+    expect(await screen.findByLabelText("Guild topdeadcenter")).toBeTruthy();
+    expect(screen.getByText("<topdeadcenter>")).toBeTruthy();
   });
 
   it("offers to try again with no connection", async () => {
@@ -332,6 +378,8 @@ describe("a character's sheet", () => {
     await renderApp(SHEET);
     const picture = await screen.findByLabelText(PICTURE);
     expect(JSON.stringify(picture.props.source)).toContain("/api/wow/characters/jason-kwon/render.png");
+    // A copy filed anew every few minutes would pile up on disk.
+    expect(picture.props.cachePolicy).toBe("memory");
   });
 
   it.each([jasonKwon().last_login, null])(
@@ -365,6 +413,15 @@ describe("a character's sheet", () => {
 });
 
 describe("the gear", () => {
+  it("says no item level for an item Blizzard gives none: row, screen reader or tooltip", async () => {
+    api({ [ASK]: ok(jasonKwon({ items: jasonKwon().items.map((each) => ({ ...each, item_level: 0 })) })) });
+    await renderApp(SHEET);
+    const row = await screen.findByRole("button", { name: "Rare, Rod of the Sleepwalker, Main hand, +11 Intellect" });
+    expect(screen.queryByText(/ilvl/)).toBeNull();
+    await fireEvent.press(row);
+    expect(within(screen.getByTestId(CHARACTER_TEST_IDS.details)).queryByText(/item level/i)).toBeNull();
+  });
+
   it("lists the sockets in paper-doll order, empty ones saying why", async () => {
     api();
     await renderApp(SHEET);

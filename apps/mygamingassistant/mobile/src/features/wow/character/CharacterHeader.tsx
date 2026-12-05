@@ -2,11 +2,12 @@ import { CHARACTER_COPY } from "@mygamingassistant/api-client/wow/data/character
 import { characterBadges } from "@mygamingassistant/api-client/wow/lib/character/characterBadges";
 import { characterFullName } from "@mygamingassistant/api-client/wow/lib/character/characterFullName";
 import { characterGuildTag } from "@mygamingassistant/api-client/wow/lib/character/characterGuildTag";
+import { knownItemLevel } from "@mygamingassistant/api-client/wow/lib/character/knownItemLevel";
 import { relativeTime } from "@mygamingassistant/api-client/wow/lib/serverStatusTime";
 import type { CharacterResponse } from "@mygamingassistant/api-client/wow/types/character/characterResponse";
 import { Chip, useTheme } from "@platform/mobile";
 import { Text, View } from "react-native";
-import { CHARACTER_TEST_IDS } from "../../../constants/wowCharacter";
+import { CHARACTER_MESSAGES, CHARACTER_TEST_IDS } from "../../../constants/wowCharacter";
 import CharacterRender from "./CharacterRender";
 import UseCharacter from "./UseCharacter";
 
@@ -20,8 +21,8 @@ export default function CharacterHeader({ character, answeredAt }: CharacterHead
   const { colors, spacing, fontSize } = useTheme();
   const name = characterFullName(character);
   const guild = characterGuildTag(character.guild);
-  const badges = [...characterBadges(character), ...(guild ? [guild] : [])];
-  const itemLevel = character.equipped_item_level ? ` · ${CHARACTER_COPY.itemLevel(character.equipped_item_level)}` : "";
+  const level = knownItemLevel(character.equipped_item_level);
+  const itemLevel = level === null ? "" : ` · ${CHARACTER_COPY.itemLevel(level)}`;
   return (
     <View style={{ gap: spacing.sm }}>
       <CharacterRender answeredAt={answeredAt} character={character} />
@@ -33,9 +34,15 @@ export default function CharacterHeader({ character, answeredAt }: CharacterHead
         {itemLevel}
       </Text>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }} testID={CHARACTER_TEST_IDS.chips}>
-        {badges.map((badge) => (
+        {characterBadges(character).map((badge) => (
           <Chip key={badge} label={badge} />
         ))}
+        {character.guild && guild ? (
+          // The game's angle brackets would be read out as "less than".
+          <View accessibilityLabel={CHARACTER_MESSAGES.guild(character.guild)} accessible>
+            <Chip label={guild} />
+          </View>
+        ) : null}
       </View>
       {character.last_login ? (
         <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>{CHARACTER_COPY.lastLogOut(relativeTime(character.last_login))}</Text>
