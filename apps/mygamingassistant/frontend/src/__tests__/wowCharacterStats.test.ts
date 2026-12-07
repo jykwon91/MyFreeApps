@@ -5,6 +5,7 @@ import {
   formatDamageRange,
   formatPercent,
   parseStatsTab,
+  signedAttackPower,
   statBonus,
   summaryLines,
   tabLines,
@@ -92,5 +93,26 @@ describe("stats tab", () => {
   it("reads back only a known tab", () => {
     expect(parseStatsTab("defenses")).toBe("defenses");
     expect(parseStatsTab("bogus")).toBeNull();
+  });
+});
+
+describe("wrapped attack power", () => {
+  it("reads Blizzard's unsigned 32-bit -13 (seen live for a debuffed Warlock) as -13", () => {
+    expect(signedAttackPower(4294967283)).toBe(-13);
+    expect(signedAttackPower(37)).toBe(37);
+    expect(signedAttackPower(2 ** 31 - 1)).toBe(2 ** 31 - 1);
+    expect(signedAttackPower(2 ** 31)).toBe(-(2 ** 31));
+  });
+
+  it("shows it on the melee and ranged lines", () => {
+    const wrapped: CharacterStats = {
+      ...STATS,
+      melee: { ...STATS.melee, attack_power: 4294967283 },
+      ranged: { ...STATS.ranged, attack_power: 4294967283 },
+    };
+    for (const tab of ["melee", "ranged"] as const) {
+      const ap = tabLines(wrapped, tab).find((l) => l.label === "Attack power");
+      expect(ap?.value).toMatch(/^[-−]13$/);
+    }
   });
 });

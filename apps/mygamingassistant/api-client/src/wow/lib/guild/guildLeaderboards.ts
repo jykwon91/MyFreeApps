@@ -1,10 +1,12 @@
 import { MAX_LEVEL } from "../../data/levelCap";
 import {
   LEADERBOARD_SOURCE_KIND,
+  GUILD_STAT_FIELDS,
   LEADERBOARD_TIE_LIMIT,
   LEADERBOARD_TOP,
   LEADERBOARDS,
 } from "../../data/guild/leaderboardConfig";
+import { knownItemLevel } from "../character/knownItemLevel";
 import { formatCount } from "../character/formatCount";
 import { formatWhole } from "../character/formatWhole";
 import { formatShortDay } from "./formatShortDay";
@@ -55,7 +57,7 @@ function gainOf(member: GuildMember, board: LeaderboardBoard): MemberGain | null
 function unranked(member: GuildMember, board: LeaderboardBoard): Omit<LeaderboardEntry, "rank" | "tied"> | null {
   const source = board.source;
   if (source.kind === LEADERBOARD_SOURCE_KIND.stat) {
-    const value = member[source.field];
+    const value = source.field === GUILD_STAT_FIELDS.itemLevel ? knownItemLevel(member.item_level) : member[source.field];
     if (value === null) return null;
     return { member, value, display: formatWhole(value), detail: null };
   }

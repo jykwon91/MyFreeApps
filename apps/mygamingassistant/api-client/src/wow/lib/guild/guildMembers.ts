@@ -9,6 +9,7 @@ import {
   MS_PER_HOUR,
   type GuildSortKey,
 } from "../../data/guild/guildConfig";
+import { knownItemLevel } from "../character/knownItemLevel";
 import { isGuideProfession } from "../guideProfession";
 import { memberProfessionSkill } from "./guildMemberProfessions";
 import type { GuideProfession } from "../../data/professions/professionPicker";
@@ -112,7 +113,7 @@ function sortValue(member: GuildMember, key: GuildSortKey, profession: GuideProf
     case GUILD_SORT_KEYS.level:
       return member.level;
     case GUILD_SORT_KEYS.itemLevel:
-      return member.item_level;
+      return knownItemLevel(member.item_level);
     case GUILD_SORT_KEYS.className:
       return member.class_name;
     case GUILD_SORT_KEYS.name:
@@ -138,7 +139,7 @@ function byLevel(a: GuildMember, b: GuildMember): number {
 /**
  * Sorted by one column (the filtered profession's skill for `skill`), then rank, level
  * (highest first) and name — level before rank for a skill tie, the next best crafter.
- * A member missing the column's value always sorts last, in either direction — never as 0.
+ * A member missing the column's value (an item level of 0 counts as missing) always sorts last, in either direction — never as 0.
  */
 export function sortMembers(members: readonly GuildMember[], filters: Pick<GuildMemberFilters, "sort" | "descending" | "profession">): GuildMember[] {
   const { sort, descending, profession } = filters;
