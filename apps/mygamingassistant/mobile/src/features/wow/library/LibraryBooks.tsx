@@ -1,6 +1,7 @@
 import { LIBRARY_CHECKLIST_STORAGE_KEY, LIBRARY_EMPTY } from "@mygamingassistant/api-client/wow/data/library/libraryConfig";
 import { bookCountText, LIBRARY_LIST_COPY } from "@mygamingassistant/api-client/wow/data/library/libraryCopy";
 import { useChecklist } from "@mygamingassistant/api-client/wow/hooks/useChecklist";
+import { stringIdStore } from "@mygamingassistant/api-client/wow/lib/checklists/stringIdStores";
 import { checkedCount } from "@mygamingassistant/api-client/wow/lib/checklists/checkedCount";
 import { filterBooks, itemLevelCounts } from "@mygamingassistant/api-client/wow/lib/library/filterBooks";
 import { isDefaultLibraryFilters } from "@mygamingassistant/api-client/wow/lib/library/libraryFilterParams";
@@ -37,7 +38,7 @@ export default function LibraryBooks({ books, icons, filters, onFilters, onReset
   const { colors, spacing, fontSize } = useTheme();
   const { showToast } = useToast();
   const checklist = useChecklist(LIBRARY_CHECKLIST_STORAGE_KEY);
-  const { checked, toggle } = checklist;
+  const { checked } = checklist;
   const announceTick = useTickAnnouncement();
   // The count is read out for what the reader changed, not when the screen opens.
   const [hasInteracted, setHasInteracted] = useState(false);
@@ -54,7 +55,11 @@ export default function LibraryBooks({ books, icons, filters, onFilters, onReset
   const hasQuery = text.trim() !== "";
   const hasFilters = !isDefaultLibraryFilters({ ...filters, query: "" });
   const onlyFoundHidden = filters.hideFound && filterBooks(books, { ...applied, hideFound: false }, checked).length > 0;
-  useAnnouncement(hasInteracted ? bookCountText(shown.length) : undefined, "polite", { delayMs: LIBRARY_COUNT_ANNOUNCE_DELAY_MS });
+  // Read out for a change of search or filter only: a tick that takes a book off the list says so itself.
+  const filtersKey = `${applied.query}|${applied.itemLevel}|${applied.hideFound}`;
+  const [announced, setAnnounced] = useState({ key: filtersKey, count: shown.length });
+  if (announced.key !== filtersKey) setAnnounced({ key: filtersKey, count: shown.length });
+  useAnnouncement(hasInteracted ? bookCountText(announced.count) : undefined, "polite", { delayMs: LIBRARY_COUNT_ANNOUNCE_DELAY_MS });
 
   function change(patch: Partial<LibraryFilters>) {
     setHasInteracted(true);
@@ -74,17 +79,20 @@ export default function LibraryBooks({ books, icons, filters, onFilters, onReset
   }
 
   const toggleFound = useCallback(
-    (book: LibraryBook, wasFound: boolean) => {
-      const undo = toggle(String(book.id));
-      const found = foundCount + (wasFound ? -1 : 1);
+    (book: LibraryBook) => {
+      // What the saved list says now, not what this render drew: two quick taps each see the other.
+      const store = stringIdStore(LIBRARY_CHECKLIST_STORAGE_KEY);
+      const wasFound = store.read().has(String(book.id));
+      const undo = store.toggle(String(book.id));
+      const found = checkedCount(ids, store.read());
       // The book leaves the list with no other sign: say where it went. The toast is read out itself.
       if (!wasFound && filters.hideFound) {
         showToast(LIBRARY_MESSAGES.hiddenWhenFound(book.name), "success", { label: CHECKLIST_MESSAGES.undo, accessibilityHint: CHECKLIST_MESSAGES.undoHint, onPress: undo });
       } else {
-        announceTick(wasFound ? LIBRARY_MESSAGES.unticked(book.name, found, books.length) : LIBRARY_MESSAGES.ticked(book.name, found, books.length));
+        announceTick(wasFound ? LIBRARY_MESSAGES.unticked(book.name, found, ids.length) : LIBRARY_MESSAGES.ticked(book.name, found, ids.length));
       }
     },
-    [announceTick, books.length, filters.hideFound, foundCount, showToast, toggle],
+    [announceTick, filters.hideFound, ids, showToast],
   );
 
   return (

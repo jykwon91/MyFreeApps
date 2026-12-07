@@ -15,7 +15,7 @@ interface LibraryBookCardProps {
   book: LibraryBook;
   icons: WowIconFile | null;
   isFound: boolean;
-  onToggle: (book: LibraryBook, isFound: boolean) => void;
+  onToggle: (book: LibraryBook) => void;
 }
 
 /** One book: icon, name (its details sheet opens from it), item level with its source tag, the in-game description and the "Found" tick. */
@@ -41,7 +41,7 @@ function LibraryBookCard({ book, icons, isFound, onToggle }: LibraryBookCardProp
         accessibilityLabel={LIBRARY_MESSAGES.foundLabel(book.name)}
         isChecked={isFound}
         label={LIBRARY_MESSAGES.found}
-        onToggle={() => onToggle(book, isFound)}
+        onToggle={() => onToggle(book)}
         testID={LIBRARY_TEST_IDS.found}
       />
     </View>

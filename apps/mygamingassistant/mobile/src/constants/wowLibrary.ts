@@ -1,4 +1,6 @@
 import { LIBRARY_PAGE_PATH } from "@mygamingassistant/api-client/wow/data/library/libraryConfig";
+import { LIBRARY_NOTE } from "@mygamingassistant/api-client/wow/data/library/libraryCopy";
+import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
 
 export { LIBRARY_PAGE_PATH };
 export const LIBRARY_TITLE = "Library books";
@@ -50,3 +52,10 @@ export const LIBRARY_MESSAGES = {
   hiddenWhenFound: (name: string): string => `Marked ${name} found. Hidden while Hide found is on.`,
   rewardItem: (name: string, count: number): string => (count > 1 ? `${name} ×${count}` : name),
 } as const;
+
+/** The About row's paragraphs: the website's words, with the source tags between them. */
+export const LIBRARY_NOTE_PARAGRAPHS = [
+  [LIBRARY_NOTE.filesBefore, { provenance: PROVENANCE.client }, LIBRARY_NOTE.filesAfter],
+  [LIBRARY_NOTE.seenBefore, { provenance: PROVENANCE.seen }, LIBRARY_NOTE.seenAfter],
+  [LIBRARY_NOTE.unknown],
+] as const;

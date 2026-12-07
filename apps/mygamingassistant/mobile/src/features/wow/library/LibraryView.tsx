@@ -2,23 +2,16 @@ import { LIBRARY_NOTE } from "@mygamingassistant/api-client/wow/data/library/lib
 import { useWowIconFile } from "@mygamingassistant/api-client/wow/hooks/useWowIconFile";
 import type { LibraryFilters } from "@mygamingassistant/api-client/wow/types/library/libraryFilters";
 import type { LibraryState } from "@mygamingassistant/api-client/wow/types/library/libraryState";
-import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
 import { SectionError, useTheme } from "@platform/mobile";
 import { View } from "react-native";
 import { RETRY_MESSAGES } from "../../../constants/retry";
-import { LIBRARY_MESSAGES, LIBRARY_TEST_ID } from "../../../constants/wowLibrary";
+import { LIBRARY_MESSAGES, LIBRARY_NOTE_PARAGRAPHS, LIBRARY_TEST_ID } from "../../../constants/wowLibrary";
 import AboutPageRow from "../shared/AboutPageRow";
 import WowScreenScroll from "../shared/WowScreenScroll";
 import LibraryBooks from "./LibraryBooks";
 import LibraryCards from "./LibraryCards";
 import LibraryRewards from "./LibraryRewards";
 import LibrarySkeleton from "./LibrarySkeleton";
-
-const NOTE_PARAGRAPHS = [
-  [LIBRARY_NOTE.filesBefore, { provenance: PROVENANCE.client }, LIBRARY_NOTE.filesAfter],
-  [LIBRARY_NOTE.seenBefore, { provenance: PROVENANCE.seen }, LIBRARY_NOTE.seenAfter],
-  [LIBRARY_NOTE.unknown],
-] as const;
 
 interface LibraryViewProps {
   state: LibraryState;
@@ -37,7 +30,7 @@ export default function LibraryView({ state, filters, onFilters, onResetFilters,
   return (
     <WowScreenScroll testID={LIBRARY_TEST_ID}>
       <View style={{ gap: spacing.md }}>
-        <AboutPageRow paragraphs={NOTE_PARAGRAPHS} title={LIBRARY_NOTE.summary} />
+        <AboutPageRow paragraphs={LIBRARY_NOTE_PARAGRAPHS} title={LIBRARY_NOTE.summary} />
         {state.status === "loading" ? <LibrarySkeleton /> : null}
         {state.status === "error" ? (
           <SectionError

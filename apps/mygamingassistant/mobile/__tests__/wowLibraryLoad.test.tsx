@@ -24,11 +24,12 @@ describe("the library while its data loads", () => {
   it("draws the page's own pieces as an outline, under the same test ids", async () => {
     load.mockReturnValue(new Promise(() => undefined));
     await renderApp("/wow-forever/library");
-    for (const id of [LIBRARY_TEST_IDS.rewards, LIBRARY_TEST_IDS.cards, LIBRARY_TEST_IDS.search, LIBRARY_TEST_IDS.levels, LIBRARY_TEST_IDS.count]) {
+    for (const id of [LIBRARY_TEST_IDS.rewards, LIBRARY_TEST_IDS.cards, LIBRARY_TEST_IDS.search, LIBRARY_TEST_IDS.levels, LIBRARY_TEST_IDS.hideFound, LIBRARY_TEST_IDS.count]) {
       expect(await screen.findAllByTestId(id, HIDDEN)).toHaveLength(1);
     }
     expect(screen.getAllByTestId(LIBRARY_TEST_IDS.card, HIDDEN)).toHaveLength(LIBRARY_SKELETON_CARDS);
     expect(screen.getAllByTestId(LIBRARY_TEST_IDS.book, HIDDEN)).toHaveLength(LIBRARY_SKELETON_ROWS);
+    expect(screen.getAllByTestId(LIBRARY_TEST_IDS.found, HIDDEN)).toHaveLength(LIBRARY_SKELETON_ROWS);
     expect(screen.getByLabelText(LIBRARY_MESSAGES.loading, HIDDEN)).toBeTruthy();
   });
 });

@@ -102,6 +102,18 @@ describe("ticking a book found", () => {
     expect(announce).toHaveBeenLastCalledWith(LIBRARY_MESSAGES.unticked(data.books[0].name, 0, 40), { queue: true });
   });
 
+  it("reads the same words again when the same tick comes round a second time", async () => {
+    await open();
+    const name = data.books[0].name;
+    for (let round = 0; round < 2; round += 1) {
+      await fireEvent.press(foundBox(name));
+      await act(async () => jest.advanceTimersByTimeAsync(TICK_ANNOUNCE_DELAY_MS + 5));
+      await fireEvent.press(foundBox(name));
+      await act(async () => jest.advanceTimersByTimeAsync(TICK_ANNOUNCE_DELAY_MS + 5));
+    }
+    expect(said().filter((message) => message === LIBRARY_MESSAGES.ticked(name, 1, 40))).toHaveLength(2);
+  });
+
   it("says nothing when the screen opens with books already found", async () => {
     writeStored(LIBRARY_CHECKLIST_STORAGE_KEY, [String(data.books[0].id)]);
     await open();
@@ -151,6 +163,9 @@ describe("Hide found", () => {
     await fireEvent.press(foundBox(book.name));
     expect(screen.getByText(LIBRARY_MESSAGES.hiddenWhenFound(book.name))).toBeTruthy();
     expect(cards()).toHaveLength(39);
+    // The toast says it; the book count isn't read on top of it.
+    await act(async () => jest.advanceTimersByTimeAsync(LIBRARY_COUNT_ANNOUNCE_DELAY_MS + TICK_ANNOUNCE_DELAY_MS));
+    expect(said().filter((message) => /books$/.test(message))).toEqual([]);
     await fireEvent.press(screen.getByRole("button", { name: "Undo" }));
     expect(found()).toEqual([]);
     expect(cards()).toHaveLength(40);

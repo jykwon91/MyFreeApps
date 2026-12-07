@@ -52,10 +52,38 @@ describe("the WoW settings saved on the phone", () => {
     const move = jest.spyOn(File.prototype, "moveSync").mockImplementation(() => {
       throw new Error("locked");
     });
-    expect(createFileStorage("settings.json").read("key")).toBeNull();
+    const storage = createFileStorage("settings.json");
+    expect(storage.read("key")).toBeNull();
     expect(reportClientError).toHaveBeenCalledWith(expect.objectContaining({ code: "wow_storage_read_failed" }));
     expect(reportClientError).toHaveBeenCalledWith(expect.objectContaining({ code: "wow_storage_set_aside_failed" }));
+    // Nothing is saved this session, so the file that couldn't be set aside is never overwritten.
+    storage.write("key", "value");
+    expect(storage.read("key")).toBe("value");
+    expect(new File(Paths.document, "settings.json").textSync()).toBe("{ truncated");
     move.mockRestore();
+  });
+
+  it("never replaces a file set aside earlier", () => {
+    new File(Paths.document, "settings.json.unreadable").writeSync("first");
+    new File(Paths.document, "settings.json").writeSync("second");
+    createFileStorage("settings.json").read("key");
+    expect(new File(Paths.document, "settings.json.unreadable").textSync()).toBe("first");
+    expect(new File(Paths.document, "settings.json").exists).toBe(false);
+  });
+
+  it("read the complete temporary file when a crash came between deleting the old file and moving the new one in", () => {
+    new File(Paths.document, "settings.json.tmp").writeSync('{"a":"1"}');
+    const storage = createFileStorage("settings.json");
+    expect(storage.read("a")).toBe("1");
+    expect(reportClientError).not.toHaveBeenCalled();
+    storage.write("b", "2");
+    expect(createFileStorage("settings.json").read("a")).toBe("1");
+  });
+
+  it("set a truncated temporary file aside too, when there is no saved file", () => {
+    new File(Paths.document, "settings.json.tmp").writeSync("{ trunc");
+    expect(createFileStorage("settings.json").read("a")).toBeNull();
+    expect(new File(Paths.document, "settings.json.unreadable").textSync()).toBe("{ trunc");
   });
 
   it("write a temporary file and move it over the saved one, so a crash mid-write leaves the old file whole", () => {

@@ -23,12 +23,16 @@ export default function LibrarySkeleton() {
           </View>
         ))}
       </View>
+      <Skeleton height={fontSize.lg} width="25%" />
       <View testID={LIBRARY_TEST_IDS.search}>
         <Skeleton height={MIN_TOUCH_TARGET} />
       </View>
       <View style={{ flexDirection: "row", gap: spacing.sm }} testID={LIBRARY_TEST_IDS.levels}>
         <Skeleton height={MIN_TOUCH_TARGET} width="30%" />
         <Skeleton height={MIN_TOUCH_TARGET} width="30%" />
+      </View>
+      <View style={{ minHeight: MIN_TOUCH_TARGET, justifyContent: "center" }} testID={LIBRARY_TEST_IDS.hideFound}>
+        <Skeleton height={fontSize.md} width="35%" />
       </View>
       <View testID={LIBRARY_TEST_IDS.count}>
         <Skeleton height={fontSize.sm} width="40%" />
@@ -43,7 +47,9 @@ export default function LibrarySkeleton() {
             </View>
           </View>
           <Skeleton height={fontSize.md} width="100%" />
-          <Skeleton height={MIN_TOUCH_TARGET} width="35%" />
+          <View testID={LIBRARY_TEST_IDS.found}>
+            <Skeleton height={MIN_TOUCH_TARGET} width="35%" />
+          </View>
         </View>
       ))}
     </LoadingRegion>
