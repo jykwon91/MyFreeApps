@@ -182,6 +182,45 @@ describe("saving the selected character's sheet", () => {
   });
 });
 
+describe("not mistaking the cached answer for a new one", () => {
+  it("leaves nothing saved after Blizzard said no and then the network failed", async () => {
+    select("jason-kwon");
+    let mode: "ok" | "gone" | "down" = "ok";
+    const { result } = await renderHook(() => useSavedCharacterSheet());
+    serve({
+      [ASK]: () => {
+        if (mode === "gone") return { status: 404, data: { detail: "no" } };
+        if (mode === "down") return Promise.reject(new Error("offline"));
+        return { status: 200, data: jasonKwon() };
+      },
+    });
+    await renderApp(SHEET);
+    await waitFor(() => expect(result.current?.slug).toBe("jason-kwon"));
+    const refresh = () => act(async () => screen.getByTestId(CHARACTER_TEST_IDS.sheet, HIDDEN).props.refreshControl.props.onRefresh());
+    mode = "gone";
+    await refresh();
+    await waitFor(() => expect(result.current).toBeNull());
+    mode = "down";
+    await refresh();
+    await act(async () => jest.advanceTimersByTimeAsync(1000));
+    expect(result.current).toBeNull();
+  });
+
+  it("keeps the saved time when the screens leave and come back while the answer is still cached", async () => {
+    select("jason-kwon");
+    const { result } = await renderHook(() => useSavedCharacterSheet());
+    serve({ [ASK]: ok(jasonKwon()) });
+    await renderApp(HUB);
+    await waitFor(() => expect(result.current?.slug).toBe("jason-kwon"));
+    const savedAt = result.current?.savedAt;
+    await screen.unmount();
+    await act(async () => jest.advanceTimersByTimeAsync(5000));
+    await renderApp(HUB);
+    await act(async () => jest.advanceTimersByTimeAsync(1000));
+    expect(result.current?.savedAt).toBe(savedAt);
+  });
+});
+
 describe("opening the saved sheet", () => {
   beforeEach(async () => {
     select("jason-kwon");
@@ -299,10 +338,14 @@ describe("what ends the saved sheet", () => {
     serve({ [ASK]: ok(jasonKwon()) });
     await renderApp(HUB);
     await waitFor(() => expect(saved.result.current?.slug).toBe("jason-kwon"));
+    const savedAt = saved.result.current?.savedAt;
     const undo = stopUsingSelectedCharacter();
     await waitFor(() => expect(saved.result.current).toBeNull());
     await act(async () => undo());
     await waitFor(() => expect(saved.result.current?.slug).toBe("jason-kwon"));
+    // The cached answer must not restamp it as new.
+    await act(async () => jest.advanceTimersByTimeAsync(1000));
+    expect(saved.result.current?.savedAt).toBe(savedAt);
     expect(settings.result.current[0].characterSlug).toBe("jason-kwon");
   });
 });
