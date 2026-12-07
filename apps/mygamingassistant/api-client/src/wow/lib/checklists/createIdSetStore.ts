@@ -1,12 +1,10 @@
 import type { IdSetStore } from "../../types/checklists/idSetStore";
-import { removeStored } from "../platform/deviceStorage";
 import { createStoredListeners } from "../platform/createStoredListeners";
 import { createStoredValue } from "../platform/createStoredValue";
+import { reportProblem } from "../platform/reportProblem";
 
 /** The most ids one list keeps (all the Classic and Forever quests come to about 5,000). A bigger list stays in memory only. */
 export const CHECKLIST_MAX_IDS = 10_000;
-
-const TOO_BIG = "wow_checklist_too_big";
 
 function nothingToUndo(): void {}
 
@@ -40,12 +38,16 @@ export function createIdSetStore<T extends string | number>(key: string, isId: (
       refused = { base: stored.read(), ids };
       if (!reported) {
         reported = true;
-        console.warn(TOO_BIG, { key, max: CHECKLIST_MAX_IDS });
+        reportProblem({
+          code: "wow_checklist_too_big",
+          description: "A checklist is too big to save on this device",
+          detail: `${key}: ${ids.length} ids, the limit is ${CHECKLIST_MAX_IDS}`,
+        });
       }
     } else {
       refused = null;
       // An empty list leaves no key behind, as it always has.
-      if (ids.length === 0) removeStored(key);
+      if (ids.length === 0) stored.remove();
       else stored.write(ids);
     }
     listeners.notify();

@@ -50,5 +50,6 @@ export const webPlatform: WowPlatform = {
   turnstileSiteKey,
   preloadImage: webPreloadImage,
   reloadApp: () => window.location.reload(),
+  report: ({ code, description, detail }) => console.warn(code, description, detail),
   useSearchParams: useLiveSearchParams,
 };

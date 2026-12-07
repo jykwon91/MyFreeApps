@@ -1,6 +1,8 @@
 /** The saved checklists: what survives a data refresh, the size limit, Undo, and every screen seeing the same ticks. */
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { webPlatform } from "@/games/wow-forever/web/webPlatform";
+import { configureWowPlatform } from "@mygamingassistant/api-client/wow/lib/platform/wowPlatform";
 import { RARES_CHECKLIST_STORAGE_KEY } from "@mygamingassistant/api-client/wow/data/rares/raresConfig";
 import { QUESTS_DONE_STORAGE_KEY } from "@mygamingassistant/api-client/wow/data/dungeons/questProgressConfig";
 import { useChecklist } from "@mygamingassistant/api-client/wow/hooks/useChecklist";
@@ -11,7 +13,10 @@ const KEY = RARES_CHECKLIST_STORAGE_KEY;
 const saved = (key: string = KEY): unknown => JSON.parse(window.localStorage.getItem(key) ?? "null");
 
 beforeEach(() => window.localStorage.clear());
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.restoreAllMocks();
+  configureWowPlatform(webPlatform);
+});
 
 describe("a checklist's saved ids", () => {
   it("keeps an id the current data doesn't have when another is ticked", () => {
@@ -57,15 +62,17 @@ describe("the size limit", () => {
     expect((saved() as string[]).length).toBe(CHECKLIST_MAX_IDS);
   });
 
-  it("refuses a write over the limit, keeps it in memory and says so once", () => {
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+  it("refuses a write over the limit, keeps it in memory and reports it once", () => {
+    const report = vi.fn();
+    configureWowPlatform({ ...webPlatform, report });
     window.localStorage.setItem(KEY, JSON.stringify(ids(CHECKLIST_MAX_IDS)));
     const { result } = renderHook(() => useChecklist(KEY));
     act(() => void result.current.toggle("over"));
     expect(result.current.checked.has("over")).toBe(true);
     expect((saved() as string[]).includes("over")).toBe(false);
     act(() => void result.current.toggle("over again"));
-    expect(warn.mock.calls.filter(([message]) => message === "wow_checklist_too_big")).toHaveLength(1);
+    expect(report).toHaveBeenCalledTimes(1);
+    expect(report.mock.calls[0][0]).toMatchObject({ code: "wow_checklist_too_big" });
   });
 });
 

@@ -1,3 +1,4 @@
+import { reportClientError } from "@platform/mobile";
 import type { WowPlatform } from "@mygamingassistant/api-client/wow/types/platform/wowPlatform";
 import { WOW_STORAGE_FILE } from "../../constants/wowPlatform";
 import { notOnPhoneYet } from "../../utils/notOnPhoneYet";
@@ -27,5 +28,7 @@ export const phoneWowPlatform: WowPlatform = {
   turnstileSiteKey: notOnPhoneYet("human check key"),
   preloadImage: notOnPhoneYet("picture preloading"),
   reloadApp: notOnPhoneYet("app restart"),
+  report: ({ code, description, detail }) =>
+    reportClientError({ description, error: detail === undefined ? undefined : new Error(detail), code }),
   useSearchParams: useRouteSearchParams,
 };

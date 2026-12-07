@@ -41,7 +41,8 @@ export default function QuestLineCard({ line, zones, done, battleNet, setDone }:
       return;
     }
     const ids = idsUndoneWith(line, index);
-    const cleared = ids.filter((id) => done.has(id)).length;
+    // Only the ticks you can see go: a step Battle.net did stays ticked.
+    const cleared = ids.filter((id) => questStepState(id, done, battleNet) === "manual").length;
     const undo = setDone(ids, false);
     // Unticking a step also unticks the ones after it: say so, and let it be taken back.
     if (cleared > 1) showUndoToast(BEFORE_YOU_GO_COPY.unticked(cleared), undo);

@@ -1,3 +1,4 @@
+import { orderedRange } from "../filters/orderedRange";
 import type { RareFilterChip } from "../../types/rares/rareFilterChip";
 import type { RareFilters } from "../../types/rares/rareFilters";
 
@@ -12,8 +13,9 @@ function levelLabel(min: number | null, max: number | null): string {
  */
 export function rareFilterChips(filters: RareFilters, playerLevel: number | null): RareFilterChip[] {
   const chips: RareFilterChip[] = [];
-  if (filters.minLevel !== null || filters.maxLevel !== null) {
-    chips.push({ key: "level", label: levelLabel(filters.minLevel, filters.maxLevel), clears: { minLevel: null, maxLevel: null } });
+  const { low, high } = orderedRange(filters.minLevel, filters.maxLevel);
+  if (low !== null || high !== null) {
+    chips.push({ key: "level", label: levelLabel(low, high), clears: { minLevel: null, maxLevel: null } });
   }
   if (filters.fitsMyLevel && playerLevel !== null) {
     chips.push({ key: "fitsMyLevel", label: "Fits my level", clears: { fitsMyLevel: false } });

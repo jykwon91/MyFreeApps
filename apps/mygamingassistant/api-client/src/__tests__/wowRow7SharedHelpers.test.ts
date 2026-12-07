@@ -1,5 +1,6 @@
 /** The pure rules the website and the phone app share for Quests, Dungeons, Rares and the Library. */
 import { describe, expect, it } from "vitest";
+import { CHECKLIST_COPY } from "../wow/data/checklists/checklistCopy";
 import { checkedCount } from "../wow/lib/checklists/checkedCount";
 import { dungeonQuestFaction } from "../wow/lib/dungeons/dungeonQuestFaction";
 import { questStepState } from "../wow/lib/dungeons/questStepState";
@@ -88,6 +89,10 @@ describe("rareFilterChips", () => {
     expect(rareFilterChips(rareFilters({ minLevel: 10 }), null)[0].label).toBe("Level 10 and up");
     expect(rareFilterChips(rareFilters({ maxLevel: 20 }), null)[0].label).toBe("Level up to 20");
   });
+
+  it("reads a backwards level range low to high, as the list does", () => {
+    expect(rareFilterChips(rareFilters({ minLevel: 30, maxLevel: 20 }), null)[0].label).toBe("Level 20 to 30");
+  });
 });
 
 describe("questRowMeta", () => {
@@ -116,5 +121,14 @@ describe("dungeonQuestFaction", () => {
     expect(dungeonQuestFaction(new URLSearchParams(""), "A")).toBe("A");
     expect(dungeonQuestFaction(new URLSearchParams("faction=N"), "H")).toBe("H");
     expect(dungeonQuestFaction(new URLSearchParams("faction=nope"), "H")).toBe("H");
+  });
+});
+
+describe("CHECKLIST_COPY", () => {
+  it("says one tick, not 1 ticks", () => {
+    expect(CHECKLIST_COPY.cleared(1)).toBe("Cleared 1 tick");
+    expect(CHECKLIST_COPY.cleared(3)).toBe("Cleared 3 ticks");
+    expect(CHECKLIST_COPY.reset(1)).toBe("Reset 1 tick");
+    expect(CHECKLIST_COPY.reset(0)).toBe("Reset 0 ticks");
   });
 });

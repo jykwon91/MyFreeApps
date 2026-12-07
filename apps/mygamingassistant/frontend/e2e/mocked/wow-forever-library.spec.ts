@@ -32,6 +32,13 @@ async function markFound(page: Page, name: string, expectedFound: number): Promi
 
 /** Cleanup: "Clear found" empties the list and removes the saved key. */
 async function clearFound(page: Page): Promise<void> {
+  const before = (await page.getByTestId("library-count").innerText()).match(/(\d+) of \d+ found/)?.[1];
+  await page.getByRole("button", { name: "Clear found" }).click();
+  await expect(page.getByTestId("library-count")).toContainText(`0 of ${ALL_BOOKS} found`);
+  // The Clear says what went and Undo puts exactly those back; then clear again for good.
+  await expect(page.getByText(`Cleared ${before} found`, { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(page.getByTestId("library-count")).toContainText(`${before} of ${ALL_BOOKS} found`);
   await page.getByRole("button", { name: "Clear found" }).click();
   await expect(page.getByTestId("library-count")).toContainText(`0 of ${ALL_BOOKS} found`);
   expect(await storedFound(page)).toBeNull();

@@ -54,6 +54,13 @@ describe("quest line ticks", () => {
     expect(toasts).toEqual([]);
   });
 
+  it("counts only the ticks that visibly go: steps Battle.net did stay ticked", () => {
+    window.localStorage.setItem(QUESTS_DONE_STORAGE_KEY, JSON.stringify([1, 2, 3, 4]));
+    render(<Harness battleNet={new Set([3, 4])} />);
+    fireEvent.click(box(2));
+    expect(toasts).toEqual([]);
+  });
+
   it("ticks the steps before the one you tick", () => {
     render(<Harness />);
     fireEvent.click(box(3));
