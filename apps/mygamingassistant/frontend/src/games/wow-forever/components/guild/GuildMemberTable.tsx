@@ -8,6 +8,7 @@ import GuildMemberProfessions from "@/games/wow-forever/components/guild/GuildMe
 import GuildMemberSpec from "@/games/wow-forever/components/guild/GuildMemberSpec";
 import GuildSortHeader from "@/games/wow-forever/components/guild/GuildSortHeader";
 import type { GuideProfession } from "@mygamingassistant/api-client/wow/data/professions/professionPicker";
+import { knownItemLevel } from "@mygamingassistant/api-client/wow/lib/character/knownItemLevel";
 import { rankLabel } from "@mygamingassistant/api-client/wow/lib/guild/guildMembers";
 import type { GuildMember } from "@mygamingassistant/api-client/wow/types/guild/guildMember";
 import type { GuildTitle } from "@mygamingassistant/api-client/wow/types/guild/guildTitle";
@@ -64,7 +65,7 @@ export default function GuildMemberTable({ members, rosterUpdatedAt, titles, pro
               <td className="hidden px-3 py-1 lg:table-cell">
                 <GuildMemberSpec member={m} emptyText={GUILD_MISSING_VALUE} className="inline-flex items-center gap-1.5 whitespace-nowrap text-sm" />
               </td>
-              <td className={GUILD_NUMBER_CELL}>{m.item_level ?? GUILD_MISSING_VALUE}</td>
+              <td className={GUILD_NUMBER_CELL}>{knownItemLevel(m.item_level) ?? GUILD_MISSING_VALUE}</td>
               <td className="px-3 py-1">{rankLabel(m.rank) ?? GUILD_MISSING_VALUE}</td>
               <td className="px-3 py-1">
                 <GuildMemberProfessions member={m} first={profession} emptyText={GUILD_MISSING_VALUE} />
