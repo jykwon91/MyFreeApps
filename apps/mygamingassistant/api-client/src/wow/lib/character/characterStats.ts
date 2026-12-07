@@ -23,6 +23,18 @@ export function formatDamageRange(damage: CharacterWeaponDamage): string {
   return `${Math.round(damage.min)} – ${Math.round(damage.max)}`;
 }
 
+const INT32_LIMIT = 2 ** 31;
+const UINT32_LIMIT = 2 ** 32;
+
+/**
+ * Attack power can go negative (a debuff on a low-strength caster) and Blizzard sends it in an
+ * unsigned 32-bit field, so -13 arrives as 4294967283. No real value reaches 2^31, so one
+ * in [2^31, 2^32) is a wrapped negative.
+ */
+export function signedAttackPower(value: number): number {
+  return Number.isInteger(value) && value >= INT32_LIMIT && value < UINT32_LIMIT ? value - UINT32_LIMIT : value;
+}
+
 function line(label: string, value: string, bonus: string | null = null): CharacterStatLine {
   return { label, value, bonus };
 }
@@ -76,7 +88,7 @@ function meleeLines(stats: CharacterStats): CharacterStatLine[] {
   return [
     ...weaponLines("Main hand", melee.main_hand),
     ...weaponLines("Off hand", melee.off_hand),
-    line("Attack power", formatWhole(melee.attack_power)),
+    line("Attack power", formatWhole(signedAttackPower(melee.attack_power))),
     line("Crit chance", formatPercent(melee.crit)),
     line("Hit chance", formatPercent(melee.hit)),
     ...nonZero("Haste", melee.haste, formatPercent),
@@ -88,7 +100,7 @@ function rangedLines(stats: CharacterStats): CharacterStatLine[] {
   const ranged = stats.ranged;
   return [
     ...weaponLines("Ranged", ranged.damage),
-    line("Attack power", formatWhole(ranged.attack_power)),
+    line("Attack power", formatWhole(signedAttackPower(ranged.attack_power))),
     line("Crit chance", formatPercent(ranged.crit)),
     line("Hit chance", formatPercent(ranged.hit)),
     ...nonZero("Haste", ranged.haste, formatPercent),
