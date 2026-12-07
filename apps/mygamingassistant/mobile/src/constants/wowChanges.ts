@@ -37,6 +37,4 @@ export const CHANGE_MESSAGES = {
   clearFilters: "Clear filters",
   clearSearchAndFilters: "Clear search and filters",
   notThere: CHANGES_COPY.notThereSpoken,
-  /** "Classic: not there". */
-  sideLabel: (side: string, value: string) => `${side}: ${value}`,
 } as const;

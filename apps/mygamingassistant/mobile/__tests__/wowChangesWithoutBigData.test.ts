@@ -7,11 +7,22 @@ import { loadChangeRows } from "@mygamingassistant/api-client/wow/lib/changes/lo
 
 jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
 jest.mock("expo-file-system", () => jest.requireActual("@platform/mobile/test-support/fakeFileSystem"));
-for (const file of ["icons/wowIcons.json", "items/items.json", "food/foods.json", "food/classic/recipeSources.json", "worldMap/classic/classicRankTrainers.json"]) {
-  jest.doMock(`@mygamingassistant/api-client/wow/data/${file}`, () => {
-    throw new Error(`${file} was loaded`);
-  });
-}
+// Hoisted above the loader's import, so its own imports are held to it too.
+jest.mock("@mygamingassistant/api-client/wow/data/icons/wowIcons.json", () => {
+  throw new Error("wowIcons.json was loaded");
+});
+jest.mock("@mygamingassistant/api-client/wow/data/items/items.json", () => {
+  throw new Error("items.json was loaded");
+});
+jest.mock("@mygamingassistant/api-client/wow/data/food/foods.json", () => {
+  throw new Error("foods.json was loaded");
+});
+jest.mock("@mygamingassistant/api-client/wow/data/food/classic/recipeSources.json", () => {
+  throw new Error("recipeSources.json was loaded");
+});
+jest.mock("@mygamingassistant/api-client/wow/data/worldMap/classic/classicRankTrainers.json", () => {
+  throw new Error("classicRankTrainers.json was loaded");
+});
 
 describe("the changes route", () => {
   it.each(["../app/(app)/wow-forever/changes", "../app/(app)/wow-forever/_layout"])("%s loads without them", (route) => {

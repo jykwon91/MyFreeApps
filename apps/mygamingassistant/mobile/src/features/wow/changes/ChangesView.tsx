@@ -44,18 +44,31 @@ export default function ChangesView({ filters, onChange, text, onTextChange }: C
   const state = useChangeFeed(filters.category, loadChangeRows);
   const icons = useWowIconFile();
   const [isFiltersOpen, setIsFiltersOpen] = useState(false);
+  // The count is read out for what the reader changed, not when the screen opens.
+  const [hasInteracted, setHasInteracted] = useState(false);
   // The field takes each letter at once; the cards follow when there's time.
   const searched = useDeferredValue(text);
   const applied = useDeferredValue(filters);
   const entries = useMemo(
-    () => (state.status === "ready" ? filterChanges(state.entries, { ...applied, query: searched }, CHANGE_INDEX.build) : []),
-    [state, applied, searched],
+    () => (state.status === "ready" ? filterChanges(state.entries, { ...applied, category: filters.category, query: searched }, CHANGE_INDEX.build) : []),
+    [state, applied, filters.category, searched],
   );
   const hasFilters = changeFilterChips(filters).length > 0;
   const count = state.status === "ready" ? changeCountText(entries.length) : undefined;
   // Read out once the typing stops, not at every letter.
-  useAnnouncement(useDebouncedValue(count, CHANGE_COUNT_ANNOUNCE_DELAY_MS), "polite", { onChangeOnly: true });
+  const settledCount = useDebouncedValue(count, CHANGE_COUNT_ANNOUNCE_DELAY_MS);
+  useAnnouncement(hasInteracted ? settledCount : undefined, "polite", { onChangeOnly: true });
   const clearLabel = clearChangesLabel(text.trim() !== "", hasFilters);
+
+  function change(patch: Partial<ChangeFilters>) {
+    setHasInteracted(true);
+    onChange(patch);
+  }
+
+  function changeText(next: string) {
+    setHasInteracted(true);
+    onTextChange(next);
+  }
 
   function openFilters() {
     // Left up, the search field's keyboard comes back over the screen when the sheet closes (Android).
@@ -65,13 +78,13 @@ export default function ChangesView({ filters, onChange, text, onTextChange }: C
 
   /** Drops the search words and the filters, the link's search too: it is told once, and cleared on purpose. */
   function clearAll() {
-    onTextChange("");
-    onChange({ classId: null, sinceLastBuild: false, query: "" });
+    changeText("");
+    change({ classId: null, sinceLastBuild: false, query: "" });
   }
 
   function clearSearch() {
-    onTextChange("");
-    onChange({ query: "" });
+    changeText("");
+    change({ query: "" });
   }
 
   const noteParagraphs = useMemo(() => {
@@ -90,17 +103,17 @@ export default function ChangesView({ filters, onChange, text, onTextChange }: C
         }
         ListHeaderComponent={
           <View style={{ gap: spacing.md, paddingBottom: spacing.sm }}>
-            <ChangeCategoryChips category={filters.category} onPick={(category) => onChange({ category })} />
+            <ChangeCategoryChips category={filters.category} onPick={(category) => change({ category })} />
             <View testID={CHANGES_TEST_IDS.search}>
               <SearchField
                 accessibilityLabel={CHANGES_COPY.searchLabel}
-                onChangeText={onTextChange}
+                onChangeText={changeText}
                 onClear={clearSearch}
                 placeholder={CHANGES_COPY.searchPlaceholder}
                 value={text}
               />
             </View>
-            <ChangeFilterBar filters={filters} onChange={onChange} onOpenFilters={openFilters} />
+            <ChangeFilterBar filters={filters} onChange={change} onOpenFilters={openFilters} />
             <ChangesCount count={count} isLoading={state.status === "loading"} />
             <AboutPageRow paragraphs={noteParagraphs} title={CHANGES_COPY.noteTitle} />
           </View>
@@ -119,7 +132,7 @@ export default function ChangesView({ filters, onChange, text, onTextChange }: C
       <ChangeFiltersSheet
         filters={filters}
         isOpen={isFiltersOpen}
-        onChange={onChange}
+        onChange={change}
         onClose={() => setIsFiltersOpen(false)}
       />
     </>

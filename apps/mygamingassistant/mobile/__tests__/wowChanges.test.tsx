@@ -3,6 +3,9 @@ import { CHANGE_INDEX } from "@mygamingassistant/api-client/wow/data/changes/cha
 import { CHANGES_COPY, changesNote } from "@mygamingassistant/api-client/wow/data/changes/changesCopy";
 import { findClass } from "@mygamingassistant/api-client/wow/data/classes";
 import { CHANGE_LABEL, SPELLBOOK_COPY } from "@mygamingassistant/api-client/wow/data/spellbook/spellbookCopy";
+import wowIcons from "@mygamingassistant/api-client/wow/data/icons/wowIcons.json";
+import { itemIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIconLookup";
+import type { WowIconFile } from "@mygamingassistant/api-client/wow/types/icons/wowIconFile";
 import { changeCategoryOptions } from "@mygamingassistant/api-client/wow/lib/changes/changeCategoryOptions";
 import { changeCountText } from "@mygamingassistant/api-client/wow/lib/changes/changeCountText";
 import { filterChanges } from "@mygamingassistant/api-client/wow/lib/changes/filterChanges";
@@ -13,12 +16,13 @@ import { loadSpellbookClass } from "@mygamingassistant/api-client/wow/lib/spellb
 import type { ChangeCategory } from "@mygamingassistant/api-client/wow/types/changes/changeCategory";
 import type { ChangeEntry } from "@mygamingassistant/api-client/wow/types/changes/changeEntry";
 import type { ChangeFilters } from "@mygamingassistant/api-client/wow/types/changes/changeFilters";
-import { act, fireEvent, screen, within } from "@testing-library/react-native";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react-native";
 import { router } from "expo-router";
 import { AccessibilityInfo, Keyboard } from "react-native";
 import { CHANGE_COUNT_ANNOUNCE_DELAY_MS, CHANGES_TEST_ID, CHANGES_TEST_IDS } from "../src/constants/wowChanges";
 import { ITEM_SHEET_TEST_IDS } from "../src/constants/wowItems";
 import { WOW_FOOTER_TEST_ID } from "../src/constants/wowFooter";
+import { wowIconUri } from "../src/utils/wowIconUri";
 import { renderApp } from "../test-support/renderApp";
 
 jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
@@ -104,6 +108,16 @@ describe("the categories", () => {
     expect(screen.getByTestId("wow-menu")).toBeTruthy();
   });
 
+  it("never says nothing matches while the next category's rows arrive", async () => {
+    await renderApp(PAGE);
+    await screen.findByText(countFor({}));
+    await fireEvent.press(screen.getByRole("checkbox", { name: new RegExp(`^${CHANGES_COPY.categoryLegend}: ${CHANGE_CATEGORY_LABEL.items}`) }));
+    expect(screen.queryByText(CHANGES_COPY.empty)).toBeNull();
+    expect(await screen.findByText(countFor({ category: "items" }))).toBeTruthy();
+    expect(screen.queryByText(CHANGES_COPY.empty)).toBeNull();
+    expect(screen.queryByText("0 changes")).toBeNull();
+  });
+
   it.each(CHANGE_CATEGORIES)("%s: shows the first row of the category with its kind", async (category) => {
     await renderApp(`${PAGE}?cat=${category}`);
     expect(await screen.findByText(countFor({ category }))).toBeTruthy();
@@ -147,6 +161,13 @@ describe("searching", () => {
     await fireEvent.changeText(screen.getByLabelText(CHANGES_COPY.searchLabel), "zzzzqqqq");
     expect(await screen.findByText(CHANGES_COPY.empty)).toBeTruthy();
     expect(screen).toHaveSearchParams({ q: word() });
+  });
+
+  it("reads nothing out when the screen opens", async () => {
+    await renderApp(PAGE);
+    await screen.findByText(countFor({}));
+    await act(async () => jest.advanceTimersByTimeAsync(CHANGE_COUNT_ANNOUNCE_DELAY_MS * 2));
+    expect(announce).not.toHaveBeenCalled();
   });
 
   it("reads the count out once the typing stops", async () => {
@@ -266,6 +287,16 @@ describe("a change's card", () => {
     const notThere = screen.getAllByLabelText(`${CHANGES_COPY.rowClassic}: ${CHANGES_COPY.notThereSpoken}`);
     expect(notThere.length).toBeGreaterThan(0);
     expect(notThere[0]).toHaveTextContent(`${CHANGES_COPY.rowClassic}: ${CHANGES_COPY.notThere}`);
+  });
+
+  it("draws an item's icon from the icon file once it has loaded, and an empty frame until then", async () => {
+    const entry = rows.items.find((each) => each.iconItemId !== null && itemIcon(each.iconItemId, wowIcons as unknown as WowIconFile) !== null)!;
+    const { fileDataId } = itemIcon(entry.iconItemId!, wowIcons as unknown as WowIconFile)!;
+    await renderApp(`${PAGE}?cat=items&q=${encodeURIComponent(entry.name)}`);
+    await screen.findByText(countFor({ category: "items", query: entry.name }));
+    await waitFor(() =>
+      expect(screen.queryAllByTestId("game-icon", { includeHiddenElements: true }).some((icon) => [icon.props.source].flat()[0].uri === wowIconUri(fileDataId))).toBe(true),
+    );
   });
 
   it("opens an item's details sheet from its name, and never leaves the screen", async () => {

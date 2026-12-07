@@ -2,19 +2,8 @@ import { CHANGES_COPY } from "@mygamingassistant/api-client/wow/data/changes/cha
 import type { ChangeRow } from "@mygamingassistant/api-client/wow/types/changes/changeRow";
 import { useTheme } from "@platform/mobile";
 import { Text, View } from "react-native";
-import { CHANGE_MESSAGES, CHANGES_TEST_IDS } from "../../../constants/wowChanges";
-
-function Side({ side, value }: { side: string; value: string | null }) {
-  const { colors, fontSize } = useTheme();
-  const text = { fontSize: fontSize.sm, color: colors.foreground };
-  return (
-    // A dash alone would be read as a dash.
-    <Text accessibilityLabel={`${side}: ${value ?? CHANGE_MESSAGES.notThere}`} style={text}>
-      <Text style={{ color: colors.mutedForeground }}>{side}: </Text>
-      {value ?? CHANGES_COPY.notThere}
-    </Text>
-  );
-}
+import { CHANGES_TEST_IDS } from "../../../constants/wowChanges";
+import ChangeSide from "./ChangeSide";
 
 /** Each line stacked: what changed, then Classic's side, then Forever's. A side the game doesn't have shows as a dash. */
 export default function ChangeRows({ rows }: { rows: readonly ChangeRow[] }) {
@@ -28,8 +17,8 @@ export default function ChangeRows({ rows }: { rows: readonly ChangeRow[] }) {
           testID={CHANGES_TEST_IDS.row}
         >
           <Text style={{ fontSize: fontSize.sm, fontWeight: "600", color: colors.foreground }}>{label}</Text>
-          <Side side={CHANGES_COPY.rowClassic} value={classic} />
-          <Side side={CHANGES_COPY.rowForever} value={forever} />
+          <ChangeSide side={CHANGES_COPY.rowClassic} value={classic} />
+          <ChangeSide side={CHANGES_COPY.rowForever} value={forever} />
         </View>
       ))}
     </View>

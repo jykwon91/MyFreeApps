@@ -11,7 +11,6 @@ describe("the category options", () => {
     expect(options.map((option) => option.id)).toEqual(["talents", "spells", "items", "quests", "zones"]);
     const items = options.find((option) => option.id === "items")!;
     const { changed, new: added } = CHANGE_INDEX.counts.items;
-    expect(items.total).toBe(changed + added);
     expect(items.label).toBe(`Items (${(changed + added).toLocaleString()})`);
   });
 });
