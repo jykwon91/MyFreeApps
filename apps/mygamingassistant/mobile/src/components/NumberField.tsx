@@ -1,5 +1,6 @@
 import { FIELD_PRESETS, FormField } from "@platform/mobile";
 import { useEffect, useRef, useState } from "react";
+import { Keyboard } from "react-native";
 import { NUMBER_FIELD_MESSAGES } from "../constants/numberField";
 import type { EmptiedNumber } from "../types/EmptiedNumber";
 import { parseWholeNumberDraft } from "../utils/parseWholeNumberDraft";
@@ -19,7 +20,7 @@ interface NumberFieldProps {
   hint?: string;
   /**
    * When `onChange` is told. "change" (the default) is as each valid number is typed. "end" is when the field is left
-   * or submitted, and when the screen goes away with a valid number typed: for a value where one typed on the way to
+   * or submitted or the keyboard is put away, and when the screen goes away with a valid number typed: for a value where one typed on the way to
    * another (a 6 before a 60) would count as a choice. Text it refuses is never handed over.
    */
   commitOn?: "change" | "end";
@@ -86,6 +87,17 @@ export default function NumberField({ label, value, onChange, min, max, hint, em
     if (applied !== undefined && applied !== heldAfter(onTheWay, value)) hand(applied);
     setText(toText(applied === undefined ? value : applied));
   }
+
+  // The Android back key hides the number pad without leaving the field, so no blur comes: hiding it counts as leaving.
+  const commitRef = useRef(commit);
+  useEffect(() => {
+    commitRef.current = commit;
+  });
+  useEffect(() => {
+    if (commitOn !== "end") return undefined;
+    const subscription = Keyboard.addListener("keyboardDidHide", () => commitRef.current());
+    return () => subscription.remove();
+  }, [commitOn]);
 
   function type(next: string) {
     setText(next);

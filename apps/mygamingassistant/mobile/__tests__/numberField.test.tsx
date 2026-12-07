@@ -1,4 +1,5 @@
-import { fireEvent, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { Keyboard } from "react-native";
 import { useState } from "react";
 import NumberField from "../src/components/NumberField";
 
@@ -249,6 +250,20 @@ describe("a whole-number field that hands over when it is left", () => {
     await fireEvent(field(), "submitEditing");
     await leave();
     expect(changed.mock.calls).toEqual([[33]]);
+  });
+
+  it("hands over when the keyboard is put away without leaving the field (the Android back key)", async () => {
+    let hidden: () => void = () => {};
+    const listen = jest.spyOn(Keyboard, "addListener").mockImplementation((event, callback) => {
+      if (event === "keyboardDidHide") hidden = callback as () => void;
+      return { remove: jest.fn() };
+    });
+    await render(<Late start={20} />);
+    await type("33");
+    expect(changed).not.toHaveBeenCalled();
+    await act(async () => hidden());
+    expect(changed.mock.calls).toEqual([[33]]);
+    listen.mockRestore();
   });
 
   it("hands over an emptied field as what it amounts to", async () => {
