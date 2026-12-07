@@ -204,6 +204,9 @@ describe("the crafted section of an item page", () => {
     const prices = how.getAllByTestId(PRICE_TEST_IDS.value);
     const total = reagent.count > 1 ? `for ${reagent.count}` : "each";
     expect(prices[0].props.accessibilityLabel).toBe(`${spokenCost(11_000 * reagent.count)} ${total}`);
+    // Android's screen reader skips a label on nested text, so the whole line carries the spoken prices.
+    const spoken = `${reagent.count} × ${reagent.name}, ${spokenCost(11_000 * reagent.count)} ${total}`;
+    expect(how.getByLabelText(new RegExp(`^${reagent.count} × ${reagent.name}, about `)).props.accessibilityLabel).toContain(spoken);
     expect(how.queryByText(/Materials for one craft|Buy one at the auction house/)).toBeNull();
   });
 

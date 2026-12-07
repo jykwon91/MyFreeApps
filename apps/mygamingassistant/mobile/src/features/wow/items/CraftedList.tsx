@@ -3,7 +3,7 @@ import type { CraftedBy } from "@mygamingassistant/api-client/wow/types/itemPage
 import { useTheme } from "@platform/mobile";
 import { Text, View } from "react-native";
 import PriceStatusLine from "../prices/PriceStatusLine";
-import ReagentPrice from "../prices/ReagentPrice";
+import ReagentLine from "../prices/ReagentLine";
 import SourceRowFrame from "../sources/SourceRowFrame";
 
 const WITHOUT_PRICES = "showing the recipes without prices";
@@ -20,16 +20,7 @@ export default function CraftedList({ crafted }: { crafted: readonly CraftedBy[]
             <Text style={{ fontWeight: "600" }}>{recipe.recipe}</Text>
             <Text style={{ color: colors.mutedForeground }}> · {craftedLine(recipe)}</Text>
           </Text>
-          {recipe.reagents.length > 0 ? (
-            <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground, paddingBottom: spacing.xs }}>
-              {recipe.reagents.map((reagent, index) => (
-                <Text key={reagent.id}>
-                  {index > 0 ? ", " : ""}
-                  {reagent.count} × {reagent.name}<ReagentPrice count={reagent.count} itemId={reagent.id} />
-                </Text>
-              ))}
-            </Text>
-          ) : null}
+          {recipe.reagents.length > 0 ? <ReagentLine reagents={recipe.reagents} /> : null}
         </SourceRowFrame>
       ))}
     </View>
