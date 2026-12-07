@@ -1,4 +1,5 @@
-import { guideProfession, recipeSpell } from "../character/characterProfessions";
+import { guideProfession } from "../character/characterProfessions";
+import { recipeSpell } from "../character/recipeSpell";
 import { findRecipeEntry } from "../recipes/recipeEntryLookup";
 import { recipeProfession } from "../recipes/recipeProfession";
 import type { GuildRecipe } from "../../types/guild/guildRecipe";

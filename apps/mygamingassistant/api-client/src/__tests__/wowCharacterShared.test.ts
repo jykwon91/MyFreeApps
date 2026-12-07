@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { CHARACTER_API_BASE, CHARACTER_API_PATH } from "../wow/data/character/characterConfig";
+import recipeColors from "../wow/data/character/recipeColors.json";
+import recipeSpells from "../wow/data/character/recipeSpells.json";
 import { skillColorKey } from "../wow/gathering/skillColorKey";
 import { characterRenderUrl } from "../wow/lib/character/characterRenderUrl";
 import { dungeonStatusTone } from "../wow/lib/character/characterDungeons";
-import { formatSkill, professionsSummary, recipeGroupHeading } from "../wow/lib/character/characterProfessions";
-import { initiallyOpenReputationGroups, reputationsSummary, standingToneKey } from "../wow/lib/character/characterReputation";
+import { formatSkill, groupKnownRecipes, professionsSummary, recipeGroupHeading } from "../wow/lib/character/characterProfessions";
+import { characterReputationsNote, initiallyOpenReputationGroups, reputationsSummary, standingToneKey } from "../wow/lib/character/characterReputation";
 import { characterTalentList, characterTalentSet, talentSetFacts, talentSplitText, talentsSummary } from "../wow/lib/character/characterTalents";
 import type { CharacterProfession } from "../wow/types/character/characterProfession";
 import type { Talent } from "../wow/types/talents/talent";
@@ -87,6 +89,10 @@ describe("the rules the sections share between the website and the phone", () =>
     expect(reputationsSummary([reputation(47)])).toBe("1 faction");
     expect(reputationsSummary([])).toBe("None met yet");
     expect(reputationsSummary(null)).toBe("Couldn't load");
+    // A header sent as a row is not listed, so a character with only those has none to show: the note and the summary agree.
+    expect(reputationsSummary([reputation(469)])).toBe("None met yet");
+    expect(characterReputationsNote([reputation(469)])).toBe("This character hasn't met any faction yet.");
+    expect(characterReputationsNote([reputation(47)])).toBeNull();
   });
 
   it("counts the points spent in the set in use from Blizzard's picks, so no tree has to load", () => {
@@ -114,5 +120,27 @@ describe("the rules the sections share between the website and the phone", () =>
 
   it("colours a dungeon green once done, and nothing otherwise", () => {
     expect(["done", "not-done", "untracked"].map((status) => dungeonStatusTone(status as "done"))).toEqual(["success", "muted", "muted"]);
+  });
+
+  it("colours a known recipe from its Blizzard id alone, and leaves an id with no colours uncoloured", () => {
+    const colors = { "2385": [120, 160] };
+    const recipes = [{ id: 2385, name: "Shoulders" }, { id: 4, name: "Disenchant" }];
+    expect(groupKnownRecipes(recipes, 148, colors)).toEqual([
+      { color: "green", recipes: [{ id: 2385, name: "Shoulders" }] },
+      { color: null, recipes: [{ id: 4, name: "Disenchant" }] },
+    ]);
+    expect(groupKnownRecipes(recipes, 148, null)).toEqual([{ color: null, recipes: [{ id: 4, name: "Disenchant" }, { id: 2385, name: "Shoulders" }] }]);
+  });
+
+  it("holds the generated recipe colours to [yellow, grey] pairs for known recipe ids, with Disenchant left out", () => {
+    const entries = Object.entries(recipeColors.colors);
+    expect(entries.length).toBeGreaterThan(1500);
+    for (const [id, skills] of entries) {
+      expect(skills).toHaveLength(2);
+      expect(skills[0]).toBeLessThanOrEqual(skills[1]);
+      expect(recipeSpells.spells).toHaveProperty(id);
+    }
+    const spellOf = recipeSpells.spells as Record<string, number>;
+    expect(entries.filter(([id]) => spellOf[id] === 13262)).toEqual([]);
   });
 });

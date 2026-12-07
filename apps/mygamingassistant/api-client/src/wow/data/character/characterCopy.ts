@@ -47,6 +47,7 @@ export const CHARACTER_COPY = {
   noStats: "Blizzard doesn't have this character's stats yet. Log in and out once, then look again.",
   mainProfessions: "Main professions",
   secondaryProfessions: "Secondary",
+  professionGuide: (profession: string, skill: number) => `${profession} guide from ${skill}`,
   loadingRecipes: (profession: string) => `Loading the ${profession} recipes`,
   recipesFailed: (profession: string) => `Couldn't load the ${profession} recipes.`,
   talentTreesFailed: "Couldn't load the talent trees.",

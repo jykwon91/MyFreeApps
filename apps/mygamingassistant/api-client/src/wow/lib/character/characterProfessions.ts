@@ -1,9 +1,7 @@
 import { formatCount } from "./formatCount";
-import recipeSpells from "../../data/character/recipeSpells.json";
 import {
   NO_PROFESSIONS_NOTE,
   NO_PROFESSIONS_SUMMARY,
-  NOT_A_RECIPE_SPELLS,
   PROFESSIONS_FAILED_NOTE,
   PROFESSIONS_FAILED_SUMMARY,
 } from "../../data/character/characterProfessionsConfig";
@@ -14,6 +12,7 @@ import { SKILL_PARAM } from "../professions/savedSkill";
 import { CRAFTING_PROFESSION, type CraftingProfession, type CraftRecipe } from "../../types/crafting";
 import type { CharacterProfession } from "../../types/character/characterProfession";
 import type { CharacterProfessions } from "../../types/character/characterProfessions";
+import type { RecipeColors } from "../../types/character/recipeColors";
 import type { CharacterRecipe } from "../../types/character/characterRecipe";
 import type { KnownRecipeGroup } from "../../types/character/knownRecipeGroup";
 import { SKILL_COLOR_STYLE } from "../../data/professions/gathering/skillColorStyle";
@@ -23,9 +22,6 @@ import { nodeColor } from "../../gathering/nodeColors";
 const GUIDE_BY_SKILL_LINE: ReadonlyMap<number, GuideProfession> = new Map(
   (Object.entries(PROFESSION_SKILL_LINES) as [GuideProfession, number][]).map(([guide, line]) => [line, guide]),
 );
-
-/** Blizzard's recipe id (the client's SkillLineAbility row) → the recipe spell our crafting files use. */
-const RECIPE_SPELLS: Readonly<Record<string, number>> = recipeSpells.spells;
 
 const CRAFTING: ReadonlySet<string> = new Set(Object.values(CRAFTING_PROFESSION));
 
@@ -51,32 +47,26 @@ function byName(a: CharacterRecipe, b: CharacterRecipe): number {
   return a.name.localeCompare(b.name);
 }
 
-/** The recipe spell behind a Blizzard recipe id, or null for one our data doesn't know. */
-export function recipeSpell(recipeId: number): number | null {
-  return RECIPE_SPELLS[String(recipeId)] ?? null;
-}
-
 /**
  * The known recipes grouped by colour at `skill` (orange first), each group
- * alphabetical. `lookup` is keyed by recipe spell; each Blizzard recipe id is
- * mapped to its spell first. Recipes `lookup` doesn't have, and spells that aren't crafts
- * (Disenchant), go in a last uncoloured group. No lookup = one uncoloured group.
+ * alphabetical. `colors` is keyed by Blizzard recipe id. Recipes it doesn't have
+ * (and spells that aren't crafts, like Disenchant) go in a last uncoloured group.
+ * No colors = one uncoloured group.
  */
 export function groupKnownRecipes(
   recipes: readonly CharacterRecipe[],
   skill: number,
-  lookup: ReadonlyMap<number, Pick<CraftRecipe, "yellow" | "grey">> | null,
+  colors: RecipeColors | null,
 ): KnownRecipeGroup[] {
   const byColor = new Map<SkillColor, CharacterRecipe[]>();
   const other: CharacterRecipe[] = [];
   for (const recipe of recipes) {
-    const spell = recipeSpell(recipe.id);
-    const data = spell === null || NOT_A_RECIPE_SPELLS.has(spell) ? undefined : lookup?.get(spell);
-    if (!data) {
+    const skills = colors?.[String(recipe.id)];
+    if (!skills) {
       other.push(recipe);
       continue;
     }
-    const color = recipeColorAt(data, skill);
+    const color = recipeColorAt({ yellow: skills[0], grey: skills[1] }, skill);
     byColor.set(color, [...(byColor.get(color) ?? []), recipe]);
   }
   const groups: KnownRecipeGroup[] = COLOR_ORDER.filter((color) => byColor.has(color)).map((color) => ({

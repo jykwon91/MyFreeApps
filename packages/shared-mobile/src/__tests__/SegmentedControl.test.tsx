@@ -66,4 +66,23 @@ describe("SegmentedControl", () => {
     expect(other.borderColor).toBe("transparent");
     expect(other.borderWidth).toBe(selected.borderWidth);
   });
+
+  describe("when a label won't fit its share", () => {
+    const groupStyle = () => StyleSheet.flatten(screen.getByLabelText("Pick").props.style);
+    const layout = async (label: string, lines: string[]) =>
+      fireEvent(screen.getByText(label), "textLayout", { nativeEvent: { lines: lines.map((text) => ({ text })) } });
+
+    it("sits side by side while every label fits or wraps at a space", async () => {
+      await render(<SegmentedControl accessibilityLabel="Pick" onChange={jest.fn()} segments={[{ value: "a", label: "Beast Mastery" }, { value: "b", label: "Survival" }]} value="a" />);
+      await layout("Beast Mastery", ["Beast ", "Mastery"]);
+      expect(groupStyle().flexDirection).toBe("row");
+    });
+
+    it("stacks one to a row once a label breaks inside a word", async () => {
+      await render(<SegmentedControl accessibilityLabel="Pick" onChange={jest.fn()} segments={[{ value: "a", label: "Marksmanship" }, { value: "b", label: "Survival" }]} value="a" />);
+      await layout("Marksmanship", ["Marksmansh", "ip"]);
+      expect(groupStyle().flexDirection).toBe("column");
+      expect(StyleSheet.flatten(screen.getByRole("tab", { name: "Survival" }).props.style).flex).toBeUndefined();
+    });
+  });
 });

@@ -1,5 +1,5 @@
 import { CHARACTER_COPY } from "@mygamingassistant/api-client/wow/data/character/characterCopy";
-import { loadCraftingRecipeFile } from "@mygamingassistant/api-client/wow/crafting/loadCraftingRecipeFile";
+import { loadRecipeColors } from "@mygamingassistant/api-client/wow/lib/character/loadRecipeColors";
 import { loadTalentClass } from "@mygamingassistant/api-client/wow/lib/talents/loadTalentClass";
 import { baseApi } from "@platform/core/store/baseApi";
 import { serve } from "@platform/mobile/test-support/fakeServer";
@@ -7,16 +7,20 @@ import type { FakeRoute } from "@platform/mobile/test-support/types/FakeRoute";
 import { act, fireEvent, screen, within } from "@testing-library/react-native";
 import { AccessibilityInfo } from "react-native";
 import { CHARACTER_MESSAGES, CHARACTER_TEST_IDS } from "../src/constants/wowCharacter";
+import { STANDING_BAR_TONE } from "../src/constants/wowStandingBars";
 import { store } from "../src/lib/store";
+import { wowPhoneHref } from "../src/utils/wowPhoneHref";
 import { renderApp } from "../test-support/renderApp";
 import { jasonKwon, jasonKwonSections } from "../test-support/wowCharacterFixtures";
 
 jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
 jest.mock("expo-file-system", () => jest.requireActual("@platform/mobile/test-support/fakeFileSystem"));
 // The real loaders, which a test can watch, hold back or fail once.
-jest.mock("@mygamingassistant/api-client/wow/crafting/loadCraftingRecipeFile", () => ({
-  loadCraftingRecipeFile: jest.fn(jest.requireActual("@mygamingassistant/api-client/wow/crafting/loadCraftingRecipeFile").loadCraftingRecipeFile),
+jest.mock("@mygamingassistant/api-client/wow/lib/character/loadRecipeColors", () => ({
+  loadRecipeColors: jest.fn(jest.requireActual("@mygamingassistant/api-client/wow/lib/character/loadRecipeColors").loadRecipeColors),
 }));
+// The app has none of the pages the sheet links to yet: a test can say one has arrived.
+jest.mock("../src/utils/wowPhoneHref", () => ({ wowPhoneHref: jest.fn(jest.requireActual("../src/utils/wowPhoneHref").wowPhoneHref) }));
 jest.mock("@mygamingassistant/api-client/wow/lib/talents/loadTalentClass", () => ({
   loadTalentClass: jest.fn(jest.requireActual("@mygamingassistant/api-client/wow/lib/talents/loadTalentClass").loadTalentClass),
 }));
@@ -46,8 +50,9 @@ const real = <T,>(path: string, name: string) => jest.requireActual<Record<strin
 
 beforeEach(() => {
   store.dispatch(baseApi.util.resetApiState());
-  jest.mocked(loadCraftingRecipeFile).mockClear();
+  jest.mocked(loadRecipeColors).mockClear();
   jest.mocked(loadTalentClass).mockClear();
+  jest.mocked(wowPhoneHref).mockClear();
   announce.mockClear();
 });
 
@@ -67,7 +72,7 @@ describe("the sheet's sections", () => {
       expect(screen.queryByTestId(unseen)).toBeNull();
     }
     expect(loadTalentClass).not.toHaveBeenCalled();
-    expect(loadCraftingRecipeFile).not.toHaveBeenCalled();
+    expect(loadRecipeColors).not.toHaveBeenCalled();
   });
 
   it("opens and shuts a section from its header", async () => {
@@ -131,29 +136,29 @@ describe("the professions", () => {
     expect(screen.getByLabelText("Fishing, 50 / 75")).toBeTruthy();
     const tailoring = screen.getByRole("button", { name: "Tailoring, 100 / 150, 5 recipes known" });
     expect(tailoring).toBeCollapsed();
-    expect(loadCraftingRecipeFile).not.toHaveBeenCalled();
+    expect(loadRecipeColors).not.toHaveBeenCalled();
     await fireEvent.press(tailoring);
     expect(tailoring).toBeExpanded();
-    expect(loadCraftingRecipeFile).toHaveBeenCalledWith("tailoring");
+    expect(loadRecipeColors).toHaveBeenCalledTimes(1);
     const groups = await screen.findAllByTestId(CHARACTER_TEST_IDS.recipeGroup);
     expect(groups.map((group) => within(group).getByRole("header").props.children)).toEqual(["Orange · 1", "Yellow · 1", "Green · 1", "Gray · 1", "Other · 1"]);
     expect(within(groups[0]).getByText("Filigreed Flame Leggings")).toBeTruthy();
     expect(within(groups[4]).getByText("Mystery Stitching")).toBeTruthy();
     expect(screen.getByText("Orange always gives a skill point; gray never does.")).toBeTruthy();
-    // Cooking has no recipe file to colour by: its names are listed together, and the open card closes.
+    // Cooking has no recipe colours: its names are listed together, and the open card closes.
     const cooking = screen.getByRole("button", { name: "Cooking, 40 / 75, 2 recipes known" });
     await fireEvent.press(cooking);
     expect(tailoring).toBeCollapsed();
     expect(screen.queryByText("Orange · 1")).toBeNull();
     expect(screen.getByText("Known recipes · 2")).toBeTruthy();
     expect(screen.queryByText("Orange always gives a skill point; gray never does.")).toBeNull();
-    expect(loadCraftingRecipeFile).toHaveBeenCalledTimes(1);
+    expect(loadRecipeColors).toHaveBeenCalledTimes(1);
   });
 
   it("stands in for the recipes while they load", async () => {
     let arrive: () => void = () => {};
-    const recipeFile = real<typeof loadCraftingRecipeFile>("@mygamingassistant/api-client/wow/crafting/loadCraftingRecipeFile", "loadCraftingRecipeFile");
-    jest.mocked(loadCraftingRecipeFile).mockImplementationOnce((profession) => new Promise((resolve) => (arrive = () => resolve(recipeFile(profession)))));
+    const colors = real<typeof loadRecipeColors>("@mygamingassistant/api-client/wow/lib/character/loadRecipeColors", "loadRecipeColors");
+    jest.mocked(loadRecipeColors).mockImplementationOnce(() => new Promise((resolve) => (arrive = () => resolve(colors()))));
     await openSheet();
     await open("Professions");
     await fireEvent.press(screen.getByRole("button", { name: /^Tailoring, / }));
@@ -163,7 +168,7 @@ describe("the professions", () => {
   });
 
   it("asks again in place if they didn't load, with the reason above the button", async () => {
-    jest.mocked(loadCraftingRecipeFile).mockRejectedValueOnce(new Error("offline"));
+    jest.mocked(loadRecipeColors).mockRejectedValueOnce(new Error("offline"));
     await openSheet();
     await open("Professions");
     await fireEvent.press(screen.getByRole("button", { name: /^Tailoring, / }));
@@ -175,7 +180,22 @@ describe("the professions", () => {
     await fireEvent.press(retry);
     expect(await screen.findByText("Orange · 1")).toBeTruthy();
     expect(screen.queryByText("Couldn't load the Tailoring recipes.")).toBeNull();
-    expect(loadCraftingRecipeFile).toHaveBeenCalledTimes(2);
+    expect(loadRecipeColors).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("a long list of recipes", () => {
+  it("shows the first twenty and the rest on Show all, as the collections do", async () => {
+    const recipes = Array.from({ length: 25 }, (_, index) => ({ id: 900000 + index, name: `Recipe ${String(index + 1).padStart(2, "0")}` }));
+    await openSheet(full({ professions: { primaries: [], secondaries: [{ id: 185, name: "Cooking", skill: 40, max_skill: 75, recipes }] } }));
+    await open("Professions");
+    await fireEvent.press(screen.getByRole("button", { name: /^Cooking, / }));
+    expect(screen.getByText("Known recipes · 25")).toBeTruthy();
+    expect(screen.getByText("Recipe 20")).toBeTruthy();
+    expect(screen.queryByText("Recipe 21")).toBeNull();
+    await fireEvent.press(screen.getByRole("button", { name: "Show all 25" }));
+    expect(screen.getByText("Recipe 25")).toBeTruthy();
+    expect(announce).toHaveBeenCalledWith("Showing all 25 recipes", { queue: true });
   });
 });
 
@@ -290,6 +310,20 @@ describe("the talents", () => {
     expect(screen.queryByRole("tab", { name: "Other saved talents" })).toBeNull();
   });
 
+  it("starts again on the main tree when a refresh changes the picks in the set shown", async () => {
+    let sent = 0;
+    const build = (picks: { id: number; rank: number }[]) => full({ talents: { groups: [{ active: true, picks }] } });
+    api(full(), { [ASK]: () => ({ status: 200, data: ++sent === 1 ? build([{ id: 135420, rank: 5 }]) : build([{ id: 135420, rank: 5 }, { id: 135412, rank: 2 }]) }) });
+    await renderApp(SHEET);
+    await screen.findByRole("header", { name: "Jason Kwon" });
+    await open("Talents");
+    await fireEvent.press(await screen.findByRole("tab", { name: "Demonology" }));
+    expect(screen.getByRole("tab", { name: "Demonology" })).toBeSelected();
+    await act(async () => screen.getByTestId(CHARACTER_TEST_IDS.sheet).props.refreshControl.props.onRefresh());
+    await screen.findByRole("button", { name: "Destructive Reach, rank 2 of 2" });
+    expect(screen.getByRole("tab", { name: "Destruction" })).toBeSelected();
+  });
+
   it("says a talent MGA's trees don't have, without dropping the rest", async () => {
     await openSheet(full({ talents: { groups: [{ active: true, picks: [{ id: 135420, rank: 5 }, { id: 1, rank: 1 }] }] } }));
     await open("Talents");
@@ -363,5 +397,42 @@ describe("another character", () => {
     await act(async () => (await import("expo-router")).router.replace("/wow-forever/character/someone-else"));
     await screen.findByRole("header", { name: "Someone Else" });
     expect(header("PvP")).toBeCollapsed();
+  });
+});
+
+describe("the links to pages the app doesn't have yet", () => {
+  const realHref = jest.requireActual<{ wowPhoneHref: typeof wowPhoneHref }>("../src/utils/wowPhoneHref").wowPhoneHref;
+  afterEach(() => jest.mocked(wowPhoneHref).mockImplementation(realHref));
+
+  async function openEverything() {
+    await openSheet();
+    await open("Professions");
+    await fireEvent.press(screen.getByRole("button", { name: /^Tailoring, / }));
+    await screen.findByText("Orange · 1");
+    await open("Talents");
+    await screen.findByTestId(CHARACTER_TEST_IDS.talentSet);
+  }
+
+  it("stay plain names and text while the app lacks the page", async () => {
+    await openEverything();
+    expect(screen.queryAllByRole("link")).toEqual([]);
+    expect(screen.getByText("Deadmines")).toBeTruthy();
+    expect(screen.getByText("Filigreed Flame Leggings")).toBeTruthy();
+    // Each dungeon row is still read as one piece.
+    expect(screen.getAllByTestId(CHARACTER_TEST_IDS.dungeonRow)[0]).toHaveProp("accessible", true);
+  });
+
+  it("become links to the website's paths once the app has them: the dungeon, the profession guide, each recipe and the calculator", async () => {
+    jest.mocked(wowPhoneHref).mockImplementation((href) => href as never);
+    await openEverything();
+    const links = screen.getAllByRole("link").map((link) => link.props.accessibilityLabel ?? within(link).queryAllByText(/./)[0]?.props.children);
+    expect(links).toEqual(expect.arrayContaining(["Deadmines", "Tailoring guide from 100", "Filigreed Flame Leggings", "Open in the talent calculator"]));
+    expect(screen.getAllByTestId(CHARACTER_TEST_IDS.dungeonRow)[0]).toHaveProp("accessible", false);
+  });
+});
+
+describe("the reputation bars' colours", () => {
+  it("map each standing's tone one-to-one where the bar has the colour: red for Hated and Hostile, as on the website", () => {
+    expect(STANDING_BAR_TONE).toEqual({ success: "success", danger: "danger", warning: "warning", caution: "warning" });
   });
 });

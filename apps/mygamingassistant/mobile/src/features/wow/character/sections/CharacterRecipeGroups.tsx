@@ -2,14 +2,23 @@ import { RECIPE_COLOR_CAPTION } from "@mygamingassistant/api-client/wow/data/cha
 import { skillColorKey } from "@mygamingassistant/api-client/wow/gathering/skillColorKey";
 import { otherRecipesLabel, recipeGroupHeading } from "@mygamingassistant/api-client/wow/lib/character/characterProfessions";
 import type { KnownRecipeGroup } from "@mygamingassistant/api-client/wow/types/character/knownRecipeGroup";
+import type { RecipeProfession } from "@mygamingassistant/api-client/wow/types/recipes/recipeProfession";
 import { useTheme } from "@platform/mobile";
 import { Text, View } from "react-native";
 import { CHARACTER_TEST_IDS } from "../../../../constants/wowCharacter";
 import { useWowToneColors } from "../../../../hooks/useWowToneColors";
+import CharacterCappedList from "./CharacterCappedList";
+import CharacterRecipeName from "./CharacterRecipeName";
 import CharacterToneDot from "./CharacterToneDot";
 
 /** The known recipes, by colour when they can be coloured: a dot, the colour's word and a count, then the names. */
-export default function CharacterRecipeGroups({ groups }: { groups: readonly KnownRecipeGroup[] }) {
+interface CharacterRecipeGroupsProps {
+  groups: readonly KnownRecipeGroup[];
+  /** What the Recipes page calls this profession, to link each name to it; null where it lists none. */
+  profession: RecipeProfession | null;
+}
+
+export default function CharacterRecipeGroups({ groups, profession }: CharacterRecipeGroupsProps) {
   const { colors, spacing, fontSize } = useTheme();
   const tones = useWowToneColors();
   const coloured = groups.some((group) => group.color !== null);
@@ -24,11 +33,7 @@ export default function CharacterRecipeGroups({ groups }: { groups: readonly Kno
               {recipeGroupHeading(group, otherRecipesLabel(coloured))}
             </Text>
           </View>
-          {group.recipes.map((recipe) => (
-            <Text key={recipe.id} style={{ paddingVertical: spacing.xs, fontSize: fontSize.sm, color: colors.foreground }}>
-              {recipe.name}
-            </Text>
-          ))}
+          <CharacterCappedList items={group.recipes} keyOf={(recipe) => recipe.id} noun="recipes" renderItem={(recipe) => <CharacterRecipeName name={recipe.name} profession={profession} />} />
         </View>
       ))}
     </View>

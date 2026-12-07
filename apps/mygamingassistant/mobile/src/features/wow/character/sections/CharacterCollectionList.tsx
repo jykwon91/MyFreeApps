@@ -2,10 +2,9 @@ import { COLLECTION_FAILED_NOTE } from "@mygamingassistant/api-client/wow/data/c
 import { collectibleLabel } from "@mygamingassistant/api-client/wow/lib/character/characterCollections";
 import { formatWhole } from "@mygamingassistant/api-client/wow/lib/character/formatWhole";
 import type { CharacterCollectible } from "@mygamingassistant/api-client/wow/types/character/characterCollectible";
-import { LoadingButton, useAnnouncement, useTheme } from "@platform/mobile";
-import { useState } from "react";
+import { useTheme } from "@platform/mobile";
 import { Text, View } from "react-native";
-import { CHARACTER_COLLECTION_PREVIEW, CHARACTER_MESSAGES } from "../../../../constants/wowCharacter";
+import CharacterCappedList from "./CharacterCappedList";
 import CharacterSectionNote from "./CharacterSectionNote";
 
 interface CharacterCollectionListProps {
@@ -17,29 +16,20 @@ interface CharacterCollectionListProps {
   testID: string;
 }
 
-/** One heading and its names, "Mounts (2)", alphabetical as the server sends them. A long list shows its first names, and the rest on "Show all". */
+/** One heading and its names, "Mounts (2)", alphabetical as the server sends them. */
 export default function CharacterCollectionList({ title, noun, items, emptyNote, testID }: CharacterCollectionListProps) {
   const { colors, spacing, fontSize } = useTheme();
-  const [isAll, setIsAll] = useState(false);
-  useAnnouncement(isAll && items ? CHARACTER_MESSAGES.showingAll(formatWhole(items.length), noun) : undefined, "polite");
 
   function renderBody() {
     if (items === null) return <CharacterSectionNote>{COLLECTION_FAILED_NOTE}</CharacterSectionNote>;
     if (items.length === 0) return <CharacterSectionNote>{emptyNote}</CharacterSectionNote>;
-    const shown = isAll ? items : items.slice(0, CHARACTER_COLLECTION_PREVIEW);
     return (
-      <>
-        {shown.map((item) => (
-          <Text key={item.id} style={{ paddingVertical: spacing.xs, fontSize: fontSize.sm, color: colors.foreground }}>
-            {collectibleLabel(item)}
-          </Text>
-        ))}
-        {shown.length < items.length ? (
-          <LoadingButton onPress={() => setIsAll(true)} variant="secondary">
-            {CHARACTER_MESSAGES.showAll(formatWhole(items.length))}
-          </LoadingButton>
-        ) : null}
-      </>
+      <CharacterCappedList
+        items={items}
+        keyOf={(item) => item.id}
+        noun={noun}
+        renderItem={(item) => <Text style={{ paddingVertical: spacing.xs, fontSize: fontSize.sm, color: colors.foreground }}>{collectibleLabel(item)}</Text>}
+      />
     );
   }
 

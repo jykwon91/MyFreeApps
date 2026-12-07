@@ -24,7 +24,7 @@ import { BLIZZARD_SLOT_FOR, PAIRED_BLIZZARD_SLOTS } from "../../data/itemCompare
 import type { ItemSlot } from "../../data/itemSlots";
 import { canEquip, canWear } from "../../gear/gearFilters";
 import { weightsScorer } from "../../gear/rankGear";
-import { recipeSpell } from "../character/characterProfessions";
+import { recipeSpell } from "../character/recipeSpell";
 import { characterClassId } from "../character/characterClassId";
 import { resolveHelpSpecId } from "./guildHelpSpec";
 import { guildHelpWeights } from "./guildHelpWeights";

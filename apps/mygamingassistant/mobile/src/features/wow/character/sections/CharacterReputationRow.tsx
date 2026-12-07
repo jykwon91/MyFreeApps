@@ -17,7 +17,6 @@ interface CharacterReputationRowProps {
   groupId: number;
 }
 
-
 /** One faction: its name, the standing in words (colour only backs it up), progress, and a bar. Exalted has nothing left to earn, so no bar or numbers. */
 export default function CharacterReputationRow({ reputation, groupId }: CharacterReputationRowProps) {
   const { colors, spacing, fontSize } = useTheme();
@@ -38,7 +37,7 @@ export default function CharacterReputationRow({ reputation, groupId }: Characte
         <Text style={{ flexShrink: 1, fontSize: fontSize.md, color: colors.foreground }}>{reputation.name}</Text>
         <Text style={{ fontSize: fontSize.md, fontWeight: "600", color: tones[tone] }}>{reputation.standing}</Text>
       </View>
-      {guards ? <Text style={{ fontSize: fontSize.sm, fontWeight: "600", color: tones.warning }}>{GUARDS_ATTACK_NOTE}</Text> : null}
+      {guards ? <Text style={{ fontSize: fontSize.sm, fontWeight: "600", color: tones.danger }}>{GUARDS_ATTACK_NOTE}</Text> : null}
       {progress ? (
         <>
           <Text style={{ fontSize: fontSize.sm, fontVariant: ["tabular-nums"], color: colors.mutedForeground }}>{progress}</Text>

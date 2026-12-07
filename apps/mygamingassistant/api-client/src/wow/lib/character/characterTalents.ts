@@ -137,3 +137,8 @@ export function talentsSummary(talents: CharacterTalents | null): string {
 export function talentSplitText(trees: readonly CharacterTalentTreeSummary[]): string {
   return trees.map((tree) => `${tree.name} ${tree.points}`).join(" · ");
 }
+
+/** Identifies a saved set's build: a refresh that changes any pick changes it, so what was open in the old build is not carried over. */
+export function talentSetKey(index: number, group: CharacterTalentGroup): string {
+  return `${index}-${group.picks.map((pick) => `${pick.id}:${pick.rank}`).join(",")}`;
+}

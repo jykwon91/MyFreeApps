@@ -102,7 +102,7 @@ export const CHARACTER_SKELETON_CHIP_WIDTH = 72;
 export const CHARACTER_SKELETON_DUNGEON_ROWS = 3;
 export const CHARACTER_SKELETON_RECIPE_ROWS = 4;
 export const CHARACTER_SKELETON_TALENT_ROWS = 4;
-/** How many mounts or pets show before "Show all". */
-export const CHARACTER_COLLECTION_PREVIEW = 20;
+/** How many names a list on the sheet (mounts, pets, a colour of recipes) shows before "Show all". */
+export const CHARACTER_LIST_PREVIEW = 20;
 export const CHARACTER_TONE_DOT_SIZE = 10;
 export const CHARACTER_SKELETON_SELECTED_WIDTH = "60%";

@@ -61,10 +61,15 @@ export function groupReputations(reputations: readonly CharacterReputation[], si
   return [...headed, { id: OTHER_GROUP_ID, name: OTHER_GROUP_NAME, reputations: [...other].sort(byName) }];
 }
 
-/** Why the section shows a note instead of reputations, or null when there are some. */
+/** How many factions the section lists: the rows that aren't a header sent as a row. */
+function listedFactions(reputations: readonly CharacterReputation[]): number {
+  return reputations.filter((reputation) => !HEADER_IDS.has(reputation.id)).length;
+}
+
+/** Why the section shows a note instead of reputations, or null when there are some to list. */
 export function characterReputationsNote(reputations: readonly CharacterReputation[] | null): string | null {
   if (reputations === null) return REPUTATIONS_FAILED_NOTE;
-  if (reputations.length === 0) return NO_REPUTATIONS_NOTE;
+  if (listedFactions(reputations) === 0) return NO_REPUTATIONS_NOTE;
   return null;
 }
 
@@ -107,7 +112,7 @@ export function initiallyOpenReputationGroups(groups: readonly CharacterReputati
 /** The closed section's line: "14 factions". */
 export function reputationsSummary(reputations: readonly CharacterReputation[] | null): string {
   if (reputations === null) return REPUTATIONS_FAILED_SUMMARY;
-  const factions = groupReputations(reputations, "").reduce((count, group) => count + group.reputations.length, 0);
+  const factions = listedFactions(reputations);
   if (factions === 0) return NO_REPUTATIONS_SUMMARY;
   return formatFactionCount(factions);
 }

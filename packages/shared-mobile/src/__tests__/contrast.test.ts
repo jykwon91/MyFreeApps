@@ -141,3 +141,19 @@ describe.each(Object.entries({ light: lightToneColors, dark: darkToneColors }))(
     });
   },
 );
+
+describe.each(Object.entries({ light: [lightColors, lightToneColors], dark: [darkColors, darkToneColors] } as const))(
+  "%s progress bar fill contrast",
+  (_scheme, [colors, tones]) => {
+    // ProgressBar paints a toned fill in the tone's foreground, on the muted track, on a background or card.
+    it.each(["success", "warning", "danger"] as const)("the %s fill is 3:1 against its track and each surface", (tone) => {
+      for (const surface of [colors.muted, colors.background, colors.card]) {
+        expect(contrastRatio(tones[tone].foreground, surface)).toBeGreaterThanOrEqual(AA_NON_TEXT);
+      }
+    });
+
+    it("the danger fill is told from the warning fill by 1.2:1 or more, so Hostile and Unfriendly don't merge", () => {
+      expect(contrastRatio(tones.danger.foreground, tones.warning.foreground)).toBeGreaterThanOrEqual(1.2);
+    });
+  },
+);

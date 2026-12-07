@@ -1,7 +1,7 @@
 import LoadErrorRetry from "@/components/game/LoadErrorRetry";
 import CharacterRecipeGroups from "@/games/wow-forever/components/character/CharacterRecipeGroups";
 import CharacterRowSkeletons from "@/games/wow-forever/components/character/CharacterRowSkeletons";
-import { useCraftingRecipes } from "@mygamingassistant/api-client/wow/hooks/useCraftingRecipes";
+import { useRecipeColors } from "@mygamingassistant/api-client/wow/hooks/useRecipeColors";
 import { groupKnownRecipes } from "@mygamingassistant/api-client/wow/lib/character/characterProfessions";
 import type { CharacterProfession } from "@mygamingassistant/api-client/wow/types/character/characterProfession";
 import type { CraftingProfession } from "@mygamingassistant/api-client/wow/types/crafting";
@@ -14,9 +14,9 @@ interface CharacterCraftingRecipesProps {
   crafting: CraftingProfession;
 }
 
-/** A crafting profession's known recipes, coloured from its recipe file (loaded when the card opens). */
+/** A crafting profession's known recipes, coloured from the small recipe-colour file (loaded when the card opens). */
 export default function CharacterCraftingRecipes({ profession, crafting }: CharacterCraftingRecipesProps) {
-  const state = useCraftingRecipes(crafting);
+  const state = useRecipeColors();
   if (state.status === "loading") {
     return (
       <div aria-busy="true" aria-label={CHARACTER_COPY.loadingRecipes(profession.name)}>

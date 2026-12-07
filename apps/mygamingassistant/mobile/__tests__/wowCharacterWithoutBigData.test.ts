@@ -1,44 +1,52 @@
 /**
- * The character screens' route files (loaded with the app, since expo-router opens every route at start-up) must not pull in the
- * big data files behind the sheet's sections: the talent trees, the crafting recipe files and what hangs off them, the changes,
- * quests, gear and reputation-reward data, and the icon and item maps. Each loads only when the section that reads it is opened.
- * Every data file over 15 KB throws here if anything reaches it, however it got there, but the one the sheet names recipes by.
+ * Every route file (expo-router opens them all at start-up) must load without the big data files behind a screen's sections: the
+ * talent trees, the crafting recipe files and what hangs off them, the changes, quests, gear and reputation-reward data. Each loads
+ * only when the section that reads it is opened. Every data file over 15 KB throws here if anything reaches it, however it got
+ * there. The item-icon map and the item list have their own test (`wowWithoutIconMap`).
  */
 import { readdirSync, statSync } from "fs";
-import { join } from "path";
+import { join, relative } from "path";
 
 jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
 jest.mock("expo-file-system", () => jest.requireActual("@platform/mobile/test-support/fakeFileSystem"));
 
+const APP_DIR = join(__dirname, "../app");
 const DATA_DIR = join(__dirname, "../../api-client/src/wow/data");
 const BIG_FILE_BYTES = 15_000;
-/** Read by the sheet's recipe grouping, and small: Blizzard's recipe ids as the crafting files' spell ids. */
-const READ_BY_THE_SHEET = new Set(["character/recipeSpells.json"]);
+const OWN_TEST = /^(icons|items)\//;
+/** The Macros screen names its macros from this 17 KB list as it opens, and nothing else reads it. */
+const READ_BY_ITS_SCREEN = new Set(["macros/macroNames.json"]);
+
+const slashed = (path: string) => path.split("\\").join("/");
 
 function bigJsonFiles(directory: string): string[] {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
     const path = join(directory, entry.name);
     if (entry.isDirectory()) return bigJsonFiles(path);
-    return entry.name.endsWith(".json") && statSync(path).size > BIG_FILE_BYTES && !READ_BY_THE_SHEET.has(path.slice(DATA_DIR.length + 1)) ? [path] : [];
+    const name = slashed(relative(DATA_DIR, path));
+    return entry.name.endsWith(".json") && statSync(path).size > BIG_FILE_BYTES && !OWN_TEST.test(name) && !READ_BY_ITS_SCREEN.has(name) ? [name] : [];
   });
 }
 
 const big = bigJsonFiles(DATA_DIR);
-for (const file of big) {
-  jest.doMock(`@mygamingassistant/api-client/wow/data/${file.slice(DATA_DIR.length + 1)}`, () => {
-    throw new Error(`${file} was loaded`);
+for (const name of big) {
+  jest.doMock(`@mygamingassistant/api-client/wow/data/${name}`, () => {
+    throw new Error(`${name} was loaded`);
   });
 }
 
-describe("the character screens' route files", () => {
+const ROUTES = readdirSync(APP_DIR, { recursive: true, encoding: "utf8" })
+  .map(slashed)
+  .filter((path) => /\.tsx?$/.test(path))
+  .map((path) => path.replace(/\.tsx?$/, ""));
+
+describe("the route files", () => {
   it("find the big data files to keep out", () => {
     expect(big.length).toBeGreaterThan(20);
-    expect(big.map((file) => file.slice(DATA_DIR.length + 1))).toEqual(expect.arrayContaining(["talents/warlock.json", "professions/crafting/tailoring.json", "icons/wowIcons.json", "items/items.json"]));
+    expect(big).toEqual(expect.arrayContaining(["talents/warlock.json", "professions/crafting/tailoring.json", "character/recipeSpells.json"]));
   });
 
-  it("load without any of them", () => {
-    for (const file of ["../app/(app)/wow-forever/character/index", "../app/(app)/wow-forever/character/[slug]"]) {
-      expect(jest.requireActual<{ default: unknown }>(file).default).toBeInstanceOf(Function);
-    }
+  it.each(ROUTES)("%s loads without any of them", (route) => {
+    expect(jest.requireActual<{ default: unknown }>(`../app/${route}`).default).toBeDefined();
   });
 });
