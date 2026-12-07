@@ -14,7 +14,7 @@ import { router } from "expo-router";
 import { AccessibilityInfo, Keyboard } from "react-native";
 import { AUCTION_MESSAGES, AUCTION_SKELETON_ROWS, AUCTION_TEST_ID, AUCTION_TEST_IDS } from "../src/constants/wowAuctionHouse";
 import { ITEM_COUNT_ANNOUNCE_DELAY_MS, ITEM_SHEET_TEST_IDS } from "../src/constants/wowItems";
-import { PRICE_NOTE_ANNOUNCE_DELAY_MS, PRICE_TEST_IDS } from "../src/constants/wowPrices";
+import { PRICE_MESSAGES, PRICE_NOTE_ANNOUNCE_DELAY_MS, PRICE_TEST_IDS } from "../src/constants/wowPrices";
 import { WOW_FOOTER_TEST_ID } from "../src/constants/wowFooter";
 import { store } from "../src/lib/store";
 import { renderApp } from "../test-support/renderApp";
@@ -492,7 +492,7 @@ describe("pull to refresh", () => {
     await screen.findByText(count(ALL));
     answer = offline;
     await act(async () => screen.getByTestId(AUCTION_TEST_ID).props.refreshControl.props.onRefresh());
-    expect(await screen.findByRole("alert", { name: AUCTION_MESSAGES.pullFailed })).toBeTruthy();
+    expect(await screen.findByRole("alert", { name: PRICE_MESSAGES.pullFailed })).toBeTruthy();
     expect(names()).toHaveLength(ALL);
   });
 });

@@ -14,6 +14,7 @@ import { CHARACTER_HUB_ROUTE, CHARACTER_SHEET_ROUTE } from "../../../src/constan
 import { SERVER_STATUS_MESSAGES } from "../../../src/constants/serverStatus";
 import { ITEM_MESSAGES } from "../../../src/constants/wowItems";
 import { AUCTION_HOUSE_TITLE } from "../../../src/constants/wowAuctionHouse";
+import { WRITS_TITLE } from "../../../src/constants/wowWrits";
 import { WOW_GAME_NAME, WOW_MENU_ROUTE } from "../../../src/constants/wowMenu";
 import ParentBackButton from "../../../src/features/navigation/ParentBackButton";
 import FollowSelectedCharacter from "../../../src/features/wow/character/FollowSelectedCharacter";
@@ -51,6 +52,7 @@ export default function WowForeverLayout() {
         <Stack.Screen name="server-status" options={{ title: SERVER_STATUS_MESSAGES.title }} />
         <Stack.Screen name="spellbook/index" options={{ title: SPELLBOOK_COPY.title }} />
         <Stack.Screen name="spellbook/[class]" options={{ title: SPELLBOOK_COPY.title }} />
+        <Stack.Screen name="writs" options={{ title: WRITS_TITLE }} />
       </Stack>
     </>
   );

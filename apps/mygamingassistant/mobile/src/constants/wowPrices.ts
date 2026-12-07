@@ -18,6 +18,9 @@ export const PRICE_MESSAGES = {
   failedSaved: "Couldn't check for newer prices. These are the ones saved on this phone.",
   failedLive: "Couldn't check for newer prices. These are the ones last loaded.",
   retry: "Try again",
+  pullFailed: "Couldn't check for newer prices.",
+  houseLegend: "Auction house",
+  houseAnnouncement: (label: string) => `${label} auction house`,
   noPrice: "No auction price",
 } as const;
 

@@ -1,7 +1,7 @@
-import { LoadingButton, LoadingRegion, SectionError, useTheme } from "@platform/mobile";
-import { Text, View } from "react-native";
+import { LoadingRegion, SectionError } from "@platform/mobile";
 import { AUCTION_MESSAGES, AUCTION_SKELETON_ROWS } from "../../../constants/wowAuctionHouse";
 import type { AuctionListStatus } from "../../../types/AuctionListStatus";
+import ListEmptyWithClear from "../shared/ListEmptyWithClear";
 import AuctionRowSkeleton from "./AuctionRowSkeleton";
 
 interface AuctionListEmptyProps {
@@ -19,7 +19,6 @@ interface AuctionListEmptyProps {
 
 /** What the list shows in place of rows: the loading outline, a retry in place, a house with no prices yet, or "no items match" with the button that clears what's set. */
 export default function AuctionListEmpty({ status, message, clearLabel, onClear, onRetryPrices, onRetryIcons, retryingIcons }: AuctionListEmptyProps) {
-  const { colors, spacing, fontSize } = useTheme();
   if (status === "loading") {
     return (
       <LoadingRegion label={AUCTION_MESSAGES.loading}>
@@ -43,14 +42,5 @@ export default function AuctionListEmpty({ status, message, clearLabel, onClear,
       />
     );
   }
-  return (
-    <View style={{ gap: spacing.sm, paddingVertical: spacing.lg }}>
-      <Text style={{ fontSize: fontSize.md, color: colors.foreground }}>{message}</Text>
-      {clearLabel && status === "empty" ? (
-        <LoadingButton onPress={onClear} variant="secondary">
-          {clearLabel}
-        </LoadingButton>
-      ) : null}
-    </View>
-  );
+  return <ListEmptyWithClear clearLabel={status === "empty" ? clearLabel : null} message={message} onClear={onClear} />;
 }

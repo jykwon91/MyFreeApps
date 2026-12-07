@@ -28,12 +28,9 @@ export const AUCTION_SKELETON_ROWS = 8;
 export const AUCTION_MESSAGES = {
   ...RETRY_MESSAGES,
   loading: "Loading auction prices",
-  houseLegend: "Auction house",
-  houseAnnouncement: (label: string) => `${label} auction house`,
   withoutPrices: "no prices to list",
   pricesError: "Couldn't load auction prices. Check your connection and try again.",
   qualitiesError: "Couldn't load the item qualities. Check your connection and try again.",
-  pullFailed: "Couldn't check for newer prices.",
   noLongerOnSale: "No longer on sale on this house.",
   noFigure: "unknown",
   marketValue: "Market value",

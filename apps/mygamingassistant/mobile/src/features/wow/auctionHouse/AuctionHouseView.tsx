@@ -2,8 +2,6 @@ import { auctionEmptyMessage } from "@mygamingassistant/api-client/wow/lib/aucti
 import { lookupAuctionItems } from "@mygamingassistant/api-client/wow/lib/auctionHouse/auctionLookup";
 import { auctionResultsCountText } from "@mygamingassistant/api-client/wow/lib/auctionHouse/auctionResultsCountText";
 import { AUCTION_LIST_COPY, noPricesText } from "@mygamingassistant/api-client/wow/data/auctionHouse/auctionFilterLabels";
-import { PRICE_FACTION_LABEL } from "@mygamingassistant/api-client/wow/data/priceFactions";
-import { useLoadFreshWowPricesMutation } from "@mygamingassistant/api-client/wow/api/wowPricesApi";
 import { useAuctionPrices } from "@mygamingassistant/api-client/wow/hooks/useAuctionPrices";
 import { useWowIconFile } from "@mygamingassistant/api-client/wow/hooks/useWowIconFile";
 import { itemQuality } from "@mygamingassistant/api-client/wow/lib/icons/wowIconLookup";
@@ -11,16 +9,19 @@ import { priceHouseLabel } from "@mygamingassistant/api-client/wow/prices/priceH
 import type { AuctionFilters } from "@mygamingassistant/api-client/wow/types/auctionHouse/auctionFilters";
 import type { AuctionPrice } from "@mygamingassistant/api-client/wow/types/auctionPrice";
 import type { PriceFaction } from "@mygamingassistant/api-client/wow/types/priceFaction";
-import { SearchField, useAnnouncement, useRefresh, useTheme, useToast } from "@platform/mobile";
+import { SearchField, useAnnouncement, useTheme } from "@platform/mobile";
 import { useCallback, useDeferredValue, useMemo, useState } from "react";
 import { FlatList, Keyboard, View } from "react-native";
 import { ITEM_COUNT_ANNOUNCE_DELAY_MS } from "../../../constants/wowItems";
 import { AUCTION_LIST_WINDOW, AUCTION_MESSAGES, AUCTION_NOTE, AUCTION_TEST_ID, AUCTION_TEST_IDS } from "../../../constants/wowAuctionHouse";
 import { auctionListStatus } from "../../../utils/auctionListStatus";
+import { usePullToRefreshPrices } from "../../../hooks/usePullToRefreshPrices";
+import { useHouseChoice } from "../../../hooks/useHouseChoice";
 import { clearSearchLabel } from "../../../utils/clearSearchLabel";
 import { auctionFilterChips, phoneAuctionContext, phoneAuctionFilters } from "../../../utils/phoneAuctionFilters";
 import AboutPageRow from "../shared/AboutPageRow";
 import WowScreenFooter from "../shared/WowScreenFooter";
+import HouseSwitch from "../prices/HouseSwitch";
 import PriceRefreshButton from "../prices/PriceRefreshButton";
 import PriceStatusLine from "../prices/PriceStatusLine";
 import AuctionCount from "./AuctionCount";
@@ -30,7 +31,6 @@ import AuctionListEmpty from "./AuctionListEmpty";
 import AuctionItemSheet from "./AuctionItemSheet";
 import AuctionRow from "./AuctionRow";
 import AuctionSortSheet from "./AuctionSortSheet";
-import HouseSwitch from "./HouseSwitch";
 
 interface AuctionHouseViewProps {
   house: PriceFaction;
@@ -55,16 +55,14 @@ const NO_QUALITY = () => null;
  */
 export default function AuctionHouseView({ house, onHouseChange, filters, onFilters, onClearFilters, text, onTextChange }: AuctionHouseViewProps) {
   const { colors, spacing } = useTheme();
-  const { showToast } = useToast();
+  const chooseHouse = useHouseChoice(onHouseChange);
   const priceState = useAuctionPrices(house);
   const { prices, server } = priceState;
   const icons = useWowIconFile();
-  const [loadFresh] = useLoadFreshWowPricesMutation();
   const [openSheet, setOpenSheet] = useState<"filters" | "sort" | null>(null);
   const [opened, setOpened] = useState<{ item: AuctionPrice; isOpen: boolean } | null>(null);
   // The count and the house are read out for what the reader changed, not when the screen opens.
   const [hasInteracted, setHasInteracted] = useState(false);
-  const [switchedTo, setSwitchedTo] = useState<string | undefined>(undefined);
 
   // The field takes each letter at once; the thousands of rows follow when there's time.
   const searched = useDeferredValue(text);
@@ -89,16 +87,9 @@ export default function AuctionHouseView({ house, onHouseChange, filters, onFilt
   const count = status === "ready" ? auctionResultsCountText(items.length, hasQuery || chips.length > 0, null) : undefined;
   // A count that changes before the delay (the next letter, a list still loading) is never read.
   useAnnouncement(hasInteracted ? count : undefined, "polite", { delayMs: ITEM_COUNT_ANNOUNCE_DELAY_MS });
-  useAnnouncement(switchedTo, "polite", { delayMs: ITEM_COUNT_ANNOUNCE_DELAY_MS });
 
   const priceHouse = useMemo(() => ({ server, faction: house }), [server, house]);
-  const { refreshControl } = useRefresh(async () => {
-    try {
-      await loadFresh(priceHouse).unwrap();
-    } catch {
-      showToast(AUCTION_MESSAGES.pullFailed, "error");
-    }
-  }, undefined);
+  const { refreshControl } = usePullToRefreshPrices(priceHouse);
 
   function changeFilters(patch: Partial<AuctionFilters>) {
     setHasInteracted(true);
@@ -108,12 +99,6 @@ export default function AuctionHouseView({ house, onHouseChange, filters, onFilt
   function changeText(next: string) {
     setHasInteracted(true);
     onTextChange(next);
-  }
-
-  function chooseHouse(next: PriceFaction) {
-    Keyboard.dismiss();
-    setSwitchedTo(AUCTION_MESSAGES.houseAnnouncement(PRICE_FACTION_LABEL[next]));
-    onHouseChange(next);
   }
 
   function open(sheet: "filters" | "sort") {
@@ -170,7 +155,7 @@ export default function AuctionHouseView({ house, onHouseChange, filters, onFilt
         }
         ListHeaderComponent={
           <View style={{ gap: spacing.md, paddingBottom: spacing.sm }}>
-            <HouseSwitch onChange={chooseHouse} value={house} />
+            <HouseSwitch onChange={chooseHouse} testID={AUCTION_TEST_IDS.houseSwitch} value={house} />
             <PriceStatusLine faction={house} retryInList withoutPrices={AUCTION_MESSAGES.withoutPrices} />
             <PriceRefreshButton house={priceHouse} key={house} />
             <View testID={AUCTION_TEST_IDS.search}>

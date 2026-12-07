@@ -157,8 +157,9 @@ routes:
     not_on_mobile: Operator-only; the public app has no sign-in.
   /wow-forever/warlock-macros:
     not_on_mobile: A redirect on the website, not a page.
+  # Every Craftsman's Writ with what it and its item cost on one auction house, from Blizzard's prices.
   /wow-forever/writs:
-    not_on_mobile: Not built for the phone yet.
+    screen: (app)/wow-forever/writs
   GOAL_PLANNER_PATH:
     not_on_mobile: Not built for the phone yet.
   GUILD_LEGACY_PATH:

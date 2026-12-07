@@ -10,6 +10,7 @@ import { locationOptions, tierCounts } from "@mygamingassistant/api-client/wow/l
 import type { WritFilters } from "@mygamingassistant/api-client/wow/types/writs/writFilters";
 import type { WritRow } from "@mygamingassistant/api-client/wow/types/writs/writRow";
 import type { WritSort } from "@mygamingassistant/api-client/wow/types/writs/writSort";
+import { professionCountText } from "@mygamingassistant/api-client/wow/lib/professionTiers/professionCountText";
 
 interface WritsFiltersProps {
   /** Every writ, unfiltered: the counts are worked out from these. */
@@ -57,7 +58,7 @@ export default function WritsFilters({ rows, locations, shown, filters, sort, on
           Only deals
         </label>
         <p className="text-sm text-muted-foreground" data-testid="writs-count">
-          Showing {shown} of {rows.length}
+          {professionCountText(shown, rows.length)}
         </p>
         {active ? (
           <Button type="button" variant="secondary" size="sm" className="min-h-[44px]" onClick={onClear}>

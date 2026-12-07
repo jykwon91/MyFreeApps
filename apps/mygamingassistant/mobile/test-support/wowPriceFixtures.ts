@@ -2,8 +2,10 @@ import type { PriceFaction } from "@mygamingassistant/api-client/wow/types/price
 import type { PriceListResponse } from "@mygamingassistant/api-client/wow/types/priceListResponse";
 
 export const PRICE_COLUMNS = ["item_id", "market_value", "min_buyout", "quantity", "listings", "name"];
-export const EARLY = "2026-12-07T09:00:00Z";
-export const LATER = "2026-12-07T12:00:00Z";
+const HOUR_MS = 3_600_000;
+/** Snapshot times relative to the clock the tests run on: a fixed date goes over the 12 hour "out of date" line as the day passes. */
+export const EARLY = new Date(Date.now() - 3 * HOUR_MS).toISOString();
+export const LATER = new Date(Date.now() - 1 * HOUR_MS).toISOString();
 
 /** One house's answer: [item id, market value in copper, name] per item. */
 export function priceList(rows: readonly [number, number, string][], updatedAt: string = EARLY, faction: PriceFaction = "alliance"): PriceListResponse {
