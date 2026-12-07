@@ -6,6 +6,7 @@ import { skipToken } from "@reduxjs/toolkit/query/react";
 import { CHARACTER_TEST_IDS, CHARACTER_WRONG_ANSWER } from "../../../constants/wowCharacter";
 import { WOW_MENU_ROUTE } from "../../../constants/wowMenu";
 import { useStackAnchor } from "../../../hooks/useStackAnchor";
+import { useOfflineCharacterSheet } from "../../../lib/savedCharacterSheet";
 import CharacterLookupCard from "./CharacterLookupCard";
 import PlayerSettingsCard from "./PlayerSettingsCard";
 import RecentCharacterList from "./RecentCharacterList";
@@ -19,11 +20,13 @@ export default function CharacterHubScreen() {
   const query = useGetCharacterQuery(slug ?? skipToken);
   const { refreshControl } = useRefresh(() => (slug ? query.refetch() : undefined), query.error);
   const error = query.error ?? (query.currentData && !character ? CHARACTER_WRONG_ANSWER : undefined);
+  // With no connection the card shows the level and class from the saved sheet, marked as saved.
+  const saved = useOfflineCharacterSheet(slug, query.error);
   return (
     // Always there, even with nothing to ask for: adding it later would redraw the hub and lose what was typed.
     <WowFormScroll refreshControl={refreshControl} testID={CHARACTER_TEST_IDS.hub}>
       <StaleDataBanner isShown={Boolean(character) && query.isError} />
-      {slug && name ? <SelectedCharacterCard character={character} error={error} name={name} slug={slug} /> : null}
+      {slug && name ? <SelectedCharacterCard character={character} error={error} saved={saved} name={name} slug={slug} /> : null}
       <CharacterLookupCard />
       <RecentCharacterList selected={slug} />
       <PlayerSettingsCard />

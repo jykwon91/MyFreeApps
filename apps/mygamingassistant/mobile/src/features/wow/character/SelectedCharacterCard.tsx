@@ -4,8 +4,10 @@ import type { CharacterResponse } from "@mygamingassistant/api-client/wow/types/
 import { LoadingRegion, useTheme } from "@platform/mobile";
 import { useRouter } from "expo-router";
 import { Keyboard, Text, View } from "react-native";
-import { CHARACTER_MESSAGES, CHARACTER_SKELETON_SELECTED_WIDTH, CHARACTER_TEST_IDS } from "../../../constants/wowCharacter";
+import { CHARACTER_MESSAGES, CHARACTER_SKELETON_SELECTED_WIDTH, CHARACTER_TEST_IDS, SAVED_SHEET_MESSAGES } from "../../../constants/wowCharacter";
+import type { SavedCharacterSheet } from "../../../types/SavedCharacterSheet";
 import { characterHref } from "../../../utils/characterHref";
+import { formatSavedTime } from "../../../utils/formatSavedTime";
 import SkeletonLine from "../../shared/SkeletonLine";
 import LinkRow from "../shared/LinkRow";
 import StopUsingCharacter from "./StopUsingCharacter";
@@ -17,16 +19,21 @@ interface SelectedCharacterCardProps {
   character: CharacterResponse | undefined;
   /** Why it couldn't, if it couldn't. */
   error: unknown;
+  /** The sheet saved on the phone, when the server can't be reached; stands in for `character`. */
+  saved: SavedCharacterSheet | null;
 }
 
 /** The character MGA's pages use: the usual way into its sheet. */
-export default function SelectedCharacterCard({ slug, name, character, error }: SelectedCharacterCardProps) {
+export default function SelectedCharacterCard({ slug, name, character, error, saved }: SelectedCharacterCardProps) {
   const { colors, spacing, radius, fontSize } = useTheme();
   const router = useRouter();
   const muted = { fontSize: fontSize.sm, color: colors.mutedForeground };
   let line: string | null = null;
   if (character) line = CHARACTER_COPY.levelLine(character.level, character.race, character.class_name);
-  else if (error) line = canRetryLookup(error) ? CHARACTER_MESSAGES.selectedFailed : CHARACTER_MESSAGES.selectedGone;
+  else if (saved) {
+    const { level, race, class_name: className } = saved.character;
+    line = SAVED_SHEET_MESSAGES.cardLine(CHARACTER_COPY.levelLine(level, race, className), formatSavedTime(saved.savedAt));
+  } else if (error) line = canRetryLookup(error) ? CHARACTER_MESSAGES.selectedFailed : CHARACTER_MESSAGES.selectedGone;
 
   function open() {
     Keyboard.dismiss();

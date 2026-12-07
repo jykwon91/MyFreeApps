@@ -110,3 +110,15 @@ export const CHARACTER_SKELETON_TALENT_ROWS = 4;
 export const CHARACTER_LIST_PREVIEW = 20;
 export const CHARACTER_TONE_DOT_SIZE = 10;
 export const CHARACTER_SKELETON_SELECTED_WIDTH = "60%";
+
+/** The one sheet kept on the phone for the selected character, in a file of its own so other settings' writes stay small. */
+export const SAVED_SHEET_FILE = "wow-saved-character.json";
+export const SAVED_SHEET_KEY = "mga.wowForever.character.savedSheet";
+export const SAVED_SHEET_VERSION = 1;
+/** A sheet whose saved text is longer than this isn't kept: every write rewrites the whole file. */
+export const SAVED_SHEET_MAX_CHARS = 1_000_000;
+/** Told when a saved sheet is showing: what was last loaded, and when it was saved. */
+export const SAVED_SHEET_MESSAGES = {
+  banner: (when: string) => `You're offline, or I can't reach the server. This is the sheet I saved ${when}.`,
+  cardLine: (line: string, when: string) => `${line} · saved ${when}`,
+} as const;
