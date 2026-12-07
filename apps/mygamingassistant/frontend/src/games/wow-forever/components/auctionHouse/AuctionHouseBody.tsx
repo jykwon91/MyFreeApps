@@ -17,8 +17,8 @@ interface AuctionHouseBodyProps {
 
 /** Skeleton while loading, a retry if it failed, a note when the house has no prices yet, else `children`. */
 export default function AuctionHouseBody({ faction, children }: AuctionHouseBodyProps) {
-  const { status, prices, retry, retrying } = useAuctionPrices(faction);
-  if (status === LOAD_STATUS.error) return <LoadErrorRetry message={AUCTION_LOAD_COPY.pricesError} onRetry={retry} retrying={retrying} />;
+  const { status, prices, retry } = useAuctionPrices(faction);
+  if (status === LOAD_STATUS.error) return <LoadErrorRetry message={AUCTION_LOAD_COPY.pricesError} onRetry={retry} />;
   if (status !== LOAD_STATUS.ready || !prices) return <AuctionResultsSkeleton />;
   if (prices.byId.size === 0) return <EmptyStateNote message={`No ${priceHouseLabel(prices)} auction prices yet.`} />;
   return <>{children(prices)}</>;

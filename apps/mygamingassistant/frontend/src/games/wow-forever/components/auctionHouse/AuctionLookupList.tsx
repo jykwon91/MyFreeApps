@@ -50,8 +50,8 @@ interface AuctionLookupListProps {
  * time) or why it is empty. Changing a filter only swaps the rows; it never shows a spinner.
  */
 export default function AuctionLookupList({ priceState, gear, categories, bis, filters, active, lookup, resultsKey, professionLabel, onClear, onColSort, upgradeMap }: AuctionLookupListProps) {
-  const { status, prices, retry, retrying } = priceState;
-  if (status === LOAD_STATUS.error) return <LoadErrorRetry message={AUCTION_LOAD_COPY.pricesError} onRetry={retry} retrying={retrying} />;
+  const { status, prices, retry } = priceState;
+  if (status === LOAD_STATUS.error) return <LoadErrorRetry message={AUCTION_LOAD_COPY.pricesError} onRetry={retry} />;
   if (!prices) return <AuctionResultsSkeleton />;
   if (prices.byId.size === 0) return <EmptyStateNote message={`No ${priceHouseLabel(prices)} auction prices yet.`} />;
 

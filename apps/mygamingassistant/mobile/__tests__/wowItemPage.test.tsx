@@ -113,7 +113,7 @@ describe("the header's words", () => {
 });
 
 describe("a crafted item", () => {
-  it("names the recipe, who teaches it and what it takes, without prices or a crafting guide", async () => {
+  it("names the recipe, who teaches it and what it takes, without a crafting guide or what depends on the recipe book", async () => {
     await renderApp(`${PAGE}/${ROBE_OF_THE_ARCHMAGE}`);
     const how = within(await screen.findByTestId(ITEM_TEST_IDS.howToGet));
     expect(await how.findByRole("header", { name: "Crafted" })).toBeTruthy();

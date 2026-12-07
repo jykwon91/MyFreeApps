@@ -1,10 +1,7 @@
 import type { CharacterResponse } from "@mygamingassistant/api-client/wow/types/character/characterResponse";
+import { isRecord } from "@platform/core/utils/isRecord";
 import { SAVED_SHEET_VERSION } from "../constants/wowCharacter";
 import type { SavedCharacterSheet } from "../types/SavedCharacterSheet";
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
 
 const isListOrNull = (value: unknown) => value === null || Array.isArray(value);
 

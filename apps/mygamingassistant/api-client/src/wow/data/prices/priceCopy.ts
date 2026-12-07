@@ -14,3 +14,8 @@ export function couldntLoadPricesText(withoutPrices: string): string {
 export function noPricesYetCredit(houseLabel: string): string {
   return `${noPricesText(houseLabel)} ${FILL_IN_TEXT}`;
 }
+
+/** What a material's price is for: each, or the total for a count above 1 ("~48s for 4"). */
+export function priceTagSuffix(count: number): string {
+  return count > 1 ? `for ${count}` : "each";
+}

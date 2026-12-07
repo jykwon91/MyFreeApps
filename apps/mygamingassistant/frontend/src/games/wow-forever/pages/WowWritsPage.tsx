@@ -31,7 +31,7 @@ import { knownLocations } from "@mygamingassistant/api-client/wow/lib/writs/writ
 export default function WowWritsPage() {
   useDocumentTitle("Crafting writs");
   const [house, setHouse] = useAuctionHouseFaction();
-  const { status, prices, retry, retrying } = useAuctionPrices(house);
+  const { status, prices, retry } = useAuctionPrices(house);
   const loading = status === LOAD_STATUS.loading;
 
   const rows = useMemo(
@@ -60,7 +60,7 @@ export default function WowWritsPage() {
       <AuctionFactionSwitch value={house} onChange={setHouse} />
       <AuctionPriceFreshness faction={house} />
       {status === LOAD_STATUS.error ? (
-        <LoadErrorRetry message={couldntLoadPricesText("showing writs without prices")} onRetry={retry} retrying={retrying} />
+        <LoadErrorRetry message={couldntLoadPricesText("showing writs without prices")} onRetry={retry} />
       ) : null}
       <WritsFilters
         rows={rows}

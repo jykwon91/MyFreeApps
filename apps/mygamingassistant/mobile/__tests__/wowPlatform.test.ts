@@ -5,6 +5,7 @@ import { File, Paths } from "expo-file-system";
 import { resetFakeFiles } from "@platform/mobile/test-support/fakeFileSystem";
 import "../src/lib/store";
 import { createFileStorage } from "../src/lib/wowPlatform/createFileStorage";
+import { registerToastSink } from "../src/lib/wowPlatform/phoneToastSink";
 import { formatOutageSpan } from "../src/utils/formatOutageSpan";
 import { routeParamsPatch, toSearchParams } from "../src/utils/routeSearchParams";
 import { serverStatusMenuLine } from "../src/utils/serverStatusMenuLine";
@@ -51,7 +52,34 @@ describe("the phone's WoW platform", () => {
     const platform = getWowPlatform();
     expect(() => platform.dataFiles.items()).toThrow("no item data yet");
     expect(() => platform.randomUuid()).toThrow("no random ids yet");
-    expect(() => platform.toast.success("hi")).toThrow("no messages yet");
+  });
+
+  it("has no toast to send a message to until the bridge is mounted, and fails loudly", () => {
+    const platform = getWowPlatform();
+    expect(() => platform.toast.success("hi")).toThrow("no bridge");
+    expect(() => platform.toast.error("hi")).toThrow("no bridge");
+  });
+
+  it("sends messages to the bridge's toast while it is mounted, and throws again once it is gone", () => {
+    const showToast = jest.fn();
+    const unregister = registerToastSink(showToast);
+    getWowPlatform().toast.success("Done");
+    getWowPlatform().toast.error("Failed");
+    expect(showToast).toHaveBeenNthCalledWith(1, "Done", "success");
+    expect(showToast).toHaveBeenNthCalledWith(2, "Failed", "error");
+    unregister();
+    expect(() => getWowPlatform().toast.success("hi")).toThrow("no bridge");
+  });
+
+  it("keeps a newer bridge when an older one is taken down late", () => {
+    const older = jest.fn();
+    const newer = jest.fn();
+    const unregisterOlder = registerToastSink(older);
+    const unregisterNewer = registerToastSink(newer);
+    unregisterOlder();
+    getWowPlatform().toast.success("Done");
+    expect(newer).toHaveBeenCalledWith("Done", "success");
+    unregisterNewer();
   });
 });
 
