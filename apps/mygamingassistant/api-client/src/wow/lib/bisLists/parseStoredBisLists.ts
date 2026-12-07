@@ -7,12 +7,9 @@ import { parseBisListItems } from "./parseBisListItems";
 import { tidyBisListItems } from "./tidyBisListItems";
 import type { BisList } from "../../types/bisLists/bisList";
 import type { BisListsState } from "../../types/bisLists/bisListsState";
+import { isRecord } from "@platform/core/utils/isRecord";
 
 const MAX_ID_LENGTH = 64;
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
 
 function parseList(raw: unknown): BisList | null {
   if (!isRecord(raw) || typeof raw.id !== "string" || raw.id === "" || raw.id.length > MAX_ID_LENGTH) return null;

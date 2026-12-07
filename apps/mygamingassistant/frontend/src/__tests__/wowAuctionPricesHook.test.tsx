@@ -1,4 +1,4 @@
-import { renderHook } from "@testing-library/react";
+import { act, renderHook } from "@testing-library/react";
 import { createElement, type ReactNode } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -69,6 +69,38 @@ describe("useAuctionPrices with no saved prices (the website)", () => {
     const { retry } = render().result.current;
     await expect(retry()).resolves.toBeUndefined();
     expect(failed.refetch).toHaveBeenCalledOnce();
+  });
+
+  it("holds the failure while a retry of it runs, which RTK would otherwise clear at once", async () => {
+    let finish: () => void = () => undefined;
+    const failed = { ...pricesFailed(), refetch: vi.fn(() => new Promise<void>((resolve) => (finish = resolve))) };
+    usePricesQuery.mockReturnValue(failed);
+    const view = render();
+    let retried: Promise<void> = Promise.resolve();
+    act(() => {
+      retried = view.result.current.retry();
+    });
+    usePricesQuery.mockReturnValue(pricesLoading());
+    view.rerender();
+    expect(view.result.current.status).toBe("error");
+    await act(async () => {
+      finish();
+      await retried;
+    });
+    usePricesQuery.mockReturnValue(pricesReady(LIVE));
+    view.rerender();
+    expect(view.result.current).toMatchObject({ status: "ready", refreshFailed: false });
+  });
+
+  it("keeps the prices on screen flagged as failed while a retry runs over them", () => {
+    const { value } = archive({ "pvp:alliance": SAVED });
+    useWith(value);
+    usePricesQuery.mockReturnValue({ ...pricesFailed(), refetch: vi.fn(() => new Promise<void>(() => undefined)) });
+    const view = render();
+    act(() => void view.result.current.retry());
+    usePricesQuery.mockReturnValue(pricesLoading());
+    view.rerender();
+    expect(view.result.current).toMatchObject({ status: "ready", origin: "saved", refreshFailed: true });
   });
 
   it("saves nothing and asks for nothing from the default archive", () => {

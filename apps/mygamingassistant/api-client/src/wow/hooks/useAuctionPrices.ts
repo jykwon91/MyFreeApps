@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { PRICES_CACHE_SECONDS } from "../data/priceCache";
 import { getWowPlatform } from "../lib/platform/wowPlatform";
 import { LOAD_STATUS } from "../data/loadStatus";
@@ -23,12 +23,10 @@ export interface AuctionPricesState {
   prices: AuctionPrices | null;
   /** "saved" while the prices on screen are the set kept on the device, not Blizzard's answer just now. */
   origin: PriceOrigin;
-  /** True when the last read failed but prices are still on screen (held or saved): they may be out of date. */
+  /** True when the last read failed (or a retry of it is still running) but prices are still on screen: they may be out of date. */
   refreshFailed: boolean;
-  /** Reads again. Settles when the read does, so a button can show its own busy state from the press. */
+  /** Reads again. Settles when the read does, so a button can show its own busy state from the press; the failure stays in `status`/`refreshFailed` until the read ends, so that button isn't unmounted by it. */
   retry: () => Promise<void>;
-  /** Don't build UI on this: it is false while a first read is retried (the load is `loading`) and true while a saved set is still being replaced. A retry button tracks its own press through `retry`. */
-  retrying: boolean;
 }
 
 // Many rows on a page ask for prices at once. Map each response once, not once per row.
@@ -51,10 +49,11 @@ function mapOnce(response: PriceListResponse): AuctionPrices {
 export function useAuctionPrices(faction?: PriceFaction, server: PriceServer = DEFAULT_PRICE_SERVER): AuctionPricesState {
   const [player] = usePlayerSettings();
   const wanted = faction ?? playerPriceFaction(player.faction);
-  // `refetchOnFocus` reads again on EVERY return to the front (the phone's store feeds it the app's foreground; the
-  // website, its window focus), not only after `PRICES_CACHE_SECONDS`: one shared request per house, accepted.
+  // `refetchOnFocus` reads again on every return to the front (the phone's store sends the app's foreground, the
+  // website its window focus), not only past `PRICES_CACHE_SECONDS`. The server answers with max-age=600 and an ETag, so
+  // that is a cached 200 or a 304, not a download (~115 KB gzipped otherwise): the cost is JS parsing and RTK comparing rows.
   // `currentData`, not `data`: after a house switch `data` still holds the old house's prices.
-  const { currentData: data, isError, isFetching, refetch } = useGetWowPricesQuery(
+  const { currentData: data, isError: queryFailed, refetch } = useGetWowPricesQuery(
     { server, faction: wanted },
     { refetchOnMountOrArgChange: PRICES_CACHE_SECONDS, refetchOnFocus: true },
   );
@@ -64,10 +63,20 @@ export function useAuctionPrices(faction?: PriceFaction, server: PriceServer = D
     if (data && data.items.length > 0) priceArchive.save({ server, faction: wanted }, data);
   }, [data, priceArchive, server, wanted]);
 
-  const retry = () => refetch().then(() => undefined);
+  // RTK clears `isError` the moment a retry starts: hold the failure until the retry ends, so the retry's own button stays.
+  const [retryPending, setRetryPending] = useState(false);
+  const retry = useCallback(async () => {
+    setRetryPending(true);
+    try {
+      await refetch();
+    } finally {
+      setRetryPending(false);
+    }
+  }, [refetch]);
+  const isError = queryFailed || retryPending;
   const house = { server, faction: wanted };
-  if (data) return { status: LOAD_STATUS.ready, ...house, prices: mapOnce(data), origin: "live", refreshFailed: isError, retry, retrying: false };
-  if (saved) return { status: LOAD_STATUS.ready, ...house, prices: mapOnce(saved), origin: "saved", refreshFailed: isError, retry, retrying: isFetching };
-  if (isError) return { status: LOAD_STATUS.error, ...house, prices: null, origin: "live", refreshFailed: false, retry, retrying: isFetching };
-  return { status: LOAD_STATUS.loading, ...house, prices: null, origin: "live", refreshFailed: false, retry, retrying: false };
+  if (data) return { status: LOAD_STATUS.ready, ...house, prices: mapOnce(data), origin: "live", refreshFailed: isError, retry };
+  if (saved) return { status: LOAD_STATUS.ready, ...house, prices: mapOnce(saved), origin: "saved", refreshFailed: isError, retry };
+  if (isError) return { status: LOAD_STATUS.error, ...house, prices: null, origin: "live", refreshFailed: false, retry };
+  return { status: LOAD_STATUS.loading, ...house, prices: null, origin: "live", refreshFailed: false, retry };
 }

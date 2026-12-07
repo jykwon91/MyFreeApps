@@ -30,7 +30,7 @@ import { sortCrateRows } from "@mygamingassistant/api-client/wow/lib/crates/sort
 export default function WowCratesPage() {
   useDocumentTitle("Waylaid crates");
   const [house, setHouse] = useAuctionHouseFaction();
-  const { status, prices, retry, retrying } = useAuctionPrices(house);
+  const { status, prices, retry } = useAuctionPrices(house);
   const loading = status === LOAD_STATUS.loading;
 
   const rows = useMemo(() => buildCrateRows(CRATES_FILE, (id) => prices?.byId.get(id)?.marketValue), [prices]);
@@ -50,7 +50,7 @@ export default function WowCratesPage() {
       <AuctionFactionSwitch value={house} onChange={setHouse} />
       <AuctionPriceFreshness faction={house} />
       {status === LOAD_STATUS.error ? (
-        <LoadErrorRetry message={couldntLoadPricesText("showing crates without prices")} onRetry={retry} retrying={retrying} />
+        <LoadErrorRetry message={couldntLoadPricesText("showing crates without prices")} onRetry={retry} />
       ) : null}
       <CratesFilters
         rows={rows}

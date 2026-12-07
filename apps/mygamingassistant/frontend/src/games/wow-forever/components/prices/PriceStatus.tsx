@@ -19,11 +19,11 @@ interface PriceStatusProps {
  * line, and if the prices fail it's a retry. The section still renders either way, only without prices.
  */
 export default function PriceStatus({ withoutPrices, hideError = false, faction }: PriceStatusProps) {
-  const { status, prices, retry, retrying } = useAuctionPrices(faction);
+  const { status, prices, retry } = useAuctionPrices(faction);
   if (status === "ready" && prices) return <PriceCredit prices={prices} />;
   if (status === "error" && hideError) return null;
   if (status === "error") {
-    return <LoadErrorRetry message={couldntLoadPricesText(withoutPrices)} onRetry={retry} retrying={retrying} />;
+    return <LoadErrorRetry message={couldntLoadPricesText(withoutPrices)} onRetry={retry} />;
   }
   return (
     <div aria-busy="true" aria-label="Loading auction prices" data-testid="price-credit-skeleton">

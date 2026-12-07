@@ -1,9 +1,9 @@
+import { auctionPriceTag } from "@mygamingassistant/api-client/wow/prices/auctionPriceTag";
 import { useAuctionPrices } from "@mygamingassistant/api-client/wow/hooks/useAuctionPrices";
 import type { CraftedReagent } from "@mygamingassistant/api-client/wow/types/itemPages/craftedReagent";
 import { useTheme } from "@platform/mobile";
 import { Text } from "react-native";
 import { priceParts } from "../../../utils/priceParts";
-import { reagentPrice } from "../../../utils/reagentPrice";
 import PriceValue from "./PriceValue";
 
 const SEPARATOR = " · ";
@@ -16,9 +16,9 @@ const SEPARATOR = " · ";
 export default function ReagentLine({ reagents }: { reagents: readonly CraftedReagent[] }) {
   const { colors, spacing, fontSize } = useTheme();
   const { prices } = useAuctionPrices();
-  const priced = reagents.map((reagent) => ({ reagent, price: prices ? reagentPrice(prices, reagent) : null }));
+  const priced = reagents.map((reagent) => ({ reagent, price: prices ? auctionPriceTag(prices, reagent.id, reagent.count) : null }));
   const spoken = priced
-    .map(({ reagent, price }) => [`${reagent.count} × ${reagent.name}`, price ? priceParts(price.copper, price.suffix).spoken : null].filter(Boolean).join(", "))
+    .map(({ reagent, price }) => [`${reagent.count} ${reagent.name}`, price ? priceParts(price.copper, price.suffix).spoken : null].filter(Boolean).join(", "))
     .join(", ");
   return (
     <Text accessibilityLabel={spoken} style={{ fontSize: fontSize.sm, color: colors.mutedForeground, paddingBottom: spacing.xs }}>

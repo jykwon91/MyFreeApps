@@ -97,6 +97,23 @@ describe("the status line", () => {
     expect(screen.getByTestId(PRICE_TEST_IDS.credit)).toBeTruthy();
   });
 
+  it("keeps its Try again button, busy, while the retry runs, then shows the prices", async () => {
+    restore = useArchive(memoryArchive());
+    let answer: FakeRoute = offline;
+    serve({ [PRICES]: (body, params) => answer(body, params), [STATE]: offline });
+    await renderPrices();
+    await screen.findByText("Couldn't load prices — showing nothing without prices.");
+    let arrive: () => void = () => undefined;
+    answer = () => new Promise((resolve) => (arrive = () => resolve({ status: 200, data: LINEN })));
+    await fireEvent.press(screen.getByRole("button", { name: PRICE_MESSAGES.retry }));
+    expect(screen.getByTestId(PRICE_TEST_IDS.failed)).toBeTruthy();
+    expect(screen.queryByTestId(PRICE_TEST_IDS.skeleton)).toBeNull();
+    expect(screen.getByRole("button", { name: /Trying again|Try again/ })).toBeBusy();
+    await act(async () => arrive());
+    expect(await screen.findByTestId(PRICE_TEST_IDS.credit)).toBeTruthy();
+    expect(screen.queryByTestId(PRICE_TEST_IDS.failed)).toBeNull();
+  });
+
   it("is a try-again line when nothing was saved and nothing loads, and loads for real when pressed", async () => {
     restore = useArchive(memoryArchive());
     let answer: FakeRoute = offline;
@@ -205,8 +222,8 @@ describe("the crafted section of an item page", () => {
     const total = reagent.count > 1 ? `for ${reagent.count}` : "each";
     expect(prices[0].props.accessibilityLabel).toBe(`${spokenCost(11_000 * reagent.count)} ${total}`);
     // Android's screen reader skips a label on nested text, so the whole line carries the spoken prices.
-    const spoken = `${reagent.count} × ${reagent.name}, ${spokenCost(11_000 * reagent.count)} ${total}`;
-    expect(how.getByLabelText(new RegExp(`^${reagent.count} × ${reagent.name}, about `)).props.accessibilityLabel).toContain(spoken);
+    const spoken = `${reagent.count} ${reagent.name}, ${spokenCost(11_000 * reagent.count)} ${total}`;
+    expect(how.getByLabelText(new RegExp(`^${reagent.count} ${reagent.name}, about `)).props.accessibilityLabel).toContain(spoken);
     expect(how.queryByText(/Materials for one craft|Buy one at the auction house/)).toBeNull();
   });
 

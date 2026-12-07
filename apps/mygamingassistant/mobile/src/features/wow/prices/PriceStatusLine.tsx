@@ -28,7 +28,7 @@ export default function PriceStatusLine({ withoutPrices, faction }: PriceStatusL
   if (status === LOAD_STATUS.error || !prices) {
     return (
       <View testID={PRICE_TEST_IDS.failed}>
-        <Banner actions={[retryAction]} message={couldntLoadPricesText(withoutPrices)} />
+        <Banner actions={[retryAction]} message={couldntLoadPricesText(withoutPrices)} tone="warning" />
       </View>
     );
   }

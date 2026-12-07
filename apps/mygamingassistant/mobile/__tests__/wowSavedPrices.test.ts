@@ -51,6 +51,24 @@ describe("the saved prices", () => {
     expect(archive.read(ALLIANCE)).toBe(SWORD);
   });
 
+  it("point at the live answer when it is the snapshot already saved, with no second copy and no write", () => {
+    launch().archive.save(ALLIANCE, SWORD);
+    const { archive } = launch();
+    const parsedFromFile = archive.read(ALLIANCE);
+    writes.mockClear();
+    const live = { ...SWORD };
+    archive.save(ALLIANCE, live);
+    expect(archive.read(ALLIANCE)).toBe(live);
+    expect(archive.read(ALLIANCE)).not.toBe(parsedFromFile);
+    expect(writes).not.toHaveBeenCalled();
+  });
+
+  it("are one plain file holding the entry, not a map of keys", () => {
+    launch().archive.save(ALLIANCE, SWORD);
+    const text = new File("cache:", "wow-saved-prices-pvp-alliance.json").textSync();
+    expect(JSON.parse(text)).toMatchObject({ version: 1, response: { source_updated_at: EARLY } });
+  });
+
   it("keep one file per house, in the cache folder", () => {
     const { archive } = launch();
     archive.save(ALLIANCE, SWORD);
@@ -108,7 +126,7 @@ describe("a real house's size", () => {
     archive.save(ALLIANCE, SWORD);
     writes.mockClear();
     const huge = bigPriceList(20_000, LATER);
-    expect(JSON.stringify(JSON.stringify(huge)).length).toBeGreaterThan(SAVED_PRICES_MAX_CHARS);
+    expect(JSON.stringify(huge).length).toBeGreaterThan(SAVED_PRICES_MAX_CHARS);
     archive.save(ALLIANCE, huge);
     archive.save(ALLIANCE, huge);
     archive.save(ALLIANCE, huge);
@@ -121,10 +139,10 @@ describe("a real house's size", () => {
 
 describe("the saved text", () => {
   const build = appBuildId();
-  const entry = (patch: Record<string, unknown> = {}) => JSON.stringify({ version: 1, build, savedAt: 1, response: SWORD, ...patch });
+  const entry = (patch: Record<string, unknown> = {}) => JSON.stringify({ version: 1, build, response: SWORD, ...patch });
 
   it("reads back what was saved", () => {
-    expect(parseSavedPrices(entry(), build, ALLIANCE)).toEqual({ version: 1, build, savedAt: 1, response: SWORD });
+    expect(parseSavedPrices(entry(), build, ALLIANCE)).toEqual({ version: 1, build, response: SWORD });
   });
 
   it.each([
@@ -132,7 +150,6 @@ describe("the saved text", () => {
     ["not JSON", "{"],
     ["another version", entry({ version: 2 })],
     ["another build", entry({ build: "9.9.9+1" })],
-    ["no time", entry({ savedAt: "yesterday" })],
     ["another house's answer", entry({ response: priceList([[1, 1, "x"]], EARLY, "horde") })],
     ["items that aren't a list", entry({ response: { ...SWORD, items: null } })],
     ["columns that aren't a list", entry({ response: { ...SWORD, columns: "item_id" } })],

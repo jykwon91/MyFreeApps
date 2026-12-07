@@ -12,16 +12,13 @@ import { readVisitText, removeVisitText, writeVisitText } from "../platform/visi
 import type { AskCard } from "../../types/ask/askCard";
 import type { AskStoredChat } from "../../types/ask/askStoredChat";
 import type { ChatMessage } from "../../types/ask/chatMessage";
+import { isRecord } from "@platform/core/utils/isRecord";
 
 export const EMPTY_CHAT: AskStoredChat = { messages: [], cards: {}, ticket: null };
 
 const ROLES: readonly unknown[] = Object.values(CHAT_ROLE);
 const BLOCKS: readonly unknown[] = Object.values(CHAT_BLOCK);
 const CARD_KINDS: readonly unknown[] = Object.values(ASK_CARD);
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
 
 function isMessage(value: unknown): value is ChatMessage {
   if (!isRecord(value) || !ROLES.includes(value.role) || !Array.isArray(value.content)) return false;

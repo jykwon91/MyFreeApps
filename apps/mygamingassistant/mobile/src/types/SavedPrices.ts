@@ -5,7 +5,5 @@ export interface SavedPrices {
   version: number;
   /** The app build that saved it: another build may read an answer differently, so a different one is nothing. */
   build: string;
-  /** When this snapshot first arrived, in ms. */
-  savedAt: number;
   response: PriceListResponse;
 }
