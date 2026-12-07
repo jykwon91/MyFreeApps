@@ -104,7 +104,7 @@ export default function ChangesView({ filters, onChange, text, onTextChange }: C
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       {/* Outside the list, so the main switch stays in view however far down the rows you are. */}
-      <View style={{ paddingHorizontal: spacing.lg, paddingTop: spacing.lg, paddingBottom: spacing.sm }}>
+      <View style={{ paddingVertical: spacing.sm }}>
         <ChangeCategoryChips category={filters.category} onPick={(category) => change({ category })} />
       </View>
       <FlatList
