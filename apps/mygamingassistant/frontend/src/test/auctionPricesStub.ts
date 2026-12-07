@@ -10,6 +10,9 @@ import { vi } from "vitest";
 import type { PriceFaction } from "@mygamingassistant/api-client/wow/types/priceFaction";
 import type { PriceListResponse } from "@mygamingassistant/api-client/wow/types/priceListResponse";
 
+/** What `useAuctionPrices` passes `useGetWowPricesQuery` besides the house: re-read when 10 minutes old, and on focus. */
+export const PRICES_QUERY_OPTIONS = { refetchOnMountOrArgChange: 600, refetchOnFocus: true };
+
 export const PRICE_COLUMNS = ["item_id", "market_value", "min_buyout", "quantity", "listings", "name"];
 
 /** Units on sale every stubbed item has, and the auctions listing them. */

@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import LoadErrorRetry from "@/components/game/LoadErrorRetry";
 import AuctionFactionSwitch from "@/games/wow-forever/components/auctionHouse/AuctionFactionSwitch";
 import AuctionPriceFreshness from "@/games/wow-forever/components/auctionHouse/AuctionPriceFreshness";
@@ -9,10 +9,13 @@ import ProfessionRowsSkeleton from "@/games/wow-forever/components/professionTie
 import WowPageHeader from "@/games/wow-forever/components/shared/WowPageHeader";
 import { CRATES_SUBTITLE } from "@mygamingassistant/api-client/wow/data/professions/crates/cratesCopy";
 import { CRATES_FILE } from "@mygamingassistant/api-client/wow/data/professions/crates/cratesData";
+import { PROFESSION_SEARCH_DEBOUNCE_MS, PROFESSION_SEARCH_PARAM } from "@mygamingassistant/api-client/wow/data/professions/professionTiers/viewParams";
+import { couldntLoadPricesText } from "@mygamingassistant/api-client/wow/data/prices/priceCopy";
 import { LOAD_STATUS } from "@mygamingassistant/api-client/wow/data/loadStatus";
 import { useAuctionHouseFaction } from "@mygamingassistant/api-client/wow/hooks/useAuctionHouseFaction";
 import { useAuctionPrices } from "@mygamingassistant/api-client/wow/hooks/useAuctionPrices";
 import { useCrateView } from "@mygamingassistant/api-client/wow/hooks/useCrateView";
+import { useDebouncedSearchParam } from "@mygamingassistant/api-client/wow/hooks/useDebouncedSearchParam";
 import { useDocumentTitle } from "@/games/wow-forever/hooks/useDocumentTitle";
 import { buildCrateRows } from "@mygamingassistant/api-client/wow/lib/crates/buildCrateRows";
 import { filterCrateRows } from "@mygamingassistant/api-client/wow/lib/crates/filterCrateRows";
@@ -31,7 +34,14 @@ export default function WowCratesPage() {
   const loading = status === LOAD_STATUS.loading;
 
   const rows = useMemo(() => buildCrateRows(CRATES_FILE, (id) => prices?.byId.get(id)?.marketValue), [prices]);
-  const { view, setFilters, setSort, toggleSort, clearFilters, search } = useCrateView();
+  const { view, setFilters, setSort, toggleSort, clearFilters: clearView } = useCrateView();
+  const search = useDebouncedSearchParam(PROFESSION_SEARCH_PARAM, PROFESSION_SEARCH_DEBOUNCE_MS);
+  const { setText } = search;
+  const clearFilters = useCallback(() => {
+    // Empty the box too: typed text not yet in the link would otherwise be written back by the debounce.
+    setText("");
+    clearView();
+  }, [setText, clearView]);
   const visible = useMemo(() => sortCrateRows(filterCrateRows(rows, view.filters), view.sort), [rows, view]);
 
   return (
@@ -40,7 +50,7 @@ export default function WowCratesPage() {
       <AuctionFactionSwitch value={house} onChange={setHouse} />
       <AuctionPriceFreshness faction={house} />
       {status === LOAD_STATUS.error ? (
-        <LoadErrorRetry message="Couldn't load prices — showing crates without prices." onRetry={retry} retrying={retrying} />
+        <LoadErrorRetry message={couldntLoadPricesText("showing crates without prices")} onRetry={retry} retrying={retrying} />
       ) : null}
       <CratesFilters
         rows={rows}

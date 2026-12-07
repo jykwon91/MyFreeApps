@@ -79,10 +79,15 @@ export function formatCost(copper: number): string {
   return `~${roundedPrice(copper)}`;
 }
 
+/** An amount at the precision `formatCost` uses, in copper. */
+export function roundedCost(copper: number): number {
+  if (copper >= COPPER_PER_GOLD) return Math.round(copper / COPPER_PER_SILVER) * COPPER_PER_SILVER;
+  return copper;
+}
+
 /** An amount at the precision `formatCost` uses, without the "~". */
 function roundedPrice(copper: number): string {
-  if (copper >= COPPER_PER_GOLD) return formatPrice(Math.round(copper / COPPER_PER_SILVER) * COPPER_PER_SILVER);
-  return formatPrice(copper);
+  return formatPrice(roundedCost(copper));
 }
 
 /** A net amount (materials less what the products sell for): "+1g 20s profit" when negative, else "~1g 20s cost". */

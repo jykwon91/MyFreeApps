@@ -189,7 +189,7 @@ export const COMPANION_GAMES: Readonly<Record<string, CompanionGameEntry>> = {
         category: "crafting",
         title: "Auction house prices",
         iconName: "TrendingUp",
-        description: "Look up what any item sells for: market value, average sale price and how many sell a day, on the US auction house.",
+        description: "Look up what any item sells for: market value, cheapest listing and how many are on sale, on the US auction house.",
       },
       {
         path: "/wow-forever/writs",
