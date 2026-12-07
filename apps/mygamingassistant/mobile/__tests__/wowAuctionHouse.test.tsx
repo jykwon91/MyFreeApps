@@ -14,7 +14,7 @@ import { router } from "expo-router";
 import { AccessibilityInfo, Keyboard } from "react-native";
 import { AUCTION_MESSAGES, AUCTION_SKELETON_ROWS, AUCTION_TEST_ID, AUCTION_TEST_IDS } from "../src/constants/wowAuctionHouse";
 import { ITEM_COUNT_ANNOUNCE_DELAY_MS, ITEM_SHEET_TEST_IDS } from "../src/constants/wowItems";
-import { PRICE_TEST_IDS } from "../src/constants/wowPrices";
+import { PRICE_NOTE_ANNOUNCE_DELAY_MS, PRICE_TEST_IDS } from "../src/constants/wowPrices";
 import { WOW_FOOTER_TEST_ID } from "../src/constants/wowFooter";
 import { store } from "../src/lib/store";
 import { renderApp } from "../test-support/renderApp";
@@ -45,6 +45,8 @@ const ALL = AUCTION_ROWS.length;
 const count = (total: number, narrowed = false) => auctionResultsCountText(total, narrowed, null);
 /** What the screen read out about its list or house: the app's other announcements are none of its business. */
 const said = () => announce.mock.calls.map(([message]) => message).filter((message) => /items?( match)?$|auction house$/.test(message));
+/** What the Refresh now button read out. */
+const refreshSaid = () => announce.mock.calls.map(([message]) => message).filter((message) => /newer prices|refresh again|already running/.test(message));
 const names = () => screen.getAllByTestId(AUCTION_TEST_IDS.row).map((row) => within(row).getAllByText(/./)[0].props.children as string);
 
 /** Opens the page on the Alliance house with the fixture's six items (or the rows given), without waiting for the list. */
@@ -144,6 +146,22 @@ describe("a row", () => {
   });
 });
 
+describe("an item sheet left open while the prices are read again", () => {
+  it("says the item is no longer on sale when the new set doesn't have it, instead of showing its old figures", async () => {
+    restore = swapArchive(memoryArchive());
+    let answer = auctionList();
+    serve({ [PRICES]: () => ({ status: 200, data: answer }), [STATE]: ok(refreshState()) });
+    await renderApp(PAGE);
+    await screen.findByText(count(ALL));
+    await fireEvent.press(screen.getByRole("button", { name: /^Mystery Herb, / }));
+    expect(await screen.findByTestId(AUCTION_TEST_IDS.priceBlock)).toBeTruthy();
+    answer = auctionList(AUCTION_ROWS.filter((row) => row[0] !== BY_NAME["Mystery Herb"]), "alliance", LATER);
+    await act(async () => screen.getByTestId(AUCTION_TEST_ID).props.refreshControl.props.onRefresh());
+    expect(await screen.findByText(AUCTION_MESSAGES.noLongerOnSale)).toBeTruthy();
+    expect(screen.queryByTestId(AUCTION_TEST_IDS.priceBlock)).toBeNull();
+  });
+});
+
 describe("the house", () => {
   it("is the player's own faction until a link says otherwise, and a link's Blackwater shows the neutral house", async () => {
     const sent = await open(`${PAGE}?house=neutral`);
@@ -212,8 +230,8 @@ describe("while the prices load", () => {
     expect(screen.getByTestId(AUCTION_TEST_IDS.houseSwitch)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Filters" })).toBeTruthy();
     answer = ok(auctionList());
-    // The credit line offers a retry too; the list's own is the last button of that name.
-    await fireEvent.press(screen.getAllByRole("button", { name: AUCTION_MESSAGES.retry }).at(-1)!);
+    expect(screen.getAllByRole("button", { name: AUCTION_MESSAGES.retry })).toHaveLength(1);
+    await fireEvent.press(screen.getByRole("button", { name: AUCTION_MESSAGES.retry }));
     expect(await screen.findByText(count(ALL))).toBeTruthy();
   });
 
@@ -492,6 +510,39 @@ describe("Refresh now", () => {
     await fireEvent.press(await screen.findByRole("button", { name: PRICE_REFRESH_COPY.button }));
     expect(await screen.findByRole("alert", { name: PRICE_REFRESH_COPY.success })).toBeTruthy();
     expect(await screen.findByText(count(3))).toBeTruthy();
+  });
+
+  it("announces nothing for a cooldown already running when the screen opens", async () => {
+    restore = swapArchive(memoryArchive());
+    const soon = new Date(Date.now() + 5 * 60_000).toISOString();
+    serve({ [PRICES]: ok(auctionList()), [STATE]: ok(refreshState({ refresh_available_at: soon })) });
+    await renderApp(PAGE);
+    await screen.findByText(/Refreshed recently/);
+    expect(refreshSaid()).toEqual([]);
+  });
+
+  it("says once, after a press, that Blizzard has nothing newer", async () => {
+    restore = swapArchive(memoryArchive());
+    let state = refreshState();
+    serve({
+      [PRICES]: ok(auctionList()),
+      [STATE]: () => ({ status: 200, data: state }),
+      "POST /wow/prices/refresh": () => {
+        state = refreshState({ fetched_at: LATER, refresh_available_at: new Date(Date.now() + 10 * 60_000).toISOString() });
+        return { status: 200, data: { status: "started", retry_after_seconds: 600 } };
+      },
+    });
+    await renderApp(PAGE);
+    await screen.findByText(count(ALL));
+    announce.mockClear();
+    jest.useFakeTimers();
+    await fireEvent.press(await screen.findByRole("button", { name: PRICE_REFRESH_COPY.button }));
+    await screen.findByText(/hasn't published newer prices/);
+    await act(async () => jest.advanceTimersByTimeAsync(PRICE_NOTE_ANNOUNCE_DELAY_MS * 2));
+    await act(async () => jest.advanceTimersByTimeAsync(120_000));
+    jest.useRealTimers();
+    expect(refreshSaid()).toHaveLength(1);
+    expect(refreshSaid()[0]).toMatch(/hasn't published newer prices/);
   });
 
   it("waits out the server's cooldown, saying how long", async () => {

@@ -332,4 +332,20 @@ describe("a number field with decimals", () => {
     expect(changed.mock.calls).toEqual([[12.5]]);
     expect(screen.getByDisplayValue("12.5")).toBeTruthy();
   });
+
+  it("shows no error for a lone point on the way to a number, and applies nothing", async () => {
+    await render(<Gold />);
+    await fireEvent.changeText(gold(), ".");
+    expect(screen.queryByText(/Enter a number/)).toBeNull();
+    await fireEvent(gold(), "blur");
+    expect(changed).not.toHaveBeenCalled();
+  });
+
+  it("tells a thousands comma to be left out", async () => {
+    await render(<Gold />);
+    await fireEvent.changeText(gold(), "1,000");
+    expect(screen.getByText("Leave out the comma (1000).")).toBeTruthy();
+    await fireEvent(gold(), "blur");
+    expect(changed).not.toHaveBeenCalled();
+  });
 });

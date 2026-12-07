@@ -13,6 +13,8 @@ interface PriceStatusLineProps {
   withoutPrices: string;
   /** Whose auction house; left out = the player's own faction. */
   faction?: PriceFaction;
+  /** The section already offers its own way to try again when nothing loads, so the line doesn't offer a second. */
+  retryInList?: boolean;
 }
 
 /**
@@ -20,7 +22,7 @@ interface PriceStatusLineProps {
  * While loading it is a skeleton of that line; when nothing loads, a way to try again. Saved prices fill in until
  * the live ones land, and stay (with a note) when a later read fails. The section renders either way.
  */
-export default function PriceStatusLine({ withoutPrices, faction }: PriceStatusLineProps) {
+export default function PriceStatusLine({ withoutPrices, faction, retryInList = false }: PriceStatusLineProps) {
   const { colors, spacing, fontSize } = useTheme();
   const { status, prices, origin, refreshFailed, retry } = useAuctionPrices(faction);
   const retryAction = { label: PRICE_MESSAGES.retry, onPress: retry };
@@ -28,7 +30,7 @@ export default function PriceStatusLine({ withoutPrices, faction }: PriceStatusL
   if (status === LOAD_STATUS.error || !prices) {
     return (
       <View testID={PRICE_TEST_IDS.failed}>
-        <Banner actions={[retryAction]} message={couldntLoadPricesText(withoutPrices)} tone="warning" />
+        <Banner actions={retryInList ? [] : [retryAction]} message={couldntLoadPricesText(withoutPrices)} tone="warning" />
       </View>
     );
   }

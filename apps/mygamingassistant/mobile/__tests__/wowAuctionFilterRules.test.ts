@@ -6,6 +6,7 @@ import { choiceMinimum, pickedChoice } from "@mygamingassistant/api-client/wow/l
 import { auctionFigures } from "../src/utils/auctionFigures";
 import { auctionListStatus } from "../src/utils/auctionListStatus";
 import { auctionFilterChips, phoneAuctionFilters, withoutAuctionFilter } from "../src/utils/phoneAuctionFilters";
+import { scaledTextHeight } from "../src/utils/scaledTextHeight";
 import { parseNumberDraft } from "../src/utils/parseNumberDraft";
 
 const SUPPORTED: AuctionFilters = {
@@ -83,7 +84,17 @@ describe("a number draft", () => {
   });
 
   it.each(["0.00001", "100.0001", "-1", "1.2.3", "x", "1e3"])("refuses %s", (text) => {
-    expect(parseNumberDraft(text, 0, 100, 4)).toEqual({ kind: "invalid" });
+    expect(parseNumberDraft(text, 0, 100, 4)).toMatchObject({ kind: "invalid" });
+  });
+
+  it("says why it refused: out of range, not a number, or a thousands comma", () => {
+    expect(parseNumberDraft("100.0001", 0, 100, 4)).toEqual({ kind: "invalid", reason: "range" });
+    expect(parseNumberDraft("x", 0, 100, 4)).toEqual({ kind: "invalid", reason: "shape" });
+    expect(parseNumberDraft("1,000", 0, 99999, 4)).toEqual({ kind: "invalid", reason: "grouping" });
+  });
+
+  it.each([".", ","])("treats a lone %s as an entry not yet finished, not an error", (text) => {
+    expect(parseNumberDraft(text, 0, 100, 4)).toEqual({ kind: "unfinished" });
   });
 
   it("reads a comma as the point, and an empty box as empty", () => {
@@ -92,7 +103,7 @@ describe("a number draft", () => {
   });
 
   it("takes whole numbers only without decimals", () => {
-    expect(parseNumberDraft("4.5", 1, 60)).toEqual({ kind: "invalid" });
+    expect(parseNumberDraft("4.5", 1, 60)).toMatchObject({ kind: "invalid" });
     expect(parseNumberDraft("42", 1, 60)).toEqual({ kind: "valid", value: 42 });
   });
 });
@@ -113,7 +124,15 @@ describe("the minimum choice chips", () => {
 
 describe("a number typed with a thousands comma", () => {
   it("is refused, while a comma point still reads as the point", () => {
-    expect(parseNumberDraft("1,000", 0, 99999, 4)).toEqual({ kind: "invalid" });
+    expect(parseNumberDraft("1,000", 0, 99999, 4)).toEqual({ kind: "invalid", reason: "grouping" });
     expect(parseNumberDraft("1,5", 0, 99999, 4)).toEqual({ kind: "valid", value: 1.5 });
+  });
+});
+
+describe("a loading bar for a line of text", () => {
+  it("is as tall as the line at the system text scale", () => {
+    expect(scaledTextHeight(16, 1)).toBe(16);
+    expect(scaledTextHeight(16, 1.3)).toBe(21);
+    expect(scaledTextHeight(14, 2)).toBe(28);
   });
 });

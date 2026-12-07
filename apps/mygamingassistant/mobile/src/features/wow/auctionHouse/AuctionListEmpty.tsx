@@ -1,5 +1,3 @@
-import type { WowIconFile } from "@mygamingassistant/api-client/wow/types/icons/wowIconFile";
-import type { RetryableLoad } from "@mygamingassistant/api-client/wow/types/shared/retryableLoad";
 import { LoadingButton, LoadingRegion, SectionError, useTheme } from "@platform/mobile";
 import { Text, View } from "react-native";
 import { AUCTION_MESSAGES, AUCTION_SKELETON_ROWS } from "../../../constants/wowAuctionHouse";
@@ -14,12 +12,13 @@ interface AuctionListEmptyProps {
   clearLabel: string | null;
   onClear: () => void;
   onRetryPrices: () => Promise<void>;
-  /** The icon map, which holds the qualities: `qualitiesError` retries it. */
-  icons: RetryableLoad<WowIconFile>;
+  /** `qualitiesError`: loads the icon map again, which holds the qualities. */
+  onRetryIcons: () => void;
+  retryingIcons: boolean;
 }
 
 /** What the list shows in place of rows: the loading outline, a retry in place, a house with no prices yet, or "no items match" with the button that clears what's set. */
-export default function AuctionListEmpty({ status, message, clearLabel, onClear, onRetryPrices, icons }: AuctionListEmptyProps) {
+export default function AuctionListEmpty({ status, message, clearLabel, onClear, onRetryPrices, onRetryIcons, retryingIcons }: AuctionListEmptyProps) {
   const { colors, spacing, fontSize } = useTheme();
   if (status === "loading") {
     return (
@@ -33,12 +32,12 @@ export default function AuctionListEmpty({ status, message, clearLabel, onClear,
   if (status === "pricesError") {
     return <SectionError message={AUCTION_MESSAGES.pricesError} onRetry={onRetryPrices} retryLabel={AUCTION_MESSAGES.retry} retryingLabel={AUCTION_MESSAGES.retrying} />;
   }
-  if (status === "qualitiesError" && icons.status === "error") {
+  if (status === "qualitiesError") {
     return (
       <SectionError
-        isRetrying={icons.retrying}
+        isRetrying={retryingIcons}
         message={AUCTION_MESSAGES.qualitiesError}
-        onRetry={icons.retry}
+        onRetry={onRetryIcons}
         retryLabel={AUCTION_MESSAGES.retry}
         retryingLabel={AUCTION_MESSAGES.retrying}
       />
@@ -47,7 +46,7 @@ export default function AuctionListEmpty({ status, message, clearLabel, onClear,
   return (
     <View style={{ gap: spacing.sm, paddingVertical: spacing.lg }}>
       <Text style={{ fontSize: fontSize.md, color: colors.foreground }}>{message}</Text>
-      {status === "empty" && clearLabel ? (
+      {clearLabel ? (
         <LoadingButton onPress={onClear} variant="secondary">
           {clearLabel}
         </LoadingButton>

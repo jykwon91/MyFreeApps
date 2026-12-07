@@ -7,7 +7,8 @@ import { auctionFigures } from "../../../utils/auctionFigures";
 import PriceCredit from "../prices/PriceCredit";
 
 interface AuctionPriceBlockProps {
-  item: AuctionPrice;
+  /** The item in the house's current prices; undefined when the house no longer lists it. */
+  item: AuctionPrice | undefined;
   /** The house the item is priced on, for its credit line and snapshot age. */
   prices: AuctionPrices;
 }
@@ -15,6 +16,13 @@ interface AuctionPriceBlockProps {
 /** What the item sheet adds for an item from the auction house: market value, the cheapest listing, how many are on sale, and whose house and when. */
 export default function AuctionPriceBlock({ item, prices }: AuctionPriceBlockProps) {
   const { colors, spacing, fontSize } = useTheme();
+  if (item === undefined) {
+    return (
+      <Text style={{ fontSize: fontSize.md, color: colors.mutedForeground }}>
+        {AUCTION_MESSAGES.noLongerOnSale}
+      </Text>
+    );
+  }
   const { marketValue, cheapest, onSale } = auctionFigures(item);
   const lines = [
     { label: AUCTION_MESSAGES.marketValue, figure: marketValue },

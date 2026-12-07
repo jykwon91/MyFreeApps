@@ -5,7 +5,7 @@ import ItemSheet from "../items/ItemSheet";
 import AuctionPriceBlock from "./AuctionPriceBlock";
 
 interface AuctionItemSheetProps {
-  /** The row that was tapped; its figures give way to the house's current ones for the same item. */
+  /** The row that was tapped. Its figures are not shown: the house's current ones for the same item are, or that it is gone. */
   item: AuctionPrice;
   prices: AuctionPrices;
   isOpen: boolean;
@@ -16,7 +16,7 @@ interface AuctionItemSheetProps {
 export default function AuctionItemSheet({ item, prices, isOpen, onRequestClose }: AuctionItemSheetProps) {
   return (
     <ItemSheet isOpen={isOpen} itemId={item.itemId} name={itemLabel(item.name, item.itemId)} onRequestClose={onRequestClose}>
-      <AuctionPriceBlock item={prices.byId.get(item.itemId) ?? item} prices={prices} />
+      <AuctionPriceBlock item={prices.byId.get(item.itemId)} prices={prices} />
     </ItemSheet>
   );
 }

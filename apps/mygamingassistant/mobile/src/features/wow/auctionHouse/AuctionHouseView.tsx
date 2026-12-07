@@ -81,6 +81,9 @@ export default function AuctionHouseView({ house, onHouseChange, filters, onFilt
 
   const chips = auctionFilterChips(filters);
   const hasQuery = text.trim() !== "";
+  function retryIcons() {
+    if (icons.status === "error") icons.retry();
+  }
   const clearLabel = clearSearchLabel(hasQuery, chips.length > 0);
   const houseLabel = prices ? priceHouseLabel(prices) : "";
   const count = status === "ready" ? auctionResultsCountText(items.length, hasQuery || chips.length > 0, null) : undefined;
@@ -152,10 +155,11 @@ export default function AuctionHouseView({ house, onHouseChange, filters, onFilt
         ListEmptyComponent={
           <AuctionListEmpty
             clearLabel={clearLabel}
-            icons={icons}
             message={emptyMessage}
             onClear={clearAll}
+            onRetryIcons={retryIcons}
             onRetryPrices={priceState.retry}
+            retryingIcons={icons.status === "error" && icons.retrying}
             status={status === "ready" ? "empty" : status}
           />
         }
@@ -167,7 +171,7 @@ export default function AuctionHouseView({ house, onHouseChange, filters, onFilt
         ListHeaderComponent={
           <View style={{ gap: spacing.md, paddingBottom: spacing.sm }}>
             <HouseSwitch onChange={chooseHouse} value={house} />
-            <PriceStatusLine faction={house} withoutPrices={AUCTION_MESSAGES.withoutPrices} />
+            <PriceStatusLine faction={house} retryInList withoutPrices={AUCTION_MESSAGES.withoutPrices} />
             <PriceRefreshButton house={priceHouse} key={house} />
             <View testID={AUCTION_TEST_IDS.search}>
               <SearchField

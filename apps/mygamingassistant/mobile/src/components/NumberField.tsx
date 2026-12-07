@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Keyboard } from "react-native";
 import { NUMBER_FIELD_MESSAGES } from "../constants/numberField";
 import type { EmptiedNumber } from "../types/EmptiedNumber";
+import type { NumberDraftRefusal } from "../types/NumberDraft";
 import { parseNumberDraft } from "../utils/parseNumberDraft";
 
 interface NumberFieldProps {
@@ -87,6 +88,12 @@ export default function NumberField({ label, value, onChange, min, max, hint, em
     [commitOn, min, max, decimals],
   );
 
+  function refusalMessage(reason: NumberDraftRefusal): string {
+    if (reason === "grouping") return NUMBER_FIELD_MESSAGES.leaveOutComma(text.trim());
+    if (invalidMessage) return invalidMessage;
+    return decimals > 0 ? NUMBER_FIELD_MESSAGES.outOfRangeDecimals(min, max, decimals) : NUMBER_FIELD_MESSAGES.outOfRange(min, max);
+  }
+
   function hand(applied: number | null) {
     setOnTheWay([...onTheWay, applied]);
     onChange(applied);
@@ -132,7 +139,7 @@ export default function NumberField({ label, value, onChange, min, max, hint, em
   return (
     <FormField
       {...(decimals > 0 ? FIELD_PRESETS.decimal : FIELD_PRESETS.wholeNumber)}
-      error={draft.kind === "invalid" ? (invalidMessage ?? (decimals > 0 ? NUMBER_FIELD_MESSAGES.outOfRangeDecimals(min, max, decimals) : NUMBER_FIELD_MESSAGES.outOfRange(min, max))) : undefined}
+      error={draft.kind === "invalid" ? refusalMessage(draft.reason) : undefined}
       hint={hint}
       label={label}
       onBlur={commitOn === "end" ? commit : leave}

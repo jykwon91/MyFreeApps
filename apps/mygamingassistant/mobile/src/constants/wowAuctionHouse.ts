@@ -34,6 +34,7 @@ export const AUCTION_MESSAGES = {
   pricesError: "Couldn't load auction prices. Check your connection and try again.",
   qualitiesError: "Couldn't load the item qualities. Check your connection and try again.",
   pullFailed: "Couldn't check for newer prices.",
+  noLongerOnSale: "No longer on sale on this house.",
   noFigure: "unknown",
   marketValue: "Market value",
   cheapest: "Cheapest",

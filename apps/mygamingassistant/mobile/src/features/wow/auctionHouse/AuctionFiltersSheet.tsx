@@ -1,9 +1,9 @@
 import { FILTER_PANEL_COPY } from "@mygamingassistant/api-client/wow/data/auctionHouse/auctionFilterLabels";
 import { LISTINGS_CHIPS, QUALITY_CHIPS, QUANTITY_CHIPS } from "@mygamingassistant/api-client/wow/data/auctionHouse/auctionFilterOptions";
 import { choiceMinimum, pickedChoice } from "@mygamingassistant/api-client/wow/lib/auctionHouse/minChoice";
+import { isAuctionQualityFilter } from "@mygamingassistant/api-client/wow/lib/auctionHouse/isAuctionQualityFilter";
 import { toggleQuality } from "@mygamingassistant/api-client/wow/lib/auctionHouse/toggleQuality";
 import type { AuctionFilters } from "@mygamingassistant/api-client/wow/types/auctionHouse/auctionFilters";
-import type { AuctionQualityFilter } from "@mygamingassistant/api-client/wow/types/auctionHouse/auctionQualityFilter";
 import { KeyboardAwareScroll, SheetHeader, SheetModal, useTheme } from "@platform/mobile";
 import { useState } from "react";
 import FilterChipRow from "../../../components/filters/FilterChipRow";
@@ -41,7 +41,9 @@ export default function AuctionFiltersSheet({ isOpen, onClose, filters, activeCo
       <KeyboardAwareScroll contentContainerStyle={{ gap: spacing.xl, padding: spacing.lg }} keyboardDismissMode="on-drag">
         <FilterChipRow
           label={FILTER_PANEL_COPY.quality}
-          onToggle={(value) => onChange({ qualities: toggleQuality(filters.qualities, value as AuctionQualityFilter) })}
+          onToggle={(value) => {
+            if (isAuctionQualityFilter(value)) onChange({ qualities: toggleQuality(filters.qualities, value) });
+          }}
           options={QUALITY_OPTIONS}
           selected={filters.qualities}
         />
