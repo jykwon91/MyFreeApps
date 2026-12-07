@@ -17,7 +17,7 @@ from one ~40 KB file instead of loading a profession's whole recipe file. Writte
 
 It also writes ``data/professions/crafting/recipeItems.json``: ``{"reagents": {"<id>": name}, "items": {"<item id>": row}}``
 for every item that teaches a recipe (see ``recipe_items`` for the row), so an item's tooltip reads that one
-~230 KB file instead of a crafting file, and the phone never bundles the seven crafting files.
+~250 KB file instead of a crafting file, and the phone never bundles the seven crafting files.
 """
 from __future__ import annotations
 

@@ -688,9 +688,9 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
   (`lib/itemPages/itemTooltipLoader.ts`, cached per shard). No vendor price in
   the tooltip; the bind line's place is held while the shard loads.
   **Recipe items** (Pattern / Plans / Formula the Forever item files lack, e.g. 14488):
-  when the shard has no row, the loader also reads the crafting JSONs
-  (`loadAllCraftingFiles`, index `lib/itemPages/recipeItemIndex.ts` by `learn.itemId`)
-  and the tooltip (`RecipeItemTooltipBody`) shows bind (`learn.bop`), "Requires
+  when the shard has no row, the loader also reads the generated
+  `data/professions/crafting/recipeItems.json` (`loadRecipeItemRecord.ts` + `decodeRecipeItem.ts`;
+  no crafting file is read) and the tooltip (`RecipeItemTooltipBody`) shows bind (`learn.bop`), "Requires
   <Profession> (skill)" (Classic-estimated skills say "about" + the Classic badge),
   "Use: Teaches you how to make X", the made item's Forever stats block, then the
   reagents. Non-recipe missing items keep "No stats for this item…". Every
