@@ -18,7 +18,7 @@ export default function StopUsingCharacter({ slug, name }: { slug: string; name:
           // The toast is read out, which matters because the button is gone once it has run.
           showToast(CHARACTER_COPY.stoppedUsing(name));
         }}
-        variant="secondary"
+        variant="ghost"
       >
         {CHARACTER_COPY.stopUsing(name)}
       </LoadingButton>
