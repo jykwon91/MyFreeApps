@@ -15,8 +15,9 @@ for every recipe the seven crafting files colour, so the phone and the website c
 from one ~40 KB file instead of loading a profession's whole recipe file. Written after
 ``scripts.wow_professions.build``, whose crafting files it reads.
 
-It also writes ``data/professions/crafting/recipeItems.json``: ``{"professions": {"<item id>": profession}}``
-for every item that teaches a recipe, so an item's tooltip reads that one profession's file, not all seven.
+It also writes ``data/professions/crafting/recipeItems.json``: ``{"reagents": {"<id>": name}, "items": {"<item id>": row}}``
+for every item that teaches a recipe (see ``recipe_items`` for the row), so an item's tooltip reads that one
+~250 KB file instead of a crafting file, and the phone never bundles the seven crafting files.
 """
 from __future__ import annotations
 
@@ -60,15 +61,41 @@ def crafting_files() -> dict[str, list[Mapping[str, Any]]]:
     return {name: json.loads((DATA_DIR / f"{name}.json").read_text("utf-8"))["recipes"] for name in PROFESSIONS}
 
 
-def recipe_items(files: Mapping[str, Iterable[Mapping[str, Any]]]) -> dict[str, str]:
-    """Item id → the first profession (in ``files`` order) with a recipe that item teaches, by item id."""
-    owner: dict[int, str] = {}
+# Bit flags in a recipe item's row.
+ESTIMATED = 1
+BOP = 2
+
+
+def recipe_items(files: Mapping[str, Iterable[Mapping[str, Any]]]) -> dict[str, Any]:
+    """What a recipe item's tooltip reads, for each item that teaches a recipe, by item id.
+
+    The first profession (in ``files`` order) and recipe that teaches the item wins. A row is
+    ``[item name, profession, skill, flags, recipe name, [made item id, name] | None, [[reagent id, count], ...]]``
+    (flags: ``ESTIMATED`` | ``BOP``); ``reagents`` names every reagent id once.
+    """
+    rows: dict[int, list[Any]] = {}
+    names: dict[int, str] = {}
     for profession, recipes in files.items():
         for recipe in recipes:
             learn = recipe["learn"]
-            if learn["source"] == "item":
-                owner.setdefault(learn["itemId"], profession)
-    return {str(item): owner[item] for item in sorted(owner)}
+            if learn["source"] != "item" or learn["itemId"] in rows:
+                continue
+            creates = recipe.get("creates")
+            for reagent in recipe["reagents"]:
+                names[reagent["id"]] = reagent["name"]
+            rows[learn["itemId"]] = [
+                learn["item"],
+                profession,
+                learn["skill"],
+                (ESTIMATED if learn.get("estimated") else 0) | (BOP if learn.get("bop") else 0),
+                recipe["name"],
+                [creates["id"], creates["name"]] if creates else None,
+                [[reagent["id"], reagent["count"]] for reagent in recipe["reagents"]],
+            ]
+    return {
+        "reagents": {str(item): names[item] for item in sorted(names)},
+        "items": {str(item): rows[item] for item in sorted(rows)},
+    }
 
 
 def main() -> None:
@@ -80,8 +107,8 @@ def main() -> None:
     write_json(RECIPE_COLORS_FILE, {"colors": colors})
     print(f"wrote {len(colors)} recipe colours to {RECIPE_COLORS_FILE}")
     items = recipe_items(files)
-    write_json(RECIPE_ITEMS_FILE, {"professions": items})
-    print(f"wrote {len(items)} recipe items to {RECIPE_ITEMS_FILE}")
+    write_json(RECIPE_ITEMS_FILE, items)
+    print(f"wrote {len(items['items'])} recipe items to {RECIPE_ITEMS_FILE}")
 
 
 if __name__ == "__main__":

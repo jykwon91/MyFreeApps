@@ -13,8 +13,8 @@ const ROUTES = readdirSync(APP_DIR, { recursive: true, encoding: "utf8" })
   .map((path) => join(APP_DIR, path));
 const DATA = bundledFiles(ROUTES).filter((path) => path.startsWith(DATA_DIR) && path.endsWith(".json"));
 const NAMES = DATA.map((path) => relative(DATA_DIR, path).split("\\").join("/"));
-/** Room for data to grow with a patch, not for another feed to slip in. Raise it only with a page that reads the new data (the character sheet's talents, recipe colours and reputation groups took it from 1.64 MB to 1.95 MB; the item list and the 128 item page shards, 3.37 MB, took it to this). */
-const DATA_CEILING_BYTES = 5_400_000;
+/** Room for data to grow with a patch, not for another feed to slip in. Raise it only with a page that reads the new data (the character sheet's talents, recipe colours and reputation groups took it from 1.64 MB to 1.95 MB; the item list and the 128 item page shards, 3.37 MB, took it to 5.4 MB; 5.25 MB measured now; a route that reaches an item sheet adds the 250 KB recipe item file, never the seven crafting files). */
+const DATA_CEILING_BYTES = 5_300_000;
 
 describe("the generated data the phone app ships", () => {
   it("follows the screens' lazy loads", () => {

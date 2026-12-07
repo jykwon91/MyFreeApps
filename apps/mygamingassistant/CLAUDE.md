@@ -688,9 +688,9 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
   (`lib/itemPages/itemTooltipLoader.ts`, cached per shard). No vendor price in
   the tooltip; the bind line's place is held while the shard loads.
   **Recipe items** (Pattern / Plans / Formula the Forever item files lack, e.g. 14488):
-  when the shard has no row, the loader also reads the crafting JSONs
-  (`loadAllCraftingFiles`, index `lib/itemPages/recipeItemIndex.ts` by `learn.itemId`)
-  and the tooltip (`RecipeItemTooltipBody`) shows bind (`learn.bop`), "Requires
+  when the shard has no row, the loader also reads the generated
+  `data/professions/crafting/recipeItems.json` (`loadRecipeItemRecord.ts` + `decodeRecipeItem.ts`;
+  no crafting file is read) and the tooltip (`RecipeItemTooltipBody`) shows bind (`learn.bop`), "Requires
   <Profession> (skill)" (Classic-estimated skills say "about" + the Classic badge),
   "Use: Teaches you how to make X", the made item's Forever stats block, then the
   reagents. Non-recipe missing items keep "No stats for this item…". Every
@@ -1757,7 +1757,7 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
   rank's cap and the known recipes (`{id, name}`). The id is the client's
   `SkillLineAbility` row (Bolt of Linen Cloth = 2359), NOT the spell (2963):
   `recipeSpell` maps it through `data/character/recipeSpells.json`
-  (`scripts.wow_professions.abilities`, in the refresh, which also writes `data/professions/crafting/recipeItems.json`: recipe item id -> profession, so a recipe item's tooltip reads one crafting file, not seven). Test fixtures must use
+  (`scripts.wow_professions.abilities`, in the refresh, which also writes `data/professions/crafting/recipeItems.json`: every recipe item's tooltip data, with the reagent names once, so a tooltip reads that one ~250 KB file and the phone bundles no crafting file). Test fixtures must use
   ability ids, or a coincidental spell-id match colours the wrong recipe. Main
   and secondary groups; one card open at a time, a card opens only when it
   lists more than one entry (Fishing knows just "Fishing"). A crafting

@@ -21,15 +21,32 @@ def test_colours_are_by_ability_id_and_skip_disenchant_and_spells_no_craft_has()
     assert recipe_colors(spells, recipes) == {"2359": [20, 40]}
 
 
-def test_recipe_items_map_each_teaching_item_to_the_first_profession_that_has_it() -> None:
+def test_recipe_items_keep_what_a_tooltip_reads_for_the_first_profession_that_teaches_the_item() -> None:
+    thread = {"id": 2320, "name": "Coarse Thread", "count": 1}
+    cloth = {"id": 2589, "name": "Linen Cloth", "count": 4}
     files = {
         "tailoring": [
-            {"learn": {"source": "item", "itemId": 14488}},
-            {"learn": {"source": "trainer"}},
+            {
+                "name": "Runecloth Boots",
+                "creates": {"id": 14100, "name": "Runecloth Boots", "count": 1, "quality": 2},
+                "reagents": [cloth, thread],
+                "learn": {"source": "item", "itemId": 14488, "item": "Pattern: Runecloth Boots", "skill": 235, "bop": True},
+            },
+            {"name": "Bolt", "reagents": [], "learn": {"source": "trainer"}},
         ],
         "enchanting": [
-            {"learn": {"source": "item", "itemId": 555}},
-            {"learn": {"source": "item", "itemId": 14488}},
+            {
+                "name": "Enchant Bracer",
+                "reagents": [thread],
+                "learn": {"source": "item", "itemId": 555, "item": "Formula: Enchant Bracer", "skill": 10, "estimated": True},
+            },
+            {"name": "Other", "reagents": [], "learn": {"source": "item", "itemId": 14488, "item": "Pattern", "skill": 1}},
         ],
     }
-    assert recipe_items(files) == {"555": "enchanting", "14488": "tailoring"}
+    assert recipe_items(files) == {
+        "reagents": {"2320": "Coarse Thread", "2589": "Linen Cloth"},
+        "items": {
+            "555": ["Formula: Enchant Bracer", "enchanting", 10, 1, "Enchant Bracer", None, [[2320, 1]]],
+            "14488": ["Pattern: Runecloth Boots", "tailoring", 235, 2, "Runecloth Boots", [14100, "Runecloth Boots"], [[2589, 4], [2320, 1]]],
+        },
+    }
