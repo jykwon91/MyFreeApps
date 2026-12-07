@@ -8,10 +8,18 @@ export function priceOrDash(copper: number | null): string {
   return copper === null ? NO_FIGURE : formatPrice(copper);
 }
 
+function auctionsText(listings: number): string {
+  return `${listings.toLocaleString("en-US")} ${listings === 1 ? "auction" : "auctions"}`;
+}
+
 /** "23,980 in 910 auctions", "1 in 1 auction". */
 export function onSaleText(quantity: number, listings: number): string {
-  const auctions = listings === 1 ? "auction" : "auctions";
-  return `${quantity.toLocaleString("en-US")} in ${listings.toLocaleString("en-US")} ${auctions}`;
+  return `${quantity.toLocaleString("en-US")} in ${auctionsText(listings)}`;
+}
+
+/** "23,980 on sale in 910 auctions": the same figures as a sentence that stands alone. */
+export function onSaleSentence(quantity: number, listings: number): string {
+  return `${quantity.toLocaleString("en-US")} on sale in ${auctionsText(listings)}`;
 }
 
 export function itemLabel(name: string, itemId: number): string {

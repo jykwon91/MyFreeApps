@@ -8,6 +8,9 @@ export const SAVED_PRICES_MAX_CHARS = 730_000;
 /** "updated 3 hours ago" re-reads the clock this often. */
 export const PRICE_CREDIT_CLOCK_MS = 60_000;
 
+/** A refresh note is read out after this long, so one replaced sooner is never said. */
+export const PRICE_NOTE_ANNOUNCE_DELAY_MS = 800;
+
 export const PRICE_MESSAGES = {
   loading: "Loading auction prices",
   loadingRefresh: "Checking whether prices can be refreshed",
