@@ -7,7 +7,6 @@ import { useLoadFreshWowPricesMutation } from "@mygamingassistant/api-client/wow
 import { useAuctionPrices } from "@mygamingassistant/api-client/wow/hooks/useAuctionPrices";
 import { useWowIconFile } from "@mygamingassistant/api-client/wow/hooks/useWowIconFile";
 import { itemQuality } from "@mygamingassistant/api-client/wow/lib/icons/wowIconLookup";
-import { itemLabel } from "@mygamingassistant/api-client/wow/prices/auctionFormat";
 import { priceHouseLabel } from "@mygamingassistant/api-client/wow/prices/priceHouseLabel";
 import type { AuctionFilters } from "@mygamingassistant/api-client/wow/types/auctionHouse/auctionFilters";
 import type { AuctionPrice } from "@mygamingassistant/api-client/wow/types/auctionPrice";
@@ -22,14 +21,13 @@ import { clearSearchLabel } from "../../../utils/clearSearchLabel";
 import { auctionFilterChips, phoneAuctionContext, phoneAuctionFilters } from "../../../utils/phoneAuctionFilters";
 import AboutPageRow from "../shared/AboutPageRow";
 import WowScreenFooter from "../shared/WowScreenFooter";
-import ItemSheet from "../items/ItemSheet";
 import PriceRefreshButton from "../prices/PriceRefreshButton";
 import PriceStatusLine from "../prices/PriceStatusLine";
 import AuctionCount from "./AuctionCount";
 import AuctionFilterBar from "./AuctionFilterBar";
 import AuctionFiltersSheet from "./AuctionFiltersSheet";
 import AuctionListEmpty from "./AuctionListEmpty";
-import AuctionPriceBlock from "./AuctionPriceBlock";
+import AuctionItemSheet from "./AuctionItemSheet";
 import AuctionRow from "./AuctionRow";
 import AuctionSortSheet from "./AuctionSortSheet";
 import HouseSwitch from "./HouseSwitch";
@@ -208,14 +206,7 @@ export default function AuctionHouseView({ house, onHouseChange, filters, onFilt
       />
       <AuctionSortSheet current={filters.sort} isOpen={openSheet === "sort"} onClose={() => setOpenSheet(null)} onSelect={(sort) => changeFilters({ sort })} />
       {opened && prices ? (
-        <ItemSheet
-          isOpen={opened.isOpen}
-          itemId={opened.item.itemId}
-          name={itemLabel(opened.item.name, opened.item.itemId)}
-          onRequestClose={() => setOpened({ ...opened, isOpen: false })}
-        >
-          <AuctionPriceBlock item={prices.byId.get(opened.item.itemId) ?? opened.item} prices={prices} />
-        </ItemSheet>
+        <AuctionItemSheet isOpen={opened.isOpen} item={opened.item} onRequestClose={() => setOpened({ ...opened, isOpen: false })} prices={prices} />
       ) : null}
     </View>
   );
