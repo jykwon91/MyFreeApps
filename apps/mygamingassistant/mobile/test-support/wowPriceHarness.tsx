@@ -8,6 +8,7 @@ import { View } from "react-native";
 import PriceRefreshButton from "../src/features/wow/prices/PriceRefreshButton";
 import PriceStatusLine from "../src/features/wow/prices/PriceStatusLine";
 import { APP_ROUTES } from "./renderApp";
+import { EARLY } from "./wowPriceFixtures";
 
 export const ALLIANCE: PriceHouse = { server: "pvp", faction: "alliance" };
 
@@ -31,7 +32,7 @@ export function useArchive(priceArchive: PriceArchive): () => void {
 }
 
 export function refreshState(patch: Partial<PriceRefreshState> = {}): PriceRefreshState {
-  return { source_updated_at: "2026-12-07T09:00:00Z", fetched_at: "2026-12-07T09:30:00Z", refresh_available_at: null, refresh_failed_at: null, ...patch };
+  return { source_updated_at: EARLY, fetched_at: new Date(Date.parse(EARLY) + 30 * 60_000).toISOString(), refresh_available_at: null, refresh_failed_at: null, ...patch };
 }
 
 function PriceHarness() {
