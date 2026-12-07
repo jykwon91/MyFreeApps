@@ -366,9 +366,9 @@ describe("the downrank results", () => {
     expect(screen.queryByRole("button", { name: /what this means$/ })).toBeNull();
   });
 
-  it("says who a spell that reaches several lands on, and leaves out the changes feed", async () => {
+  it("says who a spell that reaches several lands on, and links to what Forever changed in it", async () => {
     await open("?spell=priest-prayer-of-healing");
     expect(screen.getByText("Amounts are per party member it reaches.")).toBeTruthy();
-    expect(screen.queryByText(/^See what Forever changed/)).toBeNull();
+    expect(screen.getByText("See what Forever changed in Prayer of Healing")).toBeTruthy();
   });
 });

@@ -18,12 +18,12 @@ const DATA_CEILING_BYTES = 5_300_000;
 
 describe("the generated data the phone app ships", () => {
   it("follows the screens' lazy loads", () => {
-    const read = ["changes/classic/talents.json", "changes/classic/spells.json", "races/races.json", "hunterPets/hunterPets.json", "hunterPets/classic/tamableBeasts.json", "spellbook/mage.json", "spellbook/classic/mage.json", "macros/macroNames.json", "downrank/spells.json", "downrank/classic/ranks.json", "icons/wowIcons.json", "talents/warlock.json", "talents/classic/warlock.json", "character/recipeColors.json", "character/reputationGroups.json", "items/itemIndex.json", "items/otherItems.json", "items/classic/randomSuffixItems.json", "items/pages/00.json", "items/pages/63.json", "items/pages/classic/00.json", "items/pages/classic/63.json", "items/pages/classic/unseen.json"];
+    const read = ["changes/classic/talents.json", "changes/classic/spells.json", "changes/items.json", "changes/itemsNew.json", "changes/quests.json", "changes/zones.json", "races/races.json", "hunterPets/hunterPets.json", "hunterPets/classic/tamableBeasts.json", "spellbook/mage.json", "spellbook/classic/mage.json", "macros/macroNames.json", "downrank/spells.json", "downrank/classic/ranks.json", "icons/wowIcons.json", "talents/warlock.json", "talents/classic/warlock.json", "character/recipeColors.json", "character/reputationGroups.json", "items/itemIndex.json", "items/otherItems.json", "items/classic/randomSuffixItems.json", "items/pages/00.json", "items/pages/63.json", "items/pages/classic/00.json", "items/pages/classic/63.json", "items/pages/classic/unseen.json"];
     expect(NAMES).toEqual(expect.arrayContaining(read));
   });
 
-  it("leaves out the change feeds and item lists no screen reads", () => {
-    const unread = ["changes/items.json", "changes/itemsNew.json", "changes/quests.json", "changes/zones.json", "items/items.json", "professions/crafting/classic/sources.json", "professions/crafting/classic/trainerSkills.json", "professions/crafting/tailoring.json", "character/recipeSpells.json"];
+  it("leaves out the item lists no screen reads", () => {
+    const unread = ["items/items.json", "professions/crafting/classic/sources.json", "professions/crafting/classic/trainerSkills.json", "professions/crafting/tailoring.json", "character/recipeSpells.json"];
     expect(NAMES.filter((name) => unread.includes(name))).toEqual([]);
   });
 

@@ -1,3 +1,4 @@
+import { CHANGES_COPY } from "@mygamingassistant/api-client/wow/data/changes/changesCopy";
 import { CHARACTER_COPY } from "@mygamingassistant/api-client/wow/data/character/characterCopy";
 import { CLASSES_COPY } from "@mygamingassistant/api-client/wow/data/classes/classesCopy";
 import { DOWNRANK_COPY } from "@mygamingassistant/api-client/wow/data/downrank/downrankCopy";
@@ -33,6 +34,7 @@ export default function WowForeverLayout() {
           name={WOW_MENU_ROUTE}
           options={{ title: WOW_GAME_NAME, headerLeft: Platform.OS === "ios" ? () => <ParentBackButton /> : undefined }}
         />
+        <Stack.Screen name="changes" options={{ title: CHANGES_COPY.title }} />
         <Stack.Screen name={CHARACTER_HUB_ROUTE} options={{ title: CHARACTER_COPY.title }} />
         <Stack.Screen name={CHARACTER_SHEET_ROUTE} options={{ title: CHARACTER_COPY.title }} />
         <Stack.Screen name="classes/index" options={{ title: CLASSES_COPY.title }} />

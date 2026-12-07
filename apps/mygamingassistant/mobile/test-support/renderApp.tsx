@@ -18,6 +18,7 @@ import WowCharacters from "../app/(app)/wow-forever/character/index";
 import WowCharacter from "../app/(app)/wow-forever/character/[slug]";
 import WowClasses from "../app/(app)/wow-forever/classes/index";
 import WowClass from "../app/(app)/wow-forever/classes/[class]";
+import WowChanges from "../app/(app)/wow-forever/changes";
 import WowDownrank from "../app/(app)/wow-forever/downrank";
 import WowHunterPets from "../app/(app)/wow-forever/hunter-pets";
 import WowItems from "../app/(app)/wow-forever/items/index";
@@ -45,6 +46,7 @@ export const APP_ROUTES = {
   "(app)/wow-forever/_layout": { default: WowForeverLayout, unstable_settings: wowSettings },
   "(app)/wow-forever/index": WowMenu,
   "(app)/wow-forever/server-status": WowServerStatus,
+  "(app)/wow-forever/changes": WowChanges,
   "(app)/wow-forever/downrank": WowDownrank,
   "(app)/wow-forever/hunter-pets": WowHunterPets,
   "(app)/wow-forever/items/index": WowItems,

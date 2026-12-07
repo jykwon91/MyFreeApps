@@ -3,7 +3,7 @@ import ChangeRowsTable from "@/games/wow-forever/components/changes/ChangeRowsTa
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
 import { CHANGE_KIND_LABEL } from "@mygamingassistant/api-client/wow/data/changes/changeCategories";
-import { findClass } from "@mygamingassistant/api-client/wow/data/classes";
+import { changeClassNames } from "@mygamingassistant/api-client/wow/lib/changes/changeClassNames";
 import type { ChangeEntry } from "@mygamingassistant/api-client/wow/types/changes/changeEntry";
 import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
 
@@ -16,7 +16,7 @@ const CHIP = "rounded-full border px-2 py-0.5 text-xs text-muted-foreground";
  * Classic side, Classic data.
  */
 export default function ChangeEntryCard({ entry }: { entry: ChangeEntry }) {
-  const classNames = entry.classes.map((id) => findClass(id)?.name ?? id).join(", ");
+  const classNames = changeClassNames(entry.classes);
   return (
     <li className="space-y-2 rounded-xl border bg-card p-3 sm:p-4" data-testid="change-entry" data-kind={entry.kind}>
       <div className="flex items-start gap-3">

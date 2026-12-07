@@ -1,18 +1,13 @@
 import ChoiceSelect from "@/games/wow-forever/components/shared/ChoiceSelect";
 import SegmentedToggle from "@/games/wow-forever/components/shared/SegmentedToggle";
-import {
-  CHANGE_CATEGORIES,
-  CHANGE_CATEGORY_LABEL,
-  CLASS_TAGGED_CATEGORIES,
-} from "@mygamingassistant/api-client/wow/data/changes/changeCategories";
+import { CLASS_TAGGED_CATEGORIES } from "@mygamingassistant/api-client/wow/data/changes/changeCategories";
 import { CHANGE_CLASS_IDS, CHANGE_CLASS_LABELS } from "@mygamingassistant/api-client/wow/data/changes/changeClassOptions";
+import { CHANGES_COPY } from "@mygamingassistant/api-client/wow/data/changes/changesCopy";
 import { CHANGE_INDEX } from "@mygamingassistant/api-client/wow/data/changes/changeIndex";
+import { changeCategoryOptions } from "@mygamingassistant/api-client/wow/lib/changes/changeCategoryOptions";
 import type { ChangeFilters } from "@mygamingassistant/api-client/wow/types/changes/changeFilters";
 
-const CATEGORY_OPTIONS = CHANGE_CATEGORIES.map((id) => {
-  const { changed, new: added } = CHANGE_INDEX.counts[id];
-  return { id, label: `${CHANGE_CATEGORY_LABEL[id]} (${(changed + added).toLocaleString()})` };
-});
+const CATEGORY_OPTIONS = changeCategoryOptions(CHANGE_INDEX.counts);
 const FIELD = "min-h-[44px] w-full rounded-md border bg-card px-3 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-primary";
 
 interface ChangeFiltersBarProps {
@@ -22,11 +17,12 @@ interface ChangeFiltersBarProps {
 
 /** Category, class (where rows have one), search and "since last build" (once a second refresh has run). */
 export default function ChangeFiltersBar({ filters, onChange }: ChangeFiltersBarProps) {
-  const sinceAvailable = CHANGE_INDEX.previousBuild !== null;
+  const { previousBuild } = CHANGE_INDEX;
+  const sinceAvailable = previousBuild !== null;
   return (
     <div className="space-y-3 rounded-xl border bg-card p-3 sm:p-4" data-testid="change-filters">
       <SegmentedToggle
-        label="Category"
+        label={CHANGES_COPY.categoryLegend}
         options={CATEGORY_OPTIONS}
         value={filters.category}
         onChange={(category) => onChange({ category })}
@@ -35,12 +31,12 @@ export default function ChangeFiltersBar({ filters, onChange }: ChangeFiltersBar
       <div className="grid gap-3 sm:grid-cols-[1fr_14rem]">
         <div className="flex flex-col gap-1">
           <label htmlFor="change-search" className="text-sm font-medium">
-            Search
+            {CHANGES_COPY.searchLabel}
           </label>
           <input
             id="change-search"
             type="search"
-            placeholder="Name, or a word from the change"
+            placeholder={CHANGES_COPY.searchPlaceholder}
             value={filters.query}
             onChange={(e) => onChange({ query: e.target.value })}
             className={FIELD}
@@ -49,12 +45,12 @@ export default function ChangeFiltersBar({ filters, onChange }: ChangeFiltersBar
         {CLASS_TAGGED_CATEGORIES.has(filters.category) ? (
           <ChoiceSelect
             id="change-class"
-            label="Class"
+            label={CHANGES_COPY.classLegend}
             options={CHANGE_CLASS_IDS}
             labels={CHANGE_CLASS_LABELS}
             value={filters.classId ?? undefined}
             onChange={(classId) => onChange({ classId: classId ?? null })}
-            emptyLabel="Every class"
+            emptyLabel={CHANGES_COPY.everyClass}
           />
         ) : null}
       </div>
@@ -66,11 +62,11 @@ export default function ChangeFiltersBar({ filters, onChange }: ChangeFiltersBar
             onChange={(e) => onChange({ sinceLastBuild: e.target.checked })}
             className="h-5 w-5"
           />
-          Only what changed since build {CHANGE_INDEX.previousBuild}
+          {CHANGES_COPY.sinceLabel(previousBuild)}
         </label>
       ) : (
         <p className="text-xs text-muted-foreground" data-testid="change-since-note">
-          "Only what changed since the last build" appears after the next game-data refresh — this is the first build compared.
+          {CHANGES_COPY.sinceNote}
         </p>
       )}
     </div>

@@ -94,15 +94,17 @@ describe("a class", () => {
     expect(screen.queryByText(line(talents[5]))).toBeNull();
   });
 
-  it("links to no page the app doesn't have", async () => {
+  it("links to the pages the app has, and no other", async () => {
     await renderApp("/wow-forever/classes/mage");
     await screen.findByText(/changed talents$/);
-    // Of the class's tools, only the spellbook, the macros and the downrank calculator are in the app.
+    // Of the class's tools, only the spellbook, the macros, the downrank calculator and the two changes lists are in the app.
+    expect(screen.getByRole("button", { name: /^Spell changes vs Classic/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Talent changes vs Classic/ })).toBeTruthy();
     expect(screen.getByRole("button", { name: /^Mage spellbook/ })).toBeTruthy();
     expect(screen.getByRole("button", { name: /^Downrank calculator/ })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /^(Mage talents|Find class trainers|Spell changes|Talent changes)/ })).toBeNull();
-    expect(screen.queryByText("See all in Changes →")).toBeNull();
-    expect(screen.queryAllByRole("link")).toHaveLength(0);
+    expect(screen.queryByRole("button", { name: /^(Mage talents|Find class trainers)/ })).toBeNull();
+    // Only the two "See all in Changes" links, now that the app has that page.
+    expect(screen.getAllByRole("link").map((link) => within(link).getByText(/./).props.children)).toEqual(["See all in Changes →", "See all in Changes →"]);
   });
 
   it("says when nothing changed", async () => {

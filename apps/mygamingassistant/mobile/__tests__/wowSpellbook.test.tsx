@@ -1,6 +1,6 @@
 import { WOW_CLASSES, type WowClassId } from "@mygamingassistant/api-client/wow/data/classes";
 import { SPELLBOOK_CLASSIC_DETAIL } from "@mygamingassistant/api-client/wow/data/spellbook/spellbookProvenance";
-import { SPELLBOOK_COPY } from "@mygamingassistant/api-client/wow/data/spellbook/spellbookCopy";
+import { CHANGE_LABEL, SPELLBOOK_COPY } from "@mygamingassistant/api-client/wow/data/spellbook/spellbookCopy";
 import { filterSpells } from "@mygamingassistant/api-client/wow/lib/spellbook/filterSpells";
 import { loadSpellbookClass } from "@mygamingassistant/api-client/wow/lib/spellbook/loadSpellbookClass";
 import { DEFAULT_SPELLBOOK_FILTERS } from "@mygamingassistant/api-client/wow/lib/spellbook/spellbookFilterParams";
@@ -316,12 +316,12 @@ describe("a spell card's links", () => {
   const linked = () => findSpell((spell) => spell.downrank !== null && spell.change !== null);
   const talented = () => findSpell((spell) => spell.talent !== null && spell.downrank === null);
 
-  it("offers the downrank calculator, and leaves out the changes feed", async () => {
+  it("offers the downrank calculator and the changes feed", async () => {
     const { classId, spell } = linked();
     await renderApp(url(classId, spell));
     await screen.findByRole("header", { name: spell.name });
     expect(within(card(spell.name)).getByRole("link", { name: SPELLBOOK_COPY.downrankLink })).toBeTruthy();
-    expect(screen.queryByText(/see what changed/)).toBeNull();
+    expect(within(card(spell.name)).getByRole("link", { name: SPELLBOOK_COPY.changeLink(CHANGE_LABEL[spell.change!]) })).toBeTruthy();
     expect(screen.queryByText(SPELLBOOK_COPY.talentLink)).toBeNull();
   });
 
