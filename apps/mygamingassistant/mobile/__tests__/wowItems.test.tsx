@@ -119,17 +119,12 @@ describe("searching", () => {
   });
 
   it("reads the count out once the typing stops", async () => {
-    jest.useFakeTimers();
-    try {
-      await renderApp(PAGE);
-      await screen.findByText(everyItem());
-      await fireEvent.changeText(screen.getByLabelText("Search items by name"), "lionheart");
-      expect(announce).not.toHaveBeenCalledWith(countFor({ query: "lionheart" }), expect.anything());
-      await act(async () => jest.advanceTimersByTime(ITEM_COUNT_ANNOUNCE_DELAY_MS));
-      expect(announce).toHaveBeenLastCalledWith(countFor({ query: "lionheart" }), { queue: true });
-    } finally {
-      jest.useRealTimers();
-    }
+    await renderApp(PAGE);
+    await screen.findByText(everyItem());
+    await fireEvent.changeText(screen.getByLabelText("Search items by name"), "lionheart");
+    expect(announce).not.toHaveBeenCalledWith(countFor({ query: "lionheart" }), expect.anything());
+    await act(async () => jest.advanceTimersByTimeAsync(ITEM_COUNT_ANNOUNCE_DELAY_MS));
+    expect(announce).toHaveBeenLastCalledWith(countFor({ query: "lionheart" }), { queue: true });
   });
 
   it("offers to clear only what is set when nothing matches", async () => {

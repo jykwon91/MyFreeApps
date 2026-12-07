@@ -11,7 +11,7 @@ import { sortItems } from "@mygamingassistant/api-client/wow/lib/itemBrowser/sor
 import { LoadingButton, SearchField, useAnnouncement, useTheme } from "@platform/mobile";
 import { useDeferredValue, useMemo, useState } from "react";
 import { FlatList, Keyboard, Text, View } from "react-native";
-import { ITEM_COUNT_ANNOUNCE_DELAY_MS, ITEMS_TEST_ID, ITEMS_TEST_IDS } from "../../../constants/wowItems";
+import { ITEM_COUNT_ANNOUNCE_DELAY_MS, ITEMS_LIST_WINDOW, ITEMS_TEST_ID, ITEMS_TEST_IDS } from "../../../constants/wowItems";
 import { useLinkedQuery } from "../../../hooks/useLinkedQuery";
 import { clearItemsLabel } from "../../../utils/clearItemsLabel";
 import { itemSortChoiceFor } from "../../../utils/itemSortChoice";
@@ -107,6 +107,8 @@ export default function ItemsView({ index }: { index: ItemIndex }) {
         }
         contentContainerStyle={{ padding: spacing.lg }}
         data={items}
+        removeClippedSubviews
+        {...ITEMS_LIST_WINDOW}
         keyboardDismissMode="on-drag"
         keyboardShouldPersistTaps="handled"
         keyExtractor={(item) => String(item.id)}
