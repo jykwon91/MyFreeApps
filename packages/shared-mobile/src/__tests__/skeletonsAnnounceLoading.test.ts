@@ -38,6 +38,7 @@ const ANNOUNCED_ELSEWHERE: Record<string, string> = {
   "apps/myjobhunter/mobile/src/features/companies/CompanySkeletonRow.tsx": "Row; rendered only inside CompaniesSkeleton's LoadingRegion.",
   "apps/mygamingassistant/mobile/src/features/maps/LineupSkeletonRows.tsx": "Rows; rendered only inside LineupRowsSkeleton's and MapBoardSkeleton's LoadingRegions.",
   "apps/mygamingassistant/mobile/src/features/shared/SkeletonLine.tsx": "One line of text; rendered only inside the LoadingRegions of GamesSkeleton, CharacterSheetSkeleton and SelectedCharacterCard.",
+  "apps/mygamingassistant/mobile/src/features/wow/changes/ChangesCountSkeleton.tsx": "The count line's stand-in shows only above ChangesListSkeleton, whose LoadingRegion announces the load.",
   "apps/mygamingassistant/mobile/src/features/wow/hunterPets/AbilitiesSkeleton.tsx": "One list's shape; rendered only inside HunterPetsSkeleton's LoadingRegion.",
   "apps/mygamingassistant/mobile/src/features/wow/hunterPets/BeastsSkeleton.tsx": "One list's shape; rendered only inside HunterPetsSkeleton's LoadingRegion.",
   "apps/mygamingassistant/mobile/src/features/wow/hunterPets/PetIntroSkeleton.tsx": "Part of AbilitiesSkeleton and FamiliesSkeleton, both rendered only inside HunterPetsSkeleton's LoadingRegion.",
