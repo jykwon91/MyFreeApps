@@ -13,13 +13,15 @@ interface CharacterSheetProps {
   character: CharacterResponse;
   /** When Blizzard's answer arrived: a newer one gives a failed picture another try. */
   answeredAt: number;
+  /** Drawn from the copy kept on the phone: nothing on it changes what MGA's pages use, and no picture is kept. */
+  isSaved?: boolean;
 }
 
 /** The loaded sheet: who they are, what they wear, and their numbers. */
-export default function CharacterSheet({ character, answeredAt }: CharacterSheetProps) {
+export default function CharacterSheet({ character, answeredAt, isSaved = false }: CharacterSheetProps) {
   return (
     <>
-      <CharacterHeader answeredAt={answeredAt} character={character} />
+      <CharacterHeader answeredAt={answeredAt} character={character} isSaved={isSaved} />
       <CharacterGear character={character} />
       <CharacterStatsSection character={character} />
       <CharacterProfessionsSection character={character} />

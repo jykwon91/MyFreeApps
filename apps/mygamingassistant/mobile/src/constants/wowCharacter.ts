@@ -111,14 +111,19 @@ export const CHARACTER_LIST_PREVIEW = 20;
 export const CHARACTER_TONE_DOT_SIZE = 10;
 export const CHARACTER_SKELETON_SELECTED_WIDTH = "60%";
 
-/** The one sheet kept on the phone for the selected character, in a file of its own so other settings' writes stay small. */
+/** The one sheet kept on the phone for the selected character, in its own file in the cache folder (out of backups, and rebuilt by the next load). */
 export const SAVED_SHEET_FILE = "wow-saved-character.json";
 export const SAVED_SHEET_KEY = "mga.wowForever.character.savedSheet";
 export const SAVED_SHEET_VERSION = 1;
-/** A sheet whose saved text is longer than this isn't kept: every write rewrites the whole file. */
-export const SAVED_SHEET_MAX_CHARS = 1_000_000;
-/** Told when a saved sheet is showing: what was last loaded, and when it was saved. */
+/**
+ * The most the saved entry may take in the file, escaping included: about nine times a real sheet (a level 60
+ * character with every section, about 33 KB). A larger one isn't kept, since every save rewrites the whole file.
+ */
+export const SAVED_SHEET_MAX_CHARS = 300_000;
+/** Told when a saved sheet is showing: when it is from, and that it is not the latest. */
 export const SAVED_SHEET_MESSAGES = {
-  banner: (when: string) => `You're offline, or I can't reach the server. This is the sheet I saved ${when}.`,
-  cardLine: (line: string, when: string) => `${line} · saved ${when}`,
+  offline: (when: string) => `You're offline, or I can't reach the server. Gear and stats are as of ${when}. Pull down to try again.`,
+  refreshing: (when: string) => `Checking for the latest. Gear and stats are as of ${when} until it answers.`,
+  cardLine: (line: string, when: string) => `${line} · as of ${when}`,
+  pictureNotSaved: "Picture not saved for offline.",
 } as const;
