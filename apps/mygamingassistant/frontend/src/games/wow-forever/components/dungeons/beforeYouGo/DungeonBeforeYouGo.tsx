@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import BattleNetQuestsLine from "@/games/wow-forever/components/dungeons/beforeYouGo/BattleNetQuestsLine";
 import QuestLineCard from "@/games/wow-forever/components/dungeons/beforeYouGo/QuestLineCard";
 import { DETAIL_LINK, DETAIL_SECTION } from "@/games/wow-forever/components/food/detail/detailStyles";
+import { showUndoToast } from "@/games/wow-forever/lib/checklists/showUndoToast";
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
 import { DUNGEON_QUESTS_ADDON_PATH } from "@mygamingassistant/api-client/wow/data/dungeonQuestsAddon/dungeonQuestsAddonLink";
 import { BEFORE_YOU_GO_COPY } from "@mygamingassistant/api-client/wow/data/dungeons/dungeonPageConfig";
@@ -11,6 +12,7 @@ import { NO_QUESTS } from "@mygamingassistant/api-client/wow/data/dungeons/quest
 import { useBattleNetQuests } from "@mygamingassistant/api-client/wow/hooks/useBattleNetQuests";
 import { usePlayerSettings } from "@mygamingassistant/api-client/wow/hooks/usePlayerSettings";
 import { useQuestsDone } from "@mygamingassistant/api-client/wow/hooks/useQuestsDone";
+import { questStepState } from "@mygamingassistant/api-client/wow/lib/dungeons/questStepState";
 import { questLines } from "@mygamingassistant/api-client/wow/lib/dungeons/questLines";
 import { continentPickupLinks } from "@mygamingassistant/api-client/wow/lib/dungeons/questPickupsMapLinks";
 import type { Dungeon } from "@mygamingassistant/api-client/wow/types/dungeons/dungeon";
@@ -41,9 +43,9 @@ export default function DungeonBeforeYouGo({ dungeon, zones }: DungeonBeforeYouG
   const allLinks = continentPickupLinks(steps, zones);
   const battleNet = battleNetState.kind === "ready" ? battleNetState.ids : NO_QUESTS;
   // Only ticks clearing would visibly undo: one Battle.net also has stays ticked anyway.
-  const ticked = steps.filter((s) => done.has(s.id) && !battleNet.has(s.id)).map((s) => s.id);
+  const ticked = steps.filter((s) => questStepState(s.id, done, battleNet) === "manual").map((s) => s.id);
   const clearTicks = () => {
-    setDone(ticked, false);
+    showUndoToast(BEFORE_YOU_GO_COPY.cleared(ticked.length), setDone(ticked, false));
     headingRef.current?.focus(); // the button goes away; keep focus in the section
   };
   return (

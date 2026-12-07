@@ -1,39 +1,10 @@
-import { useCallback, useState } from "react";
-import { readStored, removeStored, writeStored } from "../lib/platform/deviceStorage";
+import { useSyncExternalStore } from "react";
+import { stringIdStore } from "../lib/checklists/stringIdStores";
+import type { Checklist } from "../types/checklists/checklist";
 
-function parseIds(raw: unknown): string[] | null {
-  if (!Array.isArray(raw)) return null;
-  return raw.filter((v): v is string => typeof v === "string");
-}
-
-/** Checked item ids for a checklist, persisted in localStorage under `storageKey`. */
-export function useChecklist(
-  validIds: readonly string[],
-  storageKey: string,
-): {
-  checked: ReadonlySet<string>;
-  toggle: (id: string) => void;
-  reset: () => void;
-} {
-  const [checked, setChecked] = useState<ReadonlySet<string>>(() => {
-    const stored = readStored(storageKey, parseIds, []);
-    return new Set(stored.filter((id) => validIds.includes(id)));
-  });
-
-  const toggle = useCallback((id: string) => {
-    setChecked((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      writeStored(storageKey, [...next]);
-      return next;
-    });
-  }, [storageKey]);
-
-  const reset = useCallback(() => {
-    setChecked(new Set());
-    removeStored(storageKey);
-  }, [storageKey]);
-
-  return { checked, toggle, reset };
+/** The ticked ids saved under `storageKey`, the same on every screen that shows them. */
+export function useChecklist(storageKey: string): Checklist {
+  const store = stringIdStore(storageKey);
+  const checked = useSyncExternalStore(store.subscribe, store.read);
+  return { checked, toggle: store.toggle, setMany: store.set, clear: store.clear };
 }

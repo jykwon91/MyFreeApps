@@ -1,27 +1,8 @@
-import { useEffect, useState } from "react";
-import { LIBRARY_STATUS } from "../data/library/libraryConfig";
 import { loadLibrary } from "../lib/library/loadLibrary";
-import type { LibraryData } from "../types/library/libraryData";
 import type { LibraryState } from "../types/library/libraryState";
-import { reloadApp } from "../lib/platform/reloadApp";
+import { useRetryableLoad } from "./useRetryableLoad";
 
-/** The library page's data, loaded on mount. */
+/** The library page's data, loaded on mount and asked for again in place if it fails. */
 export function useLibrary(): LibraryState {
-  const [data, setData] = useState<LibraryData | null>(null);
-  const [failed, setFailed] = useState(false);
-
-  useEffect(() => {
-    let live = true;
-    loadLibrary().then(
-      (loaded) => live && setData(loaded),
-      () => live && setFailed(true),
-    );
-    return () => {
-      live = false;
-    };
-  }, []);
-
-  if (data) return { status: LIBRARY_STATUS.ready, data };
-  if (failed) return { status: LIBRARY_STATUS.error, retry: reloadApp };
-  return { status: LIBRARY_STATUS.loading };
+  return useRetryableLoad(loadLibrary);
 }

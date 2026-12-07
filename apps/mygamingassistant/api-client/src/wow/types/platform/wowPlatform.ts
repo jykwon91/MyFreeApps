@@ -1,6 +1,7 @@
 import type { PriceArchive } from "./priceArchive";
 import type { WowDataFiles } from "./wowDataFiles";
 import type { WowSearchParams } from "./wowSearchParams";
+import type { WowProblem } from "./wowProblem";
 import type { WowStorage } from "./wowStorage";
 import type { WowToasts } from "./wowToasts";
 import type { WowVisitStorage } from "./wowVisitStorage";
@@ -21,6 +22,8 @@ export interface WowPlatform {
   preloadImage: (url: string) => void;
   /** Starts the app over: the only way to retry a data module that failed to load. */
   reloadApp: () => void;
+  /** Tells the app about a failure it handled (a list too big to save), to log or send. */
+  report: (problem: WowProblem) => void;
   /** A React hook. */
   useSearchParams: () => WowSearchParams;
 }

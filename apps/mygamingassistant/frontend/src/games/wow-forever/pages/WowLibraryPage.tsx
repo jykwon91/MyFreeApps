@@ -24,7 +24,7 @@ export default function WowLibraryPage() {
       />
       <LibraryNote />
       {state.status === LIBRARY_STATUS.error ? (
-        <LoadErrorRetry message="Couldn't load the library books." onRetry={state.retry} retrying={false} />
+        <LoadErrorRetry message="Couldn't load the library books." onRetry={state.retry} retrying={state.retrying} />
       ) : null}
       {data ? (
         <>
@@ -33,7 +33,7 @@ export default function WowLibraryPage() {
           <LibraryBookList books={data.books} />
         </>
       ) : null}
-      {state.status === LIBRARY_STATUS.loading || state.status === LIBRARY_STATUS.idle ? <LibrarySkeleton /> : null}
+      {state.status === LIBRARY_STATUS.loading ? <LibrarySkeleton /> : null}
     </div>
   );
 }

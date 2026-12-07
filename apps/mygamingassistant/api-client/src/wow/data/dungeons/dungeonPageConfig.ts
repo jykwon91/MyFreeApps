@@ -119,4 +119,6 @@ export const BEFORE_YOU_GO_COPY = {
   stepOf: (step: number, of: number) => `step ${step} of ${of}`,
   from: (giver: string, zone: string | null) => (zone ? ` from ${giver} in ${zone}` : ` from ${giver}`),
   clear: "Clear my manual ticks for this dungeon",
+  cleared: (count: number): string => `Cleared ${count === 1 ? "1 manual tick" : `${count} manual ticks`}`,
+  unticked: (count: number): string => `Unticked ${count} quests`,
 } as const;

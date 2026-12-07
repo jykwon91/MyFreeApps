@@ -4,6 +4,8 @@ import { SlidersHorizontal } from "lucide-react";
 import LevelRangeFields from "@/games/wow-forever/components/itemBrowser/LevelRangeFields";
 import { clampInt } from "@mygamingassistant/api-client/wow/lib/itemBrowser/itemBrowserParams";
 import { MAX_LEVEL } from "@mygamingassistant/api-client/wow/data/levelCap";
+import { FACTION_NAME } from "@mygamingassistant/api-client/wow/data/factionNames";
+import { FACTION, type Faction } from "@mygamingassistant/api-client/wow/types/worldMap";
 import type { QuestFilter } from "@mygamingassistant/api-client/wow/types/quests/questFilter";
 
 interface QuestFiltersBarProps {
@@ -25,11 +27,9 @@ function activeFilterCount(filter: QuestFilter): number {
   ].filter(Boolean).length;
 }
 
-const SIDE_OPTIONS: Array<{ value: string; label: string }> = [
-  { value: "A", label: "Alliance" },
-  { value: "H", label: "Horde" },
-  { value: "N", label: "Neutral" },
-];
+const SIDE_OPTIONS: ReadonlyArray<{ value: Faction; label: string }> = [FACTION.alliance, FACTION.horde, FACTION.neutral].map(
+  (value) => ({ value, label: FACTION_NAME[value] }),
+);
 
 /** Zone, faction, level and Forever toggle filters. On mobile, folds behind a "Filters" button. */
 export default function QuestFiltersBar({ filter, zones, seenCount, onChange, onReset }: QuestFiltersBarProps) {

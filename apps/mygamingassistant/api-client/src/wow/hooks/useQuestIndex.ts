@@ -1,31 +1,9 @@
-import { useEffect, useState } from "react";
-import { QUESTS_STATUS } from "../data/quests/questsConfig";
-import { loadQuestIndex } from "../lib/quests/loadQuestIndex";
-import type { QuestIndex } from "../types/quests/questIndex";
-import { reloadApp } from "../lib/platform/reloadApp";
+import { loadQuestList } from "../lib/quests/loadQuestList";
+import type { QuestList } from "../types/quests/questList";
+import type { RetryableLoad } from "../types/shared/retryableLoad";
+import { useRetryableLoad } from "./useRetryableLoad";
 
-type QuestIndexState =
-  | { status: typeof QUESTS_STATUS.loading }
-  | { status: typeof QUESTS_STATUS.ready; data: QuestIndex }
-  | { status: typeof QUESTS_STATUS.error; retry: () => void };
-
-/** The quest index, loaded once (its own chunk). */
-export function useQuestIndex(): QuestIndexState {
-  const [data, setData] = useState<QuestIndex | null>(null);
-  const [failed, setFailed] = useState(false);
-
-  useEffect(() => {
-    let live = true;
-    loadQuestIndex().then(
-      (loaded) => live && setData(loaded),
-      () => live && setFailed(true),
-    );
-    return () => {
-      live = false;
-    };
-  }, []);
-
-  if (data) return { status: QUESTS_STATUS.ready, data };
-  if (failed) return { status: QUESTS_STATUS.error, retry: reloadApp };
-  return { status: QUESTS_STATUS.loading };
+/** The quest index with the seen ids, loaded once (their own chunks) and asked for again in place if either fails. */
+export function useQuestIndex(): RetryableLoad<QuestList> {
+  return useRetryableLoad(loadQuestList);
 }

@@ -1,40 +1,22 @@
-import { useCallback, useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import { QUESTS_DONE_STORAGE_KEY } from "../data/dungeons/questProgressConfig";
-import { onStoredElsewhere, readStored, writeStored } from "../lib/platform/deviceStorage";
+import { createIdSetStore } from "../lib/checklists/createIdSetStore";
 
-function parseIds(raw: unknown): number[] | null {
-  if (!Array.isArray(raw)) return null;
-  return raw.filter((v): v is number => Number.isInteger(v));
+function isQuestId(value: unknown): value is number {
+  return Number.isInteger(value);
 }
 
-function readDone(): ReadonlySet<number> {
-  return new Set(readStored(QUESTS_DONE_STORAGE_KEY, parseIds, []));
-}
+// One store for every caller: on the phone the dungeon screen under a quest stays mounted.
+const store = createIdSetStore(QUESTS_DONE_STORAGE_KEY, isQuestId);
 
 /**
- * The quests you've ticked as done, in this browser — one list for every page
- * (a quest ticked on one dungeon page is done on all of them). Another tab's
- * ticks arrive through the `storage` event.
+ * The quests you've ticked as done on this device: one list for every page (a quest ticked on one dungeon
+ * page is done on all of them). `setDone` returns the way to take the change back.
  */
 export function useQuestsDone(): {
   done: ReadonlySet<number>;
-  setDone: (ids: readonly number[], value: boolean) => void;
+  setDone: (ids: readonly number[], value: boolean) => () => void;
 } {
-  const [done, setDoneState] = useState<ReadonlySet<number>>(readDone);
-
-  useEffect(() => onStoredElsewhere([QUESTS_DONE_STORAGE_KEY], () => setDoneState(readDone())), []);
-
-  const setDone = useCallback((ids: readonly number[], value: boolean) => {
-    setDoneState((prev) => {
-      const next = new Set(prev);
-      for (const id of ids) {
-        if (value) next.add(id);
-        else next.delete(id);
-      }
-      writeStored(QUESTS_DONE_STORAGE_KEY, [...next]);
-      return next;
-    });
-  }, []);
-
-  return { done, setDone };
+  const done = useSyncExternalStore(store.subscribe, store.read);
+  return { done, setDone: store.set };
 }

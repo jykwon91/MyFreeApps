@@ -33,8 +33,9 @@ export function useQuestList(): {
         const current = parseQuestFilter(prev);
         const currentPages = readPages(prev);
         const { filter: newFilter, pages: newPages } = next(current, currentPages);
-        const out = writeQuestFilter(newFilter);
+        const out = writeQuestFilter(newFilter, prev);
         if (newPages > 1) out.set(PAGE_PARAM, String(newPages));
+        else out.delete(PAGE_PARAM);
         return out;
       }, { replace: true });
     },

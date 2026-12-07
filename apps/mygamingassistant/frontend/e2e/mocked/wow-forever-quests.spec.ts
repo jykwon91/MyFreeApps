@@ -317,3 +317,12 @@ test("quest pages have no wowhead links", async ({ page }) => {
   await page.goto(DEFIAS_QUEST_PATH);
   await expect(page.locator('a[href*="wowhead"]')).toHaveCount(0);
 });
+
+test("a level range opened backwards (30 to 20) lists the same quests as 20 to 30", async ({ page }) => {
+  await page.goto(`${QUESTS}?min=20&max=30`);
+  await expect(page.getByTestId("quest-count")).toContainText(/[1-9][\d,]* of [\d,]+ quests/);
+  const forwards = await page.getByTestId("quest-count").innerText();
+  await page.goto(`${QUESTS}?min=30&max=20`);
+  await expect(page.getByTestId("quest-count")).toHaveText(forwards);
+  await expect(page.getByTestId("quest-list").getByTestId("quest-row").first()).toBeVisible();
+});

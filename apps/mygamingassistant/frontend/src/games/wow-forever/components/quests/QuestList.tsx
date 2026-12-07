@@ -1,6 +1,7 @@
 import { useDeferredValue, useMemo } from "react";
 import QuestFiltersBar from "@/games/wow-forever/components/quests/QuestFiltersBar";
 import QuestRow from "@/games/wow-forever/components/quests/QuestRow";
+import { QUESTS_COPY } from "@mygamingassistant/api-client/wow/data/quests/questsCopy";
 import { QUEST_PAGE_SIZE } from "@mygamingassistant/api-client/wow/data/quests/questsConfig";
 import { filterQuests } from "@mygamingassistant/api-client/wow/lib/quests/filterQuests";
 import { listableQuests } from "@mygamingassistant/api-client/wow/lib/quests/listableQuests";
@@ -31,14 +32,14 @@ export default function QuestList({ index, seenIds }: QuestListProps) {
     <div className="space-y-4">
       <div className="space-y-1">
         <label className="block text-sm font-medium" htmlFor="quest-search">
-          Search quests
+          {QUESTS_COPY.searchLabel}
         </label>
         <input
           id="quest-search"
           type="search"
           value={filter.q}
           onChange={(e) => updateFilter({ q: e.target.value })}
-          placeholder="Quest name..."
+          placeholder={QUESTS_COPY.searchPlaceholder}
           className="h-11 w-full rounded-md border bg-card px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           data-testid="quest-search"
         />
@@ -51,13 +52,11 @@ export default function QuestList({ index, seenIds }: QuestListProps) {
         onReset={resetFilters}
       />
       <p className="text-sm text-muted-foreground" data-testid="quest-count">
-        {filtered.length === listable.length
-          ? `${listable.length.toLocaleString()} quests`
-          : `${filtered.length.toLocaleString()} of ${listable.length.toLocaleString()} quests`}
+        {QUESTS_COPY.count(filtered.length, listable.length)}
       </p>
       {unnamedCount > 0 ? (
         <p className="text-xs text-muted-foreground" data-testid="quest-unnamed-note">
-          {`${unnamedCount.toLocaleString()} more quests are in the Forever game files without a name yet. A quest gets its name here once it's been seen in game.`}
+          {QUESTS_COPY.unnamedNote(unnamedCount)}
         </p>
       ) : null}
       {shown.length > 0 ? (
@@ -68,7 +67,7 @@ export default function QuestList({ index, seenIds }: QuestListProps) {
         </ul>
       ) : (
         <p className="rounded-xl border bg-card px-4 py-6 text-center text-sm text-muted-foreground" data-testid="quest-empty">
-          No quests match these filters.
+          {QUESTS_COPY.empty}
         </p>
       )}
       {filtered.length > pageLimit ? (

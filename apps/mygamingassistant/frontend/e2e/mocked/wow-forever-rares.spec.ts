@@ -103,7 +103,12 @@ test("filters narrow the list, live in the URL and reset", async ({ page }) => {
   await expect(page.getByLabel("Zone")).toHaveValue(String(REDRIDGE));
   await expect(rows).toHaveCount(redridgeFrom25);
 
+  // A range typed backwards (25 to 20) is read low to high, not as an empty list.
   await page.getByLabel("Highest level").fill("20");
+  await expect(rows).toHaveCount(rareCount({ zoneId: REDRIDGE, minLevel: 20, maxLevel: 25 }));
+
+  await page.getByLabel("Highest level").fill("2");
+  await page.getByLabel("Lowest level").fill("1");
   await expect(rows).toHaveCount(0);
   await expect(page.getByTestId("rares-empty")).toBeVisible();
   await page.getByTestId("rares-empty").getByRole("button", { name: "Reset filters" }).click();
@@ -187,6 +192,14 @@ test("the seen / killed checklist survives a reload and clears", async ({ page }
   await expect(page.getByRole("checkbox", { name: "Seen / killed: Morgaine the Sly" })).toBeChecked();
   await page.getByRole("button", { name: "Clear seen / killed" }).click();
   await expect(page.getByRole("checkbox", { name: "Seen / killed: Morgaine the Sly" })).not.toBeChecked();
+  await expect(page.getByTestId("rares-count")).toContainText("0 seen / killed");
+
+  // The Clear says what went and can be taken back.
+  await expect(page.getByText("Cleared 1 seen / killed", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(page.getByRole("checkbox", { name: "Seen / killed: Morgaine the Sly" })).toBeChecked();
+  await expect(page.getByTestId("rares-count")).toContainText("1 seen / killed");
+  await page.getByRole("button", { name: "Clear seen / killed" }).click();
   await expect(page.getByTestId("rares-count")).toContainText("0 seen / killed");
 });
 
