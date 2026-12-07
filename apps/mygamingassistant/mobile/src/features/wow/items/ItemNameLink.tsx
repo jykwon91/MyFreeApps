@@ -1,5 +1,6 @@
 import { useWowIconFile } from "@mygamingassistant/api-client/wow/hooks/useWowIconFile";
 import { itemQuality } from "@mygamingassistant/api-client/wow/lib/icons/wowIconLookup";
+import { QUALITY_LABELS } from "@mygamingassistant/api-client/wow/data/itemQualityStyles";
 import { MIN_TOUCH_TARGET, useTheme } from "@platform/mobile";
 import { useState } from "react";
 import { Keyboard, Pressable, Text } from "react-native";
@@ -25,7 +26,7 @@ export default function ItemNameLink({ itemId, name }: ItemNameLinkProps) {
     <>
       <Pressable
         accessibilityHint={ITEM_MESSAGES.nameHint}
-        accessibilityLabel={name}
+        accessibilityLabel={quality ? `${name}, ${QUALITY_LABELS[quality]}` : name}
         accessibilityRole="button"
         onPress={() => {
           // Left up, a field's keyboard comes back over the screen when the sheet closes (Android).
@@ -33,7 +34,7 @@ export default function ItemNameLink({ itemId, name }: ItemNameLinkProps) {
           setWasOpened(true);
           setIsOpen(true);
         }}
-        style={({ pressed }) => ({ minHeight: MIN_TOUCH_TARGET, justifyContent: "center", opacity: pressed ? 0.6 : 1 })}
+        style={({ pressed }) => ({ minHeight: MIN_TOUCH_TARGET, minWidth: MIN_TOUCH_TARGET, justifyContent: "center", opacity: pressed ? 0.6 : 1 })}
         testID={ITEM_SHEET_TEST_IDS.link}
       >
         <Text style={{ fontSize: fontSize.md, fontWeight: "600", color: quality ? qualityColors[quality] : colors.foreground }}>{name}</Text>

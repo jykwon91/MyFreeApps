@@ -1,7 +1,7 @@
 import { itemPageHref } from "@mygamingassistant/api-client/wow/lib/itemPages/itemPageHref";
 import { LoadingButton, SheetHeader, SheetModal, SheetScrollView, useTheme } from "@platform/mobile";
 import { usePathname } from "expo-router";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { ITEM_MESSAGES, ITEM_SHEET_TEST_IDS } from "../../../constants/wowItems";
 import WowLink from "../shared/WowLink";
 import ItemSheetBody from "./ItemSheetBody";
@@ -23,6 +23,11 @@ export default function ItemSheet({ itemId, name, isOpen, onRequestClose }: Item
   const pathname = usePathname();
   const href = itemPageHref(itemId);
   const goOnceClosed = useRef<(() => void) | null>(null);
+
+  // A push the sheet never finished closing for (opened again first) must not fire after the next close.
+  useEffect(() => {
+    if (isOpen) goOnceClosed.current = null;
+  }, [isOpen]);
 
   function onClosed() {
     const go = goOnceClosed.current;

@@ -1,5 +1,6 @@
 import { COMPANION_GAMES, WOW_FOREVER_SLUG } from "@mygamingassistant/api-client/constants/companionGames";
 import { CHARACTER_COPY } from "@mygamingassistant/api-client/wow/data/character/characterCopy";
+import { ITEM_PAGE_COPY } from "@mygamingassistant/api-client/wow/data/itemPages/itemPageCopy";
 import { loadWowIconFile } from "@mygamingassistant/api-client/wow/data/icons/loadWowIconFile";
 import {
   CHARACTER_BAD_NAME_MESSAGE,
@@ -520,6 +521,18 @@ describe("the gear", () => {
     expect(screen).toHavePathname(SHEET);
     expect(row).toBeExpanded();
     expect(screen.getByTestId(CHARACTER_TEST_IDS.details)).toBeTruthy();
+  });
+
+  it("lands on Item not found, with Back to the open row, for gear the bundled item data doesn't have", async () => {
+    const [head, ...rest] = jasonKwon().items;
+    api({ [ASK]: ok(jasonKwon({ items: [{ ...head, item_id: 99999999 }, ...rest] })) });
+    await renderApp(SHEET);
+    const row = await screen.findByRole("button", { name: /^Uncommon, Dread Mage Hat/ });
+    await fireEvent.press(row);
+    await fireEvent.press(screen.getByRole("link", { name: ITEM_MESSAGES.seeHowToGet }));
+    expect(await screen.findByText(ITEM_PAGE_COPY.notFoundTitle)).toBeTruthy();
+    await act(async () => router.back());
+    expect(row).toBeExpanded();
   });
 
   it("draws empty frames until the icon map arrives, then the icons", async () => {

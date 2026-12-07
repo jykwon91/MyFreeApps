@@ -1,9 +1,10 @@
+import { QUALITY_LABELS } from "@mygamingassistant/api-client/wow/data/itemQualityStyles";
 import { ITEM_PAGE_COPY } from "@mygamingassistant/api-client/wow/data/itemPages/itemPageCopy";
 import { loadItemTooltip } from "@mygamingassistant/api-client/wow/lib/itemPages/itemTooltipLoader";
 import { act, fireEvent, screen, within } from "@testing-library/react-native";
 import { renderRouter } from "expo-router/testing-library";
-import { Keyboard, Text } from "react-native";
-import { ITEM_MESSAGES, ITEM_SHEET_TEST_IDS } from "../src/constants/wowItems";
+import { Keyboard, StyleSheet, Text } from "react-native";
+import { ITEM_MESSAGES, ITEM_SHEET_TEST_IDS, ITEM_TEST_IDS } from "../src/constants/wowItems";
 import ItemNameLink from "../src/features/wow/items/ItemNameLink";
 
 jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
@@ -47,7 +48,7 @@ function renderNameOn(path: string, itemId: number, name: string) {
 /** The sheet is the only thing the page draws while it is open, so its words are looked for on the whole screen. */
 const sheet = () => screen;
 const sheetIsOpen = () => screen.queryByText(ITEM_MESSAGES.sheetClose) !== null;
-const open = async () => fireEvent.press(await screen.findByRole("button", { name: /./ }));
+const open = async () => fireEvent.press(await screen.findByTestId(ITEM_SHEET_TEST_IDS.link));
 
 beforeEach(() => {
   load.mockClear();
@@ -55,17 +56,17 @@ beforeEach(() => {
 });
 
 describe("an item's name", () => {
-  it("is a button at least 44 points tall that says what it does", async () => {
+  it("is a button at least 44 points square that says what it does", async () => {
     await renderNameOn("/", GEAR, GEAR_NAME);
-    const link = await screen.findByRole("button", { name: GEAR_NAME });
+    const link = await screen.findByRole("button", { name: /^Hand of Justice/ });
     expect(link.props.accessibilityHint).toBe(ITEM_MESSAGES.nameHint);
-    expect(link).toHaveStyle({ minHeight: 44 });
+    expect(link).toHaveStyle({ minHeight: 44, minWidth: 44 });
   });
 
-  it("takes its quality colour once the icon map has loaded", async () => {
+  it("takes its quality colour, and says its quality aloud, once the icon map has loaded", async () => {
     await renderNameOn("/", GEAR, GEAR_NAME);
-    const text = within(await screen.findByRole("button", { name: GEAR_NAME })).getByText(GEAR_NAME);
-    await act(async () => undefined);
+    expect(await screen.findByRole("button", { name: `${GEAR_NAME}, ${QUALITY_LABELS.rare}` })).toBeTruthy();
+    const text = within(screen.getByRole("button", { name: /^Hand of Justice/ })).getByText(GEAR_NAME);
     expect(text.props.style).toMatchObject({ color: expect.stringMatching(/^#/) });
     expect(JSON.stringify(text.props.style)).not.toContain("foreground");
   });
@@ -99,6 +100,18 @@ describe("the details sheet", () => {
     await act(async () => arrive());
     expect(await sheet().findByText(/^Item Level/)).toBeTruthy();
     expect(sheet().queryByTestId(ITEM_SHEET_TEST_IDS.skeleton)).toBeNull();
+  });
+
+  it("spaces its skeleton like the tooltip it stands in for", async () => {
+    let arrive: () => void = () => undefined;
+    load.mockImplementationOnce((id) => new Promise((resolve) => (arrive = () => resolve(real(id)))));
+    await renderNameOn("/", 3556, "Dread Mage Hat");
+    await open();
+    const skeleton = sheet().getByTestId(ITEM_SHEET_TEST_IDS.skeleton);
+    const gap = StyleSheet.flatten(skeleton.props.style).gap;
+    await act(async () => arrive());
+    await sheet().findByText(/^Item Level/);
+    expect(StyleSheet.flatten(sheet().getByTestId(ITEM_TEST_IDS.tooltip).props.style).gap).toBe(gap);
   });
 
   it("shows a recipe item from its profession's data", async () => {
@@ -145,6 +158,16 @@ describe("See how to get it", () => {
     expect(screen).toHavePathname("/");
     await dismissed();
     expect(screen).toHavePathname(`/wow-forever/items/${GEAR}`);
+  });
+
+  it("forgets a push the sheet never finished when it is opened again", async () => {
+    await renderNameOn("/", GEAR, GEAR_NAME);
+    await open();
+    await fireEvent.press(await sheet().findByRole("button", { name: ITEM_MESSAGES.seeHowToGet }));
+    // The sheet is opened again before it reported that it had closed.
+    await open();
+    await dismissed();
+    expect(screen).toHavePathname("/");
   });
 
   it("goes once, and Back returns to where the name was", async () => {
