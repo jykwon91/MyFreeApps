@@ -3,6 +3,7 @@ import { CHARACTER_PAGE_PATH } from "@mygamingassistant/api-client/wow/data/char
 import { CLASSES_PATH } from "@mygamingassistant/api-client/wow/data/classes/classesConfig";
 import { DOWNRANK_PATH } from "@mygamingassistant/api-client/wow/data/downrank/downrankConfig";
 import { HUNTER_PETS_PAGE_PATH } from "@mygamingassistant/api-client/wow/data/hunterPets/hunterPetsConfig";
+import { ITEM_PAGE_PATH } from "@mygamingassistant/api-client/wow/data/itemPages/itemPageConfig";
 import { MACROS_PAGE_PATH } from "@mygamingassistant/api-client/wow/data/macros/macroClassFilter";
 import { RACES_PAGE_PATH } from "@mygamingassistant/api-client/wow/data/races/racesConfig";
 import { SPELLBOOK_PATH } from "@mygamingassistant/api-client/wow/data/spellbook/spellbookConfig";
@@ -15,6 +16,7 @@ export const PHONE_WOW_PAGES: ReadonlySet<GameFeature["path"]> = new Set([
   CLASSES_PATH,
   DOWNRANK_PATH,
   HUNTER_PETS_PAGE_PATH,
+  ITEM_PAGE_PATH,
   MACROS_PAGE_PATH,
   RACES_PAGE_PATH,
   SERVER_STATUS_PAGE_PATH,
@@ -22,7 +24,7 @@ export const PHONE_WOW_PAGES: ReadonlySet<GameFeature["path"]> = new Set([
 ]);
 
 /** Menu pages that also have a page per entry, one segment below them. */
-export const PHONE_WOW_DETAIL_PAGES: ReadonlySet<GameFeature["path"]> = new Set([CHARACTER_PAGE_PATH, CLASSES_PATH, RACES_PAGE_PATH, SPELLBOOK_PATH]);
+export const PHONE_WOW_DETAIL_PAGES: ReadonlySet<GameFeature["path"]> = new Set([CHARACTER_PAGE_PATH, CLASSES_PATH, ITEM_PAGE_PATH, RACES_PAGE_PATH, SPELLBOOK_PATH]);
 
 /**
  * Menu lines of the phone's own, where the website's description names things the app doesn't have yet or runs past
@@ -33,6 +35,7 @@ export const PHONE_WOW_DESCRIPTIONS: Readonly<Partial<Record<GameFeature["path"]
   [CLASSES_PATH]: "Roles, races, proficiencies and Forever changes.",
   [DOWNRANK_PATH]: "The best rank per mana and per second.",
   [HUNTER_PETS_PAGE_PATH]: "Pet families, abilities and tamable beasts.",
+  [ITEM_PAGE_PATH]: "Search gear by name, slot, type and level.",
   [MACROS_PAGE_PATH]: "Class, hover-cast and tag macros to copy.",
   [RACES_PAGE_PATH]: "Factions, classes and racial traits.",
   [SPELLBOOK_PATH]: "Each class's spells: ranks, levels, costs, tooltips.",

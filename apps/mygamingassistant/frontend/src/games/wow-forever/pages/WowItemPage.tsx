@@ -7,6 +7,7 @@ import ItemPageHeader from "@/games/wow-forever/components/itemPages/ItemPageHea
 import ItemPageSkeleton from "@/games/wow-forever/components/itemPages/ItemPageSkeleton";
 import ItemStatsBlock from "@/games/wow-forever/components/itemPages/ItemStatsBlock";
 import OtherItemPage from "@/games/wow-forever/components/itemPages/OtherItemPage";
+import { ITEM_PAGE_COPY } from "@mygamingassistant/api-client/wow/data/itemPages/itemPageCopy";
 import { DEFAULT_ITEM_BACK } from "@mygamingassistant/api-client/wow/data/itemPages/itemPageConfig";
 import { useItemPage } from "@mygamingassistant/api-client/wow/hooks/useItemPage";
 import { usePlayerSettings } from "@mygamingassistant/api-client/wow/hooks/usePlayerSettings";
@@ -26,7 +27,7 @@ export default function WowItemPage() {
     <div className="p-4 sm:p-8 space-y-4 max-w-4xl">
       {state.status === "loading" ? <ItemPageSkeleton /> : null}
       {state.status === "error" ? (
-        <LoadErrorRetry message="Couldn't load this item." onRetry={state.retry} retrying={state.retrying} />
+        <LoadErrorRetry message={ITEM_PAGE_COPY.loadError} onRetry={state.retry} retrying={state.retrying} />
       ) : null}
       {state.status === "ready" && state.result.kind === ITEM_PAGE_RESULT.other ? (
         <OtherItemPage item={state.result.item} clientBuild={state.result.clientBuild} backTo={back.to} backLabel={back.label} />

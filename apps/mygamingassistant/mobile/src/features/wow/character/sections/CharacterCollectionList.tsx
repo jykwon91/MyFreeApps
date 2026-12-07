@@ -4,7 +4,7 @@ import { formatWhole } from "@mygamingassistant/api-client/wow/lib/character/for
 import type { CharacterCollectible } from "@mygamingassistant/api-client/wow/types/character/characterCollectible";
 import { useTheme } from "@platform/mobile";
 import { Text, View } from "react-native";
-import CharacterCappedList from "./CharacterCappedList";
+import CappedList from "../../shared/CappedList";
 import CharacterSectionNote from "./CharacterSectionNote";
 
 interface CharacterCollectionListProps {
@@ -24,7 +24,7 @@ export default function CharacterCollectionList({ title, noun, items, emptyNote,
     if (items === null) return <CharacterSectionNote>{COLLECTION_FAILED_NOTE}</CharacterSectionNote>;
     if (items.length === 0) return <CharacterSectionNote>{emptyNote}</CharacterSectionNote>;
     return (
-      <CharacterCappedList
+      <CappedList
         items={items}
         keyOf={(item) => item.id}
         noun={noun}

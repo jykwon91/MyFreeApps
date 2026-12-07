@@ -1,6 +1,7 @@
 import clsx from "clsx";
 import ItemBindLine from "@/games/wow-forever/components/itemPages/ItemBindLine";
 import { formatPrice } from "@mygamingassistant/api-client/wow/crafting/matPrices";
+import { ITEM_PAGE_COPY } from "@mygamingassistant/api-client/wow/data/itemPages/itemPageCopy";
 import { EQUIP_TEXT } from "@mygamingassistant/api-client/wow/data/itemPages/itemTooltipStyles";
 import { QUALITY_TEXT_CLASSES } from "@mygamingassistant/api-client/wow/data/itemQualityStyles";
 import { SLOT_LABELS } from "@mygamingassistant/api-client/wow/data/itemSlots";
@@ -20,7 +21,7 @@ export default function OtherItemBlock({ item, showVendorPrice = false, classNam
   const silent = item.effects.length === 0 && item.hiddenEffects === 0 && !item.description;
   return (
     <section
-      aria-label="Item description"
+      aria-label={ITEM_PAGE_COPY.otherDescriptionLabel}
       className={clsx("max-w-md space-y-0.5 rounded-xl border bg-card p-4 text-sm", className)}
       data-testid="other-item"
     >
@@ -38,9 +39,9 @@ export default function OtherItemBlock({ item, showVendorPrice = false, classNam
       ))}
       {item.hiddenEffects > 0 ? <p className="text-muted-foreground">{hiddenEffectsText(item.hiddenEffects)}</p> : null}
       {item.description ? <p className="text-amber-700 dark:text-amber-300">"{item.description}"</p> : null}
-      {silent ? <p className="text-muted-foreground">The game files list no effect for this item.</p> : null}
+      {silent ? <p className="text-muted-foreground">{ITEM_PAGE_COPY.otherNoEffect}</p> : null}
       {showVendorPrice && item.buyPrice ? (
-        <p className="pt-1 text-xs text-muted-foreground">Vendor price: {formatPrice(item.buyPrice)}</p>
+        <p className="pt-1 text-xs text-muted-foreground">{ITEM_PAGE_COPY.vendorPrice(formatPrice(item.buyPrice))}</p>
       ) : null}
     </section>
   );

@@ -2,6 +2,7 @@ import { CHARACTER_COPY } from "@mygamingassistant/api-client/wow/data/character
 import { CLASSES_COPY } from "@mygamingassistant/api-client/wow/data/classes/classesCopy";
 import { DOWNRANK_COPY } from "@mygamingassistant/api-client/wow/data/downrank/downrankCopy";
 import { HUNTER_PETS_COPY } from "@mygamingassistant/api-client/wow/data/hunterPets/hunterPetsCopy";
+import { ITEM_BROWSER_COPY } from "@mygamingassistant/api-client/wow/data/itemBrowser/itemBrowserCopy";
 import { MACROS_COPY } from "@mygamingassistant/api-client/wow/data/macros/macrosCopy";
 import { RACES_COPY } from "@mygamingassistant/api-client/wow/data/races/racesCopy";
 import { SPELLBOOK_COPY } from "@mygamingassistant/api-client/wow/data/spellbook/spellbookCopy";
@@ -10,6 +11,7 @@ import { Stack } from "expo-router";
 import { Platform } from "react-native";
 import { CHARACTER_HUB_ROUTE, CHARACTER_SHEET_ROUTE } from "../../../src/constants/wowCharacter";
 import { SERVER_STATUS_MESSAGES } from "../../../src/constants/serverStatus";
+import { ITEM_MESSAGES } from "../../../src/constants/wowItems";
 import { WOW_GAME_NAME, WOW_MENU_ROUTE } from "../../../src/constants/wowMenu";
 import ParentBackButton from "../../../src/features/navigation/ParentBackButton";
 import FollowSelectedCharacter from "../../../src/features/wow/character/FollowSelectedCharacter";
@@ -35,6 +37,8 @@ export default function WowForeverLayout() {
         <Stack.Screen name="classes/[class]" options={{ title: CLASSES_COPY.title }} />
         <Stack.Screen name="downrank" options={{ title: DOWNRANK_COPY.title }} />
         <Stack.Screen name="hunter-pets" options={{ title: HUNTER_PETS_COPY.title }} />
+        <Stack.Screen name="items/index" options={{ title: ITEM_BROWSER_COPY.title }} />
+        <Stack.Screen name="items/[id]" options={{ title: ITEM_MESSAGES.itemTitle }} />
         <Stack.Screen name="macros" options={{ title: MACROS_COPY.title }} />
         <Stack.Screen name="races/index" options={{ title: RACES_COPY.title }} />
         <Stack.Screen name="races/[race]" options={{ title: RACES_COPY.title }} />

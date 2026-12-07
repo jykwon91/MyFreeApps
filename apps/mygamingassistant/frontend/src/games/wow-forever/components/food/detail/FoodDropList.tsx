@@ -10,10 +10,11 @@ import {
   canFarm,
   isRareDrop,
   mobsForLevel,
-  notAFarmLabel,
   isFarmMob,
 } from "@mygamingassistant/api-client/wow/food/recipeSources";
-import type { DropMob, DropSource } from "@mygamingassistant/api-client/wow/types/recipeSources";
+import { ITEM_SOURCES_COPY } from "@mygamingassistant/api-client/wow/data/itemPages/itemSourcesCopy";
+import { dropMobNote, dropMobsHeading } from "@mygamingassistant/api-client/wow/lib/itemPages/dropListText";
+import type { DropSource } from "@mygamingassistant/api-client/wow/types/recipeSources";
 import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
 
 interface FoodDropListProps {
@@ -34,20 +35,6 @@ const SHOWN_MOBS = 5;
  * drops it, each with its own chance, best to farm first; a rare or world drop
  * says only the levels and where.
  */
-function mobsHeading(count: number, farmable: number, level: number | null): string {
-  if (count === 1) return "Drops from";
-  if (level === null) return `Drops from ${count} mobs, best to farm first`;
-  if (farmable === 0) return `Drops from ${count} mobs, none you can farm at level ${level} yet`;
-  return `Drops from ${count} mobs, highest drop chance you can farm at level ${level} first`;
-}
-
-/** "Rare spawn" / "Too high for level 20" / "". */
-function mobNote(mob: DropMob, tooHigh: boolean, level: number | null): string {
-  const notAFarm = notAFarmLabel(mob);
-  if (notAFarm) return notAFarm;
-  return tooHigh ? `Too high for level ${level}` : "";
-}
-
 export default function FoodDropList({ drop, faction, zoneId, level }: FoodDropListProps) {
   const [showAll, setShowAll] = useState(false);
   if (isRareDrop(drop)) return <p className="text-sm">{describeRareDrop(drop)}.</p>;
@@ -63,7 +50,7 @@ export default function FoodDropList({ drop, faction, zoneId, level }: FoodDropL
               key={m.name}
               mob={m}
               warning={m.spot ? hostileGroundLabel(m.spot, faction) : ""}
-              note={level !== null && !canFarm(m, level) ? `Too high for level ${level}` : ""}
+              note={level !== null && !canFarm(m, level) ? ITEM_SOURCES_COPY.tooHighFor(level) : ""}
             />
           ))}
         </ul>
@@ -80,14 +67,14 @@ export default function FoodDropList({ drop, faction, zoneId, level }: FoodDropL
   const hidden = showAll ? 0 : Math.max(0, ranked.length - SHOWN_MOBS);
   return (
     <div className="space-y-2">
-      <p className="text-sm font-medium">{mobsHeading(ranked.length, farmable, level)}</p>
+      <p className="text-sm font-medium">{dropMobsHeading(ranked.length, farmable, level)}</p>
       <ul className="space-y-2" aria-label="Mobs that drop it">
         {ranked.slice(0, ranked.length - hidden).map(({ mob, tooHigh }) => (
           <FoodMobRow
             key={mob.name}
             mob={mob}
             warning={mob.spot ? hostileGroundLabel(mob.spot, faction) : ""}
-            note={mobNote(mob, tooHigh, level)}
+            note={dropMobNote(mob, tooHigh, level)}
           />
         ))}
       </ul>
@@ -96,7 +83,7 @@ export default function FoodDropList({ drop, faction, zoneId, level }: FoodDropL
           Show {hidden} more mobs
         </button>
       ) : null}
-      {drop.zones.length ? <p className="text-xs text-muted-foreground">Mostly in {drop.zones.join(", ")}.</p> : null}
+      {drop.zones.length ? <p className="text-xs text-muted-foreground">{ITEM_SOURCES_COPY.mostlyIn(drop.zones)}</p> : null}
     </div>
   );
 }

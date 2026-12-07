@@ -20,6 +20,8 @@ import WowClasses from "../app/(app)/wow-forever/classes/index";
 import WowClass from "../app/(app)/wow-forever/classes/[class]";
 import WowDownrank from "../app/(app)/wow-forever/downrank";
 import WowHunterPets from "../app/(app)/wow-forever/hunter-pets";
+import WowItems from "../app/(app)/wow-forever/items/index";
+import WowItem from "../app/(app)/wow-forever/items/[id]";
 import WowMacros from "../app/(app)/wow-forever/macros";
 import WowRaces from "../app/(app)/wow-forever/races/index";
 import WowRace from "../app/(app)/wow-forever/races/[race]";
@@ -45,6 +47,8 @@ export const APP_ROUTES = {
   "(app)/wow-forever/server-status": WowServerStatus,
   "(app)/wow-forever/downrank": WowDownrank,
   "(app)/wow-forever/hunter-pets": WowHunterPets,
+  "(app)/wow-forever/items/index": WowItems,
+  "(app)/wow-forever/items/[id]": WowItem,
   "(app)/wow-forever/macros": WowMacros,
   "(app)/wow-forever/character/index": WowCharacters,
   "(app)/wow-forever/character/[slug]": WowCharacter,
