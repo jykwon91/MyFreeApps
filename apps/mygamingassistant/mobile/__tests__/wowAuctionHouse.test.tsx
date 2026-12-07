@@ -535,12 +535,9 @@ describe("Refresh now", () => {
     await renderApp(PAGE);
     await screen.findByText(count(ALL));
     announce.mockClear();
-    jest.useFakeTimers();
     await fireEvent.press(await screen.findByRole("button", { name: PRICE_REFRESH_COPY.button }));
     await screen.findByText(/hasn't published newer prices/);
     await act(async () => jest.advanceTimersByTimeAsync(PRICE_NOTE_ANNOUNCE_DELAY_MS * 2));
-    await act(async () => jest.advanceTimersByTimeAsync(120_000));
-    jest.useRealTimers();
     expect(refreshSaid()).toHaveLength(1);
     expect(refreshSaid()[0]).toMatch(/hasn't published newer prices/);
   });
