@@ -21,6 +21,7 @@ import { act, fireEvent, screen, within } from "@testing-library/react-native";
 import { router } from "expo-router";
 import { AccessibilityInfo, Keyboard, StyleSheet } from "react-native";
 import { CHARACTER_MESSAGES, CHARACTER_RESISTANCE_MIN_WIDTH, CHARACTER_SECTION_IDS, CHARACTER_TEST_IDS } from "../src/constants/wowCharacter";
+import { ITEM_MESSAGES } from "../src/constants/wowItems";
 import { PHONE_WOW_PAGES } from "../src/constants/wowMenu";
 import { store } from "../src/lib/store";
 import { renderApp } from "../test-support/renderApp";
@@ -505,6 +506,20 @@ describe("the gear", () => {
     }
     await fireEvent.press(row);
     expect(screen.queryByTestId(CHARACTER_TEST_IDS.details)).toBeNull();
+  });
+
+  it("links an opened item to its page, and Back finds the row still open", async () => {
+    api();
+    await renderApp(SHEET);
+    const row = await screen.findByRole("button", { name: /^Rare, Rod of the Sleepwalker, Main hand/ });
+    expect(screen.queryByRole("link", { name: ITEM_MESSAGES.seeHowToGet })).toBeNull();
+    await fireEvent.press(row);
+    await fireEvent.press(within(screen.getByTestId(CHARACTER_TEST_IDS.details)).getByRole("link", { name: ITEM_MESSAGES.seeHowToGet }));
+    expect(screen).toHavePathname("/wow-forever/items/1155");
+    await act(async () => router.back());
+    expect(screen).toHavePathname(SHEET);
+    expect(row).toBeExpanded();
+    expect(screen.getByTestId(CHARACTER_TEST_IDS.details)).toBeTruthy();
   });
 
   it("draws empty frames until the icon map arrives, then the icons", async () => {

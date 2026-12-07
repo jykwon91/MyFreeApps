@@ -2,6 +2,7 @@ import ItemStatsBlock from "@/games/wow-forever/components/itemPages/ItemStatsBl
 import OtherItemBlock from "@/games/wow-forever/components/itemPages/OtherItemBlock";
 import RecipeItemTooltipBody from "@/games/wow-forever/components/itemPages/RecipeItemTooltipBody";
 import ItemTooltipSkeleton from "@/games/wow-forever/components/itemPages/ItemTooltipSkeleton";
+import { ITEM_PAGE_COPY } from "@mygamingassistant/api-client/wow/data/itemPages/itemPageCopy";
 import { NO_ITEM_FACTS } from "@mygamingassistant/api-client/wow/data/itemPages/itemTooltipConfig";
 import { ITEM_TOOLTIP_STATUS } from "@mygamingassistant/api-client/wow/data/itemPages/itemTooltipStatus";
 import { ITEM_TOOLTIP_NOTE as NOTE } from "@mygamingassistant/api-client/wow/data/itemPages/itemTooltipStyles";
@@ -27,6 +28,6 @@ export default function ItemTooltipContent({ itemId, item }: ItemTooltipContentP
   if (state.status === ITEM_TOOLTIP_STATUS.LOADING) return <ItemTooltipSkeleton />;
   if (state.status === ITEM_TOOLTIP_STATUS.RECIPE) return <RecipeItemTooltipBody data={state.data} />;
   if (state.status === ITEM_TOOLTIP_STATUS.OTHER) return <OtherItemBlock item={state.data} className="shadow-lg" />;
-  if (state.status === ITEM_TOOLTIP_STATUS.MISSING) return <p className={NOTE}>No stats for this item in the Forever game files yet.</p>;
+  if (state.status === ITEM_TOOLTIP_STATUS.MISSING) return <p className={NOTE}>{ITEM_PAGE_COPY.tooltipMissing}</p>;
   return <p className={NOTE}>Couldn't load this item's stats. Hover again to retry.</p>;
 }

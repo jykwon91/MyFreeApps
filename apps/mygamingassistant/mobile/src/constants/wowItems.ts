@@ -21,6 +21,16 @@ export const ITEM_TEST_IDS = {
   notFound: "wow-item-not-found",
   other: "wow-item-other",
 } as const;
+/** The item details sheet's pieces. */
+export const ITEM_SHEET_TEST_IDS = {
+  sheet: "wow-item-sheet",
+  skeleton: "wow-item-sheet-skeleton",
+  recipe: "wow-item-sheet-recipe",
+  missing: "wow-item-sheet-missing",
+  link: "wow-item-name-link",
+} as const;
+/** Lines the details sheet's tooltip skeleton draws under its name. */
+export const ITEM_SHEET_SKELETON_LINES = 6;
 
 export const ITEM_ROW_ICON_SIZE = 32;
 export const ITEM_PAGE_ICON_SIZE = 48;
@@ -76,6 +86,12 @@ export const ITEM_MESSAGES = {
   loadingList: "Loading items",
   loadingItem: "Loading the item",
   itemTitle: "Item",
+  seeHowToGet: "See how to get it",
+  nameHint: "Shows its stats",
+  sheetClose: "Close",
+  loadingStats: "Loading the item's stats",
+  statsLoadError: "Couldn't load this item's stats.",
+  recipeLabel: "Recipe item",
   sort: "Sort",
   sortSheetTitle: "Sort by",
   searchAction: (name: string) => (name ? `Search Items for “${name}”` : "Search Items"),

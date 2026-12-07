@@ -1,13 +1,17 @@
 import { QUALITY_LABELS } from "@mygamingassistant/api-client/wow/data/itemQualityStyles";
+import { itemPageHref } from "@mygamingassistant/api-client/wow/lib/itemPages/itemPageHref";
 import { characterItemDetailLines } from "@mygamingassistant/api-client/wow/lib/character/characterItemDetailLines";
 import { characterItemQuality } from "@mygamingassistant/api-client/wow/lib/character/characterItemQuality";
 import type { CharacterItem } from "@mygamingassistant/api-client/wow/types/character/characterItem";
 import type { CharacterItemDetailKind } from "@mygamingassistant/api-client/wow/types/character/characterItemDetailKind";
 import { useTheme } from "@platform/mobile";
 import { Text, View, type TextStyle } from "react-native";
+import { ITEM_MESSAGES } from "../../../constants/wowItems";
 import { CHARACTER_TEST_IDS } from "../../../constants/wowCharacter";
 import { useWowQualityColors } from "../../../hooks/useWowQualityColors";
 import { useWowToneColors } from "../../../hooks/useWowToneColors";
+import TextLink from "../shared/TextLink";
+import WowLink from "../shared/WowLink";
 
 /** The rest of the item's in-game tooltip, under its row: its quality in words, then Blizzard's lines. */
 export default function CharacterItemDetails({ item }: { item: CharacterItem }) {
@@ -31,6 +35,7 @@ export default function CharacterItemDetails({ item }: { item: CharacterItem }) 
           {line.aside ? <Text style={[{ fontSize: fontSize.sm }, styles[line.kind]]}>{line.aside}</Text> : null}
         </View>
       ))}
+      <WowLink href={itemPageHref(item.item_id)}>{(open) => <TextLink label={ITEM_MESSAGES.seeHowToGet} onPress={open} />}</WowLink>
     </View>
   );
 }

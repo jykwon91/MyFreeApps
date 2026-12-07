@@ -3,13 +3,13 @@ import DirectionsPanel, { type DirectionsWalk } from "@/games/wow-forever/compon
 import EndpointField, { type FieldShortcut } from "@/games/wow-forever/components/worldMap/EndpointField";
 import FlightPathChoice from "@/games/wow-forever/components/worldMap/FlightPathChoice";
 import { DIRECTIONS_HEADING_ID, FROM_FIELD_ID } from "@/games/wow-forever/components/worldMap/plannerIds";
+import { FACTION_NAME } from "@mygamingassistant/api-client/wow/data/factionNames";
 import type { TravelSettingsState } from "@mygamingassistant/api-client/wow/hooks/useTravelSettings";
 import type { PlayerFaction, WorldMapData } from "@mygamingassistant/api-client/wow/types/worldMap";
 import type { Directions } from "@mygamingassistant/api-client/wow/worldMap/directions";
 import type { Place } from "@mygamingassistant/api-client/wow/worldMap/places";
 import type { SearchContext } from "@mygamingassistant/api-client/wow/worldMap/search";
 import {
-  FACTION_NAME,
   MY_LOCATION,
   PICK_TARGET,
   type PickTarget,
@@ -138,7 +138,7 @@ export default function DirectionsForm(props: DirectionsFormProps) {
         {!from && <p className="text-sm text-muted-foreground">Enter a starting point to see directions.</p>}
         {from && directions === null && (
           <p className="text-sm">
-            I couldn't find a route from {from.title} to {to.title} for {FACTION_NAME[props.faction]}. Walking, the flight
+            I couldn't find a route from {from.title} to {to.title} for the {FACTION_NAME[props.faction]}. Walking, the flight
             paths you've chosen, boats, zeppelins and the tram don't connect them.
           </p>
         )}

@@ -10,10 +10,12 @@ import ItemStatsLine from "./ItemStatsLine";
 interface ItemTooltipBlockProps {
   item: ClientItem;
   facts: ItemPageFacts;
+  /** The item page shows what a vendor charges; the details sheet, like the game's own tooltip, does not. */
+  showVendorPrice?: boolean;
 }
 
 /** The item as its in-game tooltip shows it, in the game's line order, with what a vendor charges. */
-export default function ItemTooltipBlock({ item, facts }: ItemTooltipBlockProps) {
+export default function ItemTooltipBlock({ item, facts, showVendorPrice = true }: ItemTooltipBlockProps) {
   const { colors, spacing, radius } = useTheme();
   return (
     <View
@@ -21,7 +23,7 @@ export default function ItemTooltipBlock({ item, facts }: ItemTooltipBlockProps)
       style={{ gap: spacing.xs, padding: spacing.lg, borderWidth: 1, borderRadius: radius.md, borderColor: colors.border, backgroundColor: colors.card }}
       testID={ITEM_TEST_IDS.tooltip}
     >
-      {itemStatsBlockLines(item, facts, { vendorPrice: true }).map((line) => (
+      {itemStatsBlockLines(item, facts, { vendorPrice: showVendorPrice }).map((line) => (
         <ItemStatsLine key={line.key} line={line} quality={item.quality} />
       ))}
     </View>
