@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { RECENT_CHARACTERS_STORAGE_KEY } from "../data/character/characterConfig";
-import { parseRecentCharacters, withRecentCharacter } from "../lib/character/recentCharacters";
+import { parseRecentCharacters, withRecentCharacter, withoutRecentCharacter } from "../lib/character/recentCharacters";
 import { createStoredListeners } from "../lib/platform/createStoredListeners";
 import { createStoredValue } from "../lib/platform/createStoredValue";
 
@@ -13,8 +13,13 @@ function remember(slug: string): void {
   listeners.notify();
 }
 
-/** The characters looked up on this device (slugs, most recent first) and a way to add one. */
-export function useRecentCharacters(): [string[], (slug: string) => void] {
+function forget(slug: string): void {
+  stored.write(withoutRecentCharacter(stored.read(), slug));
+  listeners.notify();
+}
+
+/** The characters looked up on this device (slugs, most recent first), a way to add one and a way to forget one. */
+export function useRecentCharacters(): [string[], (slug: string) => void, (slug: string) => void] {
   const recent = useSyncExternalStore(listeners.subscribe, stored.read);
-  return [recent, remember];
+  return [recent, remember, forget];
 }

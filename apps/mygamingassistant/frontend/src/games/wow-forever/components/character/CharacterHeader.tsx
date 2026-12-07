@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import CharacterKeepControls from "@/games/wow-forever/components/character/CharacterKeepControls";
 import { Button } from "@platform/ui";
 import { Check } from "lucide-react";
 import { characterBadges } from "@mygamingassistant/api-client/wow/lib/character/characterBadges";
@@ -69,6 +70,7 @@ export default function CharacterHeader({ character }: { character: CharacterRes
       {wanted ? (
         <p className="text-xs text-muted-foreground">{CHARACTER_COPY.useNote}</p>
       ) : null}
+      <CharacterKeepControls slug={character.slug} name={characterFullName(character)} />
     </section>
   );
 }

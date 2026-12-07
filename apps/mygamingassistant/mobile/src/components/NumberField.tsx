@@ -1,5 +1,5 @@
 import { FIELD_PRESETS, FormField } from "@platform/mobile";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { NUMBER_FIELD_MESSAGES } from "../constants/numberField";
 import type { EmptiedNumber } from "../types/EmptiedNumber";
 import { parseWholeNumberDraft } from "../utils/parseWholeNumberDraft";
@@ -17,6 +17,14 @@ interface NumberFieldProps {
   min: number;
   max: number;
   hint?: string;
+  /**
+   * When `onChange` is told. "change" (the default) is as each valid number is typed. "end" is when the field is left
+   * or submitted, and when the screen goes away with a valid number typed: for a value where one typed on the way to
+   * another (a 6 before a 60) would count as a choice. Text it refuses is never handed over.
+   */
+  commitOn?: "change" | "end";
+  /** What it says under text it refuses, where the usual line doesn't fit the field. */
+  invalidMessage?: string;
 }
 
 const toText = (value: number | null) => (value === null ? "" : String(value));
@@ -25,7 +33,7 @@ const toText = (value: number | null) => (value === null ? "" : String(value));
  * A whole-number field that keeps what is being typed. Text that isn't a number in range stays on the screen without
  * taking effect; leaving the field puts the value in use back.
  */
-export default function NumberField({ label, value, onChange, min, max, hint, emptiedAs = null }: NumberFieldProps) {
+export default function NumberField({ label, value, onChange, min, max, hint, emptiedAs = null, commitOn = "change", invalidMessage }: NumberFieldProps) {
   const [text, setText] = useState(toText(value));
   const [lastValue, setLastValue] = useState(value);
   const [valueOnEntry, setValueOnEntry] = useState(value);
@@ -43,16 +51,46 @@ export default function NumberField({ label, value, onChange, min, max, hint, em
     }
   }
 
+  // What the unmount below needs: the latest of these, which it can't close over.
+  const latest = useRef({ text, value, onTheWay, onChange });
+  useEffect(() => {
+    latest.current = { text, value, onTheWay, onChange };
+  });
+  useEffect(
+    () => () => {
+      if (commitOn !== "end") return;
+      const { text: last, value: lastValue, onTheWay: handed, onChange: tell } = latest.current;
+      const typed = parseWholeNumberDraft(last, min, max);
+      if (typed.kind === "valid" && typed.value !== (handed.at(-1) ?? lastValue)) tell(typed.value);
+    },
+    [commitOn, min, max],
+  );
+
+  function hand(applied: number | null) {
+    setOnTheWay([...onTheWay, applied]);
+    onChange(applied);
+  }
+
+  /** Hands over a number in range, or an emptied field where that amounts to something; any other text goes back to the value in use. */
+  function commit() {
+    const typed = parseWholeNumberDraft(text, min, max);
+    let applied: number | null | undefined;
+    if (typed.kind === "valid") applied = typed.value;
+    else if (typed.kind === "empty" && emptiedAs !== "valueOnEntry") applied = emptiedAs;
+    if (applied !== undefined && applied !== (onTheWay.at(-1) ?? value)) hand(applied);
+    setText(toText(applied === undefined ? value : applied));
+  }
+
   function type(next: string) {
     setText(next);
+    if (commitOn === "end") return;
     const typed = parseWholeNumberDraft(next, min, max);
     let applied = valueOnEntry;
     if (typed.kind === "valid") applied = typed.value;
     else if (typed.kind === "empty" && emptiedAs !== "valueOnEntry") applied = emptiedAs;
     const last = onTheWay.at(-1);
     if (applied === (last === undefined ? value : last)) return;
-    setOnTheWay([...onTheWay, applied]);
-    onChange(applied);
+    hand(applied);
   }
 
   function leave() {
@@ -63,12 +101,13 @@ export default function NumberField({ label, value, onChange, min, max, hint, em
   return (
     <FormField
       {...FIELD_PRESETS.wholeNumber}
-      error={draft.kind === "invalid" ? NUMBER_FIELD_MESSAGES.outOfRange(min, max) : undefined}
+      error={draft.kind === "invalid" ? (invalidMessage ?? NUMBER_FIELD_MESSAGES.outOfRange(min, max)) : undefined}
       hint={hint}
       label={label}
-      onBlur={leave}
+      onBlur={commitOn === "end" ? commit : leave}
       onChangeText={type}
       onFocus={() => setValueOnEntry(value)}
+      onSubmitEditing={commitOn === "end" ? commit : undefined}
       value={text}
     />
   );

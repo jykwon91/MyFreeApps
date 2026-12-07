@@ -182,3 +182,96 @@ describe("a whole-number field whose caller is slow to apply what it's told", ()
     expect(screen.getByDisplayValue("6")).toBeTruthy();
   });
 });
+
+describe("a whole-number field that hands over when it is left", () => {
+  function Late({ start = 60, emptiedAs = null }: { start?: number | null; emptiedAs?: number | null | "valueOnEntry" }) {
+    const [value, setValue] = useState(start);
+    return (
+      <NumberField
+        commitOn="end"
+        emptiedAs={emptiedAs}
+        invalidMessage="Type a level from 1 to 60"
+        label="Level"
+        max={60}
+        min={1}
+        onChange={(next) => {
+          changed(next);
+          setValue(next);
+        }}
+        value={value}
+      />
+    );
+  }
+
+  it("hands over nothing while it is typed in, and the number once it is left", async () => {
+    await render(<Late start={20} />);
+    await type("4");
+    await type("42");
+    expect(changed).not.toHaveBeenCalled();
+    await leave();
+    expect(changed.mock.calls).toEqual([[42]]);
+    expect(screen.getByDisplayValue("42")).toBeTruthy();
+  });
+
+  it("hands over nothing for a first digit on the way to the number already in use", async () => {
+    await render(<Late />);
+    await enter();
+    await type("6");
+    await type("60");
+    await leave();
+    expect(changed).not.toHaveBeenCalled();
+  });
+
+  it("hands over on the keyboard's submit key, and not again when it is then left", async () => {
+    await render(<Late start={20} />);
+    await type("33");
+    await fireEvent(field(), "submitEditing");
+    await leave();
+    expect(changed.mock.calls).toEqual([[33]]);
+  });
+
+  it("hands over an emptied field as what it amounts to", async () => {
+    await render(<Late />);
+    await type("");
+    await leave();
+    expect(changed.mock.calls).toEqual([[null]]);
+    expect(screen.getByDisplayValue("")).toBeTruthy();
+  });
+
+  it("puts the number back when an emptied field amounts to nothing it can take", async () => {
+    await render(<Late emptiedAs="valueOnEntry" />);
+    await type("");
+    await leave();
+    expect(changed).not.toHaveBeenCalled();
+    expect(screen.getByDisplayValue("60")).toBeTruthy();
+  });
+
+  it("says its own words for text it refuses, and hands that over never", async () => {
+    await render(<Late />);
+    await type("61");
+    expect(screen.getByText("Type a level from 1 to 60")).toBeTruthy();
+    await leave();
+    expect(changed).not.toHaveBeenCalled();
+    expect(screen.getByDisplayValue("60")).toBeTruthy();
+  });
+
+  it("hands over a number typed when the screen goes away, once", async () => {
+    const { unmount } = await render(<Late start={20} />);
+    await type("33");
+    await unmount();
+    expect(changed.mock.calls).toEqual([[33]]);
+  });
+
+  it("hands over nothing on going away if it already did, or if the text is refused", async () => {
+    const first = await render(<Late start={20} />);
+    await type("33");
+    await leave();
+    await first.unmount();
+    expect(changed.mock.calls).toEqual([[33]]);
+    changed.mockClear();
+    const second = await render(<Late start={20} />);
+    await type("99");
+    await second.unmount();
+    expect(changed).not.toHaveBeenCalled();
+  });
+});

@@ -7,6 +7,7 @@ import { CHARACTER_TEST_IDS, CHARACTER_WRONG_ANSWER } from "../../../constants/w
 import { WOW_MENU_ROUTE } from "../../../constants/wowMenu";
 import { useStackAnchor } from "../../../hooks/useStackAnchor";
 import CharacterLookupCard from "./CharacterLookupCard";
+import PlayerSettingsCard from "./PlayerSettingsCard";
 import RecentCharacterList from "./RecentCharacterList";
 import SelectedCharacterCard from "./SelectedCharacterCard";
 
@@ -25,6 +26,7 @@ export default function CharacterHubScreen() {
       {slug && name ? <SelectedCharacterCard character={character} error={error} name={name} slug={slug} /> : null}
       <CharacterLookupCard />
       <RecentCharacterList selected={slug} />
+      <PlayerSettingsCard />
     </WowFormScroll>
   );
 }

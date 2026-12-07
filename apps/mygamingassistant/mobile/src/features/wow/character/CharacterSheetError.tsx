@@ -1,42 +1,50 @@
-import { CHARACTER_PAGE_PATH } from "@mygamingassistant/api-client/wow/data/character/characterConfig";
 import { canRetryLookup, characterLookupProblem } from "@mygamingassistant/api-client/wow/lib/character/characterLookupProblem";
-import { SectionError } from "@platform/mobile";
-import { useNavigation, useRouter, type Href } from "expo-router";
-import { CHARACTER_HUB_ROUTE, CHARACTER_MESSAGES } from "../../../constants/wowCharacter";
-import { routeBelow } from "../../../utils/routeBelow";
+import { characterNameFromSlug } from "@mygamingassistant/api-client/wow/lib/character/characterSlug";
+import { SectionError, useTheme } from "@platform/mobile";
+import { View } from "react-native";
+import { CHARACTER_MESSAGES } from "../../../constants/wowCharacter";
+import CharacterKeepControls from "./CharacterKeepControls";
+import { useLeaveCharacterSheet } from "../../../hooks/useLeaveCharacterSheet";
 
 interface CharacterSheetErrorProps {
   error: unknown;
   /** Asks again; left out where nothing was asked. */
   onRetry?: () => PromiseLike<unknown>;
+  /** The name asked for, when it is one: it can be forgotten, or stopped being used, from here. */
+  slug?: string;
 }
 
 /**
  * Why there is no sheet. Where asking again could help, it offers that; for a name Blizzard doesn't have, it goes back
  * to the hub, or puts the hub in this screen's place when the sheet was opened from a link.
  */
-export default function CharacterSheetError({ error, onRetry }: CharacterSheetErrorProps) {
-  const router = useRouter();
-  const navigation = useNavigation();
+export default function CharacterSheetError({ error, onRetry, slug }: CharacterSheetErrorProps) {
+  const { spacing } = useTheme();
+  const leave = useLeaveCharacterSheet();
   const message = characterLookupProblem(error);
+
+  const keep = slug ? <CharacterKeepControls name={characterNameFromSlug(slug)} slug={slug} /> : null;
 
   if (onRetry && canRetryLookup(error)) {
     return (
-      <SectionError
-        message={message}
-        onRetry={async () => {
-          await onRetry();
-        }}
-        retryLabel={CHARACTER_MESSAGES.retry}
-        retryingLabel={CHARACTER_MESSAGES.retrying}
-      />
+      <View style={{ gap: spacing.lg }}>
+        <SectionError
+          message={message}
+          onRetry={async () => {
+            await onRetry();
+          }}
+          retryLabel={CHARACTER_MESSAGES.retry}
+          retryingLabel={CHARACTER_MESSAGES.retrying}
+        />
+        {keep}
+      </View>
     );
   }
 
-  function lookUpAnother() {
-    if (routeBelow(navigation.getState())?.name === CHARACTER_HUB_ROUTE) router.back();
-    else router.replace(CHARACTER_PAGE_PATH as Href);
-  }
-
-  return <SectionError message={message} onRetry={lookUpAnother} retryLabel={CHARACTER_MESSAGES.lookUpAnother} />;
+  return (
+    <View style={{ gap: spacing.lg }}>
+      <SectionError message={message} onRetry={leave} retryLabel={CHARACTER_MESSAGES.lookUpAnother} />
+      {keep}
+    </View>
+  );
 }

@@ -8,6 +8,7 @@ import { CHARACTER_MESSAGES, CHARACTER_SKELETON_SELECTED_WIDTH, CHARACTER_TEST_I
 import { characterHref } from "../../../utils/characterHref";
 import SkeletonLine from "../../shared/SkeletonLine";
 import LinkRow from "../shared/LinkRow";
+import StopUsingCharacter from "./StopUsingCharacter";
 
 interface SelectedCharacterCardProps {
   slug: string;
@@ -33,7 +34,7 @@ export default function SelectedCharacterCard({ slug, name, character, error }: 
   }
 
   return (
-    <View style={{ paddingHorizontal: spacing.lg, borderWidth: 1, borderRadius: radius.md, borderColor: colors.border, backgroundColor: colors.card }} testID={CHARACTER_TEST_IDS.selected}>
+    <View style={{ paddingHorizontal: spacing.lg, paddingBottom: spacing.sm, borderWidth: 1, borderRadius: radius.md, borderColor: colors.border, backgroundColor: colors.card }} testID={CHARACTER_TEST_IDS.selected}>
       <LinkRow label={[`${CHARACTER_MESSAGES.selected} ${name}`, line ?? CHARACTER_MESSAGES.loadingSelected].join(", ")} onPress={open}>
         <Text style={muted}>{CHARACTER_MESSAGES.selected}</Text>
         <Text style={{ fontSize: fontSize.lg, fontWeight: "600", color: colors.foreground }}>{name}</Text>
@@ -45,6 +46,7 @@ export default function SelectedCharacterCard({ slug, name, character, error }: 
           </LoadingRegion>
         )}
       </LinkRow>
+      <StopUsingCharacter name={name} slug={slug} />
     </View>
   );
 }

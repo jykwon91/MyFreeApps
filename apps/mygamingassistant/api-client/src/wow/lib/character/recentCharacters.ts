@@ -12,3 +12,8 @@ export function parseRecentCharacters(raw: unknown): string[] | null {
 export function withRecentCharacter(recent: readonly string[], slug: string): string[] {
   return [slug, ...recent.filter((s) => s !== slug)].slice(0, RECENT_CHARACTERS_MAX);
 }
+
+/** The list without `slug`; the same list when it wasn't there. */
+export function withoutRecentCharacter(recent: readonly string[], slug: string): string[] {
+  return recent.filter((s) => s !== slug);
+}
