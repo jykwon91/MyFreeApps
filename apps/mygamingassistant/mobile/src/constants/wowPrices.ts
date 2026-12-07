@@ -11,6 +11,7 @@ export const PRICE_CREDIT_CLOCK_MS = 60_000;
 
 export const PRICE_MESSAGES = {
   loading: "Loading auction prices",
+  loadingRefresh: "Checking whether prices can be refreshed",
   savedChecking: "Saved on this phone · checking for newer prices…",
   failedSaved: "Couldn't check for newer prices. These are the ones saved on this phone.",
   failedLive: "Couldn't check for newer prices. These are the ones last loaded.",

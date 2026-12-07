@@ -3,9 +3,9 @@ import { refreshCooldownCopy } from "@mygamingassistant/api-client/wow/data/refr
 import { usePriceRefresh } from "@mygamingassistant/api-client/wow/hooks/usePriceRefresh";
 import { cooldownMinutes } from "@mygamingassistant/api-client/wow/lib/refreshCooldown";
 import type { PriceHouse } from "@mygamingassistant/api-client/wow/types/priceHouse";
-import { LoadingButton, Skeleton, useTheme } from "@platform/mobile";
+import { LoadingButton, LoadingRegion, Skeleton, useTheme } from "@platform/mobile";
 import { Text, View } from "react-native";
-import { PRICE_TEST_IDS } from "../../../constants/wowPrices";
+import { PRICE_MESSAGES, PRICE_TEST_IDS } from "../../../constants/wowPrices";
 
 /**
  * "Refresh now": asks the server to pull this auction house from Blizzard. Waits out the server's cooldown (and says
@@ -16,7 +16,13 @@ export default function PriceRefreshButton({ house }: { house: PriceHouse }) {
   const { colors, spacing, fontSize } = useTheme();
   const { isReady, loadFailed, isRefreshing, cooldownLeft, notice, refresh } = usePriceRefresh(house);
   if (loadFailed) return null;
-  if (!isReady) return <Skeleton height={44} testID={PRICE_TEST_IDS.refreshSkeleton} width={128} />;
+  if (!isReady) {
+    return (
+      <LoadingRegion label={PRICE_MESSAGES.loadingRefresh} testID={PRICE_TEST_IDS.refreshSkeleton}>
+        <Skeleton height={44} width={128} />
+      </LoadingRegion>
+    );
+  }
   const coolingDown = cooldownLeft > 0 && !isRefreshing;
   const note = notice ?? (coolingDown ? refreshCooldownCopy(cooldownMinutes(cooldownLeft)) : null);
   return (
