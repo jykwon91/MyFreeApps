@@ -23,13 +23,3 @@ export function playerSettingsFromCharacter(character: CharacterResponse): Chara
   if (!faction || !classId) return null;
   return { faction, classId, level: playerLevel(character.level), characterSlug: character.slug };
 }
-
-/** Whether the saved settings already say what the character does. */
-export function settingsMatchCharacter(settings: CharacterPlayerSettings, wanted: CharacterPlayerSettings): boolean {
-  return (
-    settings.faction === wanted.faction &&
-    settings.classId === wanted.classId &&
-    settings.level === wanted.level &&
-    settings.characterSlug === wanted.characterSlug
-  );
-}

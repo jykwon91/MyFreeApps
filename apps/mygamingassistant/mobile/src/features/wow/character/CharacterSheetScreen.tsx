@@ -46,7 +46,7 @@ export default function CharacterSheetScreen() {
       );
     }
     // An answer for some other name is a failed lookup too: waiting on it would never end.
-    if (query.isError || query.currentData) return <CharacterSheetError error={query.error ?? CHARACTER_WRONG_ANSWER} onRetry={query.refetch} />;
+    if (query.isError || query.currentData) return <CharacterSheetError error={query.error ?? CHARACTER_WRONG_ANSWER} onRetry={query.refetch} slug={slug} />;
     return <CharacterSheetSkeleton />;
   }
 

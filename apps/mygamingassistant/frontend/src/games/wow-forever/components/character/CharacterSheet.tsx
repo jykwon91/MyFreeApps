@@ -1,3 +1,4 @@
+import CharacterKeepControls from "@/games/wow-forever/components/character/CharacterKeepControls";
 import CharacterGear from "@/games/wow-forever/components/character/CharacterGear";
 import CharacterHeader from "@/games/wow-forever/components/character/CharacterHeader";
 import CharacterDungeonsPanel from "@/games/wow-forever/components/character/CharacterDungeonsPanel";
@@ -9,7 +10,8 @@ import CharacterStatsPanel from "@/games/wow-forever/components/character/Charac
 import CharacterTalentsPanel from "@/games/wow-forever/components/character/CharacterTalentsPanel";
 import CharacterSheetSkeleton from "@/games/wow-forever/components/character/CharacterSheetSkeleton";
 import EmptyStateNote from "@/games/wow-forever/components/shared/EmptyStateNote";
-import { characterLookupProblem } from "@mygamingassistant/api-client/wow/lib/character/characterLookupProblem";
+import { characterNameFromSlug } from "@mygamingassistant/api-client/wow/lib/character/characterSlug";
+import { canRetryLookup, characterLookupProblem } from "@mygamingassistant/api-client/wow/lib/character/characterLookupProblem";
 import type { CharacterResponse } from "@mygamingassistant/api-client/wow/types/character/characterResponse";
 import { CHARACTER_COPY } from "@mygamingassistant/api-client/wow/data/character/characterCopy";
 
@@ -47,9 +49,13 @@ export default function CharacterSheet({ slug, rawSlug, shown, error, isFetching
   if (isFetching) return <CharacterSheetSkeleton />;
   if (error) {
     return (
-      <p role="alert" className="rounded-xl border border-destructive/40 bg-card p-4 text-sm">
-        {characterLookupProblem(error)}
-      </p>
+      <div className="space-y-3">
+        <p role="alert" className="rounded-xl border border-destructive/40 bg-card p-4 text-sm">
+          {characterLookupProblem(error)}
+        </p>
+        {/* A name Blizzard no longer has can still be on the list, or in use. Not a failure that could pass. */}
+        {canRetryLookup(error) ? null : <CharacterKeepControls slug={slug} name={characterNameFromSlug(slug)} />}
+      </div>
     );
   }
   return <CharacterSheetSkeleton />;

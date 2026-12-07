@@ -7,7 +7,7 @@ import type { CharacterDefaultState } from "../types/character/characterDefaultS
 
 /**
  * The selected character's faction / class / level as the page default. Null with no character
- * selected; `overridden` once the player typed one of them over the character's own.
+ * selected; `overridden` once the player typed one of them over the character's own. `reset` waits for Blizzard to answer.
  */
 export function useCharacterReset(): CharacterDefaultState | null {
   const { slug, name, character } = useSelectedCharacter();
@@ -18,5 +18,5 @@ export function useCharacterReset(): CharacterDefaultState | null {
     if (wanted) selectCharacter(wanted, update);
   }, [wanted, update]);
   if (!slug || !name) return null;
-  return { characterName: name, overridden: wanted !== null && overrides.length > 0, reset };
+  return { characterName: name, overridden: overrides.length > 0, reset: wanted ? reset : null };
 }

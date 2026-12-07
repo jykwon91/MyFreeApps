@@ -21,6 +21,21 @@ export const CHARACTER_COPY = {
     "“Use for MGA's pages” sets your faction, class and level on the map, gear, food and trainer pages, and lets the Auction house compare items with this character's gear.",
   /** The same, on the phone, which has none of those pages yet. */
   usePhoneNote: "Pages that ask for your faction, class or level start from this character's, and follow it as it levels.",
+  /** On a page whose faction, class or level starts from the selected character. */
+  changedFrom: (name: string) => `You've changed these from ${name}'s.`,
+  resetButton: (name: string) => `Use ${name}'s`,
+  fromCharacter: (name: string) => `From ${name}.`,
+  resetDone: (name: string) => `Back to ${name}'s faction, class and level`,
+  /** For a page with no faction. */
+  resetDoneClassLevel: (name: string) => `Back to ${name}'s class and level`,
+  /** Beside "Use for MGA's pages", for a character the pages already use. */
+  stopUsing: (name: string) => `Stop using ${name}`,
+  stopUsingNote: "Pages keep your faction, class and level but stop following this character. The Auction house stops comparing with its gear.",
+  stoppedUsing: (name: string) => `MGA's pages no longer use ${name}`,
+  forgetName: (name: string) => `Forget ${name}`,
+  forgetNote: "Takes the name off Looked up before. Look it up again to bring it back.",
+  forgot: (name: string) => `Forgot ${name}`,
+  undo: "Undo",
   levelLine: (level: number, race: string, className: string) => `Level ${level} ${race} ${className}`,
   itemLevel: (itemLevel: number) => `item level ${itemLevel}`,
   itemLevelLine: (itemLevel: number) => `Item level ${itemLevel}`,

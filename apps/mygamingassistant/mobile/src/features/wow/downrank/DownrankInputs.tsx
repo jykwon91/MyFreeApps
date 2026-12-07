@@ -1,3 +1,4 @@
+import { CHARACTER_COPY } from "@mygamingassistant/api-client/wow/data/character/characterCopy";
 import { DOWNRANK_COPY } from "@mygamingassistant/api-client/wow/data/downrank/downrankCopy";
 import { MAX_DOWNRANK_BONUS } from "@mygamingassistant/api-client/wow/data/downrank/downrankConfig";
 import { DOWNRANK_BONUS_LABEL } from "@mygamingassistant/api-client/wow/data/downrank/downrankLabels";
@@ -5,6 +6,7 @@ import { levelCap } from "@mygamingassistant/api-client/wow/data/levelCap";
 import { downrankClasses, familiesOfClass } from "@mygamingassistant/api-client/wow/lib/downrank/downrankFamilies";
 import { defaultFamilyId } from "@mygamingassistant/api-client/wow/lib/downrank/downrankParams";
 import { classIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIconUrls";
+import type { CharacterDefaultState } from "@mygamingassistant/api-client/wow/types/character/characterDefaultState";
 import type { DownrankFamily } from "@mygamingassistant/api-client/wow/types/downrank/downrankFamily";
 import type { DownrankSettings } from "@mygamingassistant/api-client/wow/types/downrank/downrankSettings";
 import { useLargeText, useTheme } from "@platform/mobile";
@@ -14,9 +16,12 @@ import { OPTION_CLASS_ICON_SIZE } from "../../../constants/classChips";
 import { DOWNRANK_TEST_IDS } from "../../../constants/wowDownrank";
 import GameIcon from "../shared/GameIcon";
 import OptionPickerField from "../shared/OptionPickerField";
+import UseCharacterReset from "../shared/UseCharacterReset";
 import DownrankMoreOptions from "./DownrankMoreOptions";
 
 interface DownrankInputsProps {
+  /** The selected character, whose class and level the calculator starts from; null with none. */
+  characterDefault: CharacterDefaultState | null;
   families: readonly DownrankFamily[];
   family: DownrankFamily;
   settings: DownrankSettings;
@@ -24,7 +29,7 @@ interface DownrankInputsProps {
 }
 
 /** Class, spell, level and bonus, plus the options most people leave alone. */
-export default function DownrankInputs({ families, family, settings, onChange }: DownrankInputsProps) {
+export default function DownrankInputs({ characterDefault, families, family, settings, onChange }: DownrankInputsProps) {
   const { colors, spacing, radius } = useTheme();
   const isLargeText = useLargeText();
   const classOptions = downrankClasses(families).map((c) => ({
@@ -40,6 +45,7 @@ export default function DownrankInputs({ families, family, settings, onChange }:
       style={{ gap: spacing.md, padding: spacing.md, borderWidth: 1, borderRadius: radius.md, borderColor: colors.border, backgroundColor: colors.card }}
       testID={DOWNRANK_TEST_IDS.inputs}
     >
+      <UseCharacterReset announcement={CHARACTER_COPY.resetDoneClassLevel} state={characterDefault} />
       <OptionPickerField
         label={DOWNRANK_COPY.classLabel}
         onChange={(classId) => {

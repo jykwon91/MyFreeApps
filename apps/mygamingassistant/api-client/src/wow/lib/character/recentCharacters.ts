@@ -12,3 +12,15 @@ export function parseRecentCharacters(raw: unknown): string[] | null {
 export function withRecentCharacter(recent: readonly string[], slug: string): string[] {
   return [slug, ...recent.filter((s) => s !== slug)].slice(0, RECENT_CHARACTERS_MAX);
 }
+
+/** `slug` back at `index` (or last, if the list has shrunk), up to the cap: where a forgotten name was. */
+export function withRecentCharacterAt(recent: readonly string[], slug: string, index: number): string[] {
+  const rest = recent.filter((s) => s !== slug);
+  rest.splice(Math.min(index, rest.length), 0, slug);
+  return rest.slice(0, RECENT_CHARACTERS_MAX);
+}
+
+/** The list without `slug`; the same list when it wasn't there. */
+export function withoutRecentCharacter(recent: readonly string[], slug: string): string[] {
+  return recent.filter((s) => s !== slug);
+}

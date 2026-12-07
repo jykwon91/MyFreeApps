@@ -7,6 +7,7 @@ import { Keyboard, Text, View } from "react-native";
 import { CHARACTER_TEST_IDS } from "../../../constants/wowCharacter";
 import { characterHref } from "../../../utils/characterHref";
 import LinkRow from "../shared/LinkRow";
+import ForgetRecentButton from "./ForgetRecentButton";
 
 /** The names looked up before, newest first, less the selected character, which has its own card. */
 export default function RecentCharacterList({ selected }: { selected: string | null }) {
@@ -27,9 +28,14 @@ export default function RecentCharacterList({ selected }: { selected: string | n
         {CHARACTER_COPY.recent}
       </Text>
       {others.map((slug) => (
-        <LinkRow isRuled key={slug} label={characterNameFromSlug(slug)} onPress={() => open(slug)}>
-          <Text style={{ fontSize: fontSize.md, color: colors.foreground }}>{characterNameFromSlug(slug)}</Text>
-        </LinkRow>
+        <View key={slug} style={{ flexDirection: "row", alignItems: "center", borderTopWidth: 1, borderColor: colors.border }}>
+          <View style={{ flex: 1 }}>
+            <LinkRow label={characterNameFromSlug(slug)} onPress={() => open(slug)}>
+              <Text style={{ fontSize: fontSize.md, color: colors.foreground }}>{characterNameFromSlug(slug)}</Text>
+            </LinkRow>
+          </View>
+          <ForgetRecentButton name={characterNameFromSlug(slug)} slug={slug} />
+        </View>
       ))}
     </View>
   );

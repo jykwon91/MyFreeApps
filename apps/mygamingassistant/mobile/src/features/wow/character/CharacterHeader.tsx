@@ -8,6 +8,7 @@ import type { CharacterResponse } from "@mygamingassistant/api-client/wow/types/
 import { Chip, useTheme } from "@platform/mobile";
 import { Text, View } from "react-native";
 import { CHARACTER_MESSAGES, CHARACTER_TEST_IDS } from "../../../constants/wowCharacter";
+import CharacterKeepControls from "./CharacterKeepControls";
 import CharacterRender from "./CharacterRender";
 import UseCharacter from "./UseCharacter";
 
@@ -48,6 +49,7 @@ export default function CharacterHeader({ character, answeredAt }: CharacterHead
         <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>{CHARACTER_COPY.lastLogOut(relativeTime(character.last_login))}</Text>
       ) : null}
       <UseCharacter character={character} />
+      <CharacterKeepControls name={name} slug={character.slug} />
     </View>
   );
 }
