@@ -6,6 +6,7 @@ import { renderRouter } from "expo-router/testing-library";
 import { Keyboard, StyleSheet, Text } from "react-native";
 import { ITEM_MESSAGES, ITEM_SHEET_TEST_IDS, ITEM_TEST_IDS } from "../src/constants/wowItems";
 import ItemNameLink from "../src/features/wow/items/ItemNameLink";
+import ItemSheet from "../src/features/wow/items/ItemSheet";
 
 jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
 jest.mock("expo-file-system", () => jest.requireActual("@platform/mobile/test-support/fakeFileSystem"));
@@ -191,5 +192,76 @@ describe("See how to get it", () => {
     await renderNameOn(`/wow-forever/items/${GEAR}`, OTHER_GEAR, "Blessed Claymore");
     await open();
     expect(await sheet().findByRole("button", { name: ITEM_MESSAGES.seeHowToGet })).toBeTruthy();
+  });
+
+  it("is offered for a reward item that is no gear, which has a page", async () => {
+    await renderNameOn("/", OTHER_ITEM, "Sam's Tome");
+    await open();
+    expect(await sheet().findByLabelText(ITEM_PAGE_COPY.otherDescriptionLabel)).toBeTruthy();
+    expect(sheet().getByRole("button", { name: ITEM_MESSAGES.seeHowToGet })).toBeTruthy();
+  });
+
+  it("is not offered for an item with no tooltip, whose page would say it isn't found", async () => {
+    await renderNameOn("/", NO_SUCH_ITEM, "Nothing");
+    await open();
+    expect(await sheet().findByText(ITEM_PAGE_COPY.tooltipMissing)).toBeTruthy();
+    expect(sheet().queryByRole("button", { name: ITEM_MESSAGES.seeHowToGet })).toBeNull();
+  });
+
+  it("is not offered for a recipe item", async () => {
+    await renderNameOn("/", RECIPE_ITEM, "Pattern: Runecloth Boots");
+    await open();
+    await screen.findByTestId(ITEM_SHEET_TEST_IDS.recipe);
+    expect(sheet().queryByRole("button", { name: ITEM_MESSAGES.seeHowToGet })).toBeNull();
+  });
+
+  it("is not offered while the stats load, or when they couldn't", async () => {
+    let arrive: () => void = () => undefined;
+    load.mockImplementationOnce((id) => new Promise((resolve) => (arrive = () => resolve(real(id)))));
+    await renderNameOn("/", 14152, "Robe of the Archmage");
+    await open();
+    expect(sheet().getByTestId(ITEM_SHEET_TEST_IDS.skeleton)).toBeTruthy();
+    expect(sheet().queryByRole("button", { name: ITEM_MESSAGES.seeHowToGet })).toBeNull();
+    await act(async () => arrive());
+    expect(await sheet().findByRole("button", { name: ITEM_MESSAGES.seeHowToGet })).toBeTruthy();
+  });
+
+  it("is not offered when the stats failed to load, and comes once Try again has loaded them", async () => {
+    load.mockRejectedValueOnce(new Error("offline"));
+    await renderNameOn("/", 18043, "Coal Miner Boots");
+    await open();
+    expect(await sheet().findByText(ITEM_MESSAGES.statsLoadError)).toBeTruthy();
+    expect(sheet().queryByRole("button", { name: ITEM_MESSAGES.seeHowToGet })).toBeNull();
+    await fireEvent.press(sheet().getByRole("button", { name: ITEM_MESSAGES.retry }));
+    expect(await sheet().findByRole("button", { name: ITEM_MESSAGES.seeHowToGet })).toBeTruthy();
+  });
+});
+
+describe("what a screen adds to the sheet", () => {
+  it("is drawn under the tooltip, even for an item with no stats, and above the action", async () => {
+    const Page = () => (
+      <ItemSheet isOpen itemId={GEAR} name={GEAR_NAME} onRequestClose={() => undefined}>
+        <Text>Market value 1g</Text>
+      </ItemSheet>
+    );
+    await renderRouter({ index: Page }, { initialUrl: "/" });
+    const added = await screen.findByText("Market value 1g");
+    expect(await sheet().findByText("Binds when picked up")).toBeTruthy();
+    const order = JSON.stringify(screen.toJSON());
+    expect(order.indexOf("Binds when picked up")).toBeLessThan(order.indexOf("Market value 1g"));
+    expect(order.indexOf("Market value 1g")).toBeLessThan(order.indexOf(ITEM_MESSAGES.seeHowToGet));
+    expect(added).toBeTruthy();
+  });
+
+  it("is drawn for an item with no stats, which has no action", async () => {
+    const Page = () => (
+      <ItemSheet isOpen itemId={NO_SUCH_ITEM} name="Nothing" onRequestClose={() => undefined}>
+        <Text>Market value 1g</Text>
+      </ItemSheet>
+    );
+    await renderRouter({ index: Page }, { initialUrl: "/" });
+    expect(await screen.findByText(ITEM_PAGE_COPY.tooltipMissing)).toBeTruthy();
+    expect(screen.getByText("Market value 1g")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: ITEM_MESSAGES.seeHowToGet })).toBeNull();
   });
 });

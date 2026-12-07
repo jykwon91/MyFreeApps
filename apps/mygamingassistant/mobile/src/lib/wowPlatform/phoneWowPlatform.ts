@@ -1,8 +1,9 @@
-import { NO_PRICE_ARCHIVE } from "@mygamingassistant/api-client/wow/lib/platform/noPriceArchive";
 import type { WowPlatform } from "@mygamingassistant/api-client/wow/types/platform/wowPlatform";
 import { WOW_STORAGE_FILE } from "../../constants/wowPlatform";
 import { notOnPhoneYet } from "../../utils/notOnPhoneYet";
+import { savedPrices } from "../savedPrices";
 import { createFileStorage } from "./createFileStorage";
+import { phoneToasts } from "./phoneToastSink";
 import { useRouteSearchParams } from "./useRouteSearchParams";
 
 /** What the shared WoW code gets from this app. Parts no built page uses throw when called. */
@@ -20,8 +21,8 @@ export const phoneWowPlatform: WowPlatform = {
     gearSources: notOnPhoneYet("gear source data"),
     walkGraph: notOnPhoneYet("walk graphs"),
   },
-  toast: { success: notOnPhoneYet("messages"), error: notOnPhoneYet("messages") },
-  priceArchive: NO_PRICE_ARCHIVE,
+  toast: phoneToasts,
+  priceArchive: savedPrices,
   randomUuid: notOnPhoneYet("random ids"),
   turnstileSiteKey: notOnPhoneYet("human check key"),
   preloadImage: notOnPhoneYet("picture preloading"),

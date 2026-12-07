@@ -25,7 +25,9 @@ export interface AuctionPricesState {
   origin: PriceOrigin;
   /** True when the last read failed but prices are still on screen (held or saved): they may be out of date. */
   refreshFailed: boolean;
-  retry: () => void;
+  /** Reads again. Settles when the read does, so a button can show its own busy state from the press. */
+  retry: () => Promise<void>;
+  /** Don't build UI on this: it is false while a first read is retried (the load is `loading`) and true while a saved set is still being replaced. A retry button tracks its own press through `retry`. */
   retrying: boolean;
 }
 
@@ -49,6 +51,8 @@ function mapOnce(response: PriceListResponse): AuctionPrices {
 export function useAuctionPrices(faction?: PriceFaction, server: PriceServer = DEFAULT_PRICE_SERVER): AuctionPricesState {
   const [player] = usePlayerSettings();
   const wanted = faction ?? playerPriceFaction(player.faction);
+  // `refetchOnFocus` reads again on EVERY return to the front (the phone's store feeds it the app's foreground; the
+  // website, its window focus), not only after `PRICES_CACHE_SECONDS`: one shared request per house, accepted.
   // `currentData`, not `data`: after a house switch `data` still holds the old house's prices.
   const { currentData: data, isError, isFetching, refetch } = useGetWowPricesQuery(
     { server, faction: wanted },
@@ -60,7 +64,7 @@ export function useAuctionPrices(faction?: PriceFaction, server: PriceServer = D
     if (data && data.items.length > 0) priceArchive.save({ server, faction: wanted }, data);
   }, [data, priceArchive, server, wanted]);
 
-  const retry = () => void refetch();
+  const retry = () => refetch().then(() => undefined);
   const house = { server, faction: wanted };
   if (data) return { status: LOAD_STATUS.ready, ...house, prices: mapOnce(data), origin: "live", refreshFailed: isError, retry, retrying: false };
   if (saved) return { status: LOAD_STATUS.ready, ...house, prices: mapOnce(saved), origin: "saved", refreshFailed: isError, retry, retrying: isFetching };

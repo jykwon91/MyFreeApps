@@ -37,15 +37,15 @@ export function priceList(
 }
 
 export function pricesReady(data: PriceListResponse) {
-  return { data, currentData: data, isError: false, isFetching: false, refetch: vi.fn() };
+  return { data, currentData: data, isError: false, isFetching: false, refetch: vi.fn(() => Promise.resolve()) };
 }
 
 export function pricesLoading() {
-  return { data: undefined, currentData: undefined, isError: false, isFetching: true, refetch: vi.fn() };
+  return { data: undefined, currentData: undefined, isError: false, isFetching: true, refetch: vi.fn(() => Promise.resolve()) };
 }
 
 export function pricesFailed() {
-  return { data: undefined, currentData: undefined, isError: true, isFetching: false, refetch: vi.fn() };
+  return { data: undefined, currentData: undefined, isError: true, isFetching: false, refetch: vi.fn(() => Promise.resolve()) };
 }
 
 /**
@@ -58,7 +58,7 @@ export function pricesFailed() {
  *   }));
  */
 export const refreshApiStub = {
-  useGetWowPriceRefreshStateQuery: () => ({ currentData: undefined, isError: true, refetch: vi.fn() }),
+  useGetWowPriceRefreshStateQuery: () => ({ currentData: undefined, isError: true, refetch: vi.fn(() => Promise.resolve()) }),
   useRefreshWowPricesMutation: () => [vi.fn()],
   useLoadFreshWowPricesMutation: () => [vi.fn()],
   useFinishPriceRefreshMutation: () => [vi.fn()],

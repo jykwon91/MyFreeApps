@@ -48,7 +48,7 @@ describe("useAuctionPrices with no saved prices (the website)", () => {
     expect(render().result.current).toMatchObject({ status: "error", prices: null, refreshFailed: false });
   });
 
-  it("reads again on mount once the data is 10 minutes old, and when the app comes back to the front", () => {
+  it("asks the query to read again on mount once its data is 10 minutes old, and on every return to the front", () => {
     usePricesQuery.mockReturnValue(pricesLoading());
     render();
     expect(usePricesQuery).toHaveBeenCalledWith({ server: "pvp", faction: "alliance" }, PRICES_QUERY_OPTIONS);
@@ -61,6 +61,14 @@ describe("useAuctionPrices with no saved prices (the website)", () => {
     expect(prices?.byId.get(2589)?.marketValue).toBe(250);
     expect(refreshFailed).toBe(true);
     expect(origin).toBe("live");
+  });
+
+  it("reads again through retry, which settles when the read does", async () => {
+    const failed = pricesFailed();
+    usePricesQuery.mockReturnValue(failed);
+    const { retry } = render().result.current;
+    await expect(retry()).resolves.toBeUndefined();
+    expect(failed.refetch).toHaveBeenCalledOnce();
   });
 
   it("saves nothing and asks for nothing from the default archive", () => {
