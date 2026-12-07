@@ -1,3 +1,4 @@
+import { NO_PRICE_TEXT } from "@mygamingassistant/api-client/wow/data/prices/priceCopy";
 import { WRIT_DEAL_THRESHOLD_LABEL } from "@mygamingassistant/api-client/wow/data/professions/writs/writDealThresholds";
 import { WRIT_TIER_LABEL, WRIT_TIERS } from "@mygamingassistant/api-client/wow/data/professions/writs/writTiers";
 import { WRIT_NO_TURN_IN } from "@mygamingassistant/api-client/wow/data/professions/writs/writsCopy";
@@ -21,6 +22,7 @@ export const WRITS_TEST_IDS = {
   unknownItem: "wow-writs-unknown-item",
   turnIn: "wow-writs-turn-in",
   filters: "wow-writs-filters",
+  skeletonLink: "wow-writs-skeleton-link",
 } as const;
 
 /** 150 cards, each with two item links: the list keeps the Items list's short window of mounted rows. */
@@ -39,7 +41,7 @@ export const WRITS_MESSAGES = {
   noun: "writs",
   askFor: "Asks for",
   noTotal: "No total",
-  noPrice: "no price",
+  noPrice: NO_PRICE_TEXT,
   dealsOnly: "Only deals",
   dealsOnlyHint: "Writs where the writ and its item cost less together than the tier's deal price.",
   locationLegend: "Turn-in location",

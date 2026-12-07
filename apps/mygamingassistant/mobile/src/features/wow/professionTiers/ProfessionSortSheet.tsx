@@ -1,8 +1,8 @@
+import { sortChoiceId } from "@mygamingassistant/api-client/wow/lib/professionTiers/sortChoiceId";
 import type { ProfessionSort } from "@mygamingassistant/api-client/wow/types/professionTiers/professionSort";
 import type { ProfessionSortChoice } from "@mygamingassistant/api-client/wow/types/professionTiers/professionSortChoice";
 import { OptionSheet } from "@platform/mobile";
 import { PROFESSION_MESSAGES } from "../../../constants/wowProfessionTiers";
-import { sortChoiceId } from "../../../utils/professionSortChoice";
 
 interface ProfessionSortSheetProps<K extends string> {
   isOpen: boolean;

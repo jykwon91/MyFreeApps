@@ -1,4 +1,5 @@
 import { Select } from "@platform/ui";
+import { sortChoiceId } from "@mygamingassistant/api-client/wow/lib/professionTiers/sortChoiceId";
 import type { ProfessionSort } from "@mygamingassistant/api-client/wow/types/professionTiers/professionSort";
 import type { ProfessionSortChoice } from "@mygamingassistant/api-client/wow/types/professionTiers/professionSortChoice";
 
@@ -18,7 +19,7 @@ export default function ProfessionSortSelect<K extends string>({ id, choices, va
       </label>
       <Select
         id={id}
-        value={`${value.key}:${value.direction}`}
+        value={sortChoiceId(value)}
         onChange={(e) => {
           const choice = choices.find((c) => c.id === e.target.value);
           if (choice) onChange(choice.sort);

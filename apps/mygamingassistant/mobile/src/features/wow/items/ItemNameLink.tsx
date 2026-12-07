@@ -11,10 +11,12 @@ import ItemSheet from "./ItemSheet";
 interface ItemNameLinkProps {
   itemId: number;
   name: string;
+  /** What a screen reader and the details sheet call the item when `name` is shortened for the eye ("Waylaid Crate: Apprentice Herbs" for "Apprentice Herbs"). */
+  fullName?: string;
 }
 
 /** An item's name that opens its details sheet. It takes its quality colour once the icon map has loaded. */
-export default function ItemNameLink({ itemId, name }: ItemNameLinkProps) {
+export default function ItemNameLink({ itemId, name, fullName = name }: ItemNameLinkProps) {
   const { colors, fontSize } = useTheme();
   const qualityColors = useWowQualityColors();
   const icons = useWowIconFile();
@@ -26,7 +28,7 @@ export default function ItemNameLink({ itemId, name }: ItemNameLinkProps) {
     <>
       <Pressable
         accessibilityHint={ITEM_MESSAGES.nameHint}
-        accessibilityLabel={quality ? `${name}, ${QUALITY_LABELS[quality]}` : name}
+        accessibilityLabel={quality ? `${fullName}, ${QUALITY_LABELS[quality]}` : fullName}
         accessibilityRole="button"
         onPress={() => {
           // Left up, a field's keyboard comes back over the screen when the sheet closes (Android).
@@ -39,7 +41,7 @@ export default function ItemNameLink({ itemId, name }: ItemNameLinkProps) {
       >
         <Text style={{ fontSize: fontSize.md, fontWeight: "600", color: quality ? qualityColors[quality] : colors.foreground }}>{name}</Text>
       </Pressable>
-      {wasOpened ? <ItemSheet isOpen={isOpen} itemId={itemId} name={name} onRequestClose={() => setIsOpen(false)} /> : null}
+      {wasOpened ? <ItemSheet isOpen={isOpen} itemId={itemId} name={fullName} onRequestClose={() => setIsOpen(false)} /> : null}
     </>
   );
 }

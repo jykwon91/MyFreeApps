@@ -9,6 +9,7 @@ import { MACROS_PAGE_PATH } from "@mygamingassistant/api-client/wow/data/macros/
 import { RACES_PAGE_PATH } from "@mygamingassistant/api-client/wow/data/races/racesConfig";
 import { SPELLBOOK_PATH } from "@mygamingassistant/api-client/wow/data/spellbook/spellbookConfig";
 import { AUCTION_HOUSE_PATH } from "./wowAuctionHouse";
+import { CRATES_PATH } from "./wowCrates";
 import { WRITS_PATH } from "./wowWrits";
 
 export const SERVER_STATUS_PAGE_PATH = "/wow-forever/server-status";
@@ -27,6 +28,7 @@ export const PHONE_WOW_PAGES: ReadonlySet<GameFeature["path"]> = new Set([
   SERVER_STATUS_PAGE_PATH,
   SPELLBOOK_PATH,
   WRITS_PATH,
+  CRATES_PATH,
 ]);
 
 /** Menu pages that also have a page per entry, one segment below them. */
@@ -48,6 +50,7 @@ export const PHONE_WOW_DESCRIPTIONS: Readonly<Partial<Record<GameFeature["path"]
   [RACES_PAGE_PATH]: "Factions, classes and racial traits.",
   [SPELLBOOK_PATH]: "Each class's spells: ranks, levels, costs, tooltips.",
   [WRITS_PATH]: "Each writ and its item, priced, cheapest first.",
+  [CRATES_PATH]: "Each crate's cheapest fill and cost per reward.",
 };
 
 /** The menu's route inside the WoW stack. */
