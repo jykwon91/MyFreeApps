@@ -12,7 +12,7 @@ import type { CharacterDungeon } from "@mygamingassistant/api-client/wow/types/c
 import { Chip, useTheme } from "@platform/mobile";
 import { Text, View } from "react-native";
 import { CHARACTER_MESSAGES, CHARACTER_TEST_IDS } from "../../../../constants/wowCharacter";
-import { TONE_CHIP } from "../../../../utils/toneChip";
+import { TONE_CHIP } from "../../../../constants/wowToneChips";
 
 interface CharacterDungeonRowProps {
   dungeon: CharacterDungeon;

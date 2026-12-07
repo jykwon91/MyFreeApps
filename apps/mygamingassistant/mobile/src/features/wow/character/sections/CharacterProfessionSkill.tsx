@@ -28,7 +28,9 @@ export default function CharacterProfessionSkill({ profession, iconFile, listsRe
           <Text style={{ flexShrink: 1, fontSize: fontSize.md, fontWeight: "600", color: colors.foreground }}>{profession.name}</Text>
           <Text style={{ fontSize: fontSize.md, fontVariant: ["tabular-nums"], color: colors.foreground }}>{formatSkill(profession)}</Text>
         </View>
-        <ProgressBar accessibilityLabel={profession.name} completed={profession.skill} total={profession.max_skill} valueText={formatSkill(profession)} />
+        <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          <ProgressBar accessibilityLabel={profession.name} completed={profession.skill} total={profession.max_skill} valueText={formatSkill(profession)} />
+        </View>
         {listsRecipes ? <Text style={{ fontSize: fontSize.xs, color: colors.mutedForeground }}>{formatRecipeCount(profession.recipes.length)}</Text> : null}
       </View>
     </View>

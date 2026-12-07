@@ -125,7 +125,7 @@ describe("the professions", () => {
     await open("Professions");
     expect(screen.getByRole("header", { name: "Main professions" })).toBeTruthy();
     expect(screen.getByRole("header", { name: "Secondary" })).toBeTruthy();
-    expect(screen.getByRole("progressbar", { name: "Tailoring" })).toHaveProp("accessibilityValue", expect.objectContaining({ text: "100 / 150", now: 100, max: 150 }));
+    expect(screen.getByRole("progressbar", { name: "Tailoring", hidden: true })).toHaveProp("accessibilityValue", expect.objectContaining({ text: "100 / 150", now: 100, max: 150 }));
     // Fishing knows only itself: nothing to list.
     expect(screen.queryByRole("button", { name: /^Fishing, / })).toBeNull();
     expect(screen.getByLabelText("Fishing, 50 / 75")).toBeTruthy();
@@ -188,7 +188,7 @@ describe("the reputation", () => {
     expect(screen.getByRole("button", { name: "Alliance, 3 factions" })).toBeExpanded();
     expect(screen.getByRole("button", { name: "Steamwheedle Cartel, 1 faction" })).toBeCollapsed();
     expect(screen.getByLabelText("Gnomeregan Exiles, Honored, 7,888 / 12,000")).toBeTruthy();
-    expect(screen.getByRole("progressbar", { name: "Gnomeregan Exiles" })).toHaveProp("accessibilityValue", expect.objectContaining({ text: "7,888 / 12,000" }));
+    expect(screen.getByRole("progressbar", { name: "Gnomeregan Exiles", hidden: true })).toHaveProp("accessibilityValue", expect.objectContaining({ text: "7,888 / 12,000" }));
     // Exalted: the word alone.
     expect(screen.getByLabelText("Ironforge, Exalted")).toBeTruthy();
     expect(screen.queryByRole("progressbar", { name: "Ironforge" })).toBeNull();
@@ -275,6 +275,19 @@ describe("the talents", () => {
     expect(screen.queryByText(/not spent yet\.$/)).toBeNull();
     expect(screen.getByRole("button", { name: "Suppression, rank 2 of 5" })).toBeTruthy();
     expect(announce).toHaveBeenCalledWith("Other saved talents", { queue: true });
+  });
+
+  it("stays on a set that is still there when a refresh leaves fewer", async () => {
+    const two = { groups: [{ active: true, picks: [{ id: 135420, rank: 5 }] }, { active: false, picks: [{ id: 135456, rank: 2 }] }] };
+    let sent = 0;
+    api(full(), { [ASK]: () => ({ status: 200, data: full({ talents: ++sent === 1 ? two : { groups: [two.groups[0]] } }) }) });
+    await renderApp(SHEET);
+    await screen.findByRole("header", { name: "Jason Kwon" });
+    await open("Talents");
+    await fireEvent.press(await screen.findByRole("tab", { name: "Other saved talents" }));
+    await act(async () => screen.getByTestId(CHARACTER_TEST_IDS.sheet).props.refreshControl.props.onRefresh());
+    expect(await screen.findByRole("button", { name: "Improved Shadow Bolt, rank 5 of 5" })).toBeTruthy();
+    expect(screen.queryByRole("tab", { name: "Other saved talents" })).toBeNull();
   });
 
   it("says a talent MGA's trees don't have, without dropping the rest", async () => {

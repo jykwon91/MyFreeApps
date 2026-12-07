@@ -6,10 +6,10 @@ import {
   standingToneKey,
 } from "@mygamingassistant/api-client/wow/lib/character/characterReputation";
 import type { CharacterReputation } from "@mygamingassistant/api-client/wow/types/character/characterReputation";
-import { TONE_NAME } from "@mygamingassistant/api-client/wow/types/shared/toneName";
-import { ProgressBar, useTheme, type ProgressBarProps } from "@platform/mobile";
+import { ProgressBar, useTheme } from "@platform/mobile";
 import { Text, View } from "react-native";
 import { CHARACTER_MESSAGES, CHARACTER_TEST_IDS } from "../../../../constants/wowCharacter";
+import { STANDING_BAR_TONE } from "../../../../constants/wowStandingBars";
 import { useWowToneColors } from "../../../../hooks/useWowToneColors";
 
 interface CharacterReputationRowProps {
@@ -17,12 +17,6 @@ interface CharacterReputationRowProps {
   groupId: number;
 }
 
-const BAR_TONE: Readonly<Record<ReturnType<typeof standingToneKey>, NonNullable<ProgressBarProps["tone"]>>> = {
-  [TONE_NAME.success]: "success",
-  [TONE_NAME.danger]: "warning",
-  [TONE_NAME.warning]: "warning",
-  [TONE_NAME.caution]: "warning",
-};
 
 /** One faction: its name, the standing in words (colour only backs it up), progress, and a bar. Exalted has nothing left to earn, so no bar or numbers. */
 export default function CharacterReputationRow({ reputation, groupId }: CharacterReputationRowProps) {
@@ -48,13 +42,9 @@ export default function CharacterReputationRow({ reputation, groupId }: Characte
       {progress ? (
         <>
           <Text style={{ fontSize: fontSize.sm, fontVariant: ["tabular-nums"], color: colors.mutedForeground }}>{progress}</Text>
-          <ProgressBar
-            accessibilityLabel={reputation.name}
-            completed={reputation.value}
-            tone={BAR_TONE[tone]}
-            total={reputation.max}
-            valueText={progress}
-          />
+          <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+            <ProgressBar accessibilityLabel={reputation.name} completed={reputation.value} tone={STANDING_BAR_TONE[tone]} total={reputation.max} valueText={progress} />
+          </View>
         </>
       ) : null}
     </View>

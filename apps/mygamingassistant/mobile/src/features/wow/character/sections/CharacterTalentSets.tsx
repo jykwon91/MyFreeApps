@@ -20,7 +20,10 @@ interface CharacterTalentSetsProps {
 export default function CharacterTalentSets({ classId, level, talents }: CharacterTalentSetsProps) {
   const { colors, spacing, fontSize } = useTheme();
   const state = useTalentClass(classId);
-  const [shown, setShown] = useState(0);
+  const [picked, setShown] = useState(0);
+  // A refresh can leave fewer sets than there were.
+  const shown = Math.min(picked, talents.groups.length - 1);
+  const group = talents.groups[shown];
   const sets = talents.groups.map((group, index) => ({ value: String(index), label: talentSetLabel(group.active, talents.groups.length) ?? "" }));
   // Said when the set changes: what is under the switch is the only thing that does.
   useAnnouncement(sets.length > 1 ? sets[shown]?.label : undefined, "polite", { onChangeOnly: true });
@@ -41,7 +44,7 @@ export default function CharacterTalentSets({ classId, level, talents }: Charact
       {sets.length > 1 ? (
         <SegmentedControl accessibilityLabel={CHARACTER_MESSAGES.talentSets} onChange={(value) => setShown(Number(value))} segments={sets} value={String(shown)} />
       ) : null}
-      <CharacterTalentSetBody group={talents.groups[shown]} key={shown} level={level} trees={state.data.trees} />
+      <CharacterTalentSetBody group={group} key={`${shown}-${group.active}`} level={level} trees={state.data.trees} />
       <Text style={{ fontSize: fontSize.xs, color: colors.mutedForeground }}>{CHARACTER_COPY.talentsNote}</Text>
     </View>
   );

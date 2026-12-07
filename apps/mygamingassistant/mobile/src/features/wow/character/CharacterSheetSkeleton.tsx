@@ -67,15 +67,17 @@ export default function CharacterSheetSkeleton() {
             <SkeletonLine textStyle={{ fontSize: fontSize.lg }} width="35%" />
           </View>
           <SkeletonLine textStyle={{ fontSize: fontSize.sm }} width="60%" />
+          {id === "dungeons" ? <SkeletonLine textStyle={{ fontSize: fontSize.sm }} width="50%" /> : null}
           {id === "dungeons"
             ? Array.from({ length: CHARACTER_SKELETON_DUNGEON_ROWS }, (_, index) => (
-                <View key={index} style={{ gap: spacing.xs, paddingTop: spacing.sm }}>
+                <View key={index} style={{ gap: spacing.xs, paddingVertical: spacing.sm, borderTopWidth: 1, borderColor: colors.border }}>
                   <SkeletonLine textStyle={{ fontSize: fontSize.md }} width="55%" />
                   <SkeletonLine textStyle={{ fontSize: fontSize.sm }} width="75%" />
                   <Skeleton height={CHIP_HEIGHT} width={CHARACTER_SKELETON_CHIP_WIDTH} />
                 </View>
               ))
             : null}
+          {id === "dungeons" ? <SkeletonLine textStyle={{ fontSize: fontSize.xs }} width="80%" /> : null}
         </View>
       ))}
     </LoadingRegion>

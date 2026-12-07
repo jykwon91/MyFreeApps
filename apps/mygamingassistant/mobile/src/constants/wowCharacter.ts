@@ -1,3 +1,4 @@
+import { CHARACTER_COPY } from "@mygamingassistant/api-client/wow/data/character/characterCopy";
 import { RETRY_MESSAGES } from "./retry";
 
 /** The phone's own words for the character pages; those the website says too are in the shared copy. */
@@ -27,7 +28,7 @@ export const CHARACTER_MESSAGES = {
   reputationLabel: (name: string, standing: string, progress: string | null) => [name, standing, progress].filter(Boolean).join(", "),
   reputationGroupLabel: (name: string, factions: string) => `${name}, ${factions}`,
   sectionLabel: (title: string, summary: string) => `${title}, ${summary}`,
-  dungeonLabel: (title: string, detail: string, fits: boolean, status: string) => [title, detail, fits ? "fits you now" : null, status].filter(Boolean).join(", "),
+  dungeonLabel: (title: string, detail: string, fits: boolean, status: string) => [title, detail, fits ? CHARACTER_COPY.fitsNow.toLowerCase() : null, status].filter(Boolean).join(", "),
   showAll: (count: string) => `Show all ${count}`,
   showingAll: (count: string, noun: string) => `Showing all ${count} ${noun}`,
 } as const;
