@@ -24,7 +24,8 @@ export default function CrateBundleList({ bundles, isLoading }: CrateBundleListP
     <CappedList
       items={bundles}
       keyOf={(row) => row.bundle.item.id}
-      noun="bundles"
+      isButtonNamed
+      noun={CRATES_MESSAGES.bundlesNoun}
       preview={0}
       renderItem={(row) => {
         const price = crateBundlePriceText(row);
@@ -33,7 +34,9 @@ export default function CrateBundleList({ bundles, isLoading }: CrateBundleListP
             style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: spacing.sm, paddingVertical: spacing.xs, borderTopWidth: 1, borderColor: colors.border }}
             testID={CRATES_TEST_IDS.bundle}
           >
-            <Text style={{ fontSize: fontSize.md, color: colors.foreground }}>{row.bundle.count} ×</Text>
+            <Text accessibilityLabel={String(row.bundle.count)} style={{ fontSize: fontSize.md, color: colors.foreground }}>
+              {row.bundle.count} ×
+            </Text>
             <ItemNameLink itemId={row.bundle.item.id} name={row.bundle.item.name} />
             <PriceSlot fontSize={fontSize.md} isLoading={isLoading} width={64}>
               <Text accessibilityLabel={price.spoken} style={{ fontSize: fontSize.md, color: row.cost === null ? colors.mutedForeground : colors.foreground, fontStyle: row.cost === null ? "italic" : "normal" }}>
@@ -52,7 +55,6 @@ export default function CrateBundleList({ bundles, isLoading }: CrateBundleListP
           </View>
         );
       }}
-      showAllLabel={CRATES_MESSAGES.showAllBundles(bundles.length)}
     />
   );
 }

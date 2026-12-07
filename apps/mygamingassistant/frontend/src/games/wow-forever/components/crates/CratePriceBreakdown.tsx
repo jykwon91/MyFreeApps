@@ -1,15 +1,12 @@
-import { formatCost, formatPrice } from "@mygamingassistant/api-client/wow/crafting/matPrices";
+import { crateBreakdownParts } from "@mygamingassistant/api-client/wow/lib/crates/crateBreakdownParts";
 import type { CrateRow } from "@mygamingassistant/api-client/wow/types/crates/crateRow";
-
-function part(label: string, copper: number | null): string {
-  return `${label} ${copper === null ? "no price" : formatCost(copper)}`;
-}
 
 /** A phone card's "Crate X + Bundle Y − Refund Z" line; the wide grid has a column for each. */
 export default function CratePriceBreakdown({ row }: { row: CrateRow }) {
+  const { crate, bundle, refund } = crateBreakdownParts(row);
   return (
     <p className="text-xs text-muted-foreground">
-      {part("Crate", row.cratePrice)} + {part("Bundle", row.bundleCost)} − Refund {formatPrice(row.refund)}
+      Crate {crate} + Bundle {bundle} − Refund {refund}
     </p>
   );
 }

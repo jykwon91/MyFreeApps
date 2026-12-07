@@ -1,5 +1,6 @@
 import { Skeleton } from "@platform/ui";
 import { formatCrateCost } from "@mygamingassistant/api-client/wow/lib/crates/formatCrateCost";
+import { CRATE_NO_PER_REWARD } from "@mygamingassistant/api-client/wow/data/professions/crates/cratesCopy";
 import type { CrateRow } from "@mygamingassistant/api-client/wow/types/crates/crateRow";
 
 interface CratePerRewardCellProps {
@@ -13,7 +14,7 @@ export default function CratePerRewardCell({ row, loading }: CratePerRewardCellP
   return (
     <div className="flex flex-wrap items-baseline gap-x-2">
       {row.costPerReward === null ? (
-        <span className="text-sm italic text-muted-foreground">No per-reward price</span>
+        <span className="text-sm italic text-muted-foreground">{CRATE_NO_PER_REWARD}</span>
       ) : (
         <span className="text-xl font-bold tabular-nums text-primary lg:text-base" data-testid="crate-per-reward">
           {formatCrateCost(row.costPerReward)}

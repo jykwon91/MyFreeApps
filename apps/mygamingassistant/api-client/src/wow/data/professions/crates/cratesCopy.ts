@@ -5,3 +5,7 @@ export const CRATES_SUBTITLE =
 export const CRATE_NAME_PREFIX = "Waylaid Crate: ";
 
 export const CRATE_CHEAPEST_LABEL = "Cheapest";
+
+/** A crate whose cheapest bundle or own price is unknown has no total, and so no cost per reward. */
+export const CRATE_NO_TOTAL = "No total";
+export const CRATE_NO_PER_REWARD = "No per-reward price";

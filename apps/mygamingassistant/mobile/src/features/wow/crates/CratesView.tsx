@@ -66,6 +66,8 @@ export default function CratesView({ file, house, onHouseChange, filters, sort, 
   const searched = useDeferredValue(text);
   const deferred = useDeferredValue(filters);
   const applied = useMemo(() => ({ ...deferred, query: searched }), [deferred, searched]);
+  // Once the prices are in or failed, a crate with no known price in any row says "No price" once.
+  const hasPrices = useMemo(() => rows.some((row) => row.cratePrice !== null || row.cheapest !== null), [rows]);
   const visible = useMemo(() => sortCrateRows(filterCrateRows(rows, applied), sort), [rows, applied, sort]);
   const counts = useMemo(() => crateTierCounts(rows, applied), [rows, applied]);
 
@@ -131,7 +133,7 @@ export default function CratesView({ file, house, onHouseChange, filters, sort, 
           <AboutPageRow paragraphs={CRATES_NOTE.paragraphs} title={CRATES_NOTE.title} />
         </View>
         {visible.length > 0 ? (
-          visible.map((row) => <CrateCard isLoading={isLoading} key={row.crate.id} row={row} />)
+          visible.map((row) => <CrateCard hasPrices={hasPrices} isLoading={isLoading} key={row.crate.id} row={row} />)
         ) : (
           <ListEmptyWithClear clearLabel={clearLabel} message={professionEmptyMessage(CRATES_MESSAGES.noun, searched.trim())} onClear={clearAll} />
         )}

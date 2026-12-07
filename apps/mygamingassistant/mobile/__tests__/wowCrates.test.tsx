@@ -1,4 +1,4 @@
-import { CRATE_CHEAPEST_LABEL } from "@mygamingassistant/api-client/wow/data/professions/crates/cratesCopy";
+import { CRATE_CHEAPEST_LABEL, CRATE_NO_PER_REWARD, CRATE_NO_TOTAL } from "@mygamingassistant/api-client/wow/data/professions/crates/cratesCopy";
 import { CRATES_FILE } from "@mygamingassistant/api-client/wow/data/professions/crates/cratesData";
 import { couldntLoadPricesText } from "@mygamingassistant/api-client/wow/data/prices/priceCopy";
 import { PLAYER_SETTINGS_STORAGE_KEY } from "@mygamingassistant/api-client/wow/hooks/usePlayerSettings";
@@ -85,7 +85,7 @@ describe("opening the crates", () => {
     await open();
     const perReward = screen.getAllByTestId(CRATES_TEST_IDS.perReward).map((node) => node.props.children as string);
     expect(perReward.slice(0, 4)).toEqual(["~40c profit per reward", "~2s per reward", "~9s per reward", "~13s 50c per reward"]);
-    const none = screen.getAllByText(CRATES_MESSAGES.noPerReward);
+    const none = screen.getAllByText(CRATE_NO_PER_REWARD);
     expect(none).toHaveLength(ALL - 4);
     expect(screen.getByRole("button", { name: "Sort: Per reward (low to high)" })).toBeTruthy();
   });
@@ -106,7 +106,7 @@ describe("a card", () => {
     expect(card.getByText("Apprentice")).toBeTruthy();
     expect(card.getByTestId(CRATES_TEST_IDS.perReward).props.style).toEqual(expect.objectContaining({ fontWeight: "700" }));
     expect(card.getByText("~2s per reward")).toBeTruthy();
-    expect(card.getByText("~10s total for 5 rewards")).toBeTruthy();
+    expect(card.getByText("Total: ~10s for 5 rewards")).toBeTruthy();
     expect(card.getByText("Cheapest bundle: 20 × Peacebloom ~5s")).toBeTruthy();
     expect(card.getByText("Crate ~10s + bundle ~5s − refund 5s")).toBeTruthy();
   });
@@ -114,8 +114,8 @@ describe("a card", () => {
   it("counts an uncommon crate's rewards, and reads its prices in words", async () => {
     await open();
     const card = cardOf("Journeyman Ingots");
-    expect(card.getByText("~2g 70s total for 20 rewards")).toBeTruthy();
-    expect(card.getByLabelText("Cheapest bundle: 20 × Iron Bar about 80 silver")).toBeTruthy();
+    expect(card.getByText("Total: ~2g 70s for 20 rewards")).toBeTruthy();
+    expect(card.getByLabelText("Cheapest bundle: 20 Iron Bar, about 80 silver")).toBeTruthy();
     expect(card.getByLabelText("Crate about 2 gold, plus bundle about 80 silver, minus refund 10 silver")).toBeTruthy();
     expect(card.getByText("Crate ~2g + bundle ~80s − refund 10s")).toBeTruthy();
   });
@@ -123,7 +123,7 @@ describe("a card", () => {
   it("words a profit through the shared formatter, never a negative price", async () => {
     await open();
     const card = cardOf("Apprentice Textiles");
-    expect(card.getByText("~2s profit total for 5 rewards")).toBeTruthy();
+    expect(card.getByText("Total: ~2s profit for 5 rewards")).toBeTruthy();
     expect(card.getByText("~40c profit per reward")).toBeTruthy();
     expect(screen.queryByText(/~-/)).toBeNull();
   });
@@ -131,15 +131,25 @@ describe("a card", () => {
   it("says 'No total' when the crate has a price and no bundle does, and again when a bundle has one and the crate doesn't", async () => {
     await open();
     const partial = cardOf("Apprentice Curiosities");
-    expect(partial.getByText(CRATES_MESSAGES.noTotal)).toBeTruthy();
-    expect(partial.getByText(CRATES_MESSAGES.noPerReward)).toBeTruthy();
+    expect(partial.getByText(CRATE_NO_TOTAL)).toBeTruthy();
+    expect(partial.getByText(CRATE_NO_PER_REWARD)).toBeTruthy();
     expect(partial.getByText("Cheapest bundle: no price")).toBeTruthy();
     expect(partial.getByText("Crate ~8s + bundle no price − refund 5s")).toBeTruthy();
     const other = cardOf("Journeyman Herbs");
-    expect(other.getByText(CRATES_MESSAGES.noTotal)).toBeTruthy();
+    expect(other.getByText(CRATE_NO_TOTAL)).toBeTruthy();
     expect(other.getByText("Cheapest bundle: 10 × Stranglekelp ~10s")).toBeTruthy();
     expect(other.getByText("Crate no price + bundle ~10s − refund 10s")).toBeTruthy();
     expect(screen.queryByText(/\b0c\b/)).toBeNull();
+  });
+});
+
+describe("the About row", () => {
+  it("lists the refunds with 'or' before the last, and the rewards once for each quality", async () => {
+    await open();
+    await fireEvent.press(screen.getByRole("button", { name: "How crates are priced" }));
+    expect(await screen.findByText(/pays back 5s \(Apprentice\), 10s \(Journeyman\), 15s \(Expert\) or 20s \(Artisan\)/)).toBeTruthy();
+    expect(screen.getByText(/pays 5, 10, 15 or 20 rewards at Apprentice, Journeyman, Expert or Artisan; an uncommon crate pays 10, 20, 30 or 40\./)).toBeTruthy();
+    expect(screen.queryByText(/for an uncommon crate/)).toBeNull();
   });
 });
 
@@ -152,6 +162,8 @@ describe("the bundles", () => {
     const bundles = card.getAllByTestId(CRATES_TEST_IDS.bundle);
     expect(bundles).toHaveLength(5);
     expect(within(bundles[0]).getByText("20 ×")).toBeTruthy();
+    // "×" is read as "times", so the count is read as the number alone.
+    expect(within(bundles[0]).getByLabelText("20")).toBeTruthy();
     expect(within(bundles[0]).getByText("~5s")).toBeTruthy();
     expect(within(bundles[0]).getByText(CRATE_CHEAPEST_LABEL)).toBeTruthy();
     expect(within(bundles[1]).getByText("~16s")).toBeTruthy();
@@ -230,7 +242,7 @@ describe("while the prices load", () => {
     expect(await screen.findAllByTestId(CRATES_TEST_IDS.card)).toHaveLength(ALL);
     expect(within(cards()[0]).getAllByTestId(PROFESSION_TEST_IDS.priceSlot, HIDDEN).length).toBeGreaterThanOrEqual(3);
     expect(screen.queryByTestId(CRATES_TEST_IDS.perReward)).toBeNull();
-    expect(screen.queryByText(CRATES_MESSAGES.noTotal)).toBeNull();
+    expect(screen.queryByText(CRATE_NO_TOTAL)).toBeNull();
     expect(screen.getByText(count(ALL))).toBeTruthy();
   });
 });
@@ -243,7 +255,10 @@ describe("when the prices don't load", () => {
     await renderApp(PAGE);
     const banner = await screen.findByTestId(PRICE_TEST_IDS.failed);
     expect(within(banner).getByText(couldntLoadPricesText(CRATES_MESSAGES.withoutPrices))).toBeTruthy();
-    expect(within(cards()[0]).getByText(CRATES_MESSAGES.noTotal)).toBeTruthy();
+    // One "No price" for the card, not four lines of it: the banner says why.
+    expect(within(cards()[0]).getAllByText(CRATES_MESSAGES.noPrice)).toHaveLength(1);
+    expect(screen.queryByText(CRATE_NO_TOTAL)).toBeNull();
+    expect(screen.queryByText(/^Cheapest bundle: /)).toBeNull();
     answer = ok(CRATE_PRICES);
     await fireEvent.press(within(banner).getByRole("button", { name: PRICE_MESSAGES.retry }));
     expect(await screen.findAllByTestId(CRATES_TEST_IDS.perReward)).not.toHaveLength(0);

@@ -1,4 +1,7 @@
-import { formatCost, formatPrice } from "@mygamingassistant/api-client/wow/crafting/matPrices";
+import { formatCost } from "@mygamingassistant/api-client/wow/crafting/matPrices";
+import { NO_PRICE_TEXT } from "@mygamingassistant/api-client/wow/data/prices/priceCopy";
+import { CRATE_NO_TOTAL } from "@mygamingassistant/api-client/wow/data/professions/crates/cratesCopy";
+import { crateBreakdownParts } from "@mygamingassistant/api-client/wow/lib/crates/crateBreakdownParts";
 import { formatCrateCost } from "@mygamingassistant/api-client/wow/lib/crates/formatCrateCost";
 import { spokenCost, spokenPrice } from "@mygamingassistant/api-client/wow/prices/spokenPrice";
 import type { CrateBundleRow } from "@mygamingassistant/api-client/wow/types/crates/crateBundleRow";
@@ -21,36 +24,33 @@ export function cratePerRewardText(row: CrateRow): PriceText | null {
   return { text: `${formatCrateCost(row.costPerReward)} per reward`, spoken: `${spokenCrateCost(row.costPerReward)} per reward` };
 }
 
-/** "~10s total for 5 rewards", with "No total" when the crate or its cheapest bundle has no price (never a partial sum). */
+/** "Total: ~10s for 5 rewards" (a profit reads "Total: ~2s profit for 5 rewards"), or "No total" when the crate or its cheapest bundle has no price (never a partial sum). */
 export function crateTotalText(row: CrateRow): PriceText {
-  if (row.total === null) return { text: CRATES_MESSAGES.noTotal, spoken: CRATES_MESSAGES.noTotal };
-  return { text: `${formatCrateCost(row.total)} total for ${row.reward} rewards`, spoken: `${spokenCrateCost(row.total)} total for ${row.reward} rewards` };
+  if (row.total === null) return { text: CRATE_NO_TOTAL, spoken: CRATE_NO_TOTAL };
+  return { text: `Total: ${formatCrateCost(row.total)} for ${row.reward} rewards`, spoken: `Total: ${spokenCrateCost(row.total)} for ${row.reward} rewards` };
 }
 
-/** "Cheapest bundle: 20 × Peacebloom ~1g 2s". */
+/** "Cheapest bundle: 20 × Peacebloom ~1g 2s"; read as "20 Peacebloom", since "×" is spoken as "times". */
 export function crateCheapestText(row: CrateRow): PriceText {
   const { cheapest } = row;
   if (cheapest === null || cheapest.cost === null) {
-    const text = `${CRATES_MESSAGES.cheapestBundle}: ${CRATES_MESSAGES.noPriceInline}`;
+    const text = `${CRATES_MESSAGES.cheapestBundle}: ${NO_PRICE_TEXT}`;
     return { text, spoken: text };
   }
-  const label = `${CRATES_MESSAGES.cheapestBundle}: ${cheapest.bundle.count} × ${cheapest.bundle.item.name}`;
-  return { text: `${label} ${formatCost(cheapest.cost)}`, spoken: `${label} ${spokenCost(cheapest.cost)}` };
-}
-
-function part(label: string, copper: number | null): PriceText {
-  return copper === null
-    ? { text: `${label} ${CRATES_MESSAGES.noPriceInline}`, spoken: `${label} ${CRATES_MESSAGES.noPriceInline}` }
-    : { text: `${label} ${formatCost(copper)}`, spoken: `${label} ${spokenCost(copper)}` };
+  const { count, item } = cheapest.bundle;
+  return {
+    text: `${CRATES_MESSAGES.cheapestBundle}: ${count} × ${item.name} ${formatCost(cheapest.cost)}`,
+    spoken: `${CRATES_MESSAGES.cheapestBundle}: ${count} ${item.name}, ${spokenCost(cheapest.cost)}`,
+  };
 }
 
 /** "Crate ~X + bundle ~Y − refund 5s", with "no price" for a missing part. */
 export function crateBreakdownText(row: CrateRow): PriceText {
-  const crate = part("Crate", row.cratePrice);
-  const bundle = part("bundle", row.bundleCost);
+  const { crate, bundle, refund } = crateBreakdownParts(row);
+  const spoken = (copper: number | null) => (copper === null ? NO_PRICE_TEXT : spokenCost(copper));
   return {
-    text: `${crate.text} + ${bundle.text} − refund ${formatPrice(row.refund)}`,
-    spoken: `${crate.spoken}, plus ${bundle.spoken}, minus refund ${spokenPrice(row.refund)}`,
+    text: `Crate ${crate} + bundle ${bundle} − refund ${refund}`,
+    spoken: `Crate ${spoken(row.cratePrice)}, plus bundle ${spoken(row.bundleCost)}, minus refund ${spokenPrice(row.refund)}`,
   };
 }
 
