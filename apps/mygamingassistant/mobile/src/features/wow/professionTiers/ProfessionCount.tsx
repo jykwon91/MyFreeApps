@@ -12,7 +12,7 @@ interface ProfessionCountProps {
 
 /** How many rows pass the filters. */
 export default function ProfessionCount({ count, isPending, testID }: ProfessionCountProps) {
-  const { colors, fontSize } = useTheme();
+  const { colors, spacing, fontSize } = useTheme();
   const { fontScale } = useWindowDimensions();
   if (count !== undefined) {
     return (
@@ -23,7 +23,7 @@ export default function ProfessionCount({ count, isPending, testID }: Profession
   }
   if (!isPending) return null;
   return (
-    <View testID={testID}>
+    <View style={{ paddingVertical: spacing.xs / 2 }} testID={testID}>
       <Skeleton height={scaledTextHeight(fontSize.sm, fontScale)} width="40%" />
     </View>
   );

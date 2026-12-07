@@ -69,8 +69,9 @@ routes:
     screen: (app)/wow-forever/classes/[class]
   /wow-forever/compare:
     not_on_mobile: Not built for the phone yet.
+  # Each Waylaid Crate with what it and its cheapest bundle cost on one auction house, from Blizzard's prices.
   /wow-forever/crates:
-    not_on_mobile: Not built for the phone yet.
+    screen: (app)/wow-forever/crates
   # Which rank of a heal or damage spell gives the most per mana and per second.
   /wow-forever/downrank:
     screen: (app)/wow-forever/downrank

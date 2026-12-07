@@ -12,10 +12,12 @@ interface CappedListProps<Item> {
   renderItem: (item: Item) => ReactNode;
   /** How many show before "Show all". */
   preview?: number;
+  /** The button's words when "Show all 12" needs the noun ("Show all 12 bundles"). */
+  showAllLabel?: string;
 }
 
 /** A long list shows its first names, and the rest on "Show all N", which says so aloud. Used wherever a page lists names or rows that can run to hundreds. */
-export default function CappedList<Item>({ items, noun, keyOf, renderItem, preview = CAPPED_LIST_PREVIEW }: CappedListProps<Item>) {
+export default function CappedList<Item>({ items, noun, keyOf, renderItem, preview = CAPPED_LIST_PREVIEW, showAllLabel }: CappedListProps<Item>) {
   const [isAll, setIsAll] = useState(false);
   useAnnouncement(isAll ? CAPPED_LIST_MESSAGES.showingAll(formatWhole(items.length), noun) : undefined, "polite");
   const shown = isAll ? items : items.slice(0, preview);
@@ -26,7 +28,7 @@ export default function CappedList<Item>({ items, noun, keyOf, renderItem, previ
       ))}
       {shown.length < items.length ? (
         <LoadingButton onPress={() => setIsAll(true)} variant="secondary">
-          {CAPPED_LIST_MESSAGES.showAll(formatWhole(items.length))}
+          {showAllLabel ?? CAPPED_LIST_MESSAGES.showAll(formatWhole(items.length))}
         </LoadingButton>
       ) : null}
     </>

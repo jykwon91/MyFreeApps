@@ -21,6 +21,7 @@ export const WRITS_TEST_IDS = {
   unknownItem: "wow-writs-unknown-item",
   turnIn: "wow-writs-turn-in",
   filters: "wow-writs-filters",
+  skeletonLink: "wow-writs-skeleton-link",
 } as const;
 
 /** 150 cards, each with two item links: the list keeps the Items list's short window of mounted rows. */
