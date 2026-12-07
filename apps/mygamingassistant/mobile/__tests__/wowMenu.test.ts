@@ -38,7 +38,7 @@ describe("the WoW menu's pages", () => {
   });
 
   it("gives WoW's page titles to WoW Forever only", () => {
-    expect(phoneGameTagline({ slug: WOW_FOREVER_SLUG, kind: "companion" })).toBe("Your character, Spellbook, Classes & more");
+    expect(phoneGameTagline({ slug: WOW_FOREVER_SLUG, kind: "companion" })).toBe("Your character, Library books, Spellbook & more");
     expect(phoneGameTagline({ slug: "cs2", kind: "lineups" })).toBe("Utility lineups by map");
     expect(phoneGameTagline({ slug: "farm-valley", kind: "companion" })).toBe("");
   });

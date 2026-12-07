@@ -1,7 +1,7 @@
-import { useTheme } from "@platform/mobile";
 import { Text, View } from "react-native";
-import { CHECKBOX_DISABLED_OPACITY, CHECKBOX_GLYPH, CHECKBOX_GLYPH_MAX_SCALE } from "../../constants/checkbox";
-import type { CheckboxBoxProps } from "../../types/CheckboxBoxProps";
+import { CHECKBOX_DISABLED_OPACITY, CHECKBOX_GLYPH, CHECKBOX_GLYPH_MAX_SCALE } from "../constants/checkbox";
+import { useTheme } from "../theme/useTheme";
+import type { CheckboxBoxProps } from "../types/CheckboxBoxProps";
 
 /** The decorative box of a checkbox row. The row it sits in carries the checked state, so this is hidden from screen readers. */
 export default function CheckboxBox({ isChecked, variant, size, isDisabled = false }: CheckboxBoxProps) {

@@ -35,6 +35,56 @@ describe("the WoW settings saved on the phone", () => {
     expect(reportClientError).toHaveBeenCalledWith(expect.objectContaining({ code: "wow_storage_read_failed" }));
   });
 
+  it("keep a file that can't be read aside, once, so the first save doesn't overwrite it", () => {
+    new File(Paths.document, "settings.json").writeSync("{ truncated");
+    const storage = createFileStorage("settings.json");
+    expect(storage.read("key")).toBeNull();
+    expect(new File(Paths.document, "settings.json").exists).toBe(false);
+    expect(new File(Paths.document, "settings.json.unreadable").textSync()).toBe("{ truncated");
+    storage.write("key", "value");
+    expect(reportClientError).toHaveBeenCalledTimes(1);
+    expect(new File(Paths.document, "settings.json.unreadable").textSync()).toBe("{ truncated");
+    expect(createFileStorage("settings.json").read("key")).toBe("value");
+  });
+
+  it("still read as empty, and report both problems, when the unreadable file can't be moved aside", () => {
+    new File(Paths.document, "settings.json").writeSync("{ truncated");
+    const move = jest.spyOn(File.prototype, "moveSync").mockImplementation(() => {
+      throw new Error("locked");
+    });
+    expect(createFileStorage("settings.json").read("key")).toBeNull();
+    expect(reportClientError).toHaveBeenCalledWith(expect.objectContaining({ code: "wow_storage_read_failed" }));
+    expect(reportClientError).toHaveBeenCalledWith(expect.objectContaining({ code: "wow_storage_set_aside_failed" }));
+    move.mockRestore();
+  });
+
+  it("write a temporary file and move it over the saved one, so a crash mid-write leaves the old file whole", () => {
+    const storage = createFileStorage("settings.json");
+    storage.write("a", "1");
+    const written: string[] = [];
+    const write = jest.spyOn(File.prototype, "writeSync").mockImplementation(function (this: File) {
+      written.push(this.uri);
+      throw new Error("process died halfway");
+    });
+    storage.write("b", "2");
+    write.mockRestore();
+    expect(written).toEqual([expect.stringMatching(/settings\.json\.tmp$/)]);
+    expect(new File(Paths.document, "settings.json").textSync()).toBe('{"a":"1"}');
+    expect(createFileStorage("settings.json").read("a")).toBe("1");
+    expect(reportClientError).toHaveBeenCalledWith(expect.objectContaining({ code: "wow_storage_write_failed" }));
+  });
+
+  it("leave no temporary file behind after a save", () => {
+    createFileStorage("settings.json").write("a", "1");
+    expect(new File(Paths.document, "settings.json.tmp").exists).toBe(false);
+  });
+
+  it("keep every saved tick across a new storage instance, as an app update does", () => {
+    const key = "mga.wowForever.library.checklist.v1";
+    createFileStorage("settings.json").write(key, "[\"1\",\"2\"]");
+    expect(createFileStorage("settings.json").read(key)).toBe('["1","2"]');
+  });
+
   it("last until the app closes, and say so to the server, when they can't be written", () => {
     const write = jest.spyOn(File.prototype, "writeSync").mockImplementation(() => {
       throw new Error("disk full");

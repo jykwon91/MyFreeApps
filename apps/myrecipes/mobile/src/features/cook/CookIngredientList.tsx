@@ -1,10 +1,9 @@
 import type { IngredientResponse } from "@myrecipes/api-client/types/recipe/ingredient";
 import { formatIngredientLine } from "@myrecipes/api-client/utils/formatIngredientLine";
-import { deviceDecimalSeparator, useTheme } from "@platform/mobile";
+import { CheckboxBox, deviceDecimalSeparator, useTheme } from "@platform/mobile";
 import { Pressable, Text, View } from "react-native";
 import { COOK_CHECKBOX_SIZE, COOK_TARGET_HEIGHT } from "../../constants/cook";
 import { byPosition } from "../../utils/byPosition";
-import CheckboxBox from "../checkbox/CheckboxBox";
 
 export default function CookIngredientList({
   checked,

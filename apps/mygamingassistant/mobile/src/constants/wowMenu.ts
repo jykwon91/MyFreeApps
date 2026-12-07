@@ -10,6 +10,7 @@ import { RACES_PAGE_PATH } from "@mygamingassistant/api-client/wow/data/races/ra
 import { SPELLBOOK_PATH } from "@mygamingassistant/api-client/wow/data/spellbook/spellbookConfig";
 import { AUCTION_HOUSE_PATH } from "./wowAuctionHouse";
 import { CRATES_PATH } from "./wowCrates";
+import { LIBRARY_PAGE_PATH } from "./wowLibrary";
 import { WRITS_PATH } from "./wowWrits";
 
 export const SERVER_STATUS_PAGE_PATH = "/wow-forever/server-status";
@@ -29,6 +30,7 @@ export const PHONE_WOW_PAGES: ReadonlySet<GameFeature["path"]> = new Set([
   SPELLBOOK_PATH,
   WRITS_PATH,
   CRATES_PATH,
+  LIBRARY_PAGE_PATH,
 ]);
 
 /** Menu pages that also have a page per entry, one segment below them. */
@@ -51,6 +53,7 @@ export const PHONE_WOW_DESCRIPTIONS: Readonly<Partial<Record<GameFeature["path"]
   [SPELLBOOK_PATH]: "Each class's spells: ranks, levels, costs, tooltips.",
   [WRITS_PATH]: "Each writ and its item, priced, cheapest first.",
   [CRATES_PATH]: "Each crate's cheapest fill and cost per reward.",
+  [LIBRARY_PAGE_PATH]: "Every library book, and the ones you've found.",
 };
 
 /** The menu's route inside the WoW stack. */
