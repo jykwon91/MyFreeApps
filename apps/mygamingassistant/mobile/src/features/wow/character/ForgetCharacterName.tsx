@@ -23,7 +23,7 @@ export default function ForgetCharacterName({ slug, name, onForgotten }: ForgetC
           forgetName();
           onForgotten?.();
         }}
-        variant="ghost"
+        variant="secondary"
       >
         {CHARACTER_COPY.forgetName(name)}
       </LoadingButton>
