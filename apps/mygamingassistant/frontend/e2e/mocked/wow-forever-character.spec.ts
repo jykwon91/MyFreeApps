@@ -292,20 +292,20 @@ test("the professions section lists the recipes a profession knows and opens its
   await expect(page).toHaveURL(/\/wow-forever\/professions\?p=tailoring&skill=148/);
 });
 
-test("recipes that fail to load are tried again in place, without the trainer or source files", async ({ page }) => {
+test("recipe colours that fail to load are tried again in place, without the trainer or source files", async ({ page }) => {
   await stubCharacter(page);
   let fail = true;
   const others: string[] = [];
   page.on("request", (request) => {
     if (/crafting\/classic\/(trainerSkills|sources)\.json/.test(request.url())) others.push(request.url());
   });
-  await page.route(/crafting\/tailoring\.json/, (route) => (fail ? route.abort() : route.continue()));
+  await page.route(/character\/recipeColors\.json/, (route) => (fail ? route.abort() : route.continue()));
   await page.goto("/wow-forever/character/jason-kwon");
   const panel = page.getByRole("region", { name: "Professions" });
   await panel.getByRole("button", { name: /Tailoring/ }).click();
   const recipes = panel.getByRole("region", { name: "Tailoring recipes" });
   await expect(recipes.getByText("Couldn't load the Tailoring recipes.")).toBeVisible();
-  // The card asks for the recipe file only (the loaded names' tooltips bring their own files).
+  // The card asks for the small recipe-colour file only (the loaded names' tooltips bring their own files).
   expect(others).toEqual([]);
 
   fail = false;

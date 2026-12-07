@@ -11,7 +11,7 @@
 import { enchantSlot } from "../../crafting/cheapestRoute";
 import { ENCHANTING_SKILL_LINE_ID, ENCHANT_SLOT_TARGETS } from "../../data/guild/guildHelpConfig";
 import type { StatWeights } from "../../data/weights/statWeights";
-import { recipeSpell } from "../character/characterProfessions";
+import { recipeSpell } from "../character/recipeSpell";
 import { enchantEffect } from "./enchantEffect";
 import { enchantValue } from "./enchantValue";
 import { guildHelpWeights } from "./guildHelpWeights";

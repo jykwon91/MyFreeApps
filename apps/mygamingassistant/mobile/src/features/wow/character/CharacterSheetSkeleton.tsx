@@ -1,11 +1,13 @@
-import { LoadingRegion, MIN_TOUCH_TARGET, Skeleton, useTheme } from "@platform/mobile";
+import { CHIP_HEIGHT, LoadingRegion, MIN_TOUCH_TARGET, Skeleton, useTheme } from "@platform/mobile";
 import { View } from "react-native";
 import {
   CHARACTER_ITEM_ICON_SIZE,
   CHARACTER_MESSAGES,
   CHARACTER_RENDER_HEIGHT,
   CHARACTER_SKELETON_CHIP_WIDTH,
+  CHARACTER_SECTION_IDS,
   CHARACTER_SKELETON_CHIPS,
+  CHARACTER_SKELETON_DUNGEON_ROWS,
   CHARACTER_SKELETON_SLOTS,
   CHARACTER_SKELETON_SUMMARY_ROWS,
   CHARACTER_SKELETON_TAB_ROWS,
@@ -59,6 +61,25 @@ export default function CharacterSheetSkeleton() {
         <Skeleton height={MIN_TOUCH_TARGET + spacing.lg} testID={CHARACTER_TEST_IDS.resistances} />
         <SkeletonLine textStyle={{ fontSize: fontSize.xs }} width="80%" />
       </View>
+      {CHARACTER_SECTION_IDS.map((id) => (
+        <View key={id} style={{ ...box, gap: spacing.xs, padding: spacing.md }} testID={CHARACTER_TEST_IDS[id]}>
+          <View style={{ minHeight: MIN_TOUCH_TARGET, justifyContent: "center" }}>
+            <SkeletonLine textStyle={{ fontSize: fontSize.lg }} width="35%" />
+          </View>
+          <SkeletonLine textStyle={{ fontSize: fontSize.sm }} width="60%" />
+          {id === "dungeons" ? <SkeletonLine textStyle={{ fontSize: fontSize.sm }} width="50%" /> : null}
+          {id === "dungeons"
+            ? Array.from({ length: CHARACTER_SKELETON_DUNGEON_ROWS }, (_, index) => (
+                <View key={index} style={{ gap: spacing.xs, paddingVertical: spacing.sm, borderTopWidth: 1, borderColor: colors.border }}>
+                  <SkeletonLine textStyle={{ fontSize: fontSize.md }} width="55%" />
+                  <SkeletonLine textStyle={{ fontSize: fontSize.sm }} width="75%" />
+                  <Skeleton height={CHIP_HEIGHT} width={CHARACTER_SKELETON_CHIP_WIDTH} />
+                </View>
+              ))
+            : null}
+          {id === "dungeons" ? <SkeletonLine textStyle={{ fontSize: fontSize.xs }} width="80%" /> : null}
+        </View>
+      ))}
     </LoadingRegion>
   );
 }

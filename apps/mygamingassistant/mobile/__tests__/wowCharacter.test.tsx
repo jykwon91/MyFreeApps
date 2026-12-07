@@ -20,7 +20,7 @@ import type { FakeRoute } from "@platform/mobile/test-support/types/FakeRoute";
 import { act, fireEvent, screen, within } from "@testing-library/react-native";
 import { router } from "expo-router";
 import { AccessibilityInfo, Keyboard, StyleSheet } from "react-native";
-import { CHARACTER_MESSAGES, CHARACTER_RESISTANCE_MIN_WIDTH, CHARACTER_TEST_IDS } from "../src/constants/wowCharacter";
+import { CHARACTER_MESSAGES, CHARACTER_RESISTANCE_MIN_WIDTH, CHARACTER_SECTION_IDS, CHARACTER_TEST_IDS } from "../src/constants/wowCharacter";
 import { PHONE_WOW_PAGES } from "../src/constants/wowMenu";
 import { store } from "../src/lib/store";
 import { renderApp } from "../test-support/renderApp";
@@ -286,7 +286,7 @@ describe("a character's sheet", () => {
     await renderApp(`${HUB}/Jason%20Kwon`);
     expect(await screen.findByRole("header", { name: "Jason Kwon" })).toBeTruthy();
     expect(screen.getByText("Level 37 Gnome Warlock · item level 28")).toBeTruthy();
-    for (const chip of ["Alliance", "PvP", "<topdeadcenter>"]) expect(screen.getByText(chip)).toBeTruthy();
+    for (const chip of ["Alliance", "PvP", "<topdeadcenter>"]) expect(within(screen.getByTestId(CHARACTER_TEST_IDS.chips)).getByText(chip)).toBeTruthy();
     expect(screen.getByText(/^From their last log out, /)).toBeTruthy();
     expect(readStored(RECENT_CHARACTERS_STORAGE_KEY, (raw) => raw as string[], [])).toEqual(["jason-kwon"]);
     await act(async () => router.back());
@@ -297,7 +297,7 @@ describe("a character's sheet", () => {
     api({ [ASK]: never });
     await renderApp(SHEET);
     await screen.findByRole("progressbar", { name: CHARACTER_MESSAGES.loadingSheet });
-    const blocks = ["render", "name", "line", "chips", "use", "gear", "slot", "stats", "summary", "statTabs", "tabLines", "resistances"] as const;
+    const blocks = ["render", "name", "line", "chips", "use", "gear", "slot", "stats", "summary", "statTabs", "tabLines", "resistances", ...CHARACTER_SECTION_IDS] as const;
     for (const block of blocks) expect(screen.getAllByTestId(CHARACTER_TEST_IDS[block], HIDDEN).length).toBeGreaterThan(0);
     store.dispatch(baseApi.util.resetApiState());
     api();

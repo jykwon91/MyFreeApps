@@ -29,7 +29,7 @@ export const PHONE_WOW_DETAIL_PAGES: ReadonlySet<GameFeature["path"]> = new Set(
  * the row's two lines.
  */
 export const PHONE_WOW_DESCRIPTIONS: Readonly<Partial<Record<GameFeature["path"], string>>> = {
-  [CHARACTER_PAGE_PATH]: "Look up a character: gear and stats.",
+  [CHARACTER_PAGE_PATH]: "Look up a character: gear, stats, professions.",
   [CLASSES_PATH]: "Roles, races, proficiencies and Forever changes.",
   [DOWNRANK_PATH]: "The best rank per mana and per second.",
   [HUNTER_PETS_PAGE_PATH]: "Pet families, abilities and tamable beasts.",

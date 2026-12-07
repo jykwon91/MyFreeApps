@@ -18,8 +18,8 @@ import {
   guideProfession,
   professionGuideHref,
   recipeColorAt,
-  recipeSpell,
 } from "@mygamingassistant/api-client/wow/lib/character/characterProfessions";
+import { recipeSpell } from "@mygamingassistant/api-client/wow/lib/character/recipeSpell";
 import { fitsNow } from "@mygamingassistant/api-client/wow/lib/character/characterDungeons";
 import { collectionsSummary } from "@mygamingassistant/api-client/wow/lib/character/characterCollections";
 import { pvpRankLabel, pvpSummary } from "@mygamingassistant/api-client/wow/lib/character/characterPvp";
@@ -717,11 +717,8 @@ describe("the professions panel", () => {
     expect(recipeSpell(2385)).toBe(3848);
     expect(recipeSpell(2359)).toBe(2963);
     expect(recipeSpell(999999)).toBeNull();
-    const lookup = new Map([
-      [2385, { yellow: 10, grey: 40 }],
-      [3848, { yellow: 120, grey: 160 }],
-    ]);
-    const groups = groupKnownRecipes([{ id: 2385, name: "Double-stitched Woolen Shoulders" }], 148, lookup);
+    const colors = { "2385": [120, 160] } as const;
+    const groups = groupKnownRecipes([{ id: 2385, name: "Double-stitched Woolen Shoulders" }], 148, colors);
     expect(groups).toEqual([{ color: "green", recipes: [{ id: 2385, name: "Double-stitched Woolen Shoulders" }] }]);
   });
 });

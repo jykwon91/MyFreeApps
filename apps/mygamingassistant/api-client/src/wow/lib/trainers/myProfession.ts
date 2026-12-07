@@ -1,4 +1,5 @@
-import { guideProfession, recipeSpell } from "../character/characterProfessions";
+import { guideProfession } from "../character/characterProfessions";
+import { recipeSpell } from "../character/recipeSpell";
 import type { CharacterResponse } from "../../types/character/characterResponse";
 import type { CraftingProfession } from "../../types/crafting";
 import type { MyProfession } from "../../types/trainers/myProfession";

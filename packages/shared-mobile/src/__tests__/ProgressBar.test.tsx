@@ -42,6 +42,8 @@ describe("ProgressBar", () => {
     await render(<ProgressBar accessibilityLabel="y" completed={3} total={10} tone="warning" />);
     expect(fillColor()).toBe(lightToneColors.warning.foreground);
     expect(fillColor()).not.toBe(primary);
+    await render(<ProgressBar accessibilityLabel="z" completed={3} total={10} tone="danger" />);
+    expect(fillColor()).toBe(lightToneColors.danger.foreground);
   });
 
   it("keeps the spoken value inside 0 to the total, however far over or under the count is", async () => {

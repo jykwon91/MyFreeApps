@@ -7,6 +7,7 @@ import {
   guideProfession,
   professionGuideHref,
 } from "@mygamingassistant/api-client/wow/lib/character/characterProfessions";
+import { CHARACTER_COPY } from "@mygamingassistant/api-client/wow/data/character/characterCopy";
 import { recipeProfession } from "@mygamingassistant/api-client/wow/lib/recipes/recipeProfession";
 import type { CharacterProfession } from "@mygamingassistant/api-client/wow/types/character/characterProfession";
 
@@ -21,7 +22,7 @@ export default function CharacterProfessionRecipes({ profession }: { profession:
           to={professionGuideHref(guide, profession.skill)}
           className="inline-flex min-h-11 items-center text-sm font-medium text-primary underline-offset-4 hover:underline"
         >
-          {profession.name} guide from {profession.skill}
+          {CHARACTER_COPY.professionGuide(profession.name, profession.skill)}
         </Link>
       )}
       {crafting && <CharacterCraftingRecipes profession={profession} crafting={crafting} />}

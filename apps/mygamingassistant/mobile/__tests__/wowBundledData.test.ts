@@ -13,17 +13,17 @@ const ROUTES = readdirSync(APP_DIR, { recursive: true, encoding: "utf8" })
   .map((path) => join(APP_DIR, path));
 const DATA = bundledFiles(ROUTES).filter((path) => path.startsWith(DATA_DIR) && path.endsWith(".json"));
 const NAMES = DATA.map((path) => relative(DATA_DIR, path).split("\\").join("/"));
-/** Room for data to grow with a patch, not for another feed to slip in. Raise it only with a page that reads the new data. */
-const DATA_CEILING_BYTES = 1_640_000;
+/** Room for data to grow with a patch, not for another feed to slip in. Raise it only with a page that reads the new data (the character sheet's talents, recipe colours and reputation groups took it from 1.64 MB to this). */
+const DATA_CEILING_BYTES = 1_950_000;
 
 describe("the generated data the phone app ships", () => {
   it("follows the screens' lazy loads", () => {
-    const read = ["changes/classic/talents.json", "changes/classic/spells.json", "races/races.json", "hunterPets/hunterPets.json", "hunterPets/classic/tamableBeasts.json", "spellbook/mage.json", "spellbook/classic/mage.json", "macros/macroNames.json", "downrank/spells.json", "downrank/classic/ranks.json", "icons/wowIcons.json"];
+    const read = ["changes/classic/talents.json", "changes/classic/spells.json", "races/races.json", "hunterPets/hunterPets.json", "hunterPets/classic/tamableBeasts.json", "spellbook/mage.json", "spellbook/classic/mage.json", "macros/macroNames.json", "downrank/spells.json", "downrank/classic/ranks.json", "icons/wowIcons.json", "talents/warlock.json", "talents/classic/warlock.json", "character/recipeColors.json", "character/reputationGroups.json"];
     expect(NAMES).toEqual(expect.arrayContaining(read));
   });
 
   it("leaves out the change feeds and item lists no screen reads", () => {
-    const unread = ["changes/items.json", "changes/itemsNew.json", "changes/quests.json", "changes/zones.json", "items/items.json"];
+    const unread = ["changes/items.json", "changes/itemsNew.json", "changes/quests.json", "changes/zones.json", "items/items.json", "professions/crafting/classic/sources.json", "professions/crafting/classic/trainerSkills.json", "professions/crafting/tailoring.json", "character/recipeSpells.json"];
     expect(NAMES.filter((name) => unread.includes(name))).toEqual([]);
   });
 

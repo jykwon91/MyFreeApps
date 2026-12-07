@@ -48,3 +48,5 @@ export const OTHER_GROUP_NAME = "Other";
 export const REPUTATIONS_FAILED_NOTE =
   "Blizzard didn't send this character's reputations. Log in and out once, then look again.";
 export const NO_REPUTATIONS_NOTE = "This character hasn't met any faction yet.";
+export const REPUTATIONS_FAILED_SUMMARY = "Couldn't load";
+export const NO_REPUTATIONS_SUMMARY = "None met yet";

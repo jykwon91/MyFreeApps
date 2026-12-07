@@ -1,11 +1,12 @@
 import clsx from "clsx";
-import { DUNGEON_STATUS } from "@mygamingassistant/api-client/wow/data/character/characterDungeonStatus";
+import { TONE_NAME } from "@mygamingassistant/api-client/wow/types/shared/toneName";
 import CharacterDungeonName from "@/games/wow-forever/components/character/CharacterDungeonName";
 import {
   belowRequiredLevel,
   dungeonDetail,
   dungeonStatus,
   dungeonStatusText,
+  dungeonStatusTone,
   fitsNow,
 } from "@mygamingassistant/api-client/wow/lib/character/characterDungeons";
 import type { CharacterDungeon } from "@mygamingassistant/api-client/wow/types/character/characterDungeon";
@@ -20,6 +21,7 @@ interface CharacterDungeonRowProps {
 /** One dungeon: name and final boss, its level, and done / not done. */
 export default function CharacterDungeonRow({ dungeon, level }: CharacterDungeonRowProps) {
   const status = dungeonStatus(dungeon);
+  const tone = dungeonStatusTone(status);
   return (
     <li
       className={clsx("flex flex-wrap items-start gap-x-3 gap-y-1 py-2", belowRequiredLevel(dungeon, level) && "opacity-60")}
@@ -38,8 +40,8 @@ export default function CharacterDungeonRow({ dungeon, level }: CharacterDungeon
         )}
         <span
           className={clsx(
-            status === DUNGEON_STATUS.DONE && "font-medium text-green-700 dark:text-green-300",
-            status !== DUNGEON_STATUS.DONE && "text-muted-foreground",
+            tone === TONE_NAME.success && "font-medium text-green-700 dark:text-green-300",
+            tone !== TONE_NAME.success && "text-muted-foreground",
           )}
         >
           {dungeonStatusText(dungeon)}

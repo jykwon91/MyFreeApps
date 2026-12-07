@@ -2,6 +2,12 @@ import type { CharacterResponse } from "@mygamingassistant/api-client/wow/types/
 import CharacterGear from "./CharacterGear";
 import CharacterHeader from "./CharacterHeader";
 import CharacterStatsSection from "./CharacterStatsSection";
+import CharacterCollectionsSection from "./sections/CharacterCollectionsSection";
+import CharacterDungeonsSection from "./sections/CharacterDungeonsSection";
+import CharacterProfessionsSection from "./sections/CharacterProfessionsSection";
+import CharacterPvpSection from "./sections/CharacterPvpSection";
+import CharacterReputationSection from "./sections/CharacterReputationSection";
+import CharacterTalentsSection from "./sections/CharacterTalentsSection";
 
 interface CharacterSheetProps {
   character: CharacterResponse;
@@ -16,6 +22,12 @@ export default function CharacterSheet({ character, answeredAt }: CharacterSheet
       <CharacterHeader answeredAt={answeredAt} character={character} />
       <CharacterGear character={character} />
       <CharacterStatsSection character={character} />
+      <CharacterProfessionsSection character={character} />
+      <CharacterReputationSection character={character} />
+      <CharacterTalentsSection character={character} />
+      <CharacterDungeonsSection character={character} />
+      <CharacterPvpSection character={character} />
+      <CharacterCollectionsSection character={character} />
     </>
   );
 }

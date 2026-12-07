@@ -1,7 +1,8 @@
 import clsx from "clsx";
 import RecipeRef from "@/games/wow-forever/components/recipes/RecipeRef";
 import { SKILL_COLOR_STYLE } from "@mygamingassistant/api-client/wow/data/professions/gathering/skillColorStyle";
-import { recipeSpell } from "@mygamingassistant/api-client/wow/lib/character/characterProfessions";
+import { recipeGroupHeading } from "@mygamingassistant/api-client/wow/lib/character/characterProfessions";
+import { recipeSpell } from "@mygamingassistant/api-client/wow/lib/character/recipeSpell";
 import type { KnownRecipeGroup } from "@mygamingassistant/api-client/wow/types/character/knownRecipeGroup";
 import type { RecipeProfession } from "@mygamingassistant/api-client/wow/types/recipes/recipeProfession";
 
@@ -20,7 +21,7 @@ export default function CharacterRecipeGroupList({ group, profession, otherLabel
     <div className="space-y-1" data-testid="character-recipe-group" data-color={group.color ?? "other"}>
       <h4 className="flex items-center gap-2 text-sm font-semibold">
         {style && <span className={clsx("h-2.5 w-2.5 rounded-full", style.swatch)} aria-hidden />}
-        {style?.label ?? otherLabel} · {group.recipes.length}
+        {recipeGroupHeading(group, otherLabel)}
       </h4>
       <ul className="grid gap-x-6 text-sm md:grid-cols-2">
         {group.recipes.map((recipe) => (

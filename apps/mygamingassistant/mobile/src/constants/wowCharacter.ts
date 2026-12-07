@@ -1,3 +1,4 @@
+import { CHARACTER_COPY } from "@mygamingassistant/api-client/wow/data/character/characterCopy";
 import { RETRY_MESSAGES } from "./retry";
 
 /** The phone's own words for the character pages; those the website says too are in the shared copy. */
@@ -15,6 +16,21 @@ export const CHARACTER_MESSAGES = {
   statGroup: "Stat group",
   resistance: (school: string, value: string) => `${school} resistance, ${value}`,
   resistances: "Resistances",
+  loadingTalents: "Loading the talents",
+  talentTrees: "Talent tree",
+  talentSets: "Saved talents",
+  talentTreeSelected: (tree: string, points: string) => `${tree}, ${points}`,
+  noPointsInTree: "No points in this tree.",
+  talentRank: (rank: number, max: number) => `Rank ${rank} of ${max}`,
+  talentRowLabel: (name: string, rank: number, max: number) => `${name}, rank ${rank} of ${max}`,
+  classicTextLabel: "Changed in Forever. Classic: ",
+  professionLabel: (name: string, skill: string, recipes: string) => `${name}, ${skill}, ${recipes}`,
+  reputationLabel: (name: string, standing: string, progress: string | null) => [name, standing, progress].filter(Boolean).join(", "),
+  reputationGroupLabel: (name: string, factions: string) => `${name}, ${factions}`,
+  sectionLabel: (title: string, summary: string) => `${title}, ${summary}`,
+  dungeonLabel: (title: string, detail: string, fits: boolean, status: string) => [title, detail, fits ? CHARACTER_COPY.fitsNow.toLowerCase() : null, status].filter(Boolean).join(", "),
+  showAll: (count: string) => `Show all ${count}`,
+  showingAll: (count: string, noun: string) => `Showing all ${count} ${noun}`,
 } as const;
 
 export const CHARACTER_TEST_IDS = {
@@ -35,7 +51,26 @@ export const CHARACTER_TEST_IDS = {
   statTabs: "wow-character-stat-tabs",
   tabLines: "wow-character-tab-lines",
   resistances: "wow-character-resistances",
+  professions: "wow-character-professions",
+  profession: "wow-character-profession",
+  recipeGroup: "wow-character-recipe-group",
+  reputation: "wow-character-reputation",
+  reputationGroup: "wow-character-reputation-group",
+  reputationRow: "wow-character-reputation-row",
+  talents: "wow-character-talents",
+  talentSet: "wow-character-talent-set",
+  talentRow: "wow-character-talent-row",
+  talentDetails: "wow-character-talent-details",
+  dungeons: "wow-character-dungeons",
+  dungeonRow: "wow-character-dungeon-row",
+  pvp: "wow-character-pvp",
+  collections: "wow-character-collections",
+  mounts: "wow-character-mounts",
+  pets: "wow-character-pets",
 } as const;
+
+/** The sections after the stats, in the sheet's order; each has a header showing its summary, and opens to show more. */
+export const CHARACTER_SECTION_IDS = ["professions", "reputation", "talents", "dungeons", "pvp", "collections"] as const;
 
 /** The routes of the hub and of one character, inside the WoW stack. */
 export const CHARACTER_HUB_ROUTE = "character/index";
@@ -63,4 +98,11 @@ export const CHARACTER_SKELETON_SLOTS = 6;
 export const CHARACTER_SKELETON_SUMMARY_ROWS = 7;
 export const CHARACTER_SKELETON_TAB_ROWS = 6;
 export const CHARACTER_SKELETON_CHIP_WIDTH = 72;
+/** The dungeons section is open on arrival, so its placeholder shows a few rows under its header. */
+export const CHARACTER_SKELETON_DUNGEON_ROWS = 3;
+export const CHARACTER_SKELETON_RECIPE_ROWS = 4;
+export const CHARACTER_SKELETON_TALENT_ROWS = 4;
+/** How many names a list on the sheet (mounts, pets, a colour of recipes) shows before "Show all". */
+export const CHARACTER_LIST_PREVIEW = 20;
+export const CHARACTER_TONE_DOT_SIZE = 10;
 export const CHARACTER_SKELETON_SELECTED_WIDTH = "60%";

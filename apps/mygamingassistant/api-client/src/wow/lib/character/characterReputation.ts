@@ -1,9 +1,11 @@
 import reputationGroups from "../../data/character/reputationGroups.json";
 import {
   NO_REPUTATIONS_NOTE,
+  NO_REPUTATIONS_SUMMARY,
   OTHER_GROUP_ID,
   OTHER_GROUP_NAME,
   REPUTATIONS_FAILED_NOTE,
+  REPUTATIONS_FAILED_SUMMARY,
   STANDING_TIER,
   STANDING_TONE_KEYS,
   STEAMWHEEDLE_GROUP_ID,
@@ -59,10 +61,15 @@ export function groupReputations(reputations: readonly CharacterReputation[], si
   return [...headed, { id: OTHER_GROUP_ID, name: OTHER_GROUP_NAME, reputations: [...other].sort(byName) }];
 }
 
-/** Why the section shows a note instead of reputations, or null when there are some. */
+/** How many factions the section lists: the rows that aren't a header sent as a row. */
+function listedFactions(reputations: readonly CharacterReputation[]): number {
+  return reputations.filter((reputation) => !HEADER_IDS.has(reputation.id)).length;
+}
+
+/** Why the section shows a note instead of reputations, or null when there are some to list. */
 export function characterReputationsNote(reputations: readonly CharacterReputation[] | null): string | null {
   if (reputations === null) return REPUTATIONS_FAILED_NOTE;
-  if (reputations.length === 0) return NO_REPUTATIONS_NOTE;
+  if (listedFactions(reputations) === 0) return NO_REPUTATIONS_NOTE;
   return null;
 }
 
@@ -95,4 +102,17 @@ export function guardsAttack(groupId: number, tier: number): boolean {
 /** "4 factions" / "1 faction". */
 export function formatFactionCount(count: number): string {
   return formatCount(count, "faction", "factions");
+}
+
+/** The headers open when the section first shows: the first one, so the character's own side is in view. */
+export function initiallyOpenReputationGroups(groups: readonly CharacterReputationGroup[]): ReadonlySet<number> {
+  return new Set(groups.slice(0, 1).map((group) => group.id));
+}
+
+/** The closed section's line: "14 factions". */
+export function reputationsSummary(reputations: readonly CharacterReputation[] | null): string {
+  if (reputations === null) return REPUTATIONS_FAILED_SUMMARY;
+  const factions = listedFactions(reputations);
+  if (factions === 0) return NO_REPUTATIONS_SUMMARY;
+  return formatFactionCount(factions);
 }

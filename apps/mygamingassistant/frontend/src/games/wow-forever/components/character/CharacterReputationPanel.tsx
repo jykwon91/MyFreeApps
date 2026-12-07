@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import CharacterReputationGroup from "@/games/wow-forever/components/character/CharacterReputationGroup";
 import CharacterSectionNote from "@/games/wow-forever/components/character/CharacterSectionNote";
-import { characterReputationsNote, groupReputations } from "@mygamingassistant/api-client/wow/lib/character/characterReputation";
+import { characterReputationsNote, groupReputations, initiallyOpenReputationGroups } from "@mygamingassistant/api-client/wow/lib/character/characterReputation";
 import type { CharacterResponse } from "@mygamingassistant/api-client/wow/types/character/characterResponse";
 import { CHARACTER_COPY } from "@mygamingassistant/api-client/wow/data/character/characterCopy";
 
@@ -15,7 +15,7 @@ export default function CharacterReputationPanel({ character }: { character: Cha
     () => groupReputations(character.reputations ?? [], character.faction),
     [character.reputations, character.faction],
   );
-  const [open, setOpen] = useState<ReadonlySet<number>>(() => new Set(groups.slice(0, 1).map((group) => group.id)));
+  const [open, setOpen] = useState<ReadonlySet<number>>(() => initiallyOpenReputationGroups(groups));
   const note = characterReputationsNote(character.reputations);
 
   function toggle(groupId: number) {
