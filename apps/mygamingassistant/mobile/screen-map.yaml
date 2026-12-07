@@ -49,8 +49,9 @@ routes:
     screen: (app)/wow-forever/index
   /wow-forever/ask:
     not_on_mobile: Not built for the phone yet.
+  # What items sell for on one US auction house, from Blizzard.
   /wow-forever/auction-house:
-    not_on_mobile: Not built for the phone yet.
+    screen: (app)/wow-forever/auction-house
   # What Forever changed from Classic: talents, class spells, items, quests and zones, old and new side by side.
   /wow-forever/changes:
     screen: (app)/wow-forever/changes

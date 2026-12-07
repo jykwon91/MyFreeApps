@@ -13,6 +13,7 @@ import { Platform } from "react-native";
 import { CHARACTER_HUB_ROUTE, CHARACTER_SHEET_ROUTE } from "../../../src/constants/wowCharacter";
 import { SERVER_STATUS_MESSAGES } from "../../../src/constants/serverStatus";
 import { ITEM_MESSAGES } from "../../../src/constants/wowItems";
+import { AUCTION_HOUSE_TITLE } from "../../../src/constants/wowAuctionHouse";
 import { WOW_GAME_NAME, WOW_MENU_ROUTE } from "../../../src/constants/wowMenu";
 import ParentBackButton from "../../../src/features/navigation/ParentBackButton";
 import FollowSelectedCharacter from "../../../src/features/wow/character/FollowSelectedCharacter";
@@ -34,6 +35,7 @@ export default function WowForeverLayout() {
           name={WOW_MENU_ROUTE}
           options={{ title: WOW_GAME_NAME, headerLeft: Platform.OS === "ios" ? () => <ParentBackButton /> : undefined }}
         />
+        <Stack.Screen name="auction-house" options={{ title: AUCTION_HOUSE_TITLE }} />
         <Stack.Screen name="changes" options={{ title: CHANGES_COPY.title }} />
         <Stack.Screen name={CHARACTER_HUB_ROUTE} options={{ title: CHARACTER_COPY.title }} />
         <Stack.Screen name={CHARACTER_SHEET_ROUTE} options={{ title: CHARACTER_COPY.title }} />

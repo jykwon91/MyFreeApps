@@ -18,6 +18,8 @@ describe("where a website path opens in the app", () => {
     "/wow-forever/macros?class=mage",
     "/wow-forever/downrank?class=priest",
     "/wow-forever/downrank?spell=priest-heal",
+    "/wow-forever/auction-house",
+    "/wow-forever/auction-house?house=horde&q=linen&quality=epic",
     "/wow-forever/changes",
     "/wow-forever/changes?cat=spells&class=mage&q=frost",
   ])("%s opens in the app", (href) => {

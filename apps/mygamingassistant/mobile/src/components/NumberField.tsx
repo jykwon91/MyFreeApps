@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Keyboard } from "react-native";
 import { NUMBER_FIELD_MESSAGES } from "../constants/numberField";
 import type { EmptiedNumber } from "../types/EmptiedNumber";
-import { parseWholeNumberDraft } from "../utils/parseWholeNumberDraft";
+import { parseNumberDraft } from "../utils/parseNumberDraft";
 
 interface NumberFieldProps {
   label: string;
@@ -31,6 +31,8 @@ interface NumberFieldProps {
    * `value`, and nothing is handed over, so a Clear leaves no part of what was typed behind. A fresh `key` would hand it over on unmount.
    */
   clearToken?: number;
+  /** Decimal places it takes (a decimal pad when above 0). Left out, whole numbers. */
+  decimals?: number;
 }
 
 const toText = (value: number | null) => (value === null ? "" : String(value));
@@ -42,17 +44,17 @@ function heldAfter(onTheWay: readonly (number | null)[], value: number | null): 
 }
 
 /**
- * A whole-number field that keeps what is being typed. Text that isn't a number in range stays on the screen without
+ * A number field that keeps what is being typed. Text that isn't a number in range stays on the screen without
  * taking effect; leaving the field puts the value in use back.
  */
-export default function NumberField({ label, value, onChange, min, max, hint, emptiedAs = null, commitOn = "change", invalidMessage, clearToken = 0 }: NumberFieldProps) {
+export default function NumberField({ label, value, onChange, min, max, hint, emptiedAs = null, commitOn = "change", invalidMessage, clearToken = 0, decimals = 0 }: NumberFieldProps) {
   const [text, setText] = useState(toText(value));
   const [lastValue, setLastValue] = useState(value);
   const [valueOnEntry, setValueOnEntry] = useState(value);
   // What typing has handed over that hasn't come back as `value` yet, oldest first. A caller may be slow about it.
   const [onTheWay, setOnTheWay] = useState<readonly (number | null)[]>([]);
   const [lastClearToken, setLastClearToken] = useState(clearToken);
-  const draft = parseWholeNumberDraft(text, min, max);
+  const draft = parseNumberDraft(text, min, max, decimals);
   if (clearToken !== lastClearToken) {
     setLastClearToken(clearToken);
     setOnTheWay([]);
@@ -79,10 +81,10 @@ export default function NumberField({ label, value, onChange, min, max, hint, em
     () => () => {
       if (commitOn !== "end") return;
       const { text: last, value: lastValue, onTheWay: handed, onChange: tell } = latest.current;
-      const typed = parseWholeNumberDraft(last, min, max);
+      const typed = parseNumberDraft(last, min, max, decimals);
       if (typed.kind === "valid" && typed.value !== heldAfter(handed, lastValue)) tell(typed.value);
     },
-    [commitOn, min, max],
+    [commitOn, min, max, decimals],
   );
 
   function hand(applied: number | null) {
@@ -92,7 +94,7 @@ export default function NumberField({ label, value, onChange, min, max, hint, em
 
   /** Hands over a number in range, or an emptied field where that amounts to something; any other text goes back to the value in use. */
   function commit() {
-    const typed = parseWholeNumberDraft(text, min, max);
+    const typed = parseNumberDraft(text, min, max, decimals);
     let applied: number | null | undefined;
     if (typed.kind === "valid") applied = typed.value;
     else if (typed.kind === "empty" && emptiedAs !== "valueOnEntry") applied = emptiedAs;
@@ -114,7 +116,7 @@ export default function NumberField({ label, value, onChange, min, max, hint, em
   function type(next: string) {
     setText(next);
     if (commitOn === "end") return;
-    const typed = parseWholeNumberDraft(next, min, max);
+    const typed = parseNumberDraft(next, min, max, decimals);
     let applied = valueOnEntry;
     if (typed.kind === "valid") applied = typed.value;
     else if (typed.kind === "empty" && emptiedAs !== "valueOnEntry") applied = emptiedAs;
@@ -129,8 +131,8 @@ export default function NumberField({ label, value, onChange, min, max, hint, em
 
   return (
     <FormField
-      {...FIELD_PRESETS.wholeNumber}
-      error={draft.kind === "invalid" ? (invalidMessage ?? NUMBER_FIELD_MESSAGES.outOfRange(min, max)) : undefined}
+      {...(decimals > 0 ? FIELD_PRESETS.decimal : FIELD_PRESETS.wholeNumber)}
+      error={draft.kind === "invalid" ? (invalidMessage ?? (decimals > 0 ? NUMBER_FIELD_MESSAGES.outOfRangeDecimals(min, max, decimals) : NUMBER_FIELD_MESSAGES.outOfRange(min, max))) : undefined}
       hint={hint}
       label={label}
       onBlur={commitOn === "end" ? commit : leave}

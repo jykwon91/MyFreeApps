@@ -8,11 +8,13 @@ import { ITEM_PAGE_PATH } from "@mygamingassistant/api-client/wow/data/itemPages
 import { MACROS_PAGE_PATH } from "@mygamingassistant/api-client/wow/data/macros/macroClassFilter";
 import { RACES_PAGE_PATH } from "@mygamingassistant/api-client/wow/data/races/racesConfig";
 import { SPELLBOOK_PATH } from "@mygamingassistant/api-client/wow/data/spellbook/spellbookConfig";
+import { AUCTION_HOUSE_PATH } from "./wowAuctionHouse";
 
 export const SERVER_STATUS_PAGE_PATH = "/wow-forever/server-status";
 
 /** The WoW Forever pages the phone has. A page joins the menu, the Games tab and the screen map together. */
 export const PHONE_WOW_PAGES: ReadonlySet<GameFeature["path"]> = new Set([
+  AUCTION_HOUSE_PATH,
   CHANGES_PATH,
   CHARACTER_PAGE_PATH,
   CLASSES_PATH,
@@ -33,6 +35,7 @@ export const PHONE_WOW_DETAIL_PAGES: ReadonlySet<GameFeature["path"]> = new Set(
  * the row's two lines.
  */
 export const PHONE_WOW_DESCRIPTIONS: Readonly<Partial<Record<GameFeature["path"], string>>> = {
+  [AUCTION_HOUSE_PATH]: "What any item sells for on the auction house.",
   [CHANGES_PATH]: "What Forever changed, old and new side by side.",
   [CHARACTER_PAGE_PATH]: "Look up a character: gear, stats, professions.",
   [CLASSES_PATH]: "Roles, races, proficiencies and Forever changes.",

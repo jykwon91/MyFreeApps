@@ -311,3 +311,25 @@ describe("a whole-number field that hands over when it is left", () => {
     expect(changed).not.toHaveBeenCalled();
   });
 });
+
+describe("a number field with decimals", () => {
+  function Gold() {
+    const [value, setValue] = useState<number | null>(null);
+    return <NumberField commitOn="end" decimals={4} label="Gold" max={100} min={0} onChange={(next) => { changed(next); setValue(next); }} value={value} />;
+  }
+  const gold = () => screen.getByLabelText(/^Gold/);
+
+  it("uses a decimal pad, hands over a number with decimals when it is left, and says the places it takes for text it refuses", async () => {
+    await render(<Gold />);
+    expect(gold().props.keyboardType).toBe("decimal-pad");
+    await fireEvent.changeText(gold(), "12.5");
+    expect(changed).not.toHaveBeenCalled();
+    await fireEvent(gold(), "blur");
+    expect(changed.mock.calls).toEqual([[12.5]]);
+    await fireEvent.changeText(gold(), "1.23456");
+    expect(screen.getByText("Enter a number from 0 to 100, with up to 4 decimal places.")).toBeTruthy();
+    await fireEvent(gold(), "blur");
+    expect(changed.mock.calls).toEqual([[12.5]]);
+    expect(screen.getByDisplayValue("12.5")).toBeTruthy();
+  });
+});

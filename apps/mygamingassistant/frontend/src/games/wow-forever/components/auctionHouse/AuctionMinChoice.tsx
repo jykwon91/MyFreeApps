@@ -1,5 +1,5 @@
 import AuctionFilterChips from "@/games/wow-forever/components/auctionHouse/AuctionFilterChips";
-import { MIN_CHOICE_ANY } from "@mygamingassistant/api-client/wow/data/auctionHouse/auctionFilterOptions";
+import { choiceMinimum, pickedChoice } from "@mygamingassistant/api-client/wow/lib/auctionHouse/minChoice";
 import type { AuctionChipOption } from "@mygamingassistant/api-client/wow/types/auctionHouse/auctionChipOption";
 
 interface AuctionMinChoiceProps {
@@ -17,8 +17,8 @@ export default function AuctionMinChoice({ legend, chips, value, onChange, testI
     <AuctionFilterChips
       legend={legend}
       options={chips}
-      value={[value === null ? MIN_CHOICE_ANY : String(value)]}
-      onToggle={(id) => onChange(id === MIN_CHOICE_ANY || id === String(value) ? null : Number(id))}
+      value={[pickedChoice(value)]}
+      onToggle={(id) => onChange(choiceMinimum(id, value))}
       testId={testId}
     />
   );
