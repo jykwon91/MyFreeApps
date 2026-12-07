@@ -46,7 +46,7 @@ export default function AuctionListEmpty({ status, message, clearLabel, onClear,
   return (
     <View style={{ gap: spacing.sm, paddingVertical: spacing.lg }}>
       <Text style={{ fontSize: fontSize.md, color: colors.foreground }}>{message}</Text>
-      {clearLabel ? (
+      {clearLabel && status === "empty" ? (
         <LoadingButton onPress={onClear} variant="secondary">
           {clearLabel}
         </LoadingButton>

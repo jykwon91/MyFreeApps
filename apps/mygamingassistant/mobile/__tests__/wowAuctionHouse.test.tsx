@@ -240,6 +240,12 @@ describe("while the prices load", () => {
     expect(await screen.findByText("No PvP · Alliance auction prices yet.")).toBeTruthy();
     expect(screen.queryByText(/match/)).toBeNull();
   });
+
+  it("offers no Clear filters when the house has no prices, since clearing cannot help", async () => {
+    await open(`${PAGE}?quality=epic`, []);
+    expect(await screen.findByText("No PvP · Alliance auction prices yet.")).toBeTruthy();
+    expect(screen.queryByText("Clear filters")).toBeNull();
+  });
 });
 
 describe("offline with saved prices", () => {
