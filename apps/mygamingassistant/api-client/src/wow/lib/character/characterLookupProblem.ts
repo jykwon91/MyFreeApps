@@ -20,6 +20,13 @@ export function canRetryLookup(error: unknown): boolean {
   return status !== 400 && status !== 404;
 }
 
+/** Whether a failed lookup is the server being out of reach (no answer, or a 5xx), not Blizzard or the limits saying no. */
+export function isServerUnreachable(error: unknown): boolean {
+  if (!error) return false;
+  const status = statusOf(error);
+  return status === undefined || status >= 500;
+}
+
 /** A failed lookup (RTK Query's `{ status, data }`) in words. */
 export function characterLookupProblem(error: unknown): string {
   const status = statusOf(error);

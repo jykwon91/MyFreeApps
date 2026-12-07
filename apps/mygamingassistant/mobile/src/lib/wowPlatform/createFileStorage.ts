@@ -1,21 +1,21 @@
 import type { WowStorage } from "@mygamingassistant/api-client/wow/types/platform/wowStorage";
 import { reportClientError } from "@platform/mobile";
-import { File, Paths } from "expo-file-system";
+import { type Directory, File, Paths } from "expo-file-system";
 import { parseStoredTexts } from "../../utils/parseStoredTexts";
 
 /**
- * The WoW pages' saved values, in one file in the app's documents, read and written synchronously as the shared code
+ * The WoW pages' saved values, in one file (in the app's documents unless `folder` says otherwise), read and written synchronously as the shared code
  * needs. It's read once; after that the copy in memory is the truth, since nothing else writes the file. Nothing here
  * throws: a file that can't be read counts as empty, and a value that can't be written lasts until the app closes.
  * Both are reported.
  */
-export function createFileStorage(fileName: string): WowStorage {
+export function createFileStorage(fileName: string, folder: Directory | string = Paths.document): WowStorage {
   let texts: Map<string, string> | null = null;
 
   function load(): Map<string, string> {
     if (texts) return texts;
     try {
-      const file = new File(Paths.document, fileName);
+      const file = new File(folder, fileName);
       texts = file.exists ? parseStoredTexts(file.textSync()) : new Map();
     } catch (error) {
       reportClientError({ description: "Couldn't read the saved WoW settings", error, code: "wow_storage_read_failed" });
@@ -26,7 +26,7 @@ export function createFileStorage(fileName: string): WowStorage {
 
   function save(next: Map<string, string>): void {
     try {
-      new File(Paths.document, fileName).writeSync(JSON.stringify(Object.fromEntries(next)));
+      new File(folder, fileName).writeSync(JSON.stringify(Object.fromEntries(next)));
     } catch (error) {
       reportClientError({ description: "Couldn't save the WoW settings for next time", error, code: "wow_storage_write_failed" });
     }

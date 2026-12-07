@@ -15,10 +15,11 @@ import UseCharacter from "./UseCharacter";
 interface CharacterHeaderProps {
   character: CharacterResponse;
   answeredAt: number;
+  isSaved: boolean;
 }
 
 /** The picture, who the character is, when Blizzard last saw them, and the way to set MGA's pages to them. */
-export default function CharacterHeader({ character, answeredAt }: CharacterHeaderProps) {
+export default function CharacterHeader({ character, answeredAt, isSaved }: CharacterHeaderProps) {
   const { colors, spacing, fontSize } = useTheme();
   const name = characterFullName(character);
   const guild = characterGuildTag(character.guild);
@@ -26,7 +27,7 @@ export default function CharacterHeader({ character, answeredAt }: CharacterHead
   const itemLevel = level === null ? "" : ` · ${CHARACTER_COPY.itemLevel(level)}`;
   return (
     <View style={{ gap: spacing.sm }}>
-      <CharacterRender answeredAt={answeredAt} character={character} />
+      <CharacterRender answeredAt={answeredAt} character={character} isSaved={isSaved} />
       <Text accessibilityRole="header" style={{ fontSize: fontSize.xl, fontWeight: "700", color: colors.foreground }} testID={CHARACTER_TEST_IDS.name}>
         {name}
       </Text>
@@ -48,8 +49,9 @@ export default function CharacterHeader({ character, answeredAt }: CharacterHead
       {character.last_login ? (
         <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>{CHARACTER_COPY.lastLogOut(relativeTime(character.last_login))}</Text>
       ) : null}
-      <UseCharacter character={character} />
-      <CharacterKeepControls name={name} slug={character.slug} />
+      {/* On a saved sheet a change here would blank the screen being read (the buttons go with the selection). */}
+      {isSaved ? null : <UseCharacter character={character} />}
+      {isSaved ? null : <CharacterKeepControls name={name} slug={character.slug} />}
     </View>
   );
 }

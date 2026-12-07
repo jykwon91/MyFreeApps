@@ -13,6 +13,7 @@ import {
   CHARACTER_RENDER_HEIGHT,
   CHARACTER_RENDER_ICON_SIZE,
   CHARACTER_TEST_IDS,
+  SAVED_SHEET_MESSAGES,
 } from "../../../constants/wowCharacter";
 import { characterRenderCacheKey } from "../../../utils/characterRenderCacheKey";
 import { characterRenderUri } from "../../../utils/characterRenderUri";
@@ -20,20 +21,24 @@ import { characterRenderUri } from "../../../utils/characterRenderUri";
 interface CharacterRenderProps {
   character: CharacterResponse;
   answeredAt: number;
+  /** From the saved sheet: no picture is kept, so none is asked for. */
+  isSaved: boolean;
 }
 
 /** Blizzard's picture of the character in their gear on a dark backdrop, or why there is none. */
-export default function CharacterRender({ character, answeredAt }: CharacterRenderProps) {
+export default function CharacterRender({ character, answeredAt, isSaved }: CharacterRenderProps) {
   const { spacing, radius, fontSize } = useTheme();
   const uri = characterRenderUri(character.slug);
   const { failed, onError } = useImageFailed(`${uri} ${answeredAt}`);
-  const missing = !character.has_render ? CHARACTER_COPY.noRender : CHARACTER_MESSAGES.pictureFailed;
+  let missing: string = CHARACTER_MESSAGES.pictureFailed;
+  if (isSaved) missing = SAVED_SHEET_MESSAGES.pictureNotSaved;
+  else if (!character.has_render) missing = CHARACTER_COPY.noRender;
   return (
     <View
       style={{ height: CHARACTER_RENDER_HEIGHT, alignItems: "center", justifyContent: "center", padding: spacing.md, borderRadius: radius.md, backgroundColor: CHARACTER_RENDER_BACKGROUND }}
       testID={CHARACTER_TEST_IDS.render}
     >
-      {character.has_render && !failed ? (
+      {character.has_render && !failed && !isSaved ? (
         <Image
           accessibilityLabel={CHARACTER_COPY.renderAlt(characterFullName(character))}
           accessible

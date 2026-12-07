@@ -13,6 +13,7 @@ import { SERVER_STATUS_MESSAGES } from "../../../src/constants/serverStatus";
 import { WOW_GAME_NAME, WOW_MENU_ROUTE } from "../../../src/constants/wowMenu";
 import ParentBackButton from "../../../src/features/navigation/ParentBackButton";
 import FollowSelectedCharacter from "../../../src/features/wow/character/FollowSelectedCharacter";
+import SavedCharacterSheetKeeper from "../../../src/features/wow/character/SavedCharacterSheetKeeper";
 
 // A cold deep link to a WoW page still has the menu underneath.
 export const unstable_settings = { anchor: WOW_MENU_ROUTE };
@@ -23,6 +24,7 @@ export default function WowForeverLayout() {
     <>
       {/* On every WoW page. */}
       <FollowSelectedCharacter />
+      <SavedCharacterSheetKeeper />
       <Stack screenOptions={stackOptions}>
         {/* iOS draws no back button on a nested stack's first screen; Android already does. */}
         <Stack.Screen

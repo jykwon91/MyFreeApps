@@ -13,6 +13,7 @@ import { router } from "expo-router";
 import { AccessibilityInfo } from "react-native";
 import { CHARACTER_TEST_IDS } from "../src/constants/wowCharacter";
 import { DOWNRANK_TEST_IDS } from "../src/constants/wowDownrank";
+import { discardSavedCharacterSheet } from "../src/lib/savedCharacterSheet";
 import { store } from "../src/lib/store";
 import { renderApp } from "../test-support/renderApp";
 import { jasonKwon } from "../test-support/wowCharacterFixtures";
@@ -46,6 +47,8 @@ beforeEach(() => {
   writeStored(RECENT_CHARACTERS_STORAGE_KEY, []);
   getWowPlatform().storage.remove(PLAYER_OVERRIDES_STORAGE_KEY);
   savePlayer();
+  // An earlier test's saved sheet would stand in for a failed lookup.
+  discardSavedCharacterSheet();
   store.dispatch(baseApi.util.resetApiState());
   announce.mockClear();
   serve({ [ASK]: ok(jasonKwon()) });
