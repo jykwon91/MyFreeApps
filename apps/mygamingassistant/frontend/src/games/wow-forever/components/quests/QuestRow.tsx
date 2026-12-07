@@ -1,9 +1,7 @@
 import { Link } from "react-router-dom";
-import { FACTION_NAME } from "@mygamingassistant/api-client/wow/data/factionNames";
-import { questLevelText } from "@mygamingassistant/api-client/wow/lib/dungeons/describeQuest";
+import { questRowMeta } from "@mygamingassistant/api-client/wow/lib/quests/questRowMeta";
 import { questPageHref } from "@mygamingassistant/api-client/wow/lib/quests/questPageHref";
 import type { QuestIndexEntry } from "@mygamingassistant/api-client/wow/types/quests/questIndexEntry";
-import { FACTION } from "@mygamingassistant/api-client/wow/types/worldMap";
 
 interface QuestRowProps {
   quest: QuestIndexEntry;
@@ -14,9 +12,7 @@ interface QuestRowProps {
 /** One quest in the quest list: name (or "Quest #id"), level, zone and faction. */
 export default function QuestRow({ quest, seenIds, zoneName }: QuestRowProps) {
   const title = quest.name ?? `Quest #${quest.id}`;
-  const factionLabel = quest.side === FACTION.neutral ? null : FACTION_NAME[quest.side];
-  const level = questLevelText(quest);
-  const meta = [level, factionLabel, zoneName].filter(Boolean).join(" · ");
+  const meta = questRowMeta(quest, zoneName);
   const isSeen = seenIds.has(quest.id);
   return (
     <li data-testid="quest-row" data-quest-id={quest.id}>

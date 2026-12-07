@@ -1,3 +1,4 @@
+import { orderedRange } from "../filters/orderedRange";
 import { RARE_FIT_LEVELS_ABOVE, RARE_FIT_LEVELS_BELOW } from "../../data/rares/raresConfig";
 import type { Rare } from "../../types/rares/rare";
 import type { RareFilters } from "../../types/rares/rareFilters";
@@ -14,7 +15,8 @@ export function fitsLevel(rare: Rare, level: number): boolean {
  * the player has a level.
  */
 export function filterRares(rares: readonly Rare[], filters: RareFilters, playerLevel: number | null): Rare[] {
-  const { zoneId, minLevel, maxLevel, fitsMyLevel, confirmedOnly } = filters;
+  const { zoneId, fitsMyLevel, confirmedOnly } = filters;
+  const { low: minLevel, high: maxLevel } = orderedRange(filters.minLevel, filters.maxLevel);
   const fitLevel = fitsMyLevel ? playerLevel : null;
   return rares.filter((rare) => {
     if (confirmedOnly && rare.seenOn === null) return false;

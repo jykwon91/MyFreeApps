@@ -1,4 +1,5 @@
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
+import { RARES_NOTE } from "@mygamingassistant/api-client/wow/data/rares/raresCopy";
 import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
 
 interface RaresNoteProps {
@@ -10,20 +11,17 @@ interface RaresNoteProps {
 export default function RaresNote({ confirmedCount }: RaresNoteProps) {
   return (
     <details className="rounded-xl border bg-card p-3 text-sm sm:p-4" data-testid="rares-note">
-      <summary className="min-h-[44px] cursor-pointer content-center font-medium">Where this list comes from</summary>
+      <summary className="min-h-[44px] cursor-pointer content-center font-medium">{RARES_NOTE.summary}</summary>
       <div className="mt-2 space-y-2 text-muted-foreground">
         <p>
-          The list is every rare and rare elite in Classic data <ProvenanceBadge provenance={PROVENANCE.classic} />, with
-          their levels, where they spawn and what they drop. Forever may have moved a rare, changed its loot or removed it.
-          Only a rare's own items are listed, not random drops.
+          {RARES_NOTE.classicBefore} <ProvenanceBadge provenance={PROVENANCE.classic} />
+          {RARES_NOTE.classicAfter}
         </p>
         <p>
-          The game only learns about a creature once a player meets it. Rares our copy of WoW Forever has met are marked{" "}
-          <ProvenanceBadge provenance={PROVENANCE.seen} /> with the day it met them, and use Forever's own name and
-          classification{confirmedCount !== null ? ` — ${confirmedCount} so far` : ""}. Use “Confirmed in Forever” to see
-          only those. More are confirmed each time the game data is refreshed, including rares new in Forever.
+          {RARES_NOTE.seenBefore} <ProvenanceBadge provenance={PROVENANCE.seen} />
+          {RARES_NOTE.seenAfter(confirmedCount)}
         </p>
-        <p>Rares respawn on a timer and don't always show; any faction can fight them.</p>
+        <p>{RARES_NOTE.respawn}</p>
       </div>
     </details>
   );

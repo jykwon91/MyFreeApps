@@ -1,3 +1,4 @@
+import { FACTION, type Faction } from "../../types/worldMap";
 import type { QuestFilter } from "../../types/quests/questFilter";
 
 export const DEFAULT_QUEST_FILTER: QuestFilter = {
@@ -10,12 +11,14 @@ export const DEFAULT_QUEST_FILTER: QuestFilter = {
   seenInGame: false,
 };
 
+const SIDES: readonly Faction[] = [FACTION.alliance, FACTION.horde, FACTION.neutral];
+
 /** Reads the quest filter from URL search params. */
 export function parseQuestFilter(params: URLSearchParams): QuestFilter {
   const q = params.get("q") ?? "";
   const rawZone = params.get("zone");
   const zoneId = rawZone !== null ? (Number.isFinite(Number(rawZone)) ? Number(rawZone) : null) : null;
-  const side = params.get("side") ?? null;
+  const side = SIDES.find((s) => s === params.get("side")) ?? null;
   const rawMin = params.get("min");
   const rawMax = params.get("max");
   const minLevel = rawMin !== null && Number.isFinite(Number(rawMin)) ? Number(rawMin) : null;
@@ -25,15 +28,20 @@ export function parseQuestFilter(params: URLSearchParams): QuestFilter {
   return { q, zoneId, side, minLevel, maxLevel, isNew, seenInGame };
 }
 
-/** Writes the quest filter to URL search params (omits defaults). */
-export function writeQuestFilter(filter: QuestFilter): URLSearchParams {
-  const p = new URLSearchParams();
-  if (filter.q) p.set("q", filter.q);
-  if (filter.zoneId !== null) p.set("zone", String(filter.zoneId));
-  if (filter.side !== null) p.set("side", filter.side);
-  if (filter.minLevel !== null) p.set("min", String(filter.minLevel));
-  if (filter.maxLevel !== null) p.set("max", String(filter.maxLevel));
-  if (filter.isNew) p.set("new", "1");
-  if (filter.seenInGame) p.set("seen", "1");
+function setOrDelete(params: URLSearchParams, key: string, value: string | null): void {
+  if (value) params.set(key, value);
+  else params.delete(key);
+}
+
+/** The filter written onto a copy of `base` (other params stay), leaving out whatever is at its default. */
+export function writeQuestFilter(filter: QuestFilter, base: URLSearchParams = new URLSearchParams()): URLSearchParams {
+  const p = new URLSearchParams(base);
+  setOrDelete(p, "q", filter.q);
+  setOrDelete(p, "zone", filter.zoneId === null ? null : String(filter.zoneId));
+  setOrDelete(p, "side", filter.side);
+  setOrDelete(p, "min", filter.minLevel === null ? null : String(filter.minLevel));
+  setOrDelete(p, "max", filter.maxLevel === null ? null : String(filter.maxLevel));
+  setOrDelete(p, "new", filter.isNew ? "1" : null);
+  setOrDelete(p, "seen", filter.seenInGame ? "1" : null);
   return p;
 }

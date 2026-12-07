@@ -3,15 +3,14 @@ import QuestList from "@/games/wow-forever/components/quests/QuestList";
 import QuestListSkeleton from "@/games/wow-forever/components/quests/QuestListSkeleton";
 import WowPageHeader from "@/games/wow-forever/components/shared/WowPageHeader";
 import { QUESTS_STATUS } from "@mygamingassistant/api-client/wow/data/quests/questsConfig";
+import { QUESTS_COPY } from "@mygamingassistant/api-client/wow/data/quests/questsCopy";
 import { useDocumentTitle } from "@/games/wow-forever/hooks/useDocumentTitle";
 import { useQuestIndex } from "@mygamingassistant/api-client/wow/hooks/useQuestIndex";
-import { useQuestSeen } from "@mygamingassistant/api-client/wow/hooks/useQuestSeen";
 
 /** /wow-forever/quests — searchable, filterable list of all quests the Forever client knows. */
 export default function WowQuestsPage() {
   useDocumentTitle("Quests · WoW Forever");
   const state = useQuestIndex();
-  const { seenIds } = useQuestSeen();
   return (
     <div className="p-4 sm:p-8 space-y-4 max-w-4xl">
       <WowPageHeader
@@ -21,10 +20,10 @@ export default function WowQuestsPage() {
         backLabel="Back to WoW Forever"
       />
       {state.status === QUESTS_STATUS.error ? (
-        <LoadErrorRetry message="Couldn't load the quest list." onRetry={state.retry} retrying={false} />
+        <LoadErrorRetry message={QUESTS_COPY.loadError} onRetry={state.retry} retrying={state.retrying} />
       ) : null}
       {state.status === QUESTS_STATUS.ready ? (
-        <QuestList index={state.data} seenIds={seenIds} />
+        <QuestList index={state.data.index} seenIds={state.data.seenIds} />
       ) : null}
       {state.status === QUESTS_STATUS.loading ? <QuestListSkeleton /> : null}
     </div>

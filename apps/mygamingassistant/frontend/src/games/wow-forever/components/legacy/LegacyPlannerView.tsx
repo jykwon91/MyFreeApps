@@ -3,16 +3,22 @@ import LegacyPlanner from "@/games/wow-forever/components/legacy/LegacyPlanner";
 import LegacyRewards from "@/games/wow-forever/components/legacy/LegacyRewards";
 import LegacySummary from "@/games/wow-forever/components/legacy/LegacySummary";
 import { LEGACY_CHECKLIST_STORAGE_KEY } from "@mygamingassistant/api-client/wow/data/legacy/legacyConfig";
+import { useClearChecklist } from "@/games/wow-forever/hooks/useClearChecklist";
+import { checkedCount } from "@mygamingassistant/api-client/wow/lib/checklists/checkedCount";
 import { useChecklist } from "@mygamingassistant/api-client/wow/hooks/useChecklist";
 import { useLegacyPlan } from "@mygamingassistant/api-client/wow/hooks/useLegacyPlan";
 import { earnedPoints } from "@mygamingassistant/api-client/wow/lib/legacy/legacyChallengeCounts";
 import { totalSpent } from "@mygamingassistant/api-client/wow/lib/legacy/legacyRules";
 import type { LegacyData } from "@mygamingassistant/api-client/wow/types/legacy/legacyData";
 
+const cleared = (count: number): string => `Cleared ${count} ticks`;
+
 /** The loaded page: summary, planner, challenges and rank rewards. */
 export default function LegacyPlannerView({ data }: { data: LegacyData }) {
   const planState = useLegacyPlan(data);
-  const { checked, toggle, reset } = useChecklist(data.challengeIds, LEGACY_CHECKLIST_STORAGE_KEY);
+  const checklist = useChecklist(LEGACY_CHECKLIST_STORAGE_KEY);
+  const { checked, toggle } = checklist;
+  const clearTicks = useClearChecklist(checklist, data.challengeIds, cleared);
   return (
     <>
       <LegacySummary
@@ -26,9 +32,10 @@ export default function LegacyPlannerView({ data }: { data: LegacyData }) {
       <LegacyChallenges
         categories={data.categories}
         checked={checked}
+        doneCount={checkedCount(data.challengeIds, checked)}
         total={data.challengeIds.length}
         onToggle={toggle}
-        onClear={reset}
+        onClear={clearTicks}
       />
       <LegacyRewards rewards={data.rewards} rankMax={data.rankMax} />
     </>

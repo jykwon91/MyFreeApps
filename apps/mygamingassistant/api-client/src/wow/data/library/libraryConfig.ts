@@ -28,4 +28,4 @@ export const LIBRARY_EMPTY = {
 } as const;
 
 /** The library data's load states (`LibraryState.status`). */
-export const LIBRARY_STATUS = { idle: "idle", loading: "loading", ready: "ready", error: "error" } as const;
+export const LIBRARY_STATUS = { loading: "loading", ready: "ready", error: "error" } as const;

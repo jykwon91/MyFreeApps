@@ -1,6 +1,12 @@
 [
   {
     "date": "2026-12-07",
+    "title": "Undo for cleared ticks, and ranges that work backwards",
+    "summary": "Clearing your seen / killed rares, found library books, manual dungeon ticks or any checklist now shows an Undo button. Unticking a quest step that also unticks the ones after it says so and can be undone. On Quests and Rares, typing a higher level in \"from\" than in \"to\" now shows the quests or rares between the two instead of an empty list. A tick for a rare or book that a data refresh removed is no longer lost when you tick another.",
+    "to": "/wow-forever/rares"
+  },
+  {
+    "date": "2026-12-07",
     "title": "Items level range works backwards too",
     "summary": "On the Items page, typing a higher level in \"from\" than in \"to\" (50 to 20) now shows the items between the two instead of an empty list.",
     "to": "/wow-forever/items"

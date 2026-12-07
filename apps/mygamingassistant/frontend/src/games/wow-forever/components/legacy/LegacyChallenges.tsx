@@ -4,13 +4,15 @@ import type { LegacyCategory } from "@mygamingassistant/api-client/wow/types/leg
 interface LegacyChallengesProps {
   categories: readonly LegacyCategory[];
   checked: ReadonlySet<string>;
+  /** How many of the listed challenges are ticked. */
+  doneCount: number;
   total: number;
   onToggle: (id: string) => void;
   onClear: () => void;
 }
 
 /** Every challenge that earns Legacy points, by category, with a tick list kept in this browser. */
-export default function LegacyChallenges({ categories, checked, total, onToggle, onClear }: LegacyChallengesProps) {
+export default function LegacyChallenges({ categories, checked, doneCount, total, onToggle, onClear }: LegacyChallengesProps) {
   return (
     <section aria-labelledby="legacy-challenges-heading" className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -20,7 +22,7 @@ export default function LegacyChallenges({ categories, checked, total, onToggle,
         <button
           type="button"
           onClick={onClear}
-          disabled={checked.size === 0}
+          disabled={doneCount === 0}
           className="min-h-[44px] rounded-md border px-3 text-sm hover:bg-muted/40 disabled:opacity-40"
         >
           Clear ticks
@@ -29,7 +31,7 @@ export default function LegacyChallenges({ categories, checked, total, onToggle,
       <p className="text-sm text-muted-foreground">
         Each challenge earns its points once for the whole account. Tick the ones you've done:{" "}
         <span data-testid="legacy-ticked-count">
-          {checked.size} of {total} done
+          {doneCount} of {total} done
         </span>
         . Ticks are saved in this browser only.
       </p>

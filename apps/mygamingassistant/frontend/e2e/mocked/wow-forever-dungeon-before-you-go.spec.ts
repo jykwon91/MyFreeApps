@@ -76,6 +76,13 @@ test("ticking a step ticks the ones before it, says what's next, and survives a 
   await expect(step(defiasLine(page), 1).getByRole("checkbox")).toBeChecked();
   for (const n of [2, 3, 4]) await expect(step(defiasLine(page), n).getByRole("checkbox")).not.toBeChecked();
 
+  // It says so, and Undo puts back exactly those steps.
+  await expect(page.getByText("Unticked 3 quests", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Undo" }).click();
+  for (const n of [1, 2, 3, 4]) await expect(step(defiasLine(page), n).getByRole("checkbox")).toBeChecked();
+  await step(defiasLine(page), 2).getByRole("checkbox").uncheck();
+  for (const n of [2, 3, 4]) await expect(step(defiasLine(page), n).getByRole("checkbox")).not.toBeChecked();
+
   // The two dungeon quests at the end are side by side: ticking one leaves the other.
   await step(defiasLine(page), 7).getByRole("checkbox").check();
   await expect(step(defiasLine(page), 6).getByRole("checkbox")).toBeChecked();

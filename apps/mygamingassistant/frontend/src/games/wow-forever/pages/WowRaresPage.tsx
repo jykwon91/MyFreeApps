@@ -22,7 +22,7 @@ export default function WowRaresPage() {
       />
       <RaresNote confirmedCount={data ? data.rares.filter((r) => r.seenOn !== null).length : null} />
       {state.status === RARES_STATUS.error ? (
-        <LoadErrorRetry message="Couldn't load the rares." onRetry={state.retry} retrying={false} />
+        <LoadErrorRetry message="Couldn't load the rares." onRetry={state.retry} retrying={state.retrying} />
       ) : null}
       {data ? <RaresList data={data} /> : null}
       {state.status === RARES_STATUS.loading || state.status === RARES_STATUS.idle ? <RaresSkeleton /> : null}
