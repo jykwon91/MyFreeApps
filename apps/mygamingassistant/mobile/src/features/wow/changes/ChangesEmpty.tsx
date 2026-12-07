@@ -2,9 +2,9 @@ import { CHANGE_CATEGORY_LABEL } from "@mygamingassistant/api-client/wow/data/ch
 import { CHANGES_COPY } from "@mygamingassistant/api-client/wow/data/changes/changesCopy";
 import type { ChangeCategory } from "@mygamingassistant/api-client/wow/types/changes/changeCategory";
 import type { ChangeFeedState } from "@mygamingassistant/api-client/wow/types/changes/changeFeedState";
-import { LoadingButton, SectionError, useTheme } from "@platform/mobile";
-import { Text, View } from "react-native";
+import { SectionError } from "@platform/mobile";
 import { CHANGE_MESSAGES } from "../../../constants/wowChanges";
+import ListEmptyWithClear from "../shared/ListEmptyWithClear";
 import ChangesListSkeleton from "./ChangesListSkeleton";
 
 interface ChangesEmptyProps {
@@ -17,7 +17,6 @@ interface ChangesEmptyProps {
 
 /** What the list shows in place of rows: the loading outline, a retry in place, or "no changes match" with the button that clears what's set. */
 export default function ChangesEmpty({ state, category, clearLabel, onClear }: ChangesEmptyProps) {
-  const { colors, spacing, fontSize } = useTheme();
   if (state.status === "loading") return <ChangesListSkeleton />;
   if (state.status === "error") {
     return (
@@ -30,14 +29,5 @@ export default function ChangesEmpty({ state, category, clearLabel, onClear }: C
       />
     );
   }
-  return (
-    <View style={{ gap: spacing.sm, paddingVertical: spacing.lg }}>
-      <Text style={{ fontSize: fontSize.md, color: colors.foreground }}>{CHANGES_COPY.empty}</Text>
-      {clearLabel ? (
-        <LoadingButton onPress={onClear} variant="secondary">
-          {clearLabel}
-        </LoadingButton>
-      ) : null}
-    </View>
-  );
+  return <ListEmptyWithClear clearLabel={clearLabel} message={CHANGES_COPY.empty} onClear={onClear} />;
 }

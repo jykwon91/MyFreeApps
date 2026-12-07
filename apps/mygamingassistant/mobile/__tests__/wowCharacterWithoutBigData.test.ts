@@ -14,8 +14,8 @@ const APP_DIR = join(__dirname, "../app");
 const DATA_DIR = join(__dirname, "../../api-client/src/wow/data");
 const BIG_FILE_BYTES = 15_000;
 const OWN_TEST = /^(icons|items)\//;
-/** The Macros screen names its macros from this 17 KB list as it opens, and nothing else reads it. */
-const READ_BY_ITS_SCREEN = new Set(["macros/macroNames.json"]);
+/** The Macros screen names its macros from this 17 KB list as it opens, and the Writs screen draws its cards from this 27 KB one (they show at once, before the prices); nothing else reads them. */
+const READ_BY_ITS_SCREEN = new Set(["macros/macroNames.json", "professions/writs/writs.json"]);
 
 const slashed = (path: string) => path.split("\\").join("/");
 

@@ -9,6 +9,7 @@ import { crateTierCounts } from "@mygamingassistant/api-client/wow/lib/crates/cr
 import type { CrateFilters } from "@mygamingassistant/api-client/wow/types/crates/crateFilters";
 import type { CrateRow } from "@mygamingassistant/api-client/wow/types/crates/crateRow";
 import type { CrateSort } from "@mygamingassistant/api-client/wow/types/crates/crateSort";
+import { professionCountText } from "@mygamingassistant/api-client/wow/lib/professionTiers/professionCountText";
 
 interface CratesFiltersProps {
   /** Every crate, unfiltered: the counts are worked out from these. */
@@ -39,7 +40,7 @@ export default function CratesFilters({ rows, shown, filters, sort, onFilters, o
       </div>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
         <p className="text-sm text-muted-foreground" data-testid="crates-count">
-          Showing {shown} of {rows.length}
+          {professionCountText(shown, rows.length)}
         </p>
         {filters.tier !== null || filters.query !== "" ? (
           <Button type="button" variant="secondary" size="sm" className="min-h-[44px]" onClick={onClear}>
