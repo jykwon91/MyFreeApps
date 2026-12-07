@@ -12,8 +12,8 @@ function plural(n: number, unit: string): string {
  * auction-house prices were updated. It's coarse on purpose, so small clock
  * drift doesn't confuse readers.
  */
-export function relativeTime(isoString: string): string {
-  const diffMs = Date.now() - new Date(isoString).getTime();
+export function relativeTime(isoString: string, now: number = Date.now()): string {
+  const diffMs = now - new Date(isoString).getTime();
   const diffSeconds = Math.floor(diffMs / 1000);
   if (diffSeconds < 10) return "just now";
   if (diffSeconds < 60) return `${diffSeconds} seconds ago`;

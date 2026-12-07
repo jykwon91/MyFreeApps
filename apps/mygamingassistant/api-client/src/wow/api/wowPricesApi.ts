@@ -1,4 +1,5 @@
 import { baseApi } from "@platform/core/store/baseApi";
+import { PRICES_CACHE_SECONDS } from "../data/priceCache";
 import { followPriceRefresh } from "../prices/followPriceRefresh";
 import type { PriceHouse } from "../types/priceHouse";
 import type { PriceListResponse } from "../types/priceListResponse";
@@ -6,8 +7,6 @@ import type { PriceRefreshBaseline } from "../types/priceRefreshBaseline";
 import type { PriceRefreshResponse } from "../types/priceRefreshResponse";
 import type { PriceRefreshState } from "../types/priceRefreshState";
 
-/** Prices change every few hours at most, so a page keeps the ones it has for 10 minutes. */
-const PRICES_CACHE_SECONDS = 600;
 
 export const wowPricesApi = baseApi.injectEndpoints({
   endpoints: (build) => ({

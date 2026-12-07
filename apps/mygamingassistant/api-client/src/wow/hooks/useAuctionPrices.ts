@@ -1,3 +1,6 @@
+import { useEffect, useMemo } from "react";
+import { PRICES_CACHE_SECONDS } from "../data/priceCache";
+import { getWowPlatform } from "../lib/platform/wowPlatform";
 import { LOAD_STATUS } from "../data/loadStatus";
 import type { LoadStatus } from "../types/loadStatus";
 import { useGetWowPricesQuery } from "../api/wowPricesApi";
@@ -6,6 +9,7 @@ import { usePlayerSettings } from "./usePlayerSettings";
 import { mapPriceList } from "../prices/auctionPrices";
 import { playerPriceFaction } from "../prices/priceFaction";
 import type { AuctionPrices } from "../types/auctionPrices";
+import type { PriceOrigin } from "../types/priceOrigin";
 import type { PriceFaction } from "../types/priceFaction";
 import type { PriceListResponse } from "../types/priceListResponse";
 import type { PriceServer } from "../types/priceServer";
@@ -17,6 +21,10 @@ export interface AuctionPricesState {
   faction: PriceFaction;
   /** Null while loading or after an error, so every price reads as unknown. */
   prices: AuctionPrices | null;
+  /** "saved" while the prices on screen are the set kept on the device, not Blizzard's answer just now. */
+  origin: PriceOrigin;
+  /** True when the last read failed but prices are still on screen (held or saved): they may be out of date. */
+  refreshFailed: boolean;
   retry: () => void;
   retrying: boolean;
 }
@@ -42,10 +50,20 @@ export function useAuctionPrices(faction?: PriceFaction, server: PriceServer = D
   const [player] = usePlayerSettings();
   const wanted = faction ?? playerPriceFaction(player.faction);
   // `currentData`, not `data`: after a house switch `data` still holds the old house's prices.
-  const { currentData: data, isError, isFetching, refetch } = useGetWowPricesQuery({ server, faction: wanted });
+  const { currentData: data, isError, isFetching, refetch } = useGetWowPricesQuery(
+    { server, faction: wanted },
+    { refetchOnMountOrArgChange: PRICES_CACHE_SECONDS, refetchOnFocus: true },
+  );
+  const { priceArchive } = getWowPlatform();
+  const saved = useMemo(() => (data ? null : priceArchive.read({ server, faction: wanted })), [data, priceArchive, server, wanted]);
+  useEffect(() => {
+    if (data && data.items.length > 0) priceArchive.save({ server, faction: wanted }, data);
+  }, [data, priceArchive, server, wanted]);
+
   const retry = () => void refetch();
   const house = { server, faction: wanted };
-  if (data) return { status: LOAD_STATUS.ready, ...house, prices: mapOnce(data), retry, retrying: false };
-  if (isError) return { status: LOAD_STATUS.error, ...house, prices: null, retry, retrying: isFetching };
-  return { status: LOAD_STATUS.loading, ...house, prices: null, retry, retrying: false };
+  if (data) return { status: LOAD_STATUS.ready, ...house, prices: mapOnce(data), origin: "live", refreshFailed: isError, retry, retrying: false };
+  if (saved) return { status: LOAD_STATUS.ready, ...house, prices: mapOnce(saved), origin: "saved", refreshFailed: isError, retry, retrying: isFetching };
+  if (isError) return { status: LOAD_STATUS.error, ...house, prices: null, origin: "live", refreshFailed: false, retry, retrying: isFetching };
+  return { status: LOAD_STATUS.loading, ...house, prices: null, origin: "live", refreshFailed: false, retry, retrying: false };
 }

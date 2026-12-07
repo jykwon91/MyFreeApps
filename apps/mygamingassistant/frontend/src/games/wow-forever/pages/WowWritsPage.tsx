@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import LoadErrorRetry from "@/components/game/LoadErrorRetry";
 import AuctionFactionSwitch from "@/games/wow-forever/components/auctionHouse/AuctionFactionSwitch";
 import AuctionPriceFreshness from "@/games/wow-forever/components/auctionHouse/AuctionPriceFreshness";
@@ -9,9 +9,12 @@ import WritsFilters from "@/games/wow-forever/components/writs/WritsFilters";
 import WritsGrid from "@/games/wow-forever/components/writs/WritsGrid";
 import { WRITS_FILE } from "@mygamingassistant/api-client/wow/data/professions/writs/writsData";
 import { WRITS_SUBTITLE } from "@mygamingassistant/api-client/wow/data/professions/writs/writsCopy";
+import { PROFESSION_SEARCH_DEBOUNCE_MS, PROFESSION_SEARCH_PARAM } from "@mygamingassistant/api-client/wow/data/professions/professionTiers/viewParams";
+import { couldntLoadPricesText } from "@mygamingassistant/api-client/wow/data/prices/priceCopy";
 import { LOAD_STATUS } from "@mygamingassistant/api-client/wow/data/loadStatus";
 import { useAuctionHouseFaction } from "@mygamingassistant/api-client/wow/hooks/useAuctionHouseFaction";
 import { useAuctionPrices } from "@mygamingassistant/api-client/wow/hooks/useAuctionPrices";
+import { useDebouncedSearchParam } from "@mygamingassistant/api-client/wow/hooks/useDebouncedSearchParam";
 import { useDocumentTitle } from "@/games/wow-forever/hooks/useDocumentTitle";
 import { useWritView } from "@mygamingassistant/api-client/wow/hooks/useWritView";
 import { buildWritRows } from "@mygamingassistant/api-client/wow/lib/writs/buildWritRows";
@@ -36,7 +39,14 @@ export default function WowWritsPage() {
     [prices, house],
   );
   const locations = useMemo(() => knownLocations(WRITS_FILE.turnIns), []);
-  const { view, setFilters, setSort, toggleSort, clearFilters, search } = useWritView(locations);
+  const { view, setFilters, setSort, toggleSort, clearFilters: clearView } = useWritView(locations);
+  const search = useDebouncedSearchParam(PROFESSION_SEARCH_PARAM, PROFESSION_SEARCH_DEBOUNCE_MS);
+  const { setText } = search;
+  const clearFilters = useCallback(() => {
+    // Empty the box too: typed text not yet in the link would otherwise be written back by the debounce.
+    setText("");
+    clearView();
+  }, [setText, clearView]);
   const visible = useMemo(() => sortWritRows(filterWritRows(rows, view.filters), view.sort), [rows, view]);
 
   return (
@@ -50,7 +60,7 @@ export default function WowWritsPage() {
       <AuctionFactionSwitch value={house} onChange={setHouse} />
       <AuctionPriceFreshness faction={house} />
       {status === LOAD_STATUS.error ? (
-        <LoadErrorRetry message="Couldn't load prices — showing writs without prices." onRetry={retry} retrying={retrying} />
+        <LoadErrorRetry message={couldntLoadPricesText("showing writs without prices")} onRetry={retry} retrying={retrying} />
       ) : null}
       <WritsFilters
         rows={rows}

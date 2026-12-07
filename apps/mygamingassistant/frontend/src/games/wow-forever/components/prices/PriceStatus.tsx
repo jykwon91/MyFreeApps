@@ -1,5 +1,6 @@
 import LoadErrorRetry from "@/components/game/LoadErrorRetry";
 import PriceCredit from "@/games/wow-forever/components/prices/PriceCredit";
+import { couldntLoadPricesText } from "@mygamingassistant/api-client/wow/data/prices/priceCopy";
 import { useAuctionPrices } from "@mygamingassistant/api-client/wow/hooks/useAuctionPrices";
 import type { PriceFaction } from "@mygamingassistant/api-client/wow/types/priceFaction";
 
@@ -22,7 +23,7 @@ export default function PriceStatus({ withoutPrices, hideError = false, faction 
   if (status === "ready" && prices) return <PriceCredit prices={prices} />;
   if (status === "error" && hideError) return null;
   if (status === "error") {
-    return <LoadErrorRetry message={`Couldn't load prices — ${withoutPrices}.`} onRetry={retry} retrying={retrying} />;
+    return <LoadErrorRetry message={couldntLoadPricesText(withoutPrices)} onRetry={retry} retrying={retrying} />;
   }
   return (
     <div aria-busy="true" aria-label="Loading auction prices" data-testid="price-credit-skeleton">

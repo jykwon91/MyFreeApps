@@ -8,7 +8,7 @@ import { REGION_STORAGE_KEY } from "@mygamingassistant/api-client/wow/hooks/useW
 import type { PriceFaction } from "@mygamingassistant/api-client/wow/types/priceFaction";
 import type { PriceHouse } from "@mygamingassistant/api-client/wow/types/priceHouse";
 import type { PriceListResponse } from "@mygamingassistant/api-client/wow/types/priceListResponse";
-import { PRICE_COLUMNS, pricesFailed, pricesLoading, pricesReady } from "@/test/auctionPricesStub";
+import { PRICE_COLUMNS, pricesFailed, pricesLoading, pricesReady, PRICES_QUERY_OPTIONS } from "@/test/auctionPricesStub";
 import { iconSources, itemIconFile } from "./wowIconFiles";
 
 const usePricesQuery = vi.hoisted(() => vi.fn());
@@ -96,7 +96,7 @@ describe("Auction house page", () => {
     saveFaction("H");
     answerPerFaction();
     renderPage();
-    expect(usePricesQuery).toHaveBeenLastCalledWith({ server: "pvp", faction: "horde" });
+    expect(usePricesQuery).toHaveBeenLastCalledWith({ server: "pvp", faction: "horde" }, PRICES_QUERY_OPTIONS);
     expect(screen.getByRole("radio", { name: "Horde" })).toHaveAttribute("aria-checked", "true");
     expect(screen.getByTestId("price-credit")).toHaveTextContent("(PvP · Horde AH, US)");
   });
@@ -105,25 +105,25 @@ describe("Auction house page", () => {
     answerPerFaction();
     renderPage("/wow-forever/auction-house?q=cloth");
     await userEvent.click(screen.getByRole("radio", { name: "Horde" }));
-    expect(usePricesQuery).toHaveBeenLastCalledWith({ server: "pvp", faction: "horde" });
+    expect(usePricesQuery).toHaveBeenLastCalledWith({ server: "pvp", faction: "horde" }, PRICES_QUERY_OPTIONS);
     expect(JSON.parse(window.localStorage.getItem(PLAYER_SETTINGS_STORAGE_KEY) ?? "{}").faction).toBe("H");
     expect(screen.getByTestId("search")).toHaveTextContent("?q=cloth");
 
     await userEvent.click(screen.getByRole("radio", { name: "Blackwater" }));
-    expect(usePricesQuery).toHaveBeenLastCalledWith({ server: "pvp", faction: "neutral" });
+    expect(usePricesQuery).toHaveBeenLastCalledWith({ server: "pvp", faction: "neutral" }, PRICES_QUERY_OPTIONS);
     expect(screen.getByTestId("search")).toHaveTextContent("house=neutral");
     expect(JSON.parse(window.localStorage.getItem(PLAYER_SETTINGS_STORAGE_KEY) ?? "{}").faction).toBe("H");
     expect(screen.getByTestId("price-credit")).toHaveTextContent("(PvP · Blackwater AH, US)");
 
     await userEvent.click(screen.getByRole("radio", { name: "Alliance" }));
-    expect(usePricesQuery).toHaveBeenLastCalledWith({ server: "pvp", faction: "alliance" });
+    expect(usePricesQuery).toHaveBeenLastCalledWith({ server: "pvp", faction: "alliance" }, PRICES_QUERY_OPTIONS);
     expect(screen.getByTestId("search")).not.toHaveTextContent("house=");
   });
 
   it("opens on ?house= (an Ask link) without changing the saved faction", () => {
     answerPerFaction();
     renderPage("/wow-forever/auction-house?q=wool&house=neutral");
-    expect(usePricesQuery).toHaveBeenLastCalledWith({ server: "pvp", faction: "neutral" });
+    expect(usePricesQuery).toHaveBeenLastCalledWith({ server: "pvp", faction: "neutral" }, PRICES_QUERY_OPTIONS);
     expect(window.localStorage.getItem(PLAYER_SETTINGS_STORAGE_KEY)).toBeNull();
     expect(rows()).toHaveLength(1);
   });
@@ -131,7 +131,7 @@ describe("Auction house page", () => {
   it("ignores a ?house= that isn't an auction house", () => {
     answerPerFaction();
     renderPage("/wow-forever/auction-house?house=goblins");
-    expect(usePricesQuery).toHaveBeenLastCalledWith({ server: "pvp", faction: "alliance" });
+    expect(usePricesQuery).toHaveBeenLastCalledWith({ server: "pvp", faction: "alliance" }, PRICES_QUERY_OPTIONS);
   });
 
   it("filters as you type and keeps the search in the URL", async () => {
@@ -160,7 +160,7 @@ describe("Auction house page", () => {
     answerPerFaction();
     renderPage();
     expect(screen.queryByRole("radiogroup", { name: "Region" })).toBeNull();
-    expect(usePricesQuery).toHaveBeenLastCalledWith({ server: "pvp", faction: "alliance" });
+    expect(usePricesQuery).toHaveBeenLastCalledWith({ server: "pvp", faction: "alliance" }, PRICES_QUERY_OPTIONS);
     expect(screen.getByTestId("price-credit")).toHaveTextContent("US)");
   });
 

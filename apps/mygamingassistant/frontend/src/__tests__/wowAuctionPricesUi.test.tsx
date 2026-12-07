@@ -12,7 +12,7 @@ import { PLAYER_SETTINGS_STORAGE_KEY } from "@mygamingassistant/api-client/wow/h
 import { REGION_STORAGE_KEY } from "@mygamingassistant/api-client/wow/hooks/useWowRegion";
 import { mapPriceList } from "@mygamingassistant/api-client/wow/prices/auctionPrices";
 import type { PriceHouse } from "@mygamingassistant/api-client/wow/types/priceHouse";
-import { priceList, pricesLoading, pricesReady } from "@/test/auctionPricesStub";
+import { priceList, pricesLoading, pricesReady, PRICES_QUERY_OPTIONS } from "@/test/auctionPricesStub";
 
 const usePricesQuery = vi.hoisted(() => vi.fn());
 vi.mock("@mygamingassistant/api-client/wow/api/wowPricesApi", () => ({ useGetWowPricesQuery: usePricesQuery }));
@@ -113,14 +113,14 @@ describe("whose prices: your faction's, US only", () => {
     render(<PriceStatus withoutPrices="showing routes without prices" />);
     expect(screen.getByTestId("price-credit")).toHaveTextContent(/^Prices from Blizzard \(PvP · Alliance AH, US\) · updated /);
     expect(screen.queryByRole("combobox", { name: "Region" })).toBeNull();
-    expect(usePricesQuery).toHaveBeenLastCalledWith({ server: "pvp", faction: "alliance" });
+    expect(usePricesQuery).toHaveBeenLastCalledWith({ server: "pvp", faction: "alliance" }, PRICES_QUERY_OPTIONS);
   });
 
   it("follows the saved faction, and ignores the server status region", () => {
     saveFaction("H");
     window.localStorage.setItem(REGION_STORAGE_KEY, JSON.stringify("eu"));
     render(<PriceStatus withoutPrices="showing routes without prices" />);
-    expect(usePricesQuery).toHaveBeenLastCalledWith({ server: "pvp", faction: "horde" });
+    expect(usePricesQuery).toHaveBeenLastCalledWith({ server: "pvp", faction: "horde" }, PRICES_QUERY_OPTIONS);
     expect(screen.getByTestId("price-credit")).toHaveTextContent("(PvP · Horde AH, US)");
   });
 

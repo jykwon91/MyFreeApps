@@ -15,7 +15,7 @@ import { LEGACY_PRICES_STORAGE_KEY, PRICE_OVERRIDES_STORAGE_KEY } from "@mygamin
 import { FACTION } from "@mygamingassistant/api-client/wow/types/worldMap";
 import type { CraftingFile, CraftingProfession, TrainerSkills } from "@mygamingassistant/api-client/wow/types/crafting";
 import { NOT_SOLD_YET } from "@mygamingassistant/api-client/wow/crafting/autoPriceText";
-import { priceList, pricesFailed, pricesReady } from "@/test/auctionPricesStub";
+import { priceList, pricesFailed, pricesReady, PRICES_QUERY_OPTIONS } from "@/test/auctionPricesStub";
 
 const usePricesQuery = vi.hoisted(() => vi.fn());
 vi.mock("@mygamingassistant/api-client/wow/api/wowPricesApi", () => ({ useGetWowPricesQuery: usePricesQuery }));
@@ -77,7 +77,7 @@ describe("auction prices on a crafting guide", () => {
     expect(routeSection().getByText(/^Priced \d+ of \d+ materials automatically\.$/)).toBeInTheDocument();
     const credit = screen.getByTestId("price-credit");
     expect(credit).toHaveTextContent(/Prices from Blizzard \(PvP · Alliance AH, US\) · updated/);
-    expect(usePricesQuery).toHaveBeenLastCalledWith({ server: "pvp", faction: "alliance" });
+    expect(usePricesQuery).toHaveBeenLastCalledWith({ server: "pvp", faction: "alliance" }, PRICES_QUERY_OPTIONS);
 
     await userEvent.click(within(routeSection().getByRole("radiogroup", { name: "Route" })).getByRole("radio", { name: "Default" }));
     expect(routeSection().getByText("Default route")).toBeInTheDocument();

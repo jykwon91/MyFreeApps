@@ -13,6 +13,7 @@ import gearFactsUrl from "@mygamingassistant/api-client/wow/data/gear/gearFacts.
 import itemCategoriesUrl from "@mygamingassistant/api-client/wow/data/items/itemCategories.json?url";
 import itemsUrl from "@mygamingassistant/api-client/wow/data/items/items.json?url";
 import { turnstileSiteKey } from "@/games/wow-forever/lib/humanCheckAvailability";
+import { NO_PRICE_ARCHIVE } from "@mygamingassistant/api-client/wow/lib/platform/noPriceArchive";
 import type { WowPlatform } from "@mygamingassistant/api-client/wow/types/platform/wowPlatform";
 import { fetchJsonFile } from "@/games/wow-forever/web/fetchJsonFile";
 import { fetchWalkFile } from "@/games/wow-forever/web/fetchWalkFile";
@@ -44,6 +45,7 @@ export const webPlatform: WowPlatform = {
     walkGraph: fetchWalkFile,
   },
   toast: { success: showSuccess, error: showError },
+  priceArchive: NO_PRICE_ARCHIVE,
   randomUuid: webRandomUuid,
   turnstileSiteKey,
   preloadImage: webPreloadImage,

@@ -1,3 +1,4 @@
+import type { PriceArchive } from "./priceArchive";
 import type { WowDataFiles } from "./wowDataFiles";
 import type { WowSearchParams } from "./wowSearchParams";
 import type { WowStorage } from "./wowStorage";
@@ -10,6 +11,8 @@ export interface WowPlatform {
   visitStorage: WowVisitStorage;
   dataFiles: WowDataFiles;
   toast: WowToasts;
+  /** The last price answer per auction house, kept on the device. */
+  priceArchive: PriceArchive;
   /** A random v4 UUID. */
   randomUuid: () => string;
   /** The Cloudflare Turnstile public site key built into the app; empty when it has none. */
