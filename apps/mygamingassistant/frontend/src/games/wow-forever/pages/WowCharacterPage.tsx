@@ -9,6 +9,7 @@ import { useDocumentTitle } from "@/games/wow-forever/hooks/useDocumentTitle";
 import { useNewestCharacterOnOpen } from "@/games/wow-forever/hooks/useNewestCharacterOnOpen";
 import { useRecentCharacters } from "@mygamingassistant/api-client/wow/hooks/useRecentCharacters";
 import { characterSlugFromName } from "@mygamingassistant/api-client/wow/lib/character/characterSlug";
+import { isLookupOnly } from "@mygamingassistant/api-client/wow/lib/character/lookupOnlyState";
 import { parseBackLink } from "@mygamingassistant/api-client/wow/lib/shared/backLinkState";
 import { CHARACTER_COPY } from "@mygamingassistant/api-client/wow/data/character/characterCopy";
 
@@ -18,7 +19,8 @@ export default function WowCharacterPage() {
   const { slug: rawSlug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
   // Kept through a lookup so the back arrow still returns to wherever the visitor came from (the guild page).
-  const cameFrom = parseBackLink(useLocation().state);
+  const { state } = useLocation();
+  const cameFrom = parseBackLink(state);
   const back = cameFrom ?? CHARACTER_DEFAULT_BACK;
   const [recent, remember] = useRecentCharacters();
   const newestOnOpen = useNewestCharacterOnOpen(recent);
@@ -31,7 +33,8 @@ export default function WowCharacterPage() {
     if (shown) remember(shown.slug);
   }, [shown, remember]);
 
-  if (!rawSlug && newestOnOpen) return <Navigate to={`${CHARACTER_PAGE_PATH}/${newestOnOpen}`} state={cameFrom ?? undefined} replace />;
+  // Forgetting a name lands here, and must not open another: the visitor is choosing.
+  if (!rawSlug && newestOnOpen && !isLookupOnly(state)) return <Navigate to={`${CHARACTER_PAGE_PATH}/${newestOnOpen}`} state={cameFrom ?? undefined} replace />;
 
   return (
     <div className="p-4 sm:p-8 space-y-4 max-w-5xl">

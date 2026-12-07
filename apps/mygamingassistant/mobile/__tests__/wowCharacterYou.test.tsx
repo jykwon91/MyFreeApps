@@ -58,7 +58,8 @@ describe("the hub's faction, class and level", () => {
     expect(within(youCard()).getByText(PLAYER_SETTINGS_COPY.intro)).toBeTruthy();
     await fireEvent.press(within(youCard()).getByRole("radio", { name: "Horde" }));
     expect(saved()).toMatchObject({ faction: FACTION.horde });
-    expect(announce).toHaveBeenCalledWith(PLAYER_SETTINGS_COPY.factionSet(FACTION.horde));
+    // The radio says it is selected itself, so it is not announced as well.
+    expect(announce).not.toHaveBeenCalled();
     await fireEvent.press(within(youCard()).getByRole("button", { name: /^Class, / }));
     await fireEvent.press(screen.getByRole("radio", { name: "Mage" }));
     expect(saved()).toMatchObject({ classId: "mage", faction: FACTION.horde });
@@ -128,6 +129,17 @@ describe("the hub's faction, class and level", () => {
     expect(screen.getByText(CHARACTER_COPY.fromCharacter("Jason Kwon"))).toBeTruthy();
   });
 
+  it("says nothing about the character's values until Blizzard has given them, only that they were typed over", async () => {
+    serve({ [ASK]: () => ({ status: 502, data: { detail: "down" } }) });
+    savePlayer({ characterSlug: "jason-kwon" });
+    await renderApp(HUB);
+    await screen.findByTestId(CHARACTER_TEST_IDS.selected);
+    expect(screen.queryByText(/^From /)).toBeNull();
+    await act(async () => writeStored(PLAYER_OVERRIDES_STORAGE_KEY, ["level"]));
+    expect(await screen.findByText(CHARACTER_COPY.changedFrom("Jason Kwon"))).toBeTruthy();
+    expect(screen.queryByRole("button", { name: CHARACTER_COPY.resetButton("Jason Kwon") })).toBeNull();
+  });
+
   it("says nothing about a character when none is selected", async () => {
     await renderApp(HUB);
     expect(screen.queryByText(/^From /)).toBeNull();
@@ -137,7 +149,8 @@ describe("the hub's faction, class and level", () => {
 
 describe("the downrank calculator's way back to the selected character", () => {
   it("clears the address back to the character's class and level, keeping Back where it was", async () => {
-    savePlayer({ characterSlug: "jason-kwon" });
+    savePlayer({ characterSlug: "jason-kwon", faction: FACTION.horde });
+    writeStored(PLAYER_OVERRIDES_STORAGE_KEY, ["faction"]);
     await renderApp("/wow-forever");
     await act(async () => router.push("/wow-forever/downrank?class=priest&lvl=20"));
     await screen.findByTestId(DOWNRANK_TEST_IDS.inputs);
@@ -148,6 +161,10 @@ describe("the downrank calculator's way back to the selected character", () => {
     expect(screen).toHaveSearchParams({});
     expect(screen.getByLabelText(/^Your level/).props.value).toBe("37");
     expect(screen.getByText(CHARACTER_COPY.fromCharacter("Jason Kwon"))).toBeTruthy();
+    // What was typed over on another page goes back too, and the page says nothing of a faction it doesn't have.
+    expect(saved()).toMatchObject({ faction: FACTION.alliance, characterSlug: "jason-kwon" });
+    expect(overrides()).toEqual([]);
+    expect(announce).toHaveBeenCalledWith(CHARACTER_COPY.resetDoneClassLevel("Jason Kwon"));
     await act(async () => router.back());
     expect(screen.getByTestId("wow-menu")).toBeTruthy();
   });
@@ -178,6 +195,29 @@ describe("stopping the use of a character", () => {
     expect(saved()).toMatchObject({ characterSlug: "jason-kwon" });
   });
 
+  it("can be undone from the toast: the character is back, with what was typed over its values", async () => {
+    savePlayer({ characterSlug: "jason-kwon", level: 22 });
+    writeStored(PLAYER_OVERRIDES_STORAGE_KEY, ["level"]);
+    await renderApp(SHEET);
+    await screen.findByTestId(CHARACTER_TEST_IDS.use);
+    await fireEvent.press(await screen.findByRole("button", { name: CHARACTER_COPY.stopUsing("Jason Kwon") }));
+    expect(saved()).toMatchObject({ characterSlug: null });
+    expect(overrides()).toEqual([]);
+    await fireEvent.press(await screen.findByRole("button", { name: CHARACTER_COPY.undo }));
+    expect(saved()).toMatchObject({ characterSlug: "jason-kwon", level: 22 });
+    expect(overrides()).toEqual(["level"]);
+  });
+
+  it("is not offered where Blizzard failed for a reason that could pass", async () => {
+    serve({ [ASK]: () => ({ status: 502, data: { detail: "down" } }) });
+    savePlayer({ characterSlug: "jason-kwon" });
+    writeStored(RECENT_CHARACTERS_STORAGE_KEY, ["jason-kwon"]);
+    await renderApp(SHEET);
+    await screen.findByText(/didn't answer/);
+    expect(screen.queryByTestId(CHARACTER_TEST_IDS.stopUsing)).toBeNull();
+    expect(screen.queryByTestId(CHARACTER_TEST_IDS.forget)).toBeNull();
+  });
+
   it("isn't offered on a character MGA's pages don't use", async () => {
     await renderApp(SHEET);
     await screen.findByTestId(CHARACTER_TEST_IDS.use);
@@ -185,7 +225,58 @@ describe("stopping the use of a character", () => {
   });
 });
 
+describe("using a character, on its sheet", () => {
+  it("says the pages use it, not 'Use for MGA's pages', once they do", async () => {
+    savePlayer({ characterSlug: "jason-kwon" });
+    await renderApp(SHEET);
+    await screen.findByTestId(CHARACTER_TEST_IDS.use);
+    expect(screen.getByText(CHARACTER_COPY.usedByPages)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: CHARACTER_COPY.useForPages })).toBeNull();
+    expect(screen.getByRole("button", { name: CHARACTER_COPY.stopUsing("Jason Kwon") })).toBeTruthy();
+  });
+
+  it("offers the character's values back, not 'Use for MGA's pages', once typed over, with stopping beside it", async () => {
+    savePlayer({ characterSlug: "jason-kwon", level: 20 });
+    writeStored(PLAYER_OVERRIDES_STORAGE_KEY, ["level"]);
+    await renderApp(SHEET);
+    await screen.findByTestId(CHARACTER_TEST_IDS.use);
+    expect(screen.queryByRole("button", { name: CHARACTER_COPY.useForPages })).toBeNull();
+    expect(screen.getByRole("button", { name: CHARACTER_COPY.stopUsing("Jason Kwon") })).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: CHARACTER_COPY.resetButton("Jason Kwon") }));
+    expect(saved()).toMatchObject({ characterSlug: "jason-kwon", level: 37 });
+    expect(overrides()).toEqual([]);
+    expect(screen.getByText(CHARACTER_COPY.usedByPages)).toBeTruthy();
+  });
+
+  it("offers 'Use for MGA's pages' for a character they don't use, whatever the saved values are", async () => {
+    savePlayer({ characterSlug: null, faction: FACTION.alliance, classId: "warlock", level: 37 });
+    await renderApp(SHEET);
+    await screen.findByTestId(CHARACTER_TEST_IDS.use);
+    expect(screen.getByRole("button", { name: CHARACTER_COPY.useForPages })).toBeTruthy();
+  });
+});
+
 describe("forgetting a name", () => {
+  it("isn't offered while MGA's pages use the character, and is once they stop", async () => {
+    savePlayer({ characterSlug: "jason-kwon" });
+    writeStored(RECENT_CHARACTERS_STORAGE_KEY, ["jason-kwon"]);
+    await renderApp(SHEET);
+    await screen.findByTestId(CHARACTER_TEST_IDS.use);
+    expect(screen.queryByTestId(CHARACTER_TEST_IDS.forget)).toBeNull();
+    await fireEvent.press(screen.getByRole("button", { name: CHARACTER_COPY.stopUsing("Jason Kwon") }));
+    expect(await screen.findByTestId(CHARACTER_TEST_IDS.forget)).toBeTruthy();
+  });
+
+  it("is undone to where the name was, keeping all five", async () => {
+    const five = ["ada-vale", "ben-hill", "cal-moss", "dan-ross", "eve-park"];
+    writeStored(RECENT_CHARACTERS_STORAGE_KEY, five);
+    await renderApp(HUB);
+    await fireEvent.press(screen.getByRole("button", { name: CHARACTER_COPY.forgetName("Cal Moss") }));
+    expect(recent()).toEqual(["ada-vale", "ben-hill", "dan-ross", "eve-park"]);
+    await fireEvent.press(await screen.findByRole("button", { name: CHARACTER_COPY.undo }));
+    expect(recent()).toEqual(five);
+  });
+
   it("takes it off the list from its row, and the toast's Undo puts it back", async () => {
     writeStored(RECENT_CHARACTERS_STORAGE_KEY, ["ada-vale", "jason-kwon"]);
     await renderApp(HUB);

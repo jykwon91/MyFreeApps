@@ -31,15 +31,13 @@ export default function PlayerSettingsFields() {
   return (
     <View style={{ gap: spacing.md }}>
       <View style={{ gap: spacing.xs }}>
-        <Text importantForAccessibility="no" style={{ fontSize: fontSize.sm, fontWeight: "500", color: colors.foreground }}>
+        <Text accessibilityElementsHidden importantForAccessibility="no" style={{ fontSize: fontSize.sm, fontWeight: "500", color: colors.foreground }}>
           {PLAYER_SETTINGS_COPY.faction}
         </Text>
         <SegmentedControl
           accessibilityLabel={PLAYER_SETTINGS_COPY.faction}
-          onChange={(faction) => {
-            update({ faction });
-            say(PLAYER_SETTINGS_COPY.factionSet(faction));
-          }}
+          // No announcement: the radio says it is selected itself.
+          onChange={(faction) => update({ faction })}
           role="radio"
           segments={FACTION_SEGMENTS}
           value={settings.faction}

@@ -98,6 +98,21 @@ function updatePlayerSettings(patch: Partial<PlayerSettings>): void {
 }
 
 /**
+ * Stops MGA's pages using the selected character: they no longer follow it, and nothing typed over its values is
+ * marked as typed over any more. The faction, class and level now saved stay, so no page changes under the player.
+ * What it returns selects the character again with the same values typed over.
+ */
+export function stopUsingSelectedCharacter(): () => void {
+  const { characterSlug } = stored.read();
+  const overrides = storedOverrides.read();
+  updatePlayerSettings({ characterSlug: null });
+  return () => {
+    storedOverrides.write(overrides);
+    writeSettings(stored.read(), { characterSlug });
+  };
+}
+
+/**
  * The selected character's current faction / class / level, for the fields the player hasn't typed over.
  * Ignored when `wanted` is for another character than the selected one.
  */

@@ -29,6 +29,12 @@ interface NumberFieldProps {
 
 const toText = (value: number | null) => (value === null ? "" : String(value));
 
+/** The value the caller will hold once what has been handed over arrives: the last handed over, which may be null. */
+function heldAfter(onTheWay: readonly (number | null)[], value: number | null): number | null {
+  const last = onTheWay.at(-1);
+  return last === undefined ? value : last;
+}
+
 /**
  * A whole-number field that keeps what is being typed. Text that isn't a number in range stays on the screen without
  * taking effect; leaving the field puts the value in use back.
@@ -61,7 +67,7 @@ export default function NumberField({ label, value, onChange, min, max, hint, em
       if (commitOn !== "end") return;
       const { text: last, value: lastValue, onTheWay: handed, onChange: tell } = latest.current;
       const typed = parseWholeNumberDraft(last, min, max);
-      if (typed.kind === "valid" && typed.value !== (handed.at(-1) ?? lastValue)) tell(typed.value);
+      if (typed.kind === "valid" && typed.value !== heldAfter(handed, lastValue)) tell(typed.value);
     },
     [commitOn, min, max],
   );
@@ -77,7 +83,7 @@ export default function NumberField({ label, value, onChange, min, max, hint, em
     let applied: number | null | undefined;
     if (typed.kind === "valid") applied = typed.value;
     else if (typed.kind === "empty" && emptiedAs !== "valueOnEntry") applied = emptiedAs;
-    if (applied !== undefined && applied !== (onTheWay.at(-1) ?? value)) hand(applied);
+    if (applied !== undefined && applied !== heldAfter(onTheWay, value)) hand(applied);
     setText(toText(applied === undefined ? value : applied));
   }
 
@@ -88,8 +94,7 @@ export default function NumberField({ label, value, onChange, min, max, hint, em
     let applied = valueOnEntry;
     if (typed.kind === "valid") applied = typed.value;
     else if (typed.kind === "empty" && emptiedAs !== "valueOnEntry") applied = emptiedAs;
-    const last = onTheWay.at(-1);
-    if (applied === (last === undefined ? value : last)) return;
+    if (applied === heldAfter(onTheWay, value)) return;
     hand(applied);
   }
 

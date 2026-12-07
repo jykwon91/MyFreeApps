@@ -1,3 +1,4 @@
+import { CHARACTER_COPY } from "@mygamingassistant/api-client/wow/data/character/characterCopy";
 import { DOWNRANK_COPY } from "@mygamingassistant/api-client/wow/data/downrank/downrankCopy";
 import { MAX_DOWNRANK_BONUS } from "@mygamingassistant/api-client/wow/data/downrank/downrankConfig";
 import { DOWNRANK_BONUS_LABEL } from "@mygamingassistant/api-client/wow/data/downrank/downrankLabels";
@@ -44,7 +45,7 @@ export default function DownrankInputs({ characterDefault, families, family, set
       style={{ gap: spacing.md, padding: spacing.md, borderWidth: 1, borderRadius: radius.md, borderColor: colors.border, backgroundColor: colors.card }}
       testID={DOWNRANK_TEST_IDS.inputs}
     >
-      <UseCharacterReset state={characterDefault} />
+      <UseCharacterReset announcement={CHARACTER_COPY.resetDoneClassLevel} state={characterDefault} />
       <OptionPickerField
         label={DOWNRANK_COPY.classLabel}
         onChange={(classId) => {

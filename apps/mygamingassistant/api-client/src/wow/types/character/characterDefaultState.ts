@@ -4,6 +4,6 @@ export interface CharacterDefaultState {
   characterName: string;
   /** The player typed a value over the character's own. */
   overridden: boolean;
-  /** Back to the character's values. */
-  reset: () => void;
+  /** Back to the character's values; null until Blizzard has given them, and the page says nothing about them till then. */
+  reset: (() => void) | null;
 }

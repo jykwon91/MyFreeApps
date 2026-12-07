@@ -23,8 +23,6 @@ export default function CharacterSheetError({ error, onRetry, slug }: CharacterS
   const leave = useLeaveCharacterSheet();
   const message = characterLookupProblem(error);
 
-  const keep = slug ? <CharacterKeepControls name={characterNameFromSlug(slug)} slug={slug} /> : null;
-
   if (onRetry && canRetryLookup(error)) {
     return (
       <View style={{ gap: spacing.lg }}>
@@ -36,7 +34,6 @@ export default function CharacterSheetError({ error, onRetry, slug }: CharacterS
           retryLabel={CHARACTER_MESSAGES.retry}
           retryingLabel={CHARACTER_MESSAGES.retrying}
         />
-        {keep}
       </View>
     );
   }
@@ -44,7 +41,8 @@ export default function CharacterSheetError({ error, onRetry, slug }: CharacterS
   return (
     <View style={{ gap: spacing.lg }}>
       <SectionError message={message} onRetry={leave} retryLabel={CHARACTER_MESSAGES.lookUpAnother} />
-      {keep}
+      {/* Only for a name Blizzard won't ever have: a failure that could pass isn't a reason to give the name up. */}
+      {slug && !canRetryLookup(error) ? <CharacterKeepControls name={characterNameFromSlug(slug)} slug={slug} /> : null}
     </View>
   );
 }

@@ -26,12 +26,14 @@ export const CHARACTER_COPY = {
   resetButton: (name: string) => `Use ${name}'s`,
   fromCharacter: (name: string) => `From ${name}.`,
   resetDone: (name: string) => `Back to ${name}'s faction, class and level`,
+  /** For a page with no faction. */
+  resetDoneClassLevel: (name: string) => `Back to ${name}'s class and level`,
   /** Beside "Use for MGA's pages", for a character the pages already use. */
   stopUsing: (name: string) => `Stop using ${name}`,
-  stopUsingNote: "MGA's pages keep the faction, class and level they have now, and stop following this character.",
+  stopUsingNote: "Pages keep your faction, class and level but stop following this character. The Auction house stops comparing with its gear.",
   stoppedUsing: (name: string) => `MGA's pages no longer use ${name}`,
   forgetName: (name: string) => `Forget ${name}`,
-  forgetNote: "Takes the name off Looked up before. Look it up again any time to bring it back.",
+  forgetNote: "Takes the name off Looked up before. Look it up again to bring it back.",
   forgot: (name: string) => `Forgot ${name}`,
   undo: "Undo",
   levelLine: (level: number, race: string, className: string) => `Level ${level} ${race} ${className}`,

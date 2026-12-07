@@ -13,6 +13,10 @@ import type { CharacterResponse } from "@mygamingassistant/api-client/wow/types/
 import type { DownrankFamily } from "@mygamingassistant/api-client/wow/types/downrank/downrankFamily";
 
 const CHARACTER = {
+  slug: "jason-kwon",
+  level: 59,
+  class_name: "Warlock",
+  faction: "alliance",
   professions: {
     primaries: [{ id: 197, skill: 254, max_skill: 300, recipes: [] }],
     secondaries: [{ id: 185, skill: 150, max_skill: 225, recipes: [] }],
@@ -58,7 +62,7 @@ describe("Best gear", () => {
     expect(result.current.gear[0].level).toBe(30);
     expect(result.current.gear[2]?.overridden).toBe(true);
 
-    act(() => result.current.gear[2]?.reset());
+    act(() => result.current.gear[2]?.reset?.());
     expect(result.current.gear[0].level).toBe(60);
     expect(result.current.gear[2]?.overridden).toBe(false);
   });
@@ -92,7 +96,7 @@ describe("Food picker", () => {
     expect(result.current[0].cookingSkill).toBe(200);
     expect(result.current[2]?.overridden).toBe(true);
 
-    act(() => result.current[2]?.reset());
+    act(() => result.current[2]?.reset?.());
     expect(result.current[0].cookingSkill).toBe(150);
     expect(result.current[2]?.overridden).toBe(false);
   });
@@ -121,7 +125,7 @@ describe("Downrank", () => {
     act(() => result.current[1]({ level: 30 }));
     expect(result.current[0].level).toBe(30);
     expect(result.current[2]?.overridden).toBe(true);
-    act(() => result.current[2]?.reset());
+    act(() => result.current[2]?.reset?.());
     expect(result.current[0].level).toBe(59);
     expect(result.current[2]?.overridden).toBe(false);
   });
@@ -134,7 +138,7 @@ describe("Downrank", () => {
     window.localStorage.setItem(PLAYER_SETTINGS_STORAGE_KEY, JSON.stringify({ ...SAVED, classId: "priest" }));
     const { result } = renderHook(() => useDownrankSettings(FAMILIES), { wrapper: linked });
     expect(result.current[0].familyId).toBe("druid-healing-touch");
-    act(() => result.current[2]?.reset());
+    act(() => result.current[2]?.reset?.());
     expect(result.current[0].familyId).toBe("priest-heal");
   });
 });

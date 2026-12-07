@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import type { ItemSlot } from "@mygamingassistant/api-client/wow/data/itemSlots";
 import { parsePlayerSettings } from "@mygamingassistant/api-client/wow/hooks/usePlayerSettings";
 import { itemsBySlot } from "@mygamingassistant/api-client/wow/lib/character/characterGear";
-import { playerSettingsFromCharacter, settingsMatchCharacter } from "@mygamingassistant/api-client/wow/lib/character/characterPlayerSettings";
+import { playerSettingsFromCharacter } from "@mygamingassistant/api-client/wow/lib/character/characterPlayerSettings";
 import { compareItems } from "@mygamingassistant/api-client/wow/lib/itemCompare/compareItems";
 import { comparisonSlots, isEquippableSlot } from "@mygamingassistant/api-client/wow/lib/itemCompare/comparisonSlots";
 import { deltaLines, deltaNotes, formatSignedNumber, formatSignedStat } from "@mygamingassistant/api-client/wow/lib/itemCompare/deltaLines";
@@ -309,13 +309,9 @@ describe("the saved character", () => {
     expect(parsePlayerSettings({ ...stored, characterSlug: 7 })?.characterSlug).toBeNull();
   });
 
-  it("makes the slug part of 'already using this character'", () => {
+  it("names the character in the settings it asks for", () => {
     const character = { slug: "jason-kwon", faction: "alliance", class_name: "Warlock", level: 37 } as CharacterResponse;
     const wanted = playerSettingsFromCharacter(character);
     expect(wanted).toEqual({ faction: "A", classId: "warlock", level: 37, characterSlug: "jason-kwon" });
-    if (!wanted) return;
-    expect(settingsMatchCharacter(wanted, wanted)).toBe(true);
-    expect(settingsMatchCharacter({ ...wanted, characterSlug: null }, wanted)).toBe(false);
-    expect(settingsMatchCharacter({ ...wanted, characterSlug: "someone-else" }, wanted)).toBe(false);
   });
 });

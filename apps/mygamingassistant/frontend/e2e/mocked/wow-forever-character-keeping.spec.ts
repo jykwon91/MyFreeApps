@@ -2,7 +2,8 @@
  * Stopping the use of a character and forgetting a looked-up name — E2E, network-stubbed.
  *
  *   - "Stop using" keeps the saved faction, class and level (the map still shows them) and frees the pages from the character
- *   - "Forget" takes the name off "Looked up before" and leaves its page
+ *   - "Forget" (offered once the character is not in use) takes the name off "Looked up before" and leaves its page for the bare
+ *     lookup, replacing it in history
  *   - Both are on the page of a name Blizzard no longer has
  *
  * Stubbed: `/wow/characters/<slug>`. Run: npx playwright test --config=playwright.layout.config.ts wow-forever-character-keeping
@@ -57,13 +58,24 @@ test("stop using keeps the saved level on the map, which then stops following th
   await expect(page.getByRole("button", { name: "Use Jason Kwon's" })).toHaveCount(0);
 });
 
-test("forget takes the name off the list and leaves its page", async ({ page }) => {
+test("forget is offered once the character is no longer in use, takes the name off the list, and stays gone on Back", async ({ page }) => {
   await page.route(SHEET_PATTERN, (route) => json(route, character()));
+  await page.goto("/wow-forever/map");
   await page.goto("/wow-forever/character/jason-kwon");
+  // In use: stopped first, never forgotten from under the pages that follow it.
+  await expect(page.getByRole("button", { name: "Forget Jason Kwon" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Stop using Jason Kwon" }).click();
   await page.getByRole("button", { name: "Forget Jason Kwon" }).click();
-  await expect(page).toHaveURL(/\/wow-forever\/character\/ada-vale$/);
+  // The bare lookup, not the newest name left (Ada Vale), and this page replaced so Back doesn't return to it.
+  await expect(page).toHaveURL(/\/wow-forever\/character$/);
+  const looked = page.getByRole("group", { name: "Looked up before" });
+  await expect(looked.getByRole("button", { name: "Jason Kwon" })).toHaveCount(0);
+  await expect(looked.getByRole("button", { name: "Ada Vale" })).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL(/\/wow-forever\/map/);
+  await page.goForward();
+  await expect(page).toHaveURL(/\/wow-forever\/character$/);
   await expect(page.getByRole("group", { name: "Looked up before" }).getByRole("button", { name: "Jason Kwon" })).toHaveCount(0);
-  await expect(page.getByRole("group", { name: "Looked up before" }).getByRole("button", { name: "Ada Vale" })).toBeVisible();
 });
 
 test("a name Blizzard no longer has can be stopped and forgotten", async ({ page }) => {

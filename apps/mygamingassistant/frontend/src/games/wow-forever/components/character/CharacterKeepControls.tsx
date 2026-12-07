@@ -1,9 +1,10 @@
-import { useNavigate } from "react-router-dom";
-import { Button } from "@platform/ui";
+import { useLocation, useNavigate } from "react-router-dom";
 import { CHARACTER_PAGE_PATH } from "@mygamingassistant/api-client/wow/data/character/characterConfig";
 import { CHARACTER_COPY } from "@mygamingassistant/api-client/wow/data/character/characterCopy";
 import { useCharacterKeeping } from "@mygamingassistant/api-client/wow/hooks/useCharacterKeeping";
+import { withLookupOnly } from "@mygamingassistant/api-client/wow/lib/character/lookupOnlyState";
 import { showSuccess } from "@mygamingassistant/api-client/wow/lib/platform/notify";
+import KeepAction from "@/games/wow-forever/components/character/KeepAction";
 
 interface CharacterKeepControlsProps {
   slug: string;
@@ -13,12 +14,14 @@ interface CharacterKeepControlsProps {
 
 /**
  * Stop using this character for MGA's pages, and forget its name: for a character Blizzard no longer has, and for one
- * that's no use any more. Each shows only where it applies, and says what it keeps.
+ * that's no use any more. Each shows only where it applies (a name in use is stopped before it is forgotten), and says
+ * what it keeps.
  */
 export default function CharacterKeepControls({ slug, name }: CharacterKeepControlsProps) {
   const navigate = useNavigate();
-  const { isInUse, isRemembered, stopUsing, forget } = useCharacterKeeping(slug);
-  if (!isInUse && !isRemembered) return null;
+  const { state } = useLocation();
+  const { isInUse, canForget, stopUsing, forget } = useCharacterKeeping(slug);
+  if (!isInUse && !canForget) return null;
 
   function stop() {
     stopUsing();
@@ -28,27 +31,22 @@ export default function CharacterKeepControls({ slug, name }: CharacterKeepContr
   function forgetName() {
     forget();
     showSuccess(CHARACTER_COPY.forgot(name));
-    // Off this name's page, which would otherwise ask Blizzard for it again.
-    navigate(CHARACTER_PAGE_PATH);
+    // Off this name's page, which would otherwise ask Blizzard for it again, and replacing it so Back doesn't return to
+    // it. The bare page must not open the newest name left: the visitor is choosing.
+    navigate(CHARACTER_PAGE_PATH, { replace: true, state: withLookupOnly(state) });
   }
 
   return (
     <div className="space-y-2" data-testid="character-keep">
       {isInUse ? (
-        <div className="space-y-1">
-          <Button type="button" variant="secondary" size="sm" onClick={stop} className="min-h-[44px] sm:min-h-[36px]">
-            {CHARACTER_COPY.stopUsing(name)}
-          </Button>
-          <p className="text-xs text-muted-foreground">{CHARACTER_COPY.stopUsingNote}</p>
-        </div>
+        <KeepAction note={CHARACTER_COPY.stopUsingNote} onClick={stop}>
+          {CHARACTER_COPY.stopUsing(name)}
+        </KeepAction>
       ) : null}
-      {isRemembered ? (
-        <div className="space-y-1">
-          <Button type="button" variant="secondary" size="sm" onClick={forgetName} className="min-h-[44px] sm:min-h-[36px]">
-            {CHARACTER_COPY.forgetName(name)}
-          </Button>
-          <p className="text-xs text-muted-foreground">{CHARACTER_COPY.forgetNote}</p>
-        </div>
+      {canForget ? (
+        <KeepAction note={CHARACTER_COPY.forgetNote} onClick={forgetName}>
+          {CHARACTER_COPY.forgetName(name)}
+        </KeepAction>
       ) : null}
     </div>
   );

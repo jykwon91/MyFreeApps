@@ -183,6 +183,27 @@ describe("a whole-number field whose caller is slow to apply what it's told", ()
   });
 });
 
+describe("a whole-number field that hands over when it is left, with a slow caller", () => {
+  const slow = (value: number | null) => <NumberField commitOn="end" label="Level" max={60} min={1} onChange={changed} value={value} />;
+
+  it("hands over a number again after an emptied field it handed over as null, before the caller has applied that", async () => {
+    await render(slow(60));
+    await type("");
+    await leave();
+    await type("60");
+    await leave();
+    expect(changed.mock.calls).toEqual([[null], [60]]);
+  });
+
+  it("hands over nothing on going away for a number it has already handed over and the caller hasn't applied", async () => {
+    const { unmount } = await render(slow(20));
+    await type("33");
+    await leave();
+    await unmount();
+    expect(changed.mock.calls).toEqual([[33]]);
+  });
+});
+
 describe("a whole-number field that hands over when it is left", () => {
   function Late({ start = 60, emptiedAs = null }: { start?: number | null; emptiedAs?: number | null | "valueOnEntry" }) {
     const [value, setValue] = useState(start);

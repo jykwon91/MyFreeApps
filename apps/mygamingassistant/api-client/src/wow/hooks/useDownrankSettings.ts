@@ -1,7 +1,9 @@
 import { useCallback, useMemo, useState } from "react";
 import { DOWNRANK_BONUS_STORAGE_KEY } from "../data/downrank/downrankConfig";
-import { usePlayerSettings } from "./usePlayerSettings";
+import { usePlayerOverrides, usePlayerSettings } from "./usePlayerSettings";
 import { useSelectedCharacter } from "./useSelectedCharacter";
+import { playerSettingsFromCharacter } from "../lib/character/characterPlayerSettings";
+import { selectCharacter } from "../lib/character/selectCharacter";
 import {
   parseDownrankSettings,
   patchDownrankParams,
@@ -25,8 +27,9 @@ export function useDownrankSettings(
   families: readonly DownrankFamily[],
 ): [DownrankSettings, (patch: Partial<DownrankSettings>) => void, CharacterDefaultState | null] {
   const [params, setParams] = useWowSearchParams();
-  const [player] = usePlayerSettings();
-  const { name } = useSelectedCharacter();
+  const [player, updatePlayer] = usePlayerSettings();
+  const playerOverrides = usePlayerOverrides();
+  const { name, character } = useSelectedCharacter();
   // In state, not just storage: saving a 0 can leave the URL as it was.
   const [savedBonus, setSavedBonus] = useState<SavedDownrankBonus>(() =>
     readStored(DOWNRANK_BONUS_STORAGE_KEY, parseSavedDownrankBonus, {}),
@@ -39,7 +42,10 @@ export function useDownrankSettings(
   const settings = useMemo(() => parseDownrankSettings(params, families, fallback), [params, families, fallback]);
   const base = useMemo(() => parseDownrankSettings(new URLSearchParams(), families, fallback), [families, fallback]);
   const classOf = (familyId: string) => families.find((f) => f.id === familyId)?.classId;
-  const overridden = player.characterSlug !== null && (settings.level !== base.level || classOf(settings.familyId) !== classOf(base.familyId));
+  // Typed over on this page (in the URL) or on another (a faction, class or level saved over the character's own).
+  const overridden =
+    player.characterSlug !== null &&
+    (playerOverrides.length > 0 || settings.level !== base.level || classOf(settings.familyId) !== classOf(base.familyId));
 
   const update = useCallback(
     (patch: Partial<DownrankSettings>) => {
@@ -57,10 +63,12 @@ export function useDownrankSettings(
     [setParams, families, fallback, savedBonus, settings.familyId],
   );
 
-  const reset = useCallback(
-    () => setParams((prev) => resetDownrankParams(prev, families, fallback), { replace: true }),
-    [setParams, families, fallback],
-  );
+  // Back to the character's own values everywhere: what this page's URL holds, and what was saved over them.
+  const wanted = character ? playerSettingsFromCharacter(character) : null;
+  const reset = useCallback(() => {
+    if (wanted) selectCharacter(wanted, updatePlayer);
+    setParams((prev) => resetDownrankParams(prev, families, fallback), { replace: true });
+  }, [wanted, updatePlayer, setParams, families, fallback]);
 
-  return [settings, update, name ? { characterName: name, overridden, reset } : null];
+  return [settings, update, name ? { characterName: name, overridden, reset: wanted ? reset : null } : null];
 }

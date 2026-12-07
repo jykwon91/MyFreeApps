@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { RECENT_CHARACTERS_STORAGE_KEY } from "../data/character/characterConfig";
-import { parseRecentCharacters, withRecentCharacter, withoutRecentCharacter } from "../lib/character/recentCharacters";
+import { parseRecentCharacters, withRecentCharacter, withRecentCharacterAt, withoutRecentCharacter } from "../lib/character/recentCharacters";
 import { createStoredListeners } from "../lib/platform/createStoredListeners";
 import { createStoredValue } from "../lib/platform/createStoredValue";
 
@@ -13,13 +13,20 @@ function remember(slug: string): void {
   listeners.notify();
 }
 
-function forget(slug: string): void {
-  stored.write(withoutRecentCharacter(stored.read(), slug));
+/** Takes the name off the list; what it returns puts it back where it was. */
+function forget(slug: string): () => void {
+  const before = stored.read();
+  const index = before.indexOf(slug);
+  stored.write(withoutRecentCharacter(before, slug));
   listeners.notify();
+  return () => {
+    stored.write(withRecentCharacterAt(stored.read(), slug, Math.max(index, 0)));
+    listeners.notify();
+  };
 }
 
 /** The characters looked up on this device (slugs, most recent first), a way to add one and a way to forget one. */
-export function useRecentCharacters(): [string[], (slug: string) => void, (slug: string) => void] {
+export function useRecentCharacters(): [string[], (slug: string) => void, (slug: string) => () => void] {
   const recent = useSyncExternalStore(listeners.subscribe, stored.read);
   return [recent, remember, forget];
 }

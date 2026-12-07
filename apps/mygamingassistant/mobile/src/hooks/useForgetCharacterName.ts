@@ -2,13 +2,13 @@ import { CHARACTER_COPY } from "@mygamingassistant/api-client/wow/data/character
 import { useCharacterKeeping } from "@mygamingassistant/api-client/wow/hooks/useCharacterKeeping";
 import { useToast } from "@platform/mobile";
 
-/** Takes a name off the looked-up list, with a toast that puts it back. */
-export function useForgetCharacterName(slug: string, name: string): { isRemembered: boolean; forgetName: () => void } {
+/** Takes a name off the looked-up list, with a toast that puts it back where it was. */
+export function useForgetCharacterName(slug: string, name: string): { canForget: boolean; forgetName: () => void } {
   const { showToast } = useToast();
-  const { isRemembered, forget, remember } = useCharacterKeeping(slug);
+  const { canForget, forget } = useCharacterKeeping(slug);
   function forgetName() {
-    forget();
-    showToast(CHARACTER_COPY.forgot(name), "success", { label: CHARACTER_COPY.undo, onPress: remember });
+    const undo = forget();
+    showToast(CHARACTER_COPY.forgot(name), "success", { label: CHARACTER_COPY.undo, onPress: undo });
   }
-  return { isRemembered, forgetName };
+  return { canForget, forgetName };
 }
