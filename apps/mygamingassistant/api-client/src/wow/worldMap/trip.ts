@@ -6,7 +6,7 @@
  *
  * A trip never changes the saved location — only "Set as my location" does.
  */
-import { FACTION, type MapPoi, type PlayerFaction, type WorldMapData, type WorldPoint, type WorldZone } from "../types/worldMap";
+import type { MapPoi, PlayerFaction, WorldMapData, WorldPoint, WorldZone } from "../types/worldMap";
 import { mapShows } from "./mapGeometry";
 import { areaLabel } from "./describeRank";
 import type { RouteEnd } from "./directions";
@@ -193,11 +193,6 @@ export function myLocationEnd(route: RouteEnd, places: readonly Place[], data: W
 export function myLocationPoint(route: RouteEnd): Endpoint {
   return { kind: ENDPOINT_KIND.point, zoneId: route.place.zoneId, x: route.place.x, y: route.place.y };
 }
-
-export const FACTION_NAME: Readonly<Record<PlayerFaction, string>> = {
-  [FACTION.alliance]: "the Alliance",
-  [FACTION.horde]: "the Horde",
-};
 
 function chain(data: WorldMapData, id: number): number[] {
   const ids: number[] = [];

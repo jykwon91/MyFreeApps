@@ -1,5 +1,6 @@
 import { COMPANION_GAMES, WOW_FOREVER_SLUG } from "@mygamingassistant/api-client/constants/companionGames";
 import { CHARACTER_COPY } from "@mygamingassistant/api-client/wow/data/character/characterCopy";
+import { ITEM_PAGE_COPY } from "@mygamingassistant/api-client/wow/data/itemPages/itemPageCopy";
 import { loadWowIconFile } from "@mygamingassistant/api-client/wow/data/icons/loadWowIconFile";
 import {
   CHARACTER_BAD_NAME_MESSAGE,
@@ -21,6 +22,7 @@ import { act, fireEvent, screen, within } from "@testing-library/react-native";
 import { router } from "expo-router";
 import { AccessibilityInfo, Keyboard, StyleSheet } from "react-native";
 import { CHARACTER_MESSAGES, CHARACTER_RESISTANCE_MIN_WIDTH, CHARACTER_SECTION_IDS, CHARACTER_TEST_IDS } from "../src/constants/wowCharacter";
+import { ITEM_MESSAGES } from "../src/constants/wowItems";
 import { PHONE_WOW_PAGES } from "../src/constants/wowMenu";
 import { store } from "../src/lib/store";
 import { renderApp } from "../test-support/renderApp";
@@ -505,6 +507,32 @@ describe("the gear", () => {
     }
     await fireEvent.press(row);
     expect(screen.queryByTestId(CHARACTER_TEST_IDS.details)).toBeNull();
+  });
+
+  it("links an opened item to its page, and Back finds the row still open", async () => {
+    api();
+    await renderApp(SHEET);
+    const row = await screen.findByRole("button", { name: /^Rare, Rod of the Sleepwalker, Main hand/ });
+    expect(screen.queryByRole("link", { name: ITEM_MESSAGES.seeHowToGet })).toBeNull();
+    await fireEvent.press(row);
+    await fireEvent.press(within(screen.getByTestId(CHARACTER_TEST_IDS.details)).getByRole("link", { name: ITEM_MESSAGES.seeHowToGet }));
+    expect(screen).toHavePathname("/wow-forever/items/1155");
+    await act(async () => router.back());
+    expect(screen).toHavePathname(SHEET);
+    expect(row).toBeExpanded();
+    expect(screen.getByTestId(CHARACTER_TEST_IDS.details)).toBeTruthy();
+  });
+
+  it("lands on Item not found, with Back to the open row, for gear the bundled item data doesn't have", async () => {
+    const [head, ...rest] = jasonKwon().items;
+    api({ [ASK]: ok(jasonKwon({ items: [{ ...head, item_id: 99999999 }, ...rest] })) });
+    await renderApp(SHEET);
+    const row = await screen.findByRole("button", { name: /^Uncommon, Dread Mage Hat/ });
+    await fireEvent.press(row);
+    await fireEvent.press(screen.getByRole("link", { name: ITEM_MESSAGES.seeHowToGet }));
+    expect(await screen.findByText(ITEM_PAGE_COPY.notFoundTitle)).toBeTruthy();
+    await act(async () => router.back());
+    expect(row).toBeExpanded();
   });
 
   it("draws empty frames until the icon map arrives, then the icons", async () => {

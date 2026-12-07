@@ -12,6 +12,7 @@ export const ITEM_PAGE_COPY = {
   requiresLevel: (level: number) => `Requires Level ${level}`,
   vendorPrice: (price: string) => `Vendor price: ${price}`,
   howToGet: "How to get it",
+  tooltipMissing: "No stats for this item in the Forever game files yet.",
   notFoundTitle: "Item not found",
   unseenSubtitle: "A Classic item",
   unseenMessage:
