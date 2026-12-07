@@ -1757,7 +1757,7 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
   rank's cap and the known recipes (`{id, name}`). The id is the client's
   `SkillLineAbility` row (Bolt of Linen Cloth = 2359), NOT the spell (2963):
   `recipeSpell` maps it through `data/character/recipeSpells.json`
-  (`scripts.wow_professions.abilities`, in the refresh, which also writes `data/professions/crafting/recipeItems.json`: recipe item id -> profession, so a recipe item's tooltip reads one crafting file, not seven). Test fixtures must use
+  (`scripts.wow_professions.abilities`, in the refresh, which also writes `data/professions/crafting/recipeItems.json`: every recipe item's tooltip data, with the reagent names once, so a tooltip reads that one ~250 KB file and the phone bundles no crafting file). Test fixtures must use
   ability ids, or a coincidental spell-id match colours the wrong recipe. Main
   and secondary groups; one card open at a time, a card opens only when it
   lists more than one entry (Fishing knows just "Fishing"). A crafting

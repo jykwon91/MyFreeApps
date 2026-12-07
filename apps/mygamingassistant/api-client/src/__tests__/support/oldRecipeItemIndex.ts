@@ -1,8 +1,8 @@
-import type { CraftingFile, CraftingProfession } from "../../types/crafting";
-import type { RecipeItem } from "../../types/itemPages/recipeItem";
+import type { CraftingFile, CraftingProfession } from "../../wow/types/crafting";
+import type { RecipeItem } from "../../wow/types/itemPages/recipeItem";
 
-/** Every recipe-teaching item by id, from the profession data. The first recipe an item teaches wins. */
-export function buildRecipeItemIndex(files: ReadonlyMap<CraftingProfession, CraftingFile>): ReadonlyMap<number, RecipeItem> {
+/** The recipe item index as the tooltip built it from the crafting files, before the generated recipeItems.json (the test oracle). */
+export function oldRecipeItemIndex(files: ReadonlyMap<CraftingProfession, CraftingFile>): ReadonlyMap<number, RecipeItem> {
   const index = new Map<number, RecipeItem>();
   for (const [profession, file] of files) {
     for (const recipe of file.recipes) {
