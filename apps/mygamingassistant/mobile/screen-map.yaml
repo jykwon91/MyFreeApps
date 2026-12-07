@@ -93,10 +93,12 @@ routes:
   # Pet families, pet abilities and tamable beasts.
   /wow-forever/hunter-pets:
     screen: (app)/wow-forever/hunter-pets
+  # Every item the Forever game files have shown: search, filters, sort.
   /wow-forever/items:
-    not_on_mobile: Not built for the phone yet.
+    screen: (app)/wow-forever/items/index
+  # One item - its tooltip and how to get it.
   /wow-forever/items/:id:
-    not_on_mobile: Not built for the phone yet.
+    screen: (app)/wow-forever/items/[id]
   /wow-forever/legacy:
     not_on_mobile: Not built for the phone yet.
   /wow-forever/library:

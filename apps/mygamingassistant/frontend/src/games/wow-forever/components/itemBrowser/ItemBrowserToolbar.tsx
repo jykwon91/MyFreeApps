@@ -6,6 +6,8 @@ import {
   ITEM_VIEW_OPTIONS,
   SORT_DIRECTION_LABEL,
 } from "@mygamingassistant/api-client/wow/data/itemBrowser/itemBrowserConfig";
+import { ITEM_BROWSER_COPY } from "@mygamingassistant/api-client/wow/data/itemBrowser/itemBrowserCopy";
+import { itemBrowserCountText } from "@mygamingassistant/api-client/wow/lib/itemBrowser/itemBrowserCountText";
 import type { ItemBrowserQuery } from "@mygamingassistant/api-client/wow/types/itemBrowser/itemBrowserQuery";
 import { SORT_DIRECTION } from "@mygamingassistant/api-client/wow/types/itemBrowser/itemSortDirection";
 
@@ -16,22 +18,18 @@ interface ItemBrowserToolbarProps {
   onChange: (patch: Partial<Omit<ItemBrowserQuery, "filters">>) => void;
 }
 
-function countText(total: number): string {
-  return total === 1 ? "1 item" : `${total.toLocaleString()} items`;
-}
-
 /** "1,234 items", then sort (a new sort starts in its own default direction), the direction button and List / Grid. */
 export default function ItemBrowserToolbar({ total, fuzzy, query, onChange }: ItemBrowserToolbarProps) {
   const flipped = query.direction === SORT_DIRECTION.asc ? SORT_DIRECTION.desc : SORT_DIRECTION.asc;
   return (
     <div className="space-y-2">
       <p className="text-sm text-muted-foreground" role="status" data-testid="item-browser-count">
-        <span className="font-medium text-foreground">{countText(total)}</span>
-        {fuzzy ? " · no exact match, showing close spellings" : ""}
+        <span className="font-medium text-foreground">{itemBrowserCountText(total)}</span>
+        {fuzzy ? ITEM_BROWSER_COPY.fuzzyNote : ""}
       </p>
       <div className="flex flex-wrap items-center gap-2">
         <SegmentedToggle
-          label="Sort by"
+          label={ITEM_BROWSER_COPY.sortLabel}
           options={ITEM_SORT_OPTIONS}
           value={query.sort}
           onChange={(sort) => onChange({ sort, direction: DEFAULT_SORT_DIRECTION[sort] })}

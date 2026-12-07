@@ -1,11 +1,12 @@
-import type { ChipOption } from "@mygamingassistant/api-client/types/chipOption";
 import { ChipButton, useTheme } from "@platform/mobile";
 import type { ReactNode } from "react";
 import { Text, View } from "react-native";
+import type { FilterChipOption } from "../../types/FilterChipOption";
 
 interface FilterChipRowProps {
   label: string;
-  options: readonly ChipOption[];
+  /** A chip with `disabled` set is dimmed and can't be pressed. */
+  options: readonly FilterChipOption[];
   selected: readonly string[];
   onToggle: (value: string) => void;
   /** A muted line under the chips, such as what to do before there is anything to pick. */
@@ -27,6 +28,7 @@ export default function FilterChipRow({ label, options, selected, onToggle, hint
         {options.map((option) => (
           <ChipButton
             accessibilityLabel={`${label}: ${option.label}`}
+            disabled={option.disabled}
             icon={renderIcon?.(option.value)}
             isChecked={selected.includes(option.value)}
             key={option.value}

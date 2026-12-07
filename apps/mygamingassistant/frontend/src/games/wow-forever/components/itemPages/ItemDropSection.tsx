@@ -1,4 +1,5 @@
 import FoodMobRow from "@/games/wow-forever/components/food/detail/FoodMobRow";
+import { ITEM_SOURCES_COPY } from "@mygamingassistant/api-client/wow/data/itemPages/itemSourcesCopy";
 import { hostileGroundLabel, levelRange, mobsForLevel, notAFarmLabel } from "@mygamingassistant/api-client/wow/food/recipeSources";
 import type { DropSource } from "@mygamingassistant/api-client/wow/types/recipeSources";
 import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
@@ -19,23 +20,20 @@ export default function ItemDropSection({ drop, faction, level }: ItemDropSectio
   return (
     <div className="space-y-2">
       {ranked.length ? (
-        <ul className="space-y-2" aria-label="Mobs that drop it">
+        <ul className="space-y-2" aria-label={ITEM_SOURCES_COPY.mobsThatDropIt}>
           {ranked.map(({ mob, tooHigh }) => (
             <FoodMobRow
               key={mob.name}
               mob={mob}
               warning={mob.spot ? hostileGroundLabel(mob.spot, faction) : ""}
-              note={notAFarmLabel(mob) || (tooHigh ? `Too high for level ${level}` : "")}
+              note={notAFarmLabel(mob) || (tooHigh && level !== null ? ITEM_SOURCES_COPY.tooHighFor(level) : "")}
             />
           ))}
         </ul>
       ) : null}
-      {drop.more > 0 ? <p className="text-xs text-muted-foreground">And {drop.more} more mobs.</p> : null}
+      {drop.more > 0 ? <p className="text-xs text-muted-foreground">{ITEM_SOURCES_COPY.andMoreMobs(drop.more)}</p> : null}
       {drop.world ? (
-        <p className="text-sm">
-          Random world drop from mobs {levelRange(drop.levels)}
-          {drop.zones.length ? `, mostly in ${drop.zones.join(", ")}` : ""} — any of them can drop it, rarely.
-        </p>
+        <p className="text-sm">{ITEM_SOURCES_COPY.worldDrop(levelRange(drop.levels), drop.zones)}</p>
       ) : null}
     </div>
   );

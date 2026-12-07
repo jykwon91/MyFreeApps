@@ -1,5 +1,6 @@
 import FoodDropList from "@/games/wow-forever/components/food/detail/FoodDropList";
 import FoodObjectSpotRow from "@/games/wow-forever/components/food/detail/FoodObjectSpotRow";
+import { ITEM_SOURCES_COPY } from "@mygamingassistant/api-client/wow/data/itemPages/itemSourcesCopy";
 import { describeGather, gatherOfSpots, hostileGroundLabel, rankObjectSpots } from "@mygamingassistant/api-client/wow/food/recipeSources";
 import type { ItemSources } from "@mygamingassistant/api-client/wow/types/recipeSources";
 import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
@@ -24,10 +25,10 @@ export default function FoodContainerList({ sources, faction, zoneId, level }: F
   return (
     <div className="space-y-2">
       <p className="text-sm">
-        <span className="font-medium">{gather ? `Gather with ${describeGather(gather)} from` : "Found in"}</span> {containers.join(", ")}.
+        <span className="font-medium">{gather ? ITEM_SOURCES_COPY.gatherFrom(describeGather(gather)) : ITEM_SOURCES_COPY.foundIn}</span> {containers.join(", ")}.
       </p>
       {objectSpots.length ? (
-        <ul className="space-y-2" aria-label="Where to find them">
+        <ul className="space-y-2" aria-label={ITEM_SOURCES_COPY.whereToFindThem}>
           {rankObjectSpots(objectSpots, faction, zoneId).map((o) => (
             <FoodObjectSpotRow key={`${o.name}-${o.spot.zoneId}`} object={o} named={severalKinds} warning={hostileGroundLabel(o.spot, faction)} />
           ))}
@@ -37,7 +38,7 @@ export default function FoodContainerList({ sources, faction, zoneId, level }: F
         <div key={name} className="space-y-2">
           <p className="text-sm">
             <span className="font-medium">{name}</span>{" "}
-            <span className="text-muted-foreground">— open it from your bags.</span>
+            <span className="text-muted-foreground">{ITEM_SOURCES_COPY.openFromBags}</span>
           </p>
           <FoodDropList drop={drop} faction={faction} zoneId={zoneId} level={level} />
         </div>

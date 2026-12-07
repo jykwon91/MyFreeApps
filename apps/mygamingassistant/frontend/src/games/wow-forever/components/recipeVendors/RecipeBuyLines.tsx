@@ -1,5 +1,6 @@
 import FoodDirectionsLink from "@/games/wow-forever/components/food/detail/FoodDirectionsLink";
-import { DETAIL_CHIP, FACTION_NAME } from "@/games/wow-forever/components/food/detail/detailStyles";
+import { DETAIL_CHIP } from "@/games/wow-forever/components/food/detail/detailStyles";
+import { FACTION_NAME } from "@mygamingassistant/api-client/wow/data/factionNames";
 import ItemIcon from "@/games/wow-forever/components/shared/ItemIcon";
 import { placeLabel, stockLabel } from "@mygamingassistant/api-client/wow/food/recipeSources";
 import { nearestBuys } from "@mygamingassistant/api-client/wow/lib/recipeVendors/nearestBuys";

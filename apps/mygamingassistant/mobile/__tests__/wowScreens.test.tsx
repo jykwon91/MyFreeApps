@@ -79,7 +79,9 @@ describe("the WoW menu", () => {
     expect(screen.getByRole("header", { name: "Class" })).toBeTruthy();
     expect(screen.getByRole("button", { name: /^Classes, / })).toBeTruthy();
     expect(screen.getByRole("button", { name: /^Races, / })).toBeTruthy();
-    expect(screen.queryByRole("header", { name: "Gear" })).toBeNull();
+    expect(screen.getByRole("header", { name: "Gear" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Items, / })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^Item compare, / })).toBeNull();
     expect(screen.getByText("More WoW Forever pages are coming to the app.")).toBeTruthy();
   });
 
@@ -265,7 +267,7 @@ describe("the login help", () => {
 
 describe("every WoW screen", () => {
   const routes = Object.keys(APP_ROUTES).filter((route) => route.startsWith("(app)/wow-forever/") && !route.endsWith("_layout"));
-  const address = (route: string) => route.replace("(app)", "").replace(/\/index$/, "").replace("[class]", "mage").replace("[race]", "orc").replace("[slug]", "jason-kwon");
+  const address = (route: string) => route.replace("(app)", "").replace(/\/index$/, "").replace("[class]", "mage").replace("[race]", "orc").replace("[slug]", "jason-kwon").replace("[id]", "11815");
 
   it("has screens to check", () => {
     expect(routes.length).toBeGreaterThanOrEqual(6);

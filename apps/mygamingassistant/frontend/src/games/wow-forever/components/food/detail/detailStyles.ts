@@ -9,5 +9,3 @@ export const PRICE_ROW = "grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap
 
 export const DETAIL_SECTION = "rounded-xl border bg-card p-4 sm:p-5 space-y-3";
 
-/** "Horde" / "Alliance" for the other-faction toggle. */
-export const FACTION_NAME: Readonly<Record<string, string>> = { A: "Alliance", H: "Horde", N: "Neutral" };

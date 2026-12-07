@@ -1,5 +1,5 @@
 /** The level the rares and gold tools answer for: the one the player said, else their saved one. */
-import { ASK_NOT_SET } from "../../data/ask/askFactionLabels";
+import { ASK_NOT_SET } from "../../data/ask/askNotSet";
 import { ASK_TOOL_NOTE } from "../../data/ask/askToolNotes";
 import type { PlayerSettings } from "../../hooks/usePlayerSettings";
 import type { AskLevel } from "../../types/ask/askLevel";

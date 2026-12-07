@@ -26,6 +26,11 @@ interface NumberFieldProps {
   commitOn?: "change" | "end";
   /** What it says under text it refuses, where the usual line doesn't fit the field. */
   invalidMessage?: string;
+  /**
+   * A caller that clears the value counts this up. Text typed and not yet handed over (a refused or unfinished number) goes back to
+   * `value`, and nothing is handed over, so a Clear leaves no part of what was typed behind. A fresh `key` would hand it over on unmount.
+   */
+  clearToken?: number;
 }
 
 const toText = (value: number | null) => (value === null ? "" : String(value));
@@ -40,13 +45,20 @@ function heldAfter(onTheWay: readonly (number | null)[], value: number | null): 
  * A whole-number field that keeps what is being typed. Text that isn't a number in range stays on the screen without
  * taking effect; leaving the field puts the value in use back.
  */
-export default function NumberField({ label, value, onChange, min, max, hint, emptiedAs = null, commitOn = "change", invalidMessage }: NumberFieldProps) {
+export default function NumberField({ label, value, onChange, min, max, hint, emptiedAs = null, commitOn = "change", invalidMessage, clearToken = 0 }: NumberFieldProps) {
   const [text, setText] = useState(toText(value));
   const [lastValue, setLastValue] = useState(value);
   const [valueOnEntry, setValueOnEntry] = useState(value);
   // What typing has handed over that hasn't come back as `value` yet, oldest first. A caller may be slow about it.
   const [onTheWay, setOnTheWay] = useState<readonly (number | null)[]>([]);
+  const [lastClearToken, setLastClearToken] = useState(clearToken);
   const draft = parseWholeNumberDraft(text, min, max);
+  if (clearToken !== lastClearToken) {
+    setLastClearToken(clearToken);
+    setOnTheWay([]);
+    setValueOnEntry(value);
+    setText(toText(value));
+  }
   // A value changed from outside (Clear, a link) replaces the text. One this field's typing caused leaves it alone.
   if (value !== lastValue) {
     setLastValue(value);

@@ -7,17 +7,15 @@ import InstanceDropList from "@/games/wow-forever/components/itemPages/InstanceD
 import ItemDropSection from "@/games/wow-forever/components/itemPages/ItemDropSection";
 import ItemQuestList from "@/games/wow-forever/components/itemPages/ItemQuestList";
 import ItemSourceSection from "@/games/wow-forever/components/itemPages/ItemSourceSection";
+import { ITEM_PAGE_COPY } from "@mygamingassistant/api-client/wow/data/itemPages/itemPageCopy";
+import { ITEM_SOURCE_TITLES } from "@mygamingassistant/api-client/wow/data/itemPages/itemSourcesCopy";
 import { questsFor } from "@mygamingassistant/api-client/wow/food/recipeSources";
 import { isAuctionable } from "@mygamingassistant/api-client/wow/lib/itemPages/auctionable";
 import { RAID_NOTE } from "@mygamingassistant/api-client/wow/lib/itemPages/describeItem";
 import { noSourceText } from "@mygamingassistant/api-client/wow/lib/itemPages/noSourceText";
 import { itemSectionProvenance } from "@mygamingassistant/api-client/wow/lib/provenance/itemSectionProvenance";
-import {
-  ITEM_SOURCE_SECTION,
-  itemSourceSections,
-  splitInstanceDrops,
-  type ItemSourceSection as SectionKind,
-} from "@mygamingassistant/api-client/wow/lib/itemPages/itemSourceSections";
+import { itemSourceSections, splitInstanceDrops } from "@mygamingassistant/api-client/wow/lib/itemPages/itemSourceSections";
+import { ITEM_SOURCE_SECTION, type ItemSourceSection as SectionKind } from "@mygamingassistant/api-client/wow/types/itemPages/itemSourceSection";
 import { FACTION } from "@mygamingassistant/api-client/wow/types/worldMap";
 import type { ItemPage } from "@mygamingassistant/api-client/wow/types/itemPages/itemPage";
 import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
@@ -28,16 +26,6 @@ interface ItemHowToGetProps {
   zoneId: number | null;
   level: number | null;
 }
-
-const TITLES: Readonly<Record<SectionKind, string>> = {
-  [ITEM_SOURCE_SECTION.vendor]: "Sold by",
-  [ITEM_SOURCE_SECTION.quest]: "Quest reward",
-  [ITEM_SOURCE_SECTION.dungeon]: "Dungeon drop",
-  [ITEM_SOURCE_SECTION.crafted]: "Crafted",
-  [ITEM_SOURCE_SECTION.drop]: "Drops in the open world",
-  [ITEM_SOURCE_SECTION.container]: "Found in",
-  [ITEM_SOURCE_SECTION.raid]: "Raid drop",
-};
 
 /** "How to get it": every known source, most practical first. */
 export default function ItemHowToGet({ page, faction, zoneId, level }: ItemHowToGetProps) {
@@ -74,11 +62,11 @@ export default function ItemHowToGet({ page, faction, zoneId, level }: ItemHowTo
   return (
     <section className={DETAIL_SECTION} aria-labelledby={headingId}>
       <h2 id={headingId} className="text-lg font-semibold">
-        How to get it
+        {ITEM_PAGE_COPY.howToGet}
       </h2>
       {sections.length ? (
         sections.map((section) => (
-          <ItemSourceSection key={section} title={TITLES[section]} provenance={itemSectionProvenance(section)}>
+          <ItemSourceSection key={section} title={ITEM_SOURCE_TITLES[section]} provenance={itemSectionProvenance(section)}>
             {body(section)}
           </ItemSourceSection>
         ))

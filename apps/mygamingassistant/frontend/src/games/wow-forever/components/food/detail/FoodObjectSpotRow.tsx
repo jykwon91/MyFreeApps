@@ -1,4 +1,5 @@
 import FoodDirectionsLink from "@/games/wow-forever/components/food/detail/FoodDirectionsLink";
+import { ITEM_SOURCES_COPY } from "@mygamingassistant/api-client/wow/data/itemPages/itemSourcesCopy";
 import { placeLabel } from "@mygamingassistant/api-client/wow/food/recipeSources";
 import type { ObjectSpot } from "@mygamingassistant/api-client/wow/types/recipeSources";
 
@@ -18,10 +19,10 @@ export default function FoodObjectSpotRow({ object, warning = "", named = false 
       <div className="min-w-0 space-y-0.5">
         <p className="text-sm">
           {named ? `${name} · ` : ""}
-          {count} in {spot.zoneName}
+          {ITEM_SOURCES_COPY.countIn(count, spot.zoneName)}
         </p>
         <p className="text-xs text-muted-foreground">
-          Most at {placeLabel(spot)} · {spot.x.toFixed(1)}, {spot.y.toFixed(1)}
+          {ITEM_SOURCES_COPY.mostAtLead} {placeLabel(spot)} · {spot.x.toFixed(1)}, {spot.y.toFixed(1)}
           {warning ? <span className="text-red-600 dark:text-red-400"> · {warning}</span> : null}
         </p>
       </div>

@@ -14,7 +14,8 @@ import { backFromState } from "@mygamingassistant/api-client/wow/lib/itemPages/i
 import { itemPageHref, parseItemId } from "@mygamingassistant/api-client/wow/lib/itemPages/itemPageHref";
 import { loadItemPage } from "@mygamingassistant/api-client/wow/lib/itemPages/itemPageLoader";
 import { itemPageShard, shardFileName, shardLoader } from "@mygamingassistant/api-client/wow/lib/itemPages/itemPageShard";
-import { ITEM_SOURCE_SECTION, itemSourceSections } from "@mygamingassistant/api-client/wow/lib/itemPages/itemSourceSections";
+import { itemSourceSections } from "@mygamingassistant/api-client/wow/lib/itemPages/itemSourceSections";
+import { ITEM_SOURCE_SECTION } from "@mygamingassistant/api-client/wow/types/itemPages/itemSourceSection";
 import { itemStatLines } from "@mygamingassistant/api-client/wow/lib/itemPages/itemStatLines";
 import { noSourceText } from "@mygamingassistant/api-client/wow/lib/itemPages/noSourceText";
 import type { ClientItem } from "@mygamingassistant/api-client/wow/types/clientItem";

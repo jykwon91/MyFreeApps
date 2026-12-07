@@ -13,12 +13,12 @@ const ROUTES = readdirSync(APP_DIR, { recursive: true, encoding: "utf8" })
   .map((path) => join(APP_DIR, path));
 const DATA = bundledFiles(ROUTES).filter((path) => path.startsWith(DATA_DIR) && path.endsWith(".json"));
 const NAMES = DATA.map((path) => relative(DATA_DIR, path).split("\\").join("/"));
-/** Room for data to grow with a patch, not for another feed to slip in. Raise it only with a page that reads the new data (the character sheet's talents, recipe colours and reputation groups took it from 1.64 MB to this). */
-const DATA_CEILING_BYTES = 1_950_000;
+/** Room for data to grow with a patch, not for another feed to slip in. Raise it only with a page that reads the new data (the character sheet's talents, recipe colours and reputation groups took it from 1.64 MB to 1.95 MB; the item list and the 128 item page shards, 3.37 MB, took it to this). */
+const DATA_CEILING_BYTES = 5_400_000;
 
 describe("the generated data the phone app ships", () => {
   it("follows the screens' lazy loads", () => {
-    const read = ["changes/classic/talents.json", "changes/classic/spells.json", "races/races.json", "hunterPets/hunterPets.json", "hunterPets/classic/tamableBeasts.json", "spellbook/mage.json", "spellbook/classic/mage.json", "macros/macroNames.json", "downrank/spells.json", "downrank/classic/ranks.json", "icons/wowIcons.json", "talents/warlock.json", "talents/classic/warlock.json", "character/recipeColors.json", "character/reputationGroups.json"];
+    const read = ["changes/classic/talents.json", "changes/classic/spells.json", "races/races.json", "hunterPets/hunterPets.json", "hunterPets/classic/tamableBeasts.json", "spellbook/mage.json", "spellbook/classic/mage.json", "macros/macroNames.json", "downrank/spells.json", "downrank/classic/ranks.json", "icons/wowIcons.json", "talents/warlock.json", "talents/classic/warlock.json", "character/recipeColors.json", "character/reputationGroups.json", "items/itemIndex.json", "items/otherItems.json", "items/classic/randomSuffixItems.json", "items/pages/00.json", "items/pages/63.json", "items/pages/classic/00.json", "items/pages/classic/63.json", "items/pages/classic/unseen.json"];
     expect(NAMES).toEqual(expect.arrayContaining(read));
   });
 

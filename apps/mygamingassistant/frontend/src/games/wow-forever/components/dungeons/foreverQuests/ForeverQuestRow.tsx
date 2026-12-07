@@ -4,7 +4,7 @@ import clsx from "clsx";
 import ForeverQuestBadges from "@/games/wow-forever/components/dungeons/foreverQuests/ForeverQuestBadges";
 import ForeverQuestDetails from "@/games/wow-forever/components/dungeons/foreverQuests/ForeverQuestDetails";
 import { FOREVER_DUNGEON_QUESTS_COPY } from "@mygamingassistant/api-client/wow/data/dungeons/dungeonPageConfig";
-import { FACTION_NAME } from "@/games/wow-forever/components/food/detail/detailStyles";
+import { FACTION_NAME } from "@mygamingassistant/api-client/wow/data/factionNames";
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
 import { foreverQuestRewardSummary } from "@mygamingassistant/api-client/wow/lib/dungeons/describeForeverQuest";
 import { questLevelText } from "@mygamingassistant/api-client/wow/lib/dungeons/describeQuest";

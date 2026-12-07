@@ -1,19 +1,9 @@
 import { questsFor } from "../../food/recipeSources";
+import { ITEM_SOURCE_SECTION, type ItemSourceSection } from "../../types/itemPages/itemSourceSection";
 import type { ItemPage } from "../../types/itemPages/itemPage";
 import type { InstanceDrop } from "../../types/itemPages/instanceDrop";
 import { INSTANCE_KIND } from "../../types/itemPages/instanceKind";
 import type { PlayerFaction } from "../../types/worldMap";
-
-export const ITEM_SOURCE_SECTION = {
-  vendor: "vendor",
-  quest: "quest",
-  dungeon: "dungeon",
-  crafted: "crafted",
-  drop: "drop",
-  container: "container",
-  raid: "raid",
-} as const;
-export type ItemSourceSection = (typeof ITEM_SOURCE_SECTION)[keyof typeof ITEM_SOURCE_SECTION];
 
 /** Drops inside dungeons, and inside raids (not open yet, so always listed last). */
 export function splitInstanceDrops(drops: readonly InstanceDrop[]): { dungeon: InstanceDrop[]; raid: InstanceDrop[] } {

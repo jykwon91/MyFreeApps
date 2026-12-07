@@ -12,3 +12,8 @@ export const DEFAULT_ITEM_BACK = { to: "/wow-forever/gear", label: "Back to Best
 
 /** Results the not-found page's item finder shows. */
 export const ITEM_FINDER_RESULT_COUNT = 8;
+
+/** Vendors listed before "Show more". */
+export const VENDORS_FIRST = 3;
+/** The most vendors either list ever shows. */
+export const VENDORS_MAX = 30;

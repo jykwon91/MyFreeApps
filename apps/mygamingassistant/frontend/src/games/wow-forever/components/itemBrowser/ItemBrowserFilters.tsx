@@ -1,6 +1,7 @@
 import { useId, useState } from "react";
 import clsx from "clsx";
 import { SlidersHorizontal } from "lucide-react";
+import { slotFilterLabel } from "@mygamingassistant/api-client/wow/lib/itemBrowser/slotFilterLabel";
 import FacetChipGroup from "@/games/wow-forever/components/itemBrowser/FacetChipGroup";
 import LevelRangeFields from "@/games/wow-forever/components/itemBrowser/LevelRangeFields";
 import {
@@ -10,10 +11,9 @@ import {
   ITEM_LEVEL_MAX,
   ITEM_LEVEL_MIN,
   REQUIRED_LEVEL_MIN,
-  SLOT_FILTER_HINT,
 } from "@mygamingassistant/api-client/wow/data/itemBrowser/itemBrowserConfig";
+import { ITEM_BROWSER_COPY } from "@mygamingassistant/api-client/wow/data/itemBrowser/itemBrowserCopy";
 import { QUALITY_LABELS } from "@mygamingassistant/api-client/wow/data/itemQualityStyles";
-import { SLOT_LABELS, type ItemSlot } from "@mygamingassistant/api-client/wow/data/itemSlots";
 import { MAX_LEVEL } from "@mygamingassistant/api-client/wow/data/levelCap";
 import { activeFilterCount } from "@mygamingassistant/api-client/wow/lib/itemBrowser/itemBrowserParams";
 import type { ItemBrowserFilters as Filters } from "@mygamingassistant/api-client/wow/types/itemBrowser/itemBrowserFilters";
@@ -26,11 +26,6 @@ interface ItemBrowserFiltersProps {
   counts: ItemFacetCounts;
   onChange: (patch: Partial<Filters>) => void;
   onReset: () => void;
-}
-
-function slotLabel(slot: ItemSlot): string {
-  const hint = SLOT_FILTER_HINT[slot];
-  return hint ? `${SLOT_LABELS[slot]} (${hint})` : SLOT_LABELS[slot];
 }
 
 /**
@@ -61,7 +56,7 @@ export default function ItemBrowserFilters({ index, filters, counts, onChange, o
         data-testid="item-filters"
       >
         <FacetChipGroup
-          legend="Quality"
+          legend={ITEM_BROWSER_COPY.qualityLegend}
           options={index.qualities}
           label={(q) => QUALITY_LABELS[q]}
           value={filters.qualities}
@@ -70,7 +65,7 @@ export default function ItemBrowserFilters({ index, filters, counts, onChange, o
           testId="item-filter-quality"
         />
         <FacetChipGroup
-          legend="Item class"
+          legend={ITEM_BROWSER_COPY.groupLegend}
           options={index.groups}
           label={(g) => ITEM_CLASS_GROUP_LABELS[g]}
           value={filters.groups}
@@ -79,16 +74,16 @@ export default function ItemBrowserFilters({ index, filters, counts, onChange, o
           testId="item-filter-class"
         />
         <FacetChipGroup
-          legend="Slot"
+          legend={ITEM_BROWSER_COPY.slotLegend}
           options={index.slots}
-          label={slotLabel}
+          label={slotFilterLabel}
           value={filters.slots}
           counts={counts.slot}
           onChange={(slots) => onChange({ slots })}
           testId="item-filter-slot"
         />
         <FacetChipGroup
-          legend="Armor or weapon type"
+          legend={ITEM_BROWSER_COPY.typeLegend}
           options={index.itemTypes}
           label={(t) => t}
           value={filters.types}
@@ -97,7 +92,7 @@ export default function ItemBrowserFilters({ index, filters, counts, onChange, o
           testId="item-filter-type"
         />
         <FacetChipGroup
-          legend="Forever"
+          legend={ITEM_BROWSER_COPY.changeLegend}
           options={ITEM_CHANGE_MARKS}
           label={(c) => ITEM_CHANGE_LABELS[c]}
           value={filters.changes}
@@ -107,7 +102,7 @@ export default function ItemBrowserFilters({ index, filters, counts, onChange, o
         />
         <div className="grid gap-4 sm:grid-cols-2">
           <LevelRangeFields
-            legend="Required level"
+            legend={ITEM_BROWSER_COPY.requiredLevelLegend}
             min={filters.requiredMin}
             max={filters.requiredMax}
             lowest={REQUIRED_LEVEL_MIN}
@@ -116,7 +111,7 @@ export default function ItemBrowserFilters({ index, filters, counts, onChange, o
             testId="item-filter-required"
           />
           <LevelRangeFields
-            legend="Item level"
+            legend={ITEM_BROWSER_COPY.itemLevelLegend}
             min={filters.itemLevelMin}
             max={filters.itemLevelMax}
             lowest={ITEM_LEVEL_MIN}

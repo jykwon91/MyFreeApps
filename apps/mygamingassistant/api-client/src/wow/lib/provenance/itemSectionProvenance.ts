@@ -1,4 +1,4 @@
-import { ITEM_SOURCE_SECTION, type ItemSourceSection } from "../itemPages/itemSourceSections";
+import { ITEM_SOURCE_SECTION, type ItemSourceSection } from "../../types/itemPages/itemSourceSection";
 import { PROVENANCE, type Provenance } from "../../types/provenance/provenance";
 
 /** An item page's "How to get it" section: recipes come from the Forever game files, every other section from Classic data. */

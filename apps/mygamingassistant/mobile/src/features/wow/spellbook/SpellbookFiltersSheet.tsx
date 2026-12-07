@@ -24,7 +24,7 @@ interface SpellbookFiltersSheetProps {
 /** Which spell tab, only what differs from Classic, and the player's level. They apply as they're set. */
 export default function SpellbookFiltersSheet({ isOpen, onClose, tabs, tab, filters, result, onChange }: SpellbookFiltersSheetProps) {
   const { spacing } = useTheme();
-  // Text the level field refused never became a filter, so only a fresh field loses it.
+  // Text the level field refused never became a filter, so Clear tells the field to drop it.
   const [timesCleared, setTimesCleared] = useState(0);
   function clearAll() {
     onChange({ tab: null, differentOnly: false, level: null });
@@ -50,8 +50,8 @@ export default function SpellbookFiltersSheet({ isOpen, onClose, tabs, tab, filt
           value={filters.differentOnly}
         />
         <NumberField
+          clearToken={timesCleared}
           hint={SPELLBOOK_MESSAGES.levelHint(MAX_LEVEL)}
-          key={timesCleared}
           label={SPELLBOOK_COPY.levelLabel}
           max={MAX_LEVEL}
           min={1}

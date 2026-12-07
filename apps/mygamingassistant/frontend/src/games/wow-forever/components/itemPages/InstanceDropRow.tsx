@@ -1,4 +1,5 @@
 import FoodDirectionsLink from "@/games/wow-forever/components/food/detail/FoodDirectionsLink";
+import { ITEM_SOURCES_COPY } from "@mygamingassistant/api-client/wow/data/itemPages/itemSourcesCopy";
 import { instanceDropText, instanceLevelText } from "@mygamingassistant/api-client/wow/lib/itemPages/describeItem";
 import type { InstanceDrop } from "@mygamingassistant/api-client/wow/types/itemPages/instanceDrop";
 
@@ -10,7 +11,7 @@ export default function InstanceDropRow({ drop }: { drop: InstanceDrop }) {
       <div className="min-w-0 space-y-0.5">
         <p className="text-sm">{instanceDropText(drop)}</p>
         <p className="text-xs text-muted-foreground">
-          In {instance.name} · {instanceLevelText(instance)}
+          {ITEM_SOURCES_COPY.inInstance(instance.name, instanceLevelText(instance))}
         </p>
       </div>
       {instance.entrance ? <FoodDirectionsLink spot={instance.entrance} name={`${instance.name} entrance`} /> : null}

@@ -1,14 +1,13 @@
 import { useState } from "react";
 import { Button } from "@platform/ui";
 import FoodVendorRow from "@/games/wow-forever/components/food/detail/FoodVendorRow";
-import { FACTION_NAME } from "@/games/wow-forever/components/food/detail/detailStyles";
-import { SHARED_STOCK_NOTE, splitVendors } from "@mygamingassistant/api-client/wow/food/recipeSources";
+import { SHARED_STOCK_NOTE } from "@mygamingassistant/api-client/wow/food/recipeSources";
 import { vendorKey } from "@mygamingassistant/api-client/wow/lib/recipeVendors/vendorKey";
+import { ITEM_SOURCES_COPY } from "@mygamingassistant/api-client/wow/data/itemPages/itemSourcesCopy";
+import { VENDORS_MAX } from "@mygamingassistant/api-client/wow/data/itemPages/itemPageConfig";
+import { vendorListParts } from "@mygamingassistant/api-client/wow/lib/itemPages/vendorListParts";
 import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
 import type { VendorSpot } from "@mygamingassistant/api-client/wow/types/recipeSources";
-
-const FIRST = 3;
-const MAX_SHOWN = 30;
 
 interface FoodVendorListProps {
   vendors: readonly VendorSpot[];
@@ -20,14 +19,10 @@ interface FoodVendorListProps {
 export default function FoodVendorList({ vendors, faction, zoneId }: FoodVendorListProps) {
   const [expanded, setExpanded] = useState(false);
   const [showOther, setShowOther] = useState(false);
-  const { yours, other } = splitVendors(vendors, faction, zoneId);
-  const shown = yours.slice(0, expanded ? MAX_SHOWN : FIRST);
-  const hidden = yours.length - shown.length;
-  const otherName = FACTION_NAME[other[0]?.faction ?? ""] ?? "";
-  const otherNoun = other.length === 1 ? "vendor" : "vendors";
+  const { shown, showMore, notListed, hasLimited, other, otherName, otherNoun } = vendorListParts(vendors, faction, zoneId, expanded);
   return (
     <div className="space-y-2">
-      <p className="text-sm font-medium">Sold by</p>
+      <p className="text-sm font-medium">{ITEM_SOURCES_COPY.soldBy}</p>
       {shown.length ? (
         <ul className="space-y-2">
           {shown.map((v) => (
@@ -35,31 +30,30 @@ export default function FoodVendorList({ vendors, faction, zoneId }: FoodVendorL
           ))}
         </ul>
       ) : (
-        <p className="text-sm text-muted-foreground">Only {otherName} vendors sell it.</p>
+        <p className="text-sm text-muted-foreground">{ITEM_SOURCES_COPY.onlyOtherVendors(otherName)}</p>
       )}
-      {shown.some((v) => v.limited) ? <p className="text-xs text-muted-foreground">{SHARED_STOCK_NOTE}</p> : null}
-      {expanded && hidden > 0 ? (
-        <p className="text-xs text-muted-foreground">…and {hidden} more across the world.</p>
-      ) : null}
+      {hasLimited ? <p className="text-xs text-muted-foreground">{SHARED_STOCK_NOTE}</p> : null}
+      {notListed > 0 ? <p className="text-xs text-muted-foreground">{ITEM_SOURCES_COPY.moreAcrossWorld(notListed)}</p> : null}
       <div className="flex flex-wrap gap-2">
-        {hidden > 0 && !expanded ? (
+        {showMore > 0 ? (
           <Button variant="secondary" onClick={() => setExpanded(true)}>
-            Show {Math.min(hidden, MAX_SHOWN - FIRST)} more
+            {ITEM_SOURCES_COPY.showMoreVendors(showMore)}
           </Button>
         ) : null}
         {other.length > 0 && !showOther ? (
           <Button variant="ghost" onClick={() => setShowOther(true)}>
-            Show {other.length} {otherName} {otherNoun}
+            {ITEM_SOURCES_COPY.showOtherVendors(other.length, otherName, otherNoun)}
           </Button>
         ) : null}
       </div>
       {showOther ? (
         <div className="space-y-2 rounded-lg border border-dashed p-3">
           <p className="text-sm font-medium">
-            {otherName} {otherNoun} <span className="font-normal text-muted-foreground">— you can't buy from these</span>
+            {ITEM_SOURCES_COPY.otherVendorsHeading(otherName, otherNoun)}{" "}
+            <span className="font-normal text-muted-foreground">{ITEM_SOURCES_COPY.otherVendorsNote}</span>
           </p>
-          <ul className="space-y-2" aria-label={`${otherName} ${otherNoun}`}>
-            {other.slice(0, MAX_SHOWN).map((v) => (
+          <ul className="space-y-2" aria-label={ITEM_SOURCES_COPY.otherVendorsHeading(otherName, otherNoun)}>
+            {other.slice(0, VENDORS_MAX).map((v) => (
               <FoodVendorRow key={vendorKey(v)} vendor={v} />
             ))}
           </ul>

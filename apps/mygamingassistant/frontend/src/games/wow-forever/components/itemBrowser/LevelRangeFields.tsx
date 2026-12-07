@@ -1,4 +1,5 @@
 import NumberField from "@/games/wow-forever/components/shared/NumberField";
+import { ITEM_BROWSER_COPY } from "@mygamingassistant/api-client/wow/data/itemBrowser/itemBrowserCopy";
 import { clampInt } from "@mygamingassistant/api-client/wow/lib/itemBrowser/itemBrowserParams";
 
 interface LevelRangeFieldsProps {
@@ -19,10 +20,10 @@ export default function LevelRangeFields({ legend, min, max, lowest, highest, on
       <div className="grid grid-cols-2 gap-2">
         <div className="flex flex-col gap-1">
           <span aria-hidden className="text-xs font-medium text-muted-foreground">
-            From
+            {ITEM_BROWSER_COPY.rangeFrom}
           </span>
           <NumberField
-            label={`${legend} from`}
+            label={ITEM_BROWSER_COPY.rangeFromLabel(legend)}
             hideLabel
             value={min}
             onChange={(v) => onChange(clampInt(v, lowest, highest), max)}
@@ -32,10 +33,10 @@ export default function LevelRangeFields({ legend, min, max, lowest, highest, on
         </div>
         <div className="flex flex-col gap-1">
           <span aria-hidden className="text-xs font-medium text-muted-foreground">
-            To
+            {ITEM_BROWSER_COPY.rangeTo}
           </span>
           <NumberField
-            label={`${legend} to`}
+            label={ITEM_BROWSER_COPY.rangeToLabel(legend)}
             hideLabel
             value={max}
             onChange={(v) => onChange(min, clampInt(v, lowest, highest))}

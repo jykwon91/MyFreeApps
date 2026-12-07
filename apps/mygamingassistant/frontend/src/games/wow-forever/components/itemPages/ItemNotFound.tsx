@@ -1,6 +1,7 @@
 import EmptyStateNote from "@/games/wow-forever/components/shared/EmptyStateNote";
 import ItemFinder from "@/games/wow-forever/components/itemPages/ItemFinder";
 import WowPageHeader from "@/games/wow-forever/components/shared/WowPageHeader";
+import { ITEM_PAGE_COPY } from "@mygamingassistant/api-client/wow/data/itemPages/itemPageCopy";
 import type { ItemPageResult } from "@mygamingassistant/api-client/wow/types/itemPages/itemPageResult";
 import { ITEM_PAGE_RESULT } from "@mygamingassistant/api-client/wow/types/itemPages/itemPageResultKind";
 
@@ -16,16 +17,14 @@ export default function ItemNotFound({ result, backTo, backLabel }: ItemNotFound
   return (
     <div className="space-y-4" data-testid="item-not-found">
       <WowPageHeader
-        title={unseen ? result.name : "Item not found"}
-        subtitle={unseen ? "A Classic item" : ""}
+        title={unseen ? result.name : ITEM_PAGE_COPY.notFoundTitle}
+        subtitle={unseen ? ITEM_PAGE_COPY.unseenSubtitle : ""}
         backTo={backTo}
         backLabel={backLabel}
       />
       <EmptyStateNote
         message={
-          unseen
-            ? "This item hasn't appeared in WoW Forever's game files yet. It may still be in the game — the server sends most items only when a player first sees one — so its stats and sources aren't known here."
-            : "There's no item with that link. Search for it by name below."
+          unseen ? ITEM_PAGE_COPY.unseenMessage : ITEM_PAGE_COPY.unknownMessageWithFinder
         }
       />
       <ItemFinder initialQuery={unseen ? result.name : ""} />

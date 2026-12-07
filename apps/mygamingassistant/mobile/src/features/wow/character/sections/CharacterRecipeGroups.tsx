@@ -7,7 +7,7 @@ import { useTheme } from "@platform/mobile";
 import { Text, View } from "react-native";
 import { CHARACTER_TEST_IDS } from "../../../../constants/wowCharacter";
 import { useWowToneColors } from "../../../../hooks/useWowToneColors";
-import CharacterCappedList from "./CharacterCappedList";
+import CappedList from "../../shared/CappedList";
 import CharacterRecipeName from "./CharacterRecipeName";
 import CharacterToneDot from "./CharacterToneDot";
 
@@ -33,7 +33,7 @@ export default function CharacterRecipeGroups({ groups, profession }: CharacterR
               {recipeGroupHeading(group, otherRecipesLabel(coloured))}
             </Text>
           </View>
-          <CharacterCappedList items={group.recipes} keyOf={(recipe) => recipe.id} noun="recipes" renderItem={(recipe) => <CharacterRecipeName name={recipe.name} profession={profession} />} />
+          <CappedList items={group.recipes} keyOf={(recipe) => recipe.id} noun="recipes" renderItem={(recipe) => <CharacterRecipeName name={recipe.name} profession={profession} />} />
         </View>
       ))}
     </View>

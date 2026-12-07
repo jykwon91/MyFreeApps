@@ -6,7 +6,7 @@
  * own travel cost, and each row carries that route's real steps.
  */
 import { ASK_CARD } from "../../../data/ask/askCardKinds";
-import { ASK_FACTION_LABEL } from "../../../data/ask/askFactionLabels";
+import { FACTION_NAME } from "../../../data/factionNames";
 import { ASK_LIMITS } from "../../../data/ask/askLimits";
 import { ASK_FACTION_FILTER, ASK_TOOL } from "../../../data/ask/askTools";
 import {
@@ -95,13 +95,13 @@ export async function searchNpcsTool(input: AskNpcSearchInput, data: AskToolData
   const result = {
     from: originNote(origin),
     ...(input.fromZone !== null && named === null ? { unknown_place: input.fromZone } : {}),
-    faction: ASK_FACTION_LABEL[faction],
+    faction: FACTION_NAME[faction],
     results: rows.map((r) => ({
       n: r.n,
       name: r.name,
       title: r.title,
       area: r.area,
-      faction: ASK_FACTION_LABEL[r.faction],
+      faction: FACTION_NAME[r.faction],
       distance: r.distance,
       ...(r.route === null ? {} : { route: r.route }),
     })),

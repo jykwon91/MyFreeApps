@@ -1,4 +1,5 @@
 import InstanceDropRow from "@/games/wow-forever/components/itemPages/InstanceDropRow";
+import { ITEM_SOURCES_COPY } from "@mygamingassistant/api-client/wow/data/itemPages/itemSourcesCopy";
 import type { InstanceDrop } from "@mygamingassistant/api-client/wow/types/itemPages/instanceDrop";
 
 interface InstanceDropListProps {
@@ -17,7 +18,7 @@ export default function InstanceDropList({ drops, more, note }: InstanceDropList
           <InstanceDropRow key={`${d.instance.id}-${d.name}`} drop={d} />
         ))}
       </ul>
-      {more > 0 ? <p className="text-xs text-muted-foreground">And {more} more mobs inside.</p> : null}
+      {more > 0 ? <p className="text-xs text-muted-foreground">{ITEM_SOURCES_COPY.andMoreMobsInside(more)}</p> : null}
     </div>
   );
 }

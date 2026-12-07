@@ -29,3 +29,8 @@ export function craftedLine(crafted: CraftedBy): string {
 export function craftingGuideHref(crafted: CraftedBy): string {
   return `/wow-forever/professions?p=${crafted.profession}&skill=${crafted.skill}`;
 }
+
+/** "2 × Linen Cloth, 3 × Rune Thread": what a recipe takes, without icons or prices. */
+export function craftedReagentsText(reagents: CraftedBy["reagents"]): string {
+  return reagents.map((reagent) => `${reagent.count} × ${reagent.name}`).join(", ");
+}
