@@ -5,9 +5,10 @@ import { useWowIconFile } from "@mygamingassistant/api-client/wow/hooks/useWowIc
 import { changeCountText } from "@mygamingassistant/api-client/wow/lib/changes/changeCountText";
 import { filterChanges } from "@mygamingassistant/api-client/wow/lib/changes/filterChanges";
 import { loadChangeRows } from "@mygamingassistant/api-client/wow/lib/changes/loadChangeRows";
+import type { ChangeEntry } from "@mygamingassistant/api-client/wow/types/changes/changeEntry";
 import type { ChangeFilters } from "@mygamingassistant/api-client/wow/types/changes/changeFilters";
 import { SearchField, useAnnouncement, useTheme } from "@platform/mobile";
-import { useDeferredValue, useMemo, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { FlatList, Keyboard, View } from "react-native";
 import {
   CHANGE_COUNT_ANNOUNCE_DELAY_MS,
@@ -42,6 +43,7 @@ export default function ChangesView({ filters, onChange, text, onTextChange }: C
   const { colors, spacing } = useTheme();
   const state = useChangeFeed(filters.category, loadChangeRows);
   const icons = useWowIconFile();
+  const listRef = useRef<FlatList<ChangeEntry>>(null);
   const [isFiltersOpen, setIsFiltersOpen] = useState(false);
   // The count is read out for what the reader changed, not when the screen opens.
   const [hasInteracted, setHasInteracted] = useState(false);
@@ -58,6 +60,14 @@ export default function ChangesView({ filters, onChange, text, onTextChange }: C
   // A count that changes before the delay (a category still loading, the next letter) is never read.
   useAnnouncement(hasInteracted ? count : undefined, "polite", { delayMs: CHANGE_COUNT_ANNOUNCE_DELAY_MS });
   const clearLabel = clearSearchLabel(text.trim() !== "", hasFilters);
+
+  // A new category starts from its top, not where the last one was scrolled to.
+  const shownCategory = useRef(filters.category);
+  useEffect(() => {
+    if (shownCategory.current === filters.category) return;
+    shownCategory.current = filters.category;
+    listRef.current?.scrollToOffset({ offset: 0, animated: false });
+  }, [filters.category]);
 
   function change(patch: Partial<ChangeFilters>) {
     setHasInteracted(true);
@@ -122,6 +132,7 @@ export default function ChangesView({ filters, onChange, text, onTextChange }: C
         }
         contentContainerStyle={{ paddingHorizontal: spacing.lg, paddingBottom: spacing.lg }}
         data={entries}
+        ref={listRef}
         removeClippedSubviews
         {...CHANGES_LIST_WINDOW}
         keyboardDismissMode="on-drag"

@@ -19,7 +19,7 @@ import type { ChangeFilters } from "@mygamingassistant/api-client/wow/types/chan
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react-native";
 import { router } from "expo-router";
 import React from "react";
-import { AccessibilityInfo, Keyboard } from "react-native";
+import { AccessibilityInfo, FlatList, Keyboard } from "react-native";
 import { CHANGE_COUNT_ANNOUNCE_DELAY_MS, CHANGES_TEST_ID, CHANGES_TEST_IDS } from "../src/constants/wowChanges";
 import { ITEM_SHEET_TEST_IDS } from "../src/constants/wowItems";
 import { WOW_FOOTER_TEST_ID } from "../src/constants/wowFooter";
@@ -123,6 +123,17 @@ describe("the categories", () => {
     } finally {
       held.mockRestore();
     }
+  });
+
+  it("starts the next category from its top, not wherever the last one was scrolled to", async () => {
+    const scroll = jest.spyOn(FlatList.prototype, "scrollToOffset");
+    await renderApp(PAGE);
+    await screen.findByText(countFor({}));
+    expect(scroll).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByRole("radio", { name: new RegExp(`^${CHANGES_COPY.categoryLegend}: ${CHANGE_CATEGORY_LABEL.quests}`) }));
+    await screen.findByText(countFor({ category: "quests" }));
+    expect(scroll).toHaveBeenCalledWith({ offset: 0, animated: false });
+    scroll.mockRestore();
   });
 
   it.each(CHANGE_CATEGORIES)("%s: shows the first row of the category with its kind", async (category) => {
