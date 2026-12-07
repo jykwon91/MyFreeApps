@@ -97,18 +97,30 @@ function updatePlayerSettings(patch: Partial<PlayerSettings>): void {
   writeSettings(prev, patch);
 }
 
+type CharacterView = Pick<PlayerSettings, PlayerOverrideField | "characterSlug">;
+
+const viewOf = ({ faction, classId, level, characterSlug }: PlayerSettings): CharacterView => ({ faction, classId, level, characterSlug });
+
+function sameView(a: CharacterView, b: CharacterView): boolean {
+  return a.faction === b.faction && a.classId === b.classId && a.level === b.level && a.characterSlug === b.characterSlug;
+}
+
 /**
  * Stops MGA's pages using the selected character: they no longer follow it, and nothing typed over its values is
  * marked as typed over any more. The faction, class and level now saved stay, so no page changes under the player.
- * What it returns selects the character again with the same values typed over.
+ * What it returns puts back exactly what was there (the character, its values and what was typed over), and does
+ * nothing once anything has changed since: a character used again or another picked, a faction, class or level typed.
  */
 export function stopUsingSelectedCharacter(): () => void {
-  const { characterSlug } = stored.read();
+  const before = viewOf(stored.read());
   const overrides = storedOverrides.read();
   updatePlayerSettings({ characterSlug: null });
+  const after = viewOf(stored.read());
   return () => {
+    const prev = stored.read();
+    if (!sameView(viewOf(prev), after)) return;
     storedOverrides.write(overrides);
-    writeSettings(stored.read(), { characterSlug });
+    writeSettings(prev, before);
   };
 }
 

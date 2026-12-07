@@ -8,6 +8,7 @@ import {
   PLAYER_OVERRIDES_STORAGE_KEY,
   PLAYER_SETTINGS_STORAGE_KEY,
   stopUsingSelectedCharacter,
+  usePlayerSettings,
 } from "@mygamingassistant/api-client/wow/hooks/usePlayerSettings";
 import { useRecentCharacters } from "@mygamingassistant/api-client/wow/hooks/useRecentCharacters";
 import { characterUse } from "@mygamingassistant/api-client/wow/lib/character/characterUse";
@@ -88,6 +89,55 @@ describe("stopping the use of a character", () => {
     act(() => undo());
     expect(settings()).toMatchObject({ characterSlug: "jason-kwon", level: 22, classId: "mage" });
     expect(JSON.parse(window.localStorage.getItem(PLAYER_OVERRIDES_STORAGE_KEY) ?? "[]")).toEqual(["classId", "level"]);
+  });
+
+  describe("undoing it", () => {
+    const overridesNow = () => JSON.parse(window.localStorage.getItem(PLAYER_OVERRIDES_STORAGE_KEY) ?? "[]");
+    function stopped() {
+      saveSettings({ characterSlug: "jason-kwon", faction: "A", classId: "warlock", level: 20 });
+      window.localStorage.setItem(PLAYER_OVERRIDES_STORAGE_KEY, JSON.stringify(["level"]));
+      let undo = () => {};
+      act(() => {
+        undo = stopUsingSelectedCharacter();
+      });
+      return undo;
+    }
+
+    it("does nothing once the character is used again, which would otherwise end 'changed' with equal values", () => {
+      const undo = stopped();
+      const { result } = renderHook(() => usePlayerSettings());
+      act(() => result.current[1]({ faction: "A", classId: "warlock", level: 37, characterSlug: "jason-kwon" }));
+      act(() => undo());
+      expect(settings()).toMatchObject({ characterSlug: "jason-kwon", level: 37 });
+      expect(overridesNow()).toEqual([]);
+    });
+
+    it("does nothing once another character is used, whose values the old list would claim", () => {
+      const undo = stopped();
+      const { result } = renderHook(() => usePlayerSettings());
+      act(() => result.current[1]({ faction: "H", classId: "mage", level: 12, characterSlug: "ada-vale" }));
+      act(() => undo());
+      expect(settings()).toMatchObject({ characterSlug: "ada-vale", level: 12, faction: "H" });
+      expect(overridesNow()).toEqual([]);
+    });
+
+    it("does nothing once a level was typed while no character was in use", () => {
+      const undo = stopped();
+      const { result } = renderHook(() => usePlayerSettings());
+      act(() => result.current[1]({ level: 44 }));
+      act(() => undo());
+      expect(settings()).toMatchObject({ characterSlug: null, level: 44 });
+      expect(overridesNow()).toEqual([]);
+    });
+
+    it("puts back the values the character had when it was stopped, whatever a zone change did since", () => {
+      const undo = stopped();
+      const { result } = renderHook(() => usePlayerSettings());
+      act(() => result.current[1]({ zoneId: 5 }));
+      act(() => undo());
+      expect(settings()).toMatchObject({ characterSlug: "jason-kwon", level: 20, zoneId: 5 });
+      expect(overridesNow()).toEqual(["level"]);
+    });
   });
 
   it("is not offered where Blizzard failed for a reason that could pass", () => {
