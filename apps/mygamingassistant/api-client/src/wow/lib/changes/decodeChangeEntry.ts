@@ -35,6 +35,7 @@ export function decodeChangeEntry(category: ChangeCategory, entry: ChangeFileEnt
     itemId: entry.link?.[0] === "item" ? entry.link[1] : null,
     href: entry.link ? changeLinkHref(entry.link) : null,
     icon: iconOf(entry.icon, itemIcon),
+    iconItemId: entry.icon?.[0] === "item" ? entry.icon[1] : null,
     provenance: changeProvenance(entry),
     since: entry.since,
     searchText: normalizeText(`${entry.name} ${entry.summary}`),

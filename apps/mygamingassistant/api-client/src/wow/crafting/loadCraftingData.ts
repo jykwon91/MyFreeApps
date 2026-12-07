@@ -15,13 +15,6 @@ const RECIPE_FILES: Readonly<Record<CraftingProfession, () => Promise<{ default:
   firstaid: () => import("../data/professions/crafting/firstaid.json"),
 };
 
-/** Every crafting profession's recipe file alone (no trainers or sources) — for a lookup by recipe item. */
-export async function loadAllCraftingFiles(): Promise<ReadonlyMap<CraftingProfession, CraftingFile>> {
-  const professions = Object.keys(RECIPE_FILES) as CraftingProfession[];
-  const loaded = await Promise.all(professions.map(loadCraftingRecipeFile));
-  return new Map(professions.map((p, i) => [p, loaded[i]]));
-}
-
 /** One profession's recipe file alone: enough to colour recipes by skill, without the trainers or Classic sources. */
 export async function loadCraftingRecipeFile(profession: CraftingProfession): Promise<CraftingFile> {
   return (await RECIPE_FILES[profession]()).default as CraftingFile;

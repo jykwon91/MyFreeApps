@@ -2,4 +2,5 @@
 export interface ItemTooltipSettled {
   itemId: number;
   failed: boolean;
+  attempt: number;
 }

@@ -1,10 +1,12 @@
-import { loadAllCraftingFiles } from "../../crafting/loadCraftingData";
+import { loadCraftingRecipeFile } from "../../crafting/loadCraftingData";
 import { FOREVER_ITEM_SHARDS } from "../../data/itemPages/itemPageShards";
 import { decodeClientItems } from "../decodeClientItems";
 import { decodeItemFacts } from "./decodeItemFacts";
 import { itemPageShard, shardLoader } from "./itemPageShard";
 import { loadOtherItem } from "./loadOtherItem";
+import { loadRecipeItemProfession } from "./loadRecipeItemProfession";
 import { buildRecipeItemIndex } from "./recipeItemIndex";
+import type { CraftingProfession } from "../../types/crafting";
 import type { ItemTooltipData } from "../../types/itemPages/itemTooltipData";
 import type { OtherItem } from "../../types/itemPages/otherItem";
 import type { RecipeItem } from "../../types/itemPages/recipeItem";
@@ -20,7 +22,8 @@ const loadedShards = new Set<number>();
 const recipeTooltips = new Map<number, RecipeItemTooltipData | null>();
 // Neither gear nor a known recipe: a reward item may still have its own text (consumables, signposts...).
 const otherTooltips = new Map<number, OtherItem | null>();
-let recipeIndex: Promise<ReadonlyMap<number, RecipeItem>> | null = null;
+// One profession's recipe items, once its file is read (a failed read is forgotten so the next hover tries again).
+const professionIndexes = new Map<CraftingProfession, Promise<ReadonlyMap<number, RecipeItem>>>();
 
 async function loadShard(itemId: number): Promise<void> {
   const forever = shardLoader(FOREVER_ITEM_SHARDS, itemId);
@@ -62,23 +65,27 @@ async function loadForeverItem(itemId: number): Promise<ItemTooltipData | null> 
   return loaded.get(itemId) ?? null;
 }
 
-async function loadRecipeItem(itemId: number): Promise<RecipeItemTooltipData | null> {
-  recipeIndex ??= loadAllCraftingFiles().then(buildRecipeItemIndex);
-  let index: ReadonlyMap<number, RecipeItem>;
-  try {
-    index = await recipeIndex;
-  } catch (error) {
-    recipeIndex = null;
-    throw error;
+function professionIndex(profession: CraftingProfession): Promise<ReadonlyMap<number, RecipeItem>> {
+  let index = professionIndexes.get(profession);
+  if (!index) {
+    index = loadCraftingRecipeFile(profession).then((file) => buildRecipeItemIndex(new Map([[profession, file]])));
+    professionIndexes.set(profession, index);
+    index.catch(() => professionIndexes.delete(profession));
   }
-  const recipe = index.get(itemId);
+  return index;
+}
+
+async function loadRecipeItem(itemId: number): Promise<RecipeItemTooltipData | null> {
+  const profession = await loadRecipeItemProfession(itemId);
+  if (!profession) return null;
+  const recipe = (await professionIndex(profession)).get(itemId);
   if (!recipe) return null;
   return { recipe, product: recipe.creates ? await loadForeverItem(recipe.creates.id) : null };
 }
 
 /**
  * Loads the item's shard once; an item the Forever files lack also loads the profession data, to see
- * whether it teaches a recipe, and failing that the other reward items. A failed load is forgotten so the next hover tries again.
+ * whether it teaches a recipe (the generated item -> profession map names the one file to read), and failing that the other reward items. A failed load is forgotten so the next hover tries again.
  */
 export async function loadItemTooltip(itemId: number): Promise<ItemTooltipData | null> {
   const cached = loaded.get(itemId);

@@ -1,18 +1,22 @@
-/** "Try again" for the races, Hunter pets and crafting data loads it again in place: the phone can't restart itself. */
+/** "Try again" for the item list, races, Hunter pets and crafting data loads it again in place: the phone can't restart itself. */
 import { loadCraftingData } from "@mygamingassistant/api-client/wow/crafting/loadCraftingData";
 import { useCraftingData } from "@mygamingassistant/api-client/wow/hooks/useCraftingData";
 import { useHunterPets } from "@mygamingassistant/api-client/wow/hooks/useHunterPets";
+import { useItemIndex } from "@mygamingassistant/api-client/wow/hooks/useItemIndex";
 import { useRaces } from "@mygamingassistant/api-client/wow/hooks/useRaces";
 import { loadHunterPets } from "@mygamingassistant/api-client/wow/lib/hunterPets/loadHunterPets";
+import { loadItemIndex } from "@mygamingassistant/api-client/wow/lib/itemBrowser/loadItemIndex";
 import { loadRaces } from "@mygamingassistant/api-client/wow/lib/races/loadRaces";
 import { act, renderHook, waitFor } from "@testing-library/react-native";
 import "../src/lib/store";
 
 jest.mock("@mygamingassistant/api-client/wow/crafting/loadCraftingData", () => ({ loadCraftingData: jest.fn() }));
+jest.mock("@mygamingassistant/api-client/wow/lib/itemBrowser/loadItemIndex", () => ({ loadItemIndex: jest.fn() }));
 jest.mock("@mygamingassistant/api-client/wow/lib/races/loadRaces", () => ({ loadRaces: jest.fn() }));
 jest.mock("@mygamingassistant/api-client/wow/lib/hunterPets/loadHunterPets", () => ({ loadHunterPets: jest.fn() }));
 
 describe.each([
+  ["item list", useItemIndex, jest.mocked(loadItemIndex) as jest.Mock],
   ["races", useRaces, jest.mocked(loadRaces) as jest.Mock],
   ["Hunter pets", useHunterPets, jest.mocked(loadHunterPets) as jest.Mock],
   ["crafting", () => useCraftingData("tailoring"), jest.mocked(loadCraftingData) as jest.Mock],

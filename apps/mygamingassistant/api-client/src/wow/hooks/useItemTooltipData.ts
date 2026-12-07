@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { ITEM_TOOLTIP_STATUS } from "../data/itemPages/itemTooltipStatus";
 import { cachedItemTooltip, cachedOtherItemTooltip, cachedRecipeItemTooltip, loadItemTooltip } from "../lib/itemPages/itemTooltipLoader";
 import type { ItemTooltipSettled as Settled } from "../types/itemPages/itemTooltipSettled";
@@ -10,18 +10,20 @@ import type { ItemTooltipState } from "../types/itemPages/itemTooltipState";
  */
 export function useItemTooltipData(itemId: number): ItemTooltipState {
   const [settled, setSettled] = useState<Settled | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const retry = useCallback(() => setAttempt((n) => n + 1), []);
 
   useEffect(() => {
     if (cachedItemTooltip(itemId) !== undefined) return;
     let live = true;
     loadItemTooltip(itemId).then(
-      () => live && setSettled({ itemId, failed: false }),
-      () => live && setSettled({ itemId, failed: true }),
+      () => live && setSettled({ itemId, failed: false, attempt }),
+      () => live && setSettled({ itemId, failed: true, attempt }),
     );
     return () => {
       live = false;
     };
-  }, [itemId]);
+  }, [itemId, attempt]);
 
   const cached = cachedItemTooltip(itemId);
   if (cached) return { status: ITEM_TOOLTIP_STATUS.READY, data: cached };
@@ -31,6 +33,6 @@ export function useItemTooltipData(itemId: number): ItemTooltipState {
     const other = cachedOtherItemTooltip(itemId);
     return other ? { status: ITEM_TOOLTIP_STATUS.OTHER, data: other } : { status: ITEM_TOOLTIP_STATUS.MISSING };
   }
-  if (settled?.itemId === itemId && settled.failed) return { status: ITEM_TOOLTIP_STATUS.ERROR };
+  if (settled?.itemId === itemId && settled.failed && settled.attempt === attempt) return { status: ITEM_TOOLTIP_STATUS.ERROR, retry };
   return { status: ITEM_TOOLTIP_STATUS.LOADING };
 }
