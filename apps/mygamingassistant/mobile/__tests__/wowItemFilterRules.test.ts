@@ -1,7 +1,7 @@
 import { activeFilterCount, DEFAULT_ITEM_FILTERS } from "@mygamingassistant/api-client/wow/lib/itemBrowser/itemBrowserParams";
 import type { ItemBrowserFilters } from "@mygamingassistant/api-client/wow/types/itemBrowser/itemBrowserFilters";
 import { ITEM_SORT_CHOICES } from "../src/constants/wowItems";
-import { clearItemsLabel } from "../src/utils/clearItemsLabel";
+import { clearSearchLabel } from "../src/utils/clearSearchLabel";
 import { itemBrowserFilterChips, withoutItemFilter } from "../src/utils/itemBrowserFilterChips";
 import { itemFacetOptions, toggledFacet } from "../src/utils/itemFacetOptions";
 import { itemSortChoiceFor, itemSortChoiceValue } from "../src/utils/itemSortChoice";
@@ -78,7 +78,7 @@ describe("what the empty list offers to clear", () => {
     [false, true, "Clear filters"],
     [false, false, null],
   ])("search %s, filters %s: %s", (hasQuery, hasFilters, expected) => {
-    expect(clearItemsLabel(hasQuery, hasFilters)).toBe(expected);
+    expect(clearSearchLabel(hasQuery, hasFilters)).toBe(expected);
   });
 });
 

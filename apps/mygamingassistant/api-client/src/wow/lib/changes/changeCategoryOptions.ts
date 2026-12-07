@@ -1,12 +1,7 @@
 import { CHANGE_CATEGORIES, CHANGE_CATEGORY_LABEL } from "../../data/changes/changeCategories";
+import type { ChangeCategoryOption } from "../../types/changes/changeCategoryOption";
 import type { ChangeCategory } from "../../types/changes/changeCategory";
 import type { ChangeCounts } from "../../types/changes/changeCounts";
-
-export interface ChangeCategoryOption {
-  id: ChangeCategory;
-  /** "Items (6,396)". */
-  label: string;
-}
 
 /** The category switch: each category in the page's order, with how many rows it holds. */
 export function changeCategoryOptions(counts: Readonly<Record<ChangeCategory, ChangeCounts>>): ChangeCategoryOption[] {

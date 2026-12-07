@@ -95,7 +95,4 @@ export const ITEM_MESSAGES = {
   sort: "Sort",
   sortSheetTitle: "Sort by",
   searchAction: (name: string) => (name ? `Search Items for “${name}”` : "Search Items"),
-  clearSearch: "Clear search",
-  clearFilters: "Clear filters",
-  clearSearchAndFilters: "Clear search and filters",
 } as const;

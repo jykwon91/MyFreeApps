@@ -33,8 +33,5 @@ export const CHANGE_MESSAGES = {
   ...RETRY_MESSAGES,
   loading: "Loading changes",
   sinceChip: "Since last build",
-  clearSearch: "Clear search",
-  clearFilters: "Clear filters",
-  clearSearchAndFilters: "Clear search and filters",
   notThere: CHANGES_COPY.notThereSpoken,
 } as const;

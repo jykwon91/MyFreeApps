@@ -17,6 +17,13 @@ describe("ChipButton", () => {
     expect(screen.getByRole("checkbox", { name: "Remote" }).props.accessibilityState).toMatchObject({ checked: true });
   });
 
+  it("is a radio button, still saying whether it is on, when it is one of a single-choice group", async () => {
+    await render(<ChipButton isChecked isSingleChoice label="Items" onPress={() => {}} />);
+
+    expect(screen.getByRole("radio", { name: "Items" }).props.accessibilityState).toMatchObject({ checked: true });
+    expect(screen.queryByRole("checkbox")).toBeNull();
+  });
+
   it("reads its accessibility label instead of the visible label", async () => {
     await render(<ChipButton accessibilityLabel="Add Python" label="+ Python" onPress={() => {}} />);
 

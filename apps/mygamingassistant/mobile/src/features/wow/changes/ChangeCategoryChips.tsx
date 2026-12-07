@@ -26,6 +26,7 @@ export default function ChangeCategoryChips({ category, onPick }: ChangeCategory
         }}
         options={OPTIONS}
         selected={[category]}
+        single
       />
     </View>
   );

@@ -6,6 +6,9 @@ export const FILTER_MESSAGES = {
   clear: "Clear",
   done: SHEET_DONE_LABEL,
   removeFilter: "Remove filter",
+  clearSearch: "Clear search",
+  clearFilters: "Clear filters",
+  clearSearchAndFilters: "Clear search and filters",
 } as const;
 
 export const FILTERS_ICON_SIZE = 18;

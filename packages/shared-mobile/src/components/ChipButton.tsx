@@ -1,16 +1,17 @@
 import { Pressable, Text, View } from "react-native";
+import { SEGMENT_ROLE } from "../constants/segmentRole";
 import { MIN_TOUCH_TARGET } from "../theme/touchTarget";
 import { useTheme } from "../theme/useTheme";
 import type { ChipButtonProps } from "../types/ChipButtonProps";
 
 /** A chip that does something when tapped: removes itself, adds a suggestion, or switches on and off. A full touch target tall. */
-export default function ChipButton({ label, accessibilityLabel, onPress, isChecked, disabled = false, icon }: ChipButtonProps) {
+export default function ChipButton({ label, accessibilityLabel, onPress, isChecked, isSingleChoice = false, disabled = false, icon }: ChipButtonProps) {
   const { colors, spacing, radius, fontSize } = useTheme();
   const isSwitch = isChecked !== undefined;
   return (
     <Pressable
       accessibilityLabel={accessibilityLabel ?? label}
-      accessibilityRole={isSwitch ? "checkbox" : "button"}
+      accessibilityRole={isSwitch ? (isSingleChoice ? SEGMENT_ROLE.radio : "checkbox") : "button"}
       accessibilityState={isSwitch ? { checked: isChecked, disabled } : { disabled }}
       disabled={disabled}
       onPress={onPress}

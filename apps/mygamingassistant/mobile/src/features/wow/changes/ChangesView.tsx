@@ -1,4 +1,3 @@
-import { useDebouncedValue } from "@platform/core/hooks/useDebouncedValue";
 import { CHANGE_INDEX } from "@mygamingassistant/api-client/wow/data/changes/changeIndex";
 import { CHANGES_COPY, changesNote } from "@mygamingassistant/api-client/wow/data/changes/changesCopy";
 import { useChangeFeed } from "@mygamingassistant/api-client/wow/hooks/useChangeFeed";
@@ -17,7 +16,7 @@ import {
   CHANGES_TEST_IDS,
 } from "../../../constants/wowChanges";
 import { changeFilterChips } from "../../../utils/changeFilterChips";
-import { clearChangesLabel } from "../../../utils/clearChangesLabel";
+import { clearSearchLabel } from "../../../utils/clearSearchLabel";
 import AboutPageRow from "../shared/AboutPageRow";
 import WowScreenFooter from "../shared/WowScreenFooter";
 import ChangeCard from "./ChangeCard";
@@ -56,9 +55,9 @@ export default function ChangesView({ filters, onChange, text, onTextChange }: C
   const hasFilters = changeFilterChips(filters).length > 0;
   const count = state.status === "ready" ? changeCountText(entries.length) : undefined;
   // Read out once the typing stops, not at every letter.
-  const settledCount = useDebouncedValue(count, CHANGE_COUNT_ANNOUNCE_DELAY_MS);
-  useAnnouncement(hasInteracted ? settledCount : undefined, "polite", { onChangeOnly: true });
-  const clearLabel = clearChangesLabel(text.trim() !== "", hasFilters);
+  // A count that changes before the delay (a category still loading, the next letter) is never read.
+  useAnnouncement(hasInteracted ? count : undefined, "polite", { delayMs: CHANGE_COUNT_ANNOUNCE_DELAY_MS });
+  const clearLabel = clearSearchLabel(text.trim() !== "", hasFilters);
 
   function change(patch: Partial<ChangeFilters>) {
     setHasInteracted(true);
@@ -76,10 +75,10 @@ export default function ChangesView({ filters, onChange, text, onTextChange }: C
     setIsFiltersOpen(true);
   }
 
-  /** Drops the search words and the filters, the link's search too: it is told once, and cleared on purpose. */
+  /** Drops what the button names: the search words (the link's search too: it is told once, and cleared on purpose), the filters in use, or both. */
   function clearAll() {
-    changeText("");
-    change({ classId: null, sinceLastBuild: false, query: "" });
+    if (text.trim() !== "") changeText("");
+    change({ ...(text.trim() !== "" ? { query: "" } : {}), ...(hasFilters ? { classId: null, sinceLastBuild: false } : {}) });
   }
 
   function clearSearch() {
@@ -93,7 +92,11 @@ export default function ChangesView({ filters, onChange, text, onTextChange }: C
   }, []);
 
   return (
-    <>
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
+      {/* Outside the list, so the main switch stays in view however far down the rows you are. */}
+      <View style={{ paddingHorizontal: spacing.lg, paddingTop: spacing.lg, paddingBottom: spacing.sm }}>
+        <ChangeCategoryChips category={filters.category} onPick={(category) => change({ category })} />
+      </View>
       <FlatList
         ListEmptyComponent={<ChangesEmpty category={filters.category} clearLabel={clearLabel} onClear={clearAll} state={state} />}
         ListFooterComponent={
@@ -103,7 +106,6 @@ export default function ChangesView({ filters, onChange, text, onTextChange }: C
         }
         ListHeaderComponent={
           <View style={{ gap: spacing.md, paddingBottom: spacing.sm }}>
-            <ChangeCategoryChips category={filters.category} onPick={(category) => change({ category })} />
             <View testID={CHANGES_TEST_IDS.search}>
               <SearchField
                 accessibilityLabel={CHANGES_COPY.searchLabel}
@@ -118,7 +120,7 @@ export default function ChangesView({ filters, onChange, text, onTextChange }: C
             <AboutPageRow paragraphs={noteParagraphs} title={CHANGES_COPY.noteTitle} />
           </View>
         }
-        contentContainerStyle={{ padding: spacing.lg }}
+        contentContainerStyle={{ paddingHorizontal: spacing.lg, paddingBottom: spacing.lg }}
         data={entries}
         removeClippedSubviews
         {...CHANGES_LIST_WINDOW}
@@ -135,6 +137,6 @@ export default function ChangesView({ filters, onChange, text, onTextChange }: C
         onChange={change}
         onClose={() => setIsFiltersOpen(false)}
       />
-    </>
+    </View>
   );
 }

@@ -18,6 +18,7 @@ import type { ChangeEntry } from "@mygamingassistant/api-client/wow/types/change
 import type { ChangeFilters } from "@mygamingassistant/api-client/wow/types/changes/changeFilters";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react-native";
 import { router } from "expo-router";
+import React from "react";
 import { AccessibilityInfo, Keyboard } from "react-native";
 import { CHANGE_COUNT_ANNOUNCE_DELAY_MS, CHANGES_TEST_ID, CHANGES_TEST_IDS } from "../src/constants/wowChanges";
 import { ITEM_SHEET_TEST_IDS } from "../src/constants/wowItems";
@@ -85,11 +86,12 @@ describe("opening the changes", () => {
 });
 
 describe("the categories", () => {
-  it("are chips with their counts, one picked", async () => {
+  it("are chips with their counts, one picked, in a radio group named Category", async () => {
     await renderApp(PAGE);
     await screen.findByText(countFor({}));
+    expect(screen.getByLabelText(CHANGES_COPY.categoryLegend).props.accessibilityRole).toBe("radiogroup");
     for (const option of changeCategoryOptions(CHANGE_INDEX.counts)) {
-      expect(screen.getByRole("checkbox", { name: `${CHANGES_COPY.categoryLegend}: ${option.label}`, checked: option.id === "talents" })).toBeTruthy();
+      expect(screen.getByRole("radio", { name: `${CHANGES_COPY.categoryLegend}: ${option.label}`, checked: option.id === "talents" })).toBeTruthy();
     }
   });
 
@@ -98,7 +100,7 @@ describe("the categories", () => {
     await screen.findByText(countFor({}));
     let release: () => void = () => undefined;
     load.mockReturnValueOnce(new Promise((resolve) => (release = () => resolve(rows.quests))));
-    await fireEvent.press(screen.getByRole("checkbox", { name: new RegExp(`^${CHANGES_COPY.categoryLegend}: ${CHANGE_CATEGORY_LABEL.quests}`) }));
+    await fireEvent.press(screen.getByRole("radio", { name: new RegExp(`^${CHANGES_COPY.categoryLegend}: ${CHANGE_CATEGORY_LABEL.quests}`) }));
     expect(screen).toHaveSearchParams({ cat: "quests" });
     expect(await screen.findAllByTestId(CHANGES_TEST_IDS.card, { includeHiddenElements: true })).toHaveLength(6);
     expect(screen.getByTestId(CHANGES_TEST_IDS.categories)).toBeTruthy();
@@ -108,14 +110,19 @@ describe("the categories", () => {
     expect(screen.getByTestId("wow-menu")).toBeTruthy();
   });
 
-  it("never says nothing matches while the next category's rows arrive", async () => {
-    await renderApp(PAGE);
-    await screen.findByText(countFor({}));
-    await fireEvent.press(screen.getByRole("checkbox", { name: new RegExp(`^${CHANGES_COPY.categoryLegend}: ${CHANGE_CATEGORY_LABEL.items}`) }));
-    expect(screen.queryByText(CHANGES_COPY.empty)).toBeNull();
-    expect(await screen.findByText(countFor({ category: "items" }))).toBeTruthy();
-    expect(screen.queryByText(CHANGES_COPY.empty)).toBeNull();
-    expect(screen.queryByText("0 changes")).toBeNull();
+  it("never says nothing matches while the deferred filters still hold the last category", async () => {
+    // A deferred value that never catches up: what a device shows for the frames before the background render.
+    const held = jest.spyOn(React, "useDeferredValue").mockImplementation(((value: unknown) => React.useRef(value).current) as typeof React.useDeferredValue);
+    try {
+      await renderApp(PAGE);
+      await screen.findByText(countFor({}));
+      await fireEvent.press(screen.getByRole("radio", { name: new RegExp(`^${CHANGES_COPY.categoryLegend}: ${CHANGE_CATEGORY_LABEL.items}`) }));
+      expect(await screen.findByText(/^[\d,]+ changes$/)).toBeTruthy();
+      expect(screen.queryByText(CHANGES_COPY.empty)).toBeNull();
+      expect(screen.queryByText("0 changes")).toBeNull();
+    } finally {
+      held.mockRestore();
+    }
   });
 
   it.each(CHANGE_CATEGORIES)("%s: shows the first row of the category with its kind", async (category) => {
@@ -132,7 +139,8 @@ describe("while the rows load", () => {
     await renderApp(PAGE);
     const ids = Object.values(CHANGES_TEST_IDS);
     const skeleton = await screen.findByTestId(CHANGES_TEST_ID);
-    const counts = () => ids.map((id) => within(skeleton).queryAllByTestId(id, { includeHiddenElements: true }).length);
+    // The category chips sit above the list, so they are looked for on the screen.
+    const counts = () => ids.map((id) => screen.queryAllByTestId(id, { includeHiddenElements: true }).length);
     const loading = counts();
     expect(loading.slice(0, 3)).toEqual([1, 1, 1]);
     expect(loading[3]).toBe(1);
@@ -168,6 +176,17 @@ describe("searching", () => {
     await screen.findByText(countFor({}));
     await act(async () => jest.advanceTimersByTimeAsync(CHANGE_COUNT_ANNOUNCE_DELAY_MS * 2));
     expect(announce).not.toHaveBeenCalled();
+  });
+
+  it("reads the new count at the first tap, never the one on screen before it", async () => {
+    await renderApp(PAGE);
+    await screen.findByText(countFor({}));
+    await act(async () => jest.advanceTimersByTimeAsync(CHANGE_COUNT_ANNOUNCE_DELAY_MS * 2));
+    await fireEvent.press(screen.getByRole("radio", { name: new RegExp(`^${CHANGES_COPY.categoryLegend}: ${CHANGE_CATEGORY_LABEL.quests}`) }));
+    await screen.findByText(countFor({ category: "quests" }));
+    await act(async () => jest.advanceTimersByTimeAsync(CHANGE_COUNT_ANNOUNCE_DELAY_MS * 2));
+    expect(announce).not.toHaveBeenCalledWith(countFor({}), expect.anything());
+    expect(announce).toHaveBeenLastCalledWith(countFor({ category: "quests" }), { queue: true });
   });
 
   it("reads the count out once the typing stops", async () => {
@@ -374,6 +393,14 @@ describe("the links that lead here", () => {
     expect(await screen.findByText(countFor({ category: "spells", classId: "mage" }))).toBeTruthy();
   });
 
+  it("the About row puts a field's keyboard away first", async () => {
+    await renderApp(PAGE);
+    await screen.findByText(countFor({}));
+    dismiss.mockClear();
+    await fireEvent.press(screen.getByRole("button", { name: CHANGES_COPY.noteTitle }));
+    expect(dismiss).toHaveBeenCalled();
+  });
+
   it("a class page's Spell changes and Talent changes tools open that class's rows", async () => {
     await renderApp("/wow-forever/classes/mage");
     await fireEvent.press(await screen.findByRole("button", { name: /^Spell changes vs Classic/ }));
@@ -388,9 +415,11 @@ describe("the links that lead here", () => {
   it("the downrank heading's link opens that spell's changes", async () => {
     await renderApp("/wow-forever/downrank?spell=priest-heal");
     const link = await screen.findByRole("link", { name: /^See what Forever changed in / });
+    const name = String(link.props.accessibilityLabel ?? within(link).getByText(/./).props.children).replace("See what Forever changed in ", "");
     await fireEvent.press(link);
     expect(screen).toHavePathname(PAGE);
-    expect(screen).toHaveSearchParams(expect.objectContaining({ cat: "spells", class: "priest" }));
-    expect(await screen.findByTestId(CHANGES_TEST_ID)).toBeTruthy();
+    expect(screen).toHaveSearchParams(expect.objectContaining({ cat: "spells", class: "priest", q: name }));
+    expect(await screen.findByDisplayValue(name)).toBeTruthy();
+    expect(screen.getByText(countFor({ category: "spells", classId: "priest", query: name }))).toBeTruthy();
   });
 });

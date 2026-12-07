@@ -2,7 +2,6 @@ import { CHANGE_CATEGORIES } from "@mygamingassistant/api-client/wow/data/change
 import type { ChangeFilters } from "@mygamingassistant/api-client/wow/types/changes/changeFilters";
 import { CHANGE_FILTER_KIND } from "../src/constants/wowChanges";
 import { changeFilterChips, hasClassFilter, withoutChangeFilter } from "../src/utils/changeFilterChips";
-import { clearChangesLabel } from "../src/utils/clearChangesLabel";
 
 const BASE: ChangeFilters = { category: "talents", classId: null, query: "", sinceLastBuild: false };
 
@@ -31,14 +30,5 @@ describe("the filters in use", () => {
     for (const chip of changeFilterChips(filters)) left = { ...left, ...withoutChangeFilter(chip) };
     expect(changeFilterChips(left)).toEqual([]);
     expect(left.category).toBe("spells");
-  });
-});
-
-describe("what clearing would drop", () => {
-  it("names the search, the filters or both, and nothing when neither is on", () => {
-    expect(clearChangesLabel(true, true)).toBe("Clear search and filters");
-    expect(clearChangesLabel(true, false)).toBe("Clear search");
-    expect(clearChangesLabel(false, true)).toBe("Clear filters");
-    expect(clearChangesLabel(false, false)).toBeNull();
   });
 });
