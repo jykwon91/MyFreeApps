@@ -54,6 +54,8 @@ export default function LabelValueRow({
       {value}
     </Text>
   );
+  // At the end of a shared line the two stay together, or the spread would strand the value mid-line.
+  const grouped = stacked || (valueAlign === "end" && Boolean(trailing));
   return (
     <View
       accessible={accessible}
@@ -66,8 +68,10 @@ export default function LabelValueRow({
       }
     >
       {labelText}
-      {stacked ? (
-        <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", gap: spacing.sm }}>
+      {grouped ? (
+        <View
+          style={{ flexDirection: "row", flexWrap: stacked ? "wrap" : "nowrap", flexShrink: valueWraps ? 1 : 0, alignItems: "baseline", gap: spacing.sm }}
+        >
           {valueText}
           {trailing}
         </View>

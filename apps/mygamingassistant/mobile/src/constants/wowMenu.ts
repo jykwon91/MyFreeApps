@@ -1,4 +1,5 @@
 import type { GameFeature } from "@mygamingassistant/api-client/types/gameFeature";
+import { CHARACTER_PAGE_PATH } from "@mygamingassistant/api-client/wow/data/character/characterConfig";
 import { CLASSES_PATH } from "@mygamingassistant/api-client/wow/data/classes/classesConfig";
 import { DOWNRANK_PATH } from "@mygamingassistant/api-client/wow/data/downrank/downrankConfig";
 import { HUNTER_PETS_PAGE_PATH } from "@mygamingassistant/api-client/wow/data/hunterPets/hunterPetsConfig";
@@ -10,6 +11,7 @@ export const SERVER_STATUS_PAGE_PATH = "/wow-forever/server-status";
 
 /** The WoW Forever pages the phone has. A page joins the menu, the Games tab and the screen map together. */
 export const PHONE_WOW_PAGES: ReadonlySet<GameFeature["path"]> = new Set([
+  CHARACTER_PAGE_PATH,
   CLASSES_PATH,
   DOWNRANK_PATH,
   HUNTER_PETS_PAGE_PATH,
@@ -20,13 +22,14 @@ export const PHONE_WOW_PAGES: ReadonlySet<GameFeature["path"]> = new Set([
 ]);
 
 /** Menu pages that also have a page per entry, one segment below them. */
-export const PHONE_WOW_DETAIL_PAGES: ReadonlySet<GameFeature["path"]> = new Set([CLASSES_PATH, RACES_PAGE_PATH, SPELLBOOK_PATH]);
+export const PHONE_WOW_DETAIL_PAGES: ReadonlySet<GameFeature["path"]> = new Set([CHARACTER_PAGE_PATH, CLASSES_PATH, RACES_PAGE_PATH, SPELLBOOK_PATH]);
 
 /**
  * Menu lines of the phone's own, where the website's description names things the app doesn't have yet or runs past
  * the row's two lines.
  */
 export const PHONE_WOW_DESCRIPTIONS: Readonly<Partial<Record<GameFeature["path"], string>>> = {
+  [CHARACTER_PAGE_PATH]: "Look up a character: gear and stats.",
   [CLASSES_PATH]: "Roles, races, proficiencies and Forever changes.",
   [DOWNRANK_PATH]: "The best rank per mana and per second.",
   [HUNTER_PETS_PAGE_PATH]: "Pet families, abilities and tamable beasts.",

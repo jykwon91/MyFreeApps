@@ -1,0 +1,30 @@
+import WowFormScroll from "../shared/WowFormScroll";
+import { useGetCharacterQuery } from "@mygamingassistant/api-client/wow/api/wowCharacterApi";
+import { useSelectedCharacter } from "@mygamingassistant/api-client/wow/hooks/useSelectedCharacter";
+import { StaleDataBanner, useRefresh } from "@platform/mobile";
+import { skipToken } from "@reduxjs/toolkit/query/react";
+import { CHARACTER_TEST_IDS, CHARACTER_WRONG_ANSWER } from "../../../constants/wowCharacter";
+import { WOW_MENU_ROUTE } from "../../../constants/wowMenu";
+import { useStackAnchor } from "../../../hooks/useStackAnchor";
+import CharacterLookupCard from "./CharacterLookupCard";
+import RecentCharacterList from "./RecentCharacterList";
+import SelectedCharacterCard from "./SelectedCharacterCard";
+
+/** The website's /wow-forever/character page: the selected character, a name to look up, and those looked up before. */
+export default function CharacterHubScreen() {
+  useStackAnchor(WOW_MENU_ROUTE);
+  const { slug, name, character } = useSelectedCharacter();
+  // The same request useSelectedCharacter makes, for whether it failed and to ask again.
+  const query = useGetCharacterQuery(slug ?? skipToken);
+  const { refreshControl } = useRefresh(() => (slug ? query.refetch() : undefined), query.error);
+  const error = query.error ?? (query.currentData && !character ? CHARACTER_WRONG_ANSWER : undefined);
+  return (
+    // Always there, even with nothing to ask for: adding it later would redraw the hub and lose what was typed.
+    <WowFormScroll refreshControl={refreshControl} testID={CHARACTER_TEST_IDS.hub}>
+      <StaleDataBanner isShown={Boolean(character) && query.isError} />
+      {slug && name ? <SelectedCharacterCard character={character} error={error} name={name} slug={slug} /> : null}
+      <CharacterLookupCard />
+      <RecentCharacterList selected={slug} />
+    </WowFormScroll>
+  );
+}

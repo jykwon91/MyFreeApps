@@ -1,5 +1,6 @@
 import clsx from "clsx";
 import { CHARACTER_BONUS_TEXT } from "@mygamingassistant/api-client/wow/data/character/characterConfig";
+import { CHARACTER_COPY } from "@mygamingassistant/api-client/wow/data/character/characterCopy";
 import type { CharacterStatLine } from "@mygamingassistant/api-client/wow/types/character/characterStatLine";
 
 interface CharacterStatListProps {
@@ -20,7 +21,7 @@ export default function CharacterStatList({ lines, label, className }: Character
             {stat.bonus ? (
               <span className={clsx("ml-1.5 text-xs font-normal", CHARACTER_BONUS_TEXT)}>
                 ({stat.bonus}
-                <span className="sr-only"> from gear, talents and buffs</span>)
+                <span className="sr-only"> {CHARACTER_COPY.bonusFrom}</span>)
               </span>
             ) : null}
           </dd>

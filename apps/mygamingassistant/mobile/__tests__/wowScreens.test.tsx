@@ -13,6 +13,7 @@ import { store } from "../src/lib/store";
 import { gameDataLine } from "../src/utils/gameDataLine";
 import { GAMES } from "../test-support/gameFixtures";
 import { APP_ROUTES, renderApp } from "../test-support/renderApp";
+import { jasonKwon } from "../test-support/wowCharacterFixtures";
 import { emptyHistory, liveStatus, statusHistory } from "../test-support/wowStatusFixtures";
 
 jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
@@ -31,6 +32,7 @@ function api(routes: Record<string, FakeRoute> = {}) {
     "GET /games": ok(GAMES),
     [LIVE]: ok(liveStatus()),
     [HISTORY]: ok(statusHistory()),
+    "GET /wow/characters/jason-kwon": ok(jasonKwon()),
     "GET /wow/server-status?region=eu": ok(liveStatus(4, "eu")),
     "GET /wow/server-status/history?region=eu": ok(emptyHistory("eu")),
     ...routes,
@@ -47,7 +49,7 @@ describe("from the Games tab", () => {
   it("opens the WoW menu, then Server status, and Back returns one screen at a time", async () => {
     api();
     await renderApp();
-    await fireEvent.press(await screen.findByRole("button", { name: "World of Warcraft: Forever, Spellbook, Classes, Macros & more" }));
+    await fireEvent.press(await screen.findByRole("button", { name: "World of Warcraft: Forever, Your character, Spellbook, Classes & more" }));
     await fireEvent.press(await screen.findByRole("button", { name: "Server status, All servers online · Americas" }));
     expect(await screen.findByTestId("server-status")).toBeTruthy();
     await act(async () => router.back());
@@ -62,7 +64,7 @@ describe("from the Games tab", () => {
   it("gives the menu its own Back on iOS, where the nested stack draws none", async () => {
     api();
     await renderApp();
-    await fireEvent.press(await screen.findByRole("button", { name: "World of Warcraft: Forever, Spellbook, Classes, Macros & more" }));
+    await fireEvent.press(await screen.findByRole("button", { name: "World of Warcraft: Forever, Your character, Spellbook, Classes & more" }));
     await fireEvent.press(await screen.findByRole("button", { name: "Back" }));
     expect(screen.queryByTestId("wow-menu")).toBeNull();
     expect(screen.getByTestId("games-list")).toBeTruthy();
@@ -263,7 +265,7 @@ describe("the login help", () => {
 
 describe("every WoW screen", () => {
   const routes = Object.keys(APP_ROUTES).filter((route) => route.startsWith("(app)/wow-forever/") && !route.endsWith("_layout"));
-  const address = (route: string) => route.replace("(app)", "").replace(/\/index$/, "").replace("[class]", "mage").replace("[race]", "orc");
+  const address = (route: string) => route.replace("(app)", "").replace(/\/index$/, "").replace("[class]", "mage").replace("[race]", "orc").replace("[slug]", "jason-kwon");
 
   it("has screens to check", () => {
     expect(routes.length).toBeGreaterThanOrEqual(6);

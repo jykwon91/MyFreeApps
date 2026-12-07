@@ -1,5 +1,6 @@
 import { useNavigation, useRouter } from "expo-router";
 import type { ReactNode } from "react";
+import { routeBelow } from "../../../utils/routeBelow";
 import { wowPhoneHref } from "../../../utils/wowPhoneHref";
 import { wowRoutePath } from "../../../utils/wowRoutePath";
 
@@ -22,8 +23,7 @@ export default function WowLink({ href, children, fallback = null }: WowLinkProp
   const target = wowPhoneHref(href);
   if (target === null) return fallback;
   return children(() => {
-    const state = navigation.getState();
-    const below = state?.routes[state.index - 1];
+    const below = routeBelow(navigation.getState());
     if (below && wowRoutePath(below) === target) router.back();
     else router.push(target);
   });
