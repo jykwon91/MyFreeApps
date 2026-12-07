@@ -14,11 +14,15 @@ The same run writes ``data/character/recipeColors.json``: ``{"colors": {"<abilit
 for every recipe the seven crafting files colour, so the phone and the website colour a known recipe
 from one ~40 KB file instead of loading a profession's whole recipe file. Written after
 ``scripts.wow_professions.build``, whose crafting files it reads.
+
+It also writes ``data/professions/crafting/recipeItems.json``: ``{"professions": {"<item id>": profession}}``
+for every item that teaches a recipe, so an item's tooltip reads that one profession's file, not all seven.
 """
 from __future__ import annotations
 
 import json
 from collections.abc import Iterable, Mapping
+from typing import Any
 
 from scripts.wow_gear.build import write_json
 from scripts.wow_gear.loot import as_int
@@ -28,6 +32,7 @@ from scripts.wow_world_map.sources import wago_table
 
 RECIPE_SPELLS_FILE = WOW_DATA_DIR / "character" / "recipeSpells.json"
 RECIPE_COLORS_FILE = WOW_DATA_DIR / "character" / "recipeColors.json"
+RECIPE_ITEMS_FILE = DATA_DIR / "recipeItems.json"
 # Known "recipes" that aren't crafts. Disenchant has skill numbers in the client but gives no
 # skill-ups (Classic rule), so colouring it would mislead: it stays uncoloured.
 NOT_A_RECIPE_SPELLS = frozenset({13262})
@@ -50,18 +55,33 @@ def recipe_colors(spells: Mapping[str, int], recipes: Iterable[Mapping[str, int]
     return {ability: skill_numbers[spell] for ability, spell in spells.items() if spell in skill_numbers}
 
 
-def crafting_recipes() -> list[Mapping[str, int]]:
-    """Every recipe in the seven crafting files, as the profession build wrote them."""
-    return [recipe for name in PROFESSIONS for recipe in json.loads((DATA_DIR / f"{name}.json").read_text("utf-8"))["recipes"]]
+def crafting_files() -> dict[str, list[Mapping[str, Any]]]:
+    """Each crafting profession's recipes, as the profession build wrote them, in the build's profession order."""
+    return {name: json.loads((DATA_DIR / f"{name}.json").read_text("utf-8"))["recipes"] for name in PROFESSIONS}
+
+
+def recipe_items(files: Mapping[str, Iterable[Mapping[str, Any]]]) -> dict[str, str]:
+    """Item id → the first profession (in ``files`` order) with a recipe that item teaches, by item id."""
+    owner: dict[int, str] = {}
+    for profession, recipes in files.items():
+        for recipe in recipes:
+            learn = recipe["learn"]
+            if learn["source"] == "item":
+                owner.setdefault(learn["itemId"], profession)
+    return {str(item): owner[item] for item in sorted(owner)}
 
 
 def main() -> None:
     spells = ability_spells(wago_table("SkillLineAbility"), CRAFTING_SKILL_LINES)
     write_json(RECIPE_SPELLS_FILE, {"spells": spells})
     print(f"wrote {len(spells)} recipe ids to {RECIPE_SPELLS_FILE}")
-    colors = recipe_colors(spells, crafting_recipes())
+    files = crafting_files()
+    colors = recipe_colors(spells, [recipe for recipes in files.values() for recipe in recipes])
     write_json(RECIPE_COLORS_FILE, {"colors": colors})
     print(f"wrote {len(colors)} recipe colours to {RECIPE_COLORS_FILE}")
+    items = recipe_items(files)
+    write_json(RECIPE_ITEMS_FILE, {"professions": items})
+    print(f"wrote {len(items)} recipe items to {RECIPE_ITEMS_FILE}")
 
 
 if __name__ == "__main__":

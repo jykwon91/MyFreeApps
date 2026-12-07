@@ -46,10 +46,15 @@ function passesFacet(item: ItemIndexEntry, facet: ItemFacet, filters: ItemBrowse
   }
 }
 
+/** A backwards range (from 50 to 20) reads low to high, so it never silently empties the list. */
+function ordered(min: number | null, max: number | null): [number | null, number | null] {
+  return min !== null && max !== null && min > max ? [max, min] : [min, max];
+}
+
 function passesLevels(item: ItemIndexEntry, filters: ItemBrowserFilters): boolean {
   return (
-    inRange(item.requiredLevel, filters.requiredMin, filters.requiredMax) &&
-    inRange(item.itemLevel, filters.itemLevelMin, filters.itemLevelMax)
+    inRange(item.requiredLevel, ...ordered(filters.requiredMin, filters.requiredMax)) &&
+    inRange(item.itemLevel, ...ordered(filters.itemLevelMin, filters.itemLevelMax))
   );
 }
 

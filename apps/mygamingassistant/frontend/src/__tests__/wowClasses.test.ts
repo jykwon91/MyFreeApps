@@ -124,6 +124,7 @@ describe("classChangesFor", () => {
       itemId: null,
       href: null,
       icon: null,
+      iconItemId: null,
       provenance: { provenance: PROVENANCE.classic },
       since: null,
       searchText: "test",

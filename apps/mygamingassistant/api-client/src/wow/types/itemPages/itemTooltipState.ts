@@ -12,7 +12,7 @@ type Status = typeof ITEM_TOOLTIP_STATUS;
  */
 export type ItemTooltipState =
   | { status: Status["LOADING"] }
-  | { status: Status["ERROR"] }
+  | { status: Status["ERROR"]; retry: () => void }
   | { status: Status["MISSING"] }
   | { status: Status["RECIPE"]; data: RecipeItemTooltipData }
   | { status: Status["OTHER"]; data: OtherItem }

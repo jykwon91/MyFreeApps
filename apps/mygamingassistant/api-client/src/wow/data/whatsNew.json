@@ -1,5 +1,11 @@
 [
   {
+    "date": "2026-12-07",
+    "title": "Items level range works backwards too",
+    "summary": "On the Items page, typing a higher level in \"from\" than in \"to\" (50 to 20) now shows the items between the two instead of an empty list.",
+    "to": "/wow-forever/items"
+  },
+  {
     "date": "2026-12-04",
     "title": "Downrank calculator remembers your bonus",
     "summary": "Type your +healing or +spell damage once and the Downrank calculator fills it in next time, kept separately for healing and damage. The Downrank calculator link on a class page now opens on that class.",

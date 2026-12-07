@@ -5,12 +5,13 @@ import ChangeFeedSkeleton from "@/games/wow-forever/components/changes/ChangeFee
 import { CHANGE_CATEGORY_LABEL } from "@mygamingassistant/api-client/wow/data/changes/changeCategories";
 import { CHANGE_INDEX } from "@mygamingassistant/api-client/wow/data/changes/changeIndex";
 import { useChangeFeed } from "@mygamingassistant/api-client/wow/hooks/useChangeFeed";
+import { loadChangeCategory } from "@mygamingassistant/api-client/wow/lib/changes/loadChangeCategory";
 import { filterChanges } from "@mygamingassistant/api-client/wow/lib/changes/filterChanges";
 import type { ChangeFilters } from "@mygamingassistant/api-client/wow/types/changes/changeFilters";
 
 /** Skeleton while the category loads, a retry if it failed, the filtered rows once it's in. */
 export default function ChangeFeedBody({ filters }: { filters: ChangeFilters }) {
-  const state = useChangeFeed(filters.category);
+  const state = useChangeFeed(filters.category, loadChangeCategory);
   const entries = useMemo(
     () => (state.status === "ready" ? filterChanges(state.entries, filters, CHANGE_INDEX.build) : []),
     [state, filters],

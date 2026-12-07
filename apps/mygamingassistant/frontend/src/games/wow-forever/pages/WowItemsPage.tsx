@@ -23,7 +23,7 @@ export default function WowItemsPage() {
       <ItemBrowserNote clientBuild={state.status === ITEM_INDEX_STATUS.ready ? state.data.clientBuild : null} />
       <DropsAddonCard />
       {state.status === ITEM_INDEX_STATUS.error ? (
-        <LoadErrorRetry message={ITEM_BROWSER_TEXT.loadError} onRetry={state.retry} retrying={false} />
+        <LoadErrorRetry message={ITEM_BROWSER_TEXT.loadError} onRetry={state.retry} retrying={state.retrying} />
       ) : null}
       {state.status === ITEM_INDEX_STATUS.ready ? <ItemBrowser index={state.data} /> : null}
       {state.status === ITEM_INDEX_STATUS.loading ? <ItemBrowserSkeleton /> : null}

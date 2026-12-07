@@ -20,6 +20,8 @@ export interface ChangeEntry {
   /** Our own page for it; null when there's none. */
   href: string | null;
   icon: WowIcon | null;
+  /** The item whose icon this row draws, when its icon is an item's (the phone looks the picture up as it draws); else null. */
+  iconItemId: number | null;
   /** Where the Forever side comes from. */
   provenance: ProvenanceTag;
   since: string | null;

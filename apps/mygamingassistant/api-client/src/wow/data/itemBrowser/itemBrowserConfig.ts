@@ -131,5 +131,5 @@ export const ITEM_BROWSER_TEXT = {
   searchPlaceholder: "Item name, e.g. Lionheart Helm",
 } as const;
 
-/** The index's load states (`ItemIndexState.status`). */
+/** The index's load states (`useItemIndex().status`). */
 export const ITEM_INDEX_STATUS = { loading: "loading", ready: "ready", error: "error" } as const;

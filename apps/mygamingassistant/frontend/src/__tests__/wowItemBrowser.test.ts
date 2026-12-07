@@ -157,6 +157,12 @@ describe("filterItems", () => {
     expect(ids({ itemLevelMin: 58, itemLevelMax: 61 })).toEqual([1, 4]);
   });
 
+  it("reads a backwards level range low to high instead of emptying the list", () => {
+    expect(ids({ itemLevelMin: 61, itemLevelMax: 58 })).toEqual(ids({ itemLevelMin: 58, itemLevelMax: 61 }));
+    expect(ids({ requiredMin: 56, requiredMax: 45 })).toEqual(ids({ requiredMin: 45, requiredMax: 56 }));
+    expect(ids({ requiredMin: 56, requiredMax: 45 })).not.toEqual([]);
+  });
+
   it("counts each chip with every other group applied but not its own", () => {
     const { counts } = filterItems(ITEMS, filters({ qualities: ["epic"], groups: [ITEM_CLASS_GROUP.armor] }));
     // Quality counts ignore the quality filter: armor items are 2 (rare + epic).
