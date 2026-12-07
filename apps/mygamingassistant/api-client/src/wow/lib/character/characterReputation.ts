@@ -1,9 +1,11 @@
 import reputationGroups from "../../data/character/reputationGroups.json";
 import {
   NO_REPUTATIONS_NOTE,
+  NO_REPUTATIONS_SUMMARY,
   OTHER_GROUP_ID,
   OTHER_GROUP_NAME,
   REPUTATIONS_FAILED_NOTE,
+  REPUTATIONS_FAILED_SUMMARY,
   STANDING_TIER,
   STANDING_TONE_KEYS,
   STEAMWHEEDLE_GROUP_ID,
@@ -95,4 +97,17 @@ export function guardsAttack(groupId: number, tier: number): boolean {
 /** "4 factions" / "1 faction". */
 export function formatFactionCount(count: number): string {
   return formatCount(count, "faction", "factions");
+}
+
+/** The headers open when the section first shows: the first one, so the character's own side is in view. */
+export function initiallyOpenReputationGroups(groups: readonly CharacterReputationGroup[]): ReadonlySet<number> {
+  return new Set(groups.slice(0, 1).map((group) => group.id));
+}
+
+/** The closed section's line: "14 factions". */
+export function reputationsSummary(reputations: readonly CharacterReputation[] | null): string {
+  if (reputations === null) return REPUTATIONS_FAILED_SUMMARY;
+  const factions = groupReputations(reputations, "").reduce((count, group) => count + group.reputations.length, 0);
+  if (factions === 0) return NO_REPUTATIONS_SUMMARY;
+  return formatFactionCount(factions);
 }

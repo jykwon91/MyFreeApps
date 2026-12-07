@@ -4,7 +4,13 @@ import {
   TALENT_BUILD_PARAM,
   TALENT_LEVEL_PARAM,
 } from "../../data/talents/talentConfig";
-import { CALCULATOR_ILLEGAL_REASON, CALCULATOR_UNKNOWN_REASON } from "../../data/character/characterTalentsConfig";
+import {
+  CALCULATOR_ILLEGAL_REASON,
+  CALCULATOR_UNKNOWN_REASON,
+  NO_TALENTS_SUMMARY,
+  TALENTS_FAILED_SUMMARY,
+} from "../../data/character/characterTalentsConfig";
+import { formatCount } from "./formatCount";
 import { encodeTalentBuild } from "../talents/talentBuildCode";
 import { isLegalBuild, pointsForLevel, totalPoints, treePoints } from "../talents/talentRules";
 import type { WowClassId } from "../../data/classes";
@@ -13,7 +19,9 @@ import type { CharacterTalentListTree } from "../../types/character/characterTal
 import type { CharacterTalents } from "../../types/character/characterTalents";
 import type { CharacterTalentPick } from "../../types/character/characterTalentPick";
 import type { CharacterTalentPicked } from "../../types/character/characterTalentPicked";
+import type { CharacterTalentGroup } from "../../types/character/characterTalentGroup";
 import type { CharacterTalentSet } from "../../types/character/characterTalentSet";
+import type { CharacterTalentTreeSummary } from "../../types/character/characterTalentTreeSummary";
 import type { Talent } from "../../types/talents/talent";
 import type { TalentBuild } from "../../types/talents/talentBuild";
 import type { TalentCellState } from "../../types/talents/talentCellState";
@@ -106,4 +114,26 @@ export function characterTalentsNote(talents: CharacterTalents | null, classId: 
 export function talentSetLabel(active: boolean, setCount: number): string | null {
   if (setCount < 2) return null;
   return active ? "Active talents" : "Other saved talents";
+}
+
+/** What a saved set says beside its trees: points still to spend (only the set in use has any) and whether it has none placed. */
+export function talentSetFacts(set: CharacterTalentSet, group: CharacterTalentGroup, level: number): { unspent: number; empty: boolean } {
+  return {
+    unspent: group.active ? unspentPoints(set.build, level) : 0,
+    empty: totalPoints(set.build) === 0 && set.unknown === 0,
+  };
+}
+
+/** The closed section's line: "31 points spent" in the set in use, counted from Blizzard's picks so no tree has to load. */
+export function talentsSummary(talents: CharacterTalents | null): string {
+  if (talents === null) return TALENTS_FAILED_SUMMARY;
+  const shown = talents.groups.find((group) => group.active) ?? talents.groups[0];
+  const points = shown?.picks.reduce((total, pick) => total + pick.rank, 0) ?? 0;
+  if (points === 0) return NO_TALENTS_SUMMARY;
+  return `${formatCount(points, "point", "points")} spent`;
+}
+
+/** The point split in the class's tree order ("Affliction 28 · Demonology 0 · Destruction 0"), as players say it. */
+export function talentSplitText(trees: readonly CharacterTalentTreeSummary[]): string {
+  return trees.map((tree) => `${tree.name} ${tree.points}`).join(" · ");
 }

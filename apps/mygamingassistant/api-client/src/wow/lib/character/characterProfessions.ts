@@ -12,9 +12,11 @@ import { PROFESSION_SKILL_LINES } from "../../data/professions/professionSkillLi
 import { skillColors } from "../../crafting/craftRoute";
 import { SKILL_PARAM } from "../professions/savedSkill";
 import { CRAFTING_PROFESSION, type CraftingProfession, type CraftRecipe } from "../../types/crafting";
+import type { CharacterProfession } from "../../types/character/characterProfession";
 import type { CharacterProfessions } from "../../types/character/characterProfessions";
 import type { CharacterRecipe } from "../../types/character/characterRecipe";
 import type { KnownRecipeGroup } from "../../types/character/knownRecipeGroup";
+import { SKILL_COLOR_STYLE } from "../../data/professions/gathering/skillColorStyle";
 import { SKILL_COLOR, type SkillColor } from "../../types/gathering/skillColor";
 import { nodeColor } from "../../gathering/nodeColors";
 
@@ -126,4 +128,15 @@ export function skillPercent(skill: number, maxSkill: number): number {
 /** The uncoloured group's heading: "Other" beside coloured groups, "Known recipes" when it is the only list. */
 export function otherRecipesLabel(coloured: boolean): string {
   return coloured ? "Other" : "Known recipes";
+}
+
+/** "204 / 225": the skill out of its rank's cap. */
+export function formatSkill(profession: Pick<CharacterProfession, "skill" | "max_skill">): string {
+  return `${profession.skill} / ${profession.max_skill}`;
+}
+
+/** A recipe group's heading: the colour's word and how many ("Orange · 12"), or the uncoloured group's label. */
+export function recipeGroupHeading(group: KnownRecipeGroup, otherLabel: string): string {
+  const label = group.color ? SKILL_COLOR_STYLE[group.color].label : otherLabel;
+  return `${label} · ${group.recipes.length}`;
 }

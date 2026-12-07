@@ -57,3 +57,50 @@ export function jasonKwon(patch: Partial<CharacterResponse> = {}): CharacterResp
     ...patch,
   };
 }
+
+/** What Blizzard sends for the sections after the stats: a tailor with a Destruction build, one faction in each kind of group, a few dungeons. */
+export function jasonKwonSections(): Partial<CharacterResponse> {
+  return {
+    professions: {
+      primaries: [
+        {
+          id: 197, name: "Tailoring", skill: 100, max_skill: 150,
+          recipes: [
+            { id: 2359, name: "Bolt of Linen Cloth" },
+            { id: 4306, name: "Blue Linen Robe" },
+            { id: 2372, name: "Green Woolen Vest" },
+            { id: 55451, name: "Filigreed Flame Leggings" },
+            { id: 999999, name: "Mystery Stitching" },
+          ],
+        },
+      ],
+      secondaries: [
+        { id: 185, name: "Cooking", skill: 40, max_skill: 75, recipes: [{ id: 2538, name: "Spiced Wolf Meat" }, { id: 2540, name: "Boiled Clams" }] },
+        { id: 356, name: "Fishing", skill: 50, max_skill: 75, recipes: [{ id: 7620, name: "Fishing" }] },
+      ],
+    },
+    reputations: [
+      { id: 21, name: "Booty Bay", standing: "Hostile", tier: 1, value: 500, max: 3000 },
+      { id: 47, name: "Ironforge", standing: "Exalted", tier: 7, value: 0, max: 0 },
+      { id: 54, name: "Gnomeregan Exiles", standing: "Honored", tier: 5, value: 7888, max: 12000 },
+      { id: 69, name: "Darnassus", standing: "Neutral", tier: 3, value: 100, max: 3000 },
+      { id: 99999, name: "Brand New Faction", standing: "Friendly", tier: 4, value: 0, max: 6000 },
+    ],
+    talents: {
+      groups: [{ active: true, picks: [{ id: 135420, rank: 5 }, { id: 135412, rank: 2 }, { id: 135456, rank: 1 }] }],
+    },
+    dungeons: {
+      runs: 1234,
+      dungeons: [
+        { name: "Deadmines", wing: null, classic: true, boss: "Edwin VanCleef", kills: 3, level_min: 18, level_max: 23, required_level: null },
+        { name: "Scarlet Monastery", wing: "Cathedral", classic: true, boss: "High Inquisitor Whitemane", kills: 0, level_min: 35, level_max: 45, required_level: null },
+        { name: "Stratholme", wing: "Live", classic: true, boss: "Baron Rivendare", kills: null, level_min: 58, level_max: 60, required_level: 55 },
+      ],
+    },
+    pvp: { rank: 0, honorable_kills: 21, deaths_from_players: 3, deaths_from_opposite_faction: null, top_honor_continent: "Eastern Kingdoms", top_honor_continent_kills: 17 },
+    collections: {
+      mounts: [{ id: 1, name: "Brown Horse", count: 1 }, { id: 2, name: "Gray Ram", count: 1 }],
+      pets: Array.from({ length: 25 }, (_, index) => ({ id: 100 + index, name: `Pet ${String(index + 1).padStart(2, "0")}`, count: index === 0 ? 2 : 1 })),
+    },
+  };
+}

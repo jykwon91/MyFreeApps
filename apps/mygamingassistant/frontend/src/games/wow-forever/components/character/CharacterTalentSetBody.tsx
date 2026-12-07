@@ -11,11 +11,10 @@ import {
   characterTalentSet,
   formatUnknownTalents,
   pickedTalent,
-  unspentPoints,
+  talentSetFacts,
 } from "@mygamingassistant/api-client/wow/lib/character/characterTalents";
 import { formatPoints } from "@mygamingassistant/api-client/wow/lib/talents/formatPoints";
 import { mainTree } from "@mygamingassistant/api-client/wow/lib/talents/mainTree";
-import { totalPoints } from "@mygamingassistant/api-client/wow/lib/talents/talentRules";
 import type { CharacterTalentGroup } from "@mygamingassistant/api-client/wow/types/character/characterTalentGroup";
 import type { TalentPosition } from "@mygamingassistant/api-client/wow/types/talents/talentPosition";
 import type { TalentTree } from "@mygamingassistant/api-client/wow/types/talents/talentTree";
@@ -38,8 +37,7 @@ export default function CharacterTalentSetBody({ classId, trees, group, level, l
   const set = characterTalentSet(trees, group.picks);
   const [activeTree, setActiveTree] = useState(() => mainTree(set.build));
   const [picked, setPicked] = useState<TalentPosition | null>(null);
-  const unspent = group.active ? unspentPoints(set.build, level) : 0;
-  const empty = totalPoints(set.build) === 0 && set.unknown === 0;
+  const { unspent, empty } = talentSetFacts(set, group, level);
 
   function toggle(tree: number, talent: number) {
     if (picked?.tree === tree && picked.talent === talent) {

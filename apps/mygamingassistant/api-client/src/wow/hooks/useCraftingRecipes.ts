@@ -1,5 +1,5 @@
 import { useCallback } from "react";
-import { loadCraftingRecipeFile } from "../crafting/loadCraftingData";
+import { loadCraftingRecipeFile } from "../crafting/loadCraftingRecipeFile";
 import { recipesBySpell } from "../crafting/recipesBySpell";
 import type { CraftingProfession, CraftRecipe } from "../types/crafting";
 import type { RetryableLoad } from "../types/shared/retryableLoad";

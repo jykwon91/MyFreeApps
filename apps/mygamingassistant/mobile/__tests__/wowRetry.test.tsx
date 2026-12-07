@@ -1,5 +1,6 @@
 /** "Try again" for the races, Hunter pets and crafting data loads it again in place: the phone can't restart itself. */
-import { loadCraftingData, loadCraftingRecipeFile } from "@mygamingassistant/api-client/wow/crafting/loadCraftingData";
+import { loadCraftingData } from "@mygamingassistant/api-client/wow/crafting/loadCraftingData";
+import { loadCraftingRecipeFile } from "@mygamingassistant/api-client/wow/crafting/loadCraftingRecipeFile";
 import { useCraftingData } from "@mygamingassistant/api-client/wow/hooks/useCraftingData";
 import { useCraftingRecipes } from "@mygamingassistant/api-client/wow/hooks/useCraftingRecipes";
 import { useHunterPets } from "@mygamingassistant/api-client/wow/hooks/useHunterPets";
@@ -9,7 +10,8 @@ import { loadRaces } from "@mygamingassistant/api-client/wow/lib/races/loadRaces
 import { act, renderHook, waitFor } from "@testing-library/react-native";
 import "../src/lib/store";
 
-jest.mock("@mygamingassistant/api-client/wow/crafting/loadCraftingData", () => ({ loadCraftingData: jest.fn(), loadCraftingRecipeFile: jest.fn() }));
+jest.mock("@mygamingassistant/api-client/wow/crafting/loadCraftingData", () => ({ loadCraftingData: jest.fn() }));
+jest.mock("@mygamingassistant/api-client/wow/crafting/loadCraftingRecipeFile", () => ({ loadCraftingRecipeFile: jest.fn() }));
 jest.mock("@mygamingassistant/api-client/wow/lib/races/loadRaces", () => ({ loadRaces: jest.fn() }));
 jest.mock("@mygamingassistant/api-client/wow/lib/hunterPets/loadHunterPets", () => ({ loadHunterPets: jest.fn() }));
 

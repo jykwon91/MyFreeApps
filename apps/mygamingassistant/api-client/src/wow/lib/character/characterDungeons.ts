@@ -1,3 +1,4 @@
+import { TONE_NAME, type ToneName } from "../../types/shared/toneName";
 import { DUNGEON_STATUS } from "../../data/character/characterDungeonStatus";
 import { DUNGEON_FIT_LEVEL_SPREAD, DUNGEON_UNTRACKED_LABEL } from "../../data/character/characterDungeonsConfig";
 import { dungeonPageHref } from "../dungeons/dungeonHref";
@@ -64,4 +65,9 @@ export function dungeonDetail(dungeon: CharacterDungeon, level: number): string 
   if (dungeon.boss !== null) parts.unshift(`Final boss ${dungeon.boss}`);
   if (belowRequiredLevel(dungeon, level)) parts.push(`needs level ${dungeon.required_level}`);
   return parts.join(" · ");
+}
+
+/** What a dungeon's status colour says: green once done, plain otherwise. The words say it too. */
+export function dungeonStatusTone(status: CharacterDungeonStatus): ToneName {
+  return status === DUNGEON_STATUS.DONE ? TONE_NAME.success : TONE_NAME.muted;
 }
