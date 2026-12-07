@@ -51,8 +51,9 @@ routes:
     not_on_mobile: Not built for the phone yet.
   /wow-forever/auction-house:
     not_on_mobile: Not built for the phone yet.
+  # What Forever changed from Classic: talents, class spells, items, quests and zones, old and new side by side.
   /wow-forever/changes:
-    not_on_mobile: Not built for the phone yet.
+    screen: (app)/wow-forever/changes
   # A character looked up by name, and the one MGA's pages use.
   /wow-forever/character:
     screen: (app)/wow-forever/character/index

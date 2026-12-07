@@ -18,6 +18,8 @@ describe("where a website path opens in the app", () => {
     "/wow-forever/macros?class=mage",
     "/wow-forever/downrank?class=priest",
     "/wow-forever/downrank?spell=priest-heal",
+    "/wow-forever/changes",
+    "/wow-forever/changes?cat=spells&class=mage&q=frost",
   ])("%s opens in the app", (href) => {
     expect(wowPhoneHref(href)).toBe(href);
   });
@@ -29,7 +31,6 @@ describe("where a website path opens in the app", () => {
   it.each([
     "/wow-forever/talents/mage",
     "/wow-forever/map?m=1429",
-    "/wow-forever/changes?cat=spells&class=mage",
     "/wow-forever/classes/",
     "/wow-forever/classes/mage/spells",
     "/wow-forever/server-status/history",

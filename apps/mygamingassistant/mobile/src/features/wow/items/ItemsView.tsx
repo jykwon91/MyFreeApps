@@ -13,7 +13,7 @@ import { useDeferredValue, useMemo, useState } from "react";
 import { FlatList, Keyboard, Text, View } from "react-native";
 import { ITEM_COUNT_ANNOUNCE_DELAY_MS, ITEMS_LIST_WINDOW, ITEMS_TEST_ID, ITEMS_TEST_IDS } from "../../../constants/wowItems";
 import { useLinkedQuery } from "../../../hooks/useLinkedQuery";
-import { clearItemsLabel } from "../../../utils/clearItemsLabel";
+import { clearSearchLabel } from "../../../utils/clearSearchLabel";
 import { itemSortChoiceFor } from "../../../utils/itemSortChoice";
 import { itemBrowserFilterChips } from "../../../utils/itemBrowserFilterChips";
 import AboutPageRow from "../shared/AboutPageRow";
@@ -42,7 +42,7 @@ export default function ItemsView({ index }: { index: ItemIndex }) {
   const count = `${itemBrowserCountText(items.length)}${result.fuzzy ? ITEM_BROWSER_COPY.fuzzyNote : ""}`;
   // Read out once the typing stops, not at every letter.
   useAnnouncement(useDebouncedValue(count, ITEM_COUNT_ANNOUNCE_DELAY_MS), "polite", { onChangeOnly: true });
-  const clearLabel = clearItemsLabel(text.trim() !== "", hasFilters);
+  const clearLabel = clearSearchLabel(text.trim() !== "", hasFilters);
 
   function open(sheet: "filters" | "sort") {
     // Left up, the search field's keyboard comes back over the screen when the sheet closes (Android).
