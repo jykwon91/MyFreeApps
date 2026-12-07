@@ -2,7 +2,8 @@ import { dropMobNote, dropMobsHeading } from "@mygamingassistant/api-client/wow/
 import { itemBrowserCountText } from "@mygamingassistant/api-client/wow/lib/itemBrowser/itemBrowserCountText";
 import { itemBrowserHref } from "@mygamingassistant/api-client/wow/lib/itemBrowser/itemBrowserHref";
 import { itemHeaderLine } from "@mygamingassistant/api-client/wow/lib/itemPages/itemHeaderLine";
-import { VENDORS_FIRST, VENDORS_MAX, vendorListParts } from "@mygamingassistant/api-client/wow/lib/itemPages/vendorListParts";
+import { VENDORS_FIRST, VENDORS_MAX } from "@mygamingassistant/api-client/wow/data/itemPages/itemPageConfig";
+import { vendorListParts } from "@mygamingassistant/api-client/wow/lib/itemPages/vendorListParts";
 import { describe, expect, it } from "vitest";
 
 describe("the wording the website and the phone share", () => {

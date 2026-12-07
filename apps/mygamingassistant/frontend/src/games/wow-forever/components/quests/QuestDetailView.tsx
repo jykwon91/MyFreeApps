@@ -9,7 +9,8 @@ import QuestFlagBadges from "@/games/wow-forever/components/dungeons/quests/Ques
 import QuestRewards from "@/games/wow-forever/components/dungeons/quests/QuestRewards";
 import QuestSharingFact from "@/games/wow-forever/components/dungeons/quests/QuestSharingFact";
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
-import { DETAIL_LINK, FACTION_NAME } from "@/games/wow-forever/components/food/detail/detailStyles";
+import { DETAIL_LINK } from "@/games/wow-forever/components/food/detail/detailStyles";
+import { FACTION_NAME } from "@mygamingassistant/api-client/wow/data/factionNames";
 import { CLASSIC_QUEST_TAG } from "@mygamingassistant/api-client/wow/data/provenance/provenanceTags";
 import { questClassesText, questLevelText, questStepText } from "@mygamingassistant/api-client/wow/lib/dungeons/describeQuest";
 import { dungeonPageHref } from "@mygamingassistant/api-client/wow/lib/dungeons/dungeonHref";

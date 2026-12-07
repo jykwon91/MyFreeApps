@@ -1,7 +1,7 @@
 import { ITEM_CHANGE_LABELS } from "@mygamingassistant/api-client/wow/data/itemBrowser/itemBrowserConfig";
 import { QUALITY_LABELS } from "@mygamingassistant/api-client/wow/data/itemQualityStyles";
 import { itemIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIconLookup";
-import { itemLevelText, itemSlotText } from "@mygamingassistant/api-client/wow/lib/itemBrowser/itemMetaText";
+import { itemLevelParts, itemLevelText, itemSlotText } from "@mygamingassistant/api-client/wow/lib/itemBrowser/itemMetaText";
 import { itemPageHref } from "@mygamingassistant/api-client/wow/lib/itemPages/itemPageHref";
 import type { WowIconFile } from "@mygamingassistant/api-client/wow/types/icons/wowIconFile";
 import { ITEM_CHANGE } from "@mygamingassistant/api-client/wow/types/itemBrowser/itemChangeKind";
@@ -27,7 +27,7 @@ function ItemRow({ item, icons }: ItemRowProps) {
   const qualityColors = useWowQualityColors();
   const meta = `${itemSlotText(item)} · ${itemLevelText(item)}`;
   const mark = item.change === ITEM_CHANGE.none ? null : ITEM_CHANGE_LABELS[item.change];
-  const spoken = [item.name, QUALITY_LABELS[item.quality], meta, mark].filter(Boolean).join(", ");
+  const spoken = [item.name, QUALITY_LABELS[item.quality], itemSlotText(item), ...itemLevelParts(item), mark].filter(Boolean).join(", ");
   return (
     <WowLink href={itemPageHref(item.id)}>
       {(open) => (

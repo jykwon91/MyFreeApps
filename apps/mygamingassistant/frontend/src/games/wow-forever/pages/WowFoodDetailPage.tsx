@@ -5,7 +5,8 @@ import FoodPriceSection from "@/games/wow-forever/components/food/detail/FoodPri
 import FoodEffectSection from "@/games/wow-forever/components/food/detail/FoodEffectSection";
 import FoodReagentsSection from "@/games/wow-forever/components/food/detail/FoodReagentsSection";
 import FoodRecipeSection from "@/games/wow-forever/components/food/detail/FoodRecipeSection";
-import { DETAIL_CHIP, DETAIL_LINK, FACTION_NAME } from "@/games/wow-forever/components/food/detail/detailStyles";
+import { DETAIL_CHIP, DETAIL_LINK } from "@/games/wow-forever/components/food/detail/detailStyles";
+import { FACTION_NAME } from "@mygamingassistant/api-client/wow/data/factionNames";
 import ItemIcon from "@/games/wow-forever/components/shared/ItemIcon";
 import WowPageHeader from "@/games/wow-forever/components/shared/WowPageHeader";
 import { FOOD_DATA_BUILD, FOODS, TRAINER_SKILLS } from "@mygamingassistant/api-client/wow/data/food/foodData";

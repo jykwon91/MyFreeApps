@@ -1,8 +1,6 @@
-import { ITEM_SOURCE_SECTION, type ItemSourceSection } from "../../lib/itemPages/itemSourceSections";
+import { ITEM_SOURCE_SECTION, type ItemSourceSection } from "../../types/itemPages/itemSourceSection";
 import type { Faction } from "../../types/worldMap";
-
-/** "Horde" / "Alliance" / "Neutral", by the data's faction letter. */
-export const FACTION_NAME: Readonly<Record<string, string>> = { A: "Alliance", H: "Horde", N: "Neutral" };
+import { FACTION_NAME } from "../factionNames";
 
 /** The heading of each way to get an item. */
 export const ITEM_SOURCE_TITLES: Readonly<Record<ItemSourceSection, string>> = {

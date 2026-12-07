@@ -1,27 +1,9 @@
-import { FACTION_NAME } from "../../data/itemPages/itemSourcesCopy";
+import { FACTION_NAME } from "../../data/factionNames";
 import { splitVendors } from "../../food/recipeSources";
+import { VENDORS_FIRST, VENDORS_MAX } from "../../data/itemPages/itemPageConfig";
+import type { VendorListParts } from "../../types/itemPages/vendorListParts";
 import type { VendorSpot } from "../../types/recipeSources";
 import type { PlayerFaction } from "../../types/worldMap";
-
-/** Vendors listed before "Show more". */
-export const VENDORS_FIRST = 3;
-/** The most vendors either list ever shows. */
-export const VENDORS_MAX = 30;
-
-export interface VendorListParts {
-  /** The vendors you can buy from that are listed now. */
-  shown: VendorSpot[];
-  /** What "Show N more" adds; 0 when it isn't offered. */
-  showMore: number;
-  /** After "Show more": vendors beyond `VENDORS_MAX`, which aren't listed. */
-  notListed: number;
-  hasLimited: boolean;
-  /** The other faction's vendors, which you can't buy from. */
-  other: VendorSpot[];
-  otherName: string;
-  /** "vendor" or "vendors". */
-  otherNoun: string;
-}
 
 /** What a vendor list draws: your vendors (your zone first), the others apart. `expanded` is "Show more" pressed. */
 export function vendorListParts(vendors: readonly VendorSpot[], faction: PlayerFaction, zoneId: number | null, expanded: boolean): VendorListParts {
@@ -34,7 +16,7 @@ export function vendorListParts(vendors: readonly VendorSpot[], faction: PlayerF
     notListed: expanded ? hidden : 0,
     hasLimited: shown.some((vendor) => vendor.limited),
     other,
-    otherName: FACTION_NAME[other[0]?.faction ?? ""] ?? "",
+    otherName: other.length > 0 ? FACTION_NAME[other[0].faction] : "",
     otherNoun: other.length === 1 ? "vendor" : "vendors",
   };
 }

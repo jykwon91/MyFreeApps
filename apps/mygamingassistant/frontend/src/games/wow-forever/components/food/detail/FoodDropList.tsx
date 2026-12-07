@@ -68,7 +68,7 @@ export default function FoodDropList({ drop, faction, zoneId, level }: FoodDropL
   return (
     <div className="space-y-2">
       <p className="text-sm font-medium">{dropMobsHeading(ranked.length, farmable, level)}</p>
-      <ul className="space-y-2" aria-label="Mobs that drop it">
+      <ul className="space-y-2" aria-label={ITEM_SOURCES_COPY.mobsThatDropIt}>
         {ranked.slice(0, ranked.length - hidden).map(({ mob, tooHigh }) => (
           <FoodMobRow
             key={mob.name}

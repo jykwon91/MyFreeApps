@@ -1,10 +1,11 @@
-import { VENDORS_FIRST, VENDORS_MAX } from "@mygamingassistant/api-client/wow/lib/itemPages/vendorListParts";
+import { VENDORS_FIRST, VENDORS_MAX } from "@mygamingassistant/api-client/wow/data/itemPages/itemPageConfig";
 import { INSTANCE_KIND } from "@mygamingassistant/api-client/wow/types/itemPages/instanceKind";
 import { INSTANCE_MOB_KIND } from "@mygamingassistant/api-client/wow/types/itemPages/instanceMobKind";
 import type { InstanceDrop } from "@mygamingassistant/api-client/wow/types/itemPages/instanceDrop";
 import { MOB_KIND, type DropMob, type VendorSpot } from "@mygamingassistant/api-client/wow/types/recipeSources";
 import { FACTION, TERRITORY } from "@mygamingassistant/api-client/wow/types/worldMap";
 import { fireEvent, render, screen } from "@testing-library/react-native";
+import { AccessibilityInfo } from "react-native";
 import { SOURCE_ROWS_SHOWN } from "../src/constants/wowItems";
 import InstanceDropList from "../src/features/wow/sources/InstanceDropList";
 import MobList from "../src/features/wow/sources/MobList";
@@ -45,6 +46,9 @@ const instanceDrop = (index: number): InstanceDrop => ({
   instance: { id: 1, name: "Blackrock Depths", kind: INSTANCE_KIND.dungeon, maxLevel: 59, requiredLevel: 52, entrance: null },
 });
 
+const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibilityWithOptions");
+beforeEach(() => announce.mockClear());
+
 describe("the vendors of an item", () => {
   const vendors = [
     ...Array.from({ length: 40 }, (_, index) => vendor(index, FACTION.alliance)),
@@ -67,6 +71,14 @@ describe("the vendors of an item", () => {
     expect(screen.getByRole("header", { name: /^Horde vendors/ })).toBeTruthy();
     expect(screen.getByText("— you can't buy from these")).toBeTruthy();
     expect(screen.getAllByText(/^Vendor 10\d$/)).toHaveLength(4);
+  });
+
+  it("says aloud what a pressed Show button added, since the button goes", async () => {
+    await render(<VendorList faction={FACTION.alliance} vendors={vendors} zoneId={null} />);
+    await fireEvent.press(screen.getByRole("button", { name: `Show ${VENDORS_MAX - VENDORS_FIRST} more` }));
+    expect(announce).toHaveBeenLastCalledWith(`Showing all ${VENDORS_MAX} vendors`, { queue: true });
+    await fireEvent.press(screen.getByRole("button", { name: "Show 4 Horde vendors" }));
+    expect(announce).toHaveBeenLastCalledWith("Showing all 4 Horde vendors", { queue: true });
   });
 
   it("says when only the other faction sells it", async () => {

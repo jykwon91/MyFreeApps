@@ -1,8 +1,9 @@
-import { LoadingRegion, Skeleton, useTheme } from "@platform/mobile";
+import { LoadingRegion, MIN_TOUCH_TARGET, Skeleton, useTheme } from "@platform/mobile";
 import { View } from "react-native";
 import {
   ITEM_MESSAGES,
   ITEM_PAGE_ICON_SIZE,
+  ITEM_SKELETON_ABOUT_TEST_ID,
   ITEM_SOURCE_SKELETON_BLOCKS,
   ITEM_TEST_IDS,
   ITEM_TOOLTIP_SKELETON_LINES,
@@ -37,6 +38,9 @@ export default function ItemPageSkeleton() {
             <Skeleton height={fontSize.sm} width="55%" />
           </View>
         ))}
+      </View>
+      <View style={{ minHeight: MIN_TOUCH_TARGET, justifyContent: "center", borderTopWidth: 1, borderColor: colors.border }} testID={ITEM_SKELETON_ABOUT_TEST_ID}>
+        <Skeleton height={fontSize.md} width="45%" />
       </View>
     </LoadingRegion>
   );

@@ -14,12 +14,8 @@ import { isAuctionable } from "@mygamingassistant/api-client/wow/lib/itemPages/a
 import { RAID_NOTE } from "@mygamingassistant/api-client/wow/lib/itemPages/describeItem";
 import { noSourceText } from "@mygamingassistant/api-client/wow/lib/itemPages/noSourceText";
 import { itemSectionProvenance } from "@mygamingassistant/api-client/wow/lib/provenance/itemSectionProvenance";
-import {
-  ITEM_SOURCE_SECTION,
-  itemSourceSections,
-  splitInstanceDrops,
-  type ItemSourceSection as SectionKind,
-} from "@mygamingassistant/api-client/wow/lib/itemPages/itemSourceSections";
+import { itemSourceSections, splitInstanceDrops } from "@mygamingassistant/api-client/wow/lib/itemPages/itemSourceSections";
+import { ITEM_SOURCE_SECTION, type ItemSourceSection as SectionKind } from "@mygamingassistant/api-client/wow/types/itemPages/itemSourceSection";
 import { FACTION } from "@mygamingassistant/api-client/wow/types/worldMap";
 import type { ItemPage } from "@mygamingassistant/api-client/wow/types/itemPages/itemPage";
 import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";

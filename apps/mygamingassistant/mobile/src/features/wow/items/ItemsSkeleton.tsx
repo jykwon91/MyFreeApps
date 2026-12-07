@@ -1,7 +1,7 @@
 import { ITEM_BROWSER_SKELETON_ROWS } from "@mygamingassistant/api-client/wow/data/itemBrowser/itemBrowserConfig";
 import { LoadingRegion, MIN_TOUCH_TARGET, Skeleton, useTheme } from "@platform/mobile";
 import { View } from "react-native";
-import { ITEM_MESSAGES, ITEM_ROW_ICON_SIZE, ITEMS_TEST_IDS } from "../../../constants/wowItems";
+import { ITEM_MESSAGES, ITEM_ROW_ICON_SIZE, ITEM_SKELETON_ABOUT_TEST_ID, ITEMS_TEST_IDS } from "../../../constants/wowItems";
 
 /** Stands in for the list: search, the filter bar, the count, then rows of an icon, two lines and a chevron. */
 export default function ItemsSkeleton() {
@@ -17,6 +17,9 @@ export default function ItemsSkeleton() {
       </View>
       <View testID={ITEMS_TEST_IDS.count}>
         <Skeleton height={fontSize.sm} width="40%" />
+      </View>
+      <View style={{ minHeight: MIN_TOUCH_TARGET, justifyContent: "center", borderTopWidth: 1, borderColor: colors.border }} testID={ITEM_SKELETON_ABOUT_TEST_ID}>
+        <Skeleton height={fontSize.md} width="45%" />
       </View>
       {Array.from({ length: ITEM_BROWSER_SKELETON_ROWS }, (_, index) => (
         <View

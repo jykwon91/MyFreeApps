@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { FACTION_NAME } from "@/games/wow-forever/components/food/detail/detailStyles";
+import { FACTION_NAME } from "@mygamingassistant/api-client/wow/data/factionNames";
 import { questLevelText } from "@mygamingassistant/api-client/wow/lib/dungeons/describeQuest";
 import { questPageHref } from "@mygamingassistant/api-client/wow/lib/quests/questPageHref";
 import type { QuestIndexEntry } from "@mygamingassistant/api-client/wow/types/quests/questIndexEntry";

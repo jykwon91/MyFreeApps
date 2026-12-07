@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { FACTION_NAME } from "@/games/wow-forever/components/food/detail/detailStyles";
+import { FACTION_NAME } from "@mygamingassistant/api-client/wow/data/factionNames";
 import { ITEM_PAGE_COPY, itemPageSourcesParagraph } from "@mygamingassistant/api-client/wow/data/itemPages/itemPageCopy";
 import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
 

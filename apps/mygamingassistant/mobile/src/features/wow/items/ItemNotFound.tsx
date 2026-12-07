@@ -24,7 +24,7 @@ export default function ItemNotFound({ name }: ItemNotFoundProps) {
       </Text>
       {name ? <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>{ITEM_PAGE_COPY.unseenSubtitle}</Text> : null}
       <Text style={{ fontSize: fontSize.md, color: colors.foreground }}>{name ? ITEM_PAGE_COPY.unseenMessage : ITEM_PAGE_COPY.unknownMessage}</Text>
-      <LoadingButton onPress={() => router.replace(itemBrowserHref(name ?? "") as Href)} variant="secondary">
+      <LoadingButton onPress={() => router.dismissTo(itemBrowserHref(name ?? "") as Href)} variant="secondary">
         {ITEM_MESSAGES.searchAction(name ?? "")}
       </LoadingButton>
     </View>

@@ -37,7 +37,7 @@ interface ItemFiltersSheetProps {
  */
 export default function ItemFiltersSheet({ isOpen, onClose, index, filters, counts, onChange, onReset }: ItemFiltersSheetProps) {
   const { spacing } = useTheme();
-  // Text a range field refused never became a filter, so only a fresh field loses it.
+  // Text a range field refused never became a filter, so Clear tells the fields to drop it.
   const [timesCleared, setTimesCleared] = useState(0);
   function clearAll() {
     onReset();
@@ -83,7 +83,7 @@ export default function ItemFiltersSheet({ isOpen, onClose, index, filters, coun
         />
         <LevelRangeFields
           highest={MAX_LEVEL}
-          key={`required-${timesCleared}`}
+          clearToken={timesCleared}
           legend={ITEM_BROWSER_COPY.requiredLevelLegend}
           lowest={REQUIRED_LEVEL_MIN}
           max={filters.requiredMax}
@@ -92,7 +92,7 @@ export default function ItemFiltersSheet({ isOpen, onClose, index, filters, coun
         />
         <LevelRangeFields
           highest={ITEM_LEVEL_MAX}
-          key={`item-level-${timesCleared}`}
+          clearToken={timesCleared}
           legend={ITEM_BROWSER_COPY.itemLevelLegend}
           lowest={ITEM_LEVEL_MIN}
           max={filters.itemLevelMax}

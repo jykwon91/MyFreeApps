@@ -3,7 +3,7 @@ import { useState } from "react";
 import clsx from "clsx";
 import DungeonQuestDetails from "@/games/wow-forever/components/dungeons/quests/DungeonQuestDetails";
 import QuestFlagBadges from "@/games/wow-forever/components/dungeons/quests/QuestFlagBadges";
-import { FACTION_NAME } from "@/games/wow-forever/components/food/detail/detailStyles";
+import { FACTION_NAME } from "@mygamingassistant/api-client/wow/data/factionNames";
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
 import { questClassesText, questLevelText } from "@mygamingassistant/api-client/wow/lib/dungeons/describeQuest";
 import { questProvenance } from "@mygamingassistant/api-client/wow/lib/provenance/questProvenance";

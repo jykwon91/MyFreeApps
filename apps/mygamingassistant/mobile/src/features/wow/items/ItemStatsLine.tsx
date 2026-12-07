@@ -18,9 +18,9 @@ export default function ItemStatsLine({ line, quality }: { line: ItemStatsBlockL
       return null;
     case ITEM_STATS_LINE.slot:
       return (
-        <View style={{ flexDirection: "row", justifyContent: "space-between", gap: spacing.md }}>
-          <Text style={{ fontSize: size, color: colors.foreground }}>{line.text}</Text>
-          {line.right ? <Text style={{ fontSize: size, color: colors.foreground }}>{line.right}</Text> : null}
+        <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", columnGap: spacing.md }}>
+          <Text style={{ flexShrink: 1, fontSize: size, color: colors.foreground }}>{line.text}</Text>
+          {line.right ? <Text style={{ flexShrink: 1, fontSize: size, color: colors.foreground }}>{line.right}</Text> : null}
         </View>
       );
     case ITEM_STATS_LINE.muted:

@@ -7,7 +7,7 @@ import { vendorListParts } from "@mygamingassistant/api-client/wow/lib/itemPages
 import { ITEM_PAGE_RESULT } from "@mygamingassistant/api-client/wow/types/itemPages/itemPageResultKind";
 import { act, fireEvent, screen, within } from "@testing-library/react-native";
 import { router } from "expo-router";
-import { ITEM_TEST_ID, ITEM_TEST_IDS } from "../src/constants/wowItems";
+import { ITEM_SKELETON_ABOUT_TEST_ID, ITEM_TEST_ID, ITEM_TEST_IDS } from "../src/constants/wowItems";
 import { propValues } from "../test-support/renderedProps";
 import { renderApp } from "../test-support/renderApp";
 
@@ -74,17 +74,17 @@ describe("an item with a dungeon boss", () => {
   });
 
   it("pushes to the character page from the faction line, and Back keeps the item", async () => {
-    await renderApp(`${PAGE}/${HAND_OF_JUSTICE}`);
+    await renderApp(`${PAGE}/${BLESSED_CLAYMORE}`);
     expect(await screen.findByText("Alliance vendors and quests are listed first.")).toBeTruthy();
-    await fireEvent.press(screen.getByRole("link", { name: "Change" }));
+    await fireEvent.press(screen.getByRole("link", { name: "Change faction" }));
     expect(screen).toHavePathname("/wow-forever/character");
     await act(async () => router.back());
-    expect(screen).toHavePathname(`${PAGE}/${HAND_OF_JUSTICE}`);
+    expect(screen).toHavePathname(`${PAGE}/${BLESSED_CLAYMORE}`);
   });
 
   it("says Horde first for a Horde player", async () => {
     setPlayer("H");
-    await renderApp(`${PAGE}/${HAND_OF_JUSTICE}`);
+    await renderApp(`${PAGE}/${BLESSED_CLAYMORE}`);
     expect(await screen.findByText("Horde vendors and quests are listed first.")).toBeTruthy();
   });
 
@@ -92,6 +92,23 @@ describe("an item with a dungeon boss", () => {
     await renderApp(`${PAGE}/${HAND_OF_JUSTICE}`);
     await fireEvent.press(await screen.findByRole("button", { name: ITEM_PAGE_COPY.aboutTitle }));
     expect(await screen.findByText(/read from the WoW Forever client \(build \d/)).toBeTruthy();
+  });
+});
+
+describe("the faction line", () => {
+  it("is left out of a page with no vendor or quest to put first", async () => {
+    await renderApp(`${PAGE}/${ROBE_OF_THE_ARCHMAGE}`);
+    await screen.findByRole("header", { name: "Crafted" });
+    expect(screen.queryByText(/vendors and quests are listed first/)).toBeNull();
+    expect(screen.queryByRole("link", { name: "Change faction" })).toBeNull();
+  });
+});
+
+describe("the header's words", () => {
+  it.each([[SAMS_TOME, "Sam's Tome"], [HUGE_OGRE_SWORD, "Huge Ogre Sword"]])("item %s names itself in the header, though its page is no gear page", async (id, name) => {
+    await renderApp(`${PAGE}/${id}`);
+    await screen.findByRole("header", { name });
+    expect(propValues(screen.toJSON(), "title")).toContain(name);
   });
 });
 
@@ -179,6 +196,8 @@ describe("while an item loads, and when it fails", () => {
     await renderApp(`${PAGE}/${HAND_OF_JUSTICE}`);
     const skeleton = await screen.findByTestId(ITEM_TEST_ID);
     for (const id of [ITEM_TEST_IDS.header, ITEM_TEST_IDS.tooltip, ITEM_TEST_IDS.howToGet]) expect(within(skeleton).getAllByTestId(id)).toHaveLength(1);
+    // The About row's place, so nothing jumps when the page arrives.
+    expect(within(skeleton).getByTestId(ITEM_SKELETON_ABOUT_TEST_ID)).toHaveStyle({ minHeight: 44 });
   });
 
   it("has those pieces once loaded", async () => {
@@ -194,5 +213,18 @@ describe("while an item loads, and when it fails", () => {
     await fireEvent.press(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByRole("header", { name: "Hand of Justice" })).toBeTruthy();
     expect(load).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("Search Items from an item the list opened", () => {
+  it("returns to the Items list that is already there, with the search, instead of stacking a second one", async () => {
+    await renderApp(`${PAGE}`);
+    await screen.findByTestId("wow-items");
+    await act(async () => router.push(`${PAGE}/${HUGE_OGRE_SWORD}`));
+    await fireEvent.press(await screen.findByRole("button", { name: "Search Items for “Huge Ogre Sword”" }));
+    expect(screen).toHavePathname(PAGE);
+    expect(await screen.findByDisplayValue("Huge Ogre Sword")).toBeTruthy();
+    await act(async () => router.back());
+    expect(screen.getByTestId("wow-menu")).toBeTruthy();
   });
 });

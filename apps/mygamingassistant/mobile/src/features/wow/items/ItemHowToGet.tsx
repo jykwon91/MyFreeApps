@@ -2,8 +2,8 @@ import { ITEM_PAGE_COPY } from "@mygamingassistant/api-client/wow/data/itemPages
 import { ITEM_SOURCE_TITLES } from "@mygamingassistant/api-client/wow/data/itemPages/itemSourcesCopy";
 import { questsFor } from "@mygamingassistant/api-client/wow/food/recipeSources";
 import { RAID_NOTE } from "@mygamingassistant/api-client/wow/lib/itemPages/describeItem";
-import { ITEM_SOURCE_SECTION, itemSourceSections, splitInstanceDrops } from "@mygamingassistant/api-client/wow/lib/itemPages/itemSourceSections";
-import type { ItemSourceSection } from "@mygamingassistant/api-client/wow/lib/itemPages/itemSourceSections";
+import { itemSourceSections, splitInstanceDrops } from "@mygamingassistant/api-client/wow/lib/itemPages/itemSourceSections";
+import { ITEM_SOURCE_SECTION, type ItemSourceSection } from "@mygamingassistant/api-client/wow/types/itemPages/itemSourceSection";
 import { noSourceText } from "@mygamingassistant/api-client/wow/lib/itemPages/noSourceText";
 import { itemSectionProvenance } from "@mygamingassistant/api-client/wow/lib/provenance/itemSectionProvenance";
 import type { ItemPage } from "@mygamingassistant/api-client/wow/types/itemPages/itemPage";
@@ -36,6 +36,8 @@ export default function ItemHowToGet({ page, faction, zoneId, level }: ItemHowTo
   const yours = questsFor(quests, faction);
   const other = faction === FACTION.alliance ? FACTION.horde : FACTION.alliance;
   const sections = itemSourceSections(page, faction);
+  // Whose vendors and quests come first only matters where there are vendors or quests.
+  const hasYourSide = sections.some((section) => section === ITEM_SOURCE_SECTION.vendor || section === ITEM_SOURCE_SECTION.quest);
 
   function body(section: ItemSourceSection) {
     switch (section) {
@@ -58,20 +60,20 @@ export default function ItemHowToGet({ page, faction, zoneId, level }: ItemHowTo
 
   return (
     <View testID={ITEM_TEST_IDS.howToGet}>
-    <SectionCard title={ITEM_PAGE_COPY.howToGet}>
-      <FactionLine faction={faction} />
-      {sections.length > 0 ? (
-        sections.map((section, index) => (
-          <ItemSourceBlock isRuled={index > 0} key={`${section}-${index}`} provenance={itemSectionProvenance(section)} title={ITEM_SOURCE_TITLES[section]}>
-            {body(section)}
-          </ItemSourceBlock>
-        ))
-      ) : (
-        <Text style={{ fontSize: fontSize.md, color: colors.mutedForeground }} testID={ITEM_TEST_IDS.noSources}>
-          {noSourceText(page.item.id)}
-        </Text>
-      )}
-    </SectionCard>
+      <SectionCard title={ITEM_PAGE_COPY.howToGet}>
+        {hasYourSide ? <FactionLine faction={faction} /> : null}
+        {sections.length > 0 ? (
+          sections.map((section, index) => (
+            <ItemSourceBlock isRuled={index > 0} key={`${section}-${index}`} provenance={itemSectionProvenance(section)} title={ITEM_SOURCE_TITLES[section]}>
+              {body(section)}
+            </ItemSourceBlock>
+          ))
+        ) : (
+          <Text style={{ fontSize: fontSize.md, color: colors.mutedForeground }} testID={ITEM_TEST_IDS.noSources}>
+            {noSourceText(page.item.id)}
+          </Text>
+        )}
+      </SectionCard>
     </View>
   );
 }

@@ -9,6 +9,7 @@ import { Stack, useLocalSearchParams } from "expo-router";
 import { ITEM_MESSAGES, ITEM_TEST_ID } from "../../../constants/wowItems";
 import { WOW_MENU_ROUTE } from "../../../constants/wowMenu";
 import { useStackAnchor } from "../../../hooks/useStackAnchor";
+import { itemScreenTitle } from "../../../utils/itemScreenTitle";
 import AboutPageRow from "../shared/AboutPageRow";
 import WowScreenScroll from "../shared/WowScreenScroll";
 import ItemHeader from "./ItemHeader";
@@ -25,7 +26,7 @@ export default function ItemScreen() {
   const [{ faction, zoneId, level }] = usePlayerSettings();
   const state = useItemPage(parseItemId(id));
   const result = state.status === "ready" ? state.result : null;
-  const title = result?.kind === ITEM_PAGE_RESULT.found ? result.page.item.name : ITEM_MESSAGES.itemTitle;
+  const title = itemScreenTitle(result);
 
   function renderBody() {
     if (state.status === "loading") return <ItemPageSkeleton />;

@@ -38,6 +38,13 @@ export const ITEM_SOURCE_SKELETON_BLOCKS = 2;
  */
 export const ITEMS_LIST_WINDOW = { initialNumToRender: 12, maxToRenderPerBatch: 8, windowSize: 5 } as const;
 
+export const ITEM_LEVEL_FIELDS_TEST_ID = "wow-items-level-fields";
+/** Where the About row will be, in the list's and the item page's skeletons. */
+export const ITEM_SKELETON_ABOUT_TEST_ID = "wow-item-skeleton-about";
+
+/** The system text scale from which the two level boxes stack: side by side, each label ("Required level from") would not fit its half. */
+export const LEVEL_FIELDS_STACK_FONT_SCALE = 1.3;
+
 /** Mobs and instance drops shown before "Show all". */
 export const SOURCE_ROWS_SHOWN = 5;
 

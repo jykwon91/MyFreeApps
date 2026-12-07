@@ -1,12 +1,14 @@
 import { ITEM_SOURCES_COPY } from "@mygamingassistant/api-client/wow/data/itemPages/itemSourcesCopy";
 import { SHARED_STOCK_NOTE } from "@mygamingassistant/api-client/wow/food/recipeSources";
-import { vendorListParts, VENDORS_MAX } from "@mygamingassistant/api-client/wow/lib/itemPages/vendorListParts";
+import { VENDORS_MAX } from "@mygamingassistant/api-client/wow/data/itemPages/itemPageConfig";
+import { vendorListParts } from "@mygamingassistant/api-client/wow/lib/itemPages/vendorListParts";
 import { vendorKey } from "@mygamingassistant/api-client/wow/lib/recipeVendors/vendorKey";
 import type { VendorSpot } from "@mygamingassistant/api-client/wow/types/recipeSources";
 import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
-import { LoadingButton, useTheme } from "@platform/mobile";
+import { LoadingButton, useAnnouncement, useTheme } from "@platform/mobile";
 import { useState } from "react";
 import { Text, View } from "react-native";
+import { CAPPED_LIST_MESSAGES } from "../../../constants/wowCappedList";
 import VendorRow from "./VendorRow";
 
 interface VendorListProps {
@@ -21,6 +23,9 @@ export default function VendorList({ vendors, faction, zoneId }: VendorListProps
   const [expanded, setExpanded] = useState(false);
   const [showOther, setShowOther] = useState(false);
   const { shown, showMore, notListed, hasLimited, other, otherName, otherNoun } = vendorListParts(vendors, faction, zoneId, expanded);
+  // The buttons go when pressed, so what they added is said, as a capped list says it.
+  useAnnouncement(expanded ? CAPPED_LIST_MESSAGES.showingAll(String(shown.length), "vendors") : undefined, "polite");
+  useAnnouncement(showOther ? CAPPED_LIST_MESSAGES.showingAll(String(Math.min(other.length, VENDORS_MAX)), `${otherName} ${otherNoun}`) : undefined, "polite");
   const note = { fontSize: fontSize.sm, color: colors.mutedForeground };
   return (
     <View style={{ gap: spacing.sm }}>

@@ -3,7 +3,7 @@ import clsx from "clsx";
 import { MapPin } from "lucide-react";
 import WhereAreYou from "@/games/wow-forever/components/worldMap/WhereAreYou";
 import { ASK_COPY } from "@mygamingassistant/api-client/wow/data/ask/askCopy";
-import { ASK_FACTION_LABEL } from "@mygamingassistant/api-client/wow/data/ask/askFactionLabels";
+import { FACTION_NAME } from "@mygamingassistant/api-client/wow/data/factionNames";
 import { savedOrigin } from "@mygamingassistant/api-client/wow/lib/ask/resolveAskOrigin";
 import type { AskToolDataState } from "@mygamingassistant/api-client/wow/types/ask/askToolDataState";
 import { FACTION } from "@mygamingassistant/api-client/wow/types/worldMap";
@@ -50,7 +50,7 @@ export default function AskLocationChip({ tools }: AskLocationChipProps) {
                 player.faction === faction ? "bg-primary text-primary-foreground" : "hover:bg-muted/50",
               )}
             >
-              {ASK_FACTION_LABEL[faction]}
+              {FACTION_NAME[faction]}
             </button>
           ))}
         </div>

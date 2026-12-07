@@ -1,4 +1,4 @@
-import { Skeleton } from "@platform/ui";
+import ItemBindLine from "@/games/wow-forever/components/itemPages/ItemBindLine";
 import { QUALITY_TEXT_CLASSES } from "@mygamingassistant/api-client/wow/data/itemQualityStyles";
 import { EQUIP_TEXT } from "@mygamingassistant/api-client/wow/data/itemPages/itemTooltipStyles";
 import type { ClientItem } from "@mygamingassistant/api-client/wow/types/clientItem";
@@ -10,11 +10,7 @@ export default function ItemStatsLine({ line, item }: { line: ItemStatsBlockLine
     case ITEM_STATS_LINE.name:
       return <p className={`font-semibold ${QUALITY_TEXT_CLASSES[item.quality]}`}>{line.text}</p>;
     case ITEM_STATS_LINE.bindPending:
-      return (
-        <div aria-hidden className="flex h-5 items-center" data-testid="item-stats-bind-loading">
-          <Skeleton className="h-3 w-32" />
-        </div>
-      );
+      return <ItemBindLine facts={null} />;
     case ITEM_STATS_LINE.slot:
       return (
         <p className="flex justify-between gap-3">

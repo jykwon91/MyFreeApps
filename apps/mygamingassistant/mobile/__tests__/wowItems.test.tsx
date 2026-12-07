@@ -8,8 +8,8 @@ import { DEFAULT_ITEM_FILTERS } from "@mygamingassistant/api-client/wow/lib/item
 import type { ItemIndex } from "@mygamingassistant/api-client/wow/types/itemBrowser/itemIndex";
 import { act, fireEvent, screen, within } from "@testing-library/react-native";
 import { router } from "expo-router";
-import { AccessibilityInfo } from "react-native";
-import { ITEM_COUNT_ANNOUNCE_DELAY_MS, ITEMS_TEST_ID, ITEMS_TEST_IDS } from "../src/constants/wowItems";
+import { AccessibilityInfo, Dimensions } from "react-native";
+import { ITEM_COUNT_ANNOUNCE_DELAY_MS, ITEM_LEVEL_FIELDS_TEST_ID, ITEM_SKELETON_ABOUT_TEST_ID, ITEMS_TEST_ID, ITEMS_TEST_IDS } from "../src/constants/wowItems";
 import { NUMBER_FIELD_MESSAGES } from "../src/constants/numberField";
 import { WOW_FOOTER_TEST_ID } from "../src/constants/wowFooter";
 import { renderApp } from "../test-support/renderApp";
@@ -226,6 +226,23 @@ describe("the level ranges", () => {
   });
 });
 
+describe("Clear in the filters sheet while a range field has text typed", () => {
+  it("leaves no range behind: the typed number and the other bound are both dropped", async () => {
+    await renderApp(`${PAGE}?quality=epic&rmax=40`);
+    await fireEvent.press(await screen.findByRole("button", { name: "Filters (2)" }));
+    const from = await screen.findByLabelText("Required level from");
+    await fireEvent(from, "focus");
+    await fireEvent.changeText(from, "30");
+    await fireEvent.press(screen.getByRole("button", { name: "Clear" }));
+    expect(screen.getByLabelText("Required level from").props.value).toBe("");
+    expect(screen.getByLabelText("Required level to").props.value).toBe("");
+    await fireEvent.press(screen.getByRole("button", { name: "Done" }));
+    expect(screen).not.toHaveSearchParams(expect.objectContaining({ rmin: expect.anything() }));
+    expect(screen).not.toHaveSearchParams(expect.objectContaining({ rmax: expect.anything() }));
+    expect(screen.getByText(everyItem())).toBeTruthy();
+  });
+});
+
 describe("the sort", () => {
   it("offers six orders, applies a pick, closes, and never adds to Back", async () => {
     await renderApp(PAGE);
@@ -253,7 +270,7 @@ describe("the list's rows", () => {
     await renderApp(`${PAGE}?change=new&sort=name`);
     const row = (await screen.findAllByTestId(ITEMS_TEST_IDS.row))[0];
     const button = within(row).getByRole("button");
-    expect(button.props.accessibilityLabel).toMatch(/^.+, (Uncommon|Rare|Epic|Legendary|Poor|Common|Artifact|Heirloom), .+ · Item level \d+.*, New in Forever$/);
+    expect(button.props.accessibilityLabel).toMatch(/^.+, (Uncommon|Rare|Epic|Legendary|Poor|Common|Artifact|Heirloom), [^·]+, Item level \d+(, Requires level \d+)?, New in Forever$/);
     expect(within(row).getByText("New in Forever")).toBeTruthy();
   });
 });
@@ -287,5 +304,38 @@ describe("the search field's clear button", () => {
     expect(screen.queryByDisplayValue("lionheart")).toBeNull();
     expect(await screen.findByText(everyItem())).toBeTruthy();
     expect(screen).not.toHaveSearchParams(expect.objectContaining({ q: expect.anything() }));
+  });
+});
+
+describe("large text", () => {
+  /** The direction of the row of boxes the "from" field sits in, at a text scale. */
+  async function directionAt(fontScale: number): Promise<unknown> {
+    const before = Dimensions.get("window");
+    Dimensions.set({ window: { ...before, fontScale } });
+    try {
+      await renderApp(PAGE);
+      await fireEvent.press(await screen.findByRole("button", { name: /^Filters/ }));
+      await screen.findByLabelText("Required level from");
+      return [screen.getAllByTestId(ITEM_LEVEL_FIELDS_TEST_ID)[0].props.style].flat(Infinity).find((style) => style?.flexDirection)?.flexDirection;
+    } finally {
+      Dimensions.set({ window: before });
+    }
+  }
+
+  it("puts the two level boxes side by side at normal size", async () => {
+    expect(await directionAt(1)).toBe("row");
+  });
+
+  it("stacks them so each label has the width of the sheet at large text", async () => {
+    expect(await directionAt(2)).toBe("column");
+  });
+});
+
+describe("while the list loads, again", () => {
+  it("keeps the About row's place after the count, so the rows don't jump when it arrives", async () => {
+    load.mockReturnValueOnce(new Promise(() => undefined));
+    await renderApp(PAGE);
+    await screen.findByTestId(`${ITEMS_TEST_ID}-pending`);
+    expect(screen.getByTestId(ITEM_SKELETON_ABOUT_TEST_ID, { includeHiddenElements: true })).toHaveStyle({ minHeight: 44 });
   });
 });

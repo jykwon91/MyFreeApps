@@ -4,7 +4,8 @@ import FoodVendorRow from "@/games/wow-forever/components/food/detail/FoodVendor
 import { SHARED_STOCK_NOTE } from "@mygamingassistant/api-client/wow/food/recipeSources";
 import { vendorKey } from "@mygamingassistant/api-client/wow/lib/recipeVendors/vendorKey";
 import { ITEM_SOURCES_COPY } from "@mygamingassistant/api-client/wow/data/itemPages/itemSourcesCopy";
-import { vendorListParts, VENDORS_MAX } from "@mygamingassistant/api-client/wow/lib/itemPages/vendorListParts";
+import { VENDORS_MAX } from "@mygamingassistant/api-client/wow/data/itemPages/itemPageConfig";
+import { vendorListParts } from "@mygamingassistant/api-client/wow/lib/itemPages/vendorListParts";
 import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
 import type { VendorSpot } from "@mygamingassistant/api-client/wow/types/recipeSources";
 

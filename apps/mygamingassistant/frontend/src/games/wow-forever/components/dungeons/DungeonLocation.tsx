@@ -1,7 +1,8 @@
 import { MapPin } from "lucide-react";
 import { Link } from "react-router-dom";
 import DungeonDoorRow from "@/games/wow-forever/components/dungeons/DungeonDoorRow";
-import { DETAIL_LINK, DETAIL_SECTION, FACTION_NAME } from "@/games/wow-forever/components/food/detail/detailStyles";
+import { DETAIL_LINK, DETAIL_SECTION } from "@/games/wow-forever/components/food/detail/detailStyles";
+import { FACTION_NAME } from "@mygamingassistant/api-client/wow/data/factionNames";
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
 import { FOREVER_DUNGEON_COPY } from "@mygamingassistant/api-client/wow/data/dungeons/dungeonPageConfig";
 import { worldMapZoneHref } from "@mygamingassistant/api-client/wow/lib/dungeons/dungeonHref";

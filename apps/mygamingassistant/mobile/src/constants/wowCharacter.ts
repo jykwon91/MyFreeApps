@@ -29,8 +29,6 @@ export const CHARACTER_MESSAGES = {
   reputationGroupLabel: (name: string, factions: string) => `${name}, ${factions}`,
   sectionLabel: (title: string, summary: string) => `${title}, ${summary}`,
   dungeonLabel: (title: string, detail: string, fits: boolean, status: string) => [title, detail, fits ? CHARACTER_COPY.fitsNow.toLowerCase() : null, status].filter(Boolean).join(", "),
-  showAll: (count: string) => `Show all ${count}`,
-  showingAll: (count: string, noun: string) => `Showing all ${count} ${noun}`,
 } as const;
 
 export const CHARACTER_TEST_IDS = {
@@ -106,7 +104,5 @@ export const CHARACTER_SKELETON_CHIP_WIDTH = 72;
 export const CHARACTER_SKELETON_DUNGEON_ROWS = 3;
 export const CHARACTER_SKELETON_RECIPE_ROWS = 4;
 export const CHARACTER_SKELETON_TALENT_ROWS = 4;
-/** How many names a list on the sheet (mounts, pets, a colour of recipes) shows before "Show all". */
-export const CHARACTER_LIST_PREVIEW = 20;
 export const CHARACTER_TONE_DOT_SIZE = 10;
 export const CHARACTER_SKELETON_SELECTED_WIDTH = "60%";

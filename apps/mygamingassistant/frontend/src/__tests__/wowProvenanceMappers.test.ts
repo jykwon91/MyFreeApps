@@ -4,7 +4,7 @@ import { gearSourceProvenance } from "@mygamingassistant/api-client/wow/lib/prov
 import { goldProvenance } from "@mygamingassistant/api-client/wow/lib/provenance/goldProvenance";
 import { itemSectionProvenance } from "@mygamingassistant/api-client/wow/lib/provenance/itemSectionProvenance";
 import { poiProvenance } from "@mygamingassistant/api-client/wow/lib/provenance/poiProvenance";
-import { ITEM_SOURCE_SECTION } from "@mygamingassistant/api-client/wow/lib/itemPages/itemSourceSections";
+import { ITEM_SOURCE_SECTION } from "@mygamingassistant/api-client/wow/types/itemPages/itemSourceSection";
 import { PROVENANCE_DETAIL } from "@mygamingassistant/api-client/wow/data/provenance/provenanceLabels";
 import { GOLD_CONFIDENCE } from "@mygamingassistant/api-client/wow/data/gold/goldTypes";
 import { CONFIDENCE_BASIS } from "@mygamingassistant/api-client/wow/types/confidenceBasis";

@@ -27,6 +27,7 @@ export const ITEM_PAGE_COPY = {
   factionLine: (factionName: string) => `${factionName} vendors and quests are listed first.`,
   changeFactionOnMap: "Change your faction on the World Map",
   changeFaction: "Change",
+  changeFactionLabel: "Change faction",
   aboutTitle: "Where this comes from",
 } as const;
 
