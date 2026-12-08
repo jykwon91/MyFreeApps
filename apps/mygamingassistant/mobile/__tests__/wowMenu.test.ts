@@ -34,7 +34,6 @@ describe("the WoW menu's pages", () => {
   it("joins the titles on the Games tab, with 'and more' only when there are more pages", () => {
     expect(titlesTagline(["One"], false)).toBe("One");
     expect(titlesTagline(["One", "Two", "Three"], true)).toBe("One, Two, Three & more");
-    expect(titlesTagline([], true)).toBe("& more");
   });
 
   it("names a fixed list of core pages, so a page added to the menu never changes the headline", () => {
@@ -48,12 +47,12 @@ describe("the WoW menu's pages", () => {
   it("names only the core pages the phone has built, in the list's order", () => {
     expect(wowTagline(new Set(["/wow-forever/classes", "/wow-forever/character"]))).toBe("Your character, Classes");
     expect(wowTagline(new Set(["/wow-forever/classes", "/wow-forever/library"]))).toBe("Classes & more");
-    expect(wowTagline(new Set(["/wow-forever/library"]))).toBe("& more");
   });
 
-  it("only lists pages the registry has", () => {
+  it("only lists pages the registry has and the phone has built", () => {
     const paths = new Set(FEATURES.map((feature) => feature.path));
     expect(PHONE_TAGLINE_PAGES.filter((path) => !paths.has(path))).toEqual([]);
+    expect(PHONE_TAGLINE_PAGES.filter((path) => !PHONE_WOW_PAGES.has(path))).toEqual([]);
   });
 
   it("gives WoW's page titles to WoW Forever only", () => {

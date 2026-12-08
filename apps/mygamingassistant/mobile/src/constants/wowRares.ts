@@ -14,12 +14,15 @@ export const RARES_TEST_IDS = {
   count: "wow-rares-count",
   card: "wow-rares-card",
   seen: "wow-rares-seen",
+  seenChip: "wow-rares-seen-chip",
   drops: "wow-rares-drops",
   filters: "wow-rares-filters",
   levelFields: "wow-rares-level-fields",
 } as const;
 
 export const RARE_DROP_ICON_SIZE = 24;
+/** Drops a card shows before "Show all": a few rares drop dozens of items. */
+export const RARE_DROPS_SHOWN = 3;
 /** Cards a loading outline draws: the same as the website's. */
 export { RARES_SKELETON_ROWS as RARES_SKELETON_CARDS } from "@mygamingassistant/api-client/wow/data/rares/raresConfig";
 /** The count is read out once the changes have stopped for this long. */
@@ -38,7 +41,7 @@ export const RARES_MESSAGES = {
   lowestLevel: "Lowest level",
   highestLevel: "Highest level",
   yourLevel: "Your level",
-  yourLevelShared: "Your level is shared with the World Map.",
+  yourLevelHint: "Your level is used on other pages too.",
   confirmed: "Confirmed in Forever",
   fitsMyLevel: (below: number, above: number): string => `Fits my level (${below} below to ${above} above)`,
   seen: "Seen / killed",
@@ -46,10 +49,9 @@ export const RARES_MESSAGES = {
   /** What a screen reader hears after a tick. */
   ticked: (name: string, seen: number): string => `${name} seen / killed. ${seen} seen.`,
   unticked: (name: string, seen: number): string => `${name} not seen / killed. ${seen} seen.`,
-  levelSet: (level: number | null): string => (level === null ? "Your level cleared." : `Your level set to ${level}.`),
-  copyTarget: (name: string): string => `/target line for ${name}`,
   dropChance: (chance: string): string => `${chance} drop chance`,
   drops: "Drops",
+  dropsNoun: "drops",
 } as const;
 
 /** The About row's paragraphs: the website's words, with the source tags between them. */

@@ -2,7 +2,7 @@ import { LoadingRegion, MIN_TOUCH_TARGET, Skeleton, useTheme } from "@platform/m
 import { View } from "react-native";
 import { RARES_MESSAGES, RARES_SKELETON_CARDS, RARES_TEST_IDS } from "../../../constants/wowRares";
 
-/** Stands in for the page below the About row: the zone row, the filter bar, the macros row, a count, then rare cards (name, tags, place, /target line, buttons, tick). */
+/** Stands in for the page below the About row: the zone row, the filter bar, the macros row, a count, then rare cards (name, tags, place, /target line, drops, tick). */
 export default function RaresSkeleton() {
   const { colors, spacing, radius, fontSize } = useTheme();
   const box = { gap: spacing.sm, padding: spacing.md, borderWidth: 1, borderRadius: radius.md, borderColor: colors.border, backgroundColor: colors.card };
@@ -26,10 +26,6 @@ export default function RaresSkeleton() {
           <Skeleton height={fontSize.sm} width="70%" />
           <Skeleton height={fontSize.md} width="60%" />
           <Skeleton height={MIN_TOUCH_TARGET} />
-          <View style={{ flexDirection: "row", gap: spacing.sm }}>
-            <Skeleton height={MIN_TOUCH_TARGET} width="48%" />
-            <Skeleton height={MIN_TOUCH_TARGET} width="48%" />
-          </View>
           <Skeleton height={fontSize.md} width="30%" />
           <Skeleton height={MIN_TOUCH_TARGET} width="80%" />
           <View testID={RARES_TEST_IDS.seen}>

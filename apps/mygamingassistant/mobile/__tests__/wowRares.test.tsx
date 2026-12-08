@@ -2,6 +2,7 @@ import { MACROS_COPY } from "@mygamingassistant/api-client/wow/data/macros/macro
 import { RARES_CHECKLIST_STORAGE_KEY, RARES_EMPTY } from "@mygamingassistant/api-client/wow/data/rares/raresConfig";
 import { RARE_MACROS_COPY, RARES_LIST_COPY, RARES_NOTE } from "@mygamingassistant/api-client/wow/data/rares/raresCopy";
 import { PLAYER_OVERRIDES_STORAGE_KEY, PLAYER_SETTINGS_STORAGE_KEY } from "@mygamingassistant/api-client/wow/hooks/usePlayerSettings";
+import { PLAYER_SETTINGS_COPY } from "@mygamingassistant/api-client/wow/data/character/playerSettingsCopy";
 import { levelCap } from "@mygamingassistant/api-client/wow/data/levelCap";
 import { filterRares } from "@mygamingassistant/api-client/wow/lib/rares/filterRares";
 import { loadRares } from "@mygamingassistant/api-client/wow/lib/rares/loadRares";
@@ -12,9 +13,9 @@ import type { RaresData } from "@mygamingassistant/api-client/wow/types/rares/ra
 import { FACTION } from "@mygamingassistant/api-client/wow/types/worldMap";
 import { act, fireEvent, screen, within } from "@testing-library/react-native";
 import { router } from "expo-router";
-import { AccessibilityInfo } from "react-native";
-import { NUMBER_FIELD_MESSAGES } from "../src/constants/numberField";
+import { AccessibilityInfo, StyleSheet } from "react-native";
 import { TICK_ANNOUNCE_DELAY_MS } from "../src/constants/wowChecklists";
+import { ITEM_SHEET_TEST_IDS } from "../src/constants/wowItems";
 import { RARES_COUNT_ANNOUNCE_DELAY_MS, RARES_MESSAGES, RARES_TEST_ID, RARES_TEST_IDS } from "../src/constants/wowRares";
 import { renderApp } from "../test-support/renderApp";
 
@@ -38,7 +39,8 @@ const savedLevel = () => (readStored(PLAYER_SETTINGS_STORAGE_KEY, (raw) => raw a
 
 async function open(path = PAGE) {
   await renderApp(path);
-  await screen.findByTestId(RARES_TEST_IDS.count, HIDDEN);
+  // Real text: the loading outline has the same test ids.
+  await screen.findByText(/rares? · \d+ seen \/ killed$/);
 }
 
 beforeAll(async () => {
@@ -135,6 +137,16 @@ describe("the filters", () => {
     expect(screen).toHaveSearchParams({});
   });
 
+  it("says nothing when the Filters sheet is only opened and closed", async () => {
+    await open();
+    await fireEvent.press(screen.getByRole("button", { name: "Filters" }));
+    await screen.findByLabelText(RARES_MESSAGES.yourLevel);
+    await act(async () => jest.advanceTimersByTimeAsync(RARES_COUNT_ANNOUNCE_DELAY_MS + 5));
+    await fireEvent.press(screen.getByRole("button", { name: "Done" }));
+    await act(async () => jest.advanceTimersByTimeAsync(RARES_COUNT_ANNOUNCE_DELAY_MS + 5));
+    expect(said()).toEqual([]);
+  });
+
   it("reads the count once the changes stop, never when the screen opens", async () => {
     await open();
     await act(async () => jest.advanceTimersByTimeAsync(RARES_COUNT_ANNOUNCE_DELAY_MS + 5));
@@ -143,7 +155,7 @@ describe("the filters", () => {
     await fireEvent.press(await screen.findByRole("switch", { name: RARES_MESSAGES.confirmed }));
     await act(async () => jest.advanceTimersByTimeAsync(RARES_COUNT_ANNOUNCE_DELAY_MS + 5));
     const confirmed = filterRares(data.rares, { zoneId: null, minLevel: null, maxLevel: null, fitsMyLevel: false, confirmedOnly: true }, null).length;
-    expect(said()).toContain(RARES_LIST_COPY.shown(confirmed));
+    expect(said()).toEqual([RARES_LIST_COPY.shown(confirmed)]);
   });
 });
 
@@ -159,7 +171,7 @@ describe("your level", () => {
     expect(savedLevel()).toBeNull();
     await fireEvent(field, "blur");
     expect(savedLevel()).toBe(30);
-    expect(announceNow).toHaveBeenCalledWith(RARES_MESSAGES.levelSet(30));
+    expect(announceNow).toHaveBeenCalledWith(PLAYER_SETTINGS_COPY.levelSet(30));
   });
 
   it("refuses a level above the cap, says so, and never saves it (the saved level only goes up to the cap)", async () => {
@@ -168,7 +180,7 @@ describe("your level", () => {
     const field = await screen.findByLabelText(RARES_MESSAGES.yourLevel);
     await fireEvent(field, "focus");
     await fireEvent.changeText(field, "62");
-    expect(screen.getByText(NUMBER_FIELD_MESSAGES.outOfRange(1, levelCap()))).toBeTruthy();
+    expect(screen.getByText(PLAYER_SETTINGS_COPY.levelInvalid(levelCap()))).toBeTruthy();
     await fireEvent(field, "blur");
     expect(savedLevel()).toBeNull();
   });
@@ -183,6 +195,16 @@ describe("your level", () => {
     await act(async () => jest.advanceTimersByTimeAsync(RARES_COUNT_ANNOUNCE_DELAY_MS + 5));
     const fitting = filterRares(data.rares, { zoneId: null, minLevel: null, maxLevel: null, fitsMyLevel: true, confirmedOnly: false }, 30).length;
     expect(said()).toContain(RARES_LIST_COPY.shown(fitting));
+  });
+
+  it("clears a refused level when the filters are cleared", async () => {
+    await open(`${PAGE}?confirmed=1`);
+    await fireEvent.press(screen.getByRole("button", { name: "Filters (1)" }));
+    const field = await screen.findByLabelText(RARES_MESSAGES.yourLevel);
+    await fireEvent(field, "focus");
+    await fireEvent.changeText(field, "62");
+    await fireEvent.press(screen.getByRole("button", { name: "Clear" }));
+    expect(screen.getByLabelText(RARES_MESSAGES.yourLevel).props.value).toBe("");
   });
 
   it("marks the level as typed over the selected character's own, for the 'Use <name>'s' reset", async () => {
@@ -272,5 +294,51 @@ describe("Clear seen / killed", () => {
     expect(seen()).toEqual([]);
     await fireEvent.press(screen.getByRole("button", { name: "Undo" }));
     expect(seen().sort()).toEqual(["999999999", String(data.rares[0].id)].sort());
+  });
+});
+
+describe("a rare's card", () => {
+  it("has no Copy or Share of its own (the macros sheet has them) and is never dimmed", async () => {
+    await open();
+    const card = within(cards()[0]);
+    expect(card.queryByRole("button", { name: /Copy|Share/ })).toBeNull();
+    expect(StyleSheet.flatten(cards()[0].props.style).opacity).toBeUndefined();
+    await fireEvent.press(seenBox(data.rares[0].name));
+    expect(StyleSheet.flatten(cards()[0].props.style).opacity).toBeUndefined();
+  });
+
+  it("says Seen / killed in words once ticked: the chip beside the rank, as well as the checkbox", async () => {
+    await open();
+    expect(within(cards()[0]).queryByTestId(RARES_TEST_IDS.seenChip, HIDDEN)).toBeNull();
+    await fireEvent.press(seenBox(data.rares[0].name));
+    expect(within(cards()[0]).getByTestId(RARES_TEST_IDS.seenChip, HIDDEN)).toBeTruthy();
+    expect(within(cards()[1]).queryByTestId(RARES_TEST_IDS.seenChip, HIDDEN)).toBeNull();
+  });
+
+  it("names its rank for a screen reader, not the star beside it", async () => {
+    const elite = data.rares.find((rare) => rare.classification === "rare_elite" && rare.minLevel !== null && rare.spawns.length > 0);
+    expect(elite).toBeDefined();
+    const level = elite?.minLevel as number;
+    await open(`${PAGE}?min=${level}&max=${level}&zone=${elite?.spawns[0].zoneId}`);
+    expect(screen.getAllByLabelText("Rare elite").length).toBeGreaterThan(0);
+  });
+
+  it("shows three drops, then Show all, for a rare that drops dozens", async () => {
+    const many = data.rares.reduce((best, rare) => (rare.drops.length > best.drops.length ? rare : best));
+    expect(many.drops.length).toBeGreaterThan(3);
+    const level = many.minLevel as number;
+    await open(`${PAGE}?min=${level}&max=${level}&zone=${many.spawns[0].zoneId}`);
+    const card = () => within(cards().find((each) => within(each).queryByText(many.name)) ?? cards()[0]);
+    expect(card().getAllByTestId(ITEM_SHEET_TEST_IDS.link)).toHaveLength(3);
+    await fireEvent.press(card().getByRole("button", { name: `Show all ${many.drops.length} drops` }));
+    expect(card().getAllByTestId(ITEM_SHEET_TEST_IDS.link)).toHaveLength(many.drops.length);
+  });
+});
+
+describe("the list", () => {
+  it("is windowed: all 337 cards are never mounted at once", async () => {
+    await open();
+    expect(cards().length).toBeLessThan(data.rares.length / 4);
+    expect(screen.getByTestId(RARES_TEST_ID).props.data).toHaveLength(data.rares.length);
   });
 });

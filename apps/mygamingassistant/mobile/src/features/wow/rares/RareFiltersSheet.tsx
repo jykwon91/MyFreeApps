@@ -5,17 +5,15 @@ import {
   RARE_LEVEL_MIN,
   RARES_EMPTY,
 } from "@mygamingassistant/api-client/wow/data/rares/raresConfig";
-import { levelCap, playerLevel } from "@mygamingassistant/api-client/wow/data/levelCap";
 import { usePlayerSettings } from "@mygamingassistant/api-client/wow/hooks/usePlayerSettings";
 import { toLevel } from "@mygamingassistant/api-client/wow/lib/rares/rareFilterParams";
 import type { RareFilters } from "@mygamingassistant/api-client/wow/types/rares/rareFilters";
 import { KeyboardAwareScroll, SheetHeader, SheetModal, SwitchRow, useTheme } from "@platform/mobile";
 import { useState } from "react";
-import { AccessibilityInfo } from "react-native";
-import NumberField from "../../../components/NumberField";
 import { FILTER_MESSAGES } from "../../../constants/filters";
 import { RARES_MESSAGES, RARES_TEST_IDS } from "../../../constants/wowRares";
 import { rareFilterBarChips } from "../../../utils/rareFilterBarChips";
+import PlayerLevelField from "../shared/PlayerLevelField";
 import RangeFields from "../shared/RangeFields";
 
 interface RareFiltersSheetProps {
@@ -23,16 +21,18 @@ interface RareFiltersSheetProps {
   onClose: () => void;
   filters: RareFilters;
   onChange: (patch: Partial<RareFilters>) => void;
+  /** Told when "Your level" has been saved, so the count that follows is read out. */
+  onLevelCommitted: () => void;
 }
 
 /**
  * The rare's level range, "Fits my level" with your level beside it, and "Confirmed in Forever". They apply as they are set; the
  * two level boxes and yours apply when the field is left, so a 3 typed on the way to 30 never counts. Your level is the player's
- * saved one (the World Map's too), so typing it over a selected character's makes it the page's own.
+ * saved one, used on other pages too, so typing it over a selected character's makes it the page's own.
  */
-export default function RareFiltersSheet({ isOpen, onClose, filters, onChange }: RareFiltersSheetProps) {
+export default function RareFiltersSheet({ isOpen, onClose, filters, onChange, onLevelCommitted }: RareFiltersSheetProps) {
   const { spacing } = useTheme();
-  const [{ level }, updatePlayer] = usePlayerSettings();
+  const [{ level }] = usePlayerSettings();
   // Text a range field refused never became a filter, so Clear tells the fields to drop it.
   const [timesCleared, setTimesCleared] = useState(0);
   const hasFilters = rareFilterBarChips(filters, level).length > 0;
@@ -59,18 +59,7 @@ export default function RareFiltersSheet({ isOpen, onClose, filters, onChange }:
           testID={RARES_TEST_IDS.levelFields}
           toLabel={RARES_MESSAGES.highestLevel}
         />
-        <NumberField
-          commitOn="end"
-          hint={RARES_MESSAGES.yourLevelShared}
-          label={RARES_MESSAGES.yourLevel}
-          max={levelCap()}
-          min={RARE_LEVEL_MIN}
-          onChange={(next) => {
-            updatePlayer({ level: playerLevel(next) });
-            AccessibilityInfo.announceForAccessibility(RARES_MESSAGES.levelSet(playerLevel(next)));
-          }}
-          value={level}
-        />
+        <PlayerLevelField clearToken={timesCleared} hint={RARES_MESSAGES.yourLevelHint} label={RARES_MESSAGES.yourLevel} onCommitted={onLevelCommitted} />
         <SwitchRow
           label={RARES_MESSAGES.fitsMyLevel(RARE_FIT_LEVELS_BELOW, RARE_FIT_LEVELS_ABOVE)}
           note={filters.fitsMyLevel && level === null ? RARES_EMPTY.noLevel : undefined}

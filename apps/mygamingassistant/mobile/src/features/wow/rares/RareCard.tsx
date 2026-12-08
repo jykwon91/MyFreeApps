@@ -9,10 +9,10 @@ import { memo } from "react";
 import { Text, View } from "react-native";
 import { RARES_MESSAGES, RARES_TEST_IDS } from "../../../constants/wowRares";
 import CheckRow from "../checklists/CheckRow";
-import MacroLineActions from "../shared/MacroLineActions";
 import MacroTextBox from "../shared/MacroTextBox";
 import ProvenanceBadge from "../shared/ProvenanceBadge";
 import RareDrops from "./RareDrops";
+import RareSeenChip from "./RareSeenChip";
 
 interface RareCardProps {
   rare: Rare;
@@ -31,17 +31,21 @@ function RareCard({ rare, icons, isSeen, onToggle }: RareCardProps) {
   const small = { fontSize: fontSize.sm, color: colors.mutedForeground };
   return (
     <View
-      style={{ gap: spacing.sm, padding: spacing.md, borderWidth: 1, borderRadius: radius.md, borderColor: colors.border, backgroundColor: colors.card, opacity: isSeen ? 0.7 : 1 }}
+      style={{ gap: spacing.sm, padding: spacing.md, borderWidth: 1, borderRadius: radius.md, borderColor: colors.border, backgroundColor: colors.card }}
       testID={RARES_TEST_IDS.card}
     >
       <Text accessibilityRole="header" style={{ fontSize: fontSize.lg, fontWeight: "600", color: colors.foreground }}>
         {rare.name}
       </Text>
       <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: spacing.sm, rowGap: spacing.xs }}>
-        <Text style={{ ...small, fontWeight: isElite ? "600" : "400", color: isElite ? colors.foreground : colors.mutedForeground }}>
-          {isElite ? <Text accessibilityElementsHidden>★ </Text> : null}
+        <Text
+          accessibilityLabel={RARE_CLASSIFICATION_LABEL[rare.classification]}
+          style={{ ...small, fontWeight: isElite ? "600" : "400", color: isElite ? colors.foreground : colors.mutedForeground }}
+        >
+          {isElite ? "★ " : ""}
           {RARE_CLASSIFICATION_LABEL[rare.classification]}
         </Text>
+        {isSeen ? <RareSeenChip /> : null}
         {rare.seenOn !== null ? <ProvenanceBadge date={rare.seenOn} provenance={PROVENANCE.seen} /> : <ProvenanceBadge provenance={PROVENANCE.classic} />}
         {level ? <Text style={small}>{level}</Text> : null}
         {level ? <ProvenanceBadge provenance={PROVENANCE.classic} /> : null}
@@ -55,7 +59,6 @@ function RareCard({ rare, icons, isSeen, onToggle }: RareCardProps) {
         <Text style={{ fontSize: fontSize.md, color: colors.mutedForeground }}>{RARES_EMPTY.newInForever}</Text>
       )}
       <MacroTextBox text={line} />
-      <MacroLineActions text={line} title={RARES_MESSAGES.copyTarget(rare.name)} />
       <RareDrops icons={icons} rare={rare} />
       <CheckRow accessibilityLabel={RARES_MESSAGES.seenLabel(rare.name)} isChecked={isSeen} label={RARES_MESSAGES.seen} onToggle={() => onToggle(rare)} testID={RARES_TEST_IDS.seen} />
     </View>
