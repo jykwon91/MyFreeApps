@@ -21,6 +21,8 @@ import WowClass from "../app/(app)/wow-forever/classes/[class]";
 import WowAuctionHouse from "../app/(app)/wow-forever/auction-house";
 import WowChanges from "../app/(app)/wow-forever/changes";
 import WowDownrank from "../app/(app)/wow-forever/downrank";
+import WowDungeons from "../app/(app)/wow-forever/dungeons/index";
+import WowDungeon from "../app/(app)/wow-forever/dungeons/[slug]";
 import WowHunterPets from "../app/(app)/wow-forever/hunter-pets";
 import WowItems from "../app/(app)/wow-forever/items/index";
 import WowItem from "../app/(app)/wow-forever/items/[id]";
@@ -56,6 +58,8 @@ export const APP_ROUTES = {
   "(app)/wow-forever/auction-house": WowAuctionHouse,
   "(app)/wow-forever/changes": WowChanges,
   "(app)/wow-forever/downrank": WowDownrank,
+  "(app)/wow-forever/dungeons/index": WowDungeons,
+  "(app)/wow-forever/dungeons/[slug]": WowDungeon,
   "(app)/wow-forever/hunter-pets": WowHunterPets,
   "(app)/wow-forever/items/index": WowItems,
   "(app)/wow-forever/items/[id]": WowItem,

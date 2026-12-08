@@ -15,6 +15,7 @@ import { SERVER_STATUS_MESSAGES } from "../../../src/constants/serverStatus";
 import { ITEM_MESSAGES } from "../../../src/constants/wowItems";
 import { AUCTION_HOUSE_TITLE } from "../../../src/constants/wowAuctionHouse";
 import { CRATES_TITLE } from "../../../src/constants/wowCrates";
+import { DUNGEON_TITLE, DUNGEONS_TITLE } from "../../../src/constants/wowDungeons";
 import { LIBRARY_TITLE } from "../../../src/constants/wowLibrary";
 import { QUEST_TITLE, QUESTS_TITLE } from "../../../src/constants/wowQuests";
 import { RARES_TITLE } from "../../../src/constants/wowRares";
@@ -23,6 +24,7 @@ import { WOW_GAME_NAME, WOW_MENU_ROUTE } from "../../../src/constants/wowMenu";
 import ParentBackButton from "../../../src/features/navigation/ParentBackButton";
 import FollowSelectedCharacter from "../../../src/features/wow/character/FollowSelectedCharacter";
 import SavedCharacterSheetKeeper from "../../../src/features/wow/character/SavedCharacterSheetKeeper";
+import SavedCompletedQuestsKeeper from "../../../src/features/wow/dungeons/SavedCompletedQuestsKeeper";
 
 // A cold deep link to a WoW page still has the menu underneath.
 export const unstable_settings = { anchor: WOW_MENU_ROUTE };
@@ -34,6 +36,7 @@ export default function WowForeverLayout() {
       {/* On every WoW page. */}
       <FollowSelectedCharacter />
       <SavedCharacterSheetKeeper />
+      <SavedCompletedQuestsKeeper />
       <Stack screenOptions={stackOptions}>
         {/* iOS draws no back button on a nested stack's first screen; Android already does. */}
         <Stack.Screen
@@ -46,6 +49,8 @@ export default function WowForeverLayout() {
         <Stack.Screen name={CHARACTER_SHEET_ROUTE} options={{ title: CHARACTER_COPY.title }} />
         <Stack.Screen name="classes/index" options={{ title: CLASSES_COPY.title }} />
         <Stack.Screen name="classes/[class]" options={{ title: CLASSES_COPY.title }} />
+        <Stack.Screen name="dungeons/index" options={{ title: DUNGEONS_TITLE }} />
+        <Stack.Screen name="dungeons/[slug]" options={{ title: DUNGEON_TITLE }} />
         <Stack.Screen name="downrank" options={{ title: DOWNRANK_COPY.title }} />
         <Stack.Screen name="hunter-pets" options={{ title: HUNTER_PETS_COPY.title }} />
         <Stack.Screen name="items/index" options={{ title: ITEM_BROWSER_COPY.title }} />

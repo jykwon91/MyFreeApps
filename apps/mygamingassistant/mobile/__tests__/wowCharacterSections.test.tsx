@@ -351,8 +351,10 @@ describe("the dungeons", () => {
     ]);
     expect(within(rows[1]).getByText(CHARACTER_COPY.fitsNow)).toBeTruthy();
     expect(within(rows[0]).queryByText(CHARACTER_COPY.fitsNow)).toBeNull();
-    expect(within(rows[2]).getByText("Stratholme: Live")).toHaveStyle({ fontWeight: "400" });
-    expect(within(rows[0]).getByText("Deadmines")).toHaveStyle({ fontWeight: "600" });
+    // A dungeon with a guide is a link to it (read part by part), so the dimming is the words "needs level 55" now.
+    for (const [row, title] of [[rows[0], "Deadmines"], [rows[1], "Scarlet Monastery: Cathedral"], [rows[2], "Stratholme: Live"]] as const) {
+      expect(within(row).getByRole("link", { name: title })).toBeTruthy();
+    }
     expect(screen.getByText("Kills as of Blizzard's last update, which can trail the game by a while.")).toBeTruthy();
   });
 });
@@ -413,13 +415,16 @@ describe("the links to pages the app doesn't have yet", () => {
     await screen.findByTestId(CHARACTER_TEST_IDS.talentSet);
   }
 
-  it("stay plain names and text while the app lacks the page", async () => {
+  it("stay plain names and text while the app lacks the page: only the dungeons, which it has, are links", async () => {
     await openEverything();
-    expect(screen.queryAllByRole("link")).toEqual([]);
-    expect(screen.getByText("Deadmines")).toBeTruthy();
+    expect(screen.getAllByRole("link").map((link) => link.props.accessibilityLabel ?? within(link).queryAllByText(/./)[0]?.props.children)).toEqual([
+      "Deadmines",
+      "Scarlet Monastery: Cathedral",
+      "Stratholme: Live",
+    ]);
     expect(screen.getByText("Filigreed Flame Leggings")).toBeTruthy();
-    // Each dungeon row is still read as one piece.
-    expect(screen.getAllByTestId(CHARACTER_TEST_IDS.dungeonRow)[0]).toHaveProp("accessible", true);
+    // A row with a link in it is read part by part.
+    expect(screen.getAllByTestId(CHARACTER_TEST_IDS.dungeonRow)[0]).toHaveProp("accessible", false);
   });
 
   it("become links to the website's paths once the app has them: the dungeon, the profession guide, each recipe and the calculator", async () => {
