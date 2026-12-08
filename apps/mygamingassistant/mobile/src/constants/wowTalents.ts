@@ -44,6 +44,7 @@ export const TALENTS_TEST_IDS = {
   grid: "talent-grid",
   cell: "talent-cell",
   bar: "talent-bar",
+  barScroll: "talent-bar-scroll",
   about: "talent-about",
   rankSheet: "talent-rank-sheet",
 } as const;
@@ -56,5 +57,7 @@ export const TALENT_WIDE_MIN_WIDTH = 848;
 export const TALENT_ANNOUNCE_DELAY_MS = 400;
 /** The picked talent's icon in the bar and in its sheet, and a cell's icon (the cell is 52 wide, less its border). */
 export const TALENT_BAR_ICON_SIZE = 32;
+/** The most of the screen's height the pinned bar takes; past it the bar scrolls, so large text can't leave no room for the grid. */
+export const TALENT_BAR_MAX_HEIGHT_FRACTION = 0.35;
 export const TALENT_SHEET_ICON_SIZE = 32;
 export const TALENT_ICON_SIZE = 48;

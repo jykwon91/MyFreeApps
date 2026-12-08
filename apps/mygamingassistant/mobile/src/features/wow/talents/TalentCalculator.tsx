@@ -116,6 +116,7 @@ export default function TalentCalculator({ data }: { data: TalentClassData }) {
         pick={pick}
         pointsLine={pointsLine}
         testID={TALENTS_TEST_IDS.bar}
+        scrollTestID={TALENTS_TEST_IDS.barScroll}
       />
       {picked ? <TalentRankSheet isOpen={isSheetOpen} onClose={() => setIsSheetOpen(false)} rank={build[picked.tree][picked.talent]} talent={trees[picked.tree].talents[picked.talent]} testID={TALENTS_TEST_IDS.rankSheet} /> : null}
     </View>
