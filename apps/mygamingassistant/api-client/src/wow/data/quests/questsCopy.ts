@@ -4,6 +4,8 @@ export const QUESTS_COPY = {
   searchPlaceholder: "Quest name...",
   loadError: "Couldn't load the quest list.",
   empty: "No quests match these filters.",
+  newInForever: "New in Forever",
+  seenInGame: "Seen in game",
   /** "1,204 quests", or "40 of 1,204 quests" once a filter narrows the list. */
   count: (shown: number, total: number): string =>
     shown === total ? `${total.toLocaleString()} quests` : `${shown.toLocaleString()} of ${total.toLocaleString()} quests`,

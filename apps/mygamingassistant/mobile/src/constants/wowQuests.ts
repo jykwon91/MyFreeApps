@@ -1,4 +1,4 @@
-import { QUEST_PAGE_COPY, QUESTS_NOTE } from "@mygamingassistant/api-client/wow/data/quests/questsCopy";
+import { QUEST_PAGE_COPY, QUESTS_COPY, QUESTS_NOTE } from "@mygamingassistant/api-client/wow/data/quests/questsCopy";
 import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
 import { RETRY_MESSAGES } from "./retry";
 
@@ -44,6 +44,8 @@ export const QUESTS_COUNT_ANNOUNCE_DELAY_MS = 800;
 export const QUESTS_EVERY_ZONE = "";
 
 /** The Quests screens' words: the shared quest page copy (the website says it too), and the phone's own. */
+const THIS_QUEST = "This quest";
+
 export const QUESTS_MESSAGES = {
   ...RETRY_MESSAGES,
   ...QUEST_PAGE_COPY,
@@ -57,16 +59,17 @@ export const QUESTS_MESSAGES = {
   levelLegend: "Level",
   lowestLevel: "Lowest level",
   highestLevel: "Highest level",
-  newInForever: "New in Forever",
-  seenInGame: "Seen in game",
+  newInForever: QUESTS_COPY.newInForever,
+  seenInGame: QUESTS_COPY.seenInGame,
   seen: "Seen",
   newMark: "New",
   searchQuests: "Search quests",
   questNumber: (id: number): string => `Quest #${id}`,
   rowLabel: (title: string, meta: string, marks: readonly string[]): string => [title, meta, ...marks].filter(Boolean).join(", "),
   classOnly: (classes: string): string => `${classes} only`,
-  thisQuest: "This quest",
-  chainStepLabel: (title: string, meta: string): string => `${title}, ${meta}`,
+  thisQuest: THIS_QUEST,
+  chainStepLabel: (title: string, step: number, of: number, meta: string): string => `${title}, Step ${step} of ${of}, ${meta}`,
+  thisQuestLabel: (title: string, step: number, of: number): string => `${THIS_QUEST}: ${title}, Step ${step} of ${of}`,
   chainMeta: (level: number, giver: string | null): string => `level ${level}${giver ? ` · from ${giver}` : ""}`,
 } as const;
 

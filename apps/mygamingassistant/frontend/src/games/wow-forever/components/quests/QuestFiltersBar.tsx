@@ -4,6 +4,7 @@ import { SlidersHorizontal } from "lucide-react";
 import LevelRangeFields from "@/games/wow-forever/components/itemBrowser/LevelRangeFields";
 import { clampInt } from "@mygamingassistant/api-client/wow/lib/itemBrowser/itemBrowserParams";
 import { MAX_LEVEL } from "@mygamingassistant/api-client/wow/data/levelCap";
+import { QUESTS_COPY } from "@mygamingassistant/api-client/wow/data/quests/questsCopy";
 import { QUEST_SIDE_OPTIONS } from "@mygamingassistant/api-client/wow/data/quests/questSides";
 import { questActiveFilterCount } from "@mygamingassistant/api-client/wow/lib/quests/questActiveFilterCount";
 import type { QuestFilter } from "@mygamingassistant/api-client/wow/types/quests/questFilter";
@@ -104,7 +105,7 @@ export default function QuestFiltersBar({ filter, zones, seenCount, onChange, on
               )}
               data-testid="quest-filter-new"
             >
-              New in Forever
+              {QUESTS_COPY.newInForever}
             </button>
             {seenCount > 0 ? (
               <button
@@ -117,7 +118,7 @@ export default function QuestFiltersBar({ filter, zones, seenCount, onChange, on
                 )}
                 data-testid="quest-filter-seen"
               >
-                Seen in game
+                {QUESTS_COPY.seenInGame}
               </button>
             ) : null}
           </div>

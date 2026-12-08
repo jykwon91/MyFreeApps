@@ -4,7 +4,7 @@ import { listableQuests } from "@mygamingassistant/api-client/wow/lib/quests/lis
 import { DEFAULT_QUEST_FILTER } from "@mygamingassistant/api-client/wow/lib/quests/questFilterParams";
 import type { QuestFilter } from "@mygamingassistant/api-client/wow/types/quests/questFilter";
 import type { QuestList } from "@mygamingassistant/api-client/wow/types/quests/questList";
-import { ListSeparator, SearchField, useTheme } from "@platform/mobile";
+import { SearchField, useTheme } from "@platform/mobile";
 import { useCallback, useDeferredValue, useMemo, useState } from "react";
 import { FlatList, Keyboard, Text, View } from "react-native";
 import { ITEMS_LIST_WINDOW } from "../../../constants/wowItems";
@@ -89,7 +89,6 @@ export default function QuestsList({ data, filter, onFilter }: QuestsListProps) 
   return (
     <>
       <FlatList
-        ItemSeparatorComponent={ListSeparator}
         ListEmptyComponent={<ListEmptyWithClear clearLabel={clearSearchLabel(text.trim() !== "", hasFilters)} message={QUESTS_COPY.empty} onClear={clearAll} />}
         ListFooterComponent={
           <View style={{ paddingTop: spacing.lg }}>

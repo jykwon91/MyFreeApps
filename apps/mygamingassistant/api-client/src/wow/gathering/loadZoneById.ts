@@ -1,5 +1,5 @@
 import type { WorldZone } from "../types/worldMap";
-import { decodeZone } from "../worldMap/decodeWorldMap";
+import { decodeZone } from "../worldMap/decodeZone";
 
 /** Forever's zones (`zones.json`: names, levels, territory), by id. */
 export async function loadZoneById(): Promise<ReadonlyMap<number, WorldZone>> {

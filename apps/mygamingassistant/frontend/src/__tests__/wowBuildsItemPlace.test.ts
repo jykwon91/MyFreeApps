@@ -27,7 +27,7 @@ async function pageWith(sources: Partial<ItemPage["sources"]["sources"]>, quests
 }
 
 const quest = (title: string, minLevel: number, classes = "") => ({
-  id: minLevel, title, level: minLevel, minLevel, classes, side: "N" as const, givers: [],
+  id: minLevel, title, level: minLevel, minLevel, classes, side: "N" as const, givers: [], hasPage: true,
 });
 
 describe("where to get an item", () => {

@@ -13,8 +13,24 @@ const ROUTES = readdirSync(APP_DIR, { recursive: true, encoding: "utf8" })
   .map((path) => join(APP_DIR, path));
 const DATA = bundledFiles(ROUTES).filter((path) => path.startsWith(DATA_DIR) && path.endsWith(".json"));
 const NAMES = DATA.map((path) => relative(DATA_DIR, path).split("\\").join("/"));
-/** Room for data to grow with a patch, not for another feed to slip in. Raise it only with a page that reads the new data (the character sheet's talents, recipe colours and reputation groups took it from 1.64 MB to 1.95 MB; the item list and the 128 item page shards, 3.37 MB, took it to 5.4 MB; 5.25 MB measured before the Changes screen; its four item, quest and zone shards, 1.29 MB, and the item sheet it reaches, took it to 6.78 MB measured before the Writs screen; its writs.json, 27 KB, brought it to 6.81 MB; the Crates screen's crates.json, 8.7 KB (12 KB on disk), brought it to 6.82 MB; the Library screen's library.json, 7.3 KB (8 KB on disk), brought it to 6.826 MB; the Rares screen's rares.json, 9.8 KB (12 KB on disk), and rareSpawns.json, 62.8 KB (64 KB on disk), bring it to 6.898 MB measured now with 1.7 KB left, so the ceiling stayed; the Quests screens' questIndex.json 278,655 B (276 KB on disk), questSeen.json 85,291 B (84 KB), questRewardItems.json 68,505 B (68 KB), the 64 quest shards 1,623,248 B (1,744 KB on disk, one is read per quest page but Metro bundles all 64), zones.json 9,526 B, classicInteriors.json 14,239 B and classicDungeons.json 3,691 B, 2,083,155 B in all, bring it to 8.981 MB measured now (the Android and iOS Hermes bundles grew 1.88 MB), and the ceiling is that plus about 80 KB; the Dungeons screens raise it by what they measure; a route that reaches an item sheet adds the 250 KB recipe item file, never the seven crafting files). */
-const DATA_CEILING_BYTES = 9_060_000;
+/**
+ * Room for data to grow with a patch, not for another feed to slip in. Raise it only with a page that reads the new data, and
+ * say what it measured:
+ * - character sheet (talents, recipe colours, reputation groups): 1.64 MB to 1.95 MB
+ * - item list and the 128 item page shards (3.37 MB): to 5.4 MB
+ * - Changes screen: 5.25 MB measured before it; its four item, quest and zone shards (1.29 MB) and the item sheet it reaches: to 6.78 MB
+ * - Writs (writs.json, 27 KB): 6.81 MB
+ * - Crates (crates.json, 8.7 KB, 12 KB on disk): 6.82 MB
+ * - Library (library.json, 7.3 KB, 8 KB on disk): 6.826 MB
+ * - Rares (rares.json 9.8 KB and rareSpawns.json 62.8 KB): 6.898 MB measured, 1.7 KB left, so the ceiling stayed
+ * - Quests: questIndex.json 278,655 B, questSeen.json 85,291 B, questRewardItems.json 68,505 B, the 64 quest shards 1,623,248 B
+ *   (one is read per quest page, but Metro bundles all 64), zones.json 9,526 B, classicDungeons.json 3,691 B, and the item
+ *   shards' hasPage flag +7,699 B: 8,974,917 B measured (the Hermes bundles grew 1.88 MB); the ceiling is that plus about 80 KB.
+ *   classicInteriors.json (14 KB) is not read: decodeZone has its own module.
+ * - Dungeons: raises it by what it measures.
+ * - A route that reaches an item sheet adds the 250 KB recipe item file, never the seven crafting files.
+ */
+const DATA_CEILING_BYTES = 9_055_000;
 
 describe("the generated data the phone app ships", () => {
   it("follows the screens' lazy loads", () => {
@@ -23,7 +39,7 @@ describe("the generated data the phone app ships", () => {
   });
 
   it("leaves out the item lists no screen reads", () => {
-    const unread = ["items/items.json", "professions/crafting/classic/sources.json", "professions/crafting/classic/trainerSkills.json", "professions/crafting/tailoring.json", "character/recipeSpells.json"];
+    const unread = ["items/items.json", "professions/crafting/classic/sources.json", "professions/crafting/classic/trainerSkills.json", "professions/crafting/tailoring.json", "character/recipeSpells.json", "worldMap/classic/classicInteriors.json"];
     expect(NAMES.filter((name) => unread.includes(name))).toEqual([]);
   });
 

@@ -1,7 +1,8 @@
 import { useQuestDetail } from "@mygamingassistant/api-client/wow/hooks/useQuestDetail";
 import { parseQuestId } from "@mygamingassistant/api-client/wow/lib/quests/parseQuestId";
 import { SectionError } from "@platform/mobile";
-import { Stack, useLocalSearchParams } from "expo-router";
+import { questPageHref } from "@mygamingassistant/api-client/wow/lib/quests/questPageHref";
+import { Redirect, Stack, useLocalSearchParams } from "expo-router";
 import { QUEST_TEST_ID, QUEST_TITLE, QUESTS_MESSAGES } from "../../../constants/wowQuests";
 import { WOW_MENU_ROUTE } from "../../../constants/wowMenu";
 import { useStackAnchor } from "../../../hooks/useStackAnchor";
@@ -14,7 +15,11 @@ import QuestSkeleton from "./QuestSkeleton";
 export default function QuestScreen() {
   useStackAnchor(WOW_MENU_ROUTE);
   const { id } = useLocalSearchParams<{ id: string }>();
-  const state = useQuestDetail(parseQuestId(id));
+  const questId = parseQuestId(id);
+  const state = useQuestDetail(questId);
+
+  // "0192" is quest 192 at its own address, so a link to it from a page above goes back instead of piling up a copy.
+  if (questId !== null && String(questId) !== id) return <Redirect href={questPageHref(questId)} />;
 
   function renderBody() {
     switch (state.status) {

@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { QUESTS_COPY } from "@mygamingassistant/api-client/wow/data/quests/questsCopy";
 import { questRowMeta } from "@mygamingassistant/api-client/wow/lib/quests/questRowMeta";
 import { questPageHref } from "@mygamingassistant/api-client/wow/lib/quests/questPageHref";
 import type { QuestIndexEntry } from "@mygamingassistant/api-client/wow/types/quests/questIndexEntry";
@@ -26,12 +27,12 @@ export default function QuestRow({ quest, seenIds, zoneName }: QuestRowProps) {
           <span className="block text-xs text-muted-foreground">{meta}</span>
         </div>
         {isSeen ? (
-          <span className="shrink-0 rounded border px-1.5 py-0.5 text-xs text-muted-foreground" aria-label="Seen in game">
+          <span className="shrink-0 rounded border px-1.5 py-0.5 text-xs text-muted-foreground" aria-label={QUESTS_COPY.seenInGame}>
             Seen
           </span>
         ) : null}
         {quest.isNew ? (
-          <span className="shrink-0 rounded border border-primary/30 px-1.5 py-0.5 text-xs text-primary" aria-label="New in Forever">
+          <span className="shrink-0 rounded border border-primary/30 px-1.5 py-0.5 text-xs text-primary" aria-label={QUESTS_COPY.newInForever}>
             New
           </span>
         ) : null}

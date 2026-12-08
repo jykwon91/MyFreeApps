@@ -8,7 +8,7 @@ export interface ClassicItemShardFile {
   shardCount: number;
   zones: Record<string, string>;
   territory: Record<string, string>;
-  /** Quest id -> `[id, title, level, side, givers, minLevel, classes]`. */
+  /** Quest id -> `[id, title, level, side, givers, minLevel, classes, hasPage]`. */
   quests: Record<string, readonly SourceCell[]>;
   /** Instance map id -> `[name, type, minLevel, maxLevel, requiredLevel, zone, x, y]`. */
   instances: Record<string, readonly SourceCell[]>;

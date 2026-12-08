@@ -57,7 +57,10 @@ describe("a quest in a line", () => {
     if (!quest) throw new Error("no quest");
     const chain = within(screen.getByTestId(QUEST_TEST_IDS.chain));
     expect(chain.getAllByRole("link")).toHaveLength(quest.chain.length + quest.after.length);
-    expect(chain.getByLabelText(`${QUESTS_MESSAGES.thisQuest}: ${quest.title}`)).toBeTruthy();
+    const total = quest.chain.length + quest.after.length + 1;
+    expect(chain.getByLabelText(`${QUESTS_MESSAGES.thisQuest}: ${quest.title}, Step ${quest.chain.length + 1} of ${total}`)).toBeTruthy();
+    quest.chain.forEach((each, at) => expect(chain.getByLabelText(new RegExp(`^${each.title}, Step ${at + 1} of ${total}, level ${each.level}`))).toBeTruthy());
+    quest.after.forEach((each, at) => expect(chain.getByLabelText(new RegExp(`^${each.title}, Step ${quest.chain.length + 2 + at} of ${total}, level ${each.level}`))).toBeTruthy());
     expect(chain.getByText(`${quest.chain.length + 1}.`)).toBeTruthy();
     expect(chain.getByText(new RegExp(QUESTS_MESSAGES.thisQuest))).toBeTruthy();
   });
@@ -67,7 +70,7 @@ describe("a quest in a line", () => {
     await open(CHAIN);
     if (!quest) throw new Error("no quest");
     const next = quest.after[0];
-    await fireEvent.press(within(screen.getByTestId(QUEST_TEST_IDS.chain)).getByRole("link", { name: new RegExp(`^${next.title}, level ${next.level}`) }));
+    await fireEvent.press(within(screen.getByTestId(QUEST_TEST_IDS.chain)).getByRole("link", { name: new RegExp(`^${next.title}, Step \\d+ of \\d+, level ${next.level}`) }));
     expect(screen).toHavePathname(page(next.id));
     await act(async () => router.back());
     expect(screen).toHavePathname(page(CHAIN));
@@ -123,6 +126,28 @@ describe("a quest with a choice of rewards", () => {
     expect(rewards.getByText(QUESTS_MESSAGES.chooseOne)).toBeTruthy();
     const names = screen.getAllByTestId(QUEST_TEST_IDS.reward).map((reward) => within(reward).getAllByRole("button")[0].props.accessibilityLabel as string);
     expect(names.map((name) => name.split(",")[0])).toEqual([...quest.choices, ...quest.rewards].map((reward) => reward.name));
+  });
+});
+
+describe("a quest address with leading zeros", () => {
+  it("opens the quest and takes the plain address, so a link to it goes back instead of piling up a copy", async () => {
+    await renderApp("/wow-forever/quests/0192");
+    await screen.findByText(QUESTS_MESSAGES.questNumber(CHAIN));
+    expect(screen).toHavePathname(page(CHAIN));
+  });
+});
+
+describe("a reward that comes in a stack", () => {
+  const STACK = 1370;
+
+  it("shows the count beside the name, and a screen reader hears it with the name", async () => {
+    const { quest } = await real(STACK);
+    const reward = quest?.choices.find((each) => each.count > 1);
+    if (!reward) throw new Error("no stacked reward");
+    await open(STACK);
+    const row = within(screen.getAllByTestId(QUEST_TEST_IDS.reward).find((each) => within(each).queryByText(`× ${reward.count}`, HIDDEN)) as never);
+    expect(row.getByText(reward.name)).toBeTruthy();
+    expect(row.getAllByRole("button")[0].props.accessibilityLabel).toContain(`× ${reward.count}`);
   });
 });
 

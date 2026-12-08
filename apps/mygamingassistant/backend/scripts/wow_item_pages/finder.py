@@ -176,10 +176,12 @@ def instance_rows(dungeon_doc: Mapping[str, Any], map_names: Mapping[int, str], 
     return out
 
 
-def quest_rows(quest_doc: Mapping[str, Any], quest_ids: set[int]) -> dict[int, list[Any]]:
-    """Quest id -> [id, title, level, side, givers, minLevel, classes] for quests the World Map places a giver for.
+def quest_rows(quest_doc: Mapping[str, Any], quest_ids: set[int], page_ids: set[int]) -> dict[int, list[Any]]:
+    """Quest id -> [id, title, level, side, givers, minLevel, classes, hasPage] for quests the World Map places a giver for.
 
-    The first five columns are the food pages' quest row (``sourceDecode.ts`` reads them).
+    The first five columns are the food pages' quest row (``sourceDecode.ts`` reads them). ``hasPage`` is whether the
+    quest has a page of its own (``page_ids``: the quests the Quests data lists by name), so an item page links only
+    the quests that open; Classic-only quests (the Ahn'Qiraj war effort, the Naxxramas tier sets) have none.
     """
     qc, gc = quest_doc["questColumns"], quest_doc["giverColumns"]
     giver_columns = ["type", "entry", "name", "zone", "subzone", "x", "y", "faction"]
@@ -193,7 +195,7 @@ def quest_rows(quest_doc: Mapping[str, Any], quest_ids: set[int]) -> dict[int, l
     for q in quest_doc["quests"]:
         row = dict(zip(qc, q))
         if row["id"] in quest_ids and givers.get(row["id"]):
-            out[row["id"]] = [row["id"], row["title"], row["level"], row["side"], givers[row["id"]], row["minLevel"], row["classes"]]
+            out[row["id"]] = [row["id"], row["title"], row["level"], row["side"], givers[row["id"]], row["minLevel"], row["classes"], row["id"] in page_ids]
     return out
 
 

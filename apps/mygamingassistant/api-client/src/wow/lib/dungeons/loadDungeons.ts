@@ -2,7 +2,8 @@ import { decodeDungeons } from "./decodeDungeons";
 import { loadQuestSeen } from "../quests/loadQuestSeen";
 import type { DungeonDataFiles } from "../../types/dungeons/dungeonDataFiles";
 import type { DungeonsData } from "../../types/dungeons/dungeonsData";
-import { decodeTravel, decodeZone } from "../../worldMap/decodeWorldMap";
+import { decodeTravel } from "../../worldMap/decodeWorldMap";
+import { decodeZone } from "../../worldMap/decodeZone";
 
 let cached: Promise<DungeonsData> | null = null;
 

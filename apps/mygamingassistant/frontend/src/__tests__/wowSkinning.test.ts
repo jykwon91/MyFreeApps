@@ -12,7 +12,7 @@ import type { SkinnableMob } from "@mygamingassistant/api-client/wow/types/gathe
 import type { SkinningFile } from "@mygamingassistant/api-client/wow/types/gathering/skinningFile";
 import zonesJson from "@mygamingassistant/api-client/wow/data/worldMap/zones.json";
 import { FACTION, type Territory } from "@mygamingassistant/api-client/wow/types/worldMap";
-import { decodeZone } from "@mygamingassistant/api-client/wow/worldMap/decodeWorldMap";
+import { decodeZone } from "@mygamingassistant/api-client/wow/worldMap/decodeZone";
 
 const decoded = decodeSkinning(skinningJson as unknown as SkinningFile);
 const zoneById = new Map((zonesJson.zones as readonly unknown[]).map(decodeZone).map((z) => [z.id, z]));

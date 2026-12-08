@@ -16,13 +16,14 @@ interface QuestChainListProps {
 export default function QuestChainList({ title, before, after }: QuestChainListProps) {
   const { colors, spacing, fontSize } = useTheme();
   const number = { width: QUEST_CHAIN_NUMBER_WIDTH, fontSize: fontSize.md, color: colors.mutedForeground } as const;
+  const of = before.length + after.length + 1;
   function step(each: QuestChainStep, at: number) {
     return (
       <View key={each.id} style={{ flexDirection: "row", alignItems: "flex-start" }}>
         <Text accessibilityElementsHidden importantForAccessibility="no" style={[number, { paddingTop: spacing.md }]}>{`${at}.`}</Text>
         <View style={{ flex: 1 }}>
           <WowLink href={questPageHref(each.id)}>
-            {(open) => <TextLink accessibilityLabel={QUESTS_MESSAGES.chainStepLabel(each.title, QUESTS_MESSAGES.chainMeta(each.level, each.giver))} label={each.title} onPress={open} />}
+            {(open) => <TextLink accessibilityLabel={QUESTS_MESSAGES.chainStepLabel(each.title, at, of, QUESTS_MESSAGES.chainMeta(each.level, each.giver))} label={each.title} onPress={open} />}
           </WowLink>
           {/* Read with the link's label, not again on its own. */}
           <Text accessibilityElementsHidden importantForAccessibility="no" style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>
@@ -35,7 +36,7 @@ export default function QuestChainList({ title, before, after }: QuestChainListP
   return (
     <View testID={QUEST_TEST_IDS.chain}>
       {before.map((each, at) => step(each, at + 1))}
-      <View accessible accessibilityLabel={`${QUESTS_MESSAGES.thisQuest}: ${title}`} style={{ flexDirection: "row", alignItems: "flex-start", paddingVertical: spacing.sm }}>
+      <View accessible accessibilityLabel={QUESTS_MESSAGES.thisQuestLabel(title, before.length + 1, of)} style={{ flexDirection: "row", alignItems: "flex-start", paddingVertical: spacing.sm }}>
         <Text style={number}>{`${before.length + 1}.`}</Text>
         <Text style={{ flex: 1, fontSize: fontSize.md, fontWeight: "700", color: colors.foreground }}>
           {title}

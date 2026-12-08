@@ -10,6 +10,7 @@ const FILES = [
   "quests/questRewardItems.json",
   ...Array.from({ length: 64 }, (_, at) => `quests/classic/${String(at).padStart(2, "0")}.json`),
   "worldMap/zones.json",
+  "worldMap/classic/classicInteriors.json",
   "worldMap/classic/classicDungeons.json",
   "icons/wowIcons.json",
   "items/items.json",

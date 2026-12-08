@@ -19,12 +19,14 @@ export default function QuestsSkeleton() {
       <View testID={QUESTS_TEST_IDS.count}>
         <Skeleton height={fontSize.sm} width="45%" />
       </View>
-      {Array.from({ length: QUESTS_SKELETON_ROWS }, (_, index) => (
-        <View key={index} style={{ gap: spacing.xs, minHeight: MIN_TOUCH_TARGET, paddingVertical: spacing.sm, borderTopWidth: 1, borderColor: colors.border }} testID={QUESTS_TEST_IDS.row}>
-          <Skeleton height={fontSize.md} width="65%" />
-          <Skeleton height={fontSize.sm} width="45%" />
-        </View>
-      ))}
+      <View>
+        {Array.from({ length: QUESTS_SKELETON_ROWS }, (_, index) => (
+          <View key={index} style={{ gap: spacing.xs, minHeight: MIN_TOUCH_TARGET, paddingVertical: spacing.sm, borderTopWidth: 1, borderColor: colors.border }} testID={QUESTS_TEST_IDS.row}>
+            <Skeleton height={fontSize.md} width="65%" />
+            <Skeleton height={fontSize.sm} width="45%" />
+          </View>
+        ))}
+      </View>
     </LoadingRegion>
   );
 }

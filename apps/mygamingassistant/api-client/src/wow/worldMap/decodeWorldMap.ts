@@ -15,10 +15,7 @@ import {
   POI_KIND,
   POI_SOURCE,
   QUEST_GIVER_KIND,
-  TERRITORY,
   VEHICLE,
-  ZONE_KIND,
-  type Faction,
   type FlightNode,
   type NamedArea,
   type InstanceKind,
@@ -26,7 +23,6 @@ import {
   type MapPoi,
   type MapRegion,
   type MapView,
-  type Territory,
   type QuestGiverKind,
   type QuestInfo,
   type Transport,
@@ -35,44 +31,11 @@ import {
   type Vehicle,
   type WorldMapData,
   type WorldZone,
-  type ZoneKind,
 } from "../types/worldMap";
 import { flightMasterPois } from "./flightMasterPois";
+import { fail, list, num, record, str, faction, type Row } from "./decodeValues";
+import { decodeZone } from "./decodeZone";
 import { decodeInteriors, type InteriorsFile } from "./interiors";
-
-type Row = readonly unknown[];
-
-class WorldMapDataError extends Error {}
-
-function fail(message: string): never {
-  throw new WorldMapDataError(`World map data: ${message}`);
-}
-
-function record(value: unknown, what: string): Record<string, unknown> {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) fail(`${what} is not an object`);
-  return value as Record<string, unknown>;
-}
-
-function list(value: unknown, what: string): readonly unknown[] {
-  if (!Array.isArray(value)) fail(`${what} is not a list`);
-  return value;
-}
-
-function num(value: unknown, what: string): number {
-  if (typeof value !== "number" || !Number.isFinite(value)) fail(`${what} is not a number`);
-  return value;
-}
-
-function str(value: unknown, what: string): string {
-  if (typeof value !== "string") fail(`${what} is not text`);
-  return value;
-}
-
-function faction(value: unknown, what: string): Faction {
-  const found = Object.values(FACTION).find((f) => f === value);
-  if (!found) fail(`${what} has an unknown faction`);
-  return found;
-}
 
 /** Reads row fields by column name. */
 function columnReader(columns: unknown, what: string) {
@@ -82,36 +45,6 @@ function columnReader(columns: unknown, what: string) {
     if (index < 0) fail(`${what} has no "${name}" column`);
     return row[index];
   };
-}
-
-export function decodeZone(raw: unknown): WorldZone {
-  const z = record(raw, "zone");
-  const kind: ZoneKind | undefined = Object.values(ZONE_KIND).find((k) => k === z.kind);
-  if (!kind) fail(`zone ${String(z.id)} has an unknown kind`);
-  const b = list(z.bounds, "zone bounds").map((v) => num(v, "zone bound"));
-  if (b.length !== 4) fail(`zone ${String(z.id)} bounds need 4 numbers`);
-  const zone: WorldZone = {
-    id: num(z.id, "zone id"),
-    name: str(z.name, "zone name"),
-    kind,
-    continent: num(z.continent, "zone continent"),
-    parent: num(z.parent, "zone parent"),
-    bounds: [b[0], b[1], b[2], b[3]],
-  };
-  if (z.faction !== undefined) zone.faction = faction(z.faction, `zone ${zone.name}`);
-  if (z.foreverOnly === true) zone.foreverOnly = true;
-  if (z.highlight === true) zone.highlight = true;
-  if (z.territory !== undefined) {
-    const territory: Territory | undefined = Object.values(TERRITORY).find((t) => t === z.territory);
-    if (!territory) fail(`zone ${zone.name} has an unknown territory`);
-    zone.territory = territory;
-  }
-  if (z.levels !== undefined) {
-    const levels = list(z.levels, "zone levels").map((v) => num(v, "zone level"));
-    if (levels.length !== 2) fail(`zone ${zone.name} levels need 2 numbers`);
-    zone.levels = [levels[0], levels[1]];
-  }
-  return zone;
 }
 
 function rect(value: unknown, what: string): readonly [number, number, number, number] {

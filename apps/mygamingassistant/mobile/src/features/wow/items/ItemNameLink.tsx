@@ -13,10 +13,12 @@ interface ItemNameLinkProps {
   name: string;
   /** What a screen reader and the details sheet call the item when `name` is shortened for the eye ("Waylaid Crate: Apprentice Herbs" for "Apprentice Herbs"). */
   fullName?: string;
+  /** Said after the name and quality, when something beside the link belongs to it ("× 200" for a stack of rewards). */
+  detail?: string;
 }
 
 /** An item's name that opens its details sheet. It takes its quality colour once the icon map has loaded. */
-export default function ItemNameLink({ itemId, name, fullName = name }: ItemNameLinkProps) {
+export default function ItemNameLink({ itemId, name, fullName = name, detail = "" }: ItemNameLinkProps) {
   const { colors, fontSize } = useTheme();
   const qualityColors = useWowQualityColors();
   const icons = useWowIconFile();
@@ -28,7 +30,7 @@ export default function ItemNameLink({ itemId, name, fullName = name }: ItemName
     <>
       <Pressable
         accessibilityHint={ITEM_MESSAGES.nameHint}
-        accessibilityLabel={quality ? `${fullName}, ${QUALITY_LABELS[quality]}` : fullName}
+        accessibilityLabel={[fullName, quality ? QUALITY_LABELS[quality] : "", detail].filter(Boolean).join(", ")}
         accessibilityRole="button"
         onPress={() => {
           // Left up, a field's keyboard comes back over the screen when the sheet closes (Android).

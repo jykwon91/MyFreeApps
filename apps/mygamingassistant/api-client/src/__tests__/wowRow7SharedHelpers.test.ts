@@ -166,8 +166,12 @@ describe("parseQuestId", () => {
     expect(parseQuestId("1234")).toBe(1234);
   });
 
+  it("reads leading zeros as the number", () => {
+    expect(parseQuestId("007")).toBe(7);
+  });
+
   it("reads anything else as no quest", () => {
-    for (const raw of [undefined, "", "0", "-5", "1.5", "abc", "12x"]) expect(parseQuestId(raw)).toBeNull();
+    for (const raw of [undefined, "", "0", "00", "-5", "1.5", "abc", "12x", "1e3", "0x10", " 12", "12 ", "+12", "9007199254740993"]) expect(parseQuestId(raw)).toBeNull();
   });
 });
 

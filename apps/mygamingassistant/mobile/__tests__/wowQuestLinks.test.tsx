@@ -1,4 +1,6 @@
 /** Every link to a quest page leads to a quest: no dead ends (the row's Must Fix 11), and the item page's quest rows open it. */
+import { CLASSIC_ITEM_SHARDS } from "@mygamingassistant/api-client/wow/data/itemPages/itemPageShards";
+import { decodeClassicItem } from "@mygamingassistant/api-client/wow/lib/itemPages/decodeClassicItem";
 import { loadLibrary } from "@mygamingassistant/api-client/wow/lib/library/loadLibrary";
 import { loadChangeRows } from "@mygamingassistant/api-client/wow/lib/changes/loadChangeRows";
 import { loadQuestDetail } from "@mygamingassistant/api-client/wow/lib/quests/loadQuestDetail";
@@ -43,6 +45,33 @@ describe("the links to quest pages", () => {
       if (quest === null) missing.push(each.id);
     }
     expect(missing).toEqual([]);
+  });
+
+  it("an item page lists a quest that has no page as plain text, not a link to Quest not found", async () => {
+    await renderApp("/wow-forever/items/21184");
+    expect(await screen.findByText(/Stalwart's Battlegear/)).toBeTruthy();
+    expect(screen.queryByRole("link", { name: /Stalwart's Battlegear/ })).toBeNull();
+  });
+
+  it("from every item-page quest row that links lead to a quest, and a row without a page is plain text", async () => {
+    const rows = new Map<number, boolean>();
+    for (const load of Object.values(CLASSIC_ITEM_SHARDS)) {
+      const file = await load();
+      for (const itemId of Object.keys(file.items)) {
+        for (const quest of decodeClassicItem(file, Number(itemId)).quests) rows.set(quest.id, quest.hasPage);
+      }
+    }
+    expect(rows.size).toBeGreaterThan(700);
+    const linkedButMissing: number[] = [];
+    const pageButUnlinked: number[] = [];
+    for (const [id, hasPage] of rows) {
+      const { quest } = await loadQuestDetail(id);
+      if (hasPage && quest === null) linkedButMissing.push(id);
+      if (!hasPage && quest !== null) pageButUnlinked.push(id);
+    }
+    expect(linkedButMissing).toEqual([]);
+    expect(pageButUnlinked).toEqual([]);
+    expect([...rows.values()].filter((hasPage) => !hasPage).length).toBeGreaterThan(50);
   });
 
   it("from every quest in the list lead to a quest: the Classic shard or the seen file has each one", async () => {
