@@ -13,6 +13,7 @@ export const LEGACY_COPY = {
   resetDone: "Reset your Legacy plan",
   summary: {
     character: "This character",
+    spent: (spent: number, cap: number): string => `${spent} of ${cap} spent`,
     left: (left: number): string => `${left} ${left === 1 ? "point" : "points"} left`,
     earnedHeading: "Challenges you've ticked (whole account)",
     earned: (earned: number): string => `${earned} ${earned === 1 ? "point" : "points"} earned`,

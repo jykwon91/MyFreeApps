@@ -12,12 +12,12 @@ import TalentTreeTabs from "@/games/wow-forever/components/talents/TalentTreeTab
 import TalentTreeView from "@/games/wow-forever/components/talents/TalentTreeView";
 import { TALENT_PICK_PARAM } from "@mygamingassistant/api-client/wow/data/talents/talentConfig";
 import { TALENTS_COPY } from "@mygamingassistant/api-client/wow/data/talents/talentsCopy";
-import { showUndoToast } from "@/games/wow-forever/lib/checklists/showUndoToast";
+import { useUndoToast } from "@/games/wow-forever/hooks/useUndoToast";
 import { useTalentBuild } from "@mygamingassistant/api-client/wow/hooks/useTalentBuild";
 import { findTalentPosition } from "@mygamingassistant/api-client/wow/lib/talents/findTalentPosition";
 import { mainTree } from "@mygamingassistant/api-client/wow/lib/talents/mainTree";
 import { talentBuildHref } from "@mygamingassistant/api-client/wow/lib/talents/talentBuildHref";
-import { treeSplitLabels } from "@mygamingassistant/api-client/wow/lib/talents/treeTierLine";
+import { treeSplitLabels } from "@mygamingassistant/api-client/wow/lib/talents/treeSplitLabels";
 import { formatPoints } from "@mygamingassistant/api-client/wow/lib/talents/formatPoints";
 import { pointsForLevel, totalPoints, treePoints } from "@mygamingassistant/api-client/wow/lib/talents/talentRules";
 import type { TalentClassData } from "@mygamingassistant/api-client/wow/types/talents/talentClassData";
@@ -31,6 +31,7 @@ export default function TalentCalculator({ data }: { data: TalentClassData }) {
   const [linked] = useState(() => findTalentPosition(data.trees, params.get(TALENT_PICK_PARAM)));
   const [activeTree, setActiveTree] = useState(() => linked?.tree ?? mainTree(build));
   const [picked, setPicked] = useState<TalentPosition | null>(linked);
+  const showUndo = useUndoToast();
   const [compareMode, setCompareMode] = useState(false);
   const spent = totalPoints(build);
   const available = pointsForLevel(level);
@@ -52,7 +53,7 @@ export default function TalentCalculator({ data }: { data: TalentClassData }) {
     const before = { build, level, order };
     reset();
     setPicked(null);
-    showUndoToast(TALENTS_COPY.resetDone(findClass(data.classId)?.name ?? "class"), () => restore(before));
+    showUndo(TALENTS_COPY.resetDone(findClass(data.classId)?.name ?? "class"), () => restore(before));
   }
 
   /** Remove the talent at the last order entry (undo the most recent point). */

@@ -7,7 +7,6 @@ import {
 } from "../../data/character/characterTalentsConfig";
 import { formatCount } from "./formatCount";
 import { talentBuildHref } from "../talents/talentBuildHref";
-import { talentCellValue } from "../talents/talentCellLabel";
 import { isLegalBuild, pointsForLevel, totalPoints, treePoints } from "../talents/talentRules";
 import type { WowClassId } from "../../data/classes";
 import type { CharacterCalculatorLink } from "../../types/character/characterCalculatorLink";
@@ -18,9 +17,7 @@ import type { CharacterTalentPicked } from "../../types/character/characterTalen
 import type { CharacterTalentGroup } from "../../types/character/characterTalentGroup";
 import type { CharacterTalentSet } from "../../types/character/characterTalentSet";
 import type { CharacterTalentTreeSummary } from "../../types/character/characterTalentTreeSummary";
-import type { Talent } from "../../types/talents/talent";
 import type { TalentBuild } from "../../types/talents/talentBuild";
-import type { TalentCellState } from "../../types/talents/talentCellState";
 import type { TalentPosition } from "../../types/talents/talentPosition";
 import type { TalentTree } from "../../types/talents/talentTree";
 
@@ -80,13 +77,6 @@ export function calculatorLink(classId: WowClassId, trees: readonly TalentTree[]
 /** "1 talent isn't" / "3 talents aren't" — the footnote's subject. */
 export function formatUnknownTalents(n: number): string {
   return n === 1 ? "1 talent isn't" : `${n} talents aren't`;
-}
-
-/** A read-only cell's screen-reader name: "Pandemic, rank 3 of 3", plus "not open yet" while its row or prerequisite is missing. */
-export function characterTalentCellLabel(talent: Talent, rank: number, state: TalentCellState): string {
-  const label = `${talent.name}, ${talentCellValue(rank, talent.ranks.length).text}`;
-  if (state === "locked") return `${label}, not open yet`;
-  return label;
 }
 
 /** The opened talent and the character's rank in it, or null when none is open. */

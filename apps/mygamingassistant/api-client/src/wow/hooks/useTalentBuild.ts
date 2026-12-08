@@ -2,11 +2,16 @@ import { useCallback, useMemo } from "react";
 import { MAX_TALENT_LEVEL } from "../data/talents/talentConfig";
 import { removeFromOrder, settleOrder } from "../lib/talents/talentOrderCode";
 import { readTalentBuild, writeTalentBuild } from "../lib/talents/talentBuildParams";
-import { addBlock, addPoint, emptyBuild, minimumLevel, removeBlock, removePoint } from "../lib/talents/talentRules";
+import { addBlock, addPoint, emptyBuild, minimumLevel, removeBlock, removePoint, totalPoints } from "../lib/talents/talentRules";
 import type { TalentBuildSnapshot } from "../types/talents/talentBuildSnapshot";
 import type { TalentBuildState } from "../types/talents/talentBuildState";
 import type { TalentTree } from "../types/talents/talentTree";
 import { useWowSearchParams } from "./useWowSearchParams";
+
+function nextOrder(read: TalentBuildSnapshot, tree: number, talent: number): TalentBuildSnapshot["order"] {
+  const base = read.order ?? (totalPoints(read.build) === 0 ? [] : null);
+  return base === null ? null : [...base, [tree, talent]];
+}
 
 /**
  * The calculator's build, level and spend order, kept in the URL (`?b=`,
@@ -39,8 +44,9 @@ export function useTalentBuild(trees: readonly TalentTree[]): TalentBuildState {
           : {
               build: addPoint(trees, r.build, tree, talent, r.level),
               level: r.level,
-              // Append to order; start tracking even if order was absent before.
-              order: [...(r.order ?? []), [tree, talent]],
+              // Append to the order. One starts only from an empty build: an older ?b=-only link has points
+              // no order accounts for, and an order that can't replay to the build would never read back.
+              order: nextOrder(r, tree, talent),
             },
       ),
     [change, trees],

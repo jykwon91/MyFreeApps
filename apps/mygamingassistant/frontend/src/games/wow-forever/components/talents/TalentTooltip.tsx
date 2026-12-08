@@ -44,7 +44,7 @@ export default function TalentTooltip({
         <GameIcon icon={fileIcon(talent.icon)} size={32} alt="" />
         <div>
           <p className="font-semibold">{talent.name}</p>
-          <p className="text-xs text-muted-foreground">
+          <p aria-hidden className="text-xs text-muted-foreground">
             Rank {rank}/{talent.ranks.length}
           </p>
         </div>

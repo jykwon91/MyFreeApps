@@ -75,7 +75,7 @@ test("spend points, hit a gate and the cap, share the plan, then reset", async (
   await addPoints(page, BOUNTIFUL_HARVEST, 5);
   await addPoints(page, WELL_RESTED, 5);
   await addPoints(page, REINFORCE, 1);
-  await expect(page.getByTestId("legacy-points-spent")).toHaveText("16 / 16 spent");
+  await expect(page.getByTestId("legacy-points-spent")).toHaveText("16 of 16 spent");
   await expect(page.getByTestId("legacy-points-left")).toHaveText("0 points left");
   await node(page, THRILL).click();
   await expect(node(page, THRILL)).toHaveAttribute("data-rank", "0");

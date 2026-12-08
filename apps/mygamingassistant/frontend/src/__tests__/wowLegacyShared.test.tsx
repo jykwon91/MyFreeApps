@@ -86,6 +86,7 @@ describe("legacy node words", () => {
     expect(legacyNodeLabel(node, "partly spent")).toBe(`${node.name}, partly spent`);
     expect(legacyNodeValue(node, 1)).toEqual({ min: 0, max: node.maxRanks, now: 1, text: `rank 1 of ${node.maxRanks}` });
     expect(legacyNodeValue(tree.nodes[placeholder], 0).text).toBe("ranks not known yet");
+    expect(legacyNodeLabel(tree.nodes[placeholder], "coming later")).toBe("Coming in a future update, coming later");
   });
 
   it("gives one line per edge between known nodes", () => {

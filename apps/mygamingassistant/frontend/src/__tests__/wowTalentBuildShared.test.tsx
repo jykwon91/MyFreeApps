@@ -59,10 +59,17 @@ describe("a refused change writes nothing", () => {
     expect(result.current.location.search).toBe("?b=2-2--&o=0000");
   });
 
-  it("still starts the order when there was none", () => {
+  it("still starts the order from an empty build", () => {
     const { result } = render("");
     act(() => result.current.state.add(0, 0));
     expect(result.current.location.search).toBe("?b=2-1--&o=00");
+  });
+
+  it("doesn't start an order on an old ?b=-only link: it could never replay to that build", () => {
+    const { result } = render("?b=2-1--");
+    act(() => result.current.state.add(0, 0));
+    expect(result.current.location.search).toBe("?b=2-2--");
+    expect(result.current.state.order).toBeNull();
   });
 });
 

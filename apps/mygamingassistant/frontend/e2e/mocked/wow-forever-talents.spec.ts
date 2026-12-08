@@ -295,9 +295,11 @@ test("a closed talent is dashed, not dimmed, and says why in words", async ({ pa
   await expect(closed).toHaveCSS("border-top-style", "dashed");
   await expect(closed).toHaveCSS("opacity", "1");
   await expect(closed).toHaveCSS("filter", "none");
-  const name = (await closed.getAttribute("aria-label")) ?? "";
-  expect(name).toMatch(/^Arcane Subtlety, not open yet: .*, rank 0 of 2$/);
-  expect(name).not.toMatch(/[/?+→]/);
+  // The name is the talent, its state and its rank, each once; the reason comes from the tooltip it points at.
+  await expect(closed).toHaveAttribute("aria-label", "Arcane Subtlety, not open yet, rank 0 of 2");
+  await closed.focus();
+  await expect(page.getByTestId("talent-tooltip")).toContainText("Needs");
+  await expect(closed).toHaveAttribute("aria-describedby", /.+/);
 });
 
 test("a share URL with ?o= reloads with the same order list", async ({ page, context }) => {

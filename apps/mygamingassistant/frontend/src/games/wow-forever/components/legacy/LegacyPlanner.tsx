@@ -5,7 +5,7 @@ import LegacyTreeTabs from "@/games/wow-forever/components/legacy/LegacyTreeTabs
 import LegacyTreeView from "@/games/wow-forever/components/legacy/LegacyTreeView";
 import TalentShareBar from "@/games/wow-forever/components/talents/TalentShareBar";
 import { LEGACY_COPY } from "@mygamingassistant/api-client/wow/data/legacy/legacyCopy";
-import { showUndoToast } from "@/games/wow-forever/lib/checklists/showUndoToast";
+import { useUndoToast } from "@/games/wow-forever/hooks/useUndoToast";
 import { legacyPlanHref } from "@mygamingassistant/api-client/wow/lib/legacy/legacyPlanParams";
 import { addBlock, removeBlock, totalSpent } from "@mygamingassistant/api-client/wow/lib/legacy/legacyRules";
 import type { LegacyData } from "@mygamingassistant/api-client/wow/types/legacy/legacyData";
@@ -25,6 +25,7 @@ interface Picked {
 export default function LegacyPlanner({ data, planState }: LegacyPlannerProps) {
   const { plan, brokenLink, add, remove, reset, restore } = planState;
   const [activeTree, setActiveTree] = useState(0);
+  const showUndo = useUndoToast();
   const [picked, setPicked] = useState<Picked | null>(null);
   const nodes = data.trees.flatMap((tree) => tree.nodes);
   const cols = Math.max(...nodes.map((n) => n.col)) + 1;
@@ -44,7 +45,7 @@ export default function LegacyPlanner({ data, planState }: LegacyPlannerProps) {
     const before = plan;
     reset();
     setPicked(null);
-    showUndoToast(LEGACY_COPY.resetDone, () => restore(before));
+    showUndo(LEGACY_COPY.resetDone, () => restore(before));
   }
 
   const pickedTree = picked ? data.trees[picked.tree] : null;

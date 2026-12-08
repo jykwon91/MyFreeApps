@@ -488,7 +488,7 @@ describe("the talents panel", () => {
     const demonology = within(panel).getByRole("region", { name: "Demonology talents" });
     expect(within(demonology).getByTestId("talent-tree-points")).toHaveTextContent("0 points");
     expect(within(panel).getByRole("button", { name: "Suppression, rank 2 of 5" })).toHaveAttribute("data-state", "partial");
-    expect(within(panel).getByRole("button", { name: "Improved Corruption, rank 5 of 5" })).toHaveAttribute("data-state", "maxed");
+    expect(within(panel).getByRole("button", { name: "Improved Corruption, all ranks taken, rank 5 of 5" })).toHaveAttribute("data-state", "maxed");
     expect(within(panel).getByRole("link", { name: "Open in the talent calculator" })).toHaveAttribute(
       "href",
       "/wow-forever/talents/warlock?b=2-0250032003510133--&lvl=37",
@@ -542,7 +542,7 @@ describe("the talents panel", () => {
     const demonology = within(panel).getByRole("region", { name: "Demonology talents" });
     const locked = within(demonology).getAllByRole("button").filter((cell) => cell.dataset.state === "locked");
     expect(locked.length).toBeGreaterThan(0);
-    expect(locked[0]).toHaveAccessibleName(/, rank 0 of \d, not open yet$/);
+    expect(locked[0]).toHaveAccessibleName(/, not open yet, rank 0 of \d$/);
   });
 
   it("can't add or remove points: a click only opens the talent", async () => {

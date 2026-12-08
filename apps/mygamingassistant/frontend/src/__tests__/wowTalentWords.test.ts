@@ -8,7 +8,8 @@ import { describe, expect, it } from "vitest";
 import { talentBlockMessage } from "@mygamingassistant/api-client/wow/lib/talents/talentBlockMessage";
 import { talentCellLabel, talentCellValue } from "@mygamingassistant/api-client/wow/lib/talents/talentCellLabel";
 import { talentChangeMessage, talentRefusedMessage } from "@mygamingassistant/api-client/wow/lib/talents/talentMessages";
-import { treeSplitLabels, treeTierLine } from "@mygamingassistant/api-client/wow/lib/talents/treeTierLine";
+import { treeSplitLabels } from "@mygamingassistant/api-client/wow/lib/talents/treeSplitLabels";
+import { treeTierLine } from "@mygamingassistant/api-client/wow/lib/talents/treeTierLine";
 import { addBlock } from "@mygamingassistant/api-client/wow/lib/talents/talentRules";
 import { talentTreesFixture } from "@/test/talentTreesFixture";
 
@@ -80,6 +81,7 @@ describe("talentChangeMessage / talentRefusedMessage", () => {
   it("says the new rank and the points left", () => {
     expect(talentChangeMessage("Talent 12", 3, 5, 18)).toBe("Talent 12, rank 3 of 5. 18 points left.");
     expect(talentChangeMessage("Talent 12", 0, 5, 1)).toBe("Talent 12, rank 0 of 5. 1 point left.");
+    expect(talentChangeMessage("Talent 12", 3, 5, 18)).toContain(talentCellValue(3, 5).text);
   });
 
   it("says why a change was refused", () => {

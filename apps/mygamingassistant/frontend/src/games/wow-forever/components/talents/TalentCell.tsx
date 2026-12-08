@@ -94,7 +94,7 @@ export default function TalentCell({
         type="button"
         ref={setRefs}
         tabIndex={tabbable ? 0 : -1}
-        aria-label={`${talentCellLabel(talent, state, { blocked, compare: compareChanged === true })}, ${talentCellValue(rank, max).text}`}
+        aria-label={`${talentCellLabel(talent, state, { compare: compareChanged === true })}, ${talentCellValue(rank, max).text}`}
         aria-describedby={tooltip.triggerProps["aria-describedby"]}
         aria-pressed={selected}
         data-testid="talent-cell"

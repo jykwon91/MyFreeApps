@@ -21,7 +21,7 @@ export default function LegacySummary({ cap, spent, earned, pointIcon, firstRewa
           <p className="flex items-center gap-2 text-lg font-semibold">
             <GameIcon icon={fileIcon(pointIcon)} size={24} alt="" />
             <span data-testid="legacy-points-spent">
-              {spent} / {cap} spent
+              {LEGACY_COPY.summary.spent(spent, cap)}
             </span>
           </p>
           <p className="text-sm" data-testid="legacy-points-left" aria-live="polite">
