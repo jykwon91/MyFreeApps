@@ -51,8 +51,8 @@ def instance_kind(template: Row, named_bosses: set[str]) -> str:
 
 
 def shown_by_chance(chances: Mapping[int, float], floor: Callable[[int], float]) -> list[int]:
-    """The npcs at or over their floor; when none is, the likeliest one alone."""
-    shown = [npc for npc, chance in chances.items() if chance >= floor(npc)]
+    """The npcs at or over their floor (judged on the percent shown); when none is, the likeliest one alone."""
+    shown = [npc for npc, chance in chances.items() if round(chance, 1) >= floor(npc)]
     if shown or not chances:
         return shown
     return [max(chances, key=lambda n: (chances[n], -n))]
@@ -81,7 +81,7 @@ def instance_drops(
         kind = instance_kind(template, encounters.get(maps[0], set()))
         rows[npc] = [
             str(template["Name"]), as_int(template["MinLevel"]), as_int(template["MaxLevel"]),
-            chance, maps[0], kind,
+            round(chance, 1), maps[0], kind,
         ]
     if not rows:
         return None

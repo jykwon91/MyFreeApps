@@ -19,6 +19,7 @@ from scripts.wow_item_pages.drops import (
     instance_drops,
     instance_kind,
     level_range,
+    shown_by_chance,
     world_mobs,
 )
 from scripts.wow_item_pages.facts import crafted_by, item_facts
@@ -78,7 +79,7 @@ def test_a_reference_many_creatures_share_is_a_world_pool_and_left_out_of_their_
     pools = world_pools(creature_loot)
     assert pools == {90}
     index = drop_index(creature_loot, references, pools, {500, 600})
-    assert index[500] == {11: 5.0}
+    assert index[500] == {11: pytest.approx(5.0)}
     assert 600 not in index
     assert pool_items(references, pools, {600}) == {600: {90}}
     assert pool_users(creature_loot, pools)[90] == set(range(1, 11))
@@ -284,9 +285,23 @@ def test_drop_percent_rounds_once_from_the_raw_chance() -> None:
     assert drop_percent(0.2) == 20.0
 
 
-def test_drop_index_uses_drop_percent() -> None:
+def test_drop_index_keeps_the_raw_percent_for_ranking() -> None:
     index = drop_index({1: [_loot(1, 100, 49.151)]}, {}, set(), {100})
-    assert index == {100: {1: 49.2}}
+    assert index[100][1] == pytest.approx(49.151)
+
+
+def test_mobs_that_round_alike_still_rank_by_their_raw_chance() -> None:
+    # 0.34 / 0.31 / 0.29 all show as 0.3; the likeliest (npc 3, the highest id) must still come first.
+    raw = {1: 0.29, 2: 0.31, 3: 0.34}
+    assert world_mobs(raw, {1: "A", 2: "A", 3: "A"}) == [3]  # all under the 1.0 floor: the likeliest alone
+    assert shown_by_chance(raw, lambda _n: 1.0) == [3]
+    row_chance = {npc: round(c, 1) for npc, c in raw.items()}
+    assert len(set(row_chance.values())) == 1
+
+
+def test_floor_is_judged_on_the_shown_percent() -> None:
+    # 0.495 shows as 0.5, so a boss at it is kept, matching boss_loot.
+    assert shown_by_chance({1: 0.496, 2: 0.3}, lambda _n: 0.5) == [1]
 
 
 def test_item_pages_and_boss_loot_show_the_same_chance_for_the_same_drop() -> None:

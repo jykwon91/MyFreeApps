@@ -200,6 +200,6 @@
 "22661":{"quests":[9243]},
 "22725":{"quests":[9248]},
 "22981":{"instance":{"mobs":[["Gluth",63,63,20.0,533,"boss"]],"more":0}},
-"23237":{"instance":{"mobs":[["Skeletal Steed",61,61,1.7,533,""],["Spirit of Naxxramas",61,61,1.3,533,""]],"more":0}},
+"23237":{"instance":{"mobs":[["Skeletal Steed",61,61,1.7,533,""],["Spirit of Naxxramas",61,61,1.3,533,""],["Tomb Horror",61,61,1.0,533,""]],"more":0}},
 "23557":{"instance":{"mobs":[["Ouro",63,63,15.0,531,"boss"]],"more":0}}
 }}

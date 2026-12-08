@@ -184,7 +184,7 @@
 "17776":{"quests":[7028]},
 "17904":{"quests":[7172]},
 "18352":{"instance":{"mobs":[["Tendris Warpwood",60,60,25.0,429,"boss"]],"more":0}},
-"18736":{"instance":{"mobs":[["Fleshflayer Ghoul",59,60,0.1,329,""]],"more":0}},
+"18736":{"instance":{"mobs":[["Fleshflayer Ghoul",59,60,0.0,329,""]],"more":0}},
 "19120":{"quests":[7862]},
 "19312":{"vendors":[[13219,"Jekyll Flandring","Frostwolf Supply Officer",1416,"Sofera's Naze",62.8,59.3,"H",0,0],[13217,"Thanthaldis Snowgleam","Stormpike Supply Officer",1416,"The Headland",39.4,81.7,"A",0,0]]},
 "19376":{"instance":{"mobs":[["Nefarian",63,63,4.0,469,"boss"]],"more":0}},
