@@ -140,7 +140,7 @@
 "7003":{"quests":[1275]},
 "7515":{"quests":[1958]},
 "8283":{"drop":{"world":true,"levels":[56,63],"mobs":[],"more":0,"zones":[]}},
-"9243":{"drop":{"world":false,"levels":[23,23],"mobs":[["Farmer Ray",23,23,1.1,1424,"Hillsbrad Fields",33.2,34.8,"few"]],"more":0,"zones":[1424]},"instance":{"mobs":[["Antu'sul",48,48,2.0,209,"boss"],["Chief Ukorz Sandscalp",48,48,2.0,209,"boss"],["Shadowpriest Sezz'ziz",47,47,2.0,209,"boss"],["Witch Doctor Zum'rah",46,46,2.0,209,"boss"],["Hydromancer Velratha",46,46,0.7,209,"boss"],["Nekrum Gutchewer",45,46,0.6,209,"boss"]],"more":2}},
+"9243":{"drop":{"world":false,"levels":[23,23],"mobs":[["Farmer Ray",23,23,1.1,1424,"Hillsbrad Fields",33.2,34.8,"few"]],"more":0,"zones":[1424]},"instance":{"mobs":[["Antu'sul",48,48,2.0,209,"boss"],["Chief Ukorz Sandscalp",48,48,2.0,209,"boss"],["Shadowpriest Sezz'ziz",47,47,2.0,209,"boss"],["Witch Doctor Zum'rah",46,46,2.0,209,"boss"],["Hydromancer Velratha",46,46,0.7,209,"boss"],["Nekrum Gutchewer",45,46,0.6,209,"boss"]],"more":3}},
 "9435":{"drop":{"world":true,"levels":[32,45],"mobs":[],"more":0,"zones":[]}},
 "9819":{"drop":{"world":true,"levels":[29,41],"mobs":[],"more":0,"zones":[]}},
 "9883":{"drop":{"world":true,"levels":[37,50],"mobs":[],"more":0,"zones":[]}},

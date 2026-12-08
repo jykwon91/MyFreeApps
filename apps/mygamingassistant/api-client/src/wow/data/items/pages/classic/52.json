@@ -114,7 +114,7 @@
 "1460":{"drop":{"world":false,"levels":[21,22],"mobs":[["Rabid Shadowhide Gnoll",21,22,1.3,1433,"Galardell Valley",69.9,49.6,""]],"more":0,"zones":[1433]}},
 "1716":{"drop":{"world":true,"levels":[35,50],"mobs":[],"more":0,"zones":[]}},
 "2036":{"quests":[168]},
-"2100":{"drop":{"world":true,"levels":[43,53],"mobs":[["Mai'Zoth",47,47,0.0,1434,"Mosh'Ogg Ogre Mound",52.9,27.6,"elite"]],"more":0,"zones":[1434]},"instance":{"mobs":[["Sul'lithuz Abomination",47,47,0.0,209,""]],"more":0}},
+"2100":{"drop":{"world":true,"levels":[43,53],"mobs":[["The Reak",49,49,0.0,1425,"Skulk Rock",58.9,43.1,"rare"]],"more":0,"zones":[1425]},"instance":{"mobs":[["Sul'lithuz Abomination",47,47,0.0,209,""]],"more":0}},
 "2292":{"drop":{"world":true,"levels":[18,26],"mobs":[],"more":0,"zones":[]}},
 "3188":{"drop":{"world":false,"levels":[15,15],"mobs":[["Slark",15,15,40.0,1436,"Furlbrow's Pumpkin Farm",47.0,10.9,"rare"]],"more":0,"zones":[1436]}},
 "3572":{"quests":[258]},

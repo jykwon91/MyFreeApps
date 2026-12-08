@@ -1,3 +1,4 @@
+import { chanceText } from "../dungeons/describeDungeon";
 import { RAIDS_OPEN_LABEL } from "../../data/gear/gearPageConfig";
 import { findClass } from "../../data/classes";
 import type { WeaponStats } from "../../types/compareItem";
@@ -44,7 +45,7 @@ const KIND_TEXT = { [INSTANCE_MOB_KIND.boss]: "boss", [INSTANCE_MOB_KIND.rare]: 
 export function instanceDropText(drop: InstanceDrop): string {
   const level = drop.minLevel === drop.maxLevel ? `level ${drop.minLevel}` : `level ${drop.minLevel}–${drop.maxLevel}`;
   const kind = KIND_TEXT[drop.kind];
-  return `${drop.name} · ${kind ? `${kind}, ` : ""}${level} · ${drop.chance}%`;
+  return `${drop.name} · ${kind ? `${kind}, ` : ""}${level} · ${chanceText(drop.chance)}`;
 }
 
 /** Shown on every raid drop. */

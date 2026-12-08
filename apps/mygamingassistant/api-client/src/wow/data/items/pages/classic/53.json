@@ -146,7 +146,7 @@
 "9973":{"drop":{"world":true,"levels":[37,50],"mobs":[],"more":0,"zones":[]}},
 "10101":{"drop":{"world":true,"levels":[52,60],"mobs":[],"more":0,"zones":[]},"instance":{"mobs":[["Darkmaster Gandling",61,61,0.0,289,"boss"]],"more":0}},
 "10165":{"drop":{"world":true,"levels":[48,58],"mobs":[],"more":0,"zones":[]}},
-"10229":{"drop":{"world":true,"levels":[51,58],"mobs":[],"more":0,"zones":[]},"instance":{"mobs":[["Darkmaster Gandling",61,61,0.1,289,"boss"]],"more":0}},
+"10229":{"drop":{"world":true,"levels":[51,58],"mobs":[],"more":0,"zones":[]},"instance":{"mobs":[["Darkmaster Gandling",61,61,0.0,289,"boss"]],"more":0}},
 "10549":{"quests":[314]},
 "10741":{"quests":[3566]},
 "10805":{"instance":{"mobs":[["Ogom the Wretched",53,53,33.2,109,""]],"more":0}},

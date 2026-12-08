@@ -154,7 +154,7 @@
 "10089":{"drop":{"world":true,"levels":[40,50],"mobs":[],"more":0,"zones":[]}},
 "10153":{"drop":{"world":true,"levels":[57,63],"mobs":[],"more":0,"zones":[]}},
 "10217":{"drop":{"world":true,"levels":[56,63],"mobs":[],"more":0,"zones":[]}},
-"10281":{"drop":{"world":true,"levels":[52,60],"mobs":[],"more":0,"zones":[]},"instance":{"mobs":[["Darkmaster Gandling",61,61,0.1,289,"boss"]],"more":0}},
+"10281":{"drop":{"world":true,"levels":[52,60],"mobs":[],"more":0,"zones":[]},"instance":{"mobs":[["Darkmaster Gandling",61,61,0.0,289,"boss"]],"more":0}},
 "10409":{"drop":{"world":true,"levels":[27,34],"mobs":[],"more":0,"zones":[]}},
 "11305":{"vendors":[[3951,"Bhaldaran Ravenshade","Bowyer",1440,"Mystral Lake",50.3,67.3,"A",1,150],[14301,"Brinna Valanaar","Bowyer",1447,"Shadowsong Shrine",12.0,78.4,"A",1,150],[4892,"Jensen Farran","Bowyer",1445,"Theramore Isle",67.9,49.9,"A",1,150],[9551,"Starn","Gunsmith & Bowyer",1441,"Freewind Post",44.9,50.7,"H",1,120]]},
 "11625":{"instance":{"mobs":[["High Interrogator Gerstahn",52,52,25.0,230,"boss"]],"more":0}},

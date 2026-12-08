@@ -138,7 +138,7 @@
 "9965":{"drop":{"world":true,"levels":[44,51],"mobs":[["The Reak",49,49,0.4,1425,"Skulk Rock",58.9,43.1,"rare"]],"more":0,"zones":[1425]}},
 "10093":{"drop":{"world":true,"levels":[48,58],"mobs":[],"more":0,"zones":[]},"instance":{"mobs":[["Princess Theradras",51,51,0.2,349,"boss"]],"more":0}},
 "10157":{"drop":{"world":true,"levels":[58,63],"mobs":[["Azuregos",63,63,1.4,1447,"Lake Mennar",53.3,80.4,"elite"],["Lord Kazzak",63,63,1.4,1419,"The Tainted Scar",35.5,75.0,"elite"]],"more":0,"zones":[1419,1447]},"instance":{"mobs":[["Emeriss",63,63,1.1,2832,"boss"],["Lethon",63,63,1.1,2832,"boss"],["Taerar",63,63,1.1,2832,"boss"],["Ysondre",63,63,1.1,2832,"boss"],["Nefarian",63,63,1.0,469,"boss"],["Onyxia",63,63,0.8,249,"boss"]],"more":1}},
-"10221":{"drop":{"world":true,"levels":[52,60],"mobs":[],"more":0,"zones":[]},"instance":{"mobs":[["Darkmaster Gandling",61,61,0.1,289,"boss"]],"more":0}},
+"10221":{"drop":{"world":true,"levels":[52,60],"mobs":[],"more":0,"zones":[]},"instance":{"mobs":[["Darkmaster Gandling",61,61,0.0,289,"boss"]],"more":0}},
 "10413":{"instance":{"mobs":[["Druid of the Fang",19,20,2.3,43,""]],"more":0}},
 "11629":{"instance":{"mobs":[["Houndmaster Grebmar",52,52,15.0,230,"boss"]],"more":0}},
 "11821":{"instance":{"mobs":[["General Angerforge",57,57,20.0,230,"boss"]],"more":0}},
