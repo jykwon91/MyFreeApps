@@ -31,7 +31,7 @@ interface SpendCellProps {
   detailsLabel: string;
 }
 
-const ACTIONS = { add: "increment", remove: "decrement", details: "showDetails", activate: "activate" } as const;
+const ACTIONS = { add: "increment", remove: "decrement", details: "showDetails" } as const;
 
 /**
  * One cell of a spend tree. A tap adds a point and a long press takes one out; a scroll that starts on it cancels the press.
@@ -45,7 +45,6 @@ export default function SpendCell({ label, value, state, isPicked, size, left, t
   function onAction(event: AccessibilityActionEvent) {
     const actions: Record<string, () => void> = {
       [ACTIONS.add]: onAdd,
-      [ACTIONS.activate]: onAdd,
       [ACTIONS.remove]: onRemove,
       [ACTIONS.details]: onShowDetails,
     };
@@ -57,7 +56,6 @@ export default function SpendCell({ label, value, state, isPicked, size, left, t
       accessibilityActions={[
         { name: ACTIONS.add, label: addLabel },
         { name: ACTIONS.remove, label: removeLabel },
-        { name: ACTIONS.activate },
         { name: ACTIONS.details, label: detailsLabel },
       ]}
       accessibilityLabel={label}

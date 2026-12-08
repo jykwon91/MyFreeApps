@@ -42,7 +42,7 @@ export default function SpendBar({ testID, hint, pointsLine, pick, detailsLabel,
 
   return (
     <View testID={testID}>
-    <PinnedBar bottomSpacing={spacing.sm} style={{ gap: spacing.sm, paddingHorizontal: spacing.lg, paddingTop: spacing.sm, borderTopWidth: 1, borderColor: colors.border, backgroundColor: colors.card }}>
+      <PinnedBar bottomSpacing={spacing.sm} style={{ gap: spacing.sm, paddingHorizontal: spacing.lg, paddingTop: spacing.sm, borderTopWidth: 1, borderColor: colors.border, backgroundColor: colors.card }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
         {pick ? (
           <>
@@ -67,7 +67,7 @@ export default function SpendBar({ testID, hint, pointsLine, pick, detailsLabel,
       {pick?.addReason ? <Text style={{ fontSize: fontSize.sm, color: colors.destructiveText }}>{pick.addReason}</Text> : null}
       {pick?.removeReason ? <Text style={note}>{pick.removeReason}</Text> : null}
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.md }}>
-        <Text style={note}>{pointsLine}</Text>
+        <Text style={[note, { flex: 1 }]}>{pointsLine}</Text>
         {pick ? (
           <Pressable accessibilityRole="button" onPress={onShowDetails} style={{ minHeight: MIN_TOUCH_TARGET, justifyContent: "center" }}>
             <Text style={{ fontSize: fontSize.md, fontWeight: "600", color: colors.primary }}>{detailsLabel}</Text>

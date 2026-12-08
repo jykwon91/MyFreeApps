@@ -22,3 +22,8 @@ export function routeParamsPatch(prev: URLSearchParams, next: URLSearchParams): 
   });
   return patch;
 }
+
+/** A query as one string whatever its key order, to tell whether two are the same. */
+export function queryKey(params: URLSearchParams): string {
+  return [...params.entries()].map(([key, value]) => `${key}=${value}`).sort().join("&");
+}

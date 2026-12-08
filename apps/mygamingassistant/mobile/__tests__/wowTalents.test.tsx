@@ -134,11 +134,11 @@ describe("spending points", () => {
     await open();
     const target = cell(talent.name);
     expect(target.props.accessibilityValue).toEqual({ min: 0, max: talent.ranks.length, now: 0, text: `rank 0 of ${talent.ranks.length}` });
-    expect(target.props.accessibilityActions.map((action: { name: string }) => action.name)).toEqual(["increment", "decrement", "activate", "showDetails"]);
+    expect(target.props.accessibilityActions.map((action: { name: string }) => action.name)).toEqual(["increment", "decrement", "showDetails"]);
     expect(target.props.accessibilityLabel).not.toMatch(/[/?+→]/);
     const act1 = (actionName: string) => fireEvent(cell(talent.name), "accessibilityAction", { nativeEvent: { actionName } });
     await act1("increment");
-    await act1("activate");
+    await act1("increment");
     expect(rankOf(talent.name)).toBe(`rank 2 of ${talent.ranks.length}`);
     await act1("decrement");
     expect(rankOf(talent.name)).toBe(`rank 1 of ${talent.ranks.length}`);
