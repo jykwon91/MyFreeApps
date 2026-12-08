@@ -33,12 +33,12 @@ export const TALENTS_TEST_IDS = {
   classes: "wow-talents-classes",
   screen: "wow-talents",
   calculator: "talent-calculator",
-  notes: "talent-notes",
   brokenLink: "talent-broken-link",
   level: "talent-level",
   minLevelNote: "talent-min-level-note",
   pointsSpent: "talent-points-spent",
   tabs: "talent-tabs",
+  treeHeading: "talent-tree-heading",
   tierLine: "talent-tier-line",
   tree: "talent-tree",
   grid: "talent-grid",
@@ -55,9 +55,11 @@ export const TALENT_TREE_PARAM = "tree";
 export const TALENT_WIDE_MIN_WIDTH = 848;
 /** What a point's announcement waits for: ten taps in a row say the last one. */
 export const TALENT_ANNOUNCE_DELAY_MS = 400;
-/** The picked talent's icon in the bar and in its sheet, and a cell's icon (the cell is 52 wide, less its border). */
+/** The picked talent's icon in the bar. */
 export const TALENT_BAR_ICON_SIZE = 32;
 /** The most of the screen's height the pinned bar takes; past it the bar scrolls, so large text can't leave no room for the grid. */
 export const TALENT_BAR_MAX_HEIGHT_FRACTION = 0.35;
+/** The picked talent's icon in its sheet. */
 export const TALENT_SHEET_ICON_SIZE = 32;
+/** A cell's icon: the cell is 52 wide, less its border. */
 export const TALENT_ICON_SIZE = 48;

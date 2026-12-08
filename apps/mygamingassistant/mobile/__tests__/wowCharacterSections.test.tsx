@@ -1,5 +1,6 @@
 import { CHARACTER_COPY } from "@mygamingassistant/api-client/wow/data/character/characterCopy";
 import { loadRecipeColors } from "@mygamingassistant/api-client/wow/lib/character/loadRecipeColors";
+import { writeTalentBuild } from "@mygamingassistant/api-client/wow/lib/talents/talentBuildParams";
 import { loadTalentClass } from "@mygamingassistant/api-client/wow/lib/talents/loadTalentClass";
 import { baseApi } from "@platform/core/store/baseApi";
 import { serve } from "@platform/mobile/test-support/fakeServer";
@@ -437,6 +438,12 @@ describe("the links to pages the app doesn't have yet", () => {
     await fireEvent.press(screen.getByRole("link", { name: "Open in the talent calculator" }));
     expect(screen).toHavePathname("/wow-forever/talents/warlock");
     expect(await screen.findByText(/^8 of \d+ points spent$/)).toBeTruthy();
+    // The same picks, tree by tree: each fixture pick's rank at its own talent, and nothing else.
+    const { trees } = await loadTalentClass("warlock");
+    const picks = [{ id: 135420, rank: 5 }, { id: 135412, rank: 2 }, { id: 135456, rank: 1 }];
+    const same = trees.map((tree) => tree.talents.map((talent) => picks.find(({ id }) => id === talent.id)?.rank ?? 0));
+    expect(same.flat().reduce((sum, rank) => sum + rank, 0)).toBe(8);
+    expect(screen).toHaveSearchParams({ class: "warlock", b: writeTalentBuild(new URLSearchParams(), same, 60, null).get("b") ?? "", lvl: expect.any(String), slug: "jason-kwon" });
     await act(async () => router.back());
     expect(await screen.findByTestId(CHARACTER_TEST_IDS.talentSet)).toBeTruthy();
   });
