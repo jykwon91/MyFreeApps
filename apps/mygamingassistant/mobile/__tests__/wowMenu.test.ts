@@ -100,7 +100,7 @@ describe("adding a WoW page to the app", () => {
       .filter((page) => page !== SERVER_STATUS_PAGE_PATH)
       .map((page) => PHONE_WOW_DESCRIPTIONS[page] ?? "");
     expect(lines.filter((line) => line.length === 0 || line.length > MENU_LINE_MAX)).toEqual([]);
-    expect(lines.filter((line) => /spellbook|talent|world map|all in one place/i.test(line))).toEqual([]);
+    expect(lines.filter((line) => /spellbook|world map|all in one place/i.test(line))).toEqual([]);
   });
 
   it("every source tag has its picture", () => {

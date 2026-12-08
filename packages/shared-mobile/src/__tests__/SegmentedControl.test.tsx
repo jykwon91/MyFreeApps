@@ -23,6 +23,23 @@ describe("SegmentedControl", () => {
     expect(screen.getByRole("tab", { name: "Two", selected: false })).toBeTruthy();
   });
 
+  it("speaks a segment's own label when it has one, and its shown text otherwise", async () => {
+    await render(
+      <SegmentedControl
+        accessibilityLabel="Pick"
+        onChange={jest.fn()}
+        segments={[
+          { value: "one", label: "Arcane 31", accessibilityLabel: "Arcane, 31 points" },
+          { value: "two", label: "Two" },
+        ]}
+        value="one"
+      />,
+    );
+    expect(screen.getByRole("tab", { name: "Arcane, 31 points", selected: true })).toBeTruthy();
+    expect(screen.queryByRole("tab", { name: "Arcane 31" })).toBeNull();
+    expect(screen.getByRole("tab", { name: "Two" })).toBeTruthy();
+  });
+
   it("reports the segment that was pressed", async () => {
     const onChange = await setup();
     fireEvent.press(screen.getByRole("tab", { name: "Two" }));

@@ -36,6 +36,9 @@ describe("where a website path opens in the app", () => {
     "/wow-forever/dungeons/deadmines?faction=H",
     "/wow-forever/changes",
     "/wow-forever/changes?cat=spells&class=mage&q=frost",
+    "/wow-forever/talents",
+    "/wow-forever/talents/mage",
+    "/wow-forever/talents/mage?b=2-1&lvl=40&talent=1",
   ])("%s opens in the app", (href) => {
     expect(wowPhoneHref(href)).toBe(href);
   });
@@ -45,7 +48,6 @@ describe("where a website path opens in the app", () => {
   });
 
   it.each([
-    "/wow-forever/talents/mage",
     "/wow-forever/map?m=1429",
     "/wow-forever/classes/",
     "/wow-forever/classes/mage/spells",

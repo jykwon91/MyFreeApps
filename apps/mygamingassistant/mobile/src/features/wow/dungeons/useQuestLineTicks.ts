@@ -6,7 +6,7 @@ import type { QuestPickup } from "@mygamingassistant/api-client/wow/types/dungeo
 import { useToast } from "@platform/mobile";
 import { useCallback, useEffect, useRef } from "react";
 import { BEFORE_YOU_GO_MESSAGES } from "../../../constants/wowDungeons";
-import { useTickAnnouncement } from "../checklists/useTickAnnouncement";
+import { useSettledAnnouncement } from "../shared/useSettledAnnouncement";
 
 export interface QuestLineTicks {
   /** Ticks (and the steps before it) or unticks (and the steps after it) one step; one done on Battle.net is left alone. */
@@ -22,7 +22,7 @@ export interface QuestLineTicks {
 export function useQuestLineTicks(battleNet: ReadonlySet<number>): QuestLineTicks {
   const { done, setDone } = useQuestsDone();
   const { showToast } = useToast();
-  const announce = useTickAnnouncement();
+  const announce = useSettledAnnouncement();
   // What a tap reads is the latest, but the two functions stay the same ones, so the rows and cards that hold them aren't drawn again for it.
   const latest = useRef({ announce, battleNet, done, setDone, showToast });
   useEffect(() => {

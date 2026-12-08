@@ -340,12 +340,16 @@ describe("a change's card", () => {
     expect(screen).toHavePathname(PAGE);
   });
 
-  it("leaves talent names as plain text, not links", async () => {
-    const entry = rows.talents[0];
+  it("makes a talent's name a link that opens the calculator on that talent, and Back returns to the list", async () => {
+    const entry = rows.talents.find((each) => each.href !== null)!;
     await renderApp(`${PAGE}?q=${encodeURIComponent(entry.name)}`);
     await screen.findByText(countFor({ query: entry.name }));
-    expect(screen.queryAllByTestId(ITEM_SHEET_TEST_IDS.link)).toHaveLength(0);
-    expect(screen.queryByRole("button", { name: pattern(entry.name) })).toBeNull();
+    await fireEvent.press(screen.getAllByRole("link", { name: pattern(entry.name) })[0]);
+    expect(screen).toHavePathname(entry.href!.split("?")[0]);
+    expect(await screen.findByRole("adjustable", { name: /, picked$/ })).toBeTruthy();
+    expect(within(screen.getByTestId("talent-bar")).getByText(entry.name.replace(/ \(.*\)$/, ""))).toBeTruthy();
+    await act(async () => router.back());
+    expect(screen).toHavePathname(PAGE);
   });
 
   it("leaves zone names as plain text until their pages are in the app", async () => {
