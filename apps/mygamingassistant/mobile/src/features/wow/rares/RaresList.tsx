@@ -18,7 +18,7 @@ import { raresNoteParagraphs, RARES_COUNT_ANNOUNCE_DELAY_MS, RARES_MESSAGES, RAR
 import { ITEMS_LIST_WINDOW } from "../../../constants/wowItems";
 import ClearTicksButton from "../checklists/ClearTicksButton";
 import { useFilterCountAnnouncement } from "../checklists/useFilterCountAnnouncement";
-import { useTickAnnouncement } from "../checklists/useTickAnnouncement";
+import { useSettledAnnouncement } from "../shared/useSettledAnnouncement";
 import { useUndoableClear } from "../checklists/useUndoableClear";
 import AboutPageRow from "../shared/AboutPageRow";
 import ListEmptyWithClear from "../shared/ListEmptyWithClear";
@@ -48,7 +48,7 @@ export default function RaresList({ data, filters, onFilters, onResetFilters }: 
   const icons = useWowIconFile();
   const iconFile = icons.status === "ready" ? icons.data : null;
   const checklist = useChecklist(RARES_CHECKLIST_STORAGE_KEY);
-  const announceTick = useTickAnnouncement();
+  const announceTick = useSettledAnnouncement();
   const [isFiltersOpen, setIsFiltersOpen] = useState(false);
   // The count is read out for what the reader changed, not when the screen opens or the sheet does.
   const [hasInteracted, setHasInteracted] = useState(false);

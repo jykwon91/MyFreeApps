@@ -152,10 +152,12 @@ routes:
     screen: (app)/wow-forever/spellbook/[class]
   /wow-forever/suggest:
     not_on_mobile: Not built for the phone yet.
+  # Pick a class to plan its talents.
   /wow-forever/talents:
-    not_on_mobile: Not built for the phone yet.
+    screen: (app)/wow-forever/talents/index
+  # One class's three trees: tap to spend a point, long-press or minus to take one out.
   /wow-forever/talents/:class:
-    not_on_mobile: Not built for the phone yet.
+    screen: (app)/wow-forever/talents/[class]
   /wow-forever/trainers:
     not_on_mobile: Not built for the phone yet.
   /wow-forever/trainers/:subject:

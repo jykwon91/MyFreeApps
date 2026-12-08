@@ -36,6 +36,8 @@ import WowLibrary from "../app/(app)/wow-forever/library";
 import WowQuests from "../app/(app)/wow-forever/quests/index";
 import WowQuest from "../app/(app)/wow-forever/quests/[id]";
 import WowRares from "../app/(app)/wow-forever/rares";
+import WowTalents from "../app/(app)/wow-forever/talents/index";
+import WowTalentClass from "../app/(app)/wow-forever/talents/[class]";
 import WowWrits from "../app/(app)/wow-forever/writs";
 
 /** The app's own layouts and screens, as expo-router would find them under app/. */
@@ -72,6 +74,8 @@ export const APP_ROUTES = {
   "(app)/wow-forever/races/[race]": WowRace,
   "(app)/wow-forever/spellbook/index": WowSpellbooks,
   "(app)/wow-forever/spellbook/[class]": WowSpellbook,
+  "(app)/wow-forever/talents/index": WowTalents,
+  "(app)/wow-forever/talents/[class]": WowTalentClass,
   "(app)/wow-forever/writs": WowWrits,
   "(app)/wow-forever/crates": WowCrates,
   "(app)/wow-forever/library": WowLibrary,

@@ -325,12 +325,16 @@ describe("a spell card's links", () => {
     expect(screen.queryByText(SPELLBOOK_COPY.talentLink)).toBeNull();
   });
 
-  it("leaves out the talent calculator", async () => {
+  it("opens the talent calculator on the talent that grants the spell, and Back returns to the card", async () => {
     const { classId, spell } = talented();
     await renderApp(url(classId, spell));
     await screen.findByRole("header", { name: spell.name });
-    expect(screen.queryByText(SPELLBOOK_COPY.talentLink)).toBeNull();
-    expect(screen.queryByRole("link")).toBeNull();
+    await fireEvent.press(within(card(spell.name)).getByRole("link", { name: SPELLBOOK_COPY.talentLink }));
+    expect(screen).toHavePathname(`/wow-forever/talents/${classId}`);
+    expect(screen).toHaveSearchParams({ class: classId, talent: String(spell.talent) });
+    expect(await screen.findByRole("adjustable", { name: /, picked$/ })).toBeTruthy();
+    await act(async () => router.back());
+    expect(screen).toHavePathname(`${LIST}/${classId}`);
   });
 
   it("explains where the spells come from", async () => {

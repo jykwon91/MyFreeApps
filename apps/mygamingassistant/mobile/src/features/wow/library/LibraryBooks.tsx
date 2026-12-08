@@ -16,7 +16,7 @@ import { LIBRARY_COUNT_ANNOUNCE_DELAY_MS, LIBRARY_MESSAGES, LIBRARY_TEST_IDS } f
 import { clearSearchLabel } from "../../../utils/clearSearchLabel";
 import ClearTicksButton from "../checklists/ClearTicksButton";
 import { useFilterCountAnnouncement } from "../checklists/useFilterCountAnnouncement";
-import { useTickAnnouncement } from "../checklists/useTickAnnouncement";
+import { useSettledAnnouncement } from "../shared/useSettledAnnouncement";
 import { useUndoableClear } from "../checklists/useUndoableClear";
 import ListEmptyWithClear from "../shared/ListEmptyWithClear";
 import LibraryBookCard from "./LibraryBookCard";
@@ -40,7 +40,7 @@ export default function LibraryBooks({ books, icons, filters, onFilters, onReset
   const { showToast } = useToast();
   const checklist = useChecklist(LIBRARY_CHECKLIST_STORAGE_KEY);
   const { checked } = checklist;
-  const announceTick = useTickAnnouncement();
+  const announceTick = useSettledAnnouncement();
   // The count is read out for what the reader changed, not when the screen opens.
   const [hasInteracted, setHasInteracted] = useState(false);
 

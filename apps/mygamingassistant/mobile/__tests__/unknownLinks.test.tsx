@@ -109,7 +109,7 @@ describe("a link to a companion game", () => {
 describe("a link to a WoW page the app doesn't have", () => {
   it("says so under the game's name, without asking for a map or lineups", async () => {
     const sent = serve(API);
-    await renderApp("/wow-forever/talents");
+    await renderApp("/wow-forever/gold");
     expect(await screen.findByText("That page isn't in the app yet")).toBeTruthy();
     expect(screen.getByText("Here's what WoW Forever has in the app so far.")).toBeTruthy();
     expect(propValues(screen.toJSON(), "title")).toContain("WoW Forever");
@@ -122,7 +122,7 @@ describe("a link to a WoW page the app doesn't have", () => {
 
   it("opens the WoW menu in the app", async () => {
     serve(API);
-    await renderApp("/wow-forever/talents");
+    await renderApp("/wow-forever/gold");
     await fireEvent.press(await screen.findByRole("button", { name: "Open WoW Forever" }));
     expect(await screen.findByTestId("wow-menu")).toBeTruthy();
     expect(screen.queryByText("That page isn't in the app yet")).toBeNull();

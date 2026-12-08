@@ -1171,6 +1171,14 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
 - `?talent=<id>` (`TALENT_PICK_PARAM`, `lib/talents/findTalentPosition.ts`)
   opens the calculator on that talent's tree with its details showing — the
   Changes feed links with it. Read once on load; an unknown id is ignored.
+- Phone: `mobile/src/features/wow/talents/` (`/talents` the class list, `/talents/[class]` the calculator), on the generic
+  `features/wow/trees/` (`SpendCell`, `SpendBar`, `RankCounter`, `TreeArrows`) that the Legacy planner reuses. One tree at a time
+  behind `SegmentedControl` tabs (all three side by side from 848 dp wide). A tap adds a point, a long press (500 ms) takes one out,
+  and the pinned bar has − / + and "What it does". Each cell is one `adjustable` element: its label and value come from
+  `lib/talents/talentCellLabel.ts` (words only, rank in the value), and a refused tap picks the cell and writes nothing.
+  `useTalentBuild`'s `add` / `remove` return what they did (`TalentChangeResult`) for the announcement. The phone-only `?tree=` keeps the
+  tab; `?talent=` is read once. Cell states never use opacity (`constants/wowTreeCellStyles.ts`, contrast tested). No new data files:
+  the character sheet already bundles all 18 talent files (`wowBundledData.test.ts`).
 
 #### Changes vs Classic (`/wow-forever/changes`)
 

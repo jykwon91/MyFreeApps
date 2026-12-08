@@ -2,6 +2,7 @@
  * Loading a file lazily keeps it out of memory, not out of the app: Metro bundles whatever any `import()` names.
  * So a loader map that lists files the phone never asks for still ships them.
  */
+import { WOW_CLASSES } from "@mygamingassistant/api-client/wow/data/classes";
 import { readdirSync, statSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { bundledFiles } from "../test-support/bundledModules";
@@ -32,6 +33,8 @@ const NAMES = DATA.map((path) => relative(DATA_DIR, path).split("\\").join("/"))
  *   lootItems.json 47,890 B, foreverDungeonQuests.json 41,430 B, classicInteriors.json 14,239 B, dungeonQuestsSeen.json 13,801 B,
  *   bossLoot.json 12,142 B, foreverDungeons.json 2,444 B, dungeonFacts.json 375 B and entryRequirements.json 176 B: 9,356,159 B
  *   measured; the ceiling is that plus about 80 KB. classicDungeons.json and zones.json were already in.
+ * - Talent calculator: no new file. The character sheet's `useTalentClass` already bundles all 18 (`talents/<class>.json` and
+ *   `talents/classic/<class>.json`, 9 classes each), and the calculator's own icons come from the icon build number alone.
  * - A route that reaches an item sheet adds the 250 KB recipe item file, never the seven crafting files.
  */
 const DATA_CEILING_BYTES = 9_436_000;
@@ -40,6 +43,12 @@ describe("the generated data the phone app ships", () => {
   it("follows the screens' lazy loads", () => {
     const read = ["changes/classic/talents.json", "changes/classic/spells.json", "changes/items.json", "changes/itemsNew.json", "changes/quests.json", "changes/zones.json", "races/races.json", "hunterPets/hunterPets.json", "hunterPets/classic/tamableBeasts.json", "spellbook/mage.json", "spellbook/classic/mage.json", "macros/macroNames.json", "downrank/spells.json", "downrank/classic/ranks.json", "icons/wowIcons.json", "talents/warlock.json", "talents/classic/warlock.json", "character/recipeColors.json", "character/reputationGroups.json", "items/itemIndex.json", "items/otherItems.json", "items/classic/randomSuffixItems.json", "items/pages/00.json", "items/pages/63.json", "items/pages/classic/00.json", "items/pages/classic/63.json", "items/pages/classic/unseen.json", "professions/writs/writs.json", "professions/crates/crates.json", "library/library.json", "rares/rares.json", "rares/classic/rareSpawns.json", "quests/questIndex.json", "quests/questSeen.json", "quests/questRewardItems.json", "quests/classic/00.json", "quests/classic/63.json", "worldMap/zones.json", "worldMap/classic/classicDungeons.json", "worldMap/foreverDungeons.json", "worldMap/classic/classicInteriors.json", "worldMap/travel.json", "dungeons/classic/bossLoot.json", "dungeons/lootItems.json", "dungeons/dungeonFacts.json", "dungeons/classic/entryRequirements.json", "dungeons/classic/dungeonQuests.json", "dungeons/dungeonQuestsSeen.json", "dungeons/foreverDungeonQuests.json"];
     expect(NAMES).toEqual(expect.arrayContaining(read));
+  });
+
+  it("has every class's talent files for the calculator, from the character sheet's loader, and loads no more", () => {
+    const talentFiles = NAMES.filter((name) => name.startsWith("talents/") && name.endsWith(".json"));
+    expect(talentFiles).toHaveLength(2 * WOW_CLASSES.length);
+    expect(talentFiles).toEqual(expect.arrayContaining(WOW_CLASSES.flatMap(({ id }) => [`talents/${id}.json`, `talents/classic/${id}.json`])));
   });
 
   it("leaves out the item lists no screen reads", () => {

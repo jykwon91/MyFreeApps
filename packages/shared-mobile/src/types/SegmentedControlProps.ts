@@ -1,7 +1,8 @@
 import type { SegmentRole } from "./SegmentRole";
 
 export interface SegmentedControlProps<Value extends string> {
-  segments: readonly { value: Value; label: string }[];
+  /** `accessibilityLabel` is what a screen reader says in place of `label`, for a label with symbols or numbers that read badly ("Arcane 31"). */
+  segments: readonly { value: Value; label: string; accessibilityLabel?: string }[];
   value: Value;
   onChange: (value: Value) => void;
   /** What the group is choosing between, for screen readers. */
