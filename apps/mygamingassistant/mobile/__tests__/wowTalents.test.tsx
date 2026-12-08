@@ -12,7 +12,7 @@ import type { TalentClassData } from "@mygamingassistant/api-client/wow/types/ta
 import { act, fireEvent, screen, userEvent, within } from "@testing-library/react-native";
 import { router } from "expo-router";
 import { useKeyboardState } from "react-native-keyboard-controller";
-import { AccessibilityInfo, Dimensions } from "react-native";
+import { AccessibilityInfo, Dimensions, Keyboard } from "react-native";
 import { TALENT_ANNOUNCE_DELAY_MS, TALENT_MESSAGES, TALENTS_TEST_IDS } from "../src/constants/wowTalents";
 import { renderApp } from "../test-support/renderApp";
 
@@ -23,6 +23,26 @@ jest.mock("expo-file-system", () => jest.requireActual("@platform/mobile/test-su
 jest.mock("@mygamingassistant/api-client/wow/lib/talents/loadTalentClass", () => ({
   loadTalentClass: jest.fn(jest.requireActual("@mygamingassistant/api-client/wow/lib/talents/loadTalentClass").loadTalentClass),
 }));
+
+/** Lets a test hold the router's parameter writes back, so the screen renders between a write and the route drawing it. */
+const heldWrites = {
+  hold: false,
+  queued: [] as (() => void)[],
+  release() {
+    this.hold = false;
+    this.queued.splice(0).forEach((write) => write());
+  },
+};
+jest.mock("expo-router", () => {
+  const actual = jest.requireActual("expo-router");
+  return {
+    ...actual,
+    useRouter: () => {
+      const real = actual.useRouter();
+      return { ...real, setParams: (patch: Record<string, string>) => (heldWrites.hold ? heldWrites.queued.push(() => real.setParams(patch)) : real.setParams(patch)) };
+    },
+  };
+});
 
 const MAGE = `${TALENTS_PATH}/mage`;
 const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibilityWithOptions");
@@ -198,6 +218,28 @@ describe("spending points", () => {
     expect(screen).toHaveSearchParams({ class: "mage", b: expect.any(String), o: expect.any(String) });
   });
 
+  it("says why a closed cell is closed as its hint, as a swipe lands on it, and gives an open one none", async () => {
+    await open();
+    const locked = mage.trees[0].talents.find((each) => each.tier === 3)!;
+    const block = addBlock(mage.trees, emptyBuild(mage.trees), 0, mage.trees[0].talents.indexOf(locked), 60)!;
+    expect(cell(locked.name).props.accessibilityHint).toBe(talentBlockMessage(block, mage.trees[0]));
+    expect(cell(talent.name).props.accessibilityHint).toBeUndefined();
+  });
+
+  it("keeps taps that arrive between the screen's renders, before the route has drawn the earlier ones", async () => {
+    await open();
+    const target = talent.ranks.length;
+    heldWrites.hold = true;
+    // Each press is its own event: the screen renders after it (the pick, the announcement) while the route still shows the build from before.
+    for (let tap = 0; tap < target; tap += 1) {
+      await fireEvent.press(cell(talent.name));
+      await act(async () => {});
+    }
+    expect(rankOf(talent.name)).toBe(`rank 0 of ${target}`);
+    await act(async () => heldWrites.release());
+    expect(rankOf(talent.name)).toBe(`rank ${target} of ${target}`);
+  });
+
   it("never adds history: Back leaves the calculator", async () => {
     await open();
     for (let tap = 0; tap < 3; tap += 1) await fireEvent.press(cell(talent.name));
@@ -221,6 +263,15 @@ describe("the level", () => {
     expect(screen.getByText(TALENT_MESSAGES.pointsSpent(0, 36))).toBeTruthy();
     await settle();
     expect(said().at(-1)).toBe("Level 45, 36 points.");
+  });
+
+  it("puts the level back when the field is emptied and left", async () => {
+    await open();
+    const field = screen.getByLabelText(TALENT_MESSAGES.levelLabel);
+    await fireEvent.changeText(field, "");
+    await fireEvent(field, "blur");
+    expect(screen.getByLabelText(TALENT_MESSAGES.levelLabel).props.value).toBe("60");
+    expect(screen).toHaveSearchParams({ class: "mage" });
   });
 
   it("snaps a level the points need more than to the lowest allowed and says so", async () => {
@@ -260,6 +311,23 @@ describe("the trees", () => {
     expect(bar().getByText(TALENT_MESSAGES.barHint)).toBeTruthy();
   });
 
+  it("leaves no talent picked in a tree the tabs have moved off", async () => {
+    await open();
+    await fireEvent.press(cell(talent.name));
+    expect(bar().getByText(talent.name)).toBeTruthy();
+    const [, fire] = treeSplitLabels(mage.trees, spend(mage.trees, 1));
+    await fireEvent.press(screen.getByRole("tab", { name: fire.spoken }));
+    expect(bar().getByText(TALENT_MESSAGES.barHint)).toBeTruthy();
+  });
+
+  it("puts the keyboard away when it opens a talent's details", async () => {
+    const dismiss = jest.spyOn(Keyboard, "dismiss");
+    await open();
+    await fireEvent(cell(talent.name), "accessibilityAction", { nativeEvent: { actionName: "showDetails" } });
+    expect(dismiss).toHaveBeenCalled();
+    dismiss.mockRestore();
+  });
+
   it("changes tree by tab, replaces the address, announces the tree once and reopens on it", async () => {
     await open();
     const [, fire] = treeSplitLabels(mage.trees, spend(mage.trees, 0));
@@ -278,7 +346,7 @@ describe("while loading", () => {
     let arrive!: () => void;
     load.mockImplementationOnce(() => new Promise((resolve) => (arrive = () => resolve(mage))));
     await renderApp(MAGE);
-    const blocks = [TALENTS_TEST_IDS.level, TALENTS_TEST_IDS.tabs, TALENTS_TEST_IDS.tierLine, TALENTS_TEST_IDS.grid, TALENTS_TEST_IDS.about, TALENTS_TEST_IDS.bar];
+    const blocks = [TALENTS_TEST_IDS.level, TALENTS_TEST_IDS.tabs, TALENTS_TEST_IDS.treeHeading, TALENTS_TEST_IDS.tierLine, TALENTS_TEST_IDS.grid, TALENTS_TEST_IDS.about, TALENTS_TEST_IDS.bar];
     for (const id of blocks) expect(screen.getByTestId(id, { includeHiddenElements: true })).toBeTruthy();
     expect(screen.getByRole("progressbar", { name: TALENT_MESSAGES.loading })).toBeTruthy();
     await act(async () => arrive());

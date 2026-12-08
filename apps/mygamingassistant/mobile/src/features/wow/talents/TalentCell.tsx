@@ -12,6 +12,8 @@ interface TalentCellProps {
   rank: number;
   state: TalentCellState;
   isPicked: boolean;
+  /** Why a closed cell can't take a point, said as the screen reader moves onto it (the bar, which says it too, comes last in reading order). */
+  lockedReason: string | null;
   left: number;
   top: number;
   onAdd: () => void;
@@ -20,11 +22,12 @@ interface TalentCellProps {
 }
 
 /** One talent's cell: its icon and rank, said in words to a screen reader (the name and state as the label, the rank as the value). */
-export default function TalentCell({ talent, rank, state, isPicked, left, top, onAdd, onRemove, onShowDetails }: TalentCellProps) {
+export default function TalentCell({ talent, rank, state, isPicked, lockedReason, left, top, onAdd, onRemove, onShowDetails }: TalentCellProps) {
   return (
     <SpendCell
       addLabel={TALENT_MESSAGES.addPoint}
       detailsLabel={TALENT_MESSAGES.whatItDoes}
+      hint={lockedReason}
       isPicked={isPicked}
       label={talentCellLabel(talent, state, { picked: isPicked })}
       left={left}

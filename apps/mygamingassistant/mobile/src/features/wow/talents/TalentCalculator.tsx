@@ -11,7 +11,7 @@ import type { TalentClassData } from "@mygamingassistant/api-client/wow/types/ta
 import type { TalentPosition } from "@mygamingassistant/api-client/wow/types/talents/talentPosition";
 import { SegmentedControl, useTheme } from "@platform/mobile";
 import { useState } from "react";
-import { useWindowDimensions, View } from "react-native";
+import { Keyboard, useWindowDimensions, View } from "react-native";
 import { TALENT_ANNOUNCE_DELAY_MS, TALENT_MESSAGES, TALENT_WIDE_MIN_WIDTH, TALENTS_TEST_IDS } from "../../../constants/wowTalents";
 import { talentBarPick } from "../../../utils/talentBarPick";
 import { readTreeParam, writeTreeParam } from "../../../utils/talentTreeParam";
@@ -58,11 +58,14 @@ export default function TalentCalculator({ data }: { data: TalentClassData }) {
   function changeTree(tree: number) {
     if (tree === activeTree) return;
     setActiveTree(tree);
+    // The bar shows the picked talent, so one left in a tree that's now hidden would be a bar about nothing on screen.
+    if (!isWide) setPicked(null);
     setParams((prev) => writeTreeParam(prev, tree), { replace: true });
     say(treeSplitLabels(trees, build)[tree].spoken);
   }
 
   function showDetails(tree: number, talent: number) {
+    Keyboard.dismiss();
     setPicked({ tree, talent });
     setIsSheetOpen(true);
   }

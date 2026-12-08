@@ -51,7 +51,7 @@ export default function TalentLevelRow({ level, minLevel, spent, available, onCh
           <Minus color={color(canGoDown)} size={fontSize.lg} />
         </Pressable>
         <View style={{ flex: 1 }}>
-          <NumberField clearToken={snapCount} commitOn="end" label={TALENT_MESSAGES.levelLabel} max={MAX_TALENT_LEVEL} min={MIN_TALENT_LEVEL} onChange={(value) => value !== null && change(value)} value={level} />
+          <NumberField clearToken={snapCount} commitOn="end" emptiedAs="valueOnEntry" label={TALENT_MESSAGES.levelLabel} max={MAX_TALENT_LEVEL} min={MIN_TALENT_LEVEL} onChange={(value) => value !== null && change(value)} value={level} />
         </View>
         <Pressable accessibilityLabel={TALENT_MESSAGES.levelUp} accessibilityRole="button" accessibilityState={{ disabled: !canGoUp }} disabled={!canGoUp} onPress={() => change(level + 1)} style={button(canGoUp)}>
           <Plus color={color(canGoUp)} size={fontSize.lg} />

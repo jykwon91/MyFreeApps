@@ -6,7 +6,7 @@ import { View } from "react-native";
 import { TALENT_MESSAGES, TALENTS_TEST_IDS } from "../../../constants/wowTalents";
 import WowFormScroll from "../shared/WowFormScroll";
 
-/** The loaded screen's shape: the level row, three tabs, the row line, a grid of cells at their real places, the About row, and the bar under them. */
+/** The loaded screen's shape: the level row, three tabs, the tree's heading, the row line, a grid of cells at their real places, the About row, and the bar under them. */
 export default function TalentsSkeleton() {
   const { colors, spacing, fontSize } = useTheme();
   return (
@@ -27,6 +27,7 @@ export default function TalentsSkeleton() {
             <Skeleton height={MIN_TOUCH_TARGET + spacing.xs * 2} />
           </View>
           <View style={{ alignItems: "center", gap: spacing.md }}>
+            <Skeleton height={fontSize.lg} testID={TALENTS_TEST_IDS.treeHeading} width="50%" />
             <View testID={TALENTS_TEST_IDS.tierLine}>
               <Skeleton height={fontSize.sm} width={TALENT_GRID_WIDTH_PX} />
             </View>

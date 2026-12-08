@@ -3,9 +3,13 @@ import type { TreeCellColors } from "../types/TreeCellColors";
 import type { TreeCellState } from "../types/TreeCellState";
 import { darkWowToneColors, lightWowToneColors } from "./wowToneColors";
 
-/** A cell's border at rest, and while pressed. A pressed cell shows it by its border alone: opacity would sink the rank counter's contrast. */
+/**
+ * A cell's border, and the ring a press or a pick draws outside it. A press shows by that ring: the cell's picture covers its border,
+ * and opacity would sink the rank counter's contrast.
+ */
 export const TREE_CELL_BORDER_PX = 2;
-export const TREE_CELL_PRESSED_BORDER_PX = 3;
+export const TREE_CELL_RING_PX = 3;
+export const TREE_CELL_RING_OFFSET_PX = 2;
 export const TREE_CELL_RADIUS_PX = 6;
 /** The padlock on a closed cell, so it doesn't rest on the dashed border alone. */
 export const TREE_CELL_LOCK_PX = 14;
