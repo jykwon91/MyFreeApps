@@ -18,7 +18,7 @@ interface LibraryRewardsProps {
   icons: WowIconFile | null;
 }
 
-/** "Turning books in": one line for what isn't known, then each reward quest (a link once the app has the quest page) and what it gives. */
+/** "Turning books in": one line for what isn't known, then each reward quest (a link to its page) and what it gives. */
 export default function LibraryRewards({ quests, icons }: LibraryRewardsProps) {
   const { colors, spacing, fontSize } = useTheme();
   const muted = { fontSize: fontSize.md, color: colors.mutedForeground };
@@ -30,12 +30,7 @@ export default function LibraryRewards({ quests, icons }: LibraryRewardsProps) {
         {quests.map((quest) => (
           <View key={quest.id} style={{ gap: spacing.sm, paddingTop: spacing.md, borderTopWidth: 1, borderColor: colors.border }} testID={LIBRARY_TEST_IDS.quest}>
             <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: spacing.sm }}>
-              <WowLink
-                fallback={<Text style={{ fontSize: fontSize.md, fontWeight: "600", color: colors.foreground }}>{quest.title}</Text>}
-                href={questPageHref(quest.id)}
-              >
-                {(open) => <TextLink label={quest.title} onPress={open} />}
-              </WowLink>
+              <WowLink href={questPageHref(quest.id)}>{(open) => <TextLink label={quest.title} onPress={open} />}</WowLink>
               <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>{LIBRARY_REWARDS_COPY.level(quest.level)}</Text>
               <ProvenanceBadge date={quest.seenOn} provenance={PROVENANCE.seen} />
             </View>

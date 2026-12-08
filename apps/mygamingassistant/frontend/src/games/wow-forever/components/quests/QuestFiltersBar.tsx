@@ -6,6 +6,7 @@ import { clampInt } from "@mygamingassistant/api-client/wow/lib/itemBrowser/item
 import { MAX_LEVEL } from "@mygamingassistant/api-client/wow/data/levelCap";
 import { FACTION_NAME } from "@mygamingassistant/api-client/wow/data/factionNames";
 import { FACTION, type Faction } from "@mygamingassistant/api-client/wow/types/worldMap";
+import { questFilterChips } from "@mygamingassistant/api-client/wow/lib/quests/questFilterChips";
 import type { QuestFilter } from "@mygamingassistant/api-client/wow/types/quests/questFilter";
 
 interface QuestFiltersBarProps {
@@ -16,15 +17,9 @@ interface QuestFiltersBarProps {
   onReset: () => void;
 }
 
+/** The zone, plus the filters the Filters list names; the phone's Filters button counts the same list. */
 function activeFilterCount(filter: QuestFilter): number {
-  return [
-    filter.zoneId !== null,
-    filter.side !== null,
-    filter.minLevel !== null,
-    filter.maxLevel !== null,
-    filter.isNew,
-    filter.seenInGame,
-  ].filter(Boolean).length;
+  return questFilterChips(filter).length + (filter.zoneId !== null ? 1 : 0);
 }
 
 const SIDE_OPTIONS: ReadonlyArray<{ value: Faction; label: string }> = [FACTION.alliance, FACTION.horde, FACTION.neutral].map(

@@ -71,11 +71,11 @@ describe("opening the library", () => {
 });
 
 describe("the reward quests", () => {
-  it("show the title (no link until the app has the quest page), level, Seen tag and what they give", async () => {
+  it("show the title as a link to the quest's page, level, Seen tag and what they give", async () => {
     await open();
     const quest = within(screen.getByTestId(LIBRARY_TEST_IDS.quest));
     expect(quest.getByText("Friend of the Library")).toBeTruthy();
-    expect(quest.queryByRole("link")).toBeNull();
+    expect(quest.getByRole("link", { name: "Friend of the Library" })).toBeTruthy();
     expect(quest.getByText("Level 20")).toBeTruthy();
     expect(quest.getByText(/Choose one:/)).toBeTruthy();
     expect(quest.getAllByRole("button", { name: /^Seen in game/ })).toHaveLength(1);

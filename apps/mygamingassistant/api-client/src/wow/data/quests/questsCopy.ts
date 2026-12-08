@@ -10,3 +10,12 @@ export const QUESTS_COPY = {
   unnamedNote: (count: number): string =>
     `${count.toLocaleString()} more quests are in the Forever game files without a name yet. A quest gets its name here once it's been seen in game.`,
 } as const;
+
+/** "Where this list comes from": the paragraphs, split where a provenance badge goes. */
+export const QUESTS_NOTE = {
+  summary: "Where this list comes from",
+  clientBefore: "Every quest the Forever client knows",
+  clientAfter: ", with its level, side and zone. Names, levels and zones are Classic data",
+  seenBefore: " until a quest has been met in our copy of WoW Forever, which then uses its own title, level and rewards, marked",
+  seenAfter: ". “Seen in game” shows only those.",
+} as const;

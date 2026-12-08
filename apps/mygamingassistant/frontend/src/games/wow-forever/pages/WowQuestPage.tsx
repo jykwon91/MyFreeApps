@@ -4,16 +4,11 @@ import QuestDetailSkeleton from "@/games/wow-forever/components/quests/QuestDeta
 import QuestDetailView from "@/games/wow-forever/components/quests/QuestDetailView";
 import WowPageHeader from "@/games/wow-forever/components/shared/WowPageHeader";
 import { useDocumentTitle } from "@/games/wow-forever/hooks/useDocumentTitle";
+import { QUESTS_PATH } from "@mygamingassistant/api-client/wow/data/quests/questsConfig";
+import { parseQuestId } from "@mygamingassistant/api-client/wow/lib/quests/parseQuestId";
 import { useQuestDetail } from "@mygamingassistant/api-client/wow/hooks/useQuestDetail";
 
-const QUESTS_PATH = "/wow-forever/quests";
 const BACK_LABEL = "Back to Quests";
-
-function parseQuestId(raw: string | undefined): number | null {
-  if (!raw) return null;
-  const n = Number(raw);
-  return Number.isInteger(n) && n > 0 ? n : null;
-}
 
 /** /wow-forever/quests/:id — a single quest's full details. */
 export default function WowQuestPage() {

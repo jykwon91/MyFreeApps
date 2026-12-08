@@ -69,7 +69,7 @@ export const COMPANION_GAMES: Readonly<Record<string, CompanionGameEntry>> = {
         path: "/wow-forever/quests",
         category: "world",
         title: "Quests",
-        iconName: "ScrollText",
+        iconName: "Flag",
         description: "Every quest the Forever client knows: search by name, filter by zone, faction or level, and see who gives it, what to do and what you get.",
       },
       {

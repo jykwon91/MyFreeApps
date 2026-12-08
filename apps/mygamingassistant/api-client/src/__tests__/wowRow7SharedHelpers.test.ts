@@ -6,6 +6,8 @@ import { dungeonQuestFaction } from "../wow/lib/dungeons/dungeonQuestFaction";
 import { questStepState } from "../wow/lib/dungeons/questStepState";
 import { filterQuests } from "../wow/lib/quests/filterQuests";
 import { DEFAULT_QUEST_FILTER, parseQuestFilter, writeQuestFilter } from "../wow/lib/quests/questFilterParams";
+import { parseQuestId } from "../wow/lib/quests/parseQuestId";
+import { questFilterChips } from "../wow/lib/quests/questFilterChips";
 import { questRowMeta } from "../wow/lib/quests/questRowMeta";
 import { filterRares } from "../wow/lib/rares/filterRares";
 import { DEFAULT_RARE_FILTERS } from "../wow/lib/rares/rareFilterParams";
@@ -130,5 +132,40 @@ describe("CHECKLIST_COPY", () => {
     expect(CHECKLIST_COPY.cleared(3)).toBe("Cleared 3 ticks");
     expect(CHECKLIST_COPY.reset(1)).toBe("Reset 1 tick");
     expect(CHECKLIST_COPY.reset(0)).toBe("Reset 0 ticks");
+  });
+});
+
+describe("questFilterChips", () => {
+  it("lists nothing for no filters", () => {
+    expect(questFilterChips(DEFAULT_QUEST_FILTER)).toEqual([]);
+  });
+
+  it("names each filter in the Filters sheet in words, and leaves out the zone and the search words", () => {
+    const chips = questFilterChips(questFilter({ q: "wolf", zoneId: 12, side: "H", minLevel: 10, maxLevel: 20, isNew: true, seenInGame: true }));
+    expect(chips.map((c) => c.label)).toEqual(["Horde", "Level 10 to 20", "New in Forever", "Seen in game"]);
+  });
+
+  it("reads a backwards level range low to high, as the list does", () => {
+    expect(questFilterChips(questFilter({ minLevel: 30, maxLevel: 20 }))[0].label).toBe("Level 20 to 30");
+  });
+
+  it("says what turns each one off", () => {
+    const filter = questFilter({ side: "A", minLevel: 10, isNew: true });
+    expect(questFilterChips(filter).map((c) => c.clears)).toEqual([{ side: null }, { minLevel: null, maxLevel: null }, { isNew: false }]);
+  });
+
+  it("has as many chips as the Filters button counts, with the zone counted by the button on the website", () => {
+    const filter = questFilter({ zoneId: 3, side: "N", maxLevel: 5, seenInGame: true });
+    expect(questFilterChips(filter)).toHaveLength(3);
+  });
+});
+
+describe("parseQuestId", () => {
+  it("takes a whole number above zero", () => {
+    expect(parseQuestId("1234")).toBe(1234);
+  });
+
+  it("reads anything else as no quest", () => {
+    for (const raw of [undefined, "", "0", "-5", "1.5", "abc", "12x"]) expect(parseQuestId(raw)).toBeNull();
   });
 });
