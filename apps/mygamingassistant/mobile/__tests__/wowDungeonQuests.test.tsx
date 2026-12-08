@@ -1,5 +1,6 @@
 import { QUESTS_DONE_STORAGE_KEY } from "@mygamingassistant/api-client/wow/data/dungeons/questProgressConfig";
 import { PLAYER_OVERRIDES_STORAGE_KEY, PLAYER_SETTINGS_STORAGE_KEY, stopUsingSelectedCharacter } from "@mygamingassistant/api-client/wow/hooks/usePlayerSettings";
+import { questLevelText } from "@mygamingassistant/api-client/wow/lib/dungeons/describeQuest";
 import { questLines } from "@mygamingassistant/api-client/wow/lib/dungeons/questLines";
 import { loadDungeons } from "@mygamingassistant/api-client/wow/lib/dungeons/loadDungeons";
 import { questPageHref } from "@mygamingassistant/api-client/wow/lib/quests/questPageHref";
@@ -22,6 +23,10 @@ import { store } from "../src/lib/store";
 import { renderApp } from "../test-support/renderApp";
 
 jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
+jest.mock("@mygamingassistant/api-client/wow/lib/dungeons/describeQuest", () => {
+  const actual = jest.requireActual("@mygamingassistant/api-client/wow/lib/dungeons/describeQuest");
+  return { ...actual, questLevelText: jest.fn(actual.questLevelText) };
+});
 jest.mock("expo-file-system", () => jest.requireActual("@platform/mobile/test-support/fakeFileSystem"));
 
 const HIDDEN = { includeHiddenElements: true };
@@ -89,6 +94,23 @@ describe("Before you go", () => {
     expect(within(card(0).getAllByTestId(DUNGEON_TEST_IDS.step)[3]).getByText(BEFORE_YOU_GO_MESSAGES.nextChip)).toBeTruthy();
     await act(async () => jest.advanceTimersByTimeAsync(TICK_ANNOUNCE_DELAY_MS));
     expect(announce).toHaveBeenLastCalledWith(BEFORE_YOU_GO_MESSAGES.stepTicked(3, BEFORE_YOU_GO_MESSAGES.nextStep(4, line.steps.length, line.steps[3].title)), { queue: true });
+  });
+
+  it("draws again only the rows whose state changed, so a tick on a page with hundreds of steps stays quick", async () => {
+    await open();
+    const all = lines("deadmines");
+    const first = all[0];
+    // The level text is made once each time a step row is drawn.
+    const drawn = jest.mocked(questLevelText);
+    drawn.mockClear();
+    await fireEvent.press(box(first, 0, 1));
+    // Steps 1 and 2 ticked, and Next moved from step 1 to step 3: four rows at most, none in the other lines.
+    expect(drawn.mock.calls.length).toBeLessThanOrEqual(4);
+    expect(drawn.mock.calls.length).toBeGreaterThan(0);
+    drawn.mockClear();
+    // Opening a toast or announcing draws no step again.
+    await act(async () => jest.advanceTimersByTimeAsync(TICK_ANNOUNCE_DELAY_MS));
+    expect(drawn).not.toHaveBeenCalled();
   });
 
   it("says All done once the last step is ticked", async () => {
@@ -255,6 +277,24 @@ describe("what Battle.net says is done", () => {
     expect(screen.getByTestId(DUNGEON_TEST_ID, HIDDEN).props.refreshControl).toBeUndefined();
   });
 
+  it("doesn't call a pull-down that Blizzard answered with 'no such character' a failure to check", async () => {
+    select("jason-kwon");
+    serve({ [COMPLETED]: fail(404) });
+    await open();
+    await screen.findByText(BEFORE_YOU_GO_MESSAGES.battleNetNotFound("Jason Kwon"));
+    await act(async () => screen.getByTestId(DUNGEON_TEST_ID, HIDDEN).props.refreshControl.props.onRefresh());
+    expect(screen.queryByText(BEFORE_YOU_GO_MESSAGES.pullFailed)).toBeNull();
+  });
+
+  it("doesn't read out 'can't find the character' when the page opens on it, and keeps it on the page", async () => {
+    select("jason-kwon");
+    serve({ [COMPLETED]: fail(404) });
+    await open();
+    await screen.findByText(BEFORE_YOU_GO_MESSAGES.battleNetNotFound("Jason Kwon"));
+    await act(async () => jest.advanceTimersByTimeAsync(TICK_ANNOUNCE_DELAY_MS * 4));
+    expect(said()).not.toContain(BEFORE_YOU_GO_MESSAGES.battleNetNotFound("Jason Kwon"));
+  });
+
   it("says so when the pull-down couldn't reach Battle.net", async () => {
     select("jason-kwon");
     let up = true;
@@ -322,7 +362,7 @@ describe("Quests for Alliance | Horde", () => {
 });
 
 describe("the dungeon's quests", () => {
-  it("are shut under a count for your faction, and each row opens that quest's page, Back returning to the dungeon with it still shut", async () => {
+  it("are shut under a count for your faction, and once opened each row opens that quest's page, Back returning to the dungeon with the list still open", async () => {
     await open();
     const shown = quests("deadmines").filter((quest) => quest.side !== FACTION.horde);
     expect(screen.getByText(DUNGEONS_MESSAGES.questsSummary(shown.length, "Alliance"), HIDDEN)).toBeTruthy();
@@ -330,6 +370,8 @@ describe("the dungeon's quests", () => {
     await fireEvent.press(screen.getByRole("button", { name: new RegExp(`^${DUNGEONS_MESSAGES.quests}, ${shown.length} quests`) }));
     const rows = screen.getAllByTestId(DUNGEON_TEST_IDS.quest);
     expect(rows).toHaveLength(shown.length);
+    const giver = shown[0].givers[0];
+    if (giver) expect(within(rows[0]).getByText(new RegExp(`^from ${giver.name}`))).toBeTruthy();
     await fireEvent.press(within(rows[0]).getByRole("button"));
     expect(screen).toHavePathname(questPageHref(shown[0].id));
     await act(async () => router.back());

@@ -4,6 +4,7 @@ import type { QuestStepState } from "@mygamingassistant/api-client/wow/types/dun
 import type { QuestPickup } from "@mygamingassistant/api-client/wow/types/dungeons/questPickup";
 import { formatMapCoords } from "@mygamingassistant/api-client/wow/worldMap/routeDistance";
 import { Chip, useTheme } from "@platform/mobile";
+import { memo } from "react";
 import { Text, View } from "react-native";
 import { BEFORE_YOU_GO_MESSAGES, DUNGEON_TEST_IDS } from "../../../constants/wowDungeons";
 import TickBox from "../checklists/TickBox";
@@ -18,7 +19,8 @@ interface StepRowProps {
   state: QuestStepState;
   /** True for the next step to do. */
   isNext: boolean;
-  onToggle: () => void;
+  /** Told which step (its position, 1 = first) was tapped; the same function for every row of a line. */
+  onToggle: (position: number) => void;
 }
 
 /** "from Gryan Stoutmantle · Westfall · 56.3, 47.5". */
@@ -33,7 +35,7 @@ function giverText(step: QuestPickup): string {
  * One step of a quest line: a tick box of its own (read as "Step 2 of 4, The Defias Brotherhood"), the quest's title as a link to its
  * page, and who gives it and where. A step done on Battle.net is ticked, can't be changed, and says so in words.
  */
-export default function StepRow({ step, position, of, state, isNext, onToggle }: StepRowProps) {
+function StepRow({ step, position, of, state, isNext, onToggle }: StepRowProps) {
   const { colors, spacing, fontSize } = useTheme();
   const label = BEFORE_YOU_GO_MESSAGES.stepLabel(position, of, step.title);
   const level = questLevelText(step);
@@ -44,7 +46,7 @@ export default function StepRow({ step, position, of, state, isNext, onToggle }:
         hint={state === "battleNet" ? BEFORE_YOU_GO_MESSAGES.battleNetHint : undefined}
         isChecked={state !== "open"}
         isDisabled={state === "battleNet"}
-        onToggle={onToggle}
+        onToggle={() => onToggle(position)}
       />
       <View style={{ flex: 1 }}>
         <WowLink fallback={<Text style={{ fontSize: fontSize.md, color: colors.foreground }}>{step.title}</Text>} href={questPageHref(step.id)}>
@@ -62,3 +64,5 @@ export default function StepRow({ step, position, of, state, isNext, onToggle }:
     </View>
   );
 }
+
+export default memo(StepRow);

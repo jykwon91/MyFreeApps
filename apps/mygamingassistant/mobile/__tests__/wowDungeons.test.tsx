@@ -111,12 +111,12 @@ describe("while the data loads", () => {
     await renderApp(page("deadmines"));
     const outline = async (id: string) => (await screen.findAllByTestId(id, HIDDEN)).length;
     expect(await outline(DUNGEON_TEST_IDS.fact)).toBe(DUNGEON_SKELETON.facts);
-    expect(await outline(DUNGEON_TEST_IDS.flight)).toBe(DUNGEON_SKELETON.flights);
+    expect(await outline(DUNGEON_TEST_IDS.flight)).toBe(1);
     expect(await outline(DUNGEON_TEST_IDS.door)).toBe(DUNGEON_SKELETON.doors);
     expect(await outline(DUNGEON_TEST_IDS.line)).toBe(DUNGEON_SKELETON.lines);
     expect(await outline(DUNGEON_TEST_IDS.step)).toBe(DUNGEON_SKELETON.lines * DUNGEON_SKELETON.steps);
     expect(await outline(DUNGEON_TEST_IDS.boss)).toBe(DUNGEON_SKELETON.bosses);
-    for (const id of [DUNGEON_TEST_IDS.header, DUNGEON_TEST_IDS.where, DUNGEON_TEST_IDS.factionBar, DUNGEON_TEST_IDS.beforeYouGo, DUNGEON_TEST_IDS.quests]) expect(await outline(id)).toBe(1);
+    for (const id of [DUNGEON_TEST_IDS.header, DUNGEON_TEST_IDS.where, DUNGEON_TEST_IDS.factionBar, DUNGEON_TEST_IDS.beforeYouGo, DUNGEON_TEST_IDS.quests, DUNGEON_TEST_IDS.bosses]) expect(await outline(id)).toBe(1);
     expect(screen.getByLabelText(DUNGEONS_MESSAGES.loadingDungeon, HIDDEN)).toBeTruthy();
   });
 });
@@ -228,6 +228,15 @@ describe("a dungeon that isn't listed", () => {
     expect(screen).toHavePathname(LIST);
     await act(async () => router.back());
     expect(screen.getByTestId("wow-menu")).toBeTruthy();
+  });
+
+  it("tries the load again when the page is pulled down after it failed, with no character selected", async () => {
+    load.mockRejectedValueOnce(new Error("no file"));
+    await renderApp(page("deadmines"));
+    await screen.findByRole("button", { name: DUNGEONS_MESSAGES.retry });
+    await act(async () => screen.getByTestId(DUNGEON_TEST_ID, HIDDEN).props.refreshControl.props.onRefresh());
+    expect(await screen.findByTestId(DUNGEON_TEST_IDS.where)).toBeTruthy();
+    expect(load).toHaveBeenCalledTimes(2);
   });
 
   it("says it couldn't load this dungeon and tries again in place", async () => {

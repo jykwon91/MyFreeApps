@@ -351,10 +351,13 @@ describe("the dungeons", () => {
     ]);
     expect(within(rows[1]).getByText(CHARACTER_COPY.fitsNow)).toBeTruthy();
     expect(within(rows[0]).queryByText(CHARACTER_COPY.fitsNow)).toBeNull();
-    // A dungeon with a guide is a link to it (read part by part), so the dimming is the words "needs level 55" now.
+    // A dungeon with a guide is a link to it (read part by part); one the character can't enter yet has a quieter link and says what level it needs.
     for (const [row, title] of [[rows[0], "Deadmines"], [rows[1], "Scarlet Monastery: Cathedral"], [rows[2], "Stratholme: Live"]] as const) {
       expect(within(row).getByRole("link", { name: title })).toBeTruthy();
     }
+    const linkColor = (title: string) => within(screen.getByRole("link", { name: title })).getByText(title).props.style.color;
+    expect(linkColor("Stratholme: Live")).not.toBe(linkColor("Deadmines"));
+    expect(within(rows[2]).getByText(/needs level 55/)).toBeTruthy();
     expect(screen.getByText("Kills as of Blizzard's last update, which can trail the game by a while.")).toBeTruthy();
   });
 });

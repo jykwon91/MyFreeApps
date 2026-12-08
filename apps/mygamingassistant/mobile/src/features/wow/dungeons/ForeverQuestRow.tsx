@@ -10,8 +10,8 @@ import ChevronDown from "lucide-react-native/icons/chevron-down";
 import ChevronUp from "lucide-react-native/icons/chevron-up";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
+import { CHARACTER_CHEVRON_SIZE } from "../../../constants/wowCharacter";
 import { DUNGEON_TEST_IDS, DUNGEONS_MESSAGES } from "../../../constants/wowDungeons";
-import { FOLDING_CHEVRON_SIZE } from "../../../constants/wowFolding";
 import { QUESTS_MESSAGES } from "../../../constants/wowQuests";
 import ProvenanceBadge from "../shared/ProvenanceBadge";
 import QuestRewards from "../quests/QuestRewards";
@@ -51,7 +51,7 @@ export default function ForeverQuestRow({ quest }: { quest: ForeverDungeonQuest 
             </View>
           ) : null}
         </View>
-        <Chevron color={colors.mutedForeground} size={FOLDING_CHEVRON_SIZE} />
+        <Chevron color={colors.mutedForeground} size={CHARACTER_CHEVRON_SIZE} />
       </Pressable>
       {isOpen ? (
         <View style={{ gap: spacing.md, paddingBottom: spacing.md }}>

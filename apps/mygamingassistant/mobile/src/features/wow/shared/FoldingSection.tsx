@@ -3,7 +3,7 @@ import ChevronDown from "lucide-react-native/icons/chevron-down";
 import ChevronUp from "lucide-react-native/icons/chevron-up";
 import { useState, type ReactNode } from "react";
 import { Text, View } from "react-native";
-import { FOLDING_CHEVRON_SIZE } from "../../../constants/wowFolding";
+import { CHARACTER_CHEVRON_SIZE } from "../../../constants/wowCharacter";
 
 interface FoldingSectionProps {
   testID: string;
@@ -24,7 +24,7 @@ export default function FoldingSection({ testID, title, summary, actionLabel, de
   return (
     <View style={{ borderWidth: 1, borderRadius: radius.md, borderColor: colors.border, backgroundColor: colors.card }} testID={testID}>
       <CollapsibleHeader
-        action={<Chevron color={colors.mutedForeground} size={FOLDING_CHEVRON_SIZE} />}
+        action={<Chevron color={colors.mutedForeground} size={CHARACTER_CHEVRON_SIZE} />}
         actionLabel={actionLabel}
         below={
           <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }} testID={`${testID}-summary`}>

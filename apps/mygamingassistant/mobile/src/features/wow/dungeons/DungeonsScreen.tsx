@@ -11,8 +11,8 @@ import DungeonRow from "./DungeonRow";
 import DungeonsSkeleton from "./DungeonsSkeleton";
 
 /**
- * The website's /wow-forever/dungeons page: every dungeon, lowest level first. The About row (bundled words, so always in view) says where
- * each fact comes from, with the client build the data is read from once it has loaded.
+ * The website's /wow-forever/dungeons page: every dungeon, lowest level first. The About row, which says where each fact comes from
+ * with the client build the data is read from, follows the list once it has loaded.
  */
 export default function DungeonsScreen() {
   useStackAnchor(WOW_MENU_ROUTE);

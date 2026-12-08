@@ -1,19 +1,18 @@
 import { questClassesText } from "@mygamingassistant/api-client/wow/lib/dungeons/describeQuest";
 import { questLineStatus, withImpliedSteps } from "@mygamingassistant/api-client/wow/lib/dungeons/questLineProgress";
 import { questSkillText } from "@mygamingassistant/api-client/wow/lib/dungeons/questSkill";
-import { questStepState } from "@mygamingassistant/api-client/wow/lib/dungeons/questStepState";
+import type { QuestStepState } from "@mygamingassistant/api-client/wow/types/dungeons/questStepState";
 import type { QuestLine } from "@mygamingassistant/api-client/wow/types/dungeons/questLine";
 import { Chip, useTheme } from "@platform/mobile";
+import { memo, useCallback } from "react";
 import { Text, View } from "react-native";
 import { BEFORE_YOU_GO_MESSAGES, DUNGEON_TEST_IDS } from "../../../constants/wowDungeons";
 import StepRow from "./StepRow";
 
 interface QuestLineCardProps {
   line: QuestLine;
-  /** Ticked here, on this phone. */
-  done: ReadonlySet<number>;
-  /** Completed on Battle.net (empty without a character). */
-  battleNet: ReadonlySet<number>;
+  /** Each step's state (open, ticked here on this phone, or done on Battle.net), in the line's order. */
+  states: readonly QuestStepState[];
   onToggleStep: (line: QuestLine, index: number) => void;
 }
 
@@ -21,10 +20,10 @@ interface QuestLineCardProps {
  * One line: its dungeon quest(s) (and class), where you are in it, then each step. Where you are counts the steps before any done
  * step as done, since Battle.net can list a later step without the earlier one.
  */
-export default function QuestLineCard({ line, done, battleNet, onToggleStep }: QuestLineCardProps) {
+function QuestLineCard({ line, states, onToggleStep }: QuestLineCardProps) {
   const { colors, spacing, radius, fontSize } = useTheme();
-  const isDone = (id: number) => questStepState(id, done, battleNet) !== "open";
-  const status = questLineStatus(line, withImpliedSteps(line, new Set(line.steps.map((step) => step.id).filter(isDone))));
+  const toggle = useCallback((position: number) => onToggleStep(line, position - 1), [line, onToggleStep]);
+  const status = questLineStatus(line, withImpliedSteps(line, new Set(line.steps.filter((_, index) => states[index] !== "open").map((step) => step.id))));
   const next = status.nextIndex === null ? null : line.steps[status.nextIndex];
   let statusText: string = BEFORE_YOU_GO_MESSAGES.allDone;
   if (next) {
@@ -56,13 +55,20 @@ export default function QuestLineCard({ line, done, battleNet, onToggleStep }: Q
             isNext={status.nextIndex === index}
             key={step.id}
             of={line.steps.length}
-            onToggle={() => onToggleStep(line, index)}
+            onToggle={toggle}
             position={index + 1}
-            state={questStepState(step.id, done, battleNet)}
+            state={states[index]}
             step={step}
           />
         ))}
       </View>
     </View>
   );
+}
+
+/** A card is drawn again only when its line, its tick handler or one of its steps' states changed. */
+export default memo(QuestLineCard, (before, after) => before.line === after.line && before.onToggleStep === after.onToggleStep && sameStates(before.states, after.states));
+
+function sameStates(a: readonly QuestStepState[], b: readonly QuestStepState[]): boolean {
+  return a.length === b.length && a.every((state, index) => state === b[index]);
 }

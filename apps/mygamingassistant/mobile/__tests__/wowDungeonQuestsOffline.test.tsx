@@ -13,6 +13,7 @@ import { act, renderHook, screen, waitFor, within } from "@testing-library/react
 import { BEFORE_YOU_GO_MESSAGES, DUNGEON_TEST_IDS, SAVED_QUESTS_MAX_CHARS } from "../src/constants/wowDungeons";
 import { discardSavedCompletedQuests, saveCompletedQuests, useSavedCompletedQuests } from "../src/lib/savedCompletedQuests";
 import { store } from "../src/lib/store";
+import { formatSavedTime } from "../src/utils/formatSavedTime";
 import { appBuildId } from "../src/utils/appBuildId";
 import { parseSavedCompletedQuests } from "../src/utils/parseSavedCompletedQuests";
 import { renderApp } from "../test-support/renderApp";
@@ -116,12 +117,22 @@ describe("the dungeon page with no connection", () => {
     expect(within(tick()).getByText(BEFORE_YOU_GO_MESSAGES.battleNetChip)).toBeTruthy();
   });
 
-  it("shows the saved ticks while it asks again", async () => {
+  it("never shows saved ticks as fresh: a failed check says what they were saved as of", async () => {
+    select("jason-kwon");
+    saveCompletedQuests("jason-kwon", [stepId], SAVED_AT);
+    serve({ [ASK]: offline });
+    await renderApp(PATH);
+    expect(await screen.findByText(BEFORE_YOU_GO_MESSAGES.battleNetSavedError("Jason Kwon", formatSavedTime(SAVED_AT)))).toBeTruthy();
+    expect(screen.queryByText(BEFORE_YOU_GO_MESSAGES.battleNetReady("Jason Kwon"))).toBeNull();
+  });
+
+  it("shows the saved ticks while it asks again, and says what they were saved as of", async () => {
     select("jason-kwon");
     saveCompletedQuests("jason-kwon", [stepId], SAVED_AT);
     serve({ [ASK]: () => new Promise(() => undefined) });
     await renderApp(PATH);
     await waitFor(() => expect(stepBox().props.accessibilityState).toEqual({ checked: true, disabled: true }));
+    expect(screen.getByText(BEFORE_YOU_GO_MESSAGES.battleNetSavedLoading("Jason Kwon", formatSavedTime(SAVED_AT)))).toBeTruthy();
   });
 
   it("trusts a fresh answer over the saved one, and saves it", async () => {

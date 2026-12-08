@@ -4,7 +4,7 @@ import { questStepState } from "@mygamingassistant/api-client/wow/lib/dungeons/q
 import type { QuestLine } from "@mygamingassistant/api-client/wow/types/dungeons/questLine";
 import type { QuestPickup } from "@mygamingassistant/api-client/wow/types/dungeons/questPickup";
 import { useToast } from "@platform/mobile";
-import { useCallback } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { BEFORE_YOU_GO_MESSAGES } from "../../../constants/wowDungeons";
 import { useTickAnnouncement } from "../checklists/useTickAnnouncement";
 
@@ -23,9 +23,15 @@ export function useQuestLineTicks(battleNet: ReadonlySet<number>): QuestLineTick
   const { done, setDone } = useQuestsDone();
   const { showToast } = useToast();
   const announce = useTickAnnouncement();
+  // What a tap reads is the latest, but the two functions stay the same ones, so the rows and cards that hold them aren't drawn again for it.
+  const latest = useRef({ announce, battleNet, done, setDone, showToast });
+  useEffect(() => {
+    latest.current = { announce, battleNet, done, setDone, showToast };
+  }, [announce, battleNet, done, setDone, showToast]);
 
   const toggleStep = useCallback(
     (line: QuestLine, index: number) => {
+      const { announce, battleNet, done, setDone, showToast } = latest.current;
       const step = line.steps[index];
       const state = questStepState(step.id, done, battleNet);
       if (state === "battleNet") return;
@@ -45,16 +51,17 @@ export function useQuestLineTicks(battleNet: ReadonlySet<number>): QuestLineTick
       // Unticking a step also unticks the ones after it: say so, and let it be taken back.
       if (cleared > 1) showToast(BEFORE_YOU_GO_MESSAGES.unticked(cleared), "success", { label: BEFORE_YOU_GO_MESSAGES.clearUndo, accessibilityHint: BEFORE_YOU_GO_MESSAGES.clearUndoHint, onPress: undo });
     },
-    [announce, battleNet, done, setDone, showToast],
+    [],
   );
 
   const clearManual = useCallback(
     (steps: readonly QuestPickup[]) => {
+      const { battleNet, done, setDone, showToast } = latest.current;
       const ticked = steps.filter((step) => questStepState(step.id, done, battleNet) === "manual").map((step) => step.id);
       const undo = setDone(ticked, false);
       showToast(BEFORE_YOU_GO_MESSAGES.cleared(ticked.length), "success", { label: BEFORE_YOU_GO_MESSAGES.clearUndo, accessibilityHint: BEFORE_YOU_GO_MESSAGES.clearUndoHint, onPress: undo });
     },
-    [battleNet, done, setDone, showToast],
+    [],
   );
 
   return { toggleStep, clearManual };

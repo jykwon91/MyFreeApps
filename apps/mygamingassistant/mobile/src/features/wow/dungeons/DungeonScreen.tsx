@@ -13,7 +13,7 @@ import DungeonSkeleton from "./DungeonSkeleton";
 
 /**
  * The website's /wow-forever/dungeons/:slug page: when you can go, where it is, what to pick up before you go (ticked on this phone and
- * from Battle.net), its quests, bosses and loot. Pulling down asks Battle.net again for the selected character's completed quests.
+ * from Battle.net), its quests, bosses and loot. Pulling down asks Battle.net again for the selected character's completed quests, or for the dungeons again when they didn't load.
  */
 export default function DungeonScreen() {
   useStackAnchor(WOW_MENU_ROUTE);
@@ -21,7 +21,13 @@ export default function DungeonScreen() {
   const state = useDungeons();
   const { showToast } = useToast();
   const { canRefresh, refresh } = useBattleNetQuestsRefresh();
+  const loadFailed = state.status === "error";
   const { refreshControl } = useRefresh(async () => {
+    // With the dungeons themselves not loaded there is nothing to tick yet: pulling asks for them again.
+    if (state.status === "error") {
+      state.retry();
+      return;
+    }
     if (!(await refresh())) showToast(BEFORE_YOU_GO_MESSAGES.pullFailed, "error");
   }, undefined);
   const dungeon = state.status === "ready" ? findDungeon(state.data, slug) : null;
@@ -48,7 +54,7 @@ export default function DungeonScreen() {
   return (
     <>
       <Stack.Screen options={{ title: dungeon ? dungeon.name : DUNGEON_TITLE }} />
-      <WowScreenScroll refreshControl={canRefresh ? refreshControl : undefined} testID={DUNGEON_TEST_ID}>
+      <WowScreenScroll refreshControl={canRefresh || loadFailed ? refreshControl : undefined} testID={DUNGEON_TEST_ID}>
         {renderBody()}
       </WowScreenScroll>
     </>

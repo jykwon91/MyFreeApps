@@ -5,6 +5,7 @@ import { questStepState } from "@mygamingassistant/api-client/wow/lib/dungeons/q
 import type { Dungeon } from "@mygamingassistant/api-client/wow/types/dungeons/dungeon";
 import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
 import { useTheme } from "@platform/mobile";
+import { useMemo } from "react";
 import { Text, View } from "react-native";
 import { BEFORE_YOU_GO_MESSAGES, DUNGEON_TEST_IDS } from "../../../constants/wowDungeons";
 import type { BattleNetTicks } from "../../../hooks/useBattleNetTicks";
@@ -30,11 +31,12 @@ export default function BeforeYouGo({ dungeon, faction, ticks }: BeforeYouGoProp
   const { colors, spacing, fontSize } = useTheme();
   const { done } = useQuestsDone();
   const { toggleStep, clearManual } = useQuestLineTicks(ticks.ids);
-  const lines = questLines(dungeon.quests, faction);
+  const lines = useMemo(() => questLines(dungeon.quests, faction), [dungeon.quests, faction]);
   if (lines.length === 0) return null;
   const steps = lines.flatMap((line) => line.steps);
+  const states = lines.map((line) => line.steps.map((step) => questStepState(step.id, done, ticks.ids)));
   // Only ticks that clearing would visibly undo: a quest Battle.net also has stays ticked anyway.
-  const manualCount = steps.filter((step) => questStepState(step.id, done, ticks.ids) === "manual").length;
+  const manualCount = states.flat().filter((state) => state === "manual").length;
   return (
     <View testID={DUNGEON_TEST_IDS.beforeYouGo}>
       <SectionCard title={BEFORE_YOU_GO_MESSAGES.heading}>
@@ -44,8 +46,8 @@ export default function BeforeYouGo({ dungeon, faction, ticks }: BeforeYouGoProp
         </View>
         <BattleNetQuestsLine ticks={ticks} />
         <View style={{ gap: spacing.md }}>
-          {lines.map((line) => (
-            <QuestLineCard battleNet={ticks.ids} done={done} key={line.id} line={line} onToggleStep={toggleStep} />
+          {lines.map((line, index) => (
+            <QuestLineCard key={line.id} line={line} onToggleStep={toggleStep} states={states[index]} />
           ))}
         </View>
         {manualCount > 0 ? <ClearTicksButton label={BEFORE_YOU_GO_MESSAGES.clear} onPress={() => clearManual(steps)} testID={`${DUNGEON_TEST_IDS.beforeYouGo}-clear`} /> : null}

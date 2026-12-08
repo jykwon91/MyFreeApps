@@ -25,7 +25,7 @@ export function useBattleNetQuests(): BattleNetQuestsState {
 export interface BattleNetQuestsRefresh {
   /** Whether a character is selected: only then is there anything to ask Battle.net again. */
   canRefresh: boolean;
-  /** Asks again; settles when Blizzard has answered or failed, with whether it answered. */
+  /** Asks again; settles when Blizzard has answered or failed, with whether it answered ("can't find the character" is an answer). */
   refresh: () => Promise<boolean>;
 }
 
@@ -37,8 +37,8 @@ export function useBattleNetQuestsRefresh(): BattleNetQuestsRefresh {
     canRefresh: characterSlug !== null,
     refresh: async () => {
       if (!characterSlug) return true;
-      const { isError } = await refetch();
-      return !isError;
+      const { isError, error } = await refetch();
+      return !isError || isNotFoundError(error);
     },
   };
 }
