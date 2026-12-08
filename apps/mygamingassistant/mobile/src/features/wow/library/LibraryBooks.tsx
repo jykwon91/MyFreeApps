@@ -9,12 +9,13 @@ import type { WowIconFile } from "@mygamingassistant/api-client/wow/types/icons/
 import type { LibraryBook } from "@mygamingassistant/api-client/wow/types/library/libraryBook";
 import type { LibraryFilters } from "@mygamingassistant/api-client/wow/types/library/libraryFilters";
 import { LoadingButton, SearchField, SwitchRow, useTheme, useToast } from "@platform/mobile";
-import { useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
+import { useCallback, useDeferredValue, useMemo, useState } from "react";
 import { Text, View } from "react-native";
 import { CHECKLIST_MESSAGES } from "../../../constants/wowChecklists";
 import { LIBRARY_COUNT_ANNOUNCE_DELAY_MS, LIBRARY_MESSAGES, LIBRARY_TEST_IDS } from "../../../constants/wowLibrary";
 import { clearSearchLabel } from "../../../utils/clearSearchLabel";
 import ClearTicksButton from "../checklists/ClearTicksButton";
+import { useFilterCountAnnouncement } from "../checklists/useFilterCountAnnouncement";
 import { useTickAnnouncement } from "../checklists/useTickAnnouncement";
 import { useUndoableClear } from "../checklists/useUndoableClear";
 import ListEmptyWithClear from "../shared/ListEmptyWithClear";
@@ -57,12 +58,7 @@ export default function LibraryBooks({ books, icons, filters, onFilters, onReset
   const onlyFoundHidden = filters.hideFound && filterBooks(books, { ...applied, hideFound: false }, checked).length > 0;
   // Read out for a change of search or filter only: a tick that takes a book off the list says so itself.
   const filtersKey = `${applied.query}|${applied.itemLevel}|${applied.hideFound}`;
-  const [announced, setAnnounced] = useState({ key: filtersKey, count: shown.length });
-  if (announced.key !== filtersKey) setAnnounced({ key: filtersKey, count: shown.length });
-  const announceCount = useTickAnnouncement(LIBRARY_COUNT_ANNOUNCE_DELAY_MS);
-  useEffect(() => {
-    if (hasInteracted) announceCount(bookCountText(announced.count));
-  }, [announced, hasInteracted, announceCount]);
+  useFilterCountAnnouncement(filtersKey, bookCountText(shown.length), LIBRARY_COUNT_ANNOUNCE_DELAY_MS, hasInteracted);
 
   function change(patch: Partial<LibraryFilters>) {
     setHasInteracted(true);

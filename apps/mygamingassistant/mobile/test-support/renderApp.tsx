@@ -31,6 +31,7 @@ import WowSpellbooks from "../app/(app)/wow-forever/spellbook/index";
 import WowSpellbook from "../app/(app)/wow-forever/spellbook/[class]";
 import WowCrates from "../app/(app)/wow-forever/crates";
 import WowLibrary from "../app/(app)/wow-forever/library";
+import WowRares from "../app/(app)/wow-forever/rares";
 import WowWrits from "../app/(app)/wow-forever/writs";
 
 /** The app's own layouts and screens, as expo-router would find them under app/. */
@@ -68,6 +69,7 @@ export const APP_ROUTES = {
   "(app)/wow-forever/writs": WowWrits,
   "(app)/wow-forever/crates": WowCrates,
   "(app)/wow-forever/library": WowLibrary,
+  "(app)/wow-forever/rares": WowRares,
 };
 
 export function renderApp(initialUrl = "/") {

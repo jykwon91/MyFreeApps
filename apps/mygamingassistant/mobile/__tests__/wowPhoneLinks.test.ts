@@ -26,6 +26,8 @@ describe("where a website path opens in the app", () => {
     "/wow-forever/crates?house=horde&tier=artisan&q=ore&sort=name&dir=desc",
     "/wow-forever/library",
     "/wow-forever/library?ilvl=50&hide=1&q=gnome",
+    "/wow-forever/rares",
+    "/wow-forever/rares?zone=1429&min=10&max=20&fit=1&confirmed=1",
     "/wow-forever/changes",
     "/wow-forever/changes?cat=spells&class=mage&q=frost",
   ])("%s opens in the app", (href) => {

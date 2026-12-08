@@ -128,8 +128,9 @@ routes:
     not_on_mobile: Not built for the phone yet.
   /wow-forever/raids/:webId/plan:
     not_on_mobile: Not built for the phone yet.
+  # The rare and rare elite creatures: where they spawn, what they drop, and a list to tick.
   /wow-forever/rares:
-    not_on_mobile: Not built for the phone yet.
+    screen: (app)/wow-forever/rares
   /wow-forever/recipe-drops:
     not_on_mobile: Not built for the phone yet.
   /wow-forever/recipes:
