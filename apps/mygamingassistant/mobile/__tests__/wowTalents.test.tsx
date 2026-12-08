@@ -12,7 +12,7 @@ import type { TalentClassData } from "@mygamingassistant/api-client/wow/types/ta
 import { act, fireEvent, screen, userEvent, within } from "@testing-library/react-native";
 import { router } from "expo-router";
 import { useKeyboardState } from "react-native-keyboard-controller";
-import { AccessibilityInfo } from "react-native";
+import { AccessibilityInfo, Dimensions } from "react-native";
 import { TALENT_ANNOUNCE_DELAY_MS, TALENT_MESSAGES, TALENTS_TEST_IDS } from "../src/constants/wowTalents";
 import { renderApp } from "../test-support/renderApp";
 
@@ -87,6 +87,13 @@ describe("opening the calculator", () => {
     expect(bar().getByText(TALENT_MESSAGES.barHint)).toBeTruthy();
     expect(bar().getByText("51 points left")).toBeTruthy();
     expect(said()).toEqual([]);
+  });
+
+  it("caps the bar's height so large text can't take the page from the grid", async () => {
+    await open();
+    const scroller = within(screen.getByTestId(TALENTS_TEST_IDS.bar)).getByTestId(TALENTS_TEST_IDS.barScroll);
+    expect(scroller.props.style.maxHeight).toBeGreaterThan(0);
+    expect(scroller.props.style.maxHeight).toBeLessThan(Dimensions.get("window").height);
   });
 
   it("says an unknown class", async () => {
