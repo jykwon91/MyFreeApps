@@ -104,8 +104,9 @@ routes:
     screen: (app)/wow-forever/items/[id]
   /wow-forever/legacy:
     not_on_mobile: Not built for the phone yet.
+  # The library books, the reward for turning them in, and which you've found.
   /wow-forever/library:
-    not_on_mobile: Not built for the phone yet.
+    screen: (app)/wow-forever/library
   # Ready-made macros by class, hover-cast macros and the tag macro.
   /wow-forever/macros:
     screen: (app)/wow-forever/macros

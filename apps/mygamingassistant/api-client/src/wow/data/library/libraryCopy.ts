@@ -19,10 +19,14 @@ export const LIBRARY_REWARDS_COPY = {
   level: (level: number): string => `Level ${level}`,
 } as const;
 
+/** "1 book" / "12 books". */
+export function bookCountText(shown: number): string {
+  return shown === 1 ? "1 book" : `${shown} books`;
+}
+
 export const LIBRARY_LIST_COPY = {
   heading: "Books",
-  count: (shown: number, found: number, total: number): string =>
-    `${shown === 1 ? "1 book" : `${shown} books`} · ${found} of ${total} found`,
+  count: (shown: number, found: number, total: number): string => `${bookCountText(shown)} · ${found} of ${total} found`,
   clear: "Clear found",
   cleared: (count: number): string => `Cleared ${count} found`,
   resetFilters: "Reset filters",
