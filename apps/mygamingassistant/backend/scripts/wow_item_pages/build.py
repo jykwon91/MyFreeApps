@@ -135,9 +135,9 @@ def _forever(items_doc: dict[str, Any], cache_path: Path, ids: list[list[int]]) 
 
 def quest_page_ids() -> set[int]:
     """The quests that have a page: the named rows of the Quests index (an unnamed one has no page)."""
-    columns = _load_json(QUEST_INDEX_PATH)["columns"]  # type: ignore[index]
-    name = columns.index("name")
-    return {int(row[0]) for row in _load_json(QUEST_INDEX_PATH)["quests"] if row[name]}  # type: ignore[index]
+    index = _load_json(QUEST_INDEX_PATH)
+    name = index["columns"].index("name")  # type: ignore[index]
+    return {int(row[0]) for row in index["quests"] if row[name]}  # type: ignore[index]
 
 
 def _classic(ids: list[list[int]], forever_ids: set[int]) -> dict[int, dict[str, object]]:
