@@ -8,10 +8,12 @@ interface TextLinkProps {
   accessibilityLabel?: string;
   /** The size of the text around it, where this sits in a sentence. */
   isSmall?: boolean;
+  /** Quieter than a link usually is, for one to something that is out of reach right now. */
+  isMuted?: boolean;
 }
 
 /** A line of text that opens another screen, a full touch target tall. */
-export default function TextLink({ label, onPress, accessibilityLabel, isSmall = false }: TextLinkProps) {
+export default function TextLink({ label, onPress, accessibilityLabel, isSmall = false, isMuted = false }: TextLinkProps) {
   const { colors, fontSize } = useTheme();
   return (
     <Pressable
@@ -20,7 +22,7 @@ export default function TextLink({ label, onPress, accessibilityLabel, isSmall =
       onPress={onPress}
       style={({ pressed }) => ({ minHeight: MIN_TOUCH_TARGET, justifyContent: "center", opacity: pressed ? 0.6 : 1 })}
     >
-      <Text style={{ fontSize: isSmall ? fontSize.sm : fontSize.md, color: colors.primary }}>{label}</Text>
+      <Text style={{ fontSize: isSmall ? fontSize.sm : fontSize.md, color: isMuted ? colors.mutedForeground : colors.primary }}>{label}</Text>
     </Pressable>
   );
 }

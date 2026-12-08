@@ -47,7 +47,7 @@ export default function CharacterDungeonRow({ dungeon, level }: CharacterDungeon
       style={{ gap: spacing.xs, paddingVertical: spacing.sm, borderTopWidth: 1, borderColor: colors.border }}
       testID={CHARACTER_TEST_IDS.dungeonRow}
     >
-      {guide ? <WowLink fallback={name} href={guide}>{(open) => <TextLink label={title} onPress={open} />}</WowLink> : name}
+      {guide ? <WowLink fallback={name} href={guide}>{(open) => <TextLink isMuted={dimmed} label={title} onPress={open} />}</WowLink> : name}
       <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>{detail}</Text>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
         {fits ? <Chip label={CHARACTER_COPY.fitsNow} tone="info" /> : null}

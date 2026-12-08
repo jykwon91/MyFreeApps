@@ -26,20 +26,24 @@ const NAMES = DATA.map((path) => relative(DATA_DIR, path).split("\\").join("/"))
  * - Quests: questIndex.json 278,655 B, questSeen.json 85,291 B, questRewardItems.json 68,505 B, the 64 quest shards 1,623,248 B
  *   (one is read per quest page, but Metro bundles all 64), zones.json 9,526 B, classicDungeons.json 3,691 B, and the item
  *   shards' hasPage flag +7,699 B: 8,974,917 B measured (the Hermes bundles grew 1.88 MB); the ceiling is that plus about 80 KB.
- *   classicInteriors.json (14 KB) is not read: decodeZone has its own module.
- * - Dungeons: raises it by what it measures.
+ *   (classicInteriors.json was left out then: no quest page read it. The dungeon pages do.)
+ * - Dungeons (381,242 B in ten new files): dungeonQuests.json 159,184 B, travel.json 89,561 B (read only to find each dungeon's nearest flight
+ *   paths; the World Map page needs it whole later, so precomputing the few hundred bytes of answers would save nothing lasting),
+ *   lootItems.json 47,890 B, foreverDungeonQuests.json 41,430 B, classicInteriors.json 14,239 B, dungeonQuestsSeen.json 13,801 B,
+ *   bossLoot.json 12,142 B, foreverDungeons.json 2,444 B, dungeonFacts.json 375 B and entryRequirements.json 176 B: 9,356,159 B
+ *   measured; the ceiling is that plus about 80 KB. classicDungeons.json and zones.json were already in.
  * - A route that reaches an item sheet adds the 250 KB recipe item file, never the seven crafting files.
  */
-const DATA_CEILING_BYTES = 9_055_000;
+const DATA_CEILING_BYTES = 9_436_000;
 
 describe("the generated data the phone app ships", () => {
   it("follows the screens' lazy loads", () => {
-    const read = ["changes/classic/talents.json", "changes/classic/spells.json", "changes/items.json", "changes/itemsNew.json", "changes/quests.json", "changes/zones.json", "races/races.json", "hunterPets/hunterPets.json", "hunterPets/classic/tamableBeasts.json", "spellbook/mage.json", "spellbook/classic/mage.json", "macros/macroNames.json", "downrank/spells.json", "downrank/classic/ranks.json", "icons/wowIcons.json", "talents/warlock.json", "talents/classic/warlock.json", "character/recipeColors.json", "character/reputationGroups.json", "items/itemIndex.json", "items/otherItems.json", "items/classic/randomSuffixItems.json", "items/pages/00.json", "items/pages/63.json", "items/pages/classic/00.json", "items/pages/classic/63.json", "items/pages/classic/unseen.json", "professions/writs/writs.json", "professions/crates/crates.json", "library/library.json", "rares/rares.json", "rares/classic/rareSpawns.json", "quests/questIndex.json", "quests/questSeen.json", "quests/questRewardItems.json", "quests/classic/00.json", "quests/classic/63.json", "worldMap/zones.json", "worldMap/classic/classicDungeons.json"];
+    const read = ["changes/classic/talents.json", "changes/classic/spells.json", "changes/items.json", "changes/itemsNew.json", "changes/quests.json", "changes/zones.json", "races/races.json", "hunterPets/hunterPets.json", "hunterPets/classic/tamableBeasts.json", "spellbook/mage.json", "spellbook/classic/mage.json", "macros/macroNames.json", "downrank/spells.json", "downrank/classic/ranks.json", "icons/wowIcons.json", "talents/warlock.json", "talents/classic/warlock.json", "character/recipeColors.json", "character/reputationGroups.json", "items/itemIndex.json", "items/otherItems.json", "items/classic/randomSuffixItems.json", "items/pages/00.json", "items/pages/63.json", "items/pages/classic/00.json", "items/pages/classic/63.json", "items/pages/classic/unseen.json", "professions/writs/writs.json", "professions/crates/crates.json", "library/library.json", "rares/rares.json", "rares/classic/rareSpawns.json", "quests/questIndex.json", "quests/questSeen.json", "quests/questRewardItems.json", "quests/classic/00.json", "quests/classic/63.json", "worldMap/zones.json", "worldMap/classic/classicDungeons.json", "worldMap/foreverDungeons.json", "worldMap/classic/classicInteriors.json", "worldMap/travel.json", "dungeons/classic/bossLoot.json", "dungeons/lootItems.json", "dungeons/dungeonFacts.json", "dungeons/classic/entryRequirements.json", "dungeons/classic/dungeonQuests.json", "dungeons/dungeonQuestsSeen.json", "dungeons/foreverDungeonQuests.json"];
     expect(NAMES).toEqual(expect.arrayContaining(read));
   });
 
   it("leaves out the item lists no screen reads", () => {
-    const unread = ["items/items.json", "professions/crafting/classic/sources.json", "professions/crafting/classic/trainerSkills.json", "professions/crafting/tailoring.json", "character/recipeSpells.json", "worldMap/classic/classicInteriors.json"];
+    const unread = ["items/items.json", "professions/crafting/classic/sources.json", "professions/crafting/classic/trainerSkills.json", "professions/crafting/tailoring.json", "character/recipeSpells.json"];
     expect(NAMES.filter((name) => unread.includes(name))).toEqual([]);
   });
 

@@ -21,3 +21,24 @@ export function useBattleNetQuests(): BattleNetQuestsState {
     return { kind: "loading" };
   }, [characterSlug, data, error, isFetching, refetch]);
 }
+
+export interface BattleNetQuestsRefresh {
+  /** Whether a character is selected: only then is there anything to ask Battle.net again. */
+  canRefresh: boolean;
+  /** Asks again; settles when Blizzard has answered or failed, with whether it answered ("can't find the character" is an answer). */
+  refresh: () => Promise<boolean>;
+}
+
+/** Asks Battle.net for the selected character's completed quests again (a pull-down). RTK shares the cache entry with `useBattleNetQuests`. */
+export function useBattleNetQuestsRefresh(): BattleNetQuestsRefresh {
+  const [{ characterSlug }] = usePlayerSettings();
+  const { refetch } = useGetCompletedQuestsQuery(characterSlug ?? skipToken);
+  return {
+    canRefresh: characterSlug !== null,
+    refresh: async () => {
+      if (!characterSlug) return true;
+      const { isError, error } = await refetch();
+      return !isError || isNotFoundError(error);
+    },
+  };
+}

@@ -91,7 +91,7 @@ describe("a quest in a line", () => {
     expect(screen.getByTestId("wow-menu")).toBeTruthy();
   });
 
-  it("has Given by, Quest chain and Hand in to, with no Directions or map links and no dungeon link", async () => {
+  it("has Given by, Quest chain and Hand in to, with no Directions or map links and no dungeon link on a quest outside one", async () => {
     await open(CHAIN);
     expect(fact(QUESTS_MESSAGES.given).getByText("Sir S. J. Erlgadin")).toBeTruthy();
     expect(fact(QUESTS_MESSAGES.given).getByText(/Nesingwary's Expedition · 35\.6, 10\.5/)).toBeTruthy();
@@ -103,16 +103,18 @@ describe("a quest in a line", () => {
 });
 
 describe("a dungeon quest", () => {
-  it("marks the giver as inside the dungeon, lists what to choose from, and leaves the dungeon link out until the app has that page", async () => {
-    const { quest } = await real(DUNGEON);
+  it("marks the giver as inside the dungeon, lists what to choose from, and links to the dungeon's page, which Back returns from", async () => {
+    const { quest, dungeonSlug } = await real(DUNGEON);
     await open(DUNGEON);
     if (!quest) throw new Error("no quest");
     expect(quest.givers[0].insideDungeon).toBe(true);
     expect(within(facts()[0]).getByText(QUESTS_MESSAGES.insideDungeon)).toBeTruthy();
     expect(fact(QUESTS_MESSAGES.rewards).getByText(QUESTS_MESSAGES.chooseOne)).toBeTruthy();
     expect(screen.getAllByTestId(QUEST_TEST_IDS.reward)).toHaveLength(quest.choices.length);
-    expect(screen.queryByText(QUESTS_MESSAGES.viewDungeon)).toBeNull();
-    expect(screen.queryByRole("link", { name: QUESTS_MESSAGES.viewDungeon })).toBeNull();
+    await fireEvent.press(screen.getByRole("link", { name: QUESTS_MESSAGES.viewDungeon }));
+    expect(screen).toHavePathname(`/wow-forever/dungeons/${dungeonSlug}`);
+    await act(async () => router.back());
+    expect(screen).toHavePathname(`/wow-forever/quests/${DUNGEON}`);
   });
 });
 

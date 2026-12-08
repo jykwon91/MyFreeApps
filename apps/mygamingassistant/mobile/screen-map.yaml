@@ -75,14 +75,16 @@ routes:
   # Which rank of a heal or damage spell gives the most per mana and per second.
   /wow-forever/downrank:
     screen: (app)/wow-forever/downrank
+  # Every dungeon with its level, where it is and how many bosses.
   /wow-forever/dungeons:
-    not_on_mobile: Not built for the phone yet.
+    screen: (app)/wow-forever/dungeons/index
   /wow-forever/builds:
     not_on_mobile: Not built for the phone yet.
   /wow-forever/builds/:style:
     not_on_mobile: Not built for the phone yet.
+  # One dungeon: when to go, where it is, what to pick up first, its quests, bosses and loot.
   /wow-forever/dungeons/:slug:
-    not_on_mobile: Not built for the phone yet.
+    screen: (app)/wow-forever/dungeons/[slug]
   /wow-forever/food:
     not_on_mobile: Not built for the phone yet.
   /wow-forever/food/:foodId:

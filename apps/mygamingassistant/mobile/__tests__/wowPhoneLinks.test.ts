@@ -31,6 +31,9 @@ describe("where a website path opens in the app", () => {
     "/wow-forever/quests",
     "/wow-forever/quests?zone=1429&side=H&min=10&max=20&new=1&seen=1&q=wolf",
     "/wow-forever/quests/192",
+    "/wow-forever/dungeons",
+    "/wow-forever/dungeons/deadmines",
+    "/wow-forever/dungeons/deadmines?faction=H",
     "/wow-forever/changes",
     "/wow-forever/changes?cat=spells&class=mage&q=frost",
   ])("%s opens in the app", (href) => {
@@ -50,8 +53,6 @@ describe("where a website path opens in the app", () => {
     "/wow-forever/classesx",
     "/wow-forever/hunter-pets/cat",
     "/wow-forever/quests/192/chain",
-    "/wow-forever/dungeons",
-    "/wow-forever/dungeons/deadmines",
     "https://example.com/wow-forever/classes",
   ])("%s isn't in the app", (href) => {
     expect(wowPhoneHref(href)).toBeNull();
