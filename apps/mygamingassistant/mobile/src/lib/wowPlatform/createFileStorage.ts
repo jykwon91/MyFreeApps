@@ -12,8 +12,8 @@ import { parseStoredTexts } from "../../utils/parseStoredTexts";
  *
  * A save writes a temporary file and then moves it over the saved one. The move replaces the old file by deleting it first, so
  * a crash between the two leaves only the temporary file, which is complete: a read with no saved file uses it. A file that can't
- * be read is moved aside (to `<name>.unreadable`, or a numbered name if that is taken) before anything is saved. If it can't be
- * moved aside, nothing is saved this session, so the first save never overwrites it.
+ * be read is moved aside (to `<name>.unreadable`, or a numbered name if that is taken) before anything is saved, and the
+ * temporary file is tried next. If one can't be moved aside, nothing is saved this session, so the first save never overwrites it.
  */
 export function createFileStorage(fileName: string, folder: Directory | string = Paths.document): WowStorage {
   let texts: Map<string, string> | null = null;
@@ -23,24 +23,25 @@ export function createFileStorage(fileName: string, folder: Directory | string =
 
   function load(): Map<string, string> {
     if (texts) return texts;
-    try {
-      const source = [saved(), temporary()].find((file) => file.exists);
-      texts = source ? parseStoredTexts(source.textSync()) : new Map();
-    } catch (error) {
-      reportClientError({ description: "Couldn't read the saved WoW settings", error, code: "wow_storage_read_failed" });
-      canSave = setUnreadableAside();
-      texts = new Map();
+    texts = new Map();
+    for (const file of [saved(), temporary()]) {
+      if (!file.exists) continue;
+      try {
+        texts = parseStoredTexts(file.textSync());
+        break;
+      } catch (error) {
+        reportClientError({ description: "Couldn't read the saved WoW settings", error, code: "wow_storage_read_failed" });
+        if (!setAside(file)) canSave = false;
+      }
     }
     return texts;
   }
 
-  /** Whether nothing unreadable is left where a save would overwrite it. */
-  function setUnreadableAside(): boolean {
+  /** Whether the unreadable file is out of the way of a save. */
+  function setAside(file: File): boolean {
     try {
-      const source = [saved(), temporary()].find((file) => file.exists);
-      if (!source) return true;
       const aside = new File(folder, `${fileName}${WOW_STORAGE_UNREADABLE_SUFFIX}`);
-      source.moveSync(aside.exists ? new File(folder, `${fileName}${WOW_STORAGE_UNREADABLE_SUFFIX}-${Date.now()}`) : aside);
+      file.moveSync(aside.exists ? new File(folder, `${fileName}${WOW_STORAGE_UNREADABLE_SUFFIX}-${Date.now()}`) : aside);
       return true;
     } catch (error) {
       reportClientError({ description: "Couldn't set the unreadable WoW settings aside", error, code: "wow_storage_set_aside_failed" });

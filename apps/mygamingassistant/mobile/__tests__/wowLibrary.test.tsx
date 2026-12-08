@@ -210,6 +210,16 @@ describe("the item level chips and search", () => {
     expect(screen).toHaveSearchParams({ q: "gnome" });
   });
 
+  it("reads the count again for a second change that leaves the same count", async () => {
+    await open();
+    const search = screen.getByLabelText(LIBRARY_MESSAGES.searchLabel);
+    await fireEvent.changeText(search, "zzzz");
+    await act(async () => jest.advanceTimersByTimeAsync(LIBRARY_COUNT_ANNOUNCE_DELAY_MS + 5));
+    await fireEvent.changeText(search, "yyyy");
+    await act(async () => jest.advanceTimersByTimeAsync(LIBRARY_COUNT_ANNOUNCE_DELAY_MS + 5));
+    expect(said().filter((message) => message === bookCountText(0))).toHaveLength(2);
+  });
+
   it("names the empty list and clears the search", async () => {
     await open(`${PAGE}?ilvl=50&q=zzzz`);
     expect(await screen.findByText(LIBRARY_EMPTY.filtered)).toBeTruthy();

@@ -1,10 +1,10 @@
 /**
- * The Library screen loads with the item list, the item categories, the crafting files and the food data kept out: it reads
- * the library file and the icon map, nothing else. The route files load here with all of them throwing.
+ * The Library route files load without reading the library file, the icon map or the item list: they are read only when the
+ * screen opens. The route files load here with all three throwing.
  */
 jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
 jest.mock("expo-file-system", () => jest.requireActual("@platform/mobile/test-support/fakeFileSystem"));
-for (const file of ["items/items.json", "items/itemCategories.json", "food/foods.json", "food/classic/recipeSources.json", "professions/crafting/tailoring.json"]) {
+for (const file of ["library/library.json", "icons/wowIcons.json", "items/items.json"]) {
   jest.doMock(`@mygamingassistant/api-client/wow/data/${file}`, () => {
     throw new Error(`${file} was loaded`);
   });

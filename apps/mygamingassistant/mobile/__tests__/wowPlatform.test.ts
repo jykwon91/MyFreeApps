@@ -80,6 +80,27 @@ describe("the WoW settings saved on the phone", () => {
     expect(createFileStorage("settings.json").read("a")).toBe("1");
   });
 
+  it("read the complete temporary file when the saved file can't be read, setting only the saved one aside", () => {
+    new File(Paths.document, "settings.json").writeSync("{ truncated");
+    new File(Paths.document, "settings.json.tmp").writeSync('{"a":"1"}');
+    const storage = createFileStorage("settings.json");
+    expect(storage.read("a")).toBe("1");
+    expect(new File(Paths.document, "settings.json.unreadable").textSync()).toBe("{ truncated");
+    expect(new File(Paths.document, "settings.json.tmp").exists).toBe(true);
+    storage.write("b", "2");
+    const next = createFileStorage("settings.json");
+    expect([next.read("a"), next.read("b")]).toEqual(["1", "2"]);
+  });
+
+  it("set both files aside when neither can be read", () => {
+    new File(Paths.document, "settings.json").writeSync("{ one");
+    new File(Paths.document, "settings.json.tmp").writeSync("{ two");
+    expect(createFileStorage("settings.json").read("a")).toBeNull();
+    const kept = [new File(Paths.document, "settings.json.unreadable")].filter((f) => f.exists).map((f) => f.textSync());
+    expect(kept).toEqual(["{ one"]);
+    expect(new File(Paths.document, "settings.json.tmp").exists).toBe(false);
+  });
+
   it("set a truncated temporary file aside too, when there is no saved file", () => {
     new File(Paths.document, "settings.json.tmp").writeSync("{ trunc");
     expect(createFileStorage("settings.json").read("a")).toBeNull();

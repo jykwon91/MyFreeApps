@@ -1,8 +1,7 @@
 import { loadLibrary } from "@mygamingassistant/api-client/wow/lib/library/loadLibrary";
 import { LIBRARY_SKELETON_ROWS } from "@mygamingassistant/api-client/wow/data/library/libraryConfig";
 import type { LibraryData } from "@mygamingassistant/api-client/wow/types/library/libraryData";
-import { act, screen } from "@testing-library/react-native";
-import { fireEvent } from "@testing-library/react-native";
+import { act, fireEvent, screen } from "@testing-library/react-native";
 import { LIBRARY_MESSAGES, LIBRARY_SKELETON_CARDS, LIBRARY_TEST_IDS } from "../src/constants/wowLibrary";
 import { renderApp } from "../test-support/renderApp";
 

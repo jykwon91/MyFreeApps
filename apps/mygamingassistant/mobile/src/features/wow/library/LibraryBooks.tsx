@@ -8,8 +8,8 @@ import { isDefaultLibraryFilters } from "@mygamingassistant/api-client/wow/lib/l
 import type { WowIconFile } from "@mygamingassistant/api-client/wow/types/icons/wowIconFile";
 import type { LibraryBook } from "@mygamingassistant/api-client/wow/types/library/libraryBook";
 import type { LibraryFilters } from "@mygamingassistant/api-client/wow/types/library/libraryFilters";
-import { LoadingButton, SearchField, SwitchRow, useAnnouncement, useTheme, useToast } from "@platform/mobile";
-import { useCallback, useDeferredValue, useMemo, useState } from "react";
+import { LoadingButton, SearchField, SwitchRow, useTheme, useToast } from "@platform/mobile";
+import { useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
 import { Text, View } from "react-native";
 import { CHECKLIST_MESSAGES } from "../../../constants/wowChecklists";
 import { LIBRARY_COUNT_ANNOUNCE_DELAY_MS, LIBRARY_MESSAGES, LIBRARY_TEST_IDS } from "../../../constants/wowLibrary";
@@ -59,7 +59,10 @@ export default function LibraryBooks({ books, icons, filters, onFilters, onReset
   const filtersKey = `${applied.query}|${applied.itemLevel}|${applied.hideFound}`;
   const [announced, setAnnounced] = useState({ key: filtersKey, count: shown.length });
   if (announced.key !== filtersKey) setAnnounced({ key: filtersKey, count: shown.length });
-  useAnnouncement(hasInteracted ? bookCountText(announced.count) : undefined, "polite", { delayMs: LIBRARY_COUNT_ANNOUNCE_DELAY_MS });
+  const announceCount = useTickAnnouncement(LIBRARY_COUNT_ANNOUNCE_DELAY_MS);
+  useEffect(() => {
+    if (hasInteracted) announceCount(bookCountText(announced.count));
+  }, [announced, hasInteracted, announceCount]);
 
   function change(patch: Partial<LibraryFilters>) {
     setHasInteracted(true);

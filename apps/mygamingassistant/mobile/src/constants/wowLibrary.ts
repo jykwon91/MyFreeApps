@@ -42,7 +42,6 @@ export const LIBRARY_MESSAGES = {
   turnInUnknown: "Who takes the books and how many a reward needs aren't known yet.",
   cards: "Library cards",
   cardsNote: "New in Forever. How you get one isn't known yet.",
-  seenOn: "Seen in game",
   showFound: "Show found books",
   foundLabel: (name: string): string => `Found: ${name}`,
   /** What a screen reader hears after a tick. */
