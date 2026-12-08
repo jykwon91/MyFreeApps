@@ -1,7 +1,7 @@
 import { CLASSIC_QUEST_SHARDS } from "../../data/quests/questShards";
 import zonesFile from "../../data/worldMap/zones.json";
 import { turnInSpots } from "./turnInSpots";
-import { decodeZone } from "../../worldMap/decodeWorldMap";
+import { decodeZone } from "../../worldMap/decodeZone";
 import type { TurnInSpot } from "../../types/dungeons/turnInSpot";
 import type { QuestDetailFile } from "../../types/quests/questDetailFile";
 

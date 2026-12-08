@@ -30,7 +30,7 @@ export function decodeClassicItem(file: ClassicItemShardFile, itemId: number): I
   const quests = (raw?.quests ?? []).flatMap((id): ItemQuest[] => {
     const quest = lookup.quest(id);
     const row = file.quests[String(id)];
-    return quest && row ? [{ ...quest, minLevel: Number(row[5]), classes: String(row[6] ?? "") }] : [];
+    return quest && row ? [{ ...quest, minLevel: Number(row[5]), classes: String(row[6] ?? ""), hasPage: row[7] === true }] : [];
   });
   return {
     // Quests are listed once, below, with their level to pick up and class.

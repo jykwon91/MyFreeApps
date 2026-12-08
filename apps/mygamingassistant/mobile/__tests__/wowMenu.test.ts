@@ -82,6 +82,11 @@ describe("adding a WoW page to the app", () => {
     expect(features.filter((feature) => !WOW_FEATURE_ICONS[feature.iconName]).map((feature) => feature.iconName)).toEqual([]);
   });
 
+  it("no two pages in the menu share a picture", () => {
+    const names = builtWowSections().flatMap((section) => section.features.map((feature) => feature.iconName));
+    expect(names.filter((name, at) => names.indexOf(name) !== at)).toEqual([]);
+  });
+
   it.each([...PHONE_WOW_DETAIL_PAGES])("%s is in the menu, and has a page per entry with a route file and a screen", (page) => {
     expect(PHONE_WOW_PAGES.has(page)).toBe(true);
     const entries = Object.keys(APP_ROUTES).filter((route) => route.startsWith(`(app)${page}/[`));

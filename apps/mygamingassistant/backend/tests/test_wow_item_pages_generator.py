@@ -22,6 +22,7 @@ from scripts.wow_item_pages.drops import (
     world_mobs,
 )
 from scripts.wow_item_pages.facts import crafted_by, item_facts
+from scripts.wow_item_pages.build import quest_page_ids
 from scripts.wow_item_pages.finder import instance_rows, quest_rows
 from scripts.wow_item_pages.loot_chances import (
     drop_index,
@@ -169,9 +170,20 @@ def test_quest_rows_keep_quests_with_a_placed_giver() -> None:
         "quests": [[166, "The Defias Brotherhood", 22, "A", 14, ""], [7, "Nobody gives it", 5, "N", 1, ""]],
         "givers": [["npc", 234, "Gryan Stoutmantle", 1436, "Sentinel Hill", 56.3, 47.5, "A", [166]]],
     }
-    assert quest_rows(doc, {166, 7}) == {
-        166: [166, "The Defias Brotherhood", 22, "A", [["npc", 234, "Gryan Stoutmantle", 1436, "Sentinel Hill", 56.3, 47.5, "A"]], 14, ""],
+    giver = [["npc", 234, "Gryan Stoutmantle", 1436, "Sentinel Hill", 56.3, 47.5, "A"]]
+    assert quest_rows(doc, {166, 7}, {166}) == {166: [166, "The Defias Brotherhood", 22, "A", giver, 14, "", True]}
+
+
+def test_quest_rows_say_whether_the_quest_has_a_page() -> None:
+    doc = {
+        "questColumns": ["id", "title", "level", "side", "minLevel", "classes"],
+        "giverColumns": ["type", "entry", "name", "zone", "subzone", "x", "y", "faction", "quests"],
+        "quests": [[166, "Has a page", 22, "A", 14, ""], [8574, "Stalwart's Battlegear", 60, "N", 60, ""]],
+        "givers": [["npc", 234, "Gryan", 1436, "Sentinel Hill", 56.3, 47.5, "A", [166, 8574]]],
     }
+    rows = quest_rows(doc, {166, 8574}, {166})
+    assert rows[166][-1] is True
+    assert rows[8574][-1] is False
 
 
 def test_instance_rows_use_the_entrance_else_the_client_map_name() -> None:
@@ -206,7 +218,7 @@ def test_source_zones_cover_vendors_drops_spots_and_container_drops() -> None:
 
 def test_classic_shard_carries_only_what_its_items_name() -> None:
     sources = {1: {"quests": [166]}, 65: {"instance": {"mobs": [["Boss", 59, 59, 19.8, 230, "boss"]], "more": 0}}}
-    quests = {166: [166, "Q", 22, "A", [["npc", 1, "G", 1436, "", 1.0, 1.0, "A"]], 14, ""], 999: [999, "X", 1, "N", [], 1, ""]}
+    quests = {166: [166, "Q", 22, "A", [["npc", 1, "G", 1436, "", 1.0, 1.0, "A"]], 14, "", True], 999: [999, "X", 1, "N", [], 1, ""]}
     instances = {230: ["Blackrock Depths", "dungeon", 52, 60, 48, 1428, 33.0, 84.0], 36: ["Deadmines", "dungeon", 0, 0, 0, None, None, None]}
     shard = classic_shard(1, [1, 65], sources, quests, instances, {1436: "Westfall", 1428: "Burning Steppes", 1: "Dun Morogh"}, {"1436": "A"})
     assert set(shard["quests"]) == {"166"}
@@ -254,3 +266,9 @@ def test_committed_unseen_items_are_not_in_any_forever_shard() -> None:
     unseen = {row[0] for row in json.loads(UNSEEN_PATH.read_text(encoding="utf-8"))["items"]}
     seen = {row[0] for path in PAGES_DIR.glob("[0-9][0-9].json") for row in json.loads(path.read_text(encoding="utf-8"))["items"]}
     assert unseen and not unseen & seen
+
+
+def test_quest_page_ids_are_the_named_quests_of_the_index() -> None:
+    ids = quest_page_ids()
+    assert 192 in ids and 4740 in ids
+    assert 8574 not in ids

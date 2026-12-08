@@ -16,6 +16,7 @@ import { ITEM_MESSAGES } from "../../../src/constants/wowItems";
 import { AUCTION_HOUSE_TITLE } from "../../../src/constants/wowAuctionHouse";
 import { CRATES_TITLE } from "../../../src/constants/wowCrates";
 import { LIBRARY_TITLE } from "../../../src/constants/wowLibrary";
+import { QUEST_TITLE, QUESTS_TITLE } from "../../../src/constants/wowQuests";
 import { RARES_TITLE } from "../../../src/constants/wowRares";
 import { WRITS_TITLE } from "../../../src/constants/wowWrits";
 import { WOW_GAME_NAME, WOW_MENU_ROUTE } from "../../../src/constants/wowMenu";
@@ -57,6 +58,8 @@ export default function WowForeverLayout() {
         <Stack.Screen name="spellbook/[class]" options={{ title: SPELLBOOK_COPY.title }} />
         <Stack.Screen name="crates" options={{ title: CRATES_TITLE }} />
         <Stack.Screen name="library" options={{ title: LIBRARY_TITLE }} />
+        <Stack.Screen name="quests/index" options={{ title: QUESTS_TITLE }} />
+        <Stack.Screen name="quests/[id]" options={{ title: QUEST_TITLE }} />
         <Stack.Screen name="rares" options={{ title: RARES_TITLE }} />
         <Stack.Screen name="writs" options={{ title: WRITS_TITLE }} />
       </Stack>

@@ -139,3 +139,8 @@ def test_apply_stops_before_repinning_without_blizzard_credentials(monkeypatch: 
     monkeypatch.setattr(refresh, "fetch_builds", no_network)
     with pytest.raises(SystemExit, match="BLIZZARD_CLIENT_ID / BLIZZARD_CLIENT_SECRET are not set"):
         refresh.apply(art=False, hotfix_cache=None, quest_cache=None, creature_cache=None)
+
+
+def test_item_pages_are_built_after_the_quests_index_they_read() -> None:
+    steps = [step[0] for step in refresh.generators(art=False, hotfix_cache=Path("h"), quest_cache=Path("q"), creature_cache=Path("c"))]
+    assert steps.index("scripts.wow_quests.build") < steps.index("scripts.wow_item_pages.build")

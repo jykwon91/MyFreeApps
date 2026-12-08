@@ -1,3 +1,6 @@
+/** The quest list page; a quest's own page is one segment below it. */
+export const QUESTS_PATH = "/wow-forever/quests";
+
 /** Must match SHARD_COUNT in `backend/scripts/wow_quests/build.py` (a test pins both). */
 export const QUEST_SHARD_COUNT = 64;
 

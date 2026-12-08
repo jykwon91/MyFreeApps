@@ -3,7 +3,7 @@ import { loadDungeonInstanceSlugs } from "./dungeonSlugForInstance";
 import { loadQuestItems } from "./loadQuestItems";
 import { loadQuestSeen } from "./loadQuestSeen";
 import { loadQuestShard } from "./loadQuestShard";
-import { decodeZone } from "../../worldMap/decodeWorldMap";
+import { decodeZone } from "../../worldMap/decodeZone";
 import type { QuestDetailFile } from "../../types/quests/questDetailFile";
 import type { QuestDetailLoad } from "../../types/quests/questDetailLoad";
 import type { QuestSeenFile } from "../../types/quests/questSeenFile";

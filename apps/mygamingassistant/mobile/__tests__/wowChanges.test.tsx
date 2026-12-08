@@ -348,15 +348,23 @@ describe("a change's card", () => {
     expect(screen.queryByRole("button", { name: pattern(entry.name) })).toBeNull();
   });
 
-  it("leaves quest and zone names as plain text until their pages are in the app", async () => {
-    for (const category of ["quests", "zones"] as const) {
-      const entry = rows[category][0];
-      await renderApp(`${PAGE}?cat=${category}&q=${encodeURIComponent(entry.name)}`);
-      await screen.findByText(countFor({ category, query: entry.name }));
-      expect(screen.getAllByText(entry.name).length).toBeGreaterThan(0);
-      expect(screen.queryByRole("link", { name: pattern(entry.name) })).toBeNull();
-      expect(screen.queryByRole("button", { name: pattern(entry.name) })).toBeNull();
-    }
+  it("leaves zone names as plain text until their pages are in the app", async () => {
+    const entry = rows.zones[0];
+    await renderApp(`${PAGE}?cat=zones&q=${encodeURIComponent(entry.name)}`);
+    await screen.findByText(countFor({ category: "zones", query: entry.name }));
+    expect(screen.getAllByText(entry.name).length).toBeGreaterThan(0);
+    expect(screen.queryByRole("link", { name: pattern(entry.name) })).toBeNull();
+    expect(screen.queryByRole("button", { name: pattern(entry.name) })).toBeNull();
+  });
+
+  it("makes a quest's name a link that opens the quest's page, and Back returns to the list", async () => {
+    const entry = rows.quests[0];
+    await renderApp(`${PAGE}?cat=quests&q=${encodeURIComponent(entry.name)}`);
+    await screen.findByText(countFor({ category: "quests", query: entry.name }));
+    await fireEvent.press(screen.getAllByRole("link", { name: pattern(entry.name) })[0]);
+    expect(screen).toHavePathname(entry.href as string);
+    await act(async () => router.back());
+    expect(screen).toHavePathname(PAGE);
   });
 
   it("names a row's classes", async () => {

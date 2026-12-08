@@ -4,16 +4,12 @@ import QuestDetailSkeleton from "@/games/wow-forever/components/quests/QuestDeta
 import QuestDetailView from "@/games/wow-forever/components/quests/QuestDetailView";
 import WowPageHeader from "@/games/wow-forever/components/shared/WowPageHeader";
 import { useDocumentTitle } from "@/games/wow-forever/hooks/useDocumentTitle";
+import { QUESTS_PATH } from "@mygamingassistant/api-client/wow/data/quests/questsConfig";
+import { parseQuestId } from "@mygamingassistant/api-client/wow/lib/quests/parseQuestId";
 import { useQuestDetail } from "@mygamingassistant/api-client/wow/hooks/useQuestDetail";
+import { QUEST_PAGE_COPY } from "@mygamingassistant/api-client/wow/data/quests/questsCopy";
 
-const QUESTS_PATH = "/wow-forever/quests";
 const BACK_LABEL = "Back to Quests";
-
-function parseQuestId(raw: string | undefined): number | null {
-  if (!raw) return null;
-  const n = Number(raw);
-  return Number.isInteger(n) && n > 0 ? n : null;
-}
 
 /** /wow-forever/quests/:id — a single quest's full details. */
 export default function WowQuestPage() {
@@ -39,9 +35,9 @@ export default function WowQuestPage() {
       ) : null}
       {state.status === "not-found" ? (
         <>
-          <WowPageHeader title="Quest not found" subtitle="" backTo={QUESTS_PATH} backLabel={BACK_LABEL} />
+          <WowPageHeader title={QUEST_PAGE_COPY.notFoundTitle} subtitle="" backTo={QUESTS_PATH} backLabel={BACK_LABEL} />
           <p className="text-sm text-muted-foreground">
-            This quest isn't in our data yet. It may be a new Forever quest we haven't indexed.
+            {QUEST_PAGE_COPY.notFoundMessage}
           </p>
         </>
       ) : null}

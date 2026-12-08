@@ -9,13 +9,14 @@ import { questClassesText, questLevelText } from "@mygamingassistant/api-client/
 import { questProvenance } from "@mygamingassistant/api-client/wow/lib/provenance/questProvenance";
 import type { DungeonQuest } from "@mygamingassistant/api-client/wow/types/dungeons/dungeonQuest";
 import { FACTION } from "@mygamingassistant/api-client/wow/types/worldMap";
+import { QUEST_PAGE_COPY } from "@mygamingassistant/api-client/wow/data/quests/questsCopy";
 
 /** One quest: title, level, who may take it, whether it can be shared and its step in a line; opens to its details. */
 export default function DungeonQuestRow({ quest }: { quest: DungeonQuest }) {
   const [open, setOpen] = useState(false);
   const detailsId = `dungeon-quest-${quest.id}`;
   const classes = questClassesText(quest);
-  const who = [quest.side === FACTION.neutral ? "Both factions" : FACTION_NAME[quest.side], classes].filter(Boolean).join(" · ");
+  const who = [quest.side === FACTION.neutral ? QUEST_PAGE_COPY.bothFactions : FACTION_NAME[quest.side], classes].filter(Boolean).join(" · ");
   return (
     <li className="border-t first:border-t-0" data-testid="dungeon-quest-row" data-quest-id={quest.id}>
       <div className="flex items-start gap-2">

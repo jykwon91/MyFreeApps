@@ -49,7 +49,7 @@ const ITEM: ClientItem = {
   randomSuffix: false,
 };
 
-const QUEST: ItemQuest = { id: 1, title: "A Quest", level: 21, side: "A", givers: [], minLevel: 16, classes: "" };
+const QUEST: ItemQuest = { id: 1, title: "A Quest", level: 21, side: "A", givers: [], minLevel: 16, classes: "", hasPage: true };
 
 function instanceDrop(kind: "dungeon" | "raid"): InstanceDrop {
   return {

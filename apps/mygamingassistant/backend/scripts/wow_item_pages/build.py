@@ -4,9 +4,9 @@ Usage (from ``apps/mygamingassistant/backend``)::
 
     python -m scripts.wow_item_pages.build --hotfix-cache "<Forever>/_forever_/Cache/ADB/enUS/DBCache.bin"
 
-Run after the World Map, Professions and Items generators: it reads their
+Run after the World Map, Professions, Items and Quests generators: it reads their
 committed output (``items.json``, the crafting recipe JSON,
-``classicQuests.json`` and ``classicDungeons.json``).
+``classicQuests.json``, ``classicDungeons.json`` and ``quests/questIndex.json``).
 
 Writes two sets of shards (``id % SHARD_COUNT``; a page loads one of each),
 kept apart because their licences differ:
@@ -57,7 +57,8 @@ FIRST_FOREVER_ITEM_ID = 100000
 UNSEEN_MIN_QUALITY = 2
 GEAR_CLASSES = frozenset({2, 4})
 
-QUEST_COLUMNS = ["id", "title", "level", "side", "givers", "minLevel", "classes"]
+QUEST_COLUMNS = ["id", "title", "level", "side", "givers", "minLevel", "classes", "hasPage"]
+QUEST_INDEX_PATH = WOW_DATA_DIR / "quests" / "questIndex.json"
 QUEST_GIVER_COLUMNS = ["type", "entry", "name", "zone", "subzone", "x", "y", "faction"]
 
 CLASSIC_README = """# Item pages — Classic sources
@@ -132,6 +133,13 @@ def _forever(items_doc: dict[str, Any], cache_path: Path, ids: list[list[int]]) 
     return {as_int(r["ID"]) for r in forever.sparse}
 
 
+def quest_page_ids() -> set[int]:
+    """The quests that have a page: the named rows of the Quests index (an unnamed one has no page)."""
+    index = _load_json(QUEST_INDEX_PATH)
+    name = index["columns"].index("name")  # type: ignore[index]
+    return {int(row[0]) for row in index["quests"] if row[name]}  # type: ignore[index]
+
+
 def _classic(ids: list[list[int]], forever_ids: set[int]) -> dict[int, dict[str, object]]:
     """Write the Classic shards and unseen.json; return each item's sources."""
     wanted = {i for shard in ids for i in shard if i < FIRST_FOREVER_ITEM_ID}
@@ -139,7 +147,7 @@ def _classic(ids: list[list[int]], forever_ids: set[int]) -> dict[int, dict[str,
     loaded = load_finder(zone_bounds, wanted, frozenset({"item_template"}))
     finder, tables, map_names, instance_types = loaded.finder, loaded.tables, loaded.map_names, loaded.instance_types
     sources = {i: finder.item_sources(i) for i in sorted(wanted)}
-    quests = quest_rows(_load_json(WORLD_MAP_CLASSIC / "classicQuests.json"), {q for s in sources.values() for q in s.get("quests", [])})  # type: ignore[union-attr]
+    quests = quest_rows(_load_json(WORLD_MAP_CLASSIC / "classicQuests.json"), {q for s in sources.values() for q in s.get("quests", [])}, quest_page_ids())  # type: ignore[union-attr]
     for record in sources.values():
         if "quests" in record:
             record["quests"] = [q for q in record["quests"] if q in quests]  # type: ignore[union-attr]

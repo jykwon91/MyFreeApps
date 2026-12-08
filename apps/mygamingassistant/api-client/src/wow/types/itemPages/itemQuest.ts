@@ -6,4 +6,6 @@ export interface ItemQuest extends QuestSource {
   minLevel: number;
   /** "druid" when only one class gets it; "" for every class. */
   classes: string;
+  /** Whether the quest has a page of its own (the Classic-only ones, like the Naxxramas tier quests, have none). */
+  hasPage: boolean;
 }

@@ -96,8 +96,6 @@ def generators(*, art: bool, hotfix_cache: Path, quest_cache: Path, creature_cac
         ["scripts.wow_items.build", *cache],
         # The Auction house's item categories, from the same client tables.
         ["scripts.wow_items.categories", *cache],
-        # Reads the World Map, Professions and Item output above.
-        ["scripts.wow_item_pages.build", *cache],
         # The live talent trees, from Blizzard's Game Data API (BLIZZARD_CLIENT_ID / _SECRET, checked in apply).
         ["scripts.wow_talents.build", *cache],
         # The reputation pane's headers, from the same Game Data API.
@@ -110,6 +108,8 @@ def generators(*, art: bool, hotfix_cache: Path, quest_cache: Path, creature_cac
         # Reads the World Map, Item and quest-cache output above; reward items are in the icon build's wanted ids.
         # Its questSeen.json keeps quests a patch emptied from the cache; the Changes feed and Library read it.
         ["scripts.wow_quests.build", "--quest-cache", str(quest_cache)],
+        # Reads the World Map, Professions and Item output above, and the Quests index just built (which quests have a page).
+        ["scripts.wow_item_pages.build", *cache],
         # WoW Forever's own dungeons' quests, from the Game Data API; reads the World Map's foreverDungeons.json.
         ["scripts.wow_forever_quests.build"],
         # The dungeon pages: Classic boss loot and quests, keeping only reward items the Item output above lists.

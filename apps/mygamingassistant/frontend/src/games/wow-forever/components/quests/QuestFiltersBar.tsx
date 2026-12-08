@@ -4,8 +4,9 @@ import { SlidersHorizontal } from "lucide-react";
 import LevelRangeFields from "@/games/wow-forever/components/itemBrowser/LevelRangeFields";
 import { clampInt } from "@mygamingassistant/api-client/wow/lib/itemBrowser/itemBrowserParams";
 import { MAX_LEVEL } from "@mygamingassistant/api-client/wow/data/levelCap";
-import { FACTION_NAME } from "@mygamingassistant/api-client/wow/data/factionNames";
-import { FACTION, type Faction } from "@mygamingassistant/api-client/wow/types/worldMap";
+import { QUESTS_COPY } from "@mygamingassistant/api-client/wow/data/quests/questsCopy";
+import { QUEST_SIDE_OPTIONS } from "@mygamingassistant/api-client/wow/data/quests/questSides";
+import { questActiveFilterCount } from "@mygamingassistant/api-client/wow/lib/quests/questActiveFilterCount";
 import type { QuestFilter } from "@mygamingassistant/api-client/wow/types/quests/questFilter";
 
 interface QuestFiltersBarProps {
@@ -16,26 +17,11 @@ interface QuestFiltersBarProps {
   onReset: () => void;
 }
 
-function activeFilterCount(filter: QuestFilter): number {
-  return [
-    filter.zoneId !== null,
-    filter.side !== null,
-    filter.minLevel !== null,
-    filter.maxLevel !== null,
-    filter.isNew,
-    filter.seenInGame,
-  ].filter(Boolean).length;
-}
-
-const SIDE_OPTIONS: ReadonlyArray<{ value: Faction; label: string }> = [FACTION.alliance, FACTION.horde, FACTION.neutral].map(
-  (value) => ({ value, label: FACTION_NAME[value] }),
-);
-
 /** Zone, faction, level and Forever toggle filters. On mobile, folds behind a "Filters" button. */
 export default function QuestFiltersBar({ filter, zones, seenCount, onChange, onReset }: QuestFiltersBarProps) {
   const [open, setOpen] = useState(false);
   const panelId = useId();
-  const active = activeFilterCount(filter);
+  const active = questActiveFilterCount(filter);
   return (
     <div className="space-y-3">
       <button
@@ -76,7 +62,7 @@ export default function QuestFiltersBar({ filter, zones, seenCount, onChange, on
         <fieldset className="min-w-0 space-y-1">
           <legend className="text-sm font-medium">Faction</legend>
           <div className="flex flex-wrap gap-2" data-testid="quest-filter-side">
-            {SIDE_OPTIONS.map(({ value, label }) => {
+            {QUEST_SIDE_OPTIONS.map(({ value, label }) => {
               const active = filter.side === value;
               return (
                 <button
@@ -119,7 +105,7 @@ export default function QuestFiltersBar({ filter, zones, seenCount, onChange, on
               )}
               data-testid="quest-filter-new"
             >
-              New in Forever
+              {QUESTS_COPY.newInForever}
             </button>
             {seenCount > 0 ? (
               <button
@@ -132,7 +118,7 @@ export default function QuestFiltersBar({ filter, zones, seenCount, onChange, on
                 )}
                 data-testid="quest-filter-seen"
               >
-                Seen in game
+                {QUESTS_COPY.seenInGame}
               </button>
             ) : null}
           </div>

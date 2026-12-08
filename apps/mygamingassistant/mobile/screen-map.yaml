@@ -114,10 +114,12 @@ routes:
     not_on_mobile: Not built for the phone yet.
   /wow-forever/professions:
     not_on_mobile: Not built for the phone yet.
+  # Every quest the Forever client knows: search, zone, faction, level.
   /wow-forever/quests:
-    not_on_mobile: Not built for the phone yet.
+    screen: (app)/wow-forever/quests/index
+  # One quest: who gives it, its line, objectives and rewards.
   /wow-forever/quests/:id:
-    not_on_mobile: Not built for the phone yet.
+    screen: (app)/wow-forever/quests/[id]
   # Every race, filtered by faction, class and what changed.
   /wow-forever/races:
     screen: (app)/wow-forever/races/index

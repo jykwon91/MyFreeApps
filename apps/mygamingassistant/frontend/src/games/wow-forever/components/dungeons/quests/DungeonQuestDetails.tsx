@@ -14,6 +14,7 @@ import { questStepText } from "@mygamingassistant/api-client/wow/lib/dungeons/de
 import { questProvenance } from "@mygamingassistant/api-client/wow/lib/provenance/questProvenance";
 import { questPageHref } from "@mygamingassistant/api-client/wow/lib/quests/questPageHref";
 import type { DungeonQuest } from "@mygamingassistant/api-client/wow/types/dungeons/dungeonQuest";
+import { QUEST_PAGE_COPY } from "@mygamingassistant/api-client/wow/data/quests/questsCopy";
 
 /** An opened quest: who gives it, whether it can be shared, its quest line, what to do, what you get and who takes it back. */
 export default function DungeonQuestDetails({ quest, id }: { quest: DungeonQuest; id: string }) {
@@ -21,7 +22,7 @@ export default function DungeonQuestDetails({ quest, id }: { quest: DungeonQuest
   const step = questStepText(quest);
   return (
     <div id={id} className="space-y-3 pb-3 pl-1" data-testid="dungeon-quest-details">
-      <QuestFact label="Given by" tag={CLASSIC_QUEST_TAG}>
+      <QuestFact label={QUEST_PAGE_COPY.given} tag={CLASSIC_QUEST_TAG}>
         {quest.givers.length > 0 ? (
           <ul className="space-y-1">
             {quest.givers.map((g) => (
@@ -29,17 +30,17 @@ export default function DungeonQuestDetails({ quest, id }: { quest: DungeonQuest
             ))}
           </ul>
         ) : (
-          <p className="text-sm text-muted-foreground">Who gives this quest isn't in our data.</p>
+          <p className="text-sm text-muted-foreground">{QUEST_PAGE_COPY.noGiver}</p>
         )}
       </QuestFact>
       <QuestSharingFact quest={quest} seenTag={tag} />
       {step ? (
-        <QuestFact label="Quest chain" tag={CLASSIC_QUEST_TAG}>
+        <QuestFact label={QUEST_PAGE_COPY.chain} tag={CLASSIC_QUEST_TAG}>
           <QuestChain quest={quest} linked={false} afterShown={QUEST_CHAIN_AFTER_SHOWN} />
         </QuestFact>
       ) : null}
       {quest.objectives.length > 0 ? (
-        <QuestFact label="Objectives" tag={tag}>
+        <QuestFact label={QUEST_PAGE_COPY.objectives} tag={tag}>
           <ul className="space-y-1">
             {quest.objectives.map((o) => (
               <li
@@ -56,12 +57,12 @@ export default function DungeonQuestDetails({ quest, id }: { quest: DungeonQuest
         </QuestFact>
       ) : null}
       {quest.rewards.length > 0 || quest.choices.length > 0 ? (
-        <QuestFact label="Rewards" tag={tag}>
+        <QuestFact label={QUEST_PAGE_COPY.rewards} tag={tag}>
           <QuestRewards choices={quest.choices} rewards={quest.rewards} />
         </QuestFact>
       ) : null}
       {quest.enders.length > 0 ? (
-        <QuestFact label="Hand in to" tag={CLASSIC_QUEST_TAG}>
+        <QuestFact label={QUEST_PAGE_COPY.handIn} tag={CLASSIC_QUEST_TAG}>
           <p className="text-sm">{quest.enders.join(", ")}</p>
         </QuestFact>
       ) : null}

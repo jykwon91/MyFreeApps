@@ -18,6 +18,7 @@ import { questProvenance } from "@mygamingassistant/api-client/wow/lib/provenanc
 import type { QuestPageResult } from "@mygamingassistant/api-client/wow/types/quests/questPageResult";
 import { FACTION } from "@mygamingassistant/api-client/wow/types/worldMap";
 import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
+import { QUEST_PAGE_COPY } from "@mygamingassistant/api-client/wow/data/quests/questsCopy";
 
 interface QuestDetailViewProps {
   quest: QuestPageResult;
@@ -28,7 +29,7 @@ const FOREVER_TAG = { provenance: PROVENANCE.client } as const;
 
 /** The full detail view for a single quest: who gives it, whether it can be shared, its quest line, objectives, rewards, and a dungeon page link. */
 export default function QuestDetailView({ quest, dungeonSlug }: QuestDetailViewProps) {
-  const factionLabel = quest.side === FACTION.neutral ? "Both factions" : FACTION_NAME[quest.side];
+  const factionLabel = quest.side === FACTION.neutral ? QUEST_PAGE_COPY.bothFactions : FACTION_NAME[quest.side];
   const classesText = questClassesText(quest);
   const levelText = questLevelText(quest);
   const provenanceTag = questProvenance(quest.seenOn);
@@ -51,12 +52,12 @@ export default function QuestDetailView({ quest, dungeonSlug }: QuestDetailViewP
         <p className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
           Quest #{quest.id}
           <ProvenanceBadge {...FOREVER_TAG} />
-          <span>(in the Forever game files)</span>
+          <span>{QUEST_PAGE_COPY.inGameFiles}</span>
         </p>
       </div>
 
       <div className="space-y-4">
-        <QuestFact label="Given by" tag={CLASSIC_QUEST_TAG}>
+        <QuestFact label={QUEST_PAGE_COPY.given} tag={CLASSIC_QUEST_TAG}>
           {quest.givers.length > 0 ? (
             <ul className="space-y-1">
               {quest.givers.map((g) => (
@@ -64,20 +65,20 @@ export default function QuestDetailView({ quest, dungeonSlug }: QuestDetailViewP
               ))}
             </ul>
           ) : (
-            <p className="text-sm text-muted-foreground">Who gives this quest isn't in our data.</p>
+            <p className="text-sm text-muted-foreground">{QUEST_PAGE_COPY.noGiver}</p>
           )}
         </QuestFact>
 
         <QuestSharingFact quest={quest} seenTag={provenanceTag} />
 
         {step ? (
-          <QuestFact label="Quest chain" tag={CLASSIC_QUEST_TAG}>
+          <QuestFact label={QUEST_PAGE_COPY.chain} tag={CLASSIC_QUEST_TAG}>
             <QuestChain quest={quest} linked />
           </QuestFact>
         ) : null}
 
         {quest.objectives.length > 0 ? (
-          <QuestFact label="Objectives" tag={provenanceTag}>
+          <QuestFact label={QUEST_PAGE_COPY.objectives} tag={provenanceTag}>
             <ul className="space-y-1">
               {quest.objectives.map((o) => (
                 <li
@@ -94,13 +95,13 @@ export default function QuestDetailView({ quest, dungeonSlug }: QuestDetailViewP
         ) : null}
 
         {quest.rewards.length > 0 || quest.choices.length > 0 ? (
-          <QuestFact label="Rewards" tag={provenanceTag}>
+          <QuestFact label={QUEST_PAGE_COPY.rewards} tag={provenanceTag}>
             <QuestRewards choices={quest.choices} rewards={quest.rewards} />
           </QuestFact>
         ) : null}
 
         {quest.enders.length > 0 ? (
-          <QuestFact label="Hand in to" tag={CLASSIC_QUEST_TAG}>
+          <QuestFact label={QUEST_PAGE_COPY.handIn} tag={CLASSIC_QUEST_TAG}>
             <p className="text-sm">{quest.enders.join(", ")}</p>
           </QuestFact>
         ) : null}
@@ -113,7 +114,7 @@ export default function QuestDetailView({ quest, dungeonSlug }: QuestDetailViewP
           data-testid="dungeon-page-link"
         >
           <ExternalLink className="h-4 w-4" aria-hidden />
-          View on the Dungeons page
+          {QUEST_PAGE_COPY.viewDungeon}
         </Link>
       ) : null}
     </div>

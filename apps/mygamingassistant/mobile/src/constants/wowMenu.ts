@@ -11,6 +11,7 @@ import { SPELLBOOK_PATH } from "@mygamingassistant/api-client/wow/data/spellbook
 import { AUCTION_HOUSE_PATH } from "./wowAuctionHouse";
 import { CRATES_PATH } from "./wowCrates";
 import { LIBRARY_PAGE_PATH } from "./wowLibrary";
+import { QUESTS_PATH } from "./wowQuests";
 import { RARES_PAGE_PATH } from "./wowRares";
 import { WRITS_PATH } from "./wowWrits";
 
@@ -33,10 +34,11 @@ export const PHONE_WOW_PAGES: ReadonlySet<GameFeature["path"]> = new Set([
   CRATES_PATH,
   LIBRARY_PAGE_PATH,
   RARES_PAGE_PATH,
+  QUESTS_PATH,
 ]);
 
 /** Menu pages that also have a page per entry, one segment below them. */
-export const PHONE_WOW_DETAIL_PAGES: ReadonlySet<GameFeature["path"]> = new Set([CHARACTER_PAGE_PATH, CLASSES_PATH, ITEM_PAGE_PATH, RACES_PAGE_PATH, SPELLBOOK_PATH]);
+export const PHONE_WOW_DETAIL_PAGES: ReadonlySet<GameFeature["path"]> = new Set([CHARACTER_PAGE_PATH, CLASSES_PATH, ITEM_PAGE_PATH, QUESTS_PATH, RACES_PAGE_PATH, SPELLBOOK_PATH]);
 
 /**
  * Menu lines of the phone's own, where the website's description names things the app doesn't have yet or runs past
@@ -57,6 +59,7 @@ export const PHONE_WOW_DESCRIPTIONS: Readonly<Partial<Record<GameFeature["path"]
   [CRATES_PATH]: "Each crate's cheapest fill and cost per reward.",
   [LIBRARY_PAGE_PATH]: "Every library book, and the ones you've found.",
   [RARES_PAGE_PATH]: "Where rares spawn, their drops, a list to tick.",
+  [QUESTS_PATH]: "Who gives each quest, what to do, what you get.",
 };
 
 /** The menu's route inside the WoW stack. */

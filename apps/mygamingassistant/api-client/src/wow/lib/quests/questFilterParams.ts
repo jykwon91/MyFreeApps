@@ -1,4 +1,4 @@
-import { FACTION, type Faction } from "../../types/worldMap";
+import { QUEST_SIDES } from "../../data/quests/questSides";
 import type { QuestFilter } from "../../types/quests/questFilter";
 
 export const DEFAULT_QUEST_FILTER: QuestFilter = {
@@ -11,14 +11,12 @@ export const DEFAULT_QUEST_FILTER: QuestFilter = {
   seenInGame: false,
 };
 
-const SIDES: readonly Faction[] = [FACTION.alliance, FACTION.horde, FACTION.neutral];
-
 /** Reads the quest filter from URL search params. */
 export function parseQuestFilter(params: URLSearchParams): QuestFilter {
   const q = params.get("q") ?? "";
   const rawZone = params.get("zone");
   const zoneId = rawZone !== null ? (Number.isFinite(Number(rawZone)) ? Number(rawZone) : null) : null;
-  const side = SIDES.find((s) => s === params.get("side")) ?? null;
+  const side = QUEST_SIDES.find((s) => s === params.get("side")) ?? null;
   const rawMin = params.get("min");
   const rawMax = params.get("max");
   const minLevel = rawMin !== null && Number.isFinite(Number(rawMin)) ? Number(rawMin) : null;
