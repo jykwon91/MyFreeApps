@@ -1,4 +1,5 @@
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
+import { formatCount } from "@mygamingassistant/api-client/wow/lib/character/formatCount";
 import { fileIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIconUrls";
 import type { LegacyChallenge } from "@mygamingassistant/api-client/wow/types/legacy/legacyChallenge";
 
@@ -26,7 +27,10 @@ export default function LegacyChallengeRow({ challenge, checked, onToggle }: Leg
           <span className="block text-sm text-muted-foreground">{challenge.text}</span>
         </span>
         <span className="shrink-0 text-sm tabular-nums">
-          +{challenge.points} {challenge.points === 1 ? "point" : "points"}
+          <span aria-hidden>
+            +{challenge.points} {challenge.points === 1 ? "point" : "points"}
+          </span>
+          <span className="sr-only">{formatCount(challenge.points, "point", "points")}</span>
         </span>
       </label>
     </li>

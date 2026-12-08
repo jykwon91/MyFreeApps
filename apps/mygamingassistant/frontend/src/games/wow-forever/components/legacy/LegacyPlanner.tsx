@@ -4,6 +4,9 @@ import LegacyNodeDetails from "@/games/wow-forever/components/legacy/LegacyNodeD
 import LegacyTreeTabs from "@/games/wow-forever/components/legacy/LegacyTreeTabs";
 import LegacyTreeView from "@/games/wow-forever/components/legacy/LegacyTreeView";
 import TalentShareBar from "@/games/wow-forever/components/talents/TalentShareBar";
+import { LEGACY_COPY } from "@mygamingassistant/api-client/wow/data/legacy/legacyCopy";
+import { useUndoToast } from "@/games/wow-forever/hooks/useUndoToast";
+import { legacyPlanHref } from "@mygamingassistant/api-client/wow/lib/legacy/legacyPlanParams";
 import { addBlock, removeBlock, totalSpent } from "@mygamingassistant/api-client/wow/lib/legacy/legacyRules";
 import type { LegacyData } from "@mygamingassistant/api-client/wow/types/legacy/legacyData";
 import type { LegacyPlanState } from "@mygamingassistant/api-client/wow/types/legacy/legacyPlanState";
@@ -20,8 +23,9 @@ interface Picked {
 
 /** The three trees (tabs below `lg`), the picked talent's details, Copy link and Reset. */
 export default function LegacyPlanner({ data, planState }: LegacyPlannerProps) {
-  const { plan, brokenLink, add, remove, reset } = planState;
+  const { plan, brokenLink, add, remove, reset, restore } = planState;
   const [activeTree, setActiveTree] = useState(0);
+  const showUndo = useUndoToast();
   const [picked, setPicked] = useState<Picked | null>(null);
   const nodes = data.trees.flatMap((tree) => tree.nodes);
   const cols = Math.max(...nodes.map((n) => n.col)) + 1;
@@ -37,21 +41,28 @@ export default function LegacyPlanner({ data, planState }: LegacyPlannerProps) {
     remove(tree, node);
   }
 
+  function resetWithUndo() {
+    const before = plan;
+    reset();
+    setPicked(null);
+    showUndo(LEGACY_COPY.resetDone, () => restore(before));
+  }
+
   const pickedTree = picked ? data.trees[picked.tree] : null;
   return (
     <section aria-labelledby="legacy-planner-heading" className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="legacy-planner-heading" className="text-lg font-semibold">
-          Plan a character's Legacy talents
+          {LEGACY_COPY.plannerHeading}
         </h2>
-        <TalentShareBar canReset={totalSpent(plan) > 0} onReset={reset} />
+        <TalentShareBar href={legacyPlanHref(plan)} canReset={totalSpent(plan) > 0} onReset={resetWithUndo} />
       </div>
       <p className="text-sm text-muted-foreground">
-        Click or tap a talent to add a point. Right-click, long-press or use − to take one out.
+        {LEGACY_COPY.spendHint}
       </p>
       {brokenLink ? (
         <p role="alert" className="rounded-md border border-amber-500/60 p-3 text-sm" data-testid="legacy-broken-link">
-          That plan link doesn't work, so the planner starts empty.
+          {LEGACY_COPY.brokenLink}
         </p>
       ) : null}
       <LegacyTreeTabs trees={data.trees} plan={plan} active={activeTree} onChange={setActiveTree} />
@@ -82,7 +93,7 @@ export default function LegacyPlanner({ data, planState }: LegacyPlannerProps) {
         />
       ) : (
         <p className="rounded-xl border border-dashed p-3 text-sm text-muted-foreground">
-          Pick a talent to read what it does.
+          {LEGACY_COPY.pickHint}
         </p>
       )}
     </section>

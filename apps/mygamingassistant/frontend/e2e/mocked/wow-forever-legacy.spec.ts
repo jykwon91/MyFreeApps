@@ -75,7 +75,7 @@ test("spend points, hit a gate and the cap, share the plan, then reset", async (
   await addPoints(page, BOUNTIFUL_HARVEST, 5);
   await addPoints(page, WELL_RESTED, 5);
   await addPoints(page, REINFORCE, 1);
-  await expect(page.getByTestId("legacy-points-spent")).toHaveText("16 / 16 spent");
+  await expect(page.getByTestId("legacy-points-spent")).toHaveText("16 of 16 spent");
   await expect(page.getByTestId("legacy-points-left")).toHaveText("0 points left");
   await node(page, THRILL).click();
   await expect(node(page, THRILL)).toHaveAttribute("data-rank", "0");
@@ -97,6 +97,22 @@ test("spend points, hit a gate and the cap, share the plan, then reset", async (
   await expect(page.getByTestId("legacy-points-left")).toHaveText("16 points left");
   await expect(node(page, WORKING_OVERTIME)).toHaveAttribute("data-rank", "0");
   await expect(page).not.toHaveURL(/[?&]b=/);
+
+  // The toast says what was reset, and Undo puts the plan back.
+  await expect(page.getByText("Reset your Legacy plan", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(node(page, WELL_RESTED)).toHaveAttribute("data-rank", "5");
+  await expect(page.getByTestId("legacy-points-left")).toHaveText("0 points left");
+  await expect(page).toHaveURL(/[?&]b=1-55-5-001/);
+});
+
+test("a locked node is dashed, not dimmed, and its rank is spoken in words", async ({ page }) => {
+  await page.goto(LEGACY);
+  const locked = node(page, DEDICATED_STUDY);
+  await expect(locked).toHaveAccessibleName("Dedicated Study, locked, rank 0 of 1");
+  await expect(locked).toHaveCSS("border-top-style", "dashed");
+  await expect(locked).toHaveCSS("opacity", "1");
+  await expect(locked).toHaveCSS("filter", "none");
 });
 
 test("the 10-point gate opens after 10 points in the tree", async ({ page }) => {

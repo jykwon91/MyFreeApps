@@ -1,6 +1,6 @@
 import { Minus, Plus } from "lucide-react";
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
-import { LEGACY_UNKNOWN } from "@mygamingassistant/api-client/wow/data/legacy/legacyConfig";
+import { LEGACY_COPY } from "@mygamingassistant/api-client/wow/data/legacy/legacyCopy";
 import { fileIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIconUrls";
 import type { LegacyNode } from "@mygamingassistant/api-client/wow/types/legacy/legacyNode";
 
@@ -29,7 +29,7 @@ export default function LegacyNodeDetails({
       <div className="flex items-start gap-3">
         <GameIcon icon={fileIcon(node.icon)} size={48} alt="" />
         <div className="min-w-0 flex-1">
-          <h3 className="font-semibold">{node.comingLater ? "Coming in a future update" : node.name}</h3>
+          <h3 className="font-semibold">{node.comingLater ? LEGACY_COPY.details.comingLater : node.name}</h3>
           <p className="text-sm text-muted-foreground">
             {treeName}
             {node.comingLater ? null : ` · rank ${rank} of ${node.maxRanks}`}
@@ -37,10 +37,10 @@ export default function LegacyNodeDetails({
           </p>
         </div>
       </div>
-      <p className="text-sm">{node.text ?? "The game files' text for this talent couldn't be read."}</p>
+      <p className="text-sm">{node.text ?? LEGACY_COPY.details.textMissing}</p>
       {!node.comingLater && node.maxRanks > 1 ? (
         <p className="text-sm text-muted-foreground">
-          The game files give one value for this talent. How it grows with each rank: {LEGACY_UNKNOWN.perRank}
+          {LEGACY_COPY.details.perRank}
         </p>
       ) : null}
       {node.comingLater ? null : (

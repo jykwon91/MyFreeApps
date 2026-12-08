@@ -1,4 +1,5 @@
 import type { TalentBuild } from "./talentBuild";
+import type { TalentBuildSnapshot } from "./talentBuildSnapshot";
 import type { TalentOrderEntry } from "./talentOrderEntry";
 
 /** The calculator's build, level and spend order — all kept in the URL. */
@@ -19,4 +20,6 @@ export interface TalentBuildState {
   remove: (tree: number, talent: number) => void;
   setLevel: (level: number) => void;
   reset: () => void;
+  /** Writes a build, level and order taken earlier (Reset's Undo). */
+  restore: (snapshot: TalentBuildSnapshot) => void;
 }

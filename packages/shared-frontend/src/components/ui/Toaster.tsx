@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import * as Toast from "@radix-ui/react-toast";
 import { XCircle, CheckCircle2, X } from "lucide-react";
 import ToastActionButton from "./ToastActionButton";
-import { subscribe } from "../../lib/toast-store";
+import { subscribe, subscribeDismiss } from "../../lib/toast-store";
 import type { ToastEvent } from "../../types/toast-event";
 import { TOAST_INTERACTIVE_STYLE } from "../../constants/toast-interactive-style";
 
@@ -15,6 +15,10 @@ export default function Toaster() {
     return subscribe((toast) => {
       setToasts((prev) => [...prev, toast]);
     });
+  }, []);
+
+  useEffect(() => {
+    return subscribeDismiss((id) => setToasts((prev) => prev.filter((t) => t.id !== id)));
   }, []);
 
   const handleOpenChange = useCallback((open: boolean, id: string) => {

@@ -5,7 +5,7 @@ import TalentTooltip from "@/games/wow-forever/components/talents/TalentTooltip"
 import { TALENT_CELL_RING } from "@mygamingassistant/api-client/wow/data/talents/talentCellStyles";
 import { TALENT_CELL_PX } from "@mygamingassistant/api-client/wow/data/talents/talentGridLayout";
 import { useHoverTooltip } from "@/games/wow-forever/hooks/useHoverTooltip";
-import { characterTalentCellLabel } from "@mygamingassistant/api-client/wow/lib/character/characterTalents";
+import { talentCellLabel, talentCellValue } from "@mygamingassistant/api-client/wow/lib/talents/talentCellLabel";
 import type { Talent } from "@mygamingassistant/api-client/wow/types/talents/talent";
 import type { TalentCellState } from "@mygamingassistant/api-client/wow/types/talents/talentCellState";
 
@@ -54,7 +54,7 @@ export default function CharacterTalentCell({
         type="button"
         ref={setRefs}
         tabIndex={tabbable ? 0 : -1}
-        aria-label={characterTalentCellLabel(talent, rank, state)}
+        aria-label={`${talentCellLabel(talent, state, {})}, ${talentCellValue(rank, talent.ranks.length).text}`}
         aria-describedby={tooltip.triggerProps["aria-describedby"]}
         aria-pressed={selected}
         data-testid="character-talent-cell"

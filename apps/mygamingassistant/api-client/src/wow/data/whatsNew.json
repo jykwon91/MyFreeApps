@@ -1,5 +1,11 @@
 [
   {
+    "date": "2026-12-08",
+    "title": "Talent and Legacy fixes: Undo for Reset, clearer locked talents",
+    "summary": "Reset on the talent calculator and the Legacy planner now shows an Undo button. Tapping a talent that can't take a point no longer wipes the Spend order list. Locked talents are drawn with a dashed border instead of being dimmed, so their rank stays readable, and the Undo last point button is bigger. Screen readers now read talent and Legacy names in words, and Try again on the Legacy planner reloads the data instead of the whole page.",
+    "to": "/wow-forever/talents"
+  },
+  {
     "date": "2026-12-07",
     "title": "Undo for cleared ticks, and ranges that work backwards",
     "summary": "Clearing your seen / killed rares, found library books, manual dungeon ticks or any checklist now shows an Undo button. Unticking a quest step that also unticks the ones after it says so and can be undone. On Quests and Rares, typing a higher level in \"from\" than in \"to\" now shows the quests or rares between the two instead of an empty list. A tick for a rare or book that a data refresh removed is no longer lost when you tick another.",

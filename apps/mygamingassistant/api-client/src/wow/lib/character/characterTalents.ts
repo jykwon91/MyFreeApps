@@ -1,9 +1,4 @@
-import {
-  MAX_TALENT_LEVEL,
-  MIN_TALENT_LEVEL,
-  TALENT_BUILD_PARAM,
-  TALENT_LEVEL_PARAM,
-} from "../../data/talents/talentConfig";
+import { MAX_TALENT_LEVEL, MIN_TALENT_LEVEL } from "../../data/talents/talentConfig";
 import {
   CALCULATOR_ILLEGAL_REASON,
   CALCULATOR_UNKNOWN_REASON,
@@ -11,7 +6,7 @@ import {
   TALENTS_FAILED_SUMMARY,
 } from "../../data/character/characterTalentsConfig";
 import { formatCount } from "./formatCount";
-import { encodeTalentBuild } from "../talents/talentBuildCode";
+import { talentBuildHref } from "../talents/talentBuildHref";
 import { isLegalBuild, pointsForLevel, totalPoints, treePoints } from "../talents/talentRules";
 import type { WowClassId } from "../../data/classes";
 import type { CharacterCalculatorLink } from "../../types/character/characterCalculatorLink";
@@ -22,9 +17,7 @@ import type { CharacterTalentPicked } from "../../types/character/characterTalen
 import type { CharacterTalentGroup } from "../../types/character/characterTalentGroup";
 import type { CharacterTalentSet } from "../../types/character/characterTalentSet";
 import type { CharacterTalentTreeSummary } from "../../types/character/characterTalentTreeSummary";
-import type { Talent } from "../../types/talents/talent";
 import type { TalentBuild } from "../../types/talents/talentBuild";
-import type { TalentCellState } from "../../types/talents/talentCellState";
 import type { TalentPosition } from "../../types/talents/talentPosition";
 import type { TalentTree } from "../../types/talents/talentTree";
 
@@ -78,21 +71,12 @@ export function calculatorLink(classId: WowClassId, trees: readonly TalentTree[]
   if (set.unknown > 0) return { kind: "none", reason: CALCULATOR_UNKNOWN_REASON };
   if (points === 0) return { kind: "none", reason: null };
   if (!isLegalBuild(trees, set.build) || points > pointsForLevel(level)) return { kind: "none", reason: CALCULATOR_ILLEGAL_REASON };
-  const params = new URLSearchParams({ [TALENT_BUILD_PARAM]: encodeTalentBuild(set.build) });
-  if (level < MAX_TALENT_LEVEL) params.set(TALENT_LEVEL_PARAM, String(level));
-  return { kind: "link", href: `/wow-forever/talents/${classId}?${params.toString()}` };
+  return { kind: "link", href: talentBuildHref(classId, set.build, Math.min(level, MAX_TALENT_LEVEL), null) };
 }
 
 /** "1 talent isn't" / "3 talents aren't" — the footnote's subject. */
 export function formatUnknownTalents(n: number): string {
   return n === 1 ? "1 talent isn't" : `${n} talents aren't`;
-}
-
-/** A read-only cell's screen-reader name: "Pandemic, rank 3 of 3", plus "not open yet" while its row or prerequisite is missing. */
-export function characterTalentCellLabel(talent: Talent, rank: number, state: TalentCellState): string {
-  const label = `${talent.name}, rank ${rank} of ${talent.ranks.length}`;
-  if (state === "locked") return `${label}, not open yet`;
-  return label;
 }
 
 /** The opened talent and the character's rank in it, or null when none is open. */

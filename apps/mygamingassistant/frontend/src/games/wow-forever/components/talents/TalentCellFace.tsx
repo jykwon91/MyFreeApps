@@ -1,6 +1,6 @@
 import clsx from "clsx";
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
-import { TALENT_RANK_TEXT } from "@mygamingassistant/api-client/wow/data/talents/talentCellStyles";
+import { TALENT_ICON_LOCKED, TALENT_RANK_TEXT } from "@mygamingassistant/api-client/wow/data/talents/talentCellStyles";
 import { fileIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIconUrls";
 import type { Talent } from "@mygamingassistant/api-client/wow/types/talents/talent";
 import type { TalentCellState } from "@mygamingassistant/api-client/wow/types/talents/talentCellState";
@@ -15,7 +15,7 @@ interface TalentCellFaceProps {
 export default function TalentCellFace({ talent, rank, state }: TalentCellFaceProps) {
   return (
     <>
-      <GameIcon icon={fileIcon(talent.icon)} size={48} alt="" className="pointer-events-none" />
+      <GameIcon icon={fileIcon(talent.icon)} size={48} alt="" className={clsx("pointer-events-none", state === "locked" && TALENT_ICON_LOCKED)} />
       <span
         aria-hidden
         className={clsx(

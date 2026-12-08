@@ -19,3 +19,8 @@ export function categoryTicks(category: LegacyCategory, ticked: ReadonlySet<stri
   const all = category.groups.flatMap((group) => group.challenges);
   return [all.filter((c) => ticked.has(c.id)).length, all.length];
 }
+
+/** "4 of 27 done": a count in words, which a screen reader reads as written. */
+export function challengeCountText(done: number, total: number): string {
+  return `${done} of ${total} done`;
+}

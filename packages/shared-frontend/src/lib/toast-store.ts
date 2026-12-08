@@ -5,13 +5,15 @@ import type { ToastVariant } from "../types/toast-variant";
 type Listener = (toast: ToastEvent) => void;
 
 const listeners = new Set<Listener>();
+const dismissListeners = new Set<(id: string) => void>();
 
 function subscribe(listener: Listener): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);
 }
 
-function dispatch(message: string, variant: ToastVariant, action?: ToastAction): void {
+/** Shows a toast and returns its id, for `dismiss`. `showError` and `showSuccess` are this without the id. */
+function showToast(message: string, variant: ToastVariant, action?: ToastAction): string {
   const event: ToastEvent = {
     id: crypto.randomUUID(),
     message,
@@ -19,15 +21,26 @@ function dispatch(message: string, variant: ToastVariant, action?: ToastAction):
     action,
   };
   listeners.forEach((listener) => listener(event));
+  return event.id;
 }
 
 function showError(message: string, action?: ToastAction): void {
-  dispatch(message, "error", action);
+  showToast(message, "error", action);
 }
 
 /** An `action` adds a button such as "Undo". */
 function showSuccess(message: string, action?: ToastAction): void {
-  dispatch(message, "success", action);
+  showToast(message, "success", action);
 }
 
-export { subscribe, showError, showSuccess };
+function subscribeDismiss(listener: (id: string) => void): () => void {
+  dismissListeners.add(listener);
+  return () => dismissListeners.delete(listener);
+}
+
+/** Closes a toast early (one whose action no longer applies, say). A toast already gone is ignored. */
+function dismiss(id: string): void {
+  dismissListeners.forEach((listener) => listener(id));
+}
+
+export { subscribe, subscribeDismiss, dismiss, showToast, showError, showSuccess };

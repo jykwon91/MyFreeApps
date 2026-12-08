@@ -22,6 +22,3 @@ export const LEGACY_UNKNOWN = {
   linkRule: "Not known yet",
   perRank: "Not known yet",
 } as const;
-
-/** The Legacy data's load states (`LegacyState.status`). */
-export const LEGACY_STATUS = { loading: "loading", ready: "ready", error: "error" } as const;

@@ -3,6 +3,7 @@ import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
 import TalentRankText from "@/games/wow-forever/components/talents/TalentRankText";
 import { fileIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIconUrls";
 import { talentBlockMessage } from "@mygamingassistant/api-client/wow/lib/talents/talentBlockMessage";
+import { talentCellValue } from "@mygamingassistant/api-client/wow/lib/talents/talentCellLabel";
 import { allTalentRankLines, talentRankLines, isChangedInForever } from "@mygamingassistant/api-client/wow/lib/talents/talentRankLines";
 import { addBlock, removeBlock } from "@mygamingassistant/api-client/wow/lib/talents/talentRules";
 import type { TalentBuild } from "@mygamingassistant/api-client/wow/types/talents/talentBuild";
@@ -57,9 +58,10 @@ export default function TalentDetails({
           <h2 className="font-semibold">{talent.name}</h2>
           <p className="text-sm text-muted-foreground">
             {tree.name} · row {talent.tier + 1} ·{" "}
-            <span className="tabular-nums" data-testid="talent-details-rank">
+            <span aria-hidden className="tabular-nums" data-testid="talent-details-rank">
               rank {rank}/{talent.ranks.length}
             </span>
+            <span className="sr-only">{talentCellValue(rank, talent.ranks.length).text}</span>
             {compareMode && changed ? (
               <span className="ml-2 rounded-sm bg-indigo-100 px-1.5 text-xs font-medium text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300" data-testid="talent-compare-changed-badge">
                 Changed in Forever
