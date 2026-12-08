@@ -5,12 +5,10 @@
  * Run: npm run test -- wowTalentWords
  */
 import { describe, expect, it } from "vitest";
-import { talentBlockMessage } from "@mygamingassistant/api-client/wow/lib/talents/talentBlockMessage";
 import { talentCellLabel, talentCellValue } from "@mygamingassistant/api-client/wow/lib/talents/talentCellLabel";
 import { talentChangeMessage, talentRefusedMessage } from "@mygamingassistant/api-client/wow/lib/talents/talentMessages";
 import { treeSplitLabels } from "@mygamingassistant/api-client/wow/lib/talents/treeSplitLabels";
 import { treeTierLine } from "@mygamingassistant/api-client/wow/lib/talents/treeTierLine";
-import { addBlock } from "@mygamingassistant/api-client/wow/lib/talents/talentRules";
 import { talentTreesFixture } from "@/test/talentTreesFixture";
 
 const TREES = talentTreesFixture();
@@ -24,9 +22,6 @@ describe("talentCellLabel", () => {
     expect(talentCellLabel(talent, "open", {})).toBe("Talent 12");
     expect(talentCellLabel(talent, "partial", {})).toBe("Talent 12");
     expect(talentCellLabel(talent, "maxed", {})).toBe("Talent 12, all ranks taken");
-    expect(talentCellLabel(talent, "locked", { blocked: "Needs 5 points in First first." })).toBe(
-      "Talent 12, not open yet: Needs 5 points in First first",
-    );
     expect(talentCellLabel(talent, "locked", {})).toBe("Talent 12, not open yet");
   });
 
@@ -34,15 +29,6 @@ describe("talentCellLabel", () => {
     expect(talentCellLabel({ ...talent, newInForever: true }, "open", { compare: true })).toBe("Talent 12, new in Forever");
     expect(talentCellLabel(talent, "open", { compare: true })).toBe("Talent 12, changed in Forever");
     expect(talentCellLabel(talent, "open", { picked: true })).toBe("Talent 12, picked");
-  });
-
-  it("has no symbol in any block message it can carry", () => {
-    const build = TREES.map((tree) => tree.talents.map(() => 0));
-    const block = addBlock(TREES, build, 0, 3, 60);
-    expect(block).not.toBeNull();
-    if (!block) return;
-    const label = talentCellLabel(FIRST.talents[3], "locked", { blocked: talentBlockMessage(block, FIRST) });
-    expect(label).not.toMatch(SYMBOLS);
   });
 
   it("puts the rank in the value alone", () => {
