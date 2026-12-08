@@ -6,12 +6,6 @@ import { DUNGEON_SKELETON, DUNGEON_TEST_IDS, DUNGEONS_MESSAGES } from "../../../
 export default function DungeonSkeleton() {
   const { colors, spacing, radius, fontSize } = useTheme();
   const card = { gap: spacing.sm, padding: spacing.lg, borderWidth: 1, borderRadius: radius.md, borderColor: colors.border, backgroundColor: colors.card } as const;
-  const lines = (count: number, testID: string, width: string) =>
-    Array.from({ length: count }, (_, index) => (
-      <View key={index} testID={testID}>
-        <Skeleton height={fontSize.md} width={width as `${number}%`} />
-      </View>
-    ));
   return (
     <LoadingRegion label={DUNGEONS_MESSAGES.loadingDungeon} style={{ gap: spacing.lg }}>
       <View style={{ gap: spacing.xs }} testID={DUNGEON_TEST_IDS.header}>
@@ -32,8 +26,16 @@ export default function DungeonSkeleton() {
         <View testID={DUNGEON_TEST_IDS.zone}>
           <Skeleton height={fontSize.md} width="60%" />
         </View>
-        {lines(DUNGEON_SKELETON.flights, DUNGEON_TEST_IDS.flight, "70%")}
-        {lines(DUNGEON_SKELETON.doors, DUNGEON_TEST_IDS.door, "45%")}
+        {Array.from({ length: DUNGEON_SKELETON.flights }, (_, index) => (
+          <View key={index} testID={DUNGEON_TEST_IDS.flight}>
+            <Skeleton height={fontSize.md} width="70%" />
+          </View>
+        ))}
+        {Array.from({ length: DUNGEON_SKELETON.doors }, (_, index) => (
+          <View key={index} testID={DUNGEON_TEST_IDS.door}>
+            <Skeleton height={fontSize.md} width="45%" />
+          </View>
+        ))}
       </View>
       <View testID={DUNGEON_TEST_IDS.factionBar}>
         <Skeleton height={MIN_TOUCH_TARGET} />
