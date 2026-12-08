@@ -10,9 +10,9 @@ import WowFormScroll from "../shared/WowFormScroll";
 export default function TalentsSkeleton() {
   const { colors, spacing, fontSize } = useTheme();
   return (
-    <View style={{ flex: 1 }}>
+    <LoadingRegion label={TALENT_MESSAGES.loading} style={{ flex: 1 }}>
       <WowFormScroll testID={TALENTS_TEST_IDS.screen}>
-        <LoadingRegion label={TALENT_MESSAGES.loading} style={{ gap: spacing.lg }}>
+        <View style={{ gap: spacing.lg }}>
           <View style={{ gap: spacing.sm }} testID={TALENTS_TEST_IDS.level}>
             <View style={{ flexDirection: "row", alignItems: "flex-end", gap: spacing.sm }}>
               <Skeleton height={MIN_TOUCH_TARGET} width={MIN_TOUCH_TARGET} />
@@ -40,12 +40,12 @@ export default function TalentsSkeleton() {
           <View style={{ minHeight: MIN_TOUCH_TARGET, justifyContent: "center", borderTopWidth: 1, borderColor: colors.border }} testID={TALENTS_TEST_IDS.about}>
             <Skeleton height={fontSize.md} width="55%" />
           </View>
-        </LoadingRegion>
+        </View>
       </WowFormScroll>
       <View style={{ gap: spacing.sm, padding: spacing.lg, borderTopWidth: 1, borderColor: colors.border }} testID={TALENTS_TEST_IDS.bar}>
         <Skeleton height={fontSize.md} width="70%" />
         <Skeleton height={fontSize.sm} width="30%" />
       </View>
-    </View>
+    </LoadingRegion>
   );
 }
