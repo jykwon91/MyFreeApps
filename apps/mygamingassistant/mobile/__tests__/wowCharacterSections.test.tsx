@@ -5,6 +5,7 @@ import { baseApi } from "@platform/core/store/baseApi";
 import { serve } from "@platform/mobile/test-support/fakeServer";
 import type { FakeRoute } from "@platform/mobile/test-support/types/FakeRoute";
 import { act, fireEvent, screen, within } from "@testing-library/react-native";
+import { router } from "expo-router";
 import { AccessibilityInfo } from "react-native";
 import { CHARACTER_MESSAGES, CHARACTER_TEST_IDS } from "../src/constants/wowCharacter";
 import { STANDING_BAR_TONE } from "../src/constants/wowStandingBars";
@@ -418,9 +419,10 @@ describe("the links to pages the app doesn't have yet", () => {
     await screen.findByTestId(CHARACTER_TEST_IDS.talentSet);
   }
 
-  it("stay plain names and text while the app lacks the page: only the dungeons, which it has, are links", async () => {
+  it("stay plain names and text while the app lacks the page: only the dungeons and the calculator, which it has, are links", async () => {
     await openEverything();
     expect(screen.getAllByRole("link").map((link) => link.props.accessibilityLabel ?? within(link).queryAllByText(/./)[0]?.props.children)).toEqual([
+      "Open in the talent calculator",
       "Deadmines",
       "Scarlet Monastery: Cathedral",
       "Stratholme: Live",
@@ -430,7 +432,16 @@ describe("the links to pages the app doesn't have yet", () => {
     expect(screen.getAllByTestId(CHARACTER_TEST_IDS.dungeonRow)[0]).toHaveProp("accessible", false);
   });
 
-  it("become links to the website's paths once the app has them: the dungeon, the profession guide, each recipe and the calculator", async () => {
+  it("open the character's talents in the calculator as the same build, and Back returns to the sheet", async () => {
+    await openEverything();
+    await fireEvent.press(screen.getByRole("link", { name: "Open in the talent calculator" }));
+    expect(screen).toHavePathname("/wow-forever/talents/warlock");
+    expect(await screen.findByText(/^8 of \d+ points spent$/)).toBeTruthy();
+    await act(async () => router.back());
+    expect(await screen.findByTestId(CHARACTER_TEST_IDS.talentSet)).toBeTruthy();
+  });
+
+  it("become links to the website's paths once the app has them: the dungeon, the profession guide and each recipe", async () => {
     jest.mocked(wowPhoneHref).mockImplementation((href) => href as never);
     await openEverything();
     const links = screen.getAllByRole("link").map((link) => link.props.accessibilityLabel ?? within(link).queryAllByText(/./)[0]?.props.children);

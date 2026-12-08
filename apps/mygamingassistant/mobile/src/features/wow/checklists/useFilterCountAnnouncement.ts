@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useTickAnnouncement } from "./useTickAnnouncement";
+import { useSettledAnnouncement } from "../shared/useSettledAnnouncement";
 
 /**
  * Reads a list's count out once the changes stop, for a change of search or filter only: `key` names what the list is filtered by,
@@ -9,7 +9,7 @@ import { useTickAnnouncement } from "./useTickAnnouncement";
 export function useFilterCountAnnouncement(key: string, text: string, delayMs: number, hasInteracted: boolean): void {
   const [announced, setAnnounced] = useState({ key, text });
   if (announced.key !== key) setAnnounced({ key, text });
-  const announceCount = useTickAnnouncement(delayMs);
+  const announceCount = useSettledAnnouncement(delayMs);
   useEffect(() => {
     if (hasInteracted) announceCount(announced.text);
   }, [announced, hasInteracted, announceCount]);

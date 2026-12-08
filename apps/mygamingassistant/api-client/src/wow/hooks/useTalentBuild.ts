@@ -2,9 +2,11 @@ import { useCallback, useMemo } from "react";
 import { MAX_TALENT_LEVEL } from "../data/talents/talentConfig";
 import { removeFromOrder, settleOrder } from "../lib/talents/talentOrderCode";
 import { readTalentBuild, writeTalentBuild } from "../lib/talents/talentBuildParams";
-import { addBlock, addPoint, emptyBuild, minimumLevel, removeBlock, removePoint, totalPoints } from "../lib/talents/talentRules";
+import { addBlock, addPoint, emptyBuild, minimumLevel, pointsForLevel, removeBlock, removePoint, totalPoints } from "../lib/talents/talentRules";
+import type { TalentBlock } from "../types/talents/talentBlock";
 import type { TalentBuildSnapshot } from "../types/talents/talentBuildSnapshot";
 import type { TalentBuildState } from "../types/talents/talentBuildState";
+import type { TalentChangeResult } from "../types/talents/talentChangeResult";
 import type { TalentTree } from "../types/talents/talentTree";
 import { useWowSearchParams } from "./useWowSearchParams";
 
@@ -36,36 +38,57 @@ export function useTalentBuild(trees: readonly TalentTree[]): TalentBuildState {
     [setParams, trees],
   );
 
+  /** Runs one point's change against the newest query, and says what it did (the setter calls `update` once, before it returns). */
+  const changePoint = useCallback(
+    (tree: number, talent: number, update: (read: TalentBuildSnapshot) => TalentBuildSnapshot | TalentBlock): TalentChangeResult => {
+      const outcome: { result?: TalentChangeResult } = {};
+      change((read) => {
+        const next = update(read);
+        if ("kind" in next) {
+          outcome.result = { ok: false, block: next };
+          return null;
+        }
+        outcome.result = { ok: true, rank: next.build[tree][talent], pointsLeft: pointsForLevel(next.level) - totalPoints(next.build) };
+        return next;
+      });
+      if (!outcome.result) throw new Error("The search params setter didn't run the update");
+      return outcome.result;
+    },
+    [change],
+  );
+
   const add = useCallback(
     (tree: number, talent: number) =>
-      change((r) =>
-        addBlock(trees, r.build, tree, talent, r.level)
-          ? null
-          : {
-              build: addPoint(trees, r.build, tree, talent, r.level),
-              level: r.level,
-              // Append to the order. One starts only from an empty build: an older ?b=-only link has points
-              // no order accounts for, and an order that can't replay to the build would never read back.
-              order: nextOrder(r, tree, talent),
-            },
+      changePoint(
+        tree,
+        talent,
+        (r) =>
+          addBlock(trees, r.build, tree, talent, r.level) ?? {
+            build: addPoint(trees, r.build, tree, talent, r.level),
+            level: r.level,
+            // Append to the order. One starts only from an empty build: an older ?b=-only link has points
+            // no order accounts for, and an order that can't replay to the build would never read back.
+            order: nextOrder(r, tree, talent),
+          },
       ),
-    [change, trees],
+    [changePoint, trees],
   );
 
   const remove = useCallback(
     (tree: number, talent: number) =>
-      change((r) =>
-        removeBlock(trees, r.build, tree, talent)
-          ? null
-          : {
-              build: removePoint(trees, r.build, tree, talent),
-              level: r.level,
-              // Drop this talent's last entry, then reorder so later points that
-              // relied on it still replay legally.
-              order: r.order !== null ? settleOrder(removeFromOrder(r.order, tree, talent), trees) : null,
-            },
+      changePoint(
+        tree,
+        talent,
+        (r) =>
+          removeBlock(trees, r.build, tree, talent) ?? {
+            build: removePoint(trees, r.build, tree, talent),
+            level: r.level,
+            // Drop this talent's last entry, then reorder so later points that
+            // relied on it still replay legally.
+            order: r.order !== null ? settleOrder(removeFromOrder(r.order, tree, talent), trees) : null,
+          },
       ),
-    [change, trees],
+    [changePoint, trees],
   );
 
   const setLevel = useCallback(
