@@ -1,9 +1,4 @@
-import {
-  MAX_TALENT_LEVEL,
-  MIN_TALENT_LEVEL,
-  TALENT_BUILD_PARAM,
-  TALENT_LEVEL_PARAM,
-} from "../../data/talents/talentConfig";
+import { MAX_TALENT_LEVEL, MIN_TALENT_LEVEL } from "../../data/talents/talentConfig";
 import {
   CALCULATOR_ILLEGAL_REASON,
   CALCULATOR_UNKNOWN_REASON,
@@ -11,7 +6,8 @@ import {
   TALENTS_FAILED_SUMMARY,
 } from "../../data/character/characterTalentsConfig";
 import { formatCount } from "./formatCount";
-import { encodeTalentBuild } from "../talents/talentBuildCode";
+import { talentBuildHref } from "../talents/talentBuildHref";
+import { talentCellValue } from "../talents/talentCellLabel";
 import { isLegalBuild, pointsForLevel, totalPoints, treePoints } from "../talents/talentRules";
 import type { WowClassId } from "../../data/classes";
 import type { CharacterCalculatorLink } from "../../types/character/characterCalculatorLink";
@@ -78,9 +74,7 @@ export function calculatorLink(classId: WowClassId, trees: readonly TalentTree[]
   if (set.unknown > 0) return { kind: "none", reason: CALCULATOR_UNKNOWN_REASON };
   if (points === 0) return { kind: "none", reason: null };
   if (!isLegalBuild(trees, set.build) || points > pointsForLevel(level)) return { kind: "none", reason: CALCULATOR_ILLEGAL_REASON };
-  const params = new URLSearchParams({ [TALENT_BUILD_PARAM]: encodeTalentBuild(set.build) });
-  if (level < MAX_TALENT_LEVEL) params.set(TALENT_LEVEL_PARAM, String(level));
-  return { kind: "link", href: `/wow-forever/talents/${classId}?${params.toString()}` };
+  return { kind: "link", href: talentBuildHref(classId, set.build, Math.min(level, MAX_TALENT_LEVEL), null) };
 }
 
 /** "1 talent isn't" / "3 talents aren't" — the footnote's subject. */
@@ -90,7 +84,7 @@ export function formatUnknownTalents(n: number): string {
 
 /** A read-only cell's screen-reader name: "Pandemic, rank 3 of 3", plus "not open yet" while its row or prerequisite is missing. */
 export function characterTalentCellLabel(talent: Talent, rank: number, state: TalentCellState): string {
-  const label = `${talent.name}, rank ${rank} of ${talent.ranks.length}`;
+  const label = `${talent.name}, ${talentCellValue(rank, talent.ranks.length).text}`;
   if (state === "locked") return `${label}, not open yet`;
   return label;
 }

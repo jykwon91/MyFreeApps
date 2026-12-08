@@ -1,6 +1,7 @@
 import clsx from "clsx";
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
+import { findClass } from "@mygamingassistant/api-client/wow/data/classes";
 import EmptyStateNote from "@/games/wow-forever/components/shared/EmptyStateNote";
 import TalentCompareToggle from "@/games/wow-forever/components/talents/TalentCompareToggle";
 import TalentDetails from "@/games/wow-forever/components/talents/TalentDetails";
@@ -10,9 +11,13 @@ import TalentShareBar from "@/games/wow-forever/components/talents/TalentShareBa
 import TalentTreeTabs from "@/games/wow-forever/components/talents/TalentTreeTabs";
 import TalentTreeView from "@/games/wow-forever/components/talents/TalentTreeView";
 import { TALENT_PICK_PARAM } from "@mygamingassistant/api-client/wow/data/talents/talentConfig";
+import { TALENTS_COPY } from "@mygamingassistant/api-client/wow/data/talents/talentsCopy";
+import { showUndoToast } from "@/games/wow-forever/lib/checklists/showUndoToast";
 import { useTalentBuild } from "@mygamingassistant/api-client/wow/hooks/useTalentBuild";
 import { findTalentPosition } from "@mygamingassistant/api-client/wow/lib/talents/findTalentPosition";
 import { mainTree } from "@mygamingassistant/api-client/wow/lib/talents/mainTree";
+import { talentBuildHref } from "@mygamingassistant/api-client/wow/lib/talents/talentBuildHref";
+import { treeSplitLabels } from "@mygamingassistant/api-client/wow/lib/talents/treeTierLine";
 import { formatPoints } from "@mygamingassistant/api-client/wow/lib/talents/formatPoints";
 import { pointsForLevel, totalPoints, treePoints } from "@mygamingassistant/api-client/wow/lib/talents/talentRules";
 import type { TalentClassData } from "@mygamingassistant/api-client/wow/types/talents/talentClassData";
@@ -20,7 +25,7 @@ import type { TalentPosition } from "@mygamingassistant/api-client/wow/types/tal
 
 /** One class's three trees, the level, points left, the picked talent and the share bar. */
 export default function TalentCalculator({ data }: { data: TalentClassData }) {
-  const { build, level, minLevel, brokenLink, order, add, remove, setLevel, reset } = useTalentBuild(data.trees);
+  const { build, level, minLevel, brokenLink, order, add, remove, setLevel, reset, restore } = useTalentBuild(data.trees);
   const [params] = useSearchParams();
   // A `?talent=` link opens on that talent; read once, so later picks are the player's own.
   const [linked] = useState(() => findTalentPosition(data.trees, params.get(TALENT_PICK_PARAM)));
@@ -30,6 +35,7 @@ export default function TalentCalculator({ data }: { data: TalentClassData }) {
   const spent = totalPoints(build);
   const available = pointsForLevel(level);
   const split = data.trees.map((_tree, i) => treePoints(build, i)).join(" / ");
+  const spokenSplit = treeSplitLabels(data.trees, build).map((tree) => tree.spoken).join(". ");
 
   function addTo(tree: number, talent: number) {
     add(tree, talent);
@@ -39,6 +45,14 @@ export default function TalentCalculator({ data }: { data: TalentClassData }) {
   function removeFrom(tree: number, talent: number) {
     remove(tree, talent);
     setPicked({ tree, talent });
+  }
+
+  /** Reset, with an Undo that puts back the build, level and spend order it took away. */
+  function resetWithUndo() {
+    const before = { build, level, order };
+    reset();
+    setPicked(null);
+    showUndoToast(TALENTS_COPY.resetDone(findClass(data.classId)?.name ?? "class"), () => restore(before));
   }
 
   /** Remove the talent at the last order entry (undo the most recent point). */
@@ -53,7 +67,7 @@ export default function TalentCalculator({ data }: { data: TalentClassData }) {
     <div className="space-y-4" data-testid="talent-calculator">
       {brokenLink ? (
         <p role="status" className="rounded-xl border border-amber-400 bg-card p-3 text-sm" data-testid="talent-broken-link">
-          That build link doesn't work for this class, so the trees start empty.
+          {TALENTS_COPY.brokenLink}
         </p>
       ) : null}
       <div className="flex flex-wrap items-end gap-x-6 gap-y-3 rounded-xl border bg-card p-4">
@@ -73,29 +87,30 @@ export default function TalentCalculator({ data }: { data: TalentClassData }) {
           </div>
           <div>
             <dt className="text-xs font-medium text-muted-foreground">Build</dt>
-            <dd className="tabular-nums" data-testid="talent-split">
-              {split}
+            <dd className="tabular-nums">
+              <span aria-hidden data-testid="talent-split">
+                {split}
+              </span>
+              <span className="sr-only">{spokenSplit}</span>
             </dd>
           </div>
         </dl>
         <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
           <TalentCompareToggle active={compareMode} onChange={setCompareMode} />
           <TalentShareBar
+            href={talentBuildHref(data.classId, build, level, order)}
             canReset={spent > 0}
-            onReset={() => {
-              reset();
-              setPicked(null);
-            }}
+            onReset={resetWithUndo}
           />
         </div>
       </div>
       {compareMode ? (
         <p className="text-xs text-muted-foreground" data-testid="talent-compare-note">
-          Blue outline: talent new in Forever, or its text changed from Classic Era. The Classic tree layout isn't shown — only what each talent says.
+          {TALENTS_COPY.compareNote}
         </p>
       ) : (
         <p className="text-xs text-muted-foreground">
-          Click or tap a talent to add a point. Right-click, long-press or use − to take one out.
+          {TALENTS_COPY.spendHint}
         </p>
       )}
       <TalentTreeTabs trees={data.trees} build={build} active={activeTree} onChange={setActiveTree} />
@@ -128,7 +143,7 @@ export default function TalentCalculator({ data }: { data: TalentClassData }) {
           onRemove={() => removeFrom(picked.tree, picked.talent)}
         />
       ) : (
-        <EmptyStateNote message="Pick a talent to see what each rank does and what it needs." />
+        <EmptyStateNote message={TALENTS_COPY.pickHint} />
       )}
       {order !== null ? (
         <TalentOrderList

@@ -5,6 +5,7 @@ import TalentClassPicker from "@/games/wow-forever/components/talents/TalentClas
 import TalentClassView from "@/games/wow-forever/components/talents/TalentClassView";
 import { findClass } from "@mygamingassistant/api-client/wow/data/classes";
 import { CLASSES_PATH } from "@mygamingassistant/api-client/wow/data/classes/classesConfig";
+import { TALENTS_COPY } from "@mygamingassistant/api-client/wow/data/talents/talentsCopy";
 import { useDocumentTitle } from "@/games/wow-forever/hooks/useDocumentTitle";
 
 const PAGE_TITLE = "Talent calculator";
@@ -20,7 +21,7 @@ export default function WowTalentsPage() {
     <div className="p-4 sm:p-8 space-y-4 max-w-6xl">
       <WowPageHeader
         title={wowClass ? `${wowClass.name} talents` : PAGE_TITLE}
-        subtitle="Plan a talent build for any level, with Forever's own talent text, and share it as a link."
+        subtitle={TALENTS_COPY.subtitle}
         backTo="/wow-forever"
         backLabel="Back to WoW Forever"
       />

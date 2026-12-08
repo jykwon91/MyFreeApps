@@ -2,20 +2,22 @@ import { useEffect, useRef, useState } from "react";
 import { Check, Link2, RotateCcw } from "lucide-react";
 import { showSuccess } from "@platform/ui";
 import { TALENT_COPIED_RESET_MS } from "@mygamingassistant/api-client/wow/data/talents/talentConfig";
+import { TALENTS_COPY } from "@mygamingassistant/api-client/wow/data/talents/talentsCopy";
 import { shareOrigin } from "@/games/wow-forever/web/shareOrigin";
 
 interface TalentShareBarProps {
+  /** The address to share, from the build or plan alone (never this page's own query). */
+  href: string;
   /** Nothing to reset when no point is spent. */
   canReset: boolean;
   onReset: () => void;
 }
 
 /**
- * "Copy link" (the address already holds the build, so the link is this page)
- * and "Reset". Where the clipboard is refused the link is shown selected to
+ * "Copy link" (to `href`) and "Reset". Where the clipboard is refused the link is shown selected to
  * copy by hand.
  */
-export default function TalentShareBar({ canReset, onReset }: TalentShareBarProps) {
+export default function TalentShareBar({ href, canReset, onReset }: TalentShareBarProps) {
   const [copied, setCopied] = useState(false);
   const [fallback, setFallback] = useState<string | null>(null);
   const timer = useRef<number | undefined>(undefined);
@@ -27,13 +29,13 @@ export default function TalentShareBar({ canReset, onReset }: TalentShareBarProp
   }, [fallback]);
 
   async function copy() {
-    const url = `${shareOrigin()}${window.location.pathname}${window.location.search}`;
+    const url = `${shareOrigin()}${href}`;
     window.clearTimeout(timer.current);
     try {
       await navigator.clipboard.writeText(url);
       setFallback(null);
       setCopied(true);
-      showSuccess("Link copied — anyone who opens it sees this build.");
+      showSuccess(TALENTS_COPY.shareCopied);
       timer.current = window.setTimeout(() => setCopied(false), TALENT_COPIED_RESET_MS);
     } catch {
       setFallback(url);

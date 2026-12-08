@@ -1,5 +1,5 @@
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
-import { LEGACY_UNKNOWN } from "@mygamingassistant/api-client/wow/data/legacy/legacyConfig";
+import { LEGACY_COPY } from "@mygamingassistant/api-client/wow/data/legacy/legacyCopy";
 import { fileIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIconUrls";
 import type { LegacyReward } from "@mygamingassistant/api-client/wow/types/legacy/legacyReward";
 
@@ -13,10 +13,10 @@ export default function LegacyRewards({ rewards, rankMax }: LegacyRewardsProps) 
   return (
     <section aria-labelledby="legacy-rewards-heading" className="space-y-3">
       <h2 id="legacy-rewards-heading" className="text-lg font-semibold">
-        Account rank rewards
+        {LEGACY_COPY.rewards.heading}
       </h2>
       <p className="text-sm text-muted-foreground">
-        Your account's Legacy rank goes up to {rankMax}. How it goes up: {LEGACY_UNKNOWN.rankEarned}
+        {LEGACY_COPY.rewards.intro(rankMax)}
       </p>
       <ol className="space-y-2" data-testid="legacy-rewards">
         {rewards.map((reward) => (

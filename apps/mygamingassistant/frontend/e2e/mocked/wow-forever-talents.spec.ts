@@ -260,6 +260,46 @@ test("the undo button on the last order entry removes that point", async ({ page
   await expect(cell(page, IMPROVED_CHANNELING)).toHaveAttribute("data-rank", "1");
 });
 
+test("tapping a maxed talent keeps the spend order", async ({ page }) => {
+  await page.goto(MAGE);
+  for (let i = 0; i < 6; i += 1) await cell(page, IMPROVED_CHANNELING).click();
+  await expect(cell(page, IMPROVED_CHANNELING)).toHaveAttribute("data-rank", "5");
+  // The sixth tap was refused: the list still has five points and the address still carries the order.
+  await expect(page.getByTestId("talent-order-entries").getByRole("listitem")).toHaveCount(5);
+  expect(new URL(page.url()).searchParams.get("o")).toHaveLength(10);
+  // A refused tap on a closed row changes nothing either.
+  await cell(page, ARCANE_MEDITATION).click();
+  await expect(page.getByTestId("talent-order-entries").getByRole("listitem")).toHaveCount(5);
+  await expect(page.getByTestId("talent-order-undo")).toBeVisible();
+  const box = await page.getByTestId("talent-order-undo").boundingBox();
+  expect(box?.width).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET);
+  expect(box?.height).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET);
+});
+
+test("Reset says what it did and Undo puts the build and its order back", async ({ page }) => {
+  await page.goto(MAGE);
+  await cell(page, IMPROVED_CHANNELING).click();
+  await cell(page, IMPROVED_CHANNELING).click();
+  await page.getByRole("button", { name: "Reset" }).click();
+  await expect(page.getByText("Reset your Mage build", { exact: true })).toBeVisible();
+  await expect(cell(page, IMPROVED_CHANNELING)).toHaveAttribute("data-rank", "0");
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(cell(page, IMPROVED_CHANNELING)).toHaveAttribute("data-rank", "2");
+  await expect(page.getByTestId("talent-order-entries").getByRole("listitem")).toHaveCount(2);
+});
+
+test("a closed talent is dashed, not dimmed, and says why in words", async ({ page }) => {
+  await page.goto(MAGE);
+  const closed = cell(page, ARCANE_SUBTLETY);
+  await expect(closed).toHaveAttribute("data-state", "locked");
+  await expect(closed).toHaveCSS("border-top-style", "dashed");
+  await expect(closed).toHaveCSS("opacity", "1");
+  await expect(closed).toHaveCSS("filter", "none");
+  const name = (await closed.getAttribute("aria-label")) ?? "";
+  expect(name).toMatch(/^Arcane Subtlety, not open yet: .*, rank 0 of 2$/);
+  expect(name).not.toMatch(/[/?+→]/);
+});
+
 test("a share URL with ?o= reloads with the same order list", async ({ page, context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.goto(MAGE);

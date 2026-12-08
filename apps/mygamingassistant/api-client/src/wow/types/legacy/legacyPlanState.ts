@@ -8,4 +8,6 @@ export interface LegacyPlanState {
   add: (tree: number, node: number) => void;
   remove: (tree: number, node: number) => void;
   reset: () => void;
+  /** Writes a plan taken earlier (Reset's Undo). */
+  restore: (plan: LegacyPlan) => void;
 }

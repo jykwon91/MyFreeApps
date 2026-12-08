@@ -2,6 +2,7 @@ import { ChevronDown, ChevronUp, Undo2 } from "lucide-react";
 import { useState } from "react";
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
 import { MIN_TALENT_LEVEL } from "@mygamingassistant/api-client/wow/data/talents/talentConfig";
+import { TALENTS_COPY } from "@mygamingassistant/api-client/wow/data/talents/talentsCopy";
 import { fileIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIconUrls";
 import type { TalentOrderEntry } from "@mygamingassistant/api-client/wow/types/talents/talentOrderEntry";
 import type { TalentTree } from "@mygamingassistant/api-client/wow/types/talents/talentTree";
@@ -27,7 +28,7 @@ export default function TalentOrderList({ order, trees, onRemoveLast }: TalentOr
         data-testid="talent-order-list"
       >
         <p className="text-sm text-muted-foreground">
-          Spend a point to start recording the order.
+          {TALENTS_COPY.orderEmpty}
         </p>
       </section>
     );
@@ -47,7 +48,7 @@ export default function TalentOrderList({ order, trees, onRemoveLast }: TalentOr
         aria-controls="talent-order-entries"
       >
         <span className="font-semibold text-sm">
-          Spend order{" "}
+          {TALENTS_COPY.orderTitle}{" "}
           <span className="font-normal text-muted-foreground tabular-nums">
             ({order.length} {order.length === 1 ? "point" : "points"})
           </span>
@@ -88,11 +89,11 @@ export default function TalentOrderList({ order, trees, onRemoveLast }: TalentOr
                   <button
                     type="button"
                     onClick={onRemoveLast}
-                    aria-label={`Undo last point (${talentData?.name ?? "?"})`}
-                    className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border hover:bg-muted/40"
+                    aria-label={TALENTS_COPY.undoLast(talentData?.name ?? "?")}
+                    className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md border hover:bg-muted/40"
                     data-testid="talent-order-undo"
                   >
-                    <Undo2 aria-hidden className="h-3.5 w-3.5" />
+                    <Undo2 aria-hidden className="h-4 w-4" />
                   </button>
                 )}
               </li>

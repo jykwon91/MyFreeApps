@@ -1,4 +1,6 @@
 import LegacyCategorySection from "@/games/wow-forever/components/legacy/LegacyCategorySection";
+import { LEGACY_COPY } from "@mygamingassistant/api-client/wow/data/legacy/legacyCopy";
+import { challengeCountText } from "@mygamingassistant/api-client/wow/lib/legacy/legacyChallengeCounts";
 import type { LegacyCategory } from "@mygamingassistant/api-client/wow/types/legacy/legacyCategory";
 
 interface LegacyChallengesProps {
@@ -17,7 +19,7 @@ export default function LegacyChallenges({ categories, checked, doneCount, total
     <section aria-labelledby="legacy-challenges-heading" className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="legacy-challenges-heading" className="text-lg font-semibold">
-          Challenges that earn points
+          {LEGACY_COPY.challenges.heading}
         </h2>
         <button
           type="button"
@@ -25,15 +27,13 @@ export default function LegacyChallenges({ categories, checked, doneCount, total
           disabled={doneCount === 0}
           className="min-h-[44px] rounded-md border px-3 text-sm hover:bg-muted/40 disabled:opacity-40"
         >
-          Clear ticks
+          {LEGACY_COPY.challenges.clear}
         </button>
       </div>
       <p className="text-sm text-muted-foreground">
-        Each challenge earns its points once for the whole account. Tick the ones you've done:{" "}
-        <span data-testid="legacy-ticked-count">
-          {doneCount} of {total} done
-        </span>
-        . Ticks are saved in this browser only.
+        {LEGACY_COPY.challenges.introBefore}
+        <span data-testid="legacy-ticked-count">{challengeCountText(doneCount, total)}</span>
+        {LEGACY_COPY.challenges.introAfter}
       </p>
       <div className="space-y-2">
         {categories.map((category) => (

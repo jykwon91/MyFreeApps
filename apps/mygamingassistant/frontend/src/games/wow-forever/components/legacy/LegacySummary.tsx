@@ -1,5 +1,5 @@
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
-import { LEGACY_UNKNOWN } from "@mygamingassistant/api-client/wow/data/legacy/legacyConfig";
+import { LEGACY_COPY } from "@mygamingassistant/api-client/wow/data/legacy/legacyCopy";
 import { fileIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIconUrls";
 
 interface LegacySummaryProps {
@@ -17,7 +17,7 @@ export default function LegacySummary({ cap, spent, earned, pointIcon, firstRewa
     <section aria-label="Legacy summary" className="space-y-2" data-testid="legacy-summary">
       <div className="grid gap-2 sm:grid-cols-3">
         <div className="rounded-xl border bg-card p-3">
-          <p className="text-xs text-muted-foreground">This character</p>
+          <p className="text-xs text-muted-foreground">{LEGACY_COPY.summary.character}</p>
           <p className="flex items-center gap-2 text-lg font-semibold">
             <GameIcon icon={fileIcon(pointIcon)} size={24} alt="" />
             <span data-testid="legacy-points-spent">
@@ -25,31 +25,28 @@ export default function LegacySummary({ cap, spent, earned, pointIcon, firstRewa
             </span>
           </p>
           <p className="text-sm" data-testid="legacy-points-left" aria-live="polite">
-            {left} {left === 1 ? "point" : "points"} left
+            {LEGACY_COPY.summary.left(left)}
           </p>
         </div>
         <div className="rounded-xl border bg-card p-3">
-          <p className="text-xs text-muted-foreground">Challenges you've ticked (whole account)</p>
+          <p className="text-xs text-muted-foreground">{LEGACY_COPY.summary.earnedHeading}</p>
           <p className="text-lg font-semibold" data-testid="legacy-points-earned">
-            {earned} {earned === 1 ? "point" : "points"} earned
+            {LEGACY_COPY.summary.earned(earned)}
           </p>
           <p className="text-sm text-muted-foreground">
-            {earned > 0
-              ? `Each character can spend up to ${Math.min(earned, cap)} of them.`
-              : "Tick the challenges you've done below to count them."}
+            {earned > 0 ? LEGACY_COPY.summary.earnedSpend(Math.min(earned, cap)) : LEGACY_COPY.summary.earnedNone}
           </p>
         </div>
         <div className="rounded-xl border bg-card p-3">
-          <p className="text-xs text-muted-foreground">Account rank</p>
+          <p className="text-xs text-muted-foreground">{LEGACY_COPY.summary.rank}</p>
           <p className="text-lg font-semibold">
-            {firstRewardRank !== null ? `First reward at rank ${firstRewardRank}` : "No rewards in the game files"}
+            {firstRewardRank !== null ? LEGACY_COPY.summary.firstReward(firstRewardRank) : LEGACY_COPY.summary.noRewards}
           </p>
-          <p className="text-sm text-muted-foreground">How it goes up: {LEGACY_UNKNOWN.rankEarned}</p>
+          <p className="text-sm text-muted-foreground">{LEGACY_COPY.summary.howRankGoesUp}</p>
         </div>
       </div>
       <p className="text-sm text-muted-foreground">
-        Points are account-wide: every non-Hardcore character on the account shares the points your challenges earn.
-        Spending is per character — each one picks its own talents, up to {cap} points.
+        {LEGACY_COPY.summary.accountWide(cap)}
       </p>
     </section>
   );

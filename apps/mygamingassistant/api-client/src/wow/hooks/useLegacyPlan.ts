@@ -1,30 +1,10 @@
 import { useCallback, useMemo } from "react";
-import { LEGACY_PLAN_PARAM } from "../data/legacy/legacyConfig";
-import { decodeLegacyPlan, encodeLegacyPlan } from "../lib/legacy/legacyPlanCode";
+import { readLegacyPlan, writeLegacyPlan } from "../lib/legacy/legacyPlanParams";
 import { addRank, emptyPlan, removeRank } from "../lib/legacy/legacyRules";
 import type { LegacyData } from "../types/legacy/legacyData";
 import type { LegacyPlan } from "../types/legacy/legacyPlan";
 import type { LegacyPlanState } from "../types/legacy/legacyPlanState";
 import { useWowSearchParams } from "./useWowSearchParams";
-
-interface ReadPlan {
-  plan: LegacyPlan;
-  broken: boolean;
-}
-
-function readPlan(params: URLSearchParams, data: LegacyData): ReadPlan {
-  const code = params.get(LEGACY_PLAN_PARAM);
-  const decoded = code ? decodeLegacyPlan(code, data.trees, data.cap) : null;
-  return { plan: decoded ?? emptyPlan(data.trees), broken: Boolean(code) && decoded === null };
-}
-
-function writePlan(params: URLSearchParams, plan: LegacyPlan): URLSearchParams {
-  const next = new URLSearchParams(params);
-  const code = encodeLegacyPlan(plan);
-  if (code) next.set(LEGACY_PLAN_PARAM, code);
-  else next.delete(LEGACY_PLAN_PARAM);
-  return next;
-}
 
 /**
  * The planner's plan, kept in the URL (`?b=`) so the address is the share
@@ -33,11 +13,11 @@ function writePlan(params: URLSearchParams, plan: LegacyPlan): URLSearchParams {
  */
 export function useLegacyPlan(data: LegacyData): LegacyPlanState {
   const [params, setParams] = useWowSearchParams();
-  const { plan, broken } = useMemo(() => readPlan(params, data), [params, data]);
+  const { plan, broken } = useMemo(() => readLegacyPlan(params, data), [params, data]);
 
   const change = useCallback(
     (update: (plan: LegacyPlan) => LegacyPlan) => {
-      setParams((prev) => writePlan(prev, update(readPlan(prev, data).plan)), { replace: true });
+      setParams((prev) => writeLegacyPlan(prev, update(readLegacyPlan(prev, data).plan)), { replace: true });
     },
     [setParams, data],
   );
@@ -51,6 +31,7 @@ export function useLegacyPlan(data: LegacyData): LegacyPlanState {
     [change, data],
   );
   const reset = useCallback(() => change(() => emptyPlan(data.trees)), [change, data]);
+  const restore = useCallback((previous: LegacyPlan) => change(() => previous), [change]);
 
-  return { plan, brokenLink: broken, add, remove, reset };
+  return { plan, brokenLink: broken, add, remove, reset, restore };
 }
