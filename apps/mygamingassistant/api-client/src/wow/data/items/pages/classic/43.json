@@ -158,7 +158,7 @@
 "15659":{"drop":{"world":true,"levels":[48,58],"mobs":[],"more":0,"zones":[]}},
 "15787":{"quests":[5121]},
 "15979":{"drop":{"world":true,"levels":[37,50],"mobs":[],"more":0,"zones":[]}},
-"16683":{"instance":{"mobs":[["Rage Talon Fire Tongue",60,61,3.5,229,""],["Firebrand Pyromancer",57,58,1.4,229,""],["Scarshield Spellbinder",54,55,1.2,229,""],["Bloodaxe Evoker",58,59,1.1,229,""],["Firebrand Invoker",56,57,1.0,229,""]],"more":0}},
+"16683":{"instance":{"mobs":[["Rage Talon Fire Tongue",60,61,3.5,229,""],["Firebrand Pyromancer",57,58,1.4,229,""],["Scarshield Spellbinder",54,55,1.2,229,""],["Bloodaxe Evoker",58,59,1.0,229,""],["Firebrand Invoker",56,57,1.0,229,""]],"more":0}},
 "17003":{"quests":[6136]},
 "18347":{"instance":{"mobs":[["Illyanna Ravenoak",60,60,25.0,429,"boss"]],"more":0}},
 "18411":{"quests":[7441]},

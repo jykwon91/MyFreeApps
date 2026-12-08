@@ -155,7 +155,7 @@
 "14899":{"drop":{"world":true,"levels":[36,50],"mobs":[],"more":0,"zones":[]}},
 "14963":{"drop":{"world":true,"levels":[47,56],"mobs":[],"more":0,"zones":[]},"instance":{"mobs":[["Princess Theradras",51,51,0.2,349,"boss"]],"more":0}},
 "15155":{"drop":{"world":true,"levels":[34,46],"mobs":[["Ironeye the Invincible",37,37,0.2,1441,"The Shimmering Flats",87.2,78.4,"rare"]],"more":0,"zones":[1441]}},
-"15219":{"drop":{"world":true,"levels":[54,61],"mobs":[],"more":0,"zones":[]},"instance":{"mobs":[["Darkmaster Gandling",61,61,0.1,289,"boss"]],"more":0}},
+"15219":{"drop":{"world":true,"levels":[54,61],"mobs":[],"more":0,"zones":[]},"instance":{"mobs":[["Darkmaster Gandling",61,61,0.0,289,"boss"]],"more":0}},
 "15283":{"drop":{"world":true,"levels":[58,63],"mobs":[["Azuregos",63,63,1.4,1447,"Lake Mennar",53.3,80.4,"elite"],["Lord Kazzak",63,63,1.4,1419,"The Tainted Scar",35.5,75.0,"elite"]],"more":0,"zones":[1419,1447]},"instance":{"mobs":[["Emeriss",63,63,1.1,2832,"boss"],["Lethon",63,63,1.1,2832,"boss"],["Taerar",63,63,1.1,2832,"boss"],["Ysondre",63,63,1.1,2832,"boss"],["Nefarian",63,63,1.0,469,"boss"],["Onyxia",63,63,0.8,249,"boss"]],"more":1}},
 "15347":{"drop":{"world":true,"levels":[23,30],"mobs":[],"more":0,"zones":[]}},
 "15539":{"drop":{"world":true,"levels":[25,33],"mobs":[],"more":0,"zones":[]}},

@@ -124,7 +124,7 @@
 "4547":{"quests":[666]},
 "5187":{"instance":{"mobs":[["Rhahk'Zor",19,19,89.8,36,"boss"]],"more":0}},
 "5315":{"quests":[4740]},
-"5443":{"instance":{"mobs":[["Miner Johnson",19,19,49.1,36,"boss"]],"more":0}},
+"5443":{"instance":{"mobs":[["Miner Johnson",19,19,49.2,36,"boss"]],"more":0}},
 "6147":{"drop":{"world":false,"levels":[10,10],"mobs":[["Narg the Taskmaster",10,10,90.0,1429,"Fargodeep Mine",40.9,77.5,"rare"]],"more":0,"zones":[1429]}},
 "6403":{"drop":{"world":true,"levels":[29,41],"mobs":[],"more":0,"zones":[]}},
 "6531":{"drop":{"world":true,"levels":[13,22],"mobs":[],"more":0,"zones":[]}},

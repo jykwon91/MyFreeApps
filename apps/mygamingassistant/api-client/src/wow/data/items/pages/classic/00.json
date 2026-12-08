@@ -122,7 +122,7 @@
 "2624":{"drop":{"world":false,"levels":[42,43],"mobs":[["Dustbelcher Shaman",42,43,0.7,1418,"Camp Cagg",11.0,80.1,""]],"more":0,"zones":[1418]}},
 "2816":{"instance":{"mobs":[["Death Speaker Jargba",30,30,20.0,47,"boss"]],"more":0}},
 "3008":{"drop":{"world":false,"levels":[9,9],"mobs":[["Edan the Howler",9,9,75.0,1426,"Kharanos",42.2,49.4,"rare"]],"more":0,"zones":[1426]}},
-"3072":{"drop":{"world":false,"levels":[26,27],"mobs":[["Flamesnorting Whelp",26,27,0.8,1437,"Direforge Hill",66.5,41.5,""]],"more":0,"zones":[1437]}},
+"3072":{"drop":{"world":false,"levels":[26,27],"mobs":[["Flamesnorting Whelp",26,27,0.7,1437,"Direforge Hill",66.5,41.5,""]],"more":0,"zones":[1437]}},
 "3392":{"drop":{"world":false,"levels":[29,29],"mobs":[["Garneg Charskull",29,29,25.0,1437,"Whelgar's Excavation Site",38.4,46.1,"rare"]],"more":0,"zones":[1437]}},
 "3456":{"instance":{"mobs":[["Houndmaster Loksey",34,34,30.0,189,"boss"]],"more":0}},
 "4736":{"drop":{"world":true,"levels":[37,50],"mobs":[],"more":0,"zones":[]}},

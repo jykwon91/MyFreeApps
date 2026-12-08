@@ -241,6 +241,11 @@ def table_chances(
     return found
 
 
+def drop_percent(chance: float) -> float:
+    """A raw drop chance (0-1) as the percent every page shows: rounded once, to one decimal."""
+    return round(chance * 100.0, 1)
+
+
 def drop_index(
     creature_loot: Mapping[int, list[Row]],
     references: Mapping[int, list[Row]],
@@ -252,7 +257,7 @@ def drop_index(
     for loot_id, rows in creature_loot.items():
         for item, chance in table_chances(rows, references, pools).items():
             if item in wanted and chance > 0:
-                index[item][loot_id] = round(chance * 100.0, 2)
+                index[item][loot_id] = drop_percent(chance)
     return index
 
 

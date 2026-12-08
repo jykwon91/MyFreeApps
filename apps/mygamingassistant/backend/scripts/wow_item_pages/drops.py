@@ -81,7 +81,7 @@ def instance_drops(
         kind = instance_kind(template, encounters.get(maps[0], set()))
         rows[npc] = [
             str(template["Name"]), as_int(template["MinLevel"]), as_int(template["MaxLevel"]),
-            round(chance, 1), maps[0], kind,
+            chance, maps[0], kind,
         ]
     if not rows:
         return None

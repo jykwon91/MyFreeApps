@@ -16,7 +16,7 @@ from collections.abc import Callable, Iterable, Mapping
 from typing import Any
 
 from scripts.wow_item_pages.drops import MIN_BOSS_CHANCE
-from scripts.wow_item_pages.loot_chances import as_int, table_chances
+from scripts.wow_item_pages.loot_chances import as_int, drop_percent, table_chances
 
 Row = Mapping[str, Any]
 
@@ -86,7 +86,7 @@ def creature_drops(
         return {}
     out: dict[int, float] = {}
     for item, chance in table_chances(creature_loot.get(loot_id, []), references, pools).items():
-        percent = round(chance * 100.0, 1)
+        percent = drop_percent(chance)
         if item in forever_items and percent >= MIN_BOSS_CHANCE:
             out[item] = percent
     return out

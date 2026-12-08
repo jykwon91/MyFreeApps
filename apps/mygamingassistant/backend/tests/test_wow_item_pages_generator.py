@@ -26,6 +26,7 @@ from scripts.wow_item_pages.build import quest_page_ids
 from scripts.wow_item_pages.finder import instance_rows, quest_rows
 from scripts.wow_item_pages.loot_chances import (
     drop_index,
+    drop_percent,
     loot_index,
     pool_items,
     pool_users,
@@ -272,3 +273,40 @@ def test_quest_page_ids_are_the_named_quests_of_the_index() -> None:
     ids = quest_page_ids()
     assert 192 in ids and 4740 in ids
     assert 8574 not in ids
+
+
+# --- one rounding rule for a drop chance ------------------------------------------------------------------
+
+
+def test_drop_percent_rounds_once_from_the_raw_chance() -> None:
+    # 49.151 used to round to 49.15 and then to 49.1; rounding once from the raw value gives 49.2.
+    assert drop_percent(0.49151) == 49.2
+    assert drop_percent(0.2) == 20.0
+
+
+def test_drop_index_uses_drop_percent() -> None:
+    index = drop_index({1: [_loot(1, 100, 49.151)]}, {}, set(), {100})
+    assert index == {100: {1: 49.2}}
+
+
+def test_item_pages_and_boss_loot_show_the_same_chance_for_the_same_drop() -> None:
+    interiors = json.loads((WOW_DATA_DIR / "worldMap" / "classic" / "classicInteriors.json").read_text(encoding="utf-8"))
+    boss_loot = json.loads((WOW_DATA_DIR / "dungeons" / "classic" / "bossLoot.json").read_text(encoding="utf-8"))["instances"]
+    encounter_of = {
+        (int(map_id), str(boss[1])): str(boss[0])
+        for map_id, instance in interiors["instances"].items()
+        for boss in instance["bosses"]
+    }
+    compared = 0
+    for path in sorted(CLASSIC_DIR.glob("[0-9][0-9].json")):
+        doc = json.loads(path.read_text(encoding="utf-8"))
+        columns = doc["instanceMobColumns"]
+        name, chance, instance = columns.index("name"), columns.index("chance"), columns.index("instance")
+        for item_id, record in doc["items"].items():
+            for mob in record.get("instance", {}).get("mobs", []):
+                encounter = encounter_of.get((mob[instance], mob[name]))
+                shown = {i: c for i, c in boss_loot.get(str(mob[instance]), {}).get(encounter, [])} if encounter else {}
+                if int(item_id) in shown:
+                    compared += 1
+                    assert mob[chance] == shown[int(item_id)], (item_id, mob[name], mob[chance], shown[int(item_id)])
+    assert compared > 100

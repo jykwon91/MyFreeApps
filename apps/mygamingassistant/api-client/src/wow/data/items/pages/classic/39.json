@@ -153,7 +153,7 @@
 "10087":{"drop":{"world":true,"levels":[40,50],"mobs":[],"more":0,"zones":[]}},
 "10151":{"drop":{"world":true,"levels":[58,63],"mobs":[["Azuregos",63,63,1.4,1447,"Lake Mennar",53.3,80.4,"elite"],["Lord Kazzak",63,63,1.4,1419,"The Tainted Scar",35.5,75.0,"elite"]],"more":0,"zones":[1419,1447]},"instance":{"mobs":[["Emeriss",63,63,1.1,2832,"boss"],["Lethon",63,63,1.1,2832,"boss"],["Taerar",63,63,1.1,2832,"boss"],["Ysondre",63,63,1.1,2832,"boss"],["Nefarian",63,63,1.0,469,"boss"],["Onyxia",63,63,0.8,249,"boss"]],"more":1}},
 "10215":{"drop":{"world":true,"levels":[57,63],"mobs":[],"more":0,"zones":[]}},
-"10279":{"drop":{"world":true,"levels":[52,60],"mobs":[],"more":0,"zones":[]},"instance":{"mobs":[["Darkmaster Gandling",61,61,0.1,289,"boss"]],"more":0}},
+"10279":{"drop":{"world":true,"levels":[52,60],"mobs":[],"more":0,"zones":[]},"instance":{"mobs":[["Darkmaster Gandling",61,61,0.0,289,"boss"]],"more":0}},
 "10919":{"quests":[862,962]},
 "11303":{"vendors":[[4604,"Abigail Sawyer","Bow Merchant",1458,"",54.7,38.8,"H",1,180],[3015,"Kuna Thunderhorn","Bowyer & Fletching Goods",1456,"",47.0,45.7,"H",1,150],[4173,"Landria","Bow Merchant",1457,"",63.3,66.3,"A",2,120],[1198,"Rallic Finn","Bowyer",1429,"Eastvale Logging Camp",83.3,66.1,"A",1,150],[5122,"Skolmin Goldfury","Bow Merchant",1455,"",71.8,66.7,"A",1,150]]},
 "11623":{"instance":{"mobs":[["Houndmaster Grebmar",52,52,35.0,230,"boss"]],"more":0}},
