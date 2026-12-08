@@ -47,7 +47,7 @@ export default function QuestLineCard({ line, done, battleNet, onToggleStep }: Q
           {line.skill ? <Chip label={BEFORE_YOU_GO_MESSAGES.skillOnly(questSkillText(line.skill))} /> : null}
         </View>
       ) : null}
-      <Text accessibilityLiveRegion="polite" style={{ fontSize: fontSize.md, color: colors.foreground }} testID={`${DUNGEON_TEST_IDS.line}-status`}>
+      <Text style={{ fontSize: fontSize.md, color: colors.foreground }} testID={`${DUNGEON_TEST_IDS.line}-status`}>
         {statusText}
       </Text>
       <View>

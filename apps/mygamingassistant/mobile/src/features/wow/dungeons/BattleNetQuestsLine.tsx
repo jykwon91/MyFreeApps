@@ -1,5 +1,5 @@
 import { CHARACTER_PAGE_PATH } from "@mygamingassistant/api-client/wow/data/character/characterConfig";
-import { LoadingRegion, SectionError, Skeleton, useTheme } from "@platform/mobile";
+import { LoadingRegion, SectionError, Skeleton, useAnnouncement, useTheme } from "@platform/mobile";
 import { Text, View } from "react-native";
 import { BEFORE_YOU_GO_MESSAGES, DUNGEON_TEST_IDS } from "../../../constants/wowDungeons";
 import { formatSavedTime } from "../../../utils/formatSavedTime";
@@ -16,6 +16,7 @@ export default function BattleNetQuestsLine({ ticks }: { ticks: BattleNetTicks }
   const { colors, spacing, fontSize } = useTheme();
   const { state, savedAt } = ticks;
   const muted = { fontSize: fontSize.sm, color: colors.mutedForeground };
+  useAnnouncement(state.kind === "not-found" ? BEFORE_YOU_GO_MESSAGES.battleNetNotFound(state.characterName) : undefined, "polite");
   const when = savedAt === null ? "" : formatSavedTime(savedAt);
   function body() {
     switch (state.kind) {
