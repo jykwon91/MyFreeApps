@@ -24,7 +24,8 @@ export const RARE_MACROS_COPY = {
 
 /** The seen / killed list. */
 export const RARES_LIST_COPY = {
-  count: (shown: number, seen: number): string => `${shown === 1 ? "1 rare" : `${shown} rares`} · ${seen} seen / killed`,
+  shown: (shown: number): string => (shown === 1 ? "1 rare" : `${shown} rares`),
+  count: (shown: number, seen: number): string => `${RARES_LIST_COPY.shown(shown)} · ${seen} seen / killed`,
   clear: "Clear seen / killed",
   cleared: (count: number): string => `Cleared ${count} seen / killed`,
   resetFilters: "Reset filters",

@@ -1,6 +1,7 @@
 import clsx from "clsx";
 import ChoiceSelect from "@/games/wow-forever/components/shared/ChoiceSelect";
 import NumberField from "@/games/wow-forever/components/shared/NumberField";
+import { levelCap, playerLevel } from "@mygamingassistant/api-client/wow/data/levelCap";
 import {
   RARE_FIT_LEVELS_ABOVE,
   RARE_FIT_LEVELS_BELOW,
@@ -58,9 +59,9 @@ export default function RareFiltersBar({ zones, filters, onChange, onReset, leve
         <NumberField
           label="Your level"
           value={level}
-          onChange={(v) => onLevelChange(toLevel(v))}
+          onChange={(v) => onLevelChange(playerLevel(v))}
           min={RARE_LEVEL_MIN}
-          max={RARE_LEVEL_MAX}
+          max={levelCap()}
           className="flex w-28 flex-col gap-1"
         />
         <label className="flex min-h-[44px] items-center gap-2 text-sm">

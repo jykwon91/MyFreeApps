@@ -11,6 +11,7 @@ import { SPELLBOOK_PATH } from "@mygamingassistant/api-client/wow/data/spellbook
 import { AUCTION_HOUSE_PATH } from "./wowAuctionHouse";
 import { CRATES_PATH } from "./wowCrates";
 import { LIBRARY_PAGE_PATH } from "./wowLibrary";
+import { RARES_PAGE_PATH } from "./wowRares";
 import { WRITS_PATH } from "./wowWrits";
 
 export const SERVER_STATUS_PAGE_PATH = "/wow-forever/server-status";
@@ -31,6 +32,7 @@ export const PHONE_WOW_PAGES: ReadonlySet<GameFeature["path"]> = new Set([
   WRITS_PATH,
   CRATES_PATH,
   LIBRARY_PAGE_PATH,
+  RARES_PAGE_PATH,
 ]);
 
 /** Menu pages that also have a page per entry, one segment below them. */
@@ -54,6 +56,7 @@ export const PHONE_WOW_DESCRIPTIONS: Readonly<Partial<Record<GameFeature["path"]
   [WRITS_PATH]: "Each writ and its item, priced, cheapest first.",
   [CRATES_PATH]: "Each crate's cheapest fill and cost per reward.",
   [LIBRARY_PAGE_PATH]: "Every library book, and the ones you've found.",
+  [RARES_PAGE_PATH]: "Where rares spawn, their drops, a list to tick.",
 };
 
 /** The menu's route inside the WoW stack. */
@@ -67,8 +70,11 @@ export const WOW_MENU_MESSAGES = {
   loading: "Checking the servers",
 } as const;
 
-/** How many page titles the Games tab names before "& more". */
-export const PHONE_TAGLINE_TITLES = 3;
+/**
+ * The pages the Games tab names under WoW Forever, in this order, once the phone has them. A fixed list, so adding a page to the menu
+ * never changes the headline; the rest are "& more".
+ */
+export const PHONE_TAGLINE_PAGES: readonly GameFeature["path"][] = [CHARACTER_PAGE_PATH, SPELLBOOK_PATH, CLASSES_PATH];
 export const PHONE_TAGLINE_MORE = "& more";
 
 export const WOW_MENU_ICON_SIZE = 24;

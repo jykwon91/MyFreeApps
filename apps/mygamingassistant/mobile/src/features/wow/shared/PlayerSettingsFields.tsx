@@ -1,15 +1,14 @@
 import { PLAYER_FACTION_OPTIONS } from "@mygamingassistant/api-client/wow/data/playerFactionOptions";
 import { PLAYER_SETTINGS_COPY } from "@mygamingassistant/api-client/wow/data/character/playerSettingsCopy";
 import { WOW_CLASSES, findClass } from "@mygamingassistant/api-client/wow/data/classes";
-import { levelCap } from "@mygamingassistant/api-client/wow/data/levelCap";
 import { usePlayerSettings } from "@mygamingassistant/api-client/wow/hooks/usePlayerSettings";
 import { classIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIconUrls";
 import { SegmentedControl, useTheme } from "@platform/mobile";
 import { AccessibilityInfo, Text, View } from "react-native";
-import NumberField from "../../../components/NumberField";
 import { OPTION_CLASS_ICON_SIZE } from "../../../constants/classChips";
 import GameIcon from "./GameIcon";
 import OptionPickerField from "./OptionPickerField";
+import PlayerLevelField from "./PlayerLevelField";
 
 const FACTION_SEGMENTS = PLAYER_FACTION_OPTIONS.map((option) => ({ value: option.id, label: option.label }));
 const CLASS_OPTIONS = WOW_CLASSES.map((c) => ({
@@ -26,7 +25,6 @@ const CLASS_OPTIONS = WOW_CLASSES.map((c) => ({
 export default function PlayerSettingsFields() {
   const { colors, spacing, fontSize } = useTheme();
   const [settings, update] = usePlayerSettings();
-  const cap = levelCap();
   const say = (message: string) => AccessibilityInfo.announceForAccessibility(message);
   return (
     <View style={{ gap: spacing.md }}>
@@ -52,19 +50,7 @@ export default function PlayerSettingsFields() {
         options={CLASS_OPTIONS}
         value={settings.classId}
       />
-      <NumberField
-        commitOn="end"
-        hint={PLAYER_SETTINGS_COPY.levelHint(cap)}
-        invalidMessage={PLAYER_SETTINGS_COPY.levelInvalid(cap)}
-        label={PLAYER_SETTINGS_COPY.level}
-        max={cap}
-        min={1}
-        onChange={(level) => {
-          update({ level });
-          say(PLAYER_SETTINGS_COPY.levelSet(level));
-        }}
-        value={settings.level}
-      />
+      <PlayerLevelField />
     </View>
   );
 }

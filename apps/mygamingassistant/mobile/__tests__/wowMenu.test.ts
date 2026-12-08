@@ -5,11 +5,11 @@ import fs from "fs";
 import path from "path";
 import { parse } from "yaml";
 import { WOW_FEATURE_ICONS } from "../src/constants/wowFeatureIcons";
-import { PHONE_WOW_DESCRIPTIONS, PHONE_WOW_DETAIL_PAGES, PHONE_WOW_PAGES, SERVER_STATUS_PAGE_PATH } from "../src/constants/wowMenu";
+import { PHONE_TAGLINE_PAGES, PHONE_WOW_DESCRIPTIONS, PHONE_WOW_DETAIL_PAGES, PHONE_WOW_PAGES, SERVER_STATUS_PAGE_PATH } from "../src/constants/wowMenu";
 import { PROVENANCE_ICON } from "@mygamingassistant/api-client/wow/data/provenance/provenanceIcons";
 import { WOW_SYMBOLS } from "../src/constants/wowSymbols";
 import { APP_ROUTES } from "../test-support/renderApp";
-import { phoneGameTagline, titlesTagline } from "../src/utils/phoneGameTagline";
+import { phoneGameTagline, titlesTagline, wowTagline } from "../src/utils/phoneGameTagline";
 import { builtWowSections, hasUnbuiltWowPages } from "../src/utils/wowMenu";
 
 const SCREEN_MAP = parse(fs.readFileSync(path.join(__dirname, "..", "screen-map.yaml"), "utf8")) as ScreenMap;
@@ -31,14 +31,32 @@ describe("the WoW menu's pages", () => {
     expect(hasUnbuiltWowPages(new Set(FEATURES.map((feature) => feature.path)))).toBe(false);
   });
 
-  it("names the first three titles on the Games tab, then says there are more", () => {
-    expect(titlesTagline(["One"])).toBe("One");
-    expect(titlesTagline(["One", "Two", "Three"])).toBe("One, Two, Three");
-    expect(titlesTagline(["One", "Two", "Three", "Four"])).toBe("One, Two, Three & more");
+  it("joins the titles on the Games tab, with 'and more' only when there are more pages", () => {
+    expect(titlesTagline(["One"], false)).toBe("One");
+    expect(titlesTagline(["One", "Two", "Three"], true)).toBe("One, Two, Three & more");
+  });
+
+  it("names a fixed list of core pages, so a page added to the menu never changes the headline", () => {
+    const core = [...PHONE_TAGLINE_PAGES];
+    expect(wowTagline()).toBe("Your character, Spellbook, Classes & more");
+    // Library and Rares sit before Spellbook and Classes in the website's order: neither displaces them.
+    expect(wowTagline(new Set([...core, "/wow-forever/library", "/wow-forever/rares"]))).toBe("Your character, Spellbook, Classes & more");
+    expect(wowTagline(new Set(core))).toBe("Your character, Spellbook, Classes");
+  });
+
+  it("names only the core pages the phone has built, in the list's order", () => {
+    expect(wowTagline(new Set(["/wow-forever/classes", "/wow-forever/character"]))).toBe("Your character, Classes");
+    expect(wowTagline(new Set(["/wow-forever/classes", "/wow-forever/library"]))).toBe("Classes & more");
+  });
+
+  it("only lists pages the registry has and the phone has built", () => {
+    const paths = new Set(FEATURES.map((feature) => feature.path));
+    expect(PHONE_TAGLINE_PAGES.filter((path) => !paths.has(path))).toEqual([]);
+    expect(PHONE_TAGLINE_PAGES.filter((path) => !PHONE_WOW_PAGES.has(path))).toEqual([]);
   });
 
   it("gives WoW's page titles to WoW Forever only", () => {
-    expect(phoneGameTagline({ slug: WOW_FOREVER_SLUG, kind: "companion" })).toBe("Your character, Library books, Spellbook & more");
+    expect(phoneGameTagline({ slug: WOW_FOREVER_SLUG, kind: "companion" })).toBe("Your character, Spellbook, Classes & more");
     expect(phoneGameTagline({ slug: "cs2", kind: "lineups" })).toBe("Utility lineups by map");
     expect(phoneGameTagline({ slug: "farm-valley", kind: "companion" })).toBe("");
   });

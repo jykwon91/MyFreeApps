@@ -1,6 +1,5 @@
 import { Link } from "react-router-dom";
 import { MapPin } from "lucide-react";
-import clsx from "clsx";
 import RareDrops from "@/games/wow-forever/components/rares/RareDrops";
 import RareTargetLine from "@/games/wow-forever/components/rares/RareTargetLine";
 import RareTitle from "@/games/wow-forever/components/rares/RareTitle";
@@ -23,7 +22,7 @@ export default function RareRow({ rare, seen, onToggleSeen }: RareRowProps) {
   const mapHref = rareMapHref(rare);
   return (
     <li
-      className={clsx("space-y-3 rounded-xl border bg-card p-3 sm:p-4", seen && "opacity-70")}
+      className="space-y-3 rounded-xl border bg-card p-3 sm:p-4"
       data-testid="rare-row"
       data-rare-id={rare.id}
     >

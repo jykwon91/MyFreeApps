@@ -11,7 +11,7 @@ jest.mock("react-native-safe-area-context", () => jest.requireActual("react-nati
 
 const openURL = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
 const CS2_CARD = "Counter-Strike 2, Utility lineups by map";
-const WOW_CARD = "World of Warcraft: Forever, Your character, Library books, Spellbook & more";
+const WOW_CARD = "World of Warcraft: Forever, Your character, Spellbook, Classes & more";
 const OTHERS_FAILED = "Couldn't load the other games. Check your connection and try again. WoW Forever works offline.";
 const never = () => new Promise<never>(() => undefined);
 const unreachable = () => {
@@ -156,7 +156,7 @@ describe("the Games tab's placeholder", () => {
     await screen.findByRole("progressbar", { name: "Loading games" });
     for (const [line, text] of [
       ["name", "World of Warcraft: Forever"],
-      ["tagline", "Your character, Library books, Spellbook & more"],
+      ["tagline", "Your character, Spellbook, Classes & more"],
     ]) {
       const { fontSize, lineHeight } = StyleSheet.flatten(screen.getByText(text).props.style);
       const sizers = screen.getAllByTestId(`game-skeleton-${line}-size`, HIDDEN);
