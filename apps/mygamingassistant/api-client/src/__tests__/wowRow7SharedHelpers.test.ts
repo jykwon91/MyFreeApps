@@ -7,6 +7,7 @@ import { questStepState } from "../wow/lib/dungeons/questStepState";
 import { filterQuests } from "../wow/lib/quests/filterQuests";
 import { DEFAULT_QUEST_FILTER, parseQuestFilter, writeQuestFilter } from "../wow/lib/quests/questFilterParams";
 import { parseQuestId } from "../wow/lib/quests/parseQuestId";
+import { questActiveFilterCount } from "../wow/lib/quests/questActiveFilterCount";
 import { questFilterChips } from "../wow/lib/quests/questFilterChips";
 import { questRowMeta } from "../wow/lib/quests/questRowMeta";
 import { filterRares } from "../wow/lib/rares/filterRares";
@@ -167,5 +168,13 @@ describe("parseQuestId", () => {
 
   it("reads anything else as no quest", () => {
     for (const raw of [undefined, "", "0", "-5", "1.5", "abc", "12x"]) expect(parseQuestId(raw)).toBeNull();
+  });
+});
+
+describe("questActiveFilterCount", () => {
+  it("counts the zone and each filter, and a level range once", () => {
+    expect(questActiveFilterCount(DEFAULT_QUEST_FILTER)).toBe(0);
+    expect(questActiveFilterCount({ ...DEFAULT_QUEST_FILTER, zoneId: 12, minLevel: 10, maxLevel: 20 })).toBe(2);
+    expect(questActiveFilterCount({ ...DEFAULT_QUEST_FILTER, zoneId: 12, minLevel: 10, maxLevel: 20, side: "A", isNew: true, seenInGame: true })).toBe(5);
   });
 });

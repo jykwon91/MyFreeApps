@@ -10,7 +10,11 @@ import { QUEST_TEST_IDS, QUESTS_MESSAGES } from "../../../constants/wowQuests";
 import ProvenanceBadge from "../shared/ProvenanceBadge";
 
 /** The quest's title with where it comes from, "Level 24 · from level 20 · Alliance · Mage only", its sharing and step chips, and its number. */
-export default function QuestHeader({ quest }: { quest: QuestPageResult }) {
+interface QuestHeaderProps {
+  quest: QuestPageResult;
+}
+
+export default function QuestHeader({ quest }: QuestHeaderProps) {
   const { colors, spacing, fontSize } = useTheme();
   const classes = questClassesText(quest);
   const faction = quest.side === FACTION.neutral ? QUESTS_MESSAGES.bothFactions : FACTION_NAME[quest.side];

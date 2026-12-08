@@ -8,6 +8,7 @@ import { questGiverMapHref } from "@mygamingassistant/api-client/wow/lib/dungeon
 import type { QuestGiver } from "@mygamingassistant/api-client/wow/types/dungeons/questGiver";
 import { QUEST_TARGET_KIND } from "@mygamingassistant/api-client/wow/types/dungeons/questTargetKind";
 import { formatMapCoords } from "@mygamingassistant/api-client/wow/worldMap/routeDistance";
+import { QUEST_PAGE_COPY } from "@mygamingassistant/api-client/wow/data/quests/questsCopy";
 
 /** One quest giver: its name, and where it stands — out in the world (World Map link + directions) or inside. */
 export default function QuestGiverLine({ giver }: { giver: QuestGiver }) {
@@ -19,7 +20,7 @@ export default function QuestGiverLine({ giver }: { giver: QuestGiver }) {
           {giver.kind === QUEST_TARGET_KIND.item ? <ItemIcon itemId={giver.id} /> : null}
           {giver.name}
         </span>
-        {giver.kind === QUEST_TARGET_KIND.item ? <span className="text-muted-foreground">(an item that starts the quest)</span> : null}
+        {giver.kind === QUEST_TARGET_KIND.item ? <span className="text-muted-foreground">{QUEST_PAGE_COPY.itemStartsQuest}</span> : null}
         {giver.insideDungeon ? <InsideDungeonChip /> : null}
         {place ? (
           <span className="text-muted-foreground">

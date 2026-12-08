@@ -2,7 +2,7 @@ import { LoadingRegion, MIN_TOUCH_TARGET, Skeleton, useTheme } from "@platform/m
 import { View } from "react-native";
 import { QUESTS_MESSAGES, QUESTS_SKELETON_ROWS, QUESTS_TEST_IDS } from "../../../constants/wowQuests";
 
-/** Stands in for the page below the About row: the search field, the zone row, the filter bar, a count, then quest rows (name, then level, faction and zone). */
+/** Stands in for the page below the About row (which is first, loaded or not): the search field, the zone row, the filter bar, a count, then quest rows (name, then level, faction and zone). */
 export default function QuestsSkeleton() {
   const { colors, spacing, fontSize } = useTheme();
   return (

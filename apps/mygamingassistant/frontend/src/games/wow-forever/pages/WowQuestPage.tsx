@@ -7,6 +7,7 @@ import { useDocumentTitle } from "@/games/wow-forever/hooks/useDocumentTitle";
 import { QUESTS_PATH } from "@mygamingassistant/api-client/wow/data/quests/questsConfig";
 import { parseQuestId } from "@mygamingassistant/api-client/wow/lib/quests/parseQuestId";
 import { useQuestDetail } from "@mygamingassistant/api-client/wow/hooks/useQuestDetail";
+import { QUEST_PAGE_COPY } from "@mygamingassistant/api-client/wow/data/quests/questsCopy";
 
 const BACK_LABEL = "Back to Quests";
 
@@ -34,9 +35,9 @@ export default function WowQuestPage() {
       ) : null}
       {state.status === "not-found" ? (
         <>
-          <WowPageHeader title="Quest not found" subtitle="" backTo={QUESTS_PATH} backLabel={BACK_LABEL} />
+          <WowPageHeader title={QUEST_PAGE_COPY.notFoundTitle} subtitle="" backTo={QUESTS_PATH} backLabel={BACK_LABEL} />
           <p className="text-sm text-muted-foreground">
-            This quest isn't in our data yet. It may be a new Forever quest we haven't indexed.
+            {QUEST_PAGE_COPY.notFoundMessage}
           </p>
         </>
       ) : null}

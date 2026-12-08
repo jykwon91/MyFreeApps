@@ -1,5 +1,6 @@
 import QuestRewardRow from "@/games/wow-forever/components/dungeons/quests/QuestRewardRow";
 import type { QuestReward } from "@mygamingassistant/api-client/wow/types/dungeons/questReward";
+import { QUEST_PAGE_COPY } from "@mygamingassistant/api-client/wow/data/quests/questsCopy";
 
 interface QuestRewardsProps {
   choices: readonly QuestReward[];
@@ -12,7 +13,7 @@ export default function QuestRewards({ choices, rewards }: QuestRewardsProps) {
     <div className="space-y-1">
       {choices.length > 0 ? (
         <>
-          <p className="text-xs text-muted-foreground">Choose one of</p>
+          <p className="text-xs text-muted-foreground">{QUEST_PAGE_COPY.chooseOne}</p>
           <ul className="divide-y">
             {choices.map((r) => (
               <QuestRewardRow key={r.id} reward={r} />
@@ -22,7 +23,7 @@ export default function QuestRewards({ choices, rewards }: QuestRewardsProps) {
       ) : null}
       {rewards.length > 0 ? (
         <>
-          <p className="text-xs text-muted-foreground">{choices.length > 0 ? "You also get" : "You get"}</p>
+          <p className="text-xs text-muted-foreground">{choices.length > 0 ? QUEST_PAGE_COPY.alsoGet : QUEST_PAGE_COPY.youGet}</p>
           <ul className="divide-y">
             {rewards.map((r) => (
               <QuestRewardRow key={r.id} reward={r} />

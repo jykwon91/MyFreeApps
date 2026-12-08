@@ -21,13 +21,13 @@ export default function QuestChainList({ title, before, after }: QuestChainListP
       <View key={each.id} style={{ flexDirection: "row", alignItems: "flex-start" }}>
         <Text accessibilityElementsHidden importantForAccessibility="no" style={[number, { paddingTop: spacing.md }]}>{`${at}.`}</Text>
         <View style={{ flex: 1 }}>
-          <WowLink
-            fallback={<Text style={{ fontSize: fontSize.md, color: colors.foreground }}>{each.title}</Text>}
-            href={questPageHref(each.id)}
-          >
+          <WowLink href={questPageHref(each.id)}>
             {(open) => <TextLink accessibilityLabel={QUESTS_MESSAGES.chainStepLabel(each.title, QUESTS_MESSAGES.chainMeta(each.level, each.giver))} label={each.title} onPress={open} />}
           </WowLink>
-          <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>{QUESTS_MESSAGES.chainMeta(each.level, each.giver)}</Text>
+          {/* Read with the link's label, not again on its own. */}
+          <Text accessibilityElementsHidden importantForAccessibility="no" style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>
+            {QUESTS_MESSAGES.chainMeta(each.level, each.giver)}
+          </Text>
         </View>
       </View>
     );

@@ -40,14 +40,16 @@ export default function QuestsList({ data, filter, onFilter }: QuestsListProps) 
   const [hasInteracted, setHasInteracted] = useState(false);
   // The field takes each letter at once; the thousands of rows follow when there's time.
   const searched = useDeferredValue(text);
-  const deferred = useDeferredValue(filter);
+  // A linked zone the list has no quests in names nothing to filter by: it reads as "All zones" here and in the filtering.
+  const zoneNames = useMemo(() => new Map(index.zones), [index.zones]);
+  const known = useMemo(() => ({ ...filter, zoneId: filter.zoneId !== null && zoneNames.has(filter.zoneId) ? filter.zoneId : null }), [filter, zoneNames]);
+  const deferred = useDeferredValue(known);
 
   const listable = useMemo(() => listableQuests(index.entries), [index.entries]);
   const unnamedCount = index.entries.length - listable.length;
-  const zoneNames = useMemo(() => new Map(index.zones), [index.zones]);
   const shown = useMemo(() => filterQuests(listable, { ...deferred, q: searched }, seenIds), [listable, deferred, searched, seenIds]);
   const count = QUESTS_COPY.count(shown.length, listable.length);
-  const hasFilters = questFilterBarChips(filter).length > 0 || filter.zoneId !== null;
+  const hasFilters = questFilterBarChips(filter).length > 0 || known.zoneId !== null;
   // Keyed by what the count was worked out from (the deferred values), so the words read out are the ones for the key.
   useFilterCountAnnouncement(JSON.stringify([searched.trim(), { ...deferred, q: "" }]), count, QUESTS_COUNT_ANNOUNCE_DELAY_MS, hasInteracted);
 
@@ -96,6 +98,7 @@ export default function QuestsList({ data, filter, onFilter }: QuestsListProps) 
         }
         ListHeaderComponent={
           <View style={{ gap: spacing.md, paddingBottom: spacing.md }}>
+            <AboutPageRow paragraphs={questsNoteParagraphs(unnamedCount > 0 ? QUESTS_COPY.unnamedNote(unnamedCount) : null)} title={QUESTS_NOTE.summary} />
             <View testID={QUESTS_TEST_IDS.search}>
               <SearchField
                 accessibilityLabel={QUESTS_COPY.searchLabel}
@@ -105,12 +108,11 @@ export default function QuestsList({ data, filter, onFilter }: QuestsListProps) 
                 value={text}
               />
             </View>
-            <QuestZoneRow onChange={(zoneId) => change({ zoneId })} zoneId={filter.zoneId} zones={index.zones} />
+            <QuestZoneRow onChange={(zoneId) => change({ zoneId })} zoneId={known.zoneId} zones={index.zones} />
             <QuestFilterBar filter={filter} onChange={change} onOpenFilters={openFilters} />
             <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }} testID={QUESTS_TEST_IDS.count}>
               {count}
             </Text>
-            <AboutPageRow paragraphs={questsNoteParagraphs(unnamedCount > 0 ? QUESTS_COPY.unnamedNote(unnamedCount) : null)} title={QUESTS_NOTE.summary} />
           </View>
         }
         contentContainerStyle={{ padding: spacing.lg }}

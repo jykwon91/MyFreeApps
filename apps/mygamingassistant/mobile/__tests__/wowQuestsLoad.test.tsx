@@ -1,6 +1,7 @@
 import { loadQuestList } from "@mygamingassistant/api-client/wow/lib/quests/loadQuestList";
 import type { QuestList } from "@mygamingassistant/api-client/wow/types/quests/questList";
 import { act, fireEvent, screen } from "@testing-library/react-native";
+import { QUESTS_NOTE } from "@mygamingassistant/api-client/wow/data/quests/questsCopy";
 import { QUESTS_MESSAGES, QUESTS_SKELETON_ROWS, QUESTS_TEST_IDS } from "../src/constants/wowQuests";
 import { renderApp } from "../test-support/renderApp";
 
@@ -31,6 +32,43 @@ describe("the quests while their data loads", () => {
     }
     expect(screen.getAllByTestId(QUESTS_TEST_IDS.row, HIDDEN)).toHaveLength(QUESTS_SKELETON_ROWS);
     expect(screen.getByLabelText(QUESTS_MESSAGES.loading, HIDDEN)).toBeTruthy();
+  });
+});
+
+const treeText = (node: unknown): string => {
+  if (typeof node === "string") return node;
+  if (node === null || typeof node !== "object") return "";
+  const { props, children } = node as { props?: { testID?: string }; children?: unknown[] | null };
+  return `${props?.testID ?? ""}|${(children ?? []).map(treeText).join("")}`;
+};
+
+describe("the quests page order", () => {
+  const order = (): number[] => {
+    const tree = (screen.toJSON() === null ? [] : [screen.toJSON()].flat()).map((node) => treeText(node)).join("");
+    return [QUESTS_NOTE.summary, QUESTS_TEST_IDS.search, QUESTS_TEST_IDS.zone, QUESTS_TEST_IDS.count].map((each) => tree.indexOf(each));
+  };
+
+  it("puts the About row first both while loading and once loaded, so nothing jumps when the data arrives", async () => {
+    let arrive: (data: QuestList) => void = () => undefined;
+    load.mockReturnValueOnce(new Promise((resolve) => (arrive = resolve)));
+    await renderApp("/wow-forever/quests");
+    await screen.findAllByTestId(QUESTS_TEST_IDS.search, HIDDEN);
+    const loading = order();
+    expect(loading.every((at) => at >= 0)).toBe(true);
+    expect([...loading].sort((a, b) => a - b)).toEqual(loading);
+    await act(async () => arrive(DATA));
+    await screen.findByText("A Quest");
+    const loaded = order();
+    expect(loaded.every((at) => at >= 0)).toBe(true);
+    expect([...loaded].sort((a, b) => a - b)).toEqual(loaded);
+  });
+});
+
+describe("a linked zone the list has no quests in", () => {
+  it("reads as all zones and filters by nothing, so the list is not empty", async () => {
+    load.mockResolvedValue(DATA);
+    await renderApp("/wow-forever/quests?zone=999");
+    expect(await screen.findByText("A Quest")).toBeTruthy();
   });
 });
 

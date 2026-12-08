@@ -1,8 +1,7 @@
-import { FACTION_NAME } from "@mygamingassistant/api-client/wow/data/factionNames";
+import { QUEST_SIDE_OPTIONS, QUEST_SIDES } from "@mygamingassistant/api-client/wow/data/quests/questSides";
 import { MAX_LEVEL } from "@mygamingassistant/api-client/wow/data/levelCap";
 import { clampInt } from "@mygamingassistant/api-client/wow/lib/itemBrowser/itemBrowserParams";
 import type { QuestFilter } from "@mygamingassistant/api-client/wow/types/quests/questFilter";
-import { FACTION } from "@mygamingassistant/api-client/wow/types/worldMap";
 import { KeyboardAwareScroll, SheetHeader, SheetModal, SwitchRow, useTheme } from "@platform/mobile";
 import { useState } from "react";
 import FilterChipRow from "../../../components/filters/FilterChipRow";
@@ -10,9 +9,6 @@ import { FILTER_MESSAGES } from "../../../constants/filters";
 import { QUESTS_MESSAGES, QUESTS_TEST_IDS } from "../../../constants/wowQuests";
 import { questFilterBarChips } from "../../../utils/questFilterBarChips";
 import RangeFields from "../shared/RangeFields";
-
-const SIDES = [FACTION.alliance, FACTION.horde, FACTION.neutral] as const;
-const SIDE_OPTIONS = SIDES.map((side) => ({ value: side, label: FACTION_NAME[side] }));
 
 interface QuestFiltersSheetProps {
   isOpen: boolean;
@@ -31,22 +27,22 @@ export default function QuestFiltersSheet({ isOpen, onClose, filter, seenCount, 
   const { spacing } = useTheme();
   // Text a range field refused never became a filter, so Clear tells the fields to drop it.
   const [timesCleared, setTimesCleared] = useState(0);
-  const hasFilters = questFilterBarChips(filter).length > 0;
+  const chips = questFilterBarChips(filter);
   const clear = {
     label: FILTER_MESSAGES.clear,
     onPress: () => {
-      onChange({ side: null, minLevel: null, maxLevel: null, isNew: false, seenInGame: false });
+      onChange(chips.reduce<Partial<QuestFilter>>((all, chip) => ({ ...all, ...chip.clears }), {}));
       setTimesCleared((times) => times + 1);
     },
   };
   return (
     <SheetModal isOpen={isOpen} onRequestClose={onClose}>
-      <SheetHeader actions={[...(hasFilters ? [clear] : []), { label: FILTER_MESSAGES.done, onPress: onClose }]} title={FILTER_MESSAGES.filters} />
+      <SheetHeader actions={[...(chips.length > 0 ? [clear] : []), { label: FILTER_MESSAGES.done, onPress: onClose }]} title={FILTER_MESSAGES.filters} />
       <KeyboardAwareScroll contentContainerStyle={{ gap: spacing.xl, padding: spacing.lg }} keyboardDismissMode="on-drag" testID={QUESTS_TEST_IDS.filters}>
         <FilterChipRow
           label={QUESTS_MESSAGES.side}
-          onToggle={(side) => onChange({ side: filter.side === side ? null : SIDES.find((each) => each === side) ?? null })}
-          options={SIDE_OPTIONS}
+          onToggle={(side) => onChange({ side: filter.side === side ? null : QUEST_SIDES.find((each) => each === side) ?? null })}
+          options={QUEST_SIDE_OPTIONS}
           selected={filter.side ? [filter.side] : []}
         />
         <RangeFields

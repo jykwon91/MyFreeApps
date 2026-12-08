@@ -17,9 +17,7 @@ export default function QuestRow({ quest }: { quest: ItemQuest }) {
   const title = ITEM_SOURCES_COPY.questTitle(quest.title);
   return (
     <SourceRowFrame>
-      <WowLink fallback={<Text style={{ fontSize: fontSize.md, fontWeight: "600", color: colors.foreground }}>{title}</Text>} href={questPageHref(quest.id)}>
-        {(open) => <TextLink label={title} onPress={open} />}
-      </WowLink>
+      <WowLink href={questPageHref(quest.id)}>{(open) => <TextLink label={title} onPress={open} />}</WowLink>
       <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>{upperFirst(questLevelText(quest))}</Text>
       {giver ? <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>{ITEM_SOURCES_COPY.questFrom(giver.name, placeLabel(giver))}</Text> : null}
     </SourceRowFrame>

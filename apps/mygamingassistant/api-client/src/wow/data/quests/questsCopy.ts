@@ -19,3 +19,24 @@ export const QUESTS_NOTE = {
   seenBefore: " until a quest has been met in our copy of WoW Forever, which then uses its own title, level and rewards, marked",
   seenAfter: ". “Seen in game” shows only those.",
 } as const;
+
+/** The quest page's wording (also the dungeon page's opened quest), shared by the website and the phone app. */
+export const QUEST_PAGE_COPY = {
+  given: "Given by",
+  noGiver: "Who gives this quest isn't in our data.",
+  itemStartsQuest: "(an item that starts the quest)",
+  insideDungeon: "Inside the dungeon",
+  sharing: "Sharing",
+  chain: "Quest chain",
+  objectives: "Objectives",
+  rewards: "Rewards",
+  handIn: "Hand in to",
+  chooseOne: "Choose one of",
+  alsoGet: "You also get",
+  youGet: "You get",
+  bothFactions: "Both factions",
+  inGameFiles: "(in the Forever game files)",
+  viewDungeon: "View on the Dungeons page",
+  notFoundTitle: "Quest not found",
+  notFoundMessage: "This quest isn't in our data yet. It may be a new Forever quest we haven't indexed.",
+} as const;

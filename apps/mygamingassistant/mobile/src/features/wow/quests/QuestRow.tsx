@@ -17,7 +17,7 @@ interface QuestRowProps {
 /** One quest in the list: its name, then "Level 12 · Alliance · Elwynn Forest", with Seen and New in words. A tap opens its page. */
 function QuestRow({ quest, zoneName, isSeen }: QuestRowProps) {
   const { colors, spacing, fontSize } = useTheme();
-  const title = quest.name ?? QUESTS_MESSAGES.unnamedTitle(quest.id);
+  const title = quest.name ?? QUESTS_MESSAGES.questNumber(quest.id);
   const meta = questRowMeta(quest, zoneName);
   const marks = [...(isSeen ? [QUESTS_MESSAGES.seenInGame] : []), ...(quest.isNew ? [QUESTS_MESSAGES.newInForever] : [])];
   return (

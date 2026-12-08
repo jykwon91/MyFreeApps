@@ -1,4 +1,4 @@
-import { QUESTS_NOTE } from "@mygamingassistant/api-client/wow/data/quests/questsCopy";
+import { QUEST_PAGE_COPY, QUESTS_NOTE } from "@mygamingassistant/api-client/wow/data/quests/questsCopy";
 import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
 import { RETRY_MESSAGES } from "./retry";
 
@@ -43,9 +43,10 @@ export const QUESTS_COUNT_ANNOUNCE_DELAY_MS = 800;
 /** The value the zone picker gives for "All zones". */
 export const QUESTS_EVERY_ZONE = "";
 
-/** The phone's own words for the Quests screens; those the website says too are in the shared copy. */
+/** The Quests screens' words: the shared quest page copy (the website says it too), and the phone's own. */
 export const QUESTS_MESSAGES = {
   ...RETRY_MESSAGES,
+  ...QUEST_PAGE_COPY,
   loading: "Loading quests",
   loadingQuest: "Loading the quest",
   loadError: "Couldn't load the quest list.",
@@ -60,34 +61,16 @@ export const QUESTS_MESSAGES = {
   seenInGame: "Seen in game",
   seen: "Seen",
   newMark: "New",
-  notFoundTitle: "Quest not found",
-  notFoundMessage: "This quest isn't in our data yet. It may be a new Forever quest we haven't indexed.",
   searchQuests: "Search quests",
-  unnamedTitle: (id: number): string => `Quest #${id}`,
   questNumber: (id: number): string => `Quest #${id}`,
-  inGameFiles: "(in the Forever game files)",
   rowLabel: (title: string, meta: string, marks: readonly string[]): string => [title, meta, ...marks].filter(Boolean).join(", "),
-  bothFactions: "Both factions",
   classOnly: (classes: string): string => `${classes} only`,
-  itemStartsQuest: "(an item that starts the quest)",
-  insideDungeon: "Inside the dungeon",
   thisQuest: "This quest",
   chainStepLabel: (title: string, meta: string): string => `${title}, ${meta}`,
   chainMeta: (level: number, giver: string | null): string => `level ${level}${giver ? ` · from ${giver}` : ""}`,
-  viewDungeon: "View on the Dungeons page",
-  noGiver: "Who gives this quest isn't in our data.",
-  given: "Given by",
-  sharing: "Sharing",
-  chain: "Quest chain",
-  objectives: "Objectives",
-  rewards: "Rewards",
-  handIn: "Hand in to",
-  chooseOne: "Choose one of",
-  alsoGet: "You also get",
-  youGet: "You get",
 } as const;
 
-/** The About row's paragraphs: the website's words, with the source tags between them, and the quests nobody has named yet. */
+/** The About row's paragraphs (the phone's own: the website's Quests page has no source note), with the source tags between them, and the quests nobody has named yet. */
 export function questsNoteParagraphs(unnamedNote: string | null) {
   return [
     [QUESTS_NOTE.clientBefore, { provenance: PROVENANCE.client }, QUESTS_NOTE.clientAfter, { provenance: PROVENANCE.classic }, QUESTS_NOTE.seenBefore, { provenance: PROVENANCE.seen }, QUESTS_NOTE.seenAfter],
