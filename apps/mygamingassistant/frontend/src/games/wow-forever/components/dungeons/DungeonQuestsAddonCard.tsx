@@ -42,6 +42,30 @@ export default function DungeonQuestsAddonCard() {
           Type <code>/mgadq</code> to open a dungeon journal in game: every dungeon, with how many of its quests you still need
           to pick up.
         </p>
+        <DungeonQuestsBisPicker lists={lists} ticked={ticked} onToggle={toggle} changedSince={changedSince} />
+        <LoadingButton
+          onClick={() => download(lists.filter((l) => ticked.has(l.id) && hasBisItems(l)))}
+          isLoading={downloading}
+          loadingText="Packing your lists..."
+          data-testid="dungeon-quests-addon-download"
+        >
+          <span className="flex items-center gap-2">
+            <Download size={16} aria-hidden />
+            Download the addon
+          </span>
+        </LoadingButton>
+        <p className="font-medium">Then:</p>
+        <ol className="list-decimal space-y-1 pl-5">
+          <li>
+            Unzip it into <code className="break-all">World of Warcraft\_forever_\Interface\AddOns</code>, so you have{" "}
+            <code>AddOns\MGADungeonQuests</code> and <code>AddOns\MGAHub</code> folders (MGA Hub is the minimap button and settings every MGA addon shares).
+          </li>
+          <li>Restart the game (a new addon folder needs it; <code>/reload</code> is not enough).</li>
+          <li>
+            Click the MGA minimap button to open it. The MGA settings turn the chat reminder, the map pins and the dungeon tracker off.
+          </li>
+        </ol>
+        <p className="font-medium">What&apos;s in it</p>
         <ul className="list-disc space-y-1 pl-5">
           <li>
             Open one for its bosses and what they drop, with Tier 0 set pieces (<code>/mgadq t0</code> lists yours: where each
@@ -66,29 +90,6 @@ export default function DungeonQuestsAddonCard() {
             Craftsman&apos;s Writ you pick up is delivered, for the Crafting writs page.
           </li>
         </ul>
-        <DungeonQuestsBisPicker lists={lists} ticked={ticked} onToggle={toggle} changedSince={changedSince} />
-        <ol className="list-decimal space-y-1 pl-5">
-          <li>Download the addon.</li>
-          <li>
-            Unzip it into <code className="break-all">World of Warcraft\_forever_\Interface\AddOns</code>, so you have{" "}
-            <code>AddOns\MGADungeonQuests</code> and <code>AddOns\MGAHub</code> folders (MGA Hub is the minimap button and settings every MGA addon shares).
-          </li>
-          <li>Restart the game (a new addon folder needs it; <code>/reload</code> is not enough).</li>
-          <li>
-            Click the MGA minimap button to open it. The MGA settings turn the chat reminder, the map pins and the dungeon tracker off.
-          </li>
-        </ol>
-        <LoadingButton
-          onClick={() => download(lists.filter((l) => ticked.has(l.id) && hasBisItems(l)))}
-          isLoading={downloading}
-          loadingText="Packing your lists..."
-          data-testid="dungeon-quests-addon-download"
-        >
-          <span className="flex items-center gap-2">
-            <Download size={16} aria-hidden />
-            Download the addon
-          </span>
-        </LoadingButton>
       </div>
     </details>
   );
