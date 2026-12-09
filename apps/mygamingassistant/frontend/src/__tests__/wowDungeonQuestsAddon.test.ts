@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { strFromU8, unzipSync } from "fflate";
 import addonLua from "../../addon/MGADungeonQuests/MGADungeonQuests.lua?raw";
-import tierZeroLua from "../../addon/MGADungeonQuests/TierZero.lua?raw";
+import bisListsStandIn from "../../addon/MGADungeonQuests/BisLists.lua?raw";
 import hubLua from "../../addon/MGAHub/MGAHub.lua?raw";
 import addonToc from "../../addon/MGADungeonQuests/MGADungeonQuests.toc?raw";
 import addonData from "../../addon/MGADungeonQuests/Data.lua?raw";
@@ -12,6 +12,7 @@ import { loadDungeonQuestsAddonDetails } from "@mygamingassistant/api-client/wow
 import { HUB_ZIP_PATHS } from "@/test/addonLua/hubZipPaths";
 import { runAddonLua } from "@/test/addonLua/runAddonLua";
 import { WOW_DUNGEON_QUEST_STUBS } from "@/test/addonLua/wowDungeonQuestStubs.lua";
+import { DUNGEON_QUESTS_ADDON_CODE } from "@/test/addonLua/dungeonQuestsAddonCode";
 
 // Two Alliance lines for a warlock at Deadmines (a three-step line and a lone dungeon quest), a
 // warrior-only one, a Leatherworking 225 one, a Horde one; Shadowfang Keep is Horde-only; Wailing Caverns needs level 25.
@@ -66,7 +67,7 @@ function run(script: string, setup = ""): string[] {
       ["Data.lua", FIXTURE],
       ["setup", setup],
       ["MGAHub.lua", hubLua],
-      ["MGADungeonQuests.lua", addonLua], ["TierZero.lua", tierZeroLua],
+      ...DUNGEON_QUESTS_ADDON_CODE,
       ["clear", "clear()"],
       ["test", script],
     ],
@@ -87,8 +88,9 @@ describe("MGA Dungeon Quests addon files", () => {
     const lines = runAddonLua(
       [
         ["Data.lua", addonData],
+        ["BisLists.lua", bisListsStandIn],
         ["MGAHub.lua", hubLua],
-        ["MGADungeonQuests.lua", addonLua], ["TierZero.lua", tierZeroLua],
+        ...DUNGEON_QUESTS_ADDON_CODE,
         ["clear", "clear()"],
         ["test", 'slash("deadmines")'],
       ],
@@ -100,24 +102,32 @@ describe("MGA Dungeon Quests addon files", () => {
     expect(shown.some((l) => /from .+, Westfall \d/.test(l))).toBe(true);
   });
 
-  it("the toc loads after MGA Hub, Data.lua and TurnIns.lua before the addon, and saves its settings; the zip unzips into its folder and MGAHub", () => {
+  it("the toc loads after MGA Hub, the data files before the addon and its parts after it, and saves its settings; the zip unzips into its folder and MGAHub", () => {
     expect(addonToc).toMatch(/## Interface: 16001/);
     expect(addonToc).toMatch(/## Dependencies: MGAHub\r?\n/);
     expect(addonToc).toMatch(/## SavedVariables: MGADungeonQuestsSettings\r?\n/);
     expect(addonToc).not.toContain("MGAHub.lua");
     expect(addonToc.indexOf("Data.lua")).toBeLessThan(addonToc.indexOf("MGADungeonQuests.lua\n"));
     expect(addonToc.indexOf("TurnIns.lua")).toBeLessThan(addonToc.indexOf("MGADungeonQuests.lua\n"));
-    expect(addonToc.indexOf("MGADungeonQuests.lua\n")).toBeLessThan(addonToc.indexOf("TierZero.lua"));
-    const files = unzipSync(dungeonQuestsAddonZip());
+    expect(addonToc.indexOf("BisLists.lua")).toBeLessThan(addonToc.indexOf("MGADungeonQuests.lua\n"));
+    // Owned.lua says what you have for both parts that mark items.
+    const order = ["MGADungeonQuests.lua\n", "Owned.lua", "TierZero.lua", "Bis.lua"].map((file) => addonToc.indexOf(file));
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+    expect(order[0]).toBeGreaterThan(-1);
+    const files = unzipSync(dungeonQuestsAddonZip("-- packed lists"));
     expect(Object.keys(files).filter((name) => !name.endsWith("/")).sort()).toEqual([
+      "MGADungeonQuests/Bis.lua",
+      "MGADungeonQuests/BisLists.lua",
       "MGADungeonQuests/Data.lua",
       "MGADungeonQuests/MGADungeonQuests.lua",
       "MGADungeonQuests/MGADungeonQuests.toc",
+      "MGADungeonQuests/Owned.lua",
       "MGADungeonQuests/TierZero.lua",
       "MGADungeonQuests/TurnIns.lua",
       ...HUB_ZIP_PATHS.filter((name) => !name.endsWith("/")),
     ].sort());
     expect(strFromU8(files["MGADungeonQuests/MGADungeonQuests.lua"])).toBe(addonLua);
+    expect(strFromU8(files["MGADungeonQuests/BisLists.lua"])).toBe("-- packed lists");
   });
 });
 
@@ -340,7 +350,7 @@ describe("MGA Dungeon Quests journal pages", () => {
       [
         ["Data.lua", addonData],
         ["MGAHub.lua", hubLua],
-        ["MGADungeonQuests.lua", addonLua], ["TierZero.lua", tierZeroLua],
+        ...DUNGEON_QUESTS_ADDON_CODE,
         ["clear", "clear()"],
         ["test", 'slash("list"); shownRows(); slash("deadmines"); shownBosses(); clickBoss(1); shownLoot()'],
       ],
@@ -363,7 +373,7 @@ describe("MGA Dungeon Quests routes", () => {
         ["Data.lua", addonData],
         ["setup", setup],
         ["MGAHub.lua", hubLua],
-        ["MGADungeonQuests.lua", addonLua], ["TierZero.lua", tierZeroLua],
+        ...DUNGEON_QUESTS_ADDON_CODE,
         ["clear", "clear()"],
         ["test", script],
       ],
@@ -585,7 +595,7 @@ describe("MGA Dungeon Quests dungeon focus", () => {
     const data = FIXTURE.replace('{id = 3, title = "The Defias Brotherhood", level = 22, minLevel = 14,', '{id = 3, title = "The Defias Brotherhood",');
     expect(data).not.toBe(FIXTURE);
     const lines = runAddonLua(
-      [["Data.lua", data], ["MGAHub.lua", hubLua], ["MGADungeonQuests.lua", addonLua], ["TierZero.lua", tierZeroLua], ["clear", "clear()"], ["test", 'slash("deadmines")']],
+      [["Data.lua", data], ["MGAHub.lua", hubLua], ...DUNGEON_QUESTS_ADDON_CODE, ["clear", "clear()"], ["test", 'slash("deadmines")']],
       WOW_DUNGEON_QUEST_STUBS,
     );
     expect(window(lines).some((l) => l.includes("The Defias Brotherhood") && !l.includes("(22)"))).toBe(true);
@@ -748,7 +758,7 @@ describe("MGA Dungeon Quests Tier 0", () => {
   it("with the real data, a warlock's Dreadmist: six from bosses, the Belt and Bracers from none", () => {
     const lines = window(
       runAddonLua(
-        [["Data.lua", addonData], ["MGAHub.lua", hubLua], ["MGADungeonQuests.lua", addonLua], ["TierZero.lua", tierZeroLua], ["clear", "clear()"], ["test", 'slash("t0")']],
+        [["Data.lua", addonData], ["MGAHub.lua", hubLua], ...DUNGEON_QUESTS_ADDON_CODE, ["clear", "clear()"], ["test", 'slash("t0")']],
         WOW_DUNGEON_QUEST_STUBS,
       ),
     );
@@ -756,5 +766,162 @@ describe("MGA Dungeon Quests Tier 0", () => {
     expect(lines.filter((l) => l.endsWith(" to get"))).toEqual(["Scholomance - 3 to get", "Stratholme - 2 to get", "Blackrock Spire - 1 to get"]);
     const loose = lines.indexOf("Not in any boss's loot");
     expect(lines.slice(loose + 1, loose + 3)).toEqual(["Wrist: Dreadmist Bracers (Bind on Equip)", "Waist: Dreadmist Belt (Bind on Equip)"]);
+  });
+});
+
+describe("MGA Dungeon Quests BiS lists", () => {
+  const only = (lines: string[], prefix: string) => lines.filter((l) => l.startsWith(prefix));
+  // Two Affliction Warlock lists over the fixture's drops (pre-raid: VanCleef's Cruel Barb, a vendor ring, a hood
+  // nobody knows; raid: Rhahk'Zor's Rockslicer and a raid hood) and a Mage list with Rhahk'Zor's Hammer.
+  const BIS = `
+    local function both(place, detail) return {place = place, detail = detail} end
+    MGADungeonQuestsBisData = {
+      packed = "9 Dec 2026",
+      lists = {
+        {name = "Affli pre-raid", class = "warlock", className = "Warlock", spec = "affliction", tag = "pre-raid BiS", rank = 2, items = {
+          {id = 5191, name = "Cruel Barb", slot = "Main hand", group = "weapons", alliance = both("The Deadmines", "Drops from Edwin VanCleef"), horde = both("The Deadmines", "Drops from Edwin VanCleef")},
+          {id = 9200, name = "Test Ring", slot = "Ring 1", group = "finger", alliance = both("Stormwind City", "Buy from Ally Vendor, Trade District (60, 70)"), horde = both("Orgrimmar", "Buy from Horde Vendor, Valley of Honor (40, 50)")},
+          {id = 9201, name = "Test Hood", slot = "Head", group = "head", alliance = both("Not known yet", "Nobody knows."), horde = both("Not known yet", "Nobody knows.")},
+        }},
+        {name = "Affli raid", class = "warlock", className = "Warlock", spec = "affliction", tag = "BiS", rank = 3, items = {
+          {id = 872, name = "Rockslicer", slot = "Two-hand weapon", group = "weapons", alliance = both("The Deadmines", "Drops from Rhahk'Zor"), horde = both("The Deadmines", "Drops from Rhahk'Zor")},
+          {id = 9300, name = "Raid Hood", slot = "Head", group = "head", alliance = both("Molten Core", "Raid drop from Ragnaros"), horde = both("Molten Core", "Raid drop from Ragnaros")},
+        }},
+        {name = "Mage list", class = "mage", className = "Mage", spec = "fire", tag = "BiS", rank = 3, items = {
+          {id = 5187, name = "Rhahk'Zor's Hammer", slot = "Two-hand weapon", group = "weapons", alliance = both("The Deadmines", "Drops from Rhahk'Zor"), horde = both("The Deadmines", "Drops from Rhahk'Zor")},
+        }},
+      },
+    }
+    worn, bags, bank, bankCounts = {}, {}, {}, true
+    function GetInventoryItemID(_, slot) return worn[slot] end
+    function GetItemCount(id, withBank) return (bags[id] or 0) + ((withBank and bankCounts and bank[id]) or 0) end
+  `;
+  const bis = (script: string, setup = ""): string[] => run(script, `${BIS}\n${setup}`);
+  const PACKED = "From your lists on 9 Dec 2026: Affli pre-raid, Affli raid. Changed one? Download the addon again from the site's Dungeons page.";
+
+  it("tags your class's list items on boss loot and lists them first; another class's list is left alone", () => {
+    expect(only(bis('slash("deadmines"); clickTab(3); clear(); shownLoot()'), "loot: ")).toEqual([
+      "loot: Rockslicer | Your BiS: need - Rhahk'Zor | 16%",
+      "loot: Rhahk'Zor's Hammer | Two-Hand, Mace - Rhahk'Zor | 0.4%",
+      "loot: Cruel Barb | Your pre-raid BiS: need - Edwin VanCleef | 20%",
+    ]);
+    expect(only(bis('slash("deadmines"); clickTab(3); clear(); shownLoot()', 'player.class = "MAGE"'), "loot: ")[0]).toBe(
+      "loot: Rhahk'Zor's Hammer | Your BiS: need - Rhahk'Zor | 0.4%",
+    );
+  });
+
+  it("says have for an item you carry, and replaced once you have every item a later list of the same spec puts there", () => {
+    const carried = only(bis('bags[5191] = 1; slash("deadmines"); clickTab(3); clear(); shownLoot()'), "loot: ");
+    expect(carried[2]).toBe("loot: Cruel Barb | Your pre-raid BiS: have - Edwin VanCleef | 20%");
+    const replaced = only(bis('worn[16] = 872; slash("deadmines"); clickTab(3); clear(); shownLoot()'), "loot: ");
+    expect(replaced[0]).toBe("loot: Rockslicer | Your BiS: have - Rhahk'Zor | 16%");
+    expect(replaced[2]).toBe("loot: Cruel Barb | Your pre-raid BiS: replaced - Edwin VanCleef | 20%");
+    // Another spec's raid list replaces nothing.
+    const otherSpec = only(bis('worn[16] = 872; slash("deadmines"); clickTab(3); clear(); shownLoot()', "MGADungeonQuestsBisData.lists[2].spec = 'destruction'"), "loot: ");
+    expect(otherSpec[2]).toBe("loot: Cruel Barb | Your pre-raid BiS: need - Edwin VanCleef | 20%");
+  });
+
+  it("names the slots you still need on a boss's button, with Tier 0's in one line; your list's tag wins on a set piece", () => {
+    const tierZero = `MGADungeonQuestsTierZeroData = { warlock = {name = "Test Raiment", upgradeName = "Better", pieces = {
+      {id = 5187, name = "Test Helm", slot = "Head", upgrades = {}}, {id = 5191, name = "Test Barb", slot = "Chest", upgrades = {}}}} }`;
+    expect(only(bis('slash("deadmines"); clear(); shownBosses()', tierZero), "boss: ")).toEqual([
+      "boss: Rhahk'Zor // Your BiS, Tier 0: Two-hand weapon, Head | portrait 522000",
+      "boss: Miner Johnson | portrait 521744",
+      "boss: Edwin VanCleef // Your BiS, Tier 0: Main hand, Chest | portrait 522001",
+    ]);
+    expect(only(bis('slash("deadmines"); clickBoss(3); clear(); shownLoot()', tierZero), "loot: ")).toEqual([
+      "loot: Cruel Barb | Your pre-raid BiS: need - One-Hand, Sword | 20%",
+    ]);
+    expect(only(bis('bags[5191] = 1; slash("deadmines"); clear(); shownBosses()'), "boss: ")[2]).toBe("boss: Edwin VanCleef | portrait 522001");
+  });
+
+  it("opens Your BiS: what to get by dungeon, what no boss drops and how to get it for your faction", () => {
+    const lines = bis('slash("bis"); shownBosses(); shownCrumbs()');
+    expect(window(lines)).toEqual([
+      "Your BiS lists: you have 0 of 5",
+      PACKED,
+      "The Deadmines - 2 to get",
+      "Main hand: Cruel Barb (pre-raid BiS) - Edwin VanCleef 20%",
+      "Two-hand weapon: Rockslicer (BiS) - Rhahk'Zor 16%",
+      "Not in any boss's loot",
+      "Ring 1: Test Ring (pre-raid BiS) - Stormwind City: Buy from Ally Vendor, Trade District (60, 70)",
+      "Head: Test Hood (pre-raid BiS) - Not known yet: Nobody knows.",
+      "Head: Raid Hood (BiS) - Molten Core: Raid drop from Ragnaros",
+      "Sources and drop chances are Classic's; Forever may differ. Items in your mailbox count once you take them out. " +
+        "Your bank hasn't been checked yet: open it once so items stored there count.",
+    ]);
+    expect(only(lines, "boss: ")).toEqual(["boss: The Deadmines // 2 to get | portrait 521744"]);
+    expect(lines).toContain("crumbs: Home > Your BiS");
+    expect(window(bis('slash("bis")', 'player.faction = "Horde"'))).toContain(
+      "Ring 1: Test Ring (pre-raid BiS) - Orgrimmar: Buy from Horde Vendor, Valley of Honor (40, 50)",
+    );
+  });
+
+  it("an item several bosses drop is one line: the best chance first, then how many more", () => {
+    const shared = `
+      local bosses = MGADungeonQuestsData[1].bosses
+      bosses[1].loot[#bosses[1].loot + 1] = {id = 5191, name = "Cruel Barb", slot = "One-Hand", kind = "Sword", chance = 1.1}
+      bosses[2].loot = {{id = 5191, name = "Cruel Barb", slot = "One-Hand", kind = "Sword", chance = 3.6}}`;
+    const three = window(bis('slash("bis")', shared));
+    expect(three.filter((l) => l.includes("Cruel Barb"))).toEqual([
+      "Main hand: Cruel Barb (pre-raid BiS) - Edwin VanCleef 20%, Miner Johnson 3.6% and 1 more boss",
+    ]);
+    expect(three).toContain("The Deadmines - 2 to get");
+    const two = window(bis('slash("bis")', shared.replace(/bosses\[1\]\.loot\[[^\n]+/, "")));
+    expect(two).toContain("Main hand: Cruel Barb (pre-raid BiS) - Edwin VanCleef 20%, Miner Johnson 3.6%");
+  });
+
+  it("puts what you have and what a later list replaced in their own blocks, out of the count", () => {
+    const lines = window(bis('worn[16] = 872; bags[9300] = 1; slash("bis")'));
+    expect(lines[0]).toBe("Your BiS lists: you have 2 of 3");
+    expect(lines.slice(lines.indexOf("You have"))).toEqual([
+      "You have",
+      "Two-hand weapon: Rockslicer (BiS) - equipped",
+      "Head: Raid Hood (BiS) - bags",
+      "Replaced by a later list",
+      "Main hand: Cruel Barb (pre-raid BiS) - you have your BiS pick there",
+      "Head: Test Hood (pre-raid BiS) - you have your BiS pick there",
+      "Sources and drop chances are Classic's; Forever may differ. Items in your mailbox count once you take them out. " +
+        "Your bank hasn't been checked yet: open it once so items stored there count.",
+    ]);
+  });
+
+  it("remembers list items in the bank, and keeps what Tier 0 remembered before 2.9", () => {
+    const banked = window(bis('bank[9200] = 1; fire("BANKFRAME_OPENED"); fire("BANKFRAME_CLOSED"); bankCounts = false; clear(); slash("bis")'));
+    expect(banked).toContain("Ring 1: Test Ring (pre-raid BiS) - bank");
+    expect(banked.join(" ")).not.toContain("hasn't been checked");
+    const before = window(bis('slash("bis")', "MGADungeonQuestsCharacter = { tierZeroBank = { [9200] = true }, tierZeroBankSeen = true }"));
+    expect(before).toContain("Ring 1: Test Ring (pre-raid BiS) - bank");
+    expect(before.join(" ")).not.toContain("hasn't been checked");
+  });
+
+  it("a character whose class has no list gets the view saying so, in chat too", () => {
+    const lines = bis('slash("bis"); table.insert(out, "bis crumb: " .. tostring(MGADungeonQuestsBis:IsShown()))', 'player.class = "PRIEST"');
+    const say =
+      "this download has no BiS list for your Priest, only Affli pre-raid (Warlock), Affli raid (Warlock), Mage list (Mage). " +
+      "Make one on the site (Best gear, My lists), then download the addon again from the Dungeons page.";
+    expect(lines).toContain(`chat: MGA Dungeon Quests: ${say}`);
+    expect(window(lines)).toContain("No list for your class");
+    expect(window(lines)).toContain(say.replace(/^t/, "T"));
+    expect(lines).toContain("bis crumb: true");
+  });
+
+  it("with the lists the repo ships (none), there's no Your BiS button and the menu and slash command say how to get one", () => {
+    const lines = runAddonLua(
+      [
+        ["Data.lua", FIXTURE],
+        ["BisLists.lua", bisListsStandIn],
+        ["MGAHub.lua", hubLua],
+        ...DUNGEON_QUESTS_ADDON_CODE,
+        ["clear", "clear()"],
+        ["test", 'slash("list"); table.insert(out, "bis crumb: " .. tostring(MGADungeonQuestsBis:IsShown())); slash("bis"); fire("PLAYER_LOGIN"); MGAHub.OpenMenu(); table.insert(out, table.concat(menuLines(), " | "))'],
+      ],
+      WOW_DUNGEON_QUEST_STUBS,
+    );
+    expect(lines).toContain("bis crumb: false");
+    expect(lines).toContain(
+      "chat: MGA Dungeon Quests: this download has no BiS lists. Make one on the site (Best gear, My lists), then download the addon again from the Dungeons page.",
+    );
+    expect(lines.slice(-1)[0]).toContain("Your BiS");
   });
 });
