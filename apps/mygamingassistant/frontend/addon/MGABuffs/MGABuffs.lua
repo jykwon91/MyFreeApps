@@ -1,4 +1,4 @@
--- MGA Buffs — a reminder, out of combat, when a buff you want is missing or about to run out.
+-- MGA Buffs — a reminder, out of combat, when a buff you want is missing or about to run out, or your gear breaks.
 --
 --   Pet:       Warlocks and Hunters who can summon or call one: no pet out, or a dead one. Quiet while
 --              mounted or on a flight, and for a Warlock who sacrificed their demon.
@@ -35,7 +35,7 @@
 local ADDON = "MGA Buffs"
 local PREFIX = "|cff33aaff" .. ADDON .. ":|r "
 local TICK_SECONDS = 1
-local MAX_ROWS = 10
+local MAX_ROWS = 12
 local ROW_HEIGHT = 26
 local ICON_SIZE = 22
 local SOULSTONE_LEVEL = 18
@@ -474,9 +474,10 @@ local function durabilityWarning()
     if current == 0 and maximum and maximum > 0 then table.insert(broken, slot[2]) end
   end
   if #broken == 0 then return nil end
-  -- Keyed by what broke, so another piece breaking flashes again.
-  local names = table.concat(broken, ", ")
-  return { key = "durability-" .. names, icon = BROKEN_ICON, text = "Broken, repair: " .. names, urgent = true }
+  -- A key per slot: another piece breaking flashes again, repairing one of several doesn't.
+  local keys = {}
+  for i, name in ipairs(broken) do keys[i] = "durability-" .. name end
+  return { keys = keys, icon = BROKEN_ICON, text = "Broken, repair: " .. table.concat(broken, ", "), urgent = true }
 end
 
 -- Everything missing right now, most important first; nil when buffs can't matter (combat, dead).
@@ -586,8 +587,12 @@ end
 local function alert(warnings)
   local now = {}
   for _, w in ipairs(warnings) do
-    now[w.key] = true
-    if seeded and flashWorks and not alerted[w.key] and settings().sound then
+    local new = false
+    for _, key in ipairs(w.keys or { w.key }) do
+      now[key] = true
+      new = new or not alerted[key]
+    end
+    if seeded and flashWorks and new and settings().sound then
       local ok, problem = pcall(flash, w.text)
       if not ok then
         -- The list still works; only the flash and sound stop, for this session.
@@ -697,7 +702,7 @@ local OPTION_CHECKS = {
 local label, checkbox, button = MGAHub.UI.Label, MGAHub.UI.Check, MGAHub.UI.Button
 
 local function buildOptions(section, top)
-  local intro = label(section, "Reminds you, out of combat, when a buff is missing or about to run out.", "GameFontHighlightSmall", top, -6)
+  local intro = label(section, "Reminds you, out of combat, when a buff is missing or about to run out, or gear breaks.", "GameFontHighlightSmall", top, -6)
   local heading = label(section, "Remind me about", "GameFontNormal", intro, -16)
 
   local boxes = {}
@@ -733,7 +738,7 @@ local function buildOptions(section, top)
   end
   optionsSection = section
   section.refresh()
-  return 550
+  return 580
 end
 
 -- The MGA button's menu: the actions, not the settings.

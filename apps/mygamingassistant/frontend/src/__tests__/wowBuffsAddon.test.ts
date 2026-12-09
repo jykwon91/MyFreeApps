@@ -64,6 +64,17 @@ describe("MGA Buffs broken gear", () => {
     expect(run(`${quiet}; durability[5] = { 0, 100 }`, 'clear(); durability[5] = { 100, 100 }; fire("UPDATE_INVENTORY_DURABILITY")')).toEqual(["hidden"]);
   });
 
+  it("doesn't flash again when one of two broken items is repaired", () => {
+    const lines = run(`${quiet}; durability[5] = { 0, 100 }; durability[7] = { 0, 90 }`, 'clear(); durability[5] = { 100, 100 }; fire("UPDATE_INVENTORY_DURABILITY")');
+    expect(lines).toEqual(["row: Broken, repair: legs"]);
+  });
+
+  it("keeps room in the list for every reminder a Warlock can get at once", () => {
+    const group = ["PRIEST", "MAGE", "DRUID", "PALADIN"].map((c, i) => `units.party${i + 1} = unit("${c}", 60, "P${i}")`).join("; ");
+    const lines = rows(run(`durability[5] = { 0, 100 }; units.pet = nil; bags[4] = nil; weaponEnchant.has = false; group = "party"; ${group}`));
+    expect(lines).toHaveLength(11);
+  });
+
   it("turns off from the slash command", () => {
     expect(rows(run(`${quiet}; durability[5] = { 0, 100 }`, 'SlashCmdList.MGABUFFS("durability"); clear(); tick()'))).toEqual([]);
   });
