@@ -162,14 +162,15 @@ test("the link at the top of the Macros page jumps to the tag macro builder", as
 test("the Macros page downloads the MGA Buffs addon and lists what it reminds you about", async ({ page }) => {
   await page.goto("/wow-forever/macros");
   const card = page.getByTestId("buffs-addon");
-  await card.getByText("Buff reminder addon: pet, armor, Soulstone, Healthstone, weapon stone, food and party buffs").click();
+  await card.getByText("Buff reminder addon: pet, armor, Soulstone, Healthstone, weapon stone, food, party buffs and broken gear").click();
   const checks = card.getByRole("list", { name: "What it reminds you about" }).getByRole("listitem");
-  await expect(checks).toHaveCount(8);
-  await expect(checks.nth(3)).toContainText("Healthstone. None in your bags");
-  await expect(checks.nth(7)).toContainText("Buff your party. When you can cast one of those");
-  await expect(checks.nth(4)).toContainText("Weapon stone. Warlocks who know Create Firestone");
-  await expect(checks.nth(1)).toContainText("Your armor. Demon Skin or Demon Armor for Warlocks");
-  await expect(checks.first()).toContainText("Your pet. Warlocks and Hunters");
+  await expect(checks).toHaveCount(9);
+  await expect(checks.nth(4)).toContainText("Healthstone. None in your bags");
+  await expect(checks.nth(8)).toContainText("Buff your party. When you can cast one of those");
+  await expect(checks.nth(5)).toContainText("Weapon stone. Warlocks who know Create Firestone");
+  await expect(checks.nth(2)).toContainText("Your armor. Demon Skin or Demon Armor for Warlocks");
+  await expect(checks.nth(1)).toContainText("Your pet. Warlocks and Hunters");
+  await expect(checks.first()).toContainText("Broken gear. Armor or a weapon");
   await expect(checks.first().locator("svg")).toBeVisible();
   await expect(card).toContainText(String.raw`World of Warcraft\_forever_\Interface\AddOns`);
   const [download] = await Promise.all([page.waitForEvent("download"), card.getByTestId("buffs-addon-download").click()]);
