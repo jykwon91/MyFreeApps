@@ -3,6 +3,7 @@ import { isAuctionable } from "../itemPages/auctionable";
 import { professionLabel } from "../itemPages/craftedText";
 import { itemSourceSections, splitInstanceDrops } from "../itemPages/itemSourceSections";
 import { noSourceText } from "../itemPages/noSourceText";
+import { questStartPlace, questStartText } from "../itemPages/questStartText";
 import type { ItemPlace } from "../../types/builds/itemPlace";
 import type { PlaceSeeker } from "../../types/builds/placeSeeker";
 import type { ItemPage } from "../../types/itemPages/itemPage";
@@ -34,6 +35,10 @@ export function itemPlace(page: ItemPage, { faction, classId, level }: PlaceSeek
     }
     if (section === "quest" && quest) {
       const giver = quest.givers[0];
+      if (!giver && quest.start) {
+        const place = questStartPlace(quest.start) || "Quests";
+        return { kind: "quest", place, detail: `${quest.title} (level ${quest.level}): ${questStartText(quest.start)}` };
+      }
       if (!giver) return { kind: "quest", place: "Quests", detail: `${quest.title} (level ${quest.level})` };
       return { kind: "quest", place: giver.zoneName, detail: `${quest.title} (level ${quest.level}), from ${giver.name}, ${at(giver)}` };
     }

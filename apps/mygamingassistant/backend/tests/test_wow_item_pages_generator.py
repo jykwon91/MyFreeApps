@@ -173,7 +173,7 @@ def test_quest_rows_keep_quests_with_a_placed_giver() -> None:
         "givers": [["npc", 234, "Gryan Stoutmantle", 1436, "Sentinel Hill", 56.3, 47.5, "A", [166]]],
     }
     giver = [["npc", 234, "Gryan Stoutmantle", 1436, "Sentinel Hill", 56.3, 47.5, "A"]]
-    assert quest_rows(doc, {166, 7}, {166}) == {166: [166, "The Defias Brotherhood", 22, "A", giver, 14, "", True]}
+    assert quest_rows(doc, {166, 7}, {166}) == {166: [166, "The Defias Brotherhood", 22, "A", giver, 14, "", True, None]}
 
 
 def test_quest_rows_say_whether_the_quest_has_a_page() -> None:
@@ -184,8 +184,8 @@ def test_quest_rows_say_whether_the_quest_has_a_page() -> None:
         "givers": [["npc", 234, "Gryan", 1436, "Sentinel Hill", 56.3, 47.5, "A", [166, 8574]]],
     }
     rows = quest_rows(doc, {166, 8574}, {166})
-    assert rows[166][-1] is True
-    assert rows[8574][-1] is False
+    assert rows[166][7] is True
+    assert rows[8574][7] is False
 
 
 def test_instance_rows_use_the_entrance_else_the_client_map_name() -> None:
@@ -220,7 +220,7 @@ def test_source_zones_cover_vendors_drops_spots_and_container_drops() -> None:
 
 def test_classic_shard_carries_only_what_its_items_name() -> None:
     sources = {1: {"quests": [166]}, 65: {"instance": {"mobs": [["Boss", 59, 59, 19.8, 230, "boss"]], "more": 0}}}
-    quests = {166: [166, "Q", 22, "A", [["npc", 1, "G", 1436, "", 1.0, 1.0, "A"]], 14, "", True], 999: [999, "X", 1, "N", [], 1, ""]}
+    quests = {166: [166, "Q", 22, "A", [["npc", 1, "G", 1436, "", 1.0, 1.0, "A"]], 14, "", True, None], 999: [999, "X", 1, "N", [], 1, "", False, None]}
     instances = {230: ["Blackrock Depths", "dungeon", 52, 60, 48, 1428, 33.0, 84.0], 36: ["Deadmines", "dungeon", 0, 0, 0, None, None, None]}
     shard = classic_shard(1, [1, 65], sources, quests, instances, {1436: "Westfall", 1428: "Burning Steppes", 1: "Dun Morogh"}, {"1436": "A"})
     assert set(shard["quests"]) == {"166"}
@@ -228,6 +228,17 @@ def test_classic_shard_carries_only_what_its_items_name() -> None:
     assert shard["zones"] == {"1428": "Burning Steppes", "1436": "Westfall"}
     assert shard["territory"] == {"1436": "A"}
     assert list(shard["items"]) == ["1", "65"]
+
+
+def test_classic_shard_carries_the_instance_and_zone_a_quest_start_names() -> None:
+    sources = {1: {"quests": [7502, 770]}}
+    inside = ["itemInside", "Harnessing Shadows", "", 429, "Dire Maul", None, "", None, None]
+    dropped = ["itemDrop", "Demon Scarred Cloak", "Ghost Howl", None, "Mulgore", 1412, "Red Rocks", 61.0, 22.0]
+    quests = {7502: [7502, "Harnessing Shadows", 60, "N", [], 54, "warlock", True, inside], 770: [770, "The Demon Scarred Cloak", 30, "H", [], 25, "", True, dropped]}
+    instances = {429: ["Dire Maul", "dungeon", 55, 60, 45, 1444, 59.0, 44.0]}
+    shard = classic_shard(1, [1], sources, quests, instances, {1444: "Feralas", 1412: "Mulgore"}, {})
+    assert set(shard["instances"]) == {"429"}
+    assert shard["zones"] == {"1412": "Mulgore", "1444": "Feralas"}
 
 
 def test_forever_shard_keeps_rows_and_only_non_empty_facts() -> None:
@@ -262,6 +273,16 @@ def test_committed_hand_of_justice_drops_from_thaurissan_in_blackrock_depths() -
     boss = next(m for m in mobs if m[0] == "Emperor Dagran Thaurissan")
     assert boss[3] == pytest.approx(19.8, abs=0.1)
     assert doc["instances"][str(boss[4])][0] == "Blackrock Depths"
+
+
+def test_committed_royal_seal_is_the_reward_of_a_quest_a_dire_maul_book_starts() -> None:
+    doc = json.loads((CLASSIC_DIR / f"{shard_of(18467):02d}.json").read_text(encoding="utf-8"))
+    assert 7502 in doc["items"]["18467"]["quests"]
+    quest = doc["quests"]["7502"]
+    assert quest[1] == "Harnessing Shadows" and quest[4] == [] and quest[6] == "warlock"
+    start = dict(zip(doc["questStartColumns"], quest[8]))
+    assert (start["kind"], start["name"]) == ("itemInside", "Harnessing Shadows")
+    assert doc["instances"][str(start["instance"])][0] == "Dire Maul"
 
 
 def test_committed_unseen_items_are_not_in_any_forever_shard() -> None:

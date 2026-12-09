@@ -18,12 +18,15 @@ import { itemSourceSections } from "@mygamingassistant/api-client/wow/lib/itemPa
 import { ITEM_SOURCE_SECTION } from "@mygamingassistant/api-client/wow/types/itemPages/itemSourceSection";
 import { itemStatLines } from "@mygamingassistant/api-client/wow/lib/itemPages/itemStatLines";
 import { noSourceText } from "@mygamingassistant/api-client/wow/lib/itemPages/noSourceText";
+import { questStartPlace, questStartSpot, questStartText } from "@mygamingassistant/api-client/wow/lib/itemPages/questStartText";
 import type { ClientItem } from "@mygamingassistant/api-client/wow/types/clientItem";
 import type { InstanceDrop } from "@mygamingassistant/api-client/wow/types/itemPages/instanceDrop";
 import type { ItemPage } from "@mygamingassistant/api-client/wow/types/itemPages/itemPage";
 import type { ItemPageResult } from "@mygamingassistant/api-client/wow/types/itemPages/itemPageResult";
 import { ITEM_PAGE_RESULT } from "@mygamingassistant/api-client/wow/types/itemPages/itemPageResultKind";
 import type { ItemQuest } from "@mygamingassistant/api-client/wow/types/itemPages/itemQuest";
+import type { ItemQuestStart } from "@mygamingassistant/api-client/wow/types/itemPages/itemQuestStart";
+import { ITEM_QUEST_START_KIND } from "@mygamingassistant/api-client/wow/types/itemPages/itemQuestStartKind";
 import { FACTION } from "@mygamingassistant/api-client/wow/types/worldMap";
 
 function found(result: ItemPageResult): ItemPage {
@@ -49,7 +52,7 @@ const ITEM: ClientItem = {
   randomSuffix: false,
 };
 
-const QUEST: ItemQuest = { id: 1, title: "A Quest", level: 21, side: "A", givers: [], minLevel: 16, classes: "", hasPage: true };
+const QUEST: ItemQuest = { id: 1, title: "A Quest", level: 21, side: "A", givers: [], minLevel: 16, classes: "", hasPage: true, start: null };
 
 function instanceDrop(kind: "dungeon" | "raid"): InstanceDrop {
   return {
@@ -161,6 +164,19 @@ describe("loadItemPage", () => {
     expect(p.sources.sources.quests).toEqual([]);
   });
 
+  it("finds a quest no giver on the map offers, and the Dire Maul book that starts it (Royal Seal of Eldre'Thalas)", async () => {
+    const p = found(await loadItemPage(18467));
+    const quest = p.sources.quests.find((q) => q.id === 7502)!;
+    expect(quest.title).toBe("Harnessing Shadows");
+    expect(quest.givers).toEqual([]);
+    expect(quest.classes).toBe("warlock");
+    expect(quest.start?.kind).toBe(ITEM_QUEST_START_KIND.itemInside);
+    expect(quest.start?.instance?.name).toBe("Dire Maul");
+    expect(quest.start?.instance?.entrance).not.toBeNull();
+    expect(questStartText(quest.start!)).toBe("Starts from Harnessing Shadows, which drops inside Dire Maul");
+    expect(itemSourceSections(p, FACTION.alliance)).toEqual([ITEM_SOURCE_SECTION.quest]);
+  });
+
   it("finds a random world drop with its level range (Destiny)", async () => {
     const p = found(await loadItemPage(647));
     expect(p.sources.sources.drop?.world).toBe(true);
@@ -241,6 +257,23 @@ describe("item page text", () => {
     expect(instanceLevelText(drop.instance)).toBe("level 59 dungeon · enter from level 52");
     expect(questLevelText(QUEST)).toBe("level 21 quest · pick up from level 16");
     expect(questLevelText({ ...QUEST, minLevel: 21, classes: "warrior" })).toBe("level 21 quest · Warrior only");
+  });
+
+  it("says how a quest no giver on the map offers starts", () => {
+    const dm = instanceDrop("dungeon").instance;
+    const spot = { zoneId: 1412, zoneName: "Mulgore", subzone: "Red Rocks", x: 61, y: 22, territory: null };
+    const start = (kind: ItemQuestStart["kind"], more: Partial<ItemQuestStart> = {}): ItemQuestStart =>
+      ({ kind, name: "Book", via: "", instance: null, area: "Feralas", spot: null, ...more });
+    expect(questStartText(start(ITEM_QUEST_START_KIND.inside, { name: "Kernobee", instance: dm }))).toBe("From Kernobee, inside Somewhere");
+    expect(questStartText(start(ITEM_QUEST_START_KIND.itemDrop, { via: "Ghost Howl", spot }))).toBe("Starts from Book, dropped by Ghost Howl — Red Rocks, Mulgore");
+    expect(questStartText(start(ITEM_QUEST_START_KIND.itemQuest, { via: "The Head" }))).toBe("Starts from Book, the reward of “The Head”");
+    expect(questStartText(start(ITEM_QUEST_START_KIND.item))).toBe("Starts from Book — the Classic data doesn't say where it drops");
+    expect(questStartText(start(ITEM_QUEST_START_KIND.event, { name: "Gelvas", via: "Darkmoon Faire", area: "" }))).toBe("From Gelvas, only during the Darkmoon Faire");
+    expect(questStartText(start(ITEM_QUEST_START_KIND.npc, { name: "Krolg", area: "Ashenvale" }))).toBe("From Krolg (Ashenvale) — our map can't place where they stand");
+    expect(questStartText(start(ITEM_QUEST_START_KIND.none, { name: "" }))).toBe("The Classic data names no one who offers it — it's a Feralas quest");
+    expect(questStartSpot(start(ITEM_QUEST_START_KIND.itemDrop, { spot }))).toBe(spot);
+    expect(questStartPlace(start(ITEM_QUEST_START_KIND.inside, { instance: dm }))).toBe("Somewhere");
+    expect(questStartPlace(start(ITEM_QUEST_START_KIND.none))).toBe("Feralas");
   });
 
   it("describes a recipe and links its crafting guide at that skill", () => {

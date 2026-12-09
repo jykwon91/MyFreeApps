@@ -27,7 +27,7 @@ async function pageWith(sources: Partial<ItemPage["sources"]["sources"]>, quests
 }
 
 const quest = (title: string, minLevel: number, classes = "") => ({
-  id: minLevel, title, level: minLevel, minLevel, classes, side: "N" as const, givers: [], hasPage: true,
+  id: minLevel, title, level: minLevel, minLevel, classes, side: "N" as const, givers: [], hasPage: true, start: null,
 });
 
 describe("where to get an item", () => {
@@ -53,5 +53,14 @@ describe("where to get an item", () => {
     expect(itemPlace(await pageWith({}, quests), { ...SEEKER, level: 40 }).detail).toContain("Now");
     expect(itemPlace(await pageWith({}, quests), { ...SEEKER, level: 20 }).detail).toContain("Now");
     expect(itemPlace(await pageWith({}, [quest("Druid only", 10, "druid")]), SEEKER).kind).toBe("closed");
+  });
+
+  it("says how a quest no giver on the map offers starts (Royal Seal of Eldre'Thalas)", async () => {
+    const where = itemPlace(await page(18467), SEEKER);
+    expect(where).toEqual({
+      kind: "quest",
+      place: "Dire Maul",
+      detail: "Harnessing Shadows (level 60): Starts from Harnessing Shadows, which drops inside Dire Maul",
+    });
   });
 });
