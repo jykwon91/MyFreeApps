@@ -4,7 +4,7 @@ import FoodDirectionsLink from "@/games/wow-forever/components/food/detail/FoodD
 import { ITEM_SOURCES_COPY } from "@mygamingassistant/api-client/wow/data/itemPages/itemSourcesCopy";
 import { placeLabel } from "@mygamingassistant/api-client/wow/food/recipeSources";
 import { questLevelText, RAID_NOTE } from "@mygamingassistant/api-client/wow/lib/itemPages/describeItem";
-import { questStartSpot, questStartText } from "@mygamingassistant/api-client/wow/lib/itemPages/questStartText";
+import { questStartSpot, questStartSpotName, questStartText } from "@mygamingassistant/api-client/wow/lib/itemPages/questStartText";
 import { INSTANCE_KIND } from "@mygamingassistant/api-client/wow/types/itemPages/instanceKind";
 import type { ItemQuest } from "@mygamingassistant/api-client/wow/types/itemPages/itemQuest";
 
@@ -12,7 +12,10 @@ import type { ItemQuest } from "@mygamingassistant/api-client/wow/types/itemPage
 export default function ItemQuestRow({ quest, faction }: { quest: ItemQuest; faction: PlayerFaction }) {
   const giver = npcFor(quest.givers, faction);
   const start = giver ? null : quest.start;
-  const spot = giver ?? (start ? questStartSpot(start) : null);
+  const startSpot = start && questStartSpot(start);
+  const spot = giver ?? startSpot;
+  const spotName = giver ? giver.name : start && questStartSpotName(start);
+  const inRaid = start?.instance?.kind === INSTANCE_KIND.raid;
   return (
     <li className="flex flex-wrap items-center justify-between gap-x-3">
       <div className="min-w-0 space-y-0.5">
@@ -26,9 +29,9 @@ export default function ItemQuestRow({ quest, faction }: { quest: ItemQuest; fac
           </p>
         ) : null}
         {start ? <p className="text-xs text-muted-foreground">{questStartText(start)}</p> : null}
-        {start?.instance?.kind === INSTANCE_KIND.raid ? <p className="text-xs text-muted-foreground">{RAID_NOTE}</p> : null}
+        {inRaid ? <p className="text-xs text-muted-foreground">{RAID_NOTE}</p> : null}
       </div>
-      {spot ? <FoodDirectionsLink spot={spot} name={giver?.name ?? (start?.spot ? start.via : start?.instance?.name) ?? quest.title} /> : null}
+      {spot ? <FoodDirectionsLink spot={spot} name={spotName || quest.title} /> : null}
     </li>
   );
 }

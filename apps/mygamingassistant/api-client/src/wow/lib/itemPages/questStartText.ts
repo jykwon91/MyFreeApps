@@ -32,6 +32,12 @@ export function questStartSpot(start: ItemQuestStart): MobSpot | null {
   return start.spot ?? start.instance?.entrance ?? null;
 }
 
+/** Who or what is at `questStartSpot`: the mob that drops its item, else its dungeon or raid. */
+export function questStartSpotName(start: ItemQuestStart): string {
+  if (start.spot) return start.via;
+  return start.instance?.name ?? start.name;
+}
+
 /** The place a quest no giver on the map offers belongs to: its dungeon or raid, the mob's zone, else the quest's zone. */
 export function questStartPlace(start: ItemQuestStart): string {
   return start.instance?.name ?? start.spot?.zoneName ?? start.area;
