@@ -1,10 +1,9 @@
 import { describe, expect, it } from "vitest";
-import addonLua from "../../addon/MGADungeonQuests/MGADungeonQuests.lua?raw";
-import tierZeroLua from "../../addon/MGADungeonQuests/TierZero.lua?raw";
 import hubLua from "../../addon/MGAHub/MGAHub.lua?raw";
 import addonData from "../../addon/MGADungeonQuests/Data.lua?raw";
 import { runAddonLua } from "@/test/addonLua/runAddonLua";
 import { WOW_DUNGEON_QUEST_STUBS } from "@/test/addonLua/wowDungeonQuestStubs.lua";
+import { DUNGEON_QUESTS_ADDON_CODE } from "@/test/addonLua/dungeonQuestsAddonCode";
 
 // Two writs and a normal quest in the log; the client marks writ 94219 in Durotar.
 const SETUP = `
@@ -40,7 +39,7 @@ function run(script: string, setup = ""): string[] {
       ["TurnIns.lua", "MGADungeonQuestsTurnIns = {}"],
       ["setup", `${SETUP}; ${setup}`],
       ["MGAHub.lua", hubLua],
-      ["MGADungeonQuests.lua", addonLua], ["TierZero.lua", tierZeroLua],
+      ...DUNGEON_QUESTS_ADDON_CODE,
       ["load", 'fire("PLAYER_ENTERING_WORLD", false, true)'],
       ["clear", "clear()"],
       ["test", script],

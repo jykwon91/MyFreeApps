@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
 # Install the MGA WoW addons from a git ref (default origin/main) into the
 # game's AddOns folder. Writes only files that differ, and keeps the installed
-# MGAPrices/Data.lua (the hourly updater owns it). Deletes only files the repo
-# once shipped in that addon folder and has since removed (a stale Bindings.xml
-# keeps loading otherwise); anything else in the folder is left alone. Says
-# whether a /reload is enough or the game needs a full restart (a new .toc or a
-# removed file).
+# MGAPrices/Data.lua (the hourly updater owns it) and MGADungeonQuests/BisLists.lua
+# (the player's BiS lists, packed by the site's download; the repo's copy has
+# none, so it's written only when missing). Deletes only files the repo once
+# shipped in that addon folder and has since removed (a stale Bindings.xml keeps
+# loading otherwise); anything else in the folder is left alone. Says whether a
+# /reload is enough or the game needs a full restart (a changed .toc, which the
+# game reads only at start, or a removed file).
 #
 #   scripts/agent/install-wow-addons.sh [Addon ...]        (default: every addon)
 #   WOW_ADDONS=<AddOns dir>  REF=<git ref>  to override.
@@ -35,8 +37,9 @@ for a in "${names[@]}"; do
   for f in $files; do
     [ "$a/$f" != "MGAPrices/Data.lua" ] || continue
     dest="$addons_dir/$a/$f"
+    [ "$a/$f" != "MGADungeonQuests/BisLists.lua" ] || [ ! -f "$dest" ] || continue
     if [ -f "$dest" ] && git -C "$root" show "$ref:$src/$a/$f" | cmp -s - "$dest"; then continue; fi
-    case "$f" in *.toc) [ -f "$dest" ] || restart=1 ;; esac
+    case "$f" in *.toc) restart=1 ;; esac
     git -C "$root" show "$ref:$src/$a/$f" > "$dest"
     echo "updated $a/$f"
     changed=$((changed + 1))
@@ -55,6 +58,6 @@ for a in "${names[@]}"; do
 done
 
 if [ "$changed" = 0 ]; then echo "addons already up to date"
-elif [ "$restart" = 1 ]; then echo "$changed files updated; a new .toc or a removed file means a full game restart"
+elif [ "$restart" = 1 ]; then echo "$changed files updated; a changed .toc or a removed file means a full game restart"
 else echo "$changed files updated; /reload in game"
 fi

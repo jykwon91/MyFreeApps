@@ -1,5 +1,11 @@
 [
   {
+    "date": "2026-12-14",
+    "title": "MGA Dungeon Quests marks your own BiS lists",
+    "summary": "The Dungeon Quests addon download on the Dungeons page now packs in the BiS lists you made under Best gear, My lists (pre-raid and raid lists are ticked; you choose). In game, items on your class's lists are tagged on boss loot as need, have or replaced (once you have what a later list of the same spec puts in that slot), and a boss that drops one you need names the slot on its button. Your BiS, a button at the top of the journal or /mgadq bis, lists what to get by dungeon, how to get the items no dungeon boss drops, and the day you packed the lists. Lists are saved in your browser, so download again after changing one. Download version 2.11.0 and restart the game, because it has new files.",
+    "to": "/wow-forever/dungeons?addon=open"
+  },
+  {
     "date": "2026-12-13",
     "title": "Quest givers now match your faction",
     "summary": "Pre-raid BiS, Best gear, the advisor, raid prep, dungeon quest lines, item pages and the Dungeon Quests addon (2.10.1) could name the other side's quest giver or turn-in, such as Kartosh in Stonard for an Alliance warlock. They now name yours, from Classic NPC data.",
