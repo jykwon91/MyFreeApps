@@ -18,7 +18,7 @@ import { itemSourceSections } from "@mygamingassistant/api-client/wow/lib/itemPa
 import { ITEM_SOURCE_SECTION } from "@mygamingassistant/api-client/wow/types/itemPages/itemSourceSection";
 import { itemStatLines } from "@mygamingassistant/api-client/wow/lib/itemPages/itemStatLines";
 import { noSourceText } from "@mygamingassistant/api-client/wow/lib/itemPages/noSourceText";
-import { questStartPlace, questStartSpot, questStartText } from "@mygamingassistant/api-client/wow/lib/itemPages/questStartText";
+import { questStartPlace, questStartSpot, questStartSpotName, questStartText } from "@mygamingassistant/api-client/wow/lib/itemPages/questStartText";
 import type { ClientItem } from "@mygamingassistant/api-client/wow/types/clientItem";
 import type { InstanceDrop } from "@mygamingassistant/api-client/wow/types/itemPages/instanceDrop";
 import type { ItemPage } from "@mygamingassistant/api-client/wow/types/itemPages/itemPage";
@@ -272,6 +272,8 @@ describe("item page text", () => {
     expect(questStartText(start(ITEM_QUEST_START_KIND.npc, { name: "Krolg", area: "Ashenvale" }))).toBe("From Krolg (Ashenvale) — our map can't place where they stand");
     expect(questStartText(start(ITEM_QUEST_START_KIND.none, { name: "" }))).toBe("The Classic data names no one who offers it — it's a Feralas quest");
     expect(questStartSpot(start(ITEM_QUEST_START_KIND.itemDrop, { spot }))).toBe(spot);
+    expect(questStartSpotName(start(ITEM_QUEST_START_KIND.itemDrop, { via: "Ghost Howl", spot }))).toBe("Ghost Howl");
+    expect(questStartSpotName(start(ITEM_QUEST_START_KIND.itemInside, { instance: dm }))).toBe("Somewhere");
     expect(questStartPlace(start(ITEM_QUEST_START_KIND.inside, { instance: dm }))).toBe("Somewhere");
     expect(questStartPlace(start(ITEM_QUEST_START_KIND.none))).toBe("Feralas");
   });
