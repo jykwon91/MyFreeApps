@@ -50,15 +50,20 @@ def classic_shard(
     zone_names: Mapping[int, str],
     territory: Mapping[str, str],
 ) -> dict[str, Any]:
-    """One Classic shard: its items' sources plus the zones, quests and instances they name."""
+    """One Classic shard: its items' sources plus the zones, quests and instances they name (quest starts included)."""
     items = {i: sources[i] for i in ids if i in sources}
     quest_ids = sorted({q for r in items.values() for q in r.get("quests", [])})
-    instance_ids = sorted({int(m[4]) for r in items.values() for m in r.get("instance", {}).get("mobs", [])})
+    starts = [quests[q][8] for q in quest_ids if quests[q][8]]
+    instance_ids = sorted(
+        {int(m[4]) for r in items.values() for m in r.get("instance", {}).get("mobs", [])}
+        | {int(start[3]) for start in starts if start[3] is not None}
+    )
     zones: set[int] = set()
     for record in items.values():
         zones |= source_zones(record)
     for q in quest_ids:
         zones |= {int(g[3]) for g in quests[q][4]}
+    zones |= {int(start[5]) for start in starts if start[5] is not None}
     zones |= {int(instances[m][5]) for m in instance_ids if instances[m][5] is not None}
     named = sorted(z for z in zones if z in zone_names)
     return {

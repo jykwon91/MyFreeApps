@@ -37,10 +37,11 @@ from scripts.wow_item_pages.drops import INSTANCE_COLUMNS
 from scripts.wow_item_pages.facts import CRAFTED_COLUMNS, crafted_by, item_facts
 from scripts.wow_item_pages.finder import INSTANCE_INFO_COLUMNS, instance_rows, load_finder, quest_rows
 from scripts.wow_item_pages.loot_chances import as_int
+from scripts.wow_item_pages.quest_starts import QUEST_START_TABLES, START_COLUMNS, unplaced_quest_rows, without_unoffered_copies
 from scripts.wow_item_pages.shards import SHARD_COUNT, classic_shard, forever_shard, split
 from scripts.wow_items.forever_items import hotfix_cache_path, load_forever_item_tables
 from scripts.wow_paths import WOW_DATA_DIR
-from scripts.wow_world_map.sources import CMANGOS_COMMIT, WAGO_BUILD
+from scripts.wow_world_map.sources import CMANGOS_COMMIT, WAGO_BUILD, wago_table
 from scripts.wow_world_map.zones import load_zones
 
 ITEMS_PATH = WOW_DATA_DIR / "items" / "items.json"
@@ -57,14 +58,16 @@ FIRST_FOREVER_ITEM_ID = 100000
 UNSEEN_MIN_QUALITY = 2
 GEAR_CLASSES = frozenset({2, 4})
 
-QUEST_COLUMNS = ["id", "title", "level", "side", "givers", "minLevel", "classes", "hasPage"]
+QUEST_COLUMNS = ["id", "title", "level", "side", "givers", "minLevel", "classes", "hasPage", "start"]
 QUEST_INDEX_PATH = WOW_DATA_DIR / "quests" / "questIndex.json"
 QUEST_GIVER_COLUMNS = ["type", "entry", "name", "zone", "subzone", "x", "y", "faction"]
 
 CLASSIC_README = """# Item pages — Classic sources
 
 `NN.json` (shard = item id % {shards}) says how each item was got in Classic:
-vendors (with limited stock), quest rewards, the open-world mobs that drop it
+vendors (with limited stock), quest rewards (and, for a quest no giver on the
+map offers, how it starts: a giver inside a dungeon or raid, an item and where
+it drops, a world event), the open-world mobs that drop it
 and the dungeon / raid mobs that drop it — with the chance the server rolls
 (loot groups and reference tables followed; a reference shared by many
 creatures is a random "world drop" and gets a level range instead of a mob
@@ -75,8 +78,10 @@ has shown yet, so a page for one says so instead of "not found".
 Derived from [cmangos classic-db](https://github.com/cmangos/classic-db) at
 commit `{commit}` (`creature_template`, `creature`, `creature_loot_template`,
 `reference_loot_template`, `npc_vendor`, `npc_vendor_template`,
-`quest_template`, `item_template`, `item_loot_template`, `gameobject`,
-`gameobject_template`, `gameobject_loot_template`), licensed GPL-3.0 — see
+`quest_template`, `creature_questrelation`, `gameobject_questrelation`,
+`game_event`, `game_event_creature`, `game_event_gameobject`, `item_template`,
+`item_loot_template`, `gameobject`, `gameobject_template`,
+`gameobject_loot_template`), licensed GPL-3.0 — see
 `LICENSE`. No cmangos code is used. Forever may differ: the page tags every
 source "Classic data".
 
@@ -140,14 +145,25 @@ def quest_page_ids() -> set[int]:
     return {int(row[0]) for row in index["quests"] if row[name]}  # type: ignore[index]
 
 
+def holiday_names() -> dict[int, str]:
+    """Holidays id -> its name, from the Forever client (``Holidays`` -> ``HolidayNames``)."""
+    names = {as_int(r["ID"]): r["Name_lang"] for r in wago_table("HolidayNames")}
+    return {as_int(r["ID"]): names[as_int(r["HolidayNameID"])] for r in wago_table("Holidays") if as_int(r["HolidayNameID"]) in names}
+
+
 def _classic(ids: list[list[int]], forever_ids: set[int]) -> dict[int, dict[str, object]]:
     """Write the Classic shards and unseen.json; return each item's sources."""
     wanted = {i for shard in ids for i in shard if i < FIRST_FOREVER_ITEM_ID}
     zone_entries, zone_bounds = load_zones()
-    loaded = load_finder(zone_bounds, wanted, frozenset({"item_template"}))
+    loaded = load_finder(zone_bounds, wanted, frozenset({"item_template"}) | QUEST_START_TABLES, quest_starters=True)
     finder, tables, map_names, instance_types = loaded.finder, loaded.tables, loaded.map_names, loaded.instance_types
     sources = {i: finder.item_sources(i) for i in sorted(wanted)}
-    quests = quest_rows(_load_json(WORLD_MAP_CLASSIC / "classicQuests.json"), {q for s in sources.values() for q in s.get("quests", [])}, quest_page_ids())  # type: ignore[union-attr]
+    rewarding = {q for s in sources.values() for q in s.get("quests", [])}  # type: ignore[union-attr]
+    page_ids = quest_page_ids()
+    quests = quest_rows(_load_json(WORLD_MAP_CLASSIC / "classicQuests.json"), rewarding, page_ids)
+    areas = {as_int(r["ID"]): r["AreaName_lang"].strip() for r in wago_table("AreaTable")}
+    unplaced = unplaced_quest_rows(tables, finder, instance_types, areas, holiday_names(), rewarding - set(quests), page_ids)
+    quests = without_unoffered_copies(quests | unplaced)
     for record in sources.values():
         if "quests" in record:
             record["quests"] = [q for q in record["quests"] if q in quests]  # type: ignore[union-attr]
@@ -165,6 +181,7 @@ def _classic(ids: list[list[int]], forever_ids: set[int]) -> dict[int, dict[str,
         "instanceColumns": INSTANCE_INFO_COLUMNS,
         "questColumns": QUEST_COLUMNS,
         "questGiverColumns": QUEST_GIVER_COLUMNS,
+        "questStartColumns": START_COLUMNS,
     }
     CLASSIC_DIR.mkdir(parents=True, exist_ok=True)
     for shard, shard_ids in enumerate(ids):

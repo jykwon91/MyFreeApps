@@ -1,7 +1,9 @@
 # Item pages — Classic sources
 
 `NN.json` (shard = item id % 64) says how each item was got in Classic:
-vendors (with limited stock), quest rewards, the open-world mobs that drop it
+vendors (with limited stock), quest rewards (and, for a quest no giver on the
+map offers, how it starts: a giver inside a dungeon or raid, an item and where
+it drops, a world event), the open-world mobs that drop it
 and the dungeon / raid mobs that drop it — with the chance the server rolls
 (loot groups and reference tables followed; a reference shared by many
 creatures is a random "world drop" and gets a level range instead of a mob
@@ -12,8 +14,10 @@ has shown yet, so a page for one says so instead of "not found".
 Derived from [cmangos classic-db](https://github.com/cmangos/classic-db) at
 commit `ec4f596146be6467ea93c57397858e329e2db852` (`creature_template`, `creature`, `creature_loot_template`,
 `reference_loot_template`, `npc_vendor`, `npc_vendor_template`,
-`quest_template`, `item_template`, `item_loot_template`, `gameobject`,
-`gameobject_template`, `gameobject_loot_template`), licensed GPL-3.0 — see
+`quest_template`, `creature_questrelation`, `gameobject_questrelation`,
+`game_event`, `game_event_creature`, `game_event_gameobject`, `item_template`,
+`item_loot_template`, `gameobject`, `gameobject_template`,
+`gameobject_loot_template`), licensed GPL-3.0 — see
 `LICENSE`. No cmangos code is used. Forever may differ: the page tags every
 source "Classic data".
 

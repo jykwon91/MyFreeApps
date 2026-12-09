@@ -1,7 +1,6 @@
+import { createInstanceDecoder } from "./instanceDecode";
 import type { SourceCell, SpotDecoder } from "./spotDecode";
 import type { InstanceDrop } from "../types/itemPages/instanceDrop";
-import type { InstanceInfo } from "../types/itemPages/instanceInfo";
-import { INSTANCE_KIND } from "../types/itemPages/instanceKind";
 import { INSTANCE_MOB_KIND, type InstanceMobKind } from "../types/itemPages/instanceMobKind";
 import type { RawInstanceDrop } from "../types/itemPages/rawInstanceDrop";
 
@@ -21,19 +20,7 @@ export function createInstanceDropDecoder(
   instances: Readonly<Record<string, readonly SourceCell[]>>,
   spotAt: SpotDecoder["spotAt"],
 ): (raw: RawInstanceDrop | undefined) => InstanceDrop[] {
-  function instance(id: number): InstanceInfo | null {
-    const row = instances[String(id)];
-    if (!row) return null;
-    const [name, type, , maxLevel, requiredLevel, zone, x, y] = row;
-    return {
-      id,
-      name: String(name),
-      kind: type === INSTANCE_KIND.raid ? INSTANCE_KIND.raid : INSTANCE_KIND.dungeon,
-      maxLevel: Number(maxLevel),
-      requiredLevel: Number(requiredLevel),
-      entrance: spotAt(zone, "", x, y),
-    };
-  }
+  const instance = createInstanceDecoder(instances, spotAt);
 
   return (raw) =>
     (raw?.mobs ?? []).flatMap((row): InstanceDrop[] => {

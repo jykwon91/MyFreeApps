@@ -57,6 +57,17 @@ describe("item page", () => {
     );
   });
 
+  it("shows a quest no giver on the map offers, with the dungeon its book drops in", async () => {
+    renderAt("/wow-forever/items/18467");
+    expect(await screen.findByRole("heading", { level: 1, name: "Royal Seal of Eldre'Thalas" })).toBeInTheDocument();
+    const sources = howToGet();
+    expect(within(sources).getByRole("heading", { level: 3, name: "Quest reward" })).toBeInTheDocument();
+    expect(within(sources).getByText("“Harnessing Shadows”")).toBeInTheDocument();
+    expect(within(sources).getByText("Starts from Harnessing Shadows, which drops inside Dire Maul")).toBeInTheDocument();
+    expect(within(sources).getByRole("link", { name: "Directions to Dire Maul" })).toHaveAttribute("href", expect.stringMatching(/^\/wow-forever\/map\?to=/));
+    expect(within(sources).queryByText(/isn't known yet/)).not.toBeInTheDocument();
+  });
+
   it("labels a recipe as Forever game data and links its crafting guide", async () => {
     renderAt("/wow-forever/items/14152");
     await screen.findByRole("heading", { level: 1, name: "Robe of the Archmage" });
