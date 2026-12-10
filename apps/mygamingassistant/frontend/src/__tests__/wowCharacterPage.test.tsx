@@ -311,16 +311,20 @@ describe("WowCharacterPage", () => {
     expect(within(hat).getByText("Repair soon")).toBeInTheDocument();
   });
 
-  it("opens an item to its full tooltip", () => {
+  it("shows every item's full tooltip without a click, and folds one away", () => {
     mockQuery.mockReturnValue(query({ data: CHARACTER }));
     renderAt("/wow-forever/character/jason-kwon");
     const staff = screen.getByRole("button", { name: /Rod of the Sleepwalker/ });
-    expect(staff).toHaveAttribute("aria-expanded", "false");
-    fireEvent.click(staff);
-    const details = screen.getByTestId("character-item-details");
+    expect(staff).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("button", { name: /Dread Mage Hat/ })).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getAllByTestId("character-item-details")).toHaveLength(CHARACTER.items.length);
+    const details = within(staff.closest("li") as HTMLElement).getByTestId("character-item-details");
     expect(within(details).getByText(/Increases damage and healing/)).toBeInTheDocument();
     expect(within(details).getByText(/54 - 81 Damage/)).toBeInTheDocument();
     expect(within(details).getByText(/It hums/)).toBeInTheDocument();
+    fireEvent.click(staff);
+    expect(staff).toHaveAttribute("aria-expanded", "false");
+    expect(details).not.toBeInTheDocument();
   });
 
   it("says no item level for an item Blizzard gives none, in the row or its tooltip", () => {
@@ -328,8 +332,9 @@ describe("WowCharacterPage", () => {
     renderAt("/wow-forever/character/jason-kwon");
     const staff = screen.getByRole("button", { name: /Rod of the Sleepwalker/ });
     expect(staff).not.toHaveTextContent(/ilvl/);
-    fireEvent.click(staff);
-    expect(screen.getByTestId("character-item-details")).not.toHaveTextContent(/item level/i);
+    for (const details of screen.getAllByTestId("character-item-details")) {
+      expect(details).not.toHaveTextContent(/item level/i);
+    }
   });
 
   it("draws empty sockets, the off hand a two-hander fills, and no empty ammo slot", () => {
