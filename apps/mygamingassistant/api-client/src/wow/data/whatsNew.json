@@ -1,5 +1,11 @@
 [
   {
+    "date": "2026-12-10",
+    "title": "MGA Dungeon Quests knows your Tier 0.5 pieces",
+    "summary": "The addon was missing the item ids of the Tier 0.5 pieces characters actually get, so it still told you to farm the Tier 0 piece. It now recognizes them, and leaves a Tier 0 piece you have upgraded out of the loot lists. Download version 2.9.1 and restart the game.",
+    "to": "/wow-forever/dungeons"
+  },
+  {
     "date": "2026-12-08",
     "title": "Talent and Legacy fixes: Undo for Reset, clearer locked talents",
     "summary": "Reset on the talent calculator and the Legacy planner now shows an Undo button. Tapping a talent that can't take a point no longer wipes the Spend order list. Locked talents are drawn with a dashed border instead of being dimmed, so their rank stays readable, and the Undo last point button is bigger. Screen readers now read talent and Legacy names in words, and Try again on the Legacy planner reloads the data instead of the whole page.",

@@ -33,6 +33,15 @@ def test_a_set_lists_its_pieces_in_slot_order_with_binding_and_upgrades_by_slot(
     assert pieces[0]["upgrades"] == [201, 301]
 
 
+def test_an_item_that_only_names_the_upgrade_set_counts_as_its_slots_upgrade() -> None:
+    sets, items, sparse = _tables(INVENTORY_TYPES)
+    # Listed by no set row, as the Forever pieces players are given are.
+    items[400] = {"InventoryType": str(INVENTORY_TYPES["Head"])}
+    sparse[400] = {"Display_lang": "Head upgrade", "ItemSet": "1681"}
+    head = build_set("warlock", sets, items, sparse)["pieces"][0]
+    assert head["upgrades"] == [201, 301, 400]
+
+
 def test_a_set_that_does_not_fill_all_eight_slots_is_refused() -> None:
     short = {slot: kind for slot, kind in INVENTORY_TYPES.items() if slot != "Legs"}
     with pytest.raises(ValueError, match="eight Tier 0 slots"):
@@ -45,6 +54,9 @@ def test_the_committed_data_has_every_class_with_eight_pieces_and_upgrades() -> 
     for built in sets:
         assert [p["slot"] for p in built["pieces"]] == list(SLOT_ORDER), built["class"]
         assert all(p["upgrades"] for p in built["pieces"]), built["class"]
+    mage = next(s for s in sets if s["class"] == "mage")
+    # Sorcerer's Crown as characters wear it: only the item itself names its set.
+    assert 226935 in mage["pieces"][0]["upgrades"]
     warlock = next(s for s in sets if s["class"] == "warlock")
     assert warlock["name"] == "Dreadmist Raiment"
     assert sorted(p["id"] for p in warlock["pieces"]) == list(range(16698, 16706))

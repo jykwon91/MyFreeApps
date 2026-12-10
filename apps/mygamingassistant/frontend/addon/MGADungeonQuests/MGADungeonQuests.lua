@@ -883,22 +883,24 @@ local function chanceText(chance)
 end
 
 -- The Loot tab's rows: one boss's drops, or the whole dungeon's boss by boss. A boss's pieces of your Tier 0
--- set come first, and a set piece's row says so.
+-- set come first, and a set piece's row says so. A piece you've upgraded is left out.
 function M.LootRows(dungeon, boss)
   local rows = {}
   for _, b in ipairs(boss and { boss } or dungeon.bosses or {}) do
     local mineAt = #rows + 1
     for _, item in ipairs(b.loot or {}) do
-      local kind = item.kind and item.slot and (item.slot .. ", " .. item.kind) or item.slot or item.kind or ""
-      local sub = boss and kind or (kind == "" and b.name or (kind .. " - " .. b.name))
-      local tag, mine = M.TierZeroTag(item.id)
-      if tag then sub = tag .. " - " .. (boss and kind or b.name) end
-      local row = { id = item.id, name = item.name, sub = sub, chance = chanceText(item.chance) }
-      if mine then
-        table.insert(rows, mineAt, row)
-        mineAt = mineAt + 1
-      else
-        rows[#rows + 1] = row
+      if not M.TierZeroReplaced(item.id) then
+        local kind = item.kind and item.slot and (item.slot .. ", " .. item.kind) or item.slot or item.kind or ""
+        local sub = boss and kind or (kind == "" and b.name or (kind .. " - " .. b.name))
+        local tag, mine = M.TierZeroTag(item.id)
+        if tag then sub = tag .. " - " .. (boss and kind or b.name) end
+        local row = { id = item.id, name = item.name, sub = sub, chance = chanceText(item.chance) }
+        if mine then
+          table.insert(rows, mineAt, row)
+          mineAt = mineAt + 1
+        else
+          rows[#rows + 1] = row
+        end
       end
     end
   end

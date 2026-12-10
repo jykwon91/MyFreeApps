@@ -3,7 +3,8 @@
 Piece ids and set names are the Forever client's ``ItemSet`` rows; each piece's name, slot and binding come from
 its ``Item`` / ``ItemSparse`` rows (hotfixes and the operator's client cache on top). The client doesn't say
 which class a dungeon set is for (its pieces have no class restriction), so ``TIER_ZERO_SETS`` does: each
-class's Dungeon Set 1 and the Dungeon Set 2 rows that replace it. A replaced piece is matched by slot.
+class's Dungeon Set 1 and the Dungeon Set 2 rows that replace it. A replaced piece is matched by slot, and an
+upgrade is any item a Set 2 row lists or that names that row (``set_pieces``).
 
 Run from apps/mygamingassistant/backend:
   python -m scripts.wow_dungeons.tier_zero [--hotfix-cache PATH]
@@ -50,13 +51,23 @@ def piece_slot(item_id: int, items: Mapping[int, Row]) -> str:
     return SLOT_BY_INVENTORY_TYPE[int(items[item_id]["InventoryType"])]
 
 
+def set_pieces(set_id: int, item_sets: Mapping[int, Row], sparse: Mapping[int, Row]) -> list[int]:
+    """The set row's items, plus every item that names the set itself.
+
+    A Forever set row lists one id per slot, but the pieces players are given can be other items that only point
+    at the set (``ItemSparse.ItemSet``).
+    """
+    tagged = {item_id for item_id, row in sparse.items() if int(row.get("ItemSet") or 0) == set_id}
+    return sorted(tagged | set(set_item_ids(item_sets[set_id])))
+
+
 def build_set(
     wow_class: str, item_sets: Mapping[int, Row], items: Mapping[int, Row], sparse: Mapping[int, Row]
 ) -> dict[str, object]:
     set_id, upgrade_ids = TIER_ZERO_SETS[wow_class]
     upgrades: dict[str, list[int]] = {slot: [] for slot in SLOT_ORDER}
     for upgrade_id in upgrade_ids:
-        for item_id in set_item_ids(item_sets[upgrade_id]):
+        for item_id in set_pieces(upgrade_id, item_sets, sparse):
             upgrades[piece_slot(item_id, items)].append(item_id)
     pieces = [
         {
