@@ -1,7 +1,8 @@
 import { DUNGEON_FOOTNOTE } from "@mygamingassistant/api-client/wow/data/dungeons/dungeonFootnoteCopy";
-import { DUNGEON_LOOT_EMPTY } from "@mygamingassistant/api-client/wow/data/dungeons/dungeonPageConfig";
+import { DUNGEON_LOOT_EMPTY, DUNGEON_SECTIONS_COPY } from "@mygamingassistant/api-client/wow/data/dungeons/dungeonPageConfig";
 import { bossCountText, chanceText } from "@mygamingassistant/api-client/wow/lib/dungeons/describeDungeon";
 import { questsForFaction } from "@mygamingassistant/api-client/wow/lib/dungeons/describeQuest";
+import { bossesInRunOrder } from "@mygamingassistant/api-client/wow/lib/dungeons/dungeonSections";
 import { loadDungeons } from "@mygamingassistant/api-client/wow/lib/dungeons/loadDungeons";
 import { FACTION } from "@mygamingassistant/api-client/wow/types/worldMap";
 import type { Dungeon } from "@mygamingassistant/api-client/wow/types/dungeons/dungeon";
@@ -163,6 +164,23 @@ describe("a Classic dungeon's page", () => {
     const top = first.loot?.[0];
     if (!top) throw new Error("no loot");
     expect(within(loot[0]).getByRole("button", { name: new RegExp(`${top.name}.*${chanceText(top.chance)} ${DUNGEONS_MESSAGES.dropChance}`) })).toBeTruthy();
+  });
+
+  it("a dungeon run in parts lists its bosses under each part's name, numbered on through the parts, with Classic's tag", async () => {
+    await open("blackrock-spire");
+    const parts = screen.getAllByTestId(DUNGEON_TEST_IDS.bossPart).map((part) => part.props.children);
+    expect(parts).toEqual(["Lower Blackrock Spire", "Upper Blackrock Spire"]);
+    expect(screen.getByText(DUNGEON_SECTIONS_COPY.note)).toBeTruthy();
+    const titles = screen.getAllByTestId(DUNGEON_TEST_IDS.boss).map((boss) => within(boss).getByText(/^\d+\. /).props.children);
+    const expected = bossesInRunOrder(dungeon("blackrock-spire")).map(({ boss }, index) => DUNGEONS_MESSAGES.bossTitle(index + 1, boss.name));
+    expect(titles).toEqual(expected);
+    expect(titles[0]).toBe("1. Highlord Omokk");
+  });
+
+  it("a dungeon that isn't split has no part headings", async () => {
+    await open("deadmines");
+    expect(screen.queryAllByTestId(DUNGEON_TEST_IDS.bossPart)).toHaveLength(0);
+    expect(screen.queryByText(DUNGEON_SECTIONS_COPY.note)).toBeNull();
   });
 
   it("says why a boss lists nothing, and has no World Map link, jump list or Show on map", async () => {

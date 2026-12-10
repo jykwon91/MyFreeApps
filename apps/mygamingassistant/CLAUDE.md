@@ -785,6 +785,17 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
     `hooks/useScrollToHash.ts` scrolls to it once the data has loaded) with its
     drops: icon, `ItemNameLink` (hover tooltip → item page), slot/type and
     drop chance (Classic data). Raids are left out.
+  - **Dungeons run in parts** (Blackrock Spire, Dire Maul, Scarlet Monastery, Stratholme, Maraudon):
+    `data/dungeons/dungeonSections.ts` names each part (run order) and its DungeonEncounter ids;
+    `lib/dungeons/dungeonSections.ts` (`dungeonSections`, `bossesInRunOrder`) groups the bosses, game order
+    within a part, and puts a boss no part names under "Not placed in one part" (Postmaster Malown: either
+    side of Stratholme). The jump list heads each part (Classic data badge) and numbers on through the
+    parts, each boss's section names its part; the phone's boss list and MGA Dungeon Quests' left page
+    (`section` on each boss in `Data.lua`; a boss that ends its part counts as "last" for the don't-leave
+    warning) do the same. Parts are Classic's layout from warcraft.wiki.gg, checked against cmangos spawns —
+    never guessed: a boss without a source stays unplaced. No per-part levels: Forever's LFGDungeons give
+    LBRS/UBRS and Dire Maul's wings one ContentTuning each. BRD, Gnomeregan and Uldaman aren't split.
+    `wowDungeonSections.test.ts` fails on an id that isn't the dungeon's boss or sits in two parts.
   - **Before you go** (`components/dungeons/beforeYouGo/DungeonBeforeYouGo`,
     after "Where it is", Classic data badge; not on Forever's own dungeons):
     the operator's "easy way to see what quest prereqs I need". One card per

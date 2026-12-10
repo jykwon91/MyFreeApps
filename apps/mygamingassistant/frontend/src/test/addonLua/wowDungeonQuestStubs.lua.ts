@@ -7,7 +7,7 @@ import { WOW_HUB_HELPERS } from "@/test/addonLua/wowHubStubs.lua";
  * Lines go into `out`: "chat: ..." for chat, "window: ..." for each line of text the window shows
  * (colour codes and icons stripped, icons as [done] / [log] / [todo]), and "hidden" / "shown" for the
  * window. `shownRows()`, `shownBosses()` and `shownLoot()` print "row: ...", "boss: ..." and "loot: ..."
- * for what's on screen, `shownCrumbs()` the path at the top. `clear()` empties `out`; `clickRow(n)`,
+ * for what's on screen (`shownBossList()` the bosses with a "part: ..." line over each part of a split dungeon), `shownCrumbs()` the path at the top. `clear()` empties `out`; `clickRow(n)`,
  * `clickBoss(n)`, `clickTab(n)`, `clickBack()` and `clickCrumb()` click them. `C_QuestLog = nil` leaves the older globals.
  * Map pins: `C_Map.SetUserWaypoint` prints "waypoint: <map> <x> <y>" (0-1), map 9999 can't take one,
  * `C_Map = nil` is a client without them; `shownPins()` prints "pins: 1,3" (the lines with a Pin
@@ -204,6 +204,21 @@ function shownRows()
 end
 function shownBosses()
   printShown("MGADungeonQuestsBoss", function(b) return "boss: " .. (plain(b.label.text):gsub("\\n", " // ")) .. " | portrait " .. tostring(b.portrait.file) end)
+end
+-- The left-hand page top to bottom: "part: ..." for each heading over a split dungeon's part, "boss: ..." for each boss.
+function shownBossList()
+  local rows = {}
+  for _, prefix in ipairs({ "MGADungeonQuestsSection", "MGADungeonQuestsBoss" }) do
+    for i = 1, 60 do
+      local b = named[prefix .. i]
+      if b and b.shownFlag then
+        local text = prefix == "MGADungeonQuestsSection" and ("part: " .. b.label.text) or ("boss: " .. (plain(b.label.text):gsub("\\n", " // ")))
+        rows[#rows + 1] = { y = b.point[3], text = text }
+      end
+    end
+  end
+  table.sort(rows, function(a, b) return a.y > b.y end)
+  for _, row in ipairs(rows) do out[#out + 1] = row.text end
 end
 function shownLoot()
   printShown("MGADungeonQuestsLoot", function(b) return "loot: " .. plain(b.label.text) .. " | " .. plain(b.sub.text) .. " | " .. b.chance.text end)

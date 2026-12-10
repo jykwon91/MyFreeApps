@@ -18,11 +18,12 @@ import { useDocumentTitle } from "@/games/wow-forever/hooks/useDocumentTitle";
 import { useDungeons } from "@mygamingassistant/api-client/wow/hooks/useDungeons";
 import { useScrollToHash } from "@/games/wow-forever/hooks/useScrollToHash";
 import { findDungeon } from "@mygamingassistant/api-client/wow/lib/dungeons/decodeDungeons";
+import { bossesInRunOrder } from "@mygamingassistant/api-client/wow/lib/dungeons/dungeonSections";
 import { LOAD_STATUS } from "@mygamingassistant/api-client/wow/data/loadStatus";
 
 const BACK_LABEL = "Back to Dungeons";
 
-/** /wow-forever/dungeons/:slug — one dungeon: when you can go, where it is, its quests, bosses in order and their loot. */
+/** /wow-forever/dungeons/:slug — one dungeon: when you can go, where it is, its quests, bosses in order (by part when it's split) and their loot. */
 export default function WowDungeonPage() {
   const { slug } = useParams();
   const state = useDungeons();
@@ -58,9 +59,9 @@ export default function WowDungeonPage() {
           {dungeon.newInForever && dungeon.bosses.length > 0 ? <ForeverDungeonBosses bosses={dungeon.bosses} /> : null}
           {!dungeon.newInForever && dungeon.bosses.length > 0 ? (
             <>
-              <DungeonBossNav bosses={dungeon.bosses} />
-              {dungeon.bosses.map((boss, i) => (
-                <DungeonBossSection key={boss.slug} boss={boss} order={i + 1} />
+              <DungeonBossNav dungeon={dungeon} />
+              {bossesInRunOrder(dungeon).map(({ boss, section }, i) => (
+                <DungeonBossSection key={boss.slug} boss={boss} order={i + 1} section={section} />
               ))}
             </>
           ) : null}

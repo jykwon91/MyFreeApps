@@ -10,6 +10,7 @@ import { travelDataLua } from "./travelDataLua";
 import { placedGiversByName, turnInGiver } from "./turnInGiver";
 import { questsForFaction } from "../dungeons/describeQuest";
 import { questLines } from "../dungeons/questLines";
+import { bossesInRunOrder } from "../dungeons/dungeonSections";
 import type { BossLootItem } from "../../types/dungeons/bossLootItem";
 import type { Dungeon } from "../../types/dungeons/dungeon";
 import type { DungeonBoss } from "../../types/dungeons/dungeonBoss";
@@ -145,9 +146,11 @@ function lootLua(item: BossLootItem): string {
   return `{id = ${item.id}, name = ${luaString(item.name)}${slot}${kind}, chance = ${item.chance}}`;
 }
 
-function bossLua(boss: DungeonBoss): string[] {
+/** A boss and its loot; `section` is its part of a split dungeon (Lower Blackrock Spire), the journal's heading over it. */
+function bossLua(boss: DungeonBoss, section: string | null): string[] {
   const portrait = BOSS_PORTRAITS[boss.name];
-  const head = `      {name = ${luaString(boss.name)}${portrait ? `, portrait = ${portrait}` : ""}`;
+  const part = section ? `, section = ${luaString(section)}` : "";
+  const head = `      {name = ${luaString(boss.name)}${part}${portrait ? `, portrait = ${portrait}` : ""}`;
   if (!boss.loot || boss.loot.length === 0) return [`${head}},`];
   return [`${head}, loot = {`, ...boss.loot.map((item) => `        ${lootLua(item)},`), "      }},"];
 }
@@ -170,7 +173,7 @@ function journalLua(dungeon: AddonDungeon): string[] {
     art ? `art = {button = ${art.button}, lore = ${art.lore}},` : "",
     doorLua(dungeon),
   ].filter(Boolean);
-  return [...(facts.length > 0 ? [`    ${facts.join(" ")}`] : []), "    bosses = {", ...dungeon.bosses.flatMap(bossLua), "    },"];
+  return [...(facts.length > 0 ? [`    ${facts.join(" ")}`] : []), "    bosses = {", ...bossesInRunOrder(dungeon).flatMap(({ boss, section }) => bossLua(boss, section)), "    },"];
 }
 
 function dungeonLua(dungeon: AddonDungeon, details: ReadonlyMap<number, QuestTurnIn>, givers: ReadonlyMap<string, QuestGiver | null>): string[] {
@@ -189,7 +192,7 @@ function dungeonLua(dungeon: AddonDungeon, details: ReadonlyMap<number, QuestTur
 }
 
 /**
- * MGA Dungeon Quests' `Data.lua`: per dungeon (lowest level first), its bosses and their loot, and each faction's quest lines — the
+ * MGA Dungeon Quests' `Data.lua`: per dungeon (lowest level first), its bosses (by part when it's split) and their loot, and each faction's quest lines — the
  * quests before each dungeon quest, then the dungeon quest — with who gives each, where and its map pin,
  * and its objectives and who takes it back (`details`: `loadDungeonQuestsAddonDetails`). The same
  * lines the dungeon page's "Before you go" builds (`questLines`). Then each class's Tier 0 set (`tierZeroLua`). `addon/MGADungeonQuests/Data.lua` is

@@ -352,6 +352,90 @@ describe("MGA Dungeon Quests journal pages", () => {
   });
 });
 
+describe("MGA Dungeon Quests split dungeons", () => {
+  // Blackrock Spire run in two parts, with a quest done in the upper part.
+  const SPLIT = `
+MGADungeonQuestsData = {
+  {
+    key = "blackrock-spire", instanceId = 229, name = "Blackrock Spire", levelMin = 53, levelMax = 53, aliases = {"LBRS", "UBRS"},
+    bosses = {
+      {name = "Highlord Omokk", section = "Lower Blackrock Spire"},
+      {name = "Overlord Wyrmthalak", section = "Lower Blackrock Spire", loot = {{id = 13143, name = "Mark of the Dragon Lord", slot = "Finger", chance = 4}}},
+      {name = "Pyroguard Emberseer", section = "Upper Blackrock Spire", loot = {{id = 12905, name = "Wildfire Cape", slot = "Back", chance = 9}}},
+      {name = "General Drakkisath", section = "Upper Blackrock Spire"},
+    },
+    alliance = {{titles = {"General Drakkisath's Demise"}, steps = {{id = 70, title = "General Drakkisath's Demise", level = 60, minLevel = 55, dungeon = true}}}},
+  },
+}
+`;
+  const runSplit = (script: string, setup = "") =>
+    runAddonLua(
+      [
+        ["Data.lua", SPLIT],
+        ["setup", setup],
+        ["MGAHub.lua", hubLua],
+        ["MGADungeonQuests.lua", addonLua], ["TierZero.lua", tierZeroLua],
+        ["clear", "clear()"],
+        ["test", script],
+      ],
+      WOW_DUNGEON_QUEST_STUBS,
+    );
+  const listed = (lines: string[]) => lines.filter((l) => l.startsWith("part: ") || l.startsWith("boss: "));
+
+  it("heads each part's bosses with the part's name; a dungeon that isn't split has no headings", () => {
+    expect(listed(runSplit('slash("ubrs"); clear(); shownBossList()'))).toEqual([
+      "part: Lower Blackrock Spire",
+      "boss: Highlord Omokk",
+      "boss: Overlord Wyrmthalak",
+      "part: Upper Blackrock Spire",
+      "boss: Pyroguard Emberseer",
+      "boss: General Drakkisath",
+    ]);
+    expect(listed(run('slash("deadmines"); clear(); shownBossList()'))).toEqual([
+      "boss: Rhahk'Zor",
+      "boss: Miner Johnson",
+      "boss: Edwin VanCleef",
+    ]);
+  });
+
+  it("a boss under a later part still opens its own loot", () => {
+    expect(window(runSplit('slash("ubrs"); clear(); clickBoss(3)'))).toEqual(["Pyroguard Emberseer", "Drop chances are Classic's; Forever may differ."]);
+  });
+
+  it("after the last boss of a part, says don't leave yet; after one before it, only what's still to do", () => {
+    const setup = 'questLog = { { id = 70, title = "General Drakkisath\'s Demise", objectives = { { "General Drakkisath slain: 0/1", false } } } }';
+    const kill = (boss: string) => `instance = { type = "party", id = 229 }; fire("PLAYER_ENTERING_WORLD"); clear(); fire("ENCOUNTER_END", 1, "${boss}", 1, 5, 1)`;
+    expect(runSplit(kill("Overlord Wyrmthalak"), setup)).toEqual([
+      "chat: MGA Dungeon Quests: don't leave yet. Still to do in Blackrock Spire: General Drakkisath's Demise (General Drakkisath slain: 0/1).",
+      "warning: Don't leave yet: 1 quest unfinished here",
+    ]);
+    expect(runSplit(kill("Highlord Omokk"), setup)).toEqual([
+      "chat: MGA Dungeon Quests: Still to do in Blackrock Spire: General Drakkisath's Demise (General Drakkisath slain: 0/1).",
+    ]);
+  });
+
+  it("the real Data.lua heads Blackrock Spire's bosses Lower then Upper", () => {
+    const lines = runAddonLua(
+      [
+        ["Data.lua", addonData],
+        ["MGAHub.lua", hubLua],
+        ["MGADungeonQuests.lua", addonLua], ["TierZero.lua", tierZeroLua],
+        ["clear", "clear()"],
+        ["test", 'slash("lbrs"); clear(); shownBossList()'],
+      ],
+      WOW_DUNGEON_QUEST_STUBS,
+    );
+    const shown = listed(lines);
+    expect(shown.filter((l) => l.startsWith("part: "))).toEqual(["part: Lower Blackrock Spire", "part: Upper Blackrock Spire"]);
+    // A boss's button may also name a Tier 0 piece it drops ("General Drakkisath // Your Tier 0: ...").
+    const at = (boss: string) => shown.findIndex((l) => l.startsWith(`boss: ${boss}`));
+    const upper = shown.indexOf("part: Upper Blackrock Spire");
+    expect(at("Highlord Omokk")).toBe(1);
+    expect(at("Overlord Wyrmthalak")).toBeLessThan(upper);
+    expect(at("General Drakkisath")).toBeGreaterThan(upper);
+  });
+});
+
 describe("MGA Dungeon Quests routes", () => {
   const STORMWIND = "position = { x = -8832.8, y = 478.6, c = 0 }";
   const SENTINEL_HILL = "position = { x = -10628.9, y = 1036.7, c = 0 }";

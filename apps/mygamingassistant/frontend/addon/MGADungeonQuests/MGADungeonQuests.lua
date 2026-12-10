@@ -907,6 +907,29 @@ function M.LootRows(dungeon, boss)
   return rows
 end
 
+-- The left-hand page's rows: the bosses in order, with a heading wherever a split dungeon's next part
+-- (Lower Blackrock Spire) starts.
+function M.BossRows(dungeon)
+  local rows, part = {}, nil
+  for _, boss in ipairs(dungeon.bosses or {}) do
+    if boss.section and boss.section ~= part then rows[#rows + 1] = { section = boss.section } end
+    part = boss.section
+    rows[#rows + 1] = { boss = boss }
+  end
+  return rows
+end
+
+-- Whether a boss is the last one of the dungeon, or of its part when the dungeon is split.
+local function lastOfPart(bosses, bossName)
+  for i, boss in ipairs(bosses) do
+    if boss.name == bossName then
+      local nextBoss = bosses[i + 1]
+      return nextBoss == nil or nextBoss.section ~= boss.section
+    end
+  end
+  return false
+end
+
 -- A dungeon by instance id, key or part of its name.
 function M.Find(query)
   if type(query) == "number" then
@@ -965,10 +988,12 @@ local TABS = {
 }
 local NO_ICON = "Interface\\Icons\\INV_Misc_QuestionMark"
 local PIN_WIDTH, GAP, LORE_HEIGHT, LOOT_HEIGHT = 64, 6, 250, 47
+local BOSS_HEIGHT, SECTION_HEIGHT = 57, 26 -- a boss button and a part heading on the left-hand page
 
 local frame, scroll, child, grid, gridChild, book, bossChild, lorePicture, loreBar, loreTitle
 local crumbs, tabs = {}, {}
 local dungeonButtons, bossButtons, lootButtons = {}, {}, {}
+local sectionHeadings = {} -- pooled part headings over a split dungeon's bosses
 local texts, pins = {}, {} -- pooled font strings and Route buttons for the right-hand page
 local doorButton
 local shown, shownBoss, shownTab = nil, nil, "quests" -- the dungeon on screen (nil = the grid), its boss, its tab
@@ -1167,7 +1192,6 @@ local function bossButton(i)
   if bossButtons[i] then return bossButtons[i] end
   local b = CreateFrame("Button", "MGADungeonQuestsBoss" .. i, bossChild)
   b:SetSize(325, 55)
-  b:SetPoint("TOPLEFT", 4, -14 - (i - 1) * 57)
   skin(b, SHEET.bossUp, SHEET.bossDown, SHEET.bossLit)
   b.portrait = b:CreateTexture(nil, "OVERLAY")
   b.portrait:SetSize(128, 64)
@@ -1238,7 +1262,7 @@ local function lootButton(i)
 end
 
 local function hideAll()
-  for _, pool in ipairs({ dungeonButtons, bossButtons, lootButtons, texts, pins }) do
+  for _, pool in ipairs({ dungeonButtons, bossButtons, lootButtons, sectionHeadings, texts, pins }) do
     for _, item in pairs(pool) do item:Hide() end -- pairs: a line with no Route button leaves a gap
   end
   if doorButton then doorButton:Hide() end
@@ -1341,21 +1365,48 @@ local function renderGrid()
   gridChild:SetHeight(math.ceil(#rows / 4) * 108)
 end
 
+-- The i-th pooled heading over a part of a split dungeon (Lower Blackrock Spire) on the left-hand page.
+local function sectionHeading(i)
+  if sectionHeadings[i] then return sectionHeadings[i] end
+  local h = CreateFrame("Frame", "MGADungeonQuestsSection" .. i, bossChild)
+  h:SetSize(325, SECTION_HEIGHT)
+  h.label = h:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  h.label:SetPoint("BOTTOMLEFT", 6, 4)
+  h.label:SetTextColor(0.902, 0.788, 0.671)
+  sectionHeadings[i] = h
+  return h
+end
+
 local function renderBosses(dungeon)
-  local list = dungeon.bosses or {}
-  for i, boss in ipairs(list) do
-    local b = bossButton(i)
-    b.portrait:SetTexture(boss.portrait or ART.BOSS)
-    local need = M.TierZeroBossNeed(boss)
-    b.label:SetText(need and (boss.name .. "\n" .. need) or boss.name)
-    if boss == shownBoss then b:LockHighlight() else b:UnlockHighlight() end
-    b:SetScript("OnClick", function()
-      shownBoss = boss
-      openTab("loot")
-    end)
-    b:Show()
+  local y, buttons, headings = -14, 0, 0
+  for _, row in ipairs(M.BossRows(dungeon)) do
+    if row.section then
+      headings = headings + 1
+      local h = sectionHeading(headings)
+      h:ClearAllPoints()
+      h:SetPoint("TOPLEFT", 4, y)
+      h.label:SetText(row.section)
+      h:Show()
+      y = y - SECTION_HEIGHT
+    else
+      local boss = row.boss
+      buttons = buttons + 1
+      local b = bossButton(buttons)
+      b:ClearAllPoints()
+      b:SetPoint("TOPLEFT", 4, y)
+      b.portrait:SetTexture(boss.portrait or ART.BOSS)
+      local need = M.TierZeroBossNeed(boss)
+      b.label:SetText(need and (boss.name .. "\n" .. need) or boss.name)
+      if boss == shownBoss then b:LockHighlight() else b:UnlockHighlight() end
+      b:SetScript("OnClick", function()
+        shownBoss = boss
+        openTab("loot")
+      end)
+      b:Show()
+      y = y - BOSS_HEIGHT
+    end
   end
-  bossChild:SetHeight(#list * 57 + 20)
+  bossChild:SetHeight(-y + 6)
 end
 
 -- The left page lists the dungeons that still hold a piece for you, each opening its loot; the right, the checklist.
@@ -1363,6 +1414,8 @@ local function renderTierZero(page)
   bookTitle:SetText("Dungeons")
   for i, here in ipairs(page.dungeons) do
     local b = bossButton(i)
+    b:ClearAllPoints()
+    b:SetPoint("TOPLEFT", 4, -14 - (i - 1) * BOSS_HEIGHT)
     b.portrait:SetTexture(ART.BOSS)
     b.label:SetText(here.dungeon.name .. "\n" .. here.count .. " to get")
     b:UnlockHighlight()
@@ -1729,13 +1782,12 @@ local function warnScreen(text)
   end
 end
 
--- After a boss dies, what's still to do here; after the dungeon's last boss, on screen as well.
+-- After a boss dies, what's still to do here; after the dungeon's last boss (or its part's), on screen as well.
 function M.BossKilled(bossName)
   if not focused or not focusOn() then return end
   local left = M.LeftToDo(focused)
   if #left == 0 then return end
-  local bosses = focused.bosses or {}
-  local last = bosses[#bosses] ~= nil and bosses[#bosses].name == bossName
+  local last = lastOfPart(focused.bosses or {}, bossName)
   say((last and "don't leave yet. " or "") .. "Still to do in " .. focused.name .. ": " .. table.concat(left, "; ") .. ".")
   if last then warnScreen("Don't leave yet: " .. #left .. (#left == 1 and " quest" or " quests") .. " unfinished here") end
 end
