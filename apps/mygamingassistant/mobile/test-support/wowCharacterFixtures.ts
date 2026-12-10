@@ -32,7 +32,7 @@ export function jasonKwon(patch: Partial<CharacterResponse> = {}): CharacterResp
         inventory_type: "TWOHWEAPON", inventory_type_name: "Two-Hand", subclass_name: "Staff",
         binding: "Binds when picked up", armor: null,
         weapon: { damage: "54 - 81 Damage", speed: "Speed 3.40", dps: "(19.9 damage per second)" },
-        stats: [{ text: "+11 Intellect", equip_bonus: false }],
+        stats: [{ text: "+11 Intellect", equip_bonus: false }, { text: "+14 Shadow Damage", equip_bonus: true }],
         enchantments: [], spells: [], set_name: null, requirements: [], durability: "Durability 100 / 100", durability_low: false, description: null,
       },
     ],

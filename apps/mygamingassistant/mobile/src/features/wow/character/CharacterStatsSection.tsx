@@ -20,7 +20,7 @@ export default function CharacterStatsSection({ character }: { character: Charac
       {stats ? (
         <>
           <CharacterStatRows lines={[...summaryLines(stats), ...attributeLines(stats)]} testID={CHARACTER_TEST_IDS.summary} />
-          <CharacterStatsTabs className={character.class_name} stats={stats} />
+          <CharacterStatsTabs className={character.class_name} items={character.items} stats={stats} />
           <CharacterResistances resistances={stats.resistances} />
           <Text style={note}>{CHARACTER_COPY.statsNote}</Text>
         </>

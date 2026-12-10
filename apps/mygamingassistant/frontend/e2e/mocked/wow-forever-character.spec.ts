@@ -55,7 +55,7 @@ function character() {
         inventory_type: "TWOHWEAPON", inventory_type_name: "Two-Hand", subclass_name: "Staff",
         binding: "Binds when picked up", armor: null,
         weapon: { damage: "54 - 81 Damage", speed: "Speed 3.40", dps: "(19.9 damage per second)" },
-        stats: [{ text: "+11 Intellect", equip_bonus: false }],
+        stats: [{ text: "+11 Intellect", equip_bonus: false }, { text: "+14 Shadow Damage", equip_bonus: true }],
         enchantments: [], spells: ["Equip: Increases damage and healing done by magical spells and effects by up to 11."],
         set_name: null, requirements: [], durability: "Durability 100 / 100", durability_low: false, description: null,
       },
@@ -246,6 +246,7 @@ test("the stats panel opens a warlock on Spell and remembers a picked tab", asyn
   const panel = page.getByRole("region", { name: "Character stats" });
   await expect(panel.getByRole("tab", { name: "Spell" })).toHaveAttribute("aria-selected", "true");
   await expect(panel.getByLabel("Spell stats")).toContainText("6.37%");
+  await expect(panel.getByLabel("Spell stats")).toContainText("Shadow damage25(+14 from gear, talents and buffs)");
   await expect(panel.getByLabel("Attributes")).toContainText("92(+18 from gear, talents and buffs)");
 
   await panel.getByRole("tab", { name: "Melee" }).click();

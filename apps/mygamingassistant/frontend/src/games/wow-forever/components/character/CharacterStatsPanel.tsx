@@ -23,7 +23,7 @@ export default function CharacterStatsPanel({ character }: { character: Characte
               <CharacterStatList lines={summaryLines(stats)} label="Summary" />
               <CharacterStatList lines={attributeLines(stats)} label="Attributes" />
             </div>
-            <CharacterStatsTabs stats={stats} characterClass={character.class_name} />
+            <CharacterStatsTabs stats={stats} characterClass={character.class_name} items={character.items} />
           </div>
           <CharacterResistanceList resistances={stats.resistances} />
           <p className="text-xs text-muted-foreground">{CHARACTER_COPY.statsNote}</p>

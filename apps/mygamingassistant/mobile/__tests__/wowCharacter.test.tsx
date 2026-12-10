@@ -563,6 +563,7 @@ describe("the stats", () => {
     await renderApp(SHEET);
     expect(await screen.findByRole("tab", { name: "Spell", selected: true })).toBeTruthy();
     expect(screen.getByLabelText("Agility, 41, +3 from gear, talents and buffs")).toBeTruthy();
+    expect(screen.getByLabelText(/^Shadow damage, \d+, \+14/)).toBeTruthy();
     expect(screen.getByLabelText("Healing, 12")).toBeTruthy();
     expect(screen.getByLabelText("Shadow resistance, 10")).toBeTruthy();
     await fireEvent.press(screen.getByRole("tab", { name: "Defenses" }));
