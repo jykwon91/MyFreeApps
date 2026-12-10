@@ -4,9 +4,12 @@ import {
   CHARACTER_STATS_TABS,
   MANA_POWER_TYPE,
   NORMAL_MOVEMENT_SPEED,
+  SPELL_SCHOOLS,
 } from "../../data/character/characterStatsConfig";
 import { characterClassId } from "./characterClassId";
 import { formatWhole } from "./formatWhole";
+import { schoolDamageBonuses } from "./schoolDamageBonuses";
+import type { CharacterItem } from "../../types/character/characterItem";
 import type { CharacterStatLine } from "../../types/character/characterStatLine";
 import type { CharacterStats } from "../../types/character/characterStats";
 import type { CharacterStatsTab } from "../../types/character/characterStatsTab";
@@ -115,10 +118,20 @@ function manaRegenLines(stats: CharacterStats): CharacterStatLine[] {
   ];
 }
 
-function spellLines(stats: CharacterStats): CharacterStatLine[] {
+/** A school's total (spell damage plus its own gear bonus), only for schools the gear adds to. */
+function schoolLines(power: number, items: readonly CharacterItem[]): CharacterStatLine[] {
+  const bonuses = schoolDamageBonuses(items);
+  return SPELL_SCHOOLS.flatMap((school) => {
+    const bonus = bonuses.get(school);
+    return bonus ? [line(`${school} damage`, formatWhole(power + bonus), `+${formatWhole(bonus)}`)] : [];
+  });
+}
+
+function spellLines(stats: CharacterStats, items: readonly CharacterItem[]): CharacterStatLine[] {
   const spell = stats.spell;
   return [
     line("Spell damage", formatWhole(spell.power)),
+    ...schoolLines(spell.power, items),
     line("Healing", formatWhole(spell.healing)),
     line("Crit chance", formatPercent(spell.crit)),
     line("Hit chance", formatPercent(spell.hit)),
@@ -139,15 +152,17 @@ function defenseLines(stats: CharacterStats): CharacterStatLine[] {
   ];
 }
 
-const TAB_LINES: Readonly<Record<CharacterStatsTab, (stats: CharacterStats) => CharacterStatLine[]>> = {
+type TabLineBuilder = (stats: CharacterStats, items: readonly CharacterItem[]) => CharacterStatLine[];
+
+const TAB_LINES: Readonly<Record<CharacterStatsTab, TabLineBuilder>> = {
   melee: meleeLines,
   ranged: rangedLines,
   spell: spellLines,
   defenses: defenseLines,
 };
 
-export function tabLines(stats: CharacterStats, tab: CharacterStatsTab): CharacterStatLine[] {
-  return TAB_LINES[tab](stats);
+export function tabLines(stats: CharacterStats, tab: CharacterStatsTab, items: readonly CharacterItem[]): CharacterStatLine[] {
+  return TAB_LINES[tab](stats, items);
 }
 
 /** The tab a class looks at first: casters Spell, hunters Ranged, everyone else Melee. */

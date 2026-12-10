@@ -1,5 +1,6 @@
 import type { WowClassId } from "../classes";
 import type { CharacterStatsTab } from "../../types/character/characterStatsTab";
+import type { SpellSchool } from "../../types/character/spellSchool";
 
 /** The stats tab this browser last picked. */
 export const CHARACTER_STATS_TAB_STORAGE_KEY = "mga.wowForever.character.statsTab.v1";
@@ -28,6 +29,9 @@ export const MANA_POWER_TYPE = "Mana";
 
 /** Run speed with no speed bonus, as Blizzard reports it. */
 export const NORMAL_MOVEMENT_SPEED = 100;
+
+/** The schools the Spell tab can list under spell damage. */
+export const SPELL_SCHOOLS: readonly SpellSchool[] = ["Arcane", "Fire", "Frost", "Holy", "Nature", "Shadow"];
 
 /** The resistances in the game pane's order. */
 export const RESISTANCE_LABELS = [

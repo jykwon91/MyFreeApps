@@ -10,6 +10,7 @@ import {
   summaryLines,
   tabLines,
 } from "@mygamingassistant/api-client/wow/lib/character/characterStats";
+import type { CharacterItem } from "@mygamingassistant/api-client/wow/types/character/characterItem";
 import type { CharacterStats } from "@mygamingassistant/api-client/wow/types/character/characterStats";
 
 const value = (effective: number, base = effective) => ({ base, effective });
@@ -56,21 +57,21 @@ describe("stat formatting", () => {
 
 describe("stat lines", () => {
   it("shows haste only when it isn't zero, and both hands when both hold weapons", () => {
-    const melee = labels(tabLines(STATS, "melee"));
+    const melee = labels(tabLines(STATS, "melee", []));
     expect(melee).toContain("Haste");
     expect(melee).not.toContain("Expertise");
     expect(melee).toEqual(expect.arrayContaining(["Main hand damage", "Off hand damage", "Off hand speed"]));
   });
 
   it("has no ranged damage line without a ranged weapon", () => {
-    expect(labels(tabLines(STATS, "ranged"))).not.toContain("Ranged damage");
+    expect(labels(tabLines(STATS, "ranged", []))).not.toContain("Ranged damage");
   });
 
   it("shows spell penetration only when gear gives some, and mana regen only for mana users", () => {
-    const spell = labels(tabLines(STATS, "spell"));
+    const spell = labels(tabLines(STATS, "spell", []));
     expect(spell).toContain("Spell penetration");
     expect(spell).not.toContain("Mana regen (per 5 sec)");
-    expect(labels(tabLines({ ...STATS, power_type: "Mana" }, "spell"))).toContain("Mana regen while casting");
+    expect(labels(tabLines({ ...STATS, power_type: "Mana" }, "spell", []))).toContain("Mana regen while casting");
   });
 
   it("names the class's power and shows run speed only when it isn't normal", () => {
@@ -78,7 +79,7 @@ describe("stat lines", () => {
     expect(summary[1]).toMatchObject({ label: "Rage", value: "100" });
     expect(summary[summary.length - 1]).toMatchObject({ label: "Run speed", value: "108%" });
     expect(labels(summary)).not.toContain("Armor");
-    expect(tabLines(STATS, "defenses")[0]).toMatchObject({ label: "Armor", value: "900", bonus: "+780" });
+    expect(tabLines(STATS, "defenses", [])[0]).toMatchObject({ label: "Armor", value: "900", bonus: "+780" });
   });
 });
 
@@ -111,8 +112,30 @@ describe("wrapped attack power", () => {
       ranged: { ...STATS.ranged, attack_power: 4294967283 },
     };
     for (const tab of ["melee", "ranged"] as const) {
-      const ap = tabLines(wrapped, tab).find((l) => l.label === "Attack power");
+      const ap = tabLines(wrapped, tab, []).find((l) => l.label === "Attack power");
       expect(ap?.value).toMatch(/^[-−]13$/);
     }
+  });
+});
+
+const wearing = (stats: string[], enchantments: string[] = []): CharacterItem =>
+  ({ stats: stats.map((text) => ({ text, equip_bonus: true })), enchantments }) as CharacterItem;
+
+describe("spell school damage", () => {
+  const caster: CharacterStats = { ...STATS, spell: { ...STATS.spell, power: 252 } };
+
+  it("adds each school's gear bonus to spell damage, summed across items and enchants", () => {
+    const items = [wearing(["+33 Shadow Damage", "+9 Stamina"]), wearing(["+88 Shadow Damage"], ["Enchanted: +20 Shadow Damage"]), wearing(["+21 Holy Damage"])];
+    expect(tabLines(caster, "spell", items).slice(0, 4)).toEqual([
+      { label: "Spell damage", value: "252", bonus: null },
+      { label: "Holy damage", value: "273", bonus: "+21" },
+      { label: "Shadow damage", value: "393", bonus: "+141" },
+      expect.objectContaining({ label: "Healing" }),
+    ]);
+  });
+
+  it("lists no school for resistances, generic spell power or proc damage", () => {
+    const items = [wearing(["+15 Nature Resistance", "+20 Spell Power", "54 - 81 Damage", "+5 Weapon Damage"], ["Enchanted: Healing and Spell Damage +8"])];
+    expect(labels(tabLines(caster, "spell", items))[1]).toBe("Healing");
   });
 });

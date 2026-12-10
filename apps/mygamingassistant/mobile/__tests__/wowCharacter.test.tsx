@@ -475,7 +475,7 @@ describe("the gear", () => {
   it("says no item level for an item Blizzard gives none: row, screen reader or tooltip", async () => {
     api({ [ASK]: ok(jasonKwon({ items: jasonKwon().items.map((each) => ({ ...each, item_level: 0 })) })) });
     await renderApp(SHEET);
-    const row = await screen.findByRole("button", { name: "Rare, Rod of the Sleepwalker, Main hand, +11 Intellect" });
+    const row = await screen.findByRole("button", { name: "Rare, Rod of the Sleepwalker, Main hand, +11 Intellect, +14 Shadow Damage" });
     expect(screen.queryByText(/ilvl/)).toBeNull();
     await fireEvent.press(row);
     expect(within(screen.getByTestId(CHARACTER_TEST_IDS.details)).queryByText(/item level/i)).toBeNull();
@@ -496,7 +496,7 @@ describe("the gear", () => {
   it("opens an item's tooltip in place, its quality in words", async () => {
     api();
     await renderApp(SHEET);
-    const row = await screen.findByRole("button", { name: /^Rare, Rod of the Sleepwalker, Main hand, Item level 32, \+11 Intellect$/ });
+    const row = await screen.findByRole("button", { name: /^Rare, Rod of the Sleepwalker, Main hand, Item level 32, \+11 Intellect, \+14 Shadow Damage$/ });
     expect(row).toBeCollapsed();
     expect(screen.queryByText("54 - 81 Damage")).toBeNull();
     await fireEvent.press(row);
@@ -563,6 +563,7 @@ describe("the stats", () => {
     await renderApp(SHEET);
     expect(await screen.findByRole("tab", { name: "Spell", selected: true })).toBeTruthy();
     expect(screen.getByLabelText("Agility, 41, +3 from gear, talents and buffs")).toBeTruthy();
+    expect(screen.getByLabelText(/^Shadow damage, \d+, \+14/)).toBeTruthy();
     expect(screen.getByLabelText("Healing, 12")).toBeTruthy();
     expect(screen.getByLabelText("Shadow resistance, 10")).toBeTruthy();
     await fireEvent.press(screen.getByRole("tab", { name: "Defenses" }));
