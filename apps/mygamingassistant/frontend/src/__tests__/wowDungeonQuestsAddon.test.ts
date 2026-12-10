@@ -678,10 +678,11 @@ describe("MGA Dungeon Quests Tier 0", () => {
     ]);
   });
 
-  it("says you have a piece you carry, and upgraded when you wear its upgrade", () => {
+  it("says you have a piece you carry, and drops a piece you've upgraded from the loot", () => {
     const lines = only(t0('bags[5187] = 1; worn[5] = 9002; slash("deadmines"); clickTab(3); clear(); shownLoot()'), "loot: ");
     expect(lines[0]).toContain("Your Tier 0: have - Rhahk'Zor");
-    expect(lines[2]).toContain("Your Tier 0: upgraded - Edwin VanCleef");
+    expect(lines).toHaveLength(2);
+    expect(lines.join("\n")).not.toContain("Cruel Barb");
   });
 
   it("names the slot on a boss's button only while you need it, redrawing when your bags change", () => {

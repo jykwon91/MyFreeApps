@@ -97,6 +97,14 @@ local function classText(class)
   return colour and colour.colorStr and ("|c" .. colour.colorStr .. text .. "|r") or text
 end
 
+-- Whether this is a piece of your set that you've already upgraded, so there's no reason to show it.
+function M.TierZeroReplaced(id)
+  local found = pieceOf(id)
+  if not found or found.class ~= playerClass() then return false end
+  local _, upgraded = M.TierZeroOwned(found.piece)
+  return upgraded == true
+end
+
 -- What a loot row says about a set piece, and whether it's one of yours; nil for any other item.
 function M.TierZeroTag(id)
   local found = pieceOf(id)
