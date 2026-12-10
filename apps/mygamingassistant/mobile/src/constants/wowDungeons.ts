@@ -28,6 +28,7 @@ export const DUNGEON_TEST_IDS = {
   quest: "wow-dungeon-quest",
   bosses: "wow-dungeon-bosses",
   boss: "wow-dungeon-boss",
+  bossPart: "wow-dungeon-boss-part",
   loot: "wow-dungeon-loot",
   notFound: "wow-dungeon-not-found",
 } as const;

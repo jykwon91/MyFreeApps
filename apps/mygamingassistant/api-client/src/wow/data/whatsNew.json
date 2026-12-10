@@ -1,6 +1,12 @@
 [
   {
     "date": "2026-12-10",
+    "title": "Dungeons run in parts list their bosses by part",
+    "summary": "Blackrock Spire, Dire Maul, Scarlet Monastery, Stratholme and Maraudon now group their bosses by the part of the dungeon each is in: Lower and Upper Blackrock Spire, Dire Maul East, West and North, the four Scarlet Monastery wings, Stratholme's Main Gate and Service Entrance, and Maraudon's orange side, purple side and inner part. The parts follow Classic's layout, and Forever gives each dungeon one level. Postmaster Malown can appear on either side of Stratholme, so he is listed on his own. The dungeon pages, the phone app and the in-game journal all show the parts: download MGA Dungeon Quests 2.10.0 from the Dungeons page.",
+    "to": "/wow-forever/dungeons"
+  },
+  {
+    "date": "2026-12-10",
     "title": "MGA Dungeon Quests knows your Tier 0.5 pieces",
     "summary": "The addon was missing the item ids of the Tier 0.5 pieces characters actually get, so it still told you to farm the Tier 0 piece. It now recognizes them, and leaves a Tier 0 piece you have upgraded out of the loot lists. Download version 2.9.1 and restart the game.",
     "to": "/wow-forever/dungeons"

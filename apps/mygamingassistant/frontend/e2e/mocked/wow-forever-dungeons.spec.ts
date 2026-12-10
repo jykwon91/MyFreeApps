@@ -137,6 +137,29 @@ test("a dungeon with wings lists each door with the bosses behind it", async ({ 
   await expect(armory.getByRole("region", { name: "Inside Scarlet Monastery" })).toContainText("Herod");
 });
 
+test("a dungeon run in parts lists its bosses under each part, numbered on through the parts", async ({ page }) => {
+  await page.goto("/wow-forever/dungeons/blackrock-spire");
+  const nav = page.getByRole("navigation", { name: "Bosses" });
+  await expect(nav.getByTestId("dungeon-boss-part")).toHaveCount(2);
+  const lower = nav.getByRole("region", { name: "Lower Blackrock Spire" });
+  const upper = nav.getByRole("region", { name: "Upper Blackrock Spire" });
+  await expect(lower.getByRole("link").first()).toHaveText("1. Highlord Omokk");
+  await expect(lower.getByRole("link", { name: /Overlord Wyrmthalak/ })).toBeVisible();
+  await expect(upper.getByRole("link").first()).toHaveText(/^\d+\. Pyroguard Emberseer$/);
+  await expect(upper.getByRole("link", { name: /General Drakkisath/ })).toBeVisible();
+  // The parts are Classic's layout: tagged so, beside the game files' boss list.
+  await expect(nav.getByTestId("provenance-badge")).toHaveCount(2);
+
+  const emberseer = page.locator("#boss-pyroguard-emberseer");
+  await expect(emberseer.getByTestId("dungeon-boss-section-part")).toHaveText("Upper Blackrock Spire");
+  await upper.getByRole("link", { name: /General Drakkisath/ }).click();
+  await expect(page).toHaveURL(/#boss-general-drakkisath$/);
+
+  await page.goto(DEADMINES);
+  await expect(page.getByRole("navigation", { name: "Bosses" }).getByTestId("dungeon-boss-part")).toHaveCount(0);
+  await expect(page.getByTestId("dungeon-boss-section-part")).toHaveCount(0);
+});
+
 test("Gnomeregan lists its five bosses in order, with drops and a route inside", async ({ page }) => {
   await page.goto("/wow-forever/dungeons/gnomeregan");
   const jump = page.getByRole("navigation", { name: "Bosses" }).getByRole("link");

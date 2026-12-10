@@ -17,6 +17,11 @@ export const DUNGEON_LOOT_EMPTY = {
   noBosses: "The boss list for this dungeon isn't in our data yet.",
 } as const;
 
+/** What a dungeon run in parts (Lower / Upper Blackrock Spire, Dire Maul's wings) says over its parts' boss lists. */
+export const DUNGEON_SECTIONS_COPY = {
+  note: "Grouped by the part of the dungeon each boss is in, as in Classic. Forever gives the whole dungeon one level.",
+} as const;
+
 /** What a new Forever dungeon's page says where the client gives us nothing. */
 export const FOREVER_DUNGEON_COPY = {
   tag: "New in Forever",

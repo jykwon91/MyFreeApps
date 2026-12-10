@@ -734,35 +734,35 @@ MGADungeonQuestsData = {
     key = "scarlet-monastery", instanceId = 189, name = "Scarlet Monastery", levelMin = 30, levelMax = 30, aliases = {"SM"},
     players = 10, art = {button = 608214, lore = 608253}, door = {map = 1420, x = 85.7, y = 31.9, where = "Tirisfal Glades 85.7, 31.9"},
     bosses = {
-      {name = "Interrogator Vishas", portrait = 607662, loot = {
+      {name = "Interrogator Vishas", section = "Graveyard", portrait = 607662, loot = {
         {id = 7683, name = "Bloody Brass Knuckles", slot = "One-Hand", kind = "Fist Weapon", chance = 90},
       }},
-      {name = "Bloodmage Thalnos", portrait = 607557, loot = {
+      {name = "Bloodmage Thalnos", section = "Graveyard", portrait = 607557, loot = {
         {id = 7684, name = "Bloodmage Mantle", slot = "Shoulder", kind = "Cloth", chance = 50},
         {id = 7685, name = "Orb of the Forgotten Seer", slot = "Held In Off-hand", chance = 50},
       }},
-      {name = "Houndmaster Loksey", portrait = 607648, loot = {
+      {name = "Houndmaster Loksey", section = "Library", portrait = 607648, loot = {
         {id = 7756, name = "Dog Training Gloves", slot = "Hands", kind = "Leather", chance = 60},
         {id = 3456, name = "Dog Whistle", slot = "Trinket", chance = 30},
         {id = 7710, name = "Loksey's Training Stick", slot = "Two-Hand", kind = "Staff", chance = 10},
       }},
-      {name = "Arcanist Doan", portrait = 607545, loot = {
+      {name = "Arcanist Doan", section = "Library", portrait = 607545, loot = {
         {id = 7711, name = "Robe of Doan", slot = "Chest", kind = "Cloth", chance = 25},
         {id = 7712, name = "Mantle of Doan", slot = "Shoulder", kind = "Cloth", chance = 25},
         {id = 7713, name = "Illusionary Rod", slot = "Two-Hand", kind = "Staff", chance = 25},
         {id = 7714, name = "Hypnotic Blade", slot = "Main Hand", kind = "Dagger", chance = 25},
       }},
-      {name = "Herod", portrait = 607640, loot = {
+      {name = "Herod", section = "Armory", portrait = 607640, loot = {
         {id = 7718, name = "Herod's Shoulder", slot = "Shoulder", kind = "Mail", chance = 35},
         {id = 7719, name = "Raging Berserker's Helm", slot = "Head", kind = "Mail", chance = 35},
         {id = 10330, name = "Scarlet Leggings", slot = "Legs", kind = "Mail", chance = 15},
       }},
-      {name = "High Inquisitor Fairbanks", portrait = 607642, loot = {
+      {name = "High Inquisitor Fairbanks", section = "Cathedral", portrait = 607642, loot = {
         {id = 19507, name = "Inquisitor's Shawl", slot = "Shoulder", kind = "Cloth", chance = 33.3},
         {id = 19508, name = "Branded Leather Bracers", slot = "Wrist", kind = "Leather", chance = 33.3},
         {id = 19509, name = "Dusty Mail Boots", slot = "Feet", kind = "Mail", chance = 33.3},
       }},
-      {name = "High Inquisitor Whitemane", portrait = 607643, loot = {
+      {name = "High Inquisitor Whitemane", section = "Cathedral", portrait = 607643, loot = {
         {id = 7720, name = "Whitemane's Chapeau", slot = "Head", kind = "Cloth", chance = 40},
         {id = 7722, name = "Triune Amulet", slot = "Neck", chance = 40},
         {id = 7721, name = "Hand of Righteousness", slot = "Main Hand", kind = "Mace", chance = 20},
@@ -1111,41 +1111,41 @@ MGADungeonQuestsData = {
     key = "maraudon", instanceId = 349, name = "Maraudon", levelMin = 42, levelMax = 42, aliases = {"Mara"},
     players = 10, art = {button = 608209, lore = 608248}, door = {map = 1443, x = 35.9, y = 64.6, where = "Desolace 35.9, 64.6"},
     bosses = {
-      {name = "Noxxion", portrait = 607728, loot = {
+      {name = "Noxxion", section = "Orange side: Foulspore Cavern", portrait = 607728, loot = {
         {id = 17744, name = "Heart of Noxxion", slot = "Trinket", chance = 40},
         {id = 17746, name = "Noxxion's Shackles", slot = "Wrist", kind = "Plate", chance = 40},
         {id = 17745, name = "Noxious Shooter", slot = "Ranged", kind = "Wand", chance = 20},
       }},
-      {name = "Razorlash", portrait = 607756, loot = {
+      {name = "Razorlash", section = "Orange side: Foulspore Cavern", portrait = 607756, loot = {
         {id = 17748, name = "Vinerot Sandals", slot = "Feet", kind = "Cloth", chance = 25},
         {id = 17749, name = "Phytoskin Spaulders", slot = "Shoulder", kind = "Leather", chance = 25},
         {id = 17750, name = "Chloromesh Girdle", slot = "Waist", kind = "Cloth", chance = 25},
         {id = 17751, name = "Brusslehide Leggings", slot = "Legs", kind = "Leather", chance = 25},
       }},
-      {name = "Tinkerer Gizlock", portrait = 607796, loot = {
-        {id = 17717, name = "Megashot Rifle", slot = "Ranged", kind = "Gun", chance = 33.3},
-        {id = 17718, name = "Gizlock's Hypertech Buckler", slot = "Off Hand", kind = "Shield", chance = 33.3},
-        {id = 17719, name = "Inventor's Focal Sword", slot = "Main Hand", kind = "Sword", chance = 33.3},
-      }},
-      {name = "Lord Vyletongue", portrait = 607699, loot = {
+      {name = "Lord Vyletongue", section = "Purple side: The Wicked Grotto", portrait = 607699, loot = {
         {id = 17752, name = "Satyr's Lash", slot = "One-Hand", kind = "Dagger", chance = 33.3},
         {id = 17754, name = "Infernal Trickster Leggings", slot = "Legs", kind = "Mail", chance = 33.3},
         {id = 17755, name = "Satyrmane Sash", slot = "Waist", kind = "Cloth", chance = 33.3},
       }},
-      {name = "Celebras the Cursed", portrait = 607562, loot = {
+      {name = "Tinkerer Gizlock", section = "Inner: Poison Falls and Earth Song Falls", portrait = 607796, loot = {
+        {id = 17717, name = "Megashot Rifle", slot = "Ranged", kind = "Gun", chance = 33.3},
+        {id = 17718, name = "Gizlock's Hypertech Buckler", slot = "Off Hand", kind = "Shield", chance = 33.3},
+        {id = 17719, name = "Inventor's Focal Sword", slot = "Main Hand", kind = "Sword", chance = 33.3},
+      }},
+      {name = "Celebras the Cursed", section = "Inner: Poison Falls and Earth Song Falls", portrait = 607562, loot = {
         {id = 17739, name = "Grovekeeper's Drape", slot = "Back", chance = 33.3},
         {id = 17740, name = "Soothsayer's Headdress", slot = "Head", kind = "Leather", chance = 33.3},
       }},
-      {name = "Landslide", portrait = 607684, loot = {
+      {name = "Landslide", section = "Inner: Poison Falls and Earth Song Falls", portrait = 607684, loot = {
         {id = 17734, name = "Helm of the Mountain", slot = "Head", kind = "Plate", chance = 25},
         {id = 17736, name = "Rockgrip Gauntlets", slot = "Hands", kind = "Mail", chance = 25},
         {id = 17737, name = "Cloud Stone", slot = "Held In Off-hand", chance = 25},
       }},
-      {name = "Rotgrip", portrait = 607761, loot = {
+      {name = "Rotgrip", section = "Inner: Poison Falls and Earth Song Falls", portrait = 607761, loot = {
         {id = 17728, name = "Albino Crocscale Boots", slot = "Feet", kind = "Leather", chance = 40},
         {id = 17732, name = "Rotgrip Mantle", slot = "Shoulder", kind = "Cloth", chance = 40},
       }},
-      {name = "Princess Theradras", portrait = 607747, loot = {
+      {name = "Princess Theradras", section = "Inner: Poison Falls and Earth Song Falls", portrait = 607747, loot = {
         {id = 17713, name = "Blackstone Ring", slot = "Finger", chance = 25},
         {id = 17714, name = "Bracers of the Stone Princess", slot = "Wrist", kind = "Mail", chance = 25},
         {id = 17780, name = "Blade of Eternal Darkness", slot = "Main Hand", kind = "Dagger", chance = 0.5},
@@ -1826,7 +1826,7 @@ MGADungeonQuestsData = {
     key = "blackrock-spire", instanceId = 229, name = "Blackrock Spire", levelMin = 53, levelMax = 53, aliases = {"LBRS", "UBRS"},
     players = 10, art = {button = 608197, lore = 608236}, door = {map = 1428, x = 33.2, y = 24.9, where = "Burning Steppes 33.2, 24.9"},
     bosses = {
-      {name = "Highlord Omokk", portrait = 607645, loot = {
+      {name = "Highlord Omokk", section = "Lower Blackrock Spire", portrait = 607645, loot = {
         {id = 13166, name = "Slamshot Shoulders", slot = "Shoulder", kind = "Plate", chance = 16.7},
         {id = 13167, name = "Fist of Omokk", slot = "Two-Hand", kind = "Mace", chance = 16.7},
         {id = 13168, name = "Plate of the Shaman King", slot = "Chest", kind = "Plate", chance = 16.7},
@@ -1834,7 +1834,7 @@ MGADungeonQuestsData = {
         {id = 13170, name = "Skyshroud Leggings", slot = "Legs", kind = "Cloth", chance = 16.7},
         {id = 16670, name = "Boots of Elements", slot = "Feet", kind = "Mail", chance = 16.7},
       }},
-      {name = "Shadow Hunter Vosh'gajin", portrait = 607769, loot = {
+      {name = "Shadow Hunter Vosh'gajin", section = "Lower Blackrock Spire", portrait = 607769, loot = {
         {id = 12626, name = "Funeral Cuffs", slot = "Wrist", kind = "Cloth", chance = 21},
         {id = 13255, name = "Trueaim Gauntlets", slot = "Hands", kind = "Mail", chance = 21},
         {id = 13257, name = "Demonic Runed Spaulders", slot = "Shoulder", kind = "Leather", chance = 21},
@@ -1842,55 +1842,55 @@ MGADungeonQuestsData = {
         {id = 12651, name = "Blackcrow", slot = "Ranged", kind = "Crossbow", chance = 8},
         {id = 12653, name = "Riphook", slot = "Ranged", kind = "Bow", chance = 8},
       }},
-      {name = "War Master Voone", portrait = 607810, loot = {
+      {name = "War Master Voone", section = "Lower Blackrock Spire", portrait = 607810, loot = {
         {id = 13173, name = "Flightblade Throwing Axe", slot = "Thrown", kind = "Thrown", chance = 100},
         {id = 13177, name = "Talisman of Evasion", slot = "Neck", chance = 20},
         {id = 13179, name = "Brazecore Armguards", slot = "Wrist", kind = "Mail", chance = 20},
         {id = 16676, name = "Beaststalker's Gloves", slot = "Hands", kind = "Mail", chance = 20},
         {id = 22231, name = "Kayser's Boots of Precision", slot = "Feet", kind = "Cloth", chance = 20},
       }},
-      {name = "Mother Smolderweb", portrait = 607719, loot = {
+      {name = "Mother Smolderweb", section = "Lower Blackrock Spire", portrait = 607719, loot = {
         {id = 13213, name = "Smolderweb's Eye", slot = "Trinket", chance = 35},
         {id = 13244, name = "Gilded Gauntlets", slot = "Hands", kind = "Mail", chance = 35},
         {id = 16715, name = "Wildheart Boots", slot = "Feet", kind = "Leather", chance = 15},
       }},
-      {name = "Urok Doomhowl", portrait = 607801, loot = {
+      {name = "Urok Doomhowl", section = "Lower Blackrock Spire", portrait = 607801, loot = {
         {id = 13178, name = "Rosewine Circle", slot = "Finger", chance = 23.8},
         {id = 13258, name = "Slaghide Gauntlets", slot = "Hands", kind = "Leather", chance = 23.8},
         {id = 13259, name = "Ribsteel Footguards", slot = "Feet", kind = "Plate", chance = 23.8},
         {id = 22232, name = "Marksman's Girdle", slot = "Waist", kind = "Mail", chance = 23.8},
       }},
-      {name = "Quartermaster Zigris", portrait = 607751, loot = {
+      {name = "Quartermaster Zigris", section = "Lower Blackrock Spire", portrait = 607751, loot = {
         {id = 13252, name = "Cloudrunner Girdle", slot = "Waist", kind = "Leather", chance = 16},
         {id = 13253, name = "Hands of Power", slot = "Hands", kind = "Cloth", chance = 14},
       }},
-      {name = "Halycon", portrait = 607634, loot = {
+      {name = "Halycon", section = "Lower Blackrock Spire", portrait = 607634, loot = {
         {id = 13211, name = "Slashclaw Bracers", slot = "Wrist", kind = "Mail", chance = 28.7},
         {id = 13212, name = "Halycon's Spiked Collar", slot = "Neck", chance = 28.7},
         {id = 22313, name = "Ironweave Bracers", slot = "Wrist", kind = "Cloth", chance = 28.7},
         {id = 13210, name = "Pads of the Dread Wolf", slot = "Feet", kind = "Leather", chance = 14},
       }},
-      {name = "Gizrul the Slavener", portrait = 607615, loot = {
+      {name = "Gizrul the Slavener", section = "Lower Blackrock Spire", portrait = 607615, loot = {
         {id = 13205, name = "Rhombeard Protector", slot = "Off Hand", kind = "Shield", chance = 28.3},
         {id = 13206, name = "Wolfshear Leggings", slot = "Legs", kind = "Cloth", chance = 28.3},
         {id = 13208, name = "Bleak Howler Armguards", slot = "Wrist", kind = "Leather", chance = 28.3},
         {id = 16718, name = "Wildheart Spaulders", slot = "Shoulder", kind = "Leather", chance = 15},
       }},
-      {name = "Overlord Wyrmthalak", portrait = 607737, loot = {
+      {name = "Overlord Wyrmthalak", section = "Lower Blackrock Spire", portrait = 607737, loot = {
         {id = 13161, name = "Trindlehaven Staff", slot = "Two-Hand", kind = "Staff", chance = 20},
         {id = 13162, name = "Reiver Claws", slot = "Hands", kind = "Plate", chance = 20},
         {id = 13163, name = "Relentless Scythe", slot = "Two-Hand", kind = "Sword", chance = 20},
         {id = 16679, name = "Beaststalker's Mantle", slot = "Shoulder", kind = "Mail", chance = 20},
         {id = 22321, name = "Heart of Wyrmthalak", slot = "Trinket", chance = 20},
       }},
-      {name = "Pyroguard Emberseer", portrait = 607748, loot = {
+      {name = "Pyroguard Emberseer", section = "Upper Blackrock Spire", portrait = 607748, loot = {
         {id = 12905, name = "Wildfire Cape", slot = "Back", chance = 20},
         {id = 12926, name = "Flaming Band", slot = "Finger", chance = 20},
         {id = 12927, name = "Truestrike Shoulders", slot = "Shoulder", kind = "Leather", chance = 20},
         {id = 12929, name = "Emberfury Talisman", slot = "Neck", chance = 20},
         {id = 16672, name = "Gauntlets of Elements", slot = "Hands", kind = "Mail", chance = 20},
       }},
-      {name = "Warchief Rend Blackhand", portrait = 607813, loot = {
+      {name = "Warchief Rend Blackhand", section = "Upper Blackrock Spire", portrait = 607813, loot = {
         {id = 12935, name = "Warmaster Legguards", slot = "Legs", kind = "Plate", chance = 19.8},
         {id = 12936, name = "Battleborn Armbraces", slot = "Wrist", kind = "Plate", chance = 19.8},
         {id = 12939, name = "Dal'Rend's Tribal Guardian", slot = "Off Hand", kind = "Sword", chance = 19.8},
@@ -1902,7 +1902,7 @@ MGADungeonQuestsData = {
         {id = 18104, name = "Feralsurge Girdle", slot = "Waist", kind = "Mail", chance = 16.7},
         {id = 22247, name = "Faith Healer's Boots", slot = "Feet", kind = "Cloth", chance = 16.7},
       }},
-      {name = "The Beast", portrait = 607786, loot = {
+      {name = "The Beast", section = "Upper Blackrock Spire", portrait = 607786, loot = {
         {id = 12709, name = "Pip's Skinner", slot = "Main Hand", kind = "Dagger", chance = 20},
         {id = 12963, name = "Blademaster Leggings", slot = "Legs", kind = "Leather", chance = 20},
         {id = 12964, name = "Tristam Legguards", slot = "Legs", kind = "Mail", chance = 20},
@@ -1913,7 +1913,7 @@ MGADungeonQuestsData = {
         {id = 16729, name = "Lightforge Spaulders", slot = "Shoulder", kind = "Plate", chance = 20},
         {id = 22311, name = "Ironweave Boots", slot = "Feet", kind = "Cloth", chance = 20},
       }},
-      {name = "General Drakkisath", portrait = 607612, loot = {
+      {name = "General Drakkisath", section = "Upper Blackrock Spire", portrait = 607612, loot = {
         {id = 22253, name = "Tome of the Lost", slot = "Held In Off-hand", chance = 25},
         {id = 22267, name = "Spellweaver's Turban", slot = "Head", kind = "Cloth", chance = 25},
         {id = 22268, name = "Draconic Infused Emblem", slot = "Trinket", chance = 25},
@@ -1932,7 +1932,7 @@ MGADungeonQuestsData = {
         {id = 16726, name = "Lightforge Breastplate", slot = "Chest", kind = "Plate", chance = 11.1},
         {id = 16730, name = "Breastplate of Valor", slot = "Chest", kind = "Plate", chance = 11.1},
       }},
-      {name = "Lord Valthalak", loot = {
+      {name = "Lord Valthalak", section = "Upper Blackrock Spire", loot = {
         {id = 22302, name = "Ironweave Cowl", slot = "Head", kind = "Cloth", chance = 44.7},
         {id = 22337, name = "Shroud of Domination", slot = "Back", chance = 41.3},
         {id = 22342, name = "Leggings of Torment", slot = "Legs", kind = "Cloth", chance = 41.1},
@@ -2784,28 +2784,28 @@ MGADungeonQuestsData = {
     key = "dire-maul", instanceId = 429, name = "Dire Maul", levelMin = 54, levelMax = 54, aliases = {"DM"},
     players = 5, art = {button = 608200, lore = 608239}, door = {map = 1444, x = 67.2, y = 34.9, where = "Feralas 67.2, 34.9"},
     bosses = {
-      {name = "Zevrim Thornhoof", portrait = 607824, loot = {
+      {name = "Zevrim Thornhoof", section = "Dire Maul - East", portrait = 607824, loot = {
         {id = 18306, name = "Gloves of Shadowy Mist", slot = "Hands", kind = "Cloth", chance = 20},
         {id = 18308, name = "Clever Hat", slot = "Head", kind = "Leather", chance = 20},
         {id = 18313, name = "Helm of Awareness", slot = "Head", kind = "Plate", chance = 20},
         {id = 18319, name = "Fervent Helm", slot = "Head", kind = "Mail", chance = 20},
         {id = 18323, name = "Satyr's Bow", slot = "Ranged", kind = "Bow", chance = 20},
       }},
-      {name = "Hydrospawn", portrait = 607653, loot = {
+      {name = "Hydrospawn", section = "Dire Maul - East", portrait = 607653, loot = {
         {id = 18305, name = "Breakwater Legguards", slot = "Legs", kind = "Plate", chance = 25},
         {id = 18307, name = "Riptide Shoes", slot = "Feet", kind = "Cloth", chance = 25},
         {id = 18317, name = "Tempest Talisman", slot = "Neck", chance = 20},
         {id = 18322, name = "Waterspout Boots", slot = "Feet", kind = "Leather", chance = 20},
         {id = 18324, name = "Waveslicer", slot = "Two-Hand", kind = "Axe", chance = 10},
       }},
-      {name = "Lethtendris", portrait = 607686, loot = {
+      {name = "Lethtendris", section = "Dire Maul - East", portrait = 607686, loot = {
         {id = 18301, name = "Lethtendris's Wand", slot = "Ranged", kind = "Wand", chance = 30},
         {id = 18302, name = "Band of Vigor", slot = "Finger", chance = 30},
         {id = 18325, name = "Felhide Cap", slot = "Head", kind = "Leather", chance = 30},
         {id = 18311, name = "Quel'dorai Channeling Rod", slot = "Two-Hand", kind = "Staff", chance = 10},
       }},
-      {name = "Pusillin"},
-      {name = "Alzzin the Wildshaper", portrait = 607533, loot = {
+      {name = "Pusillin", section = "Dire Maul - East"},
+      {name = "Alzzin the Wildshaper", section = "Dire Maul - East", portrait = 607533, loot = {
         {id = 18309, name = "Gloves of Restoration", slot = "Hands", kind = "Leather", chance = 20},
         {id = 18310, name = "Fiendish Machete", slot = "One-Hand", kind = "Sword", chance = 20},
         {id = 18312, name = "Energized Chestplate", slot = "Chest", kind = "Plate", chance = 20},
@@ -2817,26 +2817,26 @@ MGADungeonQuestsData = {
         {id = 18327, name = "Whipvine Cord", slot = "Waist", kind = "Cloth", chance = 20},
         {id = 18328, name = "Shadewood Cloak", slot = "Back", chance = 20},
       }},
-      {name = "Tendris Warpwood", portrait = 607785, loot = {
+      {name = "Tendris Warpwood", section = "Dire Maul - West", portrait = 607785, loot = {
         {id = 18352, name = "Petrified Bark Shield", slot = "Off Hand", kind = "Shield", chance = 25},
         {id = 18353, name = "Stoneflower Staff", slot = "Two-Hand", kind = "Staff", chance = 25},
         {id = 18390, name = "Tanglemoss Leggings", slot = "Legs", kind = "Leather", chance = 25},
         {id = 18393, name = "Warpwood Binding", slot = "Waist", kind = "Mail", chance = 25},
       }},
-      {name = "Illyanna Ravenoak", portrait = 607656, loot = {
+      {name = "Illyanna Ravenoak", section = "Dire Maul - West", portrait = 607656, loot = {
         {id = 18347, name = "Well Balanced Axe", slot = "One-Hand", kind = "Axe", chance = 25},
         {id = 18349, name = "Gauntlets of Accuracy", slot = "Hands", kind = "Mail", chance = 25},
         {id = 18383, name = "Force Imbued Gauntlets", slot = "Hands", kind = "Plate", chance = 25},
         {id = 18386, name = "Padre's Trousers", slot = "Legs", kind = "Cloth", chance = 25},
       }},
-      {name = "Magister Kalendris", portrait = 607703, loot = {
+      {name = "Magister Kalendris", section = "Dire Maul - West", portrait = 607703, loot = {
         {id = 18350, name = "Amplifying Cloak", slot = "Back", chance = 20},
         {id = 18351, name = "Magically Sealed Bracers", slot = "Wrist", kind = "Plate", chance = 20},
         {id = 18371, name = "Mindtap Talisman", slot = "Trinket", chance = 20},
         {id = 18374, name = "Flamescarred Shoulders", slot = "Shoulder", kind = "Leather", chance = 20},
         {id = 18397, name = "Elder Magus Pendant", slot = "Neck", chance = 20},
       }},
-      {name = "Immol'thar", portrait = 607657, loot = {
+      {name = "Immol'thar", section = "Dire Maul - West", portrait = 607657, loot = {
         {id = 18370, name = "Vigilance Charm", slot = "Trinket", chance = 20},
         {id = 18372, name = "Blade of the New Moon", slot = "Main Hand", kind = "Dagger", chance = 20},
         {id = 18377, name = "Quickdraw Gloves", slot = "Hands", kind = "Leather", chance = 20},
@@ -2848,7 +2848,7 @@ MGADungeonQuestsData = {
         {id = 18391, name = "Eyestalk Cord", slot = "Waist", kind = "Leather", chance = 20},
         {id = 18394, name = "Demon Howl Wristguards", slot = "Wrist", kind = "Mail", chance = 20},
       }},
-      {name = "Prince Tortheldrin", portrait = 607745, loot = {
+      {name = "Prince Tortheldrin", section = "Dire Maul - West", portrait = 607745, loot = {
         {id = 18373, name = "Chestplate of Tranquility", slot = "Chest", kind = "Leather", chance = 20},
         {id = 18375, name = "Bracers of the Eclipse", slot = "Wrist", kind = "Leather", chance = 20},
         {id = 18376, name = "Timeworn Mace", slot = "One-Hand", kind = "Mace", chance = 20},
@@ -2858,7 +2858,18 @@ MGADungeonQuestsData = {
         {id = 18392, name = "Distracting Dagger", slot = "Off Hand", kind = "Dagger", chance = 20},
         {id = 18395, name = "Emerald Flame Ring", slot = "Finger", chance = 20},
       }},
-      {name = "Guard Mol'dar", portrait = 607630, loot = {
+      {name = "Lord Hel'nurath", section = "Dire Maul - West", loot = {
+        {id = 18754, name = "Fel Hardened Bracers", slot = "Wrist", kind = "Plate", chance = 25},
+        {id = 18755, name = "Xorothian Firestick", slot = "Ranged", kind = "Gun", chance = 25},
+        {id = 18756, name = "Dreadguard's Protector", slot = "Off Hand", kind = "Shield", chance = 25},
+        {id = 18757, name = "Diabolic Mantle", slot = "Shoulder", kind = "Cloth", chance = 25},
+      }},
+      {name = "Tsu'zee", section = "Dire Maul - West", loot = {
+        {id = 18345, name = "Murmuring Ring", slot = "Finger", chance = 33.3},
+        {id = 18346, name = "Threadbare Trousers", slot = "Legs", kind = "Cloth", chance = 33.3},
+        {id = 18387, name = "Brightspark Gloves", slot = "Hands", kind = "Cloth", chance = 33.3},
+      }},
+      {name = "Guard Mol'dar", section = "Dire Maul - North", portrait = 607630, loot = {
         {id = 18450, name = "Robe of Combustion", slot = "Chest", kind = "Cloth", chance = 7.5},
         {id = 18451, name = "Hyena Hide Belt", slot = "Waist", kind = "Leather", chance = 7.5},
         {id = 18458, name = "Modest Armguards", slot = "Wrist", kind = "Mail", chance = 7.5},
@@ -2873,10 +2884,10 @@ MGADungeonQuestsData = {
         {id = 18497, name = "Sublime Wristguards", slot = "Wrist", kind = "Cloth", chance = 7.5},
         {id = 18498, name = "Hedgecutter", slot = "One-Hand", kind = "Axe", chance = 7.5},
       }},
-      {name = "Stomper Kreeg", portrait = 607777, loot = {
+      {name = "Stomper Kreeg", section = "Dire Maul - North", portrait = 607777, loot = {
         {id = 18425, name = "Kreeg's Mug", slot = "Held In Off-hand", chance = 40},
       }},
-      {name = "Guard Fengus", portrait = 607629, loot = {
+      {name = "Guard Fengus", section = "Dire Maul - North", portrait = 607629, loot = {
         {id = 18450, name = "Robe of Combustion", slot = "Chest", kind = "Cloth", chance = 12.5},
         {id = 18451, name = "Hyena Hide Belt", slot = "Waist", kind = "Leather", chance = 12.5},
         {id = 18458, name = "Modest Armguards", slot = "Wrist", kind = "Mail", chance = 12.5},
@@ -2886,7 +2897,7 @@ MGADungeonQuestsData = {
         {id = 18463, name = "Ogre Pocket Knife", slot = "One-Hand", kind = "Sword", chance = 12.5},
         {id = 18464, name = "Gordok Nose Ring", slot = "Finger", chance = 12.5},
       }},
-      {name = "Guard Slip'kik", portrait = 607631, loot = {
+      {name = "Guard Slip'kik", section = "Dire Maul - North", portrait = 607631, loot = {
         {id = 18450, name = "Robe of Combustion", slot = "Chest", kind = "Cloth", chance = 7.5},
         {id = 18451, name = "Hyena Hide Belt", slot = "Waist", kind = "Leather", chance = 7.5},
         {id = 18458, name = "Modest Armguards", slot = "Wrist", kind = "Mail", chance = 7.5},
@@ -2901,19 +2912,19 @@ MGADungeonQuestsData = {
         {id = 18497, name = "Sublime Wristguards", slot = "Wrist", kind = "Cloth", chance = 7.5},
         {id = 18498, name = "Hedgecutter", slot = "One-Hand", kind = "Axe", chance = 7.5},
       }},
-      {name = "Captain Kromcrush", portrait = 607560, loot = {
+      {name = "Captain Kromcrush", section = "Dire Maul - North", portrait = 607560, loot = {
         {id = 18502, name = "Monstrous Glaive", slot = "Two-Hand", kind = "Polearm", chance = 25},
         {id = 18503, name = "Kromcrush's Chestplate", slot = "Chest", kind = "Plate", chance = 25},
         {id = 18505, name = "Mugger's Belt", slot = "Waist", kind = "Leather", chance = 25},
         {id = 18507, name = "Boots of the Full Moon", slot = "Feet", kind = "Cloth", chance = 25},
       }},
-      {name = "Cho'Rush the Observer", portrait = 607565, loot = {
+      {name = "Cho'Rush the Observer", section = "Dire Maul - North", portrait = 607565, loot = {
         {id = 18483, name = "Mana Channeling Wand", slot = "Ranged", kind = "Wand", chance = 25},
         {id = 18484, name = "Cho'Rush's Blade", slot = "One-Hand", kind = "Sword", chance = 25},
         {id = 18485, name = "Observer's Shield", slot = "Off Hand", kind = "Shield", chance = 25},
         {id = 18490, name = "Insightful Hood", slot = "Head", kind = "Leather", chance = 25},
       }},
-      {name = "King Gordok", portrait = 607673, loot = {
+      {name = "King Gordok", section = "Dire Maul - North", portrait = 607673, loot = {
         {id = 18520, name = "Barbarous Blade", slot = "Two-Hand", kind = "Sword", chance = 25},
         {id = 18521, name = "Grimy Metal Boots", slot = "Feet", kind = "Plate", chance = 25},
         {id = 18522, name = "Band of the Ogre King", slot = "Finger", chance = 25},
@@ -2922,17 +2933,6 @@ MGADungeonQuestsData = {
         {id = 18525, name = "Bracers of Prosperity", slot = "Wrist", kind = "Leather", chance = 25},
         {id = 18526, name = "Crown of the Ogre King", slot = "Head", kind = "Cloth", chance = 25},
         {id = 18527, name = "Harmonious Gauntlets", slot = "Hands", kind = "Mail", chance = 25},
-      }},
-      {name = "Lord Hel'nurath", loot = {
-        {id = 18754, name = "Fel Hardened Bracers", slot = "Wrist", kind = "Plate", chance = 25},
-        {id = 18755, name = "Xorothian Firestick", slot = "Ranged", kind = "Gun", chance = 25},
-        {id = 18756, name = "Dreadguard's Protector", slot = "Off Hand", kind = "Shield", chance = 25},
-        {id = 18757, name = "Diabolic Mantle", slot = "Shoulder", kind = "Cloth", chance = 25},
-      }},
-      {name = "Tsu'zee", loot = {
-        {id = 18345, name = "Murmuring Ring", slot = "Finger", chance = 33.3},
-        {id = 18346, name = "Threadbare Trousers", slot = "Legs", kind = "Cloth", chance = 33.3},
-        {id = 18387, name = "Brightspark Gloves", slot = "Hands", kind = "Cloth", chance = 33.3},
       }},
     },
     alliance = {
@@ -3180,20 +3180,20 @@ MGADungeonQuestsData = {
     key = "stratholme", instanceId = 329, name = "Stratholme", levelMin = 55, levelMax = 55, aliases = {"Strat"},
     players = 5, art = {button = 608216, lore = 608255}, door = {map = 1423, x = 26.5, y = 10.4, where = "Eastern Plaguelands 26.5, 10.4"},
     bosses = {
-      {name = "Hearthsinger Forresten", portrait = 607637, loot = {
+      {name = "Hearthsinger Forresten", section = "Main Gate", portrait = 607637, loot = {
         {id = 13378, name = "Songbird Blouse", slot = "Chest", kind = "Leather", chance = 20},
         {id = 13383, name = "Woollies of the Prancing Minstrel", slot = "Legs", kind = "Mail", chance = 20},
         {id = 13384, name = "Rainbow Girdle", slot = "Waist", kind = "Plate", chance = 20},
         {id = 16682, name = "Magister's Boots", slot = "Feet", kind = "Cloth", chance = 20},
       }},
-      {name = "Timmy the Cruel", portrait = 607795, loot = {
+      {name = "Timmy the Cruel", section = "Main Gate", portrait = 607795, loot = {
         {id = 13400, name = "Vambraces of the Sadist", slot = "Wrist", kind = "Plate", chance = 20},
         {id = 13402, name = "Timmy's Galoshes", slot = "Feet", kind = "Mail", chance = 20},
         {id = 13403, name = "Grimgore Noose", slot = "Waist", kind = "Cloth", chance = 20},
         {id = 16724, name = "Lightforge Gauntlets", slot = "Hands", kind = "Plate", chance = 20},
       }},
-      {name = "Malor the Zealous"},
-      {name = "Cannon Master Willey", loot = {
+      {name = "Malor the Zealous", section = "Main Gate"},
+      {name = "Cannon Master Willey", section = "Main Gate", loot = {
         {id = 13380, name = "Willey's Portable Howitzer", slot = "Ranged", kind = "Gun", chance = 20},
         {id = 13381, name = "Master Cannoneer Boots", slot = "Feet", kind = "Plate", chance = 20},
         {id = 13382, name = "Cannonball Runner", slot = "Trinket", chance = 20},
@@ -3205,14 +3205,14 @@ MGADungeonQuestsData = {
         {id = 22406, name = "Redemption", slot = "Two-Hand", kind = "Staff", chance = 20},
         {id = 22407, name = "Helm of the New Moon", slot = "Head", kind = "Leather", chance = 20},
       }},
-      {name = "Archivist Galford", loot = {
+      {name = "Archivist Galford", section = "Main Gate", loot = {
         {id = 13386, name = "Archivist Cape", slot = "Back", chance = 22},
         {id = 13387, name = "Foresight Girdle", slot = "Waist", kind = "Mail", chance = 22},
         {id = 16692, name = "Devout Gloves", slot = "Hands", kind = "Cloth", chance = 22},
         {id = 18716, name = "Ash Covered Boots", slot = "Feet", kind = "Leather", chance = 22},
         {id = 13385, name = "Tome of Knowledge", slot = "Held In Off-hand", chance = 12},
       }},
-      {name = "Balnazzar", portrait = 607551, loot = {
+      {name = "Balnazzar", section = "Main Gate", portrait = 607551, loot = {
         {id = 12103, name = "Star of Mystaria", slot = "Neck", chance = 20},
         {id = 13359, name = "Crown of Tyranny", slot = "Head", kind = "Mail", chance = 20},
         {id = 13369, name = "Fire Striders", slot = "Feet", kind = "Cloth", chance = 20},
@@ -3224,13 +3224,20 @@ MGADungeonQuestsData = {
         {id = 18718, name = "Grand Crusader's Helm", slot = "Head", kind = "Plate", chance = 19.8},
         {id = 13353, name = "Book of the Dead", slot = "Held In Off-hand", chance = 1},
       }},
-      {name = "The Unforgiven", portrait = 607792, loot = {
+      {name = "The Unforgiven", section = "Main Gate", portrait = 607792, loot = {
         {id = 13404, name = "Mask of the Unforgiven", slot = "Head", kind = "Leather", chance = 20},
         {id = 13405, name = "Wailing Nightbane Pauldrons", slot = "Shoulder", kind = "Plate", chance = 20},
         {id = 13409, name = "Tearfall Bracers", slot = "Wrist", kind = "Cloth", chance = 20},
         {id = 16717, name = "Wildheart Gloves", slot = "Hands", kind = "Leather", chance = 20},
       }},
-      {name = "Baroness Anastari", portrait = 607553, loot = {
+      {name = "Crimson Hammersmith", section = "Main Gate"},
+      {name = "Ezra Grimm", section = "Main Gate"},
+      {name = "Skul", section = "Main Gate", loot = {
+        {id = 13394, name = "Skul's Cold Embrace", slot = "Chest", kind = "Plate", chance = 33.3},
+        {id = 13395, name = "Skul's Fingerbone Claws", slot = "Hands", kind = "Leather", chance = 33.3},
+        {id = 13396, name = "Skul's Ghastly Touch", slot = "Ranged", kind = "Wand", chance = 33.3},
+      }},
+      {name = "Baroness Anastari", section = "Service Entrance", portrait = 607553, loot = {
         {id = 13534, name = "Banshee Finger", slot = "Ranged", kind = "Wand", chance = 20},
         {id = 13535, name = "Coldtouch Phantom Wraps", slot = "Chest", kind = "Cloth", chance = 20},
         {id = 13537, name = "Chillhide Bracers", slot = "Wrist", kind = "Leather", chance = 20},
@@ -3241,7 +3248,7 @@ MGADungeonQuestsData = {
         {id = 18729, name = "Screeching Bow", slot = "Ranged", kind = "Bow", chance = 20},
         {id = 18730, name = "Shadowy Laced Handwraps", slot = "Hands", kind = "Cloth", chance = 20},
       }},
-      {name = "Nerub'enkan", portrait = 607724, loot = {
+      {name = "Nerub'enkan", section = "Service Entrance", portrait = 607724, loot = {
         {id = 13529, name = "Husk of Nerub'enkan", slot = "Off Hand", kind = "Shield", chance = 20},
         {id = 13530, name = "Fangdrip Runners", slot = "Feet", kind = "Cloth", chance = 20},
         {id = 13531, name = "Crypt Stalker Leggings", slot = "Legs", kind = "Leather", chance = 20},
@@ -3252,7 +3259,7 @@ MGADungeonQuestsData = {
         {id = 18739, name = "Chitinous Plate Legguards", slot = "Legs", kind = "Plate", chance = 20},
         {id = 18740, name = "Thuzadin Sash", slot = "Waist", kind = "Cloth", chance = 20},
       }},
-      {name = "Maleki the Pallid", portrait = 607707, loot = {
+      {name = "Maleki the Pallid", section = "Service Entrance", portrait = 607707, loot = {
         {id = 13524, name = "Skull of Burning Shadows", slot = "Held In Off-hand", chance = 20},
         {id = 13525, name = "Darkbind Fingers", slot = "Hands", kind = "Cloth", chance = 20},
         {id = 13526, name = "Flamescarred Girdle", slot = "Waist", kind = "Leather", chance = 20},
@@ -3263,14 +3270,14 @@ MGADungeonQuestsData = {
         {id = 18735, name = "Maleki's Footwraps", slot = "Feet", kind = "Cloth", chance = 20},
         {id = 18737, name = "Bone Slicing Hatchet", slot = "One-Hand", kind = "Axe", chance = 20},
       }},
-      {name = "Magistrate Barthilas", portrait = 607704, loot = {
+      {name = "Magistrate Barthilas", section = "Service Entrance", portrait = 607704, loot = {
         {id = 13376, name = "Royal Tribunal Cloak", slot = "Back", chance = 16.7},
         {id = 18722, name = "Death Grips", slot = "Hands", kind = "Plate", chance = 16.7},
         {id = 18725, name = "Peacemaker", slot = "Two-Hand", kind = "Polearm", chance = 16.7},
         {id = 18726, name = "Magistrate's Cuffs", slot = "Wrist", kind = "Leather", chance = 16.7},
         {id = 18727, name = "Crimson Felt Hat", slot = "Head", kind = "Cloth", chance = 16.7},
       }},
-      {name = "Ramstein the Gorger", portrait = 607752, loot = {
+      {name = "Ramstein the Gorger", section = "Service Entrance", portrait = 607752, loot = {
         {id = 13372, name = "Slavedriver's Cane", slot = "Two-Hand", kind = "Staff", chance = 14.7},
         {id = 13373, name = "Band of Flesh", slot = "Finger", chance = 14.7},
         {id = 13374, name = "Soulstealer Mantle", slot = "Shoulder", kind = "Cloth", chance = 14.7},
@@ -3278,7 +3285,7 @@ MGADungeonQuestsData = {
         {id = 18723, name = "Animated Chain Necklace", slot = "Neck", chance = 14.7},
         {id = 16737, name = "Gauntlets of Valor", slot = "Hands", kind = "Plate", chance = 12},
       }},
-      {name = "Baron Rivendare", loot = {
+      {name = "Baron Rivendare", section = "Service Entrance", loot = {
         {id = 22408, name = "Ritssyn's Wand of Bad Mojo", slot = "Ranged", kind = "Wand", chance = 20},
         {id = 22409, name = "Tunic of the Crescent Moon", slot = "Chest", kind = "Leather", chance = 20},
         {id = 22410, name = "Gauntlets of Deftness", slot = "Hands", kind = "Mail", chance = 20},
@@ -3300,24 +3307,17 @@ MGADungeonQuestsData = {
         {id = 16728, name = "Lightforge Legplates", slot = "Legs", kind = "Plate", chance = 11.1},
         {id = 16732, name = "Legplates of Valor", slot = "Legs", kind = "Plate", chance = 11.1},
       }},
-      {name = "Black Guard Swordsmith"},
-      {name = "Crimson Hammersmith"},
-      {name = "Ezra Grimm"},
-      {name = "Postmaster Malown", portrait = 5875510, loot = {
+      {name = "Black Guard Swordsmith", section = "Service Entrance"},
+      {name = "Stonespine", section = "Service Entrance", loot = {
+        {id = 13397, name = "Stoneskin Gargoyle Cape", slot = "Back", chance = 33.3},
+        {id = 13954, name = "Verdant Footpads", slot = "Feet", kind = "Leather", chance = 33.3},
+      }},
+      {name = "Postmaster Malown", section = "Not placed in one part", portrait = 5875510, loot = {
         {id = 13388, name = "The Postmaster's Tunic", slot = "Chest", kind = "Cloth", chance = 19.4},
         {id = 13389, name = "The Postmaster's Trousers", slot = "Legs", kind = "Cloth", chance = 19.4},
         {id = 13391, name = "The Postmaster's Treads", slot = "Feet", kind = "Cloth", chance = 19.4},
         {id = 13392, name = "The Postmaster's Seal", slot = "Finger", chance = 19.4},
         {id = 13390, name = "The Postmaster's Band", slot = "Head", kind = "Cloth", chance = 3},
-      }},
-      {name = "Skul", loot = {
-        {id = 13394, name = "Skul's Cold Embrace", slot = "Chest", kind = "Plate", chance = 33.3},
-        {id = 13395, name = "Skul's Fingerbone Claws", slot = "Hands", kind = "Leather", chance = 33.3},
-        {id = 13396, name = "Skul's Ghastly Touch", slot = "Ranged", kind = "Wand", chance = 33.3},
-      }},
-      {name = "Stonespine", loot = {
-        {id = 13397, name = "Stoneskin Gargoyle Cape", slot = "Back", chance = 33.3},
-        {id = 13954, name = "Verdant Footpads", slot = "Feet", kind = "Leather", chance = 33.3},
       }},
     },
     alliance = {
