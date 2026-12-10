@@ -1,7 +1,9 @@
 -- MGA Dungeon Quests: a dungeon journal. Every dungeon on a grid; open one for its bosses, what they
 -- drop, and every quest to pick up for it, in order, with who gives each and where, ticked with the
 -- quests the game says you've done (or have in your log). The data comes from Data.lua
--- (MyGamingAssistant's dungeon pages). TierZero.lua marks the Tier 0 set drops. Every client API is feature-checked: Forever's are undocumented.
+-- (MyGamingAssistant's dungeon pages). TierZero.lua marks the Tier 0 set drops, Bis.lua the items on your own BiS
+-- lists (BisLists.lua, packed by the download), Owned.lua says whether you have them. Every client API is
+-- feature-checked: Forever's are undocumented.
 
 MGADungeonQuests = {}
 local M = MGADungeonQuests
@@ -85,6 +87,9 @@ local function playerClass()
   local _, class = UnitClass("player")
   return class and class:lower() or nil
 end
+
+-- "alliance" / "horde", and your class token lowercased ("warlock"); nil when the client can't say.
+M.PlayerFaction, M.PlayerClass = playerFaction, playerClass
 
 local function forYourClass(line, class)
   if not line.classes then return true end
@@ -882,8 +887,70 @@ local function chanceText(chance)
   return string.format(chance >= 10 and "%.0f%%" or "%.1f%%", chance)
 end
 
--- The Loot tab's rows: one boss's drops, or the whole dungeon's boss by boss. A boss's pieces of your Tier 0
--- set come first, and a set piece's row says so.
+-- Who drops an item in one dungeon: "Lord Alexei Barov 3.6%", the best chance first, and past two bosses
+-- "... and 4 more bosses".
+local function droppedBy(drops)
+  table.sort(drops, function(a, b) return a.chance > b.chance end)
+  local shown = {}
+  for i = 1, math.min(#drops, 2) do shown[i] = drops[i].boss .. " " .. chanceText(drops[i].chance) end
+  local text = table.concat(shown, ", ")
+  local more = #drops - 2
+  if more == 1 then text = text .. " and 1 more boss" elseif more > 1 then text = text .. " and " .. more .. " more bosses" end
+  return text
+end
+
+-- Per dungeon, one line (`line(item, droppedBy)`) for each wanted item its bosses drop, the dungeon with the
+-- most of them first (then the journal's order); and the ids some boss drops.
+function M.DungeonSources(wanted, line)
+  local found, placed = {}, {}
+  for _, dungeon in ipairs(MGADungeonQuestsData) do
+    local lines = {}
+    for _, want in ipairs(wanted) do
+      local drops = {}
+      for _, boss in ipairs(dungeon.bosses or {}) do
+        for _, item in ipairs(boss.loot or {}) do
+          if item.id == want.id then drops[#drops + 1] = { boss = boss.name, chance = item.chance } end
+        end
+      end
+      if #drops > 0 then
+        lines[#lines + 1] = line(want, droppedBy(drops))
+        placed[want.id] = true
+      end
+    end
+    if #lines > 0 then found[#found + 1] = { dungeon = dungeon, lines = lines, count = #lines, order = #found } end
+  end
+  table.sort(found, function(a, b)
+    if a.count ~= b.count then return a.count > b.count end
+    return a.order < b.order
+  end)
+  return found, placed
+end
+
+-- DungeonSources' dungeons as checklist blocks (a Route button to the door when it can pin), and as the
+-- left page's list.
+function M.DungeonBlocks(found)
+  local blocks, dungeons = {}, {}
+  for _, here in ipairs(found) do
+    local door = M.DoorTarget(here.dungeon)
+    blocks[#blocks + 1] = {
+      top = GOLD .. here.dungeon.name .. " - " .. here.count .. " to get|r",
+      body = SOFT .. table.concat(here.lines, "\n") .. "|r",
+      pin = door and M.CanPin(door) and door or nil,
+    }
+    dungeons[#dungeons + 1] = { dungeon = here.dungeon, count = here.count }
+  end
+  return blocks, dungeons
+end
+
+-- What a loot row says about an item on your BiS lists, else about a Tier 0 piece; and whether it's yours.
+local function lootTag(id)
+  local tag, mine = M.BisTag(id)
+  if tag then return tag, mine end
+  return M.TierZeroTag(id)
+end
+
+-- The Loot tab's rows: one boss's drops, or the whole dungeon's boss by boss. A boss's items on your BiS lists
+-- and pieces of your Tier 0 set come first, and their rows say so.
 function M.LootRows(dungeon, boss)
   local rows = {}
   for _, b in ipairs(boss and { boss } or dungeon.bosses or {}) do
@@ -891,7 +958,7 @@ function M.LootRows(dungeon, boss)
     for _, item in ipairs(b.loot or {}) do
       local kind = item.kind and item.slot and (item.slot .. ", " .. item.kind) or item.slot or item.kind or ""
       local sub = boss and kind or (kind == "" and b.name or (kind .. " - " .. b.name))
-      local tag, mine = M.TierZeroTag(item.id)
+      local tag, mine = lootTag(item.id)
       if tag then sub = tag .. " - " .. (boss and kind or b.name) end
       local row = { id = item.id, name = item.name, sub = sub, chance = chanceText(item.chance) }
       if mine then
@@ -970,7 +1037,12 @@ local dungeonButtons, bossButtons, lootButtons = {}, {}, {}
 local texts, pins = {}, {} -- pooled font strings and Route buttons for the right-hand page
 local doorButton
 local shown, shownBoss, shownTab = nil, nil, "quests" -- the dungeon on screen (nil = the grid), its boss, its tab
-local shownTierZero = false -- the "Your Tier 0" page is on screen instead
+-- The page on screen instead, when one is: COLLECTIONS' key.
+local shownCollection = nil
+local COLLECTIONS = {
+  tierZero = { title = "Your Tier 0", page = function() return M.TierZeroPage() end },
+  bis = { title = "Your BiS", page = function() return M.BisPage() end },
+}
 local bookTitle
 local render
 
@@ -1104,13 +1176,15 @@ local function newFrame()
   crumbs.home = newCrumb("MGADungeonQuestsHome", 70, 12, function() M.Show(nil) end)
   crumbs.home:SetText("Home")
   crumbs.dungeon = newCrumb("MGADungeonQuestsCrumbDungeon", 190, 84, function()
-    if shownTierZero then return end
+    if shownCollection then return end
     shownBoss = nil
     openTab(shownTab)
   end)
   crumbs.boss = newCrumb("MGADungeonQuestsCrumbBoss", 210, 276, function() end)
   crumbs.tierZero = newCrumb("MGADungeonQuestsTierZero", 120, 668, function() M.ShowTierZero() end)
   crumbs.tierZero:SetText("Your Tier 0")
+  crumbs.bis = newCrumb("MGADungeonQuestsBis", 120, 544, function() M.ShowBis() end)
+  crumbs.bis:SetText("Your BiS")
   newGrid()
   newBook()
   return f
@@ -1339,12 +1413,27 @@ local function renderGrid()
   gridChild:SetHeight(math.ceil(#rows / 4) * 108)
 end
 
+-- The slots this boss drops for you and you still need, from your BiS lists and your Tier 0 set, as one
+-- line (the button fits two); nil when none.
+local function bossNeed(boss)
+  local bis, tierZero = M.BisBossNeed(boss), M.TierZeroBossNeed(boss)
+  local slots, named = {}, {}
+  for _, list in ipairs({ bis, tierZero }) do
+    for _, slot in ipairs(list) do
+      if not named[slot] then slots[#slots + 1], named[slot] = slot, true end
+    end
+  end
+  if #slots == 0 then return nil end
+  local whose = #bis > 0 and #tierZero > 0 and "BiS, Tier 0" or (#bis > 0 and "BiS" or "Tier 0")
+  return "|cff40ff40Your " .. whose .. ": " .. table.concat(slots, ", ") .. "|r"
+end
+
 local function renderBosses(dungeon)
   local list = dungeon.bosses or {}
   for i, boss in ipairs(list) do
     local b = bossButton(i)
     b.portrait:SetTexture(boss.portrait or ART.BOSS)
-    local need = M.TierZeroBossNeed(boss)
+    local need = bossNeed(boss)
     b.label:SetText(need and (boss.name .. "\n" .. need) or boss.name)
     if boss == shownBoss then b:LockHighlight() else b:UnlockHighlight() end
     b:SetScript("OnClick", function()
@@ -1356,8 +1445,9 @@ local function renderBosses(dungeon)
   bossChild:SetHeight(#list * 57 + 20)
 end
 
--- The left page lists the dungeons that still hold a piece for you, each opening its loot; the right, the checklist.
-local function renderTierZero(page)
+-- Your Tier 0 or BiS page: the left page lists the dungeons that still hold something for you, each opening
+-- its loot; the right, the checklist.
+local function renderCollection(page)
   bookTitle:SetText("Dungeons")
   for i, here in ipairs(page.dungeons) do
     local b = bossButton(i)
@@ -1392,8 +1482,9 @@ end
 
 local function renderCrumbs()
   if M.TierZeroSet() then crumbs.tierZero:Show() else crumbs.tierZero:Hide() end
-  if shown or shownTierZero then
-    crumbs.dungeon:SetText(shown and shown.name or "Your Tier 0")
+  if M.HasBisLists() then crumbs.bis:Show() else crumbs.bis:Hide() end
+  if shown or shownCollection then
+    crumbs.dungeon:SetText(shown and shown.name or COLLECTIONS[shownCollection].title)
     crumbs.dungeon:Show()
   else
     crumbs.dungeon:Hide()
@@ -1409,11 +1500,11 @@ end
 render = function()
   hideAll()
   renderCrumbs()
-  local tierZero = shownTierZero and M.TierZeroPage()
-  if tierZero then
+  local collection = shownCollection and COLLECTIONS[shownCollection].page()
+  if collection then
     grid:Hide()
     book:Show()
-    renderTierZero(tierZero)
+    renderCollection(collection)
     return
   end
   if not shown then
@@ -1439,7 +1530,15 @@ end
 -- Opens the journal on a dungeon's quests (nil = the grid of dungeons).
 function M.Show(dungeon)
   frame = frame or newFrame()
-  shown, shownBoss, shownTab, shownTierZero = dungeon, nil, "quests", false
+  shown, shownBoss, shownTab, shownCollection = dungeon, nil, "quests", nil
+  render()
+  resetScroll()
+  frame:Show()
+end
+
+local function showCollection(key)
+  frame = frame or newFrame()
+  shown, shownBoss, shownCollection = nil, nil, key
   render()
   resetScroll()
   frame:Show()
@@ -1448,11 +1547,16 @@ end
 -- Opens the journal on your class's Tier 0 checklist.
 function M.ShowTierZero()
   if not M.TierZeroSet() then return say("there's no Tier 0 set listed for your class.") end
-  frame = frame or newFrame()
-  shown, shownBoss, shownTierZero = nil, nil, true
-  render()
-  resetScroll()
-  frame:Show()
+  showCollection("tierZero")
+end
+
+-- Opens the journal on your BiS lists' checklist; with no list for your class it says so there and in chat.
+function M.ShowBis()
+  if not M.HasBisLists() then
+    return say("this download has no BiS lists. Make one on the site (Best gear, My lists), then download the addon again from the Dungeons page.")
+  end
+  if #M.BisLists() == 0 then say(M.NoBisListText()) end
+  showCollection("bis")
 end
 
 -- Draws the open window again, after something it shows has changed.
@@ -1881,13 +1985,15 @@ SlashCmdList.MGADUNGEONQUESTS = function(msg)
   word = word and word:lower()
   if word == "help" then
     say("/mgadq opens the dungeon you're in, else the journal. /mgadq <dungeon> (deadmines, sfk, vc...) opens one. /mgadq list. " ..
-      "/mgadq t0: your Tier 0 set and where each piece drops. " ..
+      "/mgadq t0: your Tier 0 set and where each piece drops. /mgadq bis: your BiS lists from the site, by dungeon. " ..
       "/mgadq turnin routes you through your finished quests. /mgadq pins on|off shows them on the World Map. /mgadq writs: the writs noted so far. /mgadq remind on|off. " ..
       "/mgadq focus on|off: inside a dungeon, track only its quests.")
   elseif word == "list" then
     M.Show(nil)
   elseif word == "t0" or word == "tier0" then
     M.ShowTierZero()
+  elseif word == "bis" then
+    M.ShowBis()
   elseif word == "writs" or word == "writ" then
     writsCommand()
   elseif word == "turnin" or word == "turnins" or word == "turn-in" or word == "turn-ins" then
@@ -1918,6 +2024,7 @@ MGAHub.Register({
   menu = {
     { text = "Dungeon journal", func = function() M.Show(currentDungeon()) end },
     { text = "Your Tier 0", func = function() M.ShowTierZero() end },
+    { text = "Your BiS", func = function() M.ShowBis() end },
     { text = "Turn in finished quests", func = M.StartTurnIns },
     { text = "Crafting writs", func = writsCommand },
   },

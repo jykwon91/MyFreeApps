@@ -41,6 +41,21 @@ def test_the_installed_prices_data_is_kept(tmp_path: Path) -> None:
     assert (tmp_path / "MGAPrices" / "MGAPrices.lua").is_file()
 
 
+def test_the_installed_bis_lists_are_kept_and_written_only_when_missing(tmp_path: Path) -> None:
+    run(tmp_path, "MGADungeonQuests")
+    lists = tmp_path / "MGADungeonQuests" / "BisLists.lua"
+    assert "MGADungeonQuestsBisData" in lists.read_text()
+    lists.write_text("MGADungeonQuestsBisData = {packed = 'mine', lists = {}}")
+    run(tmp_path, "MGADungeonQuests")
+    assert lists.read_text() == "MGADungeonQuestsBisData = {packed = 'mine', lists = {}}"
+
+
+def test_a_changed_toc_asks_for_a_restart(tmp_path: Path) -> None:
+    run(tmp_path, "MGAProfessions")
+    (tmp_path / "MGAProfessions" / "MGAProfessions.toc").write_text("## Version: 0")
+    assert "full game restart" in run(tmp_path, "MGAProfessions")
+
+
 def test_shared_source_is_not_installed(tmp_path: Path) -> None:
     run(tmp_path)
     assert not (tmp_path / "shared").exists()

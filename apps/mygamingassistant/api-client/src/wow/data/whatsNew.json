@@ -1,5 +1,11 @@
 [
   {
+    "date": "2026-12-09",
+    "title": "MGA Dungeon Quests marks your own BiS lists",
+    "summary": "The Dungeon Quests addon download on the Dungeons page now packs in the BiS lists you made under Best gear, My lists (pre-raid and raid lists are ticked; you choose). In game, items on your class's lists are tagged on boss loot as need, have or replaced (once you have what a later list of the same spec puts in that slot), and a boss that drops one you need names the slot on its button. Your BiS, a button at the top of the journal or /mgadq bis, lists what to get by dungeon, how to get the items no dungeon boss drops, and the day you packed the lists. Lists are saved in your browser, so download again after changing one. Download version 2.9.0 and restart the game, because it has new files.",
+    "to": "/wow-forever/dungeons?addon=open"
+  },
+  {
     "date": "2026-12-08",
     "title": "Talent and Legacy fixes: Undo for Reset, clearer locked talents",
     "summary": "Reset on the talent calculator and the Legacy planner now shows an Undo button. Tapping a talent that can't take a point no longer wipes the Spend order list. Locked talents are drawn with a dashed border instead of being dimmed, so their rank stays readable, and the Undo last point button is bigger. Screen readers now read talent and Legacy names in words, and Try again on the Legacy planner reloads the data instead of the whole page.",

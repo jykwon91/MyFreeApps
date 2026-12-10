@@ -237,9 +237,12 @@ test("the addon link opens the Dungeons page with the MGA Dungeon Quests card op
   const files = unzipSync(readFileSync(await download.path()));
   expect(Object.keys(files).sort()).toEqual([
     "MGADungeonQuests/",
+    "MGADungeonQuests/Bis.lua",
+    "MGADungeonQuests/BisLists.lua",
     "MGADungeonQuests/Data.lua",
     "MGADungeonQuests/MGADungeonQuests.lua",
     "MGADungeonQuests/MGADungeonQuests.toc",
+    "MGADungeonQuests/Owned.lua",
     "MGADungeonQuests/TierZero.lua",
     "MGADungeonQuests/TurnIns.lua",
     "MGAHub/",
