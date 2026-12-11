@@ -32,3 +32,8 @@ def character_dungeon_table() -> tuple[CharacterDungeonDefinition, ...]:
         )
         for row in payload["dungeons"]
     )
+
+
+def clearable_dungeon_count() -> int:
+    """How many dungeons can ever show as done: those Blizzard keeps a final-boss kill statistic for."""
+    return sum(1 for d in character_dungeon_table() if d.statistic_ids)

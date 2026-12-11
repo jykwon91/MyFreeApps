@@ -12,7 +12,7 @@ interface GuildTitleBadgeProps {
 }
 
 /**
- * A guild title as a rarity-tier medallion and its bold name (with a "This week" pip on a weekly one); screen readers
+ * A guild title as a rarity-tier medallion and its bold name (with a "This week" pip on a weekly one, "First" on a milestone's); screen readers
  * hear "Guild title: Bloodletter (most honorable kills)", so the colour is never the only signal.
  */
 export default function GuildTitleBadge({ title, size }: GuildTitleBadgeProps) {
@@ -23,6 +23,7 @@ export default function GuildTitleBadge({ title, size }: GuildTitleBadgeProps) {
       <span className={clsx("flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 font-bold leading-tight", style.name, size === "card" ? "text-base" : "text-xs")}>
         <span className="sr-only">Guild title: </span>
         {title.weekly ? <span className={TITLE_PIP}>{GUILD_TITLE_COPY.weekly}</span> : null}
+        {title.milestone ? <span className={TITLE_PIP}>{GUILD_TITLE_COPY.first}</span> : null}
         <span>{title.title}</span>
         <span className="sr-only"> ({title.earnedFor})</span>
       </span>

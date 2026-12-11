@@ -19,7 +19,10 @@ answers. Per fetch, under a per-character advisory lock:
   the character joins it; its rank stays only while the guild is the same (the
   roster refresh sets it). A look-up on a page (``viewed``) keeps the guild's
   roster refreshed, also when the page was served from the cache
-  (``record_view``).
+  (``record_view``);
+* a guild milestone ("first to clear every dungeon", "first to max a
+  profession") the stored day now proves is claimed for the character's guild
+  in the same transaction (``guild_milestone_service``); the first claim stays.
 
 A 404 marks a stored character gone (nothing is stored for a name Blizzard
 never answered); any other failure only records ``last_error``. Daily rows
@@ -49,6 +52,7 @@ from app.services.wow.character.character_metrics_mapper import to_character_met
 from app.services.wow.character.character_sheet_codec import read_sheet, to_sheet_json
 from app.services.wow.character.character_sheet_merge import merge_sheet
 from app.services.wow.character.character_talents_mapper import active_tree_points
+from app.services.wow.guild import guild_milestone_service
 from app.services.wow.guild.guild_mapper import to_guild_identity
 
 logger = logging.getLogger(__name__)
@@ -114,6 +118,10 @@ async def record(fetch: CharacterFetch, *, now: datetime | None = None, viewed: 
             await faction_repo.upsert_factions(db, [(r.faction_id, r.faction_name) for r in metrics.reputations])
             await character_metric_repo.replace_reputations(
                 db, metric_id, [(r.faction_id, r.tier, r.value, r.max) for r in metrics.reputations],
+            )
+        if guild_id is not None:
+            await guild_milestone_service.record_reached(
+                db, guild_id=guild_id, character_id=row.id, daily_metric_id=metric_id, day=at.date(),
             )
         if fresh.professions is not None:
             known = [

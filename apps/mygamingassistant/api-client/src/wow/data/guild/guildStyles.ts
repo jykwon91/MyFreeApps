@@ -39,10 +39,15 @@ export const PODIUM_RENDER_RUNNER_UP_MISSING = "flex h-16 w-12 shrink-0 items-en
 /** The silhouette icon inside each missing-picture box. */
 export const PODIUM_RENDER_ICON = "h-8 w-8 sm:h-14 sm:w-14";
 export const PODIUM_RENDER_RUNNER_UP_ICON = "h-7 w-7 sm:h-10 sm:w-10";
-/** The classes a podium render takes, by whether it's the champion's (bigger) or a runner-up's. */
+/** The holder's render on a Firsts card: a fixed portrait beside the title block, at every width. */
+export const FIRST_RENDER = "h-24 w-16 shrink-0 object-contain object-bottom drop-shadow-lg sm:h-32 sm:w-20";
+export const FIRST_RENDER_MISSING = "flex h-24 w-16 shrink-0 items-end justify-center text-muted-foreground sm:h-32 sm:w-20";
+export const FIRST_RENDER_ICON = "h-10 w-10 sm:h-14 sm:w-14";
+/** The classes a render takes, by whether it's the champion's (bigger) or a runner-up's. */
 export const PODIUM_RENDER_CLASSES = {
   champion: { image: PODIUM_RENDER, missing: PODIUM_RENDER_MISSING, icon: PODIUM_RENDER_ICON },
   runnerUp: { image: PODIUM_RENDER_RUNNER_UP, missing: PODIUM_RENDER_RUNNER_UP_MISSING, icon: PODIUM_RENDER_RUNNER_UP_ICON },
+  first: { image: FIRST_RENDER, missing: FIRST_RENDER_MISSING, icon: FIRST_RENDER_ICON },
 } as const;
 /** Where each podium card stands on wide screens: the first in the middle, the second left, the third right. */
 export const PODIUM_SLOTS = ["sm:col-start-2", "sm:col-start-1", "sm:col-start-3"] as const;
@@ -60,8 +65,8 @@ export const CLASS_NAME_TEXT = "text-[var(--c-light,currentColor)] dark:text-[va
  */
 export const TITLE_MEDALLION =
   "relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-t-lg rounded-b-[45%] border-2 bg-gradient-to-br text-white";
-export const TITLE_MEDALLION_SIZE = { card: "h-11 w-10", inline: "h-8 w-7" } as const;
-export const TITLE_ICON_SIZE = { card: "h-6 w-6", inline: "h-4 w-4" } as const;
+export const TITLE_MEDALLION_SIZE = { hero: "h-16 w-14", card: "h-11 w-10", inline: "h-8 w-7" } as const;
+export const TITLE_ICON_SIZE = { hero: "h-9 w-9", card: "h-6 w-6", inline: "h-4 w-4" } as const;
 export const TITLE_SHINE =
   "pointer-events-none absolute inset-y-0 -left-full w-1/2 -skew-x-12 bg-gradient-to-r from-transparent via-white/50 to-transparent animate-[guild-shine_3.5s_ease-in-out_infinite] motion-reduce:animate-none";
 /** The title by a member's name: a pill tinted in the tier colour. */
@@ -72,8 +77,21 @@ export const TITLE_PIP = "rounded-full border border-current px-1.5 text-[10px] 
 /** A section of the fun part of the guild page. */
 export const HALL_SECTION = "space-y-3 rounded-xl border bg-card p-3 sm:p-4";
 export const HALL_HEADING = "flex items-center gap-2 text-lg font-bold";
-/** An archived race on the Arena's trophy shelf: a gold-edged card (bg-card; popover/accent tokens are no-ops here). */
-export const ARCHIVED_RACE_CARD = "flex items-center gap-3 rounded-xl border border-[#F2C94C]/60 bg-card px-3 py-2";
+/**
+ * The Firsts showcase on the Home tab: a legendary-orange frame and glow so it outshines the other sections, with
+ * one big card per first (bg-card; popover/accent tokens are no-ops here). The grid is one column on a phone.
+ */
+export const FIRSTS_SECTION =
+  "space-y-3 rounded-xl border-2 border-[#ff8000]/70 bg-gradient-to-b from-[#ff8000]/15 to-card p-3 shadow-[0_0_24px_4px_rgba(255,128,0,0.2)] sm:p-4";
+export const FIRSTS_HEADING = "flex items-center gap-2 text-xl font-extrabold sm:text-2xl";
+export const FIRSTS_GRID = "grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3";
+export const FIRST_CARD = "relative flex items-center gap-3 overflow-hidden rounded-xl border-2 border-[#ff8000]/70 bg-card p-3 sm:p-4";
+/** A first reached within the last week: a gold ring on top of the card's own frame. */
+export const FIRST_CARD_NEW = "ring-2 ring-[#F2C94C] ring-offset-2 ring-offset-card";
+export const FIRST_NEW_BADGE =
+  "inline-flex items-center rounded-full bg-[#F2C94C] px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-slate-900";
+/** A goal nobody has reached yet: a dashed, muted chip. */
+export const FIRST_UNCLAIMED_CHIP = "inline-flex items-center rounded-full border border-dashed px-2.5 py-1 text-xs text-muted-foreground";
 /** A title card in the Hall of Titles; the tier's tint goes with it. */
 export const TITLE_CARD = "flex flex-col gap-1.5 rounded-xl border-2 p-3";
 /** The weekly heroes' row: a snapping strip scrolling inside itself on a phone, a grid from `sm`. */

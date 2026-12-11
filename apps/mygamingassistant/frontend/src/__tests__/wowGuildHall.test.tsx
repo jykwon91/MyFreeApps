@@ -48,7 +48,7 @@ const MEMBERS: GuildMember[] = [
 const GUILD: GuildResponse = {
   slug: "topdeadcenter", name: "TopDeadCenter", faction: "alliance", roster_size: 4, roster_updated_at: NOW,
   refresh_failed: false, refresh_failed_at: null, can_refresh: false, refresh_available_at: null, gone: false,
-  gains_window_days: 7, members: MEMBERS,
+  gains_window_days: 7, members: MEMBERS, milestones: [],
 };
 
 function renderSections(search = "") {
@@ -80,13 +80,13 @@ describe("the banner", () => {
 });
 
 describe("the fun sections", () => {
-  it("sit in tabs: Home (the Arena, then heroes, your quests, hot races) opens first, then titles, crafting, the roster and helping each other", () => {
+  it("sit in tabs: Home (Firsts, the Arena, then heroes, your quests, hot races) opens first, then titles, crafting, the roster and helping each other", () => {
     renderSections("?me=tiny");
     const tabs = within(screen.getByRole("tablist", { name: "Guild sections" })).getAllByRole("tab");
     expect(tabs.map((t) => t.textContent)).toEqual(["Home", "Titles", "Who can craft?", "Roster", "Help each other"]);
     expect(tabs[0]).toHaveAttribute("aria-selected", "true");
     const panel = screen.getByRole("tabpanel", { name: "Home" });
-    expect(within(panel).getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(["The Arena", "This week's heroes", "Your quests", "Hot races"]);
+    expect(within(panel).getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(["Firsts", "The Arena", "This week's heroes", "Your quests", "Hot races"]);
     // Only the open tab renders.
     expect(screen.queryByRole("region", { name: "Hall of Titles" })).toBeNull();
     expect(screen.queryByText("Roll call (3)")).toBeNull();

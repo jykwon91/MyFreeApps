@@ -1,9 +1,8 @@
 import type { BoardUnit } from "../../types/guild/boardUnit";
 
-/** What each board counts, for "12 HKs behind". Profession boards (`prof-*`) fall back to skill points. */
+/** What each board counts, for "12 HKs behind". A board with no entry (the faction board has no title) falls back to points. */
 export const BOARD_UNITS: Readonly<Record<string, BoardUnit>> = {
   "item-level": { one: "item level", many: "item levels" },
-  dungeons: { one: "dungeon", many: "dungeons" },
   "fewest-deaths": { one: "death", many: "deaths" },
   "honorable-kills": { one: "HK", many: "HKs" },
   "killing-blows": { one: "killing blow", many: "killing blows" },
@@ -17,4 +16,4 @@ export const BOARD_UNITS: Readonly<Record<string, BoardUnit>> = {
   "total-kills-gained": { one: "kill", many: "kills" },
 };
 
-export const DEFAULT_BOARD_UNIT: BoardUnit = { one: "skill point", many: "skill points" };
+export const DEFAULT_BOARD_UNIT: BoardUnit = { one: "point", many: "points" };

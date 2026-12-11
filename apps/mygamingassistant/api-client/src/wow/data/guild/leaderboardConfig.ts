@@ -1,5 +1,3 @@
-import { PROFESSION_GROUPS } from "../professions/professionPicker";
-import { PROFESSION_SKILL_LINES } from "../professions/professionSkillLines";
 import type { GuildGainField } from "../../types/guild/guildGainField";
 import type { GuildStatField } from "../../types/guild/guildStatField";
 import type { LeaderboardBoard } from "../../types/guild/leaderboardBoard";
@@ -13,15 +11,15 @@ export const LEADERBOARD_TOP = 10;
 export const LEADERBOARD_TIE_LIMIT = 20;
 /** Rows under the skeleton podium (a top 10 is three cards and seven rows). */
 export const LEADERBOARD_SKELETON_ROWS = 7;
-/** Category chips in the page skeleton (Character, PvP, Reputation, This week, Professions). */
-export const LEADERBOARD_SKELETON_CHIPS = 5;
+/** Category chips in the page skeleton (Character, PvP, Reputation, This week). */
+export const LEADERBOARD_SKELETON_CHIPS = 4;
 /** The podium: members ranked this high or better, at most this many cards. */
 export const LEADERBOARD_PODIUM_RANK = 3;
 export const LEADERBOARD_PODIUM_SIZE = 3;
 /** The shortest bar, so a small number still shows one. */
 export const LEADERBOARD_BAR_MIN_PERCENT = 2;
 
-export const LEADERBOARD_SOURCE_KIND = { stat: "stat", gain: "gain", profession: "profession", faction: "faction" } as const;
+export const LEADERBOARD_SOURCE_KIND = { stat: "stat", gain: "gain", faction: "faction" } as const;
 
 /**
  * A standing as one number to rank by: tier first, then progress within it.
@@ -32,7 +30,6 @@ export const STANDING_SCORE_TIER_SPAN = 1_000_000;
 /** The member stats a leaderboard can rank. */
 export const GUILD_STAT_FIELDS = {
   itemLevel: "item_level",
-  dungeonsDone: "dungeons_done",
   totalDeaths: "total_deaths",
   honorableKills: "honorable_kills",
   killingBlows: "killing_blows",
@@ -73,7 +70,6 @@ export const LEADERBOARD_COPY = {
 const GROUP_CHARACTER = "Character";
 const GROUP_PVP = "PvP";
 const GROUP_REPUTATION = "Reputation";
-const GROUP_PROFESSIONS = "Professions";
 const GROUP_THIS_WEEK = "This week";
 
 function stat(id: string, label: string, group: string, field: GuildStatField, extra?: Partial<LeaderboardBoard>): LeaderboardBoard {
@@ -84,9 +80,9 @@ function stat(id: string, label: string, group: string, field: GuildStatField, e
 }
 
 const STAT_BOARDS: readonly LeaderboardBoard[] = [
-  // The default: it ranks every member and keeps telling level 60s apart (the Level board retired once the guild reached the cap).
-  stat("dungeons", "Dungeons cleared", GROUP_CHARACTER, GUILD_STAT_FIELDS.dungeonsDone),
-  // Item level mostly sorts people by level below the cap.
+  // The default. Item level mostly sorts people by level below the cap. Boards everyone will eventually top out
+  // (every dungeon cleared, a profession at 300, the level cap) are not ranked here: the first to get there
+  // holds a milestone title for good (``guildMilestones.ts``).
   stat("item-level", "Item level (level 60)", GROUP_CHARACTER, GUILD_STAT_FIELDS.itemLevel, { maxLevelOnly: true }),
   // Every death counts (mobs, falls, players): a fresh alt would win below the cap.
   stat("fewest-deaths", "Fewest deaths (level 60)", GROUP_CHARACTER, GUILD_STAT_FIELDS.totalDeaths, {
@@ -123,17 +119,5 @@ const GAIN_BOARDS: readonly LeaderboardBoard[] = [
   gain("total-kills-gained", "Total kills gained", GUILD_GAIN_FIELDS.totalKills),
 ];
 
-const PROFESSION_BOARDS: readonly LeaderboardBoard[] = PROFESSION_GROUPS.flatMap((group) =>
-  group.options.map((option) => ({
-    id: `prof-${option.id}`,
-    label: option.label,
-    group: GROUP_PROFESSIONS,
-    source: { kind: LEADERBOARD_SOURCE_KIND.profession, professionId: PROFESSION_SKILL_LINES[option.id] },
-    ascending: false,
-    maxLevelOnly: false,
-    showBar: true,
-  })),
-);
-
 /** Every board, in picker order. The first is the default. */
-export const LEADERBOARDS: readonly LeaderboardBoard[] = [...STAT_BOARDS, ...GAIN_BOARDS, ...PROFESSION_BOARDS];
+export const LEADERBOARDS: readonly LeaderboardBoard[] = [...STAT_BOARDS, ...GAIN_BOARDS];

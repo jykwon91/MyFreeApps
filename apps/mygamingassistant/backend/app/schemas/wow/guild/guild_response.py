@@ -4,6 +4,7 @@ from datetime import datetime
 from pydantic import BaseModel
 
 from app.schemas.wow.guild.guild_member_response import GuildMemberResponse
+from app.schemas.wow.guild.guild_milestone_response import GuildMilestoneResponse
 
 
 class GuildResponse(BaseModel):
@@ -28,3 +29,5 @@ class GuildResponse(BaseModel):
     # day at least this many days old (else their earliest).
     gains_window_days: int
     members: list[GuildMemberResponse]
+    # Milestones someone was first to reach, earliest first; none for a gone guild.
+    milestones: list[GuildMilestoneResponse]

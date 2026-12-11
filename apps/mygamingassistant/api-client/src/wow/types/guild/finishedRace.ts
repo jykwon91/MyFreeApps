@@ -1,7 +1,7 @@
 import type { GuildMemberName } from "./guildMemberName";
 
 /** A guild race that's over: who won it, and the day only when we recorded it (never guessed). */
-export interface ArchivedRace {
+export interface FinishedRace {
   id: string;
   /** The record's name: "Race to 60". */
   title: string;

@@ -54,6 +54,7 @@ function guildBody(state: GuildState) {
         refreshed_at: iso(-HOUR_MS),
       },
     ],
+    milestones: [],
   };
 }
 

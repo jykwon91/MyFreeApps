@@ -44,6 +44,7 @@ const GUILD: GuildResponse = {
   slug: "topdeadcenter", name: "TopDeadCenter", faction: "alliance", roster_size: 3, roster_updated_at: NOW,
   refresh_failed: false, refresh_failed_at: null, can_refresh: false, refresh_available_at: null, gone: false,
   gains_window_days: 7,
+  milestones: [],
   members: [
     member("rathgar", "Rathgar", "Warrior", { rank: 0, honorable_kills: 1000, killing_blows: 50, dungeons_done: 6, baseline: since({ honorable_kills: 940 }) }),
     member("bigsue", "Big", "Mage", { honorable_kills: 990, killing_blows: 40, dungeons_done: 4, baseline: since({ honorable_kills: 940 }) }),

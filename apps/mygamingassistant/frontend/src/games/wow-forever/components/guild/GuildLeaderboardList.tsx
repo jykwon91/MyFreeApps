@@ -11,7 +11,7 @@ import type { LeaderboardEntry } from "@mygamingassistant/api-client/wow/types/g
 interface GuildLeaderboardListProps {
   /** Every ranked entry, best first. */
   ranked: readonly LeaderboardEntry[];
-  /** The list's accessible name ("Dungeons cleared leaderboard"). */
+  /** The list's accessible name ("Honorable kills leaderboard"). */
   label: string;
   /** Shown in place of the list when nobody is ranked. */
   empty: string;

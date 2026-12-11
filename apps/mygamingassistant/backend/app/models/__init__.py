@@ -37,6 +37,8 @@ from app.models.wow.faction import WowFaction  # noqa: F401
 from app.models.wow.character_reputation import WowCharacterReputation  # noqa: F401
 from app.models.wow.recipe import WowRecipe  # noqa: F401
 from app.models.wow.character_recipe import WowCharacterRecipe  # noqa: F401
+# Who was first in a guild to reach a milestone (FKs to the guild and the character).
+from app.models.wow.guild_milestone import WowGuildMilestone  # noqa: F401
 # WoW Forever feature requests — story first (submission + vote FK to it)
 from app.models.wow.feature_story import WowFeatureStory  # noqa: F401
 from app.models.wow.feature_submission import WowFeatureSubmission  # noqa: F401

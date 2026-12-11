@@ -7,10 +7,10 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import GuildMemberTitles from "@/games/wow-forever/components/guild/GuildMemberTitles";
 import GuildTitlesStrip from "@/games/wow-forever/components/guild/GuildTitlesStrip";
-import { GUILD_TITLE_COPY, GUILD_TITLE_PROFESSION_FLOOR } from "@mygamingassistant/api-client/wow/data/guild/guildTitles";
-import { PROFESSION_SKILL_LINES } from "@mygamingassistant/api-client/wow/data/professions/professionSkillLines";
+import { GUILD_TITLE_COPY } from "@mygamingassistant/api-client/wow/data/guild/guildTitles";
 import { awardGuildTitles, titleTieLimit } from "@mygamingassistant/api-client/wow/lib/guild/guildTitles";
 import type { GuildMember } from "@mygamingassistant/api-client/wow/types/guild/guildMember";
+import type { GuildMilestone } from "@mygamingassistant/api-client/wow/types/guild/guildMilestone";
 
 function member(slug: string, extra: Partial<GuildMember> = {}): GuildMember {
   return {
@@ -21,13 +21,21 @@ function member(slug: string, extra: Partial<GuildMember> = {}): GuildMember {
   };
 }
 
-function titleNames(members: GuildMember[]): string[] {
-  return awardGuildTitles(members).awarded.map((t) => t.title);
+function award(members: GuildMember[], milestones: GuildMilestone[] = []) {
+  return awardGuildTitles(members, milestones);
+}
+
+function claim(key: string, slug: string, first_seen_day = "2026-12-05"): GuildMilestone {
+  return { key, slug, first_seen_day };
+}
+
+function titleNames(members: GuildMember[], milestones: GuildMilestone[] = []): string[] {
+  return award(members, milestones).awarded.map((t) => t.title);
 }
 
 describe("awarding titles", () => {
   it("gives a board's leader its title, and tied leaders share it", () => {
-    const titles = awardGuildTitles([
+    const titles = award([
       member("a", { honorable_kills: 90 }), member("b", { honorable_kills: 90 }), member("c", { honorable_kills: 5 }),
     ]);
     const bloodletter = titles.awarded.find((t) => t.title === "Bloodletter");
@@ -44,37 +52,27 @@ describe("awarding titles", () => {
       .not.toContain("Bloodletter");
   });
 
-  it("needs a real skill for a profession title", () => {
-    const cooks = (best: number) => [
-      member("a", { professions: [{ id: PROFESSION_SKILL_LINES.cooking, skill: best, max_skill: 150 }] }),
-      member("b", { professions: [{ id: PROFESSION_SKILL_LINES.cooking, skill: 10, max_skill: 75 }] }),
-      member("c", { professions: [{ id: PROFESSION_SKILL_LINES.cooking, skill: 1, max_skill: 75 }] }),
-    ];
-    expect(titleNames(cooks(GUILD_TITLE_PROFESSION_FLOOR - 1))).not.toContain("Hearthcook");
-    expect(titleNames(cooks(GUILD_TITLE_PROFESSION_FLOOR))).toContain("Hearthcook");
-  });
-
   it("skips a title when too many tie for it (everyone at 60), and says so", () => {
     expect(titleTieLimit(4)).toBe(3);
     expect(titleTieLimit(40)).toBe(10);
-    const tied = Array.from({ length: 12 }, (_, i) => member(`m${i}`, { dungeons_done: 12 }));
-    const titles = awardGuildTitles(tied);
-    expect(titles.awarded.map((t) => t.title)).not.toContain("Dungeon Delver");
-    expect(titles.skipped).toEqual([{ title: "Dungeon Delver", earnedFor: "most dungeons cleared" }]);
+    const tied = Array.from({ length: 12 }, (_, i) => member(`m${i}`, { exalted_reputations: 12 }));
+    const titles = award(tied);
+    expect(titles.awarded.map((t) => t.title)).not.toContain("Silver Tongue");
+    expect(titles.skipped).toEqual([{ title: "Silver Tongue", earnedFor: "most exalted reputations" }]);
     // Three tied in a small guild still share it.
-    expect(titleNames([member("a", { dungeons_done: 12 }), member("b", { dungeons_done: 12 }), member("c", { dungeons_done: 12 }), member("d", { dungeons_done: 2 })]))
-      .toContain("Dungeon Delver");
+    expect(titleNames([member("a", { exalted_reputations: 12 }), member("b", { exalted_reputations: 12 }), member("c", { exalted_reputations: 12 }), member("d", { exalted_reputations: 2 })]))
+      .toContain("Silver Tongue");
     // Nobody leads when everyone on the board is tied.
-    const allTied = awardGuildTitles([member("a", { dungeons_done: 3 }), member("b", { dungeons_done: 3 }), member("c", { dungeons_done: 3 })]);
+    const allTied = award([member("a", { exalted_reputations: 3 }), member("b", { exalted_reputations: 3 }), member("c", { exalted_reputations: 3 })]);
     expect(allTied.awarded).toEqual([]);
-    expect(allTied.skipped.map((s) => s.title)).toEqual(["Dungeon Delver"]);
+    expect(allTied.skipped.map((s) => s.title)).toEqual(["Silver Tongue"]);
   });
 
   it("counts the tie limit against the board, so a crowd tied at the top gets nothing", () => {
     const hk = (values: number[]) => values.map((v, i) => member(`m${i}`, { honorable_kills: v }));
     // Eight on the board: the limit is 3.
     expect(titleNames(hk([50, 50, 50, 9, 8, 7, 6, 5]))).toContain("Bloodletter");
-    const crowd = awardGuildTitles(hk([50, 50, 50, 50, 8, 7, 6, 5]));
+    const crowd = award(hk([50, 50, 50, 50, 8, 7, 6, 5]));
     expect(crowd.awarded.map((t) => t.title)).not.toContain("Bloodletter");
     expect(crowd.skipped.map((s) => s.title)).toContain("Bloodletter");
   });
@@ -82,74 +80,120 @@ describe("awarding titles", () => {
   it("gives no weekly title when nobody gained anything", () => {
     const since = { day: "2026-11-05", level: null, honorable_kills: 40, killing_blows: null, total_kills: null, dungeons_done: null };
     const flat = [0, 1, 2].map((i) => member(`m${i}`, { honorable_kills: 40, baseline: since }));
-    const titles = awardGuildTitles(flat);
+    const titles = award(flat);
     expect(titles.awarded.filter((t) => t.weekly)).toEqual([]);
     expect(titles.skipped.map((s) => s.title)).not.toContain("Bloodthirsty");
   });
 
   it("counts no deaths at 60 as Deathless", () => {
-    const titles = awardGuildTitles([
+    const titles = award([
       member("a", { level: 60, total_deaths: 0 }), member("b", { level: 60, total_deaths: 4 }), member("c", { level: 60, total_deaths: 9 }),
       member("d", { level: 59, total_deaths: 0 }),
     ]);
     expect(titles.awarded.find((t) => t.title === "Deathless")?.holders.map((m) => m.slug)).toEqual(["a"]);
   });
 
-  it("orders a member's titles rarest first, then all-time, professions, this week's within a tier", () => {
+  it("orders a member's titles rarest first, then all-time before this week's", () => {
     const since = { day: "2026-11-05", level: null, honorable_kills: 10, killing_blows: null, total_kills: null, dungeons_done: null };
-    const titles = awardGuildTitles([
-      member("a", {
-        honorable_kills: 90, baseline: since,
-        professions: [{ id: PROFESSION_SKILL_LINES.mining, skill: 200, max_skill: 225 }],
-      }),
-      member("b", { honorable_kills: 20, baseline: since, professions: [{ id: PROFESSION_SKILL_LINES.mining, skill: 80, max_skill: 150 }] }),
-      member("c", { honorable_kills: 15, baseline: since, professions: [{ id: PROFESSION_SKILL_LINES.mining, skill: 76, max_skill: 150 }] }),
+    const titles = award([
+      member("a", { honorable_kills: 90, exalted_reputations: 9, baseline: since }),
+      member("b", { honorable_kills: 20, exalted_reputations: 2, baseline: since }),
+      member("c", { honorable_kills: 15, exalted_reputations: 1, baseline: since }),
     ]);
     const mine = titles.bySlug.get("a") ?? [];
-    // Legendary Bloodletter, rare Bloodthirsty, uncommon Deepdelver.
-    expect(mine.map((t) => t.title)).toEqual(["Bloodletter", "Bloodthirsty", "Deepdelver"]);
-    expect(mine.map((t) => t.weekly)).toEqual([false, true, false]);
-    expect(mine.map((t) => t.tier)).toEqual(["legendary", "rare", "uncommon"]);
+    // Legendary Bloodletter, epic Silver Tongue, rare Bloodthirsty.
+    expect(mine.map((t) => t.title)).toEqual(["Bloodletter", "Silver Tongue", "Bloodthirsty"]);
+    expect(mine.map((t) => t.weekly)).toEqual([false, false, true]);
+    expect(mine.map((t) => t.tier)).toEqual(["legendary", "epic", "rare"]);
+  });
+});
+
+describe("milestone titles", () => {
+  const roster = [member("a", { honorable_kills: 90 }), member("b", { honorable_kills: 20 }), member("c", { honorable_kills: 15 })];
+
+  it("gives the holder a permanent legendary title, seen on no one else, sorted before board titles", () => {
+    const titles = award(roster, [claim("all-dungeons", "a", "2026-12-05")]);
+    const delver = titles.awarded.find((t) => t.title === "Dungeon Delver");
+    expect(delver).toMatchObject({ tier: "legendary", milestone: true, weekly: false, boardId: "all-dungeons", challenger: null });
+    expect(delver?.holders.map((m) => m.slug)).toEqual(["a"]);
+    expect(delver?.display).toBe("first seen Dec 5");
+    expect(titles.bySlug.get("a")?.map((t) => t.title)).toEqual(["Dungeon Delver", "Bloodletter"]);
+    expect(titles.bySlug.get("b")?.map((t) => t.title) ?? []).not.toContain("Dungeon Delver");
+    expect(titles.awarded.findIndex((t) => t.milestone)).toBe(0);
+  });
+
+  it("is never skipped for a tie and is awarded in a tiny guild with no board titles", () => {
+    const titles = award([member("a"), member("b")], [claim("max-fishing", "b")]);
+    expect(titles.awarded.map((t) => t.title)).toEqual(["Lake Lurker"]);
+    expect(titles.skipped).toEqual([]);
+  });
+
+  it("skips a holder who left the guild and a key the site does not know", () => {
+    expect(titleNames(roster, [claim("max-mining", "gone"), claim("max-unknown", "a")])).not.toContain("Deepdelver");
+    expect(award(roster, [claim("max-unknown", "a")]).awarded.some((t) => t.milestone)).toBe(false);
+  });
+
+  it("shows the First pip on a milestone's badge, never the This week one", () => {
+    const titles = award(roster, [claim("max-alchemy", "a")]);
+    render(<GuildMemberTitles titles={titles.bySlug.get("a")} />);
+    expect(screen.getByText("Mad Alchemist")).toBeInTheDocument();
+    expect(screen.getByText(GUILD_TITLE_COPY.first)).toBeInTheDocument();
+    expect(screen.queryByText(GUILD_TITLE_COPY.weekly)).toBeNull();
+  });
+
+  it("lists it in the Hall of Titles with who got there first", () => {
+    render(<MemoryRouter><GuildTitlesStrip titles={award(roster, [claim("max-cooking", "c", "2026-12-09")])} /></MemoryRouter>);
+    const card = within(screen.getByRole("list", { name: "Titles and who holds them" })).getAllByRole("listitem")[0];
+    expect(card).toHaveTextContent("Hearthcook");
+    expect(card).toHaveTextContent("first to max Cooking");
+    expect(card).toHaveTextContent("first seen Dec 9");
+    expect(within(card).getByRole("link")).toHaveTextContent("c X");
+  });
+
+  it("keeps the note saying these are site-given, not in-game titles", () => {
+    expect(GUILD_TITLE_COPY.note).toMatch(/first to reach a milestone/);
+    expect(GUILD_TITLE_COPY.note).toMatch(/Not in-game titles/);
   });
 });
 
 describe("showing titles", () => {
-  const titles = awardGuildTitles([
+  const titles = award([
     member("a", { honorable_kills: 90, killing_blows: 30, total_kills: 200 }),
     member("b", { honorable_kills: 20, killing_blows: 3, total_kills: 50 }),
     member("c", { honorable_kills: 15, killing_blows: 1, total_kills: 40 }),
   ]);
 
-  const many = awardGuildTitles([
-    member("a", { honorable_kills: 90, killing_blows: 30, total_kills: 200, dungeons_done: 9 }),
-    member("b", { honorable_kills: 20, killing_blows: 3, total_kills: 50, dungeons_done: 2 }),
-    member("c", { honorable_kills: 15, killing_blows: 1, total_kills: 40, dungeons_done: 1 }),
+  const many = award([
+    member("a", { honorable_kills: 90, killing_blows: 30, total_kills: 200, exalted_reputations: 9 }),
+    member("b", { honorable_kills: 20, killing_blows: 3, total_kills: 50, exalted_reputations: 2 }),
+    member("c", { honorable_kills: 15, killing_blows: 1, total_kills: 40, exalted_reputations: 1 }),
   ]);
 
   it("shows a member's three rarest titles and '+N' for the rest, named in full for screen readers", () => {
     render(<GuildMemberTitles titles={many.bySlug.get("a")} />);
-    // Legendary Bloodletter, then the epic ones in board order: Dungeon Delver, Deathblow (Reaper is the fourth).
+    // Legendary Bloodletter, then the epic ones in board order: Deathblow, Reaper (Silver Tongue is the fourth).
     expect(screen.getByText("Bloodletter")).toBeInTheDocument();
-    expect(screen.getByText("Dungeon Delver")).toBeVisible();
     expect(screen.getByText("Deathblow")).toBeVisible();
-    expect(screen.getByText("Reaper")).not.toBeVisible();
+    expect(screen.getByText("Reaper")).toBeVisible();
+    expect(screen.getByText("Silver Tongue")).not.toBeVisible();
     expect(screen.getAllByText(/Guild title:/)[0].parentElement).toHaveTextContent("Guild title: Bloodletter (most honorable kills)");
     const more = screen.getByRole("button", { name: "Show 1 more guild title" });
     expect(more).toHaveAttribute("aria-expanded", "false");
     expect(more).toHaveTextContent("+1");
     fireEvent.click(more);
-    expect(screen.getByText("Reaper")).toBeVisible();
+    expect(screen.getByText("Silver Tongue")).toBeVisible();
     expect(screen.getByRole("button", { name: "Show fewer guild titles" })).toHaveAttribute("aria-expanded", "true");
     // The button controls the extra titles, hidden until opened.
-    expect(document.getElementById(more.getAttribute("aria-controls") ?? "")).toHaveTextContent("Guild title: Reaper (most total kills)");
+    expect(document.getElementById(more.getAttribute("aria-controls") ?? "")).toHaveTextContent("Guild title: Silver Tongue (most exalted reputations)");
   });
 
   it("names more titles in the plural, and shows up to three with no button", () => {
-    const five = awardGuildTitles([
-      member("a", { honorable_kills: 90, killing_blows: 30, total_kills: 200, exalted_reputations: 5, dungeons_done: 9 }),
-      member("b", { honorable_kills: 20, killing_blows: 3, total_kills: 50, exalted_reputations: 2, dungeons_done: 2 }),
-      member("c", { honorable_kills: 15, killing_blows: 1, total_kills: 40, exalted_reputations: 1, dungeons_done: 1 }),
-    ]);
+    // Four board titles plus a milestone: five.
+    const five = award([
+      member("a", { honorable_kills: 90, killing_blows: 30, total_kills: 200, exalted_reputations: 5 }),
+      member("b", { honorable_kills: 20, killing_blows: 3, total_kills: 50, exalted_reputations: 2 }),
+      member("c", { honorable_kills: 15, killing_blows: 1, total_kills: 40, exalted_reputations: 1 }),
+    ], [claim("all-dungeons", "a")]);
     const { unmount } = render(<GuildMemberTitles titles={five.bySlug.get("a")} />);
     expect(screen.getByRole("button", { name: "Show 2 more guild titles" })).toHaveTextContent("+2");
     unmount();
@@ -164,7 +208,7 @@ describe("showing titles", () => {
 
   it("lists every title with its holders in the strip, and marks this week's", () => {
     const since = { day: "2026-11-05", level: null, honorable_kills: 10, killing_blows: null, total_kills: null, dungeons_done: null };
-    const weekly = awardGuildTitles([
+    const weekly = award([
       member("a", { honorable_kills: 90, baseline: since }), member("b", { honorable_kills: 20, baseline: since }),
       member("c", { honorable_kills: 15, baseline: since }),
     ]);
@@ -190,13 +234,13 @@ describe("showing titles", () => {
   });
 
   it("says when there are no titles yet", () => {
-    render(<MemoryRouter><GuildTitlesStrip titles={awardGuildTitles([member("a"), member("b")])} /></MemoryRouter>);
+    render(<MemoryRouter><GuildTitlesStrip titles={award([member("a"), member("b")])} /></MemoryRouter>);
     expect(screen.getByText(GUILD_TITLE_COPY.empty)).toBeInTheDocument();
   });
 
   it("notes a title skipped for a big tie", () => {
-    const tied = Array.from({ length: 12 }, (_, i) => member(`m${i}`, { dungeons_done: 12 }));
-    render(<MemoryRouter><GuildTitlesStrip titles={awardGuildTitles(tied)} /></MemoryRouter>);
-    expect(screen.getByText(GUILD_TITLE_COPY.skipped("Dungeon Delver", "most dungeons cleared"))).toBeInTheDocument();
+    const tied = Array.from({ length: 12 }, (_, i) => member(`m${i}`, { exalted_reputations: 12 }));
+    render(<MemoryRouter><GuildTitlesStrip titles={award(tied)} /></MemoryRouter>);
+    expect(screen.getByText(GUILD_TITLE_COPY.skipped("Silver Tongue", "most exalted reputations"))).toBeInTheDocument();
   });
 });

@@ -50,6 +50,7 @@ function guild(overrides: Partial<GuildResponse> = {}): GuildResponse {
     gone: false,
     gains_window_days: 7,
     members: [],
+    milestones: [],
     ...overrides,
   };
 }

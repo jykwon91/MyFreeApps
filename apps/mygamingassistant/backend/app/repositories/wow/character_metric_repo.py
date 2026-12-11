@@ -80,6 +80,13 @@ async def replace_reputations(
         )
 
 
+async def get(db: AsyncSession, daily_metric_id: uuid.UUID) -> WowCharacterDailyMetric:
+    """A stored daily row by id (as upserted: a number Blizzard never sent is None)."""
+    return (
+        await db.execute(select(WowCharacterDailyMetric).where(WowCharacterDailyMetric.id == daily_metric_id))
+    ).scalar_one()
+
+
 async def latest(db: AsyncSession, character_id: uuid.UUID) -> WowCharacterDailyMetric | None:
     """The character's newest daily row."""
     result = await db.execute(

@@ -1,5 +1,6 @@
 import GuildArenaSkeleton from "@/games/wow-forever/components/guild/GuildArenaSkeleton";
 import GuildCraftingSkeleton from "@/games/wow-forever/components/guild/GuildCraftingSkeleton";
+import GuildFirstsSkeleton from "@/games/wow-forever/components/guild/GuildFirstsSkeleton";
 import GuildRosterSkeleton from "@/games/wow-forever/components/guild/GuildRosterSkeleton";
 import GuildShoutoutSkeleton from "@/games/wow-forever/components/guild/GuildShoutoutSkeleton";
 import GuildTitlesSkeleton from "@/games/wow-forever/components/guild/GuildTitlesSkeleton";
@@ -29,6 +30,7 @@ export default function GuildPageSkeleton({ tab }: GuildPageSkeletonProps) {
       {tab === "home" && (
         <>
           <GuildShoutoutSkeleton />
+          <GuildFirstsSkeleton />
           <GuildArenaSkeleton />
           <GuildWeekSkeleton />
         </>
