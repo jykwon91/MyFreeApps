@@ -70,10 +70,7 @@ function unranked(member: GuildMember, board: LeaderboardBoard): Omit<Leaderboar
     };
   }
   // Standings aren't on the member: the faction board ranks them with rankStandings.
-  if (source.kind === LEADERBOARD_SOURCE_KIND.faction) return null;
-  const skill = member.professions.find((p) => p.id === source.professionId);
-  if (!skill) return null;
-  return { member, value: skill.skill, display: `${skill.skill} / ${skill.max_skill}`, detail: null };
+  return null;
 }
 
 /** Whether a board ranks members' standing with one faction. */
@@ -122,7 +119,7 @@ export function topEntries(entries: readonly LeaderboardEntry[]): LeaderboardEnt
   return top;
 }
 
-/** The line above a board: "Dungeons cleared: 10 of 31 shown". */
+/** The line above a board: "Honorable kills: 10 of 31 shown". */
 export function boardStatus(board: LeaderboardBoard, shown: number, ranked: number): string {
   const parts = [ranked === 0 ? `${board.label}: nobody yet` : `${board.label}: ${shown} of ${ranked} shown`];
   if (board.maxLevelOnly) parts.push(`level ${MAX_LEVEL} characters only`);
@@ -130,13 +127,12 @@ export function boardStatus(board: LeaderboardBoard, shown: number, ranked: numb
 }
 
 /**
- * How many members a board can rank but has no number for. Profession boards:
- * not learned isn't missing data. Gains boards: a member with an older day but
+ * How many members a board can rank but has no number for. Gains boards: a member with an older day but
  * no number for this stat on one of the two days (no older day at all is
  * ``noBaselineCount``; no gain is ``noGainCount``).
  */
 export function missingCount(members: readonly GuildMember[], board: LeaderboardBoard, ranked: number): number {
-  if (board.source.kind === LEADERBOARD_SOURCE_KIND.profession || isFactionBoard(board)) return 0;
+  if (isFactionBoard(board)) return 0;
   if (isGainBoard(board)) return members.filter((m) => m.baseline !== null && gainOf(m, board) === null).length;
   return boardCandidates(members, board).length - ranked;
 }

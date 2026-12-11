@@ -8,7 +8,8 @@
  *   - leaderboards: pick a board, ties share a rank, the board lives in the URL
  *   - gains boards ("This week"): who gained what since when, and who isn't ranked
  *   - faction standing board: pick a faction (in the URL), ranked by tier, an old link falls back, retry
- *   - Hall of Titles: rarity medallions, flavour, challengers; Home holds the Arena, heroes, quests and hot races in that order
+ *   - Hall of Titles: rarity medallions, flavour, challengers; Home holds Firsts, the Arena, heroes, quests and hot races in that order
+ *   - Firsts: a big legendary card per milestone (and the Race to 60), who got there first and when, "New" for a week, and what's still up for grabs; a milestone is a permanent title; stacked on a 375px phone
  *   - 375px phone: the heroes row snaps sideways inside itself, nothing overflows
  *   - members by rank; a name opens that member's character page, whose back arrow returns to the same guild URL
  *   - search, class filter and column sort, kept in the URL across Back
@@ -58,6 +59,13 @@ function member(slug: string, name: string, surname: string, className: string, 
   };
 }
 
+const DAY_MS = 24 * 3_600_000;
+
+/** A stored UTC day ("2026-12-08") this many days before today. */
+function daysAgo(days: number): string {
+  return new Date(Date.now() - days * DAY_MS).toISOString().slice(0, 10);
+}
+
 function guild() {
   return {
     slug: "topdeadcenter",
@@ -76,6 +84,11 @@ function guild() {
         professions: [{ id: 197, skill: 148, max_skill: 225 }] },
       { ...member("big-sue", "Big", "Sue", "Warrior", 60, null, 1), honorable_kills: 40, dungeons_done: 30 },
       { ...member("tiny-john", "Tiny", "John", "Mage", 12, 8, 3), honorable_kills: 112, dungeons_done: 5 },
+    ],
+    // Big Sue cleared every dungeon two days ago; Tiny John maxed Fishing a month ago.
+    milestones: [
+      { key: "all-dungeons", slug: "big-sue", first_seen_day: daysAgo(2) },
+      { key: "max-fishing", slug: "tiny-john", first_seen_day: daysAgo(30) },
     ],
   };
 }
@@ -112,17 +125,22 @@ test("the guild badge opens the guild page, and a member's name opens their char
   await expect(page).toHaveURL(/\/wow-forever\/topdeadcenter\?me=jason-kwon$/);
 
   await expect(page.getByRole("heading", { name: "<TopDeadCenter>" })).toBeVisible();
-  const dungeonBoard = page.getByRole("list", { name: "Dungeons cleared leaderboard" }).locator("li");
-  await expect(dungeonBoard).toHaveCount(3);
-  await expect(dungeonBoard.nth(1)).toContainText("Jason Kwon");
-  await expect(dungeonBoard.nth(1)).toContainText("You");
-  // The Level board is retired: not offered, and the race is archived as a trophy.
+  // The boards everyone ends up topping (Level, Dungeons cleared, professions) are retired: the default is item level.
   const picker = page.getByLabel("Rank members by");
-  await expect(picker).toHaveValue("dungeons");
-  await expect(picker.locator("option", { hasText: /^Level$/ })).toHaveCount(0);
-  const trophy = page.getByRole("list", { name: "Archived races" });
-  await expect(trophy).toContainText("Race to 60");
-  await expect(trophy).toContainText("Won by Ozrix Forever first to level 60");
+  await expect(picker).toHaveValue("item-level");
+  for (const retired of [/^Level$/, /^Dungeons cleared$/, /^Tailoring$/]) await expect(picker.locator("option", { hasText: retired })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Professions" })).toHaveCount(0);
+  await page.getByRole("button", { name: "PvP" }).click();
+  await picker.selectOption("honorable-kills");
+  const killsBoard = page.getByRole("list", { name: "Honorable kills leaderboard" }).locator("li");
+  await expect(killsBoard).toHaveCount(3);
+  await expect(killsBoard.nth(1)).toContainText("Big Sue");
+  await expect(killsBoard.nth(2)).toContainText("Jason Kwon");
+  await expect(killsBoard.nth(2)).toContainText("You");
+  // The Race to 60 is a first now, shown with the other firsts.
+  const firsts = page.getByTestId("guild-firsts");
+  await expect(firsts).toContainText("Race to 60");
+  await expect(firsts).toContainText("first to level 60");
   await page.getByRole("tab", { name: "Roster", exact: true }).click();
   await expect(page.getByText("3 of 4 members shown")).toBeVisible();
   await expect(page.getByText(/1 member has no profile from Blizzard/)).toBeVisible();
@@ -219,16 +237,18 @@ test("skeleton while loading, then the member list in the same place", async ({ 
     await held;
     await json(route, guild());
   });
-  await page.goto("/wow-forever/topdeadcenter");
+  await page.goto("/wow-forever/topdeadcenter?board=honorable-kills");
   const skeleton = page.getByTestId("guild-page-skeleton");
   await expect(skeleton).toBeVisible();
   await expect(page.getByTestId("guild-banner-skeleton")).toBeVisible();
   await expect(page.getByTestId("guild-tabs-skeleton")).toBeVisible();
+  await expect(page.getByTestId("guild-firsts-skeleton")).toBeVisible();
   await expect(page.getByTestId("guild-leaderboard-skeleton")).toBeVisible();
   await expect(page.getByTestId("guild-podium-skeleton")).toBeVisible();
   await expect(page.getByTestId("guild-heroes-skeleton")).toBeVisible();
   await expect(page.getByTestId("guild-roster-skeleton")).toHaveCount(0);
   const skeletonBox = await skeleton.boundingBox();
+  const firstsSkeletonBox = await page.getByTestId("guild-firsts-skeleton").boundingBox();
   const podiumHeights = async (cards: Locator) =>
     cards.evaluateAll((els) => els.slice(0, 2).map((e) => e.getBoundingClientRect().height));
   const skeletonCards = await podiumHeights(page.getByTestId("guild-podium-skeleton").locator(":scope > div:first-child > div"));
@@ -242,7 +262,10 @@ test("skeleton while loading, then the member list in the same place", async ({ 
   await expect(page.getByRole("tab", { name: "Home", exact: true })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("region", { name: "The Arena" })).toBeVisible();
   // The podium skeleton is the loaded podium's size, so the board doesn't jump when it arrives.
-  const loadedCards = await podiumHeights(page.getByRole("list", { name: "Dungeons cleared leaderboard" }).locator("li"));
+  const firstsBox = await page.getByTestId("guild-firsts").boundingBox();
+  expect(Math.abs((firstsBox?.x ?? 0) - (firstsSkeletonBox?.x ?? 0))).toBeLessThan(2);
+  expect(Math.abs((firstsBox?.width ?? 0) - (firstsSkeletonBox?.width ?? 0))).toBeLessThan(2);
+  const loadedCards = await podiumHeights(page.getByRole("list", { name: "Honorable kills leaderboard" }).locator("li"));
   loadedCards.forEach((height, i) => expect(Math.abs(height - skeletonCards[i])).toBeLessThan(4));
 });
 
@@ -274,16 +297,10 @@ test("leaderboards: pick a board, ties share a rank, and the board survives Back
   await expect(rows.nth(1)).toContainText(/^2.*Big Sue/);
   await expect(rows.nth(2)).toContainText(/^2.*Jason Kwon/);
 
-  await page.getByRole("button", { name: "Professions" }).click();
-  await page.getByLabel("Rank members by").selectOption("prof-tailoring");
-  const tailors = page.getByRole("list", { name: "Tailoring leaderboard" }).locator("li");
-  await expect(tailors).toHaveCount(1);
-  await expect(tailors.first()).toContainText("148 / 225");
-
-  await tailors.first().getByRole("link", { name: "Jason Kwon" }).click();
+  await rows.nth(2).getByRole("link", { name: "Jason Kwon" }).click();
   await expect(page).toHaveURL(/\/wow-forever\/character\/jason-kwon$/);
   await page.goBack();
-  await expect(page.getByLabel("Rank members by")).toHaveValue("prof-tailoring");
+  await expect(page.getByLabel("Rank members by")).toHaveValue("honorable-kills");
 });
 
 test("leaderboards look like a game's: a podium with 1st in the middle, medals, class colours; stacked on a phone", async ({ page }) => {
@@ -357,24 +374,29 @@ test("Hall of Titles: medallion badges by a leader's name (rarest first), every 
   await page.route(SHEET_PATTERN, (route) => json(route, character(new URL(route.request().url()).pathname.split("/").pop() ?? "")));
   await page.goto("/wow-forever/topdeadcenter?tab=titles");
 
-  // The hall: Tiny John leads honorable kills (112) and killing blows; Big Sue is the only 60.
+  // The hall: Tiny John leads honorable kills (112) and killing blows; Big Sue and Tiny John hold a milestone each.
   const strip = page.getByRole("region", { name: "Hall of Titles" });
   await expect(strip).toContainText("Not in-game titles");
   const cards = strip.getByRole("listitem");
-  await expect(cards).toHaveCount(3);
+  await expect(cards).toHaveCount(4);
   await expect(cards.filter({ hasText: "Dungeon Delver" }).getByRole("link")).toHaveText("Big Sue");
+  await expect(cards.filter({ hasText: "Dungeon Delver" })).toContainText("Legendary");
+  await expect(cards.filter({ hasText: "Lake Lurker" }).getByRole("link")).toHaveText("Tiny John");
   const bloodletter = cards.filter({ hasText: "Bloodletter" });
   await expect(bloodletter).toContainText("most honorable kills · 112");
   await expect(bloodletter).toContainText("Legendary");
   await expect(bloodletter).toContainText("The battlemasters know this name by heart.");
   await expect(bloodletter).toContainText("Closest challenger: Big Sue, 72 HKs behind");
   await expect(bloodletter.getByRole("link")).toHaveText("Tiny John");
-  // Rarest first: the legendary title leads the hall.
-  await expect(cards.first()).toContainText("Bloodletter");
+  // Permanent milestone titles lead the hall, then the board titles rarest first.
+  await expect(cards.nth(0)).toContainText("Dungeon Delver");
+  await expect(cards.nth(1)).toContainText("Lake Lurker");
+  await expect(cards.nth(2)).toContainText("Bloodletter");
 
   // By the name in the member table (Roster tab): up to three titles, rarest first, so both show and there's no "+N".
   await page.getByRole("tab", { name: "Roster", exact: true }).click();
   const row = page.getByRole("table").getByRole("row").filter({ hasText: "Tiny John" });
+  await expect(row).toContainText("Lake Lurker (first to max Fishing)");
   await expect(row).toContainText("Guild title: Bloodletter (most honorable kills)");
   await expect(row.getByText("Deathblow", { exact: true })).toBeVisible();
   await expect(row.getByRole("button", { name: /more guild title/ })).toHaveCount(0);
@@ -1222,4 +1244,62 @@ test("help tab: 375px phone — tabs scroll, card renders without overflow, touc
   const chip = page.getByTestId("help-type-chips").getByRole("button").first();
   const chipBox = await chip.boundingBox();
   expect(chipBox?.height).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET);
+});
+
+test("Firsts: a big card per milestone with its holder and day, New for a week, what is up for grabs; stacked on a phone", async ({ page }) => {
+  await stubAll(page);
+  await page.goto("/wow-forever/topdeadcenter");
+
+  const firsts = page.getByTestId("guild-firsts");
+  await expect(firsts.getByRole("heading", { name: "Firsts", level: 2 })).toBeVisible();
+  // Right under the shout-out, above the Arena.
+  const [firstsBox, arenaBox] = await Promise.all([firsts.boundingBox(), page.getByRole("region", { name: "The Arena" }).boundingBox()]);
+  expect(firstsBox?.y ?? 0).toBeLessThan(arenaBox?.y ?? 0);
+
+  const cards = firsts.getByTestId("guild-first");
+  await expect(cards).toHaveCount(3);
+  await expect(cards.nth(0)).toContainText("Dungeon Delver");
+  await expect(cards.nth(0)).toContainText("first to clear every dungeon");
+  await expect(cards.nth(0)).toContainText("Big Sue");
+  await expect(cards.nth(0)).toContainText("First seen");
+  await expect(cards.nth(0)).toContainText("New");
+  await expect(cards.nth(1)).toContainText("Lake Lurker");
+  await expect(cards.nth(1)).not.toContainText("New");
+  // The Race to 60 has no recorded day: no date, never "New".
+  await expect(cards.nth(2)).toContainText("Race to 60");
+  await expect(cards.nth(2)).not.toContainText("First seen");
+  await expect(firsts.getByRole("list", { name: "Not yet claimed" }).locator("li")).toHaveCount(11);
+  await expect(firsts.getByRole("list", { name: "Not yet claimed" })).toContainText("Max Alchemy");
+
+  // The holder's name opens their character.
+  await cards.nth(0).getByRole("link", { name: "Big Sue" }).click();
+  await expect(page).toHaveURL(/\/wow-forever\/character\/big-sue$/);
+});
+
+test("Firsts are permanent titles: on the holder's roster card and in the Hall of Titles", async ({ page }) => {
+  await stubAll(page);
+  await page.goto("/wow-forever/topdeadcenter?tab=titles");
+  const hall = page.getByRole("list", { name: "Titles and who holds them" });
+  await expect(hall.locator("li").first()).toContainText("Dungeon Delver");
+  await expect(hall.locator("li").first()).toContainText("Big Sue");
+  await expect(hall.locator("li").first()).toContainText("first to clear every dungeon");
+  await expect(hall).toContainText("Lake Lurker");
+  await page.goto("/wow-forever/topdeadcenter?tab=roster");
+  await expect(page.getByRole("table")).toContainText("Dungeon Delver");
+});
+
+test("375px phone: Firsts cards stack in one column, with 44px links and nothing overflowing", async ({ page }) => {
+  await stubAll(page);
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/wow-forever/topdeadcenter");
+  const cards = page.getByTestId("guild-firsts").getByTestId("guild-first");
+  await expect(cards).toHaveCount(3);
+  const [a, b] = await Promise.all([cards.nth(0).boundingBox(), cards.nth(1).boundingBox()]);
+  expect(Math.abs((a?.x ?? 0) - (b?.x ?? 1))).toBeLessThan(2);
+  expect(a?.width ?? 0).toBeGreaterThan(300);
+  expect(b?.y ?? 0).toBeGreaterThan((a?.y ?? 0) + (a?.height ?? 0) - 1);
+  const link = await cards.nth(0).getByRole("link", { name: "Big Sue" }).boundingBox();
+  expect(link?.height ?? 0).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET);
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
 });

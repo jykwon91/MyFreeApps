@@ -38,7 +38,7 @@ def make_guild(
     return GuildResponse(
         slug="topdeadcenter", name=name, faction=faction, roster_size=len(members), roster_updated_at=roster_updated_at,
         refresh_failed=False, refresh_failed_at=None, can_refresh=True, refresh_available_at=None, gone=False,
-        gains_window_days=7, members=members,
+        gains_window_days=7, members=members, milestones=[],
     )
 
 

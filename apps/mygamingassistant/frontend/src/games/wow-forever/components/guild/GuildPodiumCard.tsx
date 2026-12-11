@@ -45,7 +45,7 @@ export default function GuildPodiumCard({ entry, mine, slot, barPercent }: Guild
         {first ? <Crown aria-hidden className={clsx("h-5 w-5", GOLD_TEXT)} /> : null}
         <GuildRankMedal rank={entry.rank} tied={entry.tied} size="podium" />
       </span>
-      <GuildPodiumRender slug={entry.member.slug} champion={first} />
+      <GuildPodiumRender slug={entry.member.slug} variant={first ? "champion" : "runnerUp"} />
       <span className="min-w-0 flex-1 sm:w-full sm:flex-none">
         <GuildLeaderboardName entry={entry} mine={mine} centered />
       </span>

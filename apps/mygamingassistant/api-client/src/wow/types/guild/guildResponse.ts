@@ -1,4 +1,5 @@
 import type { GuildMember } from "./guildMember";
+import type { GuildMilestone } from "./guildMilestone";
 
 /** A stored WoW Forever guild (GET /api/wow/guilds/{slug}). */
 export interface GuildResponse {
@@ -22,4 +23,6 @@ export interface GuildResponse {
   /** The gains boards' window: each member's baseline is their newest stored day at least this many days old. */
   gains_window_days: number;
   members: GuildMember[];
+  /** Milestones someone was first to reach, earliest first. */
+  milestones: GuildMilestone[];
 }

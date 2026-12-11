@@ -41,7 +41,7 @@ describe("title tiers", () => {
     expect(GUILD_TITLES["honorable-kills"].tier).toBe("legendary");
     expect(GUILD_TITLES["total-kills"].tier).toBe("epic");
     expect(GUILD_TITLES["honorable-kills-gained"].tier).toBe("rare");
-    expect(GUILD_TITLES["prof-cooking"].tier).toBe("uncommon");
+    expect(GUILD_TITLES["dungeons-gained"].tier).toBe("rare");
     expect(GUILD_TITLES["deaths-to-players"].tier).toBe("poor");
     expect(GUILD_TITLES["deaths-to-players"].title).toBe("Gank Magnet");
   });
@@ -59,7 +59,7 @@ describe("title tiers", () => {
       member("a", { honorable_kills: 90, killing_blows: 30, baseline: since({ honorable_kills: 10 }) }),
       member("b", { honorable_kills: 20, killing_blows: 3, baseline: since({ honorable_kills: 10 }) }),
       member("c", { honorable_kills: 15, killing_blows: 1, baseline: since({ honorable_kills: 10 }) }),
-    ]);
+    ], []);
     expect(titles.awarded.map((t) => t.tier)).toEqual(["legendary", "epic", "rare"]);
   });
 });
@@ -71,7 +71,7 @@ describe("chase hints", () => {
   it("counts a board's own unit, with the right noun", () => {
     expect(unitCount("honorable-kills", 12)).toBe("12 HKs");
     expect(unitCount("levels-gained", 1)).toBe("1 level");
-    expect(unitCount("prof-mining", 1200)).toBe("1,200 skill points");
+    expect(unitCount("faction-standing", 1200)).toBe("1,200 points");
     expect(moreUnits("honorable-kills", 17)).toBe("17 more HKs");
     expect(moreUnits("dungeons-gained", 1)).toBe("1 more dungeon clear");
   });
@@ -142,7 +142,7 @@ describe("your quests", () => {
     member("b", { honorable_kills: 90, killing_blows: 9, total_kills: 100 }),
     member("c", { honorable_kills: 80, killing_blows: 2, total_kills: 90 }),
   ];
-  const titles = awardGuildTitles(members);
+  const titles = awardGuildTitles(members, []);
 
   it("lists the viewer's closest steals first, in the board's own words", () => {
     const quests = myQuests(members, titles, "c");
@@ -162,7 +162,7 @@ describe("your quests", () => {
     const at60 = [
       member("a", { level: 60, total_deaths: 2 }), member("b", { level: 60, total_deaths: 5 }), member("c", { level: 60, total_deaths: 9 }),
     ];
-    const [quest] = myQuests(at60, awardGuildTitles(at60), "c");
+    const [quest] = myQuests(at60, awardGuildTitles(at60, []), "c");
     expect(quest.title.title).toBe("Deathless");
     expect(quest.text).toBe("a X leads Deathless by 7 deaths. Pray they meet the Spirit Healer.");
   });
@@ -171,7 +171,7 @@ describe("your quests", () => {
     const shared = [
       member("a", { honorable_kills: 100 }), member("b", { honorable_kills: 100 }), member("c", { honorable_kills: 50 }), member("d", { honorable_kills: 10 }),
     ];
-    const [quest] = myQuests(shared, awardGuildTitles(shared), "c");
+    const [quest] = myQuests(shared, awardGuildTitles(shared, []), "c");
     expect(quest.text).toBe("51 more HKs to take Bloodletter from a X and 1 other");
   });
 });

@@ -1,10 +1,8 @@
 import { Swords } from "lucide-react";
 import { useId } from "react";
-import GuildArchivedRaces from "@/games/wow-forever/components/guild/GuildArchivedRaces";
 import GuildFactionBoard from "@/games/wow-forever/components/guild/GuildFactionBoard";
 import GuildLeaderboardPicker from "@/games/wow-forever/components/guild/GuildLeaderboardPicker";
 import GuildStatBoard from "@/games/wow-forever/components/guild/GuildStatBoard";
-import { ARCHIVED_RACES } from "@mygamingassistant/api-client/wow/data/guild/archivedRaces";
 import { ARENA_HEADING } from "@mygamingassistant/api-client/wow/data/guild/guildHallCopy";
 import { HALL_HEADING, HALL_SECTION } from "@mygamingassistant/api-client/wow/data/guild/guildStyles";
 import { useLeaderboardParams } from "@mygamingassistant/api-client/wow/hooks/useLeaderboardParams";
@@ -35,7 +33,6 @@ export default function GuildLeaderboards({ slug, members, gainsWindowDays }: Gu
       ) : (
         <GuildStatBoard members={members} board={board} me={me} gainsWindowDays={gainsWindowDays} picker={picker} />
       )}
-      <GuildArchivedRaces races={ARCHIVED_RACES} />
     </section>
   );
 }

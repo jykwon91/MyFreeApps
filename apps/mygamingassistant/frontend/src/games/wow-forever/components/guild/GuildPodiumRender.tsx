@@ -5,19 +5,19 @@ import { PODIUM_RENDER_CLASSES } from "@mygamingassistant/api-client/wow/data/gu
 
 interface GuildPodiumRenderProps {
   slug: string;
-  /** 1st place (and anyone tied for it): the tallest picture; 2nd and 3rd are a size down. */
-  champion: boolean;
+  /** Which size: the champion's (1st place, and anyone tied for it), a runner-up's (a size down), or a Firsts card's. */
+  variant: keyof typeof PODIUM_RENDER_CLASSES;
 }
 
 /**
- * A top-3 member in their gear: Blizzard's render, small beside the name on a phone and above it on wide
- * screens. Decorative (the name is right next to it). When Blizzard has no picture, a plain silhouette keeps the
- * space, so the card doesn't jump.
+ * A member in their gear: Blizzard's render. On a podium card, small beside the name on a phone and above it on
+ * wide screens; on a Firsts card, a fixed portrait. Decorative (the name is right next to it). When Blizzard has no
+ * picture, a plain silhouette keeps the space, so the card doesn't jump.
  */
-export default function GuildPodiumRender({ slug, champion }: GuildPodiumRenderProps) {
+export default function GuildPodiumRender({ slug, variant }: GuildPodiumRenderProps) {
   const src = characterRenderUrl(slug);
   const { failed, onError } = useImageFailed(src);
-  const classes = PODIUM_RENDER_CLASSES[champion ? "champion" : "runnerUp"];
+  const classes = PODIUM_RENDER_CLASSES[variant];
   if (failed) {
     return (
       <span className={classes.missing} data-testid="guild-podium-render-missing">

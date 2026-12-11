@@ -1,4 +1,5 @@
 import { useId, useMemo } from "react";
+import GuildFirsts from "@/games/wow-forever/components/guild/GuildFirsts";
 import GuildHelpTab from "@/games/wow-forever/components/guild/GuildHelpTab";
 import GuildHeroes from "@/games/wow-forever/components/guild/GuildHeroes";
 import GuildHotRaces from "@/games/wow-forever/components/guild/GuildHotRaces";
@@ -23,12 +24,12 @@ interface GuildPageSectionsProps {
 }
 
 /**
- * A guild with members, in tabs kept in the URL: Home (a member's shout-out card, the Arena, then this
+ * A guild with members, in tabs kept in the URL: Home (a member's shout-out card, the Firsts showcase, the Arena, then this
  * week's heroes, the viewer's quests and hot races), the Hall of Titles, the recipe search, and the roster
  * (member list, titles by each name). Only the open tab renders.
  */
 export default function GuildPageSections({ guild, tab, onTab }: GuildPageSectionsProps) {
-  const titles = useMemo(() => awardGuildTitles(guild.members), [guild.members]);
+  const titles = useMemo(() => awardGuildTitles(guild.members, guild.milestones), [guild.members, guild.milestones]);
   const { me } = useLeaderboardParams();
   const idPrefix = useId();
   return (
@@ -46,6 +47,7 @@ export default function GuildPageSections({ guild, tab, onTab }: GuildPageSectio
         {tab === "home" && (
           <>
             <GuildShoutout members={guild.members} />
+            <GuildFirsts milestones={guild.milestones} members={guild.members} />
             <GuildLeaderboards slug={guild.slug} members={guild.members} gainsWindowDays={guild.gains_window_days} />
             <GuildHeroes members={guild.members} gainsWindowDays={guild.gains_window_days} />
             <GuildQuests members={guild.members} titles={titles} me={me} />

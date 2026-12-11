@@ -1,7 +1,7 @@
 """WoW Forever guild page — PUBLIC, both serve-only and full-auth mode.
 
 GET /wow/guilds/{slug} — a stored guild and its members (level, class, item
-level, rank, leaderboard numbers).
+level, rank, leaderboard numbers), plus the milestones members were first to reach.
 GET /wow/guilds/{slug}/recipes?q= — the guild's known recipes whose name
 contains ``q``, each with the members who know it.
 GET /wow/guilds/{slug}/reputations?faction= — the factions members have met,

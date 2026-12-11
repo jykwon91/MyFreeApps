@@ -9,10 +9,12 @@ from app.core.wow_guild import GUILD_GAINS_WINDOW_DAYS, GUILD_REFRESH_COOLDOWN, 
 from app.models.wow.guild import WowGuild
 from app.repositories.wow.guild_member_row import GuildMemberRow
 from app.repositories.wow.guild_member_skill_row import GuildMemberSkillRow
+from app.repositories.wow.guild_milestone_row import GuildMilestoneRow
 from app.schemas.wow.guild.guild_member_baseline_response import GuildMemberBaselineResponse
 from app.schemas.wow.guild.guild_member_response import GuildMemberResponse
 from app.schemas.wow.guild.guild_member_skill_response import GuildMemberSkillResponse
 from app.schemas.wow.guild.guild_member_talent_tree_response import GuildMemberTalentTreeResponse
+from app.schemas.wow.guild.guild_milestone_response import GuildMilestoneResponse
 from app.schemas.wow.guild.guild_response import GuildResponse
 
 
@@ -30,7 +32,10 @@ def _baseline(row: GuildMemberRow) -> GuildMemberBaselineResponse | None:
 
 
 def to_guild_response(
-    guild: WowGuild, rows: Sequence[GuildMemberRow], skills: Sequence[GuildMemberSkillRow],
+    guild: WowGuild,
+    rows: Sequence[GuildMemberRow],
+    skills: Sequence[GuildMemberSkillRow],
+    milestones: Sequence[GuildMilestoneRow],
 ) -> GuildResponse:
     gone = guild.gone_at is not None
     refresh_failed = guild.last_error is not None and not gone
@@ -77,5 +82,8 @@ def to_guild_response(
                 blizzard_updated_at=row.blizzard_updated_at,
             )
             for row in rows
+        ],
+        milestones=[
+            GuildMilestoneResponse(key=m.milestone_key, slug=m.slug, first_seen_day=m.first_seen_day) for m in milestones
         ],
     )

@@ -34,6 +34,7 @@ NOT_STORED_FILE_COLUMNS: dict[str, str] = {
     "lineup.stand_screenshot_url": SHARED_LINEUP_MEDIA,
     "lineup.attribution_url": "External link to the lineup's source video, not a stored file",
     "map.minimap_url": "Shared map reference media; not user-owned",
+    "wow_guild_milestone.milestone_key": "Milestone name (e.g. all-dungeons), not a file",
     "wow_feature_story.shipped_path": "Site-relative /wow-forever page path, not a file",
     "wow_feature_vote.voter_key": "Anonymous hashed voter identity, not a file",
     "wow_map_capture.capture_key": "Idempotency key for re-importing a capture, not a file",

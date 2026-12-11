@@ -94,6 +94,9 @@ const MEMBERS: GuildMember[] = [
   member({ slug: "new-guy", name: "New", surname: "Guy", class_name: null, level: null, item_level: null, rank: null }),
 ];
 
+// The same people ranked on honorable kills (a board everyone is not tied on), for the leaderboard tests.
+const KILLS_MEMBERS: GuildMember[] = MEMBERS.map((m) => ({ ...m, honorable_kills: m.dungeons_done }));
+
 const GUILD: GuildResponse = {
   slug: "topdeadcenter",
   name: "TopDeadCenter",
@@ -107,6 +110,7 @@ const GUILD: GuildResponse = {
   gone: false,
   gains_window_days: 7,
   members: MEMBERS,
+  milestones: [],
 };
 
 function query(extra: Record<string, unknown>) {
@@ -273,28 +277,28 @@ function boardNames(name: string): string[] {
 }
 
 describe("guild leaderboard logic", () => {
-  const dungeons = findBoard("dungeons");
+  const kills = findBoard("honorable-kills");
 
   it("ranks best first, ties share a rank and read by name, and a missing number is left off, never 0", () => {
     const members = [
-      member({ slug: "a-a", name: "Zed", surname: "A", dungeons_done: 4 }),
-      member({ slug: "b-b", name: "Amy", surname: "B", dungeons_done: 4 }),
-      member({ slug: "c-c", name: "Cat", surname: "C", dungeons_done: 7 }),
-      member({ slug: "d-d", name: "Dan", surname: "D", dungeons_done: 1 }),
-      member({ slug: "e-e", name: "Eve", surname: "E", dungeons_done: null }),
+      member({ slug: "a-a", name: "Zed", surname: "A", honorable_kills: 4 }),
+      member({ slug: "b-b", name: "Amy", surname: "B", honorable_kills: 4 }),
+      member({ slug: "c-c", name: "Cat", surname: "C", honorable_kills: 7 }),
+      member({ slug: "d-d", name: "Dan", surname: "D", honorable_kills: 1 }),
+      member({ slug: "e-e", name: "Eve", surname: "E", honorable_kills: null }),
     ];
-    const ranked = rankBoard(members, dungeons);
+    const ranked = rankBoard(members, kills);
     expect(ranked.map((e) => [e.member.name, e.rank, e.tied])).toEqual([
       ["Cat", 1, false], ["Amy", 2, true], ["Zed", 2, true], ["Dan", 4, false],
     ]);
-    expect(missingCount(members, dungeons, ranked.length)).toBe(1);
+    expect(missingCount(members, kills, ranked.length)).toBe(1);
   });
 
   it("keeps everyone tied at the top-10 cut", () => {
     const members = Array.from({ length: 12 }, (_, i) =>
-      member({ slug: `m-${i}`, name: `M${String(i).padStart(2, "0")}`, dungeons_done: i < 9 ? 20 - i : 5 }),
+      member({ slug: `m-${i}`, name: `M${String(i).padStart(2, "0")}`, honorable_kills: i < 9 ? 20 - i : 5 }),
     );
-    expect(topEntries(rankBoard(members, dungeons))).toHaveLength(12);
+    expect(topEntries(rankBoard(members, kills))).toHaveLength(12);
   });
 
   it("ranks fewest deaths lowest first among level 60s only, with 0 deaths a real first place", () => {
@@ -307,25 +311,14 @@ describe("guild leaderboard logic", () => {
     expect(rankBoard(members, board).map((e) => e.member.name)).toEqual(["Zen", "Max"]);
   });
 
-  it("ranks a profession by skill and shows it against the rank's cap; not learning it isn't missing data", () => {
-    const board = findBoard("prof-tailoring");
-    const members = [
-      member({ slug: "a-a", name: "Ann", professions: [{ id: 197, skill: 148, max_skill: 225 }] }),
-      member({ slug: "b-b", name: "Bob", professions: [{ id: 171, skill: 300, max_skill: 300 }] }),
-    ];
-    const ranked = rankBoard(members, board);
-    expect(ranked.map((e) => [e.member.name, e.display])).toEqual([["Ann", "148 / 225"]]);
-    expect(missingCount(members, board, ranked.length)).toBe(0);
-  });
-
   it("cuts a huge tie (most of the guild on one number) to the first 10", () => {
-    const members = Array.from({ length: 30 }, (_, i) => member({ slug: `m-${i}`, name: `M${String(i).padStart(2, "0")}`, dungeons_done: 12 }));
-    const top = topEntries(rankBoard(members, findBoard("dungeons")));
+    const members = Array.from({ length: 30 }, (_, i) => member({ slug: `m-${i}`, name: `M${String(i).padStart(2, "0")}`, honorable_kills: 12 }));
+    const top = topEntries(rankBoard(members, findBoard("honorable-kills")));
     expect(top.map((e) => e.member.name)).toEqual(Array.from({ length: 10 }, (_, i) => `M${String(i).padStart(2, "0")}`));
   });
 
   it("says what the board shows above it", () => {
-    expect(boardStatus(findBoard("dungeons"), 10, 31)).toBe("Dungeons cleared: 10 of 31 shown");
+    expect(boardStatus(findBoard("honorable-kills"), 10, 31)).toBe("Honorable kills: 10 of 31 shown");
     expect(boardStatus(findBoard("fewest-deaths"), 0, 0)).toBe("Fewest deaths (level 60): nobody yet · level 60 characters only");
   });
 
@@ -348,14 +341,17 @@ describe("guild leaderboard logic", () => {
     // Eve has no older day; Fay has one but no number for it.
     expect(noBaselineCount(members, board)).toBe(1);
     expect(missingCount(members, board, ranked.length)).toBe(1);
-    expect(noBaselineCount(members, dungeons)).toBe(0);
+    expect(noBaselineCount(members, kills)).toBe(0);
     expect(gainsNote(7)).toMatch(/at least 7 days ago/);
-    expect(rankBoard(members, dungeons)[0]?.detail ?? null).toBeNull();
+    expect(rankBoard(members, kills)[0]?.detail ?? null).toBeNull();
   });
 
-  it("falls back to the dungeons board (the default, since Level retired) for a missing or unknown board", () => {
-    expect(findBoard(null).id).toBe("dungeons");
-    expect(findBoard("nope").id).toBe("dungeons");
+  it("falls back to the item level board (the default) for a missing or unknown board, and for a retired one", () => {
+    expect(findBoard(null).id).toBe("item-level");
+    expect(findBoard("nope").id).toBe("item-level");
+    // Dungeons cleared and every profession board are milestone titles now, not boards.
+    expect(findBoard("dungeons").id).toBe("item-level");
+    expect(findBoard("prof-tailoring").id).toBe("item-level");
   });
 });
 
@@ -576,20 +572,24 @@ describe("guild page", () => {
     expect(shoutoutDetail(null, null)).toBe("");
   });
 
-  it("shows the dungeons board by default and switches boards from the picker, keeping the member filters", () => {
-    mockQuery.mockReturnValue(query({ data: GUILD }));
+  it("shows the item level board by default and switches boards from the picker, keeping the member filters", () => {
+    const at60 = [
+      member({ slug: "a-a", name: "Ann", surname: "A", level: 60, item_level: 80 }),
+      member({ slug: "b-b", name: "Bob", surname: "B", level: 60, item_level: 50 }),
+      member({ slug: "c-c", name: "Cat", surname: "C", level: 59, item_level: 99 }),
+    ];
+    mockQuery.mockReturnValue(query({ data: { ...GUILD, members: at60 } }));
     renderAt("/wow-forever/topdeadcenter?tab=home&class=Warlock");
-    expect(boardNames("Dungeons cleared leaderboard")).toEqual(["Big Sue", "Jason Kwon", "Tiny John"]);
-    expect(screen.getByText(/1 member has no number for this yet/)).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText("Rank members by"), { target: { value: "item-level" } });
-    expect(screen.getByText(/Nobody in the guild has a number for Item level \(level 60\) yet/)).toBeInTheDocument();
-    expect(screen.getByTestId("location")).toHaveTextContent("?tab=home&class=Warlock&board=item-level");
+    expect(boardNames("Item level (level 60) leaderboard")).toEqual(["Ann A", "Bob B"]);
+    fireEvent.change(screen.getByLabelText("Rank members by"), { target: { value: "fewest-deaths" } });
+    expect(screen.getByText(/Nobody in the guild has a number for Fewest deaths \(level 60\) yet/)).toBeInTheDocument();
+    expect(screen.getByTestId("location")).toHaveTextContent("?tab=home&class=Warlock&board=fewest-deaths");
   });
 
   it("shows the top 3 in their gear, each on their own card, and drops a picture when Blizzard has none", () => {
-    mockQuery.mockReturnValue(query({ data: GUILD }));
-    renderAt("/wow-forever/topdeadcenter?tab=home");
-    const board = screen.getByRole("list", { name: "Dungeons cleared leaderboard" });
+    mockQuery.mockReturnValue(query({ data: { ...GUILD, members: KILLS_MEMBERS } }));
+    renderAt("/wow-forever/topdeadcenter?tab=home&board=honorable-kills");
+    const board = screen.getByRole("list", { name: "Honorable kills leaderboard" });
     const renders = within(board).getAllByTestId("guild-podium-render");
     expect(renders).toHaveLength(3);
     expect(renders.map((img) => img.closest("li")?.textContent)).toEqual([
@@ -607,10 +607,10 @@ describe("guild page", () => {
   });
 
   it("gives every member tied for 1st the champion's picture", () => {
-    const tied = [member({ slug: "a-a", name: "A", surname: "A", dungeons_done: 60 }), member({ slug: "b-b", name: "B", surname: "B", dungeons_done: 60 }), member({ slug: "c-c", name: "C", surname: "C", dungeons_done: 40 })];
+    const tied = [member({ slug: "a-a", name: "A", surname: "A", honorable_kills: 60 }), member({ slug: "b-b", name: "B", surname: "B", honorable_kills: 60 }), member({ slug: "c-c", name: "C", surname: "C", honorable_kills: 40 })];
     mockQuery.mockReturnValue(query({ data: { ...GUILD, members: tied } }));
-    renderAt("/wow-forever/topdeadcenter?tab=home");
-    const renders = within(screen.getByRole("list", { name: "Dungeons cleared leaderboard" })).getAllByTestId("guild-podium-render");
+    renderAt("/wow-forever/topdeadcenter?tab=home&board=honorable-kills");
+    const renders = within(screen.getByRole("list", { name: "Honorable kills leaderboard" })).getAllByTestId("guild-podium-render");
     expect(renders.map((img) => img.getAttribute("src"))).toEqual([
       expect.stringMatching(/a-a/),
       expect.stringMatching(/b-b/),
@@ -621,16 +621,16 @@ describe("guild page", () => {
 
   it("marks the viewer's character and pins it under the top 10 when it ranks lower", () => {
     const many = Array.from({ length: 11 }, (_, i) =>
-      member({ slug: `m-${i}`, name: `M${String(i).padStart(2, "0")}`, surname: "X", dungeons_done: 60 - i }),
+      member({ slug: `m-${i}`, name: `M${String(i).padStart(2, "0")}`, surname: "X", honorable_kills: 60 - i }),
     );
-    mockQuery.mockReturnValue(query({ data: { ...GUILD, members: [...many, member({ dungeons_done: 2 })] } }));
-    renderAt("/wow-forever/topdeadcenter?me=Jason-Kwon");
-    expect(boardNames("Dungeons cleared leaderboard")).toHaveLength(10);
+    mockQuery.mockReturnValue(query({ data: { ...GUILD, members: [...many, member({ honorable_kills: 2 })] } }));
+    renderAt("/wow-forever/topdeadcenter?me=Jason-Kwon&board=honorable-kills");
+    expect(boardNames("Honorable kills leaderboard")).toHaveLength(10);
     const pinned = screen.getByRole("list", { name: "Your character" });
     expect(within(pinned).getByText("12")).toBeInTheDocument();
     expect(within(pinned).getByText("You")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Show all 12" }));
-    expect(boardNames("Dungeons cleared leaderboard")).toHaveLength(12);
+    expect(boardNames("Honorable kills leaderboard")).toHaveLength(12);
     expect(screen.queryByRole("list", { name: "Your character" })).toBeNull();
   });
 

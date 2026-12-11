@@ -37,8 +37,8 @@ def test_single_head_is_the_latest_revision(script_directory: ScriptDirectory) -
         "Orphan heads usually mean a migration's down_revision is stale "
         "after a merge — rebase and re-point the down_revision."
     )
-    assert heads[0] == "0061", (
-        f"Expected head 0061 (add_client_error_reports), "
+    assert heads[0] == "0062", (
+        f"Expected head 0062 (wow_guild_milestone), "
         f"got {heads[0]}."
     )
 

@@ -83,7 +83,7 @@ describe("leaderboard look logic", () => {
   it("draws no bars on fewest-first boards or standings", () => {
     expect(findBoard("fewest-deaths").showBar).toBe(false);
     expect(findBoard("faction").showBar).toBe(false);
-    expect(findBoard("dungeons").showBar).toBe(true);
+    expect(findBoard("item-level").showBar).toBe(true);
     expect(findBoard("levels-gained").showBar).toBe(true);
   });
 });
@@ -131,21 +131,29 @@ describe("board picker", () => {
     render(<GuildLeaderboardPicker board={findBoard(null)} onChange={onChange} />);
     expect(screen.getByRole("button", { name: "Character" })).toHaveAttribute("aria-pressed", "true");
     const options = within(screen.getByLabelText("Rank members by")).getAllByRole("option").map((o) => o.getAttribute("value"));
-    expect(options).toEqual(["dungeons", "item-level", "fewest-deaths"]);
+    expect(options).toEqual(["item-level", "fewest-deaths"]);
     fireEvent.click(screen.getByRole("button", { name: "PvP" }));
     expect(onChange).toHaveBeenCalledWith("honorable-kills");
   });
 
-  it("retired the Level board: it is not offered, and the default board is Dungeons cleared", () => {
-    expect(LEADERBOARDS.map((b) => b.id)).not.toContain("level");
-    expect(findBoard(null).id).toBe("dungeons");
-    expect(findBoard("level").id).toBe("dungeons");
+  it("retired the boards everyone ends up topping (Level, Dungeons cleared, every profession): the default is item level", () => {
+    const ids = LEADERBOARDS.map((b) => b.id);
+    expect(ids).not.toContain("level");
+    expect(ids).not.toContain("dungeons");
+    expect(ids.filter((id) => id.startsWith("prof-"))).toEqual([]);
+    expect(LEADERBOARDS.map((b) => b.group)).not.toContain("Professions");
+    expect(findBoard(null).id).toBe("item-level");
+    expect(findBoard("level").id).toBe("item-level");
+    expect(findBoard("dungeons").id).toBe("item-level");
+    expect(findBoard("prof-mining").id).toBe("item-level");
+    // Ongoing counts stay: this week's gains still rank new dungeon clears.
+    expect(ids).toContain("dungeons-gained");
   });
 
   it("lists every category as a chip", () => {
     render(<GuildLeaderboardPicker board={findBoard("faction")} onChange={vi.fn()} />);
     expect(within(screen.getByRole("group", { name: "Board category" })).getAllByRole("button").map((b) => b.textContent)).toEqual([
-      "Character", "PvP", "Reputation", "This week", "Professions",
+      "Character", "PvP", "Reputation", "This week",
     ]);
     expect(screen.getByRole("button", { name: "Reputation" })).toHaveAttribute("aria-pressed", "true");
   });
