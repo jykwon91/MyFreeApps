@@ -55,6 +55,12 @@
   },
   {
     "date": "2026-12-04",
+    "title": "Game data for the latest patch and the new Stamina value",
+    "summary": "Item, food, recipe, talent, quest and rare data now come from build 71139, including the reworked Balance Druid talents. Builds uses Blizzard's December 1 change: above your first 20 points, 1 Stamina gives 15 health instead of 10, so health on gear now counts for less next to Stamina.",
+    "to": "/wow-forever/builds"
+  },
+  {
+    "date": "2026-12-04",
     "title": "Buff reminders now watch your pet",
     "summary": "MGA Buffs now reminds Warlocks and Hunters, out of combat, when no demon or pet is out, or it is dead. It stays quiet while you are mounted or on a flight, and after Demonic Sacrifice. Turn it off with /mgabuffs pet. Download the new version from the Macros page.",
     "to": "/wow-forever/macros"

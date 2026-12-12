@@ -1,4 +1,4 @@
-{"source":"wago.tools DB2 wowf 1.60.1.71037 with hotfixes, plus the Forever client hotfix cache (build 71037, 14,066 records)","clientBuild":"1.60.1.71037","attribution":"Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.","columns":["id","name","quality","slot","itemType","itemLevel","requiredLevel","armor","weapon","stats","classes","damageUnknown","otherEffects","spellPowerUnknown"],"craftedColumns":["profession","skill","spell","recipe","reagents","learn","learnItem"],"shard":60,"shardCount":64,
+{"source":"wago.tools DB2 wowf 1.60.1.71139 with hotfixes, plus the Forever client hotfix cache (build 71139, 14,202 records)","clientBuild":"1.60.1.71139","attribution":"Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.","columns":["id","name","quality","slot","itemType","itemLevel","requiredLevel","armor","weapon","stats","classes","damageUnknown","otherEffects","spellPowerUnknown"],"craftedColumns":["profession","skill","spell","recipe","reagents","learn","learnItem"],"shard":60,"shardCount":64,
 "items":[
 [892,"Gnoll Casting Gloves","uncommon","hands","Cloth",22,17,22,null,{"spell_power":6},null,0,0,0],
 [1276,"Fire Hardened Buckler","uncommon","off_hand","Shield",27,0,528,null,{"spirit":5},null,0,0,0],
@@ -296,7 +296,7 @@
 "273404":{"bind":1},
 "273916":{"bind":2,"buy":249854,"crafted":[["blacksmithing",300,1292953,"Justice Legguards",[[274030,5,"Malleable Essence of Nature"],[12360,4,"Arcanite Bar"],[251291,18,"Heavy Thorium Bar"],[18567,1,"Elemental Flux"]],"item","Plans: Justice Legguards"]]},
 "274236":{"bind":1},
-"274428":{"bind":1,"buy":59931},
+"274428":{"bind":1,"buy":29966},
 "274748":{"bind":1,"buy":31088},
 "274940":{"bind":1,"buy":78557},
 "275004":{"bind":1,"buy":38556},

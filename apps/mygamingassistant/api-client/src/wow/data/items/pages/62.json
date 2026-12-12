@@ -1,4 +1,4 @@
-{"source":"wago.tools DB2 wowf 1.60.1.71037 with hotfixes, plus the Forever client hotfix cache (build 71037, 14,066 records)","clientBuild":"1.60.1.71037","attribution":"Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.","columns":["id","name","quality","slot","itemType","itemLevel","requiredLevel","armor","weapon","stats","classes","damageUnknown","otherEffects","spellPowerUnknown"],"craftedColumns":["profession","skill","spell","recipe","reagents","learn","learnItem"],"shard":62,"shardCount":64,
+{"source":"wago.tools DB2 wowf 1.60.1.71139 with hotfixes, plus the Forever client hotfix cache (build 71139, 14,202 records)","clientBuild":"1.60.1.71139","attribution":"Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.","columns":["id","name","quality","slot","itemType","itemLevel","requiredLevel","armor","weapon","stats","classes","damageUnknown","otherEffects","spellPowerUnknown"],"craftedColumns":["profession","skill","spell","recipe","reagents","learn","learnItem"],"shard":62,"shardCount":64,
 "items":[
 [1214,"Gnoll Punisher","uncommon","main_hand","Mace",19,14,null,[16,30,2.4],{"strength":2},null,0,0,0],
 [1406,"Pearl-encrusted Spear","uncommon","two_hand","Polearm",21,20,null,[35,53,3.2],{"agility":6,"stamina":3},null,0,0,0],
@@ -314,7 +314,7 @@
 "273406":{"bind":1},
 "273918":{"bind":2,"buy":188365,"crafted":[["blacksmithing",300,1292955,"Justice Pauldrons",[[274030,3,"Malleable Essence of Nature"],[12360,2,"Arcanite Bar"],[251291,12,"Heavy Thorium Bar"],[18567,1,"Elemental Flux"]],"item","Plans: Justice Pauldrons"]]},
 "274238":{"bind":1},
-"274430":{"bind":1,"buy":107841},
+"274430":{"bind":1,"buy":53921},
 "274750":{"bind":1,"buy":27439},
 "274942":{"bind":1,"buy":31657},
 "275006":{"bind":1,"buy":52231},

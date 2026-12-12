@@ -312,6 +312,7 @@ class TestConsumables:
     def test_generated_file_has_a_mage_drink_and_vendor_food(self) -> None:
         path = Path(__file__).parents[2] / "api-client/src/wow/data/food/consumables.json"
         by_name = {r["name"]: r for r in json.loads(path.read_text(encoding="utf-8"))["consumables"]}
-        assert by_name["Conjured Crystal Water"]["mana"]["amount"] == 4200
+        # 4200 until build 71139: Blizzard raised drink mana 25% (Forever hotfixes, December 1, 2026).
+        assert by_name["Conjured Crystal Water"]["mana"]["amount"] == 5250
         assert by_name["Conjured Crystal Water"]["conjure"]["level"] == 60
         assert by_name["Alterac Manna Biscuit"]["buyCopper"] == 7000

@@ -3145,11 +3145,11 @@ MGADungeonQuestsData = {
       {titles = {"Blackmaw Magic"}, steps = {
         {id = 97173, title = "Blackmaw Magic", level = 59, minLevel = 52, dungeon = true},
       }},
+      {titles = {"Blackmaw Pouches"}, steps = {
+        {id = 97327, title = "Blackmaw Pouches", level = 60, minLevel = 55, dungeon = true},
+      }},
       {titles = {"Blackmaw Reclamation"}, steps = {
         {id = 92065, title = "Blackmaw Reclamation", level = 60, minLevel = 47, dungeon = true},
-      }},
-      {titles = {"Blackmaw Pouches"}, steps = {
-        {id = 97327, title = "Blackmaw Pouches", dungeon = true},
       }},
     },
     horde = {
@@ -3162,14 +3162,14 @@ MGADungeonQuestsData = {
       {titles = {"Claws That Rend, Tusks that Gore"}, steps = {
         {id = 92069, title = "Claws That Rend, Tusks that Gore", level = 58, minLevel = 45, dungeon = true},
       }},
+      {titles = {"Blackmaw Pouches"}, steps = {
+        {id = 97327, title = "Blackmaw Pouches", level = 60, minLevel = 55, dungeon = true},
+      }},
       {titles = {"Blackmaw Reclamation"}, steps = {
         {id = 92065, title = "Blackmaw Reclamation", level = 60, minLevel = 47, dungeon = true},
       }},
       {titles = {"Blackmaw Magic"}, steps = {
         {id = 97198, title = "Blackmaw Magic", dungeon = true},
-      }},
-      {titles = {"Blackmaw Pouches"}, steps = {
-        {id = 97327, title = "Blackmaw Pouches", dungeon = true},
       }},
       {titles = {"Get to the Roots of It"}, steps = {
         {id = 92343, title = "Get to the Roots of It", dungeon = true},
@@ -3522,11 +3522,11 @@ MGADungeonQuestsData = {
         {id = 5848, title = "Of Love and Family", level = 60, minLevel = 52, dungeon = true, giver = "Artist Renfray", where = "Western Plaguelands 65.8, 75.4 (Caer Darrow)", map = 1422, x = 65.8, y = 75.4, objectives = {"Collect Of Love and Family"}, turnIn = "Tirion Fordring", turnInMap = 1422, turnInX = 67.3, turnInY = 24.2, turnInWhere = "Western Plaguelands 67.3, 24.2 (Thondroril River)"},
       }},
       {titles = {"The Active Agent"}, steps = {
-        {id = 5212, title = "The Flesh Does Not Lie", level = 60, minLevel = 55, giver = "Betina Bigglezink", where = "Eastern Plaguelands 71.7, 49.9 (Light's Hope Chapel)", map = 1423, x = 71.7, y = 49.9, objectives = {"Collect 10 Plagued Flesh Sample"}, turnIn = "Betina Bigglezink", turnInMap = 1423, turnInX = 71.7, turnInY = 49.9, turnInWhere = "Eastern Plaguelands 71.7, 49.9 (Light's Hope Chapel)"},
+        {id = 5212, title = "The Flesh Does Not Lie", level = 60, minLevel = 55, giver = "Betina Bigglezink", where = "Eastern Plaguelands 71.7, 49.9 (Light's Hope Chapel)", map = 1423, x = 71.7, y = 49.9, objectives = {"Collect 20 Plagued Flesh Sample"}, turnIn = "Betina Bigglezink", turnInMap = 1423, turnInX = 71.7, turnInY = 49.9, turnInWhere = "Eastern Plaguelands 71.7, 49.9 (Light's Hope Chapel)"},
         {id = 5213, title = "The Active Agent", level = 60, minLevel = 55, dungeon = true, giver = "Betina Bigglezink", where = "Eastern Plaguelands 71.7, 49.9 (Light's Hope Chapel)", map = 1423, x = 71.7, y = 49.9, objectives = {"Collect Scourge Data"}, turnIn = "Betina Bigglezink", turnInMap = 1423, turnInX = 71.7, turnInY = 49.9, turnInWhere = "Eastern Plaguelands 71.7, 49.9 (Light's Hope Chapel)"},
       }},
-      {titles = {"The Great Fras Siabi"}, steps = {
-        {id = 5214, title = "The Great Fras Siabi", level = 60, minLevel = 55, dungeon = true, giver = "Smokey LaRue", where = "Eastern Plaguelands 70.9, 48.4 (Light's Hope Chapel)", map = 1423, x = 70.9, y = 48.4, objectives = {"Collect Siabi's Premium Tobacco"}, turnIn = "Smokey LaRue", turnInMap = 1423, turnInX = 70.9, turnInY = 48.4, turnInWhere = "Eastern Plaguelands 70.9, 48.4 (Light's Hope Chapel)"},
+      {titles = {"The Great Ezra Grimm"}, steps = {
+        {id = 5214, title = "The Great Ezra Grimm", level = 60, minLevel = 55, dungeon = true, giver = "Smokey LaRue", where = "Eastern Plaguelands 70.9, 48.4 (Light's Hope Chapel)", map = 1423, x = 70.9, y = 48.4, objectives = {"Collect Siabi's Premium Tobacco"}, turnIn = "Smokey LaRue", turnInMap = 1423, turnInX = 70.9, turnInY = 48.4, turnInWhere = "Eastern Plaguelands 70.9, 48.4 (Light's Hope Chapel)"},
       }},
       {titles = {"The Left Piece of Lord Valthalak's Amulet"}, steps = {
         {id = 8961, title = "Three Kings of Flame", level = 60, minLevel = 58, giver = "Bodley", where = "Burning Steppes 32.3, 25.8 (Blackrock Mountain)", map = 1428, x = 32.3, y = 25.8, objectives = {"Collect Incendicite of Incendius", "Collect Ember of Emberseer", "Collect Cinder of Cynders", "Collect Hallowed Brazier"}, turnIn = "Bodley", turnInMap = 1428, turnInX = 32.3, turnInY = 25.8, turnInWhere = "Burning Steppes 32.3, 25.8 (Blackrock Mountain)"},
@@ -3742,11 +3742,11 @@ MGADungeonQuestsData = {
         {id = 6163, title = "Ramstein", level = 60, minLevel = 56, dungeon = true, giver = "Nathanos Blightcaller", where = "Eastern Plaguelands 22.2, 63.5 (The Undercroft)", map = 1423, x = 22.2, y = 63.5, objectives = {"Collect Head of Ramstein the Gorger"}, turnIn = "Nathanos Blightcaller", turnInMap = 1423, turnInX = 22.2, turnInY = 63.5, turnInWhere = "Eastern Plaguelands 22.2, 63.5 (The Undercroft)"},
       }},
       {titles = {"The Active Agent"}, steps = {
-        {id = 5212, title = "The Flesh Does Not Lie", level = 60, minLevel = 55, giver = "Betina Bigglezink", where = "Eastern Plaguelands 71.7, 49.9 (Light's Hope Chapel)", map = 1423, x = 71.7, y = 49.9, objectives = {"Collect 10 Plagued Flesh Sample"}, turnIn = "Betina Bigglezink", turnInMap = 1423, turnInX = 71.7, turnInY = 49.9, turnInWhere = "Eastern Plaguelands 71.7, 49.9 (Light's Hope Chapel)"},
+        {id = 5212, title = "The Flesh Does Not Lie", level = 60, minLevel = 55, giver = "Betina Bigglezink", where = "Eastern Plaguelands 71.7, 49.9 (Light's Hope Chapel)", map = 1423, x = 71.7, y = 49.9, objectives = {"Collect 20 Plagued Flesh Sample"}, turnIn = "Betina Bigglezink", turnInMap = 1423, turnInX = 71.7, turnInY = 49.9, turnInWhere = "Eastern Plaguelands 71.7, 49.9 (Light's Hope Chapel)"},
         {id = 5213, title = "The Active Agent", level = 60, minLevel = 55, dungeon = true, giver = "Betina Bigglezink", where = "Eastern Plaguelands 71.7, 49.9 (Light's Hope Chapel)", map = 1423, x = 71.7, y = 49.9, objectives = {"Collect Scourge Data"}, turnIn = "Betina Bigglezink", turnInMap = 1423, turnInX = 71.7, turnInY = 49.9, turnInWhere = "Eastern Plaguelands 71.7, 49.9 (Light's Hope Chapel)"},
       }},
-      {titles = {"The Great Fras Siabi"}, steps = {
-        {id = 5214, title = "The Great Fras Siabi", level = 60, minLevel = 55, dungeon = true, giver = "Smokey LaRue", where = "Eastern Plaguelands 70.9, 48.4 (Light's Hope Chapel)", map = 1423, x = 70.9, y = 48.4, objectives = {"Collect Siabi's Premium Tobacco"}, turnIn = "Smokey LaRue", turnInMap = 1423, turnInX = 70.9, turnInY = 48.4, turnInWhere = "Eastern Plaguelands 70.9, 48.4 (Light's Hope Chapel)"},
+      {titles = {"The Great Ezra Grimm"}, steps = {
+        {id = 5214, title = "The Great Ezra Grimm", level = 60, minLevel = 55, dungeon = true, giver = "Smokey LaRue", where = "Eastern Plaguelands 70.9, 48.4 (Light's Hope Chapel)", map = 1423, x = 70.9, y = 48.4, objectives = {"Collect Siabi's Premium Tobacco"}, turnIn = "Smokey LaRue", turnInMap = 1423, turnInX = 70.9, turnInY = 48.4, turnInWhere = "Eastern Plaguelands 70.9, 48.4 (Light's Hope Chapel)"},
       }},
       {titles = {"The Left Piece of Lord Valthalak's Amulet"}, steps = {
         {id = 8961, title = "Three Kings of Flame", level = 60, minLevel = 58, giver = "Bodley", where = "Burning Steppes 32.3, 25.8 (Blackrock Mountain)", map = 1428, x = 32.3, y = 25.8, objectives = {"Collect Incendicite of Incendius", "Collect Ember of Emberseer", "Collect Cinder of Cynders", "Collect Hallowed Brazier"}, turnIn = "Bodley", turnInMap = 1428, turnInX = 32.3, turnInY = 25.8, turnInWhere = "Burning Steppes 32.3, 25.8 (Blackrock Mountain)"},

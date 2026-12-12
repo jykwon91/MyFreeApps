@@ -1,4 +1,4 @@
-{"source":"wago.tools DB2 wowf 1.60.1.71037 with hotfixes (Achievement, CriteriaTree, Criteria, WorldMapOverlay, UiMapXMapArt); spots from the World Map's areas.json",
+{"source":"wago.tools DB2 wowf 1.60.1.71139 with hotfixes (Achievement, CriteriaTree, Criteria, WorldMapOverlay, UiMapXMapArt); spots from the World Map's areas.json",
 "attribution":"Game data from the WoW Forever client. © Blizzard Entertainment.",
 "achievement":{"id":62053,"name":"Explore Azeroth"},
 "continents":[

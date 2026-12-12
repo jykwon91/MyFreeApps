@@ -1,4 +1,4 @@
-{"source":"wago.tools DB2 wowf 1.60.1.71037 with hotfixes, plus the Forever client hotfix cache (build 71037, 14,066 records)","clientBuild":"1.60.1.71037","attribution":"Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.","columns":["id","name","quality","slot","itemType","itemLevel","requiredLevel","armor","weapon","stats","classes","damageUnknown","otherEffects","spellPowerUnknown"],"craftedColumns":["profession","skill","spell","recipe","reagents","learn","learnItem"],"shard":3,"shardCount":64,
+{"source":"wago.tools DB2 wowf 1.60.1.71139 with hotfixes, plus the Forever client hotfix cache (build 71139, 14,202 records)","clientBuild":"1.60.1.71139","attribution":"Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.","columns":["id","name","quality","slot","itemType","itemLevel","requiredLevel","armor","weapon","stats","classes","damageUnknown","otherEffects","spellPowerUnknown"],"craftedColumns":["profession","skill","spell","recipe","reagents","learn","learnItem"],"shard":3,"shardCount":64,
 "items":[
 [1155,"Rod of the Sleepwalker","rare","two_hand","Staff",29,24,null,null,{"spirit":11},null,1,0,1],
 [1219,"Redridge Machete","uncommon","main_hand","Sword",16,11,null,[13,25,2.3],{"stamina":2},null,0,0,0],
@@ -48,7 +48,7 @@
 [12035,"Obsidian Pendant","uncommon","neck",null,57,52,null,null,{},null,0,0,0],
 [12419,"Radiant Boots","uncommon","feet","Mail",58,53,215,null,{"frost_resistance":15,"shadow_resistance":15,"stamina":9},null,0,0,0],
 [12547,"Mar Alom's Grip","rare","hands","Leather",56,51,100,null,{"healing":22,"intellect":10,"spell_damage":7,"spirit":8,"stamina":12},null,0,0,0],
-[12611,"Runic Plate Boots","uncommon","feet","Plate",60,55,492,null,{"fire_resistance":10,"nature_resistance":10,"stamina":14},null,0,0,0],
+[12611,"Runic Plate Boots","uncommon","feet","Plate",60,55,392,null,{"fire_resistance":10,"nature_resistance":10,"stamina":14},null,0,0,0],
 [13059,"Stoneraven","rare","two_hand","Polearm",52,47,null,[118,178,3.3],{"agility":13,"spirit":9,"stamina":15,"strength":13},null,0,0,0],
 [13123,"Dreamwalker Armor","rare","chest","Mail",62,57,365,null,{"intellect":20,"spirit":20,"stamina":17},null,0,0,0],
 [13315,"Testament of Hope","uncommon","held_in_off_hand",null,61,0,null,null,{"healing":17,"spell_damage":6,"spirit":5},null,0,0,0],

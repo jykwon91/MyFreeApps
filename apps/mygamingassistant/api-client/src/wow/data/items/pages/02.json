@@ -1,4 +1,4 @@
-{"source":"wago.tools DB2 wowf 1.60.1.71037 with hotfixes, plus the Forever client hotfix cache (build 71037, 14,066 records)","clientBuild":"1.60.1.71037","attribution":"Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.","columns":["id","name","quality","slot","itemType","itemLevel","requiredLevel","armor","weapon","stats","classes","damageUnknown","otherEffects","spellPowerUnknown"],"craftedColumns":["profession","skill","spell","recipe","reagents","learn","learnItem"],"shard":2,"shardCount":64,
+{"source":"wago.tools DB2 wowf 1.60.1.71139 with hotfixes, plus the Forever client hotfix cache (build 71139, 14,202 records)","clientBuild":"1.60.1.71139","attribution":"Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.","columns":["id","name","quality","slot","itemType","itemLevel","requiredLevel","armor","weapon","stats","classes","damageUnknown","otherEffects","spellPowerUnknown"],"craftedColumns":["profession","skill","spell","recipe","reagents","learn","learnItem"],"shard":2,"shardCount":64,
 "items":[
 [1218,"Heavy Gnoll War Club","uncommon","two_hand","Mace",21,16,null,[40,61,3.7],{"agility":-10,"strength":10},null,0,0,0],
 [1282,"Sparkmetal Coif","uncommon","head","Mail",33,0,168,null,{"spirit":8,"strength":9},null,0,0,0],
@@ -45,7 +45,7 @@
 [12034,"Marble Necklace","uncommon","neck",null,53,48,null,null,{},null,0,0,0],
 [12418,"Radiant Gloves","uncommon","hands","Mail",57,52,192,null,{"frost_resistance":12,"shadow_resistance":12,"stamina":9},null,0,0,0],
 [12546,"Aristocratic Cuffs","rare","wrist","Cloth",54,49,34,null,{"healing":11,"intellect":15,"spell_damage":4},null,0,0,0],
-[12610,"Runic Plate Shoulders","uncommon","shoulder","Plate",60,55,527,null,{"fire_resistance":10,"nature_resistance":10,"stamina":14},null,0,0,0],
+[12610,"Runic Plate Shoulders","uncommon","shoulder","Plate",60,55,427,null,{"fire_resistance":10,"nature_resistance":10,"stamina":14},null,0,0,0],
 [12994,"Thorbia's Gauntlets","rare","hands","Mail",23,18,122,null,{"stamina":3,"strength":8},null,0,0,0],
 [13058,"Khoo's Point","rare","two_hand","Polearm",44,39,null,[77,117,2.5],{"spirit":10,"stamina":20},null,0,0,0],
 [13122,"Dark Phantom Cape","rare","back",null,55,50,39,null,{"agility":15,"spirit":6},null,0,0,0],

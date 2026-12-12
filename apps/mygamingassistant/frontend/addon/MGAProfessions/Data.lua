@@ -209,8 +209,8 @@ MGAProfessionsData = {
       },
       notes = {
         {text = "Forever lowered the skill of most Leatherworking recipes — e.g. Embossed Leather Gloves turns yellow at 70 instead of 85. The route uses Forever's numbers.", confirmed = true},
-        {text = "Forever adds 276 Leatherworking recipes (Azure, Cloudy, Grovekeeper, Mender's, Skycaller's and other sets). Where their patterns come from isn't known yet.", confirmed = true},
-        {text = "276 Forever recipes: source not known yet. They're marked \"Source unknown\" — no Classic trainer or vendor is named for them.", confirmed = true},
+        {text = "Forever adds 277 Leatherworking recipes (Azure, Cloudy, Grovekeeper, Mender's, Skycaller's and other sets). Where their patterns come from isn't known yet.", confirmed = true},
+        {text = "277 Forever recipes: source not known yet. They're marked \"Source unknown\" — no Classic trainer or vendor is named for them.", confirmed = true},
         {text = "Dragonscale, Elemental and Tribal Leatherworking are in the Forever client, and its Patterns for their recipes still ask for them.", confirmed = true},
         {text = "How you learn a specialization in Forever isn't known. The quests, skills and levels on this page are Classic's.", confirmed = false},
         {text = "The skill each trainer teaches a recipe at is Classic Era's. Forever may move some.", confirmed = false},
