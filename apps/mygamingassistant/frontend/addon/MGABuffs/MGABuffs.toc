@@ -1,8 +1,8 @@
 ## Interface: 16001
 ## Title: MGA Buffs
-## Notes: Reminds you, out of combat, when your pet, armor, Soulstone, Healthstone, Warlock weapon stone, Well Fed or group buffs are missing or about to run out, and who in your party needs a buff you can cast. Also warns when gear you're wearing is broken.
+## Notes: Reminds you, out of combat, when your pet, armor, Soulstone, Healthstone, Warlock weapon stone, Well Fed or group buffs are missing or about to run out, and who in your party needs a buff you can cast. Also warns when gear you're wearing is broken. In combat, a Warlock gets a loud countdown for a subjugated demon about to break free, and an alert the moment a Soulstone can go on someone or one is running out.
 ## Author: MyGamingAssistant
-## Version: 1.7.0
+## Version: 1.8.0
 ## Dependencies: MGAHub
 ## SavedVariables: MGABuffsSettings
 ## IconTexture: Interface\Icons\Spell_Shadow_SoulGem

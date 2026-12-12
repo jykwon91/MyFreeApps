@@ -1,6 +1,12 @@
 [
   {
     "date": "2026-12-11",
+    "title": "MGA Buffs is loud in combat: Subjugate Demon countdown and Soulstone alerts",
+    "summary": "Warlocks: while a demon you subjugated is your pet, a big movable banner counts down to when it breaks free (30, 15 and 5 seconds out, with a sound) and says so if it goes early or dies. Nothing shows for a demon you summoned. Soulstone now speaks in combat too: the moment a ready stone could go on a groupmate in range or your target, and a countdown when yours is running out. Both are in the MGA settings and as /mgabuffs demonalert and stonecombat. Download MGA Buffs 1.7.0 from the Macros page; /reload is enough if you already have it. It has not been tried in game yet.",
+    "to": "/wow-forever/macros"
+  },
+  {
+    "date": "2026-12-11",
     "title": "Guild Firsts: be the first to clear every dungeon",
     "summary": "Things everyone in the guild gets to in the end are no longer on the Arena. Clearing every dungeon is now a First: the first member we see do it gets a legendary title for good, shown big on the guild's Firsts tab, on their name and in the Hall of Titles. Race to 60 sits with it, and a First nobody has claimed yet is listed as up for grabs. Ongoing boards like PvP kills stay in the Arena, which now opens on item level.",
     "to": "/wow-forever/topdeadcenter"
