@@ -19,7 +19,7 @@ interface GuildLeaderboardsProps {
 /** The Arena, the guild's leaderboards: one board at a time, its top 10 (ties kept), the viewer's own row pinned below. */
 export default function GuildLeaderboards({ slug, members, gainsWindowDays }: GuildLeaderboardsProps) {
   const headingId = useId();
-  const { board, me, setBoard } = useLeaderboardParams();
+  const { board, me, setBoard } = useLeaderboardParams(members);
   const picker = <GuildLeaderboardPicker board={board} onChange={setBoard} />;
 
   return (
