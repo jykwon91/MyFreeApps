@@ -32,6 +32,20 @@ export function findBoard(id: string | null): LeaderboardBoard {
   return LEADERBOARDS.find((board) => board.id === id) ?? LEADERBOARDS[0];
 }
 
+/**
+ * The board the Arena opens on when no `?board=` names one: the first stat or gains board that ranks anyone,
+ * so it never opens on an empty board (the faction board is a separate fetch, so it never counts); the first board when none does.
+ */
+export function defaultBoard(members: readonly GuildMember[]): LeaderboardBoard {
+  const populated = LEADERBOARDS.find((board) => !isFactionBoard(board) && rankBoard(members, board).length > 0);
+  return populated ?? LEADERBOARDS[0];
+}
+
+/** The board a `?board=` value names, else the default for these members. */
+export function resolveBoard(id: string | null, members: readonly GuildMember[]): LeaderboardBoard {
+  return LEADERBOARDS.find((board) => board.id === id) ?? defaultBoard(members);
+}
+
 /** The members a board ranks at all: everyone, or only those at the level cap. */
 export function boardCandidates(members: readonly GuildMember[], board: LeaderboardBoard): GuildMember[] {
   if (!board.maxLevelOnly) return [...members];
