@@ -17,9 +17,9 @@ interface CharacterSlotRowProps {
   content: SlotContent;
 }
 
-/** One gear socket: the item with the stats it rolled and its full tooltip, which a click folds away. */
+/** One gear socket: the item with the stats it rolled always showing, and the rest of its tooltip behind a click. */
 export default function CharacterSlotRow({ slot, content }: CharacterSlotRowProps) {
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(false);
   if (content.kind !== "item") {
     return (
       <li className="flex min-h-[52px] items-center gap-2 rounded-lg border border-dashed px-3 py-2 text-sm text-muted-foreground">

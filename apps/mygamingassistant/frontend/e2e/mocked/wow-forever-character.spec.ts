@@ -177,8 +177,11 @@ test("the hub tile opens the page, and a typed name opens the character's sheet"
   await expect(page.getByText("Two-hand weapon equipped")).toBeVisible();
 
   const staff = page.getByRole("button", { name: /Rod of the Sleepwalker/ });
-  await expect(staff).toHaveAttribute("aria-expanded", "true");
+  await expect(staff).toHaveAttribute("aria-expanded", "false");
   const staffDetails = page.getByRole("listitem").filter({ has: staff }).getByTestId("character-item-details");
+  await expect(staffDetails).toHaveCount(0);
+  await staff.click();
+  await expect(staff).toHaveAttribute("aria-expanded", "true");
   await expect(staffDetails).toContainText("54 - 81 Damage");
   await staff.click();
   await expect(staff).toHaveAttribute("aria-expanded", "false");
