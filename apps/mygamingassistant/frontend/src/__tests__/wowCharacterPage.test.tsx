@@ -311,17 +311,22 @@ describe("WowCharacterPage", () => {
     expect(within(hat).getByText("Repair soon")).toBeInTheDocument();
   });
 
-  it("shows every item's full tooltip without a click, and folds one away", () => {
+  it("shows every item's stats without a click and keeps the rest of its tooltip in a dropdown", () => {
     mockQuery.mockReturnValue(query({ data: CHARACTER }));
     renderAt("/wow-forever/character/jason-kwon");
     const staff = screen.getByRole("button", { name: /Rod of the Sleepwalker/ });
+    const hat = screen.getByRole("button", { name: /Dread Mage Hat/ });
+    expect(within(hat).getByText("+7 Spirit")).toBeInTheDocument();
+    expect(staff).toHaveAttribute("aria-expanded", "false");
+    expect(hat).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryAllByTestId("character-item-details")).toHaveLength(0);
+    fireEvent.click(staff);
     expect(staff).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByRole("button", { name: /Dread Mage Hat/ })).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getAllByTestId("character-item-details")).toHaveLength(CHARACTER.items.length);
     const details = within(staff.closest("li") as HTMLElement).getByTestId("character-item-details");
     expect(within(details).getByText(/Increases damage and healing/)).toBeInTheDocument();
     expect(within(details).getByText(/54 - 81 Damage/)).toBeInTheDocument();
     expect(within(details).getByText(/It hums/)).toBeInTheDocument();
+    expect(screen.getAllByTestId("character-item-details")).toHaveLength(1);
     fireEvent.click(staff);
     expect(staff).toHaveAttribute("aria-expanded", "false");
     expect(details).not.toBeInTheDocument();
@@ -332,6 +337,7 @@ describe("WowCharacterPage", () => {
     renderAt("/wow-forever/character/jason-kwon");
     const staff = screen.getByRole("button", { name: /Rod of the Sleepwalker/ });
     expect(staff).not.toHaveTextContent(/ilvl/);
+    for (const row of screen.getAllByRole("button", { expanded: false }).filter((b) => b.closest("li"))) fireEvent.click(row);
     for (const details of screen.getAllByTestId("character-item-details")) {
       expect(details).not.toHaveTextContent(/item level/i);
     }
