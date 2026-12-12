@@ -21,15 +21,15 @@ export default function CharacterSheetSkeleton() {
       <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_16rem_minmax(0,1fr)]" aria-hidden>
         <div className="h-72 rounded-xl bg-muted animate-pulse sm:h-96 lg:order-2" />
         <div className="lg:order-1">
-          <CharacterRowSkeletons count={SIDE_ROWS} />
+          <CharacterRowSkeletons count={SIDE_ROWS} height="h-44" />
         </div>
         <div className="lg:order-3">
-          <CharacterRowSkeletons count={SIDE_ROWS} />
+          <CharacterRowSkeletons count={SIDE_ROWS} height="h-44" />
         </div>
       </div>
       <div className="space-y-2 sm:grid sm:grid-cols-2 sm:gap-2 sm:space-y-0 lg:grid-cols-3" aria-hidden>
         {Array.from({ length: WEAPON_ROWS }, (_, i) => (
-          <div key={i} className="h-[52px] rounded-lg bg-muted animate-pulse" />
+          <div key={i} className="h-44 rounded-lg bg-muted animate-pulse" />
         ))}
       </div>
       <div className="space-y-3" aria-hidden>

@@ -1767,8 +1767,9 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
   load (`mga.wowForever.character.v1`, 5 max); `/wow-forever/character`
   opens the newest as it was on arrival (`useNewestCharacterOnOpen`: another
   tab's lookup never moves a page already open). Gear is a paper doll (`PAPER_DOLL_*` in
-  `data/character/characterConfig.ts`; `CharacterSlotRow`: the item's stats always show, the rest of its tooltip
-  (binding, armor, requirements, durability, set, use) is a dropdown, closed by default); "Use for MGA's pages" writes the
+  `data/character/characterConfig.ts`; `CharacterSlotRow`: the web card stacks the tooltip one line each as the game does -
+  binding, type, damage, armor, stats, enchants, "Equip:" lines - always visible; only set, requirements,
+  durability and flavour are a dropdown, closed by default); "Use for MGA's pages" writes the
   character's faction, class, level **and slug** (`characterSlug`, nullable,
   absent in older saved values) to `usePlayerSettings`; the Auction house reads
   the slug to compare items with that character's gear.

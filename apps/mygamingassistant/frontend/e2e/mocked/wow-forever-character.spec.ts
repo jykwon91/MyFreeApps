@@ -171,21 +171,18 @@ test("the hub tile opens the page, and a typed name opens the character's sheet"
   await expect(page.getByRole("heading", { name: "Jason Kwon" })).toBeVisible();
   await expect(page.getByText(/Level 37 Gnome Warlock/)).toBeVisible();
   await expect(page.getByRole("img", { name: /Jason Kwon in their current gear/ })).toBeVisible();
-  const hat = page.getByRole("button", { name: /Dread Mage Hat/ });
+  const hat = page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: "Dread Mage Hat" }) });
   await expect(hat).toContainText("+7 Spirit");
   await expect(hat).toContainText("Repair soon");
   await expect(page.getByText("Two-hand weapon equipped")).toBeVisible();
 
-  const staff = page.getByRole("button", { name: /Rod of the Sleepwalker/ });
-  await expect(staff).toHaveAttribute("aria-expanded", "false");
-  const staffDetails = page.getByRole("listitem").filter({ has: staff }).getByTestId("character-item-details");
-  await expect(staffDetails).toHaveCount(0);
-  await staff.click();
-  await expect(staff).toHaveAttribute("aria-expanded", "true");
-  await expect(staffDetails).toContainText("54 - 81 Damage");
-  await staff.click();
-  await expect(staff).toHaveAttribute("aria-expanded", "false");
-  await expect(staffDetails).toHaveCount(0);
+  const staff = page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: "Rod of the Sleepwalker" }) });
+  await expect(staff.getByTestId("character-item-stats")).toContainText("54 - 81 Damage");
+  await expect(staff.getByTestId("character-item-details")).toHaveCount(0);
+  await staff.getByRole("button", { name: "More about Rod of the Sleepwalker" }).click();
+  await expect(staff.getByTestId("character-item-details")).toContainText("Durability 100 / 100");
+  await staff.getByRole("button", { name: "Less about Rod of the Sleepwalker" }).click();
+  await expect(staff.getByTestId("character-item-details")).toHaveCount(0);
 });
 
 test("the name is remembered and reopened on the next visit", async ({ page }) => {
