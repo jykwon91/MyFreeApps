@@ -6,7 +6,7 @@ import type { GuildTotals } from "../../types/guild/guildTotals";
 export function guildTotals(members: readonly GuildMember[]): GuildTotals {
   return {
     honorableKills: members.reduce((sum, m) => sum + (m.honorable_kills ?? 0), 0),
-    dungeonClears: members.reduce((sum, m) => sum + (m.dungeons_done ?? 0), 0),
+    dungeonsCompleted: members.reduce((sum, m) => sum + (m.dungeon_kills ?? 0), 0),
     atCap: members.filter((m) => m.level === MAX_LEVEL).length,
     members: members.length,
   };

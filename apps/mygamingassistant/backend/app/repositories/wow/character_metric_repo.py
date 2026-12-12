@@ -22,7 +22,8 @@ from app.models.wow.character_reputation import WowCharacterReputation
 # The numbers a fetch writes. ``upsert_daily`` refuses any other.
 METRIC_FIELDS = frozenset({
     "level", "item_level", "honorable_kills", "killing_blows", "deaths_from_players",
-    "total_kills", "total_deaths", "dungeons_done", "exalted_reputations",
+    "total_kills", "total_deaths", "dungeons_done", "dungeon_kills", "top_boss_kills", "top_boss_dungeon",
+    "exalted_reputations",
 })
 
 

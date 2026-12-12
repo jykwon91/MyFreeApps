@@ -107,6 +107,10 @@ def test_the_stored_numbers_come_from_the_fetch() -> None:
     # Absent from Blizzard's answer = never moved.
     assert metrics.killing_blows == 0
     assert metrics.dungeons_done == 2
+    # Completed runs are the final bosses' kills added up, not the dungeons entered.
+    kills = [d.kills or 0 for d in fetch.response.dungeons.dungeons]
+    assert (metrics.dungeon_kills, metrics.top_boss_kills) == (sum(kills), max(kills))
+    assert metrics.top_boss_dungeon is not None
     assert metrics.exalted_reputations == 1
     assert metrics.professions == (
         CharacterProfessionLevel(profession_id=197, skill=148, max_skill=225),
@@ -119,6 +123,7 @@ def test_a_number_blizzard_didnt_send_is_none_not_zero() -> None:
     metrics = to_character_metrics(fetch.response, None)
     assert metrics.level == 37
     assert [metrics.killing_blows, metrics.total_kills, metrics.total_deaths, metrics.dungeons_done] == [None] * 4
+    assert [metrics.dungeon_kills, metrics.top_boss_kills, metrics.top_boss_dungeon] == [None] * 3
     assert [metrics.honorable_kills, metrics.deaths_from_players, metrics.exalted_reputations] == [None] * 3
     assert metrics.professions is None
 

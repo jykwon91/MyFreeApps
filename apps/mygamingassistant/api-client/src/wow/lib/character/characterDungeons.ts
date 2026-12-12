@@ -22,6 +22,11 @@ export function dungeonsSummary(dungeons: CharacterDungeons | null): string {
   return `${done.length} of ${tracked.length} tracked done`;
 }
 
+/** Completed runs: every tracked final boss's kills. An abandoned run adds nothing; untracked wings can't count. */
+export function dungeonCompletions(dungeons: CharacterDungeons): number {
+  return dungeons.dungeons.reduce((sum, d) => sum + (d.kills ?? 0), 0);
+}
+
 /** "Scarlet Monastery: Cathedral", or just the name. */
 export function dungeonTitle(dungeon: CharacterDungeon): string {
   if (dungeon.wing === null) return dungeon.name;

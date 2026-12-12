@@ -13,7 +13,7 @@ function member(itemLevel: number | null, slug = "a-b"): GuildMember {
   return {
     slug, name: "A", surname: "B", class_name: "Mage", level: 60, item_level: itemLevel, honorable_kills: null,
     killing_blows: null, deaths_from_players: null, total_kills: null, total_deaths: null, dungeons_done: null,
-    exalted_reputations: null, baseline: null, professions: [], talents: null, rank: 1, refreshed_at: "2026-11-12T00:00:00Z",
+    dungeon_kills: null, top_boss_kills: null, top_boss_dungeon: null, exalted_reputations: null, baseline: null, professions: [], talents: null, rank: 1, refreshed_at: "2026-11-12T00:00:00Z",
     blizzard_updated_at: null,
   };
 }

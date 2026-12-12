@@ -11,7 +11,7 @@ interface GuildBannerChipsProps {
 export default function GuildBannerChips({ totals }: GuildBannerChipsProps) {
   const chips = [
     { id: "hks", Icon: Swords, text: `${formatWhole(totals.honorableKills)} ${GUILD_BANNER_COPY.honorableKills}` },
-    { id: "dungeons", Icon: Mountain, text: `${formatWhole(totals.dungeonClears)} ${GUILD_BANNER_COPY.dungeonClears}` },
+    { id: "dungeons", Icon: Mountain, text: `${formatWhole(totals.dungeonsCompleted)} ${GUILD_BANNER_COPY.dungeonsCompleted}` },
     { id: "cap", Icon: Trophy, text: GUILD_BANNER_COPY.atCap(totals.atCap, totals.members) },
   ];
   return (

@@ -21,6 +21,11 @@ export interface GuildMember {
   total_deaths: number | null;
   /** Tracked dungeons with a final-boss kill. */
   dungeons_done: number | null;
+  /** Final-boss kills added up over tracked dungeons: completed runs only. */
+  dungeon_kills: number | null;
+  /** The most-killed final boss's count, and its dungeon (null with no kill). */
+  top_boss_kills: number | null;
+  top_boss_dungeon: string | null;
   exalted_reputations: number | null;
   /**
    * What the gains boards count from: the newest stored day at least a week

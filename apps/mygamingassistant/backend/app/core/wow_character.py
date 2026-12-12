@@ -90,5 +90,8 @@ CLASS_NAMES_BY_ID: Final[Mapping[int, str]] = {
     11: "Druid",
 }
 
+# ``wow_character_daily_metric.top_boss_dungeon``'s size; a longer name is cut to it.
+DUNGEON_NAME_MAX_LENGTH: Final = 80
+
 # ``wow_recipe.name``'s size; a longer recipe name is cut to it.
 RECIPE_NAME_MAX_LENGTH: Final = 120

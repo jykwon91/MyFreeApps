@@ -178,7 +178,8 @@ async def members(db: AsyncSession, guild_id: uuid.UUID, *, gains_since: date) -
     newest = (
         select(
             m.level, m.item_level, m.honorable_kills, m.killing_blows, m.deaths_from_players,
-            m.total_kills, m.total_deaths, m.dungeons_done, m.exalted_reputations,
+            m.total_kills, m.total_deaths, m.dungeons_done, m.dungeon_kills, m.top_boss_kills, m.top_boss_dungeon,
+            m.exalted_reputations,
         )
         .where(m.character_id == WowCharacter.id)
         .order_by(m.day.desc())

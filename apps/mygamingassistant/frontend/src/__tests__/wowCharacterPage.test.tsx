@@ -915,7 +915,7 @@ describe("WowCharacterPage dungeons", () => {
     const panel = dungeonsFor(CHARACTER);
     expect(within(panel).getByRole("button", { name: /Dungeons/ })).toHaveAttribute("aria-expanded", "true");
     expect(within(panel).getByTestId("character-dungeons-summary")).toHaveTextContent("2 of 4 tracked done");
-    expect(within(panel).getByTestId("character-dungeon-runs")).toHaveTextContent("20");
+    expect(within(panel).getByTestId("character-dungeon-runs")).toHaveTextContent("Dungeons completed (final boss kills): 3");
     const rows = within(panel).getAllByTestId("character-dungeon-row");
     expect(rows.map((r) => r.getAttribute("data-status"))).toEqual(["done", "done", "untracked", "not-done", "untracked", "not-done"]);
     expect(rows[1]).toHaveTextContent("Done · 2 kills");

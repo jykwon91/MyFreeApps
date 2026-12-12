@@ -85,7 +85,8 @@ async def test_each_member_carries_its_newest_days_leaderboard_numbers(client: A
     jason = await _character(db, "jason-kwon")
     db.add(WowCharacterDailyMetric(
         character_id=jason.id, day=(NOW + timedelta(days=1)).date(), level=40, honorable_kills=12, killing_blows=7,
-        deaths_from_players=3, total_kills=900, total_deaths=0, dungeons_done=4, exalted_reputations=1,
+        deaths_from_players=3, total_kills=900, total_deaths=0, dungeons_done=4, dungeon_kills=11, top_boss_kills=7,
+        top_boss_dungeon="The Deadmines", exalted_reputations=1,
     ))
     await db.flush()
 
@@ -93,10 +94,11 @@ async def test_each_member_carries_its_newest_days_leaderboard_numbers(client: A
 
     assert {k: member[k] for k in (
         "level", "honorable_kills", "killing_blows", "deaths_from_players", "total_kills", "total_deaths",
-        "dungeons_done", "exalted_reputations",
+        "dungeons_done", "dungeon_kills", "top_boss_kills", "top_boss_dungeon", "exalted_reputations",
     )} == {
         "level": 40, "honorable_kills": 12, "killing_blows": 7, "deaths_from_players": 3, "total_kills": 900,
-        "total_deaths": 0, "dungeons_done": 4, "exalted_reputations": 1,
+        "total_deaths": 0, "dungeons_done": 4, "dungeon_kills": 11, "top_boss_kills": 7,
+        "top_boss_dungeon": "The Deadmines", "exalted_reputations": 1,
     }
 
 

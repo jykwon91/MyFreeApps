@@ -74,7 +74,10 @@ function unranked(member: GuildMember, board: LeaderboardBoard): Omit<Leaderboar
   if (source.kind === LEADERBOARD_SOURCE_KIND.stat) {
     const value = source.field === GUILD_STAT_FIELDS.itemLevel ? knownItemLevel(member.item_level) : member[source.field];
     if (value === null) return null;
-    return { member, value, display: formatWhole(value), detail: null };
+    const detail = source.field === GUILD_STAT_FIELDS.topBossKills ? member.top_boss_dungeon : null;
+    // No kill at all names no boss: not ranked.
+    if (source.field === GUILD_STAT_FIELDS.topBossKills && value === 0) return null;
+    return { member, value, display: formatWhole(value), detail };
   }
   if (source.kind === LEADERBOARD_SOURCE_KIND.gain) {
     const gained = gainOf(member, board);

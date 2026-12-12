@@ -31,7 +31,7 @@ function since(extra: Partial<GuildMemberBaseline>): GuildMemberBaseline {
 function member(slug: string, name: string, className: string, extra: Partial<GuildMember>): GuildMember {
   return {
     slug, name, surname: "X", class_name: className, level: 60, item_level: null, honorable_kills: null, killing_blows: null,
-    deaths_from_players: null, total_kills: null, total_deaths: null, dungeons_done: null, exalted_reputations: null,
+    deaths_from_players: null, total_kills: null, total_deaths: null, dungeons_done: null, dungeon_kills: null, top_boss_kills: null, top_boss_dungeon: null, exalted_reputations: null,
     baseline: null, professions: [], talents: null, rank: 3, refreshed_at: NOW,
     blizzard_updated_at: extra.blizzard_updated_at ?? null, ...extra,
   };
@@ -39,10 +39,10 @@ function member(slug: string, name: string, className: string, extra: Partial<Gu
 
 const MEMBERS: GuildMember[] = [
   member("rathgar", "Rathgar", "Warrior", {
-    rank: 0, honorable_kills: 1000, killing_blows: 50, dungeons_done: 6, baseline: since({ honorable_kills: 940 }),
+    rank: 0, honorable_kills: 1000, killing_blows: 50, dungeons_done: 6, dungeon_kills: 6, baseline: since({ honorable_kills: 940 }),
   }),
-  member("bigsue", "Big", "Mage", { honorable_kills: 990, killing_blows: 40, dungeons_done: 4, baseline: since({ honorable_kills: 940 }) }),
-  member("tiny", "Tiny", "Rogue", { level: 40, honorable_kills: 100, killing_blows: 4, dungeons_done: 1, baseline: since({ honorable_kills: 98 }) }),
+  member("bigsue", "Big", "Mage", { honorable_kills: 990, killing_blows: 40, dungeons_done: 4, dungeon_kills: 4, baseline: since({ honorable_kills: 940 }) }),
+  member("tiny", "Tiny", "Rogue", { level: 40, honorable_kills: 100, killing_blows: 4, dungeons_done: 1, dungeon_kills: 1, baseline: since({ honorable_kills: 98 }) }),
 ];
 
 const GUILD: GuildResponse = {
@@ -68,7 +68,7 @@ describe("the banner", () => {
     expect(within(banner).getByText("<TopDeadCenter>")).toBeInTheDocument();
     expect(within(banner).getByRole("link", { name: "Rathgar X" })).toHaveStyle({ "--c-dark": CLASS_COLORS.warrior.dark });
     const chips = within(within(banner).getByRole("list", { name: "Guild totals" })).getAllByRole("listitem");
-    expect(chips.map((c) => c.textContent)).toEqual(["2,090 honorable kills", "11 dungeon clears", "2 of 3 at level 60"]);
+    expect(chips.map((c) => c.textContent)).toEqual(["2,090 honorable kills", "11 dungeons completed", "2 of 3 at level 60"]);
   });
 
   it("is red for the Horde, and plain slate for a faction it doesn't know", () => {

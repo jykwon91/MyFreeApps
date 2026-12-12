@@ -4,6 +4,8 @@ import type { BoardUnit } from "../../types/guild/boardUnit";
 export const BOARD_UNITS: Readonly<Record<string, BoardUnit>> = {
   "item-level": { one: "item level", many: "item levels" },
   "fewest-deaths": { one: "death", many: "deaths" },
+  "dungeons-completed": { one: "dungeon run", many: "dungeon runs" },
+  "most-farmed-boss": { one: "boss kill", many: "boss kills" },
   "honorable-kills": { one: "HK", many: "HKs" },
   "killing-blows": { one: "killing blow", many: "killing blows" },
   "deaths-to-players": { one: "death", many: "deaths" },

@@ -15,7 +15,7 @@ from app.schemas.wow.guild.guild_preview_entry import GuildPreviewEntry
 from app.schemas.wow.guild.guild_response import GuildResponse
 
 TITLE_HONORABLE_KILLS = "Most honorable kills"
-TITLE_DUNGEON_CLEARS = "Most dungeon clears"
+TITLE_DUNGEON_CLEARS = "Most dungeons completed"
 TITLE_HIGHEST_LEVEL = "Highest level"
 
 
@@ -58,7 +58,7 @@ def podium_boards(members: Sequence[GuildMemberResponse]) -> list[GuildPreviewBo
     with no levels either the card has no panels.
     """
     kills = _podium(TITLE_HONORABLE_KILLS, rank_members(members, lambda m: m.honorable_kills))
-    dungeons = _podium(TITLE_DUNGEON_CLEARS, rank_members(members, lambda m: m.dungeons_done))
+    dungeons = _podium(TITLE_DUNGEON_CLEARS, rank_members(members, lambda m: m.dungeon_kills))
     boards = [board for board in (kills, dungeons) if board is not None]
     if len(boards) < 2:
         level = _podium(TITLE_HIGHEST_LEVEL, rank_members(members, lambda m: m.level))
