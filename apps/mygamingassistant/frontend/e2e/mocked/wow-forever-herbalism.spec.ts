@@ -49,3 +49,24 @@ test("Horde at a high skill gets Golden Sansam, Horde trainers, the Artisan warn
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 });
+
+test("the route is a card per skill band: your band is marked and lists its zones, on a phone too", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.goto("/wow-forever/professions?p=herbalism&skill=150");
+  const route = page.locator("#route");
+
+  const current = route.locator('[aria-current="step"]');
+  await expect(current).toContainText("Skill 115–170");
+  await expect(current).toContainText("You are here");
+  await expect(current).toContainText("Liferootat 150");
+  await expect(current.getByRole("list", { name: "Best zones for skill 115–170" }).getByRole("link", { name: /Directions/ }).first()).toBeVisible();
+
+  const first = route.getByRole("button", { name: "Show zones for skill 1–70" });
+  await expect(first).toHaveAttribute("aria-expanded", "false");
+  await first.click();
+  await expect(route.getByRole("list", { name: "Best zones for skill 1–70" })).toBeVisible();
+  await expect(route.getByText("Learn Journeyman Herbalism")).toBeVisible();
+
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+});
