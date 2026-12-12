@@ -122,9 +122,10 @@ test("the guild badge opens the guild page, and a member's name opens their char
   await expect(page).toHaveURL(/\/wow-forever\/topdeadcenter\?me=jason-kwon$/);
 
   await expect(page.getByRole("heading", { name: "<TopDeadCenter>" })).toBeVisible();
-  // The boards everyone ends up topping (Level, Dungeons cleared, professions) are retired: the default is item level.
+  // The boards everyone ends up topping (Level, Dungeons cleared, professions) are retired. No mock member at 60 has an item
+  // level, so the Arena skips that empty board and opens on the first one that ranks someone.
   const picker = page.getByLabel("Rank members by");
-  await expect(picker).toHaveValue("item-level");
+  await expect(picker).toHaveValue("honorable-kills");
   for (const retired of [/^Level$/, /^Dungeons cleared$/, /^Tailoring$/]) await expect(picker.locator("option", { hasText: retired })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Professions" })).toHaveCount(0);
   await page.getByRole("button", { name: "PvP" }).click();
