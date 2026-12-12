@@ -4,7 +4,7 @@ import type { BuffsAddonCheck } from "../../types/buffsAddon/buffsAddonCheck";
 export const BUFFS_ADDON_CHECKS: readonly BuffsAddonCheck[] = [
   {
     id: "durability",
-    icon: "Hammer",
+    icon: "Swords",
     title: "Broken gear",
     text: "Armor or a weapon you're wearing is at 0 durability: it names the slots until you repair.",
   },
