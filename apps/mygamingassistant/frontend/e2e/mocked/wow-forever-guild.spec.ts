@@ -124,12 +124,10 @@ test("the guild badge opens the guild page, and a member's name opens their char
   await expect(page.getByRole("heading", { name: "<TopDeadCenter>" })).toBeVisible();
   // The boards everyone ends up topping (Level, Dungeons cleared, professions) are retired. No mock member at 60 has an item
   // level, so the Arena skips that empty board and opens on the first one that ranks someone.
-  const picker = page.getByLabel("Rank members by");
-  await expect(picker).toHaveValue("honorable-kills");
-  for (const retired of [/^Level$/, /^Dungeons cleared$/, /^Tailoring$/]) await expect(picker.locator("option", { hasText: retired })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Professions" })).toHaveCount(0);
-  await page.getByRole("button", { name: "PvP" }).click();
-  await picker.selectOption("honorable-kills");
+  const arena = page.getByRole("region", { name: "The Arena" });
+  await expect(arena.getByRole("button", { name: /^Honorable kills(?! gained)/ })).toHaveAttribute("aria-pressed", "true");
+  for (const retired of [/^Level(?!s)/, /^Dungeons cleared/, /^Tailoring/]) await expect(arena.getByRole("button", { name: retired })).toHaveCount(0);
+  await expect(arena.getByRole("group", { name: "Professions" })).toHaveCount(0);
   const killsBoard = page.getByRole("list", { name: "Honorable kills leaderboard" }).locator("li");
   await expect(killsBoard).toHaveCount(3);
   await expect(killsBoard.nth(1)).toContainText("Big Sue");
@@ -307,9 +305,13 @@ test("leaderboards: pick a board, ties share a rank, and the board survives Back
   await stubAll(page);
   await page.goto("/wow-forever/topdeadcenter");
 
-  await page.getByRole("button", { name: "PvP" }).click();
-  await expect(page.getByRole("button", { name: "PvP" })).toHaveAttribute("aria-pressed", "true");
-  await page.getByLabel("Rank members by").selectOption("honorable-kills");
+  const tile = page.getByRole("button", { name: /^Honorable kills(?! gained)/ });
+  await expect(tile).toContainText("Tiny John");
+  await expect(tile).toContainText("112");
+  await page.getByRole("button", { name: /^Killing blows(?! gained)/ }).click();
+  await expect(page).toHaveURL(/board=killing-blows/);
+  await tile.click();
+  await expect(tile).toHaveAttribute("aria-pressed", "true");
   await expect(page).toHaveURL(/board=honorable-kills/);
   const rows = page.getByRole("list", { name: "Honorable kills leaderboard" }).locator("li");
   await expect(rows).toHaveCount(3);
@@ -322,7 +324,7 @@ test("leaderboards: pick a board, ties share a rank, and the board survives Back
   await rows.nth(2).getByRole("link", { name: "Jason Kwon" }).click();
   await expect(page).toHaveURL(/\/wow-forever\/character\/jason-kwon$/);
   await page.goBack();
-  await expect(page.getByLabel("Rank members by")).toHaveValue("honorable-kills");
+  await expect(page.getByRole("button", { name: /^Honorable kills(?! gained)/ })).toHaveAttribute("aria-pressed", "true");
 });
 
 test("leaderboards look like a game's: a podium with 1st in the middle, medals, class colours; stacked on a phone", async ({ page }) => {
@@ -359,13 +361,15 @@ test("leaderboards look like a game's: a podium with 1st in the middle, medals, 
   const mageName = cards.nth(0).getByRole("link", { name: "Tiny John" });
   await expect(mageName).not.toHaveCSS("color", await page.locator("body").evaluate((b) => getComputedStyle(b).color));
 
-  // Picking a category picks its first board.
-  await page.getByRole("button", { name: "Reputation" }).click();
+  // Every board is its own tile, whatever its category.
+  const kills = page.getByRole("button", { name: /^Honorable kills(?! gained)/ });
+  await page.getByRole("button", { name: /^Exalted reputations/ }).click();
   await expect(page).toHaveURL(/board=exalted/);
-  await expect(page.getByLabel("Rank members by")).toHaveValue("exalted");
 
   await page.setViewportSize({ width: 375, height: 812 });
-  await page.getByRole("button", { name: "PvP" }).click();
+  await kills.click();
+  // The answer scrolls into view under the tiles.
+  await expect(cards.nth(0)).toBeInViewport();
   const stacked = await Promise.all([0, 1, 2].map((i) => cards.nth(i).boundingBox()));
   // A phone: one column, in rank order.
   expect(stacked[0]!.y).toBeLessThan(stacked[1]!.y);
@@ -373,11 +377,12 @@ test("leaderboards look like a game's: a podium with 1st in the middle, medals, 
   expect(Math.abs(stacked[0]!.x - stacked[1]!.x)).toBeLessThan(2);
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
-  // The section fits the screen (the page clips sideways overflow, so check the box), the select too.
+  // The section fits the screen (the page clips sideways overflow, so check the box).
   const section = await page.getByRole("region", { name: "The Arena" }).boundingBox();
   expect(section!.x + section!.width).toBeLessThanOrEqual(375);
-  const select = await page.getByLabel("Rank members by").boundingBox();
-  expect(select!.x + select!.width).toBeLessThanOrEqual(section!.x + section!.width);
+  // A phone's row of tiles scrolls sideways, the next one peeking in.
+  const next = await page.getByRole("button", { name: /^Killing blows(?! gained)/ }).boundingBox();
+  expect(next!.x).toBeLessThan(375);
   // On each card the name has room: it stays left of the number, on one line.
   for (const [i, value] of ["112", "40", "40"].entries()) {
     const name = await cards.nth(i).getByRole("link").boundingBox();
@@ -473,8 +478,7 @@ test("gains board: who gained what since when, who isn't ranked and why, on a ph
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/wow-forever/topdeadcenter?me=big-sue");
 
-  await page.getByRole("button", { name: "This week" }).click();
-  await page.getByLabel("Rank members by").selectOption("honorable-kills-gained");
+  await page.getByRole("button", { name: /^Honorable kills gained/ }).click();
   await expect(page).toHaveURL(/board=honorable-kills-gained/);
   const rows = page.getByRole("list", { name: "Honorable kills gained leaderboard" }).locator("li");
   await expect(rows).toHaveCount(1);
@@ -487,7 +491,7 @@ test("gains board: who gained what since when, who isn't ranked and why, on a ph
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 
-  await page.getByLabel("Rank members by").selectOption("levels-gained");
+  await page.getByRole("button", { name: /^Levels gained/ }).click();
   await expect(page.getByText(/No gains to show yet/)).toBeVisible();
 });
 
@@ -647,7 +651,7 @@ test("faction standing board: a problem offers a retry that brings the standings
   await page.goto("/wow-forever/topdeadcenter?board=faction");
 
   await expect(page.getByText("Couldn't load reputation standings. Check your connection and try again.")).toBeVisible();
-  await expect(page.getByLabel("Rank members by")).toHaveValue("faction");
+  await expect(page.getByRole("button", { name: /^One faction's standing/ })).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("button", { name: "Try again" }).click();
   await expect(page.getByRole("list", { name: "Ironforge standing leaderboard" }).locator("li")).toHaveCount(3);
 });

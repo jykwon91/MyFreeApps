@@ -1,9 +1,8 @@
-import { useEffect, useMemo, type ReactNode } from "react";
+import { useEffect, useMemo } from "react";
 import LoadErrorRetry from "@/components/game/LoadErrorRetry";
 import GuildFactionPicker from "@/games/wow-forever/components/guild/GuildFactionPicker";
 import GuildLeaderboardList from "@/games/wow-forever/components/guild/GuildLeaderboardList";
 import GuildPodiumSkeleton from "@/games/wow-forever/components/guild/GuildPodiumSkeleton";
-import { LEADERBOARD_PICKER_GRID } from "@mygamingassistant/api-client/wow/data/guild/guildStyles";
 import { useGetGuildReputationsQuery } from "@mygamingassistant/api-client/wow/api/wowGuildApi";
 import { LEADERBOARD_COPY } from "@mygamingassistant/api-client/wow/data/guild/leaderboardConfig";
 import { useFactionParam } from "@mygamingassistant/api-client/wow/hooks/useFactionParam";
@@ -17,12 +16,10 @@ interface GuildFactionBoardProps {
   members: readonly GuildMember[];
   board: LeaderboardBoard;
   me: string;
-  /** The board picker, shown beside the faction picker. */
-  picker: ReactNode;
 }
 
 /** "One faction's standing": members ranked by their standing with the faction picked (`?faction=`). */
-export default function GuildFactionBoard({ slug, members, board, me, picker }: GuildFactionBoardProps) {
+export default function GuildFactionBoard({ slug, members, board, me }: GuildFactionBoardProps) {
   const { faction, setFaction } = useFactionParam();
   // ``data`` keeps the last answer while another faction loads, so the list stays (dimmed) instead of jumping;
   // ``currentData`` is only ever the answer for the faction asked for now.
@@ -42,12 +39,11 @@ export default function GuildFactionBoard({ slug, members, board, me, picker }: 
 
   return (
     <div className="space-y-3" aria-busy={isFetching}>
-      <div className={LEADERBOARD_PICKER_GRID}>
-        {picker}
-        {noFactions ? null : (
+      {noFactions ? null : (
+        <div className="grid grid-cols-1 sm:max-w-sm">
           <GuildFactionPicker factions={data?.factions ?? null} value={faction ?? data?.faction_id ?? null} onChange={setFaction} />
-        )}
-      </div>
+        </div>
+      )}
       {data === undefined && !isError ? (
         <div data-testid="guild-faction-skeleton">
           <GuildPodiumSkeleton />

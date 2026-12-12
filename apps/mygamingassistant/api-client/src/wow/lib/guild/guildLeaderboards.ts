@@ -11,6 +11,7 @@ import { formatCount } from "../character/formatCount";
 import { formatWhole } from "../character/formatWhole";
 import { formatShortDay } from "./formatShortDay";
 import { memberFullName } from "./guildMembers";
+import type { BoardLeader } from "../../types/guild/boardLeader";
 import type { GuildMember } from "../../types/guild/guildMember";
 import type { LeaderboardBoard } from "../../types/guild/leaderboardBoard";
 import type { LeaderboardEntry } from "../../types/guild/leaderboardEntry";
@@ -98,6 +99,13 @@ export function rankBoard(members: readonly GuildMember[], board: LeaderboardBoa
     .map((m) => unranked(m, board))
     .filter((e) => e !== null);
   return rankEntries(scored, board.ascending);
+}
+
+/** Who tops a board, for its tile; null when it ranks nobody (the faction board never does: it's a separate fetch). */
+export function boardLeader(members: readonly GuildMember[], board: LeaderboardBoard): BoardLeader | null {
+  const ranked = rankBoard(members, board);
+  if (ranked.length === 0) return null;
+  return { entry: ranked[0], tiedWith: ranked.filter((e) => e.rank === 1).length - 1 };
 }
 
 /** Entries ordered by value (highest first unless ``ascending``), then name; ties share a rank (1, 2, 2, 4). */

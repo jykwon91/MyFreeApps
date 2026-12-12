@@ -564,7 +564,7 @@ describe("guild page", () => {
     expect(card).toHaveTextContent("Cutest guild member");
     expect(within(card).getByRole("link", { name: "Cutethug Xo" })).toHaveAttribute("href", "/wow-forever/character/cutethug-xo");
     expect(card).toHaveTextContent("Level 44 Druid");
-    expect(card.compareDocumentPosition(screen.getByLabelText("Rank members by")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(card.compareDocumentPosition(screen.getByRole("group", { name: "PvP" })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     unmount();
     mockQuery.mockReturnValue(query({ data: GUILD }));
     renderAt("/wow-forever/topdeadcenter?tab=home");
@@ -578,7 +578,7 @@ describe("guild page", () => {
     expect(shoutoutDetail(null, null)).toBe("");
   });
 
-  it("shows the item level board by default and switches boards from the picker, keeping the member filters", () => {
+  it("shows the item level board by default and switches boards from the tiles, keeping the member filters", () => {
     const at60 = [
       member({ slug: "a-a", name: "Ann", surname: "A", level: 60, item_level: 80 }),
       member({ slug: "b-b", name: "Bob", surname: "B", level: 60, item_level: 50 }),
@@ -587,7 +587,7 @@ describe("guild page", () => {
     mockQuery.mockReturnValue(query({ data: { ...GUILD, members: at60 } }));
     renderAt("/wow-forever/topdeadcenter?tab=home&class=Warlock");
     expect(boardNames("Item level (level 60) leaderboard")).toEqual(["Ann A", "Bob B"]);
-    fireEvent.change(screen.getByLabelText("Rank members by"), { target: { value: "fewest-deaths" } });
+    fireEvent.click(screen.getByRole("button", { name: /^Fewest deaths/ }));
     expect(screen.getByText(/Nobody in the guild has a number for Fewest deaths \(level 60\) yet/)).toBeInTheDocument();
     expect(screen.getByTestId("location")).toHaveTextContent("?tab=home&class=Warlock&board=fewest-deaths");
   });

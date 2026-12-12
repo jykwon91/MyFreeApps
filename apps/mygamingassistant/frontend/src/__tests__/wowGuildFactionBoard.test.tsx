@@ -122,7 +122,7 @@ describe("faction standing board", () => {
   it("shows the default faction's standings with both pickers and who isn't ranked", () => {
     renderAt("?board=faction");
     expect(mockReputations).toHaveBeenCalledWith({ slug: "topdeadcenter", faction: null });
-    expect(screen.getByLabelText("Rank members by")).toHaveValue("faction");
+    expect(screen.getByRole("button", { name: /^One faction's standing/ })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByLabelText("Faction")).toHaveValue("47");
     expect(screen.getByText("One faction's standing: 3 of 3 shown · ranked by standing with Ironforge")).toBeInTheDocument();
     const shown = rows("Ironforge standing leaderboard");
