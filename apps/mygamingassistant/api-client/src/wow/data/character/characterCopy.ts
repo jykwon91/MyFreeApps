@@ -75,7 +75,7 @@ export const CHARACTER_COPY = {
   talentsNote: "Talents as they were when the character last logged out.",
   talentHint: "Tap a talent to see what it does.",
   talentCalculator: "Open in the talent calculator",
-  dungeonRuns: "Dungeon runs (Blizzard count):",
+  dungeonsCompleted: "Dungeons completed (final boss kills):",
   fitsNow: "Fits you now",
   pvpRank: "Rank",
   pvpKills: "Honorable kills",

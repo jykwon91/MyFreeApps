@@ -19,7 +19,7 @@ function member(slug: string, extra: Partial<GuildMember> = {}): GuildMember {
   return {
     slug, name: slug, surname: "X", class_name: "Mage", level: null, item_level: null, honorable_kills: null,
     killing_blows: null, deaths_from_players: null, total_kills: null, total_deaths: null, dungeons_done: null,
-    exalted_reputations: null, baseline: null, professions: [], talents: null, rank: 1, refreshed_at: "2026-11-12T00:00:00Z",
+    dungeon_kills: null, top_boss_kills: null, top_boss_dungeon: null, exalted_reputations: null, baseline: null, professions: [], talents: null, rank: 1, refreshed_at: "2026-11-12T00:00:00Z",
     blizzard_updated_at: extra.blizzard_updated_at ?? null, ...extra,
   };
 }
@@ -177,14 +177,14 @@ describe("your quests", () => {
 });
 
 describe("guild totals", () => {
-  it("adds up honorable kills and dungeon clears (a number we don't have is nothing) and counts the level 60s", () => {
+  it("adds up honorable kills and completed dungeon runs (a number we don't have is nothing) and counts the level 60s", () => {
     expect(
       guildTotals([
-        member("a", { honorable_kills: 1200, dungeons_done: 5, level: 60 }),
-        member("b", { honorable_kills: null, dungeons_done: 2, level: 59 }),
-        member("c", { honorable_kills: 34, dungeons_done: null, level: 60 }),
+        member("a", { honorable_kills: 1200, dungeon_kills: 5, level: 60 }),
+        member("b", { honorable_kills: null, dungeon_kills: 2, level: 59 }),
+        member("c", { honorable_kills: 34, dungeon_kills: null, level: 60 }),
       ]),
-    ).toEqual({ honorableKills: 1234, dungeonClears: 7, atCap: 2, members: 3 });
-    expect(guildTotals([])).toEqual({ honorableKills: 0, dungeonClears: 0, atCap: 0, members: 0 });
+    ).toEqual({ honorableKills: 1234, dungeonsCompleted: 7, atCap: 2, members: 3 });
+    expect(guildTotals([])).toEqual({ honorableKills: 0, dungeonsCompleted: 0, atCap: 0, members: 0 });
   });
 });

@@ -21,6 +21,9 @@ class GuildMemberRow(NamedTuple):
     total_kills: int | None
     total_deaths: int | None
     dungeons_done: int | None
+    dungeon_kills: int | None
+    top_boss_kills: int | None
+    top_boss_dungeon: str | None
     exalted_reputations: int | None
     # The gains baseline (``guild_repo.members``): None when the member has no
     # older stored day to count from.

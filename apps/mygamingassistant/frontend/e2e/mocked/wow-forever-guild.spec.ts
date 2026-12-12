@@ -49,7 +49,7 @@ function member(slug: string, name: string, surname: string, className: string, 
     total_kills: null,
     total_deaths: null,
     dungeons_done: null,
-    exalted_reputations: null,
+    dungeon_kills: null, top_boss_kills: null, top_boss_dungeon: null, exalted_reputations: null,
     baseline: null,
     professions: [] as { id: number; skill: number; max_skill: number }[],
     talents: null as null | { tree_id: number; points: number }[],
@@ -80,10 +80,10 @@ function guild() {
     gone: false,
     gains_window_days: 7,
     members: [
-      { ...member("jason-kwon", "Jason", "Kwon", "Warlock", 37, 28, 0), honorable_kills: 40, dungeons_done: 10,
+      { ...member("jason-kwon", "Jason", "Kwon", "Warlock", 37, 28, 0), honorable_kills: 40, dungeons_done: 10, dungeon_kills: 4,
         professions: [{ id: 197, skill: 148, max_skill: 225 }] },
-      { ...member("big-sue", "Big", "Sue", "Warrior", 60, null, 1), honorable_kills: 40, dungeons_done: 30 },
-      { ...member("tiny-john", "Tiny", "John", "Mage", 12, 8, 3), honorable_kills: 112, dungeons_done: 5 },
+      { ...member("big-sue", "Big", "Sue", "Warrior", 60, null, 1), honorable_kills: 40, dungeons_done: 30, dungeon_kills: 6 },
+      { ...member("tiny-john", "Tiny", "John", "Mage", 12, 8, 3), honorable_kills: 112, dungeons_done: 5, dungeon_kills: 2 },
     ],
     // Big Sue cleared every dungeon two days ago.
     milestones: [{ key: "all-dungeons", slug: "big-sue", first_seen_day: daysAgo(2) }],
@@ -405,7 +405,8 @@ test("Hall of Titles: medallion badges by a leader's name (rarest first), every 
   const strip = page.getByRole("region", { name: "Hall of Titles" });
   await expect(strip).toContainText("Not in-game titles");
   const cards = strip.getByRole("listitem");
-  await expect(cards).toHaveCount(3);
+  await expect(cards).toHaveCount(4);
+  await expect(cards.filter({ hasText: "Crypt Crawler" }).getByRole("link")).toHaveText("Big Sue");
   await expect(cards.filter({ hasText: "Dungeon Delver" }).getByRole("link")).toHaveText("Big Sue");
   await expect(cards.filter({ hasText: "Dungeon Delver" })).toContainText("Legendary");
   const bloodletter = cards.filter({ hasText: "Bloodletter" });
@@ -693,7 +694,7 @@ test("375px phone: heroes snap sideways inside their own row, hot races and your
   const banner = page.getByRole("region", { name: "Guild", exact: true });
   await expect(banner).toContainText("<TopDeadCenter>");
   await expect(banner.getByRole("list", { name: "Guild totals" }).getByRole("listitem")).toHaveText([
-    "1,140 honorable kills", "12 dungeon clears", "1 of 3 at level 60",
+    "1,140 honorable kills", "12 dungeons completed", "1 of 3 at level 60",
   ]);
 
   // This week's heroes: one card per gains board, labelled as a rolling window, scrolling inside the row.

@@ -1639,6 +1639,9 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
   `data`, which is still the last faction's answer while loading). Ranked by
   tier, then value (`standingScore`); the row shows the tier name with
   "value / max" underneath.
+- Dungeon boards count final-boss kills only, never dungeons entered (owner, 2026-12-12): "Dungeons completed"
+  (`dungeon_kills`, the sum) and "Most farmed boss" (`top_boss_kills` + `top_boss_dungeon`). Untracked wings can't
+  count. The banner, the link-preview card and the character page's total use the same sum.
 - Arena board picker (`GuildBoardTiles`): every board is its own tile under its category, naming its leader
   (`boardLeader`); a sideways row per category on a phone. No category chips or dropdown; a tap scrolls to the
   ranking when it is off screen (`utils/revealBelow.ts`). The phone app keeps its own picker.

@@ -34,6 +34,8 @@ export const GUILD_STAT_FIELDS = {
   deathsFromPlayers: "deaths_from_players",
   totalKills: "total_kills",
   exaltedReputations: "exalted_reputations",
+  dungeonKills: "dungeon_kills",
+  topBossKills: "top_boss_kills",
 } as const;
 
 /** The member stats a gains board counts (the baseline carries these). */
@@ -73,6 +75,7 @@ export const LEADERBOARD_COPY = {
 
 const GROUP_CHARACTER = "Character";
 const GROUP_PVP = "PvP";
+const GROUP_DUNGEONS = "Dungeons";
 const GROUP_REPUTATION = "Reputation";
 const GROUP_THIS_WEEK = "This week";
 
@@ -96,6 +99,9 @@ const STAT_BOARDS: readonly LeaderboardBoard[] = [
   stat("killing-blows", "Killing blows", GROUP_PVP, GUILD_STAT_FIELDS.killingBlows),
   stat("deaths-to-players", "Deaths to players", GROUP_PVP, GUILD_STAT_FIELDS.deathsFromPlayers),
   stat("total-kills", "Total kills", GROUP_PVP, GUILD_STAT_FIELDS.totalKills),
+  // Final-boss kills, so an abandoned run never counts.
+  stat("dungeons-completed", "Dungeons completed", GROUP_DUNGEONS, GUILD_STAT_FIELDS.dungeonKills),
+  stat("most-farmed-boss", "Most farmed boss", GROUP_DUNGEONS, GUILD_STAT_FIELDS.topBossKills),
   stat("exalted", "Exalted reputations", GROUP_REPUTATION, GUILD_STAT_FIELDS.exaltedReputations),
   {
     id: "faction",

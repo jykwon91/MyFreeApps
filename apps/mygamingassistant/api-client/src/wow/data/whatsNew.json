@@ -1,5 +1,11 @@
 [
   {
+    "date": "2026-12-12",
+    "title": "Guild boards: Dungeons completed and Most farmed boss",
+    "summary": "The Arena has two new boards that count final boss kills only, so an abandoned run doesn't count. The guild banner and your character page now total dungeons the same way. Wings Blizzard doesn't track (some Scarlet Monastery, Dire Maul and Stratholme ones, and four Forever dungeons) can't be counted. Members' numbers appear after their next refresh.",
+    "to": "/wow-forever/topdeadcenter"
+  },
+  {
     "date": "2026-12-11",
     "title": "MGA Buffs is loud in combat: Subjugate Demon countdown and Soulstone alerts",
     "summary": "Warlocks: while a demon you subjugated is your pet, a big movable banner counts down to when it breaks free (30, 15 and 5 seconds out, with a sound) and says so if it goes early or dies. Nothing shows for a demon you summoned. Soulstone now speaks in combat too: the moment a ready stone could go on a groupmate in range or your target, and a countdown when yours is running out. Both are in the MGA settings and as /mgabuffs demonalert and stonecombat. Download MGA Buffs 1.7.0 from the Macros page; /reload is enough if you already have it. It has not been tried in game yet.",

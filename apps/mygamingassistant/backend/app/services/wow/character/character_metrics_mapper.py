@@ -5,6 +5,7 @@ import logging
 from typing import Any
 
 from app.core.wow_character import (
+    DUNGEON_NAME_MAX_LENGTH,
     FACTION_NAME_MAX_LENGTH,
     REPUTATION_TIER_EXALTED,
     REPUTATION_TIERS,
@@ -53,6 +54,9 @@ def to_character_metrics(response: CharacterResponse, achievement_statistics: di
     dungeons = response.dungeons
     reputations = response.reputations
     professions = response.professions
+    kills = None if dungeons is None else [(d.kills or 0, f"{d.name}: {d.wing}" if d.wing else d.name) for d in dungeons.dungeons]
+    # The first in level order wins a tie.
+    top_kills, top_dungeon = max(kills or [(0, None)], key=lambda k: k[0])
     return CharacterMetrics(
         level=response.level,
         item_level=response.equipped_item_level,
@@ -62,6 +66,9 @@ def to_character_metrics(response: CharacterResponse, achievement_statistics: di
         total_kills=_statistic(statistics, STATISTIC_TOTAL_KILLS),
         total_deaths=_statistic(statistics, STATISTIC_TOTAL_DEATHS),
         dungeons_done=None if dungeons is None else sum(1 for d in dungeons.dungeons if (d.kills or 0) > 0),
+        dungeon_kills=None if kills is None else sum(count for count, _ in kills),
+        top_boss_kills=None if kills is None else top_kills,
+        top_boss_dungeon=top_dungeon[:DUNGEON_NAME_MAX_LENGTH] if top_kills else None,
         exalted_reputations=(
             None if reputations is None else sum(1 for r in reputations if r.tier == REPUTATION_TIER_EXALTED)
         ),

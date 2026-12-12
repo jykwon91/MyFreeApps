@@ -58,7 +58,7 @@ const MEMBER: GuildMember = {
   total_kills: null,
   total_deaths: null,
   dungeons_done: null,
-  exalted_reputations: null,
+  dungeon_kills: null, top_boss_kills: null, top_boss_dungeon: null, exalted_reputations: null,
   baseline: null,
   professions: [],
   talents: null,

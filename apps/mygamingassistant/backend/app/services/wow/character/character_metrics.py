@@ -15,6 +15,11 @@ class CharacterMetrics:
     total_kills: int | None
     total_deaths: int | None
     dungeons_done: int | None
+    # Final-boss kills added up over tracked dungeons: completed runs only.
+    dungeon_kills: int | None
+    # The most-killed final boss's count, and its dungeon (None with no kill).
+    top_boss_kills: int | None
+    top_boss_dungeon: str | None
     exalted_reputations: int | None
     # None when Blizzard failed to send the professions; empty when the character has none.
     professions: tuple[CharacterProfessionLevel, ...] | None

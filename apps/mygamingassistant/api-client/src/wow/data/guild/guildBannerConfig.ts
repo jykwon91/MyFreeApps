@@ -13,7 +13,7 @@ export const GUILD_BANNER_COPY = {
   totalsLabel: "Guild totals",
   master: "Guild master",
   honorableKills: "honorable kills",
-  dungeonClears: "dungeon clears",
+  dungeonsCompleted: "dungeons completed",
   atCap: (atCap: number, members: number) => `${atCap} of ${members} at level ${MAX_LEVEL}`,
   rosterUpdated: (stale: boolean) => `Roster ${stale ? "last " : ""}updated`,
   missing: (count: number) =>

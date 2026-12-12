@@ -14,10 +14,11 @@ import uuid
 from datetime import date, datetime, timezone
 from typing import Optional
 
-from sqlalchemy import Date, DateTime, ForeignKey, Index, Integer, SmallInteger, UniqueConstraint, func
+from sqlalchemy import Date, DateTime, ForeignKey, Index, Integer, SmallInteger, String, UniqueConstraint, func
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
+from app.core.wow_character import DUNGEON_NAME_MAX_LENGTH
 from app.db.base import Base
 
 
@@ -49,6 +50,10 @@ class WowCharacterDailyMetric(Base):
     total_deaths: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     # Tracked dungeons with a final-boss kill.
     dungeons_done: Mapped[Optional[int]] = mapped_column(SmallInteger, nullable=True)
+    # Final-boss kills added up (completed runs), and the most-killed boss's.
+    dungeon_kills: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    top_boss_kills: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    top_boss_dungeon: Mapped[Optional[str]] = mapped_column(String(DUNGEON_NAME_MAX_LENGTH), nullable=True)
     exalted_reputations: Mapped[Optional[int]] = mapped_column(SmallInteger, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),

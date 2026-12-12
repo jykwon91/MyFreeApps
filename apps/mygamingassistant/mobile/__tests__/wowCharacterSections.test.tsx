@@ -342,7 +342,7 @@ describe("the talents", () => {
 describe("the dungeons", () => {
   it("opens on arrival, says in words what is done, dims a dungeon the character can't enter and says what level it needs", async () => {
     await openSheet();
-    expect(screen.getByText(/^Dungeon runs \(Blizzard count\): 1,234$/)).toBeTruthy();
+    expect(screen.getByText(/^Dungeons completed \(final boss kills\): 3$/)).toBeTruthy();
     const rows = screen.getAllByTestId(CHARACTER_TEST_IDS.dungeonRow);
     expect(rows.map((row) => row.props.accessibilityLabel)).toEqual([
       "Deadmines, Final boss Edwin VanCleef · Levels 18–23, Done · 3 kills",

@@ -25,6 +25,10 @@ class GuildMemberResponse(BaseModel):
     total_deaths: int | None
     # Tracked dungeons with a final-boss kill.
     dungeons_done: int | None
+    # Final-boss kills added up (completed runs), and the most-killed boss.
+    dungeon_kills: int | None
+    top_boss_kills: int | None
+    top_boss_dungeon: str | None
     exalted_reputations: int | None
     # What the gains boards count from: the newest stored day at least a week
     # old, else the earliest; None when there is no older day to count from.

@@ -2,7 +2,7 @@ import CharacterCollapsibleSection from "@/games/wow-forever/components/characte
 import CharacterDungeonRow from "@/games/wow-forever/components/character/CharacterDungeonRow";
 import CharacterSectionNote from "@/games/wow-forever/components/character/CharacterSectionNote";
 import { DUNGEONS_FAILED_NOTE, DUNGEONS_FRESHNESS_NOTE } from "@mygamingassistant/api-client/wow/data/character/characterDungeonsConfig";
-import { dungeonsSummary, dungeonTitle } from "@mygamingassistant/api-client/wow/lib/character/characterDungeons";
+import { dungeonCompletions, dungeonsSummary, dungeonTitle } from "@mygamingassistant/api-client/wow/lib/character/characterDungeons";
 import { formatWhole } from "@mygamingassistant/api-client/wow/lib/character/formatWhole";
 import type { CharacterResponse } from "@mygamingassistant/api-client/wow/types/character/characterResponse";
 import { CHARACTER_COPY } from "@mygamingassistant/api-client/wow/data/character/characterCopy";
@@ -21,7 +21,7 @@ export default function CharacterDungeonsPanel({ character }: { character: Chara
       {dungeons && (
         <>
           <p className="text-sm" data-testid="character-dungeon-runs">
-            {CHARACTER_COPY.dungeonRuns} <span className="font-medium">{formatWhole(dungeons.runs)}</span>
+            {CHARACTER_COPY.dungeonsCompleted} <span className="font-medium">{formatWhole(dungeonCompletions(dungeons))}</span>
           </p>
           <ul aria-label={CHARACTER_COPY.sections.dungeons} className="divide-y">
             {dungeons.dungeons.map((dungeon) => (

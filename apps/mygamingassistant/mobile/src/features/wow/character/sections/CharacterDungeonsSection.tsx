@@ -1,6 +1,6 @@
 import { CHARACTER_COPY } from "@mygamingassistant/api-client/wow/data/character/characterCopy";
 import { DUNGEONS_FAILED_NOTE, DUNGEONS_FRESHNESS_NOTE } from "@mygamingassistant/api-client/wow/data/character/characterDungeonsConfig";
-import { dungeonsSummary, dungeonTitle } from "@mygamingassistant/api-client/wow/lib/character/characterDungeons";
+import { dungeonCompletions, dungeonsSummary, dungeonTitle } from "@mygamingassistant/api-client/wow/lib/character/characterDungeons";
 import { formatWhole } from "@mygamingassistant/api-client/wow/lib/character/formatWhole";
 import type { CharacterResponse } from "@mygamingassistant/api-client/wow/types/character/characterResponse";
 import { useTheme } from "@platform/mobile";
@@ -19,7 +19,7 @@ export default function CharacterDungeonsSection({ character }: { character: Cha
       {dungeons ? (
         <>
           <Text style={{ fontSize: fontSize.sm, color: colors.foreground }}>
-            {CHARACTER_COPY.dungeonRuns} <Text style={{ fontWeight: "600" }}>{formatWhole(dungeons.runs)}</Text>
+            {CHARACTER_COPY.dungeonsCompleted} <Text style={{ fontWeight: "600" }}>{formatWhole(dungeonCompletions(dungeons))}</Text>
           </Text>
           <View>
             {dungeons.dungeons.map((dungeon) => (
