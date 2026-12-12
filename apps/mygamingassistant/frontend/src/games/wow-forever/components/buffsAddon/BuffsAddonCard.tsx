@@ -10,12 +10,12 @@ export default function BuffsAddonCard() {
     <details className="rounded-md border border-border bg-card p-3 text-sm" data-testid="buffs-addon">
       <summary className="min-h-[44px] flex items-center gap-2 cursor-pointer font-medium">
         <BellRing size={18} className="text-primary shrink-0" aria-hidden />
-        Buff reminder addon: pet, armor, Soulstone, Healthstone, weapon stone, food and party buffs
+        Buff reminder addon: pet, armor, Soulstone, Healthstone, weapon stone, food, party buffs and broken gear
       </summary>
       <div className="space-y-3 pt-2">
         <p>
           The MGA Buffs addon shows a small list with icons when a buff you want is missing or about to run out (3 minutes before, unless
-          you pick another time). A new reminder also flashes mid-screen with a sound. It hides in combat and while you&apos;re dead, so it only speaks
+          you pick another time), and when something you&apos;re wearing breaks. A new reminder also flashes mid-screen with a sound. It hides in combat and while you&apos;re dead, so it only speaks
           when you can do something about it.
         </p>
         <ul className="grid gap-2 sm:grid-cols-2" aria-label="What it reminds you about">

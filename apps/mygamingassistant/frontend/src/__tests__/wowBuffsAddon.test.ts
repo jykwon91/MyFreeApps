@@ -47,6 +47,39 @@ describe("MGA Buffs files", () => {
   });
 });
 
+describe("MGA Buffs broken gear", () => {
+  const quiet = `${ARMORED}; ${FED}; units.player.level = 15`;
+
+  it("names every worn item at 0 durability, and ignores worn ones that aren't", () => {
+    expect(rows(run(`${quiet}; durability[5] = { 0, 100 }; durability[16] = { 0, 75 }; durability[7] = { 1, 90 }`))).toEqual([
+      "Broken, repair: chest, main hand",
+    ]);
+    expect(rows(run(`${quiet}; durability[5] = { 40, 100 }`))).toEqual([]);
+  });
+
+  it("flashes when an item breaks, and clears once repaired", () => {
+    expect(run(quiet, 'clear(); durability[5] = { 0, 100 }; fire("UPDATE_INVENTORY_DURABILITY")')).toEqual([
+      "row: Broken, repair: chest", "flash: Broken, repair: chest", "sound",
+    ]);
+    expect(run(`${quiet}; durability[5] = { 0, 100 }`, 'clear(); durability[5] = { 100, 100 }; fire("UPDATE_INVENTORY_DURABILITY")')).toEqual(["hidden"]);
+  });
+
+  it("doesn't flash again when one of two broken items is repaired", () => {
+    const lines = run(`${quiet}; durability[5] = { 0, 100 }; durability[7] = { 0, 90 }`, 'clear(); durability[5] = { 100, 100 }; fire("UPDATE_INVENTORY_DURABILITY")');
+    expect(lines).toEqual(["row: Broken, repair: legs"]);
+  });
+
+  it("keeps room in the list for every reminder a Warlock can get at once", () => {
+    const group = ["PRIEST", "MAGE", "DRUID", "PALADIN"].map((c, i) => `units.party${i + 1} = unit("${c}", 60, "P${i}")`).join("; ");
+    const lines = rows(run(`durability[5] = { 0, 100 }; units.pet = nil; bags[4] = nil; weaponEnchant.has = false; group = "party"; ${group}`));
+    expect(lines).toHaveLength(11);
+  });
+
+  it("turns off from the slash command", () => {
+    expect(rows(run(`${quiet}; durability[5] = { 0, 100 }`, 'SlashCmdList.MGABUFFS("durability"); clear(); tick()'))).toEqual([]);
+  });
+});
+
 describe("MGA Buffs pet", () => {
   const quiet = `${ARMORED}; ${FED}; units.player.level = 15`;
   const alone = `${quiet}; units.pet = nil`;
@@ -484,7 +517,7 @@ describe("MGA Buffs options window", () => {
   it("shows what's missing in chat with its button", () => {
     const lines = run("units.player.level = 15", `clear(); click(MGABuffsOptions_status)`);
     expect(lines.slice(0, 3)).toEqual([
-      "chat: MGA Buffs: pet on, armor on, soulstone on, healthstone on, stone on, food on, group on, party on; warns 3 min before a buff runs out; sound on.",
+      "chat: MGA Buffs: durability on, pet on, armor on, soulstone on, healthstone on, stone on, food on, group on, party on; warns 3 min before a buff runs out; sound on.",
       "chat: MGA Buffs: No Demon Skin",
       "chat: MGA Buffs: Not Well Fed: eat buff food",
     ]);
@@ -570,7 +603,7 @@ describe("MGA Buffs slash command", () => {
 
   it("explains itself for anything else", () => {
     expect(run("", `clear(); ${slash("help")}`)).toEqual([
-      "chat: MGA Buffs: /mgabuffs opens the options. Shortcuts: status | pet | armor | soulstone | healthstone | stone | food | group | party | minutes N | sound | unlock | lock | reset",
+      "chat: MGA Buffs: /mgabuffs opens the options. Shortcuts: status | durability | pet | armor | soulstone | healthstone | stone | food | group | party | minutes N | sound | unlock | lock | reset",
     ]);
   });
 });

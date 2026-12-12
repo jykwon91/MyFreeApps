@@ -19,6 +19,12 @@
   },
   {
     "date": "2026-12-08",
+    "title": "MGA Buffs warns you about broken gear",
+    "summary": "The MGA Buffs addon now lists any armor or weapon you're wearing at 0 durability, with a flash and sound when it breaks. Download the addon again to get it.",
+    "to": "/wow-forever/macros"
+  },
+  {
+    "date": "2026-12-08",
     "title": "Talent and Legacy fixes: Undo for Reset, clearer locked talents",
     "summary": "Reset on the talent calculator and the Legacy planner now shows an Undo button. Tapping a talent that can't take a point no longer wipes the Spend order list. Locked talents are drawn with a dashed border instead of being dimmed, so their rank stays readable, and the Undo last point button is bigger. Screen readers now read talent and Legacy names in words, and Try again on the Legacy planner reloads the data instead of the whole page.",
     "to": "/wow-forever/talents"

@@ -1,4 +1,4 @@
--- MGA Buffs — a reminder, out of combat, when a buff you want is missing or about to run out.
+-- MGA Buffs — a reminder, out of combat, when a buff you want is missing or about to run out, or your gear breaks.
 --
 --   Pet:       Warlocks and Hunters who can summon or call one: no pet out, or a dead one. Quiet while
 --              mounted or on a flight, and for a Warlock who sacrificed their demon.
@@ -15,6 +15,7 @@
 --              one), naming who to ask.
 --   Party:     when you can cast one of those (or Divine Spirit), who in your group is missing it.
 --              Out-of-range members are counted, not named.
+--   Durability: anything you're wearing at 0 durability, so giving you no stats until repaired.
 --
 -- Warnings show in a small movable list with icons. A new one also flashes mid-screen with a
 -- sound. In combat, dead or a ghost, the list hides: buffs wait until you can do something.
@@ -25,7 +26,7 @@
 --
 --   /mgabuffs                 open the options
 --   /mgabuffs status          what's on, and what's missing right now
---   /mgabuffs armor           turn a check off or on (also: pet, soulstone, healthstone, stone, food, group, party)
+--   /mgabuffs armor           turn a check off or on (also: pet, soulstone, healthstone, stone, food, group, party, durability)
 --   /mgabuffs minutes 5       warn this many minutes before a buff runs out (1-30, default 3)
 --   /mgabuffs sound           turn the sound and mid-screen flash off or on
 --   /mgabuffs unlock | lock   drag the list somewhere else, then lock it
@@ -34,7 +35,7 @@
 local ADDON = "MGA Buffs"
 local PREFIX = "|cff33aaff" .. ADDON .. ":|r "
 local TICK_SECONDS = 1
-local MAX_ROWS = 10
+local MAX_ROWS = 12
 local ROW_HEIGHT = 26
 local ICON_SIZE = 22
 local SOULSTONE_LEVEL = 18
@@ -42,9 +43,15 @@ local SOULSTONE_LEVEL = 18
 local PET_RETURN_SECONDS = 3
 local SOULSTONE_SECONDS = 30 * 60
 local FOOD_ICON = "Interface\\Icons\\Spell_Misc_Food"
-local CHECKS = { "pet", "armor", "soulstone", "healthstone", "stone", "food", "group", "party" }
-local DEFAULTS = { pet = true, armor = true, soulstone = true, healthstone = true, stone = true, food = true, group = true, party = true, minutes = 3, sound = true, locked = true }
+local CHECKS = { "durability", "pet", "armor", "soulstone", "healthstone", "stone", "food", "group", "party" }
+local DEFAULTS = { durability = true, pet = true, armor = true, soulstone = true, healthstone = true, stone = true, food = true, group = true, party = true, minutes = 3, sound = true, locked = true }
 local PARTY_NAMES_SHOWN = 3
+local BROKEN_ICON = "Interface\\Icons\\Trade_BlackSmithing"
+-- Inventory slot ids of everything that can wear out.
+local DURABILITY_SLOTS = {
+  { 1, "head" }, { 3, "shoulders" }, { 5, "chest" }, { 6, "waist" }, { 7, "legs" }, { 8, "feet" }, { 9, "wrists" },
+  { 10, "hands" }, { 16, "main hand" }, { 17, "off hand" }, { 18, "ranged" },
+}
 local DEFAULT_POINT = { "TOP", "TOP", 0, -140 }
 
 local WARN = { 1, 0.82, 0 }
@@ -459,6 +466,20 @@ local function partyWarnings(units)
   return warnings
 end
 
+local function durabilityWarning()
+  if not GetInventoryItemDurability then return nil end
+  local broken = {}
+  for _, slot in ipairs(DURABILITY_SLOTS) do
+    local current, maximum = GetInventoryItemDurability(slot[1])
+    if current == 0 and maximum and maximum > 0 then table.insert(broken, slot[2]) end
+  end
+  if #broken == 0 then return nil end
+  -- A key per slot: another piece breaking flashes again, repairing one of several doesn't.
+  local keys = {}
+  for i, name in ipairs(broken) do keys[i] = "durability-" .. name end
+  return { keys = keys, icon = BROKEN_ICON, text = "Broken, repair: " .. table.concat(broken, ", "), urgent = true }
+end
+
 -- Everything missing right now, most important first; nil when buffs can't matter (combat, dead).
 local function currentWarnings()
   if UnitAffectingCombat("player") or UnitIsDeadOrGhost("player") then return nil end
@@ -469,6 +490,7 @@ local function currentWarnings()
   local units = groupUnits()
   local warnings = {}
   local function add(w) if w then table.insert(warnings, w) end end
+  if s.durability then add(durabilityWarning()) end
   if s.pet then add(petWarning(myBuffs, now)) end
   if myBuffs and s.armor then add(armorWarning(myBuffs, now)) end
   if s.soulstone then add(soulstoneWarning(units, now)) end
@@ -565,8 +587,12 @@ end
 local function alert(warnings)
   local now = {}
   for _, w in ipairs(warnings) do
-    now[w.key] = true
-    if seeded and flashWorks and not alerted[w.key] and settings().sound then
+    local new = false
+    for _, key in ipairs(w.keys or { w.key }) do
+      now[key] = true
+      new = new or not alerted[key]
+    end
+    if seeded and flashWorks and new and settings().sound then
       local ok, problem = pcall(flash, w.text)
       if not ok then
         -- The list still works; only the flash and sound stop, for this session.
@@ -662,6 +688,7 @@ end
 -- Settings section (in the MGA settings window, built by MGAHub) ---------------------------
 
 local OPTION_CHECKS = {
+  { key = "durability", label = "Broken gear", hint = "Something you're wearing is at 0 durability" },
   { key = "pet", label = "Your pet", hint = "Warlocks and Hunters: no pet out, or a dead one" },
   { key = "armor", label = "Your armor", hint = "Demon Skin or Demon Armor, Frost, Ice or Mage Armor, Inner Fire" },
   { key = "soulstone", label = "Soulstone", hint = "Warlocks from level 18" },
@@ -675,7 +702,7 @@ local OPTION_CHECKS = {
 local label, checkbox, button = MGAHub.UI.Label, MGAHub.UI.Check, MGAHub.UI.Button
 
 local function buildOptions(section, top)
-  local intro = label(section, "Reminds you, out of combat, when a buff is missing or about to run out.", "GameFontHighlightSmall", top, -6)
+  local intro = label(section, "Reminds you, out of combat, when a buff is missing or about to run out, or gear breaks.", "GameFontHighlightSmall", top, -6)
   local heading = label(section, "Remind me about", "GameFontNormal", intro, -16)
 
   local boxes = {}
@@ -711,7 +738,7 @@ local function buildOptions(section, top)
   end
   optionsSection = section
   section.refresh()
-  return 520
+  return 580
 end
 
 -- The MGA button's menu: the actions, not the settings.
@@ -775,7 +802,7 @@ SlashCmdList.MGABUFFS = function(message)
     resetPosition()
     say("list back in its starting place.")
   else
-    say("/mgabuffs opens the options. Shortcuts: status | pet | armor | soulstone | healthstone | stone | food | group | party | minutes N | sound | unlock | lock | reset")
+    say("/mgabuffs opens the options. Shortcuts: status | durability | pet | armor | soulstone | healthstone | stone | food | group | party | minutes N | sound | unlock | lock | reset")
   end
 end
 
@@ -789,6 +816,7 @@ events:RegisterEvent("UNIT_SPELLCAST_SUCCEEDED")
 events:RegisterEvent("UNIT_INVENTORY_CHANGED")
 events:RegisterEvent("BAG_UPDATE")
 events:RegisterEvent("UNIT_PET")
+events:RegisterEvent("UPDATE_INVENTORY_DURABILITY")
 local loggedIn = false
 events:SetScript("OnEvent", function(_, event, unit, _, spellId)
   if event == "PLAYER_LOGIN" then
@@ -804,7 +832,7 @@ events:SetScript("OnEvent", function(_, event, unit, _, spellId)
         if waited >= TICK_SECONDS then waited = 0; check() end
       end)
     end
-  elseif (event == "BAG_UPDATE" or ((event == "UNIT_INVENTORY_CHANGED" or event == "UNIT_PET") and unit == "player")) and loggedIn then
+  elseif (event == "BAG_UPDATE" or event == "UPDATE_INVENTORY_DURABILITY" or ((event == "UNIT_INVENTORY_CHANGED" or event == "UNIT_PET") and unit == "player")) and loggedIn then
     check()
   elseif event == "PLAYER_REGEN_DISABLED" then
     render({})

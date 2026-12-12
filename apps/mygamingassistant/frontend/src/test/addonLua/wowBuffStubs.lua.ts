@@ -11,7 +11,7 @@ import { WOW_HUB_HELPERS } from "@/test/addonLua/wowHubStubs.lua";
  * then `fire(event, ...)` and `tick()` (the addon's ticker). A buff is
  * `{ name, icon, expires, source, spellId }`. `weaponEnchant = { has, ms }` is GetWeaponEnchantInfo
  * (a lasting enchant by default, so other checks stay quiet); `itemNames[id]` names a bag item for its link. `knownSpells[id] = false`
- * unlearns a spell. A pet is out by default (`units.pet = nil` for none, `.dead` for a dead one);
+ * unlearns a spell. `durability[slotId] = { current, max }` is a worn item. A pet is out by default (`units.pet = nil` for none, `.dead` for a dead one);
  * `mounted` and `onTaxi` are IsMounted and UnitOnTaxi. `units.<unit>.secret = true` makes the client refuse that unit's aura
  * read the way Forever does when it hides auras; a buff whose name is `SECRET` comes back as a
  * secret value (issecretvalue). `C_UnitAuras = nil` leaves only
@@ -33,6 +33,11 @@ cooldowns = {}
 weaponEnchant = { has = true, ms = 3600000 }
 function GetWeaponEnchantInfo() return weaponEnchant.has, weaponEnchant.ms, 0, 1 end
 itemNames = {}
+durability = {}
+function GetInventoryItemDurability(slot)
+  local d = durability[slot]
+  if d then return d[1], d[2] end
+end
 NUM_BAG_SLOTS = 4
 
 function unit(class, level, name, extra)

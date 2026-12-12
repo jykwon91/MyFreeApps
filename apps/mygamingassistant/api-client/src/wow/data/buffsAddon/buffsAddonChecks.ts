@@ -3,6 +3,12 @@ import type { BuffsAddonCheck } from "../../types/buffsAddon/buffsAddonCheck";
 /** What MGA Buffs reminds you about, in the order its list shows them. Each one is `/mgabuffs <id>` to turn off. */
 export const BUFFS_ADDON_CHECKS: readonly BuffsAddonCheck[] = [
   {
+    id: "durability",
+    icon: "Hammer",
+    title: "Broken gear",
+    text: "Armor or a weapon you're wearing is at 0 durability: it names the slots until you repair.",
+  },
+  {
     id: "pet",
     icon: "PawPrint",
     title: "Your pet",
