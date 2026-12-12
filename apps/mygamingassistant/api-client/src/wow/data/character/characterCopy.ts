@@ -40,6 +40,9 @@ export const CHARACTER_COPY = {
   itemLevel: (itemLevel: number) => `item level ${itemLevel}`,
   itemLevelLine: (itemLevel: number) => `Item level ${itemLevel}`,
   shortItemLevel: (itemLevel: number) => `ilvl ${itemLevel}`,
+  itemExtraMore: "More",
+  itemExtraLess: "Less",
+  itemExtraToggle: (open: boolean, name: string) => `${open ? "Less" : "More"} about ${name}`,
   /** Read after a bonus beside a stat. */
   bonusFrom: "from gear, talents and buffs",
   lastLogOut: (when: string) => `From their last log out, ${when}`,

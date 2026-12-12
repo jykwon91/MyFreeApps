@@ -306,41 +306,36 @@ describe("WowCharacterPage", () => {
       "src",
       "/api/wow/characters/jason-kwon/render.png",
     );
-    const hat = screen.getByRole("button", { name: /Dread Mage Hat/ });
-    expect(within(hat).getByText("+7 Spirit")).toHaveClass("text-green-700");
+    const hat = screen.getByRole("heading", { name: "Dread Mage Hat" }).closest("li") as HTMLElement;
+    expect(within(hat).getByText("+7 Spirit").closest("p")).toHaveClass("text-green-700");
     expect(within(hat).getByText("Repair soon")).toBeInTheDocument();
   });
 
-  it("shows every item's stats without a click and keeps the rest of its tooltip in a dropdown", () => {
+  it("stacks every item's stats without a click and keeps the rest of its tooltip in a dropdown", () => {
     mockQuery.mockReturnValue(query({ data: CHARACTER }));
     renderAt("/wow-forever/character/jason-kwon");
-    const staff = screen.getByRole("button", { name: /Rod of the Sleepwalker/ });
-    const hat = screen.getByRole("button", { name: /Dread Mage Hat/ });
-    expect(within(hat).getByText("+7 Spirit")).toBeInTheDocument();
-    expect(staff).toHaveAttribute("aria-expanded", "false");
-    expect(hat).toHaveAttribute("aria-expanded", "false");
+    const card = screen.getByRole("heading", { name: "Rod of the Sleepwalker" }).closest("li") as HTMLElement;
+    const stats = within(card).getByTestId("character-item-stats");
+    expect([...stats.querySelectorAll("p")].map((line) => line.textContent)).toEqual(
+      expect.arrayContaining(["54 - 81 DamageSpeed 3.40", "Equip: Increases damage and healing done by magical spells and effects by up to 11."]),
+    );
     expect(screen.queryAllByTestId("character-item-details")).toHaveLength(0);
-    fireEvent.click(staff);
-    expect(staff).toHaveAttribute("aria-expanded", "true");
-    const details = within(staff.closest("li") as HTMLElement).getByTestId("character-item-details");
-    expect(within(details).getByText(/Increases damage and healing/)).toBeInTheDocument();
-    expect(within(details).getByText(/54 - 81 Damage/)).toBeInTheDocument();
+    const more = within(card).getByRole("button", { name: "More about Rod of the Sleepwalker" });
+    fireEvent.click(more);
+    expect(more).toHaveAttribute("aria-expanded", "true");
+    const details = within(card).getByTestId("character-item-details");
     expect(within(details).getByText(/It hums/)).toBeInTheDocument();
-    expect(screen.getAllByTestId("character-item-details")).toHaveLength(1);
-    fireEvent.click(staff);
-    expect(staff).toHaveAttribute("aria-expanded", "false");
+    expect(within(details).queryByText(/Speed 3.40/)).not.toBeInTheDocument();
+    fireEvent.click(more);
     expect(details).not.toBeInTheDocument();
   });
 
-  it("says no item level for an item Blizzard gives none, in the row or its tooltip", () => {
+  it("says no item level for an item Blizzard gives none, on the card or in its dropdown", () => {
     mockQuery.mockReturnValue(query({ data: { ...CHARACTER, items: CHARACTER.items.map((each) => ({ ...each, item_level: 0 })) } }));
     renderAt("/wow-forever/character/jason-kwon");
-    const staff = screen.getByRole("button", { name: /Rod of the Sleepwalker/ });
-    expect(staff).not.toHaveTextContent(/ilvl/);
-    for (const row of screen.getAllByRole("button", { expanded: false }).filter((b) => b.closest("li"))) fireEvent.click(row);
-    for (const details of screen.getAllByTestId("character-item-details")) {
-      expect(details).not.toHaveTextContent(/item level/i);
-    }
+    for (const more of screen.getAllByRole("button", { name: /^More about/ })) fireEvent.click(more);
+    const gear = screen.getByRole("region", { name: "Equipped gear" });
+    expect(gear).not.toHaveTextContent(/ilvl|item level/i);
   });
 
   it("draws empty sockets, the off hand a two-hander fills, and no empty ammo slot", () => {

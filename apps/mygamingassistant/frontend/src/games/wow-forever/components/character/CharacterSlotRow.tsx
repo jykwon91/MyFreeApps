@@ -1,15 +1,15 @@
 import { useState } from "react";
 import clsx from "clsx";
 import { ChevronDown } from "lucide-react";
-import CharacterItemDetails from "@/games/wow-forever/components/character/CharacterItemDetails";
+import CharacterItemLines from "@/games/wow-forever/components/character/CharacterItemLines";
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
-import { CHARACTER_BONUS_TEXT } from "@mygamingassistant/api-client/wow/data/character/characterConfig";
 import { QUALITY_TEXT_CLASSES } from "@mygamingassistant/api-client/wow/data/itemQualityStyles";
 import { characterItemQuality } from "@mygamingassistant/api-client/wow/lib/character/characterItemQuality";
 import { itemIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIcons";
 import type { PaperDollSlot } from "@mygamingassistant/api-client/wow/types/character/paperDollSlot";
 import type { SlotContent } from "@mygamingassistant/api-client/wow/types/character/slotContent";
-import { characterSlotLine } from "@mygamingassistant/api-client/wow/lib/character/characterSlotLine";
+import { characterItemExtraLines, characterItemStatLines } from "@mygamingassistant/api-client/wow/lib/character/characterItemDetailLines";
+import { knownItemLevel } from "@mygamingassistant/api-client/wow/lib/character/knownItemLevel";
 import { CHARACTER_COPY } from "@mygamingassistant/api-client/wow/data/character/characterCopy";
 
 interface CharacterSlotRowProps {
@@ -17,7 +17,7 @@ interface CharacterSlotRowProps {
   content: SlotContent;
 }
 
-/** One gear socket: the item with the stats it rolled always showing, and the rest of its tooltip behind a click. */
+/** One gear socket: the item's tooltip stacked as the game stacks it, with the set, requirements and flavour behind a click. */
 export default function CharacterSlotRow({ slot, content }: CharacterSlotRowProps) {
   const [open, setOpen] = useState(false);
   if (content.kind !== "item") {
@@ -31,42 +31,38 @@ export default function CharacterSlotRow({ slot, content }: CharacterSlotRowProp
     );
   }
   const { item } = content;
+  const level = knownItemLevel(item.item_level);
+  const extra = characterItemExtraLines(item);
   return (
-    <li className="rounded-lg border bg-card px-3 py-2">
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        aria-expanded={open}
-        className="flex w-full min-h-[36px] items-start gap-2 text-left"
-      >
+    <li className="space-y-1 rounded-lg border bg-card px-3 py-2">
+      <div className="flex items-center gap-2">
         <GameIcon icon={itemIcon(item.item_id)} size={32} alt="" />
-        <span className="min-w-0 flex-1 space-y-0.5">
-          <span className="flex items-baseline justify-between gap-2">
-            <span className={clsx("truncate text-sm font-medium", QUALITY_TEXT_CLASSES[characterItemQuality(item.quality)])}>
-              {item.name}
-            </span>
-            <span className="shrink-0 text-xs text-muted-foreground">
-              {characterSlotLine(slot.label, item.item_level)}
-            </span>
-          </span>
-          {item.stats.length > 0 ? (
-            <span className="flex flex-wrap gap-x-2 text-xs">
-              {item.stats.map((stat, i) => (
-                <span key={`${i}-${stat.text}`} className={clsx(stat.equip_bonus && CHARACTER_BONUS_TEXT)}>
-                  {stat.text}
-                </span>
-              ))}
-            </span>
-          ) : null}
-          {item.durability_low ? (
-            <span className="inline-block rounded bg-amber-100 px-1.5 text-xs text-amber-900 dark:bg-amber-900/40 dark:text-amber-200">
-              {CHARACTER_COPY.repairSoon}
-            </span>
-          ) : null}
+        <h3 className={clsx("min-w-0 flex-1 text-sm font-medium", QUALITY_TEXT_CLASSES[characterItemQuality(item.quality)])}>
+          {item.name}
+        </h3>
+        {level === null ? null : <span className="shrink-0 text-xs text-muted-foreground">{CHARACTER_COPY.shortItemLevel(level)}</span>}
+      </div>
+      <CharacterItemLines lines={characterItemStatLines(item)} testId="character-item-stats" />
+      {item.durability_low ? (
+        <span className="inline-block rounded bg-amber-100 px-1.5 text-xs text-amber-900 dark:bg-amber-900/40 dark:text-amber-200">
+          {CHARACTER_COPY.repairSoon}
         </span>
-        <ChevronDown className={clsx("mt-1 h-4 w-4 shrink-0 transition-transform", open && "rotate-180")} aria-hidden />
-      </button>
-      {open ? <CharacterItemDetails item={item} /> : null}
+      ) : null}
+      {extra.length > 0 ? (
+        <>
+          <button
+            type="button"
+            onClick={() => setOpen((v) => !v)}
+            aria-expanded={open}
+            aria-label={CHARACTER_COPY.itemExtraToggle(open, item.name)}
+            className="flex min-h-[44px] w-full items-center gap-1 border-t text-xs text-muted-foreground"
+          >
+            {open ? CHARACTER_COPY.itemExtraLess : CHARACTER_COPY.itemExtraMore}
+            <ChevronDown className={clsx("h-4 w-4 transition-transform", open && "rotate-180")} aria-hidden />
+          </button>
+          {open ? <CharacterItemLines lines={extra} testId="character-item-details" /> : null}
+        </>
+      ) : null}
     </li>
   );
 }

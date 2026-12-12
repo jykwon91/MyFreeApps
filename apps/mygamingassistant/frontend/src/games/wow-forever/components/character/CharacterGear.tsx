@@ -24,7 +24,7 @@ export default function CharacterGear({ character }: { character: CharacterRespo
         <CharacterSlotList slots={PAPER_DOLL_LEFT} bySlot={bySlot} className="lg:order-1" label="Left side" />
         <CharacterSlotList slots={PAPER_DOLL_RIGHT} bySlot={bySlot} className="lg:order-3" label="Right side" />
       </div>
-      <CharacterSlotList slots={PAPER_DOLL_WEAPONS} bySlot={bySlot} className="sm:grid sm:grid-cols-2 sm:gap-2 sm:space-y-0 lg:grid-cols-3" label="Weapons" />
+      <CharacterSlotList slots={PAPER_DOLL_WEAPONS} bySlot={bySlot} className="sm:grid sm:grid-cols-2 sm:items-start sm:gap-2 sm:space-y-0 lg:grid-cols-3" label="Weapons" />
       <p className="text-xs text-muted-foreground">{CHARACTER_COPY.gearNote}</p>
     </section>
   );
