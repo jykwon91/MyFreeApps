@@ -1,6 +1,5 @@
-import { useMemo, type ReactNode } from "react";
+import { useMemo } from "react";
 import GuildLeaderboardList from "@/games/wow-forever/components/guild/GuildLeaderboardList";
-import { LEADERBOARD_PICKER_GRID } from "@mygamingassistant/api-client/wow/data/guild/guildStyles";
 import { formatCount } from "@mygamingassistant/api-client/wow/lib/character/formatCount";
 import { LEADERBOARD_COPY } from "@mygamingassistant/api-client/wow/data/guild/leaderboardConfig";
 import {
@@ -23,12 +22,10 @@ interface GuildStatBoardProps {
   me: string;
   /** The gains boards' window (the guild response's ``gains_window_days``). */
   gainsWindowDays: number;
-  /** The board picker, shown above the board. */
-  picker: ReactNode;
 }
 
 /** A board ranked from the guild response's members: a stat, a gain, or a profession's skill. */
-export default function GuildStatBoard({ members, board, me, gainsWindowDays, picker }: GuildStatBoardProps) {
+export default function GuildStatBoard({ members, board, me, gainsWindowDays }: GuildStatBoardProps) {
   const ranked = useMemo(() => rankBoard(members, board), [members, board]);
   const shownCount = topEntries(ranked).length;
   const viewerUnranked = viewerIsUnranked(members, ranked, me);
@@ -40,7 +37,6 @@ export default function GuildStatBoard({ members, board, me, gainsWindowDays, pi
 
   return (
     <>
-      <div className={LEADERBOARD_PICKER_GRID}>{picker}</div>
       <div role="status" aria-live="polite" className="text-sm text-muted-foreground">
         {boardStatus(board, shownCount, ranked.length)}
       </div>

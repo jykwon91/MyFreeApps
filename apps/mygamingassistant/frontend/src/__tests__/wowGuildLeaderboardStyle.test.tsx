@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import GuildLeaderboardList from "@/games/wow-forever/components/guild/GuildLeaderboardList";
-import GuildLeaderboardPicker from "@/games/wow-forever/components/guild/GuildLeaderboardPicker";
+import GuildBoardTiles from "@/games/wow-forever/components/guild/GuildBoardTiles";
 import { CLASS_COLORS } from "@mygamingassistant/api-client/wow/data/guild/classColors";
 import { LEADERBOARD_BAR_MIN_PERCENT, LEADERBOARDS } from "@mygamingassistant/api-client/wow/data/guild/leaderboardConfig";
 import { findBoard } from "@mygamingassistant/api-client/wow/lib/guild/guildLeaderboards";
@@ -125,15 +125,25 @@ describe("leaderboard list", () => {
   });
 });
 
-describe("board picker", () => {
-  it("shows one category's boards, and a chip picks its first board", () => {
-    const onChange = vi.fn();
-    render(<GuildLeaderboardPicker board={findBoard(null)} onChange={onChange} />);
-    expect(screen.getByRole("button", { name: "Character" })).toHaveAttribute("aria-pressed", "true");
-    const options = within(screen.getByLabelText("Rank members by")).getAllByRole("option").map((o) => o.getAttribute("value"));
-    expect(options).toEqual(["item-level", "fewest-deaths"]);
-    fireEvent.click(screen.getByRole("button", { name: "PvP" }));
-    expect(onChange).toHaveBeenCalledWith("honorable-kills");
+describe("board tiles", () => {
+  const killers = [
+    { ...member("Ann"), honorable_kills: 90 },
+    { ...member("Bob"), honorable_kills: 90 },
+    { ...member("Cat"), honorable_kills: 5 },
+  ];
+
+  it("shows every board at once under its category, each with its leader, and a tap picks it", () => {
+    const onPick = vi.fn();
+    render(<GuildBoardTiles members={killers} board={findBoard("honorable-kills")} onPick={onPick} />);
+    const pvp = within(screen.getByRole("group", { name: "PvP" })).getAllByRole("button");
+    expect(pvp).toHaveLength(4);
+    expect(pvp[0]).toHaveTextContent("Honorable killsAnn X+1 tied90");
+    expect(pvp[0]).toHaveAttribute("aria-pressed", "true");
+    expect(pvp[1]).toHaveTextContent("Nobody yet");
+    expect(screen.getAllByRole("button")).toHaveLength(LEADERBOARDS.length);
+    expect(screen.getByRole("button", { name: /^One faction's standing/ })).toHaveTextContent("Pick a faction");
+    fireEvent.click(pvp[1]);
+    expect(onPick).toHaveBeenCalledWith("killing-blows");
   });
 
   it("retired the boards everyone ends up topping (Level, Dungeons cleared, every profession): the default is item level", () => {
@@ -150,11 +160,4 @@ describe("board picker", () => {
     expect(ids).toContain("dungeons-gained");
   });
 
-  it("lists every category as a chip", () => {
-    render(<GuildLeaderboardPicker board={findBoard("faction")} onChange={vi.fn()} />);
-    expect(within(screen.getByRole("group", { name: "Board category" })).getAllByRole("button").map((b) => b.textContent)).toEqual([
-      "Character", "PvP", "Reputation", "This week",
-    ]);
-    expect(screen.getByRole("button", { name: "Reputation" })).toHaveAttribute("aria-pressed", "true");
-  });
 });

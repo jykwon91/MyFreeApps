@@ -13,11 +13,6 @@ export const LEADERBOARD_ROW =
   "flex min-h-[44px] items-center gap-3 rounded-lg border bg-card px-3 py-1.5 sm:col-span-3";
 /** The viewer's own row or card: a ring and tint, never colour alone (it also says "You"). */
 export const LEADERBOARD_MINE = "ring-2 ring-primary bg-primary/10";
-/**
- * The board picker's grid. ``grid-cols-1`` (``minmax(0, 1fr)``) on a phone: an implicit column would grow to the
- * chips row's full width and push the card off the screen.
- */
-export const LEADERBOARD_PICKER_GRID = "grid grid-cols-1 gap-3 sm:grid-cols-2";
 /** A podium card: a row on a phone (its bar wraps to a line of its own); 1st is taller, with a gold border and glow. */
 export const PODIUM_CARD = "flex flex-wrap items-center gap-3 rounded-xl border bg-card p-3 sm:flex-col sm:justify-end sm:gap-2 sm:p-4 sm:text-center";
 export const PODIUM_CARD_FIRST =
@@ -51,10 +46,15 @@ export const PODIUM_RENDER_CLASSES = {
 } as const;
 /** Where each podium card stands on wide screens: the first in the middle, the second left, the third right. */
 export const PODIUM_SLOTS = ["sm:col-start-2", "sm:col-start-1", "sm:col-start-3"] as const;
-/** A board category chip, and the one picked. */
-export const LEADERBOARD_CHIP =
-  "min-h-[44px] shrink-0 snap-start rounded-full border bg-card px-4 text-sm font-medium text-card-foreground transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
-export const LEADERBOARD_CHIP_ON = "border-primary bg-primary text-primary-foreground";
+/**
+ * One category's leaderboard tiles: a sideways row on a phone, the next tile peeking so it reads as scrollable;
+ * a grid from `sm`. ``BOARD_TILE`` is one tile, ``BOARD_TILE_ON`` the board being shown.
+ */
+export const BOARD_TILE_ROW =
+  "-mx-3 flex snap-x scroll-px-3 gap-2 overflow-x-auto px-3 py-1 sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0 lg:grid-cols-4";
+export const BOARD_TILE =
+  "flex min-h-[72px] w-[72%] shrink-0 snap-start flex-col justify-between gap-1 rounded-xl border-2 bg-card p-3 text-left text-card-foreground shadow-sm transition hover:-translate-y-0.5 hover:border-primary/60 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transform-none sm:w-auto";
+export const BOARD_TILE_ON = "border-[#F2C94C] bg-[#F2C94C]/15 hover:border-[#F2C94C]";
 /** A member's name in their class colour (``memberClassStyle`` sets the variables); plain text for an unknown class. */
 export const CLASS_NAME_TEXT = "text-[var(--c-light,currentColor)] dark:text-[var(--c-dark,currentColor)]";
 

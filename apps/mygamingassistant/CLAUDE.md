@@ -1635,6 +1635,9 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
   `data`, which is still the last faction's answer while loading). Ranked by
   tier, then value (`standingScore`); the row shows the tier name with
   "value / max" underneath.
+- Arena board picker (`GuildBoardTiles`): every board is its own tile under its category, naming its leader
+  (`boardLeader`); a sideways row per category on a phone. No category chips or dropdown; a tap scrolls to the
+  ranking when it is off screen (`utils/revealBelow.ts`). The phone app keeps its own picker.
 - Guild leaderboard look (`GuildLeaderboardList`): one `<ol>` in rank order —
   `splitPodium` puts the leading entries ranked 1-3 (by rank, never position;
   capped at 3 cards) on podium cards, the rest are rows. On `sm+` the list is a

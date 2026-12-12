@@ -11,8 +11,6 @@ export const LEADERBOARD_TOP = 10;
 export const LEADERBOARD_TIE_LIMIT = 20;
 /** Rows under the skeleton podium (a top 10 is three cards and seven rows). */
 export const LEADERBOARD_SKELETON_ROWS = 7;
-/** Category chips in the page skeleton (Character, PvP, Reputation, This week). */
-export const LEADERBOARD_SKELETON_CHIPS = 4;
 /** The podium: members ranked this high or better, at most this many cards. */
 export const LEADERBOARD_PODIUM_RANK = 3;
 export const LEADERBOARD_PODIUM_SIZE = 3;
@@ -49,6 +47,12 @@ export const GUILD_GAIN_FIELDS = {
 
 /** The leaderboards' copy: a gains board's, and every other board's. */
 export const LEADERBOARD_COPY = {
+  tiles: {
+    hint: "Pick a leaderboard",
+    nobody: "Nobody yet",
+    faction: "Pick a faction",
+    tied: (others: number) => `+${others} tied`,
+  },
   gains: {
     empty:
       "No gains to show yet. We compare each member's latest lookup with an earlier one, so gains appear once a character has been looked up on two different days.",
