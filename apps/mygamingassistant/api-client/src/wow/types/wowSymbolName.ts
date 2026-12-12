@@ -9,6 +9,7 @@ export type WowSymbolName =
   | "Flame"
   | "Gem"
   | "Ghost"
+  | "Hammer"
   | "HandHeart"
   | "Heart"
   | "History"
