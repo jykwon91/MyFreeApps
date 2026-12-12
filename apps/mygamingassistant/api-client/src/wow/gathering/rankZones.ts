@@ -41,15 +41,10 @@ function compareZones(level: number | null) {
   };
 }
 
-/**
- * Two or three zones to gather in for your faction, skill and level. The
- * other faction's ground is left out; zones whose mobs are above you are
- * kept but listed last; the rest go by how well the zone's Forever level
- * range fits you, then by Classic spawn count.
- */
-export function rankZones({ nodes, skill, faction, level, zoneById }: ZoneRankInput): GatheringZone[] {
+/** Where `targets` spawn, for your faction: one row per zone, with what's there and its busiest spot. */
+function zonesWith(targets: readonly ResolvedNode[], faction: PlayerFaction, level: number | null, zoneById: ReadonlyMap<number, WorldZone>): GatheringZone[] {
   const zones = new Map<number, GatheringZone>();
-  for (const resolved of targetNodes(nodes, skill)) {
+  for (const resolved of targets) {
     const nodeRef = { id: resolved.node.itemId, name: resolved.node.name };
     for (const o of resolved.spots) {
       if (o.count < MIN_ZONE_SPAWNS || isHostileGround(o.spot, faction)) continue;
@@ -71,5 +66,23 @@ export function rankZones({ nodes, skill, faction, level, zoneById }: ZoneRankIn
       });
     }
   }
-  return [...zones.values()].sort(compareZones(level)).slice(0, ZONES_SHOWN);
+  return [...zones.values()];
+}
+
+/**
+ * Two or three zones to gather in for your faction, skill and level. The
+ * other faction's ground is left out; zones whose mobs are above you are
+ * kept but listed last; the rest go by how well the zone's Forever level
+ * range fits you, then by Classic spawn count.
+ */
+export function rankZones({ nodes, skill, faction, level, zoneById }: ZoneRankInput): GatheringZone[] {
+  return zonesWith(targetNodes(nodes, skill), faction, level, zoneById).sort(compareZones(level)).slice(0, ZONES_SHOWN);
+}
+
+/**
+ * The best zones for one band of the leveling route: most spawns first, since
+ * the band is about skill rather than your level; zones above you still go last.
+ */
+export function bandZones({ nodes, faction, level, zoneById }: Omit<ZoneRankInput, "skill">): GatheringZone[] {
+  return zonesWith(nodes, faction, level, zoneById).sort(compareZones(null)).slice(0, ZONES_SHOWN);
 }

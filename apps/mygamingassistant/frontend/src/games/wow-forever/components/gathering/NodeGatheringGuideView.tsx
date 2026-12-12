@@ -1,3 +1,4 @@
+import GatheringBandRoute from "@/games/wow-forever/components/gathering/GatheringBandRoute";
 import GatheringGuideLayout from "@/games/wow-forever/components/gathering/GatheringGuideLayout";
 import GatheringNowResults from "@/games/wow-forever/components/gathering/GatheringNowResults";
 import GatheringReference from "@/games/wow-forever/components/gathering/GatheringReference";
@@ -30,6 +31,7 @@ export default function NodeGatheringGuideView({ profession, guide, faction, zon
       faction={faction}
       zoneId={zoneId}
       renderNow={(data) => <GatheringNowResults guide={guide} data={data} skill={skill} faction={faction} level={level} />}
+      renderRoute={(data) => <GatheringBandRoute guide={guide} data={data} skill={skill} faction={faction} level={level} />}
       renderReference={(data) => <GatheringReference guide={guide} data={data} skill={skill} />}
     />
   );

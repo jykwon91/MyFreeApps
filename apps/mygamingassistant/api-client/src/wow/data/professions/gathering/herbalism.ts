@@ -71,6 +71,7 @@ export const HERBALISM_ROUTE: readonly RouteStep[] = [
   {
     kind: "craft",
     skill: "1–70",
+    gather: ["Peacebloom", "Silverleaf", "Earthroot", "Mageroyal"],
     name: "Peacebloom, Silverleaf, Earthroot and Mageroyal",
     materials: {
       A: "Elwynn Forest, Dun Morogh, Teldrassil or Zephras Isle",
@@ -89,6 +90,7 @@ export const HERBALISM_ROUTE: readonly RouteStep[] = [
   {
     kind: "craft",
     skill: "70–115",
+    gather: ["Briarthorn", "Stranglekelp", "Bruiseweed"],
     name: "Briarthorn, Stranglekelp and Bruiseweed",
     materials: {
       A: "Darkshore, Loch Modan, Westfall or Redridge Mountains",
@@ -107,6 +109,7 @@ export const HERBALISM_ROUTE: readonly RouteStep[] = [
   {
     kind: "craft",
     skill: "115–170",
+    gather: ["Wild Steelbloom", "Grave Moss", "Kingsblood", "Liferoot", "Fadeleaf"],
     name: "Wild Steelbloom, Grave Moss, Kingsblood, Liferoot and Fadeleaf",
     materials: "Hillsbrad Foothills, Stonetalon Mountains, Wetlands, Arathi Highlands or Thousand Needles",
     source: "Duskwood has the most Grave Moss.",
@@ -115,6 +118,7 @@ export const HERBALISM_ROUTE: readonly RouteStep[] = [
   {
     kind: "craft",
     skill: "170–205",
+    gather: ["Goldthorn", "Khadgar's Whisker", "Wintersbite"],
     name: "Goldthorn, Khadgar's Whisker and Wintersbite",
     materials: "Arathi Highlands, north Stranglethorn Vale, Swamp of Sorrows, Dustwallow Marsh or Feralas",
     source: "Wintersbite grows only in Alterac Mountains.",
@@ -131,6 +135,7 @@ export const HERBALISM_ROUTE: readonly RouteStep[] = [
   {
     kind: "craft",
     skill: "205–230",
+    gather: ["Firebloom", "Purple Lotus", "Arthas' Tears"],
     name: "Firebloom, Purple Lotus and Arthas' Tears",
     materials: "Tanaris, Searing Gorge or The Hinterlands",
     source: "Firebloom grows in Tanaris, Searing Gorge and Badlands.",
@@ -139,6 +144,7 @@ export const HERBALISM_ROUTE: readonly RouteStep[] = [
   {
     kind: "craft",
     skill: "230–270",
+    gather: ["Sungrass", "Blindweed", "Ghost Mushroom", "Gromsblood", "Golden Sansam"],
     name: "Sungrass, Blindweed, Ghost Mushroom, Gromsblood and Golden Sansam",
     materials: "The Hinterlands, Feralas, Felwood or Un'Goro Crater",
     source: "Ghost Mushroom grows in caves — The Hinterlands and Desolace.",
@@ -147,6 +153,7 @@ export const HERBALISM_ROUTE: readonly RouteStep[] = [
   {
     kind: "craft",
     skill: "270–300",
+    gather: ["Dreamfoil", "Mountain Silversage", "Plaguebloom", "Icecap"],
     name: "Dreamfoil, Mountain Silversage, Plaguebloom and Icecap",
     materials: "Felwood, Un'Goro Crater, Winterspring, Western and Eastern Plaguelands, or Silithus",
     source: "Black Lotus is rare — pick it whenever you see one.",

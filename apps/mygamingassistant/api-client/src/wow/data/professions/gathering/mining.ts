@@ -64,6 +64,7 @@ export const MINING_ROUTE: readonly RouteStep[] = [
   {
     kind: "craft",
     skill: "1–65",
+    gather: ["Copper Vein"],
     name: "Copper",
     materials: {
       A: "Elwynn Forest, Dun Morogh, Teldrassil (Chunk of Amber gives Copper), Darkshore, or Zephras Isle",
@@ -82,6 +83,7 @@ export const MINING_ROUTE: readonly RouteStep[] = [
   {
     kind: "craft",
     skill: "65–125",
+    gather: ["Tin Vein", "Silver Vein", "Copper Vein"],
     name: "Tin and Silver (and Copper until it's green)",
     materials: {
       A: "Westfall, Loch Modan, Redridge Mountains or Wetlands",
@@ -100,6 +102,7 @@ export const MINING_ROUTE: readonly RouteStep[] = [
   {
     kind: "craft",
     skill: "125–175",
+    gather: ["Iron Deposit", "Gold Vein"],
     name: "Iron and Gold",
     materials: "Arathi Highlands, Thousand Needles, Desolace, Alterac Mountains, Stranglethorn Vale or Badlands",
     source: "Gold is rare — it spawns in place of Iron.",
@@ -108,6 +111,7 @@ export const MINING_ROUTE: readonly RouteStep[] = [
   {
     kind: "craft",
     skill: "175–245",
+    gather: ["Mithril Deposit", "Truesilver Deposit"],
     name: "Mithril, then Truesilver from 230",
     materials: "The Hinterlands, Tanaris, Badlands or Searing Gorge",
     source: "Truesilver is rare — it spawns in place of Mithril.",
@@ -123,6 +127,7 @@ export const MINING_ROUTE: readonly RouteStep[] = [
   {
     kind: "craft",
     skill: "245–275",
+    gather: ["Small Thorium Vein", "Dark Iron Deposit"],
     name: "Small Thorium",
     materials: "Un'Goro Crater, Felwood, Blasted Lands, Western Plaguelands or Burning Steppes",
     source: "Dark Iron (Searing Gorge, Burning Steppes) is optional.",
@@ -131,6 +136,7 @@ export const MINING_ROUTE: readonly RouteStep[] = [
   {
     kind: "craft",
     skill: "275–300",
+    gather: ["Rich Thorium Vein", "Small Thorium Vein"],
     name: "Rich and Small Thorium",
     materials: "Un'Goro Crater, Eastern Plaguelands, Winterspring, Burning Steppes or Silithus",
     source: "Rich Thorium turns green at 300 — mine both.",

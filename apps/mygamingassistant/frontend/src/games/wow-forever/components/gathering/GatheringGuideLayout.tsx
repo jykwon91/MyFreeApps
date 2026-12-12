@@ -23,6 +23,8 @@ interface GatheringGuideLayoutProps<T extends ZonedData> {
   zoneId: number | null;
   /** The kind's "right now": what to gather at your skill and where. */
   renderNow: (data: T) => ReactNode;
+  /** The kind's own route once its data is in; without it, the route table. */
+  renderRoute?: (data: T) => ReactNode;
   /** The kind's collapsed reference tables. */
   renderReference: (data: T) => ReactNode;
 }
@@ -41,6 +43,7 @@ export default function GatheringGuideLayout<T extends ZonedData>({
   faction,
   zoneId,
   renderNow,
+  renderRoute,
   renderReference,
 }: GatheringGuideLayoutProps<T>) {
   return (
@@ -63,13 +66,17 @@ export default function GatheringGuideLayout<T extends ZonedData>({
       </GuideSection>
 
       <GuideSection id="route" title="Leveling route" intro={guide.routeIntro}>
-        <ProfessionRoute
-          steps={guide.route}
-          faction={faction}
-          columns={guide.routeColumns}
-          showLegend={false}
-          routeTag={CLASSIC_ROUTE_TAG}
-        />
+        {renderRoute && state.status === "ready" ? (
+          renderRoute(state.data)
+        ) : (
+          <ProfessionRoute
+            steps={guide.route}
+            faction={faction}
+            columns={guide.routeColumns}
+            showLegend={false}
+            routeTag={CLASSIC_ROUTE_TAG}
+          />
+        )}
       </GuideSection>
 
       <GuideSection id="forever" title="What's different in Forever">

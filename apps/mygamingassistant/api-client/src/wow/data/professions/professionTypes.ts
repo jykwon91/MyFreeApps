@@ -35,6 +35,8 @@ export interface CraftStep {
   source: FactionText;
   note?: string;
   confidence: Confidence;
+  /** A gathering band: the guide's node names it picks or mines, so the zones can come from where they spawn. */
+  gather?: readonly string[];
 }
 
 /** A skill cap you must raise (new rank, book or quest) before the route continues. */
