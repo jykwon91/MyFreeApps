@@ -56,4 +56,16 @@ export const BUFFS_ADDON_CHECKS: readonly BuffsAddonCheck[] = [
     title: "Buff your party",
     text: "When you can cast one of those (or Divine Spirit), who in your party is missing it. Anyone out of range is counted, not named.",
   },
+  {
+    id: "demonalert",
+    icon: "Skull",
+    title: "Subjugate Demon countdown",
+    text: "Warlocks: only while a demon you subjugated is your pet, a big countdown banner with a sound in combat too (30, 15 and 5 seconds out, you pick the first mark), and \"Demon broke free!\" when it goes. A demon you summoned never counts.",
+  },
+  {
+    id: "stonecombat",
+    icon: "Zap",
+    title: "Soulstone in combat",
+    text: "Warlocks: the moment a ready stone could go on a living groupmate in range (or your target), once each time that becomes true, and a countdown when your stone on someone is running out. Anything the game hides in combat stays silent.",
+  },
 ];

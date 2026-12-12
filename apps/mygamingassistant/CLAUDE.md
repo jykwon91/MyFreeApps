@@ -2107,6 +2107,35 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
   ids are checked against the Forever client (Soulstone items 5232/16892/16893/
   16895/16896 → buff spells 20707/20762-20765; 109 of 114 buff foods give
   "Well Fed", the rest "Increased Stamina/Spell Damage/Healing Power").
+  **Combat alerts (1.7.0, Warlock only, never tested in game)**: their own big
+  movable banner (`MGABuffsAlertFrame`, position `alertPoint`, moved/locked with the
+  list, Reset resets both), shown in combat unlike the list; every flash goes through
+  `shout()` (the same RaidNotice + sound path, one "can't flash" note per session, `sound`
+  setting). Never reads the combat log. Events: UNIT_SPELLCAST_SUCCEEDED (player),
+  UNIT_PET, PLAYER_REGEN_DISABLED/ENABLED, PLAYER_ENTERING_WORLD, BAG_UPDATE_COOLDOWN
+  (throttled 0.5 s) plus the 1 s ticker; every read goes through `open()`/`buffs()` so a
+  throw or `issecretvalue` means "don't know" = silent. Settings `demonalert`,
+  `stonecombat` (on), `demonlead` (10-120 s, default 30), `stonelead` (30-600 s, default
+  120); slash `demonalert|stonecombat [on|off]`, `demonlead S`, `stonelead S`, `sound [on|off]`.
+  *Subjugate Demon* (spells 1098/11725/11726 from the Forever spellbook export; "Lasts up
+  to 5 min" at every rank): a successful player cast starts a 300 s timer; the pet's
+  Subjugate/Enslave aura expiry replaces it when readable, and the aura also re-adopts a
+  demon after `/reload`. Marks at lead, lead/2 and 5 s (flash + sound, once each); banner
+  line inside the lead; "Demon broke free!" when the pet is gone 2 s (not through a loading
+  screen), "Your subjugated demon died!"; a summon cast (688/697/712/691), no pet after
+  the cast, a dead player, or a pet still there 10 s past the expected end clears silently.
+  A summoned pet never starts it. *Soulstone in combat* (level 18+, in combat only; the list
+  handles out of combat): alert once per availability when no stone of yours is on a living
+  groupmate, a stone is in the bags, its cooldown is readable and over (up to a 2 s global
+  cooldown is ignored), `IsUsableItem` isn't false and a target exists (your friendly player
+  target, else a living in-range groupmate with healer classes first, else yourself only when
+  alone; named with the class, never by role); re-arms when it stops being true or combat
+  ends/restarts. Your stone on a groupmate counts down at `stonelead`, half of it and 5 s
+  (the cast time + 30 min when the client gives no timer). Untested assumptions: the pet
+  unit carries a readable Subjugate aura in combat; `sourceUnit` of other players' auras is
+  readable in combat; `GetItemCooldown`/`IsUsableItem` work in combat; `UnitInRange` for
+  the range; `SOUNDKIT.ALARM_CLOCK_WARNING_3` exists (falls back to the raid warning);
+  `RaidNotice_AddMessage` is allowed in combat; a broken demon drops the `pet` unit.
   Prefers `C_UnitAuras.GetAuraDataByIndex`, falls back to `UnitBuff`; a Lua
   error is reported once in chat, not every tick. Download card
   `BuffsAddonCard` on the Macros page (below hover cast, which must stay in the

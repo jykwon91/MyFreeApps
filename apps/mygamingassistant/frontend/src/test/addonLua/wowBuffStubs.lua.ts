@@ -17,7 +17,10 @@ import { WOW_HUB_HELPERS } from "@/test/addonLua/wowHubStubs.lua";
  * secret value (issecretvalue). `C_UnitAuras = nil` leaves only
  * the older UnitBuff. Lines go into `out`: "row: ..." for each list row it
  * draws, "hidden" when the list hides, "flash: ..." for a mid-screen message,
- * "sound", "chat: ...", and "options: ..." for the settings window. `clear()`
+ * "sound", "chat: ...", and "options: ..." for the settings window. The combat banner's two lines are
+ * MGABuffsAlert1 and MGABuffsAlert2 (read their .text). `units.target` is the player's target (`.npc` or
+ * `.hostile` makes it a wrong choice for a Soulstone); `unusable[itemId] = true` makes IsUsableItem say no;
+ * `cooldowns[id] = { start = SECRET, duration = SECRET }` is a cooldown the client hides. `clear()`
  * empties `out`; `click(frame)` clicks a settings checkbox or button.
  */
 export const WOW_BUFF_STUBS = `
@@ -30,6 +33,8 @@ bags = { [4] = { 5509 } }
 inRange = {}
 function UnitInRange(u) return inRange[u] ~= false, true end
 cooldowns = {}
+unusable = {}
+function IsUsableItem(id) return not unusable[id], false end
 weaponEnchant = { has = true, ms = 3600000 }
 function GetWeaponEnchantInfo() return weaponEnchant.has, weaponEnchant.ms, 0, 1 end
 itemNames = {}
@@ -67,6 +72,8 @@ function UnitLevel(u) return units[u].level end
 function UnitName(u) return units[u] and units[u].name end
 function UnitIsConnected(u) return units[u].connected end
 function UnitIsDeadOrGhost(u) return units[u].dead end
+function UnitIsPlayer(u) return units[u] ~= nil and units[u].npc ~= true end
+function UnitIsFriend(_, u) return units[u] ~= nil and units[u].hostile ~= true end
 function UnitIsUnit(a, b) return units[a] ~= nil and units[a] == units[b] end
 function UnitAffectingCombat() return combat end
 function IsInRaid() return group == "raid" end

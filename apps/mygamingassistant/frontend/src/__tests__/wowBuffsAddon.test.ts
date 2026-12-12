@@ -603,7 +603,245 @@ describe("MGA Buffs slash command", () => {
 
   it("explains itself for anything else", () => {
     expect(run("", `clear(); ${slash("help")}`)).toEqual([
-      "chat: MGA Buffs: /mgabuffs opens the options. Shortcuts: status | durability | pet | armor | soulstone | healthstone | stone | food | group | party | minutes N | sound | unlock | lock | reset",
+      "chat: MGA Buffs: /mgabuffs opens the options. Shortcuts: status | durability | pet | armor | soulstone | healthstone | stone | food | group | party | demonalert on|off | stonecombat on|off | demonlead S | stonelead S | minutes N | sound on|off | unlock | lock | reset",
     ]);
+  });
+});
+
+const flashes = (lines: string[]): string[] => lines.filter((l) => l.startsWith("flash: ")).map((l) => l.slice(7));
+const sounds = (lines: string[]): number => lines.filter((l) => l === "sound").length;
+const BANNER = 'DEFAULT_CHAT_FRAME:AddMessage("banner=" .. MGABuffsAlert1.text .. "|" .. MGABuffsAlert2.text)';
+const banner = (lines: string[]): string => (lines.filter((l) => l.startsWith("chat: banner=")).slice(-1)[0] ?? "").slice("chat: banner=".length);
+
+describe("MGA Buffs Subjugate Demon countdown", () => {
+  const quiet = `${ARMORED}; ${FED}; ${STONE_IN_BAGS}; cooldowns[${MAJOR_SOULSTONE}] = { start = now, duration = 1800 }`;
+  const CAST = 'fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", 1098)';
+  const IN_COMBAT = 'combat = true; fire("PLAYER_REGEN_DISABLED")';
+  const advance = (seconds: number): string => `now = now + ${seconds}; tick()`;
+  /** Cast in combat, then step the clock to each (seconds since the cast). */
+  const afterCast = (steps: number[], setup = quiet): string[] => {
+    let elapsed = 0;
+    const then = steps.map((at) => {
+      const code = advance(at - elapsed);
+      elapsed = at;
+      return code;
+    });
+    return run(setup, `clear(); ${IN_COMBAT}; ${CAST}; ${then.join("; ")}; ${BANNER}`);
+  };
+
+  it("says nothing, shows nothing, with no subjugated demon", () => {
+    const lines = run(quiet, `clear(); ${IN_COMBAT}; ${advance(100)}; ${advance(200)}; ${BANNER}`);
+    expect(flashes(lines)).toEqual([]);
+    expect(sounds(lines)).toBe(0);
+    expect(banner(lines)).toBe("|");
+  });
+
+  it("counts down at 30, 15 and 5 seconds, once each, in combat", () => {
+    // 300 s demon: 31 s left is quiet, then each mark speaks once however many ticks follow.
+    const lines = afterCast([268, 269, 270, 271, 284, 285, 286, 294, 295, 296, 297]);
+    expect(flashes(lines)).toEqual(["Demon breaks free in 30 seconds!", "Demon breaks free in 15 seconds!", "Demon breaks free in 5 seconds!"]);
+    expect(sounds(lines)).toBe(3);
+  });
+
+  it("shows a big countdown banner only inside the lead time", () => {
+    expect(banner(afterCast([200]))).toBe("|");
+    expect(banner(afterCast([280]))).toBe("Subjugated demon: 0:20|");
+  });
+
+  it("takes the time from the demon's aura when the client lets it be read", () => {
+    const aura = `units.pet.buffs = { buff("Subjugate Demon", now + 100, { spellId = 11725 }) }`;
+    const lines = afterCast([70], `${quiet}; ${aura}`);
+    expect(flashes(lines)).toEqual(["Demon breaks free in 30 seconds!"]);
+    expect(banner(lines)).toBe("Subjugated demon: 0:30|");
+  });
+
+  it("still counts from the cast when the pet's auras are hidden", () => {
+    expect(flashes(afterCast([270], `${quiet}; units.pet.secret = true`))).toEqual(["Demon breaks free in 30 seconds!"]);
+  });
+
+  it("picks the timer up from the aura after a /reload", () => {
+    const setup = `${quiet}; units.pet.buffs = { buff("Subjugate Demon", now + 20, { spellId = 1098 }) }`;
+    expect(flashes(run(setup, `clear(); ${IN_COMBAT}; ${advance(1)}`))).toEqual(["Demon breaks free in 20 seconds!"]);
+  });
+
+  it("warns at the lead time you set, with 10 as the shortest", () => {
+    expect(flashes(afterCast([240, 270], `${quiet}; MGABuffsSettings = { demonlead = 60 }`))).toEqual([
+      "Demon breaks free in 60 seconds!",
+      "Demon breaks free in 30 seconds!",
+    ]);
+    const lines = run(quiet, `clear(); SlashCmdList.MGABUFFS("demonlead 3"); SlashCmdList.MGABUFFS("demonlead 10")`);
+    expect(lines.filter((l) => l.startsWith("chat: "))).toEqual([
+      "chat: MGA Buffs: give a number of seconds from 10 to 120, like /mgabuffs demonlead 10.",
+      "chat: MGA Buffs: warning 10 s before a subjugated demon breaks free.",
+    ]);
+  });
+
+  it("says the demon broke free when it goes early, after a moment, and the banner lingers then clears", () => {
+    const gone = run(quiet, `clear(); ${IN_COMBAT}; ${CAST}; ${advance(60)}; units.pet = nil; fire("UNIT_PET", "player"); ${advance(1)}; ${advance(2)}; ${BANNER}; ${advance(11)}; ${BANNER}`);
+    expect(flashes(gone)).toEqual(["Demon broke free!"]);
+    expect(sounds(gone)).toBe(1);
+    expect(gone.filter((l) => l.startsWith("chat: banner="))).toEqual(["chat: banner=Demon broke free!|", "chat: banner=|"]);
+  });
+
+  it("says so when the subjugated demon dies", () => {
+    const lines = run(quiet, `clear(); ${IN_COMBAT}; ${CAST}; ${advance(40)}; units.pet.dead = true; ${advance(1)}`);
+    expect(flashes(lines)).toEqual(["Your subjugated demon died!"]);
+  });
+
+  it("never fires for a demon you summoned", () => {
+    const summoned = run(quiet, `clear(); ${IN_COMBAT}; units.pet = nil; ${advance(5)}; units.pet = unit("WARRIOR", 60, "Imp"); ${advance(100)}; units.pet.dead = true; ${advance(1)}; units.pet = nil; ${advance(5)}; ${BANNER}`);
+    expect(flashes(summoned)).toEqual([]);
+    expect(banner(summoned)).toBe("|");
+    // Summoning over a subjugated demon swaps it on purpose.
+    const swapped = run(quiet, `clear(); ${IN_COMBAT}; ${CAST}; ${advance(30)}; fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", 688); units.pet = nil; ${advance(5)}; units.pet = unit("WARRIOR", 60, "Imp"); ${advance(250)}`);
+    expect(flashes(swapped)).toEqual([]);
+  });
+
+  it("stays quiet when the cast brought no demon, and through a loading screen", () => {
+    expect(flashes(run(quiet, `clear(); ${IN_COMBAT}; units.pet = nil; ${CAST}; ${advance(6)}; ${advance(5)}`))).toEqual([]);
+    const loading = run(quiet, `clear(); ${IN_COMBAT}; ${CAST}; ${advance(30)}; fire("PLAYER_ENTERING_WORLD"); units.pet = nil; ${advance(3)}; ${advance(2)}; units.pet = unit("WARRIOR", 60, "Imp"); ${advance(2)}`);
+    expect(flashes(loading)).toEqual([]);
+  });
+
+  it("stays quiet for other classes, without the spell, with the setting off, with the sound off, and while you are dead", () => {
+    const mage = 'units.player = unit("MAGE", 60, "Me")';
+    expect(flashes(afterCast([270], `${quiet}; ${mage}`))).toEqual([]);
+    expect(flashes(afterCast([270], `${quiet}; for _, id in ipairs({ 1098, 11725, 11726 }) do knownSpells[id] = false end`))).toEqual([]);
+    expect(flashes(run(quiet, `clear(); SlashCmdList.MGABUFFS("demonalert off"); ${IN_COMBAT}; ${CAST}; ${advance(270)}; ${BANNER}`))).toEqual([]);
+    const mute = run(quiet, `clear(); SlashCmdList.MGABUFFS("sound off"); ${IN_COMBAT}; ${CAST}; ${advance(270)}; ${BANNER}`);
+    expect(flashes(mute)).toEqual([]);
+    expect(sounds(mute)).toBe(0);
+    expect(banner(mute)).toBe("Subjugated demon: 0:30|");
+    expect(banner(run(quiet, `clear(); ${IN_COMBAT}; ${CAST}; units.player.dead = true; ${advance(270)}; ${BANNER}`))).toBe("|");
+  });
+
+  it("says once when the mid-screen flash breaks, and keeps the banner", () => {
+    const lines = run(quiet, `clear(); RaidNotice_AddMessage = function() error("no frame") end; ${IN_COMBAT}; ${CAST}; ${advance(270)}; ${advance(15)}; ${BANNER}`);
+    expect(lines.filter((l) => l.startsWith("chat: MGA Buffs: can't flash reminders mid-screen:"))).toHaveLength(1);
+    expect(banner(lines)).toBe("Subjugated demon: 0:15|");
+  });
+});
+
+describe("MGA Buffs Soulstone in combat", () => {
+  const party = `${ARMORED}; ${FED}; ${STONE_IN_BAGS}; group = "party"; units.party1 = unit("WARRIOR", 60, "Bob"); units.party2 = unit("PRIEST", 60, "Pia")`;
+  const IN_COMBAT = 'combat = true; fire("PLAYER_REGEN_DISABLED")';
+  const advance = (seconds: number): string => `now = now + ${seconds}; tick()`;
+  const mine = (expires: string): string => `buff("Soulstone Resurrection", ${expires}, { spellId = ${SOULSTONE_BUFF} })`;
+  const ON_BOB = (expires: string): string => `units.party1.buffs = { ${mine(expires)} }`;
+
+  it("alerts the moment a ready stone could go on someone, once, naming a healer class", () => {
+    const lines = run(party, `clear(); ${IN_COMBAT}; ${advance(1)}; ${advance(1)}; ${BANNER}`);
+    expect(flashes(lines)).toEqual(["Soulstone ready: Pia (Priest)"]);
+    expect(sounds(lines)).toBe(1);
+    expect(banner(lines)).toBe("Soulstone ready: Pia (Priest)|");
+  });
+
+  it("prefers your friendly player target, and skips a hostile or non-player one", () => {
+    expect(flashes(run(party, `clear(); units.target = unit("MAGE", 60, "Tank"); ${IN_COMBAT}`))).toEqual(["Soulstone ready: Tank (your target)"]);
+    expect(flashes(run(party, `clear(); units.target = unit("MAGE", 60, "Foe", { hostile = true }); ${IN_COMBAT}`))).toEqual(["Soulstone ready: Pia (Priest)"]);
+    expect(flashes(run(party, `clear(); units.target = unit("MAGE", 60, "Guard", { npc = true }); ${IN_COMBAT}`))).toEqual(["Soulstone ready: Pia (Priest)"]);
+  });
+
+  it("skips groupmates who are dead or out of range, and says yourself only when alone", () => {
+    const far = `${party}; inRange.party2 = false`;
+    expect(flashes(run(far, `clear(); ${IN_COMBAT}`))).toEqual(["Soulstone ready: Bob (Warrior)"]);
+    expect(flashes(run(`${far}; units.party1.dead = true`, `clear(); ${IN_COMBAT}`))).toEqual([]);
+    expect(flashes(run(`${ARMORED}; ${FED}; ${STONE_IN_BAGS}`, `clear(); ${IN_COMBAT}`))).toEqual(["Soulstone ready: yourself"]);
+  });
+
+  it("alerts again each time it becomes available: cooldown over, or the stone's target released", () => {
+    const then = `clear(); ${ON_BOB("now + 1500")}; ${IN_COMBAT}; ${advance(1)}; ${advance(1)}`;
+    // A stone of yours on a living groupmate: nothing to say.
+    expect(flashes(run(party, then))).toEqual([]);
+    // It runs out or is used up, and the stone is ready again.
+    expect(flashes(run(party, `${then}; units.party1.buffs = {}; ${advance(1)}; ${advance(1)}`))).toEqual(["Soulstone ready: Pia (Priest)"]);
+    // Used: on cooldown, then ready once the cooldown ends.
+    const cooled = `clear(); cooldowns[${MAJOR_SOULSTONE}] = { start = now, duration = 1800 }; ${IN_COMBAT}; ${advance(1)}; cooldowns[${MAJOR_SOULSTONE}] = nil; ${advance(1)}; ${advance(1)}`;
+    expect(flashes(run(party, cooled))).toEqual(["Soulstone ready: Pia (Priest)"]);
+    // A cooldown ending is noticed from the game's own event, not only the next tick.
+    const event = `clear(); cooldowns[${MAJOR_SOULSTONE}] = { start = now, duration = 1800 }; ${IN_COMBAT}; cooldowns[${MAJOR_SOULSTONE}] = nil; now = now + 1; fire("BAG_UPDATE_COOLDOWN")`;
+    expect(flashes(run(party, event))).toEqual(["Soulstone ready: Pia (Priest)"]);
+    // Ready at the start of the fight, used, ready again: two alerts.
+    const reused = `clear(); ${IN_COMBAT}; cooldowns[${MAJOR_SOULSTONE}] = { start = now, duration = 1800 }; ${advance(1)}; cooldowns[${MAJOR_SOULSTONE}] = nil; ${advance(1)}`;
+    expect(flashes(run(party, reused))).toEqual(["Soulstone ready: Pia (Priest)", "Soulstone ready: Pia (Priest)"]);
+    const second = run(party, `clear(); ${IN_COMBAT}; combat = false; fire("PLAYER_REGEN_ENABLED"); ${IN_COMBAT}`);
+    expect(flashes(second)).toEqual(["Soulstone ready: Pia (Priest)", "Soulstone ready: Pia (Priest)"]);
+  });
+
+  it("counts down your stone on a groupmate about to run out, once per mark", () => {
+    const lines = run(party, `clear(); ${ON_BOB("now + 125")}; ${IN_COMBAT}; ${advance(6)}; ${advance(1)}; ${advance(60)}; ${advance(50)}; ${advance(5)}; ${advance(1)}; ${BANNER}`);
+    expect(flashes(lines)).toEqual(["Soulstone on Bob runs out in 1:59!", "Soulstone on Bob runs out in 0:58!", "Soulstone on Bob runs out in 0:03!"]);
+    expect(banner(lines)).toBe("Soulstone on Bob: 0:02|");
+    expect(flashes(run(party, `clear(); ${ON_BOB("now + 700")}; ${IN_COMBAT}; ${advance(30)}`))).toEqual([]);
+  });
+
+  it("reads the cooldown, usability and aura of a stone only as far as the client shows them", () => {
+    expect(flashes(run(party, `clear(); cooldowns[${MAJOR_SOULSTONE}] = { start = SECRET, duration = SECRET }; ${IN_COMBAT}; ${advance(1)}`))).toEqual([]);
+    expect(flashes(run(party, `clear(); unusable[${MAJOR_SOULSTONE}] = true; ${IN_COMBAT}; ${advance(1)}`))).toEqual([]);
+    expect(flashes(run(party, `clear(); units.party1.secret = true; ${IN_COMBAT}; ${advance(1)}`))).toEqual([]);
+    expect(flashes(run(party, `clear(); GetItemCooldown = nil; C_Container.GetItemCooldown = function() error("blocked in combat") end; ${IN_COMBAT}; ${advance(1)}`))).toEqual([]);
+    // Back in view later: it speaks then, once.
+    const later = run(party, `clear(); units.party1.secret = true; ${IN_COMBAT}; ${advance(1)}; units.party1.secret = false; ${advance(1)}; ${advance(1)}`);
+    expect(flashes(later)).toEqual(["Soulstone ready: Pia (Priest)"]);
+  });
+
+  it("stays quiet out of combat, for other classes and low levels, with the setting off, and while dead", () => {
+    expect(flashes(run(party, `clear(); ${advance(1)}; ${advance(1)}`))).toEqual([]);
+    expect(flashes(run(`${party}; units.player = unit("MAGE", 60, "Me")`, `clear(); ${IN_COMBAT}`))).toEqual([]);
+    expect(flashes(run(`${party}; units.player.level = 15`, `clear(); ${IN_COMBAT}`))).toEqual([]);
+    expect(flashes(run(party, `clear(); SlashCmdList.MGABUFFS("stonecombat off"); clear(); ${IN_COMBAT}; ${advance(1)}`))).toEqual([]);
+    expect(flashes(run(party, `clear(); units.player.dead = true; ${IN_COMBAT}`))).toEqual([]);
+  });
+
+  it("says nothing with no stone in your bags", () => {
+    expect(flashes(run(`${party}; bags[0] = nil`, `clear(); ${IN_COMBAT}`))).toEqual([]);
+  });
+});
+
+describe("MGA Buffs combat settings", () => {
+  const quiet = `${ARMORED}; ${FED}; units.player.level = 15`;
+  const slash = (msg: string): string => `SlashCmdList.MGABUFFS(${JSON.stringify(msg)})`;
+
+  it("turns the combat alerts off and on from the slash command, with on|off or as a toggle", () => {
+    const lines = run(quiet, `clear(); ${slash("demonalert off")}; ${slash("demonalert off")}; ${slash("demonalert")}; ${slash("stonecombat off")}; ${slash("sound off")}; ${slash("sound on")}`);
+    expect(lines.filter((l) => l.startsWith("chat: "))).toEqual([
+      "chat: MGA Buffs: demonalert reminders off.",
+      "chat: MGA Buffs: demonalert reminders off.",
+      "chat: MGA Buffs: demonalert reminders on.",
+      "chat: MGA Buffs: stonecombat reminders off.",
+      "chat: MGA Buffs: sound and mid-screen flash off.",
+      "chat: MGA Buffs: sound and mid-screen flash on.",
+    ]);
+  });
+
+  it("keeps the settings window in step with the shortcuts, and the shortcuts with the window", () => {
+    const lines = run(
+      quiet,
+      `${slash("demonalert off")}; ${slash("demonlead 45")}; ${slash("stonelead 200")}
+       DEFAULT_CHAT_FRAME:AddMessage("a=" .. tostring(MGABuffsOptions_demonalert:GetChecked()) .. " " .. MGABuffsOptions_demonLeadText.text .. " " .. MGABuffsOptions_stoneLeadText.text)
+       click(MGABuffsOptions_demonalert); click(MGABuffsOptions_stonecombat); click(MGABuffsOptions_demonPlus); click(MGABuffsOptions_stoneMinus)
+       DEFAULT_CHAT_FRAME:AddMessage("b=" .. tostring(MGABuffsSettings.demonalert) .. " " .. tostring(MGABuffsSettings.stonecombat) .. " " .. MGABuffsSettings.demonlead .. " " .. MGABuffsSettings.stonelead)`,
+    );
+    expect(lines.filter((l) => l.startsWith("chat: a=") || l.startsWith("chat: b="))).toEqual(["chat: a=false 45 seconds 200 seconds", "chat: b=true false 50 195"]);
+  });
+
+  it("keeps the steppers inside their ranges and rejects a bad stone lead", () => {
+    const lines = run(quiet, `for _ = 1, 30 do click(MGABuffsOptions_demonMinus) end; for _ = 1, 200 do click(MGABuffsOptions_stonePlus) end
+      DEFAULT_CHAT_FRAME:AddMessage("r=" .. MGABuffsSettings.demonlead .. " " .. MGABuffsSettings.stonelead); ${slash("stonelead 10")}`);
+    expect(lines.slice(-2)).toEqual(["chat: r=10 600", "chat: MGA Buffs: give a number of seconds from 30 to 600, like /mgabuffs stonelead 30."]);
+  });
+
+  it("mentions the combat alerts in status, and starts everything on", () => {
+    const lines = run(quiet, `clear(); ${slash("status")}`);
+    expect(lines.slice(-1)[0]).toBe("chat: MGA Buffs: in combat: Subjugate Demon countdown on (from 30 s), Soulstone alerts on (expiring from 120 s).");
+  });
+
+  it("moves the combat banner with the list and puts it back with Reset", () => {
+    const saved = run(quiet, `MGABuffsAlertFrame.point = { "LEFT", "LEFT", 40, 12 }; MGABuffsAlertFrame.scripts.OnDragStop(MGABuffsAlertFrame); DEFAULT_CHAT_FRAME:AddMessage(table.concat(MGABuffsSettings.alertPoint, ","))`);
+    expect(saved.slice(-1)[0]).toBe("chat: LEFT,LEFT,40,12");
+    const reset = run(quiet, `MGABuffsSettings.alertPoint = { "LEFT", "LEFT", 40, 12 }; click(MGABuffsOptions_reset); DEFAULT_CHAT_FRAME:AddMessage(tostring(MGABuffsSettings.alertPoint) .. " " .. table.concat(MGABuffsAlertFrame.point, ","))`);
+    expect(reset.slice(-1)[0]).toBe("chat: nil TOP,TOP,0,-260");
+    const unlocked = run(quiet, `clear(); click(MGABuffsOptions_unlock); ${BANNER}`);
+    expect(banner(unlocked)).toBe("MGA Buffs combat alerts: drag me, then lock|");
   });
 });

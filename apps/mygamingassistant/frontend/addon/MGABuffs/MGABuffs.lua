@@ -20,6 +20,16 @@
 -- Warnings show in a small movable list with icons. A new one also flashes mid-screen with a
 -- sound. In combat, dead or a ghost, the list hides: buffs wait until you can do something.
 --
+-- Two things are loud in combat too, in their own big movable banner (never the list):
+--   Subjugate Demon: only while a demon you subjugated is your pet. A countdown from `demonlead`
+--              seconds out (and half that, and 5), each with a flash and sound, then "Demon broke
+--              free!" if it goes. A demon you summoned never counts.
+--   Soulstone in combat (Warlocks from level 18): the moment a ready stone in your bags could go on
+--              a living, near, friendly player (and none of yours is on a living groupmate), once
+--              each time that becomes true; and your stone on a groupmate running out, counted down
+--              from `stonelead` seconds. Anything the client hides from addons in combat stays silent.
+--   Neither reads the combat log.
+--
 -- Everything is set in the MGA settings window (the minimap button's right-click, or Options >
 -- AddOns > MGA; MGAHub.lua builds it, this addon fills its Buffs section). The commands below
 -- are shortcuts for the same settings.
@@ -28,7 +38,9 @@
 --   /mgabuffs status          what's on, and what's missing right now
 --   /mgabuffs armor           turn a check off or on (also: pet, soulstone, healthstone, stone, food, group, party, durability)
 --   /mgabuffs minutes 5       warn this many minutes before a buff runs out (1-30, default 3)
---   /mgabuffs sound           turn the sound and mid-screen flash off or on
+--   /mgabuffs sound           turn the sound and mid-screen flash off or on (sound on | sound off)
+--   /mgabuffs demonalert      the Subjugate Demon countdown (demonalert on | off), demonlead 30 (10-120 s)
+--   /mgabuffs stonecombat     the in-combat Soulstone alerts (stonecombat on | off), stonelead 120 (30-600 s)
 --   /mgabuffs unlock | lock   drag the list somewhere else, then lock it
 --   /mgabuffs reset           put the list back where it started
 
@@ -44,7 +56,7 @@ local PET_RETURN_SECONDS = 3
 local SOULSTONE_SECONDS = 30 * 60
 local FOOD_ICON = "Interface\\Icons\\Spell_Misc_Food"
 local CHECKS = { "durability", "pet", "armor", "soulstone", "healthstone", "stone", "food", "group", "party" }
-local DEFAULTS = { durability = true, pet = true, armor = true, soulstone = true, healthstone = true, stone = true, food = true, group = true, party = true, minutes = 3, sound = true, locked = true }
+local DEFAULTS = { demonalert = true, stonecombat = true, demonlead = 30, stonelead = 120, durability = true, pet = true, armor = true, soulstone = true, healthstone = true, stone = true, food = true, group = true, party = true, minutes = 3, sound = true, locked = true }
 local PARTY_NAMES_SHOWN = 3
 local BROKEN_ICON = "Interface\\Icons\\Trade_BlackSmithing"
 -- Inventory slot ids of everything that can wear out.
@@ -53,6 +65,26 @@ local DURABILITY_SLOTS = {
   { 10, "hands" }, { 16, "main hand" }, { 17, "off hand" }, { 18, "ranged" },
 }
 local DEFAULT_POINT = { "TOP", "TOP", 0, -140 }
+local DEFAULT_ALERT_POINT = { "TOP", "TOP", 0, -260 }
+local ALERT_WIDTH = 640
+local ALERT_LINE_HEIGHT = 40
+local ALERT_FONT_SIZE = 30
+local DEMON_LEAD_RANGE = { 10, 120 }
+local STONE_LEAD_RANGE = { 30, 600 }
+local LEAD_STEP = 5
+-- The last warning always comes at 5 seconds, whatever the lead.
+local FINAL_WARNING_SECONDS = 5
+-- A pet gone this long (not a loading screen) means the demon is gone.
+local DEMON_GONE_SECONDS = 2
+local DEMON_LOADING_SECONDS = 6
+-- The demon never showed up after the cast: nothing was subjugated, so say nothing.
+local DEMON_NEVER_ARRIVED_SECONDS = 4
+-- Still your pet this long past its expected end: the timer was wrong, so stop quietly.
+local DEMON_OVERRUN_SECONDS = 10
+local BROKE_FREE_SHOWN_SECONDS = 10
+-- An item's cooldown this short is the global cooldown, not a used stone.
+local GLOBAL_COOLDOWN_SECONDS = 2
+local COOLDOWN_EVENT_THROTTLE = 0.5
 
 local WARN = { 1, 0.82, 0 }
 local URGENT = { 1, 0.35, 0.25 }
@@ -132,7 +164,8 @@ end
 
 for _, armor in pairs(ARMOR) do armor.nameSet = set(armor.names) end
 for _, buff in ipairs(GROUP_BUFFS) do buff.nameSet = set(buff.names) end
-local CHECK_SET = set(CHECKS)
+local TOGGLE_SET = set(CHECKS)
+TOGGLE_SET.demonalert, TOGGLE_SET.stonecombat = true, true
 
 -- A unit that just joined may not have its name loaded yet.
 local function nameOf(unit)
@@ -145,6 +178,14 @@ local hidden = false
 
 local function isSecret(value)
   return issecretvalue ~= nil and issecretvalue(value) == true
+end
+
+-- Calls a client function the way combat needs it: nil when it throws or hands back a hidden
+-- value, so the caller stays silent instead of guessing. Returns the first three results.
+local function open(fn, ...)
+  local ok, a, b, c = pcall(fn, ...)
+  if not ok or isSecret(a) or isSecret(b) or isSecret(c) then return nil end
+  return a, b, c
 end
 
 -- Each helpful aura on a unit as { name, icon, expires, mine, spellId }. Forever runs the modern
@@ -274,12 +315,21 @@ local function near(unit)
   return inRange or not checked
 end
 
-local function itemCooldownLeft(itemId, now)
+-- Seconds left on an item's cooldown and the cooldown's length; nil when the client won't say.
+local function readCooldown(itemId, now)
   local get = (C_Container and C_Container.GetItemCooldown) or (C_Item and C_Item.GetItemCooldown) or GetItemCooldown
-  if not get then return 0 end
-  local start, duration = get(itemId)
-  if not start or start == 0 or not duration then return 0 end
-  return math.max(0, start + duration - now)
+  if not get then return 0, 0 end
+  local start, duration = open(get, itemId)
+  if not start then return nil end
+  if start == 0 or not duration then return 0, 0 end
+  return math.max(0, start + duration - now), duration
+end
+
+-- nil when the client can't say whether you can use the item right now.
+local function itemUsable(itemId)
+  local get = IsUsableItem or (C_Item and C_Item.IsUsableItem)
+  if not get then return true end
+  return (open(get, itemId))
 end
 
 local petQuietUntil = 0
@@ -335,7 +385,8 @@ local function soulstoneWarning(units, now)
   local inBags = bagItems()
   for _, itemId in ipairs(SOULSTONE_ITEMS) do
     if inBags[itemId] then
-      if itemCooldownLeft(itemId, now) > 0 then return nil end
+      local left = readCooldown(itemId, now)
+      if left == nil or left > 0 then return nil end
       local onWho = #units > 1 and "someone" or "yourself"
       return { key = "soulstone-ready", icon = SOULSTONE_ICON, text = "Soulstone ready: put it on " .. onWho, urgent = true }
     end
@@ -576,11 +627,24 @@ local function render(warnings)
 end
 
 local flashWorks = true
-local function flash(text)
+local function flash(text, strong)
   if RaidNotice_AddMessage and RaidWarningFrame then
     RaidNotice_AddMessage(RaidWarningFrame, text, ChatTypeInfo and ChatTypeInfo["RAID_WARNING"] or { r = 1, g = 0.82, b = 0 })
   end
-  if PlaySound then PlaySound(SOUNDKIT and SOUNDKIT.RAID_WARNING or 8959) end
+  local kit = SOUNDKIT or {}
+  if PlaySound then PlaySound((strong and kit.ALARM_CLOCK_WARNING_3) or kit.RAID_WARNING or 8959) end
+end
+
+-- A mid-screen message with a sound, unless the sound setting is off or the flash broke earlier.
+-- `strong` picks the louder alarm sound where the client has one.
+local function shout(text, strong)
+  if not flashWorks or not settings().sound then return end
+  local ok, problem = pcall(flash, text, strong)
+  if not ok then
+    -- The list and banner still work; only the flash and sound stop, for this session.
+    flashWorks = false
+    say("can't flash reminders mid-screen: " .. tostring(problem) .. ". The list still shows them.")
+  end
 end
 
 -- A warning that wasn't showing a moment ago flashes mid-screen once, with a sound.
@@ -592,17 +656,283 @@ local function alert(warnings)
       now[key] = true
       new = new or not alerted[key]
     end
-    if seeded and flashWorks and new and settings().sound then
-      local ok, problem = pcall(flash, w.text)
-      if not ok then
-        -- The list still works; only the flash and sound stop, for this session.
-        flashWorks = false
-        say("can't flash reminders mid-screen: " .. tostring(problem) .. ". The list still shows them.")
-      end
-    end
+    if seeded and new then shout(w.text) end
   end
   alerted = now
   seeded = true
+end
+
+-- Combat alerts ----------------------------------------------------------------
+-- Their own banner, always shown while something is on: unlike the list it stays up in combat.
+-- Every read here goes through open()/buffs(): a hidden or refused value means "don't know", and
+-- not knowing says nothing.
+
+-- Names and ids from the Forever client (spellbook export): Subjugate Demon ranks 1-3, "Lasts up to 5 min".
+local SUBJUGATE_SPELLS = { 1098, 11725, 11726 }
+local SUBJUGATE_SET = set(SUBJUGATE_SPELLS)
+local SUBJUGATE_NAMES = set({ "Subjugate Demon", "Enslave Demon" })
+local DEMON_SECONDS = 5 * 60
+-- Summon Imp, Voidwalker, Succubus, Felhunter: a new pet replaces a subjugated one on purpose.
+local SUMMON_SET = set({ 688, 697, 712, 691 })
+local HEALER_CLASSES = set({ "PRIEST", "PALADIN", "DRUID", "SHAMAN" })
+
+local demon = nil       -- the subjugated demon being timed, or nil
+local demonEnded = nil  -- { text, untilTime }: the "broke free" line, shown a while
+local stoneReady = false
+local stoneFired = {}
+local stoneBanner = nil -- { text, color } while a Soulstone alert is up
+
+-- The seconds-left marks that get a flash: the lead, half of it, and 5, largest first.
+local function thresholds(lead)
+  local list, seen = {}, {}
+  for _, t in ipairs({ lead, math.ceil(lead / 2), FINAL_WARNING_SECONDS }) do
+    if t <= lead and not seen[t] then
+      seen[t] = true
+      table.insert(list, t)
+    end
+  end
+  return list
+end
+
+-- The smallest mark `remaining` has just passed, once each; nil when there's nothing new.
+local function crossed(fired, remaining, lead)
+  local hit
+  for _, t in ipairs(thresholds(lead)) do
+    if remaining <= t and not fired[t] then
+      fired[t] = true
+      hit = t
+    end
+  end
+  return hit
+end
+
+local function clock(seconds)
+  local total = math.max(0, math.ceil(seconds))
+  return string.format("%d:%02d", math.floor(total / 60), total % 60)
+end
+
+local function demonApplies()
+  local s = settings()
+  return s.demonalert and classOf("player") == "WARLOCK" and knowsAny(SUBJUGATE_SPELLS)
+end
+
+-- The Subjugate aura on your pet, if the client lets addons read it in combat.
+local function demonAura()
+  local list = buffs("pet")
+  if not list then return nil end
+  for _, aura in ipairs(list) do
+    if SUBJUGATE_SET[aura.spellId] or SUBJUGATE_NAMES[aura.name] then return aura end
+  end
+end
+
+local function startDemon(now)
+  demon = { castAt = now, expires = now + DEMON_SECONDS, seen = false, fired = {} }
+  demonEnded = nil
+end
+
+-- text nil: the demon left without anything to warn about.
+local function endDemon(now, text)
+  demon = nil
+  if not text then return end
+  demonEnded = { text = text, untilTime = now + BROKE_FREE_SHOWN_SECONDS }
+  shout(text, true)
+end
+
+local function demonTick(now)
+  if demonEnded and now >= demonEnded.untilTime then demonEnded = nil end
+  if not demonApplies() or UnitIsDeadOrGhost("player") then
+    demon, demonEnded = nil, nil
+    return
+  end
+  local pet = UnitExists("pet")
+  local petDead = pet and UnitIsDeadOrGhost("pet")
+  if not demon then
+    -- After a /reload there is no cast to see: pick the timer up from the aura when it can be read.
+    local aura = pet and not petDead and demonAura()
+    if aura and aura.expires > 0 then
+      demon = { castAt = now, expires = aura.expires, seen = true, fired = {} }
+    end
+    return
+  end
+  if pet then
+    demon.seen, demon.absentSince = true, nil
+    local aura = demonAura()
+    if aura and aura.expires > 0 then demon.expires = aura.expires end
+  else
+    demon.absentSince = demon.absentSince or now
+  end
+  if petDead then return endDemon(now, "Your subjugated demon died!") end
+  if not pet and not (demon.loadingUntil and now < demon.loadingUntil) then
+    if not demon.seen then
+      if now - demon.castAt >= DEMON_NEVER_ARRIVED_SECONDS then return endDemon(now, nil) end
+    elseif now - demon.absentSince >= DEMON_GONE_SECONDS then
+      return endDemon(now, "Demon broke free!")
+    end
+  end
+  local remaining = demon.expires - now
+  if pet and remaining < -DEMON_OVERRUN_SECONDS then
+    demon = nil
+    return
+  end
+  local hit = crossed(demon.fired, remaining, settings().demonlead)
+  if hit and remaining > 0 then
+    shout("Demon breaks free in " .. math.ceil(remaining) .. " seconds!", hit <= FINAL_WARNING_SECONDS)
+  end
+end
+
+-- Someone a stone could go on right now: your friendly player target, else a living groupmate in
+-- range (a healer class first), else yourself when you are alone. Nil when there is no one.
+local function stoneTarget(units)
+  local function fits(unit)
+    return present(unit) and (not UnitIsPlayer or UnitIsPlayer(unit)) and (not UnitIsFriend or UnitIsFriend("player", unit)) and near(unit)
+  end
+  if UnitExists("target") and not UnitIsUnit("target", "player") and fits("target") then return "target" end
+  local first
+  for _, unit in ipairs(units) do
+    if not UnitIsUnit(unit, "player") and fits(unit) then
+      if HEALER_CLASSES[classOf(unit)] then return unit end
+      first = first or unit
+    end
+  end
+  if first then return first end
+  if #units == 1 then return "player" end
+end
+
+local function stoneTargetText(unit)
+  if unit == "player" then return "yourself" end
+  local text = nameOf(unit)
+  if unit == "target" then return text .. " (your target)" end
+  local class = UnitClass(unit)
+  return class and (text .. " (" .. class .. ")") or text
+end
+
+-- What the Soulstone is doing for you: { kind = "on", unit, expires } (yours on a living
+-- groupmate), { kind = "ready", unit } (nothing on anyone and you can use a stone on `unit`),
+-- { kind = "none" }, or nil when the client hides what's needed to tell.
+local function stoneState(units, now)
+  for _, unit in ipairs(units) do
+    local list = buffs(unit)
+    if not list then return nil end
+    for _, aura in ipairs(list) do
+      if aura.mine and (SOULSTONE_BUFFS[aura.spellId] or aura.name == SOULSTONE_BUFF) and present(unit) then
+        local expires = aura.expires
+        local cast = settings().lastSoulstoneCast
+        if expires == 0 and cast then expires = cast + SOULSTONE_SECONDS end
+        return { kind = "on", unit = unit, expires = expires }
+      end
+    end
+  end
+  local inBags = bagItems()
+  for _, itemId in ipairs(SOULSTONE_ITEMS) do
+    if inBags[itemId] then
+      local left, duration = readCooldown(itemId, now)
+      if left == nil then return nil end
+      if left > 0 and duration > GLOBAL_COOLDOWN_SECONDS then return { kind = "none" } end
+      local usable = itemUsable(itemId)
+      if usable == nil then return nil end
+      if not usable then return { kind = "none" } end
+      local unit = stoneTarget(units)
+      if not unit then return { kind = "none" } end
+      return { kind = "ready", unit = unit }
+    end
+  end
+  return { kind = "none" }
+end
+
+local function stoneTick(now)
+  local s = settings()
+  stoneBanner = nil
+  if not s.stonecombat or not UnitAffectingCombat("player") or UnitIsDeadOrGhost("player")
+      or classOf("player") ~= "WARLOCK" or UnitLevel("player") < SOULSTONE_LEVEL then
+    stoneReady, stoneFired = false, {}
+    return
+  end
+  local units = groupUnits()
+  local state = stoneState(units, now)
+  -- Unknown: keep what was said so far, so the alert doesn't repeat when the client shows it again.
+  if not state then return end
+  if state.kind == "ready" then
+    stoneFired = {}
+    local text = "Soulstone ready: " .. stoneTargetText(state.unit)
+    if not stoneReady then
+      stoneReady = true
+      shout(text, true)
+    end
+    stoneBanner = { text = text, color = URGENT }
+    return
+  end
+  stoneReady = false
+  if state.kind ~= "on" or state.expires == 0 then
+    stoneFired = {}
+    return
+  end
+  local left = state.expires - now
+  if left > s.stonelead then
+    stoneFired = {}
+    return
+  end
+  if left <= 0 then return end
+  local hit = crossed(stoneFired, left, s.stonelead)
+  local who = nameOf(state.unit)
+  if hit then shout("Soulstone on " .. who .. " runs out in " .. clock(left) .. "!", hit <= FINAL_WARNING_SECONDS) end
+  stoneBanner = { text = "Soulstone on " .. who .. ": " .. clock(left), color = left <= s.stonelead / 2 and URGENT or WARN }
+end
+
+local alertFrame = CreateFrame("Frame", "MGABuffsAlertFrame", UIParent)
+alertFrame:SetSize(ALERT_WIDTH, ALERT_LINE_HEIGHT * 2)
+alertFrame:SetClampedToScreen(true)
+alertFrame:SetMovable(true)
+alertFrame:RegisterForDrag("LeftButton")
+alertFrame:SetScript("OnDragStart", function(self) self:StartMoving() end)
+alertFrame:SetScript("OnDragStop", function(self)
+  self:StopMovingOrSizing()
+  local point, _, relativePoint, x, y = self:GetPoint()
+  settings().alertPoint = { point, relativePoint, x, y }
+end)
+alertFrame:Hide()
+
+local alertLines = {}
+for i = 1, 2 do
+  local text = alertFrame:CreateFontString("MGABuffsAlert" .. i, "OVERLAY", "GameFontNormalHuge")
+  text:SetFont(STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF", ALERT_FONT_SIZE, "OUTLINE")
+  text:SetPoint("TOP", alertFrame, "TOP", 0, -(i - 1) * ALERT_LINE_HEIGHT)
+  alertLines[i] = text
+end
+
+local function placeAlert()
+  local p = settings().alertPoint or DEFAULT_ALERT_POINT
+  alertFrame:ClearAllPoints()
+  alertFrame:SetPoint(p[1], UIParent, p[2], p[3], p[4])
+end
+
+local function renderAlerts(now)
+  local lines = {}
+  local lead = settings().demonlead
+  if demonEnded then
+    table.insert(lines, { text = demonEnded.text, color = URGENT })
+  elseif demon and demon.expires - now <= lead and demon.expires - now > 0 then
+    local remaining = demon.expires - now
+    table.insert(lines, { text = "Subjugated demon: " .. clock(remaining), color = remaining <= lead / 2 and URGENT or WARN })
+  end
+  if stoneBanner then table.insert(lines, stoneBanner) end
+  local unlocked = not settings().locked
+  if unlocked and #lines == 0 then
+    lines[1] = { text = "MGA Buffs combat alerts: drag me, then lock", color = WARN }
+  end
+  for i, row in ipairs(alertLines) do
+    local line = lines[i]
+    row:SetText(line and line.text or "")
+    if line then row:SetTextColor(line.color[1], line.color[2], line.color[3]) end
+  end
+  alertFrame:EnableMouse(unlocked)
+  if #lines > 0 then alertFrame:Show() else alertFrame:Hide() end
+end
+
+local function alertsUpdate()
+  local now = GetTime()
+  demonTick(now)
+  stoneTick(now)
+  renderAlerts(now)
 end
 
 local function update()
@@ -615,7 +945,14 @@ end
 
 local failing = false
 local wasHidden = false
+local alertsFailing = false
+local lastCheck = 0
 local function check()
+  lastCheck = GetTime()
+  -- Apart from the list: a failure in one doesn't stop the other, and each says so once.
+  local alertsOk, alertsProblem = pcall(alertsUpdate)
+  if not alertsOk and not alertsFailing then say("stopped checking combat alerts: " .. tostring(alertsProblem) .. ". Tell MyGamingAssistant.") end
+  alertsFailing = not alertsOk
   local ok, problem = pcall(update)
   -- Said once each time the game starts hiding buffs, not every second.
   if hidden and not wasHidden then say("the game is hiding buffs here, so buff reminders pause until it shows them again.") end
@@ -653,6 +990,14 @@ local function setSound(on)
   applied()
 end
 
+local function setLead(key, range, n)
+  settings()[key] = math.max(range[1], math.min(range[2], math.floor(n)))
+  applied()
+end
+
+local function setDemonLead(n) setLead("demonlead", DEMON_LEAD_RANGE, n) end
+local function setStoneLead(n) setLead("stonelead", STONE_LEAD_RANGE, n) end
+
 local function setLocked(on)
   settings().locked = on
   applied()
@@ -660,12 +1005,21 @@ end
 
 local function resetPosition()
   settings().point = nil
+  settings().alertPoint = nil
   place()
+  placeAlert()
   applied()
 end
 
 local function onOff(value)
   return value and "on" or "off"
+end
+
+-- "on" and "off" say which; anything else flips the current setting.
+local function wanted(arg, current)
+  if arg == "on" then return true end
+  if arg == "off" then return false end
+  return not current
 end
 
 local function status()
@@ -683,6 +1037,8 @@ local function status()
   else
     for _, w in ipairs(warnings) do say(w.text) end
   end
+  say("in combat: Subjugate Demon countdown " .. onOff(s.demonalert) .. " (from " .. s.demonlead .. " s), Soulstone alerts "
+    .. onOff(s.stonecombat) .. " (expiring from " .. s.stonelead .. " s).")
 end
 
 -- Settings section (in the MGA settings window, built by MGAHub) ---------------------------
@@ -699,7 +1055,23 @@ local OPTION_CHECKS = {
   { key = "party", label = "Buff your party", hint = "Who in your group is missing a buff you can cast" },
 }
 
+local OPTION_COMBAT = {
+  { key = "demonalert", label = "Subjugate Demon countdown", hint = "Warlocks: a loud countdown while a demon you subjugated is about to break free, in combat too" },
+  { key = "stonecombat", label = "Soulstone in combat", hint = "Warlocks: told the moment a ready stone could go on someone, and when yours is running out" },
+}
+
 local label, checkbox, button = MGAHub.UI.Label, MGAHub.UI.Check, MGAHub.UI.Button
+
+-- A "-" and "+" around a value. Returns the "-" button and the value's text.
+local function stepper(section, names, anchor, y, onMinus, onPlus)
+  local minus = button(section, names.minus, "-", 28, onMinus)
+  minus:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, y)
+  local text = section:CreateFontString(names.text, "ARTWORK", "GameFontHighlight")
+  text:SetPoint("LEFT", minus, "RIGHT", 10, 0)
+  local plus = button(section, names.plus, "+", 28, onPlus)
+  plus:SetPoint("LEFT", text, "RIGHT", 10, 0)
+  return minus, text
+end
 
 local function buildOptions(section, top)
   local intro = label(section, "Reminds you, out of combat, when a buff is missing or about to run out, or gear breaks.", "GameFontHighlightSmall", top, -6)
@@ -714,18 +1086,31 @@ local function buildOptions(section, top)
   end
 
   local warnHeading = label(section, "Warn before a buff runs out", "GameFontNormal", anchor, -18)
-  local minus = button(section, "MGABuffsOptions_minus", "-", 28, function() setMinutes(settings().minutes - 1) end)
-  minus:SetPoint("TOPLEFT", warnHeading, "BOTTOMLEFT", 0, -8)
-  local minutesText = section:CreateFontString("MGABuffsOptions_minutesText", "ARTWORK", "GameFontHighlight")
-  minutesText:SetPoint("LEFT", minus, "RIGHT", 10, 0)
-  local plus = button(section, "MGABuffsOptions_plus", "+", 28, function() setMinutes(settings().minutes + 1) end)
-  plus:SetPoint("LEFT", minutesText, "RIGHT", 10, 0)
+  local minus, minutesText = stepper(section,
+    { minus = "MGABuffsOptions_minus", text = "MGABuffsOptions_minutesText", plus = "MGABuffsOptions_plus" }, warnHeading, -8,
+    function() setMinutes(settings().minutes - 1) end, function() setMinutes(settings().minutes + 1) end)
 
-  local sound = checkbox(section, "MGABuffsOptions_sound", "Flash and sound for a new reminder", nil, minus, -14, setSound)
-  local unlock = checkbox(section, "MGABuffsOptions_unlock", "Move the list (drag it, then untick to lock)", nil, sound, -6, function(on) setLocked(not on) end)
+  local sound = checkbox(section, "MGABuffsOptions_sound", "Flash and sound for a new reminder and every combat alert", nil, minus, -14, setSound)
+  local unlock = checkbox(section, "MGABuffsOptions_unlock", "Move the list and the combat banner (drag them, then untick to lock)", nil, sound, -6, function(on) setLocked(not on) end)
+
+  local combatHeading = label(section, "In combat (Warlocks)", "GameFontNormal", unlock, -18)
+  local combatAnchor = combatHeading
+  for _, c in ipairs(OPTION_COMBAT) do
+    local key = c.key
+    boxes[key] = checkbox(section, "MGABuffsOptions_" .. key, c.label, c.hint, combatAnchor, -6, function(on) setCheck(key, on) end)
+    combatAnchor = boxes[key]
+  end
+  local demonHeading = label(section, "Subjugate Demon: warn this many seconds before it breaks free", "GameFontNormal", combatAnchor, -18)
+  local demonMinus, demonText = stepper(section,
+    { minus = "MGABuffsOptions_demonMinus", text = "MGABuffsOptions_demonLeadText", plus = "MGABuffsOptions_demonPlus" }, demonHeading, -8,
+    function() setDemonLead(settings().demonlead - LEAD_STEP) end, function() setDemonLead(settings().demonlead + LEAD_STEP) end)
+  local stoneHeading = label(section, "Soulstone: warn this many seconds before it runs out", "GameFontNormal", demonMinus, -18)
+  local stoneMinus, stoneText = stepper(section,
+    { minus = "MGABuffsOptions_stoneMinus", text = "MGABuffsOptions_stoneLeadText", plus = "MGABuffsOptions_stonePlus" }, stoneHeading, -8,
+    function() setStoneLead(settings().stonelead - LEAD_STEP) end, function() setStoneLead(settings().stonelead + LEAD_STEP) end)
 
   local reset = button(section, "MGABuffsOptions_reset", "Reset list position", 160, resetPosition)
-  reset:SetPoint("TOPLEFT", unlock, "BOTTOMLEFT", 0, -14)
+  reset:SetPoint("TOPLEFT", stoneMinus, "BOTTOMLEFT", 0, -14)
   local show = button(section, "MGABuffsOptions_status", "Show what's missing", 160, status)
   show:SetPoint("LEFT", reset, "RIGHT", 10, 0)
 
@@ -733,12 +1118,14 @@ local function buildOptions(section, top)
     local s = settings()
     for key, box in pairs(boxes) do box:SetChecked(s[key]) end
     minutesText:SetText(s.minutes .. (s.minutes == 1 and " minute" or " minutes"))
+    demonText:SetText(s.demonlead .. " seconds")
+    stoneText:SetText(s.stonelead .. " seconds")
     sound:SetChecked(s.sound)
     unlock:SetChecked(not s.locked)
   end
   optionsSection = section
   section.refresh()
-  return 580
+  return 850
 end
 
 -- The MGA button's menu: the actions, not the settings.
@@ -778,9 +1165,21 @@ SlashCmdList.MGABUFFS = function(message)
     MGAHub.OpenSettings()
   elseif command == "status" then
     status()
-  elseif CHECK_SET[command] then
-    setCheck(command, not s[command])
+  elseif TOGGLE_SET[command] then
+    setCheck(command, wanted(arg, s[command]))
     say(command .. " reminders " .. onOff(s[command]) .. ".")
+  elseif command == "demonlead" or command == "stonelead" then
+    local range = command == "demonlead" and DEMON_LEAD_RANGE or STONE_LEAD_RANGE
+    local n = tonumber(arg)
+    if not n or n < range[1] or n > range[2] then
+      say("give a number of seconds from " .. range[1] .. " to " .. range[2] .. ", like /mgabuffs " .. command .. " " .. range[1] .. ".")
+    elseif command == "demonlead" then
+      setDemonLead(n)
+      say("warning " .. s.demonlead .. " s before a subjugated demon breaks free.")
+    else
+      setStoneLead(n)
+      say("warning " .. s.stonelead .. " s before your Soulstone runs out.")
+    end
   elseif command == "minutes" then
     local n = tonumber(arg)
     if not n or n < 1 or n > 30 then
@@ -790,7 +1189,7 @@ SlashCmdList.MGABUFFS = function(message)
       say("warning " .. s.minutes .. " min before a buff runs out.")
     end
   elseif command == "sound" then
-    setSound(not s.sound)
+    setSound(wanted(arg, s.sound))
     say("sound and mid-screen flash " .. onOff(s.sound) .. ".")
   elseif command == "unlock" then
     setLocked(false)
@@ -802,7 +1201,7 @@ SlashCmdList.MGABUFFS = function(message)
     resetPosition()
     say("list back in its starting place.")
   else
-    say("/mgabuffs opens the options. Shortcuts: status | durability | pet | armor | soulstone | healthstone | stone | food | group | party | minutes N | sound | unlock | lock | reset")
+    say("/mgabuffs opens the options. Shortcuts: status | durability | pet | armor | soulstone | healthstone | stone | food | group | party | demonalert on|off | stonecombat on|off | demonlead S | stonelead S | minutes N | sound on|off | unlock | lock | reset")
   end
 end
 
@@ -817,11 +1216,15 @@ events:RegisterEvent("UNIT_INVENTORY_CHANGED")
 events:RegisterEvent("BAG_UPDATE")
 events:RegisterEvent("UNIT_PET")
 events:RegisterEvent("UPDATE_INVENTORY_DURABILITY")
+events:RegisterEvent("PLAYER_REGEN_ENABLED")
+events:RegisterEvent("PLAYER_ENTERING_WORLD")
+events:RegisterEvent("BAG_UPDATE_COOLDOWN")
 local loggedIn = false
 events:SetScript("OnEvent", function(_, event, unit, _, spellId)
   if event == "PLAYER_LOGIN" then
     loggedIn = true
     place()
+    placeAlert()
     check()
     if C_Timer and C_Timer.NewTicker then
       C_Timer.NewTicker(TICK_SECONDS, check)
@@ -836,7 +1239,23 @@ events:SetScript("OnEvent", function(_, event, unit, _, spellId)
     check()
   elseif event == "PLAYER_REGEN_DISABLED" then
     render({})
-  elseif event == "UNIT_SPELLCAST_SUCCEEDED" and unit == "player" and SOULSTONE_BUFFS[spellId] then
-    settings().lastSoulstoneCast = GetTime()
+    if loggedIn then check() end
+  elseif event == "PLAYER_REGEN_ENABLED" then
+    if loggedIn then check() end
+  elseif event == "PLAYER_ENTERING_WORLD" then
+    -- A loading screen takes the pet for a moment; it isn't the demon breaking free.
+    if demon then demon.loadingUntil = GetTime() + DEMON_LOADING_SECONDS end
+  elseif event == "BAG_UPDATE_COOLDOWN" then
+    if loggedIn and GetTime() - lastCheck >= COOLDOWN_EVENT_THROTTLE then check() end
+  elseif event == "UNIT_SPELLCAST_SUCCEEDED" and unit == "player" and not isSecret(spellId) then
+    if SOULSTONE_BUFFS[spellId] then
+      settings().lastSoulstoneCast = GetTime()
+    elseif SUBJUGATE_SET[spellId] and demonApplies() then
+      startDemon(GetTime())
+      if loggedIn then check() end
+    elseif SUMMON_SET[spellId] then
+      demon = nil
+      if loggedIn then check() end
+    end
   end
 end)
