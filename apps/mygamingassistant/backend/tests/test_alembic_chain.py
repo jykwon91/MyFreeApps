@@ -25,7 +25,7 @@ def script_directory() -> ScriptDirectory:
 
 
 def test_single_head_is_the_latest_revision(script_directory: ScriptDirectory) -> None:
-    """The DAG must resolve to exactly one head and it must be 0031.
+    """The DAG must resolve to exactly one head and it must be the pinned one.
 
     Bump this pin (and add a down_revision assertion below) in the same PR
     that adds a new migration — same per-PR contract as the fixture
@@ -37,8 +37,8 @@ def test_single_head_is_the_latest_revision(script_directory: ScriptDirectory) -
         "Orphan heads usually mean a migration's down_revision is stale "
         "after a merge — rebase and re-point the down_revision."
     )
-    assert heads[0] == "0063", (
-        f"Expected head 0063 (wow_guild_milestone_dungeons_only), "
+    assert heads[0] == "0064", (
+        f"Expected head 0064 (wow_dungeon_kills), "
         f"got {heads[0]}."
     )
 
@@ -428,3 +428,11 @@ def test_0061_down_revision_points_at_0060(
     """0061 (add_client_error_reports) chains off 0060 (wow_price_feed_refresh_request)."""
     rev = script_directory.get_revision("0061")
     assert rev.down_revision == "0060"
+
+
+def test_0064_down_revision_points_at_0063(
+    script_directory: ScriptDirectory,
+) -> None:
+    """0064 (completed dungeon runs) chains off 0063."""
+    rev = script_directory.get_revision("0064")
+    assert rev.down_revision == "0063"
