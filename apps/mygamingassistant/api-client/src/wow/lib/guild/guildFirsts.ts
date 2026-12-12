@@ -22,6 +22,16 @@ function raceFirst(race: FinishedRace, now: Date): GuildFirst {
   };
 }
 
+/** Whether any first on the showcase was earned within the last `GUILD_FIRST_NEW_DAYS` days. */
+export function anyNewFirst(
+  milestones: readonly GuildMilestone[],
+  members: readonly GuildMember[],
+  races: readonly FinishedRace[],
+  now: Date,
+): boolean {
+  return guildFirsts(milestones, members, races, now).claimed.some((first) => first.isNew);
+}
+
 /**
  * The Firsts showcase: milestones whose holders are on the roster, newest first, then the finished races; and the
  * milestone goals nobody has claimed. A claim whose holder left the guild still counts as claimed, so its goal is

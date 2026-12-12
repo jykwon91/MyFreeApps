@@ -19,7 +19,7 @@ interface GuildFirstsProps {
 }
 
 /**
- * The Home tab's showcase of firsts: a big card for every milestone someone reached first (and the Race to 60),
+ * The Firsts tab's showcase of firsts: a big card for every milestone someone reached first (and the Race to 60),
  * then the goals nobody has reached yet. Each first also gave its holder a permanent title (Titles tab, roster).
  */
 export default function GuildFirsts({ milestones, members }: GuildFirstsProps) {

@@ -12,6 +12,15 @@ function Harness() {
   return <TabList tabs={TABS} labels={LABELS} current={tab} onSelect={setTab} label="Sections" idPrefix="t" layout="scroll" />;
 }
 
+describe("TabList badges", () => {
+  it("marks only the flagged tabs with a dot a screen reader can name", () => {
+    render(<TabList tabs={TABS} labels={LABELS} current="one" onSelect={() => {}} label="Sections" idPrefix="t" layout="scroll" badges={{ two: true, three: false }} badgeLabel="(new)" />);
+    expect(screen.getByTestId("tab-badge-two")).toHaveTextContent("(new)");
+    expect(screen.queryByTestId("tab-badge-three")).toBeNull();
+    expect(screen.queryByTestId("tab-badge-one")).toBeNull();
+  });
+});
+
 const tab = (name: string) => screen.getByRole("tab", { name });
 
 describe("TabList", () => {

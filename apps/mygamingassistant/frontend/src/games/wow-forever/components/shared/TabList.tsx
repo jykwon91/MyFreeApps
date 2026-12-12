@@ -16,6 +16,9 @@ interface TabListProps<T extends string> {
   /** Shared with the panel, which takes `tabPanelId(idPrefix)` and is labelled by `tabId(idPrefix, current)`. */
   idPrefix: string;
   layout: TabListLayout;
+  /** Tabs to mark with a small dot; `badgeLabel` is what the dot means, for screen readers. */
+  badges?: Readonly<Partial<Record<T, boolean>>>;
+  badgeLabel?: string;
 }
 
 /**
@@ -23,7 +26,7 @@ interface TabListProps<T extends string> {
  * current one is in the Tab order. In the scroll layout the current tab is
  * kept in view, so a link straight to the last tab shows it on a phone.
  */
-export default function TabList<T extends string>({ tabs, labels, current, onSelect, label, idPrefix, layout }: TabListProps<T>) {
+export default function TabList<T extends string>({ tabs, labels, current, onSelect, label, idPrefix, layout, badges, badgeLabel }: TabListProps<T>) {
   const list = useRef<HTMLDivElement>(null);
   const buttons = useRef(new Map<T, HTMLButtonElement>());
   const styles = TAB_LIST_LAYOUTS[layout];
@@ -62,6 +65,11 @@ export default function TabList<T extends string>({ tabs, labels, current, onSel
           className={clsx(styles.tab, "text-sm font-medium", t === current ? "bg-primary text-primary-foreground" : "hover:bg-muted")}
         >
           {labels[t]}
+          {badges?.[t] ? (
+            <span className="ml-1.5 inline-block h-2 w-2 rounded-full bg-[#ff8000]" data-testid={`tab-badge-${t}`}>
+              {badgeLabel ? <span className="sr-only">{badgeLabel}</span> : null}
+            </span>
+          ) : null}
         </button>
       ))}
     </div>

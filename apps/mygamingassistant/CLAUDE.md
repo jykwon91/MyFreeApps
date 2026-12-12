@@ -1455,8 +1455,8 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
   `size` sm|md|lg|xl (`GUILD_MEMBER_NAME_SIZES`), `onDark` on the banner. Never
   style a name at the call site. The menu item is titled "topdeadcenter".
   The page is tabs (`GuildPageSections`, `data/guild/guildTabs.ts`):
-  Home (the Arena first, then heroes, quests, hot races) / Titles / Who can
-  craft? / Roster; only the open tab renders, and the skeleton sketches only that
+  Home (the Arena first, then heroes, quests, hot races) / Firsts / Titles / Who can
+  craft? / Roster / Help each other; only the open tab renders, and the skeleton sketches only that
   tab. `?tab=` holds it (first tab left out; retired `?tab=week|arena` =
   `GUILD_LEGACY_TABS` open Home); without it an older link's `recipe` /
   member-filter params open crafting / roster (`board`/`faction` = Home), and
@@ -1538,9 +1538,7 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
 - The guild page is a guild HALL, not a dashboard (operator: "fun and something
   guild members want to participate in"). Order: heraldic banner
   (`GuildSummary` — faction gradient, guild master, totals chips from
-  `lib/guild/guildTotals.ts`), the shout-out, "Firsts" (`GuildFirsts`: the big
-  legendary trophy cards for milestones everyone reaches in the end — see
-  "Guild firsts" below), "This week's heroes" (`guildHeroes.ts`, label
+  `lib/guild/guildTotals.ts`), the shout-out, "This week's heroes" (`guildHeroes.ts`, label
   says "last 7 days" from `gains_window_days`, never "resets"), "Your quests"
   (`guildQuests.ts`, needs `?me=`; else a one-line nudge), "Hot races"
   (`guildHotRaces.ts`, relative gap ≤ 0.5), "Hall of Titles" (rarity-tier
@@ -1620,7 +1618,7 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
   gain isn't ranked (counted in a footer), nor is a member with no baseline
   ("needs a second lookup"). Each row says "since <baseline day>" — tracking
   began 2026-11-12, so spans differ per member until a full week builds up.
-  First to 60: the Level board is retired (everyone reached 60); the Race to 60 is a hand-entered first in `data/guild/finishedRaces.ts` (`FINISHED_RACES`, shown on the Firsts showcase with the milestones, no date: none is recorded; add a race by adding a row). Anything everyone reaches in the end is NOT a board: "Dungeons cleared" and all twelve "Professions" boards (`prof-*`, with their group chip) were removed from `LEADERBOARDS` and became milestone titles (below); boards stay for ongoing counts (PvP kills, item level, deaths, exalted, "This week" gains). The default board is the first in `LEADERBOARDS` (Item level, level 60s). Not built: other first-to races (Forever's achievements have no level achievement),
+  First to 60: the Level board is retired (everyone reached 60); the Race to 60 is a hand-entered first in `data/guild/finishedRaces.ts` (`FINISHED_RACES`, shown on the Firsts showcase with the milestones, no date: none is recorded; add a race by adding a row). Anything everyone reaches in the end is NOT a board: "Dungeons cleared" and all twelve "Professions" boards (`prof-*`, with their group chip) were removed from `LEADERBOARDS` (the profession ones earn no title: see Guild firsts); boards stay for ongoing counts (PvP kills, item level, deaths, exalted, "This week" gains). The default board is the first in `LEADERBOARDS` (Item level, level 60s). Not built: other first-to races (Forever's achievements have no level achievement),
   raid attendance (Blizzard has no data), mounts/pets (account-wide vs
   per-character unresolved).
 - Guild faction standing board ("One faction's standing", Reputation group):
@@ -1656,13 +1654,16 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
 - Guild shout-out card (`GuildShoutout`, top of the Home tab): one member, named by slug in
   `data/guild/guildShoutout.ts` (`GUILD_SHOUTOUT`, with the badge text), shown with a heart badge.
   Renders nothing when that slug isn't on the roster. Change the member or badge there.
-- Guild firsts (milestone titles, `GuildFirsts` on the Home tab under the
-  shout-out, above the Arena): the FIRST member we see reach a milestone
-  everyone reaches in the end keeps it for good — `all-dungeons` (every
+- Guild firsts (milestone titles, `GuildFirsts` on its own "Firsts" tab, right
+  after Home: operator said Home had too much; the tab label shows a small orange dot
+  while any first is New, via `TabList` `badges`/`anyNewFirst`): the FIRST member we see reach a milestone
+  everyone reaches in the end keeps it for good — only `all-dungeons` (every
   clearable dungeon: `clearable_dungeon_count()`, 25 of the 35 in
   `character_dungeon_table`, the rest have no statistic id and can never be
-  cleared) and `max-<profession>` for the 12 professions (skill 300 AND the
-  rank's cap 300, `app/core/wow_guild_milestones.py`). Persisted in
+  cleared; `app/core/wow_guild_milestones.py`). Profession firsts ("first to
+  300") were removed on the operator's say-so ("not that impressive, first to 60
+  is a good one"): migration 0063 deleted their rows and narrowed the CHECK
+  (its downgrade can't restore the rows); don't re-add them. Persisted in
   `wow_guild_milestone` (migration 0062): unique `(guild_id, milestone_key)`,
   so a claim is one atomic `INSERT ... ON CONFLICT DO NOTHING` in
   `guild_milestone_repo.claim` (True only for the winner; two members landing
@@ -1679,7 +1680,10 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
   "first to ...", goal; `tests/test_wow_guild_milestones.py` checks its keys
   against the backend's). `lib/guild/guildFirsts.ts` builds the showcase:
   claimed newest first, then `FINISHED_RACES`, then "Up for grabs" (goals with
-  no claim at all). A first is "New" for `GUILD_FIRST_NEW_DAYS` (7); a card
+  no claim at all: once Dungeon Delver is claimed nothing is up for grabs and the
+  list is hidden). A card is stacked, not three squeezed columns: header (medallion,
+  title, "first to ..." label), holder row (name + render), flavor, "First seen";
+  the grid is 1 column, 2 from `lg`. A first is "New" for `GUILD_FIRST_NEW_DAYS` (7); a card
   with no day (Race to 60) shows no date and is never new. Each holder also
   gets the milestone as a permanent legendary title (`milestone: true`, "First"
   pip, sorted before every board title, never skipped for ties, not weekly).

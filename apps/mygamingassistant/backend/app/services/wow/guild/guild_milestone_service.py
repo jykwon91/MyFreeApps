@@ -28,10 +28,7 @@ async def record_reached(
     """Claim, for the character's guild, every milestone its stored row ``daily_metric_id`` proves
     that the guild hasn't claimed yet; returns the keys this call won."""
     stored = await character_metric_repo.get(db, daily_metric_id)
-    skills = await character_metric_repo.profession_skills(db, daily_metric_id)
-    reached = reached_milestones(
-        stored.dungeons_done, clearable_dungeon_count(), [(s.profession_id, s.skill, s.max_skill) for s in skills],
-    )
+    reached = reached_milestones(stored.dungeons_done, clearable_dungeon_count())
     if not reached:
         return []
     claimed = await guild_milestone_repo.claimed_keys(db, guild_id)

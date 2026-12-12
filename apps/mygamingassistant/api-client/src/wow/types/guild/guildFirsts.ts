@@ -4,6 +4,6 @@ import type { GuildFirst } from "./guildFirst";
 export interface GuildFirsts {
   /** Newest first; finished races (no date) last. */
   claimed: GuildFirst[];
-  /** Milestone goals nobody has claimed yet ("Max Fishing"), in the milestones' order. */
+  /** Milestone goals nobody has claimed yet ("Every dungeon cleared"), in the milestones' order. */
   unclaimed: string[];
 }

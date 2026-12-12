@@ -1,4 +1,4 @@
-"""WowGuildMilestone — who was first in a guild to reach a milestone (every dungeon cleared, a profession maxed).
+"""WowGuildMilestone — who was first in a guild to reach a milestone (every dungeon cleared).
 
 Written by ``guild_milestone_service`` in the same transaction that stores the
 daily numbers proving it, never inferred from missing data. One row per

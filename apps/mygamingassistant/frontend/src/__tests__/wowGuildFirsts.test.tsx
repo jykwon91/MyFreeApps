@@ -11,7 +11,7 @@ import { FINISHED_RACES } from "@mygamingassistant/api-client/wow/data/guild/fin
 import { GUILD_FIRSTS_SKELETON_CARDS, GUILD_FIRSTS_SKELETON_CHIPS } from "@mygamingassistant/api-client/wow/data/guild/guildHallCopy";
 import { GUILD_FIRST_NEW_DAYS, GUILD_MILESTONES } from "@mygamingassistant/api-client/wow/data/guild/guildMilestones";
 import { LEADERBOARDS } from "@mygamingassistant/api-client/wow/data/guild/leaderboardConfig";
-import { guildFirsts, isNewFirst } from "@mygamingassistant/api-client/wow/lib/guild/guildFirsts";
+import { anyNewFirst, guildFirsts, isNewFirst } from "@mygamingassistant/api-client/wow/lib/guild/guildFirsts";
 import { heldMilestones } from "@mygamingassistant/api-client/wow/lib/guild/guildMilestoneHolders";
 import type { GuildMember } from "@mygamingassistant/api-client/wow/types/guild/guildMember";
 import type { GuildMilestone } from "@mygamingassistant/api-client/wow/types/guild/guildMilestone";
@@ -26,21 +26,17 @@ function member(slug: string, name: string): GuildMember {
 
 const NOW = new Date("2026-12-11T12:00:00Z");
 const MEMBERS = [member("ann-x", "Ann"), member("bob-x", "Bob")];
-const CLAIMS: GuildMilestone[] = [
-  { key: "max-fishing", slug: "bob-x", first_seen_day: "2026-11-20" },
-  { key: "all-dungeons", slug: "ann-x", first_seen_day: "2026-12-08" },
-];
+const CLAIMS: GuildMilestone[] = [{ key: "all-dungeons", slug: "ann-x", first_seen_day: "2026-12-08" }];
+/** A claim of a profession milestone, which the site no longer gives (the backend deleted them). */
+const RETIRED_CLAIM: GuildMilestone = { key: "max-fishing", slug: "bob-x", first_seen_day: "2026-11-20" };
 
 function renderFirsts(milestones: GuildMilestone[], members: GuildMember[] = MEMBERS) {
   return render(<MemoryRouter><GuildFirsts milestones={milestones} members={members} /></MemoryRouter>);
 }
 
 describe("the milestone list", () => {
-  it("has one definition per backend key, all legendary-titled, and none reuses an in-game title", () => {
-    expect(GUILD_MILESTONES.map((d) => d.key)).toEqual([
-      "all-dungeons", "max-alchemy", "max-blacksmithing", "max-enchanting", "max-engineering", "max-leatherworking",
-      "max-tailoring", "max-herbalism", "max-mining", "max-skinning", "max-cooking", "max-firstaid", "max-fishing",
-    ]);
+  it("has one definition per backend key (only the dungeon milestone: professions earn no title), none reusing an in-game title", () => {
+    expect(GUILD_MILESTONES.map((d) => d.key)).toEqual(["all-dungeons"]);
     expect(new Set(GUILD_MILESTONES.map((d) => d.title)).size).toBe(GUILD_MILESTONES.length);
   });
 
@@ -52,26 +48,22 @@ describe("the milestone list", () => {
 describe("guildFirsts", () => {
   it("lists claimed milestones newest first, then the finished races, and the goals nobody has claimed", () => {
     const { claimed, unclaimed } = guildFirsts(CLAIMS, MEMBERS, FINISHED_RACES, NOW);
-    expect(claimed.map((f) => f.id)).toEqual(["all-dungeons", "max-fishing", "race-to-60"]);
+    expect(claimed.map((f) => f.id)).toEqual(["all-dungeons", "race-to-60"]);
     expect(claimed[0]).toMatchObject({ title: "Dungeon Delver", day: "2026-12-08", isNew: true, earnedFor: "first to clear every dungeon" });
-    expect(claimed[1]).toMatchObject({ title: "Lake Lurker", isNew: false });
-    expect(claimed[2]).toMatchObject({ title: "Race to 60", day: null, isNew: false });
-    expect(unclaimed).toHaveLength(GUILD_MILESTONES.length - 2);
-    expect(unclaimed).toContain("Max Alchemy");
-    expect(unclaimed).not.toContain("Max Fishing");
+    expect(claimed[1]).toMatchObject({ title: "Race to 60", day: null, isNew: false });
+    expect(unclaimed).toEqual([]);
+    expect(guildFirsts([], MEMBERS, FINISHED_RACES, NOW).unclaimed).toEqual(["Every dungeon cleared"]);
   });
 
   it("keeps a claim whose holder left the guild claimed, so it is never offered again, but shows no card", () => {
-    const { claimed, unclaimed } = guildFirsts([{ key: "max-mining", slug: "gone-x", first_seen_day: "2026-12-01" }], MEMBERS, [], NOW);
+    const { claimed, unclaimed } = guildFirsts([{ key: "all-dungeons", slug: "gone-x", first_seen_day: "2026-12-01" }], MEMBERS, [], NOW);
     expect(claimed).toEqual([]);
-    expect(unclaimed).not.toContain("Max Mining");
+    expect(unclaimed).not.toContain("Every dungeon cleared");
   });
 
   it("holds a milestone only for a holder on the roster and a key the site knows", () => {
-    const held = heldMilestones([...CLAIMS, { key: "max-unknown", slug: "ann-x", first_seen_day: "2026-12-01" }], MEMBERS);
-    expect(held.map((h) => [h.def.key, h.member.slug, h.day])).toEqual([
-      ["all-dungeons", "ann-x", "2026-12-08"], ["max-fishing", "bob-x", "2026-11-20"],
-    ]);
+    const held = heldMilestones([...CLAIMS, RETIRED_CLAIM, { key: "max-unknown", slug: "ann-x", first_seen_day: "2026-12-01" }], MEMBERS);
+    expect(held.map((h) => [h.def.key, h.member.slug, h.day])).toEqual([["all-dungeons", "ann-x", "2026-12-08"]]);
   });
 
   it("calls a first new for a week and no longer, and never one without a day", () => {
@@ -82,13 +74,21 @@ describe("guildFirsts", () => {
   });
 });
 
+describe("anyNewFirst", () => {
+  it("is true only while a first with a day is within the New window", () => {
+    expect(anyNewFirst(CLAIMS, MEMBERS, FINISHED_RACES, NOW)).toBe(true);
+    expect(anyNewFirst([{ ...CLAIMS[0], first_seen_day: "2026-11-20" }], MEMBERS, FINISHED_RACES, NOW)).toBe(false);
+    expect(anyNewFirst([], MEMBERS, FINISHED_RACES, NOW)).toBe(false);
+  });
+});
+
 describe("the Firsts section", () => {
   it("shows a big card per first with the title, what it was for, the holder and the day first seen", () => {
     renderFirsts(CLAIMS);
     const section = screen.getByTestId("guild-firsts");
     expect(within(section).getByRole("heading", { name: "Firsts" })).toBeInTheDocument();
     const cards = within(within(section).getByRole("list", { name: "Guild firsts" })).getAllByTestId("guild-first");
-    expect(cards).toHaveLength(3);
+    expect(cards).toHaveLength(2);
     expect(cards[0]).toHaveTextContent("Dungeon Delver");
     expect(cards[0]).toHaveTextContent("first to clear every dungeon");
     expect(cards[0]).toHaveTextContent("First seen Dec 8");
@@ -96,7 +96,8 @@ describe("the Firsts section", () => {
     expect(within(cards[0]).getByRole("link")).toHaveAttribute("href", "/wow-forever/character/ann-x");
     expect(within(cards[0]).getByText("New")).toBeInTheDocument();
     expect(within(cards[1]).queryByText("New")).toBeNull();
-    expect(cards[1]).toHaveTextContent("First seen Nov 20");
+    expect(within(cards[0]).getByRole("heading", { level: 3 })).toHaveTextContent("Dungeon Delver");
+    expect(cards[1]).toHaveTextContent("Race to 60");
     expect(screen.getByText(/not in-game titles/)).toBeInTheDocument();
   });
 
@@ -110,12 +111,31 @@ describe("the Firsts section", () => {
   });
 
   it("lists the unclaimed goals as up for grabs, and drops one once claimed", () => {
-    renderFirsts(CLAIMS);
+    const { unmount } = renderFirsts([]);
     const grabs = screen.getByRole("list", { name: "Not yet claimed" });
-    expect(within(grabs).getAllByRole("listitem")).toHaveLength(GUILD_MILESTONES.length - 2);
-    expect(within(grabs).getByText("Max Alchemy")).toBeInTheDocument();
-    expect(within(grabs).queryByText("Max Fishing")).toBeNull();
+    expect(within(grabs).getAllByRole("listitem")).toHaveLength(GUILD_MILESTONES.length);
+    expect(within(grabs).getByText("Every dungeon cleared")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Up for grabs" })).toBeInTheDocument();
+    unmount();
+    renderFirsts(CLAIMS);
+    expect(screen.queryByRole("list", { name: "Not yet claimed" })).toBeNull();
+  });
+
+  it("ignores a retired profession claim: no card, nothing up for grabs from it", () => {
+    renderFirsts([RETIRED_CLAIM]);
+    expect(screen.getAllByTestId("guild-first")).toHaveLength(FINISHED_RACES.length);
+    expect(screen.queryByText("Lake Lurker")).toBeNull();
+  });
+
+  it("stacks a card's parts: the title and label share the header, the holder and render sit on their own row", () => {
+    renderFirsts(CLAIMS);
+    const card = screen.getAllByTestId("guild-first")[0];
+    expect(card.className).toContain("flex-col");
+    const header = within(card).getByRole("heading", { level: 3 }).closest("div")?.parentElement;
+    expect(header).toHaveTextContent("first to clear every dungeon");
+    const holder = within(card).getByRole("link", { name: /Ann/ }).closest("div")?.parentElement;
+    expect(holder?.querySelector("img, [data-testid='guild-podium-render-missing']")).not.toBeNull();
+    expect(holder).not.toHaveTextContent("Dungeon Delver");
   });
 
   it("hides the up-for-grabs list when everything is claimed", () => {

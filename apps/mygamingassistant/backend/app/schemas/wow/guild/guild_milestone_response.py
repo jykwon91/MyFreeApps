@@ -5,7 +5,7 @@ from pydantic import BaseModel
 
 
 class GuildMilestoneResponse(BaseModel):
-    # "all-dungeons" or "max-<profession>" (``GUILD_MILESTONE_KEYS``).
+    # "all-dungeons" (``GUILD_MILESTONE_KEYS``).
     key: str
     # The holder's character slug; they may have left the guild since (the page then skips them).
     slug: str
