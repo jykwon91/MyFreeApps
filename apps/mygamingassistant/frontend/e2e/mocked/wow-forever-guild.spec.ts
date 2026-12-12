@@ -85,11 +85,8 @@ function guild() {
       { ...member("big-sue", "Big", "Sue", "Warrior", 60, null, 1), honorable_kills: 40, dungeons_done: 30 },
       { ...member("tiny-john", "Tiny", "John", "Mage", 12, 8, 3), honorable_kills: 112, dungeons_done: 5 },
     ],
-    // Big Sue cleared every dungeon two days ago; Tiny John maxed Fishing a month ago.
-    milestones: [
-      { key: "all-dungeons", slug: "big-sue", first_seen_day: daysAgo(2) },
-      { key: "max-fishing", slug: "tiny-john", first_seen_day: daysAgo(30) },
-    ],
+    // Big Sue cleared every dungeon two days ago.
+    milestones: [{ key: "all-dungeons", slug: "big-sue", first_seen_day: daysAgo(2) }],
   };
 }
 
@@ -398,14 +395,13 @@ test("Hall of Titles: medallion badges by a leader's name (rarest first), every 
   await page.route(SHEET_PATTERN, (route) => json(route, character(new URL(route.request().url()).pathname.split("/").pop() ?? "")));
   await page.goto("/wow-forever/topdeadcenter?tab=titles");
 
-  // The hall: Tiny John leads honorable kills (112) and killing blows; Big Sue and Tiny John hold a milestone each.
+  // The hall: Tiny John leads honorable kills (112) and killing blows; Big Sue holds the dungeon milestone.
   const strip = page.getByRole("region", { name: "Hall of Titles" });
   await expect(strip).toContainText("Not in-game titles");
   const cards = strip.getByRole("listitem");
-  await expect(cards).toHaveCount(4);
+  await expect(cards).toHaveCount(3);
   await expect(cards.filter({ hasText: "Dungeon Delver" }).getByRole("link")).toHaveText("Big Sue");
   await expect(cards.filter({ hasText: "Dungeon Delver" })).toContainText("Legendary");
-  await expect(cards.filter({ hasText: "Lake Lurker" }).getByRole("link")).toHaveText("Tiny John");
   const bloodletter = cards.filter({ hasText: "Bloodletter" });
   await expect(bloodletter).toContainText("most honorable kills · 112");
   await expect(bloodletter).toContainText("Legendary");
@@ -414,13 +410,11 @@ test("Hall of Titles: medallion badges by a leader's name (rarest first), every 
   await expect(bloodletter.getByRole("link")).toHaveText("Tiny John");
   // Permanent milestone titles lead the hall, then the board titles rarest first.
   await expect(cards.nth(0)).toContainText("Dungeon Delver");
-  await expect(cards.nth(1)).toContainText("Lake Lurker");
-  await expect(cards.nth(2)).toContainText("Bloodletter");
+  await expect(cards.nth(1)).toContainText("Bloodletter");
 
   // By the name in the member table (Roster tab): up to three titles, rarest first, so both show and there's no "+N".
   await page.getByRole("tab", { name: "Roster", exact: true }).click();
   const row = page.getByRole("table").getByRole("row").filter({ hasText: "Tiny John" });
-  await expect(row).toContainText("Lake Lurker (first to max Fishing)");
   await expect(row).toContainText("Guild title: Bloodletter (most honorable kills)");
   await expect(row.getByText("Deathblow", { exact: true })).toBeVisible();
   await expect(row.getByRole("button", { name: /more guild title/ })).toHaveCount(0);
@@ -785,7 +779,7 @@ test("a new first puts a dot on the Firsts tab; none, no dot", async ({ page }) 
   await page.goto("/wow-forever/topdeadcenter");
   await expect(page.getByTestId("tab-badge-firsts")).toBeVisible();
   await expect(page.getByRole("tab", { name: "Firsts (new first)" })).toBeVisible();
-  await page.route(GUILD_PATTERN, (route) => json(route, { ...guild(), milestones: [{ key: "max-fishing", slug: "tiny-john", first_seen_day: daysAgo(30) }] }));
+  await page.route(GUILD_PATTERN, (route) => json(route, { ...guild(), milestones: [{ key: "all-dungeons", slug: "big-sue", first_seen_day: daysAgo(30) }] }));
   await page.reload();
   await expect(page.getByRole("tab", { name: "Firsts", exact: true })).toBeVisible();
   await expect(page.getByTestId("tab-badge-firsts")).toHaveCount(0);
@@ -1295,19 +1289,19 @@ test("Firsts: a big card per milestone with its holder and day, New for a week, 
   await expect(firsts.getByRole("heading", { name: "Firsts", level: 2 })).toBeVisible();
 
   const cards = firsts.getByTestId("guild-first");
-  await expect(cards).toHaveCount(3);
+  await expect(cards).toHaveCount(2);
   await expect(cards.nth(0)).toContainText("Dungeon Delver");
   await expect(cards.nth(0)).toContainText("first to clear every dungeon");
   await expect(cards.nth(0)).toContainText("Big Sue");
   await expect(cards.nth(0)).toContainText("First seen");
   await expect(cards.nth(0)).toContainText("New");
-  await expect(cards.nth(1)).toContainText("Lake Lurker");
-  await expect(cards.nth(1)).not.toContainText("New");
   // The Race to 60 has no recorded day: no date, never "New".
-  await expect(cards.nth(2)).toContainText("Race to 60");
-  await expect(cards.nth(2)).not.toContainText("First seen");
-  await expect(firsts.getByRole("list", { name: "Not yet claimed" }).locator("li")).toHaveCount(11);
-  await expect(firsts.getByRole("list", { name: "Not yet claimed" })).toContainText("Max Alchemy");
+  await expect(cards.nth(1)).toContainText("Race to 60");
+  await expect(cards.nth(1)).not.toContainText("First seen");
+  await expect(cards.nth(1)).not.toContainText("New");
+  // Only the dungeon milestone is left to claim, and Big Sue has it: nothing up for grabs. Professions earn no first.
+  await expect(firsts.getByRole("list", { name: "Not yet claimed" })).toHaveCount(0);
+  await expect(firsts).not.toContainText("Max Alchemy");
 
   // The holder's name opens their character.
   await cards.nth(0).getByRole("link", { name: "Big Sue" }).click();
@@ -1321,9 +1315,35 @@ test("Firsts are permanent titles: on the holder's roster card and in the Hall o
   await expect(hall.locator("li").first()).toContainText("Dungeon Delver");
   await expect(hall.locator("li").first()).toContainText("Big Sue");
   await expect(hall.locator("li").first()).toContainText("first to clear every dungeon");
-  await expect(hall).toContainText("Lake Lurker");
+  await expect(hall).not.toContainText("Lake Lurker");
   await page.goto("/wow-forever/topdeadcenter?tab=roster");
   await expect(page.getByRole("table")).toContainText("Dungeon Delver");
+});
+
+test("1500px desktop: two roomy cards a row, titles and labels on one line, the text never squeezed", async ({ page }) => {
+  await stubAll(page);
+  await page.setViewportSize({ width: 1500, height: 900 });
+  await page.goto("/wow-forever/topdeadcenter?tab=firsts");
+  const cards = page.getByTestId("guild-firsts").getByTestId("guild-first");
+  await expect(cards).toHaveCount(2);
+  const [a, b] = await Promise.all([cards.nth(0).boundingBox(), cards.nth(1).boundingBox()]);
+  // Two to a row at this width, side by side.
+  expect(Math.abs((a?.y ?? 0) - (b?.y ?? 99))).toBeLessThan(2);
+  expect(b?.x ?? 0).toBeGreaterThan((a?.x ?? 0) + (a?.width ?? 0) - 1);
+  for (const card of [cards.nth(0), cards.nth(1)]) {
+    const box = (await card.boundingBox())!;
+    // One line each: the title (text-xl, ~28px line) and the "first to ..." label (~16px).
+    const title = (await card.getByRole("heading", { level: 3 }).boundingBox())!;
+    expect(title.height).toBeLessThan(36);
+    const label = (await card.getByText(/^first to /).boundingBox())!;
+    expect(label.height).toBeLessThan(24);
+    // The text column is most of the card, not squeezed between an icon and a render.
+    expect(title.width + 0).toBeLessThanOrEqual(box.width);
+    const header = (await card.getByRole("heading", { level: 3 }).locator("xpath=../..").boundingBox())!;
+    expect(header.width / box.width).toBeGreaterThan(0.6);
+  }
+  const flavor = (await cards.nth(0).locator("p.italic").boundingBox())!;
+  expect(flavor.height).toBeLessThan(24);
 });
 
 test("375px phone: Firsts cards stack in one column, with 44px links and nothing overflowing", async ({ page }) => {
@@ -1331,13 +1351,15 @@ test("375px phone: Firsts cards stack in one column, with 44px links and nothing
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/wow-forever/topdeadcenter?tab=firsts");
   const cards = page.getByTestId("guild-firsts").getByTestId("guild-first");
-  await expect(cards).toHaveCount(3);
+  await expect(cards).toHaveCount(2);
   const [a, b] = await Promise.all([cards.nth(0).boundingBox(), cards.nth(1).boundingBox()]);
   expect(Math.abs((a?.x ?? 0) - (b?.x ?? 1))).toBeLessThan(2);
   expect(a?.width ?? 0).toBeGreaterThan(300);
   expect(b?.y ?? 0).toBeGreaterThan((a?.y ?? 0) + (a?.height ?? 0) - 1);
   const link = await cards.nth(0).getByRole("link", { name: "Big Sue" }).boundingBox();
   expect(link?.height ?? 0).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET);
+  // Titles stay on one line on a phone too.
+  for (const i of [0, 1]) expect((await cards.nth(i).getByRole("heading", { level: 3 }).boundingBox())!.height).toBeLessThan(36);
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 });

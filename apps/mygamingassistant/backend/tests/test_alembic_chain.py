@@ -37,8 +37,8 @@ def test_single_head_is_the_latest_revision(script_directory: ScriptDirectory) -
         "Orphan heads usually mean a migration's down_revision is stale "
         "after a merge — rebase and re-point the down_revision."
     )
-    assert heads[0] == "0062", (
-        f"Expected head 0062 (wow_guild_milestone), "
+    assert heads[0] == "0063", (
+        f"Expected head 0063 (wow_guild_milestone_dungeons_only), "
         f"got {heads[0]}."
     )
 
@@ -412,6 +412,14 @@ def test_0060_down_revision_points_at_0059(
     """0060 (wow_price_feed_refresh_request) chains off 0059 (wow_raid_dungeons)."""
     rev = script_directory.get_revision("0060")
     assert rev.down_revision == "0059"
+
+
+def test_0063_down_revision_points_at_0062(
+    script_directory: ScriptDirectory,
+) -> None:
+    """0063 (wow_guild_milestone_dungeons_only) chains off 0062 (wow_guild_milestone)."""
+    rev = script_directory.get_revision("0063")
+    assert rev.down_revision == "0062"
 
 
 def test_0061_down_revision_points_at_0060(

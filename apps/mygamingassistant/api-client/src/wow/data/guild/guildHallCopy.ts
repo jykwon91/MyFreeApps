@@ -65,6 +65,6 @@ export const QUESTS_SHOWN = 3;
 export const HOT_RACE_MAX_RELATIVE_GAP = 0.5;
 /** Cards, and "up for grabs" chips, in the page skeleton's Firsts showcase. */
 export const GUILD_FIRSTS_SKELETON_CARDS = 2;
-export const GUILD_FIRSTS_SKELETON_CHIPS = 4;
+export const GUILD_FIRSTS_SKELETON_CHIPS = 1;
 /** Cards in the page skeleton's heroes strip. */
 export const GUILD_HEROES_SKELETON_CARDS = 3;

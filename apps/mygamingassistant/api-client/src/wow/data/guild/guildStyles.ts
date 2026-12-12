@@ -39,7 +39,7 @@ export const PODIUM_RENDER_RUNNER_UP_MISSING = "flex h-16 w-12 shrink-0 items-en
 /** The silhouette icon inside each missing-picture box. */
 export const PODIUM_RENDER_ICON = "h-8 w-8 sm:h-14 sm:w-14";
 export const PODIUM_RENDER_RUNNER_UP_ICON = "h-7 w-7 sm:h-10 sm:w-10";
-/** The holder's render on a Firsts card: a fixed portrait beside the title block, at every width. */
+/** The holder's render on a Firsts card: a fixed portrait beside the holder's name, at every width. */
 export const FIRST_RENDER = "h-24 w-16 shrink-0 object-contain object-bottom drop-shadow-lg sm:h-32 sm:w-20";
 export const FIRST_RENDER_MISSING = "flex h-24 w-16 shrink-0 items-end justify-center text-muted-foreground sm:h-32 sm:w-20";
 export const FIRST_RENDER_ICON = "h-10 w-10 sm:h-14 sm:w-14";
@@ -78,16 +78,20 @@ export const TITLE_PIP = "rounded-full border border-current px-1.5 text-[10px] 
 export const HALL_SECTION = "space-y-3 rounded-xl border bg-card p-3 sm:p-4";
 export const HALL_HEADING = "flex items-center gap-2 text-lg font-bold";
 /**
- * The Firsts showcase on the Home tab: a legendary-orange frame and glow so it outshines the other sections, with
- * one big card per first (bg-card; popover/accent tokens are no-ops here). The grid is one column on a phone.
+ * The Firsts showcase on the Firsts tab: a legendary-orange frame and glow so it outshines the other sections, with
+ * one big card per first (bg-card; popover/accent tokens are no-ops here). The grid is one column on a phone, two from `lg`:
+a card stacks its parts so the text gets the full width, never squeezed between an icon and a render.
  */
 export const FIRSTS_SECTION =
   "space-y-3 rounded-xl border-2 border-[#ff8000]/70 bg-gradient-to-b from-[#ff8000]/15 to-card p-3 shadow-[0_0_24px_4px_rgba(255,128,0,0.2)] sm:p-4";
 export const FIRSTS_HEADING = "flex items-center gap-2 text-xl font-extrabold sm:text-2xl";
-export const FIRSTS_GRID = "grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3";
-export const FIRST_CARD = "relative flex items-center gap-3 overflow-hidden rounded-xl border-2 border-[#ff8000]/70 bg-card p-3 sm:p-4";
+export const FIRSTS_GRID = "grid grid-cols-1 gap-4 lg:grid-cols-2";
+export const FIRST_CARD = "relative flex flex-col gap-3 overflow-hidden rounded-xl border-2 border-[#ff8000]/70 bg-card p-5";
 /** A first reached within the last week: a gold ring on top of the card's own frame. */
 export const FIRST_CARD_NEW = "ring-2 ring-[#F2C94C] ring-offset-2 ring-offset-card";
+/** A Firsts card's header (medallion beside title and label) and its holder row (name, render beside it). */
+export const FIRST_CARD_HEADER = "flex items-center gap-3";
+export const FIRST_CARD_HOLDER = "flex items-center justify-between gap-4";
 export const FIRST_NEW_BADGE =
   "inline-flex items-center rounded-full bg-[#F2C94C] px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-slate-900";
 /** A goal nobody has reached yet: a dashed, muted chip. */

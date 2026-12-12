@@ -1,23 +1,22 @@
-"""Guild milestones: the first member to clear every dungeon or max a profession keeps it for good.
+"""Guild milestones: the first member to clear every dungeon keeps it for good.
 
 Covers the pure rule (what stored numbers prove), ``character_store_service``
 claiming milestones in the transaction that stores a member's day (first
 claim only, idempotent, a race on the unique key, never from a number
-Blizzard didn't send), the guild page's ``milestones`` and migration 0062's
-backfill of existing history.
+Blizzard didn't send), the guild page's ``milestones`` and migrations 0062 (backfill)
+and 0063 (profession milestones removed).
 """
 from __future__ import annotations
 
 import importlib.util
 import re
-import uuid
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
 
 import pytest
 from httpx import AsyncClient
-from sqlalchemy import delete, func, select, text, update
+from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -25,12 +24,8 @@ from app.api import wow_guilds
 from app.core.wow_guild_milestones import (
     GUILD_MILESTONE_KEYS,
     MILESTONE_ALL_DUNGEONS,
-    MILESTONE_PROFESSION_IDS,
-    PROFESSION_SKILL_CAP,
 )
 from app.models.wow.character import WowCharacter
-from app.models.wow.character_daily_metric import WowCharacterDailyMetric
-from app.models.wow.character_profession_skill import WowCharacterProfessionSkill
 from app.models.wow.guild import WowGuild
 from app.models.wow.guild_milestone import WowGuildMilestone
 from app.repositories.wow import guild_milestone_repo
@@ -44,8 +39,7 @@ from app.services.wow.guild.guild_milestone_rules import reached_milestones
 from wow_guild_fixtures import GUILD, NOW, profile_json
 
 CLEARABLE = clearable_dungeon_count()
-ALCHEMY = MILESTONE_PROFESSION_IDS["max-alchemy"]
-FISHING = MILESTONE_PROFESSION_IDS["max-fishing"]
+ALCHEMY = 171  # a profession id: professions are stored but no longer give a milestone
 MIGRATION = Path(__file__).resolve().parents[1] / "alembic" / "versions" / "0062_wow_guild_milestone.py"
 
 
@@ -106,26 +100,17 @@ def test_every_dungeon_with_a_boss_statistic_is_the_total_to_clear() -> None:
 
 
 def test_all_dungeons_needs_every_clearable_one() -> None:
-    assert reached_milestones(CLEARABLE, CLEARABLE, []) == [MILESTONE_ALL_DUNGEONS]
-    assert reached_milestones(CLEARABLE - 1, CLEARABLE, []) == []
+    assert reached_milestones(CLEARABLE, CLEARABLE) == [MILESTONE_ALL_DUNGEONS]
+    assert reached_milestones(CLEARABLE - 1, CLEARABLE) == []
     # Blizzard never sent it: not "zero", not proof.
-    assert reached_milestones(None, CLEARABLE, []) == []
+    assert reached_milestones(None, CLEARABLE) == []
     # A table with nothing clearable is never "all cleared".
-    assert reached_milestones(0, 0, []) == []
+    assert reached_milestones(0, 0) == []
 
 
-def test_a_profession_is_maxed_at_skill_300_with_a_rank_cap_of_300() -> None:
-    assert reached_milestones(None, CLEARABLE, [(ALCHEMY, 300, 300)]) == ["max-alchemy"]
-    assert reached_milestones(None, CLEARABLE, [(ALCHEMY, 299, 300)]) == []
-    assert reached_milestones(None, CLEARABLE, [(ALCHEMY, 225, 225)]) == []
-    assert reached_milestones(None, CLEARABLE, [(999, 300, 300)]) == []
-
-
-def test_every_profession_has_its_own_milestone() -> None:
-    skills = [(pid, PROFESSION_SKILL_CAP, PROFESSION_SKILL_CAP) for pid in MILESTONE_PROFESSION_IDS.values()]
-    assert reached_milestones(CLEARABLE, CLEARABLE, skills) == list(GUILD_MILESTONE_KEYS)
-    assert len(set(GUILD_MILESTONE_KEYS)) == len(GUILD_MILESTONE_KEYS)
-    assert len(set(MILESTONE_PROFESSION_IDS.values())) == len(MILESTONE_PROFESSION_IDS)
+def test_a_maxed_profession_proves_no_milestone() -> None:
+    assert reached_milestones(None, CLEARABLE) == []
+    assert GUILD_MILESTONE_KEYS == (MILESTONE_ALL_DUNGEONS,)
 
 
 # --- claiming on store --------------------------------------------------------
@@ -174,28 +159,10 @@ async def test_a_failed_call_later_in_the_day_keeps_the_proof_stored_earlier(db:
     assert await _milestones(db) == {}
 
 
-async def test_a_maxed_profession_is_recorded_for_that_profession_only(db: AsyncSession) -> None:
-    professions = _professions((ALCHEMY, 300, 300), (FISHING, 299, 300))
+async def test_a_maxed_profession_records_nothing(db: AsyncSession) -> None:
+    await character_store_service.record(_fetch("aa-one", 1, professions=_professions((ALCHEMY, 300, 300))), now=NOW)
 
-    await character_store_service.record(_fetch("aa-one", 1, professions=professions), now=NOW)
-
-    assert await _milestones(db) == {"max-alchemy": ("aa-one", NOW.date())}
-
-
-async def test_members_can_each_hold_a_different_milestone(db: AsyncSession) -> None:
-    await character_store_service.record(
-        _fetch("aa-one", 1, cleared=CLEARABLE, professions=_professions((ALCHEMY, 300, 300))), now=NOW,
-    )
-    await character_store_service.record(
-        _fetch("bb-two", 2, professions=_professions((ALCHEMY, 300, 300), (FISHING, 300, 300))),
-        now=NOW + timedelta(days=2),
-    )
-
-    assert await _milestones(db) == {
-        MILESTONE_ALL_DUNGEONS: ("aa-one", NOW.date()),
-        "max-alchemy": ("aa-one", NOW.date()),
-        "max-fishing": ("bb-two", (NOW + timedelta(days=2)).date()),
-    }
+    assert await _milestones(db) == {}
 
 
 async def test_a_member_in_no_guild_claims_nothing(db: AsyncSession) -> None:
@@ -234,6 +201,8 @@ async def test_the_database_allows_one_holder_per_milestone_and_only_known_keys(
         await insert(MILESTONE_ALL_DUNGEONS)
     with pytest.raises(IntegrityError):
         await insert("max-everything")
+    with pytest.raises(IntegrityError):
+        await insert("max-alchemy")  # a profession milestone, removed in 0063
 
 
 # --- the guild page -----------------------------------------------------------
@@ -243,9 +212,7 @@ async def test_the_guild_page_lists_milestones_earliest_first_even_for_a_holder_
     client: AsyncClient, db: AsyncSession,
 ) -> None:
     await character_store_service.record(_fetch("aa-one", 1, cleared=CLEARABLE), now=NOW, viewed=True)
-    await character_store_service.record(
-        _fetch("bb-two", 2, professions=_professions((ALCHEMY, 300, 300))), now=NOW + timedelta(days=3),
-    )
+    await character_store_service.record(_fetch("bb-two", 2, cleared=CLEARABLE - 1), now=NOW + timedelta(days=3))
     await db.execute(update(WowCharacter).where(WowCharacter.slug == "aa-one").values(guild_id=None))
 
     body = (await client.get("/wow/guilds/topdeadcenter")).json()
@@ -253,7 +220,6 @@ async def test_the_guild_page_lists_milestones_earliest_first_even_for_a_holder_
     assert [m["slug"] for m in body["members"]] == ["bb-two"]
     assert body["milestones"] == [
         {"key": MILESTONE_ALL_DUNGEONS, "slug": "aa-one", "first_seen_day": NOW.date().isoformat()},
-        {"key": "max-alchemy", "slug": "bb-two", "first_seen_day": (NOW + timedelta(days=3)).date().isoformat()},
     ]
 
 
@@ -263,56 +229,25 @@ async def test_the_guild_page_has_no_milestones_before_anyone_claims_one(client:
     assert (await client.get("/wow/guilds/topdeadcenter")).json()["milestones"] == []
 
 
-# --- migration 0062's backfill ------------------------------------------------
+# --- migrations 0062 / 0063 ---------------------------------------------------
 
 
-async def _seed_history(db: AsyncSession) -> None:
-    """A guild with three members' stored days, written before any milestone existed."""
-    await character_store_service.record(_fetch("aa-one", 1), now=NOW)
-    await character_store_service.record(_fetch("bb-two", 2), now=NOW)
-    await character_store_service.record(_fetch("cc-out", 3, guild=None), now=NOW)
-    ids = {c.slug: c.id for c in (await db.execute(select(WowCharacter))).scalars()}
-
-    async def day(slug: str, when: date, stamp: datetime, dungeons: int, *skills: tuple[int, int, int]) -> None:
-        metric = WowCharacterDailyMetric(
-            id=uuid.uuid4(), character_id=ids[slug], day=when, level=60, dungeons_done=dungeons, created_at=stamp,
-        )
-        db.add(metric)
-        await db.flush()
-        db.add_all(
-            WowCharacterProfessionSkill(daily_metric_id=metric.id, profession_id=p, skill=s, max_skill=m)
-            for p, s, m in skills
-        )
-        await db.flush()
-
-    await db.execute(delete(WowCharacterDailyMetric))
-    await db.execute(delete(WowGuildMilestone))
-    at = datetime(2026, 12, 5, tzinfo=timezone.utc)
-    await day("aa-one", date(2026, 12, 1), at - timedelta(days=4), CLEARABLE - 1, (ALCHEMY, 299, 300))
-    await day("aa-one", date(2026, 12, 5), at + timedelta(hours=12), CLEARABLE, (ALCHEMY, 300, 300))
-    # Same day as aa-one's, stored earlier in it: wins the tie.
-    await day("bb-two", date(2026, 12, 5), at + timedelta(hours=9), CLEARABLE, (ALCHEMY, 300, 300), (FISHING, 300, 300))
-    # In no guild: never a holder.
-    await day("cc-out", date(2026, 12, 1), at - timedelta(days=4), CLEARABLE, (MILESTONE_PROFESSION_IDS["max-mining"], 300, 300))
-
-
-async def test_the_backfill_gives_each_milestone_to_whoever_met_it_first_in_stored_history(db: AsyncSession) -> None:
-    spec = importlib.util.spec_from_file_location("migration_0062", MIGRATION)
+def _load(path: Path, name: str) -> Any:
+    spec = importlib.util.spec_from_file_location(name, path)
     assert spec is not None and spec.loader is not None
-    migration = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(migration)
-    await _seed_history(db)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
-    await db.execute(text(migration.backfill_sql()))
-    await db.execute(text(migration.backfill_sql()))  # re-running it changes nothing
 
-    assert await _milestones(db) == {
-        MILESTONE_ALL_DUNGEONS: ("bb-two", date(2026, 12, 5)),
-        "max-alchemy": ("bb-two", date(2026, 12, 5)),
-        "max-fishing": ("bb-two", date(2026, 12, 5)),
-    }
-    assert (await db.execute(select(func.count()).select_from(WowGuildMilestone))).scalar_one() == 3
-    assert migration._CLEARABLE_DUNGEONS == CLEARABLE
+def test_0063_widens_the_check_back_to_exactly_the_keys_0062_allowed() -> None:
+    """0063 deletes profession rows and narrows the CHECK; its downgrade must restore 0062's key list."""
+    old = _load(MIGRATION, "migration_0062")
+    new = _load(MIGRATION.with_name("0063_wow_guild_milestone_dungeons_only.py"), "migration_0063")
+
+    assert tuple(new._PREVIOUS_KEYS) == tuple(old._KEYS)
+    assert new._ALL_DUNGEONS == MILESTONE_ALL_DUNGEONS
+    assert new.down_revision == old.revision
 
 
 class TestFrontendConformance:

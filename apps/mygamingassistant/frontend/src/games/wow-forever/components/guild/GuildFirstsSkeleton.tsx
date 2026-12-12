@@ -12,7 +12,7 @@ export default function GuildFirstsSkeleton() {
       </div>
       <div className={FIRSTS_GRID}>
         {Array.from({ length: GUILD_FIRSTS_SKELETON_CARDS }, (_, i) => (
-          <div key={i} className="h-[134px] rounded-xl bg-muted animate-pulse sm:h-[166px]" />
+          <div key={i} className="h-[260px] rounded-xl bg-muted animate-pulse sm:h-[308px]" />
         ))}
       </div>
       <div className="space-y-1.5">

@@ -123,29 +123,31 @@ describe("milestone titles", () => {
   });
 
   it("is never skipped for a tie and is awarded in a tiny guild with no board titles", () => {
-    const titles = award([member("a"), member("b")], [claim("max-fishing", "b")]);
-    expect(titles.awarded.map((t) => t.title)).toEqual(["Lake Lurker"]);
+    const titles = award([member("a"), member("b")], [claim("all-dungeons", "b")]);
+    expect(titles.awarded.map((t) => t.title)).toEqual(["Dungeon Delver"]);
     expect(titles.skipped).toEqual([]);
   });
 
   it("skips a holder who left the guild and a key the site does not know", () => {
-    expect(titleNames(roster, [claim("max-mining", "gone"), claim("max-unknown", "a")])).not.toContain("Deepdelver");
+    expect(titleNames(roster, [claim("all-dungeons", "gone"), claim("max-unknown", "a")])).not.toContain("Dungeon Delver");
+    // A profession claim (retired, deleted by the backend) gives no title either.
+    expect(award(roster, [claim("max-alchemy", "a")]).awarded.some((t) => t.milestone)).toBe(false);
     expect(award(roster, [claim("max-unknown", "a")]).awarded.some((t) => t.milestone)).toBe(false);
   });
 
   it("shows the First pip on a milestone's badge, never the This week one", () => {
-    const titles = award(roster, [claim("max-alchemy", "a")]);
+    const titles = award(roster, [claim("all-dungeons", "a")]);
     render(<GuildMemberTitles titles={titles.bySlug.get("a")} />);
-    expect(screen.getByText("Mad Alchemist")).toBeInTheDocument();
+    expect(screen.getByText("Dungeon Delver")).toBeInTheDocument();
     expect(screen.getByText(GUILD_TITLE_COPY.first)).toBeInTheDocument();
     expect(screen.queryByText(GUILD_TITLE_COPY.weekly)).toBeNull();
   });
 
   it("lists it in the Hall of Titles with who got there first", () => {
-    render(<MemoryRouter><GuildTitlesStrip titles={award(roster, [claim("max-cooking", "c", "2026-12-09")])} /></MemoryRouter>);
+    render(<MemoryRouter><GuildTitlesStrip titles={award(roster, [claim("all-dungeons", "c", "2026-12-09")])} /></MemoryRouter>);
     const card = within(screen.getByRole("list", { name: "Titles and who holds them" })).getAllByRole("listitem")[0];
-    expect(card).toHaveTextContent("Hearthcook");
-    expect(card).toHaveTextContent("first to max Cooking");
+    expect(card).toHaveTextContent("Dungeon Delver");
+    expect(card).toHaveTextContent("first to clear every dungeon");
     expect(card).toHaveTextContent("first seen Dec 9");
     expect(within(card).getByRole("link")).toHaveTextContent("c X");
   });

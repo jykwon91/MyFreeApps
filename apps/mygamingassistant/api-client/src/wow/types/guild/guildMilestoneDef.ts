@@ -4,6 +4,6 @@ import type { GuildTitleDef } from "./guildTitleDef";
 export interface GuildMilestoneDef extends Omit<GuildTitleDef, "tier"> {
   /** The backend's milestone key. */
   key: string;
-  /** What's still up for grabs, short: "Max Fishing". */
+  /** What's still up for grabs, short: "Every dungeon cleared". */
   goal: string;
 }
