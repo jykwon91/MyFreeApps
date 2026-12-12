@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { GUILD_TABS } from "@mygamingassistant/api-client/wow/data/guild/guildTabs";
 import { guildTabFromParams, guildTabImplied, withGuildTab } from "@mygamingassistant/api-client/wow/lib/guild/guildTabParams";
 
 const at = (search: string) => new URLSearchParams(search);
@@ -17,6 +18,12 @@ describe("guild tab in the URL", () => {
     expect(guildTabFromParams(at("?recipe=linen&board=exalted"))).toBe("crafting");
     expect(guildTabFromParams(at("?class=Mage"))).toBe("roster");
     expect(guildTabFromParams(at("?tab=titles&board=exalted"))).toBe("titles");
+  });
+
+  it("opens the Firsts tab by name, right after Home", () => {
+    expect(guildTabFromParams(at("?tab=firsts"))).toBe("firsts");
+    expect(withGuildTab(at("?me=tiny"), "firsts").toString()).toBe("me=tiny&tab=firsts");
+    expect(GUILD_TABS.slice(0, 2)).toEqual(["home", "firsts"]);
   });
 
   it("opens Home for the retired This week and Arena tabs", () => {

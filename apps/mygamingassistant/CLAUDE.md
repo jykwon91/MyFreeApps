@@ -1455,8 +1455,8 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
   `size` sm|md|lg|xl (`GUILD_MEMBER_NAME_SIZES`), `onDark` on the banner. Never
   style a name at the call site. The menu item is titled "topdeadcenter".
   The page is tabs (`GuildPageSections`, `data/guild/guildTabs.ts`):
-  Home (the Arena first, then heroes, quests, hot races) / Titles / Who can
-  craft? / Roster; only the open tab renders, and the skeleton sketches only that
+  Home (the Arena first, then heroes, quests, hot races) / Firsts / Titles / Who can
+  craft? / Roster / Help each other; only the open tab renders, and the skeleton sketches only that
   tab. `?tab=` holds it (first tab left out; retired `?tab=week|arena` =
   `GUILD_LEGACY_TABS` open Home); without it an older link's `recipe` /
   member-filter params open crafting / roster (`board`/`faction` = Home), and
@@ -1538,9 +1538,7 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
 - The guild page is a guild HALL, not a dashboard (operator: "fun and something
   guild members want to participate in"). Order: heraldic banner
   (`GuildSummary` — faction gradient, guild master, totals chips from
-  `lib/guild/guildTotals.ts`), the shout-out, "Firsts" (`GuildFirsts`: the big
-  legendary trophy cards for milestones everyone reaches in the end — see
-  "Guild firsts" below), "This week's heroes" (`guildHeroes.ts`, label
+  `lib/guild/guildTotals.ts`), the shout-out, "This week's heroes" (`guildHeroes.ts`, label
   says "last 7 days" from `gains_window_days`, never "resets"), "Your quests"
   (`guildQuests.ts`, needs `?me=`; else a one-line nudge), "Hot races"
   (`guildHotRaces.ts`, relative gap ≤ 0.5), "Hall of Titles" (rarity-tier
@@ -1656,8 +1654,9 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
 - Guild shout-out card (`GuildShoutout`, top of the Home tab): one member, named by slug in
   `data/guild/guildShoutout.ts` (`GUILD_SHOUTOUT`, with the badge text), shown with a heart badge.
   Renders nothing when that slug isn't on the roster. Change the member or badge there.
-- Guild firsts (milestone titles, `GuildFirsts` on the Home tab under the
-  shout-out, above the Arena): the FIRST member we see reach a milestone
+- Guild firsts (milestone titles, `GuildFirsts` on its own "Firsts" tab, right
+  after Home: operator said Home had too much; the tab label shows a small orange dot
+  while any first is New, via `TabList` `badges`/`anyNewFirst`): the FIRST member we see reach a milestone
   everyone reaches in the end keeps it for good — `all-dungeons` (every
   clearable dungeon: `clearable_dungeon_count()`, 25 of the 35 in
   `character_dungeon_table`, the rest have no statistic id and can never be

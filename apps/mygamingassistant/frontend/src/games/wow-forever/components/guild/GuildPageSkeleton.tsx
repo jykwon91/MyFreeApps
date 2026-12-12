@@ -30,11 +30,11 @@ export default function GuildPageSkeleton({ tab }: GuildPageSkeletonProps) {
       {tab === "home" && (
         <>
           <GuildShoutoutSkeleton />
-          <GuildFirstsSkeleton />
           <GuildArenaSkeleton />
           <GuildWeekSkeleton />
         </>
       )}
+      {tab === "firsts" && <GuildFirstsSkeleton />}
       {tab === "titles" && <GuildTitlesSkeleton />}
       {tab === "crafting" && <GuildCraftingSkeleton />}
       {tab === "roster" && <GuildRosterSkeleton />}

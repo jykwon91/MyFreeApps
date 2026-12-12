@@ -540,7 +540,13 @@ describe("guild page", () => {
     const { container, unmount } = renderAt("/wow-forever/topdeadcenter");
     expect(container.querySelector(".animate-pulse")).not.toBeNull();
     expect(screen.getByTestId("guild-shoutout-skeleton")).toBeInTheDocument();
+    expect(screen.queryByTestId("guild-firsts-skeleton")).toBeNull();
     unmount();
+
+    const firstsTab = renderAt("/wow-forever/topdeadcenter?tab=firsts");
+    expect(screen.getByTestId("guild-firsts-skeleton")).toBeInTheDocument();
+    expect(screen.queryByTestId("guild-shoutout-skeleton")).toBeNull();
+    firstsTab.unmount();
 
     const refetch = vi.fn();
     mockQuery.mockReturnValue(query({ error: { status: "FETCH_ERROR", error: "offline" }, refetch }));

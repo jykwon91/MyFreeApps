@@ -11,7 +11,7 @@ import { FINISHED_RACES } from "@mygamingassistant/api-client/wow/data/guild/fin
 import { GUILD_FIRSTS_SKELETON_CARDS, GUILD_FIRSTS_SKELETON_CHIPS } from "@mygamingassistant/api-client/wow/data/guild/guildHallCopy";
 import { GUILD_FIRST_NEW_DAYS, GUILD_MILESTONES } from "@mygamingassistant/api-client/wow/data/guild/guildMilestones";
 import { LEADERBOARDS } from "@mygamingassistant/api-client/wow/data/guild/leaderboardConfig";
-import { guildFirsts, isNewFirst } from "@mygamingassistant/api-client/wow/lib/guild/guildFirsts";
+import { anyNewFirst, guildFirsts, isNewFirst } from "@mygamingassistant/api-client/wow/lib/guild/guildFirsts";
 import { heldMilestones } from "@mygamingassistant/api-client/wow/lib/guild/guildMilestoneHolders";
 import type { GuildMember } from "@mygamingassistant/api-client/wow/types/guild/guildMember";
 import type { GuildMilestone } from "@mygamingassistant/api-client/wow/types/guild/guildMilestone";
@@ -79,6 +79,14 @@ describe("guildFirsts", () => {
     expect(isNewFirst("2026-12-05", NOW)).toBe(true);
     expect(isNewFirst("2026-12-04", NOW)).toBe(false);
     expect(isNewFirst(null, NOW)).toBe(false);
+  });
+});
+
+describe("anyNewFirst", () => {
+  it("is true only while a first with a day is within the New window", () => {
+    expect(anyNewFirst(CLAIMS, MEMBERS, FINISHED_RACES, NOW)).toBe(true);
+    expect(anyNewFirst([CLAIMS[0]], MEMBERS, FINISHED_RACES, NOW)).toBe(false);
+    expect(anyNewFirst([], MEMBERS, FINISHED_RACES, NOW)).toBe(false);
   });
 });
 

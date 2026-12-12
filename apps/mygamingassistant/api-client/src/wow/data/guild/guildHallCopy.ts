@@ -34,7 +34,7 @@ export const TITLE_CARD_COPY = {
   challenger: (rival: string, behind: string) => `Closest challenger: ${rival}, ${behind} behind`,
 } as const;
 
-/** The Home tab's Firsts showcase: milestones everyone will reach in the end, won once by whoever gets there first. */
+/** The Firsts tab's showcase: milestones everyone will reach in the end, won once by whoever gets there first. */
 export const FIRSTS_COPY = {
   heading: "Firsts",
   tagline: "Some things everyone gets to in the end. Only one of us gets there first, and keeps the title for good.",
@@ -46,6 +46,9 @@ export const FIRSTS_COPY = {
   none: "Nobody has claimed a first yet. Be the first!",
   note: "Given by this site, not in-game titles. We only see members when they're looked up, so the day shown is the day we first saw it.",
 } as const;
+
+/** Screen-reader text for the dot on the Firsts tab when a first is new. */
+export const FIRSTS_NEW_BADGE_LABEL = "(new first)";
 
 export const ROLL_CALL_COPY = {
   heading: (count: number) => `Roll call (${count})`,

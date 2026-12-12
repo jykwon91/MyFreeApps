@@ -80,16 +80,25 @@ describe("the banner", () => {
 });
 
 describe("the fun sections", () => {
-  it("sit in tabs: Home (Firsts, the Arena, then heroes, your quests, hot races) opens first, then titles, crafting, the roster and helping each other", () => {
+  it("sit in tabs: Home (the Arena, then heroes, your quests, hot races) opens first, then Firsts, titles, crafting, the roster and helping each other", () => {
     renderSections("?me=tiny");
     const tabs = within(screen.getByRole("tablist", { name: "Guild sections" })).getAllByRole("tab");
-    expect(tabs.map((t) => t.textContent)).toEqual(["Home", "Titles", "Who can craft?", "Roster", "Help each other"]);
+    expect(tabs.map((t) => t.textContent)).toEqual(["Home", "Firsts", "Titles", "Who can craft?", "Roster", "Help each other"]);
     expect(tabs[0]).toHaveAttribute("aria-selected", "true");
     const panel = screen.getByRole("tabpanel", { name: "Home" });
-    expect(within(panel).getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(["Firsts", "The Arena", "This week's heroes", "Your quests", "Hot races"]);
+    expect(within(panel).getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(["The Arena", "This week's heroes", "Your quests", "Hot races"]);
+    expect(screen.queryByTestId("guild-firsts")).toBeNull();
     // Only the open tab renders.
     expect(screen.queryByRole("region", { name: "Hall of Titles" })).toBeNull();
     expect(screen.queryByText("Roll call (3)")).toBeNull();
+  });
+
+  it("shows the Firsts showcase on its own tab, not on Home", () => {
+    renderSections("?tab=firsts");
+    expect(screen.getByRole("tab", { name: "Firsts" })).toHaveAttribute("aria-selected", "true");
+    const panel = screen.getByRole("tabpanel", { name: "Firsts" });
+    expect(within(panel).getByTestId("guild-firsts")).toHaveTextContent("Race to 60");
+    expect(screen.queryByRole("region", { name: "The Arena" })).toBeNull();
   });
 
   it("switches tabs by click and by arrow keys, only the open tab in the Tab order", () => {
