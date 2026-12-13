@@ -11,6 +11,8 @@ import { preBisPlanView } from "@mygamingassistant/api-client/wow/lib/preBis/pre
 import { preBisRoute, type PlacedStop } from "@mygamingassistant/api-client/wow/lib/preBis/preBisRoute";
 import { preBisRuns } from "@mygamingassistant/api-client/wow/lib/preBis/preBisRuns";
 import { preBisSlots } from "@mygamingassistant/api-client/wow/lib/preBis/preBisSlots";
+import { questProof } from "@mygamingassistant/api-client/wow/lib/preBis/questProof";
+import type { ForeverQuestSources } from "@mygamingassistant/api-client/wow/types/preBis/foreverQuestSources";
 import type { ItemPageSources } from "@mygamingassistant/api-client/wow/types/itemPages/itemPageSources";
 import type { InstanceInfo } from "@mygamingassistant/api-client/wow/types/itemPages/instanceInfo";
 import type { PreBisChoice } from "@mygamingassistant/api-client/wow/types/preBis/preBisChoice";
@@ -46,6 +48,8 @@ describe("preBisSlots", () => {
   });
 });
 
+const proofOf = () => ({ provenance: "classic" as const });
+
 describe("itemWays", () => {
   const vendor = (faction: string) => ({ name: `${faction} vendor`, faction, zoneId: 1, zoneName: "Zone", subzone: "", x: 1, y: 2 });
   const known = {
@@ -54,7 +58,7 @@ describe("itemWays", () => {
     instanceDrops: [],
     moreInstanceDrops: 0,
   } as unknown as ItemPageSources;
-  const ways = itemWays(known, [], [], { faction: "A", classId: "warlock", level: 60 });
+  const ways = itemWays(known, [], [], { faction: "A", classId: "warlock", level: 60 }, proofOf);
 
   it("leaves out the other faction's vendors", () => {
     expect(ways.flatMap((w) => (w.kind === "vendor" ? [w.vendor] : []))).toEqual(["A vendor"]);
@@ -62,7 +66,7 @@ describe("itemWays", () => {
 
   it("lists a reputation vendor once, as needing the reputation", () => {
     const reward = { side: "A", classes: null, factionName: "Argent Dawn", rank: "Revered", price: 1, vendors: [{ name: "A vendor", faction: "A", spot: null }] };
-    const both = itemWays(known, [], [reward as never], { faction: "A", classId: "warlock", level: 60 });
+    const both = itemWays(known, [], [reward as never], { faction: "A", classId: "warlock", level: 60 }, proofOf);
     expect(both.map((w) => w.kind).filter((k) => k === "vendor" || k === "reputation")).toEqual(["reputation"]);
   });
 
@@ -73,11 +77,11 @@ describe("itemWays", () => {
 });
 
 describe("a quest Forever's files don't list", () => {
-  const unlisted: PreBisWay = { kind: "quest", questId: 8574, title: "Stalwart's Battlegear", level: 60, minLevel: 60, hasPage: false };
+  const unlisted: PreBisWay = { kind: "quest", questId: 8574, title: "Stalwart's Battlegear", level: 60, minLevel: 60, hasPage: false, reward: proofOf() };
 
   it("isn't a confirmed way to get something", () => {
     expect(isPreRaidWay(unlisted)).toBe(false);
-    expect(leftOutReason([unlisted])).toBe("only a Classic quest that Forever's files don't list");
+    expect(leftOutReason([unlisted])).toBe("only a quest the Forever client doesn't list");
     expect(leftOutReason([])).toBe("no known source");
     expect(leftOutReason([boss(dungeon(409, "Molten Core"), true)])).toBe("raid only");
   });
@@ -90,14 +94,14 @@ describe("a class quest in a dungeon the data doesn't place", () => {
   };
 
   it("sends the voodoo feathers to Sunken Temple", () => {
-    const step = preBisQuestStep(quest as never, () => null);
+    const step = preBisQuestStep(quest as never, () => null, proofOf());
     expect(step.instanceId).toBe(109);
     expect(step.objectives[0].insideDungeon).toBe(true);
   });
 });
 
 describe("two picks from one quest", () => {
-  const pick = (id: number) => ({ pick: choice(id, [{ kind: "quest", questId: 8422, title: "Q", level: 52, minLevel: 50, hasPage: true }]) });
+  const pick = (id: number) => ({ pick: choice(id, [{ kind: "quest", questId: 8422, title: "Q", level: 52, minLevel: 50, hasPage: true, reward: proofOf() }]) });
 
   it("says you can only choose one of them", () => {
     const clashes = preBisRewardClashes([pick(20536), pick(20534), pick(5)] as never, new Map([[8422, [20536, 20534, 20530]]]));
@@ -111,7 +115,7 @@ describe("preBisRuns", () => {
   const strath = dungeon(329, "Stratholme");
   const scholo = dungeon(289, "Scholomance");
   const want = (itemId: number, ways: PreBisWay[]) => ({ slot: `Slot ${itemId}`, itemId, name: `Item ${itemId}`, ways });
-  const quest: PreBisWay = { kind: "quest", questId: 7, title: "Q", level: 60, minLevel: 55, hasPage: true };
+  const quest: PreBisWay = { kind: "quest", questId: 7, title: "Q", level: 60, minLevel: 55, hasPage: true, reward: proofOf() };
   const chains = new Map([[7, [{ questId: 6, instanceId: 329 }, { questId: 7, instanceId: null }]]]) as never;
   const instances = new Map([[329, strath], [289, scholo]]);
   const recipe = { forName: "Robe", itemId: 90, name: "Pattern", ways: [boss(scholo), boss(dungeon(429, "Dire Maul"))] };
@@ -141,7 +145,7 @@ describe("preBisPlanView", () => {
     instanceId,
   });
   const temple = { ...dungeon(109, "Sunken Temple"), entrance: spot(50) };
-  const quest: PreBisWay = { kind: "quest", questId: 2, title: "Q2", level: 52, minLevel: 50, hasPage: true };
+  const quest: PreBisWay = { kind: "quest", questId: 2, title: "Q2", level: 52, minLevel: 50, hasPage: true, reward: proofOf() };
   const plan = {
     slots: [{ label: "Trinkets 1", pick: choice(7, [quest]), fallback: null, skipped: [] }],
     enchants: [],
@@ -232,5 +236,35 @@ describe("pre-raid text helpers", () => {
   it("only an item-taught recipe has a formula", () => {
     expect(formulaOf({ source: "trainer" })).toBeNull();
     expect(formulaOf({ source: "item", skill: 300, itemId: 5, item: "Formula", bop: true })).toEqual({ itemId: 5, name: "Formula", bindsOnPickup: true });
+  });
+});
+
+describe("questProof", () => {
+  const sources: ForeverQuestSources = {
+    seen: [
+      {
+        source: "",
+        clientBuild: 1,
+        seenOn: "2026-11-23",
+        attribution: "",
+        columns: ["title", "rewards", "choices", "seenOn"],
+        quests: { "1": ["Q", [[10, 1]], [[11, 1]], "2026-11-23"] },
+      },
+    ],
+    api: { source: "", build: "1", quests: { "1": [12], "2": [20] }, notListed: [3] },
+  };
+
+  it("trusts an in-game capture, then Blizzard's API, and otherwise says Classic", () => {
+    expect(questProof(sources, 1, 11).provenance).toBe("seen");
+    expect(questProof(sources, 1, 12).provenance).toBe("client");
+    expect(questProof(sources, 2, 20).provenance).toBe("client");
+    expect(questProof(sources, 2, 21).provenance).toBe("classic");
+    expect(questProof(sources, 3, 30).provenance).toBe("classic");
+  });
+
+  it("answers only whether the quest exists when no item is asked about", () => {
+    expect(questProof(sources, 1, null).provenance).toBe("seen");
+    expect(questProof(sources, 2, null).provenance).toBe("client");
+    expect(questProof(sources, 3, null).provenance).toBe("classic");
   });
 });

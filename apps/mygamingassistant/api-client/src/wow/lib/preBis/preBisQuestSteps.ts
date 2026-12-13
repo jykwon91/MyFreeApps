@@ -2,9 +2,10 @@ import { PRE_BIS_OBJECTIVE_DUNGEONS } from "../../data/preBis/preBisConfig";
 import type { QuestPageResult } from "../../types/quests/questPageResult";
 import type { PreBisQuestStep } from "../../types/preBis/preBisQuestStep";
 import type { PreBisSpot } from "../../types/preBis/preBisWay";
+import type { ProvenanceTag } from "../../types/provenance/provenanceTag";
 
 /** One quest as a step of a chain; `spotOf` places a named NPC on the World Map (quest givers are placed there). */
-export function preBisQuestStep(quest: QuestPageResult, spotOf: (name: string) => PreBisSpot | null): PreBisQuestStep {
+export function preBisQuestStep(quest: QuestPageResult, spotOf: (name: string) => PreBisSpot | null, proof: ProvenanceTag): PreBisQuestStep {
   const [giver] = quest.givers;
   const [ender] = quest.enders;
   const objectives = quest.objectives.map((o) => (o.kind === "item" && PRE_BIS_OBJECTIVE_DUNGEONS.has(o.id) ? { ...o, insideDungeon: true } : o));
@@ -12,6 +13,7 @@ export function preBisQuestStep(quest: QuestPageResult, spotOf: (name: string) =
   return {
     questId: quest.id,
     title: quest.title,
+    proof,
     minLevel: quest.minLevel,
     giver: giver
       ? {

@@ -119,6 +119,19 @@ class BlizzardStatic:
             raise SystemExit(f"Blizzard API {target}: answer is not a JSON object")
         return body
 
+    def find(self, path: str) -> dict[str, Any] | None:
+        """One ``/data/wow/...`` answer, or None when Forever's API has no such thing (404)."""
+        target = f"{BLIZZARD_API_BASE}{path}"
+        response = self._send(target)
+        if response.status_code == httpx.codes.NOT_FOUND:
+            return None
+        if response.status_code != httpx.codes.OK:
+            raise _failure(target, response)
+        body = response.json()
+        if not isinstance(body, dict):
+            raise SystemExit(f"Blizzard API {target}: answer is not a JSON object")
+        return body
+
     def item_known(self, item_id: int) -> bool:
         """Whether Forever's item API has this id (a client-only or removed item answers 404)."""
         target = f"{BLIZZARD_API_BASE}/data/wow/item/{item_id}"

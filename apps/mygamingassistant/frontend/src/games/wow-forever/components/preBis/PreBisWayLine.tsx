@@ -1,6 +1,8 @@
 import PreBisCrafted from "@/games/wow-forever/components/preBis/PreBisCrafted";
 import PreBisMapLink from "@/games/wow-forever/components/preBis/PreBisMapLink";
+import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
 import PreBisQuestSteps from "@/games/wow-forever/components/preBis/PreBisQuestSteps";
+import { PRE_BIS_PROOF } from "@mygamingassistant/api-client/wow/data/preBis/preBisProofTags";
 import { chanceText } from "@mygamingassistant/api-client/wow/lib/preBis/chanceText";
 import { formatCost } from "@mygamingassistant/api-client/wow/crafting/matPrices";
 import type { PreBisPlan } from "@mygamingassistant/api-client/wow/types/preBis/preBisPlan";
@@ -20,7 +22,7 @@ export default function PreBisWayLine({ way, plan, itemId, buyable }: PreBisWayL
     return (
       <p>
         {way.raid ? "Raid drop: " : "Drops from "}
-        {way.mob} in {way.instance.name}, {chanceText(way.chance)} per kill. <PreBisMapLink spot={way.instance.entrance} />
+        {way.mob} in {way.instance.name}, {chanceText(way.chance)} per kill. <PreBisMapLink spot={way.instance.entrance} /> <ProvenanceBadge {...PRE_BIS_PROOF.bossDrop} />
       </p>
     );
   }
@@ -30,10 +32,10 @@ export default function PreBisWayLine({ way, plan, itemId, buyable }: PreBisWayL
       <div className="space-y-1">
         <p>
           Quest reward: {way.title} (level {way.minLevel} to pick up)
-          {steps && steps.length > 1 ? `, ${steps.length} quests in the chain` : ""}
+          {steps && steps.length > 1 ? `, ${steps.length} quests in the chain` : ""} <ProvenanceBadge {...way.reward} />
         </p>
         {steps ? <PreBisQuestSteps steps={steps} /> : null}
-        {!way.hasPage ? <p>Classic data only: the Forever files don&apos;t list this quest, so don&apos;t count on it.</p> : null}
+        {!way.hasPage ? <p>The Forever client doesn&apos;t list this quest, so don&apos;t count on it.</p> : null}
         {way.hasPage && !steps ? <p>No steps for this quest in the data.</p> : null}
       </div>
     );
@@ -62,7 +64,7 @@ export default function PreBisWayLine({ way, plan, itemId, buyable }: PreBisWayL
   if (way.kind === "vendor") {
     return (
       <p>
-        Sold by {way.vendor}. <PreBisMapLink spot={way.spot} />
+        Sold by {way.vendor}. <PreBisMapLink spot={way.spot} /> <ProvenanceBadge {...PRE_BIS_PROOF.vendor} />
       </p>
     );
   }
@@ -70,12 +72,13 @@ export default function PreBisWayLine({ way, plan, itemId, buyable }: PreBisWayL
     return (
       <p>
         Reputation: {way.rank} with {way.faction}
-        {way.price !== null ? `, ${formatCost(way.price)}` : ""}. {way.vendors.length === 0 ? "Vendor not in the data yet." : null}
+        {way.price !== null ? `, ${formatCost(way.price)}` : ""}. <ProvenanceBadge {...PRE_BIS_PROOF.standing} /> {way.vendors.length === 0 ? "Vendor not in the data yet." : null}
         {way.vendors.map((v) => (
           <span key={v.name}>
             {v.name} <PreBisMapLink spot={v.spot} />{" "}
           </span>
         ))}
+        {way.vendors.length > 0 ? <ProvenanceBadge {...PRE_BIS_PROOF.vendor} /> : null}
       </p>
     );
   }
@@ -85,9 +88,13 @@ export default function PreBisWayLine({ way, plan, itemId, buyable }: PreBisWayL
     return (
       <p>
         {way.raid ? "World boss drop (needs a raid)" : "Open-world drop"}, levels {way.levels[0]}-{way.levels[1]}
-        {from}. {way.spot ? <PreBisMapLink spot={way.spot} /> : null}
+        {from}. {way.spot ? <PreBisMapLink spot={way.spot} /> : null} <ProvenanceBadge {...PRE_BIS_PROOF.worldDrop} />
       </p>
     );
   }
-  return <p>Found in {way.names.join(", ")}.</p>;
+  return (
+    <p>
+      Found in {way.names.join(", ")}. <ProvenanceBadge {...PRE_BIS_PROOF.container} />
+    </p>
+  );
 }

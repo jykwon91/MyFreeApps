@@ -42,7 +42,7 @@ export default function WowPreBisPage() {
       {state.status === "error" ? (
         <LoadErrorRetry message="Couldn't load the plan. Check your connection and try again." onRetry={state.retry} retrying={state.retrying} />
       ) : null}
-      {state.status === "ready" ? <PreBisPlanView plan={state.plan} faction={settings.faction} worn={worn} /> : null}
+      {state.status === "ready" ? <PreBisPlanView plan={state.plan} faction={settings.faction} warlock={settings.classId === "warlock"} worn={worn} /> : null}
     </div>
   );
 }

@@ -7,6 +7,7 @@ import type { ItemPageSources } from "../../types/itemPages/itemPageSources";
 import type { InstanceDrop } from "../../types/itemPages/instanceDrop";
 import type { PreBisWay } from "../../types/preBis/preBisWay";
 import type { PreBisReward } from "../../types/preBis/preBisReward";
+import type { ProvenanceTag } from "../../types/provenance/provenanceTag";
 import { FACTION } from "../../types/worldMap";
 
 function boss(drop: InstanceDrop, raid: boolean): PreBisWay {
@@ -23,6 +24,7 @@ export function itemWays(
   crafted: readonly CraftedBy[],
   rewards: readonly PreBisReward[],
   { faction, classId }: PlaceSeeker,
+  rewardProof: (questId: number) => ProvenanceTag,
 ): PreBisWay[] {
   const other = faction === FACTION.alliance ? FACTION.horde : FACTION.alliance;
   const ways: PreBisWay[] = [];
@@ -40,7 +42,7 @@ export function itemWays(
 
   const { sources, quests, instanceDrops } = known;
   for (const q of questsFor(quests, faction).filter((q) => !q.classes || q.classes === classId)) {
-    ways.push({ kind: "quest", questId: q.id, title: q.title, level: q.level, minLevel: q.minLevel, hasPage: q.hasPage });
+    ways.push({ kind: "quest", questId: q.id, title: q.title, level: q.level, minLevel: q.minLevel, hasPage: q.hasPage, reward: rewardProof(q.id) });
   }
   // A vendor that only sells at a reputation rank is listed with the rank.
   const gated = new Set(rewards.flatMap((r) => r.vendors.map((v) => v.name)));
@@ -69,8 +71,8 @@ export function itemWays(
 }
 
 /**
- * A way that doesn't need a raid. A quest the Forever files don't list is Classic-only (the Ahn'Qiraj war effort,
- * tier sets), so it isn't counted either.
+ * A way that doesn't need a raid. A quest the Forever client doesn't list (the Ahn'Qiraj war effort, tier sets)
+ * has no quest page and isn't counted, even when Blizzard's API still has it.
  */
 export function isPreRaidWay(way: PreBisWay): boolean {
   if (way.kind === "quest") return way.hasPage;
@@ -80,6 +82,6 @@ export function isPreRaidWay(way: PreBisWay): boolean {
 /** Why an item that scores higher than the pick was passed over. */
 export function leftOutReason(ways: readonly PreBisWay[]): string {
   if (ways.length === 0) return "no known source";
-  if (ways.every((w) => w.kind === "quest" && !w.hasPage)) return "only a Classic quest that Forever's files don't list";
+  if (ways.every((w) => w.kind === "quest" && !w.hasPage)) return "only a quest the Forever client doesn't list";
   return "raid only";
 }

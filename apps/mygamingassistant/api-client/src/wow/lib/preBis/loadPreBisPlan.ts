@@ -16,9 +16,14 @@ import { preBisInstances } from "./preBisInstances";
 import { preBisQuestStep } from "./preBisQuestSteps";
 import { preBisRewardClashes } from "./preBisRewardClashes";
 import { preBisSlots } from "./preBisSlots";
+import { questProof } from "./questProof";
+import { loadQuestSeen } from "../quests/loadQuestSeen";
 import type { ClientItem } from "../../types/clientItem";
 import type { CraftingProfession } from "../../types/crafting";
 import type { GearData } from "../../types/gearData";
+import type { ForeverQuestSources } from "../../types/preBis/foreverQuestSources";
+import type { ForeverQuestsFile } from "../../types/preBis/foreverQuestsFile";
+import type { QuestSeenFile } from "../../types/quests/questSeenFile";
 import type { GearSettings } from "../../types/gearSettings";
 import { ITEM_PAGE_RESULT } from "../../types/itemPages/itemPageResultKind";
 import type { PreBisChoice } from "../../types/preBis/preBisChoice";
@@ -32,12 +37,19 @@ import type { PreBisWay } from "../../types/preBis/preBisWay";
 export async function loadPreBisPlan(items: readonly ClientItem[], gear: GearData, settings: GearSettings): Promise<PreBisPlan> {
   const seeker = { faction: settings.faction, classId: settings.classId, level: PRE_RAID_LEVEL };
   const ranking = rankPreRaid(items, gear, { ...settings, includePvp: false }, undefined, PRE_BIS_CHOICES_PER_SLOT);
-  const [reputation, world, dungeons, enchanting] = await Promise.all([
+  const [reputation, world, dungeons, enchanting, seen, dungeonSeen, api] = await Promise.all([
     loadReputation(),
     loadWorldMap(),
     import("../../data/worldMap/classic/classicDungeons.json"),
     loadCraftingData("enchanting"),
+    loadQuestSeen(),
+    import("../../data/dungeons/dungeonQuestsSeen.json"),
+    import("../../data/preBis/foreverQuests.json"),
   ]);
+  const proofs: ForeverQuestSources = {
+    seen: [seen, dungeonSeen.default as unknown as QuestSeenFile],
+    api: api.default as unknown as ForeverQuestsFile,
+  };
 
   const rewards = new Map<number, PreBisReward[]>();
   for (const reward of reputation.rewards) {
@@ -47,7 +59,7 @@ export async function loadPreBisPlan(items: readonly ClientItem[], gear: GearDat
   const ways = async (itemId: number): Promise<{ ways: PreBisWay[]; bind: PreBisChoice["bind"] }> => {
     const result = await loadItemPage(itemId);
     const page = result.kind === ITEM_PAGE_RESULT.found ? result.page : null;
-    return { ways: itemWays(page?.sources ?? null, page?.facts.crafted ?? [], rewards.get(itemId) ?? [], seeker), bind: page?.facts.bind ?? null };
+    return { ways: itemWays(page?.sources ?? null, page?.facts.crafted ?? [], rewards.get(itemId) ?? [], seeker, (quest) => questProof(proofs, quest, itemId)), bind: page?.facts.bind ?? null };
   };
   // Pattern / formula items aren't in the gear list: their sources are in the crafting guides' data.
   const recipeWays = async (profession: CraftingProfession, itemId: number): Promise<PreBisWay[]> => {
@@ -59,7 +71,7 @@ export async function loadPreBisPlan(items: readonly ClientItem[], gear: GearDat
       instanceDrops: sources.recipeInstanceDrops(itemId),
       moreInstanceDrops: 0,
     };
-    return itemWays(known, [], rewards.get(itemId) ?? [], seeker);
+    return itemWays(known, [], rewards.get(itemId) ?? [], seeker, (quest) => questProof(proofs, quest, itemId));
   };
 
   // Unknown-source epics are ranked apart on Best gear; here they're candidates too, since an item page or a
@@ -96,7 +108,7 @@ export async function loadPreBisPlan(items: readonly ClientItem[], gear: GearDat
       rewardChoices.set(id, quest.choices.map((c) => c.id));
       const before = await Promise.all(quest.chain.map((step) => loadQuestDetail(step.id)));
       const all = [...before.flatMap((b) => (b.quest ? [b.quest] : [])), quest];
-      chains.set(id, all.map((q) => preBisQuestStep(q, (name) => spots.get(name) ?? null)));
+      chains.set(id, all.map((q) => preBisQuestStep(q, (name) => spots.get(name) ?? null, questProof(proofs, q.id, null))));
     }),
   );
 

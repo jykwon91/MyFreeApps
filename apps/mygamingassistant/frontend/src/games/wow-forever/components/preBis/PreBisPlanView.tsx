@@ -12,6 +12,7 @@ import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worl
 interface PreBisPlanViewProps {
   plan: PreBisPlan;
   faction: PlayerFaction;
+  warlock: boolean;
   /** Item ids the selected character wears. */
   worn: ReadonlySet<string>;
 }
@@ -25,7 +26,7 @@ const SECTIONS = [
 ] as const;
 
 /** Progress and next run first, then slots, dungeon runs, route and enchants. */
-export default function PreBisPlanView({ plan, faction, worn }: PreBisPlanViewProps) {
+export default function PreBisPlanView({ plan, faction, warlock, worn }: PreBisPlanViewProps) {
   const have = useChecklist(PRE_BIS_HAVE_STORAGE_KEY);
   const owned = useMemo(() => new Set([...have.checked, ...worn]), [have.checked, worn]);
   const { runs, route } = useMemo(() => preBisPlanView(plan, owned, faction), [plan, owned, faction]);
@@ -69,7 +70,7 @@ export default function PreBisPlanView({ plan, faction, worn }: PreBisPlanViewPr
       </section>
       <section id="route" className={SECTION}>
         <h2 className="text-lg font-semibold">Route</h2>
-        <PreBisRoute route={route} start={PRE_BIS_ROUTE_START[faction].name} />
+        <PreBisRoute route={route} start={PRE_BIS_ROUTE_START[faction].name} warlock={warlock} />
       </section>
       <section id="enchants" className={SECTION}>
         <h2 className="text-lg font-semibold">Enchants</h2>

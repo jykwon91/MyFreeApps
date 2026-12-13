@@ -1,6 +1,8 @@
 import { Link } from "react-router-dom";
+import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
 import ItemNameLink from "@/games/wow-forever/components/itemPages/ItemNameLink";
 import PreBisMapLink from "@/games/wow-forever/components/preBis/PreBisMapLink";
+import { PRE_BIS_PROOF } from "@mygamingassistant/api-client/wow/data/preBis/preBisProofTags";
 import { PRE_BIS_DUNGEON_ACCESS } from "@mygamingassistant/api-client/wow/data/preBis/preBisConfig";
 import { chanceText } from "@mygamingassistant/api-client/wow/lib/preBis/chanceText";
 import type { PreBisRun } from "@mygamingassistant/api-client/wow/types/preBis/preBisRun";
@@ -18,9 +20,9 @@ export default function PreBisRuns({ runs, clashes }: { runs: readonly PreBisRun
             </span>
           </h3>
           <p>
-            <PreBisMapLink spot={run.instance.entrance} />
+            <PreBisMapLink spot={run.instance.entrance} /> <ProvenanceBadge {...PRE_BIS_PROOF.instance} />
           </p>
-          {PRE_BIS_DUNGEON_ACCESS[run.instance.id] ? <p>Key: {PRE_BIS_DUNGEON_ACCESS[run.instance.id]} (Classic)</p> : null}
+          {PRE_BIS_DUNGEON_ACCESS[run.instance.id] ? <p>Key: {PRE_BIS_DUNGEON_ACCESS[run.instance.id]}</p> : null}
           {run.quests.length > 0 ? (
             <div>
               <h4 className="font-medium">Before you go, pick up</h4>
@@ -34,7 +36,7 @@ export default function PreBisRuns({ runs, clashes }: { runs: readonly PreBisRun
                     {q.rewards.map((reward, index) => (
                       <span key={reward.itemId}>
                         {index > 0 ? (clashes.has(reward.itemId) ? " or " : " and ") : ""}
-                        <ItemNameLink itemId={reward.itemId} name={reward.name} /> ({reward.slot})
+                        <ItemNameLink itemId={reward.itemId} name={reward.name} /> ({reward.slot}) <ProvenanceBadge {...reward.proof} />
                       </span>
                     ))}
                   </li>

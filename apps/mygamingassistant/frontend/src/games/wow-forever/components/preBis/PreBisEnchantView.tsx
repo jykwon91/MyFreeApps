@@ -1,7 +1,9 @@
 import AuctionPriceValue from "@/games/wow-forever/components/prices/AuctionPriceValue";
 import MaterialsCostValue from "@/games/wow-forever/components/prices/MaterialsCostValue";
+import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
 import ItemNameLink from "@/games/wow-forever/components/itemPages/ItemNameLink";
 import PreBisWayLine from "@/games/wow-forever/components/preBis/PreBisWayLine";
+import { PRE_BIS_PROOF } from "@mygamingassistant/api-client/wow/data/preBis/preBisProofTags";
 import { useAuctionPrices } from "@mygamingassistant/api-client/wow/hooks/useAuctionPrices";
 import { formulaOf, learnSkill } from "@mygamingassistant/api-client/wow/lib/preBis/formulaOf";
 import { auctionCopper } from "@mygamingassistant/api-client/wow/prices/auctionPrices";
@@ -19,11 +21,14 @@ export default function PreBisEnchantView({ enchant, plan }: { enchant: PreBisEn
   return (
     <div className="space-y-1 text-sm text-muted-foreground">
       <p className="font-medium text-foreground">{recipe.name}</p>
-      <p>{recipe.effect}</p>
+      <p>
+        {recipe.effect} <ProvenanceBadge {...PRE_BIS_PROOF.recipe} />
+      </p>
       <p>
         {made ? "An enchanter makes it" : "An enchanter applies it"}
         {skill ? ` (skill ${skill})` : ""}
         {recipe.learn.source === "trainer" ? "; taught by enchanting trainers." : "."}
+        {recipe.learn.source === "item" ? null : <ProvenanceBadge {...PRE_BIS_PROOF.recipeSource} />}
         {made ? (
           <>
             {" "}
@@ -50,7 +55,8 @@ export default function PreBisEnchantView({ enchant, plan }: { enchant: PreBisEn
         <div className="space-y-1">
           <p>
             Taught by <ItemNameLink itemId={formula.itemId} name={formula.name} />.{" "}
-            {formula.bindsOnPickup ? "Binds when picked up, so you can't buy it: find an enchanter who already has it." : null}
+            {formula.bindsOnPickup ? "Binds when picked up, so you can't buy it: find an enchanter who already has it." : null}{" "}
+            <ProvenanceBadge {...PRE_BIS_PROOF.recipeSource} />
           </p>
           {!formula.bindsOnPickup ? (
             <p>

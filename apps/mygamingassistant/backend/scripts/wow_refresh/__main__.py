@@ -112,6 +112,8 @@ def generators(*, art: bool, hotfix_cache: Path, quest_cache: Path, creature_cac
         ["scripts.wow_item_pages.build", *cache],
         # WoW Forever's own dungeons' quests, from the Game Data API; reads the World Map's foreverDungeons.json.
         ["scripts.wow_forever_quests.build"],
+        # The Pre-raid BiS page: which of the item pages' quests Blizzard's Game Data API lists for Forever.
+        ["scripts.wow_prebis.build"],
         # The dungeon pages: Classic boss loot and quests, keeping only reward items the Item output above lists.
         ["scripts.wow_dungeons.build", "--quest-cache", str(quest_cache)],
         # Reads the Item, Talent and Quest output above (and the World Map's zones).

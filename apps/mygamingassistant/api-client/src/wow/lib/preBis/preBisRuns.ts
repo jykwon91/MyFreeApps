@@ -66,7 +66,7 @@ export function preBisRuns(
             quest = { questId: way.questId, title: way.title, rewards: [] };
             into.quests.push(quest);
           }
-          quest.rewards = [...quest.rewards, { slot, itemId, name }];
+          quest.rewards = [...quest.rewards, { slot, itemId, name, proof: way.reward }];
           into.slots.add(slot);
         }
       }

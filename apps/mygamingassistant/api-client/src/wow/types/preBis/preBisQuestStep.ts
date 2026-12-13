@@ -1,10 +1,13 @@
 import type { QuestObjective } from "../dungeons/questObjective";
 import type { PreBisSpot } from "./preBisWay";
+import type { ProvenanceTag } from "../provenance/provenanceTag";
 
 /** One quest of a chain, in the order you do them. */
 export interface PreBisQuestStep {
   questId: number;
   title: string;
+  /** Whether Forever has this quest. */
+  proof: ProvenanceTag;
   minLevel: number;
   giver: { name: string; spot: PreBisSpot | null; insideDungeon: boolean } | null;
   objectives: readonly QuestObjective[];
