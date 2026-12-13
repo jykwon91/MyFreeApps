@@ -5,6 +5,8 @@ export interface GearSourcesFile {
   raidOnly: readonly number[];
   /** Gear Classic gated behind a PvP rank or a battleground reputation. */
   pvp: readonly number[];
+  /** Gear only one side's vendors sell, with no other source. */
+  vendorSide: Readonly<Record<string, string>>;
   /** [title, min level, quest level, side, classes] */
   quests: Readonly<Record<string, readonly (readonly [string, number, number, string, string])[]>>;
   /** [boss, dungeon map id] */

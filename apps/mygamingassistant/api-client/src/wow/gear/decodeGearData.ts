@@ -4,7 +4,7 @@ import type { GearFactsFile } from "../types/gearFactsFile";
 import type { GearItemFacts } from "../types/gearItemFacts";
 import type { DropGearSource, GearSource } from "../types/gearSource";
 import type { GearSourcesFile } from "../types/gearSourcesFile";
-import { FACTION, type Faction } from "../types/worldMap";
+import { FACTION, type Faction, type PlayerFaction } from "../types/worldMap";
 
 const SIDES: ReadonlySet<string> = new Set(Object.values(FACTION));
 
@@ -20,7 +20,15 @@ function push(map: Map<number, GearSource[]>, id: string, source: GearSource): v
   else map.set(key, [source]);
 }
 
-function factsFor(file: GearFactsFile, classicPvp: ReadonlySet<string>, id: string): GearItemFacts {
+/** The generator's "alliance" / "horde" (game files) or "A" / "H" (Classic vendors). */
+function lockOf(value: string | undefined): PlayerFaction | null {
+  if (value === undefined) return null;
+  if (value === "alliance" || value === FACTION.alliance) return FACTION.alliance;
+  if (value === "horde" || value === FACTION.horde) return FACTION.horde;
+  throw new Error(`Gear sources: unknown item side "${value}"`);
+}
+
+function factsFor(file: GearFactsFile, classic: GearSourcesFile, classicPvp: ReadonlySet<string>, id: string): GearItemFacts {
   const requires = file.requires[id];
   const reputation = file.reputation[id];
   return {
@@ -28,6 +36,7 @@ function factsFor(file: GearFactsFile, classicPvp: ReadonlySet<string>, id: stri
     reputation: reputation ? { faction: reputation[0], rank: reputation[1] } : null,
     pvp: file.pvp[id] === 1 || classicPvp.has(id),
     bindOnPickup: file.bindOnPickup[id] === 1,
+    side: lockOf(file.side[id] ?? classic.vendorSide[id]),
   };
 }
 
@@ -80,9 +89,11 @@ export function decodeGearData(facts: GearFactsFile, classic: GearSourcesFile): 
     ...Object.keys(facts.reputation),
     ...Object.keys(facts.pvp),
     ...Object.keys(facts.bindOnPickup),
+    ...Object.keys(facts.side),
+    ...Object.keys(classic.vendorSide),
   ]);
   const itemFacts = new Map<number, GearItemFacts>();
-  for (const id of factIds) itemFacts.set(Number(id), factsFor(facts, classicPvp, id));
+  for (const id of factIds) itemFacts.set(Number(id), factsFor(facts, classic, classicPvp, id));
 
   return {
     sources,
@@ -93,4 +104,4 @@ export function decodeGearData(facts: GearFactsFile, classic: GearSourcesFile): 
   };
 }
 
-export const NO_FACTS: GearItemFacts = { requires: null, reputation: null, pvp: false, bindOnPickup: false };
+export const NO_FACTS: GearItemFacts = { requires: null, reputation: null, pvp: false, bindOnPickup: false, side: null };

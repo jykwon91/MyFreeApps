@@ -49,11 +49,12 @@ const FACTS: GearFactsFile = {
   crafted: {},
   requires: {},
   reputation: {},
+  side: {},
   pvp: {},
   bindOnPickup: {},
   equipStats: {},
 };
-const SOURCES: GearSourcesFile = { dungeons: {}, raidOnly: [], pvp: [], quests: {}, drops: {} };
+const SOURCES: GearSourcesFile = { dungeons: {}, raidOnly: [], pvp: [], vendorSide: {}, quests: {}, drops: {} };
 
 function gearData(facts: Partial<GearFactsFile> = {}) {
   return decodeGearData({ ...FACTS, ...facts }, SOURCES);

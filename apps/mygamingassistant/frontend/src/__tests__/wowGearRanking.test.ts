@@ -41,12 +41,13 @@ const FACTS: GearFactsFile = {
   crafted: {},
   requires: {},
   reputation: {},
+  side: {},
   pvp: {},
   bindOnPickup: {},
   equipStats: {},
 };
 
-const SOURCES: GearSourcesFile = { dungeons: {}, raidOnly: [], pvp: [], quests: {}, drops: {} };
+const SOURCES: GearSourcesFile = { dungeons: {}, raidOnly: [], pvp: [], vendorSide: {}, quests: {}, drops: {} };
 
 function data(facts: Partial<GearFactsFile> = {}, sources: Partial<GearSourcesFile> = {}) {
   return decodeGearData({ ...FACTS, ...facts }, { ...SOURCES, ...sources });
@@ -62,6 +63,17 @@ function slot(ranking: ReturnType<typeof rankPreRaid>, id: string) {
   if (!found) throw new Error(`no ${id} card`);
   return found;
 }
+
+describe("a side's gear", () => {
+  const items = [1, 2, 3].map((id) => item(id, { stats: { spell_damage: id * 10 } }));
+  const gear = () => data({ side: { "3": "horde" } }, { vendorSide: { "2": "A" } });
+  const neck = (faction: "A" | "H") => slot(rankPreRaid(items, gear(), { ...PRE_RAID, faction }), "neck").top.map((r) => r.item.id);
+
+  it("is only ranked for that side, whether the game files or a vendor lock it", () => {
+    expect(neck("A")).toEqual([2, 1]);
+    expect(neck("H")).toEqual([3, 1]);
+  });
+});
 
 describe("close scores: a known source wins unless the unknown one is more than CLOSE_SCORE_PCT higher", () => {
   it("is 3 percent", () => {

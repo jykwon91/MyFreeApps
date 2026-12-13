@@ -20,10 +20,15 @@ Writes two files, kept apart because their licences differ:
   wago.tools for 1.60.1.70790), so it gives no boss loot. ``equipStats`` are the
   plain stat bonuses an item's Equip spell gives on top of its stat lines (the
   Royal Seal of Eldre'Thalas' spell power), taken from ``itemEffects.json``.
+  ``side`` is the only side that can use an item: its race mask, its
+  reputation's side (from ``reputationRewards.json``, so run this after
+  ``scripts.wow_reputation.rewards_build``), or, for PvP rank gear, the side
+  of the rank in its name (``rank_side``; the client marks it no other way).
 * ``data/gear/classic/gearSources.json`` — cmangos classic-db (GPL-3.0, LICENSE
   + README next to it): quest rewards and dungeon-boss drops by Classic item
   id, plus the items only raids or world bosses give (their loot, and quests
-  that need something from a raid). Every row is labelled "Classic data, may
+  that need something from a raid), and the items only one side can buy
+  (``vendorSide``: the vendor's side or the battleground reputation asked). Every row is labelled "Classic data, may
   differ" on the page.
 
 Game data © Blizzard Entertainment. Never hand-edit the output.
@@ -32,6 +37,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import shutil
 from collections import defaultdict
 from collections.abc import Callable, Iterable, Mapping
@@ -50,8 +56,10 @@ from scripts.wow_gear.loot import (
     table_items,
 )
 from scripts.wow_gear.raid_gate import quest_reward_ids, raid_gated_quests, raid_given_quests
-from scripts.wow_items.forever_items import BIND_ON_PICKUP, ForeverItemTables, hotfix_cache_path, load_forever_item_tables
+from scripts.wow_items.forever_items import BIND_ON_PICKUP, ITEM_FLAG_DEPRECATED, ForeverItemTables, hotfix_cache_path, load_forever_item_tables
 from scripts.wow_paths import WOW_DATA_DIR
+from scripts.wow_reputation.rewards import ITEM_COLUMNS, race_side
+from scripts.wow_world_map.factions import ALLIANCE, HORDE, FactionTemplate, usable_by
 from scripts.wow_world_map.quests import quest_classes, quest_side
 from scripts.wow_world_map.sources import (
     CMANGOS_COMMIT,
@@ -75,6 +83,9 @@ ITEM_EFFECTS_PATH = WOW_DATA_DIR / "lootAddon" / "itemEffects.json"
 EQUIP_STAT_PREFIXES = ("equip: +", "equip: -")
 CRAFTING_DIR = WOW_DATA_DIR / "professions" / "crafting"
 WORLD_MAP_CLASSIC = WOW_DATA_DIR / "worldMap" / "classic"
+REWARDS_PATH = WOW_DATA_DIR / "reputation" / "reputationRewards.json"
+# Blizzard's reputation-pane headers ("Alliance Forces", "Horde Forces"): scripts.wow_reputation.build.
+REPUTATION_GROUPS_PATH = WOW_DATA_DIR / "character" / "reputationGroups.json"
 
 ATTRIBUTION = "Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment."
 
@@ -89,9 +100,6 @@ PROFESSIONS = {
 }
 
 FIRST_FOREVER_ITEM_ID = 100000
-# ItemSparse Flags_0 bit the client sets on items taken out of the game
-# (Talisman of Binding Shard, Coral Band, Quicksilver Ring).
-ITEM_FLAG_DEPRECATED = 0x10
 # Classic battleground reputations (Faction ids): their rewards are PvP gear.
 BATTLEGROUND_FACTIONS = frozenset({509, 510, 729, 730, 889, 890})
 # Forever's own PvP vendor gear ("Premier Warlord's Felweave Hood", "Premier
@@ -100,6 +108,15 @@ BATTLEGROUND_FACTIONS = frozenset({509, 510, 729, 730, 889, 890})
 # that is in a set (359 of 537) is in one of the client's PvP rank sets
 # (Champion's / Lieutenant Commander's / Warlord's / Field Marshal's ...).
 FOREVER_PVP_PREFIX = "Premier "
+# The faction-specific PvP rank titles, as they lead an item's name.
+ALLIANCE_RANK_NAME = re.compile(
+    r"^(?:Premier )?(?:Private|Corporal|Master Sergeant|Sergeant Major|Knight|Lieutenant Commander|Commander"
+    r"|Marshal|Field Marshal|Grand Marshal)\b"
+)
+HORDE_RANK_NAME = re.compile(
+    r"^(?:Premier )?(?:Scout|Grunt|Senior Sergeant|First Sergeant|Stone Guard|Blood Guard|Legionnaire|Centurion"
+    r"|Champion|Lieutenant General|General|Warlord|High Warlord)\b"
+)
 # cmangos ``conditions.type``: 5 = a minimum reputation rank (value1 = faction),
 # -1 / -2 = all / any of the conditions in value1..value4.
 CONDITION_REPUTATION_RANK_MIN = 5
@@ -238,6 +255,75 @@ def item_facts(
     }
 
 
+def rank_side(name: str) -> str | None:
+    """``alliance`` / ``horde`` for a name led by one side's PvP rank ("Premier High Warlord's Blade").
+
+    "Sergeant" is a rank on both sides, so it names neither.
+    """
+    if ALLIANCE_RANK_NAME.match(name):
+        return "alliance"
+    return "horde" if HORDE_RANK_NAME.match(name) else None
+
+
+def item_sides(sparse_rows: Iterable[Row], reward_rows: Iterable[list[Any]], gear_ids: set[int]) -> dict[int, str]:
+    """Item id -> the only side that can use it: its race mask, reputation reward or PvP rank."""
+    id_at, side_at = ITEM_COLUMNS.index("id"), ITEM_COLUMNS.index("side")
+    sides = {row[id_at]: row[side_at] for row in reward_rows if row[side_at] and row[id_at] in gear_ids}
+    for row in sparse_rows:
+        item_id, side = as_int(row["ID"]), race_side(as_int(row.get("AllowableRace_0")))
+        name = str(row.get("Display_lang") or "")
+        if side is None and (as_int(row.get("RequiredPVPRank")) > 0 or name.startswith(FOREVER_PVP_PREFIX)):
+            side = rank_side(name)
+        if side and item_id in gear_ids:
+            sides[item_id] = side
+    return sides
+
+
+def vendor_sides(
+    item_rows: Iterable[Row],
+    creature_rows: Iterable[Row],
+    vendor_rows: Iterable[Row],
+    vendor_template_rows: Iterable[Row],
+    templates: Mapping[int, FactionTemplate],
+    gear_ids: set[int],
+    other_sources: set[int],
+    conditions: Mapping[int, Row],
+    reputation_sides: Mapping[int, str],
+) -> dict[int, str]:
+    """Item id -> ``A`` / ``H`` for bind-on-pickup gear only one side can buy (battleground rewards).
+
+    A sale that asks for a side's reputation (``reputation_sides``) is that side's, whoever sells it;
+    else it is the side the vendor may be used by.
+
+    ``other_sources``: items also had from a quest, loot or a craft, which no vendor's side locks.
+    """
+    creatures = {as_int(r["Entry"]): r for r in creature_rows}
+    by_template: dict[int, list[int]] = defaultdict(list)
+    for entry, creature in creatures.items():
+        if as_int(creature["VendorTemplateId"]):
+            by_template[as_int(creature["VendorTemplateId"])].append(entry)
+    sales: dict[int, set[tuple[int, int]]] = defaultdict(set)  # item -> (vendor, condition)
+    for row in vendor_rows:
+        sales[as_int(row["item"])].add((as_int(row["entry"]), as_int(row.get("condition_id"))))
+    for row in vendor_template_rows:
+        for entry in by_template.get(as_int(row["entry"]), ()):
+            sales[as_int(row["item"])].add((entry, as_int(row.get("condition_id"))))
+
+    def buyer(vendor: int, condition: int) -> str | None:
+        asked = {reputation_sides[f] for f in condition_factions(conditions, condition) if f in reputation_sides}
+        if len(asked) == 1:
+            return asked.pop()
+        return usable_by(as_int(creatures[vendor]["Faction"]), dict(templates))
+
+    bound = {as_int(r["entry"]) for r in item_rows if as_int(r["bonding"]) == BIND_ON_PICKUP}
+    out: dict[int, str] = {}
+    for item_id in sorted((bound & gear_ids) - other_sources):
+        sides = {buyer(vendor, condition) for vendor, condition in sales.get(item_id, ()) if vendor in creatures}
+        if sides in ({ALLIANCE}, {HORDE}):
+            out[item_id] = sides.pop()
+    return out
+
+
 def condition_factions(conditions: Mapping[int, Row], entry: int, depth: int = 0) -> set[int]:
     """Factions a cmangos ``conditions`` entry asks a reputation rank of (following AND / OR groups)."""
     row = conditions.get(entry)
@@ -364,6 +450,7 @@ def _forever_facts(
     skill_names = {as_int(r["ID"]): r["DisplayName_lang"] for r in wago_table("SkillLine") if r.get("DisplayName_lang")}
     faction_names = {as_int(r["ID"]): r["Name_lang"] for r in wago_table("Faction") if r.get("Name_lang")}
     facts = item_facts(forever.sparse, gear_ids, skill_names, faction_names)
+    sides = item_sides(forever.sparse, _load_json(REWARDS_PATH)["items"], gear_ids)
     era_rows = wago_table("ItemSparse", branch=WAGO_ERA_BRANCH, build=WAGO_ERA_BUILD, hotfixes=True)
     era_ids = {as_int(r["ID"]) for r in era_rows}
     write_json(FACTS_PATH, {
@@ -376,6 +463,7 @@ def _forever_facts(
         "crafted": _keyed(crafted),
         "requires": _keyed(facts["requires"]),
         "reputation": _keyed(facts["reputation"]),
+        "side": _keyed(sides),
         "pvp": _keyed(facts["pvp"]),
         "bindOnPickup": _keyed(facts["bindOnPickup"]),
         "equipStats": _keyed(equip_stats(_load_json(ITEM_EFFECTS_PATH)["items"], gear_ids)),
@@ -439,6 +527,22 @@ def _classic_sources(
         ((raid_boss | raid_items | gated_rewards | crafted_in_raids) & gear_ids)
         - set(quests) - set(drops) - (set(crafted) - crafted_in_raids)
     )
+    loot_items: set[int] = set()
+    for name in ("creature_loot_template", *OTHER_LOOT_TABLES):
+        index = loot_index(tables[name])
+        loot_items |= table_items(index, references, index.keys())
+    quest_items = set().union(*(quest_reward_ids(q) for q in tables["quest_template"]))
+    templates = {as_int(r["ID"]): FactionTemplate.from_csv_row(r) for r in wago_table("FactionTemplate")}
+    locked = vendor_sides(
+        tables["item_template"], tables["creature_template"], tables["npc_vendor"], tables["npc_vendor_template"],
+        templates, gear_ids, loot_items | quest_items | set(crafted),
+        {as_int(r["condition_entry"]): r for r in tables["conditions"]},
+        {
+            faction: {"alliance": ALLIANCE, "horde": HORDE}[group["side"]]
+            for group in _load_json(REPUTATION_GROUPS_PATH)["groups"] if group["side"]
+            for faction in group["factions"]
+        },
+    )
     write_json(SOURCES_PATH, {
         "source": {"repo": "cmangos/classic-db", "commit": CMANGOS_COMMIT, "license": "GPL-3.0-or-later"},
         "dungeons": _keyed(dungeon_levels(_load_json(WORLD_MAP_CLASSIC / "classicDungeons.json"))),
@@ -449,6 +553,7 @@ def _classic_sources(
             {as_int(r["condition_entry"]): r for r in tables["conditions"]},
             gear_ids,
         ),
+        "vendorSide": _keyed(locked),
         "quests": _keyed(quests),
         "drops": _keyed(drops),
     })

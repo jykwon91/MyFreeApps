@@ -33,6 +33,8 @@ from scripts.wow_world_map.sources import CACHE_DIR, WAGO_BRANCH, WAGO_BUILD, wa
 
 # ItemSparse.Bonding: the item binds to whoever loots it.
 BIND_ON_PICKUP = 1
+# ItemSparse.Flags_0: the client marks the item deprecated.
+ITEM_FLAG_DEPRECATED = 0x10
 
 Row = dict[str, str]
 

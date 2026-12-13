@@ -14,8 +14,8 @@ import type { VendorView } from "@mygamingassistant/api-client/wow/types/vendors
 import type { VendorViewer } from "@mygamingassistant/api-client/wow/types/vendors/vendorViewer";
 
 const GEAR = decodeGearData(
-  { clientBuild: "x", eraLeftovers: [], deprecated: [], crafted: {}, requires: {}, reputation: {}, pvp: {}, bindOnPickup: {}, equipStats: {} },
-  { dungeons: {}, raidOnly: [], pvp: [], quests: {}, drops: {} },
+  { clientBuild: "x", eraLeftovers: [], deprecated: [], crafted: {}, requires: {}, reputation: {}, side: {}, pvp: {}, bindOnPickup: {}, equipStats: {} },
+  { dungeons: {}, raidOnly: [], pvp: [], vendorSide: {}, quests: {}, drops: {} },
 );
 
 function neck(id: number, spellDamage: number, over: Partial<ClientItem> = {}): ClientItem {
