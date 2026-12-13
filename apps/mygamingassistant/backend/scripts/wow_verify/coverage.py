@@ -12,6 +12,9 @@ _NO_ITEMS = "no item facts: "
 
 #: Path under the data folder (a trailing "/" covers the folder) -> why it isn't checked.
 NOT_CHECKED: dict[str, str] = {
+    "advisor/cooldownCrafts.json": _ITEMS_NOT_YET + "reagent and product names, taken from the professions/ recipe files",
+    "advisor/professionRecipes.json": _NO_ITEMS + "recipe ids and names, read from the Game Data API",
+    "advisor/questRewards.json": _NO_ITEMS + "quests and reward item ids, read from the Game Data API",
     "professions/": _ITEMS_NOT_YET + "recipes, reagents, crates, writs and product names (/data/wow/recipe can check recipes)",
     "food/": _ITEMS_NOT_YET + "food names, levels, effects and recipe items",
     "library/": _ITEMS_NOT_YET + "book, card and reward names",
