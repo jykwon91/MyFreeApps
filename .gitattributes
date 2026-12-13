@@ -22,3 +22,6 @@ scripts/agent/*.sh text eol=lf
 infra/backup/** text eol=lf
 # Inline <script> CSP hashes cover these exact bytes (test_inline_script_csp_hashes.py).
 apps/*/frontend/index.html text eol=lf
+
+# Run by bash on the server, and read byte-for-byte by the containers.
+infra/logging/** text eol=lf

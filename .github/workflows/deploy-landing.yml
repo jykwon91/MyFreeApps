@@ -4,8 +4,9 @@ name: Deploy landing page
 # the shared host Caddyfile. Host Caddy serves the page directly from the
 # /srv/myfreeapps checkout, so a deploy is just: fast-forward that checkout to
 # the commit Landing CI tested, sync + reload host Caddy if infra/Caddyfile
-# changed, then verify the page serves over TLS.
-# No images, no containers.
+# changed, then verify the page serves over TLS. The page needs no images or
+# containers; where log search is installed (infra/logging/README.md), this also
+# updates that stack.
 #
 # The ONLY workflow that moves that checkout's files or syncs the host
 # Caddyfile, so both always come from a commit that passed Landing CI. App
@@ -98,6 +99,9 @@ jobs:
 
             echo "--- Update host Caddyfile ---"
             sudo bash infra/sync-host-caddyfile.sh
+
+            echo "--- Update log search, if installed ---"
+            sudo bash infra/logging/deploy.sh
 
             echo "--- Verify landing page serves over TLS ---"
             # --resolve pins the request to this box so the check exercises host

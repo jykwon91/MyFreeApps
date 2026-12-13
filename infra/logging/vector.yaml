@@ -1,0 +1,117 @@
+# Container logs -> scrub -> VictoriaLogs. Tests: vector.test.yaml.
+data_dir: /var/lib/vector
+
+sources:
+  docker:
+    type: docker_logs
+    docker_host: http://socket-proxy:2375
+    # A private key printed over several lines arrives as one event, so the scrub
+    # sees the whole block.
+    multiline:
+      start_pattern: '-----BEGIN [A-Z0-9 ]*PRIVATE KEY(?: BLOCK)?-----\s*$'
+      mode: halt_with
+      condition_pattern: '-----END [A-Z0-9 ]*PRIVATE KEY(?: BLOCK)?-----'
+      timeout_ms: 1000
+
+transforms:
+  # Builds a new event from an allowlist of fields: labels, image names and
+  # everything else Docker attaches are not stored.
+  scrub:
+    type: remap
+    inputs: [docker]
+    # If this script errors or aborts, the event is DROPPED. The default would
+    # forward the original, unscrubbed line.
+    drop_on_error: true
+    drop_on_abort: true
+    source: |
+      # Only these compose projects are stored; a test holds the list to apps/*.
+      project = string(.label."com.docker.compose.project") ?? ""
+      if !includes(["mybookkeeper", "mygamingassistant", "myjobhunter", "mylanguagetutor", "mypizzatracker", "myrecipes", "myfreeapps-logging"], project) {
+        abort
+      }
+      service = string(.label."com.docker.compose.service") ?? ""
+      container = string(.container_name) ?? ""
+      if service == "" {
+        service = container
+      }
+
+      msg = string!(.message)
+      msg = strip_ansi_escape_codes(msg)
+
+      # Private key blocks, whole or cut off, and a stray line of one's body.
+      msg = replace(msg, r'(?s)-----BEGIN [A-Z0-9 ]*PRIVATE KEY(?: BLOCK)?-----.*?(?:-----END [A-Z0-9 ]*PRIVATE KEY(?: BLOCK)?-----|$)', "[private-key]")
+      msg = replace(msg, r'^\s*[A-Za-z0-9+/]{64,}={0,2}\s*$', "[base64]")
+
+      # The value a pydantic validation error quotes back.
+      msg = replace(msg, r'input_value=.*?(?P<tail>, input_type=[A-Za-z_]+\]|$)', "input_value=[redacted]${tail}")
+
+      # Credentials inside a URL: scheme://user:password@host
+      msg = replace(msg, r'(?P<scheme>\b[a-zA-Z][a-zA-Z0-9+.-]*://)[^\s/?#"]*:[^\s/?#"]*@', "${scheme}[redacted]@")
+
+      # URL query strings: after a URL or path, and any bare ?key=value.
+      msg = replace(msg, r'(?P<base>/[^\s"\x27?#]*)\?[^\s"<>]+', "${base}?[redacted]")
+      msg = replace(msg, r'\?[A-Za-z0-9_.~%+&\[\]-]*=[^\s"<>]*', "?[redacted]")
+
+      # Email addresses, plain or percent-encoded.
+      msg = replace(msg, r'[\p{L}\p{N}._%+-]+(?:@|%40)[\p{L}\p{N}.-]+\.\p{L}{2,}', "[email]")
+
+      # Anthropic keys, JWTs, bearer tokens.
+      msg = replace(msg, r'sk-ant-[A-Za-z0-9_-]+', "[sk-ant]")
+      msg = replace(msg, r'(?:\bya29\.|\b1//)[A-Za-z0-9_-]{20,}', "[token]")
+      msg = replace(msg, r'(?:gh[pousr]_|github_pat_|[sr]k_live_|whsec_|access-production-|sk-proj-)[A-Za-z0-9_+/=-]{8,}', "[token]")
+      msg = replace(msg, r'eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]*)+', "[jwt]")
+      msg = replace(msg, r'(?i)\bbearer\s+[A-Za-z0-9._~+/=-]{8,}', "Bearer [redacted]")
+
+      # key=value, key: value and "key": "value" for secret-looking keys. A key
+      # may have _ or - separated words around the keyword (SECRET_KEY,
+      # refresh_token), so counters such as input_tokens=5 are left alone.
+      # Quoted values first, including JSON escaped inside a string.
+      msg = replace(msg, r'(?i)(?P<key>(?:passwords?|passwd|pwd|secrets?|token|api[_-]?key|(?:encryption|private|signing|master|access|fernet|hmac)[_-]?key|(?-i:[A-Z0-9]+_KEY)|authorization|cookie)(?:[_-][A-Za-z0-9]+)*(?:\\?["\x27])?\s*(?:=>|=|:)\s*)(?:\\"(?:[^"\\]|\\[^"])*\\"|"(?:[^"\\]|\\.)*"|\x27(?:[^\x27\\]|\\.)*\x27)', "${key}[redacted]")
+      # Unquoted Cookie and Authorization headers hold several parts: take the rest of the line.
+      msg = replace(msg, r'(?i)(?P<key>\b(?:set-cookie|cookie|authorization)\s*[:=]\s*)[^\s"\x27\[{\\].*', "${key}[redacted]")
+      # Any other unquoted value.
+      msg = replace(msg, r'(?i)(?P<key>(?:passwords?|passwd|pwd|secrets?|token|api[_-]?key|(?:encryption|private|signing|master|access|fernet|hmac)[_-]?key|(?-i:[A-Z0-9]+_KEY)|authorization|cookie)(?:[_-][A-Za-z0-9]+)*(?:\\?["\x27])?\s*(?:=>|=|:)\s*)[^\s,;&}\]\["\x27\\{][^\s,;&}\]"]*', "${key}[redacted]")
+
+      if strip_whitespace(msg) == "" {
+        abort
+      }
+
+      # Level: a JSON log's own field, else the first level word near the start.
+      level = ""
+      parsed = parse_json(msg) ?? null
+      if is_object(parsed) {
+        level = downcase(string(parsed.level) ?? string(parsed.severity) ?? string(parsed.levelname) ?? "")
+      }
+      if level == "" {
+        found = parse_regex(msg, r'^.{0,80}?\b(?P<level>DEBUG|INFO|WARNING|WARN|ERROR|CRITICAL|FATAL|PANIC)\b') ?? {}
+        level = downcase(string(found.level) ?? "")
+      }
+      if level == "warning" {
+        level = "warn"
+      }
+
+      . = {
+        "timestamp": .timestamp,
+        "message": msg,
+        "app": project,
+        "service": service,
+        "container": container,
+        "stream": .stream
+      }
+      if level != "" {
+        .level = level
+      }
+
+sinks:
+  # https://docs.victoriametrics.com/victorialogs/data-ingestion/vector/#http
+  victorialogs:
+    type: http
+    inputs: [scrub]
+    uri: http://victorialogs:9428/insert/jsonline?_stream_fields=app,service,container,stream&_msg_field=message&_time_field=timestamp
+    compression: gzip
+    encoding:
+      codec: json
+    framing:
+      method: newline_delimited
+    healthcheck:
+      enabled: false

@@ -206,7 +206,8 @@ class BaseAppSettings(BaseSettings):
     transparency_primary: bool = False
     transparency_shared_bucket: str = "myfreeapps-shared"
 
-    model_config = {"env_file": ".env", "extra": "ignore"}
+    # A boot failure is logged; its error must not quote the rejected secret.
+    model_config = {"env_file": ".env", "extra": "ignore", "hide_input_in_errors": True}
 
     @property
     def environment_is_explicit(self) -> bool:

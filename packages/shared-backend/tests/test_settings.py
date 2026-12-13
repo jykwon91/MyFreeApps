@@ -20,6 +20,20 @@ def _valid_kwargs() -> dict[str, str]:
     }
 
 
+class TestBootErrorsDoNotPrintValues:
+    """A failed boot is logged, and logs are collected and searched."""
+
+    def test_a_rejected_value_is_not_in_the_error(self) -> None:
+        class Settings(BaseAppSettings):
+            port: int = 1
+
+        with pytest.raises(ValidationError) as exc:
+            Settings(_env_file=None, **{**_valid_kwargs(), "secret_key": "sentinel-short", "port": "sentinel-port"})
+
+        assert "secret_key" in str(exc.value)
+        assert "sentinel" not in str(exc.value) and "input_value" not in str(exc.value)
+
+
 class TestRequiredFields:
     def test_database_url_required(self) -> None:
         kwargs = _valid_kwargs()

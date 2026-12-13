@@ -2595,6 +2595,7 @@ class TestMobileOnlyChangesDontDeployWeb:
             "sites/landing/**",
             "infra/Caddyfile",
             "infra/sync-host-caddyfile.sh",
+            "infra/logging/**",
             ".github/workflows/deploy-landing.yml",
         )
         for shipped in shipped_paths:
@@ -3742,3 +3743,15 @@ class TestApiWorkerCount:
             "(platform_shared.core.api_worker_constants.API_UVICORN_WORKERS). Per-worker rate-limit "
             "budgets are sized for that count; change the constant and re-check them together."
         )
+
+
+class TestLogSearchCollectsEveryApp:
+    """infra/logging/vector.yaml stores only the compose projects it names."""
+
+    def test_the_allowlist_is_every_app_and_the_log_stack(self) -> None:
+        config = (_REPO_ROOT / "infra" / "logging" / "vector.yaml").read_text(encoding="utf-8")
+        allowed = re.search(r"includes\(\[([^\]]*)\], project\)", config)
+        assert allowed, "vector.yaml has no compose project allowlist"
+        apps = {path.name for path in (_REPO_ROOT / "apps").iterdir() if path.is_dir()}
+        assert set(re.findall(r'"([^"]+)"', allowed[1])) == apps | {"myfreeapps-logging"}
+

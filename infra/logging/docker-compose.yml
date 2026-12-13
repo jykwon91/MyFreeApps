@@ -1,0 +1,95 @@
+# Self-hosted log search for every container on the VPS. See README.md.
+#
+#   socket-proxy  the only container that sees the Docker socket; GET-only,
+#                 limited to the endpoints Vector's docker_logs source calls
+#   vector        reads container logs through the proxy, scrubs them, stores them
+#   victorialogs  the log database, on 127.0.0.1:9428 (host Caddy adds the token)
+#
+# Start and update it with infra/logging/deploy.sh, not `docker compose` by hand:
+# the script supplies DOCKER_GID and VECTOR_CONFIG_SHA.
+name: myfreeapps-logging
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "5m"
+    max-file: "2"
+
+services:
+  socket-proxy:
+    image: wollomatic/socket-proxy:1.14.0@sha256:fead157c4de4092461267092be49c993c2e6dd296a54c89ed04b8c870016b045
+    restart: unless-stopped
+    # The socket is root:docker 0660, so the proxy joins that group and nothing else.
+    user: "65534:${DOCKER_GID:?set by infra/logging/deploy.sh}"
+    command:
+      - "-loglevel=warn"
+      - "-listenip=0.0.0.0"
+      - "-allowfrom=vector"
+      # The only allowed method and paths; everything else (all writes, exec,
+      # archive, export, images) is refused. The proxy anchors it itself. Vector
+      # asks without an API version prefix.
+      - "-allowGET=/(events|containers/json|containers/[a-zA-Z0-9][a-zA-Z0-9_.-]*/(json|logs))"
+      - "-watchdoginterval=3600"
+      - "-stoponwatchdog"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks: [socket]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 64m
+    cpus: 0.25
+    logging: *logging
+
+  vector:
+    image: timberio/vector:0.63.0-alpine@sha256:de96ff111a4a060b655d75d0d2a3ced2e6d8c83399803b726e4800fc2a1dd343
+    restart: unless-stopped
+    command: ["--config", "/etc/vector/vector.yaml"]
+    environment:
+      # Changes when vector.yaml does, so `up` recreates the container.
+      VECTOR_CONFIG_SHA: ${VECTOR_CONFIG_SHA:?set by infra/logging/deploy.sh}
+    volumes:
+      - ./vector.yaml:/etc/vector/vector.yaml:ro
+    tmpfs:
+      - /var/lib/vector
+    depends_on: [socket-proxy, victorialogs]
+    # Both internal: Vector has no route off the box.
+    networks: [socket, store]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 192m
+    cpus: 0.5
+    logging: *logging
+
+  victorialogs:
+    image: victoriametrics/victoria-logs:v1.56.0@sha256:66f069eca6c23ac2480e4344df62e70875834d90659d54897ab8ab46380ab673
+    restart: unless-stopped
+    command:
+      - "-storageDataPath=/vlogs"
+      - "-retentionPeriod=30d"
+      - "-retention.maxDiskSpaceUsageBytes=5GiB"
+      # Stop taking new logs before the disk the apps run on is full.
+      - "-storage.minFreeDiskSpaceBytes=2GiB"
+    ports:
+      # Localhost only. It has no authentication of its own.
+      - "127.0.0.1:9428:9428"
+    volumes:
+      - vlogs_data:/vlogs
+    # `publish` exists only because a port can't be published from an internal network.
+    networks: [store, publish]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 256m
+    cpus: 0.5
+    logging: *logging
+
+volumes:
+  vlogs_data:
+
+networks:
+  socket:
+    internal: true
+  store:
+    internal: true
+  publish:
