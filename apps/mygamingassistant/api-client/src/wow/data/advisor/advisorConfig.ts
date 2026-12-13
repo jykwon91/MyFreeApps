@@ -42,6 +42,6 @@ export const REPUTATION_TIER_BASE: readonly number[] = [-42_000, -6_000, -3_000,
 
 /** Class quests that reward something big, by class. */
 export const VALUABLE_QUESTS: Readonly<Record<string, readonly { questId: number; reward: string }[]>> = {
-  warlock: [{ questId: 7631, reward: "the Dreadsteed, your epic mount, for free" }],
-  paladin: [{ questId: 7647, reward: "the Charger, your epic mount, for free" }],
+  warlock: [{ questId: 7631, reward: "the Dreadsteed, your epic mount" }],
+  paladin: [{ questId: 7647, reward: "the Charger, your epic mount" }],
 };
