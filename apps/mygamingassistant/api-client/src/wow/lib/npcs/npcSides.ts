@@ -4,7 +4,7 @@
  * Vendor, quest-page and world-map rows carry their own side column; the quest
  * shards don't, so theirs is looked up in `npcSides.json`.
  */
-import data from "../../data/quests/classic/npcSides.json";
+import data from "../../data/npcs/classic/npcSides.json";
 import { FACTION_NAME } from "../../data/factionNames";
 import type { NpcSidesFile } from "../../types/npcs/npcSidesFile";
 import type { Sided } from "../../types/npcs/sided";

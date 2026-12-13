@@ -41,7 +41,7 @@ def quest_npc_sides(docs: Iterable[Mapping[str, Any]], npc_file: Mapping[str, An
     return out
 
 
-def load_quest_npc_sides(quest_dir: Path) -> dict[int, str]:
+def load_quest_npc_sides(quest_dir: Path, npc_sides_path: Path) -> dict[int, str]:
     """``quest_npc_sides`` over the committed quest shards and ``npcSides.json``."""
     docs = [json.loads(p.read_text(encoding="utf-8")) for p in sorted(quest_dir.glob("[0-9]*.json"))]
-    return quest_npc_sides(docs, json.loads((quest_dir / "npcSides.json").read_text(encoding="utf-8")))
+    return quest_npc_sides(docs, json.loads(npc_sides_path.read_text(encoding="utf-8")))

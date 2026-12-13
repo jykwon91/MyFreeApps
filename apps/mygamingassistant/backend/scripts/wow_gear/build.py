@@ -74,6 +74,7 @@ from scripts.wow_world_map.sql_dump import read_dump
 
 DATA_DIR = WOW_DATA_DIR / "gear"
 QUEST_DIR = WOW_DATA_DIR / "quests" / "classic"
+NPC_SIDES_PATH = WOW_DATA_DIR / "npcs" / "classic" / "npcSides.json"
 FACTS_PATH = DATA_DIR / "gearFacts.json"
 CLASSIC_DIR = DATA_DIR / "classic"
 SOURCES_PATH = CLASSIC_DIR / "gearSources.json"
@@ -420,7 +421,7 @@ def _classic_sources(
     gated, raid_items = _gated_quests(tables, maps_of, creature_loot, references, instance_types)
     crafted_in_raids = raid_crafted(crafting, raid_items) & gear_ids
     gated_rewards = set().union(*(quest_reward_ids(q) for q in tables["quest_template"] if as_int(q["entry"]) in gated))
-    quests = quest_rewards(tables["quest_template"], listed, gear_ids, gated, load_quest_npc_sides(QUEST_DIR))
+    quests = quest_rewards(tables["quest_template"], listed, gear_ids, gated, load_quest_npc_sides(QUEST_DIR, NPC_SIDES_PATH))
     drops, raid_boss = boss_drops(
         tables["creature_template"], maps_of, creature_loot, references, instance_types, encounters, gear_ids,
     )

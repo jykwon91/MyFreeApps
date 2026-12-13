@@ -11,7 +11,7 @@ Classic ``FactionTemplate`` table (see ``scripts/wow_world_map/factions.py``).
 These are Classic facts: Forever may differ, and a quest or NPC new in Forever
 has no entry. Never a guess from a name.
 
-Writes ``data/quests/classic/npcSides.json``:
+Writes ``data/npcs/classic/npcSides.json``:
 
 * ``npc`` / ``object`` — ids under ``A``, ``H`` or ``N`` (no side shuts them
   out: both, or hostile to both until a reputation changes that). Kept as id
@@ -30,13 +30,14 @@ from typing import Any
 from scripts.wow_dungeons.build import QUESTS_PATH as DUNGEON_QUESTS_PATH
 from scripts.wow_gear.build import write_json
 from scripts.wow_item_pages.loot_chances import as_int
+from scripts.wow_paths import WOW_DATA_DIR
 from scripts.wow_quests.build import CLASSIC_DIR
 from scripts.wow_world_map.factions import ALLIANCE, HORDE, FactionTemplate
 from scripts.wow_world_map.quests import _giver_faction
 from scripts.wow_world_map.sources import CMANGOS_COMMIT, cmangos_dump, wago_table
 from scripts.wow_world_map.sql_dump import read_dump
 
-OUTPUT_PATH = CLASSIC_DIR / "npcSides.json"
+OUTPUT_PATH = WOW_DATA_DIR / "npcs" / "classic" / "npcSides.json"
 # (cmangos table, id column, faction column) per kind of target key.
 TEMPLATE_TABLES = {
     "npc": ("creature_template", "Entry", "Faction"),

@@ -946,7 +946,7 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
   giver or turn-in out of several, pick with `npcFor(list, faction)`
   (`api-client/src/wow/lib/npcs/npcSides.ts`), never `list[0]`. Quest shards
   carry no side per NPC: `scripts/wow_npc_sides` writes
-  `data/quests/classic/npcSides.json` from the cmangos `Faction` and the Classic
+  `data/npcs/classic/npcSides.json` from the cmangos `Faction` and the Classic
   `FactionTemplate` table (Classic only; never guess from a name). Item, food,
   crafting and World Map rows have their own side column. A quest whose givers
   all serve one side is that side's, whatever its race list says

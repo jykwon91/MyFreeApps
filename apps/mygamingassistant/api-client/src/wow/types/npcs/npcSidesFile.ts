@@ -1,4 +1,4 @@
-/** `data/quests/classic/npcSides.json`, written by `scripts/wow_npc_sides` (cmangos Classic data). */
+/** `data/npcs/classic/npcSides.json`, written by `scripts/wow_npc_sides` (cmangos Classic data). */
 export interface NpcSidesFile {
   /** Ids by the side they serve; "N" shuts neither side out. */
   npc: Record<string, number[]>;

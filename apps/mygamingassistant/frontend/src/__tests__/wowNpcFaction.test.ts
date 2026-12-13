@@ -6,7 +6,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { WOW_CLASSES } from "@mygamingassistant/api-client/wow/data/classes";
 import gearSources from "@mygamingassistant/api-client/wow/data/gear/classic/gearSources.json";
-import npcSides from "@mygamingassistant/api-client/wow/data/quests/classic/npcSides.json";
+import npcSides from "@mygamingassistant/api-client/wow/data/npcs/classic/npcSides.json";
 import dungeonQuests from "@mygamingassistant/api-client/wow/data/dungeons/classic/dungeonQuests.json";
 import worldQuests from "@mygamingassistant/api-client/wow/data/worldMap/classic/classicQuests.json";
 import { CLASSIC_QUEST_SHARDS } from "@mygamingassistant/api-client/wow/data/quests/questShards";
