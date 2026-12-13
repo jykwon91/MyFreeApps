@@ -10,9 +10,6 @@ APP_DIR=/srv/mybookkeeper
 
 [[ $EUID -ne 0 ]] && error "Run as root: sudo bash update.sh"
 
-info "Creating pre-deploy backup..."
-sudo -u deploy "$APP_DIR/deploy/backup.sh"
-
 info "Pulling latest code..."
 sudo -u deploy git -C "$APP_DIR" pull --ff-only || error "Git pull failed — resolve conflicts manually"
 

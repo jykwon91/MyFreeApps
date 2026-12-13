@@ -90,6 +90,11 @@ jobs:
       # From uv.lock, so a new upstream release can't turn this required check red on
       # unrelated PRs. Upgrades arrive as Dependabot PRs against the lock, which run
       # this job with the new version.
+      # tests/test_infra_backup.py runs the server's backup scripts for real
+      # (pg_dump is already on the runner).
+      - name: Install rclone
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq rclone
+
       - name: Install shared-backend with dev extras
         working-directory: packages/shared-backend
         run: uv sync --locked --extra dev --python 3.12

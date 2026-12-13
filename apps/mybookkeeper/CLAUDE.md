@@ -352,7 +352,7 @@ Conflicts between top-level pins and transitive requirements (the `python-multip
 cd /root && sudo bash setup.sh
 # Prompts for: Anthropic API Key, Google Client ID, Google Client Secret
 ```
-This installs everything (PostgreSQL, Python, Node, Caddy), clones the repo, writes `.env`, sets up systemd services, configures backups, and installs management scripts to `/usr/local/sbin/`.
+This installs everything (PostgreSQL, Python, Node, Caddy), clones the repo, writes `.env`, sets up systemd services, and installs management scripts to `/usr/local/sbin/`.
 
 **Day-to-day deploys**: Push to main or merge a PR — GitHub Actions SSHs into the server and deploys automatically. No need to SSH in manually.
 
@@ -364,17 +364,13 @@ sudo mybookkeeper-update
 **Management scripts** (installed to `/usr/local/sbin/`, run from anywhere):
 - `sudo mybookkeeper-setup` — full server provisioning
 - `sudo mybookkeeper-update` — pull, install deps, migrate, build, restart
-- `sudo mybookkeeper-backup` — manual database backup
-- `sudo mybookkeeper-restore /path/to/backup.sql.gz` — restore from backup
 
 **When to SSH into the server**:
 - Restore from backup
 - Check logs: `journalctl -u uvicorn -n 50`
 - Debug production issues
 
-**Database backup/restore** — see `deploy/DATABASE_BACKUP_RECOVERY.md`
-- Automated daily backups at 2 AM to `/srv/mybookkeeper/backups/`
-- 30-day retention
+**Database and file backup/restore** — the shared scripts, see `infra/backup/README.md`.
 
 **Health check**: `curl https://<domain>/health` — returns DB connectivity status
 

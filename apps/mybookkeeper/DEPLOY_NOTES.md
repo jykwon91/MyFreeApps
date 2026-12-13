@@ -43,7 +43,7 @@ ones after the fact. If rollback is needed, restore from a pre-deploy backup.
 
 1. Take a full database backup:
    ```bash
-   sudo mybookkeeper-backup
+   sudo systemctl start myfreeapps-backup@mybookkeeper   # infra/backup/README.md
    # or manually:
    pg_dump -Fc mybookkeeper > backup-pre-encrypt-tokens-$(date +%Y%m%d%H%M%S).dump
    ```
@@ -84,7 +84,7 @@ downgrade function raises `NotImplementedError`. If rollback is needed, restore
 from the backup taken before deployment:
 
 ```bash
-sudo mybookkeeper-restore /path/to/backup-pre-encrypt-tokens.dump
+sudo bash infra/backup/restore.sh mybookkeeper replace /path/to/backup-pre-encrypt-tokens.dump
 ```
 
 See `deploy/DATABASE_BACKUP_RECOVERY.md` for full restore instructions.

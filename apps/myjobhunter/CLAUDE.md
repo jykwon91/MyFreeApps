@@ -201,13 +201,13 @@ curl http://127.0.0.1:8092/health    # from VPS (bypasses host Caddy)
 curl https://myjobhunter.myfreeapps.org/health  # public
 ```
 
-**Database backup/restore:**
-MJH does not yet have automated backup scripts (MBK has `deploy/backup.sh` + systemd timer;
-MJH should mirror this — see TECH_DEBT.md). For now, manual backup:
+**Backups and restore:** the database and the uploaded resumes/documents, daily, by the shared
+scripts in `infra/backup/` (setup, checks and restore commands: `infra/backup/README.md`). The server
+has to be set up once; `systemctl list-timers 'myfreeapps-backup@*'` shows whether it has been.
 ```bash
-# On VPS:
-docker compose -f apps/myjobhunter/docker-compose.yml exec postgres \
-  pg_dump -U myjobhunter myjobhunter | gzip > /tmp/mjh-$(date +%Y%m%d).sql.gz
+# On VPS, from /srv/myfreeapps:
+sudo systemctl start myfreeapps-backup@myjobhunter            # back up now
+sudo bash infra/backup/restore.sh myjobhunter drill           # prove the newest dump restores
 ```
 
 **When to SSH into the server:**
