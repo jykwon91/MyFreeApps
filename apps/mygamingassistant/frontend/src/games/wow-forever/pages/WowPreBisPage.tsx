@@ -1,4 +1,3 @@
-import { useMemo } from "react";
 import { AlertBox } from "@platform/ui";
 import LoadErrorRetry from "@/components/game/LoadErrorRetry";
 import UseCharacterReset from "@/games/wow-forever/components/character/UseCharacterReset";
@@ -8,21 +7,15 @@ import PreBisPlanView from "@/games/wow-forever/components/preBis/PreBisPlanView
 import WowPageHeader from "@/games/wow-forever/components/shared/WowPageHeader";
 import { useGearSettings } from "@/games/wow-forever/hooks/useGearSettings";
 import { useGearData } from "@mygamingassistant/api-client/wow/hooks/useGearData";
-import { usePlayerSettings } from "@mygamingassistant/api-client/wow/hooks/usePlayerSettings";
 import { usePreBisPlan } from "@mygamingassistant/api-client/wow/hooks/usePreBisPlan";
-import { useSelectedCharacter } from "@mygamingassistant/api-client/wow/hooks/useSelectedCharacter";
+import { useWornItemIds } from "@mygamingassistant/api-client/wow/hooks/useWornItemIds";
 
 /** /wow-forever/pre-bis — the quickest way to a pre-raid set: items, how to get them, dungeon runs, route and enchants. */
 export default function WowPreBisPage() {
   const [settings, update, characterDefault] = useGearSettings();
   const data = useGearData();
   const state = usePreBisPlan(data, settings);
-  const [player] = usePlayerSettings();
-  const { character } = useSelectedCharacter();
-  const worn = useMemo(
-    () => new Set(character && player.classId === settings.classId ? character.items.map((i) => String(i.item_id)) : []),
-    [character, player.classId, settings.classId],
-  );
+  const worn = useWornItemIds(settings.classId);
 
   return (
     <div className="p-4 sm:p-8 space-y-6 max-w-5xl">

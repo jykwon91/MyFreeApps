@@ -97,7 +97,7 @@ appear where a map must be chosen.
 To add a companion game: a `kind: "companion"` row in `app/fixtures/games.json`,
 a registry entry, and a `src/games/<slug>/` folder (data, components, pages, routes).
 
-### WoW Forever (`/wow-forever`, `/wow-forever/items`, `/wow-forever/items/:id`, `/wow-forever/map`, `/wow-forever/professions`, `/wow-forever/recipes`, `/wow-forever/recipes/farm`, `/wow-forever/recipe-drops`, `/wow-forever/goal-planner`, `/wow-forever/food`, `/wow-forever/gold`, `/wow-forever/auction-house`, `/wow-forever/compare`, `/wow-forever/gear`, `/wow-forever/pre-bis`, `/wow-forever/vendors`, `/wow-forever/macros`, `/wow-forever/dungeons`, `/wow-forever/rares`, `/wow-forever/library`, `/wow-forever/legacy`, `/wow-forever/races`, `/wow-forever/races/:race`, `/wow-forever/talents`, `/wow-forever/spellbook`, `/wow-forever/trainers`, `/wow-forever/downrank`, `/wow-forever/changes`, `/wow-forever/server-status`, `/wow-forever/ask`)
+### WoW Forever (`/wow-forever`, `/wow-forever/items`, `/wow-forever/items/:id`, `/wow-forever/map`, `/wow-forever/professions`, `/wow-forever/recipes`, `/wow-forever/recipes/farm`, `/wow-forever/recipe-drops`, `/wow-forever/raid-prep`, `/wow-forever/goal-planner`, `/wow-forever/food`, `/wow-forever/gold`, `/wow-forever/auction-house`, `/wow-forever/compare`, `/wow-forever/gear`, `/wow-forever/pre-bis`, `/wow-forever/vendors`, `/wow-forever/macros`, `/wow-forever/dungeons`, `/wow-forever/rares`, `/wow-forever/library`, `/wow-forever/legacy`, `/wow-forever/races`, `/wow-forever/races/:race`, `/wow-forever/talents`, `/wow-forever/spellbook`, `/wow-forever/trainers`, `/wow-forever/downrank`, `/wow-forever/changes`, `/wow-forever/server-status`, `/wow-forever/ask`)
 
 - All public, static, no backend of its own for content. Content is typed data under
   `api-client/src/wow/data/` — don't state Forever facts that aren't published.
@@ -1062,6 +1062,20 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
   conditions). Never hand-edit.
   Tests: `tests/test_wow_vendors_generator.py`,
   `src/__tests__/wowVendors.test.ts`, `e2e/mocked/wow-forever-vendors.spec.ts`.
+
+**Raid preparation** (`/wow-forever/raid-prep`): a tickable list per open
+raid (Barrow Deeps 10, Hyjal Summit 20, Onyxia's Lair 40), in the order to do
+it, for the chosen class and spec. Raid facts, class duties and group rules of
+thumb are hand-written in `api-client/src/wow/data/raidPrep/*.ts`, each with its
+provenance; only Blizzard's articles count as "Official". Another raid opens by
+adding it to `raidPrepRaids.ts` and `backend/scripts/wow_raid_prep/spec.py`.
+
+- Data: `python -m scripts.wow_raid_prep.build` (part of `wow_refresh`) writes
+  `raidPrep.json` (attunement checked against Blizzard's API, bosses and
+  consumables) and `classic/sources.json`. Consumables come from the Discord
+  bot's selector; `tests/test_wow_raid_prep.py` fails if the two drift.
+- Item and enchant ticks are the Pre-raid BiS page's; consumable ticks clear per
+  raid. Gear and resistance picks reuse `loadPreBisSlots`.
 
 **Pre-raid BiS plan** (`/wow-forever/pre-bis`): the best pre-raid item and
 enchant per slot, every way to get each, one checklist per dungeon and a travel

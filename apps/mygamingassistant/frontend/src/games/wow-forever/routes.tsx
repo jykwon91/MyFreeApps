@@ -27,6 +27,7 @@ const WowMacrosPage = lazy(() => import("@/games/wow-forever/pages/WowMacrosPage
 const WowBuildsPage = lazy(() => import("@/games/wow-forever/pages/WowBuildsPage"));
 const WowGearPage = lazy(() => import("@/games/wow-forever/pages/WowGearPage"));
 const WowPreBisPage = lazy(() => import("@/games/wow-forever/pages/WowPreBisPage"));
+const WowRaidPrepPage = lazy(() => import("@/games/wow-forever/pages/WowRaidPrepPage"));
 const WowGuildPage = lazy(() => import("@/games/wow-forever/pages/WowGuildPage"));
 const WowLegacyGuildRedirect = lazy(() => import("@/games/wow-forever/pages/WowLegacyGuildRedirect"));
 const WowDungeonsPage = lazy(() => import("@/games/wow-forever/pages/WowDungeonsPage"));
@@ -138,6 +139,7 @@ export const wowForeverRoutes: RouteObject[] = [
   { path: "/wow-forever/builds/:style", element: withSuggestFooter(<WowBuildsPage />, "gear_upgrades") },
   { path: "/wow-forever/gear", element: withSuggestFooter(<WowGearPage />, "gear_upgrades") },
   { path: "/wow-forever/pre-bis", element: withSuggestFooter(<WowPreBisPage />, "gear_upgrades") },
+  { path: "/wow-forever/raid-prep", element: withSuggestFooter(<WowRaidPrepPage />, "dungeons_raids") },
   { path: "/wow-forever/items", element: withSuggestFooter(<WowItemsPage />, "gear_upgrades") },
   { path: "/wow-forever/items/:id", element: withSuggestFooter(<WowItemPage />, "gear_upgrades") },
   { path: "/wow-forever/reputation", element: withSuggestFooter(<WowReputationPage />, "gear_upgrades") },

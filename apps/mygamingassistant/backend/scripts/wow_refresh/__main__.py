@@ -122,6 +122,8 @@ def generators(*, art: bool, hotfix_cache: Path, quest_cache: Path, creature_cac
         ["scripts.wow_prebis.build"],
         ["scripts.wow_quest_rewards.build"],
         ["scripts.wow_profession_recipes.build"],
+        # The Raid preparation page: the Onyxia attunement against Blizzard's API, and each raid's consumables.
+        ["scripts.wow_raid_prep.build"],
         # The dungeon pages: Classic boss loot and quests, keeping only reward items the Item output above lists.
         ["scripts.wow_dungeons.build", "--quest-cache", str(quest_cache)],
         # Reads the Item, Talent and Quest output above (and the World Map's zones).

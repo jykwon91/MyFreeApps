@@ -1,6 +1,12 @@
 [
   {
     "date": "2026-12-13",
+    "title": "Raid preparation: what to do before each raid",
+    "summary": "Barrow Deeps (10), Hyjal Summit (20) and Onyxia (40): a tickable list in order for your class, with the Onyxia attunement, gear still missing, enchants and consumables.",
+    "to": "/wow-forever/raid-prep"
+  },
+  {
+    "date": "2026-12-13",
     "title": "Gear scores now count hit and crit",
     "summary": "Best gear, the pre-raid plan, vendors, Compare and the advisor ignored hit, crit, haste, dodge, parry and block rating. They now count at the game files' own figures (10 hit rating or 14 crit rating = 1%), so some picks have changed. MGA Loot 1.13.0 counts dodge, parry and block rating too: download it and type /reload.",
     "to": "/wow-forever/gear"

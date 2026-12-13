@@ -16,8 +16,11 @@ interface Loaded {
   plan: PreBisPlan | null;
 }
 
-/** The plan for the settings' class, spec and faction. */
-export function usePreBisPlan(data: GearDataState, settings: GearSettings): PreBisPlanState {
+/**
+ * The plan for the settings' class, spec and faction. `load` says what to plan (the pre-raid set by default;
+ * Raid preparation passes its resistance gear) and must be the same function every render.
+ */
+export function usePreBisPlan(data: GearDataState, settings: GearSettings, load: typeof loadPreBisPlan = loadPreBisPlan): PreBisPlanState {
   const [attempt, setAttempt] = useState(0);
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const retryOwn = useCallback(() => setAttempt((n) => n + 1), []);
@@ -29,7 +32,7 @@ export function usePreBisPlan(data: GearDataState, settings: GearSettings): PreB
   useEffect(() => {
     if (data.status !== "ready") return;
     let live = true;
-    loadPreBisPlan(data.list.items, data.gear, request).then(
+    load(data.list.items, data.gear, request).then(
       (plan) => live && setLoaded({ key, attempt, plan }),
       (error: unknown) => {
         console.warn("Pre-raid plan didn't load", error);
@@ -39,7 +42,7 @@ export function usePreBisPlan(data: GearDataState, settings: GearSettings): PreB
     return () => {
       live = false;
     };
-  }, [data, key, attempt, request]);
+  }, [data, key, attempt, request, load]);
 
   if (data.status === "error") return { status: "error", retry: data.retry, retrying: data.retrying };
   if (!loaded || loaded.key !== key || data.status !== "ready") return { status: "loading" };
