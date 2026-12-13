@@ -121,6 +121,14 @@ class JSearchInvalidResponseError(JSearchError):
     """Non-JSON body or unexpected envelope shape — fatal, surface to ops."""
 
 
+class JSearchRequestError(JSearchError):
+    """Any other non-200 status: JSearch refused the request itself."""
+
+    def __init__(self, status_code: int) -> None:
+        super().__init__(f"JSearch rejected the request with status {status_code}")
+        self.status_code = status_code
+
+
 # ---------------------------------------------------------------------------
 # Internal — Retry-After parsing
 # ---------------------------------------------------------------------------
@@ -313,14 +321,12 @@ async def search(
         )
 
     if resp.status_code != 200:
-        logger.warning(
-            "JSearch unexpected status: status=%s body=%s",
+        logger.error(
+            "JSearch rejected the request: status=%s body=%s",
             resp.status_code,
             resp.text[:300],
         )
-        raise JSearchError(
-            f"JSearch returned unexpected status {resp.status_code}",
-        )
+        raise JSearchRequestError(resp.status_code)
 
     try:
         body = resp.json()
@@ -435,7 +441,7 @@ def _compose_location(raw: dict[str, Any]) -> str | None:
             parts.append(value[:300])
     if not parts:
         return None
-    return ", ".join(parts)
+    return ", ".join(parts)[:300]
 
 
 def _remote_type(raw: dict[str, Any]) -> str:

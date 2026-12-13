@@ -15,14 +15,18 @@ from __future__ import annotations
 import uuid
 from datetime import datetime, timedelta, timezone
 
+import httpx
 import pytest
 import pytest_asyncio
 from apscheduler.jobstores.memory import MemoryJobStore
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from apscheduler.triggers.interval import IntervalTrigger
 
+from app.core.config import settings
+from app.core.discovery_source_failure_messages import JSEARCH_REJECTED_MESSAGE_TEMPLATE
 from app.models.discovery.discovery_source import DiscoverySource
 from app.services.discovery import discovery_fetch_service, discovery_scheduler_service
+from app.services.discovery.sources.jsearch import JSearchRequestError
 from app.services.discovery.discovery_scheduler_service import (
     SchedulerNotStartedError,
     SchedulerSourceMismatchError,
@@ -427,3 +431,26 @@ async def test_run_scheduled_fetch_inactive_source_skips_and_removes(
     await _run_scheduled_fetch(fake_source_id, user_id)
 
     assert real_scheduler.get_job(_job_id(fake_source_id)) is None
+
+
+@pytest.mark.asyncio
+async def test_run_scheduled_fetch_records_a_rejected_request(
+    user_factory, as_user, monkeypatch: pytest.MonkeyPatch,
+):
+    """A scheduled pass JSearch rejects raises for APScheduler and records why on the row."""
+    monkeypatch.setattr(settings, "jsearch_api_key", "test-key")
+    user = await user_factory()
+    async with await as_user(user) as authed:
+        source_id = await _create_source(authed)
+        transport = httpx.MockTransport(lambda request: httpx.Response(404, json={"message": "gone"}))
+        real_client = httpx.AsyncClient
+
+        with monkeypatch.context() as patched:
+            patched.setattr(httpx, "AsyncClient", lambda *args, **kw: real_client(transport=transport))
+            with pytest.raises(JSearchRequestError):
+                await _run_scheduled_fetch(source_id, uuid.UUID(user["id"]))
+
+        [row] = (await authed.get("/discover/sources")).json()
+
+    assert row["last_error_message"] == JSEARCH_REJECTED_MESSAGE_TEMPLATE.format(status=404)
+    assert row["consecutive_failures"] == 1

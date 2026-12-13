@@ -24,6 +24,7 @@ from app.core.discovery_refresh_messages import (
 from app.core.discovery_source_failure_messages import (
     GREENHOUSE_BOARD_NOT_FOUND_MESSAGE,
     JSEARCH_MONTHLY_QUOTA_MESSAGE,
+    JSEARCH_REJECTED_MESSAGE_TEMPLATE,
     JSEARCH_THROTTLED_MESSAGE_TEMPLATE,
     LEVER_COMPANY_NOT_FOUND_MESSAGE,
     SAVED_SEARCH_MISSING_QUERY_MESSAGE,
@@ -43,6 +44,7 @@ from app.services.discovery.sources.jsearch import (
     JSearchError,
     JSearchInvalidResponseError,
     JSearchQuotaError,
+    JSearchRequestError,
     JSearchTransientError,
 )
 from app.services.discovery.sources.lever import (
@@ -91,6 +93,7 @@ async def _stored_reasons(db: AsyncSession, src: DiscoverySource) -> tuple[str |
         ("jsearch", JSearchAuthError(f"JSearch returned 401 via {_SECRET_TEXT}"), SAVED_SEARCH_SERVICE_NOT_SET_UP_MESSAGE),
         ("jsearch", JSearchTransientError(f"network error: {_SECRET_TEXT}"), DISCOVERY_UPSTREAM_UNAVAILABLE_DETAIL),
         ("jsearch", JSearchInvalidResponseError(f"non-JSON body: {_SECRET_TEXT}"), DISCOVERY_FETCH_FAILED_DETAIL),
+        ("jsearch", JSearchRequestError(404), JSEARCH_REJECTED_MESSAGE_TEMPLATE.format(status=404)),
         ("jsearch", JSearchError(f"unexpected status 418: {_SECRET_TEXT}"), DISCOVERY_FETCH_FAILED_DETAIL),
         ("jsearch", httpx.ConnectError(_SECRET_TEXT), DISCOVERY_FETCH_FAILED_DETAIL),
         ("greenhouse", GreenhouseTransientError(f"Greenhouse network error: {_SECRET_TEXT}"), DISCOVERY_UPSTREAM_UNAVAILABLE_DETAIL),

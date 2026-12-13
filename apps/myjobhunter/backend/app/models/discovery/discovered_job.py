@@ -96,10 +96,9 @@ class DiscoveredJob(Base):
     )
 
     source: Mapped[str] = mapped_column(String(30), nullable=False)
-    source_external_id: Mapped[str] = mapped_column(String(255), nullable=False)
-    source_publisher: Mapped[str | None] = mapped_column(
-        String(50), nullable=True,
-    )
+    # The provider's own text, of no fixed length (JSearch ids pass 255).
+    source_external_id: Mapped[str] = mapped_column(Text, nullable=False)
+    source_publisher: Mapped[str | None] = mapped_column(Text, nullable=True)
     source_url: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     title: Mapped[str] = mapped_column(String(300), nullable=False)

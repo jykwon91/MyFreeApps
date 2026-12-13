@@ -56,14 +56,14 @@ async def test_fresh_postings_all_count_as_new(db: AsyncSession, user_factory) -
     user_id = uuid.UUID((await user_factory())["id"])
     fetch = await _make_fetch(db, await _make_source(db, user_id))
 
-    new, updated = await discovery_repository.upsert_postings(
+    new, updated, failed = await discovery_repository.upsert_postings(
         db,
         user_id=user_id,
         fetch_id=fetch.id,
         postings=[_posting(f"ext-{i}") for i in range(_BATCH)],
     )
 
-    assert (new, updated) == (_BATCH, 0)
+    assert (new, updated, failed) == (_BATCH, 0, 0)
 
 
 @pytest.mark.asyncio
@@ -79,11 +79,11 @@ async def test_refetched_postings_all_count_as_updated(
     )
     second = await _make_fetch(db, src)
 
-    new, updated = await discovery_repository.upsert_postings(
+    new, updated, failed = await discovery_repository.upsert_postings(
         db,
         user_id=user_id,
         fetch_id=second.id,
         postings=[*postings, _posting("ext-brand-new")],
     )
 
-    assert (new, updated) == (1, _BATCH)
+    assert (new, updated, failed) == (1, _BATCH, 0)

@@ -12,12 +12,17 @@ from app.core.discovery_refresh_messages import (
     DISCOVERY_UPSTREAM_UNAVAILABLE_DETAIL,
 )
 from app.core.discovery_source_failure_messages import (
+    DISCOVERY_SAVE_FAILED_MESSAGE,
     GREENHOUSE_BOARD_NOT_FOUND_MESSAGE,
+    JSEARCH_REJECTED_MESSAGE_TEMPLATE,
     LEVER_COMPANY_NOT_FOUND_MESSAGE,
     SAVED_SEARCH_MISSING_QUERY_MESSAGE,
     SAVED_SEARCH_SERVICE_NOT_SET_UP_MESSAGE,
 )
-from app.services.discovery.discovery_fetch_errors import DiscoverySourceMissingQueryError
+from app.services.discovery.discovery_fetch_errors import (
+    DiscoveryPersistenceError,
+    DiscoverySourceMissingQueryError,
+)
 from app.services.discovery.sources.greenhouse import (
     GreenhouseInvalidBoardError,
     GreenhouseTransientError,
@@ -25,6 +30,7 @@ from app.services.discovery.sources.greenhouse import (
 from app.services.discovery.sources.jsearch import (
     JSearchAuthError,
     JSearchQuotaError,
+    JSearchRequestError,
     JSearchTransientError,
 )
 from app.services.discovery.sources.lever import LeverInvalidSlugError, LeverTransientError
@@ -37,6 +43,7 @@ _FIXED_MESSAGES: tuple[tuple[type[Exception], str], ...] = (
     (GreenhouseInvalidBoardError, GREENHOUSE_BOARD_NOT_FOUND_MESSAGE),
     (LeverInvalidSlugError, LEVER_COMPANY_NOT_FOUND_MESSAGE),
     (DiscoverySourceMissingQueryError, SAVED_SEARCH_MISSING_QUERY_MESSAGE),
+    (DiscoveryPersistenceError, DISCOVERY_SAVE_FAILED_MESSAGE),
 )
 
 
@@ -44,6 +51,8 @@ def stored_failure_message(exc: Exception) -> str:
     """The reason to store on the saved search for an adapter failure."""
     if isinstance(exc, JSearchQuotaError):
         return str(exc)
+    if isinstance(exc, JSearchRequestError):
+        return JSEARCH_REJECTED_MESSAGE_TEMPLATE.format(status=exc.status_code)
     for error_class, message in _FIXED_MESSAGES:
         if isinstance(exc, error_class):
             return message

@@ -34,3 +34,17 @@ JSEARCH_THROTTLED_MESSAGE_TEMPLATE: Final = (
     "~{seconds}s, beyond what a single fetch will wait. Upgrade the plan "
     "tier or retry later."
 )
+# ``{status}`` is the HTTP status JSearch refused the request with.
+JSEARCH_REJECTED_MESSAGE_TEMPLATE: Final = (
+    "The job search service rejected this search (error {status}). "
+    "Trying again won't help until it's fixed on our end."
+)
+
+# The search worked but the database refused the postings.
+DISCOVERY_SAVE_FAILED_MESSAGE: Final = (
+    "We found postings but couldn't save them. This is a problem on our end."
+)
+# ``{failed}`` is how many of the fetch's postings were refused.
+DISCOVERY_PARTIAL_SAVE_MESSAGE_TEMPLATE: Final = (
+    "Some postings couldn't be saved ({failed}). The rest were saved. This is a problem on our end."
+)

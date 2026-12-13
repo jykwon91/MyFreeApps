@@ -189,7 +189,8 @@ async def _create_application(
         role_title=role_title,
         url=job.source_url,
         jd_text=job.description,
-        location=job.location,
+        # A posting's location holds 300 characters, an application's 200.
+        location=job.location[:200] if job.location else None,
         remote_type=remote_type,
         posted_salary_min=float(job.salary_min) if job.salary_min is not None else None,
         posted_salary_max=float(job.salary_max) if job.salary_max is not None else None,
