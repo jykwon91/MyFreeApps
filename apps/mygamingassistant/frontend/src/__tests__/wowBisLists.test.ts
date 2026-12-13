@@ -304,7 +304,7 @@ describe("parseStoredBisLists", () => {
 });
 
 describe("startingBisItems", () => {
-  const facts = { requires: null, reputation: null, pvp: false, bindOnPickup: false };
+  const facts = { requires: null, reputation: null, pvp: false, bindOnPickup: false, side: null };
   const ranked = (id: number, score: number): RankedGearItem => ({
     item: { ...(fixtureList().byId.get(12640) as ClientItem), id },
     score,
