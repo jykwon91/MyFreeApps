@@ -22,6 +22,11 @@ vi.mock("@mygamingassistant/api-client/wow/api/wowCharacterApi", () => ({ useGet
 const clientItems = vi.hoisted(() => vi.fn());
 vi.mock("@mygamingassistant/api-client/wow/hooks/useClientItems", () => ({ useClientItems: clientItems }));
 
+// Scoring reads only the Equip spells' stats from the gear data.
+vi.mock("@mygamingassistant/api-client/wow/hooks/useGearData", () => ({
+  useGearData: () => ({ status: "ready", gear: { equipStats: new Map() } }),
+}));
+
 const tooltipData = vi.hoisted(() => vi.fn());
 vi.mock("@mygamingassistant/api-client/wow/hooks/useItemTooltipData", () => ({ useItemTooltipData: tooltipData }));
 

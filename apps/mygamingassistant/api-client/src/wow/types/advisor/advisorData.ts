@@ -15,4 +15,6 @@ export interface AdvisorData {
   questDetails: ReadonlyMap<number, QuestDetailSummary>;
   questLeads: readonly QuestLead[];
   services: TrainerServices;
+  /** Items with an effect the score can't count, for the character's class. */
+  unscoredEffects: ReadonlySet<number>;
 }

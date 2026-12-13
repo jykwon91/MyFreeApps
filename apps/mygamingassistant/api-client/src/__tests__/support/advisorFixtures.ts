@@ -75,5 +75,6 @@ export function advisorInput({ worn = [wornItem("NECK", 1)], bank = [], bags = t
     questDetails: new Map(),
     questLeads: [],
     services: { rows: [], zones: [] },
+    unscoredEffects: new Set(),
   };
 }

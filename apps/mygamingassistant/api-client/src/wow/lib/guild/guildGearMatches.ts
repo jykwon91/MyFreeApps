@@ -22,8 +22,10 @@ import { UPGRADE_THRESHOLD_PCT } from "../../data/guild/guildHelpConfig";
 import { GEAR_SLOT_GROUPS } from "../../data/gear/gearSlotGroups";
 import { BLIZZARD_SLOT_FOR, PAIRED_BLIZZARD_SLOTS } from "../../data/itemCompare/blizzardSlots";
 import type { ItemSlot } from "../../data/itemSlots";
+import type { StatValues } from "../../data/statKeys";
 import { canEquip, canWear } from "../../gear/gearFilters";
 import { weightsScorer } from "../../gear/rankGear";
+import { withEquipStats } from "../../gear/withEquipStats";
 import { recipeSpell } from "../character/recipeSpell";
 import { characterClassId } from "../character/characterClassId";
 import { resolveHelpSpecId } from "./guildHelpSpec";
@@ -144,6 +146,7 @@ export function computeGearMatches(
   members: readonly GuildHelpMember[],
   craftingFiles: ReadonlyMap<number, Pick<CraftingFile, "recipes">>,
   itemList: ClientItemList,
+  equipStats: ReadonlyMap<number, StatValues>,
   crafters: readonly GuildHelpMember[] = members,
   mode: GuildHelpMode = "pve",
 ): GuildMatch[] {
@@ -175,7 +178,7 @@ export function computeGearMatches(
     const stat = weights ? bestMainStat(weights) : null;
     if (!weights || !stat) return null;
     const fn = weightsScorer(weights, roleFor(classId, specId));
-    const scorer: MemberScorer = { score: (item) => fn(item, clientBuild), point: mainStatPoint(weights), stat };
+    const scorer: MemberScorer = { score: (item) => fn(withEquipStats(item, equipStats), clientBuild), point: mainStatPoint(weights), stat };
     scorerCache.set(cacheKey, scorer);
     return scorer;
   }

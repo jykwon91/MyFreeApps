@@ -15,6 +15,8 @@ interface PreBisPlanViewProps {
   warlock: boolean;
   /** Item ids the selected character wears. */
   worn: ReadonlySet<string>;
+  /** Picks the character has no need to get, with the worn piece that scores as high or higher. */
+  covered: ReadonlyMap<number, string>;
 }
 
 const SECTION = "space-y-3 scroll-mt-4";
@@ -26,9 +28,9 @@ const SECTIONS = [
 ] as const;
 
 /** Progress and next run first, then slots, dungeon runs, route and enchants. */
-export default function PreBisPlanView({ plan, faction, warlock, worn }: PreBisPlanViewProps) {
+export default function PreBisPlanView({ plan, faction, warlock, worn, covered }: PreBisPlanViewProps) {
   const have = useChecklist(PRE_BIS_HAVE_STORAGE_KEY);
-  const owned = useMemo(() => new Set([...have.checked, ...worn]), [have.checked, worn]);
+  const owned = useMemo(() => new Set([...have.checked, ...worn, ...[...covered.keys()].map(String)]), [have.checked, worn, covered]);
   const { runs, route } = useMemo(() => preBisPlanView(plan, owned, faction), [plan, owned, faction]);
   const isDone = (id: number | undefined) => id !== undefined && owned.has(String(id));
   const withPick = plan.slots.filter((s) => s.pick);
@@ -59,7 +61,15 @@ export default function PreBisPlanView({ plan, faction, warlock, worn }: PreBisP
           {slots.map((slot) => {
             const id = String(slot.pick?.ranked.item.id);
             return (
-              <PreBisSlotCard key={slot.label} slot={slot} plan={plan} checked={have.checked.has(id)} worn={worn.has(id)} onToggle={() => have.toggle(id)} />
+              <PreBisSlotCard
+                key={slot.label}
+                slot={slot}
+                plan={plan}
+                checked={have.checked.has(id)}
+                worn={worn.has(id)}
+                coveredBy={slot.pick ? covered.get(slot.pick.ranked.item.id) : undefined}
+                onToggle={() => have.toggle(id)}
+              />
             );
           })}
         </ul>

@@ -13,11 +13,13 @@ interface PreBisSlotCardProps {
   plan: PreBisPlan;
   checked: boolean;
   worn: boolean;
+  /** The worn piece that scores as high or higher than the pick, when there is one. */
+  coveredBy?: string;
   onToggle: () => void;
 }
 
 /** One slot: the pick and where it comes from in a line; every source, the next best and what was passed over behind "How to get it". */
-export default function PreBisSlotCard({ slot, plan, checked, worn, onToggle }: PreBisSlotCardProps) {
+export default function PreBisSlotCard({ slot, plan, checked, worn, coveredBy, onToggle }: PreBisSlotCardProps) {
   const [open, setOpen] = useState(false);
   const panel = useId();
   const { pick, fallback, skipped } = slot;
@@ -35,6 +37,11 @@ export default function PreBisSlotCard({ slot, plan, checked, worn, onToggle }: 
       ) : (
         <p className="text-sm text-muted-foreground">Nothing for this slot has a known pre-raid way yet.</p>
       )}
+      {coveredBy ? (
+        <p className="text-sm" data-testid="pre-bis-covered">
+          No need to get this: your {coveredBy} scores as high or higher on stats. Use and proc effects aren&apos;t counted.
+        </p>
+      ) : null}
       {pick && plan.clashes.has(pick.ranked.item.id) ? (
         <p className="text-sm">Same quest as {plan.clashes.get(pick.ranked.item.id)?.join(" and ")}: you can only choose one reward.</p>
       ) : null}

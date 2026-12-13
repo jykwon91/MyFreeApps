@@ -29,6 +29,13 @@ function changes(input: AdvisorInput, item: ClientItem, worn: ClientItem): Advic
   return stats.sort((a, b) => Number(b.better) - Number(a.better));
 }
 
+/** The swap can't be called better or worse for sure when either side has an effect the score leaves out. */
+function effectWarnings(input: AdvisorInput, item: ClientItem, worn: ClientItem | null): string[] {
+  return [item, worn].flatMap((piece) =>
+    piece && input.unscoredEffects.has(piece.id) ? [`${piece.name} has an effect the score doesn't count, so compare both in game.`] : [],
+  );
+}
+
 export function replacesFor(input: AdvisorInput, item: ClientItem, over: WornPiece, slotLabel: string): AdviceReplaces {
   const { worn, item: wornData } = over;
   const comparable = wornData !== null && !wornData.randomSuffix;
@@ -36,6 +43,6 @@ export function replacesFor(input: AdvisorInput, item: ClientItem, over: WornPie
     slotLabel,
     worn: worn ? { id: worn.item_id, name: worn.name } : null,
     changes: !worn ? [] : comparable ? changes(input, item, wornData) : null,
-    warnings: lostSetBonuses(input, over, item.id),
+    warnings: [...lostSetBonuses(input, over, item.id), ...effectWarnings(input, item, wornData)],
   };
 }

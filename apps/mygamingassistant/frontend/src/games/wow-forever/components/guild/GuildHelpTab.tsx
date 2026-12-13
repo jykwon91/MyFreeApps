@@ -10,8 +10,9 @@ import GuildMatchCard from "@/games/wow-forever/components/guild/GuildMatchCard"
 import { GUILD_HELP_PROBLEM, GUILD_HELP_TEXT, NO_HELP_ITEMS } from "@mygamingassistant/api-client/wow/data/guild/guildHelpConfig";
 import { PROFESSION_SKILL_LINES } from "@mygamingassistant/api-client/wow/data/professions/professionSkillLines";
 import { useGetGuildHelpQuery } from "@mygamingassistant/api-client/wow/api/wowGuildApi";
-import { useAuctionPrices } from "@mygamingassistant/api-client/wow/hooks/useAuctionPrices";
 import { useClientItems } from "@mygamingassistant/api-client/wow/hooks/useClientItems";
+import { useAuctionPrices } from "@mygamingassistant/api-client/wow/hooks/useAuctionPrices";
+import { useGearData } from "@mygamingassistant/api-client/wow/hooks/useGearData";
 import { useGuildHelpFilters } from "@mygamingassistant/api-client/wow/hooks/useGuildHelpFilters";
 import { useHelpCraftingFiles } from "@mygamingassistant/api-client/wow/hooks/useHelpCraftingFiles";
 import { computeEnchantMatches } from "@mygamingassistant/api-client/wow/lib/guild/guildEnchantMatches";
@@ -33,6 +34,8 @@ export default function GuildHelpTab({ slug }: GuildHelpTabProps) {
 
   const craftingState = useHelpCraftingFiles(isReady);
   const itemsState = useClientItems(isReady);
+  // For the stats an Equip spell gives, which the item list doesn't carry.
+  const gearData = useGearData(isReady);
   const { prices } = useAuctionPrices();
 
   const members = useMemo(
@@ -47,7 +50,7 @@ export default function GuildHelpTab({ slug }: GuildHelpTabProps) {
   const allMatches = useMemo<GuildMatch[]>(() => {
     if (!isReady || craftingState.files === null) return [];
 
-    if (itemsState.status === "loading") return [];
+    if (itemsState.status === "loading" || gearData.status === "loading") return [];
     const itemList = itemsState.status === "ready" ? itemsState.list : null;
 
     const enchantingFile = craftingState.files.get(PROFESSION_SKILL_LINES.enchanting);
@@ -55,10 +58,13 @@ export default function GuildHelpTab({ slug }: GuildHelpTabProps) {
     const enchantMatches = enchantingFile
       ? computeEnchantMatches(members, enchantingFile, itemList?.byId ?? NO_HELP_ITEMS, crafters, mode)
       : [];
-    const gearMatches = itemList ? computeGearMatches(members, craftingState.files, itemList, crafters, mode) : [];
+    const gearMatches =
+      itemList && gearData.status === "ready"
+        ? computeGearMatches(members, craftingState.files, itemList, gearData.gear.equipStats, crafters, mode)
+        : [];
 
     return [...enchantMatches, ...gearMatches];
-  }, [isReady, craftingState.files, members, itemsState, crafters, mode]);
+  }, [isReady, craftingState.files, members, itemsState, gearData, crafters, mode]);
 
   const filtered = useMemo<GuildMatch[]>(() => {
     return allMatches.filter((m) => {
@@ -79,7 +85,7 @@ export default function GuildHelpTab({ slug }: GuildHelpTabProps) {
   const isLoading =
     helpQuery.isLoading ||
     craftingState.files === null ||
-    (isReady && itemsState.status === "loading");
+    (isReady && (itemsState.status === "loading" || gearData.status === "loading"));
 
   if (isLoading) {
     return <GuildHelpSkeleton />;

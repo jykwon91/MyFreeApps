@@ -303,7 +303,7 @@ describe("computeGearMatches", () => {
     });
     const craftingFiles = new Map([[TAILORING_SKILL_ID, TAILORING_FILE_SASH]]);
     const itemList = makeItemList([MOCK_SASH_MAGE, MOCK_WORN_WAIST]);
-    const matches = computeGearMatches([crafter, beneficiary], craftingFiles, itemList);
+    const matches = computeGearMatches([crafter, beneficiary], craftingFiles, itemList, new Map());
     expect(matches).toHaveLength(1);
     const m = matches[0];
     expect(m.type).toBe("gear");
@@ -325,7 +325,7 @@ describe("computeGearMatches", () => {
     });
     const craftingFiles = new Map([[TAILORING_SKILL_ID, TAILORING_FILE_SASH]]);
     const itemList = makeItemList([MOCK_SASH_MAGE, MOCK_WORN_WAIST]);
-    const matches = computeGearMatches([member], craftingFiles, itemList);
+    const matches = computeGearMatches([member], craftingFiles, itemList, new Map());
     expect(matches).toHaveLength(1);
     expect(matches[0].crafter.slug).toBe("member");
     expect(matches[0].beneficiary.slug).toBe("member");
@@ -342,7 +342,7 @@ describe("computeGearMatches", () => {
     const craftingFiles = new Map([[TAILORING_SKILL_ID, TAILORING_FILE_SASH]]);
     const itemList = makeItemList([MOCK_SASH_MAGE, MOCK_WORN_WAIST]);
     const pairs = (members: GuildHelpMember[]) =>
-      computeGearMatches(members, craftingFiles, itemList).map((m) => [m.crafter.slug, m.beneficiary.slug]);
+      computeGearMatches(members, craftingFiles, itemList, new Map()).map((m) => [m.crafter.slug, m.beneficiary.slug]);
     // Whichever comes first in the roster, the member makes it themselves.
     expect(pairs([tailor("aaa"), tailor("zed", worn)])).toEqual([["zed", "zed"]]);
     expect(pairs([tailor("zed", worn), tailor("aaa")])).toEqual([["zed", "zed"]]);
@@ -359,10 +359,10 @@ describe("computeGearMatches", () => {
     const roster = [tailor("amy"), bob, makeMember("needy", { class_name: "Mage", equipped: worn })];
     const craftingFiles = new Map([[TAILORING_SKILL_ID, TAILORING_FILE_SASH]]);
     const itemList = makeItemList([MOCK_SASH_MAGE, MOCK_WORN_WAIST]);
-    expect(computeGearMatches(roster, craftingFiles, itemList, [bob]).map((m) => [m.crafter.slug, m.beneficiary.slug]))
+    expect(computeGearMatches(roster, craftingFiles, itemList, new Map(), [bob]).map((m) => [m.crafter.slug, m.beneficiary.slug]))
       .toEqual([["bob", "needy"]]);
     // Someone with nothing worth making helps nobody.
-    expect(computeGearMatches(roster, craftingFiles, itemList, [roster[2]])).toEqual([]);
+    expect(computeGearMatches(roster, craftingFiles, itemList, new Map(), [roster[2]])).toEqual([]);
   });
 
   it("two guild mates offering the same upgrade: the alphabetically first, whatever the roster order", () => {
@@ -376,7 +376,7 @@ describe("computeGearMatches", () => {
     const craftingFiles = new Map([[TAILORING_SKILL_ID, TAILORING_FILE_SASH]]);
     const itemList = makeItemList([MOCK_SASH_MAGE, MOCK_WORN_WAIST]);
     for (const roster of [[tailor("bob"), tailor("amy"), needy], [tailor("amy"), tailor("bob"), needy]]) {
-      expect(computeGearMatches(roster, craftingFiles, itemList).map((m) => m.crafter.slug)).toEqual(["amy"]);
+      expect(computeGearMatches(roster, craftingFiles, itemList, new Map()).map((m) => m.crafter.slug)).toEqual(["amy"]);
     }
   });
 
@@ -394,7 +394,7 @@ describe("computeGearMatches", () => {
     const craftingFiles = new Map([[TAILORING_SKILL_ID, TAILORING_FILE_SASH]]);
     // Item list without the crafted item
     const itemList = makeItemList([MOCK_WORN_WAIST]);
-    expect(computeGearMatches([crafter, beneficiary], craftingFiles, itemList)).toHaveLength(0);
+    expect(computeGearMatches([crafter, beneficiary], craftingFiles, itemList, new Map())).toHaveLength(0);
   });
 
   it("deduplicates to the best upgrade per (beneficiary, slot)", () => {
@@ -416,14 +416,14 @@ describe("computeGearMatches", () => {
     const itemList = makeItemList([MOCK_SASH_MAGE, MOCK_WORN_WAIST]);
     // Both crafters produce the same item so the gain is identical;
     // deduplication keeps exactly one.
-    const matches = computeGearMatches([crafterA, crafterB, beneficiary], craftingFiles, itemList);
+    const matches = computeGearMatches([crafterA, crafterB, beneficiary], craftingFiles, itemList, new Map());
     expect(matches).toHaveLength(1);
   });
 
   it("empty member list returns no matches", () => {
     const craftingFiles = new Map([[TAILORING_SKILL_ID, TAILORING_FILE_SASH]]);
     const itemList = makeItemList([MOCK_SASH_MAGE, MOCK_WORN_WAIST]);
-    expect(computeGearMatches([], craftingFiles, itemList)).toHaveLength(0);
+    expect(computeGearMatches([], craftingFiles, itemList, new Map())).toHaveLength(0);
   });
 
   it("tells the gain in points of the wearer's best main stat, not a percentage", () => {
@@ -438,7 +438,7 @@ describe("computeGearMatches", () => {
       talents: [{ tree_id: 237, points: 31 }],
       equipped: [{ slot: "WAIST", item_id: 5003, name: "Plain Sash", item_level: 15, inventory_type: "WAIST", enchantments: [] }],
     });
-    const matches = computeGearMatches([crafter, mage], new Map([[TAILORING_SKILL_ID, TAILORING_FILE_SASH]]), makeItemList([MOCK_SASH_MAGE, sameButNoSpellPower]));
+    const matches = computeGearMatches([crafter, mage], new Map([[TAILORING_SKILL_ID, TAILORING_FILE_SASH]]), makeItemList([MOCK_SASH_MAGE, sameButNoSpellPower]), new Map());
     expect(matches).toHaveLength(1);
     expect(matches[0].upgrade).toEqual({ points: 4, stat: "spell_power" });
   });
@@ -452,7 +452,7 @@ describe("computeGearMatches", () => {
     const wear = (id: number, name: string) => [{ slot: "WAIST", item_id: id, name, item_level: 1, inventory_type: "WAIST", enchantments: [] }];
     const almost = makeMember("almost", { class_name: "Mage", talents: [{ tree_id: 237, points: 31 }], equipped: wear(5003, "Plain Sash") });
     const bare = makeMember("bare", { class_name: "Mage", talents: [{ tree_id: 237, points: 31 }], equipped: wear(5002, "Flimsy Chain Belt") });
-    const matches = computeGearMatches([crafter, almost, bare], new Map([[TAILORING_SKILL_ID, TAILORING_FILE_SASH]]), makeItemList([MOCK_SASH_MAGE, MOCK_WORN_WAIST, plain]));
+    const matches = computeGearMatches([crafter, almost, bare], new Map([[TAILORING_SKILL_ID, TAILORING_FILE_SASH]]), makeItemList([MOCK_SASH_MAGE, MOCK_WORN_WAIST, plain]), new Map());
     expect(matches.map((m) => m.beneficiary.slug)).toEqual(["bare", "almost"]);
     expect(matches[0].upgrade!.points).toBeGreaterThan(matches[1].upgrade!.points);
   });
@@ -466,7 +466,7 @@ describe("computeGearMatches", () => {
     const beneficiary = makeMember("beneficiary", { class_name: "Mage", equipped: [] });
     const craftingFiles = new Map([[TAILORING_SKILL_ID, TAILORING_FILE_SASH]]);
     const itemList = makeItemList([MOCK_SASH_MAGE]);
-    expect(computeGearMatches([crafter, beneficiary], craftingFiles, itemList)).toHaveLength(0);
+    expect(computeGearMatches([crafter, beneficiary], craftingFiles, itemList, new Map())).toHaveLength(0);
   });
 
   it("beneficiary with known spec talents scores via spec path (not leveling fallback)", () => {
@@ -491,7 +491,7 @@ describe("computeGearMatches", () => {
     });
     const craftingFiles = new Map([[TAILORING_SKILL_ID, TAILORING_FILE_SASH]]);
     const itemList = makeItemList([MOCK_SASH_MAGE, MOCK_WORN_WAIST]);
-    const matches = computeGearMatches([crafter, beneficiary], craftingFiles, itemList);
+    const matches = computeGearMatches([crafter, beneficiary], craftingFiles, itemList, new Map());
     expect(matches).toHaveLength(1);
     expect(matches[0].beneficiary.slug).toBe("beneficiary");
   });
@@ -511,7 +511,7 @@ describe("computeGearMatches", () => {
     });
     const craftingFiles = new Map([[TAILORING_SKILL_ID, TAILORING_FILE_SASH]]);
     const itemList = makeItemList([MOCK_SASH_MAGE, MOCK_WORN_WAIST]);
-    const matches = computeGearMatches([crafter, beneficiary], craftingFiles, itemList);
+    const matches = computeGearMatches([crafter, beneficiary], craftingFiles, itemList, new Map());
     expect(matches).toHaveLength(1);
     expect(matches[0].beneficiary.slug).toBe("beneficiary");
   });
@@ -689,22 +689,22 @@ describe("computeGearMatches restrictions", () => {
   it("skips an item the beneficiary can't wear (plate for a Mage)", () => {
     const plate: ClientItem = { ...MOCK_SASH_MAGE, itemType: "Plate" };
     const beneficiary = makeMember("beneficiary", { class_name: "Mage", equipped: worn });
-    expect(computeGearMatches([crafter(), beneficiary], files, makeItemList([plate, MOCK_WORN_WAIST]))).toHaveLength(0);
+    expect(computeGearMatches([crafter(), beneficiary], files, makeItemList([plate, MOCK_WORN_WAIST]), new Map())).toHaveLength(0);
   });
 
   it("skips an item above the beneficiary's level", () => {
     const beneficiary = makeMember("beneficiary", { class_name: "Mage", level: 5, equipped: worn });
-    expect(computeGearMatches([crafter(), beneficiary], files, makeItemList([MOCK_SASH_MAGE, MOCK_WORN_WAIST]))).toHaveLength(0);
+    expect(computeGearMatches([crafter(), beneficiary], files, makeItemList([MOCK_SASH_MAGE, MOCK_WORN_WAIST]), new Map())).toHaveLength(0);
   });
 
   it("skips a slot whose worn item can't be scored (not in the item list)", () => {
     const beneficiary = makeMember("beneficiary", { class_name: "Mage", equipped: worn });
-    expect(computeGearMatches([crafter(), beneficiary], files, makeItemList([MOCK_SASH_MAGE]))).toHaveLength(0);
+    expect(computeGearMatches([crafter(), beneficiary], files, makeItemList([MOCK_SASH_MAGE]), new Map())).toHaveLength(0);
   });
 
   it("labels the slot with the paper-doll name, not the item name", () => {
     const beneficiary = makeMember("beneficiary", { class_name: "Mage", equipped: worn });
-    const [m] = computeGearMatches([crafter(), beneficiary], files, makeItemList([MOCK_SASH_MAGE, MOCK_WORN_WAIST]));
+    const [m] = computeGearMatches([crafter(), beneficiary], files, makeItemList([MOCK_SASH_MAGE, MOCK_WORN_WAIST]), new Map());
     expect(m.slot.slot_label).toBe("Waist");
   });
 });
@@ -834,7 +834,7 @@ describe("computeGearMatches weapon slot handling", () => {
     });
     const files = new Map([[BS_SKILL_ID, BS_FILE_CLAYMORE]]);
     const itemList = makeItemList([MOCK_COPPER_CLAYMORE, MOCK_WORN_2H]);
-    const matches = computeGearMatches([crafter, warrior], files, itemList);
+    const matches = computeGearMatches([crafter, warrior], files, itemList, new Map());
     expect(matches.some((m) => m.beneficiary.slug === "warrior" && m.slot.blizzard_slot === "MAIN_HAND")).toBe(true);
   });
 
@@ -853,7 +853,7 @@ describe("computeGearMatches weapon slot handling", () => {
     });
     const files = new Map([[BS_SKILL_ID, BS_FILE_SHORTSWORD]]);
     const itemList = makeItemList([MOCK_COPPER_SHORTSWORD, MOCK_WORN_1H]);
-    const matches = computeGearMatches([crafter, rogue], files, itemList);
+    const matches = computeGearMatches([crafter, rogue], files, itemList, new Map());
     expect(matches.some((m) => m.beneficiary.slug === "rogue" && m.slot.blizzard_slot === "OFF_HAND")).toBe(true);
   });
 
@@ -872,7 +872,7 @@ describe("computeGearMatches weapon slot handling", () => {
     });
     const files = new Map([[BS_SKILL_ID, BS_FILE_SHORTSWORD]]);
     const itemList = makeItemList([MOCK_COPPER_SHORTSWORD, MOCK_WORN_1H]);
-    const matches = computeGearMatches([crafter, paladin], files, itemList);
+    const matches = computeGearMatches([crafter, paladin], files, itemList, new Map());
     expect(matches.filter((m) => m.beneficiary.slug === "paladin" && m.slot.blizzard_slot === "OFF_HAND")).toHaveLength(0);
   });
 });

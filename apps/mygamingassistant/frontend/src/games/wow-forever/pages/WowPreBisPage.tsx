@@ -6,6 +6,7 @@ import GearSlotsSkeleton from "@/games/wow-forever/components/gear/GearSlotsSkel
 import PreBisPlanView from "@/games/wow-forever/components/preBis/PreBisPlanView";
 import WowPageHeader from "@/games/wow-forever/components/shared/WowPageHeader";
 import { useGearSettings } from "@/games/wow-forever/hooks/useGearSettings";
+import { useCoveredPicks } from "@mygamingassistant/api-client/wow/hooks/useCoveredPicks";
 import { useGearData } from "@mygamingassistant/api-client/wow/hooks/useGearData";
 import { usePreBisPlan } from "@mygamingassistant/api-client/wow/hooks/usePreBisPlan";
 import { useWornItemIds } from "@mygamingassistant/api-client/wow/hooks/useWornItemIds";
@@ -16,6 +17,7 @@ export default function WowPreBisPage() {
   const data = useGearData();
   const state = usePreBisPlan(data, settings);
   const worn = useWornItemIds(settings.classId);
+  const covered = useCoveredPicks(data, state.status === "ready" ? state.plan : null, settings);
 
   return (
     <div className="p-4 sm:p-8 space-y-6 max-w-5xl">
@@ -35,7 +37,9 @@ export default function WowPreBisPage() {
       {state.status === "error" ? (
         <LoadErrorRetry message="Couldn't load the plan. Check your connection and try again." onRetry={state.retry} retrying={state.retrying} />
       ) : null}
-      {state.status === "ready" ? <PreBisPlanView plan={state.plan} faction={settings.faction} warlock={settings.classId === "warlock"} worn={worn} /> : null}
+      {state.status === "ready" ? (
+        <PreBisPlanView plan={state.plan} faction={settings.faction} warlock={settings.classId === "warlock"} worn={worn} covered={covered} />
+      ) : null}
     </div>
   );
 }

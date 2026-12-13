@@ -1,11 +1,11 @@
 /** Better gear the character owns but isn't wearing, and pre-raid picks it could still get. Pure. */
-import { GEAR_SLOT_GROUPS } from "../../data/gear/gearSlotGroups";
 import { RATING_CONVERSIONS } from "../../data/combatRatings";
 import { isPreRaidWay } from "../preBis/itemWays";
+import { pickTargets } from "../preBis/pickTargets";
 import { replacesFor } from "./replacesFor";
 import { wayLines } from "./wayLines";
 import { whereText } from "./characterFacts";
-import { planItemIds, upgradeFrom, usableGroup, weaponGroupSkipped, wornIn } from "./wornGear";
+import { noBetterThanWorn, planItemIds, upgradeFrom, usableGroup } from "./wornGear";
 import type { InventoryEntry } from "../../types/advisor/inventoryEntry";
 import type { ClientItem } from "../../types/clientItem";
 import type { AdviceLine } from "../../types/advisor/adviceLine";
@@ -13,39 +13,14 @@ import type { AdviceFlag } from "../../types/advisor/adviceFlag";
 import type { AdvisorInput } from "../../types/advisor/advisorInput";
 import type { CheckResult } from "../../types/advisor/checkResult";
 import type { WornPiece } from "../../types/advisor/wornPiece";
-import type { PreBisChoice } from "../../types/preBis/preBisChoice";
-import type { PreBisSlot } from "../../types/preBis/preBisSlot";
-import type { GearSlotGroup } from "../../types/gearSlotGroup";
 
 const points = (score: number) => Math.round(score * 10) / 10;
-
-function groupOf(slotLabel: string): GearSlotGroup | undefined {
-  const label = slotLabel.replace(/ [12]$/, "");
-  return GEAR_SLOT_GROUPS.find((g) => g.label === label);
-}
 
 function wornScore(piece: WornPiece): string[] {
   return piece.worn && piece.score !== null ? [`${piece.worn.name} scores ${points(piece.score)}.`] : [];
 }
 
 const owned = (itemId: number, name: string): AdviceLine["refs"] => [{ kind: "item", id: itemId, name }];
-
-/** The slot's picks, each against the worn piece it would replace (rings and trinkets: best pick over the weakest). */
-function pickTargets(input: AdvisorInput): { slot: PreBisSlot; pick: PreBisChoice; over: WornPiece }[] {
-  const seen = new Map<string, number>();
-  return input.plan.slots.flatMap((slot) => {
-    const group = groupOf(slot.label);
-    const { pick } = slot;
-    if (!group || !pick || weaponGroupSkipped(input, group.id)) return [];
-    const worn = wornIn(input, group.id);
-    // Already wearing this pick (in either ring or trinket slot): nothing to do.
-    if (worn.some((w) => w.worn?.item_id === pick.ranked.item.id)) return [];
-    const index = seen.get(group.id) ?? 0;
-    seen.set(group.id, index + 1);
-    const over = worn[index];
-    return over ? [{ slot, pick, over }] : [];
-  });
-}
 
 /** A pre-raid list item in storage that the score can't set against what's worn: the player has to look. */
 function compareFlag(input: AdvisorInput, item: ClientItem, entry: InventoryEntry): AdviceFlag[] {
@@ -68,6 +43,16 @@ function compareFlag(input: AdvisorInput, item: ClientItem, entry: InventoryEntr
     value: 0,
     first: true,
   }];
+}
+
+/** Pre-raid items left out for not beating what's worn on stats, though they have an effect that might. */
+function unjudgedEffects(input: AdvisorInput, planIds: ReadonlySet<number>): string[] {
+  const worn = new Set(input.character.items.map((i) => i.item_id));
+  return [...planIds].flatMap((id) => {
+    if (worn.has(id)) return [];
+    const item = input.items.get(id);
+    return item && input.unscoredEffects.has(id) && noBetterThanWorn(input, item) ? [item.name] : [];
+  });
 }
 
 /** Stored gear carrying a rating the score doesn't weigh, so "not flagged" doesn't mean "not better". */
@@ -100,12 +85,12 @@ function ownedFlags(input: AdvisorInput): AdviceFlag[] {
       gets: { label: "You have", itemId: item.id, name: item.name, item },
       replaces: replacesFor(input, item, over, slotLabel),
       title: `Put on ${item.name} (${slotLabel})`,
-      why: gain > 0 ? `It scores ${gain} higher than what's in that slot, and you already own it.` : "It's on your pre-raid list and you already own it.",
+      why: `It scores ${gain} higher than what's in that slot, and you already own it.`,
       steps: [{ text: `${whereText(entry)}. ${entry.bags > 0 ? "Right-click it in your bags" : "Take it out of the bank or mail and equip it"}`, refs: owned(item.id, item.name) }],
       evidence: wornScore(over),
       links: [{ label: item.name, to: `/wow-forever/items/${item.id}` }],
       sources: ["character", "bags"],
-      value: Math.max(gain, 0),
+      value: gain,
       // Free: you have it already.
       first: true,
     }];
@@ -132,7 +117,8 @@ export function gearFlags(input: AdvisorInput): CheckResult {
       group: "power",
       icon: { kind: "item", itemId },
       gets: { label: "You get", itemId, name: pick.ranked.item.name, item: pick.ranked.item },
-      replaces: replacesFor(input, pick.ranked.item, over, slot.label),
+      // The plan's copy already has its Equip stats added; the comparison adds them itself.
+      replaces: replacesFor(input, input.items.get(itemId) ?? pick.ranked.item, over, slot.label),
       unconfirmed: how.unconfirmed,
       title: `${slot.label}: get ${pick.ranked.item.name}`,
       why: `You don't have your pre-raid item here yet: it scores ${points(gain)} higher than what's in the slot.`,
@@ -152,6 +138,14 @@ export function gearFlags(input: AdvisorInput): CheckResult {
   const unweighed = unjudged(input, held);
   if (unweighed.length > 0) {
     result.unknowns.push({ id: "gear:ratings", title: "Stored gear the score can't fully judge", reason: `It doesn't weigh their expertise or defense rating, so compare in game: ${unweighed.join(", ")}.` });
+  }
+  const effects = unjudgedEffects(input, planItemIds(input));
+  if (effects.length > 0) {
+    result.unknowns.push({
+      id: "gear:effects",
+      title: "Pre-raid items the score can't fully judge",
+      reason: `Not suggested: their stats don't beat what you wear, but the score doesn't count their effects. Compare in game if you want one: ${effects.join(", ")}.`,
+    });
   }
   if (!input.bags) {
     result.unknowns.push({ id: "gear:owned", title: "Better gear you already own", reason: "Blizzard doesn't publish bags or bank. Add your Syndicator file." });

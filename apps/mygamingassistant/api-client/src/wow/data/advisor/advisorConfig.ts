@@ -1,5 +1,10 @@
 /** The Advisor page's thresholds. */
 
+/** `itemEffects.json` notes for flat Equip stats, which the score does count (`scripts.wow_gear.build`). */
+export const COUNTED_EFFECT_PREFIXES: readonly string[] = ["equip: +", "equip: -"];
+/** `itemEffects.json` lines that aren't an effect of their own: no combat value, or the estimate beside an unvalued one. */
+export const VALUELESS_EFFECT_STATS: ReadonlySet<string> = new Set(["none", "budget"]);
+
 /** Idle materials worth less than this in total aren't worth a flag (copper). */
 export const IDLE_MATERIALS_MIN_COPPER = 10_000;
 export const IDLE_MATERIALS_LISTED = 8;

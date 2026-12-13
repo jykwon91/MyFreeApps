@@ -70,7 +70,7 @@ function leadFlag(input: AdvisorInput, lead: QuestLead, inLog: ReadonlySet<numbe
   if (!active && lead.api && !meetsRequirements(input, lead.api)) return null;
   const { slotLabel, gain, preBis, over } = upgrade;
   const slot = slotLabel.toLowerCase();
-  const worth = gain > 0 ? `${gain} better than what's in your ${slot} slot` : `for your ${slot} slot`;
+  const worth = `${gain} better than what's in your ${slot} slot`;
   const later = left.slice(left.indexOf(next) + 1);
   const dungeon = [next, ...later].filter((step) => step.instanceId !== null).length;
   const length = later.length === 0 ? "1 quest to go" : `${later.length + 1} quests to go`;
@@ -105,7 +105,7 @@ function leadFlag(input: AdvisorInput, lead: QuestLead, inLog: ReadonlySet<numbe
       { label: item.name, to: `/wow-forever/items/${item.id}` },
     ],
     sources: ["character"],
-    value: Math.max(gain, 0),
+    value: gain,
     first: preBis,
     proof: lead.proof,
   };

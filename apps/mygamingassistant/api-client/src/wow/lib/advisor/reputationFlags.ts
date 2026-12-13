@@ -2,7 +2,7 @@
 import { EARN_NAMED, REPUTATION_CLOSE_SHARE } from "../../data/advisor/advisorConfig";
 import { findClass } from "../../data/classes";
 import { allProfessions, knownSpells } from "./characterFacts";
-import { planItemIds } from "./wornGear";
+import { upgradePlanIds } from "./wornGear";
 import { FACTION, type Faction } from "../../types/worldMap";
 import type { AdviceLine } from "../../types/advisor/adviceLine";
 import type { AdviceFlag } from "../../types/advisor/adviceFlag";
@@ -22,7 +22,7 @@ function useful(input: AdvisorInput, reward: ReputationReward, picks: ReadonlySe
 export function reputationFlags(input: AdvisorInput): CheckResult {
   const { character, reputation, settings } = input;
   if (!character.reputations) return { flags: [], unknowns: [{ id: "reputation", title: "Reputation unlocks", reason: "Blizzard didn't send your reputations." }] };
-  const picks = planItemIds(input);
+  const picks = upgradePlanIds(input);
   const known = knownSpells(input);
   const other = settings.faction === FACTION.alliance ? FACTION.horde : FACTION.alliance;
   const flags: AdviceFlag[] = [];
