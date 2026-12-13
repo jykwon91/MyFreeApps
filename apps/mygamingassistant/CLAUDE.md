@@ -583,6 +583,10 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
   `view` pushes history, the rest replace) and `mga.wowForever.gear.settings.v1`;
   first visit seeds class/level/faction from the World Map player. Never
   assert one "correct" spec — the player picks it.
+- Items carry hit / crit / haste / dodge / parry / block as ratings and the weights price percents:
+  `data/combatRatings.ts` (client `combatratings.txt`, the same at every level) with `scoring/ratings.ts`
+  converts, and a plain hit / crit / haste is worth the better of the melee and spell weight. Expertise and
+  defense rating have no confirmed unit and stay unscored.
 - Scoring reuses `scoring/` (`resolveWeights` + `scoreItem`); proficiencies
   are `data/gear/classProficiencies.ts` (Classic: armor, heavy armor at 40,
   shields, dual wield level). Ranking is `gear/rankGear.ts` (pure, tested in
@@ -2324,8 +2328,9 @@ route, for the chosen class, spec and faction. Logic in
   `C_SpecializationInfo.GetCombatConfigIDForSpecGroup`), with `GetTalentTabInfo` as the fallback. `/mgaloot` prints
   the points it read.
   Hit and crit are ratings on Forever (stats 31 / 32). The tooltip's percent (decimals, "1.0%") wins; with none,
-  `RATING_PER_PCT` converts (crit 14 = 1%, from one Forever tooltip; hit 10 = 1% is unconfirmed); dodge / parry /
-  block ratings with no percent count 0 and say so. Plain hit / crit take the larger of the plain and spell weight
+  `MGALootRatingPerPct` in Data.lua converts, generated from `data/combatRatings.ts` (the client's
+  `combatratings.txt`: hit 10, crit 14, dodge 12, parry 15, block 5 = 1%), the same table every gear score on the
+  site uses (`scoring/ratings.ts`). Plain hit / crit take the larger of the plain and spell weight
   (Forever's character sheet shows one crit, the max of spell / ranged / melee).
   `/mgaloot check <link>` judges any item. Since 1.1.0 the same verdict (`judge(link, true)`:
   no bind/level tags, the tooltip has them) is added to every GameTooltip /

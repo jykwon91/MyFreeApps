@@ -5,8 +5,8 @@
  * same order. `backend/tests/test_wow_stat_keys_parity.py` fails CI on drift.
  *
  * Units: `*_pct` is a percentage as a Classic Era tooltip shows it; `*_rating`
- * is a combat rating (Forever may show ratings, and their conversion to percent
- * isn't published, so ratings are captured but not scored); the rest are flat.
+ * is a combat rating (scored as the percent it buys, `combatRatings.ts`); the
+ * rest are flat.
  */
 export const STAT_KEYS = [
   // Primary
@@ -51,7 +51,7 @@ export const STAT_KEYS = [
   "frost_resistance",
   "nature_resistance",
   "shadow_resistance",
-  // Ratings (captured, not scored)
+  // Ratings (scored through combatRatings.ts; expertise and defense rating aren't)
   "hit_rating",
   "crit_rating",
   "spell_hit_rating",

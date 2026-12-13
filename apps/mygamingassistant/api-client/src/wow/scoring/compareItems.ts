@@ -1,7 +1,9 @@
 import { roleFor } from "../data/classes";
 import type { ItemSlot } from "../data/itemSlots";
+import { STAT_KEYS } from "../data/statKeys";
 import { explainWinner } from "./explainWinner";
 import { hitCapRuleFor } from "./hitCap";
+import { amountPerPct } from "./ratings";
 import { resolveWeights } from "./resolveWeights";
 import { hasScorableContent, scoreItem } from "./scoreItem";
 import type {
@@ -52,7 +54,7 @@ function currentHitFor(settings: CompareSettings): number | null {
 function hitNotes(items: CompareItem[], settings: CompareSettings): string[] {
   if (settings.bracket !== "level60" || settings.currentHitPct !== null) return [];
   const rule = hitCapRuleFor(roleFor(settings.classId, settings.specId));
-  const anyHit = items.some((i) => (i.stats[rule.stat] ?? 0) > 0);
+  const anyHit = items.some((i) => STAT_KEYS.some((key) => (i.stats[key] ?? 0) > 0 && amountPerPct(key, rule.stat) !== null));
   if (!anyHit) return [];
   return [
     `${rule.label[0].toUpperCase()}${rule.label.slice(1)} stops helping at about ${rule.capPct}% against bosses. ` +

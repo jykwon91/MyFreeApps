@@ -2,6 +2,7 @@
 import { GEAR_SLOT_GROUPS } from "../../data/gear/gearSlotGroups";
 import { findClass } from "../../data/classes";
 import { canEquip, groupUsable } from "../../gear/gearFilters";
+import { withEquipStats } from "../../gear/withEquipStats";
 import type { AdvisorInput } from "../../types/advisor/advisorInput";
 import type { WornPiece } from "../../types/advisor/wornPiece";
 import type { GearUpgrade } from "../../types/advisor/gearUpgrade";
@@ -27,16 +28,23 @@ export const GROUP_SLOTS: Readonly<Record<string, readonly string[]>> = {
   ranged: ["RANGED"],
 };
 
-export function wornPiece(input: Pick<AdvisorInput, "character" | "items" | "score">, slot: string): WornPiece {
+type Scoring = Pick<AdvisorInput, "character" | "items" | "score" | "gear">;
+
+/** An item's score with its Equip spell's stats, as the gear lists count it. */
+function scoreOf({ gear, score }: Scoring, item: ClientItem): number {
+  return score(withEquipStats(item, gear.equipStats));
+}
+
+export function wornPiece(input: Scoring, slot: string): WornPiece {
   const worn = input.character.items.find((item) => item.slot === slot);
   if (!worn) return { slot, worn: null, item: null, score: 0 };
   const item = input.items.get(worn.item_id) ?? null;
   // A random-suffix piece's stats aren't in the item list, so it can't be scored.
-  return { slot, worn, item, score: item && !item.randomSuffix ? input.score(item) : null };
+  return { slot, worn, item, score: item && !item.randomSuffix ? scoreOf(input, item) : null };
 }
 
 /** True when this group doesn't apply to the weapons in hand (two-hander vs main hand + off hand). */
-export function weaponGroupSkipped(input: Pick<AdvisorInput, "character" | "items" | "score">, groupId: string): boolean {
+export function weaponGroupSkipped(input: Scoring, groupId: string): boolean {
   const main = wornPiece(input, "MAIN_HAND").item;
   if (!main) return false;
   const twoHanded = main.slot === "two_hand";
@@ -45,7 +53,7 @@ export function weaponGroupSkipped(input: Pick<AdvisorInput, "character" | "item
 }
 
 /** The group's worn pieces, weakest first; a piece that can't be scored goes last. */
-export function wornIn(input: Pick<AdvisorInput, "character" | "items" | "score">, groupId: string): WornPiece[] {
+export function wornIn(input: Scoring, groupId: string): WornPiece[] {
   return (GROUP_SLOTS[groupId] ?? [])
     .map((slot) => wornPiece(input, slot))
     .sort((a, b) => (a.score ?? Infinity) - (b.score ?? Infinity));
@@ -70,7 +78,7 @@ export function upgradeFrom(input: AdvisorInput, item: ClientItem, planIds: Read
     if (!groupUsable(group, cls) || weaponGroupSkipped(input, group.id) || !canEquip(item, group, cls, level)) continue;
     const over = wornIn(input, group.id)[0];
     if (!over || over.score === null) continue;
-    const gain = Math.round((input.score(item) - over.score) * 10) / 10;
+    const gain = Math.round((scoreOf(input, item) - over.score) * 10) / 10;
     if (gain <= 0 && !preBis) continue;
     if (!best || gain > best.gain) best = { item, slotLabel: group.label, gain, preBis, over };
   }

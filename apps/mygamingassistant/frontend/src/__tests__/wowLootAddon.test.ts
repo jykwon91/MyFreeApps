@@ -230,10 +230,11 @@ describe("MGA Loot verdicts", () => {
     expect(chanceChest(`${CRIT_14}, ${crit("0.5")}`)).toBe(chanceChest(`${strength(10)}, ${crit("0.5")}`));
   });
 
-  it("counts a rating with no known percent as 0, and says so", () => {
-    const line = chanceChest("stats = { ITEM_MOD_STRENGTH_SHORT = 10, ITEM_MOD_DODGE_RATING_SHORT = 14 }");
-    expect(line).toContain("About the same as");
-    expect(line).toContain("ITEM_MOD_DODGE_RATING_SHORT has no known % value, so it counts 0");
+  it("turns a dodge rating with no tooltip percent into a percent, 12 rating to 1%", () => {
+    const dodge = 'lines = { "Equip: Increases your chance to dodge an attack by 10%." }';
+    const rated = chanceChest("stats = { ITEM_MOD_STRENGTH_SHORT = 10, ITEM_MOD_DODGE_RATING_SHORT = 120 }");
+    expect(rated).toBe(chanceChest(`${strength(10)}, ${dodge}`));
+    expect(rated).toMatch(/Upgrade \+\d+% over/);
   });
 
   it("counts plain crit for a caster, whose weights name spell crit", () => {

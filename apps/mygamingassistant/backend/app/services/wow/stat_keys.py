@@ -9,9 +9,8 @@ Units:
   - ``*_pct``      — a percentage as shown on a Classic Era tooltip
                      ("Improves your chance to hit by 1%" -> hit_pct=1).
   - ``*_rating``   — a combat RATING as shown on a rated tooltip ("+10 Hit
-                     Rating"). Forever may show ratings; their per-level
-                     conversion to percent isn't published, so ratings are
-                     captured but not scored.
+                     Rating"). The frontend scores it as the percent it buys
+                     (``api-client/src/wow/data/combatRatings.ts``).
   - everything else is a flat amount.
 """
 from typing import Literal, get_args

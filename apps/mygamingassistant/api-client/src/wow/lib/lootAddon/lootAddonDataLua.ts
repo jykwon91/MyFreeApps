@@ -1,4 +1,5 @@
 import { WOW_CLASSES } from "../../data/classes";
+import { RATING_CONVERSIONS } from "../../data/combatRatings";
 import type { WowClass } from "../../data/classes";
 import { CLASS_PROFICIENCIES } from "../../data/gear/classProficiencies";
 import { LOOT_ADDON_TALENT_TABS } from "../../data/lootAddon/lootAddonTalentTabs";
@@ -46,6 +47,16 @@ function classLua(wowClass: WowClass): string[] {
     "    },",
     "  },",
   ];
+}
+
+/** `MGALootRatingPerPct[stat]`: the rating for 1% of each percent stat (`data/combatRatings.ts`). */
+function ratingsLua(): string {
+  const perPct = new Map<string, number>();
+  for (const conversion of Object.values(RATING_CONVERSIONS)) {
+    for (const pct of conversion.countsAs) perPct.set(pct, conversion.perPct);
+  }
+  const list = [...perPct].sort(([a], [b]) => a.localeCompare(b)).map(([stat, rating]) => `${stat} = ${rating}`);
+  return `MGALootRatingPerPct = {${list.join(", ")}}`;
 }
 
 /** `MGALootCreatureShare[band][TYPE]`: the share of mobs in each ten-level band of each creature type. */
@@ -140,6 +151,7 @@ export function lootAddonDataLua(): string {
     "MGALootData = {",
     ...WOW_CLASSES.flatMap(classLua),
     "}",
+    ratingsLua(),
     ...creatureShareLua(),
     ...mobArmorLua(),
     ...budgetLua(),

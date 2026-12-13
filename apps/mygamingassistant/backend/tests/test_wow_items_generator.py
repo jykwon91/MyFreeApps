@@ -226,6 +226,7 @@ def test_committed_rows_are_well_formed(items: dict[int, dict[str, Any]]) -> Non
         "UNUSED Electrified Mithril Gauntlets",
         "UNUSED - Cloak of Arcane Insulation",
         "2hander Animation as 1hander test copy",
+        "Ring of Critical Testing 2",
         "[TMP] Furbolg Ritual Stave",
         "Monster - Axe, Horde",
     ],

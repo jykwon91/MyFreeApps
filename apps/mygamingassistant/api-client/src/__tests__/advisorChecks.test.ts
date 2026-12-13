@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { buildAdvice } from "../wow/lib/advisor/buildAdvice";
 import { freshnessNotes } from "../wow/lib/advisor/freshnessNotes";
+import { fromClientData } from "../wow/lib/toCompareItem";
+import { scoreItem } from "../wow/scoring/scoreItem";
 import { questFlags } from "../wow/lib/advisor/questFlags";
-import { advisorInput, wornItem } from "./support/advisorFixtures";
+import { advisorInput, clientItem, wornItem } from "./support/advisorFixtures";
 import type { QuestLead } from "../wow/types/advisor/questLead";
 
 const byId = (input: ReturnType<typeof advisorInput>) => Object.fromEntries(buildAdvice(input).flags.map((f) => [f.id, f]));
@@ -43,6 +45,27 @@ describe("gear", () => {
     const input = advisorInput({ worn: [wornItem("NECK", 99)], bank: [2] });
     input.plan.slots = [{ label: "Neck", pick: { ranked: { item: input.items.get(2), score: 30 }, ways: [] }, fallback: null }] as never;
     expect(byId(input)["owned:2"].title).toBe("Compare Better Neck with your Worn 99 (Neck)");
+  });
+
+  it("ranks a stored item by its crit rating and its Equip spell together", () => {
+    const input = advisorInput({ bank: [2] });
+    input.items = new Map([...input.items, [2, clientItem(2, "Better Neck", { stats: { crit_rating: 7 } })]]);
+    input.gear = { ...input.gear, equipStats: new Map([[2, { spell_power: 24 }]]) };
+    input.score = (item) => scoreItem(fromClientData(String(item.id), item, "test"), { weights: input.weights, role: "caster", currentHitPct: null }).total;
+    const without = input.score(clientItem(2, "Better Neck", { stats: { spell_power: 24 } }));
+    const flag = byId(input)["owned:2"];
+    const gain = Number(/scores ([\d.]+) higher/.exec(flag.why)?.[1]);
+    expect(gain).toBeGreaterThan(without);
+    expect(buildAdvice(input).unknowns.map((u) => u.id)).not.toContain("gear:ratings");
+  });
+
+  it("names stored gear with a rating that has no sourced conversion", () => {
+    const input = advisorInput({ bank: [2] });
+    input.items = new Map([...input.items, [2, clientItem(2, "Odd Neck", { stats: { expertise_rating: 5 } })]]);
+    input.score = () => 0;
+    const unknown = buildAdvice(input).unknowns.find((u) => u.id === "gear:ratings");
+    expect(unknown?.reason).toContain("Odd Neck");
+    expect(unknown?.reason).toContain("expertise or defense rating");
   });
 
   it("says owned gear wasn't checked without the bags", () => {
