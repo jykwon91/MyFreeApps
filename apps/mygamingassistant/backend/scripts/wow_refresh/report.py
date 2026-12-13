@@ -19,7 +19,7 @@ GENERATED_JSON = (
 )
 SHOWN_PER_SECTION = 40
 # Records where the data came from, which a new build always changes.
-PROVENANCE_KEYS = frozenset({"source", "generated_at", "client_build", "attribution"})
+PROVENANCE_KEYS = frozenset({"source", "generated_at", "client_build", "attribution", "verifiedOn"})
 
 Rows = dict[str, tuple[str, Any]]
 

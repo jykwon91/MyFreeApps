@@ -101,6 +101,11 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
 
 - All public, static, no backend of its own for content. Content is typed data under
   `api-client/src/wow/data/` — don't state Forever facts that aren't published.
+- **Check item facts against Blizzard first.** Item data a page shows as Forever's is checked against
+  Blizzard's Game Data API (`python -m scripts.wow_verify.build`, needs `BLIZZARD_CLIENT_ID` / `_SECRET`);
+  the record is `data/verification/*.json`, and CI fails when it doesn't match the data. A new generated
+  JSON file needs a source in `scripts/wow_verify/claims.py` or a reason in `coverage.py`. See
+  `docs/wow-forever-refresh.md`.
 - **Where WoW code lives.** Everything that isn't the website's own UI is in `api-client/src/wow/`
   (`api/`, `types/`, `data/`, `lib/`, `scoring/`, `gear/`, `crafting/`, `food/`, `gathering/`, `gold/`, `prices/`,
   `parsing/`, `worldMap/`, `hooks/`), shared with the phone app. **New data, logic, types, endpoints and
