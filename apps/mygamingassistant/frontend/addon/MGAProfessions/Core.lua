@@ -32,6 +32,7 @@ function M.Settings()
   s.skills = s.skills or {}
   s.known = s.known or {}
   s.bank = s.bank or {}
+  s.cooldowns = s.cooldowns or {}
   return s
 end
 
@@ -289,6 +290,59 @@ function M.ScanKnown()
     if good and type(info) == "table" and info.learned and not known[id] then known[id] = true; added = added + 1 end
   end
   return added
+end
+
+-- Craft cooldowns ----------------------------------------------------------------------------------
+-- When each cooldown craft is ready again, per character, for the site's Advisor page (which reads this
+-- addon's saved file). Blizzard publishes no cooldowns. Whether Forever's C_TradeSkillUI.GetRecipeCooldown
+-- answers hasn't been checked in game, so a craft you make is also timed from its own length.
+
+local function readings()
+  local guid = UnitGUID and UnitGUID("player")
+  if not guid then return nil end
+  local name, surname = UnitName("player")
+  if type(name) ~= "string" then return nil end
+  if type(surname) == "string" and surname ~= "" then name = name .. " " .. surname end
+  local all = M.Settings().cooldowns
+  all[guid] = all[guid] or { spells = {} }
+  all[guid].name = name
+  return all[guid].spells
+end
+
+local function cooldownCraft(spell)
+  for _, craft in ipairs(Data.cooldowns) do
+    if craft.spell == spell then return craft end
+  end
+end
+
+local function setReading(spell, secondsLeft)
+  local spells = readings()
+  if spells then spells[spell] = { readyAt = time() + math.ceil(secondsLeft), seenAt = time() } end
+end
+
+-- You made one: it and everything sharing its cooldown start over.
+function M.NoteCraft(spell)
+  local craft = cooldownCraft(spell)
+  if not craft then return false end
+  for _, entry in ipairs(Data.cooldowns) do
+    if entry.spell == spell or (craft.shared and entry.shared == craft.shared and M.Knows(entry.spell)) then
+      setReading(entry.spell, entry.seconds)
+    end
+  end
+  return true
+end
+
+-- What the open trade-skill window says is left, for the cooldown recipes you have learned.
+function M.ScanCooldowns()
+  if not (C_TradeSkillUI and C_TradeSkillUI.GetRecipeCooldown) then return end
+  for _, craft in ipairs(Data.cooldowns) do
+    local spell = craft.spell
+    if M.Settings().known[spell] then
+      local ok, left = pcall(C_TradeSkillUI.GetRecipeCooldown, spell)
+      -- Nothing returned means no cooldown is running.
+      if ok and (left == nil or type(left) == "number") then setReading(spell, left or 0) end
+    end
+  end
 end
 
 -- Ranks and trainers ------------------------------------------------------------------------------

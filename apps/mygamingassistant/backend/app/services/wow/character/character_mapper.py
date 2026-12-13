@@ -12,7 +12,9 @@ from datetime import datetime, timezone
 from typing import Any
 
 from app.core.wow_character import CHARACTER_DURABILITY_LOW_SHARE, CHARACTER_RENDER_ASSET
+from app.schemas.wow.character.character_set_bonus import CharacterSetBonus
 from app.schemas.wow.character.character_item import CharacterItem
+from app.schemas.wow.character.character_item_set import CharacterItemSet
 from app.schemas.wow.character.character_item_stat import CharacterItemStat
 from app.schemas.wow.character.character_item_weapon import CharacterItemWeapon
 from app.schemas.wow.character.character_response import CharacterResponse
@@ -77,6 +79,25 @@ def _requirements(raw: Any) -> list[str]:
     return [line for line in lines if line]
 
 
+def _permanently_enchanted(raw: Any) -> bool:
+    return any(as_dict(as_dict(entry).get("enchantment_slot")).get("type") == "PERMANENT" for entry in as_list(raw))
+
+
+def _item_set(raw: Any) -> CharacterItemSet | None:
+    data = as_dict(raw)
+    name = name_of(data.get("item_set"))
+    if name is None:
+        return None
+    pieces = [i for i in (as_int(as_dict(as_dict(p).get("item")).get("id")) for p in as_list(data.get("items"))) if i is not None]
+    bonuses = []
+    for effect in as_list(data.get("effects")):
+        entry = as_dict(effect)
+        needs, text = as_int(entry.get("required_count")), as_str(entry.get("display_string"))
+        if needs is not None and text:
+            bonuses.append(CharacterSetBonus(needs=needs, text=text, active=entry.get("is_active") is True))
+    return CharacterItemSet(name=name, pieces=pieces, bonuses=bonuses)
+
+
 def _item(raw: dict[str, Any]) -> CharacterItem | None:
     item_id = as_int(as_dict(raw.get("item")).get("id"))
     slot = as_str(as_dict(raw.get("slot")).get("type"))
@@ -99,8 +120,10 @@ def _item(raw: dict[str, Any]) -> CharacterItem | None:
         weapon=_weapon(raw.get("weapon")),
         stats=_stats(raw.get("stats")),
         enchantments=[t for t in (as_str(as_dict(e).get("display_string")) for e in as_list(raw.get("enchantments"))) if t],
+        permanently_enchanted=_permanently_enchanted(raw.get("enchantments")),
         spells=[t for t in (as_str(as_dict(s).get("description")) for s in as_list(raw.get("spells"))) if t],
         set_name=name_of(as_dict(raw.get("set")).get("item_set")),
+        item_set=_item_set(raw.get("set")),
         requirements=_requirements(raw.get("requirements")),
         durability=durability,
         durability_low=_durability_low(durability),

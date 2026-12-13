@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
 import { useGetCharacterQuery } from "@mygamingassistant/api-client/wow/api/wowCharacterApi";
+import AdvisorLink from "@/games/wow-forever/components/advisor/AdvisorLink";
 import CharacterLookupForm from "@/games/wow-forever/components/character/CharacterLookupForm";
 import CharacterSheet from "@/games/wow-forever/components/character/CharacterSheet";
 import { CHARACTER_DEFAULT_BACK, CHARACTER_PAGE_PATH } from "@mygamingassistant/api-client/wow/data/character/characterConfig";
@@ -50,6 +51,7 @@ export default function WowCharacterPage() {
         busy={isFetching}
         onLookup={(next) => navigate(`${CHARACTER_PAGE_PATH}/${next}`, { state: cameFrom ?? undefined })}
       />
+      <AdvisorLink />
       <CharacterSheet slug={slug} rawSlug={rawSlug} shown={shown} error={error} isFetching={isFetching} />
     </div>
   );

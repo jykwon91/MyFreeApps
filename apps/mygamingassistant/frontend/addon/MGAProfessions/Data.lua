@@ -2,6 +2,82 @@
 -- Steps: kind = craft | options | text | milestone. Places are {name, map, x, y, where}: x and y are percent of zone map `map` (MGA Waypoints' own ids).
 -- `confirmed = false` is a Classic fact not yet checked in Forever. Skills, levels and trainers are Classic data.
 MGAProfessionsData = {
+  cooldowns = {
+    {
+      spell = 11479,
+      seconds = 3600,
+    },
+    {
+      spell = 11480,
+      seconds = 3600,
+    },
+    {
+      spell = 17559,
+      seconds = 82800,
+      shared = 310,
+    },
+    {
+      spell = 17187,
+      seconds = 169200,
+      shared = 310,
+    },
+    {
+      spell = 17566,
+      seconds = 82800,
+      shared = 310,
+    },
+    {
+      spell = 17561,
+      seconds = 82800,
+      shared = 310,
+    },
+    {
+      spell = 17560,
+      seconds = 82800,
+      shared = 310,
+    },
+    {
+      spell = 1317279,
+      seconds = 169200,
+      shared = 310,
+    },
+    {
+      spell = 17565,
+      seconds = 82800,
+      shared = 310,
+    },
+    {
+      spell = 17563,
+      seconds = 82800,
+      shared = 310,
+    },
+    {
+      spell = 17562,
+      seconds = 82800,
+      shared = 310,
+    },
+    {
+      spell = 17564,
+      seconds = 82800,
+      shared = 310,
+    },
+    {
+      spell = 18560,
+      seconds = 342000,
+    },
+    {
+      spell = 11209,
+      seconds = 10800,
+    },
+    {
+      spell = 19566,
+      seconds = 255600,
+    },
+    {
+      spell = 21935,
+      seconds = 82800,
+    },
+  },
   order = {
     "alchemy",
     "blacksmithing",

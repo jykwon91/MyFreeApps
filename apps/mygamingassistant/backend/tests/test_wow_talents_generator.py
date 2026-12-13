@@ -495,6 +495,21 @@ def test_a_dropped_connection_is_retried_after_a_growing_wait() -> None:
     assert waits == [2.0, 4.0]
 
 
+def test_a_server_that_hangs_up_is_retried() -> None:
+    hung_up: list[int] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.method == "POST":
+            return httpx.Response(200, json={"access_token": "t"})
+        if not hung_up:
+            hung_up.append(1)
+            raise httpx.RemoteProtocolError("Server disconnected", request=request)
+        return httpx.Response(200, json={"ok": True})
+
+    with _client(handler) as api:
+        assert api.get("/data/wow/media/spell/1040") == {"ok": True}
+
+
 def test_a_connection_dropped_every_time_stops_the_run() -> None:
     with _client(_dropping(3)) as api, pytest.raises(SystemExit, match="request failed: ConnectError"):
         api.get("/data/wow/media/spell/1040")

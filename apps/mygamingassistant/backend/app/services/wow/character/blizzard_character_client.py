@@ -14,6 +14,7 @@
   statistics pane (deaths from players, boss kills…), by statistic id.
 * ``GET /profile/wow/character/{slug}/reputations`` → standing with each
   faction the character has met.
+* ``GET /profile/wow/character/{slug}/quests`` → the quests in the log (and ``/quests/completed``).
 * ``GET /data/wow/guild/{slug}`` → a guild's name, faction and member count.
 * ``GET /data/wow/guild/{slug}/roster`` → its members, with level, class and rank.
 
@@ -160,6 +161,9 @@ class BlizzardCharacterClient:
 
     async def completed_quests(self, slug: str) -> dict[str, Any] | None:
         return await self._optional_json(f"{slug}/quests/completed")
+
+    async def quests(self, slug: str) -> dict[str, Any] | None:
+        return await self._optional_json(f"{slug}/quests")
 
     async def guild(self, guild_slug: str) -> dict[str, Any]:
         return await self._json(f"{GUILD_PATH}/{guild_slug}")

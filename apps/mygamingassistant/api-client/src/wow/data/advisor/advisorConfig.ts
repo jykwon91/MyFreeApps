@@ -1,0 +1,47 @@
+/** The Advisor page's thresholds. */
+
+/** Idle materials worth less than this in total aren't worth a flag (copper). */
+export const IDLE_MATERIALS_MIN_COPPER = 10_000;
+export const IDLE_MATERIALS_LISTED = 8;
+
+/** A skill this close to its cap needs the next rank trained. */
+export const SKILL_CAP_MARGIN = 15;
+export const SKILL_CAP = 300;
+/** At the level cap, a skill under this is far behind. */
+export const SKILL_LOW = { primary: 225, secondary: 150 } as const;
+/** Cooking, First Aid and Fishing, by the client's SkillLine id. */
+export const SECONDARY_SKILLS: Readonly<Record<number, string>> = { 185: "Cooking", 129: "First Aid", 356: "Fishing" };
+
+/** A next standing is "close" when this share of the current one is left, or less. */
+export const REPUTATION_CLOSE_SHARE = 0.35;
+
+/** Bags saved longer ago than this may no longer be what you carry. */
+export const BAGS_STALE_HOURS = 24;
+
+/** Quest suggestions shown for one gear slot: pre-raid rewards first, then the biggest gains. */
+export const QUEST_FLAGS_PER_SLOT = 3;
+/** Classic quests that need a raid but that Blizzard's API doesn't mark as raid ones (Classic knowledge). */
+export const RAID_GATED_QUESTS: ReadonlySet<string> = new Set([
+  "C'Thun's Legacy",
+  "The Lord of Blackrock",
+  "The Path of the Invoker",
+  "The Changing of Paths - Protector No More",
+  "Azuregos's Magical Ledger",
+]);
+/** Raid quests named in their one shared flag. */
+export const RAID_QUESTS_LISTED = 30;
+/** Cards a group opens with; the rest are behind "Show more". */
+export const FLAGS_SHOWN = 5;
+
+/** Missing recipes flagged one by one per profession (pre-raid ones are all flagged), and how many of the rest are named. */
+export const RECIPE_FLAGS_PER_PROFESSION = 6;
+export const RECIPES_LISTED = 30;
+
+/** Raw reputation points at which each standing starts, Hated (0) to Exalted (7): the game's bands. */
+export const REPUTATION_TIER_BASE: readonly number[] = [-42_000, -6_000, -3_000, 0, 3_000, 9_000, 21_000, 42_000];
+
+/** Class quests that reward something big, by class. */
+export const VALUABLE_QUESTS: Readonly<Record<string, readonly { questId: number; reward: string }[]>> = {
+  warlock: [{ questId: 7631, reward: "the Dreadsteed, your epic mount, for free" }],
+  paladin: [{ questId: 7647, reward: "the Charger, your epic mount, for free" }],
+};

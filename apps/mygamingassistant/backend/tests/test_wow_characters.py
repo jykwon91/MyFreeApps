@@ -22,6 +22,8 @@ from httpx import AsyncClient
 from PIL import Image
 
 from app.schemas.wow.character.character_completed_quests import CharacterCompletedQuests
+from app.schemas.wow.character.character_quest import CharacterQuest
+from app.schemas.wow.character.character_quests_in_progress import CharacterQuestsInProgress
 from app.schemas.wow.character.character_dungeon import CharacterDungeon
 from app.api import wow_characters
 from app.core.rate_limit import RateLimiter
@@ -31,7 +33,7 @@ from app.services.wow.character.blizzard_character_client import BlizzardCharact
 from app.services.wow.character.character_lookup_error import CharacterLookupError
 from app.services.wow.character.character_mapper import to_character_response
 from app.services.wow.character.character_profile import CharacterProfile
-from app.services.wow.character.character_quests_mapper import to_completed_quests
+from app.services.wow.character.character_quests_mapper import to_completed_quests, to_quests_in_progress
 from app.services.wow.character.character_render_crop import crop_render
 from app.services.wow.character.character_slug import normalize_character_slug
 from app.services.wow.character.character_stats_mapper import to_character_stats
@@ -553,6 +555,64 @@ async def test_render_route_has_its_own_per_ip_limit(client: AsyncClient, monkey
         second = await client.get("/wow/characters/jason-kwon/render.png")
     assert (first.status_code, second.status_code) == (404, 429)
     get.assert_awaited_once()
+
+
+# --- quest log and permanent enchants ------------------------------------------
+
+def test_the_quest_log_keeps_ids_and_names_and_none_yet_is_empty() -> None:
+    raw = {"in_progress": [{"name": "Dreadsteed of Xoroth", "id": 7631}, {"name": "No id"}, {"id": 5}, "junk"]}
+    assert [(q.id, q.name) for q in to_quests_in_progress(raw).quests] == [(7631, "Dreadsteed of Xoroth")]
+    assert to_quests_in_progress(None).quests == []
+    assert to_quests_in_progress({"in_progress": "broken"}).quests == []
+
+
+def test_only_a_permanent_enchant_counts_as_one() -> None:
+    weapon = {
+        "slot": {"type": "MAIN_HAND"}, "item": {"id": 13964}, "name": "Witchblade",
+        "enchantments": [{"display_string": "Spellstone 3", "enchantment_slot": {"id": 8}}],
+    }
+    cloak = {
+        "slot": {"type": "BACK"}, "item": {"id": 1}, "name": "Cloak",
+        "enchantments": [{"display_string": "Enchanted: +5 Agility", "enchantment_slot": {"id": 0, "type": "PERMANENT"}}],
+    }
+    sheet = to_character_response("jason-kwon", CharacterProfile(profile=PROFILE, media=None, equipment={"equipped_items": [weapon, cloak]}, statistics=None, specializations=None, professions=None, reputations=None, pvp_summary=None, achievement_statistics=None, mounts=None, pets=None))
+    assert [i.permanently_enchanted for i in sheet.items] == [False, True]
+    assert sheet.items[0].enchantments == ["Spellstone 3"]
+
+
+def test_an_item_set_keeps_its_pieces_and_bonuses() -> None:
+    robe = {
+        "slot": {"type": "CHEST"}, "item": {"id": 22075}, "name": "Deathmist Robe",
+        "set": {
+            "item_set": {"name": "Deathmist Raiment", "id": 518},
+            "items": [{"item": {"id": 22074}, "is_equipped": True}, {"item": {"id": 22075}}],
+            "effects": [{"display_string": "(2) Set: +8 All Resistances.", "required_count": 2, "is_active": True}],
+        },
+    }
+    sheet = to_character_response("jason-kwon", CharacterProfile(profile=PROFILE, media=None, equipment={"equipped_items": [robe]}, statistics=None, specializations=None, professions=None, reputations=None, pvp_summary=None, achievement_statistics=None, mounts=None, pets=None))
+    item_set = sheet.items[0].item_set
+    assert item_set is not None and item_set.pieces == [22074, 22075]
+    assert [(b.needs, b.active) for b in item_set.bonuses] == [(2, True)]
+
+
+async def test_quest_log_route(client: AsyncClient) -> None:
+    quests = CharacterQuestsInProgress(quests=[CharacterQuest(id=7631, name="Dreadsteed of Xoroth")])
+    with patch.object(character_lookup_service, "get_quests_in_progress", AsyncMock(return_value=quests)) as get:
+        resp = await client.get("/wow/characters/Jason-Kwon/quests/in-progress")
+    assert resp.status_code == 200
+    get.assert_awaited_once_with("jason-kwon")
+    assert resp.json() == {"quests": [{"id": 7631, "name": "Dreadsteed of Xoroth"}]}
+
+
+async def test_quest_log_asks_blizzard_once_while_cached(monkeypatch: pytest.MonkeyPatch) -> None:
+    seen: list[httpx.Request] = []
+    answers = {"/profile/wow/character/jason-kwon/quests": _json({"in_progress": [{"id": 1, "name": "A"}]})}
+    tokens = BlizzardTokenCache()
+    monkeypatch.setattr(character_service, "new_client", lambda: _client(_blizzard(answers, seen=seen), tokens))
+    await character_service.fetch_quests_in_progress("jason-kwon")
+    again = await character_service.fetch_quests_in_progress("jason-kwon")
+    assert [q.id for q in again.quests] == [1]
+    assert len([r for r in seen if r.url.path.endswith("/quests")]) == 1
 
 
 # --- completed quests -----------------------------------------------------------

@@ -2622,6 +2622,20 @@ route, for the chosen class, spec and faction. Logic in
   from `scripts/wow_food/recipe_sources.py`, GPL, same LICENSE. Items with id
   ≥ 100000 are new in Forever and have no source data.
 
+#### Advisor (`/wow-forever/advisor`, "What should I be doing?")
+
+Ranked flags for the selected character: cooldown crafts, idle materials, quests for gear, gear and pre-raid gaps,
+enchants, missing recipes, skills and reputation. Web only (`screen-map.yaml`).
+
+- Checks are pure functions of one `AdvisorInput` (`api-client/src/wow/lib/advisor/*Flags.ts`, listed in `buildAdvice.ts`).
+  A check that can't be made returns an `unknown` with its reason; it never guesses.
+- Bags, bank and cooldown readings aren't in Blizzard's API. The player picks `Syndicator.lua` / `MGAProfessions.lua`;
+  `lib/savedVariables` parses them in the browser (literals only, nothing runs) and they stay on the device.
+  Test files are made up: never commit a real SavedVariables file or anything from one.
+- Generated data (all in `python -m scripts.wow_refresh`): `scripts.wow_professions.cooldowns`,
+  `scripts.wow_quest_rewards.build` and `scripts.wow_profession_recipes.build` (Blizzard's Forever API).
+- A quest reward that only Classic data supports says so; raid quests not yet started share one flag.
+
 #### World Map (`/wow-forever/map`)
 
 - Frontend-only, static data under `api-client/src/wow/data/worldMap/`, logic

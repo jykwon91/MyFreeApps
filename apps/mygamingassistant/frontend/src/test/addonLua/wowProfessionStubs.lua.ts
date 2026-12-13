@@ -18,6 +18,11 @@ bags = {}
 bankItems = {}
 learned = {}
 tradeLine = nil
+cooldownLeft = {}
+now = 1000000
+function time() return now end
+function UnitGUID() return "Player-1-TEST" end
+function UnitName() return "Testy", "Tester" end
 function UnitFactionGroup() return player.faction end
 function UnitLevel() return player.level end
 function GetProfessions()
@@ -46,6 +51,7 @@ C_TradeSkillUI = {
     return ids
   end,
   GetRecipeInfo = function(id) return { learned = learned[id] == true } end,
+  GetRecipeCooldown = function(id) return cooldownLeft[id] end,
 }
 function lines(key, tab, full)
   for _, l in ipairs(MGAProfessions.Lines(key, tab, full)) do table.insert(out, l.text) end

@@ -1,6 +1,12 @@
 [
   {
     "date": "2026-12-13",
+    "title": "Advisor: what you should be doing that you aren't",
+    "summary": "A new page checks your character and lists what to do next: cooldown crafts to sell, quests that reward better gear, items in your bank you should be wearing, missing enchants, recipes you don't know, idle materials, skills and reputation. Each says why, how, and how old the data is.",
+    "to": "/wow-forever/advisor"
+  },
+  {
+    "date": "2026-12-13",
     "title": "Pre-raid BiS plan: what to get, how, and in what order",
     "summary": "One page with the best pre-raid item for every slot and the best enchants, every way to get each (with quest chains step by step), one checklist per dungeon and a travel route. Tick what you have and it updates.",
     "to": "/wow-forever/pre-bis"

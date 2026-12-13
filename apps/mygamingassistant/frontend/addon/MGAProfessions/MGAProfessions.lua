@@ -50,7 +50,9 @@ end
 
 local function onTradeSkill()
   M.AttachTradeSkillButton()
-  if M.ScanKnown() > 0 then M.Refresh() end
+  local added = M.ScanKnown()
+  M.ScanCooldowns()
+  if added > 0 then M.Refresh() end
 end
 
 MGAHub.Register({
@@ -68,11 +70,14 @@ events:RegisterEvent("ADDON_LOADED")
 events:RegisterEvent("BANKFRAME_OPENED")
 events:RegisterEvent("BAG_UPDATE_DELAYED")
 events:RegisterEvent("SKILL_LINES_CHANGED")
-events:SetScript("OnEvent", function(_, event, addon)
+events:RegisterUnitEvent("UNIT_SPELLCAST_SUCCEEDED", "player")
+events:SetScript("OnEvent", function(_, event, addon, _, spell)
   if event == "TRADE_SKILL_SHOW" or event == "TRADE_SKILL_LIST_UPDATE" then
     onTradeSkill()
   elseif event == "ADDON_LOADED" then
     if addon == "Blizzard_Professions" or addon == "Blizzard_TradeSkillUI" then M.AttachTradeSkillButton() end
+  elseif event == "UNIT_SPELLCAST_SUCCEEDED" then
+    if addon == "player" then M.NoteCraft(spell) end
   elseif event == "BANKFRAME_OPENED" then
     M.SaveBank()
     M.Refresh()

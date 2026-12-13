@@ -1,3 +1,4 @@
+import type { CharacterItemSet } from "./characterItemSet";
 import type { CharacterItemStat } from "./characterItemStat";
 import type { CharacterItemWeapon } from "./characterItemWeapon";
 
@@ -19,9 +20,13 @@ export interface CharacterItem {
   weapon: CharacterItemWeapon | null;
   stats: CharacterItemStat[];
   enchantments: string[];
+  /** Whether it has a permanent enchant (an oil or stone is temporary); absent or null = not known. */
+  permanently_enchanted?: boolean | null;
   /** "Use: …" / "Equip: …" lines. */
   spells: string[];
   set_name: string | null;
+  /** The set's pieces and bonuses; absent or null = no set, or not read. */
+  item_set?: CharacterItemSet | null;
   requirements: string[];
   durability: string | null;
   durability_low: boolean;
