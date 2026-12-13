@@ -90,12 +90,21 @@ jobs:
       # From uv.lock, so a new upstream release can't turn this required check red on
       # unrelated PRs. Upgrades arrive as Dependabot PRs against the lock, which run
       # this job with the new version.
+      # tests/test_infra_backup.py runs the server's backup scripts for real.
+      - name: Install rclone
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq rclone
+
       - name: Install shared-backend with dev extras
         working-directory: packages/shared-backend
         run: uv sync --locked --extra dev --python 3.12
 
       - name: Run pytest
         working-directory: packages/shared-backend
+        env:
+          # The backup tests run pg_dump and pg_restore inside this container, as the
+          # server does. The runner's own client is newer than the database, and its
+          # dumps don't restore into it.
+          BACKUP_TEST_POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
         run: uv run --no-sync python -m pytest -q
 
   backend-scaffold:

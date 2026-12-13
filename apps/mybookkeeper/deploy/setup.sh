@@ -122,16 +122,6 @@ EOF
 chown deploy:deploy "$APP_DIR/backend/.env"
 chmod 600 "$APP_DIR/backend/.env"
 
-# ─── 7b. Database backup cron ─────────────────────────────────────────────────
-info "Setting up automated database backups..."
-chmod +x "$APP_DIR/deploy/backup.sh"
-chmod +x "$APP_DIR/deploy/restore.sh"
-mkdir -p /srv/mybookkeeper/backups
-chown deploy:deploy /srv/mybookkeeper/backups
-
-# Add daily backup cron at 2 AM (as deploy user)
-sudo -u deploy bash -c '(crontab -l 2>/dev/null | grep -v "deploy/backup.sh"; echo "0 2 * * * /srv/mybookkeeper/deploy/backup.sh >> /srv/mybookkeeper/backups/backup.log 2>&1") | crontab -'
-
 # ─── 8. Run migrations ────────────────────────────────────────────────────────
 info "Running database migrations..."
 sudo -u deploy bash -c "cd $APP_DIR/backend && source .venv/bin/activate && PYTHONPATH=$APP_DIR/backend alembic upgrade head"
@@ -145,7 +135,7 @@ cp "$APP_DIR/deploy/upload-processor.service"   /etc/systemd/system/
 
 # ─── 9b. Install scripts to /usr/local/sbin ──────────────────────────────────
 info "Installing management scripts to /usr/local/sbin..."
-for script in setup.sh update.sh backup.sh restore.sh; do
+for script in setup.sh update.sh; do
     cp "$APP_DIR/deploy/$script" "/usr/local/sbin/mybookkeeper-${script%.sh}"
     chmod 755 "/usr/local/sbin/mybookkeeper-${script%.sh}"
 done

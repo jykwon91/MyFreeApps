@@ -19,6 +19,9 @@ on:
       - 'sites/landing/**'
       - 'infra/Caddyfile'
       - 'infra/sync-host-caddyfile.sh'
+      # Not landing files: the deploy is what moves the server's checkout, which
+      # the backup timers run these from.
+      - 'infra/backup/**'
       - '.github/workflows/ci-landing.yml'
       - '.github/workflows/deploy-landing.yml'
 

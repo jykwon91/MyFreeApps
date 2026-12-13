@@ -197,45 +197,12 @@ ssh -L 9001:127.0.0.1:9001 root@<vps>
 # Login with MINIO_ROOT_USER / MINIO_ROOT_PASSWORD
 ```
 
-## Backup
+## Backup and restore
 
-The MinIO data volume is included in the daily backup script
-(`deploy/backup.sh`). The volume is tar'd and gzipped alongside the
-PostgreSQL dump, with the same 30-day retention window.
-
-Backups land in `/srv/mybookkeeper/backups/`:
-- `mybookkeeper_<timestamp>.sql.gz` — PostgreSQL dump
-- `minio_data_<timestamp>.tar.gz` — MinIO data volume snapshot
-
-The MinIO volume is captured live (no quiesce). Inflight writes during the
-snapshot may be incomplete in the backup, but MinIO is robust to partial
-writes and the worst case is that the very last write at backup time is
-lost — every prior write is durable.
-
-## Restore
-
-To restore MinIO data from a backup tarball:
-
-```bash
-# 1. Stop the MinIO container (the API will keep running but photo uploads
-#    will 503 during the restore).
-docker compose -f /srv/myfreeapps/apps/mybookkeeper/docker-compose.yml stop minio
-
-# 2. Wipe the existing volume.
-docker volume rm mybookkeeper_minio_data
-
-# 3. Re-create the volume and extract the backup into it.
-docker volume create mybookkeeper_minio_data
-docker run --rm -v mybookkeeper_minio_data:/data -v /srv/mybookkeeper/backups:/backups alpine \
-    sh -c "cd /data && tar xzf /backups/minio_data_<timestamp>.tar.gz"
-
-# 4. Restart MinIO.
-docker compose -f /srv/myfreeapps/apps/mybookkeeper/docker-compose.yml up -d minio
-```
-
-The KMS master key in `/srv/myfreeapps/.env` MUST be unchanged across the
-restore — without the same master key, the encrypted objects are
-unrecoverable.
+The bucket is backed up and restored with the database by the shared scripts:
+see [`infra/backup/README.md`](../../../infra/backup/README.md). The copies are
+plain objects, not the volume's encrypted files, so restoring them does not
+depend on the KMS key that wrote them.
 
 ## KMS key rotation
 

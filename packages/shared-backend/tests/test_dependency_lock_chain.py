@@ -225,6 +225,8 @@ def test_shared_backend_tests_install_from_the_lock() -> None:
         for line in step.get("run", "").splitlines()
     ]
     assert commands == [
+        # A system tool for tests/test_infra_backup.py; it resolves no Python package.
+        "sudo apt-get update -qq && sudo apt-get install -y -qq rclone",
         "uv sync --locked --extra dev --python 3.12",
         "uv run --no-sync python -m pytest -q",
     ]

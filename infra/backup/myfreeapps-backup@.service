@@ -1,0 +1,11 @@
+[Unit]
+Description=MyFreeApps backup of %i
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/bash /srv/myfreeapps/infra/backup/backup.sh %i
+Nice=10
+IOSchedulingClass=idle
