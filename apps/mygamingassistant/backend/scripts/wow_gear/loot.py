@@ -14,11 +14,10 @@ RANK_BOSS = 3
 INSTANCE_DUNGEON = 1
 INSTANCE_RAID = 2
 CLASSIC_CONTINENTS = frozenset({0, 1})
-# A loot reference more than one creature loot table points at is a shared
+# A loot reference creatures beyond one dungeon's bosses point at is a shared
 # pool (world drops, a level range's BoE greens/blues), not that boss's own
 # loot: following those made "Cookie" in the Deadmines drop items Ragefire
 # Chasm and Zul'Farrak bosses also drop.
-WORLD_DROP_POOL_USERS = 1
 MAX_REFERENCE_DEPTH = 4
 MAX_SOURCES_PER_ITEM = 3
 # gameobject_template types whose data1 is a gameobject_loot_template entry: chests (herb and
@@ -40,12 +39,53 @@ def loot_index(rows: Iterable[Row]) -> dict[int, list[Row]]:
     return index
 
 
-def _world_drop_pools(creature_loot: Mapping[int, list[Row]]) -> set[int]:
-    users: dict[int, int] = defaultdict(int)
-    for rows in creature_loot.values():
+def _world_drop_pools(creature_loot: Mapping[int, list[Row]], boss_maps: Mapping[int, set[int]]) -> set[int]:
+    """References that are shared loot pools rather than a boss's own loot.
+
+    A reference one loot entry uses is that creature's. One several use is still
+    boss loot when every user is a boss of the same dungeon (Scholomance's
+    bosses share the pool Burial Shawl is in); anything wider is a pool.
+    ``boss_maps``: loot entry -> the dungeon maps whose bosses use it, only for
+    entries nothing but dungeon bosses uses.
+    """
+    users: dict[int, set[int]] = defaultdict(set)
+    for entry, rows in creature_loot.items():
         for ref in {-as_int(r["mincountOrRef"]) for r in rows if as_int(r["mincountOrRef"]) < 0}:
-            users[ref] += 1
-    return {ref for ref, count in users.items() if count > WORLD_DROP_POOL_USERS}
+            users[ref].add(entry)
+    return {
+        ref for ref, entries in users.items()
+        if len(entries) > 1
+        and not (all(e in boss_maps for e in entries) and len(set().union(*(boss_maps[e] for e in entries))) == 1)
+    }
+
+
+def _is_dungeon_boss(name: str, rank: int, map_id: int, instance_types: Mapping[int, int], encounters: Mapping[int, set[str]]) -> bool:
+    if instance_types.get(map_id) != INSTANCE_DUNGEON:
+        return False
+    return rank == RANK_BOSS or (rank >= RANK_ELITE and name in encounters.get(map_id, set()))
+
+
+def dungeon_boss_loot_maps(
+    templates: Iterable[Row],
+    maps_of: Callable[[Row], set[int]],
+    instance_types: Mapping[int, int],
+    encounters: Mapping[int, set[str]],
+) -> dict[int, set[int]]:
+    """Loot entry -> dungeon maps, for the entries only dungeon bosses use."""
+    maps: dict[int, set[int]] = defaultdict(set)
+    other: set[int] = set()
+    for template in templates:
+        loot_id = as_int(template.get("LootId"))
+        if loot_id <= 0:
+            continue
+        name, rank = str(template["Name"]), as_int(template.get("Rank"))
+        placed = maps_of(template)
+        dungeons = {m for m in placed if _is_dungeon_boss(name, rank, m, instance_types, encounters)}
+        if dungeons and dungeons == placed:
+            maps[loot_id] |= dungeons
+        else:
+            other.add(loot_id)
+    return {entry: found for entry, found in maps.items() if entry not in other}
 
 
 def loot_items(
@@ -173,7 +213,8 @@ def boss_drops(
     continent (a world boss), or an elite named by a Forever DungeonEncounter
     of the map it stands on (bosses the client lists by name).
     """
-    pools = _world_drop_pools(creature_loot)
+    templates = list(templates)
+    pools = _world_drop_pools(creature_loot, dungeon_boss_loot_maps(templates, maps_of, instance_types, encounters))
     dungeon: dict[int, list[list[Any]]] = defaultdict(list)
     raid: set[int] = set()
     for template in sorted(templates, key=lambda t: as_int(t["Entry"])):
@@ -184,7 +225,7 @@ def boss_drops(
         rank = as_int(template.get("Rank"))
         for map_id in sorted(maps_of(template)):
             named = name in encounters.get(map_id, set())
-            if instance_types.get(map_id) == INSTANCE_DUNGEON and (rank == RANK_BOSS or (rank >= RANK_ELITE and named)):
+            if _is_dungeon_boss(name, rank, map_id, instance_types, encounters):
                 for item_id in loot_items(loot_id, creature_loot, references, pools) & gear_ids:
                     row = [name, map_id]
                     if row not in dungeon[item_id]:

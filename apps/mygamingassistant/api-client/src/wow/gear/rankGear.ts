@@ -129,6 +129,7 @@ export function rankPreRaid(
   data: GearData,
   settings: GearSettings,
   score: ItemScorer = scorer(settings, false),
+  perSlot: number = TOP_ITEMS_PER_SLOT,
 ): GearRanking {
   const pool = candidates(items, data, settings, score);
   const slots: GearSlotResult[] = [];
@@ -140,8 +141,8 @@ export function rankPreRaid(
       !c.facts.pvp &&
       RAID_LIKE_QUALITIES.has(c.item.quality) &&
       c.item.requiredLevel >= PRE_RAID_LEVEL;
-    const ranked = usable.filter((c) => !isUnknownEpic(c)).sort(compareRanked).slice(0, TOP_ITEMS_PER_SLOT);
-    const epics = usable.filter(isUnknownEpic).sort(compareRanked).slice(0, TOP_ITEMS_PER_SLOT);
+    const ranked = usable.filter((c) => !isUnknownEpic(c)).sort(compareRanked).slice(0, perSlot);
+    const epics = usable.filter(isUnknownEpic).sort(compareRanked).slice(0, perSlot);
     slots.push({
       group,
       top: withPct(ranked, PRE_RAID_LEVEL),

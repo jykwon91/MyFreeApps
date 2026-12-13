@@ -12,7 +12,7 @@ export const CLOSE_SCORE_PCT = 3;
 /** Level the pre-raid table is for. */
 export const PRE_RAID_LEVEL = 60;
 
-/** Raids open in Forever on this date (Blizzard). */
+/** Raids opened in Forever on this date (Blizzard). */
 export const RAIDS_OPEN_LABEL = "December 9";
 
 /** A published list to compare against — linked only, never copied into our data. */

@@ -11,12 +11,14 @@ import ClassSelect from "@/games/wow-forever/components/shared/ClassSelect";
 interface GearSettingsBarProps {
   settings: GearSettings;
   onChange: (patch: Partial<GearSettings>) => void;
+  /** Pre-raid pages fix the level at 60 and leave PvP gear out: no controls for either. */
+  preRaid?: boolean;
 }
 
 const FIELD_LABEL = "text-xs font-medium text-muted-foreground";
 
 /** Class, spec, level and faction (seeded from the World Map's saved player), plus the PvP switch. */
-export default function GearSettingsBar({ settings, onChange }: GearSettingsBarProps) {
+export default function GearSettingsBar({ settings, onChange, preRaid = false }: GearSettingsBarProps) {
   const specs = findClass(settings.classId)?.specs ?? [];
   return (
     <div className="rounded-xl border bg-card p-4 space-y-4">
@@ -35,16 +37,18 @@ export default function GearSettingsBar({ settings, onChange }: GearSettingsBarP
             ))}
           </Select>
         </label>
-        <div className="space-y-1">
-          <NumberField
-            label="Your level"
-            value={settings.level}
-            min={1}
-            max={levelCap()}
-            onChange={(level) => onChange({ level: playerLevel(level) })}
-          />
-          <LevelCapNote />
-        </div>
+        {!preRaid ? (
+          <div className="space-y-1">
+            <NumberField
+              label="Your level"
+              value={settings.level}
+              min={1}
+              max={levelCap()}
+              onChange={(level) => onChange({ level: playerLevel(level) })}
+            />
+            <LevelCapNote />
+          </div>
+        ) : null}
         <div className="flex flex-col gap-1">
           <span className={FIELD_LABEL}>Faction</span>
           <SegmentedToggle
@@ -56,15 +60,17 @@ export default function GearSettingsBar({ settings, onChange }: GearSettingsBarP
           />
         </div>
       </div>
-      <label className="flex items-center gap-3 text-sm min-h-[44px] sm:min-h-0 self-start">
-        <input
-          type="checkbox"
-          checked={settings.includePvp}
-          onChange={(e) => onChange({ includePvp: e.target.checked })}
-          className="h-5 w-5"
-        />
-        Include PvP gear (honor ranks and battleground reputations)
-      </label>
+      {!preRaid ? (
+        <label className="flex items-center gap-3 text-sm min-h-[44px] sm:min-h-0 self-start">
+          <input
+            type="checkbox"
+            checked={settings.includePvp}
+            onChange={(e) => onChange({ includePvp: e.target.checked })}
+            className="h-5 w-5"
+          />
+          Include PvP gear (honor ranks and battleground reputations)
+        </label>
+      ) : null}
     </div>
   );
 }

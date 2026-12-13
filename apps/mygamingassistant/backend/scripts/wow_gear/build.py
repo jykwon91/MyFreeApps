@@ -433,8 +433,10 @@ def _classic_sources(
     drops, raid_boss = boss_drops(
         tables["creature_template"], maps_of, creature_loot, references, instance_types, encounters, gear_ids,
     )
+    # raid_items covers what boss loot can't: raid trash (Ritssyn's Ring of Chaos) and
+    # anything only a shared raid and world-boss pool holds.
     raid_only = sorted(
-        ((raid_boss | gated_rewards | crafted_in_raids) & gear_ids)
+        ((raid_boss | raid_items | gated_rewards | crafted_in_raids) & gear_ids)
         - set(quests) - set(drops) - (set(crafted) - crafted_in_raids)
     )
     write_json(SOURCES_PATH, {

@@ -1,6 +1,12 @@
 [
   {
     "date": "2026-12-13",
+    "title": "Pre-raid BiS plan: what to get, how, and in what order",
+    "summary": "One page with the best pre-raid item for every slot and the best enchants, every way to get each (with quest chains step by step), one checklist per dungeon and a travel route. Tick what you have and it updates.",
+    "to": "/wow-forever/pre-bis"
+  },
+  {
+    "date": "2026-12-13",
     "title": "Vendors: gear you can buy that is worth having",
     "summary": "A new page lists the vendors selling gear for your class and level: battleground and other reputation quartermasters and ordinary merchants, with what each item is compared with, the price, the standing you need and directions. With your character chosen, only upgrades over what you wear are listed. It also shows what each PvP rank unlocks. Who sells what is Classic data and may differ in Forever; where Forever's PvP gear vendors stand isn't published.",
     "to": "/wow-forever/vendors"

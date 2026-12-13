@@ -97,7 +97,7 @@ appear where a map must be chosen.
 To add a companion game: a `kind: "companion"` row in `app/fixtures/games.json`,
 a registry entry, and a `src/games/<slug>/` folder (data, components, pages, routes).
 
-### WoW Forever (`/wow-forever`, `/wow-forever/items`, `/wow-forever/items/:id`, `/wow-forever/map`, `/wow-forever/professions`, `/wow-forever/recipes`, `/wow-forever/recipes/farm`, `/wow-forever/recipe-drops`, `/wow-forever/goal-planner`, `/wow-forever/food`, `/wow-forever/gold`, `/wow-forever/auction-house`, `/wow-forever/compare`, `/wow-forever/gear`, `/wow-forever/macros`, `/wow-forever/dungeons`, `/wow-forever/rares`, `/wow-forever/library`, `/wow-forever/legacy`, `/wow-forever/races`, `/wow-forever/races/:race`, `/wow-forever/talents`, `/wow-forever/spellbook`, `/wow-forever/trainers`, `/wow-forever/downrank`, `/wow-forever/changes`, `/wow-forever/server-status`, `/wow-forever/ask`)
+### WoW Forever (`/wow-forever`, `/wow-forever/items`, `/wow-forever/items/:id`, `/wow-forever/map`, `/wow-forever/professions`, `/wow-forever/recipes`, `/wow-forever/recipes/farm`, `/wow-forever/recipe-drops`, `/wow-forever/goal-planner`, `/wow-forever/food`, `/wow-forever/gold`, `/wow-forever/auction-house`, `/wow-forever/compare`, `/wow-forever/gear`, `/wow-forever/pre-bis`, `/wow-forever/vendors`, `/wow-forever/macros`, `/wow-forever/dungeons`, `/wow-forever/rares`, `/wow-forever/library`, `/wow-forever/legacy`, `/wow-forever/races`, `/wow-forever/races/:race`, `/wow-forever/talents`, `/wow-forever/spellbook`, `/wow-forever/trainers`, `/wow-forever/downrank`, `/wow-forever/changes`, `/wow-forever/server-status`, `/wow-forever/ask`)
 
 - All public, static, no backend of its own for content. Content is typed data under
   `api-client/src/wow/data/` — don't state Forever facts that aren't published.
@@ -1044,6 +1044,22 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
   conditions). Never hand-edit.
   Tests: `tests/test_wow_vendors_generator.py`,
   `src/__tests__/wowVendors.test.ts`, `e2e/mocked/wow-forever-vendors.spec.ts`.
+
+**Pre-raid BiS plan** (`/wow-forever/pre-bis`): the best pre-raid item and
+enchant per slot, every way to get each, one checklist per dungeon and a travel
+route, for the chosen class, spec and faction. Logic in
+`api-client/src/wow/lib/preBis/` (ranking is Best gear's `rankPreRaid`), shown by
+`components/preBis/`. Ticks are kept in the browser.
+- Every fact carries a provenance badge. A quest is checked one by one
+  (`questProof`): seen in the operator's client, else listed by Blizzard's Game
+  Data API (`data/preBis/foreverQuests.json`), else Classic. The API often leaves
+  a quest's item rewards empty, so absence proves nothing. Drops, vendors, quest
+  givers, recipe sources, keys and route positions have no Forever source and are
+  always Classic (`data/preBis/preBisProofTags.ts`).
+- `python -m scripts.wow_prebis.build` (in `backend/`, needs `BLIZZARD_CLIENT_ID`
+  / `_SECRET`; part of the data refresh) rewrites `foreverQuests.json`. Tests:
+  `tests/test_wow_prebis_check.py`, `src/__tests__/wowPreBis.test.ts`,
+  `e2e/mocked/wow-forever-pre-bis.spec.ts`.
 
 #### Library books (`/wow-forever/library`)
 
