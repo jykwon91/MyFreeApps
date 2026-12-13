@@ -1,7 +1,7 @@
 """Gear only one side can get is marked so: reputation rewards, PvP rank gear and battleground vendors."""
 import json
 
-from scripts.wow_gear.build import CONDITION_REPUTATION_RANK_MIN, item_sides, rank_side, vendor_sides
+from scripts.wow_gear.faction_locks import CONDITION_REPUTATION_RANK_MIN, item_sides, rank_side, vendor_sides
 from scripts.wow_paths import WOW_DATA_DIR
 from scripts.wow_reputation.faction_sides import faction_sides, lock_to_faction
 from scripts.wow_reputation.rewards import ITEM_COLUMNS

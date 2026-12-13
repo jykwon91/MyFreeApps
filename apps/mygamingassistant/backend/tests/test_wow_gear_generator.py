@@ -13,9 +13,9 @@ from typing import Any
 
 import pytest
 
+from scripts.wow_gear.faction_locks import condition_factions
 from scripts.wow_gear.build import (
     classic_pvp_items,
-    condition_factions,
     crafted_items,
     dungeon_levels,
     equip_stats,
