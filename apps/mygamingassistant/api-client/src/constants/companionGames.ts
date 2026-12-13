@@ -185,6 +185,13 @@ export const COMPANION_GAMES: Readonly<Record<string, CompanionGameEntry>> = {
         description: "Items and recipes locked behind a faction standing: who sells them, where, how to earn the reputation, and whether each is good for your class or professions.",
       },
       {
+        path: "/wow-forever/vendors",
+        category: "gear",
+        title: "Vendors",
+        iconName: "Store",
+        description: "Every vendor selling gear worth buying for your class and level: the item, why it's an upgrade, where the vendor stands, the price and the standing you need. PvP rank rewards too.",
+      },
+      {
         path: "/wow-forever/auction-house",
         category: "crafting",
         title: "Auction house prices",

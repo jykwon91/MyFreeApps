@@ -143,6 +143,8 @@ routes:
     not_on_mobile: Not built for the phone yet; opened from a recipe.
   /wow-forever/reputation:
     not_on_mobile: Not built for the phone yet.
+  /wow-forever/vendors:
+    not_on_mobile: Not built for the phone yet.
   # Live realm status, uptime history and help with login errors.
   /wow-forever/server-status:
     screen: (app)/wow-forever/server-status

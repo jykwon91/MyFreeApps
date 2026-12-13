@@ -14,4 +14,5 @@ export const ASK_SITE_PAGES: readonly AskSitePage[] = [
   { title: "Best gear", path: "/wow-forever/gear", mentions: ["best gear"] },
   { title: "Playstyle builds", path: "/wow-forever/builds", mentions: ["playstyle builds"] },
   { title: "Reputation rewards", path: "/wow-forever/reputation", mentions: ["reputation rewards"] },
+  { title: "Vendors", path: "/wow-forever/vendors", mentions: ["vendors"] },
 ];

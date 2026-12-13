@@ -142,8 +142,10 @@ def generators(*, art: bool, hotfix_cache: Path, quest_cache: Path, creature_cac
         # The MGA Drops addon's Data.lua: cmangos creature loot with the Forever client's item names, like the Item build.
         ["scripts.wow_mob_drops.build", *cache],
         ["scripts.wow_macros.build"],
-        # Reads the World Map, Professions and Item output above, so it runs last.
+        # Reads the World Map, Professions and Item output above.
         ["scripts.wow_gear.build", *cache],
+        # The Vendors page: reads the Item output above and the World Map's zones.
+        ["scripts.wow_vendors.build", *cache],
         # The new build's icons must be in R2 before the data naming them ships (needs scripts/.env.r2).
         ["scripts.wow_icons.publish", "--to", "r2"],
         # Same for the World Map's satellite pictures (satellite.json names the build).

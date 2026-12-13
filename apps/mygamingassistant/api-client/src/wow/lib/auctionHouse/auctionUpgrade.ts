@@ -44,6 +44,30 @@ function bestComparison(comparisons: readonly EquippedComparison[]): EquippedCom
   return comparisons.reduce((best, current) => (compScore(current) > compScore(best) ? current : best));
 }
 
+/** How one item compares with what the character wears. */
+export function upgradeFor(
+  candidate: ClientItem,
+  character: CharacterResponse,
+  itemsById: ReadonlyMap<number, ClientItem>,
+  scoring: VerdictScoring | null,
+): AuctionUpgrade {
+  if (!isEquippableSlot(candidate.slot)) return { kind: "not-equippable" };
+
+  const classId = characterClassId(character.class_name);
+  if (classId && !canWear(candidate, classId, character.level)) return { kind: "cant-use" };
+
+  const comparisons = equippedComparisons(candidate, character.items, itemsById, scoring?.score ?? null);
+  const best = bestComparison(comparisons);
+  if (!best) return { kind: "slot-empty" };
+  if (best.kind === "unknown") return { kind: "unknown-stats" };
+  return {
+    kind: "verdict",
+    verdict: best.verdict,
+    equippedItemId: best.equipped.item_id,
+    equippedName: best.equipped.name,
+  };
+}
+
 /**
  * Builds a map of item id → upgrade comparison for every Auction House result row.
  * Items not in the game file database (`itemsById`) are omitted (no entry = can't compare).
@@ -54,54 +78,12 @@ export function buildUpgradeMap(
   itemsById: ReadonlyMap<number, ClientItem>,
   scoring: VerdictScoring | null,
 ): Map<number, AuctionUpgrade> {
-  const classId = characterClassId(character.class_name);
   const map = new Map<number, AuctionUpgrade>();
-
   for (const price of prices) {
     const candidate = itemsById.get(price.itemId);
     if (!candidate) continue; // not in game files — omit rather than show "unknown"
-
-    if (!isEquippableSlot(candidate.slot)) {
-      map.set(price.itemId, { kind: "not-equippable" });
-      continue;
-    }
-
-    if (classId && !canWear(candidate, classId, character.level)) {
-      map.set(price.itemId, { kind: "cant-use" });
-      continue;
-    }
-
-    const comparisons = equippedComparisons(
-      candidate,
-      character.items,
-      itemsById,
-      scoring?.score ?? null,
-    );
-
-    if (comparisons.length === 0) {
-      map.set(price.itemId, { kind: "slot-empty" });
-      continue;
-    }
-
-    const best = bestComparison(comparisons);
-    if (!best) {
-      map.set(price.itemId, { kind: "slot-empty" });
-      continue;
-    }
-
-    if (best.kind === "unknown") {
-      map.set(price.itemId, { kind: "unknown-stats" });
-      continue;
-    }
-
-    map.set(price.itemId, {
-      kind: "verdict",
-      verdict: best.verdict,
-      equippedItemId: best.equipped.item_id,
-      equippedName: best.equipped.name,
-    });
+    map.set(price.itemId, upgradeFor(candidate, character, itemsById, scoring));
   }
-
   return map;
 }
 

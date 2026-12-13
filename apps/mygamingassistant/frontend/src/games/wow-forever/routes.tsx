@@ -33,6 +33,7 @@ const WowDungeonPage = lazy(() => import("@/games/wow-forever/pages/WowDungeonPa
 const WowHunterPetsPage = lazy(() => import("@/games/wow-forever/pages/WowHunterPetsPage"));
 const WowRaresPage = lazy(() => import("@/games/wow-forever/pages/WowRaresPage"));
 const WowReputationPage = lazy(() => import("@/games/wow-forever/pages/WowReputationPage"));
+const WowVendorsPage = lazy(() => import("@/games/wow-forever/pages/WowVendorsPage"));
 const WowLibraryPage = lazy(() => import("@/games/wow-forever/pages/WowLibraryPage"));
 const WowLegacyPage = lazy(() => import("@/games/wow-forever/pages/WowLegacyPage"));
 const WowTalentsPage = lazy(() => import("@/games/wow-forever/pages/WowTalentsPage"));
@@ -136,6 +137,7 @@ export const wowForeverRoutes: RouteObject[] = [
   { path: "/wow-forever/items", element: withSuggestFooter(<WowItemsPage />, "gear_upgrades") },
   { path: "/wow-forever/items/:id", element: withSuggestFooter(<WowItemPage />, "gear_upgrades") },
   { path: "/wow-forever/reputation", element: withSuggestFooter(<WowReputationPage />, "gear_upgrades") },
+  { path: "/wow-forever/vendors", element: withSuggestFooter(<WowVendorsPage />, "gear_upgrades") },
   { path: "/wow-forever/quests", element: withSuggestFooter(<WowQuestsPage />, "dungeons_raids") },
   { path: "/wow-forever/quests/:id", element: withSuggestFooter(<WowQuestPage />, "dungeons_raids") },
   { path: "/wow-forever/dungeons", element: withSuggestFooter(<WowDungeonsPage />, "dungeons_raids") },

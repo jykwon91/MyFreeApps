@@ -1,5 +1,11 @@
 [
   {
+    "date": "2026-12-13",
+    "title": "Vendors: gear you can buy that is worth having",
+    "summary": "A new page lists the vendors selling gear for your class and level: battleground and other reputation quartermasters and ordinary merchants, with what each item is compared with, the price, the standing you need and directions. With your character chosen, only upgrades over what you wear are listed. It also shows what each PvP rank unlocks. Who sells what is Classic data and may differ in Forever; where Forever's PvP gear vendors stand isn't published.",
+    "to": "/wow-forever/vendors"
+  },
+  {
     "date": "2026-12-12",
     "title": "Guild boards: Dungeons completed and Most farmed boss",
     "summary": "The Arena has two new boards that count final boss kills only, so an abandoned run doesn't count. The guild banner and your character page now total dungeons the same way. Wings Blizzard doesn't track (some Scarlet Monastery, Dire Maul and Stratholme ones, and four Forever dungeons) can't be counted. Members' numbers appear after their next refresh.",
