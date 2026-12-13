@@ -10,6 +10,8 @@ import { recipeSpell } from "../character/recipeSpell";
 import { allProfessions, knownRecipeNames, knownSpells, professionOf } from "./characterFacts";
 import { craftProfit } from "./craftProfit";
 import { recipeHow } from "./recipeHow";
+import { materialLines } from "./materialLines";
+import { professionOfLine } from "./trainerLines";
 import { planItemIds } from "./wornGear";
 import type { AdviceFlag } from "../../types/advisor/adviceFlag";
 import type { AdvisorInput } from "../../types/advisor/advisorInput";
@@ -64,16 +66,22 @@ function flagFor(input: AdvisorInput, profession: CharacterProfession, { recipe,
     id: `recipe:${recipe.key}`,
     kind: "recipe",
     group: "recipes",
+    icon: recipe.makes ? { kind: "item", itemId: recipe.makes.id } : { kind: "spell", spell: spell ?? 0 },
     title: `Learn ${recipe.name} (${label})`,
-    why,
+    why: [why, recipe.makes ? "" : (recipe.effect ?? "What it does isn't in our data.")].filter(Boolean).join(" "),
+    gets: recipe.makes ? { label: "It makes", itemId: recipe.makes.id, name: recipe.makes.name, item: input.items.get(recipe.makes.id) } : undefined,
+    steps: [
+      { text: "The recipe", refs: [{ kind: "recipe", profession: recipe.profession, spell, name: recipe.name }] },
+      ...recipeHow(input, recipe, spell),
+      ...materialLines(input, recipe.reagents),
+      { text: skillNote(profession, recipe) },
+    ],
     evidence: [
       `Blizzard lists it for ${label} and it isn't in your known recipes.`,
-      skillNote(profession, recipe),
       ...(recipe.spec ? [`Only a ${recipe.spec} can learn it.`] : []),
       ...(sells ? ["One craft's profit at today's prices: it says nothing about how many will sell."] : []),
     ],
-    how: recipeHow(input, recipe, spell),
-    links: recipe.makes ? [{ label: recipe.makes.name, to: `/wow-forever/items/${recipe.makes.id}` }] : [],
+    links: [],
     sources: ["character", "prices"],
     value: sells ? profit : 0,
     first: preBis,
@@ -120,20 +128,32 @@ export function recipeFlags(input: AdvisorInput): CheckResult {
     const rest = ranked.filter((r) => !flagged.has(r.recipe.key)).sort((a, b) => a.recipe.skill - b.recipe.skill);
     if (rest.length === 0 && unmatched === 0) continue;
     // Each faction has its own recipe under one name (Faction Banner).
-    const distinct = [...new Set(rest.map((r) => `${r.recipe.name} (${r.recipe.skill})`))];
-    const names = distinct.slice(0, RECIPES_LISTED);
+    const distinct = [...new Map(rest.map((r) => [`${r.recipe.name} (${r.recipe.skill})`, r.recipe])).values()];
+    const names = distinct.slice(0, RECIPES_LISTED).map((recipe) => ({
+      skill: `Skill ${recipe.skill}`,
+      ref: {
+        kind: "recipe" as const,
+        profession: recipe.profession,
+        spell: recipe.profession === "cooking" ? null : Number(recipe.key.split(":")[1]),
+        name: recipe.name,
+      },
+    }));
     result.flags.push({
       id: `recipes:${profession.id}`,
       kind: "recipe",
       group: "recipes",
+      icon: { kind: "profession", profession: professionOfLine(profession.id) ?? "firstaid" },
       title: `${distinct.length} more ${profession.name} recipe${distinct.length === 1 ? "" : "s"} you don't know`,
       why: "No pre-raid item for you and no clear profit at today's prices.",
-      evidence: [
-        ...names,
-        ...(distinct.length > names.length ? [`and ${distinct.length - names.length} more.`] : []),
-        ...(unmatched > 0 ? [`Blizzard also lists ${unmatched} that our data has no details for.`] : []),
-      ],
-      how: ["The Recipes page says how to get each one."],
+      steps: [{ text: "Open a recipe to see how to get it." }],
+      more: {
+        title: "The recipes",
+        lines: [
+          ...names.map((name) => ({ text: name.skill, refs: [name.ref] })),
+          ...(distinct.length > names.length ? [{ text: `and ${distinct.length - names.length} more.` }] : []),
+        ],
+      },
+      evidence: unmatched > 0 ? [`Blizzard also lists ${unmatched} that our data has no details for.`] : [],
       links: [{ label: `${profession.name} recipes`, to: `/wow-forever/recipes?p=${professionKey(recipes, profession)}` }],
       sources: ["character", "prices"],
       value: -1,

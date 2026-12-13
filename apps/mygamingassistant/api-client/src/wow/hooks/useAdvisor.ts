@@ -17,7 +17,7 @@ import type { AdvisorInput } from "../types/advisor/advisorInput";
 import type { AdvisorState } from "../types/advisor/advisorState";
 import type { GearSettings } from "../types/gearSettings";
 
-type Base = Omit<AdvisorInput, "recipeBook" | "reputation" | "cooldowns" | "recipeList" | "questDetails" | "questLeads" | "now">;
+type Base = Omit<AdvisorInput, "recipeBook" | "reputation" | "cooldowns" | "recipeList" | "questDetails" | "questLeads" | "services" | "now">;
 
 interface Built {
   base: Base;

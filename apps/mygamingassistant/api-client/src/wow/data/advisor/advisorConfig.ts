@@ -37,8 +37,17 @@ export const FLAGS_SHOWN = 5;
 export const RECIPE_FLAGS_PER_PROFESSION = 6;
 export const RECIPES_LISTED = 30;
 
+/** Ways to earn standing named per kind on a card. */
+export const EARN_NAMED = 2;
+
 /** Raw reputation points at which each standing starts, Hated (0) to Exalted (7): the game's bands. */
 export const REPUTATION_TIER_BASE: readonly number[] = [-42_000, -6_000, -3_000, 0, 3_000, 9_000, 21_000, 42_000];
+
+/** The Recipes page's id for Enchanting. */
+export const RECIPE_PROFESSIONS_ENCHANTING = "enchanting" as const;
+
+/** The mount spell each of those quests teaches, for its icon. */
+export const VALUABLE_SPELLS: Readonly<Record<number, number>> = { 7631: 23161, 7647: 23214 };
 
 /** Class quests that reward something big, by class. */
 export const VALUABLE_QUESTS: Readonly<Record<string, readonly { questId: number; reward: string }[]>> = {

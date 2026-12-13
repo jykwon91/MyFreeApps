@@ -2,12 +2,16 @@
  * Quests to finish or pick up: ones rewarding an item better than what's worn (pre-raid items first),
  * and class quests with a big reward. Pure.
  */
-import { QUEST_FLAGS_PER_SLOT, RAID_GATED_QUESTS, RAID_QUESTS_LISTED, VALUABLE_QUESTS } from "../../data/advisor/advisorConfig";
+import { QUEST_FLAGS_PER_SLOT, RAID_GATED_QUESTS, RAID_QUESTS_LISTED, VALUABLE_QUESTS, VALUABLE_SPELLS } from "../../data/advisor/advisorConfig";
 import { PROVENANCE } from "../../types/provenance/provenance";
 import { FACTION } from "../../types/worldMap";
+import { PRE_BIS_PROOF } from "../../data/preBis/preBisProofTags";
+import { laterQuestLine, questStepLines } from "./questStepLines";
+import { replacesFor } from "./replacesFor";
 import { meetsRequirements } from "./questEligibility";
-import { lostSetBonuses, planItemIds, upgradeFrom } from "./wornGear";
+import { planItemIds, upgradeFrom } from "./wornGear";
 import type { AdviceFlag } from "../../types/advisor/adviceFlag";
+import type { AdviceRef } from "../../types/advisor/adviceRef";
 import type { AdvisorInput } from "../../types/advisor/advisorInput";
 import type { CheckResult } from "../../types/advisor/checkResult";
 import type { QuestLead } from "../../types/advisor/questLead";
@@ -20,13 +24,6 @@ function remaining(input: AdvisorInput, lead: QuestLead): QuestLeadStep[] {
   const mine = lead.steps.filter((s) => s.side !== other && (s.classes.length === 0 || s.classes.includes(settings.classId)));
   const done = mine.map((s) => completed?.has(s.questId) ?? false);
   return mine.slice(done.lastIndexOf(true) + 1);
-}
-
-function whereText(step: QuestLeadStep): string {
-  if (!step.giver) return `Who gives "${step.title}" isn't in our data.`;
-  const { name, spot, insideDungeon } = step.giver;
-  if (spot) return `Talk to ${name} in ${spot.zoneName} (${Math.round(spot.x)}, ${Math.round(spot.y)}) for "${step.title}".`;
-  return `Get "${step.title}" from ${name}${insideDungeon ? ", inside the dungeon" : ""}.`;
 }
 
 function requirementLines(lead: QuestLead, next: QuestLeadStep): string[] {
@@ -49,8 +46,11 @@ interface SlotFlag {
   active: boolean;
   /** Blizzard marks the quest as a raid one. */
   raid: boolean;
-  /** "\"Armaments of War\" for Sandworm Skin Gloves". */
+  itemId: number;
+  /** "4 better than what's in your neck slot". */
   line: string;
+  quest: AdviceRef;
+  reward: AdviceRef;
   flag: AdviceFlag;
 }
 
@@ -71,23 +71,35 @@ function leadFlag(input: AdvisorInput, lead: QuestLead, inLog: ReadonlySet<numbe
   const { slotLabel, gain, preBis, over } = upgrade;
   const slot = slotLabel.toLowerCase();
   const worth = gain > 0 ? `${gain} better than what's in your ${slot} slot` : `for your ${slot} slot`;
-  const after = left.length - left.indexOf(next) - 1;
+  const later = left.slice(left.indexOf(next) + 1);
+  const dungeon = [next, ...later].filter((step) => step.instanceId !== null).length;
+  const length = later.length === 0 ? "1 quest to go" : `${later.length + 1} quests to go`;
   const flag: AdviceFlag = {
     id: `quest:${final.questId}`,
     kind: "quest-gear",
     group: "quests",
+    icon: { kind: "item", itemId: item.id },
     title: `${active ? "Finish" : "Pick up"} "${next.title}" for ${item.name}`,
-    why: `It leads to ${item.name}, ${preBis ? "a pre-raid BiS item, " : ""}${worth}.`,
+    why: `It leads to ${item.name}, ${preBis ? "a pre-raid BiS item, " : ""}${worth}. ${length}${dungeon > 0 ? `, ${dungeon} needing a dungeon group` : ""}.`,
+    gets: { label: "You get", itemId: item.id, name: item.name, item },
+    replaces: replacesFor(input, item, over, slotLabel),
+    steps: [
+      ...questStepLines(next, active, item.id),
+      ...later.map((step) => laterQuestLine(step, item.id)),
+      { text: `When you hand in "${final.title}", take`, refs: [{ kind: "item", id: item.id, name: item.name }] },
+    ],
+    unconfirmed: [
+      ...(lead.proof.provenance === PROVENANCE.classic
+        ? [`Blizzard's Forever data doesn't list ${item.name} as a reward of "${final.title}". That comes from Classic.`]
+        : []),
+      PRE_BIS_PROOF.questSteps.detail,
+      ...requirementLines(lead, next),
+    ],
     evidence: [
       active ? "It's in your quest log as of your last log out." : "It isn't in your log or your turned-in quests.",
-      after === 0 ? "This quest gives the reward." : `${after} more quest${after === 1 ? "" : "s"} after this one, ending with "${final.title}".`,
-      lead.proof.provenance === PROVENANCE.classic
-        ? "That this quest gives this item is Classic data only: Forever may differ."
-        : "Forever's data lists this reward.",
-      ...requirementLines(lead, next),
-      ...lostSetBonuses(input, over, item.id),
+      later.length === 0 ? "This quest gives the reward." : `The reward comes from "${final.title}".`,
+      ...(lead.proof.provenance === PROVENANCE.classic ? [] : ["Forever's data lists this reward."]),
     ],
-    how: [active ? "The quest page has the steps, what to bring and where to go." : whereText(next)],
     links: [
       { label: next.title, to: `/wow-forever/quests/${next.questId}` },
       { label: item.name, to: `/wow-forever/items/${item.id}` },
@@ -97,8 +109,9 @@ function leadFlag(input: AdvisorInput, lead: QuestLead, inLog: ReadonlySet<numbe
     first: preBis,
     proof: lead.proof,
   };
-  const line = `"${final.title}" for ${item.name} (${worth})`;
-  return { slot: slotLabel, active, raid: needsRaid(lead, left), line, flag };
+  const quest: AdviceRef = { kind: "quest", id: final.questId, name: final.title, itemId: item.id };
+  const reward: AdviceRef = { kind: "item", id: item.id, name: item.name };
+  return { slot: slotLabel, active, raid: needsRaid(lead, left), itemId: item.id, line: worth, quest, reward, flag };
 }
 
 /** The best few of each slot's quests, plus any already in the log. */
@@ -124,14 +137,18 @@ function raidSummary(found: readonly SlotFlag[]): AdviceFlag[] {
       id: "quests:raid",
       kind: "quest-gear",
       group: "quests",
+      icon: { kind: "item", itemId: listed[0].itemId },
       title: `${found.length} raid quest${found.length === 1 ? "" : "s"} also reward${found.length === 1 ? "s" : ""} upgrades`,
       why: "These need raiding, and raids may not be open in Forever yet.",
-      evidence: [
-        ...listed.map((f) => f.line),
-        ...(found.length > listed.length ? [`and ${found.length - listed.length} more.`] : []),
-        "None is in your quest log or your turned-in quests.",
-      ],
-      how: ["Each quest's page says what it asks for."],
+      steps: [{ text: "Open a quest below to see what it asks for." }],
+      more: {
+        title: "The quests and their rewards",
+        lines: [
+          ...listed.map((f) => ({ text: f.line, refs: [f.quest, f.reward] })),
+          ...(found.length > listed.length ? [{ text: `and ${found.length - listed.length} more.` }] : []),
+        ],
+      },
+      evidence: ["None is in your quest log or your turned-in quests."],
       links: listed.slice(0, QUEST_FLAGS_PER_SLOT).flatMap((f) => f.flag.links.slice(0, 1)),
       sources: ["character"],
       value: -1,
@@ -165,14 +182,17 @@ export function questFlags(input: AdvisorInput): CheckResult {
   for (const { questId, reward } of VALUABLE_QUESTS[settings.classId] ?? []) {
     const name = inLog.get(questId);
     if (!name) continue;
+    const step = input.questDetails.get(questId)?.step;
     flags.set(`quest:${questId}`, {
+      icon: { kind: "spell", spell: VALUABLE_SPELLS[questId] },
+      steps: step ? questStepLines(step, true) : [{ text: "Its steps aren't in our data.", refs: [{ kind: "quest", id: questId, name, itemId: null }] }],
+      unconfirmed: [PRE_BIS_PROOF.questSteps.detail],
       id: `quest:${questId}`,
       kind: "quest",
       group: "quests",
       title: `Finish "${name}"`,
       why: `It's in your log and leads to ${reward}.`,
       evidence: ["In your quest log as of your last log out."],
-      how: ["The quest page has the steps, what to bring and where to go."],
       links: [{ label: name, to: `/wow-forever/quests/${questId}` }],
       sources: ["character"],
       value: null,
