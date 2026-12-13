@@ -1,5 +1,6 @@
 """Tests for ``scripts/wow_npc_sides``: which NPCs it looks up and which quest-line names it overrides."""
 from scripts.wow_npc_sides.build import by_side, named_keys, step_givers
+from scripts.wow_npc_sides.quest_sides import quest_npc_sides
 
 DOC = {
     "questColumns": ["side", "givers", "enders"],
@@ -27,3 +28,9 @@ def test_by_side_lists_ids_and_shuts_nobody_out_of_a_hostile_npc() -> None:
         "npc": {"A": [20], "H": [], "N": [3]},
         "object": {"A": [], "H": [7], "N": []},
     }
+
+
+def test_quest_npc_sides_narrows_by_the_givers_then_the_enders_of_a_neutral_quest() -> None:
+    npc_file = {"npc": {"A": [20, 30], "H": [10], "N": []}, "object": {"A": [], "H": [], "N": []}}
+    # Quest 1 has a giver for each side and an Alliance ender: the ender decides.
+    assert quest_npc_sides([DOC], npc_file) == {1: "A", 2: "A"}

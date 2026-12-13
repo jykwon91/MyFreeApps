@@ -5,6 +5,7 @@
  */
 import { beforeAll, describe, expect, it } from "vitest";
 import { WOW_CLASSES } from "@mygamingassistant/api-client/wow/data/classes";
+import gearSources from "@mygamingassistant/api-client/wow/data/gear/classic/gearSources.json";
 import npcSides from "@mygamingassistant/api-client/wow/data/quests/classic/npcSides.json";
 import dungeonQuests from "@mygamingassistant/api-client/wow/data/dungeons/classic/dungeonQuests.json";
 import worldQuests from "@mygamingassistant/api-client/wow/data/worldMap/classic/classicQuests.json";
@@ -143,4 +144,32 @@ describe("quests in the item, food and crafting sources", () => {
     expect(npcSide("npc", 988)).toBe(FACTION.horde);
     expect(npcSide("npc", 461)).toBe(FACTION.alliance);
   });
+});
+
+it("lists a gear quest reward only for a side that can talk to the quest's NPCs", async () => {
+  const sideById = new Map(quests.map((q) => [q.id, q.side]));
+  const shards = await Promise.all(Object.values(CLASSIC_QUEST_SHARDS).map((load) => load()));
+  // "itemId:title" -> the sides of every quest of that title that rewards the item.
+  const sides = new Map<string, Set<string>>();
+  for (const shard of shards) {
+    for (const [id, row] of Object.entries(shard.quests)) {
+      const cell = (column: string) => (row as unknown[])[shard.questColumns.indexOf(column)];
+      for (const [itemId] of [...(cell("rewards") as [string, number][]), ...(cell("choices") as [string, number][])]) {
+        const key = `${itemId}:${String(cell("title"))}`;
+        sides.set(key, (sides.get(key) ?? new Set<string>()).add(String(sideById.get(Number(id)))));
+      }
+    }
+  }
+  let checked = 0;
+  const wrong = Object.entries(gearSources.quests).flatMap(([itemId, rows]) =>
+    rows.flatMap(([title, , , side]) => {
+      const open = sides.get(`${itemId}:${String(title)}`);
+      if (open === undefined) return [];
+      checked += 1;
+      const fits = side === "N" ? open.has("N") || open.size === 2 : open.has("N") || open.has(String(side));
+      return fits ? [] : [`${itemId} ${String(title)} listed ${String(side)}`];
+    }),
+  );
+  expect(checked).toBeGreaterThan(500);
+  expect(wrong).toEqual([]);
 });
