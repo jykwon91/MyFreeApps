@@ -1,3 +1,5 @@
+import type { VerificationSummary } from "../../types/verification/verificationSummary";
+
 /** The Vendors page's fixed values: paths, how much is shown and its words. */
 export const VENDORS_PAGE_PATH = "/wow-forever/vendors";
 /** `?all=1` lists every vendor item the class can use, not only the ones worth buying. */
@@ -21,6 +23,11 @@ export const VENDOR_TEXT = {
   title: "Vendors",
   subtitle: "Gear you can buy that is worth having, for your class and level.",
   note: "Who sells what, and where, is Classic data and may differ in Forever. Prices and reputation requirements come from the Forever game files where they give one.",
+  apiCheck: ({ checked, confirmed, apiBuild }: VerificationSummary) => {
+    const source = `Blizzard's item API (build ${apiBuild})`;
+    if (confirmed === checked) return `Checked: all ${checked} items' prices and reputation requirements match ${source}.`;
+    return `Checked against ${source}: ${confirmed} of ${checked} items match; the rest come from the game files only.`;
+  },
   loadError: "Couldn't load the vendor list.",
   level: "Your level",
   showAll: "Also show weaker items your class can use",

@@ -6,6 +6,7 @@ import VendorResults from "@/games/wow-forever/components/vendors/VendorResults"
 import VendorsSkeleton from "@/games/wow-forever/components/vendors/VendorsSkeleton";
 import { useDocumentTitle } from "@/games/wow-forever/hooks/useDocumentTitle";
 import { levelCap } from "@mygamingassistant/api-client/wow/data/levelCap";
+import { VENDOR_ITEMS_CHECK } from "@mygamingassistant/api-client/wow/data/vendors/vendorItemsCheck";
 import { VENDORS_ALL_PARAM, VENDOR_TEXT } from "@mygamingassistant/api-client/wow/data/vendors/vendorPageConfig";
 import { usePlayerSettings } from "@mygamingassistant/api-client/wow/hooks/usePlayerSettings";
 import { useCharacterReset } from "@mygamingassistant/api-client/wow/hooks/useCharacterReset";
@@ -40,6 +41,9 @@ export default function WowVendorsPage() {
       <WowPageHeader title={VENDOR_TEXT.title} subtitle={VENDOR_TEXT.subtitle} backTo="/wow-forever" backLabel="Back to WoW Forever" />
       <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
         {VENDOR_TEXT.note} <ProvenanceBadge provenance={PROVENANCE.classic} /> <ProvenanceBadge provenance={PROVENANCE.client} />
+      </p>
+      <p className="text-sm text-muted-foreground" data-testid="vendor-api-check">
+        {VENDOR_TEXT.apiCheck(VENDOR_ITEMS_CHECK)}
       </p>
       <VendorFilters
         classId={player.classId}

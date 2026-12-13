@@ -152,6 +152,30 @@ up to 4×, so there are no map tiles to cut and nothing to publish to R2. Walk g
 files. If terrain or buildings changed, say so in the PR and leave the rebuild
 (`python -m scripts.wow_world_map.walk`) for a machine with room for it.
 
+### Check against Blizzard's item API
+
+`apply` ends with `python -m scripts.wow_verify.build`, which asks
+`static-forever-us` `/data/wow/item/{id}` about every item in `vendorItems.json`,
+`items.json`, `items/otherItems.json`, `dungeons/lootItems.json` and the item pages'
+vendor prices (about 10,500 lookups, five minutes), and writes
+`data/verification/*.json`: the two builds, what was confirmed, and every item
+that wasn't. CI requires those files to match the committed data, so run it
+again after any other regeneration of these files and commit what it writes.
+
+The API's build can be older than the client's. It fails on any item that is
+missing or differs and isn't already recorded:
+
+- **API older than the client:** read the items it lists. When the difference is
+  the client being newer, run it again with `--accept`. A recorded item is not
+  shown as checked. A difference that looks like a generator bug (one field wrong
+  on many items, or a price or reputation need on the Vendors page) is not for
+  `--accept`: fix the generator or leave it for a person.
+- **API as new as the client or newer:** the data is wrong. `--accept` doesn't
+  apply.
+
+The other generated files aren't checked yet; `scripts/wow_verify/coverage.py`
+lists each with its reason.
+
 ## 3. Update the hand-written facts
 
 Generated data doesn't cover these:
@@ -186,7 +210,7 @@ client data itself.
 From `apps/mygamingassistant/backend`:
 
 ```bash
-pytest tests/test_wow_refresh.py tests/test_wow_food_generator.py tests/test_wow_professions_generator.py tests/test_wow_world_map_generator.py tests/test_wow_raid_consumables.py tests/test_wow_items_generator.py tests/test_wow_items_hotfix_cache.py tests/test_wow_item_names.py tests/test_wow_gear_generator.py tests/test_wow_icons_generator.py tests/test_wow_satellite_generator.py tests/test_wow_item_pages_generator.py tests/test_wow_explore_generator.py
+pytest tests/test_wow_refresh.py tests/test_wow_verification_manifests.py tests/test_wow_food_generator.py tests/test_wow_professions_generator.py tests/test_wow_world_map_generator.py tests/test_wow_raid_consumables.py tests/test_wow_items_generator.py tests/test_wow_items_hotfix_cache.py tests/test_wow_item_names.py tests/test_wow_gear_generator.py tests/test_wow_icons_generator.py tests/test_wow_satellite_generator.py tests/test_wow_item_pages_generator.py tests/test_wow_explore_generator.py
 ```
 
 From `apps/mygamingassistant/frontend`:
@@ -226,6 +250,7 @@ Leave the PR open and say why, instead of merging, when:
 - a post changes something the page's logic assumes (level cap, launch date, skill
   caps), not just a value
 - a source is ambiguous
+- the item check needed `--accept`
 
 ## 6. Check the live site
 

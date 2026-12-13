@@ -46,6 +46,7 @@ test("an Alliance warlock sees priced items with their vendor, place and standin
   await page.goto(VENDORS);
   await expect(page.getByRole("heading", { level: 1, name: "Vendors" })).toBeVisible();
   await expect(page).toHaveTitle(/Vendors/);
+  await expect(page.getByTestId("vendor-api-check")).toContainText("match Blizzard's item API (build 1.");
 
   const reputation = page.getByTestId("vendor-section-reputation");
   await expect(reputation.getByTestId("vendor-standing").first()).toContainText("with");

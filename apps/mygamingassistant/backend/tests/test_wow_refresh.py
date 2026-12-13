@@ -144,3 +144,27 @@ def test_apply_stops_before_repinning_without_blizzard_credentials(monkeypatch: 
 def test_item_pages_are_built_after_the_quests_index_they_read() -> None:
     steps = [step[0] for step in refresh.generators(art=False, hotfix_cache=Path("h"), quest_cache=Path("q"), creature_cache=Path("c"))]
     assert steps.index("scripts.wow_quests.build") < steps.index("scripts.wow_item_pages.build")
+
+
+@pytest.mark.parametrize("verdict", [0, 1])
+def test_apply_ends_with_the_item_check_and_takes_its_result(monkeypatch: pytest.MonkeyPatch, verdict: int) -> None:
+    ran: list[str] = []
+
+    def run(command: list[str], **_kwargs: object) -> subprocess.CompletedProcess[str]:
+        ran.append(command[2])
+        return subprocess.CompletedProcess(command, verdict if command[2] == refresh.VERIFY[0] else 0)
+
+    monkeypatch.setattr(refresh.subprocess, "run", run)
+    monkeypatch.setattr(refresh, "blizzard_credentials", lambda: ("id", "secret"))
+    for name in ("hotfix_cache_path", "quest_cache_path", "creature_cache_path"):
+        monkeypatch.setattr(refresh, name, lambda _value: Path("cache"))
+    monkeypatch.setattr(refresh, "fetch_builds", lambda: {
+        sources.WAGO_BRANCH: [{"version": "1", "created_at": "1"}],
+        sources.WAGO_ERA_BRANCH: [{"version": "2", "created_at": "1"}],
+    })
+    monkeypatch.setattr(refresh, "repin", lambda text, **_kwargs: text)
+    monkeypatch.setattr(Path, "write_text", lambda *_args, **_kwargs: 0)
+    monkeypatch.setattr(refresh, "render_report", lambda _app_dir: "")
+
+    assert refresh.apply(art=False, hotfix_cache=None, quest_cache=None, creature_cache=None) == verdict
+    assert ran[-1] == "scripts.wow_verify.build"

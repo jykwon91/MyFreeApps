@@ -66,6 +66,13 @@ backend/app/services/classification/
 
 ## High
 
+### [Data] WoW items - armor likely too high on ~139 items (found 2026-12-13 by the item API check)
+
+- **Severity:** High
+- **Location:** backend/scripts/wow_items/formula.py (`armor_value`)
+- **Problem:** `QualityModifier` is added to armor even when the item has no bonus-armor stat line (bonusStat 50). Blizzard's item API (build 70399) lists the lower number for 139 such items (e.g. 8198 Turtle Scale Bracers: site 204, API 104). Where the stat line exists, site and API agree. Some other armor differences go the other way (site lower, or no armor on an item with bonus armor).
+- **Fix:** Confirm on a Forever tooltip, correct `armor_value`, regenerate, rerun `python -m scripts.wow_verify.build`. The differences are recorded in `data/verification/items.json`.
+
 ### [Architecture] Lineup Library - ORM/DB access in route handlers (CLAUDE.md never-import-ORM-in-routes violated in 2 modules)
 
 - **Severity:** High

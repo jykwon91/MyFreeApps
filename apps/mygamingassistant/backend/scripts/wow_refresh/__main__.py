@@ -10,7 +10,9 @@ Run from ``apps/mygamingassistant/backend``::
 ``check`` exits 0 when the data is current and 10 when a newer build exists.
 Walk graphs are never rebuilt here: they need a few GB of client files, so run
 ``python -m scripts.wow_world_map.walk`` by hand when terrain or buildings
-change. The talent trees, reputations and Forever dungeon quests come from
+change. It ends by checking the item facts against Blizzard's item API
+(``scripts.wow_verify.build``) and exits with that check's result. The talent
+trees, reputations and Forever dungeon quests come from
 Blizzard's Game Data API, so ``apply`` needs
 ``BLIZZARD_CLIENT_ID`` / ``BLIZZARD_CLIENT_SECRET`` in ``backend/.env``. See
 ``apps/mygamingassistant/docs/wow-forever-refresh.md``.
@@ -38,6 +40,8 @@ APP_DIR = BACKEND_DIR.parent
 SOURCES_FILE = BACKEND_DIR / "scripts" / "wow_world_map" / "sources.py"
 BUILDS_URL = "https://wago.tools/api/builds"
 EXIT_NEW_BUILD = 10
+# Checks the generated item facts against Blizzard's item API.
+VERIFY = ["scripts.wow_verify.build"]
 
 
 def newest_build(builds: dict[str, list[dict[str, str]]], branch: str) -> str:
@@ -182,7 +186,8 @@ def apply(*, art: bool, hotfix_cache: str | None, quest_cache: str | None, creat
     # Only after every generator succeeded, so the hub never claims a refresh that stopped halfway.
     write_data_refresh(APP_DIR / DATA_REFRESH_FILE, build=latest, on=datetime.now(UTC).date())
     print(render_report(APP_DIR))
-    return 0
+    # Last, so a difference to look at leaves a finished refresh behind it. CI fails until it passes.
+    return subprocess.run([sys.executable, "-m", *VERIFY], cwd=BACKEND_DIR, check=False).returncode
 
 
 def main() -> int:
