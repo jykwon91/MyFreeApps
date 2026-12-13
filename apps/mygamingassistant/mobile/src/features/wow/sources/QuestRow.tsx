@@ -1,3 +1,5 @@
+import { npcFor } from "@mygamingassistant/api-client/wow/lib/npcs/npcSides";
+import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
 import { ITEM_SOURCES_COPY } from "@mygamingassistant/api-client/wow/data/itemPages/itemSourcesCopy";
 import { placeLabel } from "@mygamingassistant/api-client/wow/food/recipeSources";
 import { questLevelText } from "@mygamingassistant/api-client/wow/lib/itemPages/describeItem";
@@ -11,9 +13,9 @@ import WowLink from "../shared/WowLink";
 import SourceRowFrame from "./SourceRowFrame";
 
 /** “The Emperor's Fall”, which opens the quest's page (plain text for a quest with none), then "level 60 quest · pick up from level 54" and who gives it. */
-export default function QuestRow({ quest }: { quest: ItemQuest }) {
+export default function QuestRow({ quest, faction }: { quest: ItemQuest; faction: PlayerFaction }) {
   const { colors, fontSize } = useTheme();
-  const giver = quest.givers[0];
+  const giver = npcFor(quest.givers, faction);
   const title = ITEM_SOURCES_COPY.questTitle(quest.title);
   return (
     <SourceRowFrame>

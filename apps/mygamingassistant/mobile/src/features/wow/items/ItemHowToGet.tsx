@@ -44,7 +44,7 @@ export default function ItemHowToGet({ page, faction, zoneId, level }: ItemHowTo
       case ITEM_SOURCE_SECTION.vendor:
         return <VendorList faction={faction} vendors={sources.vendors} zoneId={zoneId} />;
       case ITEM_SOURCE_SECTION.quest:
-        return yours.length > 0 ? <QuestList otherFaction={null} quests={yours} /> : <QuestList otherFaction={other} quests={quests} />;
+        return yours.length > 0 ? <QuestList faction={faction} otherFaction={null} quests={yours} /> : <QuestList faction={faction} otherFaction={other} quests={quests} />;
       case ITEM_SOURCE_SECTION.dungeon:
         return <InstanceDropList drops={dungeon} more={raid.length > 0 ? 0 : moreInstanceDrops} note="" />;
       case ITEM_SOURCE_SECTION.crafted:

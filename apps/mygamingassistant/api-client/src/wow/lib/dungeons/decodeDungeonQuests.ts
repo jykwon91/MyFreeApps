@@ -6,6 +6,8 @@
  * levels, objectives, rewards and sharing).
  */
 import { columnIndexes } from "./columnIndexes";
+import { npcSide, questSideFor, stepGiverName } from "../npcs/npcSides";
+import { questEnder } from "../npcs/questEnder";
 import { questSkill, strictestSkill } from "./questSkill";
 import { questSharing } from "./questSharing";
 import { chainSteps, seenStep } from "../quests/chainSteps";
@@ -14,6 +16,7 @@ import type { DungeonDataFiles } from "../../types/dungeons/dungeonDataFiles";
 import type { DungeonQuest } from "../../types/dungeons/dungeonQuest";
 import type { LootItemInfo } from "../../types/dungeons/lootItemInfo";
 import type { QuestChainStep } from "../../types/dungeons/questChainStep";
+import type { QuestEnder } from "../../types/dungeons/questEnder";
 import type { QuestGiver } from "../../types/dungeons/questGiver";
 import type { QuestPickupStep } from "../../types/dungeons/questPickupStep";
 import type { QuestObjective } from "../../types/dungeons/questObjective";
@@ -75,8 +78,12 @@ export function decodeDungeonQuests(
         zoneId !== null && x !== null && y !== null
           ? { zoneId, zoneName: zones.get(zoneId)?.name ?? "", subzone: String(g[giverCol.subzone] ?? ""), x, y }
           : null;
-      return [{ kind, id: Number(g[giverCol.id]), name: String(g[giverCol.name]), place, insideDungeon: numberOrNull(g[giverCol.instance]) === instanceId }];
+      const id = Number(g[giverCol.id]);
+      return [{ kind, id, side: npcSide(kind, id), name: String(g[giverCol.name]), place, insideDungeon: numberOrNull(g[giverCol.instance]) === instanceId }];
     });
+
+  const enders = (row: QuestDataRow): QuestEnder[] =>
+    (Array.isArray(row[col.enders]) ? (row[col.enders] as unknown[]) : []).flatMap((k) => questEnder(String(k), target(String(k))?.name));
 
   const seen = (id: number): QuestDataRow | null => files.seenQuests.quests[String(id)] ?? null;
 
@@ -85,7 +92,7 @@ export function decodeDungeonQuests(
     const row = doc.quests[String(id)];
     if (!row) return null;
     const [giver] = rows(row[col.givers]);
-    const classic = { id, title: String(row[col.title]), level: Number(row[col.level]), giver: giver ? String(giver[giverCol.name]) : null };
+    const classic = { id, title: String(row[col.title]), level: Number(row[col.level]), giver: stepGiverName(id, giver ? String(giver[giverCol.name]) : null) };
     return seenStep(classic, seen(id), seenCol);
   };
 
@@ -94,14 +101,14 @@ export function decodeDungeonQuests(
     const step = chainStep(id);
     if (!row || !step) return null;
     const s = seen(id);
-    const [giver] = givers(row[col.givers], instanceId);
+    const stepGivers = givers(row[col.givers], instanceId);
     return {
       id,
       title: step.title,
       level: step.level,
       minLevel: Number(s ? s[seenCol.minLevel] : row[col.minLevel]),
-      side: side(row[col.side]),
-      giver: giver ?? null,
+      side: questSideFor(side(row[col.side]), stepGivers, enders(row)),
+      givers: stepGivers,
     };
   };
 
@@ -116,16 +123,17 @@ export function decodeDungeonQuests(
     const row = doc.quests[String(id)];
     if (!row) return [];
     const s = seen(id);
+    const questGivers = givers(row[col.givers], instanceId);
     return [
       {
         id,
         title: String(s ? s[seenCol.title] : row[col.title]),
         level: Number(s ? s[seenCol.level] : row[col.level]),
         minLevel: Number(s ? s[seenCol.minLevel] : row[col.minLevel]),
-        side: side(row[col.side]),
+        side: questSideFor(side(row[col.side]), questGivers, enders(row)),
         classes: classIds(row[col.classes]),
         skill: skill(row),
-        givers: givers(row[col.givers], instanceId),
+        givers: questGivers,
         chain: chainSteps(row[col.chain], chainStep),
         pickupSteps: chainSteps(row[col.chain], (stepId) => pickupStep(stepId, instanceId)),
         after: chainSteps(row[col.after], chainStep),
@@ -133,7 +141,7 @@ export function decodeDungeonQuests(
         objectives: objectives(s ? s[seenCol.objectives] : row[col.objectives], instanceId),
         rewards: rewards(s ? s[seenCol.rewards] : row[col.rewards]),
         choices: rewards(s ? s[seenCol.choices] : row[col.choices]),
-        enders: (Array.isArray(row[col.enders]) ? (row[col.enders] as unknown[]) : []).flatMap((k) => target(String(k))?.name ?? []),
+        enders: enders(row),
         seenOn: s ? String(s[seenCol.seenOn]) : null,
       },
     ];

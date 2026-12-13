@@ -77,7 +77,7 @@ export default function QuestDetail({ quest, dungeonSlug }: QuestDetailProps) {
       ) : null}
       {quest.enders.length > 0 ? (
         <QuestFact label={QUESTS_MESSAGES.handIn} tag={CLASSIC_QUEST_TAG}>
-          <Text style={{ fontSize: fontSize.md, color: colors.foreground }}>{quest.enders.join(", ")}</Text>
+          <Text style={{ fontSize: fontSize.md, color: colors.foreground }}>{quest.enders.map((e) => e.name).join(", ")}</Text>
         </QuestFact>
       ) : null}
       {dungeonSlug === null ? null : (

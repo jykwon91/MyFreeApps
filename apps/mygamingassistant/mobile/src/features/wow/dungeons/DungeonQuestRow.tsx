@@ -1,3 +1,5 @@
+import { npcFor } from "@mygamingassistant/api-client/wow/lib/npcs/npcSides";
+import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
 import { FACTION_NAME } from "@mygamingassistant/api-client/wow/data/factionNames";
 import { QUEST_PAGE_COPY } from "@mygamingassistant/api-client/wow/data/quests/questsCopy";
 import { questClassesText, questLevelText } from "@mygamingassistant/api-client/wow/lib/dungeons/describeQuest";
@@ -12,12 +14,12 @@ import LinkRow from "../shared/LinkRow";
 import WowLink from "../shared/WowLink";
 
 /** One dungeon quest: title, "Level 24 · Alliance · Mage", who gives it, and "Seen" when the game has been seen showing it. A tap opens the quest's own page, which says the rest. */
-export default function DungeonQuestRow({ quest }: { quest: DungeonQuest }) {
+export default function DungeonQuestRow({ quest, faction }: { quest: DungeonQuest; faction: PlayerFaction }) {
   const { colors, spacing, fontSize } = useTheme();
   const classes = questClassesText(quest);
   const who = [quest.side === FACTION.neutral ? QUEST_PAGE_COPY.bothFactions : FACTION_NAME[quest.side], classes].filter(Boolean).join(" · ");
   const meta = `${questLevelText(quest)} · ${who}`;
-  const [giver] = quest.givers;
+  const giver = npcFor(quest.givers, faction);
   const from = giver ? BEFORE_YOU_GO_MESSAGES.from(giver.name, giver.place?.zoneName ?? null).trim() : "";
   const isSeen = quest.seenOn !== null;
   return (

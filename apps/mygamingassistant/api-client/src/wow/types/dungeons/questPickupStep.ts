@@ -8,6 +8,6 @@ export interface QuestPickupStep {
   level: number;
   minLevel: number;
   side: Faction;
-  /** Who starts it; null when that isn't in our data. */
-  giver: QuestGiver | null;
+  /** Everyone who starts it; the player's side picks one. */
+  givers: readonly QuestGiver[];
 }

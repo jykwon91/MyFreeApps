@@ -17,11 +17,11 @@ const ZONE: WorldZone = { id: 1436, name: "Westfall", kind: ZONE_KIND.zone, cont
 const ZONES = [CONTINENT, ZONE];
 
 function giver(name: string, x: number, y: number, insideDungeon = false): QuestGiver {
-  return { kind: "npc", id: 1, name, place: { zoneId: ZONE.id, zoneName: ZONE.name, subzone: "", x, y }, insideDungeon };
+  return { kind: "npc", id: 1, side: null, name, place: { zoneId: ZONE.id, zoneName: ZONE.name, subzone: "", x, y }, insideDungeon };
 }
 
 function step(id: number, side: Faction = FACTION.neutral, g: QuestGiver | null = giver(`Giver ${id}`, 10, 20)): QuestPickupStep {
-  return { id, title: `Quest ${id}`, level: 18, minLevel: 14, side, giver: g };
+  return { id, title: `Quest ${id}`, level: 18, minLevel: 14, side, givers: g ? [g] : [] };
 }
 
 function pickup(id: number, g: QuestGiver | null): QuestPickup {

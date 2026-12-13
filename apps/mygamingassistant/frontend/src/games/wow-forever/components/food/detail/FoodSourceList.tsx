@@ -41,7 +41,7 @@ export default function FoodSourceList({ sources, faction, zoneId, level, prefer
           <p className="text-sm font-medium">Quest reward</p>
           <ul className="space-y-2">
             {quests.map((q) => (
-              <FoodQuestRow key={q.id} quest={q} />
+              <FoodQuestRow key={q.id} quest={q} faction={faction} />
             ))}
           </ul>
         </div>

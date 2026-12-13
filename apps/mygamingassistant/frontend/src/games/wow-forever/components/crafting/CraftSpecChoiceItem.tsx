@@ -1,3 +1,4 @@
+import { npcFor } from "@mygamingassistant/api-client/wow/lib/npcs/npcSides";
 import clsx from "clsx";
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
 import ItemCountList from "@/games/wow-forever/components/shared/ItemCountList";
@@ -34,7 +35,7 @@ export default function CraftSpecChoiceItem({ choice, record, sources, faction, 
       <p className="text-sm text-muted-foreground">{choice.summary}</p>
       {choice.howTo.kind === "quests"
         ? quests.map(({ id, skill, level, items, quest }) => {
-            const giver = quest.givers[0];
+            const giver = npcFor(quest.givers, faction);
             return (
               <div key={id} className="space-y-0.5 text-sm">
                 <p>

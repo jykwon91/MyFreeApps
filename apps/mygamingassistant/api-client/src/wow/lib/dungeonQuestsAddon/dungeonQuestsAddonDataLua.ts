@@ -15,6 +15,8 @@ import type { BossLootItem } from "../../types/dungeons/bossLootItem";
 import type { Dungeon } from "../../types/dungeons/dungeon";
 import type { DungeonBoss } from "../../types/dungeons/dungeonBoss";
 import type { ForeverDungeonQuest } from "../../types/dungeons/foreverDungeonQuest";
+import { servesSide } from "../npcs/npcSides";
+import type { QuestEnder } from "../../types/dungeons/questEnder";
 import type { QuestGiver } from "../../types/dungeons/questGiver";
 import type { QuestLine } from "../../types/dungeons/questLine";
 import type { QuestPickup } from "../../types/dungeons/questPickup";
@@ -62,25 +64,26 @@ function allGivers(dungeons: readonly AddonDungeon[]): QuestGiver[] {
 }
 
 /** Where the quest goes back to, for the addon's Route button; nothing when we can't tell. */
-function turnInSpotLua(enders: readonly string[], givers: ReadonlyMap<string, QuestGiver | null>): string {
-  const giver = turnInGiver(enders, givers);
+function turnInSpotLua(enders: readonly QuestEnder[], givers: ReadonlyMap<string, QuestGiver | null>): string {
+  const giver = turnInGiver(enders.map((e) => e.name), givers);
   if (!giver?.place) return "";
   const { zoneId, x, y } = giver.place;
   return `, turnInMap = ${zoneId}, turnInX = ${x.toFixed(1)}, turnInY = ${y.toFixed(1)}, turnInWhere = ${luaString(giverWhere(giver) ?? "")}`;
 }
 
 /** A quest's objectives and who takes it back, for the addon's "Next:" line. */
-function turnInLua(quest: QuestTurnIn | undefined, givers: ReadonlyMap<string, QuestGiver | null>): string {
+function turnInLua(quest: QuestTurnIn | undefined, faction: PlayerFaction, givers: ReadonlyMap<string, QuestGiver | null>): string {
   if (!quest) return "";
   const objectives = quest.objectives.length > 0 ? `, objectives = {${quest.objectives.map((o) => luaString(objectiveText(o))).join(", ")}}` : "";
-  const turnIn = quest.enders.length > 0 ? `, turnIn = ${luaString(quest.enders[0])}` : "";
-  return objectives + turnIn + turnInSpotLua(quest.enders, givers);
+  const enders = quest.enders.filter((e) => servesSide(e, faction));
+  const turnIn = enders.length > 0 ? `, turnIn = ${luaString(enders[0].name)}` : "";
+  return objectives + turnIn + turnInSpotLua(enders, givers);
 }
 
-function stepLua(s: QuestPickup, details: ReadonlyMap<number, QuestTurnIn>, givers: ReadonlyMap<string, QuestGiver | null>): string {
+function stepLua(s: QuestPickup, faction: PlayerFaction, details: ReadonlyMap<number, QuestTurnIn>, givers: ReadonlyMap<string, QuestGiver | null>): string {
   return (
     `        {id = ${s.id}, title = ${luaString(s.title)}, level = ${s.level}, minLevel = ${s.minLevel}` +
-    `${s.dungeonQuest ? ", dungeon = true" : ""}${giverLua(s.giver)}${turnInLua(details.get(s.id), givers)}},`
+    `${s.dungeonQuest ? ", dungeon = true" : ""}${giverLua(s.giver)}${turnInLua(details.get(s.id), faction, givers)}},`
   );
 }
 
@@ -91,6 +94,7 @@ function stepLua(s: QuestPickup, details: ReadonlyMap<number, QuestTurnIn>, give
  */
 function foreverLineLua(
   q: ForeverDungeonQuest,
+  faction: PlayerFaction,
   details: ReadonlyMap<number, QuestTurnIn>,
   givers: ReadonlyMap<string, QuestGiver | null>,
 ): string[] {
@@ -98,7 +102,7 @@ function foreverLineLua(
   const level = q.seen ? `, level = ${q.seen.level}, minLevel = ${q.seen.minLevel}` : "";
   return [
     `      {titles = {${luaString(q.title)}}${classes}, steps = {`,
-    `        {id = ${q.id}, title = ${luaString(q.title)}${level}, dungeon = true${turnInLua(details.get(q.id), givers)}},`,
+    `        {id = ${q.id}, title = ${luaString(q.title)}${level}, dungeon = true${turnInLua(details.get(q.id), faction, givers)}},`,
     "      }},",
   ];
 }
@@ -109,13 +113,13 @@ function skillName(skillLine: number): string {
   return professionName(skillLine);
 }
 
-function lineLua(line: QuestLine, details: ReadonlyMap<number, QuestTurnIn>, givers: ReadonlyMap<string, QuestGiver | null>): string[] {
+function lineLua(line: QuestLine, faction: PlayerFaction, details: ReadonlyMap<number, QuestTurnIn>, givers: ReadonlyMap<string, QuestGiver | null>): string[] {
   const classes = line.classes.length > 0 ? `, classes = {${line.classes.map(luaString).join(", ")}}` : "";
   // The profession by its enUS name: what GetSkillLineInfo gives in game.
   const skill = line.skill ? `, skill = {name = ${luaString(skillName(line.skill.skillLine))}, level = ${line.skill.level}}` : "";
   return [
     `      {titles = {${line.titles.map(luaString).join(", ")}}${classes}${skill}, steps = {`,
-    ...line.steps.map((s) => stepLua(s, details, givers)),
+    ...line.steps.map((s) => stepLua(s, faction, details, givers)),
     "      }},",
   ];
 }
@@ -134,8 +138,8 @@ function factionLua(
   const key = faction === FACTION.alliance ? "alliance" : "horde"; // what UnitFactionGroup gives, lowercased
   return [
     `    ${key} = {`,
-    ...lines.flatMap((line) => lineLua(line, all, givers)),
-    ...forever.flatMap((q) => foreverLineLua(q, details, givers)),
+    ...lines.flatMap((line) => lineLua(line, faction, all, givers)),
+    ...forever.flatMap((q) => foreverLineLua(q, faction, details, givers)),
     "    },",
   ];
 }
