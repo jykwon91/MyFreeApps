@@ -58,6 +58,16 @@ _CURL_SHIM: Final = r"""#!/usr/bin/env bash
 echo "ping ${!#}" >> "$SHIM_LOG"
 """
 
+# Every timer is on and every last run succeeded, unless a test says otherwise.
+_SYSTEMCTL_SHIM: Final = r"""#!/usr/bin/env bash
+echo "systemctl $*" >> "$SHIM_LOG"
+case "$1" in
+  is-enabled) [[ " ${TIMERS_OFF:-} " != *" ${!#} "* ]] ;;
+  show) echo "${UNIT_RESULT:-success}" ;;
+  start) [[ " ${FAILING_UNITS:-} " != *" $2 "* ]] ;;
+esac
+"""
+
 _ALEMBIC_SHIM: Final = r"""#!/usr/bin/env bash
 echo "alembic $* against $DATABASE_URL" >> "$SHIM_LOG"
 exit "${ALEMBIC_EXIT:-0}"
@@ -79,7 +89,7 @@ exec "$REAL_RCLONE" "${args[@]}"
 """
 
 
-def _bash() -> str:
+def bash_path() -> str:
     """Git's bash on Windows: a bare ``bash`` there can be WSL's."""
     if os.name != "nt":
         return "bash"
@@ -92,8 +102,8 @@ def _bash() -> str:
     pytest.fail(f"no Git bash near {git}")
 
 
-def require_tools() -> None:
-    missing = [tool for tool in ("pg_dump", "pg_restore", "psql", "rclone") if not shutil.which(tool)]
+def require_tools(tools: tuple[str, ...] = ("pg_dump", "pg_restore", "psql", "rclone")) -> None:
+    missing = [tool for tool in tools if not shutil.which(tool)]
     if not missing:
         return
     if os.environ.get("CI"):
@@ -136,8 +146,11 @@ class BackupServer:
         self.bucket.mkdir(parents=True)
         self.configure()
         self._shims.mkdir()
-        shims = {"docker": _DOCKER_SHIM, "curl": _CURL_SHIM, "rclone": _RCLONE_SHIM, "alembic": _ALEMBIC_SHIM}
-        if subprocess.run([_bash(), "-c", "command -v flock"], capture_output=True).returncode:
+        shims = {
+            "docker": _DOCKER_SHIM, "curl": _CURL_SHIM, "rclone": _RCLONE_SHIM,
+            "alembic": _ALEMBIC_SHIM, "systemctl": _SYSTEMCTL_SHIM,
+        }
+        if subprocess.run([bash_path(), "-c", "command -v flock"], capture_output=True).returncode:
             shims["flock"] = "#!/usr/bin/env bash\nexit 0\n"
         for name, body in shims.items():
             shim = self._shims / name
@@ -156,6 +169,7 @@ class BackupServer:
 
     def run(
         self, script: str, *args: str, answer: str = "", alembic_exit: int = 0,
+        shim_env: dict[str, str] | None = None,
     ) -> subprocess.CompletedProcess[str]:
         env = {
             **os.environ,
@@ -167,12 +181,13 @@ class BackupServer:
             "FAKE_BUCKETS": self.buckets.as_posix(),
             "REAL_DOCKER": Path(shutil.which("docker") or "docker").as_posix(),
             "REAL_RCLONE": Path(shutil.which("rclone") or "rclone").as_posix(),
+            **(shim_env or {}),
         }
         # PATH is extended inside bash: Git's bash puts its own tools (curl) first.
         prelude = 'PATH="$(cd "$1" && pwd):$PATH"; shift; exec bash "$@"'
         done = subprocess.run(
             [
-                _bash(), "-c", prelude, "run",
+                bash_path(), "-c", prelude, "run",
                 self._shims.as_posix(),
                 (self.repo / "infra" / "backup" / script).as_posix(),
                 self.app, *args,

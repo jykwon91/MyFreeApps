@@ -4,8 +4,9 @@
 #   sudo bash infra/backup/backup.sh <app>
 #
 # A run counts as good only when the dump reads back completely, and the
-# off-server copy matches it. Success and failure are both reported to
-# BACKUP_PING_URL, so a run that never happens raises an alert too.
+# off-server copy matches it. The Backup check workflow (check.sh) notices a run
+# that failed or never happened. Unless BACKUP_PING_URL is `none`, each run also
+# reports its start, success and failure there.
 # Old backups are pruned only after a good run. See README.md.
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 
@@ -16,6 +17,7 @@ mkdir -p "$DB_DIR"
 
 # ping <suffix>: "" success, /start, /fail.
 ping_monitor() {
+  [ "$BACKUP_PING_URL" != none ] || return 0
   curl -fsS -m 30 --retry 3 -o /dev/null "$BACKUP_PING_URL/$APP-backup$1?create=1"
 }
 
@@ -48,9 +50,7 @@ PARTIAL="$DB_DIR/$DUMP_NAME.partial"
 pg pg_dump -U "$APP" -d "$APP" --format=custom > "$PARTIAL"
 # Reads and decompresses every block: a truncated or damaged dump fails here.
 pg pg_restore --file=/dev/null < "$PARTIAL" || die "the dump does not read back"
-TABLE_OF_CONTENTS="$(pg pg_restore --list < "$PARTIAL")"
-grep -q "TABLE DATA public alembic_version " <<< "$TABLE_OF_CONTENTS" \
-  || die "the dump has no migrated schema: is '$APP' the app's database?"
+require_app_schema "$PARTIAL"
 mv "$PARTIAL" "$DB_DIR/$DUMP_NAME"
 PARTIAL=""
 log "database: $DB_DIR/$DUMP_NAME ($(du -h "$DB_DIR/$DUMP_NAME" | cut -f1))"

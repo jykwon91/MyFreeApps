@@ -281,6 +281,14 @@ def test_a_missing_bucket_name_fails_the_run(migrated: BackupServer) -> None:
     assert BUCKET not in done.stdout
 
 
+def test_without_a_ping_url_nothing_is_pinged(migrated: BackupServer) -> None:
+    migrated.configure(BACKUP_PING_URL="none")
+
+    _backup(migrated)
+
+    assert "ping " not in migrated.log.read_text()
+
+
 @pytest.mark.parametrize("setting", ["BACKUP_REMOTE", "BACKUP_PING_URL"])
 def test_backup_refuses_to_run_half_configured(server: BackupServer, setting: str) -> None:
     server.configure(**{setting: ""})
