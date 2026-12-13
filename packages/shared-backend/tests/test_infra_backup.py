@@ -15,10 +15,10 @@ OLD = "20200101_000000"
 
 
 @pytest.fixture
-def server(tmp_path: Path) -> Iterator[BackupServer]:
+def server(tmp_path: Path, request: pytest.FixtureRequest) -> Iterator[BackupServer]:
     url = postgres_test_url()
     require_tools()
-    made = BackupServer(tmp_path, url)
+    made = BackupServer(tmp_path, url, app_suffix=getattr(request, "param", ""))
     made.create_database()
     try:
         yield made
@@ -196,6 +196,8 @@ def test_deleted_files_are_kept_in_history_and_can_be_put_back(migrated: BackupS
     assert (migrated.bucket / "user1" / "cover.txt").read_text() == "cover"
 
 
+# An app name ending in digits runs into the file's timestamp ("..._20200101_2026...").
+@pytest.mark.parametrize("server", ["", "_20200101"], indirect=True, ids=["plain_name", "name_ending_in_a_date"])
 def test_backups_past_retention_are_pruned_here_and_off_the_server(migrated: BackupServer) -> None:
     _backup(migrated)
     stale: list[Path] = []
@@ -210,8 +212,11 @@ def test_backups_past_retention_are_pruned_here_and_off_the_server(migrated: Bac
     _backup(migrated)
 
     assert [path for path in stale if path.exists()] == []
-    assert [dump.name for dump in migrated.dumps() if OLD in dump.name] == []
-    assert migrated.dumps() != []
+    fresh = [dump.name for dump in migrated.dumps()]
+    assert fresh != []
+    assert [name for name in fresh if name.endswith(f"_{OLD}.dump")] == []
+    offsite = migrated.offsite / migrated.app / "db"
+    assert sorted(path.name for path in offsite.iterdir()) == fresh
 
 
 def _assert_failed_visibly(server: BackupServer, returncode: int) -> None:

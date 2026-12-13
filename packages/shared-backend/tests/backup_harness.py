@@ -114,8 +114,8 @@ def require_tools(tools: tuple[str, ...] = ("pg_dump", "pg_restore", "psql", "rc
 class BackupServer:
     """One app on a made-up server, with its own database."""
 
-    def __init__(self, root: Path, postgres_url: str) -> None:
-        self.app = f"bkp_{uuid.uuid4().hex[:10]}"
+    def __init__(self, root: Path, postgres_url: str, app_suffix: str = "") -> None:
+        self.app = f"bkp_{uuid.uuid4().hex[:10]}{app_suffix}"
         self.repo = root / "repo"
         self.backups = root / "backups"
         self.offsite = root / "offsite"
