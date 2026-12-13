@@ -6,9 +6,7 @@ postings before they're upserted into ``discovered_jobs``.
 """
 from __future__ import annotations
 
-from app.services.discovery.discovery_fetch_service import (
-    _apply_post_fetch_filters,
-)
+from app.services.discovery.discovery_post_fetch_filters import apply_post_fetch_filters
 
 
 def _posting(**overrides):
@@ -25,7 +23,7 @@ def _posting(**overrides):
 
 def test_no_config_keeps_everything() -> None:
     postings = [_posting(), _posting(title="Junior Dev"), _posting(salary_min=50000)]
-    assert _apply_post_fetch_filters(postings, {}) == postings
+    assert apply_post_fetch_filters(postings, {}) == postings
 
 
 def test_min_salary_drops_below_floor() -> None:
@@ -34,7 +32,7 @@ def test_min_salary_drops_below_floor() -> None:
         _posting(salary_min=150000),
         _posting(salary_min=200000),
     ]
-    result = _apply_post_fetch_filters(postings, {"min_salary_usd": 150000})
+    result = apply_post_fetch_filters(postings, {"min_salary_usd": 150000})
     assert len(result) == 2
     assert {p["salary_min"] for p in result} == {150000, 200000}
 
@@ -44,14 +42,14 @@ def test_min_salary_keeps_unknown_salary() -> None:
     know the salary, so we don't punish the listing for the source not
     disclosing."""
     postings = [_posting(salary_min=None), _posting(salary_min=50000)]
-    result = _apply_post_fetch_filters(postings, {"min_salary_usd": 100000})
+    result = apply_post_fetch_filters(postings, {"min_salary_usd": 100000})
     assert len(result) == 1
     assert result[0]["salary_min"] is None
 
 
 def test_excluded_keyword_matches_title() -> None:
     postings = [_posting(title="Junior Software Engineer"), _posting(title="Senior")]
-    result = _apply_post_fetch_filters(postings, {"excluded_keywords": ["junior"]})
+    result = apply_post_fetch_filters(postings, {"excluded_keywords": ["junior"]})
     assert len(result) == 1
     assert result[0]["title"] == "Senior"
 
@@ -61,7 +59,7 @@ def test_excluded_keyword_matches_company() -> None:
         _posting(company_name="Lockheed Martin"),
         _posting(company_name="Stripe"),
     ]
-    result = _apply_post_fetch_filters(
+    result = apply_post_fetch_filters(
         postings, {"excluded_keywords": ["lockheed"]},
     )
     assert len(result) == 1
@@ -73,7 +71,7 @@ def test_excluded_keyword_matches_description() -> None:
         _posting(description="Top secret defense clearance required"),
         _posting(description="Build cool product features"),
     ]
-    result = _apply_post_fetch_filters(
+    result = apply_post_fetch_filters(
         postings, {"excluded_keywords": ["defense"]},
     )
     assert len(result) == 1
@@ -82,7 +80,7 @@ def test_excluded_keyword_matches_description() -> None:
 
 def test_excluded_keywords_case_insensitive() -> None:
     postings = [_posting(company_name="LOCKHEED MARTIN")]
-    result = _apply_post_fetch_filters(
+    result = apply_post_fetch_filters(
         postings, {"excluded_keywords": ["lockheed"]},
     )
     assert result == []
@@ -91,7 +89,7 @@ def test_excluded_keywords_case_insensitive() -> None:
 def test_excluded_keywords_empty_strings_ignored() -> None:
     """Whitespace-only entries shouldn't accidentally match every posting."""
     postings = [_posting(), _posting(title="Junior")]
-    result = _apply_post_fetch_filters(
+    result = apply_post_fetch_filters(
         postings, {"excluded_keywords": ["  ", "", "junior"]},
     )
     assert len(result) == 1
@@ -105,7 +103,7 @@ def test_combined_min_salary_and_excluded_keywords() -> None:
         _posting(title="Senior Eng", salary_min=None),  # unknown salary, KEEP
         _posting(title="Senior Eng", company_name="Lockheed Martin"),  # excluded
     ]
-    result = _apply_post_fetch_filters(
+    result = apply_post_fetch_filters(
         postings,
         {"min_salary_usd": 150000, "excluded_keywords": ["junior", "lockheed"]},
     )
@@ -124,7 +122,7 @@ def test_min_salary_invalid_raw_falls_back_to_no_filter() -> None:
     """If min_salary_usd is a non-numeric value, treat as not configured
     rather than crashing."""
     postings = [_posting(salary_min=10000)]
-    result = _apply_post_fetch_filters(
+    result = apply_post_fetch_filters(
         postings, {"min_salary_usd": "not a number"},
     )
     assert len(result) == 1
@@ -157,7 +155,7 @@ def test_greenhouse_excluded_keywords_drops_matching_posting() -> None:
         _greenhouse_posting(title="Junior Software Engineer"),
         _greenhouse_posting(title="Senior Software Engineer"),
     ]
-    result = _apply_post_fetch_filters(postings, {"excluded_keywords": ["junior"]})
+    result = apply_post_fetch_filters(postings, {"excluded_keywords": ["junior"]})
     assert len(result) == 1
     assert result[0]["title"] == "Senior Software Engineer"
 
@@ -168,7 +166,7 @@ def test_greenhouse_excluded_keywords_matches_company_name() -> None:
         _greenhouse_posting(company_name="Palantir"),
         _greenhouse_posting(company_name="Stripe"),
     ]
-    result = _apply_post_fetch_filters(
+    result = apply_post_fetch_filters(
         postings, {"excluded_keywords": ["palantir"]},
     )
     assert len(result) == 1
@@ -178,7 +176,7 @@ def test_greenhouse_excluded_keywords_matches_company_name() -> None:
 def test_greenhouse_no_excluded_keywords_passes_all() -> None:
     """Greenhouse postings with no filter set are all kept."""
     postings = [_greenhouse_posting(), _greenhouse_posting(title="Intern")]
-    result = _apply_post_fetch_filters(postings, {"board_token": "stripe"})
+    result = apply_post_fetch_filters(postings, {"board_token": "stripe"})
     assert len(result) == 2
 
 
@@ -204,6 +202,6 @@ def test_lever_excluded_keywords_drops_matching_posting() -> None:
         _lever_posting(title="Intern Backend Engineer"),
         _lever_posting(title="Backend Engineer"),
     ]
-    result = _apply_post_fetch_filters(postings, {"excluded_keywords": ["intern"]})
+    result = apply_post_fetch_filters(postings, {"excluded_keywords": ["intern"]})
     assert len(result) == 1
     assert result[0]["title"] == "Backend Engineer"
