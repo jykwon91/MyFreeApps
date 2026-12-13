@@ -58,11 +58,13 @@ export function decodeQuestDetail(
     return r ? { name: String(r[targetCol.name]), instance: numberOrNull(r[targetCol.instance]) } : null;
   };
 
+  let objectiveInstanceId: number | null = null;
   const decodeObjectives = (value: unknown): QuestObjective[] =>
     rows(value).flatMap((o) => {
       const kind = targetKind(o[objCol.kind]);
       const found = kind ? target(`${kind}:${Number(o[objCol.id])}`) : null;
       if (!kind || !found) return [];
+      objectiveInstanceId ??= found.instance;
       return [{ kind, id: Number(o[objCol.id]), name: found.name, count: Number(o[objCol.count]), insideDungeon: found.instance !== null }];
     });
 
@@ -117,6 +119,7 @@ export function decodeQuestDetail(
       enders: [],
       seenOn: String(s[seenCol.seenOn]),
       dungeonInstanceId: null,
+      objectiveInstanceId,
     };
   }
 
@@ -140,5 +143,6 @@ export function decodeQuestDetail(
     ),
     seenOn: seenRow ? String(seenRow[seenCol.seenOn]) : null,
     dungeonInstanceId,
+    objectiveInstanceId,
   };
 }

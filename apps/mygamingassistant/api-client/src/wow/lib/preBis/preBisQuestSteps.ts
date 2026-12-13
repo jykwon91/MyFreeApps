@@ -1,0 +1,29 @@
+import { PRE_BIS_OBJECTIVE_DUNGEONS } from "../../data/preBis/preBisConfig";
+import type { QuestPageResult } from "../../types/quests/questPageResult";
+import type { PreBisQuestStep } from "../../types/preBis/preBisQuestStep";
+import type { PreBisSpot } from "../../types/preBis/preBisWay";
+
+/** One quest as a step of a chain; `spotOf` places a named NPC on the World Map (quest givers are placed there). */
+export function preBisQuestStep(quest: QuestPageResult, spotOf: (name: string) => PreBisSpot | null): PreBisQuestStep {
+  const [giver] = quest.givers;
+  const [ender] = quest.enders;
+  const objectives = quest.objectives.map((o) => (o.kind === "item" && PRE_BIS_OBJECTIVE_DUNGEONS.has(o.id) ? { ...o, insideDungeon: true } : o));
+  const curated = quest.objectives.flatMap((o) => (o.kind === "item" ? (PRE_BIS_OBJECTIVE_DUNGEONS.get(o.id) ?? []) : []))[0];
+  return {
+    questId: quest.id,
+    title: quest.title,
+    minLevel: quest.minLevel,
+    giver: giver
+      ? {
+          name: giver.name,
+          spot: giver.place
+            ? { zoneId: giver.place.zoneId, zoneName: giver.place.zoneName, subzone: giver.place.subzone, x: giver.place.x, y: giver.place.y }
+            : null,
+          insideDungeon: giver.insideDungeon,
+        }
+      : null,
+    objectives,
+    turnIn: ender ? { name: ender, spot: spotOf(ender) } : null,
+    instanceId: quest.objectiveInstanceId ?? curated ?? (giver?.insideDungeon ? quest.dungeonInstanceId : null),
+  };
+}

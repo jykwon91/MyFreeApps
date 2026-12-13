@@ -59,7 +59,7 @@ export function itemPlace(page: ItemPage, { faction, classId, level }: PlaceSeek
       return { kind: "container", place: sources.containers[0] ?? "Containers", detail: "Found inside it" };
     }
     if (section === "raid") {
-      return { kind: "raid", place: raid[0].instance.name, detail: `Raid drop from ${raid[0].name} (raids aren't open yet)` };
+      return { kind: "raid", place: raid[0].instance.name, detail: `Raid drop from ${raid[0].name} (needs a raid)` };
     }
   }
   if (sources.vendors.length > 0 || quests.length > 0) {

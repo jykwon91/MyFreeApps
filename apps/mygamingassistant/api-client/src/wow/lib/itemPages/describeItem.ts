@@ -49,7 +49,7 @@ export function instanceDropText(drop: InstanceDrop): string {
 }
 
 /** Shown on every raid drop. */
-export const RAID_NOTE = `Raids open in WoW Forever on ${RAIDS_OPEN_LABEL}.`;
+export const RAID_NOTE = `Raids opened in WoW Forever on ${RAIDS_OPEN_LABEL}.`;
 
 /** "level 21 quest · pick up from level 16 · Warrior only". */
 export function questLevelText(quest: ItemQuest): string {

@@ -41,6 +41,7 @@ from scripts.wow_paths import WOW_DATA_DIR
 
 GEAR_DATA = WOW_DATA_DIR / "gear"
 
+RAGEFIRE = 389
 DEADMINES = 36
 NAXXRAMAS = 533
 KALIMDOR = 1
@@ -213,6 +214,27 @@ class TestLoot:
         assert raid == {103, 105}
 
 
+    def test_bosses_of_one_dungeon_share_their_pool(self) -> None:
+        templates = [
+            _creature(1, "Lord Alexei Barov", 10, RANK_BOSS),
+            _creature(2, "Instructor Malicia", 20, RANK_BOSS),
+            _creature(3, "Other dungeon boss", 30, RANK_BOSS),
+            _creature(4, "Trash", 40, RANK_ELITE),
+        ]
+        maps = {1: {DEADMINES}, 2: {DEADMINES}, 3: {RAGEFIRE}, 4: {DEADMINES}}
+        loot = loot_index([
+            _loot(10, 0, ref=-700), _loot(20, 0, ref=-700),  # both Deadmines bosses: their own
+            _loot(10, 0, ref=-800), _loot(30, 0, ref=-800),  # two dungeons: a world drop
+            _loot(20, 0, ref=-900), _loot(40, 0, ref=-900),  # shared with trash: a world drop
+        ])
+        references = loot_index([_loot(700, 201), _loot(800, 202), _loot(900, 203)])
+        drops, _ = boss_drops(
+            templates, lambda t: maps[t["Entry"]], loot, references,
+            {**INSTANCE_TYPES, RAGEFIRE: 1}, {}, {201, 202, 203},
+        )
+        assert sorted(drops) == [201]
+
+
 class TestRaidCrafts:
     @staticmethod
     def _recipe(creates: int, reagents: list[int], pattern: int = 0) -> dict[str, Any]:
@@ -313,6 +335,7 @@ class TestCommittedOutput:
         assert {19602, 19603, 19604}.issubset(raid_only)  # Kezan's Taint (Zandalar Tribe)
         assert {22504, 22505, 22506}.issubset(raid_only)  # Plagueheart (Naxxramas tokens)
         assert {19165, 19683, 19684}.issubset(raid_only)  # Flarecore Leggings (Molten Core), Bloodvine set (Zul'Gurub)
+        assert {21836, 19434}.issubset(raid_only)  # raid trash only: Ritssyn's Ring, Band of Dark Dominion
         assert not raid_only & set(map(int, sources["quests"]))
 
     def test_warsong_rewards_are_pvp(self, sources: dict[str, Any]) -> None:
