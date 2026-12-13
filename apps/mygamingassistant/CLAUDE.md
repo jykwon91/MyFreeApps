@@ -1025,6 +1025,26 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
   `src/__tests__/wowReputationRewardsList.test.tsx`,
   `e2e/mocked/wow-forever-reputation.spec.ts`.
 
+#### Vendors (`/wow-forever/vendors`)
+
+- The gear worth buying for a class, level and side: per slot the best few vendor
+  items, "Just gold" apart from "Needs reputation", grouped by who sells them.
+  With the selected character of that class, only upgrades over what it wears;
+  without one, items under `VENDOR_WORTH_PCT` of the slot's best pick are left
+  out ("show weaker items" is `?all=1`). Scoring is Best gear's (leveling weights
+  below 60), logic in `lib/vendors/buildVendorView.ts`.
+- PvP: Forever sells rank sets for Honor and Blizzard has published no vendor,
+  place or price, so Classic's rank gear is never listed as Forever's. The panel
+  has Blizzard's rank unlocks (`data/vendors/pvpRankRewards.ts`, hand-entered)
+  and the doors of Classic's two PvP halls.
+- Data: `python -m scripts.wow_vendors.build --hotfix-cache <DBCache.bin>` (in
+  `wow_refresh`, after the gear build) writes `data/vendors/vendorItems.json`
+  (Forever client: price, standing) and `data/vendors/classic/vendorSources.json`
+  (cmangos, GPL — keep LICENSE + README: vendors, places, stock, vendor
+  conditions). Never hand-edit.
+  Tests: `tests/test_wow_vendors_generator.py`,
+  `src/__tests__/wowVendors.test.ts`, `e2e/mocked/wow-forever-vendors.spec.ts`.
+
 #### Library books (`/wow-forever/library`)
 
 - `pages/WowLibraryPage.tsx` + `components|lib|hooks|data|types/library/`:
