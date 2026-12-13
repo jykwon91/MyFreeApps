@@ -17,8 +17,11 @@ REMOVE = ROOT / "scripts" / "agent" / "worktree-remove.sh"
 
 BASH = bash_path()
 
-# Removing asks gh whether the branch's PR merged; this one never has.
-FAKE_GH = "#!/usr/bin/env bash\necho 0\n"
+# Removing asks gh for the head commits of the branch's merged PRs: MERGED_HEADS, none unless a test sets it.
+FAKE_GH = """#!/usr/bin/env bash
+[ -z "${GH_FAILS:-}" ] || exit 1
+[ -z "${MERGED_HEADS:-}" ] || printf '%s\\n' $MERGED_HEADS
+"""
 
 
 def git(cwd: Path, *args: str) -> None:
@@ -341,6 +344,7 @@ def test_remove_deletes_files_whose_paths_are_too_long_for_windows(
 ) -> None:
     fake_npm(FAKE_NPM)
     git(main_checkout, "config", "core.longpaths", "false")  # whatever this machine's own config says
+    (main_checkout / ".git" / "info" / "exclude").write_text("build/\n")
     flags = ["--install"] if install else []
     out = run(main_checkout, tmp_path, NEW, "wt", "feature/wt", *flags)
     assert out.returncode == 0, out.stderr
@@ -389,3 +393,138 @@ def test_a_main_checkout_without_an_install_says_what_to_do(main_checkout: Path,
     assert out.returncode == 1
     assert "npm ci" in out.stderr and "--install" in out.stderr
     assert not (main_checkout.parent / "repo-worktrees" / "wt").exists()
+
+
+def rev(cwd: Path, ref: str = "HEAD") -> str:
+    return subprocess.run(["git", "rev-parse", ref], cwd=cwd, check=True, capture_output=True, text=True).stdout.strip()
+
+
+def has_branch(main: Path, branch: str) -> bool:
+    return subprocess.run(["git", "rev-parse", "--verify", "-q", f"refs/heads/{branch}"], cwd=main, capture_output=True).returncode == 0
+
+
+def new_worktree(main: Path, tmp_path: Path) -> Path:
+    out = run(main, tmp_path, NEW, "wt", "feature/wt")
+    assert out.returncode == 0, out.stderr
+    return Path(out.stdout.strip().splitlines()[-1])
+
+
+def commit(dest: Path, name: str) -> str:
+    (dest / name).write_text(name)
+    git(dest, "add", name)
+    git(dest, "commit", "-q", "-m", name)
+    return rev(dest)
+
+
+@pytest.mark.parametrize("merged_head", ["an earlier commit", "a commit this clone never had"])
+def test_commits_newer_than_a_same_named_merged_pr_keep_the_branch(
+    main_checkout: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, merged_head: str
+) -> None:
+    dest = new_worktree(main_checkout, tmp_path)
+    monkeypatch.setenv("MERGED_HEADS", rev(dest) if merged_head == "an earlier commit" else "1" * 40)
+    tip = commit(dest, "unpushed.txt")
+
+    out = run(main_checkout, tmp_path, REMOVE, "wt")
+    assert out.returncode == 0, out.stderr
+    assert "kept branch feature/wt" in out.stdout
+    assert rev(main_checkout, "feature/wt") == tip
+
+
+@pytest.mark.parametrize("commits_after_local", [0, 1])
+def test_a_branch_whose_commits_were_all_in_a_merged_pr_is_deleted(
+    main_checkout: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, commits_after_local: int
+) -> None:
+    dest = new_worktree(main_checkout, tmp_path)
+    local = commit(dest, "one.txt")
+    for number in range(commits_after_local):
+        commit(dest, f"later{number}.txt")
+    monkeypatch.setenv("MERGED_HEADS", f"{'1' * 40} {rev(dest)}")
+    git(dest, "reset", "-q", "--hard", local)
+
+    out = run(main_checkout, tmp_path, REMOVE, "wt")
+    assert out.returncode == 0, out.stderr
+    assert not has_branch(main_checkout, "feature/wt")
+
+
+def test_the_branch_is_kept_when_github_cannot_be_asked(
+    main_checkout: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    commit(new_worktree(main_checkout, tmp_path), "one.txt")
+    monkeypatch.setenv("GH_FAILS", "1")
+
+    out = run(main_checkout, tmp_path, REMOVE, "wt")
+    assert out.returncode == 0, out.stderr
+    assert "couldn't ask GitHub" in out.stderr
+    assert has_branch(main_checkout, "feature/wt")
+
+
+def test_removing_a_worktree_on_main_keeps_the_local_main_branch(main_checkout: Path, tmp_path: Path) -> None:
+    git(main_checkout, "switch", "-q", "-c", "elsewhere")
+    dest = main_checkout.parent / "repo-worktrees" / "on-main"
+    git(main_checkout, "worktree", "add", "-q", str(dest), "main")
+
+    out = run(main_checkout, tmp_path, REMOVE, "on-main")
+    assert out.returncode == 0, out.stderr
+    assert not dest.exists()
+    assert has_branch(main_checkout, "main")
+
+
+def modify(dest: Path) -> None:
+    (dest / "package.json").write_text("changed")
+
+
+def stage(dest: Path) -> None:
+    modify(dest)
+    git(dest, "add", "package.json")
+
+
+def add_untracked(dest: Path) -> None:
+    (dest / "notes.txt").write_text("notes")
+
+
+def add_untracked_hidden_by_config(dest: Path) -> None:
+    git(dest, "config", "status.showUntrackedFiles", "no")
+    add_untracked(dest)
+
+
+def lock(dest: Path) -> None:
+    git(dest, "worktree", "lock", str(dest))
+
+
+@pytest.mark.parametrize(
+    ("change", "message"),
+    [
+        (modify, "uncommitted"),
+        (stage, "uncommitted"),
+        (add_untracked, "notes.txt"),
+        (add_untracked_hidden_by_config, "notes.txt"),
+        (lock, "locked"),
+    ],
+)
+def test_remove_refuses_a_worktree_with_work_or_a_lock_unless_forced(
+    main_checkout: Path, tmp_path: Path, change: Callable[[Path], None], message: str
+) -> None:
+    dest = new_worktree(main_checkout, tmp_path)
+    change(dest)
+
+    out = run(main_checkout, tmp_path, REMOVE, "wt")
+    assert out.returncode == 1
+    assert message in out.stderr and "--force" in out.stderr
+    assert is_link(dest / "node_modules" / "left-pad")
+    assert is_link(dest / "packages" / "shared" / "node_modules")
+
+    out = run(main_checkout, tmp_path, REMOVE, "wt", "--force")
+    assert out.returncode == 0, out.stderr
+    assert not dest.exists()
+    assert (main_checkout / "node_modules" / "left-pad" / "index.js").exists()
+
+
+@pytest.mark.parametrize("args", [(), ("--forse", "wt"), ("wt", "other"), ("--force",)])
+def test_bad_remove_arguments_print_the_usage_and_remove_nothing(
+    main_checkout: Path, tmp_path: Path, args: tuple[str, ...]
+) -> None:
+    dest = new_worktree(main_checkout, tmp_path)
+    out = run(main_checkout, tmp_path, REMOVE, *args)
+    assert out.returncode == 2
+    assert "usage: worktree-remove.sh" in out.stderr
+    assert dest.is_dir()

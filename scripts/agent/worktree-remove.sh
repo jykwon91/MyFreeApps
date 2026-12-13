@@ -1,13 +1,24 @@
 #!/usr/bin/env bash
 # Remove a worktree made by worktree-new.sh: unlink its node_modules links (the
 # link only, never the main checkout's folder; the root node_modules is a folder
-# of links, removed link by link; a --install worktree has none), then remove the worktree and,
-# when it's merged into origin/main or its PR is merged, the local branch.
+# of links, removed link by link; a --install worktree has none), then remove the worktree and, when
+# every commit on it is in origin/main or in a merged PR, the local branch. main is never deleted.
+# A worktree that is locked or has uncommitted changes is left as it is, unless --force.
 #
-#   scripts/agent/worktree-remove.sh <name or path>
+#   scripts/agent/worktree-remove.sh <name or path> [--force]
 set -euo pipefail
 
-arg="${1:?usage: worktree-remove.sh <name or path>}"
+usage() { echo "usage: worktree-remove.sh <name or path> [--force]" >&2; exit 2; }
+force=false
+arg=""
+for a in "$@"; do
+  case "$a" in
+    --force) force=true ;;
+    -*) usage ;;
+    *) [ -z "$arg" ] || usage; arg="$a" ;;
+  esac
+done
+[ -n "$arg" ] || usage
 # Both paths are asked of git, to compare with what `git worktree list` prints (on Windows, C:/... not /c/...).
 main="$(cd "$(git rev-parse --path-format=absolute --git-common-dir)/.." && git rev-parse --show-toplevel)"
 if [ -d "$arg" ]; then dest="$arg"; else dest="$(dirname "$main")/$(basename "$main")-worktrees/$arg"; fi
@@ -19,6 +30,16 @@ dest="$(git -C "$dest" rev-parse --show-toplevel)"
 [ "$dest" != "$main" ] || { echo "$dest is the main checkout, not a worktree" >&2; exit 1; }
 git -C "$main" worktree list --porcelain | grep -qxF "worktree $dest" || not_ours
 branch="$(git -C "$dest" branch --show-current)"
+
+# Checked before anything is unlinked, so a refusal leaves the worktree as it was.
+if [ "$force" = false ]; then
+  [ ! -f "$(git -C "$dest" rev-parse --absolute-git-dir)/locked" ] ||
+    { echo "$dest is locked (git worktree lock); pass --force to remove it anyway" >&2; exit 1; }
+  # Untracked files are asked for by name: a status.showUntrackedFiles=no config would hide them.
+  changes="$(git -C "$dest" status --porcelain --untracked-files=normal)"
+  [ -z "$changes" ] ||
+    { printf '%s\n' "$changes" "$dest has uncommitted changes (above); commit them, or pass --force to delete them" >&2; exit 1; }
+fi
 
 unlink_nm() {
   if [ -n "${WINDIR:-}" ]; then
@@ -88,8 +109,20 @@ fi
 git -C "$main" worktree prune
 
 [ -n "$branch" ] || exit 0
-merged="$(gh pr list --head "$branch" --state merged --json number --jq 'length' 2>/dev/null || echo 0)"
-if [ "$merged" != "0" ] || git -C "$main" merge-base --is-ancestor "$branch" origin/main 2>/dev/null; then
+[ "$branch" != main ] || { echo "kept branch main"; exit 0; }
+in_history_of() { git -C "$main" merge-base --is-ancestor "$branch" "$1" 2>/dev/null; }
+merged=false
+if in_history_of origin/main; then
+  merged=true
+else
+  # A merged PR vouches only for the commits it had: a reused branch name can hold newer ones.
+  heads="$(gh pr list --head "$branch" --state merged --json headRefOid --jq '.[].headRefOid')" ||
+    echo "couldn't ask GitHub whether $branch's PR merged" >&2
+  for head in $heads; do
+    if in_history_of "$head"; then merged=true; fi
+  done
+fi
+if [ "$merged" = true ]; then
   git -C "$main" branch -D "$branch" >/dev/null && echo "deleted branch $branch"
 else
   echo "kept branch $branch (not merged)"
