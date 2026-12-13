@@ -156,8 +156,8 @@ files. If terrain or buildings changed, say so in the PR and leave the rebuild
 
 `apply` ends with `python -m scripts.wow_verify.build`, which asks
 `static-forever-us` `/data/wow/item/{id}` about every item in `vendorItems.json`,
-`items.json`, `items/otherItems.json`, `dungeons/lootItems.json` and the item pages'
-vendor prices (about 10,500 lookups, five minutes), and writes
+`items.json`, `items/otherItems.json`, `dungeons/lootItems.json`,
+`raidPrep/raidPrep.json` and the item pages' vendor prices (about 10,500 lookups, five minutes), and writes
 `data/verification/*.json`: the two builds, what was confirmed, and every item
 that wasn't. CI requires those files to match the committed data, so run it
 again after any other regeneration of these files and commit what it writes.

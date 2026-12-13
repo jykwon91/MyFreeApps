@@ -85,10 +85,20 @@ def loot_item_claims(documents: list[dict[str, Any]]) -> Claims:
     }
 
 
+def raid_prep_claims(documents: list[dict[str, Any]]) -> Claims:
+    """The names of the raid consumables; the page shows no other item fact from its own file."""
+    return {
+        int(item_id): {"name": item["name"]}
+        for document in documents
+        for item_id, item in document["items"].items()
+    }
+
+
 SOURCES: tuple[ClaimSource, ...] = (
     ClaimSource("vendorItems", _file("vendors/vendorItems.json"), vendor_claims),
     ClaimSource("items", _file("items/items.json"), item_claims),
     ClaimSource("itemPagePrices", _item_page_shards, item_page_claims),
     ClaimSource("otherItems", _file("items/otherItems.json"), other_item_claims),
     ClaimSource("dungeonLootItems", _file("dungeons/lootItems.json"), loot_item_claims),
+    ClaimSource("raidPrepItems", _file("raidPrep/raidPrep.json"), raid_prep_claims),
 )

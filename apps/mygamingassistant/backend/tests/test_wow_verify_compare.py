@@ -49,6 +49,13 @@ def test_an_api_answer_reads_like_the_site_data() -> None:
     }
 
 
+def test_ammunition_has_damage_but_no_weapon_line() -> None:
+    """A trimmed real answer: Thorium Headed Arrow (18042) lists damage and no attack speed."""
+    answer = body()
+    answer["preview_item"]["weapon"] = {"damage": {"min_value": 17, "max_value": 18}}
+    assert api_facts(answer)["weapon"] is None
+
+
 def test_vendor_claims_name_the_standing() -> None:
     document = {
         "standings": ["Hated", "Hostile", "Unfriendly", "Neutral", "Friendly", "Honored"],

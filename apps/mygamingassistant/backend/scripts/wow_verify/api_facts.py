@@ -45,7 +45,8 @@ def _reputation(preview: dict[str, Any]) -> list[str] | None:
 
 def _weapon(preview: dict[str, Any]) -> list[float] | None:
     weapon = preview.get("weapon")
-    if not weapon:
+    # Ammunition lists the damage it adds but no attack speed: it has no weapon line of its own.
+    if not weapon or "attack_speed" not in weapon:
         return None
     damage = weapon["damage"]
     return [damage["min_value"], damage["max_value"], weapon["attack_speed"]["value"] / 1000]
