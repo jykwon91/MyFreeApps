@@ -31,7 +31,7 @@ export async function loadAdvisorData(input: QuestUpgradeInput): Promise<Advisor
       id,
       {
         needs: quest ? quest.objectives.filter((o) => o.kind === "item").map((o) => o.id) : [],
-        step: quest ? preBisQuestStep(quest, () => null, PRE_BIS_PROOF.questSteps) : null,
+        step: quest ? preBisQuestStep(quest, faction, () => null, PRE_BIS_PROOF.questSteps) : null,
       },
     ]),
   );
