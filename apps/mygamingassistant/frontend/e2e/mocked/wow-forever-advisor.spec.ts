@@ -103,7 +103,7 @@ test("ranks what the character isn't doing, and an uploaded bank shows in the ev
   await expect(quests).toContainText(/\d+ raid quests also reward upgrades/);
 
   await page.locator('input[type="file"]').setInputFiles({ name: "Syndicator.lua", mimeType: "text/plain", buffer: Buffer.from(SYNDICATOR) });
-  await cooldown.getByText("How, and what this is based on").click();
+  await cooldown.getByText("What this is based on").click();
   await expect(cooldown).toContainText("You have 2 Mooncloth.");
   await expect(cooldown).toContainText("You have 0 Felcloth.");
 
@@ -111,6 +111,17 @@ test("ranks what the character isn't doing, and an uploaded bank shows in the ev
   await page.reload();
   await expect(cooldown).toContainText("Make Mooncloth", { timeout: 45_000 });
   await expect(page.getByRole("button", { name: "Forget my files" })).toBeVisible();
+});
+
+test("a quest card says what you get, what it replaces and the next step, without opening anything", async ({ page }) => {
+  await openAdvice(page);
+  const card = page.locator('[data-testid="advice-flag"][data-kind="quest-gear"]').first();
+  await expect(card.getByTestId("advice-gets").getByTestId("item-stats")).toBeVisible();
+  await expect(card.getByTestId("advice-gets").locator('[data-testid^="game-icon"]').first()).toBeVisible();
+  await expect(card.getByTestId("advice-replaces")).toContainText("Replaces:");
+  await expect(card.getByTestId("advice-steps").getByRole("listitem").first()).toBeVisible();
+  await expect(card.getByTestId("advice-unconfirmed")).toContainText("Classic");
+  await expect(card.locator("details[open]")).toHaveCount(0);
 });
 
 test("fits a phone with tap-sized controls", async ({ page }) => {

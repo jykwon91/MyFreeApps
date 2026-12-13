@@ -14,8 +14,8 @@ describe("cooldown crafts", () => {
     const flag = byId(advisorInput())["cooldown:18560"];
     expect(flag.title).toBe("Make Mooncloth and sell it");
     expect(flag.evidence.join(" ")).toContain("You have 0 Mooncloth.");
-    expect(flag.evidence.join(" ")).toContain("isn't known");
-    expect(flag.how.join(" ")).toContain("Moonwell");
+    expect(flag.steps.map((s) => s.text).join(" ")).toContain("isn't known");
+    expect(flag.steps.map((s) => s.text).join(" ")).toContain("Moonwell");
   });
 
   it("says nothing when the materials cost more, and says so when there's no price", () => {
@@ -27,7 +27,7 @@ describe("cooldown crafts", () => {
   it("uses the addon's reading", () => {
     const input = advisorInput();
     input.log = { savedAt: 1, known: [], cooldowns: { "testy tester": { 18560: { readyAt: input.now / 1000 + 7200, seenAt: 0 } } } };
-    expect(byId(input)["cooldown:18560"].evidence.join(" ")).toContain("On cooldown for about 2 hours");
+    expect(byId(input)["cooldown:18560"].steps.map((s) => s.text).join(" ")).toContain("On cooldown for about 2 hours");
   });
 });
 
@@ -37,8 +37,8 @@ describe("gear", () => {
     const input = advisorInput({ worn: [wornItem("NECK", 1, { item_set: set })], bank: [2] });
     const flag = byId(input)["owned:2"];
     expect(flag.title).toBe("Put on Better Neck (Neck)");
-    expect(flag.evidence).toContain("1 in the bank.");
-    expect(flag.evidence.join(" ")).toContain("turns off a Test Set bonus");
+    expect(flag.steps[0].text).toContain("1 in the bank.");
+    expect(flag.replaces?.warnings.join(" ")).toContain("turns off a Test Set bonus");
   });
 
   it("asks for a look at a stored pre-raid item when what's worn can't be scored", () => {
@@ -87,7 +87,7 @@ describe("quests", () => {
   it("suggests picking one up, and says the reward is Classic data only", () => {
     const [flag] = questFlags({ ...advisorInput(), questLeads: [lead()] }).flags;
     expect(flag.title).toBe('Pick up "A Quest" for Better Neck');
-    expect(flag.evidence.join(" ")).toContain("Classic data only");
+    expect(flag.unconfirmed?.join(" ")).toContain("doesn't list Better Neck as a reward");
   });
 
   it.each([
@@ -136,7 +136,7 @@ describe("missing recipes", () => {
     ] as never;
     const listed = buildAdvice(input).flags.filter((f) => f.group === "recipes");
     expect(listed.map((f) => f.id)).toEqual(["recipe:tailoring:23664", "recipes:197"]);
-    expect(listed[0].how).toEqual(["Train it from a Tailoring trainer at skill 250."]);
+    expect(listed[0].steps.map((s) => s.text)).toContain("Train it from a Tailoring trainer at skill 250.");
     expect(listed[1].title).toBe("1 more Tailoring recipe you don't know");
     expect(listed[1].evidence.join(" ")).toContain("Blizzard also lists 1 that our data has no details for.");
   });

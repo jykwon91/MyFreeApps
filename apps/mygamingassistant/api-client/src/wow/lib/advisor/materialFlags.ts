@@ -37,7 +37,7 @@ export function materialFlags(input: AdvisorInput): CheckResult {
       const itemId = Number(id);
       const price = prices.byId.get(itemId);
       if (!materials.has(itemId) || keep.has(itemId) || entry.unbound === 0 || !price || price.listings < MIN_PRODUCT_LISTINGS) return [];
-      return [{ name: price.name, count: entry.unbound, value: Math.floor(price.marketValue * entry.unbound * (1 - cut)) }];
+      return [{ id: itemId, name: price.name, count: entry.unbound, value: Math.floor(price.marketValue * entry.unbound * (1 - cut)) }];
     })
     .sort((a, b) => b.value - a.value);
   const total = idle.reduce((sum, m) => sum + m.value, 0);
@@ -47,13 +47,18 @@ export function materialFlags(input: AdvisorInput): CheckResult {
     id: "materials",
     kind: "materials",
     group: "gold",
+    icon: { kind: "item", itemId: idle[0].id },
     title: "Sell materials you aren't using",
     why: `About ${formatMoney(total)} after the auction cut, from ${idle.length} kind${idle.length === 1 ? "" : "s"} of material.`,
-    evidence: [
-      ...idle.slice(0, IDLE_MATERIALS_LISTED).map((m) => `${m.count}x ${m.name}: ${formatMoney(m.value)}`),
-      ...(rest > 0 ? [`and ${rest} more.`] : []),
+    steps: [
+      {
+        text: "List these on the auction house",
+        refs: idle.slice(0, IDLE_MATERIALS_LISTED).map((m) => ({ kind: "item" as const, id: m.id, name: m.name, count: m.count, note: formatMoney(m.value) })),
+      },
+      ...(rest > 0 ? [{ text: `and ${rest} more.` }] : []),
+      { text: "Keep anything you plan to level a profession with." },
     ],
-    how: ["List them on the auction house.", "Reagents of recipes you know and items your quests ask for are left out. Keep anything you plan to level a profession with."],
+    evidence: ["Reagents of recipes you know and items your quests ask for are left out."],
     links: [{ label: "Auction house prices", to: "/wow-forever/auction-house" }],
     sources: ["bags", "prices", "character"],
     value: total,

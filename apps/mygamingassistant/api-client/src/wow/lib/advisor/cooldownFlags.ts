@@ -2,6 +2,8 @@
 import { formatMoney } from "../../gold/goldFarms";
 import { professionLabel } from "../itemPages/craftedText";
 import { craftProfit } from "./craftProfit";
+import { materialLines } from "./materialLines";
+import { recipeHow } from "./recipeHow";
 import { knownSpells, ownedCount, professionOf } from "./characterFacts";
 import type { AdviceFlag } from "../../types/advisor/adviceFlag";
 import type { AdvisorInput } from "../../types/advisor/advisorInput";
@@ -29,6 +31,11 @@ function readiness({ character, log, now }: AdvisorInput, craft: CooldownCraft):
   return `On cooldown for about ${cooldownText(Math.max(left, MS_PER_HOUR))} more, going by the addon's last reading.`;
 }
 
+function learnSteps(input: AdvisorInput, craft: CooldownCraft) {
+  const recipe = input.recipeBook.find((r) => r.key === `${craft.profession}:${craft.spell}`);
+  return recipe ? recipeHow(input, recipe, craft.spell) : [{ text: "How to learn it isn't in our data." }];
+}
+
 function flagFor(input: AdvisorInput, craft: CooldownCraft, known: boolean, { profit, sale, cost }: CraftProfit): AdviceFlag {
   const label = professionLabel(craft.profession as CraftedBy["profession"]);
   const stock = [...craft.reagents, craft.creates].flatMap((item) => {
@@ -40,18 +47,24 @@ function flagFor(input: AdvisorInput, craft: CooldownCraft, known: boolean, { pr
     id: `cooldown:${craft.spell}`,
     kind: "cooldown",
     group: "gold",
+    icon: { kind: "item", itemId: craft.creates.id },
+    gets: { label: "You make", itemId: craft.creates.id, name: craft.creates.name, item: input.items.get(craft.creates.id) },
     title: known ? `Make ${craft.creates.name} and sell it` : `Learn ${craft.name}, then sell ${craft.creates.name}`,
     why: `About ${formatMoney(profit)} profit each time, once every ${cooldownText(craft.cooldownMs)}.`,
     evidence: [
       `${craft.creates.name} brings in ${formatMoney(sale)} after the auction cut; ${materials} costs ${formatMoney(cost)}.`,
       ...stock,
       known ? `You know the recipe (${label}).` : `It isn't in your known ${label} recipes.`,
-      readiness(input, craft),
     ],
-    how: [
-      craft.item ? `Use ${craft.item.name} with ${materials}.` : `Craft it in your ${label} window with ${materials}.`,
-      ...(craft.focus ? [`You have to be standing by a ${craft.focus}.`] : []),
-      ...(craft.shared === null ? [] : ["It shares its cooldown with other transmutes: make whichever pays most."]),
+    steps: [
+      ...(known ? [] : learnSteps(input, craft)),
+      craft.item
+        ? { text: "Use this, with the materials below", refs: [{ kind: "item" as const, id: craft.item.id, name: craft.item.name }] }
+        : { text: `Craft it in your ${label} window` },
+      ...materialLines(input, craft.reagents),
+      ...(craft.focus ? [{ text: `You have to be standing by a ${craft.focus}.` }] : []),
+      { text: readiness(input, craft) },
+      ...(craft.shared === null ? [] : [{ text: "It shares its cooldown with other transmutes: make whichever pays most." }]),
     ],
     links: [{ label: `${craft.creates.name} prices`, to: `/wow-forever/items/${craft.creates.id}` }],
     sources: input.bags ? ["character", "prices", "bags"] : ["character", "prices"],

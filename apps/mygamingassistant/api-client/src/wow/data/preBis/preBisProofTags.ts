@@ -8,8 +8,8 @@ import type { ProvenanceTag } from "../../types/provenance/provenanceTag";
  * have items, recipes and quest rewards, but no loot tables, vendors, quest
  * givers, recipe sources or dungeon journal.
  */
-const classic = (detail: string): ProvenanceTag => ({ provenance: PROVENANCE.classic, detail });
-const client = (detail: string): ProvenanceTag => ({ provenance: PROVENANCE.client, detail });
+const classic = (detail: string): ProvenanceTag & { detail: string } => ({ provenance: PROVENANCE.classic, detail });
+const client = (detail: string): ProvenanceTag & { detail: string } => ({ provenance: PROVENANCE.client, detail });
 
 export const PRE_BIS_PROOF = {
   bossDrop: classic("Who drops it and how often. Forever publishes no loot tables."),
