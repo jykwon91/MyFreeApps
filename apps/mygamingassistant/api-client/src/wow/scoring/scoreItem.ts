@@ -1,8 +1,9 @@
 import type { SpecRole } from "../data/classes";
 import { isRangedWeaponSlot, isWeaponSlot } from "../data/itemSlots";
-import { STAT_KEYS, STAT_LABELS, type StatKey } from "../data/statKeys";
+import { STAT_KEYS, STAT_LABELS } from "../data/statKeys";
 import type { StatWeights } from "../data/weights/statWeights";
 import { hitCapRuleFor, usefulHit } from "./hitCap";
+import { amountPerPct, statWeight } from "./ratings";
 import type { ItemScore, ScoreRow } from "./scoreTypes";
 import { weaponDps } from "./weaponDps";
 import type { CompareItem } from "../types/compareItem";
@@ -33,18 +34,29 @@ function makeRow(
   return { key, label, amount, countedAmount, weight, points: round(countedAmount * weight) };
 }
 
-function statRow(key: StatKey, amount: number, ctx: ScoreContext, notes: string[]): ScoreRow {
+/** The stat rows, with hit (percent and rating together) counted only up to the role's cap. */
+function statRows(item: CompareItem, ctx: ScoreContext, notes: string[]): ScoreRow[] {
   const rule = hitCapRuleFor(ctx.role);
-  let counted = amount;
-  if (key === rule.stat) {
-    counted = usefulHit(amount, ctx.currentHitPct, rule.capPct);
-    if (counted < amount) {
-      notes.push(
-        `Only ${round(counted)}% of this item's ${rule.label} counts — you'd pass the ${rule.capPct}% cap.`,
-      );
+  const rows: ScoreRow[] = [];
+  let hitPct = 0;
+  let countedHitPct = 0;
+  for (const key of STAT_KEYS) {
+    const amount = item.stats[key];
+    if (amount === undefined || amount === 0) continue;
+    let counted = amount;
+    const perPct = amountPerPct(key, rule.stat);
+    if (perPct !== null) {
+      const room = usefulHit(hitPct + amount / perPct, ctx.currentHitPct, rule.capPct) - countedHitPct;
+      hitPct += amount / perPct;
+      if (room < amount / perPct) counted = room * perPct;
+      countedHitPct += counted / perPct;
     }
+    rows.push(makeRow(key, STAT_LABELS[key], amount, counted, statWeight(key, ctx.weights)));
   }
-  return makeRow(key, STAT_LABELS[key], amount, counted, ctx.weights.stats[key]);
+  if (countedHitPct < hitPct) {
+    notes.push(`Only ${round(countedHitPct)}% of this item's ${rule.label} counts — you'd pass the ${rule.capPct}% cap.`);
+  }
+  return rows;
 }
 
 function weaponRow(item: CompareItem, weights: StatWeights): ScoreRow | null {
@@ -68,11 +80,7 @@ export function scoreItem(item: CompareItem, ctx: ScoreContext): ItemScore {
   const weapon = weaponRow(item, ctx.weights);
   if (weapon) rows.push(weapon);
 
-  for (const key of STAT_KEYS) {
-    const amount = item.stats[key];
-    if (amount === undefined || amount === 0) continue;
-    rows.push(statRow(key, amount, ctx, notes));
-  }
+  rows.push(...statRows(item, ctx, notes));
 
   if (item.armor !== null && item.armor > 0) {
     rows.push(makeRow("armor", "Armor", item.armor, item.armor, ctx.weights.armor));

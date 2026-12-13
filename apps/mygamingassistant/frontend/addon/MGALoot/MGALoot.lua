@@ -101,9 +101,6 @@ local CHANCE_STAT = {
   ITEM_MOD_PARRY_RATING_SHORT = "parry_pct",
   ITEM_MOD_BLOCK_RATING_SHORT = "block_pct",
 }
--- Rating for 1%, for when the tooltip has no percent. Crit is from a Forever tooltip (Purified Gnarlybark Staff:
--- 14 rating, "1.0%"); hit is an unconfirmed estimate. Dodge, parry and block have no known figure.
-local RATING_PER_PCT = { crit_pct = 14, spell_crit_pct = 14, hit_pct = 10, spell_hit_pct = 10 }
 -- Forever's plain hit and crit count for spells too, so each is worth the better of the two weights.
 local ALSO_SPELL = { hit_pct = "spell_hit_pct", crit_pct = "spell_crit_pct" }
 -- The same chances as the tooltip writes them. Spell lines come first: "to hit with spells" also starts "to hit".
@@ -572,7 +569,7 @@ local function score(link, equipLoc, w, level, bare)
     elseif STAT[key] then
       total = total + amount * (w.stats[STAT[key]] or 0)
     elseif CHANCE_STAT[key] then
-      rated[CHANCE_STAT[key]] = { amount = amount, name = _G[key] or key }
+      rated[CHANCE_STAT[key]] = amount
     elseif vsStat and VS_BASE[vsStat] then
       local share = creatureShare(level, vsKind)
       total = total + amount * (w.stats[VS_BASE[vsStat]] or 0) * share
@@ -613,14 +610,9 @@ local function score(link, equipLoc, w, level, bare)
       uncountedLine = uncountedLine or line:match("^([^:]+):")
     end
   end
+  -- With no percent on the tooltip, the client's rating table says what the rating buys (Data.lua).
   for stat, rating in pairs(rated) do
-    if not written[stat] then
-      if RATING_PER_PCT[stat] then
-        written[stat] = rating.amount / RATING_PER_PCT[stat]
-      elseif not chance[stat] then
-        table.insert(notes, { text = rating.name .. " has no known % value, so it counts 0", value = 0 })
-      end
-    end
+    written[stat] = written[stat] or rating / MGALootRatingPerPct[stat]
   end
   -- The item's own chance and its effect's are the same one seen twice: the higher counts, never both.
   for stat, pct in pairs(written) do

@@ -74,7 +74,7 @@ SKIPPED_SLOTS = frozenset({"shirt", "tabard"})
 # Developer, placeholder and NPC-only items the client still carries.
 JUNK_NAME = re.compile(
     r"^\d+ |^Monster - |\[PH\]|\bPH\b|^\[TMP\]|^Deprecated |\bDEPRECATED\b|\bUNUSED\b|^OLD |^NPC |^QA"
-    r"|(?i:\btest\b)"
+    r"|(?i:\btest(?:ing)?\b)"
 )
 ALL_CLASSES_MASK = sum(CLASS_ID_BY_BIT)
 

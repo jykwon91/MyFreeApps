@@ -1,5 +1,6 @@
 /** Better gear the character owns but isn't wearing, and pre-raid picks it could still get. Pure. */
 import { GEAR_SLOT_GROUPS } from "../../data/gear/gearSlotGroups";
+import { RATING_CONVERSIONS } from "../../data/combatRatings";
 import { isPreRaidWay } from "../preBis/itemWays";
 import { preBisWaySummary } from "../preBis/preBisWaySummary";
 import { whereText } from "./characterFacts";
@@ -68,7 +69,10 @@ function unjudged(input: AdvisorInput, flagged: ReadonlySet<number>): string[] {
   return Object.entries(input.bags?.items ?? {}).flatMap(([id, entry]) => {
     const item = input.items.get(Number(id));
     if (!item || flagged.has(item.id) || entry.bags + entry.bank + entry.mail === 0 || !usableGroup(input, item)) return [];
-    return Object.keys(item.stats).some((stat) => stat.endsWith("_rating") && !(stat in input.weights.stats)) ? [item.name] : [];
+    const unscored = Object.keys(item.stats).some(
+      (stat) => stat.endsWith("_rating") && !(stat in RATING_CONVERSIONS) && !(stat in input.weights.stats),
+    );
+    return unscored ? [item.name] : [];
   });
 }
 
@@ -132,7 +136,7 @@ export function gearFlags(input: AdvisorInput): CheckResult {
   }
   const unweighed = unjudged(input, owned);
   if (unweighed.length > 0) {
-    result.unknowns.push({ id: "gear:ratings", title: "Stored gear the score can't fully judge", reason: `It doesn't weigh their hit or crit rating, so compare in game: ${unweighed.join(", ")}.` });
+    result.unknowns.push({ id: "gear:ratings", title: "Stored gear the score can't fully judge", reason: `It doesn't weigh their expertise or defense rating, so compare in game: ${unweighed.join(", ")}.` });
   }
   if (!input.bags) {
     result.unknowns.push({ id: "gear:owned", title: "Better gear you already own", reason: "Blizzard doesn't publish bags or bank. Add your Syndicator file." });

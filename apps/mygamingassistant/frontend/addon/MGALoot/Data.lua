@@ -120,6 +120,7 @@ MGALootData = {
     },
   },
 }
+MGALootRatingPerPct = {block_pct = 5, crit_pct = 14, dodge_pct = 12, haste_pct = 10, hit_pct = 10, parry_pct = 15, spell_crit_pct = 14, spell_haste_pct = 10, spell_hit_pct = 10}
 MGALootCreatureShare = {
   [0] = {BEAST = 0.52, DEMON = 0.05, DRAGONKIN = 0, ELEMENTAL = 0.01, HUMANOID = 0.34, MECHANICAL = 0.01, UNDEAD = 0.08},
   [10] = {BEAST = 0.44, DEMON = 0, DRAGONKIN = 0.01, ELEMENTAL = 0.02, HUMANOID = 0.49, MECHANICAL = 0.01, UNDEAD = 0.04},
