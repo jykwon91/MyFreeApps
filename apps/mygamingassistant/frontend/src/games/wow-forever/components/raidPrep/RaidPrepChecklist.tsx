@@ -102,7 +102,7 @@ export default function RaidPrepChecklist({ raid, prep, sources, settings, onCha
             {levelText(settings.level)}
           </p>
         </div>
-        {raid.attunement ? <RaidAttunement steps={steps} ticks={ticks} hasKey={hasKey} onToggleKey={() => have.toggle(String(DRAKEFIRE_AMULET))} /> : null}
+        {raid.attunement ? <RaidAttunement steps={steps} faction={settings.faction} ticks={ticks} hasKey={hasKey} onToggleKey={() => have.toggle(String(DRAKEFIRE_AMULET))} /> : null}
       </RaidPrepSection>
       <RaidPrepSection {...section("gear")}>
         {ready ? <RaidGearSummary plan={ready} have={have} worn={worn} /> : planFallback}

@@ -12,6 +12,7 @@ import { PLAN_STOP_KIND } from "../../types/goalPlanner/planStopKind";
 import type { PlanNote } from "../../types/goalPlanner/planNote";
 import type { PlanStop } from "../../types/goalPlanner/planStop";
 import type { PlannerProfession } from "../../types/goalPlanner/plannerProfession";
+import { servesSide } from "../npcs/npcSides";
 import type { StopOption } from "../../types/goalPlanner/stopOption";
 import type { TaughtRecipe } from "../../types/goalPlanner/taughtRecipe";
 import type { ItemSources } from "../../types/recipeSources";
@@ -30,7 +31,7 @@ export function recipeItemPlaces(sources: ItemSources, faction: PlayerFaction): 
   const vendors = sources.vendors.filter((v) => canBuyFrom(v.faction, faction));
   if (vendors.length) return { detail: "Sold by a vendor", options: vendors.map(vendorOption), bought: true };
   const quests = sources.quests.filter((q) => canBuyFrom(q.side, faction));
-  const givers = quests.flatMap((q) => q.givers.map((g, i) => ({ quest: q, option: questGiverOption(g, i) })));
+  const givers = quests.flatMap((q) => q.givers.filter((g) => servesSide(g, faction)).map((g, i) => ({ quest: q, option: questGiverOption(g, i) })));
   if (givers.length) {
     const titles = [...new Set(quests.map((q) => q.title))].join(" or ");
     return { detail: `Quest reward: ${titles}`, options: givers.map((g) => g.option), bought: false };

@@ -1,6 +1,12 @@
 [
   {
     "date": "2026-12-13",
+    "title": "Quest givers now match your faction",
+    "summary": "Pre-raid BiS, Best gear, the advisor, raid prep, dungeon quest lines, item pages and the Dungeon Quests addon (2.10.1) could name the other side's quest giver or turn-in, such as Kartosh in Stonard for an Alliance warlock. They now name yours, from Classic NPC data.",
+    "to": "/wow-forever/pre-bis"
+  },
+  {
+    "date": "2026-12-13",
     "title": "Raid preparation: what to do before each raid",
     "summary": "Barrow Deeps (10), Hyjal Summit (20) and Onyxia (40): a tickable list in order for your class, with the Onyxia attunement, gear still missing, enchants and consumables.",
     "to": "/wow-forever/raid-prep"

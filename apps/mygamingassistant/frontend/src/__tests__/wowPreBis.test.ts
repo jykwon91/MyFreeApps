@@ -94,7 +94,7 @@ describe("a class quest in a dungeon the data doesn't place", () => {
   };
 
   it("sends the voodoo feathers to Sunken Temple", () => {
-    const step = preBisQuestStep(quest as never, () => null, proofOf());
+    const step = preBisQuestStep(quest as never, "A", () => null, proofOf());
     expect(step.instanceId).toBe(109);
     expect(step.objectives[0].insideDungeon).toBe(true);
   });

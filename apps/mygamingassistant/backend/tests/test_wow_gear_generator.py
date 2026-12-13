@@ -128,8 +128,14 @@ class TestQuestRewards:
             _quest(3, RewItemId1=500),
             _quest(4, RewItemId1=500),
         ]
-        out = quest_rewards(rows, listed_quests={1, 2, 4}, gear_ids={500}, skip={4})
+        out = quest_rewards(rows, listed_quests={1, 2, 4}, gear_ids={500}, skip={4}, npc_sides={})
         assert out == {500: [["Quest 2", 8, 8, "N", "warlock"], ["Quest 1", 10, 12, "A", ""]]}
+
+
+    def test_npcs_of_one_side_narrow_a_quest_any_race_may_take(self) -> None:
+        rows = [_quest(1, RewItemId1=500)]
+        out = quest_rewards(rows, listed_quests={1}, gear_ids={500}, skip=set(), npc_sides={1: "H"})
+        assert out == {500: [["Quest 1", 10, 12, "H", ""]]}
 
 
 class TestRaidGatedQuests:

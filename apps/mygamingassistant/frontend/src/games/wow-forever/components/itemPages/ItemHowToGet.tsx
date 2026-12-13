@@ -42,9 +42,9 @@ export default function ItemHowToGet({ page, faction, zoneId, level }: ItemHowTo
         return <FoodVendorList vendors={sources.vendors} faction={faction} zoneId={zoneId} />;
       case ITEM_SOURCE_SECTION.quest:
         return yours.length ? (
-          <ItemQuestList quests={yours} otherFaction={null} />
+          <ItemQuestList faction={faction} quests={yours} otherFaction={null} />
         ) : (
-          <ItemQuestList quests={quests} otherFaction={other} />
+          <ItemQuestList faction={faction} quests={quests} otherFaction={other} />
         );
       case ITEM_SOURCE_SECTION.dungeon:
         return <InstanceDropList drops={dungeon} more={raid.length ? 0 : moreInstanceDrops} note="" />;

@@ -42,7 +42,7 @@ export default function DungeonQuestList({ dungeon, faction }: DungeonQuestListP
       </View>
       <View>
         {shown.map((quest) => (
-          <DungeonQuestRow key={quest.id} quest={quest} />
+          <DungeonQuestRow key={quest.id} quest={quest} faction={faction} />
         ))}
       </View>
     </FoldingSection>

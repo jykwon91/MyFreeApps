@@ -1,5 +1,6 @@
 import { questsFor } from "../../food/recipeSources";
 import { isAuctionable } from "../itemPages/auctionable";
+import { npcFor } from "../npcs/npcSides";
 import { professionLabel } from "../itemPages/craftedText";
 import { itemSourceSections, splitInstanceDrops } from "../itemPages/itemSourceSections";
 import { noSourceText } from "../itemPages/noSourceText";
@@ -33,7 +34,7 @@ export function itemPlace(page: ItemPage, { faction, classId, level }: PlaceSeek
       return { kind: "vendor", place: vendor.zoneName, detail: `Buy from ${vendor.name}, ${at(vendor)}` };
     }
     if (section === "quest" && quest) {
-      const giver = quest.givers[0];
+      const giver = npcFor(quest.givers, faction);
       if (!giver) return { kind: "quest", place: "Quests", detail: `${quest.title} (level ${quest.level})` };
       return { kind: "quest", place: giver.zoneName, detail: `${quest.title} (level ${quest.level}), from ${giver.name}, ${at(giver)}` };
     }

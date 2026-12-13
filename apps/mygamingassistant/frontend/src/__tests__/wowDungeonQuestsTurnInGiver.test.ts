@@ -4,6 +4,7 @@ import type { QuestGiver } from "@mygamingassistant/api-client/wow/types/dungeon
 
 const giver = (id: number, name: string, x = 50): QuestGiver => ({
   kind: "npc",
+  side: null,
   id,
   name,
   place: { zoneId: 1436, zoneName: "Westfall", subzone: "", x, y: 47 },

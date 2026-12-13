@@ -103,7 +103,7 @@ export async function loadPreBisSlots(ranking: GearRanking, settings: GearSettin
       rewardChoices.set(id, quest.choices.map((c) => c.id));
       const before = await Promise.all(quest.chain.map((step) => loadQuestDetail(step.id)));
       const all = [...before.flatMap((b) => (b.quest ? [b.quest] : [])), quest];
-      chains.set(id, all.map((q) => preBisQuestStep(q, (name) => spots.get(name) ?? null, questProof(proofs, q.id, null))));
+      chains.set(id, all.map((q) => preBisQuestStep(q, settings.faction, (name) => spots.get(name) ?? null, questProof(proofs, q.id, null))));
     }),
   );
 

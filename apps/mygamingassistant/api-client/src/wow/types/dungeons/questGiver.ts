@@ -1,8 +1,9 @@
+import type { Sided } from "../npcs/sided";
 import type { QuestGiverPlace } from "./questGiverPlace";
 import type { QuestTargetKind } from "./questTargetKind";
 
 /** Who (or what) starts a quest (Classic data). */
-export interface QuestGiver {
+export interface QuestGiver extends Sided {
   kind: QuestTargetKind;
   /** The creature, object or item id (an item's id shows its icon). */
   id: number;

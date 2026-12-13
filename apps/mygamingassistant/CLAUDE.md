@@ -942,6 +942,16 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
   then `NextQuestId`, then quests whose `PrevQuestId` is this one; same side,
   no loops, `MAX_CHAIN`). Quest-database shards carry a `steps` table naming
   every quest in their quests' lines, because a line spans shards.
+- **Never name an NPC of the other side.** Anywhere a page picks one quest
+  giver or turn-in out of several, pick with `npcFor(list, faction)`
+  (`api-client/src/wow/lib/npcs/npcSides.ts`), never `list[0]`. Quest shards
+  carry no side per NPC: `scripts/wow_npc_sides` writes
+  `data/npcs/classic/npcSides.json` from the cmangos `Faction` and the Classic
+  `FactionTemplate` table (Classic only; never guess from a name). Item, food,
+  crafting and World Map rows have their own side column. A quest whose givers
+  all serve one side is that side's, whatever its race list says
+  (`questSideFor`; `wow_gear` applies the same rule, so it runs after
+  `wow_npc_sides`). `wowNpcFaction.test.ts` sweeps every class and faction.
 - **The client empties its quest cache when Forever patches.** Seen rows the
   new cache lacks are kept from the last committed file (`merge_seen`,
   `earlier_seen`), each with its own `seenOn`; never delete

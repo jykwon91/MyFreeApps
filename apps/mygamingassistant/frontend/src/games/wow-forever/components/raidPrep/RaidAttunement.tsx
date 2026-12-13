@@ -1,3 +1,4 @@
+import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
 import { Link } from "react-router-dom";
 import PreBisMapLink from "@/games/wow-forever/components/preBis/PreBisMapLink";
 import RaidPrepTick from "@/games/wow-forever/components/raidPrep/RaidPrepTick";
@@ -13,6 +14,7 @@ import type { RaidPrepAttunementStep } from "@mygamingassistant/api-client/wow/t
 
 interface RaidAttunementProps {
   steps: readonly RaidPrepAttunementStep[];
+  faction: PlayerFaction;
   ticks: Checklist;
   /** The amulet is in hand, so the whole chain is done. */
   hasKey: boolean;
@@ -20,8 +22,8 @@ interface RaidAttunementProps {
 }
 
 /** The Onyxia quest chain in order, one tick per quest; having the amulet finishes all of it. */
-export default function RaidAttunement({ steps, ticks, hasKey, onToggleKey }: RaidAttunementProps) {
-  const details = useAttunement(steps);
+export default function RaidAttunement({ steps, faction, ticks, hasKey, onToggleKey }: RaidAttunementProps) {
+  const details = useAttunement(steps, faction);
   return (
     <div className="space-y-2 rounded-xl border bg-card p-3">
       <RaidPrepTick checked={hasKey} onToggle={onToggleKey}>

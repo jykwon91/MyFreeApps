@@ -1,5 +1,6 @@
 import { questsForFaction } from "./describeQuest";
 import { skillKey } from "./questSkill";
+import { npcFor } from "../npcs/npcSides";
 import type { DungeonQuest } from "../../types/dungeons/dungeonQuest";
 import type { QuestLine } from "../../types/dungeons/questLine";
 import type { PlayerFaction } from "../../types/worldMap";
@@ -21,7 +22,7 @@ export function questLines(quests: readonly LineQuest[], faction: PlayerFaction)
   for (const q of shown) {
     if (passedThrough.has(q.id)) continue;
     const before = questsForFaction(q.pickupSteps, faction);
-    const final = { id: q.id, title: q.title, level: q.level, minLevel: q.minLevel, giver: q.givers[0] ?? null, dungeonQuest: true };
+    const final = { id: q.id, title: q.title, level: q.level, minLevel: q.minLevel, giver: npcFor(q.givers, faction), dungeonQuest: true };
     // Dungeon quests with exactly the same quests before them (and the same classes and profession need) share one line.
     const key = before.length > 0 ? `${before.map((s) => s.id).join(",")}|${[...q.classes].sort().join(",")}|${skillKey(q.skill)}` : `alone:${q.id}`;
     const shared = lines.get(key);
@@ -35,7 +36,7 @@ export function questLines(quests: readonly LineQuest[], faction: PlayerFaction)
       classes: q.classes,
       skill: q.skill,
       steps: [
-        ...before.map((s) => ({ id: s.id, title: s.title, level: s.level, minLevel: s.minLevel, giver: s.giver, dungeonQuest: dungeonIds.has(s.id) })),
+        ...before.map((s) => ({ id: s.id, title: s.title, level: s.level, minLevel: s.minLevel, giver: npcFor(s.givers, faction), dungeonQuest: dungeonIds.has(s.id) })),
         final,
       ],
     });

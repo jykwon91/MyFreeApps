@@ -102,7 +102,7 @@ export default function QuestDetailView({ quest, dungeonSlug }: QuestDetailViewP
 
         {quest.enders.length > 0 ? (
           <QuestFact label={QUEST_PAGE_COPY.handIn} tag={CLASSIC_QUEST_TAG}>
-            <p className="text-sm">{quest.enders.join(", ")}</p>
+            <p className="text-sm">{quest.enders.map((e) => e.name).join(", ")}</p>
           </QuestFact>
         ) : null}
       </div>

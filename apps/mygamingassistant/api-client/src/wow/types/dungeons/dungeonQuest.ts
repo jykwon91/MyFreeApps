@@ -1,3 +1,4 @@
+import type { QuestEnder } from "./questEnder";
 import type { WowClassId } from "../../data/classes";
 import type { QuestChainStep } from "./questChainStep";
 import type { QuestGiver } from "./questGiver";
@@ -43,7 +44,7 @@ export interface DungeonQuest {
   /** You choose one of these. */
   choices: readonly QuestReward[];
   /** Who takes it back (Classic names). */
-  enders: readonly string[];
+  enders: readonly QuestEnder[];
   /** The day the operator's client last wrote its quest cache (YYYY-MM-DD), or null when it hasn't seen this quest. */
   seenOn: string | null;
 }

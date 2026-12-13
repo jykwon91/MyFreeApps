@@ -57,6 +57,7 @@ from scripts.wow_gear.loot import (
 )
 from scripts.wow_gear.raid_gate import quest_reward_ids, raid_gated_quests, raid_given_quests
 from scripts.wow_items.forever_items import BIND_ON_PICKUP, ITEM_FLAG_DEPRECATED, ForeverItemTables, hotfix_cache_path, load_forever_item_tables
+from scripts.wow_npc_sides.quest_sides import load_quest_npc_sides
 from scripts.wow_paths import WOW_DATA_DIR
 from scripts.wow_world_map.factions import ALLIANCE, HORDE, FactionTemplate
 from scripts.wow_world_map.quests import quest_classes, quest_side
@@ -72,6 +73,8 @@ from scripts.wow_world_map.sources import (
 from scripts.wow_world_map.sql_dump import read_dump
 
 DATA_DIR = WOW_DATA_DIR / "gear"
+QUEST_DIR = WOW_DATA_DIR / "quests" / "classic"
+NPC_SIDES_PATH = WOW_DATA_DIR / "npcs" / "classic" / "npcSides.json"
 FACTS_PATH = DATA_DIR / "gearFacts.json"
 CLASSIC_DIR = DATA_DIR / "classic"
 SOURCES_PATH = CLASSIC_DIR / "gearSources.json"
@@ -277,12 +280,16 @@ def quest_rewards(
     listed_quests: set[int],
     gear_ids: set[int],
     skip: set[int],
+    npc_sides: Mapping[int, str],
 ) -> dict[int, list[list[Any]]]:
-    """Item id -> [[title, min level, quest level, side, classes], ...] for quests the World Map lists, minus ``skip``."""
+    """Item id -> [[title, min level, quest level, side, classes], ...] for quests the World Map lists, minus ``skip``.
+
+    ``npc_sides`` narrows a quest only one side's NPCs give or take, whatever its race mask says.
+    """
     rewards: dict[int, list[list[Any]]] = defaultdict(list)
     for quest in quest_rows:
         quest_id = as_int(quest["entry"])
-        side = quest_side(as_int(quest["RequiredRaces"]))
+        side = npc_sides.get(quest_id) or quest_side(as_int(quest["RequiredRaces"]))
         if quest_id not in listed_quests or quest_id in skip or side is None:
             continue
         min_level = as_int(quest["MinLevel"])
@@ -414,7 +421,7 @@ def _classic_sources(
     gated, raid_items = _gated_quests(tables, maps_of, creature_loot, references, instance_types)
     crafted_in_raids = raid_crafted(crafting, raid_items) & gear_ids
     gated_rewards = set().union(*(quest_reward_ids(q) for q in tables["quest_template"] if as_int(q["entry"]) in gated))
-    quests = quest_rewards(tables["quest_template"], listed, gear_ids, gated)
+    quests = quest_rewards(tables["quest_template"], listed, gear_ids, gated, load_quest_npc_sides(QUEST_DIR, NPC_SIDES_PATH))
     drops, raid_boss = boss_drops(
         tables["creature_template"], maps_of, creature_loot, references, instance_types, encounters, gear_ids,
     )

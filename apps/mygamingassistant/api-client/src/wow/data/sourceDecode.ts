@@ -1,4 +1,5 @@
 import { createInstanceDropDecoder } from "./instanceDropDecode";
+import { questSideFor, toSide } from "../lib/npcs/npcSides";
 import { createSpotDecoder, type SourceCell } from "./spotDecode";
 import type { InstanceDrop } from "../types/itemPages/instanceDrop";
 import type { RawInstanceDrop } from "../types/itemPages/rawInstanceDrop";
@@ -118,10 +119,11 @@ export function createSourceLookup(raw: RawSourcesFile): SourceLookup {
   }
 
   function giver(r: Row): QuestGiver {
-    const [kind, , name, zoneId, subzone, x, y] = r;
+    const [kind, , name, zoneId, subzone, x, y, side] = r;
     return {
       kind: kind === "object" ? "object" : "npc",
       name: String(name),
+      side: toSide(side),
       zoneId: Number(zoneId),
       zoneName: zoneName(Number(zoneId)),
       subzone: String(subzone ?? ""),
@@ -133,13 +135,14 @@ export function createSourceLookup(raw: RawSourcesFile): SourceLookup {
   function quest(id: number): QuestSource | null {
     const row = raw.quests[String(id)];
     if (!row) return null;
-    const [, title, level, side, givers] = row;
+    const [, title, level, side, rawGivers] = row;
+    const givers = (rawGivers as unknown as Row[]).map(giver);
     return {
       id,
       title: String(title),
       level: Number(level),
-      side: side as Faction,
-      givers: (givers as unknown as Row[]).map(giver),
+      side: questSideFor(side as Faction, givers),
+      givers,
     };
   }
 

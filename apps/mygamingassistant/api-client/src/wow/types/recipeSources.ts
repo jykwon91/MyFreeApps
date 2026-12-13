@@ -65,6 +65,8 @@ export interface DropSource {
 
 export interface QuestGiver {
   kind: "npc" | "object";
+  /** Who the NPC serves (Classic data). */
+  side: Faction | null;
   name: string;
   zoneId: number;
   zoneName: string;

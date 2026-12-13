@@ -7,6 +7,8 @@
  * world-only quests; for dungeon quests the detail page can note it.
  */
 import { columnIndexes } from "../dungeons/columnIndexes";
+import { npcSide, questSideFor, stepGiverName } from "../npcs/npcSides";
+import { questEnder } from "../npcs/questEnder";
 import { questSharing } from "../dungeons/questSharing";
 import { chainSteps, seenStep } from "./chainSteps";
 import { classIds, numberOrNull, rows, side, stringOrNull, targetKind } from "./questRowDecode";
@@ -89,14 +91,15 @@ export function decodeQuestDetail(
       const instanceId = numberOrNull(g[giverCol.instance]);
       const insideDungeon = instanceId !== null;
       if (insideDungeon && dungeonInstanceId === null) dungeonInstanceId = instanceId;
-      return [{ kind, id: Number(g[giverCol.id]), name: String(g[giverCol.name]), place, insideDungeon }];
+      const id = Number(g[giverCol.id]);
+      return [{ kind, id, side: npcSide(kind, id), name: String(g[giverCol.name]), place, insideDungeon }];
     });
 
   // A line spans shards, so its steps are named from this shard's `steps` table.
   const chainStep = (id: number): QuestChainStep | null => {
     const r = doc.steps[String(id)];
     if (!r) return null;
-    const classic = { id, title: String(r[stepCol.title]), level: Number(r[stepCol.level]), giver: stringOrNull(r[stepCol.giver]) };
+    const classic = { id, title: String(r[stepCol.title]), level: Number(r[stepCol.level]), giver: stepGiverName(id, stringOrNull(r[stepCol.giver])) };
     return seenStep(classic, seen.quests[String(id)] ?? null, seenCol);
   };
 
@@ -124,12 +127,13 @@ export function decodeQuestDetail(
   }
 
   const givers = decodeGivers(row[col.givers]);
+  const enders = (Array.isArray(row[col.enders]) ? (row[col.enders] as unknown[]) : []).flatMap((k) => questEnder(String(k), target(String(k))?.name));
   return {
     id: questId,
     title: String(seenRow ? seenRow[seenCol.title] : row[col.title]),
     level: Number(seenRow ? seenRow[seenCol.level] : row[col.level]),
     minLevel: Number(seenRow ? seenRow[seenCol.minLevel] : row[col.minLevel]),
-    side: side(row[col.side]),
+    side: questSideFor(side(row[col.side]), givers, enders),
     classes: classIds(row[col.classes]),
     givers,
     chain: chainSteps(row[col.chain], chainStep),
@@ -138,9 +142,7 @@ export function decodeQuestDetail(
     objectives: decodeObjectives(seenRow ? seenRow[seenCol.objectives] : row[col.objectives]),
     rewards: decodeRewards(seenRow ? seenRow[seenCol.rewards] : row[col.rewards]),
     choices: decodeRewards(seenRow ? seenRow[seenCol.choices] : row[col.choices]),
-    enders: (Array.isArray(row[col.enders]) ? (row[col.enders] as unknown[]) : []).flatMap(
-      (k) => target(String(k))?.name ?? [],
-    ),
+    enders,
     seenOn: seenRow ? String(seenRow[seenCol.seenOn]) : null,
     dungeonInstanceId,
     objectiveInstanceId,

@@ -126,6 +126,8 @@ def generators(*, art: bool, hotfix_cache: Path, quest_cache: Path, creature_cac
         ["scripts.wow_raid_prep.build"],
         # The dungeon pages: Classic boss loot and quests, keeping only reward items the Item output above lists.
         ["scripts.wow_dungeons.build", "--quest-cache", str(quest_cache)],
+        # Which side each quest giver and turn-in serves: reads the Quest and Dungeon output above.
+        ["scripts.wow_npc_sides.build"],
         # Reads the Item, Talent and Quest output above (and the World Map's zones).
         ["scripts.wow_changes.build", *cache],
         # The item browser's index, beside the item pages: reads the Item output and the Changes feed above.

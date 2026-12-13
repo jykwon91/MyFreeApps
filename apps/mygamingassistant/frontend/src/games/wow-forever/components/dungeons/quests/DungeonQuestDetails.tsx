@@ -63,7 +63,7 @@ export default function DungeonQuestDetails({ quest, id }: { quest: DungeonQuest
       ) : null}
       {quest.enders.length > 0 ? (
         <QuestFact label={QUEST_PAGE_COPY.handIn} tag={CLASSIC_QUEST_TAG}>
-          <p className="text-sm">{quest.enders.join(", ")}</p>
+          <p className="text-sm">{quest.enders.map((e) => e.name).join(", ")}</p>
         </QuestFact>
       ) : null}
       <Link to={questPageHref(quest.id)} className={DETAIL_LINK} data-testid="view-quest-link">

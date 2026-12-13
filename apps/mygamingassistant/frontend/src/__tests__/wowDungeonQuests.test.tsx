@@ -124,15 +124,15 @@ describe("decodeDungeonQuests", () => {
   it("places givers on their zone, marks inside ones, and names the chain and enders", () => {
     const [quest, letter] = decoded();
     expect(quest.givers).toEqual([
-      { kind: "npc", id: 7, name: "Captain Hale", place: { zoneId: 100, zoneName: "Hillshire", subzone: "Old Hill", x: 56.3, y: 47.5 }, insideDungeon: false },
+      { kind: "npc", id: 7, side: null, name: "Captain Hale", place: { zoneId: 100, zoneName: "Hillshire", subzone: "Old Hill", x: 56.3, y: 47.5 }, insideDungeon: false },
     ]);
     expect(quest.chain).toEqual([
       { id: 1, title: "Lead In", level: 18, giver: "Old Scout" },
       { id: 2, title: "Second Step (Forever)", level: 20, giver: null },
     ]);
-    expect(quest.enders).toEqual(["Captain Hale"]);
+    expect(quest.enders).toEqual([{ name: "Captain Hale", side: null }]);
     expect(quest.classes).toEqual(["warrior"]);
-    expect(letter.givers).toEqual([{ kind: "item", id: 61, name: "Torn Letter", place: null, insideDungeon: true }]);
+    expect(letter.givers).toEqual([{ kind: "item", id: 61, side: null, name: "Torn Letter", place: null, insideDungeon: true }]);
     expect(letter.side).toBe("N");
   });
 
