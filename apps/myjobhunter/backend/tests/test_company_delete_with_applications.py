@@ -27,11 +27,11 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.application.application import Application
-from app.models.application.application_contact import ApplicationContact
 from app.models.application.application_event import ApplicationEvent
 from app.models.application.document import Document
 from app.models.company.company import Company
 from app.models.discovery.discovered_job import DiscoveredJob
+from app.models.people.person import Person
 from app.repositories.application import application_repository
 
 
@@ -66,7 +66,9 @@ async def _add_children(
         occurred_at=dt.datetime.now(dt.timezone.utc),
         source="manual",
     ))
-    db.add(ApplicationContact(user_id=user_id, application_id=application.id, name="Rita Recruiter"))
+    db.add(Person(
+        user_id=user_id, company_id=application.company_id, application_id=application.id, name="Rita Recruiter",
+    ))
     db.add(Document(
         user_id=user_id,
         application_id=application.id,
@@ -160,7 +162,7 @@ class TestDeleteCompanyWithApplications:
         for application_id in (first_id, second_id):
             assert await _count_rows(db, Application, id=application_id) == 0
             assert await _count_rows(db, ApplicationEvent, application_id=application_id) == 0
-            assert await _count_rows(db, ApplicationContact, application_id=application_id) == 0
+            assert await _count_rows(db, Person, company_id=company_id) == 0
             assert await _count_rows(db, Document, application_id=application_id) == 0
         removed_keys = {call.args[0] for call in get_storage.return_value.delete_file.call_args_list}
         assert removed_keys == {"documents/first.pdf", "documents/second.pdf"}

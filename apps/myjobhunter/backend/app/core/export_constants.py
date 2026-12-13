@@ -26,7 +26,7 @@ EXPORTED_TABLE_SECTIONS: Final[dict[str, str]] = {
     "research_sources": "research_sources",
     "applications": "applications",
     "application_events": "application_events",
-    "application_contacts": "application_contacts",
+    "people": "people",
     "documents": "documents",
     "job_board_credentials": "job_board_credentials",
     "resume_upload_jobs": "resume_upload_jobs",
@@ -78,7 +78,7 @@ EXPORT_EXCLUDED_COLUMNS: Final[dict[str, dict[str, str]]] = {
     "research_sources": {"user_id": _OWNER_FK},
     "applications": {"user_id": _OWNER_FK},
     "application_events": {"user_id": _OWNER_FK},
-    "application_contacts": {"user_id": _OWNER_FK},
+    "people": {"user_id": _OWNER_FK},
     "documents": {"user_id": _OWNER_FK},
     "job_board_credentials": {
         "user_id": _OWNER_FK,

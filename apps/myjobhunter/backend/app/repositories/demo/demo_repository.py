@@ -420,7 +420,7 @@ async def delete_demo_user_cascade(
 
     Because every domain table has ``ON DELETE CASCADE`` on its
     ``user_id`` FK, a single ``DELETE FROM users WHERE id = :id``
-    cleans up applications, application_events, application_contacts,
+    cleans up applications, application_events, people,
     documents, companies, profiles, work_history, education, skills,
     screening_answers, resume_upload_jobs, and resume refinement
     tables in one shot. Auth-event rows persist intentionally —

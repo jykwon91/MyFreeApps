@@ -14,9 +14,9 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.application.application import Application
-from app.models.application.application_contact import ApplicationContact
 from app.models.application.application_event import ApplicationEvent
 from app.models.company.company import Company
+from app.models.people.person import Person
 from app.models.user.user import User
 from app.services.user import account_deletion_service
 from tests.test_account_deletion_files import (  # noqa: F401  (fixtures + helpers shared with the files tests)
@@ -46,7 +46,7 @@ async def _user_with_applications(db: AsyncSession) -> User:
             user_id=user.id, application_id=application.id, event_type="applied",
             occurred_at=datetime.now(timezone.utc), source="manual",
         ))
-        db.add(ApplicationContact(user_id=user.id, application_id=application.id, name="Recruiter"))
+        db.add(Person(user_id=user.id, company_id=company.id, application_id=application.id, name="Recruiter"))
     # A soft-deleted application still holds its company, so it has to go too.
     db.add(Application(
         user_id=user.id, company_id=company.id, role_title="Old", deleted_at=datetime.now(timezone.utc),
@@ -65,7 +65,7 @@ async def test_deleting_an_account_with_companies_and_applications_leaves_no_row
 
     assert response.status_code == 204
     assert not await _user_exists(db, user.id)
-    for model in (Company, Application, ApplicationEvent, ApplicationContact):
+    for model in (Company, Application, ApplicationEvent, Person):
         assert await _count(db, model, user.id) == 0
     assert await _count(db, Company, other.id) == 2
     assert await _count(db, Application, other.id) == 3

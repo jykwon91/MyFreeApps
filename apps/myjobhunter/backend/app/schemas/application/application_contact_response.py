@@ -1,4 +1,4 @@
-"""Pydantic schema for an ApplicationContact response.
+"""Pydantic schema for a person saved against an application (legacy ``contacts`` shape).
 
 Used by POST /applications/{id}/contacts and embedded in
 ``ApplicationDetailResponse`` (GET /applications/{id}).

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { CONTACT_NAME_MAX_LENGTH, CONTACT_NOTES_MAX_LENGTH } from "../constants/contactFieldLimits";
-import { EMPTY_CONTACT_FORM_VALUES } from "../constants/emptyContactFormValues";
+import { PERSON_NAME_MAX_LENGTH, PERSON_NOTES_MAX_LENGTH } from "../constants/personFieldLimits";
+import { EMPTY_PERSON_FORM_VALUES } from "../constants/emptyPersonFormValues";
 import { INTERVIEW_LOCATION_MAX_LENGTH } from "../constants/interviewDetailLimits";
 import { APPLICATION_NOTES_MAX_LENGTH, EVENT_NOTE_MAX_LENGTH } from "../constants/textFieldLimits";
 import { LOCATION_MAX_LENGTH, ROLE_TITLE_MAX_LENGTH } from "../constants/addApplicationForm";
@@ -11,7 +11,7 @@ import { emptyAddApplicationFormValues } from "../utils/emptyAddApplicationFormV
 import { emptyFormValues } from "../utils/interviewEventForm";
 import { addApplicationFormProblems } from "../utils/addApplicationFormProblems";
 import { combineNotes } from "../utils/combineNotes";
-import { contactFormErrors } from "../utils/contactFormErrors";
+import { personFormErrors } from "../utils/personFormErrors";
 import { eventTextProblems } from "../utils/eventTextProblems";
 import { textLength } from "@platform/core/utils/textLength";
 import { tooLongProblem } from "@platform/core/utils/tooLongProblem";
@@ -51,11 +51,11 @@ describe("validators count code points", () => {
     expect(Object.keys(addApplicationFormProblems(over)).sort()).toEqual(["location", "role_title"]);
   });
 
-  it("lets contact fields of emoji fit the limit and flags one more", () => {
-    const fits = { ...EMPTY_CONTACT_FORM_VALUES, name: EMOJI.repeat(CONTACT_NAME_MAX_LENGTH), notes: EMOJI.repeat(CONTACT_NOTES_MAX_LENGTH) };
-    expect(contactFormErrors(fits)).toEqual({});
-    const over = { ...fits, name: EMOJI.repeat(CONTACT_NAME_MAX_LENGTH + 1), notes: EMOJI.repeat(CONTACT_NOTES_MAX_LENGTH + 1) };
-    expect(contactFormErrors(over)).toEqual({ name: "too_long", notes: "too_long" });
+  it("lets person fields of emoji fit the limit and flags one more", () => {
+    const fits = { ...EMPTY_PERSON_FORM_VALUES, name: EMOJI.repeat(PERSON_NAME_MAX_LENGTH), notes: EMOJI.repeat(PERSON_NOTES_MAX_LENGTH) };
+    expect(personFormErrors(fits)).toEqual({});
+    const over = { ...fits, name: EMOJI.repeat(PERSON_NAME_MAX_LENGTH + 1), notes: EMOJI.repeat(PERSON_NOTES_MAX_LENGTH + 1) };
+    expect(personFormErrors(over)).toEqual({ name: "too_long", notes: "too_long" });
   });
 
   it("cuts read notes at the limit in code points, never inside an emoji", () => {

@@ -83,7 +83,7 @@ describe("the company screen", () => {
     expect(await screen.findByTestId("company-detail-skeleton")).toBeTruthy();
     expect(screen.getByLabelText(MESSAGES.loading)).toBeTruthy();
     // The same sections as the loaded screen, so nothing jumps when it arrives.
-    for (const section of ["header", "overview", "research", "applications"]) {
+    for (const section of ["header", "overview", "people", "research", "applications"]) {
       expect(screen.getByTestId(`skeleton-company-${section}`, { includeHiddenElements: true })).toBeTruthy();
     }
     expect(screen.getAllByTestId("skeleton-company-fact", { includeHiddenElements: true })).toHaveLength(4);
@@ -157,7 +157,7 @@ describe("the company screen", () => {
     expect(await screen.findByRole("header", { name: "Acme Corp" })).toBeTruthy();
   });
 
-  it("refreshes the company, its research and its applications on pull, and keeps them under a banner when that fails", async () => {
+  it("refreshes the company, its people, research and applications on pull, and keeps them under a banner when that fails", async () => {
     let company = ACME;
     let fails = false;
     const sent = serve({
@@ -173,7 +173,7 @@ describe("the company screen", () => {
     await pullToRefresh();
     expect(await screen.findByRole("header", { name: "Acme Corporation" })).toBeTruthy();
     expect(sent.slice(before).map(({ route }) => route).sort()).toEqual(
-      ["GET /applications", `GET /companies/${ID}`, `GET /companies/${ID}/research`].sort(),
+      ["GET /applications", `GET /companies/${ID}`, `GET /companies/${ID}/research`, "GET /people"].sort(),
     );
 
     fails = true;

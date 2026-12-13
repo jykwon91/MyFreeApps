@@ -19,11 +19,11 @@ vi.mock("@/features/applications/sections/OverviewSection", () => ({ default: ()
 vi.mock("@/features/applications/sections/EventsSection", () => ({ default: () => null }));
 vi.mock("@/features/applications/sections/DocumentsSection", () => ({ default: () => null }));
 vi.mock("@/features/applications/sections/NotesSection", () => ({ default: () => null }));
-vi.mock("@/features/applications/contacts/ContactsManager", () => ({ default: () => null }));
+vi.mock("@/features/people/PeopleSection", () => ({ default: () => null }));
 
 import { useGetApplicationQuery } from "@myjobhunter/api-client/store/applicationsApi";
 
-const APP = { id: "a1", company_id: "c1", role_title: "Staff Engineer", remote_type: "unknown", archived: false, events: [], contacts: [] };
+const APP = { id: "a1", company_id: "c1", role_title: "Staff Engineer", remote_type: "unknown", archived: false, events: [], };
 
 function mockQuery(value: object) {
   vi.mocked(useGetApplicationQuery).mockReturnValue(value as unknown as ReturnType<typeof useGetApplicationQuery>);

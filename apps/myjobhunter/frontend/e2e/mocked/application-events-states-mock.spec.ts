@@ -18,6 +18,7 @@ async function stubApplication(page: Page): Promise<void> {
     route.fulfill(json({ ...APPLICATION, events: [], contacts: [] })),
   );
   await page.route(/\/api\/documents(\?|$)/, (route) => route.fulfill(json({ items: [], total: 0 })));
+  await page.route(/\/api\/people\?/, (route) => route.fulfill(json({ items: [], total: 0 })));
   await page.route(new RegExp(`/api/companies/${APPLICATION.company_id}$`), (route) => route.fulfill(json(mockCompany())));
 }
 

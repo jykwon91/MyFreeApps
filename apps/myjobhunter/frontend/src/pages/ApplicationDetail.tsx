@@ -21,7 +21,7 @@ import ApplicationDetailSkeleton from "@/features/applications/ApplicationDetail
 import OverviewSection from "@/features/applications/sections/OverviewSection";
 import EventsSection from "@/features/applications/sections/EventsSection";
 import DocumentsSection from "@/features/applications/sections/DocumentsSection";
-import ContactsManager from "@/features/applications/contacts/ContactsManager";
+import PeopleSection from "@/features/people/PeopleSection";
 import NotesSection from "@/features/applications/sections/NotesSection";
 import { formatRemoteType } from "@myjobhunter/api-client/utils/formatRemoteType";
 import { getStageColor } from "@/lib/stage-color";
@@ -169,7 +169,7 @@ export default function ApplicationDetail() {
       <NotesSection applicationId={app.id} initialValue={app.notes ?? ""} />
       <EventsSection applicationId={app.id} />
       <DocumentsSection applicationId={app.id} />
-      <ContactsManager applicationId={app.id} contacts={app.contacts} />
+      <PeopleSection companyId={app.company_id} companyName={company?.name} applicationId={app.id} />
 
       <ConfirmDialog
         open={confirmDeleteOpen}

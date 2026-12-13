@@ -1,0 +1,18 @@
+import type { Person } from "@myjobhunter/api-client/types/person/person";
+
+/** A saved person, with whatever a test cares about changed. */
+export function personRecord(overrides: Partial<Person> & Pick<Person, "id" | "company_id">): Person {
+  return {
+    user_id: "u1",
+    application_id: null,
+    name: null,
+    title: null,
+    email: null,
+    linkedin_url: null,
+    role: null,
+    notes: null,
+    created_at: "2026-10-21T00:00:00Z",
+    updated_at: "2026-10-21T00:00:00Z",
+    ...overrides,
+  };
+}

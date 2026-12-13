@@ -13,7 +13,7 @@
  * - NotesSection (debounced auto-save)
  * - EventsSection
  * - DocumentsSection
- * - ContactsManager (add / remove contacts; shared with ApplicationDetail)
+ * - PeopleSection (people at the company; shared with ApplicationDetail and CompanyDetail)
  *
  * 404 -> "Application not found" inline (no toast; never emit the raw uuid
  * onto the DOM in the error message per the security review).
@@ -38,7 +38,7 @@ import { useGetCompanyQuery } from "@myjobhunter/api-client/store/companiesApi";
 import OverviewSection from "./sections/OverviewSection";
 import EventsSection from "./sections/EventsSection";
 import DocumentsSection from "./sections/DocumentsSection";
-import ContactsManager from "./contacts/ContactsManager";
+import PeopleSection from "@/features/people/PeopleSection";
 import NotesSection from "./sections/NotesSection";
 import { KANBAN_COLUMN_LABELS } from "@myjobhunter/api-client/constants/kanbanColumnLabels";
 import { KANBAN_COLUMN_ORDER } from "@myjobhunter/api-client/constants/kanbanColumnOrder";
@@ -231,7 +231,7 @@ function DrawerContent({ application, onClose }: DrawerContentProps) {
         />
         <EventsSection applicationId={application.id} />
         <DocumentsSection applicationId={application.id} />
-        <ContactsManager applicationId={application.id} contacts={application.contacts} />
+        <PeopleSection companyId={application.company_id} companyName={company?.name} applicationId={application.id} />
       </div>
 
       <ConfirmDialog

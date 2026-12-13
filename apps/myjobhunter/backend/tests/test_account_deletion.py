@@ -25,7 +25,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.auth import current_active_user
 from app.main import app
 from app.models.application.application import Application
-from app.models.application.application_contact import ApplicationContact
 from app.models.application.application_event import ApplicationEvent
 from app.models.application.document import Document
 from app.models.company.company import Company
@@ -33,6 +32,7 @@ from app.models.company.company_research import CompanyResearch
 from app.models.company.research_source import ResearchSource
 from app.models.integration.job_board_credential import JobBoardCredential
 from app.models.jobs.resume_upload_job import ResumeUploadJob
+from app.models.people.person import Person
 from app.models.profile.education import Education
 from app.models.profile.profile import Profile
 from app.models.profile.screening_answer import ScreeningAnswer
@@ -396,8 +396,9 @@ async def test_delete_cascades_all_domain_rows(db: AsyncSession) -> None:
         occurred_at=datetime.now(timezone.utc),
         source="manual",
     ))
-    db.add(ApplicationContact(
+    db.add(Person(
         user_id=user.id,
+        company_id=application.company_id,
         application_id=application.id,
         name="Jane Recruiter",
         role="recruiter",
@@ -456,7 +457,7 @@ async def test_delete_cascades_all_domain_rows(db: AsyncSession) -> None:
         "research_sources",
         "applications",
         "application_events",
-        "application_contacts",
+        "people",
         "documents",
         "job_board_credentials",
         "resume_upload_jobs",

@@ -1,3 +1,5 @@
+import { COMPANY_DELETE_WARNING } from "@myjobhunter/api-client/constants/companyDeleteWarning";
+
 /** Copy for a company's screen: its header, overview and Delete. */
 export const COMPANY_DETAIL_MESSAGES = {
   screenTitle: "Company",
@@ -20,7 +22,7 @@ export const COMPANY_DETAIL_MESSAGES = {
   delete: "Delete company",
   deleting: "Deleting…",
   deleteTitle: (name: string) => `Delete “${name}”?`,
-  deleteBody: "This permanently removes the company and any applications you already deleted, and can't be undone.",
+  deleteBody: COMPANY_DELETE_WARNING,
   keep: "Keep",
   deleted: (name: string) => `“${name}” deleted.`,
   couldntDelete: "I couldn't delete it. Want to try again?",

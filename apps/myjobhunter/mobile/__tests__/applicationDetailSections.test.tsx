@@ -10,7 +10,6 @@ import { EVENT_NOTE_MAX_LENGTH } from "@myjobhunter/api-client/constants/textFie
 import { formatEventType } from "@myjobhunter/api-client/utils/formatEventType";
 import * as DocumentPicker from "expo-document-picker";
 import { Alert, Linking } from "react-native";
-import { APPLICATION_CONTACT_MESSAGES as CONTACTS } from "../src/constants/applicationContacts";
 import { DOCUMENT_MESSAGES as DOCUMENTS } from "../src/constants/documents";
 import { interviewerNameTooLongMessage, tooManyInterviewersMessage } from "@myjobhunter/api-client/constants/interviewerProblems";
 import { APPLICATION_EVENT_MESSAGES as EVENTS } from "../src/constants/applicationEvents";
@@ -19,7 +18,6 @@ import { store } from "../src/lib/store";
 import { alertButton } from "@platform/mobile/test-support/alertButton";
 import { applicationDetailRecord } from "../test-support/applicationDetailRecord";
 import { applicationDetailRoutes } from "../test-support/applicationDetailRoutes";
-import { contactRecord } from "../test-support/contactRecord";
 import { documentRecord } from "../test-support/documentRecord";
 import { eventRecord } from "../test-support/eventRecord";
 import { serve } from "@platform/mobile/test-support/fakeServer";
@@ -73,10 +71,6 @@ const STRIPE = applicationDetailRecord({
   id: ID,
   role_title: "Staff Engineer",
   events: [INTERVIEW, APPLIED],
-  contacts: [
-    contactRecord({ id: "k-1", application_id: ID, name: "Sam Lee", role: "recruiter", email: "sam@stripe.com", linkedin_url: "https://linkedin.com/in/sam", notes: "Prefers email." }),
-    contactRecord({ id: "k-2", application_id: ID }),
-  ],
 });
 const LETTER = documentRecord({ id: "d-letter", application_id: ID, title: "Stripe cover letter" });
 const RESUME = documentRecord({
@@ -553,40 +547,5 @@ describe("uploading a file", () => {
 
     expect(await screen.findByText(DOCUMENT_UPLOAD_PROBLEM_MESSAGES.empty)).toBeTruthy();
     expect(screen.queryByText(DOCUMENT_UPLOAD_PROBLEM_MESSAGES.type)).toBeNull();
-  });
-});
-
-describe("the contacts", () => {
-  it("shows each person with their role, a way to reach them and notes", async () => {
-    serve(applicationDetailRoutes(STRIPE));
-    await renderApplicationDetail(ID);
-
-    const sam = await screen.findByTestId("contact-k-1");
-    expect(within(sam).getByText("Sam Lee")).toBeTruthy();
-    expect(within(sam).getByText("Recruiter")).toBeTruthy();
-    expect(within(sam).getByText("Prefers email.")).toBeTruthy();
-    expect(within(screen.getByTestId("contact-k-2")).getByText(CONTACTS.unnamed)).toBeTruthy();
-
-    await fireEvent.press(within(sam).getByRole("link", { name: "sam@stripe.com" }));
-    expect(openURL).toHaveBeenLastCalledWith("mailto:sam@stripe.com");
-    await fireEvent.press(within(sam).getByRole("link", { name: CONTACTS.linkedIn }));
-    expect(openURL).toHaveBeenLastCalledWith("https://linkedin.com/in/sam");
-  });
-
-  it("shows a contact's email or profile as plain text when it isn't safe to open", async () => {
-    const odd = contactRecord({ id: "k-odd", application_id: ID, name: "Eve", email: "javascript:alert(1)", linkedin_url: "intent://evil" });
-    serve(applicationDetailRoutes({ ...STRIPE, contacts: [odd] }));
-    await renderApplicationDetail(ID);
-
-    const eve = await screen.findByTestId("contact-k-odd");
-    expect(within(eve).queryAllByRole("link")).toHaveLength(0);
-    expect(within(eve).getByText("javascript:alert(1)")).toBeTruthy();
-    expect(within(eve).getByText("intent://evil")).toBeTruthy();
-  });
-
-  it("says when there are none", async () => {
-    serve(applicationDetailRoutes({ ...STRIPE, contacts: [] }));
-    await renderApplicationDetail(ID);
-    expect(await screen.findByText(CONTACTS.none)).toBeTruthy();
   });
 });

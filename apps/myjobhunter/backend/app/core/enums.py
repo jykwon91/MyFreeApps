@@ -225,9 +225,12 @@ class ContactRole:
     HIRING_MANAGER = "hiring_manager"
     INTERVIEWER = "interviewer"
     REFERRER = "referrer"
+    ALUMNI = "alumni"
+    ENGINEER = "engineer"
+    PEER = "peer"
     OTHER = "other"
 
-    ALL = ("recruiter", "hiring_manager", "interviewer", "referrer", "other")
+    ALL = ("recruiter", "hiring_manager", "interviewer", "referrer", "alumni", "engineer", "peer", "other")
 
 
 class DocumentKind:

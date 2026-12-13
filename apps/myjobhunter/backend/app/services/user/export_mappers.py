@@ -17,7 +17,6 @@ from platform_shared.core.user_export import user_to_export_dict as shared_user_
 from platform_shared.mappers.client_error_report_mapper import client_error_report_to_export_dict
 
 from app.models.application.application import Application
-from app.models.application.application_contact import ApplicationContact
 from app.models.application.application_event import ApplicationEvent
 from app.models.application.document import Document
 from app.models.company.company import Company
@@ -29,6 +28,7 @@ from app.models.discovery.discovery_source import DiscoverySource
 from app.models.integration.job_board_credential import JobBoardCredential
 from app.models.job_analysis.job_analysis import JobAnalysis
 from app.models.jobs.resume_upload_job import ResumeUploadJob
+from app.models.people.person import Person
 from app.models.profile.education import Education
 from app.models.profile.profile import Profile
 from app.models.profile.screening_answer import ScreeningAnswer
@@ -227,13 +227,16 @@ def application_event_to_export_dict(item: ApplicationEvent) -> dict:
     }
 
 
-def application_contact_to_export_dict(item: ApplicationContact) -> dict:
+def person_to_export_dict(item: Person) -> dict:
     return {
         "id": str(item.id),
+        "company_id": str(item.company_id),
         "application_id": _opt_str(item.application_id),
         "name": item.name,
+        "title": item.title,
         "email": item.email,
         "linkedin_url": item.linkedin_url,
+        "linkedin_slug": item.linkedin_slug,
         "role": item.role,
         "notes": item.notes,
         "created_at": _iso(item.created_at),
@@ -462,7 +465,7 @@ EXPORT_MAPPERS: dict[str, Callable[..., dict]] = {
     "research_sources": research_source_to_export_dict,
     "applications": application_to_export_dict,
     "application_events": application_event_to_export_dict,
-    "application_contacts": application_contact_to_export_dict,
+    "people": person_to_export_dict,
     "documents": document_to_export_dict,
     "job_board_credentials": job_board_credential_to_export_dict,
     "resume_upload_jobs": resume_upload_job_to_export_dict,

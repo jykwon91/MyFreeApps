@@ -17,8 +17,9 @@ from app.models.company.research_source import ResearchSource  # noqa: F401
 
 from app.models.application.application import Application  # noqa: F401
 from app.models.application.application_event import ApplicationEvent  # noqa: F401
-from app.models.application.application_contact import ApplicationContact  # noqa: F401
 from app.models.application.document import Document  # noqa: F401
+
+from app.models.people.person import Person  # noqa: F401
 
 from app.models.job_analysis.job_analysis import JobAnalysis  # noqa: F401
 

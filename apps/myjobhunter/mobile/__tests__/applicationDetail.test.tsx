@@ -89,7 +89,7 @@ it("shows a skeleton of the whole screen while the application loads, then its h
   // Room for the buttons each list section shows under its heading: Log event; Write and Upload.
   expect(within(screen.getByTestId("skeleton-section-activity")).getAllByTestId("skeleton-section-button", { includeHiddenElements: true })).toHaveLength(1);
   expect(within(screen.getByTestId("skeleton-section-documents")).getAllByTestId("skeleton-section-button", { includeHiddenElements: true })).toHaveLength(2);
-  expect(within(screen.getByTestId("skeleton-section-contacts")).queryAllByTestId("skeleton-section-button", { includeHiddenElements: true })).toHaveLength(0);
+  expect(within(screen.getByTestId("skeleton-section-people")).getAllByTestId("skeleton-section-button", { includeHiddenElements: true })).toHaveLength(1);
 
   await act(async () => answer({ status: 200, data: STRIPE }));
 

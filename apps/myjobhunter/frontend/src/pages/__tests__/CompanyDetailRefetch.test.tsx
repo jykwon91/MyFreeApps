@@ -13,6 +13,7 @@ vi.mock("@myjobhunter/api-client/store/applicationsApi", () => ({
   useListApplicationsInfiniteQuery: vi.fn(),
 }));
 vi.mock("@/features/companies/CompanyResearchPanel", () => ({ default: () => null }));
+vi.mock("@/features/people/PeopleSection", () => ({ default: () => null }));
 
 import { useGetCompanyQuery } from "@myjobhunter/api-client/store/companiesApi";
 import { useListApplicationsInfiniteQuery } from "@myjobhunter/api-client/store/applicationsApi";

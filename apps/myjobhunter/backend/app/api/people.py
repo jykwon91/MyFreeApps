@@ -1,0 +1,112 @@
+"""HTTP routes for people: who the user knows, or wants to, at a company.
+
+Every operation is scoped to the caller, so another user's person is a 404.
+"""
+from __future__ import annotations
+
+import uuid
+
+from fastapi import APIRouter, Depends, HTTPException, Response
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.auth import current_active_user
+from app.db.session import get_db
+from app.models.user.user import User
+from app.schemas.people.person_create_request import PersonCreateRequest
+from app.schemas.people.person_list_response import PersonListResponse
+from app.schemas.people.person_response import PersonResponse
+from app.schemas.people.person_update_request import PersonUpdateRequest
+from app.services.people import person_service
+from app.services.people.duplicate_linkedin_profile_error import DuplicateLinkedInProfileError
+from app.services.people.invalid_person_field_error import InvalidPersonFieldError
+
+router = APIRouter()
+
+_NOT_FOUND_DETAIL = "Person not found"
+
+
+def _duplicate(exc: DuplicateLinkedInProfileError) -> HTTPException:
+    return HTTPException(
+        status_code=409,
+        detail={
+            "code": "PERSON_ALREADY_SAVED",
+            "message": "You've already saved this LinkedIn profile.",
+            "existing_id": str(exc.existing_id),
+        },
+    )
+
+
+def _invalid(exc: InvalidPersonFieldError) -> HTTPException:
+    # The shape of a schema error, so the forms put it under the same field.
+    return HTTPException(
+        status_code=422,
+        detail=[{"type": "value_error", "loc": ["body", exc.field], "msg": exc.message}],
+    )
+
+
+@router.get("/people", response_model=PersonListResponse)
+async def list_people(
+    company_id: uuid.UUID | None = None,
+    application_id: uuid.UUID | None = None,
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(current_active_user),
+) -> PersonListResponse:
+    people = await person_service.list_people(
+        db, user.id, company_id=company_id, application_id=application_id,
+    )
+    return PersonListResponse(
+        items=[PersonResponse.model_validate(p) for p in people], total=len(people),
+    )
+
+
+@router.post("/people", response_model=PersonResponse, status_code=201)
+async def create_person(
+    payload: PersonCreateRequest,
+    user: User = Depends(current_active_user),
+) -> PersonResponse:
+    try:
+        person = await person_service.create_person(user.id, payload)
+    except DuplicateLinkedInProfileError as exc:
+        raise _duplicate(exc) from exc
+    except InvalidPersonFieldError as exc:
+        raise _invalid(exc) from exc
+    return PersonResponse.model_validate(person)
+
+
+@router.get("/people/{person_id}", response_model=PersonResponse)
+async def get_person(
+    person_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(current_active_user),
+) -> PersonResponse:
+    person = await person_service.get_person(db, user.id, person_id)
+    if person is None:
+        raise HTTPException(status_code=404, detail=_NOT_FOUND_DETAIL)
+    return PersonResponse.model_validate(person)
+
+
+@router.patch("/people/{person_id}", response_model=PersonResponse)
+async def update_person(
+    person_id: uuid.UUID,
+    payload: PersonUpdateRequest,
+    user: User = Depends(current_active_user),
+) -> PersonResponse:
+    try:
+        person = await person_service.update_person(user.id, person_id, payload)
+    except DuplicateLinkedInProfileError as exc:
+        raise _duplicate(exc) from exc
+    except InvalidPersonFieldError as exc:
+        raise _invalid(exc) from exc
+    if person is None:
+        raise HTTPException(status_code=404, detail=_NOT_FOUND_DETAIL)
+    return PersonResponse.model_validate(person)
+
+
+@router.delete("/people/{person_id}", status_code=204)
+async def delete_person(
+    person_id: uuid.UUID,
+    user: User = Depends(current_active_user),
+) -> Response:
+    if not await person_service.delete_person(user.id, person_id):
+        raise HTTPException(status_code=404, detail=_NOT_FOUND_DETAIL)
+    return Response(status_code=204)

@@ -27,8 +27,8 @@ from app.core.auth import current_active_user
 from app.db.session import get_db
 from app.main import app
 from app.models.application.application import Application
-from app.models.application.application_contact import ApplicationContact
 from app.models.company.company import Company
+from app.models.people.person import Person
 from app.models.user.user import User
 
 
@@ -60,8 +60,8 @@ async def _seed_job_search(db: AsyncSession, user: User, tag: str) -> Applicatio
         jd_text=f"{tag} job description text", notes=f"{tag} application notes",
     )
     await write_as(db, user, application)
-    await write_as(db, user, ApplicationContact(
-        user_id=user.id, application_id=application.id, name=f"{tag} Recruiter",
+    await write_as(db, user, Person(
+        user_id=user.id, company_id=company.id, application_id=application.id, name=f"{tag} Recruiter",
         email=f"{tag.lower()}-recruiter@contacts.example", notes=f"{tag} contact notes",
     ))
     application.notes = f"{tag} edited application notes"

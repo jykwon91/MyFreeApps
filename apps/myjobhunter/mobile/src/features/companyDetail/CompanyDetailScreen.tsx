@@ -1,5 +1,6 @@
 import { useApplicationsPages } from "@myjobhunter/api-client/hooks/useApplicationsPages";
 import { useGetCompanyQuery, useGetCompanyResearchQuery } from "@myjobhunter/api-client/store/companiesApi";
+import { useListCompanyPeopleQuery } from "@myjobhunter/api-client/store/peopleApi";
 import { companyDeleteState } from "@myjobhunter/api-client/utils/companyDeleteState";
 import { isNotFound } from "@platform/core/utils/isNotFound";
 import { EmptyState, StaleDataBanner, useRefresh, useTheme, goBackOr } from "@platform/mobile";
@@ -9,6 +10,7 @@ import { APPLICATION_SORTS, DEFAULT_APPLICATION_SORT } from "../../constants/app
 import { COMPANY_DETAIL_MESSAGES as MESSAGES } from "../../constants/companyDetail";
 import type { ApplicationSortKey } from "../../types/ApplicationSortKey";
 import type { CompanyDetailScreenProps } from "../../types/CompanyDetailScreenProps";
+import PeopleSection from "../people/PeopleSection";
 import CompanyApplicationsSection from "./CompanyApplicationsSection";
 import CompanyDeleteAction from "./CompanyDeleteAction";
 import CompanyDetailSkeleton from "./CompanyDetailSkeleton";
@@ -17,8 +19,8 @@ import CompanyOverviewSection from "./CompanyOverviewSection";
 import CompanyResearchSection from "./CompanyResearchSection";
 
 /**
- * One company, as the website's company page: its header and overview, the AI research, the
- * applications there, and Delete. Delete sits at the bottom, under the applications that decide it.
+ * One company, as the website's company page: its header and overview, the people saved there,
+ * the AI research, the applications there, and Delete. Delete sits at the bottom, under the applications that decide it.
  */
 export default function CompanyDetailScreen({ id }: CompanyDetailScreenProps) {
   const { spacing } = useTheme();
@@ -29,8 +31,9 @@ export default function CompanyDetailScreen({ id }: CompanyDetailScreenProps) {
   const { currentData: company, error, isFetching, refetch } = useGetCompanyQuery(id);
   const research = useGetCompanyResearchQuery(id);
   const applications = useApplicationsPages({ company_id: id, sort: sort.field, order: sort.direction });
+  const people = useListCompanyPeopleQuery(id);
   const { refresh, isRefreshing, refreshControl } = useRefresh(
-    () => Promise.all([refetch(), research.refetch(), applications.refetch()]),
+    () => Promise.all([refetch(), research.refetch(), applications.refetch(), people.refetch()]),
     error,
   );
 
@@ -57,7 +60,7 @@ export default function CompanyDetailScreen({ id }: CompanyDetailScreenProps) {
   }
 
   // A failed refresh keeps what was loaded on screen under a banner; a failed next page says so itself.
-  const isStale = Boolean(error) || (Boolean(applications.error) && applications.loadError === undefined && !applications.isLoadMoreError);
+  const isStale = Boolean(error) || Boolean(people.error && people.currentData) || (Boolean(applications.error) && applications.loadError === undefined && !applications.isLoadMoreError);
 
   return (
     <ScrollView
@@ -69,6 +72,15 @@ export default function CompanyDetailScreen({ id }: CompanyDetailScreenProps) {
       <StaleDataBanner isShown={isStale} />
       <CompanyHeader company={company} />
       <CompanyOverviewSection company={company} />
+      <PeopleSection
+        companyId={id}
+        companyName={company.name}
+        isError={people.isError && !people.isFetching}
+        onRetry={async () => {
+          await people.refetch();
+        }}
+        people={people.currentData?.items}
+      />
       <CompanyResearchSection companyId={id} companyName={company.name} />
       <CompanyApplicationsSection companyName={company.name} list={applications} onSortChange={setSortKey} sortKey={sortKey} />
       <CompanyDeleteAction

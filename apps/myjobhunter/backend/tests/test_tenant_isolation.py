@@ -12,6 +12,9 @@ import uuid
 
 import pytest
 from httpx import AsyncClient
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.models.company.company import Company
 
 
 SMOKE_ENDPOINTS = [
@@ -19,6 +22,7 @@ SMOKE_ENDPOINTS = [
     ("/applications", "items"),
     ("/companies", "items"),
     ("/integrations", "items"),
+    ("/people", "items"),
 ]
 
 
@@ -109,3 +113,44 @@ async def test_two_users_both_see_empty_data(
     assert resp_b_apps.json()["items"] == []
     assert resp_a_companies.json()["items"] == []
     assert resp_b_companies.json()["items"] == []
+
+
+@pytest.mark.asyncio
+async def test_another_users_people_are_invisible_and_untouchable(
+    db: AsyncSession, user_factory, as_user,
+) -> None:
+    owner = await user_factory()
+    other = await user_factory()
+    company = Company(user_id=uuid.UUID(owner["id"]), name="Acme")
+    mine = Company(user_id=uuid.UUID(other["id"]), name="Globex")
+    db.add_all([company, mine])
+    await db.commit()
+
+    async with await as_user(owner) as authed:
+        application = await authed.post(
+            "/applications", json={"company_id": str(company.id), "role_title": "Engineer"},
+        )
+        application_id = application.json()["id"]
+        saved = await authed.post("/people", json={
+            "company_id": str(company.id), "name": "Ada",
+            "linkedin_url": "linkedin.com/in/ada",
+        })
+        person_url = f"/people/{saved.json()['id']}"
+
+    async with await as_user(other) as authed:
+        for query in ("", f"?company_id={company.id}", f"?application_id={application_id}"):
+            assert (await authed.get(f"/people{query}")).json()["items"] == []
+        assert (await authed.get(person_url)).status_code == 404
+        assert (await authed.patch(person_url, json={"name": "Taken"})).status_code == 404
+        assert (await authed.delete(person_url)).status_code == 404
+        # Neither the owner's company nor their application can be attached to.
+        foreign = {"company_id": str(company.id), "name": "X"}
+        assert (await authed.post("/people", json=foreign)).status_code == 422
+        borrowed = {"company_id": str(mine.id), "application_id": application_id, "name": "X"}
+        assert (await authed.post("/people", json=borrowed)).status_code == 422
+        # The same profile is a different person to a different user.
+        same = {"company_id": str(mine.id), "linkedin_url": "linkedin.com/in/ada"}
+        assert (await authed.post("/people", json=same)).status_code == 201
+
+    async with await as_user(owner) as authed:
+        assert (await authed.get(person_url)).json()["name"] == "Ada"
