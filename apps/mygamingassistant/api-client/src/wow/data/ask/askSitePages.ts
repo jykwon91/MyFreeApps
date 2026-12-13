@@ -11,6 +11,7 @@ export const ASK_SITE_PAGES: readonly AskSitePage[] = [
   { title: "Macros", path: ASK_GUIDE_PATH.macros, mentions: ["macros"] },
   { title: "Talents", path: "/wow-forever/talents", mentions: ["talents"] },
   { title: "Auction house prices", path: ASK_GUIDE_PATH.auctionHouse, mentions: ["auction house"] },
+  { title: "Raid preparation", path: "/wow-forever/raid-prep", mentions: ["attunement", "drakefire", "raid prep", "consumables"] },
   { title: "Pre-raid BiS plan", path: "/wow-forever/pre-bis", mentions: ["pre-raid", "pre-bis", "prebis", "enchants"] },
   { title: "Best gear", path: "/wow-forever/gear", mentions: ["best gear"] },
   { title: "Playstyle builds", path: "/wow-forever/builds", mentions: ["playstyle builds"] },

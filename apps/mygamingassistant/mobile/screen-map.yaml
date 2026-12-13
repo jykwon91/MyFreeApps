@@ -118,6 +118,8 @@ routes:
     not_on_mobile: Not built for the phone yet.
   /wow-forever/pre-bis:
     not_on_mobile: Not built for the phone yet.
+  /wow-forever/raid-prep:
+    not_on_mobile: Not built for the phone yet.
   /wow-forever/professions:
     not_on_mobile: Not built for the phone yet.
   # Every quest the Forever client knows: search, zone, faction, level.

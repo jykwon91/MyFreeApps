@@ -164,6 +164,13 @@ export const COMPANION_GAMES: Readonly<Record<string, CompanionGameEntry>> = {
         description: "Pick how you want to play, such as the tankiest Warlock: talents, the best gear for every slot, and where to get each piece.",
       },
       {
+        path: "/wow-forever/raid-prep",
+        category: "gear",
+        title: "Raid preparation",
+        iconName: "ClipboardCheck",
+        description: "What to do before each 10, 20 and 40 player raid, in order, for your class: attunement, gear, enchants and consumables.",
+      },
+      {
         path: "/wow-forever/pre-bis",
         category: "gear",
         title: "Pre-raid BiS plan",
