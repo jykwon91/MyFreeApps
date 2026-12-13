@@ -18,7 +18,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from scripts.wow_gear.loot import as_int
-from scripts.wow_gear.build import ITEM_FLAG_DEPRECATED
+from scripts.wow_items.forever_items import BIND_ON_PICKUP, ITEM_FLAG_DEPRECATED
 from scripts.wow_items.build import JUNK_NAME, class_list
 from scripts.wow_world_map.quests import quest_side
 
@@ -47,8 +47,6 @@ EARN_INSTANCE_COLUMNS = ["instance", "creatures", "value", "maxRank"]
 SHOWN_EARN_ROWS = 5
 # The sides a player can be on (a row's side is one of these or "N", both).
 PLAYER_SIDES = ("A", "H")
-
-BIND_ON_PICKUP = 1
 
 
 def _unsigned(value: Any) -> int:

@@ -597,7 +597,7 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
   copied from `lootAddon/itemEffects.json` and added to the item's stats before
   scoring, e.g. the Royal Seal of Eldre'Thalas' spell power) and `data/gear/classic/gearSources.json`
   (cmangos GPL — keep LICENSE + README: quest rewards with level/side/class,
-  dungeon boss drops, dungeon level ranges, `raidOnly`, `pvp`). The Forever
+  dungeon boss drops, dungeon level ranges, `raidOnly`, `pvp`, `vendorSide`). The Forever
   client has **no JournalEncounterItem**, so boss drops are Classic data only.
 - Source chips: "Crafted", "Quest", "Boss drop", "Source unknown", each followed by
   its provenance badge (`gearSourceProvenance`: crafted = Game files, quest / drop
@@ -610,6 +610,13 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
   raid, like the Zul'Gurub herbs that give Bloodvine), PvP unless
   the PvP box is ticked (honor rank, battleground reputation, BG-vendor
   conditions), other-faction / other-class quests.
+- **The other side's gear is never ranked** (Best gear, pre-BiS, BiS lists,
+  vendors, auction picks all go through `candidates`). Two fields carry the lock:
+  `gearFacts.side` (race mask, the reputation's side from `reputationRewards.json`,
+  else the rank in a PvP item's name, `rank_side`) and `gearSources.vendorSide`
+  (bind-on-pickup gear one side's vendors or battleground reputation gate, not
+  also dropped, crafted or rewarded). `wowFactionLockedPicks.test.ts` checks
+  every class, spec and faction against `reputationGroups.json` and rank names.
 - Banner: pre-raid phase, raids open `RAIDS_OPEN_LABEL`, Classic Pawn weights,
   Forever stats / hit cap unpublished, ranking approximate; drop rates and
   set bonuses are never shown. `PUBLISHED_LIST` (LFCarry) is linked with its
@@ -1019,7 +1026,9 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
   (in `wow_refresh`, after the World Map and Professions builds) →
   `data/reputation/reputationRewards.json` (Forever ItemSparse
   `MinFactionID`/`MinReputation`; deprecated and `JUNK_NAME` items dropped;
-  faction side = the side whose races start Hated, from the `Faction` table)
+  a reward with no race mask takes its faction's side: Blizzard's
+  `reputation-faction/{id}` `player_faction`, else the side whose races start
+  Hated in the `Faction` table — `faction_sides.py`, needs `BLIZZARD_*` creds)
   and `data/reputation/classic/reputationRewardSources.json` (cmangos: Classic-only
   reputation items, vendors incl. hostile quartermasters and instance vendors
   — `classic_sources.ReputationSources` — reward quests, and how to earn each

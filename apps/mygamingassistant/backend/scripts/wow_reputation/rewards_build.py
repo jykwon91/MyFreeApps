@@ -13,7 +13,9 @@ Writes two files, kept apart because their licences differ:
   the client hotfix cache): every item that asks for a faction standing, with
   its faction, standing, item class, class / race limits, vendor price, bind,
   required profession and the recipe it teaches; each faction's name and the
-  side that may earn it (``Faction`` race masks).
+  side that may earn it (Blizzard's Game Data API, ``faction_sides.py``; needs
+  ``BLIZZARD_CLIENT_ID`` / ``BLIZZARD_CLIENT_SECRET`` in ``backend/.env``). A
+  faction's side is also the side of its items.
 * ``data/reputation/classic/reputationRewardSources.json`` — cmangos classic-db
   (GPL-3.0, LICENSE + README next to it): the vendors and quests that give each
   item, Classic reputation items the Forever client doesn't have at all, and how
@@ -35,6 +37,7 @@ from scripts.wow_gear.build import write_json
 from scripts.wow_gear.loot import as_int
 from scripts.wow_items.forever_items import hotfix_cache_path, load_forever_item_tables
 from scripts.wow_paths import WOW_DATA_DIR
+from scripts.wow_talents.blizzard_api import BlizzardStatic, blizzard_credentials
 from scripts.wow_reputation.rewards import (
     EARN_INSTANCE_COLUMNS,
     EARN_KILL_COLUMNS,
@@ -46,11 +49,11 @@ from scripts.wow_reputation.rewards import (
     earn_kills,
     earn_quests,
     earn_summary,
-    faction_side,
     forever_rewards,
     recipe_index,
 )
 from scripts.wow_reputation.classic_sources import ReputationSources
+from scripts.wow_reputation.faction_sides import faction_sides, lock_to_faction
 from scripts.wow_world_map.map_art import WorldMapArt
 from scripts.wow_world_map.services import CLASSIC_CONTINENTS
 from scripts.wow_world_map.sources import CMANGOS_COMMIT, WAGO_BUILD, cmangos_dump, wago_table
@@ -121,7 +124,11 @@ def main() -> None:
     unknown = used_factions - set(faction_rows)
     if unknown:
         raise SystemExit(f"items name factions the Forever client doesn't have: {sorted(unknown)}")
-    factions = {str(f): [faction_rows[f]["Name_lang"], faction_side(faction_rows[f])] for f in sorted(used_factions)}
+    with BlizzardStatic(*blizzard_credentials()) as api:
+        sides = faction_sides(api, faction_rows, used_factions)
+    factions = {str(f): [faction_rows[f]["Name_lang"], sides[f]] for f in sorted(used_factions)}
+    rewards = lock_to_faction(rewards, sides)
+    classic_items = lock_to_faction(classic_items, sides)
 
     _write_rows(REWARDS_PATH, {
         "source": forever.source,

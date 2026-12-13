@@ -20,10 +20,15 @@ Writes two files, kept apart because their licences differ:
   wago.tools for 1.60.1.70790), so it gives no boss loot. ``equipStats`` are the
   plain stat bonuses an item's Equip spell gives on top of its stat lines (the
   Royal Seal of Eldre'Thalas' spell power), taken from ``itemEffects.json``.
+  ``side`` is the only side that can use an item: its race mask, its
+  reputation's side (from ``reputationRewards.json``, so run this after
+  ``scripts.wow_reputation.rewards_build``), or, for PvP rank gear, the side
+  of the rank in its name (``faction_locks``; the client marks it no other way).
 * ``data/gear/classic/gearSources.json`` — cmangos classic-db (GPL-3.0, LICENSE
   + README next to it): quest rewards and dungeon-boss drops by Classic item
   id, plus the items only raids or world bosses give (their loot, and quests
-  that need something from a raid). Every row is labelled "Classic data, may
+  that need something from a raid), and the items only one side can buy
+  (``vendorSide``: the vendor's side or the battleground reputation asked). Every row is labelled "Classic data, may
   differ" on the page.
 
 Game data © Blizzard Entertainment. Never hand-edit the output.
@@ -39,6 +44,7 @@ from pathlib import Path
 from typing import Any
 
 from scripts.wow_food.build import CLASSIC_LICENSE
+from scripts.wow_gear.faction_locks import FOREVER_PVP_PREFIX, condition_factions, item_sides, vendor_sides
 from scripts.wow_gear.loot import (
     MAX_SOURCES_PER_ITEM,
     as_int,
@@ -50,8 +56,9 @@ from scripts.wow_gear.loot import (
     table_items,
 )
 from scripts.wow_gear.raid_gate import quest_reward_ids, raid_gated_quests, raid_given_quests
-from scripts.wow_items.forever_items import BIND_ON_PICKUP, ForeverItemTables, hotfix_cache_path, load_forever_item_tables
+from scripts.wow_items.forever_items import BIND_ON_PICKUP, ITEM_FLAG_DEPRECATED, ForeverItemTables, hotfix_cache_path, load_forever_item_tables
 from scripts.wow_paths import WOW_DATA_DIR
+from scripts.wow_world_map.factions import ALLIANCE, HORDE, FactionTemplate
 from scripts.wow_world_map.quests import quest_classes, quest_side
 from scripts.wow_world_map.sources import (
     CMANGOS_COMMIT,
@@ -75,6 +82,9 @@ ITEM_EFFECTS_PATH = WOW_DATA_DIR / "lootAddon" / "itemEffects.json"
 EQUIP_STAT_PREFIXES = ("equip: +", "equip: -")
 CRAFTING_DIR = WOW_DATA_DIR / "professions" / "crafting"
 WORLD_MAP_CLASSIC = WOW_DATA_DIR / "worldMap" / "classic"
+REWARDS_PATH = WOW_DATA_DIR / "reputation" / "reputationRewards.json"
+# Blizzard's reputation-pane headers ("Alliance Forces", "Horde Forces"): scripts.wow_reputation.build.
+REPUTATION_GROUPS_PATH = WOW_DATA_DIR / "character" / "reputationGroups.json"
 
 ATTRIBUTION = "Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment."
 
@@ -89,22 +99,8 @@ PROFESSIONS = {
 }
 
 FIRST_FOREVER_ITEM_ID = 100000
-# ItemSparse Flags_0 bit the client sets on items taken out of the game
-# (Talisman of Binding Shard, Coral Band, Quicksilver Ring).
-ITEM_FLAG_DEPRECATED = 0x10
 # Classic battleground reputations (Faction ids): their rewards are PvP gear.
 BATTLEGROUND_FACTIONS = frozenset({509, 510, 729, 730, 889, 890})
-# Forever's own PvP vendor gear ("Premier Warlord's Felweave Hood", "Premier
-# Field Marshal's Dreadweave Coronal") has no PvP rank requirement in the
-# client, so the name marks it. Checked on build 1.60.1: every "Premier" item
-# that is in a set (359 of 537) is in one of the client's PvP rank sets
-# (Champion's / Lieutenant Commander's / Warlord's / Field Marshal's ...).
-FOREVER_PVP_PREFIX = "Premier "
-# cmangos ``conditions.type``: 5 = a minimum reputation rank (value1 = faction),
-# -1 / -2 = all / any of the conditions in value1..value4.
-CONDITION_REPUTATION_RANK_MIN = 5
-CONDITION_GROUPS = frozenset({-1, -2})
-MAX_CONDITION_DEPTH = 4
 # Places other than a creature's loot an item can come from. A chest, gathering
 # node or fishing pool counts as inside a raid only when every placed one is
 # (``raid_gameobject_loot``); the rest, and loot no placed object uses, count as
@@ -238,19 +234,6 @@ def item_facts(
     }
 
 
-def condition_factions(conditions: Mapping[int, Row], entry: int, depth: int = 0) -> set[int]:
-    """Factions a cmangos ``conditions`` entry asks a reputation rank of (following AND / OR groups)."""
-    row = conditions.get(entry)
-    if row is None or depth > MAX_CONDITION_DEPTH:
-        return set()
-    kind = as_int(row["type"])
-    if kind == CONDITION_REPUTATION_RANK_MIN:
-        return {as_int(row["value1"])}
-    if kind in CONDITION_GROUPS:
-        return set().union(*(condition_factions(conditions, as_int(row[f"value{n}"]), depth + 1) for n in range(1, 5)))
-    return set()
-
-
 def classic_pvp_items(
     item_rows: Iterable[Row],
     vendor_rows: Iterable[Row],
@@ -364,6 +347,7 @@ def _forever_facts(
     skill_names = {as_int(r["ID"]): r["DisplayName_lang"] for r in wago_table("SkillLine") if r.get("DisplayName_lang")}
     faction_names = {as_int(r["ID"]): r["Name_lang"] for r in wago_table("Faction") if r.get("Name_lang")}
     facts = item_facts(forever.sparse, gear_ids, skill_names, faction_names)
+    sides = item_sides(forever.sparse, _load_json(REWARDS_PATH)["items"], gear_ids)
     era_rows = wago_table("ItemSparse", branch=WAGO_ERA_BRANCH, build=WAGO_ERA_BUILD, hotfixes=True)
     era_ids = {as_int(r["ID"]) for r in era_rows}
     write_json(FACTS_PATH, {
@@ -376,6 +360,7 @@ def _forever_facts(
         "crafted": _keyed(crafted),
         "requires": _keyed(facts["requires"]),
         "reputation": _keyed(facts["reputation"]),
+        "side": _keyed(sides),
         "pvp": _keyed(facts["pvp"]),
         "bindOnPickup": _keyed(facts["bindOnPickup"]),
         "equipStats": _keyed(equip_stats(_load_json(ITEM_EFFECTS_PATH)["items"], gear_ids)),
@@ -439,6 +424,22 @@ def _classic_sources(
         ((raid_boss | raid_items | gated_rewards | crafted_in_raids) & gear_ids)
         - set(quests) - set(drops) - (set(crafted) - crafted_in_raids)
     )
+    loot_items: set[int] = set()
+    for name in ("creature_loot_template", *OTHER_LOOT_TABLES):
+        index = loot_index(tables[name])
+        loot_items |= table_items(index, references, index.keys())
+    quest_items = set().union(*(quest_reward_ids(q) for q in tables["quest_template"]))
+    templates = {as_int(r["ID"]): FactionTemplate.from_csv_row(r) for r in wago_table("FactionTemplate")}
+    locked = vendor_sides(
+        tables["item_template"], tables["creature_template"], tables["npc_vendor"], tables["npc_vendor_template"],
+        templates, gear_ids, loot_items | quest_items | set(crafted),
+        {as_int(r["condition_entry"]): r for r in tables["conditions"]},
+        {
+            faction: {"alliance": ALLIANCE, "horde": HORDE}[group["side"]]
+            for group in _load_json(REPUTATION_GROUPS_PATH)["groups"] if group["side"]
+            for faction in group["factions"]
+        },
+    )
     write_json(SOURCES_PATH, {
         "source": {"repo": "cmangos/classic-db", "commit": CMANGOS_COMMIT, "license": "GPL-3.0-or-later"},
         "dungeons": _keyed(dungeon_levels(_load_json(WORLD_MAP_CLASSIC / "classicDungeons.json"))),
@@ -449,6 +450,7 @@ def _classic_sources(
             {as_int(r["condition_entry"]): r for r in tables["conditions"]},
             gear_ids,
         ),
+        "vendorSide": _keyed(locked),
         "quests": _keyed(quests),
         "drops": _keyed(drops),
     })

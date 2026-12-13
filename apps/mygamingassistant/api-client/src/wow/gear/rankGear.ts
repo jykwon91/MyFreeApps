@@ -83,6 +83,7 @@ export function candidates(
     if (item.classes !== null && !item.classes.includes(settings.classId)) continue;
     const facts = data.facts.get(item.id) ?? NO_FACTS;
     if (facts.pvp && !settings.includePvp) continue;
+    if (facts.side !== null && facts.side !== settings.faction) continue;
     const all = data.sources.get(item.id) ?? [];
     const sources = all.filter((s) => questOpenTo(s, settings.classId, settings.faction));
     if (all.length > 0 && sources.length === 0) continue;

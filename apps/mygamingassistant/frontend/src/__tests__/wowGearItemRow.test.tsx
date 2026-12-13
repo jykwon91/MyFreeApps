@@ -27,7 +27,7 @@ const RANKED: RankedGearItem = {
   score: 41.24,
   pctOfBest: 96.4,
   sources: [{ kind: "crafted", profession: "Tailoring", skill: 300 }],
-  facts: { requires: null, reputation: { faction: "Argent Dawn", rank: "Honored" }, pvp: false, bindOnPickup: true },
+  facts: { requires: null, reputation: { faction: "Argent Dawn", rank: "Honored" }, pvp: false, bindOnPickup: true, side: null },
   availableFrom: 57,
   availableFromEstimated: false,
 };

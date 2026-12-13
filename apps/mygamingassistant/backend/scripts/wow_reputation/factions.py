@@ -14,13 +14,13 @@ from typing import Any
 FactionAnswer = Callable[[int], dict[str, Any]]
 
 
-def _side(answer: dict[str, Any]) -> str | None:
+def player_side(answer: dict[str, Any]) -> str | None:
     side = (answer.get("player_faction") or {}).get("type")
     return side.lower() if isinstance(side, str) and side else None
 
 
 def _collect(answer: dict[str, Any], side: str | None, fetch: FactionAnswer, groups: list[dict[str, Any]]) -> None:
-    own_side = _side(answer) or side
+    own_side = player_side(answer) or side
     members: list[int] = []
     for child in answer.get("factions") or []:
         child_answer = fetch(int(child["id"]))
