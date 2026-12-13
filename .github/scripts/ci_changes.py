@@ -56,7 +56,15 @@ PATH_RULES: dict[str, list[str]] = {
     "myrecipes": _web_app_rules("myrecipes"),
     # No mobile app yet, so only the shared phone package is carved out.
     "mypizzatracker": [*_web_app_rules("mypizzatracker", phone_excluded=False), "!packages/shared-mobile/**"],
-    "landing": ["sites/landing/**", "infra/Caddyfile", ".github/workflows/ci-landing.yml"],
+    # Landing CI also tests the log search stack.
+    "landing": [
+        "sites/landing/**",
+        "infra/Caddyfile",
+        "infra/logging/**",
+        "scripts/logs.py",
+        "scripts/tests/test_log*.py",
+        ".github/workflows/ci-landing.yml",
+    ],
     "myjobhunter_integration": ["apps/myjobhunter/**", "packages/**"],
     "mobile_mybookkeeper": [
         "apps/mybookkeeper/mobile/**",

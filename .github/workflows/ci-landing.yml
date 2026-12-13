@@ -1,5 +1,8 @@
 name: Landing CI
 
+# Also tests the log search stack (infra/logging/): deploy-landing.yml is what
+# ships it, so it must pass here first.
+
 # E2E for the static myfreeapps.org landing page (sites/landing/). The page is
 # rendered under the production CSP read from infra/Caddyfile, so a change to
 # either side runs it. sites/landing is a standalone npm package (not a
@@ -22,6 +25,8 @@ on:
       # Not landing files: the deploy is what moves the server's checkout, which
       # the backup timers run these from.
       - 'infra/backup/**'
+      # Also run from the checkout: deploy-landing.yml updates the log stack.
+      - 'infra/logging/**'
       - '.github/workflows/ci-landing.yml'
       - '.github/workflows/deploy-landing.yml'
 
@@ -74,3 +79,33 @@ jobs:
           name: landing-playwright-results
           path: sites/landing/e2e/test-results/
           retention-days: 7
+
+  log-search:
+    name: log search stack (${{ matrix.os }})
+    # The server's Docker version isn't pinned: 24.04 has Engine 28, 26.04 has 29.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-26.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+
+      - name: Install pytest and Caddy
+        run: |
+          pip install pytest pyyaml
+          cd "$RUNNER_TEMP"
+          curl -fsSLO https://github.com/caddyserver/caddy/releases/download/v2.11.9/caddy_2.11.9_linux_amd64.tar.gz
+          echo "0e85544340290a16ce4bfb76fe7d65e9de1bf3a6e67f5ccfff30b30d27ea4c73e078077b7bf3e58ae60b6b12e44327705287059c775bca5782e8ee85ea7edd75  caddy_2.11.9_linux_amd64.tar.gz" | sha512sum -c -
+          tar -xzf caddy_2.11.9_linux_amd64.tar.gz caddy
+          echo "CADDY_BIN=$RUNNER_TEMP/caddy" >> "$GITHUB_ENV"
+
+      - name: Run the stack and check it
+        run: bash infra/logging/smoke.sh

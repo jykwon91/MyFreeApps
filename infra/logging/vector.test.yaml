@@ -1,0 +1,841 @@
+# `vector test vector.yaml vector.test.yaml`. Every value here is made up.
+# \x5f is "_": it and \x20 a space: they keep the made-up secrets from looking real to secret scanners.
+tests:
+  - name: "email"
+    inputs:
+      - insert_at: scrub
+        type: log
+        log_fields:
+          message: "Sent invite to jane.doe+a@mail.test.org now"
+          container_name: "myjobhunter-api-1"
+          stream: "stdout"
+          timestamp: "2026-01-02T03:04:05Z"
+          'label."com.docker.compose.project"': "myjobhunter"
+          'label."com.docker.compose.service"': "api"
+    outputs:
+      - extract_from: scrub
+        conditions:
+          - type: vrl
+            source: |
+              assert_eq!(.message, "Sent invite to [email] now")
+  - name: "email percent encoded"
+    inputs:
+      - insert_at: scrub
+        type: log
+        log_fields:
+          message: "lookup email%3Djane%40mail.test.org"
+          container_name: "myjobhunter-api-1"
+          stream: "stdout"
+          timestamp: "2026-01-02T03:04:05Z"
+          'label."com.docker.compose.project"': "myjobhunter"
+          'label."com.docker.compose.service"': "api"
+    outputs:
+      - extract_from: scrub
+        conditions:
+          - type: vrl
+            source: |
+              assert_eq!(.message, "lookup [email]")
+  - name: "jwt"
+    inputs:
+      - insert_at: scrub
+        type: log
+        log_fields:
+          message: "decoded eyJhbGci.eyJzdWIi.c2ln ok"
+          container_name: "myjobhunter-api-1"
+          stream: "stdout"
+          timestamp: "2026-01-02T03:04:05Z"
+          'label."com.docker.compose.project"': "myjobhunter"
+          'label."com.docker.compose.service"': "api"
+    outputs:
+      - extract_from: scrub
+        conditions:
+          - type: vrl
+            source: |
+              assert_eq!(.message, "decoded [jwt] ok")
+  - name: "bearer"
+    inputs:
+      - insert_at: scrub
+        type: log
+        log_fields:
+          message: "header was Bearer abc123def456ghi"
+          container_name: "myjobhunter-api-1"
+          stream: "stdout"
+          timestamp: "2026-01-02T03:04:05Z"
+          'label."com.docker.compose.project"': "myjobhunter"
+          'label."com.docker.compose.service"': "api"
+    outputs:
+      - extract_from: scrub
+        conditions:
+          - type: vrl
+            source: |
+              assert_eq!(.message, "header was Bearer [redacted]")
+  - name: "sk-ant"
+    inputs:
+      - insert_at: scrub
+        type: log
+        log_fields:
+          message: "using key sk-ant-api03-Ab_c-9 for call"
+          container_name: "myjobhunter-api-1"
+          stream: "stdout"
+          timestamp: "2026-01-02T03:04:05Z"
+          'label."com.docker.compose.project"': "myjobhunter"
+          'label."com.docker.compose.service"': "api"
+    outputs:
+      - extract_from: scrub
+        conditions:
+          - type: vrl
+            source: |
+              assert_eq!(.message, "using key [sk-ant] for call")
+  - name: "password equals"
+    inputs:
+      - insert_at: scrub
+        type: log
+        log_fields:
+          message: "login password=hunter2 user=5"
+          container_name: "myjobhunter-api-1"
+          stream: "stdout"
+          timestamp: "2026-01-02T03:04:05Z"
+          'label."com.docker.compose.project"': "myjobhunter"
+          'label."com.docker.compose.service"': "api"
+    outputs:
+      - extract_from: scrub
+        conditions:
+          - type: vrl
+            source: |
+              assert_eq!(.message, "login password=[redacted] user=5")
+  - name: "env secret"
+    inputs:
+      - insert_at: scrub
+        type: log
+        log_fields:
+          message: "SECRET_KEY=abc123 DEBUG=1"
+          container_name: "myjobhunter-api-1"
+          stream: "stdout"
+          timestamp: "2026-01-02T03:04:05Z"
+          'label."com.docker.compose.project"': "myjobhunter"
+          'label."com.docker.compose.service"': "api"
+    outputs:
+      - extract_from: scrub
+        conditions:
+          - type: vrl
+            source: |
+              assert_eq!(.message, "SECRET_KEY=[redacted] DEBUG=1")
+  - name: "json password"
+    inputs:
+      - insert_at: scrub
+        type: log
+        log_fields:
+          message: "{\"level\":\"info\",\"password\": \"p w,d\", \"id\": 4}"
+          container_name: "myjobhunter-api-1"
+          stream: "stdout"
+          timestamp: "2026-01-02T03:04:05Z"
+          'label."com.docker.compose.project"': "myjobhunter"
+          'label."com.docker.compose.service"': "api"
+    outputs:
+      - extract_from: scrub
+        conditions:
+          - type: vrl
+            source: |
+              assert_eq!(.message, "{\"level\":\"info\",\"password\": [redacted], \"id\": 4}")
+  - name: "python dict token"
+    inputs:
+      - insert_at: scrub
+        type: log
+        log_fields:
+          message: "payload {'refresh_token': 'r1-abc', 'n': 2}"
+          container_name: "myjobhunter-api-1"
+          stream: "stdout"
+          timestamp: "2026-01-02T03:04:05Z"
+          'label."com.docker.compose.project"': "myjobhunter"
+          'label."com.docker.compose.service"': "api"
+    outputs:
+      - extract_from: scrub
+        conditions:
+          - type: vrl
+            source: |
+              assert_eq!(.message, "payload {'refresh_token': [redacted], 'n': 2}")
+  - name: "escaped json"
+    inputs:
+      - insert_at: scrub
+        type: log
+        log_fields:
+          message: "body \"{\\\"client_secret\\\": \\\"zz9\\\"}\""
+          container_name: "myjobhunter-api-1"
+          stream: "stdout"
+          timestamp: "2026-01-02T03:04:05Z"
+          'label."com.docker.compose.project"': "myjobhunter"
+          'label."com.docker.compose.service"': "api"
+    outputs:
+      - extract_from: scrub
+        conditions:
+          - type: vrl
+            source: |
+              assert_eq!(.message, "body \"{\\\"client_secret\\\": [redacted]}\"")
+  - name: "api key header"
+    inputs:
+      - insert_at: scrub
+        type: log
+        log_fields:
+          message: "x-api-key: k-000111 sent"
+          container_name: "myjobhunter-api-1"
+          stream: "stdout"
+          timestamp: "2026-01-02T03:04:05Z"
+          'label."com.docker.compose.project"': "myjobhunter"
+          'label."com.docker.compose.service"': "api"
+    outputs:
+      - extract_from: scrub
+        conditions:
+          - type: vrl
+            source: |
+              assert_eq!(.message, "x-api-key: [redacted] sent")
+  - name: "cookie header"
+    inputs:
+      - insert_at: scrub
+        type: log
+        log_fields:
+          message: "Cookie: sid=abc; csrf=def"
+          container_name: "myjobhunter-api-1"
+          stream: "stdout"
+          timestamp: "2026-01-02T03:04:05Z"
+          'label."com.docker.compose.project"': "myjobhunter"
+          'label."com.docker.compose.service"': "api"
+    outputs:
+      - extract_from: scrub
+        conditions:
+          - type: vrl
+            source: |
+              assert_eq!(.message, "Cookie: [redacted]")
+  - name: "authorization basic"
+    inputs:
+      - insert_at: scrub
+        type: log
+        log_fields:
+          message: "Authorization: Basic dXNlcjpwdw=="
+          container_name: "myjobhunter-api-1"
+          stream: "stdout"
+          timestamp: "2026-01-02T03:04:05Z"
+          'label."com.docker.compose.project"': "myjobhunter"
+          'label."com.docker.compose.service"': "api"
+    outputs:
+      - extract_from: scrub
+        conditions:
+          - type: vrl
+            source: |
+              assert_eq!(.message, "Authorization: [redacted]")
+  - name: "query string"
+    inputs:
+      - insert_at: scrub
+        type: log
+        log_fields:
+          message: "INFO: \"GET /api/auth/cb?code=4/0Ab&state=xy HTTP/1.1\" 200"
+          container_name: "myjobhunter-api-1"
+          stream: "stdout"
+          timestamp: "2026-01-02T03:04:05Z"
+          'label."com.docker.compose.project"': "myjobhunter"
+          'label."com.docker.compose.service"': "api"
+    outputs:
+      - extract_from: scrub
+        conditions:
+          - type: vrl
+            source: |
+              assert_eq!(.message, "INFO: \"GET /api/auth/cb?[redacted] HTTP/1.1\" 200")
+  - name: "full url"
+    inputs:
+      - insert_at: scrub
+        type: log
+        log_fields:
+          message: "fetch https://host.test/a?X-Amz-Signature=ff00 failed"
+          container_name: "myjobhunter-api-1"
+          stream: "stdout"
+          timestamp: "2026-01-02T03:04:05Z"
+          'label."com.docker.compose.project"': "myjobhunter"
+          'label."com.docker.compose.service"': "api"
+    outputs:
+      - extract_from: scrub
+        conditions:
+          - type: vrl
+            source: |
+              assert_eq!(.message, "fetch https://host.test/a?[redacted] failed")
+  - name: "relative query"
+    inputs:
+      - insert_at: scrub
+        type: log
+        log_fields:
+          message: "redirect to callback?code=abc123"
+          container_name: "myjobhunter-api-1"
+          stream: "stdout"
+          timestamp: "2026-01-02T03:04:05Z"
+          'label."com.docker.compose.project"': "myjobhunter"
+          'label."com.docker.compose.service"': "api"
+    outputs:
+      - extract_from: scrub
+        conditions:
+          - type: vrl
+            source: |
+              assert_eq!(.message, "redirect to callback?[redacted]")
+  - name: "url credentials"
+    inputs:
+      - insert_at: scrub
+        type: log
+        log_fields:
+          message: "connect postgresql+asyncpg://mbk:pw1@postgres:5432/db"
+          container_name: "myjobhunter-api-1"
+          stream: "stdout"
+          timestamp: "2026-01-02T03:04:05Z"
+          'label."com.docker.compose.project"': "myjobhunter"
+          'label."com.docker.compose.service"': "api"
+    outputs:
+      - extract_from: scrub
+        conditions:
+          - type: vrl
+            source: |
+              assert_eq!(.message, "connect postgresql+asyncpg://[redacted]@postgres:5432/db")
+  - name: "token counts stay"
+    inputs:
+      - insert_at: scrub
+        type: log
+        log_fields:
+          message: "usage input_tokens=1500 output_tokens: 20"
+          container_name: "myjobhunter-api-1"
+          stream: "stdout"
+          timestamp: "2026-01-02T03:04:05Z"
+          'label."com.docker.compose.project"': "myjobhunter"
+          'label."com.docker.compose.service"': "api"
+    outputs:
+      - extract_from: scrub
+        conditions:
+          - type: vrl
+            source: |
+              assert_eq!(.message, "usage input_tokens=1500 output_tokens: 20")
+  - name: "plain words stay"
+    inputs:
+      - insert_at: scrub
+        type: log
+        log_fields:
+          message: "TokenError: password reset requested for user 7?"
+          container_name: "myjobhunter-api-1"
+          stream: "stdout"
+          timestamp: "2026-01-02T03:04:05Z"
+          'label."com.docker.compose.project"': "myjobhunter"
+          'label."com.docker.compose.service"': "api"
+    outputs:
+      - extract_from: scrub
+        conditions:
+          - type: vrl
+            source: |
+              assert_eq!(.message, "TokenError: password reset requested for user 7?")
+  - name: "ansi stripped"
+    inputs:
+      - insert_at: scrub
+        type: log
+        log_fields:
+          message: "\u001b[31mERROR\u001b[0m boom"
+          container_name: "myjobhunter-api-1"
+          stream: "stdout"
+          timestamp: "2026-01-02T03:04:05Z"
+          'label."com.docker.compose.project"': "myjobhunter"
+          'label."com.docker.compose.service"': "api"
+    outputs:
+      - extract_from: scrub
+        conditions:
+          - type: vrl
+            source: |
+              assert_eq!(.message, "ERROR boom")
+  - name: "redis password only"
+    inputs:
+      - insert_at: scrub
+        type: log
+        log_fields:
+          message: "REDIS_URL redis://:s3cr@redis:6379/0"
+          container_name: "myjobhunter-api-1"
+          stream: "stdout"
+          timestamp: "2026-01-02T03:04:05Z"
+          'label."com.docker.compose.project"': "myjobhunter"
+          'label."com.docker.compose.service"': "api"
+    outputs:
+      - extract_from: scrub
+        conditions:
+          - type: vrl
+            source: |
+              assert_eq!(.message, "REDIS_URL redis://[redacted]@redis:6379/0")
+  - name: "quoted value with spaces"
+    inputs:
+      - insert_at: scrub
+        type: log
+        log_fields:
+          message: "password='a b c' ok"
+          container_name: "myjobhunter-api-1"
+          stream: "stdout"
+          timestamp: "2026-01-02T03:04:05Z"
+          'label."com.docker.compose.project"': "myjobhunter"
+          'label."com.docker.compose.service"': "api"
+    outputs:
+      - extract_from: scrub
+        conditions:
+          - type: vrl
+            source: |
+              assert_eq!(.message, "password=[redacted] ok")
+  - name: "set-cookie header"
+    inputs:
+      - insert_at: scrub
+        type: log
+        log_fields:
+          message: "Set-Cookie: sid=abc; Path=/; HttpOnly"
+          container_name: "myjobhunter-api-1"
+          stream: "stdout"
+          timestamp: "2026-01-02T03:04:05Z"
+          'label."com.docker.compose.project"': "myjobhunter"
+          'label."com.docker.compose.service"': "api"
+    outputs:
+      - extract_from: scrub
+        conditions:
+          - type: vrl
+            source: |
+              assert_eq!(.message, "Set-Cookie: [redacted]")
+  - name: "json cookie keeps the rest"
+    inputs:
+      - insert_at: scrub
+        type: log
+        log_fields:
+          message: "{\"cookie\": \"a=1; b=2\", \"status\": 200}"
+          container_name: "myjobhunter-api-1"
+          stream: "stdout"
+          timestamp: "2026-01-02T03:04:05Z"
+          'label."com.docker.compose.project"': "myjobhunter"
+          'label."com.docker.compose.service"': "api"
+    outputs:
+      - extract_from: scrub
+        conditions:
+          - type: vrl
+            source: |
+              assert_eq!(.message, "{\"cookie\": [redacted], \"status\": 200}")
+  - name: "json authorization"
+    inputs:
+      - insert_at: scrub
+        type: log
+        log_fields:
+          message: "{\"authorization\": \"Bearer abcdefghij123\", \"x\": 1}"
+          container_name: "myjobhunter-api-1"
+          stream: "stdout"
+          timestamp: "2026-01-02T03:04:05Z"
+          'label."com.docker.compose.project"': "myjobhunter"
+          'label."com.docker.compose.service"': "api"
+    outputs:
+      - extract_from: scrub
+        conditions:
+          - type: vrl
+            source: |
+              assert_eq!(.message, "{\"authorization\": [redacted], \"x\": 1}")
+  - name: "apostrophe in query"
+    inputs:
+      - insert_at: scrub
+        type: log
+        log_fields:
+          message: "GET /s?q=O'Brien&k=v 200"
+          container_name: "myjobhunter-api-1"
+          stream: "stdout"
+          timestamp: "2026-01-02T03:04:05Z"
+          'label."com.docker.compose.project"': "myjobhunter"
+          'label."com.docker.compose.service"': "api"
+    outputs:
+      - extract_from: scrub
+        conditions:
+          - type: vrl
+            source: |
+              assert_eq!(.message, "GET /s?[redacted] 200")
+  - name: "two on one line"
+    inputs:
+      - insert_at: scrub
+        type: log
+        log_fields:
+          message: "password=a1 token=b2 to x@y.example.org"
+          container_name: "myjobhunter-api-1"
+          stream: "stdout"
+          timestamp: "2026-01-02T03:04:05Z"
+          'label."com.docker.compose.project"': "myjobhunter"
+          'label."com.docker.compose.service"': "api"
+    outputs:
+      - extract_from: scrub
+        conditions:
+          - type: vrl
+            source: |
+              assert_eq!(.message, "password=[redacted] token=[redacted] to [email]")
+  - name: "app, service and level come from labels and the line"
+    inputs:
+      - insert_at: scrub
+        type: log
+        log_fields:
+          message: "WARNING: disk low"
+          container_name: "myjobhunter-api-1"
+          stream: "stdout"
+          timestamp: "2026-01-02T03:04:05Z"
+          'label."com.docker.compose.project"': "myjobhunter"
+          'label."com.docker.compose.service"': "api"
+    outputs:
+      - extract_from: scrub
+        conditions:
+          - type: vrl
+            source: |
+              assert_eq!(.app, "myjobhunter")
+              assert_eq!(.service, "api")
+              assert_eq!(.container, "myjobhunter-api-1")
+              assert_eq!(.level, "warn")
+              assert_eq!(keys(.), ["app", "container", "level", "message", "service", "stream", "timestamp"])
+  - name: "JSON level field wins"
+    inputs:
+      - insert_at: scrub
+        type: log
+        log_fields:
+          message: "{\"level\":\"error\",\"msg\":\"INFO was not sent\"}"
+          container_name: "myjobhunter-api-1"
+          stream: "stdout"
+          timestamp: "2026-01-02T03:04:05Z"
+          'label."com.docker.compose.project"': "myjobhunter"
+          'label."com.docker.compose.service"': "api"
+    outputs:
+      - extract_from: scrub
+        conditions:
+          - type: vrl
+            source: |
+              assert_eq!(.level, "error")
+  - name: "blank lines are dropped"
+    inputs:
+      - insert_at: scrub
+        type: log
+        log_fields:
+          message: "   "
+          container_name: "myjobhunter-api-1"
+          stream: "stdout"
+          timestamp: "2026-01-02T03:04:05Z"
+          'label."com.docker.compose.project"': "myjobhunter"
+          'label."com.docker.compose.service"': "api"
+    no_outputs_from:
+      - scrub
+  - name: "a compose project that is not on the list is dropped"
+    inputs:
+      - insert_at: scrub
+        type: log
+        log_fields:
+          message: "hello"
+          container_name: "some-container-1"
+          stream: "stdout"
+          timestamp: "2026-01-02T03:04:05Z"
+          'label."com.docker.compose.project"': "someone-else"
+          'label."com.docker.compose.service"': "api"
+    no_outputs_from: [scrub]
+  - name: "a container without compose labels is dropped"
+    inputs:
+      - insert_at: scrub
+        type: log
+        log_fields:
+          message: "hello"
+          container_name: "some-container-1"
+          stream: "stdout"
+          timestamp: "2026-01-02T03:04:05Z"
+    no_outputs_from: [scrub]
+  - name: "pydantic input value"
+    inputs:
+      - insert_at: scrub
+        type: log
+        log_fields:
+          message: "  Value error, too short [type=value_error, input_value='zz9, zz8', input_type=str]"
+          container_name: "some-container-1"
+          stream: "stdout"
+          timestamp: "2026-01-02T03:04:05Z"
+          'label."com.docker.compose.project"': "myjobhunter"
+          'label."com.docker.compose.service"': "api"
+    outputs:
+      - extract_from: scrub
+        conditions:
+          - type: vrl
+            source: |
+              assert_eq!(.message, "  Value error, too short [type=value_error, input_value=[redacted], input_type=str]")
+  - name: "cut-off input value"
+    inputs:
+      - insert_at: scrub
+        type: log
+        log_fields:
+          message: "input_value={'a': 'zz9'"
+          container_name: "some-container-1"
+          stream: "stdout"
+          timestamp: "2026-01-02T03:04:05Z"
+          'label."com.docker.compose.project"': "myjobhunter"
+          'label."com.docker.compose.service"': "api"
+    outputs:
+      - extract_from: scrub
+        conditions:
+          - type: vrl
+            source: |
+              assert_eq!(.message, "input_value=[redacted]")
+  - name: "encryption key name"
+    inputs:
+      - insert_at: scrub
+        type: log
+        log_fields:
+          message: "ENCRYPTION_KEY=zz9 next"
+          container_name: "some-container-1"
+          stream: "stdout"
+          timestamp: "2026-01-02T03:04:05Z"
+          'label."com.docker.compose.project"': "myjobhunter"
+          'label."com.docker.compose.service"': "api"
+    outputs:
+      - extract_from: scrub
+        conditions:
+          - type: vrl
+            source: |
+              assert_eq!(.message, "ENCRYPTION_KEY=[redacted] next")
+  - name: "private key name"
+    inputs:
+      - insert_at: scrub
+        type: log
+        log_fields:
+          message: "private_key: zz9"
+          container_name: "some-container-1"
+          stream: "stdout"
+          timestamp: "2026-01-02T03:04:05Z"
+          'label."com.docker.compose.project"': "myjobhunter"
+          'label."com.docker.compose.service"': "api"
+    outputs:
+      - extract_from: scrub
+        conditions:
+          - type: vrl
+            source: |
+              assert_eq!(.message, "private_key: [redacted]")
+  - name: "upper case key name"
+    inputs:
+      - insert_at: scrub
+        type: log
+        log_fields:
+          message: "R2_ACCESS_KEY=zz9 next"
+          container_name: "some-container-1"
+          stream: "stdout"
+          timestamp: "2026-01-02T03:04:05Z"
+          'label."com.docker.compose.project"': "myjobhunter"
+          'label."com.docker.compose.service"': "api"
+    outputs:
+      - extract_from: scrub
+        conditions:
+          - type: vrl
+            source: |
+              assert_eq!(.message, "R2_ACCESS_KEY=[redacted] next")
+  - name: "ordinary key words stay"
+    inputs:
+      - insert_at: scrub
+        type: log
+        log_fields:
+          message: "cache key=user:5 sort_key=name"
+          container_name: "some-container-1"
+          stream: "stdout"
+          timestamp: "2026-01-02T03:04:05Z"
+          'label."com.docker.compose.project"': "myjobhunter"
+          'label."com.docker.compose.service"': "api"
+    outputs:
+      - extract_from: scrub
+        conditions:
+          - type: vrl
+            source: |
+              assert_eq!(.message, "cache key=user:5 sort_key=name")
+  - name: "pem block on one line"
+    inputs:
+      - insert_at: scrub
+        type: log
+        log_fields:
+          message: "got -----BEGIN RSA PRIVATE\x20KEY-----\\nQUJD\\n-----END RSA PRIVATE\x20KEY----- ok"
+          container_name: "some-container-1"
+          stream: "stdout"
+          timestamp: "2026-01-02T03:04:05Z"
+          'label."com.docker.compose.project"': "myjobhunter"
+          'label."com.docker.compose.service"': "api"
+    outputs:
+      - extract_from: scrub
+        conditions:
+          - type: vrl
+            source: |
+              assert_eq!(.message, "got [private-key] ok")
+  - name: "pem block over lines"
+    inputs:
+      - insert_at: scrub
+        type: log
+        log_fields:
+          message: "-----BEGIN PRIVATE\x20KEY-----\nQUJD\nREVG==\n-----END PRIVATE\x20KEY-----"
+          container_name: "some-container-1"
+          stream: "stdout"
+          timestamp: "2026-01-02T03:04:05Z"
+          'label."com.docker.compose.project"': "myjobhunter"
+          'label."com.docker.compose.service"': "api"
+    outputs:
+      - extract_from: scrub
+        conditions:
+          - type: vrl
+            source: |
+              assert_eq!(.message, "[private-key]")
+  - name: "pem block cut off"
+    inputs:
+      - insert_at: scrub
+        type: log
+        log_fields:
+          message: "x -----BEGIN OPENSSH PRIVATE\x20KEY-----\nQUJD"
+          container_name: "some-container-1"
+          stream: "stdout"
+          timestamp: "2026-01-02T03:04:05Z"
+          'label."com.docker.compose.project"': "myjobhunter"
+          'label."com.docker.compose.service"': "api"
+    outputs:
+      - extract_from: scrub
+        conditions:
+          - type: vrl
+            source: |
+              assert_eq!(.message, "x [private-key]")
+  - name: "stray key body line"
+    inputs:
+      - insert_at: scrub
+        type: log
+        log_fields:
+          message: "QQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQ"
+          container_name: "some-container-1"
+          stream: "stdout"
+          timestamp: "2026-01-02T03:04:05Z"
+          'label."com.docker.compose.project"': "myjobhunter"
+          'label."com.docker.compose.service"': "api"
+    outputs:
+      - extract_from: scrub
+        conditions:
+          - type: vrl
+            source: |
+              assert_eq!(.message, "[base64]")
+  - name: "google access token"
+    inputs:
+      - insert_at: scrub
+        type: log
+        log_fields:
+          message: "got ya29.xxxxxxxxxxxxxxxxxxxxxxxx ok"
+          container_name: "some-container-1"
+          stream: "stdout"
+          timestamp: "2026-01-02T03:04:05Z"
+          'label."com.docker.compose.project"': "myjobhunter"
+          'label."com.docker.compose.service"': "api"
+    outputs:
+      - extract_from: scrub
+        conditions:
+          - type: vrl
+            source: |
+              assert_eq!(.message, "got [token] ok")
+  - name: "google refresh token"
+    inputs:
+      - insert_at: scrub
+        type: log
+        log_fields:
+          message: "got 1//0xxxxxxxxxxxxxxxxxxxxxxxx ok"
+          container_name: "some-container-1"
+          stream: "stdout"
+          timestamp: "2026-01-02T03:04:05Z"
+          'label."com.docker.compose.project"': "myjobhunter"
+          'label."com.docker.compose.service"': "api"
+    outputs:
+      - extract_from: scrub
+        conditions:
+          - type: vrl
+            source: |
+              assert_eq!(.message, "got [token] ok")
+  - name: "github token"
+    inputs:
+      - insert_at: scrub
+        type: log
+        log_fields:
+          message: "got ghp\x5fxxxxxxxxxxxxxxxxxxxxxxxx ok"
+          container_name: "some-container-1"
+          stream: "stdout"
+          timestamp: "2026-01-02T03:04:05Z"
+          'label."com.docker.compose.project"': "myjobhunter"
+          'label."com.docker.compose.service"': "api"
+    outputs:
+      - extract_from: scrub
+        conditions:
+          - type: vrl
+            source: |
+              assert_eq!(.message, "got [token] ok")
+  - name: "github fine-grained token"
+    inputs:
+      - insert_at: scrub
+        type: log
+        log_fields:
+          message: "got github_pat\x5fxxxxxxxxxxxxxxxxxxxxxxxx ok"
+          container_name: "some-container-1"
+          stream: "stdout"
+          timestamp: "2026-01-02T03:04:05Z"
+          'label."com.docker.compose.project"': "myjobhunter"
+          'label."com.docker.compose.service"': "api"
+    outputs:
+      - extract_from: scrub
+        conditions:
+          - type: vrl
+            source: |
+              assert_eq!(.message, "got [token] ok")
+  - name: "stripe live key"
+    inputs:
+      - insert_at: scrub
+        type: log
+        log_fields:
+          message: "got sk_live\x5fxxxxxxxxxxxxxxxxxxxxxxxx ok"
+          container_name: "some-container-1"
+          stream: "stdout"
+          timestamp: "2026-01-02T03:04:05Z"
+          'label."com.docker.compose.project"': "myjobhunter"
+          'label."com.docker.compose.service"': "api"
+    outputs:
+      - extract_from: scrub
+        conditions:
+          - type: vrl
+            source: |
+              assert_eq!(.message, "got [token] ok")
+  - name: "webhook secret"
+    inputs:
+      - insert_at: scrub
+        type: log
+        log_fields:
+          message: "got whsec\x5fxxxxxxxxxxxxxxxxxxxxxxxx ok"
+          container_name: "some-container-1"
+          stream: "stdout"
+          timestamp: "2026-01-02T03:04:05Z"
+          'label."com.docker.compose.project"': "myjobhunter"
+          'label."com.docker.compose.service"': "api"
+    outputs:
+      - extract_from: scrub
+        conditions:
+          - type: vrl
+            source: |
+              assert_eq!(.message, "got [token] ok")
+  - name: "plaid access token"
+    inputs:
+      - insert_at: scrub
+        type: log
+        log_fields:
+          message: "got access-production-xxxxxxxxxxxxxxxxxxxxxxxx ok"
+          container_name: "some-container-1"
+          stream: "stdout"
+          timestamp: "2026-01-02T03:04:05Z"
+          'label."com.docker.compose.project"': "myjobhunter"
+          'label."com.docker.compose.service"': "api"
+    outputs:
+      - extract_from: scrub
+        conditions:
+          - type: vrl
+            source: |
+              assert_eq!(.message, "got [token] ok")
+  - name: "openai project key"
+    inputs:
+      - insert_at: scrub
+        type: log
+        log_fields:
+          message: "got sk-proj-xxxxxxxxxxxxxxxxxxxxxxxx ok"
+          container_name: "some-container-1"
+          stream: "stdout"
+          timestamp: "2026-01-02T03:04:05Z"
+          'label."com.docker.compose.project"': "myjobhunter"
+          'label."com.docker.compose.service"': "api"
+    outputs:
+      - extract_from: scrub
+        conditions:
+          - type: vrl
+            source: |
+              assert_eq!(.message, "got [token] ok")

@@ -11,7 +11,8 @@
 #
 # Adding a new app:
 #   1. Append a new <hostname> { ... reverse_proxy 127.0.0.1:<port> } block.
-#   2. Pick a unique loopback port (8094 = MBK, 8092 = MJH, 8096 = MGA, 9000 = MinIO).
+#   2. Pick a unique loopback port (8094 = MBK, 8092 = MJH, 8096 = MGA, 9000 = MinIO,
+#      9428 = log search).
 #      Server-managed sites (below) use ports this repo can't see, so also check
 #      `ss -tlnp` on the server.
 #   3. Make sure the app's docker compose binds that port on 127.0.0.1.
@@ -160,6 +161,30 @@ myfreeapps.org {
         Content-Security-Policy "default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
         Cache-Control "no-cache"
         -Server
+    }
+
+    # Log search (infra/logging/README.md): read-only LogsQL queries, for a
+    # caller holding LOGS_QUERY_TOKEN. Everything else under /select/ is 404,
+    # and so is all of it while the token is unset or empty. {env.*} is read on
+    # each request by the running Caddy, not when the config is loaded, so
+    # `caddy validate` and `reload` don't need the token.
+    # The path is matched again as sent: `path` alone cleans "..", and the
+    # upstream is given the uncleaned one.
+    @logs_query {
+        path /select/logsql/*
+        expression `{env.LOGS_QUERY_TOKEN} != "" && {http.request.orig_uri.path}.matches("^/select/logsql/[a-z_]+$") && {http.request.header.Authorization} == "Bearer " + {env.LOGS_QUERY_TOKEN}`
+    }
+
+    handle @logs_query {
+        header >Cache-Control no-store
+        reverse_proxy 127.0.0.1:9428 {
+            header_up -Authorization
+            flush_interval -1
+        }
+    }
+
+    handle /select/* {
+        respond 404
     }
 
     file_server
