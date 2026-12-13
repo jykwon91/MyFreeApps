@@ -44,6 +44,7 @@ const WowTrainersPage = lazy(() => import("@/games/wow-forever/pages/WowTrainers
 const WowDownrankPage = lazy(() => import("@/games/wow-forever/pages/WowDownrankPage"));
 const WowChangesPage = lazy(() => import("@/games/wow-forever/pages/WowChangesPage"));
 const WowServerStatusPage = lazy(() => import("@/games/wow-forever/pages/WowServerStatusPage"));
+const WowAdvisorPage = lazy(() => import("@/games/wow-forever/pages/WowAdvisorPage"));
 const WowCharacterPage = lazy(() => import("@/games/wow-forever/pages/WowCharacterPage"));
 const WowItemPage = lazy(() => import("@/games/wow-forever/pages/WowItemPage"));
 const WowItemsPage = lazy(() => import("@/games/wow-forever/pages/WowItemsPage"));
@@ -97,6 +98,7 @@ export const wowForeverRoutes: RouteObject[] = [
   { path: "/wow-forever", element: withSuggestFooter(<WowForeverLanding />, null) },
   // The New Player Guide was removed — redirect so old links don't 404.
   { path: "/wow-forever/guide", element: <Navigate to="/wow-forever" replace /> },
+  { path: "/wow-forever/advisor", element: withSuggestFooter(<WowAdvisorPage />, "gear_upgrades") },
   { path: "/wow-forever/compare", element: withSuggestFooter(<WowComparePage />, "gear_upgrades") },
   { path: "/wow-forever/map", element: withSuggestFooter(<WowWorldMapPage />, "map_travel") },
   { path: "/wow-forever/professions", element: withSuggestFooter(<WowProfessionsPage />, "professions") },

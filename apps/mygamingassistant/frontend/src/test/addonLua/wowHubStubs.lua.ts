@@ -26,6 +26,7 @@ end
 function methods:SetScript(k, fn) self.scripts[k] = fn end
 function methods:GetScript(k) return self.scripts[k] end
 function methods:RegisterEvent(e) self.events[e] = true end
+function methods:RegisterUnitEvent(e) self.events[e] = true end
 function methods:Show() self.shownFlag = true end
 function methods:Hide()
   local was = self.shownFlag

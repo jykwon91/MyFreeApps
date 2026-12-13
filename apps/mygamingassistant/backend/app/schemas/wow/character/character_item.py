@@ -1,6 +1,7 @@
 """One item the character has equipped, with the stats it actually rolled."""
 from pydantic import BaseModel
 
+from app.schemas.wow.character.character_item_set import CharacterItemSet
 from app.schemas.wow.character.character_item_stat import CharacterItemStat
 from app.schemas.wow.character.character_item_weapon import CharacterItemWeapon
 
@@ -24,9 +25,14 @@ class CharacterItem(BaseModel):
     weapon: CharacterItemWeapon | None
     stats: list[CharacterItemStat]
     enchantments: list[str]
+    # Whether it has a permanent enchant (a weapon oil or stone in ``enchantments`` is temporary).
+    # None = not known: a sheet stored before this was read.
+    permanently_enchanted: bool | None = None
     # "Use: …" / "Equip: …" / "Chance on hit: …" lines.
     spells: list[str]
     set_name: str | None
+    # The set's pieces and bonuses; None for an item in no set, or a sheet stored before this was read.
+    item_set: CharacterItemSet | None = None
     # "Requires Level 23", "Classes: Warlock".
     requirements: list[str]
     # "Durability 21 / 45"; None for items without durability.

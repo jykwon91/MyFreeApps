@@ -25,13 +25,14 @@ from app.core.wow_character import (
     CHARACTER_RENDER_CACHE_MAX_ENTRIES,
 )
 from app.schemas.wow.character.character_completed_quests import CharacterCompletedQuests
+from app.schemas.wow.character.character_quests_in_progress import CharacterQuestsInProgress
 from app.services.wow.blizzard.blizzard_token_cache import BlizzardTokenCache
 from app.services.wow.character.blizzard_character_client import BlizzardCharacterClient
 from app.services.wow.character.character_fetch import CharacterFetch
 from app.services.wow.character.character_lookup_error import CharacterLookupError
 from app.services.wow.character.character_mapper import render_url, to_character_response
 from app.services.wow.character.character_profile import CharacterProfile
-from app.services.wow.character.character_quests_mapper import to_completed_quests
+from app.services.wow.character.character_quests_mapper import to_completed_quests, to_quests_in_progress
 from app.services.wow.character.character_render_crop import crop_render
 
 T = TypeVar("T")
@@ -59,6 +60,7 @@ _tokens = BlizzardTokenCache()
 _profiles: dict[str, tuple[CharacterProfile, float]] = {}
 _renders: dict[str, tuple[bytes, float]] = {}
 _completed_quests: dict[str, tuple[CharacterCompletedQuests, float]] = {}
+_quests_in_progress: dict[str, tuple[CharacterQuestsInProgress, float]] = {}
 
 
 def new_client() -> BlizzardCharacterClient:
@@ -158,9 +160,22 @@ async def fetch_completed_quests(slug: str) -> CharacterCompletedQuests:
     return quests
 
 
+async def fetch_quests_in_progress(slug: str) -> CharacterQuestsInProgress:
+    """The quest log (Blizzard updates it at logout). Raises ``CharacterLookupError``; 404 = no such character."""
+    cached = _fresh(_quests_in_progress, slug)
+    if cached is not None:
+        return cached
+    async with new_client() as client:
+        await client.profile(slug)
+        quests = to_quests_in_progress(await client.quests(slug))
+    _store(_quests_in_progress, slug, quests, CHARACTER_CACHE_MAX_ENTRIES)
+    return quests
+
+
 def clear_caches() -> None:
     """Tests start from nothing."""
     _profiles.clear()
     _renders.clear()
     _completed_quests.clear()
+    _quests_in_progress.clear()
     _tokens.clear()

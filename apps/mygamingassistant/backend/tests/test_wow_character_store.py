@@ -39,7 +39,7 @@ from app.services.wow.character.character_sheet_codec import read_sheet, to_shee
 from app.services.wow.character.character_sheet_merge import merge_sheet
 
 # Bump with CHARACTER_SHEET_VERSION when CharacterResponse changes (see app/core/wow_character.py).
-SHEET_SCHEMA_HASH = "cd9336409b8d3d591e310217b1cfcf603ee8e8b6c96ee54131d1b6aa41774d81"
+SHEET_SCHEMA_HASH = "686dc58ed4adc4456d84ed550a9945db79e0e1c42cf1f8c8358576664ca7c1a7"
 
 NOW = datetime(2026, 11, 12, 18, 0, tzinfo=timezone.utc)
 PROFILE: dict[str, Any] = {

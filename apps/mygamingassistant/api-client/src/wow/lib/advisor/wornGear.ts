@@ -1,0 +1,101 @@
+/** What the character wears, by the gear list's slot groups, and what would beat it. Pure. */
+import { GEAR_SLOT_GROUPS } from "../../data/gear/gearSlotGroups";
+import { findClass } from "../../data/classes";
+import { canEquip, groupUsable } from "../../gear/gearFilters";
+import type { AdvisorInput } from "../../types/advisor/advisorInput";
+import type { WornPiece } from "../../types/advisor/wornPiece";
+import type { GearUpgrade } from "../../types/advisor/gearUpgrade";
+import type { ClientItem } from "../../types/clientItem";
+
+/** Gear slot group → the character sheet's slots it compares against. */
+export const GROUP_SLOTS: Readonly<Record<string, readonly string[]>> = {
+  head: ["HEAD"],
+  neck: ["NECK"],
+  shoulder: ["SHOULDER"],
+  back: ["BACK"],
+  chest: ["CHEST"],
+  wrist: ["WRIST"],
+  hands: ["HANDS"],
+  waist: ["WAIST"],
+  legs: ["LEGS"],
+  feet: ["FEET"],
+  finger: ["FINGER_1", "FINGER_2"],
+  trinket: ["TRINKET_1", "TRINKET_2"],
+  two_hand: ["MAIN_HAND"],
+  main_hand: ["MAIN_HAND"],
+  off_hand: ["OFF_HAND"],
+  ranged: ["RANGED"],
+};
+
+export function wornPiece(input: Pick<AdvisorInput, "character" | "items" | "score">, slot: string): WornPiece {
+  const worn = input.character.items.find((item) => item.slot === slot);
+  if (!worn) return { slot, worn: null, item: null, score: 0 };
+  const item = input.items.get(worn.item_id) ?? null;
+  // A random-suffix piece's stats aren't in the item list, so it can't be scored.
+  return { slot, worn, item, score: item && !item.randomSuffix ? input.score(item) : null };
+}
+
+/** True when this group doesn't apply to the weapons in hand (two-hander vs main hand + off hand). */
+export function weaponGroupSkipped(input: Pick<AdvisorInput, "character" | "items" | "score">, groupId: string): boolean {
+  const main = wornPiece(input, "MAIN_HAND").item;
+  if (!main) return false;
+  const twoHanded = main.slot === "two_hand";
+  if (groupId === "two_hand") return !twoHanded;
+  return twoHanded && (groupId === "main_hand" || groupId === "off_hand");
+}
+
+/** The group's worn pieces, weakest first; a piece that can't be scored goes last. */
+export function wornIn(input: Pick<AdvisorInput, "character" | "items" | "score">, groupId: string): WornPiece[] {
+  return (GROUP_SLOTS[groupId] ?? [])
+    .map((slot) => wornPiece(input, slot))
+    .sort((a, b) => (a.score ?? Infinity) - (b.score ?? Infinity));
+}
+
+/** Every item id on the pre-raid plan (picks and next-best). */
+export function planItemIds({ plan }: Pick<AdvisorInput, "plan">): ReadonlySet<number> {
+  return new Set(plan.slots.flatMap((s) => [s.pick, s.fallback].flatMap((c) => (c ? [c.ranked.item.id] : []))));
+}
+
+/**
+ * The best slot an item would improve now, or null: the character must be able to wear it at this level.
+ * A plan item counts even when its worth is an effect the score can't see.
+ */
+export function upgradeFrom(input: AdvisorInput, item: ClientItem, planIds: ReadonlySet<number>): (GearUpgrade & { over: WornPiece }) | null {
+  const cls = findClass(input.settings.classId)?.id;
+  const { level, items } = input.character;
+  if (!cls || item.randomSuffix || item.requiredLevel > level || items.some((i) => i.item_id === item.id)) return null;
+  const preBis = planIds.has(item.id);
+  let best: (GearUpgrade & { over: WornPiece }) | null = null;
+  for (const group of GEAR_SLOT_GROUPS) {
+    if (!groupUsable(group, cls) || weaponGroupSkipped(input, group.id) || !canEquip(item, group, cls, level)) continue;
+    const over = wornIn(input, group.id)[0];
+    if (!over || over.score === null) continue;
+    const gain = Math.round((input.score(item) - over.score) * 10) / 10;
+    if (gain <= 0 && !preBis) continue;
+    if (!best || gain > best.gain) best = { item, slotLabel: group.label, gain, preBis, over };
+  }
+  return best;
+}
+
+/** The group an item the character can wear and isn't wearing would go in, or null. */
+export function usableGroup(input: AdvisorInput, item: ClientItem): { label: string; over: WornPiece } | null {
+  const cls = findClass(input.settings.classId)?.id;
+  const { level, items } = input.character;
+  if (!cls || item.requiredLevel > level || items.some((i) => i.item_id === item.id)) return null;
+  for (const group of GEAR_SLOT_GROUPS) {
+    if (!groupUsable(group, cls) || weaponGroupSkipped(input, group.id) || !canEquip(item, group, cls, level)) continue;
+    const over = wornIn(input, group.id).find((piece) => piece.worn);
+    if (over) return { label: group.label, over };
+  }
+  return null;
+}
+
+/** Set bonuses that are on now and would go if `over` were swapped for `incoming`. */
+export function lostSetBonuses({ character }: Pick<AdvisorInput, "character">, over: WornPiece, incoming: number): string[] {
+  const set = over.worn?.item_set;
+  if (!set || set.pieces.includes(incoming)) return [];
+  const wearing = character.items.filter((i) => set.pieces.includes(i.item_id)).length;
+  return set.bonuses
+    .filter((bonus) => bonus.active && bonus.needs > wearing - 1)
+    .map((bonus) => `Swapping out ${over.worn?.name} turns off a ${set.name} bonus: ${bonus.text}`);
+}

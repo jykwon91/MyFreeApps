@@ -1,4 +1,5 @@
 import { AlertBox } from "@platform/ui";
+import AdvisorLink from "@/games/wow-forever/components/advisor/AdvisorLink";
 import HubAskBox from "@/games/wow-forever/components/hub/HubAskBox";
 import WowFeatureGroup from "@/games/wow-forever/components/hub/WowFeatureGroup";
 import WowPageHeader from "@/games/wow-forever/components/shared/WowPageHeader";
@@ -24,6 +25,7 @@ export default function WowForeverLanding() {
         />
         <DataRefreshLine />
       </div>
+      <AdvisorLink />
       <HubAskBox />
       <WowServerStatusSection />
       <WhatsNewSection entries={WHATS_NEW} />

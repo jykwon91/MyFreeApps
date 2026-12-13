@@ -93,6 +93,8 @@ def generators(*, art: bool, hotfix_cache: Path, quest_cache: Path, creature_cac
         ["scripts.wow_professions.build"],
         # Blizzard recipe id -> recipe spell, for the character page (pinned client, like the build above).
         ["scripts.wow_professions.abilities"],
+        # The crafts on a cooldown (Advisor page, professions addon): reads the Professions output above.
+        ["scripts.wow_professions.cooldowns", *cache],
         # Which mobs drop each recipe material: reads the Food and Professions output above and the World Map's dungeons.
         ["scripts.wow_farm.build"],
         ["scripts.wow_gold.build"],
@@ -118,6 +120,8 @@ def generators(*, art: bool, hotfix_cache: Path, quest_cache: Path, creature_cac
         ["scripts.wow_forever_quests.build"],
         # The Pre-raid BiS page: which of the item pages' quests Blizzard's Game Data API lists for Forever.
         ["scripts.wow_prebis.build"],
+        ["scripts.wow_quest_rewards.build"],
+        ["scripts.wow_profession_recipes.build"],
         # The dungeon pages: Classic boss loot and quests, keeping only reward items the Item output above lists.
         ["scripts.wow_dungeons.build", "--quest-cache", str(quest_cache)],
         # Reads the Item, Talent and Quest output above (and the World Map's zones).

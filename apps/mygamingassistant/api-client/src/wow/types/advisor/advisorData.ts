@@ -1,0 +1,16 @@
+import type { ProfessionRecipeList } from "./professionRecipeList";
+import type { CooldownCraft } from "./cooldownCraft";
+import type { QuestDetailSummary } from "./questDetailSummary";
+import type { QuestLead } from "./questLead";
+import type { RecipeEntry } from "../recipes/recipeEntry";
+import type { ReputationData } from "../reputation/reputationData";
+
+/** What `loadAdvisorData` returns. */
+export interface AdvisorData {
+  recipeBook: readonly RecipeEntry[];
+  reputation: ReputationData;
+  cooldowns: readonly CooldownCraft[];
+  recipeList: ProfessionRecipeList;
+  questDetails: ReadonlyMap<number, QuestDetailSummary>;
+  questLeads: readonly QuestLead[];
+}

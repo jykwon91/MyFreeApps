@@ -13,6 +13,7 @@ from collections.abc import Awaitable
 from http import HTTPStatus
 
 from app.schemas.wow.character.character_completed_quests import CharacterCompletedQuests
+from app.schemas.wow.character.character_quests_in_progress import CharacterQuestsInProgress
 from app.schemas.wow.character.character_response import CharacterResponse
 from app.services.wow.character import character_service, character_store_service
 from app.services.wow.character.character_lookup_error import CharacterLookupError
@@ -58,3 +59,8 @@ async def get_character_render(slug: str) -> bytes | None:
 async def get_completed_quests(slug: str) -> CharacterCompletedQuests:
     """The quests the character has turned in — not stored; only the dungeon pages' checklists read it."""
     return await character_service.fetch_completed_quests(slug)
+
+
+async def get_quests_in_progress(slug: str) -> CharacterQuestsInProgress:
+    """The quest log, for the Advisor page — not stored."""
+    return await character_service.fetch_quests_in_progress(slug)

@@ -38,6 +38,13 @@ export const COMPANION_GAMES: Readonly<Record<string, CompanionGameEntry>> = {
         description: "<topdeadcenter>'s members, leaderboards and titles.",
       },
       {
+        path: "/wow-forever/advisor",
+        category: "you",
+        title: "Advisor",
+        iconName: "Lightbulb",
+        description: "What your character isn't doing yet and should be: crafts to sell, quests for better gear, missing enchants and recipes, and more.",
+      },
+      {
         path: "/wow-forever/character",
         category: "you",
         title: "Your character",

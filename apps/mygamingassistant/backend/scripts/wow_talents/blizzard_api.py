@@ -30,7 +30,7 @@ USER_AGENT = "MyGamingAssistant/1.0 (+https://mygamingassistant.myfreeapps.org/w
 # The versioned namespace Blizzard answers with: static-1.60.1_70399-forever-us.
 _NAMESPACE_BUILD = re.compile(r"namespace=static-(\d+\.\d+\.\d+)_(\d+)-")
 _REASON_MAX = 200
-# A dropped connection (DNS, reset) is retried; an HTTP error answer never is.
+# A dropped connection (DNS, reset, the server hanging up mid-request) is retried; an HTTP error answer never is.
 _CONNECT_ATTEMPTS = 3
 # Seconds before retry n (1, 2, ...) is this times n.
 _RETRY_BACKOFF_SECONDS = 2.0
@@ -47,6 +47,10 @@ def blizzard_credentials() -> tuple[str, str]:
     return settings.blizzard_client_id, settings.blizzard_client_secret
 
 
+class BlizzardServerError(SystemExit):
+    """Blizzard answered 5xx: its fault, which a build may record and carry on past."""
+
+
 def _failure(what: str, response: httpx.Response) -> SystemExit:
     code: str | None = None
     reason = response.reason_phrase or "request failed"
@@ -59,7 +63,8 @@ def _failure(what: str, response: httpx.Response) -> SystemExit:
         # OAuth: {"error": "invalid_client", "error_description": "..."}
         code = str(body.get("type") or body.get("error") or "") or None
         reason = str(body.get("detail") or body.get("error_description") or reason)
-    return SystemExit(f"Blizzard API {what}: HTTP {response.status_code} code={code} {reason[:_REASON_MAX]}")
+    error = BlizzardServerError if response.is_server_error else SystemExit
+    return error(f"Blizzard API {what}: HTTP {response.status_code} code={code} {reason[:_REASON_MAX]}")
 
 
 def namespace_build(href: str) -> str:
@@ -143,7 +148,7 @@ class BlizzardStatic:
         return True
 
     def _send(self, target: str) -> httpx.Response:
-        dropped: httpx.ConnectError | None = None
+        dropped: httpx.TransportError | None = None
         for attempt in range(_CONNECT_ATTEMPTS):
             if attempt:
                 self._sleep(_RETRY_BACKOFF_SECONDS * attempt)
@@ -153,11 +158,11 @@ class BlizzardStatic:
                     params={"namespace": STATIC_NAMESPACE, "locale": BLIZZARD_LOCALE},
                     headers={"Authorization": f"Bearer {self._token}"},
                 )
-            except httpx.ConnectError as exc:
+            except (httpx.ConnectError, httpx.RemoteProtocolError) as exc:
                 dropped = exc
             except httpx.HTTPError as exc:
                 raise SystemExit(f"Blizzard API {target}: request failed: {type(exc).__name__}") from exc
-        raise SystemExit(f"Blizzard API {target}: request failed: ConnectError") from dropped
+        raise SystemExit(f"Blizzard API {target}: request failed: {type(dropped).__name__}") from dropped
 
     def talent_trees(self) -> tuple[str, list[dict[str, Any]]]:
         """The API's build and every spec's talent tree, in the index's order."""

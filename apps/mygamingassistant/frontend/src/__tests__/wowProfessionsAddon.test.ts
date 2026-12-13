@@ -327,3 +327,29 @@ describe("MGA Professions files", () => {
     expect(strFromU8(zip["MGAProfessions/MGAProfessions.toc"])).toContain("## Title: MGA Professions");
   });
 });
+
+describe("MGA Professions craft cooldowns", () => {
+  const MOONCLOTH = 18560;
+  const reading = `local c = MGAProfessionsSettings.cooldowns["Player-1-TEST"]; local r = c.spells[${MOONCLOTH}]; table.insert(out, c.name .. " " .. (r.readyAt - now) .. " " .. r.seenAt)`;
+
+  it("times a craft you make from its own length, under your full name", () => {
+    const out = run(`fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", ${MOONCLOTH}); ${reading}`);
+    expect(out).toEqual(["Testy Tester 342000 1000000"]);
+  });
+
+  it("ignores other spells and other units", () => {
+    const out = run(`
+      fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", 686)
+      fire("UNIT_SPELLCAST_SUCCEEDED", "party1", "cast", ${MOONCLOTH})
+      table.insert(out, tostring(next(MGAProfessions.Settings().cooldowns)))
+    `);
+    expect(out).toEqual(["nil"]);
+  });
+
+  it("reads what's left from the trade-skill window, and ready when it names none", () => {
+    const busy = run(`learned = { [${MOONCLOTH}] = true }; cooldownLeft[${MOONCLOTH}] = 500; fire("TRADE_SKILL_SHOW"); ${reading}`);
+    expect(busy).toEqual(["Testy Tester 500 1000000"]);
+    const ready = run(`learned = { [${MOONCLOTH}] = true }; fire("TRADE_SKILL_SHOW"); ${reading}`);
+    expect(ready).toEqual(["Testy Tester 0 1000000"]);
+  });
+});
