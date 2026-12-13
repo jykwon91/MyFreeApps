@@ -5,6 +5,7 @@
 #     `backend-deps-resolve` for hours; previously dismissed as flaky)
 #   - per-app frontend package-lock.json missing deps that the root
 #     workspace lockfile has (the `mammoth`-from-DOCX-preview class of bug)
+#   - WoW data pushed without its Blizzard verification record
 #
 # Install once with: bash scripts/install-hooks.sh
 # Bypass for emergencies with: git push --no-verify
@@ -17,6 +18,9 @@ RANGE_FILES=$(git diff --name-only "@{push}" 2>/dev/null || git diff --name-only
 color_red() { printf "\033[31m%s\033[0m\n" "$1"; }
 color_yellow() { printf "\033[33m%s\033[0m\n" "$1"; }
 color_green() { printf "\033[32m%s\033[0m\n" "$1"; }
+
+# ----- 0. WoW data verification (reads this hook's stdin) -----
+sh "$REPO_ROOT/scripts/hooks/check-wow-verification.sh"
 
 # ----- 1. uv.lock drift -----
 # Walk every backend with a pyproject.toml that has changed deps OR an

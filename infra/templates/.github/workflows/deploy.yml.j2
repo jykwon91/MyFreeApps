@@ -47,9 +47,9 @@ jobs:
     # Manual runs deploy only from main: the VPS fetches main, so a commit from
     # another branch would fail there AFTER its images (and :latest) were pushed.
 {%- if auto_deploy %}
-    # Auto runs: only a CI run for a push to main that SUCCEEDED. A failed or
-    # cancelled run (cancelled = superseded by a newer pending run in the CI
-    # concurrency group) deploys nothing; the newer run deploys when it passes.
+    # Auto runs: only a CI run for a push to main that SUCCEEDED; a failed or
+    # cancelled one deploys nothing. CI runs for separate commits run side by
+    # side and can finish in any order; the step below picks the commit.
     if: (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
 {%- else %}
     if: github.ref == 'refs/heads/main'
