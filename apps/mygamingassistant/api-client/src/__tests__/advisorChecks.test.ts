@@ -67,6 +67,16 @@ describe("quests", () => {
     expect(flag.evidence.join(" ")).toContain("Classic data only");
   });
 
+  it.each([
+    ["warlock", 7631, "Dreadsteed of Xoroth", "Dreadsteed"],
+    ["paladin", 7647, "Judgment and Redemption", "Charger"],
+  ] as const)("names the %s epic mount without saying what it costs", (classId, id, name, mount) => {
+    const base = advisorInput();
+    const input = { ...base, settings: { ...base.settings, classId }, quests: [{ id, name }] };
+    const flag = questFlags(input).flags.find((f) => f.id === `quest:${id}`);
+    expect(flag?.why).toBe(`It's in your log and leads to the ${mount}, your epic mount.`);
+  });
+
   it("leaves out a finished quest", () => {
     expect(questFlags({ ...advisorInput(), completed: new Set([900]), questLeads: [lead()] }).flags).toEqual([]);
   });
