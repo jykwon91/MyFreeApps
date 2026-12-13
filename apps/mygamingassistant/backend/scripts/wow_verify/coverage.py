@@ -35,6 +35,7 @@ NOT_CHECKED: dict[str, str] = {
     "explore/": _NO_ITEMS + "zones",
     "guild/": _NO_ITEMS + "talent trees",
     "icons/": _NO_ITEMS + "icon ids",
+    "preBis/foreverQuests.json": _NO_ITEMS + "quest reward ids, already read from the Game Data API (scripts.wow_prebis.build)",
     "quests/": _NO_ITEMS + "quests",
     "races/": _NO_ITEMS + "races",
     "spellbook/": _NO_ITEMS + "spells",
