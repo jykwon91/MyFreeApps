@@ -22,7 +22,9 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-mygamingassistant-${{ github.ref }}
+  # A push to main gets a group of its own: GitHub cancels a pending run when a newer one
+  # joins its group, even with cancel-in-progress off, and that commit then never deploys.
+  group: ci-mygamingassistant-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -223,16 +225,16 @@ jobs:
         run: npm run build --workspace=mygamingassistant-frontend
 
   frontend-layout-e2e:
-    name: frontend-layout-e2e / mygamingassistant / shard ${{ matrix.shard }} of 2
+    name: frontend-layout-e2e / mygamingassistant / shard ${{ matrix.shard }} of ${{ strategy.job-total }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    # The mocked suite is ~440 tests and took 16-20 minutes on one runner, so a
-    # slow runner hit the timeout. Two shards halve it; each shard runs half
-    # the mocked specs, and the small serve-only suite runs on shard 1.
+    # The mocked suite is ~680 tests; on two runners each shard took 11-18
+    # minutes. Four shards split the tests between them, and the small
+    # serve-only suite runs on shard 1.
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2]
+        shard: [1, 2, 3, 4]
     # Mocked specs in e2e/mocked/ and e2e/mocked-serve-only/ answer every API
     # call via page.route(); no backend is started. The serve-only ones need a
     # dev server built with VITE_SERVE_ONLY, so they have a config of their own.
@@ -265,7 +267,7 @@ jobs:
 
       - name: Run mocked E2E tests (no backend)
         working-directory: apps/mygamingassistant/frontend
-        run: npx playwright test --config=playwright.layout.config.ts --shard=${{ matrix.shard }}/2
+        run: npx playwright test --config=playwright.layout.config.ts --shard=${{ matrix.shard }}/${{ strategy.job-total }}
 
       - name: Run serve-only mocked E2E tests (no backend)
         if: ${{ !cancelled() && matrix.shard == 1 }}

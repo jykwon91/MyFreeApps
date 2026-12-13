@@ -54,6 +54,8 @@ has_workspace_in() { case "$names" in *"$NL$1/"*) return 0 ;; *) return 1 ;; esa
 git -C "$main" fetch -q origin main
 git -C "$main" worktree add -q -b "$branch" "$dest" origin/main
 [ "$(git -C "$dest" branch --show-current)" = "$branch" ] || { echo "worktree is not on $branch" >&2; exit 1; }
+# Turns on the tracked pre-push checks for every worktree of this clone.
+[ ! -f "$dest/scripts/install-hooks.sh" ] || (cd "$dest" && bash scripts/install-hooks.sh >&2)
 
 if [ "$install" = true ]; then
   npm_ok=true
