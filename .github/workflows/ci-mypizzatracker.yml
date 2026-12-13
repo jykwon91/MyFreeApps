@@ -17,7 +17,9 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-mypizzatracker-${{ github.ref }}
+  # A push to main gets a group of its own: GitHub cancels a pending run when a newer one
+  # joins its group, even with cancel-in-progress off, and that commit then never deploys.
+  group: ci-mypizzatracker-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:

@@ -1,0 +1,67 @@
+"""CI concurrency and sharding rules that a green run can't show are broken.
+
+* A push to main must never cancel another: deploys follow a successful CI run, and GitHub
+  cancels both a running run (``cancel-in-progress``) and a *pending* one when a newer run
+  joins the same group. Only a per-commit group on pushes stops the second.
+* A sharded Playwright or Vitest job must split by the size of its own matrix, or specs
+  silently stop running.
+"""
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any
+
+import pytest
+import yaml
+
+WORKFLOWS_DIR = Path(__file__).resolve().parents[3] / ".github" / "workflows"
+PER_COMMIT_GROUP = "${{ github.event_name == 'pull_request' && github.ref || github.sha }}"
+CANCEL_PRS_ONLY = "${{ github.event_name == 'pull_request' }}"
+JOB_TOTAL = "${{ matrix.shard }}/${{ strategy.job-total }}"
+
+
+def _load(path: Path) -> dict[Any, Any]:
+    return yaml.safe_load(path.read_text(encoding="utf-8"))
+
+
+def _pushes_to_main(workflow: dict[Any, Any]) -> bool:
+    # YAML 1.1 reads the `on:` key as the boolean True.
+    triggers = workflow.get("on", workflow.get(True)) or {}
+    return isinstance(triggers, dict) and "main" in (triggers.get("push") or {}).get("branches", [])
+
+
+MAIN_PUSH_WORKFLOWS = sorted(
+    path for path in WORKFLOWS_DIR.glob("*.yml") if _pushes_to_main(_load(path)) and "concurrency" in _load(path)
+)
+
+
+def test_the_app_workflows_are_covered() -> None:
+    names = {path.name for path in MAIN_PUSH_WORKFLOWS}
+    assert {"ci-mybookkeeper.yml", "ci-mygamingassistant.yml", "ci-mobile-myrecipes.yml"} <= names
+
+
+@pytest.mark.parametrize("path", MAIN_PUSH_WORKFLOWS, ids=lambda p: p.name)
+def test_a_newer_push_to_main_never_cancels_an_older_run(path: Path) -> None:
+    concurrency = _load(path)["concurrency"]
+    assert concurrency["group"].endswith(f"-{PER_COMMIT_GROUP}")
+    assert concurrency["cancel-in-progress"] in (False, CANCEL_PRS_ONLY)
+
+
+def _sharded_commands() -> list[tuple[str, str]]:
+    found = []
+    for path in sorted(WORKFLOWS_DIR.glob("*.yml")):
+        for job_id, job in _load(path)["jobs"].items():
+            shards = job.get("strategy", {}).get("matrix", {}).get("shard")
+            for step in job.get("steps", []):
+                command = step.get("run", "")
+                if "--shard=" in command:
+                    assert shards == list(range(1, len(shards) + 1)), f"{path.name}:{job_id}"
+                    found.append((f"{path.name}:{job_id}", command))
+    return found
+
+
+def test_every_sharded_job_splits_by_the_size_of_its_matrix() -> None:
+    commands = _sharded_commands()
+    assert commands
+    wrong = [where for where, command in commands if f"--shard={JOB_TOTAL}" not in command]
+    assert wrong == []
