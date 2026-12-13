@@ -41,6 +41,8 @@ Boolean flags (optional, all default false/disabled when absent):
                                  read its build context from the shared /srv/myfreeapps
                                  checkout, not the commit the app's CI passed, so
                                  render refuses anything else.
+  backup                  bool   False only for an app that isn't deployed: infra/backup/
+                                 then expects no backups of it. Default true.
   serve_only_build_arg    bool   True (MGA only) to wire the VITE_SERVE_ONLY build arg.
   discord_activity        bool   True to let Discord iframe the SPA as an Activity.
                                  Non-minio Caddyfile branch only. The SPA handler gets

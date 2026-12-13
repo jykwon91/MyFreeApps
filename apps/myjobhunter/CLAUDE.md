@@ -203,7 +203,7 @@ curl https://myjobhunter.myfreeapps.org/health  # public
 
 **Backups and restore:** the database and the uploaded resumes/documents, daily, by the shared
 scripts in `infra/backup/` (setup, checks and restore commands: `infra/backup/README.md`). The server
-has to be set up once; `systemctl list-timers 'myfreeapps-backup@*'` shows whether it has been.
+has to be set up once; the daily `Backup check` workflow opens an issue if it hasn't been or a backup is bad.
 ```bash
 # On VPS, from /srv/myfreeapps:
 sudo systemctl start myfreeapps-backup@myjobhunter            # back up now

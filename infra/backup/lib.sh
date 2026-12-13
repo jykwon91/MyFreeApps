@@ -1,5 +1,5 @@
 # shellcheck shell=bash
-# Shared by backup.sh, restore.sh and install.sh. Source it; don't run it.
+# Shared by backup.sh, check.sh, restore.sh and install.sh. Source it; don't run it.
 #
 # Everything is derived from the app's slug, which is its compose project, its
 # Postgres database and its Postgres role (test_backup_app_conformance.py).
@@ -33,7 +33,7 @@ load_config() {
   [ -n "$BACKUP_REMOTE" ] || die "BACKUP_REMOTE is not set in $BACKUP_CONFIG (an rclone path, or 'none' to keep backups on this server only)"
   BACKUP_PING_URL="$(env_value "$BACKUP_CONFIG" BACKUP_PING_URL)"
   BACKUP_PING_URL="${BACKUP_PING_URL%/}"
-  [ -n "$BACKUP_PING_URL" ] || die "BACKUP_PING_URL is not set in $BACKUP_CONFIG: without it nobody hears about a failed backup"
+  [ -n "$BACKUP_PING_URL" ] || die "BACKUP_PING_URL is not set in $BACKUP_CONFIG (a ping URL, or 'none': the Backup check workflow is the monitor)"
   local rclone_config
   rclone_config="$(env_value "$BACKUP_CONFIG" RCLONE_CONFIG)"
   export RCLONE_CONFIG="${rclone_config:-/etc/myfreeapps-backup.rclone.conf}"
@@ -47,6 +47,18 @@ use_app() {
   APP_BACKUP_DIR="$BACKUP_ROOT/$APP"
   DB_DIR="$APP_BACKUP_DIR/db"
   FILES_DIR="$APP_BACKUP_DIR/files"
+}
+
+# Every app that has a database, from the repo: a postgres service in its compose
+# file, unless its app.yaml says `backup: false` (it isn't deployed).
+expected_apps() {
+  local dir
+  for dir in "$REPO_ROOT"/apps/*; do
+    grep -qsE '^  postgres:[[:space:]]*$' "$dir/docker-compose.yml" || continue
+    if ! grep -qsE '^backup:[[:space:]]*false([[:space:]]|$)' "$dir/app.yaml"; then
+      echo "${dir##*/}"
+    fi
+  done
 }
 
 # One backup or restore of an app at a time.
@@ -81,6 +93,14 @@ container_of() {
 
 # Run a Postgres client inside the app's database container (same version as the server).
 pg() { docker exec -i "$PG_CONTAINER" "$@"; }
+
+# Reads a dump's table of contents: it must be the app's migrated database.
+require_app_schema() {
+  local contents
+  contents="$(pg pg_restore --list < "$1")" || die "the dump does not read back (pg_restore --list)"
+  grep -q "TABLE DATA public alembic_version " <<< "$contents" \
+    || die "the dump has no migrated schema: is '$APP' the app's database?"
+}
 
 # The shared MinIO encrypts at rest, so an object's ETag is not the MD5 of its
 # bytes: rclone's hash comparison would reject every file. Transfers with the
