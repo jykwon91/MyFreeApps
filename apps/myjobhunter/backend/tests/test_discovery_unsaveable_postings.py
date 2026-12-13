@@ -184,7 +184,7 @@ async def test_a_failure_after_the_search_is_recorded_on_the_saved_search(
     async with await as_user(user) as authed:
         source_id = await _create_source(authed)
         with patch.object(
-            discovery_repository, "mark_missing_as_expired",
+            discovery_repository, "mark_unseen_as_expired",
             new_callable=AsyncMock, side_effect=RuntimeError("boom"),
         ):
             resp = await authed.post(f"/discover/sources/{source_id}/refresh")

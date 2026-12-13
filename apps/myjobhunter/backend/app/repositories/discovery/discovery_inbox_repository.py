@@ -22,8 +22,7 @@ from app.models.discovery.discovery_fetch import DiscoveryFetch
 def active_only_predicate() -> tuple:
     """Shared "active" predicate for the inbox/saved/dismissed views.
 
-    A row is active unless we observed it vanish upstream (``expired_at``
-    set) or its feed-declared close date is in the past.
+    A row is active unless we marked it gone (``expired_at`` set) or its feed-declared close date is in the past.
     ``source_expires_at IS NULL`` rows (no declared expiry — e.g. all
     Greenhouse/Lever rows) stay active.
     """

@@ -18,7 +18,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 from platform_shared.repositories.audited_writes import lock_rows, update_rows, upsert_row
-from sqlalchemy import Column, DefaultClause, desc, nulls_last, outerjoin, select
+from sqlalchemy import Column, DefaultClause, desc, func, nulls_last, outerjoin, select
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -242,6 +242,49 @@ async def mark_missing_as_expired(
             DiscoveryFetch.discovery_source_id == discovery_source_id)),
         DiscoveredJob.expired_at.is_(None),
         DiscoveredJob.source_external_id.notin_(seen_external_ids),
+        values={"expired_at": datetime.now(timezone.utc)},
+    )
+    return len(expired)
+
+
+async def mark_unseen_as_expired(
+    db: AsyncSession,
+    *,
+    user_id: uuid.UUID,
+    source: str,
+    last_seen_before: datetime,
+    seen_external_ids: list[str],
+) -> int:
+    """Expire ``source`` postings no fetch has returned since ``last_seen_before``.
+
+    For sources whose fetch isn't the complete listing. Last seen is the start
+    of the fetch that last saved the row (``fetch_id``), else its discovery.
+    Covers every saved search of that source, so a paused or deleted search's
+    postings age out too. Rows with a declared ``source_expires_at`` are left to
+    it, and ids in ``seen_external_ids`` were just returned (the operator's
+    filters may have kept them from being saved again).
+
+    Never touches what the user kept: saved, saved then dismissed (Restore
+    returns it to Saved), or promoted. Only a declared close date ends those.
+
+    Returns the number of rows newly marked expired.
+    """
+    last_fetched_at = (
+        select(DiscoveryFetch.started_at)
+        .where(DiscoveryFetch.id == DiscoveredJob.fetch_id)
+        .scalar_subquery()
+    )
+    expired = await update_rows(
+        db, DiscoveredJob,
+        DiscoveredJob.user_id == user_id,
+        DiscoveredJob.source == source,
+        DiscoveredJob.expired_at.is_(None),
+        DiscoveredJob.source_expires_at.is_(None),
+        DiscoveredJob.source_external_id.notin_(seen_external_ids),
+        DiscoveredJob.saved_at.is_(None),
+        DiscoveredJob.saved_before_dismissed_at.is_(None),
+        DiscoveredJob.promoted_application_id.is_(None),
+        func.coalesce(last_fetched_at, DiscoveredJob.discovered_at) < last_seen_before,
         values={"expired_at": datetime.now(timezone.utc)},
     )
     return len(expired)
