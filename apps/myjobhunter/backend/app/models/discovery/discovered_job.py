@@ -14,8 +14,11 @@ Lifecycle:
 3. Operator triages: ``dismissed_at`` (won't reappear) /
    ``saved_at`` (kept for later) / ``promoted_application_id``
    (promoted into the applications kanban).
-4. ``expired_at`` set when the posting disappears from a successful,
-   non-empty fetch (we observed it vanish upstream). Separately,
+4. ``expired_at`` set when we take the posting to be gone: it is absent from
+   a successful, non-empty fetch of a source that returns its complete listing
+   (Greenhouse / Lever), or, for one that doesn't (JSearch) and declares no
+   close date, no fetch has returned it for
+   ``DISCOVERY_MAX_UNSEEN_DAYS``. Separately,
    ``source_expires_at`` records a feed-declared close date when the
    source supplies one (JSearch). A row is treated as inactive — and
    excluded from the inbox / saved views — if ``expired_at`` is set OR
@@ -133,8 +136,8 @@ class DiscoveredJob(Base):
     )
     # Feed-declared expiry: the source told us "this listing closes at X"
     # (e.g. JSearch ``job_offer_expiration_datetime_utc``). Distinct from
-    # ``expired_at`` above, which we set ourselves when a posting vanishes
-    # from a successful fetch. A row is inactive if EITHER ``expired_at`` is
+    # ``expired_at`` above, which we set ourselves (vanished from a complete
+    # listing, or unseen too long). A row is inactive if EITHER ``expired_at`` is
     # set OR ``source_expires_at`` is in the past. Greenhouse / Lever feeds
     # carry no declared expiry, so this stays NULL for those sources.
     source_expires_at: Mapped[datetime | None] = mapped_column(

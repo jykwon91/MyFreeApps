@@ -69,6 +69,11 @@ class Settings(BaseAppSettings):
     # you want deeper result diversity.
     discovery_jsearch_pages_per_fetch: int = Field(default=5, ge=1, le=20)
 
+    # A JSearch fetch is a slice of a ranked search, so a posting missing from
+    # it isn't gone. One with no declared close date expires after this many
+    # days without any fetch returning it.
+    discovery_max_unseen_days: int = Field(default=30, ge=1)
+
     # ------------------------------------------------------------------
     # Google OAuth (Gmail integration — Phase 3)
     # ------------------------------------------------------------------

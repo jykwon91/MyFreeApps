@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import logging
 import uuid
+from dataclasses import replace
 from unittest.mock import AsyncMock, patch
 
 import httpx
@@ -69,11 +70,19 @@ async def _make_source(
 
 
 def _stub_adapter(monkeypatch: pytest.MonkeyPatch, source: str, error: Exception) -> None:
-    adapter = AsyncMock(side_effect=error)
+    fetch = AsyncMock(side_effect=error)
     if source == "greenhouse":
-        monkeypatch.setattr(discovery_fetch_service, "_GREENHOUSE_ADAPTER", adapter)
+        monkeypatch.setattr(
+            discovery_fetch_service,
+            "_GREENHOUSE_ADAPTER",
+            replace(discovery_fetch_service._GREENHOUSE_ADAPTER, fetch=fetch),
+        )
     else:
-        monkeypatch.setitem(discovery_fetch_service._ADAPTERS, source, adapter)
+        monkeypatch.setitem(
+            discovery_fetch_service._ADAPTERS,
+            source,
+            replace(discovery_fetch_service._ADAPTERS[source], fetch=fetch),
+        )
 
 
 async def _stored_reasons(db: AsyncSession, src: DiscoverySource) -> tuple[str | None, str | None]:

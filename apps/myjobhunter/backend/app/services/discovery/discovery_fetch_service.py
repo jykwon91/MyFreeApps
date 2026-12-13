@@ -15,15 +15,16 @@ Pipeline (one HTTP call to the source, one DB transaction):
 All five are committed in a single DB transaction so a partial fetch
 never leaves orphan audit rows.
 
-Source registry: ``_ADAPTERS`` maps the source enum value to the
-adapter callable. Adding a new source = one entry here + one new
+Source registry: ``_ADAPTERS`` maps the source enum value to its
+``SourceAdapter``. Adding a new source = one entry here + one new
 adapter file under ``app/services/discovery/sources/``.
 """
 from __future__ import annotations
 
 import logging
 import uuid
-from typing import Any, Awaitable, Callable
+from datetime import datetime, timedelta, timezone
+from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -48,6 +49,7 @@ from app.services.discovery.discovery_fetch_errors import (
 from app.services.discovery.discovery_fetch_failure_message import stored_failure_message
 from app.services.discovery.discovery_post_fetch_filters import apply_post_fetch_filters
 from app.services.discovery.sources import greenhouse, jsearch, lever
+from app.services.discovery.sources.source_adapter import SourceAdapter
 
 logger = logging.getLogger(__name__)
 
@@ -57,9 +59,8 @@ logger = logging.getLogger(__name__)
 # ---------------------------------------------------------------------------
 
 
-# Each adapter is an async callable taking the DiscoverySource.config dict
-# and returning a list[RawPosting] dict. Add new entries here as adapters
-# come online.
+# Each adapter's fetch takes the DiscoverySource.config dict and returns a
+# list of RawPosting dicts. Add new entries here as adapters come online.
 async def _run_jsearch(config: dict[str, Any]) -> list[dict]:
     # Validate the stored config through the typed schema. ``parse_or_default``
     # logs + returns defaults on validation failure rather than crashing
@@ -174,16 +175,20 @@ async def _run_lever(config: dict[str, Any]) -> list[dict]:
     return await lever.fetch_postings(company_slug=typed.company_slug, config=typed)
 
 
-_ADAPTERS: dict[str, Callable[[dict[str, Any]], Awaitable[list[dict]]]] = {
-    "jsearch": _run_jsearch,
-    "lever": _run_lever,
+_ADAPTERS: dict[str, SourceAdapter[list[dict]]] = {
+    # A few pages of a ranked search.
+    "jsearch": SourceAdapter(fetch=_run_jsearch, returns_complete_listing=False),
+    # The company's whole board.
+    "lever": SourceAdapter(fetch=_run_lever, returns_complete_listing=True),
 }
 
 # Greenhouse gets a dedicated slot because its adapter returns a tuple
 # ``(postings, resolved_company_name)`` — the second element lets the
 # fetch service persist the company display name back to the JSONB config
 # so subsequent fetches skip the metadata round-trip.
-_GREENHOUSE_ADAPTER = _run_greenhouse
+_GREENHOUSE_ADAPTER: SourceAdapter[tuple[list[dict], str | None]] = SourceAdapter(
+    fetch=_run_greenhouse, returns_complete_listing=True,
+)
 
 
 # ---------------------------------------------------------------------------
@@ -310,14 +315,15 @@ async def _fetch_in_transaction(
     # signals the fetch service should write it back to the config JSONB.
     greenhouse_resolved_name: str | None = None
 
+    adapter = _GREENHOUSE_ADAPTER if is_greenhouse else _ADAPTERS[source.source]
+
     try:
         if is_greenhouse:
-            postings, greenhouse_resolved_name = await _GREENHOUSE_ADAPTER(
+            postings, greenhouse_resolved_name = await _GREENHOUSE_ADAPTER.fetch(
                 source.config or {},
             )
         else:
-            adapter = _ADAPTERS[source.source]
-            postings = await adapter(source.config or {})
+            postings = await adapter.fetch(source.config or {})
     except Exception as exc:
         # Persist the audit row + source-level failure, then re-raise
         # the ORIGINAL exception so the route layer can map typed
@@ -346,8 +352,8 @@ async def _fetch_in_transaction(
     fetched_count = len(postings)
 
     # Capture the set of source_external_ids this fetch returned BEFORE the
-    # operator's post-fetch filters run. Disappearance detection compares
-    # against what the SOURCE returned, not what survived our filters — a
+    # operator's post-fetch filters run. Expiry compares against what the
+    # SOURCE returned, not what survived our filters — a
     # posting the operator excluded by keyword/salary is still live upstream
     # and must not be marked expired. ``str(...)`` mirrors the normalization
     # in each adapter (source_external_id is always coerced to str there).
@@ -377,16 +383,30 @@ async def _fetch_in_transaction(
             ):
                 max_posted_at = posted_at
 
-    # ---- Expire postings that vanished from this fetch ----
-    # A posting we previously stored that the source no longer returns has
-    # been taken down upstream — mark it expired so it drops out of the
-    # active-only inbox. CRITICAL GUARD: only when the adapter succeeded (its
-    # failure returned above) AND the SOURCE returned a non-empty result (``fetched_count`` is the raw count
-    # before our post-fetch filters). On a 429 / error the adapter raised and
-    # we never reach here; on a legitimately-empty cycle ``fetched_count`` is
-    # 0 and we skip — never mass-expire the whole inbox on a transient blank.
-    # A posting that couldn't be saved is still in ``seen_external_ids``.
-    if fetched_count > 0 and seen_external_ids:
+    # ---- Expire postings that are gone ----
+    # CRITICAL GUARD: absence means "taken down" only for a source that returns
+    # its complete listing, and only when the adapter succeeded (its failure
+    # returned above) AND the SOURCE returned a non-empty result
+    # (``fetched_count`` is the raw count before our post-fetch filters) — never
+    # mass-expire the whole inbox on a transient blank. Other sources' postings
+    # age out instead; a declared ``source_expires_at`` is applied by the inbox
+    # query. A posting that couldn't be saved is still in ``seen_external_ids``.
+    if not adapter.returns_complete_listing:
+        expired_count = await discovery_repository.mark_unseen_as_expired(
+            db,
+            user_id=user_id,
+            source=source.source,
+            last_seen_before=datetime.now(timezone.utc)
+            - timedelta(days=settings.discovery_max_unseen_days),
+            seen_external_ids=seen_external_ids,
+        )
+        if expired_count:
+            logger.info(
+                "discovery expired %d posting(s) unseen for %d days: source=%s id=%s",
+                expired_count, settings.discovery_max_unseen_days,
+                source.source, source.id,
+            )
+    elif fetched_count > 0 and seen_external_ids:
         expired_count = await discovery_repository.mark_missing_as_expired(
             db,
             user_id=user_id,
