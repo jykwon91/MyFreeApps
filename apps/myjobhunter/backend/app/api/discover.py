@@ -75,18 +75,22 @@ from app.services.discovery import (
     discovery_score_service,
     discovery_source_service,
 )
+from app.services.discovery.discovery_fetch_failure_message import stored_failure_message
 from app.services.discovery.discovery_fetch_errors import (
     DiscoveryFetchError,
+    DiscoveryPersistenceError,
     DiscoverySourceInactiveError,
     DiscoverySourceNotFoundError,
     DiscoveryUnsupportedSourceError,
 )
+from app.services.discovery.sources.greenhouse import GreenhouseError
 from app.services.discovery.sources.jsearch import (
     JSearchAuthError,
-    JSearchInvalidResponseError,
+    JSearchError,
     JSearchQuotaError,
     JSearchTransientError,
 )
+from app.services.discovery.sources.lever import LeverError
 
 logger = logging.getLogger(__name__)
 
@@ -224,7 +228,9 @@ async def refresh_source(
     - 409 — source is deactivated
     - 429 — per-user rate limit (30 / 5 min) OR the JSearch RapidAPI plan's
             monthly quota is exhausted (distinct, actionable detail)
-    - 502 — adapter raised transient error after retries exhausted
+    - 502 — adapter failure: transient after retries, a rejected request, a bad
+            response, or a Greenhouse/Lever board that can't be read
+    - 500 — the search ran but its postings couldn't be saved
     - 503 — JSEARCH_API_KEY not configured (or invalid)
     - 501 — no adapter for this source kind (shouldn't happen; defensive)
     """
@@ -261,9 +267,16 @@ async def refresh_source(
     except JSearchTransientError as exc:
         logger.warning("Discovery refresh: JSearch unavailable source_id=%s", source_id, exc_info=True)
         raise HTTPException(status_code=502, detail=DISCOVERY_UPSTREAM_UNAVAILABLE_DETAIL) from exc
-    except (JSearchInvalidResponseError, DiscoveryFetchError) as exc:
+    except DiscoveryPersistenceError as exc:
+        # The fetch service has logged and recorded the cause.
+        raise HTTPException(status_code=500, detail=stored_failure_message(exc)) from exc
+    except DiscoveryFetchError as exc:
         logger.error("Discovery refresh failed: source_id=%s", source_id, exc_info=True)
         raise HTTPException(status_code=502, detail=DISCOVERY_FETCH_FAILED_DETAIL) from exc
+    except (JSearchError, GreenhouseError, LeverError) as exc:
+        # Every other adapter failure: the reply says what the saved search's row says.
+        logger.error("Discovery refresh failed: source_id=%s", source_id, exc_info=True)
+        raise HTTPException(status_code=502, detail=stored_failure_message(exc)) from exc
 
     # Phase C: kick off scoring of the freshly-fetched postings as a
     # background task so /refresh returns immediately. The frontend

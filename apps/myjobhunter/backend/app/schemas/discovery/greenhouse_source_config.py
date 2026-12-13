@@ -72,7 +72,7 @@ class GreenhouseSourceConfig(BaseModel):
     # Post-fetch keyword filter — case-insensitive substring match against
     # title, company_name, description, and source_publisher.  Same
     # semantics as JSearch's ``excluded_keywords`` field so the
-    # ``_apply_post_fetch_filters`` function in the fetch service picks
+    # ``apply_post_fetch_filters`` function picks
     # it up automatically.
     #
     # ``min_salary_usd`` is intentionally omitted: Greenhouse's public

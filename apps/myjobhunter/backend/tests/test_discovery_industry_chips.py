@@ -6,7 +6,7 @@ Covers:
 - ``_build_jsearch_query`` assembles Boolean queries from structured
   ``roles`` / ``skills`` config; falls back to legacy ``query``.
 - End-to-end: a structured config with industry chips drops the right
-  postings via ``_apply_post_fetch_filters``.
+  postings via ``apply_post_fetch_filters``.
 """
 from __future__ import annotations
 
@@ -14,10 +14,8 @@ import re
 from pathlib import Path
 
 from app.schemas.discovery.jsearch_source_config import JSearchSourceConfig
-from app.services.discovery.discovery_fetch_service import (
-    _apply_post_fetch_filters,
-    _build_jsearch_query,
-)
+from app.services.discovery.discovery_fetch_service import _build_jsearch_query
+from app.services.discovery.discovery_post_fetch_filters import apply_post_fetch_filters
 from app.services.discovery.industry_denylists import (
     INDUSTRY_DENYLISTS,
     expand_excluded_keywords,
@@ -166,7 +164,7 @@ def test_government_defense_chip_drops_lockheed() -> None:
         _posting(company_name="Stripe"),
     ]
     config = {"excluded_industry_chips": ["government_defense"]}
-    result = _apply_post_fetch_filters(postings, config)
+    result = apply_post_fetch_filters(postings, config)
     assert len(result) == 1
     assert result[0]["company_name"] == "Stripe"
 
@@ -177,7 +175,7 @@ def test_government_defense_chip_drops_clearance_required() -> None:
         _posting(description="Build cool consumer features."),
     ]
     config = {"excluded_industry_chips": ["government_defense"]}
-    result = _apply_post_fetch_filters(postings, config)
+    result = apply_post_fetch_filters(postings, config)
     assert len(result) == 1
     assert "ts/sci" not in result[0]["description"].lower()
 
@@ -192,7 +190,7 @@ def test_chip_and_custom_combine() -> None:
         "excluded_industry_chips": ["government_defense"],
         "excluded_keywords": ["junior"],
     }
-    result = _apply_post_fetch_filters(postings, config)
+    result = apply_post_fetch_filters(postings, config)
     assert len(result) == 1
     assert result[0]["company_name"] == "Stripe"
 
@@ -203,7 +201,7 @@ def test_staffing_chip_drops_via_dice_postings() -> None:
         _posting(company_name="Real Company", description="Direct hire"),
     ]
     config = {"excluded_industry_chips": ["staffing_recruiting"]}
-    result = _apply_post_fetch_filters(postings, config)
+    result = apply_post_fetch_filters(postings, config)
     assert len(result) == 1
     assert result[0]["company_name"] == "Real Company"
 

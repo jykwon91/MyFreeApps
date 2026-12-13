@@ -28,19 +28,25 @@ from typing import Any, Awaitable, Callable
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
+from app.core.discovery_source_failure_messages import (
+    DISCOVERY_PARTIAL_SAVE_MESSAGE_TEMPLATE,
+    DISCOVERY_SAVE_FAILED_MESSAGE,
+)
 from app.db.session import unit_of_work
 from app.repositories.discovery import discovery_repository, discovery_source_repository
 from app.schemas.discovery.greenhouse_source_config import GreenhouseSourceConfig
 from app.schemas.discovery.jsearch_source_config import JSearchSourceConfig
 from app.schemas.discovery.lever_source_config import LeverSourceConfig
 from app.services.discovery.discovery_fetch_errors import (
+    DiscoveryFetchError,
+    DiscoveryPersistenceError,
     DiscoverySourceInactiveError,
     DiscoverySourceMissingQueryError,
     DiscoverySourceNotFoundError,
     DiscoveryUnsupportedSourceError,
 )
 from app.services.discovery.discovery_fetch_failure_message import stored_failure_message
-from app.services.discovery.industry_denylists import expand_excluded_keywords
+from app.services.discovery.discovery_post_fetch_filters import apply_post_fetch_filters
 from app.services.discovery.sources import greenhouse, jsearch, lever
 
 logger = logging.getLogger(__name__)
@@ -140,75 +146,6 @@ def _build_jsearch_query(config: JSearchSourceConfig) -> str:
     return " ".join(parts).strip()
 
 
-# ---------------------------------------------------------------------------
-# Post-fetch filtering — operator preferences applied before upsert.
-# ---------------------------------------------------------------------------
-
-
-def _apply_post_fetch_filters(
-    postings: list[dict],
-    config: dict[str, Any],
-) -> list[dict]:
-    """Drop postings that match operator-configured exclusions.
-
-    Two filters today, both stored on ``discovery_sources.config``:
-
-    1. ``min_salary_usd`` (int, optional) — drop postings whose
-       ``salary_min`` is set AND below the floor. Postings with no
-       salary information pass through (the source didn't disclose;
-       we don't punish the listing for that).
-
-    2. ``excluded_keywords`` (list[str], optional) — case-insensitive
-       substring match against title + company_name + description +
-       source_publisher. One unified list lets the operator block
-       specific companies ("lockheed"), industries ("defense",
-       "government"), and title words ("junior", "intern") through one
-       UI.
-    """
-    min_salary_raw = config.get("min_salary_usd")
-    try:
-        min_salary = float(min_salary_raw) if min_salary_raw is not None else None
-    except (TypeError, ValueError):
-        min_salary = None
-
-    # Two sources of excluded keywords merged together:
-    #   - operator's custom strings on ``config.excluded_keywords``
-    #   - industry chip expansions on ``config.excluded_industry_chips``
-    # ``expand_excluded_keywords`` deduplicates + lowercases.
-    raw_custom = config.get("excluded_keywords")
-    raw_chips = config.get("excluded_industry_chips")
-    excluded_lower = expand_excluded_keywords(
-        chips=raw_chips if isinstance(raw_chips, list) else None,
-        custom_keywords=raw_custom if isinstance(raw_custom, list) else None,
-    )
-
-    if min_salary is None and not excluded_lower:
-        return postings
-
-    kept: list[dict] = []
-    for p in postings:
-        # Salary floor: skip when the source disclosed a min and it's
-        # below the floor. None salary = unknown = pass-through.
-        if min_salary is not None:
-            posting_min = p.get("salary_min")
-            if posting_min is not None and posting_min < min_salary:
-                continue
-
-        # Excluded keywords: substring match in any of the visible
-        # text fields. A single match is enough to drop the posting.
-        if excluded_lower:
-            haystack = " ".join(
-                str(p.get(field) or "").lower()
-                for field in ("title", "company_name", "description", "source_publisher")
-            )
-            if any(kw in haystack for kw in excluded_lower):
-                continue
-
-        kept.append(p)
-
-    return kept
-
-
 async def _run_greenhouse(
     config: dict[str, Any],
 ) -> tuple[list[dict], str | None]:
@@ -279,16 +216,49 @@ async def fetch_source(
         DiscoveryUnsupportedSourceError: no adapter for this source kind.
         DiscoveryFetchError: adapter raised an unexpected error.
 
-    The cycle runs in one ``unit_of_work``. When the adapter fails, the audit
-    row and the source's failure are committed first, then the adapter's
-    exception is raised.
+    The cycle runs in one ``unit_of_work``. When the adapter fails, or none of
+    the postings it returned can be saved, the audit row and the source's
+    failure are committed first, then the error is raised. Any other failure
+    rolls the cycle back; it is then recorded in a transaction of its own and
+    raised as ``DiscoveryPersistenceError``.
     """
-    async with unit_of_work() as db:
-        result, adapter_error = await _fetch_in_transaction(db, user_id, source_id)
-    if adapter_error is not None:
-        raise adapter_error
+    try:
+        async with unit_of_work() as db:
+            result, failure = await _fetch_in_transaction(db, user_id, source_id)
+    except DiscoveryFetchError:
+        raise
+    except Exception as exc:
+        logger.exception("discovery fetch could not be saved: source_id=%s", source_id)
+        await _record_rolled_back_fetch(user_id, source_id)
+        raise DiscoveryPersistenceError(f"discovery_source {source_id} fetch not saved") from exc
+    if failure is not None:
+        raise failure
     assert result is not None
     return result
+
+
+async def _record_rolled_back_fetch(user_id: uuid.UUID, source_id: uuid.UUID) -> None:
+    """Put a failed fetch on the saved search after its transaction was lost.
+
+    If the database can't take this either, that is logged and the caller still
+    raises the original failure.
+    """
+    try:
+        async with unit_of_work() as db:
+            source = await discovery_source_repository.get_source(db, source_id, user_id)
+            if source is None:
+                return
+            fetch = await discovery_repository.start_fetch(
+                db, user_id=user_id, discovery_source_id=source.id, source=source.source,
+            )
+            await discovery_repository.complete_fetch(
+                db, fetch, status="error", error_message=DISCOVERY_SAVE_FAILED_MESSAGE,
+            )
+            await discovery_source_repository.mark_source_fetched(
+                db, source, success=False, error_message=DISCOVERY_SAVE_FAILED_MESSAGE,
+            )
+    except Exception:
+        logger.exception("discovery fetch failure not recorded: source_id=%s", source_id)
 
 
 async def _fetch_in_transaction(
@@ -298,8 +268,8 @@ async def _fetch_in_transaction(
 ) -> tuple[dict | None, Exception | None]:
     """One fetch cycle within ``db``'s transaction.
 
-    Returns ``(summary, None)`` on success, or ``(None, adapter_error)`` once
-    the failure has been recorded, so the caller raises it after the commit.
+    Returns ``(summary, None)``, or ``(None, error)`` once a failure has been
+    recorded, so the caller raises it after the commit.
     """
     source = await discovery_source_repository.get_source(db, source_id, user_id)
     if source is None:
@@ -388,11 +358,12 @@ async def _fetch_in_transaction(
     ]
 
     # ---- Apply operator's post-fetch filters (min salary, excluded keywords) ----
-    postings = _apply_post_fetch_filters(postings, source.config or {})
+    postings = apply_post_fetch_filters(postings, source.config or {})
 
     # ---- Upsert ----
+    failed_count = 0
     if postings:
-        new_count, updated_count = await discovery_repository.upsert_postings(
+        new_count, updated_count, failed_count = await discovery_repository.upsert_postings(
             db,
             user_id=user_id,
             fetch_id=fetch.id,
@@ -409,13 +380,13 @@ async def _fetch_in_transaction(
     # ---- Expire postings that vanished from this fetch ----
     # A posting we previously stored that the source no longer returns has
     # been taken down upstream — mark it expired so it drops out of the
-    # active-only inbox. CRITICAL GUARD: only when this fetch genuinely
-    # succeeded (status still "success" — the adapter didn't raise) AND the
-    # SOURCE returned a non-empty result (``fetched_count`` is the raw count
+    # active-only inbox. CRITICAL GUARD: only when the adapter succeeded (its
+    # failure returned above) AND the SOURCE returned a non-empty result (``fetched_count`` is the raw count
     # before our post-fetch filters). On a 429 / error the adapter raised and
     # we never reach here; on a legitimately-empty cycle ``fetched_count`` is
     # 0 and we skip — never mass-expire the whole inbox on a transient blank.
-    if status == "success" and fetched_count > 0 and seen_external_ids:
+    # A posting that couldn't be saved is still in ``seen_external_ids``.
+    if fetched_count > 0 and seen_external_ids:
         expired_count = await discovery_repository.mark_missing_as_expired(
             db,
             user_id=user_id,
@@ -441,6 +412,13 @@ async def _fetch_in_transaction(
             )
 
     # ---- Audit complete + source watermark ----
+    if failed_count:
+        if new_count or updated_count:
+            status = "partial"
+            error_message = DISCOVERY_PARTIAL_SAVE_MESSAGE_TEMPLATE.format(failed=failed_count)
+        else:
+            status = "error"
+            error_message = DISCOVERY_SAVE_FAILED_MESSAGE
     await discovery_repository.complete_fetch(
         db,
         fetch,
@@ -448,18 +426,24 @@ async def _fetch_in_transaction(
         fetched_count=fetched_count,
         new_count=new_count,
         updated_count=updated_count,
+        error_message=error_message,
     )
     await discovery_source_repository.mark_source_fetched(
         db,
         source,
-        success=True,
+        success=not failed_count,
+        error_message=error_message,
         seen_posted_at=max_posted_at,
     )
 
     logger.info(
-        "discovery fetch ok: source=%s fetch_id=%s fetched=%d new=%d updated=%d",
-        source.source, fetch.id, fetched_count, new_count, updated_count,
+        "discovery fetch done: source=%s fetch_id=%s status=%s fetched=%d new=%d updated=%d failed=%d",
+        source.source, fetch.id, status, fetched_count, new_count, updated_count, failed_count,
     )
+    if status == "error":
+        return None, DiscoveryPersistenceError(
+            f"none of discovery_source {source_id}'s postings could be saved",
+        )
 
     return {
         "fetch_id": fetch.id,

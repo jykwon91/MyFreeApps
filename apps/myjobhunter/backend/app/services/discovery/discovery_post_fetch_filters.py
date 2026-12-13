@@ -1,0 +1,70 @@
+"""The operator's preferences, applied to a fetch's postings before they're saved."""
+from __future__ import annotations
+
+from typing import Any
+
+from app.services.discovery.industry_denylists import expand_excluded_keywords
+
+
+def apply_post_fetch_filters(
+    postings: list[dict],
+    config: dict[str, Any],
+) -> list[dict]:
+    """Drop postings that match operator-configured exclusions.
+
+    Two filters today, both stored on ``discovery_sources.config``:
+
+    1. ``min_salary_usd`` (int, optional) — drop postings whose
+       ``salary_min`` is set AND below the floor. Postings with no
+       salary information pass through (the source didn't disclose;
+       we don't punish the listing for that).
+
+    2. ``excluded_keywords`` (list[str], optional) — case-insensitive
+       substring match against title + company_name + description +
+       source_publisher. One unified list lets the operator block
+       specific companies ("lockheed"), industries ("defense",
+       "government"), and title words ("junior", "intern") through one
+       UI.
+    """
+    min_salary_raw = config.get("min_salary_usd")
+    try:
+        min_salary = float(min_salary_raw) if min_salary_raw is not None else None
+    except (TypeError, ValueError):
+        min_salary = None
+
+    # Two sources of excluded keywords merged together:
+    #   - operator's custom strings on ``config.excluded_keywords``
+    #   - industry chip expansions on ``config.excluded_industry_chips``
+    # ``expand_excluded_keywords`` deduplicates + lowercases.
+    raw_custom = config.get("excluded_keywords")
+    raw_chips = config.get("excluded_industry_chips")
+    excluded_lower = expand_excluded_keywords(
+        chips=raw_chips if isinstance(raw_chips, list) else None,
+        custom_keywords=raw_custom if isinstance(raw_custom, list) else None,
+    )
+
+    if min_salary is None and not excluded_lower:
+        return postings
+
+    kept: list[dict] = []
+    for p in postings:
+        # Salary floor: skip when the source disclosed a min and it's
+        # below the floor. None salary = unknown = pass-through.
+        if min_salary is not None:
+            posting_min = p.get("salary_min")
+            if posting_min is not None and posting_min < min_salary:
+                continue
+
+        # Excluded keywords: substring match in any of the visible
+        # text fields. A single match is enough to drop the posting.
+        if excluded_lower:
+            haystack = " ".join(
+                str(p.get(field) or "").lower()
+                for field in ("title", "company_name", "description", "source_publisher")
+            )
+            if any(kw in haystack for kw in excluded_lower):
+                continue
+
+        kept.append(p)
+
+    return kept

@@ -17,8 +17,11 @@ from app.core.discovery_refresh_messages import (
 )
 from app.core.discovery_source_failure_display import displayable_failure_message
 from app.core.discovery_source_failure_messages import (
+    DISCOVERY_PARTIAL_SAVE_MESSAGE_TEMPLATE,
+    DISCOVERY_SAVE_FAILED_MESSAGE,
     GREENHOUSE_BOARD_NOT_FOUND_MESSAGE,
     JSEARCH_MONTHLY_QUOTA_MESSAGE,
+    JSEARCH_REJECTED_MESSAGE_TEMPLATE,
     JSEARCH_THROTTLED_MESSAGE_TEMPLATE,
     LEVER_COMPANY_NOT_FOUND_MESSAGE,
     SAVED_SEARCH_MISSING_QUERY_MESSAGE,
@@ -42,6 +45,9 @@ _LEGACY_RAW_TEXT = (
         JSEARCH_MONTHLY_QUOTA_MESSAGE,
         JSEARCH_THROTTLED_MESSAGE_TEMPLATE.format(seconds=45),
         JSEARCH_THROTTLED_MESSAGE_TEMPLATE.format(seconds=3600),
+        JSEARCH_REJECTED_MESSAGE_TEMPLATE.format(status=404),
+        DISCOVERY_SAVE_FAILED_MESSAGE,
+        DISCOVERY_PARTIAL_SAVE_MESSAGE_TEMPLATE.format(failed=3),
         LEVER_COMPANY_NOT_FOUND_MESSAGE,
         SAVED_SEARCH_MISSING_QUERY_MESSAGE,
         SAVED_SEARCH_SERVICE_NOT_SET_UP_MESSAGE,
@@ -58,6 +64,7 @@ def test_fixed_copy_is_shown_as_stored(message: str | None) -> None:
         "Greenhouse board 'acme' not found (404) — check that the board token is correct and the board is public",
         "JSearch source missing required config.query (or config.roles)",
         JSEARCH_THROTTLED_MESSAGE_TEMPLATE.format(seconds="soon"),
+        JSEARCH_REJECTED_MESSAGE_TEMPLATE.format(status="<html>"),
         f"{JSEARCH_MONTHLY_QUOTA_MESSAGE} {_LEGACY_RAW_TEXT}",
         "",
     ],

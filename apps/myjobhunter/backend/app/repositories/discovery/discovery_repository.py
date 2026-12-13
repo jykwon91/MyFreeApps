@@ -12,20 +12,26 @@ overhead with no benefit.
 """
 from __future__ import annotations
 
+import logging
 import uuid
 from datetime import datetime, timezone
 from typing import Any
 
 from platform_shared.repositories.audited_writes import lock_rows, update_rows, upsert_row
 from sqlalchemy import Column, DefaultClause, desc, nulls_last, outerjoin, select
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.discovered_job_state import DiscoveredJobState
+from app.db.rejected_row import rejected_row_reason
+from app.db.unfit_columns import unfit_columns
 from app.models.discovery.discovered_job import DiscoveredJob
 from app.models.discovery.discovery_fetch import DiscoveryFetch
 from app.repositories.discovery.discovery_inbox_repository import (
     discovered_state_predicate,
 )
+
+logger = logging.getLogger(__name__)
 
 
 # ===========================================================================
@@ -148,38 +154,55 @@ async def upsert_postings(
     user_id: uuid.UUID,
     fetch_id: uuid.UUID,
     postings: list[dict[str, Any]],
-) -> tuple[int, int]:
-    """Bulk upsert normalized postings, returning (new_count, updated_count).
+) -> tuple[int, int, int]:
+    """Bulk upsert normalized postings, returning (new, updated, failed) counts.
 
     Idempotent on the ``(user_id, source, source_external_id)`` UNIQUE
     constraint — re-fetching the same posting advances ``updated_at``
     and ``raw_payload`` without resetting state columns
     (``dismissed_at``, ``saved_at``, ``score``, etc.).
+
+    Each posting is written in its own savepoint: one whose values Postgres
+    refuses is logged, counted as failed and left out, and the rest are saved.
+    Any other database error is raised.
     """
     if not postings:
-        return (0, 0)
+        return (0, 0, 0)
 
-    new_count = updated_count = 0
+    new_count = updated_count = failed_count = 0
 
     for raw in postings:
         now = datetime.now(timezone.utc)
-        _, created = await upsert_row(
-            db, DiscoveredJob,
-            DiscoveredJob.user_id == user_id,
-            DiscoveredJob.source == raw["source"],
-            DiscoveredJob.source_external_id == raw["source_external_id"],
-            create={**raw, "user_id": user_id, "fetch_id": fetch_id,
-                    "created_at": now, "updated_at": now},
-            update={**_refetched_values(raw), "fetch_id": fetch_id, "updated_at": now,
-                    # Seen again, so it's not expired anymore (it reappeared in a fetch).
-                    "expired_at": None},
-        )
+        try:
+            async with db.begin_nested():
+                _, created = await upsert_row(
+                    db, DiscoveredJob,
+                    DiscoveredJob.user_id == user_id,
+                    DiscoveredJob.source == raw["source"],
+                    DiscoveredJob.source_external_id == raw["source_external_id"],
+                    create={**raw, "user_id": user_id, "fetch_id": fetch_id,
+                            "created_at": now, "updated_at": now},
+                    update={**_refetched_values(raw), "fetch_id": fetch_id, "updated_at": now,
+                            # Seen again, so it's not expired anymore (it reappeared in a fetch).
+                            "expired_at": None},
+                )
+        except DBAPIError as exc:
+            reason = rejected_row_reason(exc)
+            if reason is None:
+                raise
+            logger.error(
+                "discovery posting not saved: source=%s external_id=%.80s reason=%s unfit=%s",
+                raw["source"], raw["source_external_id"], reason,
+                unfit_columns(DiscoveredJob, raw),
+            )
+            failed_count += 1
+            continue
         if created:
             new_count += 1
         else:
             updated_count += 1
 
-    return (new_count, updated_count)
+    return (new_count, updated_count, failed_count)
 
 
 async def mark_missing_as_expired(

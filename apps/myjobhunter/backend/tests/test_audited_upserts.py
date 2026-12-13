@@ -44,7 +44,7 @@ def _posting(title: str, **fields: Any) -> dict[str, Any]:
     }
 
 
-async def _upsert(db: AsyncSession, fetch: DiscoveryFetch, posting: dict[str, Any]) -> tuple[int, int]:
+async def _upsert(db: AsyncSession, fetch: DiscoveryFetch, posting: dict[str, Any]) -> tuple[int, int, int]:
     return await discovery_repository.upsert_postings(
         db, user_id=fetch.user_id, fetch_id=fetch.id, postings=[posting],
     )
@@ -66,7 +66,7 @@ async def test_a_new_posting_is_audited_as_an_insert(db: AsyncSession) -> None:
     await _clear_audit(db)
 
     with audit_actor(fetch.user_id):
-        assert await _upsert(db, fetch, _posting("Backend Engineer")) == (1, 0)
+        assert await _upsert(db, fetch, _posting("Backend Engineer")) == (1, 0, 0)
 
     job = await _job(db)
     assert (job.title, job.remote_type, job.salary_currency) == ("Backend Engineer", "unknown", "USD")
@@ -90,7 +90,7 @@ async def test_a_refetched_posting_is_audited_as_an_update_and_keeps_its_state(d
     await _clear_audit(db)
 
     with audit_actor(first.user_id):
-        assert await _upsert(db, second, _posting("Senior Backend Engineer")) == (0, 1)
+        assert await _upsert(db, second, _posting("Senior Backend Engineer")) == (0, 1, 0)
 
     job = await _job(db)
     assert (job.title, job.fetch_id, job.expired_at, job.saved_at) == (
@@ -113,12 +113,12 @@ async def test_two_fetches_upserting_one_new_posting_share_one_row(
     sessions = async_sessionmaker(db_engine, expire_on_commit=False)
 
     async with sessions() as first, sessions() as second:
-        assert await _upsert(first, fetch, _posting("First")) == (1, 0)
+        assert await _upsert(first, fetch, _posting("First")) == (1, 0, 0)
         racing = asyncio.create_task(_upsert(second, fetch, _posting("Second")))
         await asyncio.sleep(0.3)
         assert not racing.done(), "the second insert didn't wait for the first one's uncommitted key"
         await first.commit()
-        assert await asyncio.wait_for(racing, timeout=5) == (0, 1)
+        assert await asyncio.wait_for(racing, timeout=5) == (0, 1, 0)
         await second.commit()
 
     titles = (await db.execute(select(DiscoveredJob.title))).scalars().all()

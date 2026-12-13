@@ -21,5 +21,9 @@ class DiscoveryUnsupportedSourceError(DiscoveryFetchError):
     """No adapter registered for this source kind — HTTP 501."""
 
 
+class DiscoveryPersistenceError(DiscoveryFetchError):
+    """The search ran but its results couldn't be saved — HTTP 500."""
+
+
 class DiscoverySourceMissingQueryError(DiscoveryFetchError):
     """A JSearch saved search has neither a query nor any roles — HTTP 502."""
