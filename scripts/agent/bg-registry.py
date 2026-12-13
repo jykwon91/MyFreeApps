@@ -9,10 +9,11 @@ Register before launching. BG_REGISTRY overrides the file (tests).
 """
 import argparse
 import datetime
-import fcntl
 import os
 import sys
 from pathlib import Path
+
+from file_lock import locked
 
 
 def registry_path() -> Path:
@@ -70,10 +71,9 @@ def main() -> None:
     path = registry_path()
     path.parent.mkdir(parents=True, exist_ok=True)
     # Several agents write at once: hold a lock across the read and the write.
-    with open(f"{path}.lock", "w") as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX)
-        text = path.read_text() if path.exists() else ""
-        path.write_text(args.change(text, args))
+    with locked(Path(f"{path}.lock")):
+        text = path.read_text(encoding="utf-8") if path.exists() else ""
+        path.write_text(args.change(text, args), encoding="utf-8")
 
 
 if __name__ == "__main__":

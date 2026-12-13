@@ -26,8 +26,8 @@ for arg in "$@"; do
 done
 [ -n "$name" ] || usage
 branch="${branch:-feature/$name}"
-main="$(git rev-parse --path-format=absolute --git-common-dir)/.."
-main="$(cd "$main" && pwd)"
+# Asked of git, so that on Windows it is C:/..., which git, node and Python all read; bash's /c/... isn't.
+main="$(cd "$(git rev-parse --path-format=absolute --git-common-dir)/.." && git rev-parse --show-toplevel)"
 dest="$(dirname "$main")/$(basename "$main")-worktrees/$name"
 
 # The npm workspace packages (@platform/*, each app's api-client, ...) as "name<TAB>dir" lines, read
@@ -35,13 +35,16 @@ dest="$(dirname "$main")/$(basename "$main")-worktrees/$name"
 main_nm="$main/node_modules"
 workspaces=""
 if [ "$install" = false ] && [ -d "$main_nm" ]; then
-  workspaces="$(MSYS2_ARG_CONV_EXCL="*" node -e '
-    const packages = require(process.argv[1]).packages;
+  [ -f "$main_nm/.package-lock.json" ] ||
+    { echo "$main has no npm install to link; run npm ci there, or pass --install" >&2; exit 1; }
+  # Read from inside node_modules, so no path is passed. The exclusion stops MSYS rewriting the script.
+  workspaces="$(cd "$main_nm" && MSYS2_ARG_CONV_EXCL="*" node -e '
+    const packages = require("./.package-lock.json").packages;
     for (const [key, entry] of Object.entries(packages)) {
       if (!entry.link || !/^node_modules\/(@[^/]+\/)?[^/]+$/.test(key)) continue;
       if (entry.resolved.split("/").includes("..")) throw new Error(`${key} links outside the repo: ${entry.resolved}`);
       console.log(key.slice("node_modules/".length) + "\t" + entry.resolved);
-    }' "$main_nm/.package-lock.json")"
+    }')"
 fi
 NL=$'\n'
 names="$NL$(printf '%s\n' "$workspaces" | cut -f1)$NL"

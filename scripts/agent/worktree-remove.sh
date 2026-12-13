@@ -8,12 +8,16 @@
 set -euo pipefail
 
 arg="${1:?usage: worktree-remove.sh <name or path>}"
-main="$(git rev-parse --path-format=absolute --git-common-dir)/.."
-main="$(cd "$main" && pwd)"
-if [ -d "$arg" ]; then dest="$(cd "$arg" && pwd)"; else dest="$(dirname "$main")/$(basename "$main")-worktrees/$arg"; fi
+# Both paths are asked of git, to compare with what `git worktree list` prints (on Windows, C:/... not /c/...).
+main="$(cd "$(git rev-parse --path-format=absolute --git-common-dir)/.." && git rev-parse --show-toplevel)"
+if [ -d "$arg" ]; then dest="$arg"; else dest="$(dirname "$main")/$(basename "$main")-worktrees/$arg"; fi
 [ -d "$dest" ] || { echo "no worktree at $dest" >&2; exit 1; }
+not_ours() { echo "$dest isn't one of this repo's worktrees" >&2; exit 1; }
+# A folder inside a checkout answers with that checkout's top, so only a top itself is accepted.
+prefix="$(git -C "$dest" rev-parse --show-prefix 2>/dev/null)" && [ -z "$prefix" ] || not_ours
+dest="$(git -C "$dest" rev-parse --show-toplevel)"
 [ "$dest" != "$main" ] || { echo "$dest is the main checkout, not a worktree" >&2; exit 1; }
-git -C "$main" worktree list --porcelain | grep -qxF "worktree $dest" || { echo "$dest isn't one of this repo's worktrees" >&2; exit 1; }
+git -C "$main" worktree list --porcelain | grep -qxF "worktree $dest" || not_ours
 branch="$(git -C "$dest" branch --show-current)"
 
 unlink_nm() {
@@ -71,7 +75,16 @@ for nm in "$dest"/node_modules "$dest"/packages/*/node_modules "$dest"/apps/*/*/
   fi
 done
 
-git -C "$main" worktree remove -f -f "$dest"
+# Without core.longpaths, Git for Windows can't delete past 260 characters ("Filename too long"),
+# and it unregisters the worktree anyway, leaving the folder behind. Other systems ignore it.
+git -C "$main" -c core.longpaths=true worktree remove -f -f "$dest"
+# Git for Windows leaves junctions (how npm links workspaces there) and the folders holding them, and
+# still exits 0. find doesn't follow a link, and rm without -r removes only the link.
+if [ -d "$dest" ]; then
+  find "$dest" -type l -exec rm {} \;
+  find "$dest" -depth -type d -empty -delete
+fi
+[ ! -e "$dest" ] || { echo "could not delete all of $dest" >&2; exit 1; }
 git -C "$main" worktree prune
 
 [ -n "$branch" ] || exit 0
