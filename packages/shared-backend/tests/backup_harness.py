@@ -1,7 +1,9 @@
 """Runs infra/backup/ scripts against a throwaway server layout.
 
 Postgres, ``pg_dump``/``pg_restore`` and ``rclone`` are real. ``docker`` is a
-stand-in that runs the client on this machine instead of in the app's container,
+stand-in that runs the client on this machine instead of in the app's container
+(or, where BACKUP_TEST_POSTGRES_CONTAINER names the database's own container, in
+that one, so the client matches the server as it does in production),
 ``curl`` records what would have been pinged, and the bucket behind ``src:`` is
 a local folder.
 """
@@ -44,6 +46,9 @@ case "$1" in
       if [ "$1" = -U ]; then shift 2; continue; fi
       args+=("$1"); shift
     done
+    if [ "$container" = cid-postgres ] && [ -n "${BACKUP_TEST_POSTGRES_CONTAINER:-}" ]; then
+      exec "$REAL_DOCKER" exec -i -e PGUSER="$PGUSER" "$BACKUP_TEST_POSTGRES_CONTAINER" "$command" "${args[@]}"
+    fi
     exec "$command" "${args[@]}"
     ;;
 esac
@@ -160,6 +165,7 @@ class BackupServer:
             "SHIM_APP": self.app,
             "ALEMBIC_EXIT": str(alembic_exit),
             "FAKE_BUCKETS": self.buckets.as_posix(),
+            "REAL_DOCKER": Path(shutil.which("docker") or "docker").as_posix(),
             "REAL_RCLONE": Path(shutil.which("rclone") or "rclone").as_posix(),
         }
         # PATH is extended inside bash: Git's bash puts its own tools (curl) first.
