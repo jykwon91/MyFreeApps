@@ -41,6 +41,9 @@ vi.mock("@mygamingassistant/api-client/wow/hooks/useHelpCraftingFiles", () => ({
 vi.mock("@mygamingassistant/api-client/wow/hooks/useClientItems", () => ({
   useClientItems: () => ({ status: "error" }),
 }));
+vi.mock("@mygamingassistant/api-client/wow/hooks/useGearData", () => ({
+  useGearData: () => ({ status: "error" }),
+}));
 vi.mock("@mygamingassistant/api-client/wow/hooks/useAuctionPrices", () => ({
   useAuctionPrices: () => ({ prices: undefined }),
 }));

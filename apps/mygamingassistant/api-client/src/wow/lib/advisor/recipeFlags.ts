@@ -12,7 +12,7 @@ import { craftProfit } from "./craftProfit";
 import { recipeHow } from "./recipeHow";
 import { materialLines } from "./materialLines";
 import { professionOfLine } from "./trainerLines";
-import { planItemIds } from "./wornGear";
+import { upgradePlanIds } from "./wornGear";
 import type { AdviceFlag } from "../../types/advisor/adviceFlag";
 import type { AdvisorInput } from "../../types/advisor/advisorInput";
 import type { CheckResult } from "../../types/advisor/checkResult";
@@ -100,7 +100,7 @@ function byUse(profession: CharacterProfession) {
 export function recipeFlags(input: AdvisorInput): CheckResult {
   const result: CheckResult = { flags: [], unknowns: [] };
   if (!input.character.professions) return { flags: [], unknowns: [{ id: "recipes", title: "Missing recipes", reason: "Blizzard didn't send your professions." }] };
-  const planIds = planItemIds(input);
+  const planIds = upgradePlanIds(input);
   const have = new Set(input.character.items.map((i) => i.item_id));
   // A cooldown craft has its own flag, under gold.
   const cooldowns = new Set(input.cooldowns.map((c) => c.spell));

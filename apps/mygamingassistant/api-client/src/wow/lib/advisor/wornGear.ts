@@ -52,11 +52,11 @@ export function weaponGroupSkipped(input: Scoring, groupId: string): boolean {
   return twoHanded && (groupId === "main_hand" || groupId === "off_hand");
 }
 
-/** The group's worn pieces, weakest first; a piece that can't be scored goes last. */
+/** The group's worn pieces, weakest first (an empty slot before anything worn); a piece that can't be scored goes last. */
 export function wornIn(input: Scoring, groupId: string): WornPiece[] {
   return (GROUP_SLOTS[groupId] ?? [])
     .map((slot) => wornPiece(input, slot))
-    .sort((a, b) => (a.score ?? Infinity) - (b.score ?? Infinity));
+    .sort((a, b) => (a.score ?? Infinity) - (b.score ?? Infinity) || Number(a.worn !== null) - Number(b.worn !== null));
 }
 
 /** Every item id on the pre-raid plan (picks and next-best). */
@@ -65,8 +65,8 @@ export function planItemIds({ plan }: Pick<AdvisorInput, "plan">): ReadonlySet<n
 }
 
 /**
- * The best slot an item would improve now, or null: the character must be able to wear it at this level.
- * A plan item counts even when its worth is an effect the score can't see.
+ * The best slot an item would improve now, or null: the character must be able to wear it at this level,
+ * and it must score higher than the weaker piece there. Being on the pre-raid plan doesn't change that.
  */
 export function upgradeFrom(input: AdvisorInput, item: ClientItem, planIds: ReadonlySet<number>): (GearUpgrade & { over: WornPiece }) | null {
   const cls = findClass(input.settings.classId)?.id;
@@ -79,10 +79,36 @@ export function upgradeFrom(input: AdvisorInput, item: ClientItem, planIds: Read
     const over = wornIn(input, group.id)[0];
     if (!over || over.score === null) continue;
     const gain = Math.round((scoreOf(input, item) - over.score) * 10) / 10;
-    if (gain <= 0 && !preBis) continue;
+    if (gain <= 0) continue;
     if (!best || gain > best.gain) best = { item, slotLabel: group.label, gain, preBis, over };
   }
   return best;
+}
+
+/**
+ * True when every slot the item could go in holds something scoring as high or higher. False when it can't
+ * be told (nothing scored to compare with), and for items that aren't gear. Level isn't asked: a plan item
+ * the character can't wear yet is judged against what's worn today.
+ */
+export function noBetterThanWorn(input: AdvisorInput, item: ClientItem): boolean {
+  const cls = findClass(input.settings.classId)?.id;
+  if (!cls) return false;
+  const level = Math.max(input.character.level, item.requiredLevel);
+  const score = scoreOf(input, item);
+  const over = GEAR_SLOT_GROUPS.filter(
+    (group) => groupUsable(group, cls) && !weaponGroupSkipped(input, group.id) && canEquip(item, group, cls, level),
+  ).map((group) => wornIn(input, group.id)[0]);
+  return over.length > 0 && over.every((piece) => piece?.worn && piece.score !== null && score <= piece.score);
+}
+
+/** The plan items still worth getting something for: not known to be no better than what's worn. */
+export function upgradePlanIds(input: AdvisorInput): ReadonlySet<number> {
+  return new Set(
+    [...planItemIds(input)].filter((id) => {
+      const item = input.items.get(id);
+      return !item || !noBetterThanWorn(input, item);
+    }),
+  );
 }
 
 /** The group an item the character can wear and isn't wearing would go in, or null. */

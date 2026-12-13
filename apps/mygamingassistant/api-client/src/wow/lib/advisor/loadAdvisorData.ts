@@ -7,15 +7,19 @@ import { loadTrainerServices } from "../trainers/loadTrainerServices";
 import { preBisQuestStep } from "../preBis/preBisQuestSteps";
 import { PRE_BIS_PROOF } from "../../data/preBis/preBisProofTags";
 import { questUpgrades, type QuestUpgradeInput } from "./questUpgrades";
+import { unscoredEffects } from "./unscoredEffects";
 import { PRE_RAID_LEVEL } from "../../data/gear/gearPageConfig";
+import type { ItemEffectEntry } from "../../types/lootAddon/itemEffectEntry";
 import type { AdvisorData } from "../../types/advisor/advisorData";
 import type { ApiQuest } from "../../types/advisor/apiQuest";
 import type { ProfessionRecipeList } from "../../types/advisor/professionRecipeList";
 import type { QuestDetailSummary } from "../../types/advisor/questDetailSummary";
 
+type ItemEffects = Readonly<Record<string, readonly ItemEffectEntry[]>>;
+
 export async function loadAdvisorData(input: QuestUpgradeInput): Promise<AdvisorData> {
   const { faction, classId } = input.settings;
-  const [recipeBook, reputation, crafts, rewards, recipes, details, services] = await Promise.all([
+  const [recipeBook, reputation, crafts, rewards, recipes, details, services, effects] = await Promise.all([
     loadRecipeBook(),
     loadReputation(),
     import("../../data/advisor/cooldownCrafts.json"),
@@ -23,6 +27,7 @@ export async function loadAdvisorData(input: QuestUpgradeInput): Promise<Advisor
     import("../../data/advisor/professionRecipes.json"),
     Promise.all((input.quests ?? []).map(async ({ id }) => ({ id, ...(await loadQuestDetail(id)) }))),
     loadTrainerServices(),
+    import("../../data/lootAddon/itemEffects.json"),
   ]);
   const apiQuests = rewards.default.quests as unknown as ApiQuest[];
   const questLeads = await loadQuestLeads(questUpgrades(input, apiQuests), { faction, classId, level: PRE_RAID_LEVEL }, apiQuests);
@@ -35,5 +40,5 @@ export async function loadAdvisorData(input: QuestUpgradeInput): Promise<Advisor
       },
     ]),
   );
-  return { recipeList: recipes.default.professions as unknown as ProfessionRecipeList, recipeBook, reputation, cooldowns: crafts.default.crafts, questDetails, questLeads, services };
+  return { recipeList: recipes.default.professions as unknown as ProfessionRecipeList, recipeBook, reputation, cooldowns: crafts.default.crafts, questDetails, questLeads, services, unscoredEffects: unscoredEffects(effects.default.items as unknown as ItemEffects, classId) };
 }

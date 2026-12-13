@@ -28,7 +28,7 @@ export default function VendorResults({ state, classId, faction, level, showAll 
   const view = useMemo(() => {
     const specId = savedGearSpec(classId);
     const worn = compared
-      ? { character: compared, scoring: verdictScoring(classId, specId, level, state.list.clientBuild) }
+      ? { character: compared, scoring: verdictScoring(classId, specId, level, state.list.clientBuild, state.gear.equipStats) }
       : null;
     return buildVendorView({
       data: state.vendors,

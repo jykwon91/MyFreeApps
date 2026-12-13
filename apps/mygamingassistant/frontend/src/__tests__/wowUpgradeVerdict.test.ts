@@ -137,10 +137,10 @@ describe("verdicts on the equipped comparisons", () => {
 
 describe("verdict scoring and wording", () => {
   it("uses the leveling weights below 60 and names the spec at 60", () => {
-    const leveling = verdictScoring("mage", "fire", 30, "b");
+    const leveling = verdictScoring("mage", "fire", 30, "b", new Map());
     expect(leveling).toMatchObject({ label: "Mage", leveling: true });
     expect(scoredForText(leveling.label, leveling.leveling)).toBe("Scored for Mage leveling (the spec counts at 60)");
-    const top = verdictScoring("mage", "fire", 60, "b");
+    const top = verdictScoring("mage", "fire", 60, "b", new Map());
     expect(top).toMatchObject({ label: "Fire Mage", leveling: false });
     expect(scoredForText(top.label, top.leveling)).toBe("Scored for Fire Mage");
     expect(top.score(item({ stats: { intellect: 10 } }))).toBeGreaterThan(top.score(item({ stats: { strength: 10 } })));
