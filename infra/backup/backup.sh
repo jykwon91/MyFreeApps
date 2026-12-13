@@ -89,8 +89,10 @@ fi
 # 4. Retention. By the timestamp in the name, not the file's modified time: a
 # file moved into history keeps the time it was uploaded.
 CUTOFF="$(date -u -d "$RETENTION_DAYS days ago" +%Y%m%d_%H%M%S)"
+# A dump is <app>_<stamp>.dump and a history folder is <stamp>. Read it from the
+# end: digits in the app's name can look like a timestamp.
 expired() {
-  [[ "$1" =~ ([0-9]{8}_[0-9]{6}) ]] && [[ "${BASH_REMATCH[1]}" < "$CUTOFF" ]]
+  [[ "$1" =~ ([0-9]{8}_[0-9]{6})(\.dump)?$ ]] && [[ "${BASH_REMATCH[1]}" < "$CUTOFF" ]]
 }
 
 for path in "$DB_DIR/${APP}_"*.dump "$FILES_DIR/history/"*; do
@@ -110,8 +112,9 @@ if [ "$BACKUP_REMOTE" != none ]; then
   if [ -n "$FILES_BUCKET" ]; then
     REMOTE_HISTORY="$(rclone lsf --dirs-only "$REMOTE/files/history")"
     for name in $REMOTE_HISTORY; do
+      name="${name%/}" # lsf lists folders as "<name>/"
       if expired "$name"; then
-        rclone purge "$REMOTE/files/history/${name%/}"
+        rclone purge "$REMOTE/files/history/$name"
       fi
     done
   fi
