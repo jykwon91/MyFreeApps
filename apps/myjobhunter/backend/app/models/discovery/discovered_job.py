@@ -18,7 +18,7 @@ Lifecycle:
    a successful, non-empty fetch of a source that returns its complete listing
    (Greenhouse / Lever), or, for one that doesn't (JSearch) and declares no
    close date, no fetch has returned it for
-   ``DISCOVERY_MAX_UNSEEN_DAYS``. Separately,
+   ``DISCOVERY_MAX_UNSEEN_DAYS`` (never a saved or promoted row). Separately,
    ``source_expires_at`` records a feed-declared close date when the
    source supplies one (JSearch). A row is treated as inactive — and
    excluded from the inbox / saved views — if ``expired_at`` is set OR

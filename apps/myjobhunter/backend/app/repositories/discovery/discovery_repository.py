@@ -264,6 +264,9 @@ async def mark_unseen_as_expired(
     it, and ids in ``seen_external_ids`` were just returned (the operator's
     filters may have kept them from being saved again).
 
+    Never touches what the user kept: saved, saved then dismissed (Restore
+    returns it to Saved), or promoted. Only a declared close date ends those.
+
     Returns the number of rows newly marked expired.
     """
     last_fetched_at = (
@@ -278,6 +281,9 @@ async def mark_unseen_as_expired(
         DiscoveredJob.expired_at.is_(None),
         DiscoveredJob.source_expires_at.is_(None),
         DiscoveredJob.source_external_id.notin_(seen_external_ids),
+        DiscoveredJob.saved_at.is_(None),
+        DiscoveredJob.saved_before_dismissed_at.is_(None),
+        DiscoveredJob.promoted_application_id.is_(None),
         func.coalesce(last_fetched_at, DiscoveredJob.discovered_at) < last_seen_before,
         values={"expired_at": datetime.now(timezone.utc)},
     )

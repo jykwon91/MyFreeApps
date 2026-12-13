@@ -71,7 +71,7 @@ class Settings(BaseAppSettings):
 
     # A JSearch fetch is a slice of a ranked search, so a posting missing from
     # it isn't gone. One with no declared close date expires after this many
-    # days without any fetch returning it.
+    # days without any fetch returning it, unless the user saved or promoted it.
     discovery_max_unseen_days: int = Field(default=30, ge=1)
 
     # ------------------------------------------------------------------

@@ -28,6 +28,8 @@ import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
+from app.models.application.application import Application
+from app.models.company.company import Company
 from app.models.discovery.discovered_job import DiscoveredJob
 from app.models.discovery.discovery_fetch import DiscoveryFetch
 from app.models.discovery.discovery_source import DiscoverySource
@@ -507,3 +509,43 @@ async def test_jsearch_fetch_expires_postings_unseen_past_the_maximum_age(
         await db.refresh(row)
     expired = {row.source_external_id for row in rows if row.expired_at is not None}
     assert expired == {"stale", "orphaned"}
+
+
+@pytest.mark.asyncio
+async def test_age_rule_never_expires_saved_or_promoted_rows(
+    db: AsyncSession, user_factory, monkeypatch: pytest.MonkeyPatch,
+):
+    """What the user kept goes only by a real close date, however long unseen."""
+    user = await user_factory()
+    uid = _uid(user)
+    src = await _make_source(db, uid)
+    long_ago = _now() - timedelta(days=settings.discovery_max_unseen_days + 1)
+    fetch = await _make_fetch(db, src, started_at=long_ago)
+    company = Company(user_id=uid, name="Acme")
+    db.add(company)
+    await db.flush()
+    application = Application(user_id=uid, company_id=company.id, role_title="Engineer")
+    db.add(application)
+    await db.flush()
+
+    untouched = await _make_job(db, uid, external_id="untouched", fetch=fetch)
+    saved = await _make_job(
+        db, uid, external_id="saved", fetch=fetch, saved_at=long_ago,
+    )
+    promoted = await _make_job(db, uid, external_id="promoted", fetch=fetch)
+    promoted.promoted_application_id = application.id
+    promoted.promoted_at = long_ago
+    # Saved, then dismissed: Restore must still be able to return it to Saved.
+    parked = await _make_job(
+        db, uid, external_id="parked", fetch=fetch, dismissed_at=long_ago,
+    )
+    parked.saved_before_dismissed_at = long_ago
+    _stub_adapter(monkeypatch, "jsearch", [_posting("jsearch", "fresh-1")])
+
+    await discovery_fetch_service.fetch_source(uid, src.id)
+
+    rows = (untouched, saved, promoted, parked)
+    for row in rows:
+        await db.refresh(row)
+    expired = {row.source_external_id for row in rows if row.expired_at is not None}
+    assert expired == {"untouched"}
