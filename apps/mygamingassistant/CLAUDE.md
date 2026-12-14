@@ -1857,6 +1857,13 @@ route, for the chosen class, spec and faction. Logic in
   Under one point is dropped. A member's own recipes count
   for their own gear ("can make this themselves" on the card); on an equal
   upgrade, making it yourself beats asking a guild mate (operator, 2026-11-16).
+  A card is one member + slot + type and shows the **top two recipes** (operator,
+  2026-12-14: "best, then 2nd best"): Best, then 2nd best (materials behind "Show
+  materials"; "Same gain" when `GuildMatch.score` ties; "No other option"), each
+  gain measured against the worn item. Cards are ordered by their Best
+  (`lib/guild/selectHelpMatches.ts`). Max cost takes the top two within the limit
+  ("Best within 50g" / "2nd within 50g", and one line when the true top was
+  skipped); an unpriced option can't be checked, so it's passed over and counted.
   Both use `recipeSpell()` to map
   the SkillLineAbility id from the sheet to the crafting JSON's spell id.
   Filter chips (All / Enchants / Gear upgrades), a "Made by" crafter picker and a

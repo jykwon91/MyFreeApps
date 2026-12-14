@@ -18,6 +18,9 @@ export const HELP_TYPE_LABELS: Readonly<Record<GuildMatchType | "all", string>> 
   gear: "Gear upgrades",
 };
 
+/** The tag on a card's header. */
+export const HELP_KIND_LABELS: Readonly<Record<GuildMatchType, string>> = { enchant: "Enchant", gear: "Gear" };
+
 export const GUILD_HELP_PROBLEM = "Couldn't load the guild's gear and recipes.";
 
 /**
@@ -55,7 +58,7 @@ export const GUILD_HELP_TEXT = {
   madeByAnyone: "Anyone",
   /** The Max cost control: the best option can be too dear to make, so a limit falls back to the next best. */
   maxCostLabel: "Max cost (gold)",
-  maxCostHint: "Shows the best option that costs this much or less to make.",
+  maxCostHint: "Shows the best two options that cost this much or less to make.",
   maxCostClear: "Clear",
   maxCostClearLabel: "Clear max cost",
   maxCostRetry: "Retry",
@@ -64,15 +67,29 @@ export const GUILD_HELP_TEXT = {
   maxCostPricesUnavailable: "Prices are unavailable, so your cost limit isn't applied.",
   maxCostHidden: (count: number) =>
     `${count} ${count === 1 ? "option was" : "options were"} hidden because ${count === 1 ? "its" : "their"} price isn't known, so ${count === 1 ? "it" : "they"} can't be checked against your limit.`,
-  /** On a card whose best option was over the limit; `cost` is already formatted. */
-  maxCostReplaced: (cost: string) => `Best option costs ${cost} — this is the best within your limit.`,
+  /** On a card whose top option was over the limit; `cost` is already formatted. */
+  maxCostReplaced: (cost: string) => `Top option costs ${cost}, over your limit`,
   maxCostNone: "Nothing here can be made within your cost limit.",
-  maxCostReplacedUnknown: "The best option has no known price — this is the best with a known price within your limit.",
+  maxCostReplacedUnknown: "Top option has no known price, so your limit can't include it",
+  /** A card's two rows, without and with a cost limit. */
+  best: "Best",
+  secondBest: "2nd best",
+  bestWithin: (gold: number) => `Best within ${gold}g`,
+  secondWithin: (gold: number) => `2nd within ${gold}g`,
+  noOtherOption: "No other option",
+  noSecondWithin: (gold: number) => `No 2nd option within ${gold}g`,
+  sameGain: "Same gain",
+  wearing: "Wearing",
+  showMaterials: "Show materials",
+  hideMaterials: "Hide materials",
+  estimatedCost: "Est. cost:",
+  freeCost: "free (self-farmed)",
+  unknownCost: "unknown",
   forLabel: "Help for",
   forEveryone: "Everyone",
   /** Above the cards when one crafter is picked. */
   madeBySummary: (crafter: string, members: number) =>
-    `${members} ${members === 1 ? "member" : "members"} could use something ${crafter} makes.`,
+    `${members} ${members === 1 ? "member" : "members"} could use something ${crafter} makes. Showing only ${crafter}'s recipes.`,
   madeByNone: (crafter: string) => `Nobody in the guild needs anything ${crafter} can make right now.`,
   noneAtAll: "No opportunities found — everyone is fully enchanted and well-geared!",
   noneForFilter: "No matches for the current filter.",

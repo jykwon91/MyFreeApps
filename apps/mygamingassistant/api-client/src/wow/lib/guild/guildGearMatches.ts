@@ -300,6 +300,7 @@ export function rankGearOptions(
               needs: unknownNeeds(requires, skills),
             },
             upgrade,
+            score: upgrade.points,
           });
         }
       }

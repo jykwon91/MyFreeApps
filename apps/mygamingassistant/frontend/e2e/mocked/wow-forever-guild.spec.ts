@@ -1087,6 +1087,8 @@ test("help tab: shows enchant matches, type chips filter, member picker filters,
   const card = page.getByTestId("guild-match-card");
   await expect(card).toHaveCount(1);
   await expect(card).toContainText("Enchanting");
+  await expect(card.getByRole("group", { name: "Best", exact: true })).toBeVisible();
+  await expect(card.getByTestId("guild-match-no-second")).toHaveText("No other option");
   await expect(card).toContainText("Enchanter");
   await expect(card).toContainText("Needy");
   // WRIST slot was matched, CHEST (already enchanted) was not
@@ -1094,7 +1096,7 @@ test("help tab: shows enchant matches, type chips filter, member picker filters,
   // Items and reagents carry their in-game icon and link to the item page
   await expect(card.getByRole("link", { name: "Linen Bracers" }).locator("img, [data-testid=game-icon-placeholder]")).toBeVisible();
   await expect(card.getByRole("list", { name: /^Reagents for/ }).getByRole("link").first().locator("img, [data-testid=game-icon-placeholder]")).toBeVisible();
-  await expect(card.getByRole("img", { name: "Enchant", exact: true })).toBeVisible();
+  await expect(card.getByText("Enchant", { exact: true })).toBeVisible();
   // The enchant says what it does, on the card and in the hover tooltip
   await expect(card.getByTestId("guild-match-effect")).toHaveText("Permanently enchant bracers to increase the Stamina of the wearer by 2.");
 
@@ -1211,7 +1213,44 @@ function pricesResponse(rows: [number, number][]) {
 
 const PRICES_PATTERN = (url: URL) => url.pathname.endsWith("/wow/prices");
 
-test("help tab: Max cost drops an enchant that is too dear and shows the next best, kept in URL", async ({ page }) => {
+test("help tab: each slot shows the best and 2nd best option, the 2nd one's materials behind a button", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  await stubAll(page);
+  await page.route(HELP_PATTERN, (route) => json(route, costCapResponse()));
+  await page.route(PRICES_PATTERN, (route) => json(route, pricesResponse([[DREAM_DUST, 20], [LESSER_NETHER_ESSENCE, 40], [VISION_DUST, 10]])));
+  await page.goto("/wow-forever/topdeadcenter?tab=help");
+
+  const card = page.getByTestId("guild-match-card");
+  await expect(card).toHaveCount(1, { timeout: 10_000 });
+  await expect(card.getByTestId("guild-match-worn")).toContainText("Linen Bracers");
+  await expect(card.getByRole("link", { name: "Linen Bracers" })).toHaveCount(1);
+  const best = card.getByRole("group", { name: "Best", exact: true });
+  const second = card.getByRole("group", { name: "2nd best", exact: true });
+  await expect(best).toContainText("Enchant Bracer - Greater Strength");
+  await expect(second).toContainText("Enchant Bracer - Strength");
+  for (const row of [best, second]) {
+    await expect(row.getByRole("link", { name: "Enchanter" })).toBeVisible();
+    await expect(row.getByTestId("guild-match-cost")).toContainText("Est. cost:");
+    await expect(row.getByTestId("guild-match-effect")).toContainText("Strength");
+  }
+
+  // The best row's materials are open; the 2nd's open and close with a thumb-sized button.
+  await expect(best.getByRole("list", { name: /^Reagents for/ })).toBeVisible();
+  await expect(second.getByRole("list", { name: /^Reagents for/ })).toHaveCount(0);
+  const toggle = second.getByRole("button", { name: "Show materials" });
+  expect((await toggle.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await toggle.click();
+  await expect(second.getByRole("list", { name: /^Reagents for/ })).toBeVisible();
+  await expect(second.getByRole("button", { name: "Hide materials" })).toHaveAttribute("aria-expanded", "true");
+
+  const fontSize = (row: typeof best) => row.evaluate((el) => getComputedStyle(el).fontSize);
+  expect(await fontSize(second)).toBe(await fontSize(best));
+  expect((await second.boundingBox())!.y).toBeGreaterThan((await best.boundingBox())!.y);
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+});
+
+test("help tab: Max cost picks the top two within the limit and says once what was skipped, kept in URL", async ({ page }) => {
   await stubAll(page);
   await page.route(HELP_PATTERN, (route) => json(route, costCapResponse()));
   // Greater Strength: 1 Dream Dust (20g) + 2 Lesser Nether Essence (40g each) = 100g. Strength: 1 Vision Dust = 10g.
@@ -1220,25 +1259,29 @@ test("help tab: Max cost drops an enchant that is too dear and shows the next be
 
   const card = page.getByTestId("guild-match-card");
   await expect(card).toHaveCount(1, { timeout: 10_000 });
-  await expect(card).toContainText("Enchant Bracer - Greater Strength");
   await expect(page.getByTestId("guild-match-skipped-best")).toHaveCount(0);
 
   await page.getByTestId("help-max-cost-input").fill("50");
   await expect(page).toHaveURL(/help_max_gold=50/);
-  await expect(card).toHaveCount(1);
-  await expect(card).toContainText("Enchant Bracer - Strength");
+  const best = card.getByRole("group", { name: "Best within 50g" });
+  await expect(best).toContainText("Enchant Bracer - Strength");
   await expect(card).not.toContainText("Greater Strength");
-  await expect(page.getByTestId("guild-match-skipped-best")).toContainText("Best option costs ~100g");
+  await expect(card.getByTestId("guild-match-no-second")).toHaveText("No 2nd option within 50g");
+  await expect(page.getByTestId("guild-match-skipped-best")).toHaveText("Top option costs ~100g, over your limit");
 
-  // Reload keeps it; a limit nothing fits says so; Clear brings the best back.
+  // A limit both fit shows both, with nothing skipped.
+  await page.getByTestId("help-max-cost-input").fill("100");
+  await expect(card.getByRole("group", { name: "2nd within 100g" })).toContainText("Enchant Bracer - Strength");
+  await expect(page.getByTestId("guild-match-skipped-best")).toHaveCount(0);
+
+  // Reload keeps it; a limit nothing fits says so; Clear brings both back.
   await page.reload();
-  await expect(page.getByTestId("help-max-cost-input")).toHaveValue("50");
-  await expect(card).toContainText("Enchant Bracer - Strength");
+  await expect(page.getByTestId("help-max-cost-input")).toHaveValue("100");
   await page.getByTestId("help-max-cost-input").fill("5");
   await expect(page.getByTestId("help-empty")).toContainText("within your cost limit");
   await page.getByTestId("help-max-cost-clear").click();
   await expect(page).not.toHaveURL(/help_max_gold=/);
-  await expect(card).toContainText("Enchant Bracer - Greater Strength");
+  await expect(card.getByRole("group", { name: "2nd best" })).toBeVisible();
 });
 
 test("help tab: Max cost counts options hidden for an unknown price", async ({ page }) => {
@@ -1302,7 +1345,7 @@ test("help tab: Made by lists everyone who could use what that member makes, kep
 
   await madeBy.selectOption({ label: "Enchanter" });
   await expect(page).toHaveURL(/help_by=enchanter/);
-  await expect(page.getByTestId("help-made-by-summary")).toHaveText("1 member could use something Enchanter makes.");
+  await expect(page.getByTestId("help-made-by-summary")).toHaveText("1 member could use something Enchanter makes. Showing only Enchanter's recipes.");
   const card = page.getByTestId("guild-match-card");
   await expect(card).toHaveCount(1);
   await expect(card).toContainText("Needy");
