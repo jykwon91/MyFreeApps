@@ -201,17 +201,21 @@ def record_newest(path: Path, newest: tuple[str, date]) -> None:
     )
 
 
-def check(*, record: bool) -> int:
+def check(*, record: bool, accept_changed_tables: bool = False) -> int:
     latest, published_on = newest_release(fetch_builds(), sources.WAGO_BRANCH)
     print(f"pinned {sources.WAGO_BUILD}, newest on {sources.WAGO_BRANCH}: {latest} ({published_on})")
     if record:
+        # The table check is the step that goes over the network and may stop the run: it comes first, so a stop leaves
+        # dataRefresh.json, foreverTableCheck.json and datasetProvenance.json all as committed.
+        write_table_check(latest, sources.WAGO_BRANCH, datetime.now(UTC).date(), accept_changed_tables=accept_changed_tables)
         record_newest(APP_DIR / DATA_REFRESH_FILE, (latest, published_on))
-        write_table_check(latest, sources.WAGO_BRANCH, datetime.now(UTC).date())
         write_record()
     return 0 if latest == sources.WAGO_BUILD else EXIT_NEW_BUILD
 
 
-def apply(*, art: bool, hotfix_cache: str | None, quest_cache: str | None, creature_cache: str | None) -> int:
+def apply(
+    *, art: bool, hotfix_cache: str | None, quest_cache: str | None, creature_cache: str | None, accept_changed_tables: bool = False,
+) -> int:
     # Checked before anything is repinned, so a missing cache or Blizzard credential stops the run cleanly.
     blizzard_credentials()
     cache_path = hotfix_cache_path(hotfix_cache)
@@ -232,11 +236,12 @@ def apply(*, art: bool, hotfix_cache: str | None, quest_cache: str | None, creat
         print(f"running {' '.join(module)}", flush=True)
         # Each generator imports the pins at start-up, so each needs its own process.
         subprocess.run([sys.executable, "-m", *module], cwd=BACKEND_DIR, check=True)
-    # Only after every generator succeeded, so the hub never claims a refresh that stopped halfway.
+    # Only after every generator succeeded, so the hub never claims a refresh that stopped halfway. The table check goes
+    # first: it can stop the run, and then the hub must not claim a finished refresh.
     today = datetime.now(UTC).date()
+    write_table_check(latest, sources.WAGO_BRANCH, today, accept_changed_tables=accept_changed_tables)
     write_data_refresh(APP_DIR / DATA_REFRESH_FILE, build=latest, on=today, newest=(latest, latest_on))
     # The provenance record reads the refresh record and every regenerated file, so it comes after them.
-    write_table_check(latest, sources.WAGO_BRANCH, today)
     write_record()
     print(render_report(APP_DIR))
     # Last, so a difference to look at leaves a finished refresh behind it. CI fails until it passes.
@@ -247,12 +252,15 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Refresh the WoW Forever data.")
     commands = parser.add_subparsers(dest="command", required=True)
     check_parser = commands.add_parser("check")
+    accept_help = "write the table check even though wago.tools no longer serves a table it served for this build (it really changed)"
+    check_parser.add_argument("--accept-changed-tables", action="store_true", help=accept_help)
     check_parser.add_argument(
         "--record", action="store_true", help="write the newest build into dataRefresh.json, so the site can show how far behind it is"
     )
     commands.add_parser("report")
     apply_parser = commands.add_parser("apply")
     apply_parser.add_argument("--art", action="store_true", help="also redraw the map art")
+    apply_parser.add_argument("--accept-changed-tables", action="store_true", help=accept_help)
     apply_parser.add_argument(
         "--hotfix-cache",
         help=f"the Forever client's Cache/ADB/enUS/DBCache.bin (default: ${HOTFIX_CACHE_ENV}, else the install path)",
@@ -267,12 +275,13 @@ def main() -> int:
     )
     args = parser.parse_args()
     if args.command == "check":
-        return check(record=args.record)
+        return check(record=args.record, accept_changed_tables=args.accept_changed_tables)
     if args.command == "report":
         print(render_report(APP_DIR))
         return 0
     return apply(
         art=args.art, hotfix_cache=args.hotfix_cache, quest_cache=args.quest_cache, creature_cache=args.creature_cache,
+        accept_changed_tables=args.accept_changed_tables,
     )
 
 

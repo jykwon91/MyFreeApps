@@ -109,7 +109,7 @@ class ForeverItemApi:
                 )
             except httpx.TransportError as exc:
                 failure = ItemLookupError(f"request failed: {type(exc).__name__}")
-                wait = _BACKOFF_SECONDS * attempt
+                wait = retry_wait_seconds(None, attempt, _BACKOFF_SECONDS)
             else:
                 if response.status_code in (httpx.codes.OK, httpx.codes.NOT_FOUND):
                     return response

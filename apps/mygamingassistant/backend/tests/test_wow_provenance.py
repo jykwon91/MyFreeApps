@@ -1,6 +1,7 @@
 """The dataset provenance record: complete, current and honest about what it doesn't know."""
 from __future__ import annotations
 
+import http.client
 import io
 import json
 import shutil
@@ -218,6 +219,24 @@ def test_giving_up_names_the_status_and_what_wago_said_and_logs_each_answer(monk
         table_check.table_exists("Vendor", "b", "wowf")
 
 
+def test_retry_after_nan_or_infinity_falls_back_to_the_backoff() -> None:
+    assert retry_wait_seconds("nan", 2, 2.0) == 4.0
+    assert retry_wait_seconds("inf", 2, 2.0) == 4.0
+
+
+def test_a_reset_connection_and_an_early_disconnect_are_retried_and_each_try_is_logged(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    pauses = _answers(monkeypatch, ConnectionResetError("reset"), http.client.RemoteDisconnected("closed"), "ok")
+    with caplog.at_level("WARNING", logger=table_check.logger.name):
+        assert table_check.table_exists("Vendor", "b", "wowf") is True
+    assert len(pauses) == 2
+    assert [r.getMessage() for r in caplog.records] == [
+        "wago.tools Vendor attempt 1: ConnectionResetError: reset",
+        "wago.tools Vendor attempt 2: RemoteDisconnected: closed",
+    ]
+
+
 def test_retry_wait_is_one_rule_for_every_client() -> None:
     assert retry_wait_seconds("7", 1, 2.0) == 7.0
     assert retry_wait_seconds("-3", 1, 2.0) == 0.0
@@ -238,14 +257,13 @@ def test_a_table_the_site_depends_on_going_missing_stops_the_check(monkeypatch: 
 
 
 def test_an_answer_that_loses_a_found_table_never_replaces_the_committed_one(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    _fake_wago(monkeypatch, missing=set(table_check.EXPECTED_ABSENT))
+    _fake_wago(monkeypatch, missing=set(table_check.EXPECTED_ABSENT) - {"Vendor"})
     table_check.write_table_check("1.60.1.71346", "wowf", date(2026, 12, 14), tmp_path)
     path = tmp_path / TABLE_CHECK_NAME
-    committed = json.loads(path.read_text(encoding="utf-8"))
-    path.write_text(json.dumps({**committed, "tablesFound": [*committed["tablesFound"], "TaxiPath"]}), encoding="utf-8")
     before = path.read_bytes()
 
-    with pytest.raises(SystemExit, match="TaxiPath"):
+    _fake_wago(monkeypatch, missing=set(table_check.EXPECTED_ABSENT))
+    with pytest.raises(SystemExit, match="Vendor.*--accept-changed-tables"):
         table_check.write_table_check("1.60.1.71346", "wowf", date(2026, 12, 15), tmp_path)
     assert path.read_bytes() == before
 
@@ -265,13 +283,67 @@ def test_a_record_that_drops_a_dataset_or_forgets_a_verification_never_replaces_
     assert target.read_bytes() == before
 
 
-
 def test_a_record_that_forgets_a_verification_is_refused() -> None:
     row = {"name": "items/items.json", "verifiedAgainst": {"apiBuild": "1.60.1.71346"}}
     build.refuse_a_worse_record({"datasets": [row]}, {"datasets": [row]})
     build.refuse_a_worse_record({"datasets": [{**row, "verifiedAgainst": None}]}, {"datasets": [row]})
-    with pytest.raises(SystemExit, match="items/items.json"):
+    with pytest.raises(SystemExit, match="--accept-removed items/items.json"):
         build.refuse_a_worse_record({"datasets": [row]}, {"datasets": [{**row, "verifiedAgainst": None}]})
+
+
+def test_a_dataset_removed_on_purpose_is_accepted_by_name_only(tmp_path: Path) -> None:
+    data_dir = tmp_path / "data"
+    shutil.copytree(WOW_DATA_DIR, data_dir, ignore=shutil.ignore_patterns("*.ts", "*.md", "LICENSE"))
+    target = data_dir / RECORD_NAME
+    committed = json.loads(target.read_text(encoding="utf-8"))
+    committed["datasets"].append({**committed["datasets"][0], "name": "old-name"})
+    target.write_text(json.dumps(committed), encoding="utf-8")
+
+    with pytest.raises(SystemExit, match=r"python -m scripts.wow_provenance --accept-removed old-name"):
+        build.write_record(data_dir)
+    with pytest.raises(SystemExit, match="old-name"):
+        build.write_record(data_dir, accept_removed=["another-dataset"])
+
+    build.write_record(data_dir, accept_removed=["old-name"])
+    assert "old-name" not in {row["name"] for row in json.loads(target.read_text(encoding="utf-8"))["datasets"]}
+
+
+def test_the_provenance_command_takes_accept_removed(monkeypatch: pytest.MonkeyPatch) -> None:
+    accepted: list[list[str]] = []
+    monkeypatch.setattr(build, "write_record", lambda *, accept_removed: accepted.append(list(accept_removed)))
+    monkeypatch.setattr("sys.argv", ["wow_provenance", "--accept-removed", "a", "--accept-removed", "b"])
+    assert build.main() == 0
+    assert accepted == [["a", "b"]]
+
+
+def test_a_table_taken_off_the_expected_list_is_accepted_by_editing_the_list(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    _fake_wago(monkeypatch, missing=set(table_check.EXPECTED_ABSENT) | {"AreaPOI"})
+    with pytest.raises(SystemExit, match="edit EXPECTED_PRESENT"):
+        table_check.write_table_check("1.60.1.71500", "wowf", date(2026, 12, 14), tmp_path)
+
+    monkeypatch.setattr(table_check, "EXPECTED_PRESENT", tuple(t for t in table_check.EXPECTED_PRESENT if t != "AreaPOI"))
+    written = table_check.write_table_check("1.60.1.71500", "wowf", date(2026, 12, 14), tmp_path)
+    assert "AreaPOI" not in written["tablesFound"] and "AreaPOI" not in written["tablesNotFound"]
+
+
+def test_editing_the_lists_for_the_committed_build_is_not_a_lost_table(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    _fake_wago(monkeypatch, missing=set(table_check.EXPECTED_ABSENT))
+    table_check.write_table_check("1.60.1.71346", "wowf", date(2026, 12, 14), tmp_path)
+    monkeypatch.setattr(table_check, "EXPECTED_PRESENT", tuple(t for t in table_check.EXPECTED_PRESENT if t != "TaxiNodes"))
+
+    written = table_check.write_table_check("1.60.1.71346", "wowf", date(2026, 12, 15), tmp_path)
+
+    assert "TaxiNodes" not in written["tablesFound"]
+
+
+def test_the_accept_flag_lets_a_changed_answer_for_the_committed_build_through(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    _fake_wago(monkeypatch, missing=set(table_check.EXPECTED_ABSENT) - {"Vendor"})
+    table_check.write_table_check("1.60.1.71346", "wowf", date(2026, 12, 14), tmp_path)
+    _fake_wago(monkeypatch, missing=set(table_check.EXPECTED_ABSENT))
+
+    written = table_check.write_table_check("1.60.1.71346", "wowf", date(2026, 12, 15), tmp_path, accept_changed_tables=True)
+
+    assert "Vendor" in written["tablesNotFound"] and written["checkedOn"] == "2026-12-15"
 
 
 def test_a_run_with_nothing_new_leaves_every_generated_file_byte_identical(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
@@ -287,7 +359,7 @@ def test_a_run_with_nothing_new_leaves_every_generated_file_byte_identical(monke
     check = json.loads((data_dir / TABLE_CHECK_NAME).read_text(encoding="utf-8"))
     refresh_record = json.loads((data_dir / "dataRefresh.json").read_text(encoding="utf-8"))
     monkeypatch.setattr(refresh, "APP_DIR", app_dir)
-    monkeypatch.setattr(refresh, "write_table_check", lambda build, branch, on: table_check.write_table_check(build, branch, on, data_dir))
+    monkeypatch.setattr(refresh, "write_table_check", lambda build, branch, on, **_kw: table_check.write_table_check(build, branch, on, data_dir))
     monkeypatch.setattr(refresh, "write_record", lambda: build.write_record(data_dir))
     monkeypatch.setattr(table_check, "table_exists", lambda table, _b, _br: table in check["tablesFound"])
     monkeypatch.setattr(refresh, "fetch_builds", lambda: {"wowf": [{"version": check["build"], "created_at": f"{refresh_record['newestKnownOn']} 00:00:00"}]})

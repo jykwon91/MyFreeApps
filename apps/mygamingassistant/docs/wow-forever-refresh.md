@@ -187,6 +187,29 @@ missing or differs and isn't already recorded:
 The other generated files aren't checked yet; `scripts/wow_verify/coverage.py`
 lists each with its reason.
 
+### When the provenance check stops a run
+
+`check --record` and `apply` ask wago.tools which client tables the build has
+(`foreverTableCheck.json`) and rebuild `datasetProvenance.json`. Both refuse to
+replace committed data with a worse answer, and both leave `dataRefresh.json`
+untouched when they stop. Each stop message names its way out:
+
+- **"wago.tools has no <table> for build …":** a table in `EXPECTED_PRESENT`
+  (`scripts/wow_provenance/table_check.py`) is gone. If wago.tools had a bad
+  moment, run again. If the table was removed or renamed for good, take it out of
+  `EXPECTED_PRESENT` (or move it to `EXPECTED_ABSENT`), fix the facts that relied
+  on it in the same PR, and run again.
+- **"foreverTableCheck.json is not overwritten …":** for the build already
+  committed, wago.tools stopped serving a table it served before. Editing the two
+  lists never causes this (a table no longer listed is simply no longer asked
+  for). If wago.tools really changed its answer, run
+  `python -m scripts.wow_refresh check --record --accept-changed-tables`, then
+  `apply`.
+- **"datasetProvenance.json is not overwritten …":** a dataset or a verification
+  vanished. If a file went missing, restore it. If a dataset was removed or renamed
+  on purpose, run `python -m scripts.wow_provenance --accept-removed <dataset>`
+  (the name as in the record, e.g. `items/items.json`; repeat the flag per name).
+
 ## 3. Update the hand-written facts
 
 Generated data doesn't cover these:

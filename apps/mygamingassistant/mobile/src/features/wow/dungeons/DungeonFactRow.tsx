@@ -1,4 +1,4 @@
-import type { Provenance } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
+import type { PlainProvenance } from "@mygamingassistant/api-client/wow/types/provenance/plainProvenance";
 import { useTheme } from "@platform/mobile";
 import { Text, View } from "react-native";
 import { DUNGEON_TEST_IDS } from "../../../constants/wowDungeons";
@@ -8,7 +8,7 @@ interface DungeonFactRowProps {
   label: string;
   value: string;
   /** Where the fact comes from; none for a fact we don't know. */
-  provenance?: Provenance;
+  provenance?: PlainProvenance;
 }
 
 /** One labelled fact with its source tag (when known), read as one line: "Recommended level: Level 17–26". */

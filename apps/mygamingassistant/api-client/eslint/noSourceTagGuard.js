@@ -2,12 +2,14 @@
 // (data/provenance/noSourceTags.ts, backed by foreverTableCheck.json). Every other file gets the tag by importing
 // one of those shared tags, so a screen can't claim it without the evidence.
 //
-// The rule works on the syntax tree, not on text, and closes three doors:
+// The rule works on the syntax tree, not on text, and closes four doors:
 //   1. Spelling the name: "noSource" in a string, template, JSX attribute or type, and any string that
 //      adds up to it (`"no" + "Source"`, a template with parts, a const alias, .concat, [..].join("")).
 //   2. Reaching it through PROVENANCE: `.noSource` however it is written (optional, `!`, `as`, ["noSource"], a computed key
 //      that can't be read at lint time), `typeof PROVENANCE.noSource`.
-//   3. Carrying PROVENANCE somewhere else so the name is spelled out of sight: an alias (`const P = PROVENANCE`,
+//   3. Casting a value `as Provenance`, `as ProvenanceTag` or `as NoSourceEvidence`. The types are the durable guard (a No Forever
+//      source tag needs `NoSourceEvidence`, which only noSourceTags.ts can make); a cast is the one way round them.
+//   4. Carrying PROVENANCE somewhere else so the name is spelled out of sight: an alias (`const P = PROVENANCE`,
 //      `import { PROVENANCE as P }`), a spread, Object.values/entries, a destructure, a re-export. Outside the
 //      files that define it, PROVENANCE may only be read as `PROVENANCE.<name>`.
 // Shared by the website, the phone app and this package; `src/__tests__/noSourceTagGuardLint.test.ts` proves each form.
@@ -19,6 +21,8 @@ const MESSAGE =
 
 const WRAPPERS = new Set(["TSAsExpression", "TSNonNullExpression", "TSSatisfiesExpression", "TSTypeAssertion", "ChainExpression"]);
 const MAX_DEPTH = 8;
+// Casting to one of these would hand a plain value the type system's proof that a source was checked.
+const CAST_TYPES = new Set(["Provenance", "ProvenanceTag", "NoSourceProvenanceTag", "NoSourceEvidence"]);
 
 function unwrap(node) {
   let current = node;
@@ -92,9 +96,10 @@ function staticString(context, node, depth = 0) {
 }
 
 /** `PROVENANCE`, or `<namespace>.PROVENANCE`: the expression that reaches the tag kinds. */
-function isProvenanceRef(node) {
+function isProvenanceRef(context, node) {
   if (node.type === "Identifier") return node.name === PROVENANCE;
-  return node.type === "MemberExpression" && !node.computed && node.property.name === PROVENANCE;
+  if (node.type !== "MemberExpression") return false;
+  return node.computed ? staticString(context, node.property) === PROVENANCE : node.property.name === PROVENANCE;
 }
 
 const rule = {
@@ -102,8 +107,7 @@ const rule = {
   create(context) {
     const report = (node) => context.report({ node, message: MESSAGE });
     const namesNoSource = (node) => {
-      const text = staticString(context, node);
-      return text !== null && text.includes(NAME);
+      return staticString(context, node) === NAME;
     };
 
     /** A reference to PROVENANCE is fine only as `PROVENANCE.<anything but noSource>`. */
@@ -116,7 +120,7 @@ const rule = {
       }
       if (parent.type === "MemberExpression" && parent.object === child) {
         if (!parent.computed) return parent.property.name === NAME ? report(parent) : undefined;
-        return namesNoSource(parent.property) || staticString(context, parent.property) === null ? report(parent) : undefined;
+        return staticString(context, parent.property) === null || namesNoSource(parent.property) ? report(parent) : undefined;
       }
       if (parent.type === "TSQualifiedName" && parent.left === child) return parent.right.name === NAME ? report(parent) : undefined;
       if (parent.type === "VariableDeclarator" && parent.id === child) return undefined;
@@ -128,7 +132,7 @@ const rule = {
         if (node.value === NAME) report(node);
       },
       TemplateElement(node) {
-        if (node.value.cooked?.includes(NAME)) report(node);
+        if (node.value.cooked === NAME) report(node);
       },
       "BinaryExpression, TemplateLiteral, CallExpression"(node) {
         const parent = node.parent;
@@ -148,14 +152,23 @@ const rule = {
         checkUse(node);
       },
       MemberExpression(node) {
-        if (isProvenanceRef(node) && node.type === "MemberExpression") checkUse(node);
+        if (node.type === "MemberExpression" && isProvenanceRef(context, node)) checkUse(node);
+      },
+      "ObjectPattern > Property"(node) {
+        if (!node.computed && ((node.key.type === "Identifier" && node.key.name === PROVENANCE) || (node.key.type === "Literal" && node.key.value === PROVENANCE))) report(node);
+        if (node.computed && staticString(context, node.key) === PROVENANCE) report(node);
+      },
+      "TSAsExpression, TSTypeAssertion"(node) {
+        const type = node.typeAnnotation;
+        if (type.type === "TSTypeReference" && type.typeName.type === "Identifier" && CAST_TYPES.has(type.typeName.name)) report(node);
       },
     };
   },
 };
 
 const RULE_ID = "mga-provenance/no-hand-built-no-source";
-const NOT_SHIPPED = ["**/__tests__/**", "**/*.test.{ts,tsx}", "**/e2e/**", "**/eslint/**"];
+// Anchored at the package root (each package's own config uses them): its tests, e2e specs and this folder, nothing else.
+const NOT_SHIPPED = ["__tests__/**", "src/**/__tests__/**", "updater/__tests__/**", "src/**/*.test.{ts,tsx}", "e2e/**", "eslint/**"];
 
 /**
  * Flat-config blocks: the rule everywhere, off for tests, e2e specs, lint config and for `allowedFiles` (the shared tag modules).
@@ -172,6 +185,8 @@ export function noSourceTagGuard(allowedFiles = []) {
 export const NO_SOURCE_ALLOWED_FILES = [
   "src/wow/types/provenance/provenance.ts",
   "src/wow/data/provenance/noSourceTags.ts",
+  "src/wow/types/provenance/noSourceProvenanceTag.ts",
+  "src/wow/types/provenance/plainProvenance.ts",
   "src/wow/data/provenance/provenanceLabels.ts",
   "src/wow/data/provenance/provenanceIcons.ts",
   "src/wow/types/goalPlanner/planNoteKind.ts",

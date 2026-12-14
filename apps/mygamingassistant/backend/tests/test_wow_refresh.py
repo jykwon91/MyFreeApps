@@ -210,7 +210,7 @@ def test_apply_ends_with_the_item_check_and_takes_its_result(monkeypatch: pytest
     monkeypatch.setattr(Path, "write_text", lambda *_args, **_kwargs: 0)
     monkeypatch.setattr(refresh, "render_report", lambda _app_dir: "")
     steps: list[str] = []
-    monkeypatch.setattr(refresh, "write_table_check", lambda *_args: steps.append("table check"))
+    monkeypatch.setattr(refresh, "write_table_check", lambda *_args, **_kwargs: steps.append("table check"))
     monkeypatch.setattr(refresh, "write_record", lambda: steps.append("provenance record"))
 
     assert refresh.apply(art=False, hotfix_cache=None, quest_cache=None, creature_cache=None) == verdict
@@ -227,7 +227,7 @@ def test_check_record_writes_the_newest_build_the_table_check_and_the_provenance
     monkeypatch.setattr(refresh, "APP_DIR", tmp_path)
     monkeypatch.setattr(refresh, "fetch_builds", lambda: {sources.WAGO_BRANCH: [{"version": "1.60.1.71500", "created_at": "2026-12-09 00:58:07"}]})
     steps: list[str] = []
-    monkeypatch.setattr(refresh, "write_table_check", lambda build, *_args: steps.append(f"table check {build}"))
+    monkeypatch.setattr(refresh, "write_table_check", lambda build, *_args, **_kwargs: steps.append(f"table check {build}"))
     monkeypatch.setattr(refresh, "write_record", lambda: steps.append("provenance record"))
 
     assert refresh.check(record=True) == refresh.EXIT_NEW_BUILD
@@ -237,3 +237,65 @@ def test_check_record_writes_the_newest_build_the_table_check_and_the_provenance
     steps.clear()
     refresh.check(record=False)
     assert steps == []
+
+
+def _failing_table_check(*_args: object, **_kwargs: object) -> None:
+    raise SystemExit("wago.tools has no AreaPOI")
+
+
+def test_a_failing_table_check_leaves_the_refresh_record_as_committed_in_check_record(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    refresh_file = tmp_path / DATA_REFRESH_FILE
+    refresh_file.parent.mkdir(parents=True)
+    write_data_refresh(refresh_file, build="1.60.1.70999", on=date(2026, 11, 9))
+    before = refresh_file.read_bytes()
+    monkeypatch.setattr(refresh, "APP_DIR", tmp_path)
+    monkeypatch.setattr(refresh, "fetch_builds", lambda: {sources.WAGO_BRANCH: [{"version": "1.60.1.71500", "created_at": "2026-12-09 00:58:07"}]})
+    monkeypatch.setattr(refresh, "write_table_check", _failing_table_check)
+    monkeypatch.setattr(refresh, "write_record", lambda: pytest.fail("the provenance record must not be written after a stop"))
+
+    with pytest.raises(SystemExit, match="AreaPOI"):
+        refresh.check(record=True)
+
+    assert refresh_file.read_bytes() == before
+
+
+def test_a_failing_table_check_leaves_the_refresh_record_as_committed_in_apply(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    refresh_file = tmp_path / DATA_REFRESH_FILE
+    refresh_file.parent.mkdir(parents=True)
+    write_data_refresh(refresh_file, build="1.60.1.70999", on=date(2026, 11, 9))
+    before = refresh_file.read_bytes()
+    pins = tmp_path / "sources.py"
+    pins.write_text("pins", encoding="utf-8")
+    monkeypatch.setattr(sources, "CACHE_DIR", tmp_path)
+    monkeypatch.setattr(refresh, "APP_DIR", tmp_path)
+    monkeypatch.setattr(refresh, "SOURCES_FILE", pins)
+    monkeypatch.setattr(refresh, "repin", lambda text, **_kwargs: text)
+    monkeypatch.setattr(refresh.subprocess, "run", lambda command, **_kwargs: subprocess.CompletedProcess(command, 0))
+    monkeypatch.setattr(refresh, "blizzard_credentials", lambda: ("id", "secret"))
+    for name in ("hotfix_cache_path", "quest_cache_path", "creature_cache_path"):
+        monkeypatch.setattr(refresh, name, lambda _value: Path("cache"))
+    monkeypatch.setattr(refresh, "fetch_builds", lambda: {
+        sources.WAGO_BRANCH: [{"version": "1.60.1.71500", "created_at": "2026-12-09 00:58:07"}],
+        sources.WAGO_ERA_BRANCH: [{"version": "2", "created_at": "2026-11-01 00:00:00"}],
+    })
+    monkeypatch.setattr(refresh, "write_table_check", _failing_table_check)
+
+    with pytest.raises(SystemExit, match="AreaPOI"):
+        refresh.apply(art=False, hotfix_cache=None, quest_cache=None, creature_cache=None)
+
+    assert refresh_file.read_bytes() == before
+
+
+def test_the_accept_flag_reaches_the_table_check(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    refresh_file = tmp_path / DATA_REFRESH_FILE
+    refresh_file.parent.mkdir(parents=True)
+    write_data_refresh(refresh_file, build="1.60.1.70999", on=date(2026, 11, 9))
+    seen: list[object] = []
+    monkeypatch.setattr(refresh, "APP_DIR", tmp_path)
+    monkeypatch.setattr(refresh, "fetch_builds", lambda: {sources.WAGO_BRANCH: [{"version": "1.60.1.71500", "created_at": "2026-12-09 00:58:07"}]})
+    monkeypatch.setattr(refresh, "write_table_check", lambda *_args, **kwargs: seen.append(kwargs["accept_changed_tables"]))
+    monkeypatch.setattr(refresh, "write_record", lambda: None)
+
+    refresh.check(record=True, accept_changed_tables=True)
+
+    assert seen == [True]

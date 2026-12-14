@@ -271,25 +271,29 @@ def render(record: dict[str, Any]) -> str:
     return json.dumps(record, indent=2, ensure_ascii=False) + "\n"
 
 
-def write_record(data_dir: Path = WOW_DATA_DIR) -> None:
+def write_record(data_dir: Path = WOW_DATA_DIR, *, accept_removed: Iterable[str] = ()) -> None:
     target = data_dir / RECORD_NAME
     record = build_record(data_dir)
     if target.exists():
-        refuse_a_worse_record(json.loads(target.read_text(encoding="utf-8")), record)
+        refuse_a_worse_record(json.loads(target.read_text(encoding="utf-8")), record, frozenset(accept_removed))
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(render(record), encoding="utf-8")
 
 
-def refuse_a_worse_record(committed: dict[str, Any], current: dict[str, Any]) -> None:
-    """A run may add datasets and fill in what was unknown; it may not drop a dataset or forget a verification the committed record has."""
+def refuse_a_worse_record(committed: dict[str, Any], current: dict[str, Any], accept_removed: frozenset[str] = frozenset()) -> None:
+    """A run may add datasets and fill in what was unknown; it may not drop a dataset or forget a verification the committed
+    record has, unless the dataset is named in ``accept_removed`` (one removed or renamed on purpose)."""
     old = {row["name"]: row for row in committed.get("datasets", [])}
     new = {row["name"]: row for row in current["datasets"]}
-    dropped = sorted(set(old) - set(new))
-    forgotten = sorted(name for name in set(old) & set(new) if old[name].get("verifiedAgainst") and not new[name].get("verifiedAgainst"))
+    dropped = sorted(set(old) - set(new) - accept_removed)
+    forgotten = sorted(
+        name for name in set(old) & set(new) - accept_removed if old[name].get("verifiedAgainst") and not new[name].get("verifiedAgainst")
+    )
     if dropped or forgotten:
         raise SystemExit(
             f"{RECORD_NAME} is not overwritten: the new record drops datasets {dropped} and forgets the verification of {forgotten}. "
-            "Restore the missing data files or verification manifests and run it again."
+            "If a data file or verification manifest went missing, restore it. If a dataset was removed or renamed on purpose, run "
+            "`python -m scripts.wow_provenance " + " ".join(f"--accept-removed {name}" for name in sorted({*dropped, *forgotten})) + "`."
         )
 
 
@@ -305,9 +309,13 @@ def stale_parts(committed: dict[str, Any], current: dict[str, Any]) -> list[str]
 def main() -> int:
     parser = argparse.ArgumentParser(description="Write or check data/provenance/datasetProvenance.json.")
     parser.add_argument("--check", action="store_true", help="exit 1, naming what differs, when the committed record is stale")
+    parser.add_argument(
+        "--accept-removed", action="append", default=[], metavar="DATASET",
+        help="write the record even though this dataset (a name from the record, e.g. items/items.json) was removed or renamed on purpose; repeatable",
+    )
     args = parser.parse_args()
     if not args.check:
-        write_record()
+        write_record(accept_removed=args.accept_removed)
         return 0
     target = WOW_DATA_DIR / RECORD_NAME
     current = build_record()

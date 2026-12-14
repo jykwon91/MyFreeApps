@@ -47,6 +47,15 @@ const BYPASSES: readonly [string, string][] = [
   ["passed as an argument", "export const t = pick(PROVENANCE);"],
   ["namespace import", 'import * as ns from "./provenance"; export const t = ns.PROVENANCE.noSource;'],
   ["namespace alias", 'import * as ns from "./provenance"; export const P = ns.PROVENANCE;'],
+  ["computed namespace member", 'import * as ns from "./provenance"; export const t = ns["PROVENANCE"].noSource;'],
+  ["computed namespace alias", 'import * as ns from "./provenance"; export const P = ns["PROVENANCE"];'],
+  ["destructured out of a namespace", 'import * as ns from "./provenance"; export const { PROVENANCE: P } = ns;'],
+  ["destructured out of a dynamic import", 'export const { PROVENANCE: P } = await import("./provenance");'],
+  ["quoted destructuring of PROVENANCE out of a namespace", 'import * as ns from "./provenance"; export const { "PROVENANCE": P } = ns;'],
+  ["computed destructuring of PROVENANCE", 'import * as ns from "./provenance"; export const { ["PROVENANCE"]: P } = ns;'],
+  ["cast to Provenance", 'export const p = (x as Provenance);'],
+  ["cast to ProvenanceTag", "export const t = { provenance: x } as ProvenanceTag;"],
+  ["cast to NoSourceEvidence", "export const e = text as NoSourceEvidence;"],
   ["typeof PROVENANCE", "export type T = keyof typeof PROVENANCE;"],
 ];
 
@@ -63,6 +72,8 @@ const FINE: readonly [string, string][] = [
   ["PROVENANCE[\"classic\"]", 'export const t = PROVENANCE["classic"];'],
   ["a type from PROVENANCE", "export type T = typeof PROVENANCE.classic;"],
   ["an import", 'import { PROVENANCE } from "./provenance";'],
+  ["a cast to something else", "export const p = x as const;"],
+  ["a template with prose", "export const p = `a noSource note`;"],
   ["the shared tag", "export const t = NO_SOURCE_LOOT_TAG;"],
 ];
 
@@ -70,7 +81,7 @@ const FINE: readonly [string, string][] = [
 const rule = new ESLint({
   cwd: app("api-client"),
   overrideConfigFile: true,
-  overrideConfig: [{ files: ["**/*.tsx"], languageOptions: { parser: tseslint.parser } }, ...noSourceTagGuard()],
+  overrideConfig: [{ files: ["**/*.ts", "**/*.tsx"], languageOptions: { parser: tseslint.parser } }, ...noSourceTagGuard()],
 });
 
 async function flagged(code: string, filePath = "src/wow/lib/Example.tsx"): Promise<number> {
@@ -84,11 +95,19 @@ describe("the No Forever source guard", () => {
     expect(await flagged(code)).toBeGreaterThan(0);
   });
 
+  it("flags an angle-bracket cast", async () => {
+    expect(await flagged("export const p = <Provenance>x;", "src/wow/lib/Example.ts")).toBeGreaterThan(0);
+  });
+
   it.each(FINE)("leaves %s alone", async (_form, code) => {
     expect(await flagged(code)).toBe(0);
   });
 
-  it.each(["src/wow/lib/Example.test.tsx", "src/__tests__/example.tsx", "e2e/mocked/example.tsx", "eslint/example.tsx"])(
+  it.each(["src/wow/eslint/example.tsx", "src/e2e/example.tsx", "src/wow/lib/mobile/example.tsx"])("is on for %s", async (path) => {
+    expect(await flagged("export const t = PROVENANCE.noSource;", path)).toBeGreaterThan(0);
+  });
+
+  it.each(["src/wow/lib/Example.test.tsx", "src/__tests__/example.tsx", "src/pages/__tests__/example.tsx", "e2e/mocked/example.tsx", "eslint/example.tsx"])(
     "is off for %s",
     async (path) => {
       expect(await flagged("export const t = PROVENANCE.noSource;", path)).toBe(0);

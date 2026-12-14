@@ -1,4 +1,5 @@
 import { QUEST_PAGE_COPY, QUESTS_COPY, QUESTS_NOTE } from "@mygamingassistant/api-client/wow/data/quests/questsCopy";
+import { CLASSIC_TAG } from "@mygamingassistant/api-client/wow/data/provenance/provenanceTags";
 import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
 import { RETRY_MESSAGES } from "./retry";
 
@@ -76,7 +77,7 @@ export const QUESTS_MESSAGES = {
 /** The About row's paragraphs (the phone's own: the website's Quests page has no source note), with the source tags between them, and the quests nobody has named yet. */
 export function questsNoteParagraphs(unnamedNote: string | null) {
   return [
-    [QUESTS_NOTE.clientBefore, { provenance: PROVENANCE.client }, QUESTS_NOTE.clientAfter, { provenance: PROVENANCE.classic }, QUESTS_NOTE.seenBefore, { provenance: PROVENANCE.seen }, QUESTS_NOTE.seenAfter],
+    [QUESTS_NOTE.clientBefore, { provenance: PROVENANCE.client }, QUESTS_NOTE.clientAfter, CLASSIC_TAG, QUESTS_NOTE.seenBefore, { provenance: PROVENANCE.seen }, QUESTS_NOTE.seenAfter],
     ...(unnamedNote ? [[unnamedNote] as const] : []),
   ] as const;
 }
