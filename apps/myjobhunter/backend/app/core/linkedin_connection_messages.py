@@ -1,0 +1,10 @@
+"""What the connections import says when it refuses a file."""
+
+WRONG_TYPE = "Upload Connections.csv, or the .zip LinkedIn sent you."
+TOO_LARGE = "That file is over 5 MB. Upload just Connections.csv from the export."
+BAD_ZIP = "I couldn't open that .zip. Download it again from LinkedIn, or upload Connections.csv."
+NO_CSV_IN_ZIP = "That .zip has no Connections.csv. In LinkedIn's data export, choose Connections."
+CSV_TOO_LARGE = "Connections.csv in that .zip is too large to import."
+NOT_UTF8 = "I couldn't read that file. Upload the CSV exactly as LinkedIn sent it."
+NO_HEADER = "That doesn't look like LinkedIn's Connections.csv: it has no First Name, Last Name and Company columns."
+NO_ROWS = "I found no connections in that file, so nothing was changed."

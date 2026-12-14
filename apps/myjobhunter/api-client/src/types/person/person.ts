@@ -26,6 +26,8 @@ export interface Person {
   next_follow_up_on: string | null;
   /** That day has arrived and outreach isn't closed, as the server reckons the user's today. */
   follow_up_due: boolean;
+  /** In the user's imported LinkedIn connections. */
+  is_first_degree: boolean;
   created_at: string;
   updated_at: string;
 }

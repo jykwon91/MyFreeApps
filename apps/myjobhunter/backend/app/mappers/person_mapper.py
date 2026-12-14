@@ -8,7 +8,7 @@ from app.models.people.person import Person
 from app.schemas.people.person_response import PersonResponse
 
 
-def to_person_response(person: Person, today: date) -> PersonResponse:
+def to_person_response(person: Person, today: date, *, is_first_degree: bool) -> PersonResponse:
     """``person.company`` must be loaded. ``today`` is the user's own day."""
     return PersonResponse(
         id=person.id,
@@ -21,6 +21,7 @@ def to_person_response(person: Person, today: date) -> PersonResponse:
         email=person.email,
         linkedin_url=person.linkedin_url,
         role=person.role,
+        is_first_degree=is_first_degree,
         notes=person.notes,
         connection_note=person.connection_note,
         follow_up_message=person.follow_up_message,

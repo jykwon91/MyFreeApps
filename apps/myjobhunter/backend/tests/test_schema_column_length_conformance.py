@@ -81,6 +81,7 @@ _SCHEMA_MODELS: dict[type[BaseModel], type[Any]] = {
 
 # ``*Request`` schemas that write no length-limited String(N) column.
 _NO_LENGTH_LIMITED_COLUMNS: frozenset[str] = frozenset({
+    "LinkedInTrackRequest",  # ids only
     "ApplicationTransitionRequest",
     "CompanyResearchRequest",
     "DemoCreateRequest",

@@ -10,6 +10,7 @@ import { stubSignedInShell } from "@platform/ui/test-support/mockSession";
 import { toast } from "@platform/ui/test-support/toast";
 import { COMPANY_RESEARCH_READY_MESSAGE } from "@myjobhunter/api-client/constants/companyResearchMessages";
 import { mockCompany, mockCompanyResearch } from "./fixtures/mockData";
+import { stubNoLinkedInImport } from "./fixtures/stubNoLinkedInImport";
 
 const COMPANY = mockCompany();
 const RESEARCH_ENDPOINT = new RegExp(`/api/companies/${COMPANY.id}/research$`);
@@ -44,6 +45,7 @@ async function stubCompany(page: Page, healthy: boolean): Promise<ResearchStub> 
 
 test("a failed load's Try again reads the research again and starts no run", async ({ page }) => {
   await stubSignedInShell(page);
+  await stubNoLinkedInImport(page);
   const stub = await stubCompany(page, false);
 
   await page.goto(`/companies/${COMPANY.id}`);
@@ -62,6 +64,7 @@ test("a failed load's Try again reads the research again and starts no run", asy
 
 test("a finished run toasts that the research is ready", async ({ page }) => {
   await stubSignedInShell(page);
+  await stubNoLinkedInImport(page);
   const stub = await stubCompany(page, true);
   // No research yet: the first read says so.
   await page.unroute(RESEARCH_ENDPOINT);

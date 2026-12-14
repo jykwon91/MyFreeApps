@@ -28,6 +28,8 @@ class PersonResponse(BaseModel):
     next_follow_up_on: _dt.date | None = None
     # The follow-up day has arrived, by the user's own calendar.
     follow_up_due: bool
+    # In the user's imported LinkedIn connections.
+    is_first_degree: bool
 
     created_at: _dt.datetime
     updated_at: _dt.datetime

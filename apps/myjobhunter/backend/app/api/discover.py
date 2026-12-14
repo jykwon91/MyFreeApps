@@ -323,7 +323,10 @@ async def list_discovered(
     )
 
     return DiscoveredJobListResponse(
-        items=[to_discovered_job_response(job, source_id) for job, source_id in page.rows],
+        items=[
+            to_discovered_job_response(job, source_id, page.known_connections.get(job.id, 0))
+            for job, source_id in page.rows
+        ],
         total=page.total,
         has_more=offset + len(page.rows) < page.total,
         state=state,

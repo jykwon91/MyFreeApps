@@ -33,6 +33,7 @@ function person(overrides: Partial<Person> & Pick<Person, "id">): Person {
     status_changed_at: null,
     next_follow_up_on: null,
     follow_up_due: false,
+    is_first_degree: false,
     created_at: TIMESTAMP,
     updated_at: TIMESTAMP,
     ...overrides,

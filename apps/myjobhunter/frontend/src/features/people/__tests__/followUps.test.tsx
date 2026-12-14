@@ -29,6 +29,13 @@ vi.mock("@myjobhunter/api-client/store/peopleApi", () => ({
   ],
 }));
 
+// The import panel under the list has its own tests.
+vi.mock("@myjobhunter/api-client/store/linkedinConnectionsApi", () => ({
+  useGetLinkedInSummaryQuery: () => ({ data: { count: 0, imported_at: null }, isError: false, refetch: vi.fn() }),
+  useImportLinkedInConnectionsMutation: () => [vi.fn(), { isLoading: false }],
+  useDeleteLinkedInConnectionsMutation: () => [vi.fn(), { isLoading: false }],
+}));
+
 vi.mock("@platform/ui", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@platform/ui")>();
   return { ...actual, showSuccess: vi.fn(), showError: vi.fn(), extractErrorMessage: () => "offline" };
@@ -56,6 +63,7 @@ function person(overrides: Partial<Person> & Pick<Person, "id" | "name">): Perso
     status_changed_at: null,
     next_follow_up_on: null,
     follow_up_due: false,
+    is_first_degree: false,
     created_at: "2026-11-01T00:00:00Z",
     updated_at: "2026-11-01T00:00:00Z",
     ...overrides,

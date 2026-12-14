@@ -11,7 +11,6 @@ transparently on attribute access, and the only such columns (the user's TOTP
 secret and recovery codes) are excluded as credentials.
 """
 from collections.abc import Callable
-from datetime import date, datetime
 
 from platform_shared.core.user_export import user_to_export_dict as shared_user_to_export_dict
 from platform_shared.mappers.client_error_report_mapper import client_error_report_to_export_dict
@@ -28,7 +27,6 @@ from app.models.discovery.discovery_source import DiscoverySource
 from app.models.integration.job_board_credential import JobBoardCredential
 from app.models.job_analysis.job_analysis import JobAnalysis
 from app.models.jobs.resume_upload_job import ResumeUploadJob
-from app.models.people.person import Person
 from app.models.profile.education import Education
 from app.models.profile.profile import Profile
 from app.models.profile.screening_answer import ScreeningAnswer
@@ -38,14 +36,8 @@ from app.models.resume_refinement.session import ResumeRefinementSession
 from app.models.resume_refinement.turn import ResumeRefinementTurn
 from app.models.system.extraction_log import ExtractionLog
 from app.models.user.user import User
-
-
-def _iso(value: datetime | date | None) -> str | None:
-    return value.isoformat() if value else None
-
-
-def _opt_str(value: object | None) -> str | None:
-    return str(value) if value is not None else None
+from app.services.user.export_people_mappers import linkedin_connection_to_export_dict, person_to_export_dict
+from app.services.user.export_values import iso, opt_str
 
 
 def user_to_export_dict(user: User) -> dict:
@@ -58,11 +50,11 @@ def profile_to_export_dict(profile: Profile) -> dict:
         "id": str(profile.id),
         "resume_file_path": profile.resume_file_path,
         "parser_version": profile.parser_version,
-        "parsed_at": _iso(profile.parsed_at),
+        "parsed_at": iso(profile.parsed_at),
         "parsed_fields": profile.parsed_fields,
         "work_auth_status": profile.work_auth_status,
-        "desired_salary_min": _opt_str(profile.desired_salary_min),
-        "desired_salary_max": _opt_str(profile.desired_salary_max),
+        "desired_salary_min": opt_str(profile.desired_salary_min),
+        "desired_salary_max": opt_str(profile.desired_salary_max),
         "salary_currency": profile.salary_currency,
         "salary_period": profile.salary_period,
         "locations": list(profile.locations or []),
@@ -71,62 +63,62 @@ def profile_to_export_dict(profile: Profile) -> dict:
         "summary": profile.summary,
         "timezone": profile.timezone,
         "discovery_defaults": profile.discovery_defaults,
-        "created_at": _iso(profile.created_at),
-        "updated_at": _iso(profile.updated_at),
+        "created_at": iso(profile.created_at),
+        "updated_at": iso(profile.updated_at),
     }
 
 
 def work_history_to_export_dict(item: WorkHistory) -> dict:
     return {
         "id": str(item.id),
-        "profile_id": _opt_str(item.profile_id),
+        "profile_id": opt_str(item.profile_id),
         "company_name": item.company_name,
         "title": item.title,
-        "start_date": _iso(item.start_date),
-        "end_date": _iso(item.end_date),
+        "start_date": iso(item.start_date),
+        "end_date": iso(item.end_date),
         "is_current": bool(item.is_current),
         "bullets": list(item.bullets or []),
-        "created_at": _iso(item.created_at),
-        "updated_at": _iso(item.updated_at),
+        "created_at": iso(item.created_at),
+        "updated_at": iso(item.updated_at),
     }
 
 
 def education_to_export_dict(item: Education) -> dict:
     return {
         "id": str(item.id),
-        "profile_id": _opt_str(item.profile_id),
+        "profile_id": opt_str(item.profile_id),
         "school": item.school,
         "degree": item.degree,
         "field": item.field,
         "start_year": item.start_year,
         "end_year": item.end_year,
-        "gpa": _opt_str(item.gpa),
-        "created_at": _iso(item.created_at),
-        "updated_at": _iso(item.updated_at),
+        "gpa": opt_str(item.gpa),
+        "created_at": iso(item.created_at),
+        "updated_at": iso(item.updated_at),
     }
 
 
 def skill_to_export_dict(item: Skill) -> dict:
     return {
         "id": str(item.id),
-        "profile_id": _opt_str(item.profile_id),
+        "profile_id": opt_str(item.profile_id),
         "name": item.name,
         "years_experience": item.years_experience,
         "category": item.category,
-        "created_at": _iso(item.created_at),
-        "updated_at": _iso(item.updated_at),
+        "created_at": iso(item.created_at),
+        "updated_at": iso(item.updated_at),
     }
 
 
 def screening_answer_to_export_dict(item: ScreeningAnswer) -> dict:
     return {
         "id": str(item.id),
-        "profile_id": _opt_str(item.profile_id),
+        "profile_id": opt_str(item.profile_id),
         "question_key": item.question_key,
         "answer": item.answer,
         "is_eeoc": item.is_eeoc,
-        "created_at": _iso(item.created_at),
-        "updated_at": _iso(item.updated_at),
+        "created_at": iso(item.created_at),
+        "updated_at": iso(item.updated_at),
     }
 
 
@@ -143,116 +135,94 @@ def company_to_export_dict(item: Company) -> dict:
         "crunchbase_id": item.crunchbase_id,
         "external_ref": item.external_ref,
         "external_source": item.external_source,
-        "research_started_at": _iso(item.research_started_at),
-        "created_at": _iso(item.created_at),
-        "updated_at": _iso(item.updated_at),
+        "research_started_at": iso(item.research_started_at),
+        "created_at": iso(item.created_at),
+        "updated_at": iso(item.updated_at),
     }
 
 
 def company_research_to_export_dict(item: CompanyResearch) -> dict:
     return {
         "id": str(item.id),
-        "company_id": _opt_str(item.company_id),
+        "company_id": opt_str(item.company_id),
         "overall_sentiment": item.overall_sentiment,
         "senior_engineer_sentiment": item.senior_engineer_sentiment,
         "interview_process": item.interview_process,
         "red_flags": list(item.red_flags or []),
         "green_flags": list(item.green_flags or []),
-        "reported_comp_range_min": _opt_str(item.reported_comp_range_min),
-        "reported_comp_range_max": _opt_str(item.reported_comp_range_max),
+        "reported_comp_range_min": opt_str(item.reported_comp_range_min),
+        "reported_comp_range_max": opt_str(item.reported_comp_range_max),
         "comp_currency": item.comp_currency,
         "comp_confidence": item.comp_confidence,
         "description": item.description,
         "products_for_you": item.products_for_you,
         "raw_synthesis": item.raw_synthesis,
-        "last_researched_at": _iso(item.last_researched_at),
-        "created_at": _iso(item.created_at),
-        "updated_at": _iso(item.updated_at),
+        "last_researched_at": iso(item.last_researched_at),
+        "created_at": iso(item.created_at),
+        "updated_at": iso(item.updated_at),
     }
 
 
 def research_source_to_export_dict(item: ResearchSource) -> dict:
     return {
         "id": str(item.id),
-        "company_research_id": _opt_str(item.company_research_id),
+        "company_research_id": opt_str(item.company_research_id),
         "url": item.url,
         "title": item.title,
         "snippet": item.snippet,
         "source_type": item.source_type,
-        "fetched_at": _iso(item.fetched_at),
-        "created_at": _iso(item.created_at),
+        "fetched_at": iso(item.fetched_at),
+        "created_at": iso(item.created_at),
     }
 
 
 def application_to_export_dict(item: Application) -> dict:
     return {
         "id": str(item.id),
-        "company_id": _opt_str(item.company_id),
+        "company_id": opt_str(item.company_id),
         "role_title": item.role_title,
         "url": item.url,
         "jd_text": item.jd_text,
         "jd_parsed": item.jd_parsed,
         "source": item.source,
-        "applied_at": _iso(item.applied_at),
-        "posted_salary_min": _opt_str(item.posted_salary_min),
-        "posted_salary_max": _opt_str(item.posted_salary_max),
+        "applied_at": iso(item.applied_at),
+        "posted_salary_min": opt_str(item.posted_salary_min),
+        "posted_salary_max": opt_str(item.posted_salary_max),
         "posted_salary_currency": item.posted_salary_currency,
         "posted_salary_period": item.posted_salary_period,
         "location": item.location,
         "remote_type": item.remote_type,
-        "fit_score": _opt_str(item.fit_score),
+        "fit_score": opt_str(item.fit_score),
         "external_ref": item.external_ref,
         "external_source": item.external_source,
         "notes": item.notes,
         "archived": item.archived,
-        "deleted_at": _iso(item.deleted_at),
-        "created_at": _iso(item.created_at),
-        "updated_at": _iso(item.updated_at),
+        "deleted_at": iso(item.deleted_at),
+        "created_at": iso(item.created_at),
+        "updated_at": iso(item.updated_at),
     }
 
 
 def application_event_to_export_dict(item: ApplicationEvent) -> dict:
     return {
         "id": str(item.id),
-        "application_id": _opt_str(item.application_id),
+        "application_id": opt_str(item.application_id),
         "event_type": item.event_type,
-        "occurred_at": _iso(item.occurred_at),
+        "occurred_at": iso(item.occurred_at),
         "source": item.source,
         "email_message_id": item.email_message_id,
         "raw_payload": item.raw_payload,
         "interview_details": item.interview_details,
         "note": item.note,
-        "created_at": _iso(item.created_at),
-        "updated_at": _iso(item.updated_at),
-    }
-
-
-def person_to_export_dict(item: Person) -> dict:
-    return {
-        "id": str(item.id),
-        "company_id": str(item.company_id),
-        "application_id": _opt_str(item.application_id),
-        "name": item.name,
-        "title": item.title,
-        "email": item.email,
-        "linkedin_url": item.linkedin_url,
-        "linkedin_slug": item.linkedin_slug,
-        "role": item.role,
-        "notes": item.notes,
-        "connection_note": item.connection_note,
-        "follow_up_message": item.follow_up_message,
-        "status": item.status,
-        "status_changed_at": _iso(item.status_changed_at),
-        "next_follow_up_on": _iso(item.next_follow_up_on),
-        "created_at": _iso(item.created_at),
-        "updated_at": _iso(item.updated_at),
+        "created_at": iso(item.created_at),
+        "updated_at": iso(item.updated_at),
     }
 
 
 def document_to_export_dict(item: Document) -> dict:
     return {
         "id": str(item.id),
-        "application_id": _opt_str(item.application_id),
+        "application_id": opt_str(item.application_id),
         "title": item.title,
         "kind": item.kind,
         "body": item.body,
@@ -260,9 +230,9 @@ def document_to_export_dict(item: Document) -> dict:
         "filename": item.filename,
         "content_type": item.content_type,
         "size_bytes": item.size_bytes,
-        "deleted_at": _iso(item.deleted_at),
-        "created_at": _iso(item.created_at),
-        "updated_at": _iso(item.updated_at),
+        "deleted_at": iso(item.deleted_at),
+        "created_at": iso(item.created_at),
+        "updated_at": iso(item.updated_at),
     }
 
 
@@ -270,30 +240,30 @@ def job_board_credential_to_export_dict(item: JobBoardCredential) -> dict:
     return {
         "id": str(item.id),
         "board": item.board,
-        "last_used_at": _iso(item.last_used_at),
-        "created_at": _iso(item.created_at),
-        "updated_at": _iso(item.updated_at),
+        "last_used_at": iso(item.last_used_at),
+        "created_at": iso(item.created_at),
+        "updated_at": iso(item.updated_at),
     }
 
 
 def resume_upload_job_to_export_dict(item: ResumeUploadJob) -> dict:
     return {
         "id": str(item.id),
-        "profile_id": _opt_str(item.profile_id),
+        "profile_id": opt_str(item.profile_id),
         "file_path": item.file_path,
         "file_filename": item.file_filename,
         "file_content_type": item.file_content_type,
         "file_size_bytes": item.file_size_bytes,
         "status": item.status,
         "retry_count": item.retry_count,
-        "next_retry_at": _iso(item.next_retry_at),
+        "next_retry_at": iso(item.next_retry_at),
         "error_message": item.error_message,
         "parser_version": item.parser_version,
         "result_parsed_fields": item.result_parsed_fields,
-        "started_at": _iso(item.started_at),
-        "completed_at": _iso(item.completed_at),
-        "created_at": _iso(item.created_at),
-        "updated_at": _iso(item.updated_at),
+        "started_at": iso(item.started_at),
+        "completed_at": iso(item.completed_at),
+        "created_at": iso(item.created_at),
+        "updated_at": iso(item.updated_at),
     }
 
 
@@ -301,17 +271,17 @@ def extraction_log_to_export_dict(item: ExtractionLog) -> dict:
     return {
         "id": str(item.id),
         "context_type": item.context_type,
-        "context_id": _opt_str(item.context_id),
+        "context_id": opt_str(item.context_id),
         "model": item.model,
         "input_tokens": item.input_tokens,
         "output_tokens": item.output_tokens,
         "cache_read_tokens": item.cache_read_tokens,
         "cache_write_tokens": item.cache_write_tokens,
-        "cost_usd": _opt_str(item.cost_usd),
+        "cost_usd": opt_str(item.cost_usd),
         "duration_ms": item.duration_ms,
         "status": item.status,
         "error_message": item.error_message,
-        "created_at": _iso(item.created_at),
+        "created_at": iso(item.created_at),
     }
 
 
@@ -326,13 +296,13 @@ def job_analysis_to_export_dict(item: JobAnalysis) -> dict:
         "dimensions": item.dimensions,
         "red_flags": list(item.red_flags or []),
         "green_flags": list(item.green_flags or []),
-        "applied_application_id": _opt_str(item.applied_application_id),
+        "applied_application_id": opt_str(item.applied_application_id),
         "total_tokens_in": item.total_tokens_in,
         "total_tokens_out": item.total_tokens_out,
-        "total_cost_usd": _opt_str(item.total_cost_usd),
-        "deleted_at": _iso(item.deleted_at),
-        "created_at": _iso(item.created_at),
-        "updated_at": _iso(item.updated_at),
+        "total_cost_usd": opt_str(item.total_cost_usd),
+        "deleted_at": iso(item.deleted_at),
+        "created_at": iso(item.created_at),
+        "updated_at": iso(item.updated_at),
     }
 
 
@@ -344,14 +314,14 @@ def discovery_source_to_export_dict(item: DiscoverySource) -> dict:
         "config": item.config,
         "is_active": item.is_active,
         "fetch_interval_minutes": item.fetch_interval_minutes,
-        "last_fetched_at": _iso(item.last_fetched_at),
-        "last_success_at": _iso(item.last_success_at),
-        "last_seen_posted_at": _iso(item.last_seen_posted_at),
+        "last_fetched_at": iso(item.last_fetched_at),
+        "last_success_at": iso(item.last_success_at),
+        "last_seen_posted_at": iso(item.last_seen_posted_at),
         "consecutive_failures": item.consecutive_failures,
-        "last_error_at": _iso(item.last_error_at),
+        "last_error_at": iso(item.last_error_at),
         "last_error_message": item.last_error_message,
-        "created_at": _iso(item.created_at),
-        "updated_at": _iso(item.updated_at),
+        "created_at": iso(item.created_at),
+        "updated_at": iso(item.updated_at),
     }
 
 
@@ -360,8 +330,8 @@ def discovery_fetch_to_export_dict(item: DiscoveryFetch) -> dict:
         "id": str(item.id),
         "discovery_source_id": str(item.discovery_source_id),
         "source": item.source,
-        "started_at": _iso(item.started_at),
-        "completed_at": _iso(item.completed_at),
+        "started_at": iso(item.started_at),
+        "completed_at": iso(item.completed_at),
         "status": item.status,
         "http_status": item.http_status,
         "fetched_count": item.fetched_count,
@@ -369,7 +339,7 @@ def discovery_fetch_to_export_dict(item: DiscoveryFetch) -> dict:
         "updated_count": item.updated_count,
         "duration_ms": item.duration_ms,
         "error_message": item.error_message,
-        "created_at": _iso(item.created_at),
+        "created_at": iso(item.created_at),
     }
 
 
@@ -382,38 +352,38 @@ def discovered_job_to_export_dict(item: DiscoveredJob) -> dict:
         "source_url": item.source_url,
         "title": item.title,
         "company_name": item.company_name,
-        "company_id": _opt_str(item.company_id),
+        "company_id": opt_str(item.company_id),
         "location": item.location,
         "remote_type": item.remote_type,
         "description": item.description,
-        "posted_at": _iso(item.posted_at),
-        "discovered_at": _iso(item.discovered_at),
-        "expired_at": _iso(item.expired_at),
-        "source_expires_at": _iso(item.source_expires_at),
-        "salary_min": _opt_str(item.salary_min),
-        "salary_max": _opt_str(item.salary_max),
+        "posted_at": iso(item.posted_at),
+        "discovered_at": iso(item.discovered_at),
+        "expired_at": iso(item.expired_at),
+        "source_expires_at": iso(item.source_expires_at),
+        "salary_min": opt_str(item.salary_min),
+        "salary_max": opt_str(item.salary_max),
         "salary_currency": item.salary_currency,
         "salary_period": item.salary_period,
         "score": item.score,
         "score_reason": item.score_reason,
-        "scored_at": _iso(item.scored_at),
-        "scoring_extraction_log_id": _opt_str(item.scoring_extraction_log_id),
-        "dismissed_at": _iso(item.dismissed_at),
+        "scored_at": iso(item.scored_at),
+        "scoring_extraction_log_id": opt_str(item.scoring_extraction_log_id),
+        "dismissed_at": iso(item.dismissed_at),
         "dismissed_reason": item.dismissed_reason,
-        "saved_before_dismissed_at": _iso(item.saved_before_dismissed_at),
-        "saved_at": _iso(item.saved_at),
-        "promoted_application_id": _opt_str(item.promoted_application_id),
-        "promoted_at": _iso(item.promoted_at),
-        "fetch_id": _opt_str(item.fetch_id),
-        "created_at": _iso(item.created_at),
-        "updated_at": _iso(item.updated_at),
+        "saved_before_dismissed_at": iso(item.saved_before_dismissed_at),
+        "saved_at": iso(item.saved_at),
+        "promoted_application_id": opt_str(item.promoted_application_id),
+        "promoted_at": iso(item.promoted_at),
+        "fetch_id": opt_str(item.fetch_id),
+        "created_at": iso(item.created_at),
+        "updated_at": iso(item.updated_at),
     }
 
 
 def refinement_session_to_export_dict(item: ResumeRefinementSession) -> dict:
     return {
         "id": str(item.id),
-        "source_resume_job_id": _opt_str(item.source_resume_job_id),
+        "source_resume_job_id": opt_str(item.source_resume_job_id),
         "status": item.status,
         "error_message": item.error_message,
         "current_draft": item.current_draft,
@@ -428,15 +398,15 @@ def refinement_session_to_export_dict(item: ResumeRefinementSession) -> dict:
         "pending_clarifying_question": item.pending_clarifying_question,
         "pending_guard_flagged": item.pending_guard_flagged,
         "pending_flagged_proposal": item.pending_flagged_proposal,
-        "preparation_started_at": _iso(item.preparation_started_at),
+        "preparation_started_at": iso(item.preparation_started_at),
         "preparation_retry_count": item.preparation_retry_count,
-        "preparation_next_retry_at": _iso(item.preparation_next_retry_at),
+        "preparation_next_retry_at": iso(item.preparation_next_retry_at),
         "total_tokens_in": item.total_tokens_in,
         "total_tokens_out": item.total_tokens_out,
-        "total_cost_usd": _opt_str(item.total_cost_usd),
-        "completed_at": _iso(item.completed_at),
-        "created_at": _iso(item.created_at),
-        "updated_at": _iso(item.updated_at),
+        "total_cost_usd": opt_str(item.total_cost_usd),
+        "completed_at": iso(item.completed_at),
+        "created_at": iso(item.created_at),
+        "updated_at": iso(item.updated_at),
     }
 
 
@@ -454,7 +424,7 @@ def refinement_turn_to_export_dict(item: ResumeRefinementTurn) -> dict:
         "draft_after": item.draft_after,
         "tokens_in": item.tokens_in,
         "tokens_out": item.tokens_out,
-        "created_at": _iso(item.created_at),
+        "created_at": iso(item.created_at),
     }
 
 
@@ -471,6 +441,7 @@ EXPORT_MAPPERS: dict[str, Callable[..., dict]] = {
     "applications": application_to_export_dict,
     "application_events": application_event_to_export_dict,
     "people": person_to_export_dict,
+    "linkedin_connections": linkedin_connection_to_export_dict,
     "documents": document_to_export_dict,
     "job_board_credentials": job_board_credential_to_export_dict,
     "resume_upload_jobs": resume_upload_job_to_export_dict,

@@ -15,6 +15,7 @@ import type { DismissalReason } from "@myjobhunter/api-client/types/discovery/di
 import type { DiscoveredJob } from "@myjobhunter/api-client/types/discovery/discovered-job";
 import type { DiscoverySource } from "@myjobhunter/api-client/types/discovery/discovery-source";
 import { DISCOVER_ACTION_MESSAGES } from "@myjobhunter/api-client/constants/discoverMessages";
+import { LINKEDIN_CONNECTION_MESSAGES } from "@myjobhunter/api-client/constants/linkedInConnectionMessages";
 import { DISCOVER_PEOPLE_MESSAGES } from "@myjobhunter/api-client/constants/discoverPeopleMessages";
 import type { DiscoveryPeopleTarget } from "@myjobhunter/api-client/types/discovery/discovery-people-target";
 import { discoveredJobFacts } from "@myjobhunter/api-client/utils/discoveredJobFacts";
@@ -171,6 +172,9 @@ export default function DiscoveredJobCard({
             share one vertical center instead of top-aligning on different
             baselines — the misalignment the operator flagged. */}
         <div className="flex items-center gap-1.5 shrink-0">
+          {job.known_connections_count > 0 ? (
+            <Badge label={LINKEDIN_CONNECTION_MESSAGES.youKnow(job.known_connections_count)} color="blue" />
+          ) : null}
           {verdictLabel && <Badge label={verdictLabel} color={STATUS_TONE_BADGE_COLORS[verdictTone]} />}
           {isScoreStale && (
             <span

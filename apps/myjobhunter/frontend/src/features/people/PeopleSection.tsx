@@ -9,6 +9,7 @@ import { splitPeopleByApplication } from "@myjobhunter/api-client/utils/splitPeo
 import type { PeopleListProps } from "@/types/people/people-list-props";
 import type { PeopleSectionProps } from "@/types/people/people-section-props";
 import type { PersonDialogTarget } from "@/types/people/person-dialog-target";
+import CompanyConnections from "@/features/connections/CompanyConnections";
 import PeopleList from "./PeopleList";
 import PeopleListSkeleton from "./PeopleListSkeleton";
 import PersonDialog from "./PersonDialog";
@@ -92,6 +93,7 @@ export default function PeopleSection({ companyId, companyName, applicationId }:
         </button>
       </header>
       {body}
+      <CompanyConnections companyId={companyId} companyName={companyName} applicationId={applicationId} />
       {target !== null ? (
         <PersonDialog
           key={target.mode === "edit" ? target.person.id : "add"}

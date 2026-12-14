@@ -28,4 +28,6 @@ export interface DiscoveredJob {
   verdict: JobAnalysisVerdict | null;
   /** Which saved search produced this posting. Null for legacy rows. */
   discovery_source_id: string | null;
+  /** The user's LinkedIn connections at this posting's company. */
+  known_connections_count: number;
 }

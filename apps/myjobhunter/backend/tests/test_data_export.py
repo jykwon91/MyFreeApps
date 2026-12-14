@@ -29,6 +29,7 @@ from app.models.discovery.discovery_fetch import DiscoveryFetch
 from app.models.discovery.discovery_source import DiscoverySource
 from app.models.integration.job_board_credential import JobBoardCredential
 from app.models.job_analysis.job_analysis import JobAnalysis
+from app.models.people.linkedin_connection import LinkedInConnection
 from app.models.people.person import Person
 from app.models.resume_refinement.session import ResumeRefinementSession
 from app.models.resume_refinement.turn import ResumeRefinementTurn
@@ -58,6 +59,7 @@ EXPECTED_TOP_LEVEL_KEYS: list[str] = [
     "applications",
     "application_events",
     "people",
+    "linkedin_connections",
     "documents",
     "job_board_credentials",
     "resume_upload_jobs",
@@ -156,6 +158,15 @@ async def test_export_returns_user_data(db: AsyncSession) -> None:
         name="Recruiter",
         role="recruiter",
     ))
+    db.add(LinkedInConnection(
+        user_id=user.id,
+        first_name="Ada",
+        last_name="Example",
+        company_raw="Acme Co",
+        company_key="acme",
+        position="Engineer",
+        imported_at=datetime.now(timezone.utc),
+    ))
     db.add(Document(
         user_id=user.id,
         application_id=application.id,
@@ -186,6 +197,7 @@ async def test_export_returns_user_data(db: AsyncSession) -> None:
     assert data["applications"][0]["role_title"] == "Senior Engineer"
     assert len(data["application_events"]) == 1
     assert len(data["people"]) == 1
+    assert [c["company_raw"] for c in data["linkedin_connections"]] == ["Acme Co"]
     assert len(data["documents"]) == 1
 
 

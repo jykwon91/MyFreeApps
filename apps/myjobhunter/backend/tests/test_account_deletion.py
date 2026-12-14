@@ -32,6 +32,7 @@ from app.models.company.company_research import CompanyResearch
 from app.models.company.research_source import ResearchSource
 from app.models.integration.job_board_credential import JobBoardCredential
 from app.models.jobs.resume_upload_job import ResumeUploadJob
+from app.models.people.linkedin_connection import LinkedInConnection
 from app.models.people.person import Person
 from app.models.profile.education import Education
 from app.models.profile.profile import Profile
@@ -403,6 +404,15 @@ async def test_delete_cascades_all_domain_rows(db: AsyncSession) -> None:
         name="Jane Recruiter",
         role="recruiter",
     ))
+    db.add(LinkedInConnection(
+        user_id=user.id,
+        first_name="Ada",
+        last_name="Example",
+        company_raw="Acme",
+        company_key="acme",
+        position="Engineer",
+        imported_at=datetime.now(timezone.utc),
+    ))
     db.add(Document(
         user_id=user.id,
         application_id=application.id,
@@ -458,6 +468,7 @@ async def test_delete_cascades_all_domain_rows(db: AsyncSession) -> None:
         "applications",
         "application_events",
         "people",
+        "linkedin_connections",
         "documents",
         "job_board_credentials",
         "resume_upload_jobs",

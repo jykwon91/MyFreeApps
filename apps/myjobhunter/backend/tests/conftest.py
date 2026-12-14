@@ -195,6 +195,8 @@ UNIT_OF_WORK_SERVICE_MODULES: tuple[str, ...] = (
     "app.services.job_analysis.job_analysis_promote_service",
     "app.services.job_analysis.job_analysis_service",
     "app.services.people.application_contact_service",
+    "app.services.people.connection_tracking_service",
+    "app.services.people.linkedin_connection_service",
     "app.services.people.outreach_draft_service",
     "app.services.people.person_service",
     "app.services.jobs.resume_upload_service",

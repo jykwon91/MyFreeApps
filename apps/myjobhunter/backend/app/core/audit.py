@@ -34,12 +34,15 @@ MJH_SENSITIVE_FIELDS: frozenset[str] = frozenset({
 # - ``extraction_logs``: token + cost metering, write-heavy and no PII
 # - ``resume_upload_jobs``: worker job state churn, not user-facing data
 # - ``client_error_reports``: anonymous free text and stacks, pruned outside the ORM
+# - ``linkedin_connections``: an imported copy of the user's LinkedIn export, replaced
+#   whole on every import; auditing it would keep other people's names after deletion
 MJH_SKIP_TABLES: frozenset[str] = frozenset({
     "auth_events",
     "refresh_sessions",
     "extraction_logs",
     "resume_upload_jobs",
     "client_error_reports",
+    "linkedin_connections",
 })
 
 # Large-binary / blob columns where neither the value nor a masked stub is
