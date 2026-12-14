@@ -1,8 +1,11 @@
 /**
- * Enchanting recipe (spell id) to the engine enchant that does exactly the same.
+ * Enchanting recipe (spell id) to the engine's own enchant that does exactly the same.
  *
- * A near miss is not listed (the engine's +65 Spell Power is not the recipe's
- * +55), so a known recipe without an entry is reported as not simulated.
+ * Only for the engine's enchants: a recipe with no entry uses the client enchant
+ * its spell applies (`clientEnchants.json`), which is the same enchant by
+ * definition. An entry wins over it, so a proc the engine models (Crusader) is
+ * kept. A near miss is not listed (the engine's +65 Spell Power is not the
+ * recipe's +55).
  */
 export const ENGINE_ENCHANT_BY_RECIPE: ReadonlyMap<number, string> = new Map([
   [20034, 'Enchant Weapon - Crusader'],

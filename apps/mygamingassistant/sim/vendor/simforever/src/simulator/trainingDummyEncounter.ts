@@ -26,6 +26,8 @@ import { demonicSacrificeAura } from '../game/auras/warlock';
 import { DUNGEON_ROUTE_DURATION_MS } from '../game/encounters/dungeonRoute';
 import { compileRotation } from '../game/rotations/apl';
 import { setBonusReactions } from '../game/items/setBonuses';
+import { setBonusIdsForEquipment } from '../game/items/equipment';
+import { resolveCombatStyle } from '../game/character/combatStyles';
 import {
   DUNGEON_ROUTE_SEGMENTS,
   FIRST_PULL_TARGETS,
@@ -419,7 +421,16 @@ export function createPlayerFor(
     extraReactions: [
       ...builtReactions.flatMap((built) => (built.damage ? [built.damage] : [])),
       // SET BONUSES SWITCHED ON BY ID -- a background mechanism with no panel.
-      ...setBonusReactions(profile.setBonuses),
+      // MGA: and the ones the worn sets reach, each once.
+      ...setBonusReactions([
+        ...new Set([
+          ...(profile.setBonuses ?? []),
+          ...setBonusIdsForEquipment(
+            profile.equipment,
+            resolveCombatStyle(profile.character.characterClass, profile.character.combatStyle),
+          ),
+        ]),
+      ]),
     ],
     extraCastReactions: builtReactions.flatMap((built) => (built.cast ? [built.cast] : [])),
     /*

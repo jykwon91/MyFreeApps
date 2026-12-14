@@ -30,6 +30,22 @@ export const CLIENT_ITEMS: ReadonlyMap<number, ClientItem> = new Map(
   }),
 );
 
+export interface ClientSet {
+  readonly name: string;
+  /** pieces, text */
+  readonly bonuses: readonly (readonly [number, string])[];
+}
+
+/** Every item set the client knows, by id. */
+export const CLIENT_SETS: ReadonlyMap<number, ClientSet> = new Map(
+  Object.entries(FILE.sets).map(([id, set]) => [Number(id), set as unknown as ClientSet]),
+);
+
+/** The client's set id for an item, or undefined when it is in none or the client doesn't know it. */
+export function clientSetOf(itemId: number): number | undefined {
+  return CLIENT_ITEMS.get(itemId)?.set || undefined;
+}
+
 export function setLines(setId: number) {
   if (!setId) return [];
   const set = FILE.sets[setId];

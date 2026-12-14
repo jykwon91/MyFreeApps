@@ -20,3 +20,6 @@ export const ENGINE_SLOT_BY_BLIZZARD_SLOT: ReadonlyMap<string, EquipmentSlot> = 
 
 /** Slots with nothing a fight uses: looks, and the ammunition the engine already assumes. */
 export const IGNORED_BLIZZARD_SLOTS: ReadonlySet<string> = new Set(['SHIRT', 'TABARD', 'AMMO']);
+
+/** The `slot` of a not-modelled set bonus line: it belongs to the set, not one item. */
+export const SET_EFFECT_SLOT = 'set';

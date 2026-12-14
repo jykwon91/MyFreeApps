@@ -8,7 +8,7 @@ import { candidatesFor } from '../../src/planner/candidates';
 import { guildCraftables } from '../../src/planner/craftables';
 import type { Candidate } from '../../src/types/planner/Candidate';
 import type { GameData } from '../../src/types/planner/GameData';
-import { ENCHANTS } from '../../vendor/simforever/src/game/items/itemData';
+import { ENCHANTS, ENCHANTS_BY_ID } from '../../vendor/simforever/src/game/items/itemData';
 import { PROFILE_PRESETS } from '../../vendor/simforever/src/profiles/presets';
 import { memberFromPreset } from '../memberFromPreset';
 import { DATA, SPELL, armsMember, guildMate } from './syntheticGuild';
@@ -75,12 +75,42 @@ describe('what the guild can make for a member', () => {
     ]);
   });
 
-  it('names the enchants the sim has no equal of', () => {
-    const { unsimulatable } = guildCraftables([guildMate('crafter', [SPELL.minorStamina])], DATA);
+  it('takes a recipe the engine has no enchant for from the enchant its spell applies', () => {
+    const { enchants, unsimulatable } = guildCraftables([guildMate('crafter', [SPELL.minorStamina])], DATA);
+
+    expect(unsimulatable).toEqual([]);
+    expect(enchants).toMatchObject([{ name: 'Enchant Bracer - Inferior Stamina', slots: ['wrists'] }]);
+    expect(ENCHANTS_BY_ID.get(enchants[0].enchantId)?.stats).toEqual({ stamina: 2 });
+  });
+
+  it('prefers the engine enchant a recipe is listed with', () => {
+    const { enchants } = guildCraftables([guildMate('crafter', [SPELL.crusader])], DATA);
+
+    expect(enchants).toMatchObject([{ enchantId: 20034 }]);
+  });
+
+  it('names the enchants the sim does not model all of, and why', () => {
+    const { unsimulatable } = guildCraftables([guildMate('crafter', [SPELL.minorAbsorption])], DATA);
 
     expect(unsimulatable).toEqual([
-      { name: 'Enchant Bracer - Inferior Stamina', reason: 'the sim has no enchant that does the same' },
+      { name: 'Enchant Chest - Minor Absorption', reason: 'the sim doesn\'t model "spell 7445: Minor Absorption"' },
     ]);
+  });
+
+  it('keeps a client enchant on the crafted item that replaces the one it is on', () => {
+    const member = armsMember();
+    const profile = profileOf({
+      ...member,
+      items: member.items.map((i) =>
+        i.slot === 'MAIN_HAND' ? { ...i, enchantments: ['Enchanted: Weapon Damage +4'], permanently_enchanted: true } : i,
+      ),
+    });
+    const [reaper] = candidates([SPELL.arcaniteReaper], DATA, {}, profile);
+
+    const applied = applyCandidate(profile, reaper);
+
+    expect(applied.profile.equipment.twoHand?.enchantId).toBe(profile.equipment.twoHand?.enchantId);
+    expect(applied.assumptions).toEqual(['twoHand: the new item gets your Weapon Damage +4 enchant again']);
   });
 
   it('carries the worn enchant onto a crafted item, and says so', () => {

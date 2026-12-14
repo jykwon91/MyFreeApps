@@ -1,7 +1,10 @@
 /** What the guild can make: every recipe some member knows that changes what somebody wears. */
-import { ENCHANTS, ITEMS_BY_ID } from '../../vendor/simforever/src/game/items/itemData';
+import type { Enchant } from '../../vendor/simforever/src/game/items/Item';
+import { CLIENT_ENCHANT_ID_BASE, ENCHANTS, ENCHANTS_BY_ID, ITEMS_BY_ID } from '../../vendor/simforever/src/game/items/itemData';
 import { ENGINE_ENCHANT_BY_RECIPE } from '../config/craftedEnchants';
 import { ENGINE_SLOTS_BY_RECIPE_SLOT } from '../config/enchantRecipeSlots';
+import { irrelevantRuleFor } from '../effects/irrelevantRuleFor';
+import { CLIENT_ENCHANT_BY_SPELL } from '../items/clientEnchants';
 import { CLIENT_ITEMS } from '../items/clientItems';
 import type { CraftableEnchant } from '../types/planner/CraftableEnchant';
 import type { CraftableItem } from '../types/planner/CraftableItem';
@@ -26,12 +29,30 @@ function craftersBySpell(guild: readonly GuildMemberRecipes[], data: GameData): 
   return crafters;
 }
 
+/**
+ * The enchant a recipe puts on: the engine's own where `ENGINE_ENCHANT_BY_RECIPE` names one (its
+ * procs are the engine's), else the client enchant the recipe's spell applies, which is that enchant
+ * by definition. Either way it is only used when the engine models all of it.
+ */
+function recipeEnchant(spell: number): Enchant | Unsimulatable['reason'] {
+  const name = ENGINE_ENCHANT_BY_RECIPE.get(spell);
+  if (name !== undefined) return ENCHANTS.find((candidate) => candidate.name === name) ?? `the sim has no "${name}"`;
+  const client = CLIENT_ENCHANT_BY_SPELL.get(spell);
+  if (!client) return 'the client applies no permanent enchant with it';
+  return ENCHANTS_BY_ID.get(CLIENT_ENCHANT_ID_BASE + client.id) ?? client.missing.join(' ');
+}
+
 function enchantFor(recipe: CraftingRecipe, crafters: string[]): CraftableEnchant | Unsimulatable {
-  const name = ENGINE_ENCHANT_BY_RECIPE.get(recipe.spell);
+  const enchant = recipeEnchant(recipe.spell);
+  if (typeof enchant === 'string') return { name: recipe.name, reason: enchant };
+  // A line that can't change a fight (a resistance, a gathering skill) isn't a reason to leave it out.
+  const unmodelled = enchant.unmodelled.filter((effect) => !irrelevantRuleFor(effect.text));
+  if (unmodelled.length > 0) {
+    return { name: recipe.name, reason: `the sim doesn't model ${unmodelled.map((effect) => `"${effect.text}"`).join(', ')}` };
+  }
   const recipeSlots = ENGINE_SLOTS_BY_RECIPE_SLOT.get(RECIPE_SLOT.exec(recipe.name)?.[1] ?? '') ?? [];
-  const enchant = ENCHANTS.find((candidate) => candidate.name === name);
-  const slots = recipeSlots.filter((slot) => enchant?.slots.includes(slot));
-  if (!enchant || slots.length === 0) return { name: recipe.name, reason: 'the sim has no enchant that does the same' };
+  const slots = recipeSlots.filter((slot) => enchant.slots.includes(slot));
+  if (slots.length === 0) return { name: recipe.name, reason: `the sim's ${enchant.name} goes on none of its slots` };
   return { spell: recipe.spell, name: recipe.name, enchantId: enchant.id, slots, crafters };
 }
 

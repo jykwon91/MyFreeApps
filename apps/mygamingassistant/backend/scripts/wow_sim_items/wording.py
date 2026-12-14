@@ -71,3 +71,15 @@ INVENTORY_TYPE_NAMES: dict[int, str] = {
     17: "Two-Hand", 20: "Chest", 21: "Main Hand", 22: "Off Hand", 23: "Held In Off-hand", 25: "Thrown",
     26: "Ranged", 28: "Relic",
 }
+
+# SpellItemEnchantment resistance effect argument -> what it adds (0 is armor, then the schools).
+RESISTANCE_BY_SCHOOL_INDEX: dict[int, str] = {
+    0: "Armor", 1: "Holy Resistance", 2: "Fire Resistance", 3: "Nature Resistance", 4: "Frost Resistance",
+    5: "Shadow Resistance", 6: "Arcane Resistance",
+}
+
+# A one-school spell school mask -> its name, as the item lines word school spell damage and resistance.
+SCHOOL_BY_MASK: dict[int, str] = {2: "Holy", 4: "Fire", 8: "Nature", 16: "Frost", 32: "Shadow", 64: "Arcane"}
+
+# SPELL_AURA_MOD_STAT's stat (EffectMiscValue) -> the engine's line word; -1 is all five.
+AURA_STAT_NAMES: dict[int, str] = {0: "Strength", 1: "Agility", 2: "Stamina", 3: "Intellect", 4: "Spirit"}

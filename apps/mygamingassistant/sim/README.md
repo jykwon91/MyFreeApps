@@ -19,7 +19,9 @@ ships it must add it to that image and drop the `sim/` exclusion in
 `runCheckedBatch` is the only export that simulates. It throws `ProfileRefusedError` for an unknown
 item or slot, an item with a missing input, an item the class can't equip, and a weapon the combat
 style would drop. It returns the result with `unmodelled`: the equipped effects the engine leaves
-out (every set bonus, and most Use and on-hit lines). Show them with the number.
+out that could change it (most Use and on-hit lines, and set bonuses that are procs). Show them with
+the number. `irrelevant` lists the ones left out because they can't change a fight (run speed,
+stealth level, the wearer's resistances...), each with its rule in `src/config/irrelevantEffects.ts`.
 
 ## Planning the guild's upgrades
 
@@ -60,8 +62,9 @@ both numbers are in the result. `not_upgrade`: everything else.
 Every result carries `notCounted` (effects on the new and old item that the engine
 leaves out, and assumptions such as a carried-over enchant); each member carries
 the same for what they wear, and the run lists craftables it couldn't simulate.
-An enchant is only offered when the engine has one that does exactly the same
-(`src/config/craftedEnchants.ts`).
+An enchanting recipe puts on the engine's enchant `src/config/craftedEnchants.ts`
+lists for it, or else the client enchant its spell applies; it is only offered when
+the engine models all of that enchant (a line an irrelevance rule matches aside).
 
 ### How long it takes
 
@@ -83,11 +86,24 @@ A captured item with no stats at all (some tier sets) takes them from the client
 client row lists a `missing` input (random suffix, unknown weapon damage, a stat with no engine
 stat) is not loaded.
 
+An item's set comes from the client. The engine counts the live pieces of each set (an item id once)
+and applies each bonus the count reaches: flat stats, school spell power and hit or crit go into the
+fight, a proc the engine has (Energize) is switched on, and every other bonus line is listed.
+
+## Enchants
+
+`data/clientEnchants.json` holds every permanent enchant in the client by the name the armory shows,
+its effects worded like item lines, the spells that apply it, and the inventory types those spells
+can target (its slots); the same build writes it. A member's enchant is the engine's
+own where `src/config/enchants.ts` names one for that slot, and otherwise the client's of that name.
+A name the client gives to enchants that do different things, or to one with no effect, fails the
+member.
+
 After the data or the engine changes, `npm test -- -u` rewrites these; read their diff:
 
 | File | What |
 |---|---|
-| `data/coverage.md` | Refused items by reason, and the effects the engine doesn't model |
+| `data/coverage.md` | Refused items and enchants by reason, set bonus counts, irrelevant lines by rule, and the effects the engine doesn't model |
 | `data/disagreements.tsv` | Items where the capture (used) and the client differ |
 | `data/itemListDifferences.tsv` | Where the website's `items.json` differs from the sim's data |
 
@@ -105,12 +121,12 @@ Where the reasons come from, and what to add when one shows up:
 | Reason | Where |
 |---|---|
 | item not in the sim's data | the engine's item data |
-| no such enchant | `src/config/enchants.ts` (exact meaning only) |
+| no such enchant | the client's enchants, or `src/config/enchants.ts` (exact meaning only) |
 | talent data or rank differs | MGA's talent files or the engine's |
 | no preset for the spec or weapons | the engine's presets |
 
-Not modelled by the engine, so not caught here: item set bonuses, and whatever an
-item's "Use:" or "Equip:" text does beyond what the engine's item data holds.
+Not modelled by the engine, so not caught here: whatever an item's, enchant's or set
+bonus's text does beyond what the engine parses. `runCheckedBatch` lists it.
 
 ## Vendored code (`vendor/simforever/`)
 

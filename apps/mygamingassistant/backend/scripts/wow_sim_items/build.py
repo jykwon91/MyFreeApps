@@ -7,7 +7,8 @@ Usage (from ``apps/mygamingassistant/backend``)::
 Writes ``sim/data/clientItems.json``: every item a level-60 character could wear in an engine slot,
 any quality, with its stats worded as the engine reads them, its effect and set bonus lines in the
 client's own words, and why a sim must refuse it where an input is missing. The captured items the
-simulator ships with win over these (``sim/README.md``). The numbers come from the same formulas as
+simulator ships with win over these (``sim/README.md``). Also writes ``sim/data/clientEnchants.json``: every
+permanent enchant by the name the armory shows, its effects worded the same way (``enchants.py``). The numbers come from the same formulas as
 ``items.json`` (``scripts/wow_items``). Item data from the WoW Forever client via wago.tools.
 Game data © Blizzard Entertainment. Never hand-edit the output.
 """
@@ -23,6 +24,8 @@ from scripts.wow_items.forever_items import hotfix_cache_path, load_forever_tabl
 from scripts.wow_paths import WOW_DATA_DIR
 from scripts.wow_reputation.reward_items import item_effect_rows
 from scripts.wow_sim_items.effects import item_effects, set_bonuses
+from scripts.wow_sim_items.enchant_fits import enchant_fits
+from scripts.wow_sim_items.enchants import ENCHANT_COLUMNS, enchant_records
 from scripts.wow_sim_items.records import COLUMNS, Context, build_record, is_candidate
 from scripts.wow_sim_items.shield_block import era_block_table, observed_block, read_captures
 from scripts.wow_world_map.sources import WAGO_BUILD, cmangos_dump, wago_table
@@ -31,6 +34,7 @@ from scripts.wow_world_map.sql_dump import read_dump
 SIM_DIR = WOW_DATA_DIR.parents[3] / "sim"
 CAPTURE_DIR = SIM_DIR / "vendor" / "simforever" / "src" / "data" / "items"
 OUT_PATH = SIM_DIR / "data" / "clientItems.json"
+ENCHANTS_PATH = SIM_DIR / "data" / "clientEnchants.json"
 TABLES = (*CONSUMABLE_TABLES, "SpellCooldowns")
 
 
@@ -83,6 +87,16 @@ def main() -> None:
     print(f"{len(records):,} items, {len(sets)} sets, {refused:,} with a missing input -> {OUT_PATH}")
     for reason, n in reasons.most_common(15):
         print(f"  {n:,}  {reason}")
+
+    fits = enchant_fits(wago_table("SpellEffect", hotfixes=True), wago_table("SpellEquippedItems", hotfixes=True))
+    enchants = enchant_records(wago_table("SpellItemEnchantment", hotfixes=True), book, fits)
+    write_rows(ENCHANTS_PATH, {
+        "source": forever.source(),
+        "clientBuild": WAGO_BUILD,
+        "attribution": ATTRIBUTION,
+        "columns": ENCHANT_COLUMNS,
+    }, "enchants", enchants)
+    print(f"{len(enchants):,} permanent enchants -> {ENCHANTS_PATH}")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,442 @@
+diff --git a/src/game/items/Item.ts b/src/game/items/Item.ts
+index bd447a1ca..7ca6758c8 100644
+--- a/src/game/items/Item.ts
++++ b/src/game/items/Item.ts
+@@ -6,6 +6,7 @@ import type {
+   WeaponSlot,
+ } from '../../engine';
+ import type { ClassId, CombatStyleId } from '../character/ids';
++import type { SetBonusId } from './setBonuses';
+ 
+ /**
+  * Where an item goes.
+@@ -173,6 +174,11 @@ export interface Item {
+   readonly styleStats: Readonly<Partial<Record<CombatStyleId, PartialStats>>>;
+   /** Hit or crit this item gives to some attacks only ("with ranged weapons"). */
+   readonly tableModifiers?: Readonly<Partial<Record<AttackTableKind, AbilityModifier>>>;
++  /**
++   * The item set the Forever client puts this item in. Its bonuses are on the set
++   * (`ITEM_SETS`), counted across what is worn, and not on the item.
++   */
++  readonly setId?: number;
+   readonly weapon?: ItemWeapon;
+   readonly unmodelled: readonly UnmodelledEffect[];
+   /**
+@@ -217,10 +223,36 @@ export interface Enchant {
+   readonly attackTableModifiers?: Readonly<Partial<Record<AttackTableKind, AbilityModifier>>>;
+   /** "+2% Threat" is 1.02, "-2% Threat" 0.98; it multiplies everything else. */
+   readonly threatMultiplier?: number;
++  /** Spell power for one school, as on an item. */
++  readonly schoolPower?: Readonly<Partial<Record<DamageSchool, number>>>;
++  /**
++   * Base damage added to the enchanted weapon ("Scope (+7 Damage)"), the same
++   * term a sharpening stone adds to.
++   */
++  readonly weaponDamage?: number;
+   readonly unmodelled: readonly UnmodelledEffect[];
+   readonly tooltip: string;
+ }
+ 
++/** What wearing `pieces` items of a set adds, parsed the way an item's lines are. */
++export interface SetBonus {
++  readonly pieces: number;
++  readonly text: string;
++  readonly stats: PartialStats;
++  readonly schoolPower: Readonly<Partial<Record<DamageSchool, number>>>;
++  readonly tableModifiers: Readonly<Partial<Record<AttackTableKind, AbilityModifier>>>;
++  /** The set procs (`setBonuses.ts`) this line is, installed while it is worn. */
++  readonly procs: readonly SetBonusId[];
++  readonly unmodelled: readonly UnmodelledEffect[];
++}
++
++/** An item set from the Forever client. */
++export interface ItemSet {
++  readonly id: number;
++  readonly name: string;
++  readonly bonuses: readonly SetBonus[];
++}
++
+ /** What is equipped, by slot. Item ids, so it is JSON-safe. */
+ export type Equipment = Readonly<Partial<Record<EquipmentSlot, EquippedSlot>>>;
+ 
+diff --git a/src/game/items/equipment.ts b/src/game/items/equipment.ts
+index fd98e02b8..7fafd7003 100644
+--- a/src/game/items/equipment.ts
++++ b/src/game/items/equipment.ts
+@@ -13,9 +13,10 @@ import { getCombatStyle } from '../character';
+ import { attackPowerCoefficientFor, normalizedPowerCoefficientFor } from '../combat/weaponDamage';
+ import { rageFromSwing } from '../combat/resourceRules';
+ import { OFF_HAND_DAMAGE_MULTIPLIER } from '../actors/weapons';
+-import type { Equipment, EquipmentSlot, Item, UnmodelledEffect } from './Item';
++import type { Equipment, EquipmentSlot, Item, ItemSet, SetBonus, UnmodelledEffect } from './Item';
+ import { weaponSlotFor } from './Item';
+-import { ENCHANTS_BY_ID, ITEMS_BY_ID } from './itemData';
++import { ENCHANTS_BY_ID, ITEMS_BY_ID, ITEM_SETS } from './itemData';
++import type { SetBonusId } from './setBonuses';
+ 
+ /**
+  * Turning equipment into what the simulation needs.
+@@ -56,6 +57,47 @@ export function statsFromEquipment(equipment: Equipment): PartialStats {
+   return total as PartialStats;
+ }
+ 
++/** MGA: a set the live equipment wears, and the bonuses its piece count reaches. */
++export interface WornSet {
++  readonly set: ItemSet;
++  readonly pieces: number;
++  readonly bonuses: readonly SetBonus[];
++}
++
++/**
++ * MGA: the set bonuses the LIVE equipment reaches.
++ *
++ * A piece counts once per item id, so two copies of one set ring are one
++ * piece: the server counts a set's items by id (MaNGOS's
++ * `Player::AddItemsSetItem` returns early on an id it has already counted).
++ * Off `liveEquipment`, so a two-hander a shield build can't hold is not a piece.
++ */
++export function wornSets(equipment: Equipment, style: CombatStyleId): readonly WornSet[] {
++  const itemsBySet = new Map<number, Set<number>>();
++  for (const equipped of Object.values(liveEquipment(equipment, style))) {
++    if (!equipped) continue;
++    const setId = ITEMS_BY_ID.get(equipped.itemId)?.setId;
++    if (setId === undefined) continue;
++    itemsBySet.set(setId, (itemsBySet.get(setId) ?? new Set()).add(equipped.itemId));
++  }
++  return [...itemsBySet].flatMap(([setId, items]) => {
++    const set = ITEM_SETS.get(setId);
++    if (!set) throw new Error(`No item set ${setId}`);
++    const bonuses = set.bonuses.filter((bonus) => bonus.pieces <= items.size);
++    return bonuses.length > 0 ? [{ set, pieces: items.size, bonuses }] : [];
++  });
++}
++
++/** MGA: every active set bonus, flattened. */
++function activeSetBonuses(equipment: Equipment, style: CombatStyleId): readonly SetBonus[] {
++  return wornSets(equipment, style).flatMap((worn) => worn.bonuses);
++}
++
++/** MGA: the set procs (`setBonuses.ts`) the worn sets switch on. */
++export function setBonusIdsForEquipment(equipment: Equipment, style: CombatStyleId): readonly SetBonusId[] {
++  return activeSetBonuses(equipment, style).flatMap((bonus) => bonus.procs);
++}
++
+ /**
+  * The same, but honouring which weapon slots a style actually uses.
+  *
+@@ -89,6 +131,14 @@ export function statsForStyle(equipment: Equipment, style: CombatStyleId): Parti
+     }
+   }
+ 
++  // MGA: and what the worn sets add.
++  for (const bonus of activeSetBonuses(equipment, style)) {
++    for (const [name, value] of Object.entries(bonus.stats)) {
++      if (typeof value !== 'number') continue;
++      total[name] = (total[name] ?? 0) + value;
++    }
++  }
++
+   return total as PartialStats;
+ }
+ 
+@@ -115,6 +165,12 @@ export function hasteSourcesForStyle(
+     const fromEnchant = enchant?.stats.hasteRating ?? 0;
+     if (fromEnchant !== 0) sources.push({ id: `enchant:${slot}`, rating: fromEnchant });
+   }
++  for (const worn of wornSets(equipment, style)) {
++    for (const bonus of worn.bonuses) {
++      const rating = bonus.stats.hasteRating ?? 0;
++      if (rating !== 0) sources.push({ id: `set:${worn.set.id}:${bonus.pieces}`, rating });
++    }
++  }
+   return sources;
+ }
+ 
+@@ -134,9 +190,7 @@ export function hasteSourcesForStyle(
+  * not. Reading the equipment map directly is the mistake this function exists
+  * to make impossible.
+  *
+- * Enchants contribute none. The two in the data are declared by hand rather
+- * than parsed, and neither names a school -- Enchant Weapon - Spell Power is
+- * "add up to 30 damage to spells", which is the school-BLIND stat.
++ * MGA: a client enchant or a set bonus that names a school adds here too.
+  * ----------------------------------------------------------------------------
+  */
+ export function schoolPowerForStyle(
+@@ -144,15 +198,18 @@ export function schoolPowerForStyle(
+   style: CombatStyleId,
+ ): Readonly<Partial<Record<DamageSchool, number>>> {
+   const total: Partial<Record<DamageSchool, number>> = {};
+-  for (const equipped of Object.values(liveEquipment(equipment, style))) {
+-    if (!equipped) continue;
+-    const item = ITEMS_BY_ID.get(equipped.itemId);
+-    if (!item) continue;
+-    for (const [school, value] of Object.entries(item.schoolPower)) {
++  const add = (schoolPower: Readonly<Partial<Record<DamageSchool, number>>> | undefined) => {
++    for (const [school, value] of Object.entries(schoolPower ?? {})) {
+       const key = school as DamageSchool;
+       total[key] = (total[key] ?? 0) + value;
+     }
++  };
++  for (const equipped of Object.values(liveEquipment(equipment, style))) {
++    if (!equipped) continue;
++    add(ITEMS_BY_ID.get(equipped.itemId)?.schoolPower);
++    if (equipped.enchantId !== undefined) add(ENCHANTS_BY_ID.get(equipped.enchantId)?.schoolPower);
+   }
++  for (const bonus of activeSetBonuses(equipment, style)) add(bonus.schoolPower);
+   return total;
+ }
+ 
+@@ -248,6 +305,11 @@ export function attackTableModifiersForStyle(
+       }
+     }
+   }
++  for (const bonus of activeSetBonuses(equipment, style)) {
++    for (const [table, modifier] of Object.entries(bonus.tableModifiers)) {
++      modifiers.add(table as AttackTableKind, modifier);
++    }
++  }
+   return modifiers;
+ }
+ 
+@@ -394,7 +456,11 @@ export function weaponsForEquipment(
+     const item = ITEMS_BY_ID.get(equipped.itemId);
+     if (!item?.weapon) continue;
+ 
+-    weapons[weaponSlot] = toWeaponProfile(item, weaponSlot, options.offHandDamageMultiplier);
++    const profile = toWeaponProfile(item, weaponSlot, options.offHandDamageMultiplier);
++    // MGA: an enchant's weapon damage ("Scope (+7 Damage)") is base damage, as a sharpening stone's is.
++    const enchantDamage =
++      equipped.enchantId === undefined ? 0 : (ENCHANTS_BY_ID.get(equipped.enchantId)?.weaponDamage ?? 0);
++    weapons[weaponSlot] = { ...profile, baseDamage: profile.baseDamage + enchantDamage };
+   }
+ 
+   return weapons;
+@@ -515,6 +581,12 @@ export function unmodelledEffects(
+     }
+   }
+ 
++  for (const worn of wornSets(equipment, style)) {
++    for (const bonus of worn.bonuses) {
++      for (const effect of bonus.unmodelled) push(effect, `${worn.set.name} (${bonus.pieces})`);
++    }
++  }
++
+   return out;
+ }
+ 
+diff --git a/src/game/items/itemData.ts b/src/game/items/itemData.ts
+index 9389b704c..8e08f79ae 100644
+--- a/src/game/items/itemData.ts
++++ b/src/game/items/itemData.ts
+@@ -1,9 +1,12 @@
+ import type { AbilityModifier, AttackTableKind, DamageSchool, PartialStats } from '../../engine';
+-import { CLIENT_RAW_ITEMS, fillEmptyCapture } from '../../../../../src/items/clientItems';
++import { CLIENT_RAW_ITEMS, CLIENT_SETS, clientSetOf, fillEmptyCapture } from '../../../../../src/items/clientItems';
++import { CLIENT_ENCHANTS, CLIENT_ENCHANT_SOURCE } from '../../../../../src/items/clientEnchants';
++import type { ClientEnchant } from '../../../../../src/items/ClientEnchant';
+ import type { ClassId, CombatStyleId } from '../character/ids';
+ import { isClassId } from '../character/ids';
+ import { DAMAGE_SCHOOLS, RATING_PER_PERCENT } from '../../engine';
+-import type { Enchant, EquipmentSlot, Item, ItemWeapon, UnmodelledEffect } from './Item';
++import type { Enchant, EquipmentSlot, Item, ItemSet, ItemWeapon, SetBonus, UnmodelledEffect } from './Item';
++import type { SetBonusId } from './setBonuses';
+ import { FOREVER_ENCHANTS, FOREVER_ENCHANT_ID_BASE } from './foreverEnchants';
+ import foreverNewEpics from '../../data/items/forever-new-epics.json';
+ import foreverChangedEpics from '../../data/items/forever-changed-epics.json';
+@@ -836,6 +839,15 @@ export const ITEM_PROCS = {
+ 
+ const MODELLED_AS_PROCS: readonly RegExp[] = Object.values(ITEM_PROCS);
+ 
++/**
++ * MGA: set bonus lines that `setBonuses.ts` implements, by id. Only these are
++ * installed from worn sets; every other proc line on a set is listed as not
++ * modelled.
++ */
++export const SET_BONUS_PROCS: Readonly<Record<SetBonusId, RegExp>> = {
++  energize: /^Chance on melee attack to restore 20 Energy\.?$/,
++};
++
+ /** Why a given effect is not modelled. Keyed by the kind, with a default. */
+ function reasonFor(kind: string, text: string): string {
+   if (kind === 'Set') {
+@@ -895,7 +907,7 @@ function statFamilies(sentence: string): string[] {
+   return keys.map((key) => STAT_FAMILY[key] ?? key);
+ }
+ 
+-function buildStats(item: RawItem): {
++function buildStats(item: Pick<RawItem, 'stats' | 'armor' | 'effects'>): {
+   stats: PartialStats;
+   schoolPower: Partial<Record<DamageSchool, number>>;
+   styleStats: Partial<Record<CombatStyleId, PartialStats>>;
+@@ -1149,7 +1161,11 @@ export function buildItem(item: RawItem): Item {
+     throw new Error(`${item.name}: no slot mapping for inventory type "${item.inventoryType}"`);
+   }
+ 
+-  const { stats, schoolPower, styleStats, unmodelled, bonusSkill, tableModifiers } = buildStats(item);
++  // MGA: an item in a set the client knows leaves its set lines to `ITEM_SETS`, which counts pieces.
++  const setId = clientSetOf(item.id);
++  const { stats, schoolPower, styleStats, unmodelled, bonusSkill, tableModifiers } = buildStats(
++    setId === undefined ? item : { ...item, effects: item.effects.filter((effect) => effect.kind !== 'Set') },
++  );
+   const classRestrictions = classRestrictionsFrom(item.tooltip, item.id);
+ 
+   // Carried through for display. Still in `unmodelled` too: the sheet shows
+@@ -1186,6 +1202,7 @@ export function buildItem(item: RawItem): Item {
+     schoolPower,
+     styleStats,
+     ...(Object.keys(tableModifiers).length > 0 ? { tableModifiers } : {}),
++    ...(setId !== undefined ? { setId } : {}),
+     ...(weapon ? { weapon } : {}),
+     unmodelled,
+     resistances,
+@@ -1401,7 +1418,69 @@ const SCRAPED_ENCHANTS: readonly Enchant[] = (
+  * changes because a second source now sits beside them.
+  * ----------------------------------------------------------------------------
+  */
+-export const ENCHANTS: readonly Enchant[] = [...SCRAPED_ENCHANTS, ...FOREVER_ENCHANTS];
++/**
++ * MGA: an enchant's or a set bonus's lines, parsed like an item's. A line that
++ * parses into weapon skill or a form-only stat, which neither can carry, is
++ * listed as not modelled rather than dropped.
++ */
++function parseLines(effects: readonly RawEffect[]) {
++  const unplaceable = effects.filter((effect) => {
++    const parsed = buildStats({ stats: {}, armor: null, effects: [effect] });
++    return Object.keys(parsed.styleStats).length > 0 || parsed.bonusSkill !== 0;
++  });
++  const parsed = buildStats({ stats: {}, armor: null, effects: effects.filter((e) => !unplaceable.includes(e)) });
++  return {
++    ...parsed,
++    unmodelled: [
++      ...parsed.unmodelled,
++      ...unplaceable.map((effect) => ({
++        kind: effect.kind,
++        text: effect.text,
++        reason: 'Weapon skill or a form-only stat from an enchant or set bonus has nowhere to go yet.',
++      })),
++    ],
++  };
++}
++
++/** MGA: client enchants are numbered from here, below `FOREVER_ENCHANT_ID_BASE`. */
++export const CLIENT_ENCHANT_ID_BASE = 800_000;
++
++const WEAPON_DAMAGE_LINE = /^\+(\d+) Weapon Damage$/;
++
++/**
++ * MGA: an enchant from the Forever client, its lines parsed like an item's.
++ *
++ * Its slots are the ones the spells that apply it (a recipe, an armor kit) can
++ * target; an enchant nothing applies has none. The armory says which item
++ * carries an enchant, so a member's never needs them; a crafted one, or one
++ * kept on a new item, does.
++ */
++function clientEnchant(enchant: ClientEnchant): Enchant {
++  const effects = enchant.effects.map(([kind, text]) => ({ kind, text }));
++  const damage = effects.filter((effect) => WEAPON_DAMAGE_LINE.test(effect.text));
++  const parsed = parseLines(effects.filter((effect) => !damage.includes(effect)));
++  const weaponDamage = damage.reduce((sum, effect) => sum + Number(effect.text.match(WEAPON_DAMAGE_LINE)![1]), 0);
++  return {
++    id: CLIENT_ENCHANT_ID_BASE + enchant.id,
++    name: enchant.name,
++    icon: 'inv_misc_questionmark',
++    source: CLIENT_ENCHANT_SOURCE,
++    slots: [...new Set(enchant.fits.flatMap((fit) => SLOTS_BY_INVENTORY_TYPE[fit] ?? []))],
++    stats: parsed.stats,
++    ...(Object.keys(parsed.schoolPower).length > 0 ? { schoolPower: parsed.schoolPower } : {}),
++    ...(Object.keys(parsed.tableModifiers).length > 0 ? { attackTableModifiers: parsed.tableModifiers } : {}),
++    ...(weaponDamage > 0 ? { weaponDamage } : {}),
++    unmodelled: parsed.unmodelled,
++    tooltip: effects.map((effect) => `${effect.kind}: ${effect.text}`).join('\n'),
++  };
++}
++
++/** MGA: the client's permanent enchants that have no missing input. */
++export const CLIENT_ENCHANT_LIST: readonly Enchant[] = CLIENT_ENCHANTS
++  .filter((enchant) => enchant.missing.length === 0)
++  .map(clientEnchant);
++
++export const ENCHANTS: readonly Enchant[] = [...SCRAPED_ENCHANTS, ...FOREVER_ENCHANTS, ...CLIENT_ENCHANT_LIST];
+ 
+ /*
+  * THE TWO ID SPACES MUST NOT MEET.
+@@ -1422,6 +1501,14 @@ export const ENCHANTS: readonly Enchant[] = [...SCRAPED_ENCHANTS, ...FOREVER_ENC
+     if (ids.has(enchant.id)) throw new Error(`Duplicate enchant id ${enchant.id}`);
+     ids.add(enchant.id);
+   }
++  for (const enchant of CLIENT_ENCHANT_LIST) {
++    if (enchant.id <= CLIENT_ENCHANT_ID_BASE || enchant.id >= FOREVER_ENCHANT_ID_BASE) {
++      throw new Error(`${enchant.name}: id ${enchant.id} is outside the client enchant block`);
++    }
++    if (ITEMS_BY_ID.has(enchant.id)) {
++      throw new Error(`${enchant.name}: id ${enchant.id} is also an item id`);
++    }
++  }
+   for (const enchant of FOREVER_ENCHANTS) {
+     if (enchant.id <= FOREVER_ENCHANT_ID_BASE) {
+       throw new Error(`${enchant.name}: id ${enchant.id} is outside the Forever enchant block`);
+@@ -1442,6 +1529,32 @@ export const ENCHANTS_BY_ID: ReadonlyMap<number, Enchant> = new Map(
+   ENCHANTS.map((enchant) => [enchant.id, enchant] as const),
+ );
+ 
++/**
++ * MGA: a set bonus line, parsed like an item's. One the engine implements as a
++ * set proc is named in `procs` and not listed as unmodelled.
++ */
++function setBonus(pieces: number, text: string): SetBonus {
++  const procs = (Object.keys(SET_BONUS_PROCS) as SetBonusId[]).filter((id) => SET_BONUS_PROCS[id].test(text));
++  const parsed = parseLines(procs.length > 0 ? [] : [{ kind: 'Equip', text }]);
++  return {
++    pieces,
++    text,
++    stats: parsed.stats,
++    schoolPower: parsed.schoolPower,
++    tableModifiers: parsed.tableModifiers,
++    unmodelled: parsed.unmodelled.map((effect) => ({ ...effect, kind: 'Set' })),
++    procs,
++  };
++}
++
++/** MGA: every item set the Forever client knows, by id. */
++export const ITEM_SETS: ReadonlyMap<number, ItemSet> = new Map(
++  [...CLIENT_SETS].map(([id, set]) => [
++    id,
++    { id, name: set.name, bonuses: set.bonuses.map(([pieces, text]) => setBonus(pieces, text)) },
++  ]),
++);
++
+ /** Items that can go in a slot. */
+ export function itemsForSlot(slot: EquipmentSlot): readonly Item[] {
+   // Benchmark gear is excluded: it is generated rather than captured, and a
+diff --git a/src/simulator/trainingDummyEncounter.ts b/src/simulator/trainingDummyEncounter.ts
+index 998cb8f04..42f6b493b 100644
+--- a/src/simulator/trainingDummyEncounter.ts
++++ b/src/simulator/trainingDummyEncounter.ts
+@@ -26,6 +26,8 @@ import { demonicSacrificeAura } from '../game/auras/warlock';
+ import { DUNGEON_ROUTE_DURATION_MS } from '../game/encounters/dungeonRoute';
+ import { compileRotation } from '../game/rotations/apl';
+ import { setBonusReactions } from '../game/items/setBonuses';
++import { setBonusIdsForEquipment } from '../game/items/equipment';
++import { resolveCombatStyle } from '../game/character/combatStyles';
+ import {
+   DUNGEON_ROUTE_SEGMENTS,
+   FIRST_PULL_TARGETS,
+@@ -419,7 +421,16 @@ export function createPlayerFor(
+     extraReactions: [
+       ...builtReactions.flatMap((built) => (built.damage ? [built.damage] : [])),
+       // SET BONUSES SWITCHED ON BY ID -- a background mechanism with no panel.
+-      ...setBonusReactions(profile.setBonuses),
++      // MGA: and the ones the worn sets reach, each once.
++      ...setBonusReactions([
++        ...new Set([
++          ...(profile.setBonuses ?? []),
++          ...setBonusIdsForEquipment(
++            profile.equipment,
++            resolveCombatStyle(profile.character.characterClass, profile.character.combatStyle),
++          ),
++        ]),
++      ]),
+     ],
+     extraCastReactions: builtReactions.flatMap((built) => (built.cast ? [built.cast] : [])),
+     /*

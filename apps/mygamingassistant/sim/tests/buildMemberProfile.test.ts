@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { CLIENT_ENCHANT_ID_BASE, ENCHANTS_BY_ID } from '../vendor/simforever/src/game/items/itemData';
 import { PRESETS_BY_ID, PROFILE_PRESETS } from '../vendor/simforever/src/profiles/presets';
 import { runProfileBatch } from '../vendor/simforever/src/simulator';
 import { buildMemberProfile } from '../src/member/buildMemberProfile';
@@ -72,6 +73,23 @@ describe('buildMemberProfile', () => {
     expect(built(buildMemberProfile(member)).profile.equipment.twoHand?.enchantId).toBe(20034);
   });
 
+  it('puts on a client enchant the engine has none of, by the armory name', () => {
+    const member = withItem(arms(), 'HEAD', enchanted('Enchanted: Stamina +5 and Armor +40'));
+    const enchantId = built(buildMemberProfile(member)).profile.equipment.head?.enchantId;
+
+    expect(enchantId).toBe(CLIENT_ENCHANT_ID_BASE + 8490);
+    expect(ENCHANTS_BY_ID.get(enchantId!)?.stats).toEqual({ armor: 40, stamina: 5 });
+  });
+
+  it('takes the client enchant where the engine offers its own on other slots only', () => {
+    // The engine's "+9 Stamina" is a shield enchant; the armory has it on bracers.
+    const member = withItem(arms(), 'WRIST', enchanted('Enchanted: Stamina +9'));
+    const enchantId = built(buildMemberProfile(member)).profile.equipment.wrists?.enchantId;
+
+    expect(enchantId).toBeGreaterThan(CLIENT_ENCHANT_ID_BASE);
+    expect(ENCHANTS_BY_ID.get(enchantId!)?.stats).toEqual({ stamina: 9 });
+  });
+
   it('knows an item by the name the client gives it when the capture has an older one', () => {
     const member = withItem(arms(), 'FINGER_1', { item_id: 260217, name: "Eagle's Head Signet" });
 
@@ -98,8 +116,17 @@ describe('buildMemberProfile', () => {
     ['a random suffix', () => withItem(arms(), 'HEAD', { name: 'Some Helm of the Bear' }), /is not in the sim/],
     ['an unknown slot', () => withItem(arms(), 'HEAD', { slot: 'BAG' }), /no BAG slot/],
     ['an item in the wrong slot', () => withItem(arms(), 'HEAD', { slot: 'WAIST' }), /two items|does not let/],
-    ['an unknown enchant', () => withItem(arms(), 'HEAD', enchanted('Enchanted: +3 All Resistances')), /All Resist/],
-    ['an enchant the slot has none of', () => withItem(arms(), 'HEAD', enchanted('Enchanted: Crusader')), /Crusader/],
+    ['an unknown enchant', () => withItem(arms(), 'HEAD', enchanted('Enchanted: Made-up Glow')), /no "Made-up Glow"/],
+    [
+      'an enchant name the client gives to different enchants',
+      () => withItem(arms(), 'HEAD', enchanted('Enchanted: +16 Armor')),
+      /several client enchants/,
+    ],
+    [
+      'a client enchant with nothing to simulate',
+      () => withItem(arms(), 'HEAD', enchanted('Enchanted: Orb of Fire')),
+      /"Orb of Fire" can't be simulated. The client row has no effect/,
+    ],
     ['an unreadable enchant', () => withItem(arms(), 'HEAD', enchanted('Mystery')), /cannot be read/],
     ['an enchant not known', () => withItem(arms(), 'HEAD', { permanently_enchanted: null }), /is not known/],
     [
