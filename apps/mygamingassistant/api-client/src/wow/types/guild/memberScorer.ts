@@ -6,4 +6,6 @@ export interface MemberScorer {
   score: (item: ClientItem) => number;
   point: number;
   stat: StatKey;
+  /** True when the item has an unlisted number this member's score would count. */
+  misses: (item: ClientItem) => boolean;
 }

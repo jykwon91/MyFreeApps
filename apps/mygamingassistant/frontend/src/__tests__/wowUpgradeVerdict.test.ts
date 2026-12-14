@@ -58,7 +58,7 @@ function worn(slot: string, id: number, inventoryType: string): CharacterItem {
   } as CharacterItem;
 }
 
-const byStamina = (i: ClientItem): number => i.stats.stamina ?? 0;
+const byStaminaScoring = { score: (i: ClientItem): number => i.stats.stamina ?? 0, misses: () => false };
 
 describe("upgrade verdict", () => {
   it("is an upgrade or downgrade with the % change of the worn score", () => {
@@ -100,7 +100,7 @@ describe("verdicts on the equipped comparisons", () => {
   const byId = new Map([sword, shield, greatsword].map((i) => [i.id, i]));
 
   it("judges a two-hander once, against both hands together", () => {
-    const result = equippedComparisons(greatsword, hands, byId, byStamina);
+    const result = equippedComparisons(greatsword, hands, byId, byStaminaScoring);
     expect(result.map((r) => (r.kind === "known" ? r.verdict : "unknown"))).toEqual([
       { kind: "upgrade", pct: 100, statsOnly: false, bothHands: true },
       null,
@@ -108,7 +108,7 @@ describe("verdicts on the equipped comparisons", () => {
   });
 
   it("gives a two-hander no verdict when either hand's stats are unknown", () => {
-    const result = equippedComparisons(greatsword, [hands[0], worn("OFF_HAND", 999, "SHIELD")], byId, byStamina);
+    const result = equippedComparisons(greatsword, [hands[0], worn("OFF_HAND", 999, "SHIELD")], byId, byStaminaScoring);
     expect(result[0]).toMatchObject({ kind: "known", verdict: null });
   });
 
@@ -117,16 +117,16 @@ describe("verdicts on the equipped comparisons", () => {
     const staff = item({ id: 14, slot: "two_hand", itemType: "Staff", stats: { stamina: 21 } });
     const caneById = new Map([cane, staff, sword, shield].map((i) => [i.id, i]));
     const wornCane = [worn("MAIN_HAND", 13, "TWOHWEAPON")];
-    expect(equippedComparisons(staff, wornCane, caneById, byStamina)[0]).toMatchObject({ kind: "known", verdict: null });
-    expect(equippedComparisons(cane, [worn("MAIN_HAND", 14, "TWOHWEAPON")], caneById, byStamina)[0]).toMatchObject({
+    expect(equippedComparisons(staff, wornCane, caneById, byStaminaScoring)[0]).toMatchObject({ kind: "known", verdict: null });
+    expect(equippedComparisons(cane, [worn("MAIN_HAND", 14, "TWOHWEAPON")], caneById, byStaminaScoring)[0]).toMatchObject({
       kind: "known",
       verdict: null,
     });
-    expect(equippedComparisons(cane, hands, caneById, byStamina)[0]).toMatchObject({ kind: "known", verdict: null });
+    expect(equippedComparisons(cane, hands, caneById, byStaminaScoring)[0]).toMatchObject({ kind: "known", verdict: null });
   });
 
   it("gives an off-hand item no verdict against a worn two-hander", () => {
-    const result = equippedComparisons(shield, [worn("MAIN_HAND", 12, "TWOHWEAPON")], byId, byStamina);
+    const result = equippedComparisons(shield, [worn("MAIN_HAND", 12, "TWOHWEAPON")], byId, byStaminaScoring);
     expect(result[0]).toMatchObject({ kind: "known", replacesTwoHander: true, verdict: null });
   });
 
@@ -137,10 +137,10 @@ describe("verdicts on the equipped comparisons", () => {
 
 describe("verdict scoring and wording", () => {
   it("uses the leveling weights below 60 and names the spec at 60", () => {
-    const leveling = verdictScoring("mage", "fire", 30, "b", new Map());
+    const leveling = verdictScoring("mage", "fire", 30, "b", { equipStats: new Map(), facts: new Map() });
     expect(leveling).toMatchObject({ label: "Mage", leveling: true });
     expect(scoredForText(leveling.label, leveling.leveling)).toBe("Scored for Mage leveling (the spec counts at 60)");
-    const top = verdictScoring("mage", "fire", 60, "b", new Map());
+    const top = verdictScoring("mage", "fire", 60, "b", { equipStats: new Map(), facts: new Map() });
     expect(top).toMatchObject({ label: "Fire Mage", leveling: false });
     expect(scoredForText(top.label, top.leveling)).toBe("Scored for Fire Mage");
     expect(top.score(item({ stats: { intellect: 10 } }))).toBeGreaterThan(top.score(item({ stats: { strength: 10 } })));

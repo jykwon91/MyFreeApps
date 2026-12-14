@@ -16,5 +16,5 @@ export function useVerdictScoring(character: CharacterResponse | undefined, item
   const classId = character ? characterClassId(character.class_name) : undefined;
   const data = useGearData(classId !== undefined);
   if (!character || !classId || items.status !== LOAD_STATUS.ready || data.status !== "ready") return null;
-  return verdictScoring(classId, savedGearSpec(classId), character.level, items.list.clientBuild, data.gear.equipStats);
+  return verdictScoring(classId, savedGearSpec(classId), character.level, items.list.clientBuild, data.gear);
 }

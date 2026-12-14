@@ -32,6 +32,7 @@ function member(slug: string, opts: Partial<GuildHelpMember> = {}): GuildHelpMem
     equipped: [],
     recipe_ability_ids: [],
     professions: [],
+    professions_known: true,
     talents: null,
     ...opts,
   };
@@ -80,6 +81,7 @@ const wearer = member("wearer", {
   equipped: [{ slot: "WRIST", item_id: 1001, name: "Linen Bracers", item_level: 10, inventory_type: "WRIST", enchantments: [] }],
 });
 const NO_ITEMS: ReadonlyMap<number, ClientItem> = new Map();
+const NO_GEAR = { equipStats: new Map(), facts: new Map() };
 // 7418 → +4 (dear), 7428 → +3 (cheap), 7766 → +2 (price unknown)
 const ENCHANT_FILE: Pick<CraftingFile, "recipes"> = {
   recipes: [enchant(7418, 4, REAGENT_DEAR), enchant(7428, 3, REAGENT_CHEAP), enchant(7766, 2, REAGENT_FREE_NAMELESS)],
@@ -230,7 +232,7 @@ const tailor = member("tailor", {
 const mage = member("mage", {
   equipped: [{ slot: "WAIST", item_id: 5002, name: "Flimsy Chain Belt", item_level: 1, inventory_type: "WAIST", enchantments: [] }],
 });
-const gearArgs = [[tailor, mage], GEAR_FILES, itemList, new Map()] as const;
+const gearArgs = [[tailor, mage], GEAR_FILES, itemList, NO_GEAR] as const;
 
 describe("rankGearOptions + selectHelpMatches", () => {
   const slots = rankGearOptions(...gearArgs);
@@ -257,7 +259,7 @@ describe("rankGearOptions + selectHelpMatches", () => {
       class_name: "Mage",
       equipped: [{ slot: "WAIST", item_id: 5002, name: "Flimsy Chain Belt", item_level: 1, inventory_type: "WAIST", enchantments: [] }],
     });
-    const two = rankGearOptions([tailor, mage, other], GEAR_FILES, itemList, new Map());
+    const two = rankGearOptions([tailor, mage, other], GEAR_FILES, itemList, NO_GEAR);
     // Both wear the same belt, so both rank big first; a limit makes both small, still in member order.
     const { picks } = selectHelpMatches(two, costOf(PRICES), 10 * GOLD, compareGearMatches);
     expect(picks.map((p) => p.match.beneficiary.slug)).toEqual(["mage", "other"]);

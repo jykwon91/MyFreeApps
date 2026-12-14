@@ -5,6 +5,8 @@ import { canEquip, groupUsable } from "../../gear/gearFilters";
 import { withEquipStats } from "../../gear/withEquipStats";
 import { offHandClosedTo, wieldsTwoHander } from "../character/handsHeld";
 import type { AdvisorInput } from "../../types/advisor/advisorInput";
+import { characterSkills, lacksProfession, lacksSkill } from "../professions/skillRequirement";
+import { missesWeightedStats } from "../../scoring/missesWeightedStats";
 import type { WornPiece } from "../../types/advisor/wornPiece";
 import type { GearUpgrade } from "../../types/advisor/gearUpgrade";
 import type { ClientItem } from "../../types/clientItem";
@@ -29,7 +31,7 @@ export const GROUP_SLOTS: Readonly<Record<string, readonly string[]>> = {
   ranged: ["RANGED"],
 };
 
-type Scoring = Pick<AdvisorInput, "character" | "items" | "score" | "gear">;
+type Scoring = Pick<AdvisorInput, "character" | "items" | "score" | "gear" | "weights">;
 
 /** An item's score with its Equip spell's stats, as the gear lists count it. */
 function scoreOf({ gear, score }: Scoring, item: ClientItem): number {
@@ -40,8 +42,15 @@ export function wornPiece(input: Scoring, slot: string): WornPiece {
   const worn = input.character.items.find((item) => item.slot === slot);
   if (!worn) return { slot, worn: null, item: null, score: 0 };
   const item = input.items.get(worn.item_id) ?? null;
-  // A random-suffix piece's stats aren't in the item list, so it can't be scored.
-  return { slot, worn, item, score: item && !item.randomSuffix ? scoreOf(input, item) : null };
+  // A random-suffix piece's stats aren't in the item list, and a weapon's unlisted damage or spell power
+  // would be scored as nothing: neither can be scored.
+  const scorable = item && !item.randomSuffix && !missesWeightedStats(item, input.weights);
+  return { slot, worn, item, score: scorable ? scoreOf(input, item) : null };
+}
+
+/** True when the character is known not to be able to equip the item with their professions as they are. */
+export function lacksSkillFor({ character, gear }: Pick<AdvisorInput, "character" | "gear">, itemId: number): boolean {
+  return lacksSkill(gear.facts.get(itemId)?.requires, characterSkills(character));
 }
 
 /** True when this group doesn't apply to the weapons in hand (two-hander vs main hand + off hand). */
@@ -78,6 +87,7 @@ export function upgradeFrom(input: AdvisorInput, item: ClientItem, planIds: Read
   const cls = findClass(input.settings.classId)?.id;
   const { level, items } = input.character;
   if (!cls || item.randomSuffix || item.requiredLevel > level || items.some((i) => i.item_id === item.id)) return null;
+  if (lacksSkillFor(input, item.id)) return null;
   const preBis = planIds.has(item.id);
   let best: (GearUpgrade & { over: WornPiece }) | null = null;
   for (const group of GEAR_SLOT_GROUPS) {
@@ -98,7 +108,8 @@ export function upgradeFrom(input: AdvisorInput, item: ClientItem, planIds: Read
  */
 export function noBetterThanWorn(input: AdvisorInput, item: ClientItem): boolean {
   const cls = findClass(input.settings.classId)?.id;
-  if (!cls) return false;
+  // An item with an unlisted number scores low, so it can't be told apart from a worse one.
+  if (!cls || missesWeightedStats(item, input.weights)) return false;
   const level = Math.max(input.character.level, item.requiredLevel);
   const score = scoreOf(input, item);
   const fits = GEAR_SLOT_GROUPS.filter(
@@ -111,11 +122,15 @@ export function noBetterThanWorn(input: AdvisorInput, item: ClientItem): boolean
   return over.length > 0 && over.every((piece) => piece?.worn && piece.score !== null && score <= piece.score);
 }
 
-/** The plan items still worth getting something for: not known to be no better than what's worn. */
+/**
+ * The plan items still worth getting something for: not known to be no better than what's worn, and not
+ * needing a profession the character doesn't have.
+ */
 export function upgradePlanIds(input: AdvisorInput): ReadonlySet<number> {
   return new Set(
     [...planItemIds(input)].filter((id) => {
       const item = input.items.get(id);
+      if (lacksProfession(input.gear.facts.get(id)?.requires, characterSkills(input.character))) return false;
       return !item || !noBetterThanWorn(input, item);
     }),
   );
@@ -125,7 +140,7 @@ export function upgradePlanIds(input: AdvisorInput): ReadonlySet<number> {
 export function usableGroup(input: AdvisorInput, item: ClientItem): { label: string; over: WornPiece } | null {
   const cls = findClass(input.settings.classId)?.id;
   const { level, items } = input.character;
-  if (!cls || item.requiredLevel > level || items.some((i) => i.item_id === item.id)) return null;
+  if (!cls || item.requiredLevel > level || items.some((i) => i.item_id === item.id) || lacksSkillFor(input, item.id)) return null;
   for (const group of GEAR_SLOT_GROUPS) {
     if (!groupUsable(group, cls) || groupSkipped(input, group.id, item) || !canEquip(item, group, cls, level)) continue;
     const over = wornIn(input, group.id).find((piece) => piece.worn);

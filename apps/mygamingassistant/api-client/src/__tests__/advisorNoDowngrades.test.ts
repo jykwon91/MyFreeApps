@@ -5,7 +5,7 @@ import gearFactsFile from "../wow/data/gear/gearFacts.json";
 import gearSourcesFile from "../wow/data/gear/classic/gearSources.json";
 import itemEffectsFile from "../wow/data/lootAddon/itemEffects.json";
 import { decodeGearData } from "../wow/gear/decodeGearData";
-import { scorer } from "../wow/gear/rankGear";
+import { scorer, scorerWeights } from "../wow/gear/rankGear";
 import { withEquipStats } from "../wow/gear/withEquipStats";
 import { buildAdvice } from "../wow/lib/advisor/buildAdvice";
 import { questUpgrades } from "../wow/lib/advisor/questUpgrades";
@@ -46,6 +46,7 @@ function warlock(worn: readonly (readonly [string, number])[], planned: readonly
   const input: AdvisorInput = {
     ...base,
     settings: { ...base.settings, specId: "affliction" },
+    weights: scorerWeights({ classId: "warlock", specId: "affliction" }, false),
     items: list.byId,
     itemList: list.items,
     gear,
@@ -88,7 +89,7 @@ describe("a pre-raid item that scores no better than what's worn", () => {
   });
 
   it("isn't an upgrade in the verdicts either, with a worn Equip spell counted", () => {
-    const { score } = verdictScoring("warlock", "affliction", 60, list.clientBuild, gear.equipStats);
+    const { score } = verdictScoring("warlock", "affliction", 60, list.clientBuild, gear);
     expect(score(real(ROYAL_SEAL))).toBeGreaterThan(score(real(ABYSS_SHARD))!);
   });
 

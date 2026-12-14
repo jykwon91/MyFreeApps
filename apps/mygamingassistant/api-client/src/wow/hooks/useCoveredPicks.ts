@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { scorer } from "../gear/rankGear";
+import { scorer, scorerWeights } from "../gear/rankGear";
 import { withEquipStats } from "../gear/withEquipStats";
 import { coveredPicks } from "../lib/preBis/coveredPicks";
 import { characterClassId } from "../lib/character/characterClassId";
@@ -23,6 +23,7 @@ export function useCoveredPicks(data: GearDataState, plan: PreBisPlan | null, se
       plan,
       gear,
       items: list.byId,
+      weights: scorerWeights({ classId, specId }, false),
       score: (item) => score(withEquipStats(item, gear.equipStats), list.clientBuild),
     });
   }, [character, plan, data, classId, specId]);

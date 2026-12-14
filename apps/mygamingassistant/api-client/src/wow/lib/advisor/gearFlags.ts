@@ -35,7 +35,7 @@ function compareFlag(input: AdvisorInput, item: ClientItem, entry: InventoryEntr
     gets: { label: "You have", itemId: item.id, name: item.name, item },
     replaces: replacesFor(input, item, where.over, where.label),
     title: `Compare ${item.name} with your ${worn} (${where.label})`,
-    why: `${item.name} is on your pre-raid list and you already own it. ${worn} isn't in our item data, so which is better isn't known.`,
+    why: `${item.name} is on your pre-raid list and you already own it. ${worn} has stats our item data doesn't give, so which is better isn't known.`,
     evidence: [],
     steps: [{ text: `${whereText(entry)}. Take out and compare the two tooltips in game`, refs: owned(item.id, item.name) }],
     links: [{ label: item.name, to: `/wow-forever/items/${item.id}` }],
@@ -133,7 +133,7 @@ export function gearFlags(input: AdvisorInput): CheckResult {
     });
   }
   if (unscored.size > 0) {
-    result.unknowns.push({ id: "gear:unscored", title: "Some slots couldn't be compared", reason: `Stats aren't in our item data for: ${[...unscored].join(", ")}.` });
+    result.unknowns.push({ id: "gear:unscored", title: "Some slots couldn't be compared", reason: `Our item data doesn't give all the stats of: ${[...unscored].join(", ")}.` });
   }
   const unweighed = unjudged(input, held);
   if (unweighed.length > 0) {

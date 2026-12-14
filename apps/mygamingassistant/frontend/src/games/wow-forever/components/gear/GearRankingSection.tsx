@@ -4,6 +4,7 @@ import GearResults from "@/games/wow-forever/components/gear/GearResults";
 import GearSlotsSkeleton from "@/games/wow-forever/components/gear/GearSlotsSkeleton";
 import EmptyStateNote from "@/games/wow-forever/components/shared/EmptyStateNote";
 import SettledStatus from "@/games/wow-forever/components/shared/SettledStatus";
+import { useCharacterSkills } from "@mygamingassistant/api-client/wow/hooks/useCharacterSkills";
 import { PRE_RAID_LEVEL } from "@mygamingassistant/api-client/wow/data/gear/gearPageConfig";
 import { GEAR_VIEW } from "@mygamingassistant/api-client/wow/data/gear/gearViews";
 import { gearHeading } from "@mygamingassistant/api-client/wow/gear/gearHeading";
@@ -22,11 +23,13 @@ export default function GearRankingSection({ settings, state }: GearRankingSecti
   const leveling = settings.view === GEAR_VIEW.leveling;
   const level = leveling ? settings.level : PRE_RAID_LEVEL;
 
+  const skills = useCharacterSkills(settings.classId);
+
   const ranking = useMemo<GearRanking | null>(() => {
     if (state.status !== "ready" || level === null) return null;
     const items = state.list.items;
-    return leveling ? rankLeveling(items, state.gear, settings, level) : rankPreRaid(items, state.gear, settings);
-  }, [state, settings, leveling, level]);
+    return leveling ? rankLeveling(items, state.gear, settings, level, undefined, skills) : rankPreRaid(items, state.gear, settings);
+  }, [state, settings, leveling, level, skills]);
 
   let status = "Loading the item list.";
   if (state.status === "error") status = "Couldn't load the item list.";

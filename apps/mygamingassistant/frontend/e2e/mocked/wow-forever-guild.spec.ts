@@ -1048,7 +1048,7 @@ async function stubHelp(page: Page) {
 test("help tab: never offers a Warlock a Strength enchant, but does a Warrior", async ({ page }) => {
   const gloves = { slot: "HANDS", item_id: 2001, name: "Prisoner Handwraps", item_level: 44, inventory_type: "HAND", enchantments: [] };
   const member = (slug: string, class_name: string, extra: object = {}) => ({
-    slug, name: slug, surname: "", class_name, level: 45, equipped: [gloves], recipe_ability_ids: [], professions: [], ...extra,
+    slug, name: slug, surname: "", class_name, level: 45, equipped: [gloves], recipe_ability_ids: [], professions: [], professions_known: true, ...extra,
   });
   await stubAll(page);
   await page.route(HELP_PATTERN, (route) => json(route, {

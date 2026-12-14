@@ -50,6 +50,8 @@ export interface GuildMatchProposed {
   reagents: CraftReagent[];
   /** What an enchant does, from the Forever client ("... 6 additional points of damage."); null for gear or when unknown. */
   effect: string | null;
+  /** "Needs Engineering 225" when the item needs a profession and we don't know the beneficiary's; else null. */
+  needs: string | null;
 }
 
 /**

@@ -6,6 +6,7 @@ import GearFootnotes from "@/games/wow-forever/components/gear/GearFootnotes";
 import GearSlotCard from "@/games/wow-forever/components/gear/GearSlotCard";
 import GearSlotsSkeleton from "@/games/wow-forever/components/gear/GearSlotsSkeleton";
 import EmptyStateNote from "@/games/wow-forever/components/shared/EmptyStateNote";
+import { useCharacterSkills } from "@mygamingassistant/api-client/wow/hooks/useCharacterSkills";
 import { PRE_RAID_LEVEL } from "@mygamingassistant/api-client/wow/data/gear/gearPageConfig";
 import { rankLeveling, rankPreRaid } from "@mygamingassistant/api-client/wow/gear/rankGear";
 import { playstyleScorer } from "@mygamingassistant/api-client/wow/lib/builds/playstyleScorer";
@@ -27,12 +28,13 @@ export default function BuildGearSection({ settings, state, playstyle, stat }: B
   const { level } = settings;
   const leveling = level !== null && level < PRE_RAID_LEVEL;
 
+  const skills = useCharacterSkills(settings.classId);
   const ranking = useMemo(() => {
     if (state.status !== "ready" || level === null) return null;
     const score = playstyleScorer(playstyle, settings, leveling, stat);
-    if (leveling) return rankLeveling(state.list.items, state.gear, settings, level, score);
+    if (leveling) return rankLeveling(state.list.items, state.gear, settings, level, score, skills);
     return rankPreRaid(state.list.items, state.gear, settings, score);
-  }, [state, settings, level, leveling, playstyle, stat]);
+  }, [state, settings, level, leveling, playstyle, stat, skills]);
   const choices = useMemo(() => (ranking ? slotChoices(ranking) : []), [ranking]);
   const { faction, classId } = settings;
   const seeker = useMemo(() => (level === null ? null : { faction, classId, level }), [faction, classId, level]);

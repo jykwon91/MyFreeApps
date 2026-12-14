@@ -130,6 +130,7 @@ function strongestByName(picks: readonly VendorPick[]): VendorPick[] {
 
 /** Worth a trip: an upgrade over what is worn, else close enough to the slot's best. */
 function isWorthIt(pick: VendorPick): boolean {
+  if (pick.upgrade?.kind === "needs-skill") return false;
   if (pick.upgrade?.kind === "slot-empty") return true;
   if (pick.upgrade?.kind === "verdict" && pick.upgrade.verdict) return pick.upgrade.verdict.kind === "upgrade";
   return pick.pctOfBest >= VENDOR_WORTH_PCT;

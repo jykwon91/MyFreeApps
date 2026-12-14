@@ -2,12 +2,13 @@
 import { GEAR_SLOT_GROUPS } from "../../data/gear/gearSlotGroups";
 import { groupSkipped, wornIn } from "../advisor/wornGear";
 import type { AdvisorInput } from "../../types/advisor/advisorInput";
+import { characterSkills, lacksProfession } from "../professions/skillRequirement";
 import type { WornPiece } from "../../types/advisor/wornPiece";
 import type { PreBisChoice } from "../../types/preBis/preBisChoice";
 import type { PreBisSlot } from "../../types/preBis/preBisSlot";
 import type { GearSlotGroup } from "../../types/gearSlotGroup";
 
-export type PickInput = Pick<AdvisorInput, "character" | "items" | "score" | "gear" | "plan">;
+export type PickInput = Pick<AdvisorInput, "character" | "items" | "score" | "gear" | "plan" | "weights">;
 
 function groupOf(slotLabel: string): GearSlotGroup | undefined {
   const label = slotLabel.replace(/ [12]$/, "");
@@ -21,6 +22,8 @@ export function pickTargets(input: PickInput): { slot: PreBisSlot; pick: PreBisC
     const group = groupOf(slot.label);
     const { pick } = slot;
     if (!group || !pick || groupSkipped(input, group.id, pick.ranked.item)) return [];
+    // Not theirs to get without the profession (their skill in it can still be raised).
+    if (lacksProfession(input.gear.facts.get(pick.ranked.item.id)?.requires, characterSkills(input.character))) return [];
     const worn = wornIn(input, group.id);
     // Already wearing this pick (in either ring or trinket slot): nothing to do.
     if (worn.some((w) => w.worn?.item_id === pick.ranked.item.id)) return [];

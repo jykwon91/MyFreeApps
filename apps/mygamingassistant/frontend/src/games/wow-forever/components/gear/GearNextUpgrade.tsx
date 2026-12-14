@@ -2,8 +2,10 @@ import type { ReactNode } from "react";
 import clsx from "clsx";
 import GearSourceChip from "@/games/wow-forever/components/gear/GearSourceChip";
 import ItemIcon from "@/games/wow-forever/components/shared/ItemIcon";
+import RequirementBadge from "@/games/wow-forever/components/shared/RequirementBadge";
 import { QUALITY_TEXT_CLASSES } from "@mygamingassistant/api-client/wow/data/itemQualityStyles";
 import { sourceChipKind } from "@mygamingassistant/api-client/wow/gear/gearSourceText";
+import { needsText } from "@mygamingassistant/api-client/wow/lib/professions/skillRequirement";
 import type { NextGearUpgrade } from "@mygamingassistant/api-client/wow/types/nextGearUpgrade";
 
 /** "Next upgrade at level 38: Battle Healer's Cloak (135% of your best now)"; no percent with nothing to compare. */
@@ -19,6 +21,7 @@ export default function GearNextUpgrade({ upgrade, extra }: { upgrade: NextGearU
       </span>
       {upgrade.pctOfBest !== null ? <span className="text-xs text-muted-foreground">({upgrade.pctOfBest}% of your best now)</span> : null}
       <GearSourceChip kind={sourceChipKind(upgrade.sources)} />
+      {upgrade.facts.requires ? <RequirementBadge text={needsText(upgrade.facts.requires)} /> : null}
     </p>
   );
   if (!extra) return line;
