@@ -40,6 +40,7 @@ export default function SegmentedControl<Value extends string>({
         const isSelected = segment.value === value;
         return (
           <Pressable
+            accessibilityLabel={segment.accessibilityLabel}
             accessibilityRole={role}
             // A radio is announced as checked and a tab as selected; giving a radio both would read it out twice.
             accessibilityState={isRadio ? { checked: isSelected, disabled } : { selected: isSelected, disabled }}

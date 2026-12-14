@@ -21,7 +21,6 @@ export const CHARACTER_MESSAGES = {
   talentSets: "Saved talents",
   talentTreeSelected: (tree: string, points: string) => `${tree}, ${points}`,
   noPointsInTree: "No points in this tree.",
-  talentRank: (rank: number, max: number) => `Rank ${rank} of ${max}`,
   talentRowLabel: (name: string, rank: number, max: number) => `${name}, rank ${rank} of ${max}`,
   classicTextLabel: "Changed in Forever. Classic: ",
   professionLabel: (name: string, skill: string, recipes: string) => `${name}, ${skill}, ${recipes}`,

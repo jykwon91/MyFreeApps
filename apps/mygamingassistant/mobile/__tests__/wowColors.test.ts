@@ -4,10 +4,12 @@ import { TONE_NAME } from "@mygamingassistant/api-client/wow/types/shared/toneNa
 import { darkColors, lightColors } from "@platform/mobile";
 import { processColor } from "react-native";
 import { darkQualityColors, lightQualityColors } from "../src/constants/wowQualityColors";
+import { darkTreeArrowColors, darkTreeCellColors, lightTreeArrowColors, lightTreeCellColors } from "../src/constants/wowTreeCellStyles";
 import { darkWowToneColors, lightWowToneColors } from "../src/constants/wowToneColors";
 import { CHARACTER_RENDER_BACKGROUND, CHARACTER_RENDER_FOREGROUND } from "../src/constants/wowCharacter";
 
 const AA_TEXT = 4.5;
+const AA_GRAPHIC = 3;
 
 function luminance(color: string): number {
   const argb = processColor(color);
@@ -25,13 +27,22 @@ function contrast(first: string, second: string): number {
 }
 
 describe.each([
-  ["light", lightColors, lightQualityColors, lightWowToneColors],
-  ["dark", darkColors, darkQualityColors, darkWowToneColors],
-])("in the %s theme", (_theme, colors, qualities, tones) => {
+  ["light", lightColors, lightQualityColors, lightWowToneColors, lightTreeCellColors, lightTreeArrowColors],
+  ["dark", darkColors, darkQualityColors, darkWowToneColors, darkTreeCellColors, darkTreeArrowColors],
+])("in the %s theme", (_theme, colors, qualities, tones, cells, arrows) => {
   const surfaces = [colors.background, colors.card, colors.muted];
 
   it.each(ITEM_QUALITIES)("a %s item's name is readable", (quality) => {
     expect(Math.min(...surfaces.map((surface) => contrast(qualities[quality], surface)))).toBeGreaterThanOrEqual(AA_TEXT);
+  });
+
+  it.each(["maxed", "partial", "open", "locked"] as const)("a %s spend cell's border is seen and its rank counter read on the card", (state) => {
+    expect(contrast(cells[state].border, colors.card)).toBeGreaterThanOrEqual(AA_GRAPHIC);
+    expect(contrast(cells[state].counter, colors.card)).toBeGreaterThanOrEqual(AA_TEXT);
+  });
+
+  it.each(["met", "unmet"] as const)("a %s prerequisite arrow is seen on the card", (kind) => {
+    expect(contrast(arrows[kind], colors.card)).toBeGreaterThanOrEqual(AA_GRAPHIC);
   });
 
   it.each(Object.values(TONE_NAME))("%s text is readable", (tone) => {

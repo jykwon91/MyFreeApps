@@ -8,6 +8,7 @@ import { ITEM_PAGE_PATH } from "@mygamingassistant/api-client/wow/data/itemPages
 import { MACROS_PAGE_PATH } from "@mygamingassistant/api-client/wow/data/macros/macroClassFilter";
 import { RACES_PAGE_PATH } from "@mygamingassistant/api-client/wow/data/races/racesConfig";
 import { SPELLBOOK_PATH } from "@mygamingassistant/api-client/wow/data/spellbook/spellbookConfig";
+import { TALENTS_PATH } from "@mygamingassistant/api-client/wow/data/talents/talentConfig";
 import { AUCTION_HOUSE_PATH } from "./wowAuctionHouse";
 import { CRATES_PATH } from "./wowCrates";
 import { DUNGEONS_PAGE_PATH } from "./wowDungeons";
@@ -37,10 +38,11 @@ export const PHONE_WOW_PAGES: ReadonlySet<GameFeature["path"]> = new Set([
   RARES_PAGE_PATH,
   QUESTS_PATH,
   DUNGEONS_PAGE_PATH,
+  TALENTS_PATH,
 ]);
 
 /** Menu pages that also have a page per entry, one segment below them. */
-export const PHONE_WOW_DETAIL_PAGES: ReadonlySet<GameFeature["path"]> = new Set([CHARACTER_PAGE_PATH, CLASSES_PATH, DUNGEONS_PAGE_PATH, ITEM_PAGE_PATH, QUESTS_PATH, RACES_PAGE_PATH, SPELLBOOK_PATH]);
+export const PHONE_WOW_DETAIL_PAGES: ReadonlySet<GameFeature["path"]> = new Set([CHARACTER_PAGE_PATH, CLASSES_PATH, DUNGEONS_PAGE_PATH, ITEM_PAGE_PATH, QUESTS_PATH, RACES_PAGE_PATH, SPELLBOOK_PATH, TALENTS_PATH]);
 
 /**
  * Menu lines of the phone's own, where the website's description names things the app doesn't have yet or runs past
@@ -63,6 +65,7 @@ export const PHONE_WOW_DESCRIPTIONS: Readonly<Partial<Record<GameFeature["path"]
   [RARES_PAGE_PATH]: "Where rares spawn, their drops, a list to tick.",
   [QUESTS_PATH]: "Who gives each quest, what to do, what you get.",
   [DUNGEONS_PAGE_PATH]: "Levels, entrances, quests, bosses and loot.",
+  [TALENTS_PATH]: "Plan a talent build at any level and share it.",
 };
 
 /** The menu's route inside the WoW stack. */

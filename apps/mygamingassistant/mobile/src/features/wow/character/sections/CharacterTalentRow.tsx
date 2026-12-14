@@ -3,6 +3,7 @@ import type { CharacterTalentListEntry } from "@mygamingassistant/api-client/wow
 import { MIN_TOUCH_TARGET, useTheme } from "@platform/mobile";
 import { Pressable, Text, View } from "react-native";
 import { CHARACTER_ITEM_ICON_SIZE, CHARACTER_MESSAGES, CHARACTER_TEST_IDS } from "../../../../constants/wowCharacter";
+import { TALENT_MESSAGES } from "../../../../constants/wowTalents";
 import GameIcon from "../../shared/GameIcon";
 
 interface CharacterTalentRowProps {
@@ -35,7 +36,7 @@ export default function CharacterTalentRow({ entry, onOpen }: CharacterTalentRow
       <GameIcon icon={fileIcon(talent.icon)} size={CHARACTER_ITEM_ICON_SIZE} />
       <View style={{ flex: 1 }}>
         <Text style={{ fontSize: fontSize.md, fontWeight: "600", color: colors.foreground }}>{talent.name}</Text>
-        <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>{CHARACTER_MESSAGES.talentRank(rank, maxRank)}</Text>
+        <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>{TALENT_MESSAGES.rank(rank, maxRank)}</Text>
       </View>
     </Pressable>
   );

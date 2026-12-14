@@ -4,6 +4,7 @@ import { loadRaces } from "@mygamingassistant/api-client/wow/lib/races/loadRaces
 import type { ClassChanges } from "@mygamingassistant/api-client/wow/types/changes/classChanges";
 import { act, fireEvent, screen, within } from "@testing-library/react-native";
 import { router } from "expo-router";
+import { CLASS_CHANGES_PREVIEW } from "../src/constants/wowClasses";
 import { renderApp } from "../test-support/renderApp";
 
 jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
@@ -97,14 +98,17 @@ describe("a class", () => {
   it("links to the pages the app has, and no other", async () => {
     await renderApp("/wow-forever/classes/mage");
     await screen.findByText(/changed talents$/);
-    // Of the class's tools, only the spellbook, the macros, the downrank calculator and the two changes lists are in the app.
+    // Of the class's tools, only the spellbook, the talents, the macros, the downrank calculator and the two changes lists are in the app.
     expect(screen.getByRole("button", { name: /^Spell changes vs Classic/ })).toBeTruthy();
     expect(screen.getByRole("button", { name: /^Talent changes vs Classic/ })).toBeTruthy();
     expect(screen.getByRole("button", { name: /^Mage spellbook/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Mage talents/ })).toBeTruthy();
     expect(screen.getByRole("button", { name: /^Downrank calculator/ })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /^(Mage talents|Find class trainers)/ })).toBeNull();
-    // Only the two "See all in Changes" links, now that the app has that page.
-    expect(screen.getAllByRole("link").map((link) => within(link).getByText(/./).props.children)).toEqual(["See all in Changes →", "See all in Changes →"]);
+    expect(screen.queryByRole("button", { name: /^Find class trainers/ })).toBeNull();
+    // The two "See all in Changes" links, now that the app has that page, and the talents' names, which open the calculator.
+    const links = screen.getAllByRole("link").map((link) => within(link).getByText(/./).props.children);
+    expect(links.filter((text) => text === "See all in Changes →")).toHaveLength(2);
+    expect(links).toHaveLength(2 + CLASS_CHANGES_PREVIEW);
   });
 
   it("says when nothing changed", async () => {

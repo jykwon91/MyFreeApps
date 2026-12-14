@@ -1,5 +1,6 @@
 import type { TalentBuild } from "./talentBuild";
 import type { TalentBuildSnapshot } from "./talentBuildSnapshot";
+import type { TalentChangeResult } from "./talentChangeResult";
 import type { TalentOrderEntry } from "./talentOrderEntry";
 
 /** The calculator's build, level and spend order — all kept in the URL. */
@@ -16,8 +17,9 @@ export interface TalentBuildState {
    * (old links without `?o=` show the build only).
    */
   order: readonly TalentOrderEntry[] | null;
-  add: (tree: number, talent: number) => void;
-  remove: (tree: number, talent: number) => void;
+  /** Says what the point did, or why it was refused (a refused change writes nothing). */
+  add: (tree: number, talent: number) => TalentChangeResult;
+  remove: (tree: number, talent: number) => TalentChangeResult;
   setLevel: (level: number) => void;
   reset: () => void;
   /** Writes a build, level and order taken earlier (Reset's Undo). */

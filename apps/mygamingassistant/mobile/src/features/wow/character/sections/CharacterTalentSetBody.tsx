@@ -17,10 +17,10 @@ import { SegmentedControl, useAnnouncement, useTheme } from "@platform/mobile";
 import { useMemo, useState } from "react";
 import { Text, View } from "react-native";
 import { CHARACTER_MESSAGES, CHARACTER_TEST_IDS } from "../../../../constants/wowCharacter";
+import TalentRankSheet from "../../talents/TalentRankSheet";
 import TextLink from "../../shared/TextLink";
 import WowLink from "../../shared/WowLink";
 import CharacterTalentList from "./CharacterTalentList";
-import CharacterTalentSheet from "./CharacterTalentSheet";
 
 interface CharacterTalentSetBodyProps {
   classId: WowClassId;
@@ -67,7 +67,7 @@ export default function CharacterTalentSetBody({ classId, trees, group, level }:
       ) : null}
       {set.unknown > 0 ? <Text style={{ fontSize: fontSize.xs, color: colors.mutedForeground }}>{CHARACTER_COPY.unknownTalents(formatUnknownTalents(set.unknown))}</Text> : null}
       {/* Made on the first tap and kept, so it can slide away: a sheet, even shut, listens to the phone. */}
-      {opened ? <CharacterTalentSheet entry={opened} isOpen={isSheetOpen} onClose={() => setIsSheetOpen(false)} /> : null}
+      {opened ? <TalentRankSheet isOpen={isSheetOpen} onClose={() => setIsSheetOpen(false)} rank={opened.rank} talent={opened.talent} testID={CHARACTER_TEST_IDS.talentDetails} /> : null}
     </View>
   );
 }

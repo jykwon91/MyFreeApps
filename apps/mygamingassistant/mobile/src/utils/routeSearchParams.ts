@@ -11,14 +11,24 @@ export function toSearchParams(routeParams: RouteParams): URLSearchParams {
   return params;
 }
 
-/** What to hand `router.setParams` to turn the query `prev` into `next`: a dropped key is set to undefined. */
+/** What to hand `setParams` to turn the query `prev` into `next`: only the keys that differ, a dropped one set to undefined. */
 export function routeParamsPatch(prev: URLSearchParams, next: URLSearchParams): Record<string, string | undefined> {
   const patch: Record<string, string | undefined> = {};
   prev.forEach((_value, key) => {
-    patch[key] = undefined;
+    if (!next.has(key)) patch[key] = undefined;
   });
   next.forEach((value, key) => {
-    patch[key] = value;
+    if (prev.get(key) !== value) patch[key] = value;
   });
   return patch;
+}
+
+/** A query as one string whatever its key order, to tell whether two are the same. */
+export function queryKey(params: URLSearchParams): string {
+  return [...params.entries()].map(([key, value]) => `${key}=${value}`).sort().join("&");
+}
+
+/** Whether `params` already holds what `patch` sets: each key at its value, a dropped key absent. */
+export function holdsPatch(params: URLSearchParams, patch: Record<string, string | undefined>): boolean {
+  return Object.entries(patch).every(([key, value]) => (value === undefined ? !params.has(key) : params.get(key) === value));
 }
