@@ -201,6 +201,7 @@
 "17050":{"drop":{"world":false,"levels":[52,52],"mobs":[["Mith'rethis the Enchanter",52,52,19.8,1425,"Jintha'Alor",63.9,77.6,"rare"]],"more":0,"zones":[1425]}},
 "17690":{"quests":[7161]},
 "17754":{"instance":{"mobs":[["Lord Vyletongue",47,47,33.3,349,"boss"]],"more":0}},
+"18202":{"drop":{"world":false,"levels":[63,63],"mobs":[["Azuregos",63,63,6.3,1447,"Lake Mennar",53.3,80.4,"elite"]],"more":0,"zones":[1447]}},
 "18394":{"instance":{"mobs":[["Immol'thar",61,61,20.0,429,"boss"]],"more":0}},
 "18458":{"instance":{"mobs":[["Guard Fengus",59,59,12.5,429,"boss"],["Guard Mol'dar",59,59,7.5,429,"boss"],["Guard Slip'kik",59,59,7.5,429,"boss"]],"more":0}},
 "18522":{"instance":{"mobs":[["King Gordok",62,62,25.0,429,"boss"]],"more":0}},

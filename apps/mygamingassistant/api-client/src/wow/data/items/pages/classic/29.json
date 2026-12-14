@@ -198,6 +198,7 @@
 "15965":{"drop":{"world":true,"levels":[44,51],"mobs":[["The Reak",49,49,0.4,1425,"Skulk Rock",58.9,43.1,"rare"]],"more":0,"zones":[1425]}},
 "16605":{"quests":[5624,5625]},
 "16733":{"instance":{"mobs":[["Warchief Rend Blackhand",62,62,19.8,229,"boss"]],"more":0}},
+"18205":{"instance":{"mobs":[["Onyxia",63,63,8.3,249,"boss"]],"more":0}},
 "18397":{"instance":{"mobs":[["Magister Kalendris",60,60,20.0,429,"boss"]],"more":0}},
 "18461":{"vendors":[[12799,"Sergeant Ba'sha","Accessories Quartermaster",1454,"",41.5,68.6,"H",0,0]]},
 "18525":{"instance":{"mobs":[["King Gordok",62,62,25.0,429,"boss"]],"more":0}},

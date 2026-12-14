@@ -8,7 +8,7 @@ milliseconds (`MeleeBaseAttackTime`), the three places it spawns most
 (`creature`: seasonal-event spawns left out; a continent spawn is placed on the
 World Map, an instance spawn keeps its instance map) and the pet ability ranks
 it teaches. The ranks are its `PetSpellDataId` looked up in the Classic Era
-client's `CreatureSpellData` (wow_classic_era 1.15.9.70576, wago.tools). A beast
+client's `CreatureSpellData` (wow_classic_era 1.15.9.71313, wago.tools). A beast
 with no spawn is left out.
 
 Derived from [cmangos classic-db](https://github.com/cmangos/classic-db) at

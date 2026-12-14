@@ -193,6 +193,7 @@
 "15990":{"drop":{"world":true,"levels":[34,46],"mobs":[["Ironeye the Invincible",37,37,0.2,1441,"The Shimmering Flats",87.2,78.4,"rare"]],"more":0,"zones":[1441]}},
 "16694":{"instance":{"mobs":[["Baron Rivendare",62,62,11.1,329,"boss"]],"more":0}},
 "16886":{"quests":[6922]},
+"17078":{"instance":{"mobs":[["Onyxia",63,63,8.3,249,"boss"]],"more":0}},
 "17718":{"instance":{"mobs":[["Tinkerer Gizlock",50,50,33.3,349,"boss"]],"more":0}},
 "18102":{"instance":{"mobs":[["Warchief Rend Blackhand",62,62,19.8,229,"boss"]],"more":0}},
 "18742":{"instance":{"mobs":[["Balzaphon",60,60,0.1,329,""]],"more":0}},

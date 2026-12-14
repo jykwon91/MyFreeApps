@@ -1,4 +1,4 @@
-{"category":"zones","build":"1.60.1.71037","entries":[
+{"category":"zones","build":"1.60.1.71346","entries":[
 {"key":"zone:2482","kind":"new","name":"Mount Hyjal","summary":"New zone.","link":["map",2482],"since":null},
 {"key":"zone:2521","kind":"new","name":"Zephras Isle","summary":"New zone.","link":["map",2521],"since":null},
 {"key":"zone:2524","kind":"new","name":"Darkspear Islands","summary":"New area.","since":null},
@@ -8,6 +8,7 @@
 {"key":"map:2970","kind":"new","name":"The Drowned City","summary":"New dungeon.","since":"1.60.1.70888"},
 {"key":"map:2974","kind":"new","name":"Blackmaw Hold","summary":"New dungeon.","since":"1.60.1.70888"},
 {"key":"map:2980","kind":"new","name":"Dalaran City","summary":"New world map.","since":null},
+{"key":"map:2981","kind":"new","name":"Hyjal Summit","summary":"New raid.","since":"1.60.1.71346"},
 {"key":"map:2994","kind":"new","name":"Alcaz Prison","summary":"New dungeon.","since":"1.60.1.70888"},
 {"key":"map:2995","kind":"new","name":"Hyjal Crater","summary":"New world map.","since":null},
 {"key":"map:2996","kind":"new","name":"Warsong Gulch (Winter)","summary":"New world map.","since":null},
@@ -17,6 +18,7 @@
 {"key":"map:3005","kind":"new","name":"Battle for Gilneas","summary":"New battleground.","since":null},
 {"key":"map:3021","kind":"new","name":"Eastern Kingdoms Preserved","summary":"New world map.","since":null},
 {"key":"map:3039","kind":"new","name":"Krol'dok Stronghold","summary":"New dungeon.","since":"1.60.1.70888"},
+{"key":"map:3052","kind":"new","name":"The Barrow Deeps","summary":"New raid.","since":"1.60.1.71346"},
 {"key":"map:3065","kind":"new","name":"The Hall of Thanes","summary":"New dungeon.","since":null},
 {"key":"map:3109","kind":"new","name":"Manor Mistmantle","summary":"New dungeon.","since":null},
 {"key":"map:3217","kind":"new","name":"Dalaran Skycuter","summary":"New world map.","since":null},

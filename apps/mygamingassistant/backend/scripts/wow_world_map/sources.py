@@ -33,12 +33,12 @@ CMANGOS_DUMP_URL = (
 )
 
 WAGO_BRANCH = "wowf"  # WoW Forever's own client product (1.60.x). `python -m scripts.wow_refresh` moves the build.
-WAGO_BUILD = "1.60.1.71037"
+WAGO_BUILD = "1.60.1.71346"
 
 # The Forever client ships only some instance-entrance area triggers. The rest
 # come from the Classic Era client: see `area_triggers`.
 WAGO_ERA_BRANCH = "wow_classic_era"
-WAGO_ERA_BUILD = "1.15.9.70576"
+WAGO_ERA_BUILD = "1.15.9.71313"
 
 # Record layouts of the client tables, for decoding the game's own hotfix cache.
 WOWDBDEFS_REPO = "wowdev/WoWDBDefs"
