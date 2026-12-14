@@ -1,16 +1,20 @@
 import clsx from "clsx";
+import { checkedProvenanceTag } from "@mygamingassistant/api-client/wow/data/provenance/noSourceTags";
 import { PROVENANCE_ICON } from "@mygamingassistant/api-client/wow/data/provenance/provenanceIcons";
 import { PROVENANCE_LABEL } from "@mygamingassistant/api-client/wow/data/provenance/provenanceLabels";
 import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
 import type { ProvenanceTag } from "@mygamingassistant/api-client/wow/types/provenance/provenanceTag";
 import { WOW_SYMBOLS } from "@/games/wow-forever/web/wowSymbols";
 
-interface ProvenanceChipProps extends Pick<ProvenanceTag, "provenance" | "date"> {
+interface ProvenanceChipProps {
+  /** A whole tag, so a "No Forever source" chip always comes with its evidence. */
+  tag: ProvenanceTag;
   className?: string;
 }
 
 /** The look of a provenance badge: icon + word in a neutral outline that never wraps. Unconfirmed is dashed. */
-export default function ProvenanceChip({ provenance, date, className }: ProvenanceChipProps) {
+export default function ProvenanceChip({ tag, className }: ProvenanceChipProps) {
+  const { provenance, date } = checkedProvenanceTag(tag);
   const Icon = WOW_SYMBOLS[PROVENANCE_ICON[provenance]];
   return (
     <span

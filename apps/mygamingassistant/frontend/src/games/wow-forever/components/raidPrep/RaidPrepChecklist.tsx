@@ -130,7 +130,7 @@ export default function RaidPrepChecklist({ raid, prep, sources, settings, onCha
       <RaidPrepSection {...section("group")}>
         <div className="space-y-2 rounded-xl border bg-card p-3 text-sm">
           <p>
-            Blizzard publishes no required composition. Rules of thumb: <ProvenanceBadge {...RAID_PREP_PROOF.classicAdvice} />
+            Blizzard publishes no required composition. Rules of thumb: <ProvenanceBadge {...RAID_PREP_PROOF.raidingAdvice} />
           </p>
           <ul className="list-disc pl-5">
             {RAID_GROUP_NOTES[raid.size].map((note) => (

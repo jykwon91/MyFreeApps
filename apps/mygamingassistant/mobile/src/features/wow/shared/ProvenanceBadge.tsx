@@ -1,4 +1,5 @@
 import { PROVENANCE_BADGE_HINT, PROVENANCE_DESCRIPTION, PROVENANCE_LABEL } from "@mygamingassistant/api-client/wow/data/provenance/provenanceLabels";
+import { checkedProvenanceTag } from "@mygamingassistant/api-client/wow/data/provenance/noSourceTags";
 import type { ProvenanceTag } from "@mygamingassistant/api-client/wow/types/provenance/provenanceTag";
 import { SheetHeader, SheetModal, SheetScrollView, useTheme } from "@platform/mobile";
 import { useState } from "react";
@@ -7,7 +8,9 @@ import { PROVENANCE_BADGE_HIT_SLOP, PROVENANCE_SHEET_MESSAGES } from "../../../c
 import ProvenanceChip from "./ProvenanceChip";
 
 /** Where one fact comes from. A tap says what the tag means. */
-export default function ProvenanceBadge({ provenance, detail, date }: ProvenanceTag) {
+export default function ProvenanceBadge(props: ProvenanceTag) {
+  const tag = checkedProvenanceTag(props);
+  const { provenance, detail, date } = tag;
   const { colors, spacing, fontSize } = useTheme();
   const [isOpen, setIsOpen] = useState(false);
   // Long lists carry hundreds of tags, and a sheet, even closed, listens to the phone: it's made on the first tap, and
@@ -29,7 +32,7 @@ export default function ProvenanceBadge({ provenance, detail, date }: Provenance
         }}
         style={({ pressed }) => ({ alignSelf: "flex-start", opacity: pressed ? 0.6 : 1 })}
       >
-        <ProvenanceChip provenance={provenance} />
+        <ProvenanceChip tag={tag} />
       </Pressable>
       {wasOpened ? (
         <SheetModal isOpen={isOpen} onRequestClose={() => setIsOpen(false)}>

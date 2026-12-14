@@ -66,7 +66,7 @@ export default function ItemHowToGet({ page, faction, zoneId, level }: ItemHowTo
       </h2>
       {sections.length ? (
         sections.map((section) => (
-          <ItemSourceSection key={section} title={ITEM_SOURCE_TITLES[section]} provenance={itemSectionProvenance(section)}>
+          <ItemSourceSection key={section} title={ITEM_SOURCE_TITLES[section]} tag={itemSectionProvenance(section)}>
             {body(section)}
           </ItemSourceSection>
         ))

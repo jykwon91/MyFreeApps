@@ -11,7 +11,7 @@ import type { AskGoldInput } from "../../../types/ask/askGoldInput";
 import type { AskSpotRow } from "../../../types/ask/askSpotRow";
 import type { AskToolData } from "../../../types/ask/askToolData";
 import type { AskToolOutcome } from "../../../types/ask/askToolOutcome";
-import { PROVENANCE } from "../../../types/provenance/provenance";
+import { CLASSIC_TAG } from "../../../data/provenance/provenanceTags";
 
 function place(farm: GoldFarm): string {
   return farm.subzone ? `${farm.subzone}, ${farm.zone}` : farm.zone;
@@ -36,7 +36,7 @@ function spotRow(farm: GoldFarm, n: number, skinning: boolean): AskSpotRow {
     zoneName: farm.zone,
     x: farm.x,
     y: farm.y,
-    provenance: { provenance: PROVENANCE.classic },
+    provenance: CLASSIC_TAG,
     mapHref: null,
   };
 }

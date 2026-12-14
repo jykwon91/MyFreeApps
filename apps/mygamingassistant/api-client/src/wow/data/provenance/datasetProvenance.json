@@ -1,0 +1,1516 @@
+{
+  "generatedBy": "python -m scripts.wow_provenance",
+  "pinnedClientBuild": "1.60.1.71346",
+  "pinnedRefreshedOn": "2026-12-14",
+  "newestKnownClientBuild": "1.60.1.71427",
+  "newestKnownOn": "2026-12-14",
+  "foreverTableCheck": {
+    "branch": "wowf",
+    "build": "1.60.1.71427",
+    "checkedOn": "2026-12-14",
+    "tablesNotFound": [
+      "JournalEncounter",
+      "JournalEncounterItem",
+      "JournalInstance",
+      "NPCVendor",
+      "TrainerAbility",
+      "Vendor"
+    ],
+    "tablesFound": [
+      "AreaPOI",
+      "ContentTuning",
+      "CreatureDifficulty",
+      "ItemSparse",
+      "LFGDungeons",
+      "QuestLineXQuest",
+      "SkillLineAbility",
+      "TaxiNodes"
+    ]
+  },
+  "datasets": [
+    {
+      "name": "advisor/cooldownCrafts.json",
+      "files": 1,
+      "source": "Forever client",
+      "role": "primary",
+      "builtFrom": "1.60.1.71346",
+      "builtFromBasis": "refresh pin",
+      "verifiedAgainst": null
+    },
+    {
+      "name": "advisor/professionRecipes.json",
+      "files": 1,
+      "source": "Blizzard API",
+      "role": "primary",
+      "builtFrom": "1.60.1.70399",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null
+    },
+    {
+      "name": "advisor/questRewards.json",
+      "files": 1,
+      "source": "Blizzard API",
+      "role": "primary",
+      "builtFrom": "1.60.1.70399",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null
+    },
+    {
+      "name": "advisor/valuableSpells.json",
+      "files": 1,
+      "source": "hand-written",
+      "role": "primary",
+      "builtFrom": null,
+      "builtFromBasis": "none",
+      "verifiedAgainst": null,
+      "sourceNote": "the mount spell id each class quest teaches, kept by hand"
+    },
+    {
+      "name": "changes/classic/spells.json",
+      "files": 1,
+      "source": "Classic Era client",
+      "role": "classic comparison side",
+      "builtFrom": "Classic Era client (build not recorded in the file)",
+      "builtFromBasis": "folder README",
+      "verifiedAgainst": null,
+      "sourceNote": "the Classic Era side of the spell differences, from the Classic Era client"
+    },
+    {
+      "name": "changes/classic/talents.json",
+      "files": 1,
+      "source": "Classic Era client",
+      "role": "classic comparison side",
+      "builtFrom": "Classic Era client (build not recorded in the file)",
+      "builtFromBasis": "folder README",
+      "verifiedAgainst": null,
+      "sourceNote": "the Classic Era side of the talent differences, from the Classic Era client"
+    },
+    {
+      "name": "changes/index.json",
+      "files": 1,
+      "source": "Forever client",
+      "role": "primary",
+      "builtFrom": "1.60.1.71346",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null
+    },
+    {
+      "name": "changes/items.json",
+      "files": 1,
+      "source": "Forever client",
+      "role": "primary",
+      "builtFrom": "1.60.1.71346",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null,
+      "sourceNote": "item differences between the Forever and Classic Era clients, diffed by the changes generator"
+    },
+    {
+      "name": "changes/itemsNew.json",
+      "files": 1,
+      "source": "Forever client",
+      "role": "primary",
+      "builtFrom": "1.60.1.71346",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null,
+      "sourceNote": "items new in Forever, diffed against the Classic Era client by the changes generator"
+    },
+    {
+      "name": "changes/quests.json",
+      "files": 1,
+      "source": "Forever client",
+      "role": "primary",
+      "builtFrom": "1.60.1.71346",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null,
+      "sourceNote": "quest differences between the Forever and Classic Era clients, diffed by the changes generator"
+    },
+    {
+      "name": "changes/zones.json",
+      "files": 1,
+      "source": "Forever client",
+      "role": "primary",
+      "builtFrom": "1.60.1.71346",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null,
+      "sourceNote": "zone differences between the Forever and Classic Era clients, diffed by the changes generator"
+    },
+    {
+      "name": "character/recipeColors.json",
+      "files": 1,
+      "source": "Forever client",
+      "role": "primary",
+      "builtFrom": "1.60.1.71346",
+      "builtFromBasis": "refresh pin",
+      "verifiedAgainst": null,
+      "sourceNote": "written by the professions generator from the client's recipe tables"
+    },
+    {
+      "name": "character/recipeSpells.json",
+      "files": 1,
+      "source": "Forever client",
+      "role": "primary",
+      "builtFrom": "1.60.1.71346",
+      "builtFromBasis": "refresh pin",
+      "verifiedAgainst": null,
+      "sourceNote": "written by the professions generator from the client's recipe tables"
+    },
+    {
+      "name": "character/reputationGroups.json",
+      "files": 1,
+      "source": "Blizzard API",
+      "role": "primary",
+      "builtFrom": "1.60.1.70399",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null,
+      "sourceNote": "faction groups read from the Game Data API"
+    },
+    {
+      "name": "classes/classDetails.json",
+      "files": 1,
+      "source": "Forever client",
+      "role": "primary",
+      "builtFrom": "1.60.1.71346",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null
+    },
+    {
+      "name": "downrank/classic/ranks.json",
+      "files": 1,
+      "source": "Classic db",
+      "role": "classic fallback",
+      "builtFrom": "cmangos classic-db ec4f596146be",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null,
+      "foreverTables": "no Forever client table was checked for this dataset"
+    },
+    {
+      "name": "downrank/spells.json",
+      "files": 1,
+      "source": "Forever client",
+      "role": "primary",
+      "builtFrom": "1.60.1.71346",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null
+    },
+    {
+      "name": "dungeonQuestsAddon/journalArt.json",
+      "files": 1,
+      "source": "Forever client",
+      "role": "primary",
+      "builtFrom": "1.60.1.71346",
+      "builtFromBasis": "refresh pin",
+      "verifiedAgainst": null,
+      "sourceNote": "dungeon journal art ids from the client"
+    },
+    {
+      "name": "dungeonQuestsAddon/tierZeroSets.json",
+      "files": 1,
+      "source": "Forever client",
+      "role": "primary",
+      "builtFrom": "1.60.1.71346",
+      "builtFromBasis": "refresh pin",
+      "verifiedAgainst": null
+    },
+    {
+      "name": "dungeons/classic/bossLoot.json",
+      "files": 1,
+      "source": "Classic db",
+      "role": "classic fallback",
+      "builtFrom": "cmangos classic-db ec4f596146be",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null,
+      "foreverTables": {
+        "notFound": [
+          "JournalEncounter",
+          "JournalEncounterItem",
+          "JournalInstance"
+        ],
+        "found": []
+      }
+    },
+    {
+      "name": "dungeons/classic/dungeonQuests.json",
+      "files": 1,
+      "source": "Classic db",
+      "role": "classic fallback",
+      "builtFrom": "cmangos classic-db ec4f596146be",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null,
+      "foreverTables": {
+        "notFound": [],
+        "found": [
+          "QuestLineXQuest"
+        ]
+      }
+    },
+    {
+      "name": "dungeons/classic/entryRequirements.json",
+      "files": 1,
+      "source": "Classic db",
+      "role": "classic fallback",
+      "builtFrom": "cmangos classic-db ec4f596146be",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null,
+      "foreverTables": {
+        "notFound": [],
+        "found": [
+          "LFGDungeons",
+          "ContentTuning"
+        ]
+      }
+    },
+    {
+      "name": "dungeons/dungeonFacts.json",
+      "files": 1,
+      "source": "Forever client",
+      "role": "primary",
+      "builtFrom": "1.60.1.71346",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null
+    },
+    {
+      "name": "dungeons/dungeonQuestsSeen.json",
+      "files": 1,
+      "source": "In-game capture",
+      "role": "primary",
+      "builtFrom": "1.60.1.71346",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null
+    },
+    {
+      "name": "dungeons/foreverDungeonQuests.json",
+      "files": 1,
+      "source": "Blizzard API",
+      "role": "primary",
+      "builtFrom": "1.60.1.70399",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null
+    },
+    {
+      "name": "dungeons/lootItems.json",
+      "files": 1,
+      "source": "Forever client",
+      "role": "primary",
+      "builtFrom": "1.60.1.71346",
+      "builtFromBasis": "file",
+      "verifiedAgainst": {
+        "against": "Blizzard Game Data API, static-forever-us, /data/wow/item/{id}",
+        "apiBuild": "1.60.1.70399",
+        "verifiedOn": "2026-12-14",
+        "fields": [
+          "name",
+          "slot"
+        ],
+        "checked": 1000
+      }
+    },
+    {
+      "name": "explore/explore.json",
+      "files": 1,
+      "source": "Forever client",
+      "role": "primary",
+      "builtFrom": "1.60.1.71346",
+      "builtFromBasis": "refresh pin",
+      "verifiedAgainst": null
+    },
+    {
+      "name": "farm/classic/farmDrops.json",
+      "files": 1,
+      "source": "Classic db",
+      "role": "classic fallback",
+      "builtFrom": "cmangos classic-db ec4f596146be",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null,
+      "foreverTables": "no Forever client table was checked for this dataset"
+    },
+    {
+      "name": "food/classic/recipeSources.json",
+      "files": 1,
+      "source": "Classic db",
+      "role": "classic fallback",
+      "builtFrom": "cmangos classic-db ec4f596146be",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null,
+      "foreverTables": {
+        "notFound": [
+          "Vendor",
+          "NPCVendor"
+        ],
+        "found": []
+      }
+    },
+    {
+      "name": "food/classic/trainerSkills.json",
+      "files": 1,
+      "source": "Classic db",
+      "role": "classic fallback",
+      "builtFrom": "cmangos classic-db ec4f596146be",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null,
+      "foreverTables": {
+        "notFound": [
+          "TrainerAbility"
+        ],
+        "found": [
+          "SkillLineAbility"
+        ]
+      }
+    },
+    {
+      "name": "food/consumables.json",
+      "files": 1,
+      "source": "Forever client",
+      "role": "primary",
+      "builtFrom": "1.60.1.71346",
+      "builtFromBasis": "refresh pin",
+      "verifiedAgainst": null
+    },
+    {
+      "name": "food/foods.json",
+      "files": 1,
+      "source": "Forever client",
+      "role": "primary",
+      "builtFrom": "1.60.1.71346",
+      "builtFromBasis": "refresh pin",
+      "verifiedAgainst": null
+    },
+    {
+      "name": "gear/classic/gearSources.json",
+      "files": 1,
+      "source": "Classic db",
+      "role": "classic fallback",
+      "builtFrom": "cmangos classic-db ec4f596146be",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null,
+      "foreverTables": {
+        "notFound": [
+          "JournalEncounterItem"
+        ],
+        "found": []
+      }
+    },
+    {
+      "name": "gear/gearFacts.json",
+      "files": 1,
+      "source": "Forever client",
+      "role": "primary",
+      "builtFrom": "1.60.1.71346",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null
+    },
+    {
+      "name": "gold/classic/goldFarms.json",
+      "files": 1,
+      "source": "Classic db",
+      "role": "classic fallback",
+      "builtFrom": "cmangos classic-db ec4f596146be",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null,
+      "foreverTables": "no Forever client table was checked for this dataset"
+    },
+    {
+      "name": "guild/talentTrees.json",
+      "files": 1,
+      "source": "Blizzard API",
+      "role": "primary",
+      "builtFrom": null,
+      "builtFromBasis": "not recorded",
+      "verifiedAgainst": null,
+      "sourceNote": "talent trees, read from the Game Data API"
+    },
+    {
+      "name": "hunterPets/classic/tamableBeasts.json",
+      "files": 1,
+      "source": "Classic db",
+      "role": "classic fallback",
+      "builtFrom": "cmangos classic-db ec4f596146be",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null,
+      "foreverTables": "no Forever client table was checked for this dataset"
+    },
+    {
+      "name": "hunterPets/hunterPets.json",
+      "files": 1,
+      "source": "Forever client",
+      "role": "primary",
+      "builtFrom": "1.60.1.71346",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null
+    },
+    {
+      "name": "icons/wowIconBuild.json",
+      "files": 1,
+      "source": "Forever client",
+      "role": "primary",
+      "builtFrom": "1.60.1.71346",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null,
+      "sourceNote": "the client build the icon pictures were cut from"
+    },
+    {
+      "name": "icons/wowIcons.json",
+      "files": 1,
+      "source": "Forever client",
+      "role": "primary",
+      "builtFrom": "1.60.1.71346",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null
+    },
+    {
+      "name": "items/classic/randomSuffixItems.json",
+      "files": 1,
+      "source": "Classic db",
+      "role": "classic fallback",
+      "builtFrom": "cmangos classic-db ec4f596146be",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null,
+      "foreverTables": "no Forever client table was checked for this dataset"
+    },
+    {
+      "name": "items/itemCategories.json",
+      "files": 1,
+      "source": "Forever client",
+      "role": "primary",
+      "builtFrom": "1.60.1.71346",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null
+    },
+    {
+      "name": "items/itemIndex.json",
+      "files": 1,
+      "source": "Forever client",
+      "role": "primary",
+      "builtFrom": "1.60.1.71346",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null
+    },
+    {
+      "name": "items/items.json",
+      "files": 1,
+      "source": "Forever client",
+      "role": "primary",
+      "builtFrom": "1.60.1.71346",
+      "builtFromBasis": "file",
+      "verifiedAgainst": {
+        "against": "Blizzard Game Data API, static-forever-us, /data/wow/item/{id}",
+        "apiBuild": "1.60.1.70399",
+        "verifiedOn": "2026-12-14",
+        "fields": [
+          "armor",
+          "itemLevel",
+          "name",
+          "quality",
+          "requiredLevel",
+          "slot",
+          "stats",
+          "weapon"
+        ],
+        "checked": 10889
+      }
+    },
+    {
+      "name": "items/otherItems.json",
+      "files": 1,
+      "source": "Forever client",
+      "role": "primary",
+      "builtFrom": "1.60.1.71346",
+      "builtFromBasis": "file",
+      "verifiedAgainst": {
+        "against": "Blizzard Game Data API, static-forever-us, /data/wow/item/{id}",
+        "apiBuild": "1.60.1.70399",
+        "verifiedOn": "2026-12-14",
+        "fields": [
+          "armor",
+          "name",
+          "price",
+          "quality",
+          "reputation",
+          "requiredLevel",
+          "slot"
+        ],
+        "checked": 56
+      }
+    },
+    {
+      "name": "items/pages/NN.json",
+      "files": 64,
+      "source": "Forever client",
+      "role": "primary",
+      "builtFrom": "1.60.1.71346",
+      "builtFromBasis": "file",
+      "verifiedAgainst": {
+        "against": "Blizzard Game Data API, static-forever-us, /data/wow/item/{id}",
+        "apiBuild": "1.60.1.70399",
+        "verifiedOn": "2026-12-14",
+        "fields": [
+          "price"
+        ],
+        "checked": 9682
+      }
+    },
+    {
+      "name": "items/pages/classic/NN.json",
+      "files": 64,
+      "source": "Classic db",
+      "role": "classic fallback",
+      "builtFrom": "cmangos classic-db ec4f596146be",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null,
+      "foreverTables": {
+        "notFound": [
+          "Vendor",
+          "NPCVendor",
+          "JournalEncounterItem"
+        ],
+        "found": []
+      }
+    },
+    {
+      "name": "items/pages/classic/unseen.json",
+      "files": 1,
+      "source": "Classic db",
+      "role": "classic fallback",
+      "builtFrom": "cmangos classic-db ec4f596146be",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null,
+      "foreverTables": "no Forever client table was checked for this dataset"
+    },
+    {
+      "name": "legacy/legacy.json",
+      "files": 1,
+      "source": "Forever client",
+      "role": "primary",
+      "builtFrom": "1.60.1.71346",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null
+    },
+    {
+      "name": "library/library.json",
+      "files": 1,
+      "source": "Forever client",
+      "role": "primary",
+      "builtFrom": "1.60.1.71346",
+      "builtFromBasis": "refresh pin",
+      "verifiedAgainst": null
+    },
+    {
+      "name": "lootAddon/creatureTypeShare.json",
+      "files": 1,
+      "source": "Classic db",
+      "role": "classic fallback",
+      "builtFrom": "cmangos classic-db ec4f596146be",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null,
+      "foreverTables": "no Forever client table was checked for this dataset"
+    },
+    {
+      "name": "lootAddon/itemEffects.json",
+      "files": 1,
+      "source": "Classic db",
+      "role": "classic fallback",
+      "builtFrom": "cmangos classic-db ec4f596146be",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null,
+      "foreverTables": "no Forever client table was checked for this dataset"
+    },
+    {
+      "name": "macros/macroNames.json",
+      "files": 1,
+      "source": "Forever client",
+      "role": "primary",
+      "builtFrom": "1.60.1.71346",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null
+    },
+    {
+      "name": "npcs/classic/npcSides.json",
+      "files": 1,
+      "source": "Classic db",
+      "role": "classic fallback",
+      "builtFrom": "cmangos classic-db ec4f596146be",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null,
+      "foreverTables": "no Forever client table was checked for this dataset"
+    },
+    {
+      "name": "preBis/foreverQuests.json",
+      "files": 1,
+      "source": "Blizzard API",
+      "role": "primary",
+      "builtFrom": "1.60.1.70399",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null
+    },
+    {
+      "name": "professions/crafting/alchemy.json",
+      "files": 1,
+      "source": "Forever client",
+      "role": "primary",
+      "builtFrom": "1.60.1.71346",
+      "builtFromBasis": "refresh pin",
+      "verifiedAgainst": null
+    },
+    {
+      "name": "professions/crafting/blacksmithing.json",
+      "files": 1,
+      "source": "Forever client",
+      "role": "primary",
+      "builtFrom": "1.60.1.71346",
+      "builtFromBasis": "refresh pin",
+      "verifiedAgainst": null
+    },
+    {
+      "name": "professions/crafting/classic/disenchantTables.json",
+      "files": 1,
+      "source": "Classic db",
+      "role": "classic fallback",
+      "builtFrom": "cmangos classic-db ec4f596146be",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null,
+      "foreverTables": "no Forever client table was checked for this dataset"
+    },
+    {
+      "name": "professions/crafting/classic/skinning.json",
+      "files": 1,
+      "source": "Classic db",
+      "role": "classic fallback",
+      "builtFrom": "cmangos classic-db ec4f596146be",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null,
+      "foreverTables": "no Forever client table was checked for this dataset"
+    },
+    {
+      "name": "professions/crafting/classic/sources.json",
+      "files": 1,
+      "source": "Classic db",
+      "role": "classic fallback",
+      "builtFrom": "cmangos classic-db ec4f596146be",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null,
+      "foreverTables": {
+        "notFound": [
+          "Vendor",
+          "NPCVendor",
+          "JournalEncounterItem"
+        ],
+        "found": []
+      }
+    },
+    {
+      "name": "professions/crafting/classic/trainerNpcSpells.json",
+      "files": 1,
+      "source": "Classic db",
+      "role": "classic fallback",
+      "builtFrom": "cmangos classic-db ec4f596146be",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null,
+      "foreverTables": {
+        "notFound": [
+          "TrainerAbility"
+        ],
+        "found": []
+      }
+    },
+    {
+      "name": "professions/crafting/classic/trainerSkills.json",
+      "files": 1,
+      "source": "Classic db",
+      "role": "classic fallback",
+      "builtFrom": "cmangos classic-db ec4f596146be",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null,
+      "foreverTables": {
+        "notFound": [
+          "TrainerAbility"
+        ],
+        "found": [
+          "SkillLineAbility"
+        ]
+      }
+    },
+    {
+      "name": "professions/crafting/enchanting.json",
+      "files": 1,
+      "source": "Forever client",
+      "role": "primary",
+      "builtFrom": "1.60.1.71346",
+      "builtFromBasis": "refresh pin",
+      "verifiedAgainst": null
+    },
+    {
+      "name": "professions/crafting/engineering.json",
+      "files": 1,
+      "source": "Forever client",
+      "role": "primary",
+      "builtFrom": "1.60.1.71346",
+      "builtFromBasis": "refresh pin",
+      "verifiedAgainst": null
+    },
+    {
+      "name": "professions/crafting/firstaid.json",
+      "files": 1,
+      "source": "Forever client",
+      "role": "primary",
+      "builtFrom": "1.60.1.71346",
+      "builtFromBasis": "refresh pin",
+      "verifiedAgainst": null
+    },
+    {
+      "name": "professions/crafting/leatherworking.json",
+      "files": 1,
+      "source": "Forever client",
+      "role": "primary",
+      "builtFrom": "1.60.1.71346",
+      "builtFromBasis": "refresh pin",
+      "verifiedAgainst": null
+    },
+    {
+      "name": "professions/crafting/mining.json",
+      "files": 1,
+      "source": "Forever client",
+      "role": "primary",
+      "builtFrom": "1.60.1.71346",
+      "builtFromBasis": "refresh pin",
+      "verifiedAgainst": null
+    },
+    {
+      "name": "professions/crafting/recipeItems.json",
+      "files": 1,
+      "source": "Forever client",
+      "role": "primary",
+      "builtFrom": "1.60.1.71346",
+      "builtFromBasis": "refresh pin",
+      "verifiedAgainst": null,
+      "sourceNote": "recipe items from the client's item tables"
+    },
+    {
+      "name": "professions/crafting/tailoring.json",
+      "files": 1,
+      "source": "Forever client",
+      "role": "primary",
+      "builtFrom": "1.60.1.71346",
+      "builtFromBasis": "refresh pin",
+      "verifiedAgainst": null
+    },
+    {
+      "name": "professions/crates/crates.json",
+      "files": 1,
+      "source": "Blizzard API",
+      "role": "primary",
+      "builtFrom": "1.60.1.70399",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null,
+      "sourceNote": "crates and their bundles, read from the Game Data API"
+    },
+    {
+      "name": "professions/writs/writs.json",
+      "files": 1,
+      "source": "Blizzard API",
+      "role": "primary",
+      "builtFrom": "1.60.1.70399",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null,
+      "sourceNote": "writs, tiers and quests, read from the Game Data API"
+    },
+    {
+      "name": "quests/classic/NN.json",
+      "files": 64,
+      "source": "Classic db",
+      "role": "classic fallback",
+      "builtFrom": "cmangos classic-db ec4f596146be",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null,
+      "foreverTables": {
+        "notFound": [],
+        "found": [
+          "QuestLineXQuest"
+        ]
+      }
+    },
+    {
+      "name": "quests/questIndex.json",
+      "files": 1,
+      "source": "Forever client",
+      "role": "primary",
+      "builtFrom": "1.60.1.71346",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null,
+      "sourceNote": "a search index of the client's quests"
+    },
+    {
+      "name": "quests/questRewardItems.json",
+      "files": 1,
+      "source": "Forever client",
+      "role": "primary",
+      "builtFrom": "1.60.1.71346",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null
+    },
+    {
+      "name": "quests/questSeen.json",
+      "files": 1,
+      "source": "In-game capture",
+      "role": "primary",
+      "builtFrom": "1.60.1.71346",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null
+    },
+    {
+      "name": "races/classic/racials.json",
+      "files": 1,
+      "source": "Classic db",
+      "role": "classic comparison side",
+      "builtFrom": "cmangos classic-db ec4f596146be",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null
+    },
+    {
+      "name": "races/races.json",
+      "files": 1,
+      "source": "Forever client",
+      "role": "primary",
+      "builtFrom": "1.60.1.71346",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null
+    },
+    {
+      "name": "raidPrep/classic/sources.json",
+      "files": 1,
+      "source": "Classic db",
+      "role": "classic fallback",
+      "builtFrom": "cmangos classic-db ec4f596146be",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null,
+      "foreverTables": {
+        "notFound": [
+          "Vendor",
+          "NPCVendor"
+        ],
+        "found": []
+      }
+    },
+    {
+      "name": "raidPrep/raidPrep.json",
+      "files": 1,
+      "source": "Forever client",
+      "role": "primary",
+      "builtFrom": "1.60.1.70399, 1.60.1.71346",
+      "builtFromBasis": "file",
+      "verifiedAgainst": {
+        "against": "Blizzard Game Data API, static-forever-us, /data/wow/item/{id}",
+        "apiBuild": "1.60.1.70399",
+        "verifiedOn": "2026-12-14",
+        "fields": [
+          "name"
+        ],
+        "checked": 63
+      },
+      "sourceNote": "item facts from the client and the Game Data API; which consumables to list is our advice (backend/data/wow/raid_consumables.json)"
+    },
+    {
+      "name": "rares/classic/rareSpawns.json",
+      "files": 1,
+      "source": "Classic db",
+      "role": "classic fallback",
+      "builtFrom": "cmangos classic-db ec4f596146be",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null,
+      "foreverTables": {
+        "notFound": [],
+        "found": [
+          "CreatureDifficulty"
+        ]
+      }
+    },
+    {
+      "name": "rares/rares.json",
+      "files": 1,
+      "source": "In-game capture",
+      "role": "primary",
+      "builtFrom": null,
+      "builtFromBasis": "not recorded",
+      "verifiedAgainst": null,
+      "sourceNote": "the generator doesn't write the build it read"
+    },
+    {
+      "name": "reputation/classic/reputationRewardSources.json",
+      "files": 1,
+      "source": "Classic db",
+      "role": "classic fallback",
+      "builtFrom": "cmangos classic-db ec4f596146be",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null,
+      "foreverTables": "no Forever client table was checked for this dataset"
+    },
+    {
+      "name": "reputation/reputationRewards.json",
+      "files": 1,
+      "source": "Forever client",
+      "role": "primary",
+      "builtFrom": "1.60.1.71346",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null
+    },
+    {
+      "name": "spellbook/classic/druid.json",
+      "files": 1,
+      "source": "Classic db",
+      "role": "classic fallback",
+      "builtFrom": "cmangos classic-db ec4f596146be",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null,
+      "foreverTables": "no Forever client table was checked for this dataset"
+    },
+    {
+      "name": "spellbook/classic/hunter.json",
+      "files": 1,
+      "source": "Classic db",
+      "role": "classic fallback",
+      "builtFrom": "cmangos classic-db ec4f596146be",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null,
+      "foreverTables": "no Forever client table was checked for this dataset"
+    },
+    {
+      "name": "spellbook/classic/mage.json",
+      "files": 1,
+      "source": "Classic db",
+      "role": "classic fallback",
+      "builtFrom": "cmangos classic-db ec4f596146be",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null,
+      "foreverTables": "no Forever client table was checked for this dataset"
+    },
+    {
+      "name": "spellbook/classic/paladin.json",
+      "files": 1,
+      "source": "Classic db",
+      "role": "classic fallback",
+      "builtFrom": "cmangos classic-db ec4f596146be",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null,
+      "foreverTables": "no Forever client table was checked for this dataset"
+    },
+    {
+      "name": "spellbook/classic/priest.json",
+      "files": 1,
+      "source": "Classic db",
+      "role": "classic fallback",
+      "builtFrom": "cmangos classic-db ec4f596146be",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null,
+      "foreverTables": "no Forever client table was checked for this dataset"
+    },
+    {
+      "name": "spellbook/classic/rogue.json",
+      "files": 1,
+      "source": "Classic db",
+      "role": "classic fallback",
+      "builtFrom": "cmangos classic-db ec4f596146be",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null,
+      "foreverTables": "no Forever client table was checked for this dataset"
+    },
+    {
+      "name": "spellbook/classic/shaman.json",
+      "files": 1,
+      "source": "Classic db",
+      "role": "classic fallback",
+      "builtFrom": "cmangos classic-db ec4f596146be",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null,
+      "foreverTables": "no Forever client table was checked for this dataset"
+    },
+    {
+      "name": "spellbook/classic/warlock.json",
+      "files": 1,
+      "source": "Classic db",
+      "role": "classic fallback",
+      "builtFrom": "cmangos classic-db ec4f596146be",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null,
+      "foreverTables": "no Forever client table was checked for this dataset"
+    },
+    {
+      "name": "spellbook/classic/warrior.json",
+      "files": 1,
+      "source": "Classic db",
+      "role": "classic fallback",
+      "builtFrom": "cmangos classic-db ec4f596146be",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null,
+      "foreverTables": "no Forever client table was checked for this dataset"
+    },
+    {
+      "name": "spellbook/druid.json",
+      "files": 1,
+      "source": "Forever client",
+      "role": "primary",
+      "builtFrom": "1.60.1.71346",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null
+    },
+    {
+      "name": "spellbook/hunter.json",
+      "files": 1,
+      "source": "Forever client",
+      "role": "primary",
+      "builtFrom": "1.60.1.71346",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null
+    },
+    {
+      "name": "spellbook/mage.json",
+      "files": 1,
+      "source": "Forever client",
+      "role": "primary",
+      "builtFrom": "1.60.1.71346",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null
+    },
+    {
+      "name": "spellbook/paladin.json",
+      "files": 1,
+      "source": "Forever client",
+      "role": "primary",
+      "builtFrom": "1.60.1.71346",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null
+    },
+    {
+      "name": "spellbook/priest.json",
+      "files": 1,
+      "source": "Forever client",
+      "role": "primary",
+      "builtFrom": "1.60.1.71346",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null
+    },
+    {
+      "name": "spellbook/rogue.json",
+      "files": 1,
+      "source": "Forever client",
+      "role": "primary",
+      "builtFrom": "1.60.1.71346",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null
+    },
+    {
+      "name": "spellbook/shaman.json",
+      "files": 1,
+      "source": "Forever client",
+      "role": "primary",
+      "builtFrom": "1.60.1.71346",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null
+    },
+    {
+      "name": "spellbook/warlock.json",
+      "files": 1,
+      "source": "Forever client",
+      "role": "primary",
+      "builtFrom": "1.60.1.71346",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null
+    },
+    {
+      "name": "spellbook/warrior.json",
+      "files": 1,
+      "source": "Forever client",
+      "role": "primary",
+      "builtFrom": "1.60.1.71346",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null
+    },
+    {
+      "name": "talents/classic/druid.json",
+      "files": 1,
+      "source": "Classic db",
+      "role": "classic comparison side",
+      "builtFrom": "cmangos classic-db ec4f596146be",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null
+    },
+    {
+      "name": "talents/classic/hunter.json",
+      "files": 1,
+      "source": "Classic db",
+      "role": "classic comparison side",
+      "builtFrom": "cmangos classic-db ec4f596146be",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null
+    },
+    {
+      "name": "talents/classic/mage.json",
+      "files": 1,
+      "source": "Classic db",
+      "role": "classic comparison side",
+      "builtFrom": "cmangos classic-db ec4f596146be",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null
+    },
+    {
+      "name": "talents/classic/paladin.json",
+      "files": 1,
+      "source": "Classic db",
+      "role": "classic comparison side",
+      "builtFrom": "cmangos classic-db ec4f596146be",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null
+    },
+    {
+      "name": "talents/classic/priest.json",
+      "files": 1,
+      "source": "Classic db",
+      "role": "classic comparison side",
+      "builtFrom": "cmangos classic-db ec4f596146be",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null
+    },
+    {
+      "name": "talents/classic/rogue.json",
+      "files": 1,
+      "source": "Classic db",
+      "role": "classic comparison side",
+      "builtFrom": "cmangos classic-db ec4f596146be",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null
+    },
+    {
+      "name": "talents/classic/shaman.json",
+      "files": 1,
+      "source": "Classic db",
+      "role": "classic comparison side",
+      "builtFrom": "cmangos classic-db ec4f596146be",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null
+    },
+    {
+      "name": "talents/classic/warlock.json",
+      "files": 1,
+      "source": "Classic db",
+      "role": "classic comparison side",
+      "builtFrom": "cmangos classic-db ec4f596146be",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null
+    },
+    {
+      "name": "talents/classic/warrior.json",
+      "files": 1,
+      "source": "Classic db",
+      "role": "classic comparison side",
+      "builtFrom": "cmangos classic-db ec4f596146be",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null
+    },
+    {
+      "name": "talents/druid.json",
+      "files": 1,
+      "source": "Blizzard API",
+      "role": "primary",
+      "builtFrom": "1.60.1.70399",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null
+    },
+    {
+      "name": "talents/hunter.json",
+      "files": 1,
+      "source": "Blizzard API",
+      "role": "primary",
+      "builtFrom": "1.60.1.70399",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null
+    },
+    {
+      "name": "talents/mage.json",
+      "files": 1,
+      "source": "Blizzard API",
+      "role": "primary",
+      "builtFrom": "1.60.1.70399",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null
+    },
+    {
+      "name": "talents/paladin.json",
+      "files": 1,
+      "source": "Blizzard API",
+      "role": "primary",
+      "builtFrom": "1.60.1.70399",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null
+    },
+    {
+      "name": "talents/priest.json",
+      "files": 1,
+      "source": "Blizzard API",
+      "role": "primary",
+      "builtFrom": "1.60.1.70399",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null
+    },
+    {
+      "name": "talents/rogue.json",
+      "files": 1,
+      "source": "Blizzard API",
+      "role": "primary",
+      "builtFrom": "1.60.1.70399",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null
+    },
+    {
+      "name": "talents/shaman.json",
+      "files": 1,
+      "source": "Blizzard API",
+      "role": "primary",
+      "builtFrom": "1.60.1.70399",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null
+    },
+    {
+      "name": "talents/warlock.json",
+      "files": 1,
+      "source": "Blizzard API",
+      "role": "primary",
+      "builtFrom": "1.60.1.70399",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null
+    },
+    {
+      "name": "talents/warrior.json",
+      "files": 1,
+      "source": "Blizzard API",
+      "role": "primary",
+      "builtFrom": "1.60.1.70399",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null
+    },
+    {
+      "name": "vendors/classic/vendorSources.json",
+      "files": 1,
+      "source": "Classic db",
+      "role": "classic fallback",
+      "builtFrom": "cmangos classic-db ec4f596146be",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null,
+      "foreverTables": {
+        "notFound": [
+          "Vendor",
+          "NPCVendor"
+        ],
+        "found": []
+      }
+    },
+    {
+      "name": "vendors/vendorItems.json",
+      "files": 1,
+      "source": "Forever client",
+      "role": "primary",
+      "builtFrom": "1.60.1.71346",
+      "builtFromBasis": "file",
+      "verifiedAgainst": {
+        "against": "Blizzard Game Data API, static-forever-us, /data/wow/item/{id}",
+        "apiBuild": "1.60.1.70399",
+        "verifiedOn": "2026-12-14",
+        "fields": [
+          "price",
+          "reputation"
+        ],
+        "checked": 325
+      }
+    },
+    {
+      "name": "verification/dungeonLootItems.json",
+      "files": 1,
+      "source": "verification record",
+      "role": "primary",
+      "builtFrom": "1.60.1.70399, 1.60.1.71346",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null
+    },
+    {
+      "name": "verification/itemPagePrices.json",
+      "files": 1,
+      "source": "verification record",
+      "role": "primary",
+      "builtFrom": "1.60.1.70399, 1.60.1.71346",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null
+    },
+    {
+      "name": "verification/items.json",
+      "files": 1,
+      "source": "verification record",
+      "role": "primary",
+      "builtFrom": "1.60.1.70399, 1.60.1.71346",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null
+    },
+    {
+      "name": "verification/otherItems.json",
+      "files": 1,
+      "source": "verification record",
+      "role": "primary",
+      "builtFrom": "1.60.1.70399, 1.60.1.71346",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null
+    },
+    {
+      "name": "verification/raidPrepItems.json",
+      "files": 1,
+      "source": "verification record",
+      "role": "primary",
+      "builtFrom": "1.60.1.70399, 1.60.1.71346",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null
+    },
+    {
+      "name": "verification/vendorItems.json",
+      "files": 1,
+      "source": "verification record",
+      "role": "primary",
+      "builtFrom": "1.60.1.70399, 1.60.1.71346",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null
+    },
+    {
+      "name": "whatsNew.json",
+      "files": 1,
+      "source": "hand-written",
+      "role": "primary",
+      "builtFrom": null,
+      "builtFromBasis": "none",
+      "verifiedAgainst": null,
+      "sourceNote": "site news, written by hand or by the daily refresh agent"
+    },
+    {
+      "name": "worldMap/areas.json",
+      "files": 1,
+      "source": "Forever client",
+      "role": "primary",
+      "builtFrom": "1.60.1.71346",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null
+    },
+    {
+      "name": "worldMap/classic/classicCreatures.json",
+      "files": 1,
+      "source": "Classic db",
+      "role": "classic fallback",
+      "builtFrom": "cmangos classic-db ec4f596146be",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null,
+      "foreverTables": "no Forever client table was checked for this dataset"
+    },
+    {
+      "name": "worldMap/classic/classicDungeons.json",
+      "files": 1,
+      "source": "Classic db",
+      "role": "classic fallback",
+      "builtFrom": "cmangos classic-db ec4f596146be",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null,
+      "foreverTables": {
+        "notFound": [],
+        "found": [
+          "LFGDungeons",
+          "ContentTuning"
+        ]
+      }
+    },
+    {
+      "name": "worldMap/classic/classicInteriors.json",
+      "files": 1,
+      "source": "Classic db",
+      "role": "classic fallback",
+      "builtFrom": "cmangos classic-db ec4f596146be",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null,
+      "foreverTables": "no Forever client table was checked for this dataset"
+    },
+    {
+      "name": "worldMap/classic/classicQuests.json",
+      "files": 1,
+      "source": "Classic db",
+      "role": "classic fallback",
+      "builtFrom": "cmangos classic-db ec4f596146be",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null,
+      "foreverTables": {
+        "notFound": [],
+        "found": [
+          "QuestLineXQuest"
+        ]
+      }
+    },
+    {
+      "name": "worldMap/classic/classicRankTrainers.json",
+      "files": 1,
+      "source": "Classic db",
+      "role": "classic fallback",
+      "builtFrom": "cmangos classic-db ec4f596146be",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null,
+      "foreverTables": {
+        "notFound": [
+          "TrainerAbility"
+        ],
+        "found": []
+      }
+    },
+    {
+      "name": "worldMap/classic/classicServices.json",
+      "files": 1,
+      "source": "Classic db",
+      "role": "classic fallback",
+      "builtFrom": "cmangos classic-db ec4f596146be",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null,
+      "foreverTables": "no Forever client table was checked for this dataset"
+    },
+    {
+      "name": "worldMap/foreverDungeons.json",
+      "files": 1,
+      "source": "Forever client",
+      "role": "primary",
+      "builtFrom": "1.60.1.71346",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null
+    },
+    {
+      "name": "worldMap/mapMasks.json",
+      "files": 1,
+      "source": "Forever client",
+      "role": "primary",
+      "builtFrom": "1.60.1.71346",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null
+    },
+    {
+      "name": "worldMap/satellite.json",
+      "files": 1,
+      "source": "Forever client",
+      "role": "primary",
+      "builtFrom": "1.60.1.71346",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null
+    },
+    {
+      "name": "worldMap/travel.json",
+      "files": 1,
+      "source": "Forever client",
+      "role": "primary",
+      "builtFrom": "1.60.1.71346",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null
+    },
+    {
+      "name": "worldMap/zones.json",
+      "files": 1,
+      "source": "Forever client",
+      "role": "primary",
+      "builtFrom": "1.60.1.71346",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null
+    }
+  ]
+}

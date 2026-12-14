@@ -52,7 +52,7 @@ describe("an item with a dungeon boss", () => {
     expect(within(how).getByRole("header", { name: "Dungeon drop" })).toBeTruthy();
     expect(within(how).getByText(/Emperor Dagran Thaurissan · boss/)).toBeTruthy();
     expect(within(how).getByText(/In Blackrock Depths/)).toBeTruthy();
-    expect(within(how).getByRole("button", { name: "Classic data: what this means" })).toBeTruthy();
+    expect(within(how).getByRole("button", { name: "No Forever source: what this means" })).toBeTruthy();
   });
 
   it("has Back only the phone's own, and no link to what the phone doesn't have yet", async () => {

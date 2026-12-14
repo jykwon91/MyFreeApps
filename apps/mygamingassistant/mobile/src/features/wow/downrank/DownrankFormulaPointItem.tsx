@@ -1,3 +1,4 @@
+import { checkedProvenanceTag } from "@mygamingassistant/api-client/wow/data/provenance/noSourceTags";
 import type { DownrankFormulaPoint } from "@mygamingassistant/api-client/wow/types/downrank/downrankFormulaPoint";
 import { useTheme } from "@platform/mobile";
 import { Text, View } from "react-native";
@@ -9,9 +10,9 @@ export default function DownrankFormulaPointItem({ point }: { point: DownrankFor
   return (
     <View style={{ gap: spacing.sm }}>
       <Text style={{ fontSize: fontSize.md, color: colors.foreground }}>{`• ${point.text}`}</Text>
-      {point.tags.map((tag) => (
+      {point.tags.map(checkedProvenanceTag).map((tag) => (
         <View key={tag.provenance} style={{ gap: spacing.xs }}>
-          <ProvenanceChip provenance={tag.provenance} />
+          <ProvenanceChip tag={tag} />
           <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>{tag.detail}</Text>
         </View>
       ))}

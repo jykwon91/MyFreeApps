@@ -53,6 +53,15 @@ git -C $Repo worktree add --quiet --detach $worktree origin/main 2>&1 | Out-File
 if ($LASTEXITCODE -ne 0) { Stop-Run 'Could not create the worktree.' }
 
 $app = 'apps\mygamingassistant\backend'
+# The task runs the copy install.ps1 made, so a change to run.ps1 (the MGA_UNATTENDED guard below, for one) reaches the PC
+# only when install.ps1 is run again. A copy that differs from origin/main's stops here instead of running out of date.
+$current = Join-Path $worktree "$app\scripts\wow_refresh\daily\run.ps1"
+if (-not (Test-Path $current)) { Stop-Run 'run.ps1 is missing on origin/main.' }
+if ((Get-FileHash $PSCommandPath).Hash -ne (Get-FileHash $current).Hash) {
+    # install.ps1 from this worktree copies exactly the bytes compared here; from a checkout parked on an older commit it would copy the stale file again.
+    $installer = Join-Path (Split-Path $current) 'install.ps1'
+    Stop-Run "This installed run.ps1 is out of date with origin/main. Re-run install.ps1 from the worktree this run left behind: powershell -File $installer -Repo $Repo (from the main checkout instead, git pull first)."
+}
 foreach ($file in "$app\.env", "$app\scripts\.env.r2") {
     $source = Join-Path $Repo $file
     if (-not (Test-Path $source)) { Stop-Run "Missing $source." }
@@ -79,6 +88,8 @@ else {
     if (-not (Test-Path $promptFile)) { Stop-Run 'prompt.md is missing on origin/main.' }
     $claude = (Get-Command claude -ErrorAction SilentlyContinue).Source
     if (-not $claude) { Stop-Run 'claude is not on PATH.' }
+    # Read by scripts.unattended: the runbook's accept-an-upstream-change steps refuse to run under it.
+    $env:MGA_UNATTENDED = '1'
     $outFile = Join-Path $logDir "$stamp.claude.txt"
     $errFile = Join-Path $logDir "$stamp.claude-errors.txt"
     # --strict-mcp-config: an unattended run reading web pages gets no mail or drive tools.

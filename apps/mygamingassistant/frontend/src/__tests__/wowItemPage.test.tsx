@@ -50,7 +50,7 @@ describe("item page", () => {
     expect(within(sources).getByRole("heading", { level: 3, name: "Dungeon drop" })).toBeInTheDocument();
     expect(within(sources).getByText(/Emperor Dagran Thaurissan · boss/)).toBeInTheDocument();
     expect(within(sources).getByText(/In Blackrock Depths/)).toBeInTheDocument();
-    expect(within(sources).getByText(PROVENANCE_LABEL.classic)).toBeInTheDocument();
+    expect(within(sources).getByText(PROVENANCE_LABEL.noSource)).toBeInTheDocument();
     expect(within(sources).getAllByRole("link", { name: /Directions/ })[0]).toHaveAttribute(
       "href",
       expect.stringMatching(/^\/wow-forever\/map\?to=pt%3A.+&dir=1$/),

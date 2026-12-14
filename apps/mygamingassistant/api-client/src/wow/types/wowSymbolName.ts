@@ -1,5 +1,6 @@
 /** A line icon that data names (lucide's name for it). Each app maps the name to its own component. */
 export type WowSymbolName =
+  | "Ban"
   | "CircleQuestionMark"
   | "Crosshair"
   | "Database"
@@ -12,6 +13,7 @@ export type WowSymbolName =
   | "HandHeart"
   | "Heart"
   | "History"
+  | "Lightbulb"
   | "Megaphone"
   | "Mountain"
   | "PawPrint"

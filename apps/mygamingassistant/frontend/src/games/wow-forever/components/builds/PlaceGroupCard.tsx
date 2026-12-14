@@ -15,7 +15,7 @@ export default function PlaceGroupCard({ group }: { group: PlaceGroup }) {
         <h3 className="font-semibold">{group.place}</h3>
         <p className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
           <span className="rounded border px-1.5 py-0.5">{kind?.label}</span>
-          {kind?.provenance ? <ProvenanceBadge provenance={kind.provenance} /> : null}
+          {kind?.tag ? <ProvenanceBadge {...kind.tag} /> : null}
         </p>
       </div>
       <ul className="divide-y">

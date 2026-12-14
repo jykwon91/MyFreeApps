@@ -1,5 +1,5 @@
 import { racialTextLines } from "@mygamingassistant/api-client/wow/lib/races/racialTextLines";
-import type { Provenance } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
+import type { PlainProvenance } from "@mygamingassistant/api-client/wow/types/provenance/plainProvenance";
 import type { RacialVariant } from "@mygamingassistant/api-client/wow/types/races/racialVariant";
 import { useTheme } from "@platform/mobile";
 import { Text, View } from "react-native";
@@ -8,7 +8,7 @@ import ProvenanceBadge from "../shared/ProvenanceBadge";
 interface RacialTextBlockProps {
   /** "Classic Era" or "Forever", when both are shown; the block is then boxed. */
   heading?: string;
-  provenance: Provenance;
+  provenance: PlainProvenance;
   variants: readonly RacialVariant[];
   /** For text that no longer applies. */
   isMuted?: boolean;

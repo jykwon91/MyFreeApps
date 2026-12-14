@@ -77,7 +77,7 @@ export default function RaidSupplyHowTo({ itemId, item, context }: RaidSupplyHow
   return (
     <div className="space-y-2">
       <p>
-        From Classic data: <ProvenanceBadge {...RAID_PREP_PROOF.classicSource} />
+        Where it comes from: <ProvenanceBadge {...RAID_PREP_PROOF.howToGet} />
       </p>
       <FoodSourceList sources={found} faction={player.faction} zoneId={player.zoneId} level={player.level} preferEasySources />
     </div>

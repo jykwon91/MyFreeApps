@@ -28,11 +28,15 @@ wago.tools.
 From `apps/mygamingassistant/backend`:
 
 ```bash
-python -m scripts.wow_refresh check
+python -m scripts.wow_refresh check --record
 ```
 
 Exit 0 means the data is on the newest client build. Exit 10 means a newer one
 exists. Any other exit is a failure: report it, don't treat it as "no update".
+`--record` writes the newest build and its date into `dataRefresh.json`
+(`newestKnownBuild`, `newestKnownOn`), which is how the site shows that its data is
+behind. Commit it even when nothing else changed. After any refresh or check, run
+`python -m scripts.wow_provenance` to regenerate `datasetProvenance.json`.
 
 Then read these for posts dated after `notes_reviewed_through`:
 
@@ -183,6 +187,38 @@ missing or differs and isn't already recorded:
 The other generated files aren't checked yet; `scripts/wow_verify/coverage.py`
 lists each with its reason.
 
+### When the provenance check stops a run
+
+**These ways out are for a person only. The daily run never takes them** (it runs
+with `MGA_UNATTENDED=1`, and `--accept-changed-tables` and `--accept-removed`
+refuse to run under it): it reports the stop and leaves the PR open. That guards against
+accidents (an agent following an error message's advice), not against an agent that
+unsets the variable, edits the lists or the JSON, or merges with `--admin`; it is not a
+security control. The server-side control is a non-admin token and CODEOWNERS review.
+
+`check --record` and `apply` ask wago.tools which client tables the build has
+(`foreverTableCheck.json`) and rebuild `datasetProvenance.json`. Both refuse to
+replace committed data with a worse answer, and both leave `dataRefresh.json`
+untouched when they stop. Each stop message names its way out:
+
+- **"wago.tools has no <table> for build …":** a table in `EXPECTED_PRESENT`
+  (`scripts/wow_provenance/table_check.py`) is gone. If wago.tools had a bad
+  moment, run again. If the table was removed or renamed for good, take it out of
+  `EXPECTED_PRESENT` (or move it to `EXPECTED_ABSENT`), fix the facts that relied
+  on it in the same PR, and run again.
+- **"foreverTableCheck.json is not overwritten …":** for the build already
+  committed, wago.tools stopped serving a table it served before. Editing the two
+  lists never causes this (a table no longer listed is simply no longer asked
+  for). If wago.tools really changed its answer, run
+  `python -m scripts.wow_refresh check --record --accept-changed-tables <table>`
+  (the flag names the table; repeat it per table), then `apply`.
+- **"datasetProvenance.json is not overwritten …":** a dataset or a verification
+  vanished. If a file went missing, restore it. If a dataset was removed or renamed
+  on purpose, run `python -m scripts.wow_provenance --accept-removed <dataset>`
+  (the name as in the record, e.g. `items/items.json`; repeat the flag per name).
+  A dataset that still exists but lost its verification isn't accepted this way:
+  run `python -m scripts.wow_verify.build` to write its manifest again.
+
 ## 3. Update the hand-written facts
 
 Generated data doesn't cover these:
@@ -258,6 +294,8 @@ Leave the PR open and say why, instead of merging, when:
   caps), not just a value
 - a source is ambiguous
 - the item check needed `--accept`
+- the provenance check stopped the run (a person alone may take `--accept-changed-tables`,
+  `--accept-removed` or an edit to `EXPECTED_PRESENT` / `EXPECTED_ABSENT`)
 
 ## 6. Check the live site
 

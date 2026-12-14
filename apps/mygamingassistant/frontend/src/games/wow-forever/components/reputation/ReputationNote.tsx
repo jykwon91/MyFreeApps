@@ -1,4 +1,5 @@
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
+import { NO_SOURCE_VENDOR_TAG } from "@mygamingassistant/api-client/wow/data/provenance/noSourceTags";
 import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
 
 /** Where the list comes from, and how the "good for you" tags are decided. */
@@ -9,9 +10,9 @@ export default function ReputationNote() {
       <div className="mt-2 space-y-2 text-muted-foreground">
         <p>
           Which items need a standing, which standing, their price and what a recipe teaches come from the WoW Forever game
-          files <ProvenanceBadge provenance={PROVENANCE.client} />. Who sells them, where, and how to earn each reputation
-          come from Classic data <ProvenanceBadge provenance={PROVENANCE.classic} /> — Forever may have moved a vendor or
-          changed a quest. Factions new in Forever have no Classic data, so those parts are marked as not known.
+          files <ProvenanceBadge provenance={PROVENANCE.client} />. Who sells them has no table in those files{" "}
+          <ProvenanceBadge {...NO_SOURCE_VENDOR_TAG} />; where they are and how to earn each reputation come from Classic
+          data <ProvenanceBadge provenance={PROVENANCE.classic} />. Forever may have moved a vendor or changed a quest. Factions new in Forever have no Classic data, so those parts are marked as not known.
         </p>
         <p>
           The tag says who a reward is for: your class (it can wear it and it has stats your class wants), one of your

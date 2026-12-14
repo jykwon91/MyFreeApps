@@ -6,6 +6,8 @@ export const PROVENANCE_LABEL: Readonly<Record<Provenance, string>> = {
   published: "Official",
   client: "Game files",
   classic: "Classic data",
+  noSource: "No Forever source",
+  advice: "Our advice",
   unconfirmed: "Unconfirmed",
 };
 
@@ -16,6 +18,9 @@ export const PROVENANCE_DESCRIPTION: Readonly<Record<Provenance, string>> = {
   client:
     "Read from WoW Forever's own game files. It's what the game ships with, but Blizzard can still change it on their servers.",
   classic: "True in Classic WoW. Forever often matches, but it may differ.",
+  noSource:
+    "No Forever source: Classic data. Forever's game files have no table for this and Blizzard's API hasn't been checked, so nothing confirms it. It may differ.",
+  advice: "Our own advice, drawn from Classic raiding. It isn't a game fact and Forever can't confirm it.",
   unconfirmed: "Nobody has checked this in Forever yet. Treat it as a best guess.",
 };
 
@@ -25,6 +30,8 @@ export const PROVENANCE_ORDER: readonly Provenance[] = [
   PROVENANCE.published,
   PROVENANCE.client,
   PROVENANCE.classic,
+  PROVENANCE.noSource,
+  PROVENANCE.advice,
   PROVENANCE.unconfirmed,
 ];
 
@@ -36,6 +43,7 @@ export const PROVENANCE_DETAIL = {
   liveTalents: "Read from Blizzard's Game Data API: the live game's talent trees and tooltips.",
   legacyFiles: "Read from the WoW Forever game files: the Legacy trees, talents, point cap, challenges and rank rewards.",
   classicTrainers: "Who teaches this rank is read from the Classic game data; Forever may move or add trainers.",
+  noSourceUnchecked: "This was meant to say that Forever has no source for it, but the check behind that tag is missing, so it is shown as unconfirmed.",
   loginHelp: "Written by us from common player reports; not from Blizzard.",
   newRaceStart: "Classic has no such race and the game files don't say where it starts; this is the World Map's own note.",
 } as const;

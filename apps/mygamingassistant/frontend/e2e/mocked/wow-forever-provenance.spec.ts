@@ -31,7 +31,7 @@ for (const { name, path } of PAGES) {
 
     const guide = page.getByTestId("provenance-guide");
     await guide.getByText("How to read these tags").click();
-    for (const label of ["Seen in game", "Official", "Game files", "Classic data", "Unconfirmed"]) {
+    for (const label of ["Seen in game", "Official", "Game files", "Classic data", "No Forever source", "Our advice", "Unconfirmed"]) {
       await expect(guide.getByRole("term").filter({ hasText: label })).toBeVisible();
     }
   });
@@ -69,11 +69,11 @@ test.beforeEach(async ({ page }) => {
   await stubUnmatchedApi(page);
 });
 
-test("the item page tags dungeon drops Classic data and explains it on hover", async ({ page }) => {
+test("the item page tags dungeon drops No Forever source and explains it on hover", async ({ page }) => {
   await page.goto("/wow-forever/items/11815");
   const dungeon = page.getByRole("region", { name: "How to get it" }).getByRole("region", { name: "Dungeon drop" });
   const badge = dungeon.getByTestId("provenance-badge");
-  await expect(badge).toHaveAttribute("data-provenance", "classic");
+  await expect(badge).toHaveAttribute("data-provenance", "noSource");
   await badge.hover();
-  await expect(page.getByTestId("provenance-tooltip")).toContainText("True in Classic WoW");
+  await expect(page.getByTestId("provenance-tooltip")).toContainText("No Forever source: Classic data");
 });

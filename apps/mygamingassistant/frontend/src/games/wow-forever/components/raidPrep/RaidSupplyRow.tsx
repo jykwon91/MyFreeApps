@@ -4,6 +4,7 @@ import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBad
 import RaidSupplyHowTo, { type RaidSupplyContext } from "@/games/wow-forever/components/raidPrep/RaidSupplyHowTo";
 import { CONJURED_ITEMS } from "@mygamingassistant/api-client/wow/data/raidPrep/raidPrepConfig";
 import { RAID_PREP_PROOF } from "@mygamingassistant/api-client/wow/data/raidPrep/raidPrepProofTags";
+import { isRaidItemChecked } from "@mygamingassistant/api-client/wow/lib/raidPrep/isRaidItemChecked";
 import { auctionCopper } from "@mygamingassistant/api-client/wow/prices/auctionPrices";
 import { OWNED_COPY } from "@mygamingassistant/api-client/wow/data/owned/ownedCopy";
 import type { SupplyTickState } from "@mygamingassistant/api-client/wow/types/raidPrep/supplyTickState";
@@ -26,11 +27,12 @@ export default function RaidSupplyRow({ row, item, state, heldText, onToggle, co
   const { prices } = context;
   return (
     <li data-testid="raid-prep-supply" data-tier={tier} className="space-y-1 rounded-xl border bg-card p-3 text-sm">
-      <div className="flex items-center gap-1">
+      <div className="flex flex-wrap items-center gap-x-1">
         <label className="flex min-h-11 min-w-11 items-center">
           <input type="checkbox" className="h-5 w-5" aria-label={OWNED_COPY.haveLabel(item.name)} checked={state.checked} onChange={onToggle} />
         </label>
         <ItemNameLink itemId={itemId} name={item.name} className="font-medium" withIcon />
+        {isRaidItemChecked(itemId) ? <ProvenanceBadge {...RAID_PREP_PROOF.itemChecked} /> : null}
       </div>
       {heldText ? (
         <p data-testid="raid-prep-supply-held" data-source={state.auto ? "auto" : "none"} className={state.auto ? "font-medium" : "text-muted-foreground"}>

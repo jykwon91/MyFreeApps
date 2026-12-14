@@ -2,10 +2,12 @@ import type { Placement } from "@floating-ui/react-dom";
 import type { CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { PROVENANCE_DESCRIPTION, PROVENANCE_LABEL } from "@mygamingassistant/api-client/wow/data/provenance/provenanceLabels";
-import type { ProvenanceTag } from "@mygamingassistant/api-client/wow/types/provenance/provenanceTag";
+import type { Provenance } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
 
-interface ProvenanceTooltipProps extends ProvenanceTag {
+interface ProvenanceTooltipProps {
   id: string;
+  provenance: Provenance;
+  detail?: string;
   setFloating: (node: HTMLElement | null) => void;
   floatingStyles: CSSProperties;
   /** Hidden until Floating UI has placed it, so it never flashes at the corner of the page. */

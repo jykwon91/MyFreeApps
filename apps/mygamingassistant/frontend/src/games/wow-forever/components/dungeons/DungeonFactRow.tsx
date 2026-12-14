@@ -1,11 +1,11 @@
 import type { ReactNode } from "react";
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
-import type { Provenance } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
+import type { PlainProvenance } from "@mygamingassistant/api-client/wow/types/provenance/plainProvenance";
 
 interface DungeonFactRowProps {
   label: string;
   /** Where the fact comes from; none for a fact we don't know. */
-  provenance?: Provenance;
+  provenance?: PlainProvenance;
   children: ReactNode;
 }
 

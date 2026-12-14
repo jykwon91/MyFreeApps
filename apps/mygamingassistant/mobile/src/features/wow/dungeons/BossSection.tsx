@@ -1,7 +1,7 @@
 import { DUNGEON_LOOT_EMPTY } from "@mygamingassistant/api-client/wow/data/dungeons/dungeonPageConfig";
 import type { DungeonBoss } from "@mygamingassistant/api-client/wow/types/dungeons/dungeonBoss";
 import type { WowIconFile } from "@mygamingassistant/api-client/wow/types/icons/wowIconFile";
-import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
+import { NO_SOURCE_LOOT_TAG } from "@mygamingassistant/api-client/wow/data/provenance/noSourceTags";
 import { useTheme } from "@platform/mobile";
 import { Text, View } from "react-native";
 import { DUNGEON_TEST_IDS, DUNGEONS_MESSAGES } from "../../../constants/wowDungeons";
@@ -31,7 +31,7 @@ export default function BossSection({ boss, order, icons }: BossSectionProps) {
     <FoldingSection actionLabel={`${DUNGEONS_MESSAGES.bossTitle(order, boss.name)}, ${summary}`} summary={summary} testID={DUNGEON_TEST_IDS.boss} title={DUNGEONS_MESSAGES.bossTitle(order, boss.name)}>
       <View style={{ flexDirection: "row", alignItems: "center", columnGap: spacing.sm }}>
         <Text style={{ fontSize: fontSize.md, fontWeight: "600", color: colors.foreground }}>{DUNGEONS_MESSAGES.drops}</Text>
-        <ProvenanceBadge provenance={PROVENANCE.classic} />
+        <ProvenanceBadge {...NO_SOURCE_LOOT_TAG} />
       </View>
       {boss.loot === null || boss.loot.length === 0 ? <Text style={{ fontSize: fontSize.md, color: colors.mutedForeground }}>{summary}</Text> : null}
       {boss.loot?.map((item) => <BossLootRow icons={icons} item={item} key={item.id} />)}
