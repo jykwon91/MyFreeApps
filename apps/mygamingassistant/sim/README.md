@@ -23,6 +23,55 @@ out that could change it (most Use and on-hit lines, and set bonuses that are pr
 the number. `irrelevant` lists the ones left out because they can't change a fight (run speed,
 stealth level, the wearer's resistances...), each with its rule in `src/config/irrelevantEffects.ts`.
 
+## Planning the guild's upgrades
+
+For each member: a baseline, then one job per crafted item and enchant the guild
+knows how to make, in every slot it fits. The two best per slot are kept.
+
+It reads two files you download yourself and makes no network calls:
+
+| Option | File |
+|---|---|
+| `--export` | the response of `GET /api/wow/sim-export/members` |
+| `--guild` | the response of `GET /api/wow/guilds/{slug}/help` (who knows which recipe) |
+
+```bash
+npm run plan -- --export members.json --guild help.json --out ~/sim-runs/this-week
+```
+
+`--member <slug>` plans one person; `--workers <n>` sets the threads (default: one
+per core, less one). Keep the files and `--out` outside this repository: they hold
+guild members' names and gear (the runner refuses an `--out` inside it). It writes
+`results.json` and a `cache/` folder; a second run only simulates what changed
+(profile, candidate, engine commit, package version, item data or our code).
+
+Each candidate runs the same seeds as the baseline, so iterations pair up: 3000,
+carried on to 10000 when the 95% interval of the difference straddles the 0.5%
+threshold.
+
+| Role | Judged on |
+|---|---|
+| DPS | damage per second |
+| Healer | healing per second, in the tank healing fight and in the raid healing fight |
+| Tank | survival (deaths; damage taken when deaths don't differ) and threat, equally |
+
+`upgrade`: the whole 95% interval of one judged number is better and by at least
+0.5%, and none is that much worse. `trade_off`: one is better and another worse;
+both numbers are in the result. `not_upgrade`: everything else.
+
+Every result carries `notCounted` (effects on the new and old item that the engine
+leaves out, and assumptions such as a carried-over enchant); each member carries
+the same for what they wear, and the run lists craftables it couldn't simulate.
+An enchant is only offered when the engine has one that does exactly the same
+(`src/config/craftedEnchants.ts`).
+
+### How long it takes
+
+One job on one thread (Windows PC, 16 cores / 32 threads): about 5 s for a DPS,
+3.5 s for a tank and 6.5 s per healer fight at 3000 iterations; carrying one on to
+10000 takes about 14 s more. With 16 threads busy each job takes about twice as
+long, and 16 threads finished 121 jobs as fast as 31 did (about 100 s).
+
 ## Items
 
 The engine resolves an item id from three layers, the first that has it:
