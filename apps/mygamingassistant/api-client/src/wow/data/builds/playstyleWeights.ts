@@ -7,8 +7,11 @@ import type { StatWeights } from "../weights/statWeights";
  * health as about 0.05 Stamina.
  */
 export const SURVIVE_ARMOR_WEIGHT = 0.05;
-/** Health as a flat pool: 10 health = 1 Stamina. */
-export const SURVIVE_HEALTH_WEIGHT = 0.1;
+/**
+ * Health as a flat pool: 15 health = 1 Stamina. Forever gives 15 health per
+ * point of Stamina above 20 (Blizzard's hotfixes, December 1, 2026; was 10).
+ */
+export const SURVIVE_HEALTH_WEIGHT = 1 / 15;
 /** How much of the class's leveling weights "Tankiest" keeps, so it never fills a slot with a do-nothing item. */
 export const SURVIVE_DAMAGE_SHARE = 0.15;
 
@@ -16,7 +19,7 @@ export const DRAIN_TANK_WEIGHTS: StatWeights = {
   armor: 0.01,
   meleeWeaponDps: 0,
   rangedWeaponDps: 1,
-  stats: { stamina: 1, health: 0.1, shadow_spell_damage: 0.9, spell_damage: 0.9, spell_power: 0.9, spirit: 0.6, intellect: 0.3 },
+  stats: { stamina: 1, health: SURVIVE_HEALTH_WEIGHT, shadow_spell_damage: 0.9, spell_damage: 0.9, spell_power: 0.9, spirit: 0.6, intellect: 0.3 },
 };
 
 export const WARLOCK_PVP_WEIGHTS: StatWeights = {
@@ -25,7 +28,7 @@ export const WARLOCK_PVP_WEIGHTS: StatWeights = {
   rangedWeaponDps: 0,
   stats: {
     stamina: 1,
-    health: 0.1,
+    health: SURVIVE_HEALTH_WEIGHT,
     spell_power: 0.8,
     spell_damage: 0.8,
     shadow_spell_damage: 0.7,
