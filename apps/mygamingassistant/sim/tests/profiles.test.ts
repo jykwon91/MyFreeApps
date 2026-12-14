@@ -46,4 +46,17 @@ describe('a profile with a missing input', () => {
       }),
     );
   });
+
+  it('reads spell damage against a creature type as not against the boss', () => {
+    const mage = preset('mage_frost');
+    const { unmodelled, assumed } = runCheckedBatch({
+      ...mage,
+      equipment: { ...mage.equipment, cloak: { itemId: 279835 } },
+      simulation: { ...mage.simulation, iterations: 1 },
+    });
+    expect(unmodelled.map((effect) => effect.text)).not.toContain('+5 Spell Damage Vs Elementals');
+    expect(assumed).toContainEqual(
+      expect.objectContaining({ text: '+5 Spell Damage Vs Elementals', rule: 'spell-damage-vs-creature-stat' }),
+    );
+  });
 });

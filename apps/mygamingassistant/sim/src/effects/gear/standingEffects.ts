@@ -93,6 +93,9 @@ const CONDITIONAL_RULES: readonly GearEffectRule[] = [
   doesNotApply('attack-power-vs-creature', /^\+\d+ Attack Power Vs (Undead|Elementals|Demons|Beasts|Dragonkin|Giants)$/, (match) =>
     notAgainstTheBoss(match[1]!),
   ),
+  doesNotApply('spell-damage-vs-creature-stat', /^\+\d+ Spell Damage Vs (Undead|Elementals|Demons|Beasts|Dragonkin|Giants)$/, (match) =>
+    notAgainstTheBoss(match[1]!),
+  ),
   doesNotApply('spell-damage-vs-creature', /^Grants an additional \d+ spell damage against (Undead|Elementals|Demons|Beasts|Dragonkin|Giants)\.$/, (match) =>
     notAgainstTheBoss(match[1]!),
   ),

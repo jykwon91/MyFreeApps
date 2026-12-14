@@ -10,9 +10,9 @@ under "on an assumption", and every result that wears it says what.
 ## Items
 
 - Items: 13140
-- Loaded: 11157
-- Refused (a profile wearing one throws): 1983
-- Loaded with an Equip, Use or on-hit line the engine does not model: 1050
+- Loaded: 11161
+- Refused (a profile wearing one throws): 1979
+- Loaded with an Equip, Use or on-hit line the engine does not model: 1036
 - Loaded and in a set: 2097
 
 ### Why items are refused (an item can have several reasons)
@@ -23,7 +23,6 @@ under "on an assumption", and every result that wears it says what.
 - 105: A new Forever item with no stats or effects: probably a random suffix.
 - 13: The client has no stat budget for this item, so its stat amounts are unknown.
 - 6: Client stat 113 has no engine stat.
-- 6: Client stat 134 has no engine stat.
 - 3: Client stat 103 has no engine stat.
 - 3: Client stat 90 has no engine stat.
 - 2: Client stat 132 has no engine stat.
@@ -82,6 +81,7 @@ under "on an assumption", and every result that wears it says what.
 
 - 94: attack-power-vs-creature
 - 75: health-regen
+- 21: spell-damage-vs-creature-stat
 - 17: additional-in-zone
 - 14: damage-shield
 - 8: more-in-zone
@@ -132,6 +132,7 @@ under "on an assumption", and every result that wears it says what.
 ### Of those, on an assumption
 
 - 94: attack-power-vs-creature
+- 21: spell-damage-vs-creature-stat
 - 17: additional-in-zone
 - 8: more-in-zone
 - 5: volcanic-fireball
@@ -1416,7 +1417,6 @@ under "on an assumption", and every result that wears it says what.
 - 4750 OLDWinterhoof Cleansing Totem: Use: Invokes Winterhoof spirits of cleansing.
 - 4760 OLDThunderhorn Cleansing Totem: Use: Invokes Thunderhorn spirits of cleansing. | Equip: Invokes Thunderhorn spirits of cleansing.
 - 4762 OLDWildmane Cleansing Totem: Use: Invokes Wildmane spirits of cleansing.
-- 4771 Harvest Cloak: Equip: +4 Spell Damage Vs Beasts
 - 4984 Skull of Impending Doom: Use: Increase your run speed by 60% for 10 sec, but deals 100 to 500 damage and drains 100 to 500 mana every 2 seconds. (5 min cooldown)
 - 5028 Lord Sakrasis' Scepter: Equip: Smite your target with the power of the holy spring, inflicting 56 Holy damage.
 - 5079 Cold Basilisk Eye: Use: Increases time between target's attacks by 20% and reduces their movement speed by 40% for 15 sec. (7 min cooldown)
@@ -1445,7 +1445,6 @@ under "on an assumption", and every result that wears it says what.
 - 6660 Julie's Dagger: Chance on hit: Heals wielder of 78 damage over 12 sec.
 - 6681 Thornspike: Chance on hit: Hurl spikes at the target, dealing $s1 Physical damage and jumping to ${$x1-1} additional nearby enemy. Each jump reduces the damage by ${$f*100}%.
 - 6693 Agamaggan's Clutch: Equip: Increases movement speed by 3% in The Barrens, Thousand Needles, Razorfen Kraul, and Razorfen Downs.
-- 6695 Stygian Bone Amulet: Equip: +12 Spell Damage Vs Undead
 - 6698 Stone of Pierce: Equip: spell 8299: Perm. Illusion Slime
 - 6707 Stone of Lapidis: Equip: spell 8315: Perm. Illusion Succubus
 - 6708 Stone of Goodman: Equip: spell 21751: Perm. Illusion Skeleton
@@ -1547,7 +1546,6 @@ under "on an assumption", and every result that wears it says what.
 - 10772 Glutton's Cleaver: Chance on hit: Wounds the target causing them to bleed for 70 damage over 7 sec.
 - 10776 Silky Spider Cape: Equip: Reduces the duration of all movement impairing effects on you by 7%.
 - 10787 Atal'ai Gloves: Equip: +14 Spell Damage Vs Humanoids
-- 10796 Drakestone: Equip: +11 Spell Damage Vs Dragonkin
 - 10797 Firebreather: Chance on hit: Hurls a fiery ball that causes 77 Fire damage and an additional 14 damage over 7 sec.
 - 10803 Blade of the Wretched: Chance on hit: Corrupts the target, causing 90 damage over 3 sec.
 - 10804 Fist of the Damned: Chance on hit: Steals 56 life from target enemy.
@@ -1638,7 +1636,6 @@ under "on an assumption", and every result that wears it says what.
 - 13218 Fang of the Crystal Spider: Chance on hit: Slows target enemy's casting speed and increases the time between melee and ranged attacks by 9% for 10 sec.
 - 13243 Argent Defender: Equip: Has a chance when struck in combat to increase your chance to block by 18% for 10 sec. Undead that strike you are 2 times as likely to activate this effect.
 - 13246 Argent Avenger: Chance on hit: Increases Attack Power by 100, and Attack Power against Undead by an additional 100 for 10 sec.
-- 13249 Argent Crusader: Equip: +11 Spell Damage Vs Undead
 - 13285 The Blackrock Slicer: Chance on hit: Wounds the target for 50 to 150 damage and deals an additional 13 damage every 1 sec for 10 sec.
 - 13286 Rivenspike: Chance on hit: Punctures target's armor lowering it by 100. Can be applied up to 3 times.
 - 13289 Egan's Blaster: Use: Use to free Spectral and Ghostly Citizens.
@@ -1658,7 +1655,6 @@ under "on an assumption", and every result that wears it says what.
 - 13937 Headmaster's Charge: Use: Gives 20 additional intellect to party members within 30 yards. (10 Min Cooldown)
 - 13952 Iceblade Hacker: Equip: Melee attacks with this weapon deal 40.7 Frost damage. | Chance on hit: Deal an additional 74 to 136 Frost damage and slow movement speed by 50% for 5 sec.
 - 13953 Silent Fang: Chance on hit: Silences an enemy, preventing it from casting spells for 6 sec.
-- 13954 Verdant Footpads: Equip: +21 Spell Damage Vs Undead
 - 13955 Stoneform Shoulders: Equip: After entering combat, reduce the next instance of Physical damage taken within 20 sec by 60.
 - 13959 Omokk's Girth Restrainer: Equip: Decreases all threat generated by 1%.
 - 13982 Warblade of Caer Darrow: Equip: Melee attacks with this weapon deal 22 to 33 Frost damage.
@@ -1737,7 +1733,6 @@ under "on an assumption", and every result that wears it says what.
 - 18321 Energetic Rod: Equip: Chance on landing a damaging spell to restore 48 mana to you.
 - 18324 Waveslicer: Chance on hit: Slice the target, dealing 70 Nature damage. Deals 3 times as much damage to Aquatic enemies.
 - 18340 Eidolon Talisman: Use: Absorbs 1176 Shadow damage for 30 sec. (6 Min Cooldown)
-- 18346 Threadbare Trousers: Equip: +23 Spell Damage Vs Undead
 - 18348 Quel'Serrar: Chance on hit: Grants the wielder 13 Defense, 300 Armor, 30 Attack Power, and 36 additional Attack Power against Dragonkin for 10 sec.
 - 18351 Magically Sealed Bracers: Equip: Spell Damage received is reduced by 5.
 - 18354 Pimgib's Collar: Equip: Restores 9 mana per 5 sec to your Imp.
@@ -1883,7 +1878,6 @@ under "on an assumption", and every result that wears it says what.
 - 22257 Bloodclot Band: Equip: Reduces the hit chance of Bleed effects against you by 10%.
 - 22322 The Jaw Breaker: Equip: +6 Attack Power Vs Humanoids
 - 22332 Blade of Necromancy: Equip: Killing a non-trivial enemy has a chance to raise a Skeleton from their corpse for 2 min.
-- 22336 Draconian Aegis of the Legion: Equip: +9 Spell Damage Vs Dragonkin
 - 22345 Totem of Tides: Equip: Reduces the Mana cost of Riptide by 5%.
 - 22396 Totem of Life: Equip: Increases healing done by Lesser Healing Wave by up to 80.
 - 22398 Idol of Rejuvenation: Equip: Increases the initial healing of Regrowth by 5% when cast on a target affected by your Rejuvenation.
@@ -1908,14 +1902,12 @@ under "on an assumption", and every result that wears it says what.
 - 23042 Loatheb's Reflection: Use: Increases resistances to all schools of magic by 40 for 20 sec. (2 Min Cooldown)
 - 23046 The Restrained Essence of Sapphiron: Use: Increases damage and healing done by magical spells and effects by up to 130 for 20 sec. (2 Min Cooldown)
 - 23047 Eye of the Dead: Use: Increases healing done by the next 5 spells by up to 450 for 30 sec. (2 Min Cooldown)
-- 23084 Gloves of Undead Cleansing: Equip: +18 Spell Damage Vs Undead
 - 23197 Idol of the Moon: Equip: Increases the damage of your Moonfire spell by up to 33.
 - 23198 Idol of Brutality: Equip: Reduces the Rage cost of Maul and Swipe by 2.
 - 23199 Totem of the Storm: Equip: Increases damage done by Chain Lightning and Lightning Bolt by up to 33.
 - 23200 Totem of Sustaining: Equip: Increases the maximum number of charges on your Water Shield by 1.
 - 23201 Libram of Divinity: Equip: Causes Judgement to heal all nearby party members for 22 to 28.
 - 23203 Libram of Fervor: Equip: Increases the melee attack power bonus of your Seal of the Crusader by 48 and the Holy damage increase of your Judgement of the Crusader by 33.
-- 23207 Mark of the Champion: Equip: +85 Spell Damage Vs Demons | Equip: +85 Spell Damage Vs Undead
 - 23274 Knight-Lieutenant's Lamellar Gauntlets: Equip: Increases the Holy damage bonus of your Judgement of the Crusader by 20.
 - 23279 Knight-Lieutenant's Chain Vices: Equip: Increases the damage done by your Multi-Shot by 4%.
 - 23285 Knight-Lieutenant's Leather Walkers: Equip: Increases the duration of your Sprint ability by 3 sec.
@@ -2263,7 +2255,6 @@ under "on an assumption", and every result that wears it says what.
 - 278237 Mask of Festering Madness: Equip: Reduces the duration of all Disease effects applied to you by 15%.
 - 278238 Thornrot Treads: Equip: Reduces the Mana cost of spells by 1%.
 - 278250 Sporebloom Bracers: Equip: Restores 30 Health per 5 sec in Swamp areas.
-- 278254 Footwraps of the Fallen Watch: Equip: +19 Spell Damage Vs Undead
 - 278258 Greathelm of the Colossus: Equip: Increases melee attack range by 1 yds. | Equip: spell 1306687: Greathelm of the Colossus
 - 278259 Phantom Commander Cloak: Equip: Reduces the hit chance of Fear effects against you by 5%.
 - 278264 Vaelorian's Clutches: Equip: Improves your chance to hit with Off Hand attacks by 2%.
@@ -2273,7 +2264,7 @@ under "on an assumption", and every result that wears it says what.
 - 278299 Robe of Veiled Stars: Equip: Decreases all threat generated by 4%.
 - 278304 Prism of Duality: Equip: Chance on harmful spellcast to deal 123 to 185 Nature or Arcane damage. Deals 3 times as much damage to Elves.
 - 278316 Froststride Sabatons: Equip: Movement speed increased by 3% in Snowy areas.
-- 278395 Band of the Bound Wyrm: Equip: +12 Spell Damage Vs Demons
+- 278419 Old Gloomlurker Eye: Use: Increases your effective stealth detection level by 4 for 10 sec. (5 min cooldown)
 - 278433 Loop of Lingering Echoes: Equip: In Haunted areas, gain an additional 12 Attack Power.
 - 278436 Leggings of Borrowed Flesh: Equip: Reduces the hit chance of Charm effects against you by 5%.
 - 278440 Totem of The Undergrove: Equip: Shock casts against Undead reduce the remaining cooldown on Stormstrike by 0.5 sec.
@@ -2286,7 +2277,7 @@ under "on an assumption", and every result that wears it says what.
 - 278478 Temerabor, Greatsword of Reckoning: Equip: +27 Attack Power Vs Humanoids
 - 278480 Foreststalker Treads: Equip: Increases your effective stealth level by 1 in Forest and Grassland areas.
 - 278501 Blackthorne Boots: Equip: Improves your chance to get a critical strike or heal by 6% against targets below 25% Health.
-- 278504 Gharalis' Nightmare: Equip: +23 Spell Damage Vs Undead | Equip: Reduces the hit chance of Charm effects against you by 10%.
+- 278504 Gharalis' Nightmare: Equip: Reduces the hit chance of Charm effects against you by 10%.
 - 278506 Ring of Root and Star: Equip: When struck in combat you inflict 3 Nature and 3 Arcane damage to the attacker. | Equip: 3 Arcane damage dealt to attackers.
 - 278540 Starlight Throwing Knives: Equip: Increases all threat generated by 1%.
 - 278541 Vest of Unshackled Beasts: Equip: +11 Spell Damage Vs Humanoids
@@ -2312,7 +2303,6 @@ under "on an assumption", and every result that wears it says what.
 - 279852 Rock on Stick: Chance on hit: Bash the target in the face, causing 7 Physical damage every 2 sec for 20 sec.
 - 279863 Black Horn Necklace: Equip: This effect is doubled in Strongholds and Cities.
 - 279876 Plaguefang: Chance on hit: Poisons target for 2 Nature damage every 1 sec for 10 sec.
-- 279880 Ancient Voodoo Pouch: Equip: +12 Spell Damage Vs Undead
 - 279891 Guidance of Ursoc: Equip: Movement speed increased by 2% in Forest and Grassland areas.
 - 279892 Wisdom of Ursol: Equip: Restores 4 Mana per 5 sec in Forest and Grassland areas.
 - 279893 Nama's Cherished Necklace: Equip: +19 Attack Power Vs Humanoids
@@ -2380,8 +2370,6 @@ under "on an assumption", and every result that wears it says what.
 - 287005 Sword of Dismemberment: Chance on hit: Dismember the target, inflicting 335 to 1005 Physical damage.
 - 287025 Enchantresses' Spire: Equip: Reduces the cast time of Disenchant by 25%.
 - 287026 Escape Plan: Use: Disarm target's weapon for 10 sec. (15 Min Cooldown)
-- 287035 Demon Worshipper's Necklace: Equip: +11 Spell Damage Vs Demons
-- 287037 Shaper's Robe: Equip: +26 Spell Damage Vs Beasts
 - 287043 Predaceous Band: Equip: Movement speed increased by 2% in Forest and Grassland areas.
 - 287045 Ancient Mattock: Use: Sift through an Un'Goro Dirt Pile. (2 Min Cooldown)
 - 287072 Bladewhisper's Namesake: Equip: +8 Attack Power Vs Humanoids
@@ -2392,4 +2380,3 @@ under "on an assumption", and every result that wears it says what.
 - 288907 Gutgore Ripper: Chance on hit: Sends a shadowy bolt at the enemy causing 75 Shadow damage and lowering all stats by 25 for 30 sec.
 - 288909 Perdition's Blade: Chance on hit: Blasts a target for 40 to 56 Fire damage.
 - 289302 Quel'Serrar: Chance on hit: Grants the wielder 13 Defense, 300 Armor, 30 Attack Power, and 36 additional Attack Power against Dragonkin for 10 sec.
-- 291869 Wild God's Blessing: Equip: +47 Spell Damage Vs Beasts

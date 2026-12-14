@@ -13,6 +13,8 @@ export interface GuildSimMember {
     abilities: SimAbilityGap[];
     assumed: SimAssumedEffect[];
     crafts: SimUncomparedCraft[];
+    /** What the member's profile takes for granted that their sheet doesn't say (no talents spent). */
+    assumptions: string[];
   };
   slots: GuildSimSlot[];
 }

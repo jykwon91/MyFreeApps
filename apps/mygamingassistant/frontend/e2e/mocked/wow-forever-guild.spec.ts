@@ -1625,6 +1625,7 @@ function simResults() {
           { slot: "waist", kind: "item", name: "Clanking Cord", item: 280308, crafters: ["tailor"] },
           { slot: "waist", kind: "item", name: "Gizmo Girdle", item: 280307, crafters: ["tailor"] },
         ],
+        assumptions: ["No talent points are spent, so the talents are the Made-up Preset With A Long Name preset's."],
       },
       slots: [{
         slot: "waist", tried: 3, uncounted: ["A Sash With A Very Long Made Up Name Of The Endless Whispering Threads"],
@@ -1660,6 +1661,9 @@ test("help tab: a level-60 character is ranked by the simulation, at phone width
   const card = page.getByTestId("guild-match-card");
   await expect(card).toHaveCount(1, { timeout: 10_000 });
   await expect(card.getByTestId("guild-match-simulated")).toHaveText("Simulated");
+  await expect(card.getByTestId("guild-match-member-assumption")).toHaveText(
+    "Assumes: No talent points are spent, so the talents are the Made-up Preset With A Long Name preset's.",
+  );
   const best = card.getByRole("group", { name: "Best", exact: true });
   await expect(best).toContainText("Novice Ardent's Sash");
   await expect(best.getByTestId("guild-match-sim-gains")).toContainText("+3.2% DPS");

@@ -1,7 +1,9 @@
 """What every number for a member leaves out, or takes for granted."""
-from pydantic import BaseModel, ConfigDict, Field
+from typing import Annotated
 
-from app.core.wow_sim_results import SIM_MAX_EFFECTS, SIM_MAX_UNCOMPARED
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+
+from app.core.wow_sim_results import SIM_MAX_EFFECTS, SIM_MAX_UNCOMPARED, SIM_TEXT_MAX_LENGTH
 from app.schemas.wow.sim_results.sim_ability_gap import SimAbilityGap
 from app.schemas.wow.sim_results.sim_assumed_effect import SimAssumedEffect
 from app.schemas.wow.sim_results.sim_effect import SimEffect
@@ -17,3 +19,9 @@ class SimBaselineNotCounted(BaseModel):
     assumed: list[SimAssumedEffect] = Field(default_factory=list, max_length=SIM_MAX_EFFECTS)
     # Crafts never tried on the member. Baselines stored before the runner listed them have none.
     crafts: list[SimUncomparedCraft] = Field(default_factory=list, max_length=SIM_MAX_UNCOMPARED)
+    # What the member's numbers take for granted that the sheet doesn't say (no talent points spent,
+    # so a preset's talents). Baselines stored before any was made have none.
+    assumptions: list[Annotated[str, StringConstraints(max_length=SIM_TEXT_MAX_LENGTH)]] = Field(
+        default_factory=list,
+        max_length=SIM_MAX_EFFECTS,
+    )

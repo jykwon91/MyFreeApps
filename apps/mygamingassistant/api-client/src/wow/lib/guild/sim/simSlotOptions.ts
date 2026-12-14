@@ -80,6 +80,7 @@ function toMatch(
       notCounted: option.not_counted,
       computedAt: option.computed_at,
       wornAssumed: stored.not_counted.assumed,
+      memberAssumptions: stored.not_counted.assumptions,
       notCompared,
     },
   };

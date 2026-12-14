@@ -36,7 +36,7 @@ export function buildMemberProfile(member: SimMember): MemberProfileResult {
   const profile: CharacterProfile = {
     ...preset,
     character: { ...preset.character, name: member.slug, race: race.id, level: member.level },
-    talents: talents.value,
+    talents: { ...choice.talents },
     equipment: equipment.value,
   };
   // Everything `runCheckedBatch` would refuse, so a member reported ready can be simulated.
@@ -45,5 +45,11 @@ export function buildMemberProfile(member: SimMember): MemberProfileResult {
   if (issues.length > 0) return fail(issues);
   const checked = validateProfile(synced);
   if (!checked.ok) return fail(checked.issues.map((issue) => `${issue.path}: ${issue.message}`));
-  return { ok: true, slug: member.slug, presetId: choice.presetId, profile: checked.profile };
+  return {
+    ok: true,
+    slug: member.slug,
+    presetId: choice.presetId,
+    profile: checked.profile,
+    assumptions: choice.assumptions,
+  };
 }

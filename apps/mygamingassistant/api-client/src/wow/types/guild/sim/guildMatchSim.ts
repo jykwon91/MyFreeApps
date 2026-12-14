@@ -12,6 +12,8 @@ export interface GuildMatchSim {
   computedAt: string;
   /** Worn effects every number for the member takes something for granted about. */
   wornAssumed: SimAssumedEffect[];
+  /** What every number for the member takes for granted about the member themselves (no talents spent). */
+  memberAssumptions: string[];
   /** Crafts for this slot the sim can't run, so none of the card's options was compared with them. */
   notCompared: SimNotComparedCraft[];
 }
