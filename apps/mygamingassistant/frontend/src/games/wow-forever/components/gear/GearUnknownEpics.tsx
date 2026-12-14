@@ -10,7 +10,7 @@ export default function GearUnknownEpics({ items, itemExtra }: { items: readonly
         {items.length} level 60 {items.length === 1 ? "epic" : "epics"} with no known source
       </summary>
       <p className="mt-2 text-xs text-muted-foreground">
-        These may drop in a raid, which isn&apos;t open yet. Percentages are against the top pick above.
+        These may drop in a raid, and this list leaves raid loot out. Percentages are against the top pick above.
       </p>
       <ul className="mt-2 divide-y">
         {items.map((r) => (

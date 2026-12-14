@@ -8,7 +8,7 @@ export interface GearData {
   facts: ReadonlyMap<number, GearItemFacts>;
   /**
    * Items the page never lists: only a raid or world boss gives them (Classic
-   * data — raids aren't open yet), the client flags them deprecated, or they're
+   * data — this list is pre-raid), the client flags them deprecated, or they're
    * Season of Discovery ids the Classic Era client also has.
    */
   unobtainable: ReadonlySet<number>;

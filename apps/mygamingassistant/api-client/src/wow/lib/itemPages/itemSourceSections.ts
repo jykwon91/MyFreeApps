@@ -5,7 +5,7 @@ import type { InstanceDrop } from "../../types/itemPages/instanceDrop";
 import { INSTANCE_KIND } from "../../types/itemPages/instanceKind";
 import type { PlayerFaction } from "../../types/worldMap";
 
-/** Drops inside dungeons, and inside raids (not open yet, so always listed last). */
+/** Drops inside dungeons, and inside raids (which need a raid group, so always listed last). */
 export function splitInstanceDrops(drops: readonly InstanceDrop[]): { dungeon: InstanceDrop[]; raid: InstanceDrop[] } {
   return {
     dungeon: drops.filter((d) => d.instance.kind === INSTANCE_KIND.dungeon),
@@ -16,7 +16,7 @@ export function splitInstanceDrops(drops: readonly InstanceDrop[]): { dungeon: I
 /**
  * The ways to get it, most practical first: buy it, a quest your faction can
  * do, a dungeon boss, craft it, open-world mobs, containers — then quests only
- * the other faction gets, and raids last (not open yet).
+ * the other faction gets, and raids last.
  */
 export function itemSourceSections(page: ItemPage, faction: PlayerFaction): ItemSourceSection[] {
   const { sources, quests, instanceDrops } = page.sources;
