@@ -12,6 +12,7 @@ on:
     branches: [main]
     paths:
       - 'apps/mygamingassistant/sim/**'
+      - 'apps/mygamingassistant/api-client/src/wow/data/talents/**'
       - '.github/workflows/ci-mygamingassistant-sim.yml'
 
 permissions:
