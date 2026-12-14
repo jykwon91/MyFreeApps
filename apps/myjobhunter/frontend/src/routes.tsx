@@ -8,6 +8,7 @@ import ApplicationDetail from "@/pages/ApplicationDetail";
 import Companies from "@/pages/Companies";
 import CompanyDetail from "@/pages/CompanyDetail";
 import Documents from "@/pages/Documents";
+import People from "@/pages/People";
 import Profile from "@/pages/Profile";
 import ResumeRefinement from "@/pages/ResumeRefinement";
 import Security from "@/pages/Security";
@@ -37,6 +38,7 @@ export const routes: RouteObject[] = [
       { path: "/applications/:id", element: <ApplicationDetail /> },
       { path: "/companies", element: <Companies /> },
       { path: "/companies/:id", element: <CompanyDetail /> },
+      { path: "/people", element: <People /> },
       { path: "/documents", element: <Documents /> },
       { path: "/resume", element: <ResumeRefinement /> },
       { path: "/profile", element: <Profile /> },

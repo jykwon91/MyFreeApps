@@ -5,14 +5,17 @@ Every operation is scoped to the caller, so another user's person is a 404.
 from __future__ import annotations
 
 import uuid
+from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from pydantic import AfterValidator
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.auth import current_active_user
 from app.db.session import get_db
 from app.models.user.user import User
 from app.schemas.people.person_create_request import PersonCreateRequest
+from app.schemas.people.person_field_rules import known_status
 from app.schemas.people.person_list_response import PersonListResponse
 from app.schemas.people.person_response import PersonResponse
 from app.schemas.people.person_update_request import PersonUpdateRequest
@@ -48,15 +51,16 @@ def _invalid(exc: InvalidPersonFieldError) -> HTTPException:
 async def list_people(
     company_id: uuid.UUID | None = None,
     application_id: uuid.UUID | None = None,
+    status: Annotated[str | None, Query(), AfterValidator(known_status)] = None,
+    due: bool = False,
     db: AsyncSession = Depends(get_db),
     user: User = Depends(current_active_user),
 ) -> PersonListResponse:
     people = await person_service.list_people(
-        db, user.id, company_id=company_id, application_id=application_id,
+        db, user.id,
+        company_id=company_id, application_id=application_id, status=status, due=due,
     )
-    return PersonListResponse(
-        items=[PersonResponse.model_validate(p) for p in people], total=len(people),
-    )
+    return PersonListResponse(items=people, total=len(people))
 
 
 @router.post("/people", response_model=PersonResponse, status_code=201)
@@ -70,7 +74,7 @@ async def create_person(
         raise _duplicate(exc) from exc
     except InvalidPersonFieldError as exc:
         raise _invalid(exc) from exc
-    return PersonResponse.model_validate(person)
+    return person
 
 
 @router.get("/people/{person_id}", response_model=PersonResponse)
@@ -82,7 +86,7 @@ async def get_person(
     person = await person_service.get_person(db, user.id, person_id)
     if person is None:
         raise HTTPException(status_code=404, detail=_NOT_FOUND_DETAIL)
-    return PersonResponse.model_validate(person)
+    return person
 
 
 @router.patch("/people/{person_id}", response_model=PersonResponse)
@@ -99,7 +103,7 @@ async def update_person(
         raise _invalid(exc) from exc
     if person is None:
         raise HTTPException(status_code=404, detail=_NOT_FOUND_DETAIL)
-    return PersonResponse.model_validate(person)
+    return person
 
 
 @router.delete("/people/{person_id}", status_code=204)

@@ -312,3 +312,16 @@ class ExtractionStatus:
     PARTIAL = "partial"
 
     ALL = ("success", "error", "partial")
+
+
+class PersonStatus:
+    """Where outreach to a saved person stands."""
+
+    TO_CONTACT = "to_contact"
+    REQUESTED = "requested"
+    CONNECTED = "connected"
+    MESSAGED = "messaged"
+    REPLIED = "replied"
+    CLOSED = "closed"
+
+    ALL = ("to_contact", "requested", "connected", "messaged", "replied", "closed")

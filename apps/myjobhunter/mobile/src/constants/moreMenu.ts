@@ -7,6 +7,7 @@ export const MORE_MENU: readonly MoreMenuGroup[] = [
       { label: "Analyze a job", screen: "/analyze" },
       { label: "Discovery", screen: "/discover" },
       { label: "Companies", screen: "/companies" },
+      { label: "People", screen: "/people" },
     ],
   },
   {

@@ -9,6 +9,7 @@ export interface Person {
   id: string;
   user_id: string;
   company_id: string;
+  company_name: string;
   application_id: string | null;
   name: string | null;
   title: string | null;
@@ -16,6 +17,13 @@ export interface Person {
   linkedin_url: string | null;
   role: string | null;
   notes: string | null;
+  /** A `PersonStatus`; a string so one added on the backend later still arrives. */
+  status: string;
+  status_changed_at: string | null;
+  /** A calendar day, "YYYY-MM-DD", in the user's own timezone. */
+  next_follow_up_on: string | null;
+  /** That day has arrived and outreach isn't closed, as the server reckons the user's today. */
+  follow_up_due: boolean;
   created_at: string;
   updated_at: string;
 }

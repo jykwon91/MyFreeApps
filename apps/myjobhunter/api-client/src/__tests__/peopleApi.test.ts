@@ -98,4 +98,20 @@ describe("peopleApi", () => {
     expect(sent.find((config) => config.method === "delete")?.url).toBe("/people/p-1");
     expect(cached(store)).toEqual({ items: [{ id: "p-2" }], total: 1 });
   });
+
+  it.each([
+    ["listPeople", undefined],
+    ["listDuePeople", { due: true }],
+  ] as const)("reads %s and reloads it after a status change", async (name, params) => {
+    const store = makeStore();
+    store.dispatch(peopleApi.endpoints[name].initiate());
+    await settle(store);
+    expect(listReads().map((config) => config.params)).toEqual([params]);
+    sent.length = 0;
+
+    await store.dispatch(peopleApi.endpoints.updatePerson.initiate({ id: "p-1", patch: { status: "requested" } }));
+    await settle(store);
+
+    expect(listReads()).toHaveLength(1);
+  });
 });

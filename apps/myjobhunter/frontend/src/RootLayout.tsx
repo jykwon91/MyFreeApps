@@ -12,6 +12,7 @@ import {
   Sparkles,
   Telescope,
   UserCircle,
+  Users,
 } from "lucide-react";
 import { AppShell, RequireAuth, StepUpModal, useIsAuthenticated } from "@platform/ui";
 import { buildNav, buildBottomNav } from "@/constants/nav";
@@ -60,6 +61,7 @@ const ICONS: Record<string, React.ReactNode> = {
   Sparkles: <Sparkles className="w-5 h-5" />,
   Telescope: <Telescope className="w-5 h-5" />,
   UserCircle: <UserCircle className="w-5 h-5" />,
+  Users: <Users className="w-5 h-5" />,
 };
 
 export default function RootLayout() {

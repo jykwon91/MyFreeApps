@@ -55,7 +55,7 @@ apps/myjobhunter/
 ### Application domain
 - `applications` — job applications; soft-delete via deleted_at; NO latest_status column
 - `application_events` — event log (applied, interview, offer, etc.); dedup on email_message_id
-- `people` — people saved at a company (with or without an application); LinkedIn profile unique per user
+- `people` — people saved at a company (with or without an application); LinkedIn profile unique per user; outreach `status` and `next_follow_up_on` (a day in the profile's timezone)
 - `documents` — cover letters, tailored resumes, etc.; soft-delete via deleted_at
 
 ### Integration domain

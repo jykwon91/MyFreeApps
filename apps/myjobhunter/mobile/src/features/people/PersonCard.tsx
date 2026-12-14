@@ -8,6 +8,7 @@ import { Text, View } from "react-native";
 import { PHONE_PEOPLE_MESSAGES as MESSAGES } from "../../constants/people";
 import type { PersonCardProps } from "../../types/PersonCardProps";
 import PersonLink from "./PersonLink";
+import PersonOutreach from "./PersonOutreach";
 
 /** Who they are, their relationship, why them, how to reach them, Edit and Remove. Only http, https and plain-address mailto links open. */
 export default function PersonCard({ person, onEdit }: PersonCardProps) {
@@ -40,6 +41,7 @@ export default function PersonCard({ person, onEdit }: PersonCardProps) {
           <Chip label={role} />
         </View>
       ) : null}
+      <PersonOutreach person={person} />
       {person.notes ? (
         <ClampedText numberOfLines={2} style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>
           {person.notes}

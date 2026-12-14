@@ -136,9 +136,14 @@ async def test_another_users_people_are_invisible_and_untouchable(
             "linkedin_url": "linkedin.com/in/ada",
         })
         person_url = f"/people/{saved.json()['id']}"
+        overdue = {"status": "requested", "next_follow_up_on": "2020-01-01"}
+        assert (await authed.patch(person_url, json=overdue)).status_code == 200
 
     async with await as_user(other) as authed:
-        for query in ("", f"?company_id={company.id}", f"?application_id={application_id}"):
+        for query in (
+            "", f"?company_id={company.id}", f"?application_id={application_id}",
+            "?status=requested", "?due=true",
+        ):
             assert (await authed.get(f"/people{query}")).json()["items"] == []
         assert (await authed.get(person_url)).status_code == 404
         assert (await authed.patch(person_url, json={"name": "Taken"})).status_code == 404
