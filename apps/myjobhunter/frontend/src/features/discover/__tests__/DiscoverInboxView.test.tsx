@@ -128,7 +128,7 @@ function renderInbox(
 ) {
   return render(
     <MemoryRouter>
-      <DiscoverInboxView {...sources} activeSourceId={activeSourceId} scoringWindow={scoringWindow} onShowAllSources={onShowAllSources} />
+      <DiscoverInboxView {...sources} activeSourceId={activeSourceId} scoringWindow={scoringWindow} onShowAllSources={onShowAllSources} onShowPeople={() => undefined} />
     </MemoryRouter>,
   );
 }
@@ -213,7 +213,7 @@ describe("DiscoverInboxView — list states", () => {
     mockListJobs.mockReturnValue(makeResponse());
     render(
       <MemoryRouter>
-        <DiscoverInboxView hasNoSources={false} areSourcesLoading={false} activeSourceId="s1" scoringWindow={CLOSED_WINDOW} onShowAllSources={() => undefined} />
+        <DiscoverInboxView hasNoSources={false} areSourcesLoading={false} activeSourceId="s1" scoringWindow={CLOSED_WINDOW} onShowAllSources={() => undefined} onShowPeople={() => undefined} />
       </MemoryRouter>,
     );
     expect(mockListJobs).toHaveBeenCalledWith({ state: "inbox", source_id: "s1" }, 0);

@@ -1,4 +1,4 @@
-"""The link from a discovered job to the application it was promoted to.
+"""A discovered job's links: to its company, and to the application it was promoted to.
 
 Applications are soft-deleted, so ``promoted_application_id``'s
 ``ON DELETE SET NULL`` never fires. Deleting an application clears the link
@@ -27,6 +27,12 @@ async def clear_promotion_links(
         DiscoveredJob.promoted_application_id == application_id,
         values={"promoted_application_id": None, "promoted_at": None},
     )
+
+
+async def link_to_company(db: AsyncSession, job: DiscoveredJob, company_id: uuid.UUID) -> None:
+    """Link ``job`` to the company it names."""
+    job.company_id = company_id
+    await db.flush()
 
 
 async def link_to_application(

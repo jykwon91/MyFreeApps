@@ -22,6 +22,7 @@ vi.mock("@/features/applications/sections/EventsSection", () => ({ default: () =
 vi.mock("@/features/applications/sections/DocumentsSection", () => ({ default: () => null }));
 vi.mock("@/features/applications/sections/NotesSection", () => ({ default: () => null }));
 vi.mock("@/features/people/PeopleSection", () => ({ default: () => null }));
+vi.mock("@/features/linkedin/FindOnLinkedIn", () => ({ default: () => <p>LinkedIn searches</p> }));
 
 import { useGetCompanyQuery } from "@myjobhunter/api-client/store/companiesApi";
 
@@ -60,6 +61,8 @@ describe("ApplicationDetail company line", () => {
     mockCompany({ currentData: undefined, isError: true, refetch });
     renderPage();
     expect(screen.getByRole("alert")).toHaveTextContent("I couldn't load the company.");
+    // The searches need the name; without it they would sit on a skeleton for good.
+    expect(screen.queryByText("LinkedIn searches")).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Try again" }));
     await waitFor(() => expect(refetch).toHaveBeenCalledTimes(1));
   });

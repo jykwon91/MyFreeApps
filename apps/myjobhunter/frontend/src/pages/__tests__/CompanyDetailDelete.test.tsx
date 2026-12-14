@@ -15,6 +15,7 @@ vi.mock("@myjobhunter/api-client/store/applicationsApi", () => ({
 }));
 vi.mock("@/features/companies/CompanyResearchPanel", () => ({ default: () => null }));
 vi.mock("@/features/people/PeopleSection", () => ({ default: () => null }));
+vi.mock("@/features/linkedin/FindOnLinkedIn", () => ({ default: () => null }));
 vi.mock("@platform/ui", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@platform/ui")>();
   return { ...actual, showSuccess: vi.fn(), showError: vi.fn() };

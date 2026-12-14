@@ -27,6 +27,7 @@ vi.mock("@myjobhunter/api-client/store/discoverApi", () => ({
   useUpdateDiscoverySourceMutation: () => idleMutation(),
   useCreateDiscoverySourceMutation: () => idleMutation(),
   useSaveDiscoveredJobMutation: () => idleMutation(),
+  useLinkDiscoveredJobCompanyMutation: () => [vi.fn(), { isLoading: false }],
   useDismissDiscoveredJobMutation: () => idleMutation(),
   usePromoteDiscoveredJobMutation: () => idleMutation(),
 }));

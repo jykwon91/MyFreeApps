@@ -3,11 +3,14 @@
  * and "View application" link introduced in PR 7.
  */
 import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { showError } from "@platform/ui";
 import { MemoryRouter } from "react-router-dom";
 import DiscoveredJobCard from "../DiscoveredJobCard";
 import type { DiscoveredJob } from "@myjobhunter/api-client/types/discovery/discovered-job";
 import type { DiscoverySource } from "@myjobhunter/api-client/types/discovery/discovery-source";
+
+const { linkCompany, onShowPeople } = vi.hoisted(() => ({ linkCompany: vi.fn(), onShowPeople: vi.fn() }));
 
 vi.mock("lucide-react", () => ({
   Bookmark: () => null,
@@ -15,6 +18,7 @@ vi.mock("lucide-react", () => ({
   Check: () => null,
   ExternalLink: () => null,
   Loader2: () => null,
+  Users: () => null,
   X: () => null,
 }));
 
@@ -35,6 +39,7 @@ vi.mock("@platform/ui", () => ({
 
 vi.mock("@myjobhunter/api-client/store/discoverApi", () => ({
   useDismissDiscoveredJobMutation: () => [vi.fn(), { isLoading: false }],
+  useLinkDiscoveredJobCompanyMutation: () => [linkCompany, { isLoading: false }],
   useSaveDiscoveredJobMutation: () => [vi.fn(), { isLoading: false }],
   usePromoteDiscoveredJobMutation: () => [vi.fn(), { isLoading: false }],
 }));
@@ -79,32 +84,32 @@ function makeJob(overrides: Partial<DiscoveredJob> = {}): DiscoveredJob {
 
 describe("DiscoveredJobCard — verdict badge", () => {
   it("shows no verdict badge when verdict is null (unscored)", () => {
-    renderInRouter(<DiscoveredJobCard job={makeJob({ verdict: null })} />);
+    renderInRouter(<DiscoveredJobCard onShowPeople={onShowPeople} job={makeJob({ verdict: null })} />);
     expect(screen.queryByTestId("badge")).toBeNull();
   });
 
   it("shows 'Strong fit' badge for strong_fit verdict", () => {
-    renderInRouter(<DiscoveredJobCard job={makeJob({ verdict: "strong_fit", score: 90 })} />);
+    renderInRouter(<DiscoveredJobCard onShowPeople={onShowPeople} job={makeJob({ verdict: "strong_fit", score: 90 })} />);
     expect(screen.getByTestId("badge")).toHaveTextContent("Strong fit");
   });
 
   it("shows 'Worth considering' badge for worth_considering verdict", () => {
-    renderInRouter(<DiscoveredJobCard job={makeJob({ verdict: "worth_considering", score: 70 })} />);
+    renderInRouter(<DiscoveredJobCard onShowPeople={onShowPeople} job={makeJob({ verdict: "worth_considering", score: 70 })} />);
     expect(screen.getByTestId("badge")).toHaveTextContent("Worth considering");
   });
 
   it("shows 'Stretch' badge for stretch verdict", () => {
-    renderInRouter(<DiscoveredJobCard job={makeJob({ verdict: "stretch", score: 40 })} />);
+    renderInRouter(<DiscoveredJobCard onShowPeople={onShowPeople} job={makeJob({ verdict: "stretch", score: 40 })} />);
     expect(screen.getByTestId("badge")).toHaveTextContent("Stretch");
   });
 
   it("shows 'Mismatch' badge for mismatch verdict", () => {
-    renderInRouter(<DiscoveredJobCard job={makeJob({ verdict: "mismatch", score: 15 })} />);
+    renderInRouter(<DiscoveredJobCard onShowPeople={onShowPeople} job={makeJob({ verdict: "mismatch", score: 15 })} />);
     expect(screen.getByTestId("badge")).toHaveTextContent("Mismatch");
   });
 
   it("renders the job title and company name", () => {
-    renderInRouter(<DiscoveredJobCard job={makeJob()} />);
+    renderInRouter(<DiscoveredJobCard onShowPeople={onShowPeople} job={makeJob()} />);
     expect(screen.getByText("Senior Backend Engineer")).toBeInTheDocument();
     expect(screen.getByText(/Acme Corp/)).toBeInTheDocument();
   });
@@ -113,7 +118,7 @@ describe("DiscoveredJobCard — verdict badge", () => {
 describe("DiscoveredJobCard — unscored visual signal (PR 4b)", () => {
   it("shows the static 'Not scored' pill when unscored and the scoring window is closed", () => {
     renderInRouter(
-      <DiscoveredJobCard
+      <DiscoveredJobCard onShowPeople={onShowPeople}
         job={makeJob({ verdict: null, score: null })}
         isScoringInFlight={false}
       />,
@@ -131,7 +136,7 @@ describe("DiscoveredJobCard — unscored visual signal (PR 4b)", () => {
 
   it("shows a spinner when unscored and the scoring window is open", () => {
     renderInRouter(
-      <DiscoveredJobCard
+      <DiscoveredJobCard onShowPeople={onShowPeople}
         job={makeJob({ verdict: null, score: null })}
         isScoringInFlight={true}
       />,
@@ -146,7 +151,7 @@ describe("DiscoveredJobCard — unscored visual signal (PR 4b)", () => {
 
   it("shows neither pill nor spinner when the job already has a verdict", () => {
     renderInRouter(
-      <DiscoveredJobCard
+      <DiscoveredJobCard onShowPeople={onShowPeople}
         job={makeJob({ verdict: "strong_fit", score: 90 })}
         isScoringInFlight={true}
       />,
@@ -164,7 +169,7 @@ describe("DiscoveredJobCard — unscored visual signal (PR 4b)", () => {
     [true, "discovered-job-scoring-spinner"],
   ])("outlines the unscored pill (scoring %s) in the border colour, not the near-white muted fill", (inFlight, testId) => {
     renderInRouter(
-      <DiscoveredJobCard job={makeJob({ verdict: null, score: null })} isScoringInFlight={inFlight} />,
+      <DiscoveredJobCard onShowPeople={onShowPeople} job={makeJob({ verdict: null, score: null })} isScoringInFlight={inFlight} />,
     );
     const pill = screen.getByTestId(testId);
     expect(pill).toHaveClass("border-border");
@@ -172,7 +177,7 @@ describe("DiscoveredJobCard — unscored visual signal (PR 4b)", () => {
   });
 
   it("defaults isScoringInFlight to false when omitted (static pill, no spinner)", () => {
-    renderInRouter(<DiscoveredJobCard job={makeJob({ verdict: null, score: null })} />);
+    renderInRouter(<DiscoveredJobCard onShowPeople={onShowPeople} job={makeJob({ verdict: null, score: null })} />);
     // Default falsy → static pill, not the spinner.
     expect(
       screen.getByTestId("discovered-job-awaiting-score"),
@@ -188,7 +193,7 @@ describe("DiscoveredJobCard — score-staleness pill (score-staleness-signal PR)
   // → the score is stale, the "Re-scoring soon" pill should appear.
   it("shows 'Re-scoring soon' pill when scored_at is older than profileUpdatedAt", () => {
     renderInRouter(
-      <DiscoveredJobCard
+      <DiscoveredJobCard onShowPeople={onShowPeople}
         job={makeJob({
           verdict: "strong_fit",
           score: 90,
@@ -204,7 +209,7 @@ describe("DiscoveredJobCard — score-staleness pill (score-staleness-signal PR)
 
   it("does NOT show the staleness pill when scored_at is newer than profileUpdatedAt", () => {
     renderInRouter(
-      <DiscoveredJobCard
+      <DiscoveredJobCard onShowPeople={onShowPeople}
         job={makeJob({
           verdict: "strong_fit",
           score: 90,
@@ -220,7 +225,7 @@ describe("DiscoveredJobCard — score-staleness pill (score-staleness-signal PR)
 
   it("does NOT show the staleness pill when profileUpdatedAt is null", () => {
     renderInRouter(
-      <DiscoveredJobCard
+      <DiscoveredJobCard onShowPeople={onShowPeople}
         job={makeJob({
           verdict: "strong_fit",
           score: 90,
@@ -236,7 +241,7 @@ describe("DiscoveredJobCard — score-staleness pill (score-staleness-signal PR)
 
   it("does NOT show the staleness pill when profileUpdatedAt is omitted (default)", () => {
     renderInRouter(
-      <DiscoveredJobCard
+      <DiscoveredJobCard onShowPeople={onShowPeople}
         job={makeJob({
           verdict: "strong_fit",
           score: 90,
@@ -253,7 +258,7 @@ describe("DiscoveredJobCard — score-staleness pill (score-staleness-signal PR)
     // An unscored card already shows "Awaiting AI score". The staleness pill
     // is only meaningful when there IS an existing score to call stale.
     renderInRouter(
-      <DiscoveredJobCard
+      <DiscoveredJobCard onShowPeople={onShowPeople}
         job={makeJob({ verdict: null, score: null, scored_at: null })}
         profileUpdatedAt="2026-05-09T12:00:00Z"
       />,
@@ -269,7 +274,7 @@ describe("DiscoveredJobCard — score-staleness pill (score-staleness-signal PR)
 
   it("shows both the verdict badge AND the staleness pill for a stale scored card", () => {
     renderInRouter(
-      <DiscoveredJobCard
+      <DiscoveredJobCard onShowPeople={onShowPeople}
         job={makeJob({
           verdict: "worth_considering",
           score: 70,
@@ -288,7 +293,7 @@ describe("DiscoveredJobCard — score-staleness pill (score-staleness-signal PR)
 describe("DiscoveredJobCard — post-promote view application link (PR 7)", () => {
   it("shows 'Applied' badge when job is promoted", () => {
     renderInRouter(
-      <DiscoveredJobCard
+      <DiscoveredJobCard onShowPeople={onShowPeople}
         job={makeJob({ promoted_application_id: "app-abc-123" })}
       />,
     );
@@ -298,7 +303,7 @@ describe("DiscoveredJobCard — post-promote view application link (PR 7)", () =
 
   it("shows 'View application' link pointing to the application detail page", () => {
     renderInRouter(
-      <DiscoveredJobCard
+      <DiscoveredJobCard onShowPeople={onShowPeople}
         job={makeJob({ promoted_application_id: "app-abc-123" })}
       />,
     );
@@ -309,21 +314,21 @@ describe("DiscoveredJobCard — post-promote view application link (PR 7)", () =
 
   it("offers no Save or Dismiss on an applied posting", () => {
     renderInRouter(
-      <DiscoveredJobCard job={makeJob({ promoted_application_id: "app-abc-123" })} />,
+      <DiscoveredJobCard onShowPeople={onShowPeople} job={makeJob({ promoted_application_id: "app-abc-123" })} />,
     );
     expect(screen.queryByRole("button", { name: "Dismiss this posting" })).toBeNull();
     expect(screen.queryByRole("button", { name: /^Saved?$/ })).toBeNull();
   });
 
   it("offers Save and Dismiss on a posting not yet applied", () => {
-    renderInRouter(<DiscoveredJobCard job={makeJob()} />);
+    renderInRouter(<DiscoveredJobCard onShowPeople={onShowPeople} job={makeJob()} />);
     expect(screen.getByRole("button", { name: "Dismiss this posting" })).toBeEnabled();
     expect(screen.getByRole("button", { name: "Save" })).toBeEnabled();
   });
 
   it("does not show 'View application' link when not promoted", () => {
     renderInRouter(
-      <DiscoveredJobCard job={makeJob({ promoted_application_id: null })} />,
+      <DiscoveredJobCard onShowPeople={onShowPeople} job={makeJob({ promoted_application_id: null })} />,
     );
     expect(screen.queryByTestId("view-application-link")).toBeNull();
     expect(screen.queryByTestId("promoted-applied-badge")).toBeNull();
@@ -332,17 +337,17 @@ describe("DiscoveredJobCard — post-promote view application link (PR 7)", () =
 
 describe("DiscoveredJobCard — Open link", () => {
   it("links to a web posting", () => {
-    renderInRouter(<DiscoveredJobCard job={makeJob({ source_url: "https://jobs.example.com/123" })} />);
+    renderInRouter(<DiscoveredJobCard onShowPeople={onShowPeople} job={makeJob({ source_url: "https://jobs.example.com/123" })} />);
     expect(screen.getByRole("link", { name: /open/i })).toHaveAttribute("href", "https://jobs.example.com/123");
   });
 
   it("has no Open link for a posting URL that isn't a web link, such as javascript:", () => {
-    renderInRouter(<DiscoveredJobCard job={makeJob({ source_url: "javascript:alert(1)" })} />);
+    renderInRouter(<DiscoveredJobCard onShowPeople={onShowPeople} job={makeJob({ source_url: "javascript:alert(1)" })} />);
     expect(screen.queryByRole("link", { name: /open/i })).toBeNull();
   });
 
   it("has no Open link without a posting URL", () => {
-    renderInRouter(<DiscoveredJobCard job={makeJob({ source_url: null })} />);
+    renderInRouter(<DiscoveredJobCard onShowPeople={onShowPeople} job={makeJob({ source_url: null })} />);
     expect(screen.queryByRole("link", { name: /open/i })).toBeNull();
   });
 });
@@ -373,7 +378,7 @@ function makeSource(overrides: Partial<DiscoverySource> = {}): DiscoverySource {
 describe("DiscoveredJobCard — source-name badge", () => {
   it("shows no source badge when discovery_source_id is null", () => {
     renderInRouter(
-      <DiscoveredJobCard
+      <DiscoveredJobCard onShowPeople={onShowPeople}
         job={makeJob({ discovery_source_id: null })}
         sources={[makeSource()]}
       />,
@@ -383,7 +388,7 @@ describe("DiscoveredJobCard — source-name badge", () => {
 
   it("shows no source badge when sources list is empty (default)", () => {
     renderInRouter(
-      <DiscoveredJobCard
+      <DiscoveredJobCard onShowPeople={onShowPeople}
         job={makeJob({ discovery_source_id: "src-1" })}
       />,
     );
@@ -392,7 +397,7 @@ describe("DiscoveredJobCard — source-name badge", () => {
 
   it("shows the source name badge when discovery_source_id matches a source", () => {
     renderInRouter(
-      <DiscoveredJobCard
+      <DiscoveredJobCard onShowPeople={onShowPeople}
         job={makeJob({ discovery_source_id: "src-1" })}
         sources={[makeSource({ id: "src-1", name: "Python remote" })]}
       />,
@@ -404,7 +409,7 @@ describe("DiscoveredJobCard — source-name badge", () => {
 
   it("falls back to source.source when source name is empty", () => {
     renderInRouter(
-      <DiscoveredJobCard
+      <DiscoveredJobCard onShowPeople={onShowPeople}
         job={makeJob({ discovery_source_id: "src-1" })}
         sources={[makeSource({ id: "src-1", name: "", source: "jsearch" })]}
       />,
@@ -414,11 +419,34 @@ describe("DiscoveredJobCard — source-name badge", () => {
 
   it("shows no badge when discovery_source_id does not match any source", () => {
     renderInRouter(
-      <DiscoveredJobCard
+      <DiscoveredJobCard onShowPeople={onShowPeople}
         job={makeJob({ discovery_source_id: "unknown-id" })}
         sources={[makeSource({ id: "src-1" })]}
       />,
     );
     expect(screen.queryByTestId("source-name-badge")).toBeNull();
+  });
+});
+
+describe("DiscoveredJobCard — people", () => {
+  it("links the posting's company, then opens its people with the posting's role", async () => {
+    linkCompany.mockReturnValue({ unwrap: () => Promise.resolve({ id: "co-1", name: "Acme Corp" }) });
+    renderInRouter(<DiscoveredJobCard onShowPeople={onShowPeople} job={makeJob()} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "People" }));
+
+    await waitFor(() => expect(onShowPeople).toHaveBeenCalledWith({ companyId: "co-1", companyName: "Acme Corp", roleTitle: "Senior Backend Engineer" }));
+    expect(linkCompany).toHaveBeenCalledWith("job-1");
+  });
+
+  it("says so, and opens nothing, when the company can't be linked", async () => {
+    onShowPeople.mockClear();
+    linkCompany.mockReturnValue({ unwrap: () => Promise.reject(new Error("offline")) });
+    renderInRouter(<DiscoveredJobCard onShowPeople={onShowPeople} job={makeJob()} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "People" }));
+
+    await waitFor(() => expect(showError).toHaveBeenCalled());
+    expect(onShowPeople).not.toHaveBeenCalled();
   });
 });
