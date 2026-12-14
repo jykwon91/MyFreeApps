@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PROFILE_PRESETS, runProfileBatch, type CharacterProfile } from '../src';
+import { PROFILE_PRESETS, runCheckedBatch, type CharacterProfile } from '../src';
 
 const SEED = 12345;
 const ITERATIONS = 100;
@@ -12,7 +12,7 @@ function protWarrior(seed: number): CharacterProfile {
 }
 
 describe('Protection Warrior preset', () => {
-  const result = runProfileBatch(protWarrior(SEED));
+  const result = runCheckedBatch(protWarrior(SEED)).result;
 
   it('runs every iteration and does damage and threat', () => {
     expect(result.dpsSamples).toHaveLength(ITERATIONS);
@@ -22,13 +22,13 @@ describe('Protection Warrior preset', () => {
   });
 
   it('reproduces a run from its seed', () => {
-    const again = runProfileBatch(protWarrior(SEED));
+    const again = runCheckedBatch(protWarrior(SEED)).result;
     expect(again.dpsSamples).toEqual(result.dpsSamples);
     expect(again.tpsSamples).toEqual(result.tpsSamples);
   });
 
   it('gives different fights for a different seed', () => {
-    expect(runProfileBatch(protWarrior(SEED + 1)).dpsSamples).not.toEqual(result.dpsSamples);
+    expect(runCheckedBatch(protWarrior(SEED + 1)).result.dpsSamples).not.toEqual(result.dpsSamples);
   });
 
   // A change here means the vendored engine now computes something else: expected after an

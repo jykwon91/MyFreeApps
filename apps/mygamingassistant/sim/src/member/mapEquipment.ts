@@ -1,6 +1,7 @@
 import type { Equipment, EquipmentSlot } from '../../vendor/simforever/src/game/items/Item';
 import { ITEMS_BY_ID } from '../../vendor/simforever/src/game/items/itemData';
 import { IGNORED_BLIZZARD_SLOTS } from '../config/slots';
+import { CLIENT_ITEMS } from '../items/clientItems';
 import type { Mapped } from '../types/Mapped';
 import type { SimItem } from '../types/SimItem';
 import { engineSlot } from './engineSlot';
@@ -23,8 +24,9 @@ export function mapEquipment(items: readonly SimItem[]): Mapped<Equipment> {
       continue;
     }
     const known = ITEMS_BY_ID.get(item.item_id);
-    // A random suffix keeps the item id but changes the name and the stats.
-    if (!known || known.name !== item.name) {
+    // A random suffix keeps the item id but changes the name and the stats. A captured item can
+    // also carry an older name than the client's, which the armory shows.
+    if (!known || (known.name !== item.name && CLIENT_ITEMS.get(item.item_id)?.name !== item.name)) {
       reasons.push(`${slot}: ${item.name} (item ${item.item_id}) is not in the sim's item data`);
       continue;
     }

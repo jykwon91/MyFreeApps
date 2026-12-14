@@ -219,18 +219,14 @@ export function armorFromItems(equipment: Equipment, style: CombatStyleId): numb
 }
 
 /**
- * Crit, crit damage, hit and damage that the equipped ENCHANTS scope to one
- * attack table.
+ * Crit, crit damage, hit and damage that the equipped items and enchants scope
+ * to some attack tables.
  *
  * ----------------------------------------------------------------------------
  * The third thing to come out of a set of equipment, after the stats and the
- * weapons, and the ranged weapon's "+2% Crit Chance" is the only source. It
- * cannot be a stat: `critChance` is every attack a character makes, and the
- * owner's ruling is that this one reaches ranged attacks and nothing else.
- *
- * ENCHANTS ONLY. No ITEM line in the data says anything of this shape -- an
- * item that raised ranged crit alone would belong here too, and `buildStats`
- * would have to learn to parse one first.
+ * weapons: the ranged weapon enchant's "+2% Crit Chance", and item lines such
+ * as "chance to hit with ranged weapons". Neither can be a stat: `critChance`
+ * is every attack a character makes, and these reach some and nothing else.
  *
  * OFF THE SAME `liveEquipment` AS EVERYTHING ELSE, for the reason
  * `schoolPowerForStyle` spells out: a slot the style cannot fill contributes
@@ -244,11 +240,12 @@ export function attackTableModifiersForStyle(
 ): AttackTableModifiers {
   const modifiers = new AttackTableModifiers();
   for (const equipped of Object.values(liveEquipment(equipment, style))) {
-    if (!equipped?.enchantId) continue;
-    const enchant = ENCHANTS_BY_ID.get(equipped.enchantId);
-    if (!enchant?.attackTableModifiers) continue;
-    for (const [table, modifier] of Object.entries(enchant.attackTableModifiers)) {
-      modifiers.add(table as AttackTableKind, modifier);
+    if (!equipped) continue;
+    const enchant = equipped.enchantId === undefined ? undefined : ENCHANTS_BY_ID.get(equipped.enchantId);
+    for (const scoped of [ITEMS_BY_ID.get(equipped.itemId)?.tableModifiers, enchant?.attackTableModifiers]) {
+      for (const [table, modifier] of Object.entries(scoped ?? {})) {
+        modifiers.add(table as AttackTableKind, modifier);
+      }
     }
   }
   return modifiers;

@@ -1,0 +1,345 @@
+diff --git a/src/game/items/Item.ts b/src/game/items/Item.ts
+index 1c2f651fc..bd447a1ca 100644
+--- a/src/game/items/Item.ts
++++ b/src/game/items/Item.ts
+@@ -171,6 +171,8 @@ export interface Item {
+    * ----------------------------------------------------------------------------
+    */
+   readonly styleStats: Readonly<Partial<Record<CombatStyleId, PartialStats>>>;
++  /** Hit or crit this item gives to some attacks only ("with ranged weapons"). */
++  readonly tableModifiers?: Readonly<Partial<Record<AttackTableKind, AbilityModifier>>>;
+   readonly weapon?: ItemWeapon;
+   readonly unmodelled: readonly UnmodelledEffect[];
+   /**
+diff --git a/src/game/items/equipment.ts b/src/game/items/equipment.ts
+index 299713dbe..fd98e02b8 100644
+--- a/src/game/items/equipment.ts
++++ b/src/game/items/equipment.ts
+@@ -219,18 +219,14 @@ export function armorFromItems(equipment: Equipment, style: CombatStyleId): numb
+ }
+ 
+ /**
+- * Crit, crit damage, hit and damage that the equipped ENCHANTS scope to one
+- * attack table.
++ * Crit, crit damage, hit and damage that the equipped items and enchants scope
++ * to some attack tables.
+  *
+  * ----------------------------------------------------------------------------
+  * The third thing to come out of a set of equipment, after the stats and the
+- * weapons, and the ranged weapon's "+2% Crit Chance" is the only source. It
+- * cannot be a stat: `critChance` is every attack a character makes, and the
+- * owner's ruling is that this one reaches ranged attacks and nothing else.
+- *
+- * ENCHANTS ONLY. No ITEM line in the data says anything of this shape -- an
+- * item that raised ranged crit alone would belong here too, and `buildStats`
+- * would have to learn to parse one first.
++ * weapons: the ranged weapon enchant's "+2% Crit Chance", and item lines such
++ * as "chance to hit with ranged weapons". Neither can be a stat: `critChance`
++ * is every attack a character makes, and these reach some and nothing else.
+  *
+  * OFF THE SAME `liveEquipment` AS EVERYTHING ELSE, for the reason
+  * `schoolPowerForStyle` spells out: a slot the style cannot fill contributes
+@@ -244,11 +240,12 @@ export function attackTableModifiersForStyle(
+ ): AttackTableModifiers {
+   const modifiers = new AttackTableModifiers();
+   for (const equipped of Object.values(liveEquipment(equipment, style))) {
+-    if (!equipped?.enchantId) continue;
+-    const enchant = ENCHANTS_BY_ID.get(equipped.enchantId);
+-    if (!enchant?.attackTableModifiers) continue;
+-    for (const [table, modifier] of Object.entries(enchant.attackTableModifiers)) {
+-      modifiers.add(table as AttackTableKind, modifier);
++    if (!equipped) continue;
++    const enchant = equipped.enchantId === undefined ? undefined : ENCHANTS_BY_ID.get(equipped.enchantId);
++    for (const scoped of [ITEMS_BY_ID.get(equipped.itemId)?.tableModifiers, enchant?.attackTableModifiers]) {
++      for (const [table, modifier] of Object.entries(scoped ?? {})) {
++        modifiers.add(table as AttackTableKind, modifier);
++      }
+     }
+   }
+   return modifiers;
+diff --git a/src/game/items/itemData.ts b/src/game/items/itemData.ts
+index e17b15444..9389b704c 100644
+--- a/src/game/items/itemData.ts
++++ b/src/game/items/itemData.ts
+@@ -1,4 +1,5 @@
+-import type { DamageSchool, PartialStats } from '../../engine';
++import type { AbilityModifier, AttackTableKind, DamageSchool, PartialStats } from '../../engine';
++import { CLIENT_RAW_ITEMS, fillEmptyCapture } from '../../../../../src/items/clientItems';
+ import type { ClassId, CombatStyleId } from '../character/ids';
+ import { isClassId } from '../character/ids';
+ import { DAMAGE_SCHOOLS, RATING_PER_PERCENT } from '../../engine';
+@@ -150,7 +151,7 @@ const SLOTS_BY_INVENTORY_TYPE: Readonly<Record<string, readonly EquipmentSlot[]>
+  */
+ export interface EffectRule {
+   readonly pattern: RegExp;
+-  readonly apply: (value: number, into: Record<string, number>) => void;
++  readonly apply: (value: number, into: Record<string, number>, match: RegExpMatchArray) => void;
+ }
+ 
+ /**
+@@ -277,7 +278,7 @@ export const EFFECT_RULES: readonly EffectRule[] = [
+     },
+   },
+   {
+-    pattern: /^\+(\d+) Parry Rating\.?$/,
++    pattern: /^([+-]\d+) Parry Rating\.?$/,
+     apply: (value, into) => {
+       into.parryChance = (into.parryChance ?? 0) + value / RATING_PER_PERCENT.parry;
+     },
+@@ -426,7 +427,7 @@ export const EFFECT_RULES: readonly EffectRule[] = [
+   {
+     // "Improves your chance to hit by 1%." and the "with all spells and
+     // attacks" wording, which for a warrior come to the same thing.
+-    pattern: /^Improves your chance to hit(?: with all spells and attacks)? by (\d+)%\.?$/,
++    pattern: /^Improves your chance to hit(?: with all spells and attacks)? by (\d+(?:\.\d+)?)%\.?$/i,
+     apply: (value, into) => {
+       into.hitChance = (into.hitChance ?? 0) + value;
+     },
+@@ -434,7 +435,7 @@ export const EFFECT_RULES: readonly EffectRule[] = [
+   {
+     // "Improves your chance to get a critical strike by 2%." Physical only:
+     // the wording names no spells, so it reaches no spell.
+-    pattern: /^Improves your chance to get a critical strike by (\d+)%\.?$/,
++    pattern: /^Improves your chance to get a critical strike(?: with melee and ranged attacks)? by (\d+(?:\.\d+)?)%\.?$/i,
+     apply: (value, into) => {
+       into.critChance = (into.critChance ?? 0) + value;
+     },
+@@ -457,7 +458,7 @@ export const EFFECT_RULES: readonly EffectRule[] = [
+      * reads.
+      */
+     pattern:
+-      /^Improves your chance to get a critical strike with all spells and attacks by (\d+)%\.?$/,
++      /^Improves your chance to get a critical strike with all spells and attacks by (\d+(?:\.\d+)?)%\.?$/i,
+     apply: (value, into) => {
+       into.critChance = (into.critChance ?? 0) + value;
+       into.spellCritChance = (into.spellCritChance ?? 0) + value;
+@@ -466,7 +467,7 @@ export const EFFECT_RULES: readonly EffectRule[] = [
+   {
+     // "Improves your chance to get a critical strike with spells by 2%."
+     // Spells only, and the mirror of the unqualified rule above.
+-    pattern: /^Improves your chance to get a critical strike with spells by (\d+)%\.?$/,
++    pattern: /^Improves your chance to get a critical strike with spells by (\d+(?:\.\d+)?)%\.?$/i,
+     apply: (value, into) => {
+       into.spellCritChance = (into.spellCritChance ?? 0) + value;
+     },
+@@ -592,8 +593,78 @@ export const EFFECT_RULES: readonly EffectRule[] = [
+       into.blockValue = (into.blockValue ?? 0) + value;
+     },
+   },
++  // The client's own spell sentences for flat stats.
++  {
++    pattern: /^Increases your chance to dodge an attack by (\d+(?:\.\d+)?)%\.?$/i,
++    apply: (value, into) => {
++      into.dodgeChance = (into.dodgeChance ?? 0) + value;
++    },
++  },
++  {
++    pattern: /^Increases your chance to parry an attack by (\d+(?:\.\d+)?)%\.?$/i,
++    apply: (value, into) => {
++      into.parryChance = (into.parryChance ?? 0) + value;
++    },
++  },
++  {
++    pattern: /^Increases your chance to block attacks with a shield by (\d+(?:\.\d+)?)%\.?$/i,
++    apply: (value, into) => {
++      into.blockChance = (into.blockChance ?? 0) + value;
++    },
++  },
++  {
++    pattern:
++      /^Increases (?:spell damage and healing by up to (\d+)|damage and healing done by up to (\d+) for all magical spells and effects)\.?$/,
++    apply: (value, into) => {
++      into.spellPower = (into.spellPower ?? 0) + value;
++      into.healingPower = (into.healingPower ?? 0) + value;
++    },
++  },
++  {
++    pattern:
++      /^Increases healing done by up to (\d+) and damage done by up to (\d+) for all magical spells and effects\.?$/,
++    apply: (value, into, match) => {
++      into.healingPower = (into.healingPower ?? 0) + value;
++      into.spellPower = (into.spellPower ?? 0) + Number(match[2]);
++    },
++  },
++  {
++    pattern: /^Restores (\d+) mana per (\d+) sec\.?$/i,
++    apply: (value, into, match) => {
++      into.manaPer5 = (into.manaPer5 ?? 0) + (value * 5) / Number(match[2]);
++    },
++  },
++];
++
++/** Hit or crit the line gives to some attacks only, so it can't be a character-wide stat. */
++interface TableRule {
++  readonly pattern: RegExp;
++  readonly tables: readonly AttackTableKind[];
++  readonly bonus: 'critBonus' | 'hitBonus';
++}
++
++const TABLE_RULES: readonly TableRule[] = [
++  {
++    pattern: /^Improves your chance to get a critical strike with melee attacks by (\d+(?:\.\d+)?)%\.?$/i,
++    tables: ['melee-auto', 'melee-special'],
++    bonus: 'critBonus',
++  },
++  {
++    pattern: /^Improves your chance to hit with ranged weapons by (\d+(?:\.\d+)?)%\.?$/i,
++    tables: ['ranged-auto', 'ranged-special'],
++    bonus: 'hitBonus',
++  },
++  {
++    pattern: /^Improves your chance to hit with spells by (\d+(?:\.\d+)?)%\.?$/i,
++    tables: ['spell'],
++    bonus: 'hitBonus',
++  },
+ ];
+ 
++/** A sentence that always counts, followed by one that only counts somewhere or against something. */
++const CONDITIONAL_TAIL =
++  /^(.*?\.) ((?:This effect is (?:doubled|tripled)|In [\w ]+ areas, gain|Grants an additional|Restores an additional)\b.*)$/;
++
+ /**
+  * Bonus weapon skill, which is a weapon property rather than a stat.
+  *
+@@ -802,18 +873,42 @@ function reasonFor(kind: string, text: string): string {
+   return 'No engine mechanic for this yet.';
+ }
+ 
++/** A "+N Something" line, the way the current client words a stat. */
++const PLUS_LINE = /^\+[^.]*$/;
++
++/** The one percentage each of these keys feeds, so two wordings of it can be told apart from two stats. */
++const STAT_FAMILY: Readonly<Record<string, string>> = {
++  critRating: 'crit',
++  critChance: 'crit',
++  spellCritChance: 'crit',
++  critBonus: 'crit',
++  hitBonus: 'hitChance',
++};
++
++/** The stats a flat or scoped rule would give this sentence, by family. Empty when no rule reads it. */
++function statFamilies(sentence: string): string[] {
++  const rule = EFFECT_RULES.find((candidate) => candidate.pattern.test(sentence));
++  const granted: Record<string, number> = {};
++  if (rule) rule.apply(1, granted, sentence.match(rule.pattern)!);
++  const tableRule = TABLE_RULES.find((candidate) => candidate.pattern.test(sentence));
++  const keys = tableRule ? [tableRule.bonus] : Object.keys(granted);
++  return keys.map((key) => STAT_FAMILY[key] ?? key);
++}
++
+ function buildStats(item: RawItem): {
+   stats: PartialStats;
+   schoolPower: Partial<Record<DamageSchool, number>>;
+   styleStats: Partial<Record<CombatStyleId, PartialStats>>;
+   unmodelled: UnmodelledEffect[];
+   bonusSkill: number;
++  tableModifiers: Partial<Record<AttackTableKind, AbilityModifier>>;
+ } {
+   const stats: Record<string, number> = {};
+   const schoolPower: Partial<Record<DamageSchool, number>> = {};
+   const styleStats: Partial<Record<CombatStyleId, Record<string, number>>> = {};
+   const unmodelled: UnmodelledEffect[] = [];
+   let bonusSkill = 0;
++  const tableModifiers: Partial<Record<AttackTableKind, { critBonus?: number; hitBonus?: number }>> = {};
+ 
+   for (const [name, value] of Object.entries(item.stats)) stats[name] = value;
+   if (item.armor) stats.armor = item.armor;
+@@ -827,6 +922,9 @@ function buildStats(item: RawItem): {
+    * of plate produce a wall of rows that says the same thing nineteen times
+    * and buries the effects that are genuinely missing a mechanic.
+    */
++  const plusStats = new Set(
++    item.effects.filter((effect) => PLUS_LINE.test(effect.text)).flatMap((effect) => statFamilies(effect.text)),
++  );
+   for (const effect of item.effects) {
+     if (MODELLED_AS_PROCS.some((pattern) => pattern.test(effect.text))) continue;
+ 
+@@ -839,13 +937,26 @@ function buildStats(item: RawItem): {
+      * named rules first lets the defense rule claim it, and "Increased
+      * Two-handed Swords +3" still falls through to the weapon skill it is.
+      */
+-    const rule = EFFECT_RULES.find((candidate) => candidate.pattern.test(effect.text));
+-    if (rule) {
+-      const match = effect.text.match(rule.pattern);
+-      if (match) {
+-        rule.apply(Number(match[1]), stats);
+-        continue;
++    const conditional = effect.text.match(CONDITIONAL_TAIL);
++    const sentence = conditional?.[1] ?? effect.text;
++    const rule = EFFECT_RULES.find((candidate) => candidate.pattern.test(sentence));
++    const tableRule = TABLE_RULES.find((candidate) => candidate.pattern.test(sentence));
++    if (rule || tableRule) {
++      // Some captures hold one stat twice, as a "+N" line and as the older sentence; it counts once.
++      const restated =
++        effect.kind === 'Equip' && !PLUS_LINE.test(effect.text) && statFamilies(sentence).every((family) => plusStats.has(family));
++      const match = sentence.match((rule ?? tableRule)!.pattern)!;
++      const value = Number(match[1] ?? match[2]);
++      if (!restated) rule?.apply(value, stats, match);
++      for (const table of restated ? [] : (tableRule?.tables ?? [])) {
++        const modifier = (tableModifiers[table] ??= {});
++        modifier[tableRule!.bonus] = (modifier[tableRule!.bonus] ?? 0) + value;
++      }
++      if (conditional) {
++        const tail = conditional[2];
++        unmodelled.push({ kind: effect.kind, text: tail, reason: reasonFor(effect.kind, tail) });
+       }
++      continue;
+     }
+ 
+     const skill = weaponSkillFrom(effect.text);
+@@ -900,6 +1011,7 @@ function buildStats(item: RawItem): {
+     styleStats: styleStats as Partial<Record<CombatStyleId, PartialStats>>,
+     unmodelled,
+     bonusSkill,
++    tableModifiers,
+   };
+ }
+ 
+@@ -1019,7 +1131,8 @@ export function classRestrictionsFrom(
+   return named.length > 0 ? named : undefined;
+ }
+ 
+-function buildItem(item: RawItem): Item {
++// MGA: exported so the client data can be compared with the captures.
++export function buildItem(item: RawItem): Item {
+   /*
+    * A SHIELD is resolved by its subclass, not its inventory type.
+    *
+@@ -1036,7 +1149,7 @@ function buildItem(item: RawItem): Item {
+     throw new Error(`${item.name}: no slot mapping for inventory type "${item.inventoryType}"`);
+   }
+ 
+-  const { stats, schoolPower, styleStats, unmodelled, bonusSkill } = buildStats(item);
++  const { stats, schoolPower, styleStats, unmodelled, bonusSkill, tableModifiers } = buildStats(item);
+   const classRestrictions = classRestrictionsFrom(item.tooltip, item.id);
+ 
+   // Carried through for display. Still in `unmodelled` too: the sheet shows
+@@ -1072,6 +1185,7 @@ function buildItem(item: RawItem): Item {
+     stats,
+     schoolPower,
+     styleStats,
++    ...(Object.keys(tableModifiers).length > 0 ? { tableModifiers } : {}),
+     ...(weapon ? { weapon } : {}),
+     unmodelled,
+     resistances,
+@@ -1166,7 +1280,8 @@ const RAW_ITEMS: readonly RawItem[] = [
+   ...OVERRIDE_ITEMS.filter((item) => !seenIds.has(item.id)),
+ ];
+ 
+-const CAPTURED_ITEMS: readonly Item[] = RAW_ITEMS.map(buildItem);
++// MGA: a capture with no stats at all is filled from the client.
++const CAPTURED_ITEMS: readonly Item[] = RAW_ITEMS.map((item) => buildItem(fillEmptyCapture(item)));
+ 
+ /**
+  * SYNTHETIC BENCHMARK GEAR, resolvable but NOT BROWSABLE.
+@@ -1189,8 +1304,9 @@ export const ITEMS: readonly Item[] = [...CAPTURED_ITEMS, ...BENCHMARK];
+ /** Ids that `itemsForSlot` must not offer. */
+ const BENCHMARK_IDS: ReadonlySet<number> = new Set(BENCHMARK.map((item) => item.id));
+ 
++// MGA: the client's items sit underneath, resolvable but not browsable. Later entries win.
+ export const ITEMS_BY_ID: ReadonlyMap<number, Item> = new Map(
+-  ITEMS.map((item) => [item.id, item] as const),
++  [...CLIENT_RAW_ITEMS.map(buildItem), ...ITEMS].map((item) => [item.id, item] as const),
+ );
+ 
+ /**

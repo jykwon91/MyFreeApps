@@ -72,6 +72,12 @@ describe('buildMemberProfile', () => {
     expect(built(buildMemberProfile(member)).profile.equipment.twoHand?.enchantId).toBe(20034);
   });
 
+  it('knows an item by the name the client gives it when the capture has an older one', () => {
+    const member = withItem(arms(), 'FINGER_1', { item_id: 260217, name: "Eagle's Head Signet" });
+
+    expect(built(buildMemberProfile(member)).profile.equipment.ring1?.itemId).toBe(260217);
+  });
+
   it('skips the slots a fight has no use for', () => {
     const member = arms();
     const extra = ['SHIRT', 'TABARD', 'AMMO'].map((slot) => item('chest', 1, { slot }));
@@ -96,6 +102,11 @@ describe('buildMemberProfile', () => {
     ['an enchant the slot has none of', () => withItem(arms(), 'HEAD', enchanted('Enchanted: Crusader')), /Crusader/],
     ['an unreadable enchant', () => withItem(arms(), 'HEAD', enchanted('Mystery')), /cannot be read/],
     ['an enchant not known', () => withItem(arms(), 'HEAD', { permanently_enchanted: null }), /is not known/],
+    [
+      'an item whose stats nobody has',
+      () => withItem(arms(), 'WRIST', { item_id: 13409, name: 'Tearfall Bracers' }),
+      /random suffix/,
+    ],
     ['no items', () => ({ ...arms(), items: [] }), /no equipped items/],
     ['no weapon', () => ({ ...arms(), items: arms().items.filter((i) => i.slot !== 'MAIN_HAND') }), /needs twoHand/],
   ])('fails on %s', (_case, member, expected) => {

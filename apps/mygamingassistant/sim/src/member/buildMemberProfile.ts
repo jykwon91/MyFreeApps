@@ -4,6 +4,7 @@ import { syncDefaultRotation } from '../../vendor/simforever/src/profiles/rotati
 import { validateProfile } from '../../vendor/simforever/src/profiles/validateProfile';
 import { CLASS_BY_BLIZZARD_ID } from '../config/classes';
 import { SIM_LEVEL } from '../config/level';
+import { profileIssues } from '../runCheckedBatch';
 import type { MemberProfileResult } from '../types/MemberProfileResult';
 import type { SimMember } from '../types/SimMember';
 import { mapEquipment } from './mapEquipment';
@@ -38,7 +39,11 @@ export function buildMemberProfile(member: SimMember): MemberProfileResult {
     talents: talents.value,
     equipment: equipment.value,
   };
-  const checked = validateProfile(syncDefaultRotation(profile));
+  // Everything `runCheckedBatch` would refuse, so a member reported ready can be simulated.
+  const synced = syncDefaultRotation(profile);
+  const issues = profileIssues(synced);
+  if (issues.length > 0) return fail(issues);
+  const checked = validateProfile(synced);
   if (!checked.ok) return fail(checked.issues.map((issue) => `${issue.path}: ${issue.message}`));
   return { ok: true, slug: member.slug, presetId: choice.presetId, profile: checked.profile };
 }
