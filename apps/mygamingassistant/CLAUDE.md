@@ -1872,7 +1872,10 @@ route, for the chosen class, spec and faction. Logic in
   every number (no worn effect or partly modelled ability — `splitSimMembers`);
   everyone else keeps quick picks, with a note saying why. An effect of the NEW
   item that's left out is listed on the option, and crafts judged no upgrade with
-  one are named in the member's note. PvP and below 60 are always quick picks,
+  one are named in the member's note. A result that rests on an assumption says so
+  (`assumed` on an option and on what the member wears: `GuildSimAssumptions`), and
+  crafts the sim can't run at all (`not_counted.crafts`, from the runner) are named as
+  not compared on the slot's card, or in the member's note when it has none. PvP and below 60 are always quick picks,
   and with nothing stored the tab is as without the endpoint.
   Filter chips (All / Enchants / Gear upgrades), a "Made by" crafter picker and a
   "Help for" member picker use `?help_type=` / `?help_by=` / `?help_for=` URL params

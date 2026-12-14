@@ -8,6 +8,7 @@ import type { SimMember } from '../types/SimMember';
 import { candidatesFor } from './candidates';
 import { engineGaps } from './engineGaps';
 import { roleOf } from './roleOf';
+import { uncomparedCraftsFor } from './uncomparedCrafts';
 
 /** Everything about one member's plan that needs no sampling. */
 export function prepareMember(
@@ -27,7 +28,12 @@ export function prepareMember(
     presetId,
     profile,
     role,
-    notCounted: { worn: unmodelledEffects(profile), assumed: assumedEffects(profile), abilities: engineGaps(profile, role) },
+    notCounted: {
+      worn: unmodelledEffects(profile),
+      assumed: assumedEffects(profile),
+      abilities: engineGaps(profile, role),
+      crafts: uncomparedCraftsFor(profile, craftables.unsimulatable, recipes, data),
+    },
     candidates: candidatesFor(profile, craftables, recipes, data),
   };
 }

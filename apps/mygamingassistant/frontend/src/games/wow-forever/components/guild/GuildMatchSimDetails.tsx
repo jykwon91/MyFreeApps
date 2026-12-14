@@ -1,8 +1,10 @@
 import clsx from "clsx";
+import GuildSimAssumptions from "@/games/wow-forever/components/guild/GuildSimAssumptions";
 import { GUILD_SIM_TEXT } from "@mygamingassistant/api-client/wow/data/guild/guildSimConfig";
 import { formatShortDay } from "@mygamingassistant/api-client/wow/lib/guild/formatShortDay";
 import { simAssumptions } from "@mygamingassistant/api-client/wow/lib/guild/sim/simAssumptions";
 import { simGains } from "@mygamingassistant/api-client/wow/lib/guild/sim/simGains";
+import { simSourceNames } from "@mygamingassistant/api-client/wow/lib/guild/sim/simSourceNames";
 import type { GuildMatchSim } from "@mygamingassistant/api-client/wow/types/guild/sim/guildMatchSim";
 import type { SimDirection } from "@mygamingassistant/api-client/wow/types/guild/sim/simDirection";
 
@@ -19,6 +21,7 @@ export default function GuildMatchSimDetails({ sim, needs }: { sim: GuildMatchSi
     ...sim.notCounted.gained.map((effect) => ({ label: GUILD_SIM_TEXT.notCounted, effect })),
     ...sim.notCounted.lost.map((effect) => ({ label: GUILD_SIM_TEXT.notCountedLost, effect })),
   ];
+  const { gained, lost } = sim.notCounted.assumed;
   return (
     <div className="space-y-1" data-testid="guild-match-sim">
       <ul className="flex flex-wrap gap-1" data-testid="guild-match-sim-gains">
@@ -38,6 +41,11 @@ export default function GuildMatchSimDetails({ sim, needs }: { sim: GuildMatchSi
           {GUILD_SIM_TEXT.assumes}: {assumption}
         </p>
       ))}
+      <GuildSimAssumptions
+        summary={GUILD_SIM_TEXT.assumedByChange(simSourceNames([...gained, ...lost]))}
+        gained={gained}
+        lost={lost}
+      />
       {leftOut.map(({ label, effect }) => (
         <p key={`${label}-${effect.source}-${effect.text}`} className="break-words text-xs text-amber-700 dark:text-amber-400" data-testid="guild-match-sim-left-out">
           {label}: {effect.source}, {effect.text}

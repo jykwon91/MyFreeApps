@@ -87,7 +87,7 @@ function onHitDamage(rule: OnHitDamage): GearEffectRule {
 const CLASSIC_SERVER_RATE = { ppm: CLASSIC_SERVER_ITEM_PPM, assumption: CLASSIC_SERVER_ITEM_RULE };
 
 function withCreatures(assumption: string, creatures: string): string {
-  return `${assumption}; the ${notAgainstTheBoss(creatures)}`;
+  return `${assumption}; it ${notAgainstTheBoss(creatures)}`;
 }
 
 const ON_HIT: readonly OnHitDamage[] = [

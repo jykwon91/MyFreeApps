@@ -2,7 +2,7 @@ import { GUILD_SIM_TEXT, SIM_NOTE_NAME_LIMIT } from "../../../data/guild/guildSi
 import type { SimMemberNote } from "../../../types/guild/sim/simMemberNote";
 
 /** What a member's note says, after their name. */
-export function simNoteText(note: SimMemberNote): string {
+export function simNoteText(note: Exclude<SimMemberNote, { kind: "notCompared" }>): string {
   if (note.kind === "uncounted") {
     const rest = note.names.length - SIM_NOTE_NAME_LIMIT;
     const shown = note.names.slice(0, SIM_NOTE_NAME_LIMIT).join(", ");
