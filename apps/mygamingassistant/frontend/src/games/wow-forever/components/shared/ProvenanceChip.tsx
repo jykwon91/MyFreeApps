@@ -1,4 +1,5 @@
 import clsx from "clsx";
+import { checkedProvenanceTag } from "@mygamingassistant/api-client/wow/data/provenance/noSourceTags";
 import { PROVENANCE_ICON } from "@mygamingassistant/api-client/wow/data/provenance/provenanceIcons";
 import { PROVENANCE_LABEL } from "@mygamingassistant/api-client/wow/data/provenance/provenanceLabels";
 import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
@@ -12,7 +13,8 @@ interface ProvenanceChipProps {
 }
 
 /** The look of a provenance badge: icon + word in a neutral outline that never wraps. Unconfirmed is dashed. */
-export default function ProvenanceChip({ tag: { provenance, date }, className }: ProvenanceChipProps) {
+export default function ProvenanceChip({ tag, className }: ProvenanceChipProps) {
+  const { provenance, date } = checkedProvenanceTag(tag);
   const Icon = WOW_SYMBOLS[PROVENANCE_ICON[provenance]];
   return (
     <span

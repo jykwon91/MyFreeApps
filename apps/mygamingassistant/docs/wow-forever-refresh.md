@@ -191,7 +191,10 @@ lists each with its reason.
 
 **These ways out are for a person only. The daily run never takes them** (it runs
 with `MGA_UNATTENDED=1`, and `--accept-changed-tables` and `--accept-removed`
-refuse to run under it): it reports the stop and leaves the PR open.
+refuse to run under it): it reports the stop and leaves the PR open. That guards against
+accidents (an agent following an error message's advice), not against an agent that
+unsets the variable, edits the lists or the JSON, or merges with `--admin`; it is not a
+security control. The server-side control is a non-admin token and CODEOWNERS review.
 
 `check --record` and `apply` ask wago.tools which client tables the build has
 (`foreverTableCheck.json`) and rebuild `datasetProvenance.json`. Both refuse to

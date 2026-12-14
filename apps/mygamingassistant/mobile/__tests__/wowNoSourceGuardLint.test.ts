@@ -7,7 +7,11 @@ const APP_DIR = path.resolve(__dirname, "..");
 const ESLINT_BIN = path.resolve(APP_DIR, "../../../node_modules/eslint/bin/eslint.js");
 // Any shipped file that exists: the type-aware lint needs a path the project knows; its text is replaced by the fixture.
 const SHIPPED_DIR = "src/constants";
-const SHIPPED_FILE = `${SHIPPED_DIR}/${readdirSync(path.join(APP_DIR, SHIPPED_DIR)).filter((name) => name.endsWith(".ts")).sort()[0]}`;
+const SHIPPED_NAME = readdirSync(path.join(APP_DIR, SHIPPED_DIR))
+  .filter((name) => name.endsWith(".ts") && !name.endsWith(".d.ts"))
+  .sort()[0];
+if (!SHIPPED_NAME) throw new Error(`${SHIPPED_DIR} has no .ts file for the lint fixture to borrow a path from: point SHIPPED_DIR at a folder that has one`);
+const SHIPPED_FILE = `${SHIPPED_DIR}/${SHIPPED_NAME}`;
 const RULE = "mga-provenance/no-hand-built-no-source";
 
 function lint(code: string, file: string): { ruleId: string | null; message: string }[] {

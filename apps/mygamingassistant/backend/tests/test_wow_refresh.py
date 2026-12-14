@@ -10,7 +10,7 @@ import pytest
 
 from scripts.wow_paths import WOW_DATA_PATH
 from scripts.wow_refresh import __main__ as refresh
-from scripts.wow_refresh.__main__ import APP_DIR, newest_build, newest_release, record_newest, repin, write_data_refresh
+from scripts.wow_refresh.__main__ import APP_DIR, newest_build, newest_release, data_refresh_document, record_newest, repin
 from scripts.wow_talents import blizzard_api
 from scripts.wow_refresh.report import (
     DATA_REFRESH_FILE,
@@ -23,6 +23,11 @@ from scripts.wow_world_map import sources
 
 FOOD = next(s for s in SECTIONS if s.title == "Food and drink")
 FLIGHTS = next(s for s in SECTIONS if s.title == "Flight points")
+
+
+
+def write_data_refresh(path: Path, *, build: str, on: date) -> None:
+    path.write_text(json.dumps(data_refresh_document(build=build, on=on), indent=2) + "\n", encoding="utf-8")
 
 
 def test_newest_build_goes_by_publish_date_not_list_order() -> None:

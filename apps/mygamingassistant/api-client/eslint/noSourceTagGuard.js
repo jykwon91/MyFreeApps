@@ -2,7 +2,9 @@
 // (data/provenance/noSourceTags.ts, backed by foreverTableCheck.json). Every other file gets the tag by importing
 // one of those shared tags, so a screen can't claim it without the evidence.
 //
-// The rule works on the syntax tree, not on text, and closes four doors:
+// The rule works on the syntax tree, not on text. It makes the obvious ways of hand-building the tag fail lint; it is not a
+// proof. The types stop a hand-written tag from compiling, and `checkedProvenanceTag` (noSourceTags.ts) turns whatever still gets
+// through into an "Unconfirmed" badge at runtime. It closes these doors:
 //   1. Spelling the name: "noSource" in a string, template, JSX attribute or type, and any string that
 //      adds up to it (`"no" + "Source"`, a template with parts, a const alias, .concat, [..].join("")).
 //   2. Reaching it through PROVENANCE: `.noSource` however it is written (optional, `!`, `as`, ["noSource"], a computed key
@@ -26,6 +28,10 @@ const MAX_DEPTH = 8;
 // Casting to one of these would hand a plain value the type system's proof that a source was checked.
 const CAST_TYPES = new Set(["Provenance", "ProvenanceTag", "NoSourceProvenanceTag", "NoSourceEvidence"]);
 // The two type files that make a tag "No Forever source": only noSourceTags.ts (and the type files themselves) may import them.
+// Names that lead to the tag types or a shared tag from inside a type: `typeof NO_SOURCE_LOOT_TAG.detail`, `ReturnType<typeof withNote>`.
+const TAG_VALUE_NAME = /^(NO_SOURCE_[A-Z_]+|withNote|checkedProvenanceTag|legendTag)$/;
+// Type operators that derive a type from another: an alias built with one over a tag type hides the tag's name from a later cast.
+const DERIVING = new Set(["Exclude", "Extract", "Pick", "Omit", "ReturnType", "Parameters", "Awaited", "NonNullable"]);
 const BRAND_MODULES = /(^|\/)(noSourceEvidence|noSourceProvenanceTag)$/;
 
 /** Every type name written anywhere inside a type: `Exclude<ProvenanceTag, X>`, `NoSourceProvenanceTag["detail"]`, `Parameters<(t: ProvenanceTag) => void>[0]`. */
@@ -176,7 +182,23 @@ const rule = {
         if (node.computed && staticString(context, node.key) === PROVENANCE) report(node);
       },
       "TSAsExpression, TSTypeAssertion"(node) {
-        if ([...typeNames(node.typeAnnotation)].some((name) => CAST_TYPES.has(name))) report(node);
+        const names = [...typeNames(node.typeAnnotation)];
+        const bottom = node.typeAnnotation.type === "TSNeverKeyword" || node.typeAnnotation.type === "TSAnyKeyword";
+        if (bottom || names.some((name) => CAST_TYPES.has(name) || TAG_VALUE_NAME.test(name) || name === "ReturnType")) report(node);
+      },
+      TSTypeAliasDeclaration(node) {
+        const names = [...typeNames(node.typeAnnotation)];
+        if (names.some((name) => DERIVING.has(name)) && names.some((name) => CAST_TYPES.has(name) || TAG_VALUE_NAME.test(name))) report(node);
+      },
+      TSTypePredicate(node) {
+        if (node.typeAnnotation && [...typeNames(node.typeAnnotation)].some((name) => CAST_TYPES.has(name))) report(node);
+      },
+      Program() {
+        const text = context.sourceCode.getText();
+        if (!/NO_SOURCE_|NoSourceProvenanceTag|noSourceTags|ProvenanceTag/.test(text)) return;
+        for (const comment of context.sourceCode.getAllComments()) {
+          if (/@ts-(expect-error|ignore|nocheck)/.test(comment.value)) context.report({ loc: comment.loc, message: MESSAGE });
+        }
       },
       ImportDeclaration(node) {
         if (BRAND_MODULES.test(node.source.value)) report(node);

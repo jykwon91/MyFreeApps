@@ -53,6 +53,13 @@ git -C $Repo worktree add --quiet --detach $worktree origin/main 2>&1 | Out-File
 if ($LASTEXITCODE -ne 0) { Stop-Run 'Could not create the worktree.' }
 
 $app = 'apps\mygamingassistant\backend'
+# The task runs the copy install.ps1 made, so a change to run.ps1 (the MGA_UNATTENDED guard below, for one) reaches the PC
+# only when install.ps1 is run again. A copy that differs from origin/main's stops here instead of running out of date.
+$current = Join-Path $worktree "$app\scripts\wow_refresh\daily\run.ps1"
+if (-not (Test-Path $current)) { Stop-Run 'run.ps1 is missing on origin/main.' }
+if ((Get-FileHash $PSCommandPath).Hash -ne (Get-FileHash $current).Hash) {
+    Stop-Run "This installed run.ps1 is out of date with origin/main. Re-run install.ps1 (powershell -File $app\scripts\wow_refresh\daily\install.ps1 -Repo $Repo)."
+}
 foreach ($file in "$app\.env", "$app\scripts\.env.r2") {
     $source = Join-Path $Repo $file
     if (-not (Test-Path $source)) { Stop-Run "Missing $source." }

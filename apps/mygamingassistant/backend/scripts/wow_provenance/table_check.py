@@ -21,6 +21,7 @@ from pathlib import Path
 from scripts.retry_wait import retry_wait_seconds
 from scripts.unattended import refuse_when_unattended
 from scripts.wow_paths import WOW_DATA_DIR
+from scripts.wow_provenance.committed import committed_json
 
 logger = logging.getLogger(__name__)
 
@@ -93,10 +94,9 @@ def compute_table_check(
     if accept_changed_tables:
         refuse_when_unattended("--accept-changed-tables")
     record = check_tables(build, branch, on)
-    target = data_dir / TABLE_CHECK_NAME
-    if not target.exists():
+    committed = committed_json(data_dir / TABLE_CHECK_NAME)
+    if committed is None:
         return record
-    committed = json.loads(target.read_text(encoding="utf-8"))
     lost = sorted(set(committed["tablesFound"]) & set(record["tablesNotFound"])) if committed["build"] == build else []
     refused = sorted(set(lost) - set(accept_changed_tables))
     if refused:
@@ -112,16 +112,3 @@ def compute_table_check(
 
 def render_table_check(record: dict[str, object]) -> str:
     return json.dumps(record, indent=2) + "\n"
-
-
-def write_table_check(
-    build: str, branch: str, on: date, data_dir: Path = WOW_DATA_DIR, *, accept_changed_tables: Collection[str] = (),
-) -> dict[str, object]:
-    """``compute_table_check``, then write it (untouched when it is the committed answer)."""
-    record = compute_table_check(build, branch, on, data_dir, accept_changed_tables=accept_changed_tables)
-    target = data_dir / TABLE_CHECK_NAME
-    text = render_table_check(record)
-    if not target.exists() or target.read_text(encoding="utf-8") != text:
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(text, encoding="utf-8")
-    return record

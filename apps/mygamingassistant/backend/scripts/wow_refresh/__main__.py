@@ -88,10 +88,6 @@ def data_refresh_document(*, build: str, on: date, newest: tuple[str, date] | No
     }
 
 
-def write_data_refresh(path: Path, *, build: str, on: date, newest: tuple[str, date] | None = None) -> None:
-    path.write_text(json.dumps(data_refresh_document(build=build, on=on, newest=newest), indent=2) + "\n", encoding="utf-8")
-
-
 def write_provenance_files(refresh_document: dict[str, str], table_check: dict[str, object]) -> None:
     """Validate the three provenance files together, then write them, so a refusal leaves all three as committed.
 

@@ -1,4 +1,10 @@
-"""Steps only a person may take: the daily refresh runs with ``MGA_UNATTENDED=1`` (set by ``wow_refresh/daily/run.ps1``)."""
+"""Steps only a person may take: the daily refresh runs with ``MGA_UNATTENDED=1`` (set by ``wow_refresh/daily/run.ps1``).
+
+This guards against accidents, not against a determined agent. It stops a well-behaved run that follows an error message's
+"run --accept-..." advice. It does not stop an agent that unsets the variable, edits ``EXPECTED_*`` or this file, edits the
+generated JSON by hand, or merges with ``gh pr merge --admin``. The server-side control for that is a non-admin token for the
+daily run and CODEOWNERS review, not this module.
+"""
 from __future__ import annotations
 
 import os

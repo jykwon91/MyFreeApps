@@ -22,6 +22,7 @@ from typing import Any
 
 from scripts.unattended import refuse_when_unattended
 from scripts.wow_paths import WOW_DATA_DIR
+from scripts.wow_provenance.committed import committed_json
 from scripts.wow_provenance.table_check import TABLE_CHECK_NAME
 
 RECORD_NAME = "provenance/datasetProvenance.json"
@@ -204,13 +205,13 @@ def build_record(
 ) -> dict[str, Any]:
     """The record from the files in ``data_dir``; ``refresh`` and ``table_check`` stand in for those two files when a run has
     them in memory and hasn't written them yet."""
-    refresh = refresh or _read(data_dir / "dataRefresh.json")
+    refresh = _read(data_dir / "dataRefresh.json") if refresh is None else refresh
     pinned = refresh["clientBuild"]
     grouped: dict[str, list[str]] = {}
     for path in _json_files(data_dir):
         grouped.setdefault(dataset_name(path), []).append(path)
     verified = _verification(data_dir)
-    table_check = table_check or _read(data_dir / TABLE_CHECK_NAME)
+    table_check = _read(data_dir / TABLE_CHECK_NAME) if table_check is None else table_check
 
     datasets = []
     for name, paths in grouped.items():
@@ -288,9 +289,9 @@ def prepare_record(
     if accepted:
         refuse_when_unattended("--accept-removed")
     record = build_record(data_dir, refresh=refresh, table_check=table_check)
-    target = data_dir / RECORD_NAME
-    if target.exists():
-        refuse_a_worse_record(json.loads(target.read_text(encoding="utf-8")), record, accepted)
+    committed = committed_json(data_dir / RECORD_NAME)
+    if committed is not None:
+        refuse_a_worse_record(committed, record, accepted)
     return render(record)
 
 
