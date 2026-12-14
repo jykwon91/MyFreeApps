@@ -7,8 +7,8 @@
  */
 import { describe, expect, it } from "vitest";
 import { PROFESSION_SKILL_LINES } from "@mygamingassistant/api-client/wow/data/professions/professionSkillLines";
-import { computeEnchantMatches, rankEnchantOptions } from "@mygamingassistant/api-client/wow/lib/guild/guildEnchantMatches";
-import { compareGearMatches, computeGearMatches, rankGearOptions } from "@mygamingassistant/api-client/wow/lib/guild/guildGearMatches";
+import { rankEnchantOptions } from "@mygamingassistant/api-client/wow/lib/guild/guildEnchantMatches";
+import { compareGearMatches, rankGearOptions } from "@mygamingassistant/api-client/wow/lib/guild/guildGearMatches";
 import { matchReagentCost } from "@mygamingassistant/api-client/wow/lib/guild/matchReagentCost";
 import { selectHelpMatches } from "@mygamingassistant/api-client/wow/lib/guild/selectHelpMatches";
 import type { AuctionPrices } from "@mygamingassistant/api-client/wow/types/auctionPrices";
@@ -45,7 +45,7 @@ function prices(unit: Record<number, number>): AuctionPrices {
       { itemId: Number(id), name: `item ${id}`, marketValue, minBuyout: marketValue, quantity: 1, listings: 1 },
     ]),
   );
-  return { server: "mirage-raceway", faction: "horde", sourceUpdatedAt: null, byId, byName: new Map() } as unknown as AuctionPrices;
+  return { server: "pvp", faction: "horde", sourceUpdatedAt: null, byId, byName: new Map() };
 }
 
 const costOf = (p: AuctionPrices | null) => (m: GuildMatch) => matchReagentCost(m, p);
@@ -93,9 +93,9 @@ describe("rankEnchantOptions + selectHelpMatches", () => {
     expect(slots[0].options.map((o) => o.proposed.spell)).toEqual([7418, 7428, 7766]);
   });
 
-  it("with no limit, picks exactly what computeEnchantMatches returns", () => {
-    const { picks, hiddenUnknownPrice } = selectHelpMatches(slots, costOf(PRICES), null);
-    expect(picks.map((p) => p.match)).toEqual(computeEnchantMatches([enchanter, wearer], ENCHANT_FILE, NO_ITEMS));
+  it("with no limit, picks the best option of every slot and prices nothing", () => {
+    const { picks, hiddenUnknownPrice } = selectHelpMatches(slots, () => { throw new Error("priced"); }, null);
+    expect(picks.map((p) => p.match)).toEqual(slots.map((s) => s.options[0]));
     expect(picks.every((p) => p.skippedBest === null)).toBe(true);
     expect(hiddenUnknownPrice).toBe(0);
   });
@@ -111,6 +111,36 @@ describe("rankEnchantOptions + selectHelpMatches", () => {
     const { picks } = selectHelpMatches(slots, costOf(PRICES), 12 * GOLD);
     expect(picks[0].match.proposed.spell).toBe(7418);
     expect(picks[0].skippedBest).toBeNull();
+  });
+
+  it("counts the slots offered, whatever the limit does to them", () => {
+    expect(selectHelpMatches(slots, costOf(PRICES), 1 * GOLD).slotCount).toBe(1);
+    expect(selectHelpMatches([], costOf(PRICES), 1 * GOLD).slotCount).toBe(0);
+  });
+
+  it("compares the cost at the precision the card shows: ~50g fits a 50g limit", () => {
+    // 50g 0s 40c shows as ~50g.
+    const nearly = prices({ [REAGENT_DEAR]: 50 * GOLD + 40 });
+    const file: Pick<CraftingFile, "recipes"> = { recipes: [enchant(7418, 4, REAGENT_DEAR)] };
+    const only = rankEnchantOptions([enchanter, wearer], file, NO_ITEMS);
+    expect(selectHelpMatches(only, costOf(nearly), 50 * GOLD).picks).toHaveLength(1);
+  });
+
+  it("prices options only until one fits", () => {
+    const asked: number[] = [];
+    selectHelpMatches(slots, (m) => { asked.push(m.proposed.spell); return costOf(PRICES)(m); }, 5 * GOLD);
+    expect(asked).toEqual([7418, 7428]);
+  });
+
+  it("the same unpriced recipe from two enchanters is one hidden option, not two", () => {
+    const second = member("enchanter2", {
+      recipe_ability_ids: [4289, 4293, 4360],
+      professions: [{ profession_id: ENCHANTING, name: "Enchanting", skill: 50, max_skill: 300 }],
+    });
+    const two = rankEnchantOptions([enchanter, second, wearer], ENCHANT_FILE, NO_ITEMS);
+    expect(two[0].options.map((o) => o.proposed.spell)).toEqual([7418, 7428, 7766]);
+    expect(two[0].options[0].crafter.slug).toBe("enchanter"); // the best crafter's option stays first
+    expect(selectHelpMatches(two, costOf(PRICES), 1 * GOLD).hiddenUnknownPrice).toBe(1);
   });
 
   it("a limit nothing fits drops the slot", () => {
@@ -210,9 +240,9 @@ describe("rankGearOptions + selectHelpMatches", () => {
     expect(slots[0].options.map((o) => o.proposed.item_id)).toEqual([253885, 253887]);
   });
 
-  it("with no limit, picks exactly what computeGearMatches returns", () => {
+  it("with no limit, picks the best option of every slot", () => {
     const { picks } = selectHelpMatches(slots, costOf(PRICES), null, compareGearMatches);
-    expect(picks.map((p) => p.match)).toEqual(computeGearMatches(...gearArgs));
+    expect(picks.map((p) => p.match)).toEqual(slots.map((s) => s.options[0]));
   });
 
   it("a limit under the big sash's cost (24g) picks the small one (4g)", () => {

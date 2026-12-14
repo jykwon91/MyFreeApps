@@ -1247,12 +1247,14 @@ test("help tab: Max cost waits for prices (loading state), and says so when they
     await held;
     await json(route, pricesResponse([[DREAM_DUST, 20], [LESSER_NETHER_ESSENCE, 40], [VISION_DUST, 10]]));
   });
-  await page.goto("/wow-forever/topdeadcenter?tab=help&help_max_gold=50");
+  await page.goto("/wow-forever/topdeadcenter?tab=help&help_max_gold=50&help_by=enchanter");
   await expect(page.getByTestId("help-cards-skeleton")).toBeVisible({ timeout: 10_000 });
   await expect(page.getByTestId("help-max-cost-note")).toContainText("Loading prices");
+  await expect(page.getByTestId("help-made-by-summary")).toHaveCount(0);
   await expect(page.getByTestId("guild-match-card")).toHaveCount(0);
   release();
   await expect(page.getByTestId("guild-match-card")).toContainText("Enchant Bracer - Strength");
+  await expect(page.getByTestId("help-made-by-summary")).toBeVisible();
 });
 
 test("help tab: Max cost says prices are unavailable when they fail to load", async ({ page }) => {
@@ -1261,6 +1263,19 @@ test("help tab: Max cost says prices are unavailable when they fail to load", as
   await page.route(PRICES_PATTERN, (route) => route.fulfill({ status: 500, contentType: "application/json", body: "{}" }));
   await page.goto("/wow-forever/topdeadcenter?tab=help&help_max_gold=50");
   await expect(page.getByTestId("help-max-cost-note")).toContainText("Prices are unavailable", { timeout: 15_000 });
+  await expect(page.getByTestId("help-max-cost-unavailable")).toBeVisible();
+  await expect(page.getByTestId("help-max-cost-retry")).toBeVisible();
+  // The limit isn't applied, so the cards are the uncapped best.
+  await expect(page.getByTestId("guild-match-card")).toContainText("Enchant Bracer - Greater Strength");
+  await expect(page.getByTestId("guild-match-skipped-best")).toHaveCount(0);
+});
+
+test("help tab: a limit with Help for someone who needs nothing gives the normal empty text, not a cost message", async ({ page }) => {
+  await stubAll(page);
+  await page.route(HELP_PATTERN, (route) => json(route, costCapResponse()));
+  await page.route(PRICES_PATTERN, (route) => json(route, pricesResponse([[DREAM_DUST, 20], [LESSER_NETHER_ESSENCE, 40], [VISION_DUST, 10]])));
+  await page.goto("/wow-forever/topdeadcenter?tab=help&help_max_gold=50&help_for=enchanter");
+  await expect(page.getByTestId("help-empty")).toHaveText("No matches for the current filter.", { timeout: 10_000 });
 });
 
 test("help tab: Made by lists everyone who could use what that member makes, kept in URL", async ({ page }) => {

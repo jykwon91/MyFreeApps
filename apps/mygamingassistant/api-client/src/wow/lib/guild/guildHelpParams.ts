@@ -1,3 +1,4 @@
+import { MAX_COST_GOLD } from "../../data/guild/guildHelpConfig";
 import type { GuildHelpFilters } from "../../types/guild/guildHelpFilters";
 import type { GuildMatchType } from "../../types/guild/guildMatch";
 
@@ -18,8 +19,9 @@ function typeParam(params: URLSearchParams): GuildMatchType | "all" {
 /** A whole number of gold (0 or more) from the URL; anything else reads as no limit. */
 function goldParam(params: URLSearchParams): number | null {
   const raw = params.get(HELP_MAX_GOLD_PARAM);
-  if (raw === null || !/^\d{1,7}$/.test(raw)) return null;
-  return Number(raw);
+  if (raw === null || !/^\d+$/.test(raw)) return null;
+  const gold = Number(raw);
+  return gold <= MAX_COST_GOLD ? gold : null;
 }
 
 /** The tab's filters from the URL: every type, PvE, everyone, made by anyone when a param is missing. */

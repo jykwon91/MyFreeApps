@@ -16,6 +16,7 @@ import { enchantEffect } from "./enchantEffect";
 import { enchantValue } from "./enchantValue";
 import { guildHelpWeights } from "./guildHelpWeights";
 import { mainStatPoint } from "./mainStatPoint";
+import { slotOptionsFrom } from "./slotOptionsFrom";
 import type { ClientItem } from "../../types/clientItem";
 import type { CraftingFile } from "../../types/crafting";
 import type { BestEnchant } from "../../types/guild/bestEnchant";
@@ -164,8 +165,7 @@ export function rankEnchantOptions(
   const slots: GuildSlotOptions[] = [];
   for (const slotOptions of options.values()) {
     // Array.sort is stable: options that tie completely keep the order they were found in.
-    const [first, ...rest] = slotOptions.sort(compareOptions).map((o) => o.match);
-    slots.push({ options: [first, ...rest] });
+    slots.push(slotOptionsFrom(slotOptions.sort(compareOptions).map((o) => o.match)));
   }
   return slots;
 }

@@ -13,6 +13,7 @@ interface GuildHelpFilterBarProps {
   onChange: (patch: Partial<GuildHelpFilters>) => void;
   priceState: HelpPriceState;
   hiddenUnknownPrice: number;
+  onRetryPrices: () => Promise<void>;
 }
 
 /**
@@ -24,7 +25,7 @@ interface GuildHelpFilterBarProps {
  * - Made by: whose recipes count (members with a profession)
  * - Help for: who the matches are for
  */
-export default function GuildHelpFilterBar({ members, filters, onChange, priceState, hiddenUnknownPrice }: GuildHelpFilterBarProps) {
+export default function GuildHelpFilterBar({ members, filters, onChange, priceState, hiddenUnknownPrice, onRetryPrices }: GuildHelpFilterBarProps) {
   const { type, mode, forSlug, bySlug, maxLevelOnly, maxCostGold } = filters;
   const crafters = members.filter((m) => m.professions.length > 0);
   return (
@@ -75,6 +76,7 @@ export default function GuildHelpFilterBar({ members, filters, onChange, priceSt
           onChange={(gold) => onChange({ maxCostGold: gold })}
           priceState={priceState}
           hiddenUnknownPrice={hiddenUnknownPrice}
+          onRetryPrices={onRetryPrices}
         />
       </div>
       {members.length > 0 && (

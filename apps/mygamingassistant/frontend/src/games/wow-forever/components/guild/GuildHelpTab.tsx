@@ -24,6 +24,7 @@ import { compareGearMatches, rankGearOptions } from "@mygamingassistant/api-clie
 import { matchReagentCost } from "@mygamingassistant/api-client/wow/lib/guild/matchReagentCost";
 import { selectHelpMatches } from "@mygamingassistant/api-client/wow/lib/guild/selectHelpMatches";
 import { memberFullName } from "@mygamingassistant/api-client/wow/lib/guild/guildMembers";
+import type { GuildHelpSlots } from "@mygamingassistant/api-client/wow/types/guild/guildHelpSlots";
 import type { GuildHelpSelection } from "@mygamingassistant/api-client/wow/types/guild/guildHelpSelection";
 import type { GuildMatch } from "@mygamingassistant/api-client/wow/types/guild/guildMatch";
 import type { GuildSlotOptions } from "@mygamingassistant/api-client/wow/types/guild/guildSlotOptions";
@@ -58,7 +59,7 @@ export default function GuildHelpTab({ slug }: GuildHelpTabProps) {
   const crafters = useMemo(() => (crafter ? [crafter] : members), [crafter, members]);
 
   // Every option per slot, best first. A cost limit picks from these; nothing is scored again.
-  const slots = useMemo<{ enchant: GuildSlotOptions[]; gear: GuildSlotOptions[] }>(() => {
+  const slots = useMemo<GuildHelpSlots>(() => {
     if (!isReady || craftingState.files === null) return { enchant: [], gear: [] };
 
     if (itemsState.status === "loading" || gearData.status === "loading") return { enchant: [], gear: [] };
@@ -97,6 +98,7 @@ export default function GuildHelpTab({ slug }: GuildHelpTabProps) {
     const gear = selectHelpMatches(slots.gear.filter(keep), costOf, capCopper, compareGearMatches);
     return {
       picks: [...enchants.picks, ...gear.picks],
+      slotCount: enchants.slotCount + gear.slotCount,
       hiddenUnknownPrice: enchants.hiddenUnknownPrice + gear.hiddenUnknownPrice,
     };
   }, [slots, type, forSlug, maxLevelOnly, capCopper, prices]);
@@ -119,10 +121,11 @@ export default function GuildHelpTab({ slug }: GuildHelpTabProps) {
     return <GuildHelpSkeleton />;
   }
 
+  const capLoading = maxCostGold !== null && priceState === "loading";
   const crafterName = crafter ? memberFullName(crafter) : null;
   const helped = new Set(filtered.map((p) => p.match.beneficiary.slug)).size;
   let emptyText: string = GUILD_HELP_TEXT.noneForFilter;
-  if (capCopper !== null && totalSlots > 0) emptyText = GUILD_HELP_TEXT.maxCostNone;
+  if (capCopper !== null && selection.slotCount > 0) emptyText = GUILD_HELP_TEXT.maxCostNone;
   if (totalSlots === 0) emptyText = crafterName ? GUILD_HELP_TEXT.madeByNone(crafterName) : GUILD_HELP_TEXT.noneAtAll;
 
   return (
@@ -134,16 +137,22 @@ export default function GuildHelpTab({ slug }: GuildHelpTabProps) {
         onChange={update}
         priceState={priceState}
         hiddenUnknownPrice={selection.hiddenUnknownPrice}
+        onRetryPrices={pricesState.retry}
       />
       <p className="text-sm text-muted-foreground" data-testid="help-weights-note">
         {GUILD_HELP_TEXT.weightsNote[mode]}
       </p>
-      {crafterName && filtered.length > 0 && (
+      {crafterName && filtered.length > 0 && !capLoading && (
         <p className="text-sm font-medium" data-testid="help-made-by-summary">
           {GUILD_HELP_TEXT.madeBySummary(crafterName, helped)}
         </p>
       )}
-      {maxCostGold !== null && priceState === "loading" ? (
+      {maxCostGold !== null && priceState === "unavailable" && (
+        <p className="text-sm font-medium text-amber-700 dark:text-amber-400" data-testid="help-max-cost-unavailable">
+          {GUILD_HELP_TEXT.maxCostPricesUnavailable}
+        </p>
+      )}
+      {capLoading ? (
         <GuildMatchCardsSkeleton />
       ) : filtered.length === 0 ? (
         <p className="py-6 text-center text-sm text-muted-foreground" data-testid="help-empty">

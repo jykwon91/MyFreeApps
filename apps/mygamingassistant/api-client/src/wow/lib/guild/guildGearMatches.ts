@@ -33,6 +33,7 @@ import { resolveHelpSpecId } from "./guildHelpSpec";
 import { guildHelpWeights } from "./guildHelpWeights";
 import { isLikeForLike } from "./isLikeForLike";
 import { bestMainStat, mainStatPoint } from "./mainStatPoint";
+import { slotOptionsFrom } from "./slotOptionsFrom";
 import type { ClientItem } from "../../types/clientItem";
 import type { ClientItemList } from "../../types/clientItemList";
 import type { CraftRecipe, CraftingFile } from "../../types/crafting";
@@ -287,8 +288,7 @@ export function rankGearOptions(
   const slots: GuildSlotOptions[] = [];
   for (const slotOptions of options.values()) {
     // Array.sort is stable: options that tie completely keep the order they were found in.
-    const [first, ...rest] = slotOptions.sort(compareOptions);
-    slots.push({ options: [first, ...rest] });
+    slots.push(slotOptionsFrom(slotOptions.sort(compareOptions)));
   }
   return slots.sort((a, b) => compareGearMatches(a.options[0], b.options[0]));
 }

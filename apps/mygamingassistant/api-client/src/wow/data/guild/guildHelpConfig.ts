@@ -38,6 +38,9 @@ export const MAIN_STATS: readonly StatKey[] = ["strength", "agility", "stamina",
 /** No item list (it failed to load): weapon speeds are unknown, so flat weapon damage isn't weighed. */
 export const NO_HELP_ITEMS: ReadonlyMap<number, ClientItem> = new Map();
 
+/** The most gold a cost limit can be (7 digits); the input and the URL both stop here. */
+export const MAX_COST_GOLD = 9_999_999;
+
 /** The Help each other tab's words. */
 export const GUILD_HELP_TEXT = {
   madeByLabel: "Made by",
@@ -54,6 +57,9 @@ export const GUILD_HELP_TEXT = {
   maxCostLabel: "Max cost (gold)",
   maxCostHint: "Shows the best option that costs this much or less to make.",
   maxCostClear: "Clear",
+  maxCostClearLabel: "Clear max cost",
+  maxCostRetry: "Retry",
+  maxCostRetrying: "Retrying…",
   maxCostPricesLoading: "Loading prices to apply your limit…",
   maxCostPricesUnavailable: "Prices are unavailable, so your cost limit isn't applied.",
   maxCostHidden: (count: number) =>

@@ -930,7 +930,8 @@ describe("help tab URL filters", () => {
     const free = helpFiltersFromParams(new URLSearchParams("help_max_gold=0"));
     expect(free.maxCostGold).toBe(0);
     expect(buildHelpParams(new URLSearchParams(), free).toString()).toBe("help_max_gold=0");
-    for (const bad of ["", "-5", "1.5", "abc", "99999999"]) {
+    expect(helpFiltersFromParams(new URLSearchParams("help_max_gold=9999999")).maxCostGold).toBe(9_999_999);
+    for (const bad of ["", "-5", "1.5", "abc", "10000000", "99999999"]) {
       expect(helpFiltersFromParams(new URLSearchParams({ help_max_gold: bad })).maxCostGold).toBeNull();
     }
   });
