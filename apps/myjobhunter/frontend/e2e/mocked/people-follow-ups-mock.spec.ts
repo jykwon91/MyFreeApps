@@ -24,6 +24,8 @@ const SAM: Person = {
   linkedin_url: null,
   role: "recruiter",
   notes: null,
+  connection_note: null,
+  follow_up_message: null,
   status: "requested",
   status_changed_at: "2026-12-07T12:00:00+00:00",
   next_follow_up_on: TODAY,

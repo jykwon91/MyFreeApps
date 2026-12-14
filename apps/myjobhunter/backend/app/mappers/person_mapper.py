@@ -22,6 +22,8 @@ def to_person_response(person: Person, today: date) -> PersonResponse:
         linkedin_url=person.linkedin_url,
         role=person.role,
         notes=person.notes,
+        connection_note=person.connection_note,
+        follow_up_message=person.follow_up_message,
         status=person.status,
         status_changed_at=person.status_changed_at,
         next_follow_up_on=person.next_follow_up_on,

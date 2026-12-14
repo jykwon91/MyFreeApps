@@ -28,12 +28,13 @@ from unittest.mock import AsyncMock, patch
 import pytest
 from httpx import AsyncClient
 
-from app.api import applications, companies, discover, resume_refinement, resumes
+from app.api import applications, companies, discover, people, resume_refinement, resumes
 from app.core.rate_limit import RateLimiter
 from app.services.application.jd_parsing_service import JdParseError
 from app.services.discovery.discovery_fetch_errors import DiscoverySourceNotFoundError
 from app.services.extraction.jd_url_extractor import JDFetchError
 from app.services.jobs.resume_validator import ResumeRejected
+from app.services.people.outreach_draft_error import OutreachDraftError
 from app.services.resume_refinement.errors import SessionNotFound, SourceJobNotFound
 
 _BUDGET = 2
@@ -73,6 +74,15 @@ def _turn(name: str, route: str, body: dict[str, Any] | None) -> Endpoint:
 
 
 ENDPOINTS: list[Endpoint] = [
+    Endpoint(
+        id="outreach-draft",
+        limiter_module=people,
+        limiter_attr="_DRAFT_LIMITER",
+        path=f"/people/{uuid.uuid4()}/draft",
+        paid_call="app.services.people.outreach_draft_service.draft_message",
+        paid_error=OutreachDraftError(),
+        json={"kind": "connection_note"},
+    ),
     Endpoint(
         id="parse-jd",
         limiter_module=applications,

@@ -11,21 +11,29 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from pydantic import AfterValidator
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.auth import current_active_user
+from app.api.ai_failure_http import ai_failure_http_exception
+from app.core.auth import current_active_user, released_active_user
+from app.core.rate_limit import RateLimiter, check_user_rate_limit
 from app.db.session import get_db
 from app.models.user.user import User
+from app.schemas.people.outreach_draft_request import OutreachDraftRequest
+from app.schemas.people.outreach_draft_response import OutreachDraftResponse
 from app.schemas.people.person_create_request import PersonCreateRequest
 from app.schemas.people.person_field_rules import known_status
 from app.schemas.people.person_list_response import PersonListResponse
 from app.schemas.people.person_response import PersonResponse
 from app.schemas.people.person_update_request import PersonUpdateRequest
-from app.services.people import person_service
+from app.services.people import outreach_draft_service, person_service
 from app.services.people.duplicate_linkedin_profile_error import DuplicateLinkedInProfileError
 from app.services.people.invalid_person_field_error import InvalidPersonFieldError
+from app.services.people.outreach_draft_error import OutreachDraftError
 
 router = APIRouter()
 
 _NOT_FOUND_DETAIL = "Person not found"
+
+# 20 / 5 min per user: every draft is a paid Claude call.
+_DRAFT_LIMITER = RateLimiter(max_attempts=20, window_seconds=300)
 
 
 def _duplicate(exc: DuplicateLinkedInProfileError) -> HTTPException:
@@ -104,6 +112,25 @@ async def update_person(
     if person is None:
         raise HTTPException(status_code=404, detail=_NOT_FOUND_DETAIL)
     return person
+
+
+@router.post("/people/{person_id}/draft", response_model=OutreachDraftResponse)
+async def draft_message(
+    person_id: uuid.UUID,
+    payload: OutreachDraftRequest,
+    user: User = Depends(released_active_user),
+) -> OutreachDraftResponse:
+    """Draft a connection note or follow-up and save it on the person. Sends nothing."""
+    check_user_rate_limit(user.id, _DRAFT_LIMITER)
+    try:
+        draft = await outreach_draft_service.draft_message(user.id, person_id, payload)
+    except InvalidPersonFieldError as exc:
+        raise _invalid(exc) from exc
+    except OutreachDraftError as exc:
+        raise ai_failure_http_exception(exc.kind) from exc
+    if draft is None:
+        raise HTTPException(status_code=404, detail=_NOT_FOUND_DETAIL)
+    return draft
 
 
 @router.delete("/people/{person_id}", status_code=204)

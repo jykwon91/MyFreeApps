@@ -17,6 +17,8 @@ export interface Person {
   linkedin_url: string | null;
   role: string | null;
   notes: string | null;
+  connection_note: string | null;
+  follow_up_message: string | null;
   /** A `PersonStatus`; a string so one added on the backend later still arrives. */
   status: string;
   status_changed_at: string | null;

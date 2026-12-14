@@ -99,6 +99,17 @@ describe("peopleApi", () => {
     expect(cached(store)).toEqual({ items: [{ id: "p-2" }], total: 1 });
   });
 
+  it("asks for a draft, then refetches the list that holds it", async () => {
+    const store = await primed();
+    const request = { kind: "connection_note" as const };
+    await store.dispatch(peopleApi.endpoints.draftPersonMessage.initiate({ id: "p-1", request }));
+    await settle(store);
+    const post = sent.find((config) => config.method === "post");
+    expect(post?.url).toBe("/people/p-1/draft");
+    expect(JSON.parse(String(post?.data))).toEqual(request);
+    expect(listReads()).toHaveLength(1);
+  });
+
   it.each([
     ["listPeople", undefined],
     ["listDuePeople", { due: true }],

@@ -53,7 +53,7 @@ class ExtractionLog(Base):
             "context_type IN ("
             "'resume_parse','jd_parse','company_research','cover_letter',"
             "'resume_tailor','email_classify','job_analysis','other',"
-            "'resume_critique','resume_rewrite','jd_url_parse'"
+            "'resume_critique','resume_rewrite','jd_url_parse','outreach_draft'"
             ")",
             name="chk_extraction_log_context_type",
         ),

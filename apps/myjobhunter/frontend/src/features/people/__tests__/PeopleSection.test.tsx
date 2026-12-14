@@ -66,6 +66,8 @@ function person(overrides: Partial<Person> & Pick<Person, "id">): Person {
     linkedin_url: null,
     role: null,
     notes: null,
+    connection_note: null,
+    follow_up_message: null,
     company_name: "Acme",
     status: "to_contact",
     status_changed_at: null,

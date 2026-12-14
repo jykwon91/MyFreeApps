@@ -92,7 +92,7 @@ async function stubApp(page: Page): Promise<Stub> {
       email: null,
       linkedin_url: null,
       role: null,
-      notes: null,
+      notes: null, connection_note: null, follow_up_message: null,
       status: "to_contact",
       status_changed_at: null,
       next_follow_up_on: null,

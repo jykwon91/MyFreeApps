@@ -91,6 +91,7 @@ _NO_LENGTH_LIMITED_COLUMNS: frozenset[str] = frozenset({
     "JdUrlExtractRequest",
     "JobAnalysisRequest",
     "NavigateRequest",
+    "OutreachDraftRequest",
     "SessionCompleteRequest",
     "SessionStartRequest",
     "TargetFromLineRequest",
