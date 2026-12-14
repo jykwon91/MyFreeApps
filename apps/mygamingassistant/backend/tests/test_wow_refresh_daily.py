@@ -38,7 +38,9 @@ def test_runner_stops_when_its_installed_copy_differs_from_origin_main() -> None
     runner = _read("run.ps1")
     assert "Get-FileHash $PSCommandPath" in runner
     assert 'scripts\\wow_refresh\\daily\\run.ps1"' in runner
-    assert "Re-run install.ps1" in runner
+    assert "Re-run install.ps1 from the worktree this run left behind" in runner
+    assert "Join-Path (Split-Path $current) 'install.ps1'" in runner
+    assert "git pull first" in runner
     assert runner.index("Get-FileHash $PSCommandPath") < runner.index("$env:MGA_UNATTENDED = '1'")
     assert "Copy-Item (Join-Path $PSScriptRoot 'run.ps1') $runner" in _read("install.ps1")
 

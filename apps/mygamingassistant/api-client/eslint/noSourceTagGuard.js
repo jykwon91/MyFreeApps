@@ -32,6 +32,8 @@ const CAST_TYPES = new Set(["Provenance", "ProvenanceTag", "NoSourceProvenanceTa
 const TAG_VALUE_NAME = /^(NO_SOURCE_[A-Z_]+|withNote|checkedProvenanceTag|legendTag)$/;
 // Type operators that derive a type from another: an alias built with one over a tag type hides the tag's name from a later cast.
 const DERIVING = new Set(["Exclude", "Extract", "Pick", "Omit", "ReturnType", "Parameters", "Awaited", "NonNullable"]);
+// A file that deals in No Forever source tags: the checks that would be noise elsewhere only run in these.
+const TAG_MENTION = /NO_SOURCE_|NoSourceProvenanceTag|noSourceTags|ProvenanceTag/;
 const BRAND_MODULES = /(^|\/)(noSourceEvidence|noSourceProvenanceTag)$/;
 
 /** Every type name written anywhere inside a type: `Exclude<ProvenanceTag, X>`, `NoSourceProvenanceTag["detail"]`, `Parameters<(t: ProvenanceTag) => void>[0]`. */
@@ -129,6 +131,7 @@ const rule = {
   meta: { type: "problem", schema: [] },
   create(context) {
     const report = (node) => context.report({ node, message: MESSAGE });
+    const mentionsATag = () => TAG_MENTION.test(context.sourceCode.getText());
     const namesNoSource = (node) => {
       return staticString(context, node) === NAME;
     };
@@ -183,8 +186,10 @@ const rule = {
       },
       "TSAsExpression, TSTypeAssertion"(node) {
         const names = [...typeNames(node.typeAnnotation)];
+        if (names.some((name) => CAST_TYPES.has(name) || TAG_VALUE_NAME.test(name))) return report(node);
+        // `as never`, `as any` and `as ReturnType<...>` are ordinary casts elsewhere: they only count in a file that deals in tags.
         const bottom = node.typeAnnotation.type === "TSNeverKeyword" || node.typeAnnotation.type === "TSAnyKeyword";
-        if (bottom || names.some((name) => CAST_TYPES.has(name) || TAG_VALUE_NAME.test(name) || name === "ReturnType")) report(node);
+        if ((bottom || names.includes("ReturnType")) && mentionsATag()) report(node);
       },
       TSTypeAliasDeclaration(node) {
         const names = [...typeNames(node.typeAnnotation)];
@@ -194,8 +199,7 @@ const rule = {
         if (node.typeAnnotation && [...typeNames(node.typeAnnotation)].some((name) => CAST_TYPES.has(name))) report(node);
       },
       Program() {
-        const text = context.sourceCode.getText();
-        if (!/NO_SOURCE_|NoSourceProvenanceTag|noSourceTags|ProvenanceTag/.test(text)) return;
+        if (!mentionsATag()) return;
         for (const comment of context.sourceCode.getAllComments()) {
           if (/@ts-(expect-error|ignore|nocheck)/.test(comment.value)) context.report({ loc: comment.loc, message: MESSAGE });
         }

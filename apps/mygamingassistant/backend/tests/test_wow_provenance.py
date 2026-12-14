@@ -150,6 +150,12 @@ def _write_check(build: str, branch: str, on: date, data_dir: Path, **kwargs: ob
     return record
 
 
+@pytest.fixture(autouse=True)
+def _tmp_is_a_checkout(tmp_path: Path) -> None:
+    """The committed-file lookup asks git, which must be there: make each test's folder a repo (with no commits yet)."""
+    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True, capture_output=True)
+
+
 class _Served:
     def __enter__(self) -> "_Served":
         return self
@@ -531,3 +537,31 @@ def test_apply_refused_record_after_the_generators_leaves_the_three_provenance_f
 
     assert ran, "the generators ran before the record was refused"
     assert [(data_dir / name).read_bytes() for name in names] == before
+
+
+def test_a_path_git_does_not_have_in_head_is_never_committed(tmp_path: Path) -> None:
+    assert committed_json(tmp_path / "provenance" / "never.json") is None
+    _commit(tmp_path, "tracked.json", "{}")
+    assert committed_json(tmp_path / "other.json") is None
+
+
+def test_a_deleted_tracked_file_is_read_from_head(tmp_path: Path) -> None:
+    _commit(tmp_path, "provenance/tracked.json", '{"build": "1"}')
+    (tmp_path / "provenance" / "tracked.json").unlink()
+    assert committed_json(tmp_path / "provenance" / "tracked.json") == {"build": "1"}
+
+
+def test_any_other_git_failure_raises_instead_of_skipping_the_comparison(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    monkeypatch.setattr(
+        "scripts.wow_provenance.committed.subprocess.run",
+        lambda command, **_kwargs: subprocess.CompletedProcess(command, 128, "", "fatal: not a git repository"),
+    )
+    with pytest.raises(SystemExit, match="exit 128.*not a git repository"):
+        committed_json(tmp_path / "provenance" / "x.json")
+
+    def missing(*_args: object, **_kwargs: object) -> None:
+        raise FileNotFoundError("git")
+
+    monkeypatch.setattr("scripts.wow_provenance.committed.subprocess.run", missing)
+    with pytest.raises(SystemExit, match="git is not on PATH"):
+        committed_json(tmp_path / "x.json")

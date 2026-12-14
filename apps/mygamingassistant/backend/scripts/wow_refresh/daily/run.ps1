@@ -58,7 +58,9 @@ $app = 'apps\mygamingassistant\backend'
 $current = Join-Path $worktree "$app\scripts\wow_refresh\daily\run.ps1"
 if (-not (Test-Path $current)) { Stop-Run 'run.ps1 is missing on origin/main.' }
 if ((Get-FileHash $PSCommandPath).Hash -ne (Get-FileHash $current).Hash) {
-    Stop-Run "This installed run.ps1 is out of date with origin/main. Re-run install.ps1 (powershell -File $app\scripts\wow_refresh\daily\install.ps1 -Repo $Repo)."
+    # install.ps1 from this worktree copies exactly the bytes compared here; from a checkout parked on an older commit it would copy the stale file again.
+    $installer = Join-Path (Split-Path $current) 'install.ps1'
+    Stop-Run "This installed run.ps1 is out of date with origin/main. Re-run install.ps1 from the worktree this run left behind: powershell -File $installer -Repo $Repo (from the main checkout instead, git pull first)."
 }
 foreach ($file in "$app\.env", "$app\scripts\.env.r2") {
     $source = Join-Path $Repo $file
