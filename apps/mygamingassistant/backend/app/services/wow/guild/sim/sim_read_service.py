@@ -1,4 +1,4 @@
-"""The guild's sim results: each member's best and second best change per slot.
+"""The guild's sim results: each member's upgrades and trade-offs per slot.
 
 Shows what the guild help data shows: live members of the guild with a readable
 sheet. Results simulated on gear a member no longer wears are left out.

@@ -1,6 +1,12 @@
 [
   {
     "date": "2026-12-14",
+    "title": "Help each other: simulated upgrades at 60",
+    "summary": "For level 60 characters, PvE cards on the guild's Help each other tab can now come from fight simulations: what each option gains in DPS, healing, threat or survival, and what was assumed. A character the simulation can't yet count in full keeps the quick picks, with the reason.",
+    "to": "/wow-forever/topdeadcenter?tab=help"
+  },
+  {
+    "date": "2026-12-14",
     "title": "Help each other: best and 2nd best",
     "summary": "Each card on the guild's Help each other tab now shows the best thing to make for that slot and the second best under it, each with who makes it and what it costs. With Max cost set, they're the top two within your limit.",
     "to": "/wow-forever/topdeadcenter?tab=help"

@@ -2,8 +2,8 @@
 
 GET /wow/guilds/{slug} — a stored guild and its members (level, class, item
 level, rank, leaderboard numbers), plus the milestones members were first to reach.
-GET /wow/guilds/{slug}/sim — each member's best and second best simulated gear
-or enchant change per slot (posted by the sim runner; see ``wow_sim_export``).
+GET /wow/guilds/{slug}/sim — each member's simulated gear and enchant upgrades
+and trade-offs per slot (posted by the sim runner; see ``wow_sim_export``).
 GET /wow/guilds/{slug}/recipes?q= — the guild's known recipes whose name
 contains ``q``, each with the members who know it.
 GET /wow/guilds/{slug}/reputations?faction= — the factions members have met,

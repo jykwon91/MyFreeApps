@@ -6,6 +6,7 @@ import type { GuildRecipeSearchArgs } from "../types/guild/guildRecipeSearchArgs
 import type { GuildReputations } from "../types/guild/guildReputations";
 import type { GuildReputationsArgs } from "../types/guild/guildReputationsArgs";
 import type { GuildResponse } from "../types/guild/guildResponse";
+import type { GuildSimResponse } from "../types/guild/sim/guildSimResponse";
 
 export const wowGuildApi = baseApi.injectEndpoints({
   endpoints: (build) => ({
@@ -32,6 +33,9 @@ export const wowGuildApi = baseApi.injectEndpoints({
     getGuildHelp: build.query<GuildHelpResponse, string>({
       query: (slug) => ({ url: `/wow/guilds/${encodeURIComponent(slug)}/help`, method: "GET" }),
     }),
+    getGuildSim: build.query<GuildSimResponse, string>({
+      query: (slug) => ({ url: `/wow/guilds/${encodeURIComponent(slug)}/sim`, method: "GET" }),
+    }),
   }),
 });
 
@@ -41,4 +45,5 @@ export const {
   useSearchGuildRecipesQuery,
   useGetGuildReputationsQuery,
   useGetGuildHelpQuery,
+  useGetGuildSimQuery,
 } = wowGuildApi;

@@ -20,6 +20,7 @@ vi.mock("@mygamingassistant/api-client/wow/hooks/useAuctionPrices", () => ({
 vi.mock("@mygamingassistant/api-client/wow/api/wowGuildApi", () => ({
   useSearchGuildRecipesQuery: () => ({ data: undefined, error: undefined, isFetching: false, refetch: vi.fn() }),
   useGetGuildHelpQuery: () => ({ data: undefined, error: undefined, isLoading: true, isFetching: true, refetch: vi.fn() }),
+  useGetGuildSimQuery: () => ({ data: undefined, isLoading: true, isError: false, isFetching: true, refetch: vi.fn() }),
 }));
 
 const NOW = new Date(Date.now() - 3_600_000).toISOString();

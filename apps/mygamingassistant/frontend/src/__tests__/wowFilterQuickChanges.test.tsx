@@ -34,6 +34,7 @@ vi.mock("@mygamingassistant/api-client/wow/api/wowGuildApi", async (importOrigin
   ...(await importOriginal<object>()),
   useSearchGuildRecipesQuery: () => ({ isSuccess: false, isError: false, isLoading: true, isFetching: true }),
   useGetGuildHelpQuery: () => ({ isSuccess: true, isError: false, isLoading: false, data: { members: [] } }),
+  useGetGuildSimQuery: () => ({ isError: false, isLoading: false, data: { members: [] } }),
 }));
 vi.mock("@mygamingassistant/api-client/wow/hooks/useHelpCraftingFiles", () => ({
   useHelpCraftingFiles: () => ({ files: new Map(), error: false, retry: () => {} }),

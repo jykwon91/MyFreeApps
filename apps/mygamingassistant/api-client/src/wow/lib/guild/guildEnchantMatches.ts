@@ -16,13 +16,14 @@ import { enchantEffect } from "./enchantEffect";
 import { enchantValue } from "./enchantValue";
 import { guildHelpWeights } from "./guildHelpWeights";
 import { mainStatPoint } from "./mainStatPoint";
+import { beneficiaryFor, crafterFor } from "./helpCrafter";
 import { slotOptionsFrom } from "./slotOptionsFrom";
 import type { ClientItem } from "../../types/clientItem";
 import type { CraftingFile } from "../../types/crafting";
 import type { GuildHelpEquippedItem } from "../../types/guild/guildHelpEquippedItem";
 import type { GuildHelpMember } from "../../types/guild/guildHelpMember";
 import type { GuildHelpMode } from "../../types/guild/guildHelpMode";
-import type { GuildMatch, GuildMatchBeneficiary, GuildMatchCrafter } from "../../types/guild/guildMatch";
+import type { GuildMatch } from "../../types/guild/guildMatch";
 import type { GuildSlotOptions } from "../../types/guild/guildSlotOptions";
 import type { ScoredEnchant } from "../../types/guild/scoredEnchant";
 
@@ -34,27 +35,6 @@ function itemMatchesEnchantSlot(item: GuildHelpEquippedItem, enchantSlotName: st
   if (target.inventoryTypeIs !== null && item.inventory_type !== target.inventoryTypeIs) return false;
   if (target.inventoryTypesNot.includes(item.inventory_type)) return false;
   return true;
-}
-
-/** Build the crafter descriptor for a match. */
-function crafterFor(member: GuildHelpMember, professionId: number): GuildMatchCrafter | null {
-  const prof = member.professions.find((p) => p.profession_id === professionId);
-  if (!prof) return null;
-  return {
-    slug: member.slug,
-    name: member.name,
-    surname: member.surname,
-    class_name: member.class_name,
-    profession_id: prof.profession_id,
-    profession_name: prof.name,
-    skill: prof.skill,
-    max_skill: prof.max_skill,
-  };
-}
-
-/** Build the beneficiary descriptor for a match. */
-function beneficiaryFor(member: GuildHelpMember): GuildMatchBeneficiary {
-  return { slug: member.slug, name: member.name, surname: member.surname, class_name: member.class_name, level: member.level };
 }
 
 /**
@@ -154,6 +134,7 @@ export function rankEnchantOptions(
             },
             upgrade: null,
             score: value,
+            sim: null,
           });
         }
       }

@@ -1,0 +1,217 @@
+/**
+ * The Help each other tab's simulated picks: who is ranked by their stored simulation, what the rest are told,
+ * how stored results become cards, and how a gain reads. All data is made up.
+ *
+ * Recipes: 55423 → spell 1257368 "Novice Arcanist's Sash" (item 253885), 55424 → 1257369 "Novice Ardent's
+ * Sash" (253887); enchanting.json has "Enchant Bracer - Strength" (spell 13661).
+ */
+import { describe, expect, it } from "vitest";
+import { render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import GuildMatchCard from "@/games/wow-forever/components/guild/GuildMatchCard";
+import { PROFESSION_SKILL_LINES } from "@mygamingassistant/api-client/wow/data/professions/professionSkillLines";
+import { matchReagentCost } from "@mygamingassistant/api-client/wow/lib/guild/matchReagentCost";
+import { selectHelpMatches } from "@mygamingassistant/api-client/wow/lib/guild/selectHelpMatches";
+import { simAssumptions } from "@mygamingassistant/api-client/wow/lib/guild/sim/simAssumptions";
+import { simGains } from "@mygamingassistant/api-client/wow/lib/guild/sim/simGains";
+import { simNoteText } from "@mygamingassistant/api-client/wow/lib/guild/sim/simNoteText";
+import { simSlotOptions } from "@mygamingassistant/api-client/wow/lib/guild/sim/simSlotOptions";
+import { splitSimMembers } from "@mygamingassistant/api-client/wow/lib/guild/sim/splitSimMembers";
+import type { CraftRecipe, CraftingFile } from "@mygamingassistant/api-client/wow/types/crafting";
+import type { GuildHelpMember } from "@mygamingassistant/api-client/wow/types/guild/guildHelpMember";
+import type { GuildSimMember } from "@mygamingassistant/api-client/wow/types/guild/sim/guildSimMember";
+import type { GuildSimOption } from "@mygamingassistant/api-client/wow/types/guild/sim/guildSimOption";
+import type { SimEffect } from "@mygamingassistant/api-client/wow/types/guild/sim/simEffect";
+import type { SimMetric } from "@mygamingassistant/api-client/wow/types/guild/sim/simMetric";
+import type { SimSlot } from "@mygamingassistant/api-client/wow/types/guild/sim/simSlot";
+
+const TAILORING = PROFESSION_SKILL_LINES.tailoring;
+const ENCHANTING = PROFESSION_SKILL_LINES.enchanting;
+
+function member(slug: string, opts: Partial<GuildHelpMember> = {}): GuildHelpMember {
+  return {
+    slug, name: slug, surname: "", class_name: "Warrior", level: 60, equipped: [], recipe_ability_ids: [],
+    professions: [], professions_known: true, talents: null, ...opts,
+  };
+}
+
+const tailor = (slug: string, skill: number) =>
+  member(slug, { level: 20, professions: [{ profession_id: TAILORING, name: "Tailoring", skill, max_skill: 300 }] });
+
+const dps = (gain: number, outcome: SimMetric["outcome"] = "better"): SimMetric => ({
+  id: "dps", outcome, gain, comparisons: [{ measure: "dps", outcome }],
+});
+
+function option(candidateId: number, opts: Partial<GuildSimOption> = {}): GuildSimOption {
+  return {
+    kind: "item", candidate_id: candidateId, name: `Sash ${candidateId}`, crafters: ["ann"], needs: null,
+    verdict: "upgrade", metrics: [dps(0.02)], not_counted: { gained: [], lost: [], assumptions: [] },
+    computed_at: "2026-12-14T06:00:00Z", ...opts,
+  };
+}
+
+function result(slug: string, slots: [SimSlot, GuildSimOption[]][], opts: Partial<GuildSimMember> = {}): GuildSimMember {
+  return {
+    slug, computed_at: "2026-12-14T06:00:00Z", not_counted: { worn: [], abilities: [] },
+    slots: slots.map(([slot, options]) => ({ slot, tried: options.length, options, uncounted: [] })), ...opts,
+  };
+}
+
+const effect = (source: string): SimEffect => ({
+  slot: "trinket1", source, kind: "Use", text: "Does a thing.", reason: "Not modelled.",
+});
+
+function recipe(spell: number, itemId: number, reagentCount = 1): CraftRecipe {
+  return {
+    spell, name: `Sash ${itemId}`, yellow: 0, grey: 0, learn: { source: "trainer" },
+    reagents: [{ id: 100, name: "Thread", count: reagentCount }],
+    creates: { id: itemId, name: `Sash ${itemId}`, count: 1, quality: 2 },
+  };
+}
+
+const FILES = new Map<number, Pick<CraftingFile, "recipes">>([
+  [TAILORING, { recipes: [recipe(1, 11, 9), recipe(2, 12, 1)] }],
+  [ENCHANTING, {
+    recipes: [{
+      spell: 13661, name: "Enchant Bracer - Strength", yellow: 0, grey: 0, reagents: [], enchant: true,
+      learn: { source: "trainer" }, effect: "+5 Strength.",
+    }],
+  }],
+]);
+
+const slotsFor = (members: GuildHelpMember[], results: GuildSimMember[], crafters?: GuildHelpMember[]) =>
+  simSlotOptions(members, new Map(results.map((r) => [r.slug, r])), FILES, new Map(), crafters);
+
+describe("splitSimMembers", () => {
+  const members = [member("bo"), member("cy", { level: 59 })];
+
+  it("changes nothing and says nothing while no result is stored", () => {
+    for (const sim of [undefined, { members: [] }]) {
+      const split = splitSimMembers(members, sim);
+      expect(split.simulated.size).toBe(0);
+      expect(split.notes).toEqual([]);
+    }
+  });
+
+  it("ranks a level-60 member with complete results, and nobody below 60", () => {
+    const sim = { members: [result("bo", [["waist", [option(11)]]]), result("cy", [["waist", [option(11)]]])] };
+    const split = splitSimMembers(members, sim);
+    expect([...split.simulated.keys()]).toEqual(["bo"]);
+    expect(split.notes).toEqual([]);
+  });
+
+  it.each([
+    ["has no results", result("other", [["waist", []]]), "quick picks. No simulation of their current gear yet"],
+    [
+      "wears an effect the sim leaves out",
+      result("bo", [["waist", []]], { not_counted: { worn: [effect("Odd Charm"), effect("Old Ring")], abilities: [] } }),
+      "doesn't count an effect of Odd Charm (and 1 more) yet",
+    ],
+    [
+      "casts something the sim only partly does",
+      result("bo", [["waist", []]], { not_counted: { worn: [], abilities: [{ name: "Pet", reason: "Partly." }] } }),
+      "doesn't fully model Pet yet",
+    ],
+  ])("keeps quick picks for a member who %s, and says why", (_, stored, why) => {
+    const split = splitSimMembers([member("bo")], { members: [stored] });
+    expect(split.simulated.size).toBe(0);
+    expect(simNoteText(split.notes[0])).toContain(why);
+  });
+
+  it("names the crafts judged without one of their effects", () => {
+    const stored = result("bo", [["waist", [option(11)]]]);
+    stored.slots[0].uncounted = ["One", "Two", "Three", "Four"];
+    const split = splitSimMembers([member("bo")], { members: [stored] });
+    expect(split.simulated.has("bo")).toBe(true);
+    expect(simNoteText(split.notes[0])).toContain("ranked too low: One, Two, Three and 1 more.");
+  });
+});
+
+describe("simSlotOptions", () => {
+  const ann = tailor("ann", 100);
+  const zed = tailor("zed", 300);
+  const bo = member("bo", { equipped: [{ slot: "WAIST", item_id: 5, name: "Rope", item_level: 9, inventory_type: "WAIST", enchantments: [] }] });
+
+  it("puts a result beside the worn item, made by the most skilled who knows it", () => {
+    const [slot] = slotsFor([bo, ann, zed], [result("bo", [["waist", [option(11, { crafters: ["ann", "zed"] })]]])]).gear;
+    expect(slot.options[0]).toMatchObject({
+      type: "gear", crafter: { slug: "zed" }, worn: { name: "Rope" }, slot: { blizzard_slot: "WAIST" },
+      proposed: { item_id: 11, spell: 1 }, upgrade: null, sim: { verdict: "upgrade" },
+    });
+  });
+
+  it("counts only the chosen crafter's recipes", () => {
+    const stored = result("bo", [["waist", [option(11, { crafters: ["ann"] }), option(12, { crafters: ["zed"] })]]]);
+    const [slot] = slotsFor([bo, ann, zed], [stored], [zed]).gear;
+    expect(slot.options.map((m) => m.proposed.item_id)).toEqual([12]);
+  });
+
+  it("ranks one- and two-handed results for a main hand together, upgrades before trade-offs", () => {
+    const stored = result("bo", [
+      ["mainHand", [option(11, { verdict: "trade_off", metrics: [dps(0.5)] })]],
+      ["twoHand", [option(12, { metrics: [dps(0.01)] })]],
+    ]);
+    const [slot, ...rest] = slotsFor([bo, ann], [stored]).gear;
+    expect(rest).toEqual([]);
+    expect(slot.options.map((m) => m.proposed.item_id)).toEqual([12, 11]);
+    expect(slot.options[0].worn).toBeNull();
+  });
+
+  it("finds an enchant by its recipe name", () => {
+    const enchanter = member("ann", { professions: [{ profession_id: ENCHANTING, name: "Enchanting", skill: 200, max_skill: 300 }] });
+    const stored = result("bo", [["wrists", [option(900, { kind: "enchant", name: "Enchant Bracer - Strength" })]]]);
+    const [slot] = slotsFor([bo, enchanter], [stored]).enchant;
+    expect(slot.options[0]).toMatchObject({
+      type: "enchant", slot: { blizzard_slot: "WRIST", slot_label: "Bracer" },
+      proposed: { spell: 13661, item_id: null, effect: "+5 Strength." },
+    });
+  });
+
+  it("applies the cost limit to simulated options as to quick ones", () => {
+    const stored = result("bo", [["waist", [option(11, { metrics: [dps(0.04)] }), option(12)]]]);
+    const price = { itemId: 100, name: "Thread", marketValue: 10_000, minBuyout: 10_000, quantity: 1, listings: 1 };
+    const prices = { server: "pvp" as const, faction: "horde" as const, sourceUpdatedAt: null, byId: new Map([[100, price]]), byName: new Map() };
+    const { picks } = selectHelpMatches(slotsFor([bo, ann], [stored]).gear, (m) => matchReagentCost(m, prices), 5 * 10_000);
+    expect(picks[0].best.proposed.item_id).toBe(12);
+    expect(picks[0].skippedBest).toEqual({ cost: 9 * 10_000 });
+  });
+
+  it("shows gains, the trade-off, assumptions, what's left out and when it was computed", () => {
+    const stored = result("bo", [["waist", [option(11, {
+      verdict: "trade_off",
+      needs: "needs Tailoring 100",
+      metrics: [
+        { id: "survival", outcome: "worse", gain: -0.04, comparisons: [{ measure: "deaths", outcome: "same" }, { measure: "damageTaken", outcome: "worse" }] },
+        { id: "threat", outcome: "better", gain: 0.031, comparisons: [{ measure: "tps", outcome: "better" }] },
+      ],
+      not_counted: { gained: [effect("Sash 11")], lost: [], assumptions: ["offHand: emptied to make room", "needs Tailoring 100"] },
+    })]]]);
+    const [slot] = slotsFor([bo, ann], [stored]).gear;
+    render(
+      <MemoryRouter>
+        <ul><GuildMatchCard pick={{ best: slot.options[0], second: null, sameGain: false, skippedBest: null }} prices={undefined} limitGold={null} /></ul>
+      </MemoryRouter>,
+    );
+    expect(screen.getByTestId("guild-match-simulated")).toHaveTextContent("Simulated");
+    expect(screen.getByTestId("guild-match-sim-gains")).toHaveTextContent(/Trade-off.*4\.0% more damage taken.*\+3\.1% threat/);
+    expect(screen.getByTestId("guild-match-sim-assumption")).toHaveTextContent("Assumes: Off hand: emptied to make room");
+    expect(screen.getByTestId("guild-match-sim-left-out")).toHaveTextContent("Not counted: Sash 11, Does a thing.");
+    expect(screen.getByText("Simulated Dec 14")).toBeInTheDocument();
+  });
+});
+
+describe("how a gain reads", () => {
+  it.each<[SimMetric, string]>([
+    [dps(0.0321), "+3.2% DPS"],
+    [dps(0, "same"), "No real change in DPS"],
+    [{ id: "healing_tank", outcome: "worse", gain: -0.012, comparisons: [{ measure: "hps", outcome: "worse" }] }, "−1.2% tank healing"],
+    [{ id: "healing_raid", outcome: "better", gain: null, comparisons: [{ measure: "hps", outcome: "better" }] }, "Better raid healing"],
+    [{ id: "survival", outcome: "better", gain: 0.1, comparisons: [{ measure: "deaths", outcome: "better" }] }, "10.0% fewer deaths"],
+  ])("%o", (metric, text) => {
+    expect(simGains([metric])[0].text).toBe(text);
+  });
+
+  it("leaves an unknown slot id as the runner wrote it", () => {
+    expect(simAssumptions(["mystery: something"], null)).toEqual(["mystery: something"]);
+  });
+});

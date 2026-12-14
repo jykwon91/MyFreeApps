@@ -39,7 +39,9 @@ import { lacksSkill, unknownNeeds } from "../professions/skillRequirement";
 import { missesWeightedStats } from "../../scoring/missesWeightedStats";
 import { guildHelpWeights } from "./guildHelpWeights";
 import { isLikeForLike } from "./isLikeForLike";
+import { compareSimMatches } from "./sim/compareSimMatches";
 import { bestMainStat, mainStatPoint } from "./mainStatPoint";
+import { beneficiaryFor, crafterFor } from "./helpCrafter";
 import { slotOptionsFrom } from "./slotOptionsFrom";
 import type { ClientItem } from "../../types/clientItem";
 import type { ClientItemList } from "../../types/clientItemList";
@@ -49,7 +51,7 @@ import type { GuildHelpEquippedItem } from "../../types/guild/guildHelpEquippedI
 import type { GuildHelpMode } from "../../types/guild/guildHelpMode";
 import type { GuildHelpMember } from "../../types/guild/guildHelpMember";
 import type { MemberScorer } from "../../types/guild/memberScorer";
-import type { GuildMatch, GuildMatchBeneficiary, GuildMatchCrafter } from "../../types/guild/guildMatch";
+import type { GuildMatch } from "../../types/guild/guildMatch";
 import type { GuildSlotOptions } from "../../types/guild/guildSlotOptions";
 import type { UpgradeGain } from "../../types/guild/upgradeGain";
 
@@ -104,27 +106,6 @@ function canEquipInBlizzardSlot(
   return true;
 }
 
-/** Build the crafter descriptor for a match. */
-function crafterFor(member: GuildHelpMember, professionId: number): GuildMatchCrafter | null {
-  const prof = member.professions.find((p) => p.profession_id === professionId);
-  if (!prof) return null;
-  return {
-    slug: member.slug,
-    name: member.name,
-    surname: member.surname,
-    class_name: member.class_name,
-    profession_id: prof.profession_id,
-    profession_name: prof.name,
-    skill: prof.skill,
-    max_skill: prof.max_skill,
-  };
-}
-
-/** Build the beneficiary descriptor for a match. */
-function beneficiaryFor(member: GuildHelpMember): GuildMatchBeneficiary {
-  return { slug: member.slug, name: member.name, surname: member.surname, class_name: member.class_name, level: member.level };
-}
-
 /**
  * Orders two options for the same slot, best first: a bigger upgrade; on a tie, one the member can make
  * themselves; then the alphabetically first crafter, so the pick never depends on roster order.
@@ -139,9 +120,13 @@ function compareOptions(a: GuildMatch, b: GuildMatch): number {
   return a.crafter.slug < b.crafter.slug ? -1 : 1;
 }
 
-/** Biggest gain first, so the upgrades worth most lead the list; ties by member, then slot, never roster order. */
+/**
+ * Simulated matches first (in their own order), then quick ones biggest gain first, so the upgrades worth
+ * most lead the list; ties by member, then slot, never roster order.
+ */
 export function compareGearMatches(a: GuildMatch, b: GuildMatch): number {
   return (
+    compareSimMatches(a, b) ||
     (b.upgrade?.points ?? 0) - (a.upgrade?.points ?? 0) ||
     a.beneficiary.slug.localeCompare(b.beneficiary.slug) ||
     a.slot.blizzard_slot.localeCompare(b.slot.blizzard_slot)
@@ -301,6 +286,7 @@ export function rankGearOptions(
             },
             upgrade,
             score: upgrade.points,
+            sim: null,
           });
         }
       }
