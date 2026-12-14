@@ -14,7 +14,7 @@ from app.models.people.person import Person
 _UPDATABLE_COLUMNS = frozenset(
     {
         "application_id", "name", "title", "email", "linkedin_url", "linkedin_slug", "role", "notes",
-        "status", "status_changed_at", "next_follow_up_on",
+        "status", "status_changed_at", "next_follow_up_on", "connection_note", "follow_up_message",
     },
 )
 

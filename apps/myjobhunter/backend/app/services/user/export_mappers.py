@@ -239,6 +239,8 @@ def person_to_export_dict(item: Person) -> dict:
         "linkedin_slug": item.linkedin_slug,
         "role": item.role,
         "notes": item.notes,
+        "connection_note": item.connection_note,
+        "follow_up_message": item.follow_up_message,
         "status": item.status,
         "status_changed_at": _iso(item.status_changed_at),
         "next_follow_up_on": _iso(item.next_follow_up_on),

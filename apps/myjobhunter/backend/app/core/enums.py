@@ -325,3 +325,12 @@ class PersonStatus:
     CLOSED = "closed"
 
     ALL = ("to_contact", "requested", "connected", "messaged", "replied", "closed")
+
+
+class OutreachDraftKind:
+    """Which outreach message is being drafted for a person."""
+
+    CONNECTION_NOTE = "connection_note"
+    FOLLOW_UP = "follow_up"
+
+    ALL = ("connection_note", "follow_up")

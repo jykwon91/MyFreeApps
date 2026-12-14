@@ -62,6 +62,9 @@ class Person(Base):
     linkedin_slug: Mapped[str | None] = mapped_column(String(LINKEDIN_SLUG_MAX_LEN), nullable=True)
     role: Mapped[str | None] = mapped_column(String(20), nullable=True)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # Drafted by Claude, then edited by the user. The app never sends either.
+    connection_note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    follow_up_message: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     status: Mapped[str] = mapped_column(
         String(20),

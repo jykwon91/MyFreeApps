@@ -20,6 +20,8 @@ class PersonResponse(BaseModel):
     linkedin_url: str | None = None
     role: str | None = None
     notes: str | None = None
+    connection_note: str | None = None
+    follow_up_message: str | None = None
 
     status: str
     status_changed_at: _dt.datetime | None = None

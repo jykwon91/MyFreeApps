@@ -1,0 +1,155 @@
+/**
+ * The draft dialog: drafting, the counter, saving edits, copying and saying it was sent. The
+ * mutations are stand-ins.
+ */
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { OUTREACH_DRAFT_MESSAGES as MESSAGES } from "@myjobhunter/api-client/constants/outreachDraftMessages";
+import { RATE_LIMITED_MESSAGES } from "@myjobhunter/api-client/constants/rateLimitedMessages";
+import type { OutreachDraft } from "@myjobhunter/api-client/types/person/outreach-draft";
+import type { Person } from "@myjobhunter/api-client/types/person/person";
+
+const update = vi.fn<(arg: { id: string; patch: Partial<Person> }) => Promise<Person>>();
+const draft = vi.fn<(arg: unknown) => Promise<OutreachDraft>>();
+
+vi.mock("@myjobhunter/api-client/store/peopleApi", () => ({
+  useUpdatePersonMutation: () => [
+    (arg: { id: string; patch: Partial<Person> }) => ({ unwrap: () => update(arg) }),
+    { isLoading: false },
+  ],
+  useDraftPersonMessageMutation: () => [(arg: unknown) => ({ unwrap: () => draft(arg) }), {}],
+}));
+
+vi.mock("@platform/ui", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@platform/ui")>();
+  return { ...actual, showSuccess: vi.fn(), showError: vi.fn(), extractErrorMessage: () => "The AI service is busy." };
+});
+
+import { showError } from "@platform/ui";
+import PersonDraftDialog from "../PersonDraftDialog";
+
+const SAM: Person = {
+  id: "p1",
+  user_id: "u1",
+  company_id: "c1",
+  company_name: "Acme",
+  application_id: "a1",
+  name: "Sam Lee",
+  title: null,
+  email: null,
+  linkedin_url: "https://www.linkedin.com/in/sam-lee/",
+  role: "recruiter",
+  notes: null,
+  connection_note: null,
+  follow_up_message: null,
+  status: "to_contact",
+  status_changed_at: null,
+  next_follow_up_on: null,
+  follow_up_due: false,
+  created_at: "2026-11-01T00:00:00Z",
+  updated_at: "2026-11-01T00:00:00Z",
+};
+
+const onClose = vi.fn();
+
+function open(person: Partial<Person> = {}) {
+  const user = userEvent.setup();
+  // userEvent installs its own clipboard, so the spies go on after it.
+  const writeText = vi.spyOn(navigator.clipboard, "writeText");
+  const openTab = vi.spyOn(window, "open").mockReturnValue(null);
+  render(<PersonDraftDialog person={{ ...SAM, ...person }} onClose={onClose} />);
+  return { user, writeText, openTab };
+}
+
+const note = () => screen.getByRole("textbox", { name: MESSAGES.noteLabel });
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  update.mockResolvedValue(SAM);
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+describe("PersonDraftDialog", () => {
+  it("shows the count before anything is written, then drafts for the person's application", async () => {
+    draft.mockResolvedValue({ text: "Hi Sam", length: 6, limit: 200 });
+    const { user } = open();
+    expect(screen.getByText("0 / 200")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: MESSAGES.copy })).toBeDisabled();
+
+    await user.click(screen.getByRole("button", { name: MESSAGES.write }));
+
+    expect(note()).toHaveValue("Hi Sam");
+    expect(screen.getByText("6 / 200")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: MESSAGES.regenerate })).toBeEnabled();
+    expect(draft).toHaveBeenCalledWith({ id: "p1", request: { kind: "connection_note", application_id: "a1" } });
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it("keeps the text and says why when drafting fails", async () => {
+    draft.mockRejectedValue({ status: 502 });
+    const { user } = open({ connection_note: "My own words" });
+
+    await user.click(screen.getByRole("button", { name: MESSAGES.regenerate }));
+
+    expect(showError).toHaveBeenCalledWith(`${MESSAGES.draftFailed}: The AI service is busy.`);
+    expect(note()).toHaveValue("My own words");
+    expect(screen.getByRole("button", { name: MESSAGES.regenerate })).toBeEnabled();
+  });
+
+  it("names the limit when drafting is rate limited", async () => {
+    draft.mockRejectedValue({ status: 429 });
+    const { user } = open();
+    await user.click(screen.getByRole("button", { name: MESSAGES.write }));
+    expect(showError).toHaveBeenCalledWith(RATE_LIMITED_MESSAGES.outreachDraft);
+  });
+
+  it("saves an edit on closing, once", async () => {
+    const { user } = open();
+    await user.type(note(), "Hello");
+    await user.click(screen.getByRole("button", { name: MESSAGES.close }));
+    expect(onClose).toHaveBeenCalled();
+    await vi.waitFor(() => expect(update).toHaveBeenCalledWith({ id: "p1", patch: { connection_note: "Hello" } }));
+    expect(update).toHaveBeenCalledTimes(1);
+  });
+
+  it("neither saves nor copies a note over the cap", async () => {
+    const { user } = open({ connection_note: "x".repeat(200) });
+    await user.type(note(), "y");
+    await user.tab();
+    expect(screen.getByText("201 / 200")).toBeInTheDocument();
+    expect(screen.getByText(MESSAGES.noteTooLong)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: MESSAGES.copy })).toBeDisabled();
+    expect(screen.getByRole("button", { name: MESSAGES.copyAndOpen })).toBeDisabled();
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it("lets a long follow-up be copied", async () => {
+    const { user, writeText } = open({ status: "connected", follow_up_message: "x".repeat(600) });
+    expect(screen.getByText("600 / 500")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: MESSAGES.copy }));
+    expect(writeText).toHaveBeenCalledWith("x".repeat(600));
+  });
+
+  it("copies, opens the profile, and only then offers to mark it requested", async () => {
+    const { user, writeText, openTab } = open({ connection_note: "Hi Sam" });
+    expect(screen.queryByRole("button", { name: MESSAGES.markRequested })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: MESSAGES.copyAndOpen }));
+
+    expect(writeText).toHaveBeenCalledWith("Hi Sam");
+    expect(openTab).toHaveBeenCalledWith(SAM.linkedin_url, "_blank", "noopener,noreferrer");
+    expect(writeText.mock.invocationCallOrder[0]).toBeLessThan(openTab.mock.invocationCallOrder[0]);
+    await user.click(await screen.findByRole("button", { name: MESSAGES.markRequested }));
+    expect(update).toHaveBeenCalledWith({ id: "p1", patch: { status: "requested" } });
+    await vi.waitFor(() => expect(onClose).toHaveBeenCalled());
+  });
+
+  it("has no profile button without a profile link", () => {
+    open({ linkedin_url: null });
+    expect(screen.queryByRole("button", { name: MESSAGES.copyAndOpen })).not.toBeInTheDocument();
+  });
+});

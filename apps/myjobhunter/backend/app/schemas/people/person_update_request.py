@@ -12,6 +12,8 @@ import uuid
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
 from app.core.person_limits import (
+    CONNECTION_NOTE_MAX_LEN,
+    FOLLOW_UP_MAX_LEN,
     PERSON_LINKEDIN_URL_MAX_LEN,
     PERSON_NAME_MAX_LEN,
     PERSON_NOTES_MAX_LEN,
@@ -31,11 +33,14 @@ class PersonUpdateRequest(BaseModel):
     notes: str | None = Field(default=None, max_length=PERSON_NOTES_MAX_LEN)
     status: str | None = Field(default=None, max_length=PERSON_STATUS_MAX_LEN)
     next_follow_up_on: _dt.date | None = None
+    connection_note: str | None = Field(default=None, max_length=CONNECTION_NOTE_MAX_LEN)
+    follow_up_message: str | None = Field(default=None, max_length=FOLLOW_UP_MAX_LEN)
 
     model_config = ConfigDict(extra="forbid")
 
     _blank = field_validator(
-        "name", "title", "email", "linkedin_url", "role", "notes", "next_follow_up_on", mode="before",
+        "name", "title", "email", "linkedin_url", "role", "notes", "next_follow_up_on",
+        "connection_note", "follow_up_message", mode="before",
     )(blank_to_none)
     _role = field_validator("role")(known_role)
     _status = field_validator("status")(known_status)

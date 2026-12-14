@@ -1,5 +1,7 @@
 import { baseApi } from "@platform/core/store/baseApi";
 import { PEOPLE_LIST_ID, PEOPLE_TAG } from "../constants/peopleTag";
+import type { OutreachDraft } from "../types/person/outreach-draft";
+import type { OutreachDraftRequest } from "../types/person/outreach-draft-request";
 import type { Person } from "../types/person/person";
 import type { PersonCreateRequest } from "../types/person/person-create-request";
 import type { PersonListResponse } from "../types/person/person-list-response";
@@ -45,6 +47,15 @@ const peopleApi = baseApi.enhanceEndpoints({ addTagTypes: [PEOPLE_TAG] }).inject
       ],
     }),
 
+    /** POST /people/{id}/draft: Claude writes a message, which the server saves on the person. */
+    draftPersonMessage: build.mutation<OutreachDraft, { id: string; request: OutreachDraftRequest }>({
+      query: ({ id, request }) => ({ url: `/people/${id}/draft`, method: "POST", data: request }),
+      invalidatesTags: (_result, _err, { id }) => [
+        { type: PEOPLE_TAG, id: PEOPLE_LIST_ID },
+        { type: PEOPLE_TAG, id },
+      ],
+    }),
+
     deletePerson: build.mutation<void, { id: string; companyId: string }>({
       query: ({ id }) => ({ url: `/people/${id}`, method: "DELETE" }),
       invalidatesTags: [{ type: PEOPLE_TAG, id: PEOPLE_LIST_ID }],
@@ -71,6 +82,7 @@ export const {
   useCreatePersonMutation,
   useUpdatePersonMutation,
   useDeletePersonMutation,
+  useDraftPersonMessageMutation,
 } = peopleApi;
 
 export { peopleApi };

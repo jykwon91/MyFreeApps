@@ -12,4 +12,6 @@ export interface PersonUpdateRequest {
   /** A new status sets the follow-up day too, unless `next_follow_up_on` is sent with it. */
   status?: PersonStatus;
   next_follow_up_on?: string | null;
+  connection_note?: string | null;
+  follow_up_message?: string | null;
 }
