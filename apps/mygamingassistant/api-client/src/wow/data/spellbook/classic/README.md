@@ -9,7 +9,7 @@ Each file holds, for one class, what the WoW Forever client doesn't have:
 * `books` — spells a Classic class book teaches (`item_template`: Dire Maul's
   Codex / Book / Tome, Ahn'Qiraj's rank tomes);
 * `texts` — for ranks whose Forever tooltip can't be read in full, the Classic
-  Era client's wording (wago.tools, `wow_classic_era` 1.15.9.70576) filled with
+  Era client's wording (wago.tools, `wow_classic_era` 1.15.9.71313) filled with
   cmangos' 1.12 numbers (`spell_template`);
 * `levels` — for ranks with no Forever spell level, cmangos' `SpellLevel`.
 

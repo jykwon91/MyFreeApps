@@ -1,4 +1,4 @@
-{"source":"wago.tools DB2 wowf 1.60.1.71037 with hotfixes, plus the Forever client hotfix cache (build 71037, 14,066 records)","clientBuild":"1.60.1.71037","attribution":"Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.","columns":["id","name","quality","slot","itemType","itemLevel","requiredLevel","armor","weapon","stats","classes","damageUnknown","otherEffects","spellPowerUnknown"],"craftedColumns":["profession","skill","spell","recipe","reagents","learn","learnItem"],"shard":52,"shardCount":64,
+{"source":"wago.tools DB2 wowf 1.60.1.71346 with hotfixes, plus the Forever client hotfix cache (build 71346, 15,414 records)","clientBuild":"1.60.1.71346","attribution":"Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.","columns":["id","name","quality","slot","itemType","itemLevel","requiredLevel","armor","weapon","stats","classes","damageUnknown","otherEffects","spellPowerUnknown"],"craftedColumns":["profession","skill","spell","recipe","reagents","learn","learnItem"],"shard":52,"shardCount":64,
 "items":[
 [756,"Tunnel Pick","uncommon","two_hand","Axe",29,24,null,[49,74,3.1],{"agility":7,"stamina":7},null,0,0,0],
 [820,"Slicer Blade","uncommon","one_hand","Dagger",17,12,null,[9,17,1.5],{"agility":2},null,0,0,0],
@@ -147,6 +147,8 @@
 [277044,"Cloudy Windraveled Cover","uncommon","head","Leather",35,30,83,null,{"intellect":9,"stamina":9},null,0,0,0],
 [277236,"Pauldrons of Vindication","rare","shoulder","Plate",45,0,360,null,{"crit_rating":10,"stamina":10,"strength":10},null,0,0,0],
 [277556,"Razza's Heart","uncommon","trinket",null,60,55,null,null,{"nature_resistance":15},null,0,0,0],
+[278260,"Wraithfang Knives","epic","thrown","Thrown",65,60,null,[53,100,1.8],{"attack_power":10,"hit_rating":10,"stamina":7},null,0,1,0],
+[278452,"Warplate of Burden","epic","chest","Plate",65,60,738,null,{"agility":20,"crit_rating":14,"spirit":15,"strength":30},null,0,0,0],
 [279860,"Convert's Bindings","uncommon","wrist","Cloth",46,1,26,null,{"spell_power":5,"spirit":7,"stamina":5},null,0,0,0],
 [281588,"Nature's Cull","rare","two_hand","Polearm",60,1,null,[135,204,3.3],{"attack_power":23,"stamina":26},null,0,0,0],
 [287028,"Tormented Cuffs","rare","wrist","Cloth",58,53,36,null,{"spell_power":9,"stamina":13},null,0,1,0],
@@ -300,6 +302,8 @@
 "277044":{"bind":2,"crafted":[["leatherworking",175,1301530,"Cloudy Windraveled Cover",[[4234,15,"Heavy Leather"],[4236,3,"Cured Heavy Hide"],[8343,1,"Heavy Silken Thread"],[2324,8,"Bleach"]],"item","Pattern: Cloudy Windraveled Cover"]]},
 "277236":{"bind":1},
 "277556":{"bind":1,"buy":60012},
+"278260":{"bind":1,"buy":317424},
+"278452":{"bind":1,"buy":90369},
 "279860":{"bind":1},
 "281588":{"bind":1},
 "287028":{"bind":2},

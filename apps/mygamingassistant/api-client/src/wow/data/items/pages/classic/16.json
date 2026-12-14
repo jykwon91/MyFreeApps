@@ -34,6 +34,7 @@
 "1446":"Tanaris",
 "1447":"Azshara",
 "1451":"Silithus",
+"1452":"Winterspring",
 "1453":"Stormwind City",
 "1454":"Orgrimmar"
 },
@@ -63,6 +64,7 @@
 "1446":"contested",
 "1447":"contested",
 "1451":"contested",
+"1452":"contested",
 "1453":"alliance",
 "1454":"horde"
 },
@@ -80,6 +82,7 @@
 "4266":[4266,"A Hero's Welcome",46,"A",[["npc",7880,"Ginro Hearthkindle",1444,"Sardor Isle",31.9,45.1,"A"]],40,"",true,null],
 "4701":[4701,"Put Her Down",59,"A",[["npc",9562,"Helendis Riverhorn",1428,"Morgan's Vigil",85.8,68.9,"A"]],55,"",true,null],
 "4724":[4724,"The Pack Mistress",59,"H",[["npc",9081,"Galamav the Marksman",1418,"Kargath",6.0,47.7,"H"]],55,"",true,null],
+"5063":[5063,"Cap of the Scarlet Savant",60,"N",[["object",175927,"Malyfous's Catalogue",1452,"Everlook",61.0,38.8,"N"]],57,"",false,null],
 "7838":[7838,"Arena Grandmaster",55,"N",[["npc",14508,"Short John Mithril",1434,"Gurubashi Arena",29.6,47.4,"N"]],1,"",false,null],
 "8103":[8103,"The Pebble of Kajaro",60,"N",[["npc",14903,"Al'tabim the All-Seeing",1434,"",15.3,16.1,"N"]],60,"mage",true,null],
 "8236":[8236,"The Azure Key",52,"N",[["npc",8379,"Archmage Xylem",1447,"",29.2,40.2,"N"]],50,"rogue",true,null],
@@ -145,6 +148,7 @@
 "11984":{"drop":{"world":true,"levels":[24,32],"mobs":[],"more":0,"zones":[]}},
 "12048":{"drop":{"world":true,"levels":[60,63],"mobs":[["Azuregos",63,63,1.4,1447,"Lake Mennar",53.3,80.4,"elite"],["Lord Kazzak",63,63,1.4,1419,"The Tainted Scar",35.5,75.0,"elite"]],"more":0,"zones":[1419,1447]},"instance":{"mobs":[["Emeriss",63,63,1.1,2832,"boss"],["Lethon",63,63,1.1,2832,"boss"],["Taerar",63,63,1.1,2832,"boss"],["Ysondre",63,63,1.1,2832,"boss"],["Nefarian",63,63,1.0,469,"boss"],["Onyxia",63,63,0.8,249,"boss"]],"more":1}},
 "12112":{"quests":[3907,4263]},
+"12752":{"quests":[5063]},
 "13008":{"drop":{"world":true,"levels":[47,63],"mobs":[["Azuregos",63,63,1.2,1447,"Lake Mennar",53.3,80.4,"elite"],["Lord Kazzak",63,63,1.2,1419,"The Tainted Scar",35.5,75.0,"elite"]],"more":0,"zones":[1419,1447]},"instance":{"mobs":[["Ragnaros",63,63,1.2,409,"boss"],["Emeriss",63,63,0.8,2832,"boss"],["Lethon",63,63,0.8,2832,"boss"],["Onyxia",63,63,0.8,249,"boss"],["Taerar",63,63,0.8,2832,"boss"],["Ysondre",63,63,0.8,2832,"boss"]],"more":1}},
 "13072":{"drop":{"world":true,"levels":[55,63],"mobs":[["Azuregos",63,63,1.2,1447,"Lake Mennar",53.3,80.4,"elite"],["Lord Kazzak",63,63,1.2,1419,"The Tainted Scar",35.5,75.0,"elite"]],"more":0,"zones":[1419,1447]},"instance":{"mobs":[["Ragnaros",63,63,1.2,409,"boss"],["Emeriss",63,63,0.8,2832,"boss"],["Lethon",63,63,0.8,2832,"boss"],["Onyxia",63,63,0.8,249,"boss"],["Taerar",63,63,0.8,2832,"boss"],["Ysondre",63,63,0.8,2832,"boss"]],"more":1}},
 "13136":{"drop":{"world":true,"levels":[16,26],"mobs":[["Magosh",21,21,0.0,1432,"Ironband's Excavation Site",70.1,66.4,"rare"]],"more":0,"zones":[1432]},"instance":{"mobs":[["Edwin VanCleef",21,21,0.0,36,"boss"]],"more":0}},

@@ -35,6 +35,7 @@
 "1446":"Tanaris",
 "1447":"Azshara",
 "1451":"Silithus",
+"1452":"Winterspring",
 "1453":"Stormwind City",
 "1454":"Orgrimmar"
 },
@@ -65,6 +66,7 @@
 "1446":"contested",
 "1447":"contested",
 "1451":"contested",
+"1452":"contested",
 "1453":"alliance",
 "1454":"horde"
 },
@@ -77,6 +79,7 @@
 "1941":[1941,"Manaweave Robe",15,"A",[["npc",1309,"Wynne Larson",1453,"",51.8,83.5,"A"]],15,"mage",true,null],
 "3507":[3507,"Betrayed",56,"H",[["npc",8576,"Ag'tor Bloodfist",1447,"Valormok",22.3,51.5,"H"]],44,"",true,null],
 "4450":[4450,"Ledger from Tanaris",46,"N",[["object",173265,"Wooden Outhouse",1427,"Grimesilt Dig Site",65.6,62.2,"N"]],43,"",true,null],
+"5068":[5068,"Breastplate of Bloodthirst",60,"N",[["object",175927,"Malyfous's Catalogue",1452,"Everlook",61.0,38.8,"N"]],57,"",false,null],
 "5125":[5125,"Aurius' Reckoning",60,"N",[],55,"",true,["inside","Aurius","",329,"Stratholme",null,"",null,null]],
 "5730":[5730,"Hidden Enemies",16,"H",[["npc",3216,"Neeru Fireblade",1454,"",49.5,50.6,"H"]],9,"",true,null],
 "6161":[6161,"Claim Rackmore's Treasure!",36,"N",[["object",177787,"Rackmore's Log",1443,"Ethel Rethor",36.1,30.4,"N"]],30,"",true,null],
@@ -140,6 +143,7 @@
 "11861":{"quests":[4450]},
 "11989":{"drop":{"world":true,"levels":[46,54],"mobs":[["The Reak",49,49,0.4,1425,"Skulk Rock",58.9,43.1,"rare"]],"more":0,"zones":[1425]},"instance":{"mobs":[["Princess Theradras",51,51,0.2,349,"boss"]],"more":0}},
 "12053":{"drop":{"world":true,"levels":[16,25],"mobs":[["Swiftmane",21,21,0.7,1413,"Ratchet",61.2,34.5,"rare"]],"more":0,"zones":[1413]},"instance":{"mobs":[["Edwin VanCleef",21,21,0.0,36,"boss"]],"more":0}},
+"12757":{"quests":[5068]},
 "13013":{"drop":{"world":true,"levels":[51,63],"mobs":[["Azuregos",63,63,1.2,1447,"Lake Mennar",53.3,80.4,"elite"],["Lord Kazzak",63,63,1.2,1419,"The Tainted Scar",35.5,75.0,"elite"]],"more":0,"zones":[1419,1447]},"instance":{"mobs":[["Ragnaros",63,63,1.2,409,"boss"],["Emeriss",63,63,0.8,2832,"boss"],["Lethon",63,63,0.8,2832,"boss"],["Onyxia",63,63,0.8,249,"boss"],["Taerar",63,63,0.8,2832,"boss"],["Ysondre",63,63,0.8,2832,"boss"]],"more":1}},
 "13077":{"drop":{"world":true,"levels":[52,63],"mobs":[["Azuregos",63,63,1.2,1447,"Lake Mennar",53.3,80.4,"elite"],["Lord Kazzak",63,63,1.2,1419,"The Tainted Scar",35.5,75.0,"elite"]],"more":0,"zones":[1419,1447]},"instance":{"mobs":[["Ragnaros",63,63,1.2,409,"boss"],["Emeriss",63,63,0.8,2832,"boss"],["Lethon",63,63,0.8,2832,"boss"],["Onyxia",63,63,0.8,249,"boss"],["Taerar",63,63,0.8,2832,"boss"],["Ysondre",63,63,0.8,2832,"boss"]],"more":1}},
 "13141":{"instance":{"mobs":[["General Drakkisath",62,62,24.8,229,"boss"]],"more":0}},

@@ -1,4 +1,4 @@
-{"source":"Classic Era client (wow_classic_era 1.15.9.70576) wording with cmangos classic-db ec4f596146be numbers (GPL-3.0)",
+{"source":"Classic Era client (wow_classic_era 1.15.9.71313) wording with cmangos classic-db ec4f596146be numbers (GPL-3.0)",
 "classId":"shaman",
 "talents":{
 "134188":["Your Healing Wave spells have a 33% chance to increase the effect of subsequent Healing Wave spells on that target by 6% for 15 sec. This effect will stack up to 3 times.","Your Healing Wave spells have a 66% chance to increase the effect of subsequent Healing Wave spells on that target by 6% for 15 sec. This effect will stack up to 3 times.","Your Healing Wave spells have a 100% chance to increase the effect of subsequent Healing Wave spells on that target by 6% for 15 sec. This effect will stack up to 3 times."],

@@ -2,7 +2,7 @@
 
 `talents.json` and `spells.json` hold the "Classic" side of the feed's talent
 and class-spell rows: the Classic Era client's own tooltip wording
-(wago.tools, `wow_classic_era` 1.15.9.70576) filled with the 1.12 numbers from
+(wago.tools, `wow_classic_era` 1.15.9.71313) filled with the 1.12 numbers from
 [cmangos classic-db](https://github.com/cmangos/classic-db) at commit
 `ec4f596146be6467ea93c57397858e329e2db852` (`spell_template`), licensed GPL-3.0 — see `LICENSE`. No cmangos
 code is used. The "Forever" side is the Forever client's tooltip.

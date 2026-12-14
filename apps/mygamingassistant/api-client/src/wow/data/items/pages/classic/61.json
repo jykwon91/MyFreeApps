@@ -187,6 +187,7 @@
 "18301":{"instance":{"mobs":[["Lethtendris",57,57,30.0,429,"boss"]],"more":0}},
 "18429":{"vendors":[[12799,"Sergeant Ba'sha","Accessories Quartermaster",1454,"",41.5,68.6,"H",0,0]]},
 "18493":{"instance":{"mobs":[["Guard Mol'dar",59,59,7.5,429,"boss"],["Guard Slip'kik",59,59,7.5,429,"boss"]],"more":0}},
+"18813":{"instance":{"mobs":[["Onyxia",63,63,8.3,249,"boss"]],"more":0}},
 "19325":{"vendors":[[13219,"Jekyll Flandring","Frostwolf Supply Officer",1416,"Sofera's Naze",62.8,59.3,"H",0,0],[13217,"Thanthaldis Snowgleam","Stormpike Supply Officer",1416,"The Headland",39.4,81.7,"A",0,0]]},
 "19517":{"vendors":[[14753,"Illiyana Moonblaze","Silverwing Supply Officer",1440,"Fallen Sky Lake",61.5,83.9,"A",0,0]]},
 "19581":{"vendors":[[14753,"Illiyana Moonblaze","Silverwing Supply Officer",1440,"Fallen Sky Lake",61.5,83.9,"A",0,0],[14754,"Kelm Hargunth","Warsong Supply Officer",1413,"The Mor'shan Rampart",46.7,8.4,"H",0,0]]},

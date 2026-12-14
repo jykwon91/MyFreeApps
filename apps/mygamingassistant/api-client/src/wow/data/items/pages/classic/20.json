@@ -35,6 +35,7 @@
 "1446":"Tanaris",
 "1447":"Azshara",
 "1451":"Silithus",
+"1452":"Winterspring",
 "1453":"Stormwind City",
 "1454":"Orgrimmar",
 "1458":"Undercity"
@@ -66,6 +67,7 @@
 "1446":"contested",
 "1447":"contested",
 "1451":"contested",
+"1452":"contested",
 "1453":"alliance",
 "1454":"horde",
 "1458":"horde"
@@ -82,6 +84,7 @@
 "3129":[3129,"Weapons of Spirit",50,"H",[["npc",8115,"Witch Doctor Uzer'i",1444,"Camp Mojache",74.4,43.4,"H"]],40,"",true,null],
 "3461":[3461,"Return to Tymor",52,"A",[],45,"",true,["npc","Pilot Xiggs Fuselighter","",null,"Ironforge",null,"",null,null]],
 "4450":[4450,"Ledger from Tanaris",46,"N",[["object",173265,"Wooden Outhouse",1427,"Grimesilt Dig Site",65.6,62.2,"N"]],43,"",true,null],
+"5067":[5067,"Leggings of Arcana",50,"N",[["object",175927,"Malyfous's Catalogue",1452,"Everlook",61.0,38.8,"N"]],57,"",false,null],
 "5125":[5125,"Aurius' Reckoning",60,"N",[],55,"",true,["inside","Aurius","",329,"Stratholme",null,"",null,null]],
 "5730":[5730,"Hidden Enemies",16,"H",[["npc",3216,"Neeru Fireblade",1454,"",49.5,50.6,"H"]],9,"",true,null],
 "6161":[6161,"Claim Rackmore's Treasure!",36,"N",[["object",177787,"Rackmore's Log",1443,"Ethel Rethor",36.1,30.4,"N"]],30,"",true,null],
@@ -144,6 +147,7 @@
 "11924":{"instance":{"mobs":[["Emperor Dagran Thaurissan",59,59,20.0,230,"boss"]],"more":0}},
 "11988":{"drop":{"world":true,"levels":[40,50],"mobs":[],"more":0,"zones":[]}},
 "12052":{"drop":{"world":true,"levels":[16,25],"mobs":[["Swiftmane",21,21,0.7,1413,"Ratchet",61.2,34.5,"rare"]],"more":0,"zones":[1413]},"instance":{"mobs":[["Edwin VanCleef",21,21,0.0,36,"boss"]],"more":0}},
+"12756":{"quests":[5067]},
 "13012":{"drop":{"world":true,"levels":[23,30],"mobs":[],"more":0,"zones":[]}},
 "13076":{"drop":{"world":true,"levels":[43,53],"mobs":[["The Reak",49,49,0.0,1425,"Skulk Rock",58.9,43.1,"rare"]],"more":0,"zones":[1425]}},
 "13204":{"instance":{"mobs":[["Ghok Bashguud",59,59,33.3,229,"rare"]],"more":0}},

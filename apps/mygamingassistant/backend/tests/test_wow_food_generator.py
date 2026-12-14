@@ -140,7 +140,7 @@ class TestCommittedData:
     def test_monster_omelet(self, foods: dict[str, dict]) -> None:
         omelet = foods["Monster Omelet"]
         assert omelet["level"] == 35
-        assert omelet["heal"] == {"amount": 1392, "seconds": 30}
+        assert omelet["heal"] == {"amount": 1740, "seconds": 30}
         assert omelet["buff"]["parts"][0]["label"] == "Stamina"
         assert omelet["buff"]["parts"][0]["amount"] == 15
         assert omelet["xpBonusPct"] == 5
@@ -312,6 +312,6 @@ class TestConsumables:
     def test_generated_file_has_a_mage_drink_and_vendor_food(self) -> None:
         path = Path(__file__).parents[2] / "api-client/src/wow/data/food/consumables.json"
         by_name = {r["name"]: r for r in json.loads(path.read_text(encoding="utf-8"))["consumables"]}
-        assert by_name["Conjured Crystal Water"]["mana"]["amount"] == 4200
+        assert by_name["Conjured Crystal Water"]["mana"]["amount"] == 5250
         assert by_name["Conjured Crystal Water"]["conjure"]["level"] == 60
         assert by_name["Alterac Manna Biscuit"]["buyCopper"] == 7000

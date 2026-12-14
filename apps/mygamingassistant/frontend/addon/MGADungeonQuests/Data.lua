@@ -1561,6 +1561,7 @@ MGADungeonQuestsData = {
         {id = 11629, name = "Houndmaster's Rifle", slot = "Ranged", kind = "Gun", chance = 15},
       }},
       {name = "Ring of Law"},
+      {name = "Theldren"},
       {name = "Pyromancer Loregrain", portrait = 607749, loot = {
         {id = 11747, name = "Flamestrider Robes", slot = "Chest", kind = "Leather", chance = 26.7},
         {id = 11748, name = "Pyric Caduceus", slot = "Ranged", kind = "Wand", chance = 26.7},
@@ -1882,6 +1883,12 @@ MGADungeonQuestsData = {
         {id = 13163, name = "Relentless Scythe", slot = "Two-Hand", kind = "Sword", chance = 20},
         {id = 16679, name = "Beaststalker's Mantle", slot = "Shoulder", kind = "Mail", chance = 20},
         {id = 22321, name = "Heart of Wyrmthalak", slot = "Trinket", chance = 20},
+      }},
+      {name = "Mor Grayhoof", section = "Lower Blackrock Spire", loot = {
+        {id = 22306, name = "Ironweave Belt", slot = "Waist", kind = "Cloth", chance = 20},
+        {id = 22319, name = "Tome of Divine Right", slot = "Held In Off-hand", chance = 20},
+        {id = 22322, name = "The Jaw Breaker", slot = "One-Hand", kind = "Mace", chance = 20},
+        {id = 22325, name = "Belt of the Trickster", slot = "Waist", kind = "Leather", chance = 20},
       }},
       {name = "Pyroguard Emberseer", section = "Upper Blackrock Spire", portrait = 607748, loot = {
         {id = 12905, name = "Wildfire Cape", slot = "Back", chance = 20},
@@ -2817,6 +2824,12 @@ MGADungeonQuestsData = {
         {id = 18327, name = "Whipvine Cord", slot = "Waist", kind = "Cloth", chance = 20},
         {id = 18328, name = "Shadewood Cloak", slot = "Back", chance = 20},
       }},
+      {name = "Isalien", section = "Dire Maul - East", loot = {
+        {id = 22304, name = "Ironweave Gloves", slot = "Hands", kind = "Cloth", chance = 16.7},
+        {id = 22314, name = "Huntsman's Harpoon", slot = "Two-Hand", kind = "Polearm", chance = 16.7},
+        {id = 22315, name = "Hammer of Revitalization", slot = "Main Hand", kind = "Mace", chance = 16.7},
+        {id = 22472, name = "Boots of Ferocity", slot = "Feet", kind = "Leather", chance = 16.7},
+      }},
       {name = "Tendris Warpwood", section = "Dire Maul - West", portrait = 607785, loot = {
         {id = 18352, name = "Petrified Bark Shield", slot = "Off Hand", kind = "Shield", chance = 25},
         {id = 18353, name = "Stoneflower Staff", slot = "Two-Hand", kind = "Staff", chance = 25},
@@ -3145,11 +3158,11 @@ MGADungeonQuestsData = {
       {titles = {"Blackmaw Magic"}, steps = {
         {id = 97173, title = "Blackmaw Magic", level = 59, minLevel = 52, dungeon = true},
       }},
+      {titles = {"Blackmaw Pouches"}, steps = {
+        {id = 97327, title = "Blackmaw Pouches", level = 60, minLevel = 55, dungeon = true},
+      }},
       {titles = {"Blackmaw Reclamation"}, steps = {
         {id = 92065, title = "Blackmaw Reclamation", level = 60, minLevel = 47, dungeon = true},
-      }},
-      {titles = {"Blackmaw Pouches"}, steps = {
-        {id = 97327, title = "Blackmaw Pouches", dungeon = true},
       }},
     },
     horde = {
@@ -3162,14 +3175,14 @@ MGADungeonQuestsData = {
       {titles = {"Claws That Rend, Tusks that Gore"}, steps = {
         {id = 92069, title = "Claws That Rend, Tusks that Gore", level = 58, minLevel = 45, dungeon = true},
       }},
+      {titles = {"Blackmaw Pouches"}, steps = {
+        {id = 97327, title = "Blackmaw Pouches", level = 60, minLevel = 55, dungeon = true},
+      }},
       {titles = {"Blackmaw Reclamation"}, steps = {
         {id = 92065, title = "Blackmaw Reclamation", level = 60, minLevel = 47, dungeon = true},
       }},
       {titles = {"Blackmaw Magic"}, steps = {
         {id = 97198, title = "Blackmaw Magic", dungeon = true},
-      }},
-      {titles = {"Blackmaw Pouches"}, steps = {
-        {id = 97327, title = "Blackmaw Pouches", dungeon = true},
       }},
       {titles = {"Get to the Roots of It"}, steps = {
         {id = 92343, title = "Get to the Roots of It", dungeon = true},
@@ -3237,6 +3250,7 @@ MGADungeonQuestsData = {
         {id = 13395, name = "Skul's Fingerbone Claws", slot = "Hands", kind = "Leather", chance = 33.3},
         {id = 13396, name = "Skul's Ghastly Touch", slot = "Ranged", kind = "Wand", chance = 33.3},
       }},
+      {name = "Jarien and Sothos", section = "Main Gate"},
       {name = "Baroness Anastari", section = "Service Entrance", portrait = 607553, loot = {
         {id = 13534, name = "Banshee Finger", slot = "Ranged", kind = "Wand", chance = 20},
         {id = 13535, name = "Coldtouch Phantom Wraps", slot = "Chest", kind = "Cloth", chance = 20},

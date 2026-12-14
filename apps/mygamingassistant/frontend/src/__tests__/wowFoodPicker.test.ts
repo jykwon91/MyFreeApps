@@ -39,7 +39,7 @@ describe("food data", () => {
   it("has the client's Monster Omelet", () => {
     const omelet = food("Monster Omelet");
     expect(omelet.level).toBe(35);
-    expect(omelet.heal).toEqual({ amount: 1392, seconds: 30 });
+    expect(omelet.heal).toEqual({ amount: 1740, seconds: 30 });
     expect(describeBuff(omelet.buff!)).toBe("+15 Stamina");
   });
 
@@ -130,7 +130,7 @@ describe("rankFoods", () => {
   it("ranks Just healing by the most health", () => {
     const result = rank({ activity: "healing", level: 5 });
     expect(result.top?.food.name).toBe("Longjaw Mud Snapper");
-    expect(result.top?.food.heal?.amount).toBe(552);
+    expect(result.top?.food.heal?.amount).toBe(691);
   });
 
   it("splits by Cooking skill: the top pick is cookable, the better one is worth training for", () => {

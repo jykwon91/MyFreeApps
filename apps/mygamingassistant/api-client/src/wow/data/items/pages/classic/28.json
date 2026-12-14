@@ -191,6 +191,7 @@
 "16668":{"instance":{"mobs":[["Baron Rivendare",62,62,11.1,329,"boss"]],"more":0}},
 "16732":{"instance":{"mobs":[["Baron Rivendare",62,62,11.1,329,"boss"]],"more":0}},
 "17692":{"quests":[6641]},
+"18204":{"drop":{"world":false,"levels":[63,63],"mobs":[["Lord Kazzak",63,63,6.3,1419,"The Tainted Scar",35.5,75.0,"elite"]],"more":0,"zones":[1419]}},
 "18460":{"instance":{"mobs":[["Guard Fengus",59,59,12.5,429,"boss"],["Guard Mol'dar",59,59,7.5,429,"boss"],["Guard Slip'kik",59,59,7.5,429,"boss"]],"more":0}},
 "18524":{"instance":{"mobs":[["King Gordok",62,62,25.0,429,"boss"]],"more":0}},
 "18716":{"instance":{"mobs":[["Archivist Galford",60,60,22.0,329,"boss"]],"more":0}},

@@ -7,7 +7,7 @@ tooltip differs from Classic's, with Classic's text for each rank that changed
 sharing its rank-1 spell, else the one of its class with its name.
 
 Classic's text is the Classic Era client's own tooltip wording (wago.tools,
-`wow_classic_era` 1.15.9.70576: `Spell`, `SpellName`, `SpellDuration`,
+`wow_classic_era` 1.15.9.71313: `Spell`, `SpellName`, `SpellDuration`,
 `SpellRadius`, `SpellRange`, `Talent`, `TalentTab`) filled with the 1.12
 numbers from [cmangos classic-db](https://github.com/cmangos/classic-db) at
 commit `ec4f596146be6467ea93c57397858e329e2db852` (`spell_template`: effect base points and dice, proc chance

@@ -1,9 +1,9 @@
 {
- "source": "wago.tools DB2 wowf 1.60.1.71037 with hotfixes, plus the Forever client hotfix cache (build 71037, 6,500 records)",
- "classicSource": "wago.tools DB2 wow_classic_era 1.15.9.70576",
+ "source": "wago.tools DB2 wowf 1.60.1.71346 with hotfixes, plus the Forever client hotfix cache (build 71346, 8,678 records)",
+ "classicSource": "wago.tools DB2 wow_classic_era 1.15.9.71313",
  "attribution": "From the WoW Forever and Classic Era clients via wago.tools. Game data © Blizzard Entertainment.",
- "clientBuild": "1.60.1.71037",
- "classicBuild": "1.15.9.70576",
+ "clientBuild": "1.60.1.71346",
+ "classicBuild": "1.15.9.71313",
  "counts": {
   "races": 10,
   "racials": 51,
@@ -600,7 +600,7 @@
         "priest",
         "warlock"
        ],
-       "text": "Your spells and attacks have a 30% chance to drain Health from the target, up to 5% of your maximum Health."
+       "text": "Your spells and attacks have a 30% chance to drain Health from the target, dealing up to 4% and restoring 5% of your maximum Health."
       },
       {
        "classes": [
@@ -608,7 +608,7 @@
         "rogue",
         "warrior"
        ],
-       "text": "Your spells and attacks have a 20% chance to drain Health from the target, up to 5% of your maximum Health."
+       "text": "Your spells and attacks have a 20% chance to drain Health from the target, dealing up to 4% and restoring 5% of your maximum Health."
       }
      ]
     },
