@@ -4,9 +4,11 @@ import { unmodelledEffects } from '../runCheckedBatch';
 import type { Candidate } from '../types/planner/Candidate';
 import type { CandidateResult } from '../types/planner/CandidateResult';
 import type { FightKind } from '../types/planner/FightKind';
+import type { NotCounted } from '../types/planner/NotCounted';
 import type { PlanOptions } from '../types/planner/PlanOptions';
 import type { Role } from '../types/planner/Role';
 import type { Samples } from '../types/planner/Samples';
+import type { SimJob } from '../types/planner/SimJob';
 import type { SlotResult } from '../types/planner/SlotResult';
 import { applyCandidate } from './applyCandidate';
 import { notCountedChange } from './notCountedChange';
@@ -25,17 +27,34 @@ function joined(first: Samples, more: Samples): Samples {
   };
 }
 
-/**
- * Simulates a member and each candidate, the same fights for all, and keeps the
- * best per slot. A comparison too close to call is carried on to more iterations.
- */
-export async function planSlots(
+/** What a candidate's numbers leave out; no simulating needed. */
+export function notCountedFor(profile: CharacterProfile, candidate: Candidate): NotCounted {
+  const applied = applyCandidate(profile, candidate);
+  return {
+    ...notCountedChange(unmodelledEffects(profile), unmodelledEffects(applied.profile), applied.changedSlots),
+    assumptions: applied.assumptions,
+  };
+}
+
+/** The first iterations of each of the role's fights: what every verdict starts from. */
+export function firstJobs(
   profile: CharacterProfile,
   role: Role,
-  candidates: readonly Candidate[],
+  candidate: Candidate | null,
+  iterations: number,
+): SimJob[] {
+  return FIGHTS_BY_ROLE[role].map((fight) => ({ profile, candidate, fight, from: 0, to: iterations }));
+}
+
+/**
+ * Judges candidates against one member, the same fights for all. A comparison too
+ * close to call is carried on to more iterations. Nothing runs until asked for.
+ */
+export function memberJudge(
+  profile: CharacterProfile,
+  role: Role,
   { executor, iterations = FIRST_ITERATIONS, rerunIterations = RERUN_ITERATIONS }: PlanOptions,
-): Promise<SlotResult[]> {
-  if (candidates.length === 0) return [];
+) {
   const fights = FIGHTS_BY_ROLE[role];
   const run = async (candidate: Candidate | null, from: number, to: number): Promise<SamplesByFight> => {
     const results = await Promise.all(fights.map((fight) => executor.run({ profile, candidate, fight, from, to })));
@@ -44,14 +63,15 @@ export async function planSlots(
   const extend = (first: SamplesByFight, more: SamplesByFight): SamplesByFight =>
     Object.fromEntries(fights.map((fight) => [fight, joined(first[fight]!, more[fight]!)]));
 
-  const baseline = run(null, 0, iterations);
+  let firstBaseline: Promise<SamplesByFight> | undefined;
+  const baseline = () => (firstBaseline ??= run(null, 0, iterations));
   let longBaseline: Promise<SamplesByFight> | undefined;
   const rerunBaseline = () =>
-    (longBaseline ??= (async () => extend(await baseline, await run(null, iterations, rerunIterations)))());
+    (longBaseline ??= (async () => extend(await baseline(), await run(null, iterations, rerunIterations)))());
 
   const judge = async (candidate: Candidate): Promise<CandidateResult> => {
     let samples = await run(candidate, 0, iterations);
-    let metrics = metricsFor(role, await baseline, samples);
+    let metrics = metricsFor(role, await baseline(), samples);
     let ran = iterations;
     if (rerunIterations > iterations && isBorderline(role, metrics)) {
       const [more, base] = await Promise.all([run(candidate, iterations, rerunIterations), rerunBaseline()]);
@@ -59,19 +79,26 @@ export async function planSlots(
       metrics = metricsFor(role, base, samples);
       ran = rerunIterations;
     }
-    const applied = applyCandidate(profile, candidate);
     return {
       candidate,
       verdict: verdictOf(metrics),
       iterations: ran,
       metrics,
-      notCounted: {
-        ...notCountedChange(unmodelledEffects(profile), unmodelledEffects(applied.profile), applied.changedSlots),
-        assumptions: applied.assumptions,
-      },
+      notCounted: notCountedFor(profile, candidate),
     };
   };
+  return { baseline, judge };
+}
 
+/** Simulates a member and each candidate, and keeps the best per slot. */
+export async function planSlots(
+  profile: CharacterProfile,
+  role: Role,
+  candidates: readonly Candidate[],
+  options: PlanOptions,
+): Promise<SlotResult[]> {
+  if (candidates.length === 0) return [];
+  const { judge } = memberJudge(profile, role, options);
   const results = await Promise.all(candidates.map(judge));
   const slots = [...new Set(candidates.map((candidate) => candidate.slot))].sort();
   return slots.map((slot) => {

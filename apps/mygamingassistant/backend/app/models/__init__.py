@@ -39,6 +39,9 @@ from app.models.wow.recipe import WowRecipe  # noqa: F401
 from app.models.wow.character_recipe import WowCharacterRecipe  # noqa: F401
 # Who was first in a guild to reach a milestone (FKs to the guild and the character).
 from app.models.wow.guild_milestone import WowGuildMilestone  # noqa: F401
+# What the sim runner posted: a member as they are, then each change tried on them.
+from app.models.wow.sim_baseline import WowSimBaseline  # noqa: F401
+from app.models.wow.sim_result import WowSimResult  # noqa: F401
 # WoW Forever feature requests — story first (submission + vote FK to it)
 from app.models.wow.feature_story import WowFeatureStory  # noqa: F401
 from app.models.wow.feature_submission import WowFeatureSubmission  # noqa: F401

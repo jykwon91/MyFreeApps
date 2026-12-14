@@ -6,5 +6,7 @@ from app.schemas.wow.sim_export.sim_unavailable_member import SimUnavailableMemb
 
 
 class SimExportResponse(BaseModel):
+    # The guild exported, whose ``/wow/guilds/{slug}/help`` says who knows which recipe.
+    guild_slug: str
     members: list[SimMember]
     unavailable: list[SimUnavailableMember]

@@ -321,6 +321,12 @@ async def member_sheets(db: AsyncSession, guild_id: uuid.UUID) -> list[GuildHelp
     return [GuildHelpRow(*row) for row in result.all()]
 
 
+async def member_ids_by_slug(db: AsyncSession, guild_id: uuid.UUID) -> dict[str, uuid.UUID]:
+    """The live stored members' character ids (a slug is unique among live characters)."""
+    result = await db.execute(select(WowCharacter.slug, WowCharacter.id).where(*_live_members(guild_id)))
+    return {slug: character_id for slug, character_id in result.all()}
+
+
 async def faction_standings(db: AsyncSession, guild_id: uuid.UUID, faction_id: int) -> list[GuildStandingRow]:
     """Each live member's standing with the faction, from their newest day that has reputations."""
     rep = WowCharacterReputation

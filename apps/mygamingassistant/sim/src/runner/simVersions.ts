@@ -12,9 +12,12 @@ function filesUnder(dir: string): string[] {
     .map((entry) => relative(ROOT, join(entry.parentPath, entry.name)).replaceAll('\\', '/'));
 }
 
+/** A checkout's line endings depend on the machine; the hashes must not. */
+export const unixNewlines = (content: Buffer): string => content.toString('utf8').replaceAll('\r\n', '\n');
+
 function hashFiles(paths: readonly string[]): string {
   const hash = createHash('sha256');
-  for (const path of [...paths].sort()) hash.update(`${path}\0`).update(readFileSync(join(ROOT, path))).update('\0');
+  for (const path of [...paths].sort()) hash.update(`${path}\0`).update(unixNewlines(readFileSync(join(ROOT, path)))).update('\0');
   return hash.digest('hex');
 }
 

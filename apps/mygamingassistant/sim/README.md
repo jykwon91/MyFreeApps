@@ -28,7 +28,8 @@ stealth level, the wearer's resistances...), each with its rule in `src/config/i
 For each member: a baseline, then one job per crafted item and enchant the guild
 knows how to make, in every slot it fits. The two best per slot are kept.
 
-It reads two files you download yourself and makes no network calls:
+Its inputs are either two files you download yourself (no network calls), or
+`--api` (below):
 
 | Option | File |
 |---|---|
@@ -65,6 +66,28 @@ the same for what they wear, and the run lists craftables it couldn't simulate.
 An enchanting recipe puts on the engine's enchant `src/config/craftedEnchants.ts`
 lists for it, or else the client enchant its spell applies; it is only offered when
 the engine models all of that enchant (a line an irrelevance rule matches aside).
+
+### Fetching and uploading
+
+```bash
+SIM_EXPORT_TOKEN=... npm run plan -- --api https://<site>/api --upload --out ~/sim-runs/upload
+```
+
+`--api` fetches the members from `GET /wow/sim-export/members` and who knows
+which recipe from the public `GET /wow/guilds/{guild_slug}/help` (the slug comes
+from the export). The token is read from the environment only, sent over https
+(http only to this machine) and never through a redirect. Without `--upload` it
+writes `results.json` as above.
+
+With `--upload` nothing but the job cache is written. Every candidate is posted,
+one member at a time, and the website ranks them: `GET /wow/guilds/{slug}/sim`
+serves the best and second best per slot. Only numbers the website doesn't hold
+(`GET /wow/sim-export/cache`) are simulated. A cache key covers the member's
+profile, the change, the engine, the item data, our code and the iteration counts.
+
+The log holds counts, timings and error codes, never a member's name or gear. A
+member whose post is refused (`stale_sheet`: they changed gear during the run) is
+counted as failed and the exit code is 1; the next run picks them up.
 
 ### How long it takes
 
