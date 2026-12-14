@@ -1,11 +1,16 @@
+import { OWNED_COPY } from "../../data/owned/ownedCopy";
 import type { ItemOwnership } from "../../types/owned/itemOwnership";
+import type { OwnedItems } from "../../types/owned/ownedItems";
 
-/** The line under a raid supply: how many are packed, or null when the bags aren't known and none is carried. Pure. */
-export function supplyHeldText(have: ItemOwnership, bagsKnown: boolean): string | null {
-  const carried = have.bags + have.bank;
-  if (carried === 0 && !bagsKnown) return null;
-  const split = have.bags > 0 && have.bank > 0 ? ` (${have.bags} in your bags, ${have.bank} in the bank)` : "";
-  const head = carried > 0 ? `Packed automatically: ${carried} in your bags or bank${split}` : "None in your bags or bank";
-  const mail = have.mail > 0 ? ` · ${have.mail} in the mail, not collected` : "";
-  return `${head}${mail}`;
+/**
+ * The line under a raid supply: how many are in the bags, with the bank and mail counts as "not packed",
+ * or null when the bags aren't known. No raid publishes a quantity, so this says what you have, never that enough is packed.
+ */
+export function supplyHeldText(have: ItemOwnership, owned: Pick<OwnedItems, "state" | "bagsStale">): string | null {
+  if (owned.state !== "ready") return null;
+  const parts = [have.bags > 0 ? `You have ${have.bags} in your bags` : "None in your bags"];
+  if (have.bank > 0) parts.push(`${have.bank} in the bank, not packed`);
+  if (have.mail > 0) parts.push(`${have.mail} in the mail, not collected`);
+  if (owned.bagsStale && have.bags > 0) parts.push(OWNED_COPY.staleSupplies);
+  return parts.join(" · ");
 }

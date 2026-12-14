@@ -1,0 +1,21 @@
+/** What the "do I have it?" surfaces say. */
+export const OWNED_COPY = {
+  equipped: "Wearing it",
+  carried: "In bags or bank",
+  mail: "In the mail",
+  missing: "Don't have it",
+  tickedByYou: "Have it (you ticked)",
+  unknown: "I have it",
+  supplyTickedByYou: "Ticked by you.",
+  noCharacter: "Choose your character and MGA ticks what you wear and carry.",
+  findCharacter: "Find my character",
+  addBags: "Add your bags and bank so MGA can tick what you carry.",
+  addFile: "Add Syndicator.lua",
+  updateFile: "Update from Syndicator.lua",
+  readingFile: "Reading…",
+  oldReading: "Old: add your bags again if you've played since.",
+  sources: "What you wear is from Blizzard, as of your last log out. Bags are only as new as the file.",
+  otherClass: "Nothing is ticked for you on this page: it plans for a different class than your selected character.",
+  staleSupplies: "This reading is old, so nothing is ticked for you: tick what you've packed.",
+  suppliesStage: "Consumables (have some)",
+} as const;

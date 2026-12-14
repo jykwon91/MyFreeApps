@@ -4,10 +4,11 @@ import { Provider } from "react-redux";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 import PreBisPlanView from "@/games/wow-forever/components/preBis/PreBisPlanView";
+import { buildOwnedItems } from "@mygamingassistant/api-client/wow/lib/owned/buildOwnedItems";
 import { store } from "@/lib/store";
 
 const item = { id: 20534, name: "Abyss Shard", quality: "rare", slot: "trinket", stats: {}, classes: null, randomSuffix: false, itemType: null };
-const NOBODY = { state: "no-character", character: null, bagsSavedAt: null, items: new Map() } as const;
+const NOBODY = buildOwnedItems({ character: null, sameClass: true, worn: null, bags: null, now: 0 });
 const plan = {
   slots: [{ label: "Trinkets 1", pick: { ranked: { item, score: 5 }, ways: [] }, fallback: null, skipped: [] }],
   enchants: [],

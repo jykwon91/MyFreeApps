@@ -21,7 +21,7 @@ import { RAID_PREP_PROOF } from "@mygamingassistant/api-client/wow/data/raidPrep
 import { useChecklist } from "@mygamingassistant/api-client/wow/hooks/useChecklist";
 import { useOwnedItems } from "@mygamingassistant/api-client/wow/hooks/useOwnedItems";
 import { heldItemIds } from "@mygamingassistant/api-client/wow/lib/owned/heldItemIds";
-import { autoSupplyTickIds } from "@mygamingassistant/api-client/wow/lib/raidPrep/autoSupplyTickIds";
+import { supplyTickIds } from "@mygamingassistant/api-client/wow/lib/raidPrep/supplyTickIds";
 import { consumablesFor } from "@mygamingassistant/api-client/wow/lib/raidPrep/consumablesFor";
 import { stageProgress } from "@mygamingassistant/api-client/wow/lib/raidPrep/raidPrepProgress";
 import { raidPrepStages } from "@mygamingassistant/api-client/wow/lib/raidPrep/raidPrepStages";
@@ -52,8 +52,7 @@ export default function RaidPrepChecklist({ raid, prep, sources, settings, onCha
   const steps = raid.attunement ? prep.attunement[settings.faction] : [];
   const hasKey = raid.attunement && owned.has(String(DRAKEFIRE_AMULET));
   const supplies = consumablesFor(prep, raid.key, settings.classId, settings.specId);
-  const autoSupplies = useMemo(() => autoSupplyTickIds(raid.key, supplies, items), [raid.key, supplies, items]);
-  const ticked = useMemo(() => new Set([...ticks.checked, ...autoSupplies]), [ticks.checked, autoSupplies]);
+  const ticked = useMemo(() => new Set([...ticks.checked, ...supplyTickIds(raid.key, supplies, items, ticks.checked)]), [raid.key, supplies, items, ticks.checked]);
   const ready = plan.status === "ready" ? plan.plan : null;
   const stages = raidPrepStages({
     raid,

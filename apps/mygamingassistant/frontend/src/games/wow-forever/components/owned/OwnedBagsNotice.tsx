@@ -1,21 +1,30 @@
-import { useState } from "react";
 import { Link } from "react-router-dom";
 import BagsFileButton from "@/games/wow-forever/components/owned/BagsFileButton";
 import { CHARACTER_PAGE_PATH } from "@mygamingassistant/api-client/wow/data/character/characterConfig";
+import { OWNED_COPY } from "@mygamingassistant/api-client/wow/data/owned/ownedCopy";
+import { useNow } from "@mygamingassistant/api-client/wow/hooks/useNow";
 import { bagsReadText } from "@mygamingassistant/api-client/wow/lib/owned/bagsReadText";
-import type { OwnedItems } from "@mygamingassistant/api-client/wow/types/owned/ownedItems";
+import type { OwnedBagsNoticeProps } from "@/games/wow-forever/types/owned/ownedBagsNoticeProps";
+
+const CLOCK_MS = 60_000;
 
 /** Where "have it" comes from, how old it is, and the one-click way to refresh it. */
-export default function OwnedBagsNotice({ owned }: { owned: OwnedItems }) {
-  const [now] = useState(Date.now);
+export default function OwnedBagsNotice({ owned }: OwnedBagsNoticeProps) {
+  const now = useNow(CLOCK_MS);
   const { state, character, bagsSavedAt } = owned;
-  if (state === "other-class") return null;
+  if (state === "other-class") {
+    return (
+      <p data-testid="owned-notice" className="rounded-xl border bg-card p-3 text-sm text-muted-foreground">
+        {OWNED_COPY.otherClass}
+      </p>
+    );
+  }
   if (state === "no-character" || character === null) {
     return (
       <p data-testid="owned-notice" className="rounded-xl border bg-card p-3 text-sm">
-        Choose your character and MGA ticks what you wear and carry.{" "}
+        {OWNED_COPY.noCharacter}{" "}
         <Link to={CHARACTER_PAGE_PATH} className="inline-flex min-h-[44px] items-center text-primary underline underline-offset-2">
-          Find my character
+          {OWNED_COPY.findCharacter}
         </Link>
       </p>
     );
@@ -26,14 +35,14 @@ export default function OwnedBagsNotice({ owned }: { owned: OwnedItems }) {
       <p className="min-w-0 flex-1">
         {read ? (
           <>
-            {read.text}. {read.stale ? "Old: add your bags again if you've played since. " : ""}
+            {read.text}. {read.stale ? `${OWNED_COPY.oldReading} ` : ""}
           </>
         ) : (
-          <>Add your bags and bank so MGA can tick what you carry. </>
+          <>{OWNED_COPY.addBags} </>
         )}
-        <span className="text-muted-foreground">What you wear is from Blizzard, as of your last log out. Bags are only as new as the file.</span>
+        <span className="text-muted-foreground">{OWNED_COPY.sources}</span>
       </p>
-      <BagsFileButton fullName={character} label={read ? "Update from Syndicator.lua" : "Add Syndicator.lua"} />
+      <BagsFileButton fullName={character} label={read ? OWNED_COPY.updateFile : OWNED_COPY.addFile} />
     </div>
   );
 }

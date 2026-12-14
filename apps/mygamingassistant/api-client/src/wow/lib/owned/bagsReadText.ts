@@ -1,12 +1,10 @@
-import { BAGS_STALE_HOURS } from "../../data/advisor/advisorConfig";
+import { bagsStale } from "./bagsStale";
+import { validTime } from "./validTime";
 import { relativeTime } from "../serverStatusTime";
+import type { BagsReadText } from "../../types/owned/bagsReadText";
 
-const MS_PER_HOUR = 3_600_000;
-
-/** "Bags and bank last read 3 days ago" and whether that is old enough to doubt. Pure. */
-export function bagsReadText(savedAt: number, now: number): { text: string; stale: boolean } {
-  return {
-    text: `Bags and bank last read ${relativeTime(new Date(savedAt).toISOString(), now)}`,
-    stale: now - savedAt > BAGS_STALE_HOURS * MS_PER_HOUR,
-  };
+/** "Bags and bank last read 3 days ago" and whether that is old enough to doubt; null when the time can't be read. Pure. */
+export function bagsReadText(savedAt: number, now: number): BagsReadText | null {
+  if (!validTime(savedAt)) return null;
+  return { text: `Bags and bank last read ${relativeTime(new Date(savedAt).toISOString(), now)}`, stale: bagsStale(savedAt, now) };
 }

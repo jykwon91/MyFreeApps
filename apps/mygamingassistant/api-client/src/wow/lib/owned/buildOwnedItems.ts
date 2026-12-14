@@ -1,29 +1,29 @@
 /** Worn gear + the saved Syndicator reading → what the character has, by item id. Pure. */
+import { bagsStale } from "./bagsStale";
 import { NO_OWNERSHIP } from "./noOwnership";
-import type { AdvisorBags } from "../../types/advisor/advisorBags";
+import { validTime } from "./validTime";
 import type { ItemOwnership } from "../../types/owned/itemOwnership";
+import type { OwnedInput } from "../../types/owned/ownedInput";
 import type { OwnedItems } from "../../types/owned/ownedItems";
 
-interface OwnedInput {
-  /** "Jason Kwon"; null with nobody selected. */
-  character: string | null;
-  /** False when the page plans for a class other than the selected character's. */
-  sameClass: boolean;
-  /** Item ids worn now; empty until Blizzard answers. */
-  worn: readonly number[];
-  /** The character's saved reading, or null when none was added. */
-  bags: AdvisorBags | null;
-}
-
-export function buildOwnedItems({ character, sameClass, worn, bags }: OwnedInput): OwnedItems {
-  if (character === null) return { state: "no-character", character, bagsSavedAt: null, items: new Map() };
-  if (!sameClass) return { state: "other-class", character, bagsSavedAt: null, items: new Map() };
+export function buildOwnedItems({ character, sameClass, worn, bags, now }: OwnedInput): OwnedItems {
+  const none = { character, bagsSavedAt: null, bagsStale: false, wornKnown: false, items: new Map<string, ItemOwnership>() };
+  if (character === null) return { ...none, state: "no-character" };
+  if (!sameClass) return { ...none, state: "other-class" };
   const items = new Map<string, ItemOwnership>();
   if (bags) {
     for (const [id, entry] of Object.entries(bags.items)) {
       items.set(id, { ...NO_OWNERSHIP, bags: entry.bags, bank: entry.bank, mail: entry.mail, auctions: entry.auctions });
     }
   }
-  for (const id of worn) items.set(String(id), { ...(items.get(String(id)) ?? NO_OWNERSHIP), equipped: true });
-  return { state: bags ? "ready" : "no-bags", character, bagsSavedAt: bags ? bags.savedAt : null, items };
+  for (const id of worn ?? []) items.set(String(id), { ...(items.get(String(id)) ?? NO_OWNERSHIP), equipped: true });
+  const savedAt = bags && validTime(bags.savedAt) ? bags.savedAt : null;
+  return {
+    state: bags ? "ready" : "no-bags",
+    character,
+    bagsSavedAt: savedAt,
+    bagsStale: savedAt !== null && bagsStale(savedAt, now),
+    wornKnown: worn !== null,
+    items,
+  };
 }

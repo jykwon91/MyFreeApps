@@ -1,14 +1,8 @@
 import { useState, type ChangeEvent } from "react";
+import type { ReadBagFiles } from "@/games/wow-forever/types/owned/readBagFiles";
 import { showError, showSuccess } from "@platform/ui";
 import { useAdvisorUploads } from "@mygamingassistant/api-client/wow/hooks/useAdvisorUploads";
 import { addUpload } from "@mygamingassistant/api-client/wow/lib/advisor/readUpload";
-
-export interface ReadBagFiles {
-  reading: boolean;
-  error: string | null;
-  /** The file input's onChange: reads each picked file in the browser and keeps the result on this device. */
-  pickFiles: (event: ChangeEvent<HTMLInputElement>) => Promise<void>;
-}
 
 /** Reads Syndicator.lua / MGAProfessions.lua files for one character. Nothing is sent anywhere. */
 export function useReadBagFiles(fullName: string): ReadBagFiles {

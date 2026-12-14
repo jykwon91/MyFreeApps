@@ -72,13 +72,19 @@ test("adding the bags ticks the supplies carried, counts them, keeps them across
     buffer: Buffer.from(syndicator(SOUL_SHARD, 20, 1)),
   });
   const shard = page.getByTestId("raid-prep-supply").filter({ hasText: "Soul Shard" }).first();
-  await expect(shard.getByTestId("raid-prep-supply-held")).toContainText("Packed automatically: 20 in your bags or bank");
+  await expect(shard.getByTestId("raid-prep-supply-held")).toContainText("You have 20 in your bags");
   await expect(shard.getByRole("checkbox")).toBeChecked();
-  await expect(shard.getByRole("checkbox")).toBeDisabled();
+  await expect(shard.getByRole("checkbox")).toBeEnabled();
   const potion = page.getByTestId("raid-prep-supply").filter({ has: page.locator(`a[href$="/${MAJOR_HEALING}"]`) }).first();
-  await expect(potion.getByTestId("raid-prep-supply-held")).toContainText("None in your bags or bank · 1 in the mail, not collected");
+  await expect(potion.getByTestId("raid-prep-supply-held")).toContainText("None in your bags · 1 in the mail, not collected");
   await expect(potion.getByRole("checkbox")).not.toBeChecked();
   await expect(page.getByTestId("owned-notice")).toContainText("Bags and bank last read");
+
+  // The bags' tick can be overridden, and "Untick all" clears it too.
+  await shard.getByRole("checkbox").uncheck();
+  await expect(shard.getByRole("checkbox")).not.toBeChecked();
+  await shard.getByRole("checkbox").check();
+  await expect(shard.getByRole("checkbox")).toBeChecked();
 
   // The player's own tick on one that isn't carried is marked as theirs.
   await potion.getByRole("checkbox").check();
@@ -86,8 +92,11 @@ test("adding the bags ticks the supplies carried, counts them, keeps them across
 
   // Kept on this device: no second upload after a reload.
   await page.reload();
-  await expect(shard.getByTestId("raid-prep-supply-held")).toContainText("Packed automatically: 20", { timeout: 30_000 });
+  await expect(shard.getByTestId("raid-prep-supply-held")).toContainText("You have 20 in your bags", { timeout: 30_000 });
   await expect(page.getByTestId("owned-notice")).toContainText("Update from Syndicator.lua");
+  await page.getByTestId("raid-prep-supplies").getByRole("button", { name: "Untick all for the next raid" }).click();
+  await expect(shard.getByRole("checkbox")).not.toBeChecked();
+  await expect(potion.getByRole("checkbox")).not.toBeChecked();
 });
 
 test("the pre-raid plan marks a carried pick and the rest as not had", async ({ page }) => {
@@ -106,6 +115,7 @@ test("the pre-raid plan marks a carried pick and the rest as not had", async ({ 
   const slot = page.getByTestId("pre-bis-slot").filter({ has: page.locator(`a[href$="/${pickId}"]`) }).first();
   await expect(slot.locator("label")).toContainText("In bags or bank");
   await expect(slot.getByRole("checkbox")).toBeChecked();
+  await expect(slot.getByRole("checkbox")).toHaveAttribute("aria-disabled", "true");
   await expect(page.getByTestId("pre-bis-summary")).toContainText(/^1 \/ \d+ slots done/);
   await expect(page.getByTestId("pre-bis-slot").nth(1).locator("label").first()).toContainText("Don't have it");
 });

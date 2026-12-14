@@ -1,3 +1,6 @@
+import { useId } from "react";
+import { ownershipLabel } from "@mygamingassistant/api-client/wow/lib/owned/ownershipLabel";
+import { ownershipLocked } from "@mygamingassistant/api-client/wow/lib/owned/ownershipLocked";
 import type { OwnershipStatus } from "@mygamingassistant/api-client/wow/types/owned/ownershipStatus";
 
 interface PreBisTickProps {
@@ -9,20 +12,24 @@ interface PreBisTickProps {
   onToggle: () => void;
 }
 
-function text(status: OwnershipStatus, checked: boolean): string {
-  if (status === "equipped") return "Wearing it";
-  if (status === "carried") return "In bags or bank";
-  if (checked) return "Have it (you ticked)";
-  return status === "missing" ? "Don't have it" : "Have it";
-}
-
 /** "I have it", at a phone-sized tap target. */
 export default function PreBisTick({ label, checked, status = "unknown", onToggle }: PreBisTickProps) {
-  const auto = status === "equipped" || status === "carried";
+  const textId = useId();
+  const locked = ownershipLocked(status);
   return (
     <label className="inline-flex min-h-11 items-center gap-2 text-sm" data-ownership={status}>
-      <input type="checkbox" className="h-5 w-5" aria-label={`I have ${label}`} checked={checked || auto} disabled={auto} onChange={onToggle} />
-      {text(status, checked)}
+      <input
+        type="checkbox"
+        className="h-5 w-5"
+        aria-label={`I have ${label}`}
+        aria-describedby={textId}
+        aria-disabled={locked || undefined}
+        checked={checked || locked}
+        onChange={() => {
+          if (!locked) onToggle();
+        }}
+      />
+      <span id={textId}>{ownershipLabel(status, checked)}</span>
     </label>
   );
 }

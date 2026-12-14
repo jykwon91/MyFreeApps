@@ -25,7 +25,7 @@ vi.mock("@platform/ui", async (importOriginal) => ({
   showError: (...a: unknown[]) => showError(...a),
 }));
 
-const NOBODY = buildOwnedItems({ character: null, sameClass: true, worn: [], bags: null });
+const NOBODY = buildOwnedItems({ character: null, sameClass: true, worn: [], bags: null, now: Date.now() });
 const ownedNow = vi.hoisted(() => ({ value: null as unknown }));
 vi.mock("@mygamingassistant/api-client/wow/hooks/useOwnedItems", () => ({ useOwnedItems: () => ownedNow.value }));
 
@@ -89,14 +89,16 @@ describe("My lists", () => {
       character: "Testy Tester",
       sameClass: true,
       worn: [],
+      now: Date.now(),
       bags: { character: "Testy Tester", savedAt: Date.now(), items: { "12640": { bags: 0, bank: 1, mail: 0, auctions: 0, unbound: 1 } } },
     });
     renderView();
     await createEmpty("My fury set");
     await pick("head", "Head", "helm", /Lionheart Helm/);
-    const box = within(row("head")).getByRole("checkbox", { name: /In bags or bank/ });
+    const box = within(row("head")).getByRole("checkbox", { name: /I have it/ });
     expect(box).toBeChecked();
-    expect(box).toBeDisabled();
+    expect(box).toHaveAttribute("aria-disabled", "true");
+    expect(within(row("head")).getByText("In bags or bank")).toBeInTheDocument();
     expect(screen.getByTestId("bis-list-progress")).toHaveTextContent("1 of 1 obtained");
     expect(stored().lists[0]).toMatchObject({ obtained: [] });
   });

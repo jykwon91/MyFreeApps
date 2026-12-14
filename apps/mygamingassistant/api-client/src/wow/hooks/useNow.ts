@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
 
-/** The clock, re-read every `intervalMs`, so relative times ("in 3 days") stay true while the page is open. */
-export function useNow(intervalMs: number): number {
-  const [now, setNow] = useState(() => Date.now());
+/** The time (ms), renewed every `everyMs`, so an age on screen keeps counting. */
+export function useNow(everyMs: number): number {
+  const [now, setNow] = useState(Date.now);
   useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), intervalMs);
+    const timer = setInterval(() => setNow(Date.now()), everyMs);
     return () => clearInterval(timer);
-  }, [intervalMs]);
+  }, [everyMs]);
   return now;
 }
