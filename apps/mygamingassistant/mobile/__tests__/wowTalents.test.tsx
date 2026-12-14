@@ -12,7 +12,7 @@ import type { TalentClassData } from "@mygamingassistant/api-client/wow/types/ta
 import { act, fireEvent, screen, userEvent, within } from "@testing-library/react-native";
 import { router } from "expo-router";
 import { useKeyboardState } from "react-native-keyboard-controller";
-import { AccessibilityInfo, Dimensions, Keyboard } from "react-native";
+import { AccessibilityInfo, Dimensions, Keyboard, StyleSheet } from "react-native";
 import { TALENT_ANNOUNCE_DELAY_MS, TALENT_MESSAGES, TALENTS_TEST_IDS } from "../src/constants/wowTalents";
 import { renderApp } from "../test-support/renderApp";
 
@@ -114,6 +114,17 @@ describe("opening the calculator", () => {
     const scroller = within(screen.getByTestId(TALENTS_TEST_IDS.bar)).getByTestId(TALENTS_TEST_IDS.barScroll);
     expect(scroller.props.style.maxHeight).toBeGreaterThan(0);
     expect(scroller.props.style.maxHeight).toBeLessThan(Dimensions.get("window").height);
+  });
+
+  it("lets the bar's details button drop under the points line, so large text can't crush the line", async () => {
+    await open();
+    await fireEvent.press(cell(talent.name));
+    const points = bar().getByText("50 points left");
+    expect(StyleSheet.flatten(points.parent?.props.style).flexWrap).toBe("wrap");
+    // A zero basis (`flex: 1`) never wraps: the line shrinks to whatever the button leaves.
+    expect(StyleSheet.flatten(points.props.style)).not.toHaveProperty("flex");
+    const details = bar().getByRole("button", { name: TALENT_MESSAGES.whatItDoes });
+    expect(StyleSheet.flatten(details.props.style).flexShrink).toBe(1);
   });
 
   it("says an unknown class", async () => {

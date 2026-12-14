@@ -141,20 +141,25 @@ export default function SpendBar({
           {pick?.removeReason ? (
             <Text style={note}>{pick.removeReason}</Text>
           ) : null}
+          {/* Wraps, so at large text sizes the button drops under the line instead of squeezing it to a letter wide. */}
           <View
             style={{
               flexDirection: "row",
+              flexWrap: "wrap",
               alignItems: "center",
               justifyContent: "space-between",
-              gap: spacing.md,
+              columnGap: spacing.md,
             }}
           >
-            <Text style={[note, { flex: 1 }]}>{pointsLine}</Text>
+            <Text style={[note, { flexGrow: 1, flexShrink: 1 }]}>
+              {pointsLine}
+            </Text>
             {pick ? (
               <Pressable
                 accessibilityRole="button"
                 onPress={onShowDetails}
                 style={{
+                  flexShrink: 1,
                   minHeight: MIN_TOUCH_TARGET,
                   justifyContent: "center",
                 }}
