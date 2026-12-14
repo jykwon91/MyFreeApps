@@ -1,0 +1,790 @@
+{
+ "class": "mage",
+ "source": "https://foreverchanges.pro/talents/mage",
+ "structure": "src/data/talents/mage.json",
+ "talents": {
+  "wand_specialization": {
+   "name": "Wand Specialization",
+   "tree": "arcane",
+   "ranks": 2,
+   "text": "Increases your damage with Wands by {0}%.",
+   "values": [
+    13,
+    25
+   ]
+  },
+  "improved_channeling": {
+   "name": "Improved Channeling",
+   "tree": "arcane",
+   "ranks": 5,
+   "text": "Gives your Arcane Missiles spell a {0}% chance and your Arcane Blast and Arcane Wrath spells a {1}% chance to not lose casting time when you take damage.",
+   "values": [
+    [
+     20,
+     14
+    ],
+    [
+     40,
+     28
+    ],
+    [
+     60,
+     42
+    ],
+    [
+     80,
+     56
+    ],
+    [
+     100,
+     70
+    ]
+   ]
+  },
+  "arcane_resilience": {
+   "name": "Arcane Resilience",
+   "tree": "arcane",
+   "ranks": 3,
+   "text": "Increases your Armor by an amount equal to {0}% of your Intellect.",
+   "values": [
+    25,
+    50,
+    75
+   ]
+  },
+  "arcane_subtlety": {
+   "name": "Arcane Subtlety",
+   "tree": "arcane",
+   "ranks": 2,
+   "text": "Reduces your target's resistance to all your spells by {0} and reduces the threat caused by your Arcane spells by {1}%.",
+   "values": [
+    [
+     8,
+     15
+    ],
+    [
+     15,
+     30
+    ]
+   ]
+  },
+  "magic_absorption": {
+   "name": "Magic Absorption",
+   "tree": "arcane",
+   "ranks": 2,
+   "text": "Increases all your resistances by {0} and causes all spells you fully resist to restore {1}% of your total mana. Cannot trigger more often than {2} time per sec.",
+   "values": [
+    [
+     5,
+     1,
+     1
+    ],
+    [
+     10,
+     2,
+     1
+    ]
+   ]
+  },
+  "arcane_concentration": {
+   "name": "Arcane Concentration",
+   "tree": "arcane",
+   "ranks": 5,
+   "text": "Gives you a {0}% chance of entering a Clearcasting state after any damage spell hits a target. The Clearcasting state reduces the mana cost of your next damage spell by {1}%.",
+   "values": [
+    [
+     2,
+     100
+    ],
+    [
+     4,
+     100
+    ],
+    [
+     6,
+     100
+    ],
+    [
+     8,
+     100
+    ],
+    [
+     10,
+     100
+    ]
+   ]
+  },
+  "missile_barrage": {
+   "name": "Missile Barrage",
+   "tree": "arcane",
+   "ranks": 2,
+   "text": "Gives your Arcane Blast spell a {0}% chance, and your Arcane Wrath, Fireball, Frostbolt, and Frostfire Bolt spells a {1}% chance to reduce the channeled duration of your next Arcane Missiles spell by {2}%, reduce the Mana cost by {3}%, and missiles fire every {4} sec.",
+   "values": [
+    [
+     20,
+     10,
+     50,
+     100,
+     0.5
+    ],
+    [
+     40,
+     20,
+     50,
+     100,
+     0.5
+    ]
+   ]
+  },
+  "arcane_geometry": {
+   "name": "Arcane Geometry",
+   "tree": "arcane",
+   "ranks": 2,
+   "text": "Increases the range of your Arcane spells by {0} yards.",
+   "values": [
+    3,
+    6
+   ]
+  },
+  "arcane_impact": {
+   "name": "Arcane Impact",
+   "tree": "arcane",
+   "ranks": 3,
+   "text": "Increases the critical strike chance of your Arcane spells by {0}%.",
+   "values": [
+    2,
+    4,
+    6
+   ]
+  },
+  "arcane_blast": {
+   "name": "Arcane Blast",
+   "tree": "arcane",
+   "ranks": 1,
+   "text": "Blasts the target with energy, dealing 34 to 38 Arcane damage. Each time you cast Arcane Blast, you gain 12% of your Intellect as Spell Damage and the mana cost of Arcane Blast is increased by 100%. Effect stacks up to 4 times and lasts 18 sec from time of initial application.",
+   "values": [
+    12
+   ],
+   "note": "single rank; the 12 filled in by hand per this directory's README -- it is the 12% of Intellect gained as spell damage a stack (1.60.1.70707), and a single-rank talent has no variable the importer can identify. The 100% cost escalation and the 18 sec are the other numbers in the same sentence and are constants beside the aura. The entry carried the eight-second redesign's text until this refresh, because the importer keeps a hand-filled entry whole."
+  },
+  "arcane_shielding": {
+   "name": "Arcane Shielding",
+   "tree": "arcane",
+   "ranks": 2,
+   "text": "Decreases the Mana lost per point of damage taken when your Mana Shield spell is active by {0}% and increases the resistances granted by your Mage Armor spell by {1}%.",
+   "values": [
+    [
+     17,
+     25
+    ],
+    [
+     33,
+     50
+    ]
+   ]
+  },
+  "improved_counterspell": {
+   "name": "Improved Counterspell",
+   "tree": "arcane",
+   "ranks": 2,
+   "text": "Your Counterspell also Silences the target for {0} sec.",
+   "values": [
+    2,
+    4
+   ]
+  },
+  "arcane_meditation": {
+   "name": "Arcane Meditation",
+   "tree": "arcane",
+   "ranks": 3,
+   "text": "Allows {0}% of your Mana regeneration to continue while casting.",
+   "values": [
+    17,
+    33,
+    50
+   ]
+  },
+  "arcane_wrath": {
+   "name": "Arcane Wrath",
+   "tree": "arcane",
+   "ranks": 1,
+   "text": "Launches a projectile of pure Arcane energy at the enemy target, causing 122 to 146 Arcane damage. This spell gains additional Spell Damage equal to 5% of your maximum Mana.",
+   "values": null,
+   "note": "single rank"
+  },
+  "presence_of_mind": {
+   "name": "Presence of Mind",
+   "tree": "arcane",
+   "ranks": 1,
+   "text": "When activated, your next Mage spell with a casting time less than 10 sec becomes an instant cast spell.",
+   "values": null,
+   "note": "single rank"
+  },
+  "arcane_mind": {
+   "name": "Arcane Mind",
+   "tree": "arcane",
+   "ranks": 5,
+   "text": "Increases your Intellect by {0}% and increases the critical strike damage bonus of your Arcane spells by {1}%.",
+   "values": [
+    [
+     2,
+     20
+    ],
+    [
+     4,
+     40
+    ],
+    [
+     6,
+     60
+    ],
+    [
+     8,
+     80
+    ],
+    [
+     10,
+     100
+    ]
+   ]
+  },
+  "arcane_instability": {
+   "name": "Arcane Instability",
+   "tree": "arcane",
+   "ranks": 3,
+   "text": "Increases the damage done by your spells by {0}% and your critical strike chance by {1}%.",
+   "values": [
+    [
+     1,
+     1
+    ],
+    [
+     2,
+     2
+    ],
+    [
+     3,
+     3
+    ]
+   ]
+  },
+  "arcane_power": {
+   "name": "Arcane Power",
+   "tree": "arcane",
+   "ranks": 1,
+   "text": "For the next 15 sec, your spells deal 30% more damage while costing 30% more mana to cast.",
+   "values": null,
+   "note": "single rank"
+  },
+  "incineration": {
+   "name": "Incineration",
+   "tree": "fire",
+   "ranks": 5,
+   "text": "Increases the critical strike chance of your Fire Blast, Ice Lance, Arcane Blast, and Scorch spells by {0}%.",
+   "values": [
+    2,
+    4,
+    6,
+    8,
+    10
+   ]
+  },
+  "accelerant": {
+   "name": "Accelerant",
+   "tree": "fire",
+   "ranks": 5,
+   "text": "Reduces the casting time of your Fireball, Frostfire Bolt, and Arcane Wrath spells by {0} sec.",
+   "values": [
+    0.1,
+    0.2,
+    0.3,
+    0.4,
+    0.5
+   ]
+  },
+  "ignite": {
+   "name": "Ignite",
+   "tree": "fire",
+   "ranks": 5,
+   "text": "Your critical strikes from Fire damage spells cause the target to burn for an additional {0}% of your spell's damage over {1} sec.",
+   "values": [
+    [
+     8,
+     4
+    ],
+    [
+     16,
+     4
+    ],
+    [
+     24,
+     4
+    ],
+    [
+     32,
+     4
+    ],
+    [
+     40,
+     4
+    ]
+   ]
+  },
+  "flame_throwing": {
+   "name": "Flame Throwing",
+   "tree": "fire",
+   "ranks": 2,
+   "text": "Increases the range of your Fire spells by {0} yards.",
+   "values": [
+    3,
+    6
+   ]
+  },
+  "impact": {
+   "name": "Impact",
+   "tree": "fire",
+   "ranks": 3,
+   "text": "Gives your Fire spells a {0}% chance to stun the target for {1} sec.",
+   "values": [
+    [
+     3,
+     2
+    ],
+    [
+     7,
+     2
+    ],
+    [
+     10,
+     2
+    ]
+   ]
+  },
+  "burning_soul": {
+   "name": "Burning Soul",
+   "tree": "fire",
+   "ranks": 3,
+   "text": "Gives your Fire spells a {0}% chance to not lose casting time when you take damage and reduces the threat caused by your Fire spells by {1}%.",
+   "values": [
+    [
+     23,
+     10
+    ],
+    [
+     47,
+     20
+    ],
+    [
+     70,
+     30
+    ]
+   ]
+  },
+  "improved_flamestrike": {
+   "name": "Improved Flamestrike",
+   "tree": "fire",
+   "ranks": 3,
+   "text": "Increases the critical strike chance of your Flamestrike spell by {0}%.",
+   "values": [
+    5,
+    10,
+    15
+   ]
+  },
+  "pyroblast": {
+   "name": "Pyroblast",
+   "tree": "fire",
+   "ranks": 1,
+   "text": "Hurls an immense fiery boulder that causes 101 to 131 Fire damage and an additional 44 Fire damage over 12 sec.",
+   "values": null,
+   "note": "single rank"
+  },
+  "improved_fire_blast": {
+   "name": "Improved Fire Blast",
+   "tree": "fire",
+   "ranks": 2,
+   "text": "Reduces the cooldown of your Fire Blast spell by {0} sec and increases its range by {1} yards.",
+   "values": [
+    [
+     1,
+     8
+    ],
+    [
+     2,
+     15
+    ]
+   ]
+  },
+  "improved_scorch": {
+   "name": "Improved Scorch",
+   "tree": "fire",
+   "ranks": 3,
+   "text": "Your Scorch spell has a {0}% chance to cause your target to be vulnerable to Fire damage. This vulnerability increases all Fire damage you deal to your target by {1}% and lasts {2} sec, stacking up to {3} times.",
+   "values": [
+    [
+     33,
+     3,
+     30,
+     5
+    ],
+    [
+     67,
+     3,
+     30,
+     5
+    ],
+    [
+     100,
+     3,
+     30,
+     5
+    ]
+   ]
+  },
+  "improved_fire_ward": {
+   "name": "Improved Fire Ward",
+   "tree": "fire",
+   "ranks": 2,
+   "text": "Causes your Fire Ward to have a {0}% chance to reflect Fire spells while active.",
+   "values": [
+    10,
+    20
+   ]
+  },
+  "heating_up": {
+   "name": "Heating Up",
+   "tree": "fire",
+   "ranks": 1,
+   "text": "Non-periodic critical strikes with Fireball, Frostfire Bolt, Fire Blast, and Scorch reduce the cast time of your next Pyroblast cast within 20 sec by 25%, stacking up to 3 times.",
+   "values": [
+    25
+   ],
+   "note": "single rank; the 25 filled in by hand per this directory's README -- the text states \"reduce the cast time of your next Pyroblast cast within 20 sec by 25%, stacking up to 3 times\" and a single-rank talent has no variable the importer can identify. IT WAS FILLED IN ONCE BEFORE AND THE RENAME LOST IT: the talent was HOT STREAK until client build 1.60.1.70170, so the refresh wrote a new key, found no hand-filled entry under it, and left null. A renamed talent is the one case where the importer's MERGE does not protect a hand-filled value, and the failure is silent: the cast-time reduction simply stops being applied."
+  },
+  "master_of_elements": {
+   "name": "Master of Elements",
+   "tree": "fire",
+   "ranks": 3,
+   "text": "Your Fire and Frost critical strikes will refund {0}% of their base mana cost.",
+   "values": [
+    10,
+    20,
+    30
+   ]
+  },
+  "critical_mass": {
+   "name": "Critical Mass",
+   "tree": "fire",
+   "ranks": 3,
+   "text": "Increases the critical strike chance of your Fire spells by {0}%.",
+   "values": [
+    2,
+    4,
+    6
+   ]
+  },
+  "blast_wave": {
+   "name": "Blast Wave",
+   "tree": "fire",
+   "ranks": 1,
+   "text": "A wave of flame radiates outward from the caster, damaging all enemies caught within the blast for 154 to 184 Fire damage, and Dazing them for 50% reduced movement speed for 6 sec.",
+   "values": null,
+   "note": "single rank"
+  },
+  "fire_power": {
+   "name": "Fire Power",
+   "tree": "fire",
+   "ranks": 3,
+   "text": "Increases the damage done by your Fire spells by {0}% per your Fire effects on the target, up to a maximum increase of {1}%. Effects which mix multiple schools of magic do not qualify.",
+   "values": [
+    [
+     1,
+     4
+    ],
+    [
+     2,
+     8
+    ],
+    [
+     3,
+     12
+    ]
+   ]
+  },
+  "combustion": {
+   "name": "Combustion",
+   "tree": "fire",
+   "ranks": 1,
+   "text": "When activated, this spell causes each of your Fire damage spell hits to increase your critical strike chance with Fire damage spells by 10%. This effect lasts until you have caused 4 non-periodic critical strikes with Fire spells.",
+   "values": [
+    10
+   ],
+   "note": "single rank; the 10 filled in by hand per this directory's README -- the text states 10% crit per Fire spell hit and a single-rank talent has no variable the calculator can identify. The four-crit end is the OTHER number in the same sentence and is a constant beside the aura, the way Improved Scorch's per-stack 3 is"
+  },
+  "frost_warding": {
+   "name": "Frost Warding",
+   "tree": "frost",
+   "ranks": 2,
+   "text": "Increases the Armor and resistances granted by your Frost Armor and Ice Armor spells by {0}%, gives your Frost Ward a {1}% chance to negate the warded damage spell, and increases the amount absorbed by your Ice Barrier and Frost Ward by {2}%.",
+   "values": [
+    [
+     15,
+     10,
+     10
+    ],
+    [
+     30,
+     20,
+     20
+    ]
+   ]
+  },
+  "improved_frostbolt": {
+   "name": "Improved Frostbolt",
+   "tree": "frost",
+   "ranks": 5,
+   "text": "Reduces the casting time of your Frostbolt spell by {0} sec.",
+   "values": [
+    0.1,
+    0.2,
+    0.3,
+    0.4,
+    0.5
+   ]
+  },
+  "precision": {
+   "name": "Precision",
+   "tree": "frost",
+   "ranks": 3,
+   "text": "Improves your chance to hit with all spells by {0}%.",
+   "values": [
+    2,
+    4,
+    6
+   ]
+  },
+  "ice_shards": {
+   "name": "Ice Shards",
+   "tree": "frost",
+   "ranks": 5,
+   "text": "Increases the critical strike damage bonus of your Frost spells by {0}%.",
+   "values": [
+    20,
+    40,
+    60,
+    80,
+    100
+   ]
+  },
+  "frostbite": {
+   "name": "Frostbite",
+   "tree": "frost",
+   "ranks": 3,
+   "text": "Gives your Chill effects a {0}% chance to Freeze the target for {1} sec.",
+   "values": [
+    [
+     5,
+     5
+    ],
+    [
+     10,
+     5
+    ],
+    [
+     15,
+     5
+    ]
+   ]
+  },
+  "improved_frost_nova": {
+   "name": "Improved Frost Nova",
+   "tree": "frost",
+   "ranks": 2,
+   "text": "Reduces the cooldown of your Frost Nova spell by {0} sec.",
+   "values": [
+    2,
+    4
+   ]
+  },
+  "permafrost": {
+   "name": "Permafrost",
+   "tree": "frost",
+   "ranks": 3,
+   "text": "Increases the duration of your Chill effects by {0}% and reduces the target's speed by an additional {1}%.",
+   "values": [
+    [
+     11,
+     3
+    ],
+    [
+     22,
+     7
+    ],
+    [
+     33,
+     10
+    ]
+   ]
+  },
+  "frost_channeling": {
+   "name": "Frost Channeling",
+   "tree": "frost",
+   "ranks": 3,
+   "text": "Reduces the mana cost of your Frost spells by {0}% and reduces the threat caused by your Frost spells by {1}%.",
+   "values": [
+    [
+     5,
+     10
+    ],
+    [
+     10,
+     20
+    ],
+    [
+     15,
+     30
+    ]
+   ]
+  },
+  "improved_blizzard": {
+   "name": "Improved Blizzard",
+   "tree": "frost",
+   "ranks": 3,
+   "text": "Adds a Chill effect to your Blizzard spell. This effect lowers the target's movement speed by {0}% for {1} sec.",
+   "values": [
+    [
+     15,
+     1.5
+    ],
+    [
+     25,
+     1.5
+    ],
+    [
+     40,
+     1.5
+    ]
+   ]
+  },
+  "ice_lance": {
+   "name": "Ice Lance",
+   "tree": "frost",
+   "ranks": 1,
+   "text": "Deals 28 to 32 Frost damage to an enemy target. Deals 300% increased damage to Frozen targets.",
+   "values": null,
+   "note": "single rank"
+  },
+  "arctic_reach": {
+   "name": "Arctic Reach",
+   "tree": "frost",
+   "ranks": 2,
+   "text": "Increases the range of your Frostbolt, Ice Lance, and Blizzard spells and the radius of your Frost Nova and Cone of Cold spells by {0}%.",
+   "values": [
+    10,
+    20
+   ]
+  },
+  "ice_block": {
+   "name": "Ice Block",
+   "tree": "frost",
+   "ranks": 1,
+   "text": "You become encased in a block of ice, protecting you from all physical attacks and spells for 10 sec, but during that time you cannot attack, move, or cast spells.",
+   "values": null,
+   "note": "single rank"
+  },
+  "shatter": {
+   "name": "Shatter",
+   "tree": "frost",
+   "ranks": 3,
+   "text": "Increases the critical strike chance of all your spells against Frozen targets by {0}%.",
+   "values": [
+    17,
+    33,
+    50
+   ]
+  },
+  "improved_cone_of_cold": {
+   "name": "Improved Cone of Cold",
+   "tree": "frost",
+   "ranks": 3,
+   "text": "Increases the damage dealt by your Cone of Cold spell by {0}%.",
+   "values": [
+    12,
+    23,
+    35
+   ]
+  },
+  "cold_snap": {
+   "name": "Cold Snap",
+   "tree": "frost",
+   "ranks": 1,
+   "text": "Finishes the remaining cooldown on all your other Frost spells.",
+   "values": null,
+   "note": "single rank"
+  },
+  "fingers_of_frost": {
+   "name": "Fingers of Frost",
+   "tree": "frost",
+   "ranks": 2,
+   "text": "Gives your Chill effects a {0}% chance to grant you the Fingers of Frost effect, which treats your next {1} spell cast as if the target were Frozen. Lasts {2} sec.",
+   "values": [
+    [
+     15,
+     1,
+     15
+    ],
+    [
+     15,
+     2,
+     15
+    ]
+   ]
+  },
+  "winter_s_chill": {
+   "name": "Winter's Chill",
+   "tree": "frost",
+   "ranks": 5,
+   "text": "Gives your Frostbolt and Fingers of Frost empowered Ice Lance spells a {0}% chance to apply Winter's Chill, increasing the target's damage taken from your next Cone of Cold by {1}% and it gains an additional {2}% of your spell damage, stacking up to {3} times.",
+   "values": [
+    [
+     20,
+     20,
+     7,
+     5
+    ],
+    [
+     40,
+     20,
+     7,
+     5
+    ],
+    [
+     60,
+     20,
+     7,
+     5
+    ],
+    [
+     80,
+     20,
+     7,
+     5
+    ],
+    [
+     100,
+     20,
+     7,
+     5
+    ]
+   ]
+  },
+  "ice_barrier": {
+   "name": "Ice Barrier",
+   "tree": "frost",
+   "ranks": 1,
+   "text": "Shield yourself, absorbing 493 damage and increasing your Frost damage by 15% for 1 min. While shielded, your Frost damage is increased by an additional 5% and you do not lose casting time when you take damage.",
+   "values": null,
+   "note": "single rank"
+  }
+ }
+}

@@ -1,0 +1,30 @@
+{
+  "version": 3,
+  "character": {
+    "name": "Thunderaxe",
+    "race": "orc",
+    "characterClass": "warrior",
+    "level": 60,
+    "combatStyle": "two_hander"
+  },
+  "stats": {
+    "strength": 300,
+    "agility": 120,
+    "stamina": 250,
+    "attackPower": 400,
+    "critRating": 0,
+    "hasteRating": 0
+  },
+  "simulation": {
+    "durationSeconds": 300,
+    "durationVariance": 0.1,
+    "iterations": 1000,
+    "seed": 20260916
+  },
+  "encounter": {
+    "targetName": "Raid Boss",
+    "targetHealth": 2000000,
+    "targetArmor": 3731,
+    "targetLevel": 63
+  }
+}

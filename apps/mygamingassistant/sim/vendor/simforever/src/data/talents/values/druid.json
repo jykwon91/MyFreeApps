@@ -1,0 +1,772 @@
+{
+ "class": "druid",
+ "source": "https://foreverchanges.pro/talents/druid",
+ "structure": "src/data/talents/druid.json",
+ "talents": {
+  "starlight_wrath": {
+   "name": "Starlight Wrath",
+   "tree": "balance",
+   "ranks": 5,
+   "text": "Reduces the cast time of your Wrath and Starfire spells by {0} sec and the Mana cost of your Wrath spell by {1}%.",
+   "values": [
+    [
+     0.1,
+     10
+    ],
+    [
+     0.2,
+     20
+    ],
+    [
+     0.3,
+     30
+    ],
+    [
+     0.4,
+     40
+    ],
+    [
+     0.5,
+     50
+    ]
+   ]
+  },
+  "genesis": {
+   "name": "Genesis",
+   "tree": "balance",
+   "ranks": 5,
+   "text": "Increases the periodic damage and healing done by your spells and abilities by {0}%.",
+   "values": [
+    2,
+    4,
+    6,
+    8,
+    10
+   ]
+  },
+  "moonglow": {
+   "name": "Moonglow",
+   "tree": "balance",
+   "ranks": 3,
+   "text": "Reduces the Mana cost of your damaging spells by {0}%.",
+   "values": [
+    8,
+    17,
+    25
+   ]
+  },
+  "moon_and_stars": {
+   "name": "Moon and Stars",
+   "tree": "balance",
+   "ranks": 2,
+   "text": "Increases the damage and critical strike chance of your Moonfire spell by {0}% and gives your Starfire spell a {1}% chance not to lose casting time from taking damage.",
+   "values": [
+    [
+     5,
+     50
+    ],
+    [
+     10,
+     100
+    ]
+   ]
+  },
+  "nature_s_majesty": {
+   "name": "Nature's Majesty",
+   "tree": "balance",
+   "ranks": 2,
+   "text": "Increases your critical strike chance with spells and melee attacks by {0}%.",
+   "values": [
+    2,
+    4
+   ]
+  },
+  "nature_s_reach": {
+   "name": "Nature's Reach",
+   "tree": "balance",
+   "ranks": 2,
+   "text": "Increases the range of your offensive Balance spells by {0}% and improves your chance to hit by {1}%.",
+   "values": [
+    [
+     10,
+     2
+    ],
+    [
+     20,
+     4
+    ]
+   ]
+  },
+  "improved_entangling_roots": {
+   "name": "Improved Entangling Roots",
+   "tree": "balance",
+   "ranks": 3,
+   "text": "Increases the damage done by your Entangling Roots spell by {0}%, and its victims can take up to {1}% more damage without interrupting the effect.",
+   "values": [
+    [
+     25,
+     25
+    ],
+    [
+     50,
+     50
+    ],
+    [
+     75,
+     75
+    ]
+   ]
+  },
+  "nature_s_splendor": {
+   "name": "Nature's Splendor",
+   "tree": "balance",
+   "ranks": 1,
+   "text": "Increases the duration of your Moonfire and Rejuvenation spells by 3 sec, your Regrowth spell by 6 sec, and your Insect Swarm spell by 2 sec.",
+   "values": [
+    [
+     3,
+     3,
+     6,
+     2
+    ]
+   ],
+   "note": "single rank; the four figures filled in by hand per this directory README. A single-rank talent has no variable the importer can match, and this text states every number literally rather than through a {0} placeholder, so there was nothing to match either way. In the order the sentence gives them: Moonfire +3 sec, Rejuvenation +3, Regrowth +6, Insect Swarm +2. The two HEALING entries are carried anyway -- dropping them would renumber the two that are read, and the next person to add a heal would have to rediscover the order."
+  },
+  "insect_swarm": {
+   "name": "Insect Swarm",
+   "tree": "balance",
+   "ranks": 1,
+   "text": "The enemy target is swarmed by insects, decreasing their chance to hit with attacks by 2% and causing 48 Nature damage over 12 sec.",
+   "values": null,
+   "note": "single rank"
+  },
+  "vengeance": {
+   "name": "Vengeance",
+   "tree": "balance",
+   "ranks": 5,
+   "text": "Increases the critical strike damage bonus of your Arcane and Nature spells by {0}%.",
+   "values": [
+    20,
+    40,
+    60,
+    80,
+    100
+   ]
+  },
+  "improved_starfire": {
+   "name": "Improved Starfire",
+   "tree": "balance",
+   "ranks": 2,
+   "text": "Your Starfire spell has a {0}% chance to stun its target for {1} sec.",
+   "values": [
+    [
+     8,
+     3
+    ],
+    [
+     15,
+     3
+    ]
+   ]
+  },
+  "overgrowth": {
+   "name": "Overgrowth",
+   "tree": "balance",
+   "ranks": 2,
+   "text": "Increases the maximum number of targets you may have affected by Entangling Roots by {0}.",
+   "values": [
+    1,
+    2
+   ]
+  },
+  "nature_s_grace": {
+   "name": "Nature's Grace",
+   "tree": "balance",
+   "ranks": 1,
+   "text": "All non-periodic spell criticals grace you with a blessing of nature, increasing your spellcasting speed and reducing your global cooldown by 10% for 3 sec.",
+   "values": [
+    10
+   ],
+   "note": "single rank; the value filled in by hand per this directory README. A single-rank talent has no variable the importer can match, so its values come back null -- and this text states its 10% literally rather than through a {0} placeholder, so there was nothing to match either way. WITHOUT THIS the reaction effect reads no value and talentBuild drops it in SILENCE, which reads as an unmodelled talent that never said so. Its 3 seconds is a constant beside the aura for the same reason."
+  },
+  "eclipse": {
+   "name": "Eclipse",
+   "tree": "balance",
+   "ranks": 3,
+   "text": "Increases the critical strike chance of your Wrath spell by {0}%, and your Wrath spell reduces the cast time of your next {1} Starfire spells by {2} sec. Stores up to {3} charges. Lasts {4} sec.",
+   "values": [
+    [
+     7,
+     2,
+     0.17,
+     4,
+     15
+    ],
+    [
+     13,
+     2,
+     0.33,
+     4,
+     15
+    ],
+    [
+     20,
+     2,
+     0.5,
+     4,
+     15
+    ]
+   ]
+  },
+  "dreamstate": {
+   "name": "Dreamstate",
+   "tree": "balance",
+   "ranks": 5,
+   "text": "When you cast Innervate on a target other than yourself, you gain {0}% of the effect as well.",
+   "values": [
+    20,
+    40,
+    60,
+    80,
+    100
+   ]
+  },
+  "moonkin_form": {
+   "name": "Moonkin Form",
+   "tree": "balance",
+   "ranks": 1,
+   "text": "Transforms the Druid into Moonkin Form. While in this form, the armor contribution from items is increased by 360%, Omen of Clarity gains 100% increased chance to trigger, and all party members within 45 yards have their critical strike chance increased by 3%, exclusive with Leader of the Pack. The Moonkin cannot cast healing spells while shapeshifted.\n\nThe act of shapeshifting frees the caster of Polymorph and Movement Impairing effects.",
+   "values": [
+    [
+     360,
+     3,
+     10
+    ]
+   ],
+   "note": "single rank; the two figures filled in by hand per this directory README. A single-rank talent has no variable the importer can match, and this text states its numbers literally rather than through a {0} placeholder. Index 0 is the 360% armor from items, which is the only one an effect READS -- index 1 is the 3% party crit, which is carried for completeness and lives as PARTY_CRIT_AURA_PERCENT beside the aura in game/auras/druid.ts because the raid buff of the same name needs the same number. Index 2 is the 10% Arcane and Nature damage added at 1.60.1.71139 (\"increasing Arcane and Nature damage done by 10%\"), filled by hand for the same reason."
+  },
+  "ferocity": {
+   "name": "Ferocity",
+   "tree": "feral_combat",
+   "ranks": 5,
+   "text": "Reduces the cost of your Maul, Primal Bite, Swipe, Claw, and Rake abilities by {0} Rage or Energy.",
+   "values": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ]
+  },
+  "furor": {
+   "name": "Furor",
+   "tree": "feral_combat",
+   "ranks": 5,
+   "text": "Gives you a {0}% chance to gain {1} Rage when shapeshifting into Bear Form or Dire Bear Form. Shapeshifting into Cat Form restores {2}% of the Energy you had when last in Cat Form, plus {3} Energy per second spent outside Bear Form or Dire Bear Form, up to {4} Energy.",
+   "values": [
+    [
+     20,
+     10,
+     20,
+     2,
+     20
+    ],
+    [
+     40,
+     10,
+     40,
+     4,
+     40
+    ],
+    [
+     60,
+     10,
+     60,
+     6,
+     60
+    ],
+    [
+     80,
+     10,
+     80,
+     8,
+     80
+    ],
+    [
+     100,
+     10,
+     100,
+     10,
+     100
+    ]
+   ]
+  },
+  "feral_swiftness": {
+   "name": "Feral Swiftness",
+   "tree": "feral_combat",
+   "ranks": 2,
+   "text": "Increases your movement speed while in Cat Form by {0}%, and increases your chance to Dodge by {1}%.",
+   "values": [
+    [
+     15,
+     2
+    ],
+    [
+     30,
+     4
+    ]
+   ]
+  },
+  "feral_instinct": {
+   "name": "Feral Instinct",
+   "tree": "feral_combat",
+   "ranks": 3,
+   "text": "Increases damage done by your Swipe ability by {0}% and reduces the chance enemies have to detect you while Prowling as if you were {1} level higher.",
+   "values": [
+    [
+     10,
+     1
+    ],
+    [
+     20,
+     2
+    ],
+    [
+     30,
+     3
+    ]
+   ]
+  },
+  "brutal_impact": {
+   "name": "Brutal Impact",
+   "tree": "feral_combat",
+   "ranks": 2,
+   "text": "Increases the stun duration of your Bash and Pounce abilities by {0} sec and reduces the cooldown of Bash by {1} sec.",
+   "values": [
+    [
+     0.5,
+     15
+    ],
+    [
+     1,
+     30
+    ]
+   ]
+  },
+  "thick_hide": {
+   "name": "Thick Hide",
+   "tree": "feral_combat",
+   "ranks": 3,
+   "text": "While in Bear Form, Cat Form, Dire Bear Form, or Moonkin Form, you gain {0} additional base Armor per level and another {1} base Armor for each point of defense skill beyond five times your level. This amount can be further increased by multipliers from those forms.",
+   "values": [
+    [
+     1,
+     1
+    ],
+    [
+     2,
+     2
+    ],
+    [
+     3,
+     3
+    ]
+   ]
+  },
+  "shredding_attacks": {
+   "name": "Shredding Attacks",
+   "tree": "feral_combat",
+   "ranks": 3,
+   "text": "Reduces the Energy cost of your Shred ability by {0} and reduces the Rage cost of your Lacerate ability by {1}.",
+   "values": [
+    [
+     6,
+     1
+    ],
+    [
+     12,
+     2
+    ],
+    [
+     18,
+     3
+    ]
+   ]
+  },
+  "savage_fury": {
+   "name": "Savage Fury",
+   "tree": "feral_combat",
+   "ranks": 2,
+   "text": "Increases the damage caused by your Claw, Rake, Shred, Maul, and Swipe abilities by {0}%.",
+   "values": [
+    5,
+    10
+   ]
+  },
+  "feral_charge": {
+   "name": "Feral Charge",
+   "tree": "feral_combat",
+   "ranks": 1,
+   "text": "Requires Bear Form, Dire Bear Form\nCharge an enemy, immobilizing them and interrupting any spell they are casting for 4 sec.\n\nLeap behind an enemy.",
+   "values": null,
+   "note": "single rank"
+  },
+  "sharpened_claws": {
+   "name": "Sharpened Claws",
+   "tree": "feral_combat",
+   "ranks": 2,
+   "text": "Increases your critical strike chance while in Bear Form, Dire Bear Form, or Cat Form by {0}%.",
+   "values": [
+    3,
+    6
+   ]
+  },
+  "predatory_strikes": {
+   "name": "Predatory Strikes",
+   "tree": "feral_combat",
+   "ranks": 3,
+   "text": "Increases your melee Attack Power in Cat Form, Bear Form, and Dire Bear Form by {0}% of your level.",
+   "values": [
+    50,
+    100,
+    150
+   ]
+  },
+  "lacerate": {
+   "name": "Lacerate",
+   "tree": "feral_combat",
+   "ranks": 1,
+   "text": "Lacerates the enemy target, making them bleed for 20 damage over 15 sec plus 20% weapon damage per existing application of Lacerate on the target. Causes a high amount of threat. This effect stacks up to 5 times on the same target. Its threat multiplier is now 1.5 on its weapon damage and 2.3 on its bleed (both were 3.33).",
+   "values": null,
+   "note": "single rank"
+  },
+  "predatory_discipline": {
+   "name": "Predatory Discipline",
+   "tree": "feral_combat",
+   "ranks": 1,
+   "text": "Your Ferocious Bite ability no longer converts extra Energy into damage, but still deals extra damage based on your excess Energy.",
+   "values": null,
+   "note": "single rank"
+  },
+  "blood_frenzy": {
+   "name": "Blood Frenzy",
+   "tree": "feral_combat",
+   "ranks": 2,
+   "text": "Gives you a {0}% chance to gain an additional {1} Rage any time you get a critical strike while in Bear Form or Dire Bear Form. In addition, your non-periodic critical strikes from Cat Form abilities that generate Combo Points have a {2}% chance to add an additional Combo Point.",
+   "values": [
+    [
+     50,
+     5,
+     50
+    ],
+    [
+     100,
+     5,
+     100
+    ]
+   ]
+  },
+  "leader_of_the_pack": {
+   "name": "Leader of the Pack",
+   "tree": "feral_combat",
+   "ranks": 1,
+   "text": "While in Cat Form, Bear Form, or Dire Bear Form, the Leader of the Pack increases the Critical Strike chance of all party or raid members within 45 yards by 3%.",
+   "values": null,
+   "note": "single rank"
+  },
+  "natural_instinct": {
+   "name": "Natural Instinct",
+   "tree": "feral_combat",
+   "ranks": 2,
+   "text": "Increases the critical strike damage bonus of your melee abilities by {0}% and increases your spell healing by {1}% of your Intellect.",
+   "values": [
+    [
+     10,
+     12
+    ],
+    [
+     20,
+     25
+    ]
+   ]
+  },
+  "rend_and_tear": {
+   "name": "Rend and Tear",
+   "tree": "feral_combat",
+   "ranks": 5,
+   "text": "Increases damage done by your melee abilities on Bleeding targets by {0}%.",
+   "values": [
+    3,
+    6,
+    9,
+    12,
+    15
+   ]
+  },
+  "natural_reaction": {
+   "name": "Natural Reaction",
+   "tree": "feral_combat",
+   "ranks": 5,
+   "text": "Increases your dodge chance by {0}%, and gives you a {1}% chance to gain {2} Rage each time you dodge.",
+   "values": [
+    [
+     2,
+     20,
+     5
+    ],
+    [
+     4,
+     40,
+     5
+    ],
+    [
+     6,
+     60,
+     5
+    ],
+    [
+     8,
+     80,
+     5
+    ],
+    [
+     10,
+     100,
+     5
+    ]
+   ]
+  },
+  "primal_bite": {
+   "name": "Primal Bite",
+   "tree": "feral_combat",
+   "ranks": 1,
+   "text": "Bite the target, dealing 100% normal damage plus 42 and generating a high amount of threat. Its threat multiplier is now 2.1 (was 3).",
+   "values": null,
+   "note": "single rank"
+  },
+  "shifting_power": {
+   "name": "Shifting Power",
+   "tree": "feral_combat",
+   "ranks": 1,
+   "text": "Instantly convert 55% of base Mana into 40 Energy. Shifting Power's cost is reduced by effects that reduce the cost of Shapeshifting.",
+   "values": null,
+   "note": "single rank"
+  },
+  "nature_s_focus": {
+   "name": "Nature's Focus",
+   "tree": "restoration",
+   "ranks": 5,
+   "text": "Gives your Arcane and Nature spells a {0}% chance to not lose casting time when you take damage.",
+   "values": [
+    14,
+    28,
+    42,
+    56,
+    70
+   ]
+  },
+  "heart_of_the_wild": {
+   "name": "Heart of the Wild",
+   "tree": "restoration",
+   "ranks": 5,
+   "text": "Increases your Intellect by {0}%. In addition, while in Bear Form or Dire Bear Form your Stamina is increased by {1}% and while in Cat Form your Strength is increased by {2}%.",
+   "values": [
+    [
+     2,
+     4,
+     2
+    ],
+    [
+     4,
+     8,
+     4
+    ],
+    [
+     6,
+     12,
+     6
+    ],
+    [
+     8,
+     16,
+     8
+    ],
+    [
+     10,
+     20,
+     10
+    ]
+   ]
+  },
+  "naturalist": {
+   "name": "Naturalist",
+   "tree": "restoration",
+   "ranks": 5,
+   "text": "Reduces the cast time of your Healing Touch and Wild Growth spells by {0} sec and increases all damage you deal by {1}%.",
+   "values": [
+    [
+     0.1,
+     2
+    ],
+    [
+     0.2,
+     4
+    ],
+    [
+     0.3,
+     6
+    ],
+    [
+     0.4,
+     8
+    ],
+    [
+     0.5,
+     10
+    ]
+   ]
+  },
+  "reflection": {
+   "name": "Reflection",
+   "tree": "restoration",
+   "ranks": 3,
+   "text": "Allows {0}% of your Mana regeneration to continue while casting.",
+   "values": [
+    17,
+    33,
+    50
+   ]
+  },
+  "natural_shapeshifter": {
+   "name": "Natural Shapeshifter",
+   "tree": "restoration",
+   "ranks": 3,
+   "text": "Reduces the mana cost of all shapeshifting by {0}%.",
+   "values": [
+    10,
+    20,
+    30
+   ]
+  },
+  "subtlety": {
+   "name": "Subtlety",
+   "tree": "restoration",
+   "ranks": 3,
+   "text": "Reduces the threat generated by your Nature and Arcane spells by {0}%.",
+   "values": [
+    10,
+    20,
+    30
+   ]
+  },
+  "gift_of_nature": {
+   "name": "Gift of Nature",
+   "tree": "restoration",
+   "ranks": 5,
+   "text": "Increases the effect of all your healing spells by {0}%.",
+   "values": [
+    2,
+    4,
+    6,
+    8,
+    10
+   ]
+  },
+  "bloom": {
+   "name": "Bloom",
+   "tree": "restoration",
+   "ranks": 1,
+   "text": "When your Rejuvenation or Regrowth spell expires due to its duration, the target is instantly healed for an amount equal to 100% of your Spirit. If either spell expires due to being dispelled, the target is healed for 50% of your Spirit instead.",
+   "values": null,
+   "note": "single rank"
+  },
+  "tranquil_spirit": {
+   "name": "Tranquil Spirit",
+   "tree": "restoration",
+   "ranks": 5,
+   "text": "Reduces the mana cost of your Healing Touch and Tranquility spells by {0}%.",
+   "values": [
+    2,
+    4,
+    6,
+    8,
+    10
+   ]
+  },
+  "improved_rejuvenation": {
+   "name": "Improved Rejuvenation",
+   "tree": "restoration",
+   "ranks": 3,
+   "text": "Increases the effect of your Rejuvenation spell by {0}%.",
+   "values": [
+    5,
+    10,
+    15
+   ]
+  },
+  "swiftmend": {
+   "name": "Swiftmend",
+   "tree": "restoration",
+   "ranks": 1,
+   "text": "Instantly heals a target with your active Rejuvenation or Regrowth effect for an amount equal to the full duration of the periodic effect.",
+   "values": null,
+   "note": "single rank"
+  },
+  "nature_s_swiftness": {
+   "name": "Nature's Swiftness",
+   "tree": "restoration",
+   "ranks": 1,
+   "text": "When activated, your next Nature spell becomes an instant cast spell.",
+   "values": null,
+   "note": "single rank"
+  },
+  "living_spirit": {
+   "name": "Living Spirit",
+   "tree": "restoration",
+   "ranks": 3,
+   "text": "Increases your Spirit by {0}%.",
+   "values": [
+    5,
+    10,
+    15
+   ]
+  },
+  "improved_tranquility": {
+   "name": "Improved Tranquility",
+   "tree": "restoration",
+   "ranks": 2,
+   "text": "Reduces threat caused by Tranquility by {0}% and its cooldown by {1}%.",
+   "values": [
+    [
+     50,
+     30
+    ],
+    [
+     100,
+     60
+    ]
+   ]
+  },
+  "improved_regrowth": {
+   "name": "Improved Regrowth",
+   "tree": "restoration",
+   "ranks": 5,
+   "text": "Increases the critical effect chance of your Regrowth spell by {0}%.",
+   "values": [
+    10,
+    20,
+    30,
+    40,
+    50
+   ]
+  },
+  "wild_growth": {
+   "name": "Wild Growth",
+   "tree": "restoration",
+   "ranks": 1,
+   "text": "Heals the target and their party for 336 over 7 sec. Party members must be within 43.5 yards of target. The amount healed is applied quickly at first, and slows down as Wild Growth reaches its full duration.",
+   "values": null,
+   "note": "single rank"
+  }
+ }
+}

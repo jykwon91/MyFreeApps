@@ -29,3 +29,6 @@ apps/*/frontend/index.html text eol=lf
 
 # Run by bash on the server, and read byte-for-byte by the containers.
 infra/logging/** text eol=lf
+
+# Vendored SimForever: LF everywhere so patches apply on Windows; left out of GitHub's language stats.
+apps/mygamingassistant/sim/vendor/** text eol=lf linguist-vendored

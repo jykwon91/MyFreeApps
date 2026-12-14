@@ -1,0 +1,832 @@
+{
+ "class": "warlock",
+ "source": "https://foreverchanges.pro/talents/warlock",
+ "structure": "src/data/talents/warlock.json",
+ "talents": {
+  "improved_life_tap": {
+   "name": "Improved Life Tap",
+   "tree": "affliction",
+   "ranks": 2,
+   "text": "Increases the amount of Mana awarded by your Life Tap spell by {0}%.",
+   "values": [
+    10,
+    20
+   ]
+  },
+  "suppression": {
+   "name": "Suppression",
+   "tree": "affliction",
+   "ranks": 5,
+   "text": "Improves your chance to hit by {0}% and reduces all threat you generate by {1}%.",
+   "values": [
+    [
+     1,
+     4
+    ],
+    [
+     2,
+     8
+    ],
+    [
+     3,
+     12
+    ],
+    [
+     4,
+     16
+    ],
+    [
+     5,
+     20
+    ]
+   ]
+  },
+  "improved_corruption": {
+   "name": "Improved Corruption",
+   "tree": "affliction",
+   "ranks": 5,
+   "text": "Reduces the casting time of your Corruption spell by {0} sec and increases the damage it deals by {1}%.",
+   "values": [
+    [
+     0.4,
+     2
+    ],
+    [
+     0.8,
+     4
+    ],
+    [
+     1.2,
+     6
+    ],
+    [
+     1.6,
+     8
+    ],
+    [
+     2,
+     10
+    ]
+   ]
+  },
+  "grim_reach": {
+   "name": "Grim Reach",
+   "tree": "affliction",
+   "ranks": 2,
+   "text": "Increases the range of your Affliction spells by {0}%.",
+   "values": [
+    10,
+    20
+   ]
+  },
+  "soul_harvest": {
+   "name": "Soul Harvest",
+   "tree": "affliction",
+   "ranks": 2,
+   "text": "Killing a non-trivial target afflicted by your Drain Soul increases your Mana regeneration by {0}% for {1} sec and allows {2}% of normal Mana regeneration to continue while casting.",
+   "values": [
+    [
+     50,
+     10,
+     50
+    ],
+    [
+     100,
+     10,
+     100
+    ]
+   ]
+  },
+  "improved_drains": {
+   "name": "Improved Drains",
+   "tree": "affliction",
+   "ranks": 3,
+   "text": "Increases Health drained, damage done, or Mana drained by your Drain Life, Drain Soul, and Drain Mana spells by {0}%.",
+   "values": [
+    7,
+    13,
+    20
+   ]
+  },
+  "improved_bane_of_agony": {
+   "name": "Improved Bane of Agony",
+   "tree": "affliction",
+   "ranks": 2,
+   "text": "Increases the damage done by your Bane of Agony by {0}%.",
+   "values": [
+    5,
+    10
+   ]
+  },
+  "fel_concentration": {
+   "name": "Fel Concentration",
+   "tree": "affliction",
+   "ranks": 3,
+   "text": "Gives your Drain Life, Drain Mana, Drain Soul, and Wrack spells a {0}% chance to not lose casting time when you take damage.",
+   "values": [
+    23,
+    47,
+    70
+   ]
+  },
+  "amplify_curse": {
+   "name": "Amplify Curse",
+   "tree": "affliction",
+   "ranks": 1,
+   "text": "Increases the effect of your next Curse of Weakness or Bane of Agony by 50%, or your next Curse of Exhaustion by 20%. Lasts 30 sec.",
+   "values": null,
+   "note": "single rank"
+  },
+  "pandemic": {
+   "name": "Pandemic",
+   "tree": "affliction",
+   "ranks": 3,
+   "text": "Increases the critical strike damage bonus of your Corruption, Bane of Agony, Bane of Doom, Drain Soul, Drain Life, Siphon Life, and Wrack spells by {0}%.",
+   "values": [
+    33,
+    67,
+    100
+   ]
+  },
+  "malevolence": {
+   "name": "Malevolence",
+   "tree": "affliction",
+   "ranks": 5,
+   "text": "Increases the critical effect chance of your Shadow spells by {0}%.",
+   "values": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ]
+  },
+  "nightfall": {
+   "name": "Nightfall",
+   "tree": "affliction",
+   "ranks": 2,
+   "text": "Gives your Corruption, Drain Soul, Drain Life, and Wrack spells a {0}% chance to cause you to enter a Shadow Trance after damaging the opponent. The Shadow Trance reduces the casting time of your next Shadow Bolt spell by {1}%.",
+   "values": [
+    [
+     2,
+     100
+    ],
+    [
+     4,
+     100
+    ]
+   ]
+  },
+  "curse_of_exhaustion": {
+   "name": "Curse of Exhaustion",
+   "tree": "affliction",
+   "ranks": 1,
+   "text": "Reduces the target's movement speed by 30% for 12 sec. Only one Curse per Warlock can be active on any one target.",
+   "values": null,
+   "note": "single rank"
+  },
+  "siphon_life": {
+   "name": "Siphon Life",
+   "tree": "affliction",
+   "ranks": 1,
+   "text": "Transfers 11 health from the target to the caster every 3 sec. Lasts 30 sec.",
+   "values": null,
+   "note": "single rank"
+  },
+  "soul_siphon": {
+   "name": "Soul Siphon",
+   "tree": "affliction",
+   "ranks": 3,
+   "text": "Increases the damage done or health drained by your Drain Life, Drain Soul, and Wrack spells by {0}% per each of your other Affliction effects active on the target, up to a maximum increase of {1}%.",
+   "values": [
+    [
+     4,
+     12
+    ],
+    [
+     8,
+     24
+    ],
+    [
+     12,
+     36
+    ]
+   ]
+  },
+  "shadow_mastery": {
+   "name": "Shadow Mastery",
+   "tree": "affliction",
+   "ranks": 5,
+   "text": "Increases the damage dealt or life drained by your Shadow spells by {0}%.",
+   "values": [
+    2,
+    4,
+    6,
+    8,
+    10
+   ]
+  },
+  "wrack": {
+   "name": "Wrack",
+   "tree": "affliction",
+   "ranks": 1,
+   "text": "Tears the target apart from within, inflicting 86 Shadow damage every 1 sec and increasing the damage they take from your other Shadow damage over time effects by 10% for 6 sec.",
+   "values": null,
+   "note": "single rank"
+  },
+  "improved_health_funnel": {
+   "name": "Improved Health Funnel",
+   "tree": "demonology",
+   "ranks": 2,
+   "text": "Increases the amount of health transferred by your Health Funnel spell by {0}%, reduces its health cost by {1}%, and reduces all threat your Health Funnel generates by {2}%. Allows Health Funnel to be used regardless of your demon's health.",
+   "values": [
+    [
+     20,
+     15,
+     50
+    ],
+    [
+     40,
+     30,
+     100
+    ]
+   ]
+  },
+  "improved_imp": {
+   "name": "Improved Imp",
+   "tree": "demonology",
+   "ranks": 3,
+   "text": "Increases the damage of your Imp's Firebolt spell by {0}% and the effect of its Fire Shield spell by {1}%.",
+   "values": [
+    [
+     10,
+     10
+    ],
+    [
+     20,
+     20
+    ],
+    [
+     30,
+     30
+    ]
+   ]
+  },
+  "demonic_embrace": {
+   "name": "Demonic Embrace",
+   "tree": "demonology",
+   "ranks": 5,
+   "text": "Increases your total Stamina by {0}%.",
+   "values": [
+    3,
+    6,
+    9,
+    12,
+    15
+   ]
+  },
+  "unholy_power": {
+   "name": "Unholy Power",
+   "tree": "demonology",
+   "ranks": 5,
+   "text": "Increases all damage done by your Imp, Voidwalker, Succubus, Incubus, and Felhunter pets by {0}%.",
+   "values": [
+    2,
+    4,
+    6,
+    8,
+    10
+   ]
+  },
+  "demonic_aegis": {
+   "name": "Demonic Aegis",
+   "tree": "demonology",
+   "ranks": 2,
+   "text": "Increases the effectiveness of your Demon Skin and Demon Armor spells by {0}%.",
+   "values": [
+    15,
+    30
+   ]
+  },
+  "improved_voidwalker": {
+   "name": "Improved Voidwalker",
+   "tree": "demonology",
+   "ranks": 3,
+   "text": "Increases the effectiveness of your Voidwalker's Torment, Consume Shadows, Sacrifice, and Suffering spells by {0}%.",
+   "values": [
+    10,
+    20,
+    30
+   ]
+  },
+  "fel_vitality": {
+   "name": "Fel Vitality",
+   "tree": "demonology",
+   "ranks": 3,
+   "text": "Increases the maximum health and Mana of your Imp, Voidwalker, Succubus, Incubus, and Felhunter by {0}%, and increases your maximum Mana by {1}%.",
+   "values": [
+    [
+     5,
+     5
+    ],
+    [
+     10,
+     10
+    ],
+    [
+     15,
+     15
+    ]
+   ]
+  },
+  "demonic_energies": {
+   "name": "Demonic Energies",
+   "tree": "demonology",
+   "ranks": 2,
+   "text": "You heal your pet for {0}% of all spell damage you deal. When you gain Mana from Life Tap, your summoned demon gains {1}% of the Mana you gain.",
+   "values": [
+    [
+     8,
+     50
+    ],
+    [
+     15,
+     100
+    ]
+   ]
+  },
+  "improved_sayaad": {
+   "name": "Improved Sayaad",
+   "tree": "demonology",
+   "ranks": 3,
+   "text": "Increases the effect of your Succubus' and Incubus' Lash of Pain and Soothing Kiss spells by {0}%, and increases the duration of your Succubus' and Incubus' Seduction and Lesser Invisibility spells by {1}%.",
+   "values": [
+    [
+     10,
+     10
+    ],
+    [
+     20,
+     20
+    ],
+    [
+     30,
+     30
+    ]
+   ]
+  },
+  "demonic_sacrifice": {
+   "name": "Demonic Sacrifice",
+   "tree": "demonology",
+   "ranks": 1,
+   "text": "When activated, sacrifices your summoned Demon to enhance the opposing aspect of your power, granting you an effect that lasts 2 hr. The effect is canceled if any Demon is summoned.\n\nImp: Increases your Shadow damage by 15%.\n\nVoidwalker: Restores 2% of your total Mana every 4 sec.\n\nSuccubus/Incubus: Increases your Fire damage by 15%.\n\nFelhunter: Restores 3% of your total Health every 4 sec.",
+   "values": null,
+   "note": "single rank"
+  },
+  "master_summoner": {
+   "name": "Master Summoner",
+   "tree": "demonology",
+   "ranks": 2,
+   "text": "Reduces the casting time of your Imp, Voidwalker, Succubus, Incubus, and Felhunter Summoning spells by {0} sec and the Mana cost by {1}%.",
+   "values": [
+    [
+     2,
+     20
+    ],
+    [
+     4,
+     40
+    ]
+   ]
+  },
+  "decimation": {
+   "name": "Decimation",
+   "tree": "demonology",
+   "ranks": 2,
+   "text": "Reduces the cooldown of your Soul Fire spell by {0}%. When you cast Shadow Bolt or Searing Pain on an enemy below {1}% health, they deal {2}% increased damage, and for the next {3} sec your Soul Fire spell has its cast time reduced by {4}% and costs no Soul Shards.",
+   "values": [
+    [
+     45,
+     35,
+     3,
+     10,
+     20
+    ],
+    [
+     90,
+     35,
+     6,
+     10,
+     40
+    ]
+   ]
+  },
+  "fel_domination": {
+   "name": "Fel Domination",
+   "tree": "demonology",
+   "ranks": 1,
+   "text": "Your next Imp, Voidwalker, Succubus, Incubus, or Felhunter Summon spell has its casting time reduced by 5.5 sec and its Mana cost reduced by 50%.",
+   "values": null,
+   "note": "single rank"
+  },
+  "demonic_brand": {
+   "name": "Demonic Brand",
+   "tree": "demonology",
+   "ranks": 3,
+   "text": "Your Searing Pain generates {0}% less threat and brands the target for {1} sec. Your pet's next {2} attacks against the target deal {3} to {4} Fire or Shadow damage based on the pet. If Shadow damage is dealt, it has high threat.",
+   "values": [
+    [
+     17,
+     10,
+     2,
+     1,
+     1
+    ],
+    [
+     33,
+     10,
+     4,
+     1,
+     1
+    ],
+    [
+     50,
+     10,
+     6,
+     1,
+     1
+    ]
+   ]
+  },
+  "improved_felhunter": {
+   "name": "Improved Felhunter",
+   "tree": "demonology",
+   "ranks": 3,
+   "text": "Increases the Attack Power reduction of your Felhunter's Tainted Blood, the healing of its Devour Magic, and the detection level of its Paranoia by {0}%, and reduces the cooldown of its Spell Lock by {1} sec.",
+   "values": [
+    [
+     10,
+     2
+    ],
+    [
+     20,
+     4
+    ],
+    [
+     30,
+     6
+    ]
+   ]
+  },
+  "soul_link": {
+   "name": "Soul Link",
+   "tree": "demonology",
+   "ranks": 1,
+   "text": "When active, 30% of all damage taken by the caster is taken by your Imp, Voidwalker, Succubus, Incubus, or Felhunter Demon instead. In addition, both the Demon and the master will inflict 3% more damage. Lasts as long as the Demon is active.",
+   "values": [
+    3
+   ],
+   "note": "single rank; \"3% more damage\", hand-filled from the text"
+  },
+  "demonic_knowledge": {
+   "name": "Demonic Knowledge",
+   "tree": "demonology",
+   "ranks": 3,
+   "text": "Increases your spell damage and your Demon pet's spell damage by up to {0}% of your level while you have a summoned Demon pet active.",
+   "values": [
+    33,
+    67,
+    100
+   ]
+  },
+  "master_demonologist": {
+   "name": "Master Demonologist",
+   "tree": "demonology",
+   "ranks": 5,
+   "text": "Grants both the Warlock and the summoned demon an effect as long as that demon is active.\n\nImp - Increases Fire damage done by {0}%.\n\nVoidwalker - Reduces Physical damage taken by {1}%.\n\nSuccubus/Incubus - Increases Shadow damage done by {2}%.\n\nFelhunter - Reduces Magic damage taken by {3}%.",
+   "values": [
+    [
+     2,
+     2,
+     2,
+     2
+    ],
+    [
+     4,
+     4,
+     4,
+     4
+    ],
+    [
+     6,
+     6,
+     6,
+     6
+    ],
+    [
+     8,
+     8,
+     8,
+     8
+    ],
+    [
+     10,
+     10,
+     10,
+     10
+    ]
+   ]
+  },
+  "demonic_pact": {
+   "name": "Demonic Pact",
+   "tree": "demonology",
+   "ranks": 1,
+   "text": "Your Demonic Sacrifice effect is no longer cancelled by summoning a different Demon pet. Resummoning the sacrificed pet will still cancel the effect.",
+   "values": null,
+   "note": "single rank"
+  },
+  "destructive_reach": {
+   "name": "Destructive Reach",
+   "tree": "destruction",
+   "ranks": 2,
+   "text": "Increases the range of your Destruction spells by {0}%.",
+   "values": [
+    10,
+    20
+   ]
+  },
+  "improved_shadow_bolt": {
+   "name": "Improved Shadow Bolt",
+   "tree": "destruction",
+   "ranks": 5,
+   "text": "Your Shadow Bolt critical strikes increase Shadow damage taken by the target from your attacks by {0}% for {1} sec.",
+   "values": [
+    [
+     4,
+     12
+    ],
+    [
+     8,
+     12
+    ],
+    [
+     12,
+     12
+    ],
+    [
+     16,
+     12
+    ],
+    [
+     20,
+     12
+    ]
+   ]
+  },
+  "bane": {
+   "name": "Bane",
+   "tree": "destruction",
+   "ranks": 5,
+   "text": "Reduces the casting time of your Shadow Bolt, Immolate, and Incinerate spells by {0} sec and your Soul Fire spell by {1} sec.",
+   "values": [
+    [
+     0.1,
+     0.4
+    ],
+    [
+     0.2,
+     0.8
+    ],
+    [
+     0.3,
+     1.2
+    ],
+    [
+     0.4,
+     1.6
+    ],
+    [
+     0.5,
+     2
+    ]
+   ]
+  },
+  "molten_skin": {
+   "name": "Molten Skin",
+   "tree": "destruction",
+   "ranks": 5,
+   "text": "Reduces all damage taken by {0}%.",
+   "values": [
+    2,
+    4,
+    6,
+    8,
+    10
+   ]
+  },
+  "cataclysm": {
+   "name": "Cataclysm",
+   "tree": "destruction",
+   "ranks": 3,
+   "text": "Reduces the Mana cost of your Destruction spells by {0}%.",
+   "values": [
+    3,
+    6,
+    10
+   ]
+  },
+  "aftermath": {
+   "name": "Aftermath",
+   "tree": "destruction",
+   "ranks": 5,
+   "text": "Increases the initial damage of your Immolate spell by {0}% and your Conflagrate spell has a {1}% chance to Daze the target, reducing the target's movement speed by {2}% for {3} sec.",
+   "values": [
+    [
+     10,
+     20,
+     50,
+     5
+    ],
+    [
+     20,
+     40,
+     50,
+     5
+    ],
+    [
+     30,
+     60,
+     50,
+     5
+    ],
+    [
+     40,
+     80,
+     50,
+     5
+    ],
+    [
+     50,
+     100,
+     50,
+     5
+    ]
+   ]
+  },
+  "ruin": {
+   "name": "Ruin",
+   "tree": "destruction",
+   "ranks": 5,
+   "text": "Increases the critical strike damage bonus of your Destruction spells by {0}%.",
+   "values": [
+    20,
+    40,
+    60,
+    80,
+    100
+   ]
+  },
+  "shadowburn": {
+   "name": "Shadowburn",
+   "tree": "destruction",
+   "ranks": 1,
+   "text": "Instantly blasts the target for 65 to 74 Shadow damage. If a non-trivial target dies within 8 sec of being hit with Shadowburn, the caster gains a Soul Shard.",
+   "values": null,
+   "note": "single rank"
+  },
+  "intensity": {
+   "name": "Intensity",
+   "tree": "destruction",
+   "ranks": 3,
+   "text": "Gives your Destruction spells a {0}% chance to not lose casting time when you take damage.",
+   "values": [
+    23,
+    47,
+    70
+   ]
+  },
+  "agonizing_flames": {
+   "name": "Agonizing Flames",
+   "tree": "destruction",
+   "ranks": 3,
+   "text": "Increases the critical strike chance of your Searing Pain spell by {0}% and the damage done by all your Destruction spells by {1}%.",
+   "values": [
+    [
+     3,
+     3
+    ],
+    [
+     7,
+     7
+    ],
+    [
+     10,
+     10
+    ]
+   ]
+  },
+  "conflagrate": {
+   "name": "Conflagrate",
+   "tree": "destruction",
+   "ranks": 1,
+   "text": "Ignites a target that is already afflicted by your Immolate spell, dealing 88 to 111 Fire damage and consuming your Immolate effect.",
+   "values": null,
+   "note": "single rank"
+  },
+  "pyroclasm": {
+   "name": "Pyroclasm",
+   "tree": "destruction",
+   "ranks": 2,
+   "text": "Gives your Soul Fire spell a {0}% chance to Stun the target for {1} sec, and your Rain of Fire and Hellfire spells a {2}% chance over their duration to Stun targets they damage for {3} sec.",
+   "values": [
+    [
+     13,
+     3,
+     13,
+     3
+    ],
+    [
+     26,
+     3,
+     26,
+     3
+    ]
+   ]
+  },
+  "bane_of_havoc": {
+   "name": "Bane of Havoc",
+   "tree": "destruction",
+   "ranks": 1,
+   "text": "Afflicts the target for 5 min, causing 15% of all damage done by the Warlock to other targets to also be dealt to the cursed target. Bane of Havoc is limited to 1 target, and only one Bane per Warlock can be active on any one target.",
+   "values": null,
+   "note": "single rank"
+  },
+  "fire_and_brimstone": {
+   "name": "Fire and Brimstone",
+   "tree": "destruction",
+   "ranks": 3,
+   "text": "Increases the critical strike chance of your Conflagrate spell by {0}%.",
+   "values": [
+    8,
+    17,
+    25
+   ]
+  },
+  "shadow_and_flame": {
+   "name": "Shadow and Flame",
+   "tree": "destruction",
+   "ranks": 5,
+   "text": "Hitting an enemy with Conflagrate increases all Shadow damage you deal by {0}% for {1} sec, and hitting an enemy with Shadowburn increases all Fire damage you deal by {2}% for {3} sec. In addition, Conflagrate has a {4}% chance not to consume Immolate, and Shadowburn has a {5}% chance to instantly refund a Soul Shard.",
+   "values": [
+    [
+     4,
+     20,
+     4,
+     20,
+     20,
+     20
+    ],
+    [
+     8,
+     20,
+     8,
+     20,
+     40,
+     40
+    ],
+    [
+     12,
+     20,
+     12,
+     20,
+     60,
+     60
+    ],
+    [
+     16,
+     20,
+     16,
+     20,
+     80,
+     80
+    ],
+    [
+     20,
+     20,
+     20,
+     20,
+     100,
+     100
+    ]
+   ]
+  },
+  "incinerate": {
+   "name": "Incinerate",
+   "tree": "destruction",
+   "ranks": 1,
+   "text": "Deals 100 to 114 Fire damage to your target and an additional 25% damage if the target is afflicted by Immolate.",
+   "values": null,
+   "note": "single rank"
+  }
+ }
+}

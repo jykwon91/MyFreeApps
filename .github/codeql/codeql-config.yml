@@ -21,6 +21,8 @@ paths-ignore:
   - "**/build/**"
   - "**/node_modules/**"
   - "**/.venv/**"
+  # Third-party source kept as published; fixes go upstream or into its patches/.
+  - "apps/mygamingassistant/sim/vendor/**"
   # Two MyBookkeeper files with intentional design choices that CodeQL flags as
   # high-severity but are by-design. Documented per file:
   #

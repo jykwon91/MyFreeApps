@@ -120,6 +120,35 @@ class TestMgaFrontendOnlyPr:
         assert json.loads(flags["codeql_languages"]) == ["javascript-typescript"]
 
 
+class TestMgaSim:
+    """apps/mygamingassistant/sim ships in no web image yet, so it has a CI of its own and must
+    not start the website CI, whose push run is what deploys the app."""
+
+    @pytest.mark.parametrize(
+        "changed",
+        [
+            "apps/mygamingassistant/sim/tests/protWarriorSmoke.test.ts",
+            "apps/mygamingassistant/sim/vendor/simforever/src/simulator/index.ts",
+            "apps/mygamingassistant/sim/package-lock.json",
+        ],
+    )
+    def test_a_sim_change_runs_the_sim_ci_and_not_the_website_ci(self, changed: str) -> None:
+        flags = _flags(changed)
+        assert flags["mygamingassistant_sim"] == "true"
+        assert flags["mygamingassistant"] == "false"
+
+    def test_a_website_change_does_not_start_the_sim_ci(self) -> None:
+        assert _flags("apps/mygamingassistant/frontend/src/App.tsx")["mygamingassistant_sim"] == "false"
+
+    @pytest.mark.parametrize(
+        ("workflow", "area"),
+        [("ci-mygamingassistant.yml", "mygamingassistant"), ("ci-mygamingassistant-sim.yml", "mygamingassistant_sim")],
+    )
+    def test_main_pushes_use_the_paths_prs_do(self, workflow: str, area: str) -> None:
+        push_paths = yaml.safe_load((_WORKFLOWS / workflow).read_text(encoding="utf-8"))[True]["push"]["paths"]
+        assert sorted(push_paths) == sorted(_ci.PATH_RULES[area])
+
+
 class TestSharedPackageChange:
     def test_a_shared_backend_change_reaches_every_web_app_and_python_checks(self) -> None:
         flags = _flags("packages/shared-backend/platform_shared/foo.py")

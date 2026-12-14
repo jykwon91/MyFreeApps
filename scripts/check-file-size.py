@@ -46,6 +46,9 @@ EXCLUDED_DIRS = frozenset(
     }
 )
 
+# Third-party source kept as published (not ours to split). Paths from the repo root.
+VENDORED_PREFIXES = ("apps/mygamingassistant/sim/vendor/",)
+
 # Path segments that indicate a test file (checked against the full path,
 # normalised to forward slashes).
 EXCLUDED_PATH_PARTS = (
@@ -132,7 +135,7 @@ def iter_source_files(repo_root: Path) -> list[str]:
                     continue
                 abs_path = Path(root) / fname
                 rel_path = abs_path.relative_to(repo_root).as_posix()
-                if is_test_file(rel_path):
+                if is_test_file(rel_path) or rel_path.startswith(VENDORED_PREFIXES):
                     continue
                 results.append(rel_path)
     return results

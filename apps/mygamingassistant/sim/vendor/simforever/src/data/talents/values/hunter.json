@@ -1,0 +1,735 @@
+{
+ "class": "hunter",
+ "source": "https://foreverchanges.pro/talents/hunter",
+ "structure": "src/data/talents/hunter.json",
+ "talents": {
+  "deadly_aspects": {
+   "name": "Deadly Aspects",
+   "tree": "beast_mastery",
+   "ranks": 5,
+   "text": "While Aspect of the Hawk is active, Auto Shot has a {0}% chance of increasing ranged attack speed by {1}% for {2} sec. While Aspect of the Beast is active, all melee auto attacks have a {3}% chance of increasing melee attack speed by {4}% for {5} sec.",
+   "values": [
+    [
+     2,
+     30,
+     12,
+     2,
+     30,
+     12
+    ],
+    [
+     4,
+     30,
+     12,
+     4,
+     30,
+     12
+    ],
+    [
+     6,
+     30,
+     12,
+     6,
+     30,
+     12
+    ],
+    [
+     8,
+     30,
+     12,
+     8,
+     30,
+     12
+    ],
+    [
+     10,
+     30,
+     12,
+     10,
+     30,
+     12
+    ]
+   ]
+  },
+  "endurance_training": {
+   "name": "Endurance Training",
+   "tree": "beast_mastery",
+   "ranks": 5,
+   "text": "Increases the Health and Armor of your pets by {0}%.",
+   "values": [
+    3,
+    6,
+    9,
+    12,
+    15
+   ]
+  },
+  "focused_fire": {
+   "name": "Focused Fire",
+   "tree": "beast_mastery",
+   "ranks": 2,
+   "text": "Increases all damage you and your pet deal by {0}% while your pet is active.",
+   "values": [
+    1,
+    2
+   ]
+  },
+  "improved_aspect_of_the_monkey": {
+   "name": "Improved Aspect of the Monkey",
+   "tree": "beast_mastery",
+   "ranks": 3,
+   "text": "Increases the Dodge bonus of your Aspect of the Monkey by {0}%. Additionally, your pet gains {1}% of the effect of your Aspect of the Monkey ability.",
+   "values": [
+    [
+     2,
+     50
+    ],
+    [
+     4,
+     50
+    ],
+    [
+     6,
+     50
+    ]
+   ]
+  },
+  "improved_revive_pet": {
+   "name": "Improved Revive Pet",
+   "tree": "beast_mastery",
+   "ranks": 2,
+   "text": "Revive Pet's casting time is reduced by {0} sec, mana cost is reduced by {1}%, and increases the health your pet returns with by an additional {2}%.",
+   "values": [
+    [
+     3,
+     20,
+     15
+    ],
+    [
+     6,
+     40,
+     30
+    ]
+   ]
+  },
+  "pathfinding": {
+   "name": "Pathfinding",
+   "tree": "beast_mastery",
+   "ranks": 2,
+   "text": "Increases the speed bonus of your Aspect of the Cheetah and Aspect of the Pack by {0}%.",
+   "values": [
+    3,
+    6
+   ]
+  },
+  "bestial_swiftness": {
+   "name": "Bestial Swiftness",
+   "tree": "beast_mastery",
+   "ranks": 1,
+   "text": "Increases the movement speed of your pets by 30%.",
+   "values": null,
+   "note": "single rank"
+  },
+  "unleashed_fury": {
+   "name": "Unleashed Fury",
+   "tree": "beast_mastery",
+   "ranks": 5,
+   "text": "Increases the damage done by your pets and hawks by {0}%.",
+   "values": [
+    3,
+    6,
+    9,
+    12,
+    15
+   ]
+  },
+  "improved_mend_pet": {
+   "name": "Improved Mend Pet",
+   "tree": "beast_mastery",
+   "ranks": 2,
+   "text": "Gives your Mend Pet spell a {0}% chance of cleansing {1} Curse, Disease, Magic, or Poison effect from your pet each time it heals and reduces the Mana cost by {2}%.",
+   "values": [
+    [
+     15,
+     1,
+     10
+    ],
+    [
+     50,
+     1,
+     20
+    ]
+   ]
+  },
+  "ferocity": {
+   "name": "Ferocity",
+   "tree": "beast_mastery",
+   "ranks": 5,
+   "text": "Increases the critical strike chance of your pets and hawks by {0}%.",
+   "values": [
+    2,
+    4,
+    6,
+    8,
+    10
+   ]
+  },
+  "summon_hawk": {
+   "name": "Summon Hawk",
+   "tree": "beast_mastery",
+   "ranks": 1,
+   "text": "Command a hawk to dive-bomb your targeted enemy, dealing 25 Physical damage and continuing its assault for 18 sec. Only 2 hawks can be active at once. Summon Hawk shares its cooldown with Arcane Shot.",
+   "values": null,
+   "note": "single rank"
+  },
+  "spirit_bond": {
+   "name": "Spirit Bond",
+   "tree": "beast_mastery",
+   "ranks": 2,
+   "text": "While your pet is active, you and your pet will regenerate {0}% of total health every {1} sec.",
+   "values": [
+    [
+     1,
+     10
+    ],
+    [
+     1,
+     5
+    ]
+   ]
+  },
+  "intimidation": {
+   "name": "Intimidation",
+   "tree": "beast_mastery",
+   "ranks": 1,
+   "text": "Command your pet to Stun the target for 3 sec on its next successful attack, which also gains 100% increased critical strike chance. Generates high threat.",
+   "values": null,
+   "note": "single rank"
+  },
+  "bestial_discipline": {
+   "name": "Bestial Discipline",
+   "tree": "beast_mastery",
+   "ranks": 2,
+   "text": "Increases the Focus regeneration of your pets by {0}% and allows {1}% of your Mana regeneration to continue while casting.",
+   "values": [
+    [
+     10,
+     25
+    ],
+    [
+     20,
+     50
+    ]
+   ]
+  },
+  "frenzy": {
+   "name": "Frenzy",
+   "tree": "beast_mastery",
+   "ranks": 5,
+   "text": "Gives your pet a {0}% chance to gain a {1}% attack speed increase for {2} sec after dealing a critical strike.",
+   "values": [
+    [
+     20,
+     30,
+     8
+    ],
+    [
+     40,
+     30,
+     8
+    ],
+    [
+     60,
+     30,
+     8
+    ],
+    [
+     80,
+     30,
+     8
+    ],
+    [
+     100,
+     30,
+     8
+    ]
+   ]
+  },
+  "bestial_wrath": {
+   "name": "Bestial Wrath",
+   "tree": "beast_mastery",
+   "ranks": 1,
+   "text": "Send your pet into a rage causing 50% additional damage for 18 sec. While enraged, the beast does not feel pity or remorse or fear and it cannot be stopped unless killed.",
+   "values": null,
+   "note": "single rank"
+  },
+  "hawk_eye": {
+   "name": "Hawk Eye",
+   "tree": "marksmanship",
+   "ranks": 3,
+   "text": "Increases the range of your ranged weapons by {0} yards.",
+   "values": [
+    2,
+    4,
+    6
+   ]
+  },
+  "improved_concussive_shot": {
+   "name": "Improved Concussive Shot",
+   "tree": "marksmanship",
+   "ranks": 5,
+   "text": "Gives your Concussive Shot a {0}% chance to stun the target for {1} sec.",
+   "values": [
+    [
+     4,
+     3
+    ],
+    [
+     8,
+     3
+    ],
+    [
+     12,
+     3
+    ],
+    [
+     16,
+     3
+    ],
+    [
+     20,
+     3
+    ]
+   ]
+  },
+  "lethal_attacks": {
+   "name": "Lethal Attacks",
+   "tree": "marksmanship",
+   "ranks": 5,
+   "text": "Increases your critical strike chance with all attacks by {0}%.",
+   "values": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ]
+  },
+  "improved_stings": {
+   "name": "Improved Stings",
+   "tree": "marksmanship",
+   "ranks": 3,
+   "text": "Increases the damage of your Serpent Sting ability by {0}%, reduces the cooldown of your Viper Sting ability by {1} sec, and increases the duration of your Scorpid Sting ability by {2} sec.",
+   "values": [
+    [
+     6,
+     2,
+     15
+    ],
+    [
+     13,
+     4,
+     30
+    ],
+    [
+     20,
+     6,
+     45
+    ]
+   ]
+  },
+  "efficiency": {
+   "name": "Efficiency",
+   "tree": "marksmanship",
+   "ranks": 5,
+   "text": "Reduces the Mana cost of your Shots, Stings, and melee abilities by {0}%.",
+   "values": [
+    3,
+    6,
+    9,
+    12,
+    15
+   ]
+  },
+  "careful_aim": {
+   "name": "Careful Aim",
+   "tree": "marksmanship",
+   "ranks": 5,
+   "text": "Increases your Attack Power by {0}% of your Intellect.",
+   "values": [
+    20,
+    40,
+    60,
+    80,
+    100
+   ]
+  },
+  "rapid_killing": {
+   "name": "Rapid Killing",
+   "tree": "marksmanship",
+   "ranks": 2,
+   "text": "Reduces the cooldown on your Rapid Fire ability by {0} min. In addition, when you kill a non-trivial enemy or it dies while afflicted by your Serpent Sting, you gain Rapid Killing, increasing the damage of your next Shot ability within {1} sec by {2}%.",
+   "values": [
+    [
+     1,
+     20,
+     10
+    ],
+    [
+     2,
+     20,
+     20
+    ]
+   ]
+  },
+  "improved_arcane_shot": {
+   "name": "Improved Arcane Shot",
+   "tree": "marksmanship",
+   "ranks": 5,
+   "text": "Reduces the cooldown of your Arcane Shot by {0} sec. Does not affect the cooldown of abilities which share a cooldown with Arcane Shot.",
+   "values": [
+    0.3,
+    0.6,
+    0.9,
+    1.2,
+    1.5
+   ]
+  },
+  "lone_wolf": {
+   "name": "Lone Wolf",
+   "tree": "marksmanship",
+   "ranks": 1,
+   "text": "You deal 15% increased damage with all attacks while you do not have an active pet.",
+   "values": null,
+   "note": "single rank"
+  },
+  "trueshot_aura": {
+   "name": "Trueshot Aura",
+   "tree": "marksmanship",
+   "ranks": 1,
+   "text": "Increases the Ranged Attack Power of party or raid members within 45 yds by 15.",
+   "values": null,
+   "note": "single rank"
+  },
+  "mortal_shots": {
+   "name": "Mortal Shots",
+   "tree": "marksmanship",
+   "ranks": 5,
+   "text": "Increases the critical strike damage bonus on all ranged abilities by {0}%.",
+   "values": [
+    6,
+    12,
+    18,
+    24,
+    30
+   ]
+  },
+  "rapid_recuperation": {
+   "name": "Rapid Recuperation",
+   "tree": "marksmanship",
+   "ranks": 2,
+   "text": "Afflicting a target with Serpent Sting allows {0}% of your Mana Regeneration to continue while casting for {1} sec, increased to {2}% when Rapid Killing is consumed.",
+   "values": [
+    [
+     25,
+     15,
+     50
+    ],
+    [
+     50,
+     15,
+     100
+    ]
+   ]
+  },
+  "barrage": {
+   "name": "Barrage",
+   "tree": "marksmanship",
+   "ranks": 3,
+   "text": "Increases the damage done by your Multi-Shot, Aimed Shot, and Volley abilities by {0}%.",
+   "values": [
+    5,
+    10,
+    15
+   ]
+  },
+  "scatter_shot": {
+   "name": "Scatter Shot",
+   "tree": "marksmanship",
+   "ranks": 1,
+   "text": "A short-range shot that deals 50% weapon damage and disorients the target for 4 sec. Any damage caused will remove the effect. Turns off your attack when used.",
+   "values": null,
+   "note": "single rank"
+  },
+  "ranged_weapon_specialization": {
+   "name": "Ranged Weapon Specialization",
+   "tree": "marksmanship",
+   "ranks": 5,
+   "text": "Increases the damage you deal with ranged weapons by {0}%.",
+   "values": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ]
+  },
+  "sniper_shot": {
+   "name": "Sniper Shot",
+   "tree": "marksmanship",
+   "ranks": 1,
+   "text": "A long-range shot that deals ranged damage plus 320 and increases the range of your next 3 Shots by 10 yards for 10 sec.",
+   "values": null,
+   "note": "single rank"
+  },
+  "improved_tracking": {
+   "name": "Improved Tracking",
+   "tree": "survival",
+   "ranks": 5,
+   "text": "While tracking Beasts, Demons, Dragonkin, Elementals, Giants, Humanoids, or Undead, all damage you deal to the tracked creature type is increased by {0}%.",
+   "values": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ]
+  },
+  "deflection": {
+   "name": "Deflection",
+   "tree": "survival",
+   "ranks": 5,
+   "text": "Increases your Parry chance by {0}%.",
+   "values": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ]
+  },
+  "entrapment": {
+   "name": "Entrapment",
+   "tree": "survival",
+   "ranks": 5,
+   "text": "When your traps are triggered, all affected targets are Entrapped, preventing them from moving for {0} sec.",
+   "values": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ]
+  },
+  "savage_strikes": {
+   "name": "Savage Strikes",
+   "tree": "survival",
+   "ranks": 2,
+   "text": "Increases the critical strike chance of all your melee abilities by {0}%.",
+   "values": [
+    2,
+    4
+   ]
+  },
+  "survivalist": {
+   "name": "Survivalist",
+   "tree": "survival",
+   "ranks": 5,
+   "text": "Increases your total Health by {0}%.",
+   "values": [
+    2,
+    4,
+    6,
+    8,
+    10
+   ]
+  },
+  "improved_wing_clip": {
+   "name": "Improved Wing Clip",
+   "tree": "survival",
+   "ranks": 3,
+   "text": "Gives your Wing Clip ability a {0}% chance to immobilize the target for {1} sec.",
+   "values": [
+    [
+     7,
+     5
+    ],
+    [
+     13,
+     5
+    ],
+    [
+     20,
+     5
+    ]
+   ]
+  },
+  "clever_traps": {
+   "name": "Clever Traps",
+   "tree": "survival",
+   "ranks": 2,
+   "text": "Increases the duration of Freezing and Frost trap effects by {0}% and the damage of Immolation and Explosive trap effects by {1}%.",
+   "values": [
+    [
+     15,
+     15
+    ],
+    [
+     30,
+     30
+    ]
+   ]
+  },
+  "surefooted": {
+   "name": "Surefooted",
+   "tree": "survival",
+   "ranks": 3,
+   "text": "Increases your hit chance by {0}% and reduces the duration of movement impairing effects on you by {1}%.",
+   "values": [
+    [
+     1,
+     10
+    ],
+    [
+     2,
+     20
+    ],
+    [
+     3,
+     30
+    ]
+   ]
+  },
+  "deterrence": {
+   "name": "Deterrence",
+   "tree": "survival",
+   "ranks": 1,
+   "text": "When activated, increases your Dodge and Parry chance by 25% for 10 sec.",
+   "values": null,
+   "note": "single rank"
+  },
+  "survival_tactics": {
+   "name": "Survival Tactics",
+   "tree": "survival",
+   "ranks": 2,
+   "text": "Increases your chance to hit with your Trap and Feign Death abilities by {0}%.",
+   "values": [
+    5,
+    10
+   ]
+  },
+  "predator_s_edge": {
+   "name": "Predator's Edge",
+   "tree": "survival",
+   "ranks": 5,
+   "text": "Increases your melee ability critical strike damage by {0}% and your Off Hand weapon damage by {1}%.",
+   "values": [
+    [
+     6,
+     10
+    ],
+    [
+     12,
+     20
+    ],
+    [
+     18,
+     30
+    ],
+    [
+     24,
+     40
+    ],
+    [
+     30,
+     50
+    ]
+   ]
+  },
+  "counterattack": {
+   "name": "Counterattack",
+   "tree": "survival",
+   "ranks": 1,
+   "text": "A strike that becomes active after parrying an opponent's attack. This attack deals 50% weapon damage plus 26 and immobilizes the target for 5 sec. Counterattack cannot be blocked, dodged, or parried.",
+   "values": null,
+   "note": "single rank"
+  },
+  "resourcefulness": {
+   "name": "Resourcefulness",
+   "tree": "survival",
+   "ranks": 2,
+   "text": "Reduces the Mana cost of your Trap and melee abilities by {0}%, and grants your melee and ranged ability Critical Strikes a {1}% chance to allow {2}% of your Mana Regeneration to continue while casting for {3} sec.",
+   "values": [
+    [
+     30,
+     50,
+     50,
+     30
+    ],
+    [
+     60,
+     100,
+     50,
+     30
+    ]
+   ]
+  },
+  "expose_prey": {
+   "name": "Expose Prey",
+   "tree": "survival",
+   "ranks": 2,
+   "text": "Grants your melee and ranged attacks against enemies afflicted by Hunter's Mark a {0}% chance to allow an activation of Mongoose Bite. Lasts {1} sec.",
+   "values": [
+    [
+     5,
+     10
+    ],
+    [
+     10,
+     10
+    ]
+   ]
+  },
+  "survivalist_s_discipline": {
+   "name": "Survivalist's Discipline",
+   "tree": "survival",
+   "ranks": 2,
+   "text": "Reduces the cooldown of your Trap and Deterrence abilities by {0}%.",
+   "values": [
+    20,
+    40
+   ]
+  },
+  "strider_kick": {
+   "name": "Strider Kick",
+   "tree": "survival",
+   "ranks": 1,
+   "text": "A powerful kick that deals 100% melee weapon damage and increases movement speed by 30% for 3 sec.",
+   "values": null,
+   "note": "single rank"
+  },
+  "lightning_reflexes": {
+   "name": "Lightning Reflexes",
+   "tree": "survival",
+   "ranks": 5,
+   "text": "Increases your Agility by {0}%.",
+   "values": [
+    3,
+    6,
+    9,
+    12,
+    15
+   ]
+  },
+  "lacerating_strikes": {
+   "name": "Lacerating Strikes",
+   "tree": "survival",
+   "ranks": 1,
+   "text": "Your Mongoose Bite also causes the target to Bleed for damage over 21 sec equal to 40% of the damage done by Mongoose Bite.",
+   "values": [
+    40
+   ],
+   "note": "single rank; the 40 filled in by hand per this directory's README. A single-rank talent has no variable the importer can match, and this text states its 40% literally rather than through a {0} placeholder, so there was nothing to match either way. WITHOUT THIS the reaction effect reads no value and talentBuild drops it in SILENCE, which reads as an unmodelled talent that never said so. Its 21 seconds is a constant beside the aura in game/auras/hunter.ts for the same reason."
+  }
+ }
+}
