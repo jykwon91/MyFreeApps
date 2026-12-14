@@ -1,6 +1,6 @@
 import { useTheme } from "@platform/mobile";
 import { Text, View } from "react-native";
-import { TREE_CELL_COUNTER_OFFSET_PX } from "../../../constants/wowTreeCellStyles";
+import { TREE_CELL_COUNTER_MAX_SCALE, TREE_CELL_COUNTER_OFFSET_PX } from "../../../constants/wowTreeCellStyles";
 import { useTreeCellColors } from "../../../hooks/useTreeCellColors";
 import type { TreeCellState } from "../../../types/TreeCellState";
 
@@ -29,7 +29,7 @@ export default function RankCounter({ rank, max, state }: RankCounterProps) {
         backgroundColor: colors.card,
       }}
     >
-      <Text style={{ fontSize: fontSize.xs, fontWeight: "600", color: cells[state].counter }}>
+      <Text maxFontSizeMultiplier={TREE_CELL_COUNTER_MAX_SCALE} numberOfLines={1} style={{ fontSize: fontSize.xs, fontWeight: "600", color: cells[state].counter }}>
         {rank}/{max}
       </Text>
     </View>

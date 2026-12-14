@@ -14,6 +14,8 @@ export const TREE_CELL_RADIUS_PX = 6;
 /** The padlock on a closed cell, so it doesn't rest on the dashed border alone. */
 export const TREE_CELL_LOCK_PX = 14;
 export const TREE_CELL_COUNTER_OFFSET_PX = -8;
+/** How far large text grows a rank badge: the grid's cells are a fixed size, and the bar says the picked rank at the full text size. */
+export const TREE_CELL_COUNTER_MAX_SCALE = 1.5;
 
 // Borders and arrows carry state, so each is held to 3:1 against the card by __tests__/wowColors.test.ts; the counter's text to 4.5:1.
 const LIGHT_AMBER = "#b45309";

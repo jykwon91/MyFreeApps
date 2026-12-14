@@ -13,6 +13,7 @@ import { act, fireEvent, screen, userEvent, within } from "@testing-library/reac
 import { router } from "expo-router";
 import { useKeyboardState } from "react-native-keyboard-controller";
 import { AccessibilityInfo, Dimensions, Keyboard, StyleSheet } from "react-native";
+import { TREE_CELL_COUNTER_MAX_SCALE } from "../src/constants/wowTreeCellStyles";
 import { TALENT_ANNOUNCE_DELAY_MS, TALENT_MESSAGES, TALENTS_TEST_IDS } from "../src/constants/wowTalents";
 import { renderApp } from "../test-support/renderApp";
 
@@ -125,6 +126,14 @@ describe("opening the calculator", () => {
     expect(StyleSheet.flatten(points.props.style)).not.toHaveProperty("flex");
     const details = bar().getByRole("button", { name: TALENT_MESSAGES.whatItDoes });
     expect(StyleSheet.flatten(details.props.style).flexShrink).toBe(1);
+  });
+
+  it("holds a cell's rank badge to one line that large text can't grow over the grid, and still says the whole rank", async () => {
+    await open();
+    const badge = within(cell(talent.name)).getByText(`0/${talent.ranks.length}`, { includeHiddenElements: true });
+    expect(badge.props.maxFontSizeMultiplier).toBe(TREE_CELL_COUNTER_MAX_SCALE);
+    expect(badge.props.numberOfLines).toBe(1);
+    expect(rankOf(talent.name)).toBe(`rank 0 of ${talent.ranks.length}`);
   });
 
   it("says an unknown class", async () => {
