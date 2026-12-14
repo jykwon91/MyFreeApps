@@ -122,5 +122,4 @@ async def _store(
         apply_result(row, result, now)
 
     await sim_result_repo.delete_ids(db, [row.id for row in left.values()])
-    await db.flush()
     return computed, len(left)
