@@ -36,10 +36,8 @@ export function simApi(address: string, token: string): SimApi {
       throw new ApiError(method, path, null);
     }
     if (!response.ok) {
-      const detail: unknown = await response.json().then(
-        (error: { detail?: unknown }) => error.detail,
-        () => undefined,
-      );
+      const error = (await response.json().catch(() => null)) as { detail?: unknown } | null;
+      const detail = error?.detail;
       // Only a string code: a validation error's detail quotes what was sent.
       throw new ApiError(method, path, response.status, typeof detail === 'string' ? detail : undefined);
     }
