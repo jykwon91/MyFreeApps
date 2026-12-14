@@ -555,6 +555,16 @@ updates:
       - dependency-name: "@types/react"
       - dependency-name: "typescript"
 
+  - package-ecosystem: "npm"
+    directory: "/apps/mygamingassistant/sim"
+    schedule:
+      interval: "monthly"
+    open-pull-requests-limit: 3
+    labels: ["dependencies", "npm", "mygamingassistant"]
+    groups:
+      npm-minor-patch:
+        update-types: ["minor", "patch"]
+
   - package-ecosystem: "docker"
     directory: "/apps/mygamingassistant"
     schedule:

@@ -51,7 +51,12 @@ _MOBILE_PATHS = (
 PATH_RULES: dict[str, list[str]] = {
     "mybookkeeper": _web_app_rules("mybookkeeper"),
     "myjobhunter": _web_app_rules("myjobhunter"),
-    "mygamingassistant": _web_app_rules("mygamingassistant"),
+    # sim/ ships in no image yet: it has its own CI below, and a change to it must not deploy.
+    "mygamingassistant": [*_web_app_rules("mygamingassistant"), "!apps/mygamingassistant/sim/**"],
+    "mygamingassistant_sim": [
+        "apps/mygamingassistant/sim/**",
+        ".github/workflows/ci-mygamingassistant-sim.yml",
+    ],
     "mylanguagetutor": _web_app_rules("mylanguagetutor"),
     "myrecipes": _web_app_rules("myrecipes"),
     # No mobile app yet, so only the shared phone package is carved out.

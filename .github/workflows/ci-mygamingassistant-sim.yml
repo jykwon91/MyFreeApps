@@ -1,0 +1,50 @@
+name: MyGamingAssistant Sim CI
+
+# apps/mygamingassistant/sim: our package around the vendored SimForever engine. It is a
+# standalone npm package (not a root workspace) with its own lockfile, so it installs
+# nothing else and nothing else installs it.
+
+on:
+  # Pull requests run this through ci.yml, which decides once (.github/scripts/ci_changes.py)
+  # whether this area is affected and only then calls this workflow.
+  workflow_call:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/mygamingassistant/sim/**'
+      - '.github/workflows/ci-mygamingassistant-sim.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-mygamingassistant-sim-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  typecheck-test:
+    name: typecheck-test / mygamingassistant sim
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: apps/mygamingassistant/sim
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: apps/mygamingassistant/sim/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Test
+        run: npm test

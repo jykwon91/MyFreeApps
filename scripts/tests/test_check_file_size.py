@@ -105,3 +105,13 @@ def test_hard_limit_still_applies(repo: Path) -> None:
 def test_test_files_are_ignored(repo: Path) -> None:
     _write(repo, "apps/demo/tests/test_big.py", 900)
     assert _rules(repo) == []
+
+
+def test_vendored_third_party_code_is_not_measured(repo: Path) -> None:
+    _write(repo, "apps/mygamingassistant/sim/vendor/simforever/src/engine.ts", 5000)
+    assert _rules(repo) == []
+
+
+def test_our_own_code_beside_the_vendored_code_is_measured(repo: Path) -> None:
+    _write(repo, "apps/mygamingassistant/sim/src/index.ts", 1001)
+    assert _rules(repo) == ["hard_limit"]

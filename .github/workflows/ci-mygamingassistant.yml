@@ -12,6 +12,8 @@ on:
     paths:
       - 'apps/mygamingassistant/**'
       - '!apps/mygamingassistant/mobile/**'
+      # In no image yet, so it must not deploy; ci-mygamingassistant-sim.yml tests it.
+      - '!apps/mygamingassistant/sim/**'
       - 'packages/**'
       - '!packages/shared-mobile/**'
       - 'package.json'

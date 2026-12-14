@@ -1,6 +1,9 @@
 # Run these hooks locally via `pre-commit install` in the repo root.
 # CI runs the same gitleaks scan via .github/workflows/gitleaks.yml.
 
+# Third-party source kept byte-for-byte: no hook may rewrite or size-check it.
+exclude: ^apps/mygamingassistant/sim/vendor/
+
 repos:
   - repo: https://github.com/gitleaks/gitleaks
     rev: v8.21.2

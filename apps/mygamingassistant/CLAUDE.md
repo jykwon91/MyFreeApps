@@ -50,6 +50,7 @@ apps/mygamingassistant/
 │   └── tests/
 ├── api-client/                @mygamingassistant/api-client — platform-neutral code shared with the phone app: lineup-library API, WoW data and logic (src/wow)
 ├── desktop/                   Reserved — Tauri shell (Phase 7)
+├── sim/                       Vendored SimForever combat sim (third-party) — standalone npm package, see sim/README.md
 ├── docker/
 ├── docker-compose.yml
 └── CLAUDE.md
