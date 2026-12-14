@@ -59,7 +59,7 @@ describe("WoW Forever World Map page", () => {
     // Measured from the middle of the zone, Northshire is closest.
     const trainer = await screen.findByRole("article", { name: "Warlock trainer: Drusilla La Salle" });
     expect(within(trainer).getByText(/Northshire Valley, Elwynn Forest/)).toBeInTheDocument();
-    expect(within(trainer).getByText(PROVENANCE_LABEL.noSource)).toBeInTheDocument();
+    expect(within(trainer).getByText(PROVENANCE_LABEL.classic)).toBeInTheDocument();
     // Coordinates and waypoints wait until the row is opened.
     expect(within(trainer).queryByRole("button", { name: "Copy in-game waypoint" })).not.toBeInTheDocument();
     await userEvent.click(within(trainer).getByRole("button", { name: /Show on map/ }));

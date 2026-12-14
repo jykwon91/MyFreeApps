@@ -11,7 +11,7 @@ export const RAID_PREP_PROOF = {
     detail: "From a news site's reading of the launch, not from Blizzard: check in game.",
   },
   client: { provenance: PROVENANCE.client, detail: "Read from the Forever client files." },
-  classicAdvice: {
+  raidingAdvice: {
     provenance: PROVENANCE.advice,
     detail: "Classic raiding practice. Forever's raids are new, so this may differ.",
   },
@@ -28,9 +28,9 @@ export const RAID_PREP_PROOF = {
     detail: "Named in Blizzard's raid article; Blizzard's Game Data API for Forever has the quest.",
   },
   namedOnly: { provenance: PROVENANCE.published, detail: "Named in Blizzard's raid article; no quest data lists it yet." },
-  classicSource: {
-    provenance: PROVENANCE.noSource,
+  howToGet: {
+    provenance: PROVENANCE.classic,
     detail:
-      "Where it comes from in Classic. Forever publishes no vendors or loot. Blizzard's API does list quests, but these quests haven't been checked against it.",
+      "Where it comes from in Classic: quests, vendors and drops. Forever's files have no vendor or loot table; the quests haven't been checked against Blizzard's API.",
   },
 } as const satisfies Record<string, ProvenanceTag>;

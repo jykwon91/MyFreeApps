@@ -16,8 +16,9 @@ export default function GearFootnotes({ leveling, unknownLevelCount, clientBuild
     <div className="rounded-xl border bg-card p-4 space-y-3 text-xs text-muted-foreground">
       <p>
         &ldquo;Game files&rdquo; = the Forever client ({clientBuild}). &ldquo;Classic data&rdquo; = where the item came from in
-        Classic (cmangos, GPL). &ldquo;No Forever source&rdquo; = the same, for facts Forever publishes nowhere: the client
-        has no boss loot tables, so drops carry it and most dungeon drops show as &ldquo;Source unknown&rdquo;.
+        Classic (cmangos, GPL). &ldquo;No Forever source&rdquo; = the same, where the client has no table for it: it has
+        no boss loot table, so boss drops carry it, and most dungeon drops show as &ldquo;Source unknown&rdquo;. Blizzard&apos;s
+        API hasn&apos;t been checked for either.
       </p>
       <DataFreshnessNote />
       <p>

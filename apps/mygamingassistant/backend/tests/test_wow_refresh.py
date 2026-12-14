@@ -209,6 +209,31 @@ def test_apply_ends_with_the_item_check_and_takes_its_result(monkeypatch: pytest
     monkeypatch.setattr(refresh, "repin", lambda text, **_kwargs: text)
     monkeypatch.setattr(Path, "write_text", lambda *_args, **_kwargs: 0)
     monkeypatch.setattr(refresh, "render_report", lambda _app_dir: "")
+    steps: list[str] = []
+    monkeypatch.setattr(refresh, "write_table_check", lambda *_args: steps.append("table check"))
+    monkeypatch.setattr(refresh, "write_record", lambda: steps.append("provenance record"))
 
     assert refresh.apply(art=False, hotfix_cache=None, quest_cache=None, creature_cache=None) == verdict
     assert ran[-1] == "scripts.wow_verify.build"
+    assert steps == ["table check", "provenance record"]
+
+
+def test_check_record_writes_the_newest_build_the_table_check_and_the_provenance_record(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    refresh_file = tmp_path / DATA_REFRESH_FILE
+    refresh_file.parent.mkdir(parents=True)
+    write_data_refresh(refresh_file, build="1.60.1.70999", on=date(2026, 11, 9))
+    monkeypatch.setattr(refresh, "APP_DIR", tmp_path)
+    monkeypatch.setattr(refresh, "fetch_builds", lambda: {sources.WAGO_BRANCH: [{"version": "1.60.1.71346", "created_at": "2026-12-09 00:58:07"}]})
+    steps: list[str] = []
+    monkeypatch.setattr(refresh, "write_table_check", lambda build, *_args: steps.append(f"table check {build}"))
+    monkeypatch.setattr(refresh, "write_record", lambda: steps.append("provenance record"))
+
+    assert refresh.check(record=True) == refresh.EXIT_NEW_BUILD
+    assert json.loads(refresh_file.read_text(encoding="utf-8"))["newestKnownBuild"] == "1.60.1.71346"
+    assert steps == ["table check 1.60.1.71346", "provenance record"]
+
+    steps.clear()
+    refresh.check(record=False)
+    assert steps == []

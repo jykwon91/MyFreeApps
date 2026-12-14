@@ -14,7 +14,7 @@ export default function RaresNote({ confirmedCount }: RaresNoteProps) {
       <summary className="min-h-[44px] cursor-pointer content-center font-medium">{RARES_NOTE.summary}</summary>
       <div className="mt-2 space-y-2 text-muted-foreground">
         <p>
-          {RARES_NOTE.classicBefore} <ProvenanceBadge provenance={PROVENANCE.noSource} />
+          {RARES_NOTE.classicBefore} <ProvenanceBadge provenance={PROVENANCE.classic} />
           {RARES_NOTE.classicAfter}
         </p>
         <p>

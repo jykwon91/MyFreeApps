@@ -200,7 +200,7 @@ describe("quest text, links and badges", () => {
   });
 
   it("tags seen quests with the day, never shifted by the time zone, and the rest as Classic", () => {
-    expect(questProvenance(null)).toEqual({ provenance: "noSource" });
+    expect(questProvenance(null)).toEqual({ provenance: "classic" });
     const seen = questProvenance("2026-11-07");
     expect(seen.provenance).toBe("seen");
     expect(seen.date).toBe(new Date(Date.UTC(2026, 10, 7)).toLocaleDateString(undefined, { timeZone: "UTC" }));
@@ -245,7 +245,7 @@ describe("the Quests section", () => {
     expect(within(details).getByRole("link", { name: "Keep Shield" }).getAttribute("href")).toBe("/wow-forever/items/9002");
     const badges = within(rows[0]).getAllByTestId("provenance-badge").map((b) => b.getAttribute("data-provenance"));
     expect(badges).toContain("seen");
-    expect(badges).toContain("noSource");
+    expect(badges).toContain("classic");
   });
 
   it("shows only the empty line for a dungeon with no quests: no faction toggle, no claim over nothing", () => {
@@ -276,7 +276,7 @@ describe("the Quests section", () => {
     await userEvent.click(within(row).getByTestId("dungeon-quest-toggle"));
     const details = within(row).getByTestId("dungeon-quest-details");
     const sharing = within(details).getByTestId("quest-sharing-detail").closest("[data-testid=quest-fact]") as HTMLElement;
-    expect(within(sharing).getByTestId("provenance-badge")).toHaveAttribute("data-provenance", "noSource");
+    expect(within(sharing).getByTestId("provenance-badge")).toHaveAttribute("data-provenance", "classic");
     const chain = within(within(details).getByTestId("quest-chain")).getAllByRole("listitem");
     expect(chain).toHaveLength(2 + QUEST_CHAIN_AFTER_SHOWN);
     expect(within(details).getByTestId("quest-chain-more")).toHaveTextContent(`then ${after.length - QUEST_CHAIN_AFTER_SHOWN} more quests`);

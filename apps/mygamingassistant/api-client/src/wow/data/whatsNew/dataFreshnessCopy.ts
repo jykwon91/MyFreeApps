@@ -1,9 +1,11 @@
 import { clientBuildLabel } from "../../lib/whatsNew/clientBuildLabel";
+import { verifiedFieldLabel } from "../../lib/whatsNew/verifiedFieldLabel";
+import type { ItemCheck } from "../../types/whatsNew/itemCheck";
 
-/** The two lines under the "Game data" footnote: how far behind the data is, and what was checked and when. */
+/** The lines under the "Game data" footnote: how far behind the data is, and what was checked and when. */
 export const DATA_FRESHNESS_COPY = {
   behind: (pinned: string, newest: string, newestOn: string) =>
     `A newer Forever build is out: ${clientBuildLabel(newest)}, ${newestOn}. This data is from ${clientBuildLabel(pinned)}.`,
-  itemCheck: (apiBuild: string, on: string) =>
-    `Item names, stats, prices and standing were checked against Blizzard's Game Data API (${clientBuildLabel(apiBuild)}) on ${on}.`,
+  itemCheck: (check: ItemCheck, on: string) =>
+    `Item ${check.fields.map(verifiedFieldLabel).join(", ")} were checked against Blizzard's Game Data API (build ${check.apiBuild}) on ${on}: ${check.checked.toLocaleString("en-US")} items, ${check.notInApi.toLocaleString("en-US")} of them not in the API.`,
 } as const;

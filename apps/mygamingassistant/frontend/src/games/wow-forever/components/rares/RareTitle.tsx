@@ -40,7 +40,7 @@ export default function RareTitle({ rare, as: Heading }: RareTitleProps) {
         {level ? (
           <span className="inline-flex items-center gap-1.5 text-muted-foreground" data-testid="rare-level">
             {level}
-            <ProvenanceBadge provenance={PROVENANCE.noSource} />
+            <ProvenanceBadge provenance={PROVENANCE.classic} />
           </span>
         ) : null}
       </div>

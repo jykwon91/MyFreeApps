@@ -7,6 +7,7 @@ import { QUALITY_TEXT_CLASSES } from "@mygamingassistant/api-client/wow/data/ite
 import { REPUTATION_TEXT } from "@mygamingassistant/api-client/wow/data/reputation/reputationConfig";
 import { priceText } from "@mygamingassistant/api-client/wow/lib/recipeVendors/vendorText";
 import type { TaggedReward } from "@mygamingassistant/api-client/wow/types/reputation/taggedReward";
+import { NO_SOURCE_VENDOR_TAG } from "@mygamingassistant/api-client/wow/data/provenance/noSourceTags";
 import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
 import { FACTION, type PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
 
@@ -53,7 +54,7 @@ export default function ReputationRewardRow({ entry, faction }: ReputationReward
       {vendors.length > 0 ? (
         <div className="space-y-1">
           <p className="flex items-center gap-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-            Sold by <ProvenanceBadge provenance={PROVENANCE.noSource} />
+            Sold by <ProvenanceBadge {...NO_SOURCE_VENDOR_TAG} />
           </p>
           <ul className="space-y-2">
             {vendors.map((v) => (

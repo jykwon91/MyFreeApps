@@ -49,7 +49,7 @@ export default function RecipeLearnDetail({ entry, place, zoneId, level }: Recip
           <RecipeBuyLines buys={[{ itemId: learn.itemId, name: learn.item, sources: recipeSources }]} place={place} />
           <FoodSourceList sources={recipeSources} faction={place.faction} zoneId={zoneId} level={level} />
           <p className="text-xs text-muted-foreground">
-            {RECIPES_TEXT.sourcesTag} <ProvenanceBadge provenance={PROVENANCE.noSource} />
+            {RECIPES_TEXT.sourcesTag} <ProvenanceBadge provenance={PROVENANCE.classic} />
           </p>
         </>
       ) : (

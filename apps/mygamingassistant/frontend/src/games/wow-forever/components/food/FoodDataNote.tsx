@@ -15,7 +15,7 @@ export default function FoodDataNote({ weightsLabel }: { weightsLabel: string })
         <ProvenanceBadge provenance={PROVENANCE.unconfirmed} />
       </p>
       <p>
-        Cooking skill for trainer recipes: <ProvenanceBadge provenance={PROVENANCE.noSource} /> Recipe skill comes from the
+        Cooking skill for trainer recipes: <ProvenanceBadge provenance={PROVENANCE.classic} /> Recipe skill comes from the
         Forever recipe items.
       </p>
     </aside>

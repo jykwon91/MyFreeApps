@@ -8,15 +8,15 @@ import {
   PROVENANCE_ORDER,
 } from "@mygamingassistant/api-client/wow/data/provenance/provenanceLabels";
 import { PRE_BIS_PROOF } from "@mygamingassistant/api-client/wow/data/preBis/preBisProofTags";
+import foreverTableCheck from "@mygamingassistant/api-client/wow/data/provenance/foreverTableCheck.json";
 import {
-  NO_SOURCE_QUEST_TAG,
-  NO_SOURCE_ROUTE_TAG,
-  NO_SOURCE_RULE_TAG,
+  NO_SOURCE_LOOT_TAG,
   NO_SOURCE_TRAINERS_TAG,
-} from "@mygamingassistant/api-client/wow/data/provenance/provenanceTags";
+  NO_SOURCE_VENDOR_TAG,
+} from "@mygamingassistant/api-client/wow/data/provenance/noSourceTags";
 import raidPrepVerification from "@mygamingassistant/api-client/wow/data/verification/raidPrepItems.json";
 import { RAID_PREP_PROOF } from "@mygamingassistant/api-client/wow/data/raidPrep/raidPrepProofTags";
-import { PROVENANCE, type Provenance } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
+import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
 import type { RaidSupplyContext } from "@/games/wow-forever/components/raidPrep/RaidSupplyHowTo";
 import type { RaidPrepItem } from "@mygamingassistant/api-client/wow/types/raidPrep/raidPrepItem";
 import { MemoryRouter } from "react-router-dom";
@@ -39,30 +39,43 @@ describe("the two honest tags", () => {
     expect(PROVENANCE_DESCRIPTION.advice).toMatch(/isn't a game fact/);
   });
 
-  it("every shared tag for a fact Forever doesn't publish is No Forever source", () => {
-    const tags: Provenance[] = [
-      NO_SOURCE_QUEST_TAG.provenance,
-      NO_SOURCE_ROUTE_TAG.provenance,
-      NO_SOURCE_RULE_TAG.provenance,
-      NO_SOURCE_TRAINERS_TAG.provenance,
-      PRE_BIS_PROOF.bossDrop.provenance,
-      PRE_BIS_PROOF.worldDrop.provenance,
-      PRE_BIS_PROOF.container.provenance,
-      PRE_BIS_PROOF.vendor.provenance,
-      PRE_BIS_PROOF.recipeSource.provenance,
-      PRE_BIS_PROOF.questSteps.provenance,
-      PRE_BIS_PROOF.instance.provenance,
-      PRE_BIS_PROOF.route.provenance,
-      RAID_PREP_PROOF.classicSource.provenance,
-    ];
-    expect(new Set(tags)).toEqual(new Set([PROVENANCE.noSource]));
+  it("a No Forever source tag names the tables that were checked and are missing, and says the API wasn't checked", () => {
+    for (const tag of [NO_SOURCE_LOOT_TAG, NO_SOURCE_VENDOR_TAG, NO_SOURCE_TRAINERS_TAG, PRE_BIS_PROOF.bossDrop, PRE_BIS_PROOF.vendor]) {
+      expect(tag.provenance).toBe(PROVENANCE.noSource);
+      expect(tag.detail).toContain(foreverTableCheck.build);
+      expect(tag.detail).toContain("Blizzard's Game Data API hasn't been checked");
+    }
+    expect(NO_SOURCE_LOOT_TAG.detail).toContain("JournalEncounterItem");
+    expect(NO_SOURCE_VENDOR_TAG.detail).toContain("NPCVendor");
+    expect(NO_SOURCE_TRAINERS_TAG.detail).toContain("TrainerAbility");
+    for (const table of ["JournalEncounterItem", "Vendor", "NPCVendor", "TrainerAbility"]) expect(foreverTableCheck.tablesNotFound).toContain(table);
+  });
+
+  it("facts whose Forever tables exist are never No Forever source", () => {
+    for (const table of ["SkillLineAbility", "QuestLineXQuest", "CreatureDifficulty", "AreaPOI", "TaxiNodes", "LFGDungeons", "ContentTuning"]) {
+      expect(foreverTableCheck.tablesFound).toContain(table);
+    }
+  });
+
+  it("only the shared per-fact modules use PROVENANCE.noSource, so every use is tied to a checked table", () => {
+    const allowed = new Set(["noSourceTags.ts", "itemSectionProvenance.ts", "gearSourceProvenance.ts", "placeKindLabels.ts", "provenance.ts", "provenanceLabels.ts", "provenanceIcons.ts"]);
+    const sources = {
+      ...import.meta.glob("../**/*.{ts,tsx}", { query: "?raw", import: "default", eager: true }),
+      ...import.meta.glob("../../../api-client/src/**/*.{ts,tsx}", { query: "?raw", import: "default", eager: true }),
+      ...import.meta.glob("../../../mobile/src/**/*.{ts,tsx}", { query: "?raw", import: "default", eager: true }),
+    } as Record<string, string>;
+    const users = Object.entries(sources)
+      .filter(([path, text]) => !/\.test\.tsx?$/.test(path) && text.includes("PROVENANCE.noSource"))
+      .map(([path]) => path.split("/").pop() ?? path);
+    expect(Object.keys(sources).length).toBeGreaterThan(500);
+    expect(users.filter((name) => !allowed.has(name))).toEqual([]);
   });
 });
 
 describe("Raid prep provenance", () => {
   it("the consumable line is our advice, and the item check is a separate Game files tag", () => {
     expect(RAID_PREP_PROOF.consumable.provenance).toBe(PROVENANCE.advice);
-    expect(RAID_PREP_PROOF.classicAdvice.provenance).toBe(PROVENANCE.advice);
+    expect(RAID_PREP_PROOF.raidingAdvice.provenance).toBe(PROVENANCE.advice);
     expect(RAID_PREP_PROOF.itemChecked.provenance).toBe(PROVENANCE.client);
   });
 

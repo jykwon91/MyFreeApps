@@ -27,7 +27,7 @@ export default function RecipeItemTooltipBody({ data }: RecipeItemTooltipBodyPro
       <p className="font-semibold">{recipe.name}</p>
       {recipe.bop ? <p>{bindText(ITEM_BIND.pickup)}</p> : null}
       <p>
-        {recipeRequiresText(recipe)} {recipe.estimated ? <ProvenanceBadge provenance={PROVENANCE.noSource} /> : null}
+        {recipeRequiresText(recipe)} {recipe.estimated ? <ProvenanceBadge provenance={PROVENANCE.classic} /> : null}
       </p>
       <p className={EQUIP_TEXT}>{recipeUseText(recipe)}</p>
       {product ? (

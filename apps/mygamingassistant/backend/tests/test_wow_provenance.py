@@ -9,6 +9,7 @@ import pytest
 
 from scripts.wow_paths import WOW_DATA_DIR
 from scripts.wow_provenance import build
+from scripts.wow_provenance.table_check import TABLE_CHECK_NAME
 from scripts.wow_provenance.build import NOT_RECORDED, RECORD_NAME, SOURCES, build_record, dataset_name, render
 
 COMMITTED = json.loads((WOW_DATA_DIR / RECORD_NAME).read_text(encoding="utf-8"))
@@ -42,11 +43,46 @@ def test_every_dataset_names_its_source_and_build() -> None:
             assert row["builtFromBasis"], row["name"]
 
 
-def test_a_classic_fallback_says_there_is_no_forever_client_table() -> None:
+def test_a_classic_fallback_names_only_tables_that_were_checked() -> None:
+    check = COMMITTED["foreverTableCheck"]
     fallbacks = [r for r in COMMITTED["datasets"] if r["role"] == build.CLASSIC_FALLBACK]
     assert fallbacks
-    assert all(r["foreverSource"] == build.NO_CLIENT_TABLE for r in fallbacks)
-    assert COMMITTED["foreverTableCheck"]["tablesNotFound"]
+    for row in fallbacks:
+        tables = row["foreverTables"]
+        if tables == build.NOT_CHECKED_TABLES:
+            continue
+        assert set(tables["notFound"]) <= set(check["tablesNotFound"]), row["name"]
+        assert set(tables["found"]) <= set(check["tablesFound"]), row["name"]
+        assert tables["notFound"] or tables["found"], row["name"]
+
+
+def test_datasets_with_no_table_checked_say_so_rather_than_claiming_none() -> None:
+    by_name = {r["name"]: r for r in COMMITTED["datasets"]}
+    for name in ("spellbook/classic/mage.json", "downrank/classic/ranks.json", "hunterPets/classic/tamableBeasts.json"):
+        assert by_name[name]["foreverTables"] == build.NOT_CHECKED_TABLES
+    assert by_name["vendors/classic/vendorSources.json"]["foreverTables"]["notFound"] == ["Vendor", "NPCVendor"]
+    assert by_name["professions/crafting/classic/trainerSkills.json"]["foreverTables"]["found"] == ["SkillLineAbility"]
+
+
+def test_the_table_check_is_the_committed_file_not_a_constant() -> None:
+    on_disk = json.loads((WOW_DATA_DIR / TABLE_CHECK_NAME).read_text(encoding="utf-8"))
+    assert COMMITTED["foreverTableCheck"] == on_disk
+    assert "ItemSparse" in on_disk["tablesFound"]
+    assert {"Vendor", "TrainerAbility", "JournalEncounterItem"} <= set(on_disk["tablesNotFound"])
+
+
+def test_a_fallback_claiming_a_table_nobody_asked_about_stops_the_build(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setitem(build.FALLBACK_TABLES, "vendors/classic/vendorSources.json", (("Vendors",), ()))
+    with pytest.raises(SystemExit, match="Vendors"):
+        build_record()
+
+
+def test_stale_parts_names_what_differs() -> None:
+    current = build_record()
+    old = json.loads(json.dumps(current))
+    old["datasets"][0]["builtFrom"] = "something else"
+    old["pinnedClientBuild"] = "0"
+    assert build.stale_parts(old, current) == ["pinnedClientBuild", f"dataset {current['datasets'][0]['name']}"]
 
 
 def test_the_newest_known_build_is_never_older_than_the_pinned_one() -> None:

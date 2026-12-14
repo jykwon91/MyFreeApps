@@ -35,6 +35,8 @@ test("the hub shows the data build and the latest changes", async ({ page }) => 
   await expect(page.getByTestId("wow-data-refresh")).toHaveText(
     /^Game data: patch \d+\.\d+\.\d+ \(build \d+\) · updated [A-Z][a-z]{2} \d{1,2}, \d{4}$/,
   );
+  await expect(page.getByTestId("wow-data-freshness-behind")).toContainText(/A newer Forever build is out: patch \d+\.\d+\.\d+ \(build \d+\), [A-Z][a-z]{2} \d{1,2}, \d{4}\./);
+  await expect(page.getByTestId("wow-data-freshness-itemCheck")).toContainText("were checked against Blizzard's Game Data API (build 1.60.1.");
   const whatsNew = page.getByRole("region", { name: "What’s new on this site" });
   await expect(whatsNew.getByRole("listitem")).toHaveCount(5);
   await whatsNew.getByRole("button", { name: /^Show all/ }).click();

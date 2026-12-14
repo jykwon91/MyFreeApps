@@ -76,3 +76,18 @@ test("fits a phone with tap-sized ticks", async ({ page }) => {
   const tick = await page.getByTestId("raid-prep-duty").first().locator("label").boundingBox();
   expect(tick?.height).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET);
 });
+
+test("a consumable's tier line is our advice and its item check is a separate Game files tag, with no wrap overflow at 375px", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await open(page, "?raid=onyxia&class=warlock&spec=affliction&faction=A");
+  const row = page.getByTestId("raid-prep-supplies").getByTestId("raid-prep-supply").first();
+  const badges = row.getByTestId("provenance-badge");
+  await expect(badges.nth(0)).toHaveAttribute("data-provenance", "client");
+  await expect(badges.nth(1)).toHaveAttribute("data-provenance", "advice");
+  await expect(row.getByText(/·/).first()).toContainText("Our advice");
+  await badges.nth(0).hover();
+  await expect(page.getByTestId("provenance-tooltip")).toContainText("Only the name was checked");
+  const box = await row.boundingBox();
+  expect(box && box.x >= 0 && box.x + box.width <= 375).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+});

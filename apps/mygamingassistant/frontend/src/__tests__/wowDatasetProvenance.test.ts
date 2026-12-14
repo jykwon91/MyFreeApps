@@ -29,12 +29,20 @@ describe("the dataset provenance record", () => {
     expect(new Set(names).size).toBe(names.length);
   });
 
-  it("says a Classic fallback has no Forever client table and records the check that found none", () => {
+  it("a Classic fallback names only Forever tables that were checked, or says none was", () => {
     const fallbacks = record.datasets.filter((d) => d.role === "classic fallback");
     expect(fallbacks.length).toBeGreaterThan(0);
-    for (const row of fallbacks) expect(row.foreverSource, row.name).toContain("no client table");
+    for (const row of fallbacks) {
+      const tables = (row as { foreverTables?: string | { notFound: string[]; found: string[] } }).foreverTables;
+      expect(tables, row.name).toBeDefined();
+      if (typeof tables === "string") {
+        expect(tables, row.name).toContain("no Forever client table was checked");
+        continue;
+      }
+      for (const table of tables?.notFound ?? []) expect(record.foreverTableCheck.tablesNotFound, row.name).toContain(table);
+      for (const table of tables?.found ?? []) expect(record.foreverTableCheck.tablesFound, row.name).toContain(table);
+    }
     expect(record.foreverTableCheck.tablesNotFound).toContain("Vendor");
-    expect(record.foreverTableCheck.build).toBeTruthy();
     expect(record.foreverTableCheck.checkedOn).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
 

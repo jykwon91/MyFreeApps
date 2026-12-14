@@ -56,7 +56,7 @@ export default function FarmMaterialSection({ material, farm, faction, zoneId, l
           {method === FARM_METHOD.unknown || method === FARM_METHOD.make ? null : (
             <>
               {" "}
-              <ProvenanceBadge provenance={PROVENANCE.noSource} />
+              <ProvenanceBadge provenance={PROVENANCE.classic} />
             </>
           )}
         </p>

@@ -10,7 +10,7 @@ export default function RareDrops({ rare }: { rare: Rare }) {
   return (
     <div data-testid="rare-drops">
       <p className="flex items-center gap-1.5 text-sm font-medium">
-        Drops <ProvenanceBadge provenance={PROVENANCE.noSource} />
+        Drops <ProvenanceBadge provenance={PROVENANCE.classic} />
       </p>
       {rare.drops.length > 0 ? (
         <ul className="divide-y">

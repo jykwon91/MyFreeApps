@@ -57,7 +57,7 @@ export default function GoldFarmSection({ level }: GoldFarmSectionProps) {
             Mobs from level {Math.max(1, level - LEVELS_BELOW)} to {level + LEVELS_ABOVE}. Gold an hour counts coin and what the loot sells to a vendor
             for, at up to 60 kills an hour (fewer when the camp respawns slower than you kill). Casters and hunters often
             manage more, warriors and rogues less. Forever's new zones aren't listed. Cloth and leather are also priced at
-            the auction house when it has a price for them. Loot tables: <ProvenanceBadge provenance={PROVENANCE.noSource} />
+            the auction house when it has a price for them. Loot tables: <ProvenanceBadge provenance={PROVENANCE.classic} />
           </p>
           <PriceStatus withoutPrices="showing the farms at vendor prices only" />
           <ol className="space-y-3 list-none">

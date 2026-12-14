@@ -19,7 +19,7 @@ export const PROVENANCE_DESCRIPTION: Readonly<Record<Provenance, string>> = {
     "Read from WoW Forever's own game files. It's what the game ships with, but Blizzard can still change it on their servers.",
   classic: "True in Classic WoW. Forever often matches, but it may differ.",
   noSource:
-    "No Forever source: Classic data. Forever's game files and Game Data API don't publish this, so there is nothing to check it against. It may differ.",
+    "No Forever source: Classic data. Forever's game files have no table for this and Blizzard's API hasn't been checked, so nothing confirms it. It may differ.",
   advice: "Our own advice, drawn from Classic raiding. It isn't a game fact and Forever can't confirm it.",
   unconfirmed: "Nobody has checked this in Forever yet. Treat it as a best guess.",
 };

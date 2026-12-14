@@ -5,7 +5,7 @@ import TrainerRecipeRow from "@/games/wow-forever/components/trainers/TrainerRec
 import TrainerRecipesPanelHeader from "@/games/wow-forever/components/trainers/TrainerRecipesPanelHeader";
 import TrainerRecipesSkeleton from "@/games/wow-forever/components/trainers/TrainerRecipesSkeleton";
 import { MAX_CRAFT_SKILL } from "@mygamingassistant/api-client/wow/crafting/craftRoute";
-import { NO_SOURCE_TRAINERS_TAG } from "@mygamingassistant/api-client/wow/data/provenance/provenanceTags";
+import { NO_SOURCE_TRAINERS_TAG } from "@mygamingassistant/api-client/wow/data/provenance/noSourceTags";
 import { useCraftingSkill } from "@mygamingassistant/api-client/wow/hooks/useCraftingSkill";
 import { useRecipeLookup } from "@mygamingassistant/api-client/wow/hooks/useRecipeLookup";
 import { useTrainerNpcSpells } from "@mygamingassistant/api-client/wow/hooks/useTrainerNpcSpells";

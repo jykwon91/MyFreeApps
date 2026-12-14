@@ -11,7 +11,7 @@ export default function RaidDuties({ raid, classId, ticks }: { raid: RaidPrepKey
   return (
     <div className="space-y-2 rounded-xl border bg-card p-3">
       <p className="text-xs text-muted-foreground">
-        What your class is usually asked to do <ProvenanceBadge {...RAID_PREP_PROOF.classicAdvice} />
+        What your class is usually asked to do <ProvenanceBadge {...RAID_PREP_PROOF.raidingAdvice} />
       </p>
       <ul>
         {RAID_DUTIES[classId].map((duty) => {

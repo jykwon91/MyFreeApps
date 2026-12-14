@@ -1,0 +1,23 @@
+{
+  "branch": "wowf",
+  "build": "1.60.1.71346",
+  "checkedOn": "2026-12-14",
+  "tablesNotFound": [
+    "JournalEncounter",
+    "JournalEncounterItem",
+    "JournalInstance",
+    "NPCVendor",
+    "TrainerAbility",
+    "Vendor"
+  ],
+  "tablesFound": [
+    "AreaPOI",
+    "ContentTuning",
+    "CreatureDifficulty",
+    "ItemSparse",
+    "LFGDungeons",
+    "QuestLineXQuest",
+    "SkillLineAbility",
+    "TaxiNodes"
+  ]
+}

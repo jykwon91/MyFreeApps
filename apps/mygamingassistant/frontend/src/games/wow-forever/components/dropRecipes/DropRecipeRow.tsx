@@ -56,7 +56,7 @@ export default function DropRecipeRow({ recipe, faction, known }: DropRecipeRowP
             <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
               <span className="text-muted-foreground">{DROP_RECIPES_TEXT.formula}:</span>
               <ItemNameLink itemId={recipe.item.id} name={recipe.item.name} withIcon />
-              <ProvenanceBadge provenance={PROVENANCE.noSource} />
+              <ProvenanceBadge provenance={PROVENANCE.classic} />
             </p>
             <DropRecipeTradeLine recipe={recipe} faction={faction} />
             <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">

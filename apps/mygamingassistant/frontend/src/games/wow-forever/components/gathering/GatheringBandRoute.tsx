@@ -1,7 +1,7 @@
 import GatheringBandCard from "@/games/wow-forever/components/gathering/GatheringBandCard";
 import RouteRow from "@/games/wow-forever/components/professions/RouteRow";
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
-import { NO_SOURCE_ROUTE_TAG } from "@mygamingassistant/api-client/wow/data/provenance/provenanceTags";
+import { CLASSIC_ROUTE_TAG } from "@mygamingassistant/api-client/wow/data/provenance/provenanceTags";
 import { forFaction } from "@mygamingassistant/api-client/wow/lib/forFaction";
 import { bandZones } from "@mygamingassistant/api-client/wow/gathering/rankZones";
 import { bandNodes, currentBandIndex } from "@mygamingassistant/api-client/wow/gathering/routeBand";
@@ -23,7 +23,7 @@ export default function GatheringBandRoute({ guide, data, skill, faction, level 
   return (
     <div className="space-y-2">
       <p className="text-xs text-muted-foreground" data-testid="route-provenance">
-        This route: <ProvenanceBadge {...NO_SOURCE_ROUTE_TAG} />
+        This route: <ProvenanceBadge {...CLASSIC_ROUTE_TAG} />
       </p>
       <ol className="space-y-2">
         {guide.route.map((step, index) => {

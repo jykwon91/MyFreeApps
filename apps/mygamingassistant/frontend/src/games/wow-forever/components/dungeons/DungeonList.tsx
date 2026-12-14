@@ -12,7 +12,7 @@ export default function DungeonList({ dungeons }: { dungeons: readonly Dungeon[]
         <span>Levels and bosses</span>
         <ProvenanceBadge provenance={PROVENANCE.client} />
         <span>Zones</span>
-        <ProvenanceBadge provenance={PROVENANCE.noSource} />
+        <ProvenanceBadge provenance={PROVENANCE.classic} />
         <span>{FOREVER_DUNGEON_COPY.legend}</span>
         <ProvenanceBadge provenance={PROVENANCE.client} />
       </p>

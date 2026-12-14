@@ -9,12 +9,22 @@
     "build": "1.60.1.71346",
     "checkedOn": "2026-12-14",
     "tablesNotFound": [
-      "Vendor",
-      "NPCVendor",
-      "TrainerAbility",
       "JournalEncounter",
       "JournalEncounterItem",
-      "JournalInstance"
+      "JournalInstance",
+      "NPCVendor",
+      "TrainerAbility",
+      "Vendor"
+    ],
+    "tablesFound": [
+      "AreaPOI",
+      "ContentTuning",
+      "CreatureDifficulty",
+      "ItemSparse",
+      "LFGDungeons",
+      "QuestLineXQuest",
+      "SkillLineAbility",
+      "TaxiNodes"
     ]
   },
   "datasets": [
@@ -171,7 +181,7 @@
       "builtFrom": "cmangos classic-db ec4f596146be",
       "builtFromBasis": "file",
       "verifiedAgainst": null,
-      "foreverSource": "no client table; Game Data API not checked for this dataset"
+      "foreverTables": "no Forever client table was checked for this dataset"
     },
     {
       "name": "downrank/spells.json",
@@ -209,7 +219,14 @@
       "builtFrom": "cmangos classic-db ec4f596146be",
       "builtFromBasis": "file",
       "verifiedAgainst": null,
-      "foreverSource": "no client table; Game Data API not checked for this dataset"
+      "foreverTables": {
+        "notFound": [
+          "JournalEncounter",
+          "JournalEncounterItem",
+          "JournalInstance"
+        ],
+        "found": []
+      }
     },
     {
       "name": "dungeons/classic/dungeonQuests.json",
@@ -219,7 +236,12 @@
       "builtFrom": "cmangos classic-db ec4f596146be",
       "builtFromBasis": "file",
       "verifiedAgainst": null,
-      "foreverSource": "no client table; Game Data API not checked for this dataset"
+      "foreverTables": {
+        "notFound": [],
+        "found": [
+          "QuestLineXQuest"
+        ]
+      }
     },
     {
       "name": "dungeons/classic/entryRequirements.json",
@@ -229,7 +251,13 @@
       "builtFrom": "cmangos classic-db ec4f596146be",
       "builtFromBasis": "file",
       "verifiedAgainst": null,
-      "foreverSource": "no client table; Game Data API not checked for this dataset"
+      "foreverTables": {
+        "notFound": [],
+        "found": [
+          "LFGDungeons",
+          "ContentTuning"
+        ]
+      }
     },
     {
       "name": "dungeons/dungeonFacts.json",
@@ -293,7 +321,7 @@
       "builtFrom": "cmangos classic-db ec4f596146be",
       "builtFromBasis": "file",
       "verifiedAgainst": null,
-      "foreverSource": "no client table; Game Data API not checked for this dataset"
+      "foreverTables": "no Forever client table was checked for this dataset"
     },
     {
       "name": "food/classic/recipeSources.json",
@@ -303,7 +331,13 @@
       "builtFrom": "cmangos classic-db ec4f596146be",
       "builtFromBasis": "file",
       "verifiedAgainst": null,
-      "foreverSource": "no client table; Game Data API not checked for this dataset"
+      "foreverTables": {
+        "notFound": [
+          "Vendor",
+          "NPCVendor"
+        ],
+        "found": []
+      }
     },
     {
       "name": "food/classic/trainerSkills.json",
@@ -313,7 +347,14 @@
       "builtFrom": "cmangos classic-db ec4f596146be",
       "builtFromBasis": "file",
       "verifiedAgainst": null,
-      "foreverSource": "no client table; Game Data API not checked for this dataset"
+      "foreverTables": {
+        "notFound": [
+          "TrainerAbility"
+        ],
+        "found": [
+          "SkillLineAbility"
+        ]
+      }
     },
     {
       "name": "food/consumables.json",
@@ -341,7 +382,12 @@
       "builtFrom": "cmangos classic-db ec4f596146be",
       "builtFromBasis": "file",
       "verifiedAgainst": null,
-      "foreverSource": "no client table; Game Data API not checked for this dataset"
+      "foreverTables": {
+        "notFound": [
+          "JournalEncounterItem"
+        ],
+        "found": []
+      }
     },
     {
       "name": "gear/gearFacts.json",
@@ -360,7 +406,7 @@
       "builtFrom": "cmangos classic-db ec4f596146be",
       "builtFromBasis": "file",
       "verifiedAgainst": null,
-      "foreverSource": "no client table; Game Data API not checked for this dataset"
+      "foreverTables": "no Forever client table was checked for this dataset"
     },
     {
       "name": "guild/talentTrees.json",
@@ -380,7 +426,7 @@
       "builtFrom": "cmangos classic-db ec4f596146be",
       "builtFromBasis": "file",
       "verifiedAgainst": null,
-      "foreverSource": "no client table; Game Data API not checked for this dataset"
+      "foreverTables": "no Forever client table was checked for this dataset"
     },
     {
       "name": "hunterPets/hunterPets.json",
@@ -418,7 +464,7 @@
       "builtFrom": "cmangos classic-db ec4f596146be",
       "builtFromBasis": "file",
       "verifiedAgainst": null,
-      "foreverSource": "no client table; Game Data API not checked for this dataset"
+      "foreverTables": "no Forever client table was checked for this dataset"
     },
     {
       "name": "items/itemCategories.json",
@@ -510,7 +556,14 @@
       "builtFrom": "cmangos classic-db ec4f596146be",
       "builtFromBasis": "file",
       "verifiedAgainst": null,
-      "foreverSource": "no client table; Game Data API not checked for this dataset"
+      "foreverTables": {
+        "notFound": [
+          "Vendor",
+          "NPCVendor",
+          "JournalEncounterItem"
+        ],
+        "found": []
+      }
     },
     {
       "name": "items/pages/classic/unseen.json",
@@ -520,7 +573,7 @@
       "builtFrom": "cmangos classic-db ec4f596146be",
       "builtFromBasis": "file",
       "verifiedAgainst": null,
-      "foreverSource": "no client table; Game Data API not checked for this dataset"
+      "foreverTables": "no Forever client table was checked for this dataset"
     },
     {
       "name": "legacy/legacy.json",
@@ -548,7 +601,7 @@
       "builtFrom": "cmangos classic-db ec4f596146be",
       "builtFromBasis": "file",
       "verifiedAgainst": null,
-      "foreverSource": "no client table; Game Data API not checked for this dataset"
+      "foreverTables": "no Forever client table was checked for this dataset"
     },
     {
       "name": "lootAddon/itemEffects.json",
@@ -558,7 +611,7 @@
       "builtFrom": "cmangos classic-db ec4f596146be",
       "builtFromBasis": "file",
       "verifiedAgainst": null,
-      "foreverSource": "no client table; Game Data API not checked for this dataset"
+      "foreverTables": "no Forever client table was checked for this dataset"
     },
     {
       "name": "macros/macroNames.json",
@@ -577,7 +630,7 @@
       "builtFrom": "cmangos classic-db ec4f596146be",
       "builtFromBasis": "file",
       "verifiedAgainst": null,
-      "foreverSource": "no client table; Game Data API not checked for this dataset"
+      "foreverTables": "no Forever client table was checked for this dataset"
     },
     {
       "name": "preBis/foreverQuests.json",
@@ -614,7 +667,7 @@
       "builtFrom": "cmangos classic-db ec4f596146be",
       "builtFromBasis": "file",
       "verifiedAgainst": null,
-      "foreverSource": "no client table; Game Data API not checked for this dataset"
+      "foreverTables": "no Forever client table was checked for this dataset"
     },
     {
       "name": "professions/crafting/classic/skinning.json",
@@ -624,7 +677,7 @@
       "builtFrom": "cmangos classic-db ec4f596146be",
       "builtFromBasis": "file",
       "verifiedAgainst": null,
-      "foreverSource": "no client table; Game Data API not checked for this dataset"
+      "foreverTables": "no Forever client table was checked for this dataset"
     },
     {
       "name": "professions/crafting/classic/sources.json",
@@ -634,7 +687,14 @@
       "builtFrom": "cmangos classic-db ec4f596146be",
       "builtFromBasis": "file",
       "verifiedAgainst": null,
-      "foreverSource": "no client table; Game Data API not checked for this dataset"
+      "foreverTables": {
+        "notFound": [
+          "Vendor",
+          "NPCVendor",
+          "JournalEncounterItem"
+        ],
+        "found": []
+      }
     },
     {
       "name": "professions/crafting/classic/trainerNpcSpells.json",
@@ -644,7 +704,12 @@
       "builtFrom": "cmangos classic-db ec4f596146be",
       "builtFromBasis": "file",
       "verifiedAgainst": null,
-      "foreverSource": "no client table; Game Data API not checked for this dataset"
+      "foreverTables": {
+        "notFound": [
+          "TrainerAbility"
+        ],
+        "found": []
+      }
     },
     {
       "name": "professions/crafting/classic/trainerSkills.json",
@@ -654,7 +719,14 @@
       "builtFrom": "cmangos classic-db ec4f596146be",
       "builtFromBasis": "file",
       "verifiedAgainst": null,
-      "foreverSource": "no client table; Game Data API not checked for this dataset"
+      "foreverTables": {
+        "notFound": [
+          "TrainerAbility"
+        ],
+        "found": [
+          "SkillLineAbility"
+        ]
+      }
     },
     {
       "name": "professions/crafting/enchanting.json",
@@ -748,7 +820,12 @@
       "builtFrom": "cmangos classic-db ec4f596146be",
       "builtFromBasis": "file",
       "verifiedAgainst": null,
-      "foreverSource": "no client table; Game Data API not checked for this dataset"
+      "foreverTables": {
+        "notFound": [],
+        "found": [
+          "QuestLineXQuest"
+        ]
+      }
     },
     {
       "name": "quests/questIndex.json",
@@ -804,7 +881,13 @@
       "builtFrom": "cmangos classic-db ec4f596146be",
       "builtFromBasis": "file",
       "verifiedAgainst": null,
-      "foreverSource": "no client table; Game Data API not checked for this dataset"
+      "foreverTables": {
+        "notFound": [
+          "Vendor",
+          "NPCVendor"
+        ],
+        "found": []
+      }
     },
     {
       "name": "raidPrep/raidPrep.json",
@@ -832,7 +915,12 @@
       "builtFrom": "cmangos classic-db ec4f596146be",
       "builtFromBasis": "file",
       "verifiedAgainst": null,
-      "foreverSource": "no client table; Game Data API not checked for this dataset"
+      "foreverTables": {
+        "notFound": [],
+        "found": [
+          "CreatureDifficulty"
+        ]
+      }
     },
     {
       "name": "rares/rares.json",
@@ -852,7 +940,7 @@
       "builtFrom": "cmangos classic-db ec4f596146be",
       "builtFromBasis": "file",
       "verifiedAgainst": null,
-      "foreverSource": "no client table; Game Data API not checked for this dataset"
+      "foreverTables": "no Forever client table was checked for this dataset"
     },
     {
       "name": "reputation/reputationRewards.json",
@@ -871,7 +959,7 @@
       "builtFrom": "cmangos classic-db ec4f596146be",
       "builtFromBasis": "file",
       "verifiedAgainst": null,
-      "foreverSource": "no client table; Game Data API not checked for this dataset"
+      "foreverTables": "no Forever client table was checked for this dataset"
     },
     {
       "name": "spellbook/classic/hunter.json",
@@ -881,7 +969,7 @@
       "builtFrom": "cmangos classic-db ec4f596146be",
       "builtFromBasis": "file",
       "verifiedAgainst": null,
-      "foreverSource": "no client table; Game Data API not checked for this dataset"
+      "foreverTables": "no Forever client table was checked for this dataset"
     },
     {
       "name": "spellbook/classic/mage.json",
@@ -891,7 +979,7 @@
       "builtFrom": "cmangos classic-db ec4f596146be",
       "builtFromBasis": "file",
       "verifiedAgainst": null,
-      "foreverSource": "no client table; Game Data API not checked for this dataset"
+      "foreverTables": "no Forever client table was checked for this dataset"
     },
     {
       "name": "spellbook/classic/paladin.json",
@@ -901,7 +989,7 @@
       "builtFrom": "cmangos classic-db ec4f596146be",
       "builtFromBasis": "file",
       "verifiedAgainst": null,
-      "foreverSource": "no client table; Game Data API not checked for this dataset"
+      "foreverTables": "no Forever client table was checked for this dataset"
     },
     {
       "name": "spellbook/classic/priest.json",
@@ -911,7 +999,7 @@
       "builtFrom": "cmangos classic-db ec4f596146be",
       "builtFromBasis": "file",
       "verifiedAgainst": null,
-      "foreverSource": "no client table; Game Data API not checked for this dataset"
+      "foreverTables": "no Forever client table was checked for this dataset"
     },
     {
       "name": "spellbook/classic/rogue.json",
@@ -921,7 +1009,7 @@
       "builtFrom": "cmangos classic-db ec4f596146be",
       "builtFromBasis": "file",
       "verifiedAgainst": null,
-      "foreverSource": "no client table; Game Data API not checked for this dataset"
+      "foreverTables": "no Forever client table was checked for this dataset"
     },
     {
       "name": "spellbook/classic/shaman.json",
@@ -931,7 +1019,7 @@
       "builtFrom": "cmangos classic-db ec4f596146be",
       "builtFromBasis": "file",
       "verifiedAgainst": null,
-      "foreverSource": "no client table; Game Data API not checked for this dataset"
+      "foreverTables": "no Forever client table was checked for this dataset"
     },
     {
       "name": "spellbook/classic/warlock.json",
@@ -941,7 +1029,7 @@
       "builtFrom": "cmangos classic-db ec4f596146be",
       "builtFromBasis": "file",
       "verifiedAgainst": null,
-      "foreverSource": "no client table; Game Data API not checked for this dataset"
+      "foreverTables": "no Forever client table was checked for this dataset"
     },
     {
       "name": "spellbook/classic/warrior.json",
@@ -951,7 +1039,7 @@
       "builtFrom": "cmangos classic-db ec4f596146be",
       "builtFromBasis": "file",
       "verifiedAgainst": null,
-      "foreverSource": "no client table; Game Data API not checked for this dataset"
+      "foreverTables": "no Forever client table was checked for this dataset"
     },
     {
       "name": "spellbook/druid.json",
@@ -1204,7 +1292,13 @@
       "builtFrom": "cmangos classic-db ec4f596146be",
       "builtFromBasis": "file",
       "verifiedAgainst": null,
-      "foreverSource": "no client table; Game Data API not checked for this dataset"
+      "foreverTables": {
+        "notFound": [
+          "Vendor",
+          "NPCVendor"
+        ],
+        "found": []
+      }
     },
     {
       "name": "vendors/vendorItems.json",
@@ -1305,7 +1399,7 @@
       "builtFrom": "cmangos classic-db ec4f596146be",
       "builtFromBasis": "file",
       "verifiedAgainst": null,
-      "foreverSource": "no client table; Game Data API not checked for this dataset"
+      "foreverTables": "no Forever client table was checked for this dataset"
     },
     {
       "name": "worldMap/classic/classicDungeons.json",
@@ -1315,7 +1409,13 @@
       "builtFrom": "cmangos classic-db ec4f596146be",
       "builtFromBasis": "file",
       "verifiedAgainst": null,
-      "foreverSource": "no client table; Game Data API not checked for this dataset"
+      "foreverTables": {
+        "notFound": [],
+        "found": [
+          "LFGDungeons",
+          "ContentTuning"
+        ]
+      }
     },
     {
       "name": "worldMap/classic/classicInteriors.json",
@@ -1325,7 +1425,7 @@
       "builtFrom": "cmangos classic-db ec4f596146be",
       "builtFromBasis": "file",
       "verifiedAgainst": null,
-      "foreverSource": "no client table; Game Data API not checked for this dataset"
+      "foreverTables": "no Forever client table was checked for this dataset"
     },
     {
       "name": "worldMap/classic/classicQuests.json",
@@ -1335,7 +1435,12 @@
       "builtFrom": "cmangos classic-db ec4f596146be",
       "builtFromBasis": "file",
       "verifiedAgainst": null,
-      "foreverSource": "no client table; Game Data API not checked for this dataset"
+      "foreverTables": {
+        "notFound": [],
+        "found": [
+          "QuestLineXQuest"
+        ]
+      }
     },
     {
       "name": "worldMap/classic/classicRankTrainers.json",
@@ -1345,7 +1450,12 @@
       "builtFrom": "cmangos classic-db ec4f596146be",
       "builtFromBasis": "file",
       "verifiedAgainst": null,
-      "foreverSource": "no client table; Game Data API not checked for this dataset"
+      "foreverTables": {
+        "notFound": [
+          "TrainerAbility"
+        ],
+        "found": []
+      }
     },
     {
       "name": "worldMap/classic/classicServices.json",
@@ -1355,7 +1465,7 @@
       "builtFrom": "cmangos classic-db ec4f596146be",
       "builtFromBasis": "file",
       "verifiedAgainst": null,
-      "foreverSource": "no client table; Game Data API not checked for this dataset"
+      "foreverTables": "no Forever client table was checked for this dataset"
     },
     {
       "name": "worldMap/foreverDungeons.json",

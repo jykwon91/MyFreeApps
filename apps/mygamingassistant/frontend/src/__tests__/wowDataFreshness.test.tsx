@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
 import DataFreshnessNote from "@/games/wow-forever/components/whatsNew/DataFreshnessNote";
+import itemsVerification from "@mygamingassistant/api-client/wow/data/verification/items.json";
 import dataRefreshJson from "@mygamingassistant/api-client/wow/data/dataRefresh.json";
 import { dataFreshness, dataFreshnessLines } from "@mygamingassistant/api-client/wow/lib/whatsNew/dataFreshness";
 import type { DataRefreshRecord } from "@mygamingassistant/api-client/wow/types/whatsNew/dataRefreshRecord";
@@ -33,14 +34,16 @@ describe("dataFreshness", () => {
     expect(dataFreshness({ ...REFRESH, clientBuild: "1.60.2.1", newestKnownBuild: "1.60.1.99999" }).behind).toBe(false);
   });
 
-  it("says what the item facts were checked against and on which day, read from the provenance record", () => {
+  it("says which fields were checked against which API build, on which day, and how many items the API lacks", () => {
     const check = dataFreshnessLines(dataFreshness(REFRESH)).find((l) => l.id === "itemCheck");
-    expect(check?.text).toMatch(/^Item names, stats, prices and standing were checked against Blizzard's Game Data API \(patch 1\.60\.1 \(build \d+\)\) on [A-Z][a-z]{2} \d{1,2}, \d{4}\.$/);
+    expect(check?.text).toBe(
+      `Item armor, item level, name, quality, required level, slot, stats, weapon were checked against Blizzard's Game Data API (build ${itemsVerification.apiBuild}) on Dec 13, 2026: ${itemsVerification.checked.toLocaleString("en-US")} items, ${itemsVerification.missing.length.toLocaleString("en-US")} of them not in the API.`,
+    );
+    expect(check?.text).not.toMatch(/\(.*\(/);
   });
 
   it("says nothing about a check the record doesn't hold", () => {
-    const record = { datasets: [] } as unknown as Parameters<typeof dataFreshness>[1];
-    expect(dataFreshnessLines(dataFreshness(REFRESH, record)).map((l) => l.id)).toEqual(["behind"]);
+    expect(dataFreshnessLines(dataFreshness(REFRESH, null)).map((l) => l.id)).toEqual(["behind"]);
   });
 
   it("the committed refresh record names a newest build no older than the pinned one", () => {

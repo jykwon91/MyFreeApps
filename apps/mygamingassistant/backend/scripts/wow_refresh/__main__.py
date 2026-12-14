@@ -33,6 +33,8 @@ from scripts.wow_dungeons.quest_cache import QUEST_CACHE_ENV, quest_cache_path
 from scripts.wow_items.forever_items import HOTFIX_CACHE_ENV, hotfix_cache_path
 from scripts.wow_rares.creature_cache import CREATURE_CACHE_ENV, creature_cache_path
 from scripts.wow_refresh.report import DATA_REFRESH_FILE, render_report
+from scripts.wow_provenance.build import write_record
+from scripts.wow_provenance.table_check import write_table_check
 from scripts.wow_talents.blizzard_api import blizzard_credentials
 from scripts.wow_world_map import sources
 
@@ -204,6 +206,8 @@ def check(*, record: bool) -> int:
     print(f"pinned {sources.WAGO_BUILD}, newest on {sources.WAGO_BRANCH}: {latest} ({published_on})")
     if record:
         record_newest(APP_DIR / DATA_REFRESH_FILE, (latest, published_on))
+        write_table_check(latest, sources.WAGO_BRANCH, datetime.now(UTC).date())
+        write_record()
     return 0 if latest == sources.WAGO_BUILD else EXIT_NEW_BUILD
 
 
@@ -229,7 +233,11 @@ def apply(*, art: bool, hotfix_cache: str | None, quest_cache: str | None, creat
         # Each generator imports the pins at start-up, so each needs its own process.
         subprocess.run([sys.executable, "-m", *module], cwd=BACKEND_DIR, check=True)
     # Only after every generator succeeded, so the hub never claims a refresh that stopped halfway.
-    write_data_refresh(APP_DIR / DATA_REFRESH_FILE, build=latest, on=datetime.now(UTC).date(), newest=(latest, latest_on))
+    today = datetime.now(UTC).date()
+    write_data_refresh(APP_DIR / DATA_REFRESH_FILE, build=latest, on=today, newest=(latest, latest_on))
+    # The provenance record reads the refresh record and every regenerated file, so it comes after them.
+    write_table_check(latest, sources.WAGO_BRANCH, today)
+    write_record()
     print(render_report(APP_DIR))
     # Last, so a difference to look at leaves a finished refresh behind it. CI fails until it passes.
     return subprocess.run([sys.executable, "-m", *VERIFY], cwd=BACKEND_DIR, check=False).returncode

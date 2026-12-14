@@ -62,7 +62,7 @@ export default function InstanceList(props: InstanceListProps) {
       </h2>
       <p className="text-sm text-muted-foreground">
         Levels: <ProvenanceBadge provenance={PROVENANCE.client} /> Entrances:{" "}
-        <ProvenanceBadge provenance={PROVENANCE.noSource} /> Forever&apos;s new dungeons aren&apos;t mapped yet.
+        <ProvenanceBadge provenance={PROVENANCE.classic} /> Forever&apos;s new dungeons aren&apos;t mapped yet.
       </p>
       <div className="space-y-3">
         {shown.map((ranked) => {

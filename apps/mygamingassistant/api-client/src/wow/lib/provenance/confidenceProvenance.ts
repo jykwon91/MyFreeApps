@@ -1,5 +1,5 @@
 import { PROVENANCE_DETAIL } from "../../data/provenance/provenanceLabels";
-import { NO_SOURCE_ROUTE_TAG, NO_SOURCE_RULE_TAG } from "../../data/provenance/provenanceTags";
+import { CLASSIC_ROUTE_TAG, CLASSIC_RULE_TAG } from "../../data/provenance/provenanceTags";
 import type { Confidence } from "../../data/professions/professionTypes";
 import { CONFIDENCE_BASIS, type ConfidenceBasis } from "../../types/confidenceBasis";
 import { PROVENANCE } from "../../types/provenance/provenance";
@@ -7,8 +7,8 @@ import type { ProvenanceTag } from "../../types/provenance/provenanceTag";
 
 const BASIS_TAG: Readonly<Record<ConfidenceBasis, ProvenanceTag>> = {
   [CONFIDENCE_BASIS.beta]: { provenance: PROVENANCE.unconfirmed, detail: PROVENANCE_DETAIL.betaReport },
-  [CONFIDENCE_BASIS.classic]: NO_SOURCE_ROUTE_TAG,
-  [CONFIDENCE_BASIS.classicRule]: NO_SOURCE_RULE_TAG,
+  [CONFIDENCE_BASIS.classic]: CLASSIC_ROUTE_TAG,
+  [CONFIDENCE_BASIS.classicRule]: CLASSIC_RULE_TAG,
 };
 
 /**

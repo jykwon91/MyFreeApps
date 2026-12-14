@@ -4,7 +4,7 @@ import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBad
 import { DUNGEON_LOOT_EMPTY } from "@mygamingassistant/api-client/wow/data/dungeons/dungeonPageConfig";
 import { bossAnchorId } from "@mygamingassistant/api-client/wow/lib/dungeons/dungeonHref";
 import type { DungeonBoss } from "@mygamingassistant/api-client/wow/types/dungeons/dungeonBoss";
-import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
+import { NO_SOURCE_LOOT_TAG } from "@mygamingassistant/api-client/wow/data/provenance/noSourceTags";
 
 interface DungeonBossSectionProps {
   boss: DungeonBoss;
@@ -27,7 +27,7 @@ export default function DungeonBossSection({ boss, order, section }: DungeonBoss
         </p>
       ) : null}
       <div className="flex flex-wrap items-center gap-2 text-sm font-medium">
-        Drops <ProvenanceBadge provenance={PROVENANCE.noSource} />
+        Drops <ProvenanceBadge {...NO_SOURCE_LOOT_TAG} />
       </div>
       {boss.loot === null ? <p className="text-sm text-muted-foreground">{DUNGEON_LOOT_EMPTY.noList}</p> : null}
       {boss.loot !== null && boss.loot.length === 0 ? (

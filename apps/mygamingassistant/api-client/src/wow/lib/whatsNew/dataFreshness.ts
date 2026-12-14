@@ -1,18 +1,18 @@
-import datasetProvenance from "../../data/provenance/datasetProvenance.json";
 import { DATA_FRESHNESS_COPY } from "../../data/whatsNew/dataFreshnessCopy";
+import { FRESHNESS_DAY_FORMAT } from "../../data/whatsNew/dataFreshnessConfig";
+import itemsVerification from "../../data/verification/items.json";
 import type { DataFreshness } from "../../types/whatsNew/dataFreshness";
 import type { DataRefreshRecord } from "../../types/whatsNew/dataRefreshRecord";
+import type { ItemCheck } from "../../types/whatsNew/itemCheck";
 import { formatUtcDay } from "../formatUtcDay";
 
-/** The dataset whose item facts `scripts.wow_verify` compares with Blizzard's item API. */
-const CHECKED_ITEMS_DATASET = "items/items.json";
-
-const DAY = { month: "short", day: "numeric", year: "numeric" } as const;
-
-interface ItemCheck {
-  apiBuild: string;
-  verifiedOn: string;
-}
+const ITEM_CHECK: ItemCheck = {
+  apiBuild: itemsVerification.apiBuild,
+  verifiedOn: itemsVerification.verifiedOn,
+  fields: itemsVerification.fields,
+  checked: itemsVerification.checked,
+  notInApi: itemsVerification.missing.length,
+};
 
 /** A build's four numbers, so "71346" is newer than "71037" and "1.60.2.1" newer than "1.60.1.99999". */
 function buildParts(build: string): number[] {
@@ -29,21 +29,14 @@ function isNewer(candidate: string, than: string): boolean {
   return false;
 }
 
-function itemCheckOf(record: typeof datasetProvenance): ItemCheck | null {
-  const items = record.datasets.find((d) => d.name === CHECKED_ITEMS_DATASET);
-  return items?.verifiedAgainst ?? null;
-}
-
-/** How far behind the data is, and what its item facts were last checked against: read from the refresh and provenance records. */
-export function dataFreshness(refresh: DataRefreshRecord, record: typeof datasetProvenance = datasetProvenance): DataFreshness {
-  const check = itemCheckOf(record);
+/** How far behind the data is, and what its item facts were last checked against: read from the refresh and verification records. */
+export function dataFreshness(refresh: DataRefreshRecord, itemCheck: ItemCheck | null = ITEM_CHECK): DataFreshness {
   return {
     pinnedBuild: refresh.clientBuild,
     newestBuild: refresh.newestKnownBuild,
     newestOn: refresh.newestKnownOn,
     behind: isNewer(refresh.newestKnownBuild, refresh.clientBuild),
-    itemCheckApiBuild: check?.apiBuild ?? null,
-    itemCheckOn: check?.verifiedOn ?? null,
+    itemCheck,
   };
 }
 
@@ -56,14 +49,14 @@ export function dataFreshnessLines(freshness: DataFreshness): { id: "behind" | "
       text: DATA_FRESHNESS_COPY.behind(
         freshness.pinnedBuild,
         freshness.newestBuild,
-        formatUtcDay(freshness.newestOn, DAY, "en-US"),
+        formatUtcDay(freshness.newestOn, FRESHNESS_DAY_FORMAT, "en-US"),
       ),
     });
   }
-  if (freshness.itemCheckApiBuild && freshness.itemCheckOn) {
+  if (freshness.itemCheck) {
     lines.push({
       id: "itemCheck",
-      text: DATA_FRESHNESS_COPY.itemCheck(freshness.itemCheckApiBuild, formatUtcDay(freshness.itemCheckOn, DAY, "en-US")),
+      text: DATA_FRESHNESS_COPY.itemCheck(freshness.itemCheck, formatUtcDay(freshness.itemCheck.verifiedOn, FRESHNESS_DAY_FORMAT, "en-US")),
     });
   }
   return lines;

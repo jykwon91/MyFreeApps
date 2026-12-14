@@ -21,6 +21,7 @@ from pathlib import Path
 from typing import Any
 
 from scripts.wow_paths import WOW_DATA_DIR
+from scripts.wow_provenance.table_check import TABLE_CHECK_NAME
 
 RECORD_NAME = "provenance/datasetProvenance.json"
 
@@ -65,16 +66,29 @@ UNDECLARED_SOURCES: dict[str, tuple[str, str]] = {
     "whatsNew.json": (HAND_WRITTEN, "site news, written by hand or by the daily refresh agent"),
 }
 
-#: Checked by hand on 2026-12-14 against wago.tools (the Forever client's tables): each of these answers
-#: "not found" on the newest build, while a table that exists (ItemSparse) answers. They are why vendors,
-#: trainers and boss loot have no Forever source in the client. Blizzard's Game Data API is a separate check.
-FOREVER_TABLE_CHECK: dict[str, Any] = {
-    "branch": "wowf",
-    "build": "1.60.1.71346",
-    "checkedOn": "2026-12-14",
-    "tablesNotFound": ["Vendor", "NPCVendor", "TrainerAbility", "JournalEncounter", "JournalEncounterItem", "JournalInstance"],
+#: What the Forever client tables say about a Classic fallback's facts: (missing, present). Only tables that
+#: ``table_check`` asked for may be named, so a claim here can't outrun the evidence. A dataset not listed
+#: has no table checked, and its row says so.
+FALLBACK_TABLES: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
+    "vendors/classic/vendorSources.json": (("Vendor", "NPCVendor"), ()),
+    "raidPrep/classic/sources.json": (("Vendor", "NPCVendor"), ()),
+    "food/classic/recipeSources.json": (("Vendor", "NPCVendor"), ()),
+    "professions/crafting/classic/sources.json": (("Vendor", "NPCVendor", "JournalEncounterItem"), ()),
+    "professions/crafting/classic/trainerNpcSpells.json": (("TrainerAbility",), ()),
+    "professions/crafting/classic/trainerSkills.json": (("TrainerAbility",), ("SkillLineAbility",)),
+    "food/classic/trainerSkills.json": (("TrainerAbility",), ("SkillLineAbility",)),
+    "worldMap/classic/classicRankTrainers.json": (("TrainerAbility",), ()),
+    "dungeons/classic/bossLoot.json": (("JournalEncounter", "JournalEncounterItem", "JournalInstance"), ()),
+    "gear/classic/gearSources.json": (("JournalEncounterItem",), ()),
+    "items/pages/classic/NN.json": (("Vendor", "NPCVendor", "JournalEncounterItem"), ()),
+    "dungeons/classic/entryRequirements.json": ((), ("LFGDungeons", "ContentTuning")),
+    "worldMap/classic/classicDungeons.json": ((), ("LFGDungeons", "ContentTuning")),
+    "rares/classic/rareSpawns.json": ((), ("CreatureDifficulty",)),
+    "quests/classic/NN.json": ((), ("QuestLineXQuest",)),
+    "dungeons/classic/dungeonQuests.json": ((), ("QuestLineXQuest",)),
+    "worldMap/classic/classicQuests.json": ((), ("QuestLineXQuest",)),
 }
-NO_CLIENT_TABLE = "no client table; Game Data API not checked for this dataset"
+NOT_CHECKED_TABLES = "no Forever client table was checked for this dataset"
 
 _BUILD_KEYS = ("clientBuild", "wagoBuild", "build", "apiBuild")
 _CLASSIC_DB_COMMIT = re.compile(r"classic-db[@ ]([0-9a-f]{12})")
@@ -165,10 +179,22 @@ def _verification(data_dir: Path) -> dict[str, dict[str, Any]]:
     return found
 
 
+def _tables_for(name: str, table_check: dict[str, Any]) -> dict[str, Any] | str:
+    """The checked client tables behind a Classic fallback: missing ones, present ones, or "not checked"."""
+    if name not in FALLBACK_TABLES:
+        return NOT_CHECKED_TABLES
+    missing, present = FALLBACK_TABLES[name]
+    for tables, answers in ((missing, table_check["tablesNotFound"]), (present, table_check["tablesFound"])):
+        unproven = [t for t in tables if t not in answers]
+        if unproven:
+            raise SystemExit(f"{name}: {unproven} were not asked for (or answered differently) in {TABLE_CHECK_NAME}")
+    return {"notFound": list(missing), "found": list(present)}
+
+
 def _json_files(data_dir: Path) -> Iterable[str]:
     for path in sorted(data_dir.rglob("*.json")):
         relative = path.relative_to(data_dir).as_posix()
-        if relative not in (RECORD_NAME, "dataRefresh.json"):
+        if relative not in (RECORD_NAME, TABLE_CHECK_NAME, "dataRefresh.json"):
             yield relative
 
 
@@ -179,6 +205,7 @@ def build_record(data_dir: Path = WOW_DATA_DIR) -> dict[str, Any]:
     for path in _json_files(data_dir):
         grouped.setdefault(dataset_name(path), []).append(path)
     verified = _verification(data_dir)
+    table_check = _read(data_dir / TABLE_CHECK_NAME)
 
     datasets = []
     for name, paths in grouped.items():
@@ -223,7 +250,7 @@ def build_record(data_dir: Path = WOW_DATA_DIR) -> dict[str, Any]:
             "verifiedAgainst": verified.get(name),
         }
         if row["role"] == CLASSIC_FALLBACK:
-            row["foreverSource"] = NO_CLIENT_TABLE
+            row["foreverTables"] = _tables_for(name, table_check)
         if reason:
             row["sourceNote"] = reason
         elif basis == NOT_RECORDED:
@@ -235,7 +262,7 @@ def build_record(data_dir: Path = WOW_DATA_DIR) -> dict[str, Any]:
         "pinnedRefreshedOn": refresh["refreshedOn"],
         "newestKnownClientBuild": refresh["newestKnownBuild"],
         "newestKnownOn": refresh["newestKnownOn"],
-        "foreverTableCheck": FOREVER_TABLE_CHECK,
+        "foreverTableCheck": table_check,
         "datasets": datasets,
     }
 
@@ -244,14 +271,32 @@ def render(record: dict[str, Any]) -> str:
     return json.dumps(record, indent=2, ensure_ascii=False) + "\n"
 
 
+def write_record(data_dir: Path = WOW_DATA_DIR) -> None:
+    target = data_dir / RECORD_NAME
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(render(build_record(data_dir)), encoding="utf-8")
+
+
+def stale_parts(committed: dict[str, Any], current: dict[str, Any]) -> list[str]:
+    """What differs between two records, by top-level key and by dataset name."""
+    parts = [f"{key}" for key in sorted(set(committed) | set(current)) if key != "datasets" and committed.get(key) != current.get(key)]
+    old = {row["name"]: row for row in committed.get("datasets", [])}
+    new = {row["name"]: row for row in current["datasets"]}
+    parts += [f"dataset {name}" for name in sorted(set(old) | set(new)) if old.get(name) != new.get(name)]
+    return parts
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Write or check data/provenance/datasetProvenance.json.")
-    parser.add_argument("--check", action="store_true", help="exit 1 when the committed record differs")
+    parser.add_argument("--check", action="store_true", help="exit 1, naming what differs, when the committed record is stale")
     args = parser.parse_args()
+    if not args.check:
+        write_record()
+        return 0
     target = WOW_DATA_DIR / RECORD_NAME
-    text = render(build_record())
-    if args.check:
-        return 0 if target.exists() and target.read_text(encoding="utf-8") == text else 1
-    target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(text, encoding="utf-8")
-    return 0
+    current = build_record()
+    if target.exists() and target.read_text(encoding="utf-8") == render(current):
+        return 0
+    committed = json.loads(target.read_text(encoding="utf-8")) if target.exists() else {}
+    print("stale: " + ", ".join(stale_parts(committed, current)) + ". Run `python -m scripts.wow_provenance`.")
+    return 1

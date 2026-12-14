@@ -1,27 +1,28 @@
+import { NO_SOURCE_LOOT_TAG, NO_SOURCE_VENDOR_TAG, withNote } from "../provenance/noSourceTags";
 import { PROVENANCE } from "../../types/provenance/provenance";
 import type { ProvenanceTag } from "../../types/provenance/provenanceTag";
 
 /**
  * Where each kind of fact on the Pre-raid BiS page comes from. Quests are
  * checked one by one (lib/preBis/questProof); these kinds have one answer for
- * every row, because of what Forever publishes: its files and Blizzard's API
- * have items, recipes and quest rewards, but no loot tables, vendors, quest
- * givers, recipe sources or dungeon journal.
+ * every row. Boss and world drops, containers and vendors have no table in
+ * Forever's files (`foreverTableCheck.json`); the rest is Classic data that
+ * nobody has checked against Forever's quest-line tables or Blizzard's API.
  */
-const classic = (detail: string): ProvenanceTag & { detail: string } => ({ provenance: PROVENANCE.noSource, detail });
+const classicFact = (detail: string): ProvenanceTag & { detail: string } => ({ provenance: PROVENANCE.classic, detail });
 const client = (detail: string): ProvenanceTag & { detail: string } => ({ provenance: PROVENANCE.client, detail });
 
 export const PRE_BIS_PROOF = {
-  bossDrop: classic("Who drops it and how often. Forever publishes no loot tables."),
-  worldDrop: classic("Where it drops and how often. Forever publishes no loot tables."),
-  container: classic("What it is found in. Forever publishes no loot tables."),
-  vendor: classic("Who sells it and where. Neither Forever's files nor Blizzard's API list vendors."),
+  bossDrop: withNote(NO_SOURCE_LOOT_TAG, "Who drops it and how often."),
+  worldDrop: withNote(NO_SOURCE_LOOT_TAG, "Where it drops and how often."),
+  container: withNote(NO_SOURCE_LOOT_TAG, "What it is found in."),
+  vendor: withNote(NO_SOURCE_VENDOR_TAG, "Who sells it."),
   standing: client("The standing needed and the price."),
   recipe: client("The recipe, its materials and what it makes or does."),
-  recipeSource: classic("Who teaches it, or where the recipe comes from. Forever's files and Blizzard's API don't say."),
-  questSteps: classic("Who gives each quest, where, the goals and the order of the chain. Forever publishes none of these."),
-  instance: classic("Bosses, drop chances, keys and places. Forever publishes none of these."),
-  route: classic("This place and the order to visit it in come from Classic positions, so check before you travel."),
+  recipeSource: classicFact("Who teaches it, or where the recipe comes from, in Classic. Not checked against Forever."),
+  questSteps: classicFact("Who gives each quest, where, the goals and the order of the chain, in Classic. Not checked against Forever."),
+  instance: classicFact("Bosses, drop chances, keys and places, in Classic. Not checked against Forever."),
+  route: classicFact("This place and the order to visit it in come from Classic positions, so check before you travel."),
   ritual: client("Forever's warlock spellbook."),
 } as const satisfies Record<string, ProvenanceTag>;
 
