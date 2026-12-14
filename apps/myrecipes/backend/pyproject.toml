@@ -4,30 +4,30 @@ version = "0.1.0"
 description = "MyRecipes backend"
 requires-python = "==3.12.*"
 dependencies = [
-    "fastapi==0.165.0",
-    "uvicorn[standard]==0.55.0",
+    "fastapi==0.167.0",
+    "uvicorn[standard]==0.56.0",
     "sqlalchemy==2.0.59",
     "alembic==1.20.1",
     "asyncpg==0.32.0",
     "psycopg2-binary==2.9.13",
     "pydantic==2.14.4",
-    "pydantic-settings==2.16.3",
+    "pydantic-settings==2.16.4",
     "email-validator==2.3.0",
     "fastapi-users[sqlalchemy]==15.0.5",
     "pyjwt[crypto]==2.15.1",
-    "passlib[bcrypt]==1.9.5",
+    "passlib[bcrypt]==1.9.6",
     "cryptography==50.0.2",
     "httpx==0.29.0",
     "anyio==4.16.0",
     "minio==7.2.20",
     # AI photo import: Claude vision extraction (consumed via platform_shared.extraction)
-    "anthropic==2.16.0",
+    "anthropic==2.20.0",
     # Downscale/normalize uploaded photos to Anthropic's vision target before send
     "pillow==13.0.0",
     "platform-shared",
     # Sentry -- fail-loud production enforcement. See app/core/observability.py.
-    "sentry-sdk==3.0.2",
-    "pyotp==2.12.2",
+    "sentry-sdk==3.1.0",
+    "pyotp==2.12.5",
     "qrcode[pil]==8.2",
 ]
 

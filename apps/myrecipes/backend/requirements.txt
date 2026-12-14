@@ -8,7 +8,7 @@ annotated-doc==0.0.7
     # via fastapi
 annotated-types==0.8.0
     # via pydantic
-anthropic==2.16.0
+anthropic==2.20.0
     # via myrecipes-backend
 anyio==4.16.0
     # via
@@ -29,7 +29,7 @@ asyncpg==0.32.0
     # via
     #   myrecipes-backend
     #   platform-shared
-bcrypt==5.0.0
+bcrypt==5.1.0
     # via
     #   passlib
     #   pwdlib
@@ -64,7 +64,7 @@ email-validator==2.3.0
     #   fastapi-users
     #   myrecipes-backend
     #   pydantic
-fastapi==0.165.0
+fastapi==0.167.0
     # via
     #   fastapi-users
     #   myrecipes-backend
@@ -84,7 +84,7 @@ h11==0.16.0
     #   uvicorn
 httpcore==1.0.9
     # via httpx
-httpcore2==2.17.0 ; sys_platform != 'emscripten'
+httpcore2==2.18.1 ; sys_platform != 'emscripten'
     # via httpx2
 httptools==0.9.0
     # via uvicorn
@@ -92,11 +92,11 @@ httpx==0.29.0
     # via
     #   myrecipes-backend
     #   platform-shared
-httpx2==2.17.0
+httpx2==2.18.1
     # via anthropic
 httpx2-jsfetch==1.0 ; sys_platform == 'emscripten'
     # via httpx2
-idna==3.20
+idna==3.22
     # via
     #   anyio
     #   email-validator
@@ -116,14 +116,14 @@ minio==7.2.20
     # via
     #   myrecipes-backend
     #   platform-shared
-opentelemetry-api==1.45.3
+opentelemetry-api==1.46.1
     # via
     #   anthropic
     #   fastapi
     #   platform-shared
 packaging==26.4
     # via pytest
-passlib==1.9.5
+passlib==1.9.6
     # via myrecipes-backend
 pillow==13.0.0
     # via
@@ -148,7 +148,7 @@ pydantic==2.14.4
     #   pydantic-settings
 pydantic-core==2.50.5
     # via pydantic
-pydantic-settings==2.16.3
+pydantic-settings==2.16.4
     # via
     #   myrecipes-backend
     #   platform-shared
@@ -159,7 +159,7 @@ pyjwt==2.15.1
     #   fastapi-users
     #   myrecipes-backend
     #   platform-shared
-pyotp==2.12.2
+pyotp==2.12.5
     # via
     #   myrecipes-backend
     #   platform-shared
@@ -181,7 +181,7 @@ qrcode==8.2
     # via
     #   myrecipes-backend
     #   platform-shared
-sentry-sdk==3.0.2
+sentry-sdk==3.1.0
     # via
     #   myrecipes-backend
     #   platform-shared
@@ -225,9 +225,9 @@ urllib3==2.8.0
     #   minio
     #   platform-shared
     #   sentry-sdk
-uvicorn==0.55.0
+uvicorn==0.56.0
     # via myrecipes-backend
-uvloop==0.23.0 ; platform_python_implementation != 'PyPy' and sys_platform != 'cygwin' and sys_platform != 'win32'
+uvloop==0.24.0 ; platform_python_implementation != 'PyPy' and sys_platform != 'cygwin' and sys_platform != 'win32'
     # via uvicorn
 watchfiles==1.3.0
     # via uvicorn
