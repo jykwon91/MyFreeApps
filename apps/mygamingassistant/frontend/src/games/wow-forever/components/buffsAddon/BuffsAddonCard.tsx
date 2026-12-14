@@ -16,8 +16,8 @@ export default function BuffsAddonCard() {
         <p>
           The MGA Buffs addon shows a small list with icons when a buff you want is missing or about to run out (3 minutes before, unless
           you pick another time), and when something you&apos;re wearing breaks. A new reminder also flashes mid-screen with a sound. The list hides in combat and while you&apos;re dead, so it only speaks
-          when you can do something about it. Two things are loud in combat for Warlocks, in their own big banner: a countdown while a demon you subjugated
-          is about to break free, and the moment a Soulstone can go on someone (or yours is running out).
+          when you can do something about it. Some things are loud in combat, in their own big banner: Mycosis in Hyjal Summit, and for Warlocks a countdown while a demon you subjugated
+          is about to break free and the moment a Soulstone can go on someone (or yours is running out).
         </p>
         <ul className="grid gap-2 sm:grid-cols-2" aria-label="What it reminds you about">
           {BUFFS_ADDON_CHECKS.map((check) => {

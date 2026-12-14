@@ -1,6 +1,12 @@
 [
   {
     "date": "2026-12-13",
+    "title": "MGA Buffs: a Mycosis alert for Hyjal Summit",
+    "summary": "MGA Buffs 1.9.0 shouts when the Ancient of Decay's Mycosis is on you: move out of the group, then get dispelled. Priests, Paladins and Shamans also see who else has it. The game may hide debuffs from addons in a boss fight, so it isn't proven in the raid yet: keep watching your own debuffs. Download it and type /reload.",
+    "to": "/wow-forever/macros"
+  },
+  {
+    "date": "2026-12-13",
     "title": "Quest givers now match your faction",
     "summary": "Pre-raid BiS, Best gear, the advisor, raid prep, dungeon quest lines, item pages and the Dungeon Quests addon (2.10.1) could name the other side's quest giver or turn-in, such as Kartosh in Stonard for an Alliance warlock. They now name yours, from Classic NPC data.",
     "to": "/wow-forever/pre-bis"

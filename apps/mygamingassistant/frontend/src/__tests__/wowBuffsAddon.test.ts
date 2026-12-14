@@ -603,7 +603,7 @@ describe("MGA Buffs slash command", () => {
 
   it("explains itself for anything else", () => {
     expect(run("", `clear(); ${slash("help")}`)).toEqual([
-      "chat: MGA Buffs: /mgabuffs opens the options. Shortcuts: status | durability | pet | armor | soulstone | healthstone | stone | food | group | party | demonalert on|off | stonecombat on|off | demonlead S | stonelead S | minutes N | sound on|off | unlock | lock | reset",
+      "chat: MGA Buffs: /mgabuffs opens the options. Shortcuts: status | durability | pet | armor | soulstone | healthstone | stone | food | group | party | demonalert on|off | stonecombat on|off | demonlead S | stonelead S | mycosis on|off|test | minutes N | sound on|off | unlock | lock | reset",
     ]);
   });
 });
@@ -833,7 +833,7 @@ describe("MGA Buffs combat settings", () => {
 
   it("mentions the combat alerts in status, and starts everything on", () => {
     const lines = run(quiet, `clear(); ${slash("status")}`);
-    expect(lines.slice(-1)[0]).toBe("chat: MGA Buffs: in combat: Subjugate Demon countdown on (from 30 s), Soulstone alerts on (expiring from 120 s).");
+    expect(lines.slice(-1)[0]).toBe("chat: MGA Buffs: in combat: Subjugate Demon countdown on (from 30 s), Soulstone alerts on (expiring from 120 s), Mycosis alert on.");
   });
 
   it("moves the combat banner with the list and puts it back with Reset", () => {
@@ -843,5 +843,92 @@ describe("MGA Buffs combat settings", () => {
     expect(reset.slice(-1)[0]).toBe("chat: nil TOP,TOP,0,-260");
     const unlocked = run(quiet, `clear(); click(MGABuffsOptions_unlock); ${BANNER}`);
     expect(banner(unlocked)).toBe("MGA Buffs combat alerts: drag me, then lock|");
+  });
+});
+
+describe("MGA Buffs Mycosis", () => {
+  const SELF = "MYCOSIS: move out of the group, then get dispelled!";
+  const quiet = `${ARMORED}; ${FED}; units.player.level = 15`;
+  const IN_COMBAT = 'combat = true; fire("PLAYER_REGEN_DISABLED")';
+  const advance = (seconds: number): string => `now = now + ${seconds}; tick()`;
+  const sick = (unit: string, extra = "spellId = 1258971"): string => `units.${unit}.debuffs = { buff("Mycosis", now + 300, { ${extra} }) }`;
+  const raid = `${quiet}; group = "party"; units.party1 = unit("WARRIOR", 60, "Bob"); units.party2 = unit("ROGUE", 60, "Ann")`;
+  const as = (cls: string): string => `${raid}; units.player.class = "${cls}"; units.player.buffs = { buff("Inner Fire", now + 900) }`;
+
+  it("shouts once, loud, and keeps a banner up in combat while you have it", () => {
+    const lines = run(quiet, `clear(); ${IN_COMBAT}; ${sick("player")}; fire("UNIT_AURA", "player"); ${advance(1)}; ${advance(5)}; ${BANNER}`);
+    expect(flashes(lines)).toEqual([SELF]);
+    expect(sounds(lines)).toBe(1);
+    expect(banner(lines)).toBe(`${SELF}|`);
+  });
+
+  it("clears when it is gone, and shouts again when a mushroom patch gives it back", () => {
+    const lines = run(quiet, `clear(); ${sick("player")}; ${advance(1)}; units.player.debuffs = {}; ${advance(1)}; ${BANNER}; ${sick("player")}; ${advance(1)}`);
+    expect(banner(lines)).toBe("|");
+    expect(flashes(lines)).toEqual([SELF, SELF]);
+  });
+
+  it("matches by spell id in any language, and by name when the id differs", () => {
+    expect(flashes(run(quiet, `clear(); units.player.debuffs = { buff("Mykose", now + 300, { spellId = 1258971 }) }; ${advance(1)}`))).toEqual([SELF]);
+    expect(flashes(run(quiet, `clear(); ${sick("player", "spellId = 5")}; ${advance(1)}`))).toEqual([SELF]);
+    expect(flashes(run(quiet, `clear(); units.player.debuffs = { buff("Spore Cloud", now + 30, { spellId = 1290054 }) }; ${advance(1)}`))).toEqual([]);
+  });
+
+  it("still sees it when another debuff on you is hidden", () => {
+    const debuffs = `units.player.debuffs = { buff(SECRET), buff("Mycosis", now + 300, { spellId = 1258971 }) }`;
+    expect(flashes(run(quiet, `clear(); ${debuffs}; ${advance(1)}`))).toEqual([SELF]);
+  });
+
+  it("says once, in Hyjal Summit only, that it can't see hidden debuffs", () => {
+    const hidden = `units.player.debuffs = { buff(SECRET) }; ${advance(1)}; ${advance(1)}`;
+    const told = (lines: string[]): string[] => lines.filter((l) => l.includes("Mycosis alert can't see"));
+    expect(told(run(`${quiet}; instanceMap = 2981`, `clear(); ${hidden}`))).toHaveLength(1);
+    expect(told(run(quiet, `clear(); ${hidden}`))).toEqual([]);
+    expect(flashes(run(`${quiet}; instanceMap = 2981`, `clear(); ${hidden}`))).toEqual([]);
+  });
+
+  it("doesn't shout a second time when the debuffs are hidden for a while", () => {
+    const lines = run(quiet, `clear(); ${sick("player")}; ${advance(1)}; units.player.secret = true; ${advance(1)}; units.player.secret = false; ${advance(1)}`);
+    expect(flashes(lines).filter((f) => f === SELF)).toHaveLength(1);
+  });
+
+  it.each(["PRIEST", "PALADIN", "SHAMAN"])("lists groupmates who have it for a %s, to cure once they're clear", (cls) => {
+    const lines = run(as(cls), `clear(); ${IN_COMBAT}; ${sick("party1")}; ${advance(1)}; ${advance(1)}; ${BANNER}`);
+    const text = "Mycosis on Bob: cure once they're clear of the group";
+    expect(flashes(lines)).toEqual([text]);
+    expect(banner(lines)).toBe(`${text}|`);
+    const both = run(as(cls), `clear(); ${sick("party1")}; ${advance(1)}; ${sick("party2")}; ${advance(1)}`);
+    expect(flashes(both).slice(-1)).toEqual(["Mycosis on Bob, Ann: cure once they're clear of the group"]);
+  });
+
+  it("shows a curer who has it too both lines", () => {
+    const lines = run(as("PRIEST"), `clear(); ${sick("player")}; ${sick("party1")}; ${advance(1)}; ${BANNER}`);
+    expect(banner(lines)).toBe(`${SELF}|Mycosis on Bob: cure once they're clear of the group`);
+  });
+
+  it.each(["WARLOCK", "DRUID", "MAGE", "HUNTER", "WARRIOR", "ROGUE"])("never lists groupmates for a %s", (cls) => {
+    expect(flashes(run(as(cls), `clear(); ${IN_COMBAT}; ${sick("party1")}; ${advance(1)}`))).toEqual([]);
+  });
+
+  it("doesn't list groupmates for a curer who hasn't learned a cure, or ones who are dead", () => {
+    const unlearned = `${as("PRIEST")}; knownSpells[528] = false; knownSpells[552] = false`;
+    expect(flashes(run(unlearned, `clear(); ${sick("party1")}; ${advance(1)}`))).toEqual([]);
+    expect(flashes(run(as("PRIEST"), `clear(); ${sick("party1")}; units.party1.dead = true; ${advance(1)}`))).toEqual([]);
+  });
+
+  it("turns off from the slash command and its checkbox, and stays quiet while you are dead", () => {
+    const then = `${sick("player")}; ${advance(1)}; ${BANNER}`;
+    for (const off of ['SlashCmdList.MGABUFFS("mycosis off")', "click(MGABuffsOptions_mycosis)"]) {
+      const lines = run(quiet, `${off}; clear(); ${then}`);
+      expect(flashes(lines)).toEqual([]);
+      expect(banner(lines)).toBe("|");
+    }
+    expect(flashes(run(quiet, `clear(); units.player.dead = true; ${then}`))).toEqual([]);
+  });
+
+  it("plays a test of the alert on request without changing the setting", () => {
+    const lines = run(quiet, `clear(); SlashCmdList.MGABUFFS("mycosis test"); DEFAULT_CHAT_FRAME:AddMessage(tostring(MGABuffsSettings.mycosis))`);
+    expect(flashes(lines)).toEqual([SELF]);
+    expect(lines.slice(-1)[0]).toBe("chat: true");
   });
 });

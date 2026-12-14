@@ -57,6 +57,12 @@ export const BUFFS_ADDON_CHECKS: readonly BuffsAddonCheck[] = [
     text: "When you can cast one of those (or Divine Spirit), who in your party is missing it. Anyone out of range is counted, not named.",
   },
   {
+    id: "mycosis",
+    icon: "Skull",
+    title: "Mycosis (Hyjal Summit)",
+    text: "The Ancient of Decay's disease: a big banner and sound telling you to move out of the group, then get dispelled. Priests, Paladins and Shamans also see who else has it. It can't see debuffs the game hides from addons in a fight, so keep watching your own.",
+  },
+  {
     id: "demonalert",
     icon: "Skull",
     title: "Subjugate Demon countdown",

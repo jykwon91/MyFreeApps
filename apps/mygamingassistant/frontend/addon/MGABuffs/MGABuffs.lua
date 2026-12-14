@@ -20,7 +20,11 @@
 -- Warnings show in a small movable list with icons. A new one also flashes mid-screen with a
 -- sound. In combat, dead or a ghost, the list hides: buffs wait until you can do something.
 --
--- Two things are loud in combat too, in their own big movable banner (never the list):
+-- Three things are loud in combat too, in their own big movable banner (never the list):
+--   Mycosis (Ancient of Decay, Hyjal Summit): while you have it, move out of the group and then get
+--              dispelled. Priests, Paladins and Shamans who know a cure also see who else has it.
+--              The client may hide debuffs from addons in a boss fight: then this can't see it, and
+--              says so once in Hyjal Summit.
 --   Subjugate Demon: only while a demon you subjugated is your pet. A countdown from `demonlead`
 --              seconds out (and half that, and 5), each with a flash and sound, then "Demon broke
 --              free!" if it goes. A demon you summoned never counts.
@@ -40,6 +44,7 @@
 --   /mgabuffs minutes 5       warn this many minutes before a buff runs out (1-30, default 3)
 --   /mgabuffs sound           turn the sound and mid-screen flash off or on (sound on | sound off)
 --   /mgabuffs demonalert      the Subjugate Demon countdown (demonalert on | off), demonlead 30 (10-120 s)
+--   /mgabuffs mycosis         the Mycosis alert (mycosis on | off), mycosis test shows and sounds it
 --   /mgabuffs stonecombat     the in-combat Soulstone alerts (stonecombat on | off), stonelead 120 (30-600 s)
 --   /mgabuffs unlock | lock   drag the list somewhere else, then lock it
 --   /mgabuffs reset           put the list back where it started
@@ -56,7 +61,7 @@ local PET_RETURN_SECONDS = 3
 local SOULSTONE_SECONDS = 30 * 60
 local FOOD_ICON = "Interface\\Icons\\Spell_Misc_Food"
 local CHECKS = { "durability", "pet", "armor", "soulstone", "healthstone", "stone", "food", "group", "party" }
-local DEFAULTS = { demonalert = true, stonecombat = true, demonlead = 30, stonelead = 120, durability = true, pet = true, armor = true, soulstone = true, healthstone = true, stone = true, food = true, group = true, party = true, minutes = 3, sound = true, locked = true }
+local DEFAULTS = { mycosis = true, demonalert = true, stonecombat = true, demonlead = 30, stonelead = 120, durability = true, pet = true, armor = true, soulstone = true, healthstone = true, stone = true, food = true, group = true, party = true, minutes = 3, sound = true, locked = true }
 local PARTY_NAMES_SHOWN = 3
 local BROKEN_ICON = "Interface\\Icons\\Trade_BlackSmithing"
 -- Inventory slot ids of everything that can wear out.
@@ -67,6 +72,7 @@ local DURABILITY_SLOTS = {
 local DEFAULT_POINT = { "TOP", "TOP", 0, -140 }
 local DEFAULT_ALERT_POINT = { "TOP", "TOP", 0, -260 }
 local ALERT_WIDTH = 640
+local ALERT_LINES = 3
 local ALERT_LINE_HEIGHT = 40
 local ALERT_FONT_SIZE = 30
 local DEMON_LEAD_RANGE = { 10, 120 }
@@ -165,7 +171,7 @@ end
 for _, armor in pairs(ARMOR) do armor.nameSet = set(armor.names) end
 for _, buff in ipairs(GROUP_BUFFS) do buff.nameSet = set(buff.names) end
 local TOGGLE_SET = set(CHECKS)
-TOGGLE_SET.demonalert, TOGGLE_SET.stonecombat = true, true
+TOGGLE_SET.mycosis, TOGGLE_SET.demonalert, TOGGLE_SET.stonecombat = true, true, true
 
 -- A unit that just joined may not have its name loaded yet.
 local function nameOf(unit)
@@ -878,8 +884,94 @@ local function stoneTick(now)
   stoneBanner = { text = "Soulstone on " .. who .. ": " .. clock(left), color = left <= s.stonelead / 2 and URGENT or WARN }
 end
 
+-- Mycosis ----------------------------------------------------------------------
+-- A disease the Ancient of Decay puts on two players in Hyjal Summit. The client files don't carry
+-- the spell: the id is from its Wowhead tooltip, and the English name backs it up.
+local MYCOSIS_SPELL = 1258971
+local MYCOSIS_NAME = "Mycosis"
+local MYCOSIS_SELF_TEXT = "MYCOSIS: move out of the group, then get dispelled!"
+local HYJAL_SUMMIT_MAP = 2981
+-- Cure Disease, Abolish Disease, Purify, Cleanse, the Shaman's Cure Disease and Disease Cleansing Totem.
+local DISEASE_CURES = { PRIEST = { 528, 552 }, PALADIN = { 1152, 4987 }, SHAMAN = { 2870, 8170 } }
+
+local mycosisOnMe = false
+local mycosisOnOthers = {} -- unit name -> true, for those already shouted about
+local mycosisLines = {}
+local mycosisHiddenSaid = false
+
+-- true or false, or nil when the client hides what's needed to tell. A hidden debuff doesn't stop
+-- the search: Mycosis itself may still be readable.
+local function hasMycosis(unit)
+  if not C_UnitAuras then return false end
+  if unit == "player" and C_UnitAuras.GetPlayerAuraBySpellID and open(C_UnitAuras.GetPlayerAuraBySpellID, MYCOSIS_SPELL) then
+    return true
+  end
+  local unreadable = false
+  for i = 1, 40 do
+    local ok, aura = pcall(C_UnitAuras.GetAuraDataByIndex, unit, i, "HARMFUL")
+    if not ok then return nil end
+    if not aura then break end
+    local idHidden, nameHidden = isSecret(aura.spellId), isSecret(aura.name)
+    if not idHidden and aura.spellId == MYCOSIS_SPELL then return true end
+    if not nameHidden and aura.name == MYCOSIS_NAME then return true end
+    unreadable = unreadable or idHidden or nameHidden
+  end
+  if unreadable then return nil end
+  return false
+end
+
+local function inHyjalSummit()
+  if not GetInstanceInfo then return false end
+  return select(8, GetInstanceInfo()) == HYJAL_SUMMIT_MAP
+end
+
+local function shoutMycosis()
+  shout(MYCOSIS_SELF_TEXT, true)
+end
+
+local function mycosisTick()
+  mycosisLines = {}
+  if not settings().mycosis or UnitIsDeadOrGhost("player") then
+    mycosisOnMe, mycosisOnOthers = false, {}
+    return
+  end
+  local mine = hasMycosis("player")
+  if mine == nil then
+    if not mycosisHiddenSaid and inHyjalSummit() then
+      mycosisHiddenSaid = true
+      say("the game is hiding debuffs, so the Mycosis alert can't see it. Watch your debuffs.")
+    end
+  else
+    if mine and not mycosisOnMe then shoutMycosis() end
+    mycosisOnMe = mine
+    if mine then table.insert(mycosisLines, { text = MYCOSIS_SELF_TEXT, color = URGENT }) end
+  end
+
+  local cures = DISEASE_CURES[classOf("player")]
+  if not cures or not knowsAny(cures) then return end
+  local sick, names, someoneNew = {}, {}, false
+  for _, unit in ipairs(groupUnits()) do
+    if not UnitIsUnit(unit, "player") and present(unit) then
+      local name = nameOf(unit)
+      local has = hasMycosis(unit)
+      if has then
+        table.insert(names, name)
+        sick[name] = true
+        someoneNew = someoneNew or not mycosisOnOthers[name]
+      elseif has == nil then
+        sick[name] = mycosisOnOthers[name]
+      end
+    end
+  end
+  mycosisOnOthers = sick
+  if #names == 0 then return end
+  local text = "Mycosis on " .. nameList(names) .. ": cure once they're clear of the group"
+  if someoneNew then shout(text, true) end
+  table.insert(mycosisLines, { text = text, color = WARN })
+end
+
 local alertFrame = CreateFrame("Frame", "MGABuffsAlertFrame", UIParent)
-alertFrame:SetSize(ALERT_WIDTH, ALERT_LINE_HEIGHT * 2)
+alertFrame:SetSize(ALERT_WIDTH, ALERT_LINE_HEIGHT * ALERT_LINES)
 alertFrame:SetClampedToScreen(true)
 alertFrame:SetMovable(true)
 alertFrame:RegisterForDrag("LeftButton")
@@ -892,7 +984,7 @@ end)
 alertFrame:Hide()
 
 local alertLines = {}
-for i = 1, 2 do
+for i = 1, ALERT_LINES do
   local text = alertFrame:CreateFontString("MGABuffsAlert" .. i, "OVERLAY", "GameFontNormalHuge")
   text:SetFont(STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF", ALERT_FONT_SIZE, "OUTLINE")
   text:SetPoint("TOP", alertFrame, "TOP", 0, -(i - 1) * ALERT_LINE_HEIGHT)
@@ -907,6 +999,7 @@ end
 
 local function renderAlerts(now)
   local lines = {}
+  for _, line in ipairs(mycosisLines) do table.insert(lines, line) end
   local lead = settings().demonlead
   if demonEnded then
     table.insert(lines, { text = demonEnded.text, color = URGENT })
@@ -932,6 +1025,7 @@ local function alertsUpdate()
   local now = GetTime()
   demonTick(now)
   stoneTick(now)
+  mycosisTick()
   renderAlerts(now)
 end
 
@@ -947,12 +1041,16 @@ local failing = false
 local wasHidden = false
 local alertsFailing = false
 local lastCheck = 0
-local function check()
-  lastCheck = GetTime()
-  -- Apart from the list: a failure in one doesn't stop the other, and each says so once.
+local function checkAlerts()
   local alertsOk, alertsProblem = pcall(alertsUpdate)
   if not alertsOk and not alertsFailing then say("stopped checking combat alerts: " .. tostring(alertsProblem) .. ". Tell MyGamingAssistant.") end
   alertsFailing = not alertsOk
+end
+
+local function check()
+  lastCheck = GetTime()
+  -- Apart from the list: a failure in one doesn't stop the other, and each says so once.
+  checkAlerts()
   local ok, problem = pcall(update)
   -- Said once each time the game starts hiding buffs, not every second.
   if hidden and not wasHidden then say("the game is hiding buffs here, so buff reminders pause until it shows them again.") end
@@ -998,6 +1096,11 @@ end
 local function setDemonLead(n) setLead("demonlead", DEMON_LEAD_RANGE, n) end
 local function setStoneLead(n) setLead("stonelead", STONE_LEAD_RANGE, n) end
 
+local function testMycosis()
+  shoutMycosis()
+  say(settings().sound and "that was the Mycosis alert." or "sound is off, so the Mycosis alert only shows its banner.")
+end
+
 local function setLocked(on)
   settings().locked = on
   applied()
@@ -1038,7 +1141,7 @@ local function status()
     for _, w in ipairs(warnings) do say(w.text) end
   end
   say("in combat: Subjugate Demon countdown " .. onOff(s.demonalert) .. " (from " .. s.demonlead .. " s), Soulstone alerts "
-    .. onOff(s.stonecombat) .. " (expiring from " .. s.stonelead .. " s).")
+    .. onOff(s.stonecombat) .. " (expiring from " .. s.stonelead .. " s), Mycosis alert " .. onOff(s.mycosis) .. ".")
 end
 
 -- Settings section (in the MGA settings window, built by MGAHub) ---------------------------
@@ -1056,6 +1159,7 @@ local OPTION_CHECKS = {
 }
 
 local OPTION_COMBAT = {
+  { key = "mycosis", label = "Mycosis (Hyjal Summit)", hint = "Move out, then get dispelled. Priests, Paladins and Shamans also see who else has it" },
   { key = "demonalert", label = "Subjugate Demon countdown", hint = "Warlocks: a loud countdown while a demon you subjugated is about to break free, in combat too" },
   { key = "stonecombat", label = "Soulstone in combat", hint = "Warlocks: told the moment a ready stone could go on someone, and when yours is running out" },
 }
@@ -1093,7 +1197,7 @@ local function buildOptions(section, top)
   local sound = checkbox(section, "MGABuffsOptions_sound", "Flash and sound for a new reminder and every combat alert", nil, minus, -14, setSound)
   local unlock = checkbox(section, "MGABuffsOptions_unlock", "Move the list and the combat banner (drag them, then untick to lock)", nil, sound, -6, function(on) setLocked(not on) end)
 
-  local combatHeading = label(section, "In combat (Warlocks)", "GameFontNormal", unlock, -18)
+  local combatHeading = label(section, "In combat", "GameFontNormal", unlock, -18)
   local combatAnchor = combatHeading
   for _, c in ipairs(OPTION_COMBAT) do
     local key = c.key
@@ -1125,7 +1229,7 @@ local function buildOptions(section, top)
   end
   optionsSection = section
   section.refresh()
-  return 850
+  return 890
 end
 
 -- The MGA button's menu: the actions, not the settings.
@@ -1165,6 +1269,8 @@ SlashCmdList.MGABUFFS = function(message)
     MGAHub.OpenSettings()
   elseif command == "status" then
     status()
+  elseif command == "mycosis" and arg == "test" then
+    testMycosis()
   elseif TOGGLE_SET[command] then
     setCheck(command, wanted(arg, s[command]))
     say(command .. " reminders " .. onOff(s[command]) .. ".")
@@ -1201,7 +1307,7 @@ SlashCmdList.MGABUFFS = function(message)
     resetPosition()
     say("list back in its starting place.")
   else
-    say("/mgabuffs opens the options. Shortcuts: status | durability | pet | armor | soulstone | healthstone | stone | food | group | party | demonalert on|off | stonecombat on|off | demonlead S | stonelead S | minutes N | sound on|off | unlock | lock | reset")
+    say("/mgabuffs opens the options. Shortcuts: status | durability | pet | armor | soulstone | healthstone | stone | food | group | party | demonalert on|off | stonecombat on|off | demonlead S | stonelead S | mycosis on|off|test | minutes N | sound on|off | unlock | lock | reset")
   end
 end
 
@@ -1219,6 +1325,7 @@ events:RegisterEvent("UPDATE_INVENTORY_DURABILITY")
 events:RegisterEvent("PLAYER_REGEN_ENABLED")
 events:RegisterEvent("PLAYER_ENTERING_WORLD")
 events:RegisterEvent("BAG_UPDATE_COOLDOWN")
+events:RegisterEvent("UNIT_AURA")
 local loggedIn = false
 events:SetScript("OnEvent", function(_, event, unit, _, spellId)
   if event == "PLAYER_LOGIN" then
@@ -1245,6 +1352,9 @@ events:SetScript("OnEvent", function(_, event, unit, _, spellId)
   elseif event == "PLAYER_ENTERING_WORLD" then
     -- A loading screen takes the pet for a moment; it isn't the demon breaking free.
     if demon then demon.loadingUntil = GetTime() + DEMON_LOADING_SECONDS end
+  elseif event == "UNIT_AURA" then
+    -- Your own debuffs at once; groupmates' wait for the ticker (a raid fires this constantly).
+    if loggedIn and unit == "player" then checkAlerts() end
   elseif event == "BAG_UPDATE_COOLDOWN" then
     if loggedIn and GetTime() - lastCheck >= COOLDOWN_EVENT_THROTTLE then check() end
   elseif event == "UNIT_SPELLCAST_SUCCEEDED" and unit == "player" and not isSecret(spellId) then

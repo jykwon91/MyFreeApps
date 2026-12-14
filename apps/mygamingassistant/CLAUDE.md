@@ -2232,6 +2232,14 @@ route, for the chosen class, spec and faction. Logic in
   `RaidNotice_AddMessage` is allowed in combat; a broken demon drops the `pet` unit.
   Prefers `C_UnitAuras.GetAuraDataByIndex`, falls back to `UnitBuff`; a Lua
   error is reported once in chat, not every tick. Download card
+  **Mycosis (1.9.0, never seen on the boss)**: the Ancient of Decay's disease in Hyjal
+  Summit (instance map 2981). Matched by spell 1258971 (Wowhead tooltip; absent from the
+  client's SpellName and Blizzard's API at build 71346) or the English name, over the
+  player's HARMFUL auras plus `GetPlayerAuraBySpellID`, on `UNIT_AURA` and the ticker.
+  One loud `shout()` per application and a banner line; Priests, Paladins and Shamans who
+  know a cure also get the groupmates who have it. Forever's Midnight-style secret values
+  may hide names and ids in a boss fight: then it can't see it (one chat line per session,
+  in Hyjal only). Setting `mycosis` (on); `/mgabuffs mycosis [on|off|test]`.
   `BuffsAddonCard` on the Macros page (below hover cast, which must stay in the
   first screen). `src/__tests__/wowBuffsAddon.test.ts` runs the real Lua under
   fengari on `src/test/addonLua/wowBuffStubs.lua.ts`. Never tested in game.
