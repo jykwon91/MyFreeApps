@@ -8,6 +8,7 @@ import type { RunStats } from '../types/planner/RunStats';
 import { ApiError } from './api/ApiError';
 import { simApi } from './api/simApi';
 import { runPlan } from './runPlan';
+import { parseShard } from './shard';
 import { runUpload } from './upload/runUpload';
 
 const { values } = parseArgs({
@@ -19,9 +20,10 @@ const { values } = parseArgs({
     out: { type: 'string' },
     member: { type: 'string' },
     workers: { type: 'string' },
+    shard: { type: 'string' },
   },
 });
-const { export: exportPath, guild: guildPath, api: address, upload, out, member, workers } = values;
+const { export: exportPath, guild: guildPath, api: address, upload, out, member, workers, shard } = values;
 if (!out) throw new Error('--out is required');
 if (workers !== undefined && !/^\d+$/.test(workers)) throw new Error(`--workers ${workers} is not a number`);
 if (address && (exportPath || guildPath)) throw new Error('--api replaces --export and --guild');
@@ -42,7 +44,12 @@ function printStats(stats: RunStats): void {
   }
 }
 
-const settings = { out, member, workers: workers === undefined ? undefined : Number(workers) };
+const settings = {
+  out,
+  member,
+  shard: shard === undefined ? undefined : parseShard(shard),
+  workers: workers === undefined ? undefined : Number(workers),
+};
 
 async function main(): Promise<void> {
   if (address && upload) {
@@ -50,6 +57,7 @@ async function main(): Promise<void> {
     console.log(
       `Members posted: ${summary.posted} of ${summary.members} (not simulatable: ${summary.unsimulatable})`,
     );
+    if (summary.stale > 0) console.log(`Gear changed during the run, left for the next one: ${summary.stale}`);
     console.log(`Results new: ${summary.computed}, already stored: ${summary.unchanged}, removed: ${summary.removed}`);
     printStats(summary.stats);
     for (const failure of summary.failures) console.error(`A member failed: ${failure}`);

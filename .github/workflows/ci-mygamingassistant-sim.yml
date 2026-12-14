@@ -18,6 +18,8 @@ on:
       - 'apps/mygamingassistant/api-client/src/wow/data/character/recipeSpells.json'
       - 'apps/mygamingassistant/api-client/src/wow/data/gear/gearFacts.json'
       - '.github/workflows/ci-mygamingassistant-sim.yml'
+      # tests/workflow.test.ts reads the scheduled run.
+      - '.github/workflows/sim-mygamingassistant.yml'
 
 permissions:
   contents: read

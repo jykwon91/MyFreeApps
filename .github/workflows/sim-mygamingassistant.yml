@@ -1,0 +1,87 @@
+name: MyGamingAssistant Sim Run
+
+# Simulates the guild's gear upgrades against production and posts them to the
+# website (apps/mygamingassistant/sim, `--api --upload`). Only numbers the
+# website doesn't already hold are simulated, so most nights are short. A change
+# to the engine, the item data or the runner makes the next run redo everything.
+#
+# This repository is public, so:
+#   - it runs only on main, on schedule or by hand: never for a pull request,
+#     which is what could read SIM_EXPORT_TOKEN;
+#   - the logs hold counts and timings, never a member's name or gear;
+#   - nothing is cached or uploaded as an artifact.
+#
+# Does nothing until the SIM_EXPORT_TOKEN repository secret is set.
+
+on:
+  schedule:
+    - cron: '17 7 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sim-mygamingassistant
+  cancel-in-progress: false
+
+jobs:
+  token:
+    name: check the token
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      set: ${{ steps.token.outputs.set }}
+    steps:
+      - name: See whether SIM_EXPORT_TOKEN is set
+        id: token
+        env:
+          SIM_EXPORT_TOKEN: ${{ secrets.SIM_EXPORT_TOKEN }}
+        run: |
+          if [ -n "$SIM_EXPORT_TOKEN" ]; then
+            echo "set=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "set=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::The SIM_EXPORT_TOKEN secret is not set, so nothing was simulated."
+          fi
+
+  sim:
+    name: sim ${{ matrix.shard }}/${{ strategy.job-total }}
+    needs: token
+    if: needs.token.outputs.set == 'true' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    # A run that redoes everything; an ordinary night takes minutes.
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      # The account runs 20 jobs at once; this leaves the rest to CI.
+      max-parallel: 8
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+    defaults:
+      run:
+        working-directory: apps/mygamingassistant/sim
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+          package-manager-cache: false
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Simulate and upload
+        env:
+          SIM_EXPORT_TOKEN: ${{ secrets.SIM_EXPORT_TOKEN }}
+        run: >-
+          node_modules/.bin/tsx src/runner/cli.ts
+          --api https://mygamingassistant.myfreeapps.org/api --upload
+          --out "$RUNNER_TEMP/sim" --workers "$(nproc)"
+          --shard=${{ matrix.shard }}/${{ strategy.job-total }}
