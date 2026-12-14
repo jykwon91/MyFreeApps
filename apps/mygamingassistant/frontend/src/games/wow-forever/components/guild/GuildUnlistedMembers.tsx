@@ -18,21 +18,23 @@ export default function GuildUnlistedMembers({ members, updatedAt }: GuildUnlist
         <ChevronRight aria-hidden className="size-4 shrink-0 transition-transform group-open:rotate-90" />
         {GUILD_BANNER_COPY.unlistedSummary}
       </summary>
-      <ul className="max-h-60 space-y-1 overflow-y-auto pb-1 sm:columns-2">
-        {members.map((member, index) => {
-          const details = [
-            member.level === null ? null : GUILD_BANNER_COPY.unlistedLevel(member.level),
-            rankLabel(member.rank),
-            member.listed_twice ? GUILD_BANNER_COPY.unlistedListedTwice : null,
-          ].filter((d): d is string => d !== null);
-          return (
-            <li key={index} className="break-inside-avoid break-words">
-              <span className="font-medium text-foreground">{member.name ?? GUILD_BANNER_COPY.unlistedUnreadable}</span>
-              {details.length > 0 ? ` · ${details.join(" · ")}` : null}
-            </li>
-          );
-        })}
-      </ul>
+      <div className="max-h-60 overflow-y-auto" data-testid="guild-unlisted-scroll">
+        <ul className="space-y-1 pb-1 sm:columns-2">
+          {members.map((member, index) => {
+            const details = [
+              member.level === null ? null : GUILD_BANNER_COPY.unlistedLevel(member.level),
+              rankLabel(member.rank),
+              member.listed_twice ? GUILD_BANNER_COPY.unlistedListedTwice : null,
+            ].filter((d): d is string => d !== null);
+            return (
+              <li key={index} className="break-inside-avoid break-words">
+                <span className="font-medium text-foreground">{member.name ?? GUILD_BANNER_COPY.unlistedUnreadable}</span>
+                {details.length > 0 ? ` · ${details.join(" · ")}` : null}
+              </li>
+            );
+          })}
+        </ul>
+      </div>
       {updatedAt ? (
         <p className="pb-1">
           {GUILD_BANNER_COPY.unlistedAsOf}{" "}

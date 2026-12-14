@@ -1512,3 +1512,23 @@ test("375px phone: Firsts cards stack in one column, with 44px links and nothing
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 });
+
+for (const [label, width, height] of [["375px phone", 375, 800], ["1280px desktop", 1280, 900]] as const) {
+  test(`${label}: a long unlisted list scrolls inside its own box and nothing overflows sideways`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    const unlisted = Array.from({ length: 60 }, (_, i) => ({ name: `Recruit ${i}`, level: 1 + (i % 9), rank: 5 + (i % 2), listed_twice: false }));
+    await page.route(GUILD_PATTERN, (route) => json(route, { ...guild(), roster_size: 63, unlisted_members: unlisted }));
+    await page.route(SHEET_PATTERN, (route) => json(route, character(new URL(route.request().url()).pathname.split("/").pop() ?? "")));
+    await page.goto("/wow-forever/topdeadcenter?tab=roster");
+
+    await page.getByTestId("guild-unlisted").getByText("Who are they?").click();
+    const box = page.getByTestId("guild-unlisted-scroll");
+    await expect(box.getByRole("listitem")).toHaveCount(60);
+    const sizes = await box.evaluate((el) => ({
+      scrollH: el.scrollHeight, clientH: el.clientHeight, scrollW: el.scrollWidth, clientW: el.clientWidth,
+    }));
+    expect(sizes.scrollH).toBeGreaterThan(sizes.clientH);
+    expect(sizes.scrollW).toBeLessThanOrEqual(sizes.clientW);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  });
+}

@@ -13,8 +13,9 @@ class GuildResponse(BaseModel):
     name: str
     # alliance / horde
     faction: str
-    # Members on Blizzard's roster at the last refresh, plus anyone whose own profile has joined since;
-    # None before the first. For a live guild with stored entries, len(members) + len(unlisted_members).
+    # Blizzard's roster count at the last refresh, plus members whose own profile (fetched since) says they joined,
+    # minus those whose newer profile says they left; None before the first refresh. Whenever the roster's entries
+    # are known it is exactly len(members) + len(unlisted_members).
     roster_size: int | None
     roster_updated_at: datetime | None
     # Roster entries with no member on the page, from the roster at roster_updated_at (rank, then level, then name).

@@ -40,6 +40,10 @@ async def get_guild(slug: str, *, today: date | None = None) -> GuildResponse | 
                 # From the very rows the page lists, so the two can't disagree.
                 member_ids = {r.blizzard_character_id for r in rows}
                 entry_ids = [e.blizzard_character_id for e in entries if e.blizzard_character_id is not None]
-                left_ids = await guild_repo.live_character_ids(db, entry_ids) - member_ids
+                # Only a profile newer than the roster can say someone left; otherwise the roster wins.
+                left_ids = set()
+                if guild.roster_fetched_at is not None:
+                    newer = await guild_repo.live_character_ids_checked_after(db, entry_ids, guild.roster_fetched_at)
+                    left_ids = newer - member_ids
                 unlisted = unlisted_entries(entries, member_ids, left_ids)
     return to_guild_response(guild, rows, skills, milestones, unlisted)
