@@ -39,7 +39,7 @@ export default function CharacterSlotRow({ slot, item, icon }: CharacterSlotRowP
         onPress={() => setIsOpen(!isOpen)}
         style={({ pressed }) => ({ flexDirection: "row", gap: spacing.md, padding: spacing.md, backgroundColor: pressed ? colors.muted : undefined })}
       >
-        <GameIcon icon={icon} size={CHARACTER_ITEM_ICON_SIZE} />
+        <GameIcon icon={icon} kind="item" size={CHARACTER_ITEM_ICON_SIZE} />
         <View style={{ flex: 1, gap: spacing.xs }}>
           <Text style={{ fontSize: fontSize.md, fontWeight: "600", color: qualityColors[characterItemQuality(item.quality)] }}>{item.name}</Text>
           <Text style={small}>{characterSlotLine(slot, item.item_level)}</Text>

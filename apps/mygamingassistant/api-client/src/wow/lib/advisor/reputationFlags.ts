@@ -39,7 +39,7 @@ export function reputationFlags(input: AdvisorInput): CheckResult {
     const quests = (earn?.quests.filter((q) => mine(q.side)) ?? []).slice(0, EARN_NAMED);
     const kills = (earn?.kills.filter((k) => mine(k.side)) ?? []).slice(0, EARN_NAMED);
     const earnSteps: AdviceLine[] = [
-      ...quests.map((q) => ({ text: `+${q.value} each`, refs: [{ kind: "quest" as const, id: q.id, name: q.title, itemId: null }] })),
+      ...quests.map((q) => ({ text: `+${q.value} each`, refs: [{ kind: "quest" as const, id: q.id, name: q.title, icon: null }] })),
       ...kills.map((k) => ({ text: `Kill ${k.name}: +${k.value}, up to ${k.maxRank}`, spot: { ...k.spot, subzone: "" } })),
       ...(earn?.instances.slice(0, EARN_NAMED) ?? []).map((i) => ({ text: `Kill creatures in ${i.name}: up to +${i.value}, to ${i.maxRank}` })),
     ];

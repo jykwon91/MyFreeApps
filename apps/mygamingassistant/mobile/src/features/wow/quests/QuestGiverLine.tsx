@@ -22,7 +22,7 @@ export default function QuestGiverLine({ giver, icons }: QuestGiverLineProps) {
   return (
     <View style={{ gap: spacing.xs }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
-        {giver.kind === QUEST_TARGET_KIND.item ? <GameIcon icon={icons ? itemIcon(giver.id, icons) : null} size={QUEST_REWARD_ICON_SIZE} /> : null}
+        {giver.kind === QUEST_TARGET_KIND.item ? <GameIcon icon={icons ? itemIcon(giver.id, icons) : null} kind="item" size={QUEST_REWARD_ICON_SIZE} /> : null}
         <Text style={{ flexShrink: 1, fontSize: fontSize.md, fontWeight: "600", color: colors.foreground }}>{giver.name}</Text>
       </View>
       {giver.kind === QUEST_TARGET_KIND.item ? <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>{QUESTS_MESSAGES.itemStartsQuest}</Text> : null}

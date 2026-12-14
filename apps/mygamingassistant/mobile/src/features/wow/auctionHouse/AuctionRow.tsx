@@ -37,7 +37,7 @@ function AuctionRow({ item, icons, onPress }: AuctionRowProps) {
     .join(", ");
   return (
     <View testID={AUCTION_TEST_IDS.row}>
-      <LinkRow isRuled label={spoken} leading={<GameIcon icon={icon} size={AUCTION_ROW_ICON_SIZE} />} onPress={() => onPress(item)}>
+      <LinkRow isRuled label={spoken} leading={<GameIcon icon={icon} kind="item" size={AUCTION_ROW_ICON_SIZE} />} onPress={() => onPress(item)}>
         <Text numberOfLines={AUCTION_ROW_NAME_LINES} style={{ fontSize: fontSize.md, fontWeight: "600", color: icon?.quality ? qualityColors[icon.quality] : colors.foreground }}>
           {name}
         </Text>

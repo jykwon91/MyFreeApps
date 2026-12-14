@@ -35,7 +35,7 @@ function ItemRow({ item, icons }: ItemRowProps) {
           <LinkRow
             isRuled
             label={spoken}
-            leading={<GameIcon icon={icons ? itemIcon(item.id, icons) : null} size={ITEM_ROW_ICON_SIZE} />}
+            leading={<GameIcon icon={icons ? itemIcon(item.id, icons) : null} kind="item" size={ITEM_ROW_ICON_SIZE} />}
             onPress={open}
           >
             <Text numberOfLines={ITEM_ROW_NAME_LINES} style={{ fontSize: fontSize.md, fontWeight: "600", color: qualityColors[item.quality] }}>

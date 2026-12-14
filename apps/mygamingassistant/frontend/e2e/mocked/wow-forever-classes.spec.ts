@@ -53,8 +53,8 @@ test("clicking a card opens the class hub", async ({ page }) => {
 test("the warrior class hub shows icon, Rage resource and DPS/Tank roles", async ({ page }) => {
   await page.goto(WARRIOR);
   await expect(page.getByTestId("class-page-header")).toBeVisible();
-  // Icon is rendered by GameIcon (an img or svg).
-  await expect(page.getByTestId("class-page-header").locator("img, svg")).toHaveCount(1);
+  // The class icon's slot: the art, or its placeholder when the art doesn't load.
+  await expect(page.getByTestId("class-page-header").getByTestId(/^game-icon(-placeholder)?$/)).toHaveCount(1);
   // Resource badge: Rage with a Game files provenance badge.
   const resourceBadge = page.getByTestId("class-resource");
   await expect(resourceBadge).toHaveText(/Rage/);

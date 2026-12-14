@@ -108,6 +108,20 @@ describe("GameIcon", () => {
     const box = screen.getByTestId("game-icon-placeholder");
     expect(box).toHaveStyle({ width: "24px", height: "24px" });
     expect(box).toHaveAttribute("aria-hidden", "true");
+    expect(box.querySelector("svg")).not.toBeNull();
+  });
+
+  it("draws a different glyph for each kind of thing, so no slot is blank", () => {
+    const kinds = ["item", "spell", "quest", "recipe", "profession", "unknown"] as const;
+    render(
+      <>
+        {kinds.map((kind) => (
+          <GameIcon key={kind} icon={null} kind={kind} size={24} alt="" />
+        ))}
+      </>,
+    );
+    const glyphs = screen.getAllByTestId("game-icon-placeholder").map((box) => box.innerHTML);
+    expect(new Set(glyphs).size).toBe(kinds.length);
   });
 
   it("swaps to the placeholder when the image fails to load", () => {

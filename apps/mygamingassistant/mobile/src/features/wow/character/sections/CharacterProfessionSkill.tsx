@@ -22,7 +22,7 @@ export default function CharacterProfessionSkill({ profession, iconFile, listsRe
   const icon = guide && iconFile ? professionIcon(guide, iconFile) : null;
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
-      <GameIcon icon={icon} size={CHARACTER_ITEM_ICON_SIZE} />
+      <GameIcon icon={icon} kind="profession" size={CHARACTER_ITEM_ICON_SIZE} />
       <View style={{ flex: 1, gap: spacing.xs }}>
         <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", columnGap: spacing.md }}>
           <Text style={{ flexShrink: 1, fontSize: fontSize.md, fontWeight: "600", color: colors.foreground }}>{profession.name}</Text>

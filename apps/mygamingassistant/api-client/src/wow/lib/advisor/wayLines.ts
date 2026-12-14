@@ -25,7 +25,8 @@ export function wayLines(input: AdvisorInput, way: PreBisWay, itemId: number): W
   if (way.kind === "quest") {
     const chain = input.plan.chains.get(way.questId) ?? [];
     const [first, ...later] = chain;
-    const steps = first ? [...questStepLines(first, false, itemId), ...later.map((s) => laterQuestLine(s, itemId))] : [{ text: `Do the quest "${way.title}": its steps aren't in our data.` }];
+    const icon = { kind: "item" as const, itemId };
+    const steps = first ? [...questStepLines(first, false, icon), ...later.map((s) => laterQuestLine(s, icon))] : [{ text: `Do the quest "${way.title}": its steps aren't in our data.` }];
     return { steps, unconfirmed: [PRE_BIS_PROOF.questSteps.detail] };
   }
   if (way.kind === "crafted") {

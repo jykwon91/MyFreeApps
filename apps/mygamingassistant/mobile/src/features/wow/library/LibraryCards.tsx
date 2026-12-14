@@ -26,7 +26,7 @@ export default function LibraryCards({ cards, icons }: LibraryCardsProps) {
         <Text style={{ fontSize: fontSize.md, color: colors.mutedForeground }}>{LIBRARY_MESSAGES.cardsNote}</Text>
         {cards.map((card) => (
           <View key={card.id} style={{ minHeight: LIBRARY_ICON_SIZE, flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing.sm }} testID={LIBRARY_TEST_IDS.card}>
-            <GameIcon icon={icons ? itemIcon(card.id, icons) : null} size={LIBRARY_ICON_SIZE} />
+            <GameIcon icon={icons ? itemIcon(card.id, icons) : null} kind="item" size={LIBRARY_ICON_SIZE} />
             <Text style={{ fontSize: fontSize.md, fontWeight: "600", color: qualityColors[card.quality] }}>{card.name}</Text>
             <ProvenanceBadge provenance={PROVENANCE.client} />
           </View>

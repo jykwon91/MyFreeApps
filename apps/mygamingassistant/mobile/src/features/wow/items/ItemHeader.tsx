@@ -22,7 +22,7 @@ export default function ItemHeader({ itemId, name, quality, line }: ItemHeaderPr
   const icons = useWowIconFile();
   return (
     <View style={{ flexDirection: "row", alignItems: "flex-start", gap: spacing.md }} testID={ITEM_TEST_IDS.header}>
-      <GameIcon icon={icons.status === "ready" ? itemIcon(itemId, icons.data) : null} size={ITEM_PAGE_ICON_SIZE} />
+      <GameIcon icon={icons.status === "ready" ? itemIcon(itemId, icons.data) : null} kind="item" size={ITEM_PAGE_ICON_SIZE} />
       <View style={{ flex: 1, gap: spacing.xs }}>
         <Text accessibilityRole="header" style={{ fontSize: fontSize.xl, fontWeight: "600", color: qualityColors[quality] }}>
           {name}

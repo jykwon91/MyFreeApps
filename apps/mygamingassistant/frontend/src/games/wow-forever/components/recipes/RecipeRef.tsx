@@ -15,7 +15,7 @@ interface RecipeRefProps {
   className?: string;
   /** What shows (icon and name); defaults to the name. */
   children?: ReactNode;
-  /** Shows the recipe's icon before the name once its data is found (for lists that have no icon of their own). */
+  /** Shows the recipe's icon before the name, a placeholder until its data is found (for lists that have no icon of their own). */
   iconSize?: GameIconSize;
 }
 
@@ -24,10 +24,18 @@ export default function RecipeRef({ profession, spell, name, className, children
   const lookup = useRecipeLookup();
   const entry = lookup && profession ? findRecipeEntry(lookup, profession, spell, name) : null;
   const content = children ?? name;
-  if (!entry) return <span className={className}>{content}</span>;
+  const icon = iconSize !== undefined && <GameIcon icon={entry?.icon ?? null} kind="recipe" size={iconSize} alt="" />;
+  if (!entry) {
+    return (
+      <span className={className}>
+        {icon}
+        {content}
+      </span>
+    );
+  }
   return (
     <RecipeNameLink entry={entry} className={className}>
-      {iconSize !== undefined && <GameIcon icon={entry.icon} size={iconSize} alt="" />}
+      {icon}
       {content}
     </RecipeNameLink>
   );

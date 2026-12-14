@@ -25,11 +25,13 @@ describe("a game icon", () => {
     await fireEvent(screen.getByTestId("game-icon", HIDDEN), "error", LOAD_ERROR);
     expect(screen.queryByTestId("game-icon", HIDDEN)).toBeNull();
     expect(screen.getByRole("image", { name: "Mage" }).props.style).toMatchObject({ width: 48, height: 48 });
+    expect(screen.getByTestId("game-icon-placeholder", HIDDEN)).toBeTruthy();
   });
 
-  it("is an empty box when there is no icon", async () => {
+  it("holds a glyph when there is no icon", async () => {
     await render(<GameIcon icon={null} label="Nothing" size={24} />);
     expect(screen.queryByTestId("game-icon", HIDDEN)).toBeNull();
     expect(screen.getByRole("image", { name: "Nothing" })).toBeTruthy();
+    expect(screen.getByTestId("game-icon-placeholder", HIDDEN)).toBeTruthy();
   });
 });

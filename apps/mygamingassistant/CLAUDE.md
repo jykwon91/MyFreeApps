@@ -1990,6 +1990,10 @@ route, for the chosen class, spec and faction. Logic in
   beside a native select; optional `classes` subset and `allOption`) — never hand-roll one.
   Talent trees, talents, racials and pet abilities use `fileIcon` on their generated
   `icon`; `wowPickerIcons.test.tsx` fails if one of those ids isn't published.
+- No icon slot is blank: `GameIcon` (web and phone) draws a glyph for its `kind` (`GameIconKind`,
+  `gameIconGlyphs.ts`) when there is no art or it fails to load. Pass `kind` where the art can be
+  missing. A spell a page draws must be in the map: the advisor's class-quest mounts are listed in
+  `data/advisor/valuableSpells.json`, which `scripts.wow_icons.build` reads.
 - Images are the client's BLP icons as 64px WebP, uploaded by
   `python -m scripts.wow_icons.publish --to r2` (needs `scripts/.env.r2`;
   skips what's already there) to `wow/{build}/icons/{fdid}.webp`, and served

@@ -14,6 +14,7 @@ import pytest
 from PIL import Image
 
 from scripts.wow_icons.build import (
+    advisor_spell_ids,
     BUILD_FILE_NAME,
     OUT_FILE,
     PROFESSION_SKILL_LINES,
@@ -283,3 +284,9 @@ def test_writing_the_icon_map_writes_its_build_beside_it(tmp_path: Path) -> None
 def test_committed_build_file_matches_the_committed_map() -> None:
     built = json.loads(OUT_FILE.with_name(BUILD_FILE_NAME).read_text(encoding="utf-8"))
     assert built == {"build": json.loads(OUT_FILE.read_text(encoding="utf-8"))["build"]}
+
+
+def test_advisor_spells_are_the_class_quest_mounts_and_each_has_an_icon() -> None:
+    spells = advisor_spell_ids()
+    assert spells
+    assert {str(s) for s in spells} <= set(json.loads(OUT_FILE.read_text(encoding="utf-8"))["spells"])
