@@ -1,4 +1,5 @@
 import type { CraftReagent } from "../crafting";
+import type { GuildMatchSim } from "./sim/guildMatchSim";
 import type { UpgradeGain } from "./upgradeGain";
 
 /** Enchant-missing or gear-upgrade match between a crafter and a beneficiary. */
@@ -65,16 +66,20 @@ export interface GuildMatch {
   crafter: GuildMatchCrafter;
   beneficiary: GuildMatchBeneficiary;
   slot: GuildMatchSlot;
-  worn: GuildMatchWorn;
+  /** Null when the slot is empty (only a simulated match offers something for one). */
+  worn: GuildMatchWorn | null;
   proposed: GuildMatchProposed;
   /**
    * How much better the proposed item is vs what the beneficiary wears, in points of their best main stat.
-   * Null for enchants (always a net gain on an unenchanted slot).
+   * Null for enchants (always a net gain on an unenchanted slot) and for simulated matches.
    */
   upgrade: UpgradeGain | null;
   /**
    * What a slot's options are ranked by: a gear upgrade's points, or an enchant's worth to the wearer on
-   * their stat weights. Only comparable between options for the same beneficiary and slot.
+   * their stat weights, or a simulated match's gains added up. Only comparable between options for the same
+   * beneficiary and slot, ranked the same way.
    */
   score: number;
+  /** Null for a quick pick (scored on stat weights). */
+  sim: GuildMatchSim | null;
 }

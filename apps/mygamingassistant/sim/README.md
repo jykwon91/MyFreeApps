@@ -81,7 +81,7 @@ writes `results.json` as above.
 
 With `--upload` nothing but the job cache is written. Every candidate is posted,
 one member at a time, and the website ranks them: `GET /wow/guilds/{slug}/sim`
-serves the best and second best per slot. Only numbers the website doesn't hold
+serves every upgrade and trade-off per slot. Only numbers the website doesn't hold
 (`GET /wow/sim-export/cache`) are simulated. A cache key covers the member's
 profile, the change, the engine, the item data, our code and the iteration counts.
 

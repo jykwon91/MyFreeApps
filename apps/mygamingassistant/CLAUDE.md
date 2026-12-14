@@ -1866,6 +1866,14 @@ route, for the chosen class, spec and faction. Logic in
   skipped); an unpriced option can't be checked, so it's passed over and counted.
   Both use `recipeSpell()` to map
   the SkillLineAbility id from the sheet to the crafting JSON's spell id.
+  **Simulated cards** (PvE, level 60): `GET .../sim` holds every upgrade and
+  trade-off per member and slot (`lib/guild/sim/`). A member is ranked by it only
+  when they have results for the gear they wear now and nothing is left out of
+  every number (no worn effect or partly modelled ability — `splitSimMembers`);
+  everyone else keeps quick picks, with a note saying why. An effect of the NEW
+  item that's left out is listed on the option, and crafts judged no upgrade with
+  one are named in the member's note. PvP and below 60 are always quick picks,
+  and with nothing stored the tab is as without the endpoint.
   Filter chips (All / Enchants / Gear upgrades), a "Made by" crafter picker and a
   "Help for" member picker use `?help_type=` / `?help_by=` / `?help_for=` URL params
   (`helpFiltersFromParams` / `buildHelpParams`). Made by passes that one member as
@@ -3284,7 +3292,7 @@ once on the router. This is the no-bandaid approach (see
 | `/api/errors` | POST, both modes (error reports from the phone app only; MGA's web frontend sends none. Reads a token if sent but never needs one, so the signed-out phone app works; limits per signed-out IPv4 address / IPv6 /64, per IPv6 /48, app-wide hourly caps, and a 20,000-row signed-out ring buffer (oldest deleted to make room); a 64 KB body cap at Caddy; no Turnstile because a crash reporter can't show one; stored in `client_error_reports`, skipped by the audit log, pruned after 30 days. **Report text is untrusted anonymous input:** any future reader must render it only as escaped text (never as HTML or a link), neutralise leading `=` `+` `-` `@` in CSV exports, and treat it as untrusted data if an agent/LLM reads the table. Sort/triage by `created_at`, not the sender-supplied `occurred_at`) | — |
 | `/api/wow/guilds/{slug}/refresh` | POST, both modes ("Refresh now" for the operator's one guild; any other slug is a 404; per-IP look-up limit plus 5 refreshes / 10 min per IP; one refresh per cooldown per guild, 202 started / 200 cooldown; the re-pull runs in the background) | — |
 | `/api/wow/sim-export/members`, `/api/wow/sim-export/cache`, `/api/wow/sim-export/results` | — | The sim runner only, both modes: bearer `SIM_EXPORT_TOKEN` (404 while unset, 401 wrong). GET members is the level-60 members' sim inputs; GET cache is the stored cache keys; POST results stores one member's sim results (only for the sheet they wear now, else 409 `stale_sheet`; reposting changes nothing; older sheets' rows are dropped). Stored in `wow_sim_baseline` / `wow_sim_result`, skipped by the audit log |
-| `/api/wow/guilds/{slug}/sim` | GET, both modes (best and second best simulated change per member and slot; same guild, per-IP limit and member visibility as `/help`; results for gear no longer worn are left out) | — |
+| `/api/wow/guilds/{slug}/sim` | GET, both modes (every simulated upgrade and trade-off per member and slot, plus the names of others with an effect left out; same guild, per-IP limit and member visibility as `/help`; results for gear no longer worn are left out) | — |
 | `/api/donations/kofi-webhook` | POST, both modes (shared transparency router; Ko-fi's form body must carry the configured `KOFI_VERIFICATION_TOKEN`, else 401 `invalid_verification_token`; MGA has no token set, so it answers 404 `transparency_writer_not_configured` and records nothing) | — |
 | `/api/discord/interactions` | POST, only with `DISCORD_ENABLED=true` (absent, 404, otherwise). Discord's calls, gated by Ed25519: the `X-Signature-Ed25519` signature over timestamp + raw body must verify against `DISCORD_PUBLIC_KEY`, and the timestamp must be within 300 s of the server clock, else 401. Nothing is read from an unsigned body | — |
 | `/api/wow/raids/{web_id}/plan` | GET, and PUT save, only with `DISCORD_ENABLED=true`. The raid leader's signed, expiring per-raid plan link (Authorization header; 403 invalid / expired) is required; 60 requests / min per IP | — |

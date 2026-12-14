@@ -4,7 +4,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from datetime import datetime
 
-from app.core.wow_sim_results import SIM_OPTIONS_PER_SLOT, SIM_VERDICTS
+from app.core.wow_sim_results import SIM_VERDICTS
 from app.models.wow.sim_baseline import WowSimBaseline
 from app.models.wow.sim_result import WowSimResult
 from app.schemas.wow.sim_results.guild_sim_member import GuildSimMember
@@ -59,7 +59,10 @@ def _option(row: WowSimResult, crafters: list[str]) -> GuildSimOption:
 def member_response(
     slug: str, baseline: WowSimBaseline, results: Sequence[WowSimResult], visible: frozenset[str],
 ) -> GuildSimMember:
-    """A result nobody in the guild can still make is left out."""
+    """Every upgrade and trade-off, best first: the reader filters by cost and crafter, so it needs them all.
+
+    A result nobody in the guild can still make is left out.
+    """
     by_slot: dict[str, list[tuple[WowSimResult, list[str]]]] = {}
     for row in sorted(results, key=_rank):
         crafters = [crafter for crafter in row.crafters if crafter in visible]
@@ -71,7 +74,9 @@ def member_response(
         "slots": [
             GuildSimSlot(
                 slot=slot, tried=len(rows),
-                options=[_option(row, crafters) for row, crafters in rows[:SIM_OPTIONS_PER_SLOT]],
+                options=[_option(row, crafters) for row, crafters in rows if row.verdict != "not_upgrade"],
+                # Judged no upgrade with something on the new item left out, so possibly ranked too low.
+                uncounted=[row.name for row, _ in rows if row.verdict == "not_upgrade" and row.not_counted["gained"]],
             )
             for slot, rows in sorted(by_slot.items())
         ],

@@ -24,9 +24,6 @@ SIM_CANDIDATE_KINDS: Final = get_args(SimCandidateKind)
 SIM_VERDICTS: Final = get_args(SimVerdict)
 SIM_SLOTS: Final = get_args(SimSlot)
 
-# The best and second best per member and slot are served.
-SIM_OPTIONS_PER_SLOT: Final = 2
-
 # sha256 hex: sheet hashes and cache keys.
 SIM_HASH_PATTERN: Final = r"^[0-9a-f]{64}$"
 

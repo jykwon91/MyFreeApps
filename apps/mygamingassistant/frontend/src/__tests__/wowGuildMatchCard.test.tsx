@@ -24,6 +24,7 @@ function match(name: string, points: number, crafterSlug = "tailor"): GuildMatch
     },
     upgrade: { points, stat: "intellect" },
     score: points,
+    sim: null,
   };
 }
 

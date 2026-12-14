@@ -3,6 +3,7 @@ import GuildMatchOptionRow from "@/games/wow-forever/components/guild/GuildMatch
 import GuildMemberLink from "@/games/wow-forever/components/guild/GuildMemberLink";
 import ItemNameLink from "@/games/wow-forever/components/itemPages/ItemNameLink";
 import { GUILD_HELP_TEXT, HELP_KIND_LABELS } from "@mygamingassistant/api-client/wow/data/guild/guildHelpConfig";
+import { GUILD_SIM_TEXT } from "@mygamingassistant/api-client/wow/data/guild/guildSimConfig";
 import { formatCost } from "@mygamingassistant/api-client/wow/crafting/matPrices";
 import type { AuctionPrices } from "@mygamingassistant/api-client/wow/types/auctionPrices";
 import type { GuildHelpPick } from "@mygamingassistant/api-client/wow/types/guild/guildHelpPick";
@@ -33,10 +34,21 @@ export default function GuildMatchCard({ pick, prices, limitGold }: GuildMatchCa
           <KindIcon className="h-3.5 w-3.5 text-primary" aria-hidden />
           {HELP_KIND_LABELS[type]}
         </span>
+        {best.sim && (
+          <span className="rounded-full bg-primary/15 px-2 py-0.5 text-xs font-semibold" data-testid="guild-match-simulated">
+            {GUILD_SIM_TEXT.tag}
+          </span>
+        )}
       </div>
       <p className="text-sm text-muted-foreground leading-snug" data-testid="guild-match-worn">
-        {GUILD_HELP_TEXT.wearing} <ItemNameLink itemId={worn.item_id} name={worn.name} withIcon />
-        {worn.item_level > 0 && <span className="text-xs"> (ilvl {worn.item_level})</span>}
+        {worn ? (
+          <>
+            {GUILD_HELP_TEXT.wearing} <ItemNameLink itemId={worn.item_id} name={worn.name} withIcon />
+            {worn.item_level > 0 && <span className="text-xs"> (ilvl {worn.item_level})</span>}
+          </>
+        ) : (
+          GUILD_SIM_TEXT.nothingWorn
+        )}
       </p>
 
       {skippedBest && (

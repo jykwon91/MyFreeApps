@@ -1,19 +1,23 @@
 /**
  * "Help each other" tab: finds enchant and gear-upgrade opportunities between
- * guild members, computed entirely client-side from stored sheets.
+ * guild members. Quick picks are computed client-side from stored sheets; in PvE,
+ * a level-60 member with complete stored simulation results is ranked by those.
  */
 import { useMemo } from "react";
 import LoadErrorRetry from "@/components/game/LoadErrorRetry";
 import GuildHelpFilterBar from "@/games/wow-forever/components/guild/GuildHelpFilterBar";
+import GuildSimError from "@/games/wow-forever/components/guild/GuildSimError";
+import GuildSimNotes from "@/games/wow-forever/components/guild/GuildSimNotes";
 import GuildHelpSkeleton from "@/games/wow-forever/components/guild/GuildHelpSkeleton";
 import GuildMatchCardsSkeleton from "@/games/wow-forever/components/guild/GuildMatchCardsSkeleton";
 import GuildMatchCard from "@/games/wow-forever/components/guild/GuildMatchCard";
 import { GUILD_HELP_PROBLEM, GUILD_HELP_TEXT, NO_HELP_ITEMS } from "@mygamingassistant/api-client/wow/data/guild/guildHelpConfig";
+import { GUILD_SIM_TEXT } from "@mygamingassistant/api-client/wow/data/guild/guildSimConfig";
 import { COPPER_PER_GOLD } from "@mygamingassistant/api-client/wow/crafting/matPrices";
 import { LOAD_STATUS } from "@mygamingassistant/api-client/wow/data/loadStatus";
 import { MAX_LEVEL } from "@mygamingassistant/api-client/wow/data/levelCap";
 import { PROFESSION_SKILL_LINES } from "@mygamingassistant/api-client/wow/data/professions/professionSkillLines";
-import { useGetGuildHelpQuery } from "@mygamingassistant/api-client/wow/api/wowGuildApi";
+import { useGetGuildHelpQuery, useGetGuildSimQuery } from "@mygamingassistant/api-client/wow/api/wowGuildApi";
 import { useClientItems } from "@mygamingassistant/api-client/wow/hooks/useClientItems";
 import { useAuctionPrices } from "@mygamingassistant/api-client/wow/hooks/useAuctionPrices";
 import { useGearData } from "@mygamingassistant/api-client/wow/hooks/useGearData";
@@ -23,6 +27,8 @@ import { rankEnchantOptions } from "@mygamingassistant/api-client/wow/lib/guild/
 import { compareGearMatches, rankGearOptions } from "@mygamingassistant/api-client/wow/lib/guild/guildGearMatches";
 import { matchReagentCost } from "@mygamingassistant/api-client/wow/lib/guild/matchReagentCost";
 import { selectHelpMatches } from "@mygamingassistant/api-client/wow/lib/guild/selectHelpMatches";
+import { simSlotOptions } from "@mygamingassistant/api-client/wow/lib/guild/sim/simSlotOptions";
+import { splitSimMembers } from "@mygamingassistant/api-client/wow/lib/guild/sim/splitSimMembers";
 import { memberFullName } from "@mygamingassistant/api-client/wow/lib/guild/guildMembers";
 import type { GuildHelpSlots } from "@mygamingassistant/api-client/wow/types/guild/guildHelpSlots";
 import type { GuildHelpSelection } from "@mygamingassistant/api-client/wow/types/guild/guildHelpSelection";
@@ -41,6 +47,9 @@ export default function GuildHelpTab({ slug }: GuildHelpTabProps) {
 
   const helpQuery = useGetGuildHelpQuery(slug);
   const isReady = helpQuery.isSuccess && !!helpQuery.data;
+  const simQuery = useGetGuildSimQuery(slug);
+  // Simulations are of PvE fights: PvP stays on quick picks.
+  const simData = mode === "pve" ? simQuery.data : undefined;
 
   const craftingState = useHelpCraftingFiles(isReady);
   const itemsState = useClientItems(isReady);
@@ -58,6 +67,8 @@ export default function GuildHelpTab({ slug }: GuildHelpTabProps) {
   const crafter = bySlug === null ? null : (members.find((m) => m.slug === bySlug) ?? null);
   const crafters = useMemo(() => (crafter ? [crafter] : members), [crafter, members]);
 
+  const sim = useMemo(() => splitSimMembers(members, simData), [members, simData]);
+
   // Every option per slot, best first. A cost limit picks from these; nothing is scored again.
   const slots = useMemo<GuildHelpSlots>(() => {
     if (!isReady || craftingState.files === null) return { enchant: [], gear: [] };
@@ -67,16 +78,17 @@ export default function GuildHelpTab({ slug }: GuildHelpTabProps) {
 
     const enchantingFile = craftingState.files.get(PROFESSION_SKILL_LINES.enchanting);
     // Without the item list, weapon speeds are unknown, so flat weapon damage isn't weighed.
-    const enchant = enchantingFile
-      ? rankEnchantOptions(members, enchantingFile, itemList?.byId ?? NO_HELP_ITEMS, crafters, mode)
-      : [];
+    const itemsById = itemList?.byId ?? NO_HELP_ITEMS;
+    const quick = members.filter((m) => !sim.simulated.has(m.slug));
+    const enchant = enchantingFile ? rankEnchantOptions(quick, enchantingFile, itemsById, crafters, mode) : [];
     const gear =
       itemList && gearData.status === "ready"
-        ? rankGearOptions(members, craftingState.files, itemList, gearData.gear, crafters, mode)
+        ? rankGearOptions(quick, craftingState.files, itemList, gearData.gear, crafters, mode)
         : [];
+    const simulated = simSlotOptions(members, sim.simulated, craftingState.files, itemsById, crafters);
 
-    return { enchant, gear };
-  }, [isReady, craftingState.files, members, itemsState, gearData, crafters, mode]);
+    return { enchant: [...enchant, ...simulated.enchant], gear: [...gear, ...simulated.gear] };
+  }, [isReady, craftingState.files, members, itemsState, gearData, crafters, mode, sim]);
   const totalSlots = slots.enchant.length + slots.gear.length;
 
   // A limit needs prices: until they load it waits (cards show as loading), and if they fail it says so.
@@ -114,6 +126,7 @@ export default function GuildHelpTab({ slug }: GuildHelpTabProps) {
 
   const isLoading =
     helpQuery.isLoading ||
+    (mode === "pve" && simQuery.isLoading) ||
     craftingState.files === null ||
     (isReady && (itemsState.status === "loading" || gearData.status === "loading"));
 
@@ -141,7 +154,13 @@ export default function GuildHelpTab({ slug }: GuildHelpTabProps) {
       />
       <p className="text-sm text-muted-foreground" data-testid="help-weights-note">
         {GUILD_HELP_TEXT.weightsNote[mode]}
+        {sim.simulated.size > 0 && ` ${GUILD_SIM_TEXT.explainer}`}
       </p>
+      {mode === "pve" && simQuery.isError && <GuildSimError onRetry={simQuery.refetch} retrying={simQuery.isFetching} />}
+      <GuildSimNotes
+        notes={forSlug === null ? sim.notes : sim.notes.filter((note) => note.slug === forSlug)}
+        members={members}
+      />
       {crafterName && filtered.length > 0 && !capLoading && (
         <p className="text-sm font-medium" data-testid="help-made-by-summary">
           {GUILD_HELP_TEXT.madeBySummary(crafterName, helped)}

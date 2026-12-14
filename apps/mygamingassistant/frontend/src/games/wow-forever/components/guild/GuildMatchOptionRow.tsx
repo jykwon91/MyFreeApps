@@ -1,5 +1,6 @@
 import clsx from "clsx";
 import { Coins, ScrollText } from "lucide-react";
+import GuildMatchSimDetails from "@/games/wow-forever/components/guild/GuildMatchSimDetails";
 import GuildMatchMaterials from "@/games/wow-forever/components/guild/GuildMatchMaterials";
 import GuildMemberLink from "@/games/wow-forever/components/guild/GuildMemberLink";
 import ItemNameLink from "@/games/wow-forever/components/itemPages/ItemNameLink";
@@ -29,7 +30,7 @@ interface GuildMatchOptionRowProps {
 
 /** One thing to make for a slot: what it is, what it gains over the worn item, who makes it and what it costs. */
 export default function GuildMatchOptionRow({ match, label, prices, sameGain = false, collapseMaterials = false }: GuildMatchOptionRowProps) {
-  const { crafter, beneficiary, proposed, upgrade } = match;
+  const { crafter, beneficiary, proposed, upgrade, sim } = match;
   const guide = guideProfession(crafter.profession_id);
   const prof = recipeProfession(guide);
   const cost = matchReagentCost(match, prices);
@@ -65,6 +66,7 @@ export default function GuildMatchOptionRow({ match, label, prices, sameGain = f
           {upgradeGainLabel(upgrade)}
         </span>
       )}
+      {sim && <GuildMatchSimDetails sim={sim} needs={proposed.needs} />}
       {proposed.effect && (
         <p className="text-emerald-700 dark:text-emerald-400" data-testid="guild-match-effect">
           {proposed.effect}

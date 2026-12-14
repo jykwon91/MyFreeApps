@@ -1,4 +1,4 @@
-"""One of a member's best two changes for a slot."""
+"""One change that is an upgrade or a trade-off for a member."""
 from datetime import datetime
 
 from pydantic import BaseModel

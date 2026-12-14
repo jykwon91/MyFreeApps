@@ -106,7 +106,11 @@ function json(route: Route, body: unknown, status = 200) {
   return route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
 }
 
+const SIM_PATTERN = (url: URL) => /\/wow\/guilds\/[^/]+\/sim$/.test(url.pathname);
+
 async function stubAll(page: Page) {
+  // No simulation has run, unless a test says otherwise.
+  await page.route(SIM_PATTERN, (route) => json(route, { members: [] }));
   await page.route(GUILD_PATTERN, (route) => json(route, guild()));
   await page.route(SHEET_PATTERN, (route) => json(route, character(new URL(route.request().url()).pathname.split("/").pop() ?? "")));
   await page.route(RENDER_PATTERN, (route) => route.fulfill({ status: 200, contentType: "image/png", body: PIXEL_PNG }));
@@ -1576,3 +1580,95 @@ for (const [label, width, height] of [["375px phone", 375, 800], ["1280px deskto
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   });
 }
+
+/** Two level-60 characters (made up): a tailor with stored results, and a warrior the sim has none for. */
+function simHelpResponse() {
+  const worn = (slot: string, item_id: number, name: string, inventory_type: string) => (
+    { slot, item_id, name, item_level: 11, inventory_type, enchantments: [] }
+  );
+  return {
+    members: [
+      {
+        slug: "tailor", name: "Tailor", surname: "", class_name: "Mage", level: 60,
+        equipped: [worn("WAIST", 263402, "Sash of Sorrow", "WAIST")],
+        recipe_ability_ids: [55423, 55424], // → spells 1257368 and 1257369, the two Novice sashes
+        professions: [{ profession_id: 197, name: "Tailoring", skill: 100, max_skill: 300 }],
+        professions_known: true,
+      },
+      {
+        slug: "bruiser", name: "Bruiser", surname: "", class_name: "Warrior", level: 60, equipped: [],
+        recipe_ability_ids: [], professions: [], professions_known: true,
+      },
+    ],
+  };
+}
+
+function simResults() {
+  const at = "2026-12-14T06:00:00Z";
+  const option = (candidate_id: number, name: string, verdict: string, gain: number, extra: object = {}) => ({
+    kind: "item", candidate_id, name, crafters: ["tailor"], needs: null, verdict, iterations: 1000, computed_at: at,
+    metrics: [{ id: "dps", outcome: "better", gain, comparisons: [{ measure: "dps", outcome: "better" }] }],
+    not_counted: { gained: [], lost: [], assumptions: [] },
+    ...extra,
+  });
+  return {
+    members: [{
+      slug: "tailor", mode: "dps", preset_id: "made-up", computed_at: at, metrics: [],
+      not_counted: { worn: [], abilities: [] },
+      slots: [{
+        slot: "waist", tried: 3, uncounted: ["A Sash With A Very Long Made Up Name Of The Endless Whispering Threads"],
+        options: [
+          option(253887, "Novice Ardent's Sash", "upgrade", 0.032, {
+            not_counted: {
+              gained: [{ slot: "waist", source: "Novice Ardent's Sash", kind: "Equip", text: "A made-up effect with a long description that has to wrap on a phone.", reason: "Not modelled." }],
+              lost: [],
+              assumptions: ["waist: the new item gets your made-up enchant again"],
+            },
+          }),
+          option(253885, "Novice Arcanist's Sash", "upgrade", 0.011),
+        ],
+      }],
+    }],
+  };
+}
+
+test("help tab: a level-60 character is ranked by the simulation, at phone width; PvP isn't", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  await stubAll(page);
+  await page.route(HELP_PATTERN, (route) => json(route, simHelpResponse()));
+  await page.route(SIM_PATTERN, (route) => json(route, simResults()));
+  await page.goto("/wow-forever/topdeadcenter?tab=help");
+
+  const card = page.getByTestId("guild-match-card");
+  await expect(card).toHaveCount(1, { timeout: 10_000 });
+  await expect(card.getByTestId("guild-match-simulated")).toHaveText("Simulated");
+  const best = card.getByRole("group", { name: "Best", exact: true });
+  await expect(best).toContainText("Novice Ardent's Sash");
+  await expect(best.getByTestId("guild-match-sim-gains")).toContainText("+3.2% DPS");
+  await expect(best.getByTestId("guild-match-sim-assumption")).toContainText("Assumes: Waist: the new item");
+  await expect(best.getByTestId("guild-match-sim-left-out")).toContainText("A made-up effect");
+  await expect(best).toContainText("Simulated Dec 14");
+  await expect(card.getByRole("group", { name: "2nd best", exact: true })).toContainText("+1.1% DPS");
+
+  // Who isn't simulated, and what was judged with an effect missing: closed until asked for.
+  const notes = page.getByTestId("help-sim-notes");
+  const toggle = notes.getByRole("button", { name: "Notes on the simulation for 2 members" });
+  expect((await toggle.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  await toggle.click();
+  await expect(notes).toContainText("Bruiser: quick picks. No simulation of their current gear yet");
+  await expect(notes).toContainText("may be ranked too low: A Sash With A Very Long");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+
+  await page.getByRole("button", { name: "PvP", exact: true }).click();
+  await expect(page.getByTestId("guild-match-simulated")).toHaveCount(0);
+  await expect(page.getByTestId("help-sim-notes")).toHaveCount(0);
+});
+
+test("help tab: results that fail to load leave the quick picks, with a retry", async ({ page }) => {
+  await stubHelp(page);
+  await page.route(SIM_PATTERN, (route) => route.fulfill({ status: 500, contentType: "application/json", body: "{}" }));
+  await page.goto("/wow-forever/topdeadcenter?tab=help");
+
+  await expect(page.getByTestId("help-sim-error")).toContainText("Couldn't load simulation results", { timeout: 20_000 });
+  await expect(page.getByTestId("guild-match-card")).toHaveCount(1);
+});

@@ -136,7 +136,7 @@ async def test_the_internal_endpoints_fail_closed(
     assert (await client.request(method, path, json=body, headers=AUTH)).status_code == 404
 
 
-async def test_each_slot_serves_the_best_and_second_best(client: AsyncClient, db: AsyncSession) -> None:
+async def test_each_slot_serves_every_upgrade_then_every_trade_off(client: AsyncClient, db: AsyncSession) -> None:
     await _member(db, "jason-kwon", 1)
     hashes = await _sheet_hashes(client)
     results = [
@@ -153,10 +153,12 @@ async def test_each_slot_serves_the_best_and_second_best(client: AsyncClient, db
     assert response.json() == {"computed": 5, "unchanged": 0, "removed": 0, "stale_members": 0}
     member = (await _public(client))["jason-kwon"]
     # Upgrades first however large a trade-off's total is, then by gain.
-    assert _options(member) == [3, 2]
+    assert _options(member) == [3, 2, 1]
     assert _options(member, "legs") == [5]
     chest = next(s for s in member["slots"] if s["slot"] == "chest")
     assert chest["tried"] == 4
+    # Judged no upgrade, but with an effect of the new item left out.
+    assert chest["uncounted"] == ["Thing 4"]
     best = chest["options"][0]
     assert best["verdict"] == "upgrade"
     assert best["metrics"][0]["comparisons"][0]["delta_low"] == pytest.approx(2.0)
@@ -165,14 +167,14 @@ async def test_each_slot_serves_the_best_and_second_best(client: AsyncClient, db
     assert member["metrics"][0]["dps"] == 100.0
 
 
-async def test_a_trade_off_ranks_above_no_upgrade(client: AsyncClient, db: AsyncSession) -> None:
+async def test_no_upgrade_is_not_served_as_an_option(client: AsyncClient, db: AsyncSession) -> None:
     await _member(db, "jason-kwon", 1)
     hashes = await _sheet_hashes(client)
     results = [_result(1, gain=0.5, verdict="not_upgrade"), _result(2, gain=-0.1, verdict="trade_off")]
 
     await _post(client, _post_body("jason-kwon", hashes["jason-kwon"], results))
 
-    assert _options((await _public(client))["jason-kwon"]) == [2, 1]
+    assert _options((await _public(client))["jason-kwon"]) == [2]
 
 
 async def test_a_result_is_one_per_member_slot_kind_and_candidate(client: AsyncClient, db: AsyncSession) -> None:
