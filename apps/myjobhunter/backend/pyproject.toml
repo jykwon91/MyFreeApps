@@ -20,7 +20,7 @@ dependencies = [
     "fastapi-users[sqlalchemy]==15.0.5",
     "pyjwt[crypto]==2.15.1",
     "passlib[bcrypt]==1.9.5",
-    "cryptography==50.0.2",
+    "cryptography==51.0.1",
     "httpx==0.29.0",
     # IDNA 2008 / UTS 46 (browser-equivalent) punycode for companies.primary_domain.
     # See app/core/company_domain.py.
