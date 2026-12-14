@@ -4,31 +4,31 @@ version = "0.1.0"
 description = "MyGamingAssistant backend — personal utility lineup library for tactical FPS games"
 requires-python = "==3.12.*"
 dependencies = [
-    "fastapi==0.165.0",
-    "uvicorn[standard]==0.55.0",
+    "fastapi==0.167.0",
+    "uvicorn[standard]==0.56.0",
     "sqlalchemy==2.0.59",
     "alembic==1.20.1",
     "asyncpg==0.32.0",
     "psycopg2-binary==2.9.13",
     "pydantic==2.14.4",
-    "pydantic-settings==2.16.3",
+    "pydantic-settings==2.16.4",
     "email-validator==2.3.0",
     "fastapi-users[sqlalchemy]==15.0.5",
     "pyjwt[crypto]==2.15.1",
-    "passlib[bcrypt]==1.9.5",
+    "passlib[bcrypt]==1.9.6",
     "cryptography==50.0.2",
     "httpx==0.29.0",
     "anyio==4.16.0",
     "minio==7.2.20",
     "platform-shared",
     "anthropic>=2.16.0",
-    "pyotp==2.12.2",
+    "pyotp==2.12.5",
     "qrcode[pil]==8.2",
     # Crops the WoW Forever character render to the figure (pinned with qrcode's pil extra).
     "pillow==13.0.0",
     # YouTube ingestion — yt-dlp for video/playlist metadata + download.
     # Pinned to latest stable as of 2026-05. Bump on yt-dlp breakage (expected ~3-4x/year).
-    "yt-dlp==2026.11.23",
+    "yt-dlp==2026.12.6",
     # APScheduler — in-process background cron for source syncs (PR 6+).
     # 3.x series; 4.x is a rewrite with breaking API changes — stay on 3.x.
     "apscheduler==3.11.3",
