@@ -23,6 +23,7 @@ import type { GuildHelpEquippedItem } from "../../types/guild/guildHelpEquippedI
 import type { GuildHelpMember } from "../../types/guild/guildHelpMember";
 import type { GuildHelpMode } from "../../types/guild/guildHelpMode";
 import type { GuildMatch, GuildMatchBeneficiary, GuildMatchCrafter } from "../../types/guild/guildMatch";
+import type { GuildSlotOptions } from "../../types/guild/guildSlotOptions";
 import type { ScoredEnchant } from "../../types/guild/scoredEnchant";
 
 /** Check whether a worn item's slot + inventory_type matches an enchant slot target. */
@@ -57,16 +58,17 @@ function beneficiaryFor(member: GuildHelpMember): GuildMatchBeneficiary {
 }
 
 /**
- * Whether (value, crafter skill, crafter slug, spell) beats the best so far: value first, then the wearer
- * enchanting it themselves, then skill, then a stable order.
+ * Orders two enchant options for the same slot, best first: value first, then the wearer enchanting it
+ * themselves, then skill, then a stable order.
  */
-function isBetter(value: number, skill: number, slug: string, spell: number, beneficiarySlug: string, best: BestEnchant): boolean {
-  if (value !== best.value) return value > best.value;
-  const selfMade = slug === beneficiarySlug;
-  if (selfMade !== (best.match.crafter.slug === beneficiarySlug)) return selfMade;
-  if (skill !== best.match.crafter.skill) return skill > best.match.crafter.skill;
-  if (slug !== best.match.crafter.slug) return slug < best.match.crafter.slug;
-  return spell > (best.match.proposed.spell ?? 0);
+function compareOptions(a: BestEnchant, b: BestEnchant): number {
+  if (a.value !== b.value) return b.value - a.value;
+  const aSelf = a.match.crafter.slug === a.match.beneficiary.slug;
+  const bSelf = b.match.crafter.slug === b.match.beneficiary.slug;
+  if (aSelf !== bSelf) return aSelf ? -1 : 1;
+  if (a.match.crafter.skill !== b.match.crafter.skill) return b.match.crafter.skill - a.match.crafter.skill;
+  if (a.match.crafter.slug !== b.match.crafter.slug) return a.match.crafter.slug < b.match.crafter.slug ? -1 : 1;
+  return (b.match.proposed.spell ?? 0) - (a.match.proposed.spell ?? 0);
 }
 
 /**
@@ -74,14 +76,15 @@ function isBetter(value: number, skill: number, slug: string, spell: number, ben
  * Enchanting crafting file. `itemsById` gives worn weapons' speed, so flat
  * weapon damage can be weighed as DPS. `crafters` (default: every member)
  * limits whose enchants count; `mode` picks PvE or PvP weights.
+ * Returns every enchant option per (beneficiary, slot), best first, so a cost limit can fall back to the next.
  */
-export function computeEnchantMatches(
+export function rankEnchantOptions(
   members: readonly GuildHelpMember[],
   enchantingFile: Pick<CraftingFile, "recipes">,
   itemsById: ReadonlyMap<number, ClientItem>,
   crafters: readonly GuildHelpMember[] = members,
   mode: GuildHelpMode = "pve",
-): GuildMatch[] {
+): GuildSlotOptions[] {
   // Spell → enchant recipe, only for enchants whose effect a stat weight can score.
   const enchantBySpell = new Map<number, ScoredEnchant>();
   for (const recipe of enchantingFile.recipes) {
@@ -97,8 +100,8 @@ export function computeEnchantMatches(
     return weightsCache.get(member.slug) ?? null;
   };
 
-  // Key: "beneficiary_slug|blizzard_slot" → best match so far and its value to the beneficiary.
-  const best = new Map<string, BestEnchant>();
+  // Key: "beneficiary_slug|blizzard_slot" → every enchant option found for it, with its value to the beneficiary.
+  const options = new Map<string, BestEnchant[]>();
 
   for (const crafter of crafters) {
     const crafterEnch = crafter.professions.find((p) => p.profession_id === ENCHANTING_SKILL_LINE_ID);
@@ -129,13 +132,12 @@ export function computeEnchantMatches(
           if (value <= 0 || value < floor) continue; // under one point of their main stat
 
           const key = `${beneficiary.slug}|${item.slot}`;
-          const existing = best.get(key);
-          if (existing && !isBetter(value, crafterEnch.skill, crafter.slug, recipe.spell, beneficiary.slug, existing)) continue;
-
           const matchCrafter = crafterFor(crafter, ENCHANTING_SKILL_LINE_ID);
           if (!matchCrafter) continue;
 
-          best.set(key, {
+          const slotOptions = options.get(key) ?? [];
+          options.set(key, slotOptions);
+          slotOptions.push({
             value,
             match: {
               type: "enchant",
@@ -159,5 +161,16 @@ export function computeEnchantMatches(
     }
   }
 
-  return [...best.values()].map((b) => b.match);
+  const slots: GuildSlotOptions[] = [];
+  for (const slotOptions of options.values()) {
+    // Array.sort is stable: options that tie completely keep the order they were found in.
+    const [first, ...rest] = slotOptions.sort(compareOptions).map((o) => o.match);
+    slots.push({ options: [first, ...rest] });
+  }
+  return slots;
+}
+
+/** The best enchant for each (beneficiary, slot). */
+export function computeEnchantMatches(...args: Parameters<typeof rankEnchantOptions>): GuildMatch[] {
+  return rankEnchantOptions(...args).map((slot) => slot.options[0]);
 }

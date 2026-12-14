@@ -13,7 +13,8 @@
  * Deduplication: for each (beneficiary_slug, blizzard_slot), only the best
  * upgrade is returned (biggest gain); on a tie, one the member can make
  * themselves wins, then the crafter's slug (alphabetical). A member's own
- * recipes count for their own gear.
+ * recipes count for their own gear. `rankGearOptions` keeps every option per
+ * slot in that order, so a cost limit can fall back to the next best.
  */
 import { blizzardSlotLabel } from "./blizzardSlotLabel";
 import type { WowClassId } from "../../data/classes";
@@ -40,6 +41,7 @@ import type { GuildHelpMode } from "../../types/guild/guildHelpMode";
 import type { GuildHelpMember } from "../../types/guild/guildHelpMember";
 import type { MemberScorer } from "../../types/guild/memberScorer";
 import type { GuildMatch, GuildMatchBeneficiary, GuildMatchCrafter } from "../../types/guild/guildMatch";
+import type { GuildSlotOptions } from "../../types/guild/guildSlotOptions";
 import type { UpgradeGain } from "../../types/guild/upgradeGain";
 
 const PERCENT = 100;
@@ -115,16 +117,26 @@ function beneficiaryFor(member: GuildHelpMember): GuildMatchBeneficiary {
 }
 
 /**
- * Whether a new upgrade replaces the best so far: a bigger upgrade; on a tie, one the member can make
+ * Orders two options for the same slot, best first: a bigger upgrade; on a tie, one the member can make
  * themselves; then the alphabetically first crafter, so the pick never depends on roster order.
  */
-function beatsExisting(gain: number, crafterSlug: string, beneficiarySlug: string, existing: GuildMatch): boolean {
-  const existingGain = existing.upgrade?.points ?? 0;
-  if (gain !== existingGain) return gain > existingGain;
-  const selfMade = crafterSlug === beneficiarySlug;
-  const existingSelfMade = existing.crafter.slug === existing.beneficiary.slug;
-  if (selfMade !== existingSelfMade) return selfMade;
-  return crafterSlug < existing.crafter.slug;
+function compareOptions(a: GuildMatch, b: GuildMatch): number {
+  const gain = (b.upgrade?.points ?? 0) - (a.upgrade?.points ?? 0);
+  if (gain !== 0) return gain;
+  const aSelf = a.crafter.slug === a.beneficiary.slug;
+  const bSelf = b.crafter.slug === b.beneficiary.slug;
+  if (aSelf !== bSelf) return aSelf ? -1 : 1;
+  if (a.crafter.slug === b.crafter.slug) return 0;
+  return a.crafter.slug < b.crafter.slug ? -1 : 1;
+}
+
+/** Biggest gain first, so the upgrades worth most lead the list; ties by member, then slot, never roster order. */
+export function compareGearMatches(a: GuildMatch, b: GuildMatch): number {
+  return (
+    (b.upgrade?.points ?? 0) - (a.upgrade?.points ?? 0) ||
+    a.beneficiary.slug.localeCompare(b.beneficiary.slug) ||
+    a.slot.blizzard_slot.localeCompare(b.slot.blizzard_slot)
+  );
 }
 
 /** Upgrade percent: how much better the crafted item is vs the worn one (> 0 means better). */
@@ -137,20 +149,20 @@ function upgradePct(craftedScore: number, wornScore: number): number {
  * Compute all gear upgrade matches from the members' stored sheets and each
  * crafting profession's file.
  *
- * Returns one match per (beneficiary_slug, blizzard_slot) — the crafted item
- * with the biggest gain — biggest gain first. Items not in items.json are skipped.
+ * Returns, per (beneficiary_slug, blizzard_slot), every crafted item that is an upgrade, best first; the
+ * slots lead with the biggest gain. Items not in items.json are skipped.
  * `crafters` (default: every member) limits whose recipes count, so one
  * member's best offer per slot shows even when a guild mate's is better.
  * `mode` picks PvE or PvP weights (`guildHelpWeights`).
  */
-export function computeGearMatches(
+export function rankGearOptions(
   members: readonly GuildHelpMember[],
   craftingFiles: ReadonlyMap<number, Pick<CraftingFile, "recipes">>,
   itemList: ClientItemList,
   equipStats: ReadonlyMap<number, StatValues>,
   crafters: readonly GuildHelpMember[] = members,
   mode: GuildHelpMode = "pve",
-): GuildMatch[] {
+): GuildSlotOptions[] {
   const { byId, clientBuild } = itemList;
 
   // Build a spell → { recipe, professionId } map for all gear-creating recipes.
@@ -184,8 +196,8 @@ export function computeGearMatches(
     return scorer;
   }
 
-  // Key: "beneficiary_slug|blizzard_slot" → best match so far (biggest gain).
-  const best = new Map<string, GuildMatch>();
+  // Key: "beneficiary_slug|blizzard_slot" → every upgrade option found for it.
+  const options = new Map<string, GuildMatch[]>();
 
   for (const crafter of crafters) {
     // Build a lookup of which professions this crafter has.
@@ -246,13 +258,12 @@ export function computeGearMatches(
           if (upgrade.points < 1) continue; // under one main stat point: nothing to show
 
           const key = `${beneficiary.slug}|${blizzardSlot}`;
-          const existing = best.get(key);
-          if (existing && !beatsExisting(upgrade.points, crafter.slug, beneficiary.slug, existing)) continue;
-
           const matchCrafter = crafterFor(crafter, professionId);
           if (!matchCrafter) continue;
 
-          best.set(key, {
+          const slotOptions = options.get(key) ?? [];
+          options.set(key, slotOptions);
+          slotOptions.push({
             type: "gear",
             crafter: matchCrafter,
             beneficiary: beneficiaryFor(beneficiary),
@@ -273,11 +284,16 @@ export function computeGearMatches(
     }
   }
 
-  // Biggest gain first, so the upgrades worth most lead the list; ties by member, then slot, never roster order.
-  return [...best.values()].sort(
-    (a, b) =>
-      (b.upgrade?.points ?? 0) - (a.upgrade?.points ?? 0) ||
-      a.beneficiary.slug.localeCompare(b.beneficiary.slug) ||
-      a.slot.blizzard_slot.localeCompare(b.slot.blizzard_slot),
-  );
+  const slots: GuildSlotOptions[] = [];
+  for (const slotOptions of options.values()) {
+    // Array.sort is stable: options that tie completely keep the order they were found in.
+    const [first, ...rest] = slotOptions.sort(compareOptions);
+    slots.push({ options: [first, ...rest] });
+  }
+  return slots.sort((a, b) => compareGearMatches(a.options[0], b.options[0]));
+}
+
+/** The best upgrade for each (beneficiary, slot), biggest gain first. */
+export function computeGearMatches(...args: Parameters<typeof rankGearOptions>): GuildMatch[] {
+  return rankGearOptions(...args).map((slot) => slot.options[0]);
 }
