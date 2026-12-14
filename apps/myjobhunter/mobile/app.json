@@ -17,6 +17,7 @@
     },
     "plugins": [
       "expo-router",
+      "@platform/mobile",
       "expo-sharing",
       ["expo-local-authentication", { "faceIDPermission": "I use Face ID to confirm it's you before changing your sign-in security." }]
     ]
