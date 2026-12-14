@@ -34,6 +34,8 @@ routes:
     screen: forgot-password
   /login:
     screen: sign-in
+  /people:
+    not_on_mobile: Outreach tracking on the phone is deferred by the owner; the built screens are on branch mobile/mjh-outreach-tracking.
   # The website embeds its resume upload here; on the phone the upload is on the Resume screen
   # (/resume), where an uploaded resume gets used: each upload's read status, time and size, its
   # parsed results (opened from Show parsed results, with the unsourced-figures warning), and

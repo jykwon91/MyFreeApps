@@ -14,7 +14,7 @@
  * - Drag activation requires a 5px move so cards remain clickable.
  * - DragOverlay portal so the drag clone isn't clipped by column overflow.
  */
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useState, type ReactNode } from "react";
 import {
   DndContext,
   DragOverlay,
@@ -46,9 +46,11 @@ interface KanbanBoardProps {
   onSelectCard: (id: string) => void;
   /** True when a refresh failed and these are the cards from the last good load. */
   isStale?: boolean;
+  /** Shown above the board, inside its height so the columns give up the room. */
+  notice?: ReactNode;
 }
 
-export default function KanbanBoard({ items, onSelectCard, isStale = false }: KanbanBoardProps) {
+export default function KanbanBoard({ items, onSelectCard, isStale = false, notice }: KanbanBoardProps) {
   const isMobile = useMediaQuery("(max-width: 767px)");
 
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -79,12 +81,18 @@ export default function KanbanBoard({ items, onSelectCard, isStale = false }: Ka
   }
 
   if (items.length === 0) {
-    return <KanbanEmptyState isStale={isStale} />;
+    return (
+      <>
+        <div className="px-4 pt-4 sm:px-8 sm:pt-8 empty:hidden">{notice}</div>
+        <KanbanEmptyState isStale={isStale} />
+      </>
+    );
   }
 
   if (isMobile) {
     return (
       <div className="p-4 space-y-6">
+        {notice}
         {isStale ? <StaleDataBanner message={DASHBOARD_MESSAGES.staleBoard} className="mb-4" /> : null}
         <KanbanMobileList
           itemsByColumn={itemsByColumn}
@@ -104,6 +112,7 @@ export default function KanbanBoard({ items, onSelectCard, isStale = false }: Ka
   return (
     <div className="p-4 sm:p-8 flex flex-col h-[calc(100vh-4rem)] min-h-0">
       {isStale ? <StaleDataBanner message={DASHBOARD_MESSAGES.staleBoard} className="mb-4" /> : null}
+      {notice}
       <header className="mb-4 flex items-center justify-between">
         <h1 className="text-2xl font-semibold">Pipeline</h1>
         <p className="text-sm text-muted-foreground">

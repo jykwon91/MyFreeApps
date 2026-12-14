@@ -23,6 +23,7 @@ export const NAV_DESCRIPTORS: NavDescriptor[] = [
   { path: "/dashboard", label: "Dashboard", iconName: "LayoutDashboard" },
   { path: "/applications", label: "Applications", iconName: "Briefcase" },
   { path: "/companies", label: "Companies", iconName: "Building2" },
+  { path: "/people", label: "People", iconName: "Users" },
   { path: "/documents", label: "Documents", iconName: "FileText" },
   { path: "/resume", label: "Resume", iconName: "Sparkles" },
   { path: "/profile", label: "Profile", iconName: "UserCircle" },

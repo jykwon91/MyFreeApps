@@ -81,7 +81,26 @@ async function stubApp(page: Page): Promise<Stub> {
     if (request.method() === "GET") return route.fulfill(json({ items: people, total: people.length }));
     const body = request.postDataJSON() as Partial<Person>;
     stub.posted.push(body);
-    const created = { id: "p-1", user_id: APPLICATION.user_id, application_id: null, name: null, title: null, email: null, linkedin_url: null, role: null, notes: null, created_at: TIMESTAMP, updated_at: TIMESTAMP, ...body } as Person;
+    const created: Person = {
+      id: "p-1",
+      user_id: APPLICATION.user_id,
+      company_id: COMPANY.id,
+      company_name: COMPANY.name,
+      application_id: null,
+      name: null,
+      title: null,
+      email: null,
+      linkedin_url: null,
+      role: null,
+      notes: null,
+      status: "to_contact",
+      status_changed_at: null,
+      next_follow_up_on: null,
+      follow_up_due: false,
+      created_at: TIMESTAMP,
+      updated_at: TIMESTAMP,
+      ...body,
+    };
     people = [created];
     return route.fulfill(json(created, 201));
   });

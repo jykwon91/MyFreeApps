@@ -14,6 +14,18 @@ const peopleApi = baseApi.enhanceEndpoints({ addTagTypes: [PEOPLE_TAG] }).inject
       providesTags: [{ type: PEOPLE_TAG, id: PEOPLE_LIST_ID }],
     }),
 
+    /** GET /people: everyone saved, for the People page. */
+    listPeople: build.query<PersonListResponse, void>({
+      query: () => ({ url: "/people", method: "GET" }),
+      providesTags: [{ type: PEOPLE_TAG, id: PEOPLE_LIST_ID }],
+    }),
+
+    /** GET /people?due=true: who to follow up with today, for the Dashboard's count. */
+    listDuePeople: build.query<PersonListResponse, void>({
+      query: () => ({ url: "/people", method: "GET", params: { due: true } }),
+      providesTags: [{ type: PEOPLE_TAG, id: PEOPLE_LIST_ID }],
+    }),
+
     /** GET /people/{id}: one person, wherever they are (to open an already saved one). */
     getPerson: build.query<Person, string>({
       query: (id) => ({ url: `/people/${id}`, method: "GET" }),
@@ -53,6 +65,8 @@ const peopleApi = baseApi.enhanceEndpoints({ addTagTypes: [PEOPLE_TAG] }).inject
 
 export const {
   useListCompanyPeopleQuery,
+  useListPeopleQuery,
+  useListDuePeopleQuery,
   useLazyGetPersonQuery,
   useCreatePersonMutation,
   useUpdatePersonMutation,

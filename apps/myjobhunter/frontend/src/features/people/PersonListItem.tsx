@@ -5,6 +5,7 @@ import { formatPersonRole } from "@myjobhunter/api-client/utils/formatPersonRole
 import { personDisplayName } from "@myjobhunter/api-client/utils/personDisplayName";
 import { personEmailUrl, personProfileUrl } from "@myjobhunter/api-client/utils/personLinkUrls";
 import type { PersonListItemProps } from "@/types/people/person-list-item-props";
+import PersonOutreach from "./PersonOutreach";
 
 const ICON_BUTTON_CLASS =
   "inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-md text-muted-foreground hover:bg-muted disabled:opacity-50";
@@ -39,6 +40,7 @@ export default function PersonListItem({ person, onEdit, onRemove, isRemoving }:
           </button>
         </div>
       </div>
+      <PersonOutreach person={person} />
       {person.notes ? (
         <p className="text-xs mt-2 line-clamp-2 whitespace-pre-wrap text-muted-foreground">{person.notes}</p>
       ) : null}

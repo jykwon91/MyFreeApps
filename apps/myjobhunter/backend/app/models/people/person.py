@@ -1,9 +1,10 @@
 import uuid
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from typing import TYPE_CHECKING
 
 from sqlalchemy import (
     CheckConstraint,
+    Date,
     DateTime,
     ForeignKey,
     Index,
@@ -15,7 +16,7 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.core.enums import ContactRole
+from app.core.enums import ContactRole, PersonStatus
 from app.core.linkedin_profile import LINKEDIN_SLUG_MAX_LEN
 from app.db.base import Base
 
@@ -62,6 +63,17 @@ class Person(Base):
     role: Mapped[str | None] = mapped_column(String(20), nullable=True)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
 
+    status: Mapped[str] = mapped_column(
+        String(20),
+        default=PersonStatus.TO_CONTACT,
+        server_default=PersonStatus.TO_CONTACT,
+        nullable=False,
+    )
+    # NULL until the status is first changed.
+    status_changed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # A calendar day in the user's own timezone, not a moment.
+    next_follow_up_on: Mapped[date | None] = mapped_column(Date, nullable=True)
+
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         default=lambda: datetime.now(timezone.utc),
@@ -83,6 +95,10 @@ class Person(Base):
             name="chk_people_role",
         ),
         CheckConstraint(
+            f"status IN ({', '.join(repr(s) for s in PersonStatus.ALL)})",
+            name="chk_people_status",
+        ),
+        CheckConstraint(
             "linkedin_slug IS NULL OR linkedin_slug = lower(linkedin_slug)",
             name="chk_people_linkedin_slug_lowercase",
         ),
@@ -92,5 +108,11 @@ class Person(Base):
             "linkedin_slug",
             unique=True,
             postgresql_where=text("linkedin_slug IS NOT NULL"),
+        ),
+        Index(
+            "ix_people_user_follow_up",
+            "user_id",
+            "next_follow_up_on",
+            postgresql_where=text("next_follow_up_on IS NOT NULL"),
         ),
     )

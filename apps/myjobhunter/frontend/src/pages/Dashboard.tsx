@@ -11,6 +11,7 @@ import KanbanBoard from "@/features/kanban/KanbanBoard";
 import ApplicationDrawer from "@/features/applications/ApplicationDrawer";
 import DashboardLoadError from "@/features/dashboard/DashboardLoadError";
 import DashboardSkeleton from "@/features/dashboard/DashboardSkeleton";
+import FollowUpsDueStrip from "@/features/dashboard/FollowUpsDueStrip";
 import { useListApplicationsKanbanQuery } from "@myjobhunter/api-client/store/applicationsApi";
 
 const APP_QUERY_PARAM = "app";
@@ -60,7 +61,7 @@ export default function Dashboard() {
 
   return (
     <>
-      <KanbanBoard items={items} onSelectCard={selectCard} isStale={isError} />
+      <KanbanBoard items={items} onSelectCard={selectCard} isStale={isError} notice={<FollowUpsDueStrip />} />
       <ApplicationDrawer applicationId={selectedAppId} onClose={closeDrawer} />
     </>
   );

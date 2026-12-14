@@ -6,22 +6,27 @@ per user; the unique index backs that up when two saves race.
 from __future__ import annotations
 
 import uuid
+from datetime import date, datetime, timezone
 
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.follow_up_rules import follow_up_changes
 from app.core.linkedin_profile import parse_linkedin_profile
 from app.core.person_limits import LINKEDIN_URL_PROBLEM
 from app.db.session import unit_of_work
 from app.db.violated_constraint import violated_constraint_name
+from app.mappers.person_mapper import to_person_response
 from app.models.people.person import PERSON_LINKEDIN_UNIQUE_NAME, Person
 from app.repositories.application import application_repository
 from app.repositories.company import company_repository
 from app.repositories.people import person_repository
 from app.schemas.people.person_create_request import PersonCreateRequest
+from app.schemas.people.person_response import PersonResponse
 from app.schemas.people.person_update_request import PersonUpdateRequest
 from app.services.people.duplicate_linkedin_profile_error import DuplicateLinkedInProfileError
 from app.services.people.invalid_person_field_error import InvalidPersonFieldError
+from app.services.people.user_today import today_for_user
 
 _IDENTIFYING_FIELDS = ("name", "email", "linkedin_url")
 
@@ -32,17 +37,29 @@ async def list_people(
     *,
     company_id: uuid.UUID | None = None,
     application_id: uuid.UUID | None = None,
-) -> list[Person]:
-    return await person_repository.list_for_user(
-        db, user_id, company_id=company_id, application_id=application_id,
+    status: str | None = None,
+    due: bool = False,
+) -> list[PersonResponse]:
+    today = await today_for_user(db, user_id)
+    people = await person_repository.list_for_user(
+        db,
+        user_id,
+        company_id=company_id,
+        application_id=application_id,
+        status=status,
+        due_on=today if due else None,
     )
+    return [to_person_response(person, today) for person in people]
 
 
-async def get_person(db: AsyncSession, user_id: uuid.UUID, person_id: uuid.UUID) -> Person | None:
-    return await person_repository.get_by_id(db, person_id, user_id)
+async def get_person(db: AsyncSession, user_id: uuid.UUID, person_id: uuid.UUID) -> PersonResponse | None:
+    person = await person_repository.get_by_id(db, person_id, user_id)
+    if person is None:
+        return None
+    return to_person_response(person, await today_for_user(db, user_id))
 
 
-async def create_person(user_id: uuid.UUID, request: PersonCreateRequest) -> Person:
+async def create_person(user_id: uuid.UUID, request: PersonCreateRequest) -> PersonResponse:
     profile = parse_linkedin_profile(request.linkedin_url or "")
     slug = profile.slug if profile else None
     try:
@@ -55,15 +72,16 @@ async def create_person(user_id: uuid.UUID, request: PersonCreateRequest) -> Per
             person = await person_repository.create(
                 db, Person(user_id=user_id, linkedin_slug=slug, **request.model_dump()),
             )
+            response = to_person_response(person, await today_for_user(db, user_id))
     except IntegrityError as exc:
         await _raise_if_duplicate_profile(exc, user_id, slug)
         raise
-    return person
+    return response
 
 
 async def update_person(
     user_id: uuid.UUID, person_id: uuid.UUID, request: PersonUpdateRequest,
-) -> Person | None:
+) -> PersonResponse | None:
     """Apply a PATCH. ``None`` when the person isn't the caller's."""
     slug: str | None = None
     try:
@@ -79,11 +97,14 @@ async def update_person(
                 await _require_application_at(db, user_id, application_id, person.company_id)
             if not any(updates.get(key, getattr(person, key)) for key in _IDENTIFYING_FIELDS):
                 raise InvalidPersonFieldError("name", "Keep a name, an email or a LinkedIn profile link.")
+            today = await today_for_user(db, user_id)
+            _apply_status_change(person, updates, today)
             person = await person_repository.update(db, person, updates)
+            response = to_person_response(person, today)
     except IntegrityError as exc:
         await _raise_if_duplicate_profile(exc, user_id, slug)
         raise
-    return person
+    return response
 
 
 async def delete_person(user_id: uuid.UUID, person_id: uuid.UUID) -> bool:
@@ -93,6 +114,16 @@ async def delete_person(user_id: uuid.UUID, person_id: uuid.UUID) -> bool:
             return False
         await person_repository.delete(db, person)
     return True
+
+
+def _apply_status_change(person: Person, updates: dict[str, object], today: date) -> None:
+    """Stamp a new status and set its follow-up day, unless the request named one."""
+    status = updates.get("status")
+    if status is None or status == person.status:
+        return
+    updates["status_changed_at"] = datetime.now(timezone.utc)
+    if "next_follow_up_on" not in updates:
+        updates.update(follow_up_changes(str(status), today))
 
 
 async def _apply_linkedin_change(

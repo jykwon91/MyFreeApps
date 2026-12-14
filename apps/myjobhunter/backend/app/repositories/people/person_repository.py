@@ -2,14 +2,20 @@
 from __future__ import annotations
 
 import uuid
+from datetime import date
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
+from app.core.enums import PersonStatus
 from app.models.people.person import Person
 
 _UPDATABLE_COLUMNS = frozenset(
-    {"application_id", "name", "title", "email", "linkedin_url", "linkedin_slug", "role", "notes"},
+    {
+        "application_id", "name", "title", "email", "linkedin_url", "linkedin_slug", "role", "notes",
+        "status", "status_changed_at", "next_follow_up_on",
+    },
 )
 
 
@@ -19,20 +25,35 @@ async def list_for_user(
     *,
     company_id: uuid.UUID | None = None,
     application_id: uuid.UUID | None = None,
+    status: str | None = None,
+    due_on: date | None = None,
 ) -> list[Person]:
-    """The user's people, oldest first, optionally narrowed to a company or application."""
-    query = select(Person).where(Person.user_id == user_id)
+    """The user's people, each with their company loaded.
+
+    Oldest first; asked for by ``status`` or ``due_on``, the earliest follow-up
+    day first. ``due_on`` keeps those to follow up with by that day.
+    """
+    query = select(Person).options(selectinload(Person.company)).where(Person.user_id == user_id)
     if company_id is not None:
         query = query.where(Person.company_id == company_id)
     if application_id is not None:
         query = query.where(Person.application_id == application_id)
-    result = await db.execute(query.order_by(Person.created_at.asc(), Person.id.asc()))
+    if status is not None:
+        query = query.where(Person.status == status)
+    if due_on is not None:
+        query = query.where(Person.next_follow_up_on <= due_on, Person.status != PersonStatus.CLOSED)
+    order = [Person.created_at.asc(), Person.id.asc()]
+    if status is not None or due_on is not None:
+        order.insert(0, Person.next_follow_up_on.asc().nulls_last())
+    result = await db.execute(query.order_by(*order))
     return list(result.scalars().all())
 
 
 async def get_by_id(db: AsyncSession, person_id: uuid.UUID, user_id: uuid.UUID) -> Person | None:
     result = await db.execute(
-        select(Person).where(Person.id == person_id, Person.user_id == user_id),
+        select(Person)
+        .options(selectinload(Person.company))
+        .where(Person.id == person_id, Person.user_id == user_id),
     )
     return result.scalar_one_or_none()
 
@@ -48,6 +69,7 @@ async def create(db: AsyncSession, person: Person) -> Person:
     db.add(person)
     await db.flush()
     await db.refresh(person)
+    await db.refresh(person, ["company"])
     return person
 
 
@@ -59,6 +81,7 @@ async def update(db: AsyncSession, person: Person, updates: dict[str, object]) -
         setattr(person, column, value)
     await db.flush()
     await db.refresh(person)
+    await db.refresh(person, ["company"])
     return person
 
 
