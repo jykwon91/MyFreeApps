@@ -505,6 +505,11 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
   `data/weights/pawnClassicWeights.ts` — the header cites the source commit.
   Leveling: documented heuristic in `levelingWeights.ts`. Stats a spec has no
   weight for are shown as "not scored", never silently 0.
+  **PvE never scores resistance** (operator, 2026-12-14): it only matters in specific fights.
+  `resolveWeights` drops `RESISTANCE_STATS` (`scoring/withoutResistance.ts`) unless its mode is PvP, the
+  MGA Loot data does the same, and the addon counts the client's resistance stats 0. PvP (Help each other's
+  PvP chips, the Warlock PvP build) still counts it. Compare lists it as not scored; the By stat search and
+  raid resistance gear rank by it. Read Pawn weights through `resolveWeights`, never the table directly.
 - Pasted tooltip text is parsed in the browser (`parsing/`), so compare works
   signed out and in the serve-only deployment.
 - Screenshot reading calls `POST /api/wow/items/extract` (Claude tool-use, nothing
@@ -2369,7 +2374,7 @@ route, for the chosen class, spec and faction. Logic in
   `GetItemStats` points (DPS, armor, mana, health left out). A stat point is worth the mean of your
   positive weights over the five primary stats; the estimate tops up what the item's valued effects
   already add (effect worth = max(valued, points x average weight)). A stat with no weight counts at
-  the average weight; mana and health count as 0. ProcChance 101 means "not set" and is never a number, and
+  the average weight; resistance, mana and health count as 0. ProcChance 101 means "not set" and is never a number, and
   neither is 100 on a proc whose tooltip says "chance" (Forever's "Chance on harmful spell cast"
   auras): those count only at a long internal cooldown (≥ 10 hits/casts), the most they can
   proc, and the entry says so (`ceiling: true`). Since 1.12.0 the addon scores both sides with and without

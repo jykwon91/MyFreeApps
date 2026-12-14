@@ -69,6 +69,16 @@ export const STAT_KEYS = [
 
 export type StatKey = (typeof STAT_KEYS)[number];
 
+/** Resistance only matters in specific fights: no general upgrade score weighs these. */
+export const RESISTANCE_STATS: readonly StatKey[] = [
+  "all_resistance",
+  "arcane_resistance",
+  "fire_resistance",
+  "frost_resistance",
+  "nature_resistance",
+  "shadow_resistance",
+];
+
 /** Partial stat line of one item: only the stats it has. */
 export type StatValues = Partial<Record<StatKey, number>>;
 

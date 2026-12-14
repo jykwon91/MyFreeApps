@@ -601,6 +601,9 @@ local function score(link, equipLoc, w, level, bare)
         text = (_G[key] or key) .. " counted at " .. floor(share * 100 + 0.5) .. "% (" .. plural(vsKind):lower() .. " among mobs your level)",
         value = amount * (w.stats[VS_BASE[vsStat]] or 0) * share,
       })
+    elseif key:match("^RESISTANCE%d_NAME$") then
+      -- Resistance only matters in specific fights, so it's never worth anything here. It still counts in the
+      -- item's stat points above: leaving it out would raise the item-level guess for an effect.
     elseif NOT_POINTS[key] then
       table.insert(notes, { text = (_G[key] or key) .. " has no stat value, so it counts 0", value = 0 })
     else

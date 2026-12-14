@@ -7,6 +7,7 @@ import { luaString } from "../auctionHouse/luaString";
 import { LEVELING_WEIGHTS } from "../../data/weights/levelingWeights";
 import { PAWN_CLASSIC_WEIGHTS } from "../../data/weights/pawnClassicWeights";
 import type { StatWeights } from "../../data/weights/statWeights";
+import { withoutResistance } from "../../scoring/withoutResistance";
 import creatureTypeShare from "../../data/lootAddon/creatureTypeShare.json";
 import itemEffects from "../../data/lootAddon/itemEffects.json";
 import type { ItemBudgetTable } from "../../types/lootAddon/itemBudgetTable";
@@ -33,7 +34,7 @@ function classLua(wowClass: WowClass): string[] {
     const tab = LOOT_ADDON_TALENT_TABS[key];
     if (!pawn || !tab) throw new Error(`MGA Loot needs Pawn weights and a talent tab for ${key}`);
     const tank = roleFor(classId, s.id) === "tank" ? "tank = true, " : "";
-    return `      {id = ${luaString(s.id)}, name = ${luaString(s.name)}, tab = ${tab}, ${tank}weights = ${weightsLua(pawn)}},`;
+    return `      {id = ${luaString(s.id)}, name = ${luaString(s.name)}, tab = ${tab}, ${tank}weights = ${weightsLua(withoutResistance(pawn))}},`;
   });
   return [
     `  ${classId} = {`,
