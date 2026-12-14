@@ -13,9 +13,10 @@ import { getCombatStyle } from '../character';
 import { attackPowerCoefficientFor, normalizedPowerCoefficientFor } from '../combat/weaponDamage';
 import { rageFromSwing } from '../combat/resourceRules';
 import { OFF_HAND_DAMAGE_MULTIPLIER } from '../actors/weapons';
-import type { Equipment, EquipmentSlot, Item, UnmodelledEffect } from './Item';
+import type { Equipment, EquipmentSlot, Item, ItemSet, SetBonus, UnmodelledEffect } from './Item';
 import { weaponSlotFor } from './Item';
-import { ENCHANTS_BY_ID, ITEMS_BY_ID } from './itemData';
+import { ENCHANTS_BY_ID, ITEMS_BY_ID, ITEM_SETS } from './itemData';
+import type { SetBonusId } from './setBonuses';
 
 /**
  * Turning equipment into what the simulation needs.
@@ -56,6 +57,47 @@ export function statsFromEquipment(equipment: Equipment): PartialStats {
   return total as PartialStats;
 }
 
+/** MGA: a set the live equipment wears, and the bonuses its piece count reaches. */
+export interface WornSet {
+  readonly set: ItemSet;
+  readonly pieces: number;
+  readonly bonuses: readonly SetBonus[];
+}
+
+/**
+ * MGA: the set bonuses the LIVE equipment reaches.
+ *
+ * A piece counts once per item id, so two copies of one set ring are one
+ * piece: the server counts a set's items by id (MaNGOS's
+ * `Player::AddItemsSetItem` returns early on an id it has already counted).
+ * Off `liveEquipment`, so a two-hander a shield build can't hold is not a piece.
+ */
+export function wornSets(equipment: Equipment, style: CombatStyleId): readonly WornSet[] {
+  const itemsBySet = new Map<number, Set<number>>();
+  for (const equipped of Object.values(liveEquipment(equipment, style))) {
+    if (!equipped) continue;
+    const setId = ITEMS_BY_ID.get(equipped.itemId)?.setId;
+    if (setId === undefined) continue;
+    itemsBySet.set(setId, (itemsBySet.get(setId) ?? new Set()).add(equipped.itemId));
+  }
+  return [...itemsBySet].flatMap(([setId, items]) => {
+    const set = ITEM_SETS.get(setId);
+    if (!set) throw new Error(`No item set ${setId}`);
+    const bonuses = set.bonuses.filter((bonus) => bonus.pieces <= items.size);
+    return bonuses.length > 0 ? [{ set, pieces: items.size, bonuses }] : [];
+  });
+}
+
+/** MGA: every active set bonus, flattened. */
+function activeSetBonuses(equipment: Equipment, style: CombatStyleId): readonly SetBonus[] {
+  return wornSets(equipment, style).flatMap((worn) => worn.bonuses);
+}
+
+/** MGA: the set procs (`setBonuses.ts`) the worn sets switch on. */
+export function setBonusIdsForEquipment(equipment: Equipment, style: CombatStyleId): readonly SetBonusId[] {
+  return activeSetBonuses(equipment, style).flatMap((bonus) => bonus.procs);
+}
+
 /**
  * The same, but honouring which weapon slots a style actually uses.
  *
@@ -89,6 +131,14 @@ export function statsForStyle(equipment: Equipment, style: CombatStyleId): Parti
     }
   }
 
+  // MGA: and what the worn sets add.
+  for (const bonus of activeSetBonuses(equipment, style)) {
+    for (const [name, value] of Object.entries(bonus.stats)) {
+      if (typeof value !== 'number') continue;
+      total[name] = (total[name] ?? 0) + value;
+    }
+  }
+
   return total as PartialStats;
 }
 
@@ -115,6 +165,12 @@ export function hasteSourcesForStyle(
     const fromEnchant = enchant?.stats.hasteRating ?? 0;
     if (fromEnchant !== 0) sources.push({ id: `enchant:${slot}`, rating: fromEnchant });
   }
+  for (const worn of wornSets(equipment, style)) {
+    for (const bonus of worn.bonuses) {
+      const rating = bonus.stats.hasteRating ?? 0;
+      if (rating !== 0) sources.push({ id: `set:${worn.set.id}:${bonus.pieces}`, rating });
+    }
+  }
   return sources;
 }
 
@@ -134,9 +190,7 @@ export function hasteSourcesForStyle(
  * not. Reading the equipment map directly is the mistake this function exists
  * to make impossible.
  *
- * Enchants contribute none. The two in the data are declared by hand rather
- * than parsed, and neither names a school -- Enchant Weapon - Spell Power is
- * "add up to 30 damage to spells", which is the school-BLIND stat.
+ * MGA: a client enchant or a set bonus that names a school adds here too.
  * ----------------------------------------------------------------------------
  */
 export function schoolPowerForStyle(
@@ -144,15 +198,18 @@ export function schoolPowerForStyle(
   style: CombatStyleId,
 ): Readonly<Partial<Record<DamageSchool, number>>> {
   const total: Partial<Record<DamageSchool, number>> = {};
-  for (const equipped of Object.values(liveEquipment(equipment, style))) {
-    if (!equipped) continue;
-    const item = ITEMS_BY_ID.get(equipped.itemId);
-    if (!item) continue;
-    for (const [school, value] of Object.entries(item.schoolPower)) {
+  const add = (schoolPower: Readonly<Partial<Record<DamageSchool, number>>> | undefined) => {
+    for (const [school, value] of Object.entries(schoolPower ?? {})) {
       const key = school as DamageSchool;
       total[key] = (total[key] ?? 0) + value;
     }
+  };
+  for (const equipped of Object.values(liveEquipment(equipment, style))) {
+    if (!equipped) continue;
+    add(ITEMS_BY_ID.get(equipped.itemId)?.schoolPower);
+    if (equipped.enchantId !== undefined) add(ENCHANTS_BY_ID.get(equipped.enchantId)?.schoolPower);
   }
+  for (const bonus of activeSetBonuses(equipment, style)) add(bonus.schoolPower);
   return total;
 }
 
@@ -246,6 +303,11 @@ export function attackTableModifiersForStyle(
       for (const [table, modifier] of Object.entries(scoped ?? {})) {
         modifiers.add(table as AttackTableKind, modifier);
       }
+    }
+  }
+  for (const bonus of activeSetBonuses(equipment, style)) {
+    for (const [table, modifier] of Object.entries(bonus.tableModifiers)) {
+      modifiers.add(table as AttackTableKind, modifier);
     }
   }
   return modifiers;
@@ -394,7 +456,11 @@ export function weaponsForEquipment(
     const item = ITEMS_BY_ID.get(equipped.itemId);
     if (!item?.weapon) continue;
 
-    weapons[weaponSlot] = toWeaponProfile(item, weaponSlot, options.offHandDamageMultiplier);
+    const profile = toWeaponProfile(item, weaponSlot, options.offHandDamageMultiplier);
+    // MGA: an enchant's weapon damage ("Scope (+7 Damage)") is base damage, as a sharpening stone's is.
+    const enchantDamage =
+      equipped.enchantId === undefined ? 0 : (ENCHANTS_BY_ID.get(equipped.enchantId)?.weaponDamage ?? 0);
+    weapons[weaponSlot] = { ...profile, baseDamage: profile.baseDamage + enchantDamage };
   }
 
   return weapons;
@@ -512,6 +578,12 @@ export function unmodelledEffects(
       if (enchant) {
         for (const effect of enchant.unmodelled) push(effect, enchant.name);
       }
+    }
+  }
+
+  for (const worn of wornSets(equipment, style)) {
+    for (const bonus of worn.bonuses) {
+      for (const effect of bonus.unmodelled) push(effect, `${worn.set.name} (${bonus.pieces})`);
     }
   }
 

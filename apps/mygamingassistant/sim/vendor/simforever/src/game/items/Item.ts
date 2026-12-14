@@ -6,6 +6,7 @@ import type {
   WeaponSlot,
 } from '../../engine';
 import type { ClassId, CombatStyleId } from '../character/ids';
+import type { SetBonusId } from './setBonuses';
 
 /**
  * Where an item goes.
@@ -173,6 +174,11 @@ export interface Item {
   readonly styleStats: Readonly<Partial<Record<CombatStyleId, PartialStats>>>;
   /** Hit or crit this item gives to some attacks only ("with ranged weapons"). */
   readonly tableModifiers?: Readonly<Partial<Record<AttackTableKind, AbilityModifier>>>;
+  /**
+   * The item set the Forever client puts this item in. Its bonuses are on the set
+   * (`ITEM_SETS`), counted across what is worn, and not on the item.
+   */
+  readonly setId?: number;
   readonly weapon?: ItemWeapon;
   readonly unmodelled: readonly UnmodelledEffect[];
   /**
@@ -217,8 +223,34 @@ export interface Enchant {
   readonly attackTableModifiers?: Readonly<Partial<Record<AttackTableKind, AbilityModifier>>>;
   /** "+2% Threat" is 1.02, "-2% Threat" 0.98; it multiplies everything else. */
   readonly threatMultiplier?: number;
+  /** Spell power for one school, as on an item. */
+  readonly schoolPower?: Readonly<Partial<Record<DamageSchool, number>>>;
+  /**
+   * Base damage added to the enchanted weapon ("Scope (+7 Damage)"), the same
+   * term a sharpening stone adds to.
+   */
+  readonly weaponDamage?: number;
   readonly unmodelled: readonly UnmodelledEffect[];
   readonly tooltip: string;
+}
+
+/** What wearing `pieces` items of a set adds, parsed the way an item's lines are. */
+export interface SetBonus {
+  readonly pieces: number;
+  readonly text: string;
+  readonly stats: PartialStats;
+  readonly schoolPower: Readonly<Partial<Record<DamageSchool, number>>>;
+  readonly tableModifiers: Readonly<Partial<Record<AttackTableKind, AbilityModifier>>>;
+  /** The set procs (`setBonuses.ts`) this line is, installed while it is worn. */
+  readonly procs: readonly SetBonusId[];
+  readonly unmodelled: readonly UnmodelledEffect[];
+}
+
+/** An item set from the Forever client. */
+export interface ItemSet {
+  readonly id: number;
+  readonly name: string;
+  readonly bonuses: readonly SetBonus[];
 }
 
 /** What is equipped, by slot. Item ids, so it is JSON-safe. */

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import itemsJson from '../../api-client/src/wow/data/items/items.json';
-import { ITEMS_BY_ID } from '../vendor/simforever/src/game/items/itemData';
+import { ITEMS_BY_ID, ITEM_SETS } from '../vendor/simforever/src/game/items/itemData';
 import { CLIENT_ITEMS, setLines } from '../src/items/clientItems';
 import { ALL_IDS, CAPTURED_IDS, isResolvable } from './clientData';
 
@@ -80,13 +80,24 @@ describe('client items', () => {
     expect(ITEMS_BY_ID.get(278449)?.unmodelled.map((effect) => effect.text)).toContain('+21 Attack Power Vs Undead');
   });
 
-  it('never applies a set bonus to a single piece, and keeps its words', () => {
-    const lost: string[] = [];
+  it('puts every set piece in its client set and leaves its set lines to the set', () => {
+    const wrong: string[] = [];
     for (const item of CLIENT_ITEMS.values()) {
-      if (!item.set || item.missing.length > 0 || CAPTURED_IDS.has(item.id)) continue;
-      const worded = setLines(item.set).map((line) => line.text);
-      const reported = ITEMS_BY_ID.get(item.id)?.unmodelled.filter((e) => e.kind === 'Set').map((e) => e.text);
-      if (JSON.stringify(reported) !== JSON.stringify(worded)) lost.push(`${item.id} ${item.name}`);
+      if (!item.set || item.missing.length > 0) continue;
+      const loaded = ITEMS_BY_ID.get(item.id);
+      if (loaded?.setId !== item.set || loaded.unmodelled.some((effect) => effect.kind === 'Set')) {
+        wrong.push(`${item.id} ${item.name}`);
+      }
+    }
+    expect(wrong).toEqual([]);
+  });
+
+  it('keeps every set bonus in the client\'s words', () => {
+    const lost: string[] = [];
+    for (const [id, set] of ITEM_SETS) {
+      const worded = setLines(id).map((line) => line.text);
+      const kept = set.bonuses.map((bonus) => `(${bonus.pieces}) ${bonus.text}`);
+      if (JSON.stringify(kept) !== JSON.stringify(worded)) lost.push(`${id} ${set.name}`);
     }
     expect(lost).toEqual([]);
   });
@@ -94,6 +105,6 @@ describe('client items', () => {
   it('fills a capture that came out with no stats', () => {
     // Grovekeeper Trousers: the capture holds armor and set lines only.
     expect(ITEMS_BY_ID.get(273884)?.stats).toMatchObject({ intellect: 19, stamina: 20, healingPower: 21, armor: 164 });
-    expect(ITEMS_BY_ID.get(273884)?.unmodelled.filter((effect) => effect.kind === 'Set')).not.toHaveLength(0);
+    expect(ITEMS_BY_ID.get(273884)?.setId).toBe(CLIENT_ITEMS.get(273884)?.set);
   });
 });

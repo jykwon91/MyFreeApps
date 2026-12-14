@@ -1,9 +1,12 @@
 import type { AbilityModifier, AttackTableKind, DamageSchool, PartialStats } from '../../engine';
-import { CLIENT_RAW_ITEMS, fillEmptyCapture } from '../../../../../src/items/clientItems';
+import { CLIENT_RAW_ITEMS, CLIENT_SETS, clientSetOf, fillEmptyCapture } from '../../../../../src/items/clientItems';
+import { CLIENT_ENCHANTS, CLIENT_ENCHANT_SOURCE } from '../../../../../src/items/clientEnchants';
+import type { ClientEnchant } from '../../../../../src/items/ClientEnchant';
 import type { ClassId, CombatStyleId } from '../character/ids';
 import { isClassId } from '../character/ids';
 import { DAMAGE_SCHOOLS, RATING_PER_PERCENT } from '../../engine';
-import type { Enchant, EquipmentSlot, Item, ItemWeapon, UnmodelledEffect } from './Item';
+import type { Enchant, EquipmentSlot, Item, ItemSet, ItemWeapon, SetBonus, UnmodelledEffect } from './Item';
+import type { SetBonusId } from './setBonuses';
 import { FOREVER_ENCHANTS, FOREVER_ENCHANT_ID_BASE } from './foreverEnchants';
 import foreverNewEpics from '../../data/items/forever-new-epics.json';
 import foreverChangedEpics from '../../data/items/forever-changed-epics.json';
@@ -836,6 +839,15 @@ export const ITEM_PROCS = {
 
 const MODELLED_AS_PROCS: readonly RegExp[] = Object.values(ITEM_PROCS);
 
+/**
+ * MGA: set bonus lines that `setBonuses.ts` implements, by id. Only these are
+ * installed from worn sets; every other proc line on a set is listed as not
+ * modelled.
+ */
+export const SET_BONUS_PROCS: Readonly<Record<SetBonusId, RegExp>> = {
+  energize: /^Chance on melee attack to restore 20 Energy\.?$/,
+};
+
 /** Why a given effect is not modelled. Keyed by the kind, with a default. */
 function reasonFor(kind: string, text: string): string {
   if (kind === 'Set') {
@@ -895,7 +907,7 @@ function statFamilies(sentence: string): string[] {
   return keys.map((key) => STAT_FAMILY[key] ?? key);
 }
 
-function buildStats(item: RawItem): {
+function buildStats(item: Pick<RawItem, 'stats' | 'armor' | 'effects'>): {
   stats: PartialStats;
   schoolPower: Partial<Record<DamageSchool, number>>;
   styleStats: Partial<Record<CombatStyleId, PartialStats>>;
@@ -1149,7 +1161,11 @@ export function buildItem(item: RawItem): Item {
     throw new Error(`${item.name}: no slot mapping for inventory type "${item.inventoryType}"`);
   }
 
-  const { stats, schoolPower, styleStats, unmodelled, bonusSkill, tableModifiers } = buildStats(item);
+  // MGA: an item in a set the client knows leaves its set lines to `ITEM_SETS`, which counts pieces.
+  const setId = clientSetOf(item.id);
+  const { stats, schoolPower, styleStats, unmodelled, bonusSkill, tableModifiers } = buildStats(
+    setId === undefined ? item : { ...item, effects: item.effects.filter((effect) => effect.kind !== 'Set') },
+  );
   const classRestrictions = classRestrictionsFrom(item.tooltip, item.id);
 
   // Carried through for display. Still in `unmodelled` too: the sheet shows
@@ -1186,6 +1202,7 @@ export function buildItem(item: RawItem): Item {
     schoolPower,
     styleStats,
     ...(Object.keys(tableModifiers).length > 0 ? { tableModifiers } : {}),
+    ...(setId !== undefined ? { setId } : {}),
     ...(weapon ? { weapon } : {}),
     unmodelled,
     resistances,
@@ -1401,7 +1418,67 @@ const SCRAPED_ENCHANTS: readonly Enchant[] = (
  * changes because a second source now sits beside them.
  * ----------------------------------------------------------------------------
  */
-export const ENCHANTS: readonly Enchant[] = [...SCRAPED_ENCHANTS, ...FOREVER_ENCHANTS];
+/**
+ * MGA: an enchant's or a set bonus's lines, parsed like an item's. A line that
+ * parses into weapon skill or a form-only stat, which neither can carry, is
+ * listed as not modelled rather than dropped.
+ */
+function parseLines(effects: readonly RawEffect[]) {
+  const unplaceable = effects.filter((effect) => {
+    const parsed = buildStats({ stats: {}, armor: null, effects: [effect] });
+    return Object.keys(parsed.styleStats).length > 0 || parsed.bonusSkill !== 0;
+  });
+  const parsed = buildStats({ stats: {}, armor: null, effects: effects.filter((e) => !unplaceable.includes(e)) });
+  return {
+    ...parsed,
+    unmodelled: [
+      ...parsed.unmodelled,
+      ...unplaceable.map((effect) => ({
+        kind: effect.kind,
+        text: effect.text,
+        reason: 'Weapon skill or a form-only stat from an enchant or set bonus has nowhere to go yet.',
+      })),
+    ],
+  };
+}
+
+/** MGA: client enchants are numbered from here, below `FOREVER_ENCHANT_ID_BASE`. */
+export const CLIENT_ENCHANT_ID_BASE = 800_000;
+
+const WEAPON_DAMAGE_LINE = /^\+(\d+) Weapon Damage$/;
+
+/**
+ * MGA: an enchant from the Forever client, its lines parsed like an item's.
+ *
+ * NO SLOTS, so no enchant picker offers two thousand of them: the armory says
+ * which item carries it, and a profile names it by id.
+ */
+function clientEnchant(enchant: ClientEnchant): Enchant {
+  const effects = enchant.effects.map(([kind, text]) => ({ kind, text }));
+  const damage = effects.filter((effect) => WEAPON_DAMAGE_LINE.test(effect.text));
+  const parsed = parseLines(effects.filter((effect) => !damage.includes(effect)));
+  const weaponDamage = damage.reduce((sum, effect) => sum + Number(effect.text.match(WEAPON_DAMAGE_LINE)![1]), 0);
+  return {
+    id: CLIENT_ENCHANT_ID_BASE + enchant.id,
+    name: enchant.name,
+    icon: 'inv_misc_questionmark',
+    source: CLIENT_ENCHANT_SOURCE,
+    slots: [],
+    stats: parsed.stats,
+    ...(Object.keys(parsed.schoolPower).length > 0 ? { schoolPower: parsed.schoolPower } : {}),
+    ...(Object.keys(parsed.tableModifiers).length > 0 ? { attackTableModifiers: parsed.tableModifiers } : {}),
+    ...(weaponDamage > 0 ? { weaponDamage } : {}),
+    unmodelled: parsed.unmodelled,
+    tooltip: effects.map((effect) => `${effect.kind}: ${effect.text}`).join('\n'),
+  };
+}
+
+/** MGA: the client's permanent enchants that have no missing input. */
+export const CLIENT_ENCHANT_LIST: readonly Enchant[] = CLIENT_ENCHANTS
+  .filter((enchant) => enchant.missing.length === 0)
+  .map(clientEnchant);
+
+export const ENCHANTS: readonly Enchant[] = [...SCRAPED_ENCHANTS, ...FOREVER_ENCHANTS, ...CLIENT_ENCHANT_LIST];
 
 /*
  * THE TWO ID SPACES MUST NOT MEET.
@@ -1422,6 +1499,14 @@ export const ENCHANTS: readonly Enchant[] = [...SCRAPED_ENCHANTS, ...FOREVER_ENC
     if (ids.has(enchant.id)) throw new Error(`Duplicate enchant id ${enchant.id}`);
     ids.add(enchant.id);
   }
+  for (const enchant of CLIENT_ENCHANT_LIST) {
+    if (enchant.id <= CLIENT_ENCHANT_ID_BASE || enchant.id >= FOREVER_ENCHANT_ID_BASE) {
+      throw new Error(`${enchant.name}: id ${enchant.id} is outside the client enchant block`);
+    }
+    if (ITEMS_BY_ID.has(enchant.id)) {
+      throw new Error(`${enchant.name}: id ${enchant.id} is also an item id`);
+    }
+  }
   for (const enchant of FOREVER_ENCHANTS) {
     if (enchant.id <= FOREVER_ENCHANT_ID_BASE) {
       throw new Error(`${enchant.name}: id ${enchant.id} is outside the Forever enchant block`);
@@ -1440,6 +1525,32 @@ export const SPELL_POWER_ENCHANT: Enchant = SCRAPED_ENCHANTS[1];
 
 export const ENCHANTS_BY_ID: ReadonlyMap<number, Enchant> = new Map(
   ENCHANTS.map((enchant) => [enchant.id, enchant] as const),
+);
+
+/**
+ * MGA: a set bonus line, parsed like an item's. One the engine implements as a
+ * set proc is named in `procs` and not listed as unmodelled.
+ */
+function setBonus(pieces: number, text: string): SetBonus {
+  const procs = (Object.keys(SET_BONUS_PROCS) as SetBonusId[]).filter((id) => SET_BONUS_PROCS[id].test(text));
+  const parsed = parseLines(procs.length > 0 ? [] : [{ kind: 'Equip', text }]);
+  return {
+    pieces,
+    text,
+    stats: parsed.stats,
+    schoolPower: parsed.schoolPower,
+    tableModifiers: parsed.tableModifiers,
+    unmodelled: parsed.unmodelled.map((effect) => ({ ...effect, kind: 'Set' })),
+    procs,
+  };
+}
+
+/** MGA: every item set the Forever client knows, by id. */
+export const ITEM_SETS: ReadonlyMap<number, ItemSet> = new Map(
+  [...CLIENT_SETS].map(([id, set]) => [
+    id,
+    { id, name: set.name, bonuses: set.bonuses.map(([pieces, text]) => setBonus(pieces, text)) },
+  ]),
 );
 
 /** Items that can go in a slot. */

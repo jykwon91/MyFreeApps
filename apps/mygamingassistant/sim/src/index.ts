@@ -3,8 +3,9 @@ export type { CharacterProfile } from '../vendor/simforever/src/profiles/Charact
 export type { BatchResult } from '../vendor/simforever/src/simulator';
 export type { CheckedBatch } from './CheckedBatch';
 export type { EquippedEffect } from './EquippedEffect';
+export type { IrrelevantEffect } from './IrrelevantEffect';
 export { ProfileRefusedError } from './ProfileRefusedError';
-export { profileIssues, runCheckedBatch, unmodelledEffects } from './runCheckedBatch';
+export { irrelevantEffects, profileIssues, runCheckedBatch, unmodelledEffects } from './runCheckedBatch';
 export { buildMemberProfile } from './member/buildMemberProfile';
 export type { MemberProfileResult } from './types/MemberProfileResult';
 export type { SimItem } from './types/SimItem';
