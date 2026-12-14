@@ -8,11 +8,14 @@ never shown.
 from __future__ import annotations
 
 from collections.abc import Sequence
+import logging
 from datetime import datetime
 from typing import Any
 
 from app.services.wow.character.character_json import as_dict, as_int, as_list, as_str
 from app.services.wow.guild.guild_roster_entry import GuildRosterEntry
+
+logger = logging.getLogger(__name__)
 
 
 def entries_to_json(entries: Sequence[GuildRosterEntry], fetched_at: datetime) -> dict[str, Any]:
@@ -33,6 +36,7 @@ def entries_from_json(raw: Any, fetched_at: datetime | None) -> list[GuildRoster
     except ValueError:
         return None
     if stored_at != fetched_at:
+        logger.warning("Stored roster entries are from %s, not the roster fetched at %s: ignored", stored_at, fetched_at)
         return None
     return [
         GuildRosterEntry(

@@ -161,7 +161,7 @@ def test_every_roster_entry_is_a_member_or_unlisted_with_the_reason() -> None:
 
     entries = [
         entry(1, "Member"), entry(2, "No profile"), entry(None, "No id"), entry(1, "Member again"),
-        entry(3, "Elsewhere"), entry(3, "Elsewhere again"),
+        entry(3, "Elsewhere"), entry(3, "Elsewhere again"), GuildRosterEntry(4, "Bad rank", 1, None),
     ]
     unlisted = unlisted_entries(entries, member_ids={1}, live_ids={1, 3})
     assert [(u.entry.name, u.reason) for u in unlisted] == [
@@ -170,6 +170,7 @@ def test_every_roster_entry_is_a_member_or_unlisted_with_the_reason() -> None:
         ("Member again", GuildUnlistedReason.LISTED_TWICE),
         ("Elsewhere", GuildUnlistedReason.PROFILE_ELSEWHERE),
         ("Elsewhere again", GuildUnlistedReason.LISTED_TWICE),
+        ("Bad rank", GuildUnlistedReason.UNREADABLE_RANK),
     ]
     assert len(unlisted) + 1 == len(entries)  # one member; nobody is hidden
 
@@ -775,7 +776,7 @@ async def test_a_stored_member_with_an_unusable_rank_looked_up_after_the_roster_
     assert jason.checked_at > NOW and jason.guild_id is None  # newer than the roster, taken out by the apply
     assert [m.slug for m in page.members] == ["tiny-john"]
     assert [(u.name, u.level, u.rank, u.reason) for u in page.unlisted_members] == [
-        ("Jason Kwon", 60, None, GuildUnlistedReason.PROFILE_ELSEWHERE),
+        ("Jason Kwon", 60, None, GuildUnlistedReason.UNREADABLE_RANK),
     ]
     assert guild.member_count == 2 and page.roster_size == 2 == len(page.members) + len(page.unlisted_members)
 

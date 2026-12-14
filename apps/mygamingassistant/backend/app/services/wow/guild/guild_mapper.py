@@ -65,4 +65,4 @@ def to_roster(raw: Any) -> GuildRoster:
             continue
         slug = normalize_character_slug(as_str(character.get("slug")) or "")
         members.append(GuildRosterMember(slug=slug, blizzard_character_id=blizzard_id, rank=rank))
-    return GuildRoster(members=members, listed=len(entries), entries=raw_entries)
+    return GuildRoster(members=members, entries=raw_entries)

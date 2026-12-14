@@ -52,13 +52,13 @@ describe("guild banner footer: unlisted members", () => {
   it("says so for an entry Blizzard listed without a name, and skips the parts it lacks", () => {
     render(
       <GuildBannerFooter
-        guild={guild([{ name: null, level: null, rank: null, reason: "unreadable" }, { name: "Guild Boss", level: null, rank: 0, reason: "listed_twice" }])}
+        guild={guild([{ name: null, level: null, rank: null, reason: "unreadable" }, { name: "Guild Boss", level: null, rank: 0, reason: "listed_twice" }, { name: "Odd Rank", level: 7, rank: null, reason: "unreadable_rank" }])}
         refetch={vi.fn()}
       />,
     );
 
     const items = within(screen.getByTestId("guild-unlisted")).getAllByRole("listitem", { hidden: true });
-    expect(items.map((li) => li.textContent)).toEqual(["Unreadable entry · Blizzard's entry has no character", "Guild Boss · Guild master · Listed twice by Blizzard"]);
+    expect(items.map((li) => li.textContent)).toEqual(["Unreadable entry · Blizzard's entry has no character", "Guild Boss · Guild master · Listed twice by Blizzard", "Odd Rank · Level 7 · Blizzard's entry has no usable rank"]);
   });
 
   it("shows no list when nobody is unlisted, and only the count for a roster stored before names were kept", () => {

@@ -14,7 +14,7 @@ interface GuildUnlistedMembersProps {
 export default function GuildUnlistedMembers({ members, updatedAt }: GuildUnlistedMembersProps) {
   return (
     <details className="group text-xs text-muted-foreground" data-testid="guild-unlisted">
-      <summary className="flex min-h-[44px] cursor-pointer items-center gap-1 font-medium text-foreground">
+      <summary className="flex min-h-[44px] cursor-pointer list-none items-center gap-1 font-medium text-foreground [&::-webkit-details-marker]:hidden">
         <ChevronRight aria-hidden className="size-4 shrink-0 transition-transform group-open:rotate-90" />
         {GUILD_BANNER_COPY.unlistedSummary}
       </summary>

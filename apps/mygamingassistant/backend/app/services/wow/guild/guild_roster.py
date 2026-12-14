@@ -10,7 +10,9 @@ from app.services.wow.guild.guild_roster_member import GuildRosterMember
 @dataclass(frozen=True)
 class GuildRoster:
     members: list[GuildRosterMember]
-    # Every entry Blizzard listed, readable or not.
-    listed: int
-    # Every entry, in Blizzard's order: len(entries) == listed.
+    # Every entry Blizzard listed, readable or not, in its order.
     entries: list[GuildRosterEntry]
+
+    @property
+    def listed(self) -> int:
+        return len(self.entries)

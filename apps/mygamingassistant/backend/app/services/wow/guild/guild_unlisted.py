@@ -7,7 +7,8 @@ the page). An entry is a member when its Blizzard character id belongs to a live
 character stored in the guild, each id once. Every other entry is unlisted, with the
 reason: no stored live character has the id (``NO_PROFILE``); one does but its own
 profile doesn't place it in this guild (``PROFILE_ELSEWHERE``); the entry has no id
-(``UNREADABLE``); or the id is a repeat (``LISTED_TWICE``).
+(``UNREADABLE``); the entry has an id but no usable rank, so apply can't place it
+(``UNREADABLE_RANK``); or the id is a repeat (``LISTED_TWICE``).
 """
 from __future__ import annotations
 
@@ -35,6 +36,8 @@ def unlisted_entries(
             unlisted.append(GuildUnlistedEntry(entry, GuildUnlistedReason.LISTED_TWICE))
         elif blizzard_id in member_ids:
             continue
+        elif entry.rank is None:
+            unlisted.append(GuildUnlistedEntry(entry, GuildUnlistedReason.UNREADABLE_RANK))
         elif blizzard_id in live_ids:
             unlisted.append(GuildUnlistedEntry(entry, GuildUnlistedReason.PROFILE_ELSEWHERE))
         else:

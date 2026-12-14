@@ -8,6 +8,9 @@ class GuildUnlistedReason(StrEnum):
     # A live stored character has this id but its profile doesn't place it in this guild: it may have left,
     # or Blizzard's roster is newer than the profile.
     PROFILE_ELSEWHERE = "profile_elsewhere"
+    # Blizzard sent the entry with a character id but no usable rank (missing, or outside 0..GUILD_RANK_MAX), so
+    # it can't be placed in the guild even though the character's own profile may name it.
+    UNREADABLE_RANK = "unreadable_rank"
     # Blizzard sent the entry without a character id.
     UNREADABLE = "unreadable"
     # Blizzard listed this character id more than once; only its first entry can be a member.

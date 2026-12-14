@@ -25,6 +25,7 @@ export const GUILD_BANNER_COPY = {
   unlistedReason: {
     no_profile: "We have no profile for them yet",
     profile_elsewhere: "Their profile doesn't list this guild",
+    unreadable_rank: "Blizzard's entry has no usable rank",
     unreadable: "Blizzard's entry has no character",
     listed_twice: "Listed twice by Blizzard",
   } satisfies Record<GuildUnlistedReason, string>,
