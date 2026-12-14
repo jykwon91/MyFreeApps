@@ -27,6 +27,11 @@ describe("playstyle scoring", () => {
     expect(score("spec", hitter)).toBeGreaterThan(score("spec", sturdy));
   });
 
+  it("tankiest values 15 health as one Stamina (Forever's December 1 hotfix, was 10)", () => {
+    expect(score("survive", item({ health: 150 }))).toBeCloseTo(score("survive", item({ stamina: 10 })));
+    expect(score("survive", item({ health: 150 }))).toBeCloseTo(10);
+  });
+
   it("tankiest counts armor and never scores a damage item zero", () => {
     expect(score("survive", item({}, 100))).toBeCloseTo(5);
     expect(score("survive", item({ spell_power: 25 }))).toBeGreaterThan(0);

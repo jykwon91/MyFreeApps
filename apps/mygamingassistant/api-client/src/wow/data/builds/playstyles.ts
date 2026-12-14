@@ -13,7 +13,7 @@ export const PLAYSTYLES: readonly Playstyle[] = [
     classes: null,
     summary: "Gear that makes you hardest to kill: Stamina first, then armor, with just enough of your class's damage stats to break ties.",
     tradeoff: "You kill things more slowly than with damage gear. A cloth class gets harder to kill, not a true tank.",
-    priority: ["Stamina (1 Stamina is about 10 health)", "Armor", "A little of your damage stats"],
+    priority: ["Stamina (above your first 20, 1 Stamina is 15 health)", "Armor", "A little of your damage stats"],
   },
   {
     id: "spec",
