@@ -241,7 +241,7 @@ describe("raid supplies: bags pack, bank and mail don't", () => {
   it("writing a new 'not packed' drops the ones for older files of the same supply, and only that supply", () => {
     const olderFile = supplyUnpackedId("onyxia", 13446, bags.savedAt - HOUR);
     const otherSupply = supplyUnpackedId("onyxia", 5634, bags.savedAt - HOUR);
-    const otherRaid = supplyUnpackedId("molten_core", 13446, bags.savedAt - HOUR);
+    const otherRaid = supplyUnpackedId("hyjal_summit", 13446, bags.savedAt - HOUR);
     const stored = new Set([olderFile, otherSupply, otherRaid]);
     expect(supplyToggleChanges("onyxia", 13446, owned, stored).off).toContain(olderFile);
     expect(supplyToggleChanges("onyxia", 13446, owned, stored).off).not.toContain(otherSupply);
