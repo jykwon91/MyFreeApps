@@ -12,7 +12,10 @@ primitives never need to be re-added if this app ever becomes multi-user.
 """
 
 
+from pydantic import field_validator
 from platform_shared.core.settings import BaseAppSettings
+
+from app.core.wow_sim_export import SIM_EXPORT_TOKEN_MIN_LENGTH
 
 
 class Settings(BaseAppSettings):
@@ -148,6 +151,20 @@ class Settings(BaseAppSettings):
     wow_chat_turn_rate_limit_per_hour: int = 20
     wow_chat_turn_rate_limit_per_day: int = 60
     wow_chat_continuation_rate_limit_per_hour: int = 60
+
+    # ------------------------------------------------------------------
+    # WoW Forever sim export (GET /wow/sim-export/members, both modes): the
+    # sim runner's bearer token. Empty = the export is off (404). A secret:
+    # never log it. A token too short to be safe refuses to boot.
+    # ------------------------------------------------------------------
+    sim_export_token: str = ""
+
+    @field_validator("sim_export_token")
+    @classmethod
+    def _sim_export_token_is_long_enough(cls, value: str) -> str:
+        if value and len(value) < SIM_EXPORT_TOKEN_MIN_LENGTH:
+            raise ValueError(f"SIM_EXPORT_TOKEN must be at least {SIM_EXPORT_TOKEN_MIN_LENGTH} characters")
+        return value
 
     # ------------------------------------------------------------------
     # Test-only helpers — never set in production.

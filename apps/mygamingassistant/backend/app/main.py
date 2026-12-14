@@ -51,6 +51,7 @@ from app.api import (
     wow_map_captures,
     wow_prices,
     wow_server_status,
+    wow_sim_export,
 )
 # Note on lineups + lineup_packages routers:
 # MGA uses public-read / auth-write — each of those modules exports two
@@ -224,6 +225,7 @@ def _mount_public_routes(app: FastAPI) -> None:
     app.include_router(wow_server_status.router)  # Server-cached Blizzard status
     app.include_router(wow_characters.router)  # Your character: per-IP + cached Blizzard profile
     app.include_router(wow_guilds.router)  # guild page: per-IP, database only
+    app.include_router(wow_sim_export.router)  # sim runner: bearer token, 404 until one is set
     app.include_router(wow_features.public_router)  # submit: Turnstile + per-IP + daily-capped
     app.include_router(wow_chat.router)  # Ask chat relay: body cap + ticket + per-IP + Turnstile + token caps
 
