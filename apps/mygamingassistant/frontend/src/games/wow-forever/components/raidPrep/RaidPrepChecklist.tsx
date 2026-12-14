@@ -13,12 +13,15 @@ import RaidResistGear from "@/games/wow-forever/components/raidPrep/RaidResistGe
 import RaidSupplies from "@/games/wow-forever/components/raidPrep/RaidSupplies";
 import { levelText } from "@mygamingassistant/api-client/wow/lib/raidPrep/levelText";
 import { levelCap, playerLevel } from "@mygamingassistant/api-client/wow/data/levelCap";
+import OwnedBagsNotice from "@/games/wow-forever/components/owned/OwnedBagsNotice";
 import { PRE_BIS_HAVE_STORAGE_KEY } from "@mygamingassistant/api-client/wow/data/preBis/preBisConfig";
 import { RAID_GROUP_NOTES } from "@mygamingassistant/api-client/wow/data/raidPrep/raidGroupNotes";
 import { DRAKEFIRE_AMULET, RAID_PREP_STORAGE_KEY } from "@mygamingassistant/api-client/wow/data/raidPrep/raidPrepConfig";
 import { RAID_PREP_PROOF } from "@mygamingassistant/api-client/wow/data/raidPrep/raidPrepProofTags";
 import { useChecklist } from "@mygamingassistant/api-client/wow/hooks/useChecklist";
-import { useWornItemIds } from "@mygamingassistant/api-client/wow/hooks/useWornItemIds";
+import { useOwnedItems } from "@mygamingassistant/api-client/wow/hooks/useOwnedItems";
+import { heldItemIds } from "@mygamingassistant/api-client/wow/lib/owned/heldItemIds";
+import { tickedWithSupplies } from "@mygamingassistant/api-client/wow/lib/raidPrep/tickedWithSupplies";
 import { consumablesFor } from "@mygamingassistant/api-client/wow/lib/raidPrep/consumablesFor";
 import { stageProgress } from "@mygamingassistant/api-client/wow/lib/raidPrep/raidPrepProgress";
 import { raidPrepStages } from "@mygamingassistant/api-client/wow/lib/raidPrep/raidPrepStages";
@@ -44,11 +47,12 @@ interface RaidPrepChecklistProps {
 export default function RaidPrepChecklist({ raid, prep, sources, settings, onChange, gear, plan }: RaidPrepChecklistProps) {
   const ticks = useChecklist(RAID_PREP_STORAGE_KEY);
   const have = useChecklist(PRE_BIS_HAVE_STORAGE_KEY);
-  const worn = useWornItemIds(settings.classId);
-  const owned = useMemo(() => new Set([...have.checked, ...worn]), [have.checked, worn]);
+  const items = useOwnedItems(settings.classId);
+  const owned = useMemo(() => new Set([...have.checked, ...heldItemIds(items)]), [have.checked, items]);
   const steps = raid.attunement ? prep.attunement[settings.faction] : [];
   const hasKey = raid.attunement && owned.has(String(DRAKEFIRE_AMULET));
   const supplies = consumablesFor(prep, raid.key, settings.classId, settings.specId);
+  const ticked = useMemo(() => tickedWithSupplies(raid.key, supplies, items, ticks.checked), [raid.key, supplies, items, ticks.checked]);
   const ready = plan.status === "ready" ? plan.plan : null;
   const stages = raidPrepStages({
     raid,
@@ -58,7 +62,7 @@ export default function RaidPrepChecklist({ raid, prep, sources, settings, onCha
     hasKey,
     plan: ready,
     supplies,
-    ticked: ticks.checked,
+    ticked,
     owned,
   });
   const section = (id: string) => {
@@ -75,6 +79,7 @@ export default function RaidPrepChecklist({ raid, prep, sources, settings, onCha
 
   return (
     <div className="space-y-6">
+      <OwnedBagsNotice owned={items} />
       <RaidPrepSummary raidName={raid.name} stages={stages} />
       <RaidPrepSection {...section("entry")}>
         <div className="space-y-2 rounded-xl border bg-card p-3">
@@ -105,13 +110,13 @@ export default function RaidPrepChecklist({ raid, prep, sources, settings, onCha
         {raid.attunement ? <RaidAttunement steps={steps} faction={settings.faction} ticks={ticks} hasKey={hasKey} onToggleKey={() => have.toggle(String(DRAKEFIRE_AMULET))} /> : null}
       </RaidPrepSection>
       <RaidPrepSection {...section("gear")}>
-        {ready ? <RaidGearSummary plan={ready} have={have} worn={worn} /> : planFallback}
+        {ready ? <RaidGearSummary plan={ready} have={have} owned={items} /> : planFallback}
       </RaidPrepSection>
       <RaidPrepSection {...section("resistance")}>
         <div className="rounded-xl border bg-card p-3">
           <RaidFactLine fact={raid.resistance} />
         </div>
-        {raid.resistStat ? <RaidResistGear data={gear} settings={settings} have={have} worn={worn} /> : null}
+        {raid.resistStat ? <RaidResistGear data={gear} settings={settings} have={have} owned={items} /> : null}
       </RaidPrepSection>
       <RaidPrepSection {...section("enchants")}>{ready ? <PreBisEnchants plan={ready} have={have} /> : planFallback}</RaidPrepSection>
       <RaidPrepSection {...section("reputation")}>
@@ -135,7 +140,7 @@ export default function RaidPrepChecklist({ raid, prep, sources, settings, onCha
         </div>
       </RaidPrepSection>
       <RaidPrepSection {...section("supplies")}>
-        <RaidSupplies raid={raid.key} rows={supplies} data={prep} sources={sources} ticks={ticks} />
+        <RaidSupplies raid={raid.key} rows={supplies} data={prep} sources={sources} ticks={ticks} owned={items} />
       </RaidPrepSection>
     </div>
   );

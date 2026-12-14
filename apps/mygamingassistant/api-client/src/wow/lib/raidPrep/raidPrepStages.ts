@@ -1,3 +1,4 @@
+import { OWNED_COPY } from "../../data/owned/ownedCopy";
 import { RAID_DUTIES } from "../../data/raidPrep/raidDuties";
 import { RAID_LEVEL } from "../../data/raidPrep/raidPrepConfig";
 import { enchantHaveId } from "../preBis/preBisPlanView";
@@ -42,6 +43,6 @@ export function raidPrepStages({ raid, classId, level, steps, hasKey, plan, supp
     stage("reputation", "Reputation"),
     stage("duties", "Your class's jobs", countDone(duties, ticked), duties.length),
     stage("group", "Group make-up"),
-    stage("supplies", "Consumables", countDone(supplyIds, ticked), supplyIds.length),
+    stage("supplies", OWNED_COPY.suppliesStage, countDone(supplyIds, ticked), supplyIds.length),
   ];
 }

@@ -1,7 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Button } from "@platform/ui";
 import ItemSearchBox from "@/games/wow-forever/components/compare/ItemSearchBox";
 import BisListSlotRow from "@/games/wow-forever/components/gear/bisLists/BisListSlotRow";
+import { OWNED_COPY } from "@mygamingassistant/api-client/wow/data/owned/ownedCopy";
+import { ownershipLabel } from "@mygamingassistant/api-client/wow/lib/owned/ownershipLabel";
+import { ownershipLocked } from "@mygamingassistant/api-client/wow/lib/owned/ownershipLocked";
+import type { OwnershipStatus } from "@mygamingassistant/api-client/wow/types/owned/ownershipStatus";
 import type { BisSlot } from "@mygamingassistant/api-client/wow/data/bisLists/bisSlots";
 import { findClass, type WowClassId } from "@mygamingassistant/api-client/wow/data/classes";
 import type { WeightBracket } from "@mygamingassistant/api-client/wow/data/weights/statWeights";
@@ -20,6 +24,8 @@ interface BisListEditableSlotRowProps {
   bracket: WeightBracket;
   itemList: ClientItemList;
   obtained: boolean;
+  /** What the character's worn gear and saved bags say about this item. */
+  status: OwnershipStatus;
   onPick: (slot: BisSlot, item: ClientItem) => void;
   onClear: (slot: BisSlot) => void;
   onToggleObtained: (slot: BisSlot) => void;
@@ -35,6 +41,7 @@ export default function BisListEditableSlotRow({
   bracket,
   itemList,
   obtained,
+  status,
   onPick,
   onClear,
   onToggleObtained,
@@ -44,6 +51,8 @@ export default function BisListEditableSlotRow({
   const returnFocus = useRef(false);
   const className = findClass(classId)?.name ?? classId;
   const filled = itemId !== undefined;
+  const locked = ownershipLocked(status);
+  const statusId = useId();
 
   const slotLimit = useMemo<ItemSearchSlotLimit>(
     () => ({
@@ -86,10 +95,18 @@ export default function BisListEditableSlotRow({
               Clear
             </Button>
             <label className="flex items-center gap-2 text-sm min-h-[44px] px-1">
-              <input type="checkbox" checked={obtained} onChange={() => onToggleObtained(slot)} className="h-5 w-5" />
-              <span>
-                I have it<span className="sr-only"> ({slot.label})</span>
-              </span>
+              <input
+                type="checkbox"
+                checked={obtained || locked}
+                aria-label={OWNED_COPY.haveSlotLabel(slot.label)}
+                aria-describedby={statusId}
+                aria-disabled={locked || undefined}
+                onChange={() => {
+                  if (!locked) onToggleObtained(slot);
+                }}
+                className="h-5 w-5"
+              />
+              <span id={statusId}>{ownershipLabel(status, obtained)}</span>
             </label>
           </>
         ) : null}

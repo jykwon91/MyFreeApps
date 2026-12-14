@@ -9,14 +9,14 @@ import { useGearSettings } from "@/games/wow-forever/hooks/useGearSettings";
 import { useCoveredPicks } from "@mygamingassistant/api-client/wow/hooks/useCoveredPicks";
 import { useGearData } from "@mygamingassistant/api-client/wow/hooks/useGearData";
 import { usePreBisPlan } from "@mygamingassistant/api-client/wow/hooks/usePreBisPlan";
-import { useWornItemIds } from "@mygamingassistant/api-client/wow/hooks/useWornItemIds";
+import { useOwnedItems } from "@mygamingassistant/api-client/wow/hooks/useOwnedItems";
 
 /** /wow-forever/pre-bis — the quickest way to a pre-raid set: items, how to get them, dungeon runs, route and enchants. */
 export default function WowPreBisPage() {
   const [settings, update, characterDefault] = useGearSettings();
   const data = useGearData();
   const state = usePreBisPlan(data, settings);
-  const worn = useWornItemIds(settings.classId);
+  const items = useOwnedItems(settings.classId);
   const covered = useCoveredPicks(data, state.status === "ready" ? state.plan : null, settings);
 
   return (
@@ -38,7 +38,7 @@ export default function WowPreBisPage() {
         <LoadErrorRetry message="Couldn't load the plan. Check your connection and try again." onRetry={state.retry} retrying={state.retrying} />
       ) : null}
       {state.status === "ready" ? (
-        <PreBisPlanView plan={state.plan} faction={settings.faction} warlock={settings.classId === "warlock"} worn={worn} covered={covered} />
+        <PreBisPlanView plan={state.plan} faction={settings.faction} warlock={settings.classId === "warlock"} items={items} covered={covered} />
       ) : null}
     </div>
   );

@@ -3,9 +3,13 @@ import { showSuccess } from "@platform/ui";
 import { BIS_LIST_PHASE } from "@mygamingassistant/api-client/wow/data/bisLists/bisListPhases";
 import BisListActions from "@/games/wow-forever/components/gear/bisLists/BisListActions";
 import BisListEditableSlotRow from "@/games/wow-forever/components/gear/bisLists/BisListEditableSlotRow";
+import OwnedBagsNotice from "@/games/wow-forever/components/owned/OwnedBagsNotice";
 import BisListRenameForm from "@/games/wow-forever/components/gear/bisLists/BisListRenameForm";
 import { MAX_BIS_LISTS } from "@mygamingassistant/api-client/wow/data/bisLists/bisListConfig";
 import type { BisSlot } from "@mygamingassistant/api-client/wow/data/bisLists/bisSlots";
+import { useOwnedItems } from "@mygamingassistant/api-client/wow/hooks/useOwnedItems";
+import { heldItemIds } from "@mygamingassistant/api-client/wow/lib/owned/heldItemIds";
+import { ownershipStatus } from "@mygamingassistant/api-client/wow/lib/owned/ownershipStatus";
 import { bisSlotsFor } from "@mygamingassistant/api-client/wow/lib/bisLists/bisSlotFit";
 import { bisListProgress, bisListSubtitle, bisSlotLabels } from "@mygamingassistant/api-client/wow/lib/bisLists/bisListText";
 import { cleanBisListName, duplicateBisListName } from "@mygamingassistant/api-client/wow/lib/bisLists/bisListName";
@@ -33,7 +37,8 @@ export default function BisListEditor({ list, listCount, itemList, gear, faction
   const [renaming, setRenaming] = useState(false);
   const [announcement, setAnnouncement] = useState("");
   const slots = bisSlotsFor(list.classId);
-  const { filled, obtained } = bisListProgress(list);
+  const owned = useOwnedItems(list.classId);
+  const { filled, obtained } = bisListProgress(list, heldItemIds(owned));
   const bracket = list.phase === BIS_LIST_PHASE.leveling ? "leveling" : "level60";
 
   function pick(slot: BisSlot, item: ClientItem) {
@@ -87,6 +92,7 @@ export default function BisListEditor({ list, listCount, itemList, gear, faction
           </p>
         </header>
       )}
+      <OwnedBagsNotice owned={owned} />
       <BisListActions
         list={list}
         canDuplicate={listCount < MAX_BIS_LISTS}
@@ -108,6 +114,7 @@ export default function BisListEditor({ list, listCount, itemList, gear, faction
               bracket={bracket}
               itemList={itemList}
               obtained={list.obtained.includes(slot.id)}
+              status={itemId === undefined ? "unknown" : ownershipStatus(owned, itemId)}
               onPick={pick}
               onClear={clear}
               onToggleObtained={toggleObtained}
