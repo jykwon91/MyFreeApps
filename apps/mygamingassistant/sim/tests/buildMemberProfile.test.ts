@@ -1,13 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { CLIENT_ENCHANT_ID_BASE, ENCHANTS_BY_ID } from '../vendor/simforever/src/game/items/itemData';
-import { PRESETS_BY_ID, PROFILE_PRESETS } from '../vendor/simforever/src/profiles/presets';
+import { CLIENT_ENCHANT_ID_BASE, ENCHANTS_BY_ID, ITEMS_BY_ID } from '../vendor/simforever/src/game/items/itemData';
+import { PRESETS_BY_ID } from '../vendor/simforever/src/profiles/presets';
 import { runProfileBatch } from '../vendor/simforever/src/simulator';
+import { ROLLED_ITEM_ID_BASE } from '../src/config/rolledItems';
+import { TWO_HAND_FURY_HEROIC_STRIKE_RAGE, TWO_HAND_FURY_PRESET_ID } from '../src/config/twoHandFury';
+import { rolledItemsIn } from '../src/items/rolledItems';
 import { buildMemberProfile } from '../src/member/buildMemberProfile';
+import { MEMBER_PRESETS } from '../src/presets/memberPresets';
 import { ENGINE_TALENT_BY_ID } from '../src/member/talentMap';
 import type { MemberProfileResult } from '../src/types/MemberProfileResult';
 import type { SimItem } from '../src/types/SimItem';
 import type { SimMember } from '../src/types/SimMember';
-import { item, memberFromPreset } from './memberFromPreset';
+import { ROLLED_SASH, item, memberFromPreset, withItem } from './memberFromPreset';
 
 function reasons(member: SimMember): string {
   const result = buildMemberProfile(member);
@@ -19,19 +23,14 @@ function built(result: MemberProfileResult) {
   return result;
 }
 
-/** The member with one of their items changed. */
-function withItem(member: SimMember, slot: string, changes: Partial<SimItem>): SimMember {
-  return { ...member, items: member.items.map((i) => (i.slot === slot ? { ...i, ...changes } : i)) };
-}
-
 const arms = () => memberFromPreset('two_hand_arms');
 const enchanted = (line: string): Partial<SimItem> => ({ enchantments: [line], permanently_enchanted: true });
 
 describe('buildMemberProfile', () => {
-  it.each(PROFILE_PRESETS.map((preset) => preset.id))(
+  it.each(MEMBER_PRESETS.map((preset) => preset.id))(
     'builds a member geared and talented like the %s preset from their own inputs',
     (presetId) => {
-      const source = PRESETS_BY_ID.get(presetId)!.build();
+      const source = MEMBER_PRESETS.find((preset) => preset.id === presetId)!.build();
 
       const { profile } = built(buildMemberProfile(memberFromPreset(presetId)));
 
@@ -109,7 +108,6 @@ describe('buildMemberProfile', () => {
     ['a race that cannot be the class', () => ({ ...arms(), race: 'High Order Skyborne', class_id: 9 }), /./],
     ['a lower level', () => ({ ...arms(), level: 59 }), /level 59/],
     ['talents not known', () => ({ ...arms(), talents: null }), /talents are not known/],
-    ['no points spent', () => ({ ...arms(), talents: [] }), /no talent points/],
     ['an unknown talent', () => ({ ...arms(), talents: [...arms().talents!, { id: 1, rank: 1 }] }), /talent 1 is not/],
     ['a rank too high', () => ({ ...arms(), talents: [{ ...arms().talents![0], rank: 9 }] }), /has rank 9/],
     ['an unknown item', () => withItem(arms(), 'HEAD', { item_id: 1, name: 'Plain Hat' }), /Plain Hat .* is not in/],
@@ -134,10 +132,63 @@ describe('buildMemberProfile', () => {
       () => withItem(arms(), 'WRIST', { item_id: 13409, name: 'Tearfall Bracers' }),
       /random suffix/,
     ],
+    [
+      'a rolled item named as some other item',
+      () => withItem(arms(), 'WAIST', { ...ROLLED_SASH, name: 'Made-up Sash of Healing' }),
+      /is not the client's Councillor's Sash with a suffix/,
+    ],
+    [
+      'a rolled line the sim cannot read',
+      () => withItem(arms(), 'WAIST', { ...ROLLED_SASH, stats: [...ROLLED_SASH.stats!, '+3 Mystery'] }),
+      /can't read the armory's "\+3 Mystery"/,
+    ],
     ['no items', () => ({ ...arms(), items: [] }), /no equipped items/],
     ['no weapon', () => ({ ...arms(), items: arms().items.filter((i) => i.slot !== 'MAIN_HAND') }), /needs twoHand/],
   ])('fails on %s', (_case, member, expected) => {
     expect(reasons(member())).toMatch(expected);
+  });
+
+  it("builds a random-suffix item from the armory's lines", () => {
+    const first = built(buildMemberProfile(withItem(arms(), 'WAIST', ROLLED_SASH)));
+    const again = built(buildMemberProfile(withItem(arms(), 'WAIST', ROLLED_SASH)));
+    const itemId = first.profile.equipment.waist!.itemId;
+
+    expect(itemId).toBeGreaterThanOrEqual(ROLLED_ITEM_ID_BASE);
+    expect(again.profile.equipment.waist!.itemId).toBe(itemId);
+    expect(ITEMS_BY_ID.get(itemId)).toMatchObject({
+      name: "Councillor's Sash of Healing",
+      slots: ['waist'],
+      stats: { armor: 39, spellPower: 12, healingPower: 37 },
+    });
+    expect(rolledItemsIn(first.profile.equipment).map((rolled) => rolled.id)).toEqual([itemId]);
+  });
+
+  it('gives a member with no talent points spent the first fitting preset, and says so', () => {
+    const result = built(buildMemberProfile(memberFromPreset('warlock_smds', { talents: [] })));
+
+    expect(result.presetId).toBe('warlock_smds');
+    expect(result.profile.talents).toEqual(PRESETS_BY_ID.get('warlock_smds')!.build().talents);
+    expect(result.assumptions).toEqual(["No talent points are spent, so the talents are the SM/DS preset's."]);
+    expect(built(buildMemberProfile(arms())).assumptions).toEqual([]);
+  });
+
+  it('simulates a Fury warrior with a two-hander from the 2H Fury preset', () => {
+    const fury = memberFromPreset('dw_fury');
+    const { presetId, profile } = built(buildMemberProfile({ ...arms(), talents: fury.talents }));
+
+    expect(presetId).toBe(TWO_HAND_FURY_PRESET_ID);
+    expect(profile.character).toMatchObject({ combatStyle: 'two_hander', stance: 'berserker' });
+    expect(profile.rotation.source).toBe('custom');
+    const heroicStrike = profile.rotation.entries.find((entry) => entry.abilityId === 'heroic_strike');
+    expect(heroicStrike?.condition).toEqual({
+      kind: 'resource',
+      resource: 'rage',
+      compare: 'atLeast',
+      amount: TWO_HAND_FURY_HEROIC_STRIKE_RAGE,
+    });
+    expect(profile.rotation.entries.map((entry) => entry.abilityId)).not.toContain('overpower');
+    const short = { ...profile, simulation: { ...profile.simulation, iterations: 5 } };
+    expect(runProfileBatch(short).dps.mean).toBeGreaterThan(0);
   });
 
   it('gives every reason at once', () => {

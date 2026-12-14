@@ -173,8 +173,21 @@ async def test_each_slot_serves_every_upgrade_then_every_trade_off(client: Async
     # What a number takes for granted is served with it.
     assert best["not_counted"]["assumed"] == {"gained": [_ASSUMED], "lost": []}
     assert member["not_counted"]["assumed"] == [_ASSUMED]
+    assert member["not_counted"]["assumptions"] == []
     assert member["mode"] == "dps"
     assert member["metrics"][0]["dps"] == 100.0
+
+
+async def test_what_a_members_numbers_assume_is_served_with_them(client: AsyncClient, db: AsyncSession) -> None:
+    await _member(db, "jason-kwon", 1)
+    hashes = await _sheet_hashes(client)
+    body = _post_body("jason-kwon", hashes["jason-kwon"], [_result(1)])
+    assumption = "No talent points are spent, so the talents are the SM/DS preset's."
+    body["plan"]["baseline"]["not_counted"]["assumptions"] = [assumption]
+
+    assert (await _post(client, body)).status_code == 200
+
+    assert (await _public(client))["jason-kwon"]["not_counted"]["assumptions"] == [assumption]
 
 
 async def test_no_upgrade_is_not_served_as_an_option(client: AsyncClient, db: AsyncSession) -> None:

@@ -53,7 +53,8 @@ export function setLines(setId: number) {
   return set.bonuses.map(([pieces, text]) => ({ kind: 'Set', text: `(${pieces}) ${text}` }));
 }
 
-function toRawItem(item: ClientItem) {
+/** The item as the engine's item files hold it. */
+export function toRawItem(item: ClientItem) {
   const [minDamage, maxDamage, speed, dps] = item.weapon ?? [0, 0, 0, 0];
   const classes = item.classes?.map((name) => name[0].toUpperCase() + name.slice(1));
   return {

@@ -18,7 +18,7 @@ export function prepareMember(
 ): PreparedMember {
   const built = buildMemberProfile(member);
   if (!built.ok) return built;
-  const { slug, presetId, profile } = built;
+  const { slug, presetId, profile, assumptions } = built;
   const role = roleOf(presetId, profile);
   const recipes = guild.find((candidate) => candidate.slug === slug);
   return {
@@ -27,7 +27,12 @@ export function prepareMember(
     presetId,
     profile,
     role,
-    notCounted: { worn: unmodelledEffects(profile), assumed: assumedEffects(profile), abilities: engineGaps(profile, role) },
+    notCounted: {
+      worn: unmodelledEffects(profile),
+      assumed: assumedEffects(profile),
+      abilities: engineGaps(profile, role),
+      assumptions,
+    },
     candidates: candidatesFor(profile, craftables, recipes, data),
   };
 }

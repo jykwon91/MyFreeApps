@@ -5,9 +5,9 @@
 import { RACES } from '../vendor/simforever/src/game/character/definitions';
 import type { EquipmentSlot } from '../vendor/simforever/src/game/items/Item';
 import { ITEMS_BY_ID } from '../vendor/simforever/src/game/items/itemData';
-import { PRESETS_BY_ID } from '../vendor/simforever/src/profiles/presets';
 import { CLASS_BY_BLIZZARD_ID } from '../src/config/classes';
 import { ENGINE_TALENT_BY_ID } from '../src/member/talentMap';
+import { MEMBER_PRESETS } from '../src/presets/memberPresets';
 import type { SimItem } from '../src/types/SimItem';
 import type { SimMember } from '../src/types/SimMember';
 
@@ -43,12 +43,14 @@ export function item(slot: EquipmentSlot, itemId: number, changes: Partial<SimIt
     inventory_type: inventoryType,
     enchantments: [],
     permanently_enchanted: false,
+    armor: null,
+    stats: [],
     ...changes,
   };
 }
 
 export function memberFromPreset(presetId: string, changes: Partial<SimMember> = {}): SimMember {
-  const preset = PRESETS_BY_ID.get(presetId)!;
+  const preset = MEMBER_PRESETS.find((candidate) => candidate.id === presetId)!;
   const profile = preset.build();
   const classId = [...CLASS_BY_BLIZZARD_ID].find(([, id]) => id === preset.characterClass)![0];
   const talents = Object.entries(profile.talents).map(([engineId, rank]) => {
@@ -70,3 +72,30 @@ export function memberFromPreset(presetId: string, changes: Partial<SimMember> =
     ...changes,
   };
 }
+
+/** The member with one of their items changed. */
+export function withItem(member: SimMember, slot: string, changes: Partial<SimItem>): SimMember {
+  return { ...member, items: member.items.map((i) => (i.slot === slot ? { ...i, ...changes } : i)) };
+}
+
+/**
+ * A random-suffix belt as the armory prints it: the client's Councillor's Sash (10103) holds no
+ * stats, the suffix's lines are the armory's. Made up, like every roll here.
+ */
+export const ROLLED_RING: Partial<SimItem> = {
+  slot: 'FINGER_1',
+  item_id: 11118,
+  name: 'Archaedic Stone of Strength',
+  inventory_type: 'FINGER',
+  armor: null,
+  stats: ['+12 Strength', '+50 Bonus Armor'],
+};
+
+export const ROLLED_SASH: Partial<SimItem> = {
+  slot: 'WAIST',
+  item_id: 10103,
+  name: "Councillor's Sash of Healing",
+  inventory_type: 'WAIST',
+  armor: '39 Armor',
+  stats: ['+12 Spell Damage', '+37 Spell Healing'],
+};

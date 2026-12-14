@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { buildMemberProfile } from '../../src/member/buildMemberProfile';
 import { jobKey } from '../../src/runner/jobKey';
 import { outputDir } from '../../src/runner/outputDir';
 import { runPlan } from '../../src/runner/runPlan';
@@ -13,7 +14,7 @@ import type { GuildPlan } from '../../src/types/planner/GuildPlan';
 import type { SimJob } from '../../src/types/planner/SimJob';
 import type { SimVersions } from '../../src/types/planner/SimVersions';
 import { PRESETS_BY_ID } from '../../vendor/simforever/src/profiles/presets';
-import { memberFromPreset } from '../memberFromPreset';
+import { ROLLED_RING, memberFromPreset, withItem } from '../memberFromPreset';
 import { SPELL, armsMember, guildMate } from './syntheticGuild';
 
 let dir: string;
@@ -23,7 +24,9 @@ const read = (path: string) => JSON.parse(readFileSync(path, 'utf8')) as GuildPl
 beforeAll(() => {
   dir = mkdtempSync(join(tmpdir(), 'sim-plan-'));
   const members = [
-    armsMember('made-up-arms'),
+    // A rolled item exists only where it is added: each worker thread adds it from the job, or the
+    // engine would simulate the ring as not worn and the threaded results would differ.
+    withItem(armsMember('made-up-arms'), 'FINGER_1', ROLLED_RING),
     memberFromPreset('prot_warr', { slug: 'made-up-tank' }),
     memberFromPreset('priest_holy', { slug: 'made-up-healer' }),
     memberFromPreset('two_hand_arms', { slug: 'made-up-unknown', talents: null }),
@@ -82,9 +85,19 @@ describe('runPlan', () => {
     const candidate = { kind: 'enchant', slot: 'shield', enchantId: 1, name: 'x', crafters: [] } as const;
     const profile = PRESETS_BY_ID.get('two_hand_arms')!.build();
 
-    await expect(pool.run({ profile, candidate, fight: 'target', from: 0, to: 1 })).rejects.toThrow(
+    await expect(pool.run({ profile, rolledItems: [], candidate, fight: 'target', from: 0, to: 1 })).rejects.toThrow(
       'nothing in shield to enchant',
     );
+    await pool.close();
+  });
+
+  it('fails a job naming a rolled item it does not carry, instead of simulating without it', async () => {
+    const built = buildMemberProfile(withItem(armsMember('made-up-arms'), 'FINGER_1', ROLLED_RING));
+    if (!built.ok) throw new Error(built.reasons.join('\n'));
+    const pool = workerPool(1);
+    const job = { profile: built.profile, candidate: null, fight: 'target', from: 0, to: 1 } as const;
+
+    await expect(pool.run({ ...job, rolledItems: [] })).rejects.toThrow("items this thread doesn't have");
     await pool.close();
   });
 
@@ -98,6 +111,7 @@ describe('jobKey', () => {
   const versions: SimVersions = simVersions();
   const job: SimJob = {
     profile: PRESETS_BY_ID.get('two_hand_arms')!.build(),
+    rolledItems: [],
     candidate: { kind: 'item', slot: 'chest', itemId: 12422, name: 'Chest', crafters: ['a'], needs: null },
     fight: 'target',
     from: 0,

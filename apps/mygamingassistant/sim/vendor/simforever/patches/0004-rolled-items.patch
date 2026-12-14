@@ -1,0 +1,42 @@
+diff --git a/src/game/items/itemData.ts b/src/game/items/itemData.ts
+index 0f2706d7e..e6b8fd26d 100644
+--- a/src/game/items/itemData.ts
++++ b/src/game/items/itemData.ts
+@@ -57,12 +57,12 @@ import { BENCHMARK_ITEMS } from './benchmarkSets';
+  * ==============================================================================
+  */
+ 
+-interface RawEffect {
++export interface RawEffect {
+   readonly kind: string;
+   readonly text: string;
+ }
+ 
+-interface RawItem {
++export interface RawItem {
+   readonly id: number;
+   readonly name: string;
+   readonly quality: number;
+@@ -1336,9 +1336,21 @@ export const ITEMS: readonly Item[] = [...CAPTURED_ITEMS, ...BENCHMARK];
+ const BENCHMARK_IDS: ReadonlySet<number> = new Set(BENCHMARK.map((item) => item.id));
+ 
+ // MGA: the client's items sit underneath, resolvable but not browsable. Later entries win.
+-export const ITEMS_BY_ID: ReadonlyMap<number, Item> = new Map(
++const ITEM_BY_ID = new Map(
+   [...CLIENT_RAW_ITEMS.map(buildItem), ...ITEMS].map((item) => [item.id, item] as const),
+ );
++export const ITEMS_BY_ID: ReadonlyMap<number, Item> = ITEM_BY_ID;
++
++/**
++ * MGA: makes a rolled item (a random suffix, `../../../../../src/items/rolledItems.ts`) resolvable
++ * under its own id, which no other item has.
++ */
++export function addRolledItem(item: RawItem): Item {
++  if (ITEM_BY_ID.has(item.id)) throw new Error(`item ${item.id} already exists`);
++  const built = buildItem(item);
++  ITEM_BY_ID.set(item.id, built);
++  return built;
++}
+ 
+ /**
+  * Which slots an enchant may go on, and what it grants, by spell id.

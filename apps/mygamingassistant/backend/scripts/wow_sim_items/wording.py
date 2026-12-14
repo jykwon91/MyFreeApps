@@ -57,6 +57,7 @@ LINE_BY_STAT_ID: dict[int, str] = {
     129: "+{} Attack Power Vs Dragonkin",
     131: "+{} Attack Power Vs Beasts",
     133: "+{} Spell Damage Vs Humanoids",
+    134: "+{} Spell Damage Vs Elementals",
     135: "+{} Spell Damage Vs Demons",
     136: "+{} Spell Damage Vs Undead",
     137: "+{} Spell Damage Vs Dragonkin",

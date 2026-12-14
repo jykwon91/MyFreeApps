@@ -9,7 +9,6 @@ export function mapTalents(
 ): Mapped<Record<string, number>> {
   const value: Record<string, number> = {};
   if (picks === null) return { value, reasons: ['talents are not known'] };
-  if (picks.length === 0) return { value, reasons: ['no talent points are spent'] };
   const reasons: string[] = [];
   for (const pick of picks) {
     const talent = ENGINE_TALENT_BY_ID.get(pick.id);

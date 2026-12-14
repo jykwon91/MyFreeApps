@@ -1,6 +1,7 @@
 import type { CharacterProfile } from '../../vendor/simforever/src/profiles/CharacterProfile';
 import { FIRST_ITERATIONS, RERUN_ITERATIONS } from '../config/planner';
 import { assumedEffects, unmodelledEffects } from '../effects/wornEffectsOf';
+import { rolledItemsIn } from '../items/rolledItems';
 import type { Candidate } from '../types/planner/Candidate';
 import type { CandidateResult } from '../types/planner/CandidateResult';
 import type { FightKind } from '../types/planner/FightKind';
@@ -44,7 +45,8 @@ export function firstJobs(
   candidate: Candidate | null,
   iterations: number,
 ): SimJob[] {
-  return FIGHTS_BY_ROLE[role].map((fight) => ({ profile, candidate, fight, from: 0, to: iterations }));
+  const rolledItems = rolledItemsIn(profile.equipment);
+  return FIGHTS_BY_ROLE[role].map((fight) => ({ profile, rolledItems, candidate, fight, from: 0, to: iterations }));
 }
 
 /**
@@ -57,8 +59,9 @@ export function memberJudge(
   { executor, iterations = FIRST_ITERATIONS, rerunIterations = RERUN_ITERATIONS }: PlanOptions,
 ) {
   const fights = FIGHTS_BY_ROLE[role];
+  const rolledItems = rolledItemsIn(profile.equipment);
   const run = async (candidate: Candidate | null, from: number, to: number): Promise<SamplesByFight> => {
-    const results = await Promise.all(fights.map((fight) => executor.run({ profile, candidate, fight, from, to })));
+    const results = await Promise.all(fights.map((fight) => executor.run({ profile, rolledItems, candidate, fight, from, to })));
     return Object.fromEntries(fights.map((fight, i) => [fight, results[i].samples]));
   };
   const extend = (first: SamplesByFight, more: SamplesByFight): SamplesByFight =>

@@ -23,7 +23,9 @@ TOKEN = "t" * 40
 ITEM: dict[str, Any] = {
     "slot": "HEAD", "item_id": 1234, "name": "Test Helm", "quality": "epic", "item_level": 66,
     "inventory_type": "HEAD", "inventory_type_name": "Head", "subclass_name": "Cloth", "binding": None,
-    "armor": None, "weapon": None, "stats": [], "enchantments": ["Enchanted: +8 Intellect"],
+    "armor": "35 Armor", "weapon": None,
+    "stats": [{"text": "+11 Shadow Resistance", "equip_bonus": False}, {"text": "+22 Shadow Damage", "equip_bonus": True}],
+    "enchantments": ["Enchanted: +8 Intellect"],
     "permanently_enchanted": True, "spells": [], "set_name": None, "requirements": [],
     "durability": None, "durability_low": False, "description": None,
 }
@@ -110,6 +112,8 @@ async def test_it_exports_each_level_60_members_sim_inputs(
         "items": [{
             "slot": "HEAD", "item_id": 1234, "name": "Test Helm", "inventory_type": "HEAD",
             "enchantments": ["Enchanted: +8 Intellect"], "permanently_enchanted": True,
+            # The stat lines are what this copy rolled: a random suffix's live nowhere else.
+            "armor": "35 Armor", "stats": ["+11 Shadow Resistance", "+22 Shadow Damage"],
         }],
     }
 
@@ -140,6 +144,8 @@ async def test_the_hash_follows_the_sim_inputs_and_nothing_else(
     assert await hash_with(items=[{**ITEM, "durability": "1 / 60"}]) == first
     assert await hash_with(items=[{**ITEM, "item_id": 99}]) != first
     assert await hash_with(items=[{**ITEM, "enchantments": []}]) != first
+    assert await hash_with(items=[{**ITEM, "stats": [{"text": "+9 Shadow Damage", "equip_bonus": True}]}]) != first
+    assert await hash_with(items=[{**ITEM, "armor": None}]) != first
     assert await hash_with(talents=None) != first
 
 

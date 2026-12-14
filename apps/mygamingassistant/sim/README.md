@@ -132,6 +132,15 @@ A captured item with no stats at all (some tier sets) takes them from the client
 client row lists a `missing` input (random suffix, unknown weapon damage, a stat with no engine
 stat) is not loaded.
 
+A random suffix ("Councillor's Sash of Healing") is a member's own roll, and the Forever client has
+no table of rolls. So when a member wears one whose client row is refused for its suffix alone,
+`src/items/rolledItems.ts` builds it from the client's base item and the armory's stat lines for
+that copy (`src/config/armoryStatLines.ts` maps the armory's wording to the client's; any other line
+fails the member). It gets an id from its content, at or above 10,000,000, is added to the engine's
+items where the profile is built, and travels in each job (`SimJob.rolledItems`) so every worker
+thread adds it too. A craftable suffix item stays refused as a candidate: its roll is not known
+until it is made.
+
 An item's set comes from the client. The engine counts the live pieces of each set (an item id once)
 and applies each bonus the count reaches: flat stats, school spell power and hit or crit go into the
 fight, a proc the engine has (Energize) is switched on, and every other bonus line is listed.
@@ -159,7 +168,10 @@ After the data or the engine changes, `npm test -- -u` rewrites these; read thei
 `GET /api/wow/sim-export/members` (bearer `SIM_EXPORT_TOKEN`) into a profile:
 the preset of their class and main talent tree supplies rotation, consumables,
 raid buffs and encounter; their gear, talents, race and permanent enchants
-replace its own. Anything the engine can't represent fails that member with
+replace its own. The presets are the engine's plus `src/presets/` (2H Fury, which the engine has
+none for). A member with no talent points spent takes the first of their class's presets that fits
+their weapons, talents included, and their numbers carry that as an assumption
+(`not_counted.assumptions`). Anything the engine can't represent fails that member with
 every reason, because the engine itself ignores what it doesn't know.
 
 Where the reasons come from, and what to add when one shows up:
@@ -169,7 +181,7 @@ Where the reasons come from, and what to add when one shows up:
 | item not in the sim's data | the engine's item data |
 | no such enchant | the client's enchants, or `src/config/enchants.ts` (exact meaning only) |
 | talent data or rank differs | MGA's talent files or the engine's |
-| no preset for the spec or weapons | the engine's presets |
+| no preset for the spec or weapons | the engine's presets, or `src/presets/` |
 
 Not modelled, so not caught here: whatever an item's, enchant's or set bonus's text
 does beyond what the engine parses and no gear effect rule models. `runCheckedBatch` lists it.
