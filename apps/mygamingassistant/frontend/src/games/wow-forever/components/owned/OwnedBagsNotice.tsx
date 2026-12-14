@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import BagsFileButton from "@/games/wow-forever/components/owned/BagsFileButton";
 import { CHARACTER_PAGE_PATH } from "@mygamingassistant/api-client/wow/data/character/characterConfig";
@@ -6,6 +7,7 @@ import type { OwnedItems } from "@mygamingassistant/api-client/wow/types/owned/o
 
 /** Where "have it" comes from, how old it is, and the one-click way to refresh it. */
 export default function OwnedBagsNotice({ owned }: { owned: OwnedItems }) {
+  const [now] = useState(Date.now);
   const { state, character, bagsSavedAt } = owned;
   if (state === "other-class") return null;
   if (state === "no-character" || character === null) {
@@ -18,7 +20,7 @@ export default function OwnedBagsNotice({ owned }: { owned: OwnedItems }) {
       </p>
     );
   }
-  const read = bagsSavedAt === null ? null : bagsReadText(bagsSavedAt, Date.now());
+  const read = bagsSavedAt === null ? null : bagsReadText(bagsSavedAt, now);
   return (
     <div data-testid="owned-notice" className="flex flex-wrap items-center justify-between gap-2 rounded-xl border bg-card p-3 text-sm">
       <p className="min-w-0 flex-1">
