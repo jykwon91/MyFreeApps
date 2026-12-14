@@ -899,6 +899,11 @@ local mycosisOnOthers = {} -- unit name -> true, for those already shouted about
 local mycosisLines = {}
 local mycosisHiddenSaid = false
 
+local function inHyjalSummit()
+  if not GetInstanceInfo then return false end
+  return select(8, GetInstanceInfo()) == HYJAL_SUMMIT_MAP
+end
+
 -- true or false, or nil when the client hides what's needed to tell. A hidden debuff doesn't stop
 -- the search: Mycosis itself may still be readable.
 local function hasMycosis(unit)
@@ -914,15 +919,12 @@ local function hasMycosis(unit)
     local idHidden, nameHidden = isSecret(aura.spellId), isSecret(aura.name)
     if not idHidden and aura.spellId == MYCOSIS_SPELL then return true end
     if not nameHidden and aura.name == MYCOSIS_NAME then return true end
+    -- With the name hidden, a disease in Hyjal Summit is taken to be Mycosis.
+    if nameHidden and not isSecret(aura.dispelName) and aura.dispelName == "Disease" and inHyjalSummit() then return true end
     unreadable = unreadable or idHidden or nameHidden
   end
   if unreadable then return nil end
   return false
-end
-
-local function inHyjalSummit()
-  if not GetInstanceInfo then return false end
-  return select(8, GetInstanceInfo()) == HYJAL_SUMMIT_MAP
 end
 
 local function shoutMycosis()

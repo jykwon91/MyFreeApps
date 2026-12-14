@@ -99,7 +99,7 @@ C_UnitAuras = {
     if not b then return nil end
     local spellId = b.spellId
     if b.name == SECRET then spellId = SECRET end
-    return { name = b.name, icon = b.icon, expirationTime = b.expires, sourceUnit = b.source, spellId = spellId }
+    return { name = b.name, icon = b.icon, expirationTime = b.expires, sourceUnit = b.source, spellId = spellId, dispelName = b.dispelName }
   end,
   GetPlayerAuraBySpellID = function(id)
     for _, b in ipairs(units.player.debuffs or {}) do

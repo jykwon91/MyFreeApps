@@ -879,6 +879,17 @@ describe("MGA Buffs Mycosis", () => {
     expect(flashes(run(quiet, `clear(); ${debuffs}; ${advance(1)}`))).toEqual([SELF]);
   });
 
+  it("goes by the disease type in Hyjal Summit when the game hides the name", () => {
+    const unnamed = (type: string): string => `units.player.debuffs = { buff(SECRET, now + 300, { dispelName = ${type} }) }; ${advance(1)}`;
+    const hyjal = `${quiet}; instanceMap = 2981`;
+    expect(flashes(run(hyjal, `clear(); ${unnamed('"Disease"')}`))).toEqual([SELF]);
+    expect(flashes(run(hyjal, `clear(); ${unnamed('"Magic"')}`))).toEqual([]);
+    expect(flashes(run(hyjal, `clear(); ${unnamed("SECRET")}`))).toEqual([]);
+    expect(flashes(run(quiet, `clear(); ${unnamed('"Disease"')}`))).toEqual([]);
+    // A disease it can name is not Mycosis.
+    expect(flashes(run(hyjal, `clear(); units.player.debuffs = { buff("Spore Cloud", now + 30, { dispelName = "Disease" }) }; ${advance(1)}`))).toEqual([]);
+  });
+
   it("says once, in Hyjal Summit only, that it can't see hidden debuffs", () => {
     const hidden = `units.player.debuffs = { buff(SECRET) }; ${advance(1)}; ${advance(1)}`;
     const told = (lines: string[]): string[] => lines.filter((l) => l.includes("Mycosis alert can't see"));

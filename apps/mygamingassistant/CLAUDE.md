@@ -2238,7 +2238,8 @@ route, for the chosen class, spec and faction. Logic in
   player's HARMFUL auras plus `GetPlayerAuraBySpellID`, on `UNIT_AURA` and the ticker.
   One loud `shout()` per application and a banner line; Priests, Paladins and Shamans who
   know a cure also get the groupmates who have it. Forever's Midnight-style secret values
-  may hide names and ids in a boss fight: then it can't see it (one chat line per session,
+  may hide names and ids in a boss fight: a still-readable `Disease` type on an unnamed
+  debuff in Hyjal then counts as it, else it can't see it (one chat line per session,
   in Hyjal only). Setting `mycosis` (on); `/mgabuffs mycosis [on|off|test]`.
   `BuffsAddonCard` on the Macros page (below hover cast, which must stay in the
   first screen). `src/__tests__/wowBuffsAddon.test.ts` runs the real Lua under
