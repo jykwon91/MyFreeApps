@@ -1,4 +1,5 @@
 import {
+  Ban,
   CircleQuestionMark,
   Crosshair,
   Database,
@@ -11,6 +12,7 @@ import {
   HandHeart,
   Heart,
   History,
+  Lightbulb,
   Megaphone,
   Mountain,
   PawPrint,
@@ -28,6 +30,7 @@ import type { WowSymbolName } from "@mygamingassistant/api-client/wow/types/wowS
 
 /** The website's lucide icon for each name the WoW data uses. */
 export const WOW_SYMBOLS: Readonly<Record<WowSymbolName, LucideIcon>> = {
+  Ban,
   CircleQuestionMark,
   Crosshair,
   Database,
@@ -40,6 +43,7 @@ export const WOW_SYMBOLS: Readonly<Record<WowSymbolName, LucideIcon>> = {
   HandHeart,
   Heart,
   History,
+  Lightbulb,
   Megaphone,
   Mountain,
   PawPrint,

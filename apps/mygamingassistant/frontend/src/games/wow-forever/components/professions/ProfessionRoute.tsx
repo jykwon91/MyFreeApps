@@ -3,7 +3,7 @@ import RouteRow from "@/games/wow-forever/components/professions/RouteRow";
 import type { MatPlace } from "@/games/wow-forever/components/professions/RouteMatList";
 import SkillColorLegend from "@/games/wow-forever/components/professions/SkillColorLegend";
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
-import { CLASSIC_ROUTE_TAG } from "@mygamingassistant/api-client/wow/data/provenance/provenanceTags";
+import { NO_SOURCE_ROUTE_TAG } from "@mygamingassistant/api-client/wow/data/provenance/provenanceTags";
 import type { RouteStep } from "@mygamingassistant/api-client/wow/data/professions/professionTypes";
 import type { ProvenanceTag } from "@mygamingassistant/api-client/wow/types/provenance/provenanceTag";
 import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
@@ -30,7 +30,7 @@ export default function ProfessionRoute({ steps, faction, columns, showLegend, m
   // When most rows are unconfirmed, a badge on each is noise — one tag above the list says it.
   const unconfirmed = steps.filter((s) => s.confidence === "unconfirmed").length;
   const mostlyUnconfirmed = unconfirmed > steps.length / 2;
-  const listTag = routeTag ?? (mostlyUnconfirmed ? CLASSIC_ROUTE_TAG : null);
+  const listTag = routeTag ?? (mostlyUnconfirmed ? NO_SOURCE_ROUTE_TAG : null);
 
   return (
     <div className="space-y-2">

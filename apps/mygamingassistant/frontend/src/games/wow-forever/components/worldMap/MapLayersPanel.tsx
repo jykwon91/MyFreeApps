@@ -81,7 +81,7 @@ const MapLayersPanel = forwardRef<HTMLHeadingElement, MapLayersPanelProps>(funct
         <p className="text-xs text-muted-foreground">Layers are hidden while the search's "Show all on the map" results are drawn.</p>
       )}
       <p className="text-xs text-muted-foreground">
-        Your faction and neutral only. NPC, quest and node spots: <ProvenanceBadge provenance={PROVENANCE.classic} />
+        Your faction and neutral only. NPC, quest and node spots: <ProvenanceBadge provenance={PROVENANCE.noSource} />
       </p>
       {MAP_LAYER_GROUPS.map((group) => (
         <MapLayerGroup

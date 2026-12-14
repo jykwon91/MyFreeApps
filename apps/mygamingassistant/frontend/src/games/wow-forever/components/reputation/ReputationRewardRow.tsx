@@ -53,7 +53,7 @@ export default function ReputationRewardRow({ entry, faction }: ReputationReward
       {vendors.length > 0 ? (
         <div className="space-y-1">
           <p className="flex items-center gap-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-            Sold by <ProvenanceBadge provenance={PROVENANCE.classic} />
+            Sold by <ProvenanceBadge provenance={PROVENANCE.noSource} />
           </p>
           <ul className="space-y-2">
             {vendors.map((v) => (

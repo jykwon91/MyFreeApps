@@ -27,7 +27,7 @@ export default function WowDropRecipesPage() {
       <WowPageHeader title={DROP_RECIPES_TEXT.title} subtitle={DROP_RECIPES_TEXT.subtitle} backTo="/wow-forever" backLabel="Back to WoW Forever" />
       <div className="space-y-1 rounded-lg border bg-card p-3 text-sm" data-testid="drop-recipes-note">
         <p>
-          <ProvenanceBadge provenance={PROVENANCE.classic} /> {DROP_RECIPES_TEXT.classicNote}
+          <ProvenanceBadge provenance={PROVENANCE.noSource} /> {DROP_RECIPES_TEXT.classicNote}
         </p>
         <p className="text-muted-foreground">
           {DROP_RECIPES_TEXT.vendorNote}{" "}

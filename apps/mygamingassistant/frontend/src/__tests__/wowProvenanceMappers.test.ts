@@ -28,13 +28,13 @@ describe("confidenceProvenance", () => {
     });
   });
 
-  it("a Classic route or rule is Classic data, saying which", () => {
+  it("a Classic route or rule has no Forever source, saying which", () => {
     expect(confidenceProvenance("unconfirmed", CONFIDENCE_BASIS.classic)).toEqual({
-      provenance: PROVENANCE.classic,
+      provenance: PROVENANCE.noSource,
       detail: PROVENANCE_DETAIL.classicRoute,
     });
     expect(confidenceProvenance("unconfirmed", CONFIDENCE_BASIS.classicRule)).toEqual({
-      provenance: PROVENANCE.classic,
+      provenance: PROVENANCE.noSource,
       detail: PROVENANCE_DETAIL.classicRule,
     });
   });
@@ -42,33 +42,38 @@ describe("confidenceProvenance", () => {
 
 describe("goldProvenance", () => {
   it("maps every gold confidence", () => {
-    expect(goldProvenance(GOLD_CONFIDENCE.classic)).toBe(PROVENANCE.classic);
+    expect(goldProvenance(GOLD_CONFIDENCE.classic)).toBe(PROVENANCE.noSource);
     expect(goldProvenance(GOLD_CONFIDENCE.forever)).toBe(PROVENANCE.published);
     expect(goldProvenance(GOLD_CONFIDENCE.unknown)).toBe(PROVENANCE.unconfirmed);
   });
 });
 
 describe("gearSourceProvenance", () => {
-  it("crafted is game files, quests and drops are Classic, unknown has none", () => {
+  it("crafted is game files, quests are Classic data, drops have no Forever source, unknown has none", () => {
     expect(gearSourceProvenance("crafted")).toBe(PROVENANCE.client);
     expect(gearSourceProvenance("quest")).toBe(PROVENANCE.classic);
-    expect(gearSourceProvenance("drop")).toBe(PROVENANCE.classic);
+    expect(gearSourceProvenance("drop")).toBe(PROVENANCE.noSource);
     expect(gearSourceProvenance("unknown")).toBeNull();
   });
 });
 
 describe("itemSectionProvenance", () => {
-  it("only the crafted section is game files", () => {
+  it("crafted is game files, quests are Classic data and every other section has no Forever source", () => {
     for (const section of Object.values(ITEM_SOURCE_SECTION)) {
-      const expected = section === ITEM_SOURCE_SECTION.crafted ? PROVENANCE.client : PROVENANCE.classic;
+      const expected =
+        section === ITEM_SOURCE_SECTION.crafted
+          ? PROVENANCE.client
+          : section === ITEM_SOURCE_SECTION.quest
+            ? PROVENANCE.classic
+            : PROVENANCE.noSource;
       expect(itemSectionProvenance(section)).toBe(expected);
     }
   });
 });
 
 describe("poiProvenance", () => {
-  it("a Classic location is Classic data", () => {
-    expect(poiProvenance({ source: POI_SOURCE.classic })).toEqual({ provenance: PROVENANCE.classic });
+  it("a Classic location has no Forever source", () => {
+    expect(poiProvenance({ source: POI_SOURCE.classic })).toEqual({ provenance: PROVENANCE.noSource });
   });
 
   it("a captured location is Seen in game with its date", () => {

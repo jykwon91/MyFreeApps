@@ -28,11 +28,15 @@ wago.tools.
 From `apps/mygamingassistant/backend`:
 
 ```bash
-python -m scripts.wow_refresh check
+python -m scripts.wow_refresh check --record
 ```
 
 Exit 0 means the data is on the newest client build. Exit 10 means a newer one
 exists. Any other exit is a failure: report it, don't treat it as "no update".
+`--record` writes the newest build and its date into `dataRefresh.json`
+(`newestKnownBuild`, `newestKnownOn`), which is how the site shows that its data is
+behind. Commit it even when nothing else changed. After any refresh or check, run
+`python -m scripts.wow_provenance` to regenerate `datasetProvenance.json`.
 
 Then read these for posts dated after `notes_reviewed_through`:
 

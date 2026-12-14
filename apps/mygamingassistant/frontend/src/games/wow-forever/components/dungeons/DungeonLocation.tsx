@@ -23,7 +23,7 @@ export default function DungeonLocation({ dungeon }: { dungeon: Dungeon }) {
           Where it is
         </h2>
         {dungeon.entrances.length > 0 ? (
-          <ProvenanceBadge provenance={dungeon.newInForever ? PROVENANCE.client : PROVENANCE.classic} />
+          <ProvenanceBadge provenance={dungeon.newInForever ? PROVENANCE.client : PROVENANCE.noSource} />
         ) : null}
       </div>
       {dungeon.entrances.length === 0 ? <p className="text-sm text-muted-foreground">{FOREVER_DUNGEON_COPY.noPlace}</p> : null}

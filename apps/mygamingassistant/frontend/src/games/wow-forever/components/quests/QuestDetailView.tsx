@@ -11,7 +11,7 @@ import QuestSharingFact from "@/games/wow-forever/components/dungeons/quests/Que
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
 import { DETAIL_LINK } from "@/games/wow-forever/components/food/detail/detailStyles";
 import { FACTION_NAME } from "@mygamingassistant/api-client/wow/data/factionNames";
-import { CLASSIC_QUEST_TAG } from "@mygamingassistant/api-client/wow/data/provenance/provenanceTags";
+import { NO_SOURCE_QUEST_TAG } from "@mygamingassistant/api-client/wow/data/provenance/provenanceTags";
 import { questClassesText, questLevelText, questStepText } from "@mygamingassistant/api-client/wow/lib/dungeons/describeQuest";
 import { dungeonPageHref } from "@mygamingassistant/api-client/wow/lib/dungeons/dungeonHref";
 import { questProvenance } from "@mygamingassistant/api-client/wow/lib/provenance/questProvenance";
@@ -57,7 +57,7 @@ export default function QuestDetailView({ quest, dungeonSlug }: QuestDetailViewP
       </div>
 
       <div className="space-y-4">
-        <QuestFact label={QUEST_PAGE_COPY.given} tag={CLASSIC_QUEST_TAG}>
+        <QuestFact label={QUEST_PAGE_COPY.given} tag={NO_SOURCE_QUEST_TAG}>
           {quest.givers.length > 0 ? (
             <ul className="space-y-1">
               {quest.givers.map((g) => (
@@ -72,7 +72,7 @@ export default function QuestDetailView({ quest, dungeonSlug }: QuestDetailViewP
         <QuestSharingFact quest={quest} seenTag={provenanceTag} />
 
         {step ? (
-          <QuestFact label={QUEST_PAGE_COPY.chain} tag={CLASSIC_QUEST_TAG}>
+          <QuestFact label={QUEST_PAGE_COPY.chain} tag={NO_SOURCE_QUEST_TAG}>
             <QuestChain quest={quest} linked />
           </QuestFact>
         ) : null}
@@ -101,7 +101,7 @@ export default function QuestDetailView({ quest, dungeonSlug }: QuestDetailViewP
         ) : null}
 
         {quest.enders.length > 0 ? (
-          <QuestFact label={QUEST_PAGE_COPY.handIn} tag={CLASSIC_QUEST_TAG}>
+          <QuestFact label={QUEST_PAGE_COPY.handIn} tag={NO_SOURCE_QUEST_TAG}>
             <p className="text-sm">{quest.enders.map((e) => e.name).join(", ")}</p>
           </QuestFact>
         ) : null}

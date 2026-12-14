@@ -69,7 +69,7 @@ test("fits a phone with tap-sized ticks", async ({ page }) => {
 test("says where each fact comes from, and never calls a route step certain", async ({ page }) => {
   await openPlan(page);
   const route = page.getByTestId("pre-bis-leg").first();
-  await expect(route.getByRole("listitem").first().getByTestId("provenance-badge")).toHaveAttribute("data-provenance", "classic");
+  await expect(route.getByRole("listitem").first().getByTestId("provenance-badge")).toHaveAttribute("data-provenance", "noSource");
   const run = page.getByTestId("pre-bis-run").first();
   await expect(run.getByTestId("provenance-badge").first()).toBeVisible();
   await expect(page.locator('[data-testid="provenance-badge"][data-provenance="client"]').first()).toBeVisible();

@@ -7,5 +7,7 @@ export const PROVENANCE_ICON: Readonly<Record<Provenance, WowSymbolName>> = {
   published: "Megaphone",
   client: "Database",
   classic: "History",
+  noSource: "Ban",
+  advice: "Lightbulb",
   unconfirmed: "CircleQuestionMark",
 };

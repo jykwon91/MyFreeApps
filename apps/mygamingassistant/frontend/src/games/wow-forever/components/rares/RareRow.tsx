@@ -38,7 +38,7 @@ export default function RareRow({ rare, seen, onToggleSeen }: RareRowProps) {
           <span className="inline-flex items-center gap-1.5" data-testid="rare-where">
             <MapPin className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
             {where}
-            <ProvenanceBadge provenance={PROVENANCE.classic} />
+            <ProvenanceBadge provenance={PROVENANCE.noSource} />
           </span>
           {mapHref ? (
             <Link

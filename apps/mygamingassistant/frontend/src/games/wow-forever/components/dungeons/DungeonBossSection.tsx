@@ -27,7 +27,7 @@ export default function DungeonBossSection({ boss, order, section }: DungeonBoss
         </p>
       ) : null}
       <div className="flex flex-wrap items-center gap-2 text-sm font-medium">
-        Drops <ProvenanceBadge provenance={PROVENANCE.classic} />
+        Drops <ProvenanceBadge provenance={PROVENANCE.noSource} />
       </div>
       {boss.loot === null ? <p className="text-sm text-muted-foreground">{DUNGEON_LOOT_EMPTY.noList}</p> : null}
       {boss.loot !== null && boss.loot.length === 0 ? (

@@ -111,7 +111,7 @@ test("quest facts carry their badges", async ({ page }) => {
   await row.getByTestId("dungeon-quest-toggle").click();
   // Given by, sharing (the client's flag wasn't read when it was seen), chain, hand in to: Classic.
   // Objectives and rewards: seen.
-  await expect(row.getByTestId("dungeon-quest-details").locator('[data-provenance="classic"]')).toHaveCount(4);
+  await expect(row.getByTestId("dungeon-quest-details").locator('[data-provenance="noSource"]')).toHaveCount(4);
   await expect(row.getByTestId("dungeon-quest-details").locator('[data-provenance="seen"]')).toHaveCount(2);
   await expect(page.locator('a[href*="wowhead"]')).toHaveCount(0);
 });

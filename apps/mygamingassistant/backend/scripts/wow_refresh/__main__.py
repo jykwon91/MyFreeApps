@@ -3,6 +3,7 @@
 Run from ``apps/mygamingassistant/backend``::
 
     python -m scripts.wow_refresh check             # is there a newer build?
+    python -m scripts.wow_refresh check --record    # same, and record the newest build for the site
     python -m scripts.wow_refresh apply             # pin it, regenerate, report
     python -m scripts.wow_refresh apply --art       # also redraw the map art
     python -m scripts.wow_refresh report            # what changed against git HEAD
@@ -44,14 +45,19 @@ EXIT_NEW_BUILD = 10
 VERIFY = ["scripts.wow_verify.build"]
 
 
-def newest_build(builds: dict[str, list[dict[str, str]]], branch: str) -> str:
-    """The most recently published build of a branch. Fails loudly when the
-    branch is gone, because a renamed branch would otherwise look like "no
+def newest_release(builds: dict[str, list[dict[str, str]]], branch: str) -> tuple[str, date]:
+    """The most recently published build of a branch and the day it was published. Fails
+    loudly when the branch is gone, because a renamed branch would otherwise look like "no
     update" for ever."""
     published = builds.get(branch)
     if not published:
         raise SystemExit(f"wago.tools lists no builds for branch {branch!r}: has it been renamed?")
-    return max(published, key=lambda b: b["created_at"])["version"]
+    newest = max(published, key=lambda b: b["created_at"])
+    return newest["version"], date.fromisoformat(newest["created_at"][:10])
+
+
+def newest_build(builds: dict[str, list[dict[str, str]]], branch: str) -> str:
+    return newest_release(builds, branch)[0]
 
 
 def repin(text: str, *, build: str, era_build: str) -> str:
@@ -63,9 +69,19 @@ def repin(text: str, *, build: str, era_build: str) -> str:
     return text
 
 
-def write_data_refresh(path: Path, *, build: str, on: date) -> None:
-    """The hub's "Game data: patch … · updated …" line, so it is never hand-kept."""
-    document = {"clientBuild": build, "refreshedOn": on.isoformat()}
+def write_data_refresh(path: Path, *, build: str, on: date, newest: tuple[str, date] | None = None) -> None:
+    """The hub's "Game data: patch … · updated …" line, so it is never hand-kept.
+
+    ``newest`` is the newest build wago.tools lists and the day it appeared, so the site can say
+    how far behind it is. A refresh that just pinned a build passes that build as ``newest``.
+    """
+    newest_build_, newest_on = newest or (build, on)
+    document = {
+        "clientBuild": build,
+        "refreshedOn": on.isoformat(),
+        "newestKnownBuild": newest_build_,
+        "newestKnownOn": newest_on.isoformat(),
+    }
     path.write_text(json.dumps(document, indent=2) + "\n", encoding="utf-8")
 
 
@@ -172,9 +188,22 @@ def generators(*, art: bool, hotfix_cache: Path, quest_cache: Path, creature_cac
     ]
 
 
-def check() -> int:
-    latest = newest_build(fetch_builds(), sources.WAGO_BRANCH)
-    print(f"pinned {sources.WAGO_BUILD}, newest on {sources.WAGO_BRANCH}: {latest}")
+def record_newest(path: Path, newest: tuple[str, date]) -> None:
+    """Write the newest build wago.tools lists into the refresh record, keeping what the data was built from."""
+    current = json.loads(path.read_text(encoding="utf-8"))
+    write_data_refresh(
+        path,
+        build=current["clientBuild"],
+        on=date.fromisoformat(current["refreshedOn"]),
+        newest=newest,
+    )
+
+
+def check(*, record: bool) -> int:
+    latest, published_on = newest_release(fetch_builds(), sources.WAGO_BRANCH)
+    print(f"pinned {sources.WAGO_BUILD}, newest on {sources.WAGO_BRANCH}: {latest} ({published_on})")
+    if record:
+        record_newest(APP_DIR / DATA_REFRESH_FILE, (latest, published_on))
     return 0 if latest == sources.WAGO_BUILD else EXIT_NEW_BUILD
 
 
@@ -185,7 +214,7 @@ def apply(*, art: bool, hotfix_cache: str | None, quest_cache: str | None, creat
     quest_path = quest_cache_path(quest_cache)
     creature_path = creature_cache_path(creature_cache)
     builds = fetch_builds()
-    latest = newest_build(builds, sources.WAGO_BRANCH)
+    latest, latest_on = newest_release(builds, sources.WAGO_BRANCH)
     era = newest_build(builds, sources.WAGO_ERA_BRANCH)
     SOURCES_FILE.write_text(
         repin(SOURCES_FILE.read_text(encoding="utf-8"), build=latest, era_build=era),
@@ -200,7 +229,7 @@ def apply(*, art: bool, hotfix_cache: str | None, quest_cache: str | None, creat
         # Each generator imports the pins at start-up, so each needs its own process.
         subprocess.run([sys.executable, "-m", *module], cwd=BACKEND_DIR, check=True)
     # Only after every generator succeeded, so the hub never claims a refresh that stopped halfway.
-    write_data_refresh(APP_DIR / DATA_REFRESH_FILE, build=latest, on=datetime.now(UTC).date())
+    write_data_refresh(APP_DIR / DATA_REFRESH_FILE, build=latest, on=datetime.now(UTC).date(), newest=(latest, latest_on))
     print(render_report(APP_DIR))
     # Last, so a difference to look at leaves a finished refresh behind it. CI fails until it passes.
     return subprocess.run([sys.executable, "-m", *VERIFY], cwd=BACKEND_DIR, check=False).returncode
@@ -209,7 +238,10 @@ def apply(*, art: bool, hotfix_cache: str | None, quest_cache: str | None, creat
 def main() -> int:
     parser = argparse.ArgumentParser(description="Refresh the WoW Forever data.")
     commands = parser.add_subparsers(dest="command", required=True)
-    commands.add_parser("check")
+    check_parser = commands.add_parser("check")
+    check_parser.add_argument(
+        "--record", action="store_true", help="write the newest build into dataRefresh.json, so the site can show how far behind it is"
+    )
     commands.add_parser("report")
     apply_parser = commands.add_parser("apply")
     apply_parser.add_argument("--art", action="store_true", help="also redraw the map art")
@@ -227,7 +259,7 @@ def main() -> int:
     )
     args = parser.parse_args()
     if args.command == "check":
-        return check()
+        return check(record=args.record)
     if args.command == "report":
         print(render_report(APP_DIR))
         return 0

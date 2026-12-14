@@ -10,7 +10,7 @@ import type { CraftingRank } from "@mygamingassistant/api-client/wow/data/profes
 import type { CraftingProfession, ResolvedRouteEntry, TrainerSkills } from "@mygamingassistant/api-client/wow/types/crafting";
 import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
-import { CLASSIC_ROUTE_TAG } from "@mygamingassistant/api-client/wow/data/provenance/provenanceTags";
+import { NO_SOURCE_ROUTE_TAG } from "@mygamingassistant/api-client/wow/data/provenance/provenanceTags";
 
 interface CraftRouteListProps {
   entries: readonly ResolvedRouteEntry[];
@@ -106,7 +106,7 @@ export default function CraftRouteList({
       <SkillColorLegend />
       <p className="text-xs text-muted-foreground">
         "Make about" counts the extra crafts while a recipe is yellow or green, when a point isn't certain. Where to buy or
-        farm materials: <ProvenanceBadge {...CLASSIC_ROUTE_TAG} />
+        farm materials: <ProvenanceBadge {...NO_SOURCE_ROUTE_TAG} />
       </p>
       <div className="rounded-xl border bg-card overflow-hidden">
         <div className={`hidden sm:grid ${CRAFT_ROW_GRID} p-3 border-b text-sm font-medium`} aria-hidden>

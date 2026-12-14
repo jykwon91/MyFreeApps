@@ -6,6 +6,8 @@ export const PROVENANCE_LABEL: Readonly<Record<Provenance, string>> = {
   published: "Official",
   client: "Game files",
   classic: "Classic data",
+  noSource: "No Forever source",
+  advice: "Our advice",
   unconfirmed: "Unconfirmed",
 };
 
@@ -16,6 +18,9 @@ export const PROVENANCE_DESCRIPTION: Readonly<Record<Provenance, string>> = {
   client:
     "Read from WoW Forever's own game files. It's what the game ships with, but Blizzard can still change it on their servers.",
   classic: "True in Classic WoW. Forever often matches, but it may differ.",
+  noSource:
+    "No Forever source: Classic data. Forever's game files and Game Data API don't publish this, so there is nothing to check it against. It may differ.",
+  advice: "Our own advice, drawn from Classic raiding. It isn't a game fact and Forever can't confirm it.",
   unconfirmed: "Nobody has checked this in Forever yet. Treat it as a best guess.",
 };
 
@@ -25,6 +30,8 @@ export const PROVENANCE_ORDER: readonly Provenance[] = [
   PROVENANCE.published,
   PROVENANCE.client,
   PROVENANCE.classic,
+  PROVENANCE.noSource,
+  PROVENANCE.advice,
   PROVENANCE.unconfirmed,
 ];
 

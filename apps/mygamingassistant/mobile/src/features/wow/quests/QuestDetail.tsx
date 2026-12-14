@@ -1,4 +1,4 @@
-import { CLASSIC_QUEST_TAG } from "@mygamingassistant/api-client/wow/data/provenance/provenanceTags";
+import { NO_SOURCE_QUEST_TAG } from "@mygamingassistant/api-client/wow/data/provenance/provenanceTags";
 import { useWowIconFile } from "@mygamingassistant/api-client/wow/hooks/useWowIconFile";
 import { itemIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIconLookup";
 import { dungeonPageHref } from "@mygamingassistant/api-client/wow/lib/dungeons/dungeonHref";
@@ -34,7 +34,7 @@ export default function QuestDetail({ quest, dungeonSlug }: QuestDetailProps) {
   return (
     <View style={{ gap: spacing.lg }}>
       <QuestHeader quest={quest} />
-      <QuestFact label={QUESTS_MESSAGES.given} tag={CLASSIC_QUEST_TAG}>
+      <QuestFact label={QUESTS_MESSAGES.given} tag={NO_SOURCE_QUEST_TAG}>
         {quest.givers.length > 0 ? (
           <View style={{ gap: spacing.md }}>
             {quest.givers.map((giver) => (
@@ -46,12 +46,12 @@ export default function QuestDetail({ quest, dungeonSlug }: QuestDetailProps) {
         )}
       </QuestFact>
       {quest.shareable === null ? null : (
-        <QuestFact label={QUESTS_MESSAGES.sharing} tag={quest.shareableSeen ? seenTag : CLASSIC_QUEST_TAG}>
+        <QuestFact label={QUESTS_MESSAGES.sharing} tag={quest.shareableSeen ? seenTag : NO_SOURCE_QUEST_TAG}>
           <Text style={{ fontSize: fontSize.md, color: colors.foreground }}>{questSharingText(quest).detail}</Text>
         </QuestFact>
       )}
       {questStepText(quest) ? (
-        <QuestFact label={QUESTS_MESSAGES.chain} tag={CLASSIC_QUEST_TAG}>
+        <QuestFact label={QUESTS_MESSAGES.chain} tag={NO_SOURCE_QUEST_TAG}>
           <QuestChainList after={quest.after} before={quest.chain} title={quest.title} />
         </QuestFact>
       ) : null}
@@ -76,7 +76,7 @@ export default function QuestDetail({ quest, dungeonSlug }: QuestDetailProps) {
         </QuestFact>
       ) : null}
       {quest.enders.length > 0 ? (
-        <QuestFact label={QUESTS_MESSAGES.handIn} tag={CLASSIC_QUEST_TAG}>
+        <QuestFact label={QUESTS_MESSAGES.handIn} tag={NO_SOURCE_QUEST_TAG}>
           <Text style={{ fontSize: fontSize.md, color: colors.foreground }}>{quest.enders.map((e) => e.name).join(", ")}</Text>
         </QuestFact>
       ) : null}

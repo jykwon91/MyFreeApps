@@ -35,7 +35,7 @@ export default function PvpRankPanel({ halls, faction }: { halls: readonly PvpHa
               <span className="text-muted-foreground">
                 {hall.zoneName} · {hall.x.toFixed(1)}, {hall.y.toFixed(1)}
               </span>
-              <ProvenanceBadge provenance={PROVENANCE.classic} />
+              <ProvenanceBadge provenance={PROVENANCE.noSource} />
             </p>
             <FoodDirectionsLink spot={hall} name={hall.name} />
           </div>

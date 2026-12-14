@@ -1,7 +1,7 @@
 import { useState } from "react";
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
 import TrainerMapLink from "@/games/wow-forever/components/professions/TrainerMapLink";
-import { CLASSIC_TRAINERS_TAG } from "@mygamingassistant/api-client/wow/data/provenance/provenanceTags";
+import { NO_SOURCE_TRAINERS_TAG } from "@mygamingassistant/api-client/wow/data/provenance/provenanceTags";
 import { orderRankTrainers } from "@mygamingassistant/api-client/wow/data/professions/rankTrainers";
 import type { RankTrainer } from "@mygamingassistant/api-client/wow/data/professions/rankTrainerTypes";
 import { formatCoord } from "@mygamingassistant/api-client/wow/worldMap/geometry";
@@ -60,7 +60,7 @@ export default function RankTrainerList({ label, trainers, zoneId, onSelectTrain
         </button>
       ) : null}
       <p className="text-xs text-muted-foreground">
-        <ProvenanceBadge {...CLASSIC_TRAINERS_TAG} />
+        <ProvenanceBadge {...NO_SOURCE_TRAINERS_TAG} />
       </p>
     </div>
   );

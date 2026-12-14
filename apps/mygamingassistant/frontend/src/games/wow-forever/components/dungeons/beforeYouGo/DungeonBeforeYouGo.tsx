@@ -55,7 +55,7 @@ export default function DungeonBeforeYouGo({ dungeon, zones }: DungeonBeforeYouG
         {BEFORE_YOU_GO_COPY.heading}
       </h2>
       <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-        {BEFORE_YOU_GO_COPY.intro} <ProvenanceBadge provenance={PROVENANCE.classic} />
+        {BEFORE_YOU_GO_COPY.intro} <ProvenanceBadge provenance={PROVENANCE.noSource} />
       </p>
       <BattleNetQuestsLine state={battleNetState} />
       {allLinks.length > 0 ? (

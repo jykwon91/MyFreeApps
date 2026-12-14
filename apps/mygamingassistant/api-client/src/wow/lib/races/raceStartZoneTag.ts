@@ -5,6 +5,6 @@ import type { RaceStartZone } from "../../types/races/raceStartZone";
 
 /** Where a starting zone's claim comes from: Classic data, or Unconfirmed for a race Classic doesn't have. */
 export function raceStartZoneTag(zone: Pick<RaceStartZone, "basis">): ProvenanceTag {
-  if (zone.basis === "classic") return { provenance: PROVENANCE.classic };
+  if (zone.basis === "classic") return { provenance: PROVENANCE.noSource };
   return { provenance: PROVENANCE.unconfirmed, detail: PROVENANCE_DETAIL.newRaceStart };
 }

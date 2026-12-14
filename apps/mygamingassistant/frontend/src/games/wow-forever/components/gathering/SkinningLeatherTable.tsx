@@ -2,7 +2,7 @@ import SkinningLeatherRow from "@/games/wow-forever/components/gathering/Skinnin
 import type { LeatherBracket } from "@mygamingassistant/api-client/wow/types/gathering/leatherBracket";
 import type { SkinBand } from "@mygamingassistant/api-client/wow/types/gathering/skinBand";
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
-import { CLASSIC_RULE_TAG } from "@mygamingassistant/api-client/wow/data/provenance/provenanceTags";
+import { NO_SOURCE_RULE_TAG } from "@mygamingassistant/api-client/wow/data/provenance/provenanceTags";
 
 interface SkinningLeatherTableProps {
   leather: readonly LeatherBracket[];
@@ -16,7 +16,7 @@ export default function SkinningLeatherTable({ leather, band }: SkinningLeatherT
     <details className="rounded-xl border bg-card" data-testid="leather-table">
       <summary className="cursor-pointer p-3 font-medium min-h-[44px]">Leather by beast level</summary>
       <p className="px-3 text-xs text-muted-foreground">
-        Mob levels, what they skin into and the skill rule: <ProvenanceBadge {...CLASSIC_RULE_TAG} />
+        Mob levels, what they skin into and the skill rule: <ProvenanceBadge {...NO_SOURCE_RULE_TAG} />
       </p>
       <ul className="divide-y">
         {leather.map((bracket) => (

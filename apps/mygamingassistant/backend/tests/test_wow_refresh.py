@@ -10,7 +10,7 @@ import pytest
 
 from scripts.wow_paths import WOW_DATA_PATH
 from scripts.wow_refresh import __main__ as refresh
-from scripts.wow_refresh.__main__ import APP_DIR, newest_build, repin, write_data_refresh
+from scripts.wow_refresh.__main__ import APP_DIR, newest_build, newest_release, record_newest, repin, write_data_refresh
 from scripts.wow_talents import blizzard_api
 from scripts.wow_refresh.report import (
     DATA_REFRESH_FILE,
@@ -106,13 +106,40 @@ def test_changed_files_cover_deleted_and_added_data_but_nothing_else(tmp_path: P
 def test_data_refresh_records_the_build_and_day(tmp_path: Path) -> None:
     path = tmp_path / "dataRefresh.json"
     write_data_refresh(path, build="1.60.1.70999", on=date(2026, 11, 9))
-    assert json.loads(path.read_text(encoding="utf-8")) == {"clientBuild": "1.60.1.70999", "refreshedOn": "2026-11-09"}
+    assert json.loads(path.read_text(encoding="utf-8")) == {
+        "clientBuild": "1.60.1.70999",
+        "refreshedOn": "2026-11-09",
+        "newestKnownBuild": "1.60.1.70999",
+        "newestKnownOn": "2026-11-09",
+    }
+
+
+def test_data_refresh_records_a_newer_build_the_site_has_not_pinned(tmp_path: Path) -> None:
+    path = tmp_path / "dataRefresh.json"
+    write_data_refresh(path, build="1.60.1.70999", on=date(2026, 11, 9))
+    record_newest(path, ("1.60.1.71346", date(2026, 12, 9)))
+    assert json.loads(path.read_text(encoding="utf-8")) == {
+        "clientBuild": "1.60.1.70999",
+        "refreshedOn": "2026-11-09",
+        "newestKnownBuild": "1.60.1.71346",
+        "newestKnownOn": "2026-12-09",
+    }
+
+
+def test_newest_release_names_the_build_and_the_day_it_appeared() -> None:
+    builds = {"wowf": [
+        {"version": "1.60.1.71309", "created_at": "2026-12-05 00:57:08"},
+        {"version": "1.60.1.71346", "created_at": "2026-12-09 00:58:07"},
+    ]}
+    assert newest_release(builds, "wowf") == ("1.60.1.71346", date(2026, 12, 9))
 
 
 def test_committed_data_refresh_names_the_pinned_build() -> None:
     committed = json.loads((APP_DIR / DATA_REFRESH_FILE).read_text(encoding="utf-8"))
     assert committed["clientBuild"] == sources.WAGO_BUILD
     date.fromisoformat(committed["refreshedOn"])
+    date.fromisoformat(committed["newestKnownOn"])
+    assert committed["newestKnownBuild"]
 
 
 def test_the_refresh_date_alone_is_not_a_data_change(tmp_path: Path) -> None:
@@ -176,8 +203,8 @@ def test_apply_ends_with_the_item_check_and_takes_its_result(monkeypatch: pytest
     for name in ("hotfix_cache_path", "quest_cache_path", "creature_cache_path"):
         monkeypatch.setattr(refresh, name, lambda _value: Path("cache"))
     monkeypatch.setattr(refresh, "fetch_builds", lambda: {
-        sources.WAGO_BRANCH: [{"version": "1", "created_at": "1"}],
-        sources.WAGO_ERA_BRANCH: [{"version": "2", "created_at": "1"}],
+        sources.WAGO_BRANCH: [{"version": "1", "created_at": "2026-11-01 00:00:00"}],
+        sources.WAGO_ERA_BRANCH: [{"version": "2", "created_at": "2026-11-01 00:00:00"}],
     })
     monkeypatch.setattr(refresh, "repin", lambda text, **_kwargs: text)
     monkeypatch.setattr(Path, "write_text", lambda *_args, **_kwargs: 0)

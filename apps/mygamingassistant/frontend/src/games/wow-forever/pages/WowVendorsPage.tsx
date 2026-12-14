@@ -40,7 +40,7 @@ export default function WowVendorsPage() {
     <div className="max-w-4xl space-y-4 p-4 sm:p-8">
       <WowPageHeader title={VENDOR_TEXT.title} subtitle={VENDOR_TEXT.subtitle} backTo="/wow-forever" backLabel="Back to WoW Forever" />
       <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-        {VENDOR_TEXT.note} <ProvenanceBadge provenance={PROVENANCE.classic} /> <ProvenanceBadge provenance={PROVENANCE.client} />
+        {VENDOR_TEXT.note} <ProvenanceBadge provenance={PROVENANCE.noSource} /> <ProvenanceBadge provenance={PROVENANCE.client} />
       </p>
       <p className="text-sm text-muted-foreground" data-testid="vendor-api-check">
         {VENDOR_TEXT.apiCheck(VENDOR_ITEMS_CHECK)}

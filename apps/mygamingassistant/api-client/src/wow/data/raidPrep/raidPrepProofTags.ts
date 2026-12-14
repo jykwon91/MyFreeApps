@@ -1,3 +1,4 @@
+import raidPrepVerification from "../verification/raidPrepItems.json";
 import { PROVENANCE } from "../../types/provenance/provenance";
 import type { ProvenanceTag } from "../../types/provenance/provenanceTag";
 
@@ -11,14 +12,25 @@ export const RAID_PREP_PROOF = {
   },
   client: { provenance: PROVENANCE.client, detail: "Read from the Forever client files." },
   classicAdvice: {
-    provenance: PROVENANCE.classic,
+    provenance: PROVENANCE.advice,
     detail: "Classic raiding practice. Forever's raids are new, so this may differ.",
   },
-  consumable: { provenance: PROVENANCE.classic, detail: "A recommendation from Classic raiding. The item exists in Forever's files." },
+  consumable: {
+    provenance: PROVENANCE.advice,
+    detail: "Which consumable, how much it matters and why is our advice from Classic raiding, not a game fact.",
+  },
+  itemChecked: {
+    provenance: PROVENANCE.client,
+    detail: `The item is in Forever's game files, and its name matches Blizzard's Game Data API (API build ${raidPrepVerification.apiBuild}, checked ${raidPrepVerification.verifiedOn}). Only the name was checked.`,
+  },
   apiQuest: {
     provenance: PROVENANCE.published,
     detail: "Named in Blizzard's raid article; Blizzard's Game Data API for Forever has the quest.",
   },
   namedOnly: { provenance: PROVENANCE.published, detail: "Named in Blizzard's raid article; no quest data lists it yet." },
-  classicSource: { provenance: PROVENANCE.classic, detail: "Where it comes from in Classic. Forever publishes no vendors or loot." },
+  classicSource: {
+    provenance: PROVENANCE.noSource,
+    detail:
+      "Where it comes from in Classic. Forever publishes no vendors or loot. Blizzard's API does list quests, but these quests haven't been checked against it.",
+  },
 } as const satisfies Record<string, ProvenanceTag>;

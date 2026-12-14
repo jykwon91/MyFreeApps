@@ -5,7 +5,7 @@ import TrainerRecipeRow from "@/games/wow-forever/components/trainers/TrainerRec
 import TrainerRecipesPanelHeader from "@/games/wow-forever/components/trainers/TrainerRecipesPanelHeader";
 import TrainerRecipesSkeleton from "@/games/wow-forever/components/trainers/TrainerRecipesSkeleton";
 import { MAX_CRAFT_SKILL } from "@mygamingassistant/api-client/wow/crafting/craftRoute";
-import { CLASSIC_TRAINERS_TAG } from "@mygamingassistant/api-client/wow/data/provenance/provenanceTags";
+import { NO_SOURCE_TRAINERS_TAG } from "@mygamingassistant/api-client/wow/data/provenance/provenanceTags";
 import { useCraftingSkill } from "@mygamingassistant/api-client/wow/hooks/useCraftingSkill";
 import { useRecipeLookup } from "@mygamingassistant/api-client/wow/hooks/useRecipeLookup";
 import { useTrainerNpcSpells } from "@mygamingassistant/api-client/wow/hooks/useTrainerNpcSpells";
@@ -83,7 +83,7 @@ export default function TrainerRecipesPanel({ npcId, trainerName, profession, on
         </ul>
       )}
       <p className="text-xs text-muted-foreground">
-        <ProvenanceBadge {...CLASSIC_TRAINERS_TAG} />
+        <ProvenanceBadge {...NO_SOURCE_TRAINERS_TAG} />
       </p>
     </div>
   );

@@ -1,7 +1,7 @@
 import GatheringNodeRow from "@/games/wow-forever/components/gathering/GatheringNodeRow";
 import type { ResolvedNode } from "@mygamingassistant/api-client/wow/types/gathering/resolvedNode";
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
-import { CLASSIC_RULE_TAG } from "@mygamingassistant/api-client/wow/data/provenance/provenanceTags";
+import { NO_SOURCE_RULE_TAG } from "@mygamingassistant/api-client/wow/data/provenance/provenanceTags";
 import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
 
 interface GatheringNodeTableProps {
@@ -18,7 +18,7 @@ export default function GatheringNodeTable({ nodes, skill, nodeLabel }: Gatherin
       <summary className="cursor-pointer p-3 font-medium min-h-[44px]">Every {nodeLabel.toLowerCase()} and its skill</summary>
       <p className="px-3 text-xs text-muted-foreground">
         Orange (the skill it needs): <ProvenanceBadge provenance={PROVENANCE.client} /> Yellow, green and gray:{" "}
-        <ProvenanceBadge {...CLASSIC_RULE_TAG} />
+        <ProvenanceBadge {...NO_SOURCE_RULE_TAG} />
       </p>
       <ul className="divide-y">
         {nodes.map((resolved) => (

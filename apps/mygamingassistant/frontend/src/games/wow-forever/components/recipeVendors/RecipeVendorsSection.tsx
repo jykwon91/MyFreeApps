@@ -20,7 +20,7 @@ export default function RecipeVendorsSection({ recipes, place, fallback }: Recip
   return (
     <GuideSection id={RECIPE_VENDORS_SECTION.id} title={RECIPE_VENDORS_SECTION.title} intro={RECIPE_VENDORS_SECTION.intro}>
       <p className="text-xs text-muted-foreground">
-        Vendors, spots and prices: <ProvenanceBadge provenance={PROVENANCE.classic} />
+        Vendors, spots and prices: <ProvenanceBadge provenance={PROVENANCE.noSource} />
       </p>
       {recipes === null ? fallback : null}
       {recipes !== null && recipes.length === 0 ? (

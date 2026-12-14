@@ -4,7 +4,7 @@ import { PROVENANCE, type Provenance } from "../../types/provenance/provenance";
 const GEAR_SOURCE_PROVENANCE: Readonly<Record<SourceChipKind, Provenance | null>> = {
   crafted: PROVENANCE.client,
   quest: PROVENANCE.classic,
-  drop: PROVENANCE.classic,
+  drop: PROVENANCE.noSource,
   unknown: null,
 };
 

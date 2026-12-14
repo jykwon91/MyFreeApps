@@ -1,5 +1,5 @@
 import QuestFact from "@/games/wow-forever/components/dungeons/quests/QuestFact";
-import { CLASSIC_QUEST_TAG } from "@mygamingassistant/api-client/wow/data/provenance/provenanceTags";
+import { NO_SOURCE_QUEST_TAG } from "@mygamingassistant/api-client/wow/data/provenance/provenanceTags";
 import { questSharingText } from "@mygamingassistant/api-client/wow/lib/dungeons/describeQuest";
 import type { DungeonQuest } from "@mygamingassistant/api-client/wow/types/dungeons/dungeonQuest";
 import type { ProvenanceTag } from "@mygamingassistant/api-client/wow/types/provenance/provenanceTag";
@@ -16,7 +16,7 @@ export default function QuestSharingFact({ quest, seenTag }: QuestSharingFactPro
   if (quest.shareable === null) return null;
   const sharing = questSharingText(quest);
   return (
-    <QuestFact label={QUEST_PAGE_COPY.sharing} tag={quest.shareableSeen ? seenTag : CLASSIC_QUEST_TAG}>
+    <QuestFact label={QUEST_PAGE_COPY.sharing} tag={quest.shareableSeen ? seenTag : NO_SOURCE_QUEST_TAG}>
       <p className="text-sm" data-testid="quest-sharing-detail">
         {sharing.detail}
       </p>

@@ -18,7 +18,7 @@ export default function DungeonWhen({ dungeon }: { dungeon: Dungeon }) {
           {instanceLevelText(dungeon)}
         </DungeonFactRow>
         {dungeon.requiredLevel !== null ? (
-          <DungeonFactRow label="Lowest level to go in" provenance={PROVENANCE.classic}>
+          <DungeonFactRow label="Lowest level to go in" provenance={PROVENANCE.noSource}>
             Level {dungeon.requiredLevel}
           </DungeonFactRow>
         ) : (
@@ -30,14 +30,14 @@ export default function DungeonWhen({ dungeon }: { dungeon: Dungeon }) {
           </DungeonFactRow>
         ) : null}
         {dungeon.entryRequirements !== null ? (
-          <DungeonFactRow label="Key or attunement to go in" provenance={PROVENANCE.classic}>
+          <DungeonFactRow label="Key or attunement to go in" provenance={PROVENANCE.noSource}>
             {entryText(dungeon.entryRequirements)}
           </DungeonFactRow>
         ) : (
           <DungeonFactRow label="Key or attunement to go in">{FOREVER_DUNGEON_COPY.notKnown}</DungeonFactRow>
         )}
         {dungeon.lockedDoorKeys.length > 0 ? (
-          <DungeonFactRow label="Locked doors inside open with" provenance={PROVENANCE.classic}>
+          <DungeonFactRow label="Locked doors inside open with" provenance={PROVENANCE.noSource}>
             {dungeon.lockedDoorKeys.join(", ")}
           </DungeonFactRow>
         ) : null}

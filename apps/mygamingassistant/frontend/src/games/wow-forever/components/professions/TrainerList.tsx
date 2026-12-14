@@ -4,7 +4,7 @@ import type { SecondaryProfession } from "@mygamingassistant/api-client/wow/type
 import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
 import { formatCoord } from "@mygamingassistant/api-client/wow/worldMap/geometry";
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
-import { CLASSIC_ROUTE_TAG } from "@mygamingassistant/api-client/wow/data/provenance/provenanceTags";
+import { NO_SOURCE_ROUTE_TAG } from "@mygamingassistant/api-client/wow/data/provenance/provenanceTags";
 
 interface TrainerListProps {
   profession: SecondaryProfession;
@@ -47,7 +47,7 @@ export default function TrainerList({ profession, faction }: TrainerListProps) {
         </ul>
       </div>
       <p className="text-xs text-muted-foreground">
-        Trainer locations: <ProvenanceBadge {...CLASSIC_ROUTE_TAG} />
+        Trainer locations: <ProvenanceBadge {...NO_SOURCE_ROUTE_TAG} />
       </p>
     </div>
   );

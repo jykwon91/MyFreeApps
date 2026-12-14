@@ -5,7 +5,7 @@ import GuideSection from "@/games/wow-forever/components/shared/GuideSection";
 import ForeverChangesBox from "@/games/wow-forever/components/professions/ForeverChangesBox";
 import HowToSteps from "@/games/wow-forever/components/professions/HowToSteps";
 import ProfessionRoute from "@/games/wow-forever/components/professions/ProfessionRoute";
-import { CLASSIC_ROUTE_TAG } from "@mygamingassistant/api-client/wow/data/provenance/provenanceTags";
+import { NO_SOURCE_ROUTE_TAG } from "@mygamingassistant/api-client/wow/data/provenance/provenanceTags";
 import type { GatheringGuideBase } from "@mygamingassistant/api-client/wow/types/gathering/gatheringGuideBase";
 import type { GatheringLoadState } from "@mygamingassistant/api-client/wow/types/gathering/gatheringLoadState";
 import type { ZonedData } from "@mygamingassistant/api-client/wow/types/gathering/zonedData";
@@ -74,7 +74,7 @@ export default function GatheringGuideLayout<T extends ZonedData>({
             faction={faction}
             columns={guide.routeColumns}
             showLegend={false}
-            routeTag={CLASSIC_ROUTE_TAG}
+            routeTag={NO_SOURCE_ROUTE_TAG}
           />
         )}
       </GuideSection>

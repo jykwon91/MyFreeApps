@@ -37,7 +37,7 @@ test("the list shows every race with its zone, classes and racials, with statuse
   const human = page.locator("#human");
   await expect(human.getByTestId("race-faction")).toHaveText("Alliance");
   await expect(human.getByTestId("race-start-zone")).toContainText("Elwynn Forest");
-  await expect(human.getByTestId("race-start-zone").getByTestId("provenance-badge")).toHaveAttribute("data-provenance", "classic");
+  await expect(human.getByTestId("race-start-zone").getByTestId("provenance-badge")).toHaveAttribute("data-provenance", "noSource");
   // Hunter is a combination Classic didn't allow.
   await expect(human.getByTestId("race-classes").locator("li", { hasText: "Hunter" })).toContainText("New in Forever");
 

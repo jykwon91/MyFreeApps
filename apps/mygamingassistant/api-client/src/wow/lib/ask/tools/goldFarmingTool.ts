@@ -36,7 +36,7 @@ function spotRow(farm: GoldFarm, n: number, skinning: boolean): AskSpotRow {
     zoneName: farm.zone,
     x: farm.x,
     y: farm.y,
-    provenance: { provenance: PROVENANCE.classic },
+    provenance: { provenance: PROVENANCE.noSource },
     mapHref: null,
   };
 }

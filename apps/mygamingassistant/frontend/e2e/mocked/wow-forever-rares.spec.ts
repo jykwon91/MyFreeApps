@@ -65,7 +65,7 @@ test("the list shows every rare lowest level first, with level, place, drops and
   await expect(morgaine.getByTestId("rare-drops")).toContainText("Lithe Boots");
   // The Forever client has met Morgaine: her classification is seen in game; the rest is Classic data.
   await expect(morgaine.getByTestId("provenance-badge").first()).toHaveAttribute("data-provenance", "seen");
-  await expect(morgaine.getByTestId("rare-level").getByTestId("provenance-badge")).toHaveAttribute("data-provenance", "classic");
+  await expect(morgaine.getByTestId("rare-level").getByTestId("provenance-badge")).toHaveAttribute("data-provenance", "noSource");
   // An unconfirmed Classic rare is Classic data throughout.
   await expect(rows.first().getByTestId("provenance-badge").first()).toHaveAttribute("data-provenance", "classic");
 

@@ -82,7 +82,7 @@ describe("Professions page", () => {
 
   it("uses one caption instead of a chip per row when most of the route is unconfirmed", async () => {
     renderAt("/wow-forever/professions?p=fishing");
-    expect(route().getByTestId("route-provenance")).toHaveTextContent(`Most of this route: ${PROVENANCE_LABEL.classic}`);
+    expect(route().getByTestId("route-provenance")).toHaveTextContent(`Most of this route: ${PROVENANCE_LABEL.noSource}`);
     expect(route().queryByText("Unconfirmed")).not.toBeInTheDocument();
   });
 

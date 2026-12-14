@@ -31,6 +31,7 @@ export default function RaidSupplyRow({ row, item, state, heldText, onToggle, co
           <input type="checkbox" className="h-5 w-5" aria-label={OWNED_COPY.haveLabel(item.name)} checked={state.checked} onChange={onToggle} />
         </label>
         <ItemNameLink itemId={itemId} name={item.name} className="font-medium" withIcon />
+        <ProvenanceBadge {...RAID_PREP_PROOF.itemChecked} />
       </div>
       {heldText ? (
         <p data-testid="raid-prep-supply-held" data-source={state.auto ? "auto" : "none"} className={state.auto ? "font-medium" : "text-muted-foreground"}>

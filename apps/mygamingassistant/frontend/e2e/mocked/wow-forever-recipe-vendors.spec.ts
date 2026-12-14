@@ -29,7 +29,7 @@ test("Cooking lists recipe vendors for your faction, and Directions opens the Wo
 
   const vendors = page.locator("#vendors");
   await expect(vendors.getByRole("heading", { name: "Recipe vendors" })).toBeVisible();
-  await expect(vendors.getByText("Classic data").first()).toBeVisible();
+  await expect(vendors.getByText("No Forever source").first()).toBeVisible();
   const card = vendors.getByTestId("recipe-vendor").first();
   await expect(card).toBeVisible();
   await expect(vendors.getByTestId("recipe-vendor").filter({ hasText: "Shandrina" })).toHaveCount(0);

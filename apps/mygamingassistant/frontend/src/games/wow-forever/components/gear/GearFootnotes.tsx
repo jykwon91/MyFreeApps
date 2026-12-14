@@ -1,3 +1,4 @@
+import DataFreshnessNote from "@/games/wow-forever/components/whatsNew/DataFreshnessNote";
 import { CLOSE_SCORE_PCT } from "@mygamingassistant/api-client/wow/data/gear/gearPageConfig";
 
 interface GearFootnotesProps {
@@ -15,9 +16,10 @@ export default function GearFootnotes({ leveling, unknownLevelCount, clientBuild
     <div className="rounded-xl border bg-card p-4 space-y-3 text-xs text-muted-foreground">
       <p>
         &ldquo;Game files&rdquo; = the Forever client ({clientBuild}). &ldquo;Classic data&rdquo; = where the item came from in
-        Classic (cmangos, GPL). The Forever client has no boss loot tables, so most dungeon drops show as &ldquo;Source
-        unknown&rdquo;.
+        Classic (cmangos, GPL). &ldquo;No Forever source&rdquo; = the same, for facts Forever publishes nowhere: the client
+        has no boss loot tables, so drops carry it and most dungeon drops show as &ldquo;Source unknown&rdquo;.
       </p>
+      <DataFreshnessNote />
       <p>
         An item with a known source ranks above one with none unless the unknown one scores more than {CLOSE_SCORE_PCT}%
         higher — the weights can&apos;t tell items that close apart.

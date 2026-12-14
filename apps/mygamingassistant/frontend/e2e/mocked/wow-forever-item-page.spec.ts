@@ -100,7 +100,7 @@ test("lists a dungeon boss drop with its chance, labelled Classic, with directio
   const dungeon = sources.getByRole("region", { name: "Dungeon drop" });
   await expect(dungeon).toContainText(/Emperor Dagran Thaurissan · boss, level \d+ · 19\.8%/);
   await expect(dungeon).toContainText("Blackrock Depths");
-  await expect(dungeon.getByTestId("provenance-badge")).toHaveAttribute("data-provenance", "classic");
+  await expect(dungeon.getByTestId("provenance-badge")).toHaveAttribute("data-provenance", "noSource");
   await dungeon.getByRole("link", { name: "Directions to Blackrock Depths entrance" }).click();
   await expect(page).toHaveURL(/\/wow-forever\/map\?to=pt%3A.+&dir=1/);
 });

@@ -22,8 +22,8 @@ describe("a racial's text lines", () => {
 });
 
 describe("a starting zone's source tag", () => {
-  it("is Classic data, or Unconfirmed with the reason", () => {
-    expect(raceStartZoneTag({ basis: "classic" })).toEqual({ provenance: "classic" });
+  it("has no Forever source, or is Unconfirmed with the reason", () => {
+    expect(raceStartZoneTag({ basis: "classic" })).toEqual({ provenance: "noSource" });
     expect(raceStartZoneTag({ basis: "unconfirmed" })).toEqual({ provenance: "unconfirmed", detail: PROVENANCE_DETAIL.newRaceStart });
   });
 });
