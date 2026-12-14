@@ -8,6 +8,7 @@ import { resolveWeights } from "@mygamingassistant/api-client/wow/scoring/resolv
 import { scoreItem } from "@mygamingassistant/api-client/wow/scoring/scoreItem";
 import { slotMismatchWarning } from "@mygamingassistant/api-client/wow/scoring/slotGroups";
 import { weaponDps } from "@mygamingassistant/api-client/wow/scoring/weaponDps";
+import { withoutResistance } from "@mygamingassistant/api-client/wow/scoring/withoutResistance";
 import type { CompareItem } from "@mygamingassistant/api-client/wow/types/compareItem";
 import type { CompareSettings } from "@mygamingassistant/api-client/wow/types/compareSettings";
 
@@ -22,7 +23,11 @@ describe("resolveWeights", () => {
   it("uses Pawn's Classic scale for a real spec at level 60", () => {
     const r = resolveWeights(ARMS_60);
     expect(r.source).toBe("pawn-classic");
-    expect(r.weights).toBe(PAWN_CLASSIC_WEIGHTS["warrior/arms"]);
+    expect(r.weights).toEqual(withoutResistance(PAWN_CLASSIC_WEIGHTS["warrior/arms"]));
+  });
+
+  it("gives PvP the whole Pawn scale, resistance included", () => {
+    expect(resolveWeights(ARMS_60, "pvp").weights).toBe(PAWN_CLASSIC_WEIGHTS["warrior/arms"]);
   });
 
   it("uses the class leveling heuristic in the leveling bracket", () => {

@@ -21,6 +21,6 @@ export function guildHelpWeights(member: GuildHelpMember, mode: GuildHelpMode = 
     specId: specId ?? LEVELING_SPEC_ID,
     bracket: specId !== null ? "level60" : "leveling",
     currentHitPct: null,
-  });
+  }, mode);
   return mode === "pvp" ? pvpWeights(weights) : weights;
 }
