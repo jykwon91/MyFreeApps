@@ -9,6 +9,7 @@ import type { Role } from '../types/planner/Role';
 import type { Samples } from '../types/planner/Samples';
 import type { SlotResult } from '../types/planner/SlotResult';
 import { applyCandidate } from './applyCandidate';
+import { notCountedChange } from './notCountedChange';
 import { FIGHTS_BY_ROLE, isBorderline, metricsFor, verdictOf } from './judge';
 import { bestOf } from './rank';
 
@@ -59,14 +60,15 @@ export async function planSlots(
       ran = rerunIterations;
     }
     const applied = applyCandidate(profile, candidate);
-    const changed = (worn: CharacterProfile) =>
-      unmodelledEffects(worn).filter((effect) => (applied.changedSlots as readonly string[]).includes(effect.slot));
     return {
       candidate,
       verdict: verdictOf(metrics),
       iterations: ran,
       metrics,
-      notCounted: { gained: changed(applied.profile), lost: changed(profile), assumptions: applied.assumptions },
+      notCounted: {
+        ...notCountedChange(unmodelledEffects(profile), unmodelledEffects(applied.profile), applied.changedSlots),
+        assumptions: applied.assumptions,
+      },
     };
   };
 

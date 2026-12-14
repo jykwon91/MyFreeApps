@@ -63,7 +63,8 @@ describe('runPlan', () => {
 
     const chest = arms.slots.find((s) => s.slot === 'chest')!.kept[0];
     expect(chest).toMatchObject({ verdict: 'upgrade', candidate: { name: 'Imperial Plate Chest' } });
-    expect(chest.notCounted.gained.map((e) => e.source)).toContain('Imperial Plate Chest');
+    // Its only lines are Imperial Plate's set bonuses, and one piece starts none of them.
+    expect(chest.notCounted).toMatchObject({ gained: [], lost: [] });
 
     // A shield tank is offered the shield enchant and never the two-hander.
     expect(tank.slots.flatMap((s) => s.kept.map((r) => r.candidate.name))).not.toContain('Arcanite Reaper');

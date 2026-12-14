@@ -13,6 +13,7 @@ import type { CharacterProfile } from '../vendor/simforever/src/profiles/Charact
 import { validateProfile } from '../vendor/simforever/src/profiles/validateProfile';
 import { runProfileBatch } from '../vendor/simforever/src/simulator';
 import type { CheckedBatch } from './CheckedBatch';
+import { SET_EFFECT_SLOT } from './config/slots';
 import { irrelevantRuleFor } from './effects/irrelevantRuleFor';
 import type { EquippedEffect } from './EquippedEffect';
 import type { IrrelevantEffect } from './IrrelevantEffect';
@@ -77,7 +78,7 @@ function leftOutEffects(profile: CharacterProfile): EquippedEffect[] {
   const { characterClass, combatStyle } = profile.character;
   const fromSets = wornSets(profile.equipment, resolveCombatStyle(characterClass, combatStyle)).flatMap((worn) =>
     worn.bonuses.flatMap((bonus) =>
-      bonus.unmodelled.map((effect) => ({ ...effect, slot: 'set', source: `${worn.set.name} (${bonus.pieces})` })),
+      bonus.unmodelled.map((effect) => ({ ...effect, slot: SET_EFFECT_SLOT, source: `${worn.set.name} (${bonus.pieces})` })),
     ),
   );
   return [...fromGear, ...fromSets];
