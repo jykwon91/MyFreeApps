@@ -49,11 +49,19 @@ def test_an_equip_spell_is_worded_from_its_auras() -> None:
 
 
 def test_an_equip_spell_with_an_unknown_aura_is_kept_whole_with_a_note() -> None:
-    book = SpellBook(names={16624: "Thorium Shield Spike"}, effects={16624: [_aura(43, 25, 0)]})
-    record = enchant_record(_row("Thorium Spike (20-30)", (3, 16624, 0)), book)
-    assert record[2] == [["Equip", "spell 16624: Thorium Shield Spike"]]
+    book = SpellBook(names={1317286: "Gnomish Shrink Ray"}, effects={1317286: [_aura(4, 0, 0)]})
+    record = enchant_record(_row("Mystery Aura", (3, 1317286, 0)), book)
+    assert record[2] == [["Equip", "spell 1317286: Gnomish Shrink Ray"]]
     assert record[3] == []
-    assert record[4] == ["The client files can't word spell 16624."]
+    assert record[4] == ["The client files can't word spell 1317286."]
+
+
+def test_a_shield_spike_is_worded_as_damage_on_each_block() -> None:
+    spike = Effect(index=0, effect=6, aura=43, base_points=25, misc=0, period_ms=0, trigger=0, variance=0.4)
+    book = SpellBook(names={16624: "Thorium Shield Spike"}, effects={16624: [spike]})
+    record = enchant_record(_row("Thorium Spike (20-30)", (3, 16624, 0)), book)
+    assert record[2] == [["Equip", "Deals 20 to 30 Physical damage every time you block."]]
+    assert record[4] == []
 
 
 def test_a_stat_the_engine_has_no_place_for_refuses_the_enchant() -> None:

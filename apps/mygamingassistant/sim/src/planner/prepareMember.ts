@@ -1,5 +1,5 @@
 import { buildMemberProfile } from '../member/buildMemberProfile';
-import { unmodelledEffects } from '../runCheckedBatch';
+import { assumedEffects, unmodelledEffects } from '../effects/wornEffectsOf';
 import type { GameData } from '../types/planner/GameData';
 import type { GuildMemberRecipes } from '../types/planner/GuildMemberRecipes';
 import type { Craftables } from '../types/planner/Craftables';
@@ -27,7 +27,7 @@ export function prepareMember(
     presetId,
     profile,
     role,
-    notCounted: { worn: unmodelledEffects(profile), abilities: engineGaps(profile, role) },
+    notCounted: { worn: unmodelledEffects(profile), assumed: assumedEffects(profile), abilities: engineGaps(profile, role) },
     candidates: candidatesFor(profile, craftables, recipes, data),
   };
 }

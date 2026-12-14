@@ -35,6 +35,16 @@ describe('irrelevant effects', () => {
     ['movement-speed', 'Increases running and swimming speed by 5%.'],
     ['movement-speed', 'Increases the speed of your Ghost Wolf ability by 15%.'],
     ['movement-speed', 'Minor Speed'],
+    ['movement-burst', 'Increases run speed by 40% for 10 sec. (6 min cooldown)'],
+    ['fall-speed', 'Reduces your fall speed for 10 sec. (30 min cooldown)'],
+    ['boss-stun', 'Stuns target for 1 sec.'],
+    ['creature-only-control', 'Fear all Demons within $r yds for $d.'],
+    ['loss-of-control-break', 'When struck in combat, has a 5% chance to remove a Snare effect from yourself. Can only occur once every 60 sec.'],
+    ['pet-heal', 'Heal your pet for 450 to 750. (10 Min Cooldown)'],
+    ['enemy-spells', 'Reduces the hit chance of Silence effects against you by 7%.'],
+    ['caster-struck', 'Gives you a 50% chance to avoid interruption caused by damage while casting Mind Blast.'],
+    ['ability-not-cast', 'Reduces the cooldown of your Fade ability by 2 sec.'],
+    ['loot', 'Allows for acquisition of Scourgestones on behalf of the Argent Dawn.'],
     ['swim-speed', 'Increases swim speed by 15%.'],
     ['cosmetic', 'Impress others with your fashion sense.'],
     ['mounted-speed', 'Increases mounted movement speed by 4%.'],
@@ -53,7 +63,7 @@ describe('irrelevant effects', () => {
   it.each([
     '+21 Attack Power Vs Undead',
     'Restores 15 health per 5 sec.',
-    'Increases run speed by 40% for 10 sec. (6 min cooldown)',
+    'Summons the infernal spirit of Shahram.',
     'Increases movement speed by 4% in Mount Hyjal.',
     'Increases your effective stealth level by 1 in Forest and Grassland areas.',
     'Increases all Resistances by 3. Gain an additional 5 to all Resistances in Forest and Grassland areas.',
@@ -79,8 +89,9 @@ describe('irrelevant effects', () => {
     );
     expect(warrior.unmodelled.map((effect) => effect.text)).not.toContain('Increases movement speed by 8%.');
 
+    // A Hunter's melee weave runs on it: modelled, so neither left out nor irrelevant.
     const hunter = runCheckedBatch(withBoots('bm_hunter'));
-    expect(hunter.unmodelled.map((effect) => effect.text)).toContain('Increases movement speed by 8%.');
+    expect(hunter.unmodelled.map((effect) => effect.text)).not.toContain('Increases movement speed by 8%.');
     expect(hunter.irrelevant).toEqual([]);
   });
 });

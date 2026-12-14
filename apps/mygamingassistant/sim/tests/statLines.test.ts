@@ -8,7 +8,7 @@ const NAMES_A_STAT =
 
 /** Words that make it something other than a flat stat: a condition, one ability, or a proc. */
 const CONDITIONAL =
-  /against|\bvs\b|while|when |of your|\bareas?\b|Warsong|per piece|\bpets?\b|\bImp\b|party|for \d+ sec|chance on|doubled|tripled|Off Hand|targets? below|with (Taunt|Sunder|all Shock)|Healing Wave|Flash of Light|next \d/i;
+  /^In an? |against|\bvs\b|while|when |of your|\bareas?\b|Warsong|per piece|\bpets?\b|\bImp\b|party|for \d+ sec|chance on|doubled|tripled|Off Hand|targets? below|with (Taunt|Sunder|all Shock)|Healing Wave|Flash of Light|next \d/i;
 
 const itemSaying = (...lines: string[]): Item =>
   buildItem({

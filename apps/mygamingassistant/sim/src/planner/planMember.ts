@@ -1,6 +1,6 @@
 import type { CharacterProfile } from '../../vendor/simforever/src/profiles/CharacterProfile';
 import { FIRST_ITERATIONS, RERUN_ITERATIONS } from '../config/planner';
-import { unmodelledEffects } from '../runCheckedBatch';
+import { assumedEffects, unmodelledEffects } from '../effects/wornEffectsOf';
 import type { Candidate } from '../types/planner/Candidate';
 import type { CandidateResult } from '../types/planner/CandidateResult';
 import type { FightKind } from '../types/planner/FightKind';
@@ -33,6 +33,7 @@ export function notCountedFor(profile: CharacterProfile, candidate: Candidate): 
   return {
     ...notCountedChange(unmodelledEffects(profile), unmodelledEffects(applied.profile), applied.changedSlots),
     assumptions: applied.assumptions,
+    assumed: notCountedChange(assumedEffects(profile), assumedEffects(applied.profile), applied.changedSlots),
   };
 }
 

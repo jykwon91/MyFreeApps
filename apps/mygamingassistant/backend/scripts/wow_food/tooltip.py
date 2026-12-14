@@ -24,7 +24,9 @@ Supported tokens (each may name another spell first, ``$<id>s1``):
   ``$f<n>`` — its chain amplitude (Execute's damage per rage); ``$q<n>`` — its misc
   value (the mana a resurrection gives back). Bare, these read effect 1.
 * ``$i`` — most targets; ``$v`` — highest target level; ``$r`` — range, in yards
-* ``$h`` / ``$n`` / ``$u`` — proc chance, proc charges, most stacks
+* ``$h`` / ``$n`` / ``$u`` — proc chance, proc charges, most stacks (a chance of 101 is the
+  client's "none set", so it has no number)
+* ``$proccooldown`` — the proc's internal cooldown, in seconds
 * ``$d`` (also written ``$<id>d1``) — duration
 * ``$/<n>;<token>`` / ``$*<n>;<token>`` — a value divided / multiplied
 * ``$<name>`` — the spell's description variable (``SpellDescriptionVariables``),
@@ -87,6 +89,9 @@ _OPERATORS: dict[type, Callable[..., float]] = {
 }
 # Tokens whose 0 means "the spell has none" rather than an amount of 0.
 _ZERO_IS_MISSING = set("xXaAtTbBeEfFqQhHnNuUiIvVrRdD")
+# SpellAuraOptions.ProcChance when a spell sets none.
+NO_PROC_CHANCE = 101
+_PROC_COOLDOWN = re.compile(r"\$(\d*)proccooldown")
 # Stands in for a referenced spell's finished text until the outer passes are done.
 _SHIELD = re.compile("\ue000([\ue100-\uf8ff])\ue000")
 
@@ -112,11 +117,14 @@ class Effect:
 
 @dataclass(frozen=True)
 class AuraOptions:
-    """A spell's proc chance (%), proc charges and most stacks (``$h`` / ``$n`` / ``$u``)."""
+    """A spell's proc chance (%), proc charges and most stacks (``$h`` / ``$n`` / ``$u``), and its
+    internal cooldown (``$proccooldown``) and what it procs on (``ProcTypeMask``)."""
 
     proc_chance: int = 0
     proc_charges: int = 0
     stacks: int = 0
+    proc_cooldown_ms: int = 0
+    proc_type_mask: int = 0
 
 
 @dataclass
@@ -240,6 +248,8 @@ def _signed(book: SpellBook, spell_id: int, letter: str, number: str) -> float |
     if lower in "hnu":
         options = book.aura_options.get(spell_id)
         value = None if options is None else {"h": options.proc_chance, "n": options.proc_charges, "u": options.stacks}[lower]
+        if lower == "h" and value is not None and value >= NO_PROC_CHANCE:
+            value = None
     elif lower == "d":
         ms = book.durations_ms.get(spell_id)
         # A negative duration means "until cancelled"; the client's wording for that isn't in the files.
@@ -368,9 +378,16 @@ class _Evaluator:
             return m.group(0)
         return format_duration(int(v * 1000)) if letter in "dD" else _number(abs(v))
 
+    def proc_cooldown(self, m: re.Match[str]) -> str:
+        options = self.book.aura_options.get(self.ref(m.group(1)))
+        if options is None or options.proc_cooldown_ms <= 0:
+            return m.group(0)
+        return _number(options.proc_cooldown_ms / 1000)
+
     def run(self, text: str) -> str:
         text = _resolve_conditionals(text, self.conditional_else)
         text = _SPELL_REF.sub(self.spell_ref, text)
+        text = _PROC_COOLDOWN.sub(self.proc_cooldown, text)
         text = _EXPRESSION.sub(self.expression, text)
         text = _SCALED.sub(self.scaled, text)
         text = _VARIABLE.sub(self.named, text)

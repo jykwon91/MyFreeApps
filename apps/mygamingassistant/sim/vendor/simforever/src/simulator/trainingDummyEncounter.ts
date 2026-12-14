@@ -28,6 +28,7 @@ import { compileRotation } from '../game/rotations/apl';
 import { setBonusReactions } from '../game/items/setBonuses';
 import { setBonusIdsForEquipment } from '../game/items/equipment';
 import { resolveCombatStyle } from '../game/character/combatStyles';
+import { gearEffectsFor } from '../../../../src/effects/gearEffectsFor';
 import {
   DUNGEON_ROUTE_SEGMENTS,
   FIRST_PULL_TARGETS,
@@ -343,6 +344,12 @@ export function createPlayerFor(
    */
   overrides: Partial<Parameters<typeof createPlayer>[0]> = {},
 ): Combatant {
+  // MGA: what the gear does beyond its stats, built fresh like the rest (an internal cooldown is per fight).
+  const gear = gearEffectsFor(
+    profile.equipment,
+    resolveCombatStyle(profile.character.characterClass, profile.character.combatStyle),
+    profile.character.characterClass,
+  );
   // ONE CALL PER ENTRY. Judgement of Wisdom's two halves share a closure, so
   // building the damage and cast reactions separately would give it two
   // independent rolls per spell -- see `RaidBuffReactions`.
@@ -431,8 +438,13 @@ export function createPlayerFor(
           ),
         ]),
       ]),
+      ...gear.reactions,
     ],
-    extraCastReactions: builtReactions.flatMap((built) => (built.cast ? [built.cast] : [])),
+    extraCastReactions: [
+      ...builtReactions.flatMap((built) => (built.cast ? [built.cast] : [])),
+      ...gear.castReactions,
+    ],
+    extraOpeningAuras: gear.openingAuras,
     /*
      * THE POOLS HAVE TO KNOW ABOUT THE BUFFS, and nothing else does.
      * Health and mana are sized once from a stats snapshot, so Power Word:

@@ -72,6 +72,12 @@ def _metric(gain: float, outcome: str = "better", metric_id: str = "dps") -> dic
     }]}
 
 
+_ASSUMED: dict[str, Any] = {
+    "slot": "trinket1", "source": "Heart of Wyrmthalak", "kind": "Equip", "text": "Procs.", "reason": "No.",
+    "rule": "flame-lash", "assumption": "assumed rate: 3 procs a minute",
+}
+
+
 def _result(
     candidate_id: int, *, gain: float = 0.02, verdict: str = "upgrade", slot: str = "chest",
     kind: str = "item", key: int | None = None, crafters: Sequence[str] = ("jason-kwon",),
@@ -84,6 +90,7 @@ def _result(
         "not_counted": {
             "gained": [{"slot": slot, "source": "Thing", "kind": "Use", "text": "Does a thing.", "reason": "No."}],
             "lost": [], "assumptions": ["an assumption"],
+            "assumed": {"gained": [_ASSUMED], "lost": []},
         },
         "outcome": outcome if computed else None,
     }
@@ -96,7 +103,7 @@ def _post_body(
     return {"slug": slug, "sheet_hash": sheet_hash, "plan": {
         "mode": "dps", "preset_id": "two_hand_arms",
         "baseline": {
-            "cache_key": _key(baseline_key), "not_counted": {"worn": [], "abilities": []},
+            "cache_key": _key(baseline_key), "not_counted": {"worn": [], "assumed": [_ASSUMED], "abilities": []},
             "metrics": metrics if computed else None,
         },
         "results": results,
@@ -163,6 +170,9 @@ async def test_each_slot_serves_every_upgrade_then_every_trade_off(client: Async
     assert best["verdict"] == "upgrade"
     assert best["metrics"][0]["comparisons"][0]["delta_low"] == pytest.approx(2.0)
     assert best["not_counted"]["gained"][0]["text"] == "Does a thing."
+    # What a number takes for granted is served with it.
+    assert best["not_counted"]["assumed"] == {"gained": [_ASSUMED], "lost": []}
+    assert member["not_counted"]["assumed"] == [_ASSUMED]
     assert member["mode"] == "dps"
     assert member["metrics"][0]["dps"] == 100.0
 

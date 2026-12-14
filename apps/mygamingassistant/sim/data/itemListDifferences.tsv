@@ -102,6 +102,10 @@ id	name	input	items.json, not in the sim data
 273297	Goblin Hammer	armor	
 273646	Half-Eaten Boots	armor	143
 273654	Crystal Thread Cloak	armor	21
+273902	Wildstalker's Spaulders	agility	22
+273902	Wildstalker's Spaulders	crit_rating	14
+273902	Wildstalker's Spaulders	intellect	6
+273902	Wildstalker's Spaulders	stamina	10
 274160	Quilrager Throwing Axe	armor	
 274418	Burrow Barricade	armor	1994
 274432	Stone Keeper Spire	armor	
