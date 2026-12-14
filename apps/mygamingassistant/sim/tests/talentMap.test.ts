@@ -27,18 +27,13 @@ describe('MGA talent ids to the engine', () => {
   });
 
   // A position match with a different name or rank count is a game change between
-  // the two datasets' builds. Each one is listed here after being looked at.
+  // the two datasets' builds. Each one is listed here after being looked at (none since the 71346 refresh).
   it('differs in name or ranks only where listed', () => {
     const differences = all.flatMap(({ file, talent }) => {
       const engine = ENGINE_TALENT_BY_ID.get(talent.id)!;
       if (engine.name === talent.name && engine.maxRank === talent.ranks.length) return [];
       return [`${file.classId}: ${talent.name} ${talent.ranks.length} -> ${engine.name} ${engine.maxRank}`];
     });
-    expect(differences).toEqual([
-      'druid: Improved Wrath 5 -> Starlight Wrath 5',
-      'druid: Improved Moonfire 2 -> Moon and Stars 2',
-      'druid: Improved Starfire 5 -> Improved Starfire 2',
-      'druid: Moonfury 5 -> Dreamstate 5',
-    ]);
+    expect(differences).toEqual([]);
   });
 });
