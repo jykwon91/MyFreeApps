@@ -276,7 +276,7 @@
 "240036":{"bind":1,"buy":255495},
 "240100":{"bind":1,"buy":400636},
 "250532":{"bind":1,"buy":7304,"crafted":[["blacksmithing",95,1252281,"Crusader's Silvered Chain Helm",[[2841,15,"Bronze Bar"],[3478,6,"Coarse Grinding Stone"],[2842,4,"Silver Bar"],[249427,4,"Pristine Leather"],[10938,6,"Lesser Magic Essence"]],"item","Plans: Crusader's Silvered Chain Helm"]]},
-"250596":{"bind":1,"buy":208170,"crafted":[["blacksmithing",300,1252345,"Enriched Thorium Leggings",[[251290,10,"Legionite Bar"],[251291,20,"Heavy Thorium Bar"],[7082,6,"Essence of Air"],[249726,3,"Azerothium Bar"]],"item","Plans: Enriched Thorium Leggings"]]},
+"250596":{"bind":1,"buy":208170,"crafted":[["blacksmithing",300,1252345,"Enriched Thorium Leggings",[[251290,10,"Legionite Bar"],[251291,12,"Heavy Thorium Bar"],[7082,6,"Essence of Air"],[249726,3,"Azerothium Bar"]],"item","Plans: Enriched Thorium Leggings"]]},
 "252516":{"bind":1,"crafted":[["leatherworking",125,1255087,"Brawler's Leather Legguards",[[2319,12,"Medium Leather"],[4233,4,"Cured Medium Hide"],[249427,8,"Pristine Leather"],[2321,3,"Fine Thread"],[1210,8,"Shadowgem"]],"item","Pattern: Brawler's Leather Legguards"]]},
 "252580":{"bind":2,"crafted":[["leatherworking",240,1254993,"Supple Scorpid Leggings",[[8170,9,"Rugged Leather"],[15408,4,"Heavy Scorpid Scale"],[14341,1,"Rune Thread"]],"item","Pattern: Supple Scorpid Leggings"]]},
 "260196":{"bind":1,"buy":30052},

@@ -294,7 +294,7 @@
 "250494":{"bind":1,"buy":4921,"crafted":[["blacksmithing",95,1252243,"Guard's Chain Leggings",[[2841,6,"Bronze Bar"],[3478,2,"Coarse Grinding Stone"],[1210,4,"Shadowgem"]],"item","Plans: Guard's Chain Leggings"]]},
 "250558":{"bind":1,"buy":6891,"crafted":[["blacksmithing",150,1252307,"Warder's Belt",[[3575,6,"Iron Bar"],[3486,2,"Heavy Grinding Stone"],[7971,2,"Black Pearl"]],"item","Plans: Warder's Belt"]]},
 "252478":{"bind":2,"crafted":[["leatherworking",255,1255029,"Blue Suede Pants",[[8170,14,"Rugged Leather"],[14341,1,"Rune Thread"],[6260,3,"Blue Dye"],[15407,1,"Cured Rugged Hide"]],"item","Pattern: Blue Suede Pants"]]},
-"252542":{"bind":1,"crafted":[["leatherworking",225,1255051,"Skycaller's Leather Bracers",[[4304,12,"Thick Leather"],[4236,4,"Cured Heavy Hide"],[249428,6,"Pristine Hide"],[8343,2,"Heavy Silken Thread"],[7070,4,"Elemental Water"],[249427,3,"Pristine Leather"]],"item","Pattern: Skycaller's Leather Bracers"]]},
+"252542":{"bind":1,"crafted":[["leatherworking",225,1255051,"Skycaller's Leather Bracers",[[4304,12,"Thick Leather"],[4236,4,"Cured Heavy Hide"],[249428,6,"Pristine Hide"],[8343,2,"Heavy Silken Thread"],[7070,2,"Elemental Water"],[249427,3,"Pristine Leather"]],"item","Pattern: Skycaller's Leather Bracers"]]},
 "252606":{"bind":2,"crafted":[["leatherworking",300,1254967,"Pristine Scorpid Leggings",[[8170,20,"Rugged Leather"],[15408,40,"Heavy Scorpid Scale"],[12810,12,"Enchanted Leather"],[15407,4,"Cured Rugged Hide"],[249429,10,"Pristine Scale"],[14341,2,"Rune Thread"],[248825,20,"Fel Leather"]],"item","Pattern: Pristine Scorpid Leggings"]]},
 "257342":{"bind":1,"buy":1454},
 "269502":{"bind":2,"buy":112596},

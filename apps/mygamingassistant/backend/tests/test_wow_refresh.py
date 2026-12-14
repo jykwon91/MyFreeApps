@@ -146,9 +146,26 @@ def test_item_pages_are_built_after_the_quests_index_they_read() -> None:
     assert steps.index("scripts.wow_quests.build") < steps.index("scripts.wow_item_pages.build")
 
 
+def test_recipe_reagent_evidence_is_fetched_before_every_reagent_reader() -> None:
+    steps = [step[0] for step in refresh.generators(art=False, hotfix_cache=Path("h"), quest_cache=Path("q"), creature_cache=Path("c"))]
+    evidence = steps.index("scripts.wow_professions.recipe_reagents")
+    for reader in ("scripts.wow_food.build", "scripts.wow_professions.build", "scripts.wow_professions.cooldowns", "scripts.wow_item_pages.build"):
+        assert evidence < steps.index(reader), reader
+
+
+def test_clear_hotfix_downloads_forgets_only_the_hotfixed_exports(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(sources, "CACHE_DIR", tmp_path)
+    (tmp_path / "1.60.1.1").mkdir()
+    for name in ("SpellReagents.hotfixes.csv", "SpellReagents.csv"):
+        (tmp_path / "1.60.1.1" / name).write_text("ID\n", encoding="utf-8")
+    sources.clear_hotfix_downloads("1.60.1.1")
+    assert sorted(p.name for p in (tmp_path / "1.60.1.1").iterdir()) == ["SpellReagents.csv"]
+
+
 @pytest.mark.parametrize("verdict", [0, 1])
-def test_apply_ends_with_the_item_check_and_takes_its_result(monkeypatch: pytest.MonkeyPatch, verdict: int) -> None:
+def test_apply_ends_with_the_item_check_and_takes_its_result(monkeypatch: pytest.MonkeyPatch, verdict: int, tmp_path: Path) -> None:
     ran: list[str] = []
+    monkeypatch.setattr(sources, "CACHE_DIR", tmp_path)
 
     def run(command: list[str], **_kwargs: object) -> subprocess.CompletedProcess[str]:
         ran.append(command[2])

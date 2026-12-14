@@ -69,7 +69,7 @@ def _int(value: object) -> int:
 def _load_teaches() -> dict[int, list[int]]:
     """Teaching spell -> [recipe spells it teaches], from the Classic Era client's EFFECT_LEARN_SPELL."""
     out: dict[int, list[int]] = defaultdict(list)
-    for r in wago_table("SpellEffect", branch=WAGO_ERA_BRANCH, build=WAGO_ERA_BUILD):
+    for r in wago_table("SpellEffect", branch=WAGO_ERA_BRANCH, build=WAGO_ERA_BUILD, hotfixes=True):
         if _int(r["Effect"]) == EFFECT_LEARN_SPELL:
             out[_int(r["SpellID"])].append(_int(r["EffectTriggerSpell"]))
     return out

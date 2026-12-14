@@ -275,7 +275,7 @@
 "250616":{"bind":2,"buy":203863,"crafted":[["blacksmithing",270,1252365,"Bold Dirk",[[12359,30,"Thorium Bar"],[7082,4,"Essence of Air"],[249726,10,"Azerothium Bar"],[8170,4,"Rugged Leather"]],"item","Plans: Bold Dirk"]]},
 "251960":{"bind":2,"buy":1493},
 "252472":{"bind":1,"crafted":[["leatherworking",235,1255043,"Mender's Leather Boots",[[4304,16,"Thick Leather"],[8172,2,"Cured Thick Hide"],[249428,8,"Pristine Hide"],[8343,2,"Heavy Silken Thread"],[5500,6,"Iridescent Pearl"],[249427,4,"Pristine Leather"]],"item","Pattern: Mender's Leather Boots"]]},
-"252536":{"bind":1,"crafted":[["leatherworking",210,1255057,"Warden's Leather Shoulders",[[4304,10,"Thick Leather"],[4236,3,"Cured Heavy Hide"],[249428,4,"Pristine Hide"],[4291,2,"Silken Thread"],[7067,3,"Elemental Earth"],[249427,2,"Pristine Leather"]],"item","Pattern: Warden's Leather Shoulders"]]},
+"252536":{"bind":1,"crafted":[["leatherworking",210,1255057,"Warden's Leather Shoulders",[[4304,10,"Thick Leather"],[4236,3,"Cured Heavy Hide"],[249428,4,"Pristine Hide"],[4291,2,"Silken Thread"],[7067,1,"Elemental Earth"],[249427,2,"Pristine Leather"]],"item","Pattern: Warden's Leather Shoulders"]]},
 "252600":{"bind":2,"crafted":[["leatherworking",270,1254973,"Charged Scorpid Leggings",[[8170,12,"Rugged Leather"],[15408,14,"Heavy Scorpid Scale"],[14341,1,"Rune Thread"],[7069,2,"Elemental Air"]],"item","Pattern: Charged Scorpid Leggings"]]},
 "260216":{"bind":1,"buy":106083},
 "270008":{"bind":1,"buy":1704},

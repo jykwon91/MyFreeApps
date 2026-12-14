@@ -278,7 +278,7 @@
 "240102":{"bind":1,"buy":527520},
 "250534":{"bind":2,"buy":16341,"crafted":[["blacksmithing",150,1252283,"Hard Gold Boots",[[3577,6,"Gold Bar"],[3859,2,"Steel Bar"],[3486,2,"Heavy Grinding Stone"],[4234,2,"Heavy Leather"]],"item","Plans: Hard Gold Boots"]]},
 "250598":{"bind":2,"buy":253534,"crafted":[["blacksmithing",300,1252347,"Champion's Legplates",[[251290,12,"Legionite Bar"],[251291,20,"Heavy Thorium Bar"],[7082,10,"Essence of Air"],[13512,2,"Flask of Supreme Power"]],"item","Plans: Champion's Legplates"]]},
-"252518":{"bind":1,"crafted":[["leatherworking",125,1255083,"Stormrider's Leather Kilt",[[2319,12,"Medium Leather"],[4233,4,"Cured Medium Hide"],[249427,8,"Pristine Leather"],[2321,3,"Fine Thread"],[249409,8,"Cerulean Dye"]],"item","Pattern: Stormrider's Leather Kilt"]]},
+"252518":{"bind":1,"crafted":[["leatherworking",125,1255083,"Stormrider's Leather Kilt",[[2319,12,"Medium Leather"],[4233,4,"Cured Medium Hide"],[249427,8,"Pristine Leather"],[2321,3,"Fine Thread"],[249409,1,"Cerulean Dye"]],"item","Pattern: Stormrider's Leather Kilt"]]},
 "252582":{"bind":2,"crafted":[["leatherworking",250,1254991,"Supple Scorpid Bracers",[[8170,7,"Rugged Leather"],[15408,2,"Heavy Scorpid Scale"],[14341,1,"Rune Thread"]],"item","Pattern: Supple Scorpid Bracers"]]},
 "270054":{"bind":1,"buy":28326},
 "270118":{"bind":1,"buy":56982},

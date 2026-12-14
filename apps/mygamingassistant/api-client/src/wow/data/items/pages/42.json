@@ -280,7 +280,7 @@
 "246058":{"bind":1,"buy":512915},
 "250538":{"bind":2,"buy":16774,"crafted":[["blacksmithing",175,1252287,"Hard Gold Gauntlet",[[3577,8,"Gold Bar"],[3859,2,"Steel Bar"],[3486,2,"Heavy Grinding Stone"]],"item","Plans: Hard Gold Gauntlet"]]},
 "250602":{"bind":2,"buy":7811,"crafted":[["blacksmithing",80,1252351,"Brass Knuckles",[[2841,6,"Bronze Bar"],[2880,4,"Weak Flux"],[3470,2,"Rough Grinding Stone"],[1210,2,"Shadowgem"],[2319,1,"Medium Leather"]],"item","Plans: Brass Knuckles"]]},
-"252458":{"bind":1,"crafted":[["leatherworking",125,1255084,"Totemic Leather Leggings",[[2319,12,"Medium Leather"],[4233,4,"Cured Medium Hide"],[249427,8,"Pristine Leather"],[2321,3,"Fine Thread"],[249410,8,"Sulfuric Acid"]],"item","Pattern: Totemic Leather Leggings"]]},
+"252458":{"bind":1,"crafted":[["leatherworking",125,1255084,"Totemic Leather Leggings",[[2319,12,"Medium Leather"],[4233,4,"Cured Medium Hide"],[249427,8,"Pristine Leather"],[2321,3,"Fine Thread"],[249410,4,"Sulfuric Acid"]],"item","Pattern: Totemic Leather Leggings"]]},
 "252522":{"bind":1,"buy":5421,"crafted":[["leatherworking",150,1255076,"Skycaller's Leather Belt",[[4234,8,"Heavy Leather"],[4233,2,"Cured Medium Hide"],[7070,1,"Elemental Water"]],"item","Pattern: Skycaller's Leather Belt"]]},
 "252586":{"bind":1,"buy":29329,"crafted":[["leatherworking",250,1254987,"Skirmisher's Mail Gauntlets",[[4304,16,"Thick Leather"],[8172,2,"Cured Thick Hide"],[3864,4,"Citrine"]],"item","Pattern: Skirmisher's Mail Gauntlets"]]},
 "263338":{"bind":1,"buy":162},

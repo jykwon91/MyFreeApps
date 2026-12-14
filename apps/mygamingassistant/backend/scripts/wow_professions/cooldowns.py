@@ -18,6 +18,7 @@ from collections.abc import Iterable, Mapping
 from scripts.wow_items.forever_items import hotfix_cache_path, load_forever_tables
 from scripts.wow_paths import WOW_DATA_DIR
 from scripts.wow_professions.build import load_spell_focus
+from scripts.wow_professions.reagents import spell_reagents
 from scripts.wow_world_map.build import write_json
 from scripts.wow_world_map.sources import WAGO_BRANCH, WAGO_BUILD, wago_table
 
@@ -136,24 +137,19 @@ def main() -> None:
     recipe_spells = frozenset(r["spell"] for data in files.values() for r in data.get("recipes", []))
     crafts = recipe_crafts(files, cooldowns)
 
-    items = {_int(r["ID"]): r for r in wago_table("ItemSparse", **kw)}
+    items = {_int(r["ID"]): r for r in wago_table("ItemSparse", **kw, hotfixes=True)}
     created = {
         _int(r["SpellID"]): _int(r["EffectItemType"])
-        for r in wago_table("SpellEffect", **kw)
+        for r in wago_table("SpellEffect", **kw, hotfixes=True)
         if _int(r["Effect"]) == CREATE_ITEM and _int(r["EffectItemType"])
     }
-    reagents = {
-        _int(r["SpellID"]): [
-            (_int(r[f"Reagent_{i}"]), _int(r[f"ReagentCount_{i}"])) for i in range(8) if _int(r[f"Reagent_{i}"]) > 0
-        ]
-        for r in wago_table("SpellReagents", **kw)
-    }
-    effects = {_int(r["ID"]): r for r in wago_table("ItemEffect", **kw)}
+    reagents = spell_reagents(wago_table("SpellReagents", **kw, hotfixes=True))
+    effects = {_int(r["ID"]): r for r in wago_table("ItemEffect", **kw, hotfixes=True)}
     crafts += item_crafts(
-        wago_table("ItemXItemEffect", **kw), effects, items, cooldowns, created, reagents, recipe_spells,
+        wago_table("ItemXItemEffect", **kw, hotfixes=True), effects, items, cooldowns, created, reagents, recipe_spells,
     )
 
-    categories = {_int(r["SpellID"]): _int(r["Category"]) for r in wago_table("SpellCategories", **kw)}
+    categories = {_int(r["SpellID"]): _int(r["Category"]) for r in wago_table("SpellCategories", **kw, hotfixes=True)}
     crafts = with_shared_cooldowns(crafts, categories)
     focus = load_spell_focus({c["spell"] for c in crafts})
     crafts = [{**craft, "focus": focus.get(craft["spell"])} for craft in crafts]

@@ -292,7 +292,7 @@
 "240078":{"bind":1,"buy":454192},
 "240142":{"bind":1,"buy":522586},
 "250510":{"bind":1,"buy":2522,"crafted":[["blacksmithing",80,1252259,"Protector's Gloves",[[2841,10,"Bronze Bar"],[3470,4,"Rough Grinding Stone"],[249410,2,"Sulfuric Acid"],[818,3,"Tigerseye"]],"item","Plans: Protector's Gloves"]]},
-"250574":{"bind":1,"buy":68385,"crafted":[["blacksmithing",250,1252323,"Prefect's Waistguard",[[12359,24,"Thorium Bar"],[7966,4,"Solid Grinding Stone"],[249432,6,"Sandpaper"],[249410,6,"Sulfuric Acid"],[13926,10,"Golden Pearl"]],"item","Plans: Prefect's Waistguard"]]},
+"250574":{"bind":1,"buy":68385,"crafted":[["blacksmithing",250,1252323,"Prefect's Waistguard",[[12359,16,"Thorium Bar"],[7966,4,"Solid Grinding Stone"],[249432,6,"Sandpaper"],[249410,6,"Sulfuric Acid"],[13926,1,"Golden Pearl"]],"item","Plans: Prefect's Waistguard"]]},
 "251534":{"bind":1,"buy":4979},
 "252430":{"bind":1,"crafted":[["leatherworking",60,1255140,"Defender's Leather Belt",[[2318,10,"Light Leather"],[4231,2,"Cured Light Hide"],[249427,2,"Pristine Leather"],[2320,1,"Coarse Thread"],[2458,1,"Elixir of Minor Fortitude"]],"item","Pattern: Defender's Leather Belt"]]},
 "252494":{"bind":1,"crafted":[["leatherworking",75,1255130,"Brawler's Leather Gloves",[[2318,12,"Light Leather"],[4231,3,"Cured Light Hide"],[249427,2,"Pristine Leather"],[2321,1,"Fine Thread"],[1210,2,"Shadowgem"]],"item","Pattern: Brawler's Leather Gloves"]]},

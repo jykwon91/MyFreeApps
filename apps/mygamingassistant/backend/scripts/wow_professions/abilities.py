@@ -99,7 +99,7 @@ def recipe_items(files: Mapping[str, Iterable[Mapping[str, Any]]]) -> dict[str, 
 
 
 def main() -> None:
-    spells = ability_spells(wago_table("SkillLineAbility"), CRAFTING_SKILL_LINES)
+    spells = ability_spells(wago_table("SkillLineAbility", hotfixes=True), CRAFTING_SKILL_LINES)
     write_json(RECIPE_SPELLS_FILE, {"spells": spells})
     print(f"wrote {len(spells)} recipe ids to {RECIPE_SPELLS_FILE}")
     files = crafting_files()

@@ -54,7 +54,7 @@ class SpecQuest:
 def _teaching_spells(specs: set[int]) -> dict[int, int]:
     """Classic Era spell that teaches a specialization -> the specialization (quests reward the teaching spell)."""
     out = {s: s for s in specs}
-    for r in wago_table("SpellEffect", branch=WAGO_ERA_BRANCH, build=WAGO_ERA_BUILD):
+    for r in wago_table("SpellEffect", branch=WAGO_ERA_BRANCH, build=WAGO_ERA_BUILD, hotfixes=True):
         if _int(r["Effect"]) == EFFECT_LEARN_SPELL and _int(r["EffectTriggerSpell"]) in specs:
             out[_int(r["SpellID"])] = _int(r["EffectTriggerSpell"])
     return out
@@ -82,7 +82,7 @@ def spec_quests(skill_line: int) -> list[SpecQuest]:
 
 def spec_records(skill_line: int, quests: list[SpecQuest], item_names: dict[int, str]) -> list[dict]:
     """The profession's specializations for the page: Forever client name, and the Classic quests that teach each."""
-    names = {_int(r["ID"]): r["Name_lang"].strip() for r in wago_table("SpellName")}
+    names = {_int(r["ID"]): r["Name_lang"].strip() for r in wago_table("SpellName", hotfixes=True)}
     out = []
     for spec in SPECIALIZATIONS.get(skill_line, ()):
         out.append({
@@ -106,7 +106,7 @@ def trainer_specs(skill_line: int, quests: list[SpecQuest]) -> dict[int, int]:
     """Recipe spell -> specialization, for recipes only that specialization's trainers teach (Classic)."""
     spec_of_npc = {npc: q.spec for q in quests for npc in q.givers}
     teaches: dict[int, list[int]] = defaultdict(list)
-    for r in wago_table("SpellEffect", branch=WAGO_ERA_BRANCH, build=WAGO_ERA_BUILD):
+    for r in wago_table("SpellEffect", branch=WAGO_ERA_BRANCH, build=WAGO_ERA_BUILD, hotfixes=True):
         if _int(r["Effect"]) == EFFECT_LEARN_SPELL:
             teaches[_int(r["SpellID"])].append(_int(r["EffectTriggerSpell"]))
     t = read_dump(cmangos_dump(), {"npc_trainer", "npc_trainer_template", "creature_template"})

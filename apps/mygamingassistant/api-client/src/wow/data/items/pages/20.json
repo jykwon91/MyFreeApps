@@ -290,7 +290,7 @@
 "240084":{"bind":1,"buy":338608},
 "240148":{"bind":1,"buy":393383},
 "250516":{"bind":1,"buy":1695,"crafted":[["blacksmithing",45,1252265,"Acolyte's Chain Belt",[[2840,12,"Copper Bar"],[3470,4,"Rough Grinding Stone"],[249427,2,"Pristine Leather"],[10940,2,"Strange Dust"]],"item","Plans: Acolyte's Chain Belt"]]},
-"250580":{"bind":1,"buy":62253,"crafted":[["blacksmithing",210,1252329,"Justicar's Pauldrons",[[3860,20,"Mithril Bar"],[7966,2,"Solid Grinding Stone"],[249432,6,"Sandpaper"],[249410,4,"Sulfuric Acid"],[7079,8,"Globe of Water"],[11139,1,"Large Glowing Shard"]],"item","Plans: Justicar's Pauldrons"]]},
+"250580":{"bind":1,"buy":62253,"crafted":[["blacksmithing",210,1252329,"Justicar's Pauldrons",[[3860,12,"Mithril Bar"],[7966,2,"Solid Grinding Stone"],[249432,6,"Sandpaper"],[249410,4,"Sulfuric Acid"],[7079,4,"Globe of Water"],[11139,1,"Large Glowing Shard"]],"item","Plans: Justicar's Pauldrons"]]},
 "252500":{"bind":1,"buy":4341,"crafted":[["leatherworking",100,1255115,"Brawler's Leather Pants",[[2319,8,"Medium Leather"],[4231,4,"Cured Light Hide"],[1210,2,"Shadowgem"]],"item","Pattern: Brawler's Leather Pants"]]},
 "252564":{"bind":1,"buy":21282,"crafted":[["leatherworking",200,1255009,"Skirmisher's Mail Boots",[[4234,8,"Heavy Leather"],[4233,2,"Cured Medium Hide"],[3864,2,"Citrine"]],"item","Pattern: Skirmisher's Mail Boots"]]},
 "260180":{"bind":1,"buy":176577},

@@ -76,6 +76,13 @@ and run it again. The game only caches items it has seen, so playing (opening
 vendors, loot, the auction house) is what fills the item list in. A generator failing stops the run: fix the cause or leave
 it for a person, and never hand-edit generated JSON.
 
+Recipes get the same treatment from wago.tools alone: every table the Professions build
+reads is the hotfixed export (`useHotfixes=1`), because Forever changes some recipes'
+reagents only by hotfix. Just before that build, `scripts.wow_professions.recipe_reagents`
+downloads SpellReagents with hotfixes again and writes `backend/data/wow/recipe_reagents.json`
+(build, URL, `fetchedAt`). CI checks every committed recipe against it and fails when it
+names another build than the pinned one, so commit it with the refresh.
+
 The talent calculator (`/wow-forever/talents`) comes from `scripts.wow_talents.build`. The
 trees are the live server's, read from Blizzard's Game Data API (`static-forever-us`), so
 the run needs `BLIZZARD_CLIENT_ID` / `BLIZZARD_CLIENT_SECRET` in `backend/.env`; `apply`

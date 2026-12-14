@@ -281,7 +281,7 @@
 "240130":{"bind":1,"buy":387455},
 "241090":{"bind":2,"buy":22219},
 "250498":{"bind":1,"buy":6372,"crafted":[["blacksmithing",125,1252247,"Veteran's Chain Helm",[[2841,8,"Bronze Bar"],[3478,2,"Coarse Grinding Stone"],[5498,6,"Small Lustrous Pearl"]],"item","Plans: Veteran's Chain Helm"]]},
-"250562":{"bind":1,"buy":79590,"crafted":[["blacksmithing",240,1252311,"Sentinel's Sabatons",[[12359,20,"Thorium Bar"],[7966,3,"Solid Grinding Stone"],[249432,4,"Sandpaper"],[249410,4,"Sulfuric Acid"],[8831,6,"Purple Lotus"],[249427,4,"Pristine Leather"]],"item","Plans: Sentinel's Sabatons"]]},
+"250562":{"bind":1,"buy":79590,"crafted":[["blacksmithing",240,1252311,"Sentinel's Sabatons",[[12359,12,"Thorium Bar"],[7966,3,"Solid Grinding Stone"],[249432,4,"Sandpaper"],[249410,4,"Sulfuric Acid"],[8831,6,"Purple Lotus"],[249427,4,"Pristine Leather"]],"item","Plans: Sentinel's Sabatons"]]},
 "252482":{"bind":2,"crafted":[["leatherworking",280,1255017,"Blue Suede Hat",[[8170,16,"Rugged Leather"],[14341,1,"Rune Thread"],[6260,4,"Blue Dye"]],"item","Pattern: Blue Suede Hat"]]},
 "252546":{"bind":2,"crafted":[["leatherworking",240,1255041,"Blue Suede Gloves",[[8170,8,"Rugged Leather"],[14341,1,"Rune Thread"],[6260,1,"Blue Dye"]],"item","Pattern: Blue Suede Gloves"]]},
 "257346":{"bind":1,"buy":2505},

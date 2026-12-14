@@ -285,7 +285,7 @@
 "239556":{"bind":1,"buy":314462},
 "240068":{"bind":1,"buy":338608},
 "250500":{"bind":1,"buy":6372,"crafted":[["blacksmithing",125,1252249,"Protector's Chain Helm",[[2841,8,"Bronze Bar"],[3478,2,"Coarse Grinding Stone"],[818,6,"Tigerseye"]],"item","Plans: Protector's Chain Helm"]]},
-"250564":{"bind":1,"buy":80206,"crafted":[["blacksmithing",240,1252313,"Prefect's Sabatons",[[12359,20,"Thorium Bar"],[7966,3,"Solid Grinding Stone"],[249432,4,"Sandpaper"],[249410,4,"Sulfuric Acid"],[13926,6,"Golden Pearl"],[249427,4,"Pristine Leather"]],"item","Plans: Prefect's Sabatons"]]},
+"250564":{"bind":1,"buy":80206,"crafted":[["blacksmithing",240,1252313,"Prefect's Sabatons",[[12359,12,"Thorium Bar"],[7966,3,"Solid Grinding Stone"],[249432,4,"Sandpaper"],[249410,4,"Sulfuric Acid"],[13926,1,"Golden Pearl"],[249427,4,"Pristine Leather"]],"item","Plans: Prefect's Sabatons"]]},
 "252484":{"bind":2,"crafted":[["leatherworking",300,1255014,"Timbermaw Tunic",[[12810,6,"Enchanted Leather"],[12804,20,"Powerful Mojo"],[12803,20,"Living Essence"],[249429,10,"Pristine Scale"],[15407,4,"Cured Rugged Hide"],[14341,10,"Rune Thread"],[248825,20,"Fel Leather"]],"item","Pattern: Timbermaw Tunic"]]},
 "252548":{"bind":1,"buy":24503,"crafted":[["leatherworking",250,1255039,"Skulker's Leather Gauntlets",[[4304,16,"Thick Leather"],[8172,2,"Cured Thick Hide"],[3182,4,"Spider's Silk"]],"item","Pattern: Skulker's Leather Gauntlets"]]},
 "268484":{"bind":1,"buy":37297},

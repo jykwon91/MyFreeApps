@@ -96,7 +96,7 @@ def unseen_gear(item_rows: list[dict[str, Any]], forever_ids: set[int]) -> list[
     )
 
 
-def _write_forever_shard(path: Path, header: dict[str, Any], shard: dict[str, Any]) -> None:
+def write_forever_shard(path: Path, header: dict[str, Any], shard: dict[str, Any]) -> None:
     """One item row and one fact per line, so a refresh diff names the items that changed."""
     def dumps(value: object) -> str:
         return json.dumps(value, ensure_ascii=False, separators=(",", ":"))
@@ -105,6 +105,17 @@ def _write_forever_shard(path: Path, header: dict[str, Any], shard: dict[str, An
     rows = ",\n".join(dumps(r) for r in shard["items"])
     facts = ",\n".join(f"{dumps(k)}:{dumps(v)}" for k, v in shard["facts"].items())
     path.write_text(f"{{{head},\n\"items\":[\n{rows}\n],\n\"facts\":{{\n{facts}\n}}}}\n", encoding="utf-8")
+
+
+def forever_shard_header(items_doc: dict[str, Any]) -> dict[str, Any]:
+    """What every Forever shard starts with: the item list's source, build and columns."""
+    return {
+        "source": items_doc["source"],
+        "clientBuild": items_doc["clientBuild"],
+        "attribution": items_doc["attribution"],
+        "columns": items_doc["columns"],
+        "craftedColumns": CRAFTED_COLUMNS,
+    }
 
 
 def _load_json(path: Path) -> Any:
@@ -119,16 +130,10 @@ def _forever(items_doc: dict[str, Any], cache_path: Path, ids: list[list[int]]) 
     crafted = crafted_by(crafting, wanted)
     facts = item_facts(forever.sparse, wanted)
     rows = {row[0]: row for row in items_doc["items"]}
-    header = {
-        "source": items_doc["source"],
-        "clientBuild": items_doc["clientBuild"],
-        "attribution": items_doc["attribution"],
-        "columns": items_doc["columns"],
-        "craftedColumns": CRAFTED_COLUMNS,
-    }
+    header = forever_shard_header(items_doc)
     PAGES_DIR.mkdir(parents=True, exist_ok=True)
     for shard, shard_ids in enumerate(ids):
-        _write_forever_shard(PAGES_DIR / f"{shard:02d}.json", header, forever_shard(shard, shard_ids, rows, facts, crafted))
+        write_forever_shard(PAGES_DIR / f"{shard:02d}.json", header, forever_shard(shard, shard_ids, rows, facts, crafted))
     print(f"Forever: {len(crafted):,} crafted, {sum(1 for f in facts.values() if f.get('buy')):,} with a vendor price")
     return {as_int(r["ID"]) for r in forever.sparse}
 

@@ -96,10 +96,10 @@ def load_enchant_points() -> dict[int, list[int]]:
     """Each enchanting spell's SpellItemEnchantment points (``EffectPointsMin_0..2``), for ``$ecN``."""
     points = {
         int(r["ID"]): [int(float(r[f"EffectPointsMin_{i}"] or 0)) for i in range(3)]
-        for r in wago_table("SpellItemEnchantment")
+        for r in wago_table("SpellItemEnchantment", hotfixes=True)
     }
     by_spell: dict[int, list[int]] = {}
-    for r in wago_table("SpellEffect"):
+    for r in wago_table("SpellEffect", hotfixes=True):
         if r["DifficultyID"] == "0" and int(r["Effect"] or 0) == EFFECT_ENCHANT_ITEM:
             if (row := points.get(int(r["EffectMiscValue_0"] or 0))) is not None:
                 by_spell.setdefault(int(r["SpellID"]), row)
