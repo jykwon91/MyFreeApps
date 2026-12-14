@@ -30,6 +30,7 @@ import { recipeSpell } from "../character/recipeSpell";
 import { characterClassId } from "../character/characterClassId";
 import { resolveHelpSpecId } from "./guildHelpSpec";
 import { guildHelpWeights } from "./guildHelpWeights";
+import { isLikeForLike } from "./isLikeForLike";
 import { bestMainStat, mainStatPoint } from "./mainStatPoint";
 import type { ClientItem } from "../../types/clientItem";
 import type { ClientItemList } from "../../types/clientItemList";
@@ -237,6 +238,7 @@ export function computeGearMatches(
           const wornClientItem = byId.get(worn.item_id);
           // A worn item we can't score (not in items.json, or random stats) would read as a bogus 100% upgrade.
           if (!wornClientItem || wornClientItem.randomSuffix) continue;
+          if (!isLikeForLike(wornClientItem, craftedClientItem)) continue; // shield <-> weapon, 1H <-> 2H change the loadout
           const wornScore = scorer.score(wornClientItem);
 
           if (upgradePct(candidateScore, wornScore) < UPGRADE_THRESHOLD_PCT) continue; // not meaningfully better
