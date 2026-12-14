@@ -14,7 +14,7 @@ export interface PreBisSpot {
 /** One way to get an item. `spot` / `instance` null = not placed in the data. */
 export type PreBisWay =
   | { kind: "boss"; mob: string; chance: number; instance: InstanceInfo; raid: boolean }
-  | { kind: "quest"; questId: number; title: string; level: number; minLevel: number; hasPage: boolean; reward: ProvenanceTag }
+  | { kind: "quest"; questId: number; title: string; level: number; minLevel: number; hasPage: boolean; reward: ProvenanceTag; raid: boolean }
   | { kind: "crafted"; craft: CraftedBy }
   | { kind: "vendor"; vendor: string; spot: PreBisSpot }
   | { kind: "reputation"; faction: string; rank: string; price: number | null; vendors: readonly { name: string; spot: PreBisSpot | null }[] }

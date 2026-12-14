@@ -8,6 +8,7 @@ import type { InstanceDrop } from "../../types/itemPages/instanceDrop";
 import type { PreBisWay } from "../../types/preBis/preBisWay";
 import type { PreBisReward } from "../../types/preBis/preBisReward";
 import type { ProvenanceTag } from "../../types/provenance/provenanceTag";
+import { INSTANCE_KIND } from "../../types/itemPages/instanceKind";
 import { FACTION } from "../../types/worldMap";
 
 function boss(drop: InstanceDrop, raid: boolean): PreBisWay {
@@ -41,9 +42,20 @@ export function itemWays(
   if (!known) return [...reputation, ...crafted.map((craft): PreBisWay => ({ kind: "crafted", craft }))];
 
   const { sources, quests, instanceDrops } = known;
-  for (const q of questsFor(quests, faction).filter((q) => !q.classes || q.classes === classId)) {
-    ways.push({ kind: "quest", questId: q.id, title: q.title, level: q.level, minLevel: q.minLevel, hasPage: q.hasPage, reward: rewardProof(q.id) });
-  }
+  const questWays = questsFor(quests, faction)
+    .filter((q) => !q.classes || q.classes === classId)
+    .map((q) => ({
+      kind: "quest" as const,
+      questId: q.id,
+      title: q.title,
+      level: q.level,
+      minLevel: q.minLevel,
+      hasPage: q.hasPage,
+      reward: rewardProof(q.id),
+      // No giver on the map, and it starts inside a raid.
+      raid: q.start?.instance?.kind === INSTANCE_KIND.raid,
+    }));
+  ways.push(...questWays.filter((way) => !way.raid));
   // A vendor that only sells at a reputation rank is listed with the rank.
   const gated = new Set(rewards.flatMap((r) => r.vendors.map((v) => v.name)));
   for (const v of sources.vendors.filter((v) => v.faction !== other && !gated.has(v.name))) {
@@ -66,6 +78,7 @@ export function itemWays(
     });
   }
   if (sources.containers.length) ways.push({ kind: "container", names: sources.containers });
+  ways.push(...questWays.filter((way) => way.raid));
   ways.push(...raid.map((d) => boss(d, true)));
   return ways;
 }
@@ -75,7 +88,7 @@ export function itemWays(
  * has no quest page and isn't counted, even when Blizzard's API still has it.
  */
 export function isPreRaidWay(way: PreBisWay): boolean {
-  if (way.kind === "quest") return way.hasPage;
+  if (way.kind === "quest") return way.hasPage && !way.raid;
   return !((way.kind === "boss" || way.kind === "drop") && way.raid);
 }
 

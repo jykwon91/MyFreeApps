@@ -31,7 +31,7 @@ export default function PreBisWayLine({ way, plan, itemId, buyable }: PreBisWayL
     return (
       <div className="space-y-1">
         <p>
-          Quest reward: {way.title} (level {way.minLevel} to pick up)
+          Quest reward{way.raid ? " (needs a raid)" : ""}: {way.title} (level {way.minLevel} to pick up)
           {steps && steps.length > 1 ? `, ${steps.length} quests in the chain` : ""} <ProvenanceBadge {...way.reward} />
         </p>
         {steps ? <PreBisQuestSteps steps={steps} /> : null}

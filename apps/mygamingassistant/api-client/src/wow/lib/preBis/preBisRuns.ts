@@ -55,7 +55,7 @@ export function preBisRuns(
         if (!into.drops.some((d) => d.itemId === itemId)) into.drops.push({ slot, itemId, name, mob: way.mob, chance: way.chance });
         into.slots.add(slot);
       }
-      if (way.kind === "quest") {
+      if (way.kind === "quest" && !way.raid) {
         const inside = new Set((chains.get(way.questId) ?? []).flatMap((s) => (s.instanceId === null ? [] : [s.instanceId])));
         for (const id of inside) {
           const instance = instances.get(id);

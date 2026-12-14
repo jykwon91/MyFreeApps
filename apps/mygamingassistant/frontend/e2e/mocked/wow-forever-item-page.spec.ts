@@ -113,6 +113,25 @@ test("a quest reward lists the quest and its giver", async ({ page }) => {
   await expect(quest.getByRole("link", { name: /^Directions to / }).first()).toBeVisible();
 });
 
+test("a quest no giver on the map offers says how it starts, with directions to the dungeon its book drops in", async ({ page }) => {
+  await page.goto("/wow-forever/items/18467");
+  await expect(page.getByRole("heading", { level: 1, name: "Royal Seal of Eldre'Thalas" })).toBeVisible();
+  const sources = howToGet(page);
+  await expect(sources).not.toContainText("isn't known yet");
+  const quest = sources.getByRole("region", { name: "Quest reward" });
+  await expect(quest).toContainText("Harnessing Shadows");
+  await expect(quest).toContainText("Starts from Harnessing Shadows, which drops inside Dire Maul");
+  await quest.getByRole("link", { name: "Directions to Dire Maul" }).click();
+  await expect(page).toHaveURL(/\/wow-forever\/map\?to=pt%3A.+&dir=1/);
+});
+
+test("a quest whose giver only comes out for an event names the event", async ({ page }) => {
+  await page.goto("/wow-forever/items/19969");
+  await expect(page.getByRole("heading", { level: 1, name: "Nat Pagle's Extreme Anglin' Boots" })).toBeVisible();
+  const quest = howToGet(page).getByRole("region", { name: "Quest reward" });
+  await expect(quest).toContainText("From Fishbot 5000, only during the Stranglethorn Fishing Extravaganza");
+});
+
 test("a Classic item Forever hasn't shown yet says so and offers a search", async ({ page }) => {
   await page.goto("/wow-forever/items/913");
   await expect(page.getByTestId("item-not-found")).toBeVisible();
@@ -133,7 +152,7 @@ test("an unknown item id is not found", async ({ page }) => {
 
 test("fits a 375px phone with no sideways scrolling", async ({ page }) => {
   await page.setViewportSize(PHONE);
-  for (const id of [11815, 13047, 14152, 913]) {
+  for (const id of [11815, 13047, 14152, 913, 18467]) {
     await page.goto(`/wow-forever/items/${id}`);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await expect(page.getByTestId("item-page-skeleton")).toHaveCount(0);

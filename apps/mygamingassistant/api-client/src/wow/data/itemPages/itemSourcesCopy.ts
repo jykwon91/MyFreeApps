@@ -39,5 +39,14 @@ export const ITEM_SOURCES_COPY = {
   factionOnly: (faction: Faction) => `${FACTION_NAME[faction]} only.`,
   questTitle: (title: string) => `“${title}”`,
   questFrom: (giver: string, place: string) => `From ${giver}, ${place}`,
+  questFromInside: (giver: string, instance: string) => `From ${giver}, inside ${instance}`,
+  questFromItemInside: (item: string, instance: string) => `Starts from ${item}, which drops inside ${instance}`,
+  questFromItemDrop: (item: string, mob: string, place: string) => `Starts from ${item}, dropped by ${mob} — ${place}`,
+  questFromItemQuest: (item: string, quest: string) => `Starts from ${item}, the reward of “${quest}”`,
+  questFromItem: (item: string) => `Starts from ${item} — the Classic data doesn't say where it drops`,
+  questFromEvent: (giver: string, event: string) => `From ${giver}, only during the ${event}`,
+  questFromUnplaced: (giver: string, area: string) =>
+    `From ${giver}${area ? ` (${area})` : ""} — our map can't place where they stand`,
+  questFromNobody: (area: string) => `The Classic data names no one who offers it${area ? ` — it's a ${area} quest` : ""}`,
   inInstance: (instance: string, levelText: string) => `In ${instance} · ${levelText}`,
 } as const;

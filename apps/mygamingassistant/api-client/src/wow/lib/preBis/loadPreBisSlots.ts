@@ -62,7 +62,7 @@ export async function loadPreBisSlots(ranking: GearRanking, settings: GearSettin
     const found = sources.recipe(itemId);
     const known = {
       sources: found,
-      quests: found.quests.map((q) => ({ ...q, minLevel: q.level, classes: "", hasPage: true })),
+      quests: found.quests.map((q) => ({ ...q, minLevel: q.level, classes: "", hasPage: true, start: null })),
       instanceDrops: sources.recipeInstanceDrops(itemId),
       moreInstanceDrops: 0,
     };

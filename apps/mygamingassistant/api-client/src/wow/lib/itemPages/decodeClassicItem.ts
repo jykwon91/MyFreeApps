@@ -1,9 +1,11 @@
+import { createInstanceDecoder } from "../../data/instanceDecode";
 import { createInstanceDropDecoder } from "../../data/instanceDropDecode";
 import { createSourceLookup } from "../../data/sourceDecode";
 import { createSpotDecoder } from "../../data/spotDecode";
 import type { ClassicItemShardFile } from "../../types/itemPages/classicItemShardFile";
 import type { ItemPageSources } from "../../types/itemPages/itemPageSources";
 import type { ItemQuest } from "../../types/itemPages/itemQuest";
+import { decodeQuestStart } from "./decodeQuestStart";
 
 /** "cmangos/classic-db@ec4f596" for the footnote. */
 export function classicSourceName(file: Pick<ClassicItemShardFile, "source">): string {
@@ -13,7 +15,8 @@ export function classicSourceName(file: Pick<ClassicItemShardFile, "source">): s
 /**
  * One item's Classic sources from its shard. Vendors, open-world drops and
  * containers decode with the food pages' decoder; quests keep their level to
- * pick up and class; dungeon / raid drops get their instance.
+ * pick up, class and how they start when no giver is on the map; dungeon /
+ * raid drops get their instance.
  */
 export function decodeClassicItem(file: ClassicItemShardFile, itemId: number): ItemPageSources {
   const raw = file.items[String(itemId)];
@@ -25,12 +28,16 @@ export function decodeClassicItem(file: ClassicItemShardFile, itemId: number): I
     recipes: {},
     reagents: raw ? { [String(itemId)]: raw } : {},
   });
-  const instanceDrops = createInstanceDropDecoder(file.instances, createSpotDecoder(file.zones, file.territory).spotAt);
+  const { spotAt } = createSpotDecoder(file.zones, file.territory);
+  const instanceDrops = createInstanceDropDecoder(file.instances, spotAt);
+  const instance = createInstanceDecoder(file.instances, spotAt);
 
   const quests = (raw?.quests ?? []).flatMap((id): ItemQuest[] => {
     const quest = lookup.quest(id);
     const row = file.quests[String(id)];
-    return quest && row ? [{ ...quest, minLevel: Number(row[5]), classes: String(row[6] ?? ""), hasPage: row[7] === true }] : [];
+    if (!quest || !row) return [];
+    const start = decodeQuestStart(row[8], instance, spotAt);
+    return [{ ...quest, minLevel: Number(row[5]), classes: String(row[6] ?? ""), hasPage: row[7] === true, start }];
   });
   return {
     // Quests are listed once, below, with their level to pick up and class.

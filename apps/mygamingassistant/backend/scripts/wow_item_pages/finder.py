@@ -142,6 +142,24 @@ class ItemSourceFinder(ClassicSources):
             self.instances.update(int(row[4]) for row in found["mobs"])
         return found
 
+    def sole_instance(self, item: int) -> int | None:
+        """The one dungeon or raid every mob that drops it stands in, shared drop pools counted; None when it drops elsewhere too.
+
+        A pool most of a dungeon's bosses share (Dire Maul's books) is skipped as a world drop for the item's own
+        page, but it still says where an item that starts a quest comes from.
+        """
+        npcs = set(self._npc_chances(item)) | {
+            npc
+            for pool in self._pools_of.get(item, set())
+            for loot_id in self._pool_users.get(pool, set())
+            for npc in self._loot_owners.get(loot_id, [])
+        }
+        maps = {m for npc in npcs for m in self._maps_of(self._npcs[npc])}
+        if len(maps) != 1:
+            return None
+        (only,) = maps
+        return only if self._instance_types.get(only) in (INSTANCE_DUNGEON, INSTANCE_RAID) else None
+
     def item_sources(self, item: int) -> dict[str, object]:
         """Everything Classic knows about getting it; empty sources left out."""
         record: dict[str, object] = {
@@ -177,11 +195,12 @@ def instance_rows(dungeon_doc: Mapping[str, Any], map_names: Mapping[int, str], 
 
 
 def quest_rows(quest_doc: Mapping[str, Any], quest_ids: set[int], page_ids: set[int]) -> dict[int, list[Any]]:
-    """Quest id -> [id, title, level, side, givers, minLevel, classes, hasPage] for quests the World Map places a giver for.
+    """Quest id -> [id, title, level, side, givers, minLevel, classes, hasPage, start] for quests the World Map places a giver for.
 
     The first five columns are the food pages' quest row (``sourceDecode.ts`` reads them). ``hasPage`` is whether the
     quest has a page of its own (``page_ids``: the quests the Quests data lists by name), so an item page links only
-    the quests that open; Classic-only quests (the Ahn'Qiraj war effort, the Naxxramas tier sets) have none.
+    the quests that open; Classic-only quests (the Ahn'Qiraj war effort, the Naxxramas tier sets) have none. ``start``
+    is None: a placed giver is how these start (``quest_starts`` writes it for quests with none).
     """
     qc, gc = quest_doc["questColumns"], quest_doc["giverColumns"]
     giver_columns = ["type", "entry", "name", "zone", "subzone", "x", "y", "faction"]
@@ -195,7 +214,7 @@ def quest_rows(quest_doc: Mapping[str, Any], quest_ids: set[int], page_ids: set[
     for q in quest_doc["quests"]:
         row = dict(zip(qc, q))
         if row["id"] in quest_ids and givers.get(row["id"]):
-            out[row["id"]] = [row["id"], row["title"], row["level"], row["side"], givers[row["id"]], row["minLevel"], row["classes"], row["id"] in page_ids]
+            out[row["id"]] = [row["id"], row["title"], row["level"], row["side"], givers[row["id"]], row["minLevel"], row["classes"], row["id"] in page_ids, None]
     return out
 
 
@@ -214,13 +233,17 @@ def load_finder(
     wanted: set[int],
     extra_tables: frozenset[str] = frozenset(),
     skip_world_pools: bool = True,
+    quest_starters: bool = False,
 ) -> LoadedFinder:
     """Reads cmangos classic-db and the client's Map / DungeonEncounter tables into a finder for ``wanted`` items.
 
     ``skip_world_pools=False`` counts the shared world-drop pools in each chance (the true chance per kill),
-    for callers asking about materials rather than a mob's own gear.
+    for callers asking about materials rather than a mob's own gear. ``quest_starters`` also answers for every
+    item that starts a quest (``item_template.startquest``), so a quest page can say where its starter drops.
     """
-    tables = read_dump(cmangos_dump(), set(FINDER_TABLES | extra_tables))
+    tables = read_dump(cmangos_dump(), set(FINDER_TABLES | extra_tables | ({"item_template"} if quest_starters else set())))
+    if quest_starters:
+        wanted = wanted | {as_int(r["entry"]) for r in tables["item_template"] if as_int(r["startquest"]) > 0}
     maps = wago_table("Map")
     instance_types = {as_int(r["ID"]): as_int(r["InstanceType"]) for r in maps}
     map_names = {as_int(r["ID"]): str(r["MapName_lang"]) for r in maps}
