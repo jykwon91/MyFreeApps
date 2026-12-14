@@ -59,7 +59,7 @@ export function decodeGearData(facts: GearFactsFile, classic: GearSourcesFile): 
     push(sources, id, { kind: "crafted", profession, skill });
   }
   for (const [id, rows] of Object.entries(classic.quests)) {
-    for (const [title, minLevel, questLevel, side, classes] of rows) {
+    for (const [title, minLevel, questLevel, side, classes, listed] of rows) {
       push(sources, id, {
         kind: "quest",
         title,
@@ -67,6 +67,7 @@ export function decodeGearData(facts: GearFactsFile, classic: GearSourcesFile): 
         questLevel,
         side: sideOf(side),
         classes: classes === "" ? [] : classes.split(","),
+        hasPage: listed !== false,
       });
     }
   }

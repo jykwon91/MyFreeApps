@@ -84,17 +84,22 @@ export function itemWays(
 }
 
 /**
- * A way that doesn't need a raid. A quest the Forever client doesn't list (the Ahn'Qiraj war effort, tier sets)
- * has no quest page and isn't counted, even when Blizzard's API still has it.
+ * A quest the Forever client doesn't list (the Ahn'Qiraj war effort, tier sets): it has no quest page and isn't
+ * counted, even when Blizzard's API still has it.
  */
+export function isUnlistedQuest(from: { kind: string; hasPage?: boolean }): boolean {
+  return from.kind === "quest" && !from.hasPage;
+}
+
+/** A way that doesn't need a raid, and isn't a quest Forever doesn't list. */
 export function isPreRaidWay(way: PreBisWay): boolean {
-  if (way.kind === "quest") return way.hasPage && !way.raid;
+  if (way.kind === "quest") return !isUnlistedQuest(way) && !way.raid;
   return !((way.kind === "boss" || way.kind === "drop") && way.raid);
 }
 
 /** Why an item that scores higher than the pick was passed over. */
 export function leftOutReason(ways: readonly PreBisWay[]): string {
   if (ways.length === 0) return "no known source";
-  if (ways.every((w) => w.kind === "quest" && !w.hasPage)) return "only a quest the Forever client doesn't list";
+  if (ways.every(isUnlistedQuest)) return "only a quest the Forever client doesn't list";
   return "raid only";
 }

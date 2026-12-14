@@ -41,6 +41,7 @@ from scripts.wow_item_pages.quest_starts import QUEST_START_TABLES, START_COLUMN
 from scripts.wow_item_pages.shards import SHARD_COUNT, classic_shard, forever_shard, split
 from scripts.wow_items.forever_items import hotfix_cache_path, load_forever_item_tables
 from scripts.wow_paths import WOW_DATA_DIR
+from scripts.wow_quests.page_ids import quest_page_ids
 from scripts.wow_world_map.sources import CMANGOS_COMMIT, WAGO_BUILD, wago_table
 from scripts.wow_world_map.zones import load_zones
 
@@ -59,7 +60,6 @@ UNSEEN_MIN_QUALITY = 2
 GEAR_CLASSES = frozenset({2, 4})
 
 QUEST_COLUMNS = ["id", "title", "level", "side", "givers", "minLevel", "classes", "hasPage", "start"]
-QUEST_INDEX_PATH = WOW_DATA_DIR / "quests" / "questIndex.json"
 QUEST_GIVER_COLUMNS = ["type", "entry", "name", "zone", "subzone", "x", "y", "faction"]
 
 CLASSIC_README = """# Item pages — Classic sources
@@ -141,13 +141,6 @@ def _forever(items_doc: dict[str, Any], cache_path: Path, ids: list[list[int]]) 
         write_forever_shard(PAGES_DIR / f"{shard:02d}.json", header, forever_shard(shard, shard_ids, rows, facts, crafted))
     print(f"Forever: {len(crafted):,} crafted, {sum(1 for f in facts.values() if f.get('buy')):,} with a vendor price")
     return {as_int(r["ID"]) for r in forever.sparse}
-
-
-def quest_page_ids() -> set[int]:
-    """The quests that have a page: the named rows of the Quests index (an unnamed one has no page)."""
-    index = _load_json(QUEST_INDEX_PATH)
-    name = index["columns"].index("name")  # type: ignore[index]
-    return {int(row[0]) for row in index["quests"] if row[name]}  # type: ignore[index]
 
 
 def holiday_names() -> dict[int, str]:

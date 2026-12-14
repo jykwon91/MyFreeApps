@@ -55,11 +55,14 @@ export function upgradeFor(
   if (!isEquippableSlot(candidate.slot)) return { kind: "not-equippable" };
 
   const classId = characterClassId(character.class_name);
-  if (classId && !canWear(candidate, classId, character.level)) return { kind: "cant-use" };
-
+  // Proficiencies as they'll be at the level the item needs: heavy armour is learned at 40.
+  const wearLevel = Math.max(character.level, candidate.requiredLevel);
+  if (classId && !canWear(candidate, classId, wearLevel)) return { kind: "cant-use" };
   const requires = scoring?.requiresOf(candidate.id) ?? null;
   const skills = characterSkills(character);
   if (requires && lacksSkill(requires, skills)) return { kind: "needs-skill", needs: needsText(requires) };
+  // After the profession: reaching the level alone wouldn't get them a profession item.
+  if (candidate.requiredLevel > character.level) return { kind: "needs-level", level: candidate.requiredLevel };
   const needs = unknownNeeds(requires, skills);
 
   const comparisons = equippedComparisons(candidate, character.items, itemsById, scoring);
@@ -94,7 +97,7 @@ export function buildUpgradeMap(
   return map;
 }
 
-/** A sorted copy of `items` by upgrade percentage. Non-finite scores (non-gear, can't-use) sort last. */
+/** A sorted copy of `items` by upgrade percentage. Non-finite scores (non-gear, can't-use, needs a higher level) sort last. */
 export function sortByUpgrade(
   items: readonly AuctionPrice[],
   upgradeMap: ReadonlyMap<number, AuctionUpgrade>,

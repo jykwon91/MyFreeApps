@@ -7,8 +7,8 @@ export interface GearSourcesFile {
   pvp: readonly number[];
   /** Gear only one side's vendors sell, with no other source. */
   vendorSide: Readonly<Record<string, string>>;
-  /** [title, min level, quest level, side, classes] */
-  quests: Readonly<Record<string, readonly (readonly [string, number, number, string, string])[]>>;
+  /** [title, min level, quest level, side, classes, and `false` when the Forever client doesn't list the quest] */
+  quests: Readonly<Record<string, readonly (readonly [string, number, number, string, string, false?])[]>>;
   /** [boss, dungeon map id] */
   drops: Readonly<Record<string, readonly (readonly [string, number])[]>>;
 }

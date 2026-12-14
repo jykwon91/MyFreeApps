@@ -75,6 +75,24 @@ describe("a side's gear", () => {
   });
 });
 
+describe("rewards of quests Forever doesn't list", () => {
+  const items = [1, 2, 3].map((id) => item(id, { stats: { spell_damage: id * 10 } }));
+  const unlisted = [...QUEST("Champion's Battlegear", 60), false] as const;
+  const quests = { "3": [unlisted], "2": [unlisted, QUEST("Listed", 50)] };
+  const gear = () => data({}, { quests });
+
+  it("never ranks an item only such a quest gives, and drops the quest from the others' sources", () => {
+    const neck = slot(rankPreRaid(items, gear(), PRE_RAID), "neck");
+    expect(neck.top.map((r) => r.item.id)).toEqual([2, 1]);
+    expect(neck.top[0].sources.map((s) => s.kind === "quest" && s.title)).toEqual(["Listed"]);
+  });
+
+  it("leaves it out of the leveling picks too", () => {
+    const neck = slot(rankLeveling(items, gear(), { ...PRE_RAID, view: "leveling" }, 60), "neck");
+    expect(neck.top.map((r) => r.item.id)).not.toContain(3);
+  });
+});
+
 describe("close scores: a known source wins unless the unknown one is more than CLOSE_SCORE_PCT higher", () => {
   it("is 3 percent", () => {
     expect(CLOSE_SCORE_PCT).toBe(3);
@@ -318,7 +336,7 @@ describe("availability", () => {
 
   it("never lets a source with no level pull an item down to level 1", () => {
     const apprentice = { kind: "crafted", profession: "Tailoring", skill: 40 } as const;
-    const quest = { kind: "quest", title: "Q", minLevel: 22, questLevel: 24, side: "N", classes: [] } as const;
+    const quest = { kind: "quest", title: "Q", minLevel: 22, questLevel: 24, side: "N", classes: [], hasPage: true } as const;
     const unlisted = { kind: "drop", boss: "Somebody", dungeon: null } as const;
     expect(availableFrom(item(1, { requiredLevel: 0 }), [apprentice, quest, unlisted])).toBe(22);
     // sources exist but none supply a level → may be from level 1; don't estimate
