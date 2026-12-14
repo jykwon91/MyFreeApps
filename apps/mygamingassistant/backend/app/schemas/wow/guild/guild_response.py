@@ -17,7 +17,8 @@ class GuildResponse(BaseModel):
     # None before the first. For a live guild with stored entries, len(members) + len(unlisted_members).
     roster_size: int | None
     roster_updated_at: datetime | None
-    # Roster entries not in `members`, from the roster at roster_updated_at: members + unlisted_members == roster_size.
+    # Roster entries with no member on the page, from the roster at roster_updated_at (rank, then level, then name).
+    # Empty when the entries aren't known; otherwise members + unlisted_members == roster_size.
     unlisted_members: list[GuildUnlistedMemberResponse]
     # The last roster refresh failed; the members shown are from roster_updated_at.
     refresh_failed: bool

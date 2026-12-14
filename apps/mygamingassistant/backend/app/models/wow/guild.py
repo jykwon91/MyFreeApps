@@ -39,9 +39,9 @@ class WowGuild(Base):
     name: Mapped[str] = mapped_column(String(GUILD_NAME_MAX_LENGTH), nullable=False)
     faction: Mapped[str] = mapped_column(String(10), nullable=False)
     member_count: Mapped[Optional[int]] = mapped_column(SmallInteger, nullable=True)
-    # Every entry of the last roster Blizzard sent (id, name, level, rank), exactly as listed; None before
-    # roster entries were kept. What the page shows as unlisted is derived from it (``guild_unlisted``).
-    roster_entries: Mapped[Optional[list[dict[str, Any]]]] = mapped_column(JSONB, nullable=True)
+    # Every entry of the roster fetched at ``fetched_at`` (id, name, level, rank), as Blizzard listed them; read
+    # only while that is still roster_fetched_at (``guild_roster_entry_json``). None before entries were kept. What the page shows as unlisted is derived from it (``guild_unlisted``).
+    roster_entries: Mapped[Optional[dict[str, Any]]] = mapped_column(JSONB, nullable=True)
     # Last time someone looked up a member on a page; None when only the scheduler
     # has seen the guild (a member moved to it), which never makes it refreshed.
     last_viewed_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)

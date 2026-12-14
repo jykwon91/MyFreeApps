@@ -33,26 +33,26 @@ describe("guild banner footer: unlisted members", () => {
     render(
       <GuildBannerFooter
         guild={guild([
-          { name: "Fresh Recruit", level: 4, rank: 6 },
-          { name: "Tiny Alt", level: 9, rank: 5 },
+          { name: "Fresh Recruit", level: 4, rank: 6, listed_twice: false },
+          { name: "Tiny Alt", level: 9, rank: 5, listed_twice: true },
         ])}
         refetch={vi.fn()}
       />,
     );
 
-    expect(screen.getByText("2 members have no profile from Blizzard, so they're not listed.")).toBeTruthy();
+    expect(screen.getByText("2 members aren't listed: Blizzard has no profile for them yet, or it couldn't be fetched.")).toBeTruthy();
     const summary = screen.getByText("Who are they?");
     expect(summary.tagName).toBe("SUMMARY");
     expect(summary.className).toContain("min-h-[44px]");
     const items = within(screen.getByTestId("guild-unlisted")).getAllByRole("listitem", { hidden: true });
-    expect(items.map((li) => li.textContent)).toEqual(["Fresh Recruit · Level 4 · Rank 6", "Tiny Alt · Level 9 · Rank 5"]);
+    expect(items.map((li) => li.textContent)).toEqual(["Fresh Recruit · Level 4 · Rank 6", "Tiny Alt · Level 9 · Rank 5 · listed twice by Blizzard"]);
     expect(screen.getByTestId("guild-unlisted").textContent).toContain("from Blizzard's roster as of");
   });
 
   it("says so for an entry Blizzard listed without a name, and skips the parts it lacks", () => {
     render(
       <GuildBannerFooter
-        guild={guild([{ name: null, level: null, rank: null }, { name: "Guild Boss", level: null, rank: 0 }])}
+        guild={guild([{ name: null, level: null, rank: null, listed_twice: false }, { name: "Guild Boss", level: null, rank: 0, listed_twice: false }])}
         refetch={vi.fn()}
       />,
     );
@@ -66,7 +66,15 @@ describe("guild banner footer: unlisted members", () => {
     expect(screen.queryByTestId("guild-unlisted")).toBeNull();
 
     rerender(<GuildBannerFooter guild={guild([], 3)} refetch={vi.fn()} />);
-    expect(screen.getByText("3 members have no profile from Blizzard, so they're not listed.")).toBeTruthy();
+    expect(screen.getByText("3 members aren't listed: Blizzard has no profile for them yet, or it couldn't be fetched.")).toBeTruthy();
+    expect(screen.queryByTestId("guild-unlisted")).toBeNull();
+  });
+
+  it("copes with an older API that sends no unlisted_members", () => {
+    const old = { ...guild([], 3), unlisted_members: undefined } as unknown as GuildResponse;
+    render(<GuildBannerFooter guild={old} refetch={vi.fn()} />);
+
+    expect(screen.getByText(/3 members aren't listed/)).toBeTruthy();
     expect(screen.queryByTestId("guild-unlisted")).toBeNull();
   });
 });

@@ -45,7 +45,12 @@ GUILD_TRACKED_FOR: Final = timedelta(days=14)
 GUILD_ROSTER_MAX_MEMBER_FETCHES_PER_RUN: Final = 200
 # Roster ranks outside 0..this are dropped (Classic guilds have ranks 0-9).
 GUILD_RANK_MAX: Final = 99
+# A roster entry's name or level outside these is kept as unreadable (the entry still counts).
+GUILD_ROSTER_ENTRY_NAME_MAX_LENGTH: Final = 30
+GUILD_ROSTER_ENTRY_LEVEL_MAX: Final = 100
 # Blizzard 404'd the guild once; a second 404 in a row marks it gone.
+# Recorded when a fetched roster's members and unlisted entries did not add up to its size (it is not stored).
+GUILD_ROSTER_MISMATCH_ERROR: Final = "The roster's members didn't add up, so it was not stored"
 GUILD_NOT_FOUND_ERROR: Final = "Blizzard has no guild by that name"
 # Members fetched from Blizzard at once while refreshing a roster.
 GUILD_MEMBER_FETCH_CONCURRENCY: Final = 4

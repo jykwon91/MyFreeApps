@@ -7,3 +7,5 @@ class GuildUnlistedMemberResponse(BaseModel):
     name: str | None
     level: int | None
     rank: int | None
+    # Blizzard listed this character more than once; this is a repeat of an entry already counted.
+    listed_twice: bool

@@ -1,3 +1,4 @@
+import { ChevronRight } from "lucide-react";
 import { GUILD_BANNER_COPY } from "@mygamingassistant/api-client/wow/data/guild/guildBannerConfig";
 import { rankLabel } from "@mygamingassistant/api-client/wow/lib/guild/guildMembers";
 import { relativeTime } from "@mygamingassistant/api-client/wow/lib/serverStatusTime";
@@ -12,18 +13,20 @@ interface GuildUnlistedMembersProps {
 /** The roster entries with no member on the page, so the owner can see who they are. */
 export default function GuildUnlistedMembers({ members, updatedAt }: GuildUnlistedMembersProps) {
   return (
-    <details className="text-xs text-muted-foreground" data-testid="guild-unlisted">
-      <summary className="flex min-h-[44px] cursor-pointer items-center font-medium text-foreground">
+    <details className="group text-xs text-muted-foreground" data-testid="guild-unlisted">
+      <summary className="flex min-h-[44px] cursor-pointer items-center gap-1 font-medium text-foreground">
+        <ChevronRight aria-hidden className="size-4 shrink-0 transition-transform group-open:rotate-90" />
         {GUILD_BANNER_COPY.unlistedSummary}
       </summary>
-      <ul className="space-y-1 pb-1">
+      <ul className="max-h-60 space-y-1 overflow-y-auto pb-1 sm:columns-2">
         {members.map((member, index) => {
           const details = [
             member.level === null ? null : GUILD_BANNER_COPY.unlistedLevel(member.level),
             rankLabel(member.rank),
+            member.listed_twice ? GUILD_BANNER_COPY.unlistedListedTwice : null,
           ].filter((d): d is string => d !== null);
           return (
-            <li key={index} className="break-words">
+            <li key={index} className="break-inside-avoid break-words">
               <span className="font-medium text-foreground">{member.name ?? GUILD_BANNER_COPY.unlistedUnreadable}</span>
               {details.length > 0 ? ` · ${details.join(" · ")}` : null}
             </li>

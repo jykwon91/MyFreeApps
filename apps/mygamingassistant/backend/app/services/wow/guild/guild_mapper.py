@@ -14,6 +14,8 @@ from app.core.wow_guild import (
     GUILD_FACTIONS,
     GUILD_NAME_MAX_LENGTH,
     GUILD_RANK_MAX,
+    GUILD_ROSTER_ENTRY_LEVEL_MAX,
+    GUILD_ROSTER_ENTRY_NAME_MAX_LENGTH,
     GUILD_SLUG_MAX_LENGTH,
     GUILD_SLUG_PATTERN,
 )
@@ -51,10 +53,12 @@ def to_roster(raw: Any) -> GuildRoster:
         blizzard_id = as_int(character.get("id"))
         rank = as_int(as_dict(entry).get("rank"))
         rank_in_range = rank is not None and 0 <= rank <= GUILD_RANK_MAX
+        name = (as_str(character.get("name")) or "").strip()
+        level = as_int(character.get("level"))
         raw_entries.append(GuildRosterEntry(
             blizzard_character_id=blizzard_id,
-            name=as_str(character.get("name")),
-            level=as_int(character.get("level")),
+            name=name if 0 < len(name) <= GUILD_ROSTER_ENTRY_NAME_MAX_LENGTH else None,
+            level=level if level is not None and 1 <= level <= GUILD_ROSTER_ENTRY_LEVEL_MAX else None,
             rank=rank if rank_in_range else None,
         ))
         if blizzard_id is None or rank is None or not rank_in_range:

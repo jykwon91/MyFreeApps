@@ -73,7 +73,7 @@ function guild() {
     faction: "alliance",
     roster_size: 4,
     roster_updated_at: new Date(Date.now() - 2 * 3_600_000).toISOString(),
-    unlisted_members: [{ name: "Fresh Recruit", level: 4, rank: 6 }],
+    unlisted_members: [{ name: "Fresh Recruit", level: 4, rank: 6, listed_twice: false }],
     refresh_failed: false,
     refresh_failed_at: null,
     can_refresh: false,
@@ -142,7 +142,7 @@ test("the guild badge opens the guild page, and a member's name opens their char
   await expect(firsts).toContainText("first to level 60");
   await page.getByRole("tab", { name: "Roster", exact: true }).click();
   await expect(page.getByText("3 of 4 members shown")).toBeVisible();
-  await expect(page.getByText(/1 member has no profile from Blizzard/)).toBeVisible();
+  await expect(page.getByText(/1 member isn't listed: Blizzard has no profile for them yet, or it couldn't be fetched/)).toBeVisible();
   // The owner can see who the unlisted member is: name, level and rank, from the roster as of its time.
   const unlisted = page.getByTestId("guild-unlisted");
   await expect(unlisted.getByText("Fresh Recruit")).toBeHidden();

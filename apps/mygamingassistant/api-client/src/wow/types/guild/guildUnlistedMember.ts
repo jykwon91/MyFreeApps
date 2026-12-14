@@ -5,4 +5,6 @@ export interface GuildUnlistedMember {
   level: number | null;
   /** 0 = guild master; null when the entry had no usable rank. */
   rank: number | null;
+  /** Blizzard listed this character more than once; this is a repeat of an entry already counted. */
+  listed_twice: boolean;
 }

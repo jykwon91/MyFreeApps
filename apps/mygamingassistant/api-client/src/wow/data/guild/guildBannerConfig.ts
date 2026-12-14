@@ -17,10 +17,11 @@ export const GUILD_BANNER_COPY = {
   atCap: (atCap: number, members: number) => `${atCap} of ${members} at level ${MAX_LEVEL}`,
   rosterUpdated: (stale: boolean) => `Roster ${stale ? "last " : ""}updated`,
   missing: (count: number) =>
-    `${count} ${count === 1 ? "member has" : "members have"} no profile from Blizzard, so they're not listed.`,
+    `${count} ${count === 1 ? "member isn't" : "members aren't"} listed: Blizzard has no profile for them yet, or it couldn't be fetched.`,
   unlistedSummary: "Who are they?",
   unlistedLevel: (level: number) => `Level ${level}`,
   unlistedUnreadable: "Unreadable entry",
+  unlistedListedTwice: "listed twice by Blizzard",
   unlistedAsOf: "Name, level and rank are from Blizzard's roster as of",
   stale:
     "The roster refreshes every hour while someone keeps looking up its members. Look one up on Your character to start it again.",

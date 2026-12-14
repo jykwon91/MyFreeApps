@@ -6,7 +6,7 @@ transaction; these only flush.
 from __future__ import annotations
 
 import uuid
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from datetime import date, datetime
 from typing import Any
 
@@ -89,9 +89,9 @@ async def due_for_roster(
 
 
 async def record_roster(
-    db: AsyncSession, guild_id: uuid.UUID, member_count: int, at: datetime,
-    entries: list[dict[str, Any]] | None = None,
+    db: AsyncSession, guild_id: uuid.UUID, member_count: int, at: datetime, *, entries: dict[str, Any] | None,
 ) -> None:
+    """``entries`` (``entries_to_json``; None = the roster's entries aren't known) always replace the stored ones."""
     await db.execute(
         update(WowGuild)
         .where(WowGuild.id == guild_id)
@@ -156,6 +156,18 @@ def _live_members(guild_id: uuid.UUID) -> tuple[ColumnElement[bool], ...]:
 async def member_blizzard_ids(db: AsyncSession, guild_id: uuid.UUID) -> set[int]:
     """The Blizzard ids of the members ``members`` returns (for the roster apply, which has no member rows)."""
     result = await db.execute(select(WowCharacter.blizzard_character_id).where(*_live_members(guild_id)))
+    return set(result.scalars())
+
+
+async def live_character_ids(db: AsyncSession, blizzard_character_ids: Collection[int]) -> set[int]:
+    """The Blizzard ids among these of live stored characters, in any guild or none."""
+    if not blizzard_character_ids:
+        return set()
+    result = await db.execute(
+        select(WowCharacter.blizzard_character_id).where(
+            WowCharacter.blizzard_character_id.in_(list(blizzard_character_ids)), WowCharacter.gone_at.is_(None),
+        )
+    )
     return set(result.scalars())
 
 
