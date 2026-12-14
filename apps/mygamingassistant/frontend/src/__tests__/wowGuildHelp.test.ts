@@ -17,12 +17,20 @@
  */
 import { describe, expect, it } from "vitest";
 import { PROFESSION_SKILL_LINES } from "@mygamingassistant/api-client/wow/data/professions/professionSkillLines";
+import alchemyFile from "@mygamingassistant/api-client/wow/data/professions/crafting/alchemy.json";
+import blacksmithingFile from "@mygamingassistant/api-client/wow/data/professions/crafting/blacksmithing.json";
 import enchantingFile from "@mygamingassistant/api-client/wow/data/professions/crafting/enchanting.json";
+import engineeringFile from "@mygamingassistant/api-client/wow/data/professions/crafting/engineering.json";
+import firstAidFile from "@mygamingassistant/api-client/wow/data/professions/crafting/firstaid.json";
+import leatherworkingFile from "@mygamingassistant/api-client/wow/data/professions/crafting/leatherworking.json";
+import tailoringFile from "@mygamingassistant/api-client/wow/data/professions/crafting/tailoring.json";
+import { FOREVER_ITEM_SHARDS } from "@mygamingassistant/api-client/wow/data/itemPages/itemPageShards";
+import { ITEM_BIND } from "@mygamingassistant/api-client/wow/types/itemPages/itemBind";
 import { enchantEffect } from "@mygamingassistant/api-client/wow/lib/guild/enchantEffect";
 import { bestMainStat, mainStatPoint } from "@mygamingassistant/api-client/wow/lib/guild/mainStatPoint";
 import { upgradeGainLabel } from "@mygamingassistant/api-client/wow/lib/guild/upgradeGainLabel";
 import { computeEnchantMatches } from "@mygamingassistant/api-client/wow/lib/guild/guildEnchantMatches";
-import { computeGearMatches } from "@mygamingassistant/api-client/wow/lib/guild/guildGearMatches";
+import { computeGearMatches, rankGearOptions } from "@mygamingassistant/api-client/wow/lib/guild/guildGearMatches";
 import { buildHelpParams, helpFiltersFromParams } from "@mygamingassistant/api-client/wow/lib/guild/guildHelpParams";
 import { pvpWeights } from "@mygamingassistant/api-client/wow/lib/guild/pvpWeights";
 import { PAWN_CLASSIC_WEIGHTS } from "@mygamingassistant/api-client/wow/data/weights/pawnClassicWeights";
@@ -706,6 +714,65 @@ describe("computeGearMatches restrictions", () => {
     const beneficiary = makeMember("beneficiary", { class_name: "Mage", equipped: worn });
     const [m] = computeGearMatches([crafter(), beneficiary], files, makeItemList([MOCK_SASH_MAGE, MOCK_WORN_WAIST]), new Map());
     expect(m.slot.slot_label).toBe("Waist");
+  });
+});
+
+describe("computeGearMatches bind-on-pickup crafts", () => {
+  const worn = [{ slot: "WAIST", item_id: 5002, name: "Flimsy Chain Belt", item_level: 1, inventory_type: "WAIST", enchantments: [] }];
+  const tailor = (slug: string, abilityIds: number[], equipped: GuildHelpMember["equipped"] = []) => makeMember(slug, {
+    recipe_ability_ids: abilityIds,
+    professions: [{ profession_id: TAILORING_SKILL_ID, name: "Tailoring", skill: 100, max_skill: 300 }],
+    equipped,
+  });
+  const sash = TAILORING_FILE_SASH.recipes[0];
+  const bopSash: CraftRecipe = { ...sash, creates: { ...sash.creates!, bop: true } };
+  const itemList = makeItemList([MOCK_SASH_MAGE, MOCK_WORN_WAIST]);
+  const pairs = (members: GuildHelpMember[], recipes: CraftRecipe[]) =>
+    computeGearMatches(members, new Map([[TAILORING_SKILL_ID, { recipes }]]), itemList, new Map())
+      .map((m) => [m.crafter.slug, m.beneficiary.slug, m.proposed.item_id]);
+
+  it("never offers one to another member", () => {
+    const needy = makeMember("needy", { equipped: worn });
+    expect(pairs([tailor("crafter", [55423]), needy], [bopSash])).toEqual([]);
+  });
+
+  it("offers one to the member who makes it", () => {
+    expect(pairs([tailor("crafter", [55423], worn)], [bopSash])).toEqual([["crafter", "crafter", 253885]]);
+  });
+
+  it("offers a craft that doesn't bind on pickup to another member", () => {
+    const needy = makeMember("needy", { equipped: worn });
+    expect(pairs([tailor("crafter", [55423]), needy], [sash])).toEqual([["crafter", "needy", 253885]]);
+  });
+
+  it("lets the next best option take a bind-on-pickup craft's place", () => {
+    const lesser: ClientItem = { ...MOCK_SASH_MAGE, id: 253887, stats: { intellect: 2 } };
+    const lesserRecipe: CraftRecipe = { ...sash, spell: 1257369, creates: { ...sash.creates!, id: 253887 } };
+    const needy = makeMember("needy", { equipped: worn });
+    const [slot] = rankGearOptions(
+      [tailor("amy", [55423]), tailor("bob", [55424]), needy],
+      new Map([[TAILORING_SKILL_ID, { recipes: [bopSash, lesserRecipe] }]]),
+      makeItemList([MOCK_SASH_MAGE, lesser, MOCK_WORN_WAIST]),
+      new Map(),
+    );
+    expect(slot.options.map((o) => [o.crafter.slug, o.proposed.item_id])).toEqual([["bob", 253887]]);
+  });
+});
+
+describe("crafting data bind-on-pickup flags", () => {
+  it("agrees with the client's bind type on every crafted item that has item facts", async () => {
+    const binds = new Map<string, number | undefined>();
+    for (const load of Object.values(FOREVER_ITEM_SHARDS)) {
+      const { facts } = await load();
+      for (const [id, fact] of Object.entries(facts)) binds.set(id, fact.bind);
+    }
+    const files = [alchemyFile, blacksmithingFile, enchantingFile, engineeringFile, firstAidFile, leatherworkingFile, tailoringFile];
+    const recipes = files.flatMap((file) => file.recipes as unknown as CraftRecipe[]);
+    const known = recipes.flatMap((r) => (r.creates && binds.has(String(r.creates.id)) ? [r.creates] : []));
+    const wrong = known.filter((c) => (c.bop === true) !== (binds.get(String(c.id)) === ITEM_BIND.pickup));
+    expect(wrong.map((c) => c.id)).toEqual([]);
+    // Dormant Heart of the Mountain, an Enchanting craft that binds when picked up.
+    expect(known.find((c) => c.id === 249473)?.bop).toBe(true);
   });
 });
 

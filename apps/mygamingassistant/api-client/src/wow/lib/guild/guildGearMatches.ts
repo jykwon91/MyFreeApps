@@ -15,6 +15,9 @@
  * themselves wins, then the crafter's slug (alphabetical). A member's own
  * recipes count for their own gear. `rankGearOptions` keeps every option per
  * slot in that order, so a cost limit can fall back to the next best.
+ *
+ * A craft that binds when picked up can't change hands, so it's only an option
+ * for the member who makes it.
  */
 import { blizzardSlotLabel } from "./blizzardSlotLabel";
 import type { WowClassId } from "../../data/classes";
@@ -228,6 +231,7 @@ export function rankGearOptions(
       }
 
       for (const { recipe, professionId } of knownGear) {
+        if (recipe.creates!.bop && beneficiary.slug !== crafter.slug) continue;
         const createsId = recipe.creates!.id;
         const craftedClientItem = byId.get(createsId);
         if (!craftedClientItem) continue; // not in items.json — skip

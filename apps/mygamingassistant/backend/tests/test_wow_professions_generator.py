@@ -134,6 +134,14 @@ class TestBuildRecipes:
         assert motes["tool"] == {"id": ROD, "name": "Runed Copper Rod"}
         assert motes["creates"]["count"] == 3
 
+    def test_flags_a_made_item_that_binds_when_picked_up(
+        self, forever: ClientRecipes, era: ClientRecipes, items: Items, classic: ClassicTeaching,
+    ) -> None:
+        bound = Items(**{**items.__dict__, "bind_on_pickup": frozenset({GLOVES_ITEM})})
+        by_spell = {r["spell"]: r for r in build_recipes(forever, era, bound, classic)}
+        assert by_spell[GLOVES]["creates"]["bop"] is True
+        assert "bop" not in by_spell[BOLT]["creates"]
+
     def test_sorted_by_grey(self, forever: ClientRecipes, era: ClientRecipes, items: Items, classic: ClassicTeaching) -> None:
         assert [r["spell"] for r in build_recipes(forever, era, items, classic)] == [MOTES, BOLT, GLOVES]
 
