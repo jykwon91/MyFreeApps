@@ -51,7 +51,6 @@ export function discoverRoutes(
   return {
     "GET /discover/sources": () => ({ status: 200, data: sources }),
     "GET /discover": (_body, params) => discoverPage(jobsFor(jobs, params), params),
-    "GET /education": () => ({ status: 200, data: { items: [], total: 0 } }),
     "GET /profile": () => ({ status: 200, data: options.profile ?? profileRecord() }),
     "GET /skills": () => ({ status: 200, data: { items: skills, total: skills.length } }),
     "GET /work-history": () => ({ status: 200, data: { items: [], total: 0 } }),

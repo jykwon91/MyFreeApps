@@ -1,8 +1,6 @@
-import { DISCOVER_PEOPLE_MESSAGES as PEOPLE } from "@myjobhunter/api-client/constants/discoverPeopleMessages";
 import { DISCOVER_ACTION_MESSAGES as ACTIONS } from "@myjobhunter/api-client/constants/discoverMessages";
 import {
   useDismissDiscoveredJobMutation,
-  useLinkDiscoveredJobCompanyMutation,
   usePromoteDiscoveredJobMutation,
   useSaveDiscoveredJobMutation,
 } from "@myjobhunter/api-client/store/discoverApi";
@@ -19,24 +17,23 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { useDispatch } from "react-redux";
 import { Text, View } from "react-native";
-import { CARD_BUTTON_STYLE as BUTTON_STYLE, DISCOVERED_JOB_MESSAGES as MESSAGES, DISMISS_SHEET_OPTIONS, SKIP_DISMISS_REASON } from "../../constants/discoveredJob";
+import { DISCOVERED_JOB_MESSAGES as MESSAGES, DISMISS_SHEET_OPTIONS, SKIP_DISMISS_REASON } from "../../constants/discoveredJob";
 import type { DiscoveredJobCardProps } from "../../types/DiscoveredJobCardProps";
 import DismissedJobActions from "./DismissedJobActions";
 import { repeatableWriteFailure } from "@myjobhunter/api-client/utils/repeatableWriteFailure";
 
 /**
- * A discovered posting as the website's card shows it, with Open, Apply, Save, People and Dismiss (with a
+ * A discovered posting as the website's card shows it, with Open, Apply, Save and Dismiss (with a
  * reason, and Undo); in the Dismissed view, the dismissal and Open and Restore instead. An applied
  * posting is an application, not something to triage: no Dismiss, and Save stays off.
  */
-export default function DiscoveredJobCard({ job, sources, profileUpdatedAt, isScoringInFlight, onShowPeople }: DiscoveredJobCardProps) {
+export default function DiscoveredJobCard({ job, sources, profileUpdatedAt, isScoringInFlight }: DiscoveredJobCardProps) {
   const { colors, spacing, radius, fontSize } = useTheme();
   const { showToast } = useToast();
   const openLink = useOpenLink();
   const [promote, { isLoading: isPromoting, isSuccess: hasPromoted }] = usePromoteDiscoveredJobMutation();
   const [save, { isLoading: isSaving }] = useSaveDiscoveredJobMutation();
   const [dismiss, { isLoading: isDismissing }] = useDismissDiscoveredJobMutation();
-  const [linkCompany, { isLoading: isOpeningPeople }] = useLinkDiscoveredJobCompanyMutation();
   const dispatch = useDispatch<DiscoverCacheDispatch>();
   const [isChoosingReason, setIsChoosingReason] = useState(false);
   const facts = discoveredJobFacts(job, profileUpdatedAt, sources);
@@ -66,16 +63,6 @@ export default function DiscoveredJobCard({ job, sources, profileUpdatedAt, isSc
       showToast(ACTIONS.saved);
     } catch (error) {
       const message = repeatableWriteFailure(error, (refusal) => triageFailureMessage(refusal, ACTIONS.saveFailed));
-      if (message) showToast(message, "error");
-    }
-  }
-
-  async function showPeople(): Promise<void> {
-    try {
-      const company = await linkCompany(job.id).unwrap();
-      onShowPeople({ companyId: company.id, companyName: company.name, roleTitle: job.title });
-    } catch (error) {
-      const message = repeatableWriteFailure(error, (refusal) => discoverFailureMessage(refusal, PEOPLE.failed));
       if (message) showToast(message, "error");
     }
   }
@@ -136,13 +123,13 @@ export default function DiscoveredJobCard({ job, sources, profileUpdatedAt, isSc
         <DismissedJobActions job={job} />
       ) : (
         <>
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }} testID="discovered-job-triage">
+          <View style={{ flexDirection: "row", gap: spacing.sm }}>
             {applicationId ? (
-              <LoadingButton accessibilityHint={MESSAGES.opensApplication} accessibilityLabel={labelFor(MESSAGES.viewApplication)} onPress={() => router.push(`/applications/${applicationId}`)} style={BUTTON_STYLE}>
+              <LoadingButton accessibilityHint={MESSAGES.opensApplication} accessibilityLabel={labelFor(MESSAGES.viewApplication)} onPress={() => router.push(`/applications/${applicationId}`)} style={{ flex: 1 }}>
                 {MESSAGES.viewApplication}
               </LoadingButton>
             ) : (
-              <LoadingButton accessibilityLabel={labelFor(MESSAGES.apply)} disabled={hasPromoted || isSaving || isDismissing} isLoading={isPromoting} loadingText={MESSAGES.applying} onPress={apply} style={BUTTON_STYLE}>
+              <LoadingButton accessibilityLabel={labelFor(MESSAGES.apply)} disabled={hasPromoted || isSaving || isDismissing} isLoading={isPromoting} loadingText={MESSAGES.applying} onPress={apply} style={{ flex: 1 }}>
                 {MESSAGES.apply}
               </LoadingButton>
             )}
@@ -153,36 +140,35 @@ export default function DiscoveredJobCard({ job, sources, profileUpdatedAt, isSc
                 isLoading={isSaving}
                 loadingText={MESSAGES.saving}
                 onPress={keep}
-                style={BUTTON_STYLE}
+                style={{ flex: 1 }}
                 variant="secondary"
               >
                 {facts.isSaved ? MESSAGES.saved : MESSAGES.save}
               </LoadingButton>
             )}
           </View>
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }} testID="discovered-job-links">
-            {postingUrl ? (
-              <LoadingButton accessibilityLabel={labelFor(MESSAGES.open)} loadingText={MESSAGES.opening} onPress={() => openLink(postingUrl)} style={BUTTON_STYLE} variant="secondary">
-                {MESSAGES.open}
-              </LoadingButton>
-            ) : null}
-            <LoadingButton accessibilityLabel={labelFor(PEOPLE.button)} isLoading={isOpeningPeople} loadingText={PEOPLE.opening} onPress={showPeople} style={BUTTON_STYLE} variant="secondary">
-              {PEOPLE.button}
-            </LoadingButton>
-            {isApplied ? null : (
-              <LoadingButton
-                accessibilityLabel={labelFor(MESSAGES.dismiss)}
-                disabled={isTriaging}
-                isLoading={isDismissing}
-                loadingText={MESSAGES.dismissing}
-                onPress={() => setIsChoosingReason(true)}
-                style={BUTTON_STYLE}
-                variant="ghost"
-              >
-                {MESSAGES.dismiss}
-              </LoadingButton>
-            )}
-          </View>
+          {postingUrl || !isApplied ? (
+            <View style={{ flexDirection: "row", gap: spacing.sm }}>
+              {postingUrl ? (
+                <LoadingButton accessibilityLabel={labelFor(MESSAGES.open)} loadingText={MESSAGES.opening} onPress={() => openLink(postingUrl)} style={{ flex: 1 }} variant="secondary">
+                  {MESSAGES.open}
+                </LoadingButton>
+              ) : null}
+              {isApplied ? null : (
+                <LoadingButton
+                  accessibilityLabel={labelFor(MESSAGES.dismiss)}
+                  disabled={isTriaging}
+                  isLoading={isDismissing}
+                  loadingText={MESSAGES.dismissing}
+                  onPress={() => setIsChoosingReason(true)}
+                  style={{ flex: 1 }}
+                  variant="ghost"
+                >
+                  {MESSAGES.dismiss}
+                </LoadingButton>
+              )}
+            </View>
+          ) : null}
           <OptionSheet
             isOpen={isChoosingReason}
             onClose={() => setIsChoosingReason(false)}

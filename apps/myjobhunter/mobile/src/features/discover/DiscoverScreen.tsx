@@ -3,7 +3,6 @@ import { useScoringActive } from "@myjobhunter/api-client/hooks/useScoringActive
 import { useScoringWindow } from "@myjobhunter/api-client/hooks/useScoringWindow";
 import { useListDiscoverySourcesQuery } from "@myjobhunter/api-client/store/discoverApi";
 import { useGetProfileQuery } from "@myjobhunter/api-client/store/profileApi";
-import type { DiscoveryPeopleTarget } from "@myjobhunter/api-client/types/discovery/discovery-people-target";
 import type { DiscoverView } from "@myjobhunter/api-client/types/discovery/discover-view";
 import type { DiscoverySource } from "@myjobhunter/api-client/types/discovery/discovery-source";
 import { discoveredJobsFilter } from "@myjobhunter/api-client/utils/discoveredJobsFilter";
@@ -18,7 +17,6 @@ import { PAGED_LIST_MESSAGES } from "../../constants/pagedListMessages";
 import DiscoveredJobCard from "./DiscoveredJobCard";
 import DiscoverJobsSkeleton from "./DiscoverJobsSkeleton";
 import DiscoverListHeader from "./DiscoverListHeader";
-import DiscoverPeopleSheet from "./DiscoverPeopleSheet";
 import SavedSearchSheet from "./SavedSearchSheet";
 
 /**
@@ -34,8 +32,6 @@ export default function DiscoverScreen() {
   const [isSourceSheetOpen, setIsSourceSheetOpen] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
   const [editing, setEditing] = useState<DiscoverySource | null>(null);
-  // Held here, not on the card: a refetch can drop the card while its sheet is open.
-  const [peopleTarget, setPeopleTarget] = useState<DiscoveryPeopleTarget | null>(null);
   const sourcesQuery = useListDiscoverySourcesQuery();
   const sources = sourcesQuery.data;
   // A saved search removed while chosen leaves the filter on every saved search.
@@ -119,7 +115,7 @@ export default function DiscoverScreen() {
         keyExtractor={(job) => job.id}
         refreshControl={refreshControl}
         renderItem={({ item }) => (
-          <DiscoveredJobCard isScoringInFlight={isInbox && isScoringActive} job={item} onShowPeople={setPeopleTarget} profileUpdatedAt={profile?.updated_at ?? null} sources={sources ?? []} />
+          <DiscoveredJobCard isScoringInFlight={isInbox && isScoringActive} job={item} profileUpdatedAt={profile?.updated_at ?? null} sources={sources ?? []} />
         )}
         testID="discover-list"
       />
@@ -135,7 +131,6 @@ export default function DiscoverScreen() {
         value={sourceId}
       />
       {isCreating ? <SavedSearchSheet onClose={() => setIsCreating(false)} /> : null}
-      {peopleTarget ? <DiscoverPeopleSheet key={peopleTarget.companyId} onClose={() => setPeopleTarget(null)} target={peopleTarget} /> : null}
       {editing ? <SavedSearchSheet key={editing.id} onClose={() => setEditing(null)} source={editing} /> : null}
     </View>
   );
