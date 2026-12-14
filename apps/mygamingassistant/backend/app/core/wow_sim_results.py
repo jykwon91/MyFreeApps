@@ -31,6 +31,8 @@ SIM_HASH_PATTERN: Final = r"^[0-9a-f]{64}$"
 SIM_MAX_RESULTS_PER_MEMBER: Final = 3000
 SIM_MAX_CRAFTERS: Final = 1000
 SIM_MAX_EFFECTS: Final = 200
+# Crafts the simulator can't run, per slot they could go in.
+SIM_MAX_UNCOMPARED: Final = 1000
 SIM_SLUG_MAX_LENGTH: Final = 60
 SIM_NAME_MAX_LENGTH: Final = 200
 SIM_PRESET_ID_MAX_LENGTH: Final = 40

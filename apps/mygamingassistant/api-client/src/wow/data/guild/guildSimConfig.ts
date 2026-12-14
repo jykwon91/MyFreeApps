@@ -20,6 +20,9 @@ export const SIM_METRIC_NAMES: Readonly<Record<SimMetricId, string>> = {
 /** How many crafts a "judged without an effect" note names before "and N more". */
 export const SIM_NOTE_NAME_LIMIT = 3;
 
+/** How many crafts that weren't compared are named before the rest sit behind a button. */
+export const SIM_NOT_COMPARED_SHOWN = 2;
+
 export const GUILD_SIM_TEXT = {
   tag: "Simulated",
   tradeOff: "Trade-off",
@@ -40,10 +43,17 @@ export const GUILD_SIM_TEXT = {
   problem: "Couldn't load simulation results, so these are all quick picks.",
   retry: "Retry",
   retrying: "Retrying…",
-  notesSummary: (count: number) => `Notes on the simulation for ${count} members`,
+  notesSummary: (count: number) => `Notes on the simulation for ${count} ${count === 1 ? "member" : "members"}`,
   noResults: "quick picks. No simulation of their current gear yet: it changed since the last run, or something they wear can't be simulated.",
   wornEffect: (name: string, more: number) => `quick picks. The sim doesn't count an effect of ${name}${more > 0 ? ` (and ${more} more)` : ""} yet, so its numbers would be off.`,
   ability: (name: string, more: number) => `quick picks. The sim doesn't fully model ${name}${more > 0 ? ` (and ${more} more)` : ""} yet, so its numbers would be off.`,
   uncounted: (names: string) => `simulated, but some effects of these aren't counted, so they may be ranked too low: ${names}.`,
   andMore: (count: number) => `and ${count} more`,
+  assumedByChange: (names: string) => `Rests on assumptions about ${names}`,
+  assumedByWorn: (names: string) => `Every number here also assumes things about worn gear: ${names}`,
+  assumedLost: "you lose it",
+  notCompared: "Not compared, as the sim can't run",
+  notComparedNote: "not compared, as the sim can't run them, so they could be upgrades.",
+  showAll: (count: number) => `Show all ${count}`,
+  showFewer: "Show fewer",
 } as const;

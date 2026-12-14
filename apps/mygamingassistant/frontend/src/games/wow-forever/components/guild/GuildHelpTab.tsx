@@ -34,6 +34,7 @@ import type { GuildHelpSlots } from "@mygamingassistant/api-client/wow/types/gui
 import type { GuildHelpSelection } from "@mygamingassistant/api-client/wow/types/guild/guildHelpSelection";
 import type { GuildMatch } from "@mygamingassistant/api-client/wow/types/guild/guildMatch";
 import type { GuildSlotOptions } from "@mygamingassistant/api-client/wow/types/guild/guildSlotOptions";
+import type { SimMemberNote } from "@mygamingassistant/api-client/wow/types/guild/sim/simMemberNote";
 import type { HelpPriceState } from "@mygamingassistant/api-client/wow/types/guild/helpPriceState";
 
 interface GuildHelpTabProps {
@@ -70,10 +71,10 @@ export default function GuildHelpTab({ slug }: GuildHelpTabProps) {
   const sim = useMemo(() => splitSimMembers(members, simData), [members, simData]);
 
   // Every option per slot, best first. A cost limit picks from these; nothing is scored again.
-  const slots = useMemo<GuildHelpSlots>(() => {
-    if (!isReady || craftingState.files === null) return { enchant: [], gear: [] };
+  const slots = useMemo<GuildHelpSlots & { notes: SimMemberNote[] }>(() => {
+    if (!isReady || craftingState.files === null) return { enchant: [], gear: [], notes: [] };
 
-    if (itemsState.status === "loading" || gearData.status === "loading") return { enchant: [], gear: [] };
+    if (itemsState.status === "loading" || gearData.status === "loading") return { enchant: [], gear: [], notes: [] };
     const itemList = itemsState.status === "ready" ? itemsState.list : null;
 
     const enchantingFile = craftingState.files.get(PROFESSION_SKILL_LINES.enchanting);
@@ -87,7 +88,11 @@ export default function GuildHelpTab({ slug }: GuildHelpTabProps) {
         : [];
     const simulated = simSlotOptions(members, sim.simulated, craftingState.files, itemsById, crafters);
 
-    return { enchant: [...enchant, ...simulated.enchant], gear: [...gear, ...simulated.gear] };
+    return {
+      enchant: [...enchant, ...simulated.enchant],
+      gear: [...gear, ...simulated.gear],
+      notes: [...sim.notes, ...simulated.notes],
+    };
   }, [isReady, craftingState.files, members, itemsState, gearData, crafters, mode, sim]);
   const totalSlots = slots.enchant.length + slots.gear.length;
 
@@ -158,7 +163,7 @@ export default function GuildHelpTab({ slug }: GuildHelpTabProps) {
       </p>
       {mode === "pve" && simQuery.isError && <GuildSimError onRetry={simQuery.refetch} retrying={simQuery.isFetching} />}
       <GuildSimNotes
-        notes={forSlug === null ? sim.notes : sim.notes.filter((note) => note.slug === forSlug)}
+        notes={forSlug === null ? slots.notes : slots.notes.filter((note) => note.slug === forSlug)}
         members={members}
       />
       {crafterName && filtered.length > 0 && !capLoading && (

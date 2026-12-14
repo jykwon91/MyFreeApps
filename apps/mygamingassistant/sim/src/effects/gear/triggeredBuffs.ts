@@ -68,7 +68,7 @@ const SPELLCAST_SPIRIT: GearEffectRule = {
 const HARMFUL_SPELLCAST_POWER: GearEffectRule = {
   id: 'harmful-spellcast-power',
   pattern: /^Chance on harmful spellcast to increase your spell damage and healing by up to (\d+) for (\d+) sec\. This spell damage increase is doubled against Dragonkin\.$/,
-  assumption: `${CLASSIC_SERVER_ITEM_RULE}, spread over the cast time; the ${notAgainstTheBoss('Dragonkin (doubled)')}`,
+  assumption: `${CLASSIC_SERVER_ITEM_RULE}, spread over the cast time; it ${notAgainstTheBoss('Dragonkin (doubled)')}`,
   build: (match, line) => {
     const id = effectId(line, 'harmful-spellcast-power');
     const power = Number(match[1]);

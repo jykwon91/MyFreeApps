@@ -14,6 +14,7 @@ import type { CraftingRecipe } from '../types/planner/CraftingRecipe';
 import type { GameData } from '../types/planner/GameData';
 import type { GuildMemberRecipes } from '../types/planner/GuildMemberRecipes';
 import type { Unsimulatable } from '../types/planner/Unsimulatable';
+import type { UnsimulatableCraft } from '../types/planner/UnsimulatableCraft';
 
 const RECIPE_SLOT = /^Enchant (.+?) - /;
 
@@ -43,12 +44,16 @@ function recipeEnchant(spell: number): Enchant | Unsimulatable['reason'] {
   return ENCHANTS_BY_ID.get(CLIENT_ENCHANT_ID_BASE + client.id) ?? client.missing.join(' ');
 }
 
-function enchantFor(recipe: CraftingRecipe, crafters: string[]): CraftableEnchant | Unsimulatable {
+function enchantFor(recipe: CraftingRecipe, crafters: string[]): CraftableEnchant | UnsimulatableCraft {
   const enchant = recipeEnchant(recipe.spell);
-  if (typeof enchant === 'string') return { name: recipe.name, reason: enchant };
   const recipeSlots = ENGINE_SLOTS_BY_RECIPE_SLOT.get(RECIPE_SLOT.exec(recipe.name)?.[1] ?? '') ?? [];
+  const cannot = (reason: string): UnsimulatableCraft => ({
+    kind: 'enchant', name: recipe.name, reason, crafters, slots: recipeSlots,
+    enchantId: typeof enchant === 'string' ? null : enchant.id,
+  });
+  if (typeof enchant === 'string') return cannot(enchant);
   const slots = recipeSlots.filter((slot) => enchant.slots.includes(slot));
-  if (slots.length === 0) return { name: recipe.name, reason: `the sim's ${enchant.name} goes on none of its slots` };
+  if (slots.length === 0) return cannot(`the sim's ${enchant.name} goes on none of its slots`);
   // A line that can't change a fight (a resistance, a gathering skill), or that a gear effect rule
   // models in every slot it goes on, isn't a reason to leave it out.
   const unmodelled = enchant.unmodelled.filter(
@@ -57,7 +62,7 @@ function enchantFor(recipe: CraftingRecipe, crafters: string[]): CraftableEnchan
       !slots.every((slot) => gearEffectRuleFor({ ...effect, slot, origin: 'enchant', source: enchant.name })),
   );
   if (unmodelled.length > 0) {
-    return { name: recipe.name, reason: `the sim doesn't model ${unmodelled.map((effect) => `"${effect.text}"`).join(', ')}` };
+    return cannot(`the sim doesn't model ${unmodelled.map((effect) => `"${effect.text}"`).join(', ')}`);
   }
   return { spell: recipe.spell, name: recipe.name, enchantId: enchant.id, slots, crafters };
 }
@@ -65,7 +70,7 @@ function enchantFor(recipe: CraftingRecipe, crafters: string[]): CraftableEnchan
 export function guildCraftables(guild: readonly GuildMemberRecipes[], data: GameData): Craftables {
   const items = new Map<number, CraftableItem>();
   const enchants: CraftableEnchant[] = [];
-  const unsimulatable: Unsimulatable[] = [];
+  const unsimulatable: UnsimulatableCraft[] = [];
   const known = craftersBySpell(guild, data);
 
   for (const recipe of [...data.recipes].sort((a, b) => a.spell - b.spell)) {
@@ -73,7 +78,7 @@ export function guildCraftables(guild: readonly GuildMemberRecipes[], data: Game
     if (!crafters) continue;
     if (recipe.enchant) {
       const enchant = enchantFor(recipe, crafters);
-      if ('enchantId' in enchant) enchants.push(enchant);
+      if (!('reason' in enchant)) enchants.push(enchant);
       else unsimulatable.push(enchant);
     } else if (recipe.creates) {
       const { id, name, bop = false } = recipe.creates;
@@ -82,7 +87,12 @@ export function guildCraftables(guild: readonly GuildMemberRecipes[], data: Game
         const all = [...new Set([...(items.get(id)?.crafters ?? []), ...crafters])].sort();
         items.set(id, { itemId: id, name, bindsOnPickup: bop, crafters: all });
       } else if (CLIENT_ITEMS.has(id)) {
-        unsimulatable.push({ name, reason: CLIENT_ITEMS.get(id)!.missing.join(' ') });
+        // Two recipes can make one item: it is one craft, with everyone who knows either.
+        const same = unsimulatable.findIndex((craft) => craft.kind === 'item' && craft.itemId === id);
+        const [earlier] = same < 0 ? [] : unsimulatable.splice(same, 1);
+        const all = [...new Set([...(earlier?.crafters ?? []), ...crafters])].sort();
+        const reason = CLIENT_ITEMS.get(id)!.missing.join(' ');
+        unsimulatable.push({ kind: 'item', itemId: id, bindsOnPickup: bop, name, reason, crafters: all });
       }
     }
   }

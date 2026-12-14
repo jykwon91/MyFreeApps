@@ -44,7 +44,7 @@ under "on an assumption", and every result that wears it says what.
 
 - Permanent client enchants: 2057
 - Refused: 22
-- Loaded with a line the engine does not model: 773
+- Loaded with a line the engine does not model: 765
 
 ### Why enchants are refused
 
@@ -56,10 +56,10 @@ under "on an assumption", and every result that wears it says what.
 - 111: movement-speed
 - 41: caster-struck
 - 37: stealth-level
+- 15: profession-skill
 - 12: battleground-return
 - 7: enemy-spells
 - 7: loss-of-control-break
-- 7: profession-skill
 - 5: boss-control
 - 5: boss-stun
 - 5: breathing
@@ -669,15 +669,9 @@ under "on an assumption", and every result that wears it says what.
 - 800743 Stealth +2: Equip: spell 13418: Minor Stealth
 - 800763 Block +1%: Equip: spell 13462: Minor Blocking
 - 800803 Fiery Weapon: Chance on hit: spell 13897: Fiery Weapon
-- 800844 Mining +2: Equip: spell 13611: Mining
-- 800845 Herbalism +2: Equip: spell 13614: Herbalism
-- 800846 Fishing +2: Equip: spell 13615: Fishing
 - 800853 Beastslaying +6: Equip: spell 13650: Lesser Beast Slayer
 - 800854 Elemental Slayer +6: Equip: spell 13651: Lesser Elemental Slayer
 - 800863 Blocking +2%: Equip: spell 13690: Lesser Blocking
-- 800865 Skinning +5: Equip: spell 13697: Skinning
-- 800906 Mining +5: Equip: spell 13838: Advanced Mining
-- 800909 Herbalism +5: Equip: spell 13839: Advanced Herbalism
 - 800910 Increased Stealth: Equip: spell 13840: Lesser Stealth
 - 800912 Demonslaying: Chance on hit: Stunned.
 - 800923 Defense +7: Equip: spell 13922: Deflection
@@ -742,7 +736,6 @@ under "on an assumption", and every result that wears it says what.
 - 802586 Ranged Attack Power +24/Stamina +10/Hit +1%: Equip: spell 24154: Falcon's Call
 - 802588 Healing and Spell Damage +18/Spell Hit +1%: Equip: spell 24156: Presence of Sight
 - 802590 Mana Regen +4/Stamina +10/Healing Spells +24: Equip: spell 24158: Prophetic Aura
-- 802603 Eternium Line: Equip: spell 24303: Fishing
 - 802613 Threat +2%: Equip: spell 25063: Increase Threat
 - 802621 Subtlety: Equip: spell 25070: Decrease Threat
 - 802622 Dodge +1%: Equip: spell 25071: Dodge
@@ -1342,7 +1335,6 @@ under "on an assumption", and every result that wears it says what.
 - 807943 Grand Inquisitor: Chance on hit: Heal self for 350 to 450 and increases Strength by 200 for 20 sec. | Equip: spell 1232170: Grand Inquisitor
 - 807944 Poultry Precision Scope (+10 Damage): Equip: Attaches a permanent scope to a bow or gun that increases its damage by 10.
 - 808057 Poultry Precision Scope (+3% Hit): Equip: Attaches a permanent scope to a bow or gun that increases its damage by 10.
-- 808210 Skinning +10: Equip: +10 Skinning Skill
 - 808217 Revelation: Equip: spell 1248806: Revelation
 - 808220 Absorption: Equip: spell 1249072: Absorption
 - 808695 Lotus Claw: Equip: spell 1294053: Lotus Claw

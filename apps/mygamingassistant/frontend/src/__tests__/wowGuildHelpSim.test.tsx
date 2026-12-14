@@ -6,7 +6,7 @@
  * Sash" (253887); enchanting.json has "Enchant Bracer - Strength" (spell 13661).
  */
 import { describe, expect, it } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import GuildMatchCard from "@/games/wow-forever/components/guild/GuildMatchCard";
 import { PROFESSION_SKILL_LINES } from "@mygamingassistant/api-client/wow/data/professions/professionSkillLines";
@@ -21,6 +21,9 @@ import type { CraftRecipe, CraftingFile } from "@mygamingassistant/api-client/wo
 import type { GuildHelpMember } from "@mygamingassistant/api-client/wow/types/guild/guildHelpMember";
 import type { GuildSimMember } from "@mygamingassistant/api-client/wow/types/guild/sim/guildSimMember";
 import type { GuildSimOption } from "@mygamingassistant/api-client/wow/types/guild/sim/guildSimOption";
+import type { SimAssumedEffect } from "@mygamingassistant/api-client/wow/types/guild/sim/simAssumedEffect";
+import type { SimMemberNote } from "@mygamingassistant/api-client/wow/types/guild/sim/simMemberNote";
+import type { SimUncomparedCraft } from "@mygamingassistant/api-client/wow/types/guild/sim/simUncomparedCraft";
 import type { SimEffect } from "@mygamingassistant/api-client/wow/types/guild/sim/simEffect";
 import type { SimMetric } from "@mygamingassistant/api-client/wow/types/guild/sim/simMetric";
 import type { SimSlot } from "@mygamingassistant/api-client/wow/types/guild/sim/simSlot";
@@ -45,16 +48,25 @@ const dps = (gain: number, outcome: SimMetric["outcome"] = "better"): SimMetric 
 function option(candidateId: number, opts: Partial<GuildSimOption> = {}): GuildSimOption {
   return {
     kind: "item", candidate_id: candidateId, name: `Sash ${candidateId}`, crafters: ["ann"], needs: null,
-    verdict: "upgrade", metrics: [dps(0.02)], not_counted: { gained: [], lost: [], assumptions: [] },
+    verdict: "upgrade", metrics: [dps(0.02)], not_counted: { gained: [], lost: [], assumptions: [], assumed: { gained: [], lost: [] } },
     computed_at: "2026-12-14T06:00:00Z", ...opts,
   };
 }
 
+const nothingLeftOut = (changes: Partial<GuildSimMember["not_counted"]> = {}): GuildSimMember["not_counted"] => ({
+  worn: [], abilities: [], assumed: [], crafts: [], ...changes,
+});
+
 function result(slug: string, slots: [SimSlot, GuildSimOption[]][], opts: Partial<GuildSimMember> = {}): GuildSimMember {
   return {
-    slug, computed_at: "2026-12-14T06:00:00Z", not_counted: { worn: [], abilities: [] },
+    slug, computed_at: "2026-12-14T06:00:00Z", not_counted: nothingLeftOut(),
     slots: slots.map(([slot, options]) => ({ slot, tried: options.length, options, uncounted: [] })), ...opts,
   };
+}
+
+function noteText(note: SimMemberNote): string {
+  if (note.kind === "notCompared") throw new Error("not a text note");
+  return simNoteText(note);
 }
 
 const effect = (source: string): SimEffect => ({
@@ -104,18 +116,18 @@ describe("splitSimMembers", () => {
     ["has no results", result("other", [["waist", []]]), "quick picks. No simulation of their current gear yet"],
     [
       "wears an effect the sim leaves out",
-      result("bo", [["waist", []]], { not_counted: { worn: [effect("Odd Charm"), effect("Old Ring")], abilities: [] } }),
+      result("bo", [["waist", []]], { not_counted: nothingLeftOut({ worn: [effect("Odd Charm"), effect("Old Ring")] }) }),
       "doesn't count an effect of Odd Charm (and 1 more) yet",
     ],
     [
       "casts something the sim only partly does",
-      result("bo", [["waist", []]], { not_counted: { worn: [], abilities: [{ name: "Pet", reason: "Partly." }] } }),
+      result("bo", [["waist", []]], { not_counted: nothingLeftOut({ abilities: [{ name: "Pet", reason: "Partly." }] }) }),
       "doesn't fully model Pet yet",
     ],
   ])("keeps quick picks for a member who %s, and says why", (_, stored, why) => {
     const split = splitSimMembers([member("bo")], { members: [stored] });
     expect(split.simulated.size).toBe(0);
-    expect(simNoteText(split.notes[0])).toContain(why);
+    expect(noteText(split.notes[0])).toContain(why);
   });
 
   it("names the crafts judged without one of their effects", () => {
@@ -123,7 +135,7 @@ describe("splitSimMembers", () => {
     stored.slots[0].uncounted = ["One", "Two", "Three", "Four"];
     const split = splitSimMembers([member("bo")], { members: [stored] });
     expect(split.simulated.has("bo")).toBe(true);
-    expect(simNoteText(split.notes[0])).toContain("ranked too low: One, Two, Three and 1 more.");
+    expect(noteText(split.notes[0])).toContain("ranked too low: One, Two, Three and 1 more.");
   });
 });
 
@@ -184,7 +196,8 @@ describe("simSlotOptions", () => {
         { id: "survival", outcome: "worse", gain: -0.04, comparisons: [{ measure: "deaths", outcome: "same" }, { measure: "damageTaken", outcome: "worse" }] },
         { id: "threat", outcome: "better", gain: 0.031, comparisons: [{ measure: "tps", outcome: "better" }] },
       ],
-      not_counted: { gained: [effect("Sash 11")], lost: [], assumptions: ["offHand: emptied to make room", "needs Tailoring 100"] },
+      not_counted: { gained: [effect("Sash 11")], lost: [], assumptions: ["offHand: emptied to make room", "needs Tailoring 100"],
+        assumed: { gained: [], lost: [] } },
     })]]]);
     const [slot] = slotsFor([bo, ann], [stored]).gear;
     render(
@@ -197,6 +210,92 @@ describe("simSlotOptions", () => {
     expect(screen.getByTestId("guild-match-sim-assumption")).toHaveTextContent("Assumes: Off hand: emptied to make room");
     expect(screen.getByTestId("guild-match-sim-left-out")).toHaveTextContent("Not counted: Sash 11, Does a thing.");
     expect(screen.getByText("Simulated Dec 14")).toBeInTheDocument();
+  });
+});
+
+const assumed = (source: string, assumption: string): SimAssumedEffect => ({
+  ...effect(source), kind: "Equip", text: `${source} procs.`, rule: source, assumption,
+});
+
+const craft = (name: string, item: number | null, crafters = ["ann"]): SimUncomparedCraft => ({
+  slot: "waist", kind: item === null ? "enchant" : "item", name, item, crafters,
+});
+
+describe("what a simulated number rests on, and what it wasn't compared with", () => {
+  const ann = tailor("ann", 100);
+  const zed = tailor("zed", 300);
+  const bo = member("bo");
+
+  function renderCard(stored: GuildSimMember) {
+    const [slot] = slotsFor([bo, ann], [stored]).gear;
+    render(
+      <MemoryRouter>
+        <ul><GuildMatchCard pick={{ best: slot.options[0], second: null, sameGain: false, skippedBest: null }} prices={undefined} limitGold={null} /></ul>
+      </MemoryRouter>,
+    );
+  }
+
+  it("says which effects are assumed about, and on request what was assumed and from where", () => {
+    renderCard(result("bo", [["waist", [option(11, {
+      not_counted: {
+        gained: [], lost: [], assumptions: [],
+        assumed: {
+          gained: [assumed("New Charm", "assumed rate: 3 procs a minute (Classic rate, cmangos)")],
+          lost: [assumed("Old Ring", "does not apply: the bonus is against Orcs")],
+        },
+      },
+    })]]], { not_counted: nothingLeftOut({ assumed: [assumed("Worn Helm", "assumed: it never overloads")] }) }));
+
+    const change = screen.getByRole("button", { name: "Rests on assumptions about New Charm, Old Ring" });
+    const worn = screen.getByRole("button", { name: "Every number here also assumes things about worn gear: Worn Helm" });
+    expect(screen.queryByText(/procs a minute/)).not.toBeInTheDocument();
+    fireEvent.click(change);
+    fireEvent.click(worn);
+
+    expect(screen.getByText("Rate taken as 3 procs a minute (Classic rate, cmangos)")).toBeInTheDocument();
+    expect(screen.getByText("Does not apply: the bonus is against Orcs")).toBeInTheDocument();
+    expect(screen.getByText("It never overloads")).toBeInTheDocument();
+    expect(screen.getByText(/you lose it/).closest("p")).toHaveTextContent('Old Ring (you lose it): “Old Ring procs.”');
+  });
+
+  it("says nothing about assumptions where there are none", () => {
+    renderCard(result("bo", [["waist", [option(11)]]]));
+
+    expect(screen.queryByTestId("guild-sim-assumed")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("guild-sim-not-compared")).not.toBeInTheDocument();
+  });
+
+  it("names on the card the crafts for its slot the sim can't run", () => {
+    renderCard(result("bo", [["waist", [option(11)]]], { not_counted: nothingLeftOut({ crafts: [craft("Sash 12", 12)] }) }));
+
+    expect(screen.getByTestId("guild-sim-not-compared")).toHaveTextContent("Not compared, as the sim can't run:Sash 12");
+  });
+
+  it("names them in the member's note when the slot has no card", () => {
+    const stored = result("bo", [["waist", [option(11)]]], {
+      not_counted: nothingLeftOut({
+        crafts: [{ ...craft("Enchant Bracer - Strength", null), slot: "wrists" }, craft("Sash 12", 12)],
+      }),
+    });
+    const enchanter = member("ann", { professions: [{ profession_id: ENCHANTING, name: "Enchanting", skill: 200, max_skill: 300 }] });
+
+    const { enchant, gear, notes } = slotsFor([bo, ann, enchanter], [stored]);
+
+    expect(enchant).toEqual([]);
+    expect(gear[0].options[0].sim?.notCompared.map((c) => c.name)).toEqual(["Sash 12"]);
+    expect(notes).toMatchObject([
+      { slug: "bo", kind: "notCompared", slots: [{ label: "Wrist", crafts: [{ name: "Enchant Bracer - Strength", spell: 13661 }] }] },
+    ]);
+  });
+
+  it("counts only the chosen crafter's", () => {
+    const stored = result("bo", [], {
+      not_counted: nothingLeftOut({ crafts: [craft("Sash 11", 11, ["ann"]), craft("Sash 12", 12, ["zed"])] }),
+    });
+
+    const [note] = slotsFor([bo, ann, zed], [stored], [zed]).notes;
+
+    expect(note).toMatchObject({ slots: [{ crafts: [{ name: "Sash 12" }] }] });
   });
 });
 

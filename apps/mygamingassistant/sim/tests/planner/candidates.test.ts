@@ -93,7 +93,10 @@ describe('what the guild can make for a member', () => {
     const { unsimulatable } = guildCraftables([guildMate('crafter', [SPELL.minorAbsorption])], DATA);
 
     expect(unsimulatable).toEqual([
-      { name: 'Enchant Chest - Minor Absorption', reason: 'the sim doesn\'t model "spell 7445: Minor Absorption"' },
+      {
+        kind: 'enchant', name: 'Enchant Chest - Minor Absorption', crafters: ['crafter'], slots: ['chest'],
+        enchantId: expect.any(Number), reason: 'the sim doesn\'t model "spell 7445: Minor Absorption"',
+      },
     ]);
   });
 

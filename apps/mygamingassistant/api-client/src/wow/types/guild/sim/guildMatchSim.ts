@@ -1,4 +1,6 @@
+import type { SimAssumedEffect } from "./simAssumedEffect";
 import type { SimMetric } from "./simMetric";
+import type { SimNotComparedCraft } from "./simNotComparedCraft";
 import type { SimNotCounted } from "./simNotCounted";
 import type { SimVerdict } from "./simVerdict";
 
@@ -8,4 +10,8 @@ export interface GuildMatchSim {
   metrics: SimMetric[];
   notCounted: SimNotCounted;
   computedAt: string;
+  /** Worn effects every number for the member takes something for granted about. */
+  wornAssumed: SimAssumedEffect[];
+  /** Crafts for this slot the sim can't run, so none of the card's options was compared with them. */
+  notCompared: SimNotComparedCraft[];
 }

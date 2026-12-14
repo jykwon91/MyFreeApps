@@ -71,8 +71,9 @@ both numbers are in the result. `not_upgrade`: everything else.
 
 Every result carries `notCounted` (effects on the new and old item that the sim
 leaves out, those it models on an assumption, and assumptions such as a carried-over
-enchant); each member carries the same for what they wear, and the run lists
-craftables it couldn't simulate.
+enchant); each member carries the same for what they wear, plus the craftables it
+couldn't simulate that could go in one of their slots (`crafts`), which the website
+names as not compared.
 An enchanting recipe puts on the engine's enchant `src/config/craftedEnchants.ts`
 lists for it, or else the client enchant its spell applies; it is only offered when
 the sim models all of that enchant (a line an irrelevance rule matches, or a gear effect rule models, aside).

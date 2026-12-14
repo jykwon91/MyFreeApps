@@ -1,10 +1,11 @@
 import { BLIZZARD_SLOT_BY_SIM_SLOT } from "../../../data/guild/guildSimConfig";
-import { ENCHANTING_SKILL_LINE_ID } from "../../../data/guild/guildHelpConfig";
 import { blizzardSlotLabel } from "../blizzardSlotLabel";
 import { enchantSlot } from "../../../crafting/cheapestRoute";
 import { beneficiaryFor, crafterFor } from "../helpCrafter";
 import { slotOptionsFrom } from "../slotOptionsFrom";
 import { compareSimMatches } from "./compareSimMatches";
+import { indexRecipes, type IndexedRecipe } from "./indexRecipes";
+import { notComparedCrafts } from "./notComparedCrafts";
 import type { ClientItem } from "../../../types/clientItem";
 import type { CraftRecipe, CraftingFile } from "../../../types/crafting";
 import type { GuildHelpMember } from "../../../types/guild/guildHelpMember";
@@ -12,31 +13,12 @@ import type { GuildMatch, GuildMatchCrafter } from "../../../types/guild/guildMa
 import type { GuildSlotOptions } from "../../../types/guild/guildSlotOptions";
 import type { GuildSimMember } from "../../../types/guild/sim/guildSimMember";
 import type { GuildSimOption } from "../../../types/guild/sim/guildSimOption";
-
-interface Recipe {
-  recipe: CraftRecipe;
-  professionId: number;
-}
-
-/** Crafted items by item id and enchants by recipe name: how a sim result names what it tried. */
-function indexRecipes(craftingFiles: ReadonlyMap<number, Pick<CraftingFile, "recipes">>) {
-  const items = new Map<number, Recipe[]>();
-  const enchants = new Map<string, Recipe[]>();
-  for (const [professionId, file] of craftingFiles) {
-    for (const recipe of file.recipes) {
-      const entry = { recipe, professionId };
-      if (recipe.enchant) {
-        if (professionId === ENCHANTING_SKILL_LINE_ID) enchants.set(recipe.name, [entry]);
-      } else if (recipe.creates) {
-        items.set(recipe.creates.id, [...(items.get(recipe.creates.id) ?? []), entry]);
-      }
-    }
-  }
-  return { items, enchants };
-}
+import type { SimMemberNote } from "../../../types/guild/sim/simMemberNote";
+import type { SimNotComparedCraft } from "../../../types/guild/sim/simNotComparedCraft";
+import type { SimUncomparedCraft } from "../../../types/guild/sim/simUncomparedCraft";
 
 /** The wearer first, then the highest skill, then a stable order. */
-function bestCrafter(recipes: readonly Recipe[], crafters: readonly GuildHelpMember[], wearer: string) {
+function bestCrafter(recipes: readonly IndexedRecipe[], crafters: readonly GuildHelpMember[], wearer: string) {
   const found: { crafter: GuildMatchCrafter; recipe: CraftRecipe }[] = [];
   for (const member of crafters) {
     for (const { recipe, professionId } of recipes) {
@@ -60,9 +42,11 @@ function toMatch(
   option: GuildSimOption,
   member: GuildHelpMember,
   blizzardSlot: string,
-  recipes: readonly Recipe[],
+  recipes: readonly IndexedRecipe[],
   crafters: readonly GuildHelpMember[],
   itemsById: ReadonlyMap<number, ClientItem>,
+  stored: Pick<GuildSimMember, "not_counted">,
+  notCompared: SimNotComparedCraft[],
 ): GuildMatch | null {
   const knows = crafters.filter((crafter) => option.crafters.includes(crafter.slug));
   const made = bestCrafter(recipes, knows, member.slug);
@@ -95,14 +79,26 @@ function toMatch(
       metrics: option.metrics,
       notCounted: option.not_counted,
       computedAt: option.computed_at,
+      wornAssumed: stored.not_counted.assumed,
+      notCompared,
     },
   };
+}
+
+/** `${type}|${blizzard slot}`: what a card is of, for one member. */
+function uncomparedByCard(crafts: readonly SimUncomparedCraft[]) {
+  const cards = new Map<string, SimUncomparedCraft[]>();
+  for (const craft of crafts) {
+    const key = `${craft.kind === "item" ? "gear" : "enchant"}|${BLIZZARD_SLOT_BY_SIM_SLOT[craft.slot]}`;
+    cards.set(key, [...(cards.get(key) ?? []), craft]);
+  }
+  return cards;
 }
 
 /**
  * Each simulated member's options as the tab's slots, best first, one group per member, Blizzard slot and
  * type. `crafters` limits whose recipes count, as for quick picks. A main hand holds the sim's one- and
- * two-handed results together.
+ * two-handed results together. `notes` names the crafts the sim can't run for slots that have no card.
  */
 export function simSlotOptions(
   members: readonly GuildHelpMember[],
@@ -110,16 +106,28 @@ export function simSlotOptions(
   craftingFiles: ReadonlyMap<number, Pick<CraftingFile, "recipes">>,
   itemsById: ReadonlyMap<number, ClientItem>,
   crafters: readonly GuildHelpMember[] = members,
-): { enchant: GuildSlotOptions[]; gear: GuildSlotOptions[] } {
+): { enchant: GuildSlotOptions[]; gear: GuildSlotOptions[]; notes: SimMemberNote[] } {
   const index = indexRecipes(craftingFiles);
+  const chosen = new Set(crafters.map((crafter) => crafter.slug));
   const groups = new Map<string, GuildMatch[]>();
+  const notes: SimMemberNote[] = [];
   for (const member of members) {
-    for (const { slot, options } of simulated.get(member.slug)?.slots ?? []) {
+    const stored = simulated.get(member.slug);
+    if (!stored) continue;
+    const uncompared = new Map<string, SimNotComparedCraft[]>();
+    for (const [card, crafts] of uncomparedByCard(stored.not_counted.crafts)) {
+      const found = notComparedCrafts(crafts, index, chosen, itemsById);
+      if (found.length > 0) uncompared.set(card, found);
+    }
+    for (const { slot, options } of stored.slots) {
       const blizzardSlot = BLIZZARD_SLOT_BY_SIM_SLOT[slot];
       for (const option of options) {
         const recipes =
           option.kind === "item" ? index.items.get(option.candidate_id) : index.enchants.get(option.name);
-        const match = recipes && toMatch(option, member, blizzardSlot, recipes, crafters, itemsById);
+        const card = `${option.kind === "item" ? "gear" : "enchant"}|${blizzardSlot}`;
+        const match =
+          recipes &&
+          toMatch(option, member, blizzardSlot, recipes, crafters, itemsById, stored, uncompared.get(card) ?? []);
         if (!match) continue;
         const key = `${match.type}|${member.slug}|${blizzardSlot}`;
         const group = groups.get(key) ?? [];
@@ -127,10 +135,22 @@ export function simSlotOptions(
         group.push(match);
       }
     }
+    const bySlot = new Map<string, SimNotComparedCraft[]>();
+    for (const [card, crafts] of uncompared) {
+      const [type, blizzardSlot] = card.split("|");
+      if (groups.has(`${type}|${member.slug}|${blizzardSlot}`)) continue;
+      const label = blizzardSlotLabel(blizzardSlot);
+      bySlot.set(label, [...(bySlot.get(label) ?? []), ...crafts]);
+    }
+    if (bySlot.size > 0) {
+      const slots = [...bySlot].map(([label, crafts]) => ({ label, crafts }));
+      notes.push({ slug: member.slug, kind: "notCompared", slots });
+    }
   }
   const slots = [...groups.values()].map((group) => slotOptionsFrom(group.sort(compareSimMatches)));
   return {
     enchant: slots.filter((slot) => slot.options[0].type === "enchant"),
     gear: slots.filter((slot) => slot.options[0].type === "gear"),
+    notes,
   };
 }
