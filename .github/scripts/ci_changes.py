@@ -64,6 +64,8 @@ PATH_RULES: dict[str, list[str]] = {
         "apps/mygamingassistant/api-client/src/wow/data/character/recipeSpells.json",
         "apps/mygamingassistant/api-client/src/wow/data/gear/gearFacts.json",
         ".github/workflows/ci-mygamingassistant-sim.yml",
+        # The sim's tests read the scheduled run's workflow.
+        ".github/workflows/sim-mygamingassistant.yml",
     ],
     "mylanguagetutor": _web_app_rules("mylanguagetutor"),
     "myrecipes": _web_app_rules("myrecipes"),

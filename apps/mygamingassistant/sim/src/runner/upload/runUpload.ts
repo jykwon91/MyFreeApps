@@ -5,8 +5,10 @@ import type { UploadOptions } from '../../types/planner/UploadOptions';
 import type { UploadSummary } from '../../types/planner/UploadSummary';
 import type { SimMember } from '../../types/SimMember';
 import { ApiError } from '../api/ApiError';
+import { STALE_SHEET } from '../../config/simApi';
 import { openExecutor } from '../openExecutor';
 import { outputDir } from '../outputDir';
+import { selectMembers } from '../selectMembers';
 import { memberSubmission } from './memberSubmission';
 
 /**
@@ -18,14 +20,13 @@ export async function runUpload(options: UploadOptions): Promise<UploadSummary> 
   outputDir(options.out);
   const { api } = options;
   const inputs = await api.inputs();
-  const members = options.member ? inputs.members.filter((m) => m.slug === options.member) : inputs.members;
-  if (options.member && members.length === 0) throw new Error('the --member given is not in the export');
+  const members = selectMembers(inputs.members, options);
   const cache = new Map((await api.cache()).map((member) => [member.slug, member]));
   const data = loadGameData();
   const craftables = guildCraftables(inputs.guild, data);
 
   const { versions, stats, executor } = openExecutor(options.out, options.workers);
-  const totals = { posted: 0, unsimulatable: 0, computed: 0, unchanged: 0, removed: 0 };
+  const totals = { posted: 0, unsimulatable: 0, stale: 0, computed: 0, unchanged: 0, removed: 0 };
   const failures: string[] = [];
   const upload = async (member: SimMember): Promise<void> => {
     try {
@@ -42,8 +43,10 @@ export async function runUpload(options: UploadOptions): Promise<UploadSummary> 
       totals.unchanged += response.unchanged;
       totals.removed += response.removed;
     } catch (error) {
+      // Changing gear during a run is ordinary: the next run simulates the new sheet.
+      if (error instanceof ApiError && error.code === STALE_SHEET) totals.stale += 1;
       // Any other message could quote the member: only its kind is kept.
-      failures.push(error instanceof ApiError ? error.message : (error as Error).name);
+      else failures.push(error instanceof ApiError ? error.message : (error as Error).name);
     }
   };
   try {

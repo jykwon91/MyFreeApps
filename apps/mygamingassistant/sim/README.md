@@ -86,8 +86,21 @@ serves the best and second best per slot. Only numbers the website doesn't hold
 profile, the change, the engine, the item data, our code and the iteration counts.
 
 The log holds counts, timings and error codes, never a member's name or gear. A
-member whose post is refused (`stale_sheet`: they changed gear during the run) is
-counted as failed and the exit code is 1; the next run picks them up.
+member who changed gear during the run (`stale_sheet`) is counted and left for
+the next one. Any other refused post counts as failed and the exit code is 1.
+
+### The nightly run
+
+`.github/workflows/sim-mygamingassistant.yml` runs the command above against
+production every night and on demand (`gh workflow run sim-mygamingassistant.yml`),
+split over 8 jobs with `--shard <index>/<count>`, which deals the members out in
+slug order. It does nothing until the `SIM_EXPORT_TOKEN` repository secret holds
+the same value as the server's `backend/.env.docker`.
+
+A run that redoes everything (first run, or after a change to the engine, the
+item data or `src/`) takes hours; other nights only what changed is simulated.
+Each member is posted as they finish, so a job that stops part way keeps the
+members it posted. To follow a gear change or a new level 60 sooner, run it by hand.
 
 ### How long it takes
 

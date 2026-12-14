@@ -95,15 +95,40 @@ describe('runUpload', () => {
     const refusing: SimApi = {
       ...api,
       post: async () => {
-        throw new ApiError('POST', '/wow/sim-export/results', 409, 'stale_sheet');
+        throw new ApiError('POST', '/wow/sim-export/results', 409, 'unknown_cache_key');
       },
     };
 
     const summary = await runUpload({ ...few, api: refusing, out: join(dir, 'f') });
 
     expect(summary).toMatchObject({ posted: 0, members: 1 });
-    expect(summary.failures).toEqual(['POST /wow/sim-export/results: HTTP 409 stale_sheet']);
+    expect(summary.failures).toEqual(['POST /wow/sim-export/results: HTTP 409 unknown_cache_key']);
     expect(JSON.stringify(summary)).not.toContain('made-up');
+  }, 120_000);
+
+  it('leaves a member who changed gear during the run for the next one, without failing', async () => {
+    const { api } = website();
+    const changed: SimApi = {
+      ...api,
+      post: async () => {
+        throw new ApiError('POST', '/wow/sim-export/results', 409, 'stale_sheet');
+      },
+    };
+
+    const summary = await runUpload({ ...few, api: changed, out: join(dir, 'g') });
+
+    expect(summary).toMatchObject({ posted: 0, members: 1, stale: 1, failures: [] });
+  }, 120_000);
+
+  it('splits the members between shards, each posted by exactly one', async () => {
+    const slugs = ['made-up-d', 'made-up-b', 'made-up-e', 'made-up-a', 'made-up-c'];
+    const { api, posts } = website(slugs.map((slug) => memberFromPreset('two_hand_arms', { slug, talents: null })));
+
+    for (const index of [1, 2]) {
+      await runUpload({ ...few, api, out: join(dir, `shard-${index}`), shard: { index, count: 2 } });
+    }
+
+    expect(posts.map((post) => post.slug).sort()).toEqual([...slugs].sort());
   }, 120_000);
 });
 

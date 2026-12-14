@@ -6,6 +6,8 @@ export interface UploadSummary {
   readonly posted: number;
   /** Posted as not simulatable, so nothing is stored for them. */
   readonly unsimulatable: number;
+  /** Refused because their gear changed during the run. */
+  readonly stale: number;
   readonly computed: number;
   readonly unchanged: number;
   readonly removed: number;
