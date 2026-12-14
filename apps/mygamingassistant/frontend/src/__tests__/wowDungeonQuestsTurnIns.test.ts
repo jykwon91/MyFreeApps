@@ -1,6 +1,4 @@
 import { describe, expect, it } from "vitest";
-import addonLua from "../../addon/MGADungeonQuests/MGADungeonQuests.lua?raw";
-import tierZeroLua from "../../addon/MGADungeonQuests/TierZero.lua?raw";
 import hubLua from "../../addon/MGAHub/MGAHub.lua?raw";
 import addonData from "../../addon/MGADungeonQuests/Data.lua?raw";
 import turnInsData from "../../addon/MGADungeonQuests/TurnIns.lua?raw";
@@ -10,6 +8,7 @@ import { turnInsDataLua } from "@mygamingassistant/api-client/wow/lib/dungeonQue
 import { runAddonLua } from "@/test/addonLua/runAddonLua";
 import { WOW_DUNGEON_QUEST_STUBS } from "@/test/addonLua/wowDungeonQuestStubs.lua";
 import type { QuestDetailFile } from "@mygamingassistant/api-client/wow/types/quests/questDetailFile";
+import { DUNGEON_QUESTS_ADDON_CODE } from "@/test/addonLua/dungeonQuestsAddonCode";
 
 const giver = (id: number, name: string, zone: number, x: number, y: number, instance: number | null = null) =>
   ["npc", id, name, zone, "Somewhere", x, y, instance];
@@ -80,7 +79,7 @@ describe("MGA Dungeon Quests turn-ins", () => {
         ["TurnIns.lua", SPOTS],
         ["setup", `${STORMWIND}; ${LOG}; ${setup}`],
         ["MGAHub.lua", hubLua],
-        ["MGADungeonQuests.lua", addonLua], ["TierZero.lua", tierZeroLua],
+        ...DUNGEON_QUESTS_ADDON_CODE,
         ["load", 'fire("PLAYER_ENTERING_WORLD", false, true)'],
         ["clear", "clear()"],
         ["test", script],
