@@ -3,24 +3,32 @@ import type { GuildMemberRecipes } from '../types/planner/GuildMemberRecipes';
 import type { RunInputs } from '../types/planner/RunInputs';
 import type { SimMember } from '../types/SimMember';
 
-function readMembers<T>(path: string, keys: readonly string[]): { members: T[]; unavailable?: unknown[] } {
-  const file = JSON.parse(readFileSync(path, 'utf8')) as { members?: unknown; unavailable?: unknown[] };
-  if (!Array.isArray(file.members)) throw new Error(`${path} has no "members" list`);
-  for (const member of file.members as Record<string, unknown>[]) {
+function memberList<T>(value: unknown, source: string, keys: readonly string[]): T[] {
+  const members = (value as { members?: unknown } | null)?.members;
+  if (!Array.isArray(members)) throw new Error(`${source} has no "members" list`);
+  for (const member of members as Record<string, unknown>[]) {
     const missing = keys.filter((key) => !(key in member));
-    if (missing.length > 0) throw new Error(`${path}: a member lacks ${missing.join(', ')}`);
+    if (missing.length > 0) throw new Error(`${source}: a member lacks ${missing.join(', ')}`);
   }
-  return file as { members: T[]; unavailable?: unknown[] };
+  return members as T[];
 }
+
+/** The members of a `GET /wow/sim-export/members` response. */
+export const simMembers = (value: unknown, source: string): SimMember[] =>
+  memberList(value, source, ['slug', 'class_id', 'race', 'level', 'talents', 'items', 'sheet_hash']);
+
+/** The members of a `GET /wow/guilds/{slug}/help` response. */
+export const guildMembers = (value: unknown, source: string): GuildMemberRecipes[] =>
+  memberList(value, source, ['slug', 'recipe_ability_ids', 'professions', 'professions_known']);
+
+const json = (path: string) => JSON.parse(readFileSync(path, 'utf8')) as { unavailable?: unknown[] };
 
 /** The two files the operator downloads: the sim export and the guild's Help data. */
 export function readInputs(exportPath: string, guildPath: string): RunInputs {
-  const exported = readMembers<SimMember>(exportPath, ['slug', 'class_id', 'race', 'level', 'talents', 'items']);
-  const guild = readMembers<GuildMemberRecipes>(guildPath, [
-    'slug',
-    'recipe_ability_ids',
-    'professions',
-    'professions_known',
-  ]);
-  return { members: exported.members, unavailable: exported.unavailable ?? [], guild: guild.members };
+  const exported = json(exportPath);
+  return {
+    members: simMembers(exported, exportPath),
+    unavailable: exported.unavailable ?? [],
+    guild: guildMembers(json(guildPath), guildPath),
+  };
 }

@@ -1,0 +1,33 @@
+import { buildMemberProfile } from '../member/buildMemberProfile';
+import { unmodelledEffects } from '../runCheckedBatch';
+import type { GameData } from '../types/planner/GameData';
+import type { GuildMemberRecipes } from '../types/planner/GuildMemberRecipes';
+import type { Craftables } from '../types/planner/Craftables';
+import type { PreparedMember } from '../types/planner/PreparedMember';
+import type { SimMember } from '../types/SimMember';
+import { candidatesFor } from './candidates';
+import { engineGaps } from './engineGaps';
+import { roleOf } from './roleOf';
+
+/** Everything about one member's plan that needs no sampling. */
+export function prepareMember(
+  member: SimMember,
+  guild: readonly GuildMemberRecipes[],
+  craftables: Craftables,
+  data: GameData,
+): PreparedMember {
+  const built = buildMemberProfile(member);
+  if (!built.ok) return built;
+  const { slug, presetId, profile } = built;
+  const role = roleOf(presetId, profile);
+  const recipes = guild.find((candidate) => candidate.slug === slug);
+  return {
+    ok: true,
+    slug,
+    presetId,
+    profile,
+    role,
+    notCounted: { worn: unmodelledEffects(profile), abilities: engineGaps(profile, role) },
+    candidates: candidatesFor(profile, craftables, recipes, data),
+  };
+}

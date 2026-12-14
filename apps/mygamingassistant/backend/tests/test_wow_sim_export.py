@@ -99,6 +99,7 @@ async def test_it_exports_each_level_60_members_sim_inputs(
     assert response.status_code == 200
     assert response.headers["Cache-Control"] == "no-store"
     body = response.json()
+    assert body["guild_slug"] == "topdeadcenter"
     assert body["unavailable"] == []
     [member] = body["members"]
     assert len(member.pop("sheet_hash")) == 64
@@ -151,7 +152,10 @@ async def test_a_sheet_it_cannot_read_is_reported_not_skipped(
 
     body = (await _get(client)).json()
 
-    assert body == {"members": [], "unavailable": [{"slug": "jason-kwon", "reason": "sheet_unreadable"}]}
+    assert body == {
+        "guild_slug": "topdeadcenter", "members": [],
+        "unavailable": [{"slug": "jason-kwon", "reason": "sheet_unreadable"}],
+    }
 
 
 async def test_only_live_members_of_the_operators_guild_are_exported(
@@ -169,7 +173,7 @@ async def test_only_live_members_of_the_operators_guild_are_exported(
     guild.gone_at = NOW
     await db.flush()
 
-    assert (await _get(client)).json() == {"members": [], "unavailable": []}
+    assert (await _get(client)).json() == {"guild_slug": "topdeadcenter", "members": [], "unavailable": []}
 
 
 async def test_no_stored_guild_is_a_404(client: AsyncClient, token: str) -> None:

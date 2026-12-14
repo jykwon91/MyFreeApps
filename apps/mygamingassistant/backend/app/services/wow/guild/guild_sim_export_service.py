@@ -16,11 +16,12 @@ async def get_sim_export(slug: str) -> SimExportResponse | None:
         if guild is None:
             return None
         if guild.gone_at is not None:
-            return SimExportResponse(members=[], unavailable=[])
+            return SimExportResponse(guild_slug=slug, members=[], unavailable=[])
         rows = await guild_repo.member_sheets(db, guild.id)
 
     results = [sim_member_from_row(row) for row in rows]
     return SimExportResponse(
+        guild_slug=slug,
         members=[r for r in results if isinstance(r, SimMember)],
         unavailable=[r for r in results if isinstance(r, SimUnavailableMember)],
     )

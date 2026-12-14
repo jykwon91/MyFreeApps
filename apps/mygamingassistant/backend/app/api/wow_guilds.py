@@ -2,6 +2,8 @@
 
 GET /wow/guilds/{slug} — a stored guild and its members (level, class, item
 level, rank, leaderboard numbers), plus the milestones members were first to reach.
+GET /wow/guilds/{slug}/sim — each member's best and second best simulated gear
+or enchant change per slot (posted by the sim runner; see ``wow_sim_export``).
 GET /wow/guilds/{slug}/recipes?q= — the guild's known recipes whose name
 contains ``q``, each with the members who know it.
 GET /wow/guilds/{slug}/reputations?faction= — the factions members have met,
@@ -48,6 +50,7 @@ from app.schemas.wow.guild.guild_recipe_search_response import GuildRecipeSearch
 from app.schemas.wow.guild.guild_refresh_response import GuildRefreshResponse
 from app.schemas.wow.guild.guild_reputation_response import GuildReputationResponse
 from app.schemas.wow.guild.guild_response import GuildResponse
+from app.schemas.wow.sim_results.guild_sim_response import GuildSimResponse
 from app.services.wow.guild import (
     guild_help_service,
     guild_preview_service,
@@ -56,6 +59,7 @@ from app.services.wow.guild import (
     guild_reputation_service,
     guild_view_service,
 )
+from app.services.wow.guild.sim import sim_read_service
 
 router = APIRouter(prefix="/wow/guilds", tags=["wow"])
 
@@ -108,6 +112,14 @@ async def get_guild_preview(slug: str, request: Request) -> Response:
 async def get_guild_help(slug: str, request: Request) -> GuildHelpResponse:
     """Each live member's equipped items and known recipe ability ids for the Help tab."""
     result = await guild_help_service.get_help(_checked_slug(slug, request))
+    if result is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail=GUILD_NOT_FOUND)
+    return result
+
+
+@router.get("/{slug}/sim", response_model=GuildSimResponse)
+async def get_guild_sim(slug: str, request: Request) -> GuildSimResponse:
+    result = await sim_read_service.get_results(_checked_slug(slug, request))
     if result is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail=GUILD_NOT_FOUND)
     return result

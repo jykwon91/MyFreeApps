@@ -1,0 +1,358 @@
+"""Stored sim results: the runner's cache and post endpoints, and the guild's public read."""
+from __future__ import annotations
+
+from collections.abc import Sequence
+from typing import Any
+
+import pytest
+from httpx import AsyncClient, Response
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.config import settings
+from app.models.wow.character import WowCharacter
+from app.models.wow.guild import WowGuild
+from app.models.wow.sim_baseline import WowSimBaseline
+from app.models.wow.sim_result import WowSimResult
+from app.services.wow.character import character_store_service
+
+from wow_guild_fixtures import GUILD, NOW, OTHER_GUILD, make_fetch
+
+TOKEN = "t" * 40
+AUTH = {"Authorization": f"Bearer {TOKEN}"}
+CACHE_PATH = "/wow/sim-export/cache"
+RESULTS_PATH = "/wow/sim-export/results"
+PUBLIC_PATH = "/wow/guilds/topdeadcenter/sim"
+
+ITEM: dict[str, Any] = {
+    "slot": "HEAD", "item_id": 1234, "name": "Test Helm", "quality": "epic", "item_level": 66,
+    "inventory_type": "HEAD", "inventory_type_name": "Head", "subclass_name": "Cloth", "binding": None,
+    "armor": None, "weapon": None, "stats": [], "enchantments": [], "permanently_enchanted": False,
+    "spells": [], "set_name": None, "requirements": [], "durability": None, "durability_low": False,
+    "description": None,
+}
+
+
+@pytest.fixture(autouse=True)
+def _token(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(settings, "sim_export_token", TOKEN)
+
+
+async def _member(
+    db: AsyncSession, slug: str, blizzard_id: int, *, guild: dict[str, Any] = GUILD, **sheet: Any,
+) -> WowCharacter:
+    await character_store_service.record(make_fetch(slug, blizzard_id, guild=guild), now=NOW)
+    row = (await db.execute(select(WowCharacter).where(WowCharacter.slug == slug))).scalar_one()
+    stored = await db.scalar(select(WowCharacter.sheet).where(WowCharacter.id == row.id))
+    row.sheet = {**stored, "level": 60, "items": [ITEM], **sheet}
+    await db.flush()
+    return row
+
+
+async def _sheet_hashes(client: AsyncClient) -> dict[str, str]:
+    body = (await client.get("/wow/sim-export/members", headers=AUTH)).json()
+    return {m["slug"]: m["sheet_hash"] for m in body["members"]}
+
+
+async def _regear(db: AsyncSession, row: WowCharacter) -> None:
+    stored = await db.scalar(select(WowCharacter.sheet).where(WowCharacter.id == row.id))
+    row.sheet = {**stored, "items": [{**ITEM, "item_id": 99}]}
+    await db.flush()
+
+
+def _key(n: int) -> str:
+    return f"{n:064x}"
+
+
+def _metric(gain: float, outcome: str = "better", metric_id: str = "dps") -> dict[str, Any]:
+    return {"id": metric_id, "outcome": outcome, "gain": gain, "comparisons": [{
+        "measure": "dps", "baseline": 100.0, "candidate": 100.0 * (1 + gain), "delta": 100.0 * gain,
+        "delta_low": 100.0 * gain - 1, "delta_high": 100.0 * gain + 1, "gain": gain,
+        "gain_low": gain - 0.01, "gain_high": gain + 0.01, "outcome": outcome,
+    }]}
+
+
+def _result(
+    candidate_id: int, *, gain: float = 0.02, verdict: str = "upgrade", slot: str = "chest",
+    kind: str = "item", key: int | None = None, crafters: Sequence[str] = ("jason-kwon",),
+    computed: bool = True,
+) -> dict[str, Any]:
+    outcome = {"verdict": verdict, "iterations": 3000, "metrics": [_metric(gain)]}
+    return {
+        "slot": slot, "kind": kind, "candidate_id": candidate_id, "name": f"Thing {candidate_id}",
+        "crafters": list(crafters), "needs": None, "cache_key": _key(key if key is not None else candidate_id),
+        "not_counted": {
+            "gained": [{"slot": slot, "source": "Thing", "kind": "Use", "text": "Does a thing.", "reason": "No."}],
+            "lost": [], "assumptions": ["an assumption"],
+        },
+        "outcome": outcome if computed else None,
+    }
+
+
+def _post_body(
+    slug: str, sheet_hash: str, results: list[dict[str, Any]], *, baseline_key: int = 900, computed: bool = True,
+) -> dict[str, Any]:
+    metrics = [{"fight": "target", "dps": 100.0, "tps": 90.0, "hps": 0.0, "deaths": 0.0, "damage_taken": 5.0}]
+    return {"slug": slug, "sheet_hash": sheet_hash, "plan": {
+        "mode": "dps", "preset_id": "two_hand_arms",
+        "baseline": {
+            "cache_key": _key(baseline_key), "not_counted": {"worn": [], "abilities": []},
+            "metrics": metrics if computed else None,
+        },
+        "results": results,
+    }}
+
+
+async def _post(client: AsyncClient, body: dict[str, Any]) -> Response:
+    return await client.post(RESULTS_PATH, json=body, headers=AUTH)
+
+
+async def _count(db: AsyncSession, model: type) -> int:
+    return await db.scalar(select(func.count()).select_from(model))
+
+
+async def _public(client: AsyncClient) -> dict[str, Any]:
+    response = await client.get(PUBLIC_PATH)
+    assert response.status_code == 200
+    return {m["slug"]: m for m in response.json()["members"]}
+
+
+def _options(member: dict[str, Any], slot: str = "chest") -> list[int]:
+    [found] = [s for s in member["slots"] if s["slot"] == slot]
+    return [o["candidate_id"] for o in found["options"]]
+
+
+@pytest.mark.parametrize(("method", "path"), [("GET", CACHE_PATH), ("POST", RESULTS_PATH)])
+async def test_the_internal_endpoints_fail_closed(
+    client: AsyncClient, monkeypatch: pytest.MonkeyPatch, method: str, path: str,
+) -> None:
+    body = _post_body("jason-kwon", _key(1), [])
+    assert (await client.request(method, path, json=body)).status_code == 401
+    wrong = {"Authorization": "Bearer wrong"}
+    assert (await client.request(method, path, json=body, headers=wrong)).status_code == 401
+
+    monkeypatch.setattr(settings, "sim_export_token", "")
+
+    assert (await client.request(method, path, json=body, headers=AUTH)).status_code == 404
+
+
+async def test_each_slot_serves_the_best_and_second_best(client: AsyncClient, db: AsyncSession) -> None:
+    await _member(db, "jason-kwon", 1)
+    hashes = await _sheet_hashes(client)
+    results = [
+        _result(1, gain=0.09, verdict="trade_off"),
+        _result(2, gain=0.01),
+        _result(3, gain=0.03),
+        _result(4, gain=0.50, verdict="not_upgrade"),
+        _result(5, gain=0.02, slot="legs"),
+    ]
+
+    response = await _post(client, _post_body("jason-kwon", hashes["jason-kwon"], results))
+
+    assert response.status_code == 200
+    assert response.json() == {"computed": 5, "unchanged": 0, "removed": 0, "stale_members": 0}
+    member = (await _public(client))["jason-kwon"]
+    # Upgrades first however large a trade-off's total is, then by gain.
+    assert _options(member) == [3, 2]
+    assert _options(member, "legs") == [5]
+    chest = next(s for s in member["slots"] if s["slot"] == "chest")
+    assert chest["tried"] == 4
+    best = chest["options"][0]
+    assert best["verdict"] == "upgrade"
+    assert best["metrics"][0]["comparisons"][0]["delta_low"] == pytest.approx(2.0)
+    assert best["not_counted"]["gained"][0]["text"] == "Does a thing."
+    assert member["mode"] == "dps"
+    assert member["metrics"][0]["dps"] == 100.0
+
+
+async def test_a_trade_off_ranks_above_no_upgrade(client: AsyncClient, db: AsyncSession) -> None:
+    await _member(db, "jason-kwon", 1)
+    hashes = await _sheet_hashes(client)
+    results = [_result(1, gain=0.5, verdict="not_upgrade"), _result(2, gain=-0.1, verdict="trade_off")]
+
+    await _post(client, _post_body("jason-kwon", hashes["jason-kwon"], results))
+
+    assert _options((await _public(client))["jason-kwon"]) == [2, 1]
+
+
+async def test_a_result_is_one_per_member_slot_kind_and_candidate(client: AsyncClient, db: AsyncSession) -> None:
+    await _member(db, "jason-kwon", 1)
+    await _member(db, "tiny-john", 2)
+    hashes = await _sheet_hashes(client)
+    same_id = [
+        _result(7, slot="ring1", key=1), _result(7, slot="ring2", key=2),
+        _result(7, slot="ring1", kind="enchant", key=3),
+    ]
+
+    for slug in ("jason-kwon", "tiny-john"):
+        assert (await _post(client, _post_body(slug, hashes[slug], same_id))).status_code == 200
+
+    assert await _count(db, WowSimResult) == 6
+    twice = _post_body("jason-kwon", hashes["jason-kwon"], [_result(7), _result(7, key=8)])
+    assert (await _post(client, twice)).status_code == 422
+
+
+async def test_posting_again_changes_nothing(client: AsyncClient, db: AsyncSession) -> None:
+    await _member(db, "jason-kwon", 1)
+    hashes = await _sheet_hashes(client)
+    body = _post_body("jason-kwon", hashes["jason-kwon"], [_result(1), _result(2)])
+    await _post(client, body)
+    first = await _public(client)
+
+    response = await _post(client, body)
+
+    assert response.json() == {"computed": 2, "unchanged": 0, "removed": 0, "stale_members": 0}
+    assert await _public(client) == first
+    assert (await _count(db, WowSimBaseline), await _count(db, WowSimResult)) == (1, 2)
+
+
+async def test_cached_results_keep_their_numbers_and_take_new_crafters(
+    client: AsyncClient, db: AsyncSession,
+) -> None:
+    await _member(db, "jason-kwon", 1)
+    await _member(db, "tiny-john", 2)
+    hashes = await _sheet_hashes(client)
+    await _post(client, _post_body("jason-kwon", hashes["jason-kwon"], [_result(1), _result(2)]))
+    before = (await _public(client))["jason-kwon"]
+
+    cache = (await client.get(CACHE_PATH, headers=AUTH)).json()
+
+    assert cache == {"members": [{"slug": "jason-kwon", "baseline_key": _key(900), "result_keys": [_key(1), _key(2)]}]}
+    again = _post_body(
+        "jason-kwon", hashes["jason-kwon"], [_result(1, computed=False, crafters=("tiny-john",))], computed=False,
+    )
+
+    response = await _post(client, again)
+
+    assert response.json() == {"computed": 0, "unchanged": 1, "removed": 1, "stale_members": 0}
+    after = (await _public(client))["jason-kwon"]
+    assert after["computed_at"] == before["computed_at"]
+    [option] = after["slots"][0]["options"]
+    assert option["crafters"] == ["tiny-john"]
+    assert option["metrics"] == before["slots"][0]["options"][0]["metrics"]
+
+
+@pytest.mark.parametrize("unknown", ["result", "key", "baseline"])
+async def test_numbers_left_out_for_an_unknown_key_are_refused(
+    client: AsyncClient, db: AsyncSession, unknown: str,
+) -> None:
+    await _member(db, "jason-kwon", 1)
+    sheet_hash = (await _sheet_hashes(client))["jason-kwon"]
+    await _post(client, _post_body("jason-kwon", sheet_hash, [_result(1)]))
+    bodies = {
+        "result": _post_body("jason-kwon", sheet_hash, [_result(2, computed=False)]),
+        "key": _post_body("jason-kwon", sheet_hash, [_result(1, key=55, computed=False)]),
+        "baseline": _post_body("jason-kwon", sheet_hash, [_result(1)], baseline_key=901, computed=False),
+    }
+
+    response = await _post(client, bodies[unknown])
+
+    assert (response.status_code, response.json()["detail"]) == (409, "unknown_cache_key")
+    assert _options((await _public(client))["jason-kwon"]) == [1]
+
+
+async def test_a_changed_sheet_hides_refuses_and_then_drops_old_results(
+    client: AsyncClient, db: AsyncSession,
+) -> None:
+    row = await _member(db, "jason-kwon", 1)
+    await _member(db, "tiny-john", 2)
+    hashes = await _sheet_hashes(client)
+    old = _post_body("jason-kwon", hashes["jason-kwon"], [_result(1)])
+    await _post(client, old)
+    await _regear(db, row)
+
+    assert await _public(client) == {}
+    assert (await client.get(CACHE_PATH, headers=AUTH)).json() == {"members": []}
+    refused = await _post(client, old)
+    assert (refused.status_code, refused.json()["detail"]) == (409, "stale_sheet")
+
+    response = await _post(client, _post_body("tiny-john", hashes["tiny-john"], [_result(1)]))
+
+    assert response.json()["stale_members"] == 1
+    assert (await _count(db, WowSimBaseline), await _count(db, WowSimResult)) == (1, 1)
+
+
+async def test_the_new_sheets_results_replace_the_old_ones(client: AsyncClient, db: AsyncSession) -> None:
+    row = await _member(db, "jason-kwon", 1)
+    await _post(client, _post_body("jason-kwon", (await _sheet_hashes(client))["jason-kwon"], [_result(1)]))
+    await _regear(db, row)
+    sheet_hash = (await _sheet_hashes(client))["jason-kwon"]
+
+    # The old row's key is not a cache hit for the new sheet.
+    cached = _post_body("jason-kwon", sheet_hash, [_result(1, computed=False)], computed=False)
+    assert (await _post(client, cached)).json()["detail"] == "unknown_cache_key"
+    assert (await _post(client, _post_body("jason-kwon", sheet_hash, [_result(2)]))).status_code == 200
+
+    assert _options((await _public(client))["jason-kwon"]) == [2]
+    assert await _count(db, WowSimResult) == 1
+
+
+async def test_a_member_who_cannot_be_simulated_has_nothing_stored(client: AsyncClient, db: AsyncSession) -> None:
+    await _member(db, "jason-kwon", 1)
+    sheet_hash = (await _sheet_hashes(client))["jason-kwon"]
+    await _post(client, _post_body("jason-kwon", sheet_hash, [_result(1)]))
+
+    response = await _post(client, {"slug": "jason-kwon", "sheet_hash": sheet_hash, "plan": None})
+
+    assert response.json()["removed"] == 1
+    assert (await _count(db, WowSimBaseline), await _count(db, WowSimResult)) == (0, 0)
+
+
+async def test_only_level_60_members_of_the_operators_guild_can_be_posted(
+    client: AsyncClient, db: AsyncSession,
+) -> None:
+    await _member(db, "jason-kwon", 1)
+    await _member(db, "tiny-john", 2, level=59)
+    await _member(db, "away-guy", 3, guild=OTHER_GUILD)
+
+    for slug in ("tiny-john", "away-guy", "no-body"):
+        response = await _post(client, _post_body(slug, _key(1), []))
+        assert (response.status_code, response.json()["detail"]) == (404, "member_not_found")
+
+
+async def test_the_public_read_follows_the_guild_help_visibility(client: AsyncClient, db: AsyncSession) -> None:
+    assert (await client.get(PUBLIC_PATH)).status_code == 404
+
+    await _member(db, "jason-kwon", 1)
+    crafter = await _member(db, "tiny-john", 2)
+    hashes = await _sheet_hashes(client)
+    results = [_result(1, crafters=("tiny-john",)), _result(2, gain=0.01, crafters=("tiny-john", "jason-kwon"))]
+    await _post(client, _post_body("jason-kwon", hashes["jason-kwon"], results))
+
+    assert (await client.get("/wow/guilds/other-guild/sim")).json() == {"detail": "guild_not_found"}
+
+    crafter.gone_at = NOW
+    await db.flush()
+    member = (await _public(client))["jason-kwon"]
+    assert _options(member) == [2]
+    assert member["slots"][0]["options"][0]["crafters"] == ["jason-kwon"]
+
+    guild = (await db.execute(select(WowGuild).where(WowGuild.blizzard_guild_id == GUILD["id"]))).scalar_one()
+    guild.gone_at = NOW
+    await db.flush()
+    assert await _public(client) == {}
+
+
+async def test_the_public_read_needs_no_token_in_serve_only_mode(
+    serve_only_client: AsyncClient, db: AsyncSession,
+) -> None:
+    await _member(db, "jason-kwon", 1)
+
+    assert (await serve_only_client.get(PUBLIC_PATH)).json() == {"members": []}
+    assert (await serve_only_client.get(CACHE_PATH, headers=AUTH)).json() == {"members": []}
+
+
+@pytest.mark.parametrize(
+    "change",
+    [{"slot": "tabard"}, {"kind": "gem"}, {"candidate_id": -1}, {"cache_key": "abc"}, {"surprise": 1}],
+)
+async def test_a_malformed_result_is_refused(
+    client: AsyncClient, db: AsyncSession, change: dict[str, Any],
+) -> None:
+    await _member(db, "jason-kwon", 1)
+    sheet_hash = (await _sheet_hashes(client))["jason-kwon"]
+
+    response = await _post(client, _post_body("jason-kwon", sheet_hash, [{**_result(1), **change}]))
+
+    assert response.status_code == 422
+    assert await _count(db, WowSimBaseline) == 0

@@ -41,6 +41,11 @@ OPERATOR_WRITES = frozenset({
     ("POST", "/wow/feature-requests/triage/submissions/mark-triaged"),
 })
 
+# The sim runner's post of computed results: bearer SIM_EXPORT_TOKEN, 404 while unset.
+MACHINE_WRITES = frozenset({
+    ("POST", "/wow/sim-export/results"),
+})
+
 # Mounted only when the raid bot is enabled (``discord_enabled``): Discord's signed interactions
 # webhook, and the raid planner's save (a signed per-raid link in the Authorization header).
 DISCORD_WRITES = frozenset({
@@ -48,7 +53,7 @@ DISCORD_WRITES = frozenset({
     ("PUT", "/wow/raids/{web_id}/plan"),
 })
 
-SERVE_ONLY_WRITE_ROUTES = PUBLIC_WRITES | OPERATOR_WRITES
+SERVE_ONLY_WRITE_ROUTES = PUBLIC_WRITES | OPERATOR_WRITES | MACHINE_WRITES
 
 
 @pytest.mark.parametrize(
