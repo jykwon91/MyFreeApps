@@ -17,6 +17,8 @@ export interface GuildHelpMember {
    */
   recipe_ability_ids: number[];
   professions: GuildHelpProfession[];
+  /** False when Blizzard didn't send them, so an empty `professions` says nothing. */
+  professions_known: boolean;
   /** Active talent tree point totals; null when never fetched or last call failed. */
   talents: GuildMemberTalentTree[] | null;
 }

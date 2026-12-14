@@ -3,6 +3,7 @@ import { formatStatAmount, isStatKey, STAT_LABELS } from "../../data/statKeys";
 import { withEquipStats } from "../../gear/withEquipStats";
 import { weaponDps } from "../itemPages/describeItem";
 import { lostSetBonuses } from "./wornGear";
+import { characterSkills, unknownNeeds } from "../professions/skillRequirement";
 import type { AdviceReplaces } from "../../types/advisor/adviceReplaces";
 import type { AdviceStatChange } from "../../types/advisor/adviceStatChange";
 import type { AdvisorInput } from "../../types/advisor/advisorInput";
@@ -36,13 +37,19 @@ function effectWarnings(input: AdvisorInput, item: ClientItem, worn: ClientItem 
   );
 }
 
+/** What the item needs to be equipped, said when we can't tell whether the character has it. */
+function requirementWarnings({ character, gear }: AdvisorInput, item: ClientItem): string[] {
+  const needs = unknownNeeds(gear.facts.get(item.id)?.requires, characterSkills(character));
+  return needs ? [`${needs} to equip.`] : [];
+}
+
 export function replacesFor(input: AdvisorInput, item: ClientItem, over: WornPiece, slotLabel: string): AdviceReplaces {
   const { worn, item: wornData } = over;
-  const comparable = wornData !== null && !wornData.randomSuffix;
+  const comparable = wornData !== null && over.score !== null;
   return {
     slotLabel,
     worn: worn ? { id: worn.item_id, name: worn.name } : null,
     changes: !worn ? [] : comparable ? changes(input, item, wornData) : null,
-    warnings: [...lostSetBonuses(input, over, item.id), ...effectWarnings(input, item, wornData)],
+    warnings: [...requirementWarnings(input, item), ...lostSetBonuses(input, over, item.id), ...effectWarnings(input, item, wornData)],
   };
 }

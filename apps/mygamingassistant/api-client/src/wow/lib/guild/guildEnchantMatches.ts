@@ -153,6 +153,7 @@ export function rankEnchantOptions(
                 item_level: null,
                 reagents: recipe.reagents,
                 effect: recipe.effect ?? null,
+                needs: null,
               },
               upgrade: null,
             },

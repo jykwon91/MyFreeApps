@@ -11,6 +11,7 @@ import { NO_FACTS } from "./decodeGearData";
 import { availableFrom, isAvailabilityEstimated } from "./gearAvailability";
 import { canEquip, groupUsable, questOpenTo } from "./gearFilters";
 import { withEquipStats } from "./withEquipStats";
+import { lacksProfession, lacksSkill } from "../lib/professions/skillRequirement";
 import { fromClientData } from "../lib/toCompareItem";
 import { resolveWeights } from "../scoring/resolveWeights";
 import { scoreItem } from "../scoring/scoreItem";
@@ -20,6 +21,7 @@ import type { GearData } from "../types/gearData";
 import type { GearRanking } from "../types/gearRanking";
 import type { GearSettings } from "../types/gearSettings";
 import type { GearSlotResult } from "../types/gearSlotResult";
+import type { ProfessionSkill } from "../types/professionSkill";
 import type { RankedGearItem } from "../types/rankedGearItem";
 
 const PERCENT = 100;
@@ -52,7 +54,8 @@ export function compareRanked(a: Candidate, b: Candidate): number {
   );
 }
 
-export function scorer(settings: Pick<GearSettings, "classId" | "specId">, leveling: boolean): (item: ClientItem, build: string) => number {
+/** The weights the Best gear page scores a class and spec with. */
+export function scorerWeights(settings: Pick<GearSettings, "classId" | "specId">, leveling: boolean): StatWeights {
   const specId = leveling ? LEVELING_SPEC_ID : settings.specId;
   const { weights } = resolveWeights({
     classId: settings.classId,
@@ -60,7 +63,12 @@ export function scorer(settings: Pick<GearSettings, "classId" | "specId">, level
     bracket: leveling ? "leveling" : "level60",
     currentHitPct: null,
   });
-  return weightsScorer(weights, roleFor(settings.classId, specId));
+  return weights;
+}
+
+export function scorer(settings: Pick<GearSettings, "classId" | "specId">, leveling: boolean): (item: ClientItem, build: string) => number {
+  const specId = leveling ? LEVELING_SPEC_ID : settings.specId;
+  return weightsScorer(scorerWeights(settings, leveling), roleFor(settings.classId, specId));
 }
 
 /** A scorer for weights already picked (e.g. the guild's PvP weights). */
@@ -156,13 +164,17 @@ export function rankPreRaid(
   return { slots, unknownLevelCount: 0 };
 }
 
-/** Leveling: the best items you can wear now, and the first better one later. */
+/**
+ * Leveling: the best items you can wear now, and the first better one later. The later one is never
+ * one that needs a profession `skills` doesn't have (their skill can still be raised by then).
+ */
 export function rankLeveling(
   items: readonly ClientItem[],
   data: GearData,
   settings: GearSettings,
   level: number,
   score: ItemScorer = scorer(settings, true),
+  skills: readonly ProfessionSkill[] | null = null,
 ): GearRanking {
   const all = candidates(items, data, settings, score);
   const pool = all.filter((c) => c.availableFrom !== null);
@@ -179,10 +191,11 @@ export function rankLeveling(
     const usable = equippable(settings.classId, pool, index, atLevel);
     const now = usable.filter((c) => (c.availableFrom ?? 0) <= level).sort(compareRanked);
     const top = now.slice(0, TOP_ITEMS_PER_SLOT);
-    // Not the first row's: the close rule can list a higher score second.
-    const bar = Math.max(0, ...now.map((c) => c.score));
+    // Not the first row's: the close rule can list a higher score second. What they're known not to be able
+    // to equip doesn't set the score the next one has to beat.
+    const bar = Math.max(0, ...now.filter((c) => !lacksSkill(c.facts.requires, skills)).map((c) => c.score));
     const later = usable
-      .filter((c) => (c.availableFrom ?? 0) > level && c.score > bar * CLOSE_FACTOR)
+      .filter((c) => (c.availableFrom ?? 0) > level && c.score > bar * CLOSE_FACTOR && !lacksProfession(c.facts.requires, skills))
       .sort((a, b) => (a.availableFrom ?? 0) - (b.availableFrom ?? 0) || compareRanked(a, b));
     const next = later[0] ?? null;
     slots.push({

@@ -17,7 +17,10 @@
  * slot in that order, so a cost limit can fall back to the next best.
  *
  * A craft that binds when picked up can't change hands, so it's only an option
- * for the member who makes it.
+ * for the member who makes it. A craft that needs a profession to equip is only
+ * offered to a member whose skill reaches it (or whose professions aren't known,
+ * with what it needs). Nothing is offered over a worn item with an unlisted
+ * number (weapon damage, spell power) that the member's weights count.
  */
 import { blizzardSlotLabel } from "./blizzardSlotLabel";
 import type { WowClassId } from "../../data/classes";
@@ -26,19 +29,21 @@ import { UPGRADE_THRESHOLD_PCT } from "../../data/guild/guildHelpConfig";
 import { GEAR_SLOT_GROUPS } from "../../data/gear/gearSlotGroups";
 import { BLIZZARD_SLOT_FOR, PAIRED_BLIZZARD_SLOTS } from "../../data/itemCompare/blizzardSlots";
 import type { ItemSlot } from "../../data/itemSlots";
-import type { StatValues } from "../../data/statKeys";
 import { canEquip, canWear } from "../../gear/gearFilters";
 import { weightsScorer } from "../../gear/rankGear";
 import { withEquipStats } from "../../gear/withEquipStats";
 import { recipeSpell } from "../character/recipeSpell";
 import { characterClassId } from "../character/characterClassId";
 import { resolveHelpSpecId } from "./guildHelpSpec";
+import { lacksSkill, unknownNeeds } from "../professions/skillRequirement";
+import { missesWeightedStats } from "../../scoring/missesWeightedStats";
 import { guildHelpWeights } from "./guildHelpWeights";
 import { isLikeForLike } from "./isLikeForLike";
 import { bestMainStat, mainStatPoint } from "./mainStatPoint";
 import { slotOptionsFrom } from "./slotOptionsFrom";
 import type { ClientItem } from "../../types/clientItem";
 import type { ClientItemList } from "../../types/clientItemList";
+import type { GearData } from "../../types/gearData";
 import type { CraftRecipe, CraftingFile } from "../../types/crafting";
 import type { GuildHelpEquippedItem } from "../../types/guild/guildHelpEquippedItem";
 import type { GuildHelpMode } from "../../types/guild/guildHelpMode";
@@ -163,7 +168,7 @@ export function rankGearOptions(
   members: readonly GuildHelpMember[],
   craftingFiles: ReadonlyMap<number, Pick<CraftingFile, "recipes">>,
   itemList: ClientItemList,
-  equipStats: ReadonlyMap<number, StatValues>,
+  gear: Pick<GearData, "equipStats" | "facts">,
   crafters: readonly GuildHelpMember[] = members,
   mode: GuildHelpMode = "pve",
 ): GuildSlotOptions[] {
@@ -195,7 +200,12 @@ export function rankGearOptions(
     const stat = weights ? bestMainStat(weights) : null;
     if (!weights || !stat) return null;
     const fn = weightsScorer(weights, roleFor(classId, specId));
-    const scorer: MemberScorer = { score: (item) => fn(withEquipStats(item, equipStats), clientBuild), point: mainStatPoint(weights), stat };
+    const scorer: MemberScorer = {
+      score: (item) => fn(withEquipStats(item, gear.equipStats), clientBuild),
+      point: mainStatPoint(weights),
+      stat,
+      misses: (item) => missesWeightedStats(item, weights),
+    };
     scorerCache.set(cacheKey, scorer);
     return scorer;
   }
@@ -240,6 +250,11 @@ export function rankGearOptions(
         // Class restriction and armor/weapon proficiency at the beneficiary's level.
         if (!canWear(craftedClientItem, beneficiaryClassId, beneficiary.level)) continue;
         if (craftedClientItem.requiredLevel > beneficiary.level) continue;
+        const requires = gear.facts.get(createsId)?.requires;
+        const skills = beneficiary.professions_known
+          ? beneficiary.professions.map((p) => ({ id: p.profession_id, skill: p.skill }))
+          : null;
+        if (lacksSkill(requires, skills)) continue;
 
         const candidateScore = scorer.score(craftedClientItem);
         if (candidateScore <= 0) continue; // useless for this class
@@ -253,8 +268,9 @@ export function rankGearOptions(
           if (!worn) continue; // not wearing anything in this slot — skip
 
           const wornClientItem = byId.get(worn.item_id);
-          // A worn item we can't score (not in items.json, or random stats) would read as a bogus 100% upgrade.
-          if (!wornClientItem || wornClientItem.randomSuffix) continue;
+          // A worn item we can't score (not in items.json, random stats, or a counted number unlisted) would read
+          // as a bogus upgrade.
+          if (!wornClientItem || wornClientItem.randomSuffix || scorer.misses(wornClientItem)) continue;
           if (!isLikeForLike(wornClientItem, craftedClientItem)) continue; // shield <-> weapon, 1H <-> 2H change the loadout
           const wornScore = scorer.score(wornClientItem);
 
@@ -281,6 +297,7 @@ export function rankGearOptions(
               item_level: craftedClientItem.itemLevel,
               reagents: recipe.reagents,
               effect: null,
+              needs: unknownNeeds(requires, skills),
             },
             upgrade,
           });

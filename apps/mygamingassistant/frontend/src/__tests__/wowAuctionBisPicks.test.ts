@@ -62,7 +62,7 @@ function gearData(facts: Partial<GearFactsFile> = {}) {
 
 const WARLOCK: GearSettings = { ...DEFAULT_GEAR_SETTINGS, classId: "warlock", specId: "affliction" };
 const picksAt = (items: ClientItem[], level: number, facts: Partial<GearFactsFile> = {}) =>
-  computeBisPicks(items, gearData(facts), WARLOCK, level);
+  computeBisPicks(items, gearData(facts), WARLOCK, level, []);
 const rankOf = (picks: ReadonlyMap<number, BisPick>, id: number) => picks.get(id)?.rank ?? null;
 
 describe("computeBisPicks", () => {
@@ -125,8 +125,8 @@ describe("computeBisPicks", () => {
     const staff = item(90, { slot: "two_hand", itemType: "Staff" });
     const dagger = item(80, { slot: "one_hand", itemType: "Dagger" });
     const picks = picksAt([staff, dagger], 60);
-    expect(picks.get(90)).toEqual({ rank: 1, slot: "Two-hand weapon" });
-    expect(picks.get(80)).toEqual({ rank: 1, slot: "Main hand" });
+    expect(picks.get(90)).toEqual({ rank: 1, slot: "Two-hand weapon", needs: null });
+    expect(picks.get(80)).toEqual({ rank: 1, slot: "Main hand", needs: null });
   });
 
   it("leaves out gear the class can't wear", () => {
@@ -137,9 +137,9 @@ describe("computeBisPicks", () => {
 
 describe("top picks filter", () => {
   const PICKS = new Map<number, BisPick>([
-    [1, { rank: 1, slot: "Head" }],
-    [2, { rank: 2, slot: "Head" }],
-    [3, { rank: 3, slot: "Neck" }],
+    [1, { rank: 1, slot: "Head", needs: null }],
+    [2, { rank: 2, slot: "Head", needs: null }],
+    [3, { rank: 3, slot: "Neck", needs: null }],
   ]);
   const price = (itemId: number): AuctionPrice => ({ itemId, name: `Item ${itemId}`, marketValue: 100, minBuyout: 90, quantity: 1, listings: 1 });
   const rows = [1, 2, 3, 4].map(price);
@@ -203,7 +203,7 @@ describe("top picks in the link and the chips", () => {
     expect(bisActiveLabel(1, { level: 60, label: "Warlock" })).toBe("#1 BiS for level 60 Warlock");
     expect(bisLegend(24, "Warlock")).toBe("Top picks for level 24 Warlock");
     expect(bisLegend(60, "Priest")).toBe("Best in slot (BiS) for Priest");
-    expect(bisBadgeText({ rank: 1, slot: "Head" })).toBe("#1 Head");
+    expect(bisBadgeText({ rank: 1, slot: "Head", needs: null })).toBe("#1 Head");
   });
 
   it("names the spec only at level 60, where its weights are used", () => {

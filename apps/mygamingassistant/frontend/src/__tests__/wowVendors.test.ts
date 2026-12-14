@@ -98,7 +98,7 @@ function view(over: ViewOptions = {}): VendorView {
           class_name: viewer.classId,
           items: pieces.map((piece) => ({ weapon: null, stats: [], ...piece })),
         } as unknown as CharacterResponse,
-        scoring: { score: (item: ClientItem) => item.stats.spell_damage ?? 0, label: "Warlock", leveling: true },
+        scoring: { score: (item: ClientItem) => item.stats.spell_damage ?? 0, label: "Warlock", leveling: true, misses: () => false, requiresOf: () => null },
       }
     : null;
   const all = over.wearing ? [...list, over.wearing] : list;

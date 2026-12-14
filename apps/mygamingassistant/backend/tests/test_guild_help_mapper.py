@@ -11,7 +11,7 @@ from app.repositories.wow.guild_help_row import GuildHelpRow
 from app.services.wow.character.character_sheet_codec import to_sheet_json
 from app.services.wow.guild.guild_help_mapper import help_member_from_row
 
-from wow_guild_fixtures import make_fetch, professions_json, specializations_json
+from wow_guild_fixtures import make_fetch, professions_json
 
 
 # ---------------------------------------------------------------------------
@@ -67,6 +67,7 @@ def test_help_member_from_row_no_professions_yields_empty_lists() -> None:
     member = help_member_from_row(row)
     assert member is not None
     assert member.professions == []
+    assert member.professions_known is False
     assert member.recipe_ability_ids == []
 
 

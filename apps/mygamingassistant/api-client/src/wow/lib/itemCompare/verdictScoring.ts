@@ -1,9 +1,10 @@
 import { PRE_RAID_LEVEL } from "../../data/gear/gearPageConfig";
 import type { WowClassId } from "../../data/classes";
-import type { StatValues } from "../../data/statKeys";
-import { scorer } from "../../gear/rankGear";
+import { scorer, scorerWeights } from "../../gear/rankGear";
 import { withEquipStats } from "../../gear/withEquipStats";
 import { bisTarget } from "../auctionHouse/bisTarget";
+import { missesWeightedStats } from "../../scoring/missesWeightedStats";
+import type { GearData } from "../../types/gearData";
 import type { VerdictScoring } from "../../types/itemCompare/verdictScoring";
 
 /**
@@ -15,9 +16,16 @@ export function verdictScoring(
   specId: string,
   level: number,
   clientBuild: string,
-  equipStats: ReadonlyMap<number, StatValues>,
+  gear: Pick<GearData, "equipStats" | "facts">,
 ): VerdictScoring {
   const leveling = level < PRE_RAID_LEVEL;
   const score = scorer({ classId, specId }, leveling);
-  return { score: (item) => score(withEquipStats(item, equipStats), clientBuild), label: bisTarget(level, classId, specId).label, leveling };
+  const weights = scorerWeights({ classId, specId }, leveling);
+  return {
+    score: (item) => score(withEquipStats(item, gear.equipStats), clientBuild),
+    label: bisTarget(level, classId, specId).label,
+    leveling,
+    misses: (item) => missesWeightedStats(item, weights),
+    requiresOf: (itemId) => gear.facts.get(itemId)?.requires ?? null,
+  };
 }

@@ -8,6 +8,13 @@ const LINE = "text-sm";
 /** Why it's worth buying: against what you wear, else against the best item for the slot. */
 export default function VendorUpgradeLine({ pick }: { pick: VendorPick }) {
   const { upgrade, pctOfBest, group } = pick;
+  if (upgrade?.kind === "needs-skill") {
+    return (
+      <p className={LINE} data-testid="vendor-why">
+        {upgrade.needs}
+      </p>
+    );
+  }
   if (upgrade?.kind === "verdict" && upgrade.verdict) {
     return (
       <p className={LINE} data-testid="vendor-why">

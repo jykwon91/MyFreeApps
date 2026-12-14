@@ -4,6 +4,7 @@ import GuildMemberLink from "@/games/wow-forever/components/guild/GuildMemberLin
 import ItemNameLink from "@/games/wow-forever/components/itemPages/ItemNameLink";
 import RecipeRef from "@/games/wow-forever/components/recipes/RecipeRef";
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
+import RequirementBadge from "@/games/wow-forever/components/shared/RequirementBadge";
 import { GUILD_HELP_SELF_MADE, GUILD_HELP_TEXT } from "@mygamingassistant/api-client/wow/data/guild/guildHelpConfig";
 import { professionIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIcons";
 import { formatCost } from "@mygamingassistant/api-client/wow/crafting/matPrices";
@@ -91,6 +92,8 @@ export default function GuildMatchCard({ match, prices, skippedBest = null }: Gu
           <span className="text-xs"> (ilvl {proposed.item_level})</span>
         )}
       </div>
+
+      {proposed.needs && <RequirementBadge text={proposed.needs} />}
 
       {proposed.effect && (
         <p className="text-sm text-emerald-700 dark:text-emerald-400" data-testid="guild-match-effect">

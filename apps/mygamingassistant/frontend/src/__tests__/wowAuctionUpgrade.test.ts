@@ -89,29 +89,29 @@ function character(items: ReturnType<typeof charItem>[] = []): CharacterResponse
 
 describe("upgradeNumericScore", () => {
   it("returns +pct for upgrades", () => {
-    const u: AuctionUpgrade = { kind: "verdict", verdict: { kind: "upgrade", pct: 42, statsOnly: false, bothHands: false }, equippedItemId: 1, equippedName: "Old Helm" };
+    const u: AuctionUpgrade = { kind: "verdict", verdict: { kind: "upgrade", pct: 42, statsOnly: false, bothHands: false }, equippedItemId: 1, equippedName: "Old Helm", needs: null };
     expect(upgradeNumericScore(u)).toBe(42);
   });
 
   it("returns pct (negative) for downgrades", () => {
-    const u: AuctionUpgrade = { kind: "verdict", verdict: { kind: "downgrade", pct: -15, statsOnly: false, bothHands: false }, equippedItemId: 1, equippedName: "Old Helm" };
+    const u: AuctionUpgrade = { kind: "verdict", verdict: { kind: "downgrade", pct: -15, statsOnly: false, bothHands: false }, equippedItemId: 1, equippedName: "Old Helm", needs: null };
     expect(upgradeNumericScore(u)).toBe(-15);
   });
 
   it("returns 0 for same", () => {
-    const u: AuctionUpgrade = { kind: "verdict", verdict: { kind: "same", pct: null, statsOnly: false, bothHands: false }, equippedItemId: 1, equippedName: "Old Helm" };
+    const u: AuctionUpgrade = { kind: "verdict", verdict: { kind: "same", pct: null, statsOnly: false, bothHands: false }, equippedItemId: 1, equippedName: "Old Helm", needs: null };
     expect(upgradeNumericScore(u)).toBe(0);
   });
 
   it("falls back to +1 / −1 when pct is null", () => {
-    const up: AuctionUpgrade = { kind: "verdict", verdict: { kind: "upgrade", pct: null, statsOnly: false, bothHands: false }, equippedItemId: 1, equippedName: "" };
-    const down: AuctionUpgrade = { kind: "verdict", verdict: { kind: "downgrade", pct: null, statsOnly: false, bothHands: false }, equippedItemId: 1, equippedName: "" };
+    const up: AuctionUpgrade = { kind: "verdict", verdict: { kind: "upgrade", pct: null, statsOnly: false, bothHands: false }, equippedItemId: 1, equippedName: "", needs: null };
+    const down: AuctionUpgrade = { kind: "verdict", verdict: { kind: "downgrade", pct: null, statsOnly: false, bothHands: false }, equippedItemId: 1, equippedName: "", needs: null };
     expect(upgradeNumericScore(up)).toBe(1);
     expect(upgradeNumericScore(down)).toBe(-1);
   });
 
   it("returns -Infinity for slot-empty, cant-use, unknown-stats, not-equippable", () => {
-    expect(upgradeNumericScore({ kind: "slot-empty" })).toBe(-Infinity);
+    expect(upgradeNumericScore({ kind: "slot-empty", needs: null })).toBe(-Infinity);
     expect(upgradeNumericScore({ kind: "cant-use" })).toBe(-Infinity);
     expect(upgradeNumericScore({ kind: "unknown-stats" })).toBe(-Infinity);
     expect(upgradeNumericScore({ kind: "not-equippable" })).toBe(-Infinity);
@@ -122,7 +122,7 @@ describe("upgradeNumericScore", () => {
   });
 
   it("returns -Infinity for verdict with null verdict (no scorer)", () => {
-    const u: AuctionUpgrade = { kind: "verdict", verdict: null, equippedItemId: 1, equippedName: "" };
+    const u: AuctionUpgrade = { kind: "verdict", verdict: null, equippedItemId: 1, equippedName: "", needs: null };
     expect(upgradeNumericScore(u)).toBe(-Infinity);
   });
 });
@@ -130,11 +130,11 @@ describe("upgradeNumericScore", () => {
 // ─── sortByUpgrade ──────────────────────────────────────────────────────────
 
 describe("sortByUpgrade", () => {
-  const bigUpgrade: AuctionUpgrade = { kind: "verdict", verdict: { kind: "upgrade", pct: 80, statsOnly: false, bothHands: false }, equippedItemId: 1, equippedName: "" };
-  const smallUpgrade: AuctionUpgrade = { kind: "verdict", verdict: { kind: "upgrade", pct: 20, statsOnly: false, bothHands: false }, equippedItemId: 1, equippedName: "" };
-  const same: AuctionUpgrade = { kind: "verdict", verdict: { kind: "same", pct: null, statsOnly: false, bothHands: false }, equippedItemId: 1, equippedName: "" };
-  const downgrade: AuctionUpgrade = { kind: "verdict", verdict: { kind: "downgrade", pct: -10, statsOnly: false, bothHands: false }, equippedItemId: 1, equippedName: "" };
-  const slotEmpty: AuctionUpgrade = { kind: "slot-empty" };
+  const bigUpgrade: AuctionUpgrade = { kind: "verdict", verdict: { kind: "upgrade", pct: 80, statsOnly: false, bothHands: false }, equippedItemId: 1, equippedName: "", needs: null };
+  const smallUpgrade: AuctionUpgrade = { kind: "verdict", verdict: { kind: "upgrade", pct: 20, statsOnly: false, bothHands: false }, equippedItemId: 1, equippedName: "", needs: null };
+  const same: AuctionUpgrade = { kind: "verdict", verdict: { kind: "same", pct: null, statsOnly: false, bothHands: false }, equippedItemId: 1, equippedName: "", needs: null };
+  const downgrade: AuctionUpgrade = { kind: "verdict", verdict: { kind: "downgrade", pct: -10, statsOnly: false, bothHands: false }, equippedItemId: 1, equippedName: "", needs: null };
+  const slotEmpty: AuctionUpgrade = { kind: "slot-empty", needs: null };
 
   const items = [
     price(1, "Downgrade Helm"),
@@ -197,12 +197,14 @@ describe("sortByUpgrade", () => {
       verdict: null,
       equippedItemId: 100,
       equippedName: "Zum'rah's Vexing Cane",
+      needs: null,
     };
     const realUpgrade: AuctionUpgrade = {
       kind: "verdict",
       verdict: { kind: "upgrade", pct: 50, statsOnly: false, bothHands: false },
       equippedItemId: 101,
       equippedName: "Iron Knuckles",
+      needs: null,
     };
 
     const testItems = [price(1, "Zum'rah's AH Copy"), price(2, "Fist Weapon")];
@@ -250,7 +252,7 @@ describe("buildUpgradeMap", () => {
   it("marks items as slot-empty when no gear is in that slot", () => {
     const char = character([]); // no items equipped
     const map = buildUpgradeMap([price(HELM_ID, "Test Helm")], char, itemsById, null);
-    expect(map.get(HELM_ID)).toEqual({ kind: "slot-empty" });
+    expect(map.get(HELM_ID)).toEqual({ kind: "slot-empty", needs: null });
   });
 
   it("omits items not in itemsById (not in game files)", () => {
@@ -288,6 +290,8 @@ describe("buildUpgradeMap", () => {
       score: (item: ClientItem) => (item.stats.agility ?? 0) as number,
       label: "Rogue",
       leveling: false,
+      misses: () => false,
+      requiresOf: () => null,
     };
     const char = character([
       charItem("FINGER_1", 201), // weak ring

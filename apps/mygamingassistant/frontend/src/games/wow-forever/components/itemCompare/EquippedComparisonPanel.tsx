@@ -47,7 +47,7 @@ export default function EquippedComparisonPanel({ candidate, slug }: EquippedCom
     );
   }
 
-  const comparisons = equippedComparisons(candidate, character.items, items.list.byId, scoring?.score ?? null);
+  const comparisons = equippedComparisons(candidate, character.items, items.list.byId, scoring);
   const enchanted = comparisons.some((c) => c.equipped.enchantments.length > 0);
   const scored = scoring !== null && comparisons.some((c) => c.kind === "known");
   return (

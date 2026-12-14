@@ -11,6 +11,7 @@ import AuctionSearchControls from "@/games/wow-forever/components/auctionHouse/A
 import { AUCTION_WIDE_QUERY } from "@mygamingassistant/api-client/wow/data/auctionHouse/auctionFilterOptions";
 import { findClass } from "@mygamingassistant/api-client/wow/data/classes";
 import { useAuctionPrices } from "@mygamingassistant/api-client/wow/hooks/useAuctionPrices";
+import { useCharacterSkills } from "@mygamingassistant/api-client/wow/hooks/useCharacterSkills";
 import { useAuctionBisPicks } from "@mygamingassistant/api-client/wow/hooks/useAuctionBisPicks";
 import { useClientItems } from "@mygamingassistant/api-client/wow/hooks/useClientItems";
 import { useItemCategories } from "@mygamingassistant/api-client/wow/hooks/useItemCategories";
@@ -55,7 +56,8 @@ export default function AuctionLookup({ house, filters, onFilters, onClear, mate
   // The class picked on the page, else the player's own: what "usable" and the top picks mean.
   const gearClass = gearClassFor(filters, player.classId);
   const specId = useMemo(() => savedGearSpec(gearClass), [gearClass]);
-  const bis = useAuctionBisPicks(filters.bis !== null, gearClass, specId, player.faction, bisLevel);
+  const skills = useCharacterSkills(gearClass);
+  const bis = useAuctionBisPicks(filters.bis !== null, gearClass, specId, player.faction, bisLevel, skills);
 
   // The saved character's gear, for the upgrade column. RTK Query caches this so it's shared
   // with the hover tooltip — no duplicate fetch when the user has already hovered an item.

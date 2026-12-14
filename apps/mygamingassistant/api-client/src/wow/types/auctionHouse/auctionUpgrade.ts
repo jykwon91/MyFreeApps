@@ -14,8 +14,12 @@ export type AuctionUpgrade =
       equippedItemId: number;
       /** The equipped item's name, shown below the verdict. */
       equippedName: string;
+      /** "Needs Engineering 225" when the item needs a profession and we don't know the character's. */
+      needs: string | null;
     }
-  | { kind: "slot-empty" }
+  | { kind: "slot-empty"; needs: string | null }
+  /** The character's professions don't reach what the item needs to be equipped. */
+  | { kind: "needs-skill"; needs: string }
   | { kind: "cant-use" }
   /** The item or its equipped counterpart has random stats not in the game files. */
   | { kind: "unknown-stats" }

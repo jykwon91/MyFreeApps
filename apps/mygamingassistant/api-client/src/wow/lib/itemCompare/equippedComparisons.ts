@@ -6,8 +6,8 @@ import type { CharacterItem } from "../../types/character/characterItem";
 import type { ClientItem } from "../../types/clientItem";
 import type { EquippedComparison } from "../../types/itemCompare/equippedComparison";
 import type { ItemDelta } from "../../types/itemCompare/itemDelta";
-import type { ItemScorer } from "../../types/itemCompare/itemScorer";
 import type { UpgradeVerdict } from "../../types/itemCompare/upgradeVerdict";
+import type { VerdictScoring } from "../../types/itemCompare/verdictScoring";
 
 /** One worn item before its verdict: its game-file record and delta, or null when its stats are unknown. */
 interface Compared {
@@ -36,12 +36,13 @@ function countsOnlyStats(delta: ItemDelta | null): boolean {
  * off-hand item against a worn two-hander gets none, since that swap also needs a main hand.
  * Nor does a pair where either item is a caster weapon whose spell power the game files leave out:
  * that spell power is often most of the item's worth, so a verdict without it points the wrong way.
+ * The same goes for unlisted weapon damage when the scorer's weights count damage.
  */
 export function equippedComparisons(
   candidate: ClientItem,
   equipped: readonly CharacterItem[],
   itemsById: ReadonlyMap<number, ClientItem>,
-  score: ItemScorer | null = null,
+  scoring: Pick<VerdictScoring, "score" | "misses"> | null = null,
 ): EquippedComparison[] {
   const bySlot = itemsBySlot(equipped);
   const compared = comparisonSlots(candidate.slot, bySlot).flatMap(({ slot, replacesTwoHander }): Compared[] => {
@@ -53,10 +54,16 @@ export function equippedComparisons(
   });
   const bothHands = candidate.slot === "two_hand" && compared.length > 1;
 
+  /** True when the verdict would rest on a number the game files don't give. */
+  function unjudgeable({ known, delta }: Compared): boolean {
+    return hidesSpellPower(delta) || !known || !!scoring?.misses(candidate) || !!scoring?.misses(known);
+  }
+
   function verdictFor(entry: Compared, index: number): UpgradeVerdict | null {
-    if (!score || !entry.known || entry.replacesTwoHander) return null;
-    if (!bothHands) return hidesSpellPower(entry.delta) ? null : upgradeVerdict(score(candidate), score(entry.known), countsOnlyStats(entry.delta));
-    if (index > 0 || compared.some((c) => c.known === null || hidesSpellPower(c.delta))) return null;
+    if (!scoring || !entry.known || entry.replacesTwoHander) return null;
+    const { score } = scoring;
+    if (!bothHands) return unjudgeable(entry) ? null : upgradeVerdict(score(candidate), score(entry.known), countsOnlyStats(entry.delta));
+    if (index > 0 || compared.some(unjudgeable)) return null;
     const wornScore = compared.reduce((sum, c) => sum + (c.known ? score(c.known) : 0), 0);
     return upgradeVerdict(score(candidate), wornScore, compared.some((c) => countsOnlyStats(c.delta)), true);
   }

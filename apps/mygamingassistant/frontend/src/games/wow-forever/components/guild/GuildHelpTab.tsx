@@ -72,7 +72,7 @@ export default function GuildHelpTab({ slug }: GuildHelpTabProps) {
       : [];
     const gear =
       itemList && gearData.status === "ready"
-        ? rankGearOptions(members, craftingState.files, itemList, gearData.gear.equipStats, crafters, mode)
+        ? rankGearOptions(members, craftingState.files, itemList, gearData.gear, crafters, mode)
         : [];
 
     return { enchant, gear };

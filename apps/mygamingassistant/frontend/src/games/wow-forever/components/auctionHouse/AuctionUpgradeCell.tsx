@@ -1,4 +1,5 @@
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
+import RequirementBadge from "@/games/wow-forever/components/shared/RequirementBadge";
 import { VERDICT_STYLES } from "@mygamingassistant/api-client/wow/data/itemCompare/itemCompareStyles";
 import { itemIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIcons";
 import { verdictText } from "@mygamingassistant/api-client/wow/lib/itemCompare/verdictText";
@@ -21,11 +22,21 @@ export default function AuctionUpgradeCell({ upgrade }: AuctionUpgradeCellProps)
     return <div aria-hidden="true" />;
   }
 
+  if (upgrade.kind === "needs-skill") {
+    return (
+      <div className="col-span-2 flex flex-col sm:col-span-1 sm:justify-center" data-testid="auction-upgrade-cell">
+        {MOBILE_LABEL}
+        <span className="text-xs text-muted-foreground">{upgrade.needs}</span>
+      </div>
+    );
+  }
+
   if (upgrade.kind === "slot-empty") {
     return (
       <div className="col-span-2 flex flex-col sm:col-span-1 sm:justify-center" data-testid="auction-upgrade-cell">
         {MOBILE_LABEL}
         <span className="text-xs text-muted-foreground">Slot empty</span>
+        {upgrade.needs ? <RequirementBadge text={upgrade.needs} /> : null}
       </div>
     );
   }
@@ -48,7 +59,7 @@ export default function AuctionUpgradeCell({ upgrade }: AuctionUpgradeCellProps)
     );
   }
 
-  const { verdict, equippedItemId, equippedName } = upgrade;
+  const { verdict, equippedItemId, equippedName, needs } = upgrade;
   const equippedIcon = itemIcon(equippedItemId);
   const style = verdict ? VERDICT_STYLES[verdict.kind] : null;
 
@@ -70,6 +81,7 @@ export default function AuctionUpgradeCell({ upgrade }: AuctionUpgradeCellProps)
         <GameIcon icon={equippedIcon} size={16} alt="" />
         <span className="min-w-0 truncate text-xs text-muted-foreground">{equippedName}</span>
       </div>
+      {needs ? <RequirementBadge text={needs} /> : null}
     </div>
   );
 }

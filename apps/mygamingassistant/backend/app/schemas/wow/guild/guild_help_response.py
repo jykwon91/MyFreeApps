@@ -54,6 +54,8 @@ class GuildHelpMember(BaseModel):
     recipe_ability_ids: list[int]
     # The member's known professions, for the crafter badge and profession filter.
     professions: list[GuildHelpProfession]
+    # False when Blizzard didn't send them: an empty list then says nothing about the member.
+    professions_known: bool
     # Active talent tree point totals; None when never fetched or last call failed.
     # The frontend maps tree_id → scorer spec id for per-beneficiary gear scoring.
     talents: list[GuildHelpTalentTree] | None

@@ -4,6 +4,7 @@
  */
 import { canWear } from "../../gear/gearFilters";
 import { characterClassId } from "../character/characterClassId";
+import { characterSkills, lacksSkill, needsText, unknownNeeds } from "../professions/skillRequirement";
 import { equippedComparisons } from "../itemCompare/equippedComparisons";
 import { isEquippableSlot } from "../itemCompare/comparisonSlots";
 import type { CharacterResponse } from "../../types/character/characterResponse";
@@ -56,15 +57,21 @@ export function upgradeFor(
   const classId = characterClassId(character.class_name);
   if (classId && !canWear(candidate, classId, character.level)) return { kind: "cant-use" };
 
-  const comparisons = equippedComparisons(candidate, character.items, itemsById, scoring?.score ?? null);
+  const requires = scoring?.requiresOf(candidate.id) ?? null;
+  const skills = characterSkills(character);
+  if (requires && lacksSkill(requires, skills)) return { kind: "needs-skill", needs: needsText(requires) };
+  const needs = unknownNeeds(requires, skills);
+
+  const comparisons = equippedComparisons(candidate, character.items, itemsById, scoring);
   const best = bestComparison(comparisons);
-  if (!best) return { kind: "slot-empty" };
+  if (!best) return { kind: "slot-empty", needs };
   if (best.kind === "unknown") return { kind: "unknown-stats" };
   return {
     kind: "verdict",
     verdict: best.verdict,
     equippedItemId: best.equipped.item_id,
     equippedName: best.equipped.name,
+    needs,
   };
 }
 

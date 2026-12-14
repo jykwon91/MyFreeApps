@@ -77,5 +77,6 @@ def help_member_from_row(row: GuildHelpRow) -> GuildHelpMember | None:
         equipped=equipped,
         recipe_ability_ids=recipe_ability_ids,
         professions=help_profs,
+        professions_known=sheet.professions is not None,
         talents=talents,
     )
