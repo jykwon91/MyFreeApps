@@ -5,6 +5,7 @@ import { DISCOVERED_JOBS_PAGE_SIZE, FIRST_DISCOVERED_JOBS_OFFSET } from "../cons
 import { COMPANIES_LIST_ID, COMPANIES_TAG } from "../constants/companiesTags";
 import { DISCOVERED_JOB_TAG } from "../constants/discoverTags";
 import type { Application } from "../types/application";
+import type { Company } from "../types/company";
 import type { DiscoveredJobListResponse } from "../types/discovery/discovered-job-list-response";
 import type { DiscoveredJobsFilter } from "../types/discovery/discovered-jobs-filter";
 import type { DiscoverySource } from "../types/discovery/discovery-source";
@@ -104,6 +105,11 @@ const discoverApi = apiWithTags.injectEndpoints({
       }),
       invalidatesTags: [DISCOVERED_JOB_TAG],
     }),
+    /** Finds or creates the posting's company and links it, so people can be saved there. */
+    linkDiscoveredJobCompany: build.mutation<Company, string>({
+      query: (jobId) => ({ url: `/discover/jobs/${jobId}/company`, method: "POST" }),
+      invalidatesTags: [{ type: COMPANIES_TAG, id: COMPANIES_LIST_ID }],
+    }),
     promoteDiscoveredJob: build.mutation<Application, string>({
       query: (jobId) => ({
         url: `/discover/${jobId}/promote`,
@@ -127,6 +133,7 @@ export const {
   useDismissDiscoveredJobMutation,
   useSaveDiscoveredJobMutation,
   usePromoteDiscoveredJobMutation,
+  useLinkDiscoveredJobCompanyMutation,
 } = discoverApi;
 
 export { discoverApi };

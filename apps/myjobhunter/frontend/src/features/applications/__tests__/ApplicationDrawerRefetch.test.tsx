@@ -20,6 +20,7 @@ vi.mock("@/features/applications/sections/EventsSection", () => ({ default: () =
 vi.mock("@/features/applications/sections/DocumentsSection", () => ({ default: () => null }));
 vi.mock("@/features/applications/sections/NotesSection", () => ({ default: () => <div>notes editor</div> }));
 vi.mock("@/features/people/PeopleSection", () => ({ default: () => null }));
+vi.mock("@/features/linkedin/FindOnLinkedIn", () => ({ default: () => null }));
 
 import { useGetApplicationQuery } from "@myjobhunter/api-client/store/applicationsApi";
 

@@ -21,6 +21,7 @@ vi.mock("@/features/applications/sections/EventsSection", () => ({ default: () =
 vi.mock("@/features/applications/sections/DocumentsSection", () => ({ default: () => null }));
 vi.mock("@/features/applications/sections/NotesSection", () => ({ default: () => null }));
 vi.mock("@/features/people/PeopleSection", () => ({ default: () => null }));
+vi.mock("@/features/linkedin/FindOnLinkedIn", () => ({ default: () => null }));
 vi.mock("@platform/ui", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@platform/ui")>();
   return { ...actual, showSuccess: vi.fn(), showError: vi.fn() };

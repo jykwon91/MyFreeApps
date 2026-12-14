@@ -4,6 +4,7 @@ import { useSearchParams } from "react-router-dom";
 import { Button } from "@platform/ui";
 import DiscoverInboxView from "@/features/discover/DiscoverInboxView";
 import DiscoverListView from "@/features/discover/DiscoverListView";
+import DiscoverPeopleDrawer from "@/features/discover/DiscoverPeopleDrawer";
 import DiscoverTabPanel from "@/features/discover/DiscoverTabPanel";
 import DiscoverViewTabs from "@/features/discover/DiscoverViewTabs";
 import NewSavedSearchDialog from "@/features/discover/NewSavedSearchDialog";
@@ -11,6 +12,7 @@ import SavedSearchesPanel from "@/features/discover/SavedSearchesPanel";
 import SourceFilterChips from "@/features/discover/SourceFilterChips";
 import { useScoringWindow } from "@myjobhunter/api-client/hooks/useScoringWindow";
 import { useListDiscoverySourcesQuery } from "@myjobhunter/api-client/store/discoverApi";
+import type { DiscoveryPeopleTarget } from "@myjobhunter/api-client/types/discovery/discovery-people-target";
 import type { DiscoverView } from "@myjobhunter/api-client/types/discovery/discover-view";
 import { isDiscoverView } from "@myjobhunter/api-client/utils/isDiscoverView";
 
@@ -31,6 +33,7 @@ import { isDiscoverView } from "@myjobhunter/api-client/utils/isDiscoverView";
  */
 export default function Discover() {
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [peopleTarget, setPeopleTarget] = useState<DiscoveryPeopleTarget | null>(null);
   const [searchParams, setSearchParams] = useSearchParams();
 
   const rawView = searchParams.get("view");
@@ -110,6 +113,7 @@ export default function Discover() {
             activeSourceId={activeSourceId}
             scoringWindow={scoringWindow}
             onShowAllSources={() => setSourceFilter(null)}
+            onShowPeople={setPeopleTarget}
           />
         ) : (
           <DiscoverListView
@@ -117,9 +121,12 @@ export default function Discover() {
             view={activeView}
             activeSourceId={activeSourceId}
             onShowAllSources={() => setSourceFilter(null)}
+            onShowPeople={setPeopleTarget}
           />
         )}
       </DiscoverTabPanel>
+
+      <DiscoverPeopleDrawer target={peopleTarget} onClose={() => setPeopleTarget(null)} />
 
       <NewSavedSearchDialog
         open={dialogOpen}

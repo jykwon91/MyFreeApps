@@ -130,7 +130,7 @@ function renderInbox(): void {
     <Provider store={store}>
       <MemoryRouter>
         <Toaster />
-        <DiscoverInboxView hasNoSources={false} areSourcesLoading={false} activeSourceId={null} scoringWindow={CLOSED_WINDOW} onShowAllSources={() => undefined} />
+        <DiscoverInboxView hasNoSources={false} areSourcesLoading={false} activeSourceId={null} scoringWindow={CLOSED_WINDOW} onShowAllSources={() => undefined} onShowPeople={() => undefined} />
       </MemoryRouter>
     </Provider>,
   );

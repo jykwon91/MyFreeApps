@@ -7,6 +7,7 @@ import CompanyResearchPanel from "@/features/companies/CompanyResearchPanel";
 import CompanyApplications from "@/features/companies/CompanyApplications";
 import CompanyField from "@/features/companies/CompanyField";
 import PeopleSection from "@/features/people/PeopleSection";
+import FindOnLinkedIn from "@/features/linkedin/FindOnLinkedIn";
 import { useApplicationsList } from "@/features/applications/useApplicationsList";
 import { useGetCompanyQuery, useDeleteCompanyMutation } from "@myjobhunter/api-client/store/companiesApi";
 import { COMPANY_APPLICATIONS_MESSAGES } from "@/constants/company-applications-messages";
@@ -147,6 +148,8 @@ export default function CompanyDetail() {
       ) : null}
 
       <PeopleSection companyId={company.id} companyName={company.name} />
+
+      <FindOnLinkedIn key={company.id} companyName={company.name} />
 
       <CompanyResearchPanel companyId={company.id} />
 

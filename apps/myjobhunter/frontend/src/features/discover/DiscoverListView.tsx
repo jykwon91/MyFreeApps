@@ -5,6 +5,7 @@ import DiscoverEmptyState from "@/features/discover/DiscoverEmptyState";
 import DiscoveredJobCard from "@/features/discover/DiscoveredJobCard";
 import DiscoveredJobsSkeleton from "@/features/discover/DiscoveredJobsSkeleton";
 import type { DiscoverListViewKind } from "@/types/discover-list-view-kind";
+import type { DiscoveryPeopleTarget } from "@myjobhunter/api-client/types/discovery/discovery-people-target";
 import { useDiscoveredJobsPages } from "@myjobhunter/api-client/hooks/useDiscoveredJobsPages";
 import { discoveredJobsFilter } from "@myjobhunter/api-client/utils/discoveredJobsFilter";
 import { useListDiscoverySourcesQuery } from "@myjobhunter/api-client/store/discoverApi";
@@ -17,10 +18,12 @@ interface DiscoverListViewProps {
   activeSourceId: string | null;
   /** Clears the source filter, so every saved search's postings show. */
   onShowAllSources: () => void;
+  /** Opens the people at a posting's company. */
+  onShowPeople: (target: DiscoveryPeopleTarget) => void;
 }
 
 /** The Saved or Dismissed tab: its postings a page at a time, filtered by saved search like the inbox. */
-export default function DiscoverListView({ view, activeSourceId, onShowAllSources }: DiscoverListViewProps) {
+export default function DiscoverListView({ view, activeSourceId, onShowAllSources, onShowPeople }: DiscoverListViewProps) {
   const list = useDiscoveredJobsPages(discoveredJobsFilter(view, activeSourceId), 0);
   const { data: sources } = useListDiscoverySourcesQuery();
   const { data: profile } = useGetProfileQuery();
@@ -46,6 +49,7 @@ export default function DiscoverListView({ view, activeSourceId, onShowAllSource
           job={job}
           profileUpdatedAt={profile?.updated_at ?? null}
           sources={sources ?? []}
+          onShowPeople={onShowPeople}
         />
       ))}
       <LoadMoreFooter

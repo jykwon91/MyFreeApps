@@ -14,6 +14,7 @@
  * - EventsSection
  * - DocumentsSection
  * - PeopleSection (people at the company; shared with ApplicationDetail and CompanyDetail)
+ * - FindOnLinkedIn (people searches for the company and role)
  *
  * 404 -> "Application not found" inline (no toast; never emit the raw uuid
  * onto the DOM in the error message per the security review).
@@ -39,6 +40,7 @@ import OverviewSection from "./sections/OverviewSection";
 import EventsSection from "./sections/EventsSection";
 import DocumentsSection from "./sections/DocumentsSection";
 import PeopleSection from "@/features/people/PeopleSection";
+import FindOnLinkedIn from "@/features/linkedin/FindOnLinkedIn";
 import NotesSection from "./sections/NotesSection";
 import { KANBAN_COLUMN_LABELS } from "@myjobhunter/api-client/constants/kanbanColumnLabels";
 import { KANBAN_COLUMN_ORDER } from "@myjobhunter/api-client/constants/kanbanColumnOrder";
@@ -127,7 +129,7 @@ interface DrawerContentProps {
 }
 
 function DrawerContent({ application, onClose }: DrawerContentProps) {
-  const { data: company } = useGetCompanyQuery(application.company_id, {
+  const { currentData: company, isError: companyFailed } = useGetCompanyQuery(application.company_id, {
     skip: !application.company_id,
   });
   const [deleteApplication, { isLoading: deleting }] = useDeleteApplicationMutation();
@@ -232,6 +234,9 @@ function DrawerContent({ application, onClose }: DrawerContentProps) {
         <EventsSection applicationId={application.id} />
         <DocumentsSection applicationId={application.id} />
         <PeopleSection companyId={application.company_id} companyName={company?.name} applicationId={application.id} />
+        {company || !companyFailed ? (
+          <FindOnLinkedIn key={application.company_id} companyName={company?.name} roleTitle={application.role_title} />
+        ) : null}
       </div>
 
       <ConfirmDialog
