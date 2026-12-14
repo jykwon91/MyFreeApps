@@ -23,6 +23,7 @@ from scripts.wow_items.build import ATTRIBUTION, load_subclass_names, load_table
 from scripts.wow_items.forever_items import hotfix_cache_path, load_forever_tables
 from scripts.wow_paths import WOW_DATA_DIR
 from scripts.wow_reputation.reward_items import item_effect_rows
+from scripts.wow_sim_items.describe import fill_aura_options, fill_radii
 from scripts.wow_sim_items.effects import item_effects, set_bonuses
 from scripts.wow_sim_items.enchant_fits import enchant_fits
 from scripts.wow_sim_items.enchants import ENCHANT_COLUMNS, enchant_records
@@ -35,7 +36,7 @@ SIM_DIR = WOW_DATA_DIR.parents[3] / "sim"
 CAPTURE_DIR = SIM_DIR / "vendor" / "simforever" / "src" / "data" / "items"
 OUT_PATH = SIM_DIR / "data" / "clientItems.json"
 ENCHANTS_PATH = SIM_DIR / "data" / "clientEnchants.json"
-TABLES = (*CONSUMABLE_TABLES, "SpellCooldowns")
+TABLES = (*CONSUMABLE_TABLES, "SpellCooldowns", "SpellAuraOptions", "SpellRadius")
 
 
 def main() -> None:
@@ -43,6 +44,8 @@ def main() -> None:
     parser.add_argument("--hotfix-cache", help="the Forever client's Cache/ADB/enUS/DBCache.bin")
     forever = load_forever_tables(hotfix_cache_path(parser.parse_args().hotfix_cache), TABLES)
     book = load_consumable_tables(forever).book
+    fill_aura_options(book, forever.table("SpellAuraOptions"))
+    fill_radii(book, forever.table("SpellEffect"), forever.table("SpellRadius"))
     cooldowns = {
         as_int(r["SpellID"]): max(as_int(r["RecoveryTime"]), as_int(r["CategoryRecoveryTime"]))
         for r in forever.table("SpellCooldowns") if as_int(r["DifficultyID"]) == 0

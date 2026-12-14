@@ -180,6 +180,8 @@ export interface Item {
    */
   readonly setId?: number;
   readonly weapon?: ItemWeapon;
+  /** MGA: "+N Weapon Damage", added to the base damage of every weapon worn with it. */
+  readonly weaponDamage?: number;
   readonly unmodelled: readonly UnmodelledEffect[];
   /**
    * Resistance by school, FOR DISPLAY ONLY.

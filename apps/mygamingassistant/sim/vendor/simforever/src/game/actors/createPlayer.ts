@@ -67,6 +67,7 @@ import { RACIAL_ABILITIES, racialBuild } from '../racials';
 import { START_AUTO_ATTACK_ABILITIES } from '../abilities/autoAttack';
 import { meleeWeaveAbility, meleeWeaveRunMs, returnToRangeAbility } from '../abilities/meleeWeave';
 import { foreverEnchantId } from '../items/foreverEnchants';
+import { ENCHANTS_BY_ID } from '../items/itemData';
 import { legalAllocation } from '../talents/talentRules';
 import { talentsForClass } from '../talents/talentData';
 import {
@@ -216,6 +217,8 @@ export interface PlayerOptions {
    * proc on a cast.
    */
   readonly extraCastReactions?: readonly CastReaction[];
+  /** MGA: auras the gear puts on at the pull (`src/effects/gearEffectsFor.ts`): a Use on its cooldown, a standing bonus. */
+  readonly extraOpeningAuras?: readonly AuraDefinition[];
   /**
    * Which poison coats which weapon. A Rogue's, and ignored by everyone else.
    *
@@ -854,7 +857,7 @@ export function createPlayer(options: PlayerOptions): Combatant {
      */
     ...(characterClass === 'hunter'
       ? (() => {
-          const runMs = meleeWeaveRunMs(equipment.feet?.enchantId === foreverEnchantId('Minor Speed'));
+          const runMs = meleeWeaveRunMs(hasMinorSpeed(equipment.feet?.enchantId));
           return [meleeWeaveAbility(runMs), returnToRangeAbility(runMs)];
         })()
       : []),
@@ -1111,6 +1114,7 @@ export function createPlayer(options: PlayerOptions): Combatant {
        * talents do, rather than a new one being opened under pressure.
        */
       ...racials.openingAuras,
+      ...(options.extraOpeningAuras ?? []),
     ],
     // Real weapons when something is equipped, placeholders otherwise. The
     // placeholders are invented and the items are not, so anything equipped
@@ -1252,4 +1256,13 @@ export function weaponsFor(
 function stanceAuraFor(stance: StanceId): (typeof WARRIOR_STANCES)[number] {
   const auraId = `${stance}_stance`;
   return WARRIOR_STANCES.find((aura) => aura.id === auraId) ?? WARRIOR_STANCES[0];
+}
+
+/** MGA: the client's boot enchant that words Minor Speed's 8% ("Speed Increase") runs the weave as fast. */
+const MINOR_SPEED_LINE = 'Increases movement speed by 8%.';
+
+function hasMinorSpeed(enchantId: number | undefined): boolean {
+  if (enchantId === undefined) return false;
+  if (enchantId === foreverEnchantId('Minor Speed')) return true;
+  return ENCHANTS_BY_ID.get(enchantId)?.unmodelled.some((effect) => effect.text === MINOR_SPEED_LINE) ?? false;
 }

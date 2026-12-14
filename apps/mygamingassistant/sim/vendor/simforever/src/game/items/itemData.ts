@@ -664,6 +664,18 @@ const TABLE_RULES: readonly TableRule[] = [
   },
 ];
 
+/** MGA: "+7 Weapon Damage", base damage on an enchanted weapon or, from an item, on every weapon. */
+const WEAPON_DAMAGE_LINE = /^\+(\d+) Weapon Damage$/;
+
+/** MGA: the weapon damage the lines add, and the lines that are not weapon damage. */
+function splitWeaponDamage<T extends { readonly text: string }>(effects: readonly T[]): { weaponDamage: number; rest: T[] } {
+  const damage = effects.filter((effect) => WEAPON_DAMAGE_LINE.test(effect.text));
+  return {
+    weaponDamage: damage.reduce((sum, effect) => sum + Number(effect.text.match(WEAPON_DAMAGE_LINE)![1]), 0),
+    rest: effects.filter((effect) => !damage.includes(effect)),
+  };
+}
+
 /** A sentence that always counts, followed by one that only counts somewhere or against something. */
 const CONDITIONAL_TAIL =
   /^(.*?\.) ((?:This effect is (?:doubled|tripled)|In [\w ]+ areas, gain|Grants an additional|Restores an additional)\b.*)$/;
@@ -1163,9 +1175,10 @@ export function buildItem(item: RawItem): Item {
 
   // MGA: an item in a set the client knows leaves its set lines to `ITEM_SETS`, which counts pieces.
   const setId = clientSetOf(item.id);
-  const { stats, schoolPower, styleStats, unmodelled, bonusSkill, tableModifiers } = buildStats(
-    setId === undefined ? item : { ...item, effects: item.effects.filter((effect) => effect.kind !== 'Set') },
+  const { weaponDamage, rest } = splitWeaponDamage(
+    setId === undefined ? item.effects : item.effects.filter((effect) => effect.kind !== 'Set'),
   );
+  const { stats, schoolPower, styleStats, unmodelled, bonusSkill, tableModifiers } = buildStats({ ...item, effects: rest });
   const classRestrictions = classRestrictionsFrom(item.tooltip, item.id);
 
   // Carried through for display. Still in `unmodelled` too: the sheet shows
@@ -1204,6 +1217,7 @@ export function buildItem(item: RawItem): Item {
     ...(Object.keys(tableModifiers).length > 0 ? { tableModifiers } : {}),
     ...(setId !== undefined ? { setId } : {}),
     ...(weapon ? { weapon } : {}),
+    ...(weaponDamage > 0 ? { weaponDamage } : {}),
     unmodelled,
     resistances,
     tooltip: item.tooltip,
@@ -1445,8 +1459,6 @@ function parseLines(effects: readonly RawEffect[]) {
 /** MGA: client enchants are numbered from here, below `FOREVER_ENCHANT_ID_BASE`. */
 export const CLIENT_ENCHANT_ID_BASE = 800_000;
 
-const WEAPON_DAMAGE_LINE = /^\+(\d+) Weapon Damage$/;
-
 /**
  * MGA: an enchant from the Forever client, its lines parsed like an item's.
  *
@@ -1457,9 +1469,8 @@ const WEAPON_DAMAGE_LINE = /^\+(\d+) Weapon Damage$/;
  */
 function clientEnchant(enchant: ClientEnchant): Enchant {
   const effects = enchant.effects.map(([kind, text]) => ({ kind, text }));
-  const damage = effects.filter((effect) => WEAPON_DAMAGE_LINE.test(effect.text));
-  const parsed = parseLines(effects.filter((effect) => !damage.includes(effect)));
-  const weaponDamage = damage.reduce((sum, effect) => sum + Number(effect.text.match(WEAPON_DAMAGE_LINE)![1]), 0);
+  const { weaponDamage, rest } = splitWeaponDamage(effects);
+  const parsed = parseLines(rest);
   return {
     id: CLIENT_ENCHANT_ID_BASE + enchant.id,
     name: enchant.name,

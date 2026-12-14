@@ -1,8 +1,7 @@
 import type { CharacterProfile } from '../../../vendor/simforever/src/profiles/CharacterProfile';
-import type { EquippedEffect } from '../../EquippedEffect';
 import type { Candidate } from './Candidate';
+import type { MemberNotCounted } from './MemberNotCounted';
 import type { Role } from './Role';
-import type { Unsimulatable } from './Unsimulatable';
 
 export type PreparedMember =
   | {
@@ -11,7 +10,7 @@ export type PreparedMember =
       readonly presetId: string;
       readonly profile: CharacterProfile;
       readonly role: Role;
-      readonly notCounted: { readonly worn: readonly EquippedEffect[]; readonly abilities: readonly Unsimulatable[] };
+      readonly notCounted: MemberNotCounted;
       readonly candidates: readonly Candidate[];
     }
   | { readonly ok: false; readonly slug: string; readonly reasons: readonly string[] };

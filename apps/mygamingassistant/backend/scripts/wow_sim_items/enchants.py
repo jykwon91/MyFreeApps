@@ -4,7 +4,7 @@ The armory shows an enchant by its ``SpellItemEnchantment`` name ("Stamina +5 an
 name, with its ``$kN`` points filled in, is the key the simulator looks an enchant up by. Each effect is
 worded the way the item rows word the same stat (``wording.py``), so the engine's item parser reads both.
 An equip spell is worded from its auras when every aura is one the table below knows, else from its
-tooltip, else kept as its name with a note: never trimmed to the part that could be read.
+tooltip or effects (``describe.py``), else kept as its name with a note: never trimmed to the part that could be read.
 """
 from __future__ import annotations
 
@@ -12,8 +12,9 @@ import re
 from collections.abc import Mapping
 from typing import Any
 
-from scripts.wow_food.tooltip import SpellBook, evaluate, unresolved_tokens
+from scripts.wow_food.tooltip import SpellBook
 from scripts.wow_gear.loot import as_int
+from scripts.wow_sim_items.describe import describe_spell
 from scripts.wow_sim_items.wording import (
     AURA_STAT_NAMES,
     LINE_BY_STAT_ID,
@@ -88,8 +89,8 @@ def _spell_lines(spell: int, book: SpellBook) -> tuple[list[str], str | None]:
     worded = [_aura_lines(e.effect, e.aura, round(e.base_points), e.misc) for e in effects]
     if effects and all(lines is not None for lines in worded):
         return [line for lines in worded for line in lines or []], None
-    text = evaluate(book, spell, conditional_else=True)
-    if text and not unresolved_tokens(text):
+    text = describe_spell(book, spell)
+    if text:
         return [text], None
     raw = book.descriptions.get(spell) or f"spell {spell}: {book.names.get(spell, 'unnamed')}"
     return [raw], f"The client files can't word spell {spell}."

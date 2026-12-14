@@ -444,6 +444,12 @@ export function weaponsForEquipment(
     offHand: definition?.offHand === 'stat-stick' && !heldSwings,
   };
 
+  // MGA: an item's "+N Weapon Damage" (Darkmantle Bracers) adds to every weapon, as Classic's flat physical damage does.
+  const itemWeaponDamage = Object.values(live).reduce(
+    (sum, equipped) => sum + (equipped ? (ITEMS_BY_ID.get(equipped.itemId)?.weaponDamage ?? 0) : 0),
+    0,
+  );
+
   for (const [slotName, equipped] of Object.entries(live)) {
     if (!equipped) continue;
     const slot = slotName as EquipmentSlot;
@@ -460,7 +466,7 @@ export function weaponsForEquipment(
     // MGA: an enchant's weapon damage ("Scope (+7 Damage)") is base damage, as a sharpening stone's is.
     const enchantDamage =
       equipped.enchantId === undefined ? 0 : (ENCHANTS_BY_ID.get(equipped.enchantId)?.weaponDamage ?? 0);
-    weapons[weaponSlot] = { ...profile, baseDamage: profile.baseDamage + enchantDamage };
+    weapons[weaponSlot] = { ...profile, baseDamage: profile.baseDamage + enchantDamage + itemWeaponDamage };
   }
 
   return weapons;

@@ -3,6 +3,7 @@ import type { Enchant } from '../../vendor/simforever/src/game/items/Item';
 import { CLIENT_ENCHANT_ID_BASE, ENCHANTS, ENCHANTS_BY_ID, ITEMS_BY_ID } from '../../vendor/simforever/src/game/items/itemData';
 import { ENGINE_ENCHANT_BY_RECIPE } from '../config/craftedEnchants';
 import { ENGINE_SLOTS_BY_RECIPE_SLOT } from '../config/enchantRecipeSlots';
+import { gearEffectRuleFor } from '../effects/gearEffectRuleFor';
 import { irrelevantRuleFor } from '../effects/irrelevantRuleFor';
 import { CLIENT_ENCHANT_BY_SPELL } from '../items/clientEnchants';
 import { CLIENT_ITEMS } from '../items/clientItems';
@@ -45,14 +46,19 @@ function recipeEnchant(spell: number): Enchant | Unsimulatable['reason'] {
 function enchantFor(recipe: CraftingRecipe, crafters: string[]): CraftableEnchant | Unsimulatable {
   const enchant = recipeEnchant(recipe.spell);
   if (typeof enchant === 'string') return { name: recipe.name, reason: enchant };
-  // A line that can't change a fight (a resistance, a gathering skill) isn't a reason to leave it out.
-  const unmodelled = enchant.unmodelled.filter((effect) => !irrelevantRuleFor(effect.text));
-  if (unmodelled.length > 0) {
-    return { name: recipe.name, reason: `the sim doesn't model ${unmodelled.map((effect) => `"${effect.text}"`).join(', ')}` };
-  }
   const recipeSlots = ENGINE_SLOTS_BY_RECIPE_SLOT.get(RECIPE_SLOT.exec(recipe.name)?.[1] ?? '') ?? [];
   const slots = recipeSlots.filter((slot) => enchant.slots.includes(slot));
   if (slots.length === 0) return { name: recipe.name, reason: `the sim's ${enchant.name} goes on none of its slots` };
+  // A line that can't change a fight (a resistance, a gathering skill), or that a gear effect rule
+  // models in every slot it goes on, isn't a reason to leave it out.
+  const unmodelled = enchant.unmodelled.filter(
+    (effect) =>
+      !irrelevantRuleFor(effect.text) &&
+      !slots.every((slot) => gearEffectRuleFor({ ...effect, slot, origin: 'enchant', source: enchant.name })),
+  );
+  if (unmodelled.length > 0) {
+    return { name: recipe.name, reason: `the sim doesn't model ${unmodelled.map((effect) => `"${effect.text}"`).join(', ')}` };
+  }
   return { spell: recipe.spell, name: recipe.name, enchantId: enchant.id, slots, crafters };
 }
 

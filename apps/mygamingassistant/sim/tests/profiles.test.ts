@@ -30,13 +30,20 @@ describe('a profile with a missing input', () => {
     expect(PROFILE_PRESETS.flatMap((p) => profileIssues(p.build()).map((issue) => `${p.id}: ${issue}`))).toEqual([]);
   });
 
-  it('says which equipped effects the result leaves out', () => {
-    const { unmodelled } = runCheckedBatch({
+  it('says which equipped effects the result takes on an assumption', () => {
+    const { unmodelled, assumed } = runCheckedBatch({
       ...wearing('chest', 278449),
       simulation: { ...preset('prot_warr').simulation, iterations: 1 },
     });
-    expect(unmodelled).toContainEqual(
-      expect.objectContaining({ slot: 'chest', source: 'Tunic of the Restless', text: '+21 Attack Power Vs Undead' }),
+    expect(unmodelled.map((effect) => effect.text)).not.toContain('+21 Attack Power Vs Undead');
+    expect(assumed).toContainEqual(
+      expect.objectContaining({
+        slot: 'chest',
+        source: 'Tunic of the Restless',
+        text: '+21 Attack Power Vs Undead',
+        rule: 'attack-power-vs-creature',
+        assumption: expect.stringContaining('does not apply: the bonus is against Undead'),
+      }),
     );
   });
 });

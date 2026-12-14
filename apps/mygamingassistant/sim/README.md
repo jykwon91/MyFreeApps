@@ -18,10 +18,19 @@ ships it must add it to that image and drop the `sim/` exclusion in
 
 `runCheckedBatch` is the only export that simulates. It throws `ProfileRefusedError` for an unknown
 item or slot, an item with a missing input, an item the class can't equip, and a weapon the combat
-style would drop. It returns the result with `unmodelled`: the equipped effects the engine leaves
-out that could change it (most Use and on-hit lines, and set bonuses that are procs). Show them with
-the number. `irrelevant` lists the ones left out because they can't change a fight (run speed,
-stealth level, the wearer's resistances...), each with its rule in `src/config/irrelevantEffects.ts`.
+style would drop. It returns the result with `unmodelled`: the equipped effects it leaves out that
+could change it. Show them with the number. `irrelevant` lists the ones left out because they can't
+change a fight (run speed, stealth level, the wearer's resistances...), each with its rule in
+`src/config/irrelevantEffects.ts`.
+
+The engine parses stats; `src/effects/gearEffectRules.ts` models the rest by wording, one rule per
+kind of line (`src/effects/gear/`): procs on hit, when struck, on a block and on spellcasts; Use
+effects, used on their cooldown; health regeneration; changes to named class abilities; and `+N
+Weapon Damage`. `gearEffectsFor` builds them fresh for each fight, so their rolls come from the
+fight's seed. A rule whose rate no client text states takes it from `src/config/procRates.ts`, each
+with its source, and a bonus against a creature type or in a kind of area never applies to the
+default raid boss (`src/config/defaultTarget.ts`). Either way the result's `assumed` lists the line
+and what was taken for granted: show it with the number, as with `unmodelled`.
 
 ## Planning the guild's upgrades
 
@@ -60,12 +69,13 @@ threshold.
 0.5%, and none is that much worse. `trade_off`: one is better and another worse;
 both numbers are in the result. `not_upgrade`: everything else.
 
-Every result carries `notCounted` (effects on the new and old item that the engine
-leaves out, and assumptions such as a carried-over enchant); each member carries
-the same for what they wear, and the run lists craftables it couldn't simulate.
+Every result carries `notCounted` (effects on the new and old item that the sim
+leaves out, those it models on an assumption, and assumptions such as a carried-over
+enchant); each member carries the same for what they wear, and the run lists
+craftables it couldn't simulate.
 An enchanting recipe puts on the engine's enchant `src/config/craftedEnchants.ts`
 lists for it, or else the client enchant its spell applies; it is only offered when
-the engine models all of that enchant (a line an irrelevance rule matches aside).
+the sim models all of that enchant (a line an irrelevance rule matches, or a gear effect rule models, aside).
 
 ### Fetching and uploading
 
@@ -148,8 +158,8 @@ Where the reasons come from, and what to add when one shows up:
 | talent data or rank differs | MGA's talent files or the engine's |
 | no preset for the spec or weapons | the engine's presets |
 
-Not modelled by the engine, so not caught here: whatever an item's, enchant's or set
-bonus's text does beyond what the engine parses. `runCheckedBatch` lists it.
+Not modelled, so not caught here: whatever an item's, enchant's or set bonus's text
+does beyond what the engine parses and no gear effect rule models. `runCheckedBatch` lists it.
 
 ## Vendored code (`vendor/simforever/`)
 

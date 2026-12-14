@@ -60,6 +60,19 @@ describe('planSlots', () => {
     ]);
   });
 
+  it('carries the assumption a candidate is simulated on into its verdict', async () => {
+    const { executor } = scripted(() => 1000);
+    // Heart of Wyrmthalak: its rate comes from Classic server data, and its Orc bonus never applies.
+    const trinket: Candidate = { kind: 'item', slot: 'trinket1', itemId: 22321, name: 'Heart of Wyrmthalak', crafters: [], needs: null };
+
+    const [slot] = await planSlots(PROFILE, 'dps', [trinket], { executor });
+
+    expect(slot.kept[0]?.notCounted.assumed.gained).toEqual([
+      expect.objectContaining({ source: 'Heart of Wyrmthalak', assumption: expect.stringContaining('assumed rate: 3 procs a minute') }),
+    ]);
+    expect(slot.kept[0]?.notCounted.gained).toEqual([]);
+  });
+
   it('simulates nothing for a member with no candidates', async () => {
     const { executor, jobs } = scripted(dps);
 

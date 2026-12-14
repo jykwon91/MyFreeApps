@@ -1,8 +1,9 @@
-"""What every number for a member leaves out."""
+"""What every number for a member leaves out, or takes for granted."""
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.core.wow_sim_results import SIM_MAX_EFFECTS
 from app.schemas.wow.sim_results.sim_ability_gap import SimAbilityGap
+from app.schemas.wow.sim_results.sim_assumed_effect import SimAssumedEffect
 from app.schemas.wow.sim_results.sim_effect import SimEffect
 
 
@@ -11,3 +12,5 @@ class SimBaselineNotCounted(BaseModel):
 
     worn: list[SimEffect] = Field(max_length=SIM_MAX_EFFECTS)
     abilities: list[SimAbilityGap] = Field(max_length=SIM_MAX_EFFECTS)
+    # Worn effects modelled on an assumption. Baselines stored before the simulator modelled any have none.
+    assumed: list[SimAssumedEffect] = Field(default_factory=list, max_length=SIM_MAX_EFFECTS)

@@ -1,0 +1,195 @@
+diff --git a/src/game/actors/createPlayer.ts b/src/game/actors/createPlayer.ts
+index dcb67699b..bc0748f4f 100644
+--- a/src/game/actors/createPlayer.ts
++++ b/src/game/actors/createPlayer.ts
+@@ -67,6 +67,7 @@ import { RACIAL_ABILITIES, racialBuild } from '../racials';
+ import { START_AUTO_ATTACK_ABILITIES } from '../abilities/autoAttack';
+ import { meleeWeaveAbility, meleeWeaveRunMs, returnToRangeAbility } from '../abilities/meleeWeave';
+ import { foreverEnchantId } from '../items/foreverEnchants';
++import { ENCHANTS_BY_ID } from '../items/itemData';
+ import { legalAllocation } from '../talents/talentRules';
+ import { talentsForClass } from '../talents/talentData';
+ import {
+@@ -216,6 +217,8 @@ export interface PlayerOptions {
+    * proc on a cast.
+    */
+   readonly extraCastReactions?: readonly CastReaction[];
++  /** MGA: auras the gear puts on at the pull (`src/effects/gearEffectsFor.ts`): a Use on its cooldown, a standing bonus. */
++  readonly extraOpeningAuras?: readonly AuraDefinition[];
+   /**
+    * Which poison coats which weapon. A Rogue's, and ignored by everyone else.
+    *
+@@ -854,7 +857,7 @@ export function createPlayer(options: PlayerOptions): Combatant {
+      */
+     ...(characterClass === 'hunter'
+       ? (() => {
+-          const runMs = meleeWeaveRunMs(equipment.feet?.enchantId === foreverEnchantId('Minor Speed'));
++          const runMs = meleeWeaveRunMs(hasMinorSpeed(equipment.feet?.enchantId));
+           return [meleeWeaveAbility(runMs), returnToRangeAbility(runMs)];
+         })()
+       : []),
+@@ -1111,6 +1114,7 @@ export function createPlayer(options: PlayerOptions): Combatant {
+        * talents do, rather than a new one being opened under pressure.
+        */
+       ...racials.openingAuras,
++      ...(options.extraOpeningAuras ?? []),
+     ],
+     // Real weapons when something is equipped, placeholders otherwise. The
+     // placeholders are invented and the items are not, so anything equipped
+@@ -1253,3 +1257,12 @@ function stanceAuraFor(stance: StanceId): (typeof WARRIOR_STANCES)[number] {
+   const auraId = `${stance}_stance`;
+   return WARRIOR_STANCES.find((aura) => aura.id === auraId) ?? WARRIOR_STANCES[0];
+ }
++
++/** MGA: the client's boot enchant that words Minor Speed's 8% ("Speed Increase") runs the weave as fast. */
++const MINOR_SPEED_LINE = 'Increases movement speed by 8%.';
++
++function hasMinorSpeed(enchantId: number | undefined): boolean {
++  if (enchantId === undefined) return false;
++  if (enchantId === foreverEnchantId('Minor Speed')) return true;
++  return ENCHANTS_BY_ID.get(enchantId)?.unmodelled.some((effect) => effect.text === MINOR_SPEED_LINE) ?? false;
++}
+diff --git a/src/game/items/Item.ts b/src/game/items/Item.ts
+index 7ca6758c8..1b892c527 100644
+--- a/src/game/items/Item.ts
++++ b/src/game/items/Item.ts
+@@ -180,6 +180,8 @@ export interface Item {
+    */
+   readonly setId?: number;
+   readonly weapon?: ItemWeapon;
++  /** MGA: "+N Weapon Damage", added to the base damage of every weapon worn with it. */
++  readonly weaponDamage?: number;
+   readonly unmodelled: readonly UnmodelledEffect[];
+   /**
+    * Resistance by school, FOR DISPLAY ONLY.
+diff --git a/src/game/items/equipment.ts b/src/game/items/equipment.ts
+index 7fafd7003..a026c749e 100644
+--- a/src/game/items/equipment.ts
++++ b/src/game/items/equipment.ts
+@@ -444,6 +444,12 @@ export function weaponsForEquipment(
+     offHand: definition?.offHand === 'stat-stick' && !heldSwings,
+   };
+ 
++  // MGA: an item's "+N Weapon Damage" (Darkmantle Bracers) adds to every weapon, as Classic's flat physical damage does.
++  const itemWeaponDamage = Object.values(live).reduce(
++    (sum, equipped) => sum + (equipped ? (ITEMS_BY_ID.get(equipped.itemId)?.weaponDamage ?? 0) : 0),
++    0,
++  );
++
+   for (const [slotName, equipped] of Object.entries(live)) {
+     if (!equipped) continue;
+     const slot = slotName as EquipmentSlot;
+@@ -460,7 +466,7 @@ export function weaponsForEquipment(
+     // MGA: an enchant's weapon damage ("Scope (+7 Damage)") is base damage, as a sharpening stone's is.
+     const enchantDamage =
+       equipped.enchantId === undefined ? 0 : (ENCHANTS_BY_ID.get(equipped.enchantId)?.weaponDamage ?? 0);
+-    weapons[weaponSlot] = { ...profile, baseDamage: profile.baseDamage + enchantDamage };
++    weapons[weaponSlot] = { ...profile, baseDamage: profile.baseDamage + enchantDamage + itemWeaponDamage };
+   }
+ 
+   return weapons;
+diff --git a/src/game/items/itemData.ts b/src/game/items/itemData.ts
+index 8e08f79ae..0f2706d7e 100644
+--- a/src/game/items/itemData.ts
++++ b/src/game/items/itemData.ts
+@@ -664,6 +664,18 @@ const TABLE_RULES: readonly TableRule[] = [
+   },
+ ];
+ 
++/** MGA: "+7 Weapon Damage", base damage on an enchanted weapon or, from an item, on every weapon. */
++const WEAPON_DAMAGE_LINE = /^\+(\d+) Weapon Damage$/;
++
++/** MGA: the weapon damage the lines add, and the lines that are not weapon damage. */
++function splitWeaponDamage<T extends { readonly text: string }>(effects: readonly T[]): { weaponDamage: number; rest: T[] } {
++  const damage = effects.filter((effect) => WEAPON_DAMAGE_LINE.test(effect.text));
++  return {
++    weaponDamage: damage.reduce((sum, effect) => sum + Number(effect.text.match(WEAPON_DAMAGE_LINE)![1]), 0),
++    rest: effects.filter((effect) => !damage.includes(effect)),
++  };
++}
++
+ /** A sentence that always counts, followed by one that only counts somewhere or against something. */
+ const CONDITIONAL_TAIL =
+   /^(.*?\.) ((?:This effect is (?:doubled|tripled)|In [\w ]+ areas, gain|Grants an additional|Restores an additional)\b.*)$/;
+@@ -1163,9 +1175,10 @@ export function buildItem(item: RawItem): Item {
+ 
+   // MGA: an item in a set the client knows leaves its set lines to `ITEM_SETS`, which counts pieces.
+   const setId = clientSetOf(item.id);
+-  const { stats, schoolPower, styleStats, unmodelled, bonusSkill, tableModifiers } = buildStats(
+-    setId === undefined ? item : { ...item, effects: item.effects.filter((effect) => effect.kind !== 'Set') },
++  const { weaponDamage, rest } = splitWeaponDamage(
++    setId === undefined ? item.effects : item.effects.filter((effect) => effect.kind !== 'Set'),
+   );
++  const { stats, schoolPower, styleStats, unmodelled, bonusSkill, tableModifiers } = buildStats({ ...item, effects: rest });
+   const classRestrictions = classRestrictionsFrom(item.tooltip, item.id);
+ 
+   // Carried through for display. Still in `unmodelled` too: the sheet shows
+@@ -1204,6 +1217,7 @@ export function buildItem(item: RawItem): Item {
+     ...(Object.keys(tableModifiers).length > 0 ? { tableModifiers } : {}),
+     ...(setId !== undefined ? { setId } : {}),
+     ...(weapon ? { weapon } : {}),
++    ...(weaponDamage > 0 ? { weaponDamage } : {}),
+     unmodelled,
+     resistances,
+     tooltip: item.tooltip,
+@@ -1445,8 +1459,6 @@ function parseLines(effects: readonly RawEffect[]) {
+ /** MGA: client enchants are numbered from here, below `FOREVER_ENCHANT_ID_BASE`. */
+ export const CLIENT_ENCHANT_ID_BASE = 800_000;
+ 
+-const WEAPON_DAMAGE_LINE = /^\+(\d+) Weapon Damage$/;
+-
+ /**
+  * MGA: an enchant from the Forever client, its lines parsed like an item's.
+  *
+@@ -1457,9 +1469,8 @@ const WEAPON_DAMAGE_LINE = /^\+(\d+) Weapon Damage$/;
+  */
+ function clientEnchant(enchant: ClientEnchant): Enchant {
+   const effects = enchant.effects.map(([kind, text]) => ({ kind, text }));
+-  const damage = effects.filter((effect) => WEAPON_DAMAGE_LINE.test(effect.text));
+-  const parsed = parseLines(effects.filter((effect) => !damage.includes(effect)));
+-  const weaponDamage = damage.reduce((sum, effect) => sum + Number(effect.text.match(WEAPON_DAMAGE_LINE)![1]), 0);
++  const { weaponDamage, rest } = splitWeaponDamage(effects);
++  const parsed = parseLines(rest);
+   return {
+     id: CLIENT_ENCHANT_ID_BASE + enchant.id,
+     name: enchant.name,
+diff --git a/src/simulator/trainingDummyEncounter.ts b/src/simulator/trainingDummyEncounter.ts
+index 42f6b493b..13fe945c5 100644
+--- a/src/simulator/trainingDummyEncounter.ts
++++ b/src/simulator/trainingDummyEncounter.ts
+@@ -28,6 +28,7 @@ import { compileRotation } from '../game/rotations/apl';
+ import { setBonusReactions } from '../game/items/setBonuses';
+ import { setBonusIdsForEquipment } from '../game/items/equipment';
+ import { resolveCombatStyle } from '../game/character/combatStyles';
++import { gearEffectsFor } from '../../../../src/effects/gearEffectsFor';
+ import {
+   DUNGEON_ROUTE_SEGMENTS,
+   FIRST_PULL_TARGETS,
+@@ -343,6 +344,12 @@ export function createPlayerFor(
+    */
+   overrides: Partial<Parameters<typeof createPlayer>[0]> = {},
+ ): Combatant {
++  // MGA: what the gear does beyond its stats, built fresh like the rest (an internal cooldown is per fight).
++  const gear = gearEffectsFor(
++    profile.equipment,
++    resolveCombatStyle(profile.character.characterClass, profile.character.combatStyle),
++    profile.character.characterClass,
++  );
+   // ONE CALL PER ENTRY. Judgement of Wisdom's two halves share a closure, so
+   // building the damage and cast reactions separately would give it two
+   // independent rolls per spell -- see `RaidBuffReactions`.
+@@ -431,8 +438,13 @@ export function createPlayerFor(
+           ),
+         ]),
+       ]),
++      ...gear.reactions,
++    ],
++    extraCastReactions: [
++      ...builtReactions.flatMap((built) => (built.cast ? [built.cast] : [])),
++      ...gear.castReactions,
+     ],
+-    extraCastReactions: builtReactions.flatMap((built) => (built.cast ? [built.cast] : [])),
++    extraOpeningAuras: gear.openingAuras,
+     /*
+      * THE POOLS HAVE TO KNOW ABOUT THE BUFFS, and nothing else does.
+      * Health and mana are sized once from a stats snapshot, so Power Word:
