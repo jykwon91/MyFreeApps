@@ -54,6 +54,12 @@ export default function GuildMatchCard({ pick, prices, limitGold }: GuildMatchCa
         )}
       </p>
 
+      {best.sim?.memberAssumptions.map((assumption) => (
+        <p key={assumption} className="break-words text-xs text-muted-foreground" data-testid="guild-match-member-assumption">
+          {GUILD_SIM_TEXT.assumes}: {assumption}
+        </p>
+      ))}
+
       {best.sim && (
         <GuildSimAssumptions
           summary={GUILD_SIM_TEXT.assumedByWorn(simSourceNames(best.sim.wornAssumed))}

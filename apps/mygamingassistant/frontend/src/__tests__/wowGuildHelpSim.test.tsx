@@ -54,7 +54,7 @@ function option(candidateId: number, opts: Partial<GuildSimOption> = {}): GuildS
 }
 
 const nothingLeftOut = (changes: Partial<GuildSimMember["not_counted"]> = {}): GuildSimMember["not_counted"] => ({
-  worn: [], abilities: [], assumed: [], crafts: [], ...changes,
+  worn: [], abilities: [], assumed: [], crafts: [], assumptions: [], ...changes,
 });
 
 function result(slug: string, slots: [SimSlot, GuildSimOption[]][], opts: Partial<GuildSimMember> = {}): GuildSimMember {
@@ -258,8 +258,17 @@ describe("what a simulated number rests on, and what it wasn't compared with", (
     expect(screen.getByText(/you lose it/).closest("p")).toHaveTextContent('Old Ring (you lose it): “Old Ring procs.”');
   });
 
+  it("says on the card what every number assumes about the member", () => {
+    const untalented = "No talent points are spent, so the talents are the SM/DS preset's.";
+    renderCard(result("bo", [["waist", [option(11)]]], { not_counted: nothingLeftOut({ assumptions: [untalented] }) }));
+
+    expect(screen.getByTestId("guild-match-member-assumption")).toHaveTextContent(`Assumes: ${untalented}`);
+  });
+
   it("says nothing about assumptions where there are none", () => {
     renderCard(result("bo", [["waist", [option(11)]]]));
+
+    expect(screen.queryByTestId("guild-match-member-assumption")).not.toBeInTheDocument();
 
     expect(screen.queryByTestId("guild-sim-assumed")).not.toBeInTheDocument();
     expect(screen.queryByTestId("guild-sim-not-compared")).not.toBeInTheDocument();
