@@ -8,12 +8,14 @@ import { test, expect } from "@platform/ui/test-support/crashGuard";
 import { json } from "@platform/ui/test-support/mockResponse";
 import { stubSignedInShell } from "@platform/ui/test-support/mockSession";
 import { mockApplication, mockCompany } from "./fixtures/mockData";
+import { stubNoLinkedInImport } from "./fixtures/stubNoLinkedInImport";
 
 const APPLICATION = mockApplication();
 const EVENTS = new RegExp(`/api/applications/${APPLICATION.id}/events`);
 
 async function stubApplication(page: Page): Promise<void> {
   await stubSignedInShell(page);
+  await stubNoLinkedInImport(page);
   await page.route(new RegExp(`/api/applications/${APPLICATION.id}$`), (route) =>
     route.fulfill(json({ ...APPLICATION, events: [], contacts: [] })),
   );
