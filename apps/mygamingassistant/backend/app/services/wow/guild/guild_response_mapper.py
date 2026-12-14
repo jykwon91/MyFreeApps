@@ -44,7 +44,7 @@ def _unlisted_responses(unlisted: Sequence[GuildUnlistedEntry]) -> list[GuildUnl
         ),
     )
     return [
-        GuildUnlistedMemberResponse(name=u.entry.name, level=u.entry.level, rank=u.entry.rank, listed_twice=u.listed_twice)
+        GuildUnlistedMemberResponse(name=u.entry.name, level=u.entry.level, rank=u.entry.rank, reason=u.reason)
         for u in ordered
     ]
 

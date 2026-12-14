@@ -256,8 +256,8 @@ async def test_the_page_lists_roster_entries_it_has_no_member_for_with_what_bliz
 
     assert [m["slug"] for m in body["members"]] == ["jason-kwon"]
     assert body["unlisted_members"] == [
-        {"name": "Newbie", "level": 4, "rank": 6, "listed_twice": False},
-        {"name": None, "level": None, "rank": None, "listed_twice": False},
+        {"name": "Newbie", "level": 4, "rank": 6, "reason": "no_profile"},
+        {"name": None, "level": None, "rank": None, "reason": "unreadable"},
     ]
     assert body["roster_size"] == 3
 

@@ -201,7 +201,7 @@ async def _apply_roster(guild: WowGuild, roster: GuildRoster, at: datetime) -> N
         await character_repo.apply_roster(db, guild.id, {m.blizzard_character_id: m.rank for m in roster.members})
         live_ids = await guild_repo.member_blizzard_ids(db, guild.id)
         listed = len(live_ids)
-        unlisted = len(unlisted_entries(roster.entries, live_ids))
+        unlisted = len(unlisted_entries(roster.entries, live_ids, live_ids))
         if listed + unlisted != roster.listed:
             # Rolls the whole apply back: a count we can't account for is never stored.
             raise GuildRosterMismatchError(

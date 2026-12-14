@@ -159,17 +159,14 @@ async def member_blizzard_ids(db: AsyncSession, guild_id: uuid.UUID) -> set[int]
     return set(result.scalars())
 
 
-async def live_character_ids_checked_after(
-    db: AsyncSession, blizzard_character_ids: Collection[int], after: datetime,
-) -> set[int]:
-    """The Blizzard ids among these of live stored characters whose profile was fetched after ``after``, in any guild or none."""
+async def live_character_ids(db: AsyncSession, blizzard_character_ids: Collection[int]) -> set[int]:
+    """The Blizzard ids among these of live stored characters, in any guild or none."""
     if not blizzard_character_ids:
         return set()
     result = await db.execute(
         select(WowCharacter.blizzard_character_id).where(
             WowCharacter.blizzard_character_id.in_(list(blizzard_character_ids)),
             WowCharacter.gone_at.is_(None),
-            WowCharacter.checked_at > after,
         )
     )
     return set(result.scalars())

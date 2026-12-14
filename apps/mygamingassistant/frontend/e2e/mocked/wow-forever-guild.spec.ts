@@ -73,7 +73,7 @@ function guild() {
     faction: "alliance",
     roster_size: 4,
     roster_updated_at: new Date(Date.now() - 2 * 3_600_000).toISOString(),
-    unlisted_members: [{ name: "Fresh Recruit", level: 4, rank: 6, listed_twice: false }],
+    unlisted_members: [{ name: "Fresh Recruit", level: 4, rank: 6, reason: "no_profile" as const }],
     refresh_failed: false,
     refresh_failed_at: null,
     can_refresh: false,
@@ -142,12 +142,12 @@ test("the guild badge opens the guild page, and a member's name opens their char
   await expect(firsts).toContainText("first to level 60");
   await page.getByRole("tab", { name: "Roster", exact: true }).click();
   await expect(page.getByText("3 of 4 members shown")).toBeVisible();
-  await expect(page.getByText(/1 member isn't listed: Blizzard has no profile for them yet, or it couldn't be fetched/)).toBeVisible();
+  await expect(page.getByText(/1 member isn't listed\./)).toBeVisible();
   // The owner can see who the unlisted member is: name, level and rank, from the roster as of its time.
   const unlisted = page.getByTestId("guild-unlisted");
   await expect(unlisted.getByText("Fresh Recruit")).toBeHidden();
   await unlisted.getByText("Who are they?").click();
-  await expect(unlisted.getByRole("listitem")).toHaveText(["Fresh Recruit · Level 4 · Rank 6"]);
+  await expect(unlisted.getByRole("listitem")).toHaveText(["Fresh Recruit · Level 4 · Rank 6 · No profile from Blizzard yet"]);
   await expect(unlisted).toContainText("from Blizzard's roster as of");
   // Readable at 375px: a 44px touch target and nothing wider than the screen.
   const desktop = page.viewportSize();
@@ -1516,7 +1516,7 @@ test("375px phone: Firsts cards stack in one column, with 44px links and nothing
 for (const [label, width, height] of [["375px phone", 375, 800], ["1280px desktop", 1280, 900]] as const) {
   test(`${label}: a long unlisted list scrolls inside its own box and nothing overflows sideways`, async ({ page }) => {
     await page.setViewportSize({ width, height });
-    const unlisted = Array.from({ length: 60 }, (_, i) => ({ name: `Recruit ${i}`, level: 1 + (i % 9), rank: 5 + (i % 2), listed_twice: false }));
+    const unlisted = Array.from({ length: 60 }, (_, i) => ({ name: `Recruit ${i}`, level: 1 + (i % 9), rank: 5 + (i % 2), reason: "no_profile" as const }));
     await page.route(GUILD_PATTERN, (route) => json(route, { ...guild(), roster_size: 63, unlisted_members: unlisted }));
     await page.route(SHEET_PATTERN, (route) => json(route, character(new URL(route.request().url()).pathname.split("/").pop() ?? "")));
     await page.goto("/wow-forever/topdeadcenter?tab=roster");

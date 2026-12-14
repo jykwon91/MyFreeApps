@@ -18,6 +18,7 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.wow_guild_unlisted_reason import GuildUnlistedReason
 from app.core.wow_guild import (
     GUILD_RANK_MAX,
     GUILD_NOT_FOUND_ERROR,
@@ -154,16 +155,23 @@ def test_every_roster_entry_is_kept_as_listed_even_the_ones_that_are_skipped_as_
     assert [m.blizzard_character_id for m in roster.members] == [2]
 
 
-def test_an_entry_is_unlisted_unless_a_live_member_has_its_id_or_the_character_left_and_each_id_is_listed_once() -> None:
+def test_every_roster_entry_is_a_member_or_unlisted_with_the_reason() -> None:
     def entry(blizzard_id: int | None, name: str) -> GuildRosterEntry:
         return GuildRosterEntry(blizzard_character_id=blizzard_id, name=name, level=1, rank=1)
 
-    entries = [entry(1, "Stored"), entry(2, "No profile"), entry(None, "No id"), entry(1, "Stored again"), entry(3, "Left")]
-    unlisted = unlisted_entries(entries, {1}, {3})
-    assert [(u.entry.name, u.listed_twice) for u in unlisted] == [
-        ("No profile", False), ("No id", False), ("Stored again", True),
+    entries = [
+        entry(1, "Member"), entry(2, "No profile"), entry(None, "No id"), entry(1, "Member again"),
+        entry(3, "Elsewhere"), entry(3, "Elsewhere again"),
     ]
-    assert [u.entry for u in unlisted_entries(entries, set())] == entries
+    unlisted = unlisted_entries(entries, member_ids={1}, live_ids={1, 3})
+    assert [(u.entry.name, u.reason) for u in unlisted] == [
+        ("No profile", GuildUnlistedReason.NO_PROFILE),
+        ("No id", GuildUnlistedReason.UNREADABLE),
+        ("Member again", GuildUnlistedReason.LISTED_TWICE),
+        ("Elsewhere", GuildUnlistedReason.PROFILE_ELSEWHERE),
+        ("Elsewhere again", GuildUnlistedReason.LISTED_TWICE),
+    ]
+    assert len(unlisted) + 1 == len(entries)  # one member; nobody is hidden
 
 
 def test_a_roster_entrys_name_and_level_are_kept_only_when_sane() -> None:
@@ -667,8 +675,8 @@ async def test_a_refresh_stores_who_has_no_profile_and_the_page_adds_up_to_blizz
     assert guild.member_count == 4 and page.roster_size == 4  # Blizzard's number, no late joiners
     assert [m.slug for m in page.members] == ["jason-kwon", "tiny-john"]
     # Highest rank first.
-    assert [(u.name, u.level, u.rank, u.listed_twice) for u in page.unlisted_members] == [
-        ("Nameless", 2, 5, False), ("Newbie", 4, 6, False),
+    assert [(u.name, u.level, u.rank, u.reason) for u in page.unlisted_members] == [
+        ("Nameless", 2, 5, GuildUnlistedReason.UNREADABLE), ("Newbie", 4, 6, GuildUnlistedReason.NO_PROFILE),
     ]
 
 
@@ -712,7 +720,7 @@ async def test_a_member_who_leaves_the_guild_is_gone_from_the_roster_and_the_pag
     assert [u.name for u in page.unlisted_members] == ["Nameless", "Newbie"]
 
 
-async def test_the_profile_wins_when_someone_leaves_and_a_gone_character_stays_unlisted(
+async def test_a_leaver_the_roster_still_lists_and_a_gone_character_are_unlisted_with_their_reasons(
     bound_unit_of_work: AsyncSession, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     db = bound_unit_of_work
@@ -722,15 +730,43 @@ async def test_the_profile_wins_when_someone_leaves_and_a_gone_character_stays_u
 
     (await _character(db, "tiny-john")).gone_at = NOW  # Blizzard 404'd the character: no live profile
     jason = await _character(db, "jason-kwon")
-    jason.guild_id = None  # a look-up, after the roster, found a profile that names no guild
-    jason.checked_at = NOW + timedelta(minutes=1)
+    jason.guild_id = None  # a look-up found a profile that names no guild; the roster still lists him
     await db.flush()
 
     page = await _page(db)
     assert page.members == []
-    # Jason left (his profile says so): not "no profile". Tiny John (gone), Newbie and Nameless (no row) have none.
-    assert [u.name for u in page.unlisted_members] == ["Tiny John", "Nameless", "Newbie"]
-    assert page.roster_size == 3
+    assert [(u.name, u.reason) for u in page.unlisted_members] == [
+        ("Jason Kwon", GuildUnlistedReason.PROFILE_ELSEWHERE),
+        ("Tiny John", GuildUnlistedReason.NO_PROFILE),
+        ("Nameless", GuildUnlistedReason.UNREADABLE),
+        ("Newbie", GuildUnlistedReason.NO_PROFILE),
+    ]
+    assert page.roster_size == 4 == len(page.members) + len(page.unlisted_members)
+
+
+async def test_a_stored_member_with_an_unusable_rank_who_is_fetched_during_the_refresh_is_never_hidden(
+    bound_unit_of_work: AsyncSession, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    db = bound_unit_of_work
+    guild = await _watched_guild_with_jason(db)
+    await character_store_service.record(make_fetch("tiny-john", 2), now=NOW)
+    # The real order: the roster is stamped with the run's start, and members are fetched after it.
+    roster = {"members": [_roster_entry("Jason Kwon", 1, 60, 150), _roster_entry("Tiny John", 2, 30, 4)]}
+    monkeypatch.setattr(character_service, "new_client", lambda: _blizzard_for(roster))
+    tiny = await _character(db, "tiny-john")
+    tiny.checked_at = NOW - timedelta(hours=2)  # stale: refetched during this refresh, after the stamp
+    await db.flush()
+
+    await guild_roster_service.refresh_guild(guild, budget=50, now=NOW)
+
+    page = await _page(db)
+    await db.refresh(guild)
+    assert (await _character(db, "tiny-john")).checked_at > NOW
+    assert [m.slug for m in page.members] == ["tiny-john"]
+    assert [(u.name, u.level, u.rank, u.reason) for u in page.unlisted_members] == [
+        ("Jason Kwon", 60, None, GuildUnlistedReason.PROFILE_ELSEWHERE),
+    ]
+    assert guild.member_count == 2 and page.roster_size == 2 == len(page.members) + len(page.unlisted_members)
 
 
 async def test_an_id_listed_twice_is_counted_once_and_its_repeat_is_labelled(
@@ -744,7 +780,7 @@ async def test_an_id_listed_twice_is_counted_once_and_its_repeat_is_labelled(
 
     page = await _page(db)
     assert [m.slug for m in page.members] == ["jason-kwon"]
-    assert [(u.name, u.rank, u.listed_twice) for u in page.unlisted_members] == [("Jason Kwon", 1, True)]
+    assert [(u.name, u.rank, u.reason) for u in page.unlisted_members] == [("Jason Kwon", 1, GuildUnlistedReason.LISTED_TWICE)]
     assert page.roster_size == 2
 
 
@@ -823,38 +859,3 @@ async def test_a_member_who_joins_by_look_up_before_the_roster_lists_them_still_
     assert [m.slug for m in page.members] == ["jason-kwon", "late-comer", "tiny-john"]
     assert guild.member_count == 4 and page.roster_size == 5  # Blizzard's 4 plus the joiner
     assert [u.name for u in page.unlisted_members] == ["Nameless", "Newbie"]
-
-
-async def test_a_guildless_character_whose_profile_is_older_than_the_roster_stays_unlisted(
-    bound_unit_of_work: AsyncSession, monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    db = bound_unit_of_work
-    guild = await _watched_guild_with_jason(db)
-    monkeypatch.setattr(character_service, "new_client", lambda: _blizzard_for(_ROSTER))
-    await guild_roster_service.refresh_guild(guild, budget=50, now=NOW)
-
-    jason = await _character(db, "jason-kwon")
-    jason.guild_id = None
-    jason.checked_at = NOW - timedelta(minutes=1)  # older than the roster: the roster wins
-    await db.flush()
-
-    page = await _page(db)
-    assert [u.name for u in page.unlisted_members] == ["Jason Kwon", "Nameless", "Newbie"]
-    assert page.roster_size == 4  # Tiny John is a member; Jason, Nameless and Newbie are unlisted: 1 + 3
-
-
-async def test_a_stored_member_whose_roster_entry_has_an_unusable_rank_is_shown_as_unlisted(
-    bound_unit_of_work: AsyncSession, monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    db = bound_unit_of_work
-    guild = await _watched_guild_with_jason(db)
-    roster = {"members": [_roster_entry("Jason Kwon", 1, 60, 150), _roster_entry("Tiny John", 2, 30, 4)]}
-    monkeypatch.setattr(character_service, "new_client", lambda: _blizzard_for(roster))
-
-    await guild_roster_service.refresh_guild(guild, budget=50, now=NOW)
-
-    page = await _page(db)
-    await db.refresh(guild)
-    assert [m.slug for m in page.members] == ["tiny-john"]
-    assert [(u.name, u.level, u.rank) for u in page.unlisted_members] == [("Jason Kwon", 60, None)]
-    assert guild.member_count == 2 and page.roster_size == 2

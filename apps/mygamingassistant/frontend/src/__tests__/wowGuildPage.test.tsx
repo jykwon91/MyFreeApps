@@ -363,7 +363,7 @@ describe("guild page", () => {
     expect(mockQuery).toHaveBeenCalledWith("topdeadcenter");
     expect(screen.getByRole("heading", { name: "<TopDeadCenter>" })).toBeInTheDocument();
     expect(screen.getByText("4 of 6 members shown")).toBeInTheDocument();
-    expect(screen.getByText(/2 members aren't listed: Blizzard has no profile for them yet/)).toBeInTheDocument();
+    expect(screen.getByText(/2 members aren't listed\./)).toBeInTheDocument();
     expect(screen.getByText("Showing 4 of 4 members")).toBeInTheDocument();
     expect(tableNames()).toEqual(["Jason Kwon", "Big Sue", "Tiny John", "New Guy"]);
     expect(within(screen.getByRole("table")).getByRole("link", { name: "Tiny John" })).toHaveAttribute(

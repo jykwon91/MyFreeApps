@@ -24,7 +24,7 @@ export default function GuildUnlistedMembers({ members, updatedAt }: GuildUnlist
             const details = [
               member.level === null ? null : GUILD_BANNER_COPY.unlistedLevel(member.level),
               rankLabel(member.rank),
-              member.listed_twice ? GUILD_BANNER_COPY.unlistedListedTwice : null,
+              GUILD_BANNER_COPY.unlistedReason[member.reason],
             ].filter((d): d is string => d !== null);
             return (
               <li key={index} className="break-inside-avoid break-words">

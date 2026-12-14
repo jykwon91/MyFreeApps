@@ -8,7 +8,7 @@ export interface GuildResponse {
   name: string;
   /** alliance / horde */
   faction: string;
-  /** Blizzard's roster count at the last refresh, plus members whose own newer profile says they joined, minus those whose newer profile says they left; null before the first. With the roster's entries known it is exactly members + unlisted_members. */
+  /** Blizzard's count of listed roster entries at the last refresh, plus members whose own profile says they joined since; null before the first. With the roster's entries known it is exactly members + unlisted_members. */
   roster_size: number | null;
   roster_updated_at: string | null;
   /** Roster entries with no member on the page, as of `roster_updated_at`, highest rank first. Empty when the entries aren't known (then `roster_size` is Blizzard's count); otherwise members + unlisted_members = roster_size. */
