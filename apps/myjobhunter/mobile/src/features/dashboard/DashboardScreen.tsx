@@ -1,5 +1,4 @@
 import { useListApplicationsKanbanQuery } from "@myjobhunter/api-client/store/applicationsApi";
-import { useListDuePeopleQuery } from "@myjobhunter/api-client/store/peopleApi";
 import type { KanbanColumn } from "@myjobhunter/api-client/types/kanban/kanban-column";
 import { groupKanbanItems } from "@myjobhunter/api-client/utils/groupKanbanItems";
 import { EmptyState, OptionSheet, StaleDataBanner, useRefresh, useTheme } from "@platform/mobile";
@@ -16,7 +15,6 @@ import type { DashboardRow } from "../../types/DashboardRow";
 import DashboardListRow from "./DashboardListRow";
 import DashboardSkeleton from "./DashboardSkeleton";
 import DashboardSummary from "./DashboardSummary";
-import FollowUpsDueBanner from "./FollowUpsDueBanner";
 import { useBoardMoves } from "./useBoardMoves";
 import { useDashboardFolds } from "./useDashboardFolds";
 import { useStageScroll } from "./useStageScroll";
@@ -26,11 +24,7 @@ export default function DashboardScreen() {
   const { spacing } = useTheme();
   // Back in the foreground, the board reloads, so its stage ages are today's.
   const board = useListApplicationsKanbanQuery(undefined, { refetchOnFocus: true });
-  const due = useListDuePeopleQuery(undefined, { refetchOnMountOrArgChange: true, refetchOnFocus: true });
-  const { isRefreshing, refresh, refreshControl } = useRefresh(() => {
-    void due.refetch();
-    return board.refetch();
-  }, board.error);
+  const { isRefreshing, refresh, refreshControl } = useRefresh(board.refetch, board.error);
   const { movingIds, moveTo } = useBoardMoves();
   const { layout, toggleLane, setClosedOpen } = useDashboardFolds();
   const [moveTarget, setMoveTarget] = useState<BoardMoveTarget | null>(null);
@@ -78,21 +72,12 @@ export default function DashboardScreen() {
     <EmptyState action={{ label: MESSAGES.analyze, onPress: () => router.push("/analyze") }} body={MESSAGES.noneBody} heading={MESSAGES.noneHeading} />
   );
 
-  const header = (
+  const header = hasCards ? (
     <View onLayout={onHeaderLayout} testID="dashboard-header">
-      <FollowUpsDueBanner
-        count={due.data?.total}
-        // A board that didn't load already says so, with its own Try again.
-        isError={due.isError && items !== undefined}
-        onOpen={() => router.push("/people?due=1")}
-        onRetry={() => void due.refetch()}
-      />
-      {hasCards ? (
-        <DashboardSummary counts={counts} isStale={isStale} onShowStage={showStage} total={items.length} />
-      ) : (
-        <StaleDataBanner isShown={isStale} style={{ margin: spacing.lg }} />
-      )}
+      <DashboardSummary counts={counts} isStale={isStale} onShowStage={showStage} total={items.length} />
     </View>
+  ) : (
+    <StaleDataBanner isShown={isStale} style={{ margin: spacing.lg }} />
   );
 
   return (
