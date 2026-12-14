@@ -19,7 +19,7 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { useDispatch } from "react-redux";
 import { Text, View } from "react-native";
-import { DISCOVERED_JOB_MESSAGES as MESSAGES, DISMISS_SHEET_OPTIONS, SKIP_DISMISS_REASON } from "../../constants/discoveredJob";
+import { CARD_BUTTON_STYLE as BUTTON_STYLE, DISCOVERED_JOB_MESSAGES as MESSAGES, DISMISS_SHEET_OPTIONS, SKIP_DISMISS_REASON } from "../../constants/discoveredJob";
 import type { DiscoveredJobCardProps } from "../../types/DiscoveredJobCardProps";
 import DismissedJobActions from "./DismissedJobActions";
 import { repeatableWriteFailure } from "@myjobhunter/api-client/utils/repeatableWriteFailure";
@@ -136,13 +136,13 @@ export default function DiscoveredJobCard({ job, sources, profileUpdatedAt, isSc
         <DismissedJobActions job={job} />
       ) : (
         <>
-          <View style={{ flexDirection: "row", gap: spacing.sm }}>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }} testID="discovered-job-triage">
             {applicationId ? (
-              <LoadingButton accessibilityHint={MESSAGES.opensApplication} accessibilityLabel={labelFor(MESSAGES.viewApplication)} onPress={() => router.push(`/applications/${applicationId}`)} style={{ flex: 1 }}>
+              <LoadingButton accessibilityHint={MESSAGES.opensApplication} accessibilityLabel={labelFor(MESSAGES.viewApplication)} onPress={() => router.push(`/applications/${applicationId}`)} style={BUTTON_STYLE}>
                 {MESSAGES.viewApplication}
               </LoadingButton>
             ) : (
-              <LoadingButton accessibilityLabel={labelFor(MESSAGES.apply)} disabled={hasPromoted || isSaving || isDismissing} isLoading={isPromoting} loadingText={MESSAGES.applying} onPress={apply} style={{ flex: 1 }}>
+              <LoadingButton accessibilityLabel={labelFor(MESSAGES.apply)} disabled={hasPromoted || isSaving || isDismissing} isLoading={isPromoting} loadingText={MESSAGES.applying} onPress={apply} style={BUTTON_STYLE}>
                 {MESSAGES.apply}
               </LoadingButton>
             )}
@@ -153,20 +153,20 @@ export default function DiscoveredJobCard({ job, sources, profileUpdatedAt, isSc
                 isLoading={isSaving}
                 loadingText={MESSAGES.saving}
                 onPress={keep}
-                style={{ flex: 1 }}
+                style={BUTTON_STYLE}
                 variant="secondary"
               >
                 {facts.isSaved ? MESSAGES.saved : MESSAGES.save}
               </LoadingButton>
             )}
           </View>
-          <View style={{ flexDirection: "row", gap: spacing.sm }}>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }} testID="discovered-job-links">
             {postingUrl ? (
-              <LoadingButton accessibilityLabel={labelFor(MESSAGES.open)} loadingText={MESSAGES.opening} onPress={() => openLink(postingUrl)} style={{ flex: 1 }} variant="secondary">
+              <LoadingButton accessibilityLabel={labelFor(MESSAGES.open)} loadingText={MESSAGES.opening} onPress={() => openLink(postingUrl)} style={BUTTON_STYLE} variant="secondary">
                 {MESSAGES.open}
               </LoadingButton>
             ) : null}
-            <LoadingButton accessibilityLabel={labelFor(PEOPLE.button)} isLoading={isOpeningPeople} loadingText={PEOPLE.opening} onPress={showPeople} style={{ flex: 1 }} variant="secondary">
+            <LoadingButton accessibilityLabel={labelFor(PEOPLE.button)} isLoading={isOpeningPeople} loadingText={PEOPLE.opening} onPress={showPeople} style={BUTTON_STYLE} variant="secondary">
               {PEOPLE.button}
             </LoadingButton>
             {isApplied ? null : (
@@ -176,7 +176,7 @@ export default function DiscoveredJobCard({ job, sources, profileUpdatedAt, isSc
                 isLoading={isDismissing}
                 loadingText={MESSAGES.dismissing}
                 onPress={() => setIsChoosingReason(true)}
-                style={{ flex: 1 }}
+                style={BUTTON_STYLE}
                 variant="ghost"
               >
                 {MESSAGES.dismiss}

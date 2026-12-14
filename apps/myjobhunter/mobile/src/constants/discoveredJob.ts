@@ -34,3 +34,9 @@ export const DISMISS_SHEET_OPTIONS: readonly SheetOption<DismissalReason | typeo
   ...DISMISS_REASON_OPTIONS,
   { value: SKIP_DISMISS_REASON, label: "Skip — dismiss without a reason" },
 ];
+
+/**
+ * A card button fills its row but is never narrower than its label: on a narrow screen or with large text the row
+ * wraps. `flex: 1` would share the width equally and break words.
+ */
+export const CARD_BUTTON_STYLE = { flexGrow: 1 } as const;
