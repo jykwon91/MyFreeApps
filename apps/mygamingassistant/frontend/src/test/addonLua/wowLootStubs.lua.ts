@@ -42,12 +42,21 @@ C_TooltipInfo = {
   GetHyperlink = function(l)
     local i = items[idOf(l)]
     local lines = {}
-    for _, text in ipairs(i and i.lines or {}) do table.insert(lines, { leftText = text }) end
+    -- A line is its text, or { text, red = true } for one the client paints red (a requirement you don't meet).
+    for _, line in ipairs(i and i.lines or {}) do
+      if type(line) == "table" then
+        local colour = line.red and { r = 1, g = 0.125, b = 0.125 } or { r = 1, g = 1, b = 1 }
+        table.insert(lines, { leftText = line[1], leftColor = colour })
+      else
+        table.insert(lines, { leftText = line })
+      end
+    end
     return { lines = lines }
   end,
 }
 function GetInventoryItemLink(_, slot) return equipped[slot] and link(equipped[slot]) or nil end
-function UnitClass() return me.class, me.class end
+-- Like the client: the localized name, then the token.
+function UnitClass() return me.class:sub(1, 1) .. me.class:sub(2):lower(), me.class end
 function UnitLevel() return me.level end
 talentShape = "classic"
 function GetTalentTabInfo(tab)

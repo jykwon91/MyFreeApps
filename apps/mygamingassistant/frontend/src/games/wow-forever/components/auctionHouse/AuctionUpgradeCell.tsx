@@ -50,6 +50,15 @@ export default function AuctionUpgradeCell({ upgrade }: AuctionUpgradeCellProps)
     );
   }
 
+  if (upgrade.kind === "needs-level") {
+    return (
+      <div className="col-span-2 flex flex-col sm:col-span-1 sm:justify-center" data-testid="auction-upgrade-cell">
+        {MOBILE_LABEL}
+        <span className="text-xs text-muted-foreground">Needs level {upgrade.level}</span>
+      </div>
+    );
+  }
+
   if (upgrade.kind === "unknown-stats") {
     return (
       <div className="col-span-2 flex flex-col sm:col-span-1 sm:justify-center" data-testid="auction-upgrade-cell">

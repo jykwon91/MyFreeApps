@@ -18,6 +18,8 @@ export interface QuestGearSource {
   side: Faction;
   /** Class ids the quest is limited to; empty = every class. */
   classes: readonly string[];
+  /** The Forever client lists the quest, so it has a quest page. */
+  hasPage: boolean;
 }
 
 /** A Classic dungeon-boss drop (cmangos) — may differ in Forever. */

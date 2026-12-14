@@ -613,7 +613,9 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
   scoring, e.g. the Royal Seal of Eldre'Thalas' spell power) and `data/gear/classic/gearSources.json`
   (cmangos GPL — keep LICENSE + README: quest rewards with level/side/class,
   dungeon boss drops, dungeon level ranges, `raidOnly`, `pvp`, `vendorSide`). The Forever
-  client has **no JournalEncounterItem**, so boss drops are Classic data only.
+  client has **no JournalEncounterItem**, so boss drops are Classic data only. A quest the Forever
+  client doesn't list has a sixth column, `false` (`wow_quests/page_ids.py`): `candidates` drops the unlisted ones
+  (`isUnlistedQuest`, the pre-raid plan's rule), so an item only such a quest gives is never ranked.
 - Source chips: "Crafted", "Quest", "Boss drop", "Source unknown", each followed by
   its provenance badge (`gearSourceProvenance`: crafted = Game files, quest / drop
   = Classic data, unknown = none). Filters: deprecated/test
@@ -2312,7 +2314,8 @@ route, for the chosen class, spec and faction. Logic in
   "Upgrade +X% over [item]" / "Downgrade" / "About the same" (within 5%,
   `SIDEGRADE_PCT`) / "your slot is empty" / "Can't use: ..." (armor type,
   Plate/Mail before 40, weapon proficiency, shields, relics, off-hand without
-  dual wield) plus tags (bind type, needs level, how effects and odd stats were counted).
+  dual wield; since 1.14.0 also a tooltip "Classes:" list without yours, and any "Requires ..." line but a level
+  that the client paints red, read down to the set name) plus tags (bind type, needs level, how effects and odd stats were counted).
   Since 1.6.0 there is no "Can't judge": every verdict is Upgrade / Downgrade / About the same.
   Since 1.7.0 the verdict says its weights and models are PvE (since 1.9.0 the "Scored for ..." line), and an entry
   with `pvp: true` (control, immunities / CC resists and breaks — auras 77/117/232, damage shields,

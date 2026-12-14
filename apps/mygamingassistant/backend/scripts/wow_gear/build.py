@@ -6,7 +6,8 @@ Usage (from ``apps/mygamingassistant/backend``)::
 
 Run after the World Map, Professions, Item and MGA Loot item-effect generators:
 it reads their committed output (``classicDungeons.json``, ``classicQuests.json``,
-the crafting recipe JSON, ``items.json`` and ``lootAddon/itemEffects.json``).
+the crafting recipe JSON, ``items.json`` and ``lootAddon/itemEffects.json``), and
+the Quests data's ``questIndex.json`` (which quests have a page).
 
 Writes two files, kept apart because their licences differ:
 
@@ -59,6 +60,7 @@ from scripts.wow_gear.raid_gate import quest_reward_ids, raid_gated_quests, raid
 from scripts.wow_items.forever_items import BIND_ON_PICKUP, ITEM_FLAG_DEPRECATED, ForeverItemTables, hotfix_cache_path, load_forever_item_tables
 from scripts.wow_npc_sides.quest_sides import load_quest_npc_sides
 from scripts.wow_paths import WOW_DATA_DIR
+from scripts.wow_quests.page_ids import quest_page_ids
 from scripts.wow_world_map.factions import ALLIANCE, HORDE, FactionTemplate
 from scripts.wow_world_map.quests import quest_classes, quest_side
 from scripts.wow_world_map.sources import (
@@ -281,8 +283,13 @@ def quest_rewards(
     gear_ids: set[int],
     skip: set[int],
     npc_sides: Mapping[int, str],
+    page_ids: set[int],
 ) -> dict[int, list[list[Any]]]:
     """Item id -> [[title, min level, quest level, side, classes], ...] for quests the World Map lists, minus ``skip``.
+
+    A quest the Forever client doesn't list (not in ``page_ids``) gets a sixth column, ``false``. The page never
+    ranks a reward by it; the row stays so such an item isn't ranked as "source unknown" either. Listed quests,
+    nearly all of them, have no sixth column: the phone app bundles this file.
 
     ``npc_sides`` narrows a quest only one side's NPCs give or take, whatever its race mask says.
     """
@@ -297,10 +304,12 @@ def quest_rewards(
         if level <= 0:
             level = min_level  # -1 = scales with the player
         row = [str(quest["Title"]), min_level, level, side, quest_classes(as_int(quest["RequiredClasses"]))]
+        if quest_id not in page_ids:
+            row.append(False)
         for item_id in quest_reward_ids(quest) & gear_ids:
             if row not in rewards[item_id]:
                 rewards[item_id].append(row)
-    return {i: sorted(rows, key=lambda r: (r[1], r[2], r[0], r[3]))[:MAX_SOURCES_PER_ITEM] for i, rows in rewards.items()}
+    return {i: sorted(rows, key=lambda r: (len(r) > 5, r[1], r[2], r[0], r[3]))[:MAX_SOURCES_PER_ITEM] for i, rows in rewards.items()}
 
 
 def dungeon_levels(dungeon_doc: Mapping[str, Any]) -> dict[int, list[Any]]:
@@ -421,7 +430,8 @@ def _classic_sources(
     gated, raid_items = _gated_quests(tables, maps_of, creature_loot, references, instance_types)
     crafted_in_raids = raid_crafted(crafting, raid_items) & gear_ids
     gated_rewards = set().union(*(quest_reward_ids(q) for q in tables["quest_template"] if as_int(q["entry"]) in gated))
-    quests = quest_rewards(tables["quest_template"], listed, gear_ids, gated, load_quest_npc_sides(QUEST_DIR, NPC_SIDES_PATH))
+    npc_sides = load_quest_npc_sides(QUEST_DIR, NPC_SIDES_PATH)
+    quests = quest_rewards(tables["quest_template"], listed, gear_ids, gated, npc_sides, quest_page_ids())
     drops, raid_boss = boss_drops(
         tables["creature_template"], maps_of, creature_loot, references, instance_types, encounters, gear_ids,
     )

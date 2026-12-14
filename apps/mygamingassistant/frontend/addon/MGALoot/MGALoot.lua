@@ -225,16 +225,24 @@ local function itemId(link)
   return link and tonumber(link:match("item:(%d+)"))
 end
 
--- The item's tooltip text, when the client can give it to an addon; nil otherwise.
+local function isRed(colour)
+  return colour ~= nil and colour.r > 0.9 and colour.g < 0.2 and colour.b < 0.2
+end
+
+-- The item's tooltip text, when the client can give it to an addon; nil otherwise. The second value marks
+-- (by line number) the lines the client paints red: what you don't meet.
 local function tooltipLines(link)
   if not (C_TooltipInfo and C_TooltipInfo.GetHyperlink) then return nil end
   local data = C_TooltipInfo.GetHyperlink(link)
   if not data or not data.lines then return nil end
-  local lines = {}
+  local lines, red = {}, {}
   for _, line in ipairs(data.lines) do
-    if line.leftText then table.insert(lines, line.leftText) end
+    if line.leftText then
+      table.insert(lines, line.leftText)
+      red[#lines] = isRed(line.leftColor) or nil
+    end
   end
-  return lines
+  return lines, red
 end
 
 -- A tooltip line's plain stats as {key, amount} pairs; nil when it isn't one.
@@ -367,8 +375,8 @@ local function contains(list, value)
   return false
 end
 
--- Why your class can't use it now, or nil.
-local function cantUse(info, me)
+-- Why your class can't use this armor or weapon type now, or nil.
+local function wrongType(info, me)
   local p = me.class
   if info.classID == ARMOR_CLASS then
     local relicClass = RELIC_CLASS[info.subclassID]
@@ -390,6 +398,22 @@ local function cantUse(info, me)
     if info.equipLoc == "INVTYPE_WEAPONOFFHAND" and not (p.dualWield and me.level >= p.dualWield) then
       return "you can't dual wield"
     end
+  end
+  return nil
+end
+
+-- Why the item's own lines rule you out, or nil: a "Classes:" list without yours, or a "Requires ..." line
+-- (profession, reputation, ...) the client paints red. A level is only noted, and lines from the set's name
+-- down are about its bonuses, not about wearing the item.
+local function restricted(link)
+  local lines, red = tooltipLines(link)
+  local mine = UnitClass("player")
+  for i, line in ipairs(lines or {}) do
+    if line:find("%(%d+/%d+%)$") then break end
+    local classes = line:match("^Classes: (.+)$")
+    if classes and not (", " .. classes .. ","):find(", " .. mine .. ",", 1, true) then return "not for your class" end
+    local needed = line:match("^Requires (.+)$")
+    if needed and red[i] and not needed:find("^Level ") then return "requires " .. needed end
   end
   return nil
 end
@@ -816,7 +840,7 @@ local function judge(link, brief, full)
     if needs then table.insert(facts, (#facts > 0 and "needs" or "Needs") .. " level " .. needs) end
   end
   local factLine = #facts > 0 and table.concat(facts, ", ") or nil
-  local why = cantUse(info, me)
+  local why = wrongType(info, me) or restricted(link)
   if why then
     return { text = RED .. "Can't use:|r " .. why .. greyLines({ factLine }, full) }
   end

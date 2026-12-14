@@ -11,6 +11,7 @@ import { NO_FACTS } from "./decodeGearData";
 import { availableFrom, isAvailabilityEstimated } from "./gearAvailability";
 import { canEquip, groupUsable, questOpenTo } from "./gearFilters";
 import { withEquipStats } from "./withEquipStats";
+import { isUnlistedQuest } from "../lib/preBis/itemWays";
 import { lacksProfession, lacksSkill } from "../lib/professions/skillRequirement";
 import { fromClientData } from "../lib/toCompareItem";
 import { resolveWeights } from "../scoring/resolveWeights";
@@ -95,7 +96,7 @@ export function candidates(
     if (facts.pvp && !settings.includePvp) continue;
     if (facts.side !== null && facts.side !== settings.faction) continue;
     const all = data.sources.get(item.id) ?? [];
-    const sources = all.filter((s) => questOpenTo(s, settings.classId, settings.faction));
+    const sources = all.filter((s) => !isUnlistedQuest(s) && questOpenTo(s, settings.classId, settings.faction));
     if (all.length > 0 && sources.length === 0) continue;
     const total = score(item, data.clientBuild);
     if (total <= 0) continue;

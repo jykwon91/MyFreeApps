@@ -128,13 +128,13 @@ class TestQuestRewards:
             _quest(3, RewItemId1=500),
             _quest(4, RewItemId1=500),
         ]
-        out = quest_rewards(rows, listed_quests={1, 2, 4}, gear_ids={500}, skip={4}, npc_sides={})
-        assert out == {500: [["Quest 2", 8, 8, "N", "warlock"], ["Quest 1", 10, 12, "A", ""]]}
+        out = quest_rewards(rows, listed_quests={1, 2, 4}, gear_ids={500}, skip={4}, npc_sides={}, page_ids={1})
+        assert out == {500: [["Quest 1", 10, 12, "A", ""], ["Quest 2", 8, 8, "N", "warlock", False]]}
 
 
     def test_npcs_of_one_side_narrow_a_quest_any_race_may_take(self) -> None:
         rows = [_quest(1, RewItemId1=500)]
-        out = quest_rewards(rows, listed_quests={1}, gear_ids={500}, skip=set(), npc_sides={1: "H"})
+        out = quest_rewards(rows, listed_quests={1}, gear_ids={500}, skip=set(), npc_sides={1: "H"}, page_ids={1})
         assert out == {500: [["Quest 1", 10, 12, "H", ""]]}
 
 
@@ -343,6 +343,11 @@ class TestCommittedOutput:
         assert {19165, 19683, 19684}.issubset(raid_only)  # Flarecore Leggings (Molten Core), Bloodvine set (Zul'Gurub)
         assert {21836, 19434}.issubset(raid_only)  # raid trash only: Ritssyn's Ring, Band of Dark Dominion
         assert not raid_only & set(map(int, sources["quests"]))
+
+    def test_quests_forever_does_not_list_are_marked(self, sources: dict[str, Any]) -> None:
+        # Fist of Cenarius: only "Champion's Battlegear", part of the Ahn'Qiraj war effort, which has no quest page.
+        assert [row[5:] for row in sources["quests"]["21188"]] == [[False]]
+        assert [row[5:] for row in sources["quests"]["5820"]] == [[]]  # The Branch of Cenarius
 
     def test_warsong_rewards_are_pvp(self, sources: dict[str, Any]) -> None:
         assert {19518, 19522, 19090}.issubset(sources["pvp"])

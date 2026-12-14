@@ -844,3 +844,43 @@ describe("MGA Loot in the MGA hub", () => {
     expect(viaSlash.slice(-1)[0]).toBe("arms false");
   });
 });
+
+describe("MGA Loot class and requirement lines", () => {
+  const worn = `items[5] = { ${CHEST}, ${strength(10)} }; equipped[5] = 5`;
+  const verdict = (lines: string): string =>
+    run(roll(`${CHEST}, ${strength(20)}, lines = { ${lines} }`, worn))[0];
+
+  it("can't use an item limited to other classes", () => {
+    expect(verdict('"Classes: Mage, Warlock"')).toContain("Can't use: not for your class");
+    expect(verdict('"Classes: Mage, Warrior"')).toContain("Upgrade +100%");
+  });
+
+  it("can't use an item whose profession or reputation requirement the client paints red", () => {
+    expect(verdict('{ "Requires Blacksmithing (300)", red = true }')).toContain("Can't use: requires Blacksmithing (300)");
+    expect(verdict('{ "Requires Argent Dawn - Revered", red = true }')).toContain("Can't use: requires Argent Dawn - Revered");
+  });
+
+  it("judges it when you meet the requirement", () => {
+    expect(verdict('{ "Requires Blacksmithing (300)" }')).toContain("Upgrade +100%");
+  });
+
+  it("leaves a level you haven't reached to the level note", () => {
+    const [line] = run(
+      roll(`${CHEST}, ${strength(20)}, minLevel = 50, lines = { { "Requires Level 50", red = true } }`, `me.level = 45; ${worn}`),
+    );
+    expect(line).toContain("Upgrade +100%");
+    expect(line).toContain("Needs level 50");
+  });
+
+  it("ignores a set bonus's requirement", () => {
+    expect(verdict('"Bloodvine Garb (0/3)", { "Requires Tailoring (300)", red = true }')).toContain("Upgrade +100%");
+  });
+
+  it("keeps it out of the bag upgrades", () => {
+    const out = run(
+      `items[100] = { ${CHEST}, ${strength(20)}, lines = { "Classes: Mage" } }; bagItems[0] = { 100 }; talents = { 31, 20, 0 }; ${worn}`,
+      'SlashCmdList.MGALOOT("bags")',
+    );
+    expect(out.join(" ")).toContain("nothing in your bags is an upgrade");
+  });
+});

@@ -21,6 +21,8 @@ export type AuctionUpgrade =
   /** The character's professions don't reach what the item needs to be equipped. */
   | { kind: "needs-skill"; needs: string }
   | { kind: "cant-use" }
+  /** The character is below the item's required level. */
+  | { kind: "needs-level"; level: number }
   /** The item or its equipped counterpart has random stats not in the game files. */
   | { kind: "unknown-stats" }
   /** Consumables, materials and other non-gear items have no slot to compare. */

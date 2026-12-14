@@ -23,7 +23,7 @@ from scripts.wow_item_pages.drops import (
     world_mobs,
 )
 from scripts.wow_item_pages.facts import crafted_by, item_facts
-from scripts.wow_item_pages.build import quest_page_ids
+from scripts.wow_quests.page_ids import quest_page_ids
 from scripts.wow_item_pages.finder import instance_rows, quest_rows
 from scripts.wow_item_pages.loot_chances import (
     drop_index,
