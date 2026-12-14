@@ -15,6 +15,7 @@ export const SPELL = {
   staminaShield: 20017,
   crusader: 20034,
   minorStamina: 7418,
+  minorAbsorption: 7426,
 } as const;
 
 export function guildMate(slug: string, spells: readonly number[], changes: Partial<GuildMemberRecipes> = {}) {

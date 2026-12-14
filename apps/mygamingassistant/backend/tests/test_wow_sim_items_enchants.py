@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from scripts.wow_food.tooltip import Effect, SpellBook
+from scripts.wow_sim_items.enchant_fits import enchant_fits, spell_fits
 from scripts.wow_sim_items.enchants import enchant_name, enchant_record, enchant_records
 
 
@@ -75,4 +76,49 @@ def test_only_permanent_enchants_with_a_readable_name_are_kept() -> None:
         _row("Intellect +4", (5, 5, 4), enchant_id=3, duration=3600),
         _row("+$i Agility", (5, 3, 0), enchant_id=4),
     ]
-    assert [record[:2] for record in enchant_records(rows, SpellBook())] == [[2, "Armor +16"]]
+    assert [record[:2] for record in enchant_records(rows, SpellBook(), {})] == [[2, "Armor +16"]]
+
+
+def test_a_record_ends_with_what_applies_it_and_what_it_fits() -> None:
+    rows = [_row("Armor +$k1", (4, 0, 16), enchant_id=2), _row("Armor +$k1", (4, 0, 8), enchant_id=5)]
+    records = enchant_records(rows, SpellBook(), {2: ([13421], ["Back"])})
+    assert [record[-2:] for record in records] == [[[13421], ["Back"]], [[], []]]
+
+
+def _equipped(item_class: int, subclasses: int, inventory_types: int) -> dict[str, str]:
+    return {
+        "EquippedItemClass": str(item_class),
+        "EquippedItemSubclass": str(subclasses),
+        "EquippedItemInvTypes": str(inventory_types),
+    }
+
+
+def test_an_armor_enchant_fits_the_inventory_types_its_spell_targets() -> None:
+    # Bracer (9), and a libram's head (1) and legs (7); a robe (20) is a chest.
+    assert spell_fits(_equipped(4, 31, 1 << 9)) == ["Wrist"]
+    assert spell_fits(_equipped(4, 31, (1 << 1) | (1 << 7))) == ["Head", "Legs"]
+    assert spell_fits(_equipped(4, 30, (1 << 5) | (1 << 20))) == ["Chest"]
+
+
+def test_a_shield_enchant_fits_a_shield_by_subclass_or_inventory_type() -> None:
+    assert spell_fits(_equipped(4, 1 << 6, 0)) == ["Shield"]
+    assert spell_fits(_equipped(4, 0, 1 << 14)) == ["Shield"]
+    assert spell_fits(_equipped(4, 0, 1 << 23)) == ["Held In Off-hand"]
+
+
+def test_a_weapon_enchant_fits_by_weapon_subclass() -> None:
+    # One-handed axe (0), two-handed sword (8), bow (2), fishing pole (20: no slot).
+    assert spell_fits(_equipped(2, 1 << 0, 0)) == ["One-Hand"]
+    assert spell_fits(_equipped(2, (1 << 0) | (1 << 8), 0)) == ["One-Hand", "Two-Hand"]
+    assert spell_fits(_equipped(2, (1 << 2) | (1 << 20), 0)) == ["Ranged"]
+
+
+def test_enchant_fits_joins_the_enchant_item_effects_to_their_spells_targets() -> None:
+    effects = [
+        {"SpellID": "13661", "Effect": "53", "EffectMiscValue_0": "856"},
+        {"SpellID": "99999", "Effect": "53", "EffectMiscValue_0": "856"},
+        {"SpellID": "13661", "Effect": "6", "EffectMiscValue_0": "1"},
+        {"SpellID": "20034", "Effect": "53", "EffectMiscValue_0": "1900"},
+    ]
+    equipped = [{"SpellID": "13661", **_equipped(4, 31, 1 << 9)}]
+    assert enchant_fits(effects, equipped) == {856: ([13661, 99999], ["Wrist"]), 1900: ([20034], [])}

@@ -1450,8 +1450,10 @@ const WEAPON_DAMAGE_LINE = /^\+(\d+) Weapon Damage$/;
 /**
  * MGA: an enchant from the Forever client, its lines parsed like an item's.
  *
- * NO SLOTS, so no enchant picker offers two thousand of them: the armory says
- * which item carries it, and a profile names it by id.
+ * Its slots are the ones the spells that apply it (a recipe, an armor kit) can
+ * target; an enchant nothing applies has none. The armory says which item
+ * carries an enchant, so a member's never needs them; a crafted one, or one
+ * kept on a new item, does.
  */
 function clientEnchant(enchant: ClientEnchant): Enchant {
   const effects = enchant.effects.map(([kind, text]) => ({ kind, text }));
@@ -1463,7 +1465,7 @@ function clientEnchant(enchant: ClientEnchant): Enchant {
     name: enchant.name,
     icon: 'inv_misc_questionmark',
     source: CLIENT_ENCHANT_SOURCE,
-    slots: [],
+    slots: [...new Set(enchant.fits.flatMap((fit) => SLOTS_BY_INVENTORY_TYPE[fit] ?? []))],
     stats: parsed.stats,
     ...(Object.keys(parsed.schoolPower).length > 0 ? { schoolPower: parsed.schoolPower } : {}),
     ...(Object.keys(parsed.tableModifiers).length > 0 ? { attackTableModifiers: parsed.tableModifiers } : {}),

@@ -62,8 +62,9 @@ both numbers are in the result. `not_upgrade`: everything else.
 Every result carries `notCounted` (effects on the new and old item that the engine
 leaves out, and assumptions such as a carried-over enchant); each member carries
 the same for what they wear, and the run lists craftables it couldn't simulate.
-An enchant is only offered when the engine has one that does exactly the same
-(`src/config/craftedEnchants.ts`).
+An enchanting recipe puts on the engine's enchant `src/config/craftedEnchants.ts`
+lists for it, or else the client enchant its spell applies; it is only offered when
+the engine models all of that enchant (a line an irrelevance rule matches aside).
 
 ### How long it takes
 
@@ -92,7 +93,8 @@ fight, a proc the engine has (Energize) is switched on, and every other bonus li
 ## Enchants
 
 `data/clientEnchants.json` holds every permanent enchant in the client by the name the armory shows,
-its effects worded like item lines; the same build writes it. A member's enchant is the engine's
+its effects worded like item lines, the spells that apply it, and the inventory types those spells
+can target (its slots); the same build writes it. A member's enchant is the engine's
 own where `src/config/enchants.ts` names one for that slot, and otherwise the client's of that name.
 A name the client gives to enchants that do different things, or to one with no effect, fails the
 member.

@@ -226,7 +226,7 @@ index fd98e02b8..7fafd7003 100644
  }
  
 diff --git a/src/game/items/itemData.ts b/src/game/items/itemData.ts
-index 9389b704c..ddfc80583 100644
+index 9389b704c..8e08f79ae 100644
 --- a/src/game/items/itemData.ts
 +++ b/src/game/items/itemData.ts
 @@ -1,9 +1,12 @@
@@ -290,7 +290,7 @@ index 9389b704c..ddfc80583 100644
      ...(weapon ? { weapon } : {}),
      unmodelled,
      resistances,
-@@ -1401,7 +1418,67 @@ const SCRAPED_ENCHANTS: readonly Enchant[] = (
+@@ -1401,7 +1418,69 @@ const SCRAPED_ENCHANTS: readonly Enchant[] = (
   * changes because a second source now sits beside them.
   * ----------------------------------------------------------------------------
   */
@@ -327,8 +327,10 @@ index 9389b704c..ddfc80583 100644
 +/**
 + * MGA: an enchant from the Forever client, its lines parsed like an item's.
 + *
-+ * NO SLOTS, so no enchant picker offers two thousand of them: the armory says
-+ * which item carries it, and a profile names it by id.
++ * Its slots are the ones the spells that apply it (a recipe, an armor kit) can
++ * target; an enchant nothing applies has none. The armory says which item
++ * carries an enchant, so a member's never needs them; a crafted one, or one
++ * kept on a new item, does.
 + */
 +function clientEnchant(enchant: ClientEnchant): Enchant {
 +  const effects = enchant.effects.map(([kind, text]) => ({ kind, text }));
@@ -340,7 +342,7 @@ index 9389b704c..ddfc80583 100644
 +    name: enchant.name,
 +    icon: 'inv_misc_questionmark',
 +    source: CLIENT_ENCHANT_SOURCE,
-+    slots: [],
++    slots: [...new Set(enchant.fits.flatMap((fit) => SLOTS_BY_INVENTORY_TYPE[fit] ?? []))],
 +    stats: parsed.stats,
 +    ...(Object.keys(parsed.schoolPower).length > 0 ? { schoolPower: parsed.schoolPower } : {}),
 +    ...(Object.keys(parsed.tableModifiers).length > 0 ? { attackTableModifiers: parsed.tableModifiers } : {}),
@@ -359,7 +361,7 @@ index 9389b704c..ddfc80583 100644
  
  /*
   * THE TWO ID SPACES MUST NOT MEET.
-@@ -1422,6 +1499,14 @@ export const ENCHANTS: readonly Enchant[] = [...SCRAPED_ENCHANTS, ...FOREVER_ENC
+@@ -1422,6 +1501,14 @@ export const ENCHANTS: readonly Enchant[] = [...SCRAPED_ENCHANTS, ...FOREVER_ENC
      if (ids.has(enchant.id)) throw new Error(`Duplicate enchant id ${enchant.id}`);
      ids.add(enchant.id);
    }
@@ -374,7 +376,7 @@ index 9389b704c..ddfc80583 100644
    for (const enchant of FOREVER_ENCHANTS) {
      if (enchant.id <= FOREVER_ENCHANT_ID_BASE) {
        throw new Error(`${enchant.name}: id ${enchant.id} is outside the Forever enchant block`);
-@@ -1442,6 +1527,32 @@ export const ENCHANTS_BY_ID: ReadonlyMap<number, Enchant> = new Map(
+@@ -1442,6 +1529,32 @@ export const ENCHANTS_BY_ID: ReadonlyMap<number, Enchant> = new Map(
    ENCHANTS.map((enchant) => [enchant.id, enchant] as const),
  );
  

@@ -23,7 +23,7 @@ from scripts.wow_sim_items.wording import (
     SCHOOL_BY_MASK,
 )
 
-ENCHANT_COLUMNS = ["id", "name", "effects", "missing", "notes"]
+ENCHANT_COLUMNS = ["id", "name", "effects", "missing", "notes", "spells", "fits"]
 
 # SpellItemEnchantment.Effect_N.
 EFFECT_PROC = 1
@@ -142,14 +142,17 @@ def enchant_record(row: Mapping[str, str], book: SpellBook) -> list[Any]:
     return [as_int(row["ID"]), enchant_name(row), effects, missing, notes]
 
 
-def enchant_records(rows: list[Mapping[str, str]], book: SpellBook) -> list[list[Any]]:
-    """Every permanent enchant whose name the armory can show, by id.
+def enchant_records(
+    rows: list[Mapping[str, str]], book: SpellBook, fits: Mapping[int, tuple[list[int], list[str]]]
+) -> list[list[Any]]:
+    """Every permanent enchant whose name the armory can show, by id, with what applies it and what it fits.
 
     A timed one (an oil, a poison) is the preset's consumable, not something a profile reads off its
     gear. A name still holding a token is one the armory would show filled in, which this can't do.
+    ``fits`` is ``enchant_fits``; an enchant no spell applies fits nothing.
     """
     records = [
-        enchant_record(row, book)
+        [*enchant_record(row, book), *map(list, fits.get(as_int(row["ID"]), ([], [])))]
         for row in rows
         if as_int(row["Duration"]) == 0 and "$" not in enchant_name(row)
     ]

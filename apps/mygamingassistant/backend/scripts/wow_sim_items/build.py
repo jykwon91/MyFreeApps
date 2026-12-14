@@ -24,6 +24,7 @@ from scripts.wow_items.forever_items import hotfix_cache_path, load_forever_tabl
 from scripts.wow_paths import WOW_DATA_DIR
 from scripts.wow_reputation.reward_items import item_effect_rows
 from scripts.wow_sim_items.effects import item_effects, set_bonuses
+from scripts.wow_sim_items.enchant_fits import enchant_fits
 from scripts.wow_sim_items.enchants import ENCHANT_COLUMNS, enchant_records
 from scripts.wow_sim_items.records import COLUMNS, Context, build_record, is_candidate
 from scripts.wow_sim_items.shield_block import era_block_table, observed_block, read_captures
@@ -87,7 +88,8 @@ def main() -> None:
     for reason, n in reasons.most_common(15):
         print(f"  {n:,}  {reason}")
 
-    enchants = enchant_records(wago_table("SpellItemEnchantment", hotfixes=True), book)
+    fits = enchant_fits(wago_table("SpellEffect", hotfixes=True), wago_table("SpellEquippedItems", hotfixes=True))
+    enchants = enchant_records(wago_table("SpellItemEnchantment", hotfixes=True), book, fits)
     write_rows(ENCHANTS_PATH, {
         "source": forever.source(),
         "clientBuild": WAGO_BUILD,

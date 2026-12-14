@@ -6,7 +6,7 @@ replace `src` and apply them again.
 | Patch | What |
 |---|---|
 | `0001-client-items.patch` | Puts the Forever client's items under the captured ones, fills captures that have no stats (`../../src/items/`), reads the client's flat stat sentences (melee, ranged and spell-only hit or crit go to those attack tables) and counts a stat once when a capture words it twice |
-| `0002-client-enchants-and-sets.patch` | Loads the client's permanent enchants (`../../src/items/clientEnchants.ts`) as engine enchants numbered from 800,000, their lines parsed like an item's and their weapon damage added to that weapon's base damage; counts worn pieces of each client item set (once per item id, live slots only), applies the bonuses' stats, school spell power and attack-table modifiers, lists the rest as not modelled, and switches on a set proc the engine has (Energize) from the gear |
+| `0002-client-enchants-and-sets.patch` | Loads the client's permanent enchants (`../../src/items/clientEnchants.ts`) as engine enchants numbered from 800,000, on the slots the spells applying them can target, their lines parsed like an item's and their weapon damage added to that weapon's base damage; counts worn pieces of each client item set (once per item id, live slots only), applies the bonuses' stats, school spell power and attack-table modifiers, lists the rest as not modelled, and switches on a set proc the engine has (Energize) from the gear |
 
 To add one, edit `../src`, then from the repo root:
 
