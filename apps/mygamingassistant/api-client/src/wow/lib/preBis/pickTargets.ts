@@ -1,6 +1,6 @@
 /** The plan's picks, each against the worn piece it would replace. Pure. */
 import { GEAR_SLOT_GROUPS } from "../../data/gear/gearSlotGroups";
-import { weaponGroupSkipped, wornIn } from "../advisor/wornGear";
+import { groupSkipped, wornIn } from "../advisor/wornGear";
 import type { AdvisorInput } from "../../types/advisor/advisorInput";
 import type { WornPiece } from "../../types/advisor/wornPiece";
 import type { PreBisChoice } from "../../types/preBis/preBisChoice";
@@ -20,7 +20,7 @@ export function pickTargets(input: PickInput): { slot: PreBisSlot; pick: PreBisC
   return input.plan.slots.flatMap((slot) => {
     const group = groupOf(slot.label);
     const { pick } = slot;
-    if (!group || !pick || weaponGroupSkipped(input, group.id)) return [];
+    if (!group || !pick || groupSkipped(input, group.id, pick.ranked.item)) return [];
     const worn = wornIn(input, group.id);
     // Already wearing this pick (in either ring or trinket slot): nothing to do.
     if (worn.some((w) => w.worn?.item_id === pick.ranked.item.id)) return [];

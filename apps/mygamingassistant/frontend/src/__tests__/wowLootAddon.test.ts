@@ -274,6 +274,20 @@ describe("MGA Loot verdicts", () => {
     );
   });
 
+  const SWORD_AND_BOARD = `items[16] = { loc = "INVTYPE_WEAPON", classID = 2, subclassID = 7, ${strength(10)} }; items[17] = { loc = "INVTYPE_SHIELD", ${ARMOR}, subclassID = 6, ${strength(1)} }; equipped[16] = 16; equipped[17] = 17`;
+
+  it("never says to swap your shield for an off-hand weapon", () => {
+    const [line] = run(roll(`loc = "INVTYPE_WEAPONOFFHAND", classID = 2, subclassID = 7, ${strength(50)}`, SWORD_AND_BOARD));
+    expect(line).toContain("Can't compare: you use a shield");
+  });
+
+  it("never says to swap a tank's shield for a two-hander", () => {
+    const twoHander = `loc = "INVTYPE_2HWEAPON", classID = 2, subclassID = 1, ${strength(50)}`;
+    const [tank] = run(roll(twoHander, `${SWORD_AND_BOARD}; talents = { 0, 0, 51 }`));
+    expect(tank).toContain("Can't compare: you use a shield");
+    expect(run(roll(twoHander, SWORD_AND_BOARD))[0]).toContain("Upgrade");
+  });
+
   it("won't compare an off-hand while you wield a two-hander", () => {
     const [line] = run(
       roll(`loc = "INVTYPE_SHIELD", ${ARMOR}, subclassID = 6, ${strength(10)}`, `items[16] = { loc = "INVTYPE_2HWEAPON", classID = 2, subclassID = 1, ${strength(10)} }; equipped[16] = 16`),

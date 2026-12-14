@@ -3,6 +3,7 @@ import { GEAR_SLOT_GROUPS } from "../../data/gear/gearSlotGroups";
 import { findClass } from "../../data/classes";
 import { canEquip, groupUsable } from "../../gear/gearFilters";
 import { withEquipStats } from "../../gear/withEquipStats";
+import { offHandClosedTo, wieldsTwoHander } from "../character/handsHeld";
 import type { AdvisorInput } from "../../types/advisor/advisorInput";
 import type { WornPiece } from "../../types/advisor/wornPiece";
 import type { GearUpgrade } from "../../types/advisor/gearUpgrade";
@@ -45,11 +46,16 @@ export function wornPiece(input: Scoring, slot: string): WornPiece {
 
 /** True when this group doesn't apply to the weapons in hand (two-hander vs main hand + off hand). */
 export function weaponGroupSkipped(input: Scoring, groupId: string): boolean {
-  const main = wornPiece(input, "MAIN_HAND").item;
-  if (!main) return false;
-  const twoHanded = main.slot === "two_hand";
+  const { items } = input.character;
+  if (!items.some((i) => i.slot === "MAIN_HAND")) return false;
+  const twoHanded = wieldsTwoHander(items);
   if (groupId === "two_hand") return !twoHanded;
   return twoHanded && (groupId === "main_hand" || groupId === "off_hand");
+}
+
+/** True when the item can't be weighed for this group with what's in hand now. */
+export function groupSkipped(input: Scoring, groupId: string, item: ClientItem): boolean {
+  return weaponGroupSkipped(input, groupId) || (groupId === "off_hand" && offHandClosedTo(input.character.items, item));
 }
 
 /** The group's worn pieces, weakest first (an empty slot before anything worn); a piece that can't be scored goes last. */
@@ -75,7 +81,7 @@ export function upgradeFrom(input: AdvisorInput, item: ClientItem, planIds: Read
   const preBis = planIds.has(item.id);
   let best: (GearUpgrade & { over: WornPiece }) | null = null;
   for (const group of GEAR_SLOT_GROUPS) {
-    if (!groupUsable(group, cls) || weaponGroupSkipped(input, group.id) || !canEquip(item, group, cls, level)) continue;
+    if (!groupUsable(group, cls) || groupSkipped(input, group.id, item) || !canEquip(item, group, cls, level)) continue;
     const over = wornIn(input, group.id)[0];
     if (!over || over.score === null) continue;
     const gain = Math.round((scoreOf(input, item) - over.score) * 10) / 10;
@@ -95,9 +101,13 @@ export function noBetterThanWorn(input: AdvisorInput, item: ClientItem): boolean
   if (!cls) return false;
   const level = Math.max(input.character.level, item.requiredLevel);
   const score = scoreOf(input, item);
-  const over = GEAR_SLOT_GROUPS.filter(
+  const fits = GEAR_SLOT_GROUPS.filter(
     (group) => groupUsable(group, cls) && !weaponGroupSkipped(input, group.id) && canEquip(item, group, cls, level),
-  ).map((group) => wornIn(input, group.id)[0]);
+  );
+  const open = fits.filter((group) => !groupSkipped(input, group.id, item));
+  // Its only place holds a shield: a weapon there is never the better choice.
+  if (fits.length > 0 && open.length === 0) return true;
+  const over = open.map((group) => wornIn(input, group.id)[0]);
   return over.length > 0 && over.every((piece) => piece?.worn && piece.score !== null && score <= piece.score);
 }
 
@@ -117,7 +127,7 @@ export function usableGroup(input: AdvisorInput, item: ClientItem): { label: str
   const { level, items } = input.character;
   if (!cls || item.requiredLevel > level || items.some((i) => i.item_id === item.id)) return null;
   for (const group of GEAR_SLOT_GROUPS) {
-    if (!groupUsable(group, cls) || weaponGroupSkipped(input, group.id) || !canEquip(item, group, cls, level)) continue;
+    if (!groupUsable(group, cls) || groupSkipped(input, group.id, item) || !canEquip(item, group, cls, level)) continue;
     const over = wornIn(input, group.id).find((piece) => piece.worn);
     if (over) return { label: group.label, over };
   }

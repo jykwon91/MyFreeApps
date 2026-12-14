@@ -602,7 +602,8 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
   shields, dual wield level). Ranking is `gear/rankGear.ts` (pure, tested in
   `wowGearRanking.test.ts`). **Close rule** (`CLOSE_SCORE_PCT` = 3): a
   known-source item ranks above a no-source one unless the unknown one
-  scores more than 3% higher. Level-60 epics with no known source go in a
+  scores more than 3% higher. The next upgrade is the soonest item scoring more
+  than 3% above the highest score wearable now (no percent on an empty card). Level-60 epics with no known source go in a
   separate "may be raid loot" disclosure, not the top 3.
 - **Data is GENERATED** — `python -m scripts.wow_gear.build` (from `backend/`,
   last in `wow_refresh`) writes `data/gear/gearFacts.json` (Forever client:
@@ -1071,7 +1072,8 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
   items, "Just gold" apart from "Needs reputation", grouped by who sells them.
   With the selected character of that class, only upgrades over what it wears;
   without one, items under `VENDOR_WORTH_PCT` of the slot's best pick are left
-  out ("show weaker items" is `?all=1`). Scoring is Best gear's (leveling weights
+  out ("show weaker items" is `?all=1`). Items already worn, off hands for a two-hander and off-hand weapons
+  for a shield wearer are never picked (`lib/character/handsHeld.ts`). Scoring is Best gear's (leveling weights
   below 60), logic in `lib/vendors/buildVendorView.ts`.
 - PvP: Forever sells rank sets for Honor and Blizzard has published no vendor,
   place or price, so Classic's rank gear is never listed as Forever's. The panel
@@ -2338,7 +2340,8 @@ route, for the chosen class, spec and faction. Logic in
   the % vs the stronger one, `(your other one)`), a two-hander with main + off
   hand, a one-hander with the off hand only when you dual wield a weapon
   there; armor never compares with a two-hander; "already wear it" only
-  blocks Unique items. Since 1.4.0 Use / Chance on hit / Equip effects are scored from
+  blocks Unique items. Since 1.14.0 an off-hand weapon never compares with a shield, nor a two-hander when the
+  spec is a tank's (`tank = true` in Data.lua): "Can't compare: you use a shield". Since 1.4.0 Use / Chance on hit / Equip effects are scored from
   `MGALootEffects` (Data.lua, from `data/lootAddon/itemEffects.json`, **GENERATED** by
   `python -m scripts.wow_loot.item_effects [--hotfix-cache PATH] [--creature-cache PATH]`: client ItemEffect +
   Spell* tables with hotfixes, cmangos `item_template.spellppmRate` / `spell_proc_event`
@@ -2717,7 +2720,8 @@ enchants, missing recipes, skills and reputation. Web only (`screen-map.yaml`).
 - A quest's side is Blizzard's requirement, else the Classic data's (its NPCs, `questSideFor`). With neither
   (`sideUnknown`) the quest is still offered, and both its card and its raid-summary line say the faction isn't known.
 - Nothing is suggested unless it scores higher than the weaker worn piece in its slot (an empty slot counts as 0),
-  pre-raid picks included (`lib/advisor/wornGear.ts`, `lib/preBis/coveredPicks.ts`). Use, proc and scripted effects
+  pre-raid picks included (`lib/advisor/wornGear.ts`, `lib/preBis/coveredPicks.ts`). A weapon is never offered
+  in a shield's place, and no off hand with a two-hander, both read from the worn item's `inventory_type`. Use, proc and scripted effects
   (`lootAddon/itemEffects.json`) aren't scored: a suggestion that involves one says to compare in game, and a pre-raid
   item left out despite having one is listed under what couldn't be checked.
 

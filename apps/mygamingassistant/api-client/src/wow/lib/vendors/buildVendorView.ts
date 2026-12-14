@@ -8,6 +8,7 @@ import { rankLeveling, scorer, type ItemScorer } from "../../gear/rankGear";
 import { withEquipStats } from "../../gear/withEquipStats";
 import { canBuyFrom } from "../../food/recipeSources";
 import { upgradeFor } from "../auctionHouse/auctionUpgrade";
+import { offHandClosedTo } from "../character/handsHeld";
 import type { CharacterResponse } from "../../types/character/characterResponse";
 import type { ClientItem } from "../../types/clientItem";
 import type { ClientItemList } from "../../types/clientItemList";
@@ -134,6 +135,15 @@ function isWorthIt(pick: VendorPick): boolean {
   return pick.pctOfBest >= VENDOR_WORTH_PCT;
 }
 
+/** Nothing to buy: you wear one already (many are unique), or what's in your hands leaves no room for it. */
+function ruledOut({ item }: VendorPick, worn: WornGear | null): boolean {
+  if (!worn) return false;
+  const { items } = worn.character;
+  if (items.some((w) => w.item_id === item.id)) return true;
+  const offHandOnly = item.slot === "off_hand" || item.slot === "held_in_off_hand";
+  return offHandOnly && offHandClosedTo(items, item);
+}
+
 function byScore(a: VendorPick, b: VendorPick): number {
   return b.score - a.score || a.price - b.price || a.item.id - b.item.id;
 }
@@ -174,7 +184,7 @@ export function buildVendorView(request: Request): VendorView {
     const inSection = all.filter((p) => sectionOf(p) === id);
     const shown = request.showAll
       ? GEAR_SLOT_GROUPS.flatMap((g) => inSection.filter((p) => p.group.id === g.id).sort(byScore))
-      : topPerSlot(strongestByName(inSection.filter(isWorthIt)));
+      : topPerSlot(strongestByName(inSection.filter((p) => isWorthIt(p) && !ruledOut(p, request.worn))));
     return { id, shown };
   });
   const shownItems = new Set(sections.flatMap((s) => s.shown.map((p) => p.item.id)));

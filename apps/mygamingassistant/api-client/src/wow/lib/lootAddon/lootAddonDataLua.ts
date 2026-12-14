@@ -1,4 +1,4 @@
-import { WOW_CLASSES } from "../../data/classes";
+import { roleFor, WOW_CLASSES } from "../../data/classes";
 import { RATING_CONVERSIONS } from "../../data/combatRatings";
 import type { WowClass } from "../../data/classes";
 import { CLASS_PROFICIENCIES } from "../../data/gear/classProficiencies";
@@ -32,7 +32,8 @@ function classLua(wowClass: WowClass): string[] {
     const pawn = PAWN_CLASSIC_WEIGHTS[key];
     const tab = LOOT_ADDON_TALENT_TABS[key];
     if (!pawn || !tab) throw new Error(`MGA Loot needs Pawn weights and a talent tab for ${key}`);
-    return `      {id = ${luaString(s.id)}, name = ${luaString(s.name)}, tab = ${tab}, weights = ${weightsLua(pawn)}},`;
+    const tank = roleFor(classId, s.id) === "tank" ? "tank = true, " : "";
+    return `      {id = ${luaString(s.id)}, name = ${luaString(s.name)}, tab = ${tab}, ${tank}weights = ${weightsLua(pawn)}},`;
   });
   return [
     `  ${classId} = {`,

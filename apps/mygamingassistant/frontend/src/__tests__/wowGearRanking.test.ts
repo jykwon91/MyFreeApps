@@ -201,6 +201,38 @@ describe("rankLeveling", () => {
     expect(ranking.unknownLevelCount).toBe(0);
   });
 
+  it("has no percentage for the next upgrade on an empty card", () => {
+    const neck = slot(rankLeveling([item(1, { requiredLevel: 25, stats: { intellect: 8 } })], data(), settings, 20), "neck");
+    expect(neck.top).toEqual([]);
+    expect(neck.nextUpgrade?.item.id).toBe(1);
+    expect(neck.nextUpgrade?.pctOfBest).toBeNull();
+  });
+
+  it("skips a later item that is only about as good", () => {
+    const items = [
+      item(1, { requiredLevel: 15, stats: { intellect: 100 } }),
+      item(2, { requiredLevel: 25, stats: { intellect: 101 } }),
+      item(3, { requiredLevel: 30, stats: { intellect: 120 } }),
+    ];
+    const neck = slot(rankLeveling(items, data(), settings, 20), "neck");
+    expect(neck.nextUpgrade?.item.id).toBe(3);
+  });
+
+  it("measures the next upgrade against the highest score now, not the first row", () => {
+    // Item 2 has no source and scores 2% more: the close rule lists it second.
+    const items = [
+      item(1, { requiredLevel: 15, stats: { intellect: 100 } }),
+      item(2, { requiredLevel: 15, stats: { intellect: 102 } }),
+      item(3, { requiredLevel: 25, stats: { intellect: 104 } }),
+      item(4, { requiredLevel: 30, stats: { intellect: 153 } }),
+    ];
+    const gear = data({}, { quests: { "1": [QUEST("Known", 15)] } });
+    const neck = slot(rankLeveling(items, gear, settings, 20), "neck");
+    expect(neck.top.map((r) => r.item.id)).toEqual([1, 2]);
+    expect(neck.nextUpgrade?.item.id).toBe(4);
+    expect(neck.nextUpgrade?.pctOfBest).toBe(150);
+  });
+
   it("waits for a quest's level when the item has none", () => {
     const items = [item(1, { stats: { intellect: 5 } })];
     const gear = data({}, { quests: { "1": [QUEST("Later", 24)] } });
