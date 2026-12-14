@@ -72,7 +72,7 @@ colorama==0.4.6 ; sys_platform == 'win32'
     # via
     #   pytest
     #   qrcode
-cryptography==51.0.1
+cryptography==50.0.2
     # via
     #   google-auth
     #   mybookkeeper-backend
