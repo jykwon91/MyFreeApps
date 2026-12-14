@@ -955,3 +955,128 @@ describe("PvP weights", () => {
     expect(computeEnchantMatches([enchanter, boomkin], file, NO_ITEMS, undefined, "pvp").map((m) => m.beneficiary.slug)).toEqual(["boomkin"]);
   });
 });
+
+// ---------------------------------------------------------------------------
+// computeGearMatches -- like for like in the hands
+//
+// ability 54828 -> spell 1252365 "Bold Dirk" (one_hand Dagger, item 250616) -- real item rows.
+// ---------------------------------------------------------------------------
+
+const REAL_SKULLFLAME_SHIELD: ClientItem = {
+  id: 1168, name: "Skullflame Shield", quality: "epic", slot: "off_hand", itemType: "Shield",
+  itemLevel: 59, requiredLevel: 54, armor: 2256, weapon: null,
+  stats: { fire_resistance: 10, shadow_resistance: 10 }, classes: null,
+  damageUnknown: false, spellPowerUnknown: false, otherEffects: 0, randomSuffix: false,
+};
+const REAL_BOLD_DIRK: ClientItem = {
+  id: 250616, name: "Bold Dirk", quality: "uncommon", slot: "one_hand", itemType: "Dagger",
+  itemLevel: 57, requiredLevel: 52, armor: null, weapon: { minDamage: 42, maxDamage: 80, speed: 1.8 },
+  stats: { agility: 6, attack_power: 16 }, classes: null,
+  damageUnknown: false, spellPowerUnknown: false, otherEffects: 0, randomSuffix: false,
+};
+const WORN_DULL_DAGGER: ClientItem = {
+  id: 9910, name: "Dull Dagger", quality: "poor", slot: "one_hand", itemType: "Dagger",
+  itemLevel: 1, requiredLevel: 1, armor: null, weapon: { minDamage: 1, maxDamage: 2, speed: 1.8 },
+  stats: {}, classes: null, damageUnknown: false, spellPowerUnknown: false, otherEffects: 0, randomSuffix: false,
+};
+const WORN_PLAIN_SHIELD: ClientItem = {
+  id: 9911, name: "Plain Buckler", quality: "poor", slot: "off_hand", itemType: "Shield",
+  itemLevel: 1, requiredLevel: 1, armor: 10, weapon: null,
+  stats: {}, classes: null, damageUnknown: false, spellPowerUnknown: false, otherEffects: 0, randomSuffix: false,
+};
+const CRAFTED_SHIELD: ClientItem = {
+  ...REAL_SKULLFLAME_SHIELD, id: 9912, name: "Sturdy Shield", quality: "uncommon",
+};
+
+const BOLD_DIRK_ABILITY = 54828;
+const BS_FILE_DIRK: Pick<CraftingFile, "recipes"> = {
+  recipes: [{ spell: 1252365, name: "Bold Dirk", yellow: 290, grey: 310,
+    reagents: [{ id: 12359, name: "Thorium Bar", count: 30 }],
+    creates: { id: 250616, name: "Bold Dirk", count: 1, quality: 2 },
+    learn: { source: "trainer" } }],
+};
+const BS_FILE_SHIELD: Pick<CraftingFile, "recipes"> = {
+  recipes: [{ spell: 1252365, name: "Sturdy Shield", yellow: 1, grey: 2,
+    reagents: [{ id: 2840, name: "Copper Bar", count: 2 }],
+    creates: { id: 9912, name: "Sturdy Shield", count: 1, quality: 2 },
+    learn: { source: "trainer" } }],
+};
+
+const PROTECTION_TALENTS: GuildMemberTalentTree[] = [{ tree_id: 257, points: 31 }];
+
+function blacksmith(abilityId: number) {
+  return makeMember("smith", {
+    class_name: "Paladin",
+    recipe_ability_ids: [abilityId],
+    professions: [{ profession_id: BS_SKILL_ID, name: "Blacksmithing", skill: 300, max_skill: 300 }],
+  });
+}
+
+function offHandMatches(
+  worn: ClientItem,
+  proposed: ClientItem,
+  file: Pick<CraftingFile, "recipes">,
+  abilityId: number,
+  inventoryType: string,
+) {
+  const warrior = makeMember("tank", {
+    class_name: "Warrior",
+    level: 60,
+    talents: PROTECTION_TALENTS,
+    equipped: [{ slot: "OFF_HAND", item_id: worn.id, name: worn.name, item_level: worn.itemLevel, inventory_type: inventoryType, enchantments: [] }],
+  });
+  return computeGearMatches(
+    [blacksmith(abilityId), warrior],
+    new Map([[BS_SKILL_ID, file]]),
+    makeItemList([worn, proposed]),
+    new Map(),
+  ).filter((m) => m.beneficiary.slug === "tank" && m.slot.blizzard_slot === "OFF_HAND");
+}
+
+describe("computeGearMatches replaces like with like", () => {
+  it("never offers a dagger for a tank's shield", () => {
+    expect(offHandMatches(REAL_SKULLFLAME_SHIELD, REAL_BOLD_DIRK, BS_FILE_DIRK, BOLD_DIRK_ABILITY, "SHIELD")).toHaveLength(0);
+  });
+
+  it("still offers a better off-hand dagger for a worn off-hand dagger (dual-wield)", () => {
+    const matches = offHandMatches(WORN_DULL_DAGGER, REAL_BOLD_DIRK, BS_FILE_DIRK, BOLD_DIRK_ABILITY, "WEAPON");
+    expect(matches).toHaveLength(1);
+    expect(matches[0].proposed.item_id).toBe(250616);
+  });
+
+  it("still offers a better shield for a worn shield", () => {
+    // The Sturdy Shield reuses the Skullflame numbers and the Dirk's recipe id; the worn Buckler is a clear upgrade.
+    const smith = blacksmith(BOLD_DIRK_ABILITY);
+    const files = new Map([[BS_SKILL_ID, BS_FILE_SHIELD]]);
+    const tank = makeMember("tank", {
+      class_name: "Warrior", level: 60, talents: PROTECTION_TALENTS,
+      equipped: [{ slot: "OFF_HAND", item_id: 9911, name: "Plain Buckler", item_level: 1, inventory_type: "SHIELD", enchantments: [] }],
+    });
+    const matches = computeGearMatches([smith, tank], files, makeItemList([WORN_PLAIN_SHIELD, CRAFTED_SHIELD]), new Map())
+      .filter((m) => m.beneficiary.slug === "tank" && m.slot.blizzard_slot === "OFF_HAND");
+    expect(matches).toHaveLength(1);
+    expect(matches[0].proposed.item_id).toBe(9912);
+  });
+
+  it("never swaps a worn two-hander for a one-hander, nor a one-hander for a two-hander", () => {
+    const smith = makeMember("smith", {
+      class_name: "Paladin",
+      recipe_ability_ids: [5338, 1652],
+      professions: [{ profession_id: BS_SKILL_ID, name: "Blacksmithing", skill: 300, max_skill: 300 }],
+    });
+    const files = new Map([[BS_SKILL_ID, { recipes: [...BS_FILE_CLAYMORE.recipes, ...BS_FILE_SHORTSWORD.recipes] }]]);
+    const itemList = makeItemList([MOCK_COPPER_CLAYMORE, MOCK_COPPER_SHORTSWORD, MOCK_WORN_2H, MOCK_WORN_1H]);
+    const wornTwoHand = makeMember("twohander", {
+      class_name: "Warrior",
+      equipped: [{ slot: "MAIN_HAND", item_id: 9900, name: "Rusty Claymore", item_level: 1, inventory_type: "TWOHWEAPON", enchantments: [] }],
+    });
+    const wornOneHand = makeMember("onehander", {
+      class_name: "Warrior",
+      equipped: [{ slot: "MAIN_HAND", item_id: 9901, name: "Bent Sword", item_level: 1, inventory_type: "WEAPON", enchantments: [] }],
+    });
+    const matches = computeGearMatches([smith, wornTwoHand, wornOneHand], files, itemList, new Map());
+    const byWearer = (slug: string) => matches.filter((m) => m.beneficiary.slug === slug).map((m) => m.proposed.item_id);
+    expect(byWearer("twohander")).toEqual([7955]);
+    expect(byWearer("onehander")).toEqual([2847]);
+  });
+});
