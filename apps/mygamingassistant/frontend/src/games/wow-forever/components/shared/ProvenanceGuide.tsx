@@ -1,3 +1,4 @@
+import { legendTag } from "@mygamingassistant/api-client/wow/data/provenance/noSourceTags";
 import ProvenanceChip from "@/games/wow-forever/components/shared/ProvenanceChip";
 import {
   PROVENANCE_DESCRIPTION,
@@ -18,7 +19,7 @@ export default function ProvenanceGuide() {
           {PROVENANCE_ORDER.map((provenance) => (
             <div key={provenance} className="flex flex-col gap-1 sm:flex-row sm:items-start sm:gap-3">
               <dt className="shrink-0 sm:w-28">
-                <ProvenanceChip provenance={provenance} />
+                <ProvenanceChip tag={legendTag(provenance)} />
               </dt>
               <dd>{PROVENANCE_DESCRIPTION[provenance]}</dd>
             </div>

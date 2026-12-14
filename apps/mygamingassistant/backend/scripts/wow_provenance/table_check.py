@@ -14,10 +14,12 @@ import logging
 import time
 import urllib.error
 import urllib.request
+from collections.abc import Collection
 from datetime import date
 from pathlib import Path
 
 from scripts.retry_wait import retry_wait_seconds
+from scripts.unattended import refuse_when_unattended
 from scripts.wow_paths import WOW_DATA_DIR
 
 logger = logging.getLogger(__name__)
@@ -73,31 +75,53 @@ def check_tables(build: str, branch: str, on: date) -> dict[str, object]:
         (found if table_exists(table, build, branch) else missing).append(table)
     gone = sorted(set(EXPECTED_PRESENT) - set(found))
     if gone:
-        raise SystemExit(f"wago.tools has no {', '.join(gone)} for build {build}: these back facts the site must not call \"no source\", so the answers would mean nothing. If wago.tools or Blizzard removed or renamed it on purpose, edit EXPECTED_PRESENT in scripts/wow_provenance/table_check.py (and the facts that relied on it), then run again")
+        raise SystemExit(f"wago.tools has no {', '.join(gone)} for build {build}: these back facts the site must not call \"no source\", so the answers would mean nothing. If wago.tools or Blizzard removed or renamed it on purpose, a person (never the daily run) edits EXPECTED_PRESENT in scripts/wow_provenance/table_check.py (and the facts that relied on it), then run again")
     return {"branch": branch, "build": build, "checkedOn": on.isoformat(), "tablesNotFound": missing, "tablesFound": found}
 
 
-def write_table_check(
-    build: str, branch: str, on: date, data_dir: Path = WOW_DATA_DIR, *, accept_changed_tables: bool = False,
+def compute_table_check(
+    build: str, branch: str, on: date, data_dir: Path = WOW_DATA_DIR, *, accept_changed_tables: Collection[str] = (),
 ) -> dict[str, object]:
-    """Ask wago and write the answer. When the build and every answer match the committed file, that file is kept
-    as it is, date included: a run with nothing new must leave the worktree clean.
+    """Ask wago and return what ``foreverTableCheck.json`` should hold, writing nothing. When the build and every
+    answer match the committed file, the committed file is returned, date included: a run with nothing new must leave
+    the worktree clean.
 
     An answer for the committed build that loses a table it found before is refused (a flaky answer must not rewrite the
-    evidence behind the tags) unless ``accept_changed_tables`` says wago.tools really changed it. A table taken out of the
-    two lists above is not lost: it is just no longer asked for."""
-    target = data_dir / TABLE_CHECK_NAME
+    evidence behind the tags) unless the table is named in ``accept_changed_tables`` (wago.tools really changed it; a
+    person's call, so never in the unattended daily run). A table taken out of the two lists above is not lost: it is
+    just no longer asked for."""
+    if accept_changed_tables:
+        refuse_when_unattended("--accept-changed-tables")
     record = check_tables(build, branch, on)
-    if target.exists():
-        committed = json.loads(target.read_text(encoding="utf-8"))
-        lost = sorted(set(committed["tablesFound"]) & set(record["tablesNotFound"])) if committed["build"] == build else []
-        if lost and not accept_changed_tables:
-            raise SystemExit(
-                f"{TABLE_CHECK_NAME} is not overwritten: build {build} had {', '.join(lost)} when it was last checked and wago.tools no longer serves them. "
-                "If wago.tools really changed its answer for this build, run `python -m scripts.wow_refresh check --record --accept-changed-tables`."
-            )
-        if {k: v for k, v in committed.items() if k != "checkedOn"} == {k: v for k, v in record.items() if k != "checkedOn"}:
-            return committed
-    target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
+    target = data_dir / TABLE_CHECK_NAME
+    if not target.exists():
+        return record
+    committed = json.loads(target.read_text(encoding="utf-8"))
+    lost = sorted(set(committed["tablesFound"]) & set(record["tablesNotFound"])) if committed["build"] == build else []
+    refused = sorted(set(lost) - set(accept_changed_tables))
+    if refused:
+        raise SystemExit(
+            f"{TABLE_CHECK_NAME} is not overwritten: build {build} had {', '.join(refused)} when it was last checked and wago.tools no longer serves them. "
+            "If wago.tools really changed its answer for this build, a person (never the daily run) runs "
+            f"`python -m scripts.wow_refresh check --record {' '.join(f'--accept-changed-tables {t}' for t in refused)}`."
+        )
+    if {k: v for k, v in committed.items() if k != "checkedOn"} == {k: v for k, v in record.items() if k != "checkedOn"}:
+        return committed
+    return record
+
+
+def render_table_check(record: dict[str, object]) -> str:
+    return json.dumps(record, indent=2) + "\n"
+
+
+def write_table_check(
+    build: str, branch: str, on: date, data_dir: Path = WOW_DATA_DIR, *, accept_changed_tables: Collection[str] = (),
+) -> dict[str, object]:
+    """``compute_table_check``, then write it (untouched when it is the committed answer)."""
+    record = compute_table_check(build, branch, on, data_dir, accept_changed_tables=accept_changed_tables)
+    target = data_dir / TABLE_CHECK_NAME
+    text = render_table_check(record)
+    if not target.exists() or target.read_text(encoding="utf-8") != text:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(text, encoding="utf-8")
     return record

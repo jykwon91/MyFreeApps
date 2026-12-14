@@ -30,6 +30,10 @@ export const literalWithDetail: ProvenanceTag = { provenance: "noSource", detail
 // @ts-expect-error withNote takes a No Forever source tag, not a plain one
 export const noteOnPlain = withNote({ provenance: "classic", detail: "x" }, "note");
 
+// @ts-expect-error a second unique symbol of the same name is not the brand
+export const forgedBrand: ProvenanceTag = { provenance: NO_SOURCE_LOOT_TAG.provenance, detail: Object.assign("made up", { [forgery]: true as const }) };
+declare const forgery: unique symbol;
+
 // What is allowed: a shared tag as it is, another kind, and a note put in front of a shared tag.
 export const shared: ProvenanceTag = NO_SOURCE_LOOT_TAG;
 export const copy: ProvenanceTag = { ...NO_SOURCE_LOOT_TAG };

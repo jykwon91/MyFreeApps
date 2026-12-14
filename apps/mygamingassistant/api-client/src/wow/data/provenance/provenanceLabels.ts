@@ -43,6 +43,7 @@ export const PROVENANCE_DETAIL = {
   liveTalents: "Read from Blizzard's Game Data API: the live game's talent trees and tooltips.",
   legacyFiles: "Read from the WoW Forever game files: the Legacy trees, talents, point cap, challenges and rank rewards.",
   classicTrainers: "Who teaches this rank is read from the Classic game data; Forever may move or add trainers.",
+  noSourceUnchecked: "This was meant to say that Forever has no source for it, but the check behind that tag is missing, so it is shown as unconfirmed.",
   loginHelp: "Written by us from common player reports; not from Blizzard.",
   newRaceStart: "Classic has no such race and the game files don't say where it starts; this is the World Map's own note.",
 } as const;

@@ -2,6 +2,7 @@ import { PROVENANCE_DESCRIPTION, PROVENANCE_GUIDE, PROVENANCE_ORDER } from "@myg
 import { SheetHeader, SheetModal, SheetScrollView, useTheme } from "@platform/mobile";
 import { Text, View } from "react-native";
 import { PROVENANCE_SHEET_MESSAGES } from "../../../constants/provenance";
+import { legendTag } from "@mygamingassistant/api-client/wow/data/provenance/noSourceTags";
 import ProvenanceChip from "./ProvenanceChip";
 
 interface ProvenanceGuideSheetProps {
@@ -20,7 +21,7 @@ export default function ProvenanceGuideSheet({ isOpen, onClose }: ProvenanceGuid
         <Text style={body}>{PROVENANCE_GUIDE.intro}</Text>
         {PROVENANCE_ORDER.map((provenance) => (
           <View key={provenance} style={{ gap: spacing.xs }}>
-            <ProvenanceChip provenance={provenance} />
+            <ProvenanceChip tag={legendTag(provenance)} />
             <Text style={body}>{PROVENANCE_DESCRIPTION[provenance]}</Text>
           </View>
         ))}

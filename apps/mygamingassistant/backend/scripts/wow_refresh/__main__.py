@@ -26,6 +26,7 @@ import re
 import subprocess
 import sys
 import urllib.request
+from collections.abc import Collection
 from datetime import UTC, date, datetime
 from pathlib import Path
 
@@ -33,8 +34,9 @@ from scripts.wow_dungeons.quest_cache import QUEST_CACHE_ENV, quest_cache_path
 from scripts.wow_items.forever_items import HOTFIX_CACHE_ENV, hotfix_cache_path
 from scripts.wow_rares.creature_cache import CREATURE_CACHE_ENV, creature_cache_path
 from scripts.wow_refresh.report import DATA_REFRESH_FILE, render_report
-from scripts.wow_provenance.build import write_record
-from scripts.wow_provenance.table_check import write_table_check
+from scripts.wow_paths import WOW_DATA_DIR
+from scripts.wow_provenance.build import RECORD_NAME, prepare_record
+from scripts.wow_provenance.table_check import TABLE_CHECK_NAME, compute_table_check, render_table_check
 from scripts.wow_talents.blizzard_api import blizzard_credentials
 from scripts.wow_world_map import sources
 
@@ -71,20 +73,39 @@ def repin(text: str, *, build: str, era_build: str) -> str:
     return text
 
 
-def write_data_refresh(path: Path, *, build: str, on: date, newest: tuple[str, date] | None = None) -> None:
-    """The hub's "Game data: patch … · updated …" line, so it is never hand-kept.
+def data_refresh_document(*, build: str, on: date, newest: tuple[str, date] | None = None) -> dict[str, str]:
+    """What the hub's "Game data: patch … · updated …" line reads, so it is never hand-kept.
 
     ``newest`` is the newest build wago.tools lists and the day it appeared, so the site can say
     how far behind it is. A refresh that just pinned a build passes that build as ``newest``.
     """
     newest_build_, newest_on = newest or (build, on)
-    document = {
+    return {
         "clientBuild": build,
         "refreshedOn": on.isoformat(),
         "newestKnownBuild": newest_build_,
         "newestKnownOn": newest_on.isoformat(),
     }
-    path.write_text(json.dumps(document, indent=2) + "\n", encoding="utf-8")
+
+
+def write_data_refresh(path: Path, *, build: str, on: date, newest: tuple[str, date] | None = None) -> None:
+    path.write_text(json.dumps(data_refresh_document(build=build, on=on, newest=newest), indent=2) + "\n", encoding="utf-8")
+
+
+def write_provenance_files(refresh_document: dict[str, str], table_check: dict[str, object]) -> None:
+    """Validate the three provenance files together, then write them, so a refusal leaves all three as committed.
+
+    The provenance record reads the refresh record, the table check and every regenerated file, so it is built from the two
+    in memory rather than from files nobody has written yet."""
+    record_text = prepare_record(WOW_DATA_DIR, refresh=refresh_document, table_check=table_check)
+    for path, text in (
+        (APP_DIR / DATA_REFRESH_FILE, json.dumps(refresh_document, indent=2) + "\n"),
+        (WOW_DATA_DIR / TABLE_CHECK_NAME, render_table_check(table_check)),
+        (WOW_DATA_DIR / RECORD_NAME, record_text),
+    ):
+        if not path.exists() or path.read_text(encoding="utf-8") != text:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text, encoding="utf-8")
 
 
 def fetch_builds() -> dict[str, list[dict[str, str]]]:
@@ -190,31 +211,25 @@ def generators(*, art: bool, hotfix_cache: Path, quest_cache: Path, creature_cac
     ]
 
 
-def record_newest(path: Path, newest: tuple[str, date]) -> None:
-    """Write the newest build wago.tools lists into the refresh record, keeping what the data was built from."""
+def record_newest(path: Path, newest: tuple[str, date]) -> dict[str, str]:
+    """The refresh record with the newest build wago.tools lists, keeping what the data was built from."""
     current = json.loads(path.read_text(encoding="utf-8"))
-    write_data_refresh(
-        path,
-        build=current["clientBuild"],
-        on=date.fromisoformat(current["refreshedOn"]),
-        newest=newest,
-    )
+    return data_refresh_document(build=current["clientBuild"], on=date.fromisoformat(current["refreshedOn"]), newest=newest)
 
 
-def check(*, record: bool, accept_changed_tables: bool = False) -> int:
+def check(*, record: bool, accept_changed_tables: Collection[str] = ()) -> int:
     latest, published_on = newest_release(fetch_builds(), sources.WAGO_BRANCH)
     print(f"pinned {sources.WAGO_BUILD}, newest on {sources.WAGO_BRANCH}: {latest} ({published_on})")
     if record:
-        # The table check is the step that goes over the network and may stop the run: it comes first, so a stop leaves
-        # dataRefresh.json, foreverTableCheck.json and datasetProvenance.json all as committed.
-        write_table_check(latest, sources.WAGO_BRANCH, datetime.now(UTC).date(), accept_changed_tables=accept_changed_tables)
-        record_newest(APP_DIR / DATA_REFRESH_FILE, (latest, published_on))
-        write_record()
+        # Everything is worked out and validated before the first file is written, so a stop (wago.tools unreachable, a
+        # table gone, a dataset dropped) leaves dataRefresh.json, foreverTableCheck.json and datasetProvenance.json as committed.
+        table_check = compute_table_check(latest, sources.WAGO_BRANCH, datetime.now(UTC).date(), accept_changed_tables=accept_changed_tables)
+        write_provenance_files(record_newest(APP_DIR / DATA_REFRESH_FILE, (latest, published_on)), table_check)
     return 0 if latest == sources.WAGO_BUILD else EXIT_NEW_BUILD
 
 
 def apply(
-    *, art: bool, hotfix_cache: str | None, quest_cache: str | None, creature_cache: str | None, accept_changed_tables: bool = False,
+    *, art: bool, hotfix_cache: str | None, quest_cache: str | None, creature_cache: str | None, accept_changed_tables: Collection[str] = (),
 ) -> int:
     # Checked before anything is repinned, so a missing cache or Blizzard credential stops the run cleanly.
     blizzard_credentials()
@@ -224,6 +239,10 @@ def apply(
     builds = fetch_builds()
     latest, latest_on = newest_release(builds, sources.WAGO_BRANCH)
     era = newest_build(builds, sources.WAGO_ERA_BRANCH)
+    # Asked before anything is repinned or regenerated: it is the step that goes over the network and may stop the run, and
+    # a stop here leaves the worktree as it was.
+    today = datetime.now(UTC).date()
+    table_check = compute_table_check(latest, sources.WAGO_BRANCH, today, accept_changed_tables=accept_changed_tables)
     SOURCES_FILE.write_text(
         repin(SOURCES_FILE.read_text(encoding="utf-8"), build=latest, era_build=era),
         encoding="utf-8",
@@ -236,13 +255,9 @@ def apply(
         print(f"running {' '.join(module)}", flush=True)
         # Each generator imports the pins at start-up, so each needs its own process.
         subprocess.run([sys.executable, "-m", *module], cwd=BACKEND_DIR, check=True)
-    # Only after every generator succeeded, so the hub never claims a refresh that stopped halfway. The table check goes
-    # first: it can stop the run, and then the hub must not claim a finished refresh.
-    today = datetime.now(UTC).date()
-    write_table_check(latest, sources.WAGO_BRANCH, today, accept_changed_tables=accept_changed_tables)
-    write_data_refresh(APP_DIR / DATA_REFRESH_FILE, build=latest, on=today, newest=(latest, latest_on))
-    # The provenance record reads the refresh record and every regenerated file, so it comes after them.
-    write_record()
+    # Only after every generator succeeded, so the hub never claims a refresh that stopped halfway. The three provenance files
+    # are validated together first: a refusal here leaves them as committed (the generators' own output stays for review).
+    write_provenance_files(data_refresh_document(build=latest, on=today, newest=(latest, latest_on)), table_check)
     print(render_report(APP_DIR))
     # Last, so a difference to look at leaves a finished refresh behind it. CI fails until it passes.
     return subprocess.run([sys.executable, "-m", *VERIFY], cwd=BACKEND_DIR, check=False).returncode
@@ -252,15 +267,18 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Refresh the WoW Forever data.")
     commands = parser.add_subparsers(dest="command", required=True)
     check_parser = commands.add_parser("check")
-    accept_help = "write the table check even though wago.tools no longer serves a table it served for this build (it really changed)"
-    check_parser.add_argument("--accept-changed-tables", action="store_true", help=accept_help)
+    accept_help = (
+        "a table wago.tools no longer serves for the committed build, which really did change; repeatable. "
+        "For a person only: refused when MGA_UNATTENDED is set (the daily run)"
+    )
+    check_parser.add_argument("--accept-changed-tables", action="append", default=[], metavar="TABLE", help=accept_help)
     check_parser.add_argument(
         "--record", action="store_true", help="write the newest build into dataRefresh.json, so the site can show how far behind it is"
     )
     commands.add_parser("report")
     apply_parser = commands.add_parser("apply")
     apply_parser.add_argument("--art", action="store_true", help="also redraw the map art")
-    apply_parser.add_argument("--accept-changed-tables", action="store_true", help=accept_help)
+    apply_parser.add_argument("--accept-changed-tables", action="append", default=[], metavar="TABLE", help=accept_help)
     apply_parser.add_argument(
         "--hotfix-cache",
         help=f"the Forever client's Cache/ADB/enUS/DBCache.bin (default: ${HOTFIX_CACHE_ENV}, else the install path)",

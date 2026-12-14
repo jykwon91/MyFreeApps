@@ -24,7 +24,7 @@ export default function WowMacrosPage() {
       />
       <AlertBox variant="info">
         {MACROS_COPY.infoAlert(MACRO_NAMES.clientBuild)}{" "}
-        <ProvenanceChip provenance={PROVENANCE.unconfirmed} />.
+        <ProvenanceChip tag={{ provenance: PROVENANCE.unconfirmed }} />.
       </AlertBox>
       <p className="text-sm">
         <a href={`#${TAG_SECTION_ID}`} className="underline">

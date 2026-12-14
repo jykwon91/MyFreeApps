@@ -20,6 +20,7 @@ from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
 
+from scripts.unattended import refuse_when_unattended
 from scripts.wow_paths import WOW_DATA_DIR
 from scripts.wow_provenance.table_check import TABLE_CHECK_NAME
 
@@ -198,14 +199,18 @@ def _json_files(data_dir: Path) -> Iterable[str]:
             yield relative
 
 
-def build_record(data_dir: Path = WOW_DATA_DIR) -> dict[str, Any]:
-    refresh = _read(data_dir / "dataRefresh.json")
+def build_record(
+    data_dir: Path = WOW_DATA_DIR, *, refresh: dict[str, Any] | None = None, table_check: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """The record from the files in ``data_dir``; ``refresh`` and ``table_check`` stand in for those two files when a run has
+    them in memory and hasn't written them yet."""
+    refresh = refresh or _read(data_dir / "dataRefresh.json")
     pinned = refresh["clientBuild"]
     grouped: dict[str, list[str]] = {}
     for path in _json_files(data_dir):
         grouped.setdefault(dataset_name(path), []).append(path)
     verified = _verification(data_dir)
-    table_check = _read(data_dir / TABLE_CHECK_NAME)
+    table_check = table_check or _read(data_dir / TABLE_CHECK_NAME)
 
     datasets = []
     for name, paths in grouped.items():
@@ -271,30 +276,51 @@ def render(record: dict[str, Any]) -> str:
     return json.dumps(record, indent=2, ensure_ascii=False) + "\n"
 
 
-def write_record(data_dir: Path = WOW_DATA_DIR, *, accept_removed: Iterable[str] = ()) -> None:
+def prepare_record(
+    data_dir: Path = WOW_DATA_DIR,
+    *,
+    accept_removed: Iterable[str] = (),
+    refresh: dict[str, Any] | None = None,
+    table_check: dict[str, Any] | None = None,
+) -> str:
+    """The text ``datasetProvenance.json`` should hold, checked against the committed one but not written."""
+    accepted = frozenset(accept_removed)
+    if accepted:
+        refuse_when_unattended("--accept-removed")
+    record = build_record(data_dir, refresh=refresh, table_check=table_check)
     target = data_dir / RECORD_NAME
-    record = build_record(data_dir)
     if target.exists():
-        refuse_a_worse_record(json.loads(target.read_text(encoding="utf-8")), record, frozenset(accept_removed))
+        refuse_a_worse_record(json.loads(target.read_text(encoding="utf-8")), record, accepted)
+    return render(record)
+
+
+def write_record(data_dir: Path = WOW_DATA_DIR, *, accept_removed: Iterable[str] = ()) -> None:
+    text = prepare_record(data_dir, accept_removed=accept_removed)
+    target = data_dir / RECORD_NAME
     target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(render(record), encoding="utf-8")
+    target.write_text(text, encoding="utf-8")
 
 
 def refuse_a_worse_record(committed: dict[str, Any], current: dict[str, Any], accept_removed: frozenset[str] = frozenset()) -> None:
-    """A run may add datasets and fill in what was unknown; it may not drop a dataset or forget a verification the committed
-    record has, unless the dataset is named in ``accept_removed`` (one removed or renamed on purpose)."""
+    """A run may add datasets and fill in what was unknown. It may not drop a dataset (unless it is named in
+    ``accept_removed``: removed or renamed on purpose) or forget a verification the committed record has (never accepted:
+    the manifest is regenerated)."""
     old = {row["name"]: row for row in committed.get("datasets", [])}
     new = {row["name"]: row for row in current["datasets"]}
     dropped = sorted(set(old) - set(new) - accept_removed)
-    forgotten = sorted(
-        name for name in set(old) & set(new) - accept_removed if old[name].get("verifiedAgainst") and not new[name].get("verifiedAgainst")
-    )
-    if dropped or forgotten:
-        raise SystemExit(
-            f"{RECORD_NAME} is not overwritten: the new record drops datasets {dropped} and forgets the verification of {forgotten}. "
-            "If a data file or verification manifest went missing, restore it. If a dataset was removed or renamed on purpose, run "
-            "`python -m scripts.wow_provenance " + " ".join(f"--accept-removed {name}" for name in sorted({*dropped, *forgotten})) + "`."
+    forgotten = sorted(name for name in set(old) & set(new) if old[name].get("verifiedAgainst") and not new[name].get("verifiedAgainst"))
+    if not (dropped or forgotten):
+        return
+    advice = []
+    if dropped:
+        advice.append(
+            "A dataset removed or renamed on purpose needs a person (never the daily run) to run `python -m scripts.wow_provenance "
+            + " ".join(f"--accept-removed {name}" for name in dropped)
+            + "`; if a data file went missing, restore it."
         )
+    if forgotten:
+        advice.append("A dataset that lost its verification needs `python -m scripts.wow_verify.build` to write its manifest again.")
+    raise SystemExit(f"{RECORD_NAME} is not overwritten: the new record drops datasets {dropped} and forgets the verification of {forgotten}. " + " ".join(advice))
 
 
 def stale_parts(committed: dict[str, Any], current: dict[str, Any]) -> list[str]:

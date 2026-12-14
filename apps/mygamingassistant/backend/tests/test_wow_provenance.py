@@ -11,6 +11,7 @@ from pathlib import Path
 
 import pytest
 
+from scripts import unattended
 from scripts.retry_wait import MAX_RETRY_AFTER_SECONDS, retry_wait_seconds
 from scripts.wow_paths import WOW_DATA_DIR, WOW_DATA_PATH
 from scripts.wow_provenance import build, table_check
@@ -287,8 +288,12 @@ def test_a_record_that_forgets_a_verification_is_refused() -> None:
     row = {"name": "items/items.json", "verifiedAgainst": {"apiBuild": "1.60.1.71346"}}
     build.refuse_a_worse_record({"datasets": [row]}, {"datasets": [row]})
     build.refuse_a_worse_record({"datasets": [{**row, "verifiedAgainst": None}]}, {"datasets": [row]})
-    with pytest.raises(SystemExit, match="--accept-removed items/items.json"):
-        build.refuse_a_worse_record({"datasets": [row]}, {"datasets": [{**row, "verifiedAgainst": None}]})
+    forgotten = {"datasets": [{**row, "verifiedAgainst": None}]}
+    with pytest.raises(SystemExit, match=r"scripts\.wow_verify\.build") as stopped:
+        build.refuse_a_worse_record({"datasets": [row]}, forgotten)
+    assert "--accept-removed" not in str(stopped.value)
+    with pytest.raises(SystemExit, match=r"scripts\.wow_verify\.build"):
+        build.refuse_a_worse_record({"datasets": [row]}, forgotten, frozenset({row["name"]}))
 
 
 def test_a_dataset_removed_on_purpose_is_accepted_by_name_only(tmp_path: Path) -> None:
@@ -318,7 +323,7 @@ def test_the_provenance_command_takes_accept_removed(monkeypatch: pytest.MonkeyP
 
 def test_a_table_taken_off_the_expected_list_is_accepted_by_editing_the_list(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     _fake_wago(monkeypatch, missing=set(table_check.EXPECTED_ABSENT) | {"AreaPOI"})
-    with pytest.raises(SystemExit, match="edit EXPECTED_PRESENT"):
+    with pytest.raises(SystemExit, match="edits EXPECTED_PRESENT"):
         table_check.write_table_check("1.60.1.71500", "wowf", date(2026, 12, 14), tmp_path)
 
     monkeypatch.setattr(table_check, "EXPECTED_PRESENT", tuple(t for t in table_check.EXPECTED_PRESENT if t != "AreaPOI"))
@@ -341,7 +346,7 @@ def test_the_accept_flag_lets_a_changed_answer_for_the_committed_build_through(m
     table_check.write_table_check("1.60.1.71346", "wowf", date(2026, 12, 14), tmp_path)
     _fake_wago(monkeypatch, missing=set(table_check.EXPECTED_ABSENT))
 
-    written = table_check.write_table_check("1.60.1.71346", "wowf", date(2026, 12, 15), tmp_path, accept_changed_tables=True)
+    written = table_check.write_table_check("1.60.1.71346", "wowf", date(2026, 12, 15), tmp_path, accept_changed_tables=["Vendor"])
 
     assert "Vendor" in written["tablesNotFound"] and written["checkedOn"] == "2026-12-15"
 
@@ -359,8 +364,8 @@ def test_a_run_with_nothing_new_leaves_every_generated_file_byte_identical(monke
     check = json.loads((data_dir / TABLE_CHECK_NAME).read_text(encoding="utf-8"))
     refresh_record = json.loads((data_dir / "dataRefresh.json").read_text(encoding="utf-8"))
     monkeypatch.setattr(refresh, "APP_DIR", app_dir)
-    monkeypatch.setattr(refresh, "write_table_check", lambda build, branch, on, **_kw: table_check.write_table_check(build, branch, on, data_dir))
-    monkeypatch.setattr(refresh, "write_record", lambda: build.write_record(data_dir))
+    monkeypatch.setattr(refresh, "WOW_DATA_DIR", data_dir)
+    monkeypatch.setattr(refresh, "compute_table_check", lambda b, br, on, **kw: table_check.compute_table_check(b, br, on, data_dir, **kw))
     monkeypatch.setattr(table_check, "table_exists", lambda table, _b, _br: table in check["tablesFound"])
     monkeypatch.setattr(refresh, "fetch_builds", lambda: {"wowf": [{"version": check["build"], "created_at": f"{refresh_record['newestKnownOn']} 00:00:00"}]})
     monkeypatch.setattr(refresh.sources, "WAGO_BUILD", check["build"])
@@ -368,3 +373,48 @@ def test_a_run_with_nothing_new_leaves_every_generated_file_byte_identical(monke
     refresh.check(record=True)
 
     assert [(data_dir / name).read_bytes() for name in names] == before
+
+
+def test_the_accept_paths_refuse_to_run_unattended(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    monkeypatch.setenv("MGA_UNATTENDED", "1")
+    _fake_wago(monkeypatch, missing=set(table_check.EXPECTED_ABSENT) - {"Vendor"})
+    table_check.write_table_check("1.60.1.71346", "wowf", date(2026, 12, 14), tmp_path)
+    _fake_wago(monkeypatch, missing=set(table_check.EXPECTED_ABSENT))
+    with pytest.raises(SystemExit, match="for a person to run.*MGA_UNATTENDED"):
+        table_check.write_table_check("1.60.1.71346", "wowf", date(2026, 12, 15), tmp_path, accept_changed_tables=["Vendor"])
+    with pytest.raises(SystemExit, match="--accept-removed is for a person to run"):
+        build.prepare_record(accept_removed=["old-name"])
+    monkeypatch.setattr("sys.argv", ["wow_provenance", "--accept-removed", "old-name"])
+    with pytest.raises(SystemExit, match="for a person to run"):
+        build.main()
+
+
+def test_a_person_is_not_stopped_when_the_daily_run_flag_is_unset_or_zero(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    for value in ("", "0"):
+        monkeypatch.setenv("MGA_UNATTENDED", value)
+        unattended.refuse_when_unattended("--accept-removed")
+    monkeypatch.delenv("MGA_UNATTENDED")
+    unattended.refuse_when_unattended("--accept-removed")
+
+
+def test_the_errors_say_a_person_runs_the_command(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    monkeypatch.delenv("MGA_UNATTENDED", raising=False)
+    _fake_wago(monkeypatch, missing=set(table_check.EXPECTED_ABSENT) - {"Vendor"})
+    table_check.write_table_check("1.60.1.71346", "wowf", date(2026, 12, 14), tmp_path)
+    _fake_wago(monkeypatch, missing=set(table_check.EXPECTED_ABSENT))
+    with pytest.raises(SystemExit, match=r"a person \(never the daily run\) runs .*--accept-changed-tables Vendor"):
+        table_check.write_table_check("1.60.1.71346", "wowf", date(2026, 12, 15), tmp_path)
+    row = {"name": "old-name", "verifiedAgainst": None}
+    with pytest.raises(SystemExit, match=r"a person \(never the daily run\) to run .*--accept-removed old-name"):
+        build.refuse_a_worse_record({"datasets": [row]}, {"datasets": []})
+
+
+def test_the_daily_run_is_marked_unattended_and_its_runbook_and_prompt_forbid_the_accept_paths() -> None:
+    daily = WOW_DATA_DIR.parents[3] / "backend" / "scripts" / "wow_refresh" / "daily"
+    assert "$env:MGA_UNATTENDED = '1'" in (daily / "run.ps1").read_text(encoding="utf-8")
+    prompt = (daily / "prompt.md").read_text(encoding="utf-8")
+    runbook = (WOW_DATA_DIR.parents[3] / "docs" / "wow-forever-refresh.md").read_text(encoding="utf-8")
+    leave_open = runbook[runbook.index("Leave the PR open"):]
+    for flag in ("--accept-changed-tables", "--accept-removed", "EXPECTED_PRESENT"):
+        assert flag in prompt, flag
+        assert flag in leave_open, flag

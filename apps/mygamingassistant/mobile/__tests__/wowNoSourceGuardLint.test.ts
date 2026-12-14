@@ -1,11 +1,13 @@
 /** The phone app's own lint config must keep the No Forever source guard on (the website's CI test doesn't run for phone-only changes). */
 import { spawnSync } from "node:child_process";
+import { readdirSync } from "node:fs";
 import path from "node:path";
 
 const APP_DIR = path.resolve(__dirname, "..");
 const ESLINT_BIN = path.resolve(APP_DIR, "../../../node_modules/eslint/bin/eslint.js");
-// An existing shipped file: the type-aware lint needs a path the project knows; its text is replaced by the fixture.
-const SHIPPED_FILE = "src/constants/wowQuests.ts";
+// Any shipped file that exists: the type-aware lint needs a path the project knows; its text is replaced by the fixture.
+const SHIPPED_DIR = "src/constants";
+const SHIPPED_FILE = `${SHIPPED_DIR}/${readdirSync(path.join(APP_DIR, SHIPPED_DIR)).filter((name) => name.endsWith(".ts")).sort()[0]}`;
 const RULE = "mga-provenance/no-hand-built-no-source";
 
 function lint(code: string, file: string): { ruleId: string | null; message: string }[] {

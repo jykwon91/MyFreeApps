@@ -79,6 +79,8 @@ else {
     if (-not (Test-Path $promptFile)) { Stop-Run 'prompt.md is missing on origin/main.' }
     $claude = (Get-Command claude -ErrorAction SilentlyContinue).Source
     if (-not $claude) { Stop-Run 'claude is not on PATH.' }
+    # Read by scripts.unattended: the runbook's accept-an-upstream-change steps refuse to run under it.
+    $env:MGA_UNATTENDED = '1'
     $outFile = Join-Path $logDir "$stamp.claude.txt"
     $errFile = Join-Path $logDir "$stamp.claude-errors.txt"
     # --strict-mcp-config: an unattended run reading web pages gets no mail or drive tools.

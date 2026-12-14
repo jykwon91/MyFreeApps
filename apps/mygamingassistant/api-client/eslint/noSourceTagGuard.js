@@ -7,8 +7,10 @@
 //      adds up to it (`"no" + "Source"`, a template with parts, a const alias, .concat, [..].join("")).
 //   2. Reaching it through PROVENANCE: `.noSource` however it is written (optional, `!`, `as`, ["noSource"], a computed key
 //      that can't be read at lint time), `typeof PROVENANCE.noSource`.
-//   3. Casting a value `as Provenance`, `as ProvenanceTag` or `as NoSourceEvidence`. The types are the durable guard (a No Forever
-//      source tag needs `NoSourceEvidence`, which only noSourceTags.ts can make); a cast is the one way round them.
+//   3. Casting to those types: any type name inside an `as` / `<T>` (`as Exclude<ProvenanceTag, X>`, `as NoSourceProvenanceTag["detail"]`,
+//      `as Parameters<(t: ProvenanceTag) => void>[0]`), and importing the brand types (`noSourceEvidence`, `noSourceProvenanceTag`),
+//      which is how a renamed `as Ev` would get in. The types stop a hand-written tag from compiling; casts, JSON.parse and Object.assign
+//      still get past tsc, so `checkedProvenanceTag` re-checks every tag at the badge.
 //   4. Carrying PROVENANCE somewhere else so the name is spelled out of sight: an alias (`const P = PROVENANCE`,
 //      `import { PROVENANCE as P }`), a spread, Object.values/entries, a destructure, a re-export. Outside the
 //      files that define it, PROVENANCE may only be read as `PROVENANCE.<name>`.
@@ -23,6 +25,21 @@ const WRAPPERS = new Set(["TSAsExpression", "TSNonNullExpression", "TSSatisfiesE
 const MAX_DEPTH = 8;
 // Casting to one of these would hand a plain value the type system's proof that a source was checked.
 const CAST_TYPES = new Set(["Provenance", "ProvenanceTag", "NoSourceProvenanceTag", "NoSourceEvidence"]);
+// The two type files that make a tag "No Forever source": only noSourceTags.ts (and the type files themselves) may import them.
+const BRAND_MODULES = /(^|\/)(noSourceEvidence|noSourceProvenanceTag)$/;
+
+/** Every type name written anywhere inside a type: `Exclude<ProvenanceTag, X>`, `NoSourceProvenanceTag["detail"]`, `Parameters<(t: ProvenanceTag) => void>[0]`. */
+function typeNames(node, found = new Set(), seen = new Set()) {
+  if (!node || typeof node.type !== "string" || seen.has(node)) return found;
+  seen.add(node);
+  if (node.type === "Identifier") found.add(node.name);
+  for (const [key, value] of Object.entries(node)) {
+    if (key === "parent" || key === "loc" || key === "range") continue;
+    if (Array.isArray(value)) value.forEach((child) => typeNames(child, found, seen));
+    else if (value && typeof value === "object") typeNames(value, found, seen);
+  }
+  return found;
+}
 
 function unwrap(node) {
   let current = node;
@@ -159,8 +176,17 @@ const rule = {
         if (node.computed && staticString(context, node.key) === PROVENANCE) report(node);
       },
       "TSAsExpression, TSTypeAssertion"(node) {
-        const type = node.typeAnnotation;
-        if (type.type === "TSTypeReference" && type.typeName.type === "Identifier" && CAST_TYPES.has(type.typeName.name)) report(node);
+        if ([...typeNames(node.typeAnnotation)].some((name) => CAST_TYPES.has(name))) report(node);
+      },
+      ImportDeclaration(node) {
+        if (BRAND_MODULES.test(node.source.value)) report(node);
+      },
+      ImportExpression(node) {
+        if (node.source.type === "Literal" && BRAND_MODULES.test(String(node.source.value))) report(node);
+      },
+      TSImportType(node) {
+        const source = node.argument?.literal ?? node.argument;
+        if (source?.type === "Literal" && BRAND_MODULES.test(String(source.value))) report(node);
       },
     };
   },
@@ -186,6 +212,8 @@ export const NO_SOURCE_ALLOWED_FILES = [
   "src/wow/types/provenance/provenance.ts",
   "src/wow/data/provenance/noSourceTags.ts",
   "src/wow/types/provenance/noSourceProvenanceTag.ts",
+  "src/wow/types/provenance/noSourceEvidence.ts",
+  "src/wow/types/provenance/provenanceTag.ts",
   "src/wow/types/provenance/plainProvenance.ts",
   "src/wow/data/provenance/provenanceLabels.ts",
   "src/wow/data/provenance/provenanceIcons.ts",

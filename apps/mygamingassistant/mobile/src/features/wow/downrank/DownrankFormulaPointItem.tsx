@@ -11,7 +11,7 @@ export default function DownrankFormulaPointItem({ point }: { point: DownrankFor
       <Text style={{ fontSize: fontSize.md, color: colors.foreground }}>{`• ${point.text}`}</Text>
       {point.tags.map((tag) => (
         <View key={tag.provenance} style={{ gap: spacing.xs }}>
-          <ProvenanceChip provenance={tag.provenance} />
+          <ProvenanceChip tag={tag} />
           <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>{tag.detail}</Text>
         </View>
       ))}
