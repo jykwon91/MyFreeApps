@@ -57,8 +57,8 @@ export interface GuildMatchProposed {
 /**
  * One help opportunity: member A can make something that member B needs.
  *
- * Deduped by (beneficiary_slug, slot): the best crafter per slot wins, so the
- * list stays readable even in a large guild.
+ * A slot keeps one match per recipe, from the best crafter of it, so the list
+ * stays readable even in a large guild.
  */
 export interface GuildMatch {
   type: GuildMatchType;
@@ -72,4 +72,9 @@ export interface GuildMatch {
    * Null for enchants (always a net gain on an unenchanted slot).
    */
   upgrade: UpgradeGain | null;
+  /**
+   * What a slot's options are ranked by: a gear upgrade's points, or an enchant's worth to the wearer on
+   * their stat weights. Only comparable between options for the same beneficiary and slot.
+   */
+  score: number;
 }

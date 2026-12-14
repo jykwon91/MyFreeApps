@@ -123,7 +123,7 @@ export default function GuildHelpTab({ slug }: GuildHelpTabProps) {
 
   const capLoading = maxCostGold !== null && priceState === "loading";
   const crafterName = crafter ? memberFullName(crafter) : null;
-  const helped = new Set(filtered.map((p) => p.match.beneficiary.slug)).size;
+  const helped = new Set(filtered.map((p) => p.best.beneficiary.slug)).size;
   let emptyText: string = GUILD_HELP_TEXT.noneForFilter;
   if (capCopper !== null && selection.slotCount > 0) emptyText = GUILD_HELP_TEXT.maxCostNone;
   if (totalSlots === 0) emptyText = crafterName ? GUILD_HELP_TEXT.madeByNone(crafterName) : GUILD_HELP_TEXT.noneAtAll;
@@ -160,13 +160,13 @@ export default function GuildHelpTab({ slug }: GuildHelpTabProps) {
         </p>
       ) : (
         <ul className="space-y-2" aria-label={`${filtered.length} help opportunities`} data-testid="help-match-list">
-          {filtered.map(({ match: m, skippedBest }) => (
+          {filtered.map((pick) => (
             <GuildMatchCard
-              // key: type + crafter + beneficiary + slot is unique after dedup
-              key={`${m.type}-${m.crafter.slug}-${m.beneficiary.slug}-${m.slot.blizzard_slot}`}
-              match={m}
+              // One card per member, slot and type.
+              key={`${pick.best.type}-${pick.best.beneficiary.slug}-${pick.best.slot.blizzard_slot}`}
+              pick={pick}
               prices={prices ?? undefined}
-              skippedBest={skippedBest}
+              limitGold={capCopper === null ? null : maxCostGold}
             />
           ))}
         </ul>

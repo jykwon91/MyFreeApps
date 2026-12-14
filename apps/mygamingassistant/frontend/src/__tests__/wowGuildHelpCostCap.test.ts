@@ -1,6 +1,7 @@
 /**
- * The Help each other cost limit: every option per slot is kept best first, and the limit picks the best one
- * within it. With no limit the picks are exactly what computeEnchantMatches / computeGearMatches return.
+ * The Help each other picks: every option per slot is kept best first; each slot shows the top two, and a cost
+ * limit picks the top two within it. With no limit the best picks are exactly what computeEnchantMatches /
+ * computeGearMatches return.
  *
  * Ability → spell pairs (recipeSpells.json): 4289 → 7418, 4293 → 7428 (bracer enchants);
  * 55423 → 1257368, 55424 → 1257369 (tailoring sashes, items 253885 / 253887).
@@ -95,24 +96,41 @@ describe("rankEnchantOptions + selectHelpMatches", () => {
     expect(slots[0].options.map((o) => o.proposed.spell)).toEqual([7418, 7428, 7766]);
   });
 
-  it("with no limit, picks the best option of every slot and prices nothing", () => {
+  it("with no limit, picks the top two of every slot and prices nothing", () => {
     const { picks, hiddenUnknownPrice } = selectHelpMatches(slots, () => { throw new Error("priced"); }, null);
-    expect(picks.map((p) => p.match)).toEqual(slots.map((s) => s.options[0]));
-    expect(picks.every((p) => p.skippedBest === null)).toBe(true);
+    expect(picks.map((p) => [p.best.proposed.spell, p.second?.proposed.spell])).toEqual([[7418, 7428]]);
+    expect(picks[0].skippedBest).toBeNull();
+    expect(picks[0].sameGain).toBe(false);
     expect(hiddenUnknownPrice).toBe(0);
   });
 
-  it("a limit under the best's cost drops it and picks the next best, remembering the dropped cost", () => {
-    const { picks } = selectHelpMatches(slots, costOf(PRICES), 5 * GOLD);
-    expect(picks).toHaveLength(1);
-    expect(picks[0].match.proposed.spell).toBe(7428);
+  it("a limit under the top's cost drops it and takes the next two that fit, remembering the dropped cost", () => {
+    const file: Pick<CraftingFile, "recipes"> = {
+      recipes: [enchant(7418, 4, REAGENT_DEAR), enchant(7428, 3, REAGENT_CHEAP), enchant(7766, 2, null)],
+    };
+    const { picks } = selectHelpMatches(rankEnchantOptions([enchanter, wearer], file, NO_ITEMS), costOf(PRICES), 5 * GOLD);
+    expect([picks[0].best.proposed.spell, picks[0].second?.proposed.spell]).toEqual([7428, 7766]);
     expect(picks[0].skippedBest).toEqual({ cost: 12 * GOLD });
   });
 
-  it("a limit at or over the best's cost keeps the best, with nothing skipped", () => {
+  it("has no second when only one option fits the limit", () => {
+    const { picks } = selectHelpMatches(slots, costOf(PRICES), 5 * GOLD);
+    expect(picks).toHaveLength(1);
+    expect(picks[0].best.proposed.spell).toBe(7428);
+    expect(picks[0].second).toBeNull();
+    expect(picks[0].sameGain).toBe(false);
+  });
+
+  it("a limit at or over the top's cost keeps it as the best, with nothing skipped", () => {
     const { picks } = selectHelpMatches(slots, costOf(PRICES), 12 * GOLD);
-    expect(picks[0].match.proposed.spell).toBe(7418);
+    expect([picks[0].best.proposed.spell, picks[0].second?.proposed.spell]).toEqual([7418, 7428]);
     expect(picks[0].skippedBest).toBeNull();
+  });
+
+  it("has no second when a slot has one option", () => {
+    const file: Pick<CraftingFile, "recipes"> = { recipes: [enchant(7418, 4, REAGENT_DEAR)] };
+    const { picks } = selectHelpMatches(rankEnchantOptions([enchanter, wearer], file, NO_ITEMS), costOf(PRICES), null);
+    expect(picks[0].second).toBeNull();
   });
 
   it("counts the slots offered, whatever the limit does to them", () => {
@@ -128,10 +146,14 @@ describe("rankEnchantOptions + selectHelpMatches", () => {
     expect(selectHelpMatches(only, costOf(nearly), 50 * GOLD).picks).toHaveLength(1);
   });
 
-  it("prices options only until one fits", () => {
-    const asked: number[] = [];
-    selectHelpMatches(slots, (m) => { asked.push(m.proposed.spell); return costOf(PRICES)(m); }, 5 * GOLD);
-    expect(asked).toEqual([7418, 7428]);
+  it("prices options only until two fit", () => {
+    const askedUnder = (cap: number) => {
+      const asked: number[] = [];
+      selectHelpMatches(slots, (m) => { asked.push(m.proposed.spell); return costOf(PRICES)(m); }, cap);
+      return asked;
+    };
+    expect(askedUnder(12 * GOLD)).toEqual([7418, 7428]);
+    expect(askedUnder(5 * GOLD)).toEqual([7418, 7428, 7766]);
   });
 
   it("the same unpriced recipe from two enchanters is one hidden option, not two", () => {
@@ -149,11 +171,13 @@ describe("rankEnchantOptions + selectHelpMatches", () => {
     expect(selectHelpMatches(slots, costOf(PRICES), 1 * GOLD).picks).toHaveLength(0);
   });
 
-  it("counts options passed over only for an unknown price", () => {
+  it("counts options passed over only for an unknown price, while looking for two", () => {
     // The unknown-price option ranks last, so a limit that nothing known fits passes over exactly that one.
     expect(selectHelpMatches(slots, costOf(PRICES), 1 * GOLD).hiddenUnknownPrice).toBe(1);
-    // A pick ahead of it means it was never in the way.
-    expect(selectHelpMatches(slots, costOf(PRICES), 5 * GOLD).hiddenUnknownPrice).toBe(0);
+    // With one pick ahead of it, it kept a second from being checked.
+    expect(selectHelpMatches(slots, costOf(PRICES), 5 * GOLD).hiddenUnknownPrice).toBe(1);
+    // Two picks ahead of it mean it was never in the way.
+    expect(selectHelpMatches(slots, costOf(PRICES), 12 * GOLD).hiddenUnknownPrice).toBe(0);
   });
 
   it("with no prices at all, every option is unknown and a limit shows nothing", () => {
@@ -165,7 +189,8 @@ describe("rankEnchantOptions + selectHelpMatches", () => {
   it("keeps free options (nothing to buy) under a limit of 0", () => {
     const free: Pick<CraftingFile, "recipes"> = { recipes: [enchant(7418, 4, REAGENT_DEAR), enchant(7428, 3, null)] };
     const result = selectHelpMatches(rankEnchantOptions([enchanter, wearer], free, NO_ITEMS), costOf(PRICES), 0);
-    expect(result.picks.map((p) => p.match.proposed.spell)).toEqual([7428]);
+    expect(result.picks.map((p) => p.best.proposed.spell)).toEqual([7428]);
+    expect(result.picks[0].second).toBeNull();
     expect(result.picks[0].skippedBest).toEqual({ cost: 12 * GOLD });
   });
 
@@ -176,6 +201,8 @@ describe("rankEnchantOptions + selectHelpMatches", () => {
       rankEnchantOptions([enchanter, wearer], f, NO_ITEMS)[0].options.map((o) => o.proposed.spell);
     expect(order(tied)).toEqual([7428, 7418]);
     expect(order(reversed)).toEqual([7428, 7418]);
+    const { picks } = selectHelpMatches(rankEnchantOptions([enchanter, wearer], reversed, NO_ITEMS), costOf(PRICES), null);
+    expect([picks[0].best.proposed.spell, picks[0].second?.proposed.spell, picks[0].sameGain]).toEqual([7428, 7418, true]);
   });
 });
 
@@ -242,15 +269,19 @@ describe("rankGearOptions + selectHelpMatches", () => {
     expect(slots[0].options.map((o) => o.proposed.item_id)).toEqual([253885, 253887]);
   });
 
-  it("with no limit, picks the best option of every slot", () => {
+  it("with no limit, picks the top two of every slot, the second's gain measured against the worn item too", () => {
     const { picks } = selectHelpMatches(slots, costOf(PRICES), null, compareGearMatches);
-    expect(picks.map((p) => p.match)).toEqual(slots.map((s) => s.options[0]));
+    expect(picks.map((p) => [p.best, p.second])).toEqual(slots.map((s) => [s.options[0], s.options[1]]));
+    expect(picks[0].second?.worn).toEqual(picks[0].best.worn);
+    expect(picks[0].second?.upgrade?.points).toBeLessThan(picks[0].best.upgrade?.points ?? 0);
+    expect(picks[0].sameGain).toBe(false);
   });
 
   it("a limit under the big sash's cost (24g) picks the small one (4g)", () => {
     const { picks } = selectHelpMatches(slots, costOf(PRICES), 10 * GOLD, compareGearMatches);
     expect(picks).toHaveLength(1);
-    expect(picks[0].match.proposed.item_id).toBe(253887);
+    expect(picks[0].best.proposed.item_id).toBe(253887);
+    expect(picks[0].second).toBeNull();
     expect(picks[0].skippedBest).toEqual({ cost: 24 * GOLD });
   });
 
@@ -262,7 +293,7 @@ describe("rankGearOptions + selectHelpMatches", () => {
     const two = rankGearOptions([tailor, mage, other], GEAR_FILES, itemList, NO_GEAR);
     // Both wear the same belt, so both rank big first; a limit makes both small, still in member order.
     const { picks } = selectHelpMatches(two, costOf(PRICES), 10 * GOLD, compareGearMatches);
-    expect(picks.map((p) => p.match.beneficiary.slug)).toEqual(["mage", "other"]);
+    expect(picks.map((p) => p.best.beneficiary.slug)).toEqual(["mage", "other"]);
   });
 });
 

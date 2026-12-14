@@ -1,6 +1,12 @@
 [
   {
     "date": "2026-12-14",
+    "title": "Help each other: best and 2nd best",
+    "summary": "Each card on the guild's Help each other tab now shows the best thing to make for that slot and the second best under it, each with who makes it and what it costs. With Max cost set, they're the top two within your limit.",
+    "to": "/wow-forever/topdeadcenter?tab=help"
+  },
+  {
+    "date": "2026-12-14",
     "title": "Raid notes updated now raids are open",
     "summary": "Best gear's note on level 60 epics with no known source still said raids weren't open. They opened December 9. The list still leaves raid loot out, and the note now says so.",
     "to": "/wow-forever/gear"

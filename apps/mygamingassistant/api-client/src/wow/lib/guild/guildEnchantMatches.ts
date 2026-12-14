@@ -19,7 +19,6 @@ import { mainStatPoint } from "./mainStatPoint";
 import { slotOptionsFrom } from "./slotOptionsFrom";
 import type { ClientItem } from "../../types/clientItem";
 import type { CraftingFile } from "../../types/crafting";
-import type { BestEnchant } from "../../types/guild/bestEnchant";
 import type { GuildHelpEquippedItem } from "../../types/guild/guildHelpEquippedItem";
 import type { GuildHelpMember } from "../../types/guild/guildHelpMember";
 import type { GuildHelpMode } from "../../types/guild/guildHelpMode";
@@ -62,14 +61,14 @@ function beneficiaryFor(member: GuildHelpMember): GuildMatchBeneficiary {
  * Orders two enchant options for the same slot, best first: value first, then the wearer enchanting it
  * themselves, then skill, then a stable order.
  */
-function compareOptions(a: BestEnchant, b: BestEnchant): number {
-  if (a.value !== b.value) return b.value - a.value;
-  const aSelf = a.match.crafter.slug === a.match.beneficiary.slug;
-  const bSelf = b.match.crafter.slug === b.match.beneficiary.slug;
+function compareOptions(a: GuildMatch, b: GuildMatch): number {
+  if (a.score !== b.score) return b.score - a.score;
+  const aSelf = a.crafter.slug === a.beneficiary.slug;
+  const bSelf = b.crafter.slug === b.beneficiary.slug;
   if (aSelf !== bSelf) return aSelf ? -1 : 1;
-  if (a.match.crafter.skill !== b.match.crafter.skill) return b.match.crafter.skill - a.match.crafter.skill;
-  if (a.match.crafter.slug !== b.match.crafter.slug) return a.match.crafter.slug < b.match.crafter.slug ? -1 : 1;
-  return (b.match.proposed.spell ?? 0) - (a.match.proposed.spell ?? 0);
+  if (a.crafter.skill !== b.crafter.skill) return b.crafter.skill - a.crafter.skill;
+  if (a.crafter.slug !== b.crafter.slug) return a.crafter.slug < b.crafter.slug ? -1 : 1;
+  return (b.proposed.spell ?? 0) - (a.proposed.spell ?? 0);
 }
 
 /**
@@ -101,8 +100,8 @@ export function rankEnchantOptions(
     return weightsCache.get(member.slug) ?? null;
   };
 
-  // Key: "beneficiary_slug|blizzard_slot" → every enchant option found for it, with its value to the beneficiary.
-  const options = new Map<string, BestEnchant[]>();
+  // Key: "beneficiary_slug|blizzard_slot" → every enchant option found for it.
+  const options = new Map<string, GuildMatch[]>();
 
   for (const crafter of crafters) {
     const crafterEnch = crafter.professions.find((p) => p.profession_id === ENCHANTING_SKILL_LINE_ID);
@@ -139,24 +138,22 @@ export function rankEnchantOptions(
           const slotOptions = options.get(key) ?? [];
           options.set(key, slotOptions);
           slotOptions.push({
-            value,
-            match: {
-              type: "enchant",
-              crafter: matchCrafter,
-              beneficiary: beneficiaryFor(beneficiary),
-              slot: { blizzard_slot: item.slot, slot_label: slot },
-              worn: { item_id: item.item_id, name: item.name, item_level: item.item_level },
-              proposed: {
-                spell: recipe.spell,
-                name: recipe.name,
-                item_id: null,
-                item_level: null,
-                reagents: recipe.reagents,
-                effect: recipe.effect ?? null,
-                needs: null,
-              },
-              upgrade: null,
+            type: "enchant",
+            crafter: matchCrafter,
+            beneficiary: beneficiaryFor(beneficiary),
+            slot: { blizzard_slot: item.slot, slot_label: slot },
+            worn: { item_id: item.item_id, name: item.name, item_level: item.item_level },
+            proposed: {
+              spell: recipe.spell,
+              name: recipe.name,
+              item_id: null,
+              item_level: null,
+              reagents: recipe.reagents,
+              effect: recipe.effect ?? null,
+              needs: null,
             },
+            upgrade: null,
+            score: value,
           });
         }
       }
@@ -166,7 +163,7 @@ export function rankEnchantOptions(
   const slots: GuildSlotOptions[] = [];
   for (const slotOptions of options.values()) {
     // Array.sort is stable: options that tie completely keep the order they were found in.
-    slots.push(slotOptionsFrom(slotOptions.sort(compareOptions).map((o) => o.match)));
+    slots.push(slotOptionsFrom(slotOptions.sort(compareOptions)));
   }
   return slots;
 }
