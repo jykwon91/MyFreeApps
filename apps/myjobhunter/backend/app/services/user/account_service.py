@@ -46,7 +46,7 @@ from app.models.system.client_error_report import ClientErrorReport
 from app.models.system.extraction_log import ExtractionLog
 from app.models.user.user import User
 from app.repositories.user.export_repository import list_for_user, list_refinement_turns_for_user
-from app.services.user import export_mappers
+from app.services.user import export_mappers, export_people_mappers
 
 
 # ---------------------------------------------------------------------------
@@ -113,9 +113,9 @@ async def build_export(db: AsyncSession, user: User) -> dict:
         "research_sources": [export_mappers.research_source_to_export_dict(r) for r in research_sources],
         "applications": [export_mappers.application_to_export_dict(a) for a in applications],
         "application_events": [export_mappers.application_event_to_export_dict(e) for e in application_events],
-        "people": [export_mappers.person_to_export_dict(p) for p in people],
+        "people": [export_people_mappers.person_to_export_dict(p) for p in people],
         "linkedin_connections": [
-            export_mappers.linkedin_connection_to_export_dict(c) for c in linkedin_connections
+            export_people_mappers.linkedin_connection_to_export_dict(c) for c in linkedin_connections
         ],
         "documents": [export_mappers.document_to_export_dict(d) for d in documents],
         "job_board_credentials": [export_mappers.job_board_credential_to_export_dict(j) for j in job_board_credentials],
