@@ -57,6 +57,8 @@ PATH_RULES: dict[str, list[str]] = {
         "apps/mygamingassistant/sim/**",
         # The sim is tested against the website's item list.
         "apps/mygamingassistant/api-client/src/wow/data/items/items.json",
+        # The sim maps our talent ids to the engine's and tests that every one maps.
+        "apps/mygamingassistant/api-client/src/wow/data/talents/**",
         ".github/workflows/ci-mygamingassistant-sim.yml",
     ],
     "mylanguagetutor": _web_app_rules("mylanguagetutor"),

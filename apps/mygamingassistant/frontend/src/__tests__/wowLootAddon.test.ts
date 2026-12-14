@@ -884,3 +884,13 @@ describe("MGA Loot class and requirement lines", () => {
     expect(out.join(" ")).toContain("nothing in your bags is an upgrade");
   });
 });
+
+describe("MGA Loot and resistance", () => {
+  const worn = `items[5] = { ${CHEST}, ${strength(10)} }; equipped[5] = 5`;
+
+  it.each(["RESISTANCE1_NAME", "RESISTANCE2_NAME", "RESISTANCE6_NAME"])("never counts %s toward an upgrade", (key) => {
+    const [line] = run(roll(`${CHEST}, stats = { ITEM_MOD_STRENGTH_SHORT = 10, ${key} = 40 }`, worn));
+    expect(line).toContain("About the same");
+    expect(line).not.toContain("average stat");
+  });
+});

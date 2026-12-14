@@ -5,3 +5,8 @@ export type { CheckedBatch } from './CheckedBatch';
 export type { EquippedEffect } from './EquippedEffect';
 export { ProfileRefusedError } from './ProfileRefusedError';
 export { profileIssues, runCheckedBatch, unmodelledEffects } from './runCheckedBatch';
+export { buildMemberProfile } from './member/buildMemberProfile';
+export type { MemberProfileResult } from './types/MemberProfileResult';
+export type { SimItem } from './types/SimItem';
+export type { SimMember } from './types/SimMember';
+export type { SimTalentPick } from './types/SimTalentPick';

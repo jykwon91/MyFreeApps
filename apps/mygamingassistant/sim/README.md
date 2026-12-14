@@ -42,6 +42,27 @@ After the data or the engine changes, `npm test -- -u` rewrites these; read thei
 | `data/disagreements.tsv` | Items where the capture (used) and the client differ |
 | `data/itemListDifferences.tsv` | Where the website's `items.json` differs from the sim's data |
 
+## Guild member profiles
+
+`buildMemberProfile` turns one member of the backend's
+`GET /api/wow/sim-export/members` (bearer `SIM_EXPORT_TOKEN`) into a profile:
+the preset of their class and main talent tree supplies rotation, consumables,
+raid buffs and encounter; their gear, talents, race and permanent enchants
+replace its own. Anything the engine can't represent fails that member with
+every reason, because the engine itself ignores what it doesn't know.
+
+Where the reasons come from, and what to add when one shows up:
+
+| Reason | Where |
+|---|---|
+| item not in the sim's data | the engine's item data |
+| no such enchant | `src/config/enchants.ts` (exact meaning only) |
+| talent data or rank differs | MGA's talent files or the engine's |
+| no preset for the spec or weapons | the engine's presets |
+
+Not modelled by the engine, so not caught here: item set bonuses, and whatever an
+item's "Use:" or "Equip:" text does beyond what the engine's item data holds.
+
 ## Vendored code (`vendor/simforever/`)
 
 | Path | What |

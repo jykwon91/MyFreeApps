@@ -185,6 +185,7 @@ _UOW_CONSUMERS = (
     "app.services.user.totp_service",
     "app.services.wow.character.character_store_service",
     "app.services.wow.guild.guild_help_service",
+    "app.services.wow.guild.guild_sim_export_service",
     "app.services.wow.guild.guild_refresh_service",
     "app.services.wow.guild.guild_roster_service",
     "app.services.wow.guild.guild_view_service",
