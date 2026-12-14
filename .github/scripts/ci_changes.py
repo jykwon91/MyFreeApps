@@ -59,6 +59,10 @@ PATH_RULES: dict[str, list[str]] = {
         "apps/mygamingassistant/api-client/src/wow/data/items/items.json",
         # The sim maps our talent ids to the engine's and tests that every one maps.
         "apps/mygamingassistant/api-client/src/wow/data/talents/**",
+        # The sim's job planner reads what each recipe makes and who can equip it.
+        "apps/mygamingassistant/api-client/src/wow/data/professions/crafting/**",
+        "apps/mygamingassistant/api-client/src/wow/data/character/recipeSpells.json",
+        "apps/mygamingassistant/api-client/src/wow/data/gear/gearFacts.json",
         ".github/workflows/ci-mygamingassistant-sim.yml",
     ],
     "mylanguagetutor": _web_app_rules("mylanguagetutor"),

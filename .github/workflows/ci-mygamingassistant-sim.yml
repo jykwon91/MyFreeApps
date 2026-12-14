@@ -14,6 +14,9 @@ on:
       - 'apps/mygamingassistant/sim/**'
       - 'apps/mygamingassistant/api-client/src/wow/data/items/items.json'
       - 'apps/mygamingassistant/api-client/src/wow/data/talents/**'
+      - 'apps/mygamingassistant/api-client/src/wow/data/professions/crafting/**'
+      - 'apps/mygamingassistant/api-client/src/wow/data/character/recipeSpells.json'
+      - 'apps/mygamingassistant/api-client/src/wow/data/gear/gearFacts.json'
       - '.github/workflows/ci-mygamingassistant-sim.yml'
 
 permissions:
