@@ -131,6 +131,8 @@ test("a class quest card has an icon on its header and on the quest's name", asy
   await page.route("**/api/wow/icons/**", (route) => route.fulfill({ status: 200, contentType: "image/png", body: pixel }));
   await openAdvice(page);
   const card = page.getByTestId("advice-flag").filter({ has: page.getByRole("heading", { name: 'Finish "Dreadsteed of Xoroth"' }) });
+  // It has no gear gain to rank by, so quest rewards can push it past the cards shown at first.
+  await page.getByRole("region", { name: /^Quests for better gear/ }).getByRole("button", { name: /^Show \d+ more$/ }).click();
   const mountIcon = /\/132238\.webp$/;
   await expect(card.locator("img").first()).toHaveAttribute("src", mountIcon);
   await expect(card.getByTestId("advice-steps").getByRole("link", { name: "Dreadsteed of Xoroth" }).first().locator("img")).toHaveAttribute("src", mountIcon);
