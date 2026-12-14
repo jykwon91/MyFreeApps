@@ -23,7 +23,6 @@ from platform_shared.repositories import client_error_report_repo
 from platform_shared.services.auth_event_service import log_auth_event
 
 from app.models.application.application import Application
-from app.models.application.application_contact import ApplicationContact
 from app.models.application.application_event import ApplicationEvent
 from app.models.application.document import Document
 from app.models.company.company import Company
@@ -36,6 +35,7 @@ from app.models.company.company_research import CompanyResearch
 from app.models.company.research_source import ResearchSource
 from app.models.integration.job_board_credential import JobBoardCredential
 from app.models.jobs.resume_upload_job import ResumeUploadJob
+from app.models.people.person import Person
 from app.models.profile.education import Education
 from app.models.profile.profile import Profile
 from app.models.profile.screening_answer import ScreeningAnswer
@@ -75,7 +75,7 @@ async def build_export(db: AsyncSession, user: User) -> dict:
 
     applications = await list_for_user(db, Application, user.id)
     application_events = await list_for_user(db, ApplicationEvent, user.id)
-    application_contacts = await list_for_user(db, ApplicationContact, user.id)
+    people = await list_for_user(db, Person, user.id)
     documents = await list_for_user(db, Document, user.id)
 
     job_board_credentials = await list_for_user(db, JobBoardCredential, user.id)
@@ -111,7 +111,7 @@ async def build_export(db: AsyncSession, user: User) -> dict:
         "research_sources": [export_mappers.research_source_to_export_dict(r) for r in research_sources],
         "applications": [export_mappers.application_to_export_dict(a) for a in applications],
         "application_events": [export_mappers.application_event_to_export_dict(e) for e in application_events],
-        "application_contacts": [export_mappers.application_contact_to_export_dict(c) for c in application_contacts],
+        "people": [export_mappers.person_to_export_dict(p) for p in people],
         "documents": [export_mappers.document_to_export_dict(d) for d in documents],
         "job_board_credentials": [export_mappers.job_board_credential_to_export_dict(j) for j in job_board_credentials],
         "resume_upload_jobs": [export_mappers.resume_upload_job_to_export_dict(j) for j in resume_upload_jobs],

@@ -9,10 +9,11 @@ export const HEADER_SKELETON_CHIPS = ["stage", "more"] as const;
 
 /**
  * The sections under the overview and notes: a heading, a placeholder for each button the
- * loaded section shows under it (activity: Log event; documents: Write and Upload), then cards.
+ * loaded section shows under it (activity: Log event; documents: Write and Upload; people:
+ * Add person), then cards.
  */
 export const LIST_SKELETON_SECTIONS = [
   { key: "activity", buttons: ["log"] },
   { key: "documents", buttons: ["write", "upload"] },
-  { key: "contacts", buttons: [] },
+  { key: "people", buttons: ["add"] },
 ] as const;

@@ -23,17 +23,15 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.session import unit_of_work
 from app.models.application.application import Application
-from app.models.application.application_contact import ApplicationContact
 from app.models.application.application_event import ApplicationEvent
 from app.repositories.application import (
-    application_contact_repository,
     application_event_repository,
     application_repository,
 )
 from app.repositories.company import company_repository
 from app.repositories.discovery import discovery_promotion_repository
 from app.repositories.documents import document_repo
-from app.schemas.application.application_contact_create_request import ApplicationContactCreateRequest
+from app.repositories.people import person_repository
 from app.schemas.application.application_contact_response import ApplicationContactResponse
 from app.schemas.application.application_create_request import ApplicationCreateRequest
 from app.schemas.application.application_detail_response import ApplicationDetailResponse
@@ -88,7 +86,7 @@ async def get_application_detail(
         return None
 
     events = await application_event_repository.list_by_application(db, user_id, application_id)
-    contacts = await application_contact_repository.list_by_application(db, user_id, application_id)
+    contacts = await person_repository.list_for_user(db, user_id, application_id=application_id)
 
     update = {
         "events": [ApplicationEventResponse.model_validate(e) for e in events],
@@ -219,6 +217,9 @@ async def update_application(
                 raise CompanyNotOwnedError(
                     f"Company {updates['company_id']} not found under user {user_id}",
                 )
+            await person_repository.move_application_people(
+                db, application_id, updates["company_id"], user_id,
+            )
 
         application = await application_repository.update(db, application, updates)
     return application
@@ -357,61 +358,3 @@ async def update_application_event(
             )
 
         return await application_event_repository.update_user_fields(db, event, updates)
-
-
-async def create_application_contact(
-    user_id: uuid.UUID,
-    application_id: uuid.UUID,
-    request: ApplicationContactCreateRequest,
-) -> ApplicationContact | None:
-    """Persist a new contact against an application.
-
-    Returns ``None`` if the application does not exist under ``user_id``
-    (route layer maps to 404). The contact's ``user_id`` is denormalized
-    from the parent application context — the route never trusts a
-    body-provided ``user_id`` (the schema's ``extra='forbid'`` rejects it).
-
-    Commits in its own ``unit_of_work``.
-    """
-    async with unit_of_work() as db:
-        application = await application_repository.get_by_id(db, application_id, user_id)
-        if application is None:
-            return None
-        contact = ApplicationContact(
-            user_id=user_id,
-            application_id=application_id,
-            name=request.name,
-            email=str(request.email) if request.email is not None else None,
-            linkedin_url=request.linkedin_url,
-            role=request.role,
-            notes=request.notes,
-        )
-        contact = await application_contact_repository.create(db, contact)
-    return contact
-
-
-async def delete_application_contact(
-    user_id: uuid.UUID,
-    application_id: uuid.UUID,
-    contact_id: uuid.UUID,
-) -> bool:
-    """Hard-delete a contact scoped by both application and user.
-
-    The composite WHERE on ``(id, application_id, user_id)`` is the IDOR
-    guard — a caller who knows a contact UUID but does not own the parent
-    application cannot reach it.
-
-    Returns ``True`` if the row was found and deleted, ``False`` if not
-    found (or if the application/contact IDs are cross-tenant — the route
-    layer maps both to 404 so callers cannot distinguish the two cases).
-
-    Commits in its own ``unit_of_work``.
-    """
-    async with unit_of_work() as db:
-        contact = await application_contact_repository.get_by_id(
-            db, contact_id, application_id, user_id,
-        )
-        if contact is None:
-            return False
-        await application_contact_repository.delete(db, contact)
-    return True

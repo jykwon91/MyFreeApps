@@ -24,6 +24,7 @@ from app.db.base import Base
 if TYPE_CHECKING:
     from app.models.application.application import Application
     from app.models.company.company_research import CompanyResearch
+    from app.models.people.person import Person
 
 
 class Company(Base):
@@ -70,6 +71,7 @@ class Company(Base):
     )
 
     research: Mapped["CompanyResearch | None"] = relationship("CompanyResearch", back_populates="company", uselist=False, cascade="all, delete-orphan")
+    people: Mapped[list["Person"]] = relationship("Person", back_populates="company", cascade="all, delete")
     applications: Mapped[list["Application"]] = relationship(
         "Application",
         back_populates="company",

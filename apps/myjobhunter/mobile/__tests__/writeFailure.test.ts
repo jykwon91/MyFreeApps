@@ -2,7 +2,7 @@ import { APPLICATION_DETAIL_MESSAGES } from "../src/constants/applicationDetail"
 import { WRITE_FAILURE_MESSAGES } from "../src/constants/writeFailure";
 import { createFailure, moveFailure, readFailure, writeFailure } from "../src/lib/writeFailure";
 
-const COPY = { failed: "I couldn't add that contact. Want to try again?", checkWhere: "this application's contacts" };
+const COPY = { failed: "I couldn't add that person. Want to try again?", checkWhere: "the people at this company" };
 
 const UNSURE = "I didn't get an answer, so I'm not sure that went through. Trying again is safe.";
 
@@ -50,7 +50,7 @@ describe("createFailure, for an add", () => {
     ["it timed out", { status: undefined, data: "timeout of 30000ms exceeded" }],
   ])("says it lost the connection and to check first when %s", (_, error) => {
     expect(createFailure(error, COPY)).toBe(
-      "I lost the connection, so I'm not sure that saved. Check this application's contacts before trying again, so you don't end up with two.",
+      "I lost the connection, so I'm not sure that saved. Check the people at this company before trying again, so you don't end up with two.",
     );
   });
 
@@ -59,7 +59,7 @@ describe("createFailure, for an add", () => {
     ["the proxy failed", { status: 502, data: "<html>Bad Gateway</html>" }],
   ])("says to check first when %s without a reason, since it may have saved", (_, error) => {
     expect(createFailure(error, COPY)).toBe(
-      "I'm not sure that saved. Check this application's contacts before trying again, so you don't end up with two.",
+      "I'm not sure that saved. Check the people at this company before trying again, so you don't end up with two.",
     );
   });
 

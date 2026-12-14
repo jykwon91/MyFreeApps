@@ -1,0 +1,62 @@
+import { baseApi } from "@platform/core/store/baseApi";
+import { PEOPLE_LIST_ID, PEOPLE_TAG } from "../constants/peopleTag";
+import type { Person } from "../types/person/person";
+import type { PersonCreateRequest } from "../types/person/person-create-request";
+import type { PersonListResponse } from "../types/person/person-list-response";
+import type { PersonUpdateRequest } from "../types/person/person-update-request";
+import { removalIsDone } from "../utils/removalIsDone";
+
+const peopleApi = baseApi.enhanceEndpoints({ addTagTypes: [PEOPLE_TAG] }).injectEndpoints({
+  endpoints: (build) => ({
+    /** GET /people?company_id=: everyone saved at one company, with or without an application. */
+    listCompanyPeople: build.query<PersonListResponse, string>({
+      query: (companyId) => ({ url: "/people", method: "GET", params: { company_id: companyId } }),
+      providesTags: [{ type: PEOPLE_TAG, id: PEOPLE_LIST_ID }],
+    }),
+
+    /** GET /people/{id}: one person, wherever they are (to open an already saved one). */
+    getPerson: build.query<Person, string>({
+      query: (id) => ({ url: `/people/${id}`, method: "GET" }),
+      providesTags: (_result, _err, id) => [{ type: PEOPLE_TAG, id }],
+    }),
+
+    createPerson: build.mutation<Person, PersonCreateRequest>({
+      query: (body) => ({ url: "/people", method: "POST", data: body }),
+      invalidatesTags: [{ type: PEOPLE_TAG, id: PEOPLE_LIST_ID }],
+    }),
+
+    updatePerson: build.mutation<Person, { id: string; patch: PersonUpdateRequest }>({
+      query: ({ id, patch }) => ({ url: `/people/${id}`, method: "PATCH", data: patch }),
+      invalidatesTags: (_result, _err, { id }) => [
+        { type: PEOPLE_TAG, id: PEOPLE_LIST_ID },
+        { type: PEOPLE_TAG, id },
+      ],
+    }),
+
+    deletePerson: build.mutation<void, { id: string; companyId: string }>({
+      query: ({ id }) => ({ url: `/people/${id}`, method: "DELETE" }),
+      invalidatesTags: [{ type: PEOPLE_TAG, id: PEOPLE_LIST_ID }],
+      // Once the person is gone (deleted, or a 404), they leave the cached list at once, so they
+      // drop off the screen even if the reload that follows fails.
+      async onQueryStarted({ id, companyId }, { dispatch, queryFulfilled }) {
+        if (!(await removalIsDone(queryFulfilled))) return;
+        dispatch(
+          peopleApi.util.updateQueryData("listCompanyPeople", companyId, (list) => ({
+            items: list.items.filter((person) => person.id !== id),
+            total: list.items.filter((person) => person.id !== id).length,
+          })),
+        );
+      },
+    }),
+  }),
+});
+
+export const {
+  useListCompanyPeopleQuery,
+  useLazyGetPersonQuery,
+  useCreatePersonMutation,
+  useUpdatePersonMutation,
+  useDeletePersonMutation,
+} = peopleApi;
+
+export { peopleApi };

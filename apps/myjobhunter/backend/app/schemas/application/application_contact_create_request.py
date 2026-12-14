@@ -1,6 +1,6 @@
 """Pydantic schema for POST /applications/{id}/contacts request body.
 
-Mirrors the writable columns on ``ApplicationContact``. Server-managed
+Mirrors the writable columns on ``Person``. Server-managed
 columns (``id``, ``user_id``, ``application_id``, ``created_at``,
 ``updated_at``) are NOT accepted — they are resolved from the request
 context or populated by the persistence layer.
@@ -14,9 +14,10 @@ contact is minimally identifiable.
 """
 from __future__ import annotations
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, model_validator
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
 
 from app.core.enums import ContactRole
+from app.schemas.people.person_field_rules import blank_to_none, canonical_linkedin_url
 
 _NAME_MAX_LEN = 200
 _LINKEDIN_MAX_LEN = 2048
@@ -33,6 +34,9 @@ class ApplicationContactCreateRequest(BaseModel):
     notes: str | None = Field(default=None, max_length=_NOTES_MAX_LEN)
 
     model_config = ConfigDict(extra="forbid")
+
+    _blank_linkedin = field_validator("linkedin_url", mode="before")(blank_to_none)
+    _linkedin = field_validator("linkedin_url")(canonical_linkedin_url)
 
     @model_validator(mode="after")
     def _validate_business_rules(self) -> "ApplicationContactCreateRequest":

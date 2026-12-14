@@ -24,10 +24,10 @@ from sqlalchemy import String
 
 import app.schemas as schemas_pkg
 from app.models.application.application import Application
-from app.models.application.application_contact import ApplicationContact
 from app.models.application.application_event import ApplicationEvent
 from app.models.application.document import Document
 from app.models.company.company import Company
+from app.models.people.person import Person
 from app.models.profile.education import Education
 from app.models.profile.profile import Profile
 from app.models.profile.screening_answer import ScreeningAnswer
@@ -44,6 +44,8 @@ from app.schemas.documents.document_create_request import DocumentCreateRequest
 from app.schemas.documents.document_file_create_internal import DocumentFileCreateInternal
 from app.schemas.documents.document_text_create_request import DocumentTextCreateRequest
 from app.schemas.documents.document_update_request import DocumentUpdateRequest
+from app.schemas.people.person_create_request import PersonCreateRequest
+from app.schemas.people.person_update_request import PersonUpdateRequest
 from app.schemas.profile.education_create_request import EducationCreateRequest
 from app.schemas.profile.education_update_request import EducationUpdateRequest
 from app.schemas.profile.profile_update_request import ProfileUpdateRequest
@@ -54,7 +56,9 @@ from app.schemas.profile.work_history_create_request import WorkHistoryCreateReq
 from app.schemas.profile.work_history_update_request import WorkHistoryUpdateRequest
 
 _SCHEMA_MODELS: dict[type[BaseModel], type[Any]] = {
-    ApplicationContactCreateRequest: ApplicationContact,
+    ApplicationContactCreateRequest: Person,
+    PersonCreateRequest: Person,
+    PersonUpdateRequest: Person,
     ApplicationCreateRequest: Application,
     ApplicationEventCreateRequest: ApplicationEvent,
     ApplicationEventUpdateRequest: ApplicationEvent,
@@ -104,6 +108,10 @@ _NO_LENGTH_LIMITED_COLUMNS: frozenset[str] = frozenset({
 _ALLOWLIST_VALIDATED: frozenset[tuple[str, str]] = frozenset({
     ("ApplicationContactCreateRequest", "email"),
     ("ApplicationContactCreateRequest", "role"),
+    ("PersonCreateRequest", "email"),
+    ("PersonCreateRequest", "role"),
+    ("PersonUpdateRequest", "email"),
+    ("PersonUpdateRequest", "role"),
     ("ApplicationCreateRequest", "source"),
     ("ApplicationCreateRequest", "posted_salary_period"),
     ("ApplicationCreateRequest", "remote_type"),

@@ -8,8 +8,6 @@ import type { ApplicationEvent } from "../types/application-event";
 import type { ApplicationEventCreateRequest } from "../types/application-event-create-request";
 import type { ApplicationEventUpdateRequest } from "../types/application-event-update-request";
 import type { ApplicationEventListResponse } from "../types/application-event-list-response";
-import type { ApplicationContact } from "../types/contact/application-contact";
-import type { ApplicationContactCreateRequest } from "../types/contact/application-contact-create-request";
 import type { ApplicationsListQuery } from "../types/application/applications-list-query";
 import type { JdParseResponse } from "../types/application/jd-parse-response";
 import type { JdUrlExtractRequest } from "../types/application/jd-url-extract-request";
@@ -21,13 +19,13 @@ import { APPLICATIONS_KANBAN_LIST_ID } from "../constants/applicationsKanbanList
 import { APPLICATIONS_TAG } from "../constants/applicationsTag";
 import { DISCOVERED_JOB_TAG } from "../constants/discoverTags";
 import { DOCUMENTS_TAG } from "../constants/documentsTag";
+import { PEOPLE_TAG } from "../constants/peopleTag";
 import { APPLICATIONS_PAGE_SIZE, FIRST_APPLICATIONS_OFFSET } from "../constants/applicationsPaging";
 import { getNextPageOffset } from "@platform/core/utils/getNextPageOffset";
-import { removalIsDone } from "../utils/removalIsDone";
 
 
 const applicationsApi = baseApi.enhanceEndpoints({
-  addTagTypes: [APPLICATIONS_TAG, APPLICATION_EVENTS_TAG, DISCOVERED_JOB_TAG, DOCUMENTS_TAG],
+  addTagTypes: [APPLICATIONS_TAG, APPLICATION_EVENTS_TAG, DISCOVERED_JOB_TAG, DOCUMENTS_TAG, PEOPLE_TAG],
 }).injectEndpoints({
   endpoints: (build) => ({
     /**
@@ -83,7 +81,7 @@ const applicationsApi = baseApi.enhanceEndpoints({
           : [{ type: APPLICATIONS_TAG, id: "LIST" } as const],
     }),
 
-    /** GET /applications/{id}: the application with its timeline and contacts. */
+    /** GET /applications/{id}: the application with its timeline. */
     getApplication: build.query<ApplicationDetail, string>({
       query: (id) => ({ url: `/applications/${id}`, method: "GET" }),
       providesTags: (_result, _err, id) => [{ type: APPLICATIONS_TAG, id }],
@@ -106,6 +104,8 @@ const applicationsApi = baseApi.enhanceEndpoints({
         { type: APPLICATIONS_TAG, id },
         { type: APPLICATIONS_TAG, id: "LIST" },
         { type: APPLICATIONS_TAG, id: APPLICATIONS_KANBAN_LIST_ID },
+        // Moving it to another company takes its people along.
+        PEOPLE_TAG,
       ],
     }),
 
@@ -119,47 +119,9 @@ const applicationsApi = baseApi.enhanceEndpoints({
         DISCOVERED_JOB_TAG,
         // Documents stop showing a link to it, and leave its filtered list.
         DOCUMENTS_TAG,
+        // Its people stay, and still carry its id: the delete is soft.
+        PEOPLE_TAG,
       ],
-    }),
-
-    /**
-     * POST /applications/{id}/contacts: adds a person to the application.
-     * 404 when the application is missing or someone else's; 422 when the body breaks a rule.
-     * Contacts arrive with GET /applications/{id}, so that's what refetches.
-     */
-    addApplicationContact: build.mutation<
-      ApplicationContact,
-      { applicationId: string; body: ApplicationContactCreateRequest }
-    >({
-      query: ({ applicationId, body }) => ({
-        url: `/applications/${applicationId}/contacts`,
-        method: "POST",
-        data: body,
-      }),
-      invalidatesTags: (_result, _err, { applicationId }) => [{ type: APPLICATIONS_TAG, id: applicationId }],
-    }),
-
-    /**
-     * DELETE /applications/{id}/contacts/{contact_id}: removes a person for good.
-     * 404 when the contact isn't on this application or isn't the caller's.
-     */
-    removeApplicationContact: build.mutation<void, { applicationId: string; contactId: string }>({
-      query: ({ applicationId, contactId }) => ({
-        url: `/applications/${applicationId}/contacts/${contactId}`,
-        method: "DELETE",
-      }),
-      invalidatesTags: (_result, _err, { applicationId }) => [{ type: APPLICATIONS_TAG, id: applicationId }],
-      // Once the contact is gone (deleted, or a 404), it leaves the cached application at once, so it
-      // drops off the screen even if the reload that follows fails.
-      async onQueryStarted({ applicationId, contactId }, { dispatch, queryFulfilled }) {
-        if (!(await removalIsDone(queryFulfilled))) return;
-        dispatch(
-          applicationsApi.util.updateQueryData("getApplication", applicationId, (application) => ({
-            ...application,
-            contacts: application.contacts.filter((contact) => contact.id !== contactId),
-          })),
-        );
-      },
     }),
 
     listApplicationEvents: build.query<ApplicationEventListResponse, string>({
@@ -317,8 +279,6 @@ export const {
   useCreateApplicationMutation,
   useUpdateApplicationMutation,
   useDeleteApplicationMutation,
-  useAddApplicationContactMutation,
-  useRemoveApplicationContactMutation,
   useListApplicationEventsQuery,
   useLogApplicationEventMutation,
   useUpdateApplicationEventMutation,

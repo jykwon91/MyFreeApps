@@ -194,9 +194,10 @@ async def delete_company(
     Raises ``CompanyHasApplicationsError`` when a live application still
     references the company. Soft-deleted applications don't block: nothing in
     the app can restore or purge them, so they are permanently removed with the
-    company, along with their events, contacts and documents (and the stored
-    files of those documents). The count runs under a row lock on the company
-    so a concurrently created application cannot slip in; an ``IntegrityError``
+    company, along with their events and documents (and the stored files of
+    those documents). The company's people are deleted with the company itself.
+    The count runs under a row lock on the company so a concurrently created
+    application cannot slip in; an ``IntegrityError``
     on the applications FK at delete time is mapped to the same error as a
     backstop.
 

@@ -6,10 +6,12 @@ import CompanyDetailSkeleton from "@/features/companies/CompanyDetailSkeleton";
 import CompanyResearchPanel from "@/features/companies/CompanyResearchPanel";
 import CompanyApplications from "@/features/companies/CompanyApplications";
 import CompanyField from "@/features/companies/CompanyField";
+import PeopleSection from "@/features/people/PeopleSection";
 import { useApplicationsList } from "@/features/applications/useApplicationsList";
 import { useGetCompanyQuery, useDeleteCompanyMutation } from "@myjobhunter/api-client/store/companiesApi";
 import { COMPANY_APPLICATIONS_MESSAGES } from "@/constants/company-applications-messages";
 import { DEFAULT_APPLICATIONS_TABLE_SORTING } from "@/constants/default-applications-table-sorting";
+import { COMPANY_DELETE_WARNING } from "@myjobhunter/api-client/constants/companyDeleteWarning";
 import { isCompanyHasApplicationsError } from "@myjobhunter/api-client/utils/isCompanyHasApplicationsError";
 import { companyDeleteState } from "@myjobhunter/api-client/utils/companyDeleteState";
 import { companyDomainUrl } from "@myjobhunter/api-client/utils/companyDomainUrl";
@@ -25,7 +27,7 @@ export default function CompanyDetail() {
 
   async function handleDelete() {
     if (!company) return;
-    if (!window.confirm(`Delete "${company.name}"? This permanently removes the company and any applications you already deleted, and cannot be undone.`)) {
+    if (!window.confirm(`Delete "${company.name}"? ${COMPANY_DELETE_WARNING}`)) {
       return;
     }
     try {
@@ -143,6 +145,8 @@ export default function CompanyDetail() {
           </p>
         </section>
       ) : null}
+
+      <PeopleSection companyId={company.id} companyName={company.name} />
 
       <CompanyResearchPanel companyId={company.id} />
 

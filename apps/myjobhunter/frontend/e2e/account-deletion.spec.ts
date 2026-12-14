@@ -14,7 +14,7 @@ const EXPECTED_TOP_LEVEL_KEYS = [
   "research_sources",
   "applications",
   "application_events",
-  "application_contacts",
+  "people",
   "documents",
   "job_board_credentials",
   "resume_upload_jobs",

@@ -63,5 +63,5 @@ test("a successful delete toasts and returns to the companies list", async ({ pa
   await expect(page.getByText('"Acme Corp" deleted', { exact: true })).toBeVisible();
   await expect(page).toHaveURL(/\/companies$/);
   expect(confirmMessages).toHaveLength(1);
-  expect(confirmMessages[0]).toContain("any applications you already deleted");
+  expect(confirmMessages[0]).toContain("the people you saved there, and any applications you already deleted");
 });

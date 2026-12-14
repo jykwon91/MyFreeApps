@@ -5,7 +5,7 @@ import { COMPANY_HEADER_SKELETON_CHIPS, COMPANY_OVERVIEW_SKELETON_FACTS } from "
 import CompanyApplicationSkeletonRows from "./CompanyApplicationSkeletonRows";
 import ResearchSkeleton from "./ResearchSkeleton";
 
-/** The company screen's shape while it loads: header, overview, research, applications, then Delete. */
+/** The company screen's shape while it loads: header, overview, people, research, applications, then Delete. */
 export default function CompanyDetailSkeleton() {
   const { spacing, radius } = useTheme();
   return (
@@ -27,6 +27,11 @@ export default function CompanyDetailSkeleton() {
             <Skeleton height={18} width="45%" />
           </View>
         ))}
+      </View>
+      <View style={{ gap: spacing.md }} testID="skeleton-company-people">
+        <Skeleton height={22} width="25%" />
+        <Skeleton borderRadius={radius.md} height={MIN_TOUCH_TARGET} />
+        <Skeleton borderRadius={radius.md} height={88} />
       </View>
       <View style={{ gap: spacing.md }} testID="skeleton-company-research">
         <Skeleton height={22} width="35%" />

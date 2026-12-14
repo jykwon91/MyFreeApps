@@ -20,7 +20,7 @@ vi.mock("@/features/applications/sections/OverviewSection", () => ({ default: ()
 vi.mock("@/features/applications/sections/EventsSection", () => ({ default: () => null }));
 vi.mock("@/features/applications/sections/DocumentsSection", () => ({ default: () => null }));
 vi.mock("@/features/applications/sections/NotesSection", () => ({ default: () => null }));
-vi.mock("@/features/applications/contacts/ContactsManager", () => ({ default: () => null }));
+vi.mock("@/features/people/PeopleSection", () => ({ default: () => null }));
 vi.mock("@platform/ui", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@platform/ui")>();
   return { ...actual, showSuccess: vi.fn(), showError: vi.fn() };
@@ -39,7 +39,7 @@ const APP = {
   archived: false,
   remote_type: "unknown",
   notes: null,
-  contacts: [],
+ 
   events: [{ id: "e1", event_type: "applied", occurred_at: "2026-11-01T00:00:00Z" }],
 };
 

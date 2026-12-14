@@ -141,8 +141,9 @@ async def delete_by_ids(
 ) -> None:
     """Hard-delete the given applications.
 
-    Events, contacts and documents go with them through their ORM cascade
-    (each one audited), backed by their ``ON DELETE CASCADE`` keys.
+    Events and documents go with them through their ORM cascade (each one
+    audited), backed by their ``ON DELETE CASCADE`` keys. People saved against
+    them stay, with ``application_id`` cleared.
     """
     await delete_rows(
         db, Application, Application.id.in_(application_ids), Application.user_id == user_id,
@@ -394,7 +395,8 @@ async def soft_delete(db: AsyncSession, application: Application) -> Application
 async def delete_all_for_user(db: AsyncSession, user_id: uuid.UUID) -> None:
     """Hard-delete every application a user owns, soft-deleted ones included.
 
-    Only account deletion uses this. Events, contacts and documents hanging off
-    the applications go with them through their ``ON DELETE CASCADE`` keys.
+    Only account deletion uses this. Events and documents hanging off the
+    applications go with them through their ``ON DELETE CASCADE`` keys; the
+    ``application_id`` of people saved against them is ``ON DELETE SET NULL``.
     """
     await db.execute(delete(Application).where(Application.user_id == user_id))

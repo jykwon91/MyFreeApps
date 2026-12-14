@@ -38,6 +38,7 @@ async function stubCompany(page: Page, healthy: boolean): Promise<ResearchStub> 
   await page.route(new RegExp(`/api/companies/${COMPANY.id}$`), (route) => route.fulfill(json(COMPANY)));
   await page.route(/\/api\/applications(\?|$)/, (route) => route.fulfill(json({ items: [], total: 0 })));
   await page.route(/\/api\/companies(\?|$)/, (route) => route.fulfill(json({ items: [COMPANY], total: 1 })));
+  await page.route(/\/api\/people\?/, (route) => route.fulfill(json({ items: [], total: 0 })));
   return stub;
 }
 

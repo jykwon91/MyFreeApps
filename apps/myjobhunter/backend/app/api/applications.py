@@ -3,7 +3,6 @@
 Phase 1 shipped read-only ``GET /applications``. Phase 2 (this PR) ships:
 - Full CRUD (POST / GET list / GET detail / PATCH / DELETE)
 - Event log (GET + POST /events)
-- Contact management (POST + DELETE /contacts)
 - List filters (status, archived, since, pagination)
 
 Phase 4 (this PR) adds:
@@ -37,8 +36,6 @@ from app.core.auth import current_active_user, released_active_user
 from app.core.rate_limit import RateLimiter, check_user_rate_limit
 from app.db.session import get_db
 from app.models.user.user import User
-from app.schemas.application.application_contact_create_request import ApplicationContactCreateRequest
-from app.schemas.application.application_contact_response import ApplicationContactResponse
 from app.schemas.application.application_create_request import ApplicationCreateRequest
 from app.schemas.application.application_detail_response import ApplicationDetailResponse
 from app.schemas.application.application_event_create_request import ApplicationEventCreateRequest
@@ -72,7 +69,6 @@ from app.services.extraction.jd_url_extractor import (
 router = APIRouter()
 
 _NOT_FOUND_DETAIL = "Application not found"
-_CONTACT_NOT_FOUND_DETAIL = "Contact not found"
 _EVENT_NOT_FOUND_DETAIL = "Event not found"
 _EVENT_NOT_EDITABLE_DETAIL = "event_type does not support editing"
 
@@ -451,48 +447,3 @@ async def update_application_event(
         raise HTTPException(status_code=404, detail=_EVENT_NOT_FOUND_DETAIL)
     return ApplicationEventResponse.model_validate(event)
 
-
-@router.post(
-    "/applications/{application_id}/contacts",
-    response_model=ApplicationContactResponse,
-    status_code=201,
-)
-async def create_application_contact(
-    application_id: uuid.UUID,
-    payload: ApplicationContactCreateRequest,
-    user: User = Depends(current_active_user),
-) -> ApplicationContactResponse:
-    """Add a contact (recruiter, HM, interviewer, etc.) to an application.
-
-    Returns 404 if the application is missing or belongs to another user —
-    no existence leak. 422 on schema violations (role not in enum, neither
-    name nor email provided, extra fields).
-    """
-    contact = await application_service.create_application_contact(
-        user.id, application_id, payload,
-    )
-    if contact is None:
-        raise HTTPException(status_code=404, detail=_NOT_FOUND_DETAIL)
-    return ApplicationContactResponse.model_validate(contact)
-
-
-@router.delete("/applications/{application_id}/contacts/{contact_id}", status_code=204)
-async def delete_application_contact(
-    application_id: uuid.UUID,
-    contact_id: uuid.UUID,
-    user: User = Depends(current_active_user),
-) -> Response:
-    """Remove a contact from an application.
-
-    Composite WHERE on (contact_id, application_id, user_id) — a caller
-    who knows a contact UUID but does not own the parent application is
-    returned 404 (IDOR guard per PR #172 pattern). Returns 404 for any
-    non-existent or cross-tenant row so callers cannot distinguish the
-    two cases.
-    """
-    deleted = await application_service.delete_application_contact(
-        user.id, application_id, contact_id,
-    )
-    if not deleted:
-        raise HTTPException(status_code=404, detail=_CONTACT_NOT_FOUND_DETAIL)
-    return Response(status_code=204)

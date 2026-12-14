@@ -1,5 +1,6 @@
 import { useGetApplicationQuery, useListApplicationEventsQuery } from "@myjobhunter/api-client/store/applicationsApi";
 import { useGetCompanyQuery } from "@myjobhunter/api-client/store/companiesApi";
+import { useListCompanyPeopleQuery } from "@myjobhunter/api-client/store/peopleApi";
 import { useDocumentsPages } from "@myjobhunter/api-client/hooks/useDocumentsPages";
 import { currentKanbanColumn } from "@myjobhunter/api-client/utils/currentKanbanColumn";
 import { isNotFound } from "@platform/core/utils/isNotFound";
@@ -7,16 +8,16 @@ import { EmptyState, KeyboardAwareScroll, StaleDataBanner, useRefresh, useTheme,
 import { useEffect, useState } from "react";
 import { APPLICATION_DETAIL_MESSAGES as MESSAGES } from "../../constants/applicationDetail";
 import type { ApplicationDetailScreenProps } from "../../types/ApplicationDetailScreenProps";
+import PeopleSection from "../people/PeopleSection";
 import ApplicationActions from "./ApplicationActions";
 import ApplicationDetailSkeleton from "./ApplicationDetailSkeleton";
 import ApplicationHeader from "./ApplicationHeader";
-import ContactsSection from "./ContactsSection";
 import DocumentsSection from "./DocumentsSection";
 import EventsSection from "./EventsSection";
 import NotesSection from "./NotesSection";
 import OverviewSection from "./OverviewSection";
 
-/** One application: its header and actions, overview, notes, timeline, documents and contacts. */
+/** One application: its header and actions, overview, notes, timeline, documents and people. */
 export default function ApplicationDetailScreen({ id }: ApplicationDetailScreenProps) {
   const { spacing } = useTheme();
   // Set once a delete lands: the leave guards stand down first, then the screen goes back.
@@ -27,8 +28,10 @@ export default function ApplicationDetailScreen({ id }: ApplicationDetailScreenP
   // After the id changes the rows held are the previous application's, until this one's first page arrives or fails.
   const hasCurrentDocuments = documents.hasData && !documents.isFiltering && documents.loadError === undefined;
   const company = useGetCompanyQuery(application?.company_id ?? "", { skip: !application?.company_id });
+  const people = useListCompanyPeopleQuery(application?.company_id ?? "", { skip: !application?.company_id });
   const { refresh, isRefreshing, refreshControl } = useRefresh(
-    () => Promise.all([refetch(), events.refetch(), documents.refetch()]),
+    // A query that hasn't started (no application yet) can't be refetched.
+    () => Promise.all([refetch(), events.refetch(), documents.refetch(), application ? people.refetch() : null]),
     error,
   );
 
@@ -61,6 +64,7 @@ export default function ApplicationDetailScreen({ id }: ApplicationDetailScreenP
   const isStale =
     Boolean(error) ||
     Boolean(events.error && events.currentData) ||
+    Boolean(people.error && people.currentData) ||
     (documents.error !== undefined && hasCurrentDocuments && !documents.isLoadMoreError);
 
   return (
@@ -103,7 +107,16 @@ export default function ApplicationDetailScreen({ id }: ApplicationDetailScreenP
         }}
         total={documents.total}
       />
-      <ContactsSection applicationId={id} contacts={application.contacts} />
+      <PeopleSection
+        applicationId={id}
+        companyId={application.company_id}
+        companyName={companyName}
+        isError={people.isError && !people.isFetching}
+        onRetry={async () => {
+          await people.refetch();
+        }}
+        people={people.currentData?.items}
+      />
     </KeyboardAwareScroll>
   );
 }

@@ -20,7 +20,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.db.base import Base
 
 if TYPE_CHECKING:
-    from app.models.application.application_contact import ApplicationContact
+    from app.models.people.person import Person
     from app.models.application.application_event import ApplicationEvent
     from app.models.company.company import Company
     from app.models.application.document import Document
@@ -81,7 +81,8 @@ class Application(Base):
 
     company: Mapped["Company"] = relationship("Company", back_populates="applications")
     events: Mapped[list["ApplicationEvent"]] = relationship("ApplicationEvent", back_populates="application", cascade="all, delete-orphan")
-    contacts: Mapped[list["ApplicationContact"]] = relationship("ApplicationContact", back_populates="application", cascade="all, delete-orphan")
+    # No delete cascade: a person outlives the application (application_id is SET NULL).
+    people: Mapped[list["Person"]] = relationship("Person", back_populates="application")
     documents: Mapped[list["Document"]] = relationship("Document", back_populates="application", cascade="all, delete-orphan")
 
     __table_args__ = (

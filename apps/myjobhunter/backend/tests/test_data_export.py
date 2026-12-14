@@ -21,7 +21,6 @@ from app.core.auth import current_active_user
 from app.db.session import get_db
 from app.main import app
 from app.models.application.application import Application
-from app.models.application.application_contact import ApplicationContact
 from app.models.application.application_event import ApplicationEvent
 from app.models.application.document import Document
 from app.models.company.company import Company
@@ -30,6 +29,7 @@ from app.models.discovery.discovery_fetch import DiscoveryFetch
 from app.models.discovery.discovery_source import DiscoverySource
 from app.models.integration.job_board_credential import JobBoardCredential
 from app.models.job_analysis.job_analysis import JobAnalysis
+from app.models.people.person import Person
 from app.models.resume_refinement.session import ResumeRefinementSession
 from app.models.resume_refinement.turn import ResumeRefinementTurn
 from app.models.profile.profile import Profile
@@ -57,7 +57,7 @@ EXPECTED_TOP_LEVEL_KEYS: list[str] = [
     "research_sources",
     "applications",
     "application_events",
-    "application_contacts",
+    "people",
     "documents",
     "job_board_credentials",
     "resume_upload_jobs",
@@ -149,7 +149,8 @@ async def test_export_returns_user_data(db: AsyncSession) -> None:
         occurred_at=datetime.now(timezone.utc),
         source="manual",
     ))
-    db.add(ApplicationContact(
+    db.add(Person(
+        company_id=company.id,
         user_id=user.id,
         application_id=application.id,
         name="Recruiter",
@@ -184,7 +185,7 @@ async def test_export_returns_user_data(db: AsyncSession) -> None:
     assert len(data["applications"]) == 1
     assert data["applications"][0]["role_title"] == "Senior Engineer"
     assert len(data["application_events"]) == 1
-    assert len(data["application_contacts"]) == 1
+    assert len(data["people"]) == 1
     assert len(data["documents"]) == 1
 
 
