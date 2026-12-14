@@ -1,6 +1,12 @@
 [
   {
     "date": "2026-12-14",
+    "title": "Help each other: what the simulation assumed",
+    "summary": "Simulated cards now say when a number rests on an assumption, such as how often a proc goes off, and where it comes from. They also name the crafts the simulation can't run yet, so a possible upgrade isn't missed. These appear after the next simulation run.",
+    "to": "/wow-forever/topdeadcenter?tab=help"
+  },
+  {
+    "date": "2026-12-14",
     "title": "Help each other: simulated upgrades at 60",
     "summary": "For level 60 characters, PvE cards on the guild's Help each other tab can now come from fight simulations: what each option gains in DPS, healing, threat or survival, and what was assumed. A character the simulation can't yet count in full keeps the quick picks, with the reason.",
     "to": "/wow-forever/topdeadcenter?tab=help"

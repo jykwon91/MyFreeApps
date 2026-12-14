@@ -1,10 +1,13 @@
 import { Shirt, Sparkles } from "lucide-react";
 import GuildMatchOptionRow from "@/games/wow-forever/components/guild/GuildMatchOptionRow";
+import GuildSimAssumptions from "@/games/wow-forever/components/guild/GuildSimAssumptions";
+import GuildSimNotCompared from "@/games/wow-forever/components/guild/GuildSimNotCompared";
 import GuildMemberLink from "@/games/wow-forever/components/guild/GuildMemberLink";
 import ItemNameLink from "@/games/wow-forever/components/itemPages/ItemNameLink";
 import { GUILD_HELP_TEXT, HELP_KIND_LABELS } from "@mygamingassistant/api-client/wow/data/guild/guildHelpConfig";
 import { GUILD_SIM_TEXT } from "@mygamingassistant/api-client/wow/data/guild/guildSimConfig";
 import { formatCost } from "@mygamingassistant/api-client/wow/crafting/matPrices";
+import { simSourceNames } from "@mygamingassistant/api-client/wow/lib/guild/sim/simSourceNames";
 import type { AuctionPrices } from "@mygamingassistant/api-client/wow/types/auctionPrices";
 import type { GuildHelpPick } from "@mygamingassistant/api-client/wow/types/guild/guildHelpPick";
 
@@ -51,6 +54,13 @@ export default function GuildMatchCard({ pick, prices, limitGold }: GuildMatchCa
         )}
       </p>
 
+      {best.sim && (
+        <GuildSimAssumptions
+          summary={GUILD_SIM_TEXT.assumedByWorn(simSourceNames(best.sim.wornAssumed))}
+          gained={best.sim.wornAssumed}
+        />
+      )}
+
       {skippedBest && (
         <p className="text-sm text-muted-foreground" data-testid="guild-match-skipped-best">
           {skippedBest.cost === null ? GUILD_HELP_TEXT.maxCostReplacedUnknown : GUILD_HELP_TEXT.maxCostReplaced(formatCost(skippedBest.cost))}
@@ -72,6 +82,7 @@ export default function GuildMatchCard({ pick, prices, limitGold }: GuildMatchCa
           {limitGold === null ? GUILD_HELP_TEXT.noOtherOption : GUILD_HELP_TEXT.noSecondWithin(limitGold)}
         </p>
       )}
+      {best.sim && <GuildSimNotCompared label={GUILD_SIM_TEXT.notCompared} crafts={best.sim.notCompared} />}
     </li>
   );
 }

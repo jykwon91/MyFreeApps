@@ -51,7 +51,9 @@ export const IRRELEVANT_EFFECT_RULES: readonly IrrelevantRule[] = [
   },
   {
     id: 'profession-skill',
-    pattern: /^(?:\+\d+ (?:Fishing|Herbalism|Mining|Skinning)|Lockpicking \+\d+\.|Increases your lockpicking skill slightly\.)$/,
+    // "spell N: <name>" is how the client's gathering enchants read: it can't word their spells.
+    pattern:
+      /^(?:\+\d+ (?:Fishing|Herbalism|Mining|Skinning(?: Skill)?)|spell (?:13611: Mining|13614: Herbalism|13615: Fishing|13697: Skinning|13838: Advanced Mining|13839: Advanced Herbalism|24303: Fishing)|Lockpicking \+\d+\.|Increases your lockpicking skill slightly\.)$/,
     reason: 'A gathering or lockpicking skill has no use in combat.',
   },
   {

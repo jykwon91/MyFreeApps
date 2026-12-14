@@ -10,6 +10,7 @@ from app.models.wow.sim_result import WowSimResult
 from app.schemas.wow.sim_results.guild_sim_member import GuildSimMember
 from app.schemas.wow.sim_results.guild_sim_option import GuildSimOption
 from app.schemas.wow.sim_results.guild_sim_slot import GuildSimSlot
+from app.schemas.wow.sim_results.sim_baseline_not_counted import SimBaselineNotCounted
 from app.schemas.wow.sim_results.sim_plan_submission import SimPlanSubmission
 from app.schemas.wow.sim_results.sim_result_submission import SimResultSubmission
 
@@ -68,9 +69,15 @@ def member_response(
         crafters = [crafter for crafter in row.crafters if crafter in visible]
         if crafters:
             by_slot.setdefault(row.slot, []).append((row, crafters))
+    not_counted = SimBaselineNotCounted.model_validate(baseline.not_counted)
+    not_counted.crafts = [
+        craft.model_copy(update={"crafters": crafters})
+        for craft in not_counted.crafts
+        if (crafters := [crafter for crafter in craft.crafters if crafter in visible])
+    ]
     return GuildSimMember.model_validate({
         "slug": slug, "mode": baseline.mode, "preset_id": baseline.preset_id, "computed_at": baseline.computed_at,
-        "metrics": baseline.metrics, "not_counted": baseline.not_counted,
+        "metrics": baseline.metrics, "not_counted": not_counted,
         "slots": [
             GuildSimSlot(
                 slot=slot, tried=len(rows),

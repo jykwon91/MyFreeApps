@@ -78,6 +78,10 @@ _ASSUMED: dict[str, Any] = {
 }
 
 
+def _craft(name: str, *crafters: str) -> dict[str, Any]:
+    return {"slot": "chest", "kind": "enchant", "name": name, "item": None, "crafters": list(crafters)}
+
+
 def _result(
     candidate_id: int, *, gain: float = 0.02, verdict: str = "upgrade", slot: str = "chest",
     kind: str = "item", key: int | None = None, crafters: Sequence[str] = ("jason-kwon",),
@@ -98,12 +102,13 @@ def _result(
 
 def _post_body(
     slug: str, sheet_hash: str, results: list[dict[str, Any]], *, baseline_key: int = 900, computed: bool = True,
+    crafts: Sequence[dict[str, Any]] = (),
 ) -> dict[str, Any]:
     metrics = [{"fight": "target", "dps": 100.0, "tps": 90.0, "hps": 0.0, "deaths": 0.0, "damage_taken": 5.0}]
     return {"slug": slug, "sheet_hash": sheet_hash, "plan": {
         "mode": "dps", "preset_id": "two_hand_arms",
         "baseline": {
-            "cache_key": _key(baseline_key), "not_counted": {"worn": [], "assumed": [_ASSUMED], "abilities": []},
+            "cache_key": _key(baseline_key), "not_counted": {"worn": [], "assumed": [_ASSUMED], "abilities": [], "crafts": list(crafts)},
             "metrics": metrics if computed else None,
         },
         "results": results,
@@ -185,6 +190,31 @@ async def test_no_upgrade_is_not_served_as_an_option(client: AsyncClient, db: As
     await _post(client, _post_body("jason-kwon", hashes["jason-kwon"], results))
 
     assert _options((await _public(client))["jason-kwon"]) == [2]
+
+
+async def test_crafts_that_were_not_compared_are_served_with_the_crafters_still_in_the_guild(
+    client: AsyncClient, db: AsyncSession,
+) -> None:
+    await _member(db, "jason-kwon", 1)
+    hashes = await _sheet_hashes(client)
+    crafts = [_craft("Both", "gone-guy", "jason-kwon"), _craft("Nobody left", "gone-guy")]
+
+    response = await _post(client, _post_body("jason-kwon", hashes["jason-kwon"], [_result(1)], crafts=crafts))
+
+    assert response.status_code == 200
+    member = (await _public(client))["jason-kwon"]
+    assert member["not_counted"]["crafts"] == [_craft("Both", "jason-kwon")]
+
+
+async def test_a_baseline_stored_without_crafts_reads_as_none(client: AsyncClient, db: AsyncSession) -> None:
+    await _member(db, "jason-kwon", 1)
+    hashes = await _sheet_hashes(client)
+    body = _post_body("jason-kwon", hashes["jason-kwon"], [_result(1)])
+    del body["plan"]["baseline"]["not_counted"]["crafts"]
+
+    assert (await _post(client, body)).status_code == 200
+
+    assert (await _public(client))["jason-kwon"]["not_counted"]["crafts"] == []
 
 
 async def test_a_result_is_one_per_member_slot_kind_and_candidate(client: AsyncClient, db: AsyncSession) -> None:

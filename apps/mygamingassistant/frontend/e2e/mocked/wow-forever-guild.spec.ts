@@ -1608,13 +1608,24 @@ function simResults() {
   const option = (candidate_id: number, name: string, verdict: string, gain: number, extra: object = {}) => ({
     kind: "item", candidate_id, name, crafters: ["tailor"], needs: null, verdict, iterations: 1000, computed_at: at,
     metrics: [{ id: "dps", outcome: "better", gain, comparisons: [{ measure: "dps", outcome: "better" }] }],
-    not_counted: { gained: [], lost: [], assumptions: [] },
+    not_counted: { gained: [], lost: [], assumptions: [], assumed: { gained: [], lost: [] } },
     ...extra,
   });
   return {
     members: [{
       slug: "tailor", mode: "dps", preset_id: "made-up", computed_at: at, metrics: [],
-      not_counted: { worn: [], abilities: [] },
+      not_counted: {
+        worn: [], abilities: [],
+        assumed: [{
+          slot: "trinket1", source: "A Very Long Made Up Trinket Name Of The Endless Whispering Threads", kind: "Equip",
+          text: "Chance on hit: a made-up effect.", reason: "No rate.", rule: "made-up",
+          assumption: "assumed rate: 1 proc a minute (no source states one; a made-up rule with a long name to wrap)",
+        }],
+        crafts: [
+          { slot: "waist", kind: "item", name: "Clanking Cord", item: 280308, crafters: ["tailor"] },
+          { slot: "waist", kind: "item", name: "Gizmo Girdle", item: 280307, crafters: ["tailor"] },
+        ],
+      },
       slots: [{
         slot: "waist", tried: 3, uncounted: ["A Sash With A Very Long Made Up Name Of The Endless Whispering Threads"],
         options: [
@@ -1623,6 +1634,13 @@ function simResults() {
               gained: [{ slot: "waist", source: "Novice Ardent's Sash", kind: "Equip", text: "A made-up effect with a long description that has to wrap on a phone.", reason: "Not modelled." }],
               lost: [],
               assumptions: ["waist: the new item gets your made-up enchant again"],
+              assumed: {
+                gained: [{
+                  slot: "waist", source: "Novice Ardent's Sash", kind: "Equip", text: "A made-up proc.", reason: "No rate.",
+                  rule: "made-up", assumption: "assumed rate: 3 procs a minute (made-up source)",
+                }],
+                lost: [],
+              },
             },
           }),
           option(253885, "Novice Arcanist's Sash", "upgrade", 0.011),
@@ -1649,6 +1667,17 @@ test("help tab: a level-60 character is ranked by the simulation, at phone width
   await expect(best.getByTestId("guild-match-sim-left-out")).toContainText("A made-up effect");
   await expect(best).toContainText("Simulated Dec 14");
   await expect(card.getByRole("group", { name: "2nd best", exact: true })).toContainText("+1.1% DPS");
+
+  // What the numbers take for granted: named at once, the detail on request.
+  const assumedToggle = best.getByRole("button", { name: "Rests on assumptions about Novice Ardent's Sash" });
+  expect((await assumedToggle.boundingBox())?.height).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET);
+  await assumedToggle.click();
+  await expect(best).toContainText("Rate taken as 3 procs a minute (made-up source)");
+  await card.getByRole("button", { name: /^Every number here also assumes/ }).click();
+  await expect(card).toContainText("Rate taken as 1 proc a minute");
+  const notCompared = card.getByTestId("guild-sim-not-compared");
+  await expect(notCompared).toContainText("Clanking Cord");
+  await expect(notCompared).toContainText("Gizmo Girdle");
 
   // Who isn't simulated, and what was judged with an effect missing: closed until asked for.
   const notes = page.getByTestId("help-sim-notes");
