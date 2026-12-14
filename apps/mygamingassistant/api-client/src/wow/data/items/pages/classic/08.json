@@ -174,5 +174,6 @@
 "21320":{"quests":[8464]},
 "22088":{"quests":[8908]},
 "22408":{"instance":{"mobs":[["Baron Rivendare",62,62,20.0,329,"boss"]],"more":0}},
+"22472":{"instance":{"mobs":[["Isalien",60,60,16.7,429,"boss"]],"more":0}},
 "22664":{"quests":[9246]}
 }}

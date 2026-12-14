@@ -14,7 +14,7 @@ import { FACTION } from "@mygamingassistant/api-client/wow/types/worldMap";
  * Item pages whose "How to get it" is empty. Each fix to the item-page data lowers it; it never goes up.
  * A page lists another faction's vendors and quests too, so one faction's view counts every source.
  */
-const ITEMS_WITH_NO_SOURCE_RATCHET = 3749;
+const ITEMS_WITH_NO_SOURCE_RATCHET = 3738;
 
 async function shardPages(shard: number): Promise<ItemPage[]> {
   const forever = shardLoader(FOREVER_ITEM_SHARDS, shard);

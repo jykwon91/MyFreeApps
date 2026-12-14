@@ -77,13 +77,32 @@ describe("itemWays", () => {
 });
 
 describe("a quest Forever's files don't list", () => {
-  const unlisted: PreBisWay = { kind: "quest", questId: 8574, title: "Stalwart's Battlegear", level: 60, minLevel: 60, hasPage: false, reward: proofOf() };
+  const unlisted: PreBisWay = { kind: "quest", questId: 8574, title: "Stalwart's Battlegear", level: 60, minLevel: 60, hasPage: false, reward: proofOf(), raid: false };
 
   it("isn't a confirmed way to get something", () => {
     expect(isPreRaidWay(unlisted)).toBe(false);
     expect(leftOutReason([unlisted])).toBe("only a quest the Forever client doesn't list");
     expect(leftOutReason([])).toBe("no known source");
     expect(leftOutReason([boss(dungeon(409, "Molten Core"), true)])).toBe("raid only");
+  });
+});
+
+describe("a quest no giver on the map offers, started by something in a raid", () => {
+  const questAt = (start: unknown) =>
+    itemWays(
+      { sources: { vendors: [], drop: null, containers: [] }, quests: [{ id: 9120, title: "The Fall of Kel'Thuzad", level: 60, minLevel: 60, side: "N", classes: "", hasPage: true, givers: [], start }], instanceDrops: [], moreInstanceDrops: 0 } as never,
+      [],
+      [],
+      { faction: "A", classId: "warlock", level: 60 },
+      proofOf,
+    )[0];
+
+  it("needs a raid, so it isn't a pre-raid way", () => {
+    expect(isPreRaidWay(questAt({ instance: { kind: "raid" } }))).toBe(false);
+  });
+
+  it("is still pre-raid when it starts inside a dungeon", () => {
+    expect(isPreRaidWay(questAt({ instance: { kind: "dungeon" } }))).toBe(true);
   });
 });
 
@@ -101,7 +120,7 @@ describe("a class quest in a dungeon the data doesn't place", () => {
 });
 
 describe("two picks from one quest", () => {
-  const pick = (id: number) => ({ pick: choice(id, [{ kind: "quest", questId: 8422, title: "Q", level: 52, minLevel: 50, hasPage: true, reward: proofOf() }]) });
+  const pick = (id: number) => ({ pick: choice(id, [{ kind: "quest", questId: 8422, title: "Q", level: 52, minLevel: 50, hasPage: true, reward: proofOf(), raid: false }]) });
 
   it("says you can only choose one of them", () => {
     const clashes = preBisRewardClashes([pick(20536), pick(20534), pick(5)] as never, new Map([[8422, [20536, 20534, 20530]]]));
@@ -115,7 +134,7 @@ describe("preBisRuns", () => {
   const strath = dungeon(329, "Stratholme");
   const scholo = dungeon(289, "Scholomance");
   const want = (itemId: number, ways: PreBisWay[]) => ({ slot: `Slot ${itemId}`, itemId, name: `Item ${itemId}`, ways });
-  const quest: PreBisWay = { kind: "quest", questId: 7, title: "Q", level: 60, minLevel: 55, hasPage: true, reward: proofOf() };
+  const quest: PreBisWay = { kind: "quest", questId: 7, title: "Q", level: 60, minLevel: 55, hasPage: true, reward: proofOf(), raid: false };
   const chains = new Map([[7, [{ questId: 6, instanceId: 329 }, { questId: 7, instanceId: null }]]]) as never;
   const instances = new Map([[329, strath], [289, scholo]]);
   const recipe = { forName: "Robe", itemId: 90, name: "Pattern", ways: [boss(scholo), boss(dungeon(429, "Dire Maul"))] };
@@ -145,7 +164,7 @@ describe("preBisPlanView", () => {
     instanceId,
   });
   const temple = { ...dungeon(109, "Sunken Temple"), entrance: spot(50) };
-  const quest: PreBisWay = { kind: "quest", questId: 2, title: "Q2", level: 52, minLevel: 50, hasPage: true, reward: proofOf() };
+  const quest: PreBisWay = { kind: "quest", questId: 2, title: "Q2", level: 52, minLevel: 50, hasPage: true, reward: proofOf(), raid: false };
   const plan = {
     slots: [{ label: "Trinkets 1", pick: choice(7, [quest]), fallback: null, skipped: [] }],
     enchants: [],

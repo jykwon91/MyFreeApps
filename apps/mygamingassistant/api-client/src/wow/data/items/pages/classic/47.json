@@ -200,6 +200,7 @@
 "21999":{"quests":[9006,9013]},
 "22063":{"quests":[8907,8915]},
 "22255":{"instance":{"mobs":[["Warbringer Construct",53,54,0.0,230,""]],"more":0}},
+"22319":{"instance":{"mobs":[["Mor Grayhoof",60,60,20.0,229,"boss"]],"more":0}},
 "22511":{"quests":[9110]},
 "23023":{"instance":{"mobs":[["Gothik the Harvester",63,63,20.0,533,"boss"]],"more":0}}
 }}

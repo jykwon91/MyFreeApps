@@ -206,6 +206,7 @@
 "21664":{"instance":{"mobs":[["Fankriss the Unyielding",63,63,8.7,531,"boss"]],"more":0}},
 "22112":{"quests":[8951,9016]},
 "22240":{"instance":{"mobs":[["High Interrogator Gerstahn",52,52,25.0,230,"boss"]],"more":0}},
+"22304":{"instance":{"mobs":[["Isalien",60,60,16.7,429,"boss"]],"more":0}},
 "22496":{"quests":[9095]},
 "22688":{"quests":[9221,9223,9226,9227]},
 "22752":{"vendors":[[14753,"Illiyana Moonblaze","Silverwing Supply Officer",1440,"Fallen Sky Lake",61.5,83.9,"A",0,0]]}
