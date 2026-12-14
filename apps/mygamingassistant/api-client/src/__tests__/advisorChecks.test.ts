@@ -76,7 +76,7 @@ describe("gear", () => {
 const lead = (over: Partial<QuestLead> = {}): QuestLead => ({
   itemId: 2,
   proof: { provenance: "classic", detail: "" },
-  steps: [{ questId: 900, title: "A Quest", proof: { provenance: "classic", detail: "" }, minLevel: 50, giver: null, objectives: [], turnIn: null, instanceId: null, side: "N", classes: [] }],
+  steps: [{ questId: 900, title: "A Quest", proof: { provenance: "classic", detail: "" }, minLevel: 50, giver: null, objectives: [], turnIn: null, instanceId: null, side: "N", sideUnknown: false, classes: [] }],
   api: null,
   ...over,
 });

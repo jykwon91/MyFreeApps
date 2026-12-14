@@ -32,6 +32,7 @@ function apiStep(quest: ApiQuest): QuestLeadStep {
     turnIn: null,
     instanceId: null,
     side: quest.faction === null ? FACTION.neutral : FACTION[quest.faction],
+    sideUnknown: quest.faction === null,
     classes: quest.classes.flatMap((name) => characterClassId(name) ?? []),
   };
 }
@@ -54,7 +55,7 @@ export async function loadQuestLeads(upgrades: readonly GearUpgrade[], seeker: P
   const step = async (questId: number): Promise<QuestLeadStep | null> => {
     const { quest } = await loadQuestDetail(questId);
     if (!quest) return null;
-    return { ...preBisQuestStep(quest, seeker.faction, () => null, questProof(proofs, quest.id, null)), side: quest.side, classes: quest.classes };
+    return { ...preBisQuestStep(quest, seeker.faction, () => null, questProof(proofs, quest.id, null)), side: quest.side, sideUnknown: false, classes: quest.classes };
   };
   const line = async (questId: number): Promise<QuestLeadStep[]> => {
     const { quest } = await loadQuestDetail(questId);

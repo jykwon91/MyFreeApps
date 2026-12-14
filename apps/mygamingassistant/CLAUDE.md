@@ -2673,6 +2673,8 @@ enchants, missing recipes, skills and reputation. Web only (`screen-map.yaml`).
 - Generated data (all in `python -m scripts.wow_refresh`): `scripts.wow_professions.cooldowns`,
   `scripts.wow_quest_rewards.build` and `scripts.wow_profession_recipes.build` (Blizzard's Forever API).
 - A quest reward that only Classic data supports says so; raid quests not yet started share one flag.
+- A quest's side is Blizzard's requirement, else the Classic data's (its NPCs, `questSideFor`). With neither
+  (`sideUnknown`) the quest is still offered, and both its card and its raid-summary line say the faction isn't known.
 - Nothing is suggested unless it scores higher than the weaker worn piece in its slot (an empty slot counts as 0),
   pre-raid picks included (`lib/advisor/wornGear.ts`, `lib/preBis/coveredPicks.ts`). Use, proc and scripted effects
   (`lootAddon/itemEffects.json`) aren't scored: a suggestion that involves one says to compare in game, and a pre-raid

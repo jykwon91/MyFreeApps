@@ -8,7 +8,7 @@ import type { QuestLead } from "../wow/types/advisor/questLead";
 import type { QuestLeadStep } from "../wow/types/advisor/questLeadStep";
 
 const step = (questId: number, title: string, over: Partial<QuestLeadStep> = {}): QuestLeadStep => ({
-  questId, title, proof: { provenance: "classic", detail: "" }, minLevel: 50, giver: null, objectives: [], turnIn: null, instanceId: null, side: "N", classes: [],
+  questId, title, proof: { provenance: "classic", detail: "" }, minLevel: 50, giver: null, objectives: [], turnIn: null, instanceId: null, side: "N", sideUnknown: false, classes: [],
   ...over,
 });
 

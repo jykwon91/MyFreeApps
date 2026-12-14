@@ -36,7 +36,7 @@ const lead = (itemId: number): QuestLead => ({
   itemId,
   proof: { provenance: "classic", detail: "" },
   api: null,
-  steps: [{ questId: 900, title: "A Quest", proof: { provenance: "classic", detail: "" }, minLevel: 50, giver: null, objectives: [], turnIn: null, instanceId: null, side: "N", classes: [] }],
+  steps: [{ questId: 900, title: "A Quest", proof: { provenance: "classic", detail: "" }, minLevel: 50, giver: null, objectives: [], turnIn: null, instanceId: null, side: "N", sideUnknown: false, classes: [] }],
 });
 
 /** An Affliction warlock with the game files' items, the named items on the pre-raid plan's trinket slots. */
