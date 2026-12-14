@@ -2314,7 +2314,7 @@ route, for the chosen class, spec and faction. Logic in
   "Upgrade +X% over [item]" / "Downgrade" / "About the same" (within 5%,
   `SIDEGRADE_PCT`) / "your slot is empty" / "Can't use: ..." (armor type,
   Plate/Mail before 40, weapon proficiency, shields, relics, off-hand without
-  dual wield; since 1.14.0 also a tooltip "Classes:" list without yours, and any "Requires ..." line but a level
+  dual wield; since 1.15.0 also a tooltip "Classes:" list without yours, and any "Requires ..." line but a level
   that the client paints red, read down to the set name) plus tags (bind type, needs level, how effects and odd stats were counted).
   Since 1.6.0 there is no "Can't judge": every verdict is Upgrade / Downgrade / About the same.
   Since 1.7.0 the verdict says its weights and models are PvE (since 1.9.0 the "Scored for ..." line), and an entry
