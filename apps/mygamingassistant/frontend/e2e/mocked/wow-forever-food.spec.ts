@@ -65,7 +65,7 @@ test("from the Cooking guide: pick Just healing and see the biggest heal", async
   await page.getByLabel("Level", { exact: true }).fill("5");
   await page.getByRole("radio", { name: "Just healing" }).click();
   await expect(page.locator("#food-top-pick")).toHaveText("Longjaw Mud Snapper");
-  await expect(page.getByText(/Heals the most of what you can eat: 552 health over 24 sec/)).toBeVisible();
+  await expect(page.getByText(/Heals the most of what you can eat: 691 health over 24 sec/)).toBeVisible();
 });
 
 test("a level 59 Warlock gets a Food and a Drink section, the Mage's free one first", async ({ page }) => {

@@ -44,7 +44,8 @@ test("the Warlock pre-raid table: three items per slot, cloth only, with source 
   await expect(page.getByTestId("gear-slot-card")).toHaveCount(WARLOCK_CARDS);
 
   const chest = slotCard(page, "Chest");
-  const rows = chest.getByTestId("gear-item-row");
+  // The top list; level 60 epics with no known source sit apart, in a collapsed section of their own.
+  const rows = chest.locator("ol").getByTestId("gear-item-row");
   await expect(rows).toHaveCount(3);
   await expect(rows.first()).toContainText("Top pick");
   await expect(rows.nth(1)).toContainText("% of top pick");
