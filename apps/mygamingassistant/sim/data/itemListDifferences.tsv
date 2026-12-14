@@ -7,6 +7,7 @@ id	name	input	items.json, not in the sim data
 6335	Grizzled Boots	armor	62
 6447	Worn Turtle Shell Shield	armor	490
 6686	Tusken Helm	armor	188
+7348	Fletcher's Gloves	parry_rating	-15
 7750	Mantle of Woe	armor	35
 8198	Turtle Scale Bracers	armor	204
 9385	Archaic Defender	armor	

@@ -56,6 +56,10 @@ def test_stats_are_worded_in_the_client_units() -> None:
     assert record["missing"] == []
 
 
+def test_a_negative_stat_is_worded_with_one_sign() -> None:
+    assert _record(_sparse((14, -5000)))["effects"] == [["Equip", "-10 Parry Rating"]]
+
+
 def test_a_stat_the_engine_has_no_place_for_refuses_the_item() -> None:
     assert _record(_sparse((1, 5000)))["missing"] == ["Client stat 1 (+10) has no engine stat."]
 

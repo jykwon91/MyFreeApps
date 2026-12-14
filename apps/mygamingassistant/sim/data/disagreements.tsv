@@ -8,19 +8,6 @@ id	name	input	captured	client
 10781	Hakkari Breastplate	stamina	22	17
 10807	Kilt of the Atal'ai Prophet	healingPower	0	9
 10833	Horns of Eranikus	healingPower	0	11
-11623	Spritecaster Cape	healingPower	28	14
-11623	Spritecaster Cape	spellPower	28	14
-11632	Earthslag Shoulders	healingPower	20	11
-11632	Earthslag Shoulders	spellPower	20	11
-11633	Spiderfang Carapace	healingPower	26	13
-11633	Spiderfang Carapace	spellPower	26	13
-11746	Golem Skull Helm	defenseSkill	15	8
-11747	Flamestrider Robes	healingPower	40	20
-11747	Flamestrider Robes	spellPower	40	20
-11822	Omnicast Boots	healingPower	42	20
-11822	Omnicast Boots	spellPower	42	20
-11823	Luminary Kilt	healingPower	44	22
-11823	Luminary Kilt	spellPower	44	22
 11841	Senior Designer's Pantaloons	healingPower	40	37
 11865	Rancor Boots	agility	12	9
 11865	Rancor Boots	armor	52	47
@@ -40,8 +27,8 @@ id	name	input	captured	client
 12049	Splintsteel Armor	spirit	16	12
 12049	Splintsteel Armor	stamina	18	14
 12049	Splintsteel Armor	strength	12	9
-12061	Blade of Reckoning	attackPower	42	15
-12061	Blade of Reckoning	rangedAttackPower	42	15
+12061	Blade of Reckoning	attackPower	20	15
+12061	Blade of Reckoning	rangedAttackPower	20	15
 12061	Blade of Reckoning	stamina	8	6
 12061	Blade of Reckoning	weapon	66-123/2.4	60-112/2.4
 12062	Skilled Fighting Blade	stamina	7	0
@@ -49,15 +36,12 @@ id	name	input	captured	client
 12062	Skilled Fighting Blade	weaponSkill	4	1
 12185	Bloodsail Admiral's Hat	subclass	Cosmetic	
 12466	Dawnspire Cord	healingPower	0	18
-12602	Draconian Deflector	defenseSkill	20	10
 13216	Crown of the Penitent	armor	70	64
 13216	Crown of the Penitent	healingPower	0	10
 13216	Crown of the Penitent	intellect	26	20
 13216	Crown of the Penitent	manaPer5	7	6
 13216	Crown of the Penitent	spellPower	4	3
 13217	Band of the Penitent	stamina	10	0
-13340	Cape of the Black Baron	attackPower	40	20
-13340	Cape of the Black Baron	rangedAttackPower	40	20
 13397	Stoneskin Gargoyle Cape	armor	93	94
 13397	Stoneskin Gargoyle Cape	itemLevel	61	62
 13400	Vambraces of the Sadist	armor	270	274
@@ -65,19 +49,12 @@ id	name	input	captured	client
 13402	Timmy's Galoshes	agility	17	18
 13402	Timmy's Galoshes	armor	240	244
 13402	Timmy's Galoshes	itemLevel	59	60
-13405	Wailing Nightbane Pauldrons	defenseSkill	6	3
 13952	Iceblade Hacker	weapon	16-66/2	57-106/2
-14525	Boneclenched Gauntlets	defenseSkill	14	7
-14620	Deathbone Girdle	defenseSkill	18	9
-14621	Deathbone Sabatons	defenseSkill	20	10
-14622	Deathbone Gauntlets	defenseSkill	20	10
-14623	Deathbone Legguards	defenseSkill	26	13
-14624	Deathbone Chestplate	defenseSkill	34	17
-15413	Ornate Adamantium Breastplate	defenseSkill	20	10
-17713	Blackstone Ring	attackPower	40	20
-17713	Blackstone Ring	rangedAttackPower	40	20
-17714	Bracers of the Stone Princess	attackPower	58	28
-17714	Bracers of the Stone Princess	rangedAttackPower	58	28
+14620	Deathbone Girdle	manaPer5	4	0
+14621	Deathbone Sabatons	manaPer5	6	0
+14622	Deathbone Gauntlets	manaPer5	4	0
+14623	Deathbone Legguards	manaPer5	5	0
+14624	Deathbone Chestplate	manaPer5	5	0
 17741	Nature's Embrace	natureSpellPower	0	29
 17748	Vinerot Sandals	healingPower	0	18
 18383	Force Imbued Gauntlets	armor	478	538
@@ -87,10 +64,6 @@ id	name	input	captured	client
 20478	Sandstalker Breastplate	armor	365	485
 20534	Abyss Shard	classes		warlock
 21563	Don Rodrigo's Band	classes	mage,priest,warlock	
-22240	Greaves of Withering Despair	healingPower	22	11
-22240	Greaves of Withering Despair	spellPower	22	11
-22242	Verek's Leash	healingPower	22	11
-22242	Verek's Leash	spellPower	22	11
 22303	Ironweave Pants	armor	147	207
 226796	Feralheart Wristguards	armor	79	129
 270123	Ragnar's Favorite Hat	armor	128	117

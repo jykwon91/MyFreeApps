@@ -102,7 +102,7 @@ def build_record(
         elif stat_id in RESISTANCE_BY_STAT_ID:
             resistances[RESISTANCE_BY_STAT_ID[stat_id]] = amount
         elif stat_id in LINE_BY_STAT_ID:
-            lines.append(["Equip", LINE_BY_STAT_ID[stat_id].format(amount)])
+            lines.append(["Equip", LINE_BY_STAT_ID[stat_id].format(amount).replace("+-", "-")])
         else:
             missing.append(f"Client stat {stat_id} (+{amount}) has no engine stat.")
 

@@ -171,6 +171,8 @@ export interface Item {
    * ----------------------------------------------------------------------------
    */
   readonly styleStats: Readonly<Partial<Record<CombatStyleId, PartialStats>>>;
+  /** Hit or crit this item gives to some attacks only ("with ranged weapons"). */
+  readonly tableModifiers?: Readonly<Partial<Record<AttackTableKind, AbilityModifier>>>;
   readonly weapon?: ItemWeapon;
   readonly unmodelled: readonly UnmodelledEffect[];
   /**

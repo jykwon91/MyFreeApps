@@ -2665,7 +2665,7 @@
 [7341,"Cubic Zirconia Ring",1,20,0,"Finger",null,null,null,null,{},{},[],0,[],[]],
 [7342,"Silver Piffeny Band",1,30,0,"Finger",null,null,null,null,{},{},[],0,[],[]],
 [7344,"Torch of Holy Flame",2,33,0,"Held In Off-hand",null,null,null,null,{"spirit":5},{},[["Use","Decrease the armor of target by 50 for 1 min. (1 min cooldown)"]],0,[],[]],
-[7348,"Fletcher's Gloves",2,25,20,"Hands","Leather",null,53,null,{},{},[["Equip","+14 Critical Strike Rating"],["Equip","+-15 Parry Rating"]],0,[],[]],
+[7348,"Fletcher's Gloves",2,25,20,"Hands","Leather",null,53,null,{},{},[["Equip","+14 Critical Strike Rating"],["Equip","-15 Parry Rating"]],0,[],[]],
 [7349,"Herbalist's Gloves",2,27,22,"Hands","Leather",null,55,null,{},{},[["Equip","+5 Herbalism Skill"]],0,[],[]],
 [7350,"Disciple's Bracers",1,10,5,"Wrist","Cloth",null,8,null,{},{},[],0,[],[]],
 [7351,"Disciple's Boots",1,11,6,"Feet","Cloth",null,14,null,{},{},[],0,[],[]],

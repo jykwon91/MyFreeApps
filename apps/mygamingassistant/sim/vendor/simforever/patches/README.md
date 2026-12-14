@@ -5,7 +5,7 @@ replace `src` and apply them again.
 
 | Patch | What |
 |---|---|
-| `0001-client-items.patch` | Puts the Forever client's items under the captured ones, and fills captures that have no stats (`../../src/items/`) |
+| `0001-client-items.patch` | Puts the Forever client's items under the captured ones, fills captures that have no stats (`../../src/items/`), reads the client's flat stat sentences (melee, ranged and spell-only hit or crit go to those attack tables) and counts a stat once when a capture words it twice |
 
 To add one, edit `../src`, then from the repo root:
 
