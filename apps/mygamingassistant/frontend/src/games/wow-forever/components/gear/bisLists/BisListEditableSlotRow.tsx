@@ -2,6 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Button } from "@platform/ui";
 import ItemSearchBox from "@/games/wow-forever/components/compare/ItemSearchBox";
 import BisListSlotRow from "@/games/wow-forever/components/gear/bisLists/BisListSlotRow";
+import { OWNED_COPY } from "@mygamingassistant/api-client/wow/data/owned/ownedCopy";
 import { ownershipLabel } from "@mygamingassistant/api-client/wow/lib/owned/ownershipLabel";
 import { ownershipLocked } from "@mygamingassistant/api-client/wow/lib/owned/ownershipLocked";
 import type { OwnershipStatus } from "@mygamingassistant/api-client/wow/types/owned/ownershipStatus";
@@ -97,7 +98,7 @@ export default function BisListEditableSlotRow({
               <input
                 type="checkbox"
                 checked={obtained || locked}
-                aria-label={`I have it (${slot.label})`}
+                aria-label={OWNED_COPY.haveSlotLabel(slot.label)}
                 aria-describedby={statusId}
                 aria-disabled={locked || undefined}
                 onChange={() => {

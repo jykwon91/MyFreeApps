@@ -56,7 +56,7 @@ export default function RaidSupplies({ raid, rows, data, sources, ticks, owned }
         type="button"
         className="min-h-11 rounded-md border px-4 text-sm hover:bg-muted disabled:opacity-50"
         disabled={!rows.some(([id]) => supplyTickState(raid, id, owned, ticks.checked).checked)}
-        onClick={() => apply(supplyResetChanges(raid, rows, owned))}
+        onClick={() => apply(supplyResetChanges(raid, rows, owned, ticks.checked))}
       >
         Untick all for the next raid
       </button>

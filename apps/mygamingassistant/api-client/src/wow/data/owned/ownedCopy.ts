@@ -17,5 +17,13 @@ export const OWNED_COPY = {
   sources: "What you wear is from Blizzard, as of your last log out. Bags are only as new as the file.",
   otherClass: "Nothing is ticked for you on this page: it plans for a different class than your selected character.",
   staleSupplies: "This reading is old, so nothing is ticked for you: tick what you've packed.",
+  haveLabel: (name: string) => `I have ${name}`,
+  haveSlotLabel: (slot: string) => `I have it (${slot})`,
   suppliesStage: "Consumables (have some)",
+  noneInBags: "None in your bags",
+  inBags: (n: number) => `You have ${n} in your bags`,
+  inBank: (n: number) => `${n} in the bank, not packed`,
+  inMail: (n: number) => `${n} in the mail, not collected`,
+  fileUnreadable: "That file couldn't be read.",
+  fileRead: "File read. Your items are up to date with it.",
 } as const;

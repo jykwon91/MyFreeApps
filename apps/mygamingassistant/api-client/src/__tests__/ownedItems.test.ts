@@ -12,6 +12,7 @@ import { ownershipOf } from "../wow/lib/owned/ownershipOf";
 import { ownershipStatus } from "../wow/lib/owned/ownershipStatus";
 import { supplyAutoPacked } from "../wow/lib/owned/supplyAutoPacked";
 import { supplyHeldText } from "../wow/lib/owned/supplyHeldText";
+import { tickedWithSupplies } from "../wow/lib/raidPrep/tickedWithSupplies";
 import { supplyTickIds } from "../wow/lib/raidPrep/supplyTickIds";
 import { supplyTickState } from "../wow/lib/raidPrep/supplyTickState";
 import { supplyResetChanges } from "../wow/lib/raidPrep/supplyResetChanges";
@@ -75,8 +76,12 @@ describe("buildOwnedItems", () => {
     expect(buildOwnedItems({ ...input, now: NOW + 3 * 24 * HOUR }).bagsStale).toBe(true);
   });
 
-  it("treats a reading with an unreadable time as having none to show", () => {
-    expect(buildOwnedItems({ ...input, bags: { ...bags, savedAt: 1e20 } }).bagsSavedAt).toBeNull();
+  it("doesn't trust a reading whose time can't be read: no bags, nothing carried, nothing auto-ticked", () => {
+    const owned = buildOwnedItems({ ...input, bags: { ...bags, savedAt: 1e20 } });
+    expect(owned.state).toBe("no-bags");
+    expect(owned.bagsSavedAt).toBeNull();
+    expect(ownershipStatus(owned, 5634)).toBe("unknown");
+    expect(supplyAutoPacked(ownershipOf(owned, 13446), owned)).toBe(false);
   });
 });
 
@@ -215,8 +220,39 @@ describe("raid supplies: bags pack, bank and mail don't", () => {
     expect(supplyToggleChanges("onyxia", 18045, owned, mine)).toEqual({ off: ["onyxia:supply:18045"], on: [] });
   });
 
+  it("the merge the checklist counts from agrees with each row", () => {
+    const mine = new Set(["onyxia:supply:18045"]);
+    const merged = tickedWithSupplies("onyxia", rows, owned, mine);
+    for (const [id] of rows) {
+      expect(merged.has(supplyTickId("onyxia", id))).toBe(supplyTickState("onyxia", id, owned, mine).checked);
+    }
+    expect([...merged].sort()).toEqual(["onyxia:supply:13446", "onyxia:supply:18045"]);
+  });
+
+  it("a supply the player ticked that is also in the bags is theirs; toggling it unticks it for this reading", () => {
+    const mine = new Set(["onyxia:supply:13446"]);
+    expect(supplyTickState("onyxia", 13446, owned, mine)).toEqual({ checked: true, manual: true, auto: false });
+    const changes = supplyToggleChanges("onyxia", 13446, owned, mine);
+    expect(changes).toEqual({ off: ["onyxia:supply:13446"], on: [supplyUnpackedId("onyxia", 13446, bags.savedAt)] });
+    const after = new Set(changes.on);
+    expect(supplyTickState("onyxia", 13446, owned, after).checked).toBe(false);
+  });
+
+  it("writing a new 'not packed' drops the ones for older files of the same supply, and only that supply", () => {
+    const olderFile = supplyUnpackedId("onyxia", 13446, bags.savedAt - HOUR);
+    const otherSupply = supplyUnpackedId("onyxia", 5634, bags.savedAt - HOUR);
+    const otherRaid = supplyUnpackedId("molten_core", 13446, bags.savedAt - HOUR);
+    const stored = new Set([olderFile, otherSupply, otherRaid]);
+    expect(supplyToggleChanges("onyxia", 13446, owned, stored).off).toContain(olderFile);
+    expect(supplyToggleChanges("onyxia", 13446, owned, stored).off).not.toContain(otherSupply);
+    expect(supplyToggleChanges("onyxia", 13446, owned, stored).off).not.toContain(otherRaid);
+    expect(supplyResetChanges("onyxia", rows, owned, stored).off).toContain(olderFile);
+    expect(supplyResetChanges("onyxia", rows, owned, stored).off).toContain(otherSupply);
+    expect(supplyResetChanges("onyxia", rows, owned, stored).off).not.toContain(otherRaid);
+  });
+
   it("'untick all' clears the player's ticks and the bags' auto ticks", () => {
-    const { on, off } = supplyResetChanges("onyxia", rows, owned);
+    const { on, off } = supplyResetChanges("onyxia", rows, owned, none);
     expect(off).toHaveLength(4);
     expect(on).toEqual([supplyUnpackedId("onyxia", 13446, bags.savedAt)]);
     const after = new Set(on);

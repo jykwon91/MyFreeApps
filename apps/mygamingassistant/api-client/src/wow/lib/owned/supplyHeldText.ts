@@ -8,9 +8,9 @@ import type { OwnedItems } from "../../types/owned/ownedItems";
  */
 export function supplyHeldText(have: ItemOwnership, owned: Pick<OwnedItems, "state" | "bagsStale">): string | null {
   if (owned.state !== "ready") return null;
-  const parts = [have.bags > 0 ? `You have ${have.bags} in your bags` : "None in your bags"];
-  if (have.bank > 0) parts.push(`${have.bank} in the bank, not packed`);
-  if (have.mail > 0) parts.push(`${have.mail} in the mail, not collected`);
+  const parts = [have.bags > 0 ? OWNED_COPY.inBags(have.bags) : OWNED_COPY.noneInBags];
+  if (have.bank > 0) parts.push(OWNED_COPY.inBank(have.bank));
+  if (have.mail > 0) parts.push(OWNED_COPY.inMail(have.mail));
   if (owned.bagsStale && have.bags > 0) parts.push(OWNED_COPY.staleSupplies);
   return parts.join(" · ");
 }

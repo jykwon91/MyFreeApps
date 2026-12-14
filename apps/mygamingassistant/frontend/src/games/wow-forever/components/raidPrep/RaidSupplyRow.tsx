@@ -28,7 +28,7 @@ export default function RaidSupplyRow({ row, item, state, heldText, onToggle, co
     <li data-testid="raid-prep-supply" data-tier={tier} className="space-y-1 rounded-xl border bg-card p-3 text-sm">
       <div className="flex items-center gap-1">
         <label className="flex min-h-11 min-w-11 items-center">
-          <input type="checkbox" className="h-5 w-5" aria-label={`I have ${item.name}`} checked={state.checked} onChange={onToggle} />
+          <input type="checkbox" className="h-5 w-5" aria-label={OWNED_COPY.haveLabel(item.name)} checked={state.checked} onChange={onToggle} />
         </label>
         <ItemNameLink itemId={itemId} name={item.name} className="font-medium" withIcon />
       </div>

@@ -8,3 +8,5 @@ export const dutyTickId = (raid: RaidPrepKey, classId: WowClassId, key: string):
 export const supplyTickId = (raid: RaidPrepKey, itemId: number): string => `${raid}:supply:${itemId}`;
 /** "Not packed" for one supply, for the bags file written at `savedAt`: a newer file is judged afresh. */
 export const supplyUnpackedId = (raid: RaidPrepKey, itemId: number, savedAt: number): string => `${raid}:unpacked:${itemId}:${savedAt}`;
+/** Every "not packed" id of one supply, whichever bags file it was for. */
+export const supplyUnpackedPrefix = (raid: RaidPrepKey, itemId: number): string => `${raid}:unpacked:${itemId}:`;
