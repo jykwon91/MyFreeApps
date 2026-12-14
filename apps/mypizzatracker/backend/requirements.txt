@@ -61,7 +61,7 @@ colorama==0.4.6 ; sys_platform == 'win32'
     # via
     #   pytest
     #   qrcode
-cryptography==50.0.2
+cryptography==51.0.1
     # via
     #   mypizzatracker-backend
     #   platform-shared
