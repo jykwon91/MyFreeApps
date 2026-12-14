@@ -4,43 +4,35 @@ import GuildMemberLink from "@/games/wow-forever/components/guild/GuildMemberLin
 import ItemNameLink from "@/games/wow-forever/components/itemPages/ItemNameLink";
 import RecipeRef from "@/games/wow-forever/components/recipes/RecipeRef";
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
-import { GUILD_HELP_SELF_MADE } from "@mygamingassistant/api-client/wow/data/guild/guildHelpConfig";
+import { GUILD_HELP_SELF_MADE, GUILD_HELP_TEXT } from "@mygamingassistant/api-client/wow/data/guild/guildHelpConfig";
 import { professionIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIcons";
 import { formatCost } from "@mygamingassistant/api-client/wow/crafting/matPrices";
 import { guideProfession } from "@mygamingassistant/api-client/wow/lib/character/characterProfessions";
 import { upgradeGainLabel } from "@mygamingassistant/api-client/wow/lib/guild/upgradeGainLabel";
+import { matchReagentCost } from "@mygamingassistant/api-client/wow/lib/guild/matchReagentCost";
 import { recipeProfession } from "@mygamingassistant/api-client/wow/lib/recipes/recipeProfession";
 import type { AuctionPrices } from "@mygamingassistant/api-client/wow/types/auctionPrices";
+import type { GuildHelpPick } from "@mygamingassistant/api-client/wow/types/guild/guildHelpPick";
 import type { GuildMatch } from "@mygamingassistant/api-client/wow/types/guild/guildMatch";
 
 interface GuildMatchCardProps {
   match: GuildMatch;
   /** Null while prices are loading; undefined when prices aren't available. */
   prices: AuctionPrices | null | undefined;
-}
-
-/** The AH cost of all reagents for one craft (copper); null if any reagent has no price. */
-function totalReagentCost(match: GuildMatch, prices: AuctionPrices | null | undefined): number | null {
-  if (!prices) return null;
-  let total = 0;
-  for (const reagent of match.proposed.reagents) {
-    const price = prices.byId.get(reagent.id);
-    if (!price) return null; // unknown price — can't total
-    total += price.marketValue * reagent.count;
-  }
-  return total;
+  /** Set when a better option was passed over for the cost limit (its cost in copper, null when unknown). */
+  skippedBest?: GuildHelpPick["skippedBest"];
 }
 
 /**
  * One help opportunity card: who can help, who gets helped, what slot,
  * the enchant or crafted item, its reagents with per-item AH prices, and a cost estimate.
  */
-export default function GuildMatchCard({ match, prices }: GuildMatchCardProps) {
+export default function GuildMatchCard({ match, prices, skippedBest = null }: GuildMatchCardProps) {
   const { crafter, beneficiary, slot, worn, proposed, type, upgrade } = match;
 
   const guide = guideProfession(crafter.profession_id);
   const prof = recipeProfession(guide);
-  const cost = totalReagentCost(match, prices);
+  const cost = matchReagentCost(match, prices);
 
   const isGear = type === "gear";
   const selfMade = crafter.slug === beneficiary.slug;
@@ -129,6 +121,12 @@ export default function GuildMatchCard({ match, prices }: GuildMatchCardProps) {
             );
           })}
         </ul>
+      )}
+
+      {skippedBest && (
+        <p className="text-sm text-muted-foreground" data-testid="guild-match-skipped-best">
+          {skippedBest.cost === null ? GUILD_HELP_TEXT.maxCostReplacedUnknown : GUILD_HELP_TEXT.maxCostReplaced(formatCost(skippedBest.cost))}
+        </p>
       )}
 
       {/* Total cost */}

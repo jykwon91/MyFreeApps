@@ -38,6 +38,9 @@ export const MAIN_STATS: readonly StatKey[] = ["strength", "agility", "stamina",
 /** No item list (it failed to load): weapon speeds are unknown, so flat weapon damage isn't weighed. */
 export const NO_HELP_ITEMS: ReadonlyMap<number, ClientItem> = new Map();
 
+/** The most gold a cost limit can be (7 digits); the input and the URL both stop here. */
+export const MAX_COST_GOLD = 9_999_999;
+
 /** The Help each other tab's words. */
 export const GUILD_HELP_TEXT = {
   madeByLabel: "Made by",
@@ -50,6 +53,21 @@ export const GUILD_HELP_TEXT = {
   /** The chip that hides everyone below the level cap, so raid prep shows only the characters that will raid. */
   maxLevelOnly: "Level 60 only",
   madeByAnyone: "Anyone",
+  /** The Max cost control: the best option can be too dear to make, so a limit falls back to the next best. */
+  maxCostLabel: "Max cost (gold)",
+  maxCostHint: "Shows the best option that costs this much or less to make.",
+  maxCostClear: "Clear",
+  maxCostClearLabel: "Clear max cost",
+  maxCostRetry: "Retry",
+  maxCostRetrying: "Retrying…",
+  maxCostPricesLoading: "Loading prices to apply your limit…",
+  maxCostPricesUnavailable: "Prices are unavailable, so your cost limit isn't applied.",
+  maxCostHidden: (count: number) =>
+    `${count} ${count === 1 ? "option was" : "options were"} hidden because ${count === 1 ? "its" : "their"} price isn't known, so ${count === 1 ? "it" : "they"} can't be checked against your limit.`,
+  /** On a card whose best option was over the limit; `cost` is already formatted. */
+  maxCostReplaced: (cost: string) => `Best option costs ${cost} — this is the best within your limit.`,
+  maxCostNone: "Nothing here can be made within your cost limit.",
+  maxCostReplacedUnknown: "The best option has no known price — this is the best with a known price within your limit.",
   forLabel: "Help for",
   forEveryone: "Everyone",
   /** Above the cards when one crafter is picked. */
