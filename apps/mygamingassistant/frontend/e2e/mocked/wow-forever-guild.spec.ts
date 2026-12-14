@@ -1367,12 +1367,13 @@ test("help tab: a gear upgrade says what it's worth in the wearer's top stat, no
     members: [
       {
         slug: "tailor", name: "Tailor", surname: "", class_name: "Warrior", level: 60, equipped: [],
-        recipe_ability_ids: [55423], // → spell 1257368, Novice Arcanist's Sash (+3 Int, +4 spell power, +3 Sta)
+        // → spell 7636, Green Woolen Robe (+3 Int, +3 spell power); it doesn't bind on pickup, so it can change hands.
+        recipe_ability_ids: [4307],
         professions: [{ profession_id: 197, name: "Tailoring", skill: 100, max_skill: 300 }],
       },
       {
         slug: "arcane", name: "Arcane", surname: "", class_name: "Mage", level: 20, talents: [{ tree_id: 237, points: 15 }],
-        equipped: [{ slot: "WAIST", item_id: 3217, name: "Foreman Belt", item_level: 15, inventory_type: "WAIST", enchantments: [] }],
+        equipped: [{ slot: "CHEST", item_id: 2957, name: "Journeyman's Vest", item_level: 11, inventory_type: "CHEST", enchantments: [] }],
         recipe_ability_ids: [], professions: [],
       },
     ],
@@ -1381,7 +1382,7 @@ test("help tab: a gear upgrade says what it's worth in the wearer's top stat, no
 
   const card = page.getByTestId("guild-match-card");
   await expect(card).toHaveCount(1, { timeout: 10_000 });
-  await expect(card).toContainText("Novice Arcanist's Sash");
+  await expect(card).toContainText("Green Woolen Robe");
   await expect(card).toContainText(/Worth \+\d+ Spell damage & healing/);
   await expect(card).not.toContainText("%");
   await expect(page.getByTestId("help-weights-note")).toContainText("what it's worth in the wearer's top stat");
