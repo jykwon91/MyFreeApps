@@ -14,6 +14,7 @@ import {
   UserCircle,
   Users,
 } from "lucide-react";
+import { useSaveBrowserTimeZone } from "@myjobhunter/api-client/hooks/useSaveBrowserTimeZone";
 import { AppShell, RequireAuth, StepUpModal, useIsAuthenticated } from "@platform/ui";
 import { buildNav, buildBottomNav } from "@/constants/nav";
 import { signOut } from "@/lib/auth";
@@ -68,6 +69,7 @@ export default function RootLayout() {
   const navigate = useNavigate();
   const isAuthenticated = useIsAuthenticated();
   const { isSuperuser } = useIsSuperuser();
+  useSaveBrowserTimeZone({ enabled: isAuthenticated });
   const { data: currentUser } = useGetCurrentUserQuery(undefined, {
     skip: !isAuthenticated,
   });

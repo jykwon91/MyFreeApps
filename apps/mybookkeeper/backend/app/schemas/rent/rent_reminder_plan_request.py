@@ -8,8 +8,8 @@ from __future__ import annotations
 
 import datetime as _dt
 from decimal import Decimal
-from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
+from platform_shared.core.timezones import is_known_timezone
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 from app.core.rent_reminder_constants import (
@@ -57,10 +57,8 @@ class RentReminderPlanRequest(BaseModel):
     @field_validator("timezone")
     @classmethod
     def _check_timezone(cls, v: str) -> str:
-        try:
-            ZoneInfo(v)
-        except (ZoneInfoNotFoundError, ValueError) as exc:
-            raise ValueError("unknown timezone") from exc
+        if not is_known_timezone(v):
+            raise ValueError("unknown timezone")
         return v
 
     @field_validator("amount_override")

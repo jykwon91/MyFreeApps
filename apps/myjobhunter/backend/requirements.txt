@@ -306,8 +306,10 @@ typing-inspection==0.4.5
     #   fastapi
     #   pydantic
     #   pydantic-settings
-tzdata==2026.6 ; sys_platform == 'win32'
-    # via tzlocal
+tzdata==2026.6
+    # via
+    #   myjobhunter-backend
+    #   tzlocal
 tzlocal==5.4.5
     # via apscheduler
 urllib3==2.8.0

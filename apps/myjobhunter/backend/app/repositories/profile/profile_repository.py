@@ -12,6 +12,7 @@ from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm.attributes import flag_modified
 
 from app.models.profile.profile import Profile
 
@@ -27,6 +28,9 @@ _UPDATABLE_COLUMNS: frozenset[str] = frozenset({
     "summary",
     "timezone",
 })
+# Columns that say nothing about the candidate. ``updated_at`` marks job scores as out
+# of date, so a save of only these leaves it where it was.
+_NOT_ABOUT_THE_CANDIDATE: frozenset[str] = frozenset({"timezone"})
 
 
 async def get_by_id(db: AsyncSession, profile_id: uuid.UUID, user_id: uuid.UUID) -> Profile | None:
@@ -67,6 +71,9 @@ async def update(
     safe_fields = {k: v for k, v in updates.items() if k in _UPDATABLE_COLUMNS}
     for key, value in safe_fields.items():
         setattr(profile, key, value)
+    if safe_fields and safe_fields.keys() <= _NOT_ABOUT_THE_CANDIDATE:
+        # Writing the old value back stops the column's ``onupdate``.
+        flag_modified(profile, "updated_at")
     await db.flush()
     await db.refresh(profile)
     return profile

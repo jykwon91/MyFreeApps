@@ -41,7 +41,7 @@ apps/myjobhunter/
 ## Data Model (15 tables)
 
 ### Profile domain
-- `profiles` — 1:1 with users; resume metadata, salary prefs, locations, TOTP fields
+- `profiles` — 1:1 with users; resume metadata, salary prefs, locations, TOTP fields, `timezone` (IANA; the web app fills it in from the browser while empty)
 - `work_history` — past roles with bullet arrays
 - `education` — degrees, years, GPA
 - `skills` — name + years_experience + category; UNIQUE(user_id, lower(name))

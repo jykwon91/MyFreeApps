@@ -94,7 +94,7 @@ export function mockProfile(overrides: Partial<Profile> = {}): Profile {
     remote_preference: "any",
     seniority: null,
     summary: null,
-    timezone: null,
+    timezone: "America/Chicago",
     discovery_defaults: {},
     created_at: TIMESTAMP,
     updated_at: TIMESTAMP,

@@ -26,6 +26,9 @@ dependencies = [
     # See app/core/company_domain.py.
     "idna==3.22",
     "anyio==4.16.0",
+    # The IANA database. Debian's tzdata leaves out older names a browser may still
+    # send as its zone ("Asia/Calcutta"); zoneinfo reads those from this package.
+    "tzdata==2026.6",
     "minio==7.2.20",
     "platform-shared",
     "anthropic>=2.16.0",

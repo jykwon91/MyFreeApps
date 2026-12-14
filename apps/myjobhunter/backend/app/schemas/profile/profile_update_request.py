@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from decimal import Decimal
 
+from platform_shared.core.timezones import is_known_timezone
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.core.currency_code import CURRENCY_CODE_LENGTH, CurrencyCode
@@ -69,6 +70,13 @@ class ProfileUpdateRequest(BaseModel):
     def validate_seniority(cls, v: str | None) -> str | None:
         if v is not None and v not in _SENIORITY_VALUES:
             raise ValueError(f"seniority must be one of {sorted(_SENIORITY_VALUES)}")
+        return v
+
+    @field_validator("timezone")
+    @classmethod
+    def validate_timezone(cls, v: str | None) -> str | None:
+        if v is not None and not is_known_timezone(v):
+            raise ValueError("unknown timezone")
         return v
 
     def to_update_dict(self) -> dict[str, object]:
