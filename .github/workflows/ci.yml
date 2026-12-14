@@ -152,7 +152,9 @@ jobs:
           # GHSA-3g3m-2fjr-6pw4 (glob) and GHSA-g3hv-75wg-m249 (minimatch): reached through
           # @expo/cli, which is developer and CI tooling only. Their fixes are major versions
           # Expo hasn't adopted. Tracked in #1489.
-          allow-ghsas: GHSA-wj6h-64fc-37mp, GHSA-3g3m-2fjr-6pw4, GHSA-g3hv-75wg-m249
+          # GHSA-c859-jr93-m5j4 (minimatch.escape): same minimatch 10.x, reached only through
+          # eslint, jest and @expo/fingerprint (dev and CI tooling); the fix is 11.0.8. Also #1489.
+          allow-ghsas: GHSA-wj6h-64fc-37mp, GHSA-3g3m-2fjr-6pw4, GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4
 
   # Only the languages whose files changed; the full scan of both stays on push to main
   # and the weekly schedule (codeql.yml). `[]` is the only skip: an empty output runs both.
