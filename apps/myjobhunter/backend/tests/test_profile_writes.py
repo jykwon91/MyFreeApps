@@ -154,6 +154,34 @@ class TestProfile:
             )
         assert resp.status_code == 422, resp.text
 
+    @pytest.mark.parametrize("zone", ["America/Chicago", "Asia/Calcutta", "UTC"])
+    @pytest.mark.asyncio
+    async def test_patch_profile_saves_a_browser_timezone(self, user_factory, as_user, zone: str) -> None:
+        user = await user_factory()
+        async with await as_user(user) as authed:
+            resp = await authed.patch("/profile", json={"timezone": zone})
+        assert resp.status_code == 200, resp.text
+        assert resp.json()["timezone"] == zone
+
+    @pytest.mark.asyncio
+    async def test_only_a_change_about_the_candidate_advances_updated_at(self, user_factory, as_user) -> None:
+        """``updated_at`` marks job scores as out of date; the automatic time-zone save must not."""
+        user = await user_factory()
+        async with await as_user(user) as authed:
+            before = (await authed.get("/profile")).json()["updated_at"]
+            zone_only = await authed.patch("/profile", json={"timezone": "America/Chicago"})
+            with_summary = await authed.patch("/profile", json={"timezone": "America/Denver", "summary": "Engineer"})
+        assert zone_only.json()["updated_at"] == before
+        assert with_summary.json()["updated_at"] != before
+
+    @pytest.mark.parametrize("zone", ["", "America", "Not/AZone", "../etc/passwd", "Etc/Unknown"])
+    @pytest.mark.asyncio
+    async def test_patch_profile_rejects_unknown_timezone(self, user_factory, as_user, zone: str) -> None:
+        user = await user_factory()
+        async with await as_user(user) as authed:
+            resp = await authed.patch("/profile", json={"timezone": zone})
+        assert resp.status_code == 422, resp.text
+
 
 # ---------------------------------------------------------------------------
 # Work history
