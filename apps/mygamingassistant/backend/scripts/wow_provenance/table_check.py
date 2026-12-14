@@ -9,18 +9,23 @@ this does not make.
 from __future__ import annotations
 
 import json
+import logging
 import time
 import urllib.error
 import urllib.request
 from datetime import date
 from pathlib import Path
 
+from scripts.retry_wait import retry_wait_seconds
 from scripts.wow_paths import WOW_DATA_DIR
+
+logger = logging.getLogger(__name__)
 
 TABLE_CHECK_NAME = "provenance/foreverTableCheck.json"
 USER_AGENT = "MyGamingAssistant provenance check (github.com/jykwon91/MyFreeApps)"
 RETRIES = 3
 RETRY_WAIT_SECONDS = 5
+BODY_LOG_BYTES = 300
 RETRYABLE = frozenset({429, 500, 502, 503, 504})
 DB2_URL = "https://wago.tools/db2/{table}/csv?build={build}&branch={branch}"
 
@@ -33,7 +38,10 @@ EXPECTED_PRESENT = (
 
 
 def table_exists(table: str, build: str, branch: str) -> bool:
-    """True when wago serves the table; False on its "Table not found" answer. A 429 or 5xx is retried, anything else is an error."""
+    """True when wago serves the table; False on its "Table not found" answer.
+
+    A 429 or 5xx, a dropped connection and a timeout are retried (a 429 waits as long as Retry-After says); anything else is an error.
+    """
     request = urllib.request.Request(DB2_URL.format(table=table, build=build, branch=branch), headers={"User-Agent": USER_AGENT})
     for attempt in range(1, RETRIES + 1):
         try:
@@ -41,12 +49,19 @@ def table_exists(table: str, build: str, branch: str) -> bool:
                 response.read(1)
                 return True
         except urllib.error.HTTPError as error:
-            if error.code == 400 and b"not found" in error.read().lower():
+            body = error.read(BODY_LOG_BYTES)
+            if error.code == 400 and b"not found" in body.lower():
                 return False
-            if error.code in RETRYABLE and attempt < RETRIES:
-                time.sleep(RETRY_WAIT_SECONDS * attempt)
-                continue
-            raise SystemExit(f"{table}: wago.tools answered {error.code}") from error
+            logger.warning("wago.tools %s attempt %d: HTTP %d %s", table, attempt, error.code, body.decode("utf-8", "replace"))
+            if error.code not in RETRYABLE:
+                raise SystemExit(f"{table}: wago.tools answered {error.code}: {body.decode('utf-8', 'replace')}") from error
+            if attempt == RETRIES:
+                raise SystemExit(f"{table}: wago.tools still answered {error.code} after {RETRIES} tries: {body.decode('utf-8', 'replace')}") from error
+            time.sleep(retry_wait_seconds(error.headers.get("Retry-After"), attempt, RETRY_WAIT_SECONDS))
+        except (urllib.error.URLError, TimeoutError) as error:
+            if attempt == RETRIES:
+                raise SystemExit(f"{table}: wago.tools unreachable after {RETRIES} tries: {error}") from error
+            time.sleep(retry_wait_seconds(None, attempt, RETRY_WAIT_SECONDS))
     raise AssertionError("unreachable")
 
 
@@ -54,8 +69,9 @@ def check_tables(build: str, branch: str, on: date) -> dict[str, object]:
     found, missing = [], []
     for table in sorted(set(EXPECTED_ABSENT) | set(EXPECTED_PRESENT)):
         (found if table_exists(table, build, branch) else missing).append(table)
-    if "ItemSparse" not in found:
-        raise SystemExit("wago.tools has no ItemSparse for this build: the answers below would mean nothing")
+    gone = sorted(set(EXPECTED_PRESENT) - set(found))
+    if gone:
+        raise SystemExit(f"wago.tools has no {', '.join(gone)} for build {build}: these back facts the site must not call \"no source\", so the answers would mean nothing")
     return {"branch": branch, "build": build, "checkedOn": on.isoformat(), "tablesNotFound": missing, "tablesFound": found}
 
 
@@ -66,6 +82,9 @@ def write_table_check(build: str, branch: str, on: date, data_dir: Path = WOW_DA
     record = check_tables(build, branch, on)
     if target.exists():
         committed = json.loads(target.read_text(encoding="utf-8"))
+        lost = sorted(set(committed["tablesFound"]) - set(record["tablesFound"])) if committed["build"] == build else []
+        if lost:
+            raise SystemExit(f"{TABLE_CHECK_NAME} is not overwritten: build {build} had {', '.join(lost)} when it was last checked and wago.tools no longer serves them")
         if {k: v for k, v in committed.items() if k != "checkedOn"} == {k: v for k, v in record.items() if k != "checkedOn"}:
             return committed
     target.parent.mkdir(parents=True, exist_ok=True)

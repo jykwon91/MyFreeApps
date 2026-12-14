@@ -225,14 +225,14 @@ def test_check_record_writes_the_newest_build_the_table_check_and_the_provenance
     refresh_file.parent.mkdir(parents=True)
     write_data_refresh(refresh_file, build="1.60.1.70999", on=date(2026, 11, 9))
     monkeypatch.setattr(refresh, "APP_DIR", tmp_path)
-    monkeypatch.setattr(refresh, "fetch_builds", lambda: {sources.WAGO_BRANCH: [{"version": "1.60.1.71346", "created_at": "2026-12-09 00:58:07"}]})
+    monkeypatch.setattr(refresh, "fetch_builds", lambda: {sources.WAGO_BRANCH: [{"version": "1.60.1.71500", "created_at": "2026-12-09 00:58:07"}]})
     steps: list[str] = []
     monkeypatch.setattr(refresh, "write_table_check", lambda build, *_args: steps.append(f"table check {build}"))
     monkeypatch.setattr(refresh, "write_record", lambda: steps.append("provenance record"))
 
     assert refresh.check(record=True) == refresh.EXIT_NEW_BUILD
-    assert json.loads(refresh_file.read_text(encoding="utf-8"))["newestKnownBuild"] == "1.60.1.71346"
-    assert steps == ["table check 1.60.1.71346", "provenance record"]
+    assert json.loads(refresh_file.read_text(encoding="utf-8"))["newestKnownBuild"] == "1.60.1.71500"
+    assert steps == ["table check 1.60.1.71500", "provenance record"]
 
     steps.clear()
     refresh.check(record=False)

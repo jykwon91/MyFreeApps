@@ -1,12 +1,12 @@
 {
   "generatedBy": "python -m scripts.wow_provenance",
-  "pinnedClientBuild": "1.60.1.71037",
-  "pinnedRefreshedOn": "2026-11-23",
-  "newestKnownClientBuild": "1.60.1.71346",
-  "newestKnownOn": "2026-12-09",
+  "pinnedClientBuild": "1.60.1.71346",
+  "pinnedRefreshedOn": "2026-12-14",
+  "newestKnownClientBuild": "1.60.1.71427",
+  "newestKnownOn": "2026-12-14",
   "foreverTableCheck": {
     "branch": "wowf",
-    "build": "1.60.1.71346",
+    "build": "1.60.1.71427",
     "checkedOn": "2026-12-14",
     "tablesNotFound": [
       "JournalEncounter",
@@ -33,7 +33,7 @@
       "files": 1,
       "source": "Forever client",
       "role": "primary",
-      "builtFrom": "1.60.1.71037",
+      "builtFrom": "1.60.1.71346",
       "builtFromBasis": "refresh pin",
       "verifiedAgainst": null
     },
@@ -90,7 +90,7 @@
       "files": 1,
       "source": "Forever client",
       "role": "primary",
-      "builtFrom": "1.60.1.71037",
+      "builtFrom": "1.60.1.71346",
       "builtFromBasis": "file",
       "verifiedAgainst": null
     },
@@ -99,7 +99,7 @@
       "files": 1,
       "source": "Forever client",
       "role": "primary",
-      "builtFrom": "1.60.1.71037",
+      "builtFrom": "1.60.1.71346",
       "builtFromBasis": "file",
       "verifiedAgainst": null,
       "sourceNote": "item differences between the Forever and Classic Era clients, diffed by the changes generator"
@@ -109,7 +109,7 @@
       "files": 1,
       "source": "Forever client",
       "role": "primary",
-      "builtFrom": "1.60.1.71037",
+      "builtFrom": "1.60.1.71346",
       "builtFromBasis": "file",
       "verifiedAgainst": null,
       "sourceNote": "items new in Forever, diffed against the Classic Era client by the changes generator"
@@ -119,7 +119,7 @@
       "files": 1,
       "source": "Forever client",
       "role": "primary",
-      "builtFrom": "1.60.1.71037",
+      "builtFrom": "1.60.1.71346",
       "builtFromBasis": "file",
       "verifiedAgainst": null,
       "sourceNote": "quest differences between the Forever and Classic Era clients, diffed by the changes generator"
@@ -129,7 +129,7 @@
       "files": 1,
       "source": "Forever client",
       "role": "primary",
-      "builtFrom": "1.60.1.71037",
+      "builtFrom": "1.60.1.71346",
       "builtFromBasis": "file",
       "verifiedAgainst": null,
       "sourceNote": "zone differences between the Forever and Classic Era clients, diffed by the changes generator"
@@ -139,7 +139,7 @@
       "files": 1,
       "source": "Forever client",
       "role": "primary",
-      "builtFrom": "1.60.1.71037",
+      "builtFrom": "1.60.1.71346",
       "builtFromBasis": "refresh pin",
       "verifiedAgainst": null,
       "sourceNote": "written by the professions generator from the client's recipe tables"
@@ -149,7 +149,7 @@
       "files": 1,
       "source": "Forever client",
       "role": "primary",
-      "builtFrom": "1.60.1.71037",
+      "builtFrom": "1.60.1.71346",
       "builtFromBasis": "refresh pin",
       "verifiedAgainst": null,
       "sourceNote": "written by the professions generator from the client's recipe tables"
@@ -169,7 +169,7 @@
       "files": 1,
       "source": "Forever client",
       "role": "primary",
-      "builtFrom": "1.60.1.71037",
+      "builtFrom": "1.60.1.71346",
       "builtFromBasis": "file",
       "verifiedAgainst": null
     },
@@ -188,7 +188,7 @@
       "files": 1,
       "source": "Forever client",
       "role": "primary",
-      "builtFrom": "1.60.1.71037",
+      "builtFrom": "1.60.1.71346",
       "builtFromBasis": "file",
       "verifiedAgainst": null
     },
@@ -197,7 +197,7 @@
       "files": 1,
       "source": "Forever client",
       "role": "primary",
-      "builtFrom": "1.60.1.71037",
+      "builtFrom": "1.60.1.71346",
       "builtFromBasis": "refresh pin",
       "verifiedAgainst": null,
       "sourceNote": "dungeon journal art ids from the client"
@@ -207,7 +207,7 @@
       "files": 1,
       "source": "Forever client",
       "role": "primary",
-      "builtFrom": "1.60.1.71037",
+      "builtFrom": "1.60.1.71346",
       "builtFromBasis": "refresh pin",
       "verifiedAgainst": null
     },
@@ -264,7 +264,7 @@
       "files": 1,
       "source": "Forever client",
       "role": "primary",
-      "builtFrom": "1.60.1.71037",
+      "builtFrom": "1.60.1.71346",
       "builtFromBasis": "file",
       "verifiedAgainst": null
     },
@@ -273,7 +273,7 @@
       "files": 1,
       "source": "In-game capture",
       "role": "primary",
-      "builtFrom": "1.60.1.71037",
+      "builtFrom": "1.60.1.71346",
       "builtFromBasis": "file",
       "verifiedAgainst": null
     },
@@ -291,17 +291,17 @@
       "files": 1,
       "source": "Forever client",
       "role": "primary",
-      "builtFrom": "1.60.1.71037",
+      "builtFrom": "1.60.1.71346",
       "builtFromBasis": "file",
       "verifiedAgainst": {
         "against": "Blizzard Game Data API, static-forever-us, /data/wow/item/{id}",
         "apiBuild": "1.60.1.70399",
-        "verifiedOn": "2026-12-13",
+        "verifiedOn": "2026-12-14",
         "fields": [
           "name",
           "slot"
         ],
-        "checked": 992
+        "checked": 1000
       }
     },
     {
@@ -309,7 +309,7 @@
       "files": 1,
       "source": "Forever client",
       "role": "primary",
-      "builtFrom": "1.60.1.71037",
+      "builtFrom": "1.60.1.71346",
       "builtFromBasis": "refresh pin",
       "verifiedAgainst": null
     },
@@ -361,7 +361,7 @@
       "files": 1,
       "source": "Forever client",
       "role": "primary",
-      "builtFrom": "1.60.1.71037",
+      "builtFrom": "1.60.1.71346",
       "builtFromBasis": "refresh pin",
       "verifiedAgainst": null
     },
@@ -370,7 +370,7 @@
       "files": 1,
       "source": "Forever client",
       "role": "primary",
-      "builtFrom": "1.60.1.71037",
+      "builtFrom": "1.60.1.71346",
       "builtFromBasis": "refresh pin",
       "verifiedAgainst": null
     },
@@ -394,7 +394,7 @@
       "files": 1,
       "source": "Forever client",
       "role": "primary",
-      "builtFrom": "1.60.1.71037",
+      "builtFrom": "1.60.1.71346",
       "builtFromBasis": "file",
       "verifiedAgainst": null
     },
@@ -433,7 +433,7 @@
       "files": 1,
       "source": "Forever client",
       "role": "primary",
-      "builtFrom": "1.60.1.71037",
+      "builtFrom": "1.60.1.71346",
       "builtFromBasis": "file",
       "verifiedAgainst": null
     },
@@ -442,7 +442,7 @@
       "files": 1,
       "source": "Forever client",
       "role": "primary",
-      "builtFrom": "1.60.1.71037",
+      "builtFrom": "1.60.1.71346",
       "builtFromBasis": "file",
       "verifiedAgainst": null,
       "sourceNote": "the client build the icon pictures were cut from"
@@ -452,7 +452,7 @@
       "files": 1,
       "source": "Forever client",
       "role": "primary",
-      "builtFrom": "1.60.1.71037",
+      "builtFrom": "1.60.1.71346",
       "builtFromBasis": "file",
       "verifiedAgainst": null
     },
@@ -471,7 +471,7 @@
       "files": 1,
       "source": "Forever client",
       "role": "primary",
-      "builtFrom": "1.60.1.71037",
+      "builtFrom": "1.60.1.71346",
       "builtFromBasis": "file",
       "verifiedAgainst": null
     },
@@ -480,7 +480,7 @@
       "files": 1,
       "source": "Forever client",
       "role": "primary",
-      "builtFrom": "1.60.1.71037",
+      "builtFrom": "1.60.1.71346",
       "builtFromBasis": "file",
       "verifiedAgainst": null
     },
@@ -489,12 +489,12 @@
       "files": 1,
       "source": "Forever client",
       "role": "primary",
-      "builtFrom": "1.60.1.71037",
+      "builtFrom": "1.60.1.71346",
       "builtFromBasis": "file",
       "verifiedAgainst": {
         "against": "Blizzard Game Data API, static-forever-us, /data/wow/item/{id}",
         "apiBuild": "1.60.1.70399",
-        "verifiedOn": "2026-12-13",
+        "verifiedOn": "2026-12-14",
         "fields": [
           "armor",
           "itemLevel",
@@ -505,7 +505,7 @@
           "stats",
           "weapon"
         ],
-        "checked": 10492
+        "checked": 10889
       }
     },
     {
@@ -513,12 +513,12 @@
       "files": 1,
       "source": "Forever client",
       "role": "primary",
-      "builtFrom": "1.60.1.71037",
+      "builtFrom": "1.60.1.71346",
       "builtFromBasis": "file",
       "verifiedAgainst": {
         "against": "Blizzard Game Data API, static-forever-us, /data/wow/item/{id}",
         "apiBuild": "1.60.1.70399",
-        "verifiedOn": "2026-12-13",
+        "verifiedOn": "2026-12-14",
         "fields": [
           "armor",
           "name",
@@ -528,7 +528,7 @@
           "requiredLevel",
           "slot"
         ],
-        "checked": 55
+        "checked": 56
       }
     },
     {
@@ -536,16 +536,16 @@
       "files": 64,
       "source": "Forever client",
       "role": "primary",
-      "builtFrom": "1.60.1.71037",
+      "builtFrom": "1.60.1.71346",
       "builtFromBasis": "file",
       "verifiedAgainst": {
         "against": "Blizzard Game Data API, static-forever-us, /data/wow/item/{id}",
         "apiBuild": "1.60.1.70399",
-        "verifiedOn": "2026-12-13",
+        "verifiedOn": "2026-12-14",
         "fields": [
           "price"
         ],
-        "checked": 9285
+        "checked": 9682
       }
     },
     {
@@ -580,7 +580,7 @@
       "files": 1,
       "source": "Forever client",
       "role": "primary",
-      "builtFrom": "1.60.1.71037",
+      "builtFrom": "1.60.1.71346",
       "builtFromBasis": "file",
       "verifiedAgainst": null
     },
@@ -589,7 +589,7 @@
       "files": 1,
       "source": "Forever client",
       "role": "primary",
-      "builtFrom": "1.60.1.71037",
+      "builtFrom": "1.60.1.71346",
       "builtFromBasis": "refresh pin",
       "verifiedAgainst": null
     },
@@ -618,7 +618,7 @@
       "files": 1,
       "source": "Forever client",
       "role": "primary",
-      "builtFrom": "1.60.1.71037",
+      "builtFrom": "1.60.1.71346",
       "builtFromBasis": "file",
       "verifiedAgainst": null
     },
@@ -646,7 +646,7 @@
       "files": 1,
       "source": "Forever client",
       "role": "primary",
-      "builtFrom": "1.60.1.71037",
+      "builtFrom": "1.60.1.71346",
       "builtFromBasis": "refresh pin",
       "verifiedAgainst": null
     },
@@ -655,7 +655,7 @@
       "files": 1,
       "source": "Forever client",
       "role": "primary",
-      "builtFrom": "1.60.1.71037",
+      "builtFrom": "1.60.1.71346",
       "builtFromBasis": "refresh pin",
       "verifiedAgainst": null
     },
@@ -733,7 +733,7 @@
       "files": 1,
       "source": "Forever client",
       "role": "primary",
-      "builtFrom": "1.60.1.71037",
+      "builtFrom": "1.60.1.71346",
       "builtFromBasis": "refresh pin",
       "verifiedAgainst": null
     },
@@ -742,7 +742,7 @@
       "files": 1,
       "source": "Forever client",
       "role": "primary",
-      "builtFrom": "1.60.1.71037",
+      "builtFrom": "1.60.1.71346",
       "builtFromBasis": "refresh pin",
       "verifiedAgainst": null
     },
@@ -751,7 +751,7 @@
       "files": 1,
       "source": "Forever client",
       "role": "primary",
-      "builtFrom": "1.60.1.71037",
+      "builtFrom": "1.60.1.71346",
       "builtFromBasis": "refresh pin",
       "verifiedAgainst": null
     },
@@ -760,7 +760,7 @@
       "files": 1,
       "source": "Forever client",
       "role": "primary",
-      "builtFrom": "1.60.1.71037",
+      "builtFrom": "1.60.1.71346",
       "builtFromBasis": "refresh pin",
       "verifiedAgainst": null
     },
@@ -769,7 +769,7 @@
       "files": 1,
       "source": "Forever client",
       "role": "primary",
-      "builtFrom": "1.60.1.71037",
+      "builtFrom": "1.60.1.71346",
       "builtFromBasis": "refresh pin",
       "verifiedAgainst": null
     },
@@ -778,7 +778,7 @@
       "files": 1,
       "source": "Forever client",
       "role": "primary",
-      "builtFrom": "1.60.1.71037",
+      "builtFrom": "1.60.1.71346",
       "builtFromBasis": "refresh pin",
       "verifiedAgainst": null,
       "sourceNote": "recipe items from the client's item tables"
@@ -788,7 +788,7 @@
       "files": 1,
       "source": "Forever client",
       "role": "primary",
-      "builtFrom": "1.60.1.71037",
+      "builtFrom": "1.60.1.71346",
       "builtFromBasis": "refresh pin",
       "verifiedAgainst": null
     },
@@ -832,7 +832,7 @@
       "files": 1,
       "source": "Forever client",
       "role": "primary",
-      "builtFrom": "1.60.1.71037",
+      "builtFrom": "1.60.1.71346",
       "builtFromBasis": "file",
       "verifiedAgainst": null,
       "sourceNote": "a search index of the client's quests"
@@ -842,7 +842,7 @@
       "files": 1,
       "source": "Forever client",
       "role": "primary",
-      "builtFrom": "1.60.1.71037",
+      "builtFrom": "1.60.1.71346",
       "builtFromBasis": "file",
       "verifiedAgainst": null
     },
@@ -851,7 +851,7 @@
       "files": 1,
       "source": "In-game capture",
       "role": "primary",
-      "builtFrom": "1.60.1.71037",
+      "builtFrom": "1.60.1.71346",
       "builtFromBasis": "file",
       "verifiedAgainst": null
     },
@@ -869,7 +869,7 @@
       "files": 1,
       "source": "Forever client",
       "role": "primary",
-      "builtFrom": "1.60.1.71037",
+      "builtFrom": "1.60.1.71346",
       "builtFromBasis": "file",
       "verifiedAgainst": null
     },
@@ -894,12 +894,12 @@
       "files": 1,
       "source": "Forever client",
       "role": "primary",
-      "builtFrom": "1.60.1.70399, 1.60.1.71037",
+      "builtFrom": "1.60.1.70399, 1.60.1.71346",
       "builtFromBasis": "file",
       "verifiedAgainst": {
         "against": "Blizzard Game Data API, static-forever-us, /data/wow/item/{id}",
         "apiBuild": "1.60.1.70399",
-        "verifiedOn": "2026-12-13",
+        "verifiedOn": "2026-12-14",
         "fields": [
           "name"
         ],
@@ -947,7 +947,7 @@
       "files": 1,
       "source": "Forever client",
       "role": "primary",
-      "builtFrom": "1.60.1.71037",
+      "builtFrom": "1.60.1.71346",
       "builtFromBasis": "file",
       "verifiedAgainst": null
     },
@@ -1046,7 +1046,7 @@
       "files": 1,
       "source": "Forever client",
       "role": "primary",
-      "builtFrom": "1.60.1.71037",
+      "builtFrom": "1.60.1.71346",
       "builtFromBasis": "file",
       "verifiedAgainst": null
     },
@@ -1055,7 +1055,7 @@
       "files": 1,
       "source": "Forever client",
       "role": "primary",
-      "builtFrom": "1.60.1.71037",
+      "builtFrom": "1.60.1.71346",
       "builtFromBasis": "file",
       "verifiedAgainst": null
     },
@@ -1064,7 +1064,7 @@
       "files": 1,
       "source": "Forever client",
       "role": "primary",
-      "builtFrom": "1.60.1.71037",
+      "builtFrom": "1.60.1.71346",
       "builtFromBasis": "file",
       "verifiedAgainst": null
     },
@@ -1073,7 +1073,7 @@
       "files": 1,
       "source": "Forever client",
       "role": "primary",
-      "builtFrom": "1.60.1.71037",
+      "builtFrom": "1.60.1.71346",
       "builtFromBasis": "file",
       "verifiedAgainst": null
     },
@@ -1082,7 +1082,7 @@
       "files": 1,
       "source": "Forever client",
       "role": "primary",
-      "builtFrom": "1.60.1.71037",
+      "builtFrom": "1.60.1.71346",
       "builtFromBasis": "file",
       "verifiedAgainst": null
     },
@@ -1091,7 +1091,7 @@
       "files": 1,
       "source": "Forever client",
       "role": "primary",
-      "builtFrom": "1.60.1.71037",
+      "builtFrom": "1.60.1.71346",
       "builtFromBasis": "file",
       "verifiedAgainst": null
     },
@@ -1100,7 +1100,7 @@
       "files": 1,
       "source": "Forever client",
       "role": "primary",
-      "builtFrom": "1.60.1.71037",
+      "builtFrom": "1.60.1.71346",
       "builtFromBasis": "file",
       "verifiedAgainst": null
     },
@@ -1109,7 +1109,7 @@
       "files": 1,
       "source": "Forever client",
       "role": "primary",
-      "builtFrom": "1.60.1.71037",
+      "builtFrom": "1.60.1.71346",
       "builtFromBasis": "file",
       "verifiedAgainst": null
     },
@@ -1118,7 +1118,7 @@
       "files": 1,
       "source": "Forever client",
       "role": "primary",
-      "builtFrom": "1.60.1.71037",
+      "builtFrom": "1.60.1.71346",
       "builtFromBasis": "file",
       "verifiedAgainst": null
     },
@@ -1305,12 +1305,12 @@
       "files": 1,
       "source": "Forever client",
       "role": "primary",
-      "builtFrom": "1.60.1.71037",
+      "builtFrom": "1.60.1.71346",
       "builtFromBasis": "file",
       "verifiedAgainst": {
         "against": "Blizzard Game Data API, static-forever-us, /data/wow/item/{id}",
         "apiBuild": "1.60.1.70399",
-        "verifiedOn": "2026-12-13",
+        "verifiedOn": "2026-12-14",
         "fields": [
           "price",
           "reputation"
@@ -1323,7 +1323,7 @@
       "files": 1,
       "source": "verification record",
       "role": "primary",
-      "builtFrom": "1.60.1.70399, 1.60.1.71037",
+      "builtFrom": "1.60.1.70399, 1.60.1.71346",
       "builtFromBasis": "file",
       "verifiedAgainst": null
     },
@@ -1332,7 +1332,7 @@
       "files": 1,
       "source": "verification record",
       "role": "primary",
-      "builtFrom": "1.60.1.70399, 1.60.1.71037",
+      "builtFrom": "1.60.1.70399, 1.60.1.71346",
       "builtFromBasis": "file",
       "verifiedAgainst": null
     },
@@ -1341,7 +1341,7 @@
       "files": 1,
       "source": "verification record",
       "role": "primary",
-      "builtFrom": "1.60.1.70399, 1.60.1.71037",
+      "builtFrom": "1.60.1.70399, 1.60.1.71346",
       "builtFromBasis": "file",
       "verifiedAgainst": null
     },
@@ -1350,7 +1350,7 @@
       "files": 1,
       "source": "verification record",
       "role": "primary",
-      "builtFrom": "1.60.1.70399, 1.60.1.71037",
+      "builtFrom": "1.60.1.70399, 1.60.1.71346",
       "builtFromBasis": "file",
       "verifiedAgainst": null
     },
@@ -1359,7 +1359,7 @@
       "files": 1,
       "source": "verification record",
       "role": "primary",
-      "builtFrom": "1.60.1.70399, 1.60.1.71037",
+      "builtFrom": "1.60.1.70399, 1.60.1.71346",
       "builtFromBasis": "file",
       "verifiedAgainst": null
     },
@@ -1368,7 +1368,7 @@
       "files": 1,
       "source": "verification record",
       "role": "primary",
-      "builtFrom": "1.60.1.70399, 1.60.1.71037",
+      "builtFrom": "1.60.1.70399, 1.60.1.71346",
       "builtFromBasis": "file",
       "verifiedAgainst": null
     },
@@ -1387,7 +1387,7 @@
       "files": 1,
       "source": "Forever client",
       "role": "primary",
-      "builtFrom": "1.60.1.71037",
+      "builtFrom": "1.60.1.71346",
       "builtFromBasis": "file",
       "verifiedAgainst": null
     },
@@ -1472,7 +1472,7 @@
       "files": 1,
       "source": "Forever client",
       "role": "primary",
-      "builtFrom": "1.60.1.71037",
+      "builtFrom": "1.60.1.71346",
       "builtFromBasis": "file",
       "verifiedAgainst": null
     },
@@ -1481,7 +1481,7 @@
       "files": 1,
       "source": "Forever client",
       "role": "primary",
-      "builtFrom": "1.60.1.71037",
+      "builtFrom": "1.60.1.71346",
       "builtFromBasis": "file",
       "verifiedAgainst": null
     },
@@ -1490,7 +1490,7 @@
       "files": 1,
       "source": "Forever client",
       "role": "primary",
-      "builtFrom": "1.60.1.71037",
+      "builtFrom": "1.60.1.71346",
       "builtFromBasis": "file",
       "verifiedAgainst": null
     },
@@ -1499,7 +1499,7 @@
       "files": 1,
       "source": "Forever client",
       "role": "primary",
-      "builtFrom": "1.60.1.71037",
+      "builtFrom": "1.60.1.71346",
       "builtFromBasis": "file",
       "verifiedAgainst": null
     },
@@ -1508,7 +1508,7 @@
       "files": 1,
       "source": "Forever client",
       "role": "primary",
-      "builtFrom": "1.60.1.71037",
+      "builtFrom": "1.60.1.71346",
       "builtFromBasis": "file",
       "verifiedAgainst": null
     }

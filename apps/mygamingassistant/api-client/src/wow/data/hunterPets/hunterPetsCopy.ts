@@ -1,5 +1,6 @@
 import { PROVENANCE } from "../../types/provenance/provenance";
 import type { NoteSegment } from "../../types/shared/noteSegment";
+import { CLASSIC_TAG } from "../provenance/provenanceTags";
 
 /** The words the Hunter pets pages show, on the website and the phone (see also `HUNTER_PETS_EMPTY`). */
 export const HUNTER_PETS_COPY = {
@@ -54,7 +55,7 @@ export function hunterPetsNoteParagraphs(seenCount: number | null): readonly (re
     ],
     [
       "Every tamable Classic beast is listed with its level, zones and attack speed ",
-      { provenance: PROVENANCE.classic },
+      CLASSIC_TAG,
       ", and which ability ranks it teaches. Forever may have moved, renamed or removed a beast. Beasts our copy of the game has met are marked ",
       { provenance: PROVENANCE.seen },
       `${soFar}, including beasts new in Forever. Each one shows the day our client met it.`,

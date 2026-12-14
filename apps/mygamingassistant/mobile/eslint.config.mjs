@@ -1,6 +1,7 @@
 import js from "@eslint/js";
 import tseslint from "typescript-eslint";
 import reactHooks from "eslint-plugin-react-hooks";
+import { noSourceTagGuard } from "../api-client/eslint/noSourceTagGuard.js";
 import { floatingPromisesRule } from "@platform/mobile/eslint/floatingPromisesRule.mjs";
 
 export default tseslint.config(
@@ -28,5 +29,6 @@ export default tseslint.config(
       ],
     },
   },
+  ...noSourceTagGuard(),
   floatingPromisesRule(import.meta.dirname),
 );

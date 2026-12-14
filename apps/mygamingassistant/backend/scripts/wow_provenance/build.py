@@ -273,8 +273,24 @@ def render(record: dict[str, Any]) -> str:
 
 def write_record(data_dir: Path = WOW_DATA_DIR) -> None:
     target = data_dir / RECORD_NAME
+    record = build_record(data_dir)
+    if target.exists():
+        refuse_a_worse_record(json.loads(target.read_text(encoding="utf-8")), record)
     target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(render(build_record(data_dir)), encoding="utf-8")
+    target.write_text(render(record), encoding="utf-8")
+
+
+def refuse_a_worse_record(committed: dict[str, Any], current: dict[str, Any]) -> None:
+    """A run may add datasets and fill in what was unknown; it may not drop a dataset or forget a verification the committed record has."""
+    old = {row["name"]: row for row in committed.get("datasets", [])}
+    new = {row["name"]: row for row in current["datasets"]}
+    dropped = sorted(set(old) - set(new))
+    forgotten = sorted(name for name in set(old) & set(new) if old[name].get("verifiedAgainst") and not new[name].get("verifiedAgainst"))
+    if dropped or forgotten:
+        raise SystemExit(
+            f"{RECORD_NAME} is not overwritten: the new record drops datasets {dropped} and forgets the verification of {forgotten}. "
+            "Restore the missing data files or verification manifests and run it again."
+        )
 
 
 def stale_parts(committed: dict[str, Any], current: dict[str, Any]) -> list[str]:

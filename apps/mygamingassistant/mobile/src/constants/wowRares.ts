@@ -1,6 +1,7 @@
 import { RARES_NOTE } from "@mygamingassistant/api-client/wow/data/rares/raresCopy";
 import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
 import { RETRY_MESSAGES } from "./retry";
+import { CLASSIC_TAG } from "@mygamingassistant/api-client/wow/data/provenance/provenanceTags";
 
 export { RARES_PAGE_PATH } from "@mygamingassistant/api-client/wow/data/rares/raresConfig";
 export const RARES_TITLE = "Rares";
@@ -57,7 +58,7 @@ export const RARES_MESSAGES = {
 /** The About row's paragraphs: the website's words, with the source tags between them. */
 export function raresNoteParagraphs(confirmedCount: number | null) {
   return [
-    [RARES_NOTE.classicBefore, { provenance: PROVENANCE.classic }, RARES_NOTE.classicAfter],
+    [RARES_NOTE.classicBefore, CLASSIC_TAG, RARES_NOTE.classicAfter],
     [RARES_NOTE.seenBefore, { provenance: PROVENANCE.seen }, RARES_NOTE.seenAfter(confirmedCount)],
     [RARES_NOTE.respawn],
   ] as const;

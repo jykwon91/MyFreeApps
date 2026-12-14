@@ -1,18 +1,17 @@
 import { NO_SOURCE_LOOT_TAG, NO_SOURCE_VENDOR_TAG } from "../../data/provenance/noSourceTags";
+import { CLASSIC_TAG } from "../../data/provenance/provenanceTags";
 import type { ItemSourceSection } from "../../types/itemPages/itemSourceSection";
 import { PROVENANCE } from "../../types/provenance/provenance";
 import type { ProvenanceTag } from "../../types/provenance/provenanceTag";
-
-const CLASSIC: ProvenanceTag = { provenance: PROVENANCE.classic };
 
 const SECTION_TAG: Readonly<Record<ItemSourceSection, ProvenanceTag>> = {
   crafted: { provenance: PROVENANCE.client },
   vendor: NO_SOURCE_VENDOR_TAG,
   dungeon: NO_SOURCE_LOOT_TAG,
   raid: NO_SOURCE_LOOT_TAG,
-  quest: CLASSIC,
-  drop: CLASSIC,
-  container: CLASSIC,
+  quest: CLASSIC_TAG,
+  drop: CLASSIC_TAG,
+  container: CLASSIC_TAG,
 };
 
 /**

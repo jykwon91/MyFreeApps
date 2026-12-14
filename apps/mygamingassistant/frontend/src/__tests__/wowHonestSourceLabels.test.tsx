@@ -25,9 +25,6 @@ import type { RaidSupplyContext } from "@/games/wow-forever/components/raidPrep/
 import type { RaidPrepItem } from "@mygamingassistant/api-client/wow/types/raidPrep/raidPrepItem";
 import { MemoryRouter } from "react-router-dom";
 
-// A provenance of noSource spelled out: PROVENANCE.noSource, PROVENANCE["noSource"] or provenance: "noSource".
-const USES_NO_SOURCE_TAG = /PROVENANCE\s*(\.\s*noSource|\[\s*["']noSource)|provenance\s*:\s*["']noSource["']/;
-
 describe("the two honest tags", () => {
   it("every tag has its own words, picture and explanation, and the guide lists it", () => {
     const labels = new Set(Object.values(PROVENANCE).map((p) => PROVENANCE_LABEL[p]));
@@ -88,28 +85,6 @@ describe("the two honest tags", () => {
       expect(foreverTableCheck.tablesFound).toContain(table);
     }
   });
-
-  it("no source file builds a noSource tag, in any spelling, outside the shared tag modules", () => {
-    const allowed = new Set([
-      "api-client/src/wow/types/provenance/provenance.ts",
-      "api-client/src/wow/data/provenance/noSourceTags.ts",
-      "api-client/src/wow/data/provenance/provenanceLabels.ts",
-      "api-client/src/wow/data/provenance/provenanceIcons.ts",
-    ]);
-    const sources = {
-      ...import.meta.glob("../**/*.{ts,tsx}", { query: "?raw", import: "default", eager: true }),
-      ...import.meta.glob("../../../api-client/src/**/*.{ts,tsx}", { query: "?raw", import: "default", eager: true }),
-      ...import.meta.glob("../../../mobile/src/**/*.{ts,tsx}", { query: "?raw", import: "default", eager: true }),
-    } as Record<string, string>;
-    const files = Object.entries(sources).filter(([path]) => !/\.test\.tsx?$/.test(path));
-    expect(files.length).toBeGreaterThan(500);
-    expect(files.some(([path]) => path.includes("mobile/src"))).toBe(true);
-    const users = files
-      .filter(([, text]) => USES_NO_SOURCE_TAG.test(text))
-      .map(([path]) => path.replace(/^(\.{1,2}\/)+/, ""))
-      .filter((path) => !allowed.has(path));
-    expect(users).toEqual([]);
-  });
 });
 
 describe("Raid prep provenance", () => {
@@ -132,7 +107,7 @@ describe("Raid prep provenance", () => {
     render(
       <MemoryRouter>
         <ul>
-          <RaidSupplyRow row={[13444, "essential", "mana"]} item={item} checked={false} onToggle={() => undefined} context={context} />
+          <RaidSupplyRow row={[13444, "essential", "mana"]} item={item} state={{ checked: false, manual: false, auto: false }} heldText={null} onToggle={() => undefined} context={context} />
         </ul>
       </MemoryRouter>,
     );

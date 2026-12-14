@@ -2,6 +2,7 @@ import { RACES_TEXT, RACIAL_STATUS } from "./racesConfig";
 import { PROVENANCE } from "../../types/provenance/provenance";
 import type { NoteSegment } from "../../types/shared/noteSegment";
 import type { RacialStatus } from "../../types/races/racialStatus";
+import { CLASSIC_TAG } from "../provenance/provenanceTags";
 
 /** The words the Races pages show, on the website and the phone (see also `RACES_TEXT` and the labels in `racesConfig`). */
 export const RACES_COPY = {
@@ -44,7 +45,7 @@ export const RACES_NOTE_PARAGRAPHS: readonly (readonly NoteSegment[])[] = [
   ],
   [
     "Classic texts and Classic starting zones are Classic data ",
-    { provenance: PROVENANCE.classic },
+    CLASSIC_TAG,
     ". The Skyborne races aren't in Classic, so where they start is marked ",
     { provenance: PROVENANCE.unconfirmed },
     ".",

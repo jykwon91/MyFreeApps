@@ -2,8 +2,11 @@ import { PROVENANCE_DETAIL } from "./provenanceLabels";
 import { PROVENANCE } from "../../types/provenance/provenance";
 import type { ProvenanceTag } from "../../types/provenance/provenanceTag";
 
+/** Classic data with nothing more to say: the plain tag. */
+export const CLASSIC_TAG: ProvenanceTag = { provenance: PROVENANCE.classic };
+
 /** A Classic quest fact: who gives it, its quest line, who takes it back. */
-export const CLASSIC_QUEST_TAG: ProvenanceTag = { provenance: PROVENANCE.classic };
+export const CLASSIC_QUEST_TAG: ProvenanceTag = CLASSIC_TAG;
 
 /** A Classic route, spot or location: zones to go to, trainer and spawn spots. */
 export const CLASSIC_ROUTE_TAG: ProvenanceTag = { provenance: PROVENANCE.classic, detail: PROVENANCE_DETAIL.classicRoute };

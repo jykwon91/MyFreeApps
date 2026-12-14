@@ -24,6 +24,7 @@ from app.services.wow.blizzard.blizzard_http import (
     json_object,
 )
 from app.services.wow.blizzard.blizzard_token_cache import BlizzardTokenCache
+from scripts.retry_wait import retry_wait_seconds
 from scripts.wow_talents.blizzard_api import STATIC_NAMESPACE, namespace_build
 from scripts.wow_verify.item_answers import ItemAnswers
 from scripts.wow_verify.item_lookup_error import ItemLookupError
@@ -36,16 +37,7 @@ _CONCURRENCY = 20
 _ATTEMPTS = 5
 # Seconds before retry n is this times n, when the answer names no Retry-After.
 _BACKOFF_SECONDS = 2.0
-_MAX_RETRY_AFTER_SECONDS = 120.0
 _TOKEN_MAX_BYTES = 1024 * 1024
-
-
-def _retry_after(response: httpx.Response, attempt: int) -> float:
-    try:
-        seconds = float(response.headers.get("Retry-After", ""))
-    except ValueError:
-        return _BACKOFF_SECONDS * attempt
-    return min(max(seconds, 0.0), _MAX_RETRY_AFTER_SECONDS)
 
 
 class ForeverItemApi:
@@ -123,7 +115,7 @@ class ForeverItemApi:
                     return response
                 failure = error_from(response, ItemLookupError)
                 if response.status_code == httpx.codes.TOO_MANY_REQUESTS or response.is_server_error:
-                    wait = _retry_after(response, attempt)
+                    wait = retry_wait_seconds(response.headers.get("Retry-After"), attempt, _BACKOFF_SECONDS)
                 else:
                     break
             logger.warning("blizzard item api: %s attempt %d: %s", url, attempt, failure.summary())

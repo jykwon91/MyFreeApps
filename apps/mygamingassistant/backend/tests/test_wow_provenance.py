@@ -10,7 +10,8 @@ from pathlib import Path
 
 import pytest
 
-from scripts.wow_paths import WOW_DATA_DIR
+from scripts.retry_wait import MAX_RETRY_AFTER_SECONDS, retry_wait_seconds
+from scripts.wow_paths import WOW_DATA_DIR, WOW_DATA_PATH
 from scripts.wow_provenance import build, table_check
 from scripts.wow_refresh import __main__ as refresh
 from scripts.wow_provenance.table_check import TABLE_CHECK_NAME
@@ -136,46 +137,162 @@ def test_a_new_build_or_a_changed_answer_rewrites_the_table_check(monkeypatch: p
     assert "Vendor" in written["tablesFound"] and written["checkedOn"] == "2026-12-16"
 
 
-def test_wago_429_and_5xx_are_retried_but_other_errors_are_not(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(table_check.time, "sleep", lambda _s: None)
-    answers = [429, 503]
+class _Served:
+    def __enter__(self) -> "_Served":
+        return self
 
-    class Served:
-        def __enter__(self) -> "Served":
-            return self
+    def __exit__(self, *_a: object) -> None:
+        return None
 
-        def __exit__(self, *_a: object) -> None:
-            return None
+    def read(self, _n: int) -> bytes:
+        return b"x"
 
-        def read(self, _n: int) -> bytes:
-            return b"x"
 
-    def urlopen(request: object, timeout: int) -> Served:
-        if answers:
-            raise urllib.error.HTTPError("u", answers.pop(0), "e", {}, io.BytesIO(b""))  # type: ignore[arg-type]
-        return Served()
+def _answers(monkeypatch: pytest.MonkeyPatch, *answers: object) -> list[float]:
+    """Make urlopen give these answers in turn (an int is an HTTP error, an exception is raised); return the pauses taken."""
+    pauses: list[float] = []
+    queue = list(answers)
+    monkeypatch.setattr(table_check.time, "sleep", pauses.append)
+
+    def urlopen(request: object, timeout: int) -> _Served:
+        answer = queue.pop(0)
+        if isinstance(answer, tuple):
+            code, headers, *body = answer
+            raise urllib.error.HTTPError("u", code, "e", headers, io.BytesIO(body[0] if body else b""))
+        if isinstance(answer, int):
+            raise urllib.error.HTTPError("u", answer, "e", {}, io.BytesIO(b""))  # type: ignore[arg-type]
+        if isinstance(answer, BaseException):
+            raise answer
+        return _Served()
 
     monkeypatch.setattr(table_check.urllib.request, "urlopen", urlopen)
+    return pauses
+
+
+def test_wago_429_and_5xx_are_retried_but_other_errors_are_not(monkeypatch: pytest.MonkeyPatch) -> None:
+    _answers(monkeypatch, 429, 503, "ok")
     assert table_check.table_exists("Vendor", "b", "wowf") is True
 
-    def denied(request: object, timeout: int) -> Served:
-        raise urllib.error.HTTPError("u", 403, "e", {}, io.BytesIO(b""))  # type: ignore[arg-type]
-
-    monkeypatch.setattr(table_check.urllib.request, "urlopen", denied)
+    _answers(monkeypatch, 403)
     with pytest.raises(SystemExit, match="403"):
         table_check.table_exists("Vendor", "b", "wowf")
 
 
-def test_a_run_with_nothing_new_leaves_every_generated_file_byte_identical(monkeypatch: pytest.MonkeyPatch) -> None:
-    """What the daily refresh runs when no build is new: `check --record` must not dirty the worktree."""
-    files = [WOW_DATA_DIR / RECORD_NAME, WOW_DATA_DIR / TABLE_CHECK_NAME, WOW_DATA_DIR / "dataRefresh.json"]
-    before = [f.read_bytes() for f in files]
-    check = json.loads(files[1].read_text(encoding="utf-8"))
+def test_a_429_waits_as_long_as_retry_after_says_and_no_longer_than_the_cap(monkeypatch: pytest.MonkeyPatch) -> None:
+    pauses = _answers(monkeypatch, (429, {"Retry-After": "7"}), (429, {"Retry-After": "99999"}), "ok")
+    assert table_check.table_exists("Vendor", "b", "wowf") is True
+    assert pauses == [7.0, MAX_RETRY_AFTER_SECONDS]
+
+
+def test_without_retry_after_the_pause_grows_with_each_try(monkeypatch: pytest.MonkeyPatch) -> None:
+    pauses = _answers(monkeypatch, 503, (503, {"Retry-After": "soon"}), "ok")
+    assert table_check.table_exists("Vendor", "b", "wowf") is True
+    assert pauses == [table_check.RETRY_WAIT_SECONDS, table_check.RETRY_WAIT_SECONDS * 2]
+
+
+def test_a_dropped_connection_and_a_timeout_are_retried(monkeypatch: pytest.MonkeyPatch) -> None:
+    pauses = _answers(monkeypatch, urllib.error.URLError("reset"), TimeoutError("slow"), "ok")
+    assert table_check.table_exists("Vendor", "b", "wowf") is True
+    assert len(pauses) == 2
+
+
+def test_it_gives_up_after_the_last_try_instead_of_answering_for_wago(monkeypatch: pytest.MonkeyPatch) -> None:
+    _answers(monkeypatch, 503, 503, 503)
+    with pytest.raises(SystemExit, match="503 after 3 tries"):
+        table_check.table_exists("Vendor", "b", "wowf")
+
+    _answers(monkeypatch, *[urllib.error.URLError("down")] * 3)
+    with pytest.raises(SystemExit, match="unreachable after 3 tries"):
+        table_check.table_exists("Vendor", "b", "wowf")
+
+
+def test_giving_up_names_the_status_and_what_wago_said_and_logs_each_answer(monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture) -> None:
+    _answers(monkeypatch, *[(503, {}, b"upstream is down")] * 3)
+    with caplog.at_level("WARNING", logger=table_check.logger.name), pytest.raises(SystemExit) as stopped:
+        table_check.table_exists("Vendor", "b", "wowf")
+    assert "503" in str(stopped.value) and "upstream is down" in str(stopped.value)
+    assert [r.getMessage() for r in caplog.records].count("wago.tools Vendor attempt 3: HTTP 503 upstream is down") == 1
+
+    _answers(monkeypatch, (403, {}, b"nope"))
+    with pytest.raises(SystemExit, match="403: nope"):
+        table_check.table_exists("Vendor", "b", "wowf")
+
+
+def test_retry_wait_is_one_rule_for_every_client() -> None:
+    assert retry_wait_seconds("7", 1, 2.0) == 7.0
+    assert retry_wait_seconds("-3", 1, 2.0) == 0.0
+    assert retry_wait_seconds("99999", 1, 2.0) == MAX_RETRY_AFTER_SECONDS
+    assert retry_wait_seconds(None, 3, 2.0) == 6.0
+    assert retry_wait_seconds("Wed, 21 Oct", 2, 2.0) == 4.0
+
+
+def test_a_table_the_site_depends_on_going_missing_stops_the_check(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    _fake_wago(monkeypatch, missing=set(table_check.EXPECTED_ABSENT))
+    table_check.write_table_check("1.60.1.71346", "wowf", date(2026, 12, 14), tmp_path)
+    before = (tmp_path / TABLE_CHECK_NAME).read_bytes()
+
+    _fake_wago(monkeypatch, missing=set(table_check.EXPECTED_ABSENT) | {"AreaPOI"})
+    with pytest.raises(SystemExit, match="AreaPOI"):
+        table_check.write_table_check("1.60.1.71346", "wowf", date(2026, 12, 15), tmp_path)
+    assert (tmp_path / TABLE_CHECK_NAME).read_bytes() == before
+
+
+def test_an_answer_that_loses_a_found_table_never_replaces_the_committed_one(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    _fake_wago(monkeypatch, missing=set(table_check.EXPECTED_ABSENT))
+    table_check.write_table_check("1.60.1.71346", "wowf", date(2026, 12, 14), tmp_path)
+    path = tmp_path / TABLE_CHECK_NAME
+    committed = json.loads(path.read_text(encoding="utf-8"))
+    path.write_text(json.dumps({**committed, "tablesFound": [*committed["tablesFound"], "TaxiPath"]}), encoding="utf-8")
+    before = path.read_bytes()
+
+    with pytest.raises(SystemExit, match="TaxiPath"):
+        table_check.write_table_check("1.60.1.71346", "wowf", date(2026, 12, 15), tmp_path)
+    assert path.read_bytes() == before
+
+
+def test_a_record_that_drops_a_dataset_or_forgets_a_verification_never_replaces_the_committed_one(tmp_path: Path) -> None:
+    data_dir = tmp_path / "data"
+    shutil.copytree(WOW_DATA_DIR, data_dir, ignore=shutil.ignore_patterns("*.ts", "*.md", "LICENSE"))
+    target = data_dir / RECORD_NAME
+    committed = json.loads(target.read_text(encoding="utf-8"))
+    verified = next(row for row in committed["datasets"] if row["verifiedAgainst"])
+    committed["datasets"].append({**verified, "name": "gone-dataset", "verifiedAgainst": None})
+    target.write_text(json.dumps(committed), encoding="utf-8")
+    before = target.read_bytes()
+
+    with pytest.raises(SystemExit, match="gone-dataset"):
+        build.write_record(data_dir)
+    assert target.read_bytes() == before
+
+
+
+def test_a_record_that_forgets_a_verification_is_refused() -> None:
+    row = {"name": "items/items.json", "verifiedAgainst": {"apiBuild": "1.60.1.71346"}}
+    build.refuse_a_worse_record({"datasets": [row]}, {"datasets": [row]})
+    build.refuse_a_worse_record({"datasets": [{**row, "verifiedAgainst": None}]}, {"datasets": [row]})
+    with pytest.raises(SystemExit, match="items/items.json"):
+        build.refuse_a_worse_record({"datasets": [row]}, {"datasets": [{**row, "verifiedAgainst": None}]})
+
+
+def test_a_run_with_nothing_new_leaves_every_generated_file_byte_identical(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """What the daily refresh runs when no build is new: `check --record` must not dirty the worktree.
+
+    Runs on a copy, so a failing run can't overwrite the committed data.
+    """
+    app_dir = tmp_path / "app"
+    data_dir = app_dir / WOW_DATA_PATH
+    shutil.copytree(WOW_DATA_DIR, data_dir, ignore=shutil.ignore_patterns("*.ts", "*.md", "LICENSE"))
+    names = [RECORD_NAME, TABLE_CHECK_NAME, "dataRefresh.json"]
+    before = [(data_dir / name).read_bytes() for name in names]
+    check = json.loads((data_dir / TABLE_CHECK_NAME).read_text(encoding="utf-8"))
+    refresh_record = json.loads((data_dir / "dataRefresh.json").read_text(encoding="utf-8"))
+    monkeypatch.setattr(refresh, "APP_DIR", app_dir)
+    monkeypatch.setattr(refresh, "write_table_check", lambda build, branch, on: table_check.write_table_check(build, branch, on, data_dir))
+    monkeypatch.setattr(refresh, "write_record", lambda: build.write_record(data_dir))
     monkeypatch.setattr(table_check, "table_exists", lambda table, _b, _br: table in check["tablesFound"])
-    refresh_record = json.loads(files[2].read_text(encoding="utf-8"))
     monkeypatch.setattr(refresh, "fetch_builds", lambda: {"wowf": [{"version": check["build"], "created_at": f"{refresh_record['newestKnownOn']} 00:00:00"}]})
     monkeypatch.setattr(refresh.sources, "WAGO_BUILD", check["build"])
 
     refresh.check(record=True)
 
-    assert [f.read_bytes() for f in files] == before
+    assert [(data_dir / name).read_bytes() for name in names] == before

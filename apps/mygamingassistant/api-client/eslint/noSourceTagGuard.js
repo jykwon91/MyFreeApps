@@ -1,0 +1,178 @@
+// A "No Forever source" tag may only be built from a Forever table that was checked and found missing
+// (data/provenance/noSourceTags.ts, backed by foreverTableCheck.json). Every other file gets the tag by importing
+// one of those shared tags, so a screen can't claim it without the evidence.
+//
+// The rule works on the syntax tree, not on text, and closes three doors:
+//   1. Spelling the name: "noSource" in a string, template, JSX attribute or type, and any string that
+//      adds up to it (`"no" + "Source"`, a template with parts, a const alias, .concat, [..].join("")).
+//   2. Reaching it through PROVENANCE: `.noSource` however it is written (optional, `!`, `as`, ["noSource"], a computed key
+//      that can't be read at lint time), `typeof PROVENANCE.noSource`.
+//   3. Carrying PROVENANCE somewhere else so the name is spelled out of sight: an alias (`const P = PROVENANCE`,
+//      `import { PROVENANCE as P }`), a spread, Object.values/entries, a destructure, a re-export. Outside the
+//      files that define it, PROVENANCE may only be read as `PROVENANCE.<name>`.
+// Shared by the website, the phone app and this package; `src/__tests__/noSourceTagGuardLint.test.ts` proves each form.
+
+const NAME = "noSource";
+const PROVENANCE = "PROVENANCE";
+const MESSAGE =
+  "Don't build a No Forever source tag here: import NO_SOURCE_LOOT_TAG, NO_SOURCE_VENDOR_TAG or NO_SOURCE_TRAINERS_TAG from data/provenance/noSourceTags, which tie the tag to a checked Forever table.";
+
+const WRAPPERS = new Set(["TSAsExpression", "TSNonNullExpression", "TSSatisfiesExpression", "TSTypeAssertion", "ChainExpression"]);
+const MAX_DEPTH = 8;
+
+function unwrap(node) {
+  let current = node;
+  while (current && WRAPPERS.has(current.type)) current = current.expression;
+  return current;
+}
+
+function resolveConst(context, identifier) {
+  let scope = context.sourceCode.getScope(identifier);
+  while (scope) {
+    const variable = scope.set.get(identifier.name);
+    if (variable) {
+      const [definition] = variable.defs;
+      const declaration = definition?.node;
+      const isConst = definition?.type === "Variable" && declaration?.id?.type === "Identifier" && declaration.parent?.kind === "const";
+      return isConst ? declaration.init : null;
+    }
+    scope = scope.upper;
+  }
+  return null;
+}
+
+/** The string an expression always evaluates to, or null when it can't be known without running the code. */
+function staticString(context, node, depth = 0) {
+  const inner = unwrap(node);
+  if (!inner || depth > MAX_DEPTH) return null;
+  const next = (child) => staticString(context, child, depth + 1);
+  switch (inner.type) {
+    case "Literal":
+      return typeof inner.value === "string" ? inner.value : null;
+    case "TemplateLiteral": {
+      let text = "";
+      for (let i = 0; i < inner.quasis.length; i += 1) {
+        text += inner.quasis[i].value.cooked ?? "";
+        if (i < inner.expressions.length) {
+          const part = next(inner.expressions[i]);
+          if (part === null) return null;
+          text += part;
+        }
+      }
+      return text;
+    }
+    case "BinaryExpression": {
+      if (inner.operator !== "+") return null;
+      const left = next(inner.left);
+      const right = left === null ? null : next(inner.right);
+      return right === null ? null : left + right;
+    }
+    case "Identifier": {
+      const init = resolveConst(context, inner);
+      return init ? next(init) : null;
+    }
+    case "CallExpression": {
+      const callee = unwrap(inner.callee);
+      if (callee?.type !== "MemberExpression" || callee.computed || inner.arguments.some((a) => a.type === "SpreadElement")) return null;
+      if (callee.property.name === "concat") {
+        const parts = [callee.object, ...inner.arguments].map(next);
+        return parts.includes(null) ? null : parts.join("");
+      }
+      const target = unwrap(callee.object);
+      if (callee.property.name === "join" && target?.type === "ArrayExpression") {
+        const separator = inner.arguments.length ? next(inner.arguments[0]) : ",";
+        const parts = target.elements.map((element) => (element && element.type !== "SpreadElement" ? next(element) : null));
+        return separator === null || parts.includes(null) ? null : parts.join(separator);
+      }
+      return null;
+    }
+    default:
+      return null;
+  }
+}
+
+/** `PROVENANCE`, or `<namespace>.PROVENANCE`: the expression that reaches the tag kinds. */
+function isProvenanceRef(node) {
+  if (node.type === "Identifier") return node.name === PROVENANCE;
+  return node.type === "MemberExpression" && !node.computed && node.property.name === PROVENANCE;
+}
+
+const rule = {
+  meta: { type: "problem", schema: [] },
+  create(context) {
+    const report = (node) => context.report({ node, message: MESSAGE });
+    const namesNoSource = (node) => {
+      const text = staticString(context, node);
+      return text !== null && text.includes(NAME);
+    };
+
+    /** A reference to PROVENANCE is fine only as `PROVENANCE.<anything but noSource>`. */
+    function checkUse(ref) {
+      let child = ref;
+      let parent = ref.parent;
+      while (parent && WRAPPERS.has(parent.type) && parent.expression === child) {
+        child = parent;
+        parent = parent.parent;
+      }
+      if (parent.type === "MemberExpression" && parent.object === child) {
+        if (!parent.computed) return parent.property.name === NAME ? report(parent) : undefined;
+        return namesNoSource(parent.property) || staticString(context, parent.property) === null ? report(parent) : undefined;
+      }
+      if (parent.type === "TSQualifiedName" && parent.left === child) return parent.right.name === NAME ? report(parent) : undefined;
+      if (parent.type === "VariableDeclarator" && parent.id === child) return undefined;
+      report(ref);
+    }
+
+    return {
+      Literal(node) {
+        if (node.value === NAME) report(node);
+      },
+      TemplateElement(node) {
+        if (node.value.cooked?.includes(NAME)) report(node);
+      },
+      "BinaryExpression, TemplateLiteral, CallExpression"(node) {
+        const parent = node.parent;
+        const partOfLarger = parent.type === "BinaryExpression" || (parent.type === "CallExpression" && parent.callee === node);
+        if (!partOfLarger && namesNoSource(node)) report(node);
+      },
+      Identifier(node) {
+        if (node.name !== PROVENANCE) return;
+        const parent = node.parent;
+        if (parent.type === "ImportSpecifier") {
+          if (parent.imported === node && parent.local.name !== PROVENANCE) report(parent);
+          return;
+        }
+        if (parent.type === "ExportSpecifier") return report(parent);
+        if (parent.type === "MemberExpression" && parent.property === node && !parent.computed) return;
+        if (parent.type === "Property" && parent.key === node && !parent.computed && !parent.shorthand) return;
+        checkUse(node);
+      },
+      MemberExpression(node) {
+        if (isProvenanceRef(node) && node.type === "MemberExpression") checkUse(node);
+      },
+    };
+  },
+};
+
+const RULE_ID = "mga-provenance/no-hand-built-no-source";
+const NOT_SHIPPED = ["**/__tests__/**", "**/*.test.{ts,tsx}", "**/e2e/**", "**/eslint/**"];
+
+/**
+ * Flat-config blocks: the rule everywhere, off for tests, e2e specs, lint config and for `allowedFiles` (the shared tag modules).
+ * @param {string[]} allowedFiles globs, relative to the package using this config
+ */
+export function noSourceTagGuard(allowedFiles = []) {
+  return [
+    { plugins: { "mga-provenance": { rules: { "no-hand-built-no-source": rule } } }, rules: { [RULE_ID]: "error" } },
+    { files: [...NOT_SHIPPED, ...allowedFiles], rules: { [RULE_ID]: "off" } },
+  ];
+}
+
+/** The only api-client files that may name the tag: its definition, labels, icons, the shared tags and the unrelated plan-note kind. */
+export const NO_SOURCE_ALLOWED_FILES = [
+  "src/wow/types/provenance/provenance.ts",
+  "src/wow/data/provenance/noSourceTags.ts",
+  "src/wow/data/provenance/provenanceLabels.ts",
+  "src/wow/data/provenance/provenanceIcons.ts",
+  "src/wow/types/goalPlanner/planNoteKind.ts",
+];
