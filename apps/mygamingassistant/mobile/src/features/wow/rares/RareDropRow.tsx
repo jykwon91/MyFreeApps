@@ -20,7 +20,7 @@ export default function RareDropRow({ item, icons }: RareDropRowProps) {
   const chance = chanceText(item.chance);
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
-      <GameIcon icon={icons ? itemIcon(item.id, icons) : null} size={RARE_DROP_ICON_SIZE} />
+      <GameIcon icon={icons ? itemIcon(item.id, icons) : null} kind="item" size={RARE_DROP_ICON_SIZE} />
       <View style={{ flex: 1 }}>
         <ItemNameLink itemId={item.id} name={item.name} />
         {kind ? <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>{kind}</Text> : null}

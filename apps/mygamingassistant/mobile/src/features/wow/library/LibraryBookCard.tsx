@@ -27,7 +27,7 @@ function LibraryBookCard({ book, icons, isFound, onToggle }: LibraryBookCardProp
       testID={LIBRARY_TEST_IDS.book}
     >
       <View style={{ flexDirection: "row", gap: spacing.sm }}>
-        <GameIcon icon={icons ? itemIcon(book.id, icons) : null} size={LIBRARY_ICON_SIZE} />
+        <GameIcon icon={icons ? itemIcon(book.id, icons) : null} kind="item" size={LIBRARY_ICON_SIZE} />
         <View style={{ flex: 1 }}>
           <ItemNameLink itemId={book.id} name={book.name} />
           <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: spacing.sm }}>

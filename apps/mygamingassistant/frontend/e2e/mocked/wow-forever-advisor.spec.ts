@@ -124,6 +124,19 @@ test("a quest card says what you get, what it replaces and the next step, withou
   await expect(card.locator("details[open]")).toHaveCount(0);
 });
 
+test("a class quest card has an icon on its header and on the quest's name", async ({ page }) => {
+  // The newest route wins over the stubs above.
+  await page.route("**/wow/characters/testy-tester/quests/in-progress", (route) => json(route, { quests: [{ id: 7631, name: "Dreadsteed of Xoroth" }] }));
+  const pixel = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
+  await page.route("**/api/wow/icons/**", (route) => route.fulfill({ status: 200, contentType: "image/png", body: pixel }));
+  await openAdvice(page);
+  const card = page.getByTestId("advice-flag").filter({ has: page.getByRole("heading", { name: 'Finish "Dreadsteed of Xoroth"' }) });
+  const mountIcon = /\/132238\.webp$/;
+  await expect(card.locator("img").first()).toHaveAttribute("src", mountIcon);
+  await expect(card.getByTestId("advice-steps").getByRole("link", { name: "Dreadsteed of Xoroth" }).first().locator("img")).toHaveAttribute("src", mountIcon);
+  await expect(card.getByTestId("game-icon-placeholder")).toHaveCount(0);
+});
+
 test("fits a phone with tap-sized controls", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await openAdvice(page);

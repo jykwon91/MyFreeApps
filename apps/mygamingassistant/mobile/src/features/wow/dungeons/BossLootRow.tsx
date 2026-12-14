@@ -20,7 +20,7 @@ export default function BossLootRow({ item, icons }: BossLootRowProps) {
   const chance = chanceText(item.chance);
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }} testID={DUNGEON_TEST_IDS.loot}>
-      <GameIcon icon={icons ? itemIcon(item.id, icons) : null} size={DUNGEON_LOOT_ICON_SIZE} />
+      <GameIcon icon={icons ? itemIcon(item.id, icons) : null} kind="item" size={DUNGEON_LOOT_ICON_SIZE} />
       <View style={{ flex: 1 }}>
         <ItemNameLink detail={`${chance} ${DUNGEONS_MESSAGES.dropChance}`} itemId={item.id} name={item.name} />
         {kind ? <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>{kind}</Text> : null}

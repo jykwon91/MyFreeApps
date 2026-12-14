@@ -9,5 +9,5 @@ interface ItemIconProps {
 
 /** An item's icon, decorative, sitting inline right before its printed name. */
 export default function ItemIcon({ itemId, size = 16 }: ItemIconProps) {
-  return <GameIcon icon={itemIcon(itemId)} size={size} alt="" className="mr-1.5 -mt-0.5" />;
+  return <GameIcon icon={itemIcon(itemId)} kind="item" size={size} alt="" className="mr-1.5 -mt-0.5" />;
 }

@@ -18,7 +18,7 @@ export default function LibraryRewardItem({ item, icons }: LibraryRewardItemProp
   const { colors, spacing, fontSize } = useTheme();
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
-      <GameIcon icon={icons ? itemIcon(item.id, icons) : null} size={LIBRARY_REWARD_ICON_SIZE} />
+      <GameIcon icon={icons ? itemIcon(item.id, icons) : null} kind="item" size={LIBRARY_REWARD_ICON_SIZE} />
       <View style={{ flexShrink: 1 }}>
         <ItemNameLink fullName={item.name} itemId={item.id} name={LIBRARY_MESSAGES.rewardItem(item.name, item.count)} />
         {item.slot ? <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>{SLOT_LABELS[item.slot]}</Text> : null}

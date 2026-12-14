@@ -7,7 +7,8 @@ first), the gathering guides' node items, the hand-written Cooking guide's
 ingredients, the dungeon quests' reward items (``scripts.wow_dungeons.build``)
 the talent calculator's icons (``scripts.wow_talents.build``), the downrank
 calculator's spell-family icons (``scripts.wow_downrank.build``) and the races
-page's racial icons (``scripts.wow_races.build``), adds every other Forever item
+page's racial icons (``scripts.wow_races.build``) and the spells the advisor's class-quest
+cards show, adds every other Forever item
 (auction prices and Ask can name any), looks each id up in the Forever
 client tables (pinned build, ``scripts/wow_world_map/sources.py``) and writes
 ``api-client/src/wow/data/icons/wowIcons.json``::
@@ -64,6 +65,7 @@ HUNTER_PETS_FILE = WOW_DATA_DIR / "hunterPets" / "hunterPets.json"
 RARE_SPAWNS_FILE = WOW_DATA_DIR / "rares" / "classic" / "rareSpawns.json"
 LIBRARY_FILE = WOW_DATA_DIR / "library" / "library.json"
 LEGACY_FILE = WOW_DATA_DIR / "legacy" / "legacy.json"
+ADVISOR_SPELLS_FILE = WOW_DATA_DIR / "advisor" / "valuableSpells.json"
 OUT_FILE = WOW_DATA_DIR / "icons" / "wowIcons.json"
 # The map's client build on its own, beside it: drawing one icon mustn't load the whole map.
 BUILD_FILE_NAME = "wowIconBuild.json"
@@ -190,10 +192,16 @@ def legacy_icon_files(path: Path = LEGACY_FILE) -> set[int]:
     return {f for f in files if f}
 
 
+def advisor_spell_ids(path: Path = ADVISOR_SPELLS_FILE) -> set[int]:
+    """The spells the advisor's class-quest cards are drawn with (quest id -> spell id)."""
+    return {int(spell) for spell in json.loads(path.read_text(encoding="utf-8")).values()}
+
+
 def wanted_ids() -> IconIds:
     ids = IconIds(
         items=gathering_item_ids() | cooking_item_ids() | gear_item_ids() | dungeon_quest_item_ids() | forever_dungeon_quest_item_ids() | quest_database_item_ids() | rare_drop_item_ids()
         | library_item_ids(),
+        spells=advisor_spell_ids(),
         files=talent_icon_files() | downrank_icon_files() | spellbook_icon_files() | race_icon_files() | class_icon_files() | hunter_pet_icon_files()
         | legacy_icon_files(),
     )

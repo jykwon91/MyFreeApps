@@ -61,7 +61,7 @@ export default function QuestDetail({ quest, dungeonSlug }: QuestDetailProps) {
             {quest.objectives.map((objective) => (
               <View key={`${objective.kind}-${objective.id}`} style={{ gap: spacing.xs }} testID={QUEST_TEST_IDS.objective}>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
-                  {objective.kind === QUEST_TARGET_KIND.item ? <GameIcon icon={icons ? itemIcon(objective.id, icons) : null} size={QUEST_REWARD_ICON_SIZE} /> : null}
+                  {objective.kind === QUEST_TARGET_KIND.item ? <GameIcon icon={icons ? itemIcon(objective.id, icons) : null} kind="item" size={QUEST_REWARD_ICON_SIZE} /> : null}
                   <Text style={{ flexShrink: 1, fontSize: fontSize.md, color: colors.foreground }}>{objectiveText(objective)}</Text>
                 </View>
                 {objective.insideDungeon ? <InsideDungeonChip /> : null}

@@ -11,6 +11,7 @@ import { replacesFor } from "./replacesFor";
 import { meetsRequirements } from "./questEligibility";
 import { planItemIds, upgradeFrom } from "./wornGear";
 import type { AdviceFlag } from "../../types/advisor/adviceFlag";
+import type { AdviceIcon } from "../../types/advisor/adviceIcon";
 import type { AdviceRef } from "../../types/advisor/adviceRef";
 import type { AdvisorInput } from "../../types/advisor/advisorInput";
 import type { CheckResult } from "../../types/advisor/checkResult";
@@ -80,18 +81,19 @@ function leadFlag(input: AdvisorInput, lead: QuestLead, inLog: ReadonlySet<numbe
   const later = left.slice(left.indexOf(next) + 1);
   const dungeon = [next, ...later].filter((step) => step.instanceId !== null).length;
   const length = later.length === 0 ? "1 quest to go" : `${later.length + 1} quests to go`;
+  const rewardIcon: AdviceIcon = { kind: "item", itemId: item.id };
   const flag: AdviceFlag = {
     id: `quest:${final.questId}`,
     kind: "quest-gear",
     group: "quests",
-    icon: { kind: "item", itemId: item.id },
+    icon: rewardIcon,
     title: `${active ? "Finish" : "Pick up"} "${next.title}" for ${item.name}`,
     why: `It leads to ${item.name}, ${preBis ? "a pre-raid BiS item, " : ""}${worth}. ${length}${dungeon > 0 ? `, ${dungeon} needing a dungeon group` : ""}.`,
     gets: { label: "You get", itemId: item.id, name: item.name, item },
     replaces: replacesFor(input, item, over, slotLabel),
     steps: [
-      ...questStepLines(next, active, item.id),
-      ...later.map((step) => laterQuestLine(step, item.id)),
+      ...questStepLines(next, active, rewardIcon),
+      ...later.map((step) => laterQuestLine(step, rewardIcon)),
       { text: `When you hand in "${final.title}", take`, refs: [{ kind: "item", id: item.id, name: item.name }] },
     ],
     unconfirmed: [
@@ -115,7 +117,7 @@ function leadFlag(input: AdvisorInput, lead: QuestLead, inLog: ReadonlySet<numbe
     first: preBis,
     proof: lead.proof,
   };
-  const quest: AdviceRef = { kind: "quest", id: final.questId, name: final.title, itemId: item.id };
+  const quest: AdviceRef = { kind: "quest", id: final.questId, name: final.title, icon: rewardIcon };
   const reward: AdviceRef = { kind: "item", id: item.id, name: item.name };
   return { slot: slotLabel, active, raid: needsRaid(lead, left), sideUnknown: sideUnknown(lead), itemId: item.id, line: worth, quest, reward, flag };
 }
@@ -189,9 +191,10 @@ export function questFlags(input: AdvisorInput): CheckResult {
     const name = inLog.get(questId);
     if (!name) continue;
     const step = input.questDetails.get(questId)?.step;
+    const icon: AdviceIcon = { kind: "spell", spell: VALUABLE_SPELLS[questId] };
     flags.set(`quest:${questId}`, {
-      icon: { kind: "spell", spell: VALUABLE_SPELLS[questId] },
-      steps: step ? questStepLines(step, true) : [{ text: "Its steps aren't in our data.", refs: [{ kind: "quest", id: questId, name, itemId: null }] }],
+      icon,
+      steps: step ? questStepLines(step, true, icon) : [{ text: "Its steps aren't in our data.", refs: [{ kind: "quest", id: questId, name, icon }] }],
       unconfirmed: [PRE_BIS_PROOF.questSteps.detail],
       id: `quest:${questId}`,
       kind: "quest",

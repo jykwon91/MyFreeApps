@@ -19,7 +19,7 @@ export default function QuestRewardRow({ reward, icons }: QuestRewardRowProps) {
   const count = rewardCountText(reward.count);
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }} testID={QUEST_TEST_IDS.reward}>
-      <GameIcon icon={icons ? itemIcon(reward.id, icons) : null} size={QUEST_REWARD_ICON_SIZE} />
+      <GameIcon icon={icons ? itemIcon(reward.id, icons) : null} kind="item" size={QUEST_REWARD_ICON_SIZE} />
       <View style={{ flexShrink: 1 }}>
         <ItemNameLink detail={count} itemId={reward.id} name={reward.name} />
       </View>

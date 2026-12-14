@@ -1,4 +1,5 @@
 /** The Advisor page's thresholds. */
+import valuableSpells from "./valuableSpells.json";
 
 /** `itemEffects.json` notes for flat Equip stats, which the score does count (`scripts.wow_gear.build`). */
 export const COUNTED_EFFECT_PREFIXES: readonly string[] = ["equip: +", "equip: -"];
@@ -51,8 +52,8 @@ export const REPUTATION_TIER_BASE: readonly number[] = [-42_000, -6_000, -3_000,
 /** The Recipes page's id for Enchanting. */
 export const RECIPE_PROFESSIONS_ENCHANTING = "enchanting" as const;
 
-/** The mount spell each of those quests teaches, for its icon. */
-export const VALUABLE_SPELLS: Readonly<Record<number, number>> = { 7631: 23161, 7647: 23214 };
+/** The mount spell each of those quests teaches, for its icon (`scripts.wow_icons.build` reads it too). */
+export const VALUABLE_SPELLS: Readonly<Record<number, number>> = valuableSpells;
 
 /** Class quests that reward something big, by class. */
 export const VALUABLE_QUESTS: Readonly<Record<string, readonly { questId: number; reward: string }[]>> = {
