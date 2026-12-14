@@ -79,7 +79,7 @@ def era_teaching_items(classic_items: frozenset[int], teaches: dict[int, list[in
     """
     sparse = {_int(r["ID"]): r for r in wago_table("ItemSparse", **kw, hotfixes=True)}
     taught: dict[int, list[tuple[int, str, int]]] = defaultdict(list)
-    for r in wago_table("ItemEffect", **kw):
+    for r in wago_table("ItemEffect", **kw, hotfixes=True):
         item = _int(r["ParentItemID"])
         row = sparse.get(item)
         if item not in classic_items or row is None or not row["Display_lang"].startswith(TEACHING_PREFIXES):
@@ -97,7 +97,7 @@ def load_classic_teaching(classic_sources: ClassicSources) -> ClassicTeaching:
     """
     kw = {"branch": WAGO_ERA_BRANCH, "build": WAGO_ERA_BUILD}
     teaches: dict[int, list[int]] = defaultdict(list)
-    for r in wago_table("SpellEffect", **kw):
+    for r in wago_table("SpellEffect", **kw, hotfixes=True):
         if _int(r["Effect"]) == EFFECT_LEARN_SPELL:
             teaches[_int(r["SpellID"])].append(_int(r["EffectTriggerSpell"]))
 

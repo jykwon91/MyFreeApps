@@ -284,7 +284,7 @@
 "240076":{"bind":1,"buy":338608},
 "240140":{"bind":1,"buy":265115},
 "250508":{"bind":1,"buy":2436,"crafted":[["blacksmithing",80,1252257,"Veteran's Gloves",[[2841,10,"Bronze Bar"],[3470,4,"Rough Grinding Stone"],[249410,2,"Sulfuric Acid"],[5498,3,"Small Lustrous Pearl"]],"item","Plans: Veteran's Gloves"]]},
-"250572":{"bind":1,"buy":66125,"crafted":[["blacksmithing",250,1252321,"Sentinel's Waistguard",[[12359,24,"Thorium Bar"],[7966,4,"Solid Grinding Stone"],[249432,6,"Sandpaper"],[249410,6,"Sulfuric Acid"],[8831,10,"Purple Lotus"]],"item","Plans: Sentinel's Waistguard"]]},
+"250572":{"bind":1,"buy":66125,"crafted":[["blacksmithing",250,1252321,"Sentinel's Waistguard",[[12359,16,"Thorium Bar"],[7966,4,"Solid Grinding Stone"],[249432,6,"Sandpaper"],[249410,6,"Sulfuric Acid"],[8831,10,"Purple Lotus"]],"item","Plans: Sentinel's Waistguard"]]},
 "252428":{"bind":1,"crafted":[["leatherworking",60,1255142,"Brawler's Leather Belt",[[2318,10,"Light Leather"],[4231,2,"Cured Light Hide"],[249427,2,"Pristine Leather"],[2320,1,"Coarse Thread"],[1210,1,"Shadowgem"]],"item","Pattern: Brawler's Leather Belt"]]},
 "252492":{"bind":1,"buy":2129,"crafted":[["leatherworking",75,1255132,"Stormrider's Leather Armor",[[2318,16,"Light Leather"],[4231,2,"Cured Light Hide"],[249409,1,"Cerulean Dye"]],"item","Pattern: Stormrider's Leather Armor"]]},
 "252556":{"bind":2,"crafted":[["leatherworking",270,1255023,"Wicked Leather Shoulders",[[8170,12,"Rugged Leather"],[14341,1,"Rune Thread"],[2325,1,"Black Dye"],[15407,1,"Cured Rugged Hide"]],"item","Pattern: Wicked Leather Shoulders"]]},

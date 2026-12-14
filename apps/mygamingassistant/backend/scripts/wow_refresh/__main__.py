@@ -89,6 +89,9 @@ def generators(*, art: bool, hotfix_cache: Path, quest_cache: Path, creature_cac
         ["scripts.wow_explore.build"],
         # Reads the World Map's zones.json. Its images are published last, below.
         ["scripts.wow_satellite.build"],
+        # The evidence the recipe data is checked against: Forever's SpellReagents with hotfixes, fetched now. It
+        # replaces the cached download, so every reagent reader after it (Cooking, Professions, cooldowns) reads the same rows.
+        ["scripts.wow_professions.recipe_reagents"],
         ["scripts.wow_food.build"],
         ["scripts.wow_professions.build"],
         # Blizzard recipe id -> recipe spell, for the character page (pinned client, like the build above).
@@ -187,6 +190,9 @@ def apply(*, art: bool, hotfix_cache: str | None, quest_cache: str | None, creat
         encoding="utf-8",
     )
     print(f"pinned Forever {latest}, Classic Era {era}", flush=True)
+    # The hotfixed exports grow within a build: every generator of this run reads the same, current set.
+    for build in (latest, era):
+        sources.clear_hotfix_downloads(build)
     for module in generators(art=art, hotfix_cache=cache_path, quest_cache=quest_path, creature_cache=creature_path):
         print(f"running {' '.join(module)}", flush=True)
         # Each generator imports the pins at start-up, so each needs its own process.

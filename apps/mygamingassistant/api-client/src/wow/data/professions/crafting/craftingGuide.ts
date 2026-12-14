@@ -257,11 +257,11 @@ export const CRAFTING_GUIDES: Readonly<Record<CraftingProfession, CraftingGuide>
         confidence: "confirmed",
       },
       {
-        text: "Forever adds 276 Leatherworking recipes (Azure, Cloudy, Grovekeeper, Mender's, Skycaller's and other sets). Where their patterns come from isn't known yet.",
+        text: "Forever adds 277 Leatherworking recipes (Azure, Cloudy, Grovekeeper, Mender's, Skycaller's and other sets). Where their patterns come from isn't known yet.",
         confidence: "confirmed",
       },
       {
-        text: "276 Forever recipes: source not known yet. They're marked \"Source unknown\" — no Classic trainer or vendor is named for them.",
+        text: "277 Forever recipes: source not known yet. They're marked \"Source unknown\" — no Classic trainer or vendor is named for them.",
         confidence: "confirmed",
       },
       {

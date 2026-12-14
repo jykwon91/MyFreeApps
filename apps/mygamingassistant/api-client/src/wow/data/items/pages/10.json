@@ -292,7 +292,7 @@
 "240074":{"bind":1,"buy":455828},
 "240138":{"bind":1,"buy":632932},
 "250506":{"bind":1,"buy":5327,"crafted":[["blacksmithing",85,1252255,"Acolyte's Boots",[[2841,12,"Bronze Bar"],[3478,2,"Coarse Grinding Stone"],[249427,4,"Pristine Leather"],[10940,5,"Strange Dust"]],"item","Plans: Acolyte's Boots"]]},
-"250570":{"bind":1,"buy":19541,"crafted":[["blacksmithing",175,1252319,"Justicar's Gauntlet",[[3859,10,"Steel Bar"],[3486,4,"Heavy Grinding Stone"],[249432,4,"Sandpaper"],[249410,2,"Sulfuric Acid"],[7079,4,"Globe of Water"]],"item","Plans: Justicar's Gauntlet"]]},
+"250570":{"bind":1,"buy":19541,"crafted":[["blacksmithing",175,1252319,"Justicar's Gauntlet",[[3859,10,"Steel Bar"],[3486,4,"Heavy Grinding Stone"],[249432,4,"Sandpaper"],[249410,2,"Sulfuric Acid"],[7079,2,"Globe of Water"]],"item","Plans: Justicar's Gauntlet"]]},
 "252426":{"bind":1,"buy":789,"crafted":[["leatherworking",35,1255144,"Murloc Scale Shoes",[[2318,12,"Light Leather"],[4231,2,"Cured Light Hide"],[5784,4,"Slimy Murloc Scale"]],"item","Pattern: Murloc Scale Shoes"]]},
 "252490":{"bind":1,"buy":2129,"crafted":[["leatherworking",75,1255136,"Brawler's Leather Armor",[[2318,16,"Light Leather"],[4231,2,"Cured Light Hide"],[1210,1,"Shadowgem"]],"item","Pattern: Brawler's Leather Armor"]]},
 "252554":{"bind":2,"crafted":[["leatherworking",260,1255026,"Blue Suede Shoulders",[[8170,10,"Rugged Leather"],[14341,1,"Rune Thread"],[6260,2,"Blue Dye"]],"item","Pattern: Blue Suede Shoulders"]]},

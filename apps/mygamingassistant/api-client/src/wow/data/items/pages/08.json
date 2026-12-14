@@ -298,7 +298,7 @@
 "240136":{"bind":1,"buy":399232},
 "248008":{"bind":1,"buy":3009},
 "250504":{"bind":1,"buy":5289,"crafted":[["blacksmithing",85,1252253,"Guard's Boots",[[2841,12,"Bronze Bar"],[3478,2,"Coarse Grinding Stone"],[249427,4,"Pristine Leather"],[1210,5,"Shadowgem"]],"item","Plans: Guard's Boots"]]},
-"250568":{"bind":1,"buy":19394,"crafted":[["blacksmithing",175,1252317,"Warder's Gauntlet",[[3859,10,"Steel Bar"],[3486,4,"Heavy Grinding Stone"],[249432,4,"Sandpaper"],[249410,2,"Sulfuric Acid"],[7971,4,"Black Pearl"]],"item","Plans: Warder's Gauntlet"]]},
+"250568":{"bind":1,"buy":19394,"crafted":[["blacksmithing",175,1252317,"Warder's Gauntlet",[[3859,10,"Steel Bar"],[3486,4,"Heavy Grinding Stone"],[249432,4,"Sandpaper"],[249410,2,"Sulfuric Acid"],[7971,2,"Black Pearl"]],"item","Plans: Warder's Gauntlet"]]},
 "252424":{"bind":1,"buy":750,"crafted":[["leatherworking",35,1255146,"Black Whelp Slippers",[[2318,12,"Light Leather"],[4231,2,"Cured Light Hide"],[7286,2,"Black Whelp Scale"]],"item","Pattern: Black Whelp Slippers"]]},
 "252552":{"bind":2,"crafted":[["leatherworking",255,1255030,"Tooled Leather Armor",[[8170,16,"Rugged Leather"],[14341,1,"Rune Thread"],[6261,3,"Orange Dye"],[15407,2,"Cured Rugged Hide"],[13423,6,"Stonescale Oil"]],"item","Pattern: Tooled Leather Armor"]]},
 "260168":{"bind":1,"buy":49894},

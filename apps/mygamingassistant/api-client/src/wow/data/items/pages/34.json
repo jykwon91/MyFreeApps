@@ -285,7 +285,7 @@
 "250530":{"bind":1,"buy":7251,"crafted":[["blacksmithing",95,1252279,"Protector's Silvered Chain Helm",[[2841,15,"Bronze Bar"],[3478,6,"Coarse Grinding Stone"],[2842,4,"Silver Bar"],[249427,4,"Pristine Leather"],[818,6,"Tigerseye"]],"item","Plans: Protector's Silvered Chain Helm"]]},
 "250594":{"bind":2,"buy":156235,"crafted":[["blacksmithing",280,1252343,"Blessed Plate Chest",[[12359,36,"Thorium Bar"],[12361,2,"Blue Sapphire"]],"item","Plans: Blessed Plate Chest"]]},
 "252450":{"bind":1,"crafted":[["leatherworking",110,1255100,"Defender's Leather Tunic",[[2319,10,"Medium Leather"],[4233,3,"Cured Medium Hide"],[249427,6,"Pristine Leather"],[2321,3,"Fine Thread"],[2458,6,"Elixir of Minor Fortitude"]],"item","Pattern: Defender's Leather Tunic"]]},
-"252514":{"bind":1,"buy":5090,"crafted":[["leatherworking",125,1255089,"Stormrider's Leather Helm",[[2319,12,"Medium Leather"],[4233,2,"Cured Medium Hide"],[249409,3,"Cerulean Dye"]],"item","Pattern: Stormrider's Leather Helm"]]},
+"252514":{"bind":1,"buy":5090,"crafted":[["leatherworking",125,1255089,"Stormrider's Leather Helm",[[2319,12,"Medium Leather"],[4233,2,"Cured Medium Hide"],[249409,1,"Cerulean Dye"]],"item","Pattern: Stormrider's Leather Helm"]]},
 "252578":{"bind":1,"crafted":[["leatherworking",235,1254995,"Skirmisher's Mail Sabatons",[[4304,16,"Thick Leather"],[8172,2,"Cured Thick Hide"],[249428,8,"Pristine Hide"],[8343,2,"Heavy Silken Thread"],[3864,6,"Citrine"],[249427,4,"Pristine Leather"]],"item","Pattern: Skirmisher's Mail Sabatons"]]},
 "263330":{"bind":1,"buy":814},
 "270050":{"bind":1,"buy":6854},

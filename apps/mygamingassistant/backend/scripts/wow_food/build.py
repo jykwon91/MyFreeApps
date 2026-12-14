@@ -31,6 +31,7 @@ from scripts.wow_food.recipe_sources import MOB_COLUMNS, VENDOR_COLUMNS, Classic
 from scripts.wow_food.foods import COOKING_SKILL_LINE, EFFECT_LEARN_SPELL, Tables, build_foods
 from scripts.wow_food.tooltip import Effect, SpellBook
 from scripts.wow_paths import WOW_DATA_DIR
+from scripts.wow_professions.reagents import spell_reagents
 from scripts.wow_world_map.sources import (
     CMANGOS_COMMIT,
     WAGO_BRANCH,
@@ -142,12 +143,8 @@ def rank_books(items: dict[int, dict[str, str]], classic: ClassicSources) -> dic
 
 
 def load_reagents() -> dict[int, list[tuple[int, int]]]:
-    """Recipe spell -> [(reagent item, count)] from the Forever client."""
-    reagents: dict[int, list[tuple[int, int]]] = {}
-    for r in wago_table("SpellReagents"):
-        pairs = [(_int(r[f"Reagent_{i}"]), _int(r[f"ReagentCount_{i}"])) for i in range(8)]
-        reagents[_int(r["SpellID"])] = [(item, count) for item, count in pairs if item]
-    return reagents
+    """Recipe spell -> [(reagent item, count)] from the Forever client, server hotfixes included."""
+    return spell_reagents(wago_table("SpellReagents", hotfixes=True))
 
 
 def load_focus() -> dict[int, str]:

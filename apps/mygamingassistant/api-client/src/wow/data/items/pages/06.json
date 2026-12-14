@@ -316,7 +316,7 @@
 "250502":{"bind":1,"buy":6372,"crafted":[["blacksmithing",125,1252251,"Crusader's Chain Helm",[[2841,8,"Bronze Bar"],[3478,2,"Coarse Grinding Stone"],[10938,6,"Lesser Magic Essence"]],"item","Plans: Crusader's Chain Helm"]]},
 "250566":{"bind":1,"buy":19250,"crafted":[["blacksmithing",175,1252315,"Officer's Gauntlet",[[3859,10,"Steel Bar"],[3486,4,"Heavy Grinding Stone"],[249432,4,"Sandpaper"],[249410,2,"Sulfuric Acid"],[1529,4,"Jade"]],"item","Plans: Officer's Gauntlet"]]},
 "252486":{"bind":2,"crafted":[["leatherworking",300,1255012,"Ironfeather Leggings",[[8170,20,"Rugged Leather"],[15420,120,"Ironfeather"],[1529,4,"Jade"],[15407,2,"Cured Rugged Hide"],[14341,4,"Rune Thread"],[249429,10,"Pristine Scale"],[248825,20,"Fel Leather"]],"item","Pattern: Ironfeather Leggings"]]},
-"252550":{"bind":1,"buy":24255,"crafted":[["leatherworking",250,1255037,"Skycaller's Leather Gauntlets",[[4304,16,"Thick Leather"],[8172,2,"Cured Thick Hide"],[7070,4,"Elemental Water"]],"item","Pattern: Skycaller's Leather Gauntlets"]]},
+"252550":{"bind":1,"buy":24255,"crafted":[["leatherworking",250,1255037,"Skycaller's Leather Gauntlets",[[4304,16,"Thick Leather"],[8172,2,"Cured Thick Hide"],[7070,2,"Elemental Water"]],"item","Pattern: Skycaller's Leather Gauntlets"]]},
 "259846":{"bind":1,"buy":16983},
 "260166":{"bind":1,"buy":189166},
 "263430":{"bind":1,"buy":237},

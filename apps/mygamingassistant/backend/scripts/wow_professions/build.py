@@ -9,7 +9,9 @@ Writes, under ``api-client/src/wow/data/professions/crafting/``:
   the smelts with the forge each needs, and Forever's campsite items, for the
   Mining guide on the Professions page.
 * ``<profession>.json`` (one per key of ``PROFESSIONS``) — every recipe in the Forever
-  client: yellow / grey skill, reagents, what it makes (and whether that can
+  client, read with the server hotfixes wago.tools has collected on top of the
+  client file (Forever changes some recipes only that way; ``recipe_reagents`` records what
+  was fetched and when): yellow / grey skill, reagents, what it makes (and whether that can
   be disenchanted; for Engineering, the item's tooltip line), how it is learned, and what Forever changed against the
   Classic Era client. Game data © Blizzard Entertainment.
 * ``classic/trainerSkills.json`` — the skill a trainer asks before teaching a
@@ -81,6 +83,7 @@ from scripts.wow_professions.crafts import (
 from scripts.wow_professions.classic_teaching import load_classic_teaching
 from scripts.wow_professions.effects import add_effects, load_enchant_points, mark_camp_objects
 from scripts.wow_professions.instance_sources import add_instance_drops
+from scripts.wow_professions.reagents import spell_reagents
 from scripts.wow_professions.specs import spec_quests, spec_records, trainer_specs
 from scripts.wow_world_map.build import write_json
 from scripts.wow_world_map.map_art import WorldMapArt
@@ -118,6 +121,14 @@ CRAFTING_SKILL_LINES = {
 }
 
 
+# Every client table is read with the server hotfixes wago.tools has collected on top of the file:
+# Forever ships many of its recipe changes only that way (Major Mana Potion's reagents, for one).
+CLIENT_SOURCE = (
+    f"wago.tools DB2 {WAGO_BRANCH} {WAGO_BUILD} with hotfixes"
+    f" (compared with {WAGO_ERA_BRANCH} {WAGO_ERA_BUILD} with hotfixes)"
+)
+
+
 def _int(value: str | None) -> int:
     try:
         return int(float(value or 0))
@@ -128,22 +139,19 @@ def _int(value: str | None) -> int:
 def load_client(skill_line: int, branch: str, build: str) -> ClientRecipes:
     kw = {"branch": branch, "build": build}
     abilities: dict[int, tuple[int, int, bool]] = {}
-    for r in wago_table("SkillLineAbility", **kw):
+    for r in wago_table("SkillLineAbility", **kw, hotfixes=True):
         if _int(r["SkillLine"]) == skill_line and _int(r["TrivialSkillLineRankHigh"]) > 0:
             on_learn = _int(r["AcquireMethod"]) == ACQUIRE_ON_SKILL_LEARN
             abilities.setdefault(
                 _int(r["Spell"]),
                 (_int(r["TrivialSkillLineRankLow"]), _int(r["TrivialSkillLineRankHigh"]), on_learn),
             )
-    names = {_int(r["ID"]): r["Name_lang"].strip() for r in wago_table("SpellName", **kw) if _int(r["ID"]) in abilities}
-    reagents: dict[int, list[tuple[int, int]]] = {}
-    for r in wago_table("SpellReagents", **kw):
-        if _int(r["SpellID"]) in abilities:
-            pairs = [(_int(r[f"Reagent_{i}"]), _int(r[f"ReagentCount_{i}"])) for i in range(8)]
-            reagents[_int(r["SpellID"])] = [(item, count) for item, count in pairs if item]
+    names = {_int(r["ID"]): r["Name_lang"].strip() for r in wago_table("SpellName", **kw, hotfixes=True) if _int(r["ID"]) in abilities}
+    all_reagents = spell_reagents(wago_table("SpellReagents", **kw, hotfixes=True))
+    reagents = {spell: pairs for spell, pairs in all_reagents.items() if spell in abilities}
     creates: dict[int, tuple[int, int]] = {}
     enchants: set[int] = set()
-    for r in wago_table("SpellEffect", **kw):
+    for r in wago_table("SpellEffect", **kw, hotfixes=True):
         spell = _int(r["SpellID"])
         if spell not in abilities or _int(r["DifficultyID"]) != 0:
             continue
@@ -160,9 +168,9 @@ def load_client(skill_line: int, branch: str, build: str) -> ClientRecipes:
 def load_spell_focus(spells: set[int]) -> dict[int, str]:
     """Recipe spell -> the object it is cast next to ("Forge", "Molten Foundry"), from the Forever client."""
     kw = {"branch": WAGO_BRANCH, "build": WAGO_BUILD}
-    names = {_int(r["ID"]): r["Name_lang"].strip() for r in wago_table("SpellFocusObject", **kw)}
+    names = {_int(r["ID"]): r["Name_lang"].strip() for r in wago_table("SpellFocusObject", **kw, hotfixes=True)}
     out: dict[int, str] = {}
-    for r in wago_table("SpellCastingRequirements", **kw):
+    for r in wago_table("SpellCastingRequirements", **kw, hotfixes=True):
         spell, focus = _int(r["SpellID"]), _int(r["RequiresSpellFocus"])
         if spell in spells and names.get(focus):
             out[spell] = names[focus]
@@ -172,11 +180,11 @@ def load_spell_focus(spells: set[int]) -> dict[int, str]:
 def _tools(spells: set[int], kw: dict[str, str]) -> dict[int, tuple[int, str]]:
     """Recipe spell -> the tool it needs: a totem category ("Runed Copper Rod") and the item that is one."""
     category_item: dict[int, tuple[int, str]] = {}
-    for r in sorted(wago_table("ItemSparse", **kw), key=lambda r: _int(r["ID"])):
+    for r in sorted(wago_table("ItemSparse", **kw, hotfixes=True), key=lambda r: _int(r["ID"])):
         if _int(r.get("TotemCategoryID")):
             category_item.setdefault(_int(r["TotemCategoryID"]), (_int(r["ID"]), r["Display_lang"]))
     tools: dict[int, tuple[int, str]] = {}
-    for r in wago_table("SpellTotems", **kw):
+    for r in wago_table("SpellTotems", **kw, hotfixes=True):
         spell = _int(r["SpellID"])
         if spell in spells and (tool := category_item.get(_int(r["RequiredTotemCategoryID_0"]))):
             tools[spell] = tool
@@ -192,10 +200,10 @@ def with_child_skill_lines(skill_lines: set[int], rows: list[dict]) -> set[int]:
 
 
 def load_items(skill_lines: set[int]) -> Items:
-    sparse = {_int(r["ID"]): r for r in wago_table("ItemSparse")}
-    skill_lines = with_child_skill_lines(skill_lines, wago_table("SkillLine"))
+    sparse = {_int(r["ID"]): r for r in wago_table("ItemSparse", hotfixes=True)}
+    skill_lines = with_child_skill_lines(skill_lines, wago_table("SkillLine", hotfixes=True))
     learn_effects: dict[int, list[int]] = defaultdict(list)
-    for r in wago_table("SpellEffect"):
+    for r in wago_table("SpellEffect", hotfixes=True):
         if _int(r["Effect"]) == EFFECT_LEARN_SPELL and _int(r["DifficultyID"]) == 0:
             learn_effects[_int(r["SpellID"])].append(_int(r["EffectTriggerSpell"]))
     taught_by: dict[int, tuple[int, str, int]] = {}
@@ -214,7 +222,7 @@ def load_items(skill_lines: set[int]) -> Items:
     return Items(
         names={i: r["Display_lang"] for i, r in sparse.items()},
         quality={i: _int(r["OverallQualityID"]) for i, r in sparse.items()},
-        item_class={_int(r["ID"]): _int(r["ClassID"]) for r in wago_table("Item")},
+        item_class={_int(r["ID"]): _int(r["ClassID"]) for r in wago_table("Item", hotfixes=True)},
         taught_by=taught_by,
         bind_on_pickup=frozenset(i for i, r in sparse.items() if _int(r["Bonding"]) == BIND_ON_PICKUP),
     )
@@ -230,13 +238,13 @@ def mark_bind_on_pickup(recipes: list[dict], bind_on_pickup: frozenset[int]) -> 
 def made_by(items: set[int], sod_only: set[int]) -> dict[str, str]:
     """Reagent -> the profession that makes it, from the Forever client's recipes (Season of Discovery's left out)."""
     lines: dict[int, int] = {}
-    for r in wago_table("SkillLineAbility"):
+    for r in wago_table("SkillLineAbility", hotfixes=True):
         if _int(r["Spell"]) in sod_only:
             continue
         if _int(r["SkillLine"]) in CRAFTING_SKILL_LINES and _int(r["TrivialSkillLineRankHigh"]) > 0:
             lines.setdefault(_int(r["Spell"]), _int(r["SkillLine"]))
     out: dict[str, str] = {}
-    for r in wago_table("SpellEffect"):
+    for r in wago_table("SpellEffect", hotfixes=True):
         line = lines.get(_int(r["SpellID"]))
         item = _int(r["EffectItemType"])
         if line and _int(r["Effect"]) == EFFECT_CREATE_ITEM and item in items:
@@ -531,7 +539,7 @@ def main() -> None:
     smelting = {key: smelting_for(recipes[key], mining, mining_trainer) if key in SMELTS_FOR else [] for key in PROFESSIONS}
 
     write_json(DATA_DIR / "mining.json", {
-        "source": f"wago.tools DB2 {WAGO_BRANCH} {WAGO_BUILD} (compared with {WAGO_ERA_BRANCH} {WAGO_ERA_BUILD})",
+        "source": CLIENT_SOURCE,
         "skillLine": MINING_SKILL_LINE,
         **mining_records(mining, mining_trainer, load_spell_focus({rec["spell"] for rec in mining})),
     })
@@ -553,7 +561,7 @@ def main() -> None:
         if quests_of[key]:
             extra["specs"] = spec_records(line, quests_of[key], items.names)
         write_json(DATA_DIR / f"{key}.json", {
-            "source": f"wago.tools DB2 {WAGO_BRANCH} {WAGO_BUILD} (compared with {WAGO_ERA_BRANCH} {WAGO_ERA_BUILD})",
+            "source": CLIENT_SOURCE,
             "skillLine": line,
             "madeBy": {k: v for k, v in crafted.items() if k in used},
             "recipes": recipes[key],

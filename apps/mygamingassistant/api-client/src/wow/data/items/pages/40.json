@@ -288,7 +288,7 @@
 "250600":{"bind":2,"buy":255338,"crafted":[["blacksmithing",300,1252349,"Martyr's Legplates",[[251290,12,"Legionite Bar"],[251291,20,"Heavy Thorium Bar"],[7078,10,"Essence of Fire"],[13511,2,"Flask of Distilled Wisdom"]],"item","Plans: Martyr's Legplates"]]},
 "252456":{"bind":1,"buy":5244,"crafted":[["leatherworking",125,1255090,"Totemic Leather Helm",[[2319,12,"Medium Leather"],[4233,2,"Cured Medium Hide"],[249410,3,"Sulfuric Acid"]],"item","Pattern: Totemic Leather Helm"]]},
 "252520":{"bind":1,"buy":5474,"crafted":[["leatherworking",150,1255080,"Skulker's Leather Belt",[[4234,8,"Heavy Leather"],[4233,2,"Cured Medium Hide"],[3182,1,"Spider's Silk"]],"item","Pattern: Skulker's Leather Belt"]]},
-"252584":{"bind":1,"buy":29329,"crafted":[["leatherworking",250,1254989,"Stalker's Mail Gauntlets",[[4304,16,"Thick Leather"],[8172,2,"Cured Thick Hide"],[7069,4,"Elemental Air"]],"item","Pattern: Stalker's Mail Gauntlets"]]},
+"252584":{"bind":1,"buy":29329,"crafted":[["leatherworking",250,1254989,"Stalker's Mail Gauntlets",[[4304,16,"Thick Leather"],[8172,2,"Cured Thick Hide"],[7069,2,"Elemental Air"]],"item","Pattern: Stalker's Mail Gauntlets"]]},
 "263016":{"bind":2,"buy":65},
 "263336":{"bind":1,"buy":182},
 "270056":{"bind":1,"buy":17623},

@@ -271,7 +271,7 @@
 "250604":{"bind":2,"buy":23773,"crafted":[["blacksmithing",130,1252353,"Iron Fists",[[3575,6,"Iron Bar"],[3466,2,"Strong Flux"],[3486,1,"Heavy Grinding Stone"],[2842,2,"Silver Bar"],[4234,2,"Heavy Leather"]],"item","Plans: Iron Fists"]]},
 "252460":{"bind":1,"buy":5367,"crafted":[["leatherworking",150,1255078,"Warden's Leather Belt",[[4234,8,"Heavy Leather"],[4233,2,"Cured Medium Hide"],[7067,1,"Elemental Earth"]],"item","Pattern: Warden's Leather Belt"]]},
 "252524":{"bind":1,"crafted":[["leatherworking",175,1255071,"Prowler's Leather Gloves",[[4234,16,"Heavy Leather"],[4236,2,"Cured Heavy Hide"],[249428,2,"Pristine Hide"],[4291,2,"Silken Thread"],[1529,2,"Jade"],[249427,1,"Pristine Leather"]],"item","Pattern: Prowler's Leather Gloves"]]},
-"252588":{"bind":1,"crafted":[["leatherworking",250,1254985,"Stalker's Mail Belt",[[8170,12,"Rugged Leather"],[8172,4,"Cured Thick Hide"],[249428,10,"Pristine Hide"],[8343,2,"Heavy Silken Thread"],[7069,8,"Elemental Air"],[249427,5,"Pristine Leather"]],"item","Pattern: Stalker's Mail Belt"]]},
+"252588":{"bind":1,"crafted":[["leatherworking",250,1254985,"Stalker's Mail Belt",[[8170,12,"Rugged Leather"],[8172,4,"Cured Thick Hide"],[249428,10,"Pristine Hide"],[8343,2,"Heavy Silken Thread"],[7069,3,"Elemental Air"],[249427,5,"Pristine Leather"]],"item","Pattern: Stalker's Mail Belt"]]},
 "263340":{"bind":1,"buy":578},
 "263404":{"bind":1,"buy":708},
 "270060":{"bind":1,"buy":20262},

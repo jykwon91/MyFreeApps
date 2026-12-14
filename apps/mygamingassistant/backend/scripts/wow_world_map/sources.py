@@ -90,23 +90,36 @@ def cmangos_dump() -> Path:
 
 
 def wago_table(
-    name: str, *, branch: str = WAGO_BRANCH, build: str = WAGO_BUILD, hotfixes: bool = False
+    name: str, *, branch: str = WAGO_BRANCH, build: str = WAGO_BUILD, hotfixes: bool = False, fresh: bool = False
 ) -> list[dict[str, str]]:
     """A client table as wago.tools exports it.
 
     ``hotfixes`` asks for the table with the server hotfixes wago.tools has
     collected applied on top of the client file. Forever ships most of its
-    items only that way (see ``scripts/wow_items/forever_items.py``). The
-    hotfix set grows over time, so that export isn't fixed for a build the way
-    the plain one is; it is cached per build all the same.
+    items, and some recipe changes, only that way (see
+    ``scripts/wow_items/forever_items.py``). The hotfix set grows over time, so
+    that export isn't fixed for a build the way the plain one is; it is cached
+    per build all the same. ``fresh`` downloads it again over the cached copy,
+    so later reads in the same run see what was just fetched.
     """
-    url = f"https://wago.tools/db2/{name}/csv?branch={branch}&build={build}"
-    stem = name
-    if hotfixes:
-        url += "&useHotfixes=1"
-        stem += ".hotfixes"
-    path = _fetch(url, CACHE_DIR / build / f"{stem}.csv")
+    url = wago_table_url(name, branch=branch, build=build, hotfixes=hotfixes)
+    dest = CACHE_DIR / build / f"{name}{'.hotfixes' if hotfixes else ''}.csv"
+    if fresh:
+        dest.unlink(missing_ok=True)
+    path = _fetch(url, dest)
     return list(csv.DictReader(io.StringIO(path.read_text(encoding="utf-8"))))
+
+
+def clear_hotfix_downloads(build: str) -> None:
+    """Forget a build's cached hotfixed exports, so a refresh reads every table from one fresh set of hotfixes."""
+    for path in (CACHE_DIR / build).glob("*.hotfixes.csv"):
+        path.unlink()
+
+
+def wago_table_url(name: str, *, branch: str = WAGO_BRANCH, build: str = WAGO_BUILD, hotfixes: bool = False) -> str:
+    """The wago.tools CSV export of a client table (``useHotfixes=1``: with its collected server hotfixes)."""
+    url = f"https://wago.tools/db2/{name}/csv?branch={branch}&build={build}"
+    return f"{url}&useHotfixes=1" if hotfixes else url
 
 
 def wowdbdefs_definition(table: str, client_build: int) -> str:

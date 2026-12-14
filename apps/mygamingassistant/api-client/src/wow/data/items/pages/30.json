@@ -293,7 +293,7 @@
 "250590":{"bind":2,"buy":63107,"crafted":[["blacksmithing",255,1252339,"Blessed Plate Bracers",[[12359,16,"Thorium Bar"],[12361,1,"Blue Sapphire"]],"item","Plans: Blessed Plate Bracers"]]},
 "251486":{"bind":1,"buy":8328},
 "252446":{"bind":1,"buy":4213,"crafted":[["leatherworking",100,1255112,"Totemic Leather Pants",[[2319,8,"Medium Leather"],[4231,4,"Cured Light Hide"],[249410,2,"Sulfuric Acid"]],"item","Pattern: Totemic Leather Pants"]]},
-"252510":{"bind":1,"crafted":[["leatherworking",110,1255098,"Stormrider's Leather Tunic",[[2319,10,"Medium Leather"],[4233,3,"Cured Medium Hide"],[249427,6,"Pristine Leather"],[2321,3,"Fine Thread"],[249409,6,"Cerulean Dye"]],"item","Pattern: Stormrider's Leather Tunic"]]},
+"252510":{"bind":1,"crafted":[["leatherworking",110,1255098,"Stormrider's Leather Tunic",[[2319,10,"Medium Leather"],[4233,3,"Cured Medium Hide"],[249427,6,"Pristine Leather"],[2321,3,"Fine Thread"],[249409,1,"Cerulean Dye"]],"item","Pattern: Stormrider's Leather Tunic"]]},
 "252574":{"bind":2,"crafted":[["leatherworking",230,1254999,"Supple Scorpid Boots",[[8170,12,"Rugged Leather"],[15408,4,"Heavy Scorpid Scale"],[14341,1,"Rune Thread"]],"item","Pattern: Supple Scorpid Boots"]]},
 "263006":{"bind":1,"buy":65},
 "270046":{"bind":1,"buy":6855},

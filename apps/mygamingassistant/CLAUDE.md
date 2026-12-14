@@ -304,6 +304,16 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
   `classic/sources.json` (cmangos GPL — keep LICENSE + README).
   `tests/test_wow_professions_generator.py`, `tests/test_wow_engineering_generator.py`. A route row that names a spell
   missing from the data throws, so re-run the route test after regenerating.
+  **Every client table is read with hotfixes** (`wago_table(..., hotfixes=True)`): Forever changes some
+  recipes only by server hotfix (Major Mana Potion is 2 Dreamfoil, 1 Icecap, 1 Crystal Vial; the client file
+  still says 3 / 2 / 1). `python -m scripts.wow_professions.recipe_reagents` (in `wow_refresh`, right before
+  the build) records the evidence: `backend/data/wow/recipe_reagents.json`, SpellReagents with hotfixes for the
+  pinned build, its wago.tools URL and `fetchedAt`. `tests/test_wow_recipe_reagents.py` fails when any recipe's
+  reagents differ from it (crafting files, `makers`, `recipeItems.json`, item pages, `advisor/cooldownCrafts.json`),
+  when it names another build, or when a professions generator reads a table without hotfixes. Regenerate in
+  this order: `recipe_reagents`, `build`, `abilities`, then the item pages (`wow_item_pages.build`, or
+  `python -m scripts.wow_item_pages.crafted` on a machine without the client hotfix cache: it rewrites only the
+  pages' crafted-by facts, as the full build would).
   **Season of Discovery recipes are left out**: the Classic Era client shares its tables with
   SoD, so its copies (Earthen Vest 439100 next to the trainer's 8764) look like old Classic
   recipes. A recipe is kept only when it's `newInForever`, comes with the skill, or a real
