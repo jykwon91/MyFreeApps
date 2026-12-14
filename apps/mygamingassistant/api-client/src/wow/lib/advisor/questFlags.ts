@@ -26,11 +26,15 @@ function remaining(input: AdvisorInput, lead: QuestLead): QuestLeadStep[] {
   return mine.slice(done.lastIndexOf(true) + 1);
 }
 
+function sideUnknown(lead: QuestLead): boolean {
+  return lead.steps.some((step) => step.sideUnknown);
+}
+
 function requirementLines(lead: QuestLead, next: QuestLeadStep): string[] {
   const { api } = lead;
   const lines: string[] = [];
   if (next.minLevel === 0) lines.push("The level it asks for isn't published.");
-  if (!next.giver && api && api.faction === null) lines.push("Blizzard names no faction for it, so check it isn't the other side's.");
+  if (sideUnknown(lead)) lines.push("Neither Blizzard nor the Classic data names its faction, so check it isn't the other side's.");
   if (api?.type === "Raid") lines.push("Blizzard marks it as a raid quest, so expect to need things from raids.");
   for (const need of api?.reputations ?? []) lines.push(`It asks for a certain standing with ${need.name}.`);
   return lines;
@@ -46,6 +50,8 @@ interface SlotFlag {
   active: boolean;
   /** Blizzard marks the quest as a raid one. */
   raid: boolean;
+  /** No data says whose quest it is. */
+  sideUnknown: boolean;
   itemId: number;
   /** "4 better than what's in your neck slot". */
   line: string;
@@ -111,7 +117,7 @@ function leadFlag(input: AdvisorInput, lead: QuestLead, inLog: ReadonlySet<numbe
   };
   const quest: AdviceRef = { kind: "quest", id: final.questId, name: final.title, itemId: item.id };
   const reward: AdviceRef = { kind: "item", id: item.id, name: item.name };
-  return { slot: slotLabel, active, raid: needsRaid(lead, left), itemId: item.id, line: worth, quest, reward, flag };
+  return { slot: slotLabel, active, raid: needsRaid(lead, left), sideUnknown: sideUnknown(lead), itemId: item.id, line: worth, quest, reward, flag };
 }
 
 /** The best few of each slot's quests, plus any already in the log. */
@@ -144,7 +150,7 @@ function raidSummary(found: readonly SlotFlag[]): AdviceFlag[] {
       more: {
         title: "The quests and their rewards",
         lines: [
-          ...listed.map((f) => ({ text: f.line, refs: [f.quest, f.reward] })),
+          ...listed.map((f) => ({ text: f.sideUnknown ? `${f.line}, faction not known` : f.line, refs: [f.quest, f.reward] })),
           ...(found.length > listed.length ? [{ text: `and ${found.length - listed.length} more.` }] : []),
         ],
       },
