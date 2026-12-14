@@ -51,8 +51,8 @@ export interface CraftRecipe {
   yellow: number;
   grey: number;
   reagents: CraftReagent[];
-  /** `itemClass` = the made item's class in the game files (0 consumable, 2 weapon, 4 armor, 7 trade goods…). */
-  /** `bop`: the made item binds when picked up (the Forever client's ItemSparse.Bonding), so only its maker can use it. */
+  /** `itemClass` = the made item's class in the game files (0 consumable, 2 weapon, 4 armor, 7 trade goods…).
+   * `bop`: the made item binds when picked up (the Forever client's ItemSparse.Bonding), so only its maker can use it. */
   creates?: { id: number; name: string; count: number; quality: number; itemClass?: number; bop?: true };
   /** An uncommon+ weapon or armour piece an enchanter can break down. */
   disenchantable?: true;
