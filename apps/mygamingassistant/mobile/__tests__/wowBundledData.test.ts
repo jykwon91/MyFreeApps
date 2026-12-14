@@ -33,11 +33,13 @@ const NAMES = DATA.map((path) => relative(DATA_DIR, path).split("\\").join("/"))
  *   lootItems.json 47,890 B, foreverDungeonQuests.json 41,430 B, classicInteriors.json 14,239 B, dungeonQuestsSeen.json 13,801 B,
  *   bossLoot.json 12,142 B, foreverDungeons.json 2,444 B, dungeonFacts.json 375 B and entryRequirements.json 176 B: 9,356,159 B
  *   measured; the ceiling is that plus about 80 KB. classicDungeons.json and zones.json were already in.
+ * - The 71346 refresh (397 new Forever items, three new bosses and the 25% food rebalance):
+ *   9,606,288 B measured; the ceiling is that plus about 80 KB.
  * - Talent calculator: no new file. The character sheet's `useTalentClass` already bundles all 18 (`talents/<class>.json` and
  *   `talents/classic/<class>.json`, 9 classes each), and the calculator's own icons come from the icon build number alone.
  * - A route that reaches an item sheet adds the 250 KB recipe item file, never the seven crafting files.
  */
-const DATA_CEILING_BYTES = 9_436_000;
+const DATA_CEILING_BYTES = 9_686_000;
 
 describe("the generated data the phone app ships", () => {
   it("follows the screens' lazy loads", () => {
