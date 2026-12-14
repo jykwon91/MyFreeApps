@@ -133,7 +133,7 @@ huggingface-hub==1.33.0
     # via
     #   fastembed
     #   tokenizers
-idna==3.20
+idna==3.22
     # via
     #   anyio
     #   email-validator
@@ -178,7 +178,7 @@ packaging==26.4
     #   huggingface-hub
     #   onnxruntime
     #   pytest
-passlib==1.9.5
+passlib==1.9.6
     # via myjobhunter-backend
 pgvector==0.5.1
     # via myjobhunter-backend
@@ -209,7 +209,7 @@ pydantic==2.14.4
     #   pydantic-settings
 pydantic-core==2.50.5
     # via pydantic
-pydantic-settings==2.16.3
+pydantic-settings==2.16.4
     # via
     #   myjobhunter-backend
     #   platform-shared
@@ -248,7 +248,7 @@ qrcode==8.2
     # via platform-shared
 requests==2.34.2
     # via fastembed
-sentry-sdk==3.0.2
+sentry-sdk==3.1.0
     # via
     #   myjobhunter-backend
     #   platform-shared
@@ -316,7 +316,7 @@ urllib3==2.8.0
     #   platform-shared
     #   requests
     #   sentry-sdk
-uvicorn==0.55.0
+uvicorn==0.56.0
     # via myjobhunter-backend
 uvloop==0.23.0 ; platform_python_implementation != 'PyPy' and sys_platform != 'cygwin' and sys_platform != 'win32'
     # via uvicorn
