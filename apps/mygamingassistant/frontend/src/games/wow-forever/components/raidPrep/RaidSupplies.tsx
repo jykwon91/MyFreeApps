@@ -5,6 +5,8 @@ import { useConsumableRecipes } from "@mygamingassistant/api-client/wow/hooks/us
 import { usePlayerSettings } from "@mygamingassistant/api-client/wow/hooks/usePlayerSettings";
 import { supplyTickId } from "@mygamingassistant/api-client/wow/lib/raidPrep/raidPrepIds";
 import type { SourceLookup } from "@mygamingassistant/api-client/wow/data/sourceDecode";
+import { ownershipOf } from "@mygamingassistant/api-client/wow/lib/owned/ownershipOf";
+import type { OwnedItems } from "@mygamingassistant/api-client/wow/types/owned/ownedItems";
 import type { Checklist } from "@mygamingassistant/api-client/wow/types/checklists/checklist";
 import type { ConsumableRow } from "@mygamingassistant/api-client/wow/types/raidPrep/consumableRow";
 import type { RaidPrepData } from "@mygamingassistant/api-client/wow/types/raidPrep/raidPrepData";
@@ -16,10 +18,12 @@ interface RaidSuppliesProps {
   data: RaidPrepData;
   sources: SourceLookup;
   ticks: Checklist;
+  /** What the character carries: a supply in the bags or bank is ticked for you. */
+  owned: OwnedItems;
 }
 
 /** The raid's consumables: ticks are per raid and cleared for the next run, because they get used up. */
-export default function RaidSupplies({ raid, rows, data, sources, ticks }: RaidSuppliesProps) {
+export default function RaidSupplies({ raid, rows, data, sources, ticks, owned }: RaidSuppliesProps) {
   const [player] = usePlayerSettings();
   const { prices } = useAuctionPrices();
   const recipes = useConsumableRecipes(data.items);
@@ -37,6 +41,8 @@ export default function RaidSupplies({ raid, rows, data, sources, ticks }: RaidS
               row={row}
               item={data.items[String(row[0])]}
               checked={ticks.checked.has(id)}
+              have={ownershipOf(owned, row[0])}
+              known={owned.state === "ready"}
               onToggle={() => ticks.toggle(id)}
               context={context}
             />

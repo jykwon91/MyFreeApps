@@ -7,6 +7,7 @@ import PreBisPlanView from "@/games/wow-forever/components/preBis/PreBisPlanView
 import { store } from "@/lib/store";
 
 const item = { id: 20534, name: "Abyss Shard", quality: "rare", slot: "trinket", stats: {}, classes: null, randomSuffix: false, itemType: null };
+const NOBODY = { state: "no-character", character: null, bagsSavedAt: null, items: new Map() } as const;
 const plan = {
   slots: [{ label: "Trinkets 1", pick: { ranked: { item, score: 5 }, ways: [] }, fallback: null, skipped: [] }],
   enchants: [],
@@ -22,7 +23,7 @@ function renderPlan(covered: ReadonlyMap<number, string>) {
   render(
     <Provider store={store}>
       <MemoryRouter>
-        <PreBisPlanView plan={plan as never} faction="A" warlock worn={new Set()} covered={covered} />
+        <PreBisPlanView plan={plan as never} faction="A" warlock items={NOBODY} covered={covered} />
       </MemoryRouter>
     </Provider>,
   );

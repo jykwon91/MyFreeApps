@@ -17,10 +17,11 @@ export function suggestedBisListName(list: Pick<SharedBisList, "classId" | "spec
   return bisListSubtitle(list).replace(" · ", " ");
 }
 
-/** Filled rows, and how many of them the player has ticked "I have it". */
-export function bisListProgress(list: BisList): BisListProgress {
-  const filled = Object.keys(list.items).length;
-  const obtained = list.obtained.filter((slot) => list.items[slot] !== undefined).length;
+/** Filled rows, and how many the player has ticked "I have it" or whose item is worn or carried (`held`: item ids). */
+export function bisListProgress(list: BisList, held: ReadonlySet<string> = new Set()): BisListProgress {
+  const slots = Object.entries(list.items);
+  const filled = slots.length;
+  const obtained = slots.filter(([slot, id]) => list.obtained.includes(slot as BisSlotId) || held.has(String(id))).length;
   return { filled, obtained };
 }
 

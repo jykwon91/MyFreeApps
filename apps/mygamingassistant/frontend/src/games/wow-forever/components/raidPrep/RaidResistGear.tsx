@@ -4,6 +4,8 @@ import PreBisTick from "@/games/wow-forever/components/preBis/PreBisTick";
 import PreBisChoiceView from "@/games/wow-forever/components/preBis/PreBisChoiceView";
 import { usePreBisPlan } from "@mygamingassistant/api-client/wow/hooks/usePreBisPlan";
 import { loadResistGear } from "@mygamingassistant/api-client/wow/lib/raidPrep/loadResistGear";
+import { ownershipStatus } from "@mygamingassistant/api-client/wow/lib/owned/ownershipStatus";
+import type { OwnedItems } from "@mygamingassistant/api-client/wow/types/owned/ownedItems";
 import type { Checklist } from "@mygamingassistant/api-client/wow/types/checklists/checklist";
 import type { GearDataState } from "@mygamingassistant/api-client/wow/types/gearDataState";
 import type { GearSettings } from "@mygamingassistant/api-client/wow/types/gearSettings";
@@ -12,11 +14,11 @@ interface RaidResistGearProps {
   data: GearDataState;
   settings: GearSettings;
   have: Checklist;
-  worn: ReadonlySet<string>;
+  owned: OwnedItems;
 }
 
 /** Per slot, the fire resistance piece this class can get before raiding, and how. */
-export default function RaidResistGear({ data, settings, have, worn }: RaidResistGearProps) {
+export default function RaidResistGear({ data, settings, have, owned }: RaidResistGearProps) {
   const state = usePreBisPlan(data, settings, loadResistGear);
   if (state.status === "loading") return <div className="h-32 animate-pulse rounded-xl bg-muted" data-testid="raid-prep-resist-skeleton" />;
   if (state.status === "error") {
@@ -36,7 +38,7 @@ export default function RaidResistGear({ data, settings, have, worn }: RaidResis
                 <ItemNameLink itemId={item.id} name={item.name} item={item} withIcon /> (+
                 {(item.stats.fire_resistance ?? 0) + (item.stats.all_resistance ?? 0)} fire)
               </span>
-              <PreBisTick label={item.name} checked={have.checked.has(id)} worn={worn.has(id)} onToggle={() => have.toggle(id)} />
+              <PreBisTick label={item.name} checked={have.checked.has(id)} status={ownershipStatus(owned, id)} onToggle={() => have.toggle(id)} />
             </div>
             <details>
               <summary className="flex min-h-11 cursor-pointer items-center underline underline-offset-2">How to get it</summary>

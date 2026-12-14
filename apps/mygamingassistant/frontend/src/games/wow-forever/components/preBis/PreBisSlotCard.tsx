@@ -5,6 +5,7 @@ import PreBisTick from "@/games/wow-forever/components/preBis/PreBisTick";
 import ExpandToggle from "@/games/wow-forever/components/shared/ExpandToggle";
 import { leftOutReason } from "@mygamingassistant/api-client/wow/lib/preBis/itemWays";
 import { preBisWaySummary } from "@mygamingassistant/api-client/wow/lib/preBis/preBisWaySummary";
+import type { OwnershipStatus } from "@mygamingassistant/api-client/wow/types/owned/ownershipStatus";
 import type { PreBisPlan } from "@mygamingassistant/api-client/wow/types/preBis/preBisPlan";
 import type { PreBisSlot } from "@mygamingassistant/api-client/wow/types/preBis/preBisSlot";
 
@@ -12,14 +13,14 @@ interface PreBisSlotCardProps {
   slot: PreBisSlot;
   plan: PreBisPlan;
   checked: boolean;
-  worn: boolean;
+  status: OwnershipStatus;
   /** The worn piece that scores as high or higher than the pick, when there is one. */
   coveredBy?: string;
   onToggle: () => void;
 }
 
 /** One slot: the pick and where it comes from in a line; every source, the next best and what was passed over behind "How to get it". */
-export default function PreBisSlotCard({ slot, plan, checked, worn, coveredBy, onToggle }: PreBisSlotCardProps) {
+export default function PreBisSlotCard({ slot, plan, checked, status, coveredBy, onToggle }: PreBisSlotCardProps) {
   const [open, setOpen] = useState(false);
   const panel = useId();
   const { pick, fallback, skipped } = slot;
@@ -27,7 +28,7 @@ export default function PreBisSlotCard({ slot, plan, checked, worn, coveredBy, o
     <li data-testid="pre-bis-slot" className="rounded-xl border bg-card p-3 space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-sm font-semibold">{slot.label}</h3>
-        {pick ? <PreBisTick label={pick.ranked.item.name} checked={checked} worn={worn} onToggle={onToggle} /> : null}
+        {pick ? <PreBisTick label={pick.ranked.item.name} checked={checked} status={status} onToggle={onToggle} /> : null}
       </div>
       {pick ? (
         <p className="text-sm">

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@platform/ui";
 import ItemSearchBox from "@/games/wow-forever/components/compare/ItemSearchBox";
 import BisListSlotRow from "@/games/wow-forever/components/gear/bisLists/BisListSlotRow";
+import type { OwnershipStatus } from "@mygamingassistant/api-client/wow/types/owned/ownershipStatus";
 import type { BisSlot } from "@mygamingassistant/api-client/wow/data/bisLists/bisSlots";
 import { findClass, type WowClassId } from "@mygamingassistant/api-client/wow/data/classes";
 import type { WeightBracket } from "@mygamingassistant/api-client/wow/data/weights/statWeights";
@@ -20,9 +21,17 @@ interface BisListEditableSlotRowProps {
   bracket: WeightBracket;
   itemList: ClientItemList;
   obtained: boolean;
+  /** What the character's worn gear and saved bags say about this item. */
+  status: OwnershipStatus;
   onPick: (slot: BisSlot, item: ClientItem) => void;
   onClear: (slot: BisSlot) => void;
   onToggleObtained: (slot: BisSlot) => void;
+}
+
+function haveText(status: OwnershipStatus): string {
+  if (status === "equipped") return "Wearing it";
+  if (status === "carried") return "In bags or bank";
+  return "I have it";
 }
 
 /** A row of the player's own list: pick or change its item (search limited to what fits), clear it, tick "I have it". */
@@ -35,6 +44,7 @@ export default function BisListEditableSlotRow({
   bracket,
   itemList,
   obtained,
+  status,
   onPick,
   onClear,
   onToggleObtained,
@@ -44,6 +54,7 @@ export default function BisListEditableSlotRow({
   const returnFocus = useRef(false);
   const className = findClass(classId)?.name ?? classId;
   const filled = itemId !== undefined;
+  const auto = status === "equipped" || status === "carried";
 
   const slotLimit = useMemo<ItemSearchSlotLimit>(
     () => ({
@@ -86,9 +97,9 @@ export default function BisListEditableSlotRow({
               Clear
             </Button>
             <label className="flex items-center gap-2 text-sm min-h-[44px] px-1">
-              <input type="checkbox" checked={obtained} onChange={() => onToggleObtained(slot)} className="h-5 w-5" />
+              <input type="checkbox" checked={obtained || auto} disabled={auto} onChange={() => onToggleObtained(slot)} className="h-5 w-5" />
               <span>
-                I have it<span className="sr-only"> ({slot.label})</span>
+                {haveText(status)}<span className="sr-only"> ({slot.label})</span>
               </span>
             </label>
           </>

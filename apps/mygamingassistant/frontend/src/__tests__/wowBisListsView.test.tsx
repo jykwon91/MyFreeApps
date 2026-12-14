@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { Provider } from "react-redux";
 import { MemoryRouter } from "react-router-dom";
+import { store } from "@/lib/store";
 import BisListsView from "@/games/wow-forever/components/gear/bisLists/BisListsView";
 import { BIS_LISTS_STORAGE_KEY } from "@mygamingassistant/api-client/wow/data/bisLists/bisListConfig";
 import { decodeGearData } from "@mygamingassistant/api-client/wow/gear/decodeGearData";
@@ -12,6 +14,7 @@ import type { SharedBisListLink } from "@mygamingassistant/api-client/wow/types/
 import type { GearDataState } from "@mygamingassistant/api-client/wow/types/gearDataState";
 import type { GearSettings } from "@mygamingassistant/api-client/wow/types/gearSettings";
 import { FACTION } from "@mygamingassistant/api-client/wow/types/worldMap";
+import { buildOwnedItems } from "@mygamingassistant/api-client/wow/lib/owned/buildOwnedItems";
 import { fixtureList } from "./wowClientItemsFixture";
 
 const showSuccess = vi.fn();
@@ -21,6 +24,10 @@ vi.mock("@platform/ui", async (importOriginal) => ({
   showSuccess: (...a: unknown[]) => showSuccess(...a),
   showError: (...a: unknown[]) => showError(...a),
 }));
+
+const NOBODY = buildOwnedItems({ character: null, sameClass: true, worn: [], bags: null });
+const ownedNow = vi.hoisted(() => ({ value: null as unknown }));
+vi.mock("@mygamingassistant/api-client/wow/hooks/useOwnedItems", () => ({ useOwnedItems: () => ownedNow.value }));
 
 const GEAR = decodeGearData(
   { clientBuild: "1.60.1.70790", eraLeftovers: [], deprecated: [], crafted: {}, requires: {}, reputation: {}, side: {}, pvp: {}, bindOnPickup: {}, equipStats: {} },
@@ -33,9 +40,11 @@ const onFactionChange = vi.fn();
 
 function renderView(shared: SharedBisListLink = NO_LINK, state: GearDataState = READY, settings: GearSettings = WARRIOR) {
   return render(
-    <MemoryRouter>
-      <BisListsView settings={settings} state={state} shared={shared} onFactionChange={onFactionChange} />
-    </MemoryRouter>,
+    <Provider store={store}>
+      <MemoryRouter>
+        <BisListsView settings={settings} state={state} shared={shared} onFactionChange={onFactionChange} />
+      </MemoryRouter>
+    </Provider>,
   );
 }
 
@@ -66,12 +75,30 @@ describe("My lists", () => {
     window.localStorage.clear();
     showSuccess.mockReset();
     showError.mockReset();
+    ownedNow.value = NOBODY;
   });
 
   it("shows a skeleton while the item data loads", () => {
     renderView(NO_LINK, { status: "loading" });
     expect(screen.getByTestId("bis-list-skeleton")).toBeInTheDocument();
     expect(screen.getAllByTestId("bis-slot-skeleton")).toHaveLength(18);
+  });
+
+  it("ticks a row for you when its item is carried, counts it, and says where it is", async () => {
+    ownedNow.value = buildOwnedItems({
+      character: "Testy Tester",
+      sameClass: true,
+      worn: [],
+      bags: { character: "Testy Tester", savedAt: Date.now(), items: { "12640": { bags: 0, bank: 1, mail: 0, auctions: 0, unbound: 1 } } },
+    });
+    renderView();
+    await createEmpty("My fury set");
+    await pick("head", "Head", "helm", /Lionheart Helm/);
+    const box = within(row("head")).getByRole("checkbox", { name: /In bags or bank/ });
+    expect(box).toBeChecked();
+    expect(box).toBeDisabled();
+    expect(screen.getByTestId("bis-list-progress")).toHaveTextContent("1 of 1 obtained");
+    expect(stored().lists[0]).toMatchObject({ obtained: [] });
   });
 
   it("creates an empty list, picks an item through the slot-limited search, and saves it", async () => {
