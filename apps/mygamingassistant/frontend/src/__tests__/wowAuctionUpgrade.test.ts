@@ -332,7 +332,13 @@ describe("items above the character's level", () => {
     [2, helmAt(2, 30, { itemType: "Mail", stats: { stamina: 2 } })],
     [999, worn],
   ]);
-  const scorer: VerdictScoring = { score: (item) => item.stats.stamina ?? 0, label: "Paladin", leveling: true };
+  const scorer: VerdictScoring = {
+    score: (item) => item.stats.stamina ?? 0,
+    label: "Paladin",
+    leveling: true,
+    misses: () => false,
+    requiresOf: () => null,
+  };
   const at = (level: number, items = [charItem("HEAD", 999)]) => ({ ...character(items), level });
   const prices = [price(1, "Future Helm"), price(2, "Current Helm")];
 
@@ -355,6 +361,12 @@ describe("items above the character's level", () => {
     for (const dir of ["desc", "asc"] as const) {
       expect(sortByUpgrade(prices, map, dir).map((p) => p.name)).toEqual(["Current Helm", "Future Helm"]);
     }
+  });
+
+  it("names the profession first: reaching the level won't get them one they don't have", () => {
+    const needsEngineering: VerdictScoring = { ...scorer, requiresOf: () => ({ skill: "Engineering", rank: 225 }) };
+    const untrained = { ...at(30), professions: { primaries: [], secondaries: [] } };
+    expect(buildUpgradeMap(prices, untrained, itemsById, needsEngineering).get(1)).toEqual({ kind: "needs-skill", needs: "Needs Engineering 225" });
   });
 
   it("still says can't use for gear the class never wears at that level", () => {
