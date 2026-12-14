@@ -15,8 +15,9 @@ refreshed. A refresh:
    time and within the run's budget, through ``character_lookup_service``, so
    each is stored exactly as a page look-up stores it (a member that fails is
    recorded there and skipped). A big guild is finished over its next refreshes;
-3. one short transaction: the member count, and the stored members become
-   exactly the roster, each with its rank.
+3. one short transaction: the member count and the roster's entries, and the stored
+   members become exactly the roster, each with its rank; it checks that the members
+   plus the unlisted entries add up to the roster's size.
 
 A refresh that fails unexpectedly is recorded so it waits for the next run; a 429
 from Blizzard ends the run. No database connection is held while Blizzard answers.
@@ -48,7 +49,9 @@ from app.services.wow.character.character_lookup_error import CharacterLookupErr
 from app.services.wow.guild.guild_mapper import to_guild_identity, to_roster
 from app.services.wow.guild.guild_refresh_outcome import GuildRefreshOutcome
 from app.services.wow.guild.guild_roster import GuildRoster
+from app.services.wow.guild.guild_roster_entry_json import entries_to_json
 from app.services.wow.guild.guild_roster_member import GuildRosterMember
+from app.services.wow.guild.guild_unlisted import unlisted_entries
 
 logger = logging.getLogger(__name__)
 
@@ -187,5 +190,11 @@ async def _record_error(guild: WowGuild, message: str) -> None:
 async def _apply_roster(guild: WowGuild, roster: GuildRoster, at: datetime) -> None:
     """Store the roster, stamped with the run's start (``at``) so the next run an hour on finds it due."""
     async with unit_of_work() as db:
-        await guild_repo.record_roster(db, guild.id, roster.listed, at)
+        await guild_repo.record_roster(db, guild.id, roster.listed, at, entries_to_json(roster.entries))
         await character_repo.apply_roster(db, guild.id, {m.blizzard_character_id: m.rank for m in roster.members})
+        live_ids = await guild_repo.member_blizzard_ids(db, guild.id)
+        listed = len(live_ids)
+        unlisted = len(unlisted_entries(roster.entries, live_ids))
+        if listed + unlisted != roster.listed:
+            # Rolls the whole apply back: a count we can't account for is never stored.
+            raise RuntimeError(f"Guild {guild.slug}: {listed} members + {unlisted} unlisted != {roster.listed} on the roster")

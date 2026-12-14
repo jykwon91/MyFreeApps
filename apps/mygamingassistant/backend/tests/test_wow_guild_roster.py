@@ -19,6 +19,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.wow_guild import (
+    GUILD_RANK_MAX,
     GUILD_NOT_FOUND_ERROR,
     GUILD_REFRESH_COOLDOWN,
     GUILD_ROSTER_JOB_INTERVAL,
@@ -31,15 +32,18 @@ from app.models.wow.character import WowCharacter
 from app.models.wow.character_recipe import WowCharacterRecipe
 from app.models.wow.guild import WowGuild
 from app.models.wow.recipe import WowRecipe
+from app.schemas.wow.guild.guild_response import GuildResponse
 from app.repositories.wow import character_repo, guild_repo, recipe_repo
 from app.services.wow.blizzard.blizzard_token_cache import BlizzardTokenCache
 from app.services.wow.character import character_lookup_service, character_service, character_store_service
 from app.services.wow.character.blizzard_character_client import BlizzardCharacterClient
 from app.services.wow.character.character_fetch import CharacterFetch
-from app.services.wow.guild import guild_roster_service
+from app.services.wow.guild import guild_roster_service, guild_view_service
 from app.services.wow.character.character_talents_mapper import active_tree_points
 from app.services.wow.guild.guild_mapper import to_guild_identity, to_roster
 from app.services.wow.guild.guild_refresh_outcome import GuildRefreshOutcome
+from app.services.wow.guild.guild_roster_entry import GuildRosterEntry
+from app.services.wow.guild.guild_unlisted import unlisted_entries
 
 from wow_guild_fixtures import GUILD, NOW, OTHER_GUILD, make_fetch, professions_json, profile_json, specializations_json
 
@@ -131,7 +135,30 @@ def test_a_roster_entry_without_an_id_or_a_sane_rank_is_skipped_and_a_bad_slug_i
     assert [(m.slug, m.blizzard_character_id, m.rank) for m in roster.members] == [("tiny-john", 2, 4), (None, 3, 1)]
     assert roster.listed == 6
     empty = to_roster({})
-    assert (empty.members, empty.listed) == ([], 0)
+    assert (empty.members, empty.listed, empty.entries) == ([], 0, [])
+
+
+def test_every_roster_entry_is_kept_as_listed_even_the_ones_that_are_skipped_as_members() -> None:
+    roster = to_roster({"members": [
+        {"character": {"name": "Tiny John", "slug": "tiny-john", "id": 2, "level": 30}, "rank": 4},
+        {"character": {"name": "Newbie", "id": None, "level": 3}, "rank": 6},
+        {"character": {"name": "Odd Rank", "id": 7, "level": 5}, "rank": GUILD_RANK_MAX + 1},
+        "not even a dict",
+    ]})
+    assert roster.listed == len(roster.entries) == 4
+    assert [(e.blizzard_character_id, e.name, e.level, e.rank) for e in roster.entries] == [
+        (2, "Tiny John", 30, 4), (None, "Newbie", 3, 6), (7, "Odd Rank", 5, None), (None, None, None, None),
+    ]
+    assert [m.blizzard_character_id for m in roster.members] == [2]
+
+
+def test_an_entry_is_unlisted_unless_a_live_member_has_its_id_and_each_id_is_listed_once() -> None:
+    def entry(blizzard_id: int | None, name: str) -> GuildRosterEntry:
+        return GuildRosterEntry(blizzard_character_id=blizzard_id, name=name, level=1, rank=1)
+
+    entries = [entry(1, "Stored"), entry(2, "No profile"), entry(None, "No id"), entry(1, "Stored again")]
+    assert [e.name for e in unlisted_entries(entries, {1})] == ["No profile", "No id", "Stored again"]
+    assert unlisted_entries(entries, set()) == entries
 
 
 # --- each look-up ---------------------------------------------------------------
@@ -582,3 +609,130 @@ async def test_refresh_now_records_a_crash_instead_of_raising(
 
     await db.refresh(guild)
     assert guild.last_error is not None and guild.gone_at is None
+
+
+# --- the unlisted members ---------------------------------------------------------
+
+
+def _roster_entry(name: str, blizzard_id: int | None, level: int, rank: int) -> dict[str, Any]:
+    return {"character": {"name": name, "slug": name.lower().replace(" ", "-"), "id": blizzard_id, "level": level}, "rank": rank}
+
+
+# Jason and Tiny John have Blizzard profiles (``_blizzard`` serves them); Newbie has none; the last entry has no id.
+_ROSTER = {"members": [
+    _roster_entry("Jason Kwon", 1, 60, 0), _roster_entry("Tiny John", 2, 30, 4), _roster_entry("Newbie", 3, 4, 6),
+    {"character": {"name": "Nameless", "level": 2}, "rank": 5},
+]}
+
+
+def _blizzard_for(roster: dict[str, Any]) -> BlizzardCharacterClient:
+    served = [("jason-kwon", 1, 0), ("tiny-john", 2, 4)]
+    return _blizzard(served, roster=roster)
+
+
+async def _page(db: AsyncSession) -> GuildResponse:
+    page = await guild_view_service.get_guild("topdeadcenter")
+    assert page is not None
+    assert page.roster_size == len(page.members) + len(page.unlisted_members), "members + unlisted must be the roster"
+    return page
+
+
+async def test_a_refresh_stores_who_has_no_profile_and_the_page_adds_up(
+    bound_unit_of_work: AsyncSession, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    db = bound_unit_of_work
+    guild = await _watched_guild_with_jason(db)
+    monkeypatch.setattr(character_service, "new_client", lambda: _blizzard_for(_ROSTER))
+
+    await guild_roster_service.refresh_guild(guild, budget=50, now=NOW)
+
+    page = await _page(db)
+    assert page.roster_size == 4
+    assert [m.slug for m in page.members] == ["jason-kwon", "tiny-john"]
+    assert [(u.name, u.level, u.rank) for u in page.unlisted_members] == [("Newbie", 4, 6), ("Nameless", 2, 5)]
+
+
+async def test_a_member_who_gains_a_profile_drops_out_of_the_unlisted(
+    bound_unit_of_work: AsyncSession, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    db = bound_unit_of_work
+    guild = await _watched_guild_with_jason(db)
+    monkeypatch.setattr(character_service, "new_client", lambda: _blizzard_for(_ROSTER))
+    await guild_roster_service.refresh_guild(guild, budget=50, now=NOW)
+
+    # Between roster refreshes Newbie is looked up on a page and is stored in the guild.
+    await character_store_service.record(make_fetch("new-bie", 3), now=NOW)
+    assert [u.name for u in (await _page(db)).unlisted_members] == ["Nameless"]
+
+    # And the next roster refresh agrees.
+    await guild_roster_service.refresh_guild(guild, budget=50, now=NOW + GUILD_ROSTER_REFRESH_EVERY)
+    page = await _page(db)
+    assert [m.slug for m in page.members] == ["jason-kwon", "new-bie", "tiny-john"]
+    assert [u.name for u in page.unlisted_members] == ["Nameless"]
+
+
+async def test_a_member_who_leaves_the_guild_is_gone_from_the_roster_and_the_page_still_adds_up(
+    bound_unit_of_work: AsyncSession, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    db = bound_unit_of_work
+    guild = await _watched_guild_with_jason(db)
+    monkeypatch.setattr(character_service, "new_client", lambda: _blizzard_for(_ROSTER))
+    await guild_roster_service.refresh_guild(guild, budget=50, now=NOW)
+
+    without_tiny = {"members": [entry for entry in _ROSTER["members"] if entry["character"]["name"] != "Tiny John"]}
+    monkeypatch.setattr(character_service, "new_client", lambda: _blizzard_for(without_tiny))
+    await guild_roster_service.refresh_guild(guild, budget=50, now=NOW + GUILD_ROSTER_REFRESH_EVERY)
+
+    page = await _page(db)
+    assert page.roster_size == 3
+    assert [m.slug for m in page.members] == ["jason-kwon"]
+    assert [u.name for u in page.unlisted_members] == ["Newbie", "Nameless"]
+
+
+async def test_a_gone_or_guildless_character_is_unlisted_not_lost(
+    bound_unit_of_work: AsyncSession, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    db = bound_unit_of_work
+    guild = await _watched_guild_with_jason(db)
+    monkeypatch.setattr(character_service, "new_client", lambda: _blizzard_for(_ROSTER))
+    await guild_roster_service.refresh_guild(guild, budget=50, now=NOW)
+
+    (await _character(db, "tiny-john")).gone_at = NOW  # Blizzard 404'd the character
+    (await _character(db, "jason-kwon")).guild_id = None  # a look-up found them in no guild
+    await db.flush()
+
+    page = await _page(db)
+    assert page.members == []
+    assert [u.name for u in page.unlisted_members] == ["Jason Kwon", "Tiny John", "Newbie", "Nameless"]
+
+
+async def test_a_roster_that_does_not_add_up_is_never_stored(
+    bound_unit_of_work: AsyncSession, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    db = bound_unit_of_work
+    guild = await _watched_guild_with_jason(db)
+
+    async def stranger_in_guild(*_: Any) -> set[int]:
+        return {1, 99}  # a member the roster doesn't list
+
+    monkeypatch.setattr(guild_repo, "member_blizzard_ids", stranger_in_guild)
+
+    with pytest.raises(RuntimeError, match="unlisted"):
+        await guild_roster_service._apply_roster(guild, to_roster(_ROSTER), NOW)
+
+
+async def test_a_member_who_joins_by_look_up_before_the_roster_lists_them_still_adds_up(
+    bound_unit_of_work: AsyncSession, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    db = bound_unit_of_work
+    guild = await _watched_guild_with_jason(db)
+    monkeypatch.setattr(character_service, "new_client", lambda: _blizzard_for(_ROSTER))
+    await guild_roster_service.refresh_guild(guild, budget=50, now=NOW)
+
+    # Their own profile names the guild; Blizzard's roster doesn't list them yet.
+    await character_store_service.record(make_fetch("late-comer", 77), now=NOW)
+
+    page = await _page(db)
+    assert [m.slug for m in page.members] == ["jason-kwon", "late-comer", "tiny-john"]
+    assert page.roster_size == 5
+    assert [u.name for u in page.unlisted_members] == ["Newbie", "Nameless"]

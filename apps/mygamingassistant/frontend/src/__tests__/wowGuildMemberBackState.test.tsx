@@ -41,7 +41,7 @@ function member(slug: string, name: string, className: string, extra: Partial<Gu
 }
 
 const GUILD: GuildResponse = {
-  slug: "topdeadcenter", name: "TopDeadCenter", faction: "alliance", roster_size: 3, roster_updated_at: NOW,
+  slug: "topdeadcenter", name: "TopDeadCenter", faction: "alliance", roster_size: 3, roster_updated_at: NOW, unlisted_members: [],
   refresh_failed: false, refresh_failed_at: null, can_refresh: false, refresh_available_at: null, gone: false,
   gains_window_days: 7,
   milestones: [],

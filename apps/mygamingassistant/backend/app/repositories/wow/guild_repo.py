@@ -8,8 +8,9 @@ from __future__ import annotations
 import uuid
 from collections.abc import Sequence
 from datetime import date, datetime
+from typing import Any
 
-from sqlalchemy import case, func, or_, select, true, update
+from sqlalchemy import ColumnElement, case, func, or_, select, true, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
@@ -87,12 +88,15 @@ async def due_for_roster(
     return list(result.scalars())
 
 
-async def record_roster(db: AsyncSession, guild_id: uuid.UUID, member_count: int, at: datetime) -> None:
+async def record_roster(
+    db: AsyncSession, guild_id: uuid.UUID, member_count: int, at: datetime,
+    entries: list[dict[str, Any]] | None = None,
+) -> None:
     await db.execute(
         update(WowGuild)
         .where(WowGuild.id == guild_id)
         .values(
-            member_count=member_count, roster_fetched_at=at, roster_checked_at=at,
+            member_count=member_count, roster_entries=entries, roster_fetched_at=at, roster_checked_at=at,
             last_error=None, last_error_at=None,
         )
     )
@@ -144,6 +148,17 @@ async def get_by_slug(db: AsyncSession, slug: str) -> WowGuild | None:
     return result.scalar_one_or_none()
 
 
+def _live_members(guild_id: uuid.UUID) -> tuple[ColumnElement[bool], ...]:
+    """What makes a character one of the guild's members on the page (shared by every query that counts them)."""
+    return (WowCharacter.guild_id == guild_id, WowCharacter.gone_at.is_(None))
+
+
+async def member_blizzard_ids(db: AsyncSession, guild_id: uuid.UUID) -> set[int]:
+    """The Blizzard ids of the members ``members`` returns (for the roster apply, which has no member rows)."""
+    result = await db.execute(select(WowCharacter.blizzard_character_id).where(*_live_members(guild_id)))
+    return set(result.scalars())
+
+
 async def members(db: AsyncSession, guild_id: uuid.UUID, *, gains_since: date) -> list[GuildMemberRow]:
     """The guild's live stored members, each with its newest day's numbers and a gains baseline.
 
@@ -188,6 +203,7 @@ async def members(db: AsyncSession, guild_id: uuid.UUID, *, gains_since: date) -
     )
     result = await db.execute(
         select(
+            WowCharacter.blizzard_character_id,
             WowCharacter.slug,
             WowCharacter.name,
             WowCharacter.surname,
@@ -202,7 +218,7 @@ async def members(db: AsyncSession, guild_id: uuid.UUID, *, gains_since: date) -
         .select_from(WowCharacter)
         .outerjoin(newest, true())
         .outerjoin(baseline, true())
-        .where(WowCharacter.guild_id == guild_id, WowCharacter.gone_at.is_(None))
+        .where(*_live_members(guild_id))
         .order_by(WowCharacter.slug)
     )
     return [GuildMemberRow(**row._mapping) for row in result.all()]
@@ -286,7 +302,7 @@ async def member_sheets(db: AsyncSession, guild_id: uuid.UUID) -> list[GuildHelp
             WowCharacter.sheet_version,
             WowCharacter.talent_points,
         )
-        .where(WowCharacter.guild_id == guild_id, WowCharacter.gone_at.is_(None))
+        .where(*_live_members(guild_id))
         .order_by(WowCharacter.slug)
     )
     return [GuildHelpRow(*row) for row in result.all()]
@@ -301,7 +317,7 @@ async def faction_standings(db: AsyncSession, guild_id: uuid.UUID, faction_id: i
         .select_from(WowCharacter)
         .join(newest, true())
         .join(rep, (rep.daily_metric_id == newest.c.id) & (rep.faction_id == faction_id))
-        .where(WowCharacter.guild_id == guild_id, WowCharacter.gone_at.is_(None))
+        .where(*_live_members(guild_id))
         .order_by(WowCharacter.slug)
     )
     return [GuildStandingRow(**row._mapping) for row in result.all()]

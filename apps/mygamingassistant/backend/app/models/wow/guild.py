@@ -7,10 +7,10 @@ marked gone and its members leave it. Public game data, so no user FK.
 """
 import uuid
 from datetime import datetime, timezone
-from typing import Optional
+from typing import Any, Optional
 
 from sqlalchemy import BigInteger, CheckConstraint, DateTime, Index, SmallInteger, String, func, text
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.wow_character import CHARACTER_ERROR_MAX_LENGTH
@@ -39,6 +39,9 @@ class WowGuild(Base):
     name: Mapped[str] = mapped_column(String(GUILD_NAME_MAX_LENGTH), nullable=False)
     faction: Mapped[str] = mapped_column(String(10), nullable=False)
     member_count: Mapped[Optional[int]] = mapped_column(SmallInteger, nullable=True)
+    # Every entry of the last roster Blizzard sent (id, name, level, rank), exactly as listed; None before
+    # roster entries were kept. What the page shows as unlisted is derived from it (``guild_unlisted``).
+    roster_entries: Mapped[Optional[list[dict[str, Any]]]] = mapped_column(JSONB, nullable=True)
     # Last time someone looked up a member on a page; None when only the scheduler
     # has seen the guild (a member moved to it), which never makes it refreshed.
     last_viewed_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)

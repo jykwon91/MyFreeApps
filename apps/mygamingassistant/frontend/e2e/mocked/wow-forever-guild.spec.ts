@@ -73,6 +73,7 @@ function guild() {
     faction: "alliance",
     roster_size: 4,
     roster_updated_at: new Date(Date.now() - 2 * 3_600_000).toISOString(),
+    unlisted_members: [{ name: "Fresh Recruit", level: 4, rank: 6 }],
     refresh_failed: false,
     refresh_failed_at: null,
     can_refresh: false,
@@ -142,6 +143,18 @@ test("the guild badge opens the guild page, and a member's name opens their char
   await page.getByRole("tab", { name: "Roster", exact: true }).click();
   await expect(page.getByText("3 of 4 members shown")).toBeVisible();
   await expect(page.getByText(/1 member has no profile from Blizzard/)).toBeVisible();
+  // The owner can see who the unlisted member is: name, level and rank, from the roster as of its time.
+  const unlisted = page.getByTestId("guild-unlisted");
+  await expect(unlisted.getByText("Fresh Recruit")).toBeHidden();
+  await unlisted.getByText("Who are they?").click();
+  await expect(unlisted.getByRole("listitem")).toHaveText(["Fresh Recruit · Level 4 · Rank 6"]);
+  await expect(unlisted).toContainText("from Blizzard's roster as of");
+  // Readable at 375px: a 44px touch target and nothing wider than the screen.
+  const desktop = page.viewportSize();
+  await page.setViewportSize({ width: 375, height: 800 });
+  expect((await unlisted.getByText("Who are they?").boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  if (desktop) await page.setViewportSize(desktop);
   await expect(memberNames(page)).toHaveText(["Jason Kwon", "Big Sue", "Tiny John"]);
 
   const guildUrl = new URL(page.url());

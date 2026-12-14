@@ -233,3 +233,28 @@ async def test_the_gains_baseline_is_the_newest_day_a_week_old_else_the_earliest
     # One stored day: nothing to count from. Nobody looked them up this week: no gain seen.
     assert members["lone-day"]["baseline"] is None
     assert members["went-quiet"]["baseline"] is None
+
+
+async def test_the_page_lists_roster_entries_it_has_no_member_for_with_what_blizzard_listed(
+    client: AsyncClient, db: AsyncSession,
+) -> None:
+    await character_store_service.record(make_fetch(), now=NOW, viewed=True)
+    guild = await _guild(db)
+    entries = [
+        {"id": 1, "name": "Jason", "level": 30, "rank": 0},
+        {"id": 5, "name": "Newbie", "level": 4, "rank": 6},
+        {"id": None, "name": None, "level": None, "rank": None},
+    ]
+    await guild_repo.record_roster(db, guild.id, 3, NOW, entries)
+    jason = (await db.execute(select(WowCharacter).where(WowCharacter.slug == "jason-kwon"))).scalar_one()
+    jason.guild_rank = 0
+    await db.flush()
+
+    body = (await client.get("/wow/guilds/topdeadcenter")).json()
+
+    assert [m["slug"] for m in body["members"]] == ["jason-kwon"]
+    assert body["unlisted_members"] == [
+        {"name": "Newbie", "level": 4, "rank": 6},
+        {"name": None, "level": None, "rank": None},
+    ]
+    assert body["roster_size"] == len(body["members"]) + len(body["unlisted_members"])

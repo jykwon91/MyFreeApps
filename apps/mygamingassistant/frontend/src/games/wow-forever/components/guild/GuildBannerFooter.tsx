@@ -1,4 +1,5 @@
 import GuildRefreshButton from "@/games/wow-forever/components/guild/GuildRefreshButton";
+import GuildUnlistedMembers from "@/games/wow-forever/components/guild/GuildUnlistedMembers";
 import { GUILD_BANNER_COPY } from "@mygamingassistant/api-client/wow/data/guild/guildBannerConfig";
 import { GUILD_ROSTER_FRESH_HOURS } from "@mygamingassistant/api-client/wow/data/guild/guildConfig";
 import { hoursSince } from "@mygamingassistant/api-client/wow/lib/guild/guildMembers";
@@ -31,6 +32,9 @@ export default function GuildBannerFooter({ guild, refetch }: GuildBannerFooterP
       </div>
       {missing > 0 ? (
         <p className="text-xs text-muted-foreground">{GUILD_BANNER_COPY.missing(missing)}</p>
+      ) : null}
+      {guild.unlisted_members.length > 0 ? (
+        <GuildUnlistedMembers members={guild.unlisted_members} updatedAt={updatedAt} />
       ) : null}
       {stale ? (
         <p className="text-xs text-muted-foreground">{GUILD_BANNER_COPY.stale}</p>

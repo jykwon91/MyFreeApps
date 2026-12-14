@@ -6,6 +6,7 @@ from typing import Any, NamedTuple
 
 
 class GuildMemberRow(NamedTuple):
+    blizzard_character_id: int
     slug: str
     name: str
     surname: str

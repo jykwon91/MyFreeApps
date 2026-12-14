@@ -16,6 +16,8 @@ from app.schemas.wow.guild.guild_member_skill_response import GuildMemberSkillRe
 from app.schemas.wow.guild.guild_member_talent_tree_response import GuildMemberTalentTreeResponse
 from app.schemas.wow.guild.guild_milestone_response import GuildMilestoneResponse
 from app.schemas.wow.guild.guild_response import GuildResponse
+from app.schemas.wow.guild.guild_unlisted_member_response import GuildUnlistedMemberResponse
+from app.services.wow.guild.guild_roster_entry import GuildRosterEntry
 
 
 def _baseline(row: GuildMemberRow) -> GuildMemberBaselineResponse | None:
@@ -31,11 +33,24 @@ def _baseline(row: GuildMemberRow) -> GuildMemberBaselineResponse | None:
     )
 
 
+def _roster_size(guild: WowGuild, rows: Sequence[GuildMemberRow], unlisted: Sequence[GuildRosterEntry]) -> int | None:
+    """The members on the page plus the unlisted entries, when the roster's entries are known.
+
+    A member whose own profile names the guild joins it before Blizzard's roster lists them (the
+    profile wins until the next roster refresh), so they count as part of the roster here: the
+    page always adds up. Otherwise (no entries stored yet, or a gone guild) the stored count.
+    """
+    if guild.roster_entries is None or guild.gone_at is not None:
+        return guild.member_count
+    return len(rows) + len(unlisted)
+
+
 def to_guild_response(
     guild: WowGuild,
     rows: Sequence[GuildMemberRow],
     skills: Sequence[GuildMemberSkillRow],
     milestones: Sequence[GuildMilestoneRow],
+    unlisted: Sequence[GuildRosterEntry],
 ) -> GuildResponse:
     gone = guild.gone_at is not None
     refresh_failed = guild.last_error is not None and not gone
@@ -48,8 +63,9 @@ def to_guild_response(
         slug=guild.slug,
         name=guild.name,
         faction=guild.faction.lower(),
-        roster_size=guild.member_count,
+        roster_size=_roster_size(guild, rows, unlisted),
         roster_updated_at=guild.roster_fetched_at,
+        unlisted_members=[GuildUnlistedMemberResponse(name=e.name, level=e.level, rank=e.rank) for e in unlisted],
         refresh_failed=refresh_failed,
         refresh_failed_at=guild.last_error_at if refresh_failed else None,
         can_refresh=guild.slug == GUILD_SLUG and not gone,

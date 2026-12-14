@@ -1,5 +1,6 @@
 import type { GuildMember } from "./guildMember";
 import type { GuildMilestone } from "./guildMilestone";
+import type { GuildUnlistedMember } from "./guildUnlistedMember";
 
 /** A stored WoW Forever guild (GET /api/wow/guilds/{slug}). */
 export interface GuildResponse {
@@ -7,9 +8,11 @@ export interface GuildResponse {
   name: string;
   /** alliance / horde */
   faction: string;
-  /** Members on Blizzard's roster at the last refresh; null before the first. */
+  /** Members on Blizzard's roster at the last refresh plus anyone whose profile has joined since; null before the first. */
   roster_size: number | null;
   roster_updated_at: string | null;
+  /** Roster entries not in `members`, as of `roster_updated_at`: for a live guild, members + unlisted_members = roster_size. */
+  unlisted_members: GuildUnlistedMember[];
   /** The last refresh failed; the members are from roster_updated_at. */
   refresh_failed: boolean;
   /** When the last failed refresh happened; changes with each failed try. */

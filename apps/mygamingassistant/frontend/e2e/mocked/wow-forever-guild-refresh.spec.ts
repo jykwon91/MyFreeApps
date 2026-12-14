@@ -40,6 +40,7 @@ function guildBody(state: GuildState) {
     faction: "alliance",
     roster_size: 1,
     roster_updated_at: state.rosterUpdatedAt,
+    unlisted_members: [],
     refresh_failed: state.failedAt !== null,
     refresh_failed_at: state.failedAt,
     can_refresh: state.canRefresh,

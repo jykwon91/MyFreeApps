@@ -21,6 +21,7 @@ from app.services.wow.character.character_json import as_dict, as_int, as_list, 
 from app.services.wow.character.character_slug import normalize_character_slug
 from app.services.wow.guild.guild_identity import GuildIdentity
 from app.services.wow.guild.guild_roster import GuildRoster
+from app.services.wow.guild.guild_roster_entry import GuildRosterEntry
 from app.services.wow.guild.guild_roster_member import GuildRosterMember
 
 
@@ -41,15 +42,23 @@ def to_guild_identity(raw: Any) -> GuildIdentity | None:
 
 
 def to_roster(raw: Any) -> GuildRoster:
-    """``/data/wow/guild/{slug}/roster`` → the readable members and how many were listed."""
+    """``/data/wow/guild/{slug}/roster`` → the readable members, how many were listed, and every entry as listed."""
     entries = as_list(as_dict(raw).get("members"))
     members: list[GuildRosterMember] = []
+    raw_entries: list[GuildRosterEntry] = []
     for entry in entries:
         character = as_dict(as_dict(entry).get("character"))
         blizzard_id = as_int(character.get("id"))
         rank = as_int(as_dict(entry).get("rank"))
-        if blizzard_id is None or rank is None or not 0 <= rank <= GUILD_RANK_MAX:
+        rank_in_range = rank is not None and 0 <= rank <= GUILD_RANK_MAX
+        raw_entries.append(GuildRosterEntry(
+            blizzard_character_id=blizzard_id,
+            name=as_str(character.get("name")),
+            level=as_int(character.get("level")),
+            rank=rank if rank_in_range else None,
+        ))
+        if blizzard_id is None or rank is None or not rank_in_range:
             continue
         slug = normalize_character_slug(as_str(character.get("slug")) or "")
         members.append(GuildRosterMember(slug=slug, blizzard_character_id=blizzard_id, rank=rank))
-    return GuildRoster(members=members, listed=len(entries))
+    return GuildRoster(members=members, listed=len(entries), entries=raw_entries)

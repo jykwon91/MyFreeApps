@@ -103,6 +103,7 @@ const GUILD: GuildResponse = {
   faction: "alliance",
   roster_size: 6,
   roster_updated_at: ROSTER_AT,
+  unlisted_members: [],
   refresh_failed: false,
   refresh_failed_at: null,
   can_refresh: false,

@@ -5,6 +5,7 @@ from pydantic import BaseModel
 
 from app.schemas.wow.guild.guild_member_response import GuildMemberResponse
 from app.schemas.wow.guild.guild_milestone_response import GuildMilestoneResponse
+from app.schemas.wow.guild.guild_unlisted_member_response import GuildUnlistedMemberResponse
 
 
 class GuildResponse(BaseModel):
@@ -12,9 +13,12 @@ class GuildResponse(BaseModel):
     name: str
     # alliance / horde
     faction: str
-    # Members on Blizzard's roster at the last refresh; None before the first.
+    # Members on Blizzard's roster at the last refresh, plus anyone whose own profile has joined since;
+    # None before the first. For a live guild with stored entries, len(members) + len(unlisted_members).
     roster_size: int | None
     roster_updated_at: datetime | None
+    # Roster entries not in `members`, from the roster at roster_updated_at: members + unlisted_members == roster_size.
+    unlisted_members: list[GuildUnlistedMemberResponse]
     # The last roster refresh failed; the members shown are from roster_updated_at.
     refresh_failed: bool
     # When the last failed refresh happened (set while refresh_failed); it changes with each failed try.
