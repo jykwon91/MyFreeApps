@@ -1,0 +1,168 @@
+id	name	input	items.json, not in the sim data
+868	Ardent Custodian	armor	
+943	Warden Staff	armor	
+1486	Tree Bark Jacket	armor	44
+3230	Black Wolf Bracers	armor	43
+5254	Rugged Spaulders	armor	67
+6335	Grizzled Boots	armor	62
+6447	Worn Turtle Shell Shield	armor	490
+6686	Tusken Helm	armor	188
+7750	Mantle of Woe	armor	35
+8198	Turtle Scale Bracers	armor	204
+9385	Archaic Defender	armor	
+9409	Ironaya's Bracers	armor	115
+9429	Miner's Hat of the Deep	armor	52
+9481	The Minotaur	armor	
+9510	Caverndeep Trudgers	armor	154
+9522	Energized Stone Circle	armor	711
+9609	Shilly Mitts	armor	28
+9625	Dual Reinforced Leggings	armor	211
+10783	Atal'ai Spaulders	armor	113
+11118	Archaedic Stone	armor	
+11631	Stoneshell Guard	armor	1803
+11669	Naglering	armor	
+11677	Graverot Cape	armor	39
+11786	Stone of the Earth	armor	
+11787	Shalehusk Boots	armor	417
+11805	Rubidium Hammer	armor	
+11921	Impervious Giant	armor	
+11927	Legplates of the Eternal Guardian	armor	522
+12252	Staff of Protection	armor	
+12544	Thrall's Resolve	armor	
+12610	Runic Plate Shoulders	armor	527
+12611	Runic Plate Boots	armor	492
+12613	Runic Breastplate	armor	738
+12614	Runic Plate Leggings	armor	665
+12939	Dal'Rend's Tribal Guardian	armor	
+12989	Gargoyle's Bite	armor	
+13015	Serathil	armor	
+13041	Guardian Blade	armor	
+13252	Cloudrunner Girdle	armor	95
+13258	Slaghide Gauntlets	armor	107
+13373	Band of Flesh	armor	
+13397	Stoneskin Gargoyle Cape	armor	44
+13502	Handcrafted Mastersmith Girdle	armor	369
+13955	Stoneform Shoulders	armor	478
+14640	Cadaverous Gloves	armor	107
+14641	Cadaverous Walkers	armor	118
+15053	Volcanic Breastplate	armor	268
+15413	Ornate Adamantium Breastplate	armor	657
+15855	Ring of Protection	armor	
+17734	Helm of the Mountain	armor	453
+18351	Magically Sealed Bracers	armor	279
+18353	Stoneflower Staff	armor	
+18376	Timeworn Mace	armor	
+18413	Cloak of Warding	armor	44
+18451	Hyena Hide Belt	armor	87
+18503	Kromcrush's Chestplate	armor	647
+18531	Unyielding Maul	armor	
+18535	Milli's Shield	armor	2026
+18690	Wraithplate Leggings	armor	566
+19509	Dusty Mail Boots	armor	180
+20069	Ironbark Staff	armor	
+20070	Sageclaw	armor	
+20214	Mindfang	armor	
+20220	Ironbark Staff	armor	
+20522	Feral Staff	armor	
+20580	Hammer of Bestial Fury	armor	
+21268	Blessed Qiraji War Hammer	armor	
+22301	Ironweave Robe	armor	89
+22410	Gauntlets of Deftness	armor	231
+226783	Feralheart Embrace	armor	185
+226798	Feralheart Pauldrons	armor	136
+226801	Feralheart Faceguard	armor	150
+226804	Feralheart Armor	armor	185
+252430	Defender's Leather Belt	armor	45
+252434	Defender's Leather Armor	armor	85
+252441	Defender's Leather Boots	armor	61
+252445	Defender's Leather Pants	armor	82
+252450	Defender's Leather Tunic	armor	98
+252457	Defender's Leather Kilt	armor	90
+252460	Warden's Leather Belt	armor	63
+252466	Warden's Leather Shoes	armor	92
+252470	Warden's Leather Boots	armor	104
+252475	Warden's Leather Waistguard	armor	89
+252496	Defender's Leather Gloves	armor	53
+252527	Warden's Leather Gloves	armor	76
+252536	Warden's Leather Shoulders	armor	104
+252541	Warden's Leather Bracers	armor	64
+252549	Warden's Leather Gauntlets	armor	99
+260216	Ouroboros Ring	armor	
+269502	Dwarven Plate	armor	552
+270229	Treads of the Protector Golem	armor	122
+271096	Aetherwisp Bracers	armor	15
+271098	Golemguard Chest	armor	178
+271766	Heavehammer	armor	
+271950	Theramore Handguards	armor	260
+271951	Theramore Handguards	armor	223
+272101	Raider Handguards	armor	260
+272102	Raider Handguards	armor	223
+272411	Arcanoweave Cloak	armor	116
+272415	Stalwart Cloak	armor	46
+272471	Premier Dragonhide Helm	armor	137
+272704	Premier Leather Boots	armor	116
+272733	Premier Beasthide Shroud	armor	137
+273032	Bonebinder's Signet	armor	
+273048	Refractory Scaleguards	armor	199
+273297	Goblin Hammer	armor	
+273646	Half-Eaten Boots	armor	143
+273654	Crystal Thread Cloak	armor	21
+273888	Grovekeeper Kilt	agility	16
+273888	Grovekeeper Kilt	attack_power	30
+273888	Grovekeeper Kilt	hit_rating	14
+273888	Grovekeeper Kilt	intellect	12
+273888	Grovekeeper Kilt	nature_resistance	9
+273888	Grovekeeper Kilt	stamina	19
+273890	Grovekeeper Mantle	agility	12
+273890	Grovekeeper Mantle	expertise_rating	9
+273890	Grovekeeper Mantle	intellect	11
+273890	Grovekeeper Mantle	stamina	14
+273890	Grovekeeper Mantle	strength	11
+273896	Grovekeeper Leggings	expertise_rating	15
+273897	Grovekeeper Gauntlets	stamina	14
+273897	Grovekeeper Gauntlets	strength	21
+273898	Grovekeeper Spaulders	hit_rating	11
+273898	Grovekeeper Spaulders	stamina	17
+273898	Grovekeeper Spaulders	strength	11
+273899	Grovekeeper Treads	dodge_rating	12
+273899	Grovekeeper Treads	stamina	16
+273899	Grovekeeper Treads	strength	13
+273932	Spiritcaller Leggings	agility	14
+273932	Spiritcaller Leggings	expertise_rating	12
+273932	Spiritcaller Leggings	intellect	15
+273932	Spiritcaller Leggings	nature_resistance	9
+273932	Spiritcaller Leggings	strength	16
+273933	Spiritcaller Grips	crit_rating	14
+273933	Spiritcaller Grips	intellect	10
+273933	Spiritcaller Grips	strength	13
+273934	Spiritcaller Spaulders	intellect	11
+273934	Spiritcaller Spaulders	stamina	14
+273934	Spiritcaller Spaulders	strength	21
+273935	Spiritcaller Treads	agility	11
+273935	Spiritcaller Treads	hit_rating	9
+273935	Spiritcaller Treads	intellect	11
+273935	Spiritcaller Treads	stamina	14
+273935	Spiritcaller Treads	strength	12
+274160	Quilrager Throwing Axe	armor	
+274418	Burrow Barricade	armor	1994
+274432	Stone Keeper Spire	armor	
+274605	Briny Sash	armor	33
+274607	Viscera Spaulders	armor	193
+274962	Crocskin Waders	armor	101
+276737	Cloak of the Tidemistress	armor	37
+276898	Salve and Salvation	armor	
+276899	Knucklebound Thimble	armor	
+277241	Double-Plated Legplates	armor	382
+277257	Raven Hill Crest	armor	642
+278567	Stromgarde Hood	armor	42
+279843	Enchanted Sandals	armor	36
+281319	Golem War Cloak	armor	24
+281588	Nature's Cull	armor	
+282097	Unbreakable Golem Grips	armor	289
+284154	Unmovable Sabatons	armor	379
+284270	Ancient Giant's Gaze	armor	477
+284459	Dendweller's Hammer	armor	
+284712	Hyena Hide Helm	armor	84
+287014	Krol'dok Warplate Pauldrons	armor	368
+287040	Dinosaur Hide Belt	armor	97
+289292	Hammer of Bestial Fury	armor	

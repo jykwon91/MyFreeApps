@@ -137,6 +137,10 @@ class TestMgaSim:
         assert flags["mygamingassistant_sim"] == "true"
         assert flags["mygamingassistant"] == "false"
 
+    def test_a_new_item_list_runs_the_sim_ci_too(self) -> None:
+        flags = _flags("apps/mygamingassistant/api-client/src/wow/data/items/items.json")
+        assert flags["mygamingassistant_sim"] == flags["mygamingassistant"] == "true"
+
     def test_a_website_change_does_not_start_the_sim_ci(self) -> None:
         assert _flags("apps/mygamingassistant/frontend/src/App.tsx")["mygamingassistant_sim"] == "false"
 

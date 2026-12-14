@@ -32,3 +32,5 @@ infra/logging/** text eol=lf
 
 # Vendored SimForever: LF everywhere so patches apply on Windows; left out of GitHub's language stats.
 apps/mygamingassistant/sim/vendor/** text eol=lf linguist-vendored
+# Generated simulator data and file snapshots.
+apps/mygamingassistant/sim/data/** text eol=lf

@@ -1,7 +1,11 @@
 # Local patches
 
 Every local change to `../src` is kept here as a patch, so an upgrade can
-replace `src` and apply them again. There are none yet.
+replace `src` and apply them again.
+
+| Patch | What |
+|---|---|
+| `0001-client-items.patch` | Puts the Forever client's items under the captured ones, and fills captures that have no stats (`../../src/items/`) |
 
 To add one, edit `../src`, then from the repo root:
 

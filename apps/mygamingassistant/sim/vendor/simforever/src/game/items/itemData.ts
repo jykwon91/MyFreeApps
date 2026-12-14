@@ -1,4 +1,5 @@
 import type { DamageSchool, PartialStats } from '../../engine';
+import { CLIENT_RAW_ITEMS, fillEmptyCapture } from '../../../../../src/items/clientItems';
 import type { ClassId, CombatStyleId } from '../character/ids';
 import { isClassId } from '../character/ids';
 import { DAMAGE_SCHOOLS, RATING_PER_PERCENT } from '../../engine';
@@ -1019,7 +1020,8 @@ export function classRestrictionsFrom(
   return named.length > 0 ? named : undefined;
 }
 
-function buildItem(item: RawItem): Item {
+// MGA: exported so the client data can be compared with the captures.
+export function buildItem(item: RawItem): Item {
   /*
    * A SHIELD is resolved by its subclass, not its inventory type.
    *
@@ -1166,7 +1168,8 @@ const RAW_ITEMS: readonly RawItem[] = [
   ...OVERRIDE_ITEMS.filter((item) => !seenIds.has(item.id)),
 ];
 
-const CAPTURED_ITEMS: readonly Item[] = RAW_ITEMS.map(buildItem);
+// MGA: a capture with no stats at all is filled from the client.
+const CAPTURED_ITEMS: readonly Item[] = RAW_ITEMS.map((item) => buildItem(fillEmptyCapture(item)));
 
 /**
  * SYNTHETIC BENCHMARK GEAR, resolvable but NOT BROWSABLE.
@@ -1189,8 +1192,9 @@ export const ITEMS: readonly Item[] = [...CAPTURED_ITEMS, ...BENCHMARK];
 /** Ids that `itemsForSlot` must not offer. */
 const BENCHMARK_IDS: ReadonlySet<number> = new Set(BENCHMARK.map((item) => item.id));
 
+// MGA: the client's items sit underneath, resolvable but not browsable. Later entries win.
 export const ITEMS_BY_ID: ReadonlyMap<number, Item> = new Map(
-  ITEMS.map((item) => [item.id, item] as const),
+  [...CLIENT_RAW_ITEMS.map(buildItem), ...ITEMS].map((item) => [item.id, item] as const),
 );
 
 /**
