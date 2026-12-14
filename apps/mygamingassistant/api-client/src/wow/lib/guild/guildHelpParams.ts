@@ -6,6 +6,7 @@ export const HELP_TYPE_PARAM = "help_type";
 export const HELP_FOR_PARAM = "help_for";
 export const HELP_BY_PARAM = "help_by";
 export const HELP_MODE_PARAM = "help_mode";
+export const HELP_MAX_LEVEL_PARAM = "help_l60";
 
 function typeParam(params: URLSearchParams): GuildMatchType | "all" {
   const raw = params.get(HELP_TYPE_PARAM);
@@ -20,6 +21,7 @@ export function helpFiltersFromParams(params: URLSearchParams): GuildHelpFilters
     mode: params.get(HELP_MODE_PARAM) === "pvp" ? "pvp" : "pve",
     forSlug: params.get(HELP_FOR_PARAM) || null,
     bySlug: params.get(HELP_BY_PARAM) || null,
+    maxLevelOnly: params.get(HELP_MAX_LEVEL_PARAM) === "1",
   };
 }
 
@@ -35,5 +37,6 @@ export function buildHelpParams(base: URLSearchParams, filters: GuildHelpFilters
   setOrDelete(next, HELP_MODE_PARAM, filters.mode === "pve" ? null : filters.mode);
   setOrDelete(next, HELP_FOR_PARAM, filters.forSlug);
   setOrDelete(next, HELP_BY_PARAM, filters.bySlug);
+  setOrDelete(next, HELP_MAX_LEVEL_PARAM, filters.maxLevelOnly ? "1" : null);
   return next;
 }

@@ -10,4 +10,6 @@ export interface GuildHelpFilters {
   forSlug: string | null;
   /** Whose recipes count (a member slug); null = anyone in the guild. */
   bySlug: string | null;
+  /** Only matches for members at the level cap (everyone else hidden). */
+  maxLevelOnly: boolean;
 }

@@ -15,11 +15,12 @@ interface GuildHelpFilterBarProps {
  * The Help each other tab's controls:
  * - Type chips: All / Enchants / Gear upgrades
  * - PvE / PvP chips: which weights score the gear
+ * - Level 60 only: hides matches for members below the cap
  * - Made by: whose recipes count (members with a profession)
  * - Help for: who the matches are for
  */
 export default function GuildHelpFilterBar({ members, filters, onChange }: GuildHelpFilterBarProps) {
-  const { type, mode, forSlug, bySlug } = filters;
+  const { type, mode, forSlug, bySlug, maxLevelOnly } = filters;
   const crafters = members.filter((m) => m.professions.length > 0);
   return (
     <div className="space-y-3">
@@ -54,6 +55,15 @@ export default function GuildHelpFilterBar({ members, filters, onChange }: Guild
           </button>
         ))}
       </div>
+      <button
+        type="button"
+        aria-pressed={maxLevelOnly}
+        onClick={() => onChange({ maxLevelOnly: !maxLevelOnly })}
+        className={clsx(GUILD_PROFESSION_CHIP, maxLevelOnly && GUILD_PROFESSION_CHIP_ON)}
+        data-testid="help-level60-chip"
+      >
+        {GUILD_HELP_TEXT.maxLevelOnly}
+      </button>
       {members.length > 0 && (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:max-w-xl">
           <div className="space-y-1">

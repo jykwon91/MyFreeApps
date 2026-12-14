@@ -1153,6 +1153,28 @@ test("help tab: member picker filters to that member's matches, kept in URL", as
   await expect(page.getByTestId("guild-match-card")).toHaveCount(1);
 });
 
+test("help tab: Level 60 only hides matches for members below the cap, kept in URL", async ({ page }) => {
+  await stubHelp(page);
+  await page.goto("/wow-forever/topdeadcenter?tab=help");
+  await expect(page.getByTestId("guild-match-card")).toHaveCount(1, { timeout: 10_000 });
+
+  const chip = page.getByTestId("help-level60-chip");
+  await expect(chip).toHaveAttribute("aria-pressed", "false");
+
+  // Needy is level 40, so with the chip on nothing is left.
+  await chip.click();
+  await expect(page).toHaveURL(/help_l60=1/);
+  await expect(chip).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByTestId("help-empty")).toBeVisible();
+
+  // Reload keeps it; turning it off brings the match back.
+  await page.reload();
+  await expect(page.getByTestId("help-level60-chip")).toHaveAttribute("aria-pressed", "true");
+  await page.getByTestId("help-level60-chip").click();
+  await expect(page).not.toHaveURL(/help_l60=/);
+  await expect(page.getByTestId("guild-match-card")).toHaveCount(1);
+});
+
 test("help tab: Made by lists everyone who could use what that member makes, kept in URL", async ({ page }) => {
   await stubHelp(page);
   await page.goto("/wow-forever/topdeadcenter?tab=help");

@@ -913,17 +913,17 @@ describe("computeEnchantMatches best-pick dedup (single crafter, multiple enchan
 
 describe("help tab URL filters", () => {
   it("reads defaults when no param is set", () => {
-    const defaults = { type: "all", mode: "pve", forSlug: null, bySlug: null };
+    const defaults = { type: "all", mode: "pve", forSlug: null, bySlug: null, maxLevelOnly: false };
     expect(helpFiltersFromParams(new URLSearchParams())).toEqual(defaults);
     expect(helpFiltersFromParams(new URLSearchParams("help_type=bogus&help_mode=bogus"))).toEqual(defaults);
   });
 
   it("round-trips made by, help for, PvP and type, keeping the tab's other params", () => {
-    const filters = { type: "gear", mode: "pvp", forSlug: "needy", bySlug: "tailor" } as const;
+    const filters = { type: "gear", mode: "pvp", forSlug: "needy", bySlug: "tailor", maxLevelOnly: true } as const;
     const params = buildHelpParams(new URLSearchParams("tab=help"), filters);
-    expect(params.toString()).toBe("tab=help&help_type=gear&help_mode=pvp&help_for=needy&help_by=tailor");
+    expect(params.toString()).toBe("tab=help&help_type=gear&help_mode=pvp&help_for=needy&help_by=tailor&help_l60=1");
     expect(helpFiltersFromParams(params)).toEqual(filters);
-    expect(buildHelpParams(params, { type: "all", mode: "pve", forSlug: null, bySlug: null }).toString()).toBe("tab=help");
+    expect(buildHelpParams(params, { type: "all", mode: "pve", forSlug: null, bySlug: null, maxLevelOnly: false }).toString()).toBe("tab=help");
   });
 });
 
