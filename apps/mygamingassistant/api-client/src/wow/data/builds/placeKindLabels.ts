@@ -1,15 +1,19 @@
 import type { PlaceKind } from "../../types/builds/placeKind";
-import { PROVENANCE, type Provenance } from "../../types/provenance/provenance";
+import { PROVENANCE } from "../../types/provenance/provenance";
+import type { ProvenanceTag } from "../../types/provenance/provenanceTag";
+import { NO_SOURCE_LOOT_TAG, NO_SOURCE_VENDOR_TAG } from "../provenance/noSourceTags";
+
+const CLASSIC: ProvenanceTag = { provenance: PROVENANCE.classic };
 
 /** The order "Where to go" lists trips in, with each kind's chip and where its facts come from. */
-export const PLACE_KINDS: readonly { id: PlaceKind; label: string; provenance: Provenance | null }[] = [
-  { id: "dungeon", label: "Dungeon", provenance: PROVENANCE.classic },
-  { id: "quest", label: "Quests", provenance: PROVENANCE.classic },
-  { id: "vendor", label: "Vendor", provenance: PROVENANCE.noSource },
-  { id: "crafted", label: "Crafted", provenance: PROVENANCE.client },
-  { id: "drop", label: "World drop", provenance: PROVENANCE.classic },
-  { id: "container", label: "Container", provenance: PROVENANCE.classic },
-  { id: "raid", label: "Raid", provenance: PROVENANCE.classic },
-  { id: "closed", label: "Not open to you", provenance: PROVENANCE.classic },
-  { id: "unknown", label: "Source unknown", provenance: null },
+export const PLACE_KINDS: readonly { id: PlaceKind; label: string; tag: ProvenanceTag | null }[] = [
+  { id: "dungeon", label: "Dungeon", tag: NO_SOURCE_LOOT_TAG },
+  { id: "quest", label: "Quests", tag: CLASSIC },
+  { id: "vendor", label: "Vendor", tag: NO_SOURCE_VENDOR_TAG },
+  { id: "crafted", label: "Crafted", tag: { provenance: PROVENANCE.client } },
+  { id: "drop", label: "World drop", tag: CLASSIC },
+  { id: "container", label: "Container", tag: CLASSIC },
+  { id: "raid", label: "Raid", tag: NO_SOURCE_LOOT_TAG },
+  { id: "closed", label: "Not open to you", tag: CLASSIC },
+  { id: "unknown", label: "Source unknown", tag: null },
 ];

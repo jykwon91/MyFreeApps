@@ -5,17 +5,17 @@ import type { ProvenanceTag } from "../../types/provenance/provenanceTag";
 /**
  * Where each kind of fact on the Pre-raid BiS page comes from. Quests are
  * checked one by one (lib/preBis/questProof); these kinds have one answer for
- * every row. Boss and world drops, containers and vendors have no table in
- * Forever's files (`foreverTableCheck.json`); the rest is Classic data that
+ * every row. Boss drops and vendors have no table in Forever's files
+ * (`foreverTableCheck.json`); world drops, containers and the rest are Classic data that
  * nobody has checked against Forever's quest-line tables or Blizzard's API.
  */
 const classicFact = (detail: string): ProvenanceTag & { detail: string } => ({ provenance: PROVENANCE.classic, detail });
 const client = (detail: string): ProvenanceTag & { detail: string } => ({ provenance: PROVENANCE.client, detail });
 
 export const PRE_BIS_PROOF = {
-  bossDrop: withNote(NO_SOURCE_LOOT_TAG, "Who drops it and how often."),
-  worldDrop: withNote(NO_SOURCE_LOOT_TAG, "Where it drops and how often."),
-  container: withNote(NO_SOURCE_LOOT_TAG, "What it is found in."),
+  bossDrop: withNote(NO_SOURCE_LOOT_TAG, "Which boss drops it and how often."),
+  worldDrop: classicFact("Where it drops and how often, in Classic. World drops are not checked against Forever."),
+  container: classicFact("What it is found in, in Classic. Containers are not checked against Forever."),
   vendor: withNote(NO_SOURCE_VENDOR_TAG, "Who sells it."),
   standing: client("The standing needed and the price."),
   recipe: client("The recipe, its materials and what it makes or does."),

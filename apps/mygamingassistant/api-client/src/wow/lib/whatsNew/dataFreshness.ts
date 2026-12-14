@@ -12,6 +12,7 @@ const ITEM_CHECK: ItemCheck = {
   fields: itemsVerification.fields,
   checked: itemsVerification.checked,
   notInApi: itemsVerification.missing.length,
+  differ: Object.keys(itemsVerification.differs).length,
 };
 
 /** A build's four numbers, so "71346" is newer than "71037" and "1.60.2.1" newer than "1.60.1.99999". */

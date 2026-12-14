@@ -64,7 +64,7 @@ export default function ItemHowToGet({ page, faction, zoneId, level }: ItemHowTo
         {hasYourSide ? <FactionLine faction={faction} /> : null}
         {sections.length > 0 ? (
           sections.map((section, index) => (
-            <ItemSourceBlock isRuled={index > 0} key={`${section}-${index}`} provenance={itemSectionProvenance(section)} title={ITEM_SOURCE_TITLES[section]}>
+            <ItemSourceBlock isRuled={index > 0} key={`${section}-${index}`} tag={itemSectionProvenance(section)} title={ITEM_SOURCE_TITLES[section]}>
               {body(section)}
             </ItemSourceBlock>
           ))

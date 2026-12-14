@@ -34,10 +34,18 @@ describe("dataFreshness", () => {
     expect(dataFreshness({ ...REFRESH, clientBuild: "1.60.2.1", newestKnownBuild: "1.60.1.99999" }).behind).toBe(false);
   });
 
-  it("says which fields were checked against which API build, on which day, and how many items the API lacks", () => {
+  it("says which fields were checked against which API build, on which day, and how many items are missing or differ", () => {
     const check = dataFreshnessLines(dataFreshness(REFRESH)).find((l) => l.id === "itemCheck");
+    const fields = itemsVerification.fields.map((f) => f.replace(/([A-Z])/g, " $1").toLowerCase()).join(", ");
+    const day = new Date(`${itemsVerification.verifiedOn}T00:00:00Z`).toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+      timeZone: "UTC",
+    });
+    const count = (n: number) => n.toLocaleString("en-US");
     expect(check?.text).toBe(
-      `Item armor, item level, name, quality, required level, slot, stats, weapon were checked against Blizzard's Game Data API (build ${itemsVerification.apiBuild}) on Dec 13, 2026: ${itemsVerification.checked.toLocaleString("en-US")} items, ${itemsVerification.missing.length.toLocaleString("en-US")} of them not in the API.`,
+      `Item ${fields} were checked against Blizzard's Game Data API (build ${itemsVerification.apiBuild}) on ${day}: ${count(itemsVerification.checked)} items, ${count(itemsVerification.missing.length)} not in the API and ${count(Object.keys(itemsVerification.differs).length)} that differ from it.`,
     );
     expect(check?.text).not.toMatch(/\(.*\(/);
   });

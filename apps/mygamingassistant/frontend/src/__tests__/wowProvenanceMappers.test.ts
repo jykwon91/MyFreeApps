@@ -50,9 +50,9 @@ describe("goldProvenance", () => {
 
 describe("gearSourceProvenance", () => {
   it("crafted is game files, quests are Classic data, boss drops have no Forever table, unknown has none", () => {
-    expect(gearSourceProvenance("crafted")).toBe(PROVENANCE.client);
-    expect(gearSourceProvenance("quest")).toBe(PROVENANCE.classic);
-    expect(gearSourceProvenance("drop")).toBe(PROVENANCE.noSource);
+    expect(gearSourceProvenance("crafted")?.provenance).toBe(PROVENANCE.client);
+    expect(gearSourceProvenance("quest")?.provenance).toBe(PROVENANCE.classic);
+    expect(gearSourceProvenance("drop")?.provenance).toBe(PROVENANCE.noSource);
     expect(gearSourceProvenance("unknown")).toBeNull();
   });
 });
@@ -68,7 +68,7 @@ describe("itemSectionProvenance", () => {
       drop: PROVENANCE.classic,
       container: PROVENANCE.classic,
     };
-    for (const section of Object.values(ITEM_SOURCE_SECTION)) expect(itemSectionProvenance(section)).toBe(expected[section]);
+    for (const section of Object.values(ITEM_SOURCE_SECTION)) expect(itemSectionProvenance(section).provenance).toBe(expected[section]);
   });
 });
 

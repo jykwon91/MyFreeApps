@@ -1,14 +1,18 @@
 """The dataset provenance record: complete, current and honest about what it doesn't know."""
 from __future__ import annotations
 
+import io
 import json
 import shutil
+import urllib.error
+from datetime import date
 from pathlib import Path
 
 import pytest
 
 from scripts.wow_paths import WOW_DATA_DIR
-from scripts.wow_provenance import build
+from scripts.wow_provenance import build, table_check
+from scripts.wow_refresh import __main__ as refresh
 from scripts.wow_provenance.table_check import TABLE_CHECK_NAME
 from scripts.wow_provenance.build import NOT_RECORDED, RECORD_NAME, SOURCES, build_record, dataset_name, render
 
@@ -102,3 +106,76 @@ def test_a_dataset_with_no_declared_source_stops_the_build(tmp_path: Path) -> No
     (tmp_path / "data" / "mystery.json").write_text('{"rows": []}', encoding="utf-8")
     with pytest.raises(SystemExit, match="mystery.json"):
         build_record(tmp_path / "data")
+
+
+def _fake_wago(monkeypatch: pytest.MonkeyPatch, *, missing: set[str]) -> None:
+    monkeypatch.setattr(table_check, "table_exists", lambda table, _build, _branch: table not in missing)
+
+
+def test_a_table_check_with_nothing_new_leaves_the_file_byte_identical(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    _fake_wago(monkeypatch, missing=set(table_check.EXPECTED_ABSENT))
+    table_check.write_table_check("1.60.1.71346", "wowf", date(2026, 12, 14), tmp_path)
+    path = tmp_path / TABLE_CHECK_NAME
+    before = path.read_bytes()
+
+    table_check.write_table_check("1.60.1.71346", "wowf", date(2026, 12, 15), tmp_path)
+
+    assert path.read_bytes() == before
+
+
+def test_a_new_build_or_a_changed_answer_rewrites_the_table_check(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    _fake_wago(monkeypatch, missing=set(table_check.EXPECTED_ABSENT))
+    table_check.write_table_check("1.60.1.71346", "wowf", date(2026, 12, 14), tmp_path)
+    table_check.write_table_check("1.60.1.71400", "wowf", date(2026, 12, 15), tmp_path)
+    written = json.loads((tmp_path / TABLE_CHECK_NAME).read_text(encoding="utf-8"))
+    assert (written["build"], written["checkedOn"]) == ("1.60.1.71400", "2026-12-15")
+
+    _fake_wago(monkeypatch, missing=set(table_check.EXPECTED_ABSENT) - {"Vendor"})
+    table_check.write_table_check("1.60.1.71400", "wowf", date(2026, 12, 16), tmp_path)
+    written = json.loads((tmp_path / TABLE_CHECK_NAME).read_text(encoding="utf-8"))
+    assert "Vendor" in written["tablesFound"] and written["checkedOn"] == "2026-12-16"
+
+
+def test_wago_429_and_5xx_are_retried_but_other_errors_are_not(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(table_check.time, "sleep", lambda _s: None)
+    answers = [429, 503]
+
+    class Served:
+        def __enter__(self) -> "Served":
+            return self
+
+        def __exit__(self, *_a: object) -> None:
+            return None
+
+        def read(self, _n: int) -> bytes:
+            return b"x"
+
+    def urlopen(request: object, timeout: int) -> Served:
+        if answers:
+            raise urllib.error.HTTPError("u", answers.pop(0), "e", {}, io.BytesIO(b""))  # type: ignore[arg-type]
+        return Served()
+
+    monkeypatch.setattr(table_check.urllib.request, "urlopen", urlopen)
+    assert table_check.table_exists("Vendor", "b", "wowf") is True
+
+    def denied(request: object, timeout: int) -> Served:
+        raise urllib.error.HTTPError("u", 403, "e", {}, io.BytesIO(b""))  # type: ignore[arg-type]
+
+    monkeypatch.setattr(table_check.urllib.request, "urlopen", denied)
+    with pytest.raises(SystemExit, match="403"):
+        table_check.table_exists("Vendor", "b", "wowf")
+
+
+def test_a_run_with_nothing_new_leaves_every_generated_file_byte_identical(monkeypatch: pytest.MonkeyPatch) -> None:
+    """What the daily refresh runs when no build is new: `check --record` must not dirty the worktree."""
+    files = [WOW_DATA_DIR / RECORD_NAME, WOW_DATA_DIR / TABLE_CHECK_NAME, WOW_DATA_DIR / "dataRefresh.json"]
+    before = [f.read_bytes() for f in files]
+    check = json.loads(files[1].read_text(encoding="utf-8"))
+    monkeypatch.setattr(table_check, "table_exists", lambda table, _b, _br: table in check["tablesFound"])
+    refresh_record = json.loads(files[2].read_text(encoding="utf-8"))
+    monkeypatch.setattr(refresh, "fetch_builds", lambda: {"wowf": [{"version": check["build"], "created_at": f"{refresh_record['newestKnownOn']} 00:00:00"}]})
+    monkeypatch.setattr(refresh.sources, "WAGO_BUILD", check["build"])
+
+    refresh.check(record=True)
+
+    assert [f.read_bytes() for f in files] == before

@@ -50,7 +50,7 @@ export function reputationFlags(input: AdvisorInput): CheckResult {
       icon: { kind: "item", itemId: top.id },
       gets: { label: "It unlocks", itemId: top.id, name: top.name, item: input.items.get(top.id) },
       steps: earnSteps.length > 0 ? earnSteps : [{ text: "How to earn it isn't in our data." }],
-      unconfirmed: ["How standing is earned is Classic data: Forever doesn't publish it."],
+      unconfirmed: ["How standing is earned is Classic data. It hasn't been checked against Forever."],
       ...(rewards.length > 1
         ? { more: { title: "Everything it unlocks", lines: [{ text: "", refs: rewards.map((r) => ({ kind: "item" as const, id: r.id, name: r.name })) }] } }
         : {}),

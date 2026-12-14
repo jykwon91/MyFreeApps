@@ -31,6 +31,6 @@ export const RAID_PREP_PROOF = {
   howToGet: {
     provenance: PROVENANCE.classic,
     detail:
-      "Where it comes from in Classic: quests, vendors and drops. Forever's files have no vendor or loot table; the quests haven't been checked against Blizzard's API.",
+      "Where it comes from in Classic: quests, vendors and drops. Forever's files have no vendor or boss loot table; the quests and world drops haven't been checked against Forever.",
   },
 } as const satisfies Record<string, ProvenanceTag>;

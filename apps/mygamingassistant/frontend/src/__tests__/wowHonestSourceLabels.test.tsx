@@ -9,8 +9,12 @@ import {
 } from "@mygamingassistant/api-client/wow/data/provenance/provenanceLabels";
 import { PRE_BIS_PROOF } from "@mygamingassistant/api-client/wow/data/preBis/preBisProofTags";
 import foreverTableCheck from "@mygamingassistant/api-client/wow/data/provenance/foreverTableCheck.json";
+import { PLACE_KINDS } from "@mygamingassistant/api-client/wow/data/builds/placeKindLabels";
+import { gearSourceProvenance } from "@mygamingassistant/api-client/wow/lib/provenance/gearSourceProvenance";
+import { itemSectionProvenance } from "@mygamingassistant/api-client/wow/lib/provenance/itemSectionProvenance";
 import {
   NO_SOURCE_LOOT_TAG,
+  NO_SOURCE_TABLES,
   NO_SOURCE_TRAINERS_TAG,
   NO_SOURCE_VENDOR_TAG,
 } from "@mygamingassistant/api-client/wow/data/provenance/noSourceTags";
@@ -20,6 +24,9 @@ import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/p
 import type { RaidSupplyContext } from "@/games/wow-forever/components/raidPrep/RaidSupplyHowTo";
 import type { RaidPrepItem } from "@mygamingassistant/api-client/wow/types/raidPrep/raidPrepItem";
 import { MemoryRouter } from "react-router-dom";
+
+// A provenance of noSource spelled out: PROVENANCE.noSource, PROVENANCE["noSource"] or provenance: "noSource".
+const USES_NO_SOURCE_TAG = /PROVENANCE\s*(\.\s*noSource|\[\s*["']noSource)|provenance\s*:\s*["']noSource["']/;
 
 describe("the two honest tags", () => {
   it("every tag has its own words, picture and explanation, and the guide lists it", () => {
@@ -39,16 +46,41 @@ describe("the two honest tags", () => {
     expect(PROVENANCE_DESCRIPTION.advice).toMatch(/isn't a game fact/);
   });
 
-  it("a No Forever source tag names the tables that were checked and are missing, and says the API wasn't checked", () => {
-    for (const tag of [NO_SOURCE_LOOT_TAG, NO_SOURCE_VENDOR_TAG, NO_SOURCE_TRAINERS_TAG, PRE_BIS_PROOF.bossDrop, PRE_BIS_PROOF.vendor]) {
+  it("every table a No Forever source tag stands on was checked and is missing from the Forever client", () => {
+    for (const tables of Object.values(NO_SOURCE_TABLES)) {
+      for (const table of tables) expect(foreverTableCheck.tablesNotFound, table).toContain(table);
+    }
+  });
+
+  it("each shared tag is No Forever source, names its tables and build, and says the API wasn't checked", () => {
+    const tags = [
+      [NO_SOURCE_LOOT_TAG, NO_SOURCE_TABLES.loot],
+      [NO_SOURCE_VENDOR_TAG, NO_SOURCE_TABLES.vendor],
+      [NO_SOURCE_TRAINERS_TAG, NO_SOURCE_TABLES.trainers],
+    ] as const;
+    for (const [tag, tables] of tags) {
       expect(tag.provenance).toBe(PROVENANCE.noSource);
       expect(tag.detail).toContain(foreverTableCheck.build);
+      expect(tag.detail).toContain(tables.join(" or "));
       expect(tag.detail).toContain("Blizzard's Game Data API hasn't been checked");
     }
-    expect(NO_SOURCE_LOOT_TAG.detail).toContain("JournalEncounterItem");
-    expect(NO_SOURCE_VENDOR_TAG.detail).toContain("NPCVendor");
-    expect(NO_SOURCE_TRAINERS_TAG.detail).toContain("TrainerAbility");
-    for (const table of ["JournalEncounterItem", "Vendor", "NPCVendor", "TrainerAbility"]) expect(foreverTableCheck.tablesNotFound).toContain(table);
+    expect(PRE_BIS_PROOF.bossDrop.provenance).toBe(PROVENANCE.noSource);
+    expect(PRE_BIS_PROOF.vendor.provenance).toBe(PROVENANCE.noSource);
+    expect(PRE_BIS_PROOF.worldDrop.provenance).toBe(PROVENANCE.classic);
+    expect(PRE_BIS_PROOF.container.provenance).toBe(PROVENANCE.classic);
+  });
+
+  it("the same fact gets the same tag on every surface", () => {
+    expect(itemSectionProvenance("dungeon")).toBe(NO_SOURCE_LOOT_TAG);
+    expect(itemSectionProvenance("raid")).toBe(NO_SOURCE_LOOT_TAG);
+    expect(gearSourceProvenance("drop")).toBe(NO_SOURCE_LOOT_TAG);
+    expect(itemSectionProvenance("vendor")).toBe(NO_SOURCE_VENDOR_TAG);
+    const place = (id: string) => PLACE_KINDS.find((k) => k.id === id)?.tag;
+    expect(place("dungeon")).toBe(NO_SOURCE_LOOT_TAG);
+    expect(place("raid")).toBe(NO_SOURCE_LOOT_TAG);
+    expect(place("vendor")).toBe(NO_SOURCE_VENDOR_TAG);
+    for (const world of ["drop", "container"]) expect(place(world)?.provenance).toBe(PROVENANCE.classic);
+    for (const section of ["drop", "container"] as const) expect(itemSectionProvenance(section).provenance).toBe(PROVENANCE.classic);
   });
 
   it("facts whose Forever tables exist are never No Forever source", () => {
@@ -57,18 +89,26 @@ describe("the two honest tags", () => {
     }
   });
 
-  it("only the shared per-fact modules use PROVENANCE.noSource, so every use is tied to a checked table", () => {
-    const allowed = new Set(["noSourceTags.ts", "itemSectionProvenance.ts", "gearSourceProvenance.ts", "placeKindLabels.ts", "provenance.ts", "provenanceLabels.ts", "provenanceIcons.ts"]);
+  it("no source file builds a noSource tag, in any spelling, outside the shared tag modules", () => {
+    const allowed = new Set([
+      "api-client/src/wow/types/provenance/provenance.ts",
+      "api-client/src/wow/data/provenance/noSourceTags.ts",
+      "api-client/src/wow/data/provenance/provenanceLabels.ts",
+      "api-client/src/wow/data/provenance/provenanceIcons.ts",
+    ]);
     const sources = {
       ...import.meta.glob("../**/*.{ts,tsx}", { query: "?raw", import: "default", eager: true }),
       ...import.meta.glob("../../../api-client/src/**/*.{ts,tsx}", { query: "?raw", import: "default", eager: true }),
       ...import.meta.glob("../../../mobile/src/**/*.{ts,tsx}", { query: "?raw", import: "default", eager: true }),
     } as Record<string, string>;
-    const users = Object.entries(sources)
-      .filter(([path, text]) => !/\.test\.tsx?$/.test(path) && text.includes("PROVENANCE.noSource"))
-      .map(([path]) => path.split("/").pop() ?? path);
-    expect(Object.keys(sources).length).toBeGreaterThan(500);
-    expect(users.filter((name) => !allowed.has(name))).toEqual([]);
+    const files = Object.entries(sources).filter(([path]) => !/\.test\.tsx?$/.test(path));
+    expect(files.length).toBeGreaterThan(500);
+    expect(files.some(([path]) => path.includes("mobile/src"))).toBe(true);
+    const users = files
+      .filter(([, text]) => USES_NO_SOURCE_TAG.test(text))
+      .map(([path]) => path.replace(/^(\.{1,2}\/)+/, ""))
+      .filter((path) => !allowed.has(path));
+    expect(users).toEqual([]);
   });
 });
 

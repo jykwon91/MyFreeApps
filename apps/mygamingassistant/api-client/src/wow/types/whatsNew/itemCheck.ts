@@ -9,4 +9,6 @@ export interface ItemCheck {
   checked: number;
   /** How many of them the API has no record of. */
   notInApi: number;
+  /** How many the API has but with a different value in a compared field. */
+  differ: number;
 }
