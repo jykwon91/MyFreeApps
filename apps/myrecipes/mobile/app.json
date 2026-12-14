@@ -18,6 +18,7 @@
     },
     "plugins": [
       "expo-router",
+      "@platform/mobile",
       "expo-sharing",
       [
         "expo-image-picker",
