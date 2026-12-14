@@ -103,6 +103,7 @@ const GUILD: GuildResponse = {
   faction: "alliance",
   roster_size: 6,
   roster_updated_at: ROSTER_AT,
+  unlisted_members: [],
   refresh_failed: false,
   refresh_failed_at: null,
   can_refresh: false,
@@ -362,7 +363,7 @@ describe("guild page", () => {
     expect(mockQuery).toHaveBeenCalledWith("topdeadcenter");
     expect(screen.getByRole("heading", { name: "<TopDeadCenter>" })).toBeInTheDocument();
     expect(screen.getByText("4 of 6 members shown")).toBeInTheDocument();
-    expect(screen.getByText(/2 members have no profile from Blizzard/)).toBeInTheDocument();
+    expect(screen.getByText(/2 members aren't listed\./)).toBeInTheDocument();
     expect(screen.getByText("Showing 4 of 4 members")).toBeInTheDocument();
     expect(tableNames()).toEqual(["Jason Kwon", "Big Sue", "Tiny John", "New Guy"]);
     expect(within(screen.getByRole("table")).getByRole("link", { name: "Tiny John" })).toHaveAttribute(

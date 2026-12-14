@@ -15,6 +15,8 @@ from app.models.wow.character_daily_metric import WowCharacterDailyMetric
 from app.models.wow.guild import WowGuild
 from app.repositories.wow import guild_repo
 from app.services.wow.character import character_store_service
+from app.services.wow.guild.guild_roster_entry import GuildRosterEntry
+from app.services.wow.guild.guild_roster_entry_json import entries_to_json
 from app.services.wow.character.character_mapper import to_character_response
 
 from wow_guild_fixtures import GUILD, NOW, OTHER_GUILD, make_fetch, professions_json, specializations_json
@@ -36,7 +38,7 @@ async def test_the_page_lists_stored_members_with_level_class_item_level_and_ran
     await character_store_service.record(make_fetch("tiny-john", 2), now=NOW)
     await character_store_service.record(make_fetch("away-guy", 3, guild=OTHER_GUILD), now=NOW)
     guild = await _guild(db)
-    await guild_repo.record_roster(db, guild.id, 52, NOW)
+    await guild_repo.record_roster(db, guild.id, 52, NOW, entries=None)
     jason = (await db.execute(select(WowCharacter).where(WowCharacter.slug == "jason-kwon"))).scalar_one()
     jason.guild_rank = 0
     await db.flush()
@@ -178,7 +180,7 @@ async def test_a_guild_never_stored_or_an_impossible_slug_is_a_404(client: Async
 async def test_a_failed_refresh_is_flagged_and_a_gone_guild_lists_nobody(client: AsyncClient, db: AsyncSession) -> None:
     await character_store_service.record(make_fetch(), now=NOW, viewed=True)
     guild = await _guild(db)
-    await guild_repo.record_roster(db, guild.id, 52, NOW)
+    await guild_repo.record_roster(db, guild.id, 52, NOW, entries=None)
     await guild_repo.record_error(db, guild.id, "HTTP 503", NOW + timedelta(hours=6))
     assert (await client.get("/wow/guilds/topdeadcenter")).json()["refresh_failed"] is True
 
@@ -233,3 +235,40 @@ async def test_the_gains_baseline_is_the_newest_day_a_week_old_else_the_earliest
     # One stored day: nothing to count from. Nobody looked them up this week: no gain seen.
     assert members["lone-day"]["baseline"] is None
     assert members["went-quiet"]["baseline"] is None
+
+
+async def test_the_page_lists_roster_entries_it_has_no_member_for_with_what_blizzard_listed(
+    client: AsyncClient, db: AsyncSession,
+) -> None:
+    await character_store_service.record(make_fetch(), now=NOW, viewed=True)
+    guild = await _guild(db)
+    entries = [
+        GuildRosterEntry(1, "Jason", 30, 0),
+        GuildRosterEntry(5, "Newbie", 4, 6),
+        GuildRosterEntry(None, None, None, None),
+    ]
+    await guild_repo.record_roster(db, guild.id, 3, NOW, entries=entries_to_json(entries, NOW))
+    jason = (await db.execute(select(WowCharacter).where(WowCharacter.slug == "jason-kwon"))).scalar_one()
+    jason.guild_rank = 0
+    await db.flush()
+
+    body = (await client.get("/wow/guilds/topdeadcenter")).json()
+
+    assert [m["slug"] for m in body["members"]] == ["jason-kwon"]
+    assert body["unlisted_members"] == [
+        {"name": "Newbie", "level": 4, "rank": 6, "reason": "no_profile"},
+        {"name": None, "level": None, "rank": None, "reason": "unreadable"},
+    ]
+    assert body["roster_size"] == 3
+
+
+async def test_entries_stored_for_another_roster_fetch_are_ignored(client: AsyncClient, db: AsyncSession) -> None:
+    await character_store_service.record(make_fetch(), now=NOW, viewed=True)
+    guild = await _guild(db)
+    stale = entries_to_json([GuildRosterEntry(5, "Stale Name", 4, 6)], NOW - timedelta(hours=1))
+    await guild_repo.record_roster(db, guild.id, 52, NOW, entries=stale)
+
+    body = (await client.get("/wow/guilds/topdeadcenter")).json()
+
+    assert body["unlisted_members"] == []
+    assert body["roster_size"] == 52

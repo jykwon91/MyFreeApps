@@ -13,6 +13,8 @@ from app.db.session import unit_of_work
 from app.repositories.wow import guild_milestone_repo, guild_repo
 from app.schemas.wow.guild.guild_response import GuildResponse
 from app.services.wow.guild.guild_response_mapper import to_guild_response
+from app.services.wow.guild.guild_roster_entry_json import entries_from_json
+from app.services.wow.guild.guild_unlisted import unlisted_entries
 
 
 async def get_guild(slug: str, *, today: date | None = None) -> GuildResponse | None:
@@ -27,9 +29,17 @@ async def get_guild(slug: str, *, today: date | None = None) -> GuildResponse | 
             return None
         # A gone guild's members are guildless already; there is nobody to read.
         if guild.gone_at is not None:
-            rows, skills, milestones = [], [], []
+            rows, skills, milestones, unlisted = [], [], [], None
         else:
             rows = await guild_repo.members(db, guild.id, gains_since=day - timedelta(days=GUILD_GAINS_WINDOW_DAYS))
             skills = await guild_repo.member_skills(db, guild.id)
             milestones = await guild_milestone_repo.for_guild(db, guild.id)
-    return to_guild_response(guild, rows, skills, milestones)
+            entries = entries_from_json(guild.roster_entries, guild.roster_fetched_at)
+            unlisted = None
+            if entries is not None:
+                # From the very rows the page lists, so the two can't disagree.
+                member_ids = {r.blizzard_character_id for r in rows}
+                entry_ids = [e.blizzard_character_id for e in entries if e.blizzard_character_id is not None]
+                live_ids = await guild_repo.live_character_ids(db, entry_ids)
+                unlisted = unlisted_entries(entries, member_ids, live_ids)
+    return to_guild_response(guild, rows, skills, milestones, unlisted)

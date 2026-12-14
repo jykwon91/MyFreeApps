@@ -73,6 +73,7 @@ function guild() {
     faction: "alliance",
     roster_size: 4,
     roster_updated_at: new Date(Date.now() - 2 * 3_600_000).toISOString(),
+    unlisted_members: [{ name: "Fresh Recruit", level: 4, rank: 6, reason: "no_profile" as const }],
     refresh_failed: false,
     refresh_failed_at: null,
     can_refresh: false,
@@ -141,7 +142,19 @@ test("the guild badge opens the guild page, and a member's name opens their char
   await expect(firsts).toContainText("first to level 60");
   await page.getByRole("tab", { name: "Roster", exact: true }).click();
   await expect(page.getByText("3 of 4 members shown")).toBeVisible();
-  await expect(page.getByText(/1 member has no profile from Blizzard/)).toBeVisible();
+  await expect(page.getByText(/1 member isn't listed\./)).toBeVisible();
+  // The owner can see who the unlisted member is: name, level and rank, from the roster as of its time.
+  const unlisted = page.getByTestId("guild-unlisted");
+  await expect(unlisted.getByText("Fresh Recruit")).toBeHidden();
+  await unlisted.getByText("Who are they?").click();
+  await expect(unlisted.getByRole("listitem")).toHaveText(["Fresh Recruit · Level 4 · Rank 6 · We have no profile for them yet"]);
+  await expect(unlisted).toContainText("from Blizzard's roster as of");
+  // Readable at 375px: a 44px touch target and nothing wider than the screen.
+  const desktop = page.viewportSize();
+  await page.setViewportSize({ width: 375, height: 800 });
+  expect((await unlisted.getByText("Who are they?").boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  if (desktop) await page.setViewportSize(desktop);
   await expect(memberNames(page)).toHaveText(["Jason Kwon", "Big Sue", "Tiny John"]);
 
   const guildUrl = new URL(page.url());
@@ -1499,3 +1512,23 @@ test("375px phone: Firsts cards stack in one column, with 44px links and nothing
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 });
+
+for (const [label, width, height] of [["375px phone", 375, 800], ["1280px desktop", 1280, 900]] as const) {
+  test(`${label}: a long unlisted list scrolls inside its own box and nothing overflows sideways`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    const unlisted = Array.from({ length: 60 }, (_, i) => ({ name: `Recruit ${i}`, level: 1 + (i % 9), rank: 5 + (i % 2), reason: "no_profile" as const }));
+    await page.route(GUILD_PATTERN, (route) => json(route, { ...guild(), roster_size: 63, unlisted_members: unlisted }));
+    await page.route(SHEET_PATTERN, (route) => json(route, character(new URL(route.request().url()).pathname.split("/").pop() ?? "")));
+    await page.goto("/wow-forever/topdeadcenter?tab=roster");
+
+    await page.getByTestId("guild-unlisted").getByText("Who are they?").click();
+    const box = page.getByTestId("guild-unlisted-scroll");
+    await expect(box.getByRole("listitem")).toHaveCount(60);
+    const sizes = await box.evaluate((el) => ({
+      scrollH: el.scrollHeight, clientH: el.clientHeight, scrollW: el.scrollWidth, clientW: el.clientWidth,
+    }));
+    expect(sizes.scrollH).toBeGreaterThan(sizes.clientH);
+    expect(sizes.scrollW).toBeLessThanOrEqual(sizes.clientW);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  });
+}

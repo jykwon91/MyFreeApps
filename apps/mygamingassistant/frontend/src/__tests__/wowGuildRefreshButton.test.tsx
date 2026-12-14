@@ -43,6 +43,7 @@ function guild(overrides: Partial<GuildResponse> = {}): GuildResponse {
     faction: "alliance",
     roster_size: 1,
     roster_updated_at: OLD_ROSTER_AT,
+    unlisted_members: [],
     refresh_failed: false,
     refresh_failed_at: null,
     can_refresh: true,

@@ -55,7 +55,7 @@ async def _stored_guild(db: AsyncSession, *, checked_at: datetime | None) -> Wow
     await character_store_service.record(make_fetch(), now=SERVICE_NOW, viewed=True)
     guild = await _guild(db)
     if checked_at is not None:
-        await guild_repo.record_roster(db, guild.id, 3, checked_at)
+        await guild_repo.record_roster(db, guild.id, 3, checked_at, entries=None)
     return guild
 
 
