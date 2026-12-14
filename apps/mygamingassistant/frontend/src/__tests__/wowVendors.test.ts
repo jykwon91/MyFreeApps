@@ -77,14 +77,26 @@ const DATA = decodeVendors(ITEMS_FILE, SOURCES_FILE);
 const CLIENT_ITEMS = [neck(1, 30), neck(2, 40), neck(3, 40), neck(4, 5), neck(5, 25)];
 const VIEWER: VendorViewer = { classId: "warlock", specId: "destruction", faction: "A", level: 40 };
 
-function view(over: { items?: ClientItem[]; showAll?: boolean; wearing?: ClientItem; data?: typeof DATA } = {}): VendorView {
+interface ViewOptions {
+  items?: ClientItem[];
+  showAll?: boolean;
+  wearing?: ClientItem;
+  /** Worn pieces by slot, for more than a neck. */
+  worn?: { slot: string; item_id: number; name: string; inventory_type?: string }[];
+  viewer?: Partial<VendorViewer>;
+  data?: typeof DATA;
+}
+
+function view(over: ViewOptions = {}): VendorView {
   const list = over.items ?? CLIENT_ITEMS;
-  const worn = over.wearing
+  const pieces = over.worn ?? (over.wearing ? [{ slot: "NECK", item_id: over.wearing.id, name: over.wearing.name }] : null);
+  const viewer = { ...VIEWER, ...over.viewer };
+  const worn = pieces
     ? {
         character: {
           level: 40,
-          class_name: "Warlock",
-          items: [{ slot: "NECK", item_id: over.wearing.id, name: over.wearing.name, weapon: null, stats: [] }],
+          class_name: viewer.classId,
+          items: pieces.map((piece) => ({ weapon: null, stats: [], ...piece })),
         } as unknown as CharacterResponse,
         scoring: { score: (item: ClientItem) => item.stats.spell_damage ?? 0, label: "Warlock", leveling: true },
       }
@@ -94,7 +106,7 @@ function view(over: { items?: ClientItem[]; showAll?: boolean; wearing?: ClientI
     data: over.data ?? DATA,
     list: { items: all, byId: new Map(all.map((i) => [i.id, i])) } as unknown as ClientItemList,
     gear: GEAR,
-    viewer: VIEWER,
+    viewer,
     worn,
     showAll: over.showAll ?? false,
   });
@@ -153,6 +165,36 @@ describe("buildVendorView", () => {
     expect(ids(result, "gold")).toEqual([]);
     expect(ids(result, "reputation")).toEqual([2]);
     expect(result.hiddenCount).toBe(3);
+  });
+
+  it("doesn't offer a second copy of what you already wear", () => {
+    const band = neck(1, 30, { slot: "finger", name: "Band" });
+    const other = neck(99, 5, { slot: "finger" });
+    const worn = [
+      { slot: "FINGER_1", item_id: 1, name: "Band" },
+      { slot: "FINGER_2", item_id: 99, name: other.name },
+    ];
+    expect(ids(view({ items: [band, other], worn }), "gold")).toEqual([]);
+    expect(ids(view({ items: [band, other], worn, showAll: true }), "gold")).toEqual([1]);
+  });
+
+  describe("off hands", () => {
+    const orb = neck(1, 30, { slot: "held_in_off_hand" });
+    const dagger = neck(1, 30, { slot: "off_hand", itemType: "Dagger", stats: { spell_damage: 30, strength: 30 } });
+    const staff = neck(98, 5, { slot: "two_hand", itemType: "Staff" });
+
+    it("aren't offered to someone holding a two-hander", () => {
+      const worn = [{ slot: "MAIN_HAND", item_id: 98, name: staff.name, inventory_type: "TWOHWEAPON" }];
+      expect(ids(view({ items: [orb, staff], worn }), "gold")).toEqual([]);
+      // Nor when the two-hander isn't in our item data.
+      expect(ids(view({ items: [orb], worn }), "gold")).toEqual([]);
+    });
+
+    it("that are weapons aren't offered in place of a shield", () => {
+      const worn = [{ slot: "OFF_HAND", item_id: 98, name: "Shield", inventory_type: "SHIELD" }];
+      const shield = neck(98, 5, { slot: "off_hand", itemType: "Shield", stats: { spell_damage: 5, strength: 5 } });
+      expect(ids(view({ items: [dagger, shield], worn, viewer: { classId: "warrior", specId: "protection" } }), "gold")).toEqual([]);
+    });
   });
 
   it("keeps the best few per slot and the strongest of one name", () => {

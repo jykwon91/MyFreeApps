@@ -53,6 +53,7 @@ export const OPTIONAL_SLOTS: ReadonlySet<string> = new Set(["AMMO"]);
 
 /** A main hand of this type fills the off hand too. */
 export const TWO_HAND_INVENTORY_TYPE = "TWOHWEAPON";
+export const SHIELD_INVENTORY_TYPE = "SHIELD";
 export const OFF_HAND_SLOT = "OFF_HAND";
 export const MAIN_HAND_SLOT = "MAIN_HAND";
 

@@ -15,6 +15,7 @@ import { fromClientData } from "../lib/toCompareItem";
 import { resolveWeights } from "../scoring/resolveWeights";
 import { scoreItem } from "../scoring/scoreItem";
 import type { ClientItem } from "../types/clientItem";
+import type { NextGearUpgrade } from "../types/nextGearUpgrade";
 import type { GearData } from "../types/gearData";
 import type { GearRanking } from "../types/gearRanking";
 import type { GearSettings } from "../types/gearSettings";
@@ -24,7 +25,8 @@ import type { RankedGearItem } from "../types/rankedGearItem";
 const PERCENT = 100;
 /** Unknown-source items at these qualities and level 60 may be raid loot (listed apart). */
 const RAID_LIKE_QUALITIES: ReadonlySet<ItemQuality> = new Set(["epic", "legendary", "artifact"]);
-const UNKNOWN_SOURCE_DISCOUNT = 1 + CLOSE_SCORE_PCT / PERCENT;
+/** Scores within this factor of each other are "close": too near to call with approximate weights. */
+const CLOSE_FACTOR = 1 + CLOSE_SCORE_PCT / PERCENT;
 
 /** Scored, obtainable items for one class — before they're put in slot cards. */
 export interface Candidate extends Omit<RankedGearItem, "pctOfBest" | "availableFrom"> {
@@ -38,7 +40,7 @@ export interface Candidate extends Omit<RankedGearItem, "pctOfBest" | "available
  * order is consistent.
  */
 export function effectiveScore(item: Pick<RankedGearItem, "score" | "sources">): number {
-  return item.sources.length > 0 ? item.score : item.score / UNKNOWN_SOURCE_DISCOUNT;
+  return item.sources.length > 0 ? item.score : item.score / CLOSE_FACTOR;
 }
 
 export function compareRanked(a: Candidate, b: Candidate): number {
@@ -110,9 +112,9 @@ function withPct(list: readonly Candidate[], fallbackLevel: number, best = list[
   }));
 }
 
-/** The next upgrade's percent is against the card's current best. */
-function upgradeOver(next: Candidate, bar: number, level: number): RankedGearItem {
-  const pctOfBest = bar > 0 ? Math.round((next.score / bar) * PERCENT) : PERCENT;
+/** The next upgrade's percent is against the best score you can wear now. */
+function upgradeOver(next: Candidate, bar: number, level: number): NextGearUpgrade {
+  const pctOfBest = bar > 0 ? Math.round((next.score / bar) * PERCENT) : null;
   return { ...next, availableFrom: next.availableFrom ?? level, pctOfBest };
 }
 
@@ -177,9 +179,10 @@ export function rankLeveling(
     const usable = equippable(settings.classId, pool, index, atLevel);
     const now = usable.filter((c) => (c.availableFrom ?? 0) <= level).sort(compareRanked);
     const top = now.slice(0, TOP_ITEMS_PER_SLOT);
-    const bar = top[0]?.score ?? 0;
+    // Not the first row's: the close rule can list a higher score second.
+    const bar = Math.max(0, ...now.map((c) => c.score));
     const later = usable
-      .filter((c) => (c.availableFrom ?? 0) > level && c.score > bar)
+      .filter((c) => (c.availableFrom ?? 0) > level && c.score > bar * CLOSE_FACTOR)
       .sort((a, b) => (a.availableFrom ?? 0) - (b.availableFrom ?? 0) || compareRanked(a, b));
     const next = later[0] ?? null;
     slots.push({

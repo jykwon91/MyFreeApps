@@ -356,7 +356,7 @@ local function weightsFor(me)
     return me.class.leveling, "Scored with leveling stat values (PvE)"
   end
   local spec = (MGALootSettings.spec and specById(me.class, MGALootSettings.spec)) or talentSpec(me.class)
-  if spec then return spec.weights, "Scored for " .. spec.name .. " (raid stat values, PvE)" end
+  if spec then return spec.weights, "Scored for " .. spec.name .. " (raid stat values, PvE)", spec end
   return me.class.leveling, "Scored with leveling stat values (PvE): pick your spec in the MGA settings"
 end
 
@@ -675,6 +675,19 @@ local function candidateSlots(info, me)
   return { MAIN_HAND }
 end
 
+-- Why putting this on would cost you the shield you need, or nil. A weapon never takes a shield's place in the
+-- off hand; a two-hander doesn't either once you're scored as a tank.
+local function keepsShield(info, me, slot)
+  local off = equipped(OFF_HAND)
+  if not off or off.loc ~= "INVTYPE_SHIELD" then return nil end
+  if slot == OFF_HAND and info.equipLoc == "INVTYPE_WEAPONOFFHAND" then return "you use a shield" end
+  if info.equipLoc == "INVTYPE_2HWEAPON" then
+    local _, _, spec = weightsFor(me)
+    if spec and spec.tank then return "you use a shield" end
+  end
+  return nil
+end
+
 -- What the new item would replace: {link, score} (nil link = empty slot), or a reason it can't be compared.
 -- `scored` gets each worn item it weighed; `bare` weighs them without their `ceiling` procs.
 -- For rings and dual-wielded weapons it's the weaker of the two you wear, and `other` is the stronger one.
@@ -687,6 +700,8 @@ local function replaced(info, w, me, link, bare, scored)
   local main = equipped(MAIN_HAND)
   local slots = candidateSlots(info, me)
   local inHands = slots[1] == MAIN_HAND or slots[1] == OFF_HAND
+  local shielded = keepsShield(info, me, slots[1])
+  if shielded then return { blocked = shielded } end
   if info.equipLoc == "INVTYPE_2HWEAPON" then
     local off = equipped(OFF_HAND)
     if not main and not off then return { link = nil } end

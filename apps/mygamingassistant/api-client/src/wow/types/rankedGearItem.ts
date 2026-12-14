@@ -8,8 +8,7 @@ export interface RankedGearItem {
   score: number;
   /**
    * Score as a percentage of the card's top pick (100 for it). Over 100 when a
-   * no-source item scores a little higher but the close rule ranks it lower;
-   * for the next upgrade, against the current top pick.
+   * no-source item scores a little higher but the close rule ranks it lower.
    */
   pctOfBest: number;
   /** Sources the player can use (other-faction / other-class quests removed). */

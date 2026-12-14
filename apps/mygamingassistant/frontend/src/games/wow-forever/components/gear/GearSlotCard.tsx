@@ -2,12 +2,13 @@ import type { ReactNode } from "react";
 import GearItemRow from "@/games/wow-forever/components/gear/GearItemRow";
 import GearNextUpgrade from "@/games/wow-forever/components/gear/GearNextUpgrade";
 import GearUnknownEpics from "@/games/wow-forever/components/gear/GearUnknownEpics";
+import type { NextGearUpgrade } from "@mygamingassistant/api-client/wow/types/nextGearUpgrade";
 import type { GearSlotResult } from "@mygamingassistant/api-client/wow/types/gearSlotResult";
 import type { RankedGearItem } from "@mygamingassistant/api-client/wow/types/rankedGearItem";
 
 interface GearSlotCardProps {
   result: GearSlotResult;
-  itemExtra?: (ranked: RankedGearItem) => ReactNode;
+  itemExtra?: (ranked: RankedGearItem | NextGearUpgrade) => ReactNode;
 }
 
 /** One equipment slot: its top items, the next upgrade (leveling) and unknown-source epics (level 60). */
