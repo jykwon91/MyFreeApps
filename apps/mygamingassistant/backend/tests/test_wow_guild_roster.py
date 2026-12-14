@@ -744,24 +744,35 @@ async def test_a_leaver_the_roster_still_lists_and_a_gone_character_are_unlisted
     assert page.roster_size == 4 == len(page.members) + len(page.unlisted_members)
 
 
-async def test_a_stored_member_with_an_unusable_rank_who_is_fetched_during_the_refresh_is_never_hidden(
+async def test_a_stored_member_with_an_unusable_rank_looked_up_after_the_roster_stamp_is_never_hidden(
     bound_unit_of_work: AsyncSession, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     db = bound_unit_of_work
     guild = await _watched_guild_with_jason(db)
     await character_store_service.record(make_fetch("tiny-john", 2), now=NOW)
-    # The real order: the roster is stamped with the run's start, and members are fetched after it.
+    jason = await _character(db, "jason-kwon")
+    jason.checked_at = NOW - timedelta(hours=2)
+    await db.flush()
+    # Jason's entry has an unusable rank, so he isn't one of the roster's members: the refresh never fetches him
+    # and the apply takes him out of the guild.
     roster = {"members": [_roster_entry("Jason Kwon", 1, 60, 150), _roster_entry("Tiny John", 2, 30, 4)]}
     monkeypatch.setattr(character_service, "new_client", lambda: _blizzard_for(roster))
-    tiny = await _character(db, "tiny-john")
-    tiny.checked_at = NOW - timedelta(hours=2)  # stale: refetched during this refresh, after the stamp
-    await db.flush()
+    real_apply = guild_roster_service._apply_roster
+
+    async def apply_after_a_page_look_up(*args: Any) -> None:
+        # The real order: the roster is stamped with the run's start (NOW); a page look-up of Jason lands after
+        # it and before the apply, so his profile is newer than the roster and names this guild.
+        await character_store_service.record(make_fetch(), now=NOW + timedelta(minutes=5))
+        await real_apply(*args)
+
+    monkeypatch.setattr(guild_roster_service, "_apply_roster", apply_after_a_page_look_up)
 
     await guild_roster_service.refresh_guild(guild, budget=50, now=NOW)
 
     page = await _page(db)
     await db.refresh(guild)
-    assert (await _character(db, "tiny-john")).checked_at > NOW
+    jason = await _character(db, "jason-kwon")
+    assert jason.checked_at > NOW and jason.guild_id is None  # newer than the roster, taken out by the apply
     assert [m.slug for m in page.members] == ["tiny-john"]
     assert [(u.name, u.level, u.rank, u.reason) for u in page.unlisted_members] == [
         ("Jason Kwon", 60, None, GuildUnlistedReason.PROFILE_ELSEWHERE),

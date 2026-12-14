@@ -25,7 +25,7 @@ export default function GuildUnlistedMembers({ members, updatedAt }: GuildUnlist
               member.level === null ? null : GUILD_BANNER_COPY.unlistedLevel(member.level),
               rankLabel(member.rank),
               GUILD_BANNER_COPY.unlistedReason[member.reason],
-            ].filter((d): d is string => d !== null);
+            ].filter((d): d is string => typeof d === "string");
             return (
               <li key={index} className="break-inside-avoid break-words">
                 <span className="font-medium text-foreground">{member.name ?? GUILD_BANNER_COPY.unlistedUnreadable}</span>

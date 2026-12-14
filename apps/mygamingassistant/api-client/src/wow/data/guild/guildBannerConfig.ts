@@ -23,7 +23,7 @@ export const GUILD_BANNER_COPY = {
   unlistedLevel: (level: number) => `Level ${level}`,
   unlistedUnreadable: "Unreadable entry",
   unlistedReason: {
-    no_profile: "No profile from Blizzard yet",
+    no_profile: "We have no profile for them yet",
     profile_elsewhere: "Their profile doesn't list this guild",
     unreadable: "Blizzard's entry has no character",
     listed_twice: "Listed twice by Blizzard",

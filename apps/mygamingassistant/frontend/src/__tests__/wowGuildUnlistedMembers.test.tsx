@@ -45,7 +45,7 @@ describe("guild banner footer: unlisted members", () => {
     expect(summary.tagName).toBe("SUMMARY");
     expect(summary.className).toContain("min-h-[44px]");
     const items = within(screen.getByTestId("guild-unlisted")).getAllByRole("listitem", { hidden: true });
-    expect(items.map((li) => li.textContent)).toEqual(["Fresh Recruit · Level 4 · Rank 6 · No profile from Blizzard yet", "Tiny Alt · Level 9 · Rank 5 · Their profile doesn't list this guild"]);
+    expect(items.map((li) => li.textContent)).toEqual(["Fresh Recruit · Level 4 · Rank 6 · We have no profile for them yet", "Tiny Alt · Level 9 · Rank 5 · Their profile doesn't list this guild"]);
     expect(screen.getByTestId("guild-unlisted").textContent).toContain("from Blizzard's roster as of");
   });
 

@@ -147,7 +147,7 @@ test("the guild badge opens the guild page, and a member's name opens their char
   const unlisted = page.getByTestId("guild-unlisted");
   await expect(unlisted.getByText("Fresh Recruit")).toBeHidden();
   await unlisted.getByText("Who are they?").click();
-  await expect(unlisted.getByRole("listitem")).toHaveText(["Fresh Recruit · Level 4 · Rank 6 · No profile from Blizzard yet"]);
+  await expect(unlisted.getByRole("listitem")).toHaveText(["Fresh Recruit · Level 4 · Rank 6 · We have no profile for them yet"]);
   await expect(unlisted).toContainText("from Blizzard's roster as of");
   // Readable at 375px: a 44px touch target and nothing wider than the screen.
   const desktop = page.viewportSize();
