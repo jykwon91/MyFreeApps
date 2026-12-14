@@ -56,6 +56,7 @@ apps/myjobhunter/
 - `applications` — job applications; soft-delete via deleted_at; NO latest_status column
 - `application_events` — event log (applied, interview, offer, etc.); dedup on email_message_id
 - `people` — people saved at a company (with or without an application); LinkedIn profile unique per user; outreach `status` and `next_follow_up_on` (a day in the profile's timezone)
+- `linkedin_connections` — the user's imported LinkedIn export (no email column), replaced whole on each import; matched to companies by exact `company_key` (`app/core/company_key.py`); left out of the audit log
 - `documents` — cover letters, tailored resumes, etc.; soft-delete via deleted_at
 
 ### Integration domain

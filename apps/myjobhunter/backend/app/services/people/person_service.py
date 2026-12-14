@@ -25,6 +25,7 @@ from app.schemas.people.person_create_request import PersonCreateRequest
 from app.schemas.people.person_response import PersonResponse
 from app.schemas.people.person_update_request import PersonUpdateRequest
 from app.services.people.duplicate_linkedin_profile_error import DuplicateLinkedInProfileError
+from app.services.people.first_degree import first_degree_person_ids
 from app.services.people.invalid_person_field_error import InvalidPersonFieldError
 from app.services.people.user_today import today_for_user
 
@@ -49,14 +50,17 @@ async def list_people(
         status=status,
         due_on=today if due else None,
     )
-    return [to_person_response(person, today) for person in people]
+    first_degree = await first_degree_person_ids(db, user_id, people)
+    return [
+        to_person_response(person, today, is_first_degree=person.id in first_degree) for person in people
+    ]
 
 
 async def get_person(db: AsyncSession, user_id: uuid.UUID, person_id: uuid.UUID) -> PersonResponse | None:
     person = await person_repository.get_by_id(db, person_id, user_id)
     if person is None:
         return None
-    return to_person_response(person, await today_for_user(db, user_id))
+    return await _to_response(db, person, await today_for_user(db, user_id))
 
 
 async def create_person(user_id: uuid.UUID, request: PersonCreateRequest) -> PersonResponse:
@@ -72,7 +76,7 @@ async def create_person(user_id: uuid.UUID, request: PersonCreateRequest) -> Per
             person = await person_repository.create(
                 db, Person(user_id=user_id, linkedin_slug=slug, **request.model_dump()),
             )
-            response = to_person_response(person, await today_for_user(db, user_id))
+            response = await _to_response(db, person, await today_for_user(db, user_id))
     except IntegrityError as exc:
         await _raise_if_duplicate_profile(exc, user_id, slug)
         raise
@@ -100,7 +104,7 @@ async def update_person(
             today = await today_for_user(db, user_id)
             _apply_status_change(person, updates, today)
             person = await person_repository.update(db, person, updates)
-            response = to_person_response(person, today)
+            response = await _to_response(db, person, today)
     except IntegrityError as exc:
         await _raise_if_duplicate_profile(exc, user_id, slug)
         raise
@@ -114,6 +118,11 @@ async def delete_person(user_id: uuid.UUID, person_id: uuid.UUID) -> bool:
             return False
         await person_repository.delete(db, person)
     return True
+
+
+async def _to_response(db: AsyncSession, person: Person, today: date) -> PersonResponse:
+    first_degree = await first_degree_person_ids(db, person.user_id, [person])
+    return to_person_response(person, today, is_first_degree=person.id in first_degree)
 
 
 def _apply_status_change(person: Person, updates: dict[str, object], today: date) -> None:

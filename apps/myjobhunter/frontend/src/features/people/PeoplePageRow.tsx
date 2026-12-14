@@ -1,4 +1,6 @@
 import { Link } from "react-router-dom";
+import { Badge } from "@platform/ui";
+import { LINKEDIN_CONNECTION_MESSAGES } from "@myjobhunter/api-client/constants/linkedInConnectionMessages";
 import { FOLLOW_UP_MESSAGES as MESSAGES } from "@myjobhunter/api-client/constants/followUpMessages";
 import { formatPersonRole } from "@myjobhunter/api-client/utils/formatPersonRole";
 import { formatShortDate } from "@myjobhunter/api-client/utils/formatShortDate";
@@ -17,6 +19,7 @@ export default function PeoplePageRow({ person }: PersonOutreachProps) {
           {person.company_name}
         </Link>
         {role ? <span>{role}</span> : null}
+        {person.is_first_degree ? <Badge label={LINKEDIN_CONNECTION_MESSAGES.firstDegree} color="gray" /> : null}
         <span>
           {person.status_changed_at ? MESSAGES.lastChange(formatShortDate(person.status_changed_at)) : MESSAGES.neverChanged}
         </span>

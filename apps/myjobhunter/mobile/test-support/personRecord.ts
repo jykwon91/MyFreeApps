@@ -18,6 +18,7 @@ export function personRecord(overrides: Partial<Person> & Pick<Person, "id" | "c
     status_changed_at: null,
     next_follow_up_on: null,
     follow_up_due: false,
+    is_first_degree: false,
     created_at: "2026-10-21T00:00:00Z",
     updated_at: "2026-10-21T00:00:00Z",
     ...overrides,

@@ -176,6 +176,8 @@ async def test_a_failed_deletion_removes_no_files(db: AsyncSession, storage: Mag
 # Look like stored-file references but are not (file_path columns are covered by the cleanup).
 NOT_STORED_FILE_COLUMNS: dict[str, str] = {
     "people.linkedin_url": "Link to a LinkedIn profile",
+    "linkedin_connections.profile_url": "Link to a LinkedIn profile",
+    "linkedin_connections.company_key": "Normalised company name, for matching",
     "applications.url": "Link to the job posting",
     "companies.logo_url": "External logo link",
     "discovered_jobs.source_url": "Link to the job posting",

@@ -30,6 +30,7 @@ const SAM: Person = {
   status_changed_at: "2026-12-07T12:00:00+00:00",
   next_follow_up_on: TODAY,
   follow_up_due: true,
+  is_first_degree: false,
   created_at: "2026-12-01T00:00:00+00:00",
   updated_at: "2026-12-07T12:00:00+00:00",
 };

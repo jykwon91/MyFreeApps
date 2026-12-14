@@ -265,6 +265,8 @@ class DiscoveredJobResponse(BaseModel):
     # Null for legacy rows fetched before the fetch_id column was added, or
     # for rows whose fetch row has been reaped.
     discovery_source_id: uuid.UUID | None = None
+    # The user's LinkedIn connections at this posting's company.
+    known_connections_count: int = 0
 
     @computed_field  # type: ignore[prop-decorator]
     @property

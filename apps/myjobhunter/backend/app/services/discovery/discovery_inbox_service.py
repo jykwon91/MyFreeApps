@@ -13,6 +13,7 @@ from typing import NoReturn
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.company_key import company_key
 from app.core.discovered_job_state import DiscoveredJobState
 from app.db.session import unit_of_work
 from app.db.violated_constraint import violated_constraint_name
@@ -22,6 +23,7 @@ from app.repositories.discovery import (
     discovery_inbox_repository,
     discovery_repository,
 )
+from app.repositories.people import linkedin_connection_repository
 from app.services.discovery.discovered_job_page import DiscoveredJobPage
 
 
@@ -190,6 +192,9 @@ async def list_discovered_page(
         total = await discovery_inbox_repository.count_discovered(
             db, user_id, state=state, source_id=source_id,
         )
+    keys = {job.id: company_key(job.company_name) for job, _ in rows}
+    counts = await linkedin_connection_repository.count_by_company(db, user_id, set(keys.values()))
     return DiscoveredJobPage(
         rows=rows, total=total, scored_count=scored_count, total_count=total_count,
+        known_connections={job_id: counts[key] for job_id, key in keys.items() if key in counts},
     )

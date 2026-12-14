@@ -35,6 +35,7 @@ from app.models.company.company_research import CompanyResearch
 from app.models.company.research_source import ResearchSource
 from app.models.integration.job_board_credential import JobBoardCredential
 from app.models.jobs.resume_upload_job import ResumeUploadJob
+from app.models.people.linkedin_connection import LinkedInConnection
 from app.models.people.person import Person
 from app.models.profile.education import Education
 from app.models.profile.profile import Profile
@@ -76,6 +77,7 @@ async def build_export(db: AsyncSession, user: User) -> dict:
     applications = await list_for_user(db, Application, user.id)
     application_events = await list_for_user(db, ApplicationEvent, user.id)
     people = await list_for_user(db, Person, user.id)
+    linkedin_connections = await list_for_user(db, LinkedInConnection, user.id)
     documents = await list_for_user(db, Document, user.id)
 
     job_board_credentials = await list_for_user(db, JobBoardCredential, user.id)
@@ -112,6 +114,9 @@ async def build_export(db: AsyncSession, user: User) -> dict:
         "applications": [export_mappers.application_to_export_dict(a) for a in applications],
         "application_events": [export_mappers.application_event_to_export_dict(e) for e in application_events],
         "people": [export_mappers.person_to_export_dict(p) for p in people],
+        "linkedin_connections": [
+            export_mappers.linkedin_connection_to_export_dict(c) for c in linkedin_connections
+        ],
         "documents": [export_mappers.document_to_export_dict(d) for d in documents],
         "job_board_credentials": [export_mappers.job_board_credential_to_export_dict(j) for j in job_board_credentials],
         "resume_upload_jobs": [export_mappers.resume_upload_job_to_export_dict(j) for j in resume_upload_jobs],

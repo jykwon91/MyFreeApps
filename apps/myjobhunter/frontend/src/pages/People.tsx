@@ -14,6 +14,7 @@ import { emptyPeopleFilterMessage } from "@myjobhunter/api-client/utils/emptyPeo
 import { filterPeople } from "@myjobhunter/api-client/utils/filterPeople";
 import { peopleFilterOptions } from "@myjobhunter/api-client/utils/peopleFilterOptions";
 import ListLoadError from "@/components/ListLoadError";
+import ConnectionsImport from "@/features/connections/ConnectionsImport";
 import PeopleFilterChips from "@/features/people/PeopleFilterChips";
 import PeoplePageRow from "@/features/people/PeoplePageRow";
 import PeoplePageSkeleton from "@/features/people/PeoplePageSkeleton";
@@ -72,6 +73,7 @@ export default function People() {
     <div className="p-4 sm:p-8 space-y-6">
       <h1 className="text-2xl font-semibold">{MESSAGES.pageTitle}</h1>
       {body()}
+      <ConnectionsImport />
     </div>
   );
 }

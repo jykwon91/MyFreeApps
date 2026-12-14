@@ -4,7 +4,7 @@ from __future__ import annotations
 import uuid
 from datetime import date
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -63,6 +63,25 @@ async def get_by_linkedin_slug(db: AsyncSession, slug: str, user_id: uuid.UUID) 
         select(Person).where(Person.linkedin_slug == slug, Person.user_id == user_id),
     )
     return result.scalar_one_or_none()
+
+
+async def list_by_slugs_or_companies(
+    db: AsyncSession, user_id: uuid.UUID, *, slugs: set[str], company_ids: set[uuid.UUID],
+) -> list[Person]:
+    """The user's people with one of ``slugs``, or with no profile slug at one of the companies."""
+    result = await db.execute(
+        select(Person)
+        .options(selectinload(Person.company))
+        .where(
+            Person.user_id == user_id,
+            or_(
+                Person.linkedin_slug.in_(slugs),
+                Person.linkedin_slug.is_(None) & Person.company_id.in_(company_ids),
+            ),
+        )
+        .order_by(Person.created_at.asc(), Person.id.asc()),
+    )
+    return list(result.scalars().all())
 
 
 async def create(db: AsyncSession, person: Person) -> Person:

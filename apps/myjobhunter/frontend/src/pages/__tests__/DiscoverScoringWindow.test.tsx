@@ -92,6 +92,7 @@ const UNSCORED = {
   promoted_application_id: null,
   verdict: null,
   discovery_source_id: "src-1",
+  known_connections_count: 0,
 } as unknown as DiscoveredJob;
 
 const mockSources = vi.mocked(useListDiscoverySourcesQuery);

@@ -1,5 +1,6 @@
 import { ExternalLink, Mail, Pencil, Trash2 } from "lucide-react";
 import { Badge } from "@platform/ui";
+import { LINKEDIN_CONNECTION_MESSAGES } from "@myjobhunter/api-client/constants/linkedInConnectionMessages";
 import { PERSON_MESSAGES as MESSAGES } from "@myjobhunter/api-client/constants/personMessages";
 import { formatPersonRole } from "@myjobhunter/api-client/utils/formatPersonRole";
 import { personDisplayName } from "@myjobhunter/api-client/utils/personDisplayName";
@@ -23,7 +24,12 @@ export default function PersonListItem({ person, onEdit, onRemove, isRemoving }:
         <div className="min-w-0">
           <p className="text-sm font-medium truncate">{name}</p>
           {person.title ? <p className="text-xs text-muted-foreground truncate">{person.title}</p> : null}
-          {roleLabel ? <Badge label={roleLabel} color="blue" /> : null}
+          {roleLabel || person.is_first_degree ? (
+            <div className="flex flex-wrap gap-1">
+              {roleLabel ? <Badge label={roleLabel} color="blue" /> : null}
+              {person.is_first_degree ? <Badge label={LINKEDIN_CONNECTION_MESSAGES.firstDegree} color="gray" /> : null}
+            </div>
+          ) : null}
         </div>
         <div className="flex shrink-0">
           <button type="button" onClick={() => onEdit(person)} disabled={isRemoving} aria-label={MESSAGES.editLabel(name)} className={ICON_BUTTON_CLASS}>

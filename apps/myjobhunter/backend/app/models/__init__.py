@@ -20,6 +20,7 @@ from app.models.application.application_event import ApplicationEvent  # noqa: F
 from app.models.application.document import Document  # noqa: F401
 
 from app.models.people.person import Person  # noqa: F401
+from app.models.people.linkedin_connection import LinkedInConnection  # noqa: F401
 
 from app.models.job_analysis.job_analysis import JobAnalysis  # noqa: F401
 

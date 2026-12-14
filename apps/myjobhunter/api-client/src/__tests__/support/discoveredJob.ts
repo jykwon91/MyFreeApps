@@ -27,6 +27,7 @@ export function discoveredJob(overrides: Partial<DiscoveredJob> = {}): Discovere
     promoted_application_id: null,
     verdict: null,
     discovery_source_id: null,
+    known_connections_count: 0,
     ...overrides,
   };
 }

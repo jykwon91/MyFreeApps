@@ -52,6 +52,7 @@ function posting(index: number) {
     promoted_application_id: null,
     verdict: null,
     discovery_source_id: "src-1",
+    known_connections_count: 0,
   };
 }
 

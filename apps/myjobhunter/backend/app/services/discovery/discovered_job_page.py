@@ -14,3 +14,5 @@ class DiscoveredJobPage:
     total: int
     scored_count: int | None
     total_count: int | None
+    # LinkedIn connections at each job's company, by job id; absent means none.
+    known_connections: dict[uuid.UUID, int]

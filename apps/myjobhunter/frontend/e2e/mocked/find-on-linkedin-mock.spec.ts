@@ -41,6 +41,7 @@ const POSTING = {
   promoted_application_id: null,
   verdict: null,
   discovery_source_id: null,
+  known_connections_count: 0,
 };
 
 interface Stub {
@@ -97,6 +98,7 @@ async function stubApp(page: Page): Promise<Stub> {
       status_changed_at: null,
       next_follow_up_on: null,
       follow_up_due: false,
+      is_first_degree: false,
       created_at: TIMESTAMP,
       updated_at: TIMESTAMP,
       ...body,

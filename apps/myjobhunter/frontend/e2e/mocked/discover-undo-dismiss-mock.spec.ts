@@ -57,6 +57,7 @@ const POSTING = {
   promoted_application_id: null,
   verdict: null,
   discovery_source_id: "src-1",
+  known_connections_count: 0,
 };
 
 // Past the shared Toaster's 6s auto-close delay.

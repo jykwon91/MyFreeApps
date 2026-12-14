@@ -65,6 +65,7 @@ function posting(id: string, title: string, dismissedReason: string | null) {
     promoted_application_id: null,
     verdict: null,
     discovery_source_id: "src-1",
+    known_connections_count: 0,
   };
 }
 

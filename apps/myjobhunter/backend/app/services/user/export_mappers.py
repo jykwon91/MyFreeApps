@@ -28,6 +28,7 @@ from app.models.discovery.discovery_source import DiscoverySource
 from app.models.integration.job_board_credential import JobBoardCredential
 from app.models.job_analysis.job_analysis import JobAnalysis
 from app.models.jobs.resume_upload_job import ResumeUploadJob
+from app.models.people.linkedin_connection import LinkedInConnection
 from app.models.people.person import Person
 from app.models.profile.education import Education
 from app.models.profile.profile import Profile
@@ -244,6 +245,23 @@ def person_to_export_dict(item: Person) -> dict:
         "status": item.status,
         "status_changed_at": _iso(item.status_changed_at),
         "next_follow_up_on": _iso(item.next_follow_up_on),
+        "created_at": _iso(item.created_at),
+        "updated_at": _iso(item.updated_at),
+    }
+
+
+def linkedin_connection_to_export_dict(item: LinkedInConnection) -> dict:
+    return {
+        "id": str(item.id),
+        "first_name": item.first_name,
+        "last_name": item.last_name,
+        "profile_url": item.profile_url,
+        "linkedin_slug": item.linkedin_slug,
+        "company_raw": item.company_raw,
+        "company_key": item.company_key,
+        "position": item.position,
+        "connected_on": _iso(item.connected_on),
+        "imported_at": _iso(item.imported_at),
         "created_at": _iso(item.created_at),
         "updated_at": _iso(item.updated_at),
     }
@@ -471,6 +489,7 @@ EXPORT_MAPPERS: dict[str, Callable[..., dict]] = {
     "applications": application_to_export_dict,
     "application_events": application_event_to_export_dict,
     "people": person_to_export_dict,
+    "linkedin_connections": linkedin_connection_to_export_dict,
     "documents": document_to_export_dict,
     "job_board_credentials": job_board_credential_to_export_dict,
     "resume_upload_jobs": resume_upload_job_to_export_dict,
