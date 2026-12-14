@@ -5,10 +5,11 @@ company), so the route must refuse with a coded 409 rather than 500:
 
 - live application -> 409 COMPANY_HAS_APPLICATIONS with the live count; row stays.
 - soft-deleted applications don't block (nothing can restore or purge them):
-  they are hard-deleted with the company, with their events, contacts and
-  documents, their stored files are removed, and a posting promoted to one goes
-  back to Discover. Live applications of the same company still block, and
-  other companies' soft-deleted applications are untouched.
+  they are hard-deleted with the company, with their events and documents,
+  their stored files are removed, and a posting promoted to one goes back to
+  Discover. The company's people go with the company. Live applications of the
+  same company still block, and other companies' soft-deleted applications are
+  untouched.
 - no applications -> 204.
 - another user's company -> 404.
 - IntegrityError on the applications FK at delete time (a race the pre-check

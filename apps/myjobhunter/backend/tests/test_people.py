@@ -178,6 +178,26 @@ class TestEdit:
         assert attached.json()["application_id"] == application_id
         assert (await authed.patch(url, json={"application_id": None})).json()["application_id"] is None
 
+    async def test_another_users_application_is_refused(
+        self,
+        session,
+        db: AsyncSession,
+        user_factory: Callable[..., Any],
+        as_user: Callable[..., Any],
+    ) -> None:
+        authed, _, company_id = session
+        person = await _add(authed, company_id, name="Ada")
+        other_user = await user_factory()
+        their_company = await _company(db, other_user["id"], "Acme")
+        async with await as_user(other_user) as other:
+            theirs = await _application(other, their_company)
+
+        url = f"/people/{person['id']}"
+        resp = await authed.patch(url, json={"application_id": theirs})
+        assert resp.status_code == 422, resp.text
+        assert resp.json()["detail"][0]["loc"] == ["body", "application_id"]
+        assert (await authed.get(url)).json()["application_id"] is None
+
     async def test_an_older_link_survives_being_sent_back(self, session, db: AsyncSession) -> None:
         authed, user_id, company_id = session
         person = Person(
@@ -228,7 +248,10 @@ class TestFollowsCompanyAndApplication:
         application_id = await _application(authed, company_id)
         person = await _add(authed, company_id, application_id=application_id, name="Ada")
         assert (await authed.delete(f"/applications/{application_id}")).status_code == 204
-        assert (await authed.get(f"/people/{person['id']}")).status_code == 200
+        resp = await authed.get(f"/people/{person['id']}")
+        assert resp.status_code == 200, resp.text
+        # The delete is soft: the row stays, so the link to it does too.
+        assert resp.json()["application_id"] == application_id
 
     async def test_deleting_the_company_deletes_its_people(self, session) -> None:
         authed, _, company_id = session
@@ -274,6 +297,28 @@ class TestOlderContactRoutes:
         )
         assert resp.status_code == 201, resp.text
         assert resp.json()["id"] != first["id"]
+
+    async def test_losing_a_race_for_the_profile_still_saves_the_person(
+        self, session, monkeypatch,
+    ) -> None:
+        from app.repositories.people import person_repository
+
+        authed, _, company_id = session
+        first = await _add(authed, company_id, linkedin_url=_PROFILE)
+        application_id = await _application(authed, company_id)
+
+        async def _not_saved_yet(*args: Any) -> None:
+            return None
+
+        monkeypatch.setattr(person_repository, "get_by_linkedin_slug", _not_saved_yet)
+        resp = await authed.post(
+            f"/applications/{application_id}/contacts", json={"name": "Ada", "linkedin_url": _PROFILE},
+        )
+        assert resp.status_code == 201, resp.text
+        assert resp.json()["id"] != first["id"]
+        assert resp.json()["linkedin_url"] == _PROFILE
+        saved = await authed.get(f"/people?application_id={application_id}")
+        assert [p["id"] for p in saved.json()["items"]] == [resp.json()["id"]]
 
     async def test_a_link_that_is_not_a_profile_is_refused(self, session) -> None:
         authed, _, company_id = session

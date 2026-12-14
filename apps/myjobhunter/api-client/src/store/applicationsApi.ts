@@ -119,7 +119,7 @@ const applicationsApi = baseApi.enhanceEndpoints({
         DISCOVERED_JOB_TAG,
         // Documents stop showing a link to it, and leave its filtered list.
         DOCUMENTS_TAG,
-        // Its people stay, no longer tied to an application.
+        // Its people stay, and still carry its id: the delete is soft.
         PEOPLE_TAG,
       ],
     }),

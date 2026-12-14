@@ -6,9 +6,12 @@ from __future__ import annotations
 
 import uuid
 
+from sqlalchemy.exc import IntegrityError
+
 from app.core.linkedin_profile import parse_linkedin_profile
 from app.db.session import unit_of_work
-from app.models.people.person import Person
+from app.db.violated_constraint import violated_constraint_name
+from app.models.people.person import PERSON_LINKEDIN_UNIQUE_NAME, Person
 from app.repositories.application import application_repository
 from app.repositories.people import person_repository
 from app.schemas.application.application_contact_create_request import ApplicationContactCreateRequest
@@ -22,6 +25,21 @@ async def create_application_contact(
     """Save a person against an application. ``None`` if it isn't the caller's."""
     profile = parse_linkedin_profile(request.linkedin_url or "")
     slug = profile.slug if profile else None
+    try:
+        return await _save_contact(user_id, application_id, request, slug)
+    except IntegrityError as exc:
+        if violated_constraint_name(exc) != PERSON_LINKEDIN_UNIQUE_NAME:
+            raise
+    # Another save claimed the profile first, which makes this one a repeat.
+    return await _save_contact(user_id, application_id, request, None)
+
+
+async def _save_contact(
+    user_id: uuid.UUID,
+    application_id: uuid.UUID,
+    request: ApplicationContactCreateRequest,
+    slug: str | None,
+) -> Person | None:
     async with unit_of_work() as db:
         application = await application_repository.get_by_id(db, application_id, user_id)
         if application is None:
