@@ -47,6 +47,8 @@ export const GUILD_HELP_TEXT = {
     pve: "Upgrades are scored with Classic stat weights. WoW Forever hasn't published its own, so treat these as a guide. A gear upgrade says what it's worth in the wearer's top stat.",
     pvp: "PvP scores are estimates built on Classic stat weights: they count Stamina as much as your best main stat, since Classic PvP guides rank Stamina first. WoW Forever hasn't published its own. A gear upgrade says what it's worth in the wearer's top stat.",
   },
+  /** The chip that hides everyone below the level cap, so raid prep shows only the characters that will raid. */
+  maxLevelOnly: "Level 60 only",
   madeByAnyone: "Anyone",
   forLabel: "Help for",
   forEveryone: "Everyone",

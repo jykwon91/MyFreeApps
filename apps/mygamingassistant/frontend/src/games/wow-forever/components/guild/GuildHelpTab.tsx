@@ -8,6 +8,7 @@ import GuildHelpFilterBar from "@/games/wow-forever/components/guild/GuildHelpFi
 import GuildHelpSkeleton from "@/games/wow-forever/components/guild/GuildHelpSkeleton";
 import GuildMatchCard from "@/games/wow-forever/components/guild/GuildMatchCard";
 import { GUILD_HELP_PROBLEM, GUILD_HELP_TEXT, NO_HELP_ITEMS } from "@mygamingassistant/api-client/wow/data/guild/guildHelpConfig";
+import { MAX_LEVEL } from "@mygamingassistant/api-client/wow/data/levelCap";
 import { PROFESSION_SKILL_LINES } from "@mygamingassistant/api-client/wow/data/professions/professionSkillLines";
 import { useGetGuildHelpQuery } from "@mygamingassistant/api-client/wow/api/wowGuildApi";
 import { useClientItems } from "@mygamingassistant/api-client/wow/hooks/useClientItems";
@@ -27,7 +28,7 @@ interface GuildHelpTabProps {
 /** The guild "Help each other" tab. */
 export default function GuildHelpTab({ slug }: GuildHelpTabProps) {
   const [filters, update] = useGuildHelpFilters();
-  const { type, mode, forSlug, bySlug } = filters;
+  const { type, mode, forSlug, bySlug, maxLevelOnly } = filters;
 
   const helpQuery = useGetGuildHelpQuery(slug);
   const isReady = helpQuery.isSuccess && !!helpQuery.data;
@@ -70,9 +71,10 @@ export default function GuildHelpTab({ slug }: GuildHelpTabProps) {
     return allMatches.filter((m) => {
       if (type !== "all" && m.type !== type) return false;
       if (forSlug !== null && m.beneficiary.slug !== forSlug) return false;
+      if (maxLevelOnly && m.beneficiary.level < MAX_LEVEL) return false;
       return true;
     });
-  }, [allMatches, type, forSlug]);
+  }, [allMatches, type, forSlug, maxLevelOnly]);
 
   if (helpQuery.isError) {
     return <LoadErrorRetry message={GUILD_HELP_PROBLEM} onRetry={helpQuery.refetch} retrying={helpQuery.isFetching} />;
