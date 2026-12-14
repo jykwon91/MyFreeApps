@@ -27,7 +27,7 @@ logger = logging.getLogger(__name__)
 # A client build ("1.60.1.70790") — nothing else ever names a build folder.
 _BUILD: Final = re.compile(r"\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,7}")
 _MISSING_CODES: Final = frozenset({"NoSuchKey", "NoSuchObject"})
-# ~1,300 icons at ~1 KB each: the whole set fits.
+# ~3,700 icons at ~1 KB each: one build's set fits; two builds side by side during a switch can evict.
 _ICON_CACHE_ENTRIES: Final = 4096
 # Satellite views are 100-400 KB each; keep the most-viewed few dozen.
 _SATELLITE_CACHE_ENTRIES: Final = 32

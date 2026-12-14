@@ -19,6 +19,17 @@ describe("dungeon parts", () => {
     }
   }, 60_000);
 
+  it("places every boss of a split dungeon in a part, except Postmaster Malown of Stratholme", async () => {
+    const { dungeons } = await loadDungeons();
+    const POSTMASTER_MALOWN = 2798;
+    for (const instanceId of Object.keys(DUNGEON_SECTIONS)) {
+      const dungeon = dungeons.find((d) => d.instanceId === Number(instanceId));
+      const named = new Set(DUNGEON_SECTIONS[Number(instanceId)].flatMap((spec) => spec.encounters));
+      const loose = (dungeon?.bosses ?? []).filter((b) => !named.has(b.encounter) && b.encounter !== POSTMASTER_MALOWN);
+      expect(loose.map((b) => b.name), `instance ${instanceId}`).toEqual([]);
+    }
+  }, 60_000);
+
   it("splits Blackrock Spire into Lower then Upper, and leaves only Postmaster Malown of Stratholme unplaced", async () => {
     const { dungeons } = await loadDungeons();
     const spire = dungeons.find((d) => d.instanceId === 229);
