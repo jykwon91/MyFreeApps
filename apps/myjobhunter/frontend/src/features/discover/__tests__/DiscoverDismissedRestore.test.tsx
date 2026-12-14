@@ -112,7 +112,7 @@ function renderDismissed(): void {
     <Provider store={store}>
       <MemoryRouter>
         <Toaster />
-        <DiscoverListView view="dismissed" activeSourceId={null} onShowAllSources={vi.fn()} />
+        <DiscoverListView view="dismissed" activeSourceId={null} onShowAllSources={vi.fn()} onShowPeople={() => undefined} />
       </MemoryRouter>
     </Provider>,
   );

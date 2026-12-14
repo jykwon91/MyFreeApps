@@ -160,7 +160,7 @@ describe("a discovered posting's actions", () => {
     await render(
       <Provider store={store}>
         <ToastProvider bottomOffset={0}>
-          <DiscoveredJobCard job={{ ...POSTING, promoted_application_id: "app-1" }} sources={[SOURCE]} profileUpdatedAt={null} isScoringInFlight={false} />
+          <DiscoveredJobCard job={{ ...POSTING, promoted_application_id: "app-1" }} sources={[SOURCE]} profileUpdatedAt={null} onShowPeople={() => undefined} isScoringInFlight={false} />
         </ToastProvider>
       </Provider>,
     );

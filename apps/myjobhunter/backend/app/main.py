@@ -16,7 +16,7 @@ from platform_shared.api.transparency_router import build_transparency_router
 from platform_shared.api.users_router import build_users_router
 from platform_shared.core.request_audit_middleware import RequestAuditMiddleware
 
-from app.api import account, admin, admin_invites, application_contacts_legacy, applications, applications_list, client_errors, companies, demo, discover, documents, health, integrations, job_analysis, mobile_auth, people, profile, resume_refinement, resumes, totp
+from app.api import account, admin, admin_invites, application_contacts_legacy, applications, applications_list, client_errors, companies, demo, discover, discover_company, documents, health, integrations, job_analysis, mobile_auth, people, profile, resume_refinement, resumes, totp
 from app.core.audit import AUDIT_CONFIG
 from app.core.auth import auth_backend, fastapi_users
 from app.core.permissions import current_admin, current_strict_superuser
@@ -185,6 +185,7 @@ app.include_router(admin_invites.admin_router)
 app.include_router(admin_invites.public_router)
 app.include_router(resume_refinement.router)
 app.include_router(discover.router)
+app.include_router(discover_company.router)
 
 # Shared platform admin router — generic user-management endpoints
 # (list/role/activate/deactivate/superuser/stats-users). MJH has no

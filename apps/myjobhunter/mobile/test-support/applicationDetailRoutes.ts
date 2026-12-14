@@ -25,6 +25,7 @@ export function applicationDetailRoutes(
     [`GET /applications/${application.id}/events`]: ok({ items: events, total: events.length }),
     [`GET /companies/${application.company_id}`]: ok(companyRecord({ id: application.company_id, name: "Stripe" })),
     "GET /documents": ok({ items: documents, total: documents.length }),
+    "GET /education": ok({ items: [], total: 0 }),
     "GET /people": ok({ items: people, total: people.length }),
   };
 }

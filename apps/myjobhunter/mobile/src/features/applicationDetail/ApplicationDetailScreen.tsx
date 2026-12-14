@@ -8,6 +8,7 @@ import { EmptyState, KeyboardAwareScroll, StaleDataBanner, useRefresh, useTheme,
 import { useEffect, useState } from "react";
 import { APPLICATION_DETAIL_MESSAGES as MESSAGES } from "../../constants/applicationDetail";
 import type { ApplicationDetailScreenProps } from "../../types/ApplicationDetailScreenProps";
+import FindOnLinkedInSection from "../linkedin/FindOnLinkedInSection";
 import PeopleSection from "../people/PeopleSection";
 import ApplicationActions from "./ApplicationActions";
 import ApplicationDetailSkeleton from "./ApplicationDetailSkeleton";
@@ -17,7 +18,7 @@ import EventsSection from "./EventsSection";
 import NotesSection from "./NotesSection";
 import OverviewSection from "./OverviewSection";
 
-/** One application: its header and actions, overview, notes, timeline, documents and people. */
+/** One application: its header and actions, overview, notes, timeline, documents, people and LinkedIn searches. */
 export default function ApplicationDetailScreen({ id }: ApplicationDetailScreenProps) {
   const { spacing } = useTheme();
   // Set once a delete lands: the leave guards stand down first, then the screen goes back.
@@ -117,6 +118,10 @@ export default function ApplicationDetailScreen({ id }: ApplicationDetailScreenP
         }}
         people={people.currentData?.items}
       />
+      {/* The searches need the company's name; the header offers the retry when it won't load. */}
+      {companyName !== null || !company.isError ? (
+        <FindOnLinkedInSection key={application.company_id} companyName={companyName ?? undefined} roleTitle={application.role_title} />
+      ) : null}
     </KeyboardAwareScroll>
   );
 }

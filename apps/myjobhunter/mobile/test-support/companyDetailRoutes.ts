@@ -21,6 +21,7 @@ export function companyDetailRoutes(
     [`GET /companies/${company.id}`]: () => ({ status: 200, data: company }) satisfies FakeReply,
     [`GET /companies/${company.id}/research`]: () =>
       (research ? { status: 200, data: research } : { status: 404, data: { detail: "No research found" } }) satisfies FakeReply,
+    "GET /education": () => ({ status: 200, data: { items: [], total: 0 } }) satisfies FakeReply,
     "GET /people": () => ({ status: 200, data: { items: people, total: people.length } }) satisfies FakeReply,
     "GET /applications": () => ({ status: 200, data: { items: applications, total: applications.length } }) satisfies FakeReply,
   };

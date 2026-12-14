@@ -8,6 +8,7 @@ import DiscoveredJobsSkeleton from "@/features/discover/DiscoveredJobsSkeleton";
 import ProfileCompletenessBanner from "@/features/discover/ProfileCompletenessBanner";
 import { useListDiscoverySourcesQuery } from "@myjobhunter/api-client/store/discoverApi";
 import { useGetProfileQuery } from "@myjobhunter/api-client/store/profileApi";
+import type { DiscoveryPeopleTarget } from "@myjobhunter/api-client/types/discovery/discovery-people-target";
 import { useDiscoveredJobsPages } from "@myjobhunter/api-client/hooks/useDiscoveredJobsPages";
 import { useScoringActive } from "@myjobhunter/api-client/hooks/useScoringActive";
 import type { ScoringWindow } from "@myjobhunter/api-client/types/discovery/scoring-window";
@@ -31,6 +32,8 @@ interface DiscoverInboxViewProps {
   scoringWindow: ScoringWindow;
   /** Clears the source filter, so every saved search's postings show. */
   onShowAllSources: () => void;
+  /** Opens the people at a posting's company. */
+  onShowPeople: (target: DiscoveryPeopleTarget) => void;
 }
 
 export default function DiscoverInboxView({
@@ -39,6 +42,7 @@ export default function DiscoverInboxView({
   activeSourceId,
   scoringWindow,
   onShowAllSources,
+  onShowPeople,
 }: DiscoverInboxViewProps) {
   // Polls only while the bounded scoring window is open (0 = idle). The inbox's
   // unscored count feeds back into the window.
@@ -120,6 +124,7 @@ export default function DiscoverInboxView({
           isScoringInFlight={isScoringActive}
           profileUpdatedAt={profileUpdatedAt}
           sources={sources ?? []}
+          onShowPeople={onShowPeople}
         />
       ))}
       <LoadMoreFooter

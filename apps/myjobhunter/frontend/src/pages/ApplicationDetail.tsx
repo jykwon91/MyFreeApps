@@ -22,6 +22,7 @@ import OverviewSection from "@/features/applications/sections/OverviewSection";
 import EventsSection from "@/features/applications/sections/EventsSection";
 import DocumentsSection from "@/features/applications/sections/DocumentsSection";
 import PeopleSection from "@/features/people/PeopleSection";
+import FindOnLinkedIn from "@/features/linkedin/FindOnLinkedIn";
 import NotesSection from "@/features/applications/sections/NotesSection";
 import { formatRemoteType } from "@myjobhunter/api-client/utils/formatRemoteType";
 import { getStageColor } from "@/lib/stage-color";
@@ -170,6 +171,9 @@ export default function ApplicationDetail() {
       <EventsSection applicationId={app.id} />
       <DocumentsSection applicationId={app.id} />
       <PeopleSection companyId={app.company_id} companyName={company?.name} applicationId={app.id} />
+      {company || !companyFailed ? (
+        <FindOnLinkedIn key={app.company_id} companyName={company?.name} roleTitle={app.role_title} />
+      ) : null}
 
       <ConfirmDialog
         open={confirmDeleteOpen}

@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { useDispatch } from "react-redux";
 import { Link } from "react-router-dom";
-import { Bookmark, Briefcase, Check, ExternalLink, Loader2, X } from "lucide-react";
+import { Bookmark, Briefcase, Check, ExternalLink, Loader2, Users, X } from "lucide-react";
 import { Badge, Button, Card, LoadingButton, showError, showSuccess } from "@platform/ui";
 import {
   useDismissDiscoveredJobMutation,
+  useLinkDiscoveredJobCompanyMutation,
   usePromoteDiscoveredJobMutation,
   useSaveDiscoveredJobMutation,
 } from "@myjobhunter/api-client/store/discoverApi";
@@ -14,6 +15,8 @@ import type { DismissalReason } from "@myjobhunter/api-client/types/discovery/di
 import type { DiscoveredJob } from "@myjobhunter/api-client/types/discovery/discovered-job";
 import type { DiscoverySource } from "@myjobhunter/api-client/types/discovery/discovery-source";
 import { DISCOVER_ACTION_MESSAGES } from "@myjobhunter/api-client/constants/discoverMessages";
+import { DISCOVER_PEOPLE_MESSAGES } from "@myjobhunter/api-client/constants/discoverPeopleMessages";
+import type { DiscoveryPeopleTarget } from "@myjobhunter/api-client/types/discovery/discovery-people-target";
 import { discoveredJobFacts } from "@myjobhunter/api-client/utils/discoveredJobFacts";
 import { discoveredJobUrl } from "@myjobhunter/api-client/utils/discoveredJobUrl";
 import { discoverFailureMessage } from "@myjobhunter/api-client/utils/discoverFailureMessage";
@@ -59,6 +62,8 @@ interface DiscoveredJobCardProps {
    * don't thread sources show no source badge.
    */
   sources?: DiscoverySource[];
+  /** Opens the people at the posting's company. The page holds the drawer, so it outlives this card. */
+  onShowPeople: (target: DiscoveryPeopleTarget) => void;
 }
 
 export default function DiscoveredJobCard({
@@ -66,10 +71,12 @@ export default function DiscoveredJobCard({
   isScoringInFlight = false,
   profileUpdatedAt = null,
   sources = [],
+  onShowPeople,
 }: DiscoveredJobCardProps) {
   const [dismiss, { isLoading: isDismissing }] = useDismissDiscoveredJobMutation();
   const [save, { isLoading: isSaving }] = useSaveDiscoveredJobMutation();
   const [promote, { isLoading: isPromoting, isSuccess: hasPromoted }] = usePromoteDiscoveredJobMutation();
+  const [linkCompany, { isLoading: isOpeningPeople }] = useLinkDiscoveredJobCompanyMutation();
   const dispatch = useDispatch<DiscoverCacheDispatch>();
   const [showReasons, setShowReasons] = useState(false);
 
@@ -116,6 +123,15 @@ export default function DiscoveredJobCard({
       showSuccess(DISCOVER_ACTION_MESSAGES.promoted);
     } catch (err) {
       showError(discoverFailureMessage(err, DISCOVER_ACTION_MESSAGES.promoteFailed));
+    }
+  }
+
+  async function handlePeople() {
+    try {
+      const company = await linkCompany(job.id).unwrap();
+      onShowPeople({ companyId: company.id, companyName: company.name, roleTitle: job.title });
+    } catch (err) {
+      showError(discoverFailureMessage(err, DISCOVER_PEOPLE_MESSAGES.failed));
     }
   }
 
@@ -277,6 +293,17 @@ export default function DiscoveredJobCard({
               Apply
             </LoadingButton>
           )}
+          <LoadingButton
+            size="sm"
+            variant="secondary"
+            onClick={handlePeople}
+            isLoading={isOpeningPeople}
+            loadingText={DISCOVER_PEOPLE_MESSAGES.opening}
+            className="min-h-[44px]"
+          >
+            <Users className="w-4 h-4 mr-1" />
+            {DISCOVER_PEOPLE_MESSAGES.button}
+          </LoadingButton>
           {!isApplied && (
             <>
               <LoadingButton
