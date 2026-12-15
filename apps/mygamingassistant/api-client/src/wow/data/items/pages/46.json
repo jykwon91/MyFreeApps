@@ -1,4 +1,4 @@
-{"source":"wago.tools DB2 wowf 1.60.1.71346 with hotfixes, plus the Forever client hotfix cache (build 71346, 15,414 records)","clientBuild":"1.60.1.71346","attribution":"Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.","columns":["id","name","quality","slot","itemType","itemLevel","requiredLevel","armor","weapon","stats","classes","damageUnknown","otherEffects","spellPowerUnknown"],"craftedColumns":["profession","skill","spell","recipe","reagents","learn","learnItem"],"shard":46,"shardCount":64,
+{"source":"wago.tools DB2 wowf 1.60.1.71427 with hotfixes, plus the Forever client hotfix cache (build 71427, 15,418 records)","clientBuild":"1.60.1.71427","attribution":"Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.","columns":["id","name","quality","slot","itemType","itemLevel","requiredLevel","armor","weapon","stats","classes","damageUnknown","otherEffects","spellPowerUnknown"],"craftedColumns":["profession","skill","spell","recipe","reagents","learn","learnItem"],"shard":46,"shardCount":64,
 "items":[
 [942,"Freezing Band","epic","finger",null,52,47,null,null,{"frost_spell_damage":13},null,0,0,0],
 [1454,"Axe of the Enforcer","rare","one_hand","Axe",29,24,null,[33,62,2.6],{"stamina":4,"strength":5},null,0,0,0],
@@ -104,10 +104,7 @@
 [226862,"Breastplate of Heroism","epic","chest","Plate",60,0,684,null,{"agility":13,"hit_rating":10,"stamina":26,"strength":21},["warrior"],0,0,0],
 [226926,"Deathmist Gloves","epic","hands","Cloth",55,0,54,null,{"hit_rating":10,"intellect":13,"spell_power":13,"stamina":16},["warlock"],0,0,0],
 [226990,"Soulforge Handguards","epic","hands","Plate",55,0,393,null,{"defense":5,"intellect":11,"parry_rating":12,"spell_power":12,"stamina":15},["paladin"],0,0,0],
-[227054,"Lieutenant Commander's Leather Shoulders","rare","shoulder","Leather",71,60,196,null,{"attack_power":22,"crit_rating":14,"hit_rating":10,"stamina":26},["rogue"],0,0,0],
 [227118,"Champion's Satin Hood","rare","head","Cloth",71,60,131,null,{"healing":40,"intellect":18,"spirit":14,"stamina":30},["priest"],0,0,0],
-[227182,"Knight-Lieutenant's Dragonhide Treads","rare","feet","Leather",66,60,166,null,{"agility":9,"crit_rating":14,"intellect":4,"stamina":20,"strength":11},["druid"],0,0,0],
-[231534,"Warlord's Plate Shoulders","epic","shoulder","Plate",74,60,626,null,{"agility":16,"hit_rating":10,"stamina":34,"strength":18},["warrior"],0,0,0],
 [231662,"Warlord's Mail Breastplate","epic","chest","Mail",74,60,470,null,{"crit_rating":14,"intellect":20,"spell_power":23,"stamina":52},["shaman"],0,0,0],
 [234030,"Signet Ring of the Bronze Dragonflight","epic","finger",null,75,60,null,null,{"hit_rating":10,"stamina":11,"strength":22},null,0,0,0],
 [234542,"High Warlord's Greatsword","epic","two_hand","Sword",80,60,null,[250,376,3.9],{"crit_rating":14,"stamina":61,"strength":27},null,0,0,0],
@@ -142,20 +139,19 @@
 [276398,"Scarlet Malice","rare","one_hand","Mace",60,55,null,[63,118,2.3],{"attack_power":16,"stamina":10},null,0,1,0],
 [277038,"Azure Stormsewn Leggings","uncommon","legs","Cloth",12,7,20,null,{"stamina":2},null,0,0,0],
 [277230,"Grayscale Bracers","uncommon","wrist","Mail",45,40,109,null,{"agility":7,"strength":7},null,0,0,0],
-[278254,"Footwraps of the Fallen Watch","epic","feet","Cloth",65,60,69,null,{"spell_power":19,"spirit":14,"stamina":20},null,0,1,0],
-[278318,"Headdress of Enduring Faith","epic","head","Cloth",65,60,81,null,{"healing":31,"intellect":15,"spell_damage":10,"spirit":29,"stamina":22},null,0,0,0],
-[278446,"Cloak of the Verdant Conclave","epic","back",null,65,60,50,null,{"defense":7,"expertise_rating":10,"stamina":15,"strength":10},null,0,0,0],
-[278510,"Thunderwake Handguards","epic","hands","Mail",65,60,260,null,{"hit_rating":10,"intellect":14,"spell_power":20,"stamina":18},null,0,0,0],
+[278254,"Footwraps of the Fallen Watch","epic","feet","Cloth",68,60,72,null,{"intellect":14,"spell_power":19,"spirit":12,"stamina":14},null,0,1,0],
+[278318,"Headdress of Enduring Faith","epic","head","Cloth",68,60,85,null,{"healing":31,"intellect":22,"spell_damage":10,"spirit":30,"stamina":15},null,0,0,0],
+[278446,"Cloak of the Verdant Conclave","epic","back",null,70,60,54,null,{"defense":7,"expertise_rating":16,"stamina":10,"strength":10},null,0,0,0],
+[278510,"Thunderwake Handguards","epic","hands","Mail",65,60,260,null,{"hit_rating":14,"intellect":10,"spell_power":20,"stamina":18},null,0,0,0],
 [278958,"Greatbear Legguards","epic","legs","Leather",65,60,173,null,{"agility":14,"defense":10,"expertise_rating":10,"stamina":27,"strength":19},null,0,0,0],
 [279854,"Twilight Initiate's Belt","uncommon","waist","Leather",46,1,70,null,{"agility":11,"spirit":7},null,0,0,0],
-[280878,"Grimstitch Boots","epic","feet","Leather",65,60,136,null,{"agility":23,"hit_rating":12,"nature_resistance":7,"stamina":16},["rogue"],0,0,0],
-[280942,"Justice Pauldrons","epic","shoulder","Plate",65,60,553,null,{"block_value":12,"defense":5,"intellect":15,"nature_resistance":7,"spell_power":11,"stamina":21},["paladin"],0,0,0],
+[280878,"Grimstitch Boots","epic","feet","Leather",70,60,144,null,{"agility":24,"hit_rating":13,"nature_resistance":8,"stamina":16},["rogue"],0,0,0],
+[280942,"Justice Pauldrons","epic","shoulder","Plate",70,60,594,null,{"block_value":12,"defense":6,"intellect":15,"nature_resistance":8,"spell_power":12,"stamina":22},["paladin"],0,0,0],
 [281262,"Crystal-flecked Waistguard","uncommon","waist","Mail",55,0,167,null,{"intellect":15,"strength":6},null,0,0,0],
 [282094,"Blackheart's Vest","uncommon","chest","Leather",52,47,137,null,{"agility":15,"spirit":-5,"strength":16},null,0,0,0],
 [284270,"Ancient Giant's Gaze","rare","head","Plate",56,51,477,null,{"stamina":16,"strength":21},null,0,0,0],
 [285102,"Darkmist Dirk","uncommon","one_hand","Dagger",42,37,null,[27,50,1.6],{"attack_power":8,"stamina":5},null,0,0,0],
-[287022,"Spaulders of Containment","rare","shoulder","Mail",52,47,233,null,{"expertise_rating":10,"stamina":15,"strength":10},null,0,0,0],
-[288878,"Giantstalker's Gloves","epic","hands","Leather",30,1,70,null,{"agility":9,"fire_resistance":3,"hit_rating":10,"stamina":6},["hunter"],0,0,0]
+[287022,"Spaulders of Containment","rare","shoulder","Mail",52,47,233,null,{"expertise_rating":10,"stamina":15,"strength":10},null,0,0,0]
 ],
 "facts":{
 "942":{"bind":2,"buy":18000},
@@ -262,10 +258,7 @@
 "226862":{"bind":1,"buy":239814},
 "226926":{"bind":1,"buy":500000},
 "226990":{"bind":1,"buy":90193},
-"227054":{"bind":1,"buy":79271},
 "227118":{"bind":1,"buy":65312},
-"227182":{"bind":1,"buy":63961},
-"231534":{"bind":1,"buy":99253},
 "231662":{"bind":1,"buy":193406},
 "234030":{"bind":1},
 "234542":{"bind":1,"buy":1080149},
@@ -312,6 +305,5 @@
 "282094":{"bind":2,"buy":1253},
 "284270":{"bind":1,"buy":70437},
 "285102":{"bind":2,"buy":31},
-"287022":{"bind":2},
-"288878":{"bind":2,"buy":138810}
+"287022":{"bind":2}
 }}

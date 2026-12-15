@@ -1,4 +1,4 @@
-{"source":"wago.tools DB2 wowf 1.60.1.71346 with hotfixes, plus the Forever client hotfix cache (build 71346, 15,414 records)","clientBuild":"1.60.1.71346","attribution":"Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.","columns":["id","name","quality","slot","itemType","itemLevel","requiredLevel","armor","weapon","stats","classes","damageUnknown","otherEffects","spellPowerUnknown"],"craftedColumns":["profession","skill","spell","recipe","reagents","learn","learnItem"],"shard":45,"shardCount":64,
+{"source":"wago.tools DB2 wowf 1.60.1.71427 with hotfixes, plus the Forever client hotfix cache (build 71427, 15,418 records)","clientBuild":"1.60.1.71427","attribution":"Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.","columns":["id","name","quality","slot","itemType","itemLevel","requiredLevel","armor","weapon","stats","classes","damageUnknown","otherEffects","spellPowerUnknown"],"craftedColumns":["profession","skill","spell","recipe","reagents","learn","learnItem"],"shard":45,"shardCount":64,
 "items":[
 [1965,"White Wolf Gloves","uncommon","hands","Leather",12,7,39,null,{"agility":2},null,0,0,0],
 [2989,"Burnished Tunic","uncommon","chest","Mail",21,16,171,null,{"stamina":3,"strength":6},null,0,0,0],
@@ -97,10 +97,6 @@
 [226925,"Deathmist Helm","epic","head","Cloth",60,0,75,null,{"hit_rating":10,"intellect":24,"spell_power":16,"stamina":24},["warlock"],0,0,0],
 [226989,"Soulforge Faceguard","epic","head","Plate",60,0,556,null,{"defense":4,"intellect":18,"spell_power":13,"stamina":33},["paladin"],0,0,0],
 [227053,"Knight-Lieutenant's Plate Gauntlets","rare","hands","Plate",66,60,429,null,{"stamina":26,"strength":17},["warrior"],0,0,0],
-[227181,"Blood Guard's Dragonhide Treads","rare","feet","Leather",66,60,166,null,{"agility":9,"crit_rating":14,"intellect":4,"stamina":20,"strength":11},["druid"],0,0,0],
-[231533,"General's Plate Leggings","epic","legs","Plate",71,60,743,null,{"crit_rating":28,"hit_rating":10,"stamina":42,"strength":20},["warrior"],0,0,0],
-[231597,"General's Silk Boots","epic","feet","Cloth",71,60,115,null,{"hit_rating":10,"intellect":14,"spell_power":21,"spirit":6,"stamina":34},["mage"],0,0,0],
-[231661,"General's Mail Sabatons","epic","feet","Mail",71,60,311,null,{"intellect":17,"spell_power":20,"stamina":30},["shaman"],0,0,0],
 [234029,"Signet Ring of the Bronze Dragonflight","epic","finger",null,75,60,null,null,{"healing":32,"intellect":8,"mp5":4,"spell_power":16,"stamina":8},null,0,0,0],
 [239533,"Dawnstalker Leggings","epic","legs","Mail",98,60,534,null,{"agility":50,"attack_power":50,"crit_rating":14,"hit_rating":20,"stamina":23},["hunter"],0,0,0],
 [240045,"Fireleaf Waistguard","epic","waist","Cloth",98,60,82,null,{"crit_rating":14,"haste_rating":10,"intellect":14,"spell_power":44,"stamina":13},["mage"],0,0,0],
@@ -135,20 +131,19 @@
 [276397,"Hand of the Zealous","rare","two_hand","Mace",60,55,null,null,{"crit_rating":14,"intellect":16,"stamina":22},null,1,0,1],
 [277037,"Azure Stormsewn Cord","uncommon","waist","Cloth",10,5,11,null,{"stamina":1},null,0,0,0],
 [277229,"Enduring Chain Vest","uncommon","chest","Mail",45,40,248,null,{"mp5":5},null,0,1,0],
-[278253,"Fallen Grove Sabatons","epic","feet","Plate",65,60,507,null,{"healing":29,"spell_damage":10,"spirit":13,"stamina":21},null,0,0,0],
-[278317,"Shroud of Vitality","epic","back",null,65,60,50,null,{"healing":35,"intellect":7,"spell_damage":12,"spirit":14,"stamina":8},null,0,0,0],
-[278445,"Vambraces of Bound Spirit","epic","wrist","Plate",65,60,323,null,{"defense":4,"parry_rating":12,"stamina":18,"strength":9},null,0,0,0],
-[278509,"Vest of the Lightless Sky","epic","chest","Leather",65,60,197,null,{"agility":18,"crit_rating":14,"stamina":23,"strength":23},null,0,0,0],
+[278253,"Fallen Grove Sabatons","epic","feet","Plate",65,60,507,null,{"healing":29,"intellect":12,"spell_damage":10,"spirit":13,"stamina":16},null,0,0,0],
+[278317,"Shroud of Vitality","epic","back",null,68,60,52,null,{"healing":37,"intellect":7,"spell_damage":12,"spirit":15,"stamina":8},null,0,0,0],
+[278445,"Vambraces of Bound Spirit","epic","wrist","Plate",70,60,346,null,{"defense":4,"parry_rating":12,"stamina":19,"strength":9},null,0,0,0],
+[278509,"Vest of the Lightless Sky","epic","chest","Leather",65,60,197,null,{"agility":18,"crit_rating":21,"hit_rating":10,"stamina":15,"strength":23},null,0,0,0],
 [279853,"Stick No Rock","rare","two_hand","Staff",47,1,null,null,{"spirit":18,"strength":10},null,1,1,1],
 [280045,"Regal Direhorn Drape","rare","back",null,63,58,45,null,{"attack_power":18,"spell_power":12,"stamina":11},null,0,0,0],
-[280877,"Grimstitch Mask","epic","head","Leather",65,60,160,null,{"agility":20,"hit_rating":16,"nature_resistance":10,"stamina":21,"strength":17},["rogue"],0,0,0],
-[280941,"Justice Chestguard","epic","chest","Plate",65,60,738,null,{"block_rating":10,"defense":7,"intellect":19,"nature_resistance":10,"spell_power":15,"stamina":27},["paladin"],0,0,0],
+[280877,"Grimstitch Mask","epic","head","Leather",68,60,167,null,{"agility":21,"hit_rating":16,"nature_resistance":10,"stamina":22,"strength":18},["rogue"],0,0,0],
+[280941,"Justice Chestguard","epic","chest","Plate",72,60,814,null,{"block_rating":11,"defense":8,"intellect":20,"nature_resistance":10,"spell_power":16,"stamina":29},["paladin"],0,0,0],
 [281261,"Crystal-flecked Cord","uncommon","waist","Leather",55,0,81,null,{"intellect":14,"stamina":9},null,0,0,0],
 [282029,"Reaver's Repeater","uncommon","ranged","Gun",58,53,null,[51,95,2.7],{"ranged_attack_power":13,"stamina":5},null,0,0,0],
 [284717,"Royal Satyr Slicer","uncommon","one_hand","Axe",35,30,null,[29,55,2.3],{"attack_power":9,"spirit":3},null,0,0,0],
 [285101,"Rot-Fused Greaves","uncommon","feet","Mail",45,40,171,null,{"agility":5,"stamina":10,"strength":6},null,0,0,0],
-[287021,"Defias Enforcer's Prowlers","rare","feet","Leather",53,48,105,null,{"attack_power":28,"stamina":16},null,0,0,0],
-[288877,"Giantstalker's Belt","epic","waist","Leather",30,1,63,null,{"agility":9,"crit_rating":7,"fire_resistance":3,"intellect":5,"spirit":2,"stamina":8},["hunter"],0,0,0]
+[287021,"Defias Enforcer's Prowlers","rare","feet","Leather",53,48,105,null,{"attack_power":28,"stamina":16},null,0,0,0]
 ],
 "facts":{
 "1965":{"bind":2,"buy":180},
@@ -248,10 +243,6 @@
 "226925":{"bind":1,"buy":1000000},
 "226989":{"bind":1,"buy":175677},
 "227053":{"bind":1,"buy":34726},
-"227181":{"bind":1,"buy":59605},
-"231533":{"bind":1,"buy":113910},
-"231597":{"bind":1,"buy":84182},
-"231661":{"bind":1,"buy":123976},
 "234029":{"bind":1},
 "239533":{"bind":1,"buy":797997},
 "240045":{"bind":1,"buy":258433},
@@ -298,6 +289,5 @@
 "282029":{"bind":2,"buy":5899},
 "284717":{"bind":2,"buy":11},
 "285101":{"bind":2,"buy":10550},
-"287021":{"bind":2},
-"288877":{"bind":2,"buy":138317}
+"287021":{"bind":2}
 }}

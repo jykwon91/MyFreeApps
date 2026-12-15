@@ -50,11 +50,11 @@ export const CRAFTING_GUIDES: Readonly<Record<CraftingProfession, CraftingGuide>
         confidence: "confirmed",
       },
       {
-        text: "Forever adds 180 Tailoring recipes (Stormsewn, Earthenweave, Ghostweave and more). Where their patterns come from isn't known yet.",
+        text: "Forever adds 181 Tailoring recipes (Stormsewn, Earthenweave, Ghostweave and more). Where their patterns come from isn't known yet.",
         confidence: "confirmed",
       },
       {
-        text: "180 Forever recipes: source not known yet. They're marked \"Source unknown\" — no Classic trainer or vendor is named for them.",
+        text: "181 Forever recipes: source not known yet. They're marked \"Source unknown\" — no Classic trainer or vendor is named for them.",
         confidence: "confirmed",
       },
     ],
@@ -109,11 +109,11 @@ export const CRAFTING_GUIDES: Readonly<Record<CraftingProfession, CraftingGuide>
         confidence: "confirmed",
       },
       {
-        text: "Forever adds 64 Enchanting recipes (necklace enchants, staves, the Arcane Salvager and more). Where their formulas come from isn't known yet.",
+        text: "Forever adds 65 Enchanting recipes (necklace enchants, staves, the Arcane Salvager and more). Where their formulas come from isn't known yet.",
         confidence: "confirmed",
       },
       {
-        text: "62 Forever recipes: source not known yet. They're marked \"Source unknown\" — no Classic trainer or vendor is named for them.",
+        text: "63 Forever recipes: source not known yet. They're marked \"Source unknown\" — no Classic trainer or vendor is named for them.",
         confidence: "confirmed",
       },
     ],
@@ -146,11 +146,11 @@ export const CRAFTING_GUIDES: Readonly<Record<CraftingProfession, CraftingGuide>
     routeIntro: "Craft each recipe from the first skill to the second, then move to the next row. Every row is a trainer recipe and takes only herbs and vials.",
     forever: [
       {
-        text: "Forever adds 71 Alchemy recipes — Discolored Healing Potions, dyes, Sulfuric Acid, Mana Well, an Alchemy Laboratory, Transmute: Legionite and more.",
+        text: "Forever adds 72 Alchemy recipes — Discolored Healing Potions, dyes, Sulfuric Acid, Mana Well, an Alchemy Laboratory, Transmute: Legionite and more.",
         confidence: "confirmed",
       },
       {
-        text: "69 Forever recipes: source not known yet. They're marked \"Source unknown\" — no Classic trainer or vendor is named for them.",
+        text: "70 Forever recipes: source not known yet. They're marked \"Source unknown\" — no Classic trainer or vendor is named for them.",
         confidence: "confirmed",
       },
       {
@@ -202,11 +202,11 @@ export const CRAFTING_GUIDES: Readonly<Record<CraftingProfession, CraftingGuide>
         confidence: "confirmed",
       },
       {
-        text: "Forever adds 197 Blacksmithing recipes (Skyforged chain, Acolyte's to Veteran's chain sets, an Anvil and a Sharpening Wheel and more). Where their plans come from isn't known yet.",
+        text: "Forever adds 198 Blacksmithing recipes (Skyforged chain, Acolyte's to Veteran's chain sets, an Anvil and a Sharpening Wheel and more). Where their plans come from isn't known yet.",
         confidence: "confirmed",
       },
       {
-        text: "196 Forever recipes: source not known yet. They're marked \"Source unknown\" — no Classic trainer or vendor is named for them.",
+        text: "197 Forever recipes: source not known yet. They're marked \"Source unknown\" — no Classic trainer or vendor is named for them.",
         confidence: "confirmed",
       },
       {
@@ -257,11 +257,11 @@ export const CRAFTING_GUIDES: Readonly<Record<CraftingProfession, CraftingGuide>
         confidence: "confirmed",
       },
       {
-        text: "Forever adds 277 Leatherworking recipes (Azure, Cloudy, Grovekeeper, Mender's, Skycaller's and other sets). Where their patterns come from isn't known yet.",
+        text: "Forever adds 278 Leatherworking recipes (Azure, Cloudy, Grovekeeper, Mender's, Skycaller's and other sets). Where their patterns come from isn't known yet.",
         confidence: "confirmed",
       },
       {
-        text: "277 Forever recipes: source not known yet. They're marked \"Source unknown\" — no Classic trainer or vendor is named for them.",
+        text: "278 Forever recipes: source not known yet. They're marked \"Source unknown\" — no Classic trainer or vendor is named for them.",
         confidence: "confirmed",
       },
       {
@@ -312,11 +312,11 @@ export const CRAFTING_GUIDES: Readonly<Record<CraftingProfession, CraftingGuide>
       "Bars are smelted from ore with Mining, so the list counts the ore; the Mining skill each smelt needs is Classic's. Parts you make on the way (bolts, casings, triggers) are counted as what they take. Without Mining, buy the bars instead.",
     forever: [
       {
-        text: "Forever adds 78 Engineering recipes (SAF-T and EZ-Thro devices, Satchels of bombs, a Repair Bot and a Reagent Bot, goggles and more). Where their schematics come from isn't known yet.",
+        text: "Forever adds 79 Engineering recipes (SAF-T and EZ-Thro devices, Satchels of bombs, a Repair Bot and a Reagent Bot, goggles and more). Where their schematics come from isn't known yet.",
         confidence: "confirmed",
       },
       {
-        text: "77 Forever recipes: source not known yet. They're marked \"Source unknown\" — no Classic trainer or vendor is named for them.",
+        text: "78 Forever recipes: source not known yet. They're marked \"Source unknown\" — no Classic trainer or vendor is named for them.",
         confidence: "confirmed",
       },
       {

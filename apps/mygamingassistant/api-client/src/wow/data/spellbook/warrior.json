@@ -1,5 +1,5 @@
-{"source":"wago.tools DB2 wowf 1.60.1.71346 with hotfixes, plus the Forever client hotfix cache (build 71346, 16,503 records)",
-"clientBuild":"1.60.1.71346",
+{"source":"wago.tools DB2 wowf 1.60.1.71427 with hotfixes, plus the Forever client hotfix cache (build 71427, 16,532 records)",
+"clientBuild":"1.60.1.71427",
 "classId":"warrior",
 "tabs":[{"id":26,"name":"Arms"},{"id":256,"name":"Fury"},{"id":257,"name":"Protection"}],
 "spells":[

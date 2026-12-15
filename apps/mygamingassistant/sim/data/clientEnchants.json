@@ -1,4 +1,4 @@
-{"source":"wago.tools DB2 wowf 1.60.1.71346 with hotfixes, plus the Forever client hotfix cache (build 71346, 24,034 records)","clientBuild":"1.60.1.71346","attribution":"Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.","columns":["id","name","effects","missing","notes","spells","fits"],"enchants":[
+{"source":"wago.tools DB2 wowf 1.60.1.71427 with hotfixes, plus the Forever client hotfix cache (build 71427, 24,060 records)","clientBuild":"1.60.1.71427","attribution":"Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.","columns":["id","name","effects","missing","notes","spells","fits"],"enchants":[
 [15,"Stamina +1 and Armor +8",[["Equip","+8 Armor"],["Equip","+1 Stamina"]],[],[],[2831],["Chest","Feet","Hands","Legs"]],
 [16,"Armor +16",[["Equip","+16 Armor"]],[],[],[],[]],
 [17,"Armor +24",[["Equip","+24 Armor"]],[],[],[],[]],

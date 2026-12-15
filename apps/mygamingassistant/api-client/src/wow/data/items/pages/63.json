@@ -1,4 +1,4 @@
-{"source":"wago.tools DB2 wowf 1.60.1.71346 with hotfixes, plus the Forever client hotfix cache (build 71346, 15,414 records)","clientBuild":"1.60.1.71346","attribution":"Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.","columns":["id","name","quality","slot","itemType","itemLevel","requiredLevel","armor","weapon","stats","classes","damageUnknown","otherEffects","spellPowerUnknown"],"craftedColumns":["profession","skill","spell","recipe","reagents","learn","learnItem"],"shard":63,"shardCount":64,
+{"source":"wago.tools DB2 wowf 1.60.1.71427 with hotfixes, plus the Forever client hotfix cache (build 71427, 15,418 records)","clientBuild":"1.60.1.71427","attribution":"Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.","columns":["id","name","quality","slot","itemType","itemLevel","requiredLevel","armor","weapon","stats","classes","damageUnknown","otherEffects","spellPowerUnknown"],"craftedColumns":["profession","skill","spell","recipe","reagents","learn","learnItem"],"shard":63,"shardCount":64,
 "items":[
 [1215,"Support Girdle","uncommon","waist","Leather",24,19,47,null,{"stamina":4,"strength":5},null,0,0,0],
 [2175,"Shadowhide Battle Axe","uncommon","two_hand","Axe",23,18,null,[39,59,3.2],{"stamina":3,"strength":6},null,0,0,0],
@@ -115,9 +115,7 @@
 [226943,"Sorcerer's Boots","epic","feet","Cloth",60,0,64,null,{"intellect":16,"spell_power":21,"spirit":10,"stamina":14},["mage"],0,0,0],
 [227007,"Slippers of The Five Thunders","epic","feet","Mail",60,0,266,null,{"intellect":16,"spell_power":21,"spirit":11,"stamina":12},["shaman"],0,0,0],
 [227071,"Legionnaire's Chain Hauberk","rare","chest","Mail",68,60,398,null,{"agility":16,"crit_rating":28,"intellect":6,"stamina":20},["hunter"],0,0,0],
-[227135,"Legionnaire's Satin Robe","rare","chest","Cloth",68,60,156,null,{"intellect":15,"mp5":6,"spell_power":21,"stamina":29},["priest"],0,0,0],
 [227199,"Lieutenant Commander's Dragonhide Headdress","rare","head","Leather",71,60,158,null,{"healing":40,"intellect":19,"spirit":15,"stamina":30},["druid"],0,0,0],
-[231551,"Warlord's Leather Spaulders","epic","shoulder","Leather",74,60,215,null,{"agility":21,"hit_rating":10,"stamina":40},["rogue"],0,0,0],
 [231615,"Warlord's Satin Crown","epic","head","Cloth",74,60,162,null,{"intellect":28,"mp5":4,"spell_power":33,"stamina":45},["priest"],0,0,0],
 [231679,"Warlord's Dragonhide Armor","epic","chest","Leather",74,60,260,null,{"crit_rating":14,"intellect":18,"spell_power":23,"spirit":10,"stamina":46},["druid"],0,0,0],
 [234559,"High Warlord's Recurve","epic","ranged","Bow",80,60,null,[127,191,3.3],{"ranged_attack_power":36,"stamina":11},null,0,0,0],
@@ -158,18 +156,17 @@
 [276735,"Tidesong Wand","rare","ranged","Wand",52,47,null,[71,133,2.0],{"crit_rating":7,"intellect":4,"stamina":3},null,0,0,0],
 [277055,"Azure Stormsewn Epaulets","uncommon","shoulder","Cloth",35,30,35,null,{"spirit":7,"stamina":7},null,0,0,0],
 [277247,"Mug of Muddled Memories","uncommon","main_hand","Mace",12,0,null,null,{"intellect":1,"spirit":1},null,1,0,1],
-[278207,"Ironoak Breastplate","epic","chest","Plate",65,60,738,null,{"defense":11,"stamina":32,"strength":10},null,0,0,0],
-[278271,"Seed of Unreason","epic","neck",null,65,60,null,null,{"attack_power":36,"crit_rating":14,"spirit":9},null,0,0,0],
-[278463,"Shriekstep Slippers","epic","feet","Cloth",65,60,69,null,{"hit_rating":12,"shadow_spell_damage":34,"spirit":18},null,0,0,0],
-[279487,"Shoulders of the First Priestess","epic","shoulder","Cloth",65,60,75,null,{"healing":35,"spell_damage":12,"spirit":24,"stamina":16},null,0,0,0],
+[278207,"Ironoak Breastplate","epic","chest","Plate",65,60,738,null,{"defense":11,"stamina":37,"strength":10},null,0,0,0],
+[278271,"Seed of Unreason","epic","neck",null,65,60,null,null,{"attack_power":36,"crit_rating":14,"intellect":9},null,0,0,0],
+[278463,"Shriekstep Slippers","epic","feet","Cloth",70,60,74,null,{"hit_rating":13,"intellect":19,"shadow_spell_damage":36},null,0,0,0],
+[279487,"Shoulders of the First Priestess","epic","shoulder","Cloth",65,60,75,null,{"healing":35,"intellect":10,"spell_damage":12,"spirit":24,"stamina":11},null,0,0,0],
 [280063,"Bloodfur Bulwark","rare","off_hand","Shield",60,55,2057,null,{"block_rating":10,"block_value":15,"stamina":10},null,0,0,0],
-[280895,"Wildstalker's Legguards","epic","legs","Mail",65,60,364,null,{"agility":21,"crit_rating":14,"intellect":20,"nature_resistance":10,"stamina":19},["hunter"],0,0,0],
-[280959,"Spiritcaller Boots","epic","feet","Mail",65,60,286,null,{"intellect":12,"nature_resistance":7,"spell_power":27,"stamina":16},["shaman"],0,0,0],
+[280895,"Wildstalker's Legguards","epic","legs","Mail",72,60,401,null,{"agility":23,"crit_rating":14,"intellect":22,"nature_resistance":10,"stamina":21},["hunter"],0,0,0],
+[280959,"Spiritcaller Boots","epic","feet","Mail",70,60,307,null,{"intellect":13,"nature_resistance":8,"spell_power":28,"stamina":16},["shaman"],0,0,0],
 [281279,"Hailgiant's Fists","uncommon","hands","Plate",60,0,356,null,{"stamina":14,"strength":12},null,0,0,0],
 [281599,"Ragged Colors","uncommon","back",null,60,55,39,null,{"attack_power":25,"spirit":5},null,0,0,0],
 [284287,"Felweaver's Staff","uncommon","two_hand","Staff",13,8,null,null,{"intellect":3},null,1,0,1],
-[287039,"Tattered Explorer's Cuffs","rare","wrist","Leather",60,55,74,null,{"healing":15,"spell_damage":5,"stamina":13,"strength":8},null,0,0,0],
-[288831,"Felheart Slippers","epic","feet","Cloth",30,1,35,null,{"intellect":6,"shadow_resistance":3,"spell_power":9,"stamina":12},["warlock"],0,0,0]
+[287039,"Tattered Explorer's Cuffs","rare","wrist","Leather",60,55,74,null,{"healing":15,"spell_damage":5,"stamina":13,"strength":8},null,0,0,0]
 ],
 "facts":{
 "1215":{"bind":2,"buy":2347},
@@ -287,9 +284,7 @@
 "226943":{"bind":1,"buy":500000},
 "227007":{"bind":1,"buy":150414},
 "227071":{"bind":1,"buy":106709},
-"227135":{"bind":1,"buy":74108},
 "227199":{"bind":1,"buy":77804},
-"231551":{"bind":1,"buy":123156},
 "231615":{"bind":1,"buy":102553},
 "231679":{"bind":1,"buy":168443},
 "234559":{"bind":1,"buy":648090},
@@ -340,6 +335,5 @@
 "281279":{"bind":1},
 "281599":{"bind":2,"buy":1671},
 "284287":{"bind":1,"buy":15},
-"287039":{"bind":2},
-"288831":{"bind":2,"buy":130905}
+"287039":{"bind":2}
 }}

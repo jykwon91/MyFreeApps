@@ -1,4 +1,4 @@
-{"source":"wago.tools DB2 wowf 1.60.1.71346 with hotfixes, plus the Forever client hotfix cache (build 71346, 15,414 records)","clientBuild":"1.60.1.71346","attribution":"Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.","columns":["id","name","quality","slot","itemType","itemLevel","requiredLevel","armor","weapon","stats","classes","damageUnknown","otherEffects","spellPowerUnknown"],"craftedColumns":["profession","skill","spell","recipe","reagents","learn","learnItem"],"shard":20,"shardCount":64,
+{"source":"wago.tools DB2 wowf 1.60.1.71427 with hotfixes, plus the Forever client hotfix cache (build 71427, 15,418 records)","clientBuild":"1.60.1.71427","attribution":"Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.","columns":["id","name","quality","slot","itemType","itemLevel","requiredLevel","armor","weapon","stats","classes","damageUnknown","otherEffects","spellPowerUnknown"],"craftedColumns":["profession","skill","spell","recipe","reagents","learn","learnItem"],"shard":20,"shardCount":64,
 "items":[
 [1172,"Grayson's Torch","uncommon","held_in_off_hand",null,21,0,null,null,{"spirit":4},null,0,0,0],
 [1300,"Lesser Staff of the Spire","uncommon","two_hand","Staff",20,15,null,[35,54,3.4],{"intellect":6},null,0,0,0],
@@ -111,9 +111,6 @@
 [226772,"Feralheart Sash","rare","waist","Leather",65,0,102,null,{"crit_rating":14,"intellect":14,"spell_power":11,"stamina":10},["druid"],0,0,0],
 [226900,"Beastmaster's Legs","rare","legs","Mail",66,0,339,null,{"agility":28,"intellect":9,"stamina":14},["hunter"],0,0,0],
 [226964,"Virtuous Legs","rare","legs","Cloth",66,0,81,null,{"intellect":14,"mp5":6,"spell_power":16,"spirit":12,"stamina":13},["priest"],0,0,0],
-[227092,"Champion's Dreadweave Spaulders","rare","shoulder","Cloth",71,60,75,null,{"crit_rating":14,"intellect":13,"spell_power":12,"stamina":26},["warlock"],0,0,0],
-[227156,"Legionnaire's Mail Legguards","rare","legs","Mail",68,60,348,null,{"crit_rating":14,"hit_rating":10,"stamina":27,"strength":22},["shaman"],0,0,0],
-[231572,"Warlord's Chain Shoulders","epic","shoulder","Mail",74,60,403,null,{"agility":26,"hit_rating":10,"intellect":10,"stamina":31},["hunter"],0,0,0],
 [231700,"Marshal's Dragonhide Gloves","epic","hands","Leather",71,60,173,null,{"intellect":12,"spell_power":22,"spirit":8,"stamina":30},["druid"],0,0,0],
 [234580,"Grand Marshal's Handaxe","epic","one_hand","Axe",80,60,null,[143,215,2.9],{"attack_power":28,"crit_rating":14,"stamina":13},null,0,0,0],
 [234964,"Signet Ring of the Bronze Dragonflight","epic","finger",null,80,60,null,null,{"defense":7,"intellect":13,"stamina":24},["shaman","warlock"],0,0,0],
@@ -156,10 +153,10 @@
 [277012,"Cloudy Stormsewn Handwraps","uncommon","hands","Cloth",11,6,13,null,{"spirit":1},null,0,0,0],
 [277076,"Al'Aketh Handwraps","uncommon","hands","Cloth",10,5,12,null,{"stamina":1},null,0,0,0],
 [277204,"Erudite's Amulet","uncommon","neck",null,23,0,null,null,{"agility":2,"stamina":3},null,0,0,0],
-[278228,"Halberd of Regret","epic","two_hand","Polearm",65,60,null,[118,177,2.4],{"agility":10,"defense":10,"shadow_resistance":12,"stamina":30,"strength":16},null,0,0,0],
-[278420,"Robe of Unseen Whispers","epic","chest","Cloth",65,55,100,null,{"healing":40,"intellect":18,"spell_damage":13,"spirit":19,"stamina":23},null,0,0,0],
-[278548,"Sash of the Broodmother","epic","waist","Cloth",65,60,56,null,{"fire_resistance":10,"healing":42,"spell_damage":14,"spirit":15,"stamina":16},null,0,0,0],
-[278932,"Undertow Legplates","epic","legs","Plate",65,60,646,null,{"crit_rating":21,"holy_spell_damage":26,"intellect":12,"strength":27},null,0,0,0],
+[278228,"Halberd of Regret","epic","two_hand","Polearm",70,60,null,[128,193,2.4],{"agility":10,"defense":11,"shadow_resistance":13,"stamina":31,"strength":17},null,0,0,0],
+[278420,"Robe of Unseen Whispers","epic","chest","Cloth",65,55,100,null,{"healing":51,"intellect":18,"spell_damage":17,"spirit":19,"stamina":18},null,0,0,0],
+[278548,"Sash of the Broodmother","epic","waist","Cloth",68,60,59,null,{"fire_resistance":10,"healing":44,"intellect":10,"spell_damage":15,"spirit":10,"stamina":16},null,0,0,0],
+[278932,"Undertow Legplates","epic","legs","Plate",68,60,674,null,{"crit_rating":21,"holy_spell_damage":26,"intellect":12,"strength":28},null,0,0,0],
 [279252,"Elderwild Waistcord","epic","waist","Leather",65,60,111,null,{"healing":30,"spell_damage":10,"spirit":18,"stamina":21},null,0,0,0],
 [279892,"Wisdom of Ursol","uncommon","back",null,57,1,37,null,{"healing":14,"intellect":10,"spell_damage":5},null,0,0,0],
 [280020,"Deep Jungle Rifle","rare","ranged","Gun",63,58,null,[70,130,3.1],{"attack_power":14,"hit_rating":5,"stamina":5},null,0,0,0],
@@ -168,9 +165,7 @@
 [285268,"Scout Ranger's Boots","uncommon","feet","Leather",10,5,38,null,{"strength":1},null,0,0,0],
 [286612,"Sand-Covered Silk Sash","uncommon","waist","Cloth",59,54,43,null,{"stamina":16},null,0,0,0],
 [286996,"City Guard's Tarnished Blade","rare","one_hand","Sword",34,29,null,null,{"spell_power":5,"stamina":6},null,1,0,0],
-[287060,"Rezlak's Spare Knife","uncommon","thrown","Thrown",11,1,null,[6,13,1.8],{},null,0,1,0],
-[288852,"Nightslayer Bracelets","epic","wrist","Leather",30,1,49,null,{"agility":10,"stamina":7},["rogue"],0,0,0],
-[288916,"Drillborer Disk","epic","off_hand","Shield",30,1,747,null,{"block_rating":5,"block_value":11,"stamina":5},null,0,0,0]
+[287060,"Rezlak's Spare Knife","uncommon","thrown","Thrown",11,1,null,[6,13,1.8],{},null,0,1,0]
 ],
 "facts":{
 "1172":{"bind":1,"buy":3875},
@@ -284,9 +279,6 @@
 "226772":{"bind":1,"buy":77622},
 "226900":{"bind":1,"buy":500000},
 "226964":{"bind":1,"buy":500000},
-"227092":{"bind":1,"buy":62454},
-"227156":{"bind":1,"buy":111979},
-"231572":{"bind":1,"buy":151709},
 "231700":{"bind":1,"buy":70662},
 "234580":{"bind":1,"buy":864119},
 "234964":{"bind":1},
@@ -341,7 +333,5 @@
 "285268":{"bind":2,"buy":721},
 "286612":{"bind":2,"buy":1563},
 "286996":{"bind":2},
-"287060":{"bind":1,"buy":1133},
-"288852":{"bind":2,"buy":109887},
-"288916":{"bind":2,"buy":289852}
+"287060":{"bind":1,"buy":1133}
 }}

@@ -1,4 +1,4 @@
-{"source":"wago.tools DB2 wowf 1.60.1.71346 with hotfixes, plus the Forever client hotfix cache (build 71346, 15,414 records)","clientBuild":"1.60.1.71346","attribution":"Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.","columns":["id","name","quality","slot","itemType","itemLevel","requiredLevel","armor","weapon","stats","classes","damageUnknown","otherEffects","spellPowerUnknown"],"craftedColumns":["profession","skill","spell","recipe","reagents","learn","learnItem"],"shard":8,"shardCount":64,
+{"source":"wago.tools DB2 wowf 1.60.1.71427 with hotfixes, plus the Forever client hotfix cache (build 71427, 15,418 records)","clientBuild":"1.60.1.71427","attribution":"Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.","columns":["id","name","quality","slot","itemType","itemLevel","requiredLevel","armor","weapon","stats","classes","damageUnknown","otherEffects","spellPowerUnknown"],"craftedColumns":["profession","skill","spell","recipe","reagents","learn","learnItem"],"shard":8,"shardCount":64,
 "items":[
 [776,"Vendetta","rare","one_hand","Dagger",31,26,null,[17,33,1.3],{"agility":7},null,0,0,0],
 [1480,"Fist of the People's Militia","uncommon","main_hand","Mace",17,0,null,[9,18,1.6],{"strength":2},null,0,0,0],
@@ -119,7 +119,6 @@
 [227080,"Champion's Chain Greathelm","rare","head","Mail",71,60,337,null,{"agility":11,"attack_power":24,"crit_rating":28,"stamina":21,"strength":11},["hunter"],0,0,0],
 [227144,"Lieutenant Commander's Lamellar Headguard","rare","head","Plate",71,60,598,null,{"hit_rating":10,"spell_power":26,"stamina":29,"strength":20},["paladin"],0,0,0],
 [231560,"Marshal's Chain Grips","epic","hands","Mail",71,60,323,null,{"agility":10,"attack_power":22,"crit_rating":14,"intellect":4,"stamina":30,"strength":10},["hunter"],0,0,0],
-[231624,"Field Marshal's Satin Tunic","epic","chest","Cloth",74,60,183,null,{"healing":41,"intellect":28,"spell_power":21,"spirit":9,"stamina":45},["priest"],0,0,0],
 [231688,"General's Dragonhide Grips","epic","hands","Leather",71,60,173,null,{"agility":10,"crit_rating":14,"stamina":30,"strength":15},["druid"],0,0,0],
 [234440,"Signet Ring of the Bronze Dragonflight","epic","finger",null,60,60,null,null,{"intellect":7,"spell_power":25,"stamina":6},["priest","warlock","druid"],0,0,0],
 [234568,"Grand Marshal's Demolisher","epic","two_hand","Mace",80,60,null,null,{"crit_rating":14,"intellect":20,"spell_power":16,"stamina":42,"strength":27},null,1,0,0],
@@ -155,15 +154,15 @@
 [277000,"Cloudy Gustwoven Gloves","uncommon","hands","Leather",11,6,36,null,{"agility":1},null,0,0,0],
 [277064,"Al'Aketh Gloves","uncommon","hands","Leather",10,5,34,null,{"stamina":1},null,0,0,0],
 [277256,"Dudd's Second-Favorite Wand","uncommon","ranged","Wand",45,40,null,[37,70,1.5],{"intellect":5,"mp5":1},null,0,0,0],
-[278216,"Bulwark of Lost Seasons","epic","off_hand","Shield",65,60,2468,null,{"defense":12},null,0,0,0],
-[278280,"Tempestwing Circlet","epic","head","Cloth",65,60,81,null,{"crit_rating":21,"intellect":27,"spell_power":9,"stamina":20},null,0,0,0],
-[278408,"Chaps of Faded Reverie","epic","legs","Leather",65,60,173,null,{"healing":62,"intellect":19,"mp5":10,"spell_damage":21},null,0,0,0],
-[278664,"Gallowsbough","epic","two_hand","Staff",65,60,null,null,{"intellect":31,"spirit":21,"stamina":22},null,1,0,1],
-[278920,"Talusguard Legplates","epic","legs","Plate",65,60,646,null,{"defense":9,"stamina":27,"strength":25},null,0,0,0],
+[278216,"Bulwark of Lost Seasons","epic","off_hand","Shield",70,60,2645,null,{"defense":8,"stamina":13},null,0,0,0],
+[278280,"Tempestwing Circlet","epic","head","Cloth",70,60,87,null,{"crit_rating":21,"intellect":28,"spell_power":20,"spirit":9,"stamina":15},null,0,0,0],
+[278408,"Chaps of Faded Reverie","epic","legs","Leather",72,60,188,null,{"healing":66,"intellect":27,"mp5":8,"spell_damage":22},null,0,0,0],
+[278664,"Gallowsbough","epic","two_hand","Staff",70,60,null,null,{"crit_rating":21,"intellect":32,"stamina":24},null,1,0,1],
+[278920,"Talusguard Legplates","epic","legs","Plate",65,60,646,null,{"block_value":30,"defense":9,"stamina":20,"strength":25},null,0,0,0],
 [279496,"Broodweaver's Sabatons","epic","feet","Plate",75,60,581,null,{"healing":66,"intellect":14,"spell_damage":22,"stamina":15},null,0,0,0],
 [279880,"Ancient Voodoo Pouch","rare","held_in_off_hand",null,42,1,null,null,{"intellect":9,"spell_damage":5},null,0,1,0],
 [280072,"Cowl of Dark Ambition","rare","head","Cloth",61,56,70,null,{"intellect":16,"spell_damage":21,"stamina":18},null,0,0,0],
-[280904,"Helm of Glory","epic","head","Plate",65,60,599,null,{"crit_rating":14,"haste_rating":10,"nature_resistance":10,"stamina":20,"strength":29},["warrior"],0,0,0],
+[280904,"Helm of Glory","epic","head","Plate",68,60,626,null,{"crit_rating":14,"haste_rating":10,"nature_resistance":10,"stamina":20,"strength":30},["warrior"],0,0,0],
 [281288,"Shen'dorei Signet","uncommon","finger",null,57,0,null,null,{"intellect":7,"stamina":7,"strength":7},null,0,0,0],
 [282568,"Fireflare Handwraps","uncommon","hands","Cloth",50,45,41,null,{"fire_spell_damage":15,"spirit":11},null,0,0,0],
 [282632,"Scalding Staff","uncommon","two_hand","Staff",51,46,null,[114,171,3.6],{"strength":14},null,0,0,0],
@@ -172,9 +171,7 @@
 [285192,"Kobold Firestarter","uncommon","held_in_off_hand",null,30,25,null,null,{"fire_spell_damage":6,"stamina":4},null,0,0,0],
 [286408,"Sword of Mourning","rare","two_hand","Sword",58,0,null,null,{"crit_rating":14,"spell_power":18,"strength":22},null,1,0,0],
 [286536,"Heckler's Hide","uncommon","chest","Leather",19,14,76,null,{"agility":5,"spirit":3},null,0,0,0],
-[286984,"Mark of the Marsh","rare","neck",null,33,28,null,null,{"agility":8,"strength":5},null,0,0,0],
-[288840,"Gloves of Prophecy","epic","hands","Cloth",30,1,32,null,{"fire_resistance":3,"healing":9,"intellect":8,"mp5":3,"spirit":8,"stamina":5},["priest"],0,0,0],
-[288904,"Bonereaver's Edge","epic","two_hand","Sword",30,1,null,[85,128,3.4],{"crit_rating":6,"stamina":7},null,0,0,0]
+[286984,"Mark of the Marsh","rare","neck",null,33,28,null,null,{"agility":8,"strength":5},null,0,0,0]
 ],
 "facts":{
 "776":{"bind":2,"buy":29649},
@@ -296,7 +293,6 @@
 "227080":{"bind":1,"buy":91920},
 "227144":{"bind":1,"buy":64132},
 "231560":{"bind":1,"buy":83221},
-"231624":{"bind":1,"buy":137722},
 "231688":{"bind":1,"buy":69095},
 "234440":{"bind":1},
 "234568":{"bind":1,"buy":1080149},
@@ -349,7 +345,5 @@
 "285192":{"bind":2,"buy":55260},
 "286408":{"bind":1,"buy":224317},
 "286536":{"bind":2,"buy":609},
-"286984":{"bind":2},
-"288840":{"bind":2,"buy":90203},
-"288904":{"bind":2,"buy":982192}
+"286984":{"bind":2}
 }}
