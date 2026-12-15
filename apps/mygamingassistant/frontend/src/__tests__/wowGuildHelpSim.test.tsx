@@ -10,8 +10,6 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import GuildMatchCard from "@/games/wow-forever/components/guild/GuildMatchCard";
 import { PROFESSION_SKILL_LINES } from "@mygamingassistant/api-client/wow/data/professions/professionSkillLines";
-import { matchReagentCost } from "@mygamingassistant/api-client/wow/lib/guild/matchReagentCost";
-import { selectHelpMatches } from "@mygamingassistant/api-client/wow/lib/guild/selectHelpMatches";
 import { simAssumptions } from "@mygamingassistant/api-client/wow/lib/guild/sim/simAssumptions";
 import { simGains } from "@mygamingassistant/api-client/wow/lib/guild/sim/simGains";
 import { simNoteText } from "@mygamingassistant/api-client/wow/lib/guild/sim/simNoteText";
@@ -179,15 +177,6 @@ describe("simSlotOptions", () => {
     });
   });
 
-  it("applies the cost limit to simulated options as to quick ones", () => {
-    const stored = result("bo", [["waist", [option(11, { metrics: [dps(0.04)] }), option(12)]]]);
-    const price = { itemId: 100, name: "Thread", marketValue: 10_000, minBuyout: 10_000, quantity: 1, listings: 1 };
-    const prices = { server: "pvp" as const, faction: "horde" as const, sourceUpdatedAt: null, byId: new Map([[100, price]]), byName: new Map() };
-    const { picks } = selectHelpMatches(slotsFor([bo, ann], [stored]).gear, (m) => matchReagentCost(m, prices), 5 * 10_000);
-    expect(picks[0].best.proposed.item_id).toBe(12);
-    expect(picks[0].skippedBest).toEqual({ cost: 9 * 10_000 });
-  });
-
   it("shows gains, the trade-off, assumptions, what's left out and when it was computed", () => {
     const stored = result("bo", [["waist", [option(11, {
       verdict: "trade_off",
@@ -202,7 +191,7 @@ describe("simSlotOptions", () => {
     const [slot] = slotsFor([bo, ann], [stored]).gear;
     render(
       <MemoryRouter>
-        <ul><GuildMatchCard pick={{ best: slot.options[0], second: null, sameGain: false, skippedBest: null }} prices={undefined} limitGold={null} /></ul>
+        <ul><GuildMatchCard pick={{ best: slot.options[0], second: null, sameGain: false }} prices={undefined} /></ul>
       </MemoryRouter>,
     );
     expect(screen.getByTestId("guild-match-simulated")).toHaveTextContent("Simulated");
@@ -230,7 +219,7 @@ describe("what a simulated number rests on, and what it wasn't compared with", (
     const [slot] = slotsFor([bo, ann], [stored]).gear;
     render(
       <MemoryRouter>
-        <ul><GuildMatchCard pick={{ best: slot.options[0], second: null, sameGain: false, skippedBest: null }} prices={undefined} limitGold={null} /></ul>
+        <ul><GuildMatchCard pick={{ best: slot.options[0], second: null, sameGain: false }} prices={undefined} /></ul>
       </MemoryRouter>,
     );
   }
