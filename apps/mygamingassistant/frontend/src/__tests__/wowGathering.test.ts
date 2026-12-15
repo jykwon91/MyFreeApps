@@ -177,6 +177,19 @@ describe("rankZones", () => {
     expect(zones.map((z) => [z.zoneName, z.nodes.map((n) => n.name)])).toEqual([["Badlands", ["Iron"]]]);
   });
 
+  it("adds up the different nodes worth picking in a zone", () => {
+    const zones = rankZones({ nodes: RESOLVED, skill: 80, faction: FACTION.alliance, level: null, zoneById: ZONES });
+    expect(zones.map((z) => [z.zoneName, z.count])).toEqual([
+      ["Redridge Mountains", 70],
+      ["Westfall", 50],
+    ]);
+    // Two nodes open from skill 1.
+    const spawns: Record<number, ObjectSpot[]> = { 2770: SPAWNS[2770], 2772: [vein("Iron Deposit", 25, ELWYNN, 1)] };
+    const open = resolveNodes([NODES[0], NODES[3]], (id) => sourcesOf(spawns[id] ?? []));
+    const both = rankZones({ nodes: open, skill: 1, faction: FACTION.alliance, level: null, zoneById: ZONES });
+    expect(both.find((z) => z.zoneName === "Elwynn Forest")?.count).toBe(65);
+  });
+
   it("names a node once per zone and ranks a zone with no level range after the ones that have one", () => {
     const loch = spot(38, "Loch Modan", "alliance");
     const copper = [{ name: "Copper", itemId: 2770, node: "Copper Vein" }];

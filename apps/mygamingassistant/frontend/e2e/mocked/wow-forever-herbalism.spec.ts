@@ -60,6 +60,8 @@ test("the route is a card per skill band: your band is marked and lists its zone
   await expect(current).toContainText("You are here");
   await expect(current).toContainText("Liferootat 150");
   await expect(current.getByRole("list", { name: "Best zones for skill 115–170" }).getByRole("link", { name: /Directions/ }).first()).toBeVisible();
+  // Fadeleaf takes 160: named in its zones, marked as not yet yours.
+  await expect(current.getByRole("list", { name: "Best zones for skill 115–170" })).toContainText("Fadeleaf (needs 160)");
 
   const first = route.getByRole("button", { name: "Show zones for skill 1–70" });
   await expect(first).toHaveAttribute("aria-expanded", "false");

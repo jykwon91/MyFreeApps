@@ -1,11 +1,14 @@
-import { MIN_ZONE_SPAWNS, ZONE_LEVEL_SLACK, ZONES_SHOWN } from "../data/professions/gathering/gatheringConfig";
+import { MIN_ZONE_SPAWNS, UNTRAINED_SKILL, ZONE_LEVEL_SLACK, ZONES_SHOWN } from "../data/professions/gathering/gatheringConfig";
 import { isHostileGround } from "../food/recipeSources";
 import { gatherNow } from "./gatherNow";
 import { nodeColor } from "./nodeColors";
+import { bandSkill } from "./routeBand";
 import { zoneLevelGap } from "./zoneLevelGap";
 import type { GatheringZone } from "../types/gathering/gatheringZone";
+import type { GatheringZoneNode } from "../types/gathering/gatheringZoneNode";
 import type { ResolvedNode } from "../types/gathering/resolvedNode";
 import { SKILL_COLOR } from "../types/gathering/skillColor";
+import type { ObjectSpot } from "../types/recipeSources";
 import type { PlayerFaction, WorldZone } from "../types/worldMap";
 
 export interface ZoneRankInput {
@@ -16,6 +19,18 @@ export interface ZoneRankInput {
   level: number | null;
   zoneById: ReadonlyMap<number, WorldZone>;
 }
+
+export interface BandZoneInput extends ZoneRankInput {
+  /** The band's skills, "115–170". */
+  skillRange: string;
+}
+
+type ZonesFor = Omit<ZoneRankInput, "nodes" | "skill"> & {
+  /** The skill the zones are ranked for. */
+  skill: number;
+  /** Yours, which decides what's marked as locked. */
+  yours: number;
+};
 
 /**
  * The nodes to go to: the common ones worth skill now (rare ones only when
@@ -30,6 +45,16 @@ function targetNodes(nodes: readonly ResolvedNode[], skill: number | null): Reso
   return gatherable.slice(-1);
 }
 
+/** What ranks a band's zones: what you can gather at `skill` and isn't grey — rare ones only when nothing common is. */
+function rankingNodes(nodes: readonly ResolvedNode[], skill: number): ResolvedNode[] {
+  const open = nodes.filter((n) => {
+    const color = nodeColor(n.thresholds, skill);
+    return color !== SKILL_COLOR.red && color !== SKILL_COLOR.grey;
+  });
+  const common = open.filter((n) => !n.node.rare);
+  return common.length ? common : open;
+}
+
 function compareZones(level: number | null) {
   return (a: GatheringZone, b: GatheringZone): number => {
     if (a.aboveYou !== b.aboveYou) return Number(a.aboveYou) - Number(b.aboveYou);
@@ -41,32 +66,64 @@ function compareZones(level: number | null) {
   };
 }
 
-/** Where `targets` spawn, for your faction: one row per zone, with what's there and its busiest spot. */
-function zonesWith(targets: readonly ResolvedNode[], faction: PlayerFaction, level: number | null, zoneById: ReadonlyMap<number, WorldZone>): GatheringZone[] {
-  const zones = new Map<number, GatheringZone>();
+interface Found {
+  resolved: ResolvedNode;
+  spot: ObjectSpot;
+}
+
+/** The nodes of `targets` in each zone that isn't the other faction's, in the order given. */
+function foundByZone(targets: readonly ResolvedNode[], faction: PlayerFaction): Map<number, Found[]> {
+  const zones = new Map<number, Found[]>();
   for (const resolved of targets) {
-    const nodeRef = { id: resolved.node.itemId, name: resolved.node.name };
-    for (const o of resolved.spots) {
-      if (o.count < MIN_ZONE_SPAWNS || isHostileGround(o.spot, faction)) continue;
-      const known = zones.get(o.spot.zoneId);
-      if (known) {
-        if (!known.nodes.some((n) => n.name === resolved.node.name)) known.nodes = [...known.nodes, nodeRef];
-        if (o.count > known.count) Object.assign(known, { count: o.count, spot: o.spot });
-        continue;
-      }
-      const levels = zoneById.get(o.spot.zoneId)?.levels ?? null;
-      zones.set(o.spot.zoneId, {
-        zoneId: o.spot.zoneId,
-        zoneName: o.spot.zoneName,
-        count: o.count,
-        nodes: [nodeRef],
-        spot: o.spot,
-        levels,
-        aboveYou: level !== null && levels !== null && levels[0] > level + ZONE_LEVEL_SLACK,
-      });
+    for (const spot of resolved.spots) {
+      if (spot.count < MIN_ZONE_SPAWNS || isHostileGround(spot.spot, faction)) continue;
+      const found = zones.get(spot.spot.zoneId) ?? [];
+      // Spots run busiest first, so a node's first one in a zone is the one that counts.
+      if (!found.some((f) => f.resolved === resolved)) found.push({ resolved, spot });
+      zones.set(spot.spot.zoneId, found);
     }
   }
-  return [...zones.values()];
+  return zones;
+}
+
+function zoneNode({ resolved }: Found, skill: number): GatheringZoneNode {
+  const { orange } = resolved.thresholds;
+  return { id: resolved.node.itemId, name: resolved.node.name, needs: orange > skill ? orange : null };
+}
+
+/** Spawn points across the finds: nodes sharing a spawn pool count once, as the busiest of them. */
+function spawnCount(found: readonly Found[]): number {
+  const pools = new Map<string, number>();
+  for (const { resolved, spot } of found) {
+    const pool = resolved.node.spawnPool ?? resolved.node.node;
+    pools.set(pool, Math.max(pools.get(pool) ?? 0, spot.count));
+  }
+  return [...pools.values()].reduce((sum, count) => sum + count, 0);
+}
+
+/**
+ * Where `shown` spawn: one row per zone with any of the `ranking` nodes, naming
+ * what of `shown` is there, counting and pointing at the `ranking` ones.
+ */
+function zonesWith(shown: readonly ResolvedNode[], ranking: readonly ResolvedNode[], { skill, yours, faction, level, zoneById }: ZonesFor): GatheringZone[] {
+  const zones: GatheringZone[] = [];
+  for (const [zoneId, found] of foundByZone(shown, faction)) {
+    const counted = found.filter((f) => ranking.includes(f.resolved));
+    if (!counted.length) continue;
+    const busiest = counted.reduce((best, f) => (f.spot.count > best.spot.count ? f : best)).spot;
+    const levels = zoneById.get(zoneId)?.levels ?? null;
+    zones.push({
+      zoneId,
+      zoneName: busiest.spot.zoneName,
+      count: spawnCount(counted),
+      skill,
+      nodes: found.map((f) => zoneNode(f, yours)),
+      spot: busiest.spot,
+      levels,
+      aboveYou: level !== null && levels !== null && levels[0] > level + ZONE_LEVEL_SLACK,
+    });
+  }
+  return zones;
 }
 
 /**
@@ -76,13 +133,19 @@ function zonesWith(targets: readonly ResolvedNode[], faction: PlayerFaction, lev
  * range fits you, then by Classic spawn count.
  */
 export function rankZones({ nodes, skill, faction, level, zoneById }: ZoneRankInput): GatheringZone[] {
-  return zonesWith(targetNodes(nodes, skill), faction, level, zoneById).sort(compareZones(level)).slice(0, ZONES_SHOWN);
+  const targets = targetNodes(nodes, skill);
+  const at = skill ?? UNTRAINED_SKILL;
+  const zones = zonesWith(targets, targets, { skill: at, yours: at, faction, level, zoneById });
+  return zones.sort(compareZones(level)).slice(0, ZONES_SHOWN);
 }
 
 /**
- * The best zones for one band of the leveling route: most spawns first, since
- * the band is about skill rather than your level; zones above you still go last.
+ * The best zones for one band of the leveling route: most spawns you can gather
+ * first (at your skill in the band, else its first), since the band is about
+ * skill rather than your level; zones above you still go last.
  */
-export function bandZones({ nodes, faction, level, zoneById }: Omit<ZoneRankInput, "skill">): GatheringZone[] {
-  return zonesWith(nodes, faction, level, zoneById).sort(compareZones(null)).slice(0, ZONES_SHOWN);
+export function bandZones({ nodes, skillRange, skill, faction, level, zoneById }: BandZoneInput): GatheringZone[] {
+  const at = bandSkill(skillRange, skill);
+  const zones = zonesWith(nodes, rankingNodes(nodes, at), { skill: at, yours: skill ?? at, faction, level, zoneById });
+  return zones.sort(compareZones(null)).slice(0, ZONES_SHOWN);
 }
