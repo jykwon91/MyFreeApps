@@ -7,6 +7,7 @@ import { useCallback, useMemo } from "react";
 import LoadErrorRetry from "@/components/game/LoadErrorRetry";
 import GuildHelpFilterBar from "@/games/wow-forever/components/guild/GuildHelpFilterBar";
 import GuildSimError from "@/games/wow-forever/components/guild/GuildSimError";
+import GuildEmptySlots from "@/games/wow-forever/components/guild/GuildEmptySlots";
 import GuildSimNotes from "@/games/wow-forever/components/guild/GuildSimNotes";
 import GuildHelpSkeleton from "@/games/wow-forever/components/guild/GuildHelpSkeleton";
 import GuildMatchCard from "@/games/wow-forever/components/guild/GuildMatchCard";
@@ -14,6 +15,7 @@ import GuildResistSection from "@/games/wow-forever/components/guild/GuildResist
 import GuildResistSkeleton from "@/games/wow-forever/components/guild/GuildResistSkeleton";
 import { GUILD_HELP_PROBLEM, GUILD_HELP_TEXT, NO_HELP_ITEMS } from "@mygamingassistant/api-client/wow/data/guild/guildHelpConfig";
 import { GUILD_SIM_TEXT } from "@mygamingassistant/api-client/wow/data/guild/guildSimConfig";
+import { ENCHANT_APPLIERS } from "@mygamingassistant/api-client/wow/data/guild/enchantAppliersData";
 import { MAX_LEVEL } from "@mygamingassistant/api-client/wow/data/levelCap";
 import { PROFESSION_SKILL_LINES } from "@mygamingassistant/api-client/wow/data/professions/professionSkillLines";
 import { useGetGuildHelpQuery, useGetGuildSimQuery } from "@mygamingassistant/api-client/wow/api/wowGuildApi";
@@ -22,6 +24,8 @@ import { useAuctionPrices } from "@mygamingassistant/api-client/wow/hooks/useAuc
 import { useGearData } from "@mygamingassistant/api-client/wow/hooks/useGearData";
 import { useGuildHelpFilters } from "@mygamingassistant/api-client/wow/hooks/useGuildHelpFilters";
 import { useHelpCraftingFiles } from "@mygamingassistant/api-client/wow/hooks/useHelpCraftingFiles";
+import { emptyEnchantSlots } from "@mygamingassistant/api-client/wow/lib/guild/emptyEnchantSlots";
+import { mergeApplierSlots } from "@mygamingassistant/api-client/wow/lib/guild/mergeApplierSlots";
 import { rankEnchantOptions } from "@mygamingassistant/api-client/wow/lib/guild/guildEnchantMatches";
 import { compareHelpMatches } from "@mygamingassistant/api-client/wow/lib/guild/compareHelpMatches";
 import { rankGearOptions } from "@mygamingassistant/api-client/wow/lib/guild/guildGearMatches";
@@ -77,19 +81,38 @@ export default function GuildHelpTab({ slug }: GuildHelpTabProps) {
     // Without the item list, weapon speeds are unknown, so flat weapon damage isn't weighed.
     const itemsById = itemList?.byId ?? NO_HELP_ITEMS;
     const quick = members.filter((m) => !sim.simulated.has(m.slug));
-    const enchant = enchantingFile ? rankEnchantOptions(quick, enchantingFile, itemsById, crafters, mode) : [];
+    const appliers = {
+      appliers: ENCHANT_APPLIERS,
+      kitRecipes: craftingState.files.get(PROFESSION_SKILL_LINES.leatherworking)?.recipes ?? [],
+      includeUncrafted: crafter === null,
+    };
+    const enchant = enchantingFile
+      ? rankEnchantOptions(quick, enchantingFile, itemsById, crafters, mode, appliers)
+      : [];
     const gear =
       itemList && gearData.status === "ready"
         ? rankGearOptions(quick, craftingState.files, itemList, gearData.gear, crafters, mode)
         : [];
     const simulated = simSlotOptions(members, sim.simulated, craftingState.files, itemsById, crafters);
 
+    // The simulation runs crafts only, so simulated members' kits and quest / vendor enchants come from the quick ranking.
+    const simulatedAppliers = enchantingFile
+      ? rankEnchantOptions(
+          members.filter((m) => sim.simulated.has(m.slug)),
+          { ...enchantingFile, recipes: [] },
+          itemsById,
+          crafters,
+          mode,
+          appliers,
+        )
+      : [];
+
     return {
-      enchant: [...enchant, ...simulated.enchant],
+      enchant: [...enchant, ...mergeApplierSlots(simulated.enchant, simulatedAppliers)],
       gear: [...gear, ...simulated.gear],
       notes: [...sim.notes, ...simulated.notes],
     };
-  }, [isReady, craftingState.files, members, itemsState, gearData, crafters, mode, sim]);
+  }, [isReady, craftingState.files, members, itemsState, gearData, crafter, crafters, mode, sim]);
   const totalSlots = slots.enchant.length + slots.gear.length;
 
   const keep = useCallback((slot: GuildSlotOptions): boolean => {
@@ -106,6 +129,20 @@ export default function GuildHelpTab({ slug }: GuildHelpTabProps) {
     const gear = selectHelpMatches(slots.gear.filter(keep), compareHelpMatches);
     return [...enchants, ...gear];
   }, [slots, keep]);
+
+  // Said of the whole guild, so not while the list is one member's crafts.
+  const emptySlots = useMemo(() => {
+    const enchanting = craftingState.files?.get(PROFESSION_SKILL_LINES.enchanting);
+    if (!enchanting || itemsState.status === "loading" || crafter || type === "gear") return [];
+    const carded = new Set(
+      slots.enchant.map(({ options: [best] }) => `${best.beneficiary.slug}|${best.slot.blizzard_slot}`),
+    );
+    const itemsById = itemsState.status === "ready" ? itemsState.list.byId : NO_HELP_ITEMS;
+    return emptyEnchantSlots(members, carded, enchanting.recipes, ENCHANT_APPLIERS, itemsById, mode).filter(
+      ({ beneficiary }) =>
+        (forSlug === null || beneficiary.slug === forSlug) && (!maxLevelOnly || beneficiary.level >= MAX_LEVEL),
+    );
+  }, [craftingState.files, itemsState, crafter, type, slots, members, mode, forSlug, maxLevelOnly]);
 
   if (helpQuery.isError) {
     return <LoadErrorRetry message={GUILD_HELP_PROBLEM} onRetry={helpQuery.refetch} retrying={helpQuery.isFetching} />;
@@ -170,6 +207,7 @@ export default function GuildHelpTab({ slug }: GuildHelpTabProps) {
             ))}
           </ul>
         )}
+        <GuildEmptySlots slots={emptySlots} />
       </section>
       {mode === "pve" && simQuery.isSuccess && craftingState.files !== null && (
         <GuildResistSection

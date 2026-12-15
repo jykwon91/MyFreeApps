@@ -6,4 +6,5 @@ import type { GuildMatch } from "./guildMatch";
  */
 export interface GuildSlotOptions {
   options: readonly [GuildMatch, ...GuildMatch[]];
+  notSimulated?: readonly string[];
 }

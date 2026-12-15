@@ -6,6 +6,9 @@ import type { EnchantSlotTarget } from "../../types/guild/enchantSlotTarget";
 import type { GuildHelpMode } from "../../types/guild/guildHelpMode";
 import type { GuildMatchType } from "../../types/guild/guildMatch";
 
+/** Enchant scores are sums of fractions, so equal worth can differ in the last bits. */
+export const SAME_SCORE_TOLERANCE = 1e-9;
+
 /** The PvE / PvP chips. */
 export const HELP_MODES: readonly GuildHelpMode[] = ["pve", "pvp"];
 export const HELP_MODE_LABELS: Readonly<Record<GuildHelpMode, string>> = { pve: "PvE", pvp: "PvP" };

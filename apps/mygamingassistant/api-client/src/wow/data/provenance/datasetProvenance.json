@@ -409,6 +409,22 @@
       "foreverTables": "no Forever client table was checked for this dataset"
     },
     {
+      "name": "guild/enchantAppliers.json",
+      "files": 1,
+      "source": "Classic db",
+      "role": "classic fallback",
+      "builtFrom": "cmangos classic-db ec4f596146be",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null,
+      "foreverTables": {
+        "notFound": [
+          "Vendor",
+          "NPCVendor"
+        ],
+        "found": []
+      }
+    },
+    {
       "name": "guild/resistFights.json",
       "files": 1,
       "source": "Forever client",

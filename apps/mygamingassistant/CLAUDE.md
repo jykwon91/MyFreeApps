@@ -1851,9 +1851,8 @@ route, for the chosen class, spec and faction. Logic in
   out for a Warlock (worth 0). The gain is told in main-stat points like gear;
   under `SMALL_GAIN_POINTS` (1) it reads "Small: worth +0.4 …" in a muted chip
   (`isSmallGain`), and enchant cards are ordered by gain (`compareHelpMatches`), so
-  small ones sit below big ones. Deduped
-  to the enchant worth most per (beneficiary, slot), then the wearer enchanting
-  it themselves, then the highest-skill enchanter;
+  small ones sit below big ones. On equal
+  worth the wearer enchanting it themselves wins, then the highest-skill enchanter;
   **gear matches** (`lib/guild/guildGearMatches.ts`) — a crafter knows a recipe
   that creates an item scoring ≥ `UPGRADE_THRESHOLD_PCT` (2%) better than what
   the beneficiary wears (`guildHelpWeights`: their spec's weights, else leveling),
@@ -1872,6 +1871,24 @@ route, for the chosen class, spec and faction. Logic in
   2026-12-14, operator: nobody would use it); each option still shows its material cost.
   Both use `recipeSpell()` to map
   the SkillLineAbility id from the sheet to the crafting JSON's spell id.
+  **Armor kits and quest / vendor enchants** share the enchant cards (`applierMatches`):
+  Leatherworking kits (Chest, Gloves, Legs, Boots), the Lesser Arcanums and Arcanums,
+  the Zul'Gurub head / leg enchants, the Zandalar Signets and the Argent Dawn Mantles.
+  Their facts are generated, never hand-written: `python -m
+  scripts.wow_enchant_appliers.build` writes `data/guild/enchantAppliers.json` (part of
+  `wow_refresh`; each entry has its `source`, each left-out enchant its reason). An
+  item not in the Forever client is left out. `confirmed: false` (Zul'Gurub, Signets,
+  Mantles: Classic data only) reads "Availability in Forever not confirmed". Same stat
+  weights, value-above-zero and small-gain rules; the wearer's level and class and the
+  worn item's level must allow it. A kit names the guild member who knows its recipe,
+  or says nobody makes it. On equal worth: own craft, guild mate, confirmed outside
+  source, unconfirmed, kit nobody makes (`compareEnchantOptions`). The sim doesn't run
+  these: a simulated enchant card names them as "Also fits, not simulated"
+  (`mergeApplierSlots`). "Made by" leaves out what that member doesn't make.
+  A worn, unenchanted enchantable slot with no card is listed under the cards with why
+  (`emptyEnchantSlots`): nothing exists (or not at their level), nothing helps them, or
+  nobody in the guild makes it. Scopes, spikes, chains, counterweights and other weapon
+  additions are not covered yet, so ranged slots say nothing.
   **Simulated cards** (PvE, level 60): `GET .../sim` holds every upgrade and
   trade-off per member and slot (`lib/guild/sim/`). A member is ranked by it only
   when they have results for the gear they wear now and nothing is left out of

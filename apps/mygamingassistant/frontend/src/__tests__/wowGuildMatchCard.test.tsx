@@ -11,6 +11,7 @@ import type { GuildMatch } from "@mygamingassistant/api-client/wow/types/guild/g
 function match(name: string, points: number, crafterSlug = "tailor"): GuildMatch {
   return {
     type: "gear",
+    applier: null,
     crafter: {
       slug: crafterSlug, name: crafterSlug, surname: "", class_name: "Mage",
       profession_id: 197, profession_name: "Tailoring", skill: 100, max_skill: 300,

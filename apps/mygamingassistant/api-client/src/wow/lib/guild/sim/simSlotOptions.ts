@@ -61,6 +61,7 @@ function toMatch(
   return {
     type: isItem ? "gear" : "enchant",
     crafter,
+    applier: null,
     beneficiary: beneficiaryFor(member),
     slot: {
       blizzard_slot: blizzardSlot,

@@ -112,7 +112,7 @@ describe("rankEnchantOptions + selectHelpMatches", () => {
     });
     const two = rankEnchantOptions([enchanter, second, wearer], ENCHANT_FILE, NO_ITEMS);
     expect(two[0].options.map((o) => o.proposed.spell)).toEqual([7418, 7428, 7766]);
-    expect(two[0].options[0].crafter.slug).toBe("enchanter");
+    expect(two[0].options[0].crafter!.slug).toBe("enchanter");
   });
 
   it("options that tie keep a stable order whatever the order the recipes are listed in", () => {

@@ -7,4 +7,6 @@ export interface GuildHelpPick {
   second: GuildMatch | null;
   /** `second` is worth exactly as much to the wearer as `best`. */
   sameGain: boolean;
+  /** Kits and quest / vendor enchants that fit the slot but the simulation behind this card didn't run. */
+  notSimulated?: readonly string[];
 }

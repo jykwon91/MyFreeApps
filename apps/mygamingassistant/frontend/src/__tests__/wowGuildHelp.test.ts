@@ -124,7 +124,7 @@ describe("computeEnchantMatches", () => {
     expect(matches).toHaveLength(1);
     const m = matches[0];
     expect(m.type).toBe("enchant");
-    expect(m.crafter.slug).toBe("crafter");
+    expect(m.crafter!.slug).toBe("crafter");
     expect(m.beneficiary.slug).toBe("beneficiary");
     expect(m.slot.blizzard_slot).toBe("WRIST");
     expect(m.proposed.spell).toBe(7418);
@@ -148,7 +148,7 @@ describe("computeEnchantMatches", () => {
       equipped: [wristItem()],
     });
     const matches = computeEnchantMatches([member], ENCHANTING_FILE_BRACER, NO_ITEMS);
-    expect(matches.map((m) => [m.crafter.slug, m.beneficiary.slug])).toEqual([["member", "member"]]);
+    expect(matches.map((m) => [m.crafter!.slug, m.beneficiary.slug])).toEqual([["member", "member"]]);
   });
 
   it("a guild mate's better enchant still beats the one you can make", () => {
@@ -163,7 +163,7 @@ describe("computeEnchantMatches", () => {
     const self = makeMember("me", { recipe_ability_ids: [4289], professions: enchanting, equipped: [wristItem()] });
     const mate = makeMember("mate", { recipe_ability_ids: [7510], professions: enchanting });
     const matches = computeEnchantMatches([self, mate], file, NO_ITEMS);
-    expect(matches.map((m) => [m.crafter.slug, m.proposed.name])).toEqual([["mate", "Enchant Bracer - Stamina"]]);
+    expect(matches.map((m) => [m.crafter!.slug, m.proposed.name])).toEqual([["mate", "Enchant Bracer - Stamina"]]);
   });
 
   it("you enchanting it yourself wins over a higher-skill guild mate", () => {
@@ -172,7 +172,7 @@ describe("computeEnchantMatches", () => {
     const mate = makeMember("aaa-mate", { recipe_ability_ids: [4289], professions: enchanting(300) });
     for (const roster of [[self, mate], [mate, self]]) {
       const matches = computeEnchantMatches(roster, ENCHANTING_FILE_BRACER, NO_ITEMS);
-      expect(matches.map((m) => m.crafter.slug)).toEqual(["me"]);
+      expect(matches.map((m) => m.crafter!.slug)).toEqual(["me"]);
     }
   });
 
@@ -190,8 +190,8 @@ describe("computeEnchantMatches", () => {
     });
     const matches = computeEnchantMatches([lowSkill, highSkill, beneficiary], ENCHANTING_FILE_BRACER, NO_ITEMS);
     expect(matches).toHaveLength(1);
-    expect(matches[0].crafter.slug).toBe("high-skill");
-    expect(matches[0].crafter.skill).toBe(200);
+    expect(matches[0].crafter!.slug).toBe("high-skill");
+    expect(matches[0].crafter!.skill).toBe(200);
   });
 
   it("made by one member: their enchant shows even where a guild mate's higher skill would win", () => {
@@ -202,7 +202,7 @@ describe("computeEnchantMatches", () => {
     const lowSkill = enchanter("low-skill", 50);
     const members = [lowSkill, enchanter("high-skill", 200), makeMember("beneficiary", { equipped: [wristItem()] })];
     const matches = computeEnchantMatches(members, ENCHANTING_FILE_BRACER, NO_ITEMS, [lowSkill]);
-    expect(matches.map((m) => [m.crafter.slug, m.beneficiary.slug])).toEqual([["low-skill", "beneficiary"]]);
+    expect(matches.map((m) => [m.crafter!.slug, m.beneficiary.slug])).toEqual([["low-skill", "beneficiary"]]);
   });
 
   it("crafter with no Enchanting profession is skipped", () => {
@@ -319,7 +319,7 @@ describe("computeGearMatches", () => {
     expect(matches).toHaveLength(1);
     const m = matches[0];
     expect(m.type).toBe("gear");
-    expect(m.crafter.slug).toBe("crafter");
+    expect(m.crafter!.slug).toBe("crafter");
     expect(m.beneficiary.slug).toBe("beneficiary");
     expect(m.slot.blizzard_slot).toBe("WAIST");
     expect(m.upgrade?.points).toBeGreaterThanOrEqual(1);
@@ -339,7 +339,7 @@ describe("computeGearMatches", () => {
     const itemList = makeItemList([MOCK_SASH_MAGE, MOCK_WORN_WAIST]);
     const matches = computeGearMatches([member], craftingFiles, itemList, NO_GEAR);
     expect(matches).toHaveLength(1);
-    expect(matches[0].crafter.slug).toBe("member");
+    expect(matches[0].crafter!.slug).toBe("member");
     expect(matches[0].beneficiary.slug).toBe("member");
   });
 
@@ -354,7 +354,7 @@ describe("computeGearMatches", () => {
     const craftingFiles = new Map([[TAILORING_SKILL_ID, TAILORING_FILE_SASH]]);
     const itemList = makeItemList([MOCK_SASH_MAGE, MOCK_WORN_WAIST]);
     const pairs = (members: GuildHelpMember[]) =>
-      computeGearMatches(members, craftingFiles, itemList, NO_GEAR).map((m) => [m.crafter.slug, m.beneficiary.slug]);
+      computeGearMatches(members, craftingFiles, itemList, NO_GEAR).map((m) => [m.crafter!.slug, m.beneficiary.slug]);
     // Whichever comes first in the roster, the member makes it themselves.
     expect(pairs([tailor("aaa"), tailor("zed", worn)])).toEqual([["zed", "zed"]]);
     expect(pairs([tailor("zed", worn), tailor("aaa")])).toEqual([["zed", "zed"]]);
@@ -371,7 +371,7 @@ describe("computeGearMatches", () => {
     const roster = [tailor("amy"), bob, makeMember("needy", { class_name: "Mage", equipped: worn })];
     const craftingFiles = new Map([[TAILORING_SKILL_ID, TAILORING_FILE_SASH]]);
     const itemList = makeItemList([MOCK_SASH_MAGE, MOCK_WORN_WAIST]);
-    expect(computeGearMatches(roster, craftingFiles, itemList, NO_GEAR, [bob]).map((m) => [m.crafter.slug, m.beneficiary.slug]))
+    expect(computeGearMatches(roster, craftingFiles, itemList, NO_GEAR, [bob]).map((m) => [m.crafter!.slug, m.beneficiary.slug]))
       .toEqual([["bob", "needy"]]);
     // Someone with nothing worth making helps nobody.
     expect(computeGearMatches(roster, craftingFiles, itemList, NO_GEAR, [roster[2]])).toEqual([]);
@@ -388,7 +388,7 @@ describe("computeGearMatches", () => {
     const craftingFiles = new Map([[TAILORING_SKILL_ID, TAILORING_FILE_SASH]]);
     const itemList = makeItemList([MOCK_SASH_MAGE, MOCK_WORN_WAIST]);
     for (const roster of [[tailor("bob"), tailor("amy"), needy], [tailor("amy"), tailor("bob"), needy]]) {
-      expect(computeGearMatches(roster, craftingFiles, itemList, NO_GEAR).map((m) => m.crafter.slug)).toEqual(["amy"]);
+      expect(computeGearMatches(roster, craftingFiles, itemList, NO_GEAR).map((m) => m.crafter!.slug)).toEqual(["amy"]);
     }
   });
 
@@ -749,7 +749,7 @@ describe("computeGearMatches bind-on-pickup crafts", () => {
   const itemList = makeItemList([MOCK_SASH_MAGE, MOCK_WORN_WAIST]);
   const pairs = (members: GuildHelpMember[], recipes: CraftRecipe[]) =>
     computeGearMatches(members, new Map([[TAILORING_SKILL_ID, { recipes }]]), itemList, NO_GEAR)
-      .map((m) => [m.crafter.slug, m.beneficiary.slug, m.proposed.item_id]);
+      .map((m) => [m.crafter!.slug, m.beneficiary.slug, m.proposed.item_id]);
 
   it("never offers one to another member", () => {
     const needy = makeMember("needy", { equipped: worn });
@@ -775,7 +775,7 @@ describe("computeGearMatches bind-on-pickup crafts", () => {
       makeItemList([MOCK_SASH_MAGE, lesser, MOCK_WORN_WAIST]),
       NO_GEAR,
     );
-    expect(slot.options.map((o) => [o.crafter.slug, o.proposed.item_id])).toEqual([["bob", 253887]]);
+    expect(slot.options.map((o) => [o.crafter!.slug, o.proposed.item_id])).toEqual([["bob", 253887]]);
   });
 });
 
