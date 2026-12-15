@@ -12,6 +12,4 @@ export interface GuildHelpFilters {
   bySlug: string | null;
   /** Only matches for members at the level cap (everyone else hidden). */
   maxLevelOnly: boolean;
-  /** Most a craft may cost in reagents, in whole gold; null = no limit (0 = nothing to buy). */
-  maxCostGold: number | null;
 }

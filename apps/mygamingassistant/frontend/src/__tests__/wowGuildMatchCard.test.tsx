@@ -28,11 +28,11 @@ function match(name: string, points: number, crafterSlug = "tailor"): GuildMatch
   };
 }
 
-function renderCard(pick: Partial<GuildHelpPick>, limitGold: number | null = null) {
-  const full: GuildHelpPick = { best: match("Big Sash", 8), second: match("Small Sash", 3), sameGain: false, skippedBest: null, ...pick };
+function renderCard(pick: Partial<GuildHelpPick>) {
+  const full: GuildHelpPick = { best: match("Big Sash", 8), second: match("Small Sash", 3), sameGain: false, ...pick };
   render(
     <MemoryRouter>
-      <ul><GuildMatchCard pick={full} prices={undefined} limitGold={limitGold} /></ul>
+      <ul><GuildMatchCard pick={full} prices={undefined} /></ul>
     </MemoryRouter>,
   );
 }
@@ -73,17 +73,6 @@ describe("GuildMatchCard", () => {
     expect(screen.getByTestId("guild-match-no-second")).toHaveTextContent(GUILD_HELP_TEXT.noOtherOption);
   });
 
-  it("names the limit on both rows and says once that the top option was over it", () => {
-    renderCard({ skippedBest: { cost: 1_000_000 } }, 50);
-    expect(screen.getByRole("group", { name: "Best within 50g" })).toBeInTheDocument();
-    expect(screen.getByRole("group", { name: "2nd within 50g" })).toBeInTheDocument();
-    expect(screen.getAllByTestId("guild-match-skipped-best")).toHaveLength(1);
-  });
-
-  it("says when nothing else is within the limit", () => {
-    renderCard({ second: null }, 50);
-    expect(screen.getByTestId("guild-match-no-second")).toHaveTextContent("No 2nd option within 50g");
-  });
 });
 
 describe("GuildMatchCardsSkeleton", () => {

@@ -6,7 +6,6 @@ import GuildMemberLink from "@/games/wow-forever/components/guild/GuildMemberLin
 import ItemNameLink from "@/games/wow-forever/components/itemPages/ItemNameLink";
 import { GUILD_HELP_TEXT, HELP_KIND_LABELS } from "@mygamingassistant/api-client/wow/data/guild/guildHelpConfig";
 import { GUILD_SIM_TEXT } from "@mygamingassistant/api-client/wow/data/guild/guildSimConfig";
-import { formatCost } from "@mygamingassistant/api-client/wow/crafting/matPrices";
 import { simSourceNames } from "@mygamingassistant/api-client/wow/lib/guild/sim/simSourceNames";
 import type { AuctionPrices } from "@mygamingassistant/api-client/wow/types/auctionPrices";
 import type { GuildHelpPick } from "@mygamingassistant/api-client/wow/types/guild/guildHelpPick";
@@ -15,17 +14,13 @@ interface GuildMatchCardProps {
   pick: GuildHelpPick;
   /** Null while prices are loading; undefined when prices aren't available. */
   prices: AuctionPrices | null | undefined;
-  /** The cost limit the pick was made under, in gold; null when none applies. */
-  limitGold: number | null;
 }
 
 /** One member's slot: who it is and what they wear, then the best and second best things to make for it. */
-export default function GuildMatchCard({ pick, prices, limitGold }: GuildMatchCardProps) {
-  const { best, second, sameGain, skippedBest } = pick;
+export default function GuildMatchCard({ pick, prices }: GuildMatchCardProps) {
+  const { best, second, sameGain } = pick;
   const { beneficiary, slot, worn, type } = best;
   const KindIcon = type === "gear" ? Shirt : Sparkles;
-  const bestLabel = limitGold === null ? GUILD_HELP_TEXT.best : GUILD_HELP_TEXT.bestWithin(limitGold);
-  const secondLabel = limitGold === null ? GUILD_HELP_TEXT.secondBest : GUILD_HELP_TEXT.secondWithin(limitGold);
 
   return (
     <li className="rounded-lg border bg-card px-3 py-2 space-y-2" data-testid="guild-match-card">
@@ -67,25 +62,19 @@ export default function GuildMatchCard({ pick, prices, limitGold }: GuildMatchCa
         />
       )}
 
-      {skippedBest && (
-        <p className="text-sm text-muted-foreground" data-testid="guild-match-skipped-best">
-          {skippedBest.cost === null ? GUILD_HELP_TEXT.maxCostReplacedUnknown : GUILD_HELP_TEXT.maxCostReplaced(formatCost(skippedBest.cost))}
-        </p>
-      )}
-
-      <GuildMatchOptionRow key={best.proposed.spell} match={best} label={bestLabel} prices={prices} />
+      <GuildMatchOptionRow key={best.proposed.spell} match={best} label={GUILD_HELP_TEXT.best} prices={prices} />
       {second ? (
         <GuildMatchOptionRow
           key={second.proposed.spell}
           match={second}
-          label={secondLabel}
+          label={GUILD_HELP_TEXT.secondBest}
           prices={prices}
           sameGain={sameGain}
           collapseMaterials
         />
       ) : (
         <p className="border-t pt-2 text-sm text-muted-foreground" data-testid="guild-match-no-second">
-          {limitGold === null ? GUILD_HELP_TEXT.noOtherOption : GUILD_HELP_TEXT.noSecondWithin(limitGold)}
+          {GUILD_HELP_TEXT.noOtherOption}
         </p>
       )}
       {best.sim && <GuildSimNotCompared label={GUILD_SIM_TEXT.notCompared} crafts={best.sim.notCompared} />}

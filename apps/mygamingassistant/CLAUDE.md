@@ -1861,9 +1861,8 @@ route, for the chosen class, spec and faction. Logic in
   2026-12-14: "best, then 2nd best"): Best, then 2nd best (materials behind "Show
   materials"; "Same gain" when `GuildMatch.score` ties; "No other option"), each
   gain measured against the worn item. Cards are ordered by their Best
-  (`lib/guild/selectHelpMatches.ts`). Max cost takes the top two within the limit
-  ("Best within 50g" / "2nd within 50g", and one line when the true top was
-  skipped); an unpriced option can't be checked, so it's passed over and counted.
+  (`lib/guild/selectHelpMatches.ts`). There is no cost filter (removed
+  2026-12-14, operator: nobody would use it); each option still shows its material cost.
   Both use `recipeSpell()` to map
   the SkillLineAbility id from the sheet to the crafting JSON's spell id.
   **Simulated cards** (PvE, level 60): `GET .../sim` holds every upgrade and
@@ -1883,7 +1882,7 @@ route, for the chosen class, spec and faction. Logic in
   boss fight with each spell's source and the section's assumptions come from
   `api-client/src/wow/data/guild/resistFights.json`, the same file the sim runs. Each
   option says the resistance it gives ("Fire resistance 0 → 10"). The tab's filters
-  and cost limit apply; only members ranked by the sim appear.
+  apply; only members ranked by the sim appear.
   Filter chips (All / Enchants / Gear upgrades), a "Made by" crafter picker and a
   "Help for" member picker use `?help_type=` / `?help_by=` / `?help_for=` URL params
   (`helpFiltersFromParams` / `buildHelpParams`). Made by passes that one member as
