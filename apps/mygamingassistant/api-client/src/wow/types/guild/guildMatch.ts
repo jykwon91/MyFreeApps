@@ -1,4 +1,5 @@
 import type { CraftReagent } from "../crafting";
+import type { EnchantApplier } from "./enchantApplier";
 import type { GuildMatchSim } from "./sim/guildMatchSim";
 import type { UpgradeGain } from "./upgradeGain";
 
@@ -41,10 +42,10 @@ export interface GuildMatchWorn {
 
 /** The crafted item or enchant being proposed. */
 export interface GuildMatchProposed {
-  /** The crafting-file spell id. */
+  /** The crafting-file spell id; for a quest or vendor enchant, the spell its item casts. */
   spell: number;
   name: string;
-  /** Null for enchants (they produce no item). */
+  /** Null for an Enchanting enchant (it produces no item). */
   item_id: number | null;
   /** Null for enchants or when the item level is unknown. */
   item_level: number | null;
@@ -63,7 +64,10 @@ export interface GuildMatchProposed {
  */
 export interface GuildMatch {
   type: GuildMatchType;
-  crafter: GuildMatchCrafter;
+  /** Null for a quest or vendor enchant, and for a kit nobody in the guild makes. */
+  crafter: GuildMatchCrafter | null;
+  /** The kit or quest / vendor item proposed; null for a recipe craft. */
+  applier: EnchantApplier | null;
   beneficiary: GuildMatchBeneficiary;
   slot: GuildMatchSlot;
   /** Null when the slot is empty (only a simulated match offers something for one). */

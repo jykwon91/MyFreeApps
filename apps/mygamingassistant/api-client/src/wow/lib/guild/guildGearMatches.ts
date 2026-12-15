@@ -51,6 +51,7 @@ import type { GuildHelpEquippedItem } from "../../types/guild/guildHelpEquippedI
 import type { GuildHelpMode } from "../../types/guild/guildHelpMode";
 import type { GuildHelpMember } from "../../types/guild/guildHelpMember";
 import type { MemberScorer } from "../../types/guild/memberScorer";
+import type { GuildCraftedMatch } from "../../types/guild/guildCraftedMatch";
 import type { GuildMatch } from "../../types/guild/guildMatch";
 import type { GuildSlotOptions } from "../../types/guild/guildSlotOptions";
 import type { UpgradeGain } from "../../types/guild/upgradeGain";
@@ -110,7 +111,7 @@ function canEquipInBlizzardSlot(
  * Orders two options for the same slot, best first: a bigger upgrade; on a tie, one the member can make
  * themselves; then the alphabetically first crafter, so the pick never depends on roster order.
  */
-function compareOptions(a: GuildMatch, b: GuildMatch): number {
+function compareOptions(a: GuildCraftedMatch, b: GuildCraftedMatch): number {
   const gain = (b.upgrade?.points ?? 0) - (a.upgrade?.points ?? 0);
   if (gain !== 0) return gain;
   const aSelf = a.crafter.slug === a.beneficiary.slug;
@@ -183,7 +184,7 @@ export function rankGearOptions(
   }
 
   // Key: "beneficiary_slug|blizzard_slot" → every upgrade option found for it.
-  const options = new Map<string, GuildMatch[]>();
+  const options = new Map<string, GuildCraftedMatch[]>();
 
   for (const crafter of crafters) {
     // Build a lookup of which professions this crafter has.
@@ -259,6 +260,7 @@ export function rankGearOptions(
           slotOptions.push({
             type: "gear",
             crafter: matchCrafter,
+            applier: null,
             beneficiary: beneficiaryFor(beneficiary),
             slot: { blizzard_slot: blizzardSlot, slot_label: blizzardSlotLabel(blizzardSlot) },
             worn: { item_id: worn.item_id, name: worn.name, item_level: worn.item_level },

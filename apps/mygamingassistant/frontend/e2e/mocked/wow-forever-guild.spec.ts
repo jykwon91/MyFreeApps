@@ -1068,11 +1068,12 @@ test("help tab: never offers a Warlock a Strength enchant, but does a Warrior", 
   }));
   await page.goto("/wow-forever/topdeadcenter?tab=help");
 
-  const card = page.getByTestId("guild-match-card");
-  await expect(card).toHaveCount(1, { timeout: 10_000 });
-  await expect(card).toContainText("Tank");
-  await expect(card).toContainText("Enchant Gloves - Strength");
-  await expect(card).not.toContainText("Jason");
+  // Both can take an armor kit on their gloves; only the Warrior's card offers the Strength enchant.
+  const cards = page.getByTestId("guild-match-card");
+  await expect(cards).toHaveCount(2, { timeout: 10_000 });
+  await expect(cards.filter({ hasText: "Tank" })).toContainText("Enchant Gloves - Strength");
+  await expect(cards.filter({ hasText: "Jason" })).toContainText("Armor Kit");
+  await expect(cards.filter({ hasText: "Jason" })).not.toContainText("Enchant Gloves - Strength");
 });
 
 test("help tab: shows enchant matches, type chips filter, member picker filters, URL params preserved", async ({ page }) => {
@@ -1633,4 +1634,40 @@ test("help tab: results that fail to load leave the quick picks, with a retry", 
 
   await expect(page.getByTestId("help-sim-error")).toContainText("Couldn't load simulation results", { timeout: 20_000 });
   await expect(page.getByTestId("guild-match-card")).toHaveCount(1);
+});
+
+test("help tab: kits and quest enchants say who or where, and a slot with nothing says why, at phone width", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  const worn = (slot: string, item_id: number) => ({
+    slot, item_id, name: `Worn ${slot}`, item_level: 60, inventory_type: slot, enchantments: [], permanently_enchanted: false,
+  });
+  await stubAll(page);
+  await page.route(HELP_PATTERN, (route) => json(route, {
+    members: [{
+      slug: "lock", name: "Lock", surname: "", class_name: "Warlock", level: 60,
+      equipped: [worn("HEAD", 1), worn("HANDS", 2), worn("NECK", 3)],
+      recipe_ability_ids: [], professions: [], professions_known: true, talents: [{ tree_id: 355, points: 31 }],
+    }],
+  }));
+  await page.goto("/wow-forever/topdeadcenter?tab=help");
+
+  const cards = page.getByTestId("guild-match-card");
+  await expect(cards).toHaveCount(2, { timeout: 10_000 });
+  const head = cards.filter({ hasText: "Hoodoo Hex" });
+  await expect(head.getByRole("group", { name: "Best", exact: true }).getByTestId("guild-match-unconfirmed")).toHaveText(
+    "Availability in Forever not confirmed",
+  );
+  const arcanum = head.getByRole("group", { name: "2nd best" });
+  await expect(arcanum).toContainText("Arcanum of Focus");
+  await expect(arcanum.getByTestId("guild-match-source")).toHaveText("Quest from Lorekeeper Lydros (Dire Maul)");
+  await arcanum.getByRole("button", { name: "Show materials" }).click();
+  await expect(arcanum.getByRole("list", { name: "Reagents for Arcanum of Focus" }).getByRole("listitem")).toHaveCount(4);
+
+  const gloves = cards.filter({ hasText: "Mystic Rugged Armor Kit" });
+  await expect(gloves.getByRole("group", { name: "Best", exact: true }).getByTestId("guild-match-nobody")).toHaveText(
+    "Nobody in the guild makes this - buy the kit or find a crafter",
+  );
+
+  await expect(page.getByTestId("help-empty-slots")).toContainText("Nobody in the guild makes one that helps");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });

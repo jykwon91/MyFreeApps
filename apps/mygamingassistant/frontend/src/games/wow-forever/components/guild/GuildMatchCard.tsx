@@ -4,6 +4,7 @@ import GuildSimAssumptions from "@/games/wow-forever/components/guild/GuildSimAs
 import GuildSimNotCompared from "@/games/wow-forever/components/guild/GuildSimNotCompared";
 import GuildMemberLink from "@/games/wow-forever/components/guild/GuildMemberLink";
 import ItemNameLink from "@/games/wow-forever/components/itemPages/ItemNameLink";
+import { ENCHANT_APPLIER_TEXT } from "@mygamingassistant/api-client/wow/data/guild/enchantApplierConfig";
 import { GUILD_HELP_TEXT, HELP_KIND_LABELS } from "@mygamingassistant/api-client/wow/data/guild/guildHelpConfig";
 import { GUILD_SIM_TEXT } from "@mygamingassistant/api-client/wow/data/guild/guildSimConfig";
 import { simSourceNames } from "@mygamingassistant/api-client/wow/lib/guild/sim/simSourceNames";
@@ -16,9 +17,9 @@ interface GuildMatchCardProps {
   prices: AuctionPrices | null | undefined;
 }
 
-/** One member's slot: who it is and what they wear, then the best and second best things to make for it. */
+/** One member's slot: who it is and what they wear, then the best and second best things for it. */
 export default function GuildMatchCard({ pick, prices }: GuildMatchCardProps) {
-  const { best, second, sameGain } = pick;
+  const { best, second, sameGain, notSimulated = [] } = pick;
   const { beneficiary, slot, worn, type } = best;
   const KindIcon = type === "gear" ? Shirt : Sparkles;
 
@@ -75,6 +76,11 @@ export default function GuildMatchCard({ pick, prices }: GuildMatchCardProps) {
       ) : (
         <p className="border-t pt-2 text-sm text-muted-foreground" data-testid="guild-match-no-second">
           {GUILD_HELP_TEXT.noOtherOption}
+        </p>
+      )}
+      {notSimulated.length > 0 && (
+        <p className="text-xs text-muted-foreground" data-testid="guild-match-not-simulated">
+          {ENCHANT_APPLIER_TEXT.notSimulated}: {notSimulated.join(", ")}
         </p>
       )}
       {best.sim && <GuildSimNotCompared label={GUILD_SIM_TEXT.notCompared} crafts={best.sim.notCompared} />}

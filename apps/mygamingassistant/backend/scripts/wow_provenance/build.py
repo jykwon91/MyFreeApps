@@ -75,6 +75,7 @@ UNDECLARED_SOURCES: dict[str, tuple[str, str]] = {
 #: ``table_check`` asked for may be named, so a claim here can't outrun the evidence. A dataset not listed
 #: has no table checked, and its row says so.
 FALLBACK_TABLES: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
+    "guild/enchantAppliers.json": (("Vendor", "NPCVendor"), ()),
     "vendors/classic/vendorSources.json": (("Vendor", "NPCVendor"), ()),
     "raidPrep/classic/sources.json": (("Vendor", "NPCVendor"), ()),
     "food/classic/recipeSources.json": (("Vendor", "NPCVendor"), ()),
