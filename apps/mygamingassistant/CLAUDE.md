@@ -2239,7 +2239,7 @@ route, for the chosen class, spec and faction. Logic in
   says "wasn't found"; an invalid `?prof` is ignored.
 - **Required after any change to an addon in `frontend/addon/<Addon>/`: install it into the
   operator's game yourself** by copying that folder's files into
-  `D:\World of Warcraft\_forever_\Interface\AddOns\<Addon>\` (look at the installed
+  `<game root>\_forever_\Interface\AddOns\<Addon>\` (Mac: `/Applications/World of Warcraft/_forever_/Interface/AddOns/`; Windows PC: `D:\World of Warcraft\_forever_\Interface\AddOns\`; `scripts/agent/install-wow-addons.sh` picks the right one; look at the installed
   `## Version` first). Never hand the operator "download and unzip" steps. MGA Prices is the
   exception: its repo `Data.lua` is an empty stand-in, so copy only `MGAPrices.lua`/`.toc` and keep
   the installed `Data.lua`. Then tell the operator: a new or removed file in the `.toc` needs a

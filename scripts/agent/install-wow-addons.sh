@@ -11,9 +11,17 @@
 #
 #   scripts/agent/install-wow-addons.sh [Addon ...]        (default: every addon)
 #   WOW_ADDONS=<AddOns dir>  REF=<git ref>  to override.
+# Default AddOns folder: macOS /Applications/World of Warcraft/_forever_/..., Windows (Git Bash)
+# /d/World of Warcraft/_forever_/... (same roots as backend/scripts/wow_client_paths.py).
 set -euo pipefail
 
-addons_dir="${WOW_ADDONS:-/d/World of Warcraft/_forever_/Interface/AddOns}"
+case "$(uname -s)" in
+  Darwin) default_addons="/Applications/World of Warcraft/_forever_/Interface/AddOns" ;;
+  MINGW* | MSYS* | CYGWIN*) default_addons="/d/World of Warcraft/_forever_/Interface/AddOns" ;;
+  *) default_addons="" ;;
+esac
+addons_dir="${WOW_ADDONS:-$default_addons}"
+[ -n "$addons_dir" ] || { echo "no default AddOns folder on $(uname -s); set WOW_ADDONS" >&2; exit 1; }
 ref="${REF:-origin/main}"
 src="apps/mygamingassistant/frontend/addon"
 root="$(git rev-parse --show-toplevel)"
