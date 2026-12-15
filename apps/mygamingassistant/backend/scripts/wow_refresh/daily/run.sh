@@ -7,6 +7,7 @@
 #   run.sh --repo <MyFreeApps checkout> [--model sonnet] [--state-dir DIR] [--timeout-minutes 210] [--dry-run]
 # --dry-run does the setup and cleanup and runs `check` instead of starting Claude.
 
+ORIGINAL_ARGS=("$@")
 REPO=''
 MODEL='sonnet'
 STATE_DIR="$HOME/Library/Application Support/MGAWowRefresh"
@@ -27,7 +28,7 @@ if [ -z "$REPO" ]; then echo "--repo <MyFreeApps checkout> is required." >&2; ex
 
 # Keep the Mac awake for the length of the run (launchd agents start with a bare PATH, set below).
 if [ -z "$MGA_CAFFEINATED" ] && command -v caffeinate > /dev/null 2>&1; then
-    MGA_CAFFEINATED=1 exec caffeinate -i "$0" "$@"
+    MGA_CAFFEINATED=1 exec caffeinate -i "$0" "${ORIGINAL_ARGS[@]}"
 fi
 export PATH="$HOME/.local/bin:$HOME/.claude/local:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:$PATH"
 
