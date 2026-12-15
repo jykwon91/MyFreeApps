@@ -15,6 +15,8 @@ import type { GuildSimMember } from "../../../types/guild/sim/guildSimMember";
 import type { GuildSimOption } from "../../../types/guild/sim/guildSimOption";
 import type { SimMemberNote } from "../../../types/guild/sim/simMemberNote";
 import type { SimNotComparedCraft } from "../../../types/guild/sim/simNotComparedCraft";
+import type { SimResistanceChange } from "../../../types/guild/sim/simResistanceChange";
+import type { SimResistSchool } from "../../../types/guild/sim/simResistSchool";
 import type { SimUncomparedCraft } from "../../../types/guild/sim/simUncomparedCraft";
 
 /** The wearer first, then the highest skill, then a stable order. */
@@ -47,6 +49,7 @@ function toMatch(
   itemsById: ReadonlyMap<number, ClientItem>,
   stored: Pick<GuildSimMember, "not_counted">,
   notCompared: SimNotComparedCraft[],
+  resist: Omit<SimResistanceChange, "after"> | null,
 ): GuildMatch | null {
   const knows = crafters.filter((crafter) => option.crafters.includes(crafter.slug));
   const made = bestCrafter(recipes, knows, member.slug);
@@ -82,6 +85,7 @@ function toMatch(
       wornAssumed: stored.not_counted.assumed,
       memberAssumptions: stored.not_counted.assumptions,
       notCompared,
+      resistance: resist && option.resistance !== null ? { ...resist, after: option.resistance } : null,
     },
   };
 }
@@ -96,10 +100,18 @@ function uncomparedByCard(crafts: readonly SimUncomparedCraft[]) {
   return cards;
 }
 
+/** The results a card list is built from: the usual ranking, or one school's resistance fight. */
+function resultsFor(stored: GuildSimMember, school: SimResistSchool | null) {
+  if (school === null) return { slots: stored.slots, resist: null };
+  const fight = stored.resistance.find((entry) => entry.school === school);
+  return fight ? { slots: fight.slots, resist: { school, worn: fight.worn } } : null;
+}
+
 /**
  * Each simulated member's options as the tab's slots, best first, one group per member, Blizzard slot and
  * type. `crafters` limits whose recipes count, as for quick picks. A main hand holds the sim's one- and
  * two-handed results together. `notes` names the crafts the sim can't run for slots that have no card.
+ * With a `school`, the options are those of its resistance fight, for the members who have one.
  */
 export function simSlotOptions(
   members: readonly GuildHelpMember[],
@@ -107,6 +119,7 @@ export function simSlotOptions(
   craftingFiles: ReadonlyMap<number, Pick<CraftingFile, "recipes">>,
   itemsById: ReadonlyMap<number, ClientItem>,
   crafters: readonly GuildHelpMember[] = members,
+  school: SimResistSchool | null = null,
 ): { enchant: GuildSlotOptions[]; gear: GuildSlotOptions[]; notes: SimMemberNote[] } {
   const index = indexRecipes(craftingFiles);
   const chosen = new Set(crafters.map((crafter) => crafter.slug));
@@ -114,13 +127,16 @@ export function simSlotOptions(
   const notes: SimMemberNote[] = [];
   for (const member of members) {
     const stored = simulated.get(member.slug);
-    if (!stored) continue;
+    const results = stored && resultsFor(stored, school);
+    if (!stored || !results) continue;
     const uncompared = new Map<string, SimNotComparedCraft[]>();
-    for (const [card, crafts] of uncomparedByCard(stored.not_counted.crafts)) {
+    // The crafts the sim can't run were never sorted by school, so a resistance fight's cards don't name them.
+    const cantRun = school === null ? stored.not_counted.crafts : [];
+    for (const [card, crafts] of uncomparedByCard(cantRun)) {
       const found = notComparedCrafts(crafts, index, chosen, itemsById);
       if (found.length > 0) uncompared.set(card, found);
     }
-    for (const { slot, options } of stored.slots) {
+    for (const { slot, options } of results.slots) {
       const blizzardSlot = BLIZZARD_SLOT_BY_SIM_SLOT[slot];
       for (const option of options) {
         const recipes =
@@ -128,7 +144,7 @@ export function simSlotOptions(
         const card = `${option.kind === "item" ? "gear" : "enchant"}|${blizzardSlot}`;
         const match =
           recipes &&
-          toMatch(option, member, blizzardSlot, recipes, crafters, itemsById, stored, uncompared.get(card) ?? []);
+          toMatch(option, member, blizzardSlot, recipes, crafters, itemsById, stored, uncompared.get(card) ?? [], results.resist);
         if (!match) continue;
         const key = `${match.type}|${member.slug}|${blizzardSlot}`;
         const group = groups.get(key) ?? [];

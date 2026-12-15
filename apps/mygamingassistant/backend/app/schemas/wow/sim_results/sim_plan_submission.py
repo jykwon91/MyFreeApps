@@ -18,7 +18,16 @@ class SimPlanSubmission(BaseModel):
     results: list[SimResultSubmission] = Field(max_length=SIM_MAX_RESULTS_PER_MEMBER)
 
     @model_validator(mode="after")
+    def _each_resistance_fight_in_the_baseline(self) -> Self:
+        if self.baseline.metrics is None:
+            return self
+        fights = {metrics.fight for metrics in self.baseline.metrics}
+        if any(r.focus != "pve" and f"resist_{r.focus}" not in fights for r in self.results):
+            raise ValueError("a resistance fight's result needs that fight in the baseline")
+        return self
+
+    @model_validator(mode="after")
     def _each_candidate_once(self) -> Self:
-        if len({(r.slot, r.kind, r.candidate_id) for r in self.results}) != len(self.results):
-            raise ValueError("a candidate is listed twice for one slot")
+        if len({(r.focus, r.slot, r.kind, r.candidate_id) for r in self.results}) != len(self.results):
+            raise ValueError("a candidate is listed twice for one slot and focus")
         return self

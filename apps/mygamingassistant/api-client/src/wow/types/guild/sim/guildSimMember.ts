@@ -1,3 +1,4 @@
+import type { GuildSimResistance } from "./guildSimResistance";
 import type { GuildSimSlot } from "./guildSimSlot";
 import type { SimAbilityGap } from "./simAbilityGap";
 import type { SimAssumedEffect } from "./simAssumedEffect";
@@ -17,4 +18,6 @@ export interface GuildSimMember {
     assumptions: string[];
   };
   slots: GuildSimSlot[];
+  /** Each school's resistance fight the member has results for, judged apart from `slots`. */
+  resistance: GuildSimResistance[];
 }

@@ -1,7 +1,7 @@
 import { fightSection, withSection } from '../profiles/aplSections';
 import { petDamageMultiplierFor } from '../game/racials';
 import { withStartAutoAttack } from '../profiles/rotation';
-import type { AuraDefinition, Combatant, SimulationConfig, SimulationContext } from '../engine';
+import type { AuraDefinition, Combatant, Reaction, SimulationConfig, SimulationContext } from '../engine';
 import { FOREVER_THREAT_RULES } from '../game/combat/threat';
 import { spellResistanceConstant } from '../game/combat/spellResistance';
 import { runPrecombat, seconds } from '../engine';
@@ -56,6 +56,17 @@ import {
 export const FIGHT_DURATION_VARIANCE = 0.05;
 
 /**
+ * MGA: what an encounter built on this one adds to the player (the sim's resistance fights,
+ * `../../../../src/resist/`). Nothing by default, so every other fight is unchanged.
+ */
+export interface PlayerAdditions {
+  /** The assumed healer and the revive, whether or not the target swings. */
+  readonly healedAndRevived?: boolean;
+  /** More reactions, after the player's own: built for each fight, as their state is per fight. */
+  readonly reactions?: () => readonly Reaction[];
+}
+
+/**
  * Build a runnable simulation config from a character profile.
  *
  * This is the seam between profile data (human-facing, in seconds, JSON-safe)
@@ -65,6 +76,7 @@ export const FIGHT_DURATION_VARIANCE = 0.05;
 export function trainingDummyEncounter(
   given: CharacterProfile,
   seed: number = given.simulation.seed,
+  additions: PlayerAdditions = {},
 ): SimulationConfig {
   /*
    * WHICH APL SECTION THIS FIGHT RUNS (round 64): Multi Target with more than
@@ -226,7 +238,7 @@ export function trainingDummyEncounter(
      * ------------------------------------------------------------------------
      */
     createCombatants: () => {
-      const player = createPlayerFor(profile, buffs);
+      const player = createPlayerFor(profile, buffs, {}, additions);
       const pet = petFor(profile, player);
       const targets = route ? dungeonRouteTargets(profile) : createTargetsFor(profile);
       return [player, ...(pet ? [pet] : []), ...targets];
@@ -343,6 +355,7 @@ export function createPlayerFor(
    * the healer is the one being simulated.
    */
   overrides: Partial<Parameters<typeof createPlayer>[0]> = {},
+  additions: PlayerAdditions = {},
 ): Combatant {
   // MGA: what the gear does beyond its stats, built fresh like the rest (an internal cooldown is per fight).
   const gear = gearEffectsFor(
@@ -405,8 +418,8 @@ export function createPlayerFor(
      * with nothing to heal is noise and a revive with nothing to revive
      * from is dead code.
      */
-    externalHealing: profile.encounter.targetAttacks,
-    revivesOnDeath: profile.encounter.targetAttacks,
+    externalHealing: profile.encounter.targetAttacks || additions.healedAndRevived === true,
+    revivesOnDeath: profile.encounter.targetAttacks || additions.healedAndRevived === true,
     /*
      * WINDFURY AND ANYTHING ELSE THE RAID PROCS. A character standing
      * alone has none of these, which is why they arrive from the encounter
@@ -439,6 +452,7 @@ export function createPlayerFor(
         ]),
       ]),
       ...gear.reactions,
+      ...(additions.reactions?.() ?? []),
     ],
     extraCastReactions: [
       ...builtReactions.flatMap((built) => (built.cast ? [built.cast] : [])),

@@ -1613,7 +1613,7 @@ function simResults() {
   });
   return {
     members: [{
-      slug: "tailor", mode: "dps", preset_id: "made-up", computed_at: at, metrics: [],
+      slug: "tailor", mode: "dps", preset_id: "made-up", computed_at: at, metrics: [], resistance: [],
       not_counted: {
         worn: [], abilities: [],
         assumed: [{

@@ -1,9 +1,10 @@
 /**
  * "Help each other" tab: finds enchant and gear-upgrade opportunities between
  * guild members. Quick picks are computed client-side from stored sheets; in PvE,
- * a level-60 member with complete stored simulation results is ranked by those.
+ * a level-60 member with complete stored simulation results is ranked by those,
+ * and their resistance fights follow in a section of their own.
  */
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import LoadErrorRetry from "@/components/game/LoadErrorRetry";
 import GuildHelpFilterBar from "@/games/wow-forever/components/guild/GuildHelpFilterBar";
 import GuildSimError from "@/games/wow-forever/components/guild/GuildSimError";
@@ -11,6 +12,8 @@ import GuildSimNotes from "@/games/wow-forever/components/guild/GuildSimNotes";
 import GuildHelpSkeleton from "@/games/wow-forever/components/guild/GuildHelpSkeleton";
 import GuildMatchCardsSkeleton from "@/games/wow-forever/components/guild/GuildMatchCardsSkeleton";
 import GuildMatchCard from "@/games/wow-forever/components/guild/GuildMatchCard";
+import GuildResistSection from "@/games/wow-forever/components/guild/GuildResistSection";
+import GuildResistSkeleton from "@/games/wow-forever/components/guild/GuildResistSkeleton";
 import { GUILD_HELP_PROBLEM, GUILD_HELP_TEXT, NO_HELP_ITEMS } from "@mygamingassistant/api-client/wow/data/guild/guildHelpConfig";
 import { GUILD_SIM_TEXT } from "@mygamingassistant/api-client/wow/data/guild/guildSimConfig";
 import { COPPER_PER_GOLD } from "@mygamingassistant/api-client/wow/crafting/matPrices";
@@ -102,15 +105,16 @@ export default function GuildHelpTab({ slug }: GuildHelpTabProps) {
   else if (pricesState.status === LOAD_STATUS.error) priceState = "unavailable";
   const capCopper = maxCostGold === null || priceState !== "ready" ? null : maxCostGold * COPPER_PER_GOLD;
 
+  const keep = useCallback((slot: GuildSlotOptions): boolean => {
+    const m = slot.options[0];
+    if (type !== "all" && m.type !== type) return false;
+    if (forSlug !== null && m.beneficiary.slug !== forSlug) return false;
+    if (maxLevelOnly && m.beneficiary.level < MAX_LEVEL) return false;
+    return true;
+  }, [type, forSlug, maxLevelOnly]);
+  const costOf = useCallback((m: GuildMatch) => matchReagentCost(m, prices), [prices]);
+
   const selection = useMemo<GuildHelpSelection>(() => {
-    const keep = (slot: GuildSlotOptions): boolean => {
-      const m = slot.options[0];
-      if (type !== "all" && m.type !== type) return false;
-      if (forSlug !== null && m.beneficiary.slug !== forSlug) return false;
-      if (maxLevelOnly && m.beneficiary.level < MAX_LEVEL) return false;
-      return true;
-    };
-    const costOf = (m: GuildMatch) => matchReagentCost(m, prices);
     const enchants = selectHelpMatches(slots.enchant.filter(keep), costOf, capCopper);
     const gear = selectHelpMatches(slots.gear.filter(keep), costOf, capCopper, compareGearMatches);
     return {
@@ -118,7 +122,7 @@ export default function GuildHelpTab({ slug }: GuildHelpTabProps) {
       slotCount: enchants.slotCount + gear.slotCount,
       hiddenUnknownPrice: enchants.hiddenUnknownPrice + gear.hiddenUnknownPrice,
     };
-  }, [slots, type, forSlug, maxLevelOnly, capCopper, prices]);
+  }, [slots, keep, costOf, capCopper]);
   const filtered = selection.picks;
 
   if (helpQuery.isError) {
@@ -136,7 +140,12 @@ export default function GuildHelpTab({ slug }: GuildHelpTabProps) {
     (isReady && (itemsState.status === "loading" || gearData.status === "loading"));
 
   if (isLoading) {
-    return <GuildHelpSkeleton />;
+    return (
+      <div className="space-y-4">
+        <GuildHelpSkeleton />
+        {mode === "pve" && <GuildResistSkeleton />}
+      </div>
+    );
   }
 
   const capLoading = maxCostGold !== null && priceState === "loading";
@@ -147,54 +156,71 @@ export default function GuildHelpTab({ slug }: GuildHelpTabProps) {
   if (totalSlots === 0) emptyText = crafterName ? GUILD_HELP_TEXT.madeByNone(crafterName) : GUILD_HELP_TEXT.noneAtAll;
 
   return (
-    <section className="space-y-4 rounded-xl border bg-card/50 p-3 sm:p-4" aria-label="Help each other">
-      <h2 className="text-lg font-semibold">Help each other</h2>
-      <GuildHelpFilterBar
-        members={members}
-        filters={filters}
-        onChange={update}
-        priceState={priceState}
-        hiddenUnknownPrice={selection.hiddenUnknownPrice}
-        onRetryPrices={pricesState.retry}
-      />
-      <p className="text-sm text-muted-foreground" data-testid="help-weights-note">
-        {GUILD_HELP_TEXT.weightsNote[mode]}
-        {sim.simulated.size > 0 && ` ${GUILD_SIM_TEXT.explainer}`}
-      </p>
-      {mode === "pve" && simQuery.isError && <GuildSimError onRetry={simQuery.refetch} retrying={simQuery.isFetching} />}
-      <GuildSimNotes
-        notes={forSlug === null ? slots.notes : slots.notes.filter((note) => note.slug === forSlug)}
-        members={members}
-      />
-      {crafterName && filtered.length > 0 && !capLoading && (
-        <p className="text-sm font-medium" data-testid="help-made-by-summary">
-          {GUILD_HELP_TEXT.madeBySummary(crafterName, helped)}
+    <div className="space-y-4">
+      <section className="space-y-4 rounded-xl border bg-card/50 p-3 sm:p-4" aria-label="Help each other">
+        <h2 className="text-lg font-semibold">Help each other</h2>
+        <GuildHelpFilterBar
+          members={members}
+          filters={filters}
+          onChange={update}
+          priceState={priceState}
+          hiddenUnknownPrice={selection.hiddenUnknownPrice}
+          onRetryPrices={pricesState.retry}
+        />
+        <p className="text-sm text-muted-foreground" data-testid="help-weights-note">
+          {GUILD_HELP_TEXT.weightsNote[mode]}
+          {sim.simulated.size > 0 && ` ${GUILD_SIM_TEXT.explainer}`}
         </p>
+        {mode === "pve" && simQuery.isError && <GuildSimError onRetry={simQuery.refetch} retrying={simQuery.isFetching} />}
+        <GuildSimNotes
+          notes={forSlug === null ? slots.notes : slots.notes.filter((note) => note.slug === forSlug)}
+          members={members}
+        />
+        {crafterName && filtered.length > 0 && !capLoading && (
+          <p className="text-sm font-medium" data-testid="help-made-by-summary">
+            {GUILD_HELP_TEXT.madeBySummary(crafterName, helped)}
+          </p>
+        )}
+        {maxCostGold !== null && priceState === "unavailable" && (
+          <p className="text-sm font-medium text-amber-700 dark:text-amber-400" data-testid="help-max-cost-unavailable">
+            {GUILD_HELP_TEXT.maxCostPricesUnavailable}
+          </p>
+        )}
+        {capLoading ? (
+          <GuildMatchCardsSkeleton />
+        ) : filtered.length === 0 ? (
+          <p className="py-6 text-center text-sm text-muted-foreground" data-testid="help-empty">
+            {emptyText}
+          </p>
+        ) : (
+          <ul className="space-y-2" aria-label={`${filtered.length} help opportunities`} data-testid="help-match-list">
+            {filtered.map((pick) => (
+              <GuildMatchCard
+                // One card per member, slot and type.
+                key={`${pick.best.type}-${pick.best.beneficiary.slug}-${pick.best.slot.blizzard_slot}`}
+                pick={pick}
+                prices={prices ?? undefined}
+                limitGold={capCopper === null ? null : maxCostGold}
+              />
+            ))}
+          </ul>
+        )}
+      </section>
+      {mode === "pve" && simQuery.isSuccess && craftingState.files !== null && (
+        <GuildResistSection
+          members={members}
+          simulated={sim.simulated}
+          craftingFiles={craftingState.files}
+          itemsById={itemsState.status === "ready" ? itemsState.list.byId : NO_HELP_ITEMS}
+          crafters={crafters}
+          keep={keep}
+          costOf={costOf}
+          capCopper={capCopper}
+          limitGold={capCopper === null ? null : maxCostGold}
+          capLoading={capLoading}
+          prices={prices ?? undefined}
+        />
       )}
-      {maxCostGold !== null && priceState === "unavailable" && (
-        <p className="text-sm font-medium text-amber-700 dark:text-amber-400" data-testid="help-max-cost-unavailable">
-          {GUILD_HELP_TEXT.maxCostPricesUnavailable}
-        </p>
-      )}
-      {capLoading ? (
-        <GuildMatchCardsSkeleton />
-      ) : filtered.length === 0 ? (
-        <p className="py-6 text-center text-sm text-muted-foreground" data-testid="help-empty">
-          {emptyText}
-        </p>
-      ) : (
-        <ul className="space-y-2" aria-label={`${filtered.length} help opportunities`} data-testid="help-match-list">
-          {filtered.map((pick) => (
-            <GuildMatchCard
-              // One card per member, slot and type.
-              key={`${pick.best.type}-${pick.best.beneficiary.slug}-${pick.best.slot.blizzard_slot}`}
-              pick={pick}
-              prices={prices ?? undefined}
-              limitGold={capCopper === null ? null : maxCostGold}
-            />
-          ))}
-        </ul>
-      )}
-    </section>
+    </div>
   );
 }

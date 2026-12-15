@@ -1,0 +1,100 @@
+{
+  "about": "The resistance fights the guild sim runs (apps/mygamingassistant/sim/src/resist) and the Help tab describes. One source for both: change a number here and the next sim run redoes these fights. Spell numbers are the WoW Forever client's (wago.tools DB2, branch wowf, build 1.60.1.71346: SpellEffect EffectBasePointsF, a range of base x (1 +/- Variance / 2), and EffectAuraPeriod); each agrees with Classic's server data (cmangos/classic-db spell_template).",
+  "clientBuild": "1.60.1.71346",
+  "assumptions": [
+    "Resistance takes off what Forever's partial-resist rule takes off your spells against creatures: an average share of R / (R + 9 x the caster's level), 567 for a level 63 boss, rolled in 10% steps (the sim's engine, measured from Forever combat logs). Nobody has measured it for a boss's spells against a player.",
+    "Your resistance is what your gear, its enchants and its set bonuses give. Nothing else: no resistance aura, totem, buff or potion, and no racial resistance (Forever's client files hold none).",
+    "An assumed healer keeps you up (a random 500 to 1,500 health a second), and you are stood back up if you die, as in the tank fight.",
+    "The boss's spells always land, never crit, and don't grow as the boss's melee blows do: only resistance takes anything off them."
+  ],
+  "schools": [
+    {
+      "school": "fire",
+      "boss": "Ragnaros",
+      "raid": "Molten Core",
+      "why": "The fire resistance fight: tanks stack it against Elemental Fire, and everyone in reach takes Wrath of Ragnaros.",
+      "hits": [
+        {
+          "spellId": 20566,
+          "name": "Wrath of Ragnaros",
+          "who": "everyone",
+          "min": 1000,
+          "max": 1000,
+          "everySeconds": 25,
+          "firstAtSeconds": 30,
+          "source": "Forever client spell 20566: 1,000 Fire damage (Classic's server data: 1,000).",
+          "cadence": "Every 25 sec, the first at 30 sec: cmangos/mangos-classic boss_ragnaros.cpp (an emulator's reconstruction, not Blizzard's)."
+        },
+        {
+          "spellId": 20564,
+          "name": "Elemental Fire",
+          "who": "tank",
+          "min": 2160,
+          "max": 2640,
+          "onMeleeHit": true,
+          "overTime": { "perTick": 600, "everySeconds": 1, "seconds": 8 },
+          "source": "Forever client spell 20564: 2,160 to 2,640 Fire damage, then 600 every 1 sec for 8 sec (Classic's server data: the same).",
+          "cadence": "On every melee blow that lands: the client's Elemental Fire aura (20563) procs at 101%. A new one replaces the old one's ticks, and each tick is resisted as a damage-over-time tick: against a tenth of your resistance (the engine's rule)."
+        }
+      ],
+      "notes": [
+        "Onyxia's Lair is the one open fire fight on Forever, but its Flame Breath (18435) reads 180 Fire damage in the Forever client against 3,063 to 3,937 in Classic's server data, so it isn't modelled."
+      ]
+    },
+    {
+      "school": "nature",
+      "boss": "Princess Huhuran",
+      "raid": "Ahn'Qiraj Temple",
+      "why": "The nature resistance fight: below 30% health she shoots Poison Bolts at the raid every 2 sec.",
+      "hits": [
+        {
+          "spellId": 26052,
+          "name": "Poison Bolt",
+          "who": "everyone",
+          "min": 1500,
+          "max": 2500,
+          "everySeconds": 2,
+          "firstAtSeconds": 2,
+          "source": "Forever client spell 26052: 1,500 to 2,500 Nature damage (Classic's server data: the same).",
+          "cadence": "Every 2 sec: her Berserk (Forever client spell 26068) fires it every 2,000 ms."
+        }
+      ],
+      "notes": [
+        "The whole fight is her Berserk phase, which in the real fight is the last 30% of her health."
+      ]
+    },
+    {
+      "school": "frost",
+      "boss": "Sapphiron",
+      "raid": "Naxxramas",
+      "why": "The frost resistance fight: his Frost Aura hits the whole raid every second.",
+      "hits": [
+        {
+          "spellId": 28531,
+          "name": "Frost Aura",
+          "who": "everyone",
+          "min": 600,
+          "max": 600,
+          "everySeconds": 1,
+          "firstAtSeconds": 1,
+          "source": "Forever client spell 28531: \"Deals 600 frost damage a second\" (Classic's server data: 600).",
+          "cadence": "Every 1 sec: the client's tick period for 28531."
+        }
+      ],
+      "notes": [
+        "Each Frost Aura tick counts as a spell hit, so all of your resistance counts against it (the engine counts a tenth of it against a damage-over-time tick)."
+      ]
+    }
+  ],
+  "leftOut": [
+    {
+      "school": "shadow",
+      "reason": "No raid fight that stacks it is settled: Nefarian's Shadow Flame is met with the Onyxia Scale Cloak, not resistance, and the Four Horsemen's shadow tanks aren't confirmed."
+    },
+    {
+      "school": "arcane",
+      "reason": "No raid fight stacks it (Moam in Ahn'Qiraj Ruins is the only one sometimes named)."
+    }
+  ],
+  "forever": "Which of these raids are open on Forever isn't published: only Onyxia's Lair, Hyjal Summit and the Barrow Deeps are known to be open."
+}

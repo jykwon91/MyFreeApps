@@ -11,19 +11,21 @@ from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Integer, String, U
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.core.wow_sim_results import SIM_CANDIDATE_KINDS, SIM_SLOTS, SIM_VERDICTS
+from app.core.wow_sim_results import SIM_CANDIDATE_KINDS, SIM_FOCUSES, SIM_SLOTS, SIM_VERDICTS
 from app.db.base import Base
 
 _SLOT_LIST = ", ".join(f"'{slot}'" for slot in SIM_SLOTS)
 _KIND_LIST = ", ".join(f"'{kind}'" for kind in SIM_CANDIDATE_KINDS)
 _VERDICT_LIST = ", ".join(f"'{verdict}'" for verdict in SIM_VERDICTS)
+_FOCUS_LIST = ", ".join(f"'{focus}'" for focus in SIM_FOCUSES)
 
 
 class WowSimResult(Base):
     __tablename__ = "wow_sim_result"
     __table_args__ = (
-        # One result per change to a member; also the read of a baseline's results.
-        UniqueConstraint("baseline_id", "slot", "kind", "candidate_id", name="uq_wowsimresult_candidate"),
+        # One result per change to a member and focus; also the read of a baseline's results.
+        UniqueConstraint("baseline_id", "focus", "slot", "kind", "candidate_id", name="uq_wowsimresult_candidate"),
+        CheckConstraint(f"focus IN ({_FOCUS_LIST})", name="ck_wowsimresult_focus"),
         CheckConstraint(f"slot IN ({_SLOT_LIST})", name="ck_wowsimresult_slot"),
         CheckConstraint(f"kind IN ({_KIND_LIST})", name="ck_wowsimresult_kind"),
         CheckConstraint(f"verdict IN ({_VERDICT_LIST})", name="ck_wowsimresult_verdict"),
@@ -35,6 +37,8 @@ class WowSimResult(Base):
     baseline_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("wow_sim_baseline.id", ondelete="CASCADE"), nullable=False,
     )
+    # ``pve``: the role's usual fights. A school: that school's resistance fight.
+    focus: Mapped[str] = mapped_column(String(8), nullable=False, default="pve", server_default="pve")
     slot: Mapped[str] = mapped_column(String(10), nullable=False)
     kind: Mapped[str] = mapped_column(String(8), nullable=False)
     # The item id or the engine's enchant id, by ``kind``.
@@ -50,6 +54,8 @@ class WowSimResult(Base):
     metrics: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, nullable=False)
     # Effects the engine leaves out of the new and old item, and assumptions (``SimNotCounted``).
     not_counted: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    # In a resistance fight: the member's resistance to its school with the change made.
+    resistance: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     cache_key: Mapped[str] = mapped_column(String(64), nullable=False)
     computed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     created_at: Mapped[datetime] = mapped_column(

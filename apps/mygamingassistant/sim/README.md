@@ -78,6 +78,26 @@ An enchanting recipe puts on the engine's enchant `src/config/craftedEnchants.ts
 lists for it, or else the client enchant its spell applies; it is only offered when
 the sim models all of that enchant (a line an irrelevance rule matches, or a gear effect rule models, aside).
 
+### Resistance fights
+
+The usual ranking leaves resistance out (it can't change the default boss fight).
+Each school with a raid fight that stacks it gets a fight of its own, judged
+apart: fire (Ragnaros), nature (Princess Huhuran) and frost (Sapphiron). The
+fights, every spell's damage and timing with its source, what they assume and why
+shadow and arcane are left out are in
+`../api-client/src/wow/data/guild/resistFights.json`, which the website shows as
+they are. `src/resist/resistEncounter.ts` adds the boss's spells to the training
+dummy fight through the engine's `PlayerAdditions` (`vendor/.../patches/0005`):
+an assumed healer and revive, as in the tank fight, so every member's survival
+can be measured.
+
+Only crafts that raise the member's resistance to the school are tried, and a school with none isn't run. A fight's boss spells are part of its jobs' cache keys, so changing one in the JSON redoes that fight. A DPS is
+judged on survival and DPS, a tank on survival and threat, and a healer on
+survival and on its two healing fights, all in the resistance fight's numbers
+(`judge.ts`); the verdicts are the same as above, so a tank's survival gain that
+costs threat is a trade-off. Each result carries the resistance it gives
+(`resistance`), and the baseline the member's worn resistance.
+
 ### Fetching and uploading
 
 ```bash
@@ -119,6 +139,15 @@ One job on one thread (Windows PC, 16 cores / 32 threads): about 5 s for a DPS,
 3.5 s for a tank and 6.5 s per healer fight at 3000 iterations; carrying one on to
 10000 takes about 14 s more. With 16 threads busy each job takes about twice as
 long, and 16 threads finished 121 jobs as fast as 31 did (about 100 s).
+
+The resistance fights cost about as much per job as the default fight (one thread,
+3000 iterations: 4 to 5 s for an Arms warrior, 6.5 to 7 s for a Protection
+warrior, 3.5 to 4.5 s for a Holy priest) and add about 18% more jobs: a guild
+knowing every recipe has 169 resistance candidates for a DPS against 957 for the
+usual ranking. Measured at a tenth of the iterations, a full redo adds about 18
+thread-minutes per DPS and about 55 per tank (survival is noisy, so more of a
+tank's jobs are carried on to 10000); healers' healing fights are shared with
+the usual ranking's. On a night with nothing changed it adds nothing.
 
 ## Items
 

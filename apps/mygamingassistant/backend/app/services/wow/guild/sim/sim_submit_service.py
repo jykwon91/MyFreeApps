@@ -23,13 +23,14 @@ from app.models.wow.sim_result import WowSimResult
 from app.repositories.wow import guild_repo, sim_baseline_repo, sim_result_repo
 from app.schemas.wow.sim_results.sim_member_submission import SimMemberSubmission
 from app.schemas.wow.sim_results.sim_plan_submission import SimPlanSubmission
+from app.schemas.wow.sim_results.sim_result_submission import SimResultSubmission
 from app.schemas.wow.sim_results.sim_submission_response import SimSubmissionResponse
 from app.services.wow.guild.sim import current_members
 from app.services.wow.guild.sim.sim_result_mapper import apply_baseline, apply_result
 from app.services.wow.guild.sim.sim_submission_error import SimSubmissionError
 
-# What one result is of: slot, kind, item or enchant id.
-_Candidate = tuple[str, str, int]
+# What one result is of: focus, slot, kind, item or enchant id.
+_Candidate = tuple[str, str, str, int]
 
 
 async def submit(slug: str, submission: SimMemberSubmission) -> SimSubmissionResponse:
@@ -51,7 +52,7 @@ async def submit(slug: str, submission: SimMemberSubmission) -> SimSubmissionRes
         # A row from another guild or an older sheet is replaced, not built on.
         usable = baseline is not None and (baseline.guild_id, baseline.sheet_hash) == (guild.id, member.sheet_hash)
         rows = await sim_result_repo.for_baselines(db, [baseline.id]) if baseline is not None else []
-        stored = {(row.slot, row.kind, row.candidate_id): row for row in rows} if usable else {}
+        stored = {_candidate_of(row): row for row in rows} if usable else {}
         if submission.plan is not None:
             _check_cache_keys(submission.plan, baseline if usable else None, stored)
 
@@ -70,6 +71,10 @@ async def submit(slug: str, submission: SimMemberSubmission) -> SimSubmissionRes
         )
 
 
+def _candidate_of(result: WowSimResult | SimResultSubmission) -> _Candidate:
+    return result.focus, result.slot, result.kind, result.candidate_id
+
+
 def _check_cache_keys(
     plan: SimPlanSubmission, baseline: WowSimBaseline | None, stored: dict[_Candidate, WowSimResult],
 ) -> None:
@@ -79,7 +84,7 @@ def _check_cache_keys(
     for result in plan.results:
         if result.outcome is not None:
             continue
-        row = stored.get((result.slot, result.kind, result.candidate_id))
+        row = stored.get(_candidate_of(result))
         if row is None or row.cache_key != result.cache_key:
             raise SimSubmissionError(SIM_UNKNOWN_CACHE_KEY)
 
@@ -112,10 +117,11 @@ async def _store(
     left = dict(stored)
     computed = 0
     for result in plan.results:
-        row = left.pop((result.slot, result.kind, result.candidate_id), None)
+        row = left.pop(_candidate_of(result), None)
         if row is None:
             row = WowSimResult(
-                baseline_id=baseline.id, slot=result.slot, kind=result.kind, candidate_id=result.candidate_id,
+                baseline_id=baseline.id, focus=result.focus, slot=result.slot, kind=result.kind,
+                candidate_id=result.candidate_id,
             )
             sim_result_repo.add(db, row)
         computed += result.outcome is not None
