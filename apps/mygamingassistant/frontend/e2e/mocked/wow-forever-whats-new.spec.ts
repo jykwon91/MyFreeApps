@@ -7,8 +7,15 @@
 import type { Page } from "@playwright/test";
 import { test, expect } from "@platform/ui/test-support/crashGuard";
 import { stubUnmatchedApi } from "@platform/ui/test-support/mockSession";
+import { readFileSync } from "node:fs";
+import type { DataRefreshRecord } from "@mygamingassistant/api-client/wow/types/whatsNew/dataRefreshRecord";
 import { WHATS_NEW_ENTRIES } from "./fixtures/wowForeverDataCounts";
 
+const DATA_REFRESH = JSON.parse(
+  readFileSync(new URL("../../../api-client/src/wow/data/dataRefresh.json", import.meta.url), "utf-8"),
+) as DataRefreshRecord;
+/** The number after the last dot: "1.60.1.71427" is build 71427. */
+const buildNumber = (build: string) => Number(build.split(".")[3]);
 const VISITS_KEY = "mga.wowForever.pageVisits.v1";
 
 /** A returning player who first came before every What's-new entry and hasn't opened a page since. Set once per test, not per navigation. */
@@ -35,7 +42,14 @@ test("the hub shows the data build and the latest changes", async ({ page }) => 
   await expect(page.getByTestId("wow-data-refresh")).toHaveText(
     /^Game data: patch \d+\.\d+\.\d+ \(build \d+\) · updated [A-Z][a-z]{2} \d{1,2}, \d{4}$/,
   );
-  await expect(page.getByTestId("wow-data-freshness-behind")).toContainText(/A newer Forever build is out: patch \d+\.\d+\.\d+ \(build \d+\), [A-Z][a-z]{2} \d{1,2}, \d{4}\./);
+  // Whether a newer build exists changes with every refresh, so read it from the same record the page does;
+  // the sentence itself is pinned to a fixed record in wowDataFreshness.test.tsx.
+  const behind = page.getByTestId("wow-data-freshness-behind");
+  if (buildNumber(DATA_REFRESH.newestKnownBuild) > buildNumber(DATA_REFRESH.clientBuild)) {
+    await expect(behind).toContainText(/A newer Forever build is out: patch \d+\.\d+\.\d+ \(build \d+\), [A-Z][a-z]{2} \d{1,2}, \d{4}\./);
+  } else {
+    await expect(behind).toHaveCount(0);
+  }
   await expect(page.getByTestId("wow-data-freshness-itemCheck")).toContainText("were checked against Blizzard's Game Data API (build 1.60.1.");
   const whatsNew = page.getByRole("region", { name: "What’s new on this site" });
   await expect(whatsNew.getByRole("listitem")).toHaveCount(5);

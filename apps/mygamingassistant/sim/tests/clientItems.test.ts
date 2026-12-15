@@ -77,7 +77,7 @@ describe('client items', () => {
   });
 
   it('keeps a conditional stat as an effect it reports', () => {
-    expect(ITEMS_BY_ID.get(278449)?.unmodelled.map((effect) => effect.text)).toContain('+21 Attack Power Vs Undead');
+    expect(ITEMS_BY_ID.get(278449)?.unmodelled.map((effect) => effect.text)).toContain('+39 Attack Power Vs Undead');
   });
 
   it('puts every set piece in its client set and leaves its set lines to the set', () => {

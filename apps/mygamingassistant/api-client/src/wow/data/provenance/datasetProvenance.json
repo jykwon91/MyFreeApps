@@ -296,7 +296,7 @@
       "verifiedAgainst": {
         "against": "Blizzard Game Data API, static-forever-us, /data/wow/item/{id}",
         "apiBuild": "1.60.1.70399",
-        "verifiedOn": "2026-12-14",
+        "verifiedOn": "2026-12-15",
         "fields": [
           "name",
           "slot"
@@ -520,7 +520,7 @@
       "verifiedAgainst": {
         "against": "Blizzard Game Data API, static-forever-us, /data/wow/item/{id}",
         "apiBuild": "1.60.1.70399",
-        "verifiedOn": "2026-12-14",
+        "verifiedOn": "2026-12-15",
         "fields": [
           "armor",
           "itemLevel",
@@ -531,7 +531,7 @@
           "stats",
           "weapon"
         ],
-        "checked": 10889
+        "checked": 10605
       }
     },
     {
@@ -544,7 +544,7 @@
       "verifiedAgainst": {
         "against": "Blizzard Game Data API, static-forever-us, /data/wow/item/{id}",
         "apiBuild": "1.60.1.70399",
-        "verifiedOn": "2026-12-14",
+        "verifiedOn": "2026-12-15",
         "fields": [
           "armor",
           "name",
@@ -567,11 +567,11 @@
       "verifiedAgainst": {
         "against": "Blizzard Game Data API, static-forever-us, /data/wow/item/{id}",
         "apiBuild": "1.60.1.70399",
-        "verifiedOn": "2026-12-14",
+        "verifiedOn": "2026-12-15",
         "fields": [
           "price"
         ],
-        "checked": 9682
+        "checked": 9398
       }
     },
     {
@@ -925,7 +925,7 @@
       "verifiedAgainst": {
         "against": "Blizzard Game Data API, static-forever-us, /data/wow/item/{id}",
         "apiBuild": "1.60.1.70399",
-        "verifiedOn": "2026-12-14",
+        "verifiedOn": "2026-12-15",
         "fields": [
           "name"
         ],
@@ -1336,7 +1336,7 @@
       "verifiedAgainst": {
         "against": "Blizzard Game Data API, static-forever-us, /data/wow/item/{id}",
         "apiBuild": "1.60.1.70399",
-        "verifiedOn": "2026-12-14",
+        "verifiedOn": "2026-12-15",
         "fields": [
           "price",
           "reputation"
@@ -1349,7 +1349,7 @@
       "files": 1,
       "source": "verification record",
       "role": "primary",
-      "builtFrom": "1.60.1.70399, 1.60.1.71346",
+      "builtFrom": "1.60.1.70399, 1.60.1.71427",
       "builtFromBasis": "file",
       "verifiedAgainst": null
     },
@@ -1358,7 +1358,7 @@
       "files": 1,
       "source": "verification record",
       "role": "primary",
-      "builtFrom": "1.60.1.70399, 1.60.1.71346",
+      "builtFrom": "1.60.1.70399, 1.60.1.71427",
       "builtFromBasis": "file",
       "verifiedAgainst": null
     },
@@ -1367,7 +1367,7 @@
       "files": 1,
       "source": "verification record",
       "role": "primary",
-      "builtFrom": "1.60.1.70399, 1.60.1.71346",
+      "builtFrom": "1.60.1.70399, 1.60.1.71427",
       "builtFromBasis": "file",
       "verifiedAgainst": null
     },
@@ -1376,7 +1376,7 @@
       "files": 1,
       "source": "verification record",
       "role": "primary",
-      "builtFrom": "1.60.1.70399, 1.60.1.71346",
+      "builtFrom": "1.60.1.70399, 1.60.1.71427",
       "builtFromBasis": "file",
       "verifiedAgainst": null
     },
@@ -1385,7 +1385,7 @@
       "files": 1,
       "source": "verification record",
       "role": "primary",
-      "builtFrom": "1.60.1.70399, 1.60.1.71346",
+      "builtFrom": "1.60.1.70399, 1.60.1.71427",
       "builtFromBasis": "file",
       "verifiedAgainst": null
     },
@@ -1394,7 +1394,7 @@
       "files": 1,
       "source": "verification record",
       "role": "primary",
-      "builtFrom": "1.60.1.70399, 1.60.1.71346",
+      "builtFrom": "1.60.1.70399, 1.60.1.71427",
       "builtFromBasis": "file",
       "verifiedAgainst": null
     },
