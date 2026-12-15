@@ -10,6 +10,7 @@ import RequirementBadge from "@/games/wow-forever/components/shared/RequirementB
 import { GUILD_HELP_SELF_MADE, GUILD_HELP_TEXT } from "@mygamingassistant/api-client/wow/data/guild/guildHelpConfig";
 import { formatCost } from "@mygamingassistant/api-client/wow/crafting/matPrices";
 import { guideProfession } from "@mygamingassistant/api-client/wow/lib/character/characterProfessions";
+import { isSmallGain } from "@mygamingassistant/api-client/wow/lib/guild/isSmallGain";
 import { matchReagentCost } from "@mygamingassistant/api-client/wow/lib/guild/matchReagentCost";
 import { upgradeGainLabel } from "@mygamingassistant/api-client/wow/lib/guild/upgradeGainLabel";
 import { professionIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIcons";
@@ -62,7 +63,13 @@ export default function GuildMatchOptionRow({ match, label, prices, sameGain = f
       </div>
 
       {upgrade && (
-        <span className="inline-block rounded-full bg-emerald-500/15 px-2 py-0.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+        <span
+          className={clsx(
+            "inline-block rounded-full px-2 py-0.5 text-xs font-semibold",
+            isSmallGain(upgrade) ? "bg-muted text-muted-foreground" : "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400",
+          )}
+          data-testid="guild-match-gain"
+        >
           {upgradeGainLabel(upgrade)}
         </span>
       )}

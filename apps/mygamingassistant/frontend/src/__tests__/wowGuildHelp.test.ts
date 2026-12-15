@@ -28,6 +28,7 @@ import { FOREVER_ITEM_SHARDS } from "@mygamingassistant/api-client/wow/data/item
 import { ITEM_BIND } from "@mygamingassistant/api-client/wow/types/itemPages/itemBind";
 import { enchantEffect } from "@mygamingassistant/api-client/wow/lib/guild/enchantEffect";
 import { bestMainStat, mainStatPoint } from "@mygamingassistant/api-client/wow/lib/guild/mainStatPoint";
+import { isSmallGain } from "@mygamingassistant/api-client/wow/lib/guild/isSmallGain";
 import { upgradeGainLabel } from "@mygamingassistant/api-client/wow/lib/guild/upgradeGainLabel";
 import { computeEnchantMatches } from "@mygamingassistant/api-client/wow/lib/guild/guildEnchantMatches";
 import { computeGearMatches, rankGearOptions } from "@mygamingassistant/api-client/wow/lib/guild/guildGearMatches";
@@ -79,6 +80,7 @@ function wristItem(opts: { enchantments?: string[]; inventory_type?: string } = 
     item_level: 10,
     inventory_type: opts.inventory_type ?? "WRIST",
     enchantments: opts.enchantments ?? [],
+    permanently_enchanted: (opts.enchantments ?? []).length > 0,
   };
 }
 
@@ -308,7 +310,7 @@ describe("computeGearMatches", () => {
     const beneficiary = makeMember("beneficiary", {
       class_name: "Mage",
       equipped: [
-        { slot: "WAIST", item_id: 5002, name: "Flimsy Chain Belt", item_level: 1, inventory_type: "WAIST", enchantments: [] },
+        { slot: "WAIST", item_id: 5002, name: "Flimsy Chain Belt", item_level: 1, inventory_type: "WAIST", enchantments: [], permanently_enchanted: false },
       ],
     });
     const craftingFiles = new Map([[TAILORING_SKILL_ID, TAILORING_FILE_SASH]]);
@@ -330,7 +332,7 @@ describe("computeGearMatches", () => {
       recipe_ability_ids: [55423],
       professions: [{ profession_id: TAILORING_SKILL_ID, name: "Tailoring", skill: 100, max_skill: 300 }],
       equipped: [
-        { slot: "WAIST", item_id: 5002, name: "Flimsy Chain Belt", item_level: 1, inventory_type: "WAIST", enchantments: [] },
+        { slot: "WAIST", item_id: 5002, name: "Flimsy Chain Belt", item_level: 1, inventory_type: "WAIST", enchantments: [], permanently_enchanted: false },
       ],
     });
     const craftingFiles = new Map([[TAILORING_SKILL_ID, TAILORING_FILE_SASH]]);
@@ -348,7 +350,7 @@ describe("computeGearMatches", () => {
       professions: [{ profession_id: TAILORING_SKILL_ID, name: "Tailoring", skill: 100, max_skill: 300 }],
       equipped,
     });
-    const worn = [{ slot: "WAIST", item_id: 5002, name: "Flimsy Chain Belt", item_level: 1, inventory_type: "WAIST", enchantments: [] }];
+    const worn = [{ slot: "WAIST", item_id: 5002, name: "Flimsy Chain Belt", item_level: 1, inventory_type: "WAIST", enchantments: [], permanently_enchanted: false }];
     const craftingFiles = new Map([[TAILORING_SKILL_ID, TAILORING_FILE_SASH]]);
     const itemList = makeItemList([MOCK_SASH_MAGE, MOCK_WORN_WAIST]);
     const pairs = (members: GuildHelpMember[]) =>
@@ -359,7 +361,7 @@ describe("computeGearMatches", () => {
   });
 
   it("made by one member: their upgrade shows even where a guild mate would win the tie", () => {
-    const worn = [{ slot: "WAIST", item_id: 5002, name: "Flimsy Chain Belt", item_level: 1, inventory_type: "WAIST", enchantments: [] }];
+    const worn = [{ slot: "WAIST", item_id: 5002, name: "Flimsy Chain Belt", item_level: 1, inventory_type: "WAIST", enchantments: [], permanently_enchanted: false }];
     const tailor = (slug: string) => makeMember(slug, {
       class_name: "Mage",
       recipe_ability_ids: [55423],
@@ -376,7 +378,7 @@ describe("computeGearMatches", () => {
   });
 
   it("two guild mates offering the same upgrade: the alphabetically first, whatever the roster order", () => {
-    const worn = [{ slot: "WAIST", item_id: 5002, name: "Flimsy Chain Belt", item_level: 1, inventory_type: "WAIST", enchantments: [] }];
+    const worn = [{ slot: "WAIST", item_id: 5002, name: "Flimsy Chain Belt", item_level: 1, inventory_type: "WAIST", enchantments: [], permanently_enchanted: false }];
     const tailor = (slug: string) => makeMember(slug, {
       class_name: "Mage",
       recipe_ability_ids: [55423],
@@ -398,7 +400,7 @@ describe("computeGearMatches", () => {
     const beneficiary = makeMember("beneficiary", {
       class_name: "Mage",
       equipped: [
-        { slot: "WAIST", item_id: 5002, name: "Flimsy Chain Belt", item_level: 1, inventory_type: "WAIST", enchantments: [] },
+        { slot: "WAIST", item_id: 5002, name: "Flimsy Chain Belt", item_level: 1, inventory_type: "WAIST", enchantments: [], permanently_enchanted: false },
       ],
     });
     const craftingFiles = new Map([[TAILORING_SKILL_ID, TAILORING_FILE_SASH]]);
@@ -419,7 +421,7 @@ describe("computeGearMatches", () => {
     const beneficiary = makeMember("beneficiary", {
       class_name: "Mage",
       equipped: [
-        { slot: "WAIST", item_id: 5002, name: "Flimsy Chain Belt", item_level: 1, inventory_type: "WAIST", enchantments: [] },
+        { slot: "WAIST", item_id: 5002, name: "Flimsy Chain Belt", item_level: 1, inventory_type: "WAIST", enchantments: [], permanently_enchanted: false },
       ],
     });
     const craftingFiles = new Map([[TAILORING_SKILL_ID, TAILORING_FILE_SASH]]);
@@ -446,7 +448,7 @@ describe("computeGearMatches", () => {
     const mage = makeMember("mage", {
       class_name: "Mage",
       talents: [{ tree_id: 237, points: 31 }],
-      equipped: [{ slot: "WAIST", item_id: 5003, name: "Plain Sash", item_level: 15, inventory_type: "WAIST", enchantments: [] }],
+      equipped: [{ slot: "WAIST", item_id: 5003, name: "Plain Sash", item_level: 15, inventory_type: "WAIST", enchantments: [], permanently_enchanted: false }],
     });
     const matches = computeGearMatches([crafter, mage], new Map([[TAILORING_SKILL_ID, TAILORING_FILE_SASH]]), makeItemList([MOCK_SASH_MAGE, sameButNoSpellPower]), NO_GEAR);
     expect(matches).toHaveLength(1);
@@ -459,7 +461,7 @@ describe("computeGearMatches", () => {
       professions: [{ profession_id: TAILORING_SKILL_ID, name: "Tailoring", skill: 100, max_skill: 300 }],
     });
     const plain: ClientItem = { ...MOCK_SASH_MAGE, id: 5003, name: "Plain Sash", stats: { intellect: 3, stamina: 3 } };
-    const wear = (id: number, name: string) => [{ slot: "WAIST", item_id: id, name, item_level: 1, inventory_type: "WAIST", enchantments: [] }];
+    const wear = (id: number, name: string) => [{ slot: "WAIST", item_id: id, name, item_level: 1, inventory_type: "WAIST", enchantments: [], permanently_enchanted: false }];
     const almost = makeMember("almost", { class_name: "Mage", talents: [{ tree_id: 237, points: 31 }], equipped: wear(5003, "Plain Sash") });
     const bare = makeMember("bare", { class_name: "Mage", talents: [{ tree_id: 237, points: 31 }], equipped: wear(5002, "Flimsy Chain Belt") });
     const matches = computeGearMatches([crafter, almost, bare], new Map([[TAILORING_SKILL_ID, TAILORING_FILE_SASH]]), makeItemList([MOCK_SASH_MAGE, MOCK_WORN_WAIST, plain]), NO_GEAR);
@@ -496,7 +498,7 @@ describe("computeGearMatches", () => {
         { tree_id: 8, points: 5 },
       ],
       equipped: [
-        { slot: "WAIST", item_id: 5002, name: "Flimsy Chain Belt", item_level: 1, inventory_type: "WAIST", enchantments: [] },
+        { slot: "WAIST", item_id: 5002, name: "Flimsy Chain Belt", item_level: 1, inventory_type: "WAIST", enchantments: [], permanently_enchanted: false },
       ],
     });
     const craftingFiles = new Map([[TAILORING_SKILL_ID, TAILORING_FILE_SASH]]);
@@ -516,7 +518,7 @@ describe("computeGearMatches", () => {
       class_name: "Mage",
       talents: null, // never fetched — leveling fallback path
       equipped: [
-        { slot: "WAIST", item_id: 5002, name: "Flimsy Chain Belt", item_level: 1, inventory_type: "WAIST", enchantments: [] },
+        { slot: "WAIST", item_id: 5002, name: "Flimsy Chain Belt", item_level: 1, inventory_type: "WAIST", enchantments: [], permanently_enchanted: false },
       ],
     });
     const craftingFiles = new Map([[TAILORING_SKILL_ID, TAILORING_FILE_SASH]]);
@@ -561,6 +563,13 @@ describe("enchantEffect", () => {
     expect(enchantEffect("Permanently enchant a cloak to give a 1% chance to dodge.")?.stats).toEqual({ dodge_pct: 1 });
   });
 
+  it("reads haste as attack and casting speed both, but never movement speed", () => {
+    expect(enchantEffect("Permanently enchant gloves to grant a +1% attack and casting speed bonus.")?.stats)
+      .toEqual({ haste_pct: 1, spell_haste_pct: 1 });
+    expect(enchantEffect("Permanently enchant boots to increase movement speed by 4%.")).toBeNull();
+    expect(enchantEffect("Permanently enchant gloves to grant a minor movement bonus while mounted.")).toBeNull();
+  });
+
   it.each([
     "Permanently enchant gloves to grant +2 fishing skill.",
     "Permanently enchant boots to increase movement speed by 8%.",
@@ -573,12 +582,13 @@ describe("enchantEffect", () => {
 });
 
 describe("enchantEffect over every enchant", () => {
-  // Locks the parser against the real data: each of these is a proc, gathering, speed, stealth,
-  // threat or slayer enchant; every other enchant must read into something a stat weight scores.
+  // Locks the parser against the real data: each of these is a proc, gathering, movement speed, stealth,
+  // threat or slayer enchant; every other enchant (Minor Haste included) must read into something a stat
+  // weight scores.
   const UNSCORED_NAMES = new Set([
     "Boots - Minor Speed", "Boots - Speed", "Chest - Absorption", "Chest - Lesser Absorption", "Chest - Minor Absorption",
     "Cloak - Stealth", "Cloak - Subtlety", "Gloves - Advanced Herbalism", "Gloves - Advanced Mining", "Gloves - Advanced Skinning",
-    "Gloves - Fishing", "Gloves - Herbalism", "Gloves - Lotus Claw", "Gloves - Mining", "Gloves - Minor Haste",
+    "Gloves - Fishing", "Gloves - Herbalism", "Gloves - Lotus Claw", "Gloves - Mining",
     "Gloves - Riding Skill", "Gloves - Skinning", "Gloves - Threat", "Weapon - Crusader", "Weapon - Demonslaying",
     "Weapon - Fiery Weapon", "Weapon - Icy Chill", "Weapon - Insight", "Weapon - Lesser Beastslayer",
     "Weapon - Lesser Elemental Slayer", "Weapon - Lifestealing", "Weapon - Minor Beastslayer", "Weapon - Recovery",
@@ -607,8 +617,8 @@ describe("computeEnchantMatches values the enchant for the wearer's class", () =
     recipe_ability_ids: [7668, 7456, 7500, 7426, 7659],
     professions: [{ profession_id: PROFESSION_SKILL_LINES.enchanting, name: "Enchanting", skill: 225, max_skill: 225 }],
   });
-  const gloves = { slot: "HANDS", item_id: 3001, name: "Prisoner Handwraps", item_level: 44, inventory_type: "HAND", enchantments: [] };
-  const sword = { slot: "MAIN_HAND", item_id: 3002, name: "Sword", item_level: 30, inventory_type: "WEAPON", enchantments: [] };
+  const gloves = { slot: "HANDS", item_id: 3001, name: "Prisoner Handwraps", item_level: 44, inventory_type: "HAND", enchantments: [], permanently_enchanted: false };
+  const sword = { slot: "MAIN_HAND", item_id: 3002, name: "Sword", item_level: 30, inventory_type: "WEAPON", enchantments: [], permanently_enchanted: false };
 
   it("never offers +7 Strength gloves to a Warlock, but does to a Warrior", () => {
     const warlock = makeMember("jason", { class_name: "Warlock", level: 45, equipped: [gloves] });
@@ -617,15 +627,23 @@ describe("computeEnchantMatches values the enchant for the wearer's class", () =
     expect(matches.map((m) => [m.beneficiary.slug, m.proposed.name])).toEqual([["tank", "Enchant Gloves - Strength"]]);
   });
 
-  it("drops an enchant worth only a token to the wearer: no +7 Agility gloves for an Affliction Warlock", () => {
-    // Spec weights give every Warlock spec 0.05 Agility, so +7 Agility is 0.35 — under one main-stat point.
+  it("still offers an enchant worth only a little, marked small: +7 Agility gloves for an Affliction Warlock", () => {
+    // Spec weights give every Warlock spec 0.05 Agility, so +7 Agility is 0.35: under one main-stat point.
     const warlock = makeMember("jason", { class_name: "Warlock", level: 45, equipped: [gloves], talents: [{ tree_id: 355, points: 21 }] });
     const rogue = makeMember("stab", { class_name: "Rogue", level: 45, equipped: [gloves] });
     const matches = computeEnchantMatches([enchanter, warlock, rogue], FILE, NO_ITEMS);
-    expect(matches.map((m) => [m.beneficiary.slug, m.proposed.name])).toEqual([["stab", "Enchant Gloves - Agility"]]);
+    expect(matches.map((m) => [m.beneficiary.slug, m.proposed.name])).toEqual([
+      ["jason", "Enchant Gloves - Agility"],
+      ["stab", "Enchant Gloves - Agility"],
+    ]);
+    const small = matches[0].upgrade!;
+    expect(small).toEqual({ points: 0.4, stat: "spell_power" });
+    expect(isSmallGain(small)).toBe(true);
+    expect(upgradeGainLabel(small)).toBe("Small: worth +0.4 Spell damage & healing");
+    expect(isSmallGain(matches[1].upgrade!)).toBe(false);
   });
 
-  it("the floor is one point of the wearer's best main stat, however their weights are scaled", () => {
+  it("a gain is told in points of the wearer's best main stat, however their weights are scaled", () => {
     const w = (stats: Record<string, number>) => ({ stats, meleeWeaponDps: 0, rangedWeaponDps: 0, armor: 0.02 });
     expect(mainStatPoint(w({ agility: 0.05, spell_power: 1, spell_hit_pct: 9.6 }))).toBe(1);
     expect(mainStatPoint(w({ intellect: 0.38, healing: 0.3 }))).toBe(0.38);
@@ -668,7 +686,7 @@ describe("enchant slot restrictions", () => {
   });
   const weaponFile: Pick<CraftingFile, "recipes"> = { recipes: [enchantRecipe(7418, "Enchant Weapon - Minor Stamina", "Permanently enchant a Melee Weapon to add 3 to Stamina.")] };
   const wearing = (slot: string, inventory_type: string) => makeMember("beneficiary", {
-    equipped: [{ slot, item_id: 2001, name: "Thing", item_level: 10, inventory_type, enchantments: [] }],
+    equipped: [{ slot, item_id: 2001, name: "Thing", item_level: 10, inventory_type, enchantments: [], permanently_enchanted: false }],
   });
 
   it("a one-hand weapon enchant matches a one-handed main hand", () => {
@@ -694,7 +712,7 @@ describe("computeGearMatches restrictions", () => {
     professions: [{ profession_id: TAILORING_SKILL_ID, name: "Tailoring", skill: 100, max_skill: 300 }],
   });
   const files = new Map([[TAILORING_SKILL_ID, TAILORING_FILE_SASH]]);
-  const worn = [{ slot: "WAIST", item_id: 5002, name: "Flimsy Chain Belt", item_level: 1, inventory_type: "WAIST", enchantments: [] }];
+  const worn = [{ slot: "WAIST", item_id: 5002, name: "Flimsy Chain Belt", item_level: 1, inventory_type: "WAIST", enchantments: [], permanently_enchanted: false }];
 
   it("skips an item the beneficiary can't wear (plate for a Mage)", () => {
     const plate: ClientItem = { ...MOCK_SASH_MAGE, itemType: "Plate" };
@@ -720,7 +738,7 @@ describe("computeGearMatches restrictions", () => {
 });
 
 describe("computeGearMatches bind-on-pickup crafts", () => {
-  const worn = [{ slot: "WAIST", item_id: 5002, name: "Flimsy Chain Belt", item_level: 1, inventory_type: "WAIST", enchantments: [] }];
+  const worn = [{ slot: "WAIST", item_id: 5002, name: "Flimsy Chain Belt", item_level: 1, inventory_type: "WAIST", enchantments: [], permanently_enchanted: false }];
   const tailor = (slug: string, abilityIds: number[], equipped: GuildHelpMember["equipped"] = []) => makeMember(slug, {
     recipe_ability_ids: abilityIds,
     professions: [{ profession_id: TAILORING_SKILL_ID, name: "Tailoring", skill: 100, max_skill: 300 }],
@@ -898,7 +916,7 @@ describe("computeGearMatches weapon slot handling", () => {
       class_name: "Warrior",
       level: 60,
       equipped: [
-        { slot: "MAIN_HAND", item_id: 9900, name: "Rusty Claymore", item_level: 1, inventory_type: "TWOHWEAPON", enchantments: [] },
+        { slot: "MAIN_HAND", item_id: 9900, name: "Rusty Claymore", item_level: 1, inventory_type: "TWOHWEAPON", enchantments: [], permanently_enchanted: false },
       ],
     });
     const files = new Map([[BS_SKILL_ID, BS_FILE_CLAYMORE]]);
@@ -917,7 +935,7 @@ describe("computeGearMatches weapon slot handling", () => {
       class_name: "Rogue",
       level: 20,
       equipped: [
-        { slot: "OFF_HAND", item_id: 9901, name: "Bent Sword", item_level: 1, inventory_type: "WEAPON", enchantments: [] },
+        { slot: "OFF_HAND", item_id: 9901, name: "Bent Sword", item_level: 1, inventory_type: "WEAPON", enchantments: [], permanently_enchanted: false },
       ],
     });
     const files = new Map([[BS_SKILL_ID, BS_FILE_SHORTSWORD]]);
@@ -936,7 +954,7 @@ describe("computeGearMatches weapon slot handling", () => {
       class_name: "Paladin",
       level: 20,
       equipped: [
-        { slot: "OFF_HAND", item_id: 9901, name: "Bent Sword", item_level: 1, inventory_type: "WEAPON", enchantments: [] },
+        { slot: "OFF_HAND", item_id: 9901, name: "Bent Sword", item_level: 1, inventory_type: "WEAPON", enchantments: [], permanently_enchanted: false },
       ],
     });
     const files = new Map([[BS_SKILL_ID, BS_FILE_SHORTSWORD]]);
@@ -1012,17 +1030,19 @@ describe("PvP weights", () => {
     expect(pvpWeights(tank).stats.stamina).toBeGreaterThanOrEqual(tank.stats.stamina ?? 0);
   });
 
-  it("make a Stamina enchant worth offering in PvP but not in PvE", () => {
+  it("make a Stamina enchant worth a full point in PvP, and small in PvE", () => {
     const stamina = enchantRecipe(7457, "Enchant Bracer - Minor Stamina", "Permanently enchant bracers to give +3 Stamina.");
     const file = { recipes: [stamina] };
     const enchanter = makeMember("enchanter", {
       recipe_ability_ids: [4301],
       professions: [{ profession_id: PROFESSION_SKILL_LINES.enchanting, name: "Enchanting", skill: 100, max_skill: 300 }],
     });
-    // A Balance druid's PvE weights value Stamina at 0.1 of a spell power point: below the enchant floor.
+    // A Balance druid's PvE weights value Stamina at 0.1 of a spell power point.
     const boomkin = makeMember("boomkin", { class_name: "Druid", equipped: [wristItem()], talents: [{ tree_id: 574, points: 31 }] });
-    expect(computeEnchantMatches([enchanter, boomkin], file, NO_ITEMS)).toHaveLength(0);
-    expect(computeEnchantMatches([enchanter, boomkin], file, NO_ITEMS, undefined, "pvp").map((m) => m.beneficiary.slug)).toEqual(["boomkin"]);
+    const [pve] = computeEnchantMatches([enchanter, boomkin], file, NO_ITEMS);
+    const [pvp] = computeEnchantMatches([enchanter, boomkin], file, NO_ITEMS, undefined, "pvp");
+    expect(isSmallGain(pve.upgrade!)).toBe(true);
+    expect(pvp.upgrade?.points).toBe(3);
   });
 });
 
@@ -1093,7 +1113,7 @@ function offHandMatches(
     class_name: "Warrior",
     level: 60,
     talents: PROTECTION_TALENTS,
-    equipped: [{ slot: "OFF_HAND", item_id: worn.id, name: worn.name, item_level: worn.itemLevel, inventory_type: inventoryType, enchantments: [] }],
+    equipped: [{ slot: "OFF_HAND", item_id: worn.id, name: worn.name, item_level: worn.itemLevel, inventory_type: inventoryType, enchantments: [], permanently_enchanted: false }],
   });
   return computeGearMatches(
     [blacksmith(abilityId), warrior],
@@ -1120,7 +1140,7 @@ describe("computeGearMatches replaces like with like", () => {
     const files = new Map([[BS_SKILL_ID, BS_FILE_SHIELD]]);
     const tank = makeMember("tank", {
       class_name: "Warrior", level: 60, talents: PROTECTION_TALENTS,
-      equipped: [{ slot: "OFF_HAND", item_id: 9911, name: "Plain Buckler", item_level: 1, inventory_type: "SHIELD", enchantments: [] }],
+      equipped: [{ slot: "OFF_HAND", item_id: 9911, name: "Plain Buckler", item_level: 1, inventory_type: "SHIELD", enchantments: [], permanently_enchanted: false }],
     });
     const matches = computeGearMatches([smith, tank], files, makeItemList([WORN_PLAIN_SHIELD, CRAFTED_SHIELD]), NO_GEAR)
       .filter((m) => m.beneficiary.slug === "tank" && m.slot.blizzard_slot === "OFF_HAND");
@@ -1138,11 +1158,11 @@ describe("computeGearMatches replaces like with like", () => {
     const itemList = makeItemList([MOCK_COPPER_CLAYMORE, MOCK_COPPER_SHORTSWORD, MOCK_WORN_2H, MOCK_WORN_1H]);
     const wornTwoHand = makeMember("twohander", {
       class_name: "Warrior",
-      equipped: [{ slot: "MAIN_HAND", item_id: 9900, name: "Rusty Claymore", item_level: 1, inventory_type: "TWOHWEAPON", enchantments: [] }],
+      equipped: [{ slot: "MAIN_HAND", item_id: 9900, name: "Rusty Claymore", item_level: 1, inventory_type: "TWOHWEAPON", enchantments: [], permanently_enchanted: false }],
     });
     const wornOneHand = makeMember("onehander", {
       class_name: "Warrior",
-      equipped: [{ slot: "MAIN_HAND", item_id: 9901, name: "Bent Sword", item_level: 1, inventory_type: "WEAPON", enchantments: [] }],
+      equipped: [{ slot: "MAIN_HAND", item_id: 9901, name: "Bent Sword", item_level: 1, inventory_type: "WEAPON", enchantments: [], permanently_enchanted: false }],
     });
     const matches = computeGearMatches([smith, wornTwoHand, wornOneHand], files, itemList, NO_GEAR);
     const byWearer = (slug: string) => matches.filter((m) => m.beneficiary.slug === slug).map((m) => m.proposed.item_id);

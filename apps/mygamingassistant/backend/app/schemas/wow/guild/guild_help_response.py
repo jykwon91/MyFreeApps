@@ -17,8 +17,10 @@ class GuildHelpEquippedItem(BaseModel):
     item_level: int
     # Blizzard's inventory_type: HEAD, TWOHWEAPON, SHIELD, WEAPONMAINHAND, etc.
     inventory_type: str
-    # Non-empty when the item already has an enchant (any enchant).
+    # Every enchant line on it, temporary ones (a Spellstone, an oil) included.
     enchantments: list[str]
+    # Whether one of them is permanent; None on a sheet stored before that was read.
+    permanently_enchanted: bool | None
 
 
 class GuildHelpProfession(BaseModel):

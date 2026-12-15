@@ -23,7 +23,8 @@ import { useGearData } from "@mygamingassistant/api-client/wow/hooks/useGearData
 import { useGuildHelpFilters } from "@mygamingassistant/api-client/wow/hooks/useGuildHelpFilters";
 import { useHelpCraftingFiles } from "@mygamingassistant/api-client/wow/hooks/useHelpCraftingFiles";
 import { rankEnchantOptions } from "@mygamingassistant/api-client/wow/lib/guild/guildEnchantMatches";
-import { compareGearMatches, rankGearOptions } from "@mygamingassistant/api-client/wow/lib/guild/guildGearMatches";
+import { compareHelpMatches } from "@mygamingassistant/api-client/wow/lib/guild/compareHelpMatches";
+import { rankGearOptions } from "@mygamingassistant/api-client/wow/lib/guild/guildGearMatches";
 import { selectHelpMatches } from "@mygamingassistant/api-client/wow/lib/guild/selectHelpMatches";
 import { simSlotOptions } from "@mygamingassistant/api-client/wow/lib/guild/sim/simSlotOptions";
 import { splitSimMembers } from "@mygamingassistant/api-client/wow/lib/guild/sim/splitSimMembers";
@@ -100,8 +101,9 @@ export default function GuildHelpTab({ slug }: GuildHelpTabProps) {
   }, [type, forSlug, maxLevelOnly]);
 
   const filtered = useMemo<GuildHelpPick[]>(() => {
-    const enchants = selectHelpMatches(slots.enchant.filter(keep));
-    const gear = selectHelpMatches(slots.gear.filter(keep), compareGearMatches);
+    // Biggest worth first, so a small enchant's card sits below the big ones.
+    const enchants = selectHelpMatches(slots.enchant.filter(keep), compareHelpMatches);
+    const gear = selectHelpMatches(slots.gear.filter(keep), compareHelpMatches);
     return [...enchants, ...gear];
   }, [slots, keep]);
 

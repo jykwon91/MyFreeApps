@@ -40,6 +40,7 @@ def help_member_from_row(row: GuildHelpRow) -> GuildHelpMember | None:
             item_level=item.item_level,
             inventory_type=item.inventory_type,
             enchantments=item.enchantments,
+            permanently_enchanted=item.permanently_enchanted,
         )
         for item in sheet.items
     ]

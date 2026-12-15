@@ -8,7 +8,8 @@
 import { describe, expect, it } from "vitest";
 import { PROFESSION_SKILL_LINES } from "@mygamingassistant/api-client/wow/data/professions/professionSkillLines";
 import { rankEnchantOptions } from "@mygamingassistant/api-client/wow/lib/guild/guildEnchantMatches";
-import { compareGearMatches, rankGearOptions } from "@mygamingassistant/api-client/wow/lib/guild/guildGearMatches";
+import { compareHelpMatches } from "@mygamingassistant/api-client/wow/lib/guild/compareHelpMatches";
+import { rankGearOptions } from "@mygamingassistant/api-client/wow/lib/guild/guildGearMatches";
 import { matchReagentCost } from "@mygamingassistant/api-client/wow/lib/guild/matchReagentCost";
 import { selectHelpMatches } from "@mygamingassistant/api-client/wow/lib/guild/selectHelpMatches";
 import type { AuctionPrices } from "@mygamingassistant/api-client/wow/types/auctionPrices";
@@ -75,7 +76,7 @@ const enchanter = member("enchanter", {
   professions: [{ profession_id: ENCHANTING, name: "Enchanting", skill: 100, max_skill: 300 }],
 });
 const wearer = member("wearer", {
-  equipped: [{ slot: "WRIST", item_id: 1001, name: "Linen Bracers", item_level: 10, inventory_type: "WRIST", enchantments: [] }],
+  equipped: [{ slot: "WRIST", item_id: 1001, name: "Linen Bracers", item_level: 10, inventory_type: "WRIST", enchantments: [], permanently_enchanted: false }],
 });
 const NO_ITEMS: ReadonlyMap<number, ClientItem> = new Map();
 const NO_GEAR = { equipStats: new Map(), facts: new Map() };
@@ -177,7 +178,7 @@ const tailor = member("tailor", {
   professions: [{ profession_id: TAILORING, name: "Tailoring", skill: 100, max_skill: 300 }],
 });
 const mage = member("mage", {
-  equipped: [{ slot: "WAIST", item_id: 5002, name: "Flimsy Chain Belt", item_level: 1, inventory_type: "WAIST", enchantments: [] }],
+  equipped: [{ slot: "WAIST", item_id: 5002, name: "Flimsy Chain Belt", item_level: 1, inventory_type: "WAIST", enchantments: [], permanently_enchanted: false }],
 });
 const gearArgs = [[tailor, mage], GEAR_FILES, itemList, NO_GEAR] as const;
 
@@ -190,7 +191,7 @@ describe("rankGearOptions + selectHelpMatches", () => {
   });
 
   it("picks the top two of every slot, the second's gain measured against the worn item too", () => {
-    const picks = selectHelpMatches(slots, compareGearMatches);
+    const picks = selectHelpMatches(slots, compareHelpMatches);
     expect(picks.map((p) => [p.best, p.second])).toEqual(slots.map((s) => [s.options[0], s.options[1]]));
     expect(picks[0].second?.worn).toEqual(picks[0].best.worn);
     expect(picks[0].second?.upgrade?.points).toBeLessThan(picks[0].best.upgrade?.points ?? 0);
@@ -200,7 +201,7 @@ describe("rankGearOptions + selectHelpMatches", () => {
   it("orders picks by the gain of their best, keeping member order on a tie", () => {
     const other = member("other", { equipped: mage.equipped });
     const two = rankGearOptions([tailor, mage, other], GEAR_FILES, itemList, NO_GEAR);
-    expect(selectHelpMatches(two, compareGearMatches).map((p) => p.best.beneficiary.slug)).toEqual(["mage", "other"]);
+    expect(selectHelpMatches(two, compareHelpMatches).map((p) => p.best.beneficiary.slug)).toEqual(["mage", "other"]);
   });
 });
 

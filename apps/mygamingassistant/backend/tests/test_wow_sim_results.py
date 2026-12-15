@@ -207,7 +207,7 @@ async def test_what_a_members_numbers_assume_is_served_with_them(client: AsyncCl
     assert (await _public(client))["jason-kwon"]["not_counted"]["assumptions"] == [assumption]
 
 
-async def test_no_upgrade_is_not_served_as_an_option(client: AsyncClient, db: AsyncSession) -> None:
+async def test_an_item_judged_no_upgrade_is_not_served_as_an_option(client: AsyncClient, db: AsyncSession) -> None:
     await _member(db, "jason-kwon", 1)
     hashes = await _sheet_hashes(client)
     results = [_result(1, gain=0.5, verdict="not_upgrade"), _result(2, gain=-0.1, verdict="trade_off")]
@@ -215,6 +215,25 @@ async def test_no_upgrade_is_not_served_as_an_option(client: AsyncClient, db: As
     await _post(client, _post_body("jason-kwon", hashes["jason-kwon"], results))
 
     assert _options((await _public(client))["jason-kwon"]) == [2]
+
+
+async def test_an_enchant_judged_no_upgrade_is_served_after_the_upgrades(client: AsyncClient, db: AsyncSession) -> None:
+    # Under the sim's threshold it is still a gain on an empty enchant slot; the reader shows it only there.
+    await _member(db, "jason-kwon", 1)
+    hashes = await _sheet_hashes(client)
+    results = [
+        _result(1, gain=0.003, verdict="not_upgrade", kind="enchant"),
+        _result(2, gain=0.02, kind="enchant"),
+        _result(3, gain=0.004, verdict="not_upgrade"),
+    ]
+
+    await _post(client, _post_body("jason-kwon", hashes["jason-kwon"], results))
+
+    member = (await _public(client))["jason-kwon"]
+    chest = next(s for s in member["slots"] if s["slot"] == "chest")
+    assert [(o["kind"], o["candidate_id"], o["verdict"]) for o in chest["options"]] == [
+        ("enchant", 2, "upgrade"), ("enchant", 1, "not_upgrade"),
+    ]
 
 
 async def test_crafts_that_were_not_compared_are_served_with_the_crafters_still_in_the_guild(

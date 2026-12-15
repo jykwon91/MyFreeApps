@@ -30,13 +30,17 @@ export const GUILD_HELP_PROBLEM = "Couldn't load the guild's gear and recipes.";
 export const UPGRADE_THRESHOLD_PCT = 2;
 
 /**
- * The stats whose single point is a "main stat point". An enchant is offered only when it's worth at
- * least one point of the wearer's best of these (weight sets aren't scaled alike — a healer spec's may
- * top out at 0.4). Spec weights give casters a token 0.05 Agility, so +7 Agility (0.35) to an Affliction
- * Warlock (spell power 1) is dropped while +3 Intellect (1.2) stays. Small armor (in PvP, resistance) enchants
- * the weights rate under one point are dropped too.
+ * The stats whose single point is a "main stat point": what a gain is told in, since weight sets aren't
+ * scaled alike (a healer spec's may top out at 0.4).
  */
 export const MAIN_STATS: readonly StatKey[] = ["strength", "agility", "stamina", "intellect", "spirit", "spell_power", "spell_damage", "healing"];
+
+/**
+ * An enchant worth less than this many points of the wearer's best main stat is still offered (an empty
+ * slot gains something from it), but marked small, and it ranks below the bigger ones: +7 Stamina boots
+ * for a Warlock are worth 0.7 Spell damage.
+ */
+export const SMALL_GAIN_POINTS = 1;
 
 /** No item list (it failed to load): weapon speeds are unknown, so flat weapon damage isn't weighed. */
 export const NO_HELP_ITEMS: ReadonlyMap<number, ClientItem> = new Map();
@@ -47,8 +51,8 @@ export const GUILD_HELP_TEXT = {
   modeLabel: "Score gear for",
   /** Under the PvE / PvP chips. WoW Forever hasn't published stat weights, so both modes say where theirs come from. */
   weightsNote: {
-    pve: "Upgrades are scored with Classic stat weights. WoW Forever hasn't published its own, so treat these as a guide. A gear upgrade says what it's worth in the wearer's top stat.",
-    pvp: "PvP scores are estimates built on Classic stat weights: they count Stamina as much as your best main stat, since Classic PvP guides rank Stamina first. WoW Forever hasn't published its own. A gear upgrade says what it's worth in the wearer's top stat.",
+    pve: "Upgrades are scored with Classic stat weights. WoW Forever hasn't published its own, so treat these as a guide. A gear upgrade or enchant says what it's worth in the wearer's top stat.",
+    pvp: "PvP scores are estimates built on Classic stat weights: they count Stamina as much as your best main stat, since Classic PvP guides rank Stamina first. WoW Forever hasn't published its own. A gear upgrade or enchant says what it's worth in the wearer's top stat.",
   },
   /** The chip that hides everyone below the level cap, so raid prep shows only the characters that will raid. */
   maxLevelOnly: "Level 60 only",

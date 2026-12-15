@@ -160,7 +160,7 @@ const CHEAP_CLOAK = [...list.byId.values()].find(
 )!.id;
 
 function equippedEntry(slot: string, id: number): GuildHelpMember["equipped"][number] {
-  return { slot, item_id: id, name: real(id).name, item_level: real(id).itemLevel, inventory_type: slot, enchantments: [] };
+  return { slot, item_id: id, name: real(id).name, item_level: real(id).itemLevel, inventory_type: slot, enchantments: [], permanently_enchanted: false };
 }
 
 function member(slug: string, overrides: Partial<GuildHelpMember> = {}): GuildHelpMember {

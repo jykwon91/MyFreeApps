@@ -32,6 +32,8 @@ export const GUILD_SIM_TEXT = {
   notCountedLost: "Not counted (you lose it)",
   nothingWorn: "Nothing worn here",
   noChange: (name: string) => `No real change in ${name}`,
+  /** Under the sim's 0.5% threshold, on an enchant shown because the slot is empty. */
+  smallGain: (percent: string, name: string) => `Small: +${percent} ${name}`,
   better: (name: string) => `Better ${name}`,
   worse: (name: string) => `Worse ${name}`,
   fewerDeaths: (percent: string) => `${percent} fewer deaths`,

@@ -7,6 +7,8 @@ export interface GuildHelpEquippedItem {
   item_level: number;
   /** Blizzard's inventory_type: HEAD, TWOHWEAPON, SHIELD, WEAPONMAINHAND, etc. */
   inventory_type: string;
-  /** Non-empty when the item already carries an enchant. */
+  /** Every enchant line on it, temporary ones (a Spellstone, an oil) included. */
   enchantments: string[];
+  /** Whether one of them is permanent; null on a sheet stored before that was read. */
+  permanently_enchanted: boolean | null;
 }

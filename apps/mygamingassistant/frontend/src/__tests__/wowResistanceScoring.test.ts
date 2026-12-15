@@ -41,7 +41,7 @@ const PROT_WARRIOR: GuildHelpMember = {
   class_name: "Warrior",
   level: 60,
   talents: [{ tree_id: 257, points: 31 }],
-  equipped: [{ slot: "BACK", item_id: 1, name: "Plain Cloak", item_level: 55, inventory_type: "CLOAK", enchantments: [] }],
+  equipped: [{ slot: "BACK", item_id: 1, name: "Plain Cloak", item_level: 55, inventory_type: "CLOAK", enchantments: [], permanently_enchanted: false }],
   recipe_ability_ids: [],
   professions: [],
   professions_known: true,

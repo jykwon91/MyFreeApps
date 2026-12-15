@@ -131,3 +131,23 @@ def test_help_member_from_row_filters_out_zero_point_trees() -> None:
     # Zero-point tree is filtered out.
     assert all(t.points > 0 for t in member.talents)
     assert len(member.talents) == 1
+
+
+# ---------------------------------------------------------------------------
+# Equipped items
+# ---------------------------------------------------------------------------
+
+def test_help_member_from_row_says_whether_an_enchant_is_permanent() -> None:
+    """A Spellstone sits in ``enchantments`` but leaves the slot open, so the tab needs the flag too."""
+    row = _row()
+    row.sheet["items"] = [{
+        "slot": "MAIN_HAND", "item_id": 1234, "name": "Test Staff", "quality": "rare", "item_level": 40,
+        "inventory_type": "TWOHWEAPON", "inventory_type_name": "Two-Hand", "subclass_name": "Staff",
+        "binding": None, "armor": None, "weapon": None, "stats": [], "enchantments": ["Spellstone 3"],
+        "permanently_enchanted": False, "spells": [], "set_name": None, "requirements": [], "durability": None,
+        "durability_low": False, "description": None,
+    }]
+    member = help_member_from_row(row)
+    assert member is not None
+    assert member.equipped[0].enchantments == ["Spellstone 3"]
+    assert member.equipped[0].permanently_enchanted is False

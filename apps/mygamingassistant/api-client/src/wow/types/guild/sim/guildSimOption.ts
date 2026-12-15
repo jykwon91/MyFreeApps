@@ -2,7 +2,7 @@ import type { SimMetric } from "./simMetric";
 import type { SimNotCounted } from "./simNotCounted";
 import type { SimVerdict } from "./simVerdict";
 
-/** One change that is an upgrade or a trade-off for a member. */
+/** One change for a member: an upgrade, a trade-off, or an enchant judged no upgrade. */
 export interface GuildSimOption {
   kind: "item" | "enchant";
   /** The item id, or the enchanting recipe's spell id. */
