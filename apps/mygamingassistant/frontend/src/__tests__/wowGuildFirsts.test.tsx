@@ -2,7 +2,7 @@
  * The Firsts showcase: milestones everyone reaches in the end are won once, permanently, by whoever got there first.
  * The Race to 60 sits in the same showcase, with no date (none was recorded).
  */
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import GuildFirsts from "@/games/wow-forever/components/guild/GuildFirsts";
@@ -83,6 +83,15 @@ describe("anyNewFirst", () => {
 });
 
 describe("the Firsts section", () => {
+  // "New" is judged against today, so the cards see the same day as NOW.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(NOW);
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it("shows a big card per first with the title, what it was for, the holder and the day first seen", () => {
     renderFirsts(CLAIMS);
     const section = screen.getByTestId("guild-firsts");
