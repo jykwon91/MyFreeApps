@@ -399,3 +399,14 @@ def test_install_replaces_the_runner_by_rename_so_a_running_copy_keeps_its_file(
     installer = (DAILY / "install.sh").read_text()
     assert 'cp "$HERE/run.sh" "$RUNNER.tmp"' in installer
     assert 'mv "$RUNNER.tmp" "$RUNNER"' in installer
+
+
+def test_signal_handlers_ignore_further_signals_before_exiting_and_the_lock_writes_are_checked() -> None:
+    runner = (DAILY / "run.sh").read_text()
+    assert "trap 'trap \"\" TERM INT HUP; exit 143' TERM INT HUP" in runner
+    stop_run = runner[runner.index("stop_run() {") :]
+    assert stop_run.index("trap '' TERM INT HUP") < stop_run.index("exit 1")
+    assert 'echo "$SELF" > "$LOCK/runner" && echo $$ > "$LOCK/pid" ||' in runner
+    # The put-back takes the place with mkdir, so it can never nest the old lock inside a newer one.
+    assert 'mv "$aside" "$LOCK"' not in runner
+    assert 'if mkdir "$LOCK" 2> /dev/null; then cp -R "$aside/." "$LOCK/"' in runner

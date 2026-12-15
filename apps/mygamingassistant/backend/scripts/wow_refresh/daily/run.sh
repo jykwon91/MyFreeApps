@@ -121,9 +121,10 @@ cleanup() {
     if [ "$KEEP_LOCK" -eq 0 ]; then rm -rf "$LOCK"; fi
 }
 trap cleanup EXIT
-trap 'exit 143' TERM INT HUP
+trap 'trap "" TERM INT HUP; exit 143' TERM INT HUP
 
 stop_run() {
+    trap '' TERM INT HUP
     run_log "FAILED: $1"
     if [ "$DRY_RUN" -eq 0 ]; then show_notice "$1 Log: $LOG"; fi
     exit 1
@@ -169,7 +170,9 @@ take_lock() {
     aside="$LOCK.stale.$$"
     if mv "$LOCK" "$aside" 2> /dev/null; then
         if [ "$(cat "$aside/pid" 2> /dev/null)" != "$holder" ]; then
-            mv "$aside" "$LOCK" 2> /dev/null
+            # Put it back only if the place is still free; a lock taken meanwhile wins and the moved copy is dropped.
+            if mkdir "$LOCK" 2> /dev/null; then cp -R "$aside/." "$LOCK/" 2> /dev/null; fi
+            rm -rf "$aside"
             HOLDER_NOTE='another run that just took the lock'
             return 1
         fi
@@ -186,8 +189,7 @@ if ! take_lock; then
     exit 0
 fi
 LOCK_OWNED=1
-echo "$SELF" > "$LOCK/runner"
-echo $$ > "$LOCK/pid"
+echo "$SELF" > "$LOCK/runner" && echo $$ > "$LOCK/pid" || { echo "Could not write $LOCK (another run took it)." >&2; LOCK_OWNED=0; exit 1; }
 
 # A run killed hard (power loss, SIGKILL) never removed its copied credentials: clear every leftover worktree's.
 for leftover in "$REPO-worktrees"/wow-daily-*; do
