@@ -387,7 +387,11 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
   and `bandZones` from the Classic spawn counts, open for the band you're in. Zones rank by the spawns of what you
   can gather at your skill in the band (else at the band's first skill), grey and rare nodes not counting while a
   better one is open (`spawnPool` nodes, which share spawn points, count once); ones above your own skill are marked
-  "(needs N)". The written `materials` text still
+  "(needs N)", the rest show "(N)". Worth skill = orange/yellow (open non-grey only when none is). Each zone also
+  carries the profession's total spawns there (`totalCount`, from ALL nodes, `bandZones` takes them as `allNodes`) and
+  the part pickable at the ranked skill (`pickableCount`); zones where under `MIN_PICKABLE_SHARE` of spawns can be
+  picked rank after the rest and say "N of M spawns here need more skill than S" (`rankZones` does the same for
+  "Right now"). The in-game addon's `NodeZones` doesn't do this yet (its data holds only each node's top zones). The written `materials` text still
   feeds the phone app, the professions addon and the web table shown before the data loads.
 - **Gathering guides** (`?p=mining|herbalism|skinning`, `&skill=N`; the picker's Gathering group,
   `isGatheringProfession`): `components/gathering/GatheringGuideView.tsx`

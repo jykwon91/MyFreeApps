@@ -4,7 +4,8 @@ import { HERBALISM_NODES, HERBALISM_ROUTE } from "@mygamingassistant/api-client/
 import { MINING_NODES, MINING_ROUTE } from "@mygamingassistant/api-client/wow/data/professions/gathering/mining";
 import { createSourceLookup, type RawSourcesFile } from "@mygamingassistant/api-client/wow/data/sourceDecode";
 import { loadZoneById } from "@mygamingassistant/api-client/wow/gathering/loadZoneById";
-import { bandZones } from "@mygamingassistant/api-client/wow/gathering/rankZones";
+import { MIN_PICKABLE_SHARE } from "@mygamingassistant/api-client/wow/data/professions/gathering/gatheringConfig";
+import { bandZones, rankZones } from "@mygamingassistant/api-client/wow/gathering/rankZones";
 import { resolveNodes } from "@mygamingassistant/api-client/wow/gathering/resolveNodes";
 import { bandNodes } from "@mygamingassistant/api-client/wow/gathering/routeBand";
 import type { ResolvedNode } from "@mygamingassistant/api-client/wow/types/gathering/resolvedNode";
@@ -22,7 +23,7 @@ beforeAll(async () => {
 function zonesFor(route: typeof HERBALISM_ROUTE, nodes: readonly ResolvedNode[], skillRange: string, skill: number | null, faction: PlayerFaction) {
   const step = route.find((s) => s.kind === "craft" && s.skill === skillRange);
   if (!step) throw new Error(`no band ${skillRange}`);
-  return bandZones({ nodes: bandNodes(step, nodes), skillRange, skill, faction, level: null, zoneById });
+  return bandZones({ nodes: bandNodes(step, nodes), allNodes: nodes, skillRange, skill, faction, level: null, zoneById });
 }
 
 const herbZones = (skill: number | null, faction: PlayerFaction) => zonesFor(HERBALISM_ROUTE, herbs, "115–170", skill, faction);
@@ -31,29 +32,59 @@ const needs = (zones: ReturnType<typeof herbZones>, zoneName: string) =>
   zones.find((z) => z.zoneName === zoneName)?.nodes.map((n) => [n.name, n.needs]);
 
 describe.each([FACTION.alliance, FACTION.horde])("band zones for the %s", (faction) => {
-  it("at Herbalism 115 counts only what you can pick, so Stranglethorn Vale counts its Wild Steelbloom alone", () => {
+  it("at Herbalism 115 ranks by what's worth skill, so Stranglethorn Vale's Wild Steelbloom does not carry it", () => {
     const zones = herbZones(115, faction);
     expect(summary(zones)).toEqual([
-      ["Arathi Highlands", 139],
       ["Stonetalon Mountains", 93],
-      ["Stranglethorn Vale", 52],
+      ["Wetlands", 49],
+      ["Thousand Needles", 45],
     ]);
-    expect(needs(zones, "Stranglethorn Vale")).toEqual([
-      ["Wild Steelbloom", null],
-      ["Kingsblood", 125],
-      ["Liferoot", 150],
-      ["Fadeleaf", 160],
-    ]);
+    expect(zones.some((z) => z.zoneName === "Stranglethorn Vale")).toBe(false);
   });
 
   it("re-ranks as your skill opens more of the band", () => {
     const zones = herbZones(160, faction);
     expect(summary(zones)).toEqual([
       ["Arathi Highlands", 288],
-      ["Stranglethorn Vale", 224],
       ["Wetlands", 164],
+      ["Stonetalon Mountains", 119],
     ]);
     expect(zones.every((z) => z.nodes.every((n) => n.needs === null))).toBe(true);
+  });
+
+  it("at Herbalism 157 keeps Stranglethorn Vale out of the top 3, since most of its herbs need 170 or more", () => {
+    const zones = herbZones(157, faction);
+    expect(zones.some((z) => z.zoneName === "Stranglethorn Vale")).toBe(false);
+    expect(summary(zones)).toEqual([
+      ["Wetlands", 164],
+      ["Stonetalon Mountains", 119],
+      ["Duskwood", 90],
+    ]);
+    for (const zone of zones) {
+      expect(zone.pickableCount / zone.totalCount, zone.zoneName).toBeGreaterThanOrEqual(MIN_PICKABLE_SHARE);
+      expect(zone.skill).toBe(157);
+    }
+    expect(zones.map((z) => [z.pickableCount, z.totalCount])).toEqual([
+      [411, 411],
+      [270, 270],
+      [316, 316],
+    ]);
+  });
+
+  it("ranks Right now the same way, from every herb's spawns", () => {
+    const zones = rankZones({ nodes: herbs, skill: 157, faction, level: null, zoneById });
+    expect(zones.map((z) => z.zoneName)).toEqual(["Wetlands", "Stonetalon Mountains", "Duskwood"]);
+    expect(zones.every((z) => z.pickableCount === z.totalCount)).toBe(true);
+  });
+
+  it("shows each herb's own skill, and which ones are out of reach", () => {
+    expect(zonesFor(HERBALISM_ROUTE, herbs, "115–170", 157, faction)[0].nodes.map((n) => [n.name, n.requires, n.needs])).toEqual([
+      ["Wild Steelbloom", 115, null],
+      ["Grave Moss", 120, null],
+      ["Kingsblood", 125, null],
+      ["Liferoot", 150, null],
+    ]);
+    expect(zonesFor(HERBALISM_ROUTE, herbs, "115–170", 140, faction).flatMap((z) => z.nodes).find((n) => n.name === "Liferoot")).toMatchObject({ requires: 150, needs: 150 });
   });
 
   it("uses the band's first skill with no skill typed, or one outside the band", () => {
@@ -69,12 +100,13 @@ describe.each([FACTION.alliance, FACTION.horde])("band zones for the %s", (facti
     expect(herbZones(300, faction).every((z) => z.nodes.every((n) => n.needs === null))).toBe(true);
   });
 
-  it("counts the spawn points Copper and Tin share once", () => {
+  it("counts the spawn points Copper and Tin share once, in the zone's pickable total too", () => {
     const westfall = zonesFor(MINING_ROUTE, veins, "65–125", 70, faction);
     const counts = (name: string) => veins.find((v) => v.node.name === name)?.spots ?? [];
     for (const zone of westfall) {
       const busiest = Math.max(...["Copper", "Tin"].map((n) => counts(n).find((s) => s.spot.zoneId === zone.zoneId)?.count ?? 0));
-      expect(zone.count, zone.zoneName).toBe(busiest);
+      expect(zone.count, zone.zoneName).toBe(counts("Tin").find((s) => s.spot.zoneId === zone.zoneId)?.count);
+      expect(zone.pickableCount, zone.zoneName).toBe(busiest);
     }
   });
 
