@@ -180,3 +180,15 @@ def test_windows_runner_removes_the_copied_secrets_on_every_way_out() -> None:
     assert runner.index("Remove-Item (Join-Path $worktree $file) -Force") > runner.index("finally {")
     # Credentials a killed run left behind are cleared at the start of the next one.
     assert runner.index("Get-ChildItem \"$Repo-worktrees\"") < runner.index("git -C $Repo fetch")
+
+
+JUNK = re.compile(r"(-E|\.bak|\.orig|\.rej|\.tmp|~)$|(^|/)\.DS_Store$")
+
+
+def test_no_editor_or_sed_leftovers_are_tracked() -> None:
+    """BSD `sed -i -E ...` without an empty backup suffix leaves `<file>-E` behind; the daily agent once committed one."""
+    app = DAILY.parents[3]
+    tracked = subprocess.run(
+        ["git", "ls-files", "--", str(app)], cwd=app, capture_output=True, text=True, check=True,
+    ).stdout.splitlines()
+    assert [path for path in tracked if JUNK.search(path)] == []
