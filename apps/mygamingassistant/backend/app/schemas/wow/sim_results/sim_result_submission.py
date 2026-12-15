@@ -2,6 +2,7 @@
 from typing import Annotated, Self
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
+from pydantic_core import PydanticCustomError
 
 from app.core.wow_sim_results import (
     SIM_HASH_PATTERN,
@@ -9,6 +10,7 @@ from app.core.wow_sim_results import (
     SIM_MAX_CRAFTERS,
     SIM_MAX_RESISTANCE,
     SIM_NAME_MAX_LENGTH,
+    SIM_RESISTANCE_MISMATCH,
     SIM_SLUG_MAX_LENGTH,
     SimCandidateKind,
     SimFocus,
@@ -24,7 +26,7 @@ class SimResultSubmission(BaseModel):
     focus: SimFocus
     slot: SimSlot
     kind: SimCandidateKind
-    # The item id or the engine's enchant id.
+    # The item id, or the enchanting recipe's spell id: two recipes can put on the same enchant.
     candidate_id: int = Field(ge=0, le=SIM_MAX_CANDIDATE_ID)
     name: str = Field(max_length=SIM_NAME_MAX_LENGTH)
     crafters: list[Annotated[str, StringConstraints(max_length=SIM_SLUG_MAX_LENGTH)]] = Field(
@@ -41,5 +43,7 @@ class SimResultSubmission(BaseModel):
     @model_validator(mode="after")
     def _resistance_only_in_a_resistance_fight(self) -> Self:
         if (self.resistance is None) != (self.focus == "pve"):
-            raise ValueError("resistance is given for a resistance fight's result, and only for one")
+            raise PydanticCustomError(
+                SIM_RESISTANCE_MISMATCH, "resistance is given for a resistance fight's result, and only for one",
+            )
         return self

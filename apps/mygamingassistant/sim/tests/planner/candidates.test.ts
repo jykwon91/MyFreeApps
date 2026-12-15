@@ -4,6 +4,7 @@ import { ENGINE_SLOTS_BY_RECIPE_SLOT } from '../../src/config/enchantRecipeSlots
 import { HEALER_PRESET_IDS } from '../../src/config/roles';
 import { buildMemberProfile } from '../../src/member/buildMemberProfile';
 import { applyCandidate } from '../../src/planner/applyCandidate';
+import { candidateId } from '../../src/planner/candidateId';
 import { candidatesFor } from '../../src/planner/candidates';
 import { guildCraftables } from '../../src/planner/craftables';
 import type { Candidate } from '../../src/types/planner/Candidate';
@@ -36,6 +37,17 @@ describe('what the guild can make for a member', () => {
       'enchant twoHand Enchant Weapon - Crusader',
     ]);
     expect(found[0].crafters).toEqual(['crafter']);
+  });
+
+  it('keeps two recipes that put on the same enchant apart, each with its own crafters', () => {
+    const guild = [guildMate('impact', [SPELL.minorImpact]), guildMate('striking', [SPELL.greaterStriking])];
+    const found = candidatesFor(profileOf(), guildCraftables(guild, DATA), undefined, DATA);
+
+    expect(found.map((c) => [c.slot, c.name, c.crafters])).toEqual([
+      ['twoHand', 'Enchant 2H Weapon - Minor Impact', ['impact']],
+      ['twoHand', 'Enchant Weapon - Greater Striking', ['striking']],
+    ]);
+    expect(new Set(found.map(candidateId)).size).toBe(2);
   });
 
   it('offers only what somebody knows', () => {

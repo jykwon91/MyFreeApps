@@ -4,6 +4,7 @@ import type { SimApi } from '../../types/api/SimApi';
 import type { SubmissionResponse } from '../../types/api/SubmissionResponse';
 import { guildMembers, simMembers } from '../readInputs';
 import { ApiError } from './ApiError';
+import { validationProblems } from './validationProblems';
 
 /** The API's address, refused when the token would travel unencrypted. */
 function apiBase(address: string): string {
@@ -38,8 +39,9 @@ export function simApi(address: string, token: string): SimApi {
     if (!response.ok) {
       const error = (await response.json().catch(() => null)) as { detail?: unknown } | null;
       const detail = error?.detail;
-      // Only a string code: a validation error's detail quotes what was sent.
-      throw new ApiError(method, path, response.status, typeof detail === 'string' ? detail : undefined);
+      // A string code, or a validation error's place and type: its message and input quote what was sent.
+      const code = typeof detail === 'string' ? detail : undefined;
+      throw new ApiError(method, path, response.status, code, validationProblems(detail));
     }
     return (await response.json()) as T;
   }

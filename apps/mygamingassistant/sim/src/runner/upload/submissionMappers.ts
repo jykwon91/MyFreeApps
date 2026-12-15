@@ -1,7 +1,6 @@
 /** Planner results in the shape POST /wow/sim-export/results takes. */
 import type { FightMetrics } from '../../types/api/FightMetrics';
 import type { SubmittedOutcome } from '../../types/api/SubmittedOutcome';
-import type { Candidate } from '../../types/planner/Candidate';
 import type { CandidateResult } from '../../types/planner/CandidateResult';
 import type { FightKind } from '../../types/planner/FightKind';
 import type { Samples } from '../../types/planner/Samples';
@@ -22,9 +21,6 @@ export const fightMetrics = (
     damage_taken: mean(s.damageTaken),
     resistance: resistance.get(fight) ?? null,
   }));
-
-export const candidateId = (candidate: Candidate): number =>
-  candidate.kind === 'item' ? candidate.itemId : candidate.enchantId;
 
 export const submittedOutcome = ({ verdict, iterations, metrics }: CandidateResult): SubmittedOutcome => ({
   verdict,
