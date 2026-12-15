@@ -1,5 +1,11 @@
 [
   {
+    "date": "2026-12-15",
+    "title": "Herbalism and Mining zones favor ones you can actually pick",
+    "summary": "A zone where most herbs or ores need more skill than you have, like Stranglethorn Vale at skill 157, now ranks below ones where most can be picked. Each herb or ore shows the skill it takes, and a zone says how many of its spawns are still out of reach.",
+    "to": "/wow-forever/professions"
+  },
+  {
     "date": "2026-12-14",
     "title": "Mining and Herbalism zones now fit your skill",
     "summary": "Zone lists now rank by everything you can mine or pick at your skill (a route band you're not in uses its first skill), and mark what you can't yet with the skill it needs.",

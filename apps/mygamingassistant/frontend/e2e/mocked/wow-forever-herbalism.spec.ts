@@ -60,8 +60,10 @@ test("the route is a card per skill band: your band is marked and lists its zone
   await expect(current).toContainText("You are here");
   await expect(current).toContainText("Liferootat 150");
   await expect(current.getByRole("list", { name: "Best zones for skill 115–170" }).getByRole("link", { name: /Directions/ }).first()).toBeVisible();
-  // Fadeleaf takes 160: named in its zones, marked as not yet yours.
-  await expect(current.getByRole("list", { name: "Best zones for skill 115–170" })).toContainText("Fadeleaf (needs 160)");
+  // Every herb names the skill it takes, and the zones listed are ones where most spawns are within reach.
+  const zones = current.getByRole("list", { name: "Best zones for skill 115–170" });
+  await expect(zones).toContainText("Liferoot (150)");
+  await expect(zones).not.toContainText("Stranglethorn Vale");
 
   const first = route.getByRole("button", { name: "Show zones for skill 1–70" });
   await expect(first).toHaveAttribute("aria-expanded", "false");
@@ -71,4 +73,12 @@ test("the route is a card per skill band: your band is marked and lists its zone
 
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
+});
+
+test("a zone names the herbs your skill is too low for and how many of its spawns are out of reach", async ({ page }) => {
+  await page.goto("/wow-forever/professions?p=herbalism");
+  await page.getByRole("spinbutton", { name: "Your skill" }).fill("120");
+  const zones = page.locator("#route").locator('[aria-current="step"]').getByRole("list", { name: "Best zones for skill 115–170" });
+  await expect(zones).toContainText("Kingsblood (needs 125)");
+  await expect(zones.getByTestId("zone-harder").first()).toContainText(/\d+ of \d+ spawns here need more skill than 120\./);
 });

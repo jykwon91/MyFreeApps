@@ -7,6 +7,10 @@ export interface GatheringZone {
   zoneName: string;
   /** Classic spawn points of the nodes that rank the zone at `skill`. */
   count: number;
+  /** Classic spawn points of every node of the profession in the zone, whatever skill they take. */
+  totalCount: number;
+  /** Of `totalCount`, the spawn points of nodes that take no more than `skill`. */
+  pickableCount: number;
   /** The skill the zone was ranked for. */
   skill: number;
   /** The guide's nodes found here, lowest skill first (Copper, Tin), the locked ones marked. */

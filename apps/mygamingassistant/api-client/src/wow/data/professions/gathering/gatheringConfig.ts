@@ -12,6 +12,12 @@ export const UNKNOWN_LEVEL_GAP = 99;
 /** Fewer Classic spawn points than this and a zone isn't worth the trip. */
 export const MIN_ZONE_SPAWNS = 5;
 
+/**
+ * A zone ranks with the ones you can work only if at least this share of its spawn points of the
+ * profession's nodes take no more than your skill; below it, it goes after those that do.
+ */
+export const MIN_PICKABLE_SHARE = 0.5;
+
 /** How many ranked zones the guide shows. */
 export const ZONES_SHOWN = 3;
 

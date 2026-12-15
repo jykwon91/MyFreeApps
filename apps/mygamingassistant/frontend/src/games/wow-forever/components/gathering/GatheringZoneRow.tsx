@@ -13,9 +13,14 @@ export default function GatheringZoneRow({ zone }: { zone: GatheringZone }) {
       <div className="min-w-0 space-y-0.5">
         <p className="font-semibold">{zone.zoneName}</p>
         <p className="text-sm text-muted-foreground">
-          <ItemNameList items={zone.nodes} suffix={(node) => <GatheringLockedNote needs={node.needs} />} /> · {zone.count} spawn points at
+          <ItemNameList items={zone.nodes} suffix={(node) => <GatheringLockedNote node={node} />} /> · {zone.count} spawn points at
           skill {zone.skill}, most near {placeLabel(zone.spot)}
         </p>
+        {zone.pickableCount < zone.totalCount && (
+          <p className="text-xs text-muted-foreground" data-testid="zone-harder">
+            {zone.totalCount - zone.pickableCount} of {zone.totalCount} spawns here need more skill than {zone.skill}.
+          </p>
+        )}
         {note && <p className="text-xs text-muted-foreground">{note}</p>}
       </div>
       <FoodDirectionsLink spot={zone.spot} name={zone.zoneName} />
