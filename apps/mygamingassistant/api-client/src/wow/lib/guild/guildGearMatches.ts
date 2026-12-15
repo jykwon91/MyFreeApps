@@ -14,7 +14,7 @@
  * upgrade is returned (biggest gain); on a tie, one the member can make
  * themselves wins, then the crafter's slug (alphabetical). A member's own
  * recipes count for their own gear. `rankGearOptions` keeps every option per
- * slot in that order, so a cost limit can fall back to the next best.
+ * slot in that order.
  *
  * A craft that binds when picked up can't change hands, so it's only an option
  * for the member who makes it. A craft that needs a profession to equip is only

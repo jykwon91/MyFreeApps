@@ -19,7 +19,7 @@ import type { GuildMatch } from "@mygamingassistant/api-client/wow/types/guild/g
 
 interface GuildMatchOptionRowProps {
   match: GuildMatch;
-  /** "Best", "2nd within 50g"... */
+  /** "Best" or "2nd best". */
   label: string;
   /** Null while prices are loading; undefined when prices aren't available. */
   prices: AuctionPrices | null | undefined;
