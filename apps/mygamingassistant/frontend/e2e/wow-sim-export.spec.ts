@@ -25,6 +25,8 @@ interface SimExport {
 
 function result(candidateId: number, gain: number, crafter: string) {
   return {
+    focus: "pve",
+    resistance: null,
     slot: "chest",
     kind: "item",
     candidate_id: candidateId,

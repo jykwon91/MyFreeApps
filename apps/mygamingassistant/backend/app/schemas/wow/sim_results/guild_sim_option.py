@@ -19,4 +19,6 @@ class GuildSimOption(BaseModel):
     iterations: int
     metrics: list[SimMetric]
     not_counted: SimNotCounted
+    # In a resistance fight: the member's resistance to its school with this change.
+    resistance: int | None
     computed_at: datetime

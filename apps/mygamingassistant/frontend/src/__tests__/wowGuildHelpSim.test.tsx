@@ -13,10 +13,12 @@ import { PROFESSION_SKILL_LINES } from "@mygamingassistant/api-client/wow/data/p
 import { simAssumptions } from "@mygamingassistant/api-client/wow/lib/guild/sim/simAssumptions";
 import { simGains } from "@mygamingassistant/api-client/wow/lib/guild/sim/simGains";
 import { simNoteText } from "@mygamingassistant/api-client/wow/lib/guild/sim/simNoteText";
+import { resistPicks } from "@mygamingassistant/api-client/wow/lib/guild/sim/resistPicks";
 import { simSlotOptions } from "@mygamingassistant/api-client/wow/lib/guild/sim/simSlotOptions";
 import { splitSimMembers } from "@mygamingassistant/api-client/wow/lib/guild/sim/splitSimMembers";
 import type { CraftRecipe, CraftingFile } from "@mygamingassistant/api-client/wow/types/crafting";
 import type { GuildHelpMember } from "@mygamingassistant/api-client/wow/types/guild/guildHelpMember";
+import type { GuildSlotOptions } from "@mygamingassistant/api-client/wow/types/guild/guildSlotOptions";
 import type { GuildSimMember } from "@mygamingassistant/api-client/wow/types/guild/sim/guildSimMember";
 import type { GuildSimOption } from "@mygamingassistant/api-client/wow/types/guild/sim/guildSimOption";
 import type { SimAssumedEffect } from "@mygamingassistant/api-client/wow/types/guild/sim/simAssumedEffect";
@@ -47,7 +49,7 @@ function option(candidateId: number, opts: Partial<GuildSimOption> = {}): GuildS
   return {
     kind: "item", candidate_id: candidateId, name: `Sash ${candidateId}`, crafters: ["ann"], needs: null,
     verdict: "upgrade", metrics: [dps(0.02)], not_counted: { gained: [], lost: [], assumptions: [], assumed: { gained: [], lost: [] } },
-    computed_at: "2026-12-14T06:00:00Z", ...opts,
+    computed_at: "2026-12-14T06:00:00Z", resistance: null, ...opts,
   };
 }
 
@@ -58,7 +60,7 @@ const nothingLeftOut = (changes: Partial<GuildSimMember["not_counted"]> = {}): G
 function result(slug: string, slots: [SimSlot, GuildSimOption[]][], opts: Partial<GuildSimMember> = {}): GuildSimMember {
   return {
     slug, computed_at: "2026-12-14T06:00:00Z", not_counted: nothingLeftOut(),
-    slots: slots.map(([slot, options]) => ({ slot, tried: options.length, options, uncounted: [] })), ...opts,
+    slots: slots.map(([slot, options]) => ({ slot, tried: options.length, options, uncounted: [] })), resistance: [], ...opts,
   };
 }
 
@@ -205,6 +207,8 @@ describe("simSlotOptions", () => {
     it("is not offered over an enchant already on the slot, nor when the sim measured it worse", () => {
       expect(enchantsFor(["+3 Agility"], [small()])).toEqual([]);
       expect(enchantsFor([], [small({ metrics: [dps(-0.01, "worse")] })])).toEqual([]);
+      // Nothing gained at all is no gain, however empty the slot.
+      expect(enchantsFor([], [small({ metrics: [dps(0, "same")] })])).toEqual([]);
     });
 
     it("never brings back an item the sim judged no upgrade", () => {
@@ -243,6 +247,49 @@ describe("simSlotOptions", () => {
     expect(screen.getByTestId("guild-match-sim-assumption")).toHaveTextContent("Assumes: Off hand: emptied to make room");
     expect(screen.getByTestId("guild-match-sim-left-out")).toHaveTextContent("Not counted: Sash 11, Does a thing.");
     expect(screen.getByText("Simulated Dec 14")).toBeInTheDocument();
+  });
+});
+
+describe("resistance fights", () => {
+  const ann = tailor("ann", 100);
+  const bo = member("bo");
+  const cy = member("cy");
+  const fire = (worn: number, options: GuildSimOption[]) => [{
+    school: "fire" as const, worn, slots: [{ slot: "waist" as const, tried: options.length, options, uncounted: [] }],
+  }];
+  const stored = [
+    result("bo", [["waist", [option(12)]]], {
+      resistance: fire(15, [option(11, { resistance: 22, metrics: [dps(0.01)] }), option(12, { resistance: 45, metrics: [dps(0.03)] })]),
+    }),
+    result("cy", [["waist", [option(12)]]], { resistance: fire(0, [option(11, { verdict: "trade_off", resistance: 7 })]) }),
+  ];
+  const simulated = new Map(stored.map((r) => [r.slug, r]));
+  const picksFor = (keep: (slot: GuildSlotOptions) => boolean = () => true) =>
+    resistPicks("fire", [bo, cy, ann], simulated, FILES, new Map(), [bo, cy, ann], keep);
+
+  it("builds a school's cards from its own results, each with the resistance it gives", () => {
+    const [slot] = simSlotOptions([bo, ann], simulated, FILES, new Map(), [bo, ann], "fire").gear;
+    expect(slot.options.map((m) => m.proposed.item_id)).toEqual([12, 11]);
+    expect(slot.options[0].sim?.resistance).toEqual({ school: "fire", worn: 15, after: 45 });
+  });
+
+  it("leaves the usual ranking without resistance, and a school with no results empty", () => {
+    const [slot] = simSlotOptions([bo, ann], simulated, FILES, new Map(), [bo, ann]).gear;
+    expect(slot.options[0].sim?.resistance).toBeNull();
+    expect(simSlotOptions([bo, ann], simulated, FILES, new Map(), [bo, ann], "frost").gear).toEqual([]);
+  });
+
+  it("shows best and 2nd best per member and slot, upgrades before trade-offs, after the tab's filters", () => {
+    const picks = picksFor();
+    expect(picks.map((p) => [p.best.beneficiary.slug, p.best.proposed.item_id, p.second?.proposed.item_id ?? null]))
+      .toEqual([["bo", 12, 11], ["cy", 11, null]]);
+    expect(picksFor((slot) => slot.options[0].beneficiary.slug === "cy").map((p) => p.best.beneficiary.slug)).toEqual(["cy"]);
+  });
+
+  it("says on the card what the change does to the member's resistance", () => {
+    render(<MemoryRouter><ul><GuildMatchCard pick={picksFor()[0]} prices={undefined} /></ul></MemoryRouter>);
+    expect(screen.getAllByTestId("guild-match-sim-resistance").map((p) => p.textContent))
+      .toEqual(["Fire resistance 15 → 45", "Fire resistance 15 → 22"]);
   });
 });
 

@@ -49,6 +49,9 @@ UNDECLARED_SOURCES: dict[str, tuple[str, str]] = {
     "character/recipeSpells.json": (FOREVER_CLIENT, "written by the professions generator from the client's recipe tables"),
     "character/reputationGroups.json": (BLIZZARD_API, "faction groups read from the Game Data API"),
     "dungeonQuestsAddon/journalArt.json": (FOREVER_CLIENT, "dungeon journal art ids from the client"),
+    "guild/resistFights.json": (
+        FOREVER_CLIENT, "the sim's resistance fights: boss spell damage read from the client's spell tables by hand, each citing its spell",
+    ),
     "guild/talentTrees.json": (BLIZZARD_API, "talent trees, read from the Game Data API"),
     "professions/crafting/recipeItems.json": (FOREVER_CLIENT, "recipe items from the client's item tables"),
     "changes/items.json": (FOREVER_CLIENT, "item differences between the Forever and Classic Era clients, diffed by the changes generator"),

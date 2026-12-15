@@ -8,7 +8,11 @@ import type { Samples } from '../../types/planner/Samples';
 
 const mean = (values: readonly number[]) => values.reduce((sum, value) => sum + value, 0) / values.length;
 
-export const fightMetrics = (samples: Readonly<Partial<Record<FightKind, Samples>>>): FightMetrics[] =>
+/** `resistance`: the member's worn resistance in each resistance fight. */
+export const fightMetrics = (
+  samples: Readonly<Partial<Record<FightKind, Samples>>>,
+  resistance: ReadonlyMap<FightKind, number> = new Map(),
+): FightMetrics[] =>
   (Object.entries(samples) as [FightKind, Samples][]).map(([fight, s]) => ({
     fight,
     dps: mean(s.dps),
@@ -16,6 +20,7 @@ export const fightMetrics = (samples: Readonly<Partial<Record<FightKind, Samples
     hps: mean(s.hps),
     deaths: mean(s.deaths),
     damage_taken: mean(s.damageTaken),
+    resistance: resistance.get(fight) ?? null,
   }));
 
 export const candidateId = (candidate: Candidate): number =>

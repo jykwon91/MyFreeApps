@@ -409,6 +409,16 @@
       "foreverTables": "no Forever client table was checked for this dataset"
     },
     {
+      "name": "guild/resistFights.json",
+      "files": 1,
+      "source": "Forever client",
+      "role": "primary",
+      "builtFrom": "1.60.1.71346",
+      "builtFromBasis": "file",
+      "verifiedAgainst": null,
+      "sourceNote": "the sim's resistance fights: boss spell damage read from the client's spell tables by hand, each citing its spell"
+    },
+    {
       "name": "guild/talentTrees.json",
       "files": 1,
       "source": "Blizzard API",

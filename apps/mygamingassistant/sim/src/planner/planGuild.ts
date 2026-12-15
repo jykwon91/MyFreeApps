@@ -23,8 +23,17 @@ export async function planGuild(
     const prepared = prepareMember(member, guild, craftables, data);
     if (!prepared.ok) return prepared;
     const { slug, presetId, profile, role, notCounted, candidates } = prepared;
-    const slots = await planSlots(profile, role, candidates, options);
-    return { ok: true, slug, presetId, role, notCounted, slots };
+    const [slots, resist] = await Promise.all([
+      planSlots(profile, role, candidates, options),
+      Promise.all(
+        prepared.resist.map(async ({ school, worn, candidates: raising }) => ({
+          school,
+          worn,
+          slots: await planSlots(profile, role, raising, options, school),
+        })),
+      ),
+    ]);
+    return { ok: true, slug, presetId, role, notCounted, slots, resist };
   };
   // All members at once: one member's few jobs would leave most of the threads idle.
   return { members: await Promise.all(members.map(plan)), unsimulatable: craftables.unsimulatable };

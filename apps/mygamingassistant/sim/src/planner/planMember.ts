@@ -5,6 +5,7 @@ import { rolledItemsIn } from '../items/rolledItems';
 import type { Candidate } from '../types/planner/Candidate';
 import type { CandidateResult } from '../types/planner/CandidateResult';
 import type { FightKind } from '../types/planner/FightKind';
+import type { Focus } from '../types/planner/Focus';
 import type { NotCounted } from '../types/planner/NotCounted';
 import type { PlanOptions } from '../types/planner/PlanOptions';
 import type { Role } from '../types/planner/Role';
@@ -13,7 +14,7 @@ import type { SimJob } from '../types/planner/SimJob';
 import type { SlotResult } from '../types/planner/SlotResult';
 import { applyCandidate } from './applyCandidate';
 import { notCountedChange } from './notCountedChange';
-import { FIGHTS_BY_ROLE, isBorderline, metricsFor, verdictOf } from './judge';
+import { fightsFor, isBorderline, metricsFor, verdictOf } from './judge';
 import { bestOf } from './rank';
 
 type SamplesByFight = Partial<Record<FightKind, Samples>>;
@@ -38,15 +39,16 @@ export function notCountedFor(profile: CharacterProfile, candidate: Candidate): 
   };
 }
 
-/** The first iterations of each of the role's fights: what every verdict starts from. */
+/** The first iterations of each of the role's fights for a focus: what every verdict starts from. */
 export function firstJobs(
   profile: CharacterProfile,
   role: Role,
   candidate: Candidate | null,
   iterations: number,
+  focus: Focus = 'pve',
 ): SimJob[] {
   const rolledItems = rolledItemsIn(profile.equipment);
-  return FIGHTS_BY_ROLE[role].map((fight) => ({ profile, rolledItems, candidate, fight, from: 0, to: iterations }));
+  return fightsFor(role, focus).map((fight) => ({ profile, rolledItems, candidate, fight, from: 0, to: iterations }));
 }
 
 /**
@@ -57,8 +59,9 @@ export function memberJudge(
   profile: CharacterProfile,
   role: Role,
   { executor, iterations = FIRST_ITERATIONS, rerunIterations = RERUN_ITERATIONS }: PlanOptions,
+  focus: Focus = 'pve',
 ) {
-  const fights = FIGHTS_BY_ROLE[role];
+  const fights = fightsFor(role, focus);
   const rolledItems = rolledItemsIn(profile.equipment);
   const run = async (candidate: Candidate | null, from: number, to: number): Promise<SamplesByFight> => {
     const results = await Promise.all(fights.map((fight) => executor.run({ profile, rolledItems, candidate, fight, from, to })));
@@ -75,12 +78,12 @@ export function memberJudge(
 
   const judge = async (candidate: Candidate): Promise<CandidateResult> => {
     let samples = await run(candidate, 0, iterations);
-    let metrics = metricsFor(role, await baseline(), samples);
+    let metrics = metricsFor(role, await baseline(), samples, focus);
     let ran = iterations;
-    if (rerunIterations > iterations && isBorderline(role, metrics)) {
+    if (rerunIterations > iterations && isBorderline(metrics)) {
       const [more, base] = await Promise.all([run(candidate, iterations, rerunIterations), rerunBaseline()]);
       samples = extend(samples, more);
-      metrics = metricsFor(role, base, samples);
+      metrics = metricsFor(role, base, samples, focus);
       ran = rerunIterations;
     }
     return {
@@ -100,9 +103,10 @@ export async function planSlots(
   role: Role,
   candidates: readonly Candidate[],
   options: PlanOptions,
+  focus: Focus = 'pve',
 ): Promise<SlotResult[]> {
   if (candidates.length === 0) return [];
-  const { judge } = memberJudge(profile, role, options);
+  const { judge } = memberJudge(profile, role, options, focus);
   const results = await Promise.all(candidates.map(judge));
   const slots = [...new Set(candidates.map((candidate) => candidate.slot))].sort();
   return slots.map((slot) => {

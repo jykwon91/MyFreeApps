@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildMemberProfile } from '../../src/member/buildMemberProfile';
+import { resistFight } from '../../src/config/resistFights';
 import { jobKey } from '../../src/runner/jobKey';
 import { outputDir } from '../../src/runner/outputDir';
 import { runPlan } from '../../src/runner/runPlan';
@@ -137,5 +138,22 @@ describe('jobKey', () => {
     ['the code', job, { ...versions, codeHash: 'x' }],
   ] as const)('changes with %s', (_, changed, with_) => {
     expect(jobKey(changed as SimJob, with_)).not.toBe(key);
+  });
+
+  it("changes a resistance fight's key with its boss spells, and no other fight's", () => {
+    const fire: SimJob = { ...job, fight: 'resist_fire' };
+    const frost: SimJob = { ...job, fight: 'resist_frost' };
+    const keys = () => [jobKey(job, versions), jobKey(fire, versions), jobKey(frost, versions)];
+    const before = keys();
+    const hit = resistFight('fire').hits[0];
+    const max = hit.max;
+    hit.max = max + 1;
+    try {
+      const after = keys();
+      expect([after[0], after[2]]).toEqual([before[0], before[2]]);
+      expect(after[1]).not.toBe(before[1]);
+    } finally {
+      hit.max = max;
+    }
   });
 });

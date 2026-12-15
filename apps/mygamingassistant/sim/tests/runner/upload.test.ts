@@ -27,7 +27,7 @@ function website(members = [armsMember('made-up-arms')]) {
     inputs: async () => ({
       members,
       unavailable: [],
-      guild: [guildMate('made-up-crafter', [SPELL.imperialChest, SPELL.arcaniteReaper])],
+      guild: [guildMate('made-up-crafter', [SPELL.imperialChest, SPELL.arcaniteReaper, SPELL.greaterFireResistance])],
     }),
     cache: async () => [...stored.values()],
     post: async (submission) => {
@@ -55,8 +55,20 @@ describe('runUpload', () => {
     const [sent, resent] = posts;
     expect(sent.sheet_hash).toBe('test');
     expect(sent.plan!.mode).toBe('dps');
-    expect(sent.plan!.baseline.metrics).toMatchObject([{ fight: 'target' }]);
+    // Only the fire fight has anything to try (the fire cloak enchant), so it is the only resistance fight run.
+    expect(sent.plan!.baseline.metrics).toMatchObject([
+      { fight: 'target', resistance: null },
+      { fight: 'resist_fire', resistance: expect.any(Number) },
+    ]);
     expect(sent.plan!.results.length).toBeGreaterThan(1);
+    // The fire cloak enchant is judged for the usual ranking and in the fire fight, and nowhere else.
+    const fireCloak = sent.plan!.results.filter((r) => r.name.includes('Fire Resistance'));
+    expect(fireCloak.map((r) => r.focus).sort()).toEqual(['fire', 'pve']);
+    const inFire = fireCloak.find((r) => r.focus === 'fire')!;
+    const worn = sent.plan!.baseline.metrics!.find((m) => m.fight === 'resist_fire')!.resistance!;
+    expect(inFire.resistance).toBeGreaterThan(worn);
+    expect(inFire.outcome!.metrics.map((m) => m.id)).toEqual(['survival', 'dps']);
+    expect(sent.plan!.results.filter((r) => r.focus === 'pve').every((r) => r.resistance === null)).toBe(true);
     const [comparison] = sent.plan!.results[0].outcome!.metrics[0].comparisons;
     expect(comparison.measure).toBe('dps');
     expect(comparison.delta_low).toBeLessThanOrEqual(comparison.delta);

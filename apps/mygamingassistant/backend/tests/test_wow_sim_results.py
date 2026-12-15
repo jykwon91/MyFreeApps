@@ -85,11 +85,12 @@ def _craft(name: str, *crafters: str) -> dict[str, Any]:
 def _result(
     candidate_id: int, *, gain: float = 0.02, verdict: str = "upgrade", slot: str = "chest",
     kind: str = "item", key: int | None = None, crafters: Sequence[str] = ("jason-kwon",),
-    computed: bool = True,
+    computed: bool = True, focus: str = "pve", resistance: int | None = None,
+    metrics: Sequence[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
-    outcome = {"verdict": verdict, "iterations": 3000, "metrics": [_metric(gain)]}
+    outcome = {"verdict": verdict, "iterations": 3000, "metrics": list(metrics or [_metric(gain)])}
     return {
-        "slot": slot, "kind": kind, "candidate_id": candidate_id, "name": f"Thing {candidate_id}",
+        "focus": focus, "resistance": resistance, "slot": slot, "kind": kind, "candidate_id": candidate_id, "name": f"Thing {candidate_id}",
         "crafters": list(crafters), "needs": None, "cache_key": _key(key if key is not None else candidate_id),
         "not_counted": {
             "gained": [{"slot": slot, "source": "Thing", "kind": "Use", "text": "Does a thing.", "reason": "No."}],
@@ -102,9 +103,16 @@ def _result(
 
 def _post_body(
     slug: str, sheet_hash: str, results: list[dict[str, Any]], *, baseline_key: int = 900, computed: bool = True,
-    crafts: Sequence[dict[str, Any]] = (),
+    crafts: Sequence[dict[str, Any]] = (), resistance: dict[str, int] | None = None,
 ) -> dict[str, Any]:
-    metrics = [{"fight": "target", "dps": 100.0, "tps": 90.0, "hps": 0.0, "deaths": 0.0, "damage_taken": 5.0}]
+    metrics: list[dict[str, Any]] = [
+        {"fight": "target", "dps": 100.0, "tps": 90.0, "hps": 0.0, "deaths": 0.0, "damage_taken": 5.0},
+    ]
+    for school, worn in (resistance or {}).items():
+        metrics.append({
+            "fight": f"resist_{school}", "dps": 95.0, "tps": 85.0, "hps": 0.0, "deaths": 1.5,
+            "damage_taken": 50.0, "resistance": worn,
+        })
     return {"slug": slug, "sheet_hash": sheet_hash, "plan": {
         "mode": "dps", "preset_id": "two_hand_arms",
         "baseline": {
@@ -266,6 +274,120 @@ async def test_a_result_is_one_per_member_slot_kind_and_candidate(client: AsyncC
     assert (await _post(client, twice)).status_code == 422
 
 
+def _survival(gain: float, outcome: str = "better") -> dict[str, Any]:
+    comparison = {
+        "baseline": 1.5, "candidate": 1.5 * (1 - gain), "delta": -1.5 * gain, "delta_low": -1.5 * gain - 0.1,
+        "delta_high": -1.5 * gain + 0.1, "gain": gain, "gain_low": gain - 0.01, "gain_high": gain + 0.01,
+        "outcome": outcome,
+    }
+    damage = {**comparison, "baseline": 50.0, "candidate": 50.0 * (1 - gain), "outcome": outcome}
+    return {"id": "survival", "outcome": outcome, "gain": gain, "comparisons": [
+        {"measure": "deaths", **comparison}, {"measure": "damageTaken", **damage},
+    ]}
+
+
+async def test_each_resistance_fight_is_served_apart_from_the_usual_ranking(
+    client: AsyncClient, db: AsyncSession,
+) -> None:
+    await _member(db, "jason-kwon", 1)
+    hashes = await _sheet_hashes(client)
+    fire = [_survival(0.2), _metric(-0.01, "worse")]
+    results = [
+        _result(1, gain=0.02),
+        # The same cloak enchant, judged for the usual ranking and in the fire fight.
+        _result(2, gain=0.0, verdict="not_upgrade", slot="cloak", kind="enchant", key=20),
+        _result(2, verdict="trade_off", slot="cloak", kind="enchant", key=21, focus="fire", resistance=45,
+                metrics=fire),
+        _result(3, slot="cloak", kind="enchant", key=30, focus="fire", resistance=40,
+                metrics=[_survival(0.1), _metric(0.0, "same")]),
+        _result(4, slot="cloak", kind="enchant", key=40, focus="frost", resistance=20,
+                metrics=[_survival(0.05)]),
+    ]
+    body = _post_body("jason-kwon", hashes["jason-kwon"], results, resistance={"fire": 30, "nature": 0, "frost": 5})
+
+    response = await _post(client, body)
+
+    assert response.status_code == 200, response.text
+    assert await _count(db, WowSimResult) == 5
+    member = (await _public(client))["jason-kwon"]
+    # The usual ranking holds no resistance fight's result.
+    assert _options(member) == [1]
+    assert [s["slot"] for s in member["slots"]] == ["chest", "cloak"]
+    assert _options(member, "cloak") == []
+    by_school = {r["school"]: r for r in member["resistance"]}
+    assert list(by_school) == ["fire", "nature", "frost"]
+    assert by_school["fire"]["worn"] == 30
+    [cloak] = by_school["fire"]["slots"]
+    # An upgrade before a trade-off, each with the resistance it would give.
+    assert [(o["candidate_id"], o["verdict"], o["resistance"]) for o in cloak["options"]] == [
+        (3, "upgrade", 40), (2, "trade_off", 45),
+    ]
+    assert by_school["nature"] == {"school": "nature", "worn": 0, "slots": []}
+    assert [o["candidate_id"] for o in by_school["frost"]["slots"][0]["options"]] == [4]
+    assert member["metrics"][1]["resistance"] == 30
+
+
+async def test_a_healer_is_judged_on_three_numbers_in_a_resistance_fight(
+    client: AsyncClient, db: AsyncSession,
+) -> None:
+    await _member(db, "jason-kwon", 1)
+    hashes = await _sheet_hashes(client)
+    metrics = [_survival(0.1), _metric(0.0, "same", "healing_tank"), _metric(0.0, "same", "healing_raid")]
+    result = _result(1, slot="cloak", kind="enchant", focus="nature", resistance=15, metrics=metrics)
+
+    response = await _post(client, _post_body("jason-kwon", hashes["jason-kwon"], [result], resistance={"nature": 0}))
+
+    assert response.status_code == 200
+    [nature] = (await _public(client))["jason-kwon"]["resistance"]
+    assert [m["id"] for m in nature["slots"][0]["options"][0]["metrics"]] == ["survival", "healing_tank", "healing_raid"]
+
+
+async def test_a_resistance_result_without_its_fight_in_the_baseline_is_refused(
+    client: AsyncClient, db: AsyncSession,
+) -> None:
+    await _member(db, "jason-kwon", 1)
+    hashes = await _sheet_hashes(client)
+    result = _result(1, slot="cloak", kind="enchant", focus="fire", resistance=15, metrics=[_survival(0.1)])
+
+    response = await _post(client, _post_body("jason-kwon", hashes["jason-kwon"], [result], resistance={"frost": 0}))
+
+    assert response.status_code == 422
+    assert await _count(db, WowSimBaseline) == 0
+
+
+async def test_a_school_with_no_worn_resistance_stored_is_not_served(client: AsyncClient, db: AsyncSession) -> None:
+    """A stored baseline from before the resistance fights, posted as unchanged: nothing is shown without the
+    member's own figure."""
+    await _member(db, "jason-kwon", 1)
+    hashes = await _sheet_hashes(client)
+    assert (await _post(client, _post_body("jason-kwon", hashes["jason-kwon"], [_result(1)]))).status_code == 200
+    result = _result(2, slot="cloak", kind="enchant", focus="fire", resistance=15, metrics=[_survival(0.1)])
+
+    body = _post_body("jason-kwon", hashes["jason-kwon"], [_result(1), result], computed=False)
+    assert (await _post(client, body)).status_code == 200
+
+    assert (await _public(client))["jason-kwon"]["resistance"] == []
+
+
+@pytest.mark.parametrize(
+    "fight",
+    [
+        {"fight": "target"},
+        {"fight": "resist_fire"},
+        {"fight": "target", "resistance": 5},
+        {"fight": "resist_shadow", "resistance": 5},
+    ],
+)
+async def test_a_malformed_fight_is_refused(client: AsyncClient, db: AsyncSession, fight: dict[str, Any]) -> None:
+    await _member(db, "jason-kwon", 1)
+    body = _post_body("jason-kwon", (await _sheet_hashes(client))["jason-kwon"], [_result(1)])
+    metrics = body["plan"]["baseline"]["metrics"]
+    metrics.append({**metrics[0], **fight})
+
+    assert (await _post(client, body)).status_code == 422
+    assert await _count(db, WowSimBaseline) == 0
+
+
 async def test_posting_again_changes_nothing(client: AsyncClient, db: AsyncSession) -> None:
     await _member(db, "jason-kwon", 1)
     hashes = await _sheet_hashes(client)
@@ -418,7 +540,11 @@ async def test_the_public_read_needs_no_token_in_serve_only_mode(
 
 @pytest.mark.parametrize(
     "change",
-    [{"slot": "tabard"}, {"kind": "gem"}, {"candidate_id": -1}, {"cache_key": "abc"}, {"surprise": 1}],
+    [
+        {"slot": "tabard"}, {"kind": "gem"}, {"candidate_id": -1}, {"cache_key": "abc"}, {"surprise": 1},
+        {"focus": "shadow", "resistance": 10}, {"resistance": 10}, {"focus": "fire"},
+        {"focus": "fire", "resistance": -1},
+    ],
 )
 async def test_a_malformed_result_is_refused(
     client: AsyncClient, db: AsyncSession, change: dict[str, Any],

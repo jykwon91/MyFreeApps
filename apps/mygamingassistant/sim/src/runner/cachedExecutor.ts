@@ -17,25 +17,40 @@ function read(path: string): JobResult | undefined {
   }
 }
 
-/** Keeps each job's result in `dir`, one file per key. */
+/**
+ * Keeps each job's result in `dir`, one file per key. A job asked for again while it runs
+ * waits for that run: a healer's resistance fights share their healing jobs with the usual plan.
+ */
 export function cachedExecutor(inner: SimExecutor, dir: string, versions: SimVersions, stats: RunStats): SimExecutor {
   mkdirSync(dir, { recursive: true });
+  const running = new Map<string, Promise<JobResult>>();
+  const simulate = async (job: SimJob, path: string): Promise<JobResult> => {
+    const result = await inner.run(job);
+    const timed = (stats.simulated[`${job.fight} ${job.to - job.from}`] ??= { jobs: 0, seconds: 0 });
+    timed.jobs += 1;
+    timed.seconds += result.seconds;
+    // Written aside and renamed, so a run that is stopped never leaves half a file.
+    writeFileSync(`${path}.tmp`, gzipSync(JSON.stringify(result)));
+    renameSync(`${path}.tmp`, path);
+    return result;
+  };
   return {
     run: async (job: SimJob) => {
-      const path = join(dir, `${jobKey(job, versions)}.json.gz`);
+      const key = jobKey(job, versions);
+      const path = join(dir, `${key}.json.gz`);
       const cached = read(path);
       if (cached) {
         stats.cacheHits += 1;
         return cached;
       }
-      const result = await inner.run(job);
-      const timed = (stats.simulated[`${job.fight} ${job.to - job.from}`] ??= { jobs: 0, seconds: 0 });
-      timed.jobs += 1;
-      timed.seconds += result.seconds;
-      // Written aside and renamed, so a run that is stopped never leaves half a file.
-      writeFileSync(`${path}.tmp`, gzipSync(JSON.stringify(result)));
-      renameSync(`${path}.tmp`, path);
-      return result;
+      const inFlight = running.get(key);
+      if (inFlight) {
+        stats.cacheHits += 1;
+        return inFlight;
+      }
+      const started = simulate(job, path).finally(() => running.delete(key));
+      running.set(key, started);
+      return started;
     },
     close: () => inner.close(),
   };
