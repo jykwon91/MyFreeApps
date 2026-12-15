@@ -89,7 +89,7 @@ def test_mac_runner_stops_when_its_installed_copy_differs_from_origin_main() -> 
     # The check happens before the run is allowed to start Claude or touch the credentials.
     assert runner.index('shasum -a 256 "$SELF"') < runner.index("export MGA_UNATTENDED=1")
     assert runner.index('shasum -a 256 "$SELF"') < runner.index('cp "$REPO/$file"')
-    assert 'cp "$HERE/run.sh" "$RUNNER"' in _read("install.sh")
+    assert 'cp "$HERE/run.sh" "$RUNNER.tmp"' in _read("install.sh")
 
 
 def test_mac_runner_takes_a_lock_so_two_runs_never_overlap() -> None:
