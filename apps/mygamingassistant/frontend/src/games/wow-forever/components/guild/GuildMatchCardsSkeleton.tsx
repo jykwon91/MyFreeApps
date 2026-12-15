@@ -1,7 +1,7 @@
 /** Three placeholder Help each other cards (header, worn item, best and 2nd best rows), for while they load. */
-export default function GuildMatchCardsSkeleton() {
+export default function GuildMatchCardsSkeleton({ testId = "help-cards-skeleton" }: { testId?: string }) {
   return (
-    <div className="space-y-2" data-testid="help-cards-skeleton">
+    <div className="space-y-2" data-testid={testId}>
       {[1, 2, 3].map((n) => (
         <div key={n} className="rounded-lg border bg-card px-3 py-2 space-y-2">
           <div className="flex min-h-[44px] items-center gap-2">

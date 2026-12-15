@@ -65,7 +65,7 @@ export default function GuildResistSection(props: GuildResistSectionProps) {
         ))}
       </div>
       <GuildResistFight fight={fight} />
-      {props.capLoading && <GuildMatchCardsSkeleton />}
+      {props.capLoading && <GuildMatchCardsSkeleton testId="guild-resist-cards-skeleton" />}
       {!props.capLoading && picks.length === 0 && (
         <p className="py-4 text-center text-sm text-muted-foreground" data-testid="guild-resist-empty">{emptyText}</p>
       )}
