@@ -1,15 +1,17 @@
-import type { ItemRef } from "../itemRef";
+import type { GatheringZoneNode } from "./gatheringZoneNode";
 import type { MobSpot } from "../recipeSources";
 
 /** A zone worth gathering in now, ranked for your faction, skill and level. */
 export interface GatheringZone {
   zoneId: number;
   zoneName: string;
-  /** Classic spawn points of the busiest node you can gather here now. */
+  /** Classic spawn points of the nodes that rank the zone at `skill`. */
   count: number;
-  /** The nodes worth gathering here now, lowest skill first (Copper, Tin), each with the item it gives. */
-  nodes: readonly ItemRef[];
-  /** Where that busiest node is densest — Directions go here. */
+  /** The skill the zone was ranked for. */
+  skill: number;
+  /** The guide's nodes found here, lowest skill first (Copper, Tin), the locked ones marked. */
+  nodes: readonly GatheringZoneNode[];
+  /** Where the busiest node you can gather is densest — Directions go here. */
   spot: MobSpot;
   /** The zone's level range in Forever (`zones.json`), when known. */
   levels: readonly [number, number] | null;

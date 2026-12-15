@@ -15,3 +15,9 @@ export function currentBandIndex(route: readonly RouteStep[], skill: number | nu
   const current = bands.find(({ step }) => at < Number(step.skill.split("–")[1]));
   return (current ?? bands[bands.length - 1])?.index ?? -1;
 }
+
+/** The skill a band's zones are ranked for: yours while you're in it, else the band's first. */
+export function bandSkill(skillRange: string, skill: number | null): number {
+  const [from, to] = skillRange.split("–").map(Number);
+  return skill !== null && skill >= from && skill < to ? skill : from;
+}

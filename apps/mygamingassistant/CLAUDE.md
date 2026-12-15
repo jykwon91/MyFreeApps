@@ -384,7 +384,10 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
   `e2e/mocked/wow-forever-goal-planner.spec.ts`.
 - Node gathering routes (Mining, Herbalism) render as one card per skill band (`GatheringBandRoute`): the
   band's nodes (`gather` on the route step, checked by `wowGatheringRouteBands.test.ts`), the skill each needs,
-  and `bandZones` from the Classic spawn counts, open for the band you're in. The written `materials` text still
+  and `bandZones` from the Classic spawn counts, open for the band you're in. Zones rank by the spawns of what you
+  can gather at your skill in the band (else at the band's first skill), grey and rare nodes not counting while a
+  better one is open (`spawnPool` nodes, which share spawn points, count once); ones above your own skill are marked
+  "(needs N)". The written `materials` text still
   feeds the phone app, the professions addon and the web table shown before the data loads.
 - **Gathering guides** (`?p=mining|herbalism|skinning`, `&skill=N`; the picker's Gathering group,
   `isGatheringProfession`): `components/gathering/GatheringGuideView.tsx`

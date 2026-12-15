@@ -43,7 +43,7 @@ export default function GatheringBandRoute({ guide, data, skill, faction, level 
               key={key}
               skillRange={step.skill}
               nodes={nodes}
-              zones={bandZones({ nodes, faction, level, zoneById: data.zoneById })}
+              zones={bandZones({ nodes, skillRange: step.skill, skill, faction, level, zoneById: data.zoneById })}
               tip={forFaction(step.source, faction)}
               current={index === current}
             />

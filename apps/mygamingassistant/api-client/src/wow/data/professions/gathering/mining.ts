@@ -8,8 +8,8 @@ import type { GatheringNode } from "../../../types/gathering/gatheringNode";
  * (`resolveNodes`). Item ids and vein names are those rows' keys.
  */
 export const MINING_NODES: readonly GatheringNode[] = [
-  { name: "Copper", itemId: 2770, node: "Copper Vein" },
-  { name: "Tin", itemId: 2771, node: "Tin Vein" },
+  { name: "Copper", itemId: 2770, node: "Copper Vein", spawnPool: "copper-tin" },
+  { name: "Tin", itemId: 2771, node: "Tin Vein", spawnPool: "copper-tin" },
   { name: "Silver", itemId: 2775, node: "Silver Vein", rare: true },
   { name: "Iron", itemId: 2772, node: "Iron Deposit" },
   { name: "Gold", itemId: 2776, node: "Gold Vein", rare: true },

@@ -14,6 +14,8 @@ export interface GatheringNode {
   node: string;
   /** Spawns now and then in place of a common node (Silver, Gold, Truesilver) — never a zone to go to for it. */
   rare?: boolean;
+  /** Nodes with the same pool mostly share spawn points (Copper, Tin), so a zone counts them once. */
+  spawnPool?: string;
   /** Classic colour offsets when the node doesn't follow the usual +25 / +50 / +100 (Rich Thorium). */
   offsets?: NodeColorOffsets;
 }

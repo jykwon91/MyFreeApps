@@ -1,6 +1,12 @@
 [
   {
     "date": "2026-12-14",
+    "title": "Mining and Herbalism zones now fit your skill",
+    "summary": "Zone lists now rank by everything you can mine or pick at your skill (a route band you're not in uses its first skill), and mark what you can't yet with the skill it needs.",
+    "to": "/wow-forever/professions"
+  },
+  {
+    "date": "2026-12-14",
     "title": "Help each other: what the simulation assumed",
     "summary": "Simulated cards now say when a number rests on an assumption, such as how often a proc goes off, and where it comes from. They also name the crafts the simulation can't run yet, so a possible upgrade isn't missed. These appear after the next simulation run.",
     "to": "/wow-forever/topdeadcenter?tab=help"
