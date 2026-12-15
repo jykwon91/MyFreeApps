@@ -1195,7 +1195,7 @@ test("help tab: Level 60 only hides matches for members below the cap, kept in U
 });
 
 /** An enchanter who knows two bracer enchants for the Warrior: Greater Strength (+7, dear) and Strength (+5, cheap). */
-function costCapResponse() {
+function twoEnchantResponse() {
   const body = helpResponse();
   body.members[0].recipe_ability_ids = [7680, 7522]; // → spells 13939 (Greater Strength), 13661 (Strength)
   return body;
@@ -1220,7 +1220,7 @@ const PRICES_PATTERN = (url: URL) => url.pathname.endsWith("/wow/prices");
 test("help tab: each slot shows the best and 2nd best option, the 2nd one's materials behind a button", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 800 });
   await stubAll(page);
-  await page.route(HELP_PATTERN, (route) => json(route, costCapResponse()));
+  await page.route(HELP_PATTERN, (route) => json(route, twoEnchantResponse()));
   await page.route(PRICES_PATTERN, (route) => json(route, pricesResponse([[DREAM_DUST, 20], [LESSER_NETHER_ESSENCE, 40], [VISION_DUST, 10]])));
   await page.goto("/wow-forever/topdeadcenter?tab=help");
 
@@ -1254,88 +1254,17 @@ test("help tab: each slot shows the best and 2nd best option, the 2nd one's mate
   expect(overflow).toBeLessThanOrEqual(0);
 });
 
-test("help tab: Max cost picks the top two within the limit and says once what was skipped, kept in URL", async ({ page }) => {
+test("help tab: material costs show, and an old Max cost link filters nothing", async ({ page }) => {
   await stubAll(page);
-  await page.route(HELP_PATTERN, (route) => json(route, costCapResponse()));
-  // Greater Strength: 1 Dream Dust (20g) + 2 Lesser Nether Essence (40g each) = 100g. Strength: 1 Vision Dust = 10g.
+  await page.route(HELP_PATTERN, (route) => json(route, twoEnchantResponse()));
+  // Greater Strength: 1 Dream Dust (20g) + 2 Lesser Nether Essence (40g each) = 100g.
   await page.route(PRICES_PATTERN, (route) => json(route, pricesResponse([[DREAM_DUST, 20], [LESSER_NETHER_ESSENCE, 40], [VISION_DUST, 10]])));
-  await page.goto("/wow-forever/topdeadcenter?tab=help");
+  await page.goto("/wow-forever/topdeadcenter?tab=help&help_max_gold=5");
 
-  const card = page.getByTestId("guild-match-card");
-  await expect(card).toHaveCount(1, { timeout: 10_000 });
-  await expect(page.getByTestId("guild-match-skipped-best")).toHaveCount(0);
-
-  await page.getByTestId("help-max-cost-input").fill("50");
-  await expect(page).toHaveURL(/help_max_gold=50/);
-  const best = card.getByRole("group", { name: "Best within 50g" });
-  await expect(best).toContainText("Enchant Bracer - Strength");
-  await expect(card).not.toContainText("Greater Strength");
-  await expect(card.getByTestId("guild-match-no-second")).toHaveText("No 2nd option within 50g");
-  await expect(page.getByTestId("guild-match-skipped-best")).toHaveText("Top option costs ~100g, over your limit");
-
-  // A limit both fit shows both, with nothing skipped.
-  await page.getByTestId("help-max-cost-input").fill("100");
-  await expect(card.getByRole("group", { name: "2nd within 100g" })).toContainText("Enchant Bracer - Strength");
-  await expect(page.getByTestId("guild-match-skipped-best")).toHaveCount(0);
-
-  // Reload keeps it; a limit nothing fits says so; Clear brings both back.
-  await page.reload();
-  await expect(page.getByTestId("help-max-cost-input")).toHaveValue("100");
-  await page.getByTestId("help-max-cost-input").fill("5");
-  await expect(page.getByTestId("help-empty")).toContainText("within your cost limit");
-  await page.getByTestId("help-max-cost-clear").click();
-  await expect(page).not.toHaveURL(/help_max_gold=/);
-  await expect(card.getByRole("group", { name: "2nd best" })).toBeVisible();
-});
-
-test("help tab: Max cost counts options hidden for an unknown price", async ({ page }) => {
-  await stubAll(page);
-  await page.route(HELP_PATTERN, (route) => json(route, costCapResponse()));
-  // Vision Dust has no price: Strength can't be checked against a limit.
-  await page.route(PRICES_PATTERN, (route) => json(route, pricesResponse([[DREAM_DUST, 20], [LESSER_NETHER_ESSENCE, 40]])));
-  await page.goto("/wow-forever/topdeadcenter?tab=help&help_max_gold=50");
-  await expect(page.getByTestId("help-empty")).toBeVisible({ timeout: 10_000 });
-  await expect(page.getByTestId("help-max-cost-note")).toContainText("1 option was hidden because its price isn't known");
-});
-
-test("help tab: Max cost waits for prices (loading state), and says so when they fail", async ({ page }) => {
-  await stubAll(page);
-  await page.route(HELP_PATTERN, (route) => json(route, costCapResponse()));
-  let release: () => void = () => {};
-  const held = new Promise<void>((resolve) => { release = resolve; });
-  await page.route(PRICES_PATTERN, async (route) => {
-    await held;
-    await json(route, pricesResponse([[DREAM_DUST, 20], [LESSER_NETHER_ESSENCE, 40], [VISION_DUST, 10]]));
-  });
-  await page.goto("/wow-forever/topdeadcenter?tab=help&help_max_gold=50&help_by=enchanter");
-  await expect(page.getByTestId("help-cards-skeleton")).toBeVisible({ timeout: 10_000 });
-  await expect(page.getByTestId("help-max-cost-note")).toContainText("Loading prices");
-  await expect(page.getByTestId("help-made-by-summary")).toHaveCount(0);
-  await expect(page.getByTestId("guild-match-card")).toHaveCount(0);
-  release();
-  await expect(page.getByTestId("guild-match-card")).toContainText("Enchant Bracer - Strength");
-  await expect(page.getByTestId("help-made-by-summary")).toBeVisible();
-});
-
-test("help tab: Max cost says prices are unavailable when they fail to load", async ({ page }) => {
-  await stubAll(page);
-  await page.route(HELP_PATTERN, (route) => json(route, costCapResponse()));
-  await page.route(PRICES_PATTERN, (route) => route.fulfill({ status: 500, contentType: "application/json", body: "{}" }));
-  await page.goto("/wow-forever/topdeadcenter?tab=help&help_max_gold=50");
-  await expect(page.getByTestId("help-max-cost-note")).toContainText("Prices are unavailable", { timeout: 15_000 });
-  await expect(page.getByTestId("help-max-cost-unavailable")).toBeVisible();
-  await expect(page.getByTestId("help-max-cost-retry")).toBeVisible();
-  // The limit isn't applied, so the cards are the uncapped best.
-  await expect(page.getByTestId("guild-match-card")).toContainText("Enchant Bracer - Greater Strength");
-  await expect(page.getByTestId("guild-match-skipped-best")).toHaveCount(0);
-});
-
-test("help tab: a limit with Help for someone who needs nothing gives the normal empty text, not a cost message", async ({ page }) => {
-  await stubAll(page);
-  await page.route(HELP_PATTERN, (route) => json(route, costCapResponse()));
-  await page.route(PRICES_PATTERN, (route) => json(route, pricesResponse([[DREAM_DUST, 20], [LESSER_NETHER_ESSENCE, 40], [VISION_DUST, 10]])));
-  await page.goto("/wow-forever/topdeadcenter?tab=help&help_max_gold=50&help_for=enchanter");
-  await expect(page.getByTestId("help-empty")).toHaveText("No matches for the current filter.", { timeout: 10_000 });
+  const best = page.getByTestId("guild-match-card").getByRole("group", { name: "Best", exact: true });
+  await expect(best).toContainText("Enchant Bracer - Greater Strength", { timeout: 10_000 });
+  await expect(best.getByTestId("guild-match-cost")).toContainText("~100g");
+  await expect(page.getByLabel(/max cost/i)).toHaveCount(0);
 });
 
 test("help tab: Made by lists everyone who could use what that member makes, kept in URL", async ({ page }) => {
@@ -1470,10 +1399,6 @@ test("help tab: 375px phone — tabs scroll, card renders without overflow, touc
   const chipBox = await chip.boundingBox();
   expect(chipBox?.height).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET);
 
-  // The Max cost input is a full-width 44px target that fits the phone.
-  const costBox = await page.getByTestId("help-max-cost-input").boundingBox();
-  expect(costBox?.height).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET);
-  expect((costBox?.x ?? 0) + (costBox?.width ?? 0)).toBeLessThanOrEqual(375);
 });
 
 test("Firsts: a big card per milestone with its holder and day, New for a week, what is up for grabs; stacked on a phone", async ({ page }) => {

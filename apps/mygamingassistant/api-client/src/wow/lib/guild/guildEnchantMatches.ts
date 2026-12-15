@@ -59,7 +59,7 @@ function compareOptions(a: GuildMatch, b: GuildMatch): number {
  * Enchanting crafting file. `itemsById` gives worn weapons' speed, so flat
  * weapon damage can be weighed as DPS. `crafters` (default: every member)
  * limits whose enchants count; `mode` picks PvE or PvP weights.
- * Returns every enchant option per (beneficiary, slot), best first, so a cost limit can fall back to the next.
+ * Returns every enchant option per (beneficiary, slot), best first.
  */
 export function rankEnchantOptions(
   members: readonly GuildHelpMember[],

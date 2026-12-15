@@ -999,28 +999,19 @@ describe("computeEnchantMatches best-pick dedup (single crafter, multiple enchan
 
 describe("help tab URL filters", () => {
   it("reads defaults when no param is set", () => {
-    const defaults = { type: "all", mode: "pve", forSlug: null, bySlug: null, maxLevelOnly: false, maxCostGold: null };
+    const defaults = { type: "all", mode: "pve", forSlug: null, bySlug: null, maxLevelOnly: false };
     expect(helpFiltersFromParams(new URLSearchParams())).toEqual(defaults);
     expect(helpFiltersFromParams(new URLSearchParams("help_type=bogus&help_mode=bogus"))).toEqual(defaults);
   });
 
   it("round-trips made by, help for, PvP and type, keeping the tab's other params", () => {
-    const filters = { type: "gear", mode: "pvp", forSlug: "needy", bySlug: "tailor", maxLevelOnly: true, maxCostGold: 120 } as const;
+    const filters = { type: "gear", mode: "pvp", forSlug: "needy", bySlug: "tailor", maxLevelOnly: true } as const;
     const params = buildHelpParams(new URLSearchParams("tab=help"), filters);
-    expect(params.toString()).toBe("tab=help&help_type=gear&help_mode=pvp&help_for=needy&help_by=tailor&help_l60=1&help_max_gold=120");
+    expect(params.toString()).toBe("tab=help&help_type=gear&help_mode=pvp&help_for=needy&help_by=tailor&help_l60=1");
     expect(helpFiltersFromParams(params)).toEqual(filters);
-    expect(buildHelpParams(params, { type: "all", mode: "pve", forSlug: null, bySlug: null, maxLevelOnly: false, maxCostGold: null }).toString()).toBe("tab=help");
+    expect(buildHelpParams(params, { type: "all", mode: "pve", forSlug: null, bySlug: null, maxLevelOnly: false }).toString()).toBe("tab=help");
   });
 
-  it("keeps a limit of 0 gold (free only) and reads a bad amount as no limit", () => {
-    const free = helpFiltersFromParams(new URLSearchParams("help_max_gold=0"));
-    expect(free.maxCostGold).toBe(0);
-    expect(buildHelpParams(new URLSearchParams(), free).toString()).toBe("help_max_gold=0");
-    expect(helpFiltersFromParams(new URLSearchParams("help_max_gold=9999999")).maxCostGold).toBe(9_999_999);
-    for (const bad of ["", "-5", "1.5", "abc", "10000000", "99999999"]) {
-      expect(helpFiltersFromParams(new URLSearchParams({ help_max_gold: bad })).maxCostGold).toBeNull();
-    }
-  });
 });
 
 describe("PvP weights", () => {

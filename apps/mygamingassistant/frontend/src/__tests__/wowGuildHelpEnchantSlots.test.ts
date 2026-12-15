@@ -46,8 +46,7 @@ const GEAR = [worn("HANDS", "HAND"), worn("FEET", "FEET"), worn("BACK", "CLOAK")
 /** Each card as the tab orders it: slot, best, second best, whether the best is small. */
 function cards(members: GuildHelpMember[]) {
   const slots = rankEnchantOptions([enchanter, ...members], FILE, NO_ITEMS);
-  slots.sort((a, b) => compareHelpMatches(a.options[0], b.options[0]));
-  return selectHelpMatches(slots, () => null, null).picks.map(({ best, second }) => ({
+  return selectHelpMatches(slots, compareHelpMatches).map(({ best, second }) => ({
     slot: best.slot.blizzard_slot,
     best: best.proposed.name,
     second: second?.proposed.name ?? null,

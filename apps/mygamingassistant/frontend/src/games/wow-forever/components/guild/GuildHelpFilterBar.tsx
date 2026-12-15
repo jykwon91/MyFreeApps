@@ -1,19 +1,14 @@
 import clsx from "clsx";
 import { GUILD_HELP_TEXT, HELP_MODE_LABELS, HELP_MODES, HELP_TYPE_LABELS, HELP_TYPES } from "@mygamingassistant/api-client/wow/data/guild/guildHelpConfig";
 import { GUILD_CONTROL, GUILD_PROFESSION_CHIP, GUILD_PROFESSION_CHIP_ON } from "@mygamingassistant/api-client/wow/data/guild/guildStyles";
-import GuildMaxCostControl from "@/games/wow-forever/components/guild/GuildMaxCostControl";
 import { memberFullName } from "@mygamingassistant/api-client/wow/lib/guild/guildMembers";
 import type { GuildHelpFilters } from "@mygamingassistant/api-client/wow/types/guild/guildHelpFilters";
-import type { HelpPriceState } from "@mygamingassistant/api-client/wow/types/guild/helpPriceState";
 import type { GuildHelpMember } from "@mygamingassistant/api-client/wow/types/guild/guildHelpMember";
 
 interface GuildHelpFilterBarProps {
   members: readonly GuildHelpMember[];
   filters: GuildHelpFilters;
   onChange: (patch: Partial<GuildHelpFilters>) => void;
-  priceState: HelpPriceState;
-  hiddenUnknownPrice: number;
-  onRetryPrices: () => Promise<void>;
 }
 
 /**
@@ -21,12 +16,11 @@ interface GuildHelpFilterBarProps {
  * - Type chips: All / Enchants / Gear upgrades
  * - PvE / PvP chips: which weights score the gear
  * - Level 60 only: hides matches for members below the cap
- * - Max cost: the most a craft's reagents may cost; shows the best option within it
  * - Made by: whose recipes count (members with a profession)
  * - Help for: who the matches are for
  */
-export default function GuildHelpFilterBar({ members, filters, onChange, priceState, hiddenUnknownPrice, onRetryPrices }: GuildHelpFilterBarProps) {
-  const { type, mode, forSlug, bySlug, maxLevelOnly, maxCostGold } = filters;
+export default function GuildHelpFilterBar({ members, filters, onChange }: GuildHelpFilterBarProps) {
+  const { type, mode, forSlug, bySlug, maxLevelOnly } = filters;
   const crafters = members.filter((m) => m.professions.length > 0);
   return (
     <div className="space-y-3">
@@ -70,15 +64,6 @@ export default function GuildHelpFilterBar({ members, filters, onChange, priceSt
       >
         {GUILD_HELP_TEXT.maxLevelOnly}
       </button>
-      <div className="sm:max-w-xs">
-        <GuildMaxCostControl
-          value={maxCostGold}
-          onChange={(gold) => onChange({ maxCostGold: gold })}
-          priceState={priceState}
-          hiddenUnknownPrice={hiddenUnknownPrice}
-          onRetryPrices={onRetryPrices}
-        />
-      </div>
       {members.length > 0 && (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:max-w-xl">
           <div className="space-y-1">
