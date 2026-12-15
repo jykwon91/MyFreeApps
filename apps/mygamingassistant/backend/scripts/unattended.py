@@ -1,4 +1,4 @@
-"""Steps only a person may take: the daily refresh runs with ``MGA_UNATTENDED=1`` (set by ``wow_refresh/daily/run.ps1``).
+"""Steps only a person may take: the daily refresh runs with ``MGA_UNATTENDED=1`` (set by ``wow_refresh/daily/run.sh`` on the Mac, and ``run.ps1`` for the legacy Windows task).
 
 This guards against accidents, not against a determined agent. It stops a well-behaved run that follows an error message's
 "run --accept-..." advice. It does not stop an agent that unsets the variable, edits ``EXPECTED_*`` or this file, edits the

@@ -18,7 +18,8 @@ unfinished work is kept under `MyFreeApps-worktrees/wow-daily-*`, without its co
 `.env` files. The game's caches default to `/Applications/World of Warcraft/_forever_`
 (`scripts/wow_client_paths.py`), so `python -m scripts.wow_refresh apply` needs no flags
 or env vars there; set `WOW_FOREVER_HOTFIX_CACHE`, `WOW_FOREVER_QUEST_CACHE` and
-`WOW_FOREVER_CREATURE_CACHE` if the game lives elsewhere.
+`WOW_FOREVER_CREATURE_CACHE` if the game lives elsewhere. `run.sh` doesn't repeat those
+paths: `scripts/wow_client_paths.py` is the one place that knows them.
 
 `install.sh` only prints what it would do until you pass `--apply`:
 
@@ -32,8 +33,29 @@ Re-run it with `--apply` after `run.sh` changes: the agent runs a copy, and a co
 differs from `origin/main`'s stops with "re-run install.sh". Try the setup without
 starting Claude with `run.sh --repo <checkout> --dry-run` (it runs `check` only).
 
+After `--apply`, run it once and read the log (`kickstart -k` restarts a run already in progress):
+
+```bash
+launchctl kickstart -k gui/$(id -u)/org.myfreeapps.mga-wow-refresh
+tail -f ~/Library/Application\ Support/MGAWowRefresh/logs/*.log ~/Library/Application\ Support/MGAWowRefresh/launchd.log
+```
+
+`install.sh --apply` refuses to replace the agent while a run is in progress (`--force` overrides).
+
+**macOS privacy.** A job started by launchd runs `/bin/bash` without the access your terminal has,
+and a checkout under `~/Documents`, `~/Desktop` or `~/Downloads` is protected: the first
+`git fetch` can fail with "Operation not permitted" (it shows in `launchd.log` or the run log).
+Either keep the checkout outside those folders, or grant `/bin/bash` Full Disk Access in System
+Settings > Privacy & Security.
+
+**Sleep and timing.** launchd runs a job missed while the Mac slept when it wakes, but not one
+missed while the Mac was powered off. `run.sh` keeps the Mac awake (`caffeinate -i`) during a run,
+but its 210-minute timeout is wall-clock: a lid closed mid-run counts toward it, so the timeout can
+fire right after wake. A run that never finished is reported by the next run's notification.
+
 The old Windows task ("MGA WoW data refresh", `run.ps1` / `install.ps1`) is **legacy** and
-is to be retired once the Mac agent has run cleanly. Keep only one of the two running.
+is to be retired once the Mac agent has run cleanly. **Keep it disabled once the Mac agent runs**:
+two refreshes a day would otherwise race to open the same PR.
 Its logs are in `%LOCALAPPDATA%\MGAWowRefresh\logs`, and the Windows cache defaults
 (`D:\World of Warcraft\_forever_`) still apply there.
 

@@ -3,15 +3,24 @@
 # registers. Same behaviour as run.ps1 (the legacy Windows task): makes a fresh
 # worktree off origin/main, runs Claude Code headless on prompt.md, and shows a
 # notification when a person is needed. It has to run on the machine with the game:
-# the refresh reads the client's caches.
+# the refresh reads the client's caches (scripts/wow_client_paths.py knows where).
 #   run.sh --repo <MyFreeApps checkout> [--model sonnet] [--state-dir DIR] [--timeout-minutes 210] [--dry-run]
 # --dry-run does the setup and cleanup and runs `check` instead of starting Claude.
 
+umask 077
+
+# An absolute path to this file: the hash check, the lock check and the caffeinate restart all use it.
+SELF="$0"
+case "$SELF" in
+    /*) ;;
+    *) SELF="$(cd "$(dirname "$SELF")" && pwd)/$(basename "$SELF")" ;;
+esac
 ORIGINAL_ARGS=("$@")
 REPO=''
 MODEL='sonnet'
 STATE_DIR="$HOME/Library/Application Support/MGAWowRefresh"
 # Under a few hours, so a hung run is reported from here.
+TIMEOUT_SECONDS=''
 TIMEOUT_MINUTES=210
 DRY_RUN=0
 while [ $# -gt 0 ]; do
@@ -20,17 +29,20 @@ while [ $# -gt 0 ]; do
         --model) MODEL="$2"; shift 2 ;;
         --state-dir) STATE_DIR="$2"; shift 2 ;;
         --timeout-minutes) TIMEOUT_MINUTES="$2"; shift 2 ;;
+        --timeout-seconds) TIMEOUT_SECONDS="$2"; shift 2 ;;
         --dry-run) DRY_RUN=1; shift ;;
         *) echo "Unknown argument: $1" >&2; exit 2 ;;
     esac
 done
 if [ -z "$REPO" ]; then echo "--repo <MyFreeApps checkout> is required." >&2; exit 2; fi
+if [ -z "$TIMEOUT_SECONDS" ]; then TIMEOUT_SECONDS=$((TIMEOUT_MINUTES * 60)); fi
 
-# Keep the Mac awake for the length of the run (launchd agents start with a bare PATH, set below).
+# Keep the Mac awake for the length of the run. The wall-clock timeout below keeps counting while the lid is closed.
 if [ -z "$MGA_CAFFEINATED" ] && command -v caffeinate > /dev/null 2>&1; then
-    MGA_CAFFEINATED=1 exec caffeinate -i "$0" "${ORIGINAL_ARGS[@]}"
+    MGA_CAFFEINATED=1 exec caffeinate -i /bin/bash "$SELF" "${ORIGINAL_ARGS[@]}"
 fi
-export PATH="$HOME/.local/bin:$HOME/.claude/local:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:$PATH"
+# launchd agents start with a bare PATH; these come last so anything already on it wins.
+export PATH="$PATH:$HOME/.local/bin:$HOME/.claude/local:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
 
 STAMP=$(date +%Y%m%d-%H%M)
 LOG_DIR="$STATE_DIR/logs"
@@ -39,6 +51,9 @@ LOG="$LOG_DIR/$STAMP.log"
 WORKTREE="$REPO-worktrees/wow-daily-$STAMP"
 LOCK="$STATE_DIR/run.lock"
 APP='apps/mygamingassistant/backend'
+LOCK_OWNED=0
+KEEP_LOCK=0
+CLAUDE_PID=''
 
 run_log() { echo "$(date +%H:%M:%S) $*" >> "$LOG"; }
 
@@ -46,24 +61,105 @@ show_notice() {
     osascript -e 'on run argv' -e 'display notification (item 1 of argv) with title "WoW Forever data refresh"' -e 'end run' -- "$1" > /dev/null 2>&1
 }
 
+# The two git-ignored credential files a run copies into its worktree.
+remove_secrets() {
+    rm -f "$1/$APP/.env" "$1/$APP/scripts/.env.r2"
+}
+
+# Everything below this pid, found with each process stopped first so it cannot fork more.
+collect_tree() {
+    local child
+    kill -STOP "$1" 2> /dev/null
+    TREE_PIDS="$TREE_PIDS $1"
+    for child in $(pgrep -P "$1" 2> /dev/null); do collect_tree "$child"; done
+}
+
+# Stops claude and everything it started, by exact pid: TERM, a grace period, then KILL.
+# Never a name pattern or a process group. Returns 1 when something survived.
+stop_claude() {
+    local pid="$1" command p waited=0 alive
+    kill -0 "$pid" 2> /dev/null || return 0
+    command=$(ps -p "$pid" -o command= 2> /dev/null)
+    case "$command" in
+        *"$CLAUDE"* | *run.sh*) ;;
+        *) return 0 ;;
+    esac
+    TREE_PIDS=''
+    collect_tree "$pid"
+    for p in $TREE_PIDS; do kill -TERM "$p" 2> /dev/null; kill -CONT "$p" 2> /dev/null; done
+    while [ "$waited" -lt "${STOP_GRACE_SECONDS:-10}" ]; do
+        alive=0
+        for p in $TREE_PIDS; do if kill -0 "$p" 2> /dev/null; then alive=1; fi; done
+        [ "$alive" -eq 0 ] && return 0
+        sleep 1
+        waited=$((waited + 1))
+    done
+    alive=0
+    for p in $TREE_PIDS; do
+        if kill -0 "$p" 2> /dev/null; then kill -KILL "$p" 2> /dev/null; alive=1; fi
+    done
+    [ "$alive" -eq 0 ] && return 0
+    sleep 1
+    for p in $TREE_PIDS; do if kill -0 "$p" 2> /dev/null; then return 1; fi; done
+    return 0
+}
+
+# Runs on every way out (a failure, the timeout, a kill): no credentials stay in a worktree, and the lock is freed only
+# once no claude of ours is left.
+cleanup() {
+    if [ -n "$CLAUDE_PID" ] && ! stop_claude "$CLAUDE_PID"; then KEEP_LOCK=1; fi
+    if [ -d "$WORKTREE" ]; then remove_secrets "$WORKTREE"; fi
+    if [ "$LOCK_OWNED" -eq 1 ] && [ "$KEEP_LOCK" -eq 0 ]; then rm -rf "$LOCK"; fi
+}
+trap cleanup EXIT
+trap 'exit 143' TERM INT HUP
+
 stop_run() {
     run_log "FAILED: $1"
     if [ "$DRY_RUN" -eq 0 ]; then show_notice "$1 Log: $LOG"; fi
     exit 1
 }
 
-# One run at a time (macOS has no flock): mkdir is atomic, and the pid in it tells a live run from a leftover.
-if ! mkdir "$LOCK" 2> /dev/null; then
+# Is this pid a run of this script (and not a process that reused its number)?
+runner_alive() {
+    local command
+    command=$(ps -p "$1" -o command= 2> /dev/null)
+    case "$command" in
+        *run.sh*) return 0 ;;
+        *) return 1 ;;
+    esac
+}
+
+# One run at a time (macOS has no flock): mkdir is atomic. A holder is a live run.sh; a lock with no pid yet is a run
+# that is starting, unless the folder is old. A stale lock is moved aside first, which only one of two racers can do.
+take_lock() {
+    local holder
+    if mkdir "$LOCK" 2> /dev/null; then return 0; fi
     holder=$(cat "$LOCK/pid" 2> /dev/null)
-    if [ -n "$holder" ] && kill -0 "$holder" 2> /dev/null; then
-        echo "$(date +%Y-%m-%dT%H:%M:%S) skipped: run $holder still holds $LOCK" >> "$STATE_DIR/skipped.log"
-        exit 0
+    if [ -z "$holder" ]; then
+        if [ -d "$LOCK" ] && [ -z "$(find "$LOCK" -maxdepth 0 -mmin +1 2> /dev/null)" ]; then HOLDER_NOTE='a run is starting'; return 1; fi
+    elif runner_alive "$holder"; then
+        HOLDER_NOTE="run $holder"
+        return 1
     fi
-    rm -rf "$LOCK"
-    mkdir "$LOCK" || { echo "Could not take $LOCK" >&2; exit 1; }
+    mv "$LOCK" "$LOCK.stale.$$" 2> /dev/null && rm -rf "$LOCK.stale.$$"
+    if mkdir "$LOCK" 2> /dev/null; then return 0; fi
+    HOLDER_NOTE='another run took the lock'
+    return 1
+}
+
+if ! take_lock; then
+    echo "$(date +%Y-%m-%dT%H:%M:%S) skipped: $HOLDER_NOTE holds $LOCK" >> "$STATE_DIR/skipped.log"
+    if [ "$DRY_RUN" -eq 0 ]; then show_notice "Today's refresh was skipped: $HOLDER_NOTE still holds the lock. See $STATE_DIR/skipped.log"; fi
+    exit 0
 fi
+LOCK_OWNED=1
 echo $$ > "$LOCK/pid"
-trap 'rm -rf "$LOCK"' EXIT
+
+# A run killed hard (power loss, SIGKILL) never removed its copied credentials: clear every leftover worktree's.
+for leftover in "$REPO-worktrees"/wow-daily-*; do
+    if [ -d "$leftover" ]; then remove_secrets "$leftover"; fi
+done
 
 # A run killed from outside (reboot, sleep, the timeout) never got to report itself.
 previous=$(ls "$LOG_DIR"/*.log 2> /dev/null | sort | tail -n 1)
@@ -80,7 +176,10 @@ git -C "$REPO" worktree add --quiet --detach "$WORKTREE" origin/main >> "$LOG" 2
 # only when install.sh is run again. A copy that differs from origin/main's stops here instead of running out of date.
 CURRENT="$WORKTREE/$APP/scripts/wow_refresh/daily/run.sh"
 [ -f "$CURRENT" ] || stop_run 'run.sh is missing on origin/main.'
-if [ "$(shasum -a 256 "$0" | cut -d' ' -f1)" != "$(shasum -a 256 "$CURRENT" | cut -d' ' -f1)" ]; then
+OWN_HASH=$(shasum -a 256 "$SELF" 2> /dev/null | cut -d' ' -f1)
+CURRENT_HASH=$(shasum -a 256 "$CURRENT" 2> /dev/null | cut -d' ' -f1)
+if [ -z "$OWN_HASH" ] || [ -z "$CURRENT_HASH" ]; then stop_run 'Could not hash run.sh (shasum failed), so it cannot be compared with origin/main.'; fi
+if [ "$OWN_HASH" != "$CURRENT_HASH" ]; then
     # install.sh from this worktree copies exactly the bytes compared here; from a checkout parked on an older commit it would copy the stale file again.
     stop_run "This installed run.sh is out of date with origin/main. Re-run install.sh from the worktree this run left behind: bash $(dirname "$CURRENT")/install.sh --repo $REPO --apply (from the main checkout instead, git pull first)."
 fi
@@ -93,19 +192,7 @@ VENV_BIN="$REPO/$APP/.venv/bin"
 [ -x "$VENV_BIN/python" ] || stop_run "Missing the backend venv at $VENV_BIN."
 export PATH="$VENV_BIN:$PATH"
 export PYTHONPATH="$WORKTREE/packages/shared-backend:$WORKTREE/$APP"
-
-# The game's caches, where the Mac client keeps them (scripts/wow_client_paths.py has the same defaults).
-FOREVER_ROOT="${WOW_FOREVER_ROOT:-/Applications/World of Warcraft/_forever_}"
-export WOW_FOREVER_HOTFIX_CACHE="${WOW_FOREVER_HOTFIX_CACHE:-$FOREVER_ROOT/Cache/ADB/enUS/DBCache.bin}"
-export WOW_FOREVER_QUEST_CACHE="${WOW_FOREVER_QUEST_CACHE:-$FOREVER_ROOT/Cache/WDB/enUS/questcache.wdb}"
-export WOW_FOREVER_CREATURE_CACHE="${WOW_FOREVER_CREATURE_CACHE:-$FOREVER_ROOT/Cache/WDB/enUS/creaturecache.wdb}"
-
-# Stops a process and everything it started, by exact pid.
-stop_tree() {
-    local child
-    for child in $(pgrep -P "$1" 2> /dev/null); do stop_tree "$child"; done
-    kill "$1" 2> /dev/null
-}
+# The game's caches come from scripts/wow_client_paths.py (the Mac install, or the Windows one); WOW_FOREVER_*_CACHE overrides them.
 
 RESULT='failed'
 if [ "$DRY_RUN" -eq 1 ]; then
@@ -124,30 +211,30 @@ else
     ERR_FILE="$LOG_DIR/$STAMP.claude-errors.txt"
     # --strict-mcp-config: an unattended run reading web pages gets no mail or drive tools.
     (cd "$WORKTREE" && exec "$CLAUDE" -p --model "$MODEL" --permission-mode auto --strict-mcp-config < "$PROMPT_FILE" > "$OUT_FILE" 2> "$ERR_FILE") &
-    claude_pid=$!
-    deadline=$(( $(date +%s) + TIMEOUT_MINUTES * 60 ))
-    while kill -0 "$claude_pid" 2> /dev/null; do
+    CLAUDE_PID=$!
+    deadline=$(( $(date +%s) + TIMEOUT_SECONDS ))
+    while kill -0 "$CLAUDE_PID" 2> /dev/null; do
         if [ "$(date +%s)" -ge "$deadline" ]; then
-            stop_tree "$claude_pid"
-            stop_run "claude ran past $TIMEOUT_MINUTES minutes and was stopped; check for an open or merged PR."
+            stop_run "claude ran past $((TIMEOUT_SECONDS / 60)) minutes and was stopped; check for an open or merged PR."
         fi
-        sleep 5
+        sleep 1
     done
-    wait "$claude_pid"
+    wait "$CLAUDE_PID"
     code=$?
+    CLAUDE_PID=''
     cat "$OUT_FILE" "$ERR_FILE" >> "$LOG" 2> /dev/null
     last=$(cat "$OUT_FILE" "$ERR_FILE" 2> /dev/null | grep -E '^RESULT: (nothing-new|shipped|left-open|failed)[[:space:]]*$' | tail -n 1)
     if [ "$code" -eq 0 ] && [ -n "$last" ]; then RESULT=$(echo "$last" | sed -E 's/^RESULT:[[:space:]]*//; s/[[:space:]]+$//'); fi
     run_log "claude exited $code, result=$RESULT"
 fi
 
-# A worktree with unfinished work is kept for a person, without the credentials.
+# A worktree with unfinished work is kept for a person; the exit trap takes the credentials out of it.
 dirty=$(git -C "$WORKTREE" status --porcelain) || stop_run "git status failed; kept $WORKTREE."
 if [ "$RESULT" = 'nothing-new' ] && [ -n "$dirty" ] && [ "$DRY_RUN" -eq 0 ]; then RESULT='failed'; fi
 if { [ "$RESULT" = 'nothing-new' ] || [ "$RESULT" = 'shipped' ]; } && [ -z "$dirty" ]; then
     git -C "$REPO" worktree remove --force "$WORKTREE" >> "$LOG" 2>&1 || stop_run "Could not remove $WORKTREE."
 else
-    rm -f "$WORKTREE/$APP/.env" "$WORKTREE/$APP/scripts/.env.r2"
+    remove_secrets "$WORKTREE"
     run_log "kept $WORKTREE"
 fi
 

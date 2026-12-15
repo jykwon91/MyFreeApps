@@ -2,7 +2,7 @@ Keep the WoW Forever pages in MyGamingAssistant current. Follow
 apps/mygamingassistant/docs/wow-forever-refresh.md exactly, from step 1. It is the
 whole procedure, including which sources count and when to leave a PR open.
 
-You are an unattended daily run on the operator's Mac (the machine with the game), inside a fresh git worktree
+You are an unattended daily run on the operator's machine with the game, inside a fresh git worktree
 made for this run (your current directory, detached at origin/main). Stay inside
 it: never switch branches or edit files in any other checkout. `python` and
 `pytest` already resolve to the MyGamingAssistant environment, and

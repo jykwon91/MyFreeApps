@@ -34,3 +34,6 @@ infra/logging/** text eol=lf
 apps/mygamingassistant/sim/vendor/** text eol=lf linguist-vendored
 # Generated simulator data and file snapshots.
 apps/mygamingassistant/sim/data/** text eol=lf
+
+# Shell scripts run on macOS and Linux: a CRLF checkout breaks the shebang.
+*.sh text eol=lf
