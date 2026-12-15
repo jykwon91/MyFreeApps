@@ -177,6 +177,12 @@ def test_item_pages_are_built_after_the_quests_index_they_read() -> None:
     assert steps.index("scripts.wow_quests.build") < steps.index("scripts.wow_item_pages.build")
 
 
+def test_the_disenchant_tables_are_built_once_after_the_item_list_they_read() -> None:
+    steps = [step[0] for step in refresh.generators(art=False, hotfix_cache=Path("h"), quest_cache=Path("q"), creature_cache=Path("c"))]
+    assert steps.count("scripts.wow_professions.build") == 1
+    assert steps.index("scripts.wow_items.build") < steps.index("scripts.wow_professions.build")
+
+
 def test_recipe_reagent_evidence_is_fetched_before_every_reagent_reader() -> None:
     steps = [step[0] for step in refresh.generators(art=False, hotfix_cache=Path("h"), quest_cache=Path("q"), creature_cache=Path("c"))]
     evidence = steps.index("scripts.wow_professions.recipe_reagents")

@@ -1,4 +1,4 @@
-{"source":"wago.tools DB2 wowf 1.60.1.71346 with hotfixes, plus the Forever client hotfix cache (build 71346, 15,414 records)","clientBuild":"1.60.1.71346","attribution":"Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.","columns":["id","name","quality","slot","itemType","itemLevel","requiredLevel","armor","weapon","stats","classes","damageUnknown","otherEffects","spellPowerUnknown"],"craftedColumns":["profession","skill","spell","recipe","reagents","learn","learnItem"],"shard":49,"shardCount":64,
+{"source":"wago.tools DB2 wowf 1.60.1.71427 with hotfixes, plus the Forever client hotfix cache (build 71427, 15,418 records)","clientBuild":"1.60.1.71427","attribution":"Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.","columns":["id","name","quality","slot","itemType","itemLevel","requiredLevel","armor","weapon","stats","classes","damageUnknown","otherEffects","spellPowerUnknown"],"craftedColumns":["profession","skill","spell","recipe","reagents","learn","learnItem"],"shard":49,"shardCount":64,
 "items":[
 [753,"Dragonmaw Shortsword","uncommon","one_hand","Sword",28,23,null,[22,42,2.2],{"stamina":4},null,0,0,0],
 [1009,"Compact Hammer","uncommon","main_hand","Mace",13,0,null,[11,21,2.3],{"stamina":1},null,0,0,0],
@@ -118,10 +118,7 @@
 [226993,"Soulforge Wrists","rare","wrist","Plate",65,0,296,null,{"intellect":9,"spell_power":8,"stamina":10,"strength":9},["paladin"],0,0,0],
 [227057,"Champion's Leather Helm","rare","head","Leather",71,60,238,null,{"attack_power":36,"crit_rating":14,"hit_rating":10,"stamina":35},["rogue"],0,0,0],
 [227121,"Lieutenant Commander's Satin Hood","rare","head","Cloth",71,60,131,null,{"healing":40,"intellect":18,"spirit":14,"stamina":30},["priest"],0,0,0],
-[227185,"Legionnaire's Dragonhide Pants","rare","legs","Leather",68,60,215,null,{"crit_rating":14,"intellect":17,"spell_power":21,"spirit":8,"stamina":27},["druid"],0,0,0],
-[231537,"Field Marshal's Plate Shoulderguards","epic","shoulder","Plate",74,60,626,null,{"agility":16,"hit_rating":10,"stamina":34,"strength":18},["warrior"],0,0,0],
 [231601,"Warlord's Silk Cowl","epic","head","Cloth",74,60,162,null,{"crit_rating":14,"intellect":17,"spell_power":33,"spirit":6,"stamina":42},["mage"],0,0,0],
-[231665,"Warlord's Mail Epaulets","epic","shoulder","Mail",74,60,353,null,{"crit_rating":14,"healing":24,"intellect":16,"spell_power":13,"stamina":30},["shaman"],0,0,0],
 [234033,"Signet Ring of the Bronze Dragonflight","epic","finger",null,80,60,null,null,{"healing":35,"intellect":9,"mp5":5,"spell_power":18,"stamina":8},null,0,0,0],
 [234545,"High Warlord's Pulverizer","epic","two_hand","Mace",80,60,null,[250,376,3.9],{"crit_rating":14,"stamina":61,"strength":27},null,0,0,0],
 [239537,"Dawnstalker Boots","epic","feet","Mail",98,60,420,null,{"agility":26,"crit_rating":28,"ranged_attack_power":48,"stamina":12},["hunter"],0,0,0],
@@ -159,20 +156,19 @@
 [276337,"Thaelemaches' Talisman","uncommon","trinket",null,59,0,null,null,{"attack_power":18,"fire_resistance":6,"shadow_resistance":6},null,0,0,0],
 [277041,"Cloudy Skyforged Pauldrons","uncommon","shoulder","Mail",35,30,160,null,{"agility":7,"stamina":7},null,0,0,0],
 [277233,"Clinking Mail Legguards","uncommon","legs","Mail",45,40,217,null,{"intellect":14,"stamina":10},null,0,0,0],
-[278257,"Spiritbound Wristguards","epic","wrist","Mail",65,60,182,null,{"healing":29,"spell_damage":10,"spirit":18,"stamina":10},null,0,0,0],
-[278321,"Snowdrift Bindings","epic","wrist","Mail",65,60,182,null,{"crit_rating":7,"healing":18,"intellect":12,"spell_damage":6,"stamina":18},null,0,0,0],
-[278449,"Tunic of the Restless","epic","chest","Leather",65,60,197,null,{"agility":30,"hit_rating":10,"shadow_resistance":12,"stamina":22},null,0,1,0],
+[278257,"Spiritbound Wristguards","epic","wrist","Mail",68,60,190,null,{"healing":29,"intellect":9,"spell_damage":10,"spirit":15,"stamina":10},null,0,0,0],
+[278321,"Snowdrift Bindings","epic","wrist","Mail",68,60,190,null,{"crit_rating":7,"healing":18,"intellect":19,"spell_damage":6,"stamina":12},null,0,0,0],
+[278449,"Tunic of the Restless","epic","chest","Leather",70,60,210,null,{"agility":31,"hit_rating":13,"shadow_resistance":10,"stamina":20},null,0,1,0],
 [278513,"Belt of Fallen Kingdoms","epic","waist","Plate",65,60,415,null,{"defense":7,"parry_rating":15,"stamina":21,"strength":14},null,0,0,0],
-[278961,"Earthshaker Sabatons","epic","feet","Plate",65,60,507,null,{"expertise_rating":10,"fire_resistance":8,"nature_resistance":9,"stamina":19,"strength":18},null,0,0,0],
+[278961,"Earthshaker Sabatons","epic","feet","Plate",65,60,507,null,{"expertise_rating":13,"nature_resistance":10,"stamina":19,"strength":18},null,0,0,0],
 [279473,"Makeshift Belt","uncommon","waist","Cloth",55,1,40,null,{"intellect":12,"spell_power":6,"spirit":10},null,0,0,0],
 [279857,"Kroog's Backscratcher","rare","one_hand","Dagger",43,38,null,[36,69,1.8],{"attack_power":14,"spirit":7},null,0,0,0],
-[280945,"Spiritcaller Greaves","epic","feet","Mail",65,60,286,null,{"healing":37,"intellect":13,"nature_resistance":7,"spell_damage":12,"spirit":12,"stamina":16},["shaman"],0,0,0],
+[280945,"Spiritcaller Greaves","epic","feet","Mail",70,60,307,null,{"healing":40,"intellect":14,"nature_resistance":8,"spell_damage":13,"spirit":13,"stamina":16},["shaman"],0,0,0],
 [281265,"Roadwatcher's Confidence","uncommon","neck",null,20,0,null,null,{"spirit":3},null,0,0,0],
 [282097,"Unbreakable Golem Grips","uncommon","hands","Plate",48,43,289,null,{"stamina":10},null,0,0,0],
 [284401,"Sorrow's Shroud","rare","head","Cloth",29,24,38,null,{"healing":16,"mp5":3,"spell_power":5,"stamina":11},null,0,0,0],
 [286641,"Cannibal's Cleaver","rare","two_hand","Axe",50,45,null,[125,188,3.6],{"attack_power":17,"stamina":19},null,0,2,0],
-[287025,"Enchantresses' Spire","rare","two_hand","Staff",54,49,null,null,{"intellect":21,"stamina":21},null,1,0,1],
-[288881,"Lawbringer Legplates","epic","legs","Mail",30,1,208,null,{"healing":11,"intellect":9,"mp5":1,"shadow_resistance":5,"spirit":9,"stamina":12,"strength":3},["paladin"],0,0,0]
+[287025,"Enchantresses' Spire","rare","two_hand","Staff",54,49,null,null,{"intellect":21,"stamina":21},null,1,0,1]
 ],
 "facts":{
 "753":{"bind":2,"buy":19211},
@@ -293,10 +289,7 @@
 "226993":{"bind":1,"buy":250000},
 "227057":{"bind":1,"buy":78362},
 "227121":{"bind":1,"buy":64119},
-"227185":{"bind":1,"buy":90275},
-"231537":{"bind":1,"buy":95235},
 "231601":{"bind":1,"buy":102523},
-"231665":{"bind":1,"buy":147331},
 "234033":{"bind":1},
 "234545":{"bind":1,"buy":1080149},
 "239537":{"bind":1,"buy":511958},
@@ -346,6 +339,5 @@
 "282097":{"bind":2,"buy":39759},
 "284401":{"bind":1,"buy":13290},
 "286641":{"bind":1,"buy":14},
-"287025":{"bind":2},
-"288881":{"bind":2,"buy":169242}
+"287025":{"bind":2}
 }}

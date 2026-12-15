@@ -1,5 +1,5 @@
-{"source":"wago.tools DB2 wowf 1.60.1.71346 with hotfixes, plus the Forever client hotfix cache (build 71346, 15,414 records)",
-"clientBuild":"1.60.1.71346",
+{"source":"wago.tools DB2 wowf 1.60.1.71427 with hotfixes, plus the Forever client hotfix cache (build 71427, 15,418 records)",
+"clientBuild":"1.60.1.71427",
 "columns":["name","slot","itemType"],
 "items":{
 "744":["Thunderbrew's Boot Flask","trinket",null],

@@ -1,4 +1,4 @@
-{"source":"wago.tools DB2 wowf 1.60.1.71346 with hotfixes, plus the Forever client hotfix cache (build 71346, 15,414 records)","clientBuild":"1.60.1.71346","attribution":"Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.","columns":["id","name","quality","slot","itemType","itemLevel","requiredLevel","armor","weapon","stats","classes","damageUnknown","otherEffects","spellPowerUnknown"],"craftedColumns":["profession","skill","spell","recipe","reagents","learn","learnItem"],"shard":11,"shardCount":64,
+{"source":"wago.tools DB2 wowf 1.60.1.71427 with hotfixes, plus the Forever client hotfix cache (build 71427, 15,418 records)","clientBuild":"1.60.1.71427","attribution":"Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.","columns":["id","name","quality","slot","itemType","itemLevel","requiredLevel","armor","weapon","stats","classes","damageUnknown","otherEffects","spellPowerUnknown"],"craftedColumns":["profession","skill","spell","recipe","reagents","learn","learnItem"],"shard":11,"shardCount":64,
 "items":[
 [1355,"Buckskin Cape","uncommon","back",null,17,12,15,null,{"agility":3},null,0,0,0],
 [1483,"Face Smasher","rare","one_hand","Mace",21,16,null,[25,48,2.6],{"stamina":3,"strength":3},null,0,0,0],
@@ -120,8 +120,6 @@
 [227083,"Legionnaire's Chain Armor","rare","chest","Mail",68,60,398,null,{"agility":10,"attack_power":20,"crit_rating":28,"stamina":20,"strength":9},["hunter"],0,0,0],
 [227147,"Knight-Lieutenant's Lamellar Gauntlets","rare","hands","Plate",66,60,429,null,{"crit_rating":14,"stamina":20,"strength":12},["paladin"],0,0,0],
 [231563,"Field Marshal's Chain Armor","epic","chest","Mail",74,60,520,null,{"agility":17,"attack_power":36,"crit_rating":14,"intellect":12,"stamina":42,"strength":18},["hunter"],0,0,0],
-[231627,"Marshal's Satin Walkers","epic","feet","Cloth",71,60,125,null,{"healing":29,"intellect":18,"spell_power":15,"stamina":31},["priest"],0,0,0],
-[231691,"Marshal's Dragonhide Leggings","epic","legs","Leather",71,60,216,null,{"agility":15,"crit_rating":14,"hit_rating":10,"intellect":9,"stamina":45,"strength":20},["druid"],0,0,0],
 [234571,"Grand Marshal's Stave","epic","two_hand","Staff",80,60,null,null,{"crit_rating":28,"intellect":23,"spell_power":81,"stamina":51},null,1,0,0],
 [240075,"Waywatcher Leathers","epic","chest","Leather",98,60,275,null,{"crit_rating":42,"intellect":12,"spell_power":60,"stamina":13},["druid"],0,0,0],
 [240139,"Heretic Sandals","epic","feet","Cloth",98,60,100,null,{"haste_rating":20,"hit_rating":10,"intellect":14,"spell_power":36,"spirit":20,"stamina":12},["warlock"],0,0,0],
@@ -157,21 +155,20 @@
 [277067,"Al'Aketh Boots","uncommon","feet","Leather",10,5,38,null,{"strength":1},null,0,0,0],
 [277259,"Fermented Restoration Potion","rare","held_in_off_hand",null,45,40,null,null,{"spirit":5,"stamina":12},null,0,0,0],
 [277515,"Dagger of Deals","uncommon","one_hand","Dagger",33,1,null,[21,40,1.8],{"agility":4,"stamina":3},null,0,0,0],
-[278411,"Legplates of Predatory Instinct","epic","legs","Plate",65,60,646,null,{"hit_rating":14,"intellect":15,"spell_power":13,"stamina":21,"strength":23},null,0,0,0],
-[278475,"Gorget of Remorse","epic","neck",null,65,60,null,null,{"expertise_rating":5,"hit_rating":5,"spirit":5,"stamina":13,"strength":16},null,0,0,0],
-[278539,"Astral Veil","epic","back",null,65,60,50,null,{"hit_rating":11,"intellect":10,"spell_power":18,"stamina":10},null,0,0,0],
-[278667,"Sorrow's Reflection","epic","ranged","Wand",65,60,null,[96,180,1.8],{"crit_rating":7,"healing":22,"spell_damage":7,"stamina":4},null,0,0,0],
+[278411,"Legplates of Predatory Instinct","epic","legs","Plate",70,60,693,null,{"hit_rating":15,"intellect":16,"spell_power":13,"stamina":22,"strength":24},null,0,0,0],
+[278475,"Gorget of Remorse","epic","neck",null,72,60,null,null,{"expertise_rating":11,"hit_rating":5,"spirit":-5,"stamina":14,"strength":17},null,0,0,0],
+[278539,"Astral Veil","epic","back",null,68,60,52,null,{"hit_rating":11,"intellect":10,"spell_power":19,"stamina":10},null,0,0,0],
+[278667,"Sorrow's Reflection","epic","ranged","Wand",70,60,null,[107,201,1.8],{"crit_rating":7,"healing":24,"spell_damage":8,"stamina":4},null,0,0,0],
 [279883,"Mutinous Cuffs","uncommon","wrist","Cloth",42,1,24,null,{"spell_power":7,"stamina":7},null,0,0,0],
 [280011,"Deeproar Cord","rare","waist","Cloth",63,58,50,null,{"crit_rating":14,"intellect":12,"spirit":14},null,0,0,0],
 [280075,"Bleak Eye Shoulderplates","rare","shoulder","Plate",62,57,485,null,{"agility":14,"intellect":12,"stamina":14},null,0,0,0],
-[280907,"Legguards of Glory","epic","legs","Plate",65,60,646,null,{"defense":12,"nature_resistance":10,"parry_rating":15,"stamina":21,"strength":20},["warrior"],0,0,0],
-[280971,"Grovekeeper Legguards","epic","legs","Leather",65,60,173,null,{"healing":35,"intellect":20,"nature_resistance":10,"spell_damage":12,"spirit":17,"stamina":21},["druid"],0,0,0],
+[280907,"Legguards of Glory","epic","legs","Plate",72,60,712,null,{"defense":12,"nature_resistance":10,"parry_rating":16,"stamina":24,"strength":23},["warrior"],0,0,0],
+[280971,"Grovekeeper Legguards","epic","legs","Leather",72,60,188,null,{"healing":37,"intellect":22,"nature_resistance":10,"spell_damage":13,"spirit":19,"stamina":23},["druid"],0,0,0],
 [281291,"Mathystra Channeling Orb","rare","held_in_off_hand",null,21,0,null,null,{"intellect":5,"stamina":3},null,0,0,0],
 [281675,"Lakeshire Firefighter's Headband","uncommon","head","Cloth",30,0,35,null,{"intellect":8,"stamina":6},null,0,0,0],
 [284043,"Dissolved Link Legguards","uncommon","legs","Mail",51,46,243,null,{"intellect":11,"strength":17},null,0,0,0],
 [286731,"Aggor's Refitted Belt","uncommon","waist","Mail",12,0,69,null,{"stamina":2},null,0,0,0],
-[286987,"Violet Sorcerer's Sandals","rare","feet","Cloth",33,28,34,null,{"intellect":11,"stamina":7},null,0,0,0],
-[288843,"Robes of Prophecy","epic","chest","Cloth",30,1,51,null,{"fire_resistance":5,"healing":11,"intellect":13,"spirit":8,"stamina":10},["priest"],0,0,0]
+[286987,"Violet Sorcerer's Sandals","rare","feet","Cloth",33,28,34,null,{"intellect":11,"stamina":7},null,0,0,0]
 ],
 "facts":{
 "1355":{"bind":2,"buy":1259},
@@ -294,8 +291,6 @@
 "227083":{"bind":1,"buy":106709},
 "227147":{"bind":1,"buy":33256},
 "231563":{"bind":1,"buy":194844},
-"231627":{"bind":1,"buy":81332},
-"231691":{"bind":1,"buy":142360},
 "234571":{"bind":1,"buy":1080149},
 "240075":{"bind":1,"buy":802858},
 "240139":{"bind":1,"buy":359392},
@@ -344,6 +339,5 @@
 "281675":{"bind":1},
 "284043":{"bind":2,"buy":6109},
 "286731":{"bind":1},
-"286987":{"bind":2},
-"288843":{"bind":2,"buy":169278}
+"286987":{"bind":2}
 }}

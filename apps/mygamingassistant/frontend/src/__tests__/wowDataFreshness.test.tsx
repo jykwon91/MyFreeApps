@@ -66,4 +66,11 @@ describe("DataFreshnessNote", () => {
     render(<DataFreshnessNote />);
     expect(screen.getByTestId("wow-data-freshness-itemCheck")).toBeInTheDocument();
   });
+
+  it("says a newer build is out when the record is behind", () => {
+    render(<DataFreshnessNote refresh={REFRESH} />);
+    expect(screen.getByTestId("wow-data-freshness-behind")).toHaveTextContent(
+      "A newer Forever build is out: patch 1.60.1 (build 71346), Dec 9, 2026. This data is from patch 1.60.1 (build 71037).",
+    );
+  });
 });

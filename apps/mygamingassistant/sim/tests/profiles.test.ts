@@ -35,12 +35,12 @@ describe('a profile with a missing input', () => {
       ...wearing('chest', 278449),
       simulation: { ...preset('prot_warr').simulation, iterations: 1 },
     });
-    expect(unmodelled.map((effect) => effect.text)).not.toContain('+21 Attack Power Vs Undead');
+    expect(unmodelled.map((effect) => effect.text)).not.toContain('+39 Attack Power Vs Undead');
     expect(assumed).toContainEqual(
       expect.objectContaining({
         slot: 'chest',
         source: 'Tunic of the Restless',
-        text: '+21 Attack Power Vs Undead',
+        text: '+39 Attack Power Vs Undead',
         rule: 'attack-power-vs-creature',
         assumption: expect.stringContaining('does not apply: the bonus is against Undead'),
       }),

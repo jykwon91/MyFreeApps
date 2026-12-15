@@ -104,7 +104,7 @@ describe("Professions page", () => {
     await screen.findByRole("heading", { name: "Leveling route" });
     expect(route().getAllByText("Bolt of Linen Cloth").length).toBeGreaterThan(0);
     expect(screen.getByRole("link", { name: "Shopping list" })).toBeInTheDocument();
-    expect(screen.getByText(/Forever adds 180 Tailoring recipes/)).toBeInTheDocument();
+    expect(screen.getByText(/Forever adds 181 Tailoring recipes/)).toBeInTheDocument();
   });
 
   it("opens First Aid from ?p=firstaid under Secondary, with the Expert book and the Triage quest on its route", async () => {

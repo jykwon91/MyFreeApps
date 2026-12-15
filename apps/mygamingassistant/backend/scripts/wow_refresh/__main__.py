@@ -128,6 +128,8 @@ def generators(*, art: bool, hotfix_cache: Path, quest_cache: Path, creature_cac
         # replaces the cached download, so every reagent reader after it (Cooking, Professions, cooldowns) reads the same rows.
         ["scripts.wow_professions.recipe_reagents"],
         ["scripts.wow_food.build"],
+        # Before Professions: its disenchant tables for Forever gear are read from the items.json built here.
+        ["scripts.wow_items.build", *cache],
         ["scripts.wow_professions.build"],
         # Blizzard recipe id -> recipe spell, for the character page (pinned client, like the build above).
         ["scripts.wow_professions.abilities"],
@@ -137,7 +139,6 @@ def generators(*, art: bool, hotfix_cache: Path, quest_cache: Path, creature_cac
         ["scripts.wow_farm.build"],
         ["scripts.wow_gold.build"],
         ["scripts.wow_consumables.build"],
-        ["scripts.wow_items.build", *cache],
         # The gear simulator's items (sim/); then `npm test -- -u` there rewrites its reports.
         ["scripts.wow_sim_items.build", *cache],
         # Armor kits and quest / vendor enchants: reads the sim's clientEnchants.json and the Professions output above.

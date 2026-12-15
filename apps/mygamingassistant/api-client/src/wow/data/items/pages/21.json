@@ -1,4 +1,4 @@
-{"source":"wago.tools DB2 wowf 1.60.1.71346 with hotfixes, plus the Forever client hotfix cache (build 71346, 15,414 records)","clientBuild":"1.60.1.71346","attribution":"Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.","columns":["id","name","quality","slot","itemType","itemLevel","requiredLevel","armor","weapon","stats","classes","damageUnknown","otherEffects","spellPowerUnknown"],"craftedColumns":["profession","skill","spell","recipe","reagents","learn","learnItem"],"shard":21,"shardCount":64,
+{"source":"wago.tools DB2 wowf 1.60.1.71427 with hotfixes, plus the Forever client hotfix cache (build 71427, 15,418 records)","clientBuild":"1.60.1.71427","attribution":"Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.","columns":["id","name","quality","slot","itemType","itemLevel","requiredLevel","armor","weapon","stats","classes","damageUnknown","otherEffects","spellPowerUnknown"],"craftedColumns":["profession","skill","spell","recipe","reagents","learn","learnItem"],"shard":21,"shardCount":64,
 "items":[
 [789,"Stout Battlehammer","uncommon","main_hand","Mace",22,17,null,[17,33,2.3],{},null,0,0,0],
 [1493,"Heavy Marauder Scimitar","rare","main_hand","Sword",27,22,null,[28,54,2.4],{"stamina":3,"strength":4},null,0,0,0],
@@ -157,25 +157,23 @@
 [277013,"Cloudy Stormsewn Cord","uncommon","waist","Cloth",10,5,11,null,{"stamina":1},null,0,0,0],
 [277077,"Al'Aketh Cord","uncommon","waist","Cloth",9,4,10,null,{"intellect":1},null,0,0,0],
 [277205,"Cloak of the Divine Storm","rare","back",null,35,0,26,null,{"holy_spell_damage":8,"stamina":5,"strength":5},null,0,0,0],
-[278229,"Soulrip Staff","epic","two_hand","Staff",65,60,null,null,{"intellect":15,"spirit":31,"stamina":21},null,1,0,1],
-[278421,"Spaulders of Lost Paths","epic","shoulder","Leather",65,60,148,null,{"agility":18,"dodge_rating":12,"hit_rating":10,"nature_resistance":8,"stamina":16},null,0,0,0],
-[278549,"Bracers of Royal Authority","epic","wrist","Plate",65,60,323,null,{"spirit":5,"stamina":10,"strength":22},null,0,0,0],
-[278933,"Riptide Pendant","epic","neck",null,65,60,null,null,{"crit_rating":14,"frost_resistance":10,"stamina":10,"strength":13},null,0,0,0],
+[278229,"Soulrip Staff","epic","two_hand","Staff",70,60,null,null,{"crit_rating":28,"intellect":19,"stamina":28},null,1,0,1],
+[278421,"Spaulders of Lost Paths","epic","shoulder","Leather",65,60,148,null,{"agility":18,"hit_rating":10,"nature_resistance":8,"stamina":16},null,0,1,0],
+[278549,"Bracers of Royal Authority","epic","wrist","Plate",68,60,337,null,{"hit_rating":5,"stamina":10,"strength":23},null,0,0,0],
+[278933,"Riptide Pendant","epic","neck",null,68,60,null,null,{"crit_rating":14,"frost_resistance":7,"stamina":10,"strength":17},null,0,0,0],
 [279253,"Outlaw's Collar","epic","head","Leather",65,60,160,null,{"agility":21,"crit_rating":21,"stamina":31},null,0,0,0],
 [279829,"Naga Scale Spaulders","uncommon","shoulder","Mail",55,1,223,null,{"hit_rating":8,"spirit":3,"stamina":14},null,0,0,0],
 [279893,"Nama's Cherished Necklace","uncommon","neck",null,57,1,null,null,{"attack_power":12,"stamina":9},null,0,1,0],
 [280021,"Tooth of the Matriarch","rare","one_hand","Dagger",63,58,null,[49,92,1.7],{"agility":10,"crit_rating":7,"nature_resistance":7},null,0,0,0],
 [280085,"Tunnelweb Pincer","rare","one_hand","Dagger",57,52,null,[42,78,1.6],{"agility":7,"crit_rating":6,"stamina":8},null,0,0,0],
-[280213,"Darkened Apotheosis Signet","epic","finger",null,65,60,null,null,{"healing":37,"intellect":8,"spell_damage":12,"stamina":9},null,0,0,0],
-[280917,"Pauldrons of Conviction","epic","shoulder","Cloth",65,60,75,null,{"healing":35,"intellect":12,"nature_resistance":7,"spell_damage":12,"spirit":14,"stamina":16},["priest"],0,0,0],
+[280213,"Darkened Apotheosis Signet","epic","finger",null,72,60,null,null,{"healing":40,"intellect":9,"spell_damage":13,"stamina":10},null,0,0,0],
+[280917,"Pauldrons of Conviction","epic","shoulder","Cloth",70,60,80,null,{"healing":37,"intellect":13,"nature_resistance":8,"spell_damage":12,"spirit":15,"stamina":17},["priest"],0,0,0],
 [281301,"Sacrificial Shackles","uncommon","wrist","Plate",49,0,206,null,{"intellect":9,"stamina":7},null,0,0,0],
 [282005,"Saltwater Shawl","uncommon","back",null,45,40,30,null,{"intellect":7,"spirit":7},null,0,0,0],
 [285269,"Thendal Watcher's Boots","uncommon","feet","Mail",10,5,74,null,{"stamina":1},null,0,0,0],
 [286613,"King Mosh's Tooth","rare","one_hand","Dagger",62,57,null,[45,85,1.6],{"agility":11,"attack_power":13},null,0,1,0],
 [286997,"Depth-Risen Leggings","rare","legs","Cloth",40,35,51,null,{"spell_penetration":2,"spell_power":10,"spirit":17},null,0,0,0],
-[287061,"Cheese Knife","uncommon","thrown","Thrown",12,1,null,[7,14,1.9],{"stamina":1},null,0,0,0],
-[288853,"Nightslayer Gloves","epic","hands","Leather",30,1,70,null,{"agility":9,"fire_resistance":3,"hit_rating":5,"stamina":8,"strength":6},["rogue"],0,0,0],
-[288917,"Fire Runed Grimoire","epic","held_in_off_hand",null,30,1,null,null,{"intellect":10,"spell_power":5,"stamina":6},null,0,0,0]
+[287061,"Cheese Knife","uncommon","thrown","Thrown",12,1,null,[7,14,1.9],{"stamina":1},null,0,0,0]
 ],
 "facts":{
 "789":{"bind":2,"buy":9847},
@@ -351,7 +349,5 @@
 "285269":{"bind":2,"buy":721},
 "286613":{"bind":1,"buy":53},
 "286997":{"bind":2},
-"287061":{"bind":1,"buy":1473},
-"288853":{"bind":2,"buy":110287},
-"288917":{"bind":2,"buy":75615}
+"287061":{"bind":1,"buy":1473}
 }}

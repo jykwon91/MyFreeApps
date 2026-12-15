@@ -57,6 +57,9 @@ id	name	input	captured	client
 14624	Deathbone Chestplate	manaPer5	5	0
 17741	Nature's Embrace	natureSpellPower	0	29
 17748	Vinerot Sandals	healingPower	0	18
+18348	Quel'Serrar	itemLevel	65	70
+18348	Quel'Serrar	stamina	11	13
+18348	Quel'Serrar	weapon	75-114/2	82-124/2
 18383	Force Imbued Gauntlets	armor	478	538
 20084	Hunting Net	subclass	Junk	
 20476	Sandstalker Bracers	armor	160	220
@@ -367,92 +370,264 @@ id	name	input	captured	client
 279892	Wisdom of Ursol	manaPer5	4	0
 279892	Wisdom of Ursol	spellPower	6	5
 280450	Manaflare Robes	classes		mage
+280451	Manaflare Gloves	armor	63	67
 280451	Manaflare Gloves	classes		mage
+280451	Manaflare Gloves	itemLevel	65	70
+280452	Manaflare Boots	armor	69	74
 280452	Manaflare Boots	classes		mage
+280452	Manaflare Boots	itemLevel	65	70
+280453	Manaflare Pants	armor	88	97
 280453	Manaflare Pants	classes		mage
+280453	Manaflare Pants	itemLevel	65	72
+280454	Manaflare Mantle	armor	75	80
 280454	Manaflare Mantle	classes		mage
+280454	Manaflare Mantle	itemLevel	65	70
+280455	Manaflare Crown	armor	81	85
 280455	Manaflare Crown	classes		mage
+280455	Manaflare Crown	itemLevel	65	68
+280872	Grimstitch Pants	armor	173	188
 280872	Grimstitch Pants	classes		rogue
+280872	Grimstitch Pants	itemLevel	65	72
+280875	Grimstitch Gloves	armor	123	131
 280875	Grimstitch Gloves	classes		rogue
+280875	Grimstitch Gloves	itemLevel	65	70
+280876	Grimstitch Spaulders	armor	148	157
 280876	Grimstitch Spaulders	classes		rogue
+280876	Grimstitch Spaulders	itemLevel	65	70
+280877	Grimstitch Mask	armor	160	167
 280877	Grimstitch Mask	classes		rogue
+280877	Grimstitch Mask	itemLevel	65	68
+280878	Grimstitch Boots	armor	136	144
 280878	Grimstitch Boots	classes		rogue
+280878	Grimstitch Boots	itemLevel	65	70
+280879	Grimstitch Chestpiece	armor	197	215
 280879	Grimstitch Chestpiece	classes		rogue
+280879	Grimstitch Chestpiece	itemLevel	65	72
+280882	Demonheart Spaulders	armor	75	80
 280882	Demonheart Spaulders	classes		warlock
+280882	Demonheart Spaulders	itemLevel	65	70
 280883	Demonheart Robes	classes		warlock
+280886	Demonheart Leggings	armor	88	97
 280886	Demonheart Leggings	classes		warlock
+280886	Demonheart Leggings	itemLevel	65	72
+280887	Demonheart Skullcap	armor	81	85
 280887	Demonheart Skullcap	classes		warlock
+280887	Demonheart Skullcap	itemLevel	65	68
+280888	Demonheart Gloves	armor	63	67
 280888	Demonheart Gloves	classes		warlock
+280888	Demonheart Gloves	itemLevel	65	70
+280889	Demonheart Boots	armor	69	74
 280889	Demonheart Boots	classes		warlock
+280889	Demonheart Boots	itemLevel	65	70
+280893	Wildstalker's Gauntlets	armor	260	279
 280893	Wildstalker's Gauntlets	classes		hunter
+280893	Wildstalker's Gauntlets	itemLevel	65	70
+280894	Wildstalker's Greaves	armor	286	307
 280894	Wildstalker's Greaves	classes		hunter
+280894	Wildstalker's Greaves	itemLevel	65	70
+280895	Wildstalker's Legguards	armor	364	401
 280895	Wildstalker's Legguards	classes		hunter
+280895	Wildstalker's Legguards	itemLevel	65	72
+280896	Wildstalker's Breastplate	armor	416	458
 280896	Wildstalker's Breastplate	classes		hunter
+280896	Wildstalker's Breastplate	itemLevel	65	72
+280897	Wildstalker's Spaulders	armor	312	335
 280897	Wildstalker's Spaulders	classes		hunter
+280897	Wildstalker's Spaulders	itemLevel	65	70
+280898	Wildstalker's Helm	armor	338	353
 280898	Wildstalker's Helm	classes		hunter
+280898	Wildstalker's Helm	itemLevel	65	68
+280899	Gauntlets of Glory	armor	461	495
 280899	Gauntlets of Glory	classes		warrior
+280899	Gauntlets of Glory	itemLevel	65	70
+280900	Greaves of Glory	armor	507	544
 280900	Greaves of Glory	classes		warrior
+280900	Greaves of Glory	itemLevel	65	70
+280901	Legplates of Glory	armor	646	712
 280901	Legplates of Glory	classes		warrior
+280901	Legplates of Glory	itemLevel	65	72
+280902	Breastplate of Glory	armor	738	814
 280902	Breastplate of Glory	classes		warrior
+280902	Breastplate of Glory	itemLevel	65	72
+280903	Shoulders of Glory	armor	553	594
 280903	Shoulders of Glory	classes		warrior
+280903	Shoulders of Glory	itemLevel	65	70
+280904	Helm of Glory	armor	599	626
 280904	Helm of Glory	classes		warrior
+280904	Helm of Glory	itemLevel	65	68
+280905	Handguards of Glory	armor	461	495
 280905	Handguards of Glory	classes		warrior
+280905	Handguards of Glory	itemLevel	65	70
+280906	Sabatons of Glory	armor	507	544
 280906	Sabatons of Glory	classes		warrior
+280906	Sabatons of Glory	itemLevel	65	70
+280907	Legguards of Glory	armor	646	712
 280907	Legguards of Glory	classes		warrior
+280907	Legguards of Glory	itemLevel	65	72
+280908	Chestguard of Glory	armor	738	814
 280908	Chestguard of Glory	classes		warrior
+280908	Chestguard of Glory	itemLevel	65	72
+280909	Pauldrons of Glory	armor	553	594
 280909	Pauldrons of Glory	classes		warrior
+280909	Pauldrons of Glory	itemLevel	65	70
+280910	Greathelm of Glory	armor	599	626
 280910	Greathelm of Glory	classes		warrior
+280910	Greathelm of Glory	itemLevel	65	68
 280912	Robes of Conviction	classes		priest
+280913	Handguards of Conviction	armor	63	67
 280913	Handguards of Conviction	classes		priest
+280913	Handguards of Conviction	itemLevel	65	70
+280914	Boots of Conviction	armor	69	74
 280914	Boots of Conviction	classes		priest
+280914	Boots of Conviction	itemLevel	65	70
+280915	Leggings of Conviction	armor	88	97
 280915	Leggings of Conviction	classes		priest
+280915	Leggings of Conviction	itemLevel	65	72
+280917	Pauldrons of Conviction	armor	75	80
 280917	Pauldrons of Conviction	classes		priest
+280917	Pauldrons of Conviction	itemLevel	65	70
+280918	Halo of Conviction	armor	81	85
 280918	Halo of Conviction	classes		priest
+280918	Halo of Conviction	itemLevel	65	68
 280919	Garb of Conviction	classes		priest
+280920	Gloves of Conviction	armor	63	67
 280920	Gloves of Conviction	classes		priest
+280920	Gloves of Conviction	itemLevel	65	70
+280921	Treads of Conviction	armor	69	74
 280921	Treads of Conviction	classes		priest
+280921	Treads of Conviction	itemLevel	65	70
+280922	Pants of Conviction	armor	88	97
 280922	Pants of Conviction	classes		priest
+280922	Pants of Conviction	itemLevel	65	72
+280923	Mantle of Conviction	armor	75	80
 280923	Mantle of Conviction	classes		priest
+280923	Mantle of Conviction	itemLevel	65	70
+280924	Crown of Conviction	armor	81	85
 280924	Crown of Conviction	classes		priest
+280924	Crown of Conviction	itemLevel	65	68
+280925	Justice Gauntlets	armor	461	495
 280925	Justice Gauntlets	classes		paladin
+280925	Justice Gauntlets	itemLevel	65	70
+280926	Justice Greaves	armor	507	544
 280926	Justice Greaves	classes		paladin
+280926	Justice Greaves	itemLevel	65	70
+280927	Justice Leggings	armor	646	712
 280927	Justice Leggings	classes		paladin
+280927	Justice Leggings	itemLevel	65	72
+280928	Justice Breastplate	armor	738	814
 280928	Justice Breastplate	classes		paladin
+280928	Justice Breastplate	itemLevel	65	72
+280929	Justice Spaulders	armor	553	594
 280929	Justice Spaulders	classes		paladin
+280929	Justice Spaulders	itemLevel	65	70
+280930	Justice Crown	armor	599	626
 280930	Justice Crown	classes		paladin
+280930	Justice Crown	itemLevel	65	68
+280931	Justice Gloves	armor	461	495
 280931	Justice Gloves	classes		paladin
+280931	Justice Gloves	itemLevel	65	70
+280932	Justice Treads	armor	507	544
 280932	Justice Treads	classes		paladin
+280932	Justice Treads	itemLevel	65	70
+280933	Justice Legplates	armor	646	712
 280933	Justice Legplates	classes		paladin
+280933	Justice Legplates	itemLevel	65	72
+280934	Justice Tunic	armor	738	814
 280934	Justice Tunic	classes		paladin
+280934	Justice Tunic	itemLevel	65	72
+280935	Justice Epaulets	armor	553	594
 280935	Justice Epaulets	classes		paladin
+280935	Justice Epaulets	itemLevel	65	70
+280936	Justice Headpiece	armor	599	626
 280936	Justice Headpiece	classes		paladin
+280936	Justice Headpiece	itemLevel	65	68
+280937	Justice Greathelm	armor	599	626
 280937	Justice Greathelm	classes		paladin
+280937	Justice Greathelm	itemLevel	65	68
+280938	Justice Handguards	armor	461	495
 280938	Justice Handguards	classes		paladin
+280938	Justice Handguards	itemLevel	65	70
+280939	Justice Sabatons	armor	507	544
 280939	Justice Sabatons	classes		paladin
+280939	Justice Sabatons	itemLevel	65	70
+280940	Justice Legguards	armor	646	712
 280940	Justice Legguards	classes		paladin
+280940	Justice Legguards	itemLevel	65	72
+280941	Justice Chestguard	armor	738	814
 280941	Justice Chestguard	classes		paladin
+280941	Justice Chestguard	itemLevel	65	72
+280942	Justice Pauldrons	armor	553	594
 280942	Justice Pauldrons	classes		paladin
+280942	Justice Pauldrons	itemLevel	65	70
+280944	Spiritcaller Epaulets	armor	312	335
 280944	Spiritcaller Epaulets	classes		shaman
+280944	Spiritcaller Epaulets	itemLevel	65	70
+280945	Spiritcaller Greaves	armor	286	307
 280945	Spiritcaller Greaves	classes		shaman
+280945	Spiritcaller Greaves	itemLevel	65	70
+280947	Spiritcaller Pants	armor	364	401
 280947	Spiritcaller Pants	classes		shaman
+280947	Spiritcaller Pants	itemLevel	65	72
+280949	Spiritcaller Gauntlets	armor	260	279
 280949	Spiritcaller Gauntlets	classes		shaman
+280949	Spiritcaller Gauntlets	itemLevel	65	70
+280950	Spiritcaller Breastplate	armor	416	458
 280950	Spiritcaller Breastplate	classes		shaman
+280950	Spiritcaller Breastplate	itemLevel	65	72
+280951	Spiritcaller Helmet	armor	338	353
 280951	Spiritcaller Helmet	classes		shaman
+280951	Spiritcaller Helmet	itemLevel	65	68
+280952	Spiritcaller Grips	armor	260	279
 280952	Spiritcaller Grips	classes		shaman
+280952	Spiritcaller Grips	itemLevel	65	70
+280953	Spiritcaller Treads	armor	286	307
 280953	Spiritcaller Treads	classes		shaman
+280953	Spiritcaller Treads	itemLevel	65	70
+280954	Spiritcaller Leggings	armor	364	401
 280954	Spiritcaller Leggings	classes		shaman
+280954	Spiritcaller Leggings	itemLevel	65	72
+280955	Spiritcaller Armor	armor	416	458
 280955	Spiritcaller Armor	classes		shaman
+280955	Spiritcaller Armor	itemLevel	65	72
+280956	Spiritcaller Spaulders	armor	312	335
 280956	Spiritcaller Spaulders	classes		shaman
+280956	Spiritcaller Spaulders	itemLevel	65	70
+280957	Spiritcaller Crown	armor	338	353
 280957	Spiritcaller Crown	classes		shaman
+280957	Spiritcaller Crown	itemLevel	65	68
+280958	Spiritcaller Gloves	armor	260	279
 280958	Spiritcaller Gloves	classes		shaman
+280958	Spiritcaller Gloves	itemLevel	65	70
+280959	Spiritcaller Boots	armor	286	307
 280959	Spiritcaller Boots	classes		shaman
+280959	Spiritcaller Boots	itemLevel	65	70
+280960	Spiritcaller Kilt	armor	364	401
 280960	Spiritcaller Kilt	classes		shaman
+280960	Spiritcaller Kilt	itemLevel	65	72
+280961	Spiritcaller Embrace	armor	416	458
 280961	Spiritcaller Embrace	classes		shaman
+280961	Spiritcaller Embrace	itemLevel	65	72
+280962	Spiritcaller Mantle	armor	312	335
 280962	Spiritcaller Mantle	classes		shaman
+280962	Spiritcaller Mantle	itemLevel	65	70
+280963	Spiritcaller Headdress	armor	338	353
 280963	Spiritcaller Headdress	classes		shaman
+280963	Spiritcaller Headdress	itemLevel	65	68
+280965	Grovekeeper Handguards	armor	123	131
 280965	Grovekeeper Handguards	classes		druid
+280965	Grovekeeper Handguards	itemLevel	65	70
+280967	Grovekeeper Boots	armor	136	144
 280967	Grovekeeper Boots	classes		druid
+280967	Grovekeeper Boots	itemLevel	65	70
+280971	Grovekeeper Legguards	armor	173	188
 280971	Grovekeeper Legguards	classes		druid
+280971	Grovekeeper Legguards	itemLevel	65	72
+280974	Grovekeeper Chestguard	armor	197	215
 280974	Grovekeeper Chestguard	classes		druid
+280974	Grovekeeper Chestguard	itemLevel	65	72
+280976	Grovekeeper Pauldrons	armor	148	157
 280976	Grovekeeper Pauldrons	classes		druid
+280976	Grovekeeper Pauldrons	itemLevel	65	70
+280977	Grovekeeper Cover	armor	160	167
 280977	Grovekeeper Cover	classes		druid
+280977	Grovekeeper Cover	itemLevel	65	68

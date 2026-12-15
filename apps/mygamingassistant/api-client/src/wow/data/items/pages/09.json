@@ -1,4 +1,4 @@
-{"source":"wago.tools DB2 wowf 1.60.1.71346 with hotfixes, plus the Forever client hotfix cache (build 71346, 15,414 records)","clientBuild":"1.60.1.71346","attribution":"Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.","columns":["id","name","quality","slot","itemType","itemLevel","requiredLevel","armor","weapon","stats","classes","damageUnknown","otherEffects","spellPowerUnknown"],"craftedColumns":["profession","skill","spell","recipe","reagents","learn","learnItem"],"shard":9,"shardCount":64,
+{"source":"wago.tools DB2 wowf 1.60.1.71427 with hotfixes, plus the Forever client hotfix cache (build 71427, 15,418 records)","clientBuild":"1.60.1.71427","attribution":"Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.","columns":["id","name","quality","slot","itemType","itemLevel","requiredLevel","armor","weapon","stats","classes","damageUnknown","otherEffects","spellPowerUnknown"],"craftedColumns":["profession","skill","spell","recipe","reagents","learn","learnItem"],"shard":9,"shardCount":64,
 "items":[
 [1929,"Silk-threaded Trousers","rare","legs","Cloth",18,13,31,null,{"agility":5,"spell_power":7},null,0,0,0],
 [1993,"Ogremind Ring","uncommon","finger",null,36,31,null,null,{"intellect":7,"spirit":3},null,0,0,0],
@@ -113,8 +113,6 @@
 [226953,"Virtuous Wraps","rare","wrist","Cloth",65,0,40,null,{"intellect":11,"spell_power":8,"spirit":10,"stamina":8},["priest"],0,0,0],
 [227017,"Bands of The Five Thunders","rare","wrist","Mail",65,0,167,null,{"intellect":9,"spell_power":9,"stamina":10,"strength":9},["shaman"],0,0,0],
 [227081,"Blood Guard's Chain Grips","rare","hands","Mail",66,60,242,null,{"agility":9,"attack_power":20,"stamina":24,"strength":9},["hunter"],0,0,0],
-[227145,"Lieutenant Commander's Lamellar Shoulders","rare","shoulder","Plate",71,60,552,null,{"intellect":8,"spell_power":20,"stamina":21,"strength":14},["paladin"],0,0,0],
-[231561,"Marshal's Chain Sabatons","epic","feet","Mail",71,60,361,null,{"agility":13,"attack_power":28,"hit_rating":10,"intellect":9,"stamina":30,"strength":13},["hunter"],0,0,0],
 [231689,"Field Marshal's Dragonhide Headguard","epic","head","Leather",74,60,209,null,{"agility":19,"crit_rating":14,"intellect":14,"stamina":40,"strength":20},["druid"],0,0,0],
 [234569,"Grand Marshal's Glaive","epic","two_hand","Polearm",80,60,null,[250,376,3.9],{"crit_rating":14,"stamina":61,"strength":27},null,0,0,0],
 [239561,"Duskwraith Legplates","epic","legs","Leather",98,60,240,null,{"agility":50,"crit_rating":14,"haste_rating":20,"hit_rating":20,"stamina":18,"strength":18},["rogue"],0,0,0],
@@ -156,16 +154,16 @@
 [277001,"Cloudy Gustwoven Belt","uncommon","waist","Leather",10,5,31,null,{"stamina":1},null,0,0,0],
 [277065,"Al'Aketh Belt","uncommon","waist","Leather",9,4,29,null,{"strength":1},null,0,0,0],
 [277257,"Raven Hill Crest","rare","off_hand","Shield",29,0,642,null,{},null,0,1,0],
-[278217,"Wyr'raendor, the Rotcleaver","epic","two_hand","Axe",65,60,null,[167,251,3.4],{"stamina":23,"strength":27},null,0,1,0],
-[278409,"Ashleaf Treads","epic","feet","Leather",65,60,136,null,{"defense":7,"hit_rating":11,"stamina":25,"strength":15},null,0,0,0],
-[278473,"Sky-Shorn Bracers","epic","wrist","Mail",65,60,182,null,{"agility":14,"intellect":12,"stamina":13},null,0,1,0],
-[278537,"Great-Horn Gauntlets","epic","hands","Plate",65,60,461,null,{"hit_rating":10,"stamina":21,"strength":21},null,0,1,0],
-[278921,"Ring of Violet Diamonds","epic","finger",null,65,60,null,null,{"expertise_rating":10,"spell_power":19,"strength":16},null,0,0,0],
-[279497,"Warbelt of the Wildlord","epic","waist","Mail",75,60,268,null,{"agility":12,"intellect":8,"spell_power":9,"stamina":18,"strength":26},null,0,0,0],
+[278217,"Wyr'raendor, the Rotcleaver","epic","two_hand","Axe",70,60,null,[198,298,3.7],{"stamina":24,"strength":29},null,0,1,0],
+[278409,"Ashleaf Treads","epic","feet","Leather",70,60,144,null,{"defense":8,"hit_rating":12,"stamina":26,"strength":16},null,0,0,0],
+[278473,"Sky-Shorn Bracers","epic","wrist","Mail",72,60,201,null,{"agility":15,"intellect":13,"stamina":5},null,0,1,0],
+[278537,"Great-Horn Gauntlets","epic","hands","Plate",70,60,495,null,{"crit_rating":14,"hit_rating":11,"stamina":15,"strength":22},null,0,1,0],
+[278921,"Ring of Violet Diamonds","epic","finger",null,65,60,null,null,{"expertise_rating":10,"intellect":10,"spell_power":19,"strength":11},null,0,0,0],
+[279497,"Warbelt of the Wildlord","epic","waist","Mail",75,60,268,null,{"hit_rating":8,"intellect":12,"spell_power":9,"stamina":18,"strength":26},null,0,0,0],
 [279881,"Intrepid Explorer's Chainmail","rare","chest","Mail",42,1,262,null,{"agility":12,"spirit":16,"stamina":8},null,0,0,0],
 [280009,"Titanosaur Scale Pendant","rare","neck",null,63,58,null,null,{"spirit":8,"stamina":10},null,0,1,0],
 [280073,"Burnished Pridescales","rare","chest","Plate",61,56,637,null,{"hit_rating":10,"spirit":19,"stamina":16,"strength":16},null,0,0,0],
-[280905,"Handguards of Glory","epic","hands","Plate",65,60,461,null,{"agility":7,"defense":9,"nature_resistance":7,"stamina":22,"strength":16},["warrior"],0,0,0],
+[280905,"Handguards of Glory","epic","hands","Plate",70,60,495,null,{"agility":7,"defense":10,"nature_resistance":8,"stamina":23,"strength":16},["warrior"],0,0,0],
 [281289,"Swordfeather Cloak","uncommon","back",null,13,0,12,null,{"strength":1},null,0,0,0],
 [281673,"Loop of Sacrifice","uncommon","finger",null,28,0,null,null,{"intellect":5,"strength":3},null,0,0,0],
 [281993,"Gnoll Hide Boots","uncommon","feet","Leather",14,9,47,null,{"strength":2},null,0,0,0],
@@ -173,9 +171,7 @@
 [284041,"Ironback Signet","uncommon","finger",null,53,48,null,null,{"defense":4,"stamina":10},null,0,0,0],
 [284105,"Wildhammer Soldier's Spaulders","uncommon","shoulder","Leather",57,52,111,null,{"agility":11,"strength":13},null,0,0,0],
 [284361,"Venture Company Legguards","uncommon","legs","Mail",13,8,113,null,{"strength":3},null,0,0,0],
-[286985,"Thicket Bindings","rare","wrist","Leather",31,26,46,null,{"hit_rating":5,"stamina":8},null,0,0,0],
-[288841,"Circlet of Prophecy","epic","head","Cloth",30,1,42,null,{"fire_resistance":5,"intellect":13,"spell_power":6,"spirit":10,"stamina":8},["priest"],0,0,0],
-[288905,"Obsidian Edged Blade","epic","two_hand","Sword",30,1,null,[85,128,3.4],{"strength":20},null,0,1,0]
+[286985,"Thicket Bindings","rare","wrist","Leather",31,26,46,null,{"hit_rating":5,"stamina":8},null,0,0,0]
 ],
 "facts":{
 "1929":{"bind":2,"buy":2171},
@@ -291,8 +287,6 @@
 "226953":{"bind":1,"buy":65128},
 "227017":{"bind":1,"buy":92046},
 "227081":{"bind":1,"buy":49869},
-"227145":{"bind":1,"buy":64368},
-"231561":{"bind":1,"buy":124912},
 "231689":{"bind":1,"buy":124055},
 "234569":{"bind":1,"buy":1080149},
 "239561":{"bind":1,"buy":682092},
@@ -351,7 +345,5 @@
 "284041":{"bind":2,"buy":7363},
 "284105":{"bind":2,"buy":1899},
 "284361":{"bind":2,"buy":39648},
-"286985":{"bind":2},
-"288841":{"bind":2,"buy":139330},
-"288905":{"bind":2,"buy":628843}
+"286985":{"bind":2}
 }}
