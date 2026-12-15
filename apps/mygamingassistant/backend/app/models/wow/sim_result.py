@@ -41,7 +41,7 @@ class WowSimResult(Base):
     focus: Mapped[str] = mapped_column(String(8), nullable=False, default="pve", server_default="pve")
     slot: Mapped[str] = mapped_column(String(10), nullable=False)
     kind: Mapped[str] = mapped_column(String(8), nullable=False)
-    # The item id or the engine's enchant id, by ``kind``.
+    # The item id or the enchanting recipe's spell id, by ``kind``.
     candidate_id: Mapped[int] = mapped_column(Integer, nullable=False)
     name: Mapped[str] = mapped_column(String(200), nullable=False)
     # Slugs of the members who know the recipe.

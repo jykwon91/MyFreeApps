@@ -17,6 +17,10 @@ on:
       - 'apps/mygamingassistant/api-client/src/wow/data/professions/crafting/**'
       - 'apps/mygamingassistant/api-client/src/wow/data/character/recipeSpells.json'
       - 'apps/mygamingassistant/api-client/src/wow/data/gear/gearFacts.json'
+      # The runner's posts are checked against the API's schema for them.
+      - 'apps/mygamingassistant/backend/app/schemas/wow/sim_results/**'
+      - 'apps/mygamingassistant/backend/app/core/wow_sim_results.py'
+      - 'apps/mygamingassistant/backend/uv.lock'
       - '.github/workflows/ci-mygamingassistant-sim.yml'
       # tests/workflow.test.ts reads the scheduled run.
       - '.github/workflows/sim-mygamingassistant.yml'
@@ -55,3 +59,25 @@ jobs:
 
       - name: Test
         run: npm test
+
+      # The posts the runner makes for every preset in a guild that knows every recipe, checked by
+      # the API's own schema: a limit or rule the runner breaks fails here, not in the nightly run.
+      - name: Set up uv
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          enable-cache: true
+          cache-dependency-glob: apps/mygamingassistant/backend/uv.lock
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+
+      - name: Check the runner's posts against the API's schema
+        env:
+          POSTS: ${{ runner.temp }}/contract-posts.json
+          # The API's schema is imported from the backend's source.
+          PYTHONPATH: ../backend
+        run: |
+          node_modules/.bin/tsx tests/contract/writeContractSubmissions.ts "$POSTS"
+          uv run --frozen --project ../backend python tests/contract/validate_contract_submissions.py "$POSTS"

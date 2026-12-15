@@ -54,7 +54,7 @@ describe('wornResistance', () => {
 
 describe('resistCandidates', () => {
   const enchant = (enchantId: number, slot: EquipmentSlot = 'cloak'): Candidate =>
-    ({ kind: 'enchant', slot, enchantId, name: `enchant ${enchantId}`, crafters: ['made-up'] });
+    ({ kind: 'enchant', slot, spell: enchantId, enchantId, name: `enchant ${enchantId}`, crafters: ['made-up'] });
 
   it('gives each school only the changes that raise its resistance', () => {
     const profile = enchanted(preset('two_hand_arms'), { cloak: 0, head: 0 });

@@ -10,4 +10,10 @@ interface CandidateBase {
 /** One change to try on a member: a crafted item in a slot, or an enchant on the item in it. */
 export type Candidate =
   | (CandidateBase & { readonly kind: 'item'; readonly itemId: number; readonly needs: string | null })
-  | (CandidateBase & { readonly kind: 'enchant'; readonly enchantId: number });
+  | (CandidateBase & {
+      readonly kind: 'enchant';
+      /** The enchanting recipe's spell. */
+      readonly spell: number;
+      /** The engine's enchant it puts on. */
+      readonly enchantId: number;
+    });

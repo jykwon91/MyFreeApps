@@ -45,10 +45,10 @@ export function candidatesFor(
   data: GameData,
 ): Candidate[] {
   const items = craftables.items.flatMap((item) => itemCandidates(profile, item, member, data));
-  const enchants = craftables.enchants.flatMap(({ enchantId, name, slots, crafters }) =>
+  const enchants = craftables.enchants.flatMap(({ spell, enchantId, name, slots, crafters }) =>
     slots
       .filter((slot) => takesEnchant(profile, slot, enchantId))
-      .map((slot): Candidate => ({ kind: 'enchant', slot, enchantId, name, crafters })),
+      .map((slot): Candidate => ({ kind: 'enchant', slot, spell, enchantId, name, crafters })),
   );
   return [...items, ...enchants].filter((candidate) => runs(applyCandidate(profile, candidate).profile));
 }

@@ -56,3 +56,10 @@ SIM_GUILD_NOT_FOUND: Final = "guild_not_found"
 SIM_MEMBER_NOT_FOUND: Final = "member_not_found"
 SIM_STALE_SHEET: Final = "stale_sheet"
 SIM_UNKNOWN_CACHE_KEY: Final = "unknown_cache_key"
+
+# A 422's error types for the rules across fields, so the runner's log (which holds only where and
+# what, never what was sent) says which one refused a post.
+SIM_DUPLICATE_CANDIDATE: Final = "duplicate_candidate"
+SIM_DUPLICATE_FIGHT: Final = "duplicate_fight"
+SIM_RESISTANCE_FIGHT_MISSING: Final = "resistance_fight_missing"
+SIM_RESISTANCE_MISMATCH: Final = "resistance_mismatch"

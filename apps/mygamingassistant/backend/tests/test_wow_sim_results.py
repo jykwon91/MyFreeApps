@@ -127,6 +127,10 @@ async def _post(client: AsyncClient, body: dict[str, Any]) -> Response:
     return await client.post(RESULTS_PATH, json=body, headers=AUTH)
 
 
+def _problems(response: Response) -> list[tuple[list[str | int], str]]:
+    return [(error["loc"], error["type"]) for error in response.json()["detail"]]
+
+
 async def _count(db: AsyncSession, model: type) -> int:
     return await db.scalar(select(func.count()).select_from(model))
 
@@ -252,7 +256,10 @@ async def test_a_result_is_one_per_member_slot_kind_and_candidate(client: AsyncC
 
     assert await _count(db, WowSimResult) == 6
     twice = _post_body("jason-kwon", hashes["jason-kwon"], [_result(7), _result(7, key=8)])
-    assert (await _post(client, twice)).status_code == 422
+    response = await _post(client, twice)
+    assert response.status_code == 422
+    # The runner logs where and what, never what was sent: the type has to say which rule refused it.
+    assert _problems(response) == [(["body", "plan"], "duplicate_candidate")]
 
 
 def _survival(gain: float, outcome: str = "better") -> dict[str, Any]:
@@ -333,6 +340,7 @@ async def test_a_resistance_result_without_its_fight_in_the_baseline_is_refused(
     response = await _post(client, _post_body("jason-kwon", hashes["jason-kwon"], [result], resistance={"frost": 0}))
 
     assert response.status_code == 422
+    assert _problems(response) == [(["body", "plan"], "resistance_fight_missing")]
     assert await _count(db, WowSimBaseline) == 0
 
 
@@ -351,21 +359,28 @@ async def test_a_school_with_no_worn_resistance_stored_is_not_served(client: Asy
 
 
 @pytest.mark.parametrize(
-    "fight",
+    ("fight", "problem"),
     [
-        {"fight": "target"},
-        {"fight": "resist_fire"},
-        {"fight": "target", "resistance": 5},
-        {"fight": "resist_shadow", "resistance": 5},
+        ({"fight": "target"}, (["body", "plan", "baseline"], "duplicate_fight")),
+        ({"fight": "resist_fire"}, (["body", "plan", "baseline", "metrics", 1], "resistance_mismatch")),
+        ({"fight": "target", "resistance": 5}, (["body", "plan", "baseline", "metrics", 1], "resistance_mismatch")),
+        (
+            {"fight": "resist_shadow", "resistance": 5},
+            (["body", "plan", "baseline", "metrics", 1, "fight"], "literal_error"),
+        ),
     ],
 )
-async def test_a_malformed_fight_is_refused(client: AsyncClient, db: AsyncSession, fight: dict[str, Any]) -> None:
+async def test_a_malformed_fight_is_refused(
+    client: AsyncClient, db: AsyncSession, fight: dict[str, Any], problem: tuple[list[str | int], str],
+) -> None:
     await _member(db, "jason-kwon", 1)
     body = _post_body("jason-kwon", (await _sheet_hashes(client))["jason-kwon"], [_result(1)])
     metrics = body["plan"]["baseline"]["metrics"]
     metrics.append({**metrics[0], **fight})
 
-    assert (await _post(client, body)).status_code == 422
+    response = await _post(client, body)
+    assert response.status_code == 422
+    assert _problems(response) == [problem]
     assert await _count(db, WowSimBaseline) == 0
 
 

@@ -1,4 +1,5 @@
 import { FIRST_ITERATIONS, RERUN_ITERATIONS } from '../../config/planner';
+import { candidateId } from '../../planner/candidateId';
 import { firstJobs, memberJudge, notCountedFor } from '../../planner/planMember';
 import { resistanceWith } from '../../resist/resistCandidates';
 import { resistFightKind } from '../../resist/resistFightKind';
@@ -13,7 +14,7 @@ import type { SimVersions } from '../../types/planner/SimVersions';
 import type { ResistSchool } from '../../types/resist/ResistSchool';
 import type { SimMember } from '../../types/SimMember';
 import { cacheKey } from './cacheKey';
-import { candidateId, fightMetrics, submittedOutcome } from './submissionMappers';
+import { fightMetrics, submittedOutcome } from './submissionMappers';
 
 /** One member's post: only what the server doesn't already hold is simulated. */
 export async function memberSubmission(
@@ -30,7 +31,7 @@ export async function memberSubmission(
   const { iterations = FIRST_ITERATIONS, rerunIterations = RERUN_ITERATIONS } = options;
   const stored = new Set(cached?.result_keys);
   const keyOf = (candidate: Candidate | null, focus: Focus) =>
-    cacheKey(firstJobs(profile, role, candidate, iterations, focus), versions, iterations, rerunIterations);
+    cacheKey(candidate, firstJobs(profile, role, candidate, iterations, focus), versions, iterations, rerunIterations);
 
   const focuses: { focus: Focus; school: ResistSchool | null; candidates: readonly Candidate[] }[] = [
     { focus: 'pve', school: null, candidates },
@@ -58,6 +59,7 @@ export async function memberSubmission(
 
   // The member's own numbers in every fight: the usual ones and each school's.
   const baselineKey = cacheKey(
+    null,
     focuses.flatMap(({ focus }) => firstJobs(profile, role, null, iterations, focus)),
     versions,
     iterations,

@@ -141,6 +141,19 @@ class TestMgaSim:
         flags = _flags("apps/mygamingassistant/api-client/src/wow/data/items/items.json")
         assert flags["mygamingassistant_sim"] == flags["mygamingassistant"] == "true"
 
+    @pytest.mark.parametrize(
+        "changed",
+        [
+            "apps/mygamingassistant/backend/app/schemas/wow/sim_results/sim_plan_submission.py",
+            "apps/mygamingassistant/backend/app/core/wow_sim_results.py",
+            "apps/mygamingassistant/backend/uv.lock",
+        ],
+    )
+    def test_a_change_to_the_sim_post_schema_runs_the_sim_ci_too(self, changed: str) -> None:
+        """The sim CI checks the runner's posts against that schema."""
+        flags = _flags(changed)
+        assert flags["mygamingassistant_sim"] == flags["mygamingassistant"] == "true"
+
     def test_a_website_change_does_not_start_the_sim_ci(self) -> None:
         assert _flags("apps/mygamingassistant/frontend/src/App.tsx")["mygamingassistant_sim"] == "false"
 

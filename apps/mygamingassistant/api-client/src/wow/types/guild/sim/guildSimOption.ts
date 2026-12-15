@@ -5,7 +5,7 @@ import type { SimVerdict } from "./simVerdict";
 /** One change that is an upgrade or a trade-off for a member. */
 export interface GuildSimOption {
   kind: "item" | "enchant";
-  /** The item id, or the sim's enchant id. */
+  /** The item id, or the enchanting recipe's spell id. */
   candidate_id: number;
   /** The item's name; an enchant's recipe name. */
   name: string;
