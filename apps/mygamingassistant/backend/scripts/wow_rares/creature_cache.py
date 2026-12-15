@@ -32,10 +32,11 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
+from scripts.wow_client_paths import default_creature_cache
 from scripts.wow_world_map.sources import CACHE_DIR
 
 CREATURE_CACHE_ENV = "WOW_FOREVER_CREATURE_CACHE"
-DEFAULT_CREATURE_CACHE = Path(r"D:\World of Warcraft\_forever_\Cache\WDB\enUS\creaturecache.wdb")
+DEFAULT_CREATURE_CACHE = default_creature_cache()
 
 MAGIC = b"BOMW"
 HEADER = struct.Struct("<4sI4sIII")

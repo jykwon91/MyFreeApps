@@ -24,6 +24,7 @@ import os
 from pathlib import Path
 from typing import Any
 
+from scripts.wow_client_paths import default_wtf
 from scripts.wow_item_names.build import OUT_PATH as ITEM_NAMES_FILE
 from scripts.wow_paths import WOW_DATA_DIR
 from scripts.wow_talents.blizzard_api import BlizzardStatic, blizzard_credentials, namespace_build
@@ -42,7 +43,7 @@ from scripts.wow_writs.writs import (
 WRITS_FILE = WOW_DATA_DIR / "professions" / "writs" / "writs.json"
 CRAFTING_DIR = WOW_DATA_DIR / "professions" / "crafting"
 WTF_ENV = "MGA_WOW_WTF_DIR"
-DEFAULT_WTF = Path("D:/World of Warcraft/_forever_/WTF")
+DEFAULT_WTF = default_wtf()
 ATTRIBUTION = (
     "Writs, tiers and quests from Blizzard's Game Data API (static-forever-us). "
     "Turn-in spots recorded in game by MGA Dungeon Quests. Game data © Blizzard Entertainment."

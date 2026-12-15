@@ -9,16 +9,57 @@ memory between runs.
 
 ## Who runs it
 
-A Windows task, "MGA WoW data refresh", runs this every day on the PC with the
-game (`backend/scripts/wow_refresh/daily/`). It makes a worktree off
-`origin/main`, runs Claude Code headless on `prompt.md`, and shows a Windows
-notification when a run fails or leaves a PR open. Logs are in
-`%LOCALAPPDATA%\MGAWowRefresh\logs`; a worktree with unfinished work is kept
-under `MyFreeApps-worktrees\wow-daily-*`, without its copied `.env` files. Install or update it with:
+A launchd agent on the Mac with the game, `org.myfreeapps.mga-wow-refresh`, runs this
+every day at 06:00 (`backend/scripts/wow_refresh/daily/`). It makes a worktree off
+`origin/main`, runs Claude Code headless on `prompt.md`, and shows a macOS notification
+when a run fails or leaves a PR open. `run.sh` holds a lock, so two runs never overlap.
+Logs are in `~/Library/Application Support/MGAWowRefresh/logs`; a worktree with
+unfinished work is kept under `MyFreeApps-worktrees/wow-daily-*`, without its copied
+`.env` files. The game's caches default to `/Applications/World of Warcraft/_forever_`
+(`scripts/wow_client_paths.py`), so `python -m scripts.wow_refresh apply` needs no flags
+or env vars there; set `WOW_FOREVER_HOTFIX_CACHE`, `WOW_FOREVER_QUEST_CACHE` and
+`WOW_FOREVER_CREATURE_CACHE` if the game lives elsewhere. `run.sh` doesn't repeat those
+paths: `scripts/wow_client_paths.py` is the one place that knows them.
 
-```powershell
-powershell -File apps\mygamingassistant\backend\scripts\wow_refresh\daily\install.ps1 -Repo <MyFreeApps checkout>
+`install.sh` only prints what it would do until you pass `--apply`:
+
+```bash
+bash apps/mygamingassistant/backend/scripts/wow_refresh/daily/install.sh                 # show the plan
+bash apps/mygamingassistant/backend/scripts/wow_refresh/daily/install.sh --apply         # copy run.sh, write the plist, load it
+bash apps/mygamingassistant/backend/scripts/wow_refresh/daily/install.sh --uninstall --apply
 ```
+
+Re-run it with `--apply` after `run.sh` changes: the agent runs a copy, and a copy that
+differs from `origin/main`'s stops with "re-run install.sh". Try the setup without
+starting Claude with `run.sh --repo <checkout> --dry-run` (it runs `check` only).
+
+After `--apply`, run it once and read the log (`kickstart -k` restarts a run already in progress):
+
+```bash
+launchctl kickstart -k gui/$(id -u)/org.myfreeapps.mga-wow-refresh
+tail -f ~/Library/Application\ Support/MGAWowRefresh/logs/*.log ~/Library/Application\ Support/MGAWowRefresh/launchd.log
+```
+
+`install.sh --apply` refuses to replace the agent while a run is in progress (`--force` overrides).
+
+**macOS privacy.** A job started by launchd runs `/bin/bash` without the access your terminal has,
+and a checkout under `~/Documents`, `~/Desktop` or `~/Downloads` is protected: the first
+`git fetch` can fail with "Operation not permitted" (it shows in `launchd.log` or the run log).
+Move the checkout out of those folders (for example to `~/Git` or `~/Developer`) and re-run
+`install.sh --apply` from it. Granting `/bin/bash` Full Disk Access also works, but it gives that
+access to every launchd job and helper that runs bash, not just this one, so prefer moving the
+checkout. The smoke test above is how you find out which one you need.
+
+**Sleep and timing.** launchd runs a job missed while the Mac slept when it wakes, but not one
+missed while the Mac was powered off. `run.sh` keeps the Mac awake (`caffeinate -i`) during a run,
+but its 210-minute timeout is wall-clock: a lid closed mid-run counts toward it, so the timeout can
+fire right after wake. A run that never finished is reported by the next run's notification.
+
+The old Windows task ("MGA WoW data refresh", `run.ps1` / `install.ps1`) is **legacy** and
+is to be retired once the Mac agent has run cleanly. **Keep it disabled once the Mac agent runs**:
+two refreshes a day would otherwise race to open the same PR.
+Its logs are in `%LOCALAPPDATA%\MGAWowRefresh\logs`, and the Windows cache defaults
+(`D:\World of Warcraft\_forever_`) still apply there.
 
 A cloud routine can't run it: it has neither the game caches nor access to
 wago.tools.
@@ -72,7 +113,7 @@ with the refresh, and never edit it by hand.
 
 Most Forever items aren't in the client file. The server sends them as hotfixes, so
 the item, item page, icon and Best gear generators also read the game's own hotfix cache,
-`D:\World of Warcraft\_forever_\Cache\ADB\enUS\DBCache.bin`. Point elsewhere with
+`/Applications/World of Warcraft/_forever_/Cache/ADB/enUS/DBCache.bin` on the Mac (`D:\World of Warcraft\_forever_\...` on the legacy PC). Point elsewhere with
 `--hotfix-cache <path>` or `WOW_FOREVER_HOTFIX_CACHE`. `apply` stops before
 repinning if the file is missing. It also stops if the client is on a build whose
 item layout differs from the pinned one: log into the game once on the new build
@@ -99,7 +140,7 @@ The Changes vs Classic feed (`/wow-forever/changes`) comes from `scripts.wow_cha
 which runs after the talents: it diffs the Forever client against the Classic Era client
 (talents from the talent output, items from `items.json`, class spells, quests, zones and
 maps from the client tables) into `data/changes/`. New quests get a name only from the
-game's quest cache, `D:\World of Warcraft\_forever_\Cache\WDB\enUS\questcache.wdb`
+game's quest cache, `Cache/WDB/enUS/questcache.wdb` under the same `_forever_` folder
 (`--quest-cache <path>` or `WOW_FOREVER_QUEST_CACHE`; `apply` stops before repinning if
 it's missing). Each row's "since" build is worked out from the files the last run wrote,
 so commit them with the refresh: the page's "Since last build" toggle needs them.
@@ -194,7 +235,7 @@ with `MGA_UNATTENDED=1`, and `--accept-changed-tables` and `--accept-removed`
 refuse to run under it): it reports the stop and leaves the PR open. That guards against
 accidents (an agent following an error message's advice), not against an agent that
 unsets the variable, edits the lists or the JSON, or merges with `--admin`; it is not a
-security control. The server-side control is a non-admin token and CODEOWNERS review.
+security control. The real control is a non-admin token for the daily run plus CODEOWNERS review, not the variable.
 
 `check --record` and `apply` ask wago.tools which client tables the build has
 (`foreverTableCheck.json`) and rebuild `datasetProvenance.json`. Both refuse to

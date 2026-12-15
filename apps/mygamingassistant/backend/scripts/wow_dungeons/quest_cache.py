@@ -35,10 +35,11 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
+from scripts.wow_client_paths import default_quest_cache
 from scripts.wow_world_map.sources import CACHE_DIR
 
 QUEST_CACHE_ENV = "WOW_FOREVER_QUEST_CACHE"
-DEFAULT_QUEST_CACHE = Path(r"D:\World of Warcraft\_forever_\Cache\WDB\enUS\questcache.wdb")
+DEFAULT_QUEST_CACHE = default_quest_cache()
 
 MAGIC = b"TSQW"
 HEADER_SIZE = 24
