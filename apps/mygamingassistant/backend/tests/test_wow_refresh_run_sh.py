@@ -234,6 +234,8 @@ def install_env(tmp_path: Path) -> tuple[dict[str, str], Path, Path]:
     stubs = tmp_path / "stubs"
     stubs.mkdir()
     _stub(stubs / "launchctl", 'echo "$@" >> "$STUB_DIR/launchctl.calls"\n[ "$1" = print ] && exit 1\nexit 0\n')
+    # macOS-only tools, stubbed so the tests also run on the Linux CI runner.
+    _stub(stubs / "plutil", "exit 0\n")
     env = {**os.environ, "HOME": str(home), "PATH": f"{stubs}:{os.environ['PATH']}", "STUB_DIR": str(stubs)}
     return env, home, stubs
 
