@@ -14,5 +14,7 @@ export interface GuildSimOption {
   verdict: SimVerdict;
   metrics: SimMetric[];
   not_counted: SimNotCounted;
+  /** In a resistance fight: the member's resistance to its school with this change. */
+  resistance: number | null;
   computed_at: string;
 }

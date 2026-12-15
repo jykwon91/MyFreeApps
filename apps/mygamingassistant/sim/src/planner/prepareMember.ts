@@ -5,6 +5,7 @@ import type { GuildMemberRecipes } from '../types/planner/GuildMemberRecipes';
 import type { Craftables } from '../types/planner/Craftables';
 import type { PreparedMember } from '../types/planner/PreparedMember';
 import type { SimMember } from '../types/SimMember';
+import { resistCandidates } from '../resist/resistCandidates';
 import { candidatesFor } from './candidates';
 import { engineGaps } from './engineGaps';
 import { roleOf } from './roleOf';
@@ -22,6 +23,7 @@ export function prepareMember(
   const { slug, presetId, profile, assumptions } = built;
   const role = roleOf(presetId, profile);
   const recipes = guild.find((candidate) => candidate.slug === slug);
+  const candidates = candidatesFor(profile, craftables, recipes, data);
   return {
     ok: true,
     slug,
@@ -35,6 +37,7 @@ export function prepareMember(
       crafts: uncomparedCraftsFor(profile, craftables.unsimulatable, recipes, data),
       assumptions,
     },
-    candidates: candidatesFor(profile, craftables, recipes, data),
+    candidates,
+    resist: resistCandidates(profile, candidates),
   };
 }

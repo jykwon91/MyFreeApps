@@ -16,6 +16,8 @@ export const SPELL = {
   crusader: 20034,
   minorStamina: 7418,
   minorAbsorption: 7426,
+  /** Enchant Cloak - Greater Fire Resistance: +15 Fire Resistance. */
+  greaterFireResistance: 25081,
 } as const;
 
 export function guildMate(slug: string, spells: readonly number[], changes: Partial<GuildMemberRecipes> = {}) {

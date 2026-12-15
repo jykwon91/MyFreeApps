@@ -1,5 +1,6 @@
 import type { IrrelevantRule } from '../types/IrrelevantRule';
 import { DEFAULT_TARGET } from './defaultTarget';
+import { RESISTANCE_LINE } from './resistFights';
 
 /**
  * Effect lines the engine doesn't model because they can't change a fight it simulates.
@@ -93,9 +94,9 @@ export const IRRELEVANT_EFFECT_RULES: readonly IrrelevantRule[] = [
   },
   {
     id: 'wearer-resistance',
-    pattern: /^\+\d+ (?:All|Fire|Frost|Nature|Shadow|Arcane|Holy) Resistances?\.?$/,
+    pattern: RESISTANCE_LINE,
     reason:
-      'Resistance is the wearer\'s against spells, and nothing casts a spell at a simulated character (the engine\'s `Item.resistances`).',
+      'Resistance is the wearer\'s against spells, and nothing in the PvE fights casts one at a simulated character; the resistance fights read it (`resist/wornResistances.ts`).',
   },
   {
     id: 'boss-stun',

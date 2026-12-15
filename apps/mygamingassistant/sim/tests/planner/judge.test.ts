@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isBorderline, metricsFor, verdictOf } from '../../src/planner/judge';
+import { fightsFor, isBorderline, metricsFor, verdictOf } from '../../src/planner/judge';
 import { rankResults } from '../../src/planner/rank';
 import type { CandidateResult } from '../../src/types/planner/CandidateResult';
 import type { Samples } from '../../src/types/planner/Samples';
@@ -58,7 +58,42 @@ describe('a damage dealer', () => {
   it('is judged on dps alone', () => {
     expect(verdictOf(dps(1100))).toBe('upgrade');
     expect(verdictOf(dps(900))).toBe('not_upgrade');
-    expect(isBorderline('dps', dps(900))).toBe(false);
+    expect(isBorderline(dps(900))).toBe(false);
+  });
+});
+
+describe('in a resistance fight', () => {
+  const fire = (role: 'dps' | 'tank', changes: Parameters<typeof samples>[0]) =>
+    metricsFor(role, { resist_fire: samples() }, { resist_fire: samples(changes) }, 'fire');
+
+  it('runs DPS and tanks in the fight alone, and healers in their two fights as well', () => {
+    expect(fightsFor('dps', 'fire')).toEqual(['resist_fire']);
+    expect(fightsFor('tank', 'nature')).toEqual(['resist_nature']);
+    expect(fightsFor('healer', 'frost')).toEqual(['resist_frost', 'tank', 'raid']);
+    expect(fightsFor('tank', 'pve')).toEqual(['target']);
+  });
+
+  it('judges a DPS on survival and damage there', () => {
+    expect(fire('dps', { deaths: 6 }).map((metric) => metric.id)).toEqual(['survival', 'dps']);
+    expect(verdictOf(fire('dps', { deaths: 6 }))).toBe('upgrade');
+    expect(verdictOf(fire('dps', { deaths: 6, dps: 900 }))).toBe('trade_off');
+  });
+
+  it('makes a tank upgrade only when the other of survival and threat is not clearly worse', () => {
+    expect(verdictOf(fire('tank', { damageTaken: 45_000 }))).toBe('upgrade');
+    expect(verdictOf(fire('tank', { damageTaken: 45_000, tps: 1400 }))).toBe('trade_off');
+    expect(verdictOf(fire('tank', { tps: 1400 }))).toBe('not_upgrade');
+  });
+
+  it('judges a healer on survival and both healing fights', () => {
+    const base = { resist_frost: samples(), tank: samples(), raid: samples() };
+    const metrics = metricsFor('healer', base, { ...base, resist_frost: samples({ deaths: 6 }) }, 'frost');
+    expect(metrics.map((metric) => metric.id)).toEqual(['survival', 'healing_tank', 'healing_raid']);
+    expect(verdictOf(metrics)).toBe('upgrade');
+  });
+
+  it('is not borderline when every metric is clear of the threshold', () => {
+    expect(isBorderline(fire('dps', { deaths: 6 }))).toBe(false);
   });
 });
 

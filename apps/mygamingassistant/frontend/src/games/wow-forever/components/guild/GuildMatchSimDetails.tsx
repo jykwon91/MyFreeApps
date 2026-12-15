@@ -1,5 +1,6 @@
 import clsx from "clsx";
 import GuildSimAssumptions from "@/games/wow-forever/components/guild/GuildSimAssumptions";
+import { GUILD_RESIST_TEXT, RESIST_SCHOOL_LABELS } from "@mygamingassistant/api-client/wow/data/guild/guildResistConfig";
 import { GUILD_SIM_TEXT } from "@mygamingassistant/api-client/wow/data/guild/guildSimConfig";
 import { formatShortDay } from "@mygamingassistant/api-client/wow/lib/guild/formatShortDay";
 import { simAssumptions } from "@mygamingassistant/api-client/wow/lib/guild/sim/simAssumptions";
@@ -24,6 +25,11 @@ export default function GuildMatchSimDetails({ sim, needs }: { sim: GuildMatchSi
   const { gained, lost } = sim.notCounted.assumed;
   return (
     <div className="space-y-1" data-testid="guild-match-sim">
+      {sim.resistance && (
+        <p className="text-xs font-semibold" data-testid="guild-match-sim-resistance">
+          {GUILD_RESIST_TEXT.resistance(RESIST_SCHOOL_LABELS[sim.resistance.school], sim.resistance.worn, sim.resistance.after)}
+        </p>
+      )}
       <ul className="flex flex-wrap gap-1" data-testid="guild-match-sim-gains">
         {sim.verdict === "trade_off" && (
           <li className="rounded-full border border-amber-500/60 px-2 py-0.5 text-xs font-semibold text-amber-700 dark:text-amber-400">

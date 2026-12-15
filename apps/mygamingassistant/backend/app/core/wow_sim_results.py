@@ -13,7 +13,11 @@ SimSlot = Literal[
     "head", "neck", "shoulders", "cloak", "chest", "wrists", "gloves", "waist", "legs", "feet",
     "ring1", "ring2", "trinket1", "trinket2", "mainHand", "offHand", "twoHand", "shield", "ranged", "relic",
 ]
-SimFight = Literal["target", "tank", "raid"]
+# A school the sim has a resistance fight for (the runner's ``resistFights.json``).
+SimResistSchool = Literal["fire", "nature", "frost"]
+# What a result is judged for: the role's usual fights, or one school's resistance fight.
+SimFocus = Literal["pve", "fire", "nature", "frost"]
+SimFight = Literal["target", "tank", "raid", "resist_fire", "resist_nature", "resist_frost"]
 SimMetricId = Literal["dps", "survival", "threat", "healing_tank", "healing_raid"]
 # The number compared between the member and the candidate.
 SimMeasure = Literal["dps", "tps", "hps", "deaths", "damageTaken"]
@@ -23,6 +27,9 @@ SIM_MODES: Final = get_args(SimMode)
 SIM_CANDIDATE_KINDS: Final = get_args(SimCandidateKind)
 SIM_VERDICTS: Final = get_args(SimVerdict)
 SIM_SLOTS: Final = get_args(SimSlot)
+SIM_FOCUSES: Final = get_args(SimFocus)
+SIM_RESIST_SCHOOLS: Final = get_args(SimResistSchool)
+SIM_FIGHTS: Final = get_args(SimFight)
 
 # sha256 hex: sheet hashes and cache keys.
 SIM_HASH_PATTERN: Final = r"^[0-9a-f]{64}$"
@@ -39,6 +46,10 @@ SIM_PRESET_ID_MAX_LENGTH: Final = 40
 SIM_TEXT_MAX_LENGTH: Final = 2000
 SIM_MAX_ITERATIONS: Final = 10_000_000
 SIM_MAX_CANDIDATE_ID: Final = 2_147_483_647
+# Far above any worn resistance.
+SIM_MAX_RESISTANCE: Final = 10_000
+# A metric per thing a role is judged on: a healer in a resistance fight has three.
+SIM_MAX_METRICS: Final = 3
 
 # Why a post is refused (the response's ``detail``).
 SIM_GUILD_NOT_FOUND: Final = "guild_not_found"
